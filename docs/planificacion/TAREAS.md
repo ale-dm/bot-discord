@@ -437,6 +437,10 @@ resumen (#285). Los tests cubren la lógica, no lo que se ve en Discord. Convien
 
 ## T-05 Revisar modelos de Gemini y dependencias
 
+> **2026-12-12:** la parte de modelos Gemini queda sustituida por la migración a OpenCode
+> ([MIGRACION_OPENCODE.md](MIGRACION_OPENCODE.md)). Las dependencias y sus riesgos se revisan en la
+> sección 6 de ese documento (incluido el problema conocido de `better-sqlite3` 12.11.1 con la migración 007).
+
 Revisión del 2026-10-10, completada el 2026-10-18. Fuentes: [página de retiradas de Gemini](https://ai.google.dev/gemini-api/docs/deprecations),
 [página de modelos](https://ai.google.dev/gemini-api/docs/models), `npm outdated` y `npm audit --omit=dev`.
 

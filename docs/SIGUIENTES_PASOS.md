@@ -36,7 +36,14 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
    (apuestas en directo, opcional), `DUENDE_RECUERDOS_AUTO` y `DUENDE_RECUERDOS_MAX_DIA` (recuerdos automáticos),
    `SONIDOS_DIR` (opcional, si los sonidos no van en `DATA_DIR/sonidos`).
 
-## 3. Decisiones pendientes
+## 3. Migración de IA (en preparación)
+
+Gemini se queda sin cuota desde octubre y el bot está degradado. El **2026-12-12** se cerró el análisis
+para migrar a **OpenCode Console + TTS local**: inventario, arquitectura, fases, riesgos, coste y
+checklist en [planificacion/MIGRACION_OPENCODE.md](planificacion/MIGRACION_OPENCODE.md). Empieza el
+**2026-12-13**. La voz en directo (`/conversación`) se desactiva temporalmente en la primera release.
+
+## 4. Decisiones pendientes
 
 Ninguna de estas se ha implementado; cada una necesita una respuesta antes de tocar código.
 
@@ -44,13 +51,13 @@ Ninguna de estas se ha implementado; cada una necesita una respuesta antes de to
   los permisos del servidor los decide el servidor. Si se quieren, se harían uno a uno y con confirmación explícita.
 - **Recompensa del pase**: ahora son monedas (80…2.500, más un bonus de 2.000 al final). Se podría cambiar a TTCL.
 
-## 4. Ideas abiertas y plan
+## 5. Ideas abiertas y plan
 
 El [plan de las issues](planificacion/PLAN_ISSUES.md) está **terminado** y no quedan issues abiertas. A partir de aquí,
 cada idea nueva se añade como issue con la etiqueta `feature-idea`; las decisiones pendientes de la sección 3 (roles y
 recompensa del pase de batalla) siguen sin respuesta.
 
-## 5. Mapa de lo nuevo
+## 6. Mapa de lo nuevo
 
 | Fichero | Qué hace |
 |---|---|
@@ -80,7 +87,7 @@ recompensa del pase de batalla) siguen sin respuesta.
 
 Al partir un fichero, la fachada conserva los nombres que ya usaba el resto del código; así el resto no cambia.
 
-## 6. Recetas
+## 7. Recetas
 
 - **Una migración nueva**: el siguiente número libre (hoy el `075`) en `src/core/migrations`, con `up(db)`. Nunca editar
   una que ya se haya aplicado en producción. En `tests/plexImportacion.test.js` el número de migraciones se cuenta solo
@@ -93,7 +100,7 @@ Al partir un fichero, la fachada conserva los nombres que ya usaba el resto del 
 - **Un logro de pase**: si el evento da XP de pase, usar `pase.registrarSeguro(guildId, userId, categoria, cantidad)`
   con una categoría de `CATEGORIAS` (`src/systems/pase/pase.js`), con su tope diario.
 
-## 7. Convenciones (resumen)
+## 8. Convenciones (resumen)
 
 - `npm run check` antes de cada commit (ESLint, Prettier y Jest).
 - Merges: los PRs de una feature a `developer` se hacen con squash, como dice [CONTRIBUTING](../CONTRIBUTING.md); de `developer` a `main`, con merge commit.
