@@ -2,6 +2,22 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+
+## 2026-12-12 (docs: análisis de la migración a OpenCode + TTS local)
+
+- **🧭 Análisis cerrado para dejar Gemini**: nuevo [MIGRACION_OPENCODE.md](planificacion/MIGRACION_OPENCODE.md) con
+  inventario de los 273 usos de Gemini en 49 archivos, arquitectura objetivo (Go/Console para texto y embeddings,
+  Console para imágenes, TTS local Supertonic 3, live local o desactivado), fases, riesgos, coste y checklist.
+- **🔊 TTS local probada en el contenedor de producción**: Supertonic 3 + sherpa-onnx genera español inteligible
+  (218 caracteres → 20,8 s de audio en 4,5 s); WAV → Ogg Opus con el ffmpeg del bot; transcripción exacta con Vosk.
+- **📰 Novedades y dependencias**: `discord.js` 14.28.1 disponible (v15 sigue en dev), 3 vulnerabilidades high de
+  producción (`follow-redirects`, `undici`, `ws`), `better-sqlite3` 13 con el aviso de la migración 007, Node 26 LTS,
+  acciones de CI desactualizadas (checkout/setup-node v4 → v7) y sin Dependabot. Precios actuales de OpenCode
+  (DeepSeek V4.1 Flash al 60 %, Seedream 5.5, GPT-Live, etc.).
+- **📚 Índice y siguientes pasos**: enlazado desde [README](README.md), [SIGUIENTES_PASOS](SIGUIENTES_PASOS.md) y
+  [TAREAS](planificacion/TAREAS.md) (T-05 queda cubierta por el nuevo plan).
+- **✅ Verificación**: `npm run check` en verde (3.601 tests en 266 suites). Sin cambios de código ni migraciones.
+
 ## 2026-11-07 (test de trofeos de Plex con fecha que caducó en noviembre)
 
 - **🧪 `tests/plexTrofeosFechas.test.js`**: fallaba desde el 1 de noviembre de 2026. Los trofeos de prueba tienen ventana de octubre y, pasada su fecha de fin, uno sin completar deja de verse (`visibleHasta`, `systems/plexTrofeos/candidatos.js`), así que el test recibía `undefined`. Ahora el bloque fija `Date` al 31 de octubre de 2026 (solo `Date`; los temporizadores siguen siendo reales). Sin cambios en el código del bot.
@@ -357,6 +373,7 @@ Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanza
 - **🤖 Equipo de agentes y skill de tests**: se versionan en el repositorio `AGENTS.md`, los cuatro agentes de `.opencode/agents/` (orquestador, explorador, desarrollador y revisor), el enrutado de skills por tarea y la skill `estandar-tests` con checklist y plantilla. Los permisos `skill` de cada agente limitan qué skill puede cargar.
 - **🔧 ESLint**: las plantillas de `.opencode/skills/**/templates/` quedan fuera del lint; son placeholders que se copian a `tests/`. La plantilla se llama `test-base.template.js` para que Jest no la ejecute.
 - Sin cambios de código del bot ni migraciones. `npm run check` en verde (2866 tests pasados, 1 omitido).
+
 
 ## 2026-10-18 (F-EC-17: rasca y gana)
 

@@ -23,6 +23,7 @@ Lo que falta por hacer, separado por tipo. Cada entrada tiene un ID para poder r
 | Documento | Qué contiene | IDs |
 |---|---|---|
 | [planificacion/PLAN_ISSUES.md](planificacion/PLAN_ISSUES.md) | El plan de las 185 issues (fases 0 a 15) y los refactors de cimientos: **terminado y cerrado** | `#NNN` |
+| [planificacion/MIGRACION_OPENCODE.md](planificacion/MIGRACION_OPENCODE.md) | Migración de Gemini a OpenCode + TTS local: inventario, arquitectura, fases, riesgos, coste y checklist | `F0`-`F6` |
 | [planificacion/TAREAS.md](planificacion/TAREAS.md) | Tareas manuales: subir a git, desplegar, probar en Discord | `T-xx` |
 | [planificacion/ERRORES.md](planificacion/ERRORES.md) | Fallos encontrados que aún no están corregidos (casi siempre, pendientes de una decisión) | `E-xx` |
 | [planificacion/DEUDA_TECNICA.md](planificacion/DEUDA_TECNICA.md) | Problemas del código y los datos que ya existen, con prioridad y propuesta | `DT-xx` |
