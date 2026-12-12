@@ -2,6 +2,25 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-12 (docs: revisión de la migración a OpenCode y planes por fase)
+
+- **🧭 [MIGRACION_OPENCODE.md](planificacion/MIGRACION_OPENCODE.md) reescrito** tras auditar el PR #625 contra el
+  código: inventario fichero a fichero (54 JS de `src/` y `scripts/`, 41 tests), variables reales, datos guardados que
+  cambian (**migración 100** en la F1: `duende.model` de Gemini y `duende_notas_vectores`; **101** en la F3: voces de
+  `duende_personalidades`), arquitectura con **fachada** sobre `geminiClient`, una sola recomendación (**Console**),
+  ramas contra `developer`, rollback realista (sin volver a Gemini) y una fe de erratas del PR.
+- **📋 Planes de implementación** en [planificacion/migracion-opencode/](planificacion/migracion-opencode/README.md):
+  F0 (spike) a F6 (limpieza) y uno aparte para dependencias, Node y CI. Cada uno con rama, ficheros y líneas, pasos,
+  tests, criterios de aceptación, documentación y rollback.
+- **🔎 Hallazgos nuevos**: `modeloGemini.js:15` tiene modelos de Gemini como respaldo por defecto (se cambia en la F1);
+  `/tts`, el panel de personalidades y `duende_personalidades.voz` usan voces de Gemini; `liveVoz` importa
+  `@google/genai` (`/conversación` pasa a mantenimiento en la F5 antes de quitar el SDK); el id de alerta `gemini` se
+  mantiene porque está guardado en `alertas.tipos`.
+- **🐞 Registrados**: E-16 (`/ayuda` lista `/ia`), E-17 (`scripts/voz-test.js`) y DT-28 (el logger no tapa `Bearer`).
+- **📚 Coherencia**: [SIGUIENTES_PASOS](SIGUIENTES_PASOS.md) (siguiente migración, la 100; referencia a la sección 4;
+  estado de la migración de IA), [README](README.md) y la nota de T-05 en [TAREAS](planificacion/TAREAS.md).
+- **✅ Verificación**: solo documentación, sin migraciones. `npm run check` no se ha podido ejecutar (el entorno local
+  tiene Node 26 y `better-sqlite3` 12.2.0 no compila); Prettier ignora los `.md`. Enlaces relativos revisados a mano.
 
 ## 2026-12-12 (docs: análisis de la migración a OpenCode + TTS local)
 
@@ -373,7 +392,6 @@ Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanza
 - **🤖 Equipo de agentes y skill de tests**: se versionan en el repositorio `AGENTS.md`, los cuatro agentes de `.opencode/agents/` (orquestador, explorador, desarrollador y revisor), el enrutado de skills por tarea y la skill `estandar-tests` con checklist y plantilla. Los permisos `skill` de cada agente limitan qué skill puede cargar.
 - **🔧 ESLint**: las plantillas de `.opencode/skills/**/templates/` quedan fuera del lint; son placeholders que se copian a `tests/`. La plantilla se llama `test-base.template.js` para que Jest no la ejecute.
 - Sin cambios de código del bot ni migraciones. `npm run check` en verde (2866 tests pasados, 1 omitido).
-
 
 ## 2026-10-18 (F-EC-17: rasca y gana)
 

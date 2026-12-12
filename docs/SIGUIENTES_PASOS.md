@@ -15,8 +15,8 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
 - Última release: **`v1.0.0`** (2026-10-23), la primera etiquetada, sobre `main`. Antes, la fase 2 de refactor (#505,
   #506, #507), la voz de `/conectar` (#499, #500) y los tests deterministas (#501). Todo en el
   [CHANGELOG](CHANGELOG.md) y en las [releases](https://github.com/ale-dm/bot-discord/releases).
-- Migraciones: hasta la `074_sorteos`. La siguiente es la `075`.
-- `npm run check` (ESLint con límites de tamaño, Prettier y Jest) en verde: 2955 tests en 231 suites. Los tests usan una
+- Migraciones: hasta la `099_poker`. La siguiente es la `100` (reservada para la F1 de la migración de IA).
+- `npm run check` (ESLint con límites de tamaño, Prettier y Jest): 266 suites (contadas el 2026-12-12). Los tests usan una
   BD en memoria y no tocan Discord, Odds API, Tautulli, Seerr, TMDB ni Gemini.
 - No hay errores abiertos ([ERRORES](planificacion/ERRORES.md)). La deuda técnica no tiene filas abiertas
   ([DEUDA_TECNICA](planificacion/DEUDA_TECNICA.md)); lo pendiente está en issues.
@@ -38,10 +38,16 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
 
 ## 3. Migración de IA (en preparación)
 
-Gemini se queda sin cuota desde octubre y el bot está degradado. El **2026-12-12** se cerró el análisis
-para migrar a **OpenCode Console + TTS local**: inventario, arquitectura, fases, riesgos, coste y
-checklist en [planificacion/MIGRACION_OPENCODE.md](planificacion/MIGRACION_OPENCODE.md). Empieza el
-**2026-12-13**. La voz en directo (`/conversación`) se desactiva temporalmente en la primera release.
+Gemini no tiene cuota desde el 2026-10-27 y las funciones de IA están degradadas. El plan para migrar a **OpenCode
+Console + TTS local** se **revisó el 2026-12-12** contra el código: inventario completo, datos guardados que cambian
+(migraciones 100 y 101), arquitectura con fachada, fases, rollback y decisiones en
+[planificacion/MIGRACION_OPENCODE.md](planificacion/MIGRACION_OPENCODE.md). Cada fase tiene su plan de
+implementación en [planificacion/migracion-opencode/](planificacion/migracion-opencode/README.md).
+
+- **Siguiente paso:** la F0 (spike con una clave de Console) para cerrar las 6 decisiones abiertas de la sección 11 del
+  plan.
+- `/conversación` queda en mantenimiento (F5); su sustituto es una decisión pendiente.
+- Las dependencias y el salto de Node van en PR aparte ([DEPENDENCIAS](planificacion/migracion-opencode/DEPENDENCIAS.md)).
 
 ## 4. Decisiones pendientes
 
@@ -54,7 +60,7 @@ Ninguna de estas se ha implementado; cada una necesita una respuesta antes de to
 ## 5. Ideas abiertas y plan
 
 El [plan de las issues](planificacion/PLAN_ISSUES.md) está **terminado** y no quedan issues abiertas. A partir de aquí,
-cada idea nueva se añade como issue con la etiqueta `feature-idea`; las decisiones pendientes de la sección 3 (roles y
+cada idea nueva se añade como issue con la etiqueta `feature-idea`; las decisiones pendientes de la sección 4 (roles y
 recompensa del pase de batalla) siguen sin respuesta.
 
 ## 6. Mapa de lo nuevo
@@ -89,7 +95,7 @@ Al partir un fichero, la fachada conserva los nombres que ya usaba el resto del 
 
 ## 7. Recetas
 
-- **Una migración nueva**: el siguiente número libre (hoy el `075`) en `src/core/migrations`, con `up(db)`. Nunca editar
+- **Una migración nueva**: el siguiente número libre (hoy el `100`; compruébalo siempre en la carpeta) en `src/core/migrations`, con `up(db)`. Nunca editar
   una que ya se haya aplicado en producción. En `tests/plexImportacion.test.js` el número de migraciones se cuenta solo
   (`runMigrations(bd)`), así que no hay que tocarlo.
 - **Un comando nuevo**: el módulo en `src/commands/…`, con `data` y `run`, y su nombre en la lista de
