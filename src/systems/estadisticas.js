@@ -1,9 +1,11 @@
 // 📊 Estadísticas del servidor (#538): una serie diaria (hora de Madrid) por métrica y su resumen (total, media, mejor día y
 // variación respecto al periodo anterior del mismo tamaño). Métricas: mensajes y XP (contadas en `estadisticas_diarias`),
-// economía neta y dinero apostado (del historial, que es de todo el bot) y horas de Plex (reproducciones del servidor). Las
-// consultas agrupan por hora en SQL y se reparten por día en JS, así un rango de 90 días no trae cada fila. Sin Discord.
+// economía neta y dinero apostado (del historial, que es de todo el bot), horas de Plex (reproducciones del servidor) y
+// comandos usados (systems/usoComandos, con el ranking del periodo). Las consultas agrupan por hora en SQL y se reparten por
+// día en JS, así un rango de 90 días no trae cada fila. Sin Discord.
 const db = require("../core/db");
 const { momentoMadrid, sumarDias, fechaMadridAMs } = require("../core/zonaMadrid");
+const usoComandos = require("./usoComandos");
 
 const RANGOS = [7, 30, 90];
 const HORA_MS = 60 * 60 * 1000;
@@ -13,6 +15,7 @@ const METRICAS = {
     economia: { nombre: "Economía neta", emoji: "💰", unidad: "monedas", global: true },
     apuestas: { nombre: "Apuestas", emoji: "⚽", unidad: "monedas apostadas", global: true },
     plex: { nombre: "Horas de Plex", emoji: "🎬", unidad: "horas" },
+    comandos: { nombre: "Comandos", emoji: "⌨️", unidad: "comandos" },
 };
 
 /** Suma uno (o `n`) a la métrica del día de hoy en Madrid. Para mensajes y XP. */
@@ -87,7 +90,9 @@ function serie(guildId, metrica, dias, { ahora = Date.now(), finDia = momentoMad
             ? valoresContados(guildId, metrica, lista[0], finDia)
             : metrica === "plex"
               ? valoresPlex(guildId, desde, hasta)
-              : valoresHistorial(metrica, desde, hasta);
+              : metrica === "comandos"
+                ? usoComandos.porDia(guildId, lista[0], finDia)
+                : valoresHistorial(metrica, desde, hasta);
     return lista.map((dia) => ({ dia, valor: mapa.get(dia) || 0 }));
 }
 
@@ -114,7 +119,10 @@ function periodo(guildId, metrica, dias, ahora = Date.now()) {
     const hoy = momentoMadrid(ahora).dia;
     const actual = serie(guildId, metrica, dias, { finDia: hoy });
     const anterior = serie(guildId, metrica, dias, { finDia: sumarDias(hoy, -dias) });
-    return { metrica, dias, serie: actual, resumen: resumen(actual, anterior) };
+    const p = { metrica, dias, serie: actual, resumen: resumen(actual, anterior) };
+    // De comandos, además, cuáles: el ranking del periodo.
+    if (metrica === "comandos") p.ranking = usoComandos.ranking(guildId, actual[0].dia, hoy);
+    return p;
 }
 
 module.exports = { RANGOS, METRICAS, contar, serie, resumen, periodo };
