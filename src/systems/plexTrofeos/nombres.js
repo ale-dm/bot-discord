@@ -3,6 +3,8 @@ const db = require("../../core/db");
 const guildSettings = require("../guildSettings");
 const { MAX_NOMBRES_IA, LOTE_IA, log } = require("./base");
 const { cacheCatalogo } = require("./candidatos");
+// Perezoso, como antes con Gemini: cargarlo al importar los trofeos cambia el orden de carga de otros sistemas.
+const fondo = () => require("../../services/llm/fondo");
 
 // ─── Nombres con IA ──────────────────────────────────────────────────────
 function limpiarNombre(s) {
@@ -16,8 +18,7 @@ function limpiarNombre(s) {
 /** Pide a la IA un nombre temático para cada trofeo ({ id, ia }). @returns {Promise<Map<string, string>>} id → nombre */
 async function nombrarConIA(guildId, items) {
     const nombres = new Map();
-    if (!items.length || !process.env.GOOGLE_API_KEY) return nombres;
-    const { generarJsonFondo } = require("../../services/llm/fondo");
+    if (!items.length || !fondo().disponible()) return nombres;
     const { GEMINI_MODEL } = require("../duende/config");
     const modelo = guildSettings.getSettings(guildId).duende.model || GEMINI_MODEL;
     for (let i = 0; i < items.length; i += LOTE_IA) {
@@ -32,7 +33,7 @@ async function nombrarConIA(guildId, items) {
             lote.map((x) => `${x.id} → ${x.ia}`).join("\n") +
             '\n\nResponde solo con un objeto JSON: {"<id>": "<nombre>", ...} con todos los id de arriba.';
         try {
-            const texto = await generarJsonFondo(prompt, {
+            const texto = await fondo().generarJsonFondo(prompt, {
                 model: modelo,
                 temperature: 0.9,
                 maxTokens: 8192,
@@ -80,7 +81,7 @@ async function crear(guildId, lista) {
     })();
     cacheCatalogo.delete(guildId);
     log.info(`Trofeos de Plex nuevos en ${guildId}: ${lista.length} (${nombres.size} con nombre de IA)`);
-    return process.env.GOOGLE_API_KEY ? conIA.map((c) => c.id) : [];
+    return fondo().disponible() ? conIA.map((c) => c.id) : [];
 }
 /** Los tipos de trofeo que llevan nombre de IA (los de género y década tienen uno fijo; los de admin, el suyo). */
 const TIPOS_CON_IA = ["temporada", "serie", "saga", "director", "idioma"];
@@ -91,7 +92,7 @@ const TIPOS_CON_IA = ["temporada", "serie", "saga", "director", "idioma"];
  * La IA acaba de fallar con ellos, se prueba en la siguiente). @returns {Promise<number>} renombrados
  */
 async function renombrar(guildId, max, yaPedidos = new Set()) {
-    if (max <= 0 || !process.env.GOOGLE_API_KEY) return 0;
+    if (max <= 0 || !fondo().disponible()) return 0;
     const filas = db
         .prepare(
             `SELECT id, descripcion FROM plex_trofeos WHERE guildId = ? AND nombre_ia = 0 AND tipo IN (${TIPOS_CON_IA.map(() => "?").join(",")})

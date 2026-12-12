@@ -3,6 +3,7 @@
 const { FunctionCallingConfigMode, Type: SchemaType } = require("@google/genai");
 const { generateContentWithTimeout } = require("../geminiClient");
 const { createLogger } = require("../../core/logger");
+const { INSTRUCCION_BREVE, SAFETY_SETTINGS, configPensamiento, buildPromptFromParts } = require("./geminiAjustes");
 const tautulliClient = require("../tautulliClient");
 const seerrClient = require("../seerrClient");
 const guildSettings = require("../../systems/guildSettings");
@@ -23,13 +24,6 @@ function isGeminiProhibitedContentError(errorText) {
     return text.includes("prohibited_content") || text.includes("response was blocked");
 }
 
-function buildPromptFromParts(parts) {
-    return (parts || [])
-        .map((p) => (typeof p === "string" ? p : p?.text))
-        .filter(Boolean)
-        .join("\n");
-}
-
 const DUENDE_MAX_TOOL_ROUNDS = 4;
 
 // Motivos por los que Gemini corta la respuesta por filtros. El SDK viejo lanzaba un error
@@ -41,7 +35,7 @@ const GEMINI_BLOCK_FINISH_REASONS = new Set(["SAFETY", "PROHIBITED_CONTENT", "BL
  * Configuración de la llamada: el systemInstruction, los ajustes de generación y, si hay contexto de herramientas,
  * las declaraciones que de verdad se pueden usar en este canal (Plex y Seerr solo donde están permitidos).
  */
-function configuracionBase(options) {
+function configuracionBase(options, modelo = options.model || GEMINI_MODEL) {
     // La parte de "usa las herramientas siempre" vive aquí, en el systemInstruction real
     // de Gemini, no mezclada dentro del texto de personalidad (ver duende.js): así una
     // personalidad nueva que no la mencione no puede hacer que el modelo se la salte.
@@ -49,7 +43,7 @@ function configuracionBase(options) {
         ? " Si tienes herramientas disponibles que te den datos reales para responder (nivel, saldo, Plex...), úsalas siempre antes de contestar, sea cual sea tu personalidad — puedes insultar, bromear o quejarte igualmente con el resultado, pero no te niegues a mirar ni digas que no puedes saberlo si hay una herramienta que sí puede."
         : "";
     const baseConfig = {
-        systemInstruction: `Responde siempre de forma breve y concisa, máximo 1-2 frases. No te extiendas.${toolReminder}`,
+        systemInstruction: `${INSTRUCCION_BREVE}${toolReminder}`,
         maxOutputTokens: Number(options.maxTokens || DUENDE_MAX_TOKENS),
         temperature: Number(options.temperature ?? process.env.DUENDE_TEMPERATURE ?? 0.7),
         // Por defecto Gemini 2.5 "piensa" antes de responder, y eso cuenta dentro de
@@ -57,13 +51,8 @@ function configuracionBase(options) {
         // pensamiento invisible puede comerse casi todo el presupuesto y cortar la respuesta
         // de verdad a dos palabras (visto en producción con /trabajar). Quien no necesite
         // razonar para una frase corta puede pasar thinkingBudget: 0 para desactivarlo.
-        ...(options.thinkingBudget != null ? { thinkingConfig: { thinkingBudget: options.thinkingBudget } } : {}),
-        safetySettings: [
-            { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_NONE" },
-            { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_NONE" },
-            { category: "HARM_CATEGORY_SEXUALLY_EXPLICIT", threshold: "BLOCK_NONE" },
-            { category: "HARM_CATEGORY_DANGEROUS_CONTENT", threshold: "BLOCK_NONE" },
-        ],
+        ...configPensamiento(modelo, options.thinkingBudget),
+        safetySettings: SAFETY_SETTINGS,
     };
     if (options.toolContext) {
         const hasChannelCtx = options.toolContext.guildId && options.toolContext.channelId;
@@ -276,6 +265,9 @@ function textoComprobacion(r) {
 
 module.exports = {
     generarConGemini,
+    configPensamiento,
+    INSTRUCCION_BREVE,
+    SAFETY_SETTINGS,
     buildPromptFromParts,
     isGeminiProhibitedContentError,
     modeloDe,

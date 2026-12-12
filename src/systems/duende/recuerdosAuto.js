@@ -6,7 +6,7 @@
 const db = require("../../core/db");
 const guildSettings = require("../guildSettings");
 const perfiles = require("./perfiles");
-const { generarTextoFondo } = require("../../services/llm/fondo");
+const { generarTextoFondo } = require("../../services/llm/fondoTexto");
 const { createLogger } = require("../../core/logger");
 
 const log = createLogger("Duende").child("Recuerdos");

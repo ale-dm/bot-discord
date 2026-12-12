@@ -47,7 +47,7 @@ más barata y usa la API antigua, así que no obliga a cambiar el código.
 
 ```dotenv
 GEMINI_MODEL=gemini-2.5-flash-lite
-GEMINI_FALLBACK_MODELS=gemini-2.5-flash-lite,gemini-3.5-flash-lite
+GEMINI_FALLBACK_MODELS=gemini-2.5-flash-lite,gemini-3.1-flash-lite,gemini-3.5-flash-lite
 IMAGE_GEN_MODEL=gemini-3.1-flash-lite-image
 GEMINI_TTS_MODEL=gemini-3.8-flash-lite-tts
 GEMINI_TTS_FALLBACK_MODELS=gemini-3.8-flash-tts
@@ -55,7 +55,7 @@ DUENDE_LIVE_MODEL=gemini-3.8-live
 DUENDE_EMBEDDING_MODEL=gemini-embedding-001
 ```
 
-- `GEMINI_MODEL`: si `2.5-flash-lite` se queda corto con las 29 tools, subir a `3.5-flash-lite`
+- `GEMINI_MODEL`: si `2.5-flash-lite` se queda corto con las 29 tools, subir a `3.1-flash-lite` ($0,25/$1,50) o `3.5-flash-lite`
   ($0,30/$2,50) o `3.8-flash` ($0,75/$3,75 hasta el 31-dic). El texto sigue siendo barato.
 - `IMAGE_GEN_MODEL`: `3.1-flash-lite-image` es la opción barata; `3-pro-image` (~$0,134) si se
   quiere más calidad.
@@ -84,11 +84,19 @@ No van a OpenCode: el chat principal, `/resumen`, el resumen de la voz, `/imagen
 - `src/services/llm/opencode.js`: cliente mínimo OpenAI-compatible.
   - `POST {OPENCODE_BASE_URL}/openai/v1/chat/completions`.
   - `Authorization: Bearer`, `x-opencode-session`, `User-Agent: el-duende/1.0`.
-  - Modelo por defecto `deepseek-v4.1-flash`; JSON con `response_format`.
+  - Modelo por defecto `hy4-flash` (el más barato de Go: $0,07/$0,28 por 1M, sin retención y sin región
+    Global); JSON con `response_format`. `deepseek-v4.1-flash` ($0,15/$0,60, el doble en horas punta) exige
+    activar la región Global en Settings › Privacy.
+  - Timeout `OPENCODE_TIMEOUT_MS` (15 s): si OpenCode no contesta, se pasa a Gemini sin hacer esperar a `/trabajar`.
 - `src/services/llm/fondo.js`: fachada.
   - Si `OPENCODE_FONDO=1` y hay `OPENCODE_API_KEY`, prueba OpenCode.
-  - Si OpenCode falla, **cae a Gemini** con el mismo prompt; la tarea no se pierde.
-  - Si el flag está apagado, todo sigue en Gemini como antes.
+  - Si OpenCode falla o responde vacío, **cae a Gemini** con el mismo prompt; la tarea no se pierde.
+  - Si el flag está apagado, todo sigue en Gemini como antes (`generarConGemini`, con la instrucción de
+    brevedad y los filtros de seguridad de siempre).
+  - A OpenCode se le pide al menos 1024 tokens de salida, por si el modelo razona antes de contestar.
+- `src/services/llm/fondoTexto.js`: texto de fondo (espontáneos, recuerdos, `/trabajar`).
+- `src/services/duende/geminiAjustes.js`: instrucción breve, filtros y pensamiento por modelo
+  (`thinkingBudget` en los 2.x; `thinkingLevel` MINIMAL/LOW en los 3.x, que no aceptan `thinkingBudget: 0`).
 - El logger tapa `OPENCODE_API_KEY` y `Authorization: Bearer ...` (DT-28 resuelto).
 
 ### 3.3 Variables
@@ -97,8 +105,8 @@ No van a OpenCode: el chat principal, `/resumen`, el resumen de la voz, `/imagen
 OPENCODE_FONDO=1
 OPENCODE_API_KEY=
 OPENCODE_BASE_URL=https://opencode.ai/inference/go
-OPENCODE_MODEL=deepseek-v4.1-flash
-OPENCODE_TIMEOUT_MS=45000
+OPENCODE_MODEL=hy4-flash
+OPENCODE_TIMEOUT_MS=15000
 OPENCODE_SESSION=el-duende-fondo
 ```
 

@@ -2,6 +2,22 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-12 (IA: arreglos de OpenCode de fondo y modelos más baratos)
+
+- **⏱️ `OPENCODE_TIMEOUT_MS` se usa de verdad** (antes estaba fijo a 45 s) y baja a **15 s**: si OpenCode no
+  contesta, `/trabajar` no hace esperar 45 + 20 s antes de pasar a Gemini.
+- **↩️ Respaldo a Gemini como antes**: el texto de fondo (nuevo `src/services/llm/fondoTexto.js`) vuelve a pasar por
+  `generarConGemini`, con la instrucción de brevedad, los filtros `BLOCK_NONE` y el error si responde vacío. Si
+  OpenCode responde vacío también se pasa a Gemini. A OpenCode se le piden al menos 1024 tokens por si razona.
+- **🏆 Trofeos de Plex** funcionan aunque solo haya clave de OpenCode (antes exigían `GOOGLE_API_KEY`).
+- **🧠 Pensamiento por modelo** (`src/services/duende/geminiAjustes.js`): `thinkingBudget` en los 2.x y
+  `thinkingLevel` MINIMAL/LOW en los 3.x, que no admiten `thinkingBudget: 0`.
+- **💰 Los más baratos por defecto**: `GEMINI_MODEL` `gemini-2.5-flash-lite` (respaldos `3.1-flash-lite` y
+  `3.5-flash-lite`), `/imagen` `gemini-3.1-flash-lite-image`, TTS `gemini-3.8-flash-lite-tts` y OpenCode `hy4-flash`
+  ($0,07/$0,28 por 1M; `deepseek-v4.1-flash` cuesta el doble y exige región Global).
+- **📚 Restauradas** las entradas del 2026-12-12 sobre el análisis de la migración, que se habían borrado.
+- **✅ Verificación**: tests nuevos en `tests/opencodeFondo.test.js`; `npm run check` en verde.
+
 ## 2026-12-12 (IA: Gemini barato + OpenCode de fondo)
 
 - **🧭 Migración descartada**: la migración completa a OpenCode queda en pausa. Gemini sigue siendo el proveedor
@@ -9,7 +25,7 @@ Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanza
   Plan y coste en [IA-GEMINI-OPENCODE.md](planificacion/IA-GEMINI-OPENCODE.md).
 - **🧩 OpenCode de fondo**: nuevos `src/services/llm/opencode.js` y `src/services/llm/fondo.js`. Con
   `OPENCODE_FONDO=1` y `OPENCODE_API_KEY`, los trofeos de Plex, los mensajes espontáneos, los recuerdos automáticos
-  y `/trabajar` usan `deepseek-v4.1-flash`; si OpenCode falla, la tarea vuelve a Gemini. Sin flag, todo sigue igual.
+  y `/trabajar` usan OpenCode Go; si OpenCode falla, la tarea vuelve a Gemini. Sin flag, todo sigue igual.
 - **💰 Modelos de Gemini**: producción pasa a `gemini-2.5-flash-lite` (texto), `gemini-3.1-flash-lite-image`
   (imágenes) y `gemini-3.8-flash-lite-tts` (voz). `gemini-2.5-flash` está deprecado y `gemini-3-pro-image-preview`
   figura con shutdown; el mapa antes/después está en el plan.
@@ -18,6 +34,41 @@ Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanza
   [SIGUIENTES_PASOS](SIGUIENTES_PASOS.md) y [TAREAS](planificacion/TAREAS.md) apuntan al plan híbrido. T-36 para
   probarlo en Discord.
 - **✅ Verificación**: `npm run check` en verde (3.609 tests en 267 suites). Sin migraciones.
+
+## 2026-12-12 (docs: revisión de la migración a OpenCode y planes por fase)
+
+- **🧭 `MIGRACION_OPENCODE.md` (retirado) reescrito** tras auditar el PR #625 contra el
+  código: inventario fichero a fichero (54 JS de `src/` y `scripts/`, 41 tests), variables reales, datos guardados que
+  cambian (**migración 100** en la F1: `duende.model` de Gemini y `duende_notas_vectores`; **101** en la F3: voces de
+  `duende_personalidades`), arquitectura con **fachada** sobre `geminiClient`, una sola recomendación (**Console**),
+  ramas contra `developer`, rollback realista (sin volver a Gemini) y una fe de erratas del PR.
+- **📋 Planes de implementación** en `planificacion/migracion-opencode/` (retirado):
+  F0 (spike) a F6 (limpieza) y uno aparte para dependencias, Node y CI. Cada uno con rama, ficheros y líneas, pasos,
+  tests, criterios de aceptación, documentación y rollback.
+- **🔎 Hallazgos nuevos**: `modeloGemini.js:15` tiene modelos de Gemini como respaldo por defecto (se cambia en la F1);
+  `/tts`, el panel de personalidades y `duende_personalidades.voz` usan voces de Gemini; `liveVoz` importa
+  `@google/genai` (`/conversación` pasa a mantenimiento en la F5 antes de quitar el SDK); el id de alerta `gemini` se
+  mantiene porque está guardado en `alertas.tipos`.
+- **🐞 Registrados**: E-16 (`/ayuda` lista `/ia`), E-17 (`scripts/voz-test.js`) y DT-28 (el logger no tapa `Bearer`).
+- **📚 Coherencia**: [SIGUIENTES_PASOS](SIGUIENTES_PASOS.md) (siguiente migración, la 100; referencia a la sección 4;
+  estado de la migración de IA), [README](README.md) y la nota de T-05 en [TAREAS](planificacion/TAREAS.md).
+- **✅ Verificación**: solo documentación, sin migraciones. `npm run check` no se ha podido ejecutar (el entorno local
+  tiene Node 26 y `better-sqlite3` 12.2.0 no compila); Prettier ignora los `.md`. Enlaces relativos revisados a mano.
+
+## 2026-12-12 (docs: análisis de la migración a OpenCode + TTS local)
+
+- **🧭 Análisis cerrado para dejar Gemini**: nuevo `MIGRACION_OPENCODE.md` (retirado) con
+  inventario de los 273 usos de Gemini en 49 archivos, arquitectura objetivo (Go/Console para texto y embeddings,
+  Console para imágenes, TTS local Supertonic 3, live local o desactivado), fases, riesgos, coste y checklist.
+- **🔊 TTS local probada en el contenedor de producción**: Supertonic 3 + sherpa-onnx genera español inteligible
+  (218 caracteres → 20,8 s de audio en 4,5 s); WAV → Ogg Opus con el ffmpeg del bot; transcripción exacta con Vosk.
+- **📰 Novedades y dependencias**: `discord.js` 14.28.1 disponible (v15 sigue en dev), 3 vulnerabilidades high de
+  producción (`follow-redirects`, `undici`, `ws`), `better-sqlite3` 13 con el aviso de la migración 007, Node 26 LTS,
+  acciones de CI desactualizadas (checkout/setup-node v4 → v7) y sin Dependabot. Precios actuales de OpenCode
+  (DeepSeek V4.1 Flash al 60 %, Seedream 5.5, GPT-Live, etc.).
+- **📚 Índice y siguientes pasos**: enlazado desde [README](README.md), [SIGUIENTES_PASOS](SIGUIENTES_PASOS.md) y
+  [TAREAS](planificacion/TAREAS.md) (T-05 queda cubierta por el nuevo plan).
+- **✅ Verificación**: `npm run check` en verde (3.601 tests en 266 suites). Sin cambios de código ni migraciones.
 
 ## 2026-11-07 (test de trofeos de Plex con fecha que caducó en noviembre)
 

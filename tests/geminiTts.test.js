@@ -43,7 +43,7 @@ function simular(...respuestas) {
 beforeEach(() => tts.__test.reiniciar());
 
 describe("síntesis", () => {
-    test("por defecto, gemini-3.8-flash-tts por la Interactions API, con el texto tal cual, y devuelve el WAV", async () => {
+    test("por defecto, gemini-3.8-flash-lite-tts por la Interactions API, con el texto tal cual, y devuelve el WAV", async () => {
         const wav = tts.pcmToWav(pcmTono());
         simular(respuesta(200, interaccionConAudio(wav)));
         const r = await tts.synthesizeSpeech("Hola, pesado.", { ...KEY, voice: "Kore" });
@@ -51,7 +51,7 @@ describe("síntesis", () => {
         expect(llamadas).toHaveLength(1);
         expect(llamadas[0].url).toBe("https://generativelanguage.googleapis.com/v1beta/interactions");
         expect(llamadas[0].body).toMatchObject({
-            model: "gemini-3.8-flash-tts",
+            model: "gemini-3.8-flash-lite-tts",
             input: [{ type: "user_input", content: [{ type: "text", text: "Hola, pesado." }] }],
             response_format: { type: "audio" },
             generation_config: { speech_config: [{ voice: "Kore" }] },
@@ -72,21 +72,21 @@ describe("síntesis", () => {
         const wav = tts.pcmToWav(pcmTono());
         simular(respuesta(200, sinAudio), respuesta(200, sinAudio), respuesta(200, interaccionConAudio(wav)));
         expect((await tts.synthesizeSpeech("Hola", KEY)).equals(wav)).toBe(true);
-        expect(llamadas.map((l) => l.modelo)).toEqual(["gemini-3.8-flash-tts", "gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts"]);
+        expect(llamadas.map((l) => l.modelo)).toEqual(["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts"]);
 
         simular(respuesta(200, interaccionConAudio(wav)));
         await tts.synthesizeSpeech("Otra", KEY);
-        expect(llamadas.map((l) => l.modelo)).toEqual(["gemini-3.8-flash-lite-tts"]);
+        expect(llamadas.map((l) => l.modelo)).toEqual(["gemini-3.8-flash-tts"]);
     });
 
     test("un modelo que no existe (404) no se reintenta y pasa al siguiente", async () => {
         const wav = tts.pcmToWav(pcmTono());
         simular(
-            respuesta(404, { error: { message: "models/gemini-3.8-flash-tts is not found" } }),
+            respuesta(404, { error: { message: "models/gemini-3.8-flash-lite-tts is not found" } }),
             respuesta(200, interaccionConAudio(wav)),
         );
         const r = await tts.synthesizeSpeech("Hola", KEY);
-        expect(llamadas.map((l) => l.modelo)).toEqual(["gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts"]);
+        expect(llamadas.map((l) => l.modelo)).toEqual(["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts"]);
         expect(r.equals(wav)).toBe(true);
     });
 
@@ -108,20 +108,20 @@ describe("síntesis", () => {
         expect(llamadas.map((l) => l.modelo)).toEqual([
             "gemini-2.5-flash-preview-tts",
             "gemini-2.5-flash-preview-tts",
-            "gemini-3.8-flash-tts",
+            "gemini-3.8-flash-lite-tts",
         ]);
     });
 
     test("con la clave mala (401) no se prueba nada más", async () => {
         simular(respuesta(401, { error: { message: "API key not valid" } }));
-        await expect(tts.synthesizeSpeech("Hola", KEY)).rejects.toThrow(/no disponible: gemini-3.8-flash-tts: HTTP 401/);
+        await expect(tts.synthesizeSpeech("Hola", KEY)).rejects.toThrow(/no disponible: gemini-3.8-flash-lite-tts: HTTP 401/);
         expect(llamadas).toHaveLength(1);
     });
 
     test("si ninguno da audio, el error dice qué le pasó a cada uno", async () => {
         simular(...Array.from({ length: 4 }, () => respuesta(200, sinAudio)));
         await expect(tts.synthesizeSpeech("Hola", KEY)).rejects.toThrow(
-            /no generó audio \(gemini-3\.8-flash-tts: respuesta sin audio \(fin=OTHER.*gemini-3\.8-flash-lite-tts: respuesta sin audio/,
+            /no generó audio \(gemini-3\.8-flash-lite-tts: respuesta sin audio \(fin=OTHER.*gemini-3\.8-flash-tts: respuesta sin audio/,
         );
         expect(llamadas).toHaveLength(4);
     });
@@ -144,7 +144,7 @@ describe("/paneladmin → 🩺 Sistema → 🔊 Probar voz", () => {
         const wav = tts.pcmToWav(pcmTono(24000, 1));
         simular(respuesta(200, sinAudio), respuesta(200, sinAudio), respuesta(200, interaccionConAudio(wav)));
         const r = await pulsar();
-        expect(r.content).toMatch(/✅ Voz generada con \*\*gemini-3\.8-flash-lite-tts\*\* en [\d.]+ s \(1\.0 s de audio\)/);
+        expect(r.content).toMatch(/✅ Voz generada con \*\*gemini-3\.8-flash-tts\*\* en [\d.]+ s \(1\.0 s de audio\)/);
         expect(r.files[0]).toMatchObject({ name: "prueba-voz.wav" });
         expect(r.files[0].attachment.equals(wav)).toBe(true);
     });
@@ -152,7 +152,7 @@ describe("/paneladmin → 🩺 Sistema → 🔊 Probar voz", () => {
     test("si no hay voz, explica qué le pasó a cada modelo", async () => {
         simular(...Array.from({ length: 6 }, () => respuesta(200, sinAudio)));
         const r = await pulsar();
-        expect(r.content).toMatch(/❌ No se pudo generar la voz .*\n.*gemini-3\.8-flash-tts: respuesta sin audio/);
+        expect(r.content).toMatch(/❌ No se pudo generar la voz .*\n.*gemini-3\.8-flash-lite-tts: respuesta sin audio/);
     });
 });
 

@@ -6,7 +6,7 @@ const dinero = require("../dinero");
 const xpSystem = require("../xpSystem");
 const perfiles = require("./perfiles");
 const { buildPersonProfileText } = require("./personas");
-const { generarTextoFondo } = require("../../services/llm/fondo");
+const { generarTextoFondo } = require("../../services/llm/fondoTexto");
 const { createLogger } = require("../../core/logger");
 
 const log = createLogger("Duende").child("Trabajo");

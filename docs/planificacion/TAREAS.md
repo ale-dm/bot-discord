@@ -909,4 +909,10 @@ actualizar el `.env` de Portainer.
 - [ ] `GEMINI_TTS_MODEL=gemini-3.8-flash-lite-tts`; `/tts` en un canal de voz.
 - [ ] `OPENCODE_FONDO=1` + `OPENCODE_API_KEY`; dejar el cron de trofeos y comprobar que los nombres salen.
 - [ ] Forzar un fallo de OpenCode (clave mala): la tarea vuelve a Gemini y no se pierde.
+- [ ] `/trabajar` con OpenCode: que `hy4-flash` conteste en español y bien; si no, probar `mimo-v2.6-flash`.
+- [ ] Trofeos con OpenCode: que `hy4-flash` acepte `response_format: json_object` (si no, en el log sale
+      el aviso y caen a Gemini).
+- [ ] Al arrancar, el log dice qué modelo de Gemini usa el Duende: si `2.5-flash-lite` no llama a tools,
+      habrá pasado solo a `3.1-flash-lite`.
+- [ ] Pasar el bloque `logging` del stack de producción (json-file, 10m×3) a `deploy/portainer-stack.yml`.
 - [ ] Revisar `logs/app-log.txt`: sin claves ni `Authorization: Bearer` en claro.

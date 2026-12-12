@@ -60,7 +60,7 @@ Sin migración. Gemini sigue siendo el proveedor principal y OpenCode Go solo se
 - **Variables de Gemini** (recomendadas en el stack):
 
       GEMINI_MODEL=gemini-2.5-flash-lite
-      GEMINI_FALLBACK_MODELS=gemini-2.5-flash-lite,gemini-3.5-flash-lite
+      GEMINI_FALLBACK_MODELS=gemini-2.5-flash-lite,gemini-3.1-flash-lite,gemini-3.5-flash-lite
       IMAGE_GEN_MODEL=gemini-3.1-flash-lite-image
       GEMINI_TTS_MODEL=gemini-3.8-flash-lite-tts
       GEMINI_TTS_FALLBACK_MODELS=gemini-3.8-flash-tts
@@ -71,11 +71,14 @@ Sin migración. Gemini sigue siendo el proveedor principal y OpenCode Go solo se
       OPENCODE_FONDO=1
       OPENCODE_API_KEY=<clave>
       OPENCODE_BASE_URL=https://opencode.ai/inference/go
-      OPENCODE_MODEL=deepseek-v4.1-flash
-      OPENCODE_TIMEOUT_MS=45000
+      OPENCODE_MODEL=hy4-flash
+      OPENCODE_TIMEOUT_MS=15000
       OPENCODE_SESSION=el-duende-fondo
 
-- Con `OPENCODE_FONDO=0` o sin clave, todo sigue en Gemini como antes. Si OpenCode falla, la tarea vuelve a Gemini.
+- Son los valores por defecto del código (los más baratos); ponerlos en el stack solo deja claro qué se usa.
+- Con `OPENCODE_FONDO=0` o sin clave, todo sigue en Gemini como antes. Si OpenCode falla, tarda más de
+  `OPENCODE_TIMEOUT_MS` o responde vacío, la tarea vuelve a Gemini.
+- Los trofeos de Plex funcionan aunque solo haya clave de OpenCode.
 - Detalle, modelos antes/después y coste en [IA-GEMINI-OPENCODE.md](planificacion/IA-GEMINI-OPENCODE.md).
 
 ### Póker Texas hold'em (migración 099, 2026-10-28)

@@ -6,7 +6,8 @@ const { createLogger } = require("../../core/logger");
 const log = createLogger("OpenCode");
 
 const BASE_POR_DEFECTO = "https://opencode.ai/inference/go";
-const MODELO_POR_DEFECTO = "deepseek-v4.1-flash";
+const MODELO_POR_DEFECTO = "hy4-flash";
+const TIMEOUT_POR_DEFECTO = 15000;
 
 function config() {
     return {
@@ -14,12 +15,13 @@ function config() {
         base: (process.env.OPENCODE_BASE_URL || BASE_POR_DEFECTO).replace(/\/+$/, ""),
         modelo: process.env.OPENCODE_MODEL || MODELO_POR_DEFECTO,
         sesion: process.env.OPENCODE_SESSION || "el-duende-fondo",
+        timeoutMs: Number(process.env.OPENCODE_TIMEOUT_MS) || TIMEOUT_POR_DEFECTO,
     };
 }
 
 /** Texto de un mensaje de OpenCode. `json` pide response_format json_object. */
-async function generarTexto({ prompt, system, maxTokens = 1024, temperature = 0.7, json = false, timeoutMs = 45000, model } = {}) {
-    const { clave, base, modelo, sesion } = config();
+async function generarTexto({ prompt, system, maxTokens = 1024, temperature = 0.7, json = false, timeoutMs, model } = {}) {
+    const { clave, base, modelo, sesion, timeoutMs: timeoutPorDefecto } = config();
     if (!clave) throw new Error("Falta OPENCODE_API_KEY");
     if (!prompt) throw new Error("Prompt vacío para OpenCode");
 
@@ -45,7 +47,7 @@ async function generarTexto({ prompt, system, maxTokens = 1024, temperature = 0.
             "x-opencode-session": sesion,
         },
         body: JSON.stringify(cuerpo),
-        signal: AbortSignal.timeout(timeoutMs),
+        signal: AbortSignal.timeout(timeoutMs || timeoutPorDefecto),
     });
     const textoRespuesta = await res.text();
     if (!res.ok) throw new Error(`OpenCode HTTP ${res.status}: ${textoRespuesta.slice(0, 300)}`);

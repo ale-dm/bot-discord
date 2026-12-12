@@ -1243,8 +1243,8 @@ donde se guardan; por defecto, `data/sonidos`. Migraciones 037 (`sonidos`) y 060
 
 | Variable | Por defecto | Qué controla |
 |---|---|---|
-| `GEMINI_MODEL` | `gemini-2.5-flash` (en producción, `gemini-2.5-flash-lite`) | Modelo del Duende |
-| `GEMINI_FALLBACK_MODELS` | `gemini-2.5-flash-lite,gemini-3.5-flash-lite` | Modelos de respaldo del Duende: si al arrancar el del servidor no existe o no usa herramientas, se pasa solo al primero que funcione (antes se prueba el de `GEMINI_MODEL`) |
+| `GEMINI_MODEL` | `gemini-2.5-flash-lite` | Modelo del Duende |
+| `GEMINI_FALLBACK_MODELS` | `gemini-2.5-flash-lite,gemini-3.1-flash-lite,gemini-3.5-flash-lite` | Modelos de respaldo del Duende: si al arrancar el del servidor no existe o no usa herramientas, se pasa solo al primero que funcione (antes se prueba el de `GEMINI_MODEL`) |
 | `GEMINI_TIMEOUT_MS` | 20000 | Timeout de cada llamada (cancela la petición) |
 | `DUENDE_MAX_TOKENS` / `DUENDE_MAX_TOKENS_FALLBACK` | 1024 / 512 | Longitud máxima de respuesta |
 | `DUENDE_HISTORY_LIMIT` | 20 | Mensajes de contexto por canal |
@@ -1260,7 +1260,7 @@ donde se guardan; por defecto, `data/sonidos`. Migraciones 037 (`sonidos`) y 060
 | `DUENDE_VOICE_REPLY_PROB` | 0.1 | Probabilidad de responder por voz |
 | `DUENDE_VOICE_IDLE_DISCONNECT_MS` | 300000 | Tiempo en voz tras la última respuesta |
 | `DUENDE_TTS_VOICE` | `Charon` | Voz por defecto de `/tts` y del Duende |
-| `GEMINI_TTS_MODEL` | `gemini-3.8-flash-tts` | Modelo de TTS. Los 3.x van por la Interactions API; los 2.x, por `generateContent` |
+| `GEMINI_TTS_MODEL` | `gemini-3.8-flash-lite-tts` (respaldo `gemini-3.8-flash-tts`) | Modelo de TTS. Los 3.x van por la Interactions API; los 2.x, por `generateContent` |
 | `GEMINI_TTS_FALLBACK_MODELS` | `gemini-3.8-flash-lite-tts` | Modelos que se prueban si el primero falla (siempre se prueba también el de por defecto) |
 | `GEMINI_TTS_STYLE` | (vacío) | Tono para los modelos 3.x ("natural, en español de España"...) |
 | `GEMINI_TTS_TIMEOUT_MS`, `GEMINI_TTS_TOTAL_TIMEOUT_MS` | `20000`, `45000` | Por petición, y en total con reintentos y respaldos |
@@ -1269,12 +1269,12 @@ donde se guardan; por defecto, `data/sonidos`. Migraciones 037 (`sonidos`) y 060
 | `DUENDE_LOG_FULL_PROMPT` | 0 | `1` = guarda el prompt completo en el log |
 | `DUENDE_ESPONTANEO_PROB` | 0.15 | Probabilidad de mensaje espontáneo por hora (11:00-23:00); canal y activado en el panel |
 | `DUENDE_ESPONTANEO_QUIET_MS` | 7200000 (2h) | Tiempo sin mensajes de verdad en el canal para considerarlo "parado" |
-| `IMAGE_GEN_MODEL`, `IMAGE_GEN_TIMEOUT_MS`, `IMAGE_GEN_MAX_RETRIES`, `IMAGE_GEN_RETRY_BASE_MS`, `IMAGE_GEN_COOLDOWN_MS` | | `/imagen` (en producción, `gemini-3.1-flash-lite-image`) |
+| `IMAGE_GEN_MODEL`, `IMAGE_GEN_TIMEOUT_MS`, `IMAGE_GEN_MAX_RETRIES`, `IMAGE_GEN_RETRY_BASE_MS`, `IMAGE_GEN_COOLDOWN_MS` | `gemini-3.1-flash-lite-image` | `/imagen` |
 | `OPENCODE_FONDO` | 0 | `1` = las tareas de fondo (trofeos, espontáneos, recuerdos y `/trabajar`) usan OpenCode Go; si falla, vuelven a Gemini |
 | `OPENCODE_API_KEY` | (vacío) | Clave de OpenCode (Go o Console) para las tareas de fondo |
 | `OPENCODE_BASE_URL` | `https://opencode.ai/inference/go` | Base de OpenCode; con Console, `https://opencode.ai/inference` |
-| `OPENCODE_MODEL` | `deepseek-v4.1-flash` | Modelo de las tareas de fondo |
-| `OPENCODE_TIMEOUT_MS` | 45000 | Timeout de cada llamada de fondo |
+| `OPENCODE_MODEL` | `hy4-flash` | Modelo de las tareas de fondo |
+| `OPENCODE_TIMEOUT_MS` | 15000 | Timeout de cada llamada de fondo; si se pasa, la tarea va a Gemini |
 | `OPENCODE_SESSION` | `el-duende-fondo` | Cabecera `x-opencode-session` (obligatoria en Go) |
 
 ### Voz (STT)
