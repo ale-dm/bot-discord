@@ -15,6 +15,11 @@ Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanza
 - **💰 Los más baratos por defecto**: `GEMINI_MODEL` `gemini-2.5-flash-lite` (respaldos `3.1-flash-lite` y
   `3.5-flash-lite`), `/imagen` `gemini-3.1-flash-lite-image`, TTS `gemini-3.8-flash-lite-tts` y OpenCode `hy4-flash`
   ($0,07/$0,28 por 1M; `deepseek-v4.1-flash` cuesta el doble y exige región Global).
+- **🛑 Topes diarios de todo el bot** que sobreviven a los reinicios, para que el saldo de prepago no se vacíe de golpe:
+  `GEMINI_MAX_LLAMADAS_DIA` (300 llamadas de texto; las que fallan no cuentan) e `IMAGE_GEN_DAILY_LIMIT_GLOBAL` (15
+  imágenes). Revisado qué hace el bot al encender tras días sin saldo: no reprocesa nada (los recuerdos fallidos se
+  descartan, los mensajes de mientras estaba apagado no se contestan, los trofeos van con tope de 150 nombres por
+  sincronización y el Wrapped no usa IA); solo la comprobación del modelo hace una llamada.
 - **📚 Restauradas** las entradas del 2026-12-12 sobre el análisis de la migración, que se habían borrado.
 - **✅ Verificación**: tests nuevos en `tests/opencodeFondo.test.js`; `npm run check` en verde.
 

@@ -107,6 +107,17 @@ describe("imágenes: cooldown, cuota y historial (#408, #357)", () => {
         expect(imagenesSys.reservar(u, { ahora: t0 + 100001, limite: 2 }).ok).toBe(true); // el cupo vuelve
     });
 
+    test("el tope global (todas las personas) también corta, y un fallo lo devuelve", () => {
+        const [a, b] = [usuario(), usuario()];
+        const t0 = Date.parse("2026-10-15T10:00:00Z");
+        expect(imagenesSys.reservar(a, { ahora: t0, limite: 5, limiteGlobal: 1 }).ok).toBe(true);
+        const r = imagenesSys.reservar(b, { ahora: t0, limite: 5, limiteGlobal: 1 });
+        expect(r).toMatchObject({ ok: false, motivo: "cuotaGlobal" });
+        expect(imagenesSys.mensajeDeLimite(r)).toMatch(/ya no se generan más imágenes/);
+        imagenesSys.liberar(a, t0);
+        expect(imagenesSys.reservar(b, { ahora: t0, limite: 5, limiteGlobal: 1 }).ok).toBe(true);
+    });
+
     test("guardar y listar: las propias, las del servidor, y un fallo de la base de datos no rompe nada", () => {
         const [a, b] = [usuario(), usuario()];
         expect(imagenesSys.guardar({ guildId: "gi", userId: a, prompt: "un gato", estilo: "anime, vivo", url: "https://m/1" })).toBe(true);

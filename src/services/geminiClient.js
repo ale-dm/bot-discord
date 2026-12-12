@@ -22,6 +22,18 @@ function getGenAI() {
 // Consumo acumulado desde el arranque (lo muestra /paneladmin → 🩺 Sistema).
 const usage = { llamadas: 0, errores: 0, cuotaAgotada: 0, tokensEntrada: 0, tokensSalida: 0 };
 
+// Tope de llamadas de texto al día, de todo el bot (chat, tareas de fondo, comprobación al arrancar...). Se guarda en la base
+// de datos: sobrevive a los reinicios, así que encender el bot no puede gastar el saldo de golpe. 0 = sin tope.
+const CLAVE_TOPE = "gemini:llamadas";
+const topeDiario = () => Number(process.env.GEMINI_MAX_LLAMADAS_DIA ?? 300);
+
+function reservarLlamada(label, model) {
+    const cuotas = require("../systems/duende/cuotas");
+    if (cuotas.consumir([[CLAVE_TOPE, topeDiario()]]).ok) return;
+    log.warn(`${label}: ${model} no se llama, tope diario de Gemini alcanzado (GEMINI_MAX_LLAMADAS_DIA=${topeDiario()})`);
+    throw new Error(`Tope diario de llamadas a Gemini alcanzado (${topeDiario()})`);
+}
+
 function isQuotaError(err) {
     const text = String(err?.message || "");
     return err?.status === 429 || /RESOURCE_EXHAUSTED|quota|rate limit/i.test(text);
@@ -37,6 +49,7 @@ function isQuotaError(err) {
 async function generateContentWithTimeout(params, timeoutMs, label = "Gemini") {
     const config = { ...(params.config || {}) };
     if (timeoutMs > 0) config.abortSignal = AbortSignal.timeout(timeoutMs);
+    reservarLlamada(label, params.model);
     const t0 = Date.now();
     usage.llamadas++;
     try {
@@ -50,6 +63,8 @@ async function generateContentWithTimeout(params, timeoutMs, label = "Gemini") {
         return response;
     } catch (err) {
         usage.errores++;
+        // Una llamada que falla no se cobra: no cuenta para el tope (un timeout sí, por si Google llegó a procesarla).
+        if (topeDiario() > 0 && !config.abortSignal?.aborted) require("../systems/duende/cuotas").devolver(CLAVE_TOPE);
         const ms = Date.now() - t0;
         if (config.abortSignal?.aborted) {
             log.warn(`${label}: ${params.model} cancelado por timeout (${timeoutMs} ms)`);

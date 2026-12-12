@@ -65,6 +65,9 @@ Sin migración. Gemini sigue siendo el proveedor principal y OpenCode Go solo se
       GEMINI_TTS_MODEL=gemini-3.8-flash-lite-tts
       GEMINI_TTS_FALLBACK_MODELS=gemini-3.8-flash-tts
       DUENDE_LIVE_MODEL=gemini-3.8-live
+      DUENDE_DAILY_LIMIT=50
+      GEMINI_MAX_LLAMADAS_DIA=300
+      IMAGE_GEN_DAILY_LIMIT_GLOBAL=15
 
 - **OpenCode** (opcional, para trofeos, espontáneos, recuerdos y `/trabajar`):
 
