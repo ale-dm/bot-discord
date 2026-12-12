@@ -187,3 +187,45 @@ describe("contadores de uso", () => {
         expect(Object.keys(copia).sort()).toEqual(["cuotaAgotada", "errores", "llamadas", "tokensEntrada", "tokensSalida"]);
     });
 });
+
+describe("tope diario de llamadas (GEMINI_MAX_LLAMADAS_DIA)", () => {
+    const db = require("../src/core/db");
+    const cuotas = require("../src/systems/duende/cuotas");
+    const TOPE_ORIGINAL = process.env.GEMINI_MAX_LLAMADAS_DIA;
+
+    beforeEach(() => db.prepare("DELETE FROM duende_cuotas WHERE clave = 'gemini:llamadas'").run());
+    afterEach(() => {
+        if (TOPE_ORIGINAL === undefined) delete process.env.GEMINI_MAX_LLAMADAS_DIA;
+        else process.env.GEMINI_MAX_LLAMADAS_DIA = TOPE_ORIGINAL;
+    });
+
+    test("al llegar al tope no se llama a Gemini, y el contador sobrevive porque está en la base de datos", async () => {
+        process.env.GEMINI_MAX_LLAMADAS_DIA = "2";
+        mockGenerate.mockResolvedValue({ text: "ok" });
+        await gemini.generateContentWithTimeout({ model: "m" }, 0);
+        await gemini.generateContentWithTimeout({ model: "m" }, 0);
+        await expect(gemini.generateContentWithTimeout({ model: "m" }, 0)).rejects.toThrow("Tope diario de llamadas a Gemini");
+        expect(mockGenerate).toHaveBeenCalledTimes(2);
+        expect(cuotas.usadas("gemini:llamadas")).toBe(2);
+    });
+
+    test("una llamada que falla no gasta tope; un timeout sí", async () => {
+        process.env.GEMINI_MAX_LLAMADAS_DIA = "5";
+        mockGenerate.mockRejectedValueOnce(Object.assign(new Error("caído"), { status: 503 }));
+        await expect(gemini.generateContentWithTimeout({ model: "m" }, 0)).rejects.toThrow("caído");
+        expect(cuotas.usadas("gemini:llamadas")).toBe(0);
+
+        mockGenerate.mockImplementationOnce(
+            ({ config }) => new Promise((_, rechazar) => config.abortSignal.addEventListener("abort", () => rechazar(new Error("abort")))),
+        );
+        await expect(gemini.generateContentWithTimeout({ model: "m" }, 5)).rejects.toThrow("timeout");
+        expect(cuotas.usadas("gemini:llamadas")).toBe(1);
+    });
+
+    test("con 0 no hay tope", async () => {
+        process.env.GEMINI_MAX_LLAMADAS_DIA = "0";
+        mockGenerate.mockResolvedValue({ text: "ok" });
+        for (let i = 0; i < 3; i++) await gemini.generateContentWithTimeout({ model: "m" }, 0);
+        expect(cuotas.usadas("gemini:llamadas")).toBe(0);
+    });
+});

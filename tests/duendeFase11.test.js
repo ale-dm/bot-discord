@@ -10,6 +10,9 @@ jest.mock("../src/services/duende/gemini", () => ({
     ...jest.requireActual("../src/services/duende/gemini"),
     generarConGemini: jest.fn(async () => "Eh, tú"),
 }));
+jest.mock("../src/services/geminiClient", () => ({
+    generateContentWithTimeout: jest.fn(async () => ({ text: "Eh, tú" })),
+}));
 
 const db = require("../src/core/db");
 const guildSettings = require("../src/systems/guildSettings");
@@ -102,6 +105,17 @@ describe("imágenes: cooldown, cuota y historial (#408, #357)", () => {
         expect(imagenesSys.mensajeDeLimite(r)).toMatch(/imágenes de hoy/);
         imagenesSys.liberar(u, t0 + 100000);
         expect(imagenesSys.reservar(u, { ahora: t0 + 100001, limite: 2 }).ok).toBe(true); // el cupo vuelve
+    });
+
+    test("el tope global (todas las personas) también corta, y un fallo lo devuelve", () => {
+        const [a, b] = [usuario(), usuario()];
+        const t0 = Date.parse("2026-10-15T10:00:00Z");
+        expect(imagenesSys.reservar(a, { ahora: t0, limite: 5, limiteGlobal: 1 }).ok).toBe(true);
+        const r = imagenesSys.reservar(b, { ahora: t0, limite: 5, limiteGlobal: 1 });
+        expect(r).toMatchObject({ ok: false, motivo: "cuotaGlobal" });
+        expect(imagenesSys.mensajeDeLimite(r)).toMatch(/ya no se generan más imágenes/);
+        imagenesSys.liberar(a, t0);
+        expect(imagenesSys.reservar(b, { ahora: t0, limite: 5, limiteGlobal: 1 }).ok).toBe(true);
     });
 
     test("guardar y listar: las propias, las del servidor, y un fallo de la base de datos no rompe nada", () => {

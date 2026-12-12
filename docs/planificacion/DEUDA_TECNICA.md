@@ -13,7 +13,7 @@ complica el mantenimiento) · 🟢 baja (limpieza). **Esfuerzo:** S (una tarde) 
 | ID | Qué | Área | Prioridad | Esfuerzo |
 |---|---|---|---|---|
 
-_Sin filas abiertas: lo pendiente está en las issues de GitHub._
+El resto de lo pendiente está en las issues de GitHub.
 
 Además: [decisiones tomadas](#decisiones-tomadas) que no son deuda pero conviene recordar.
 

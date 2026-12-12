@@ -18,6 +18,7 @@ lo que queda aquí son el despliegue y los repasos de la lista de casillas (T-02
 | [T-14](#t-14-probar-en-discord-mi-cine) | Probar en Discord 📊 Mi cine en `/plex` → ⭐ Reseñas (#574) | 🟡 Media |
 | [T-15](#t-15-probar-en-discord-la-ruleta-de-películas) | Probar en Discord la 🎲 Ruleta de películas en `/plex` → ⭐ Reseñas (#576) | 🟡 Media |
 | [T-16](#t-16-probar-en-discord-los-tickets-de-soporte) | Probar en Discord los tickets de soporte (#537) | 🟡 Media |
+| [T-36](#t-36-probar-la-ia-híbrida-gemini--opencode-de-fondo) | Probar la IA híbrida: Gemini barato + OpenCode de fondo | 🔴 Alta |
 
 ---
 
@@ -436,6 +437,9 @@ resumen (#285). Los tests cubren la lógica, no lo que se ve en Discord. Convien
 ---
 
 ## T-05 Revisar modelos de Gemini y dependencias
+
+> **2026-12-12:** la migración a OpenCode queda descartada. Los modelos recomendados y el complemento de
+> OpenCode para tareas de fondo están en [IA-GEMINI-OPENCODE.md](IA-GEMINI-OPENCODE.md).
 
 Revisión del 2026-10-10, completada el 2026-10-18. Fuentes: [página de retiradas de Gemini](https://ai.google.dev/gemini-api/docs/deprecations),
 [página de modelos](https://ai.google.dev/gemini-api/docs/models), `npm outdated` y `npm audit --omit=dev`.
@@ -893,3 +897,22 @@ Issue #531. Con dos o tres cuentas.
 - [ ] Jugar una mano entera con una subida y un all-in: el bote y los laterales se reparten bien en el showdown.
 - [ ] Dejar pasar 45 segundos: se pasa o se retira solo.
 - [ ] Levantarse a media mano no deja; entre manos, cobra las fichas al efectivo.
+
+## T-36 Probar la IA híbrida: Gemini + OpenCode de fondo
+
+Plan en [IA-GEMINI-OPENCODE.md](IA-GEMINI-OPENCODE.md). Antes de probar, recargar 10 € en AI Studio y
+actualizar el `.env` de Portainer.
+
+- [ ] `GEMINI_MODEL=gemini-2.5-flash-lite`; hablar con el Duende y comprobar que responde y usa una tool real
+      (`consultar_saldo`).
+- [ ] `IMAGE_GEN_MODEL=gemini-3.1-flash-lite-image`; `/imagen` con y sin imagen de referencia.
+- [ ] `GEMINI_TTS_MODEL=gemini-3.8-flash-lite-tts`; `/tts` en un canal de voz.
+- [ ] `OPENCODE_FONDO=1` + `OPENCODE_API_KEY`; dejar el cron de trofeos y comprobar que los nombres salen.
+- [ ] Forzar un fallo de OpenCode (clave mala): la tarea vuelve a Gemini y no se pierde.
+- [ ] `/trabajar` con OpenCode: que `hy4-flash` conteste en español y bien; si no, probar `mimo-v2.6-flash`.
+- [ ] Trofeos con OpenCode: que `hy4-flash` acepte `response_format: json_object` (si no, en el log sale
+      el aviso y caen a Gemini).
+- [ ] Al arrancar, el log dice qué modelo de Gemini usa el Duende: si `2.5-flash-lite` no llama a tools,
+      habrá pasado solo a `3.1-flash-lite`.
+- [ ] Pasar el bloque `logging` del stack de producción (json-file, 10m×3) a `deploy/portainer-stack.yml`.
+- [ ] Revisar `logs/app-log.txt`: sin claves ni `Authorization: Bearer` en claro.

@@ -15,9 +15,9 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
 - Última release: **`v1.0.0`** (2026-10-23), la primera etiquetada, sobre `main`. Antes, la fase 2 de refactor (#505,
   #506, #507), la voz de `/conectar` (#499, #500) y los tests deterministas (#501). Todo en el
   [CHANGELOG](CHANGELOG.md) y en las [releases](https://github.com/ale-dm/bot-discord/releases).
-- Migraciones: hasta la `074_sorteos`. La siguiente es la `075`.
-- `npm run check` (ESLint con límites de tamaño, Prettier y Jest) en verde: 2955 tests en 231 suites. Los tests usan una
-  BD en memoria y no tocan Discord, Odds API, Tautulli, Seerr, TMDB ni Gemini.
+- Migraciones: hasta la `099_poker`. La siguiente es la `100`.
+- `npm run check` (ESLint con límites de tamaño, Prettier y Jest): 3.609 tests en 267 suites (medido el 2026-12-12). Los
+  tests usan una BD en memoria y no tocan Discord, Odds API, Tautulli, Seerr, TMDB ni Gemini.
 - No hay errores abiertos ([ERRORES](planificacion/ERRORES.md)). La deuda técnica no tiene filas abiertas
   ([DEUDA_TECNICA](planificacion/DEUDA_TECNICA.md)); lo pendiente está en issues.
 
@@ -36,7 +36,20 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
    (apuestas en directo, opcional), `DUENDE_RECUERDOS_AUTO` y `DUENDE_RECUERDOS_MAX_DIA` (recuerdos automáticos),
    `SONIDOS_DIR` (opcional, si los sonidos no van en `DATA_DIR/sonidos`).
 
-## 3. Decisiones pendientes
+## 3. IA híbrida: Gemini + OpenCode de fondo
+
+La migración completa a OpenCode **queda descartada** (2026-12-12). Gemini sigue siendo el proveedor principal, con
+modelos baratos, y **OpenCode Go** se usa solo para tareas de fondo (trofeos de Plex, espontáneos, recuerdos y
+`/trabajar`). El plan, los modelos antes/después y el coste están en
+[planificacion/IA-GEMINI-OPENCODE.md](planificacion/IA-GEMINI-OPENCODE.md).
+
+- **Siguiente paso:** recargar 10 € en AI Studio y actualizar el `.env` de Portainer (`gemini-2.5-flash-lite`,
+  `gemini-3.1-flash-lite-image`, `gemini-3.8-flash-lite-tts`).
+- **OpenCode de fondo:** `OPENCODE_FONDO=1` y `OPENCODE_API_KEY`; si falla, cae a Gemini.
+- `/conversación` sigue en Gemini; no se toca.
+- La migración y sus planes por fase ya no existen en el repositorio.
+
+## 4. Decisiones pendientes
 
 Ninguna de estas se ha implementado; cada una necesita una respuesta antes de tocar código.
 
@@ -44,13 +57,13 @@ Ninguna de estas se ha implementado; cada una necesita una respuesta antes de to
   los permisos del servidor los decide el servidor. Si se quieren, se harían uno a uno y con confirmación explícita.
 - **Recompensa del pase**: ahora son monedas (80…2.500, más un bonus de 2.000 al final). Se podría cambiar a TTCL.
 
-## 4. Ideas abiertas y plan
+## 5. Ideas abiertas y plan
 
 El [plan de las issues](planificacion/PLAN_ISSUES.md) está **terminado** y no quedan issues abiertas. A partir de aquí,
-cada idea nueva se añade como issue con la etiqueta `feature-idea`; las decisiones pendientes de la sección 3 (roles y
+cada idea nueva se añade como issue con la etiqueta `feature-idea`; las decisiones pendientes de la sección 4 (roles y
 recompensa del pase de batalla) siguen sin respuesta.
 
-## 5. Mapa de lo nuevo
+## 6. Mapa de lo nuevo
 
 | Fichero | Qué hace |
 |---|---|
@@ -80,9 +93,9 @@ recompensa del pase de batalla) siguen sin respuesta.
 
 Al partir un fichero, la fachada conserva los nombres que ya usaba el resto del código; así el resto no cambia.
 
-## 6. Recetas
+## 7. Recetas
 
-- **Una migración nueva**: el siguiente número libre (hoy el `075`) en `src/core/migrations`, con `up(db)`. Nunca editar
+- **Una migración nueva**: el siguiente número libre (hoy el `100`; compruébalo siempre en la carpeta) en `src/core/migrations`, con `up(db)`. Nunca editar
   una que ya se haya aplicado en producción. En `tests/plexImportacion.test.js` el número de migraciones se cuenta solo
   (`runMigrations(bd)`), así que no hay que tocarlo.
 - **Un comando nuevo**: el módulo en `src/commands/…`, con `data` y `run`, y su nombre en la lista de
@@ -93,7 +106,7 @@ Al partir un fichero, la fachada conserva los nombres que ya usaba el resto del 
 - **Un logro de pase**: si el evento da XP de pase, usar `pase.registrarSeguro(guildId, userId, categoria, cantidad)`
   con una categoría de `CATEGORIAS` (`src/systems/pase/pase.js`), con su tope diario.
 
-## 7. Convenciones (resumen)
+## 8. Convenciones (resumen)
 
 - `npm run check` antes de cada commit (ESLint, Prettier y Jest).
 - Merges: los PRs de una feature a `developer` se hacen con squash, como dice [CONTRIBUTING](../CONTRIBUTING.md); de `developer` a `main`, con merge commit.

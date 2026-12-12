@@ -10,6 +10,9 @@ const log = createLogger("Imagen");
 
 const COOLDOWN_MS = Number(process.env.IMAGE_GEN_COOLDOWN_MS || 45_000);
 const LIMITE_DIARIO = Number(process.env.IMAGE_GEN_DAILY_LIMIT ?? 10);
+// Tope de todo el bot (todas las personas juntas): con saldo de prepago, que un día con muchas imágenes no lo vacíe.
+const LIMITE_GLOBAL = Number(process.env.IMAGE_GEN_DAILY_LIMIT_GLOBAL ?? 15);
+const CLAVE_GLOBAL = "imagen:global";
 const TIMEOUT_MS = Number(process.env.IMAGE_GEN_TIMEOUT_MS || 120_000);
 const RETENCION_DIAS = 90;
 
@@ -19,13 +22,19 @@ const clave = (userId) => `imagen:${userId}`;
 /**
  * Reserva una generación para alguien: respeta el cooldown y gasta una imagen de su cuota de hoy. Si hay que esperar o ya no queda
  * cupo, no gasta nada. `opciones.limite` (por defecto, el de la variable de entorno) es para los tests.
- * @returns {{ ok: true, restantes: number|null } | { ok: false, motivo: "cooldown", faltan: number } | { ok: false, motivo: "cuota", reinicio: number }}
+ * @returns {{ ok: true, restantes: number|null } | { ok: false, motivo: "cooldown", faltan: number } | { ok: false, motivo: "cuota" | "cuotaGlobal", reinicio: number }}
  */
-function reservar(userId, { ahora = Date.now(), limite = LIMITE_DIARIO } = {}) {
+function reservar(userId, { ahora = Date.now(), limite = LIMITE_DIARIO, limiteGlobal = LIMITE_GLOBAL } = {}) {
     const falta = COOLDOWN_MS - (ahora - (cooldowns.get(userId) || 0));
     if (falta > 0) return { ok: false, motivo: "cooldown", faltan: Math.ceil(falta / 1000) };
-    const r = cuotas.consumir([[clave(userId), limite]], ahora);
-    if (!r.ok) return { ok: false, motivo: "cuota", reinicio: cuotas.reinicio(ahora) };
+    const r = cuotas.consumir(
+        [
+            [clave(userId), limite],
+            [CLAVE_GLOBAL, limiteGlobal],
+        ],
+        ahora,
+    );
+    if (!r.ok) return { ok: false, motivo: r.indice === 0 ? "cuota" : "cuotaGlobal", reinicio: cuotas.reinicio(ahora) };
     cooldowns.set(userId, ahora);
     return { ok: true, restantes: limite > 0 ? limite - cuotas.usadas(clave(userId), ahora) : null };
 }
@@ -34,11 +43,13 @@ function reservar(userId, { ahora = Date.now(), limite = LIMITE_DIARIO } = {}) {
 function liberar(userId, ahora = Date.now()) {
     cooldowns.delete(userId);
     cuotas.devolver(clave(userId), ahora);
+    cuotas.devolver(CLAVE_GLOBAL, ahora);
 }
 
 /** El texto de por qué no se puede generar ahora. */
 function mensajeDeLimite(r) {
     if (r.motivo === "cooldown") return `⏳ Espera **${r.faltan}s** antes de generar otra imagen.`;
+    if (r.motivo === "cuotaGlobal") return `🚫 Por hoy ya no se generan más imágenes en el bot. Vuelve <t:${r.reinicio}:R>.`;
     return `🚫 Ya has generado tus ${LIMITE_DIARIO} imágenes de hoy. Vuelves a poder <t:${r.reinicio}:R>.`;
 }
 

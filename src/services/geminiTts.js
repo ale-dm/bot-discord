@@ -1,6 +1,6 @@
 // Voz del bot (/tts y las respuestas habladas del Duende) con Gemini TTS. Devuelve un WAV listo para reproducir.
 //
-// Modelos: GEMINI_TTS_MODEL (por defecto gemini-3.8-flash-tts) y, si ese falla, los de GEMINI_TTS_FALLBACK_MODELS, en
+// Modelos: GEMINI_TTS_MODEL (por defecto gemini-3.8-flash-lite-tts, el más barato) y, si ese falla, los de GEMINI_TTS_FALLBACK_MODELS, en
 // orden. El último que ha funcionado se prueba primero la siguiente vez.
 // - Los modelos 3.x van por la Interactions API (POST /v1beta/interactions), la que documenta Google para TTS: el texto
 //   se manda tal cual (se lee literalmente; el tono, si se quiere, va aparte en speech_metadata.style) y devuelven WAV.
@@ -15,9 +15,9 @@ const log = createLogger("TTS");
 
 const BASE_URL = "https://generativelanguage.googleapis.com/v1beta";
 const GEMINI_API_KEY = process.env.GOOGLE_API_KEY || "";
-const MODELO_POR_DEFECTO = "gemini-3.8-flash-tts";
+const MODELO_POR_DEFECTO = "gemini-3.8-flash-lite-tts";
 const GEMINI_TTS_MODEL = process.env.GEMINI_TTS_MODEL || MODELO_POR_DEFECTO;
-const GEMINI_TTS_FALLBACK_MODELS = (process.env.GEMINI_TTS_FALLBACK_MODELS ?? "gemini-3.8-flash-lite-tts")
+const GEMINI_TTS_FALLBACK_MODELS = (process.env.GEMINI_TTS_FALLBACK_MODELS ?? "gemini-3.8-flash-tts")
     .split(",")
     .map((m) => m.trim())
     .filter(Boolean);

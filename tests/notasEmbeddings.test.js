@@ -63,3 +63,37 @@ test("cachea los vectores: la segunda vez solo pide el vector de la consulta nue
     expect(mockEmbedContent).toHaveBeenCalledTimes(1);
     expect(mockEmbedContent.mock.calls[0][0].contents).toHaveLength(1); // ya cacheadas, solo la consulta
 });
+
+test("con OPENCODE_EMBEDDINGS=1 los pide a OpenCode y no reutiliza los vectores de Gemini", async () => {
+    const notas = Array.from({ length: 8 }, (_, i) => `nota ${i}`);
+    mockEmbedContent.mockImplementation(async ({ contents }) => ({ embeddings: contents.map(() => ({ values: [1, 2, 3] })) }));
+    await perfiles.notasRelevantes({ id: 5, notas }, "consulta", { max: 3 });
+
+    const fetchOriginal = global.fetch;
+    process.env.OPENCODE_EMBEDDINGS = "1";
+    process.env.OPENCODE_API_KEY = "clave-oc";
+    global.fetch = jest.fn(async (_url, init) => {
+        const { input, dimensions } = JSON.parse(init.body);
+        expect(dimensions).toBe(256);
+        return {
+            ok: true,
+            status: 200,
+            text: async () => JSON.stringify({ data: input.map((_, index) => ({ index, embedding: [0, 1] })) }),
+        };
+    });
+    mockEmbedContent.mockClear();
+    try {
+        await perfiles.notasRelevantes({ id: 5, notas }, "consulta", { max: 3 });
+        expect(mockEmbedContent).not.toHaveBeenCalled();
+        expect(JSON.parse(global.fetch.mock.calls[0][1].body).input).toHaveLength(9); // las 8 notas otra vez + la consulta
+
+        global.fetch = jest.fn().mockResolvedValue({ ok: false, status: 503, text: async () => "caído" });
+        const otras = Array.from({ length: 8 }, (_, i) => `otra ${i}`);
+        expect(await perfiles.notasRelevantes({ id: 6, notas: otras }, "algo", { max: 2 })).toEqual(otras.slice(-2));
+        expect(mockEmbedContent).not.toHaveBeenCalled();
+    } finally {
+        delete process.env.OPENCODE_EMBEDDINGS;
+        delete process.env.OPENCODE_API_KEY;
+        global.fetch = fetchOriginal;
+    }
+});

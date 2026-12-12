@@ -132,9 +132,10 @@ client.once("clientReady", async () => {
 
     // ¿El modelo de Gemini de cada servidor existe y usa herramientas? Mejor saberlo al arrancar que por un dato
     // inventado en el chat (una llamada a Gemini por modelo distinto). Si no existe o no usa herramientas, se cambia
-    // solo por uno que funcione (GEMINI_FALLBACK_MODELS) y se avisa a los admins.
+    // solo por uno que funcione (GEMINI_FALLBACK_MODELS) y se avisa a los admins. Con el chat en OpenCode
+    // (OPENCODE_CHAT=1) Gemini solo es el respaldo y no se gasta una llamada en probarlo.
     runJob("Comprobación del modelo de Gemini", async () => {
-        if (!process.env.GOOGLE_API_KEY) return;
+        if (!process.env.GOOGLE_API_KEY || require("./services/llm/opencode").chatActivo()) return;
         await require("./systems/duende/modeloGemini").comprobarAlArrancar([...client.guilds.cache.keys()]);
     });
     // Backfill roles para usuarios que subieron nivel antes de tener las recompensas configuradas

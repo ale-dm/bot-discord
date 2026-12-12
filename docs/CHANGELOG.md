@@ -2,6 +2,100 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-12 (IA: el chat y los embeddings también por OpenCode)
+
+- **💬 `OPENCODE_CHAT=1`**: el chat del Duende va primero por OpenCode con las mismas herramientas (sus declaraciones
+  se pasan a JSON Schema y el bucle es el de siempre: 4 vueltas y la última sin herramientas). También `/resumen`, el
+  resumen de `/conversación` y el resto de lo que pasa por `generarConGemini`. Si OpenCode falla antes de ejecutar
+  ninguna herramienta, responde Gemini; si ya ejecutó alguna, no se repite con Gemini (no se pide dos veces a Seerr).
+  Modelo en `OPENCODE_CHAT_MODEL` (por defecto el de `OPENCODE_MODEL`). Cada respuesta deja en el log los tokens.
+- **🧭 `OPENCODE_EMBEDDINGS=1`**: los vectores de las notas se piden a OpenCode (`OPENCODE_EMBEDDING_MODEL`, por
+  defecto `text-embedding-3-small` a 256 dimensiones). La caché los guarda aparte de los de Gemini; si OpenCode
+  falla, se usan las últimas notas, sin mezclar vectores.
+- **🧠 Sin razonar y con menos vueltas**: a OpenCode se le manda `reasoning_effort: "none"` (`OPENCODE_REASONING`):
+  con `hy4-flash` la respuesta de una pregunta con herramienta pasa de ~346 a ~57 tokens de salida y elige las mismas
+  herramientas. Como mucho 2 vueltas con herramientas (`OPENCODE_MAX_RONDAS`) antes de obligar a contestar.
+- **🤖 Comprobación del modelo al arrancar**: con el chat en OpenCode no se gasta la llamada a Gemini.
+- Sigue en Gemini lo que OpenCode Go no tiene: `/imagen`, la voz (TTS) y `/conversación` en directo.
+
+## 2026-12-12 (IA: arreglos de OpenCode de fondo y modelos más baratos)
+
+- **⏱️ `OPENCODE_TIMEOUT_MS` se usa de verdad** (antes estaba fijo a 45 s) y baja a **15 s**: si OpenCode no
+  contesta, `/trabajar` no hace esperar 45 + 20 s antes de pasar a Gemini.
+- **↩️ Respaldo a Gemini como antes**: el texto de fondo (nuevo `src/services/llm/fondoTexto.js`) vuelve a pasar por
+  `generarConGemini`, con la instrucción de brevedad, los filtros `BLOCK_NONE` y el error si responde vacío. Si
+  OpenCode responde vacío también se pasa a Gemini. A OpenCode se le piden al menos 1024 tokens por si razona.
+- **🏆 Trofeos de Plex** funcionan aunque solo haya clave de OpenCode (antes exigían `GOOGLE_API_KEY`).
+- **🧠 Pensamiento por modelo** (`src/services/duende/geminiAjustes.js`): `thinkingBudget` en los 2.x y
+  `thinkingLevel` MINIMAL/LOW en los 3.x, que no admiten `thinkingBudget: 0`.
+- **💰 Los más baratos por defecto**: `GEMINI_MODEL` `gemini-2.5-flash-lite` (respaldos `3.1-flash-lite` y
+  `3.5-flash-lite`), `/imagen` `gemini-3.1-flash-lite-image`, TTS `gemini-3.8-flash-lite-tts` y OpenCode `hy4-flash`
+  ($0,07/$0,28 por 1M; `deepseek-v4.1-flash` cuesta el doble y exige región Global).
+- **🛑 Topes diarios de todo el bot** que sobreviven a los reinicios, para que el saldo de prepago no se vacíe de golpe:
+  `GEMINI_MAX_LLAMADAS_DIA` (300 llamadas de texto; las que fallan no cuentan) e `IMAGE_GEN_DAILY_LIMIT_GLOBAL` (15
+  imágenes). Revisado qué hace el bot al encender tras días sin saldo: no reprocesa nada (los recuerdos fallidos se
+  descartan, los mensajes de mientras estaba apagado no se contestan, los trofeos van con tope de 150 nombres por
+  sincronización y el Wrapped no usa IA); solo la comprobación del modelo hace una llamada.
+- **📚 Restauradas** las entradas del 2026-12-12 sobre el análisis de la migración, que se habían borrado.
+- **✅ Verificación**: tests nuevos en `tests/opencodeFondo.test.js`; `npm run check` en verde.
+
+## 2026-12-12 (IA: Gemini barato + OpenCode de fondo)
+
+- **🧭 Migración descartada**: la migración completa a OpenCode queda en pausa. Gemini sigue siendo el proveedor
+  principal (chat, tools, `/imagen`, TTS y `/conversación`) y **OpenCode Go** se usa solo para tareas de fondo.
+  Plan y coste en [IA-GEMINI-OPENCODE.md](planificacion/IA-GEMINI-OPENCODE.md).
+- **🧩 OpenCode de fondo**: nuevos `src/services/llm/opencode.js` y `src/services/llm/fondo.js`. Con
+  `OPENCODE_FONDO=1` y `OPENCODE_API_KEY`, los trofeos de Plex, los mensajes espontáneos, los recuerdos automáticos
+  y `/trabajar` usan OpenCode Go; si OpenCode falla, la tarea vuelve a Gemini. Sin flag, todo sigue igual.
+- **💰 Modelos de Gemini**: producción pasa a `gemini-2.5-flash-lite` (texto), `gemini-3.1-flash-lite-image`
+  (imágenes) y `gemini-3.8-flash-lite-tts` (voz). `gemini-2.5-flash` está deprecado y `gemini-3-pro-image-preview`
+  figura con shutdown; el mapa antes/después está en el plan.
+- **🔐 Logger**: `OPENCODE_API_KEY` entra en los secretos y se tapa `Authorization: Bearer ...` (DT-28).
+- **📚 Documentación**: fuera `MIGRACION_OPENCODE.md` y `planificacion/migracion-opencode/`; el índice,
+  [SIGUIENTES_PASOS](SIGUIENTES_PASOS.md) y [TAREAS](planificacion/TAREAS.md) apuntan al plan híbrido. T-36 para
+  probarlo en Discord.
+- **✅ Verificación**: `npm run check` en verde (3.609 tests en 267 suites). Sin migraciones.
+
+## 2026-12-12 (docs: revisión de la migración a OpenCode y planes por fase)
+
+- **🧭 `MIGRACION_OPENCODE.md` (retirado) reescrito** tras auditar el PR #625 contra el
+  código: inventario fichero a fichero (54 JS de `src/` y `scripts/`, 41 tests), variables reales, datos guardados que
+  cambian (**migración 100** en la F1: `duende.model` de Gemini y `duende_notas_vectores`; **101** en la F3: voces de
+  `duende_personalidades`), arquitectura con **fachada** sobre `geminiClient`, una sola recomendación (**Console**),
+  ramas contra `developer`, rollback realista (sin volver a Gemini) y una fe de erratas del PR.
+- **📋 Planes de implementación** en `planificacion/migracion-opencode/` (retirado):
+  F0 (spike) a F6 (limpieza) y uno aparte para dependencias, Node y CI. Cada uno con rama, ficheros y líneas, pasos,
+  tests, criterios de aceptación, documentación y rollback.
+- **🔎 Hallazgos nuevos**: `modeloGemini.js:15` tiene modelos de Gemini como respaldo por defecto (se cambia en la F1);
+  `/tts`, el panel de personalidades y `duende_personalidades.voz` usan voces de Gemini; `liveVoz` importa
+  `@google/genai` (`/conversación` pasa a mantenimiento en la F5 antes de quitar el SDK); el id de alerta `gemini` se
+  mantiene porque está guardado en `alertas.tipos`.
+- **🐞 Registrados**: E-16 (`/ayuda` lista `/ia`), E-17 (`scripts/voz-test.js`) y DT-28 (el logger no tapa `Bearer`).
+- **📚 Coherencia**: [SIGUIENTES_PASOS](SIGUIENTES_PASOS.md) (siguiente migración, la 100; referencia a la sección 4;
+  estado de la migración de IA), [README](README.md) y la nota de T-05 en [TAREAS](planificacion/TAREAS.md).
+- **✅ Verificación**: solo documentación, sin migraciones. `npm run check` no se ha podido ejecutar (el entorno local
+  tiene Node 26 y `better-sqlite3` 12.2.0 no compila); Prettier ignora los `.md`. Enlaces relativos revisados a mano.
+
+## 2026-12-12 (docs: análisis de la migración a OpenCode + TTS local)
+
+- **🧭 Análisis cerrado para dejar Gemini**: nuevo `MIGRACION_OPENCODE.md` (retirado) con
+  inventario de los 273 usos de Gemini en 49 archivos, arquitectura objetivo (Go/Console para texto y embeddings,
+  Console para imágenes, TTS local Supertonic 3, live local o desactivado), fases, riesgos, coste y checklist.
+- **🔊 TTS local probada en el contenedor de producción**: Supertonic 3 + sherpa-onnx genera español inteligible
+  (218 caracteres → 20,8 s de audio en 4,5 s); WAV → Ogg Opus con el ffmpeg del bot; transcripción exacta con Vosk.
+- **📰 Novedades y dependencias**: `discord.js` 14.28.1 disponible (v15 sigue en dev), 3 vulnerabilidades high de
+  producción (`follow-redirects`, `undici`, `ws`), `better-sqlite3` 13 con el aviso de la migración 007, Node 26 LTS,
+  acciones de CI desactualizadas (checkout/setup-node v4 → v7) y sin Dependabot. Precios actuales de OpenCode
+  (DeepSeek V4.1 Flash al 60 %, Seedream 5.5, GPT-Live, etc.).
+- **📚 Índice y siguientes pasos**: enlazado desde [README](README.md), [SIGUIENTES_PASOS](SIGUIENTES_PASOS.md) y
+  [TAREAS](planificacion/TAREAS.md) (T-05 queda cubierta por el nuevo plan).
+- **✅ Verificación**: `npm run check` en verde (3.601 tests en 266 suites). Sin cambios de código ni migraciones.
+
+## 2026-11-07 (test de trofeos de Plex con fecha que caducó en noviembre)
+
+- **🧪 `tests/plexTrofeosFechas.test.js`**: fallaba desde el 1 de noviembre de 2026. Los trofeos de prueba tienen ventana de octubre y, pasada su fecha de fin, uno sin completar deja de verse (`visibleHasta`, `systems/plexTrofeos/candidatos.js`), así que el test recibía `undefined`. Ahora el bloque fija `Date` al 31 de octubre de 2026 (solo `Date`; los temporizadores siguen siendo reales). Sin cambios en el código del bot.
+- **✅ Verificación**: `npm run check` en verde.
+
 ## 2026-10-29 (test de imágenes del Duende que fallaba a medianoche)
 
 - **🧪 `tests/duendeFase11.test.js`**: el test de cooldown y cuota diaria de imágenes usaba la hora real y fallaba si se ejecutaba justo antes de las 00:00 de Madrid, porque la cuota se reiniciaba a mitad del test (hizo fallar una vez la CI de #620). Ahora usa una hora fija. Comprobado: con la hora a las 23:59 de Madrid fallaba siempre y con la hora fija pasa. Solo cambia el test; `npm run check` en verde.
