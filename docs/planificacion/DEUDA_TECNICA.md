@@ -12,8 +12,9 @@ complica el mantenimiento) · 🟢 baja (limpieza). **Esfuerzo:** S (una tarde) 
 
 | ID | Qué | Área | Prioridad | Esfuerzo |
 |---|---|---|---|---|
+| DT-28 | `redact` del logger (`src/core/logger.js:65-75`) tapa `?key=`, `x-api-key`, `Bot <token>` y los valores de `SECRET_ENV_VARS`, pero no `Authorization: Bearer <clave>`: una clave Bearer que no esté en esa lista se escribiría tal cual. Hoy ninguna petición la registra, pero la migración a OpenCode usa `Bearer`. Se resuelve en la F1 de la [migración](MIGRACION_OPENCODE.md) | Logs / seguridad | 🟠 | S |
 
-_Sin filas abiertas: lo pendiente está en las issues de GitHub._
+El resto de lo pendiente está en las issues de GitHub.
 
 Además: [decisiones tomadas](#decisiones-tomadas) que no son deuda pero conviene recordar.
 
