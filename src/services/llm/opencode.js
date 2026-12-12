@@ -76,6 +76,14 @@ function resumenUso(datos) {
     return `tokens ${u.prompt_tokens ?? "?"}/${u.completion_tokens ?? "?"}` + (u.cost != null ? ` · coste ${u.cost}` : "");
 }
 
+const ESCRITURA_ASIATICA = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]+/gu;
+
+// Los modelos chinos sin razonamiento (hy4-flash) a veces cuelan palabras en chino en mitad de una frase en español.
+function sinEscrituraAsiatica(texto, prompt) {
+    if (new RegExp(ESCRITURA_ASIATICA.source, "u").test(prompt)) return texto;
+    return texto.replace(ESCRITURA_ASIATICA, "").replace(/ {2,}/g, " ");
+}
+
 /** Texto de un mensaje de OpenCode. `json` pide response_format json_object. */
 async function generarTexto({ prompt, system, maxTokens = 1024, temperature = 0.7, json = false, timeoutMs, model } = {}) {
     if (!prompt) throw new Error("Prompt vacío para OpenCode");
@@ -91,7 +99,7 @@ async function generarTexto({ prompt, system, maxTokens = 1024, temperature = 0.
     const texto = textoDeMensaje(datos?.choices?.[0]?.message);
     if (!texto.trim()) throw new Error("OpenCode no devolvió texto");
     log.debug(`Fondo con ${cuerpo.model} ok en ${Date.now() - t0} ms · ${resumenUso(datos)}`);
-    return texto;
+    return sinEscrituraAsiatica(texto, prompt);
 }
 
 /** Esquema de herramienta de Gemini (type: "OBJECT", "STRING"...) a JSON Schema (type: "object", "string"...). */
@@ -181,7 +189,7 @@ async function conversar({
         if (!texto.trim()) throw new Error("OpenCode no devolvió texto");
         if (datos?.choices?.[0]?.finish_reason === "length") log.warn(`Respuesta de OpenCode cortada por max_tokens (${maxTokens})`);
         log.info(`Chat con ${modelo} ok en ${Date.now() - t0} ms (${ronda + 1} vuelta(s)) · ${resumenUso(datos)}`);
-        return texto;
+        return sinEscrituraAsiatica(texto, prompt);
     }
     throw new Error("OpenCode no devolvió respuesta tras usar herramientas");
 }

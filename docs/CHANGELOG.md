@@ -2,6 +2,19 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-12 (Duende: trato según quién habla, más fino con OpenCode)
+
+- **🧑 Perfiles al final del prompt**: el perfil de quien habla (y de quien se menciona) va ahora justo antes de la
+  orden de responder, que además pide cumplir lo fijo del perfil (idioma, apodo...). Con `hy4-flash` sin razonar, las
+  órdenes del perfil (p. ej. «responde en catalán») se cumplen bastante más.
+- **⚡ Sin consultar el perfil que ya tiene**: `consultar_perfil_persona` ya no se usa para quien aparece en «Perfiles a
+  tener en cuenta ahora mismo»; un saludo pasa de 2 llamadas (~5 s) a 1 (~2,5 s).
+- **✂️ Recorte de frases**: `limitToSentences` ya no parte «104.268» ni «0.54» (solo corta en `. ! ?` seguido de
+  espacio o en un salto de línea).
+- **🈲 Sin palabras en chino colándose**: de la respuesta de OpenCode se quitan los caracteres chinos/japoneses/coreanos
+  si el mensaje no traía ninguno.
+- **📝 Log neutro**: «Respuesta del Duende» en vez de «Respuesta de Gemini».
+
 ## 2026-12-12 (IA: el chat y los embeddings también por OpenCode)
 
 - **💬 `OPENCODE_CHAT=1`**: el chat del Duende va primero por OpenCode con las mismas herramientas (sus declaraciones

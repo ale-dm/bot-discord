@@ -40,7 +40,7 @@ function construirInstrucciones(interaction, channelId, userName) {
     // todo `instruccionDefault`, y mezclado en este texto competía con ellas en
     // igualdad de condiciones. Ahora vive en el systemInstruction real de Gemini
     // (gemini.js), que no se puede pisar cambiando de personalidad.
-    instrucciones = `${instrucciones} El usuario que te habla es: ${userName}. Si se te dan perfiles de personas, úsalos para decidir tu tono con cada una; si hablas de alguien y también tienes el perfil de quien pregunta, compáralos o relaciónalos en la misma respuesta en vez de describir solo al otro de forma aislada.`;
+    instrucciones = `${instrucciones} El usuario que te habla es: ${userName}. Si se te dan perfiles de personas, úsalos para decidir tu tono con cada una, y cumple siempre lo que el perfil de quien te habla pida de forma fija (idioma, apodo, temas que sacarle); si hablas de alguien y también tienes el perfil de quien pregunta, compáralos o relaciónalos en la misma respuesta en vez de describir solo al otro de forma aislada.`;
     // 🌙 Más borde de madrugada y 👔 más formal en ciertos canales (F-DU-02), encima de la personalidad que toque.
     const tono = ajusteDeTono(interaction.guildId, channelId);
     if (tono) instrucciones = `${instrucciones} ${tono}`;
@@ -152,7 +152,6 @@ function construirPartes({
     return [
         { text: lineaPersonalidadActiva },
         { text: instruccionesFinal },
-        ...(lineaPerfiles ? [{ text: lineaPerfiles }] : []),
         { text: lineaEquivalencias },
         { text: lineaUsuarioActual },
         { text: "Conversación reciente (de más antiguo a más nuevo):" },
@@ -160,7 +159,13 @@ function construirPartes({
         ...(imageAttachments.length
             ? [{ text: "El usuario ha compartido una imagen adjunta a su último mensaje; coméntala si viene a cuento." }]
             : []),
-        { text: "Responde ahora al último mensaje del usuario actual en 1-2 frases." },
+        // Los perfiles al final, junto a la orden de responder: un modelo sin razonamiento les hace más caso ahí.
+        ...(lineaPerfiles ? [{ text: lineaPerfiles }] : []),
+        {
+            text:
+                "Responde ahora al último mensaje del usuario actual en 1-2 frases." +
+                (lineaPerfiles ? " Cumple lo que su perfil pida de forma fija (idioma, apodo...)." : ""),
+        },
     ];
 }
 

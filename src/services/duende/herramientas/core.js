@@ -81,7 +81,7 @@ const DUENDE_CORE_TOOL_DECLARATIONS = [
     {
         name: "consultar_perfil_persona",
         description:
-            "Consulta qué sabes de una persona del servidor por su nombre o apodo: su descripción y las notas que tengas sobre ella. Úsala cuando te pregunten quién es alguien, o te hablen de alguien y no la ubiques de memoria — incluida la persona que te está hablando ahora, si pregunta por sí misma.",
+            "Consulta qué sabes de una persona del servidor por su nombre o apodo: su descripción y las notas que tengas sobre ella. Úsala cuando te pregunten quién es alguien, o te hablen de alguien y no la ubiques de memoria — incluida la persona que te está hablando ahora, si pregunta por sí misma. No la uses para quien ya aparece en «Perfiles a tener en cuenta ahora mismo»: ese perfil ya lo tienes.",
         parameters: {
             type: SchemaType.OBJECT,
             properties: {

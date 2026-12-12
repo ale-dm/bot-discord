@@ -140,3 +140,11 @@ test("con OPENCODE_CHAT=0 o sinOpencode va directo a Gemini", async () => {
     expect(global.fetch).not.toHaveBeenCalled();
     expect(generateContentWithTimeout).toHaveBeenCalledTimes(2);
 });
+
+test("quita palabras en chino que se cuelan en la respuesta, salvo si el mensaje las traía", async () => {
+    global.fetch = jest.fn().mockResolvedValue(ok({ content: "Esta noche intentamos que no te研究报告 escapes." }));
+    await expect(generarConGemini([{ text: "¿qué hacemos?" }], {})).resolves.toBe("Esta noche intentamos que no te escapes.");
+
+    global.fetch = jest.fn().mockResolvedValue(ok({ content: "Se escribe 你好." }));
+    await expect(generarConGemini([{ text: "¿cómo se escribe hola en chino? 你好" }], {})).resolves.toBe("Se escribe 你好.");
+});
