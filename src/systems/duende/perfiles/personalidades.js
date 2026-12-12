@@ -1,5 +1,6 @@
 // Personalidades del Duende y la personalidad asignada a cada canal (tablas duende_personalidades y duende_canales).
 const db = require("../../../core/db");
+const { VOCES_EDGE } = require("../../../services/edgeTts");
 
 const instruccionDefault = "Eres un bot de discord asistente , no añadas al principio ni tu nombre ni el de que te hable con los ':'...";
 const PERSONALIDADES_INICIALES = [
@@ -13,25 +14,29 @@ const PERSONALIDADES_INICIALES = [
 
 // ─── Personalidades ──────────────────────────────────────────────────────────
 
-/** Las voces de síntesis que se pueden asignar a una personalidad (#396). */
-const VOCES = ["Puck", "Kore", "Charon", "Fenrir", "Algenib", "Sulafat", "Despina"];
+/** Las voces de síntesis que se pueden asignar a una personalidad (#396): las de Edge (services/edgeTts.js). */
+const VOCES = VOCES_EDGE.map((v) => v.id);
+const COLUMNAS = "id, titulo, instrucciones, voz, voz_velocidad, voz_tono, voz_volumen, actualizado_en";
 
-const aPersonalidad = (r) => r && { id: r.id, title: r.titulo, systemInstructions: r.instrucciones, voz: r.voz || null };
+const aPersonalidad = (r) =>
+    r && {
+        id: r.id,
+        title: r.titulo,
+        systemInstructions: r.instrucciones,
+        voz: r.voz || null,
+        // Porcentajes sobre lo normal; null = el ajuste global del servidor.
+        velocidad: r.voz_velocidad ?? null,
+        tono: r.voz_tono ?? null,
+        volumen: r.voz_volumen ?? null,
+    };
 
 function listarPersonalidades() {
-    return db
-        .prepare("SELECT id, titulo, instrucciones, voz, actualizado_en FROM duende_personalidades ORDER BY rowid")
-        .all()
-        .map(aPersonalidad);
+    return db.prepare(`SELECT ${COLUMNAS} FROM duende_personalidades ORDER BY rowid`).all().map(aPersonalidad);
 }
 
 function obtenerPersonalidad(id) {
     if (!id) return null;
-    return (
-        aPersonalidad(
-            db.prepare("SELECT id, titulo, instrucciones, voz, actualizado_en FROM duende_personalidades WHERE id = ?").get(id),
-        ) || null
-    );
+    return aPersonalidad(db.prepare(`SELECT ${COLUMNAS} FROM duende_personalidades WHERE id = ?`).get(id)) || null;
 }
 
 /** @returns {boolean} true si ya existía (se ha actualizado) */
@@ -44,10 +49,23 @@ function guardarPersonalidad({ id, title, systemInstructions }) {
     return existia;
 }
 
-/** Asigna una voz a una personalidad (null = la global). Solo vale una de las siete. @returns {boolean} true si se ha cambiado */
+/** Asigna una voz a una personalidad (null = la global). Solo vale una de VOCES. @returns {boolean} true si se ha cambiado */
 function fijarVoz(id, voz) {
     if (voz !== null && !VOCES.includes(voz)) return false;
     return db.prepare("UPDATE duende_personalidades SET voz = ? WHERE id = ?").run(voz, id).changes > 0;
+}
+
+/**
+ * Voz, velocidad, tono y volumen de una personalidad de una vez (null en cualquiera = el global). La voz tiene que ser
+ * una de VOCES; los números ya vienen validados (systems/duende/vozAjustes.js). @returns {boolean} false si no existe.
+ */
+function fijarAjustesVoz(id, { voz = null, velocidad = null, tono = null, volumen = null }) {
+    if (voz !== null && !VOCES.includes(voz)) return false;
+    return (
+        db
+            .prepare("UPDATE duende_personalidades SET voz = ?, voz_velocidad = ?, voz_tono = ?, voz_volumen = ? WHERE id = ?")
+            .run(voz, velocidad, tono, volumen, id).changes > 0
+    );
 }
 
 /** La voz con la que habla el Duende en un canal: la de su personalidad si tiene, o null (la global). */
@@ -77,6 +95,7 @@ function asignarPersonalidadCanal(channelId, personalidadId) {
 module.exports = {
     VOCES,
     fijarVoz,
+    fijarAjustesVoz,
     vozDeCanal,
     instruccionDefault,
     PERSONALIDADES_INICIALES,

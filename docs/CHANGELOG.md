@@ -28,6 +28,12 @@ Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanza
   neuronales de Microsoft; ~1 s por frase) y solo si falla, Gemini TTS. Las voces de Gemini se traducen a la española
   más parecida (Charon → Álvaro, Kore → Elvira...). `TTS_PROVIDER=auto|edge|gemini`. Probado en el contenedor de
   producción: audio → Opus → Vosk lo transcribe bien. Antes se usaba `edge-tts-node`, que dejó de funcionar.
+- **🎚️ Voz a medida**: voz, velocidad, tono y volumen globales en `/paneladmin` → 🤖 Duende → 🔊 Voz, y por
+  personalidad en `/duende` → 🎭 Personalidad → 🗣️ Voz (lo que no cambie la personalidad, lo hereda del global). ▶️
+  Escuchar manda una muestra. `/tts` ofrece las voces de Edge (Álvaro, Elvira, Ximena, Jorge, Dalia, Andrew, Ava) y usa
+  la global por defecto. Edge reintenta hasta 3 veces si corta el audio (le pasa a veces a Andrew), antes de gastar Gemini. Migración 100 (`voz_velocidad`, `voz_tono`,
+  `voz_volumen` en `duende_personalidades`).
+- **🤖 Config Global → Duende → Modelo** enseña el modelo de OpenCode cuando es quien responde (el de Gemini, de respaldo).
 
 ## 2026-12-12 (IA: el chat y los embeddings también por OpenCode)
 

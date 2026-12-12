@@ -240,25 +240,17 @@ async function probarGemini(interaction) {
     return true;
 }
 
-// Genera una frase con la voz del bot (Edge y, si falla, Gemini, como /tts y el Duende) y la adjunta para oírla aquí.
+// Genera una frase con la voz global del servidor (Edge y, si falla, Gemini, como /tts y el Duende) y la adjunta para oírla.
 async function probarVoz(interaction) {
-    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-    const tts = require("../services/tts");
-    const t0 = Date.now();
-    const tardo = () => `${((Date.now() - t0) / 1000).toFixed(1)} s`;
-    try {
-        const wav = await tts.synthesizeSpeech("Hola, soy el Duende. Si me oyes, la voz funciona.");
-        const segundos = (wav.length - 44) / (wav.readUInt32LE(24) * 2);
-        log.info(`Prueba de voz por ${interaction.user.tag}: ok con ${tts.motorActual()} (${tardo()})`);
-        await interaction.editReply({
-            content: `✅ Voz generada con **${tts.motorActual()}** en ${tardo()} (${segundos.toFixed(1)} s de audio). Escúchala aquí; en un canal de voz, con \`/tts\`.`,
-            files: [{ attachment: wav, name: "prueba-voz.wav" }],
-        });
-    } catch (e) {
-        log.warn(`Prueba de voz por ${interaction.user.tag}: ${e.message}`);
-        await interaction.editReply({ content: `❌ No se pudo generar la voz (${tardo()}):\n${e.message.slice(0, 1800)}` });
-    }
-    return true;
+    const { enviarMuestra } = require("../services/vozMuestra");
+    const vozAjustes = require("../systems/duende/vozAjustes");
+    const ajustes = vozAjustes.vozGlobal(interaction.guildId);
+    return enviarMuestra(
+        interaction,
+        ajustes,
+        `🔊 Voz (${vozAjustes.describir(ajustes)})`,
+        "Hola, soy el Duende. Si me oyes, la voz funciona.",
+    );
 }
 
 async function handleSistemaButton(interaction) {

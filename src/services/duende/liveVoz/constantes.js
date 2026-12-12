@@ -8,7 +8,7 @@ const FIN_TURNO_TERTULIA_MS = 1200;
 const LIVE_MODEL = process.env.DUENDE_LIVE_MODEL || "gemini-3.8-live";
 // DUENDE_LIVE_MODEL=desactivado (o 0/off/no) apaga la voz en directo: /conversación lo dice en vez de intentar conectar.
 const liveDesactivado = () => /^(desactivado|0|off|no|false)$/i.test(String(process.env.DUENDE_LIVE_MODEL ?? "").trim());
-const LIVE_VOICE = process.env.DUENDE_LIVE_VOICE || process.env.DUENDE_TTS_VOICE || GEMINI_TTS_VOICE;
+const LIVE_VOICE = process.env.DUENDE_LIVE_VOICE || GEMINI_TTS_VOICE;
 // Se cobra mientras la conexión esté abierta, no solo cuando se habla: sin esto, dejarse la
 // llamada olvidada puede salir caro. No es opcional.
 const IDLE_DISCONNECT_MS = Number(process.env.DUENDE_LIVE_IDLE_DISCONNECT_MS || 5 * 60 * 1000);

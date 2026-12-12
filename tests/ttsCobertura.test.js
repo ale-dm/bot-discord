@@ -16,12 +16,14 @@ const mockVoz = {
     StreamType: { Arbitrary: "arbitrary", Raw: "raw" },
 };
 jest.mock("@discordjs/voice", () => mockVoz);
-jest.mock("../src/services/tts", () => ({
-    getTtsAudioStream: jest.fn(),
-    VOZ_POR_DEFECTO: "Charon",
-}));
+jest.mock("../src/services/tts", () => ({ getTtsAudioStream: jest.fn() }));
 
 const { getTtsAudioStream } = require("../src/services/tts");
+const { VOCES_EDGE } = require("../src/services/edgeTts");
+const guildSettings = require("../src/systems/guildSettings");
+
+// Sin ajustes en el servidor: la voz por defecto, sin cambiar velocidad, tono ni volumen.
+const NORMAL = { velocidad: 0, tono: 0, volumen: 0 };
 const tts = require("../src/commands/voz/tts");
 
 const EFIMERO = 64;
@@ -94,14 +96,14 @@ afterEach(() => {
 });
 
 describe("definición del comando", () => {
-    test("se llama tts, el texto es obligatorio y la voz tiene siete opciones", () => {
+    test("se llama tts, el texto es obligatorio y la voz es una de las de Edge", () => {
         expect(tts.data.name).toBe("tts");
         const json = tts.data.toJSON();
         const texto = json.options.find((o) => o.name === "texto");
         expect(texto.required).toBe(true);
         const voz = json.options.find((o) => o.name === "voz");
         expect(voz.required).toBeFalsy();
-        expect(voz.choices.map((c) => c.value)).toEqual(["Puck", "Kore", "Charon", "Fenrir", "Algenib", "Sulafat", "Despina"]);
+        expect(voz.choices.map((c) => c.value)).toEqual(VOCES_EDGE.map((v) => v.id));
     });
 });
 
@@ -138,24 +140,38 @@ describe("reproducir", () => {
     test("entra al canal, responde con la voz por defecto y lee el texto con ella", async () => {
         const i = interaccion({ texto: "Buenas tardes" });
         await tts.run({}, i);
-        expect(i.reply).toHaveBeenCalledWith({ content: "🔊 Reproduciendo con voz **Charon**...", flags: EFIMERO });
+        expect(i.reply).toHaveBeenCalledWith({ content: "🔊 Reproduciendo con voz **Álvaro**...", flags: EFIMERO });
         expect(mockVoz.joinVoiceChannel).toHaveBeenCalledWith(
             expect.objectContaining({ channelId: "voz-1", guildId: i.guildId, selfDeaf: false }),
         );
         expect(mockVoz.entersState).toHaveBeenCalledWith(conn, "ready", 20_000);
         await esperar();
-        expect(getTtsAudioStream).toHaveBeenCalledWith("Buenas tardes", { voice: "Charon" });
+        expect(getTtsAudioStream).toHaveBeenCalledWith("Buenas tardes", { ...NORMAL, voice: "es-ES-AlvaroNeural" });
         expect(mockVoz.createAudioResource).toHaveBeenCalledWith({ fakeStream: true }, { inputType: "arbitrary", inlineVolume: true });
         expect(ultimoReproductor().play).toHaveBeenCalledTimes(1);
         expect(conn.subscribe).toHaveBeenCalledWith(ultimoReproductor());
     });
 
     test("la voz elegida se usa tanto en el mensaje como en la síntesis", async () => {
-        const i = interaccion({ voz: "Kore" });
+        const i = interaccion({ voz: "es-ES-ElviraNeural" });
         await tts.run({}, i);
-        expect(i.reply.mock.calls[0][0].content).toBe("🔊 Reproduciendo con voz **Kore**...");
+        expect(i.reply.mock.calls[0][0].content).toBe("🔊 Reproduciendo con voz **Elvira**...");
         await esperar();
-        expect(getTtsAudioStream).toHaveBeenCalledWith("Hola a todos", { voice: "Kore" });
+        expect(getTtsAudioStream).toHaveBeenCalledWith("Hola a todos", { ...NORMAL, voice: "es-ES-ElviraNeural" });
+    });
+
+    test("sin voz elegida usa la global del servidor, con su velocidad, tono y volumen; elegida, solo cambia la voz", async () => {
+        const g = nuevoServidor();
+        guildSettings.setManySettings(g, { "duende.voz": "es-MX-DaliaNeural", "duende.voz_velocidad": 20, "duende.voz_tono": -5 });
+        const i = interaccion({ guildId: g, texto: "global" });
+        await tts.run({}, i);
+        expect(i.reply.mock.calls[0][0].content).toBe("🔊 Reproduciendo con voz **Dalia · velocidad +20% · tono -5%**...");
+        await esperar();
+        expect(getTtsAudioStream).toHaveBeenLastCalledWith("global", { voice: "es-MX-DaliaNeural", velocidad: 20, tono: -5, volumen: 0 });
+        // Con algo sonando, la segunda se encola; el aviso ya dice con qué voz sonará.
+        const otra = interaccion({ guildId: g, texto: "otra", voz: "es-ES-AlvaroNeural" });
+        await tts.run({}, otra);
+        expect(otra.reply.mock.calls[0][0].content).toMatch(/voz: \*\*Álvaro · velocidad \+20% · tono -5%\*\*/);
     });
 
     test("el volumen del recurso se pone a 1 antes de tocar", async () => {
@@ -197,13 +213,13 @@ describe("cola por servidor", () => {
 
         const segunda = interaccion({ guildId: g, texto: "segundo" });
         await tts.run({}, segunda);
-        expect(segunda.reply).toHaveBeenCalledWith({ content: "🔁 Añadido a la cola (posición 1) — voz: **Charon**", flags: EFIMERO });
+        expect(segunda.reply).toHaveBeenCalledWith({ content: "🔁 Añadido a la cola (posición 1) — voz: **Álvaro**", flags: EFIMERO });
         expect(getTtsAudioStream).toHaveBeenCalledTimes(1);
 
         // Cuando acaba el primero, empieza el segundo sin volver a conectar.
         ultimoReproductor().emit("idle");
         await esperar();
-        expect(getTtsAudioStream).toHaveBeenLastCalledWith("segundo", { voice: "Charon" });
+        expect(getTtsAudioStream).toHaveBeenLastCalledWith("segundo", { ...NORMAL, voice: "es-ES-AlvaroNeural" });
         expect(mockVoz.joinVoiceChannel).toHaveBeenCalledTimes(1);
     });
 
@@ -215,7 +231,7 @@ describe("cola por servidor", () => {
 
         ultimoReproductor().emit("error", new Error("reproductor atascado"));
         await esperar();
-        expect(getTtsAudioStream).toHaveBeenLastCalledWith("dos", { voice: "Charon" });
+        expect(getTtsAudioStream).toHaveBeenLastCalledWith("dos", { ...NORMAL, voice: "es-ES-AlvaroNeural" });
     });
 
     test("si la síntesis de un mensaje falla, se avisa a quien lo pidió y la cola sigue", async () => {
@@ -253,7 +269,7 @@ describe("cola por servidor", () => {
         // El primero ha fallado y la cola está vacía; el siguiente entra como nuevo.
         await tts.run({}, interaccion({ guildId: g, texto: "segundo" }));
         await esperar();
-        expect(getTtsAudioStream).toHaveBeenLastCalledWith("segundo", { voice: "Charon" });
+        expect(getTtsAudioStream).toHaveBeenLastCalledWith("segundo", { ...NORMAL, voice: "es-ES-AlvaroNeural" });
     });
 });
 
@@ -306,7 +322,7 @@ describe("conexión de voz", () => {
         await tts.run({}, interaccion({ guildId: g, texto: "ahora sí" }));
         await esperar();
         expect(mockVoz.joinVoiceChannel).toHaveBeenCalledTimes(2);
-        expect(getTtsAudioStream).toHaveBeenCalledWith("ahora sí", { voice: "Charon" });
+        expect(getTtsAudioStream).toHaveBeenCalledWith("ahora sí", { ...NORMAL, voice: "es-ES-AlvaroNeural" });
     });
 
     test("si al fallar la conexión tampoco se puede destruir la conexión a medias, se avisa igual", async () => {

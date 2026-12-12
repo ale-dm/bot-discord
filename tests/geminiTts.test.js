@@ -147,8 +147,11 @@ describe("/paneladmin → 🩺 Sistema → 🔊 Probar voz", () => {
         const wav = tts.pcmToWav(pcmTono(24000, 1));
         simular(respuesta(200, sinAudio), respuesta(200, sinAudio), respuesta(200, interaccionConAudio(wav)));
         const r = await pulsar();
-        expect(r.content).toMatch(/✅ Voz generada con \*\*Gemini \(gemini-3\.8-flash-tts\)\*\* en [\d.]+ s \(1\.0 s de audio\)/);
-        expect(r.files[0]).toMatchObject({ name: "prueba-voz.wav" });
+        expect(r.content).toMatch(
+            /✅ 🔊 Voz \(.+\): generada con \*\*Gemini \(gemini-3\.8-flash-tts\)\*\* en [\d.]+ s \(1\.0 s de audio\)/,
+        );
+        expect(r.content).toMatch(/no se aplican velocidad, tono ni volumen/);
+        expect(r.files[0]).toMatchObject({ name: "muestra-voz.wav" });
         expect(r.files[0].attachment.equals(wav)).toBe(true);
     });
 

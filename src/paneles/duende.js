@@ -127,8 +127,11 @@ function buildRecuerdos({ esAdmin, objetivo, aviso = null, puedeBorrar = false }
     return { content: "", embeds: [embed], components: filas };
 }
 
-/** La personalidad del canal y, para admins, el menú para elegirla. */
-function buildPersonalidad({ esAdmin, canal, personalidades, actual, aviso = null }) {
+/**
+ * La personalidad del canal y, para admins, el menú para elegirla y 🗣️ su voz. `voz` es cómo suena en este canal
+ * («Álvaro · velocidad +20%»); `vozPropia`, si la personalidad cambia algo sobre la voz global.
+ */
+function buildPersonalidad({ esAdmin, canal, personalidades, actual, voz = null, vozPropia = false, aviso = null }) {
     const lista = personalidades.length
         ? personalidades.map((p) => `• **${p.title || p.id}** (\`${p.id}\`)`).join("\n")
         : "No hay personalidades todavía.";
@@ -136,7 +139,9 @@ function buildPersonalidad({ esAdmin, canal, personalidades, actual, aviso = nul
         .setTitle("🎭 Personalidad del Duende")
         .setDescription(
             (aviso ? `${aviso}\n\n` : "") +
-                `En este canal: **${actual ? actual.title || actual.id : "la de por defecto"}**${actual ? ` · voz: ${actual.voz || "la global"}` : ""}\n\n${lista}`,
+                `En este canal: **${actual ? actual.title || actual.id : "la de por defecto"}**` +
+                (voz ? `\n🔊 Voz: ${voz}${vozPropia ? "" : " (la global)"}` : "") +
+                `\n\n${lista}`,
         )
         .setColor(0x8e44ad);
 
@@ -151,23 +156,14 @@ function buildPersonalidad({ esAdmin, canal, personalidades, actual, aviso = nul
             ),
         );
     }
-    // 🗣️ La voz de la personalidad de este canal (#396): una de las siete, o la global.
-    if (esAdmin && actual) {
-        filas.push(
-            new ActionRowBuilder().addComponents(
-                new StringSelectMenuBuilder()
-                    .setCustomId("duendepanel_voz")
-                    .setPlaceholder(`Voz de ${actual.title || actual.id}`)
-                    .addOptions([
-                        { label: "Voz global (por defecto)", value: "global", default: !actual.voz },
-                        ...perfiles.VOCES.map((v) => ({ label: v, value: v, default: v === actual.voz })),
-                    ]),
-            ),
-        );
-    }
     filas.push(
         new ActionRowBuilder().addComponents(
             new ButtonBuilder().setCustomId("duendepanel_inicio").setLabel("◀ Duende").setStyle(ButtonStyle.Secondary),
+            // 🗣️ La voz de la personalidad de este canal (#396): voz, velocidad, tono y volumen, cada uno propio o el global.
+            ...(esAdmin && actual
+                ? [new ButtonBuilder().setCustomId("duendepanel_voz").setLabel("🗣️ Voz").setStyle(ButtonStyle.Secondary)]
+                : []),
+            new ButtonBuilder().setCustomId("duendepanel_voz_escuchar").setLabel("▶️ Escuchar").setStyle(ButtonStyle.Secondary),
         ),
     );
     return { content: "", embeds: [embed], components: filas };

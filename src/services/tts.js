@@ -18,7 +18,11 @@ function motores() {
     return ["edge", "gemini"];
 }
 
-const SINTETIZAR = { edge: edge.synthesizeSpeech, gemini: gemini.synthesizeSpeech };
+// Gemini no conoce las voces de Edge ni entiende velocidad, tono o volumen: se le pasa su voz equivalente y nada más.
+const SINTETIZAR = {
+    edge: edge.synthesizeSpeech,
+    gemini: (text, opts) => gemini.synthesizeSpeech(text, { ...opts, voice: edge.vozGemini(opts.voice) }),
+};
 
 async function synthesizeSpeech(text, opts = {}) {
     const fallos = [];
@@ -41,9 +45,9 @@ async function getTtsAudioStream(text, opts = {}) {
     return Readable.from(await synthesizeSpeech(text, opts));
 }
 
-/** Con qué se generó la última voz, para el panel: «Edge (es-ES-AlvaroNeural)» o «Gemini (modelo)». */
+/** Con qué se generó la última voz, para el panel: «Edge (Álvaro)» o «Gemini (modelo)». */
 function motorActual(voz) {
-    if (motorQueFunciona === "edge") return `Edge (${edge.vozEdge(voz)})`;
+    if (motorQueFunciona === "edge") return `Edge (${edge.nombreVoz(voz)})`;
     if (motorQueFunciona === "gemini") return `Gemini (${gemini.modeloActual() || "?"})`;
     return "ninguno todavía";
 }
