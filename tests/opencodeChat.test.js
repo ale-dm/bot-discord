@@ -20,6 +20,8 @@ jest.mock("../src/services/duende/herramientas", () => ({
     DUENDE_IMAGEN_TOOL_DECLARATIONS: [],
     DUENDE_TOOL_EXECUTORS: { ver_nivel: (...a) => mockEjecutor(...a) },
 }));
+jest.mock("../src/systems/alertas", () => ({ alertar: jest.fn(() => Promise.resolve(1)) }));
+const alertas = require("../src/systems/alertas");
 const { generateContentWithTimeout } = require("../src/services/geminiClient");
 const { generarConGemini } = require("../src/services/duende/gemini");
 
@@ -120,6 +122,7 @@ test("si OpenCode falla antes de usar herramientas, responde Gemini", async () =
 
     await expect(generarConGemini([{ text: "hola" }], {})).resolves.toBe("Hola desde Gemini");
     expect(generateContentWithTimeout).toHaveBeenCalledTimes(1);
+    expect(alertas.alertar).toHaveBeenCalledWith(expect.objectContaining({ clave: "gemini-respaldo" }));
 });
 
 test("si falla después de ejecutar una herramienta, no la repite con Gemini", async () => {

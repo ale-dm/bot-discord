@@ -9,7 +9,7 @@ const {
     AudioPlayerStatus,
     StreamType,
 } = require("@discordjs/voice");
-const { getGeminiTtsAudioStream, GEMINI_TTS_VOICE } = require("../../services/geminiTts");
+const { getTtsAudioStream, VOZ_POR_DEFECTO } = require("../../services/tts");
 const { logInfo, logError } = require("../../core/logger");
 const presencia = require("../../systems/presencia");
 const ocupacion = require("../../systems/ocupacion");
@@ -20,7 +20,7 @@ const queues = new Map();
 const players = new Map();
 
 async function getEdgeStream(text, voice) {
-    return getGeminiTtsAudioStream(text, { voice });
+    return getTtsAudioStream(text, { voice });
 }
 
 /** ¿Hay un /tts hablando o texto en cola en el servidor? (lo mira /conectar para no salir en mitad de una frase). */
@@ -163,7 +163,7 @@ module.exports = {
 
     async run(client, interaction) {
         const text = interaction.options.getString("texto");
-        const voice = interaction.options.getString("voz") || GEMINI_TTS_VOICE;
+        const voice = interaction.options.getString("voz") || VOZ_POR_DEFECTO;
         const member = interaction.member;
         const channel = member?.voice?.channel;
 

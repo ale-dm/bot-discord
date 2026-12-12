@@ -169,6 +169,7 @@ async function cineRecordatorios(client) {
 }
 
 function programarWrapped(client) {
+    recuerdosAuto.conectar(client);
     // 🧠 Cada día a las 04:00: las propuestas de recuerdo del Duende sin decidir en 7 días caducan y pierden sus botones (#390).
     cron.schedule("0 4 * * *", () => runJob("Recuerdos del Duende caducados", () => recuerdosAuto.caducarPendientes(client)), {
         timezone: "Europe/Madrid",

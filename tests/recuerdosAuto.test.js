@@ -31,14 +31,14 @@ beforeEach(() => {
 });
 
 describe("cuándo mira", () => {
-    test("solo textos de 60 caracteres o más, sin bots, y cada RONDA mensajes", async () => {
+    test("solo textos de 30 caracteres o más, sin bots, y cada RONDA mensajes", async () => {
         const gemini = jest.fn(async () => '{"recuerdo": null}');
         const u = `r-${++n}`;
         for (let i = 0; i < recuerdos.RONDA - 1; i++) recuerdos.observar(mensaje(u), { gemini });
         recuerdos.observar(mensaje(u, "hola"), { gemini }); // corto: no cuenta
         recuerdos.observar(mensaje(u, LARGO, { bot: true }), { gemini }); // bot: no cuenta
         expect(gemini).not.toHaveBeenCalled();
-        recuerdos.observar(mensaje(u), { gemini }); // la décima
+        recuerdos.observar(mensaje(u), { gemini }); // la que completa la ronda
         await new Promise((r) => setImmediate(r));
         expect(gemini).toHaveBeenCalledTimes(1);
     });
@@ -65,15 +65,15 @@ describe("cuándo mira", () => {
 
 describe("la memoria de los buffers (#485)", () => {
     const gemini = jest.fn(async () => '{"recuerdo": null}');
-    const HORA = 60 * 60 * 1000;
+    const HORA = recuerdos.CADUCA_MS;
 
-    test("tras una hora sin actividad la entrada desaparece, con reloj simulado", () => {
+    test("tras CADUCA_MS sin actividad la entrada desaparece, con reloj simulado", () => {
         let ahora = 1_000_000;
         const reloj = { gemini, ahora: () => ahora };
         recuerdos.observar(mensaje("inactivo"), reloj);
         expect(recuerdos.tamanoBuffers()).toBe(1);
 
-        ahora += HORA; // justo una hora: todavía no caduca
+        ahora += HORA; // justo el límite: todavía no caduca
         expect(recuerdos.limpiar(ahora)).toBe(0);
         ahora += 1;
         expect(recuerdos.limpiar(ahora)).toBe(1);
@@ -90,7 +90,7 @@ describe("la memoria de los buffers (#485)", () => {
         ahora += 2000;
         expect(recuerdos.limpiar(ahora)).toBe(1); // solo «inactivo»
         expect(recuerdos.tamanoBuffers()).toBe(1);
-        // «activo» conserva sus dos mensajes: con 8 más completa la ronda de 10 y llama a Gemini.
+        // «activo» conserva sus dos mensajes: con RONDA - 2 más completa la ronda y llama a Gemini.
         for (let i = 0; i < recuerdos.RONDA - 2; i++) recuerdos.observar(mensaje("activo"), reloj);
         expect(recuerdos.tamanoBuffers()).toBe(0);
         expect(gemini).toHaveBeenCalledTimes(1);
@@ -111,6 +111,21 @@ describe("la memoria de los buffers (#485)", () => {
         gemini.mockClear();
         for (let i = 0; i < recuerdos.RONDA - 1; i++) recuerdos.observar(mensaje("masa-0"), reloj);
         expect(gemini).not.toHaveBeenCalled(); // empezó de cero: le faltaba un mensaje
+    });
+});
+
+describe("sin admins configurados", () => {
+    afterEach(() => recuerdos.usarDueno(null));
+
+    test("la propuesta va al dueño del servidor y él puede decidirla", async () => {
+        guildSettings.setSetting(G, "alertas.admin_ids", "");
+        recuerdosEnvios.conectar({ guilds: { cache: new Map([[G, { ownerId: "dueno-rec" }]]) } });
+        const client = { users: { fetch: jest.fn(async () => ({ send: jest.fn(async () => {}) })) } };
+        const gemini = jest.fn(async () => '{"recuerdo": "Ana hace escalada los martes"}');
+        const p = await recuerdosEnvios.analizar(client, G, { id: `r-${++n}`, nombre: "Ana" }, [LARGO], { gemini });
+        expect(client.users.fetch).toHaveBeenCalledWith("dueno-rec");
+        expect(recuerdos.resolver(p.id, "otro", true).ok).toBe(false);
+        expect(recuerdos.resolver(p.id, "dueno-rec", false)).toMatchObject({ ok: true });
     });
 });
 

@@ -22,7 +22,7 @@ const MAX_PENDIENTES = 10;
 // «gemini-cuota», «odds-creditos», «backup:integridad»). El resumen semanal no es una categoría: tiene su propio envío.
 const CATEGORIAS = {
     error: "❌ Errores nuevos",
-    gemini: "🤖 Gemini (cuota o modelo roto)",
+    gemini: "🤖 Gemini (cuota, tope diario, respaldo de OpenCode o modelo roto)",
     odds: "📈 Créditos de la Odds API",
     backup: "💾 Copias de seguridad",
 };

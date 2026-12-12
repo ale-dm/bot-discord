@@ -130,4 +130,30 @@ describe("la tabla de /paneladmin → Sistema", () => {
             jest.useRealTimers();
         }
     });
+
+    test("el medidor del event loop avisa solo si el bloqueo pasa del umbral y lo deja para el panel", () => {
+        jest.useFakeTimers();
+        const ms = (n) => n * 1e6;
+        const histograma = { enable: jest.fn(), disable: jest.fn(), reset: jest.fn(), max: ms(30), percentile: () => ms(25) };
+        const avisos = [];
+        const medidor = latencias.iniciarBloqueos({
+            intervaloMs: 1000,
+            umbralMs: 500,
+            escribir: (t) => avisos.push(t),
+            crear: () => histograma,
+        });
+        try {
+            expect(latencias.lineaBucle()).toMatch(/aún sin medir/);
+            jest.advanceTimersByTime(1000);
+            expect(avisos).toHaveLength(0);
+            expect(latencias.lineaBucle()).toMatch(/p99 25\.0 ms · máx 30\.0 ms/);
+            histograma.max = ms(1200);
+            jest.advanceTimersByTime(1000);
+            expect(avisos).toEqual([expect.stringMatching(/bloqueado hasta 1200 ms/)]);
+            expect(histograma.reset).toHaveBeenCalledTimes(2);
+        } finally {
+            medidor.parar();
+            jest.useRealTimers();
+        }
+    });
 });

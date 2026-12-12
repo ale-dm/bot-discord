@@ -1,7 +1,7 @@
 // 🧠 Recuerdos automáticos (#15): el Duende lee la conversación y, cuando algo merece recordarse de alguien (un gusto, un
 // dato de su vida, una manía), lo propone como nota de su perfil. La propuesta llega por DM a los admins del servidor
 // (alertas.admin_ids), con ✅ Guardar y ❌ Descartar. Nada se guarda sin que un admin lo apruebe.
-// Para no gastar Gemini en cada mensaje: se mira a cada persona cada RONDA mensajes con texto de verdad (60 caracteres o
+// Para no gastar IA en cada mensaje: se mira a cada persona cada RONDA mensajes con texto de verdad (30 caracteres o
 // más), en el canal del Duende si hay uno, y con un tope de llamadas por día y servidor. DUENDE_RECUERDOS_AUTO=0 lo apaga.
 const db = require("../../core/db");
 const guildSettings = require("../guildSettings");
@@ -11,17 +11,17 @@ const { createLogger } = require("../../core/logger");
 
 const log = createLogger("Duende").child("Recuerdos");
 
-const RONDA = 10;
-const MIN_CARACTERES = 60;
+const RONDA = 8;
+const MIN_CARACTERES = 30;
 const MAX_LLAMADAS_DIA = Number(process.env.DUENDE_RECUERDOS_MAX_DIA || 40);
 const MAX_TEXTO = 200;
 const DIAS_CADUCA = Number(process.env.DUENDE_RECUERDOS_CADUCA_DIAS || 7);
 
 // Quien escribe menos de RONDA mensajes largos y se va dejaría su entrada para siempre: cada entrada guarda cuándo fue su
-// último mensaje, las que llevan más de CADUCA_MS sin actividad se borran de vez en cuando, y hay un tope de entradas
+// último mensaje, las que llevan más de CADUCA_MS (12 h: en un chat de amigos se habla a ratos) sin actividad se borran de vez en cuando, y hay un tope de entradas
 // (se desaloja la menos reciente). Los Map conservan el orden de inserción: al actualizar una entrada se reinserta, y la
 // más antigua es siempre la primera.
-const CADUCA_MS = 60 * 60 * 1000;
+const CADUCA_MS = 12 * 60 * 60 * 1000;
 const LIMPIEZA_MS = 10 * 60 * 1000;
 const MAX_BUFFERS = 5000;
 const buffers = new Map(); // "guild|user" -> { textos desde la última ronda, ultimo: ms del último mensaje }
@@ -65,9 +65,18 @@ function leerRecuerdo(respuesta) {
     }
 }
 
-/** Los admins que pueden aprobar recuerdos de ese servidor. */
+// Quién es el dueño de cada servidor: lo pone el adaptador de Discord (conectar), que es quien tiene el cliente.
+let duenoDe = () => null;
+function usarDueno(fn) {
+    duenoDe = typeof fn === "function" ? fn : () => null;
+}
+
+/** Los admins que pueden aprobar recuerdos de ese servidor; sin ninguno configurado, el dueño (como las alertas). */
 function adminsDe(guildId) {
-    return guildSettings.parseCsvIds(guildSettings.getSettings(guildId).alertas.admin_ids);
+    const ids = guildSettings.parseCsvIds(guildSettings.getSettings(guildId).alertas.admin_ids);
+    if (ids.length) return ids;
+    const dueno = duenoDe(guildId);
+    return dueno ? [String(dueno)] : [];
 }
 
 /**
@@ -171,7 +180,7 @@ function caducarPendientes(ahora = Date.now()) {
 }
 
 /**
- * Borra los buffers de quien lleva más de una hora sin escribir. Como el mapa va de la actividad más antigua a la más
+ * Borra los buffers de quien lleva más de CADUCA_MS sin escribir. Como el mapa va de la actividad más antigua a la más
  * reciente, se para en cuanto encuentra uno que no ha caducado. @returns {number} entradas borradas
  */
 function limpiar(ahora = Date.now()) {
@@ -205,6 +214,7 @@ module.exports = {
     resolver,
     puedeDecidir,
     adminsDe,
+    usarDueno,
     caducarPendientes,
     DIAS_CADUCA,
     limpiar,

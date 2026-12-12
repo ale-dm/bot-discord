@@ -16,12 +16,12 @@ const mockVoz = {
     StreamType: { Arbitrary: "arbitrary", Raw: "raw" },
 };
 jest.mock("@discordjs/voice", () => mockVoz);
-jest.mock("../src/services/geminiTts", () => ({
-    getGeminiTtsAudioStream: jest.fn(),
-    GEMINI_TTS_VOICE: "Charon",
+jest.mock("../src/services/tts", () => ({
+    getTtsAudioStream: jest.fn(),
+    VOZ_POR_DEFECTO: "Charon",
 }));
 
-const { getGeminiTtsAudioStream } = require("../src/services/geminiTts");
+const { getTtsAudioStream } = require("../src/services/tts");
 const tts = require("../src/commands/voz/tts");
 
 const EFIMERO = 64;
@@ -85,7 +85,7 @@ beforeEach(() => {
     conn = conexion();
     mockVoz.joinVoiceChannel.mockReset().mockReturnValue(conn);
     mockVoz.entersState.mockReset().mockResolvedValue(conn);
-    getGeminiTtsAudioStream.mockReset().mockResolvedValue({ fakeStream: true });
+    getTtsAudioStream.mockReset().mockResolvedValue({ fakeStream: true });
 });
 
 afterEach(() => {
@@ -144,7 +144,7 @@ describe("reproducir", () => {
         );
         expect(mockVoz.entersState).toHaveBeenCalledWith(conn, "ready", 20_000);
         await esperar();
-        expect(getGeminiTtsAudioStream).toHaveBeenCalledWith("Buenas tardes", { voice: "Charon" });
+        expect(getTtsAudioStream).toHaveBeenCalledWith("Buenas tardes", { voice: "Charon" });
         expect(mockVoz.createAudioResource).toHaveBeenCalledWith({ fakeStream: true }, { inputType: "arbitrary", inlineVolume: true });
         expect(ultimoReproductor().play).toHaveBeenCalledTimes(1);
         expect(conn.subscribe).toHaveBeenCalledWith(ultimoReproductor());
@@ -155,7 +155,7 @@ describe("reproducir", () => {
         await tts.run({}, i);
         expect(i.reply.mock.calls[0][0].content).toBe("🔊 Reproduciendo con voz **Kore**...");
         await esperar();
-        expect(getGeminiTtsAudioStream).toHaveBeenCalledWith("Hola a todos", { voice: "Kore" });
+        expect(getTtsAudioStream).toHaveBeenCalledWith("Hola a todos", { voice: "Kore" });
     });
 
     test("el volumen del recurso se pone a 1 antes de tocar", async () => {
@@ -198,12 +198,12 @@ describe("cola por servidor", () => {
         const segunda = interaccion({ guildId: g, texto: "segundo" });
         await tts.run({}, segunda);
         expect(segunda.reply).toHaveBeenCalledWith({ content: "🔁 Añadido a la cola (posición 1) — voz: **Charon**", flags: EFIMERO });
-        expect(getGeminiTtsAudioStream).toHaveBeenCalledTimes(1);
+        expect(getTtsAudioStream).toHaveBeenCalledTimes(1);
 
         // Cuando acaba el primero, empieza el segundo sin volver a conectar.
         ultimoReproductor().emit("idle");
         await esperar();
-        expect(getGeminiTtsAudioStream).toHaveBeenLastCalledWith("segundo", { voice: "Charon" });
+        expect(getTtsAudioStream).toHaveBeenLastCalledWith("segundo", { voice: "Charon" });
         expect(mockVoz.joinVoiceChannel).toHaveBeenCalledTimes(1);
     });
 
@@ -215,12 +215,12 @@ describe("cola por servidor", () => {
 
         ultimoReproductor().emit("error", new Error("reproductor atascado"));
         await esperar();
-        expect(getGeminiTtsAudioStream).toHaveBeenLastCalledWith("dos", { voice: "Charon" });
+        expect(getTtsAudioStream).toHaveBeenLastCalledWith("dos", { voice: "Charon" });
     });
 
     test("si la síntesis de un mensaje falla, se avisa a quien lo pidió y la cola sigue", async () => {
         const g = nuevoServidor();
-        getGeminiTtsAudioStream.mockRejectedValueOnce(new Error("Gemini TTS no generó audio"));
+        getTtsAudioStream.mockRejectedValueOnce(new Error("Gemini TTS no generó audio"));
         const primera = interaccion({ guildId: g, texto: "mudo" });
         await tts.run({}, primera);
         await esperar();
@@ -236,7 +236,7 @@ describe("cola por servidor", () => {
 
     test("si tampoco se puede avisar del fallo, no se rompe y la cola sigue", async () => {
         const g = nuevoServidor();
-        getGeminiTtsAudioStream.mockRejectedValueOnce(new Error("sin audio"));
+        getTtsAudioStream.mockRejectedValueOnce(new Error("sin audio"));
         const primera = interaccion({ guildId: g, texto: "mudo" });
         primera.followUp.mockRejectedValue(new Error("Unknown interaction"));
         await tts.run({}, primera);
@@ -247,13 +247,13 @@ describe("cola por servidor", () => {
 
     test("un mensaje que falla no impide leer el siguiente", async () => {
         const g = nuevoServidor();
-        getGeminiTtsAudioStream.mockRejectedValueOnce(new Error("sin audio"));
+        getTtsAudioStream.mockRejectedValueOnce(new Error("sin audio"));
         await tts.run({}, interaccion({ guildId: g, texto: "primero" }));
         await esperar();
         // El primero ha fallado y la cola está vacía; el siguiente entra como nuevo.
         await tts.run({}, interaccion({ guildId: g, texto: "segundo" }));
         await esperar();
-        expect(getGeminiTtsAudioStream).toHaveBeenLastCalledWith("segundo", { voice: "Charon" });
+        expect(getTtsAudioStream).toHaveBeenLastCalledWith("segundo", { voice: "Charon" });
     });
 });
 
@@ -290,7 +290,7 @@ describe("conexión de voz", () => {
         await tts.run({}, interaccion({ guildId: g }));
         await esperar();
         expect(mockVoz.joinVoiceChannel).toHaveBeenCalledTimes(1);
-        expect(getGeminiTtsAudioStream).toHaveBeenCalledTimes(1);
+        expect(getTtsAudioStream).toHaveBeenCalledTimes(1);
     });
 
     test("si no se llega a conectar, se avisa, se limpia la cola y el siguiente intento empieza de cero", async () => {
@@ -300,13 +300,13 @@ describe("conexión de voz", () => {
         await tts.run({}, i);
         expect(conn.destroy).toHaveBeenCalledTimes(1);
         expect(i.editReply).toHaveBeenCalledWith({ content: "❌ No pude conectarme al canal de voz." });
-        expect(getGeminiTtsAudioStream).not.toHaveBeenCalled();
+        expect(getTtsAudioStream).not.toHaveBeenCalled();
 
         // Otro intento en el mismo servidor no se queda en «ya hay cola»: vuelve a conectar.
         await tts.run({}, interaccion({ guildId: g, texto: "ahora sí" }));
         await esperar();
         expect(mockVoz.joinVoiceChannel).toHaveBeenCalledTimes(2);
-        expect(getGeminiTtsAudioStream).toHaveBeenCalledWith("ahora sí", { voice: "Charon" });
+        expect(getTtsAudioStream).toHaveBeenCalledWith("ahora sí", { voice: "Charon" });
     });
 
     test("si al fallar la conexión tampoco se puede destruir la conexión a medias, se avisa igual", async () => {

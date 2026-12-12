@@ -14,6 +14,20 @@ Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanza
 - **🈲 Sin palabras en chino colándose**: de la respuesta de OpenCode se quitan los caracteres chinos/japoneses/coreanos
   si el mensaje no traía ninguno.
 - **📝 Log neutro**: «Respuesta del Duende» en vez de «Respuesta de Gemini».
+- **🧠 Recuerdos automáticos que de verdad salten**: miran a cada persona cada 8 mensajes de 30 caracteres o más (antes
+  10 de 60, y lo acumulado caducaba en 1 h; ahora 12 h). Sin `alertas.admin_ids`, la propuesta va al dueño del servidor
+  (como las alertas), que puede guardarla o descartarla. Desde que existen no se había propuesto ninguno.
+- **🔔 Avisos de gasto en Gemini**: DM a los admins si OpenCode falla y responde Gemini (como mucho cada 3 h) y cuando se
+  llega a `GEMINI_MAX_LLAMADAS_DIA`.
+- **🧱 Medidor de bloqueos del event loop**: cada minuto mira cuánto se ha quedado parado el proceso y, si pasa de
+  `BLOQUEO_UMBRAL_MS` (500), lo deja en `warn-log.txt`. El último valor sale en 🩺 Sistema → ⏱️ Latencias. Para
+  averiguar de dónde salían los «Unknown interaction» de `/sonidos`.
+- **🤖 Probar IA** (antes Probar Gemini) prueba OpenCode si es quien responde, sin gastar Gemini.
+- **🔇 `/conversación` con Live apagado** (`DUENDE_LIVE_MODEL=desactivado`) lo dice claro en vez de fallar al conectar.
+- **🔊 Voz con Edge TTS, gratis**: `/tts`, el Duende por voz y 🔊 Probar voz usan Edge TTS (`msedge-tts`, voces
+  neuronales de Microsoft; ~1 s por frase) y solo si falla, Gemini TTS. Las voces de Gemini se traducen a la española
+  más parecida (Charon → Álvaro, Kore → Elvira...). `TTS_PROVIDER=auto|edge|gemini`. Probado en el contenedor de
+  producción: audio → Opus → Vosk lo transcribe bien. Antes se usaba `edge-tts-node`, que dejó de funcionar.
 
 ## 2026-12-12 (IA: el chat y los embeddings también por OpenCode)
 

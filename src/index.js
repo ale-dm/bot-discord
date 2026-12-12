@@ -121,6 +121,7 @@ client.once("clientReady", async () => {
     log.info(`Conectado como ${client.user.tag} · ${n} servidor${n === 1 ? "" : "es"} · ${client.slashCommands.size} comandos`);
     programarTareas(client);
     latencias.iniciarLog();
+    latencias.iniciarBloqueos();
     // 🛡️ Las guardias de voz (#553) vuelven a su canal tras un reinicio; si el canal ya no está, se descartan.
     runJob("Guardias de voz (arranque)", () => require("./systems/guardia").recuperarAlArrancar(client));
     // 📅 Recordatorios del calendario (#540), cada minuto.

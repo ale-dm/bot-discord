@@ -3,6 +3,7 @@
 const { SlashCommandBuilder, MessageFlags } = require("discord.js");
 const { createLogger } = require("../../core/logger");
 const liveVoz = require("../../services/duende/liveVoz");
+const { liveDesactivado } = require("../../services/duende/liveVoz/constantes");
 
 const log = createLogger("VozEnVivo");
 
@@ -35,6 +36,15 @@ module.exports = {
     async run(client, interaction) {
         if (!interaction.guildId) {
             await interaction.reply({ content: "Esto solo funciona en un servidor.", flags: MessageFlags.Ephemeral });
+            return;
+        }
+
+        if (liveDesactivado()) {
+            await interaction.reply({
+                content:
+                    "🔇 La conversación en directo está desactivada (gasta mucho saldo de Gemini). Puedes hablar con el Duende por escrito, o con `/escuchar` y `/tts`.",
+                flags: MessageFlags.Ephemeral,
+            });
             return;
         }
 

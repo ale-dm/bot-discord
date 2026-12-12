@@ -23,6 +23,23 @@ function disponible() {
     return Boolean(process.env.GOOGLE_API_KEY) || activo();
 }
 
+/**
+ * Avisa a los admins (categoría 🤖 Gemini) de que algo que debía ir por OpenCode ha caído a Gemini y gasta su saldo. Como
+ * mucho una alerta cada 3 h: si OpenCode está caído, no hace falta un DM por mensaje.
+ */
+function avisarRespaldoGemini(tarea, motivo) {
+    require("../../systems/alertas")
+        .alertar({
+            clave: "gemini-respaldo",
+            titulo: "🤖 Se está usando Gemini en vez de OpenCode",
+            detalle:
+                `${tarea}: OpenCode falló (${String(motivo || "?").slice(0, 300)}) y ha respondido Gemini, que gasta saldo.\n\n` +
+                "Mientras OpenCode no vuelva, el chat y las tareas de fondo tiran de Gemini (con el tope de GEMINI_MAX_LLAMADAS_DIA).",
+            cooldownMs: 3 * 60 * 60 * 1000,
+        })
+        .catch((e) => log.warn(`No se pudo avisar del respaldo de Gemini: ${e.message}`));
+}
+
 /** OpenCode para una tarea de fondo, o null si está apagado o ha fallado (y entonces toca Gemini). */
 async function probarOpencode(peticion, options = {}) {
     if (!activo()) return null;
@@ -35,6 +52,7 @@ async function probarOpencode(peticion, options = {}) {
         });
     } catch (e) {
         log.warn(`OpenCode no pudo con la tarea de fondo; uso Gemini: ${e.message}`);
+        avisarRespaldoGemini("Una tarea de fondo", e.message);
         return null;
     }
 }
@@ -69,4 +87,4 @@ async function generarJsonFondo(prompt, options = {}) {
     return texto;
 }
 
-module.exports = { activo, disponible, probarOpencode, generarJsonFondo };
+module.exports = { activo, disponible, probarOpencode, generarJsonFondo, avisarRespaldoGemini };

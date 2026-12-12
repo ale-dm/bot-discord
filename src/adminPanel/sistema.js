@@ -1,6 +1,6 @@
 // Panel admin → 🩺 Sistema: el diagnóstico del bot (uptime, memoria, BD, logs, Gemini, Odds API y ajustes), el de
 // TTCL, el nivel de log en caliente, las 🔔 alertas por DM a los admins (y la vista previa del 📊 resumen semanal) y 🤖
-// probar el modelo de Gemini. Antes eran los comandos /diagnostico y /ttcl-diagnostico.
+// probar la IA (OpenCode o, si no está activo, el modelo de Gemini). Antes eran los comandos /diagnostico y /ttcl-diagnostico.
 const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder, MessageFlags } = require("discord.js");
 const repo = require("../repositorios/sistema");
 const guildSettings = require("../systems/guildSettings");
@@ -36,7 +36,7 @@ function filas(nivelActual) {
             new ButtonBuilder().setCustomId("paneladmin_sis_home").setLabel("🔄 Refrescar").setStyle(ButtonStyle.Primary),
             new ButtonBuilder().setCustomId("paneladmin_sis_ttcl").setLabel("💎 TTCL").setStyle(ButtonStyle.Secondary),
             new ButtonBuilder().setCustomId("paneladmin_sis_alertas").setLabel("🔔 Alertas").setStyle(ButtonStyle.Secondary),
-            new ButtonBuilder().setCustomId("paneladmin_sis_gemini").setLabel("🤖 Probar Gemini").setStyle(ButtonStyle.Secondary),
+            new ButtonBuilder().setCustomId("paneladmin_sis_gemini").setLabel("🤖 Probar IA").setStyle(ButtonStyle.Secondary),
             new ButtonBuilder().setCustomId("paneladmin_home").setLabel("◀ Panel principal").setStyle(ButtonStyle.Secondary),
         ),
         new ActionRowBuilder().addComponents(
@@ -192,9 +192,10 @@ function buildLatencias() {
         .setTitle("⏱️ Latencias por manejador")
         .setDescription(
             `Los 15 más lentos (por p95), con las últimas ${latencias.MAX_MUESTRAS} muestras de cada uno desde el arranque. ` +
-                "Todo en milisegundos. `mensaje:duende` incluye la espera a Gemini.\n```\n" +
+                "Todo en milisegundos. `mensaje:duende` incluye la espera a la IA.\n```\n" +
                 `${latencias.tabla(15)}\n` +
-                "```",
+                "```\n" +
+                `🧱 ${latencias.lineaBucle()}`,
         )
         .setColor(0x3498db)
         .setTimestamp();
@@ -203,6 +204,31 @@ function buildLatencias() {
         new ButtonBuilder().setCustomId("paneladmin_sis_home").setLabel("◀ Sistema").setStyle(ButtonStyle.Secondary),
     );
     return { content: "", embeds: [embed], components: [fila] };
+}
+
+// 🤖 Probar IA: el proveedor que responde de verdad. Con OPENCODE_CHAT=1 se prueba OpenCode (no gasta saldo de Gemini,
+// que queda de respaldo); si no, el modelo de Gemini del servidor con una llamada de herramienta, como antes.
+async function probarIA(interaction) {
+    const opencode = require("../services/llm/opencode");
+    if (!opencode.chatActivo()) return probarGemini(interaction);
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    const modelo = opencode.config().modeloChat;
+    const t0 = Date.now();
+    try {
+        const texto = await opencode.generarTexto({ prompt: "Responde solo: ok", maxTokens: 64, temperature: 0, timeoutMs: 30000 });
+        log.info(`Prueba de OpenCode por ${interaction.user.tag}: ok con ${modelo} (${Date.now() - t0} ms)`);
+        await interaction.editReply({
+            content:
+                `✅ OpenCode con **${modelo}** responde en ${((Date.now() - t0) / 1000).toFixed(1)} s («${texto.slice(0, 80)}»).\n` +
+                "Gemini queda de respaldo y no se prueba aquí para no gastar saldo.",
+        });
+    } catch (e) {
+        log.warn(`Prueba de OpenCode por ${interaction.user.tag}: ${e.message}`);
+        await interaction.editReply({
+            content: `❌ OpenCode con **${modelo}** no responde: ${e.message.slice(0, 1500)}\nMientras tanto, el Duende tira de Gemini.`,
+        });
+    }
+    return true;
 }
 
 async function probarGemini(interaction) {
@@ -214,18 +240,18 @@ async function probarGemini(interaction) {
     return true;
 }
 
-// Genera una frase con Gemini TTS (los mismos modelos y respaldos que /tts y el Duende) y la adjunta para oírla aquí.
+// Genera una frase con la voz del bot (Edge y, si falla, Gemini, como /tts y el Duende) y la adjunta para oírla aquí.
 async function probarVoz(interaction) {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-    const tts = require("../services/geminiTts");
+    const tts = require("../services/tts");
     const t0 = Date.now();
     const tardo = () => `${((Date.now() - t0) / 1000).toFixed(1)} s`;
     try {
         const wav = await tts.synthesizeSpeech("Hola, soy el Duende. Si me oyes, la voz funciona.");
         const segundos = (wav.length - 44) / (wav.readUInt32LE(24) * 2);
-        log.info(`Prueba de voz por ${interaction.user.tag}: ok con ${tts.modeloActual()} (${tardo()})`);
+        log.info(`Prueba de voz por ${interaction.user.tag}: ok con ${tts.motorActual()} (${tardo()})`);
         await interaction.editReply({
-            content: `✅ Voz generada con **${tts.modeloActual()}** en ${tardo()} (${segundos.toFixed(1)} s de audio). Escúchala aquí; en un canal de voz, con \`/tts\`.`,
+            content: `✅ Voz generada con **${tts.motorActual()}** en ${tardo()} (${segundos.toFixed(1)} s de audio). Escúchala aquí; en un canal de voz, con \`/tts\`.`,
             files: [{ attachment: wav, name: "prueba-voz.wav" }],
         });
     } catch (e) {
@@ -269,7 +295,7 @@ async function handleSistemaButton(interaction) {
         });
         return true;
     }
-    if (id === "paneladmin_sis_gemini") return probarGemini(interaction);
+    if (id === "paneladmin_sis_gemini") return probarIA(interaction);
     if (id === "paneladmin_sis_voz") return probarVoz(interaction);
     return false;
 }
