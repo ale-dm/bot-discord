@@ -1,6 +1,7 @@
 const guildSettings = require("../../systems/guildSettings");
 const adminAudit = require("../../systems/adminAudit");
 const { guardarAuditado } = require("./guardar");
+const duendeVoz = require("./duendeVoz");
 const { simpleModal, modalConCampos, SI_NO_NUMERICO } = require("../common");
 const { buildEconomiaPanel, abrirModalSeguro, abrirModalDeposito } = require("./economia");
 const { buildAutorolesPanel, abrirModalAnadir, abrirModalQuitar } = require("./autoroles");
@@ -319,25 +320,9 @@ async function accionEconomia(interaction, id, guildId) {
     return true;
 }
 
-async function accionEconomiaSeguro(interaction, id, guildId) {
-    return abrirModalSeguro(interaction, guildId);
-}
-
-async function accionEconomiaDeposito(interaction, id, guildId) {
-    return abrirModalDeposito(interaction, guildId);
-}
-
 async function accionAutoroles(interaction, id, guildId) {
     await interaction.update(buildAutorolesPanel(guildId));
     return true;
-}
-
-async function accionAutorolesAdd(interaction, id, guildId) {
-    return abrirModalAnadir(interaction, guildId);
-}
-
-async function accionAutorolesRemove(interaction, id, guildId) {
-    return abrirModalQuitar(interaction, guildId);
 }
 
 const ACCIONES_BOTON = new Map([
@@ -352,11 +337,11 @@ const ACCIONES_BOTON = new Map([
     ["paneladmin_cfg_casino", accionCasino],
     ["paneladmin_cfg_tienda", accionTienda],
     ["paneladmin_cfg_economia", accionEconomia],
-    ["paneladmin_cfg_economia_seguro_edit", accionEconomiaSeguro],
-    ["paneladmin_cfg_economia_deposito_edit", accionEconomiaDeposito],
+    ["paneladmin_cfg_economia_seguro_edit", (interaction, id, guildId) => abrirModalSeguro(interaction, guildId)],
+    ["paneladmin_cfg_economia_deposito_edit", (interaction, id, guildId) => abrirModalDeposito(interaction, guildId)],
     ["paneladmin_cfg_autoroles", accionAutoroles],
-    ["paneladmin_cfg_autoroles_add", accionAutorolesAdd],
-    ["paneladmin_cfg_autoroles_remove", accionAutorolesRemove],
+    ["paneladmin_cfg_autoroles_add", (interaction, id, guildId) => abrirModalAnadir(interaction, guildId)],
+    ["paneladmin_cfg_autoroles_remove", (interaction, id, guildId) => abrirModalQuitar(interaction, guildId)],
     ["paneladmin_cfg_sorteos", accionSorteos],
     ["paneladmin_cfg_sorteos_new", accionSorteosNew],
     ["paneladmin_cfg_sorteos_draft_req", accionSorteosReq],
@@ -367,6 +352,7 @@ const ACCIONES_BOTON = new Map([
     ["paneladmin_cfg_duende_edit", accionDuendeEdit],
     ["paneladmin_cfg_duende_channel", accionDuendeChannel],
     ["paneladmin_cfg_duende_tono", accionDuendeTono],
+    ...duendeVoz.BOTONES,
     ["paneladmin_cfg_duende_espontaneo", accionDuendeEspontaneo],
     ["paneladmin_cfg_cripto_market", accionCriptoMarket],
     ["paneladmin_cfg_cripto_limits", accionCriptoLimits],
@@ -394,7 +380,6 @@ async function handleSettingsButton(interaction) {
 
 module.exports = {
     accionHome,
-
     ACCIONES_BOTON,
     handleSettingsButton,
 };

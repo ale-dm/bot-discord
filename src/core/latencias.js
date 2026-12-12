@@ -2,7 +2,7 @@
 // las últimas muestras. Mide el procesado de mensajes (XP, recuerdos y Duende), los botones y formularios por prefijo de
 // su customId y las tareas programadas. Solo mide: no cambia el comportamiento de nada. Se muestra en /paneladmin →
 // Sistema → ⏱️ Latencias y se escribe en el log (nivel debug) cada minuto.
-const { performance } = require("node:perf_hooks");
+const { performance, monitorEventLoopDelay } = require("node:perf_hooks");
 const { createLogger } = require("./logger");
 
 const log = createLogger("Latencias");
@@ -93,9 +93,54 @@ function iniciarLog(intervaloMs = INTERVALO_LOG_MS, escribir = (texto) => log.de
     return timer;
 }
 
+// 🧱 Bloqueos del event loop: si algo síncrono (CPU, disco) frena el proceso, las interacciones caducan antes de
+// contestarse (Discord da 3 s: «Unknown interaction»). Cada minuto se mira el retraso del bucle y, si pasa del umbral,
+// se avisa en el log (warn). Lo último medido sale también en /paneladmin → ⏱️ Latencias.
+const UMBRAL_BLOQUEO_MS = Number(process.env.BLOQUEO_UMBRAL_MS) || 500;
+let ultimoBucle = null; // { p99, max, momento }
+
+function iniciarBloqueos({
+    intervaloMs = INTERVALO_LOG_MS,
+    umbralMs = UMBRAL_BLOQUEO_MS,
+    escribir = (texto) => log.warn(texto),
+    crear = monitorEventLoopDelay,
+} = {}) {
+    const h = crear({ resolution: 20 });
+    h.enable();
+    const timer = setInterval(() => {
+        const p99 = h.percentile(99) / 1e6;
+        const max = h.max / 1e6;
+        h.reset();
+        ultimoBucle = { p99, max, momento: Date.now() };
+        if (max >= umbralMs) escribir(`El event loop se ha bloqueado hasta ${fmt(max)} ms en el último minuto (p99 ${fmt(p99)} ms)`);
+    }, intervaloMs);
+    timer.unref?.();
+    return { parar: () => (clearInterval(timer), h.disable()) };
+}
+
+/** Texto con el último retraso medido del event loop, para el panel. */
+function lineaBucle() {
+    if (!ultimoBucle) return "Event loop: aún sin medir.";
+    return `Event loop (último minuto): p99 ${fmt(ultimoBucle.p99)} ms · máx ${fmt(ultimoBucle.max)} ms (aviso desde ${UMBRAL_BLOQUEO_MS} ms)`;
+}
+
 function reiniciar() {
     series.clear();
     desdeUltimoLog = 0;
+    ultimoBucle = null;
 }
 
-module.exports = { MAX_MUESTRAS, MAX_MANEJADORES, registrar, percentil, resumen, tabla, prefijoDe, medir, iniciarLog, reiniciar };
+module.exports = {
+    MAX_MUESTRAS,
+    MAX_MANEJADORES,
+    registrar,
+    percentil,
+    resumen,
+    tabla,
+    prefijoDe,
+    medir,
+    iniciarLog,
+    iniciarBloqueos,
+    lineaBucle,
+    reiniciar,
+};

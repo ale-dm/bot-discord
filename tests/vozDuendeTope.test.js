@@ -28,9 +28,9 @@ jest.mock("@discordjs/voice", () => ({
     VoiceConnectionStatus: { Ready: "ready", Destroyed: "destroyed", Disconnected: "disconnected" },
     StreamType: { Arbitrary: "arbitrary" },
 }));
-jest.mock("../src/services/geminiTts", () => ({
-    getGeminiTtsAudioStream: jest.fn(async () => ({})),
-    GEMINI_TTS_VOICE: "voz-test",
+jest.mock("../src/services/tts", () => ({
+    getTtsAudioStream: jest.fn(async () => ({})),
+    VOZ_POR_DEFECTO: "voz-test",
 }));
 
 const voiceMock = require("@discordjs/voice");

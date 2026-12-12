@@ -8,6 +8,10 @@ const paneles = require("./duende");
 const guardiaPanel = require("./duendeGuardia");
 const { esAdmin } = require("../core/permisos");
 const { hablar } = require("../services/duende/chat/hablar");
+const vozAjustes = require("../systems/duende/vozAjustes");
+const { enviarMuestra } = require("../services/vozMuestra");
+const { vozEdge } = require("../services/edgeTts");
+const { modalConCampos, opcionElegida } = require("../adminPanel/common");
 const { createLogger } = require("../core/logger");
 
 const log = createLogger("Duende");
@@ -50,14 +54,46 @@ const vistaRecuerdos = (interaction, objetivo, aviso = null) =>
     });
 const vistaPersonalidad = (interaction, aviso = null) => {
     const actualId = perfiles.personalidadDeCanal(interaction.channelId);
+    const actual = actualId ? perfiles.obtenerPersonalidad(actualId) : null;
     return paneles.buildPersonalidad({
         esAdmin: esAdmin(interaction),
         canal: interaction.channelId,
         personalidades: perfiles.listarPersonalidades(),
-        actual: actualId ? perfiles.obtenerPersonalidad(actualId) : null,
+        actual,
+        voz: vozAjustes.describir(vozAjustes.combinar(interaction.guildId, actual)),
+        vozPropia: Boolean(actual && (actual.voz || [actual.velocidad, actual.tono, actual.volumen].some((n) => n !== null))),
         aviso,
     });
 };
+
+// 🗣️ Formulario de la voz de la personalidad del canal: cada desplegable, propio o «Como el global».
+function modalVozPersonalidad(p) {
+    // Una voz antigua de Gemini (#396) se enseña como su equivalente de Edge.
+    const actual = { ...p, voz: p.voz ? vozEdge(p.voz) : null };
+    return modalConCampos("duendepanel_modal_voz", `Voz de ${p.title || p.id}`.slice(0, 45), vozAjustes.camposFormulario(actual, true));
+}
+
+async function guardarVozPersonalidad(interaction) {
+    if (!esAdmin(interaction)) return noPermitido(interaction);
+    const actualId = perfiles.personalidadDeCanal(interaction.channelId);
+    const a = vozAjustes.leerElegido(
+        Object.fromEntries(["voz", "velocidad", "tono", "volumen"].map((c) => [c, opcionElegida(interaction.fields, c)])),
+    );
+    if (!actualId || !perfiles.fijarAjustesVoz(actualId, a)) {
+        return responder(
+            interaction,
+            vistaPersonalidad(interaction, "❌ No se pudo cambiar la voz: elige antes una personalidad para el canal."),
+        );
+    }
+    adminAudit.logAdminAction({
+        guildId: interaction.guildId,
+        actorId: interaction.user.id,
+        action: "duende.personality.voice",
+        details: { personality: actualId, ...a },
+    });
+    const descripcion = vozAjustes.describir(vozAjustes.combinar(interaction.guildId, actualId));
+    return responder(interaction, vistaPersonalidad(interaction, `🗣️ Voz de la personalidad: **${descripcion}**.`));
+}
 
 // Responde en la misma pantalla si el formulario sale de un mensaje del panel; si no, en privado.
 const responder = (interaction, payload) =>
@@ -169,6 +205,17 @@ const acciones = {
         if (id === "duendepanel_personalidad") return interaction.update(vistaPersonalidad(interaction));
         if (id === guardiaPanel.ID_BOTON || id === guardiaPanel.ID_DEJAR) return guardiaPanel.handleButton(interaction, vistaInicio);
         if (id.startsWith("duendepanel_anotar_") || id.startsWith("duendepanel_olvidar_")) return botonRecuerdos(interaction, id, admin);
+        if (id === "duendepanel_voz_escuchar") {
+            const ajustes = vozAjustes.vozPara(interaction.guildId, interaction.channelId);
+            return enviarMuestra(interaction, ajustes, `🔊 Voz de este canal (${vozAjustes.describir(ajustes)})`);
+        }
+        if (id === "duendepanel_voz") {
+            if (!admin) return noPermitido(interaction);
+            const actualId = perfiles.personalidadDeCanal(interaction.channelId);
+            const p = actualId && perfiles.obtenerPersonalidad(actualId);
+            if (!p) return interaction.update(vistaPersonalidad(interaction, "❌ Elige antes una personalidad para el canal."));
+            return interaction.showModal(modalVozPersonalidad(p));
+        }
 
         // Solo admins: personalidades.
         if (id === "duendepanel_add" || id === "duendepanel_quitar") {
@@ -186,25 +233,6 @@ const acciones = {
         // 🗑️ Olvidar una sola nota (#405): la propia persona o un admin.
         if (interaction.customId.startsWith("duendepanel_nota_borrar_")) return borrarUnaNota(interaction, valor);
         if (!esAdmin(interaction)) return noPermitido(interaction);
-        // 🗣️ La voz de la personalidad del canal (#396).
-        if (interaction.customId === "duendepanel_voz") {
-            const actualId = perfiles.personalidadDeCanal(interaction.channelId);
-            const voz = valor === "global" ? null : valor;
-            if (!actualId || !perfiles.fijarVoz(actualId, voz)) {
-                return interaction.update(
-                    vistaPersonalidad(interaction, "❌ No se pudo cambiar la voz: elige antes una personalidad para el canal."),
-                );
-            }
-            adminAudit.logAdminAction({
-                guildId: interaction.guildId,
-                actorId: interaction.user.id,
-                action: "duende.personality.voice",
-                details: { personality: actualId, voz },
-            });
-            return interaction.update(
-                vistaPersonalidad(interaction, voz ? `🗣️ Voz de la personalidad: **${voz}**.` : "🗣️ Vuelve la voz global."),
-            );
-        }
         if (interaction.customId === "duendepanel_canal") {
             if (!perfiles.obtenerPersonalidad(valor))
                 return interaction.update(vistaPersonalidad(interaction, `❌ Personalidad '${valor}' no encontrada.`));
@@ -244,6 +272,7 @@ const acciones = {
             return hablar(client, adaptarHablar(interaction, interaction.fields.getTextInputValue("texto")));
         }
         if (id === guardiaPanel.ID_MODAL) return guardiaPanel.handleModal(interaction, vistaInicio);
+        if (id === "duendepanel_modal_voz") return guardarVozPersonalidad(interaction);
         if (id.startsWith("duendepanel_modal_anotar_")) {
             const objetivoId = id.replace("duendepanel_modal_anotar_", "");
             if (objetivoId !== interaction.user.id && !esAdmin(interaction)) return noOtra(interaction);

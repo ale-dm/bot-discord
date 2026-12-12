@@ -1,5 +1,5 @@
-// Prueba de la voz del bot de principio a fin, sin Discord: genera audio con Gemini TTS (con los mismos modelos y
-// respaldos que el bot), comprueba que @discordjs/voice lo convierte en paquetes Opus (lo que se manda al canal) y, si
+// Prueba de la voz del bot de principio a fin, sin Discord: genera audio con la voz del bot (Edge y, si falla, Gemini,
+// como el bot), comprueba que @discordjs/voice lo convierte en paquetes Opus (lo que se manda al canal) y, si
 // el servidor Vosk está en marcha, lo transcribe otra vez para ver que se entiende. Con --duende, antes le pregunta al
 // Duende (Gemini) y dice su respuesta.
 // Uso: node scripts/voz-test.js ["texto a decir"] [--voz Kore] [--duende]
@@ -14,13 +14,13 @@ const FormData = require("form-data");
 
 process.env.LOG_CONSOLE_LEVEL = process.env.LOG_CONSOLE_LEVEL || "info";
 const { LOGS_DIR } = require("../src/core/paths");
-const tts = require("../src/services/geminiTts");
+const tts = require("../src/services/tts");
 
 const args = process.argv.slice(2);
 const opcion = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] : null);
 const conDuende = args.includes("--duende");
 const texto = args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--voz") || "Hola, soy el Duende. Si me oyes, la voz funciona.";
-const voz = opcion("--voz") || tts.GEMINI_TTS_VOICE;
+const voz = opcion("--voz") || tts.VOZ_POR_DEFECTO;
 const ok = (m) => console.log(`✓ ${m}`);
 const mal = (m) => {
     console.log(`✗ ${m}`);
@@ -75,7 +75,7 @@ async function transcribir(wav) {
         ok(`El Duende responde (${Date.now() - t0} ms): "${frase}"`);
     }
 
-    console.log(`TTS: modelo ${tts.GEMINI_TTS_MODEL} (y respaldos), voz ${voz}`);
+    console.log(`TTS: ${process.env.TTS_PROVIDER || "auto"} (Edge y, de respaldo, Gemini), voz ${voz}`);
     const t0 = Date.now();
     let wav;
     try {

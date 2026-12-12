@@ -31,6 +31,16 @@ function reservarLlamada(label, model) {
     const cuotas = require("../systems/duende/cuotas");
     if (cuotas.consumir([[CLAVE_TOPE, topeDiario()]]).ok) return;
     log.warn(`${label}: ${model} no se llama, tope diario de Gemini alcanzado (GEMINI_MAX_LLAMADAS_DIA=${topeDiario()})`);
+    require("../systems/alertas")
+        .alertar({
+            clave: "gemini-tope",
+            titulo: "🤖 Tope diario de Gemini alcanzado",
+            detalle:
+                `Hoy ya se han hecho ${topeDiario()} llamadas de texto a Gemini (GEMINI_MAX_LLAMADAS_DIA). Hasta mañana no se le ` +
+                "llama más: lo que no pueda hacer OpenCode se queda sin responder.",
+            cooldownMs: 12 * 60 * 60 * 1000,
+        })
+        .catch((e) => log.warn(`No se pudo avisar del tope de Gemini: ${e.message}`));
     throw new Error(`Tope diario de llamadas a Gemini alcanzado (${topeDiario()})`);
 }
 

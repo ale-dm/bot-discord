@@ -564,34 +564,68 @@ describe("voz por personalidad (#396) y olvidar una nota (#405)", () => {
         ...extra,
     });
 
-    test("solo valen las siete voces, se aplica la de la personalidad del canal y sin voz es la global", () => {
+    const vozAjustes = require("../src/systems/duende/vozAjustes");
+    const formulario = (valores) => ({ getStringSelectValues: (id) => [valores[id]] });
+
+    test("solo valen las voces de Edge; la personalidad del canal cambia lo suyo y hereda el resto del global", () => {
         perfiles.guardarPersonalidad({ id: "serio", title: "Serio", systemInstructions: "Formal." });
         perfiles.asignarPersonalidadCanal("c-voz2", "serio");
-        expect(perfiles.vozDeCanal("c-voz2")).toBeNull();
-        expect(perfiles.fijarVoz("serio", "Kore")).toBe(true);
-        expect(perfiles.vozDeCanal("c-voz2")).toBe("Kore");
-        expect(perfiles.fijarVoz("serio", "Robot")).toBe(false);
-        expect(perfiles.fijarVoz("no-existe", "Kore")).toBe(false);
-        expect(perfiles.vozDeCanal("otro-canal")).toBeNull();
-        expect(perfiles.fijarVoz("serio", null)).toBe(true);
-        expect(perfiles.vozDeCanal("c-voz2")).toBeNull();
-        expect(perfiles.VOCES).toHaveLength(7);
+        perfiles.fijarAjustesVoz("serio", {});
+        guildSettings.setManySettings("g-voz2", {
+            "duende.voz": "es-ES-ElviraNeural",
+            "duende.voz_velocidad": 10,
+            "duende.voz_volumen": 20,
+        });
+        expect(vozAjustes.vozPara("g-voz2", "c-voz2")).toEqual({ voz: "es-ES-ElviraNeural", velocidad: 10, tono: 0, volumen: 20 });
+        expect(perfiles.fijarAjustesVoz("serio", { voz: "es-MX-JorgeNeural", tono: -10, velocidad: 0 })).toBe(true);
+        // La velocidad 0 de la personalidad gana al +10 global; el volumen (null) se hereda.
+        expect(vozAjustes.vozPara("g-voz2", "c-voz2")).toEqual({ voz: "es-MX-JorgeNeural", velocidad: 0, tono: -10, volumen: 20 });
+        expect(vozAjustes.vozPara("g-voz2", "otro-canal")).toEqual({ voz: "es-ES-ElviraNeural", velocidad: 10, tono: 0, volumen: 20 });
+        expect(perfiles.fijarAjustesVoz("serio", { voz: "Robot" })).toBe(false);
+        expect(perfiles.fijarAjustesVoz("no-existe", { voz: "es-MX-JorgeNeural" })).toBe(false);
+        // Una voz antigua de Gemini (#396) sigue sonando con su equivalente de Edge.
+        db.prepare("UPDATE duende_personalidades SET voz = 'Charon' WHERE id = 'serio'").run();
+        expect(vozAjustes.describir(vozAjustes.vozPara("g-voz2", "c-voz2"))).toBe("Álvaro · tono -10% · volumen +20%");
+        // Lo que no está en las listas no se guarda.
+        expect(vozAjustes.leerElegido({ voz: "x", velocidad: "33", tono: "global", volumen: "-50" })).toEqual({
+            voz: null,
+            velocidad: null,
+            tono: null,
+            volumen: -50,
+        });
     });
 
-    test("el admin la cambia desde el menú de la personalidad (sin reiniciar) y un no admin no", async () => {
+    test("el admin la cambia con 🗣️ Voz (formulario) y un no admin no", async () => {
         perfiles.guardarPersonalidad({ id: "serio", title: "Serio", systemInstructions: "Formal." });
         perfiles.asignarPersonalidadCanal("c-voz2", "serio");
-        const i = admin({ customId: "duendepanel_voz", values: ["Fenrir"] });
-        await acciones.handleSelect(null, i);
-        expect(perfiles.vozDeCanal("c-voz2")).toBe("Fenrir");
-        const menu = i.update.mock.calls[0][0].components.flatMap((r) => r.components).find((c) => c.data.custom_id === "duendepanel_voz");
-        expect(menu.toJSON().options.find((o) => o.value === "Fenrir").default).toBe(true);
-        const intruso = admin({ customId: "duendepanel_voz", values: ["Puck"], member: { permissions: { has: () => false } } });
-        await acciones.handleSelect(null, intruso);
-        expect(perfiles.vozDeCanal("c-voz2")).toBe("Fenrir");
-        const global = admin({ customId: "duendepanel_voz", values: ["global"] });
-        await acciones.handleSelect(null, global);
-        expect(perfiles.vozDeCanal("c-voz2")).toBeNull();
+        perfiles.fijarAjustesVoz("serio", {});
+        const boton = admin({ customId: "duendepanel_voz", showModal: jest.fn(async () => {}) });
+        await acciones.handleButton(null, boton);
+        const modal = boton.showModal.mock.calls[0][0].toJSON();
+        expect(modal.custom_id).toBe("duendepanel_modal_voz");
+        expect(modal.components).toHaveLength(4);
+
+        const guardar = admin({
+            customId: "duendepanel_modal_voz",
+            isFromMessage: () => true,
+            fields: formulario({ voz: "es-MX-DaliaNeural", velocidad: "30", tono: "global", volumen: "global" }),
+        });
+        await acciones.handleModal(null, guardar);
+        expect(perfiles.obtenerPersonalidad("serio")).toMatchObject({ voz: "es-MX-DaliaNeural", velocidad: 30, tono: null, volumen: null });
+        expect(guardar.update.mock.calls[0][0].embeds[0].data.description).toMatch(/Voz de la personalidad: \*\*Dalia · velocidad \+30%/);
+
+        const intruso = admin({
+            customId: "duendepanel_modal_voz",
+            member: { permissions: { has: () => false } },
+            fields: formulario({ voz: "es-ES-AlvaroNeural", velocidad: "0", tono: "0", volumen: "0" }),
+        });
+        await acciones.handleModal(null, intruso);
+        expect(perfiles.obtenerPersonalidad("serio").voz).toBe("es-MX-DaliaNeural");
+        const sinBoton = paneles
+            .buildPersonalidad({ esAdmin: false, personalidades: [], actual: perfiles.obtenerPersonalidad("serio") })
+            .components.flatMap((r) => r.components)
+            .map((c) => c.data.custom_id);
+        expect(sinBoton).toEqual(["duendepanel_inicio", "duendepanel_voz_escuchar"]);
     });
 
     test("olvidar una nota: el menú lista las numeradas, borra solo la elegida y baja el contador", async () => {

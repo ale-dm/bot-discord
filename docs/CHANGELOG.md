@@ -2,6 +2,39 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-12 (Duende: trato según quién habla, más fino con OpenCode)
+
+- **🧑 Perfiles al final del prompt**: el perfil de quien habla (y de quien se menciona) va ahora justo antes de la
+  orden de responder, que además pide cumplir lo fijo del perfil (idioma, apodo...). Con `hy4-flash` sin razonar, las
+  órdenes del perfil (p. ej. «responde en catalán») se cumplen bastante más.
+- **⚡ Sin consultar el perfil que ya tiene**: `consultar_perfil_persona` ya no se usa para quien aparece en «Perfiles a
+  tener en cuenta ahora mismo»; un saludo pasa de 2 llamadas (~5 s) a 1 (~2,5 s).
+- **✂️ Recorte de frases**: `limitToSentences` ya no parte «104.268» ni «0.54» (solo corta en `. ! ?` seguido de
+  espacio o en un salto de línea).
+- **🈲 Sin palabras en chino colándose**: de la respuesta de OpenCode se quitan los caracteres chinos/japoneses/coreanos
+  si el mensaje no traía ninguno.
+- **📝 Log neutro**: «Respuesta del Duende» en vez de «Respuesta de Gemini».
+- **🧠 Recuerdos automáticos que de verdad salten**: miran a cada persona cada 8 mensajes de 30 caracteres o más (antes
+  10 de 60, y lo acumulado caducaba en 1 h; ahora 12 h). Sin `alertas.admin_ids`, la propuesta va al dueño del servidor
+  (como las alertas), que puede guardarla o descartarla. Desde que existen no se había propuesto ninguno.
+- **🔔 Avisos de gasto en Gemini**: DM a los admins si OpenCode falla y responde Gemini (como mucho cada 3 h) y cuando se
+  llega a `GEMINI_MAX_LLAMADAS_DIA`.
+- **🧱 Medidor de bloqueos del event loop**: cada minuto mira cuánto se ha quedado parado el proceso y, si pasa de
+  `BLOQUEO_UMBRAL_MS` (500), lo deja en `warn-log.txt`. El último valor sale en 🩺 Sistema → ⏱️ Latencias. Para
+  averiguar de dónde salían los «Unknown interaction» de `/sonidos`.
+- **🤖 Probar IA** (antes Probar Gemini) prueba OpenCode si es quien responde, sin gastar Gemini.
+- **🔇 `/conversación` con Live apagado** (`DUENDE_LIVE_MODEL=desactivado`) lo dice claro en vez de fallar al conectar.
+- **🔊 Voz con Edge TTS, gratis**: `/tts`, el Duende por voz y 🔊 Probar voz usan Edge TTS (`msedge-tts`, voces
+  neuronales de Microsoft; ~1 s por frase) y solo si falla, Gemini TTS. Las voces de Gemini se traducen a la española
+  más parecida (Charon → Álvaro, Kore → Elvira...). `TTS_PROVIDER=auto|edge|gemini`. Probado en el contenedor de
+  producción: audio → Opus → Vosk lo transcribe bien. Antes se usaba `edge-tts-node`, que dejó de funcionar.
+- **🎚️ Voz a medida**: voz, velocidad, tono y volumen globales en `/paneladmin` → 🤖 Duende → 🔊 Voz, y por
+  personalidad en `/duende` → 🎭 Personalidad → 🗣️ Voz (lo que no cambie la personalidad, lo hereda del global). ▶️
+  Escuchar manda una muestra. `/tts` ofrece las voces de Edge (Álvaro, Elvira, Ximena, Jorge, Dalia, Andrew, Ava) y usa
+  la global por defecto. Edge reintenta hasta 3 veces si corta el audio (le pasa a veces a Andrew), antes de gastar Gemini. Migración 100 (`voz_velocidad`, `voz_tono`,
+  `voz_volumen` en `duende_personalidades`).
+- **🤖 Config Global → Duende → Modelo** enseña el modelo de OpenCode cuando es quien responde (el de Gemini, de respaldo).
+
 ## 2026-12-12 (IA: el chat y los embeddings también por OpenCode)
 
 - **💬 `OPENCODE_CHAT=1`**: el chat del Duende va primero por OpenCode con las mismas herramientas (sus declaraciones

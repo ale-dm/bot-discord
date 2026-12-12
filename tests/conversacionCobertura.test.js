@@ -143,3 +143,17 @@ describe("terminar", () => {
         expect(i.deferReply).not.toHaveBeenCalled();
     });
 });
+
+test("con DUENDE_LIVE_MODEL=desactivado lo dice y no intenta conectar", async () => {
+    const antes = process.env.DUENDE_LIVE_MODEL;
+    process.env.DUENDE_LIVE_MODEL = "desactivado";
+    try {
+        const i = interaccion();
+        await conversacion.run(null, i);
+        expect(i.reply).toHaveBeenCalledWith(expect.objectContaining({ content: expect.stringMatching(/desactivada/), flags: EFIMERO }));
+        expect(empezar).not.toHaveBeenCalled();
+    } finally {
+        if (antes === undefined) delete process.env.DUENDE_LIVE_MODEL;
+        else process.env.DUENDE_LIVE_MODEL = antes;
+    }
+});

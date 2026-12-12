@@ -17,6 +17,11 @@ const DEFAULT_FLAT = {
     "duende.madrugada_desde": 0,
     "duende.madrugada_hasta": 7,
     "duende.canales_formales": "",
+    // 🔊 Voz global del Duende y de /tts: una voz de Edge (vacío = DUENDE_TTS_VOICE) y porcentajes sobre lo normal.
+    "duende.voz": "",
+    "duende.voz_velocidad": 0,
+    "duende.voz_tono": 0,
+    "duende.voz_volumen": 0,
 
     "cripto.fee_buy_pct": 1,
     "cripto.fee_sell_pct": 1,
@@ -146,6 +151,10 @@ const KEY_TYPES = {
     "duende.madrugada_desde": "number",
     "duende.madrugada_hasta": "number",
     "duende.canales_formales": "string",
+    "duende.voz": "string",
+    "duende.voz_velocidad": "number",
+    "duende.voz_tono": "number",
+    "duende.voz_volumen": "number",
 
     "cripto.fee_buy_pct": "number",
     "cripto.fee_sell_pct": "number",

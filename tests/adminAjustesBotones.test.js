@@ -1,5 +1,12 @@
 // Panel admin → Config Global (#238): cada botón de ajustes lleva a su vista o abre su formulario, y los formularios
 // muestran el valor que ya tiene el servidor (si no, el admin guardaría algo distinto sin querer).
+// ▶️ Escuchar (la muestra de voz) se prueba con Edge simulado en vozEdge.test.js; aquí solo que contesta.
+jest.mock("../src/services/vozMuestra", () => ({
+    enviarMuestra: jest.fn(async (interaction) => {
+        await interaction.reply({ content: "muestra" });
+        return true;
+    }),
+}));
 const guildSettings = require("../src/systems/guildSettings");
 const { handleSettingsButton, ACCIONES_BOTON } = require("../src/adminPanel/settings/botones");
 

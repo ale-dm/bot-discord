@@ -45,6 +45,11 @@ function observar(message, deps = {}) {
         .catch((e) => log.warn(`No se pudo analizar la conversación del servidor ${message.guildId}: ${e.message}`));
 }
 
+/** Sin admins configurados, las propuestas van al dueño del servidor (y él puede decidirlas). */
+function conectar(client) {
+    recuerdos.usarDueno((guildId) => client?.guilds?.cache?.get(String(guildId))?.ownerId ?? null);
+}
+
 /** Caduca las propuestas vencidas y quita los botones de sus DMs (#390). */
 async function caducarPendientes(client, ahora = Date.now()) {
     const { total, dms } = recuerdos.caducarPendientes(ahora);
@@ -61,4 +66,4 @@ async function caducarPendientes(client, ahora = Date.now()) {
     return total;
 }
 
-module.exports = { observar, analizar, avisarAdmins, caducarPendientes };
+module.exports = { observar, analizar, avisarAdmins, caducarPendientes, conectar };

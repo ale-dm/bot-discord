@@ -29,6 +29,10 @@ function nodoDuende(flat) {
         madrugada_desde: flat["duende.madrugada_desde"],
         madrugada_hasta: flat["duende.madrugada_hasta"],
         canales_formales: flat["duende.canales_formales"],
+        voz: flat["duende.voz"],
+        voz_velocidad: flat["duende.voz_velocidad"],
+        voz_tono: flat["duende.voz_tono"],
+        voz_volumen: flat["duende.voz_volumen"],
     };
 }
 
