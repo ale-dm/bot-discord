@@ -42,6 +42,12 @@ describe("redacción de secretos", () => {
     test("oculta la cabecera X-Api-Key", () => {
         expect(redact('{"X-Api-Key":"supersecreto"}')).not.toMatch(/supersecreto/);
     });
+
+    test("oculta Authorization: Bearer", () => {
+        const out = redact("Authorization: Bearer oc_sk_secreto123");
+        expect(out).not.toMatch(/oc_sk_secreto123/);
+        expect(out).toMatch(/Bearer \*\*\*/);
+    });
 });
 
 describe("formato", () => {

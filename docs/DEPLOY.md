@@ -53,6 +53,31 @@ Opcional: en el stack, **GitOps updates** → Polling (p. ej. cada 5 min) despli
 Al arrancar se aplican solas las **migraciones** de BD pendientes (`src/core/migrations/`); en
 `docker logs` / `logs/app-log.txt` aparece cada una como `[Migraciones] Aplicada NNN_...`.
 
+### IA híbrida: Gemini barato + OpenCode de fondo (2026-12-12)
+
+Sin migración. Gemini sigue siendo el proveedor principal y OpenCode Go solo se usa para tareas de fondo.
+
+- **Variables de Gemini** (recomendadas en el stack):
+
+      GEMINI_MODEL=gemini-2.5-flash-lite
+      GEMINI_FALLBACK_MODELS=gemini-2.5-flash-lite,gemini-3.5-flash-lite
+      IMAGE_GEN_MODEL=gemini-3.1-flash-lite-image
+      GEMINI_TTS_MODEL=gemini-3.8-flash-lite-tts
+      GEMINI_TTS_FALLBACK_MODELS=gemini-3.8-flash-tts
+      DUENDE_LIVE_MODEL=gemini-3.8-live
+
+- **OpenCode** (opcional, para trofeos, espontáneos, recuerdos y `/trabajar`):
+
+      OPENCODE_FONDO=1
+      OPENCODE_API_KEY=<clave>
+      OPENCODE_BASE_URL=https://opencode.ai/inference/go
+      OPENCODE_MODEL=deepseek-v4.1-flash
+      OPENCODE_TIMEOUT_MS=45000
+      OPENCODE_SESSION=el-duende-fondo
+
+- Con `OPENCODE_FONDO=0` o sin clave, todo sigue en Gemini como antes. Si OpenCode falla, la tarea vuelve a Gemini.
+- Detalle, modelos antes/después y coste en [IA-GEMINI-OPENCODE.md](planificacion/IA-GEMINI-OPENCODE.md).
+
 ### Póker Texas hold'em (migración 099, 2026-10-28)
 
 - **099** crea `poker_mesas`, `poker_asientos` y `poker_stats`.

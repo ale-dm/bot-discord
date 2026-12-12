@@ -1,10 +1,10 @@
-// 🍿 Trofeos de Plex: crear trofeos y pedirle a Gemini sus nombres temáticos (y renombrar los de por defecto).
+// 🍿 Trofeos de Plex: crear trofeos y pedirle a la IA sus nombres temáticos (y renombrar los de por defecto).
 const db = require("../../core/db");
 const guildSettings = require("../guildSettings");
 const { MAX_NOMBRES_IA, LOTE_IA, log } = require("./base");
 const { cacheCatalogo } = require("./candidatos");
 
-// ─── Nombres con Gemini ──────────────────────────────────────────────────────
+// ─── Nombres con IA ──────────────────────────────────────────────────────
 function limpiarNombre(s) {
     const t = String(s || "")
         .replace(/[\r\n]+/g, " ")
@@ -13,11 +13,11 @@ function limpiarNombre(s) {
         .trim();
     return t ? t.slice(0, 60) : null;
 }
-/** Pide a Gemini un nombre temático para cada trofeo ({ id, ia }). @returns {Promise<Map<string, string>>} id → nombre */
+/** Pide a la IA un nombre temático para cada trofeo ({ id, ia }). @returns {Promise<Map<string, string>>} id → nombre */
 async function nombrarConIA(guildId, items) {
     const nombres = new Map();
     if (!items.length || !process.env.GOOGLE_API_KEY) return nombres;
-    const { generateContentWithTimeout } = require("../../services/geminiClient");
+    const { generarJsonFondo } = require("../../services/llm/fondo");
     const { GEMINI_MODEL } = require("../duende/config");
     const modelo = guildSettings.getSettings(guildId).duende.model || GEMINI_MODEL;
     for (let i = 0; i < items.length; i += LOTE_IA) {
@@ -32,17 +32,12 @@ async function nombrarConIA(guildId, items) {
             lote.map((x) => `${x.id} → ${x.ia}`).join("\n") +
             '\n\nResponde solo con un objeto JSON: {"<id>": "<nombre>", ...} con todos los id de arriba.';
         try {
-            const r = await generateContentWithTimeout(
-                {
-                    model: modelo,
-                    contents: [{ role: "user", parts: [{ text: prompt }] }],
-                    config: { responseMimeType: "application/json", temperature: 0.9, maxOutputTokens: 8192 },
-                },
-                45000,
-                "Trofeos de Plex",
-            );
-            const texto =
-                typeof r?.text === "string" ? r.text : r?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "";
+            const texto = await generarJsonFondo(prompt, {
+                model: modelo,
+                temperature: 0.9,
+                maxTokens: 8192,
+                timeoutMs: 45000,
+            });
             const json = JSON.parse(texto.replace(/^```(?:json)?\s*|\s*```$/g, ""));
             const pares = Array.isArray(json) ? json.map((x) => [x.id || x.clave, x.nombre || x.name]) : Object.entries(json);
             const validos = new Set(lote.map((x) => x.id));
@@ -51,12 +46,14 @@ async function nombrarConIA(guildId, items) {
                 if (validos.has(id) && limpio) nombres.set(id, limpio);
             }
         } catch (e) {
-            log.warn(`Gemini no pudo poner nombre a ${lote.length} trofeos de Plex (se quedan con el nombre por defecto): ${e.message}`);
+            log.warn(
+                `La IA de fondo no pudo poner nombre a ${lote.length} trofeos de Plex (se quedan con el nombre por defecto): ${e.message}`,
+            );
         }
     }
     return nombres;
 }
-/** Guarda los trofeos nuevos (con el nombre de Gemini si lo hay). @returns {Promise<string[]>} ids pedidos a Gemini */
+/** Guarda los trofeos nuevos (con el nombre de la IA si lo hay). @returns {Promise<string[]>} ids pedidos a la IA */
 async function crear(guildId, lista) {
     const conIA = lista.filter((c) => c.ia).slice(0, MAX_NOMBRES_IA);
     const nombres = await nombrarConIA(guildId, conIA);
@@ -82,16 +79,16 @@ async function crear(guildId, lista) {
         }
     })();
     cacheCatalogo.delete(guildId);
-    log.info(`Trofeos de Plex nuevos en ${guildId}: ${lista.length} (${nombres.size} con nombre de Gemini)`);
+    log.info(`Trofeos de Plex nuevos en ${guildId}: ${lista.length} (${nombres.size} con nombre de IA)`);
     return process.env.GOOGLE_API_KEY ? conIA.map((c) => c.id) : [];
 }
-/** Los tipos de trofeo que llevan nombre de Gemini (los de género y década tienen uno fijo; los de admin, el suyo). */
+/** Los tipos de trofeo que llevan nombre de IA (los de género y década tienen uno fijo; los de admin, el suyo). */
 const TIPOS_CON_IA = ["temporada", "serie", "saga", "director", "idioma"];
 /**
- * Pide a Gemini el nombre de los trofeos que se quedaron con el de por defecto ("X: completada"), porque Gemini falló o
+ * Pide a la IA el nombre de los trofeos que se quedaron con el de por defecto ("X: completada"), porque la IA falló o
  * porque se pasó del tope de nombres de una sincronización, o porque son de antes de que los de idioma lo llevaran. Como
  * mucho `max` (lo que sobra del tope en esta sincronización), sin los de `yaPedidos` (los de esta sincronización: si
- * Gemini acaba de fallar con ellos, se prueba en la siguiente). @returns {Promise<number>} renombrados
+ * La IA acaba de fallar con ellos, se prueba en la siguiente). @returns {Promise<number>} renombrados
  */
 async function renombrar(guildId, max, yaPedidos = new Set()) {
     if (max <= 0 || !process.env.GOOGLE_API_KEY) return 0;
@@ -112,7 +109,7 @@ async function renombrar(guildId, max, yaPedidos = new Set()) {
         for (const [id, nombre] of nombres) guardar.run(nombre, guildId, id);
     })();
     if (nombres.size) cacheCatalogo.delete(guildId);
-    log.info(`Trofeos de Plex renombrados con Gemini en ${guildId}: ${nombres.size} de ${filas.length}`);
+    log.info(`Trofeos de Plex renombrados con IA en ${guildId}: ${nombres.size} de ${filas.length}`);
     return nombres.size;
 }
 

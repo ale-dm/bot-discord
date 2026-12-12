@@ -53,7 +53,16 @@ const consoleLevel = consoleSetting === "off" ? null : parseLevel(consoleSetting
 // ─── Redacción de secretos ────────────────────────────────────────────────────
 // Los errores de fetch/axios suelen incluir la URL completa, y varias APIs llevan la clave
 // en la query (?key=, ?apiKey=, ?api_key=). Nada de eso debe acabar en un fichero de log.
-const SECRET_ENV_VARS = ["TOKEN", "GOOGLE_API_KEY", "ODDS_API_KEY", "GIPHY_API_KEY", "OPENAI_API_KEY", "TAUTULLI_API_KEY", "SEERR_API_KEY"];
+const SECRET_ENV_VARS = [
+    "TOKEN",
+    "GOOGLE_API_KEY",
+    "OPENCODE_API_KEY",
+    "ODDS_API_KEY",
+    "GIPHY_API_KEY",
+    "OPENAI_API_KEY",
+    "TAUTULLI_API_KEY",
+    "SEERR_API_KEY",
+];
 const extraSecrets = new Set();
 
 /** Registra un secreto más a ocultar (p. ej. claves guardadas en la BD desde el panel). */
@@ -65,6 +74,7 @@ function registerSecret(value) {
 function redact(text) {
     let out = text.replace(/([?&](?:api_?key|apikey|key|token|access_token)=)[^&\s"'<>]+/gi, "$1***");
     out = out.replace(/(x-api-key["']?\s*[:=]\s*["']?)[^"'\s,}]+/gi, "$1***");
+    out = out.replace(/(Authorization\s*:\s*Bearer\s+)[^\s"',}]+/gi, "$1***");
     out = out.replace(/(Bot\s+)[A-Za-z0-9._-]{30,}/g, "$1***");
     for (const name of SECRET_ENV_VARS) {
         const v = process.env[name];

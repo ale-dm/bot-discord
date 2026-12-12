@@ -6,7 +6,7 @@
 const db = require("../../core/db");
 const guildSettings = require("../guildSettings");
 const perfiles = require("./perfiles");
-const { generarConGemini } = require("../../services/duende/gemini");
+const { generarTextoFondo } = require("../../services/llm/fondo");
 const { createLogger } = require("../../core/logger");
 
 const log = createLogger("Duende").child("Recuerdos");
@@ -75,7 +75,7 @@ function adminsDe(guildId) {
  * para que el adaptador de Discord (src/discord/envios/recuerdos) mande los DMs.
  */
 async function analizar(guildId, usuario, textos, deps = {}) {
-    const gemini = deps.gemini || ((parts) => generarConGemini(parts, { maxTokens: 200, thinkingBudget: 0 }));
+    const gemini = deps.gemini || ((parts) => generarTextoFondo(parts, { maxTokens: 200, thinkingBudget: 0 }));
     const respuesta = await gemini(instruccion(textos));
     const texto = leerRecuerdo(respuesta);
     if (!texto) return null;

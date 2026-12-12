@@ -15,9 +15,9 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
 - Última release: **`v1.0.0`** (2026-10-23), la primera etiquetada, sobre `main`. Antes, la fase 2 de refactor (#505,
   #506, #507), la voz de `/conectar` (#499, #500) y los tests deterministas (#501). Todo en el
   [CHANGELOG](CHANGELOG.md) y en las [releases](https://github.com/ale-dm/bot-discord/releases).
-- Migraciones: hasta la `099_poker`. La siguiente es la `100` (reservada para la F1 de la migración de IA).
-- `npm run check` (ESLint con límites de tamaño, Prettier y Jest): 266 suites (contadas el 2026-12-12). Los tests usan una
-  BD en memoria y no tocan Discord, Odds API, Tautulli, Seerr, TMDB ni Gemini.
+- Migraciones: hasta la `099_poker`. La siguiente es la `100`.
+- `npm run check` (ESLint con límites de tamaño, Prettier y Jest): 3.609 tests en 267 suites (medido el 2026-12-12). Los
+  tests usan una BD en memoria y no tocan Discord, Odds API, Tautulli, Seerr, TMDB ni Gemini.
 - No hay errores abiertos ([ERRORES](planificacion/ERRORES.md)). La deuda técnica no tiene filas abiertas
   ([DEUDA_TECNICA](planificacion/DEUDA_TECNICA.md)); lo pendiente está en issues.
 
@@ -36,18 +36,18 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
    (apuestas en directo, opcional), `DUENDE_RECUERDOS_AUTO` y `DUENDE_RECUERDOS_MAX_DIA` (recuerdos automáticos),
    `SONIDOS_DIR` (opcional, si los sonidos no van en `DATA_DIR/sonidos`).
 
-## 3. Migración de IA (en preparación)
+## 3. IA híbrida: Gemini + OpenCode de fondo
 
-Gemini no tiene cuota desde el 2026-10-27 y las funciones de IA están degradadas. El plan para migrar a **OpenCode
-Console + TTS local** se **revisó el 2026-12-12** contra el código: inventario completo, datos guardados que cambian
-(migraciones 100 y 101), arquitectura con fachada, fases, rollback y decisiones en
-[planificacion/MIGRACION_OPENCODE.md](planificacion/MIGRACION_OPENCODE.md). Cada fase tiene su plan de
-implementación en [planificacion/migracion-opencode/](planificacion/migracion-opencode/README.md).
+La migración completa a OpenCode **queda descartada** (2026-12-12). Gemini sigue siendo el proveedor principal, con
+modelos baratos, y **OpenCode Go** se usa solo para tareas de fondo (trofeos de Plex, espontáneos, recuerdos y
+`/trabajar`). El plan, los modelos antes/después y el coste están en
+[planificacion/IA-GEMINI-OPENCODE.md](planificacion/IA-GEMINI-OPENCODE.md).
 
-- **Siguiente paso:** la F0 (spike con una clave de Console) para cerrar las 6 decisiones abiertas de la sección 11 del
-  plan.
-- `/conversación` queda en mantenimiento (F5); su sustituto es una decisión pendiente.
-- Las dependencias y el salto de Node van en PR aparte ([DEPENDENCIAS](planificacion/migracion-opencode/DEPENDENCIAS.md)).
+- **Siguiente paso:** recargar 10 € en AI Studio y actualizar el `.env` de Portainer (`gemini-2.5-flash-lite`,
+  `gemini-3.1-flash-lite-image`, `gemini-3.8-flash-lite-tts`).
+- **OpenCode de fondo:** `OPENCODE_FONDO=1` y `OPENCODE_API_KEY`; si falla, cae a Gemini.
+- `/conversación` sigue en Gemini; no se toca.
+- La migración y sus planes por fase ya no existen en el repositorio.
 
 ## 4. Decisiones pendientes
 

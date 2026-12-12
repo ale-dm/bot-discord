@@ -6,7 +6,7 @@ const db = require("../../core/db");
 const guildSettings = require("../guildSettings");
 const perfiles = require("./perfiles");
 const { buildPersonProfileText } = require("./personas");
-const { generarConGemini } = require("../../services/duende/gemini");
+const { generarTextoFondo } = require("../../services/llm/fondo");
 const { createLogger } = require("../../core/logger");
 
 const log = createLogger("Duende").child("Espontaneo");
@@ -72,7 +72,7 @@ async function generarMensaje(channelId, gancho) {
     ];
     // thinkingBudget: 0 — igual que en trabajo.js: una frase suelta no necesita "pensar", y si
     // piensa se come el maxTokens antes de escribir nada visible.
-    return generarConGemini(parts, { maxTokens: 400, thinkingBudget: 0 });
+    return generarTextoFondo(parts, { maxTokens: 400, thinkingBudget: 0 });
 }
 
 /** @returns {Promise<boolean>} true si el canal lleva QUIET_MS sin un mensaje humano reciente */

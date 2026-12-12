@@ -6,7 +6,7 @@ const dinero = require("../dinero");
 const xpSystem = require("../xpSystem");
 const perfiles = require("./perfiles");
 const { buildPersonProfileText } = require("./personas");
-const { generarConGemini } = require("../../services/duende/gemini");
+const { generarTextoFondo } = require("../../services/llm/fondo");
 const { createLogger } = require("../../core/logger");
 
 const log = createLogger("Duende").child("Trabajo");
@@ -41,7 +41,7 @@ async function generarTexto(channelId, user, { exito, cantidad }) {
     // thinkingBudget: 0 — una frase suelta no necesita que el modelo "piense" antes de
     // responder, y si piensa se come el maxTokens antes de escribir nada visible (visto en
     // producción: la respuesta salía cortada a una palabra).
-    return generarConGemini(parts, { maxTokens: 400, thinkingBudget: 0 });
+    return generarTextoFondo(parts, { maxTokens: 400, thinkingBudget: 0 });
 }
 
 /**

@@ -10,6 +10,9 @@ jest.mock("../src/services/duende/gemini", () => ({
     ...jest.requireActual("../src/services/duende/gemini"),
     generarConGemini: jest.fn(async () => "Eh, tú"),
 }));
+jest.mock("../src/services/geminiClient", () => ({
+    generateContentWithTimeout: jest.fn(async () => ({ text: "Eh, tú" })),
+}));
 
 const db = require("../src/core/db");
 const guildSettings = require("../src/systems/guildSettings");
