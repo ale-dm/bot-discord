@@ -170,7 +170,7 @@ Migración 035: `duende_recuerdos_propuestos`. Tests: `tests/recuerdosAuto.test.
 
 | Comando | Qué hace |
 |---|---|
-| `/imagen descripcion* [imagen1..5] [estilo]` | Genera una imagen con IA (Gemini), o edita/combina hasta 5 imágenes adjuntas. Estilos: realista, óleo, lápiz, anime, pixel art, cyberpunk, fantasía épica, caricatura. Reintenta si la API está saturada; timeout de 2 min; cooldown de 45 s por usuario y 10 imágenes al día por persona (`IMAGE_GEN_DAILY_LIMIT`). Trae un botón 🔁 Otra versión (15 min, solo quien la pidió) y cada imagen se apunta en el historial. |
+| `/imagen descripcion* [imagen1..5] [estilo]` | Genera una imagen con IA (Gemini), o edita/combina hasta 5 imágenes adjuntas. Estilos: realista, óleo, lápiz, anime, pixel art, cyberpunk, fantasía épica, caricatura. Reintenta si la API está saturada; timeout de 2 min; cooldown de 45 s por usuario y 10 imágenes al día por persona (`IMAGE_GEN_DAILY_LIMIT`) y 15 en total (`IMAGE_GEN_DAILY_LIMIT_GLOBAL`). Trae un botón 🔁 Otra versión (15 min, solo quien la pidió) y cada imagen se apunta en el historial. |
 | `/imagenes` | Tus últimas 10 imágenes generadas con `/imagen` (a un admin, las del servidor), con el enlace al mensaje. Privado |
 | `/resumen [mensajes]` | El Duende resume lo hablado en el canal (1 a 200 mensajes, 50 por defecto), con el tono de la personalidad, sin menciones ni enlaces. Privado y cuenta para tu cuota de respuestas |
 | `/tts texto* [voz]` | El bot entra en tu canal de voz y lee el texto (Gemini TTS). Voces: Puck, Kore, Charon, Fenrir, Algenib, Sulafat, Despina. El idioma se detecta solo. Los textos se ponen en cola por servidor. |
@@ -1243,14 +1243,16 @@ donde se guardan; por defecto, `data/sonidos`. Migraciones 037 (`sonidos`) y 060
 
 | Variable | Por defecto | Qué controla |
 |---|---|---|
-| `GEMINI_MODEL` | `gemini-2.5-flash` | Modelo del Duende |
-| `GEMINI_FALLBACK_MODELS` | `gemini-2.5-flash,gemini-2.5-pro` | Modelos de respaldo del Duende: si al arrancar el del servidor no existe o no usa herramientas, se pasa solo al primero que funcione (antes se prueba el de `GEMINI_MODEL`) |
+| `GEMINI_MODEL` | `gemini-2.5-flash-lite` | Modelo del Duende |
+| `GEMINI_FALLBACK_MODELS` | `gemini-2.5-flash-lite,gemini-3.1-flash-lite,gemini-3.5-flash-lite` | Modelos de respaldo del Duende: si al arrancar el del servidor no existe o no usa herramientas, se pasa solo al primero que funcione (antes se prueba el de `GEMINI_MODEL`) |
 | `GEMINI_TIMEOUT_MS` | 20000 | Timeout de cada llamada (cancela la petición) |
 | `DUENDE_MAX_TOKENS` / `DUENDE_MAX_TOKENS_FALLBACK` | 1024 / 512 | Longitud máxima de respuesta |
 | `DUENDE_HISTORY_LIMIT` | 20 | Mensajes de contexto por canal |
 | `DUENDE_DAILY_LIMIT` | 50 | Respuestas al día (0 = sin límite) |
 | `DUENDE_DAILY_LIMIT_USER` | 15 | Respuestas al día por persona (0 = sin límite) |
 | `IMAGE_GEN_DAILY_LIMIT` | 10 | Imágenes al día por persona (0 = sin límite) |
+| `IMAGE_GEN_DAILY_LIMIT_GLOBAL` | 15 | Imágenes al día de todo el bot, todas las personas juntas (0 = sin límite) |
+| `GEMINI_MAX_LLAMADAS_DIA` | 300 | Llamadas de texto a Gemini al día de todo el bot: chat, tareas de fondo y comprobación al arrancar (0 = sin límite). Sobrevive a los reinicios; las que fallan no cuentan, los timeouts sí |
 | `DUENDE_RECUERDOS_CADUCA_DIAS` | 7 | Días antes de que caduque una propuesta de recuerdo |
 | `DUENDE_ESPONTANEO_ENFRIAMIENTO_H` | 24 | Horas antes de dirigir otro mensaje espontáneo a la misma persona |
 | `DUENDE_TEXT_REPLY_PROB` | 0.25 | Probabilidad de responder sin que le hablen |
@@ -1260,8 +1262,8 @@ donde se guardan; por defecto, `data/sonidos`. Migraciones 037 (`sonidos`) y 060
 | `DUENDE_VOICE_REPLY_PROB` | 0.1 | Probabilidad de responder por voz |
 | `DUENDE_VOICE_IDLE_DISCONNECT_MS` | 300000 | Tiempo en voz tras la última respuesta |
 | `DUENDE_TTS_VOICE` | `Charon` | Voz por defecto de `/tts` y del Duende |
-| `GEMINI_TTS_MODEL` | `gemini-3.8-flash-tts` | Modelo de TTS. Los 3.x van por la Interactions API; los 2.x, por `generateContent` |
-| `GEMINI_TTS_FALLBACK_MODELS` | `gemini-3.8-flash-lite-tts,gemini-2.5-flash-preview-tts` | Modelos que se prueban si el primero falla (siempre se prueba también el de por defecto) |
+| `GEMINI_TTS_MODEL` | `gemini-3.8-flash-lite-tts` (respaldo `gemini-3.8-flash-tts`) | Modelo de TTS. Los 3.x van por la Interactions API; los 2.x, por `generateContent` |
+| `GEMINI_TTS_FALLBACK_MODELS` | `gemini-3.8-flash-lite-tts` | Modelos que se prueban si el primero falla (siempre se prueba también el de por defecto) |
 | `GEMINI_TTS_STYLE` | (vacío) | Tono para los modelos 3.x ("natural, en español de España"...) |
 | `GEMINI_TTS_TIMEOUT_MS`, `GEMINI_TTS_TOTAL_TIMEOUT_MS` | `20000`, `45000` | Por petición, y en total con reintentos y respaldos |
 | `DUENDE_TEMPERATURE` | 0.7 | Creatividad (también en el panel) |
@@ -1269,7 +1271,19 @@ donde se guardan; por defecto, `data/sonidos`. Migraciones 037 (`sonidos`) y 060
 | `DUENDE_LOG_FULL_PROMPT` | 0 | `1` = guarda el prompt completo en el log |
 | `DUENDE_ESPONTANEO_PROB` | 0.15 | Probabilidad de mensaje espontáneo por hora (11:00-23:00); canal y activado en el panel |
 | `DUENDE_ESPONTANEO_QUIET_MS` | 7200000 (2h) | Tiempo sin mensajes de verdad en el canal para considerarlo "parado" |
-| `IMAGE_GEN_MODEL`, `IMAGE_GEN_TIMEOUT_MS`, `IMAGE_GEN_MAX_RETRIES`, `IMAGE_GEN_RETRY_BASE_MS`, `IMAGE_GEN_COOLDOWN_MS` | | `/imagen` |
+| `IMAGE_GEN_MODEL`, `IMAGE_GEN_TIMEOUT_MS`, `IMAGE_GEN_MAX_RETRIES`, `IMAGE_GEN_RETRY_BASE_MS`, `IMAGE_GEN_COOLDOWN_MS` | `gemini-3.1-flash-lite-image` | `/imagen` |
+| `OPENCODE_FONDO` | 0 | `1` = las tareas de fondo (trofeos, espontáneos, recuerdos y `/trabajar`) usan OpenCode Go; si falla, vuelven a Gemini |
+| `OPENCODE_API_KEY` | (vacío) | Clave de OpenCode (Go o Console) para las tareas de fondo |
+| `OPENCODE_BASE_URL` | `https://opencode.ai/inference/go` | Base de OpenCode; con Console, `https://opencode.ai/inference` |
+| `OPENCODE_MODEL` | `hy4-flash` | Modelo de las tareas de fondo |
+| `OPENCODE_TIMEOUT_MS` | 15000 | Timeout de cada llamada de fondo; si se pasa, la tarea va a Gemini |
+| `OPENCODE_SESSION` | `el-duende-fondo` | Cabecera `x-opencode-session` (obligatoria en Go) |
+| `OPENCODE_CHAT` | 0 | `1` = el chat (con herramientas), `/resumen` y el resumen de `/conversación` van por OpenCode; si falla antes de usar una herramienta, responde Gemini |
+| `OPENCODE_CHAT_MODEL` | (el de `OPENCODE_MODEL`) | Modelo de OpenCode para el chat |
+| `OPENCODE_REASONING` | `none` | `reasoning_effort` que se manda a OpenCode; vacío = no se manda |
+| `OPENCODE_MAX_RONDAS` | 2 | Vueltas con herramientas en OpenCode antes de obligar a contestar |
+| `OPENCODE_EMBEDDINGS` | 0 | `1` = los vectores de las notas del Duende se calculan con OpenCode (caché aparte de los de Gemini) |
+| `OPENCODE_EMBEDDING_MODEL` | `text-embedding-3-small` | Modelo de embeddings de OpenCode |
 
 ### Voz (STT)
 
