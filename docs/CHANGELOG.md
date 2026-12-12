@@ -2,6 +2,19 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-12 (IA: el chat y los embeddings también por OpenCode)
+
+- **💬 `OPENCODE_CHAT=1`**: el chat del Duende va primero por OpenCode con las mismas herramientas (sus declaraciones
+  se pasan a JSON Schema y el bucle es el de siempre: 4 vueltas y la última sin herramientas). También `/resumen`, el
+  resumen de `/conversación` y el resto de lo que pasa por `generarConGemini`. Si OpenCode falla antes de ejecutar
+  ninguna herramienta, responde Gemini; si ya ejecutó alguna, no se repite con Gemini (no se pide dos veces a Seerr).
+  Modelo en `OPENCODE_CHAT_MODEL` (por defecto el de `OPENCODE_MODEL`). Cada respuesta deja en el log los tokens.
+- **🧭 `OPENCODE_EMBEDDINGS=1`**: los vectores de las notas se piden a OpenCode (`OPENCODE_EMBEDDING_MODEL`, por
+  defecto `text-embedding-3-small` a 256 dimensiones). La caché los guarda aparte de los de Gemini; si OpenCode
+  falla, se usan las últimas notas, sin mezclar vectores.
+- **🤖 Comprobación del modelo al arrancar**: con el chat en OpenCode no se gasta la llamada a Gemini.
+- Sigue en Gemini lo que OpenCode Go no tiene: `/imagen`, la voz (TTS) y `/conversación` en directo.
+
 ## 2026-12-12 (IA: arreglos de OpenCode de fondo y modelos más baratos)
 
 - **⏱️ `OPENCODE_TIMEOUT_MS` se usa de verdad** (antes estaba fijo a 45 s) y baja a **15 s**: si OpenCode no

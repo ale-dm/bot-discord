@@ -7,7 +7,8 @@ const { INSTRUCCION_BREVE, buildPromptFromParts } = require("../duende/geminiAju
 async function generarTextoFondo(parts, options = {}) {
     const deOpencode = await probarOpencode({ prompt: buildPromptFromParts(parts), system: INSTRUCCION_BREVE }, options);
     if (deOpencode) return deOpencode;
-    return generarConGemini(parts, options);
+    // sinOpencode: si OPENCODE_CHAT=1, generarConGemini volvería a probar OpenCode, que acaba de fallar.
+    return generarConGemini(parts, { ...options, sinOpencode: true });
 }
 
 module.exports = { generarTextoFondo };

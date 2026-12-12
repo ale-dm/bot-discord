@@ -1,5 +1,5 @@
 // Memoria de las notas de cada perfil por embeddings: las más relacionadas con el mensaje actual, con los vectores
-// guardados en duende_notas_vectores para no volver a pedirlos a Gemini.
+// guardados en duende_notas_vectores para no volver a pedirlos.
 const crypto = require("crypto");
 const db = require("../../../core/db");
 const embeddings = require("../../../services/duende/embeddings");
@@ -9,8 +9,12 @@ const embeddings = require("../../../services/duende/embeddings");
 const NOTAS_RELEVANTES_UMBRAL = 6;
 const NOTAS_RELEVANTES_MAX = 6;
 
+// Con el modelo de Gemini de siempre, el hash es el del texto solo (los vectores ya guardados siguen valiendo); con
+// otro, lleva el modelo delante para no comparar vectores de modelos distintos.
 function hashNota(texto) {
-    return crypto.createHash("sha1").update(texto).digest("hex");
+    const modelo = embeddings.modeloActual();
+    const clave = modelo === embeddings.EMBEDDING_MODEL ? texto : `${modelo}\n${texto}`;
+    return crypto.createHash("sha1").update(clave).digest("hex");
 }
 
 function vectoresCacheados(perfilId, hashes) {

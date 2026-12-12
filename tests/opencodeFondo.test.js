@@ -126,7 +126,7 @@ test.each([
     const parts = [{ text: "hola" }];
 
     expect(await generarTextoFondo(parts, { maxTokens: 100, thinkingBudget: 0 })).toBe("desde Gemini");
-    expect(generarConGemini).toHaveBeenCalledWith(parts, { maxTokens: 100, thinkingBudget: 0 });
+    expect(generarConGemini).toHaveBeenCalledWith(parts, { maxTokens: 100, thinkingBudget: 0, sinOpencode: true });
 });
 
 test("con OPENCODE_FONDO=0 no se llama a OpenCode y el texto va por generarConGemini como antes", async () => {

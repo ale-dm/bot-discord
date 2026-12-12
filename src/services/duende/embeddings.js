@@ -1,6 +1,7 @@
-// Embeddings de Gemini: solo lo mínimo que necesita perfiles.notasRelevantes para comparar
-// textos por similitud. $0,15/M tokens de entrada (la salida, el vector, no se cobra).
+// Embeddings para perfiles.notasRelevantes: lo mínimo para comparar textos por similitud. Con OPENCODE_EMBEDDINGS=1 van
+// por OpenCode (OPENCODE_EMBEDDING_MODEL); si no, por Gemini ($0,15/M tokens de entrada; el vector no se cobra).
 const { getGenAI } = require("../geminiClient");
+const opencode = require("../llm/opencode");
 const { createLogger } = require("../../core/logger");
 
 const log = createLogger("Duende");
@@ -16,8 +17,25 @@ const EMBEDDING_DIMENSIONS = 256;
  * @param {string[]} texts
  * @returns {Promise<number[][]|null>}
  */
+/**
+ * Qué modelo calcula los vectores ahora. Vectores de modelos distintos no se pueden comparar, así que la caché de las
+ * notas los separa por esto.
+ */
+function modeloActual() {
+    return opencode.embeddingsActivos() ? `opencode:${opencode.config().modeloEmbeddings}` : EMBEDDING_MODEL;
+}
+
 async function embedTexts(texts) {
     if (!texts || !texts.length) return [];
+    // Sin caer a Gemini si OpenCode falla: sus vectores no se podrían comparar con los guardados.
+    if (opencode.embeddingsActivos()) {
+        try {
+            return await opencode.embeddings(texts, { dimensiones: EMBEDDING_DIMENSIONS });
+        } catch (err) {
+            log.warn(`Embeddings (OpenCode): fallo al calcular ${texts.length} texto(s): ` + (err && err.message));
+            return null;
+        }
+    }
     try {
         const response = await getGenAI().models.embedContent({
             model: EMBEDDING_MODEL,
@@ -47,4 +65,4 @@ function cosineSimilarity(a, b) {
     return dot / (Math.sqrt(na) * Math.sqrt(nb));
 }
 
-module.exports = { embedTexts, cosineSimilarity };
+module.exports = { embedTexts, cosineSimilarity, modeloActual, EMBEDDING_MODEL };

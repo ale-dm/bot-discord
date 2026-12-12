@@ -2,6 +2,7 @@
 // configurado existe y usa herramientas.
 const { FunctionCallingConfigMode, Type: SchemaType } = require("@google/genai");
 const { generateContentWithTimeout } = require("../geminiClient");
+const opencode = require("../llm/opencode");
 const { createLogger } = require("../../core/logger");
 const { INSTRUCCION_BREVE, SAFETY_SETTINGS, configPensamiento, buildPromptFromParts } = require("./geminiAjustes");
 const tautulliClient = require("../tautulliClient");
@@ -141,12 +142,44 @@ function textoFinal(response, finishReason, baseConfig, toolsCalledThisTurn) {
     return text;
 }
 
+// Los modelos de OpenCode que razonan gastan tokens antes de escribir: con el tope de una frase corta saldría vacío.
+const MIN_TOKENS_OPENCODE = 1024;
+
+/** La misma petición por OpenCode (OPENCODE_CHAT=1), con las mismas herramientas; null si falla y toca Gemini. */
+async function probarOpencode(prompt, options, baseConfig) {
+    if (options.sinOpencode || !opencode.chatActivo()) return null;
+    const toolsCalledThisTurn = new Set();
+    try {
+        const texto = await opencode.conversar({
+            system: baseConfig.systemInstruction,
+            prompt,
+            images: options.images,
+            declaraciones: options.toolContext ? baseConfig.tools?.[0]?.functionDeclarations : [],
+            ejecutar: async (llamadas) =>
+                (await ejecutarHerramientas(llamadas, options.toolContext, toolsCalledThisTurn)).map((r) => r.functionResponse.response),
+            maxTokens: Math.max(baseConfig.maxOutputTokens, MIN_TOKENS_OPENCODE),
+            temperature: baseConfig.temperature,
+            maxRondas: DUENDE_MAX_TOOL_ROUNDS,
+        });
+        avisarSiAlucina(texto, toolsCalledThisTurn);
+        return texto;
+    } catch (e) {
+        // Si alguna herramienta ya se ejecutó (p. ej. una petición a Seerr), repetir con Gemini la haría dos veces.
+        if (toolsCalledThisTurn.size) throw e;
+        log.warn(`OpenCode no pudo responder; uso Gemini: ${e.message}`);
+        return null;
+    }
+}
+
 async function generarConGemini(parts, options = {}) {
     const prompt = buildPromptFromParts(parts);
     if (!prompt) throw new Error("Prompt vacío para Gemini");
-    if (!GEMINI_API_KEY) throw new Error("Falta GOOGLE_API_KEY en variables de entorno");
 
     const baseConfig = configuracionBase(options);
+    const deOpencode = await probarOpencode(prompt, options, baseConfig);
+    if (deOpencode) return deOpencode;
+    if (!GEMINI_API_KEY) throw new Error("Falta GOOGLE_API_KEY en variables de entorno");
+
     const contents = turnoInicial(prompt, options.images);
     const toolsCalledThisTurn = new Set();
 

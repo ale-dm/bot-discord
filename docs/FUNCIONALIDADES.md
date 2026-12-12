@@ -1278,6 +1278,10 @@ donde se guardan; por defecto, `data/sonidos`. Migraciones 037 (`sonidos`) y 060
 | `OPENCODE_MODEL` | `hy4-flash` | Modelo de las tareas de fondo |
 | `OPENCODE_TIMEOUT_MS` | 15000 | Timeout de cada llamada de fondo; si se pasa, la tarea va a Gemini |
 | `OPENCODE_SESSION` | `el-duende-fondo` | Cabecera `x-opencode-session` (obligatoria en Go) |
+| `OPENCODE_CHAT` | 0 | `1` = el chat (con herramientas), `/resumen` y el resumen de `/conversación` van por OpenCode; si falla antes de usar una herramienta, responde Gemini |
+| `OPENCODE_CHAT_MODEL` | (el de `OPENCODE_MODEL`) | Modelo de OpenCode para el chat |
+| `OPENCODE_EMBEDDINGS` | 0 | `1` = los vectores de las notas del Duende se calculan con OpenCode (caché aparte de los de Gemini) |
+| `OPENCODE_EMBEDDING_MODEL` | `text-embedding-3-small` | Modelo de embeddings de OpenCode |
 
 ### Voz (STT)
 

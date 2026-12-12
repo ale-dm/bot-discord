@@ -76,8 +76,12 @@ DUENDE_EMBEDDING_MODEL=gemini-embedding-001
 | Recuerdos automáticos | `src/systems/duende/recuerdosAuto.js` | Extraer un recuerdo de un texto |
 | `/trabajar` | `src/systems/duende/trabajo.js` | Una frase corta, sin tools |
 
-No van a OpenCode: el chat principal, `/resumen`, el resumen de la voz, `/imagen`, `/tts` y
-`/conversación`.
+Con `OPENCODE_CHAT=1` van también el **chat principal** (con sus 30 herramientas), `/resumen` y el resumen
+de `/conversación`: todo lo que pasa por `generarConGemini`. Con `OPENCODE_EMBEDDINGS=1`, los **embeddings** de
+las notas. Probado en vivo con Go: `hy4-flash` y `gpt-6-luna` llaman bien a las herramientas, leen imágenes y los
+embeddings (`text-embedding-3-small`, 256 dimensiones) se cobran de la cuota de Go.
+
+Siguen en Gemini porque Go no los tiene: `/imagen`, la voz (TTS) y `/conversación` en directo (Live).
 
 ### 3.2 Cómo funciona
 
@@ -95,6 +99,12 @@ No van a OpenCode: el chat principal, `/resumen`, el resumen de la voz, `/imagen
     brevedad y los filtros de seguridad de siempre).
   - A OpenCode se le pide al menos 1024 tokens de salida, por si el modelo razona antes de contestar.
 - `src/services/llm/fondoTexto.js`: texto de fondo (espontáneos, recuerdos, `/trabajar`).
+- Chat (`OPENCODE_CHAT=1`): `generarConGemini` prueba primero `opencode.conversar`, con las mismas declaraciones
+  de herramientas pasadas a JSON Schema, 4 vueltas y `tool_choice: "none"` en la última. Si falla antes de ejecutar
+  ninguna herramienta, responde Gemini; si ya ejecutó alguna, no se repite (no se pide dos veces a Seerr). Con el
+  chat en OpenCode, al arrancar no se prueba el modelo de Gemini.
+- Embeddings (`OPENCODE_EMBEDDINGS=1`): la caché de vectores de las notas lleva el modelo en el hash, así que se
+  recalculan una vez y no se mezclan con los de Gemini. Si OpenCode falla, se usan las últimas notas.
 - `src/services/duende/geminiAjustes.js`: instrucción breve, filtros y pensamiento por modelo
   (`thinkingBudget` en los 2.x; `thinkingLevel` MINIMAL/LOW en los 3.x, que no aceptan `thinkingBudget: 0`).
 - El logger tapa `OPENCODE_API_KEY` y `Authorization: Bearer ...` (DT-28 resuelto).
@@ -108,6 +118,10 @@ OPENCODE_BASE_URL=https://opencode.ai/inference/go
 OPENCODE_MODEL=hy4-flash
 OPENCODE_TIMEOUT_MS=15000
 OPENCODE_SESSION=el-duende-fondo
+OPENCODE_CHAT=1
+OPENCODE_EMBEDDINGS=1
+# OPENCODE_CHAT_MODEL=hy4-flash          # gpt-6-luna ($0,10/$0,50) es más rápido
+# OPENCODE_EMBEDDING_MODEL=text-embedding-3-small
 ```
 
 Con Go se usa `/inference/go`; con Console, `https://opencode.ai/inference`. La misma clave sirve

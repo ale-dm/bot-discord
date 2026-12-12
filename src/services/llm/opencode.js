@@ -1,6 +1,6 @@
-// Cliente mínimo de OpenCode para tareas de fondo (texto sin herramientas). No sustituye a
-// Gemini: solo se usa cuando OPENCODE_FONDO=1. La API es OpenAI-compatible; con Go hay que
-// mandar x-opencode-session, con Console es opcional.
+// Cliente de OpenCode (API OpenAI-compatible): texto de fondo (OPENCODE_FONDO=1), el chat del Duende con herramientas
+// (OPENCODE_CHAT=1) y embeddings (OPENCODE_EMBEDDINGS=1). Con Go hay que mandar x-opencode-session y un User-Agent
+// propio (Cloudflare corta el de por defecto con un 403); con Console la sesión es opcional.
 const { createLogger } = require("../../core/logger");
 
 const log = createLogger("OpenCode");
@@ -8,6 +8,7 @@ const log = createLogger("OpenCode");
 const BASE_POR_DEFECTO = "https://opencode.ai/inference/go";
 const MODELO_POR_DEFECTO = "hy4-flash";
 const TIMEOUT_POR_DEFECTO = 15000;
+const MODELO_EMBEDDINGS_POR_DEFECTO = "text-embedding-3-small";
 
 function config() {
     return {
@@ -16,29 +17,22 @@ function config() {
         modelo: process.env.OPENCODE_MODEL || MODELO_POR_DEFECTO,
         sesion: process.env.OPENCODE_SESSION || "el-duende-fondo",
         timeoutMs: Number(process.env.OPENCODE_TIMEOUT_MS) || TIMEOUT_POR_DEFECTO,
+        modeloChat: process.env.OPENCODE_CHAT_MODEL || process.env.OPENCODE_MODEL || MODELO_POR_DEFECTO,
+        modeloEmbeddings: process.env.OPENCODE_EMBEDDING_MODEL || MODELO_EMBEDDINGS_POR_DEFECTO,
     };
 }
 
-/** Texto de un mensaje de OpenCode. `json` pide response_format json_object. */
-async function generarTexto({ prompt, system, maxTokens = 1024, temperature = 0.7, json = false, timeoutMs, model } = {}) {
-    const { clave, base, modelo, sesion, timeoutMs: timeoutPorDefecto } = config();
+const conClave = () => Boolean(process.env.OPENCODE_API_KEY);
+/** ¿El chat del Duende (y lo que pasa por generarConGemini) va primero por OpenCode? */
+const chatActivo = () => String(process.env.OPENCODE_CHAT || "0") === "1" && conClave();
+/** ¿Los embeddings de las notas van por OpenCode? */
+const embeddingsActivos = () => String(process.env.OPENCODE_EMBEDDINGS || "0") === "1" && conClave();
+
+/** POST a la API de OpenCode; devuelve el JSON o lanza con el código y el principio del cuerpo. */
+async function llamar(ruta, cuerpo, timeoutMs) {
+    const { clave, base, sesion, timeoutMs: timeoutPorDefecto } = config();
     if (!clave) throw new Error("Falta OPENCODE_API_KEY");
-    if (!prompt) throw new Error("Prompt vacío para OpenCode");
-
-    const messages = [];
-    if (system) messages.push({ role: "system", content: system });
-    messages.push({ role: "user", content: prompt });
-
-    const cuerpo = {
-        model: model || modelo,
-        messages,
-        max_tokens: maxTokens,
-        temperature,
-    };
-    if (json) cuerpo.response_format = { type: "json_object" };
-
-    const t0 = Date.now();
-    const res = await fetch(`${base}/openai/v1/chat/completions`, {
+    const res = await fetch(`${base}/openai/v1${ruta}`, {
         method: "POST",
         headers: {
             Authorization: `Bearer ${clave}`,
@@ -51,25 +45,142 @@ async function generarTexto({ prompt, system, maxTokens = 1024, temperature = 0.
     });
     const textoRespuesta = await res.text();
     if (!res.ok) throw new Error(`OpenCode HTTP ${res.status}: ${textoRespuesta.slice(0, 300)}`);
-
-    let datos;
     try {
-        datos = JSON.parse(textoRespuesta);
+        return JSON.parse(textoRespuesta);
     } catch {
         throw new Error("OpenCode devolvió una respuesta que no es JSON");
     }
-    const contenido = datos?.choices?.[0]?.message?.content;
-    const texto = Array.isArray(contenido)
-        ? contenido.map((p) => (typeof p === "string" ? p : p?.text || "")).join("")
-        : String(contenido || "");
-    if (!texto.trim()) throw new Error("OpenCode no devolvió texto");
+}
 
+function textoDeMensaje(mensaje) {
+    const contenido = mensaje?.content;
+    return Array.isArray(contenido) ? contenido.map((p) => (typeof p === "string" ? p : p?.text || "")).join("") : String(contenido || "");
+}
+
+function resumenUso(datos) {
     const u = datos?.usage || {};
-    log.debug(
-        `Fondo con ${cuerpo.model} ok en ${Date.now() - t0} ms · tokens ${u.prompt_tokens ?? "?"}/${u.completion_tokens ?? "?"}` +
-            (u.cost != null ? ` · coste ${u.cost}` : ""),
-    );
+    return `tokens ${u.prompt_tokens ?? "?"}/${u.completion_tokens ?? "?"}` + (u.cost != null ? ` · coste ${u.cost}` : "");
+}
+
+/** Texto de un mensaje de OpenCode. `json` pide response_format json_object. */
+async function generarTexto({ prompt, system, maxTokens = 1024, temperature = 0.7, json = false, timeoutMs, model } = {}) {
+    if (!prompt) throw new Error("Prompt vacío para OpenCode");
+    const messages = [];
+    if (system) messages.push({ role: "system", content: system });
+    messages.push({ role: "user", content: prompt });
+
+    const cuerpo = { model: model || config().modelo, messages, max_tokens: maxTokens, temperature };
+    if (json) cuerpo.response_format = { type: "json_object" };
+
+    const t0 = Date.now();
+    const datos = await llamar("/chat/completions", cuerpo, timeoutMs);
+    const texto = textoDeMensaje(datos?.choices?.[0]?.message);
+    if (!texto.trim()) throw new Error("OpenCode no devolvió texto");
+    log.debug(`Fondo con ${cuerpo.model} ok en ${Date.now() - t0} ms · ${resumenUso(datos)}`);
     return texto;
 }
 
-module.exports = { generarTexto, config };
+/** Esquema de herramienta de Gemini (type: "OBJECT", "STRING"...) a JSON Schema (type: "object", "string"...). */
+function esquemaJson(esquema) {
+    if (Array.isArray(esquema)) return esquema.map(esquemaJson);
+    if (!esquema || typeof esquema !== "object") return esquema;
+    const salida = {};
+    for (const [clave, valor] of Object.entries(esquema)) {
+        if (clave === "type" && typeof valor === "string") salida.type = valor.toLowerCase();
+        else if (clave === "properties" && valor && typeof valor === "object")
+            salida.properties = Object.fromEntries(Object.entries(valor).map(([k, v]) => [k, esquemaJson(v)]));
+        else salida[clave] = typeof valor === "object" ? esquemaJson(valor) : valor;
+    }
+    return salida;
+}
+
+/** Declaraciones de herramientas de Gemini al formato `tools` de OpenAI. */
+function herramientasOpenAI(declaraciones) {
+    return (declaraciones || []).map((d) => ({
+        type: "function",
+        function: {
+            name: d.name,
+            description: d.description || "",
+            parameters: d.parameters ? esquemaJson(d.parameters) : { type: "object", properties: {} },
+        },
+    }));
+}
+
+function argumentos(llamada) {
+    try {
+        return JSON.parse(llamada?.function?.arguments || "{}") || {};
+    } catch {
+        return {};
+    }
+}
+
+/**
+ * Conversación con herramientas al estilo del Duende. `ejecutar(llamadas)` recibe [{ id, name, args }] y devuelve los
+ * resultados en el mismo orden. En la última vuelta se fuerza tool_choice "none" para que acabe en texto.
+ * @returns {Promise<string>}
+ */
+async function conversar({
+    system,
+    prompt,
+    images,
+    declaraciones,
+    ejecutar,
+    maxTokens = 1024,
+    temperature = 0.7,
+    maxRondas = 4,
+    timeoutMs,
+    model,
+}) {
+    if (!prompt) throw new Error("Prompt vacío para OpenCode");
+    const modelo = model || config().modeloChat;
+    const contenido = [{ type: "text", text: prompt }];
+    for (const img of images || []) {
+        if (!img?.buffer) continue;
+        contenido.push({
+            type: "image_url",
+            image_url: { url: `data:${img.mime || "image/png"};base64,${img.buffer.toString("base64")}` },
+        });
+    }
+    const messages = [];
+    if (system) messages.push({ role: "system", content: system });
+    messages.push({ role: "user", content: contenido.length === 1 ? prompt : contenido });
+    const tools = herramientasOpenAI(declaraciones);
+
+    const t0 = Date.now();
+    for (let ronda = 0; ronda <= maxRondas; ronda++) {
+        const ultima = ronda === maxRondas;
+        const cuerpo = { model: modelo, messages, max_tokens: maxTokens, temperature };
+        if (tools.length) {
+            cuerpo.tools = tools;
+            cuerpo.tool_choice = ultima ? "none" : "auto";
+        }
+        const datos = await llamar("/chat/completions", cuerpo, timeoutMs);
+        const mensaje = datos?.choices?.[0]?.message;
+        const llamadas = Array.isArray(mensaje?.tool_calls) ? mensaje.tool_calls.filter((c) => c?.function?.name) : [];
+        if (llamadas.length && ejecutar && !ultima) {
+            messages.push({ role: "assistant", content: mensaje.content || null, tool_calls: llamadas });
+            const resultados = await ejecutar(llamadas.map((c) => ({ id: c.id, name: c.function.name, args: argumentos(c) })));
+            llamadas.forEach((c, i) => messages.push({ role: "tool", tool_call_id: c.id, content: JSON.stringify(resultados[i] ?? null) }));
+            continue;
+        }
+        const texto = textoDeMensaje(mensaje);
+        if (!texto.trim()) throw new Error("OpenCode no devolvió texto");
+        if (datos?.choices?.[0]?.finish_reason === "length") log.warn(`Respuesta de OpenCode cortada por max_tokens (${maxTokens})`);
+        log.info(`Chat con ${modelo} ok en ${Date.now() - t0} ms (${ronda + 1} vuelta(s)) · ${resumenUso(datos)}`);
+        return texto;
+    }
+    throw new Error("OpenCode no devolvió respuesta tras usar herramientas");
+}
+
+/** Un vector por texto con el modelo de embeddings de OpenCode. */
+async function embeddings(textos, { dimensiones } = {}) {
+    const cuerpo = { model: config().modeloEmbeddings, input: textos };
+    if (dimensiones) cuerpo.dimensions = dimensiones;
+    const datos = await llamar("/embeddings", cuerpo);
+    const filas = Array.isArray(datos?.data) ? [...datos.data].sort((a, b) => (a.index ?? 0) - (b.index ?? 0)) : [];
+    if (filas.length !== textos.length || filas.some((f) => !Array.isArray(f?.embedding)))
+        throw new Error("OpenCode devolvió embeddings incompletos");
+    return filas.map((f) => f.embedding);
+}
+
+module.exports = { generarTexto, conversar, embeddings, herramientasOpenAI, config, chatActivo, embeddingsActivos };
