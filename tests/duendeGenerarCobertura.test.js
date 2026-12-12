@@ -86,6 +86,13 @@ describe("limitToSentences", () => {
         expect(generar.limitToSentences("Línea uno\nLínea dos\nLínea tres")).toBe("Línea uno Línea dos");
     });
 
+    test("no parte los números ni los decimales", () => {
+        expect(generar.limitToSentences("Nivel 20 con 104.268 XP. Vas primero. Y sin racha.")).toBe(
+            "Nivel 20 con 104.268 XP. Vas primero.",
+        );
+        expect(generar.limitToSentences("Tiene un 7.5 en Plex, nada mal.")).toBe("Tiene un 7.5 en Plex, nada mal.");
+    });
+
     test("admite signos de apertura y exclamaciones", () => {
         expect(generar.limitToSentences("¡Hola! ¿Qué tal?")).toBe("¡Hola! ¿Qué tal?");
     });

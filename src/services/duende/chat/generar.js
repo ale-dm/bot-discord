@@ -1,4 +1,5 @@
-// Generar la respuesta del Duende: el límite diario de respuestas, el recorte del texto y la llamada a Gemini.
+// Generar la respuesta del Duende: el límite diario de respuestas, el recorte del texto y la llamada a la IA (OpenCode
+// con OPENCODE_CHAT=1, si no Gemini).
 
 const {
     DUENDE_MAX_TOKENS,
@@ -33,8 +34,11 @@ function truncateText(value, maxLength) {
 function limitToSentences(value, maxSentences = 2) {
     const raw = String(value || "").trim();
     if (!raw) return raw;
-    const sentences = raw.match(/[^.!?\n]+[.!?]?/g) || [raw];
-    const compact = sentences.map((s) => s.trim()).filter(Boolean);
+    // Una frase acaba en . ! ? seguido de espacio (o en un salto de línea): así "104.268 XP" o "3.5" no se parten.
+    const compact = raw
+        .split(/(?<=[.!?])\s+|\n+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
     if (!compact.length) return truncateText(raw, 220);
     return compact.slice(0, Math.max(1, maxSentences)).join(" ").trim();
 }
@@ -51,7 +55,7 @@ async function pedirRespuestaGemini({ parts, activeModel, temperature, imageAtta
             images: imageAttachments,
             toolContext,
         });
-        log.info("Respuesta de Gemini: " + text);
+        log.info("Respuesta del Duende: " + text);
     } catch (err) {
         const errMsg = err && err.message ? err.message : String(err);
         if (isGeminiProhibitedContentError(errMsg)) {
@@ -86,7 +90,7 @@ async function pedirRespuestaGemini({ parts, activeModel, temperature, imageAtta
                 text = "No puedo responder a ese contenido. Reformúlalo en términos más neutrales.";
             }
         } else {
-            log.error(`Error al llamar a Gemini: ${errMsg}`);
+            log.error(`Error al generar la respuesta del Duende: ${errMsg}`);
             if (!text || text === "No estoy disponible.") {
                 text = "Ahora mismo no puedo responder. Inténtalo de nuevo en unos segundos.";
             }

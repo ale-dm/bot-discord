@@ -3,6 +3,7 @@
 const { FunctionCallingConfigMode, Type: SchemaType } = require("@google/genai");
 const { generateContentWithTimeout } = require("../geminiClient");
 const opencode = require("../llm/opencode");
+const { avisarRespaldoGemini } = require("../llm/fondo");
 const { createLogger } = require("../../core/logger");
 const { INSTRUCCION_BREVE, SAFETY_SETTINGS, configPensamiento, buildPromptFromParts } = require("./geminiAjustes");
 const tautulliClient = require("../tautulliClient");
@@ -166,6 +167,7 @@ async function probarOpencode(prompt, options, baseConfig) {
         // Si alguna herramienta ya se ejecutó (p. ej. una petición a Seerr), repetir con Gemini la haría dos veces.
         if (toolsCalledThisTurn.size) throw e;
         log.warn(`OpenCode no pudo responder; uso Gemini: ${e.message}`);
+        if (process.env.GOOGLE_API_KEY) avisarRespaldoGemini("El chat del Duende", e.message);
         return null;
     }
 }

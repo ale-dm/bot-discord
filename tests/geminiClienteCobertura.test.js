@@ -207,6 +207,7 @@ describe("tope diario de llamadas (GEMINI_MAX_LLAMADAS_DIA)", () => {
         await expect(gemini.generateContentWithTimeout({ model: "m" }, 0)).rejects.toThrow("Tope diario de llamadas a Gemini");
         expect(mockGenerate).toHaveBeenCalledTimes(2);
         expect(cuotas.usadas("gemini:llamadas")).toBe(2);
+        expect(alertas.alertar).toHaveBeenCalledWith(expect.objectContaining({ clave: "gemini-tope" }));
     });
 
     test("una llamada que falla no gasta tope; un timeout sí", async () => {

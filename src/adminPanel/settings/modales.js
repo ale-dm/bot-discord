@@ -9,6 +9,7 @@ function horaElegida(fields, id) {
 const guildSettings = require("../../systems/guildSettings");
 const adminAudit = require("../../systems/adminAudit");
 const { guardarAuditado } = require("./guardar");
+const { modalDuendeVoz } = require("./duendeVoz");
 const { buildDuendePanel, buildEventosPanel } = require("./vistas");
 const { guardarSeguro, guardarDeposito } = require("./economia");
 const { guardarAnadir, guardarQuitar } = require("./autoroles");
@@ -272,6 +273,7 @@ const ACCIONES_MODAL = new Map([
     ["paneladmin_cfg_duende_channel_modal", modalDuendeChannel],
     ["paneladmin_cfg_duende_espontaneo_modal", modalDuendeEspontaneo],
     ["paneladmin_cfg_duende_tono_modal", modalDuendeTono],
+    ["paneladmin_cfg_duende_voz_modal", modalDuendeVoz],
     ["paneladmin_cfg_cripto_market_modal", modalCriptoMarket],
     ["paneladmin_cfg_cripto_limits_modal", modalCriptoLimits],
     ["paneladmin_cfg_casino_limits_modal", modalCasinoLimits],

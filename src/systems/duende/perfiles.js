@@ -17,6 +17,7 @@ module.exports = {
     MAX_PERFIL_PROMPT: lectura.MAX_PERFIL_PROMPT,
     VOCES: personalidades.VOCES,
     fijarVoz: personalidades.fijarVoz,
+    fijarAjustesVoz: personalidades.fijarAjustesVoz,
     vozDeCanal: personalidades.vozDeCanal,
     instruccionDefault: personalidades.instruccionDefault,
     listarPersonalidades: personalidades.listarPersonalidades,

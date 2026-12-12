@@ -78,6 +78,31 @@ describe("panel de admin", () => {
         expect(i.editReply.mock.calls[0][0].content).toMatch(new RegExp(`✅ \\*\\*${GEMINI_MODEL}\\*\\* funciona`));
     });
 
+    test("🤖 Probar IA, con OpenCode activo, prueba OpenCode y no gasta Gemini", async () => {
+        const antes = { chat: process.env.OPENCODE_CHAT, clave: process.env.OPENCODE_API_KEY, fetch: global.fetch };
+        process.env.OPENCODE_CHAT = "1";
+        process.env.OPENCODE_API_KEY = "clave-oc";
+        global.fetch = jest.fn(async () => ({
+            ok: true,
+            status: 200,
+            text: async () => JSON.stringify({ choices: [{ message: { content: "ok" }, finish_reason: "stop" }] }),
+        }));
+        try {
+            const i = interaccion({ customId: "paneladmin_sis_gemini" });
+            await paneladmin.handleButton(null, i);
+            expect(i.editReply.mock.calls[0][0].content).toMatch(/✅ OpenCode con \*\*.+\*\* responde/);
+            expect(mockRespuestas).toHaveLength(0);
+        } finally {
+            for (const [k, v] of [
+                ["OPENCODE_CHAT", antes.chat],
+                ["OPENCODE_API_KEY", antes.clave],
+            ])
+                if (v === undefined) delete process.env[k];
+                else process.env[k] = v;
+            global.fetch = antes.fetch;
+        }
+    });
+
     test("al cambiar el modelo en Config Global se prueba en el momento; si no cambia, no", async () => {
         mockRespuestas.push(Object.assign(new Error("not found"), { status: 404 }));
         const cambio = formularioDuende("gemini-que-no-existe");

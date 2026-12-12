@@ -1,4 +1,4 @@
-// Respuesta por voz del Duende: entra al canal de voz de quien le habla y dice la respuesta (Gemini TTS).
+// Respuesta por voz del Duende: entra al canal de voz de quien le habla y dice la respuesta (Edge TTS, con Gemini de respaldo; services/tts.js).
 const {
     joinVoiceChannel,
     getVoiceConnection,
@@ -9,14 +9,13 @@ const {
     StreamType,
 } = require("@discordjs/voice");
 const { createLogger } = require("../../core/logger");
-const { getGeminiTtsAudioStream, GEMINI_TTS_VOICE } = require("../geminiTts");
-const perfiles = require("../../systems/duende/perfiles");
+const tts = require("../tts");
+const vozAjustes = require("../../systems/duende/vozAjustes");
 const presencia = require("../../systems/presencia");
 
 const voiceLog = createLogger("Duende").child("Voz");
 
 const VOICE_REPLY_PROB = Number(process.env.DUENDE_VOICE_REPLY_PROB || 0.1);
-const DUENDE_TTS_VOICE = process.env.DUENDE_TTS_VOICE || GEMINI_TTS_VOICE;
 
 // Tiempo que se mantiene viva la conexión de voz tras la última respuesta hablada,
 // para poder encadenar turnos de conversación sin reconectar (handshake UDP) cada vez.
@@ -28,8 +27,10 @@ const voiceIdleTimers = new Map(); // guildId -> Timeout
 const VOICE_PLAYBACK_MAX_MS = Number(process.env.DUENDE_VOICE_PLAYBACK_MAX_MS || 2 * 60 * 1000);
 const reproductorActivo = new Map(); // guildId -> AudioPlayer sonando
 
-async function getTtsAudioStream(text, voice = DUENDE_TTS_VOICE) {
-    return getGeminiTtsAudioStream(String(text || ""), { voice });
+/** `voz`: { voz, velocidad, tono, volumen } (systems/duende/vozAjustes.js) o solo el nombre de una voz. */
+async function getTtsAudioStream(text, voz) {
+    const a = typeof voz === "string" ? { voz } : voz || vozAjustes.vozGlobal(null);
+    return tts.getTtsAudioStream(String(text || ""), { voice: a.voz, velocidad: a.velocidad, tono: a.tono, volumen: a.volumen });
 }
 
 const MAX_CARACTERES_VOZ = 200;
@@ -115,8 +116,8 @@ function puedeHablarEn(voiceChannel, guild) {
     return true;
 }
 
-/** El audio de Gemini TTS del texto limpio para leerlo en voz alta. Null si no hay nada que decir o el TTS falla. */
-async function audioDeRespuesta(respuesta, guild, voz = DUENDE_TTS_VOICE) {
+/** El audio del texto limpio para leerlo en voz alta. Null si no hay nada que decir o el TTS falla. */
+async function audioDeRespuesta(respuesta, guild, voz = vozAjustes.vozGlobal(guild?.id)) {
     const textoHablado = textoParaVoz(respuesta, guild);
     if (!textoHablado) {
         log("Nada que decir en voz alta tras limpiar el texto.");
@@ -124,7 +125,7 @@ async function audioDeRespuesta(respuesta, guild, voz = DUENDE_TTS_VOICE) {
     }
     try {
         const audioStream = await getTtsAudioStream(textoHablado, voz);
-        log("Audio TTS generado con voz:", voz);
+        log("Audio TTS generado con voz:", typeof voz === "string" ? voz : vozAjustes.describir(voz));
         return audioStream;
     } catch (err) {
         voiceLog.warn("Error generando el audio TTS:", err);
@@ -284,8 +285,8 @@ async function tryVoiceReply(client, interaction, respuesta) {
         const voiceChannel = await canalDeQuienHabla(guild, interaction);
         if (!voiceChannel || !toca(interaction) || !puedeHablarEn(voiceChannel, guild)) return false;
 
-        // La voz de la personalidad del canal (#396); sin ella, la global.
-        const vozDelCanal = perfiles.vozDeCanal(interaction.channelId) || DUENDE_TTS_VOICE;
+        // La voz global del servidor, con lo que cambie la personalidad del canal (#396).
+        const vozDelCanal = vozAjustes.vozPara(guild.id, interaction.channelId);
         const audioStream = await audioDeRespuesta(respuesta, guild, vozDelCanal);
         if (!audioStream) return false;
 

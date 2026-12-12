@@ -3,6 +3,8 @@ const guildSettings = require("../../systems/guildSettings");
 const impuestos = require("../../systems/impuestos");
 const { JUEGOS_CASINO } = require("../../systems/guildSettings/definicion");
 const { fmtNumero } = require("../../core/formato");
+const vozAjustes = require("../../systems/duende/vozAjustes");
+const opencode = require("../../services/llm/opencode");
 
 function navRow() {
     return new ActionRowBuilder().addComponents(
@@ -134,13 +136,19 @@ function buildConfigHome(guildId) {
 
 const hora = (h) => `${String(h).padStart(2, "0")}:00`;
 
+// Con OpenCode activo, el chat va por OpenCode y el modelo de Gemini de aquí solo es el de respaldo.
+const textoModelo = (d) =>
+    opencode.chatActivo()
+        ? `OpenCode: ${opencode.config().modeloChat}\n(Gemini de respaldo: ${d.model || "default"})`
+        : d.model || "default";
+
 function buildDuendePanel(guildId) {
     const d = guildSettings.getSettings(guildId).duende;
     const embed = new EmbedBuilder()
         .setTitle("🤖 Duende IA")
         .setDescription("Configura modelo, temperatura, historial y canal permitido.")
         .addFields(
-            { name: "Modelo", value: d.model || "default", inline: true },
+            { name: "Modelo", value: textoModelo(d), inline: true },
             { name: "Temperatura", value: String(d.temperature), inline: true },
             { name: "Historial", value: String(d.history_limit), inline: true },
             { name: "Canal permitido", value: d.allowed_channel_id ? `<#${d.allowed_channel_id}>` : "cualquiera", inline: true },
@@ -169,6 +177,8 @@ function buildDuendePanel(guildId) {
                         : "👔 Ningún canal formal"),
                 inline: false,
             },
+            // La de /tts y la del Duende; cada personalidad puede cambiarla en /duende → 🎭 Personalidad.
+            { name: "🔊 Voz", value: vozAjustes.describir(vozAjustes.vozGlobal(guildId)), inline: false },
         )
         .setColor(0x6c5ce7)
         .setTimestamp();
@@ -182,6 +192,8 @@ function buildDuendePanel(guildId) {
     );
     const row2 = new ActionRowBuilder().addComponents(
         new ButtonBuilder().setCustomId("paneladmin_cfg_duende_tono").setLabel("🕐 Tono").setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder().setCustomId("paneladmin_cfg_duende_voz").setLabel("🔊 Voz").setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder().setCustomId("paneladmin_cfg_duende_voz_muestra").setLabel("▶️ Escuchar").setStyle(ButtonStyle.Secondary),
     );
 
     return { embeds: [embed], components: [row, row2, navRow()] };

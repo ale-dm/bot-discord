@@ -9,18 +9,20 @@ const {
     AudioPlayerStatus,
     StreamType,
 } = require("@discordjs/voice");
-const { getGeminiTtsAudioStream, GEMINI_TTS_VOICE } = require("../../services/geminiTts");
+const { getTtsAudioStream } = require("../../services/tts");
+const { VOCES_EDGE } = require("../../services/edgeTts");
+const vozAjustes = require("../../systems/duende/vozAjustes");
 const { logInfo, logError } = require("../../core/logger");
 const presencia = require("../../systems/presencia");
 const ocupacion = require("../../systems/ocupacion");
 
-// Cola por guild: guildId -> Array<{text, voice, username}>
+// Cola por guild: guildId -> Array<{text, voice, username}>; voice = { voz, velocidad, tono, volumen }
 const queues = new Map();
 // Player activo por guild
 const players = new Map();
 
-async function getEdgeStream(text, voice) {
-    return getGeminiTtsAudioStream(text, { voice });
+async function getEdgeStream(text, a) {
+    return getTtsAudioStream(text, { voice: a.voz, velocidad: a.velocidad, tono: a.tono, volumen: a.volumen });
 }
 
 /** ¿Hay un /tts hablando o texto en cola en el servidor? (lo mira /conectar para no salir en mitad de una frase). */
@@ -54,7 +56,7 @@ async function processQueue(guildId, connection) {
     }
 
     const { text, voice, username, avisar } = queue.shift();
-    logInfo(`[TTS] Reproduciendo para ${username}: "${text.slice(0, 40)}..." con ${voice}`);
+    logInfo(`[TTS] Reproduciendo para ${username}: "${text.slice(0, 40)}..." con ${vozAjustes.describir(voice)}`);
 
     const player = createAudioPlayer();
     players.set(guildId, player);
@@ -148,22 +150,17 @@ module.exports = {
         .addStringOption((option) =>
             option
                 .setName("voz")
-                .setDescription("Voz a utilizar (por defecto: Charon). El idioma se detecta solo a partir del texto.")
+                .setDescription("Voz a utilizar (por defecto, la del servidor en /paneladmin → 🤖 Duende).")
                 .setRequired(false)
-                .addChoices(
-                    { name: "Puck — Animada", value: "Puck" },
-                    { name: "Kore — Firme", value: "Kore" },
-                    { name: "Charon — Firme y grave", value: "Charon" },
-                    { name: "Fenrir — Excitable", value: "Fenrir" },
-                    { name: "Algenib — Áspera", value: "Algenib" },
-                    { name: "Sulafat — Cálida", value: "Sulafat" },
-                    { name: "Despina — Suave", value: "Despina" },
-                ),
+                .addChoices(...VOCES_EDGE.map((v) => ({ name: `${v.nombre} — ${v.detalle}`, value: v.id }))),
         ),
 
     async run(client, interaction) {
         const text = interaction.options.getString("texto");
-        const voice = interaction.options.getString("voz") || GEMINI_TTS_VOICE;
+        // La voz elegida (o la global), con la velocidad, el tono y el volumen globales del servidor.
+        const global = vozAjustes.vozGlobal(interaction.guild?.id);
+        const elegida = interaction.options.getString("voz");
+        const voice = elegida ? { ...global, voz: elegida } : global;
         const member = interaction.member;
         const channel = member?.voice?.channel;
 
@@ -189,7 +186,7 @@ module.exports = {
         queues.get(guildId).push({ text, voice, username: interaction.user.username, avisar });
 
         const position = queues.get(guildId).length;
-        const voiceLabel = voice;
+        const voiceLabel = vozAjustes.describir(voice);
 
         // Si ya hay un player activo, confirmar que se ha encolado
         if (players.has(guildId)) {
