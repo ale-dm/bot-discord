@@ -100,7 +100,9 @@ Siguen en Gemini porque Go no los tiene: `/imagen`, la voz (TTS) y `/conversaci�
   - A OpenCode se le pide al menos 1024 tokens de salida, por si el modelo razona antes de contestar.
 - `src/services/llm/fondoTexto.js`: texto de fondo (espontáneos, recuerdos, `/trabajar`).
 - Chat (`OPENCODE_CHAT=1`): `generarConGemini` prueba primero `opencode.conversar`, con las mismas declaraciones
-  de herramientas pasadas a JSON Schema, 4 vueltas y `tool_choice: "none"` en la última. Si falla antes de ejecutar
+  de herramientas pasadas a JSON Schema, como mucho 2 vueltas con herramientas (`OPENCODE_MAX_RONDAS`) y
+  `tool_choice: "none"` en la última. Sin razonar (`reasoning_effort: "none"`, `OPENCODE_REASONING`): ~6 veces menos
+  tokens de salida con `hy4-flash`. Si falla antes de ejecutar
   ninguna herramienta, responde Gemini; si ya ejecutó alguna, no se repite (no se pide dos veces a Seerr). Con el
   chat en OpenCode, al arrancar no se prueba el modelo de Gemini.
 - Embeddings (`OPENCODE_EMBEDDINGS=1`): la caché de vectores de las notas lleva el modelo en el hash, así que se
@@ -120,7 +122,9 @@ OPENCODE_TIMEOUT_MS=15000
 OPENCODE_SESSION=el-duende-fondo
 OPENCODE_CHAT=1
 OPENCODE_EMBEDDINGS=1
-# OPENCODE_CHAT_MODEL=hy4-flash          # gpt-6-luna ($0,10/$0,50) es más rápido
+# OPENCODE_CHAT_MODEL=hy4-flash          # el más barato; no cambiar sin mirar el precio
+# OPENCODE_REASONING=none
+# OPENCODE_MAX_RONDAS=2
 # OPENCODE_EMBEDDING_MODEL=text-embedding-3-small
 ```
 

@@ -159,7 +159,6 @@ async function probarOpencode(prompt, options, baseConfig) {
                 (await ejecutarHerramientas(llamadas, options.toolContext, toolsCalledThisTurn)).map((r) => r.functionResponse.response),
             maxTokens: Math.max(baseConfig.maxOutputTokens, MIN_TOKENS_OPENCODE),
             temperature: baseConfig.temperature,
-            maxRondas: DUENDE_MAX_TOOL_ROUNDS,
         });
         avisarSiAlucina(texto, toolsCalledThisTurn);
         return texto;

@@ -9,6 +9,11 @@ const BASE_POR_DEFECTO = "https://opencode.ai/inference/go";
 const MODELO_POR_DEFECTO = "hy4-flash";
 const TIMEOUT_POR_DEFECTO = 15000;
 const MODELO_EMBEDDINGS_POR_DEFECTO = "text-embedding-3-small";
+// Para frases cortas y elegir herramientas no hace falta que el modelo razone: hy4-flash con "none" gasta ~6 veces
+// menos tokens de salida y llama igual de bien a las herramientas. Vacío = no se manda (lo que decida el modelo).
+const RAZONAMIENTO_POR_DEFECTO = "none";
+// Vueltas con herramientas antes de obligar a contestar: 2 dan para buscar y luego pedir (Seerr).
+const MAX_RONDAS_POR_DEFECTO = 2;
 
 function config() {
     return {
@@ -19,6 +24,10 @@ function config() {
         timeoutMs: Number(process.env.OPENCODE_TIMEOUT_MS) || TIMEOUT_POR_DEFECTO,
         modeloChat: process.env.OPENCODE_CHAT_MODEL || process.env.OPENCODE_MODEL || MODELO_POR_DEFECTO,
         modeloEmbeddings: process.env.OPENCODE_EMBEDDING_MODEL || MODELO_EMBEDDINGS_POR_DEFECTO,
+        razonamiento: (process.env.OPENCODE_REASONING ?? RAZONAMIENTO_POR_DEFECTO).trim(),
+        maxRondas: Number.isFinite(Number.parseInt(process.env.OPENCODE_MAX_RONDAS, 10))
+            ? Math.max(0, Number.parseInt(process.env.OPENCODE_MAX_RONDAS, 10))
+            : MAX_RONDAS_POR_DEFECTO,
     };
 }
 
@@ -52,6 +61,11 @@ async function llamar(ruta, cuerpo, timeoutMs) {
     }
 }
 
+function razonamiento() {
+    const { razonamiento: esfuerzo } = config();
+    return esfuerzo ? { reasoning_effort: esfuerzo } : {};
+}
+
 function textoDeMensaje(mensaje) {
     const contenido = mensaje?.content;
     return Array.isArray(contenido) ? contenido.map((p) => (typeof p === "string" ? p : p?.text || "")).join("") : String(contenido || "");
@@ -69,7 +83,7 @@ async function generarTexto({ prompt, system, maxTokens = 1024, temperature = 0.
     if (system) messages.push({ role: "system", content: system });
     messages.push({ role: "user", content: prompt });
 
-    const cuerpo = { model: model || config().modelo, messages, max_tokens: maxTokens, temperature };
+    const cuerpo = { model: model || config().modelo, messages, max_tokens: maxTokens, temperature, ...razonamiento() };
     if (json) cuerpo.response_format = { type: "json_object" };
 
     const t0 = Date.now();
@@ -116,7 +130,7 @@ function argumentos(llamada) {
 
 /**
  * Conversación con herramientas al estilo del Duende. `ejecutar(llamadas)` recibe [{ id, name, args }] y devuelve los
- * resultados en el mismo orden. En la última vuelta se fuerza tool_choice "none" para que acabe en texto.
+ * resultados en el mismo orden. Tras `maxRondas` vueltas con herramientas (OPENCODE_MAX_RONDAS) se fuerza tool_choice "none" para que acabe en texto.
  * @returns {Promise<string>}
  */
 async function conversar({
@@ -127,7 +141,7 @@ async function conversar({
     ejecutar,
     maxTokens = 1024,
     temperature = 0.7,
-    maxRondas = 4,
+    maxRondas = config().maxRondas,
     timeoutMs,
     model,
 }) {
@@ -149,7 +163,7 @@ async function conversar({
     const t0 = Date.now();
     for (let ronda = 0; ronda <= maxRondas; ronda++) {
         const ultima = ronda === maxRondas;
-        const cuerpo = { model: modelo, messages, max_tokens: maxTokens, temperature };
+        const cuerpo = { model: modelo, messages, max_tokens: maxTokens, temperature, ...razonamiento() };
         if (tools.length) {
             cuerpo.tools = tools;
             cuerpo.tool_choice = ultima ? "none" : "auto";

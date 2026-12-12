@@ -12,6 +12,9 @@ Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanza
 - **🧭 `OPENCODE_EMBEDDINGS=1`**: los vectores de las notas se piden a OpenCode (`OPENCODE_EMBEDDING_MODEL`, por
   defecto `text-embedding-3-small` a 256 dimensiones). La caché los guarda aparte de los de Gemini; si OpenCode
   falla, se usan las últimas notas, sin mezclar vectores.
+- **🧠 Sin razonar y con menos vueltas**: a OpenCode se le manda `reasoning_effort: "none"` (`OPENCODE_REASONING`):
+  con `hy4-flash` la respuesta de una pregunta con herramienta pasa de ~346 a ~57 tokens de salida y elige las mismas
+  herramientas. Como mucho 2 vueltas con herramientas (`OPENCODE_MAX_RONDAS`) antes de obligar a contestar.
 - **🤖 Comprobación del modelo al arrancar**: con el chat en OpenCode no se gasta la llamada a Gemini.
 - Sigue en Gemini lo que OpenCode Go no tiene: `/imagen`, la voz (TTS) y `/conversación` en directo.
 

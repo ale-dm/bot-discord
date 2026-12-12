@@ -24,7 +24,14 @@ const { generateContentWithTimeout } = require("../src/services/geminiClient");
 const { generarConGemini } = require("../src/services/duende/gemini");
 
 const fetchOriginal = global.fetch;
-const CLAVES = ["OPENCODE_CHAT", "OPENCODE_API_KEY", "OPENCODE_CHAT_MODEL", "OPENCODE_BASE_URL"];
+const CLAVES = [
+    "OPENCODE_CHAT",
+    "OPENCODE_API_KEY",
+    "OPENCODE_CHAT_MODEL",
+    "OPENCODE_BASE_URL",
+    "OPENCODE_REASONING",
+    "OPENCODE_MAX_RONDAS",
+];
 const guardado = {};
 
 const ok = (message) => ({
@@ -73,6 +80,7 @@ test("usa las herramientas por OpenCode y no toca Gemini", async () => {
     const primero = JSON.parse(init.body);
     expect(primero.model).toBe("modelo-chat");
     expect(primero.max_tokens).toBe(1024);
+    expect(primero.reasoning_effort).toBe("none");
     expect(primero.tools[0].function.parameters).toEqual({
         type: "object",
         properties: { usuario: { type: "string" } },
@@ -89,8 +97,21 @@ test("en la última vuelta obliga a contestar en texto", async () => {
     );
 
     await expect(generarConGemini([{ text: "nivel" }], { toolContext: { guildId: "g" } })).resolves.toBe("Nivel 7.");
-    expect(global.fetch).toHaveBeenCalledTimes(5);
-    expect(mockEjecutor).toHaveBeenCalledTimes(4);
+    expect(global.fetch).toHaveBeenCalledTimes(3); // 2 vueltas con herramientas y la de contestar
+    expect(mockEjecutor).toHaveBeenCalledTimes(2);
+});
+
+test("OPENCODE_REASONING vacío no manda reasoning_effort y OPENCODE_MAX_RONDAS cambia las vueltas", async () => {
+    process.env.OPENCODE_REASONING = "";
+    process.env.OPENCODE_MAX_RONDAS = "1";
+    mockEjecutor.mockResolvedValue({ nivel: 7 });
+    global.fetch = jest.fn(async (_url, init) =>
+        JSON.parse(init.body).tool_choice === "none" ? ok({ content: "Nivel 7." }) : ok(llamadaNivel),
+    );
+
+    await generarConGemini([{ text: "nivel" }], { toolContext: { guildId: "g" } });
+    expect(global.fetch).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(global.fetch.mock.calls[0][1].body)).not.toHaveProperty("reasoning_effort");
 });
 
 test("si OpenCode falla antes de usar herramientas, responde Gemini", async () => {
