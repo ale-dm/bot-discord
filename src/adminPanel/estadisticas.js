@@ -1,7 +1,8 @@
-// ⚙️ Config Global → 📊 Estadísticas (#538): una gráfica por métrica (mensajes, XP, economía neta, apuestas y horas de
-// Plex) y rango (7, 30 o 90 días), con su resumen. La imagen y el resumen se guardan 5 minutos por servidor, métrica y rango:
-// mientras tanto, 🔄 Actualizar está deshabilitado y cambiar de métrica o rango reutiliza lo ya calculado. Solo admins (lo
-// comprueba el enrutador del panel) y se audita quién lo abre, no cada consulta.
+// ⚙️ Config Global → 📊 Estadísticas (#538): una gráfica por métrica (mensajes, XP, economía neta, apuestas, horas de
+// Plex y comandos, con el top y los que nadie usa) y rango (7, 30 o 90 días), con su resumen. La imagen y el resumen se
+// guardan 5 minutos por servidor, métrica y rango: mientras tanto, 🔄 Actualizar está deshabilitado y cambiar de métrica o
+// rango reutiliza lo ya calculado. Solo admins (lo comprueba el enrutador del panel) y se audita quién lo abre, no cada
+// consulta.
 const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder, AttachmentBuilder } = require("discord.js");
 const estadisticas = require("../systems/estadisticas");
 const adminAudit = require("../systems/adminAudit");
@@ -28,15 +29,15 @@ function calcular(guildId, metrica, dias) {
     return nuevo;
 }
 
-/** La pantalla de una métrica y un rango. */
-function buildVista(guildId, metrica = "mensajes", dias = 7) {
+/** La pantalla de una métrica y un rango. `registrados`: los comandos del bot, para ver cuáles no se usan. */
+function buildVista(guildId, metrica = "mensajes", dias = 7, registrados = []) {
     const datos = calcular(guildId, metrica, dias);
     const m = estadisticas.METRICAS[metrica];
     const caduca = datos.ts + CACHE_MS;
     const embed = new EmbedBuilder()
         .setTitle(`📊 ${m.emoji} ${m.nombre} · ${dias} días`)
         .setDescription(
-            `${textoResumen(datos.periodo)}\n\n-# Datos de <t:${Math.floor(datos.ts / 1000)}:t>; se pueden actualizar <t:${Math.floor(caduca / 1000)}:R>.`,
+            `${textoResumen(datos.periodo, registrados)}\n\n-# Datos de <t:${Math.floor(datos.ts / 1000)}:t>; se pueden actualizar <t:${Math.floor(caduca / 1000)}:R>.`,
         )
         .setImage("attachment://estadisticas.png")
         .setColor(COLOR);
@@ -86,7 +87,7 @@ function leer(texto) {
 
 async function pintar(interaction, metrica, dias) {
     await interaction.deferUpdate();
-    await interaction.editReply(buildVista(interaction.guildId, metrica, dias));
+    await interaction.editReply(buildVista(interaction.guildId, metrica, dias, [...(interaction.client?.slashCommands?.keys() || [])]));
 }
 
 /** Botones de 📊 Estadísticas. Devuelve false si no es suyo. */

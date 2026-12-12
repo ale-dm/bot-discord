@@ -2,6 +2,15 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-12 (⌨️ Uso de comandos en 📊 Estadísticas)
+
+- **⌨️ Comandos** es una métrica más de `/paneladmin` → ⚙️ Config Global → 📊 Estadísticas: gráfica por día, top 10 del
+  periodo (con los que dieron error) y los comandos que nadie usó. Cada comando se apunta en `comandos_uso` (servidor,
+  día de Madrid, comando, veces y fallos; migración 101), en vez de depender solo de los logs, que rotan.
+- **Importación de los logs**: al primer arranque se pasa a la BD lo que aún queda en `logs/app-log*.txt` (una sola vez,
+  apuntado en `config`). Lo de servidores en los que ya no está el bot se descarta.
+- `lineasDesde` (leer los logs por fecha) pasa de `systems/resumenAdmin` a `core/lineasLog`, para compartirla sin ciclos.
+
 ## 2026-12-12 (Duende: trato según quién habla, más fino con OpenCode)
 
 - **🧑 Perfiles al final del prompt**: el perfil de quien habla (y de quien se menciona) va ahora justo antes de la

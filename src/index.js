@@ -6,6 +6,7 @@ const { createLogger, logErrorSync, flushLogs, registerSecret } = require("./cor
 const { performance } = require("node:perf_hooks");
 const { whoWhere, describeCommand, componentKind, describeComponentInput, runJob } = require("./core/interactionLog");
 const latencias = require("./core/latencias");
+const usoComandos = require("./systems/usoComandos");
 
 // Cada error registrado desde aquí puede acabar en una alerta por DM a los admins (se envían al conectar).
 const alertas = require("./systems/alertas");
@@ -130,6 +131,8 @@ client.once("clientReady", async () => {
     require("./app/tareasExchange").programarExchange();
     // 📨 Invitaciones (#522): la foto de los usos de cada invitación, para saber al entrar alguien cuál usó.
     runJob("Invitaciones (arranque)", () => require("./discord/envios/invitaciones").cargar(client));
+    // ⌨️ El uso de comandos que aún queda en los logs pasa a la BD (solo la primera vez).
+    runJob("Uso de comandos (importar logs)", () => usoComandos.importarDeLogs(client));
 
     // ¿El modelo de Gemini de cada servidor existe y usa herramientas? Mejor saberlo al arrancar que por un dato
     // inventado en el chat (una llamada a Gemini por modelo distinto). Si no existe o no usa herramientas, se cambia
@@ -286,14 +289,15 @@ client.on("interactionCreate", async (interaction) => {
     const t0 = Date.now();
     try {
         await slashCommand.run(client, interaction);
-        const ms = Date.now() - t0;
-        cmdLog.info(`${commandText} · ${whoWhere(interaction)} · ${ms} ms`);
+        cmdLog.info(`${commandText} · ${whoWhere(interaction)} · ${Date.now() - t0} ms`);
+        usoComandos.registrar(interaction.guildId, interaction.commandName);
         // Discord da 3 s para el primer acuse: si no se respondió ni se difirió, el usuario vio "la aplicación no respondió".
         if (!interaction.deferred && !interaction.replied) {
             cmdLog.warn(`${commandText} terminó sin responder ni diferir la interacción · ${whoWhere(interaction)}`);
         }
     } catch (e) {
         cmdLog.error(`${commandText} falló · ${whoWhere(interaction)} · ${Date.now() - t0} ms`, e);
+        usoComandos.registrar(interaction.guildId, interaction.commandName, false);
         await replySafe(interaction, { content: "Hubo un error al ejecutar el comando.", flags: MessageFlags.Ephemeral });
     }
 });
