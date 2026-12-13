@@ -5,7 +5,7 @@ const plexLinks = require("../src/systems/plexLinks");
 const plexResenas = require("../src/systems/plexResenas");
 const avisosDm = require("../src/systems/avisosDm");
 const { pantallaResenas, pantallaTitulo } = require("../src/paneles/plexResenas");
-const { handleButton, handleModal } = require("../src/commands/plex/resenas");
+const { handleButton, handleModal } = require("../src/paneles/plexAcciones/resenas");
 const plexCmd = require("../src/commands/plex/plex");
 
 const G = "guild-resenas-pantalla";

@@ -2,6 +2,12 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-13 (🧹 Limpieza: `src/commands` solo con comandos, #635)
+
+- Los botones de listas, reseñas y ruleta de `/plex` pasan a `src/paneles/plexAcciones/`; al arrancar ya no salen los 3
+  avisos de «no exporta un comando».
+- Fuera `scratch_y.py`, un script temporal que iba dentro de la imagen.
+
 ## 2026-12-13 (🔔 Las alertas que no llegan dejan rastro, #634)
 
 - Cada DM de alerta que falla deja un aviso en el log con el destinatario y el motivo.
