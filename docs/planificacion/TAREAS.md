@@ -923,3 +923,9 @@ actualizar el `.env` de Portainer.
 - [ ] Con `/conectar` en un canal, entrar en él: suena tu sonido. Silenciarte no lo repite.
 - [ ] Salir y volver a entrar enseguida: no suena (5 minutos).
 - [ ] Entrar a otro canal distinto del bot: no suena.
+
+## T-38 Probar en Discord las propuestas de sonidos
+
+- [ ] Con una cuenta sin admin: `/sonidos` → 🏆 Más usados → ➕ Proponer un sonido, con un mp3.
+- [ ] `/paneladmin` → 🔊 Sonidos → 📥 Propuestas: 👂 escucharlo, ✅ aprobarlo y ver que sale en `/sonidos`.
+- [ ] Proponer otro y ❌ rechazarlo. En los dos casos llega el DM.
