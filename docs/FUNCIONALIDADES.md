@@ -1226,6 +1226,11 @@ segundo después de entrar (o de moverse) al canal en el que **ya está el bot**
 esto. Como mucho uno cada 5 minutos por persona, con el horario de silencio, los roles del sonido y la cola de siempre, y
 sin contar para «Más usados». Migración 102.
 
+**➕ Proponer un sonido** (#637): en `/sonidos` → 🏆 Más usados, quien quiera sube uno (nombre y archivo, con los mismos
+límites; 3 pendientes por persona y 25 en el servidor). No sale en el panel hasta que un admin lo aprueba en
+`/paneladmin` → 🔊 Sonidos → 📥 Propuestas, donde puede 👂 escucharlo (se adjunta el archivo, sin sonar en ningún canal),
+✅ aprobarlo o ❌ rechazarlo. Quien lo propuso recibe el resultado por DM. Migración 103.
+
 Reproducir necesita `ffmpeg` en el servidor (ya viene en la imagen de Docker). `SONIDOS_DIR` (opcional) cambia la carpeta
 donde se guardan; por defecto, `data/sonidos`. Migraciones 037 (`sonidos`) y 060 (categoría, volumen, usos, `sonido_roles`,
 `sonidos_eventos`). Tests: `tests/sonidos.test.js`, `tests/presencia.test.js`, `tests/adminSonidos.test.js`,

@@ -2,6 +2,12 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-13 (➕ Proponer sonidos, #637)
+
+- Cualquiera propone un sonido en `/sonidos` → 🏆 Más usados → ➕ Proponer un sonido (mismos límites que la subida de
+  admin; 3 pendientes por persona). Un admin lo escucha, lo aprueba o lo rechaza en `/paneladmin` → 🔊 Sonidos →
+  📥 Propuestas, y quien lo propuso recibe un DM. Migración 103 (`sonido_propuestas`).
+
 ## 2026-12-13 (🚪 Sonido de entrada, #636)
 
 - Cada persona elige en `/sonidos` → 🏆 Más usados → 🚪 Mi entrada un sonido que suena cuando entra al canal de voz en el
