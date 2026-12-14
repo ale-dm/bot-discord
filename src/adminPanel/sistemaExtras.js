@@ -35,7 +35,7 @@ function buildCopias(aviso = "", confirmar = false) {
         .setTitle("💾 Copias de seguridad")
         .setDescription(
             (aviso ? `${aviso}\n\n` : "") +
-                `${filas}\n\nSe conservan las últimas **${backups.BACKUP_KEEP}**. La automática se hace cada día a las 04:30 y, ` +
+                `${filas}\n\nSe conservan las últimas **${backups.BACKUP_KEEP}**, con los audios de /sonidos. La automática se hace cada día a las 04:30 y, ` +
                 "si el bot estaba apagado, al arrancar. " +
                 (hoy ? "✅ La copia de hoy **ya existe**." : "⚠️ La copia de hoy **todavía no existe**."),
         )

@@ -34,6 +34,9 @@ function interaccion(customId, { voz = null, guildId = G } = {}) {
         reply: jest.fn(async () => {}),
         update: jest.fn(async () => {}),
         deferReply: jest.fn(async () => {}),
+        deferUpdate: jest.fn(async () => {}),
+        followUp: jest.fn(async () => ({ id: "aviso" })),
+        deleteReply: jest.fn(async () => {}),
         editReply: jest.fn(async () => {}),
     };
 }
@@ -64,8 +67,8 @@ describe("definición y /sonidos", () => {
         expect(payload.flags).toBeUndefined();
         expect(payload.embeds[0].data.footer.text).toBe("Página 1 de 1 · 2 sonidos");
         const etiquetas = payload.components.flatMap((fila) => fila.components.map((b) => b.data.label));
-        // Los sonidos y, debajo, los controles: buscar, aleatorio y más usados.
-        expect(etiquetas).toEqual(["🔊 bombo", "🔊 Trompeta", "🔍 Buscar", "🎲 Aleatorio", "🏆 Más usados"]);
+        // Los sonidos y, debajo, los controles: buscar, parar y más usados.
+        expect(etiquetas).toEqual(["🔊 bombo", "🔊 Trompeta", "🔍 Buscar", "⏹️ Parar", "🏆 Más usados"]);
     });
 });
 
@@ -102,7 +105,7 @@ describe("pulsar un sonido", () => {
         expect(i.deferReply).not.toHaveBeenCalled();
     });
 
-    test("se confirma en cuanto el sonido empieza, en el canal de quien pulsa", async () => {
+    test("si suena bien no deja ningún mensaje, y suena en el canal de quien pulsa", async () => {
         const id = anadir("Bocina");
         const canal = { name: "General" };
         const reproducir = jest.spyOn(sonidos, "reproducir").mockImplementation(async (guildId, c, sonido, deps) => {
@@ -112,9 +115,10 @@ describe("pulsar un sonido", () => {
         const i = interaccion(`sonido_play_${id}`, { voz: canal });
         await sonidosCmd.handleButton({}, i);
 
-        expect(i.deferReply).toHaveBeenCalledWith({ flags: EFIMERO });
+        expect(i.deferUpdate).toHaveBeenCalled();
+        expect(i.reply).not.toHaveBeenCalled();
         expect(reproducir).toHaveBeenCalledWith(G, canal, expect.objectContaining({ id, nombre: "Bocina" }), expect.any(Object));
-        expect(i.editReply).toHaveBeenCalledWith("🔊 Sonando **Bocina** en General.");
+        expect(i.followUp).not.toHaveBeenCalled();
     });
 
     test("si quien pulsa no está en un canal, el sonido va al canal donde está el bot", async () => {
@@ -126,7 +130,7 @@ describe("pulsar un sonido", () => {
         const i = interaccion(`sonido_play_${id}`, { voz: null });
         await sonidosCmd.handleButton({}, i);
         expect(reproducir.mock.calls[0][1]).toBeNull();
-        expect(i.editReply).toHaveBeenCalledWith("🔊 Sonando **Gong** en el canal donde estoy.");
+        expect(i.followUp).not.toHaveBeenCalled();
     });
 
     test("sin miembro en la interacción tampoco falla: se trata como sin canal", async () => {
@@ -135,7 +139,7 @@ describe("pulsar un sonido", () => {
         const i = interaccion(`sonido_play_${id}`, { voz: undefined });
         await sonidosCmd.handleButton({}, i);
         expect(sonidos.reproducir.mock.calls[0][1]).toBeNull();
-        expect(i.editReply).toHaveBeenCalledWith("❌ Entra en un canal de voz.");
+        expect(i.followUp).toHaveBeenCalledWith({ content: "❌ Entra en un canal de voz.", flags: EFIMERO });
     });
 
     test("si el sonido no se puede reproducir, se dice el motivo", async () => {
@@ -143,7 +147,7 @@ describe("pulsar un sonido", () => {
         jest.spyOn(sonidos, "reproducir").mockResolvedValue({ ok: false, motivo: "Ya está sonando otro sonido en el servidor." });
         const i = interaccion(`sonido_play_${id}`, { voz: { name: "General" } });
         await sonidosCmd.handleButton({}, i);
-        expect(i.editReply).toHaveBeenCalledWith("❌ Ya está sonando otro sonido en el servidor.");
+        expect(i.followUp).toHaveBeenCalledWith({ content: "❌ Ya está sonando otro sonido en el servidor.", flags: EFIMERO });
     });
 
     test("un botón que no es de sonidos no hace nada", async () => {

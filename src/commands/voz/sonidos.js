@@ -8,6 +8,7 @@ const cooldown = require("../../systems/sonidos/cooldown");
 const { pantallaSonidos, modalBuscar, limpiarBusqueda, TODAS } = require("../../paneles/sonidos");
 const { menuMas, pantallaEntrada, modalProponer } = require("../../paneles/sonidosExtras");
 const propuestas = require("../../systems/sonidos/propuestas");
+const ultimo = require("../../paneles/sonidoUltimo");
 const entrada = require("../../systems/sonidos/entrada");
 const { efimero } = require("../../discord/respuestas");
 const { esAdmin } = require("../../core/permisos");
@@ -23,27 +24,42 @@ function motivoNoPuede(interaction, sonido) {
     return falta > 0 ? cooldown.avisoCooldown(falta) : null;
 }
 
-/** Pide un sonido en nombre de quien pulsó: lo toca, o lo deja en cola, y se lo cuenta en privado. */
+/**
+ * Pide un sonido en nombre de quien pulsó: lo toca o lo deja en cola. Si suena bien no se dice nada (#638): solo hay
+ * mensaje, privado, al quedar en cola (y se borra cuando le llega el turno) o si no se puede tocar.
+ */
 async function pedirSonido(interaction, sonido) {
     const motivo = motivoNoPuede(interaction, sonido);
     if (motivo) return interaction.reply(efimero(motivo));
 
-    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    await interaction.deferUpdate();
     const canal = interaction.member?.voice?.channel ?? null;
-    const donde = canal ? canal.name : "el canal donde estoy";
     const anotar = () => cooldown.marcar(interaction.guildId, interaction.user.id);
-    // La confirmación sale cuando el sonido empieza, no cuando acaba (puede durar minutos).
+    let enCola = null;
     const r = await sonidos.reproducir(interaction.guildId, canal, sonido, {
         alEncolar: (puesto) => {
             anotar();
-            return interaction.editReply(`📋 **${sonido.nombre}** en cola, puesto ${puesto}.`);
+            enCola = interaction.followUp(efimero(`📋 **${sonido.nombre}** en cola, puesto ${puesto}.`)).catch(() => null);
         },
-        alEmpezar: () => {
+        alEmpezar: async () => {
             anotar();
-            return interaction.editReply(`🔊 Sonando **${sonido.nombre}** en ${donde}.`);
+            ultimo.anunciar(interaction, sonido);
+            const aviso = await enCola;
+            if (aviso) await interaction.deleteReply(aviso).catch(() => {});
         },
     });
-    if (!r.ok) return interaction.editReply(`❌ ${r.motivo}`);
+    if (!r.ok) return interaction.followUp(efimero(`❌ ${r.motivo}`));
+}
+
+/** ⏹️ Parar (#639): los admins, o quien esté en el canal de voz del bot. */
+async function pararSonidos(interaction) {
+    const suyo = interaction.member?.voice?.channel?.id;
+    const delBot = interaction.guild?.members?.me?.voice?.channelId;
+    if (!esAdmin(interaction) && !(suyo && suyo === delBot)) {
+        return interaction.reply(efimero("Para parar los sonidos, entra en el canal de voz donde estoy."));
+    }
+    if (!sonidos.parar(interaction.guildId)) return interaction.reply(efimero("No está sonando nada."));
+    return interaction.deferUpdate();
 }
 
 /** Un sonido de los que esta persona puede usar, al azar. */
@@ -108,6 +124,7 @@ module.exports = {
         if (id.startsWith("sonido_limpiar|"))
             return interaction.update(pantallaSonidos(interaction.guildId, 0, { categoria: id.split("|")[1] }));
         if (id === "sonido_proponer") return interaction.showModal(modalProponer());
+        if (id === "sonido_parar") return pararSonidos(interaction);
         if (id === "sonido_top") return interaction.reply(menuMas(interaction.guildId));
         if (id === "sonido_azar") {
             const sonido = sonidoAlAzar(interaction);

@@ -1199,10 +1199,15 @@ cine sí se publican en el canal, para que la gente se apunte).
 `/sonidos` muestra un **panel público** con un botón por sonido, como el de Discord. Quien pulsa uno hace que el bot lo
 toque en un canal de voz: si el bot **ya está en un canal** (con `/conectar`), suena ahí; si no, **entra al canal de quien
 pulsa, lo toca y se sale**. Solo puede sonar **uno a la vez** por servidor, y no entra si hay una conversación de voz con el
-Duende en marcha. Si ya suena otro, el pulsado **espera en una cola** (hasta 5, con su puesto). De 20 en 20 por página (15 si hay categorías), hasta 40 sonidos por servidor. El sonido suena **entero** (hasta 4 minutos
-como tope, por si el reproductor se atasca); la confirmación «Sonando…» sale cuando empieza, no cuando acaba.
+Duende en marcha. Si ya suena otro, el pulsado **espera en una cola** (hasta 5, con su puesto). De 20 en 20 por página (15 si hay categorías), sin tope de sonidos.
+Los **más usados van primero**; el orden se recalcula una vez por semana y lo subido entretanto va al final. El sonido suena **entero** (hasta 4 minutos
+como tope, por si el reproductor se atasca). Si suena bien, el bot **no contesta nada**: solo hay mensaje, privado, si no se
+puede tocar o si queda en cola (ese aviso se borra cuando le llega el turno). El panel enseña **Último**: qué ha sonado y
+quién lo puso (se edita el panel pulsado, como mucho una vez cada 3 segundos).
 
-Debajo de los sonidos: **🔍 Buscar** (por nombre), un menú de **categorías**, **🎲 Aleatorio** y **🏆 Más usados**. Entre dos
+Debajo de los sonidos: **🔍 Buscar** (por nombre), un menú de **categorías**, **⏹️ Parar** y **🏆 Más usados** (dentro está **🎲 Aleatorio**).
+⏹️ corta el sonido y vacía la cola; lo pueden usar los admins y quien esté en el canal de voz del bot. No corta un `/tts`
+ni una conversación. Entre dos
 sonidos de la misma persona pasan 10 segundos (los admins, no). Un sonido con 🔒 solo lo pueden usar los roles que le puso el
 admin. En el **horario de silencio** (o con los sonidos apagados) no suena nada y se avisa.
 

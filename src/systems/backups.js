@@ -1,4 +1,4 @@
-// Copias de seguridad de la BD (economía, XP, logros, apuestas...).
+// Copias de seguridad de la BD (economía, XP, logros, apuestas...) y de los audios de /sonidos (backupAudios.js).
 //
 // Usa la API de backup de SQLite (better-sqlite3 `db.backup`): copia consistente con el bot en
 // marcha, sin pararlo ni bloquear escrituras. Se guardan en data/backups/ como
@@ -14,6 +14,7 @@ const { DATA_DIR } = require("../core/paths");
 const { createLogger } = require("../core/logger");
 const { momentoMadrid } = require("../core/zonaMadrid");
 const alertas = require("./alertas");
+const { copiarAudios } = require("./backupAudios");
 
 const log = createLogger("Backups");
 
@@ -110,6 +111,7 @@ async function hacerBackup(database = require("../core/db")) {
     }
     const bytes = fs.statSync(destino).size;
     const borradas = rotar();
+    copiarAudios(BACKUP_DIR, fechaLocal(), BACKUP_KEEP);
     const ms = Date.now() - t0;
     log.info(
         `Copia ${fichero} hecha (${(bytes / 1024).toFixed(0)} KB, ${ms} ms)${borradas ? ` · ${borradas} antiguas borradas` : ""} · se conservan ${Math.min(BACKUP_KEEP, listarBackups().length)}`,

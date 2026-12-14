@@ -14,22 +14,21 @@ const {
     getVoiceConnection,
 } = require("@discordjs/voice");
 const db = require("../core/db");
-const { DATA_DIR } = require("../core/paths");
 const { createLogger } = require("../core/logger");
 const guildSettings = require("./guildSettings");
 const ajustes = require("./sonidos/ajustes");
 const cola = require("./sonidos/cola");
 const { MAX_BYTES, descargar } = require("./sonidos/descarga");
+const paradas = require("./sonidos/parar");
+const { carpetaRaiz } = require("./sonidos/carpeta");
 const { silencioAhora, avisoSilencio } = require("./sonidos/silencio");
 
 const log = createLogger("Sonidos");
-const MAX_SONIDOS = 40;
 const NOMBRE_MAX = 32;
 const EXTENSIONES = [".mp3", ".ogg", ".wav"];
 // Un archivo de 1 MB suena como mucho un par de minutos; el tope solo está por si el reproductor se atasca.
 const TIEMPO_MAX_MS = 4 * 60 * 1000;
 
-const carpetaRaiz = () => process.env.SONIDOS_DIR || path.join(DATA_DIR, "sonidos");
 const carpetaDe = (guildId) => path.join(carpetaRaiz(), String(guildId));
 
 /** El nombre limpio (sin espacios de más), o un motivo si no sirve. */
@@ -69,11 +68,8 @@ function validarArchivo(archivo) {
     return { ok: true, ext };
 }
 
-/** Por qué no cabe un sonido nuevo con ese nombre (tope del servidor o nombre repetido), o null. */
+/** Por qué no cabe un sonido nuevo con ese nombre (nombre repetido), o null. */
 function motivoNoCabe(guildId, nombre) {
-    if (db.prepare("SELECT COUNT(*) AS n FROM sonidos WHERE guildId = ?").get(String(guildId)).n >= MAX_SONIDOS) {
-        return `Ya hay ${MAX_SONIDOS} sonidos en el servidor: borra alguno antes.`;
-    }
     const repetido = db.prepare("SELECT 1 FROM sonidos WHERE guildId = ? AND nombre = ? COLLATE NOCASE").get(String(guildId), nombre);
     return repetido ? `Ya hay un sonido que se llama «${nombre}».` : null;
 }
@@ -100,7 +96,7 @@ function insertar(guildId, { nombre, ext, datos, userId }) {
 }
 
 /**
- * Guarda un sonido nuevo: valida el nombre, el formato, el tamaño y el número de sonidos, y descarga el fichero.
+ * Guarda un sonido nuevo: valida el nombre, el formato, el tamaño, y descarga el fichero.
  * @param {{ nombreArchivo: string, url: string, tamano?: number, fetchFn?: Function }} archivo
  * @returns {Promise<{ ok: boolean, motivo?: string, sonido?: object }>}
  */
@@ -223,6 +219,7 @@ function tocarEn(conexion, sonido, deps) {
             resolve();
         };
         const alCerrar = () => fin();
+        if (deps.turno) deps.turno.cortar = fin;
         reproductor.once(AudioPlayerStatus.Playing, () => deps.alEmpezar?.());
         reproductor.once(AudioPlayerStatus.Idle, fin);
         reproductor.on("error", (e) => {
@@ -279,6 +276,8 @@ async function tocarSegunPresencia(id, canal, sonido, deps) {
             );
             await (deps.esperarListo || ((c) => entersState(c, VoiceConnectionStatus.Ready, 10 * 1000)))(conexion);
         }
+        // Pueden haber pulsado ⏹️ mientras entraba al canal.
+        if (deps.turno?.parado) return { ok: true, parado: true };
         await tocarEn(conexion, sonido, deps);
         return { ok: true };
     } catch (e) {
@@ -305,10 +304,11 @@ function liberar(id) {
 /** Toca un sonido con el servidor ya reservado, cuenta la reproducción y pasa al siguiente de la cola. */
 async function ejecutar(id, canal, sonido, deps) {
     try {
-        const r = await tocarSegunPresencia(id, canal, sonido, deps);
-        if (r.ok && !deps.sinContar) ajustes.contar(sonido.id);
+        const r = await tocarSegunPresencia(id, canal, sonido, { ...deps, turno: paradas.nuevoTurno(id) });
+        if (r.ok && !r.parado && !deps.sinContar) ajustes.contar(sonido.id);
         return r;
     } finally {
+        paradas.terminar(id);
         liberar(id);
     }
 }
@@ -358,7 +358,6 @@ class ReproductorFalso extends EventEmitter {
 }
 
 module.exports = {
-    MAX_SONIDOS,
     sonando,
 
     validarNombre,
@@ -375,5 +374,6 @@ module.exports = {
     borrar,
     borrarPorNombre,
     reproducir,
+    parar: paradas.parar,
     ReproductorFalso,
 };

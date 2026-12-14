@@ -13,6 +13,8 @@ const {
 } = require("discord.js");
 const sonidos = require("../systems/sonidos");
 const ajustes = require("../systems/sonidos/ajustes");
+const orden = require("../systems/sonidos/orden");
+const ultimo = require("./sonidoUltimo");
 const { trozos } = require("./filas");
 
 const POR_PAGINA = 20;
@@ -51,14 +53,14 @@ function menuCategorias(guildId, categoriaActual) {
     );
 }
 
-/** La fila de abajo: buscar (o quitar la búsqueda), aleatorio, más usados y, si hay varias páginas, ◀ y ▶. */
+/** La fila de abajo: buscar (o quitar la búsqueda), parar, más usados y, si hay varias páginas, ◀ y ▶. */
 function filaControles(filtro, p, paginas) {
     const buscar = filtro.texto
         ? new ButtonBuilder().setCustomId(`sonido_limpiar|${filtro.categoria}`).setLabel("❌ Quitar búsqueda").setStyle(ButtonStyle.Danger)
         : new ButtonBuilder().setCustomId(`sonido_buscar|${filtro.categoria}`).setLabel("🔍 Buscar").setStyle(ButtonStyle.Secondary);
     const botones = [
         buscar,
-        new ButtonBuilder().setCustomId("sonido_azar").setLabel("🎲 Aleatorio").setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder().setCustomId("sonido_parar").setLabel("⏹️ Parar").setStyle(ButtonStyle.Secondary),
         new ButtonBuilder().setCustomId("sonido_top").setLabel("🏆 Más usados").setStyle(ButtonStyle.Secondary),
     ];
     if (paginas > 1) {
@@ -93,7 +95,7 @@ function pantallaSonidos(guildId, pagina = 0, filtro = {}) {
     const hayCategorias = ajustes.categorias(guildId).length > 0;
     const porPagina = hayCategorias ? POR_PAGINA_CON_CATEGORIAS : POR_PAGINA;
     const hayFiltro = Boolean(f.categoria || f.texto);
-    const lista = sonidos.listar(guildId, f);
+    const lista = orden.ordenar(guildId, sonidos.listar(guildId, f));
     const paginas = Math.max(1, Math.ceil(lista.length / porPagina));
     const p = Math.min(Math.max(0, Number(pagina) || 0), paginas - 1);
     const embed = new EmbedBuilder()
@@ -104,6 +106,9 @@ function pantallaSonidos(guildId, pagina = 0, filtro = {}) {
         const filtroTexto = textoFiltro(f);
         embed.setFooter({ text: `Página ${p + 1} de ${paginas} · ${lista.length} sonidos${filtroTexto ? ` · ${filtroTexto}` : ""}` });
     }
+
+    const anterior = ultimo.campo(guildId);
+    if (anterior) embed.addFields(anterior);
 
     const restringidos = ajustes.conRestriccion(guildId);
     const botones = lista.slice(p * porPagina, (p + 1) * porPagina).map((s) =>

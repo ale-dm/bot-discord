@@ -64,13 +64,13 @@ describe("guardar", () => {
         expect(sonidos.listar(G)).toEqual([]);
     });
 
-    test("como mucho 40 sonidos por servidor", async () => {
-        for (let i = 0; i < sonidos.MAX_SONIDOS; i++)
+    test("no hay tope de sonidos por servidor: entra el 41 (#658)", async () => {
+        for (let i = 0; i < 40; i++)
             db.prepare("INSERT INTO sonidos (guildId, nombre, archivo, creado_por, creado_en) VALUES (?, ?, 'x.mp3', 'a', 0)").run(
                 G,
                 `s${i}`,
             );
-        expect((await subir("Uno más")).motivo).toMatch(/40/);
+        expect((await subir("Uno más")).ok).toBe(true);
     });
 });
 
@@ -98,10 +98,10 @@ describe("el panel", () => {
         const primera = pantallaSonidos(G, 0);
         const botonesPrimera = primera.components.flatMap((f) => f.components).filter((b) => b.data.custom_id.startsWith("sonido_play_"));
         expect(botonesPrimera).toHaveLength(20);
-        // La última fila: buscar, aleatorio, más usados y las dos flechas (#323, #324, #297).
+        // La última fila: buscar, parar, más usados y las dos flechas (#323, #324, #297).
         expect(primera.components.at(-1).components.map((b) => b.data.custom_id)).toEqual([
             "sonido_buscar|",
-            "sonido_azar",
+            "sonido_parar",
             "sonido_top",
             "sonido_pagina_-1",
             "sonido_pagina_1",

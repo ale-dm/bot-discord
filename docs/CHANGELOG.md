@@ -2,6 +2,33 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-14 (🕘 El panel dice cuál fue el último, #644)
+
+- El panel enseña qué sonido sonó por última vez y quién lo puso, sin mensajes nuevos ni menciones.
+
+## 2026-12-14 (📶 El panel ordena por uso, #640)
+
+- Los sonidos más usados salen primero. El orden se recalcula una vez por semana (desde el lunes, hora de Madrid) y lo
+  subido entretanto va al final. Migración 104.
+
+## 2026-12-14 (♾️ Sin tope de sonidos, #658)
+
+- Se quita el límite de 40 sonidos por servidor. La lista de `/paneladmin` → 🔊 Sonidos va por páginas.
+
+## 2026-12-14 (💾 Copia de los audios, #642)
+
+- La copia diaria incluye los audios de `/sonidos` (`data/backups/sonidos-AAAA-MM-DD/`), con la misma retención.
+
+## 2026-12-14 (⏹️ Parar los sonidos, #639)
+
+- Botón ⏹️ Parar en el panel: corta el sonido y vacía la cola. Para admins y para quien esté en el canal del bot.
+- 🎲 Aleatorio pasa al menú de 🏆 Más usados.
+
+## 2026-12-14 (🤫 Los sonidos suenan sin dejar mensaje, #638)
+
+- Pulsar un sonido (o 🎲) ya no responde «Sonando…». Solo hay mensaje privado si falla o si queda en cola, y el de la
+  cola se borra al llegar el turno.
+
 ## 2026-12-13 (➕ Proponer sonidos, #637)
 
 - Cualquiera propone un sonido en `/sonidos` → 🏆 Más usados → ➕ Proponer un sonido (mismos límites que la subida de

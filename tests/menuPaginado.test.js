@@ -3,7 +3,6 @@
 const fs = require("fs");
 const path = require("path");
 const db = require("../src/core/db");
-const sonidos = require("../src/systems/sonidos");
 const { paginaDeLista, filaPaginas, paginaDeId, MAX_OPCIONES } = require("../src/paneles/menuPaginado");
 const { handleSonidosButton } = require("../src/adminPanel/sonidos");
 
@@ -43,7 +42,7 @@ describe("paginaDeLista y filaPaginas", () => {
 describe("panel de sonidos con 40 sonidos", () => {
     beforeAll(() => {
         db.prepare("DELETE FROM sonidos WHERE guildId = ?").run(G);
-        for (let i = 1; i <= sonidos.MAX_SONIDOS; i++)
+        for (let i = 1; i <= 40; i++)
             db.prepare("INSERT INTO sonidos (guildId, nombre, archivo, creado_por, creado_en) VALUES (?, ?, 'x.mp3', 'a', 0)").run(
                 G,
                 `S${i}`,
@@ -68,6 +67,30 @@ describe("panel de sonidos con 40 sonidos", () => {
         expect(opciones).toHaveLength(15);
         expect(opciones).toContain("S40");
         expect(segunda[0].components[0].custom_id).toBe(`paneladmin_sonidos_${modo}_select`);
+    });
+});
+
+describe("inicio de sonidos en /paneladmin con 200 sonidos (#658)", () => {
+    beforeAll(() => {
+        db.prepare("DELETE FROM sonidos WHERE guildId = ?").run(G);
+        for (let i = 1; i <= 200; i++)
+            db.prepare("INSERT INTO sonidos (guildId, nombre, archivo, creado_por, creado_en) VALUES (?, ?, 'x.mp3', 'a', 0)").run(
+                G,
+                `Sonido con un nombre largo ${String(i).padStart(3, "0")}`,
+            );
+    });
+    afterAll(() => db.prepare("DELETE FROM sonidos WHERE guildId = ?").run(G));
+
+    test("los nombres salen por páginas y el embed cabe en Discord", async () => {
+        let vista = null;
+        const interaction = { customId: "paneladmin_sonidos_home_p_7", guildId: G, update: async (v) => (vista = v) };
+        expect(await handleSonidosButton(interaction)).toBe(true);
+        const descripcion = vista.embeds[0].data.description;
+        expect(descripcion).toContain("**200**");
+        expect(descripcion).toContain("nombre largo 200");
+        expect(descripcion).not.toContain("nombre largo 001");
+        expect(descripcion.length).toBeLessThanOrEqual(4096);
+        expect(vista.components).toHaveLength(3);
     });
 });
 
