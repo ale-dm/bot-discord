@@ -935,4 +935,5 @@ actualizar el `.env` de Portainer.
 - [ ] Pulsar dos sonidos seguidos: se oyen juntos, sin cola ni aviso de espera (también sin ser admin).
 - [ ] Pulsar seis largos: suenan como mucho cinco.
 - [ ] ⏹️ Parar los corta todos.
+- [ ] Pulsar uno largo que ya suena: vuelve a empezar y no se oye dos veces.
 - [ ] Sin `/conectar`, el bot sale del canal poco después de acabar el último.

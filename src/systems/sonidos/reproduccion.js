@@ -112,8 +112,8 @@ function crearSesion(id, canal, presente, deps) {
 }
 
 /**
- * Suma un sonido a lo que esté sonando (o abre la reproducción). Se resuelve cuando deja de sonar. Con MAX_A_LA_VEZ ya
- * sonando, se quita el más antiguo. `deps.alEmpezar` se llama cuando empieza a oírse.
+ * Suma un sonido a lo que esté sonando (o abre la reproducción). Se resuelve cuando deja de sonar. Si ya sonaba ese mismo,
+ * empieza de cero; con MAX_A_LA_VEZ sonando, se quita el más antiguo. `deps.alEmpezar` se llama cuando empieza a oírse.
  */
 function sumar(guildId, { canal, presente, sonidoId, ruta, volumen }, deps = {}) {
     const id = String(guildId);
@@ -131,6 +131,9 @@ function sumar(guildId, { canal, presente, sonidoId, ruta, volumen }, deps = {})
             acabarVoz(sesion, voz, error ? FALLO : { ok: true });
         };
         voz.fuente = (deps.crearFuente || crearFuente)(ruta);
+        // El mismo sonido no se oye dos veces encima: el que sonaba se corta y empieza de cero.
+        const anterior = sesion.voces.find((v) => v.sonidoId === sonidoId);
+        if (anterior) acabarVoz(sesion, anterior, { ok: true, ...(!anterior.oida && { parado: true }) });
         voz.tope = setTimeout(() => {
             acabarVoz(sesion, voz, { ok: true });
             if (!sesion.voces.length) cerrar(sesion);

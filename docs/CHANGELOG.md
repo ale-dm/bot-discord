@@ -2,6 +2,10 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-14 (🔁 El mismo sonido empieza de cero, #745)
+
+- Pulsar un sonido que ya está sonando lo reinicia, en vez de sonar dos veces a la vez. Los demás siguen.
+
 ## 2026-12-14 (🎚️ Varios sonidos a la vez, sin cola ni espera, #743)
 
 - El bot mezcla los sonidos: cada uno empieza al pulsarlo, hasta 5 a la vez. Se quitan la cola y la espera de 10 s entre

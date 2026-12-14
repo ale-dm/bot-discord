@@ -1199,7 +1199,8 @@ cine sí se publican en el canal, para que la gente se apunte).
 `/sonidos` muestra un **panel público** con un botón por sonido, como el de Discord. Quien pulsa uno hace que el bot lo
 toque en un canal de voz: si el bot **ya está en un canal** (con `/conectar`), suena ahí; si no, **entra al canal de quien
 pulsa, lo toca y se sale**. No entra si hay una conversación de voz con el Duende en marcha. **Varios sonidos suenan a la
-vez** (hasta 5; el sexto quita el más antiguo), sin cola ni espera entre pulsaciones, como en el panel de Discord. De 15 en 15 por página (10 si hay categorías), sin tope de sonidos.
+vez** (hasta 5; el sexto quita el más antiguo), sin cola ni espera entre pulsaciones, como en el panel de Discord. Pulsar uno
+que ya suena **lo empieza de cero**. De 15 en 15 por página (10 si hay categorías), sin tope de sonidos.
 Los **más usados van primero**; el orden se recalcula una vez por semana y lo subido entretanto va al final. El sonido suena **entero** (hasta 4 minutos
 como tope, por si el reproductor se atasca). Si suena bien, el bot **no contesta nada**: solo hay mensaje, privado, si no se
 puede tocar. El panel enseña **Último**: qué ha sonado y
