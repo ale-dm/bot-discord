@@ -9,6 +9,7 @@ const { pantallaEntrada, modalProponer, modalDecir } = require("../../paneles/so
 const sonidoPaneles = require("../../paneles/sonidoPaneles");
 const importar = require("../../paneles/sonidosImportar");
 const fuera = require("../../paneles/sonidosMyinstants");
+const misFavoritos = require("../../paneles/sonidosFavoritos");
 const frases = require("../../systems/sonidos/decir");
 const vozAjustes = require("../../systems/duende/vozAjustes");
 const propuestas = require("../../systems/sonidos/propuestas");
@@ -32,6 +33,7 @@ async function pedirSonido(interaction, sonido) {
     let dejaDeSonar = null;
     // Se resuelve cuando el sonido termina: entonces se le quita la marca.
     const r = await sonidos.reproducir(interaction.guildId, canal, sonido, {
+        userId: interaction.user.id,
         alEmpezar: () => {
             dejaDeSonar = ultimo.anunciar(interaction, sonido);
         },
@@ -96,7 +98,8 @@ function cambiarVista(interaction) {
     if (accion === "sonido_orden") return ver(0, { orden: a, categoria: b, fila: "opciones" });
     // Sin vista en el id, es un botón de un mensaje de opciones antiguo: se contesta en privado.
     if (accion === "sonido_ranking" && a === undefined) return interaction.reply(efimero(`🏆 ${ajustes.textoRanking(guildId)}`));
-    if (accion === "sonido_ranking") return ver(Number(a), { categoria: b, orden: c, fila: "opciones", ranking: true });
+    if (accion === "sonido_ranking")
+        return ver(Number(a), { categoria: b, orden: c, fila: "opciones", ranking: true, userId: interaction.user.id });
     // Botones de paneles publicados con diseños anteriores (#748, #766).
     if (accion === "sonido_buscar" || accion === "sonido_limpiar") return ver(0, { categoria: a });
     if (accion === "sonido_opciones" || accion === "sonido_top") return ver(0, { fila: "opciones" });
@@ -148,8 +151,11 @@ module.exports = {
 
     async handleButton(client, interaction) {
         const id = interaction.customId;
+        // El botón «🔊 Sonidos» de /conectar (#643): publica el panel en el canal.
+        if (id === "sonido_publicar") return this.run(client, interaction);
         if (id.startsWith("sonido_entrada")) return manejarEntrada(interaction);
         if (id.startsWith("sonido_imp_")) return importar.manejar(interaction);
+        if (id.startsWith("sonido_fav_") || id === "sonido_mi_favs") return misFavoritos.manejar(interaction);
         if (id.startsWith("sonido_mi_")) return fuera.manejar(interaction);
         const vista = cambiarVista(interaction);
         if (vista) return vista;

@@ -11,6 +11,10 @@ const { trozos } = require("./filas");
 const POR_PAGINA = 20;
 const POR_PAGINA_CON_CATEGORIAS = 15; // una fila menos de sonidos, para el menú de categorías
 const TODAS = "*";
+const NUEVO_MS = 36 * 60 * 60 * 1000;
+
+/** 🔒 si es solo para algunos roles, 🆕 sus primeras 36 horas (#759), y si no 🔊. */
+const icono = (s, restringidos) => (restringidos.has(s.id) ? "🔒" : Date.now() - s.creado_en < NUEVO_MS ? "🆕" : "🔊");
 
 /** Los órdenes del panel, en el ciclo del botón: `texto` va al pie y `boton` es la etiqueta para pasar a ese orden. */
 const ORDENES = {
@@ -71,7 +75,7 @@ function filaOpciones(filtro, p) {
         boton("sonido_entrada", "🚪 Mi entrada"),
         boton(`sonido_ranking|${estado(filtro, p)}`, "🏆 Más usados"),
         boton(`sonido_orden|${siguiente}|${filtro.categoria}`, ORDENES[siguiente].boton),
-        boton("sonido_mi_favs", "⭐ Mis favoritos"),
+        boton("sonido_fav_abrir", "⭐ Mis favoritos"),
     ];
 }
 
@@ -128,7 +132,7 @@ function pantallaSonidos(guildId, pagina = 0, filtro = {}) {
     const lista = ordenados(guildId, f);
     const paginas = Math.max(1, Math.ceil(lista.length / porPagina));
     const p = Math.min(Math.max(0, Number(pagina) || 0), paginas - 1);
-    const ranking = filtro.ranking ? `\n\n🏆 **Los más usados**\n${ajustes.textoRanking(guildId)}` : "";
+    const ranking = filtro.ranking ? `\n\n🏆 **Los más usados**\n${ajustes.textoRankingCompleto(guildId, filtro.userId)}` : "";
     const embed = new EmbedBuilder()
         .setTitle("🔊 Sonidos")
         .setColor(0x3498db)
@@ -146,7 +150,7 @@ function pantallaSonidos(guildId, pagina = 0, filtro = {}) {
     const botones = lista.slice(p * porPagina, (p + 1) * porPagina).map((s) =>
         new ButtonBuilder()
             .setCustomId(`sonido_play_${s.id}`)
-            .setLabel(`${restringidos.has(s.id) ? "🔒" : "🔊"} ${s.nombre}`.slice(0, 80))
+            .setLabel(`${icono(s, restringidos)} ${s.nombre}`.slice(0, 80))
             .setStyle(sonando.has(s.id) ? ButtonStyle.Primary : ButtonStyle.Secondary),
     );
     const filas = trozos(botones).map((grupo) => new ActionRowBuilder().addComponents(...grupo));

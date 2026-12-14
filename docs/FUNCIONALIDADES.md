@@ -1201,7 +1201,7 @@ toque en un canal de voz: si el bot **ya está en un canal** (con `/conectar`), 
 pulsa, lo toca y se sale**. No entra si hay una conversación de voz con el Duende en marcha. **Varios sonidos suenan a la
 vez** (hasta 5; el sexto quita el más antiguo), sin cola ni espera entre pulsaciones, como en el panel de Discord. Pulsar uno
 que ya suena **lo empieza de cero**. De 20 en 20 por página (15 si hay categorías), sin tope de sonidos.
-Por defecto los **más usados van primero**; ese orden se recalcula una vez por semana y lo subido entretanto va al final. El sonido suena **entero** (hasta 4 minutos
+Los subidos en las últimas 36 horas llevan **🆕**. Por defecto los **más usados van primero**; ese orden se recalcula una vez por semana y lo subido entretanto va al final. El sonido suena **entero** (hasta 4 minutos
 como tope, por si el reproductor se atasca). Si suena bien, el bot **no contesta nada**: solo hay mensaje, privado, si no se
 puede tocar. Mientras suena, **su botón se pone azul** y el panel enseña **Sonando ahora** con quién lo puso; al acabar queda
 como **Último** (se editan los paneles pulsados, como mucho una vez por segundo).
@@ -1209,7 +1209,7 @@ como **Último** (se editan los paneles pulsados, como mucho una vez por segundo
 Debajo de los sonidos hay un menú de **categorías** (si las hay) y una fila de controles, la única que cambia: **⚙️ Opciones**,
 **➕ Otros sonidos**, **⏹️ Parar**, la **página** (un solo botón, «1/2 ▸», que va rotando) y **🎲 Aleatorio**.
 
-- **⚙️ Opciones** cambia esa fila por **↩️ Volver**, **🚪 Mi entrada** (en privado), **🏆 Más usados** (sale en el panel) y el
+- **⚙️ Opciones** cambia esa fila por **↩️ Volver**, **🚪 Mi entrada** (en privado), **🏆 Más usados** (sale en el panel, con quién pone más cada uno, quién más lanza y tu top) y el
   botón de **orden**, que va en ciclo (fecha, uso, nombre) y dice a cuál pasa; el pie dice cuál está puesto.
 - **➕ Otros sonidos** la cambia por **↩️ Volver**, **🗣️ Decir** (una frase de hasta 200 caracteres con la voz que elijas,
   que suena junto a los sonidos; una frase nueva tuya sustituye a la anterior), **📺 YouTube** (enlace, desde, hasta y nombre;
@@ -1217,8 +1217,11 @@ Debajo de los sonidos hay un menú de **categorías** (si las hay) y una fila de
   **▶ soltar en el canal** sin guardarlo, guardarlo (admins) o proponerlo.
 
 **🔎 MyInstants** cambia el panel por los populares de España o una búsqueda: cada resultado es un botón que suena sin
-guardarse, con el volumen nivelado. **⭐ Guardar último** lo apunta en tus favoritos (hasta 20, solo el enlace) y están en
-⚙️ Opciones → **⭐ Mis favoritos** (privado), desde donde se sueltan, se quitan o se llevan al panel. Un admin puede
+guardarse, con el volumen nivelado. **⭐ Guardar último** lo apunta en tus favoritos (hasta 20, solo el enlace).
+
+**⭐ Mis favoritos** (⚙️ Opciones, privado) junta los de MyInstants y los **sonidos del servidor** que añadas (hasta 40):
+pulsas uno y suena; **➕ Añadir**, **🗑️ Quitar** y **📥 Llevar al panel** (los de MyInstants). Al borrar un sonido sale de
+todos los favoritos. Un admin puede
 desactivar los sonidos de fuera o limitarlos a roles en `/paneladmin` → 🔊 Sonidos → 🌐 De fuera.
 
 El panel es público: lo que cambia uno lo ven todos. Hay **un panel por canal** (al lanzar `/sonidos` se borra el anterior) y
@@ -1226,6 +1229,9 @@ se **actualiza solo** cuando se sube, renombra o borra un sonido, o cambian su c
 ⏹️ corta todo lo que suena; lo pueden usar los admins y quien esté en el canal de voz del bot. No corta un `/tts`
 ni una conversación. Un sonido con 🔒 solo lo pueden usar los roles que le puso el
 admin. En el **horario de silencio** (o con los sonidos apagados) no suena nada y se avisa.
+
+La respuesta de `/conectar` trae **+30 min**, **+2 h** (se suman a lo que quede), **🔌 Salir** y **🔊 Sonidos** (publica el
+panel en el canal).
 
 `/conectar` hace que el bot **entre a un canal de voz y se quede 30 minutos**, para que `/sonidos` suene sin entrar y salir
 cada vez. Elige el canal con la opción *canal* (por defecto, el tuyo). Sin canal, si ya está conectado, se sale. Si Discord

@@ -1,7 +1,7 @@
 // 🔌 /conectar: el bot entra a un canal de voz y se queda el tiempo que elijas (30 minutos por defecto), para que /sonidos
 // suene sin entrar y salir cada vez. Sin canal: si ya está conectado, se sale (o, con tiempo, se renueva); si no, entra al
 // canal de quien lo pide. Si el bot está de guardia (🛡️ en /duende), no hace nada y lo avisa. Ver systems/presencia.js.
-const { SlashCommandBuilder, ChannelType, MessageFlags } = require("discord.js");
+const { SlashCommandBuilder, ChannelType, MessageFlags, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
 const presencia = require("../../systems/presencia");
 const sonidos = require("../../systems/sonidos");
 const ajustes = require("../../systems/sonidos/ajustes");
@@ -35,13 +35,42 @@ function sonarAlEntrar(interaction) {
         return "\n🔒 Ese sonido es solo para algunos roles, así que he entrado sin sonido.";
     // No se espera a que acabe: el sonido puede durar minutos.
     sonidos
-        .reproducir(interaction.guildId, null, sonido, { soloSiLibre: true })
+        .reproducir(interaction.guildId, null, sonido, { soloSiLibre: true, userId: interaction.user.id })
         .then((r) => !r.ok && log.warn(`No sonó el sonido de entrada «${sonido.nombre}» en ${interaction.guildId}: ${r.motivo}`))
         .catch((e) => log.warn(`Falló el sonido de entrada «${sonido.nombre}»: ${e.message}`));
     return "";
 }
 
+/** Los botones de la respuesta (#652, #643): alargar, salir y abrir el panel de sonidos (que pone /sonidos en el canal). */
+function botones({ conectado = true } = {}) {
+    const boton = (id, texto, estilo = ButtonStyle.Secondary) => new ButtonBuilder().setCustomId(id).setLabel(texto).setStyle(estilo);
+    const estancia = conectado
+        ? [boton("conectar_mas_30", "+30 min"), boton("conectar_mas_120", "+2 h"), boton("conectar_salir", "🔌 Salir", ButtonStyle.Danger)]
+        : [];
+    return [new ActionRowBuilder().addComponents(...estancia, boton("sonido_publicar", "🔊 Sonidos", ButtonStyle.Primary))];
+}
+
+const hasta = (expira) => `<t:${Math.floor(expira / 1000)}:t>`;
+
+/** +30 min, +2 h (se suman a lo que quede) o salir. Una guardia no se toca. */
+async function cambiarEstancia(interaction) {
+    const { guildId, customId } = interaction;
+    const presente = presencia.actual(guildId);
+    if (presente?.guardia) return interaction.reply(efimero(presencia.avisoGuardia(presente)));
+    if (!presente) return interaction.update({ content: "🔌 Ya no estoy en ningún canal.", components: botones({ conectado: false }) });
+    if (customId === "conectar_salir") {
+        presencia.desconectar(guildId);
+        return interaction.update({ content: "🔌 Me he salido del canal.", components: botones({ conectado: false }) });
+    }
+    const mas = Number(customId.split("_").at(-1));
+    const quedan = Math.max(0, Math.ceil((presente.expira - Date.now()) / 60000));
+    const r = presencia.renovar(guildId, quedan + mas);
+    return interaction.update({ content: `🔌 Me quedo hasta ${hasta(r.expira)}.`, components: botones() });
+}
+
 module.exports = {
+    componentHandlers: [{ types: ["button"], prefixes: ["conectar_"], method: "handleButton", acl: "conectar" }],
+    handleButton: (client, interaction) => cambiarEstancia(interaction),
     data: new SlashCommandBuilder()
         .setName("conectar")
         .setDescription("🔌 Entra a un canal de voz el tiempo que elijas, para que /sonidos suene sin entrar y salir")
@@ -81,7 +110,8 @@ module.exports = {
             // Ya estoy conectado: con tiempo, renuevo; sin tiempo, me salgo como siempre.
             if (minutos) {
                 const r = presencia.renovar(guildId, minutos);
-                return interaction.reply(efimero(`🔌 Me quedo ${etiquetaDuracion(minutos)}, hasta <t:${Math.floor(r.expira / 1000)}:t>.`));
+                const texto = `🔌 Me quedo ${etiquetaDuracion(minutos)}, hasta ${hasta(r.expira)}.`;
+                return interaction.reply({ ...efimero(texto), components: botones() });
             }
             presencia.desconectar(guildId);
             return interaction.reply(efimero("🔌 Me he salido del canal."));
@@ -92,10 +122,11 @@ module.exports = {
         await interaction.deferReply({ flags: MessageFlags.Ephemeral });
         const r = await presencia.conectar(canal, { minutos: minutos || presencia.MINUTOS });
         if (!r.ok) return interaction.editReply(`❌ ${r.motivo}`);
-        const hasta = Math.floor(r.expira / 1000);
         const aviso = sonarAlEntrar(interaction);
-        return interaction.editReply(
-            `🔌 Conectado a **${r.canal}**. Me quedo hasta <t:${hasta}:t> (${etiquetaDuracion(minutos || presencia.MINUTOS)}): ya puedes usar /sonidos.${aviso}`,
-        );
+        const duracion = etiquetaDuracion(minutos || presencia.MINUTOS);
+        return interaction.editReply({
+            content: `🔌 Conectado a **${r.canal}**. Me quedo hasta ${hasta(r.expira)} (${duracion}): ya puedes usar /sonidos.${aviso}`,
+            components: botones(),
+        });
     },
 };

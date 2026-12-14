@@ -1,6 +1,7 @@
 // Lo que cada sonido lleva además del nombre y el archivo: categoría (#325), volumen (#328), roles que lo pueden usar (#329) y
 // cuántas veces ha sonado (#297). Todo por servidor y sin Discord: los roles se comparan con los de un miembro que se pasa.
 const db = require("../../core/db");
+const usos = require("./usos");
 const { avisar } = require("./cambios");
 
 const CATEGORIA_MAX = 24;
@@ -96,7 +97,23 @@ const masUsados = (guildId, limite = 10) =>
 function textoRanking(guildId, limite = 10) {
     const lista = masUsados(guildId, limite);
     if (!lista.length) return "Todavía no ha sonado ningún sonido.";
-    return lista.map((s, i) => `**${i + 1}.** ${s.nombre} — ${s.reproducciones} ${s.reproducciones === 1 ? "vez" : "veces"}`).join("\n");
+    const de = usos.favoritoDe(guildId);
+    return lista
+        .map((s, i) => {
+            const quien = de.has(s.id) ? ` · sobre todo <@${de.get(s.id)}>` : "";
+            return `**${i + 1}.** ${s.nombre} — ${s.reproducciones} ${s.reproducciones === 1 ? "vez" : "veces"}${quien}`;
+        })
+        .join("\n");
+}
+
+/** El ranking del servidor con quién más lanza y, si se dice quién pregunta, su top personal (#647). */
+function textoRankingCompleto(guildId, userId = null) {
+    const partes = [textoRanking(guildId)];
+    const gente = usos.quienMas(guildId);
+    if (gente.length) partes.push(`👥 **Quién más lanza:** ${gente.map((g) => `<@${g.userId}> ${g.veces}`).join(" · ")}`);
+    const suyos = userId ? usos.topDe(guildId, userId) : [];
+    if (suyos.length) partes.push(`👤 **Top de <@${userId}>:** ${suyos.map((s) => `${s.nombre} (${s.veces})`).join(", ")}`);
+    return partes.join("\n\n");
 }
 
 module.exports = {
@@ -115,4 +132,5 @@ module.exports = {
     contar,
     masUsados,
     textoRanking,
+    textoRankingCompleto,
 };

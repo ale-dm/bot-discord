@@ -2,6 +2,23 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-14 (🔌 Botones en /conectar, #643 y #652)
+
+- La respuesta de `/conectar` permite alargar (+30 min, +2 h), salir y publicar el panel de sonidos.
+
+## 2026-12-14 (⭐ Favoritos, #641)
+
+- ⭐ Mis favoritos junta los sonidos del servidor que elijas y los de MyInstants. Migración 108.
+
+## 2026-12-14 (📊 Sonidos por persona, #647)
+
+- Se apunta quién pide cada sonido. 🏆 Más usados enseña quién pone más cada uno, quién más lanza y tu top. Cuenta desde
+  ahora. Migración 107.
+
+## 2026-12-14 (🆕 Los recién subidos se ven, #759)
+
+- El botón de un sonido lleva 🆕 durante sus primeras 36 horas.
+
 ## 2026-12-14 (⚡ Sonidos de fuera sin guardarlos y favoritos, #773)
 
 - 🔎 MyInstants muestra los resultados como botones en el propio panel; YouTube permite soltar la vista previa.
