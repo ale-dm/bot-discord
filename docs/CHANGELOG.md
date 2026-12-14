@@ -2,6 +2,11 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-14 (🎁 Ventajas por nivel, #789)
+
+- Más respuestas del Duende, más favoritos y propuestas, guardar sonidos sin aprobación y frases más largas según el nivel;
+  se ven en `/perfil`.
+
 ## 2026-12-14 (🧙 El Duende no se apropia de tu nivel)
 
 - La consulta de nivel dice de quién son los datos y cuánto falta de verdad, y pide contestar solo lo preguntado.

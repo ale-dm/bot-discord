@@ -6,6 +6,7 @@ const db = require("../../core/db");
 const sonidos = require("../sonidos");
 const { createLogger } = require("../../core/logger");
 
+const ventajas = require("../ventajas");
 const log = createLogger("Sonidos");
 
 const MAX_POR_PERSONA = 3;
@@ -22,8 +23,9 @@ const obtener = (guildId, id) =>
 /** Por qué no se puede proponer ahora con ese nombre, o null. */
 function motivoNoCabe(guildId, userId, nombre) {
     const pendientes = listar(guildId);
-    if (pendientes.filter((p) => p.userId === String(userId)).length >= MAX_POR_PERSONA)
-        return `Ya tienes ${MAX_POR_PERSONA} propuestas pendientes: espera a que un admin las revise.`;
+    const maximo = ventajas.valor(guildId, userId, "propuestas", MAX_POR_PERSONA);
+    if (pendientes.filter((p) => p.userId === String(userId)).length >= maximo)
+        return `Ya tienes ${maximo} propuestas pendientes: espera a que un admin las revise.`;
     if (pendientes.length >= MAX_PENDIENTES) return "Hay demasiadas propuestas sin revisar: prueba más adelante.";
     const igual = (s) => s.nombre.toLocaleLowerCase("es") === nombre.toLocaleLowerCase("es");
     if (sonidos.listar(guildId).some(igual) || pendientes.some(igual)) return `Ya hay un sonido o una propuesta que se llama «${nombre}».`;

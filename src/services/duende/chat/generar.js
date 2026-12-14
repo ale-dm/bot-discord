@@ -1,6 +1,7 @@
 // Generar la respuesta del Duende: el límite diario de respuestas, el recorte del texto y la llamada a la IA (OpenCode
 // con OPENCODE_CHAT=1, si no Gemini).
 
+const ventajas = require("../../../systems/ventajas");
 const {
     DUENDE_MAX_TOKENS,
     DUENDE_MAX_TOKENS_FALLBACK,
@@ -17,10 +18,16 @@ const log = createLogger("Duende");
  * Gasta una respuesta del tope global y otra del de la persona (#371); los contadores están en la base de datos y sobreviven a un
  * reinicio. Si alguno está lleno no gasta nada. @returns {{ ok: true } | { ok: false, motivo: "global" | "usuario" }}
  */
-function checkAndIncrementDailyLimit(userId = "anon") {
+/** El tope diario de esa persona en ese servidor, con la ventaja de su nivel (#790). 0 = sin tope. */
+function topeDeUsuario(guildId, userId) {
+    if (!DUENDE_DAILY_LIMIT_USER || !guildId) return DUENDE_DAILY_LIMIT_USER;
+    return ventajas.valor(guildId, userId, "duende_respuestas", DUENDE_DAILY_LIMIT_USER);
+}
+
+function checkAndIncrementDailyLimit(userId = "anon", limite = DUENDE_DAILY_LIMIT_USER) {
     const r = cuotas.consumir([
         ["chat:global", DUENDE_DAILY_LIMIT],
-        [`chat:${userId}`, DUENDE_DAILY_LIMIT_USER],
+        [`chat:${userId}`, limite],
     ]);
     return r.ok ? { ok: true } : { ok: false, motivo: r.indice === 0 ? "global" : "usuario" };
 }
@@ -99,4 +106,4 @@ async function pedirRespuestaGemini({ parts, activeModel, temperature, imageAtta
     return text;
 }
 
-module.exports = { checkAndIncrementDailyLimit, truncateText, limitToSentences, pedirRespuestaGemini };
+module.exports = { topeDeUsuario, checkAndIncrementDailyLimit, truncateText, limitToSentences, pedirRespuestaGemini };

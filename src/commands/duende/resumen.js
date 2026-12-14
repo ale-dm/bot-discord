@@ -2,7 +2,7 @@
 // del canal. Solo lo ve quien lo pide, y cuenta para el límite diario de respuestas del Duende. Si tarda más de 15 segundos, avisa.
 const { SlashCommandBuilder, MessageFlags, PermissionFlagsBits } = require("discord.js");
 const { leerMensajes, resumir, MAX_MENSAJES } = require("../../services/duende/resumenCanal");
-const { checkAndIncrementDailyLimit } = require("../../services/duende/chat/generar");
+const { checkAndIncrementDailyLimit, topeDeUsuario } = require("../../services/duende/chat/generar");
 const { efimero } = require("../../discord/respuestas");
 const { createLogger } = require("../../core/logger");
 
@@ -32,7 +32,7 @@ module.exports = {
         if (permisos && !permisos.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory])) {
             return interaction.reply(efimero("⛔ No puedes ver el historial de este canal."));
         }
-        const limite = checkAndIncrementDailyLimit(interaction.user.id);
+        const limite = checkAndIncrementDailyLimit(interaction.user.id, topeDeUsuario(interaction.guildId, interaction.user.id));
         if (!limite.ok) {
             return interaction.reply(
                 efimero(
