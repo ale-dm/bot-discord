@@ -24,9 +24,14 @@ async function pedirSonido(interaction, sonido) {
 
     await interaction.deferUpdate();
     const canal = interaction.member?.voice?.channel ?? null;
+    let dejaDeSonar = null;
+    // Se resuelve cuando el sonido termina: entonces se le quita la marca.
     const r = await sonidos.reproducir(interaction.guildId, canal, sonido, {
-        alEmpezar: () => ultimo.anunciar(interaction, sonido),
+        alEmpezar: () => {
+            dejaDeSonar = ultimo.anunciar(interaction, sonido);
+        },
     });
+    dejaDeSonar?.();
     if (!r.ok) return interaction.followUp(efimero(`❌ ${r.motivo}`));
 }
 

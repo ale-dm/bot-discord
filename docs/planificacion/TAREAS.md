@@ -943,3 +943,5 @@ actualizar el `.env` de Portainer.
 - [ ] ⚙️ Opciones abre en privado aleatorio, mi entrada, más usados y proponer.
 - [ ] El botón de orden pasa por fecha, uso y nombre, y el pie dice el que está puesto.
 - [ ] Cambiar de página conserva el orden.
+- [ ] Al pulsar un sonido su botón se pone azul y sale en «Sonando ahora»; al acabar o al parar vuelve a gris.
+- [ ] Con dos a la vez se marcan los dos.

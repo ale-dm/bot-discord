@@ -1203,8 +1203,8 @@ vez** (hasta 5; el sexto quita el más antiguo), sin cola ni espera entre pulsac
 que ya suena **lo empieza de cero**. De 20 en 20 por página (15 si hay categorías), sin tope de sonidos.
 Por defecto los **más usados van primero**; ese orden se recalcula una vez por semana y lo subido entretanto va al final. El sonido suena **entero** (hasta 4 minutos
 como tope, por si el reproductor se atasca). Si suena bien, el bot **no contesta nada**: solo hay mensaje, privado, si no se
-puede tocar. El panel enseña **Último**: qué ha sonado y
-quién lo puso (se edita el panel pulsado, como mucho una vez cada 3 segundos).
+puede tocar. Mientras suena, **su botón se pone azul** y el panel enseña **Sonando ahora** con quién lo puso; al acabar queda
+como **Último** (se editan los paneles pulsados, como mucho una vez por segundo).
 
 Debajo de los sonidos hay un menú de **categorías** (si las hay) y una fila con **⚙️ Opciones**, **⏹️ Parar**, el botón de
 **orden** y las páginas. ⚙️ Opciones abre un mensaje privado con **🎲 Aleatorio**, **🚪 Mi entrada**, **🏆 Más usados** y
