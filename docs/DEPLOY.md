@@ -400,6 +400,10 @@ La tabla `sonido_entrada` se crea sola. No hay comandos ni variables nuevas.
 
 La tabla `sonido_propuestas` se crea sola; los ficheros pendientes van en `data/sonidos/<servidor>/propuestas/`.
 
+### Orden del panel de sonidos por uso (migración 104, 2026-12-14)
+
+Añade `sonidos.orden` y la tabla `sonido_orden`. No hay variables nuevas.
+
 ## Probar la imagen en local
 
     docker compose -f deploy/docker-compose.local.yml up --build

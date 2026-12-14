@@ -13,6 +13,7 @@ const {
 } = require("discord.js");
 const sonidos = require("../systems/sonidos");
 const ajustes = require("../systems/sonidos/ajustes");
+const orden = require("../systems/sonidos/orden");
 const { trozos } = require("./filas");
 
 const POR_PAGINA = 20;
@@ -93,7 +94,7 @@ function pantallaSonidos(guildId, pagina = 0, filtro = {}) {
     const hayCategorias = ajustes.categorias(guildId).length > 0;
     const porPagina = hayCategorias ? POR_PAGINA_CON_CATEGORIAS : POR_PAGINA;
     const hayFiltro = Boolean(f.categoria || f.texto);
-    const lista = sonidos.listar(guildId, f);
+    const lista = orden.ordenar(guildId, sonidos.listar(guildId, f));
     const paginas = Math.max(1, Math.ceil(lista.length / porPagina));
     const p = Math.min(Math.max(0, Number(pagina) || 0), paginas - 1);
     const embed = new EmbedBuilder()
