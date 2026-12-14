@@ -2,6 +2,12 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-13 (🌐 Los errores de red ya no reinician el bot, #633)
+
+- El handshake vencido de un websocket que `@discordjs/ws` ya había abandonado se registra como aviso en vez de
+  reiniciar el proceso. El resto de excepciones no capturadas reinician como antes.
+- Todas las conexiones de voz escuchan `error` (`core/conexionVoz.js`); antes solo la de `/conversación`.
+
 ## 2026-12-12 (⌨️ Uso de comandos en 📊 Estadísticas)
 
 - **⌨️ Comandos** es una métrica más de `/paneladmin` → ⚙️ Config Global → 📊 Estadísticas: gráfica por día, top 10 del

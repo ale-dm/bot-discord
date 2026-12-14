@@ -17,6 +17,7 @@ const { LIVE_MODEL, LIVE_VOICE } = require("./constantes");
 const { marcarActividad } = require("./sesion");
 const { procesarLlamadas, reenviarAudioSalida, procesarTranscripciones } = require("./mensajes");
 const { createLogger } = require("../../../core/logger");
+const { conErrorVigilado } = require("../../../core/conexionVoz");
 
 const log = createLogger("Duende").child("VozEnVivo");
 
@@ -39,17 +40,18 @@ async function conectarVoz(interaction, voiceChannel) {
             }
         }
         log.info(`Uniéndose al canal de voz ${voiceChannel.name} (${guildId})...`);
-        connection = joinVoiceChannel({
-            channelId: voiceChannel.id,
-            guildId,
-            adapterCreator: interaction.guild.voiceAdapterCreator,
-            selfDeaf: false,
-        });
+        connection = conErrorVigilado(
+            joinVoiceChannel({
+                channelId: voiceChannel.id,
+                guildId,
+                adapterCreator: interaction.guild.voiceAdapterCreator,
+                selfDeaf: false,
+            }),
+        );
         await entersState(connection, VoiceConnectionStatus.Ready, 20_000);
         log.info(`Conexión de voz lista en ${voiceChannel.name}.`);
     }
     connection.on("stateChange", (oldS, newS) => log.debug(`Voz: estado de conexión ${oldS.status} -> ${newS.status}`));
-    connection.on("error", (e) => log.warn(`Error en la conexión de voz: ${e.message}`));
     return connection;
 }
 

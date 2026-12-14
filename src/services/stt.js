@@ -10,6 +10,7 @@ const FormData = require("form-data");
 const { createLogger } = require("../core/logger");
 const presencia = require("../systems/presencia");
 const { LOGS_DIR } = require("../core/paths");
+const { conErrorVigilado } = require("../core/conexionVoz");
 
 const log = createLogger("STT");
 
@@ -194,12 +195,14 @@ async function listenAndTranscribe(client, guildId, channelId, invokingUserId, c
 
     if (!connection) {
         log.debug(`Uniéndose al canal de voz ${channel.name}`);
-        connection = joinVoiceChannel({
-            channelId: channel.id,
-            guildId: guild.id,
-            adapterCreator: guild.voiceAdapterCreator,
-            selfDeaf: false,
-        });
+        connection = conErrorVigilado(
+            joinVoiceChannel({
+                channelId: channel.id,
+                guildId: guild.id,
+                adapterCreator: guild.voiceAdapterCreator,
+                selfDeaf: false,
+            }),
+        );
     }
 
     const receiver = connection.receiver;

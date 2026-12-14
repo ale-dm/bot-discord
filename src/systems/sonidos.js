@@ -206,6 +206,7 @@ function borrarPorNombre(guildId, nombre) {
 const ocupados = new Set(); // servidores con un sonido sonando
 const presencia = require("./presencia");
 const ocupacion = require("./ocupacion");
+const { conErrorVigilado } = require("../core/conexionVoz");
 
 /**
  * Toca el sonido en una conexión que ya existe (no se sale de ella al acabar). Termina cuando acaba el sonido, o cuando
@@ -274,12 +275,14 @@ async function tocarSegunPresencia(id, canal, sonido, deps) {
     let conexion = presente?.conexion ?? null;
     try {
         if (!presente) {
-            conexion = (deps.unirse || joinVoiceChannel)({
-                channelId: canal.id,
-                guildId: id,
-                adapterCreator: canal.guild.voiceAdapterCreator,
-                selfDeaf: true,
-            });
+            conexion = conErrorVigilado(
+                (deps.unirse || joinVoiceChannel)({
+                    channelId: canal.id,
+                    guildId: id,
+                    adapterCreator: canal.guild.voiceAdapterCreator,
+                    selfDeaf: true,
+                }),
+            );
             await (deps.esperarListo || ((c) => entersState(c, VoiceConnectionStatus.Ready, 10 * 1000)))(conexion);
         }
         await tocarEn(conexion, sonido, deps);
