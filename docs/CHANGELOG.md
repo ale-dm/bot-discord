@@ -2,9 +2,9 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
-## 2026-12-14 (◀▶ Páginas en MyInstants, #777)
+## 2026-12-14 (📄 Páginas en MyInstants, #777)
 
-- 🔎 MyInstants pasa de página en los populares y en las búsquedas (15 por página).
+- 🔎 MyInstants pasa de página en los populares y en las búsquedas: 19 sonidos y un botón para la siguiente.
 
 ## 2026-12-14 (🎨 Color de nombre propio, #800)
 

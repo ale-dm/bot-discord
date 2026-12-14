@@ -1217,7 +1217,7 @@ Debajo de los sonidos hay un menú de **categorías** (si las hay) y una fila de
   **▶ soltar en el canal** sin guardarlo, guardarlo (admins) o proponerlo.
 
 **🔎 MyInstants** cambia el panel por los populares de España o una búsqueda: cada resultado es un botón que suena sin
-guardarse, con el volumen nivelado. Si hay más de 20, se ven de 15 en 15 con **◀ ▶**. **⭐ Guardar último** lo apunta en tus favoritos (hasta 20, solo el enlace).
+guardarse, con el volumen nivelado. Si hay más de 20, salen 19 y el último botón pasa de página. **⭐ Guardar último** lo apunta en tus favoritos (hasta 20, solo el enlace).
 
 **⭐ Mis favoritos** (⚙️ Opciones, privado) junta los de MyInstants y los **sonidos del servidor** que añadas (hasta 40):
 pulsas uno y suena; **➕ Añadir**, **🗑️ Quitar** y **📥 Llevar al panel** (los de MyInstants). Al borrar un sonido sale de
