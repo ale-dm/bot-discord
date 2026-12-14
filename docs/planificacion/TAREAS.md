@@ -968,3 +968,9 @@ actualizar el `.env` de Portainer.
 - [ ] ⭐ Guardar último → ⚙️ Opciones → ⭐ Mis favoritos: suena, se quita y se puede llevar al panel.
 - [ ] YouTube: ▶ Soltar en el canal desde la vista previa.
 - [ ] `/paneladmin` → 🔊 Sonidos → 🌐 De fuera: desactivarlo y ver que una cuenta sin admin no puede.
+
+## T-44 Probar en Discord los botones de /conectar
+
+- [ ] La respuesta trae +30 min, +2 h, Salir y 🔊 Sonidos.
+- [ ] +30 min alarga sobre lo que quedaba; Salir saca al bot; con guardia no cambian nada.
+- [ ] 🔊 Sonidos publica el panel y quita el anterior del canal.

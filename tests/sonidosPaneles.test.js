@@ -292,7 +292,7 @@ describe("/conectar con sonido de entrada (#301)", () => {
         await conectar.run(null, i);
         expect(reproducir).toHaveBeenCalledTimes(1);
         expect(reproducir).toHaveBeenCalledWith(G, null, expect.objectContaining({ id }), expect.objectContaining({ soloSiLibre: true }));
-        expect(i.editReply.mock.calls[0][0]).toMatch(/Conectado a \*\*General\*\*/);
+        expect(i.editReply.mock.calls[0][0].content).toMatch(/Conectado a \*\*General\*\*/);
     });
 
     test("si el sonido ya no existe, no se puede tocar o es de otros roles, la conexión sigue igual y se avisa", async () => {
@@ -300,20 +300,20 @@ describe("/conectar con sonido de entrada (#301)", () => {
         const reproducir = jest.spyOn(sonidos, "reproducir").mockResolvedValue({ ok: false, motivo: "silencio" });
         const roto = interaccion("999999");
         await conectar.run(null, roto);
-        expect(roto.editReply.mock.calls[0][0]).toMatch(/Conectado.*Ese sonido ya no existe/s);
+        expect(roto.editReply.mock.calls[0][0].content).toMatch(/Conectado.*Ese sonido ya no existe/s);
 
         const cerrado = nuevo("Cerrado");
         ajustes.fijarRoles(cerrado, ["r1"]);
         const sinRol = interaccion(String(cerrado));
         await conectar.run(null, sinRol);
-        expect(sinRol.editReply.mock.calls[0][0]).toMatch(/Conectado.*solo para algunos roles/s);
+        expect(sinRol.editReply.mock.calls[0][0].content).toMatch(/Conectado.*solo para algunos roles/s);
         expect(reproducir).not.toHaveBeenCalled();
 
         const normal = nuevo("Normal");
         const i = interaccion(String(normal));
         await conectar.run(null, i);
         await Promise.resolve();
-        expect(i.editReply.mock.calls[0][0]).toMatch(/Conectado/); // el motivo del fallo solo va al log
+        expect(i.editReply.mock.calls[0][0].content).toMatch(/Conectado/); // el motivo del fallo solo va al log
     });
 });
 

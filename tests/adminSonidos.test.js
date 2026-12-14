@@ -136,7 +136,7 @@ describe("los comandos", () => {
         const i = interaccion({ canal: elegido });
         await conectar.run(null, i);
         expect(spy).toHaveBeenCalledWith(elegido, { minutos: 30 });
-        expect(i.editReply.mock.calls[0][0]).toMatch(/Conectado a \*\*General\*\*.*<t:\d+:t>/);
+        expect(i.editReply.mock.calls[0][0].content).toMatch(/Conectado a \*\*General\*\*.*<t:\d+:t>/);
         spy.mockRestore();
     });
 

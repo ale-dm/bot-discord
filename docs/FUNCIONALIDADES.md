@@ -1230,6 +1230,9 @@ se **actualiza solo** cuando se sube, renombra o borra un sonido, o cambian su c
 ni una conversación. Un sonido con 🔒 solo lo pueden usar los roles que le puso el
 admin. En el **horario de silencio** (o con los sonidos apagados) no suena nada y se avisa.
 
+La respuesta de `/conectar` trae **+30 min**, **+2 h** (se suman a lo que quede), **🔌 Salir** y **🔊 Sonidos** (publica el
+panel en el canal).
+
 `/conectar` hace que el bot **entre a un canal de voz y se quede 30 minutos**, para que `/sonidos` suene sin entrar y salir
 cada vez. Elige el canal con la opción *canal* (por defecto, el tuyo). Sin canal, si ya está conectado, se sale. Si Discord
 lo echa, se olvida. No se sale a mitad de un sonido ni de una conversación con el Duende: espera a que acaben. No
