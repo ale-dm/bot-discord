@@ -974,3 +974,10 @@ actualizar el `.env` de Portainer.
 - [ ] La respuesta trae +30 min, +2 h, Salir y 🔊 Sonidos.
 - [ ] +30 min alarga sobre lo que quedaba; Salir saca al bot; con guardia no cambian nada.
 - [ ] 🔊 Sonidos publica el panel y quita el anterior del canal.
+
+## T-45 Probar en Discord la XP por sonidos
+
+- [ ] Con dos personas en voz, pulsar un sonido da XP (ver /perfil); a solas, no.
+- [ ] Pulsar seguido solo cuenta cada 5 s, y los sonidos suenan todos.
+- [ ] Al usar otra persona tu sonido ganas XP.
+- [ ] `/paneladmin` → 🔊 Sonidos → ✨ XP cambia las cifras.

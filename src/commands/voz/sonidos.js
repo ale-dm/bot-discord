@@ -10,6 +10,7 @@ const sonidoPaneles = require("../../paneles/sonidoPaneles");
 const importar = require("../../paneles/sonidosImportar");
 const fuera = require("../../paneles/sonidosMyinstants");
 const misFavoritos = require("../../paneles/sonidosFavoritos");
+const { premiarSonido } = require("../../paneles/sonidoXp");
 const frases = require("../../systems/sonidos/decir");
 const vozAjustes = require("../../systems/duende/vozAjustes");
 const propuestas = require("../../systems/sonidos/propuestas");
@@ -36,6 +37,7 @@ async function pedirSonido(interaction, sonido) {
         userId: interaction.user.id,
         alEmpezar: () => {
             dejaDeSonar = ultimo.anunciar(interaction, sonido);
+            premiarSonido(interaction, { autorId: sonido.creado_por });
         },
     });
     dejaDeSonar?.();
