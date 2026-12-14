@@ -26,41 +26,40 @@ const log = createLogger("PanelAdmin").child("Sonidos");
 
 const efimero = (content) => ({ content, flags: MessageFlags.Ephemeral });
 
-function buildSonidosHome(guildId) {
+/** El inicio de la sección, con los sonidos por páginas (no hay tope de cuántos puede haber, #658). */
+function buildSonidosHome(guildId, pagina = 0) {
     const lista = sonidos.listar(guildId);
-    const lleno = lista.length >= sonidos.MAX_SONIDOS;
+    const pag = paginaDeLista(lista, pagina);
     const embed = new EmbedBuilder()
         .setTitle("🔊 Sonidos")
         .setColor(0x3498db)
         .setDescription(
-            `Sonidos del servidor: **${lista.length}** de ${sonidos.MAX_SONIDOS}.\n` +
+            `Sonidos del servidor: **${lista.length}**.\n` +
                 "Los reproduce **/sonidos** (con el botón de cada uno). Formatos: mp3, ogg o wav, hasta 1 MB.\n\n" +
                 `${ajustesAdmin.lineaSilencio(guildSettings.getSettings(guildId).sonidos)}\n\n` +
                 (lista.length
-                    ? lista.map((s) => `🔊 ${s.nombre}${s.categoria ? ` · 🏷️ ${s.categoria}` : ""}`).join("\n")
+                    ? pag.items.map((s) => `🔊 ${s.nombre}${s.categoria ? ` · 🏷️ ${s.categoria}` : ""}`).join("\n")
                     : "Todavía no hay ninguno."),
         );
+    const paginas = filaPaginas("paneladmin_sonidos_home_p_", pag);
+    return { content: "", embeds: [embed], components: [...filasDeInicio(guildId, lista.length), ...(paginas ? [paginas] : [])] };
+}
+
+/** Las dos filas de botones del inicio: los sonidos y sus ajustes. */
+function filasDeInicio(guildId, total) {
     const fila = new ActionRowBuilder().addComponents(
-        new ButtonBuilder()
-            .setCustomId("paneladmin_sonidos_subir")
-            .setLabel("➕ Subir sonido")
-            .setStyle(ButtonStyle.Success)
-            .setDisabled(lleno),
-        new ButtonBuilder()
-            .setCustomId("paneladmin_sonidos_probar")
-            .setLabel("▶ Probar")
-            .setStyle(ButtonStyle.Primary)
-            .setDisabled(!lista.length),
+        new ButtonBuilder().setCustomId("paneladmin_sonidos_subir").setLabel("➕ Subir sonido").setStyle(ButtonStyle.Success),
+        new ButtonBuilder().setCustomId("paneladmin_sonidos_probar").setLabel("▶ Probar").setStyle(ButtonStyle.Primary).setDisabled(!total),
         new ButtonBuilder()
             .setCustomId("paneladmin_sonidos_editar")
             .setLabel("✏️ Editar")
             .setStyle(ButtonStyle.Secondary)
-            .setDisabled(!lista.length),
+            .setDisabled(!total),
         new ButtonBuilder()
             .setCustomId("paneladmin_sonidos_borrar")
             .setLabel("🗑️ Borrar sonido")
             .setStyle(ButtonStyle.Danger)
-            .setDisabled(!lista.length),
+            .setDisabled(!total),
         new ButtonBuilder().setCustomId("paneladmin_home").setLabel("◀ Panel principal").setStyle(ButtonStyle.Secondary),
     );
     const ajustes = new ActionRowBuilder().addComponents(
@@ -72,7 +71,7 @@ function buildSonidosHome(guildId) {
             .setLabel(`📥 Propuestas (${propuestas.listar(guildId).length})`)
             .setStyle(ButtonStyle.Secondary),
     );
-    return { content: "", embeds: [embed], components: [fila, ajustes] };
+    return [fila, ajustes];
 }
 
 const filaVolver = () =>
@@ -211,7 +210,8 @@ async function handleSonidosButton(interaction) {
     const guildId = interaction.guildId;
     const cambio = /^paneladmin_sonidos_(renombrar|archivo)_(\d+)$/.exec(id);
     const elegir = /^paneladmin_sonidos_(borrar|probar|editar)(?:_p_(\d+))?$/.exec(id);
-    if (id === "paneladmin_sonidos_home") await interaction.update(buildSonidosHome(guildId));
+    const inicio = /^paneladmin_sonidos_home(?:_p_(\d+))?$/.exec(id);
+    if (inicio) await interaction.update(buildSonidosHome(guildId, Number(inicio[1] || 0)));
     else if (id === "paneladmin_sonidos_subir") await interaction.showModal(modalSubir());
     else if (elegir) await interaction.update(buildPantallaElegir(guildId, elegir[1], Number(elegir[2] || 0)));
     else if (cambio) {

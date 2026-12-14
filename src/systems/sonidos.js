@@ -24,7 +24,6 @@ const { carpetaRaiz } = require("./sonidos/carpeta");
 const { silencioAhora, avisoSilencio } = require("./sonidos/silencio");
 
 const log = createLogger("Sonidos");
-const MAX_SONIDOS = 40;
 const NOMBRE_MAX = 32;
 const EXTENSIONES = [".mp3", ".ogg", ".wav"];
 // Un archivo de 1 MB suena como mucho un par de minutos; el tope solo está por si el reproductor se atasca.
@@ -69,11 +68,8 @@ function validarArchivo(archivo) {
     return { ok: true, ext };
 }
 
-/** Por qué no cabe un sonido nuevo con ese nombre (tope del servidor o nombre repetido), o null. */
+/** Por qué no cabe un sonido nuevo con ese nombre (nombre repetido), o null. */
 function motivoNoCabe(guildId, nombre) {
-    if (db.prepare("SELECT COUNT(*) AS n FROM sonidos WHERE guildId = ?").get(String(guildId)).n >= MAX_SONIDOS) {
-        return `Ya hay ${MAX_SONIDOS} sonidos en el servidor: borra alguno antes.`;
-    }
     const repetido = db.prepare("SELECT 1 FROM sonidos WHERE guildId = ? AND nombre = ? COLLATE NOCASE").get(String(guildId), nombre);
     return repetido ? `Ya hay un sonido que se llama «${nombre}».` : null;
 }
@@ -100,7 +96,7 @@ function insertar(guildId, { nombre, ext, datos, userId }) {
 }
 
 /**
- * Guarda un sonido nuevo: valida el nombre, el formato, el tamaño y el número de sonidos, y descarga el fichero.
+ * Guarda un sonido nuevo: valida el nombre, el formato, el tamaño, y descarga el fichero.
  * @param {{ nombreArchivo: string, url: string, tamano?: number, fetchFn?: Function }} archivo
  * @returns {Promise<{ ok: boolean, motivo?: string, sonido?: object }>}
  */
@@ -362,7 +358,6 @@ class ReproductorFalso extends EventEmitter {
 }
 
 module.exports = {
-    MAX_SONIDOS,
     sonando,
 
     validarNombre,
