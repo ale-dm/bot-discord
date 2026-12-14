@@ -68,7 +68,7 @@ async function pedirRespuestaGemini({ parts, activeModel, temperature, imageAtta
                 {
                     text: 'Evita lenguaje ofensivo, amenazas, acoso o sexual explícito. Si tienes herramientas disponibles que te den datos reales o ejecuten la acción pedida, úsalas con normalidad — pedir contenido multimedia, consultar datos de otro usuario del mismo grupo, etc. no es "problemático", es el uso normal de este bot entre amigos. Solo niégate ante algo realmente dañino (amenazas reales, acoso serio, contenido sexual con menores...), nunca por simple prudencia ante una petición normal.',
                 },
-                { text: "Responde en 1-2 frases." },
+                { text: "Responde con una sola frase corta." },
             ];
 
             try {
