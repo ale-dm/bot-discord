@@ -2,6 +2,10 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-13 (🔔 Las alertas que no llegan dejan rastro, #634)
+
+- Cada DM de alerta que falla deja un aviso en el log con el destinatario y el motivo.
+
 ## 2026-12-13 (🌐 Los errores de red ya no reinician el bot, #633)
 
 - El handshake vencido de un websocket que `@discordjs/ws` ya había abandonado se registra como aviso en vez de
