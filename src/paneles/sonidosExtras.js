@@ -19,6 +19,7 @@ const { paginaDeLista, filaPaginas } = require("./menuPaginado");
 /** El mensaje privado de «🏆 Más usados»: el ranking y lo que cada uno puede configurar. */
 function menuMas(guildId) {
     const fila = new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId("sonido_azar").setLabel("🎲 Aleatorio").setStyle(ButtonStyle.Success),
         new ButtonBuilder().setCustomId("sonido_entrada").setLabel("🚪 Mi entrada").setStyle(ButtonStyle.Primary),
         new ButtonBuilder().setCustomId("sonido_proponer").setLabel("➕ Proponer un sonido").setStyle(ButtonStyle.Secondary),
     );

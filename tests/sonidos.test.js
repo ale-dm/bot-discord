@@ -98,10 +98,10 @@ describe("el panel", () => {
         const primera = pantallaSonidos(G, 0);
         const botonesPrimera = primera.components.flatMap((f) => f.components).filter((b) => b.data.custom_id.startsWith("sonido_play_"));
         expect(botonesPrimera).toHaveLength(20);
-        // La última fila: buscar, aleatorio, más usados y las dos flechas (#323, #324, #297).
+        // La última fila: buscar, parar, más usados y las dos flechas (#323, #324, #297).
         expect(primera.components.at(-1).components.map((b) => b.data.custom_id)).toEqual([
             "sonido_buscar|",
-            "sonido_azar",
+            "sonido_parar",
             "sonido_top",
             "sonido_pagina_-1",
             "sonido_pagina_1",

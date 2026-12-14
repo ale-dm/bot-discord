@@ -2,6 +2,11 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-14 (⏹️ Parar los sonidos, #639)
+
+- Botón ⏹️ Parar en el panel: corta el sonido y vacía la cola. Para admins y para quien esté en el canal del bot.
+- 🎲 Aleatorio pasa al menú de 🏆 Más usados.
+
 ## 2026-12-14 (🤫 Los sonidos suenan sin dejar mensaje, #638)
 
 - Pulsar un sonido (o 🎲) ya no responde «Sonando…». Solo hay mensaje privado si falla o si queda en cola, y el de la

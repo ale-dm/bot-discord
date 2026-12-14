@@ -67,8 +67,8 @@ describe("definición y /sonidos", () => {
         expect(payload.flags).toBeUndefined();
         expect(payload.embeds[0].data.footer.text).toBe("Página 1 de 1 · 2 sonidos");
         const etiquetas = payload.components.flatMap((fila) => fila.components.map((b) => b.data.label));
-        // Los sonidos y, debajo, los controles: buscar, aleatorio y más usados.
-        expect(etiquetas).toEqual(["🔊 bombo", "🔊 Trompeta", "🔍 Buscar", "🎲 Aleatorio", "🏆 Más usados"]);
+        // Los sonidos y, debajo, los controles: buscar, parar y más usados.
+        expect(etiquetas).toEqual(["🔊 bombo", "🔊 Trompeta", "🔍 Buscar", "⏹️ Parar", "🏆 Más usados"]);
     });
 });
 
