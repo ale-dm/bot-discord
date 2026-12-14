@@ -114,4 +114,42 @@ describe("el panel de MyInstants", () => {
         await ui.manejar(otro, { descargar, nivelar, reproducirArchivo });
         expect(otro.reply.mock.calls[0][0].content).toMatch(/desactivado/);
     });
+
+    const muchos = (n) => Array.from({ length: n }, (_, i) => ({ nombre: `S${i}`, archivo: `s${i}.mp3` }));
+    const ids = (p) => p.components.flatMap((f) => f.components.map((b) => b.data.custom_id));
+
+    test("hasta 20 salen todos; con más, el último hueco pasa de página y al final vuelve a la primera", () => {
+        const pocos = ui.pantallaResultados("0||usados", muchos(20), "Populares");
+        expect(ids(pocos)).toContain("sonido_mi_p|s19.mp3");
+        expect(ids(pocos).some((id) => id.startsWith("sonido_mi_pag|"))).toBe(false);
+        const primera = ui.pantallaResultados("0||usados", muchos(21), "Populares");
+        expect(primera.components).toHaveLength(5);
+        expect(ids(primera)).not.toContain("sonido_mi_p|s19.mp3");
+        expect(primera.components[3].components.at(-1).data.custom_id).toBe("sonido_mi_pag|1|0||usados|");
+        const segunda = ui.pantallaResultados("0||usados", muchos(21), "Populares", { pagina: 1 });
+        expect(ids(segunda)).toContain("sonido_mi_p|s20.mp3");
+        expect(ids(segunda)).toContain("sonido_mi_pag|0|0||usados|");
+    });
+
+    test("pasar de página conserva la búsqueda y la vista a la que volver", async () => {
+        const buscar = jest.fn(async () => ({ ok: true, resultados: muchos(50) }));
+        const i = interaccion("sonido_mi_pag|1|0||usados|a|b");
+        await ui.manejar(i, { buscar });
+        expect(buscar).toHaveBeenCalledWith("a|b", 39);
+        const pintado = i.editReply.mock.calls[0][0];
+        expect(ids(pintado)).toContain("sonido_mi_pag|2|0||usados|a|b");
+        expect(ids(pintado)).toContain("sonido_fila|normal|0||usados");
+    });
+
+    test("junta las páginas de MyInstants que hagan falta y para en el 404", async () => {
+        const html = (a) =>
+            `onclick="play('/media/sounds/${a}.mp3', 'x')"></button><a href="#" class="instant-link link-secondary">${a}</a>`;
+        const fetchFn = jest.fn(async (url) => {
+            const n = Number(new URL(url).searchParams.get("page") || 1);
+            return n > 2 ? { status: 404, ok: false } : { status: 200, ok: true, text: async () => html(`p${n}`) };
+        });
+        const r = await myinstants.buscar("x", 10, fetchFn);
+        expect(r.resultados.map((s) => s.archivo)).toEqual(["p1.mp3", "p2.mp3"]);
+        expect(fetchFn).toHaveBeenCalledTimes(3);
+    });
 });

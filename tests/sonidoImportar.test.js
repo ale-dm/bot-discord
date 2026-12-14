@@ -73,8 +73,8 @@ describe("búsqueda en MyInstants (#752)", () => {
     });
 
     test("un 404 es «sin resultados» y otro error se dice", async () => {
-        expect(await myinstants.buscar("x", async () => ({ status: 404, ok: false }))).toEqual({ ok: true, resultados: [] });
-        expect((await myinstants.buscar("x", async () => ({ status: 503, ok: false }))).motivo).toMatch(/503/);
+        expect(await myinstants.buscar("x", 1, async () => ({ status: 404, ok: false }))).toEqual({ ok: true, resultados: [] });
+        expect((await myinstants.buscar("x", 1, async () => ({ status: 503, ok: false }))).motivo).toMatch(/503/);
     });
 });
 
