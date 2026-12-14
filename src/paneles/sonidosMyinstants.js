@@ -20,6 +20,13 @@ const { efimero } = require("../discord/respuestas");
 
 const TITULO = "🔎 MyInstants";
 const PLAY = /^sonido_mi_(p|f)\|(.+)$/;
+// Hasta 20 caben sin flechas; con más, se enseñan de 15 en 15 y la cuarta fila es para ◀ ▶.
+const SIN_FLECHAS = 20;
+const POR_PAGINA = 15;
+// Con 40 letras, el customId de ◀ ▶ (página, vista del panel y búsqueda) cabe en los 100 de Discord.
+const MAX_CONSULTA = 40;
+/** Cuántos resultados hay que pedir para pintar esa página y saber si hay otra. */
+const hacenFalta = (pagina) => Math.max(SIN_FLECHAS, (pagina + 1) * POR_PAGINA) + 1;
 
 const boton = (id, texto, estilo = ButtonStyle.Secondary) => new ButtonBuilder().setCustomId(id).setLabel(texto).setStyle(estilo);
 const filasDeSonidos = (lista, prefijo) =>
@@ -28,9 +35,22 @@ const filasDeSonidos = (lista, prefijo) =>
     );
 
 /** El panel con resultados de MyInstants. `estado` es la vista del panel a la que vuelve ↩️. */
-function pantallaResultados(estado, resultados, titulo) {
+function pantallaResultados(estado, resultados, titulo, { pagina = 0, consulta = "" } = {}) {
+    const paginado = resultados.length > SIN_FLECHAS;
+    const n = paginado ? Math.min(Math.max(pagina, 0), Math.ceil(resultados.length / POR_PAGINA) - 1) : 0;
+    const visibles = paginado ? resultados.slice(n * POR_PAGINA, (n + 1) * POR_PAGINA) : resultados;
+    const flechas = [];
+    if (paginado) {
+        const flecha = (destino, texto, apagada) => boton(`sonido_mi_pag|${destino}|${estado}|${consulta}`, texto).setDisabled(apagada);
+        flechas.push(
+            new ActionRowBuilder().addComponents(
+                flecha(n - 1, "◀ Anterior", n === 0),
+                flecha(n + 1, "Siguiente ▶", resultados.length <= (n + 1) * POR_PAGINA),
+            ),
+        );
+    }
     const texto = resultados.length
-        ? `**${titulo}**\nPulsa uno y suena en el canal. No se guarda nada salvo que pulses ⭐.`
+        ? `**${titulo}**${paginado ? ` · página ${n + 1}` : ""}\nPulsa uno y suena en el canal. No se guarda nada salvo que pulses ⭐.`
         : `**${titulo}**\nNo hay ningún sonido. Prueba con 🔎 Buscar.`;
     const embed = new EmbedBuilder().setTitle(TITULO).setColor(0xe67e22).setDescription(texto);
     const controles = new ActionRowBuilder().addComponents(
@@ -40,7 +60,7 @@ function pantallaResultados(estado, resultados, titulo) {
         boton("sonido_mi_guardar", "⭐ Guardar último"),
         boton("sonido_parar", "⏹️ Parar"),
     );
-    return { content: "", embeds: [embed], components: [...filasDeSonidos(resultados.slice(0, 20), "sonido_mi_p"), controles] };
+    return { content: "", embeds: [embed], components: [...filasDeSonidos(visibles, "sonido_mi_p"), ...flechas, controles] };
 }
 
 const modalBuscar = (estado) =>
@@ -51,7 +71,11 @@ const modalBuscar = (estado) =>
             new LabelBuilder()
                 .setLabel("Qué buscas")
                 .setTextInputComponent(
-                    new TextInputBuilder().setCustomId("consulta").setStyle(TextInputStyle.Short).setMaxLength(50).setRequired(true),
+                    new TextInputBuilder()
+                        .setCustomId("consulta")
+                        .setStyle(TextInputStyle.Short)
+                        .setMaxLength(MAX_CONSULTA)
+                        .setRequired(true),
                 ),
         );
 
@@ -81,12 +105,22 @@ async function pulsar(interaction, archivo, deps) {
     if (!r.ok) return interaction.followUp(efimero(`❌ ${r.motivo}`));
 }
 
-/** 🔎 abrir, 🔥 populares y el formulario de buscar: cambian el propio panel. */
-async function mostrar(interaction, estado, pedir, titulo) {
+/** Pinta una página de los populares o, con `consulta`, de una búsqueda: cambia el propio panel. */
+async function mostrar(interaction, estado, { consulta = "", pagina = 0 }, deps) {
     await interaction.deferUpdate();
-    const r = await pedir();
+    const cuantos = hacenFalta(pagina);
+    const r = consulta
+        ? await (deps.buscar || myinstants.buscar)(consulta, cuantos)
+        : await (deps.populares || myinstants.populares)(cuantos);
     if (!r.ok) return interaction.followUp(efimero(`❌ ${r.motivo}`));
-    return interaction.editReply(pantallaResultados(estado, r.resultados, titulo));
+    const titulo = consulta ? `Resultados de «${consulta}»` : "🔥 Populares en España";
+    return interaction.editReply(pantallaResultados(estado, r.resultados, titulo, { pagina, consulta }));
+}
+
+/** ◀ ▶: `sonido_mi_pag|página|p|categoría|orden|búsqueda` (la búsqueda va al final porque puede llevar «|»). */
+function cambiarPagina(interaction, [pagina, p, categoria, orden, ...consulta], deps) {
+    const estado = `${p}|${categoria}|${orden}`;
+    return mostrar(interaction, estado, { pagina: Number(pagina) || 0, consulta: consulta.join("|") }, deps);
 }
 
 function guardarUltimo(interaction) {
@@ -101,13 +135,12 @@ function manejar(interaction, deps = {}) {
     if (play) return pulsar(interaction, play[2], deps);
     const [accion, ...resto] = id.split("|");
     const argumento = resto.join("|");
-    const populares = () => (deps.populares || myinstants.populares)();
-    if (accion === "sonido_mi_abrir" || accion === "sonido_mi_pop")
-        return mostrar(interaction, argumento, populares, "🔥 Populares en España");
+    if (accion === "sonido_mi_abrir" || accion === "sonido_mi_pop") return mostrar(interaction, argumento, {}, deps);
+    if (accion === "sonido_mi_pag") return cambiarPagina(interaction, resto, deps);
     if (accion === "sonido_mi_buscar") return interaction.showModal(modalBuscar(argumento));
     if (accion === "sonido_modal_mi") {
-        const consulta = interaction.fields.getTextInputValue("consulta");
-        return mostrar(interaction, argumento, () => (deps.buscar || myinstants.buscar)(consulta), `Resultados de «${consulta}»`);
+        const consulta = interaction.fields.getTextInputValue("consulta").trim();
+        return mostrar(interaction, argumento, { consulta }, deps);
     }
     if (accion === "sonido_mi_guardar") return guardarUltimo(interaction);
 }

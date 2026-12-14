@@ -1,7 +1,7 @@
 // 🔎 Sonidos de MyInstants (#752). No tiene API: se leen sus páginas, así que puede dejar de ir si cambian
 // el diseño.
 const BASE = "https://www.myinstants.com";
-const MAX_RESULTADOS = 20;
+const MAX_PAGINAS_WEB = 20;
 const TIEMPO_MAX_MS = 15 * 1000;
 const RESULTADO = /play\('\/media\/sounds\/([^'"\\/]+)'[\s\S]*?class="instant-link[^"]*">([^<]*)<\/a>/g;
 const ENTIDADES = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'", "&#x27;": "'" };
@@ -19,7 +19,6 @@ function leerResultados(html) {
     for (const [, archivo, nombre] of String(html).matchAll(RESULTADO)) {
         const url = urlDe(archivo);
         if (url && !vistos.has(archivo)) vistos.set(archivo, { nombre: texto(nombre) || "Sin nombre", archivo, url });
-        if (vistos.size === MAX_RESULTADOS) break;
     }
     return [...vistos.values()];
 }
@@ -36,8 +35,22 @@ async function pedir(ruta, fetchFn) {
     }
 }
 
-const buscar = (consulta, fetchFn = fetch) => pedir(`/es/search/?name=${encodeURIComponent(String(consulta).trim())}`, fetchFn);
-/** La portada para España. */
-const populares = (fetchFn = fetch) => pedir("/es/index/es/", fetchFn);
+/** Junta páginas de MyInstants (?page=N) hasta tener `cuantos` resultados o quedarse sin más. */
+async function reunir(ruta, cuantos, fetchFn) {
+    const vistos = new Map();
+    for (let pagina = 1; vistos.size < cuantos && pagina <= MAX_PAGINAS_WEB; pagina++) {
+        const r = await pedir(pagina === 1 ? ruta : `${ruta}${ruta.includes("?") ? "&" : "?"}page=${pagina}`, fetchFn);
+        if (!r.ok) return r;
+        const antes = vistos.size;
+        for (const s of r.resultados) vistos.set(s.archivo, s);
+        if (vistos.size === antes) break;
+    }
+    return { ok: true, resultados: [...vistos.values()] };
+}
 
-module.exports = { buscar, populares, urlDe, leerResultados, MAX_RESULTADOS };
+const buscar = (consulta, cuantos = 1, fetchFn = fetch) =>
+    reunir(`/es/search/?name=${encodeURIComponent(String(consulta).trim())}`, cuantos, fetchFn);
+/** La portada para España. */
+const populares = (cuantos = 1, fetchFn = fetch) => reunir("/es/index/es/", cuantos, fetchFn);
+
+module.exports = { buscar, populares, urlDe, leerResultados };

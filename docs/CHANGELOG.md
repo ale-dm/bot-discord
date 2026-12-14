@@ -2,6 +2,10 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-14 (◀▶ Páginas en MyInstants, #777)
+
+- 🔎 MyInstants pasa de página en los populares y en las búsquedas (15 por página).
+
 ## 2026-12-14 (🎨 Color de nombre propio, #800)
 
 - 🎨 Color de nombre, en tu `/perfil`, elige el color del nombre como ventaja del nivel 50.
