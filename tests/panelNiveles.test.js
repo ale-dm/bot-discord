@@ -26,6 +26,7 @@ test.each([
     ["paneladmin_levels_rewards", /Recompensas/],
     ["paneladmin_levels_users", /usuarios/],
     ["paneladmin_levels_ignored", /ignorados/],
+    ["paneladmin_levels_ventajas", /Ventajas/],
 ])("el botón %s abre su pantalla", async (id, esperado) => {
     xp.ensureGuildDefaults(G);
     const i = interaccion(id);

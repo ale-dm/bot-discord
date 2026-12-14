@@ -2,6 +2,26 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-14 (🎁 Ventajas por nivel editables y las que faltaban, #789, #792, #793, #794, #804, #806, #807, #808, #809 y #810)
+
+- **🎁 Panel de ventajas**: `/paneladmin` → Niveles → 🎁 Ventajas lista cada ventaja con sus escalones y permite cambiarlos
+  (`nivel:valor` separados por comas) o volver a los de por defecto; todo se audita. Los escalones se guardan por servidor en
+  el ajuste `ventajas.escalones`.
+- **🏦 Banco** (#792): interés de depósitos y del ciclo semanal más alto en los niveles 12, 20 y 30 (+10, +20 y +30 %).
+- **🛒 Tienda** (#793): 5 % de descuento desde el nivel 12 y 10 % desde el 25, también en la confirmación de compra.
+- **🎰 Casino** (#794): apuesta máxima +25 % desde el nivel 16 y +50 % desde el 30, sobre el tope del servidor o del juego.
+- **💼 `/trabajar`** (#809): 20 % menos de espera desde el nivel 8 y 40 % desde el 20.
+- **🛡️ Seguro antirrobo** (#810): 25 % más barato desde el nivel 16.
+- **🍿 Pedidos de Plex/Seerr** (#806): 1, 2 o 3 pedidos extra al día en los niveles 8, 16 y 25; un límite del servidor
+  de 0 sigue siendo sin límite.
+- **🎬 Sesión de cine** (#807): convocar una sesión exige el nivel 20 (también al enviar el formulario).
+- **🎟️ Sorteos y lotería** (#808): una o dos oportunidades extra desde los niveles 20 y 30 (más boletos de lotería y más
+  peso al elegir ganador en los sorteos).
+- **🧠 Memoria del Duende** (#804): desde el nivel 12 guarda hasta 25 notas (en vez de 15), pasa más notas relevantes al
+  modelo y amplía el espacio del perfil en el prompt; editar el perfil en el panel conserva todas las notas.
+- Quedan abiertas las ventajas #799 (fondo o color de perfil, ligada a #692), #802, #803, #805 y #812 (requiere #754).
+- Sin migración ni variables nuevas. `npm run check` en verde (295 suites, 3771 tests).
+
 ## 2026-12-14 (🔌 /conectar: aviso, permanencia y ventajas, #650, #651 y #797)
 
 - **⏰ Aviso antes de salir**: 5 minutos antes de caducar, si hay gente en el canal, el bot avisa en el canal donde se pidió con un botón **+2 h**; un solo aviso por caducidad, sin aviso en guardia ni con el canal vacío.

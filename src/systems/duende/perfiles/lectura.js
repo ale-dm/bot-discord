@@ -1,6 +1,7 @@
 // Lectura de los perfiles de personas: cómo se lee una fila, cómo se encuentra el perfil de alguien (por Discord ID o,
 // si todavía no está vinculado, por username) y la vinculación de los importados a su ID.
 const db = require("../../../core/db");
+const ventajas = require("../../ventajas");
 const { createLogger } = require("../../../core/logger");
 
 const log = createLogger("Duende");
@@ -9,6 +10,15 @@ const MAX_NOTAS = 15;
 // Caracteres del perfil (descripción + notas) que recibe el modelo por persona. Con 1.200, las
 // descripciones largas se cortaban y las notas (van detrás) de esas personas no llegaban nunca.
 const MAX_PERFIL_PROMPT = 2500;
+
+/** Máximo de notas guardadas para esa persona (#804: ventaja de nivel 12). */
+const maxNotasDe = (guildId, userId) => (guildId && userId ? ventajas.valor(guildId, userId, "duende_memoria", MAX_NOTAS) : MAX_NOTAS);
+
+/** Cuántas notas relevantes se le pasan al modelo; sube con la ventaja de memoria (#804). */
+const maxNotasRelevantesDe = (guildId, userId) => Math.max(6, Math.round(maxNotasDe(guildId, userId) * 0.4));
+
+/** Caracteres de perfil que caben en el prompt; más notas guardadas necesitan algo más de sitio (#804). */
+const maxPerfilPromptDe = (guildId, userId) => MAX_PERFIL_PROMPT + Math.max(0, maxNotasDe(guildId, userId) - MAX_NOTAS) * 100;
 
 function aPerfil(r) {
     if (!r) return null;
@@ -148,6 +158,9 @@ async function vincularPerfiles(guild) {
 module.exports = {
     MAX_NOTAS,
     MAX_PERFIL_PROMPT,
+    maxNotasDe,
+    maxNotasRelevantesDe,
+    maxPerfilPromptDe,
     aPerfil,
     filaPorUsuario,
     vincular,

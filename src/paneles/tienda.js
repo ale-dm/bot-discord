@@ -106,6 +106,9 @@ function emojiPorTipo(tipo) {
 
 /** El precio de un objeto: con oferta, el de lista tachado y el rebajado; si ha subido por la demanda, el base. */
 function textoPrecio(item) {
+    if (item.descuentoVentaja) {
+        return `~~${item.precioAntesVentaja}~~ ${item.precio} 🪙 (🎁 -${item.descuentoVentaja} %)`;
+    }
     if (item.enOferta) return `~~${item.precioLista}~~ ${item.precio} 🪙 (🏷️ -${item.descuento} %)`;
     if (item.precioLista > item.precioBase) return `${item.precio} 🪙 (base ${item.precioBase})`;
     return `${item.precio} 🪙`;

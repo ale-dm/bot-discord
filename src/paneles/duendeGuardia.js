@@ -10,7 +10,7 @@ const ID_BOTON = "duendepanel_guardia";
 const ID_DEJAR = "duendepanel_guardia_dejar";
 const ID_MODAL = "duendepanel_modal_guardia";
 const CAMPO_CANAL = "canal";
-const nivelGuardia = () => ventajas.VENTAJAS.guardia.escalones[0][0];
+const nivelGuardia = (guildId) => ventajas.nivelMinimo(guildId, "guardia");
 
 const soloQuienLaPuso = (interaction) =>
     interaction.reply({
@@ -20,7 +20,7 @@ const soloQuienLaPuso = (interaction) =>
 
 const sinNivel = (interaction) =>
     interaction.reply({
-        content: `🔒 La guardia es una ventaja del nivel ${nivelGuardia()}.`,
+        content: `🔒 La guardia es una ventaja del nivel ${nivelGuardia(interaction.guildId)}.`,
         flags: MessageFlags.Ephemeral,
     });
 

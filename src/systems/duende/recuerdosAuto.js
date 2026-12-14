@@ -145,7 +145,7 @@ function resolver(id, adminId, aprobar, textoEditado = null) {
         .prepare("UPDATE duende_recuerdos_propuestos SET estado = ?, resuelta_por = ? WHERE id = ? AND estado = 'pendiente'")
         .run(aprobar ? "aprobado" : "descartado", String(adminId), p.id).changes;
     if (cambiados === 0) return { ok: false, mensaje: "Otra persona acaba de decidirlo." };
-    if (aprobar) perfiles.anotar({ id: p.userId, username: p.nombre }, texto, p.nombre);
+    if (aprobar) perfiles.anotar({ id: p.userId, username: p.nombre }, texto, p.nombre, p.guildId);
     return { ok: true, mensaje: aprobar ? `🧠 Guardado en el perfil de ${p.nombre}.` : "❌ Descartado." };
 }
 

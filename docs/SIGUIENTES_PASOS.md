@@ -21,10 +21,11 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
 
 ## 2. Lo primero, en este orden
 
-1. **Probar en Discord** lo del 2026-12-14: la lista está en [TAREAS](planificacion/TAREAS.md), de T-37 a T-45.
+1. **Probar en Discord** lo del 2026-12-14: la lista está en [TAREAS](planificacion/TAREAS.md), de T-37 a T-48.
 2. **Copia de seguridad** de `data/banco.db` antes de cada despliegue (`npm run db:backup` dentro del contenedor).
-3. **Ventajas por nivel** que faltan (color de nombre, canal propio y el resto: issues #792 a #812) y poder cambiar sus
-   escalones desde `/paneladmin` (#789).
+3. **Ventajas por nivel**: ya se cambian sus escalones desde `/paneladmin` → Niveles → 🎁 Ventajas (#789) y están hechas
+   #792, #793, #794, #804, #806, #807, #808, #809 y #810. Quedan abiertas #799 (fondo o color de perfil, ligada a #692),
+   #802 (bienvenida hablada), #803 (distintivo en rankings), #805 (trato del Duende) y #812 (modo caos, requiere #754).
 
 ## 3. IA híbrida: Gemini + OpenCode de fondo
 

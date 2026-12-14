@@ -3,6 +3,7 @@ const db = require("../core/db");
 const guildSettings = require("./guildSettings");
 const dinero = require("./dinero");
 const impuestos = require("./impuestos");
+const ventajas = require("./ventajas");
 const { createLogger } = require("../core/logger");
 
 const log = createLogger("Tienda");
@@ -63,6 +64,14 @@ function itemTienda(tiendaId) {
     return conPrecio(db.prepare(`${SELECT_ITEM} WHERE tienda.id = ?`).get(tiendaId));
 }
 
+/** Precio final con el descuento de nivel (#793): deja el precio anterior en `precioAntesVentaja`. */
+function conDescuentoVentaja(guildId, userId, item) {
+    const descuento = guildId && userId && item ? ventajas.valor(guildId, userId, "tienda_descuento", 0) : 0;
+    if (!descuento || !item) return item;
+    const precio = Math.max(0, Math.floor((item.precio * (100 - descuento)) / 100));
+    return { ...item, precioAntesVentaja: item.precio, precio, descuentoVentaja: descuento };
+}
+
 /** Compras de la tienda de alguien (solo las de la tienda, no el resto del historial), más recientes primero. */
 function historialCompras(userId) {
     return db
@@ -87,8 +96,9 @@ function comprobarCompra(guildId, userId, item, tiendaCfg) {
         return { ok: false, mensaje: "❌ Solo puedes comprar este objeto una vez." };
     }
     if (item.stock !== null && item.stock <= 0) return { ok: false, mensaje: "❌ Este objeto está agotado." };
-    const impuestoCompra = impuestos.impuestoDeCompra(guildId, item.precio)?.impuesto || 0;
-    if (saldoDe(userId) < item.precio + impuestoCompra) {
+    const final = conDescuentoVentaja(guildId, userId, item);
+    const impuestoCompra = impuestos.impuestoDeCompra(guildId, final.precio)?.impuesto || 0;
+    if (saldoDe(userId) < final.precio + impuestoCompra) {
         return { ok: false, mensaje: "❌ No te llega el efectivo para comprar este objeto. Saca dinero del banco (💵 Sacar)." };
     }
     const limiter = guildSettings.checkAndConsumeLimit(guildId, "tienda_buy", userId, {
@@ -117,15 +127,16 @@ function comprobarCompra(guildId, userId, item, tiendaCfg) {
 function cobrarCompra(userId, guildId, item, etiqueta = userId) {
     try {
         return db.transaction(() => {
-            const impuestoCompra = impuestos.impuestoDeCompra(guildId, item.precio);
-            const total = item.precio + (impuestoCompra?.impuesto || 0);
+            const final = conDescuentoVentaja(guildId, userId, item);
+            const impuestoCompra = impuestos.impuestoDeCompra(guildId, final.precio);
+            const total = final.precio + (impuestoCompra?.impuesto || 0);
             if (!dinero.cobrarCombinado(userId, total)) return false;
             if (item.stock !== null) {
                 const st = db.prepare("UPDATE tienda SET stock = stock - 1 WHERE id = ? AND stock > 0").run(item.tiendaId);
                 if (st.changes !== 1) throw new Error("Sin stock");
             }
             db.prepare("INSERT INTO inventario (userId, itemId, fecha) VALUES (?, ?, ?)").run(userId, item.id, new Date().toISOString());
-            dinero.apuntar(userId, "tienda", `Compra en tienda: ${item.nombre}`, -item.precio);
+            dinero.apuntar(userId, "tienda", `Compra en tienda: ${item.nombre}`, -final.precio);
             subirPrecio(guildId, item);
             if (impuestoCompra) {
                 dinero.apuntar(userId, "impuesto", `Impuesto de compra: ${item.nombre}`, -impuestoCompra.impuesto);
@@ -181,6 +192,7 @@ function recuperarPrecios(guildIds) {
 
 module.exports = {
     conPrecio,
+    conDescuentoVentaja,
     recuperarPrecios,
     subirPrecio,
     itemsTienda,

@@ -88,11 +88,12 @@ async function comprar(interaction, tiendaCfg) {
     }
     purchaseLocks.set(lockKey, Date.now());
     try {
-        const item = tienda.itemTienda(parseInt(interaction.customId.replace("tienda_comprar_", "")));
-        if (!item) {
+        const base = tienda.itemTienda(parseInt(interaction.customId.replace("tienda_comprar_", "")));
+        if (!base) {
             await interaction.update(sustituir("❌ Objeto no encontrado."));
             return;
         }
+        const item = tienda.conDescuentoVentaja(interaction.guildId, userId, base);
         const check = tienda.comprobarCompra(interaction.guildId, userId, item, tiendaCfg);
         if (!check.ok) {
             await interaction.update(sustituir(check.mensaje));
@@ -123,11 +124,12 @@ async function comprar(interaction, tiendaCfg) {
 
 // Acciones de los botones de la tienda. handleButton busca la primera cuyo predicado encaja con el id (en este orden).
 async function accionConfirmar(interaction, id, tiendaCfg) {
-    const item = tienda.itemTienda(parseInt(id.replace("tienda_confirmar_", "")));
-    if (!item) {
+    const base = tienda.itemTienda(parseInt(id.replace("tienda_confirmar_", "")));
+    if (!base) {
         await interaction.update(sustituir("❌ Objeto no encontrado."));
         return;
     }
+    const item = tienda.conDescuentoVentaja(interaction.guildId, interaction.user.id, base);
     await interaction.update(paneles.buildConfirmacion(item, tienda.saldoDe(interaction.user.id), tiendaCfg, interaction.user.id));
 }
 

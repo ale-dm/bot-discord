@@ -259,6 +259,7 @@ function flattenToNested(flat) {
         ...nodoEconomiaExtra(flat),
         ...nodoCalendario(flat),
         ...nodoModeracion(flat),
+        ...nodoPlano(flat, "ventajas"),
         duende: nodoDuende(flat),
         ...nodoEconomia(flat),
         ...nodoPlexYLogros(flat),

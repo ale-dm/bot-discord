@@ -122,7 +122,7 @@ function buildFicha(p, guildId, aviso = null) {
                     ? cortar([apodosDe.nombre && `**${apodosDe.nombre}**`, ...apodosDe.apodos].filter(Boolean).join(", "), 1024)
                     : "—",
             },
-            { name: `Notas (${p.notas.length}/${perfiles.MAX_NOTAS})`, value: notas },
+            { name: `Notas (${p.notas.length})`, value: notas },
             {
                 name: "Lo que recibe el Duende",
                 value:
@@ -164,7 +164,7 @@ function formularioEdicion(p) {
         },
         {
             id: "notas",
-            label: `Notas: una por línea (máx. ${perfiles.MAX_NOTAS}, 200 car.)`,
+            label: "Notas: una por línea (200 car. cada una)",
             value: p.notas.join("\n").slice(0, 4000),
             paragraph: true,
             maxLength: 4000,
@@ -316,8 +316,6 @@ async function handlePerfilesModal(interaction) {
 
     const escritas = notas.map((n) => n.trim()).filter(Boolean);
     const avisos = ["✅ Guardado."];
-    if (escritas.length > perfiles.MAX_NOTAS)
-        avisos.push(`Solo se guardan ${perfiles.MAX_NOTAS} notas: se han descartado las ${escritas.length - perfiles.MAX_NOTAS} primeras.`);
     if (escritas.some((n) => n.length > 200)) avisos.push("Alguna nota pasaba de 200 caracteres y se ha recortado.");
 
     const ficha = buildFicha(despues, interaction.guildId, avisos.join(" "));

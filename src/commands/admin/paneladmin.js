@@ -80,6 +80,7 @@ module.exports = {
             types: ["stringSelect"],
             prefixes: [
                 "paneladmin_levels_reward_search_pick_",
+                "paneladmin_levels_ventaja_sel",
                 "paneladmin_perfiles_",
                 "paneladmin_sis_",
                 "paneladmin_audit_filtro",

@@ -17,7 +17,7 @@ const filaColor = (ownerId, targetId) =>
             .setStyle(ButtonStyle.Secondary),
     );
 
-const nivelNecesario = () => ventajas.VENTAJAS.color.escalones[0][0];
+const nivelNecesario = (guildId) => ventajas.nivelMinimo(guildId, "color");
 
 /** El botón: un menú privado con los colores. Sin el nivel, solo deja quitar el que se tuviera. */
 function abrir(interaction, ownerId, targetId) {
@@ -27,7 +27,9 @@ function abrir(interaction, ownerId, targetId) {
         .setCustomId(`perfil_colorsel_${ownerId}_${targetId}`)
         .setPlaceholder("Tu color")
         .addOptions([...colores, { label: "Quitar mi color", value: SIN_COLOR }]);
-    const content = tiene ? "🎨 Elige el color de tu nombre." : `🔒 El color propio se desbloquea en el nivel ${nivelNecesario()}.`;
+    const content = tiene
+        ? "🎨 Elige el color de tu nombre."
+        : `🔒 El color propio se desbloquea en el nivel ${nivelNecesario(interaction.guildId)}.`;
     return interaction.reply({ content, components: [new ActionRowBuilder().addComponents(menu)], flags: MessageFlags.Ephemeral });
 }
 
@@ -37,7 +39,7 @@ async function elegir(interaction) {
     const elegido = interaction.values[0];
     // Quitarse el color siempre se puede; ponérselo, con el nivel.
     if (elegido !== SIN_COLOR && !ventajas.tiene(guildId, user.id, "color")) {
-        return interaction.reply(efimero(`🔒 El color propio se desbloquea en el nivel ${nivelNecesario()}.`));
+        return interaction.reply(efimero(`🔒 El color propio se desbloquea en el nivel ${nivelNecesario(guildId)}.`));
     }
     await interaction.deferUpdate();
     try {

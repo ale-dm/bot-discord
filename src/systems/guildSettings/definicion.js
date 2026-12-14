@@ -143,6 +143,8 @@ const DEFAULT_FLAT = {
     "eventos.xp_hasta": 22,
     "eventos.casino_activo": false,
     "eventos.casino_pct": 150,
+    // 🎁 Escalones de las ventajas por nivel (#789): JSON { clave: [[nivel, valor], ...] }. Vacío = valores por defecto.
+    "ventajas.escalones": "",
 };
 
 const KEY_TYPES = {
@@ -279,6 +281,7 @@ const KEY_TYPES = {
     "eventos.xp_hasta": "number",
     "eventos.casino_activo": "boolean",
     "eventos.casino_pct": "number",
+    "ventajas.escalones": "string",
 };
 
 for (const juego of JUEGOS_CASINO) {

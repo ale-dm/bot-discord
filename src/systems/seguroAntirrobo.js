@@ -5,6 +5,7 @@
 const db = require("../core/db");
 const dinero = require("./dinero");
 const guildSettings = require("./guildSettings");
+const ventajas = require("./ventajas");
 const { createLogger } = require("../core/logger");
 
 const log = createLogger("Seguro");
@@ -54,6 +55,8 @@ function estado(userId, ahora = Date.now()) {
  */
 function comprar(userId, guildId, ahora = Date.now()) {
     const cfg = config(guildId);
+    const descuento = guildId ? ventajas.valor(guildId, userId, "seguro", 0) : 0;
+    const precio = Math.max(1, Math.floor((cfg.precio * (100 - descuento)) / 100));
     const f = fila(userId);
     // Cooldown entre compras: ni renovar en bucle ni comprar dos veces seguidas.
     if (f && Number(f.comprado) && ahora - Number(f.comprado) < cfg.cooldownMs) {
@@ -67,12 +70,12 @@ function comprar(userId, guildId, ahora = Date.now()) {
     if (desde + cfg.horas * HORA_MS > ahora + cfg.topeMs) {
         return { ok: false, motivo: "tope", restanteMs: ahora + cfg.topeMs - desde, cfg };
     }
-    if (dinero.saldoGastable(userId) < cfg.precio) return { ok: false, motivo: "saldo", cfg };
+    if (dinero.saldoGastable(userId) < precio) return { ok: false, motivo: "saldo", cfg };
 
     const vencimiento = desde + cfg.horas * HORA_MS;
     const ok = db.transaction(() => {
-        if (!dinero.cobrarCombinado(userId, cfg.precio)) return false;
-        dinero.apuntar(userId, "seguro", "Seguro antirrobo", -cfg.precio);
+        if (!dinero.cobrarCombinado(userId, precio)) return false;
+        dinero.apuntar(userId, "seguro", "Seguro antirrobo", -precio);
         db.prepare(
             `INSERT INTO seguros_antirrobo (userId, inicio, vencimiento, comprado) VALUES (?, ?, ?, ?)
              ON CONFLICT(userId) DO UPDATE SET inicio = excluded.inicio, vencimiento = excluded.vencimiento, comprado = excluded.comprado`,
@@ -80,8 +83,8 @@ function comprar(userId, guildId, ahora = Date.now()) {
         return true;
     })();
     if (!ok) return { ok: false, motivo: "saldo", cfg };
-    log.info(`${userId} ${activo ? "renovó" : "compró"} el seguro antirrobo (${cfg.precio}) hasta ${new Date(vencimiento).toISOString()}`);
-    return { ok: true, precio: cfg.precio, vencimiento, extendido: activo, cfg };
+    log.info(`${userId} ${activo ? "renovó" : "compró"} el seguro antirrobo (${precio}) hasta ${new Date(vencimiento).toISOString()}`);
+    return { ok: true, precio, vencimiento, extendido: activo, cfg };
 }
 
 /** Lo que se aplica al resolver un robo: `null` sin seguro; si lo hay, probabilidad de fallo y reducción del botín. */
