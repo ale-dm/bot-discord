@@ -2,6 +2,10 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-14 (🧙 El Duende no se apropia de tu nivel)
+
+- La consulta de nivel dice de quién son los datos y cuánto falta de verdad, y pide contestar solo lo preguntado.
+
 ## 2026-12-14 (🤫 El Duende, más corto y menos pesado, #785)
 
 - Contesta con una frase corta, sin preguntas para alargar, y saca los temas de cada perfil solo de vez en cuando.

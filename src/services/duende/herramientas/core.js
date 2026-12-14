@@ -17,7 +17,9 @@ const repoCasino = require("../../../repositorios/casino");
 const DUENDE_CORE_TOOL_DECLARATIONS = [
     {
         name: "consultar_nivel_y_racha",
-        description: "Consulta el nivel, XP, rango y racha diaria del usuario que te está hablando ahora mismo.",
+        description:
+            "Nivel, XP, rango y racha de la persona que te está hablando (son SUYOS, no tuyos). Úsala solo si pregunta por " +
+            "su nivel, XP, rango o racha, y contesta únicamente lo que haya preguntado.",
         parameters: { type: SchemaType.OBJECT, properties: {} },
     },
     {
@@ -119,9 +121,11 @@ const DUENDE_CORE_EXECUTORS = {
         if (!ctx.guildId) return { error: "Solo disponible en servidores." };
         const p = d.xpSystem.getProfile(ctx.guildId, ctx.userId);
         return {
+            datos_de: "la persona que te habla, no tú: háblale en segunda persona y di solo lo que te haya preguntado",
             nivel: p.nivel,
             xp: p.xp,
-            xp_necesaria_siguiente_nivel: p.xp_need,
+            xp_total_del_nivel: p.xp_need,
+            xp_que_le_falta_para_subir: Math.max(0, p.xp_need - p.xp),
             rango: p.title?.title || "sin rango",
             racha_dias: p.streak,
             racha_bonus_xp_pct: p.streakBonusPct,
