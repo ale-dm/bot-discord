@@ -19,11 +19,11 @@ const { createLogger } = require("../core/logger");
 const guildSettings = require("./guildSettings");
 const ajustes = require("./sonidos/ajustes");
 const cola = require("./sonidos/cola");
+const { MAX_BYTES, descargar } = require("./sonidos/descarga");
 const { silencioAhora, avisoSilencio } = require("./sonidos/silencio");
 
 const log = createLogger("Sonidos");
 const MAX_SONIDOS = 40;
-const MAX_BYTES = 1024 * 1024;
 const NOMBRE_MAX = 32;
 const EXTENSIONES = [".mp3", ".ogg", ".wav"];
 // Un archivo de 1 MB suena como mucho un par de minutos; el tope solo está por si el reproductor se atasca.
@@ -115,30 +115,6 @@ async function guardar(guildId, { nombre, archivo, userId }) {
     const descargado = await descargar(archivo);
     if (!descargado.ok) return descargado;
     return insertar(guildId, { nombre: n.nombre, ext: formato.ext, datos: descargado.datos, userId });
-}
-
-// Tiempo máximo para descargar un adjunto (#469): antes de que caduque el token de la interacción (15 min).
-const TIEMPO_DESCARGA_MS = 15 * 1000;
-
-/**
- * Descarga el archivo subido, con tiempo límite y mirando el tamaño anunciado antes de leer el cuerpo.
- * Devuelve { ok, datos } o { ok: false, motivo }.
- */
-async function descargar(archivo) {
-    const senal = AbortSignal.timeout(archivo.tiempoMs || TIEMPO_DESCARGA_MS);
-    try {
-        const descarga = await (archivo.fetchFn || fetch)(archivo.url, { signal: senal });
-        if (!descarga.ok) return { ok: false, motivo: `No pude descargar el archivo (${descarga.status}).` };
-        if (Number(descarga.headers?.get?.("content-length") || 0) > MAX_BYTES) return { ok: false, motivo: "El archivo pasa de 1 MB." };
-        const datos = Buffer.from(await descarga.arrayBuffer());
-        if (datos.length > MAX_BYTES) return { ok: false, motivo: "El archivo pasa de 1 MB." };
-        return { ok: true, datos };
-    } catch (e) {
-        if (e.name === "TimeoutError" || e.name === "AbortError") {
-            return { ok: false, motivo: "No pude descargar el archivo (tiempo agotado)." };
-        }
-        return { ok: false, motivo: "No pude descargar el archivo." };
-    }
 }
 
 /** Cambia el nombre de un sonido, con las mismas reglas que al subirlo (sin repetir el de otro sonido del servidor). */
