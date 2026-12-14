@@ -2,6 +2,13 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-14 (🔌 /conectar: aviso, permanencia y ventajas, #650, #651 y #797)
+
+- **⏰ Aviso antes de salir**: 5 minutos antes de caducar, si hay gente en el canal, el bot avisa en el canal donde se pidió con un botón **+2 h**; un solo aviso por caducidad, sin aviso en guardia ni con el canal vacío.
+- **👥 No se sale con gente**: al caducar, si queda alguna persona en el canal (los bots no cuentan), el bot se queda y vuelve a mirar cada minuto; sale cuando el canal se queda vacío y aguanta que se borre el canal o que lo expulsen.
+- **🎁 Ventajas**: `/conectar` permite **4 horas desde el nivel 12** y la **Guardia del Duende** se desbloquea en el **nivel 20** (las guardias que ya existan no se quitan).
+- Sin migración ni variables nuevas. `npm run check` en verde (292 suites, 3750 tests).
+
 ## 2026-12-14 (📄 Páginas en MyInstants, #777)
 
 - 🔎 MyInstants pasa de página en los populares y en las búsquedas: 19 sonidos y un botón para la siguiente.

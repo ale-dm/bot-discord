@@ -3,18 +3,35 @@
 // qué contesta cada botón. Quien mueve o deja una guardia activa se comprueba aquí otra vez (no basta con el botón).
 const { MessageFlags, ModalBuilder, LabelBuilder, ChannelSelectMenuBuilder, ChannelType } = require("discord.js");
 const guardia = require("../systems/guardia");
+const ventajas = require("../systems/ventajas");
 const { esAdmin } = require("../core/permisos");
 
 const ID_BOTON = "duendepanel_guardia";
 const ID_DEJAR = "duendepanel_guardia_dejar";
 const ID_MODAL = "duendepanel_modal_guardia";
 const CAMPO_CANAL = "canal";
+const nivelGuardia = () => ventajas.VENTAJAS.guardia.escalones[0][0];
 
 const soloQuienLaPuso = (interaction) =>
     interaction.reply({
         content: "⛔ Solo quien puso la guardia o un admin puede moverla o quitarla.",
         flags: MessageFlags.Ephemeral,
     });
+
+const sinNivel = (interaction) =>
+    interaction.reply({
+        content: `🔒 La guardia es una ventaja del nivel ${nivelGuardia()}.`,
+        flags: MessageFlags.Ephemeral,
+    });
+
+// #797: la guardia es ventaja desde el nivel 20. Una guardia ya puesta no se quita a quien la tiene (puede seguir
+// gestionándola) y los admins conservan el control que ya tenían.
+function puedePoner(interaction) {
+    if (esAdmin(interaction)) return true;
+    const actual = guardia.actual(interaction.guildId);
+    if (actual && actual.porUserId === String(interaction.user?.id)) return true;
+    return ventajas.tiene(interaction.guildId, interaction.user?.id, "guardia");
+}
 
 /** La guardia activa tal y como la enseña el panel, o null. */
 function estado(interaction) {
@@ -68,6 +85,7 @@ async function handleButton(interaction, vista) {
         return interaction.update(vista(interaction, "🚪 He dejado la guardia y me he salido del canal."));
     }
     if (!permitido) return soloQuienLaPuso(interaction);
+    if (!puedePoner(interaction)) return sinNivel(interaction);
     const canal = interaction.member?.voice?.channel;
     if (!canal) return interaction.showModal(modalCanal());
     await diferir(interaction);
@@ -77,6 +95,7 @@ async function handleButton(interaction, vista) {
 /** El formulario: el canal elegido. Si se cierra sin enviarlo, Discord no manda nada y no me conecto. */
 async function handleModal(interaction, vista) {
     if (!guardia.puedeGestionar(interaction.guildId, interaction.user.id, esAdmin(interaction))) return soloQuienLaPuso(interaction);
+    if (!puedePoner(interaction)) return sinNivel(interaction);
     const elegido = [...(interaction.fields.getSelectedChannels(CAMPO_CANAL)?.keys() ?? [])][0];
     const canal = elegido ? await interaction.guild?.channels.fetch(elegido).catch(() => null) : null;
     await diferir(interaction);

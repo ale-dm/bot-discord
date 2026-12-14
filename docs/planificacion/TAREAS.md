@@ -986,3 +986,13 @@ actualizar el `.env` de Portainer.
 
 - [ ] Sin el nivel 50 dice desde cuál se desbloquea.
 - [ ] Con el nivel, el nombre cambia de color; elegir otro quita el anterior y «Quitar mi color» lo retira.
+
+## T-47 Probar en Discord /conectar: aviso, gente y ventajas (#650, #651, #797)
+
+- [ ] Con el bot en un canal, 5 minutos antes de caducar avisa en el canal donde se pidió `/conectar` con el botón **+2 h**; el botón alarga la estancia y no se repite el mismo aviso.
+- [ ] Con el canal vacío no avisa y sale al caducar.
+- [ ] Con una persona en el canal al caducar, el bot no sale; sale solo cuando el canal se queda vacío.
+- [ ] Con solo bots en el canal, sale al caducar.
+- [ ] En modo guardia no avisa ni caduca.
+- [ ] Sin el nivel 12, `/conectar minutos:240` dice que es una ventaja desde el nivel 12; con el nivel 12, conecta 4 horas.
+- [ ] Sin el nivel 20, `/duende` → 🛡️ Guardia dice que es una ventaja del nivel 20; con el nivel 20, funciona y una guardia ya existente se puede dejar.
