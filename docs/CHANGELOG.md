@@ -2,6 +2,10 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-14 (🆕 Los recién subidos se ven, #759)
+
+- El botón de un sonido lleva 🆕 durante sus primeras 36 horas.
+
 ## 2026-12-14 (⚡ Sonidos de fuera sin guardarlos y favoritos, #773)
 
 - 🔎 MyInstants muestra los resultados como botones en el propio panel; YouTube permite soltar la vista previa.
