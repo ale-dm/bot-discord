@@ -2,6 +2,11 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-14 (📶 El panel ordena por uso, #640)
+
+- Los sonidos más usados salen primero. El orden se recalcula una vez por semana (desde el lunes, hora de Madrid) y lo
+  subido entretanto va al final. Migración 104.
+
 ## 2026-12-14 (♾️ Sin tope de sonidos, #658)
 
 - Se quita el límite de 40 sonidos por servidor. La lista de `/paneladmin` → 🔊 Sonidos va por páginas.
