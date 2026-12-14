@@ -953,3 +953,10 @@ actualizar el `.env` de Portainer.
 - [ ] Con más de una página, el botón «1/2 ▸» va rotando.
 - [ ] Lanzar /sonidos dos veces en un canal: el primer panel desaparece.
 - [ ] Subir o renombrar un sonido: el panel se actualiza solo, también tras reiniciar el bot.
+
+## T-42 Probar en Discord YouTube y MyInstants
+
+- [ ] ➕ Otros sonidos → 📺 YouTube: un enlace con desde y hasta; se oye la vista previa y 💾 Guardar lo mete en el panel.
+- [ ] Con una cuenta sin admin: queda como propuesta.
+- [ ] ➕ Otros sonidos → 🔎 MyInstants: buscar, elegir, escuchar y guardar.
+- [ ] Un enlace que no es de YouTube, o un vídeo privado, lo dice claro.

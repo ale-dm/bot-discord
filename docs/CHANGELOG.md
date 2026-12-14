@@ -2,6 +2,11 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-14 (📺🔎 Sonidos desde YouTube y MyInstants, #750 y #752)
+
+- ➕ Otros sonidos → 📺 YouTube (enlace y tramo de hasta 20 s) y 🔎 MyInstants (búsqueda). Vista previa en privado; un
+  admin guarda y el resto propone. La imagen incluye `yt-dlp`.
+
 ## 2026-12-14 (🎛️ Fila de controles nueva y un panel por canal, #766 y #648)
 
 - Solo cambia la fila de abajo: ⚙️ Opciones y ➕ Otros sonidos la sustituyen sin mensajes nuevos, y ↩️ vuelve. La

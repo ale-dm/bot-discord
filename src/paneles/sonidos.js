@@ -77,6 +77,8 @@ function filaOpciones(filtro, p) {
 const filaOtros = (filtro, p) => [
     volver(filtro, p),
     boton(`sonido_decir|${estado(filtro, p)}`, "🗣️ Decir"),
+    boton("sonido_imp_youtube", "📺 YouTube"),
+    boton("sonido_imp_mi", "🔎 MyInstants"),
     boton("sonido_proponer", "📁 Proponer archivo"),
 ];
 
