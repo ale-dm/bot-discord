@@ -40,7 +40,7 @@ function construirInstrucciones(interaction, channelId, userName) {
     // todo `instruccionDefault`, y mezclado en este texto competía con ellas en
     // igualdad de condiciones. Ahora vive en el systemInstruction real de Gemini
     // (gemini.js), que no se puede pisar cambiando de personalidad.
-    instrucciones = `${instrucciones} El usuario que te habla es: ${userName}. Si se te dan perfiles de personas, úsalos para decidir tu tono con cada una, y cumple siempre lo que el perfil de quien te habla pida de forma fija (idioma, apodo, temas que sacarle); si hablas de alguien y también tienes el perfil de quien pregunta, compáralos o relaciónalos en la misma respuesta en vez de describir solo al otro de forma aislada.`;
+    instrucciones = `${instrucciones} El usuario que te habla es: ${userName}. Si se te dan perfiles de personas, úsalos para decidir tu tono con cada una, y respeta siempre el idioma que pida el perfil de quien te habla; su apodo, sus frases fijas y sus temas sácalos solo de vez en cuando, nunca por obligación; si hablas de alguien y también tienes el perfil de quien pregunta, compáralos o relaciónalos en la misma respuesta en vez de describir solo al otro de forma aislada.`;
     // 🌙 Más borde de madrugada y 👔 más formal en ciertos canales (F-DU-02), encima de la personalidad que toque.
     const tono = ajusteDeTono(interaction.guildId, channelId);
     if (tono) instrucciones = `${instrucciones} ${tono}`;
@@ -130,8 +130,7 @@ function instruccionesDelTurno(instrucciones, channelId, userInput) {
             " Están hablando entre ellos. Si crees que puedes aportar algo sarcástico o molesto, hazlo. Si no, ignora la conversación.";
     instruccionesFinal +=
         " Regla importante: no repitas literalmente tu última respuesta ni copies frases exactas de mensajes previos. Responde solo una vez y de forma nueva.";
-    instruccionesFinal +=
-        " Si viene a cuento, termina alguna vez (no siempre, no lo fuerces) con una pregunta corta para seguir la conversación en vez de solo soltar una frase y punto.";
+    instruccionesFinal += " No termines con preguntas para alargar la conversación.";
     instruccionesFinal +=
         " Cuando uses un dato que has consultado (fecha, título, cifra...), no lo sueltes en plan ficha ('X hizo Y el [fecha]') ni en dos bloques pegados ('¡exclamación o insulto! + luego el dato aparte') — teje el dato y el insulto/comentario DENTRO de la misma frase, como si el dato fuera parte de la queja o la burla, no un anexo. Nada de empezar siempre con una interjección tipo '¡Me cago en la puta!' antes del dato: varía cómo empiezas cada respuesta (a veces con el dato, a veces con la pulla, a veces con una pregunta retórica) para que no suene a plantilla repetida mensaje tras mensaje.";
     instruccionesFinal +=
@@ -163,8 +162,8 @@ function construirPartes({
         ...(lineaPerfiles ? [{ text: lineaPerfiles }] : []),
         {
             text:
-                "Responde ahora al último mensaje del usuario actual en 1-2 frases." +
-                (lineaPerfiles ? " Cumple lo que su perfil pida de forma fija (idioma, apodo...)." : ""),
+                "Responde ahora al último mensaje del usuario actual con UNA sola frase corta, de 15 palabras como mucho, como un colega escribiendo en el chat." +
+                (lineaPerfiles ? " Si su perfil pide un idioma, úsalo." : ""),
         },
     ];
 }

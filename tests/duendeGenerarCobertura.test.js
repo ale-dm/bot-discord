@@ -166,7 +166,7 @@ describe("pedirRespuestaGemini: bloqueo por contenido (PROHIBITED_CONTENT)", () 
         expect(textos).toContain("Usuario actual: Ana");
         // El mensaje del usuario se recorta a 300 caracteres en el prompt seguro.
         expect(textos).toContain(`Mensaje del usuario: ${"x".repeat(300)}`);
-        expect(textos.at(-1)).toBe("Responde en 1-2 frases.");
+        expect(textos.at(-1)).toBe("Responde con una sola frase corta.");
         expect(opciones).toEqual({ maxTokens: 512, model: "gemini-test", temperature: 0.9, toolContext });
         expect(opciones).not.toHaveProperty("images");
     });

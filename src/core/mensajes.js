@@ -11,10 +11,10 @@ const notaDeVoz = require("../services/notaDeVoz");
 
 const msgLog = createLogger("Mensajes");
 
-const DUENDE_TEXT_REPLY_PROB = Math.max(0, Math.min(1, Number(process.env.DUENDE_TEXT_REPLY_PROB || 0.25)));
+const DUENDE_TEXT_REPLY_PROB = Math.max(0, Math.min(1, Number(process.env.DUENDE_TEXT_REPLY_PROB || 0.1)));
 // Ventana de conversación activa: tras hablarle (o que él hable), sube la probabilidad
 // de respuesta para que un intercambio no se corte solo por mala suerte del dado.
-const DUENDE_ACTIVE_TEXT_REPLY_PROB = Math.max(0, Math.min(1, Number(process.env.DUENDE_ACTIVE_TEXT_REPLY_PROB ?? 1)));
+const DUENDE_ACTIVE_TEXT_REPLY_PROB = Math.max(0, Math.min(1, Number(process.env.DUENDE_ACTIVE_TEXT_REPLY_PROB ?? 0.3)));
 const DUENDE_ACTIVE_WINDOW_MS = Number(process.env.DUENDE_ACTIVE_WINDOW_MS || 3 * 60 * 1000);
 const duendeActiveChannels = new Map(); // channelId -> timestamp del último "enganche"
 
