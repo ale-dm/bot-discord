@@ -1,7 +1,7 @@
 # Siguientes pasos
 
 Para quien coja el proyecto ahora: dónde está, qué comprobar primero y qué decisiones quedan abiertas. Actualizado el
-2026-12-14. Si algo de aquí ya está hecho, borrarlo (y apuntarlo en el [CHANGELOG](CHANGELOG.md)).
+2026-12-14 (tarde). Si algo de aquí ya está hecho, borrarlo (y apuntarlo en el [CHANGELOG](CHANGELOG.md)).
 
 Para entender el proyecto en general: [README](../README.md) (puesta en marcha y convenciones),
 [FUNCIONALIDADES](FUNCIONALIDADES.md) (qué hace el bot), [DEPLOY](DEPLOY.md) (cómo se despliega) y las ideas, que son
@@ -9,32 +9,22 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
 
 ## 1. Dónde estamos
 
-- El [plan de las issues](planificacion/PLAN_ISSUES.md) está **terminado**: las 185 issues están cerradas. La última en
-  caer ha sido la **fase 2**, los tres refactors de arquitectura: **#472** (`systems/` sin embeds ni Discord), **#474**
-  (reglas de los juegos separadas de sus manejadores) y **#475** (herramientas del Duende con dependencias inyectadas).
-- Última release: **`v1.0.0`** (2026-10-23), la primera etiquetada, sobre `main`. Antes, la fase 2 de refactor (#505,
-  #506, #507), la voz de `/conectar` (#499, #500) y los tests deterministas (#501). Todo en el
-  [CHANGELOG](CHANGELOG.md) y en las [releases](https://github.com/ale-dm/bot-discord/releases).
-- Producción corre el `main` desplegado el 2026-12-12. Lo de #633 a #637 está en `main` pero **falta desplegarlo**.
-- Migraciones: en `main` hasta la `103_sonido_propuestas` (en producción, hasta la `101_comandos_uso`). La siguiente libre se mira siempre en `src/core/migrations`.
-- `npm run check` (ESLint con límites de tamaño, Prettier y Jest): 3.661 tests en 274 suites (medido el 2026-12-14). Los
-  tests usan una BD en memoria y no tocan Discord, Odds API, Tautulli, Seerr, TMDB ni Gemini.
-- Lo pendiente, errores incluidos (p. ej. #659 a #662 del chat), está en las issues de GitHub. La deuda técnica no tiene
-  filas abiertas ([DEUDA_TECNICA](planificacion/DEUDA_TECNICA.md)).
+- El panel de sonidos se rehízo el 2026-12-14: opciones y «otros sonidos» en la fila de abajo, mezcla (varios a la vez),
+  YouTube, MyInstants, TTS, favoritos, un panel por canal y XP por sonido. Lo pendiente está en las issues.
+- En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
+  bot por nivel (`src/systems/ventajas.js`). Los roles de administración ya solo dan acceso a canales.
+- Producción corre `main`. Se despliega con «Pull and redeploy» en Portainer (o construyendo la imagen y recreando el
+  contenedor con el fichero del stack).
+- Migraciones: en `main` hasta la `108_sonido_favoritos`. La siguiente libre se mira siempre en `src/core/migrations`.
+- `npm run check` (ESLint con límites de tamaño, Prettier y Jest): unos 3.700 tests. Con la máquina cargada fallan a veces
+  los de rendimiento y los que lanzan otro proceso (`plex:check`); pasan al repetirlos.
 
 ## 2. Lo primero, en este orden
 
-1. **Probar en Discord** lo último desplegado: la lista está en [TAREAS](planificacion/TAREAS.md).
+1. **Probar en Discord** lo del 2026-12-14: la lista está en [TAREAS](planificacion/TAREAS.md), de T-37 a T-45.
 2. **Copia de seguridad** de `data/banco.db` antes de cada despliegue (`npm run db:backup` dentro del contenedor).
-3. **Comprobar las competiciones de la Odds API**: `ODDS_API_KEY=... node scripts/competicionesOdds.js`. Las siete claves
-   de `DEPORTES` (`src/services/oddsApi.js`) se han contrastado con la lista oficial de la API: la Eurocopa estaba mal
-   (`soccer_uefa_euro`, corregida a `soccer_uefa_european_championship`); las demás (Mundial, Copa del Rey, Europa
-   League, LaLiga, Premier y Champions) coinciden. Al desplegar, ejecutar el script con la clave real por si el plan
-   contratado no cubre alguna.
-4. **Variables de entorno nuevas** que hay que tener en el `.env` del servidor para usar lo de estas semanas (ver
-   `.env.example`): `TMDB_API_KEY` (trofeos por país), `SEERR_*` (recomendaciones y pedidos), `ODDS_DIRECTO`
-   (apuestas en directo, opcional), `DUENDE_RECUERDOS_AUTO` y `DUENDE_RECUERDOS_MAX_DIA` (recuerdos automáticos),
-   `SONIDOS_DIR` (opcional, si los sonidos no van en `DATA_DIR/sonidos`).
+3. **Ventajas por nivel** que faltan (color de nombre, canal propio y el resto: issues #792 a #812) y poder cambiar sus
+   escalones desde `/paneladmin` (#789).
 
 ## 3. IA híbrida: Gemini + OpenCode de fondo
 
@@ -92,7 +82,7 @@ Al partir un fichero, la fachada conserva los nombres que ya usaba el resto del 
 
 ## 7. Recetas
 
-- **Una migración nueva**: el siguiente número libre (hoy el `104`; compruébalo siempre en la carpeta) en `src/core/migrations`, con `up(db)`. Nunca editar
+- **Una migración nueva**: el siguiente número libre (hoy el `109`; compruébalo siempre en la carpeta) en `src/core/migrations`, con `up(db)`. Nunca editar
   una que ya se haya aplicado en producción. En `tests/plexImportacion.test.js` el número de migraciones se cuenta solo
   (`runMigrations(bd)`), así que no hay que tocarlo.
 - **Un comando nuevo**: el módulo en `src/commands/…`, con `data` y `run`, y su nombre en la lista de

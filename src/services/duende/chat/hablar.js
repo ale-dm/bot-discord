@@ -6,7 +6,7 @@ const { conversationHistory, guardarDiferido } = require("../../../systems/duend
 const { mentionizeKnownNames } = require("../../../systems/duende/personas");
 const { buildPromptFromParts } = require("../gemini");
 const { safeEditReply, buscarGifParaRespuesta, recortarParaDiscord, enviarRespuestaTexto, responderPorVoz } = require("./enviar");
-const { checkAndIncrementDailyLimit, topeDeUsuario, limitToSentences, pedirRespuestaGemini } = require("./generar");
+const { checkAndIncrementDailyLimit, devolverCupo, esFallo, topeDeUsuario, limitToSentences, pedirRespuestaGemini } = require("./generar");
 const {
     leerConfiguracion,
     construirInstrucciones,
@@ -114,6 +114,11 @@ async function puedeResponder(interaction, { channelId, userName, userInput, all
     if (!limite.ok) {
         const personal = limite.motivo === "usuario";
         log.warn(`Límite diario alcanzado (${personal ? `de ${userName}: ${tope}` : `global: ${DUENDE_DAILY_LIMIT}`}). Mensaje ignorado.`);
+        // A quien no le hablaba no se le cuenta que no hay cupo (#659).
+        if (interaction.dirigido === false) {
+            interaction.callar?.();
+            return false;
+        }
         await safeEditReply(
             interaction,
             personal
@@ -127,6 +132,7 @@ async function puedeResponder(interaction, { channelId, userName, userInput, all
 
 // Responder en el chat: lo usan el chat de texto, la voz (/escuchar) y el formulario 💬 Hablar del panel.
 async function hablar(client, interaction) {
+    let cupoGastado = false;
     try {
         await interaction.deferReply({});
         const guildCfg = interaction.guildId ? guildSettings.getSettings(interaction.guildId).duende : null;
@@ -139,6 +145,7 @@ async function hablar(client, interaction) {
         const channelId = interaction.channel.id;
 
         if (!(await puedeResponder(interaction, { channelId, userName, userInput, allowedChannel }))) return;
+        cupoGastado = true;
 
         const { instrucciones, personaObj } = construirInstrucciones(interaction, channelId, userName);
         registrarMensajeUsuario(channelId, userName, userInput, historyLimit);
@@ -165,9 +172,18 @@ async function hablar(client, interaction) {
             userName,
             userInput,
         });
+        if (esFallo(text)) {
+            devolverCupo(interaction.user.id);
+            cupoGastado = false;
+            // Nadie le había preguntado: mejor callarse que soltar un error (#659).
+            if (interaction.dirigido === false) return interaction.callar?.();
+        }
         await entregarRespuesta(client, interaction, { text, userInput, channelId, toolContext });
+        cupoGastado = false;
     } catch (err) {
         log.error("Error general en el comando:", err);
+        if (cupoGastado) devolverCupo(interaction.user.id);
+        if (interaction.dirigido === false) return interaction.callar?.();
         try {
             await interaction.editReply({ content: "Ha ocurrido un error inesperado. Intenta de nuevo más tarde." });
         } catch (e) {
