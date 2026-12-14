@@ -11,7 +11,7 @@ const EFIMERO = 64;
 function anadir(nombre, guildId = G) {
     const { lastInsertRowid } = db
         .prepare("INSERT INTO sonidos (guildId, nombre, archivo, creado_por, creado_en) VALUES (?, ?, ?, ?, ?)")
-        .run(guildId, nombre, `${nombre}.mp3`, "admin", Date.now());
+        .run(guildId, nombre, `${nombre}.mp3`, "admin", 0);
     return lastInsertRowid;
 }
 
