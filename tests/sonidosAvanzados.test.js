@@ -108,10 +108,9 @@ describe("varios sonidos a la vez (#743)", () => {
     test("como mucho MAX_A_LA_VEZ: el siguiente quita el más antiguo", async () => {
         const reproductor = reproductorManual();
         const d = { presencia: { conexion: conexion() }, crearReproductor: () => reproductor, crearRecurso: () => ({}) };
-        const sonido = nuevo("Largo");
         const acabados = [];
         const todos = Array.from({ length: reproduccion.MAX_A_LA_VEZ + 1 }, (_, n) =>
-            sonidos.reproducir(G, null, sonido, d).then((r) => {
+            sonidos.reproducir(G, null, nuevo(`Largo ${n}`), d).then((r) => {
                 acabados.push(n);
                 return r;
             }),
@@ -120,6 +119,20 @@ describe("varios sonidos a la vez (#743)", () => {
         expect(acabados).toEqual([0]);
         reproductor.emit(AudioPlayerStatus.Idle);
         expect(await Promise.all(todos)).toEqual(todos.map(() => ({ ok: true })));
+        expect(sonidos.sonando(G)).toBe(false);
+    });
+
+    test("pulsar el que ya suena lo empieza de cero, sin cortar los demás", async () => {
+        const reproductor = reproductorManual();
+        const d = { presencia: { conexion: conexion() }, crearReproductor: () => reproductor, crearRecurso: () => ({}) };
+        const [gong, otro] = [nuevo("Gong"), nuevo("Otro")];
+        const acabados = [];
+        const apuntar = (nombre, sonido) => sonidos.reproducir(G, null, sonido, d).then(() => acabados.push(nombre));
+        const todos = [apuntar("gong 1", gong), apuntar("otro", otro), apuntar("gong 2", gong)];
+        await esperar();
+        expect(acabados).toEqual(["gong 1"]);
+        reproductor.emit(AudioPlayerStatus.Idle);
+        await Promise.all(todos);
         expect(sonidos.sonando(G)).toBe(false);
     });
 
