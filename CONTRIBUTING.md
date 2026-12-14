@@ -28,8 +28,8 @@ capas»), pueden compartir rama y PR: entonces el nombre los cubre todos (`refac
 (p. ej. `feature/12-liga-pronosticos` para el issue #12). Los cambios solo de documentación, que no cierran ninguna
 idea, pueden ir como `docs/algo-corto`. Así se ve de un vistazo a qué idea corresponde sin abrir GitHub.
 
-**Antes de empezar algo nuevo** — asígnate el issue y ponlo **En curso** en el
-[Project](#el-project-asignarse-y-avanzar) para que el otro no empiece lo mismo, y parte siempre de `developer` al día:
+**Antes de empezar algo nuevo** — parte siempre de `developer` al día (y, si quieres avisar al otro, asígnate el issue
+en el [Project](#el-project-asignarse-y-avanzar)):
 
 ```
 git checkout developer
@@ -74,8 +74,8 @@ git branch -D feature/12-liga-pronosticos
 
 **De `developer` a `main`**: cuando `developer` lleve un rato estable (varias features ya probadas en Discord, no
 cada commit), PR de `developer` → `main`. Aquí usa **Merge commit** normal, no squash — así se ve qué features
-concretas entraron juntas en ese despliegue, útil si hay que averiguar cuál rompió algo. Tras mergear, actualiza el
-NAS (`git pull` en `main` + reiniciar el proceso del bot).
+concretas entraron juntas en ese despliegue, útil si hay que averiguar cuál rompió algo. Tras mergear, se despliega con
+«Pull and redeploy» en Portainer (ver [`docs/DEPLOY.md`](docs/DEPLOY.md)).
 
 **Si los dos tocáis cosas relacionadas y hay conflicto**: resuélvelo en tu propia rama antes de abrir el PR, trayendo
 `developer` a tu rama:
@@ -97,8 +97,8 @@ git push
   `developer`; así que, al mergear el PR a `developer`, **cierra el issue a mano** (comentario con el enlace al PR). El
   `Closes #N` se deja igual por si algún día el PR apunta a `main`.
 - Revisar el PR del otro antes de aprobar, aunque sea rápido — para eso somos dos.
-- **Excepción**: los PRs que abre Claude Code los mergea él mismo (squash) **en cuanto el check `test` del CI está
-  verde**, sin esperar revisión — así lo pidió `ale-dm`. El CI es innegociable incluso aquí. Y la excepción vale solo
+- **Excepción**: los PRs que abre Claude Code u OpenCode los mergea el propio agente (squash) **en cuanto el check
+  `test` del CI está verde**, sin esperar revisión — así lo pidió `ale-dm`. El CI es innegociable incluso aquí. Y la excepción vale solo
   para `feature/fix/refactor → developer`; los PR de `developer → main` (producción) los aprueba y mergea una persona.
   Si ves uno mergeado sin tu aprobación, es por esto, no un descuido.
 
@@ -142,13 +142,13 @@ M 3–5, L 8), pero no se duplica en el Project.
 **Prioridad**: P0 es lo que se hace ya y entra en el sprint en curso; P1 es lo siguiente; P2 tiene sentido pero no
 ahora; P3 está aparcado. Cuando algo sube a P0, se le pone sprint.
 
-**Al empezar algo**:
+**Al empezar algo** (opcional, para coordinarse; un agente no necesita hacerlo para trabajar):
 
 1. Asígnatelo en `Assignees`.
 2. Comprueba que tiene **Sprint** y **Puntos**; si no, ponlos antes de empezar.
 3. Estado → **En curso**.
 
-**Al abrir el PR**: Estado → **En revisión**. **Al mergear**: Estado → **Hecho** (y cierra el issue a mano, ver
+**Al abrir el PR** (opcional): Estado → **En revisión**. **Al mergear**: Estado → **Hecho** (y cierra el issue a mano, ver
 [Pull requests](#pull-requests)).
 
 Los puntos no son horas: sirven para comparar el tamaño de dos issues y saber cuánto entra en un sprint. Si algo no
@@ -163,14 +163,15 @@ corto o largo, se mueven las issues al siguiente, no se cambia la duración.
 
 - Versión `vMAJOR.MINOR.PATCH`: **MAJOR** cuando cambia algo que rompe datos o configuración (migración que no se
   puede deshacer, variable nueva obligatoria), **MINOR** una tanda de funcionalidad, **PATCH** arreglos.
-- Cada release sale de `main` y sus notas son la entrada del [CHANGELOG](docs/CHANGELOG.md):
+- Cada release sale de `main` y sus notas son sus entradas del [CHANGELOG](docs/CHANGELOG.md), copiadas a un fichero
+  temporal (el CHANGELOG entero no cabe: GitHub admite 125.000 caracteres):
 
   ```
   git checkout main
   git pull origin main
   git tag -a v1.0.0 -m "v1.0.0 — Reseñas de Plex"
   git push origin v1.0.0
-  gh release create v1.0.0 --title "v1.0.0 — Reseñas de Plex" --notes-file docs/CHANGELOG.md
+  gh release create v1.0.0 --title "v1.0.0 — Reseñas de Plex" --notes-file notas-v1.0.0.md
   ```
 
 - El **milestone** del repo agrupa lo que entra en una release (`v1.0 — Reseñas de Plex`, con su fecha). Al publicar

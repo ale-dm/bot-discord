@@ -2,7 +2,7 @@
 // usuarios y canales ignorados); aquí solo se reparte cada interacción a la que le toca.
 const xp = require("../systems/xpSystem");
 const { levelsHomeRows, buildXpHome } = require("./views");
-const pantallas = ["config", "recompensas", "usuarios", "ignorados"].map((p) => require(`./niveles/${p}`));
+const pantallas = ["config", "recompensas", "usuarios", "ignorados", "ventajas"].map((p) => require(`./niveles/${p}`));
 
 // Prueba los manejadores `tipo` de cada pantalla hasta que uno la atienda.
 async function repartir(tipo, interaction) {

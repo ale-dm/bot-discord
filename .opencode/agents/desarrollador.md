@@ -41,6 +41,11 @@ permission:
     duende-ia: allow
     voz-sonidos: allow
     cripto-ttcl: allow
+    niveles-ventajas: allow
+    casino-juegos: allow
+    tareas-avisos: allow
+    comunidad: allow
+    moderacion-soporte: allow
     admin-panel: allow
     despliegue-docker: allow
 ---
@@ -70,6 +75,11 @@ Cárgalas tú mismo, sin esperar a que te lo pidan, en cuanto la tarea entre en 
 - `duende-ia`: si tocas el chat del Duende, Gemini, el prompt, herramientas, perfiles, cuotas o imágenes.
 - `voz-sonidos`: si tocas canales de voz, `/conectar`, `/sonidos`, `/tts`, STT, la voz del Duende o `/conversación`.
 - `cripto-ttcl`: si tocas TTCL: pool, compra y venta, comisiones, órdenes, eventos o las pantallas de `/cripto`.
+- `niveles-ventajas`: si tocas XP, niveles, ventajas por nivel, logros o el pase de batalla.
+- `casino-juegos`: si tocas el casino o los retos entre jugadores.
+- `tareas-avisos`: si tocas tareas programadas, DM o alertas.
+- `comunidad`: si tocas sorteos, lotería, encuestas, elecciones, calendario y demás actividades.
+- `moderacion-soporte`: si tocas avisos y strikes, tickets, roles o el modo mantenimiento.
 - `admin-panel`: si añades o cambias una sección, botón, formulario o ajuste de `/paneladmin`.
 - `despliegue-docker`: si cambias el `Dockerfile`, `deploy/`, la versión de Node, una dependencia del sistema, una variable de entorno o los pasos de `docs/DEPLOY.md`.
 - `docs-proyecto`: al cerrar cualquier cambio, para saber qué documentos actualizar.

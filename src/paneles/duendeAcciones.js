@@ -281,7 +281,7 @@ const acciones = {
             if (!objetivo) return interaction.reply({ content: "❌ No encuentro a esa persona.", flags: MessageFlags.Ephemeral });
             const nota = interaction.fields.getTextInputValue("nota").trim();
             const nombre = apodos.nombreDe(interaction.guildId, objetivo.id) || objetivo.globalName || objetivo.username;
-            perfiles.anotar(objetivo, nota, nombre);
+            perfiles.anotar(objetivo, nota, nombre, interaction.guildId);
             log.info(`${interaction.user.tag} guardó una nota sobre ${objetivo.username} (${objetivo.id}): "${nota}"`);
             return responder(interaction, vistaRecuerdos(interaction, objetivo, `📝 Anotado sobre **${objetivo.username}**: "${nota}"`));
         }

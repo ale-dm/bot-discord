@@ -11,6 +11,7 @@ const G = "g-plex-cmd";
 beforeEach(() => {
     db.prepare("DELETE FROM cine_asistentes").run();
     db.prepare("DELETE FROM cine_sesiones").run();
+    db.prepare("INSERT OR REPLACE INTO xp_users (guildId, userId, xp, nivel, xp_total) VALUES (?, 'ana', 0, 20, 0)").run(G);
 });
 
 test("el panel tiene los cinco botones de la primera fila de Plex", () => {

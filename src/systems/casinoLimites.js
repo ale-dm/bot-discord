@@ -1,6 +1,7 @@
 // Reglas de entrada del casino: mínimo y máximo de apuesta (con el tope propio de cada juego, #460) y cooldown y cupo
 // diario (con el cooldown propio de cada juego, #461). Las usa casinoTransactions.descontarApuesta, por donde pasa cada apuesta.
 const guildSettings = require("./guildSettings");
+const ventajas = require("./ventajas");
 
 const NOMBRE_JUEGO = {
     blackjack: "blackjack",
@@ -11,11 +12,13 @@ const NOMBRE_JUEGO = {
     rasca: "rasca y gana",
 };
 
-/** El tope de apuesta de un juego (#460): el suyo si lo tiene, y si no el general. */
-function maxApuesta(cfg, juego, minBet) {
+/** El tope de apuesta de un juego (#460): el suyo si lo tiene, y si no el general, con la ventaja de nivel (#794). */
+function maxApuesta(cfg, juego, minBet, guildId = null, userId = null) {
     const propio = juego ? Number(cfg[`max_bet_${juego}`] || 0) : 0;
-    if (propio > 0) return { maxBet: Math.max(minBet, propio), propio: true };
-    return { maxBet: Math.max(minBet, Number(cfg.max_bet || 100000)), propio: false };
+    const base = propio > 0 ? propio : Number(cfg.max_bet || 100000);
+    const bonus = guildId && userId ? ventajas.valor(guildId, userId, "casino_max", 0) : 0;
+    const maxBet = Math.max(minBet, Math.floor((base * (100 + bonus)) / 100));
+    return { maxBet, propio: propio > 0 };
 }
 
 /**
@@ -26,10 +29,10 @@ function maxApuesta(cfg, juego, minBet) {
  * @param {string|null} juego - Juego del casino: si tiene su propio tope de apuesta, vale ese en vez del general
  * @returns {object} - {valida: boolean, mensaje: string}
  */
-function validarApuesta(cantidad, saldoDisponible, guildId = null, juego = null) {
+function validarApuesta(cantidad, saldoDisponible, guildId = null, juego = null, userId = null) {
     const cfg = guildSettings.getSettings(guildId).casino;
     const minBet = Math.max(1, Number(cfg.min_bet || 10));
-    const { maxBet, propio } = maxApuesta(cfg, juego, minBet);
+    const { maxBet, propio } = maxApuesta(cfg, juego, minBet, guildId, userId);
 
     if (!cantidad || cantidad <= 0) {
         return { valida: false, mensaje: "❌ La cantidad debe ser mayor que cero." };

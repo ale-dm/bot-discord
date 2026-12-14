@@ -65,6 +65,8 @@ const boton = (payload, id) => payload.components.flatMap((r) => r.components).f
 const textoEmbed = (payload) =>
     [payload.embeds[0].data.description, ...(payload.embeds[0].data.fields ?? []).map((f) => `${f.name} ${f.value}`)].join(" ");
 const fila = () => db.prepare("SELECT * FROM guardia_voz WHERE guildId = ?").get(G);
+const conNivel = (userId, nivel) =>
+    db.prepare("INSERT OR REPLACE INTO xp_users (guildId, userId, nivel) VALUES (?, ?, ?)").run(G, userId, nivel);
 const ponerComo = (userId, canalId = "v1") =>
     duende.handleButton(null, pulsar({ customId: "duendepanel_guardia", userId, enCanal: canalId }));
 
@@ -72,6 +74,8 @@ beforeEach(() => {
     presencia.desconectar(G);
     db.prepare("DELETE FROM guardia_voz").run();
     conexiones.length = 0;
+    conNivel("ana", 20);
+    conNivel("luis", 20);
 });
 afterEach(() => jest.clearAllMocks());
 
@@ -134,6 +138,30 @@ describe("🛡️ Guardia", () => {
             content: expect.stringMatching(/Solo quien puso/),
         });
         expect(guardia.actual(G).canalId).toBe("v1");
+    });
+
+    test("#797: sin el nivel 20 no se pone ni se abre el formulario", async () => {
+        conNivel("luis", 19);
+        const i = pulsar({ customId: "duendepanel_guardia", userId: "luis", enCanal: "v1" });
+        await duende.handleButton(null, i);
+        expect(i.reply.mock.calls[0][0]).toMatchObject({
+            flags: MessageFlags.Ephemeral,
+            content: expect.stringMatching(/nivel 20/),
+        });
+        expect(conexiones).toHaveLength(0);
+        expect(fila()).toBeUndefined();
+        const sinVoz = pulsar({ customId: "duendepanel_guardia", userId: "luis" });
+        await duende.handleButton(null, sinVoz);
+        expect(sinVoz.showModal).not.toHaveBeenCalled();
+    });
+
+    test("#797: una guardia que ya existía no se quita aunque quien la puso no tenga el nivel", async () => {
+        await ponerComo("ana", "v1");
+        conNivel("ana", 1);
+        expect(guardia.actual(G)).toMatchObject({ canalId: "v1", porUserId: "ana" });
+        await duende.handleButton(null, pulsar({ customId: "duendepanel_guardia_dejar", userId: "ana" }));
+        expect(guardia.actual(G)).toBeNull();
+        expect(fila()).toBeUndefined();
     });
 });
 

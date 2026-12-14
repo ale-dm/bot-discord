@@ -15,6 +15,9 @@ const importacion = require("./perfiles/importacion");
 module.exports = {
     MAX_NOTAS: lectura.MAX_NOTAS,
     MAX_PERFIL_PROMPT: lectura.MAX_PERFIL_PROMPT,
+    maxNotasDe: lectura.maxNotasDe,
+    maxNotasRelevantesDe: lectura.maxNotasRelevantesDe,
+    maxPerfilPromptDe: lectura.maxPerfilPromptDe,
     VOCES: personalidades.VOCES,
     fijarVoz: personalidades.fijarVoz,
     fijarAjustesVoz: personalidades.fijarAjustesVoz,

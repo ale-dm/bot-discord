@@ -103,6 +103,7 @@ function levelsHomeRows() {
         new ButtonBuilder().setCustomId("paneladmin_levels_ignored").setLabel("🚫 Ignorados").setStyle(ButtonStyle.Secondary),
     );
     const row2 = new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId("paneladmin_levels_ventajas").setLabel("🎁 Ventajas").setStyle(ButtonStyle.Primary),
         new ButtonBuilder().setCustomId("paneladmin_levels_home").setLabel("🔄 Refrescar").setStyle(ButtonStyle.Success),
         new ButtonBuilder().setCustomId("paneladmin_home").setLabel("◀ Panel principal").setStyle(ButtonStyle.Secondary),
     );

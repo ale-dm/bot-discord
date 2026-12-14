@@ -16,6 +16,32 @@ Los mismos cuatro existen en dos herramientas:
 
 Si cambias el rol de un agente, cámbialo en `.opencode/agents/`. En `.claude/agents/` solo van la `description`, las herramientas (`tools`) y el modelo (`model`).
 
+## Al empezar una sesión
+
+Cuando te digan en qué se va a trabajar, **antes de leer código o proponer nada**: busca el tema en la tabla, carga todas las skills que apliquen y di en una línea cuáles has cargado. Si el tema cambia, carga las nuevas. Si no está claro qué parte se va a tocar, pregúntalo.
+
+| Si dicen… | Carga |
+|---|---|
+| sonidos, voz, `/conectar`, guardia, TTS, escuchar | `voz-sonidos` |
+| Duende, chat, IA, personalidad, recuerdos, imágenes, `/trabajar` | `duende-ia` |
+| Plex, Seerr, pedidos, reseñas, Wrapped, trofeos | `plex-seerr` |
+| dinero, tienda, banco, mercado, subastas, préstamos, negocios | `economia-dinero` |
+| casino, blackjack, ruleta, retos, bingo, póker, carreras, torneos | `casino-juegos` |
+| apuestas, quiniela, partidos | `apuestas-liquidacion` |
+| cripto, TTCL | `cripto-ttcl` |
+| niveles, XP, ventajas, logros, pase, rankings | `niveles-ventajas` |
+| sorteos, lotería, elecciones, encuestas, calendario, cumpleaños | `comunidad` |
+| moderación, tickets, roles temporales, mantenimiento | `moderacion-soporte` |
+| avisos, DM, recordatorios, cron, alertas, copias | `tareas-avisos` |
+| `/paneladmin`, ajustes | `admin-panel` |
+| botones, embeds, modales | `panel-discord` |
+| un comando nuevo o cambiado | `comando-discord` |
+| base de datos, migración | `migracion-sqlite` |
+| tests | `estandar-tests` |
+| Docker, despliegue, variables de entorno | `despliegue-docker` |
+| documentación | `docs-proyecto` |
+| rama, commit, PR | `git-pr` |
+
 ## Skills del proyecto y enrutado
 
 Cada agente tiene permitidas solo las skills de su ámbito. No se carga una skill “por si acaso”: se carga cuando la tarea entra en su fila.
@@ -38,6 +64,11 @@ Cada agente tiene permitidas solo las skills de su ámbito. No se carga una skil
 | Duende e IA | `duende-ia` | `desarrollador`, `revisor` |
 | Voz y sonidos | `voz-sonidos` | `desarrollador`, `revisor` |
 | Cripto TTCL | `cripto-ttcl` | `desarrollador`, `revisor` |
+| XP, niveles, ventajas, logros y pase | `niveles-ventajas` | `desarrollador`, `revisor` |
+| Casino, retos y juegos de sala | `casino-juegos` | `desarrollador`, `revisor` |
+| Tareas programadas, DM y alertas | `tareas-avisos` | `desarrollador`, `revisor` |
+| Sorteos, lotería, elecciones y demás comunidad | `comunidad` | `desarrollador`, `revisor` |
+| Moderación, tickets y roles | `moderacion-soporte` | `desarrollador`, `revisor` |
 | Panel de administración | `admin-panel` | `desarrollador`, `revisor` |
 | Despliegue y Docker | `despliegue-docker` | `desarrollador`, `revisor` |
 
@@ -45,6 +76,8 @@ Cada agente tiene permitidas solo las skills de su ámbito. No se carga una skil
 
 Reglas:
 
+- Antes de editar, carga las skills de la tabla que toquen.
+- No lances subagentes salvo que te lo pidan.
 - Carga la skill **solo** si la tarea entra en su fila, y hazlo sin esperar a que te lo pidan: cada agente la activa en cuanto ve que la tarea es suya. Si entran varias, cárgalas todas, empezando por la más específica.
 - La activación automática depende de la `description` de cada `SKILL.md`: debe decir cuándo cargarla («Cárgala siempre que…») y cuándo no.
 - Si no hay skill aplicable, trabaja con el prompt del agente y este `AGENTS.md`.
@@ -63,11 +96,12 @@ Reglas:
 ## Documentación que hay que leer antes de decidir o tocar código
 
 - `docs/SIGUIENTES_PASOS.md`: estado actual, prioridades y decisiones abiertas.
-- `docs/planificacion/PLAN_ISSUES.md`: orden de trabajo por fases.
-- `docs/planificacion/PUNTUACION.md`: auditoría y estándar de calidad.
 - `docs/planificacion/ERRORES.md` y `DEUDA_TECNICA.md`: problemas conocidos.
 - `docs/FUNCIONALIDADES.md`: qué hace el bot y qué comandos existen.
 - `README.md` y `CONTRIBUTING.md`: estructura, convenciones y flujo de ramas.
+
+`docs/planificacion/PLAN_ISSUES.md` (plan ya terminado) y `PUNTUACION.md` (línea base del 2026-10-10) son histórico:
+solo si la tarea los necesita.
 
 No des por hecho el contenido de memoria: si un dato importa, léelo del repositorio. Algunos números de la documentación pueden estar desfasados; por ejemplo, para migraciones comprueba siempre el número más alto real en `src/core/migrations/`.
 

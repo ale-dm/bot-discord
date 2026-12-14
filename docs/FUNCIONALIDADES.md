@@ -121,8 +121,9 @@ nunca permiten mirar datos de otro (el usuario sale del contexto de Discord, no 
 | Seerr | Buscar contenido · **pedir** película/serie (también "en nombre de" otra persona) · ver peticiones recientes | Solo en canales permitidos para Seerr |
 | 🧙 Economía | **Proponer** un reto a piedra, papel o tijera, una apuesta a un partido o un préstamo a quien le habla (ver [El Duende en la economía](#-el-duende-en-la-economía-f-du-03)) | En el chat de texto (no por voz) |
 
-- Pedir contenido en Seerr está limitado a 5 peticiones diarias por persona (`seerr.daily_request_limit`)
-  y solo con un resultado de una búsqueda reciente en ese canal (el modelo no puede inventar IDs).
+- Pedir contenido en Seerr está limitado a 5 peticiones diarias por persona (`seerr.daily_request_limit`), más los pedidos
+  extra de la ventaja de nivel (hasta +3), y solo con un resultado de una búsqueda reciente en ese canal (el modelo no puede
+  inventar IDs).
 - Los nombres ("Raúl", "el perro"...) se resuelven a personas reales con los apodos del panel (sin
   importar tildes, mayúsculas ni artículo), los perfiles y los apodos/nombres de Discord.
 
@@ -142,8 +143,10 @@ nunca permiten mirar datos de otro (el usuario sale del contexto de Discord, no 
 ### 🛡️ Guardia (`/duende` → 🛡️ Guardia, #553)
 
 El botón **🛡️ Guardia** del panel de `/duende` hace que el bot entre al canal de voz en el que estás y **se quede
-indefinidamente**, sin temporizador. Si no estás en ningún canal de voz, se abre un formulario para elegirlo (solo canales
-de voz); si lo cierras sin elegir, no se conecta. Si le faltan permisos de Conectar o Hablar, lo dice en el panel.
+indefinidamente**, sin temporizador. Es una ventaja del **nivel 20** (#797): sin ese nivel responde que se desbloquea ahí
+(una guardia que ya estuviera puesta no se quita y se sigue pudiendo dejar o mover). Si no estás en ningún canal de voz, se
+abre un formulario para elegirlo (solo canales de voz); si lo cierras sin elegir, no se conecta. Si le faltan permisos de
+Conectar o Hablar, lo dice en el panel.
 
 - Usa la misma conexión que `/conectar`, así que `/sonidos`, `/tts` y el Duende por voz suenan ahí. Si había una presencia
   de `/conectar`, la guardia la sustituye.
@@ -997,7 +1000,8 @@ El estado del registro de precios de TTCL está en `/paneladmin` → 🩺 Sistem
 
 - Pedir películas/series hablando con el Duende ("pídeme Dune", "pide X para Raúl").
 - El usuario de Seerr se identifica por el Discord ID de su perfil en Seerr o, si no, por su vínculo de Plex.
-- Límite diario de peticiones por persona (`seerr.daily_request_limit`, 5 por defecto).
+- Límite diario de peticiones por persona (`seerr.daily_request_limit`, 5 por defecto; 0 = sin límite), más 1, 2 o 3
+  pedidos extra al día por la ventaja de nivel (8, 16 y 25).
 - Solo funciona en los canales permitidos, que se eligen en Panel admin → Seerr.
 - ⏱️ **"Ya está en Plex"**: cada 30 minutos (después de las novedades) se mira qué peticiones de Seerr han pasado a
   estar disponibles y se avisa a quien la pidió, mencionándole en el canal de novedades de Plex ("🍿 @Raúl, lo que
@@ -1043,7 +1047,7 @@ Panel con botones, todo en mensajes efímeros. Cada cambio queda en la **auditor
 | ⚽ Apuestas | Apuestas pendientes y quinielas abiertas por competición · 💸 **Liquidar ahora** (normalmente lo hace el cron de cada hora) · 🧾 **Crear quiniela** de cualquiera de las siete competiciones · 📢 **Canal de resultados** (o 🔕 no publicar) · ⏰ **Recordatorio** antes del partido (activo y minutos) · 🚦 **Límites** por jugador: tope diario y máximo por partido (ver [Apuestas](#9-apuestas-deportivas-y-quinielas)) · ⭐ **Partido destacado** del día (publicarlo o no) |
 | 🛒 Catálogo | Los objetos, con si están a la venta, precio y stock · ➕ **Crear** (nombre, descripción, tipo —rol, consumible o coleccionable—, efecto `monedas:N`/`mensaje:texto` o rol, imagen) · ✏️ **Editar** un campo (nombre, descripcion, tipo, efecto, rol, imagen, categoria, rareza, unico) · 🗑️ **Eliminar** (si nadie lo tiene y no está a la venta) · 🏷️ **A la venta** (precio y stock; si ya lo estaba, los cambia) · ❌ **Quitar de la venta** |
 | 🩺 Sistema | Diagnóstico: uptime, memoria, comandos, servidores, BD, errores y avisos desde el arranque, último error, consumo de Gemini, créditos que quedan de la Odds API, alertas y ajustes de Duende/cripto/logros/tienda · **nivel de log** en caliente (menú) · 💎 **TTCL**: precio, circulación, registro de precios y holders · 🔔 **Alertas** (ver abajo; con la vista previa del 📊 resumen semanal) · 🤖 **Probar IA**: con OpenCode activo, le pide una respuesta corta (no gasta Gemini); si no, prueba el modelo de Gemini del Duende (si existe y si usa las herramientas) · 🔊 **Probar voz**: genera una frase con la voz del bot (Edge o Gemini), dice con qué motor y la adjunta para oírla (o explica qué le pasó a cada modelo) · 💾 **Copias**: las copias de la BD con su tamaño, si existe la de hoy y **Hacer copia ahora** (pide confirmación si va a sustituir la de hoy) · 🕒 **Tareas**: la última ejecución de cada tarea programada (cuándo, cuánto tardó, OK o error, «sin ejecutar»), lanzarla a mano con confirmación y 📄 exportar el registro · ✉️ **Mensajes**: los `/mensaje` programados, con cancelación · muestra si el 🛠️ mantenimiento está activo |
-| 📈 Niveles / XP | **Config**: XP por mensaje/voz, cooldown, fórmula de niveles, multiplicador global, canal de anuncios, racha (bonus, tope y días de gracia), tope diario de XP, XP por reacción, vista previa de la curva · **Recompensas**: roles por nivel y qué desbloquea cada uno (📝 Descripción, se muestra en `/perfil`) · **Usuarios**: ver perfil, ± XP, multiplicador de coste individual, reset de XP (con confirmación) · **Ignorados**: canales sin XP, roles sin XP y multiplicador de XP por canal |
+| 📈 Niveles / XP | **Config**: XP por mensaje/voz, cooldown, fórmula de niveles, multiplicador global, canal de anuncios, racha (bonus, tope y días de gracia), tope diario de XP, XP por reacción, vista previa de la curva · **Recompensas**: roles por nivel y qué desbloquea cada uno (📝 Descripción, se muestra en `/perfil`) · **Usuarios**: ver perfil, ± XP, multiplicador de coste individual, reset de XP (con confirmación) · **Ignorados**: canales sin XP, roles sin XP y multiplicador de XP por canal · **🎁 Ventajas**: escalones de cada ventaja por nivel, editables o con vuelta a los valores por defecto (con auditoría) |
 | ⚙️ Config Global | **🤖 Duende**: modelo (al cambiarlo se prueba en el momento y dice si funciona), temperatura, historial, canal permitido, **🕐 Tono** (más borde de madrugada y canales formales), **🔊 Voz** (voz, velocidad, tono y volumen globales del Duende y de `/tts`) y **▶️ Escuchar** (una muestra); **Modelo** enseña el de OpenCode cuando es quien responde, **🏷️ Apodos** y **🧠 Perfiles** (ficha completa de cada persona —Discord ID, username, nombre, apodos, descripción, notas y cuánto de todo eso recibe el Duende— y edición de todos los campos en un formulario; borrar notas o el perfil entero) · **📈 Cripto**: comisiones, límites y cooldowns · **🎰 Casino**: apuesta mín./máx., cooldown, cupo diario, RTP por juego · **🛒 Tienda**: activar, cooldown, cupo diario, canal de avisos · **🛠️ Modo mantenimiento**: con él activo, solo los admins usan comandos, botones y formularios; los demás ven el mensaje que configures (✏️), y las tareas programadas siguen · **🏆 Semanal**: canal y premio de la [clasificación semanal](#-clasificación-semanal-con-premios-f-ec-03), y quién ganaría si fuera ahora · **🎉 Eventos**: ⚡ happy hour de XP (activa, multiplicador y horas) y 🎰 fin de semana del casino (activo y % de los premios), y si están en marcha · **🏛️ Impuestos**: reglas de impuesto sobre ingresos o compras (ver [Economía](#7-economía-banco-tienda-e-inventario)) — añadir, activar/desactivar y quitar reglas, y ver el bote acumulado · **🔐 Comandos**: activar/desactivar comandos y restringirlos por canal o rol · **🏅 Logros**: activar, canal de avisos, multiplicador de recompensas, categorías desactivadas · **🛡️ Economía**: el seguro antirrobo (prima, duración, cooldown y tope) y el depósito a plazo (mínimo, máximo e interés de 7, 30 y 90 días) · **🎭 Autoroles**: los roles del menú de `/autoroles`, con etiqueta, emoji y grupo exclusivo · **🎁 Sorteos**: crear sorteos de dinero u objeto con ganadores, duración y requisitos (rol o nivel), y cancelarlos · **📣 Comunidad**: canales de cumpleaños, bienvenida y buzón de sugerencias, revisión de sugerencias y **🎫 Tickets** (canal de tickets, rol de staff, canal de transcripciones, categorías, los abiertos y 📤 publicar el panel público, avisando de los permisos que le faltan al bot) · **⏳ Roles temporales** (#543): dar un rol a alguien de 1 a 365 días (7 por defecto) con aviso por DM opcional; el bot lo quita solo al vencer (también lo que venció con el bot apagado, al arrancar). La lista enseña persona, rol, quién lo dio y cuándo vence; desde ella se renueva (desde el vencimiento, o desde ahora si ya venció, con tope de 365 días) o se quita antes de tiempo con confirmación. Varios roles temporales por persona, cada uno por su lado. No deja dar roles de integraciones, @everyone ni roles por encima del bot; si se borra el rol, sus asignaciones se cancelan. Todo queda en 🧾 Auditoría (familia ⏳ Roles temporales) · **📊 Estadísticas** (#538): una gráfica día a día de 💬 mensajes, ⭐ XP, 💰 economía neta, ⚽ dinero apostado, 🎬 horas de Plex o ⌨️ comandos usados, de los últimos 7, 30 o 90 días, con el total, la media diaria, el mejor día y la variación respecto al periodo anterior. Se cambia de métrica en el desplegable y de rango con los botones. Cada combinación se guarda 5 minutos (🔄 Actualizar se habilita al caducar). Mensajes y XP se cuentan desde la versión que trae esta pantalla (la XP arranca con las dos últimas semanas); economía y apuestas son del historial de todo el bot. En ⌨️ Comandos, además, el top 10 del periodo (con cuántos dieron error) y los comandos que nadie usó: cada comando ejecutado se apunta por servidor y día (los denegados por permisos no cuentan), y al primer arranque se importa lo que aún quedaba en los logs. Solo admins; se apunta en la auditoría quién lo abre · **⚠️ Moderación** (#542): rol de staff y canal de log, caducidad de los strikes (90 días por defecto) y umbrales (3 aviso serio, 5 silenciar 24 h, 7 expulsión y 10 ban, de menor a mayor), quién tiene strikes vigentes, y 🔎 consultar el historial de alguien (🟠 vigente, ⚪ caducado, ✖️ retirado) para retirar uno o limpiarlos todos con confirmación. El staff avisa con `/avisar usuario motivo` (quien tenga Moderar miembros, los admins o el rol de staff): al avisado le llega un DM con el motivo, se apunta en el canal de log y, al cruzar un umbral, los admins de las alertas reciben un DM con la medida sugerida. **El bot nunca sanciona solo** y los avisos no se publican en el canal general. Todo queda en 🧾 Auditoría (familia ⚠️ Moderación) · **📅 Calendario** (#540): canal fijo de los recordatorios y cuántos minutos antes avisan (60 por defecto; 0 los apaga), qué competiciones de apuestas salen (LaLiga por defecto) y los eventos propios (➕ título y fecha en hora de Madrid; se borran desde el desplegable). Todo el mundo lo ve con `/calendario`: por semanas o por meses, con ◀ ▶, agrupado por día y con la hora en la zona de cada uno; junta sesiones de cine (con enlace al mensaje), cumpleaños, partidos, el cierre de las quinielas abiertas y los eventos propios, y el desplegable enseña el detalle de uno. Cada recordatorio sale una sola vez, también tras un reinicio; los cumpleaños no se recuerdan (ya tienen felicitación) · **🗳️ Elecciones**: abrir unas elecciones a la presidencia, cerrar ya la fase en curso, cancelarlas o destituir al presidente (con confirmación), volver a publicar el panel y los ajustes: canal, rol y categoría del presidente, duración de cada fase, antigüedad para participar, canales y minutos de silencio máximos, espera por persona, reelección y reinicio automático (ver [Elecciones](#️-elecciones-a-la-presidencia)). Todo queda en 🧾 Auditoría (familia 🗳️ Elecciones) · **🎁 Diario**: activar, base, monedas por día de racha y tope (con ejemplos de cuánto da cada racha) |
 | 🧾 Auditoría | Registro paginado de acciones de administración (las últimas 100), con un menú para ver solo una familia (banco, ajustes, alertas, logs, mensajes, Duende...). Los cambios de ajustes guardan el valor anterior y el nuevo de lo que cambió; abrir el historial global, buscar un usuario o abrir una ficha de perfil del Duende deja una fila `consulta.*` (quién y el ID, no el contenido) |
 | 🎬 Plex | Vincular cuentas de Plex, canales permitidos para las herramientas de Plex, canal de novedades, 📼 Sincronizar historial (y fichas e idiomas), 📣 Ranking semanal (vista previa, canal y publicar ahora). 🏆 Trofeos: fichas e idiomas pendientes, 🎌 bibliotecas de anime, trofeos creados por tipo y dificultad, crear y borrar trofeos de admin (también con fechas), 🪙 % de la importación (y cuántos vinculados están importando), 🎰 Roles de Gordos, 🔍 Idiomas (diagnóstico) y ⭐ Reseñas (activar avisos, tope diario, mínimo de votos, canal del 📣 feed de reseñas, contadores y borrar una reseña, también oculta, con confirmación) |
@@ -1175,7 +1179,7 @@ podría usarlos contra los admins.
 ### 🎬 Sesión de cine (#24)
 
 En `/plex` → 🎬 **Sesión de cine** (formulario con qué veis y la hora HH:MM) convoca a un grupo a ver algo a esa hora (hora de Madrid; si ya ha pasado, es la de
-mañana). El mensaje lista quién se ha apuntado, con la hora en la de cada uno:
+mañana). Es una ventaja desde el **nivel 20**. El mensaje lista quién se ha apuntado, con la hora en la de cada uno:
 
 - **🙋 Me apunto** / **🚪 Me salgo**. Quien convoca se apunta solo.
 - **🛑 Cancelar sesión**: solo quien la convocó o un admin.
@@ -1224,9 +1228,15 @@ pulsas uno y suena; **➕ Añadir**, **🗑️ Quitar** y **📥 Llevar al panel
 todos los favoritos. Un admin puede
 desactivar los sonidos de fuera o limitarlos a roles en `/paneladmin` → 🔊 Sonidos → 🌐 De fuera.
 
-**🎁 Ventajas por nivel** (se ven en `/perfil`): respuestas del Duende al día (25 en el 10, 40 en el 20, 60 en el 30); 10
-propuestas pendientes (10); 60 y 80 favoritos (15 y 35); guardar sonidos sin aprobación (20) y frases de 400 caracteres en
-«Decir» (25). En el nivel 50, **🎨 Color de nombre** (en tu `/perfil`) elige el color de tu nombre (12 colores). Nunca quitan nada de lo que ya había.
+**🎁 Ventajas por nivel** (se ven en `/perfil` y sus escalones se cambian en `/paneladmin` → Niveles → 🎁 Ventajas):
+respuestas del Duende al día (25 en el 10, 40 en el 20, 60 en el 30); propuestas pendientes (10 en el 10); 60 y 80
+favoritos (15 y 35); guardar sonidos sin aprobación (20); frases de 400 caracteres en «Decir» (25); **4 horas en
+`/conectar`** (12) y **Guardia del Duende** (20); interés del banco +10/+20/+30 % (12, 20 y 30); descuento de tienda del 5
+y 10 % (12 y 25); apuesta máxima del casino +25 y +50 % (16 y 30); 20 y 40 % menos de espera en `/trabajar` (8 y 20); seguro
+antirrobo 25 % más barato (16); 1, 2 o 3 pedidos extra al día en Plex/Seerr (8, 16 y 25); una o dos oportunidades extra en
+sorteos y lotería (20 y 30); convocar sesión de cine (20); hasta 25 recuerdos guardados del Duende y más espacio en el
+prompt (12). En el nivel 50, **🎨 Color de nombre** (en tu `/perfil`) elige el color de tu nombre (12 colores). Nunca quitan
+nada de lo que ya había.
 
 **✨ XP:** lanzar un sonido (del panel o de MyInstants) da 15 XP, como mucho uno cada 5 s, si hay otra persona en tu canal de
 voz; quien subió el sonido gana 5 XP cuando lo usa otra persona. Cuenta además en el pase (🔊 Sonidos, 4 puntos, tope 200
@@ -1239,13 +1249,18 @@ ni una conversación. Un sonido con 🔒 solo lo pueden usar los roles que le pu
 admin. En el **horario de silencio** (o con los sonidos apagados) no suena nada y se avisa.
 
 La respuesta de `/conectar` trae **+30 min**, **+2 h** (se suman a lo que quede), **🔌 Salir** y **🔊 Sonidos** (publica el
-panel en el canal).
+panel en el canal). Cinco minutos antes de que caduque la estancia, si hay gente en el canal de voz, el bot avisa en el
+canal donde se pidió `/conectar` con un botón **+2 h**; es un solo aviso por caducidad y no sale en modo guardia ni con el
+canal vacío (#650).
 
 `/conectar` hace que el bot **entre a un canal de voz y se quede 30 minutos**, para que `/sonidos` suene sin entrar y salir
-cada vez. Elige el canal con la opción *canal* (por defecto, el tuyo). Sin canal, si ya está conectado, se sale. Si Discord
-lo echa, se olvida. No se sale a mitad de un sonido ni de una conversación con el Duende: espera a que acaben. No
-sustituye a la conexión mientras suena algo. Una sola conexión por servidor. Si el bot está **de guardia** (`/duende` →
-🛡️ Guardia), `/conectar` no hace nada y lo avisa: ni la sustituye, ni la renueva, ni la cierra.
+cada vez. Elige el canal con la opción *canal* (por defecto, el tuyo). Las duraciones son 15, 30, 60 y 120 minutos, y
+**4 horas desde el nivel 12** (ventaja #797). Sin canal, si ya está conectado, se sale. Si Discord lo echa, se olvida. No se
+sale a mitad de un sonido ni de una conversación con el Duende: espera a que acaben. Si al caducar queda **gente** en el
+canal (los bots no cuentan), el bot se queda y vuelve a mirar cada minuto; sale cuando el canal se queda vacío, y también
+sobrevive a que se borre el canal o lo expulsen (#651). No sustituye a la conexión mientras suena algo. Una sola conexión
+por servidor. Si el bot está **de guardia** (`/duende` → 🛡️ Guardia), `/conectar` no hace nada y lo avisa: ni la
+sustituye, ni la renueva, ni la cierra.
 
 **Los sonidos los sube y los borra un admin en `/paneladmin` → 🔊 Sonidos**: un formulario con el nombre (hasta 32 caracteres,
 único en el servidor) y el archivo (mp3, ogg o wav, hasta 1 MB). Borrar es elegirlo en un menú. **✏️ Editar** permite

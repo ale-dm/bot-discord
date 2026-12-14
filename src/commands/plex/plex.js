@@ -31,6 +31,7 @@ const ruleta = require("../../paneles/plexAcciones/ruleta");
 const listas = require("../../paneles/plexAcciones/listas");
 const seerrClient = require("../../services/seerrClient");
 const perfilPaneles = require("../../paneles/perfil");
+const ventajas = require("../../systems/ventajas");
 const { efimero } = require("../../discord/respuestas");
 const { tienePermiso } = require("../../core/permisos");
 
@@ -107,7 +108,13 @@ module.exports = {
         // 🎬 Sesión de cine: el mensaje de la sesión (público) con sus botones.
         if (id.startsWith("cine_")) return handleCineBoton(interaction, id);
 
-        if (id === "plex_cine") return interaction.showModal(formularioCine());
+        if (id === "plex_cine") {
+            if (!ventajas.tiene(guildId, userId, "cine")) {
+                const nivel = ventajas.nivelMinimo(guildId, "cine");
+                return interaction.reply(efimero(`🔒 Convocar una sesión de cine es una ventaja desde el nivel ${nivel}.`));
+            }
+            return interaction.showModal(formularioCine());
+        }
 
         if (id === "plex_para_ti") {
             await interaction.deferReply({ flags: MessageFlags.Ephemeral });
@@ -188,6 +195,10 @@ module.exports = {
         if (interaction.customId.startsWith("plex_modal_lista_")) return listas.handleModal(interaction);
         if (interaction.customId === "plex_modal_quiero") return buscarParaQuieroVer(interaction);
         if (interaction.customId !== "plex_modal_cine") return;
+        if (!ventajas.tiene(interaction.guildId, interaction.user.id, "cine")) {
+            const nivel = ventajas.nivelMinimo(interaction.guildId, "cine");
+            return interaction.reply(efimero(`🔒 Convocar una sesión de cine es una ventaja desde el nivel ${nivel}.`));
+        }
         const peli = interaction.fields.getTextInputValue("peli").trim();
         const hora = interaction.fields.getStringSelectValues("hora", true)[0];
         const minuto = interaction.fields.getStringSelectValues("minuto", true)[0];

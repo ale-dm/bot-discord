@@ -986,3 +986,29 @@ actualizar el `.env` de Portainer.
 
 - [ ] Sin el nivel 50 dice desde cuál se desbloquea.
 - [ ] Con el nivel, el nombre cambia de color; elegir otro quita el anterior y «Quitar mi color» lo retira.
+
+## T-47 Probar en Discord /conectar: aviso, gente y ventajas (#650, #651, #797)
+
+- [ ] Con el bot en un canal, 5 minutos antes de caducar avisa en el canal donde se pidió `/conectar` con el botón **+2 h**; el botón alarga la estancia y no se repite el mismo aviso.
+- [ ] Con el canal vacío no avisa y sale al caducar.
+- [ ] Con una persona en el canal al caducar, el bot no sale; sale solo cuando el canal se queda vacío.
+- [ ] Con solo bots en el canal, sale al caducar.
+- [ ] En modo guardia no avisa ni caduca.
+- [ ] Sin el nivel 12, `/conectar minutos:240` dice que es una ventaja desde el nivel 12; con el nivel 12, conecta 4 horas.
+- [ ] Sin el nivel 20, `/duende` → 🛡️ Guardia dice que es una ventaja del nivel 20; con el nivel 20, funciona y una guardia ya existente se puede dejar.
+
+## T-48 Probar en Discord las ventajas por nivel y el panel admin
+
+- [ ] `/paneladmin` → Niveles → 🎁 Ventajas lista todas las ventajas con sus escalones; elegir una abre el formulario con
+      los valores actuales y guardar `12:180, 20:300` cambia `/perfil`; dejarlo vacío vuelve a los de por defecto; un valor
+      inválido (por ejemplo `20:300, 10:180`) se rechaza sin tocar nada; queda fila en 🧾 Auditoría.
+- [ ] Con el nivel 12, el depósito a plazo y `/perfil` → Economía muestran más interés; con el 25, la confirmación de
+      `/tienda` enseña el precio rebajado y cobra menos.
+- [ ] Con el nivel 16/30, el casino deja apostar por encima del tope del servidor (+25/+50 %) y el seguro antirrobo cuesta
+      un 25 % menos desde el 16.
+- [ ] Con el nivel 8/20, `/trabajar` espera menos (20/40 %); el aviso de espera y el siguiente uso lo respetan.
+- [ ] Con el nivel 8/16/25 se pueden pedir 1/2/3 peticiones más al día en Seerr/Plex (probando ambos caminos).
+- [ ] Sin el nivel 20, `/plex` → 🎬 Sesión de cine dice desde qué nivel se desbloquea; con el nivel 20 abre el formulario.
+- [ ] Con el nivel 20/30, `/loteria` deja comprar 1/2 boletos más y un sorteo con pocos participantes favorece a quien
+      tiene la ventaja.
+- [ ] Con el nivel 12, `/duende` → 🧠 Recuerdos deja guardar más de 15 notas y el Duende las tiene en cuenta.

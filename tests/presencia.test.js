@@ -17,7 +17,9 @@ const canal = (id = "c1", permisos = true) => ({
     name: `Canal ${id}`,
     guild: { id: G, voiceAdapterCreator: () => {}, members: { me: {} } },
     permissionsFor: () => (permisos ? { has: () => true } : null),
+    members: new Map(),
 });
+const persona = (id, bot = false) => [id, { id, user: { id, bot } }];
 function conexion() {
     const c = new EventEmitter();
     c.subscribe = jest.fn();
@@ -124,8 +126,8 @@ describe("no se corta un sonido a mitad", () => {
     });
 });
 
-test("las duraciones que se pueden elegir son 15, 30, 60 y 120 minutos", () => {
-    expect(presencia.DURACIONES).toEqual([15, 30, 60, 120]);
+test("las duraciones que se pueden elegir son 15, 30, 60, 120 y 240 minutos", () => {
+    expect(presencia.DURACIONES).toEqual([15, 30, 60, 120, 240]);
 });
 
 test("con minutos: 120 se queda dos horas", async () => {
@@ -174,4 +176,113 @@ test("al caducar espera mientras un /tts está hablando", async () => {
     ocupado.tts = false;
     jest.advanceTimersByTime(10 * 1000 + 1);
     expect(c.destroy).toHaveBeenCalled();
+});
+
+describe("#651: no salir mientras quede gente en el canal", () => {
+    test("al caducar con una persona dentro se queda y sale cuando el canal se vacía", async () => {
+        jest.useFakeTimers();
+        const c = conexion();
+        const ch = canal("c1");
+        ch.members.set(...persona("u1"));
+        await presencia.conectar(ch, { deps: deps(c) });
+        jest.advanceTimersByTime(30 * 60 * 1000);
+        expect(c.destroy).not.toHaveBeenCalled();
+        jest.advanceTimersByTime(presencia.REVISION_CON_GENTE_MS);
+        expect(c.destroy).not.toHaveBeenCalled();
+        ch.members.clear();
+        jest.advanceTimersByTime(presencia.REVISION_CON_GENTE_MS);
+        expect(c.destroy).toHaveBeenCalled();
+        expect(presencia.actual(G)).toBeNull();
+    });
+
+    test("los bots no cuentan como gente", async () => {
+        jest.useFakeTimers();
+        const c = conexion();
+        const ch = canal("c1");
+        ch.members.set(...persona("bot1", true));
+        await presencia.conectar(ch, { deps: deps(c) });
+        jest.advanceTimersByTime(30 * 60 * 1000);
+        expect(c.destroy).toHaveBeenCalled();
+    });
+
+    test("un canal borrado no rompe la salida: se sale y se limpia la presencia", async () => {
+        jest.useFakeTimers();
+        const c = conexion();
+        const ch = canal("c1");
+        ch.members.set(...persona("u1"));
+        await presencia.conectar(ch, { deps: deps(c) });
+        ch.deleted = true;
+        jest.advanceTimersByTime(30 * 60 * 1000);
+        expect(c.destroy).toHaveBeenCalled();
+        expect(presencia.actual(G)).toBeNull();
+    });
+
+    test("si me expulsan del canal, la presencia se limpia y no queda ningún temporizador suelto", async () => {
+        jest.useFakeTimers();
+        const c = conexion();
+        const ch = canal("c1");
+        ch.members.set(...persona("u1"));
+        const avisar = jest.fn();
+        await presencia.conectar(ch, { deps: deps(c), alAvisar: avisar });
+        c.emit("destroyed");
+        expect(presencia.actual(G)).toBeNull();
+        expect(() => jest.advanceTimersByTime(40 * 60 * 1000)).not.toThrow();
+        expect(avisar).not.toHaveBeenCalled();
+    });
+});
+
+describe("#650: aviso antes de salir con botón +2 h", () => {
+    test("avisa una sola vez 5 minutos antes si hay gente en el canal", async () => {
+        jest.useFakeTimers();
+        const c = conexion();
+        const ch = canal("c1");
+        ch.members.set(...persona("u1"));
+        const avisar = jest.fn();
+        await presencia.conectar(ch, { deps: deps(c), alAvisar: avisar });
+        jest.advanceTimersByTime((30 - presencia.AVISO_MINUTOS) * 60 * 1000 - 1);
+        expect(avisar).not.toHaveBeenCalled();
+        jest.advanceTimersByTime(1);
+        expect(avisar).toHaveBeenCalledTimes(1);
+        expect(avisar.mock.calls[0][0]).toMatchObject({ canalNombre: "Canal c1", minutos: presencia.AVISO_MINUTOS });
+        // Aunque siga la gente y se revise varias veces, no repite el aviso.
+        jest.advanceTimersByTime(10 * 60 * 1000);
+        expect(avisar).toHaveBeenCalledTimes(1);
+        expect(c.destroy).not.toHaveBeenCalled();
+    });
+
+    test("con el canal vacío no avisa; sale al caducar", async () => {
+        jest.useFakeTimers();
+        const c = conexion();
+        const avisar = jest.fn();
+        await presencia.conectar(canal("c1"), { deps: deps(c), alAvisar: avisar });
+        jest.advanceTimersByTime(30 * 60 * 1000);
+        expect(avisar).not.toHaveBeenCalled();
+        expect(c.destroy).toHaveBeenCalled();
+    });
+
+    test("en modo guardia nunca avisa", async () => {
+        jest.useFakeTimers();
+        const c = conexion();
+        const ch = canal("c1");
+        ch.members.set(...persona("u1"));
+        const avisar = jest.fn();
+        await presencia.conectar(ch, { guardia: { porUserId: "ana" }, deps: deps(c), alAvisar: avisar });
+        jest.advanceTimersByTime(10 * 60 * 60 * 1000);
+        expect(avisar).not.toHaveBeenCalled();
+        expect(c.destroy).not.toHaveBeenCalled();
+    });
+
+    test("al renovar se vuelve a programar un aviso para la nueva caducidad", async () => {
+        jest.useFakeTimers();
+        const c = conexion();
+        const ch = canal("c1");
+        ch.members.set(...persona("u1"));
+        const avisar = jest.fn();
+        await presencia.conectar(ch, { minutos: 15, deps: deps(c), alAvisar: avisar });
+        jest.advanceTimersByTime(10 * 60 * 1000);
+        expect(avisar).toHaveBeenCalledTimes(1);
+        presencia.renovar(G, 60);
+        jest.advanceTimersByTime((60 - presencia.AVISO_MINUTOS) * 60 * 1000);
+        expect(avisar).toHaveBeenCalledTimes(2);
+    });
 });

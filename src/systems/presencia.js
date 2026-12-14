@@ -13,12 +13,17 @@ const { conErrorVigilado } = require("../core/conexionVoz");
 
 const log = createLogger("Presencia");
 const MINUTOS = 30;
-// Lo que se puede elegir con /conectar (en minutos).
-const DURACIONES = [15, 30, 60, 120];
+// Lo que se puede elegir con /conectar (en minutos). Las 4 horas son ventaja desde el nivel 12 (#797).
+const DURACIONES = [15, 30, 60, 120, 240];
 // Tras un corte (me mueven o hay un fallo de red), cuánto se espera a que la conexión se recupere sola.
 const RECONEXION_MS = 5 * 1000;
+// Unos minutos antes de que caduque la estancia se avisa con un botón para alargarla (#650).
+const AVISO_MINUTOS = 5;
+const AVISO_MS = AVISO_MINUTOS * 60 * 1000;
+// Si al caducar queda gente en el canal de voz, se vuelve a mirar más tarde (#651).
+const REVISION_CON_GENTE_MS = 60 * 1000;
 
-const presencias = new Map(); // guildId -> { conexion, canalId, canalNombre, expira, timer, guardia, alTerminar }
+const presencias = new Map(); // guildId -> { conexion, canalId, canalNombre, canalVoz, expira, timer, timerAviso, avisado, alAvisar, guardia, alTerminar }
 
 /** La presencia activa de un servidor, o null. */
 function actual(guildId) {
@@ -35,9 +40,40 @@ function avisoGuardia(p) {
     return `🛡️ Estoy de guardia en **${p.canalNombre}**. Solo quien la puso o un admin puede quitarla, desde el panel de /duende.`;
 }
 
+const listaMiembros = (miembros) => {
+    if (!miembros) return [];
+    if (Array.isArray(miembros)) return miembros;
+    if (typeof miembros.values === "function") return [...miembros.values()];
+    try {
+        return [...miembros];
+    } catch {
+        return [];
+    }
+};
+
+// ¿Hay alguna persona (no cuenta el bot) en el canal de voz? Si el canal ya no existe o falla, se trata como vacío.
+function hayPersonas(p) {
+    try {
+        const canal = p?.canalVoz;
+        if (!canal || canal.deleted) return false;
+        const cache = canal.guild?.channels?.cache;
+        if (cache && typeof cache.has === "function" && !cache.has(p.canalId)) return false;
+        return listaMiembros(canal.members).some((m) => !m?.user?.bot);
+    } catch {
+        return false;
+    }
+}
+
+function limpiarTimers(p) {
+    clearTimeout(p.timer);
+    clearTimeout(p.timerAviso);
+    p.timer = null;
+    p.timerAviso = null;
+}
+
 // La presencia se acaba: se olvida y, si es una guardia, se avisa a quien la guarda (para borrar su registro).
 function olvidar(guildId, p) {
-    clearTimeout(p.timer);
+    limpiarTimers(p);
     presencias.delete(String(guildId));
     try {
         p.alTerminar?.();
@@ -63,12 +99,34 @@ function desconectar(guildId) {
 function programarSalida(guildId, p, ms) {
     if (p.guardia) return; // La guardia no caduca.
     p.timer = setTimeout(() => {
+        if (presencias.get(String(guildId)) !== p) return;
         // No se corta nada en curso: ni una conversación, ni un sonido a mitad, ni un /tts que está hablando.
         const espera = ocupacion.esperaPendiente(guildId);
         if (espera) return programarSalida(guildId, p, espera);
+        // #651: con gente en el canal, el bot se queda y vuelve a mirar más tarde; sale cuando se queda vacío.
+        if (hayPersonas(p)) return programarSalida(guildId, p, REVISION_CON_GENTE_MS);
         desconectar(guildId);
     }, ms);
     p.timer.unref?.();
+}
+
+// #650: un solo aviso por caducidad (si hay gente en el canal), con el botón +2 h. La guardia no avisa.
+function programarAviso(guildId, p) {
+    if (p.guardia) return;
+    const ms = Math.max(0, p.expira - Date.now() - AVISO_MS);
+    p.timerAviso = setTimeout(() => {
+        if (presencias.get(String(guildId)) !== p || p.guardia || p.avisado) return;
+        p.avisado = true;
+        if (!hayPersonas(p) || !p.alAvisar) return;
+        try {
+            Promise.resolve(p.alAvisar({ canalNombre: p.canalNombre, expira: p.expira, minutos: AVISO_MINUTOS })).catch((e) =>
+                log.warn(`No pude avisar de la salida de ${p.canalNombre} (${guildId}): ${e.message}`),
+            );
+        } catch (e) {
+            log.warn(`No pude avisar de la salida de ${p.canalNombre} (${guildId}): ${e.message}`);
+        }
+    }, ms);
+    p.timerAviso.unref?.();
 }
 
 // Si Discord me echa del canal o se cierra la conexión, la presencia se olvida sola. Una guardia, además, espera un
@@ -118,10 +176,11 @@ function motivoNoEntra(canal, guardia) {
 
 /**
  * Entra al canal y se queda `minutos`. Sustituye a la presencia que hubiera en el servidor, salvo una guardia (solo otra
- * guardia la sustituye). Con `guardia: { porUserId }` se queda indefinidamente; `alTerminar` se llama cuando se acaba.
+ * guardia la sustituye). Con `guardia: { porUserId }` se queda indefinidamente; `alTerminar` se llama cuando se acaba y
+ * `alAvisar` cuando faltan unos minutos para salir (#650).
  * @returns {Promise<{ ok: boolean, motivo?: string, expira?: number|null, canal?: string }>}
  */
-async function conectar(canal, { minutos = MINUTOS, guardia = null, alTerminar = null, deps = {} } = {}) {
+async function conectar(canal, { minutos = MINUTOS, guardia = null, alTerminar = null, alAvisar = null, deps = {} } = {}) {
     const guildId = canal.guild.id;
     const motivo = motivoNoEntra(canal, guardia);
     if (motivo) return { ok: false, motivo };
@@ -149,13 +208,18 @@ async function conectar(canal, { minutos = MINUTOS, guardia = null, alTerminar =
         conexion,
         canalId: canal.id,
         canalNombre: canal.name,
+        canalVoz: canal,
         expira: guardia ? null : Date.now() + minutos * 60 * 1000,
         timer: null,
+        timerAviso: null,
+        avisado: false,
+        alAvisar,
         guardia: guardia ? { porUserId: String(guardia.porUserId), desde: guardia.desde ?? Date.now() } : null,
         alTerminar,
     };
     presencias.set(String(guildId), p);
     programarSalida(guildId, p, minutos * 60 * 1000);
+    programarAviso(guildId, p);
     vigilarConexion(guildId, p, deps);
     log.info(`Entro en ${canal.name} (${guildId}) ${guardia ? `de guardia (la pone ${guardia.porUserId})` : `por ${minutos} minutos`}`);
     return { ok: true, expira: p.expira, canal: canal.name };
@@ -170,11 +234,24 @@ function renovar(guildId, minutos = MINUTOS) {
     const p = presencias.get(String(guildId));
     if (!p) return { ok: false, motivo: "No estoy conectado." };
     if (p.guardia) return { ok: false, motivo: avisoGuardia(p) };
-    clearTimeout(p.timer);
+    limpiarTimers(p);
     p.expira = Date.now() + minutos * 60 * 1000;
+    p.avisado = false;
     programarSalida(guildId, p, minutos * 60 * 1000);
+    programarAviso(guildId, p);
     log.info(`Renuevo ${p.canalNombre} (${guildId}) por ${minutos} minutos`);
     return { ok: true, expira: p.expira, canal: p.canalNombre };
 }
 
-module.exports = { MINUTOS, DURACIONES, actual, conectar, desconectar, renovar, esDePresencia, avisoGuardia };
+module.exports = {
+    MINUTOS,
+    DURACIONES,
+    AVISO_MINUTOS,
+    REVISION_CON_GENTE_MS,
+    actual,
+    conectar,
+    desconectar,
+    renovar,
+    esDePresencia,
+    avisoGuardia,
+};

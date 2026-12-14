@@ -28,6 +28,7 @@ function fake(customId, extra = {}) {
 let id;
 beforeEach(() => {
     db.exec("DELETE FROM duende_perfiles");
+    db.prepare("DELETE FROM xp_users WHERE guildId = ?").run("g1");
     perfiles.guardarDescripcion({ discordId: "123456789012345678", username: "raul_02", nombre: "Raúl", descripcion: "x".repeat(3900) });
     for (let i = 0; i < perfiles.MAX_NOTAS; i++) perfiles.anotar({ id: "123456789012345678", username: "raul_02" }, "n".repeat(200));
     id = perfiles.perfilPorDiscordId("123456789012345678").id;
@@ -84,6 +85,29 @@ test("guardar el formulario cambia todos los campos", async () => {
         description: "Nueva descripción",
         notas: ["primera", "segunda"],
     });
+});
+
+test("editar un perfil con más de 15 notas las conserva", async () => {
+    const discordId = "123456789012345678";
+    db.prepare("INSERT OR REPLACE INTO xp_users (guildId, userId, xp, nivel, xp_total) VALUES (?, ?, 0, 12, 0)").run("g1", discordId);
+    for (let i = 0; i < 10; i++) perfiles.anotar({ id: discordId, username: "raul_02" }, `extra ${i}`, "Raúl", "g1");
+    expect(perfiles.perfilPorId(id).notas).toHaveLength(25);
+
+    const valores = {
+        nombre: "Raúl",
+        username: "raul_02",
+        discordId,
+        descripcion: "x",
+        notas: Array.from({ length: 25 }, (_, i) => `nota editada ${i}`).join("\n"),
+    };
+    const i = fake(`paneladmin_perfiles_modal_${id}`, {
+        fields: { getTextInputValue: (k) => valores[k], getSelectedUsers: () => new Map([[discordId, {}]]) },
+    });
+    await panel.handlePerfilesModal(i);
+    expect(perfiles.perfilPorId(id).notas).toHaveLength(25);
+    expect(perfiles.perfilPorId(id).notas.at(-1)).toBe("nota editada 24");
+    expect(i.respuestas[0][1].content).toContain("✅ Guardado.");
+    expect(i.respuestas[0][1].content).not.toContain("Solo se guardan");
 });
 
 test("un Discord ID inválido o de otro perfil no guarda nada", async () => {

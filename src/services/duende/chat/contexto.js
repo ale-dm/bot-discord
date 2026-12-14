@@ -62,7 +62,13 @@ async function lineaDePerfiles(interaction, userInput) {
     // muchas, solo las más relacionadas con lo que se acaba de decir en vez de
     // siempre las últimas MAX_NOTAS — así no se pierden notas antiguas que sí vienen
     // a cuento ahora. Si falla la llamada a Gemini, cae a las últimas como antes.
-    const conNotasRelevantes = async (p) => p && { ...p, notas: await perfiles.notasRelevantes(p, userInput) };
+    const conNotasRelevantes = async (p) =>
+        p && {
+            ...p,
+            notas: await perfiles.notasRelevantes(p, userInput, {
+                max: perfiles.maxNotasRelevantesDe(interaction.guildId, p.discordId),
+            }),
+        };
     const [speakerConNotas, ...mentionedConNotas] = await Promise.all([
         conNotasRelevantes(speakerProfile),
         ...mentionedProfiles.map(conNotasRelevantes),
@@ -70,8 +76,9 @@ async function lineaDePerfiles(interaction, userInput) {
 
     const perfilesDestacados = [];
     if (speakerConNotas) {
+        const limite = perfiles.maxPerfilPromptDe(interaction.guildId, interaction.user.id);
         perfilesDestacados.push(
-            `${speakerConNotas.name} (quien te habla ahora): ${truncateText(buildPersonProfileText(speakerConNotas), perfiles.MAX_PERFIL_PROMPT)}`,
+            `${speakerConNotas.name} (quien te habla ahora): ${truncateText(buildPersonProfileText(speakerConNotas), limite)}`,
         );
     }
     for (const p of mentionedConNotas) {

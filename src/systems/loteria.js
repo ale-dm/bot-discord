@@ -7,6 +7,7 @@ const db = require("../core/db");
 const dinero = require("./dinero");
 const impuestos = require("./impuestos");
 const guildSettings = require("./guildSettings");
+const ventajas = require("./ventajas");
 const { momentoMadrid, sumarDias, diaSemana, desfaseMadrid } = require("../core/zonaMadrid");
 const { fmtNumero } = require("../core/formato");
 
@@ -17,6 +18,12 @@ const APORTACION_PCT = 10;
 const APORTACION_MAX = 100_000;
 
 const error = (motivo) => ({ ok: false, motivo });
+
+/** Tope de boletos de esa persona: el del servidor más la participación extra de su nivel (#808). */
+function maxBoletosDe(guildId, userId) {
+    const { maxBoletos } = ajustes(guildId);
+    return maxBoletos + (guildId && userId ? ventajas.valor(guildId, userId, "sorteos", 0) : 0);
+}
 
 /** Precio del boleto, tope por persona y canal de los anuncios. */
 function ajustes(guildId) {
@@ -88,7 +95,8 @@ const boletosDe = (sorteoId, userId) =>
 function comprar({ guildId, userId, numeros = null, azar = Math.random, ahora = Date.now() }) {
     const sorteo = abierto(guildId, ahora);
     if (sorteo.sorteo_en <= ahora) return error("El sorteo está a punto de celebrarse: espera al siguiente.");
-    const { precio, maxBoletos } = ajustes(guildId);
+    const { precio } = ajustes(guildId);
+    const maxBoletos = maxBoletosDe(guildId, userId);
     const elegidos = numeros ? leerNumeros(numeros.join ? numeros.join(" ") : numeros) : alAzar(azar);
     if (!elegidos) return error(`Elige ${NUMEROS} números distintos del 1 al ${MAX_NUMERO}.`);
     const ok = db.transaction(() => {
@@ -163,6 +171,7 @@ module.exports = {
     APORTACION_PCT,
     APORTACION_MAX,
     ajustes,
+    maxBoletosDe,
     proximoSorteo,
     leerNumeros,
     alAzar,

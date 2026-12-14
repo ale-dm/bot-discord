@@ -315,7 +315,9 @@ el modelo, siempre sale del contexto real de Discord) extendido a
 - **Límite diario por quien pide, no por a quién se atribuye**
   (`guildSettings.checkAndConsumeLimit`, scope `seerr_request`, clave
   `ctx.userId`): por defecto 5 peticiones/día, configurable en el panel
-  admin. Deliberado: protege contra que una sola persona spamee peticiones
+  admin (0 = sin límite). Los niveles 8, 16 y 25 suman 1, 2 o 3 peticiones
+  extra al día (`ventajas.seerr`, #806); si el límite del servidor es 0,
+  sigue siendo sin límite y no se suma nada. Deliberado: protege contra que una sola persona spamee peticiones
   aunque las reparta "en nombre de" varios amigos distintos — el límite es
   de quien manda el mensaje, no de a quién se le atribuye.
 - **Se puede pedir para otra persona, con resolución de nombre real**:
