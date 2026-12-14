@@ -83,10 +83,10 @@ test("borrar quita la fila y el fichero", async () => {
 });
 
 describe("el panel", () => {
-    test("sin sonidos, lo dice y solo deja las opciones", () => {
+    test("sin sonidos, lo dice y solo deja añadir", () => {
         const p = pantallaSonidos(G, 0);
         expect(p.embeds[0].data.description).toMatch(/Todavía no hay sonidos/);
-        expect(p.components.flatMap((f) => f.components.map((b) => b.data.custom_id))).toEqual(["sonido_opciones"]);
+        expect(p.components.flatMap((f) => f.components.map((b) => b.data.custom_id))).toEqual(["sonido_fila|otros|0||usados"]);
     });
 
     test("veinte sonidos por página, con páginas al pasar de veinte", async () => {
@@ -98,13 +98,13 @@ describe("el panel", () => {
         const primera = pantallaSonidos(G, 0);
         const botonesPrimera = primera.components.flatMap((f) => f.components).filter((b) => b.data.custom_id.startsWith("sonido_play_"));
         expect(botonesPrimera).toHaveLength(20);
-        // La última fila: opciones, parar, el siguiente orden y las dos flechas.
+        // La última fila: opciones, otros sonidos, parar, la página (un solo botón que rota) y uno al azar.
         expect(primera.components.at(-1).components.map((b) => b.data.custom_id)).toEqual([
-            "sonido_opciones",
+            "sonido_fila|opciones|0||usados",
+            "sonido_fila|otros|0||usados",
             "sonido_parar",
-            "sonido_orden|nombre|",
-            "sonido_pagina_-1",
             "sonido_pagina_1",
+            "sonido_azar",
         ]);
         const segunda = pantallaSonidos(G, 1);
         expect(segunda.components.flatMap((f) => f.components).filter((b) => b.data.custom_id.startsWith("sonido_play_"))).toHaveLength(2);

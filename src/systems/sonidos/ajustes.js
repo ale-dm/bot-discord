@@ -1,6 +1,7 @@
 // Lo que cada sonido lleva además del nombre y el archivo: categoría (#325), volumen (#328), roles que lo pueden usar (#329) y
 // cuántas veces ha sonado (#297). Todo por servidor y sin Discord: los roles se comparan con los de un miembro que se pasa.
 const db = require("../../core/db");
+const { avisar } = require("./cambios");
 
 const CATEGORIA_MAX = 24;
 const VOLUMEN_MIN = 25;
@@ -20,7 +21,9 @@ function normalizarCategoria(texto) {
 function fijarCategoria(guildId, id, texto) {
     const categoria = normalizarCategoria(texto);
     const r = db.prepare("UPDATE sonidos SET categoria = ? WHERE guildId = ? AND id = ?").run(categoria, String(guildId), Number(id));
-    return r.changes ? { ok: true, categoria } : { ok: false, motivo: "Ese sonido ya no existe." };
+    if (!r.changes) return { ok: false, motivo: "Ese sonido ya no existe." };
+    avisar(guildId);
+    return { ok: true, categoria };
 }
 
 /** Las categorías que hay en el servidor, por nombre (sin la de «sin categoría»). */
@@ -58,6 +61,8 @@ function fijarRoles(sonidoId, roleIds) {
         db.prepare("DELETE FROM sonido_roles WHERE sonidoId = ?").run(Number(sonidoId));
         for (const rol of new Set(roleIds.map(String))) poner.run(Number(sonidoId), rol);
     })();
+    const guildId = db.prepare("SELECT guildId FROM sonidos WHERE id = ?").get(Number(sonidoId))?.guildId;
+    if (guildId) avisar(guildId);
 }
 
 /** Los ids de los sonidos del servidor que tienen roles asignados (para marcarlos con 🔒 en el panel). */
