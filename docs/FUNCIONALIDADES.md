@@ -1200,13 +1200,16 @@ cine sí se publican en el canal, para que la gente se apunte).
 toque en un canal de voz: si el bot **ya está en un canal** (con `/conectar`), suena ahí; si no, **entra al canal de quien
 pulsa, lo toca y se sale**. No entra si hay una conversación de voz con el Duende en marcha. **Varios sonidos suenan a la
 vez** (hasta 5; el sexto quita el más antiguo), sin cola ni espera entre pulsaciones, como en el panel de Discord. Pulsar uno
-que ya suena **lo empieza de cero**. De 15 en 15 por página (10 si hay categorías), sin tope de sonidos.
-Los **más usados van primero**; el orden se recalcula una vez por semana y lo subido entretanto va al final. El sonido suena **entero** (hasta 4 minutos
+que ya suena **lo empieza de cero**. De 20 en 20 por página (15 si hay categorías), sin tope de sonidos.
+Por defecto los **más usados van primero**; ese orden se recalcula una vez por semana y lo subido entretanto va al final. El sonido suena **entero** (hasta 4 minutos
 como tope, por si el reproductor se atasca). Si suena bien, el bot **no contesta nada**: solo hay mensaje, privado, si no se
 puede tocar. El panel enseña **Último**: qué ha sonado y
 quién lo puso (se edita el panel pulsado, como mucho una vez cada 3 segundos).
 
-Debajo de los sonidos: **🔍 Buscar** (por nombre), un menú de **categorías**, **⏹️ Parar** y **🏆 Más usados**, y en la última fila **🎲 Aleatorio**, **🚪 Mi entrada** y **➕ Proponer un sonido**.
+Debajo de los sonidos hay un menú de **categorías** (si las hay) y una fila con **⚙️ Opciones**, **⏹️ Parar**, el botón de
+**orden** y las páginas. ⚙️ Opciones abre un mensaje privado con **🎲 Aleatorio**, **🚪 Mi entrada**, **🏆 Más usados** y
+**➕ Proponer un sonido**. El botón de orden va en ciclo (fecha, uso, nombre), dice a cuál pasa y el pie del panel dice cuál
+está puesto; lo cambia para todos los que ven ese panel.
 ⏹️ corta todo lo que suena; lo pueden usar los admins y quien esté en el canal de voz del bot. No corta un `/tts`
 ni una conversación. Un sonido con 🔒 solo lo pueden usar los roles que le puso el
 admin. En el **horario de silencio** (o con los sonidos apagados) no suena nada y se avisa.
@@ -1226,12 +1229,12 @@ suenan si el bot está en un canal por `/conectar`.
 
 `/conectar sonido:<nombre>` toca ese sonido una vez, al entrar.
 
-**🚪 Sonido de entrada** (#636): en `/sonidos` → 🚪 Mi entrada, cada uno elige el suyo (o lo quita). Suena un
+**🚪 Sonido de entrada** (#636): en `/sonidos` → ⚙️ Opciones → 🚪 Mi entrada, cada uno elige el suyo (o lo quita). Suena un
 segundo después de entrar (o de moverse) al canal en el que **ya está el bot** (`/conectar` o guardia); el bot no entra por
 esto. Como mucho uno cada 5 minutos por persona, con el horario de silencio, los roles del sonido, y
 sin contar para «Más usados». Migración 102.
 
-**➕ Proponer un sonido** (#637): en `/sonidos` → ➕ Proponer un sonido, quien quiera sube uno (nombre y archivo, con los mismos
+**➕ Proponer un sonido** (#637): en `/sonidos` → ⚙️ Opciones → ➕ Proponer un sonido, quien quiera sube uno (nombre y archivo, con los mismos
 límites; 3 pendientes por persona y 25 en el servidor). No sale en el panel hasta que un admin lo aprueba en
 `/paneladmin` → 🔊 Sonidos → 📥 Propuestas, donde puede 👂 escucharlo (se adjunta el archivo, sin sonar en ningún canal),
 ✅ aprobarlo o ❌ rechazarlo. Quien lo propuso recibe el resultado por DM. Migración 103.

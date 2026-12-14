@@ -1,4 +1,4 @@
-// 🔊 Lo personal de /sonidos (solo lo ve quien pulsa): el ranking, la elección del sonido de entrada (#636) y proponer (#637).
+// 🔊 Lo personal de /sonidos (solo lo ve quien pulsa): las opciones, la elección del sonido de entrada (#636) y proponer (#637).
 const {
     ActionRowBuilder,
     ButtonBuilder,
@@ -16,9 +16,26 @@ const ajustes = require("../systems/sonidos/ajustes");
 const entrada = require("../systems/sonidos/entrada");
 const { paginaDeLista, filaPaginas } = require("./menuPaginado");
 
-/** El mensaje privado de «🏆 Más usados». */
-function menuMas(guildId) {
-    return { content: `🏆 **Los sonidos más usados**\n${ajustes.textoRanking(guildId)}`, flags: MessageFlags.Ephemeral };
+/**
+ * El mensaje privado de «⚙️ Opciones»: lo que es de cada persona. Sin sonidos en el servidor solo se puede proponer.
+ * `conRanking` enseña además los más usados (#297).
+ */
+function menuOpciones(guildId, { conRanking = false } = {}) {
+    const boton = (id, texto, estilo = ButtonStyle.Secondary) => new ButtonBuilder().setCustomId(id).setLabel(texto).setStyle(estilo);
+    const proponer = boton("sonido_proponer", "➕ Proponer un sonido");
+    const botones = sonidos.listar(guildId).length
+        ? [
+              boton("sonido_azar", "🎲 Aleatorio", ButtonStyle.Success),
+              boton("sonido_entrada", "🚪 Mi entrada", ButtonStyle.Primary),
+              boton("sonido_ranking", "🏆 Más usados"),
+              proponer,
+          ]
+        : [proponer];
+    return {
+        content: conRanking ? `🏆 **Los sonidos más usados**\n${ajustes.textoRanking(guildId)}` : "⚙️ **Opciones de sonidos**",
+        components: [new ActionRowBuilder().addComponents(...botones)],
+        flags: MessageFlags.Ephemeral,
+    };
 }
 
 /** El menú para elegir el sonido de entrada, solo con los que esa persona puede usar. */
@@ -65,4 +82,4 @@ function modalProponer() {
         );
 }
 
-module.exports = { menuMas, pantallaEntrada, modalProponer };
+module.exports = { menuOpciones, pantallaEntrada, modalProponer };
