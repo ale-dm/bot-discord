@@ -8,6 +8,7 @@ const cooldown = require("../../systems/sonidos/cooldown");
 const { pantallaSonidos, modalBuscar, limpiarBusqueda, TODAS } = require("../../paneles/sonidos");
 const { menuMas, pantallaEntrada, modalProponer } = require("../../paneles/sonidosExtras");
 const propuestas = require("../../systems/sonidos/propuestas");
+const ultimo = require("../../paneles/sonidoUltimo");
 const entrada = require("../../systems/sonidos/entrada");
 const { efimero } = require("../../discord/respuestas");
 const { esAdmin } = require("../../core/permisos");
@@ -42,6 +43,7 @@ async function pedirSonido(interaction, sonido) {
         },
         alEmpezar: async () => {
             anotar();
+            ultimo.anunciar(interaction, sonido);
             const aviso = await enCola;
             if (aviso) await interaction.deleteReply(aviso).catch(() => {});
         },

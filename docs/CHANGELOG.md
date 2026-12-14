@@ -2,6 +2,10 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-14 (🕘 El panel dice cuál fue el último, #644)
+
+- El panel enseña qué sonido sonó por última vez y quién lo puso, sin mensajes nuevos ni menciones.
+
 ## 2026-12-14 (📶 El panel ordena por uso, #640)
 
 - Los sonidos más usados salen primero. El orden se recalcula una vez por semana (desde el lunes, hora de Madrid) y lo

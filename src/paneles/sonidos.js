@@ -14,6 +14,7 @@ const {
 const sonidos = require("../systems/sonidos");
 const ajustes = require("../systems/sonidos/ajustes");
 const orden = require("../systems/sonidos/orden");
+const ultimo = require("./sonidoUltimo");
 const { trozos } = require("./filas");
 
 const POR_PAGINA = 20;
@@ -105,6 +106,9 @@ function pantallaSonidos(guildId, pagina = 0, filtro = {}) {
         const filtroTexto = textoFiltro(f);
         embed.setFooter({ text: `Página ${p + 1} de ${paginas} · ${lista.length} sonidos${filtroTexto ? ` · ${filtroTexto}` : ""}` });
     }
+
+    const anterior = ultimo.campo(guildId);
+    if (anterior) embed.addFields(anterior);
 
     const restringidos = ajustes.conRestriccion(guildId);
     const botones = lista.slice(p * porPagina, (p + 1) * porPagina).map((s) =>
