@@ -19,6 +19,7 @@ const SECCIONES = {
             "`/imagen descripcion [imagen1..5] [estilo]` — genera o edita imágenes (con 🔁 Otra versión; el Duende también dibuja si se lo pides en el chat). `/imagenes` lista las tuyas.",
             "`/resumen [mensajes]` — el Duende te resume lo que se ha hablado en el canal.",
             "`/bola8 pregunta` — la bola 8 mágica.",
+            "`/color color` — el color de tu nombre, desde el nivel 50.",
         ],
     },
     voz: {
