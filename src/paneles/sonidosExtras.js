@@ -1,10 +1,9 @@
-// 🔊 Lo personal de /sonidos (solo lo ve quien pulsa): las opciones, la elección del sonido de entrada (#636) y proponer (#637).
+// 🔊 Lo de cada persona en /sonidos: la elección del sonido de entrada (#636) y los formularios de proponer (#637) y decir (#753).
 const {
     ActionRowBuilder,
     ButtonBuilder,
     ButtonStyle,
     StringSelectMenuBuilder,
-    MessageFlags,
     ModalBuilder,
     TextInputBuilder,
     TextInputStyle,
@@ -17,30 +16,6 @@ const sonidos = require("../systems/sonidos");
 const ajustes = require("../systems/sonidos/ajustes");
 const entrada = require("../systems/sonidos/entrada");
 const { paginaDeLista, filaPaginas } = require("./menuPaginado");
-
-/**
- * El mensaje privado de «⚙️ Opciones»: lo que es de cada persona. Sin sonidos en el servidor solo se puede proponer.
- * `conRanking` enseña además los más usados (#297).
- */
-function menuOpciones(guildId, { conRanking = false } = {}) {
-    const boton = (id, texto, estilo = ButtonStyle.Secondary) => new ButtonBuilder().setCustomId(id).setLabel(texto).setStyle(estilo);
-    const proponer = boton("sonido_proponer", "➕ Proponer un sonido");
-    const decir = boton("sonido_decir", "🗣️ Decir algo");
-    const botones = sonidos.listar(guildId).length
-        ? [
-              boton("sonido_azar", "🎲 Aleatorio", ButtonStyle.Success),
-              boton("sonido_entrada", "🚪 Mi entrada", ButtonStyle.Primary),
-              boton("sonido_ranking", "🏆 Más usados"),
-              proponer,
-              decir,
-          ]
-        : [proponer, decir];
-    return {
-        content: conRanking ? `🏆 **Los sonidos más usados**\n${ajustes.textoRanking(guildId)}` : "⚙️ **Opciones de sonidos**",
-        components: [new ActionRowBuilder().addComponents(...botones)],
-        flags: MessageFlags.Ephemeral,
-    };
-}
 
 /** El menú para elegir el sonido de entrada, solo con los que esa persona puede usar. */
 function pantallaEntrada(guildId, miembro, pagina = 0) {
@@ -69,14 +44,14 @@ function pantallaEntrada(guildId, miembro, pagina = 0) {
     return { content, components };
 }
 
-/** El formulario de «Decir algo» (#753): la frase y la voz, con la del servidor marcada. */
-function modalDecir(vozActual) {
+/** El formulario de «Decir» (#753): la frase y la voz, con la del servidor marcada. `estado` es la vista del panel. */
+function modalDecir(vozActual, estado = "") {
     const actual = vozEdge(vozActual);
     const voces = new StringSelectMenuBuilder()
         .setCustomId("voz")
         .addOptions(VOCES_EDGE.map((v) => ({ label: `${v.nombre} — ${v.detalle}`, value: v.id, default: v.id === actual })));
     return new ModalBuilder()
-        .setCustomId("sonido_modal_decir")
+        .setCustomId(`sonido_modal_decir${estado}`)
         .setTitle("🗣️ Decir algo")
         .addLabelComponents(
             new LabelBuilder()
@@ -105,4 +80,4 @@ function modalProponer() {
         );
 }
 
-module.exports = { menuOpciones, pantallaEntrada, modalProponer, modalDecir };
+module.exports = { pantallaEntrada, modalProponer, modalDecir };

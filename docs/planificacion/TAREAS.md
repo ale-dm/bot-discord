@@ -926,7 +926,7 @@ actualizar el `.env` de Portainer.
 
 ## T-38 Probar en Discord las propuestas de sonidos
 
-- [ ] Con una cuenta sin admin: `/sonidos` → ⚙️ Opciones → ➕ Proponer un sonido, con un mp3.
+- [ ] Con una cuenta sin admin: `/sonidos` → ➕ Otros sonidos → 📁 Proponer archivo, con un mp3.
 - [ ] `/paneladmin` → 🔊 Sonidos → 📥 Propuestas: 👂 escucharlo, ✅ aprobarlo y ver que sale en `/sonidos`.
 - [ ] Proponer otro y ❌ rechazarlo. En los dos casos llega el DM.
 
@@ -945,4 +945,11 @@ actualizar el `.env` de Portainer.
 - [ ] Cambiar de página conserva el orden.
 - [ ] Al pulsar un sonido su botón se pone azul y sale en «Sonando ahora»; al acabar o al parar vuelve a gris.
 - [ ] Con dos a la vez se marcan los dos.
-- [ ] ⚙️ Opciones → 🗣️ Decir algo: se oye la frase, también encima de un sonido, y ⏹️ la corta.
+- [ ] ➕ Otros sonidos → 🗣️ Decir: se oye la frase, también encima de un sonido, y ⏹️ la corta.
+
+## T-41 Probar en Discord la fila de controles y el panel por canal
+
+- [ ] ⚙️ Opciones y ➕ Otros sonidos cambian solo la fila de abajo; los sonidos siguen funcionando y ↩️ vuelve.
+- [ ] Con más de una página, el botón «1/2 ▸» va rotando.
+- [ ] Lanzar /sonidos dos veces en un canal: el primer panel desaparece.
+- [ ] Subir o renombrar un sonido: el panel se actualiza solo, también tras reiniciar el bot.

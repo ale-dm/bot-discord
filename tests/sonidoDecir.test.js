@@ -2,7 +2,8 @@ const fs = require("fs");
 const { decir, MAX_FRASE } = require("../src/systems/sonidos/decir");
 const sonidos = require("../src/systems/sonidos");
 const sonidosCmd = require("../src/commands/voz/sonidos");
-const { menuOpciones, modalDecir } = require("../src/paneles/sonidosExtras");
+const { modalDecir } = require("../src/paneles/sonidosExtras");
+const { pantallaSonidos } = require("../src/paneles/sonidos");
 
 const G = "guild-decir";
 
@@ -41,9 +42,11 @@ describe("decir una frase desde el panel (#753)", () => {
         expect(r.motivo).toMatch(/apagados/);
     });
 
-    test("⚙️ Opciones ofrece decir una frase, y el formulario trae la voz del servidor marcada", () => {
-        const botones = menuOpciones(G).components[0].components.map((b) => b.data.custom_id);
-        expect(botones).toContain("sonido_decir");
+    test("➕ Otros sonidos ofrece decir una frase, y el formulario trae la voz del servidor marcada", () => {
+        const botones = pantallaSonidos(G, 0, { fila: "otros" })
+            .components.at(-1)
+            .components.map((b) => b.data.custom_id);
+        expect(botones).toContain("sonido_decir|0||usados");
         const [texto, voz] = modalDecir("es-MX-JorgeNeural").toJSON().components;
         expect(texto.component.max_length).toBe(MAX_FRASE);
         expect(voz.component.options.find((o) => o.default).value).toBe("es-MX-JorgeNeural");

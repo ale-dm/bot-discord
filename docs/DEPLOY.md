@@ -404,6 +404,10 @@ La tabla `sonido_propuestas` se crea sola; los ficheros pendientes van en `data/
 
 Añade `sonidos.orden` y la tabla `sonido_orden`. No hay variables nuevas.
 
+### Panel de sonidos por canal (migración 105, 2026-12-14)
+
+La tabla `sonido_paneles` se crea sola. No hay variables nuevas.
+
 ## Probar la imagen en local
 
     docker compose -f deploy/docker-compose.local.yml up --build

@@ -125,6 +125,8 @@ client.once("clientReady", async () => {
     programarTareas(client);
     latencias.iniciarLog();
     latencias.iniciarBloqueos();
+    // 🔊 Los paneles de sonidos publicados se repintan cuando cambian los sonidos (#766).
+    require("./paneles/sonidoPaneles").conectar(client);
     // 🛡️ Las guardias de voz (#553) vuelven a su canal tras un reinicio; si el canal ya no está, se descartan.
     runJob("Guardias de voz (arranque)", () => require("./systems/guardia").recuperarAlArrancar(client));
     // 📅 Recordatorios del calendario (#540), cada minuto.

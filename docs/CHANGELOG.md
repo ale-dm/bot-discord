@@ -2,6 +2,12 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-14 (🎛️ Fila de controles nueva y un panel por canal, #766 y #648)
+
+- Solo cambia la fila de abajo: ⚙️ Opciones y ➕ Otros sonidos la sustituyen sin mensajes nuevos, y ↩️ vuelve. La
+  página es un solo botón que rota.
+- Un panel por canal (el anterior se borra) que se repinta solo al cambiar los sonidos. Migración 105.
+
 ## 2026-12-14 (🗣️ Decir algo desde el panel de sonidos, #753)
 
 - ⚙️ Opciones → 🗣️ Decir algo: escribes una frase, eliges voz y suena junto a los sonidos.

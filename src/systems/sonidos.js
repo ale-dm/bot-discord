@@ -11,6 +11,7 @@ const guildSettings = require("./guildSettings");
 const ajustes = require("./sonidos/ajustes");
 const { MAX_BYTES, descargar } = require("./sonidos/descarga");
 const { carpetaRaiz } = require("./sonidos/carpeta");
+const { avisar } = require("./sonidos/cambios");
 const { silencioAhora, avisoSilencio } = require("./sonidos/silencio");
 const reproduccion = require("./sonidos/reproduccion");
 
@@ -80,6 +81,7 @@ function insertar(guildId, { nombre, ext, datos, userId }) {
     }
     db.prepare("UPDATE sonidos SET archivo = ? WHERE id = ?").run(nombreFichero, lastInsertRowid);
     log.info(`Sonido «${nombre}» añadido en ${guildId} por ${userId}`);
+    avisar(guildId);
     return { ok: true, sonido: obtener(guildId, lastInsertRowid) };
 }
 
@@ -116,6 +118,7 @@ function renombrar(guildId, id, nombre) {
     }
     db.prepare("UPDATE sonidos SET nombre = ? WHERE id = ?").run(n.nombre, sonido.id);
     log.info(`Sonido «${sonido.nombre}» renombrado a «${n.nombre}» en ${guildId}`);
+    avisar(guildId);
     return { ok: true, sonido: obtener(guildId, sonido.id) };
 }
 
@@ -171,6 +174,7 @@ function borrar(guildId, id) {
     } catch (e) {
         log.warn(`No se pudo borrar el fichero de ${sonido.nombre}: ${e.message}`);
     }
+    avisar(guildId);
     return true;
 }
 
