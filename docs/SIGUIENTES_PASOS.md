@@ -1,7 +1,7 @@
 # Siguientes pasos
 
 Para quien coja el proyecto ahora: dónde está, qué comprobar primero y qué decisiones quedan abiertas. Actualizado el
-2026-10-18. Si algo de aquí ya está hecho, borrarlo (y apuntarlo en el [CHANGELOG](CHANGELOG.md)).
+2026-12-14. Si algo de aquí ya está hecho, borrarlo (y apuntarlo en el [CHANGELOG](CHANGELOG.md)).
 
 Para entender el proyecto en general: [README](../README.md) (puesta en marcha y convenciones),
 [FUNCIONALIDADES](FUNCIONALIDADES.md) (qué hace el bot), [DEPLOY](DEPLOY.md) (cómo se despliega) y las ideas, que son
@@ -15,17 +15,17 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
 - Última release: **`v1.0.0`** (2026-10-23), la primera etiquetada, sobre `main`. Antes, la fase 2 de refactor (#505,
   #506, #507), la voz de `/conectar` (#499, #500) y los tests deterministas (#501). Todo en el
   [CHANGELOG](CHANGELOG.md) y en las [releases](https://github.com/ale-dm/bot-discord/releases).
-- Migraciones: hasta la `099_poker`. La siguiente es la `100`.
-- `npm run check` (ESLint con límites de tamaño, Prettier y Jest): 3.609 tests en 267 suites (medido el 2026-12-12). Los
+- Producción corre el `main` desplegado el 2026-12-12. Lo de #633 a #637 está en `main` pero **falta desplegarlo**.
+- Migraciones: en `main` hasta la `103_sonido_propuestas` (en producción, hasta la `101_comandos_uso`). La siguiente libre se mira siempre en `src/core/migrations`.
+- `npm run check` (ESLint con límites de tamaño, Prettier y Jest): 3.661 tests en 274 suites (medido el 2026-12-14). Los
   tests usan una BD en memoria y no tocan Discord, Odds API, Tautulli, Seerr, TMDB ni Gemini.
-- No hay errores abiertos ([ERRORES](planificacion/ERRORES.md)). La deuda técnica no tiene filas abiertas
-  ([DEUDA_TECNICA](planificacion/DEUDA_TECNICA.md)); lo pendiente está en issues.
+- Lo pendiente, errores incluidos (p. ej. #659 a #662 del chat), está en las issues de GitHub. La deuda técnica no tiene
+  filas abiertas ([DEUDA_TECNICA](planificacion/DEUDA_TECNICA.md)).
 
 ## 2. Lo primero, en este orden
 
-1. **Desplegar** desde `main` ([DEPLOY](DEPLOY.md)): Portainer → Stacks → `el-duende` → **Pull and redeploy**. Al
-   arrancar se aplican las migraciones pendientes; en el log, `[Migraciones] Aplicada …`.
-2. **Copia de seguridad** de `data/banco.db` antes de desplegar (`npm run db:backup` dentro del contenedor).
+1. **Probar en Discord** lo último desplegado: la lista está en [TAREAS](planificacion/TAREAS.md).
+2. **Copia de seguridad** de `data/banco.db` antes de cada despliegue (`npm run db:backup` dentro del contenedor).
 3. **Comprobar las competiciones de la Odds API**: `ODDS_API_KEY=... node scripts/competicionesOdds.js`. Las siete claves
    de `DEPORTES` (`src/services/oddsApi.js`) se han contrastado con la lista oficial de la API: la Eurocopa estaba mal
    (`soccer_uefa_euro`, corregida a `soccer_uefa_european_championship`); las demás (Mundial, Copa del Rey, Europa
@@ -38,16 +38,13 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
 
 ## 3. IA híbrida: Gemini + OpenCode de fondo
 
-La migración completa a OpenCode **queda descartada** (2026-12-12). Gemini sigue siendo el proveedor principal, con
-modelos baratos, y **OpenCode Go** se usa solo para tareas de fondo (trofeos de Plex, espontáneos, recuerdos y
-`/trabajar`). El plan, los modelos antes/después y el coste están en
+La migración completa a OpenCode **queda descartada** (2026-12-12). El plan, los modelos y el coste están en
 [planificacion/IA-GEMINI-OPENCODE.md](planificacion/IA-GEMINI-OPENCODE.md).
 
-- **Siguiente paso:** recargar 10 € en AI Studio y actualizar el `.env` de Portainer (`gemini-2.5-flash-lite`,
-  `gemini-3.1-flash-lite-image`, `gemini-3.8-flash-lite-tts`).
-- **OpenCode de fondo:** `OPENCODE_FONDO=1` y `OPENCODE_API_KEY`; si falla, cae a Gemini.
-- `/conversación` sigue en Gemini; no se toca.
-- La migración y sus planes por fase ya no existen en el repositorio.
+- En producción el chat y los embeddings van por **OpenCode** (`OPENCODE_CHAT=1`, `OPENCODE_EMBEDDINGS=1`), igual que
+  las tareas de fondo (`OPENCODE_FONDO=1`); Gemini queda de respaldo. La voz usa Edge TTS.
+- **Gemini está sin saldo** (error 402): `/imagen` y el respaldo no funcionan hasta recargar en AI Studio.
+- `/conversación` está apagado (`DUENDE_LIVE_MODEL=desactivado`).
 
 ## 4. Decisiones pendientes
 
@@ -59,8 +56,8 @@ Ninguna de estas se ha implementado; cada una necesita una respuesta antes de to
 
 ## 5. Ideas abiertas y plan
 
-El [plan de las issues](planificacion/PLAN_ISSUES.md) está **terminado** y no quedan issues abiertas. A partir de aquí,
-cada idea nueva se añade como issue con la etiqueta `feature-idea`; las decisiones pendientes de la sección 4 (roles y
+El [plan de las issues](planificacion/PLAN_ISSUES.md) está **terminado**; después se han abierto issues nuevas de sonidos,
+`/conectar`, el chat, `/perfil`, `/tts` y `/conversación` (#638 en adelante). Cada idea nueva se añade como issue con la etiqueta `feature-idea`; las decisiones pendientes de la sección 4 (roles y
 recompensa del pase de batalla) siguen sin respuesta.
 
 ## 6. Mapa de lo nuevo
@@ -95,7 +92,7 @@ Al partir un fichero, la fachada conserva los nombres que ya usaba el resto del 
 
 ## 7. Recetas
 
-- **Una migración nueva**: el siguiente número libre (hoy el `100`; compruébalo siempre en la carpeta) en `src/core/migrations`, con `up(db)`. Nunca editar
+- **Una migración nueva**: el siguiente número libre (hoy el `104`; compruébalo siempre en la carpeta) en `src/core/migrations`, con `up(db)`. Nunca editar
   una que ya se haya aplicado en producción. En `tests/plexImportacion.test.js` el número de migraciones se cuenta solo
   (`runMigrations(bd)`), así que no hay que tocarlo.
 - **Un comando nuevo**: el módulo en `src/commands/…`, con `data` y `run`, y su nombre en la lista de
