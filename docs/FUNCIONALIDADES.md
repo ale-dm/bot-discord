@@ -142,8 +142,10 @@ nunca permiten mirar datos de otro (el usuario sale del contexto de Discord, no 
 ### 🛡️ Guardia (`/duende` → 🛡️ Guardia, #553)
 
 El botón **🛡️ Guardia** del panel de `/duende` hace que el bot entre al canal de voz en el que estás y **se quede
-indefinidamente**, sin temporizador. Si no estás en ningún canal de voz, se abre un formulario para elegirlo (solo canales
-de voz); si lo cierras sin elegir, no se conecta. Si le faltan permisos de Conectar o Hablar, lo dice en el panel.
+indefinidamente**, sin temporizador. Es una ventaja del **nivel 20** (#797): sin ese nivel responde que se desbloquea ahí
+(una guardia que ya estuviera puesta no se quita y se sigue pudiendo dejar o mover). Si no estás en ningún canal de voz, se
+abre un formulario para elegirlo (solo canales de voz); si lo cierras sin elegir, no se conecta. Si le faltan permisos de
+Conectar o Hablar, lo dice en el panel.
 
 - Usa la misma conexión que `/conectar`, así que `/sonidos`, `/tts` y el Duende por voz suenan ahí. Si había una presencia
   de `/conectar`, la guardia la sustituye.
@@ -1225,8 +1227,9 @@ todos los favoritos. Un admin puede
 desactivar los sonidos de fuera o limitarlos a roles en `/paneladmin` → 🔊 Sonidos → 🌐 De fuera.
 
 **🎁 Ventajas por nivel** (se ven en `/perfil`): respuestas del Duende al día (25 en el 10, 40 en el 20, 60 en el 30); 10
-propuestas pendientes (10); 60 y 80 favoritos (15 y 35); guardar sonidos sin aprobación (20) y frases de 400 caracteres en
-«Decir» (25). En el nivel 50, **🎨 Color de nombre** (en tu `/perfil`) elige el color de tu nombre (12 colores). Nunca quitan nada de lo que ya había.
+propuestas pendientes (10); 60 y 80 favoritos (15 y 35); guardar sonidos sin aprobación (20); frases de 400 caracteres en
+«Decir» (25); **4 horas en `/conectar`** (12) y **Guardia del Duende** (20). En el nivel 50, **🎨 Color de nombre** (en tu
+`/perfil`) elige el color de tu nombre (12 colores). Nunca quitan nada de lo que ya había.
 
 **✨ XP:** lanzar un sonido (del panel o de MyInstants) da 15 XP, como mucho uno cada 5 s, si hay otra persona en tu canal de
 voz; quien subió el sonido gana 5 XP cuando lo usa otra persona. Cuenta además en el pase (🔊 Sonidos, 4 puntos, tope 200
@@ -1239,13 +1242,18 @@ ni una conversación. Un sonido con 🔒 solo lo pueden usar los roles que le pu
 admin. En el **horario de silencio** (o con los sonidos apagados) no suena nada y se avisa.
 
 La respuesta de `/conectar` trae **+30 min**, **+2 h** (se suman a lo que quede), **🔌 Salir** y **🔊 Sonidos** (publica el
-panel en el canal).
+panel en el canal). Cinco minutos antes de que caduque la estancia, si hay gente en el canal de voz, el bot avisa en el
+canal donde se pidió `/conectar` con un botón **+2 h**; es un solo aviso por caducidad y no sale en modo guardia ni con el
+canal vacío (#650).
 
 `/conectar` hace que el bot **entre a un canal de voz y se quede 30 minutos**, para que `/sonidos` suene sin entrar y salir
-cada vez. Elige el canal con la opción *canal* (por defecto, el tuyo). Sin canal, si ya está conectado, se sale. Si Discord
-lo echa, se olvida. No se sale a mitad de un sonido ni de una conversación con el Duende: espera a que acaben. No
-sustituye a la conexión mientras suena algo. Una sola conexión por servidor. Si el bot está **de guardia** (`/duende` →
-🛡️ Guardia), `/conectar` no hace nada y lo avisa: ni la sustituye, ni la renueva, ni la cierra.
+cada vez. Elige el canal con la opción *canal* (por defecto, el tuyo). Las duraciones son 15, 30, 60 y 120 minutos, y
+**4 horas desde el nivel 12** (ventaja #797). Sin canal, si ya está conectado, se sale. Si Discord lo echa, se olvida. No se
+sale a mitad de un sonido ni de una conversación con el Duende: espera a que acaben. Si al caducar queda **gente** en el
+canal (los bots no cuentan), el bot se queda y vuelve a mirar cada minuto; sale cuando el canal se queda vacío, y también
+sobrevive a que se borre el canal o lo expulsen (#651). No sustituye a la conexión mientras suena algo. Una sola conexión
+por servidor. Si el bot está **de guardia** (`/duende` → 🛡️ Guardia), `/conectar` no hace nada y lo avisa: ni la
+sustituye, ni la renueva, ni la cierra.
 
 **Los sonidos los sube y los borra un admin en `/paneladmin` → 🔊 Sonidos**: un formulario con el nombre (hasta 32 caracteres,
 único en el servidor) y el archivo (mp3, ogg o wav, hasta 1 MB). Borrar es elegirlo en un menú. **✏️ Editar** permite

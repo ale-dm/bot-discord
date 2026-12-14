@@ -23,7 +23,20 @@ test("el resumen dice lo que se tiene y lo del siguiente nivel", () => {
     conNivel("n10", 10);
     const r = ventajas.resumen(G, "n10");
     expect(r.activas).toEqual(["Respuestas del Duende al día: 25", "Propuestas de sonidos pendientes: 10"]);
-    expect(r.siguiente).toEqual([{ nivel: 15, texto: "Favoritos de sonidos: 60" }]);
+    expect(r.siguiente).toEqual([{ nivel: 12, texto: "Duración de /conectar: 4 horas" }]);
+});
+
+test("#797: /conectar llega a 4 horas desde el nivel 12 y la guardia desde el 20", () => {
+    conNivel("n11", 11);
+    conNivel("n12", 12);
+    conNivel("n19", 19);
+    conNivel("n20", 20);
+    expect(ventajas.valor(G, "n11", "conectar", 120)).toBe(120);
+    expect(ventajas.valor(G, "n12", "conectar", 120)).toBe(240);
+    expect(ventajas.tiene(G, "n19", "guardia")).toBe(false);
+    expect(ventajas.tiene(G, "n20", "guardia")).toBe(true);
+    expect(ventajas.resumen(G, "n12").activas).toContain("Duración de /conectar: 4 horas");
+    expect(ventajas.resumen(G, "n20").activas).toContain("Guardia del Duende");
 });
 
 test("el Duende, «Decir» y los favoritos usan el nivel de cada persona", () => {
