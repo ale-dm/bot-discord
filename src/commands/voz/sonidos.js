@@ -151,6 +151,8 @@ module.exports = {
 
     async handleButton(client, interaction) {
         const id = interaction.customId;
+        // El botón «🔊 Sonidos» de /conectar (#643): publica el panel en el canal.
+        if (id === "sonido_publicar") return this.run(client, interaction);
         if (id.startsWith("sonido_entrada")) return manejarEntrada(interaction);
         if (id.startsWith("sonido_imp_")) return importar.manejar(interaction);
         if (id.startsWith("sonido_fav_") || id === "sonido_mi_favs") return misFavoritos.manejar(interaction);
