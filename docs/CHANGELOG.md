@@ -2,6 +2,10 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-14 (🎁 Ventajas ajustadas a la escalera nueva, #789)
+
+- Los escalones pasan a los niveles 10, 15, 20, 25, 30 y 35, los de los roles del servidor.
+
 ## 2026-12-14 (🎁 Ventajas por nivel, #789)
 
 - Más respuestas del Duende, más favoritos y propuestas, guardar sonidos sin aprobación y frases más largas según el nivel;
