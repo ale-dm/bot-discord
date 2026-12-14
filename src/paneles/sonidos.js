@@ -75,7 +75,7 @@ function filaOpciones(filtro, p) {
         boton("sonido_entrada", "🚪 Mi entrada"),
         boton(`sonido_ranking|${estado(filtro, p)}`, "🏆 Más usados"),
         boton(`sonido_orden|${siguiente}|${filtro.categoria}`, ORDENES[siguiente].boton),
-        boton("sonido_mi_favs", "⭐ Mis favoritos"),
+        boton("sonido_fav_abrir", "⭐ Mis favoritos"),
     ];
 }
 

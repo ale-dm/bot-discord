@@ -168,6 +168,7 @@ function borrar(guildId, id) {
         db.prepare("DELETE FROM sonidos WHERE id = ?").run(sonido.id);
         db.prepare("DELETE FROM sonido_roles WHERE sonidoId = ?").run(sonido.id);
         db.prepare("DELETE FROM sonido_usos WHERE sonidoId = ?").run(sonido.id);
+        db.prepare("DELETE FROM sonido_favoritos WHERE sonidoId = ?").run(sonido.id);
         db.prepare("DELETE FROM sonidos_eventos WHERE sonidoId = ?").run(sonido.id);
         db.prepare("DELETE FROM sonido_entrada WHERE sonidoId = ?").run(sonido.id);
     })();

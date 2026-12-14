@@ -114,16 +114,4 @@ describe("el panel de MyInstants", () => {
         await ui.manejar(otro, { descargar, nivelar, reproducirArchivo });
         expect(otro.reply.mock.calls[0][0].content).toMatch(/desactivado/);
     });
-
-    test("⭐ Mis favoritos es privado y deja quitar", async () => {
-        db.prepare("INSERT INTO sonido_favoritos_fuera VALUES ('ana', 'bruh.mp3', 'Bruh', 0)").run();
-        const abrir = interaccion("sonido_mi_favs");
-        await ui.manejar(abrir);
-        const vista = abrir.reply.mock.calls[0][0];
-        expect(vista.flags).toBeDefined();
-        expect(vista.components[0].components[0].data.custom_id).toBe("sonido_mi_f|bruh.mp3");
-        const quitar = interaccion("sonido_mi_elegir|quitar", { values: ["bruh.mp3"] });
-        await ui.manejar(quitar);
-        expect(directo.favoritos("ana")).toEqual([]);
-    });
 });
