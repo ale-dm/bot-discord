@@ -67,8 +67,8 @@ describe("búsqueda en MyInstants (#752)", () => {
 
     test("saca el nombre y el archivo de cada resultado", () => {
         expect(myinstants.leerResultados(pagina)).toEqual([
-            { nombre: "Uno & dos", url: "https://www.myinstants.com/media/sounds/a.mp3" },
-            { nombre: "Tres", url: "https://www.myinstants.com/media/sounds/b.mp3" },
+            { nombre: "Uno & dos", archivo: "a.mp3", url: "https://www.myinstants.com/media/sounds/a.mp3" },
+            { nombre: "Tres", archivo: "b.mp3", url: "https://www.myinstants.com/media/sounds/b.mp3" },
         ]);
     });
 
@@ -117,15 +117,10 @@ describe("desde el panel", () => {
     });
     const campos = (valores) => ({ fields: { getTextInputValue: (id) => valores[id] ?? "" } });
 
-    test("los botones abren su formulario", () => {
-        for (const [id, modal] of [
-            ["sonido_imp_youtube", "sonido_modal_imp_youtube"],
-            ["sonido_imp_mi", "sonido_modal_imp_mi"],
-        ]) {
-            const i = interaccion(id);
-            ui.manejar(i);
-            expect(i.showModal.mock.calls[0][0].toJSON().custom_id).toBe(modal);
-        }
+    test("el botón de YouTube abre su formulario", () => {
+        const i = interaccion("sonido_imp_youtube");
+        ui.manejar(i);
+        expect(i.showModal.mock.calls[0][0].toJSON().custom_id).toBe("sonido_modal_imp_youtube");
     });
 
     test("YouTube: vista previa privada con el audio, y «Proponer» para quien no es admin", async () => {
@@ -133,7 +128,8 @@ describe("desde el panel", () => {
         await ui.manejar(i, { descargarTramo: async () => ({ ok: true, datos: Buffer.from("mp3") }) });
         const vista = i.editReply.mock.calls[0][0];
         expect(vista.files).toHaveLength(1);
-        const [ok] = vista.components[0].components;
+        const [soltar, ok] = vista.components[0].components;
+        expect(soltar.data.label).toBe("▶ Soltar en el canal");
         expect(ok.data.label).toBe("📥 Proponer");
         const confirma = interaccion(ok.data.custom_id);
         ui.manejar(confirma);
@@ -146,15 +142,5 @@ describe("desde el panel", () => {
         await ui.manejar(i, { descargarTramo });
         expect(descargarTramo).not.toHaveBeenCalled();
         expect(i.editReply.mock.calls[0][0]).toMatch(/enlace de YouTube/);
-    });
-
-    test("MyInstants: buscar, elegir y oírlo antes de guardar", async () => {
-        const busca = interaccion("sonido_modal_imp_mi", campos({ consulta: "bruh" }));
-        const nombre = "Un nombre larguísimo que no cabe en un sonido del panel";
-        await ui.manejar(busca, { buscar: async () => ({ ok: true, resultados: [{ nombre, url: "https://x/a.mp3" }] }) });
-        expect(busca.editReply.mock.calls[0][0].components[0].components[0].options).toHaveLength(1);
-        const elige = interaccion("sonido_imp_elegir", { values: ["0"] });
-        await ui.manejar(elige, { descargar: async () => ({ ok: true, datos: Buffer.from("mp3") }) });
-        expect(elige.editReply.mock.calls[0][0].content).toContain(importar.acortar(nombre));
     });
 });

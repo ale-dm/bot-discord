@@ -5,6 +5,7 @@ const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags
 const sonidos = require("../systems/sonidos");
 const ajustes = require("../systems/sonidos/ajustes");
 const silencio = require("../systems/sonidos/silencio");
+const directo = require("../systems/sonidos/directo");
 const eventos = require("../systems/sonidos/eventos");
 const guildSettings = require("../systems/guildSettings");
 const { createLogger } = require("../core/logger");
@@ -87,6 +88,38 @@ function modalHorario(guildId) {
     ]);
 }
 
+/** Quién puede soltar sonidos de fuera (MyInstants y YouTube) sin guardarlos. */
+const modalFuera = (guildId) =>
+    modalConCampos("paneladmin_sonidos_modal_fuera", "🌐 Sonidos de fuera", [
+        {
+            tipo: "radio",
+            id: "apagado",
+            label: "Soltar MyInstants y YouTube",
+            opciones: [
+                { label: "Permitido", value: "0" },
+                { label: "Desactivado", value: "1" },
+            ],
+            valor: guildSettings.getSettings(guildId).sonidos.directo_apagado ? "1" : "0",
+        },
+        {
+            tipo: "rol",
+            id: "roles",
+            label: "Solo estos roles (ninguno = todos)",
+            multiple: true,
+            required: false,
+            valores: directo.rolesPermitidos(guildId),
+        },
+    ]);
+
+function guardarFuera(interaction) {
+    const apagado = interaction.fields.getRadioGroup("apagado") === "1";
+    const roles = rolesElegidos(interaction.fields, "roles");
+    guildSettings.setManySettings(interaction.guildId, { "sonidos.directo_apagado": apagado, "sonidos.directo_roles": roles.join(",") });
+    log.info(`${interaction.user.tag} cambió los sonidos de fuera en ${interaction.guildId}`);
+    const quien = roles.length ? roles.map((r) => `<@&${r}>`).join(", ") : "cualquiera";
+    return responder(interaction, apagado ? "✅ Los sonidos de fuera quedan **desactivados**." : `✅ Los puede soltar ${quien}.`);
+}
+
 const modalIntervalo = (guildId) =>
     modalConCampos("paneladmin_sonidos_modal_intervalo", "⏱️ Intervalo de los eventos", [
         {
@@ -166,6 +199,7 @@ async function handleAjustesButton(interaction, buildHome, buildElegirEvento) {
         return interaction.showModal(modales[cambio[1]](sonido));
     }
     if (id === "paneladmin_sonidos_horario") return interaction.showModal(modalHorario(guildId));
+    if (id === "paneladmin_sonidos_fuera") return interaction.showModal(modalFuera(guildId));
     if (id === "paneladmin_sonidos_intervalo") return interaction.showModal(modalIntervalo(guildId));
     if (id === "paneladmin_sonidos_eventos") return interaction.update(buildEventos(guildId));
     if (id === "paneladmin_sonidos_ranking") return interaction.update(buildRanking(guildId));
@@ -218,6 +252,10 @@ async function handleAjustesModal(interaction) {
     const guildId = interaction.guildId;
     if (id === "paneladmin_sonidos_modal_horario") {
         await guardarHorario(interaction);
+        return true;
+    }
+    if (id === "paneladmin_sonidos_modal_fuera") {
+        await guardarFuera(interaction);
         return true;
     }
     if (id === "paneladmin_sonidos_modal_intervalo") {

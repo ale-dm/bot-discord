@@ -5,7 +5,7 @@ const { EmbedBuilder, ButtonStyle, escapeMarkdown } = require("discord.js");
 const { createLogger } = require("../core/logger");
 
 const log = createLogger("Sonidos");
-const TITULO = "🔊 Sonidos";
+const TITULOS = new Set(["🔊 Sonidos", "🔎 MyInstants"]);
 const INTERVALO_MS = 1000;
 const CADUCA_MS = 14 * 60 * 1000; // una interacción deja de poder editar a los 15 minutos
 
@@ -28,9 +28,12 @@ function campo(guildId) {
 
 /** El botón en azul si su sonido está sonando, y en gris si no. */
 function pintar(boton, ids) {
-    const sonido = /^sonido_play_(\d+)$/.exec(boton.custom_id ?? "");
-    if (!sonido) return boton;
-    return { ...boton, style: ids.has(Number(sonido[1])) ? ButtonStyle.Primary : ButtonStyle.Secondary };
+    const id = boton.custom_id ?? "";
+    const delPanel = /^sonido_play_(\d+)$/.exec(id);
+    const deFuera = /^sonido_mi_p\|(.+)$/.exec(id);
+    if (!delPanel && !deFuera) return boton;
+    const suena = delPanel ? ids.has(Number(delPanel[1])) : ids.has(`mi:${deFuera[1]}`);
+    return { ...boton, style: suena ? ButtonStyle.Primary : ButtonStyle.Secondary };
 }
 
 async function repintar({ guildId, interaction }) {
@@ -70,7 +73,7 @@ function repintarTodos(guildId) {
 
 function apuntarPanel(interaction, guildId) {
     // 🎲 se pulsa desde un mensaje privado: ese no es un panel.
-    if (interaction.message?.embeds?.[0]?.title !== TITULO) return;
+    if (!TITULOS.has(interaction.message?.embeds?.[0]?.title)) return;
     const panel = paneles.get(interaction.message.id) || { guildId, editado: 0, temporizador: null };
     Object.assign(panel, { interaction, visto: Date.now() });
     paneles.set(interaction.message.id, panel);

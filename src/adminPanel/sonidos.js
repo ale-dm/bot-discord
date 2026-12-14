@@ -66,6 +66,7 @@ function filasDeInicio(guildId, total) {
         new ButtonBuilder().setCustomId("paneladmin_sonidos_horario").setLabel("🌙 Horario").setStyle(ButtonStyle.Secondary),
         new ButtonBuilder().setCustomId("paneladmin_sonidos_eventos").setLabel("🔔 Eventos").setStyle(ButtonStyle.Secondary),
         new ButtonBuilder().setCustomId("paneladmin_sonidos_ranking").setLabel("📊 Más usados").setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder().setCustomId("paneladmin_sonidos_fuera").setLabel("🌐 De fuera").setStyle(ButtonStyle.Secondary),
         new ButtonBuilder()
             .setCustomId("paneladmin_sonidos_prop")
             .setLabel(`📥 Propuestas (${propuestas.listar(guildId).length})`)
