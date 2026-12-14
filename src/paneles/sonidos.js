@@ -71,6 +71,7 @@ function filaOpciones(filtro, p) {
         boton("sonido_entrada", "🚪 Mi entrada"),
         boton(`sonido_ranking|${estado(filtro, p)}`, "🏆 Más usados"),
         boton(`sonido_orden|${siguiente}|${filtro.categoria}`, ORDENES[siguiente].boton),
+        boton("sonido_mi_favs", "⭐ Mis favoritos"),
     ];
 }
 
@@ -78,7 +79,7 @@ const filaOtros = (filtro, p) => [
     volver(filtro, p),
     boton(`sonido_decir|${estado(filtro, p)}`, "🗣️ Decir"),
     boton("sonido_imp_youtube", "📺 YouTube"),
-    boton("sonido_imp_mi", "🔎 MyInstants"),
+    boton(`sonido_mi_abrir|${estado(filtro, p)}`, "🔎 MyInstants"),
     boton("sonido_proponer", "📁 Proponer archivo"),
 ];
 

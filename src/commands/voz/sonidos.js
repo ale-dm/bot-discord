@@ -8,6 +8,7 @@ const { pantallaSonidos, TODAS } = require("../../paneles/sonidos");
 const { pantallaEntrada, modalProponer, modalDecir } = require("../../paneles/sonidosExtras");
 const sonidoPaneles = require("../../paneles/sonidoPaneles");
 const importar = require("../../paneles/sonidosImportar");
+const fuera = require("../../paneles/sonidosMyinstants");
 const frases = require("../../systems/sonidos/decir");
 const vozAjustes = require("../../systems/duende/vozAjustes");
 const propuestas = require("../../systems/sonidos/propuestas");
@@ -149,6 +150,7 @@ module.exports = {
         const id = interaction.customId;
         if (id.startsWith("sonido_entrada")) return manejarEntrada(interaction);
         if (id.startsWith("sonido_imp_")) return importar.manejar(interaction);
+        if (id.startsWith("sonido_mi_")) return fuera.manejar(interaction);
         const vista = cambiarVista(interaction);
         if (vista) return vista;
         if (id === "sonido_proponer") return interaction.showModal(modalProponer());
@@ -172,6 +174,7 @@ module.exports = {
     async handleModal(client, interaction) {
         if (interaction.customId === "sonido_modal_proponer") return enviarPropuesta(interaction);
         if (interaction.customId.startsWith("sonido_modal_imp_")) return importar.manejar(interaction);
+        if (interaction.customId.startsWith("sonido_modal_mi|")) return fuera.manejar(interaction);
         if (interaction.customId.startsWith("sonido_modal_decir")) return decirFrase(interaction);
     },
 };

@@ -1213,8 +1213,13 @@ Debajo de los sonidos hay un menú de **categorías** (si las hay) y una fila de
   botón de **orden**, que va en ciclo (fecha, uso, nombre) y dice a cuál pasa; el pie dice cuál está puesto.
 - **➕ Otros sonidos** la cambia por **↩️ Volver**, **🗣️ Decir** (una frase de hasta 200 caracteres con la voz que elijas,
   que suena junto a los sonidos; una frase nueva tuya sustituye a la anterior), **📺 YouTube** (enlace, desde, hasta y nombre;
-  como mucho 20 s, nivelado), **🔎 MyInstants** (buscar por nombre) y **📁 Proponer archivo**. En YouTube y MyInstants se
-  escucha en privado antes de añadirlo: un admin lo guarda y cualquier otra persona lo deja propuesto.
+  como mucho 20 s, nivelado), **🔎 MyInstants** y **📁 Proponer archivo**. En YouTube se escucha en privado y se puede
+  **▶ soltar en el canal** sin guardarlo, guardarlo (admins) o proponerlo.
+
+**🔎 MyInstants** cambia el panel por los populares de España o una búsqueda: cada resultado es un botón que suena sin
+guardarse, con el volumen nivelado. **⭐ Guardar último** lo apunta en tus favoritos (hasta 20, solo el enlace) y están en
+⚙️ Opciones → **⭐ Mis favoritos** (privado), desde donde se sueltan, se quitan o se llevan al panel. Un admin puede
+desactivar los sonidos de fuera o limitarlos a roles en `/paneladmin` → 🔊 Sonidos → 🌐 De fuera.
 
 El panel es público: lo que cambia uno lo ven todos. Hay **un panel por canal** (al lanzar `/sonidos` se borra el anterior) y
 se **actualiza solo** cuando se sube, renombra o borra un sonido, o cambian su categoría o sus roles.

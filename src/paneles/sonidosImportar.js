@@ -1,10 +1,10 @@
-// 📺🔎 Traer un sonido de YouTube o de MyInstants desde el panel (#750, #752): formulario, vista previa privada y confirmar.
+// 📺 Traer un sonido de YouTube desde el panel (#750): formulario, vista previa privada y soltarlo, guardarlo o proponerlo.
+// La vista previa la usan también los favoritos de MyInstants.
 const {
     ActionRowBuilder,
     AttachmentBuilder,
     ButtonBuilder,
     ButtonStyle,
-    StringSelectMenuBuilder,
     ModalBuilder,
     TextInputBuilder,
     TextInputStyle,
@@ -12,7 +12,8 @@ const {
     MessageFlags,
 } = require("discord.js");
 const youtube = require("../services/youtubeAudio");
-const myinstants = require("../services/myinstants");
+const directo = require("../systems/sonidos/directo");
+const ultimo = require("./sonidoUltimo");
 const sonidos = require("../systems/sonidos");
 const importar = require("../systems/sonidos/importar");
 const { esAdmin } = require("../core/permisos");
@@ -20,7 +21,6 @@ const { createLogger } = require("../core/logger");
 const { efimero } = require("../discord/respuestas");
 
 const log = createLogger("Sonidos");
-const busquedas = new Map(); // userId -> resultados de su última búsqueda
 const enCurso = new Set(); // userId con una descarga a medias
 
 const campo = (id, etiqueta, { obligatorio = true, ejemplo, max = 200 } = {}) => {
@@ -40,12 +40,6 @@ const modalYoutube = () =>
             campo("nombre", "Cómo se llama", { max: 32 }),
         );
 
-const modalMyInstants = () =>
-    new ModalBuilder()
-        .setCustomId("sonido_modal_imp_mi")
-        .setTitle("🔎 Buscar en MyInstants")
-        .addLabelComponents(campo("consulta", "Qué buscas", { ejemplo: "bruh", max: 50 }));
-
 /** La vista previa privada: el audio adjunto y los botones para guardarlo (o proponerlo). */
 function vistaPrevia(interaction, nombre, datos) {
     const token = importar.preparar(interaction.guildId, interaction.user.id, { nombre, datos });
@@ -56,6 +50,7 @@ function vistaPrevia(interaction, nombre, datos) {
         files: [new AttachmentBuilder(datos, { name: `${nombre.replace(/[^\p{L}\p{N}]+/gu, "-") || "sonido"}.mp3` })],
         components: [
             new ActionRowBuilder().addComponents(
+                boton("sonido_imp_play", "▶ Soltar en el canal", ButtonStyle.Primary),
                 boton("sonido_imp_ok", guardar, ButtonStyle.Success),
                 boton("sonido_imp_no", "Descartar", ButtonStyle.Secondary),
             ),
@@ -92,25 +87,29 @@ async function enviarYoutube(interaction, deps) {
     return traer(interaction, nombre.nombre, () => (deps.descargarTramo || youtube.descargarTramo)({ enlace, ...tramo }));
 }
 
-async function enviarBusqueda(interaction, deps) {
-    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-    const r = await (deps.buscar || myinstants.buscar)(interaction.fields.getTextInputValue("consulta"));
-    if (!r.ok) return interaction.editReply(`❌ ${r.motivo}`);
-    if (!r.resultados.length) return interaction.editReply("No hay ningún sonido con ese nombre en MyInstants.");
-    busquedas.set(interaction.user.id, r.resultados);
-    const menu = new StringSelectMenuBuilder()
-        .setCustomId("sonido_imp_elegir")
-        .setPlaceholder("Elige uno para escucharlo")
-        .addOptions(r.resultados.map((s, i) => ({ label: s.nombre.slice(0, 100), value: String(i) })));
-    return interaction.editReply({ content: "🔎 Esto he encontrado:", components: [new ActionRowBuilder().addComponents(menu)] });
-}
-
-async function elegir(interaction, deps) {
-    const elegido = busquedas.get(interaction.user.id)?.[Number(interaction.values[0])];
-    if (!elegido) return interaction.reply(efimero("La búsqueda ha caducado: vuelve a buscar."));
+/** ▶ Soltar la vista previa en el canal, sin guardarla. */
+async function soltar(interaction, token, deps) {
+    const motivo = directo.motivoNoPuede(interaction.guildId, interaction.member, { admin: esAdmin(interaction) });
+    if (motivo) return interaction.reply(efimero(`🔒 ${motivo}`));
+    const p = importar.obtener(token, interaction.user.id);
+    if (!p) return interaction.reply(efimero("❌ Ha caducado: vuelve a buscarlo."));
     await interaction.deferUpdate();
-    const archivo = { nombreArchivo: "s.mp3", url: elegido.url };
-    return traer(interaction, importar.acortar(elegido.nombre), () => (deps.descargar || sonidos.descargar)(archivo));
+    let dejaDeSonar = null;
+    const clave = `suelto:${interaction.user.id}`;
+    const canal = interaction.member?.voice?.channel ?? null;
+    const r = await directo.soltarDatos(
+        interaction.guildId,
+        canal,
+        { clave, datos: p.datos },
+        {
+            ...deps,
+            alEmpezar: () => {
+                dejaDeSonar = ultimo.anunciar(interaction, { id: clave, nombre: p.nombre });
+            },
+        },
+    );
+    dejaDeSonar?.();
+    if (!r.ok) return interaction.followUp(efimero(`❌ ${r.motivo}`));
 }
 
 /** Guardar o descartar la vista previa. */
@@ -127,16 +126,14 @@ function decidir(interaction, accion, token) {
     return interaction.update({ content: texto, components: [], files: [] });
 }
 
-/** Los botones, el menú y los formularios `sonido_imp_*` / `sonido_modal_imp_*`. `deps` es para los tests. */
+/** Los botones y el formulario `sonido_imp_*` / `sonido_modal_imp_*`. `deps` es para los tests. */
 function manejar(interaction, deps = {}) {
     const id = interaction.customId;
     if (id === "sonido_imp_youtube") return interaction.showModal(modalYoutube());
-    if (id === "sonido_imp_mi") return interaction.showModal(modalMyInstants());
     if (id === "sonido_modal_imp_youtube") return enviarYoutube(interaction, deps);
-    if (id === "sonido_modal_imp_mi") return enviarBusqueda(interaction, deps);
-    if (id === "sonido_imp_elegir") return elegir(interaction, deps);
-    const decision = /^sonido_imp_(ok|no)_(.+)$/.exec(id);
-    if (decision) return decidir(interaction, decision[1], decision[2]);
+    const decision = /^sonido_imp_(ok|no|play)_(.+)$/.exec(id);
+    if (!decision) return;
+    return decision[1] === "play" ? soltar(interaction, decision[2], deps) : decidir(interaction, decision[1], decision[2]);
 }
 
-module.exports = { manejar, modalYoutube, modalMyInstants };
+module.exports = { manejar, modalYoutube, vistaPrevia };

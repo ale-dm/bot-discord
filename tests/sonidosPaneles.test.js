@@ -47,7 +47,7 @@ describe("el panel de /sonidos", () => {
     test("cada submenú cambia solo la fila de abajo, y los sonidos siguen", () => {
         nuevo("Risa");
         const opciones = pantallaSonidos(G, 0, { fila: "opciones" });
-        expect(controles(opciones)).toEqual(["↩️ Volver", "🚪 Mi entrada", "🏆 Más usados", "🔤 Por nombre"]);
+        expect(controles(opciones)).toEqual(["↩️ Volver", "🚪 Mi entrada", "🏆 Más usados", "🔤 Por nombre", "⭐ Mis favoritos"]);
         expect(sonidosDe(opciones)).toEqual(["🔊 Risa"]);
         expect(controles(pantallaSonidos(G, 0, { fila: "otros" }))).toEqual([
             "↩️ Volver",
@@ -341,6 +341,7 @@ describe("ajustes de /paneladmin → 🔊 Sonidos", () => {
             "paneladmin_sonidos_horario",
             "paneladmin_sonidos_eventos",
             "paneladmin_sonidos_ranking",
+            "paneladmin_sonidos_fuera",
             "paneladmin_sonidos_prop",
         ]);
         expect(p.embeds[0].data.description).toMatch(/Sin horario de silencio/);

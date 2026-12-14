@@ -30,6 +30,8 @@ async function actualizar(client, guildId) {
         try {
             const canal = await client.channels.fetch(canalId);
             const mensaje = await canal.messages.fetch(mensajeId);
+            // Si está enseñando MyInstants no se toca: ↩️ Volver ya lo pintará al día.
+            if (mensaje.embeds?.[0]?.title === "🔎 MyInstants") continue;
             const { pagina, ...vista } = leerVista(mensaje.components);
             await mensaje.edit(pantallaSonidos(guildId, pagina, vista));
         } catch (e) {

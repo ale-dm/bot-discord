@@ -1,0 +1,129 @@
+// ⚡ Sonidos de fuera sin guardarlos: panel de MyInstants, favoritos personales y el interruptor de administración.
+const db = require("../src/core/db");
+const guildSettings = require("../src/systems/guildSettings");
+const directo = require("../src/systems/sonidos/directo");
+const myinstants = require("../src/services/myinstants");
+const ui = require("../src/paneles/sonidosMyinstants");
+
+const G = "guild-fuera";
+const descargar = async () => ({ ok: true, datos: Buffer.from("x") });
+const nivelar = async (d) => d;
+const sonar = () => jest.fn(async (g, c, voz, deps) => (deps.alEmpezar?.(), { ok: true }));
+const miembro = (roles = []) => ({ roles: { cache: new Set(roles) }, permissions: { has: () => false } });
+
+beforeEach(() => {
+    db.prepare("DELETE FROM sonido_favoritos_fuera").run();
+    guildSettings.setManySettings(G, { "sonidos.directo_apagado": false, "sonidos.directo_roles": "" });
+});
+
+describe("quién puede soltar sonidos de fuera", () => {
+    test("por defecto cualquiera; apagado o con roles, solo quien toque, y los admins siempre", () => {
+        expect(directo.motivoNoPuede(G, miembro())).toBeNull();
+        guildSettings.setSetting(G, "sonidos.directo_roles", "r1,r2");
+        expect(directo.motivoNoPuede(G, miembro())).toMatch(/<@&r1>/);
+        expect(directo.motivoNoPuede(G, miembro(["r2"]))).toBeNull();
+        guildSettings.setSetting(G, "sonidos.directo_apagado", true);
+        expect(directo.motivoNoPuede(G, miembro(["r2"]))).toMatch(/desactivado/);
+        expect(directo.motivoNoPuede(G, miembro(), { admin: true })).toBeNull();
+    });
+
+    test("solo se admite un nombre de archivo de MyInstants, nunca una ruta u otra web", () => {
+        expect(myinstants.urlDe("bruh-1.mp3")).toBe("https://www.myinstants.com/media/sounds/bruh-1.mp3");
+        for (const malo of ["../x.mp3", "a/b.mp3", "https://otra.web/x.mp3", "x.exe", ""]) expect(myinstants.urlDe(malo)).toBeNull();
+    });
+});
+
+describe("soltar y guardar en favoritos", () => {
+    const soltar = (archivo, userId = "ana", extra = {}) =>
+        directo.soltar(G, { id: "c" }, { archivo, nombre: archivo, userId }, { descargar, nivelar, reproducirArchivo: sonar(), ...extra });
+
+    test("suena sin guardarse en el panel, y la segunda vez no se vuelve a descargar", async () => {
+        const bajar = jest.fn(descargar);
+        const reproducirArchivo = sonar();
+        await soltar("a1.mp3", "ana", { descargar: bajar, reproducirArchivo });
+        await soltar("a1.mp3", "ana", { descargar: bajar, reproducirArchivo });
+        expect(bajar).toHaveBeenCalledTimes(1);
+        expect(reproducirArchivo.mock.calls[0][2].sonidoId).toBe("mi:a1.mp3");
+        expect(db.prepare("SELECT COUNT(*) AS n FROM sonidos WHERE guildId = ?").get(G).n).toBe(0);
+    });
+
+    test("«Guardar último» apunta el de cada persona, sin repetir y con tope", async () => {
+        expect(directo.guardarUltimo("nadie").ok).toBe(false);
+        await soltar("b1.mp3");
+        await soltar("b2.mp3", "bea");
+        expect(directo.guardarUltimo("ana")).toEqual({ ok: true, nombre: "b1.mp3" });
+        expect(directo.guardarUltimo("ana").motivo).toMatch(/ya está/);
+        expect(directo.favoritos("ana").map((f) => f.archivo)).toEqual(["b1.mp3"]);
+        expect(directo.favoritos("bea")).toEqual([]);
+        for (let i = 0; i < directo.MAX_FAVORITOS; i++) {
+            db.prepare("INSERT OR IGNORE INTO sonido_favoritos_fuera VALUES ('ana', ?, 'x', 0)").run(`r${i}.mp3`);
+        }
+        await soltar("b3.mp3");
+        expect(directo.guardarUltimo("ana").motivo).toMatch(/quita alguno/);
+    });
+});
+
+describe("el panel de MyInstants", () => {
+    const resultados = [{ nombre: "Bruh", archivo: "bruh.mp3" }];
+    const interaccion = (customId, extra = {}) => ({
+        customId,
+        guildId: G,
+        user: { id: "ana", username: "Ana" },
+        member: miembro(),
+        memberPermissions: { has: () => false },
+        message: { id: "m", embeds: [{ title: "🔎 MyInstants" }] },
+        component: { label: "🔊 Bruh" },
+        reply: jest.fn(async () => {}),
+        update: jest.fn(async () => {}),
+        deferUpdate: jest.fn(async () => {}),
+        editReply: jest.fn(async () => {}),
+        followUp: jest.fn(async () => {}),
+        fetchReply: jest.fn(async () => ({ embeds: [{ title: "🔎 MyInstants" }], components: [] })),
+        showModal: jest.fn(async () => {}),
+        ...extra,
+    });
+
+    test("los resultados son botones y la fila de abajo tiene volver, buscar, populares, guardar y parar", () => {
+        const p = ui.pantallaResultados("0||usados", resultados, "Populares");
+        expect(p.components[0].components.map((b) => b.data.custom_id)).toEqual(["sonido_mi_p|bruh.mp3"]);
+        expect(p.components.at(-1).components.map((b) => b.data.custom_id)).toEqual([
+            "sonido_fila|normal|0||usados",
+            "sonido_mi_buscar|0||usados",
+            "sonido_mi_pop|0||usados",
+            "sonido_mi_guardar",
+            "sonido_parar",
+        ]);
+    });
+
+    test("abrirlo enseña los populares en el mismo mensaje", async () => {
+        const i = interaccion("sonido_mi_abrir|0||usados");
+        await ui.manejar(i, { populares: async () => ({ ok: true, resultados }) });
+        expect(i.deferUpdate).toHaveBeenCalled();
+        expect(i.editReply.mock.calls[0][0].embeds[0].data.title).toBe("🔎 MyInstants");
+        expect(i.reply).not.toHaveBeenCalled();
+    });
+
+    test("pulsar uno suena sin mensaje; con los de fuera apagados, lo dice", async () => {
+        const reproducirArchivo = sonar();
+        const i = interaccion("sonido_mi_p|bruh.mp3");
+        await ui.manejar(i, { descargar, nivelar, reproducirArchivo });
+        expect(reproducirArchivo).toHaveBeenCalled();
+        expect(i.reply).not.toHaveBeenCalled();
+        guildSettings.setSetting(G, "sonidos.directo_apagado", true);
+        const otro = interaccion("sonido_mi_p|bruh.mp3");
+        await ui.manejar(otro, { descargar, nivelar, reproducirArchivo });
+        expect(otro.reply.mock.calls[0][0].content).toMatch(/desactivado/);
+    });
+
+    test("⭐ Mis favoritos es privado y deja quitar", async () => {
+        db.prepare("INSERT INTO sonido_favoritos_fuera VALUES ('ana', 'bruh.mp3', 'Bruh', 0)").run();
+        const abrir = interaccion("sonido_mi_favs");
+        await ui.manejar(abrir);
+        const vista = abrir.reply.mock.calls[0][0];
+        expect(vista.flags).toBeDefined();
+        expect(vista.components[0].components[0].data.custom_id).toBe("sonido_mi_f|bruh.mp3");
+        const quitar = interaccion("sonido_mi_elegir|quitar", { values: ["bruh.mp3"] });
+        await ui.manejar(quitar);
+        expect(directo.favoritos("ana")).toEqual([]);
+    });
+});
