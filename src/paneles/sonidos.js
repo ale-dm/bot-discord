@@ -1,6 +1,6 @@
 // 🔊 El panel de sonidos (/sonidos): un botón por sonido (de 20 en 20, o de 15 en 15 si hay categorías), un menú de categorías
-// (#325) y una fila de controles: ⚙️ Opciones (lo de cada persona), parar (#639), cambiar el orden (#748) y las páginas. La
-// categoría y el orden viajan en los customId (`sonido_pagina_<n>|<categoría>|<orden>`), así que el panel no guarda estado.
+// (#325) y una fila de controles, la única que cambia (#766): la normal, la de ⚙️ Opciones o la de ➕ Otros sonidos. La vista
+// (página, categoría y orden) viaja en los customId, así que el panel no guarda estado.
 const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder } = require("discord.js");
 const sonidos = require("../systems/sonidos");
 const ajustes = require("../systems/sonidos/ajustes");
@@ -45,35 +45,69 @@ function menuCategorias(guildId, filtro) {
     );
 }
 
-const botonOpciones = () => new ButtonBuilder().setCustomId("sonido_opciones").setLabel("⚙️ Opciones").setStyle(ButtonStyle.Primary);
+const boton = (id, texto, estilo = ButtonStyle.Secondary) => new ButtonBuilder().setCustomId(id).setLabel(texto).setStyle(estilo);
 
-/** La fila de abajo: opciones, parar, pasar al siguiente orden y, si hay varias páginas, ◀ y ▶. */
-function filaControles(filtro, p, paginas) {
-    const siguiente = ORDENES[filtro.orden].siguiente;
+/** La vista en un customId: `<página>|<categoría>|<orden>`. */
+const estado = (filtro, p) => `${p}|${filtro.categoria}|${filtro.orden}`;
+
+/** La fila normal: opciones, otros sonidos, parar, pasar de página (un solo botón que rota) y uno al azar. */
+function filaNormal(filtro, p, paginas) {
     const botones = [
-        botonOpciones(),
-        new ButtonBuilder().setCustomId("sonido_parar").setLabel("⏹️ Parar").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder()
-            .setCustomId(`sonido_orden|${siguiente}|${filtro.categoria}`)
-            .setLabel(ORDENES[siguiente].boton)
-            .setStyle(ButtonStyle.Secondary),
+        boton(`sonido_fila|opciones|${estado(filtro, p)}`, "⚙️ Opciones", ButtonStyle.Primary),
+        boton(`sonido_fila|otros|${estado(filtro, p)}`, "➕ Otros sonidos", ButtonStyle.Primary),
+        boton("sonido_parar", "⏹️ Parar"),
     ];
-    if (paginas > 1) {
-        botones.push(
-            new ButtonBuilder()
-                .setCustomId(`sonido_pagina_${p - 1}${sufijo(filtro)}`)
-                .setLabel("◀")
-                .setStyle(ButtonStyle.Primary)
-                .setDisabled(p === 0),
-            new ButtonBuilder()
-                .setCustomId(`sonido_pagina_${p + 1}${sufijo(filtro)}`)
-                .setLabel("▶")
-                .setStyle(ButtonStyle.Primary)
-                .setDisabled(p >= paginas - 1),
-        );
-    }
+    if (paginas > 1) botones.push(boton(`sonido_pagina_${(p + 1) % paginas}${sufijo(filtro)}`, `${p + 1}/${paginas} ▸`));
+    botones.push(boton("sonido_azar", "🎲 Aleatorio", ButtonStyle.Success));
+    return botones;
+}
+
+const volver = (filtro, p) => boton(`sonido_fila|normal|${estado(filtro, p)}`, "↩️ Volver", ButtonStyle.Primary);
+
+function filaOpciones(filtro, p) {
+    const siguiente = ORDENES[filtro.orden].siguiente;
+    return [
+        volver(filtro, p),
+        boton("sonido_entrada", "🚪 Mi entrada"),
+        boton(`sonido_ranking|${estado(filtro, p)}`, "🏆 Más usados"),
+        boton(`sonido_orden|${siguiente}|${filtro.categoria}`, ORDENES[siguiente].boton),
+    ];
+}
+
+const filaOtros = (filtro, p) => [
+    volver(filtro, p),
+    boton(`sonido_decir|${estado(filtro, p)}`, "🗣️ Decir"),
+    boton("sonido_imp_youtube", "📺 YouTube"),
+    boton("sonido_imp_mi", "🔎 MyInstants"),
+    boton("sonido_proponer", "📁 Proponer archivo"),
+];
+
+/** La fila de controles que toca. Sin ningún sonido en el servidor solo quedan los «otros sonidos», para añadir. */
+function filaControles(filtro, p, paginas, { fila, haySonidos }) {
+    let botones;
+    if (fila === "otros") botones = filaOtros(filtro, p);
+    else if (!haySonidos) botones = [boton(`sonido_fila|otros|${estado(filtro, p)}`, "➕ Otros sonidos", ButtonStyle.Primary)];
+    else botones = fila === "opciones" ? filaOpciones(filtro, p) : filaNormal(filtro, p, paginas);
     return new ActionRowBuilder().addComponents(...botones);
 }
+
+/** La vista de un panel ya publicado, leída de sus botones: { pagina, categoria, orden, fila }. */
+function leerVista(componentes = []) {
+    for (const fila of componentes) {
+        for (const c of fila.components ?? []) {
+            const partes = String(c.customId ?? c.custom_id ?? c.data?.custom_id ?? "").split("|");
+            if (partes[0] !== "sonido_fila") continue;
+            const [, destino, pagina, categoria, o] = partes;
+            // El botón lleva la fila a la que va: en un submenú es «volver» (a la normal).
+            const abierta = destino === "normal" ? (hayBoton(fila, "sonido_decir") ? "otros" : "opciones") : "normal";
+            return { pagina: Number(pagina) || 0, categoria, orden: o, fila: abierta };
+        }
+    }
+    return { pagina: 0, categoria: "", orden: "usados", fila: "normal" };
+}
+
+const hayBoton = (fila, prefijo) =>
+    fila.components.some((c) => String(c.customId ?? c.custom_id ?? c.data?.custom_id ?? "").startsWith(prefijo));
 
 function descripcion(total, categoria) {
     if (total) return "Pulsa uno: suena en el canal donde esté el bot (con /conectar), o entra a tu canal, lo toca y se sale.";
@@ -82,7 +116,8 @@ function descripcion(total, categoria) {
 }
 
 /**
- * La pantalla de /sonidos. `filtro` = { categoria, orden }: sin categoría salen todos, y sin orden, los más usados primero.
+ * La pantalla de /sonidos. `filtro` = { categoria, orden, fila, ranking }: sin categoría salen todos; sin orden, los más
+ * usados primero; `fila` es la de controles que se enseña y `ranking` añade los más usados al texto (#297).
  * Un sonido con roles asignados lleva 🔒 (quien no tiene el rol recibe un aviso al pulsarlo).
  */
 function pantallaSonidos(guildId, pagina = 0, filtro = {}) {
@@ -92,7 +127,11 @@ function pantallaSonidos(guildId, pagina = 0, filtro = {}) {
     const lista = ordenados(guildId, f);
     const paginas = Math.max(1, Math.ceil(lista.length / porPagina));
     const p = Math.min(Math.max(0, Number(pagina) || 0), paginas - 1);
-    const embed = new EmbedBuilder().setTitle("🔊 Sonidos").setColor(0x3498db).setDescription(descripcion(lista.length, f.categoria));
+    const ranking = filtro.ranking ? `\n\n🏆 **Los más usados**\n${ajustes.textoRanking(guildId)}` : "";
+    const embed = new EmbedBuilder()
+        .setTitle("🔊 Sonidos")
+        .setColor(0x3498db)
+        .setDescription(descripcion(lista.length, f.categoria) + ranking);
     if (lista.length) {
         const deCategoria = f.categoria ? ` · categoría «${f.categoria}»` : "";
         embed.setFooter({ text: `Página ${p + 1} de ${paginas} · ${lista.length} sonidos${deCategoria} · ${ORDENES[f.orden].texto}` });
@@ -111,9 +150,8 @@ function pantallaSonidos(guildId, pagina = 0, filtro = {}) {
     );
     const filas = trozos(botones).map((grupo) => new ActionRowBuilder().addComponents(...grupo));
     if (hayCategorias) filas.unshift(menuCategorias(guildId, f));
-    // Sin ningún sonido en el servidor no hay nada que controlar: solo las opciones, para proponer uno.
-    filas.push(lista.length || f.categoria ? filaControles(f, p, paginas) : new ActionRowBuilder().addComponents(botonOpciones()));
+    filas.push(filaControles(f, p, paginas, { fila: filtro.fila, haySonidos: Boolean(lista.length || f.categoria) }));
     return { content: "", embeds: [embed], components: filas };
 }
 
-module.exports = { pantallaSonidos, POR_PAGINA, POR_PAGINA_CON_CATEGORIAS, TODAS };
+module.exports = { pantallaSonidos, leerVista, POR_PAGINA, POR_PAGINA_CON_CATEGORIAS, TODAS };

@@ -50,12 +50,12 @@ describe("definición y /sonidos", () => {
         ]);
     });
 
-    test("/sonidos sin sonidos dice cómo añadirlos y solo deja las opciones", async () => {
+    test("/sonidos sin sonidos dice cómo añadirlos y solo deja añadir", async () => {
         const i = interaccion(null);
         await sonidosCmd.run({}, i);
         const payload = i.reply.mock.calls[0][0];
         expect(payload.embeds[0].data.description).toMatch(/Todavía no hay sonidos/);
-        expect(payload.components.flatMap((fila) => fila.components.map((b) => b.data.label))).toEqual(["⚙️ Opciones"]);
+        expect(payload.components.flatMap((fila) => fila.components.map((b) => b.data.label))).toEqual(["➕ Otros sonidos"]);
     });
 
     test("/sonidos es público: la respuesta no es efímera y lista los sonidos por nombre", async () => {
@@ -67,8 +67,8 @@ describe("definición y /sonidos", () => {
         expect(payload.flags).toBeUndefined();
         expect(payload.embeds[0].data.footer.text).toBe("Página 1 de 1 · 2 sonidos · más usados primero");
         const etiquetas = payload.components.flatMap((fila) => fila.components.map((b) => b.data.label));
-        // Los sonidos y, debajo, los controles: opciones, parar y el siguiente orden.
-        expect(etiquetas).toEqual(["🔊 bombo", "🔊 Trompeta", "⚙️ Opciones", "⏹️ Parar", "🔤 Por nombre"]);
+        // Los sonidos y, debajo, los controles: opciones, otros sonidos, parar y uno al azar.
+        expect(etiquetas).toEqual(["🔊 bombo", "🔊 Trompeta", "⚙️ Opciones", "➕ Otros sonidos", "⏹️ Parar", "🎲 Aleatorio"]);
     });
 });
 
@@ -85,9 +85,7 @@ describe("paginación", () => {
         const botonesSonido = payload.components.slice(0, -1).flatMap((f) => f.components);
         expect(botonesSonido).toHaveLength(1);
         const navegacion = payload.components.at(-1).components.filter((b) => b.data.custom_id.startsWith("sonido_pagina_"));
-        expect(navegacion.map((b) => b.data.custom_id)).toEqual(["sonido_pagina_0", "sonido_pagina_2"]);
-        expect(navegacion[1].data.disabled).toBe(true);
-        expect(navegacion[0].data.disabled).toBe(false);
+        expect(navegacion.map((b) => [b.data.custom_id, b.data.label])).toEqual([["sonido_pagina_0", "2/2 ▸"]]);
     });
 
     test("una página fuera de rango se lleva a la última", async () => {

@@ -1,0 +1,55 @@
+// 🔊 Un panel de sonidos vivo por canal (#766): al publicar uno se quita el anterior, y cuando cambian los sonidos se repinta
+// sin que nadie tenga que volver a escribir /sonidos (#648). La vista (página, categoría, orden) se lee del propio mensaje.
+const { MessageFlags } = require("discord.js");
+const registro = require("../systems/sonidos/panelesVivos");
+const { createLogger } = require("../core/logger");
+const { cambios } = require("../systems/sonidos/cambios");
+const { pantallaSonidos, leerVista } = require("./sonidos");
+
+const log = createLogger("Sonidos");
+const ESPERA_MS = 1000; // varios cambios seguidos (una tanda de subidas) se pintan una vez
+const DESAPARECIDO = new Set([10003, 10008]); // canal o mensaje que ya no existen
+
+const pendientes = new Map(); // guildId -> temporizador
+
+/** El panel recién publicado pasa a ser el del canal, y el que hubiera antes se borra. */
+async function publicado(interaction) {
+    try {
+        const mensaje = await interaction.fetchReply();
+        if (mensaje.flags?.has?.(MessageFlags.Ephemeral)) return;
+        const previo = registro.sustituir(interaction.guildId, mensaje.channelId, mensaje.id);
+        if (previo && previo !== mensaje.id) await interaction.channel.messages.delete(previo);
+    } catch (e) {
+        log.debug(`No pude sustituir el panel anterior: ${e.message}`);
+    }
+}
+
+/** Repinta los paneles del servidor conservando la vista de cada uno; los que ya no existen se olvidan. */
+async function actualizar(client, guildId) {
+    for (const { canalId, mensajeId } of registro.delServidor(guildId)) {
+        try {
+            const canal = await client.channels.fetch(canalId);
+            const mensaje = await canal.messages.fetch(mensajeId);
+            const { pagina, ...vista } = leerVista(mensaje.components);
+            await mensaje.edit(pantallaSonidos(guildId, pagina, vista));
+        } catch (e) {
+            if (DESAPARECIDO.has(e.code)) registro.olvidar(canalId);
+            else log.debug(`No pude actualizar el panel de ${canalId}: ${e.message}`);
+        }
+    }
+}
+
+/** Se llama al arrancar: desde entonces los cambios en los sonidos repintan los paneles. */
+function conectar(client) {
+    cambios.on("cambio", (guildId) => {
+        if (pendientes.has(guildId)) return;
+        const temporizador = setTimeout(() => {
+            pendientes.delete(guildId);
+            actualizar(client, guildId).catch((e) => log.warn(`No pude actualizar los paneles de ${guildId}: ${e.message}`));
+        }, ESPERA_MS);
+        temporizador.unref?.();
+        pendientes.set(guildId, temporizador);
+    });
+}
+
+module.exports = { publicado, actualizar, conectar };

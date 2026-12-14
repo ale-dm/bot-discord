@@ -5,7 +5,9 @@ const { SlashCommandBuilder, MessageFlags } = require("discord.js");
 const sonidos = require("../../systems/sonidos");
 const ajustes = require("../../systems/sonidos/ajustes");
 const { pantallaSonidos, TODAS } = require("../../paneles/sonidos");
-const { menuOpciones, pantallaEntrada, modalProponer, modalDecir } = require("../../paneles/sonidosExtras");
+const { pantallaEntrada, modalProponer, modalDecir } = require("../../paneles/sonidosExtras");
+const sonidoPaneles = require("../../paneles/sonidoPaneles");
+const importar = require("../../paneles/sonidosImportar");
 const frases = require("../../systems/sonidos/decir");
 const vozAjustes = require("../../systems/duende/vozAjustes");
 const propuestas = require("../../systems/sonidos/propuestas");
@@ -39,7 +41,10 @@ async function pedirSonido(interaction, sonido) {
 
 /** 🗣️ Decir algo (#753): sin mensaje si suena bien; la frase sale en «Sonando ahora» como un sonido más. */
 async function decirFrase(interaction) {
-    await interaction.deferUpdate();
+    // Con la vista en el id, el panel vuelve ya a la fila normal, para tener ⏹️ a mano.
+    const [, pagina, categoria, orden] = interaction.customId.split("|");
+    if (pagina === undefined) await interaction.deferUpdate();
+    else await interaction.update(pantallaSonidos(interaction.guildId, Number(pagina), { categoria, orden }));
     const texto = interaction.fields.getTextInputValue("frase");
     const voz = interaction.fields.getStringSelectValues("voz")?.[0];
     const resumen = texto.length > 40 ? `${texto.slice(0, 40)}…` : texto;
@@ -75,7 +80,7 @@ function sonidoAlAzar(interaction) {
     return usables[Math.floor(Math.random() * usables.length)] ?? null;
 }
 
-/** Categoría, orden y páginas: cambian el propio panel. Devuelve null si el botón no es de esos. */
+/** Lo que solo cambia lo que enseña el panel: categoría, orden, páginas y la fila de abajo. Null si no es de eso. */
 function cambiarVista(interaction) {
     const { customId: id, guildId } = interaction;
     const ver = (pagina, filtro) => interaction.update(pantallaSonidos(guildId, pagina, filtro));
@@ -85,10 +90,15 @@ function cambiarVista(interaction) {
     }
     const pagina = PAGINA.exec(id);
     if (pagina) return ver(Number(pagina[1]), { categoria: pagina[2], orden: pagina[3] });
-    const [accion, primero, segundo] = id.split("|");
-    if (accion === "sonido_orden") return ver(0, { orden: primero, categoria: segundo });
-    // Botones de paneles publicados antes de quitar la búsqueda (#748).
-    if (accion === "sonido_buscar" || accion === "sonido_limpiar") return ver(0, { categoria: primero });
+    const [accion, a, b, c, d] = id.split("|");
+    if (accion === "sonido_fila") return ver(Number(b), { fila: a, categoria: c, orden: d });
+    if (accion === "sonido_orden") return ver(0, { orden: a, categoria: b, fila: "opciones" });
+    // Sin vista en el id, es un botón de un mensaje de opciones antiguo: se contesta en privado.
+    if (accion === "sonido_ranking" && a === undefined) return interaction.reply(efimero(`🏆 ${ajustes.textoRanking(guildId)}`));
+    if (accion === "sonido_ranking") return ver(Number(a), { categoria: b, orden: c, fila: "opciones", ranking: true });
+    // Botones de paneles publicados con diseños anteriores (#748, #766).
+    if (accion === "sonido_buscar" || accion === "sonido_limpiar") return ver(0, { categoria: a });
+    if (accion === "sonido_opciones" || accion === "sonido_top") return ver(0, { fila: "opciones" });
     return null;
 }
 
@@ -131,20 +141,22 @@ module.exports = {
 
     async run(client, interaction) {
         // El panel es público: cualquiera lo puede pulsar, y lo que pasa al pulsar se ve solo a quien lo pulsa.
-        return interaction.reply(pantallaSonidos(interaction.guildId, 0));
+        await interaction.reply(pantallaSonidos(interaction.guildId, 0));
+        await sonidoPaneles.publicado(interaction);
     },
 
     async handleButton(client, interaction) {
         const id = interaction.customId;
         if (id.startsWith("sonido_entrada")) return manejarEntrada(interaction);
+        if (id.startsWith("sonido_imp_")) return importar.manejar(interaction);
         const vista = cambiarVista(interaction);
         if (vista) return vista;
         if (id === "sonido_proponer") return interaction.showModal(modalProponer());
         if (id === "sonido_parar") return pararSonidos(interaction);
-        if (id === "sonido_decir") return interaction.showModal(modalDecir(vozAjustes.vozGlobal(interaction.guildId).voz));
-        // `sonido_top` es el botón «Más usados» de los paneles publicados antes de «⚙️ Opciones».
-        if (id === "sonido_opciones" || id === "sonido_top") return interaction.reply(menuOpciones(interaction.guildId));
-        if (id === "sonido_ranking") return interaction.update(menuOpciones(interaction.guildId, { conRanking: true }));
+        if (id === "sonido_decir" || id.startsWith("sonido_decir|")) {
+            const voz = vozAjustes.vozGlobal(interaction.guildId).voz;
+            return interaction.showModal(modalDecir(voz, id.slice("sonido_decir".length)));
+        }
         if (id === "sonido_azar") {
             const sonido = sonidoAlAzar(interaction);
             return sonido ? pedirSonido(interaction, sonido) : interaction.reply(efimero("Todavía no hay sonidos para elegir."));
@@ -159,6 +171,7 @@ module.exports = {
 
     async handleModal(client, interaction) {
         if (interaction.customId === "sonido_modal_proponer") return enviarPropuesta(interaction);
-        if (interaction.customId === "sonido_modal_decir") return decirFrase(interaction);
+        if (interaction.customId.startsWith("sonido_modal_imp_")) return importar.manejar(interaction);
+        if (interaction.customId.startsWith("sonido_modal_decir")) return decirFrase(interaction);
     },
 };
