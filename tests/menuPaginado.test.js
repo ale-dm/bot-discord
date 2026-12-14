@@ -90,7 +90,7 @@ describe("inicio de sonidos en /paneladmin con 200 sonidos (#658)", () => {
         expect(descripcion).toContain("nombre largo 200");
         expect(descripcion).not.toContain("nombre largo 001");
         expect(descripcion.length).toBeLessThanOrEqual(4096);
-        expect(vista.components).toHaveLength(3);
+        expect(vista.components).toHaveLength(4);
     });
 });
 

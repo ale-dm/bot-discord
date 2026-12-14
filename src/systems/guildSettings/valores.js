@@ -155,6 +155,19 @@ function nodoTickets(flat) {
     };
 }
 
+/** 🔊 `sonidos.*`. */
+const nodoSonidos = (flat) => ({
+    apagado: flat["sonidos.apagado"],
+    silencio_desde: flat["sonidos.silencio_desde"],
+    silencio_hasta: flat["sonidos.silencio_hasta"],
+    eventos_minutos: flat["sonidos.eventos_minutos"],
+    xp: flat["sonidos.xp"],
+    xp_espera_seg: flat["sonidos.xp_espera_seg"],
+    xp_autor: flat["sonidos.xp_autor"],
+    directo_apagado: flat["sonidos.directo_apagado"],
+    directo_roles: flat["sonidos.directo_roles"],
+});
+
 function nodoOtros(flat) {
     return {
         pase: nodoPase(flat),
@@ -180,14 +193,7 @@ function nodoOtros(flat) {
         sugerencias: { canal_id: flat["sugerencias.canal_id"] },
         tickets: nodoTickets(flat),
         autoroles: { lista: flat["autoroles.lista"] },
-        sonidos: {
-            apagado: flat["sonidos.apagado"],
-            silencio_desde: flat["sonidos.silencio_desde"],
-            silencio_hasta: flat["sonidos.silencio_hasta"],
-            eventos_minutos: flat["sonidos.eventos_minutos"],
-            directo_apagado: flat["sonidos.directo_apagado"],
-            directo_roles: flat["sonidos.directo_roles"],
-        },
+        sonidos: nodoSonidos(flat),
         clasificacion: {
             canal: flat["clasificacion.canal"],
             premio: flat["clasificacion.premio"],
