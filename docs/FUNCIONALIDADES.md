@@ -1198,17 +1198,16 @@ cine sí se publican en el canal, para que la gente se apunte).
 
 `/sonidos` muestra un **panel público** con un botón por sonido, como el de Discord. Quien pulsa uno hace que el bot lo
 toque en un canal de voz: si el bot **ya está en un canal** (con `/conectar`), suena ahí; si no, **entra al canal de quien
-pulsa, lo toca y se sale**. Solo puede sonar **uno a la vez** por servidor, y no entra si hay una conversación de voz con el
-Duende en marcha. Si ya suena otro, el pulsado **espera en una cola** (hasta 5, con su puesto). De 15 en 15 por página (10 si hay categorías), sin tope de sonidos.
+pulsa, lo toca y se sale**. No entra si hay una conversación de voz con el Duende en marcha. **Varios sonidos suenan a la
+vez** (hasta 5; el sexto quita el más antiguo), sin cola ni espera entre pulsaciones, como en el panel de Discord. De 15 en 15 por página (10 si hay categorías), sin tope de sonidos.
 Los **más usados van primero**; el orden se recalcula una vez por semana y lo subido entretanto va al final. El sonido suena **entero** (hasta 4 minutos
 como tope, por si el reproductor se atasca). Si suena bien, el bot **no contesta nada**: solo hay mensaje, privado, si no se
-puede tocar o si queda en cola (ese aviso se borra cuando le llega el turno). El panel enseña **Último**: qué ha sonado y
+puede tocar. El panel enseña **Último**: qué ha sonado y
 quién lo puso (se edita el panel pulsado, como mucho una vez cada 3 segundos).
 
 Debajo de los sonidos: **🔍 Buscar** (por nombre), un menú de **categorías**, **⏹️ Parar** y **🏆 Más usados**, y en la última fila **🎲 Aleatorio**, **🚪 Mi entrada** y **➕ Proponer un sonido**.
-⏹️ corta el sonido y vacía la cola; lo pueden usar los admins y quien esté en el canal de voz del bot. No corta un `/tts`
-ni una conversación. Entre dos
-sonidos de la misma persona pasan 10 segundos (los admins, no). Un sonido con 🔒 solo lo pueden usar los roles que le puso el
+⏹️ corta todo lo que suena; lo pueden usar los admins y quien esté en el canal de voz del bot. No corta un `/tts`
+ni una conversación. Un sonido con 🔒 solo lo pueden usar los roles que le puso el
 admin. En el **horario de silencio** (o con los sonidos apagados) no suena nada y se avisa.
 
 `/conectar` hace que el bot **entre a un canal de voz y se quede 30 minutos**, para que `/sonidos` suene sin entrar y salir
@@ -1228,7 +1227,7 @@ suenan si el bot está en un canal por `/conectar`.
 
 **🚪 Sonido de entrada** (#636): en `/sonidos` → 🚪 Mi entrada, cada uno elige el suyo (o lo quita). Suena un
 segundo después de entrar (o de moverse) al canal en el que **ya está el bot** (`/conectar` o guardia); el bot no entra por
-esto. Como mucho uno cada 5 minutos por persona, con el horario de silencio, los roles del sonido y la cola de siempre, y
+esto. Como mucho uno cada 5 minutos por persona, con el horario de silencio, los roles del sonido, y
 sin contar para «Más usados». Migración 102.
 
 **➕ Proponer un sonido** (#637): en `/sonidos` → ➕ Proponer un sonido, quien quiera sube uno (nombre y archivo, con los mismos

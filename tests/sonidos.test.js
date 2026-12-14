@@ -175,21 +175,25 @@ describe("reproducir", () => {
         expect(d.unirse).not.toHaveBeenCalled();
     });
 
-    test("un sonido a la vez por servidor", async () => {
-        let liberar;
+    test("dos a la vez comparten la conexión y el bot sale al acabar (#743)", async () => {
+        let reproductor;
         const d = deps();
-        d.crearReproductor = () => {
-            const r = new sonidos.ReproductorFalso();
-            r.play = () => {
-                liberar = () => r.emit("idle");
-            };
-            return r;
-        };
+        d.crearReproductor = jest.fn(() => {
+            reproductor = new sonidos.ReproductorFalso();
+            reproductor.play = () => {};
+            return reproductor;
+        });
         const primero = sonidos.reproducir(G, canal(), sonido, d);
+        const segundo = sonidos.reproducir(G, canal(), { ...sonido, id: 2 }, d);
         await new Promise((r) => setImmediate(r));
-        expect((await sonidos.reproducir(G, canal(), sonido, { ...deps(), sinCola: true })).motivo).toMatch(/Ya está sonando/);
-        liberar();
-        expect((await primero).ok).toBe(true);
+        expect(d.unirse).toHaveBeenCalledTimes(1);
+        expect(d.crearReproductor).toHaveBeenCalledTimes(1);
+        expect((await sonidos.reproducir(G, canal(), sonido, { ...deps(), soloSiLibre: true })).motivo).toMatch(/Ya está sonando/);
+        expect((await sonidos.reproducir(G, { ...canal(), id: "c2" }, sonido, d)).motivo).toMatch(/otro canal/);
+        reproductor.emit("idle");
+        expect(await primero).toEqual({ ok: true });
+        expect(await segundo).toEqual({ ok: true });
+        expect(d.conexion.destroy).toHaveBeenCalledTimes(1);
     });
 
     test("si falla al tocar, se sale igual y se libera el servidor", async () => {
@@ -390,9 +394,8 @@ describe("correcciones de #468 y #469: cambio de archivo y tiempo de descarga", 
         return { reproductor, pendiente };
     };
 
-    test("mientras se descarga el cambio, el servidor queda reservado y ningún sonido puede empezar", async () => {
+    test("mientras se descarga el cambio, ese sonido queda reservado y no puede empezar", async () => {
         const original = (await subir("Reservado", "r.mp3", 100)).sonido;
-        const otro = (await subir("Otro sonido", "o.mp3", 100)).sonido;
         let liberar;
         const retraso = new Promise((r) => (liberar = r));
         const cambio = sonidos.reemplazarArchivo(G, original.id, {
@@ -405,17 +408,15 @@ describe("correcciones de #468 y #469: cambio de archivo y tiempo de descarga", 
             },
         });
         await new Promise((r) => setImmediate(r));
-        expect(sonidos.sonando(G)).toBe(true);
-        expect((await sonidos.reproducir(G, null, otro, { sinCola: true })).motivo).toMatch(/Ya está sonando/);
+        expect((await sonidos.reproducir(G, null, original)).motivo).toMatch(/cambiando ese sonido/);
         liberar();
         expect((await cambio).ok).toBe(true);
         expect(sonidos.sonando(G)).toBe(false);
     });
 
-    test("un sonido que ya suena impide el cambio, y el fichero no se toca", async () => {
+    test("si está sonando no se cambia, y el fichero no se toca", async () => {
         const original = (await subir("Fijo", "f.mp3", 100)).sonido;
-        const otro = (await subir("Suena", "s.mp3", 100)).sonido;
-        const { reproductor, pendiente } = sonando(otro);
+        const { reproductor, pendiente } = sonando(original);
         await new Promise((r) => setImmediate(r));
         const r = await sonidos.reemplazarArchivo(G, original.id, {
             nombreArchivo: "f2.mp3",
@@ -424,7 +425,7 @@ describe("correcciones de #468 y #469: cambio de archivo y tiempo de descarga", 
             fetchFn: bajada(10, 5),
         });
         expect(r.ok).toBe(false);
-        expect(r.motivo).toMatch(/suena un sonido/);
+        expect(r.motivo).toMatch(/está sonando/);
         expect(enDisco(original.archivo).equals(Buffer.alloc(100, 1))).toBe(true);
         reproductor.emit("idle");
         await pendiente;

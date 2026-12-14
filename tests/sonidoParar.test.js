@@ -1,30 +1,10 @@
 const sonidos = require("../src/systems/sonidos");
-const paradas = require("../src/systems/sonidos/parar");
-const cola = require("../src/systems/sonidos/cola");
 const sonidosCmd = require("../src/commands/voz/sonidos");
 
 const G = "guild-parar";
 
 describe("parar los sonidos (#639)", () => {
     afterEach(() => jest.restoreAllMocks());
-
-    test("sin nada sonando no hay nada que parar", () => {
-        expect(paradas.parar(G)).toBe(false);
-    });
-
-    test("corta el que suena y vacía la cola, avisando a quien esperaba", () => {
-        const turno = paradas.nuevoTurno(G);
-        turno.cortar = jest.fn();
-        const resolve = jest.fn();
-        cola.encolar(G, { sonido: { nombre: "Gong" }, resolve });
-
-        expect(paradas.parar(G)).toBe(true);
-        expect(turno.cortar).toHaveBeenCalled();
-        expect(turno.parado).toBe(true);
-        expect(resolve).toHaveBeenCalledWith({ ok: false, motivo: "Han parado los sonidos antes de que le tocara «Gong»." });
-        expect(cola.longitud(G)).toBe(0);
-        paradas.terminar(G);
-    });
 
     const boton = ({ suyo, delBot }) => ({
         customId: "sonido_parar",
