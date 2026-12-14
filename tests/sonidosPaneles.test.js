@@ -33,61 +33,51 @@ beforeEach(() => {
 afterEach(() => jest.restoreAllMocks());
 
 describe("el panel de /sonidos", () => {
-    test("buscar «gol» muestra solo los que lo contienen, y se puede volver a la lista completa", () => {
-        nuevo("Gol de Messi");
-        nuevo("GOLazo");
+    const controles = (p) => p.components.at(-1).components.map((b) => b.data.label);
+    const sonidosDe = (p) => etiquetas(p).filter((l) => l.startsWith("🔊 "));
+
+    test("la fila de controles tiene opciones, parar y el siguiente orden, sin buscar", () => {
         nuevo("Risa");
-        const filtrado = pantallaSonidos(G, 0, { texto: "gol" });
-        expect(etiquetas(filtrado)).toEqual([
-            "🔊 Gol de Messi",
-            "🔊 GOLazo",
-            "❌ Quitar búsqueda",
-            "⏹️ Parar",
-            "🏆 Más usados",
-            "🎲 Aleatorio",
-            "🚪 Mi entrada",
-            "➕ Proponer un sonido",
-        ]);
-        expect(filtrado.embeds[0].data.footer.text).toMatch(/2 sonidos · nombre con «gol»/);
-        expect(botones(filtrado).find((b) => b.label === "❌ Quitar búsqueda").custom_id).toBe("sonido_limpiar|");
-        expect(etiquetas(pantallaSonidos(G, 0))).toContain("🔍 Buscar");
-        expect(pantallaSonidos(G, 0).embeds[0].data.footer.text).toMatch(/3 sonidos$/);
+        expect(controles(pantallaSonidos(G, 0))).toEqual(["⚙️ Opciones", "⏹️ Parar", "🔤 Por nombre"]);
+        expect(controles(pantallaSonidos(G, 0, { orden: "nombre" }))).toContain("📅 Por fecha");
+        expect(controles(pantallaSonidos(G, 0, { orden: "fecha" }))).toContain("🔥 Por uso");
     });
 
-    test("una búsqueda sin resultados avisa, quita la paginación y deja quitar la búsqueda", () => {
-        nuevo("Risa");
-        const p = pantallaSonidos(G, 7, { texto: "zzz" });
-        expect(p.embeds[0].data.description).toMatch(/No hay sonidos con nombre con «zzz»/);
-        expect(etiquetas(p)).toEqual([
-            "❌ Quitar búsqueda",
-            "⏹️ Parar",
-            "🏆 Más usados",
-            "🎲 Aleatorio",
-            "🚪 Mi entrada",
-            "➕ Proponer un sonido",
-        ]);
-        expect(p.embeds[0].data.footer).toBeUndefined();
+    test("cada orden coloca los sonidos a su manera y lo dice al pie", () => {
+        const [zeta, alfa, media] = [nuevo("Zeta"), nuevo("Alfa"), nuevo("Media")];
+        const poner = db.prepare("UPDATE sonidos SET reproducciones = ?, creado_en = ? WHERE id = ?");
+        poner.run(9, 1, zeta);
+        poner.run(1, 2, alfa);
+        poner.run(5, 3, media);
+        // El orden por uso se guarda por semanas: se olvida lo calculado en los tests anteriores.
+        db.prepare("DELETE FROM sonido_orden WHERE guildId = ?").run(G);
+        const ver = (orden) => pantallaSonidos(G, 0, { orden });
+        expect(sonidosDe(ver("usados"))).toEqual(["🔊 Zeta", "🔊 Media", "🔊 Alfa"]);
+        expect(sonidosDe(ver("nombre"))).toEqual(["🔊 Alfa", "🔊 Media", "🔊 Zeta"]);
+        expect(sonidosDe(ver("fecha"))).toEqual(["🔊 Media", "🔊 Alfa", "🔊 Zeta"]);
+        expect(ver("nombre").embeds[0].data.footer.text).toMatch(/3 sonidos · por nombre$/);
+        expect(ver("inventado").embeds[0].data.footer.text).toMatch(/más usados primero$/);
     });
 
-    test("con categorías sale el menú, 10 sonidos por página, y el filtro viaja en los botones de página", () => {
-        for (let i = 0; i < 11; i++) nuevo(`Meme ${String(i).padStart(2, "0")}`, "memes");
+    test("con categorías sale el menú, 15 sonidos por página, y la categoría y el orden viajan en los botones de página", () => {
+        for (let i = 0; i < 16; i++) nuevo(`Meme ${String(i).padStart(2, "0")}`, "memes");
         nuevo("Suelto");
         const p = pantallaSonidos(G, 0);
         const menu = p.components[0].components[0];
-        expect(menu.data.custom_id).toBe("sonido_categoria");
+        expect(menu.data.custom_id).toBe("sonido_categoria|usados");
         expect(menu.options.map((o) => o.data.label)).toEqual(["Todas", "memes", "Sin categoría"]);
-        expect(botones(p).filter((b) => b.custom_id.startsWith("sonido_play_"))).toHaveLength(10);
+        expect(botones(p).filter((b) => b.custom_id.startsWith("sonido_play_"))).toHaveLength(15);
 
-        const memes = pantallaSonidos(G, 0, { categoria: "memes", texto: "meme" });
+        const memes = pantallaSonidos(G, 0, { categoria: "memes", orden: "nombre" });
         expect(memes.components[0].components[0].options.find((o) => o.data.default).data.value).toBe("memes");
         expect(
             botones(memes)
                 .filter((b) => b.custom_id.startsWith("sonido_pagina_"))
                 .map((b) => b.custom_id),
-        ).toEqual(["sonido_pagina_-1|memes|meme", "sonido_pagina_1|memes|meme"]);
+        ).toEqual(["sonido_pagina_-1|memes|nombre", "sonido_pagina_1|memes|nombre"]);
         expect(
             pantallaSonidos(G, 0, { categoria: "Sin categoría" })
-                .components.at(-3)
+                .components.at(-2)
                 .components.map((b) => b.data.label),
         ).toEqual(["🔊 Suelto"]);
     });
@@ -99,8 +89,8 @@ describe("el panel de /sonidos", () => {
         expect(etiquetas(pantallaSonidos(G, 0))).toEqual(expect.arrayContaining(["🔒 Interno", "🔊 Abierto"]));
     });
 
-    test("sin ningún sonido en el servidor solo se puede proponer", () => {
-        expect(etiquetas(pantallaSonidos(G, 0))).toEqual(["➕ Proponer un sonido"]);
+    test("sin ningún sonido en el servidor solo quedan las opciones", () => {
+        expect(etiquetas(pantallaSonidos(G, 0))).toEqual(["⚙️ Opciones"]);
     });
 });
 
@@ -124,7 +114,7 @@ describe("pulsar en /sonidos", () => {
             deleteReply: jest.fn(async () => {}),
             editReply: jest.fn(async () => {}),
             showModal: jest.fn(async () => {}),
-            isStringSelectMenu: () => customId === "sonido_categoria",
+            isStringSelectMenu: () => customId.startsWith("sonido_categoria"),
             ...extra,
         };
     }
@@ -143,39 +133,41 @@ describe("pulsar en /sonidos", () => {
         expect(etiquetas(todas.update.mock.calls[0][0])).toEqual(expect.arrayContaining(["🔊 Meme", "🔊 Otro"]));
     });
 
-    test("🔍 abre el formulario con la categoría, y al enviarlo el panel se filtra", async () => {
+    test("el botón de orden repinta el panel desde la primera página, y la categoría se conserva", async () => {
         nuevo("Gol", "fútbol");
-        nuevo("Golazo");
-        const abre = interaccion("sonido_buscar|fútbol");
-        await sonidosCmd.handleButton({}, abre);
-        expect(abre.showModal.mock.calls[0][0].toJSON().custom_id).toBe("sonido_modal_buscar|fútbol");
-
-        const envia = interaccion("sonido_modal_buscar|fútbol", { extra: { fields: { getTextInputValue: () => "  GOL | " } } });
-        await sonidosCmd.handleModal({}, envia);
-        const panel = envia.update.mock.calls[0][0];
+        nuevo("Otro");
+        const i = interaccion("sonido_orden|nombre|fútbol");
+        await sonidosCmd.handleButton({}, i);
+        const panel = i.update.mock.calls[0][0];
         expect(etiquetas(panel)).toContain("🔊 Gol");
-        expect(etiquetas(panel)).not.toContain("🔊 Golazo");
-        expect(panel.embeds[0].data.footer.text).toMatch(/categoría «fútbol» y nombre con «GOL»/);
+        expect(etiquetas(panel)).not.toContain("🔊 Otro");
+        expect(panel.embeds[0].data.footer.text).toMatch(/categoría «fútbol» · por nombre$/);
     });
 
-    test("la paginación y quitar la búsqueda conservan lo que toca del filtro", async () => {
-        nuevo("Gol", "fútbol");
-        const pagina = interaccion("sonido_pagina_0|fútbol|gol");
-        await sonidosCmd.handleButton({}, pagina);
-        expect(pagina.update.mock.calls[0][0].embeds[0].data.footer.text).toMatch(/categoría «fútbol» y nombre con «gol»/);
-        const limpiar = interaccion("sonido_limpiar|fútbol");
-        await sonidosCmd.handleButton({}, limpiar);
-        expect(limpiar.update.mock.calls[0][0].embeds[0].data.footer.text).toMatch(/categoría «fútbol»$/);
+    test("⚙️ Opciones abre en privado aleatorio, mi entrada, más usados y proponer", async () => {
+        nuevo("Risa");
+        for (const id of ["sonido_opciones", "sonido_top"]) {
+            const i = interaccion(id);
+            await sonidosCmd.handleButton({}, i);
+            const opciones = i.reply.mock.calls[0][0];
+            expect(opciones.flags).toBe(EFIMERO);
+            expect(etiquetas(opciones)).toEqual([
+                "🎲 Aleatorio",
+                "🚪 Mi entrada",
+                "🏆 Más usados",
+                "➕ Proponer un sonido",
+                "🗣️ Decir algo",
+            ]);
+        }
     });
 
-    test("🏆 enseña los más usados en privado", async () => {
+    test("🏆 enseña los más usados en el mismo mensaje privado", async () => {
         const id = nuevo("Famoso");
         ajustes.contar(id);
         ajustes.contar(id);
-        const i = interaccion("sonido_top");
+        const i = interaccion("sonido_ranking");
         await sonidosCmd.handleButton({}, i);
-        expect(i.reply.mock.calls[0][0].content).toMatch(/Los sonidos más usados\*\*\n\*\*1\.\*\* Famoso — 2 veces/);
-        expect(i.reply.mock.calls[0][0].flags).toBe(EFIMERO);
+        expect(i.update.mock.calls[0][0].content).toMatch(/Los sonidos más usados\*\*\n\*\*1\.\*\* Famoso — 2 veces/);
     });
 
     test("🎲 toca uno al azar de los que puede usar, y con la lista vacía avisa en vez de fallar", async () => {

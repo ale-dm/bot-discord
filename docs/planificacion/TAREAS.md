@@ -919,14 +919,14 @@ actualizar el `.env` de Portainer.
 
 ## T-37 Probar en Discord el sonido de entrada
 
-- [ ] `/sonidos` → 🚪 Mi entrada: elegir uno y quitarlo.
+- [ ] `/sonidos` → ⚙️ Opciones → 🚪 Mi entrada: elegir uno y quitarlo.
 - [ ] Con `/conectar` en un canal, entrar en él: suena tu sonido. Silenciarte no lo repite.
 - [ ] Salir y volver a entrar enseguida: no suena (5 minutos).
 - [ ] Entrar a otro canal distinto del bot: no suena.
 
 ## T-38 Probar en Discord las propuestas de sonidos
 
-- [ ] Con una cuenta sin admin: `/sonidos` → ➕ Proponer un sonido, con un mp3.
+- [ ] Con una cuenta sin admin: `/sonidos` → ⚙️ Opciones → ➕ Proponer un sonido, con un mp3.
 - [ ] `/paneladmin` → 🔊 Sonidos → 📥 Propuestas: 👂 escucharlo, ✅ aprobarlo y ver que sale en `/sonidos`.
 - [ ] Proponer otro y ❌ rechazarlo. En los dos casos llega el DM.
 
@@ -937,3 +937,12 @@ actualizar el `.env` de Portainer.
 - [ ] ⏹️ Parar los corta todos.
 - [ ] Pulsar uno largo que ya suena: vuelve a empezar y no se oye dos veces.
 - [ ] Sin `/conectar`, el bot sale del canal poco después de acabar el último.
+
+## T-40 Probar en Discord las opciones y el orden del panel
+
+- [ ] ⚙️ Opciones abre en privado aleatorio, mi entrada, más usados y proponer.
+- [ ] El botón de orden pasa por fecha, uso y nombre, y el pie dice el que está puesto.
+- [ ] Cambiar de página conserva el orden.
+- [ ] Al pulsar un sonido su botón se pone azul y sale en «Sonando ahora»; al acabar o al parar vuelve a gris.
+- [ ] Con dos a la vez se marcan los dos.
+- [ ] ⚙️ Opciones → 🗣️ Decir algo: se oye la frase, también encima de un sonido, y ⏹️ la corta.

@@ -50,12 +50,12 @@ describe("definición y /sonidos", () => {
         ]);
     });
 
-    test("/sonidos sin sonidos dice cómo añadirlos y solo deja proponer", async () => {
+    test("/sonidos sin sonidos dice cómo añadirlos y solo deja las opciones", async () => {
         const i = interaccion(null);
         await sonidosCmd.run({}, i);
         const payload = i.reply.mock.calls[0][0];
         expect(payload.embeds[0].data.description).toMatch(/Todavía no hay sonidos/);
-        expect(payload.components.flatMap((fila) => fila.components.map((b) => b.data.label))).toEqual(["➕ Proponer un sonido"]);
+        expect(payload.components.flatMap((fila) => fila.components.map((b) => b.data.label))).toEqual(["⚙️ Opciones"]);
     });
 
     test("/sonidos es público: la respuesta no es efímera y lista los sonidos por nombre", async () => {
@@ -65,35 +65,26 @@ describe("definición y /sonidos", () => {
         await sonidosCmd.run({}, i);
         const payload = i.reply.mock.calls[0][0];
         expect(payload.flags).toBeUndefined();
-        expect(payload.embeds[0].data.footer.text).toBe("Página 1 de 1 · 2 sonidos");
+        expect(payload.embeds[0].data.footer.text).toBe("Página 1 de 1 · 2 sonidos · más usados primero");
         const etiquetas = payload.components.flatMap((fila) => fila.components.map((b) => b.data.label));
-        // Los sonidos y, debajo, los controles: buscar, parar y más usados; y lo de cada persona.
-        expect(etiquetas).toEqual([
-            "🔊 bombo",
-            "🔊 Trompeta",
-            "🔍 Buscar",
-            "⏹️ Parar",
-            "🏆 Más usados",
-            "🎲 Aleatorio",
-            "🚪 Mi entrada",
-            "➕ Proponer un sonido",
-        ]);
+        // Los sonidos y, debajo, los controles: opciones, parar y el siguiente orden.
+        expect(etiquetas).toEqual(["🔊 bombo", "🔊 Trompeta", "⚙️ Opciones", "⏹️ Parar", "🔤 Por nombre"]);
     });
 });
 
 describe("paginación", () => {
     beforeEach(() => {
-        for (let n = 1; n <= 16; n++) anadir(`Sonido ${String(n).padStart(2, "0")}`);
+        for (let n = 1; n <= 21; n++) anadir(`Sonido ${String(n).padStart(2, "0")}`);
     });
 
-    test("con más de 15 sonidos, la segunda página tiene el resto y botones de página", async () => {
+    test("con más de 20 sonidos, la segunda página tiene el resto y botones de página", async () => {
         const i = interaccion("sonido_pagina_1");
         await sonidosCmd.handleButton({}, i);
         const payload = i.update.mock.calls[0][0];
-        expect(payload.embeds[0].data.footer.text).toBe("Página 2 de 2 · 16 sonidos");
-        const botonesSonido = payload.components.slice(0, -2).flatMap((f) => f.components);
+        expect(payload.embeds[0].data.footer.text).toBe("Página 2 de 2 · 21 sonidos · más usados primero");
+        const botonesSonido = payload.components.slice(0, -1).flatMap((f) => f.components);
         expect(botonesSonido).toHaveLength(1);
-        const navegacion = payload.components.at(-2).components.filter((b) => b.data.custom_id.startsWith("sonido_pagina_"));
+        const navegacion = payload.components.at(-1).components.filter((b) => b.data.custom_id.startsWith("sonido_pagina_"));
         expect(navegacion.map((b) => b.data.custom_id)).toEqual(["sonido_pagina_0", "sonido_pagina_2"]);
         expect(navegacion[1].data.disabled).toBe(true);
         expect(navegacion[0].data.disabled).toBe(false);
@@ -102,7 +93,7 @@ describe("paginación", () => {
     test("una página fuera de rango se lleva a la última", async () => {
         const i = interaccion("sonido_pagina_9");
         await sonidosCmd.handleButton({}, i);
-        expect(i.update.mock.calls[0][0].embeds[0].data.footer.text).toBe("Página 2 de 2 · 16 sonidos");
+        expect(i.update.mock.calls[0][0].embeds[0].data.footer.text).toBe("Página 2 de 2 · 21 sonidos · más usados primero");
     });
 });
 

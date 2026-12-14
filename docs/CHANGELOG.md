@@ -2,6 +2,20 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-14 (🗣️ Decir algo desde el panel de sonidos, #753)
+
+- ⚙️ Opciones → 🗣️ Decir algo: escribes una frase, eliges voz y suena junto a los sonidos.
+
+## 2026-12-14 (🔵 El botón se marca mientras suena, #749 y #760)
+
+- El botón de cada sonido se pone azul mientras suena y el panel enseña «Sonando ahora» con quién lo puso; al acabar,
+  vuelve a gris y queda como «Último».
+
+## 2026-12-14 (⚙️ Opciones y orden en el panel de sonidos, #748)
+
+- Se quita 🔍 Buscar. **⚙️ Opciones** reúne Aleatorio, Mi entrada, Más usados y Proponer, y un botón cambia el orden
+  (fecha, uso, nombre). Caben 20 sonidos por página (15 con categorías).
+
 ## 2026-12-14 (🔁 El mismo sonido empieza de cero, #745)
 
 - Pulsar un sonido que ya está sonando lo reinicia, en vez de sonar dos veces a la vez. Los demás siguen.
