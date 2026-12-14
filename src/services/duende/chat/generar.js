@@ -52,6 +52,17 @@ function limitToSentences(value, maxSentences = 2) {
 
 // Pide la respuesta a Gemini. Si el contenido se bloquea (PROHIBITED_CONTENT) reintenta con un prompt seguro; si
 // falla de otra forma, devuelve un texto de disculpa. Nunca lanza.
+// Lo que se devuelve cuando no hay respuesta de verdad: no se publica a quien no hablaba (#659) ni gasta cupo (#660).
+const SIN_RESPUESTA = "Ahora mismo no puedo responder. Inténtalo de nuevo en unos segundos.";
+const BLOQUEADA = "No puedo responder a ese contenido. Reformúlalo en términos más neutrales.";
+const esFallo = (texto) => texto === SIN_RESPUESTA || texto === BLOQUEADA || texto === "No estoy disponible.";
+
+/** Devuelve la unidad de cupo de una respuesta que no llegó (#660). */
+function devolverCupo(userId) {
+    cuotas.devolver("chat:global");
+    cuotas.devolver(`chat:${userId}`);
+}
+
 async function pedirRespuestaGemini({ parts, activeModel, temperature, imageAttachments, toolContext, userName, userInput }) {
     let text = "No estoy disponible.";
     try {
@@ -94,16 +105,24 @@ async function pedirRespuestaGemini({ parts, activeModel, temperature, imageAtta
             } catch (safeErr) {
                 const safeErrMsg = safeErr && safeErr.message ? safeErr.message : String(safeErr);
                 log.error("Error en reintento seguro de Gemini: " + safeErrMsg);
-                text = "No puedo responder a ese contenido. Reformúlalo en términos más neutrales.";
+                text = BLOQUEADA;
             }
         } else {
             log.error(`Error al generar la respuesta del Duende: ${errMsg}`);
             if (!text || text === "No estoy disponible.") {
-                text = "Ahora mismo no puedo responder. Inténtalo de nuevo en unos segundos.";
+                text = SIN_RESPUESTA;
             }
         }
     }
     return text;
 }
 
-module.exports = { topeDeUsuario, checkAndIncrementDailyLimit, truncateText, limitToSentences, pedirRespuestaGemini };
+module.exports = {
+    esFallo,
+    devolverCupo,
+    topeDeUsuario,
+    checkAndIncrementDailyLimit,
+    truncateText,
+    limitToSentences,
+    pedirRespuestaGemini,
+};
