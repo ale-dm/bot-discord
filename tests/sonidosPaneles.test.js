@@ -211,7 +211,7 @@ describe("pulsar en /sonidos", () => {
         expect(con.followUp).not.toHaveBeenCalled();
     });
 
-    test("dos sonidos seguidos de la misma persona en menos de 10 s: el segundo se rechaza, salvo a los admins", async () => {
+    test("se pueden pedir seguidos, sin espera ni cola (#743)", async () => {
         const id = nuevo("Seguido");
         const reproducir = sonar();
         const primera = interaccion(`sonido_play_${id}`);
@@ -219,41 +219,16 @@ describe("pulsar en /sonidos", () => {
         const otra = interaccion(`sonido_play_${id}`);
         otra.user = primera.user;
         await sonidosCmd.handleButton({}, otra);
-        expect(otra.reply.mock.calls[0][0].content).toMatch(/^⏱️ Espera \d+ s antes de pedir otro sonido\.$/);
-        expect(reproducir).toHaveBeenCalledTimes(1);
-
-        const admin1 = interaccion(`sonido_play_${id}`, { admin: true });
-        await sonidosCmd.handleButton({}, admin1);
-        const admin2 = interaccion(`sonido_play_${id}`, { admin: true });
-        admin2.user = admin1.user;
-        await sonidosCmd.handleButton({}, admin2);
-        expect(reproducir).toHaveBeenCalledTimes(3);
+        expect(otra.reply).not.toHaveBeenCalled();
+        expect(reproducir).toHaveBeenCalledTimes(2);
     });
 
-    test("un sonido que no se pudo tocar no deja a la persona en cooldown", async () => {
+    test("un sonido que no se puede tocar lo dice en privado", async () => {
         const id = nuevo("Fallido");
         sonar(async () => ({ ok: false, motivo: "Entra en un canal de voz." }));
         const i = interaccion(`sonido_play_${id}`);
         await sonidosCmd.handleButton({}, i);
-        const otra = interaccion(`sonido_play_${id}`);
-        otra.user = i.user;
-        await sonidosCmd.handleButton({}, otra);
-        expect(otra.reply).not.toHaveBeenCalled();
-        expect(otra.followUp).toHaveBeenCalledWith(expect.objectContaining({ content: "❌ Entra en un canal de voz." }));
-    });
-
-    test("si suena otro, se dice el puesto en la cola y el aviso se borra al llegarle el turno", async () => {
-        const id = nuevo("Turno");
-        sonar(async (g, c, s, d) => {
-            d.alEncolar(2);
-            d.alEmpezar();
-            return { ok: true };
-        });
-        const i = interaccion(`sonido_play_${id}`, { member: { voice: { channel: { name: "General" } }, roles: { cache: new Set() } } });
-        await sonidosCmd.handleButton({}, i);
-        expect(i.followUp.mock.calls.map((c) => c[0].content)).toEqual(["📋 **Turno** en cola, puesto 2."]);
-        await new Promise(setImmediate);
-        expect(i.deleteReply).toHaveBeenCalledWith({ id: "aviso" });
+        expect(i.followUp).toHaveBeenCalledWith(expect.objectContaining({ content: "❌ Entra en un canal de voz." }));
     });
 });
 
@@ -300,7 +275,7 @@ describe("/conectar con sonido de entrada (#301)", () => {
         const i = interaccion(String(id));
         await conectar.run(null, i);
         expect(reproducir).toHaveBeenCalledTimes(1);
-        expect(reproducir).toHaveBeenCalledWith(G, null, expect.objectContaining({ id }), { sinCola: true });
+        expect(reproducir).toHaveBeenCalledWith(G, null, expect.objectContaining({ id }), { soloSiLibre: true });
         expect(i.editReply.mock.calls[0][0]).toMatch(/Conectado a \*\*General\*\*/);
     });
 

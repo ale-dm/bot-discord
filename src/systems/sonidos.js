@@ -1,34 +1,22 @@
 // 🔊 Panel de sonidos (/sonidos): los sonidos del servidor (un admin los sube, cualquiera los reproduce). Pulsar un botón
-// hace que el bot entre al canal de voz de quien lo pulsa, toque el sonido y se salga. Un solo sonido a la vez por servidor,
-// y no se toca una conversación de voz que ya esté en marcha.
+// hace que el bot entre al canal de voz de quien lo pulsa, toque el sonido y se salga. Varios pueden sonar a la vez (#743), y
+// no se toca una conversación de voz que ya esté en marcha.
 const fs = require("fs");
 const path = require("path");
 const { EventEmitter } = require("events");
-const {
-    joinVoiceChannel,
-    createAudioPlayer,
-    createAudioResource,
-    entersState,
-    AudioPlayerStatus,
-    VoiceConnectionStatus,
-    getVoiceConnection,
-} = require("@discordjs/voice");
+const { AudioPlayerStatus, getVoiceConnection } = require("@discordjs/voice");
 const db = require("../core/db");
 const { createLogger } = require("../core/logger");
 const guildSettings = require("./guildSettings");
 const ajustes = require("./sonidos/ajustes");
-const cola = require("./sonidos/cola");
 const { MAX_BYTES, descargar } = require("./sonidos/descarga");
-const paradas = require("./sonidos/parar");
 const { carpetaRaiz } = require("./sonidos/carpeta");
 const { silencioAhora, avisoSilencio } = require("./sonidos/silencio");
+const reproduccion = require("./sonidos/reproduccion");
 
 const log = createLogger("Sonidos");
 const NOMBRE_MAX = 32;
 const EXTENSIONES = [".mp3", ".ogg", ".wav"];
-// Un archivo de 1 MB suena como mucho un par de minutos; el tope solo está por si el reproductor se atasca.
-const TIEMPO_MAX_MS = 4 * 60 * 1000;
-
 const carpetaDe = (guildId) => path.join(carpetaRaiz(), String(guildId));
 
 /** El nombre limpio (sin espacios de más), o un motivo si no sirve. */
@@ -133,20 +121,20 @@ function renombrar(guildId, id, nombre) {
 
 /**
  * Sustituye el archivo de un sonido, manteniendo su id y su nombre. Si cambia la extensión, borra el fichero anterior.
- * El servidor queda reservado desde antes de descargar hasta después de escribir (#468): ningún sonido puede empezar
- * en medio, y no se cambia un fichero que está sonando.
+ * Ese sonido queda reservado desde antes de descargar hasta después de escribir (#468): no puede empezar en medio, y no
+ * se cambia un fichero que está sonando.
  */
 async function reemplazarArchivo(guildId, id, archivo) {
     const sonido = obtener(guildId, id);
     if (!sonido) return { ok: false, motivo: "Ese sonido ya no existe." };
     const gid = String(guildId);
-    if (ocupados.has(gid)) return { ok: false, motivo: "Ahora mismo suena un sonido en el servidor. Prueba en un momento." };
+    if (reproduccion.sonandoEste(gid, sonido.id)) return { ok: false, motivo: "Ese sonido está sonando ahora. Prueba en un momento." };
     const ext = path.extname(archivo.nombreArchivo || "").toLowerCase();
     if (!EXTENSIONES.includes(ext)) return { ok: false, motivo: `Formato no válido. Vale ${EXTENSIONES.join(", ")}.` };
     if (Number(archivo.tamano || 0) > MAX_BYTES) return { ok: false, motivo: "El archivo pasa de 1 MB." };
 
     // Desde aquí no hay más await hasta reservar: la comprobación de arriba sigue valiendo.
-    ocupados.add(gid);
+    reservados.add(sonido.id);
     try {
         const descargado = await descargar(archivo);
         if (!descargado.ok) return descargado;
@@ -164,7 +152,7 @@ async function reemplazarArchivo(guildId, id, archivo) {
         log.info(`Archivo de «${sonido.nombre}» cambiado en ${guildId}`);
         return { ok: true, sonido: obtener(guildId, sonido.id) };
     } finally {
-        liberar(gid);
+        reservados.delete(sonido.id);
     }
 }
 
@@ -193,133 +181,25 @@ function borrarPorNombre(guildId, nombre) {
     return fila ? borrar(guildId, fila.id) : false;
 }
 
-const ocupados = new Set(); // servidores con un sonido sonando
+const reservados = new Set(); // sonidos cuyo archivo se está cambiando
 const presencia = require("./presencia");
 const ocupacion = require("./ocupacion");
-const { conErrorVigilado } = require("../core/conexionVoz");
 
-/**
- * Toca el sonido en una conexión que ya existe (no se sale de ella al acabar). Termina cuando acaba el sonido, o cuando
- * Discord cierra la conexión a mitad. Al terminar, se quita la suscripción y se para el reproductor, para no dejar nada
- * sonando ni colgado. `deps.alEmpezar` se llama en cuanto el sonido empieza a sonar de verdad.
- */
-function tocarEn(conexion, sonido, deps) {
-    // El recurso va primero: si el archivo no vale, falla antes de crear el reproductor y los temporizadores.
-    const recurso = (deps.crearRecurso || createAudioResource)(rutaDe(sonido), { inlineVolume: true });
-    recurso.volume?.setVolume((sonido.volumen ?? 100) / 100);
-    const reproductor = (deps.crearReproductor || createAudioPlayer)();
-    let limpiar = () => {};
-    const acabado = new Promise((resolve, reject) => {
-        const tope = setTimeout(() => {
-            reproductor.stop?.(true);
-            resolve();
-        }, TIEMPO_MAX_MS);
-        const fin = () => {
-            clearTimeout(tope);
-            resolve();
-        };
-        const alCerrar = () => fin();
-        if (deps.turno) deps.turno.cortar = fin;
-        reproductor.once(AudioPlayerStatus.Playing, () => deps.alEmpezar?.());
-        reproductor.once(AudioPlayerStatus.Idle, fin);
-        reproductor.on("error", (e) => {
-            clearTimeout(tope);
-            reject(e);
-        });
-        conexion.once?.(VoiceConnectionStatus.Destroyed, alCerrar);
-        limpiar = () => {
-            clearTimeout(tope);
-            conexion.off?.(VoiceConnectionStatus.Destroyed, alCerrar);
-        };
-    });
-    const suscripcion = conexion.subscribe(reproductor);
-    reproductor.play(recurso);
-    return acabado.finally(() => {
-        limpiar();
-        suscripcion?.unsubscribe?.();
-        reproductor.stop?.(true);
-    });
-}
-
-/** ¿Suena ahora mismo un sonido en el servidor? (lo mira /conectar para no cortarlo). */
-function sonando(guildId) {
-    return ocupados.has(String(guildId));
-}
+/** ¿Suena ahora mismo algún sonido en el servidor? (lo mira /conectar para no cortarlo). */
+const sonando = (guildId) => reproduccion.hay(guildId);
 ocupacion.registrar("sonidos", sonando, ocupacion.REINTENTO_CORTO_MS);
 
 /** El motivo por el que no se puede tocar ahora en el canal (o con la presencia), o null si se puede. `presente`: la presencia de /conectar. */
 function motivoNoSePuede(id, canal, presente, deps) {
     if (presente) return null;
     if (!canal) return "Entra en un canal de voz, o pide al bot que se quede con /conectar.";
+    const sonandoEn = reproduccion.canalTemporal(id);
+    if (sonandoEn) return sonandoEn === canal.id ? null : "Estoy tocando sonidos en otro canal de voz.";
     if (deps.getConnection ? deps.getConnection(id) : getVoiceConnection(id)) return "Estoy en otra conversación de voz en este servidor.";
     const permisos = canal.permissionsFor(canal.guild.members.me);
     if (!permisos || !permisos.has("Connect") || !permisos.has("Speak"))
         return "Me faltan permisos para entrar a ese canal o hablar en él.";
     return null;
-}
-
-/** Toca el sonido en la presencia de /conectar o, si no la hay, entra al canal de quien lo pide, lo toca y se sale. */
-async function tocarSegunPresencia(id, canal, sonido, deps) {
-    const presente = deps.presencia !== undefined ? deps.presencia : presencia.actual(id);
-    const motivo = motivoNoSePuede(id, canal, presente, deps);
-    if (motivo) return { ok: false, motivo };
-    let conexion = presente?.conexion ?? null;
-    try {
-        if (!presente) {
-            conexion = conErrorVigilado(
-                (deps.unirse || joinVoiceChannel)({
-                    channelId: canal.id,
-                    guildId: id,
-                    adapterCreator: canal.guild.voiceAdapterCreator,
-                    selfDeaf: true,
-                }),
-            );
-            await (deps.esperarListo || ((c) => entersState(c, VoiceConnectionStatus.Ready, 10 * 1000)))(conexion);
-        }
-        // Pueden haber pulsado ⏹️ mientras entraba al canal.
-        if (deps.turno?.parado) return { ok: true, parado: true };
-        await tocarEn(conexion, sonido, deps);
-        return { ok: true };
-    } catch (e) {
-        log.warn(`No se pudo reproducir «${sonido.nombre}» en ${id}: ${e.message}`);
-        return { ok: false, motivo: "No pude reproducirlo. Vuelve a intentarlo." };
-    } finally {
-        if (!presente) {
-            try {
-                conexion?.destroy();
-            } catch {
-                /* ya estaba cerrada */
-            }
-        }
-    }
-}
-
-/** Al acabar un sonido: suena el siguiente de la cola, o se libera el servidor. El servidor sigue «ocupado» entre dos sonidos. */
-function liberar(id) {
-    const siguiente = cola.siguiente(id);
-    if (!siguiente) return void ocupados.delete(id);
-    ejecutar(id, siguiente.canal, siguiente.sonido, siguiente.deps).then(siguiente.resolve);
-}
-
-/** Toca un sonido con el servidor ya reservado, cuenta la reproducción y pasa al siguiente de la cola. */
-async function ejecutar(id, canal, sonido, deps) {
-    try {
-        const r = await tocarSegunPresencia(id, canal, sonido, { ...deps, turno: paradas.nuevoTurno(id) });
-        if (r.ok && !r.parado && !deps.sinContar) ajustes.contar(sonido.id);
-        return r;
-    } finally {
-        paradas.terminar(id);
-        liberar(id);
-    }
-}
-
-/** Un sonido que llega con otro sonando espera su turno (hasta MAX_COLA); `deps.alEncolar(puesto)` avisa de su puesto. */
-function esperarTurno(id, canal, sonido, deps) {
-    return new Promise((resolve) => {
-        const puesto = cola.encolar(id, { canal, sonido, deps, resolve });
-        if (puesto === null) return resolve({ ok: false, motivo: `Hay ${cola.MAX_COLA} sonidos esperando: prueba cuando suene alguno.` });
-        deps.alEncolar?.(puesto);
-    });
 }
 
 /** Los ajustes de silencio del servidor, como { apagado, desde, hasta } (`deps.silencio` los sustituye en los tests). */
@@ -331,23 +211,25 @@ function silencioDe(id, deps) {
 
 /**
  * Reproduce un sonido. Si el bot ya está en un canal por /conectar, suena ahí (sin entrar ni salir). Si no, entra al
- * canal de quien lo pide (`canal`), lo toca y se sale. En horario de silencio no suena (#330). Con otro sonido sonando,
- * espera en la cola (#327). `deps` es para los tests.
+ * canal de quien lo pide (`canal`), lo toca y se sale. En horario de silencio no suena (#330). Con otros sonidos sonando,
+ * suena con ellos (#743), salvo con `deps.soloSiLibre`. `deps` es para los tests.
  * @param {string} guildId
  * @param {object|null} canal el canal de voz de quien pide el sonido, o null
- * @returns {Promise<{ ok: boolean, motivo?: string }>}
+ * @returns {Promise<{ ok: boolean, motivo?: string }>} se resuelve cuando el sonido termina
  */
 async function reproducir(guildId, canal, sonido, deps = {}) {
     const id = String(guildId);
     const silencio = silencioAhora(silencioDe(id, deps), deps.ahora);
     if (silencio.silencio) return { ok: false, motivo: avisoSilencio(silencio) };
-    if (deps.sinCola && ocupados.has(id)) return { ok: false, motivo: "Ya está sonando otro sonido en el servidor. Espera a que acabe." };
+    if (deps.soloSiLibre && sonando(id)) return { ok: false, motivo: "Ya está sonando otro sonido en el servidor. Espera a que acabe." };
+    if (reservados.has(sonido.id)) return { ok: false, motivo: "Se está cambiando ese sonido: prueba en un momento." };
     const presente = deps.presencia !== undefined ? deps.presencia : presencia.actual(id);
     const motivo = motivoNoSePuede(id, canal, presente, deps);
     if (motivo) return { ok: false, motivo };
-    if (ocupados.has(id)) return esperarTurno(id, canal, sonido, deps);
-    ocupados.add(id);
-    return ejecutar(id, canal, sonido, deps);
+    const voz = { canal, presente, sonidoId: sonido.id, ruta: rutaDe(sonido), volumen: (sonido.volumen ?? 100) / 100 };
+    const r = await reproduccion.sumar(id, voz, deps);
+    if (r.ok && !r.parado && !deps.sinContar) ajustes.contar(sonido.id);
+    return r;
 }
 
 /** Un reproductor de mentira para los tests (emite "idle" cuando se le pide tocar). */
@@ -374,6 +256,6 @@ module.exports = {
     borrar,
     borrarPorNombre,
     reproducir,
-    parar: paradas.parar,
+    parar: reproduccion.parar,
     ReproductorFalso,
 };

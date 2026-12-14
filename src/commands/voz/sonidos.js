@@ -1,10 +1,9 @@
 // 🔊 /sonidos: el panel de sonidos del servidor (como el de Discord). Público: cualquiera pulsa un sonido y el bot lo toca.
 // Los sonidos se suben y se borran desde /paneladmin → 🔊 Sonidos. Si el bot está en un canal por /conectar, suena ahí.
-// Con otro sonido sonando, el pulsado espera en una cola; entre dos sonidos de la misma persona hay un cooldown (salvo admins).
+// Varios sonidos pueden sonar a la vez, sin cola ni espera entre pulsaciones (#743).
 const { SlashCommandBuilder, MessageFlags } = require("discord.js");
 const sonidos = require("../../systems/sonidos");
 const ajustes = require("../../systems/sonidos/ajustes");
-const cooldown = require("../../systems/sonidos/cooldown");
 const { pantallaSonidos, modalBuscar, limpiarBusqueda, TODAS } = require("../../paneles/sonidos");
 const { menuMas, pantallaEntrada, modalProponer } = require("../../paneles/sonidosExtras");
 const propuestas = require("../../systems/sonidos/propuestas");
@@ -15,38 +14,18 @@ const { esAdmin } = require("../../core/permisos");
 
 const PAGINA = /^sonido_pagina_(\d+)(?:\|([^|]*)\|([^|]*))?$/;
 
-/** Por qué esta persona no puede pedir el sonido ahora (sin el rol, o en cooldown), o null si puede. */
-function motivoNoPuede(interaction, sonido) {
-    const acceso = ajustes.puedeUsar(sonido.id, interaction.member);
-    if (!acceso.ok) return `🔒 Ese sonido es solo para ${acceso.roles.map((r) => `<@&${r}>`).join(", ")}.`;
-    if (esAdmin(interaction)) return null;
-    const falta = cooldown.segundosRestantes(interaction.guildId, interaction.user.id);
-    return falta > 0 ? cooldown.avisoCooldown(falta) : null;
-}
-
 /**
- * Pide un sonido en nombre de quien pulsó: lo toca o lo deja en cola. Si suena bien no se dice nada (#638): solo hay
- * mensaje, privado, al quedar en cola (y se borra cuando le llega el turno) o si no se puede tocar.
+ * Pide un sonido en nombre de quien pulsó; suena junto a lo que ya esté sonando (#743). Si suena bien no se dice nada
+ * (#638): solo hay mensaje, privado, si no se puede tocar.
  */
 async function pedirSonido(interaction, sonido) {
-    const motivo = motivoNoPuede(interaction, sonido);
-    if (motivo) return interaction.reply(efimero(motivo));
+    const acceso = ajustes.puedeUsar(sonido.id, interaction.member);
+    if (!acceso.ok) return interaction.reply(efimero(`🔒 Ese sonido es solo para ${acceso.roles.map((r) => `<@&${r}>`).join(", ")}.`));
 
     await interaction.deferUpdate();
     const canal = interaction.member?.voice?.channel ?? null;
-    const anotar = () => cooldown.marcar(interaction.guildId, interaction.user.id);
-    let enCola = null;
     const r = await sonidos.reproducir(interaction.guildId, canal, sonido, {
-        alEncolar: (puesto) => {
-            anotar();
-            enCola = interaction.followUp(efimero(`📋 **${sonido.nombre}** en cola, puesto ${puesto}.`)).catch(() => null);
-        },
-        alEmpezar: async () => {
-            anotar();
-            ultimo.anunciar(interaction, sonido);
-            const aviso = await enCola;
-            if (aviso) await interaction.deleteReply(aviso).catch(() => {});
-        },
+        alEmpezar: () => ultimo.anunciar(interaction, sonido),
     });
     if (!r.ok) return interaction.followUp(efimero(`❌ ${r.motivo}`));
 }

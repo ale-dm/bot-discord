@@ -929,3 +929,10 @@ actualizar el `.env` de Portainer.
 - [ ] Con una cuenta sin admin: `/sonidos` → ➕ Proponer un sonido, con un mp3.
 - [ ] `/paneladmin` → 🔊 Sonidos → 📥 Propuestas: 👂 escucharlo, ✅ aprobarlo y ver que sale en `/sonidos`.
 - [ ] Proponer otro y ❌ rechazarlo. En los dos casos llega el DM.
+
+## T-39 Probar en Discord los sonidos a la vez
+
+- [ ] Pulsar dos sonidos seguidos: se oyen juntos, sin cola ni aviso de espera (también sin ser admin).
+- [ ] Pulsar seis largos: suenan como mucho cinco.
+- [ ] ⏹️ Parar los corta todos.
+- [ ] Sin `/conectar`, el bot sale del canal poco después de acabar el último.
