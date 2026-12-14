@@ -4,7 +4,7 @@
 
 | Comando | Qué hace | Piezas |
 |---|---|---|
-| `/conectar` (`conectar.js`) | El bot se queda en un canal 15, 30, 60 o 120 min (30 por defecto). Sin canal: sale o renueva. | `systems/presencia.js` |
+| `/conectar` (`conectar.js`) | El bot se queda en un canal 15, 30, 60, 120 o 240 min (30 por defecto; 240 es ventaja de nivel). Sin canal: sale o renueva. | `systems/presencia.js` |
 | `/sonidos` (`sonidos.js`) | Panel público de sonidos del servidor. | `systems/sonidos.js` y `systems/sonidos/` |
 | `/tts` (`tts.js`) | El bot dice un texto. Se apunta como ocupante `tts`. | `services/geminiTts.js` |
 | `/escuchar` (`escuchar.js`) | Escucha una frase, la transcribe con Vosk y el Duende contesta hablando; se re-arma durante `DUENDE_VOICE_ACTIVE_WINDOW_MS`. | `services/stt.js`, `commands/duende/duende.js` |
@@ -23,7 +23,8 @@
 
 - `systems/presencia.js`: `actual(guildId)`, `esDePresencia(guildId, conexion)`, salida automática que espera a `ocupacion.esperaPendiente`.
 - `systems/ocupacion.js`: `registrar`, `ocupado`, `esperaPendiente` (`REINTENTO_CORTO_MS` 10 s, `REINTENTO_LARGO_MS` 5 min).
-- `systems/sonidos.js`: `listar`, alta y borrado (tabla `sonidos`), `tocarSegunPresencia`, `motivoNoSePuede`, cola. `systems/sonidos/`: `ajustes.js` (categoría, volumen, roles, reproducciones), `cola.js` (`MAX_COLA = 5`), `cooldown.js` (`COOLDOWN_MS` 10 s, en memoria), `eventos.js` (sonido ligado a un logro o una apuesta grande, `sonidos.eventos_minutos`), `silencio.js` (tramo en hora de Madrid, puede cruzar la medianoche).
+- `systems/sonidos.js`: `listar`, alta y borrado (tabla `sonidos`), `reproducirArchivo`, `motivoNoSePuede`. `systems/sonidos/`: `reproduccion.js` (una conexión y un reproductor por servidor), `mezcla.js` y `fuente.js` (varios a la vez), `ajustes.js`, `silencio.js` (hora de Madrid), `eventos.js` y `entrada.js` (sonidos automáticos), `favoritos.js`, `propuestas.js`, `directo.js` e `importar.js` (YouTube y MyInstants), `decir.js` (TTS desde el panel), `panelesVivos.js`, `orden.js`, `usos.js`, `xp.js`.
+- `systems/guardia.js`: la Guardia del Duende, una presencia sin temporizador que sobrevive a un reinicio (tabla `guardia_voz`).
 
 ## Panel admin
 

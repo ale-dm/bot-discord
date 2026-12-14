@@ -1,7 +1,7 @@
 # El Duende
 
-Bot de Discord para un grupo de amigos: un personaje con IA (Gemini) que participa en el chat y
-habla por voz, XP y niveles, logros, economía con tienda, casino, apuestas de fútbol reales,
+Bot de Discord para un grupo de amigos: un personaje con IA (OpenCode o Gemini) que participa en el
+chat y habla por voz, XP y niveles, logros, economía con tienda, casino, apuestas de fútbol reales,
 criptomonedas e integración con Plex/Seerr.
 
 - **Si coges el proyecto ahora, empieza aquí:** [docs/SIGUIENTES_PASOS.md](docs/SIGUIENTES_PASOS.md) (dónde está, qué
@@ -14,7 +14,7 @@ criptomonedas e integración con Plex/Seerr.
 
 ## Cómo se usa
 
-Casi todo está en **ocho paneles** con pestañas y botones, enlazados entre sí (29 comandos en total):
+Casi todo está en **ocho paneles** con pestañas y botones, enlazados entre sí (44 comandos en total):
 
 | Panel | Qué hay |
 |---|---|

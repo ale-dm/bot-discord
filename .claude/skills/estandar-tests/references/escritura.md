@@ -4,7 +4,7 @@ Cómo se organiza, nombra y estructura un test, y qué debe cubrir.
 
 ## Organización de archivos
 
-- Un archivo por área o feature: `tests/mercado.test.js`, `tests/apuestasResumen.test.js`, `tests/adminNivelesConfigPanel.test.js`.
+- Un archivo por área o feature: `tests/ventajas.test.js`, `tests/casinoTransactions.test.js`, `tests/adminNivelesConfigPanel.test.js`.
 - `*Cobertura.test.js` se usa para tests orientados a cubrir ramas de un módulo concreto. No es un cajón de sastre: si el test pertenece a una feature, va al archivo de esa feature.
 - `parteN*.test.js` agrupa pruebas de un plan transversal de paneles.
 - `*FaseN.test.js` agrupa pruebas de una fase de desarrollo.

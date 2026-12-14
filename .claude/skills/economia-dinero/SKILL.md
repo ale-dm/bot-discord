@@ -1,6 +1,6 @@
 ---
 name: economia-dinero
-description: Reglas del dinero de El Duende (src/systems/dinero.js). Cárgala siempre que la tarea cobre, pague, transfiera, aplique impuestos o toque efectivo, banco, dinero negro, tienda, trabajo, robos, préstamos, negocios o patrimonio, o revise un cambio que mueva saldos.
+description: Reglas del dinero de El Duende (src/systems/dinero.js). Cárgala siempre que la tarea cobre, pague, transfiera, aplique impuestos o toque efectivo, banco, dinero negro, tienda, trabajo, robos, préstamos, negocios, patrimonio, mercado, subastas, depósitos, sueldos, códigos o encargos, o revise un cambio que mueva saldos.
 ---
 
 El dinero de cada usuario está en la tabla `banco` en tres sitios: 💵 efectivo (`enMano`, lo que se gasta), 🏦 banco (`saldo`, solo se ingresa y se saca) y 🥷 negro (`negro`, lo robado: se gasta antes que el efectivo, no entra al banco ni paga impuestos hasta blanquearse).
@@ -18,6 +18,10 @@ El dinero de cada usuario está en la tabla `banco` en tres sitios: 💵 efectiv
 6. **Sin saldos negativos** salvo que la mecánica lo diga explícitamente (préstamos): comprueba el saldo antes de cobrar y gestiona el «no tienes suficiente».
 7. **Idempotencia** en premios y reembolsos: una liquidación repetida o un doble clic no puede pagar dos veces (marca el estado en la misma transacción).
 8. Los textos al usuario usan `core/formato.js` para las cantidades.
+
+## Objetos entre jugadores
+
+En mercado y subastas el objeto queda retenido mientras está a la venta y vuelve si no se vende. Se paga solo con efectivo. El mercado no cobra comisión; la subasta, un 5 % que va al bote de impuestos, y devuelve al momento lo pujado a quien es superado.
 
 ## Tests
 
