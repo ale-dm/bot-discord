@@ -4,7 +4,16 @@ const { EmbedBuilder } = require("discord.js");
 const xp = require("../../systems/xpSystem");
 const achievements = require("../../systems/achievementsSystem");
 const eventos = require("../../systems/eventos");
+const ventajas = require("../../systems/ventajas");
 const { colorByLevel, progressBar } = require("./basicos");
+
+/** 🎁 Las ventajas del bot que da el nivel (#789). */
+function campoVentajas(guildId, userId) {
+    const { activas, siguiente } = ventajas.resumen(guildId, userId);
+    const lineas = activas.length ? activas.map((a) => `• ${a}`) : ["Todavía ninguna."];
+    if (siguiente.length) lineas.push(`**En el nivel ${siguiente[0].nivel}:** ${siguiente.map((s) => s.texto).join(" · ")}`);
+    return { name: "🎁 Ventajas en el bot", value: lineas.join("\n"), inline: false };
+}
 
 async function buildProfileEmbed(guild, userId, opcionesLogros = {}) {
     const profile = xp.getProfile(guild.id, userId);
@@ -51,6 +60,7 @@ async function buildProfileEmbed(guild, userId, opcionesLogros = {}) {
         .setColor(bannerColor || colorByLevel(profile.nivel))
         .setTimestamp();
 
+    embed.addFields(campoVentajas(guild.id, userId));
     if (avatarUrl) embed.setThumbnail(avatarUrl);
 
     return embed;

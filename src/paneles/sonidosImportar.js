@@ -17,6 +17,7 @@ const ultimo = require("./sonidoUltimo");
 const sonidos = require("../systems/sonidos");
 const importar = require("../systems/sonidos/importar");
 const { esAdmin } = require("../core/permisos");
+const ventajas = require("../systems/ventajas");
 const { createLogger } = require("../core/logger");
 const { efimero } = require("../discord/respuestas");
 
@@ -40,11 +41,14 @@ const modalYoutube = () =>
             campo("nombre", "Cómo se llama", { max: 32 }),
         );
 
+/** Los admins guardan directamente; desde cierto nivel, también el resto (#795). */
+const guardaDirecto = (interaction) => esAdmin(interaction) || ventajas.tiene(interaction.guildId, interaction.user.id, "sin_aprobacion");
+
 /** La vista previa privada: el audio adjunto y los botones para guardarlo (o proponerlo). */
 function vistaPrevia(interaction, nombre, datos) {
     const token = importar.preparar(interaction.guildId, interaction.user.id, { nombre, datos });
     const boton = (id, texto, estilo) => new ButtonBuilder().setCustomId(`${id}_${token}`).setLabel(texto).setStyle(estilo);
-    const guardar = esAdmin(interaction) ? "💾 Guardar" : "📥 Proponer";
+    const guardar = guardaDirecto(interaction) ? "💾 Guardar" : "📥 Proponer";
     return {
         content: `👂 **${nombre}** · escúchalo antes de añadirlo.`,
         files: [new AttachmentBuilder(datos, { name: `${nombre.replace(/[^\p{L}\p{N}]+/gu, "-") || "sonido"}.mp3` })],
@@ -118,7 +122,7 @@ function decidir(interaction, accion, token) {
         importar.descartar(token);
         return interaction.update({ content: "Descartado.", components: [], files: [] });
     }
-    const r = importar.confirmar(token, interaction.user.id, { admin: esAdmin(interaction) });
+    const r = importar.confirmar(token, interaction.user.id, { admin: guardaDirecto(interaction) });
     if (!r.ok) return interaction.reply(efimero(`❌ ${r.motivo}`));
     const texto = r.propuesto
         ? `📥 **${r.nombre}** enviado. Cuando un admin lo revise, te aviso por DM.`

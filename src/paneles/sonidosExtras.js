@@ -45,7 +45,7 @@ function pantallaEntrada(guildId, miembro, pagina = 0) {
 }
 
 /** El formulario de «Decir» (#753): la frase y la voz, con la del servidor marcada. `estado` es la vista del panel. */
-function modalDecir(vozActual, estado = "") {
+function modalDecir(vozActual, estado = "", maximo = MAX_FRASE) {
     const actual = vozEdge(vozActual);
     const voces = new StringSelectMenuBuilder()
         .setCustomId("voz")
@@ -57,7 +57,7 @@ function modalDecir(vozActual, estado = "") {
             new LabelBuilder()
                 .setLabel("Qué digo")
                 .setTextInputComponent(
-                    new TextInputBuilder().setCustomId("frase").setStyle(TextInputStyle.Short).setMaxLength(MAX_FRASE).setRequired(true),
+                    new TextInputBuilder().setCustomId("frase").setStyle(TextInputStyle.Short).setMaxLength(maximo).setRequired(true),
                 ),
             new LabelBuilder().setLabel("Voz").setStringSelectMenuComponent(voces),
         );

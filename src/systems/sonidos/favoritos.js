@@ -2,6 +2,7 @@
 // cualquier servidor. `valor` identifica cada uno: «s:<id>» o «m:<archivo>».
 const db = require("../../core/db");
 const directo = require("./directo");
+const ventajas = require("../ventajas");
 
 const MAX_DEL_SERVIDOR = 40;
 
@@ -25,7 +26,7 @@ function anadir(guildId, userId, ids) {
     const poner = db.prepare(
         "INSERT OR IGNORE INTO sonido_favoritos (userId, sonidoId) SELECT ?, id FROM sonidos WHERE guildId = ? AND id = ?",
     );
-    let quedan = MAX_DEL_SERVIDOR - delServidor(guildId, userId).length;
+    let quedan = ventajas.valor(guildId, userId, "favoritos", MAX_DEL_SERVIDOR) - delServidor(guildId, userId).length;
     let puestos = 0;
     for (const id of ids) {
         if (quedan <= 0) break;

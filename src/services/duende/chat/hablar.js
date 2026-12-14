@@ -1,12 +1,12 @@
 // Hablar con el Duende: del mensaje al prompt, a Gemini y a la respuesta (texto, GIF o voz).
 
 const guildSettings = require("../../../systems/guildSettings");
-const { GEMINI_MODEL, DUENDE_DAILY_LIMIT, DUENDE_DAILY_LIMIT_USER, DUENDE_LOG_FULL_PROMPT } = require("../../../systems/duende/config");
+const { GEMINI_MODEL, DUENDE_DAILY_LIMIT, DUENDE_LOG_FULL_PROMPT } = require("../../../systems/duende/config");
 const { conversationHistory, guardarDiferido } = require("../../../systems/duende/memoria");
 const { mentionizeKnownNames } = require("../../../systems/duende/personas");
 const { buildPromptFromParts } = require("../gemini");
 const { safeEditReply, buscarGifParaRespuesta, recortarParaDiscord, enviarRespuestaTexto, responderPorVoz } = require("./enviar");
-const { checkAndIncrementDailyLimit, limitToSentences, pedirRespuestaGemini } = require("./generar");
+const { checkAndIncrementDailyLimit, topeDeUsuario, limitToSentences, pedirRespuestaGemini } = require("./generar");
 const {
     leerConfiguracion,
     construirInstrucciones,
@@ -109,16 +109,15 @@ async function puedeResponder(interaction, { channelId, userName, userInput, all
     );
 
     // Límites diarios: el de cada persona (#371) y el global. Al llegar al suyo, solo esa persona se queda sin respuesta.
-    const limite = checkAndIncrementDailyLimit(interaction.user.id);
+    const tope = topeDeUsuario(interaction.guildId, interaction.user.id);
+    const limite = checkAndIncrementDailyLimit(interaction.user.id, tope);
     if (!limite.ok) {
         const personal = limite.motivo === "usuario";
-        log.warn(
-            `Límite diario alcanzado (${personal ? `de ${userName}: ${DUENDE_DAILY_LIMIT_USER}` : `global: ${DUENDE_DAILY_LIMIT}`}). Mensaje ignorado.`,
-        );
+        log.warn(`Límite diario alcanzado (${personal ? `de ${userName}: ${tope}` : `global: ${DUENDE_DAILY_LIMIT}`}). Mensaje ignorado.`);
         await safeEditReply(
             interaction,
             personal
-                ? `Ya has gastado tus ${DUENDE_DAILY_LIMIT_USER} respuestas de hoy conmigo. ¡Mañana más!`
+                ? `Ya has gastado tus ${tope} respuestas de hoy conmigo. ¡Mañana más!`
                 : `He alcanzado mi límite de respuestas por hoy (${DUENDE_DAILY_LIMIT}). ¡Hasta mañana!`,
         );
         return false;
