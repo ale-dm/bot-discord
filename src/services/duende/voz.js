@@ -12,6 +12,7 @@ const { createLogger } = require("../../core/logger");
 const tts = require("../tts");
 const vozAjustes = require("../../systems/duende/vozAjustes");
 const presencia = require("../../systems/presencia");
+const { conErrorVigilado } = require("../../core/conexionVoz");
 
 const voiceLog = createLogger("Duende").child("Voz");
 
@@ -186,6 +187,7 @@ async function conectarAlCanal(guild, voiceChannel) {
                 adapterCreator: guild.voiceAdapterCreator,
                 selfDeaf: false,
             });
+            conErrorVigilado(connection);
             // 20s: el handshake UDP de voz puede tardar más de lo normal en algunas redes/hosts.
             await entersState(connection, VoiceConnectionStatus.Ready, 20_000);
             log("Conexión de voz establecida.");
