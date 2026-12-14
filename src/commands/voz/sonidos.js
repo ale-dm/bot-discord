@@ -71,7 +71,8 @@ function sonidoAlAzar(interaction) {
 /** 🚪 Mi entrada: abrir el menú, pasar de página, elegir un sonido o quitarlo. */
 function manejarEntrada(interaction) {
     const { customId: id, guildId, member } = interaction;
-    if (id === "sonido_entrada") return interaction.update(pantallaEntrada(guildId, member));
+    // Se abre desde el panel público: en un mensaje privado, para no sustituirlo.
+    if (id === "sonido_entrada") return interaction.reply({ ...pantallaEntrada(guildId, member), flags: MessageFlags.Ephemeral });
     const pagina = /^sonido_entrada_p_(\d+)$/.exec(id);
     if (pagina) return interaction.update(pantallaEntrada(guildId, member, Number(pagina[1])));
     if (id === "sonido_entrada_quitar") entrada.quitar(guildId, member.id);

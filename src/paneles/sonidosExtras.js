@@ -1,4 +1,4 @@
-// 🔊 Lo personal de /sonidos (solo lo ve quien pulsa): el ranking con sus botones y la elección del sonido de entrada (#636).
+// 🔊 Lo personal de /sonidos (solo lo ve quien pulsa): el ranking, la elección del sonido de entrada (#636) y proponer (#637).
 const {
     ActionRowBuilder,
     ButtonBuilder,
@@ -16,18 +16,9 @@ const ajustes = require("../systems/sonidos/ajustes");
 const entrada = require("../systems/sonidos/entrada");
 const { paginaDeLista, filaPaginas } = require("./menuPaginado");
 
-/** El mensaje privado de «🏆 Más usados»: el ranking y lo que cada uno puede configurar. */
+/** El mensaje privado de «🏆 Más usados». */
 function menuMas(guildId) {
-    const fila = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("sonido_azar").setLabel("🎲 Aleatorio").setStyle(ButtonStyle.Success),
-        new ButtonBuilder().setCustomId("sonido_entrada").setLabel("🚪 Mi entrada").setStyle(ButtonStyle.Primary),
-        new ButtonBuilder().setCustomId("sonido_proponer").setLabel("➕ Proponer un sonido").setStyle(ButtonStyle.Secondary),
-    );
-    return {
-        content: `🏆 **Los sonidos más usados**\n${ajustes.textoRanking(guildId)}`,
-        components: [fila],
-        flags: MessageFlags.Ephemeral,
-    };
+    return { content: `🏆 **Los sonidos más usados**\n${ajustes.textoRanking(guildId)}`, flags: MessageFlags.Ephemeral };
 }
 
 /** El menú para elegir el sonido de entrada, solo con los que esa persona puede usar. */

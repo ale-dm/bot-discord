@@ -38,7 +38,16 @@ describe("el panel de /sonidos", () => {
         nuevo("GOLazo");
         nuevo("Risa");
         const filtrado = pantallaSonidos(G, 0, { texto: "gol" });
-        expect(etiquetas(filtrado)).toEqual(["🔊 Gol de Messi", "🔊 GOLazo", "❌ Quitar búsqueda", "⏹️ Parar", "🏆 Más usados"]);
+        expect(etiquetas(filtrado)).toEqual([
+            "🔊 Gol de Messi",
+            "🔊 GOLazo",
+            "❌ Quitar búsqueda",
+            "⏹️ Parar",
+            "🏆 Más usados",
+            "🎲 Aleatorio",
+            "🚪 Mi entrada",
+            "➕ Proponer un sonido",
+        ]);
         expect(filtrado.embeds[0].data.footer.text).toMatch(/2 sonidos · nombre con «gol»/);
         expect(botones(filtrado).find((b) => b.label === "❌ Quitar búsqueda").custom_id).toBe("sonido_limpiar|");
         expect(etiquetas(pantallaSonidos(G, 0))).toContain("🔍 Buscar");
@@ -49,18 +58,25 @@ describe("el panel de /sonidos", () => {
         nuevo("Risa");
         const p = pantallaSonidos(G, 7, { texto: "zzz" });
         expect(p.embeds[0].data.description).toMatch(/No hay sonidos con nombre con «zzz»/);
-        expect(etiquetas(p)).toEqual(["❌ Quitar búsqueda", "⏹️ Parar", "🏆 Más usados"]);
+        expect(etiquetas(p)).toEqual([
+            "❌ Quitar búsqueda",
+            "⏹️ Parar",
+            "🏆 Más usados",
+            "🎲 Aleatorio",
+            "🚪 Mi entrada",
+            "➕ Proponer un sonido",
+        ]);
         expect(p.embeds[0].data.footer).toBeUndefined();
     });
 
-    test("con categorías sale el menú, 15 sonidos por página, y el filtro viaja en los botones de página", () => {
-        for (let i = 0; i < 16; i++) nuevo(`Meme ${String(i).padStart(2, "0")}`, "memes");
+    test("con categorías sale el menú, 10 sonidos por página, y el filtro viaja en los botones de página", () => {
+        for (let i = 0; i < 11; i++) nuevo(`Meme ${String(i).padStart(2, "0")}`, "memes");
         nuevo("Suelto");
         const p = pantallaSonidos(G, 0);
         const menu = p.components[0].components[0];
         expect(menu.data.custom_id).toBe("sonido_categoria");
         expect(menu.options.map((o) => o.data.label)).toEqual(["Todas", "memes", "Sin categoría"]);
-        expect(botones(p).filter((b) => b.custom_id.startsWith("sonido_play_"))).toHaveLength(15);
+        expect(botones(p).filter((b) => b.custom_id.startsWith("sonido_play_"))).toHaveLength(10);
 
         const memes = pantallaSonidos(G, 0, { categoria: "memes", texto: "meme" });
         expect(memes.components[0].components[0].options.find((o) => o.data.default).data.value).toBe("memes");
@@ -71,7 +87,7 @@ describe("el panel de /sonidos", () => {
         ).toEqual(["sonido_pagina_-1|memes|meme", "sonido_pagina_1|memes|meme"]);
         expect(
             pantallaSonidos(G, 0, { categoria: "Sin categoría" })
-                .components.at(-2)
+                .components.at(-3)
                 .components.map((b) => b.data.label),
         ).toEqual(["🔊 Suelto"]);
     });
@@ -83,8 +99,8 @@ describe("el panel de /sonidos", () => {
         expect(etiquetas(pantallaSonidos(G, 0))).toEqual(expect.arrayContaining(["🔒 Interno", "🔊 Abierto"]));
     });
 
-    test("sin ningún sonido en el servidor no hay botones", () => {
-        expect(pantallaSonidos(G, 0).components).toEqual([]);
+    test("sin ningún sonido en el servidor solo se puede proponer", () => {
+        expect(etiquetas(pantallaSonidos(G, 0))).toEqual(["➕ Proponer un sonido"]);
     });
 });
 

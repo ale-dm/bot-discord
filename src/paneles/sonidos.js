@@ -1,5 +1,6 @@
-// 🔊 El panel de sonidos (/sonidos): un botón por sonido (de 20 en 20, o de 15 en 15 si hay categorías), con búsqueda por nombre
-// (#323), un menú de categorías (#325), un sonido al azar (#324) y los más usados (#297). El filtro viaja en el customId de los
+// 🔊 El panel de sonidos (/sonidos): un botón por sonido (de 15 en 15, o de 10 en 10 si hay categorías), con búsqueda por nombre
+// (#323), un menú de categorías (#325), parar (#639), los más usados (#297) y, en una fila
+// aparte, un sonido al azar (#324), el de entrada (#636) y proponer uno (#637). El filtro viaja en el customId de los
 // botones de página (`sonido_pagina_<n>|<categoría>|<búsqueda>`), así que el panel no guarda estado.
 const {
     EmbedBuilder,
@@ -17,8 +18,8 @@ const orden = require("../systems/sonidos/orden");
 const ultimo = require("./sonidoUltimo");
 const { trozos } = require("./filas");
 
-const POR_PAGINA = 20;
-const POR_PAGINA_CON_CATEGORIAS = 15; // una fila menos de sonidos, para el menú de categorías
+const POR_PAGINA = 15;
+const POR_PAGINA_CON_CATEGORIAS = 10; // una fila menos de sonidos, para el menú de categorías
 const BUSQUEDA_MAX = 24;
 const TODAS = "*";
 
@@ -80,6 +81,17 @@ function filaControles(filtro, p, paginas) {
     return new ActionRowBuilder().addComponents(...botones);
 }
 
+/** La última fila: lo de cada persona. Sin sonidos en el servidor solo se puede proponer. */
+function filaPersonal(haySonidos) {
+    const proponer = new ButtonBuilder().setCustomId("sonido_proponer").setLabel("➕ Proponer un sonido").setStyle(ButtonStyle.Secondary);
+    if (!haySonidos) return new ActionRowBuilder().addComponents(proponer);
+    return new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId("sonido_azar").setLabel("🎲 Aleatorio").setStyle(ButtonStyle.Success),
+        new ButtonBuilder().setCustomId("sonido_entrada").setLabel("🚪 Mi entrada").setStyle(ButtonStyle.Primary),
+        proponer,
+    );
+}
+
 function descripcion(total, hayFiltro, filtro) {
     if (total) return "Pulsa uno: suena en el canal donde esté el bot (con /conectar), o entra a tu canal, lo toca y se sale.";
     if (hayFiltro) return `No hay sonidos con ${textoFiltro(filtro)}. Prueba con otra búsqueda o quita el filtro.`;
@@ -119,8 +131,10 @@ function pantallaSonidos(guildId, pagina = 0, filtro = {}) {
     );
     const filas = trozos(botones).map((grupo) => new ActionRowBuilder().addComponents(...grupo));
     if (hayCategorias) filas.unshift(menuCategorias(guildId, f.categoria));
-    // Sin ningún sonido en el servidor no hay nada que controlar: el panel queda sin botones.
-    if (lista.length || hayFiltro) filas.push(filaControles(f, p, paginas));
+    // Sin ningún sonido en el servidor no hay nada que controlar.
+    const haySonidos = Boolean(lista.length || hayFiltro);
+    if (haySonidos) filas.push(filaControles(f, p, paginas));
+    filas.push(filaPersonal(haySonidos));
     return { content: "", embeds: [embed], components: filas };
 }
 

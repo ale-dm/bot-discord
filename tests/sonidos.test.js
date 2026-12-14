@@ -83,28 +83,33 @@ test("borrar quita la fila y el fichero", async () => {
 });
 
 describe("el panel", () => {
-    test("sin sonidos, lo dice y no tiene botones", () => {
+    test("sin sonidos, lo dice y solo deja proponer", () => {
         const p = pantallaSonidos(G, 0);
         expect(p.embeds[0].data.description).toMatch(/Todavía no hay sonidos/);
-        expect(p.components).toEqual([]);
+        expect(p.components.flatMap((f) => f.components.map((b) => b.data.custom_id))).toEqual(["sonido_proponer"]);
     });
 
-    test("veinte sonidos por página, con páginas al pasar de veinte", async () => {
-        for (let i = 0; i < 22; i++)
+    test("quince sonidos por página, con páginas al pasar de quince", async () => {
+        for (let i = 0; i < 17; i++)
             db.prepare("INSERT INTO sonidos (guildId, nombre, archivo, creado_por, creado_en) VALUES (?, ?, 'x.mp3', 'a', 0)").run(
                 G,
                 `s${String(i).padStart(2, "0")}`,
             );
         const primera = pantallaSonidos(G, 0);
         const botonesPrimera = primera.components.flatMap((f) => f.components).filter((b) => b.data.custom_id.startsWith("sonido_play_"));
-        expect(botonesPrimera).toHaveLength(20);
-        // La última fila: buscar, parar, más usados y las dos flechas (#323, #324, #297).
-        expect(primera.components.at(-1).components.map((b) => b.data.custom_id)).toEqual([
+        expect(botonesPrimera).toHaveLength(15);
+        // La penúltima fila: buscar, parar, más usados y las dos flechas; la última, lo de cada persona.
+        expect(primera.components.at(-2).components.map((b) => b.data.custom_id)).toEqual([
             "sonido_buscar|",
             "sonido_parar",
             "sonido_top",
             "sonido_pagina_-1",
             "sonido_pagina_1",
+        ]);
+        expect(primera.components.at(-1).components.map((b) => b.data.custom_id)).toEqual([
+            "sonido_azar",
+            "sonido_entrada",
+            "sonido_proponer",
         ]);
         const segunda = pantallaSonidos(G, 1);
         expect(segunda.components.flatMap((f) => f.components).filter((b) => b.data.custom_id.startsWith("sonido_play_"))).toHaveLength(2);
