@@ -2,6 +2,11 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-14 (📊 Sonidos por persona, #647)
+
+- Se apunta quién pide cada sonido. 🏆 Más usados enseña quién pone más cada uno, quién más lanza y tu top. Cuenta desde
+  ahora. Migración 107.
+
 ## 2026-12-14 (🆕 Los recién subidos se ven, #759)
 
 - El botón de un sonido lleva 🆕 durante sus primeras 36 horas.

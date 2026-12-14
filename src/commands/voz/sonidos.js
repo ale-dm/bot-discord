@@ -32,6 +32,7 @@ async function pedirSonido(interaction, sonido) {
     let dejaDeSonar = null;
     // Se resuelve cuando el sonido termina: entonces se le quita la marca.
     const r = await sonidos.reproducir(interaction.guildId, canal, sonido, {
+        userId: interaction.user.id,
         alEmpezar: () => {
             dejaDeSonar = ultimo.anunciar(interaction, sonido);
         },
@@ -96,7 +97,8 @@ function cambiarVista(interaction) {
     if (accion === "sonido_orden") return ver(0, { orden: a, categoria: b, fila: "opciones" });
     // Sin vista en el id, es un botón de un mensaje de opciones antiguo: se contesta en privado.
     if (accion === "sonido_ranking" && a === undefined) return interaction.reply(efimero(`🏆 ${ajustes.textoRanking(guildId)}`));
-    if (accion === "sonido_ranking") return ver(Number(a), { categoria: b, orden: c, fila: "opciones", ranking: true });
+    if (accion === "sonido_ranking")
+        return ver(Number(a), { categoria: b, orden: c, fila: "opciones", ranking: true, userId: interaction.user.id });
     // Botones de paneles publicados con diseños anteriores (#748, #766).
     if (accion === "sonido_buscar" || accion === "sonido_limpiar") return ver(0, { categoria: a });
     if (accion === "sonido_opciones" || accion === "sonido_top") return ver(0, { fila: "opciones" });

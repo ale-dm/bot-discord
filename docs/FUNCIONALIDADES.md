@@ -1209,7 +1209,7 @@ como **Último** (se editan los paneles pulsados, como mucho una vez por segundo
 Debajo de los sonidos hay un menú de **categorías** (si las hay) y una fila de controles, la única que cambia: **⚙️ Opciones**,
 **➕ Otros sonidos**, **⏹️ Parar**, la **página** (un solo botón, «1/2 ▸», que va rotando) y **🎲 Aleatorio**.
 
-- **⚙️ Opciones** cambia esa fila por **↩️ Volver**, **🚪 Mi entrada** (en privado), **🏆 Más usados** (sale en el panel) y el
+- **⚙️ Opciones** cambia esa fila por **↩️ Volver**, **🚪 Mi entrada** (en privado), **🏆 Más usados** (sale en el panel, con quién pone más cada uno, quién más lanza y tu top) y el
   botón de **orden**, que va en ciclo (fecha, uso, nombre) y dice a cuál pasa; el pie dice cuál está puesto.
 - **➕ Otros sonidos** la cambia por **↩️ Volver**, **🗣️ Decir** (una frase de hasta 200 caracteres con la voz que elijas,
   que suena junto a los sonidos; una frase nueva tuya sustituye a la anterior), **📺 YouTube** (enlace, desde, hasta y nombre;

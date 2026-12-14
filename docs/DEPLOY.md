@@ -417,6 +417,10 @@ Hay que **reconstruir la imagen**. YouTube cambia a menudo: si las descargas fal
 
 La tabla `sonido_favoritos_fuera` se crea sola. No hay variables nuevas.
 
+### Usos de sonidos por persona (migración 107, 2026-12-14)
+
+La tabla `sonido_usos` se crea sola y cuenta desde el despliegue. No hay variables nuevas.
+
 ## Probar la imagen en local
 
     docker compose -f deploy/docker-compose.local.yml up --build
