@@ -18,6 +18,7 @@ const CATEGORIAS = {
     tienda: { xp: 8, tope: 80 },
     logro: { xp: 20, tope: 120 }, // por logro completado (no los de la importación de Plex)
     reto: { xp: 15, tope: 90 }, // por reto ganado entre personas (#359): solo gana quien gana, y un reto devuelto no da nada
+    sonido: { xp: 4, tope: 200 }, // por sonido lanzado con alguien escuchando
 };
 
 /** Cómo se llama cada categoría en las pantallas. */
@@ -30,6 +31,7 @@ const ETIQUETAS = {
     tienda: "🛒 Tienda",
     logro: "🏅 Logros",
     reto: "⚔️ Retos",
+    sonido: "🔊 Sonidos",
 };
 
 /** Misiones del día: se eligen 3 de estas cada día (rotando), y cuentan los eventos de su categoría. */

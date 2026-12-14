@@ -120,6 +120,39 @@ function guardarFuera(interaction) {
     return responder(interaction, apagado ? "✅ Los sonidos de fuera quedan **desactivados**." : `✅ Los puede soltar ${quien}.`);
 }
 
+const CAMPOS_XP = [
+    { id: "xp", clave: "xp", label: "XP por sonido (0 = no da)", max: 500 },
+    { id: "espera", clave: "xp_espera_seg", label: "Segundos entre dos que dan XP", max: 3600 },
+    { id: "autor", clave: "xp_autor", label: "XP para quien subió el sonido", max: 500 },
+];
+
+const modalXp = (guildId) =>
+    modalConCampos(
+        "paneladmin_sonidos_modal_xp",
+        "✨ XP por sonidos",
+        CAMPOS_XP.map((c) => ({
+            id: c.id,
+            label: c.label,
+            value: String(guildSettings.getSettings(guildId).sonidos[c.clave]),
+            maxLength: 4,
+        })),
+    );
+
+function guardarXp(interaction) {
+    const cambios = {};
+    for (const c of CAMPOS_XP) {
+        const texto = interaction.fields.getTextInputValue(c.id).trim();
+        const valor = Number(texto);
+        if (!texto || !Number.isInteger(valor) || valor < 0 || valor > c.max) {
+            return responder(interaction, `❌ «${c.label}» tiene que ser un número entero entre 0 y ${c.max}.`);
+        }
+        cambios[`sonidos.${c.clave}`] = valor;
+    }
+    guildSettings.setManySettings(interaction.guildId, cambios);
+    log.info(`${interaction.user.tag} cambió la XP de los sonidos en ${interaction.guildId}`);
+    return responder(interaction, "✅ XP de los sonidos guardada.");
+}
+
 const modalIntervalo = (guildId) =>
     modalConCampos("paneladmin_sonidos_modal_intervalo", "⏱️ Intervalo de los eventos", [
         {
@@ -200,6 +233,7 @@ async function handleAjustesButton(interaction, buildHome, buildElegirEvento) {
     }
     if (id === "paneladmin_sonidos_horario") return interaction.showModal(modalHorario(guildId));
     if (id === "paneladmin_sonidos_fuera") return interaction.showModal(modalFuera(guildId));
+    if (id === "paneladmin_sonidos_xp") return interaction.showModal(modalXp(guildId));
     if (id === "paneladmin_sonidos_intervalo") return interaction.showModal(modalIntervalo(guildId));
     if (id === "paneladmin_sonidos_eventos") return interaction.update(buildEventos(guildId));
     if (id === "paneladmin_sonidos_ranking") return interaction.update(buildRanking(guildId));
@@ -252,6 +286,10 @@ async function handleAjustesModal(interaction) {
     const guildId = interaction.guildId;
     if (id === "paneladmin_sonidos_modal_horario") {
         await guardarHorario(interaction);
+        return true;
+    }
+    if (id === "paneladmin_sonidos_modal_xp") {
+        await guardarXp(interaction);
         return true;
     }
     if (id === "paneladmin_sonidos_modal_fuera") {

@@ -72,7 +72,10 @@ function filasDeInicio(guildId, total) {
             .setLabel(`📥 Propuestas (${propuestas.listar(guildId).length})`)
             .setStyle(ButtonStyle.Secondary),
     );
-    return [fila, ajustes];
+    const extra = new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId("paneladmin_sonidos_xp").setLabel("✨ XP").setStyle(ButtonStyle.Secondary),
+    );
+    return [fila, ajustes, extra];
 }
 
 const filaVolver = () =>

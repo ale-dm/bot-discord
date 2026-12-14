@@ -13,6 +13,7 @@ const {
 const myinstants = require("../services/myinstants");
 const directo = require("../systems/sonidos/directo");
 const ultimo = require("./sonidoUltimo");
+const { premiarSonido } = require("./sonidoXp");
 const { trozos } = require("./filas");
 const { esAdmin } = require("../core/permisos");
 const { efimero } = require("../discord/respuestas");
@@ -72,6 +73,7 @@ async function pulsar(interaction, archivo, deps) {
             ...deps,
             alEmpezar: () => {
                 dejaDeSonar = ultimo.anunciar(interaction, { id: `mi:${archivo}`, nombre });
+                premiarSonido(interaction);
             },
         },
     );

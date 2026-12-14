@@ -2,6 +2,11 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-14 (✨ XP por usar sonidos)
+
+- 15 XP por sonido (uno cada 5 s, con alguien escuchando) y 5 XP para quien lo subió; categoría 🔊 Sonidos en el pase.
+  Configurable en `/paneladmin` → 🔊 Sonidos → ✨ XP.
+
 ## 2026-12-14 (🔌 Botones en /conectar, #643 y #652)
 
 - La respuesta de `/conectar` permite alargar (+30 min, +2 h), salir y publicar el panel de sonidos.
