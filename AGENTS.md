@@ -38,6 +38,8 @@ Cada agente tiene permitidas solo las skills de su ámbito. No se carga una skil
 | Duende e IA | `duende-ia` | `desarrollador`, `revisor` |
 | Voz y sonidos | `voz-sonidos` | `desarrollador`, `revisor` |
 | Cripto TTCL | `cripto-ttcl` | `desarrollador`, `revisor` |
+| XP, niveles, ventajas, logros y pase | `niveles-ventajas` | `desarrollador`, `revisor` |
+| Casino y retos | `casino-juegos` | `desarrollador`, `revisor` |
 | Panel de administración | `admin-panel` | `desarrollador`, `revisor` |
 | Despliegue y Docker | `despliegue-docker` | `desarrollador`, `revisor` |
 
@@ -45,6 +47,8 @@ Cada agente tiene permitidas solo las skills de su ámbito. No se carga una skil
 
 Reglas:
 
+- Antes de editar, carga las skills de la tabla que toquen.
+- No lances subagentes salvo que te lo pidan.
 - Carga la skill **solo** si la tarea entra en su fila, y hazlo sin esperar a que te lo pidan: cada agente la activa en cuanto ve que la tarea es suya. Si entran varias, cárgalas todas, empezando por la más específica.
 - La activación automática depende de la `description` de cada `SKILL.md`: debe decir cuándo cargarla («Cárgala siempre que…») y cuándo no.
 - Si no hay skill aplicable, trabaja con el prompt del agente y este `AGENTS.md`.
@@ -63,11 +67,12 @@ Reglas:
 ## Documentación que hay que leer antes de decidir o tocar código
 
 - `docs/SIGUIENTES_PASOS.md`: estado actual, prioridades y decisiones abiertas.
-- `docs/planificacion/PLAN_ISSUES.md`: orden de trabajo por fases.
-- `docs/planificacion/PUNTUACION.md`: auditoría y estándar de calidad.
 - `docs/planificacion/ERRORES.md` y `DEUDA_TECNICA.md`: problemas conocidos.
 - `docs/FUNCIONALIDADES.md`: qué hace el bot y qué comandos existen.
 - `README.md` y `CONTRIBUTING.md`: estructura, convenciones y flujo de ramas.
+
+`docs/planificacion/PLAN_ISSUES.md` (plan ya terminado) y `PUNTUACION.md` (línea base del 2026-10-10) son histórico:
+solo si la tarea los necesita.
 
 No des por hecho el contenido de memoria: si un dato importa, léelo del repositorio. Algunos números de la documentación pueden estar desfasados; por ejemplo, para migraciones comprueba siempre el número más alto real en `src/core/migrations/`.
 
