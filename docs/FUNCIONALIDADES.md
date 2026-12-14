@@ -1226,7 +1226,7 @@ desactivar los sonidos de fuera o limitarlos a roles en `/paneladmin` → 🔊 S
 
 **🎁 Ventajas por nivel** (se ven en `/perfil`): respuestas del Duende al día (25 en el 10, 40 en el 20, 60 en el 30); 10
 propuestas pendientes (10); 60 y 80 favoritos (15 y 35); guardar sonidos sin aprobación (20) y frases de 400 caracteres en
-«Decir» (25). En el nivel 50, **`/color`** elige el color de tu nombre (12 colores). Nunca quitan nada de lo que ya había.
+«Decir» (25). En el nivel 50, **🎨 Color de nombre** (en tu `/perfil`) elige el color de tu nombre (12 colores). Nunca quitan nada de lo que ya había.
 
 **✨ XP:** lanzar un sonido (del panel o de MyInstants) da 15 XP, como mucho uno cada 5 s, si hay otra persona en tu canal de
 voz; quien subió el sonido gana 5 XP cuando lo usa otra persona. Cuenta además en el pase (🔊 Sonidos, 4 puntos, tope 200

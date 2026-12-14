@@ -13,6 +13,7 @@ const plexResumen = require("../../systems/plexResumen");
 const presentaciones = require("../../systems/presentaciones");
 const { filaPestanasPerfil } = require("../pestanasPerfil");
 const { buildProfileEmbed, buildRewardsEmbed } = require("./embeds");
+const { filaColor } = require("./color");
 
 /** 👤 Perfil: la ficha de nivel con el dinero, y los botones de las recompensas de nivel y de 🍿 Plex. */
 async function buildPerfil(guild, ownerId, targetId) {
@@ -72,7 +73,8 @@ async function buildPerfil(guild, ownerId, targetId) {
                 .setStyle(ButtonStyle.Secondary),
         );
     }
-    return { content: "", embeds: [embed], components: [extra, filaPestanasPerfil(ownerId, targetId, "perfil")] };
+    const filas = [extra, ...(propio ? [filaColor(ownerId, targetId)] : []), filaPestanasPerfil(ownerId, targetId, "perfil")];
+    return { content: "", embeds: [embed], components: filas };
 }
 
 /** "🇬🇧 Inglés **55 %** (📝 VOSE 40 % · 🎧 sin subtítulos 10 %)": una línea por idioma del audio. */

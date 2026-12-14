@@ -4,7 +4,7 @@ Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanza
 
 ## 2026-12-14 (🎨 Color de nombre propio, #800)
 
-- `/color` elige el color del nombre, como ventaja del nivel 50.
+- 🎨 Color de nombre, en tu `/perfil`, elige el color del nombre como ventaja del nivel 50.
 
 ## 2026-12-14 (🧙 El Duende se calla si falla sin que le hablaran, #659 y #660)
 
