@@ -2,6 +2,10 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-14 (♾️ Sin tope de sonidos, #658)
+
+- Se quita el límite de 40 sonidos por servidor. La lista de `/paneladmin` → 🔊 Sonidos va por páginas.
+
 ## 2026-12-14 (💾 Copia de los audios, #642)
 
 - La copia diaria incluye los audios de `/sonidos` (`data/backups/sonidos-AAAA-MM-DD/`), con la misma retención.
