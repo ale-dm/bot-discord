@@ -2,6 +2,10 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-14 (💾 Copia de los audios, #642)
+
+- La copia diaria incluye los audios de `/sonidos` (`data/backups/sonidos-AAAA-MM-DD/`), con la misma retención.
+
 ## 2026-12-14 (⏹️ Parar los sonidos, #639)
 
 - Botón ⏹️ Parar en el panel: corta el sonido y vacía la cola. Para admins y para quien esté en el canal del bot.
