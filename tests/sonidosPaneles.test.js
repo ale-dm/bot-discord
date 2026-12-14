@@ -103,6 +103,9 @@ describe("pulsar en /sonidos", () => {
             reply: jest.fn(async () => {}),
             update: jest.fn(async () => {}),
             deferReply: jest.fn(async () => {}),
+            deferUpdate: jest.fn(async () => {}),
+            followUp: jest.fn(async () => ({ id: "aviso" })),
+            deleteReply: jest.fn(async () => {}),
             editReply: jest.fn(async () => {}),
             showModal: jest.fn(async () => {}),
             isStringSelectMenu: () => customId === "sonido_categoria",
@@ -181,7 +184,7 @@ describe("pulsar en /sonidos", () => {
         const sin = interaccion(`sonido_play_${id}`);
         await sonidosCmd.handleButton({}, sin);
         expect(sin.reply.mock.calls[0][0].content).toBe("🔒 Ese sonido es solo para <@&rol-a>, <@&rol-b>.");
-        expect(sin.deferReply).not.toHaveBeenCalled();
+        expect(sin.deferUpdate).not.toHaveBeenCalled();
         expect(reproducir).not.toHaveBeenCalled();
 
         const con = interaccion(`sonido_play_${id}`, {
@@ -189,7 +192,7 @@ describe("pulsar en /sonidos", () => {
         });
         await sonidosCmd.handleButton({}, con);
         expect(reproducir).toHaveBeenCalledTimes(1);
-        expect(con.editReply).toHaveBeenCalledWith("🔊 Sonando **Equipo** en General.");
+        expect(con.followUp).not.toHaveBeenCalled();
     });
 
     test("dos sonidos seguidos de la misma persona en menos de 10 s: el segundo se rechaza, salvo a los admins", async () => {
@@ -220,10 +223,10 @@ describe("pulsar en /sonidos", () => {
         otra.user = i.user;
         await sonidosCmd.handleButton({}, otra);
         expect(otra.reply).not.toHaveBeenCalled();
-        expect(otra.editReply).toHaveBeenCalledWith("❌ Entra en un canal de voz.");
+        expect(otra.followUp).toHaveBeenCalledWith(expect.objectContaining({ content: "❌ Entra en un canal de voz." }));
     });
 
-    test("si suena otro, se dice el puesto en la cola y luego pasa a «Sonando»", async () => {
+    test("si suena otro, se dice el puesto en la cola y el aviso se borra al llegarle el turno", async () => {
         const id = nuevo("Turno");
         sonar(async (g, c, s, d) => {
             d.alEncolar(2);
@@ -232,7 +235,9 @@ describe("pulsar en /sonidos", () => {
         });
         const i = interaccion(`sonido_play_${id}`, { member: { voice: { channel: { name: "General" } }, roles: { cache: new Set() } } });
         await sonidosCmd.handleButton({}, i);
-        expect(i.editReply.mock.calls.map((c) => c[0])).toEqual(["📋 **Turno** en cola, puesto 2.", "🔊 Sonando **Turno** en General."]);
+        expect(i.followUp.mock.calls.map((c) => c[0].content)).toEqual(["📋 **Turno** en cola, puesto 2."]);
+        await new Promise(setImmediate);
+        expect(i.deleteReply).toHaveBeenCalledWith({ id: "aviso" });
     });
 });
 
