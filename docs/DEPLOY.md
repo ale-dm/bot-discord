@@ -393,6 +393,10 @@ a medias, devuelve lo apostado.
 
 La tabla `sonido_entrada` se crea sola. No hay comandos ni variables nuevas.
 
+### Propuestas de sonidos (migración 103, 2026-12-13)
+
+La tabla `sonido_propuestas` se crea sola; los ficheros pendientes van en `data/sonidos/<servidor>/propuestas/`.
+
 ## Probar la imagen en local
 
     docker compose -f deploy/docker-compose.local.yml up --build

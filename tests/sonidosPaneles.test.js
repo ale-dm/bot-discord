@@ -323,12 +323,13 @@ describe("ajustes de /paneladmin → 🔊 Sonidos", () => {
     });
     const respuesta = (i) => i.reply.mock.calls[0][0].content;
 
-    test("la pantalla principal tiene horario, eventos y más usados, y dice el estado del silencio", () => {
+    test("la pantalla principal tiene horario, eventos, más usados y propuestas, y dice el estado del silencio", () => {
         const p = admin.buildSonidosHome(G);
         expect(p.components[1].components.map((b) => b.data.custom_id)).toEqual([
             "paneladmin_sonidos_horario",
             "paneladmin_sonidos_eventos",
             "paneladmin_sonidos_ranking",
+            "paneladmin_sonidos_prop",
         ]);
         expect(p.embeds[0].data.description).toMatch(/Sin horario de silencio/);
         guildSettings.setManySettings(G, { "sonidos.silencio_desde": "22:00", "sonidos.silencio_hasta": "08:00" });

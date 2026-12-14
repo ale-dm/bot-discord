@@ -1,5 +1,16 @@
 // 🔊 Lo personal de /sonidos (solo lo ve quien pulsa): el ranking con sus botones y la elección del sonido de entrada (#636).
-const { ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder, MessageFlags } = require("discord.js");
+const {
+    ActionRowBuilder,
+    ButtonBuilder,
+    ButtonStyle,
+    StringSelectMenuBuilder,
+    MessageFlags,
+    ModalBuilder,
+    TextInputBuilder,
+    TextInputStyle,
+    LabelBuilder,
+    FileUploadBuilder,
+} = require("discord.js");
 const sonidos = require("../systems/sonidos");
 const ajustes = require("../systems/sonidos/ajustes");
 const entrada = require("../systems/sonidos/entrada");
@@ -9,6 +20,7 @@ const { paginaDeLista, filaPaginas } = require("./menuPaginado");
 function menuMas(guildId) {
     const fila = new ActionRowBuilder().addComponents(
         new ButtonBuilder().setCustomId("sonido_entrada").setLabel("🚪 Mi entrada").setStyle(ButtonStyle.Primary),
+        new ButtonBuilder().setCustomId("sonido_proponer").setLabel("➕ Proponer un sonido").setStyle(ButtonStyle.Secondary),
     );
     return {
         content: `🏆 **Los sonidos más usados**\n${ajustes.textoRanking(guildId)}`,
@@ -44,4 +56,21 @@ function pantallaEntrada(guildId, miembro, pagina = 0) {
     return { content, components };
 }
 
-module.exports = { menuMas, pantallaEntrada };
+/** El formulario para proponer un sonido (#637): nombre y archivo. */
+function modalProponer() {
+    return new ModalBuilder()
+        .setCustomId("sonido_modal_proponer")
+        .setTitle("➕ Proponer un sonido")
+        .addLabelComponents(
+            new LabelBuilder()
+                .setLabel("Cómo se llama")
+                .setTextInputComponent(
+                    new TextInputBuilder().setCustomId("nombre").setStyle(TextInputStyle.Short).setMaxLength(32).setRequired(true),
+                ),
+            new LabelBuilder()
+                .setLabel("Archivo (mp3, ogg o wav, 1 MB)")
+                .setFileUploadComponent(new FileUploadBuilder().setCustomId("archivo").setMinValues(1).setMaxValues(1).setRequired(true)),
+        );
+}
+
+module.exports = { menuMas, pantallaEntrada, modalProponer };
