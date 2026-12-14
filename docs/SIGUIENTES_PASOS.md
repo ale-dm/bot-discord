@@ -1,7 +1,7 @@
 # Siguientes pasos
 
 Para quien coja el proyecto ahora: dónde está, qué comprobar primero y qué decisiones quedan abiertas. Actualizado el
-2026-12-13. Si algo de aquí ya está hecho, borrarlo (y apuntarlo en el [CHANGELOG](CHANGELOG.md)).
+2026-12-14. Si algo de aquí ya está hecho, borrarlo (y apuntarlo en el [CHANGELOG](CHANGELOG.md)).
 
 Para entender el proyecto en general: [README](../README.md) (puesta en marcha y convenciones),
 [FUNCIONALIDADES](FUNCIONALIDADES.md) (qué hace el bot), [DEPLOY](DEPLOY.md) (cómo se despliega) y las ideas, que son
@@ -15,12 +15,12 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
 - Última release: **`v1.0.0`** (2026-10-23), la primera etiquetada, sobre `main`. Antes, la fase 2 de refactor (#505,
   #506, #507), la voz de `/conectar` (#499, #500) y los tests deterministas (#501). Todo en el
   [CHANGELOG](CHANGELOG.md) y en las [releases](https://github.com/ale-dm/bot-discord/releases).
-- Producción corre `main` (desplegado el 2026-12-12).
-- Migraciones: en `main` hasta la `101_comandos_uso`. La siguiente libre se mira siempre en `src/core/migrations`.
-- `npm run check` (ESLint con límites de tamaño, Prettier y Jest): 3.643 tests en 270 suites (medido el 2026-12-13). Los
+- Producción corre el `main` desplegado el 2026-12-12. Lo de #633 a #637 está en `main` pero **falta desplegarlo**.
+- Migraciones: en `main` hasta la `103_sonido_propuestas` (en producción, hasta la `101_comandos_uso`). La siguiente libre se mira siempre en `src/core/migrations`.
+- `npm run check` (ESLint con límites de tamaño, Prettier y Jest): 3.661 tests en 274 suites (medido el 2026-12-14). Los
   tests usan una BD en memoria y no tocan Discord, Odds API, Tautulli, Seerr, TMDB ni Gemini.
-- No hay errores abiertos ([ERRORES](planificacion/ERRORES.md)). La deuda técnica no tiene filas abiertas
-  ([DEUDA_TECNICA](planificacion/DEUDA_TECNICA.md)); lo pendiente está en issues.
+- Lo pendiente, errores incluidos (p. ej. #659 a #662 del chat), está en las issues de GitHub. La deuda técnica no tiene
+  filas abiertas ([DEUDA_TECNICA](planificacion/DEUDA_TECNICA.md)).
 
 ## 2. Lo primero, en este orden
 
@@ -56,8 +56,8 @@ Ninguna de estas se ha implementado; cada una necesita una respuesta antes de to
 
 ## 5. Ideas abiertas y plan
 
-El [plan de las issues](planificacion/PLAN_ISSUES.md) está **terminado** y no quedan issues abiertas. A partir de aquí,
-cada idea nueva se añade como issue con la etiqueta `feature-idea`; las decisiones pendientes de la sección 4 (roles y
+El [plan de las issues](planificacion/PLAN_ISSUES.md) está **terminado**; después se han abierto issues nuevas de sonidos,
+`/conectar`, el chat, `/perfil`, `/tts` y `/conversación` (#638 en adelante). Cada idea nueva se añade como issue con la etiqueta `feature-idea`; las decisiones pendientes de la sección 4 (roles y
 recompensa del pase de batalla) siguen sin respuesta.
 
 ## 6. Mapa de lo nuevo
@@ -92,7 +92,7 @@ Al partir un fichero, la fachada conserva los nombres que ya usaba el resto del 
 
 ## 7. Recetas
 
-- **Una migración nueva**: el siguiente número libre (hoy el `100`; compruébalo siempre en la carpeta) en `src/core/migrations`, con `up(db)`. Nunca editar
+- **Una migración nueva**: el siguiente número libre (hoy el `104`; compruébalo siempre en la carpeta) en `src/core/migrations`, con `up(db)`. Nunca editar
   una que ya se haya aplicado en producción. En `tests/plexImportacion.test.js` el número de migraciones se cuenta solo
   (`runMigrations(bd)`), así que no hay que tocarlo.
 - **Un comando nuevo**: el módulo en `src/commands/…`, con `data` y `run`, y su nombre en la lista de
