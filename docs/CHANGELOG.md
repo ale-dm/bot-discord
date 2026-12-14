@@ -6,7 +6,8 @@ Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanza
 
 - **🧹 Correcciones**: despliegue por Portainer, notas de release, documentos obligatorios, skills de IA (OpenCode), voz (mezcla),
   tests y Plex/Seerr, y README.
-- **🧩 Skills nuevas**: `niveles-ventajas` y `casino-juegos`.
+- **🧩 Skills nuevas**: `niveles-ventajas`, `casino-juegos`, `tareas-avisos`, `comunidad` y `moderacion-soporte`; `AGENTS.md` dice
+  cuál cargar según el tema al empezar la sesión.
 - **🤝 Flujo**: OpenCode también mergea sus PR a `developer` con la CI en verde; los pasos del Project son opcionales.
 - **📚 Historial**: lo anterior a diciembre pasa a [CHANGELOG-ARCHIVO](CHANGELOG-ARCHIVO.md). `opencode.json` carga CONTRIBUTING y
   SIGUIENTES_PASOS en cada sesión.

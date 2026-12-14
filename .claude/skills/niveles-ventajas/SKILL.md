@@ -1,6 +1,6 @@
 ---
 name: niveles-ventajas
-description: XP, niveles, roles por nivel, ventajas por nivel (src/systems/ventajas.js), logros y pase de batalla de El Duende. Cárgala siempre que la tarea toque src/systems/xp/, xpSystem.js, ventajas.js, pase/, logros/ o achievementsSystem.js, añada o cambie una ventaja o un límite que dependa del nivel, o revise un cambio ahí. Si además mueve dinero, carga economia-dinero.
+description: XP, niveles, roles por nivel, ventajas por nivel (src/systems/ventajas.js), logros, pase de batalla, clasificación semanal y rankings de /perfil de El Duende. Cárgala siempre que la tarea toque src/systems/xp/, xpSystem.js, ventajas.js, pase/, logros/ o achievementsSystem.js, añada o cambie una ventaja o un límite que dependa del nivel, o revise un cambio ahí. Si además mueve dinero, carga economia-dinero.
 ---
 
 ## Ventajas por nivel

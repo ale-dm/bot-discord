@@ -31,6 +31,9 @@ permission:
     cripto-ttcl: allow
     niveles-ventajas: allow
     casino-juegos: allow
+    tareas-avisos: allow
+    comunidad: allow
+    moderacion-soporte: allow
     admin-panel: allow
     despliegue-docker: allow
 ---
@@ -60,6 +63,9 @@ Cárgalas tú mismo según lo que toque el diff, sin esperar a que te lo pidan:
 - `voz-sonidos`: si el diff toca conexiones de voz, sonidos, TTS, STT o la conversación en directo.
 - `niveles-ventajas`: si el diff toca XP, niveles, ventajas por nivel, logros o el pase.
 - `casino-juegos`: si el diff toca el casino o los retos.
+- `tareas-avisos`: si tocas tareas programadas, DM o alertas.
+- `comunidad`: si tocas sorteos, lotería, encuestas, elecciones, calendario y demás actividades.
+- `moderacion-soporte`: si tocas avisos y strikes, tickets, roles o el modo mantenimiento.
 - `cripto-ttcl`: si el diff toca `src/systems/cripto/`, `src/paneles/cripto/`, las órdenes de TTCL o los ajustes `cripto.*`.
 - `admin-panel`: si el diff toca `src/adminPanel/` o `/paneladmin`.
 - `despliegue-docker`: si el diff toca el `Dockerfile`, `.dockerignore`, `deploy/`, variables de entorno o `docs/DEPLOY.md`.
