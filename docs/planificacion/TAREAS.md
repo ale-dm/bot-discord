@@ -945,3 +945,4 @@ actualizar el `.env` de Portainer.
 - [ ] Cambiar de página conserva el orden.
 - [ ] Al pulsar un sonido su botón se pone azul y sale en «Sonando ahora»; al acabar o al parar vuelve a gris.
 - [ ] Con dos a la vez se marcan los dos.
+- [ ] ⚙️ Opciones → 🗣️ Decir algo: se oye la frase, también encima de un sonido, y ⏹️ la corta.

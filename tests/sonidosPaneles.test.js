@@ -151,7 +151,13 @@ describe("pulsar en /sonidos", () => {
             await sonidosCmd.handleButton({}, i);
             const opciones = i.reply.mock.calls[0][0];
             expect(opciones.flags).toBe(EFIMERO);
-            expect(etiquetas(opciones)).toEqual(["🎲 Aleatorio", "🚪 Mi entrada", "🏆 Más usados", "➕ Proponer un sonido"]);
+            expect(etiquetas(opciones)).toEqual([
+                "🎲 Aleatorio",
+                "🚪 Mi entrada",
+                "🏆 Más usados",
+                "➕ Proponer un sonido",
+                "🗣️ Decir algo",
+            ]);
         }
     });
 
