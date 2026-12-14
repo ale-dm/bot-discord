@@ -2,6 +2,12 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-13 (🚪 Sonido de entrada, #636)
+
+- Cada persona elige en `/sonidos` → 🏆 Más usados → 🚪 Mi entrada un sonido que suena cuando entra al canal de voz en el
+  que ya está el bot (`/conectar` o guardia). Como mucho uno cada 5 minutos por persona; respeta el silencio, los roles del
+  sonido y la cola, y no cuenta para el ranking. Migración 102 (`sonido_entrada`).
+
 ## 2026-12-13 (🧹 Limpieza: `src/commands` solo con comandos, #635)
 
 - Los botones de listas, reseñas y ruleta de `/plex` pasan a `src/paneles/plexAcciones/`; al arrancar ya no salen los 3

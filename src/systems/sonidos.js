@@ -187,6 +187,7 @@ function borrar(guildId, id) {
         db.prepare("DELETE FROM sonidos WHERE id = ?").run(sonido.id);
         db.prepare("DELETE FROM sonido_roles WHERE sonidoId = ?").run(sonido.id);
         db.prepare("DELETE FROM sonidos_eventos WHERE sonidoId = ?").run(sonido.id);
+        db.prepare("DELETE FROM sonido_entrada WHERE sonidoId = ?").run(sonido.id);
     })();
     try {
         fs.rmSync(rutaDe(sonido), { force: true });
@@ -312,7 +313,7 @@ function liberar(id) {
 async function ejecutar(id, canal, sonido, deps) {
     try {
         const r = await tocarSegunPresencia(id, canal, sonido, deps);
-        if (r.ok) ajustes.contar(sonido.id);
+        if (r.ok && !deps.sinContar) ajustes.contar(sonido.id);
         return r;
     } finally {
         liberar(id);

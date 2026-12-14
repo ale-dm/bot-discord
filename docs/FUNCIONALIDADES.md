@@ -1221,6 +1221,11 @@ suenan si el bot está en un canal por `/conectar`.
 
 `/conectar sonido:<nombre>` toca ese sonido una vez, al entrar.
 
+**🚪 Sonido de entrada** (#636): en `/sonidos` → 🏆 Más usados → 🚪 Mi entrada, cada uno elige el suyo (o lo quita). Suena un
+segundo después de entrar (o de moverse) al canal en el que **ya está el bot** (`/conectar` o guardia); el bot no entra por
+esto. Como mucho uno cada 5 minutos por persona, con el horario de silencio, los roles del sonido y la cola de siempre, y
+sin contar para «Más usados». Migración 102.
+
 Reproducir necesita `ffmpeg` en el servidor (ya viene en la imagen de Docker). `SONIDOS_DIR` (opcional) cambia la carpeta
 donde se guardan; por defecto, `data/sonidos`. Migraciones 037 (`sonidos`) y 060 (categoría, volumen, usos, `sonido_roles`,
 `sonidos_eventos`). Tests: `tests/sonidos.test.js`, `tests/presencia.test.js`, `tests/adminSonidos.test.js`,
