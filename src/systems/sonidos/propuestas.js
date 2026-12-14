@@ -41,24 +41,28 @@ async function proponer(guildId, { nombre, archivo, userId }) {
 
     const descargado = await sonidos.descargar(archivo);
     if (!descargado.ok) return descargado;
-    // Durante la descarga puede haber entrado otra propuesta.
-    const despues = motivoNoCabe(guildId, userId, n.nombre);
-    if (despues) return { ok: false, motivo: despues };
+    // proponerDatos vuelve a mirar si cabe: durante la descarga puede haber entrado otra propuesta.
+    return proponerDatos(guildId, { nombre: n.nombre, ext: formato.ext, datos: descargado.datos, userId });
+}
 
+/** Guarda como propuesta un audio que ya se tiene (subido, o traído de fuera). */
+function proponerDatos(guildId, { nombre, ext, datos, userId }) {
+    const motivo = motivoNoCabe(guildId, userId, nombre);
+    if (motivo) return { ok: false, motivo };
     const { lastInsertRowid } = db
         .prepare("INSERT INTO sonido_propuestas (guildId, userId, nombre, archivo, creado_en) VALUES (?, ?, ?, ?, ?)")
-        .run(String(guildId), String(userId), n.nombre, "pendiente", Date.now());
-    const fichero = `${lastInsertRowid}${formato.ext}`;
+        .run(String(guildId), String(userId), nombre, "pendiente", Date.now());
+    const fichero = `${lastInsertRowid}${ext}`;
     try {
         fs.mkdirSync(carpeta(guildId), { recursive: true });
-        fs.writeFileSync(path.join(carpeta(guildId), fichero), descargado.datos);
+        fs.writeFileSync(path.join(carpeta(guildId), fichero), datos);
     } catch (e) {
         db.prepare("DELETE FROM sonido_propuestas WHERE id = ?").run(lastInsertRowid);
-        log.warn(`No se pudo guardar la propuesta ${n.nombre}: ${e.message}`);
+        log.warn(`No se pudo guardar la propuesta ${nombre}: ${e.message}`);
         return { ok: false, motivo: "No pude guardar el archivo." };
     }
     db.prepare("UPDATE sonido_propuestas SET archivo = ? WHERE id = ?").run(fichero, lastInsertRowid);
-    log.info(`Sonido «${n.nombre}» propuesto en ${guildId} por ${userId}`);
+    log.info(`Sonido «${nombre}» propuesto en ${guildId} por ${userId}`);
     return { ok: true, propuesta: obtener(guildId, lastInsertRowid) };
 }
 
@@ -95,4 +99,4 @@ function rechazar(guildId, id) {
     return { ok: true, propuesta };
 }
 
-module.exports = { MAX_POR_PERSONA, MAX_PENDIENTES, listar, obtener, rutaDe, proponer, aprobar, rechazar };
+module.exports = { MAX_POR_PERSONA, MAX_PENDIENTES, listar, obtener, rutaDe, proponer, proponerDatos, aprobar, rechazar };

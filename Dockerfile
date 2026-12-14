@@ -32,6 +32,11 @@ COPY vosk/requirements.txt /tmp/vosk-requirements.txt
 RUN python3 -m venv /opt/vosk \
     && /opt/vosk/bin/pip install --no-cache-dir -r /tmp/vosk-requirements.txt
 
+# yt-dlp en su propio venv, para «📺 YouTube» en el panel de sonidos (#750). YouTube cambia a menudo: si deja de
+# descargar, subir esta versión.
+RUN python3 -m venv /opt/ytdlp \
+    && /opt/ytdlp/bin/pip install --no-cache-dir "yt-dlp[default]==2026.12.12"
+
 # Modelo de Vosk en español (~40 MB). Va en su propia capa para que la caché de Docker
 # no lo vuelva a descargar en cada build.
 ARG VOSK_MODEL=vosk-model-small-es-0.42

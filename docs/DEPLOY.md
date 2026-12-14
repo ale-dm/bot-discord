@@ -408,6 +408,11 @@ Añade `sonidos.orden` y la tabla `sonido_orden`. No hay variables nuevas.
 
 La tabla `sonido_paneles` se crea sola. No hay variables nuevas.
 
+### yt-dlp en la imagen (2026-12-14)
+
+«📺 YouTube» del panel de sonidos usa `yt-dlp`, que la imagen instala en `/opt/ytdlp` (`YTDLP_PATH` si está en otro sitio).
+Hay que **reconstruir la imagen**. YouTube cambia a menudo: si las descargas fallan, subir la versión en el `Dockerfile`.
+
 ## Probar la imagen en local
 
     docker compose -f deploy/docker-compose.local.yml up --build

@@ -49,7 +49,13 @@ describe("el panel de /sonidos", () => {
         const opciones = pantallaSonidos(G, 0, { fila: "opciones" });
         expect(controles(opciones)).toEqual(["↩️ Volver", "🚪 Mi entrada", "🏆 Más usados", "🔤 Por nombre"]);
         expect(sonidosDe(opciones)).toEqual(["🔊 Risa"]);
-        expect(controles(pantallaSonidos(G, 0, { fila: "otros" }))).toEqual(["↩️ Volver", "🗣️ Decir", "📁 Proponer archivo"]);
+        expect(controles(pantallaSonidos(G, 0, { fila: "otros" }))).toEqual([
+            "↩️ Volver",
+            "🗣️ Decir",
+            "📺 YouTube",
+            "🔎 MyInstants",
+            "📁 Proponer archivo",
+        ]);
         expect(controles(pantallaSonidos(G, 0, { fila: "opciones", orden: "nombre" }))).toContain("📅 Por fecha");
         expect(controles(pantallaSonidos(G, 0, { fila: "opciones", orden: "fecha" }))).toContain("🔥 Por uso");
     });
