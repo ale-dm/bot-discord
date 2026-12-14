@@ -10,7 +10,7 @@ const {
     StreamType,
 } = require("@discordjs/voice");
 const { createLogger } = require("../../core/logger");
-const { conErrorVigilado, esperarCifrado } = require("../../core/conexionVoz");
+const { conErrorVigilado, cifradoListo, esperarCifrado } = require("../../core/conexionVoz");
 const presencia = require("../presencia");
 const { Mezcla } = require("./mezcla");
 const { crearFuente } = require("./fuente");
@@ -78,7 +78,7 @@ async function arrancar(sesion, canal, deps) {
             await (deps.esperarListo || ((c) => entersState(c, VoiceConnectionStatus.Ready, 10 * 1000)))(sesion.conexion);
         }
         // Sin esto, el principio de un sonido (o uno corto entero) no se oye al acabar de entrar.
-        await esperarCifrado(sesion.conexion);
+        if (!cifradoListo(sesion.conexion)) await esperarCifrado(sesion.conexion);
         // Pueden haber pulsado ⏹️ mientras entraba: cerrar() no tenía aún qué destruir.
         if (sesion.cerrada) return void (sesion.temporal && sesion.conexion?.destroy());
         conectarReproductor(sesion, deps);

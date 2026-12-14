@@ -37,4 +37,4 @@ async function esperarCifrado(conexion, { maxMs = 3000, pasoMs = 50, margenMs = 
     return esperado;
 }
 
-module.exports = { conErrorVigilado, esperarCifrado };
+module.exports = { conErrorVigilado, cifradoListo, esperarCifrado };
