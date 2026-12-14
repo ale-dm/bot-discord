@@ -55,6 +55,11 @@ function isLowEffortMessage(text) {
  * ¿Contesta el Duende a este mensaje? Si el canal tiene uno asignado, solo ahí. Si no le hablan a él, con probabilidad
  * (más alta mientras la charla del canal está activa). Refresca la ventana de charla activa al contestar.
  */
+function leHablan(client, message, userText) {
+    const mencionado = !!client.user && !!message.mentions?.has?.(client.user.id);
+    return mencionado || /\bduende\b/i.test(userText);
+}
+
 function debeContestar(client, message, userText) {
     if (message.guildId) {
         const duendeCfg = guildSettings.getSettings(message.guildId).duende;
@@ -62,9 +67,7 @@ function debeContestar(client, message, userText) {
     }
     // Cuenta como "le hablan directamente" tanto la mención real de Discord como
     // decir su nombre en texto plano ("duende, ¿qué opinas?"), sin necesidad del @.
-    const isMentioned = !!client.user && message.mentions?.has?.(client.user.id);
-    const mentionsNameInText = /\bduende\b/i.test(userText);
-    const isAddressed = isMentioned || mentionsNameInText;
+    const isAddressed = leHablan(client, message, userText);
 
     const now = Date.now();
     const lastActiveAt = duendeActiveChannels.get(message.channelId) || 0;
@@ -200,8 +203,13 @@ async function atenderComoDuende(client, message, textoEscrito, imageAttachments
         message.channel.sendTyping().catch((e) => msgLog.warn(`sendTyping falló en ${message.channelId}: ${e.message}`));
         const estado = { respondido: false };
         const fakeInteraction = interaccionDeMensaje(message, { effectiveText, imageAttachments, estado });
+        fakeInteraction.dirigido = leHablan(client, message, userText);
+        fakeInteraction.callar = () => {
+            estado.callado = true;
+        };
         const t0 = Date.now();
         await duendeCommand.hablar(client, fakeInteraction);
+        if (estado.callado) return msgLog.info(`Duende se calla (nadie le hablaba y no pudo responder) · ${whoWhere(message)}`);
         if (!estado.respondido) {
             await message.channel.send("⚠️ No he podido responder ahora mismo. Prueba otra vez en unos segundos.");
             msgLog.warn(`Duende no envió respuesta visible; fallback aplicado · ${whoWhere(message)}`);
@@ -211,6 +219,7 @@ async function atenderComoDuende(client, message, textoEscrito, imageAttachments
         );
     } catch (error) {
         msgLog.error(`Error respondiendo como Duende · ${whoWhere(message)}`, error);
+        if (!leHablan(client, message, textoEscrito || "")) return;
         try {
             await message.channel.send("Hubo un error al procesar tu solicitud. Intenta de nuevo más tarde.");
         } catch (e) {

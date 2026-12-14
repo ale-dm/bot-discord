@@ -2,7 +2,7 @@
 // del canal. Solo lo ve quien lo pide, y cuenta para el límite diario de respuestas del Duende. Si tarda más de 15 segundos, avisa.
 const { SlashCommandBuilder, MessageFlags, PermissionFlagsBits } = require("discord.js");
 const { leerMensajes, resumir, MAX_MENSAJES } = require("../../services/duende/resumenCanal");
-const { checkAndIncrementDailyLimit, topeDeUsuario } = require("../../services/duende/chat/generar");
+const { checkAndIncrementDailyLimit, devolverCupo, topeDeUsuario } = require("../../services/duende/chat/generar");
 const { efimero } = require("../../discord/respuestas");
 const { createLogger } = require("../../core/logger");
 
@@ -47,7 +47,10 @@ module.exports = {
         const aviso = setTimeout(() => interaction.editReply("⏳ Sigo trabajando en el resumen…").catch(() => {}), AVISO_MS);
         try {
             const mensajes = await leerMensajes(interaction.channel, interaction.options.getInteger("mensajes") ?? 50);
-            if (mensajes.length < MIN_MENSAJES) return interaction.editReply("No hay bastante conversación reciente para resumir. 🤷");
+            if (mensajes.length < MIN_MENSAJES) {
+                devolverCupo(interaction.user.id);
+                return interaction.editReply("No hay bastante conversación reciente para resumir. 🤷");
+            }
             const texto = await resumir(interaction.channelId, mensajes);
             return interaction.editReply({
                 content: `📝 **Resumen de los últimos ${mensajes.length} mensajes**\n${texto || "No he sabido resumirlo."}`,
@@ -55,6 +58,7 @@ module.exports = {
             });
         } catch (e) {
             log.warn(`No se pudo resumir el canal ${interaction.channelId}: ${e.message}`);
+            devolverCupo(interaction.user.id);
             return interaction.editReply("❌ No he podido hacer el resumen ahora. Prueba otra vez en un rato.");
         } finally {
             clearTimeout(aviso);

@@ -2,6 +2,11 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-14 (🧙 El Duende se calla si falla sin que le hablaran, #659 y #660)
+
+- Si nadie le había hablado y no puede responder (o no queda cupo), no publica nada.
+- Una respuesta que no llega no gasta cupo diario.
+
 ## 2026-12-14 (🎁 Ventajas ajustadas a la escalera nueva, #789)
 
 - Los escalones pasan a los niveles 10, 15, 20, 25, 30 y 35, los de los roles del servidor.
