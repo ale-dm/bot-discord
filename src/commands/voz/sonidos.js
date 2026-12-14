@@ -5,7 +5,9 @@ const { SlashCommandBuilder, MessageFlags } = require("discord.js");
 const sonidos = require("../../systems/sonidos");
 const ajustes = require("../../systems/sonidos/ajustes");
 const { pantallaSonidos, TODAS } = require("../../paneles/sonidos");
-const { menuOpciones, pantallaEntrada, modalProponer } = require("../../paneles/sonidosExtras");
+const { menuOpciones, pantallaEntrada, modalProponer, modalDecir } = require("../../paneles/sonidosExtras");
+const frases = require("../../systems/sonidos/decir");
+const vozAjustes = require("../../systems/duende/vozAjustes");
 const propuestas = require("../../systems/sonidos/propuestas");
 const ultimo = require("../../paneles/sonidoUltimo");
 const entrada = require("../../systems/sonidos/entrada");
@@ -31,6 +33,27 @@ async function pedirSonido(interaction, sonido) {
             dejaDeSonar = ultimo.anunciar(interaction, sonido);
         },
     });
+    dejaDeSonar?.();
+    if (!r.ok) return interaction.followUp(efimero(`❌ ${r.motivo}`));
+}
+
+/** 🗣️ Decir algo (#753): sin mensaje si suena bien; la frase sale en «Sonando ahora» como un sonido más. */
+async function decirFrase(interaction) {
+    await interaction.deferUpdate();
+    const texto = interaction.fields.getTextInputValue("frase");
+    const voz = interaction.fields.getStringSelectValues("voz")?.[0];
+    const resumen = texto.length > 40 ? `${texto.slice(0, 40)}…` : texto;
+    let dejaDeSonar = null;
+    const r = await frases.decir(
+        interaction.guildId,
+        interaction.member?.voice?.channel ?? null,
+        { texto, voz, userId: interaction.user.id },
+        {
+            alEmpezar: () => {
+                dejaDeSonar = ultimo.anunciar(interaction, { id: null, nombre: `🗣️ «${resumen}»` });
+            },
+        },
+    );
     dejaDeSonar?.();
     if (!r.ok) return interaction.followUp(efimero(`❌ ${r.motivo}`));
 }
@@ -118,6 +141,7 @@ module.exports = {
         if (vista) return vista;
         if (id === "sonido_proponer") return interaction.showModal(modalProponer());
         if (id === "sonido_parar") return pararSonidos(interaction);
+        if (id === "sonido_decir") return interaction.showModal(modalDecir(vozAjustes.vozGlobal(interaction.guildId).voz));
         // `sonido_top` es el botón «Más usados» de los paneles publicados antes de «⚙️ Opciones».
         if (id === "sonido_opciones" || id === "sonido_top") return interaction.reply(menuOpciones(interaction.guildId));
         if (id === "sonido_ranking") return interaction.update(menuOpciones(interaction.guildId, { conRanking: true }));
@@ -135,5 +159,6 @@ module.exports = {
 
     async handleModal(client, interaction) {
         if (interaction.customId === "sonido_modal_proponer") return enviarPropuesta(interaction);
+        if (interaction.customId === "sonido_modal_decir") return decirFrase(interaction);
     },
 };

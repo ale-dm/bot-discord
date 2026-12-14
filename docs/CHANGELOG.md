@@ -2,6 +2,10 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-14 (🗣️ Decir algo desde el panel de sonidos, #753)
+
+- ⚙️ Opciones → 🗣️ Decir algo: escribes una frase, eliges voz y suena junto a los sonidos.
+
 ## 2026-12-14 (🔵 El botón se marca mientras suena, #749 y #760)
 
 - El botón de cada sonido se pone azul mientras suena y el panel enseña «Sonando ahora» con quién lo puso; al acabar,

@@ -210,24 +210,31 @@ function silencioDe(id, deps) {
 }
 
 /**
- * Reproduce un sonido. Si el bot ya está en un canal por /conectar, suena ahí (sin entrar ni salir). Si no, entra al
- * canal de quien lo pide (`canal`), lo toca y se sale. En horario de silencio no suena (#330). Con otros sonidos sonando,
- * suena con ellos (#743), salvo con `deps.soloSiLibre`. `deps` es para los tests.
- * @param {string} guildId
- * @param {object|null} canal el canal de voz de quien pide el sonido, o null
- * @returns {Promise<{ ok: boolean, motivo?: string }>} se resuelve cuando el sonido termina
+ * Suena un archivo en el canal: horario de silencio (#330), por la presencia de /conectar o entrando al canal de quien lo pide
+ * (`canal`), y con lo que ya esté sonando (#743), salvo con `deps.soloSiLibre`. `sonidoId` identifica la voz: otra con el
+ * mismo la sustituye.
+ * @returns {Promise<{ ok: boolean, motivo?: string, parado?: boolean }>} se resuelve cuando termina
  */
-async function reproducir(guildId, canal, sonido, deps = {}) {
+async function reproducirArchivo(guildId, canal, { sonidoId, ruta, volumen = 1 }, deps = {}) {
     const id = String(guildId);
     const silencio = silencioAhora(silencioDe(id, deps), deps.ahora);
     if (silencio.silencio) return { ok: false, motivo: avisoSilencio(silencio) };
     if (deps.soloSiLibre && sonando(id)) return { ok: false, motivo: "Ya está sonando otro sonido en el servidor. Espera a que acabe." };
-    if (reservados.has(sonido.id)) return { ok: false, motivo: "Se está cambiando ese sonido: prueba en un momento." };
     const presente = deps.presencia !== undefined ? deps.presencia : presencia.actual(id);
     const motivo = motivoNoSePuede(id, canal, presente, deps);
     if (motivo) return { ok: false, motivo };
-    const voz = { canal, presente, sonidoId: sonido.id, ruta: rutaDe(sonido), volumen: (sonido.volumen ?? 100) / 100 };
-    const r = await reproduccion.sumar(id, voz, deps);
+    return reproduccion.sumar(id, { canal, presente, sonidoId, ruta, volumen }, deps);
+}
+
+/**
+ * Reproduce un sonido del servidor (ver reproducirArchivo) y lo cuenta. `deps` es para los tests.
+ * @param {string} guildId
+ * @param {object|null} canal el canal de voz de quien pide el sonido, o null
+ */
+async function reproducir(guildId, canal, sonido, deps = {}) {
+    if (reservados.has(sonido.id)) return { ok: false, motivo: "Se está cambiando ese sonido: prueba en un momento." };
+    const archivo = { sonidoId: sonido.id, ruta: rutaDe(sonido), volumen: (sonido.volumen ?? 100) / 100 };
+    const r = await reproducirArchivo(guildId, canal, archivo, deps);
     if (r.ok && !r.parado && !deps.sinContar) ajustes.contar(sonido.id);
     return r;
 }
@@ -256,6 +263,7 @@ module.exports = {
     borrar,
     borrarPorNombre,
     reproducir,
+    reproducirArchivo,
     parar: reproduccion.parar,
     ReproductorFalso,
 };

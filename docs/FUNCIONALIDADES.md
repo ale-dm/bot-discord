@@ -1208,7 +1208,8 @@ como **Último** (se editan los paneles pulsados, como mucho una vez por segundo
 
 Debajo de los sonidos hay un menú de **categorías** (si las hay) y una fila con **⚙️ Opciones**, **⏹️ Parar**, el botón de
 **orden** y las páginas. ⚙️ Opciones abre un mensaje privado con **🎲 Aleatorio**, **🚪 Mi entrada**, **🏆 Más usados** y
-**➕ Proponer un sonido**. El botón de orden va en ciclo (fecha, uso, nombre), dice a cuál pasa y el pie del panel dice cuál
+**➕ Proponer un sonido** y **🗣️ Decir algo** (una frase de hasta 200
+caracteres con la voz que elijas, que suena junto a los sonidos; una frase nueva tuya sustituye a la anterior). El botón de orden va en ciclo (fecha, uso, nombre), dice a cuál pasa y el pie del panel dice cuál
 está puesto; lo cambia para todos los que ven ese panel.
 ⏹️ corta todo lo que suena; lo pueden usar los admins y quien esté en el canal de voz del bot. No corta un `/tts`
 ni una conversación. Un sonido con 🔒 solo lo pueden usar los roles que le puso el

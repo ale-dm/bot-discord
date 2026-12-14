@@ -11,6 +11,8 @@ const {
     LabelBuilder,
     FileUploadBuilder,
 } = require("discord.js");
+const { VOCES_EDGE, vozEdge } = require("../services/edgeTts");
+const { MAX_FRASE } = require("../systems/sonidos/decir");
 const sonidos = require("../systems/sonidos");
 const ajustes = require("../systems/sonidos/ajustes");
 const entrada = require("../systems/sonidos/entrada");
@@ -23,14 +25,16 @@ const { paginaDeLista, filaPaginas } = require("./menuPaginado");
 function menuOpciones(guildId, { conRanking = false } = {}) {
     const boton = (id, texto, estilo = ButtonStyle.Secondary) => new ButtonBuilder().setCustomId(id).setLabel(texto).setStyle(estilo);
     const proponer = boton("sonido_proponer", "➕ Proponer un sonido");
+    const decir = boton("sonido_decir", "🗣️ Decir algo");
     const botones = sonidos.listar(guildId).length
         ? [
               boton("sonido_azar", "🎲 Aleatorio", ButtonStyle.Success),
               boton("sonido_entrada", "🚪 Mi entrada", ButtonStyle.Primary),
               boton("sonido_ranking", "🏆 Más usados"),
               proponer,
+              decir,
           ]
-        : [proponer];
+        : [proponer, decir];
     return {
         content: conRanking ? `🏆 **Los sonidos más usados**\n${ajustes.textoRanking(guildId)}` : "⚙️ **Opciones de sonidos**",
         components: [new ActionRowBuilder().addComponents(...botones)],
@@ -65,6 +69,25 @@ function pantallaEntrada(guildId, miembro, pagina = 0) {
     return { content, components };
 }
 
+/** El formulario de «Decir algo» (#753): la frase y la voz, con la del servidor marcada. */
+function modalDecir(vozActual) {
+    const actual = vozEdge(vozActual);
+    const voces = new StringSelectMenuBuilder()
+        .setCustomId("voz")
+        .addOptions(VOCES_EDGE.map((v) => ({ label: `${v.nombre} — ${v.detalle}`, value: v.id, default: v.id === actual })));
+    return new ModalBuilder()
+        .setCustomId("sonido_modal_decir")
+        .setTitle("🗣️ Decir algo")
+        .addLabelComponents(
+            new LabelBuilder()
+                .setLabel("Qué digo")
+                .setTextInputComponent(
+                    new TextInputBuilder().setCustomId("frase").setStyle(TextInputStyle.Short).setMaxLength(MAX_FRASE).setRequired(true),
+                ),
+            new LabelBuilder().setLabel("Voz").setStringSelectMenuComponent(voces),
+        );
+}
+
 /** El formulario para proponer un sonido (#637): nombre y archivo. */
 function modalProponer() {
     return new ModalBuilder()
@@ -82,4 +105,4 @@ function modalProponer() {
         );
 }
 
-module.exports = { menuOpciones, pantallaEntrada, modalProponer };
+module.exports = { menuOpciones, pantallaEntrada, modalProponer, modalDecir };
