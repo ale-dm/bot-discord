@@ -157,7 +157,6 @@ test("quedan 44 comandos, sin los de admin sueltos", () => {
             "bola8",
             "calendario",
             "carreras",
-            "color",
             "conversación",
             "cripto",
             "conectar",

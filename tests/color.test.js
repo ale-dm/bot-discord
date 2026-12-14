@@ -1,6 +1,6 @@
-// 🎨 /color (#800), sin Discord.
+// 🎨 El color de nombre desde /perfil (#800), sin Discord.
 const db = require("../src/core/db");
-const comando = require("../src/commands/general/color");
+const perfilCmd = require("../src/commands/progresion/perfil");
 const { ponerColor, quitarColor } = require("../src/discord/envios/colores");
 
 const G = "guild-color";
@@ -52,11 +52,30 @@ test("un color que usa otra persona no se borra, y sin colores no se quita nada"
     expect(await quitarColor(persona([rol("x", "Otro")]).member)).toBe(false);
 });
 
-test("sin el nivel 50 no se puede poner, y dice cuál hace falta", async () => {
-    db.prepare("INSERT OR REPLACE INTO xp_users (guildId, userId, nivel) VALUES (?, 'ana', 49)").run(G);
+const conNivel = (nivel) => db.prepare("INSERT OR REPLACE INTO xp_users (guildId, userId, nivel) VALUES (?, 'ana', ?)").run(G, nivel);
+const interaccion = (customId, extra = {}) => {
     const { member, guild } = persona();
-    const i = { guild, member, options: { getString: () => "Rojo" }, reply: jest.fn(async () => {}), deferReply: jest.fn() };
-    await comando.run({}, i);
-    expect(i.reply.mock.calls[0][0].content).toMatch(/nivel 50/);
-    expect(i.deferReply).not.toHaveBeenCalled();
+    return { customId, guild, guildId: G, member, user: { id: "ana" }, reply: jest.fn(async () => {}), ...extra };
+};
+const opciones = (i) => i.reply.mock.calls[0][0].components[0].components[0].options.map((o) => o.data.value);
+
+test("el botón abre el menú en privado; sin el nivel 50 solo deja quitar", async () => {
+    conNivel(49);
+    const sin = interaccion("perfil_color_ana_ana");
+    await perfilCmd.handleButton({}, sin);
+    expect(sin.reply.mock.calls[0][0].content).toMatch(/nivel 50/);
+    expect(opciones(sin)).toEqual(["quitar"]);
+
+    conNivel(50);
+    const con = interaccion("perfil_color_ana_ana");
+    await perfilCmd.handleButton({}, con);
+    expect(opciones(con)).toHaveLength(13);
+});
+
+test("elegir un color sin el nivel no lo pone", async () => {
+    conNivel(10);
+    const i = interaccion("perfil_colorsel_ana_ana", { values: ["Rojo"], deferUpdate: jest.fn() });
+    await perfilCmd.handleSelect({}, i);
+    expect(i.deferUpdate).not.toHaveBeenCalled();
+    expect(i.member.roles.add).not.toHaveBeenCalled();
 });
