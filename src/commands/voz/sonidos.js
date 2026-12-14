@@ -165,7 +165,8 @@ module.exports = {
         if (id === "sonido_parar") return pararSonidos(interaction);
         if (id === "sonido_decir" || id.startsWith("sonido_decir|")) {
             const voz = vozAjustes.vozGlobal(interaction.guildId).voz;
-            return interaction.showModal(modalDecir(voz, id.slice("sonido_decir".length)));
+            const maximo = frases.maximoDe(interaction.guildId, interaction.user.id);
+            return interaction.showModal(modalDecir(voz, id.slice("sonido_decir".length), maximo));
         }
         if (id === "sonido_azar") {
             const sonido = sonidoAlAzar(interaction);

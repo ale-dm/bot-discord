@@ -62,8 +62,8 @@ El Duende lee todos los mensajes de texto (no los que empiezan por `/`) y decide
 | Situación | Probabilidad de respuesta |
 |---|---|
 | Le mencionan (`@El Duende`) o escriben "duende" en el mensaje | Siempre |
-| Conversación activa (le han hablado o ha hablado en los últimos 3 min en ese canal) | 100 % (`DUENDE_ACTIVE_TEXT_REPLY_PROB`) |
-| Resto de mensajes | 25 % (`DUENDE_TEXT_REPLY_PROB`) |
+| Conversación activa (le han hablado o ha hablado en los últimos 3 min en ese canal) | 30 % (`DUENDE_ACTIVE_TEXT_REPLY_PROB`) |
+| Resto de mensajes | 10 % (`DUENDE_TEXT_REPLY_PROB`) |
 
 - **Mensajes de bajo esfuerzo** ("jajaja", "xd", "lol", un emoji suelto): en vez de gastar una llamada
   a la IA, solo reacciona con un emoji (😂 🤣 👀 💀 😏 🔥).
@@ -1224,6 +1224,10 @@ pulsas uno y suena; **➕ Añadir**, **🗑️ Quitar** y **📥 Llevar al panel
 todos los favoritos. Un admin puede
 desactivar los sonidos de fuera o limitarlos a roles en `/paneladmin` → 🔊 Sonidos → 🌐 De fuera.
 
+**🎁 Ventajas por nivel** (se ven en `/perfil`): respuestas del Duende al día (25 en el 10, 40 en el 20, 60 en el 30); 10
+propuestas pendientes (10); 60 y 80 favoritos (15 y 35); guardar sonidos sin aprobación (20) y frases de 400 caracteres en
+«Decir» (25). Nunca quitan nada de lo que ya había.
+
 **✨ XP:** lanzar un sonido (del panel o de MyInstants) da 15 XP, como mucho uno cada 5 s, si hay otra persona en tu canal de
 voz; quien subió el sonido gana 5 XP cuando lo usa otra persona. Cuenta además en el pase (🔊 Sonidos, 4 puntos, tope 200
 al día). Las cifras de XP se cambian en `/paneladmin` → 🔊 Sonidos → ✨ XP.
@@ -1307,8 +1311,8 @@ donde se guardan; por defecto, `data/sonidos`. Migraciones 037 (`sonidos`) y 060
 | `GEMINI_MAX_LLAMADAS_DIA` | 300 | Llamadas de texto a Gemini al día de todo el bot: chat, tareas de fondo y comprobación al arrancar (0 = sin límite). Sobrevive a los reinicios; las que fallan no cuentan, los timeouts sí |
 | `DUENDE_RECUERDOS_CADUCA_DIAS` | 7 | Días antes de que caduque una propuesta de recuerdo |
 | `DUENDE_ESPONTANEO_ENFRIAMIENTO_H` | 24 | Horas antes de dirigir otro mensaje espontáneo a la misma persona |
-| `DUENDE_TEXT_REPLY_PROB` | 0.25 | Probabilidad de responder sin que le hablen |
-| `DUENDE_ACTIVE_TEXT_REPLY_PROB` / `DUENDE_ACTIVE_WINDOW_MS` | 1 / 180000 | Conversación activa |
+| `DUENDE_TEXT_REPLY_PROB` | 0.1 | Probabilidad de responder sin que le hablen |
+| `DUENDE_ACTIVE_TEXT_REPLY_PROB` / `DUENDE_ACTIVE_WINDOW_MS` | 0.3 / 180000 | Conversación activa |
 | `DUENDE_INTERVENE_PROB` | 0.5 | Probabilidad de meterse cuando hablan entre ellos |
 | `DUENDE_GIF_PROB` | 0.08 | Probabilidad de GIF |
 | `DUENDE_VOICE_REPLY_PROB` | 0.1 | Probabilidad de responder por voz |

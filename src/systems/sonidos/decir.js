@@ -6,10 +6,14 @@ const { createLogger } = require("../../core/logger");
 const tts = require("../../services/tts");
 const vozAjustes = require("../duende/vozAjustes");
 const sonidos = require("../sonidos");
+const ventajas = require("../ventajas");
 
 const log = createLogger("Sonidos");
 const MAX_FRASE = 200;
 let contador = 0;
+
+/** Los caracteres que puede decir esa persona (#798). */
+const maximoDe = (guildId, userId) => ventajas.valor(guildId, userId, "frase", MAX_FRASE);
 
 /**
  * Dice la frase en el canal (mismas reglas que un sonido: canal, horario de silencio, ⏹️ Parar). Una frase nueva de la misma
@@ -19,7 +23,7 @@ let contador = 0;
 async function decir(guildId, canal, { texto, voz, userId }, deps = {}) {
     const frase = String(texto ?? "")
         .trim()
-        .slice(0, MAX_FRASE);
+        .slice(0, maximoDe(guildId, userId));
     if (!frase) return { ok: false, motivo: "Escribe algo para decir." };
     const ajustes = vozAjustes.vozGlobal(guildId);
     let audio;
@@ -39,4 +43,4 @@ async function decir(guildId, canal, { texto, voz, userId }, deps = {}) {
     }
 }
 
-module.exports = { MAX_FRASE, decir };
+module.exports = { MAX_FRASE, maximoDe, decir };

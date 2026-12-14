@@ -2,6 +2,24 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-14 (🎁 Ventajas ajustadas a la escalera nueva, #789)
+
+- Los escalones pasan a los niveles 10, 15, 20, 25, 30 y 35, los de los roles del servidor.
+
+## 2026-12-14 (🎁 Ventajas por nivel, #789)
+
+- Más respuestas del Duende, más favoritos y propuestas, guardar sonidos sin aprobación y frases más largas según el nivel;
+  se ven en `/perfil`.
+
+## 2026-12-14 (🧙 El Duende no se apropia de tu nivel)
+
+- La consulta de nivel dice de quién son los datos y cuánto falta de verdad, y pide contestar solo lo preguntado.
+
+## 2026-12-14 (🤫 El Duende, más corto y menos pesado, #785)
+
+- Contesta con una frase corta, sin preguntas para alargar, y saca los temas de cada perfil solo de vez en cuando.
+- Sin que le hablen responde al 10 % de los mensajes (30 % con la conversación activa).
+
 ## 2026-12-14 (✨ XP por usar sonidos)
 
 - 15 XP por sonido (uno cada 5 s, con alguien escuchando) y 5 XP para quien lo subió; categoría 🔊 Sonidos en el pase.
