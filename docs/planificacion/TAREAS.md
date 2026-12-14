@@ -981,3 +981,8 @@ actualizar el `.env` de Portainer.
 - [ ] Pulsar seguido solo cuenta cada 5 s, y los sonidos suenan todos.
 - [ ] Al usar otra persona tu sonido ganas XP.
 - [ ] `/paneladmin` → 🔊 Sonidos → ✨ XP cambia las cifras.
+
+## T-46 Probar en Discord el color de nombre (🎨 en /perfil)
+
+- [ ] Sin el nivel 50 dice desde cuál se desbloquea.
+- [ ] Con el nivel, el nombre cambia de color; elegir otro quita el anterior y «Quitar mi color» lo retira.

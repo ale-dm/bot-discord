@@ -8,6 +8,7 @@ const xp = require("../../systems/xpSystem");
 const achievements = require("../../systems/achievementsSystem");
 const perfil = require("../../paneles/perfil");
 const economia = require("../../paneles/economia");
+const colorNombre = require("../../paneles/perfil/color");
 
 async function nombreDe(interaction, userId) {
     if (userId === interaction.user.id) return interaction.user.username;
@@ -95,7 +96,7 @@ module.exports = {
         { types: ["button"], prefixes: ["perfil_", "nivel_", "logros_"], method: "handleButton", acl: "perfil" },
         {
             types: ["stringSelect"],
-            prefixes: ["perfil_ranksel_", "perfil_reclamar_", "perfil_logrosfiltro_", "logros_"],
+            prefixes: ["perfil_ranksel_", "perfil_reclamar_", "perfil_logrosfiltro_", "perfil_colorsel_", "logros_"],
             method: "handleSelect",
             acl: "perfil",
         },
@@ -153,6 +154,7 @@ module.exports = {
         }
 
         const [, accion, , targetId] = parts;
+        if (accion === "color") return colorNombre.abrir(interaction, userId, targetId);
         if (await preferencia(interaction, accion, parts, userId, targetId)) return;
         // perfil_reclamartodo_{o}_{t}_{filtro}: el filtro se mantiene (los mensajes de antes no lo llevan).
         if (accion === "reclamartodo") {
@@ -185,6 +187,7 @@ module.exports = {
             await interaction.reply({ content: "⛔ Solo quien abrió el panel puede usar estos botones.", flags: MessageFlags.Ephemeral });
             return;
         }
+        if (id.startsWith("perfil_colorsel_")) return colorNombre.elegir(interaction);
         if (id.startsWith("perfil_ranksel_")) {
             await interaction.update(await pantalla(interaction, "rankings", userId, parts[3], { tipo: interaction.values[0] }));
             return;

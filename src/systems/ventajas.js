@@ -21,6 +21,7 @@ const VENTAJAS = {
     },
     frase: { nombre: "Caracteres en «Decir»", escalones: [[25, 400]] },
     propuestas: { nombre: "Propuestas de sonidos pendientes", escalones: [[10, 10]] },
+    color: { nombre: "Color de nombre propio (🎨 en /perfil)", escalones: [[50, 1]] },
 };
 
 /** El nivel de XP de la persona en el servidor (0 si no tiene ficha). Solo lee. */
