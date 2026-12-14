@@ -9,6 +9,7 @@ const { pantallaEntrada, modalProponer, modalDecir } = require("../../paneles/so
 const sonidoPaneles = require("../../paneles/sonidoPaneles");
 const importar = require("../../paneles/sonidosImportar");
 const fuera = require("../../paneles/sonidosMyinstants");
+const misFavoritos = require("../../paneles/sonidosFavoritos");
 const frases = require("../../systems/sonidos/decir");
 const vozAjustes = require("../../systems/duende/vozAjustes");
 const propuestas = require("../../systems/sonidos/propuestas");
@@ -152,6 +153,7 @@ module.exports = {
         const id = interaction.customId;
         if (id.startsWith("sonido_entrada")) return manejarEntrada(interaction);
         if (id.startsWith("sonido_imp_")) return importar.manejar(interaction);
+        if (id.startsWith("sonido_fav_") || id === "sonido_mi_favs") return misFavoritos.manejar(interaction);
         if (id.startsWith("sonido_mi_")) return fuera.manejar(interaction);
         const vista = cambiarVista(interaction);
         if (vista) return vista;

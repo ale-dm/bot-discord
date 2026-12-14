@@ -1217,8 +1217,11 @@ Debajo de los sonidos hay un menú de **categorías** (si las hay) y una fila de
   **▶ soltar en el canal** sin guardarlo, guardarlo (admins) o proponerlo.
 
 **🔎 MyInstants** cambia el panel por los populares de España o una búsqueda: cada resultado es un botón que suena sin
-guardarse, con el volumen nivelado. **⭐ Guardar último** lo apunta en tus favoritos (hasta 20, solo el enlace) y están en
-⚙️ Opciones → **⭐ Mis favoritos** (privado), desde donde se sueltan, se quitan o se llevan al panel. Un admin puede
+guardarse, con el volumen nivelado. **⭐ Guardar último** lo apunta en tus favoritos (hasta 20, solo el enlace).
+
+**⭐ Mis favoritos** (⚙️ Opciones, privado) junta los de MyInstants y los **sonidos del servidor** que añadas (hasta 40):
+pulsas uno y suena; **➕ Añadir**, **🗑️ Quitar** y **📥 Llevar al panel** (los de MyInstants). Al borrar un sonido sale de
+todos los favoritos. Un admin puede
 desactivar los sonidos de fuera o limitarlos a roles en `/paneladmin` → 🔊 Sonidos → 🌐 De fuera.
 
 El panel es público: lo que cambia uno lo ven todos. Hay **un panel por canal** (al lanzar `/sonidos` se borra el anterior) y

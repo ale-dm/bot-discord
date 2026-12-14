@@ -2,6 +2,10 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-14 (⭐ Favoritos, #641)
+
+- ⭐ Mis favoritos junta los sonidos del servidor que elijas y los de MyInstants. Migración 108.
+
 ## 2026-12-14 (📊 Sonidos por persona, #647)
 
 - Se apunta quién pide cada sonido. 🏆 Más usados enseña quién pone más cada uno, quién más lanza y tu top. Cuenta desde

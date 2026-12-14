@@ -421,6 +421,10 @@ La tabla `sonido_favoritos_fuera` se crea sola. No hay variables nuevas.
 
 La tabla `sonido_usos` se crea sola y cuenta desde el despliegue. No hay variables nuevas.
 
+### Favoritos de sonidos del servidor (migración 108, 2026-12-14)
+
+La tabla `sonido_favoritos` se crea sola. No hay variables nuevas.
+
 ## Probar la imagen en local
 
     docker compose -f deploy/docker-compose.local.yml up --build
