@@ -381,6 +381,9 @@ a medias, devuelve lo apostado.
 - Copia de la BD cada día a las 04:30 en `data/backups/banco-AAAA-MM-DD.db` (se guardan 7, `BACKUP_KEEP`).
   Está en el mismo disco. Es una decisión registrada (ver [DEUDA_TECNICA](planificacion/DEUDA_TECNICA.md), «Decisiones tomadas»): para tener copias fuera del servidor hay que copiar la carpeta a mano.
   Para restaurar: parar el stack, sustituir `data/banco.db` por la copia y borrar `banco.db-wal` / `banco.db-shm`.
+- Los audios de `/sonidos` se copian a la vez en `data/backups/sonidos-AAAA-MM-DD/`, con la misma retención. Para
+  restaurarlos: parar el stack y copiar el contenido de la carpeta de ese día en `data/sonidos/`. Conviene usar la BD y
+  los audios de la misma fecha.
 
 ## Logs
 

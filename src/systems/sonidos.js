@@ -14,13 +14,13 @@ const {
     getVoiceConnection,
 } = require("@discordjs/voice");
 const db = require("../core/db");
-const { DATA_DIR } = require("../core/paths");
 const { createLogger } = require("../core/logger");
 const guildSettings = require("./guildSettings");
 const ajustes = require("./sonidos/ajustes");
 const cola = require("./sonidos/cola");
 const { MAX_BYTES, descargar } = require("./sonidos/descarga");
 const paradas = require("./sonidos/parar");
+const { carpetaRaiz } = require("./sonidos/carpeta");
 const { silencioAhora, avisoSilencio } = require("./sonidos/silencio");
 
 const log = createLogger("Sonidos");
@@ -30,7 +30,6 @@ const EXTENSIONES = [".mp3", ".ogg", ".wav"];
 // Un archivo de 1 MB suena como mucho un par de minutos; el tope solo está por si el reproductor se atasca.
 const TIEMPO_MAX_MS = 4 * 60 * 1000;
 
-const carpetaRaiz = () => process.env.SONIDOS_DIR || path.join(DATA_DIR, "sonidos");
 const carpetaDe = (guildId) => path.join(carpetaRaiz(), String(guildId));
 
 /** El nombre limpio (sin espacios de más), o un motivo si no sirve. */
