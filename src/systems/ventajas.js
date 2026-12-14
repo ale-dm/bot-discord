@@ -6,21 +6,21 @@ const VENTAJAS = {
     duende_respuestas: {
         nombre: "Respuestas del Duende al día",
         escalones: [
-            [8, 25],
-            [16, 40],
-            [25, 60],
+            [10, 25],
+            [20, 40],
+            [30, 60],
         ],
     },
-    sin_aprobacion: { nombre: "Añadir sonidos sin aprobación", escalones: [[16, 1]] },
+    sin_aprobacion: { nombre: "Añadir sonidos sin aprobación", escalones: [[20, 1]] },
     favoritos: {
         nombre: "Favoritos de sonidos",
         escalones: [
-            [12, 60],
-            [25, 80],
+            [15, 60],
+            [35, 80],
         ],
     },
-    frase: { nombre: "Caracteres en «Decir»", escalones: [[16, 400]] },
-    propuestas: { nombre: "Propuestas de sonidos pendientes", escalones: [[8, 10]] },
+    frase: { nombre: "Caracteres en «Decir»", escalones: [[25, 400]] },
+    propuestas: { nombre: "Propuestas de sonidos pendientes", escalones: [[10, 10]] },
 };
 
 /** El nivel de XP de la persona en el servidor (0 si no tiene ficha). Solo lee. */

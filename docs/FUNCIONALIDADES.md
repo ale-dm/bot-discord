@@ -1224,9 +1224,9 @@ pulsas uno y suena; **➕ Añadir**, **🗑️ Quitar** y **📥 Llevar al panel
 todos los favoritos. Un admin puede
 desactivar los sonidos de fuera o limitarlos a roles en `/paneladmin` → 🔊 Sonidos → 🌐 De fuera.
 
-**🎁 Ventajas por nivel** (se ven en `/perfil`): respuestas del Duende al día (25 en el 8, 40 en el 16, 60 en el 25); 10
-propuestas pendientes (8); 60 y 80 favoritos (12 y 25); guardar sonidos sin aprobación y frases de 400 caracteres en «Decir»
-(16). Nunca quitan nada de lo que ya había.
+**🎁 Ventajas por nivel** (se ven en `/perfil`): respuestas del Duende al día (25 en el 10, 40 en el 20, 60 en el 30); 10
+propuestas pendientes (10); 60 y 80 favoritos (15 y 35); guardar sonidos sin aprobación (20) y frases de 400 caracteres en
+«Decir» (25). Nunca quitan nada de lo que ya había.
 
 **✨ XP:** lanzar un sonido (del panel o de MyInstants) da 15 XP, como mucho uno cada 5 s, si hay otra persona en tu canal de
 voz; quien subió el sonido gana 5 XP cuando lo usa otra persona. Cuenta además en el pase (🔊 Sonidos, 4 puntos, tope 200
