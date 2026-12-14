@@ -6,7 +6,7 @@ const plexResenas = require("../src/systems/plexResenas");
 const pedidos = require("../src/systems/plexResenas/pedidos");
 const { mensajeResena, formularioResena } = require("../src/discord/mensajes/resena");
 const envios = require("../src/discord/envios/resenas");
-const { handleButton, handleModal } = require("../src/commands/plex/resenas");
+const { handleButton, handleModal } = require("../src/paneles/plexAcciones/resenas");
 
 const G = "guild-resenas-dm";
 const G2 = "guild-resenas-dm-cap";
