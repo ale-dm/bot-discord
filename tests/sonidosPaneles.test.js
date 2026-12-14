@@ -38,7 +38,16 @@ describe("el panel de /sonidos", () => {
         nuevo("GOLazo");
         nuevo("Risa");
         const filtrado = pantallaSonidos(G, 0, { texto: "gol" });
-        expect(etiquetas(filtrado)).toEqual(["🔊 Gol de Messi", "🔊 GOLazo", "❌ Quitar búsqueda", "⏹️ Parar", "🏆 Más usados"]);
+        expect(etiquetas(filtrado)).toEqual([
+            "🔊 Gol de Messi",
+            "🔊 GOLazo",
+            "❌ Quitar búsqueda",
+            "⏹️ Parar",
+            "🏆 Más usados",
+            "🎲 Aleatorio",
+            "🚪 Mi entrada",
+            "➕ Proponer un sonido",
+        ]);
         expect(filtrado.embeds[0].data.footer.text).toMatch(/2 sonidos · nombre con «gol»/);
         expect(botones(filtrado).find((b) => b.label === "❌ Quitar búsqueda").custom_id).toBe("sonido_limpiar|");
         expect(etiquetas(pantallaSonidos(G, 0))).toContain("🔍 Buscar");
@@ -49,18 +58,25 @@ describe("el panel de /sonidos", () => {
         nuevo("Risa");
         const p = pantallaSonidos(G, 7, { texto: "zzz" });
         expect(p.embeds[0].data.description).toMatch(/No hay sonidos con nombre con «zzz»/);
-        expect(etiquetas(p)).toEqual(["❌ Quitar búsqueda", "⏹️ Parar", "🏆 Más usados"]);
+        expect(etiquetas(p)).toEqual([
+            "❌ Quitar búsqueda",
+            "⏹️ Parar",
+            "🏆 Más usados",
+            "🎲 Aleatorio",
+            "🚪 Mi entrada",
+            "➕ Proponer un sonido",
+        ]);
         expect(p.embeds[0].data.footer).toBeUndefined();
     });
 
-    test("con categorías sale el menú, 15 sonidos por página, y el filtro viaja en los botones de página", () => {
-        for (let i = 0; i < 16; i++) nuevo(`Meme ${String(i).padStart(2, "0")}`, "memes");
+    test("con categorías sale el menú, 10 sonidos por página, y el filtro viaja en los botones de página", () => {
+        for (let i = 0; i < 11; i++) nuevo(`Meme ${String(i).padStart(2, "0")}`, "memes");
         nuevo("Suelto");
         const p = pantallaSonidos(G, 0);
         const menu = p.components[0].components[0];
         expect(menu.data.custom_id).toBe("sonido_categoria");
         expect(menu.options.map((o) => o.data.label)).toEqual(["Todas", "memes", "Sin categoría"]);
-        expect(botones(p).filter((b) => b.custom_id.startsWith("sonido_play_"))).toHaveLength(15);
+        expect(botones(p).filter((b) => b.custom_id.startsWith("sonido_play_"))).toHaveLength(10);
 
         const memes = pantallaSonidos(G, 0, { categoria: "memes", texto: "meme" });
         expect(memes.components[0].components[0].options.find((o) => o.data.default).data.value).toBe("memes");
@@ -71,7 +87,7 @@ describe("el panel de /sonidos", () => {
         ).toEqual(["sonido_pagina_-1|memes|meme", "sonido_pagina_1|memes|meme"]);
         expect(
             pantallaSonidos(G, 0, { categoria: "Sin categoría" })
-                .components.at(-2)
+                .components.at(-3)
                 .components.map((b) => b.data.label),
         ).toEqual(["🔊 Suelto"]);
     });
@@ -83,8 +99,8 @@ describe("el panel de /sonidos", () => {
         expect(etiquetas(pantallaSonidos(G, 0))).toEqual(expect.arrayContaining(["🔒 Interno", "🔊 Abierto"]));
     });
 
-    test("sin ningún sonido en el servidor no hay botones", () => {
-        expect(pantallaSonidos(G, 0).components).toEqual([]);
+    test("sin ningún sonido en el servidor solo se puede proponer", () => {
+        expect(etiquetas(pantallaSonidos(G, 0))).toEqual(["➕ Proponer un sonido"]);
     });
 });
 
@@ -195,7 +211,7 @@ describe("pulsar en /sonidos", () => {
         expect(con.followUp).not.toHaveBeenCalled();
     });
 
-    test("dos sonidos seguidos de la misma persona en menos de 10 s: el segundo se rechaza, salvo a los admins", async () => {
+    test("se pueden pedir seguidos, sin espera ni cola (#743)", async () => {
         const id = nuevo("Seguido");
         const reproducir = sonar();
         const primera = interaccion(`sonido_play_${id}`);
@@ -203,41 +219,16 @@ describe("pulsar en /sonidos", () => {
         const otra = interaccion(`sonido_play_${id}`);
         otra.user = primera.user;
         await sonidosCmd.handleButton({}, otra);
-        expect(otra.reply.mock.calls[0][0].content).toMatch(/^⏱️ Espera \d+ s antes de pedir otro sonido\.$/);
-        expect(reproducir).toHaveBeenCalledTimes(1);
-
-        const admin1 = interaccion(`sonido_play_${id}`, { admin: true });
-        await sonidosCmd.handleButton({}, admin1);
-        const admin2 = interaccion(`sonido_play_${id}`, { admin: true });
-        admin2.user = admin1.user;
-        await sonidosCmd.handleButton({}, admin2);
-        expect(reproducir).toHaveBeenCalledTimes(3);
+        expect(otra.reply).not.toHaveBeenCalled();
+        expect(reproducir).toHaveBeenCalledTimes(2);
     });
 
-    test("un sonido que no se pudo tocar no deja a la persona en cooldown", async () => {
+    test("un sonido que no se puede tocar lo dice en privado", async () => {
         const id = nuevo("Fallido");
         sonar(async () => ({ ok: false, motivo: "Entra en un canal de voz." }));
         const i = interaccion(`sonido_play_${id}`);
         await sonidosCmd.handleButton({}, i);
-        const otra = interaccion(`sonido_play_${id}`);
-        otra.user = i.user;
-        await sonidosCmd.handleButton({}, otra);
-        expect(otra.reply).not.toHaveBeenCalled();
-        expect(otra.followUp).toHaveBeenCalledWith(expect.objectContaining({ content: "❌ Entra en un canal de voz." }));
-    });
-
-    test("si suena otro, se dice el puesto en la cola y el aviso se borra al llegarle el turno", async () => {
-        const id = nuevo("Turno");
-        sonar(async (g, c, s, d) => {
-            d.alEncolar(2);
-            d.alEmpezar();
-            return { ok: true };
-        });
-        const i = interaccion(`sonido_play_${id}`, { member: { voice: { channel: { name: "General" } }, roles: { cache: new Set() } } });
-        await sonidosCmd.handleButton({}, i);
-        expect(i.followUp.mock.calls.map((c) => c[0].content)).toEqual(["📋 **Turno** en cola, puesto 2."]);
-        await new Promise(setImmediate);
-        expect(i.deleteReply).toHaveBeenCalledWith({ id: "aviso" });
+        expect(i.followUp).toHaveBeenCalledWith(expect.objectContaining({ content: "❌ Entra en un canal de voz." }));
     });
 });
 
@@ -284,7 +275,7 @@ describe("/conectar con sonido de entrada (#301)", () => {
         const i = interaccion(String(id));
         await conectar.run(null, i);
         expect(reproducir).toHaveBeenCalledTimes(1);
-        expect(reproducir).toHaveBeenCalledWith(G, null, expect.objectContaining({ id }), { sinCola: true });
+        expect(reproducir).toHaveBeenCalledWith(G, null, expect.objectContaining({ id }), { soloSiLibre: true });
         expect(i.editReply.mock.calls[0][0]).toMatch(/Conectado a \*\*General\*\*/);
     });
 

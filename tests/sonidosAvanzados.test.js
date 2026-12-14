@@ -1,13 +1,12 @@
 // 🔊 Sonidos avanzados, la parte de reglas (#297, #323, #324, #325, #326, #327, #328, #329, #330): horario de silencio,
-// cooldown con reloj simulado, cola, volumen, contador y ranking, categorías, búsqueda, roles y eventos. Sin Discord ni audio real.
+// varios a la vez, volumen, contador y ranking, categorías, búsqueda, roles y eventos. Sin Discord ni audio real.
 const { EventEmitter } = require("events");
 const { AudioPlayerStatus } = require("@discordjs/voice");
 const db = require("../src/core/db");
 const guildSettings = require("../src/systems/guildSettings");
 const sonidos = require("../src/systems/sonidos");
 const ajustes = require("../src/systems/sonidos/ajustes");
-const cooldown = require("../src/systems/sonidos/cooldown");
-const cola = require("../src/systems/sonidos/cola");
+const reproduccion = require("../src/systems/sonidos/reproduccion");
 const silencio = require("../src/systems/sonidos/silencio");
 const eventos = require("../src/systems/sonidos/eventos");
 const achievements = require("../src/systems/achievementsSystem");
@@ -105,120 +104,73 @@ describe("horario de silencio (#330)", () => {
     });
 });
 
-describe("cooldown por persona (#324)", () => {
-    test("dos sonidos seguidos en menos de 10 s: el segundo espera lo que falta", () => {
-        const t = 1_000_000;
-        expect(cooldown.segundosRestantes(G, "ana", t)).toBe(0);
-        cooldown.marcar(G, "ana", t);
-        expect(cooldown.segundosRestantes(G, "ana", t + 3_000)).toBe(7);
-        expect(cooldown.segundosRestantes(G, "ana", t + 9_001)).toBe(1);
-        expect(cooldown.segundosRestantes(G, "ana", t + 10_000)).toBe(0);
-        expect(cooldown.avisoCooldown(7)).toMatch(/7 s/);
-    });
-
-    test("es por persona y por servidor", () => {
-        cooldown.marcar(G, "bea", 5_000);
-        expect(cooldown.segundosRestantes(G, "carlos", 5_001)).toBe(0);
-        expect(cooldown.segundosRestantes("otro-servidor", "bea", 5_001)).toBe(0);
-    });
-
-    test("el mapa tira lo caducado cuando crece", () => {
-        for (let i = 0; i < 501; i++) cooldown.marcar(G, `p${i}`, 0);
-        cooldown.marcar(G, "reciente", 60_000);
-        expect(cooldown.segundosRestantes(G, "p3", 60_001)).toBe(0);
-        expect(cooldown.segundosRestantes(G, "reciente", 60_001)).toBeGreaterThan(0);
-    });
-});
-
-describe("cola de sonidos (#327)", () => {
-    const d = (reproductor) => ({ presencia: { conexion: conexion() }, crearReproductor: () => reproductor, crearRecurso: () => ({}) });
-
-    test("lo pulsado con otro sonando espera su turno, con su puesto, y suena en orden", async () => {
-        const [r1, r2, r3] = [reproductorManual(), reproductorManual(), reproductorManual()];
-        const [s1, s2, s3] = [nuevo("Uno"), nuevo("Dos"), nuevo("Tres")];
-        const puestos = [];
-        const p1 = sonidos.reproducir(G, null, s1, d(r1));
-        const p2 = sonidos.reproducir(G, null, s2, { ...d(r2), alEncolar: (p) => puestos.push(p) });
-        const p3 = sonidos.reproducir(G, null, s3, { ...d(r3), alEncolar: (p) => puestos.push(p) });
-        await esperar();
-        expect(puestos).toEqual([1, 2]);
-        expect(cola.longitud(G)).toBe(2);
-        expect(r2.play).not.toHaveBeenCalled();
-
-        r1.emit(AudioPlayerStatus.Idle);
-        await p1;
-        expect(sonidos.sonando(G)).toBe(true); // entre dos sonidos /conectar no corta
-        expect(r2.play).toHaveBeenCalled();
-        expect(r3.play).not.toHaveBeenCalled();
-        r2.emit(AudioPlayerStatus.Idle);
-        expect(await p2).toEqual({ ok: true });
-        expect(r3.play).toHaveBeenCalled();
-        r3.emit(AudioPlayerStatus.Idle);
-        expect(await p3).toEqual({ ok: true });
-        expect(sonidos.sonando(G)).toBe(false);
-        expect(cola.longitud(G)).toBe(0);
-    });
-
-    test("con la cola llena (5) el siguiente se rechaza con un motivo claro, y la cola se vacía sola", async () => {
-        const reproductores = Array.from({ length: cola.MAX_COLA + 1 }, reproductorManual); // uno suena y cinco esperan
-        const s = nuevo("Largo");
-        const pendientes = reproductores.map((r) => sonidos.reproducir(G, null, s, d(r)));
-        await esperar();
-        expect(cola.longitud(G)).toBe(cola.MAX_COLA);
-
-        const rechazado = await sonidos.reproducir(G, null, s, d(reproductorManual()));
-        expect(rechazado.ok).toBe(false);
-        expect(rechazado.motivo).toMatch(/5 sonidos esperando/);
-
-        for (const r of reproductores) {
-            r.emit(AudioPlayerStatus.Idle);
-            await esperar();
-        }
-        expect(await Promise.all(pendientes)).toEqual(reproductores.map(() => ({ ok: true })));
-        expect(cola.longitud(G)).toBe(0);
-        expect(sonidos.sonando(G)).toBe(false);
-    });
-
-    test("sin cola (sinCola) se rechaza como antes, y un sonido que no se puede tocar no se encola", async () => {
-        const r1 = reproductorManual();
-        const s = nuevo("Ocupa");
-        const p1 = sonidos.reproducir(G, null, s, d(r1));
-        expect((await sonidos.reproducir(G, null, s, { ...d(reproductorManual()), sinCola: true })).motivo).toMatch(/Ya está sonando/);
-        // Sin presencia ni canal no hay dónde sonar: se dice ya, no se espera un turno para fallar.
-        expect((await sonidos.reproducir(G, null, s, { presencia: null, crearReproductor: () => reproductorManual() })).motivo).toMatch(
-            /\/conectar/,
+describe("varios sonidos a la vez (#743)", () => {
+    test("como mucho MAX_A_LA_VEZ: el siguiente quita el más antiguo", async () => {
+        const reproductor = reproductorManual();
+        const d = { presencia: { conexion: conexion() }, crearReproductor: () => reproductor, crearRecurso: () => ({}) };
+        const acabados = [];
+        const todos = Array.from({ length: reproduccion.MAX_A_LA_VEZ + 1 }, (_, n) =>
+            sonidos.reproducir(G, null, nuevo(`Largo ${n}`), d).then((r) => {
+                acabados.push(n);
+                return r;
+            }),
         );
-        expect(cola.longitud(G)).toBe(0);
-        r1.emit(AudioPlayerStatus.Idle);
-        await p1;
+        await esperar();
+        expect(acabados).toEqual([0]);
+        reproductor.emit(AudioPlayerStatus.Idle);
+        expect(await Promise.all(todos)).toEqual(todos.map(() => ({ ok: true })));
+        expect(sonidos.sonando(G)).toBe(false);
+    });
+
+    test("pulsar el que ya suena lo empieza de cero, sin cortar los demás", async () => {
+        const reproductor = reproductorManual();
+        const d = { presencia: { conexion: conexion() }, crearReproductor: () => reproductor, crearRecurso: () => ({}) };
+        const [gong, otro] = [nuevo("Gong"), nuevo("Otro")];
+        const acabados = [];
+        const apuntar = (nombre, sonido) => sonidos.reproducir(G, null, sonido, d).then(() => acabados.push(nombre));
+        const todos = [apuntar("gong 1", gong), apuntar("otro", otro), apuntar("gong 2", gong)];
+        await esperar();
+        expect(acabados).toEqual(["gong 1"]);
+        reproductor.emit(AudioPlayerStatus.Idle);
+        await Promise.all(todos);
+        expect(sonidos.sonando(G)).toBe(false);
+    });
+
+    test("parar antes de que se oigan no los cuenta", async () => {
+        const sonido = nuevo("Cortado");
+        const pendiente = sonidos.reproducir(G, null, sonido, {
+            presencia: { conexion: conexion() },
+            crearReproductor: reproductorManual,
+            crearRecurso: () => ({}),
+        });
+        expect(sonidos.parar(G)).toBe(true);
+        expect(await pendiente).toEqual({ ok: true, parado: true });
+        expect(sonidos.obtener(G, sonido.id).reproducciones).toBe(0);
+        expect(sonidos.parar(G)).toBe(false);
     });
 });
 
 describe("volumen (#328)", () => {
-    test("el recurso se crea con inlineVolume y el volumen guardado", async () => {
+    test("suena con el volumen guardado", async () => {
         const sonido = nuevo("Flojo");
         expect(ajustes.fijarVolumen(G, sonido.id, "150 %")).toEqual({ ok: true, volumen: 150 });
-        const setVolume = jest.fn();
-        const crearRecurso = jest.fn(() => ({ volume: { setVolume } }));
-        await sonidos.reproducir(G, null, sonidos.obtener(G, sonido.id), {
-            presencia: { conexion: conexion() },
-            crearReproductor: () => new sonidos.ReproductorFalso(),
-            crearRecurso,
-        });
-        expect(crearRecurso).toHaveBeenCalledWith(expect.stringContaining("Flojo.mp3"), { inlineVolume: true });
-        expect(setVolume).toHaveBeenCalledWith(1.5);
+        const sumar = jest.spyOn(reproduccion, "sumar").mockResolvedValue({ ok: true });
+        await sonidos.reproducir(G, null, sonidos.obtener(G, sonido.id), { presencia: { conexion: conexion() } });
+        expect(sumar).toHaveBeenCalledWith(
+            G,
+            expect.objectContaining({ ruta: expect.stringContaining("Flojo.mp3"), volumen: 1.5 }),
+            expect.any(Object),
+        );
+        sumar.mockRestore();
     });
 
     test("los sonidos que ya existían quedan a 100 y suenan igual que antes", async () => {
         const sonido = nuevo("Antiguo");
         expect(sonido).toMatchObject({ volumen: 100, categoria: null, reproducciones: 0 });
-        const setVolume = jest.fn();
-        await sonidos.reproducir(G, null, sonido, {
-            presencia: { conexion: conexion() },
-            crearReproductor: () => new sonidos.ReproductorFalso(),
-            crearRecurso: () => ({ volume: { setVolume } }),
-        });
-        expect(setVolume).toHaveBeenCalledWith(1);
+        const sumar = jest.spyOn(reproduccion, "sumar").mockResolvedValue({ ok: true });
+        await sonidos.reproducir(G, null, sonido, { presencia: { conexion: conexion() } });
+        expect(sumar).toHaveBeenCalledWith(G, expect.objectContaining({ volumen: 1 }), expect.any(Object));
+        sumar.mockRestore();
     });
 
     test("solo vale un entero entre 25 y 200", () => {

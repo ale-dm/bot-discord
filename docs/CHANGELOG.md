@@ -2,6 +2,20 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-14 (🔁 El mismo sonido empieza de cero, #745)
+
+- Pulsar un sonido que ya está sonando lo reinicia, en vez de sonar dos veces a la vez. Los demás siguen.
+
+## 2026-12-14 (🎚️ Varios sonidos a la vez, sin cola ni espera, #743)
+
+- El bot mezcla los sonidos: cada uno empieza al pulsarlo, hasta 5 a la vez. Se quitan la cola y la espera de 10 s entre
+  pulsaciones de una persona. ⏹️ Parar corta todos.
+
+## 2026-12-14 (🎛️ Aleatorio, Mi entrada y Proponer en el panel, #741)
+
+- Los tres tienen su botón en el panel; 🏆 Más usados enseña solo el ranking. Para hacer sitio, el panel pasa a 15
+  sonidos por página (10 si hay categorías).
+
 ## 2026-12-14 (🕘 El panel dice cuál fue el último, #644)
 
 - El panel enseña qué sonido sonó por última vez y quién lo puso, sin mensajes nuevos ni menciones.

@@ -919,13 +919,21 @@ actualizar el `.env` de Portainer.
 
 ## T-37 Probar en Discord el sonido de entrada
 
-- [ ] `/sonidos` → 🏆 Más usados → 🚪 Mi entrada: elegir uno y quitarlo.
+- [ ] `/sonidos` → 🚪 Mi entrada: elegir uno y quitarlo.
 - [ ] Con `/conectar` en un canal, entrar en él: suena tu sonido. Silenciarte no lo repite.
 - [ ] Salir y volver a entrar enseguida: no suena (5 minutos).
 - [ ] Entrar a otro canal distinto del bot: no suena.
 
 ## T-38 Probar en Discord las propuestas de sonidos
 
-- [ ] Con una cuenta sin admin: `/sonidos` → 🏆 Más usados → ➕ Proponer un sonido, con un mp3.
+- [ ] Con una cuenta sin admin: `/sonidos` → ➕ Proponer un sonido, con un mp3.
 - [ ] `/paneladmin` → 🔊 Sonidos → 📥 Propuestas: 👂 escucharlo, ✅ aprobarlo y ver que sale en `/sonidos`.
 - [ ] Proponer otro y ❌ rechazarlo. En los dos casos llega el DM.
+
+## T-39 Probar en Discord los sonidos a la vez
+
+- [ ] Pulsar dos sonidos seguidos: se oyen juntos, sin cola ni aviso de espera (también sin ser admin).
+- [ ] Pulsar seis largos: suenan como mucho cinco.
+- [ ] ⏹️ Parar los corta todos.
+- [ ] Pulsar uno largo que ya suena: vuelve a empezar y no se oye dos veces.
+- [ ] Sin `/conectar`, el bot sale del canal poco después de acabar el último.

@@ -64,7 +64,7 @@ async function disparar(guildId, evento, deps = {}) {
         const sonido = sonidos.obtener(id, fila.sonidoId);
         if (!sonido) return false;
         db.prepare("UPDATE sonidos_eventos SET ultimo_en = ? WHERE guildId = ? AND evento = ?").run(ahora, id, evento);
-        const r = await sonidos.reproducir(id, null, sonido, { ...deps, sinCola: true });
+        const r = await sonidos.reproducir(id, null, sonido, { ...deps, soloSiLibre: true });
         if (!r.ok) log.debug(`No sonó «${sonido.nombre}» por ${evento} en ${id}: ${r.motivo}`);
         return r.ok;
     } catch (e) {
