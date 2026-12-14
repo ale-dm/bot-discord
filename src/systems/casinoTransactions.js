@@ -274,7 +274,7 @@ function descontarApuesta(userId, cantidad, guildId = null, juego = null) {
     // Validar ANTES de consumir cooldown/cupo diario: una apuesta rechazada (saldo
     // insuficiente, fuera de mínimo/máximo) no debe contar como jugada.
     const saldoActual = obtenerSaldo(userId);
-    const validacionPrevia = validarApuesta(cantidad, saldoActual, guildId, juego);
+    const validacionPrevia = validarApuesta(cantidad, saldoActual, guildId, juego, userId);
     if (!validacionPrevia.valida) {
         resultado.mensaje = validacionPrevia.mensaje;
         return resultado;

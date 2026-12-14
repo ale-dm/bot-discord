@@ -4,6 +4,7 @@
 const guildSettings = require("../guildSettings");
 const dinero = require("../dinero");
 const xpSystem = require("../xpSystem");
+const ventajas = require("../ventajas");
 const perfiles = require("./perfiles");
 const { buildPersonProfileText } = require("./personas");
 const { generarTextoFondo } = require("../../services/llm/fondoTexto");
@@ -51,7 +52,9 @@ async function generarTexto(channelId, user, { exito, cantidad }) {
  * >}
  */
 async function trabajar(guildId, user, channelId) {
-    const limite = guildSettings.checkAndConsumeLimit(guildId, "trabajar", String(user.id), { cooldownSec: COOLDOWN_SEC });
+    const reduction = guildId ? ventajas.valor(guildId, user.id, "trabajar", 0) : 0;
+    const cooldownSec = Math.max(1, Math.round((COOLDOWN_SEC * (100 - reduction)) / 100));
+    const limite = guildSettings.checkAndConsumeLimit(guildId, "trabajar", String(user.id), { cooldownSec });
     if (!limite.ok) return limite;
 
     const nivel = xpSystem.getProfile(guildId, user.id).nivel || 0;

@@ -5,6 +5,7 @@
 const db = require("../core/db");
 const dinero = require("./dinero");
 const impuestos = require("./impuestos");
+const ventajas = require("./ventajas");
 const { createLogger } = require("../core/logger");
 
 const log = createLogger("Patrimonio");
@@ -77,7 +78,9 @@ function esExento(userId, cfg) {
 /** Lo que cobraría un ciclo ahora (sin tocar nada): { interes, impuesto }. Es el cálculo de aplicarCiclo (#347). */
 function calcularCiclo(userId, cfg) {
     const banco = dinero.banco(userId);
-    const interes = Math.floor((banco * cfg.interes) / 100);
+    const guildId = guildDe(userId);
+    const bonus = guildId ? ventajas.valor(guildId, userId, "banco", 0) : 0;
+    const interes = Math.floor((banco * cfg.interes * (100 + bonus)) / 10000);
     const base = banco + interes + valorNegocios(userId);
     const exceso = base - cfg.umbral;
     const deuda = exceso > 0 && !esExento(userId, cfg) ? Math.floor((exceso * cfg.porcentaje) / 100) : 0;

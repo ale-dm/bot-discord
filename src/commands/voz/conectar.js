@@ -51,7 +51,7 @@ const hasta = (expira) => `<t:${Math.floor(expira / 1000)}:t>`;
 function motivoDuracion(interaction, minutos) {
     const maximo = ventajas.valor(interaction.guildId, interaction.user?.id, "conectar", MAX_SIN_VENTAJA);
     if (minutos <= maximo) return null;
-    const nivel = ventajas.VENTAJAS.conectar.escalones[0][0];
+    const nivel = ventajas.nivelMinimo(interaction.guildId, "conectar");
     return `🔒 ${etiquetaDuracion(minutos)} es una ventaja de /conectar desde el nivel ${nivel}. Elige hasta ${etiquetaDuracion(maximo)}.`;
 }
 

@@ -1,6 +1,6 @@
 // Escritura de los perfiles de personas: cambiar sus datos desde el panel, añadir y olvidar notas de /duende recuerda.
 const db = require("../../../core/db");
-const { MAX_NOTAS, aPerfil, filaPorUsuario, vincular } = require("./lectura");
+const { maxNotasDe, aPerfil, filaPorUsuario, vincular } = require("./lectura");
 
 /**
  * Cambia todos los campos de un perfil (Panel admin → Duende → Perfiles → Editar).
@@ -15,10 +15,8 @@ function actualizarPerfil(id, { nombre, username, discordId, descripcion, notas 
         const otro = db.prepare("SELECT nombre FROM duende_perfiles WHERE discord_id = ? AND id != ?").get(discordId, Number(id));
         if (otro) return { ok: false, error: `Ese Discord ID ya es del perfil de **${otro.nombre}**.` };
     }
-    const lista = (Array.isArray(notas) ? notas : [])
-        .map((n) => String(n).trim().slice(0, 200))
-        .filter(Boolean)
-        .slice(-MAX_NOTAS);
+    // El panel admin puede editar perfiles con más notas de las de por defecto (ventaja de nivel 12, #804).
+    const lista = (Array.isArray(notas) ? notas : []).map((n) => String(n).trim().slice(0, 200)).filter(Boolean);
     const r = db
         .prepare(
             "UPDATE duende_perfiles SET nombre = ?, username = ?, discord_id = ?, descripcion = ?, notas = ?, actualizado_en = ? WHERE id = ?",
@@ -43,8 +41,9 @@ function borrarPerfilPorId(id) {
     return db.prepare("DELETE FROM duende_perfiles WHERE id = ?").run(Number(id)).changes > 0;
 }
 
-/** Añade una nota (se guardan las MAX_NOTAS más recientes). Crea el perfil si no existía. */
-function anotar(user, nota, nombre = user.username) {
+/** Añade una nota (se guardan las más recientes permitidas; con la ventaja de nivel 12, más). Crea el perfil si no existía. */
+function anotar(user, nota, nombre = user.username, guildId = null) {
+    const limite = maxNotasDe(guildId, user?.id);
     return db.transaction(() => {
         let fila = vincular(filaPorUsuario(user), user);
         if (!fila) {
@@ -56,7 +55,7 @@ function anotar(user, nota, nombre = user.username) {
             );
             fila = filaPorUsuario(user);
         }
-        const notas = [...aPerfil(fila).notas, nota].slice(-MAX_NOTAS);
+        const notas = [...aPerfil(fila).notas, nota].slice(-limite);
         db.prepare("UPDATE duende_perfiles SET notas = ?, actualizado_en = ? WHERE id = ?").run(JSON.stringify(notas), Date.now(), fila.id);
         return aPerfil({ ...fila, notas: JSON.stringify(notas) });
     })();

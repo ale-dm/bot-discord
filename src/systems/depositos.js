@@ -4,6 +4,7 @@
 const db = require("../core/db");
 const dinero = require("./dinero");
 const guildSettings = require("./guildSettings");
+const ventajas = require("./ventajas");
 const { createLogger } = require("../core/logger");
 
 const log = createLogger("Depósitos");
@@ -61,7 +62,8 @@ function crear(userId, guildId, importe, dias, ahora = Date.now()) {
     if (!Number.isInteger(importe) || importe < cfg.min || importe > cfg.max) return { ok: false, motivo: "importe" };
     if (dinero.banco(userId) < importe) return { ok: false, motivo: "saldo" };
 
-    const interes = Math.floor((importe * cfg.pct[dias]) / 100);
+    const bonus = ventajas.valor(guildId, userId, "banco", 0);
+    const interes = Math.floor((importe * cfg.pct[dias] * (100 + bonus)) / 10000);
     const vencimiento = ahora + dias * DIA_MS;
     const ok = db.transaction(() => {
         if (!dinero.cobrarBanco(userId, importe)) return false;

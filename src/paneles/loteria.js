@@ -24,7 +24,8 @@ const bolas = (numeros) =>
 /** El panel de la lotería para `userId`. */
 function pantallaLoteria(guildId, userId, aviso = "") {
     const sorteo = loteria.abierto(guildId);
-    const { precio, maxBoletos } = loteria.ajustes(guildId);
+    const { precio } = loteria.ajustes(guildId);
+    const maxBoletos = loteria.maxBoletosDe(guildId, userId);
     const mios = loteria.boletosDe(sorteo.id, userId);
     const ultimo = loteria.ultimo(guildId);
     const embed = new EmbedBuilder()

@@ -3,6 +3,7 @@
 // (rol y nivel) se comprueban al entrar y otra vez al cerrar, con la lista de elegibles que pasa el aviso.
 const db = require("../core/db");
 const dinero = require("./dinero");
+const ventajas = require("./ventajas");
 const { createLogger } = require("../core/logger");
 
 const log = createLogger("Sorteos");
@@ -124,9 +125,25 @@ function cancelar(id, ahora = Date.now()) {
     return porId(id);
 }
 
-/** Elige `n` ganadores al azar de `elegibles` (sin repetir). */
-function elegirGanadores(elegibles, n, rng = Math.random) {
+/** Elige `n` ganadores al azar de `elegibles` (sin repetir), con más peso si `pesoDe` lo indica (#808). */
+function elegirGanadores(elegibles, n, rng = Math.random, pesoDe = null) {
     const copia = [...elegibles];
+    const pesos = pesoDe ? copia.map((id) => Math.max(1, Number(pesoDe(id)) || 1)) : null;
+    if (pesos && pesos.some((p) => p > 1)) {
+        const salen = [];
+        const restantes = copia.map((id, i) => ({ id, peso: pesos[i] }));
+        while (salen.length < Math.max(0, n) && restantes.length) {
+            const total = restantes.reduce((s, r) => s + r.peso, 0);
+            let punto = rng() * total;
+            let i = 0;
+            while (i < restantes.length - 1 && punto >= restantes[i].peso) {
+                punto -= restantes[i].peso;
+                i++;
+            }
+            salen.push(restantes.splice(i, 1)[0].id);
+        }
+        return salen;
+    }
     for (let i = copia.length - 1; i > 0; i--) {
         const j = Math.floor(rng() * (i + 1));
         [copia[i], copia[j]] = [copia[j], copia[i]];
@@ -143,7 +160,7 @@ function cerrar(id, elegibles = [], ahora = Date.now()) {
     const s = porId(id);
     if (!s || s.estado !== "activo") return null;
     const cupo = s.premioTipo === "objeto" ? (objetoPorId(s.premioValor)?.unico ? 1 : s.ganadores) : s.ganadores;
-    const elegidos = elegirGanadores(elegibles, cupo);
+    const elegidos = elegirGanadores(elegibles, cupo, Math.random, (userId) => 1 + ventajas.valor(s.guildId, userId, "sorteos", 0));
     const ganadores = [];
     const ok = db.transaction(() => {
         const r = db.prepare("UPDATE sorteos SET estado = 'cerrado' WHERE id = ? AND estado = 'activo'").run(s.id);
