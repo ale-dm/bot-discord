@@ -2,6 +2,34 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-13 (➕ Proponer sonidos, #637)
+
+- Cualquiera propone un sonido en `/sonidos` → 🏆 Más usados → ➕ Proponer un sonido (mismos límites que la subida de
+  admin; 3 pendientes por persona). Un admin lo escucha, lo aprueba o lo rechaza en `/paneladmin` → 🔊 Sonidos →
+  📥 Propuestas, y quien lo propuso recibe un DM. Migración 103 (`sonido_propuestas`).
+
+## 2026-12-13 (🚪 Sonido de entrada, #636)
+
+- Cada persona elige en `/sonidos` → 🏆 Más usados → 🚪 Mi entrada un sonido que suena cuando entra al canal de voz en el
+  que ya está el bot (`/conectar` o guardia). Como mucho uno cada 5 minutos por persona; respeta el silencio, los roles del
+  sonido y la cola, y no cuenta para el ranking. Migración 102 (`sonido_entrada`).
+
+## 2026-12-13 (🧹 Limpieza: `src/commands` solo con comandos, #635)
+
+- Los botones de listas, reseñas y ruleta de `/plex` pasan a `src/paneles/plexAcciones/`; al arrancar ya no salen los 3
+  avisos de «no exporta un comando».
+- Fuera `scratch_y.py`, un script temporal que iba dentro de la imagen.
+
+## 2026-12-13 (🔔 Las alertas que no llegan dejan rastro, #634)
+
+- Cada DM de alerta que falla deja un aviso en el log con el destinatario y el motivo.
+
+## 2026-12-13 (🌐 Los errores de red ya no reinician el bot, #633)
+
+- El handshake vencido de un websocket que `@discordjs/ws` ya había abandonado se registra como aviso en vez de
+  reiniciar el proceso. El resto de excepciones no capturadas reinician como antes.
+- Todas las conexiones de voz escuchan `error` (`core/conexionVoz.js`); antes solo la de `/conversación`.
+
 ## 2026-12-12 (⌨️ Uso de comandos en 📊 Estadísticas)
 
 - **⌨️ Comandos** es una métrica más de `/paneladmin` → ⚙️ Config Global → 📊 Estadísticas: gráfica por día, top 10 del

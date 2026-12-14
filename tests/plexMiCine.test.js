@@ -8,7 +8,7 @@ const trofeosGestion = require("../src/systems/plexTrofeos/gestion");
 const miCine = require("../src/systems/plexResenas/miCine");
 const { pantallaMiCine } = require("../src/paneles/plexMiCine");
 const { pantallaResenas } = require("../src/paneles/plexResenas");
-const { handleButton } = require("../src/commands/plex/resenas");
+const { handleButton } = require("../src/paneles/plexAcciones/resenas");
 
 const G = "guild-mi-cine";
 const AHORA = Date.UTC(2026, 9, 24, 12); // 24-10-2026, 14:00 en Madrid

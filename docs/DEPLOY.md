@@ -389,6 +389,14 @@ a medias, devuelve lo apostado.
   `warn`: lo que sale en `docker logs`). El nivel también se cambia en caliente en `/paneladmin` → 🩺 Sistema (vuelve al de `.env` al reiniciar).
 - Las claves de API y el token se ocultan automáticamente.
 
+### Sonido de entrada (migración 102, 2026-12-13)
+
+La tabla `sonido_entrada` se crea sola. No hay comandos ni variables nuevas.
+
+### Propuestas de sonidos (migración 103, 2026-12-13)
+
+La tabla `sonido_propuestas` se crea sola; los ficheros pendientes van en `data/sonidos/<servidor>/propuestas/`.
+
 ## Probar la imagen en local
 
     docker compose -f deploy/docker-compose.local.yml up --build

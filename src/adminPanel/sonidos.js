@@ -19,6 +19,8 @@ const { paginaDeLista, filaPaginas } = require("../paneles/menuPaginado");
 const guildSettings = require("../systems/guildSettings");
 const eventos = require("../systems/sonidos/eventos");
 const ajustesAdmin = require("./sonidosAjustes");
+const { handlePropuestasButton, handlePropuestasSelect } = require("./sonidosPropuestas");
+const propuestas = require("../systems/sonidos/propuestas");
 
 const log = createLogger("PanelAdmin").child("Sonidos");
 
@@ -65,6 +67,10 @@ function buildSonidosHome(guildId) {
         new ButtonBuilder().setCustomId("paneladmin_sonidos_horario").setLabel("🌙 Horario").setStyle(ButtonStyle.Secondary),
         new ButtonBuilder().setCustomId("paneladmin_sonidos_eventos").setLabel("🔔 Eventos").setStyle(ButtonStyle.Secondary),
         new ButtonBuilder().setCustomId("paneladmin_sonidos_ranking").setLabel("📊 Más usados").setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder()
+            .setCustomId("paneladmin_sonidos_prop")
+            .setLabel(`📥 Propuestas (${propuestas.listar(guildId).length})`)
+            .setStyle(ButtonStyle.Secondary),
     );
     return { content: "", embeds: [embed], components: [fila, ajustes] };
 }
@@ -201,6 +207,7 @@ function modalArchivo(sonido) {
 async function handleSonidosButton(interaction) {
     const id = interaction.customId;
     if (!id.startsWith("paneladmin_sonidos_")) return false;
+    if (await handlePropuestasButton(interaction)) return true;
     const guildId = interaction.guildId;
     const cambio = /^paneladmin_sonidos_(renombrar|archivo)_(\d+)$/.exec(id);
     const elegir = /^paneladmin_sonidos_(borrar|probar|editar)(?:_p_(\d+))?$/.exec(id);
@@ -298,6 +305,7 @@ async function probar(interaction, sonido) {
 async function handleSonidosStringSelect(interaction) {
     const id = interaction.customId;
     const guildId = interaction.guildId;
+    if (await handlePropuestasSelect(interaction)) return true;
     if (id === "paneladmin_sonidos_probar_select") {
         const sonido = sonidos.obtener(guildId, interaction.values[0]);
         if (!sonido) await interaction.update({ ...buildSonidosHome(guildId), content: "Ese sonido ya no existe." });

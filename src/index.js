@@ -6,7 +6,9 @@ const { createLogger, logErrorSync, flushLogs, registerSecret } = require("./cor
 const { performance } = require("node:perf_hooks");
 const { whoWhere, describeCommand, componentKind, describeComponentInput, runJob } = require("./core/interactionLog");
 const latencias = require("./core/latencias");
+const { esHandshakeAbandonado } = require("./core/erroresRed");
 const usoComandos = require("./systems/usoComandos");
+const sonidoEntrada = require("./systems/sonidos/entrada");
 
 // Cada error registrado desde aquí puede acabar en una alerta por DM a los admins (se envían al conectar).
 const alertas = require("./systems/alertas");
@@ -344,6 +346,8 @@ async function shutdown(motivo, exitCode) {
 // se registra (de forma síncrona, para que no se pierda) y se sale con error. Docker
 // (restart: unless-stopped) lo vuelve a levantar limpio.
 process.on("uncaughtException", (err) => {
+    // Salvo el socket abandonado de una reconexión, que no deja nada a medias (#633).
+    if (esHandshakeAbandonado(err)) return gwLog.warn(`Handshake de un websocket abandonado: ${err.message}`);
     logErrorSync("[Bot] Excepción no capturada (uncaughtException), el proceso se reinicia:", err);
     void shutdown("uncaughtException", 1);
 });
@@ -373,4 +377,5 @@ client.on("voiceStateUpdate", (oldState, newState) => {
     } catch (e) {
         createLogger("XP").error(`Error procesando cambio de estado de voz de ${newState?.id}:`, e);
     }
+    sonidoEntrada.alEntrar(oldState, newState).catch((e) => log.warn(`Error con el sonido de entrada de ${newState?.id}: ${e.message}`));
 });

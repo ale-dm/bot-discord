@@ -9,6 +9,7 @@
 const { joinVoiceChannel, entersState, VoiceConnectionStatus } = require("@discordjs/voice");
 const { createLogger } = require("../core/logger");
 const ocupacion = require("./ocupacion");
+const { conErrorVigilado } = require("../core/conexionVoz");
 
 const log = createLogger("Presencia");
 const MINUTOS = 30;
@@ -125,12 +126,14 @@ async function conectar(canal, { minutos = MINUTOS, guardia = null, alTerminar =
     const motivo = motivoNoEntra(canal, guardia);
     if (motivo) return { ok: false, motivo };
     desconectar(guildId);
-    const conexion = (deps.unirse || joinVoiceChannel)({
-        channelId: canal.id,
-        guildId,
-        adapterCreator: canal.guild.voiceAdapterCreator,
-        selfDeaf: true,
-    });
+    const conexion = conErrorVigilado(
+        (deps.unirse || joinVoiceChannel)({
+            channelId: canal.id,
+            guildId,
+            adapterCreator: canal.guild.voiceAdapterCreator,
+            selfDeaf: true,
+        }),
+    );
     try {
         await (deps.esperarListo || ((c) => entersState(c, VoiceConnectionStatus.Ready, 10 * 1000)))(conexion);
     } catch (e) {

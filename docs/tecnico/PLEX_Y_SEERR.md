@@ -118,7 +118,7 @@ controla el admin y es un grupo cerrado y pequeño): nueva sección
   la auditoría `plex.resenas.canal` (`{ antes, ahora }`).
 
 - 📣 Feed de reseñas (#573): con `plex.resenas_canal` (vacío = no se publica), cada reseña nueva sale en ese canal justo
-  después de guardarla, desde el formulario del DM o el de la ficha (`commands/plex/resenas.js`, tras contestar a la
+  después de guardarla, desde el formulario del DM o el de la ficha (`paneles/plexAcciones/resenas.js`, tras contestar a la
   interacción). Qué se publica lo decide `systems/plexResenas/feed.js` (`aPublicar`): solo si `guardar()` devuelve
   `nueva: true` (no había reseña de esa persona en ese título), no está oculta (`plex_resenas.oculto`) y la persona no
   oculta las suyas (`plex_preferencias.ocultar_resenas`). El mensaje (`discord/mensajes/resenaFeed.js`) lleva título,
@@ -167,7 +167,7 @@ controla el admin y es un grupo cerrado y pequeño): nueva sección
   (`plexRuleta.cumple`), y el menú de duración solo sale cuando alguna película sin ver la tiene.
 
 - 📚 Listas (#575, la última de la épica #536): botón `plex_listas` en la fila de navegación de ⭐ Reseñas, junto a la
-  Ruleta. Reglas en `systems/plexListas.js`, pantallas en `paneles/plexListas.js` y botones en `commands/plex/listas.js`.
+  Ruleta. Reglas en `systems/plexListas.js`, pantallas en `paneles/plexListas.js` y botones en `paneles/plexAcciones/listas.js`.
   Tablas `plex_listas` y `plex_lista_items` (migración 090). Cada título guarda la clave de las reseñas (`peli:<título>|<año>`
   o `serie:<título>`), así ⭐ Ficha abre `pantallaTitulo`; si el título no tiene reseñas, el título y el año salen de
   `plexListas.enPlex` (y también el formulario de puntuar). **Solo se añade lo que hay en Plex**: `buscar` y `anadir` miran

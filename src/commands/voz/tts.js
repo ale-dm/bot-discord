@@ -15,6 +15,7 @@ const vozAjustes = require("../../systems/duende/vozAjustes");
 const { logInfo, logError } = require("../../core/logger");
 const presencia = require("../../systems/presencia");
 const ocupacion = require("../../systems/ocupacion");
+const { conErrorVigilado } = require("../../core/conexionVoz");
 
 // Cola por guild: guildId -> Array<{text, voice, username}>; voice = { voz, velocidad, tono, volumen }
 const queues = new Map();
@@ -119,12 +120,14 @@ async function obtenerConexion(interaction, channel, guildId) {
     if (connection) return connection;
 
     try {
-        connection = joinVoiceChannel({
-            channelId: channel.id,
-            guildId,
-            adapterCreator: channel.guild.voiceAdapterCreator,
-            selfDeaf: false,
-        });
+        connection = conErrorVigilado(
+            joinVoiceChannel({
+                channelId: channel.id,
+                guildId,
+                adapterCreator: channel.guild.voiceAdapterCreator,
+                selfDeaf: false,
+            }),
+        );
         // 20s: el handshake UDP de voz puede tardar más de lo normal en algunas redes/hosts.
         await entersState(connection, VoiceConnectionStatus.Ready, 20_000);
         return connection;

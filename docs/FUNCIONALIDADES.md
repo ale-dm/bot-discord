@@ -1068,7 +1068,7 @@ El bot avisa por mensaje privado a los admins cuando pasa algo que hay que mirar
 
 Como mucho 10 alertas a la hora. Las de antes de conectar a Discord (errores al arrancar) se mandan al conectar.
 
-**Categorías y canal de respaldo**: en 🔔 Alertas, cuatro botones activan o apagan por separado ❌ errores, 🤖 Gemini, 📈 Odds API y 💾 copias; una categoría apagada no manda nada ni cuenta para el máximo por hora (el resumen semanal no es una categoría). Con un **canal de respaldo** (✏️ Configurar), si nadie recibe el DM porque tiene los mensajes privados cerrados, la alerta se publica ahí (sin menciones); si el canal falla, solo queda en el log.
+**Categorías y canal de respaldo**: en 🔔 Alertas, cuatro botones activan o apagan por separado ❌ errores, 🤖 Gemini, 📈 Odds API y 💾 copias; una categoría apagada no manda nada ni cuenta para el máximo por hora (el resumen semanal no es una categoría). Con un **canal de respaldo** (✏️ Configurar), si nadie recibe el DM porque tiene los mensajes privados cerrados, la alerta se publica ahí (sin menciones); si el canal falla, solo queda en el log. Cada DM de alerta que no llega queda como aviso en `warn-log.txt`.
 
 **📊 Resumen semanal** (F-AD-02): cada lunes a las 09:00 (hora de Madrid), a quien recibe las alertas, un DM con lo de
 los últimos 7 días: ❌ los errores (agrupados: el mismo error con otros números cuenta como uno, los 5 más repetidos),
@@ -1220,6 +1220,16 @@ y otro para «apuesta ganada grande», desde 1.000 🪙, con un mínimo de minut
 suenan si el bot está en un canal por `/conectar`.
 
 `/conectar sonido:<nombre>` toca ese sonido una vez, al entrar.
+
+**🚪 Sonido de entrada** (#636): en `/sonidos` → 🏆 Más usados → 🚪 Mi entrada, cada uno elige el suyo (o lo quita). Suena un
+segundo después de entrar (o de moverse) al canal en el que **ya está el bot** (`/conectar` o guardia); el bot no entra por
+esto. Como mucho uno cada 5 minutos por persona, con el horario de silencio, los roles del sonido y la cola de siempre, y
+sin contar para «Más usados». Migración 102.
+
+**➕ Proponer un sonido** (#637): en `/sonidos` → 🏆 Más usados, quien quiera sube uno (nombre y archivo, con los mismos
+límites; 3 pendientes por persona y 25 en el servidor). No sale en el panel hasta que un admin lo aprueba en
+`/paneladmin` → 🔊 Sonidos → 📥 Propuestas, donde puede 👂 escucharlo (se adjunta el archivo, sin sonar en ningún canal),
+✅ aprobarlo o ❌ rechazarlo. Quien lo propuso recibe el resultado por DM. Migración 103.
 
 Reproducir necesita `ffmpeg` en el servidor (ya viene en la imagen de Docker). `SONIDOS_DIR` (opcional) cambia la carpeta
 donde se guardan; por defecto, `data/sonidos`. Migraciones 037 (`sonidos`) y 060 (categoría, volumen, usos, `sonido_roles`,

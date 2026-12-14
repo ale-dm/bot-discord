@@ -8,6 +8,8 @@ const { createLogger } = require("../../core/logger");
 
 const log = createLogger("Alertas");
 
+const MOTIVOS = { cerrado: "tiene los DMs cerrados", error: "fallo al enviar el DM" };
+
 let client = null;
 
 /** IDs de quienes reciben las alertas, de todos los servidores con las alertas activas (y con esa categoría, si se indica). */
@@ -49,6 +51,8 @@ async function enviar({ titulo, detalle, at, categoria }) {
         const resultado = await intentarDm(client, id, { embeds: [embed] });
         if (resultado === "ok") enviadas++;
         else if (resultado === "cerrado") cerrados++;
+        // Sin esto no se sabe quién no se entera (#634): intentarDm solo deja el motivo en debug.
+        if (resultado !== "ok") log.warn(`La alerta «${titulo}» no le ha llegado a ${id}: ${MOTIVOS[resultado]}`);
     }
     const enCanal = !enviadas && cerrados ? await publicarEnCanalDeRespaldo(embed, categoria) : 0;
     return { enviadas, enCanal };

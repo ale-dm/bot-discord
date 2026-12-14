@@ -6,6 +6,9 @@ const sonidos = require("../../systems/sonidos");
 const ajustes = require("../../systems/sonidos/ajustes");
 const cooldown = require("../../systems/sonidos/cooldown");
 const { pantallaSonidos, modalBuscar, limpiarBusqueda, TODAS } = require("../../paneles/sonidos");
+const { menuMas, pantallaEntrada, modalProponer } = require("../../paneles/sonidosExtras");
+const propuestas = require("../../systems/sonidos/propuestas");
+const entrada = require("../../systems/sonidos/entrada");
 const { efimero } = require("../../discord/respuestas");
 const { esAdmin } = require("../../core/permisos");
 
@@ -49,6 +52,35 @@ function sonidoAlAzar(interaction) {
     return usables[Math.floor(Math.random() * usables.length)] ?? null;
 }
 
+/** 🚪 Mi entrada: abrir el menú, pasar de página, elegir un sonido o quitarlo. */
+function manejarEntrada(interaction) {
+    const { customId: id, guildId, member } = interaction;
+    if (id === "sonido_entrada") return interaction.update(pantallaEntrada(guildId, member));
+    const pagina = /^sonido_entrada_p_(\d+)$/.exec(id);
+    if (pagina) return interaction.update(pantallaEntrada(guildId, member, Number(pagina[1])));
+    if (id === "sonido_entrada_quitar") entrada.quitar(guildId, member.id);
+    else {
+        const sonido = sonidos.obtener(guildId, interaction.values[0]);
+        if (sonido && ajustes.puedeUsar(sonido.id, member).ok) entrada.elegir(guildId, member.id, sonido.id);
+    }
+    return interaction.update(pantallaEntrada(guildId, member));
+}
+
+/** El formulario de proponer: la descarga puede tardar, así que primero se contesta. */
+async function enviarPropuesta(interaction) {
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    const subido = interaction.fields.getUploadedFiles("archivo")?.first?.();
+    if (!subido) return interaction.editReply("❌ No llegó ningún archivo.");
+    const r = await propuestas.proponer(interaction.guildId, {
+        nombre: interaction.fields.getTextInputValue("nombre"),
+        archivo: { nombreArchivo: subido.name, url: subido.url, tamano: subido.size },
+        userId: interaction.user.id,
+    });
+    return interaction.editReply(
+        r.ok ? `📥 **${r.propuesta.nombre}** enviado. Cuando un admin lo revise, te aviso por DM.` : `❌ ${r.motivo}`,
+    );
+}
+
 module.exports = {
     componentHandlers: [
         { types: ["button", "stringSelect"], prefixes: ["sonido_"], method: "handleButton", acl: "sonidos" },
@@ -63,6 +95,7 @@ module.exports = {
 
     async handleButton(client, interaction) {
         const id = interaction.customId;
+        if (id.startsWith("sonido_entrada")) return manejarEntrada(interaction);
         if (interaction.isStringSelectMenu?.()) {
             const elegida = interaction.values[0];
             return interaction.update(pantallaSonidos(interaction.guildId, 0, { categoria: elegida === TODAS ? "" : elegida }));
@@ -74,8 +107,8 @@ module.exports = {
         if (id.startsWith("sonido_buscar|")) return interaction.showModal(modalBuscar(id.split("|")[1]));
         if (id.startsWith("sonido_limpiar|"))
             return interaction.update(pantallaSonidos(interaction.guildId, 0, { categoria: id.split("|")[1] }));
-        if (id === "sonido_top")
-            return interaction.reply(efimero(`🏆 **Los sonidos más usados**\n${ajustes.textoRanking(interaction.guildId)}`));
+        if (id === "sonido_proponer") return interaction.showModal(modalProponer());
+        if (id === "sonido_top") return interaction.reply(menuMas(interaction.guildId));
         if (id === "sonido_azar") {
             const sonido = sonidoAlAzar(interaction);
             return sonido ? pedirSonido(interaction, sonido) : interaction.reply(efimero("Todavía no hay sonidos para elegir."));
@@ -89,6 +122,7 @@ module.exports = {
     },
 
     async handleModal(client, interaction) {
+        if (interaction.customId === "sonido_modal_proponer") return enviarPropuesta(interaction);
         if (!interaction.customId.startsWith("sonido_modal_buscar|")) return;
         const categoria = interaction.customId.split("|")[1];
         const texto = limpiarBusqueda(interaction.fields.getTextInputValue("texto"));
