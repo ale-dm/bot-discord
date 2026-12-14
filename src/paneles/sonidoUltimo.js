@@ -1,28 +1,58 @@
-// 🕘 «Último» en el panel de sonidos (#644): qué ha sonado y quién lo puso, ya que las pulsaciones no dejan mensaje (#638).
-// Se edita el panel pulsado, como mucho una vez cada INTERVALO_MS: en una ráfaga solo se ve el que va ganando.
-const { EmbedBuilder, escapeMarkdown } = require("discord.js");
+// 🕘 Lo que suena, a la vista en el panel: el botón en azul mientras suena (#749), «Sonando ahora» (#760) y, al acabar, el
+// «Último» (#644), ya que las pulsaciones no dejan mensaje (#638). Se editan los paneles que se han pulsado, como mucho una
+// vez cada INTERVALO_MS cada uno: en una ráfaga solo se ve el estado más reciente.
+const { EmbedBuilder, ButtonStyle, escapeMarkdown } = require("discord.js");
 const { createLogger } = require("../core/logger");
 
 const log = createLogger("Sonidos");
 const TITULO = "🔊 Sonidos";
-const INTERVALO_MS = 3000;
+const INTERVALO_MS = 1000;
+const CADUCA_MS = 14 * 60 * 1000; // una interacción deja de poder editar a los 15 minutos
 
 const ultimos = new Map(); // guildId -> texto
-const paneles = new Map(); // id del mensaje -> { editado, pendiente, temporizador }
+const sonandoPor = new Map(); // guildId -> Map(turno -> { sonidoId, texto })
+const paneles = new Map(); // id del mensaje -> { guildId, interaction, visto, editado, temporizador }
 
-/** El campo «Último» del servidor, o null si desde el arranque no se ha pulsado nada. */
-const campo = (guildId) => (ultimos.has(String(guildId)) ? { name: "Último", value: ultimos.get(String(guildId)) } : null);
+const deGuild = (guildId) => [...(sonandoPor.get(String(guildId))?.values() ?? [])];
 
-/** Ejecuta `editar` ahora, o cuando toque; si mientras tanto llega otro, solo cuenta el último. */
-function programar(mensajeId, editar) {
-    const panel = paneles.get(mensajeId) || { editado: 0, pendiente: null, temporizador: null };
-    paneles.set(mensajeId, panel);
-    panel.pendiente = editar;
+/** Los ids de los sonidos que suenan ahora. */
+const marcados = (guildId) => new Set(deGuild(guildId).map((s) => s.sonidoId));
+
+/** El campo «Sonando ahora» o, sin nada sonando, «Último»; null si desde el arranque no se ha pulsado nada. */
+function campo(guildId) {
+    const sonando = deGuild(guildId);
+    if (sonando.length) return { name: "Sonando ahora", value: sonando.map((s) => s.texto).join("\n") };
+    const ultimo = ultimos.get(String(guildId));
+    return ultimo ? { name: "Último", value: ultimo } : null;
+}
+
+/** El botón en azul si su sonido está sonando, y en gris si no. */
+function pintar(boton, ids) {
+    const sonido = /^sonido_play_(\d+)$/.exec(boton.custom_id ?? "");
+    if (!sonido) return boton;
+    return { ...boton, style: ids.has(Number(sonido[1])) ? ButtonStyle.Primary : ButtonStyle.Secondary };
+}
+
+async function repintar({ guildId, interaction }) {
+    // Se relee: desde la pulsación pueden haber cambiado de página, de categoría o de orden.
+    const actual = await interaction.fetchReply();
+    const ahora = campo(guildId);
+    const embed = EmbedBuilder.from(actual.embeds[0]).setFields(ahora ? [ahora] : []);
+    const ids = marcados(guildId);
+    const components = actual.components.map((fila) => {
+        const json = fila.toJSON?.() ?? fila;
+        return { ...json, components: json.components.map((b) => pintar(b, ids)) };
+    });
+    await interaction.editReply({ embeds: [embed], components });
+}
+
+/** Repinta el panel ahora o cuando toque; si ya hay un repintado esperando, ese verá el estado nuevo. */
+function programar(panel) {
     if (panel.temporizador) return;
     const lanzar = () => {
         panel.temporizador = null;
         panel.editado = Date.now();
-        panel.pendiente().catch((e) => log.debug(`No pude actualizar el panel: ${e.message}`));
+        repintar(panel).catch((e) => log.debug(`No pude actualizar el panel: ${e.message}`));
     };
     const espera = panel.editado + INTERVALO_MS - Date.now();
     if (espera <= 0) return lanzar();
@@ -30,18 +60,39 @@ function programar(mensajeId, editar) {
     panel.temporizador.unref?.();
 }
 
-/** Un sonido pedido con un botón ha empezado a sonar. */
-function anunciar(interaction, sonido) {
-    const quien = interaction.member?.displayName || interaction.user.globalName || interaction.user.username;
-    ultimos.set(String(interaction.guildId), `**${escapeMarkdown(sonido.nombre)}** · ${escapeMarkdown(String(quien))}`);
-    // 🎲 se pulsa desde un mensaje privado: ahí no hay panel que actualizar.
+/** Repinta todos los paneles vivos del servidor, para que ninguno se quede con una marca vieja. */
+function repintarTodos(guildId) {
+    for (const [id, panel] of paneles) {
+        if (Date.now() - panel.visto > CADUCA_MS) paneles.delete(id);
+        else if (panel.guildId === guildId) programar(panel);
+    }
+}
+
+function apuntarPanel(interaction, guildId) {
+    // 🎲 se pulsa desde un mensaje privado: ese no es un panel.
     if (interaction.message?.embeds?.[0]?.title !== TITULO) return;
-    programar(interaction.message.id, async () => {
-        // Se relee: desde la pulsación pueden haber cambiado de página o de categoría.
-        const actual = await interaction.fetchReply();
-        const embed = EmbedBuilder.from(actual.embeds[0]).setFields(campo(interaction.guildId));
-        await interaction.editReply({ embeds: [embed] });
-    });
+    const panel = paneles.get(interaction.message.id) || { guildId, editado: 0, temporizador: null };
+    Object.assign(panel, { interaction, visto: Date.now() });
+    paneles.set(interaction.message.id, panel);
+}
+
+/**
+ * Un sonido pedido con un botón ha empezado a sonar.
+ * @returns {() => void} hay que llamarla cuando deje de sonar
+ */
+function anunciar(interaction, sonido) {
+    const guildId = String(interaction.guildId);
+    const quien = interaction.member?.displayName || interaction.user.globalName || interaction.user.username;
+    const texto = `**${escapeMarkdown(sonido.nombre)}** · ${escapeMarkdown(String(quien))}`;
+    const turno = Symbol(sonido.nombre);
+    const sonando = sonandoPor.get(guildId) || new Map();
+    sonandoPor.set(guildId, sonando.set(turno, { sonidoId: sonido.id, texto }));
+    ultimos.set(guildId, texto);
+    apuntarPanel(interaction, guildId);
+    repintarTodos(guildId);
+    return () => {
+        if (sonando.delete(turno)) repintarTodos(guildId);
+    };
 }
 
 /** Solo para tests. */
@@ -49,6 +100,7 @@ function _reiniciar() {
     for (const p of paneles.values()) clearTimeout(p.temporizador);
     paneles.clear();
     ultimos.clear();
+    sonandoPor.clear();
 }
 
-module.exports = { INTERVALO_MS, campo, anunciar, _reiniciar };
+module.exports = { INTERVALO_MS, campo, marcados, anunciar, _reiniciar };

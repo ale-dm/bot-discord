@@ -102,11 +102,12 @@ function pantallaSonidos(guildId, pagina = 0, filtro = {}) {
     if (anterior) embed.addFields(anterior);
 
     const restringidos = ajustes.conRestriccion(guildId);
+    const sonando = ultimo.marcados(guildId);
     const botones = lista.slice(p * porPagina, (p + 1) * porPagina).map((s) =>
         new ButtonBuilder()
             .setCustomId(`sonido_play_${s.id}`)
             .setLabel(`${restringidos.has(s.id) ? "🔒" : "🔊"} ${s.nombre}`.slice(0, 80))
-            .setStyle(ButtonStyle.Secondary),
+            .setStyle(sonando.has(s.id) ? ButtonStyle.Primary : ButtonStyle.Secondary),
     );
     const filas = trozos(botones).map((grupo) => new ActionRowBuilder().addComponents(...grupo));
     if (hayCategorias) filas.unshift(menuCategorias(guildId, f));
