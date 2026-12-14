@@ -132,7 +132,7 @@ function pantallaSonidos(guildId, pagina = 0, filtro = {}) {
     const lista = ordenados(guildId, f);
     const paginas = Math.max(1, Math.ceil(lista.length / porPagina));
     const p = Math.min(Math.max(0, Number(pagina) || 0), paginas - 1);
-    const ranking = filtro.ranking ? `\n\n🏆 **Los más usados**\n${ajustes.textoRanking(guildId)}` : "";
+    const ranking = filtro.ranking ? `\n\n🏆 **Los más usados**\n${ajustes.textoRankingCompleto(guildId, filtro.userId)}` : "";
     const embed = new EmbedBuilder()
         .setTitle("🔊 Sonidos")
         .setColor(0x3498db)

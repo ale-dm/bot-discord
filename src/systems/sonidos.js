@@ -14,6 +14,7 @@ const { carpetaRaiz } = require("./sonidos/carpeta");
 const { avisar } = require("./sonidos/cambios");
 const { silencioAhora, avisoSilencio } = require("./sonidos/silencio");
 const reproduccion = require("./sonidos/reproduccion");
+const usos = require("./sonidos/usos");
 
 const log = createLogger("Sonidos");
 const NOMBRE_MAX = 32;
@@ -166,6 +167,7 @@ function borrar(guildId, id) {
     db.transaction(() => {
         db.prepare("DELETE FROM sonidos WHERE id = ?").run(sonido.id);
         db.prepare("DELETE FROM sonido_roles WHERE sonidoId = ?").run(sonido.id);
+        db.prepare("DELETE FROM sonido_usos WHERE sonidoId = ?").run(sonido.id);
         db.prepare("DELETE FROM sonidos_eventos WHERE sonidoId = ?").run(sonido.id);
         db.prepare("DELETE FROM sonido_entrada WHERE sonidoId = ?").run(sonido.id);
     })();
@@ -239,7 +241,10 @@ async function reproducir(guildId, canal, sonido, deps = {}) {
     if (reservados.has(sonido.id)) return { ok: false, motivo: "Se está cambiando ese sonido: prueba en un momento." };
     const archivo = { sonidoId: sonido.id, ruta: rutaDe(sonido), volumen: (sonido.volumen ?? 100) / 100 };
     const r = await reproducirArchivo(guildId, canal, archivo, deps);
-    if (r.ok && !r.parado && !deps.sinContar) ajustes.contar(sonido.id);
+    if (r.ok && !r.parado && !deps.sinContar) {
+        ajustes.contar(sonido.id);
+        if (deps.userId) usos.apuntar(sonido.id, deps.userId);
+    }
     return r;
 }
 

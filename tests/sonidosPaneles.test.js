@@ -291,7 +291,7 @@ describe("/conectar con sonido de entrada (#301)", () => {
         const i = interaccion(String(id));
         await conectar.run(null, i);
         expect(reproducir).toHaveBeenCalledTimes(1);
-        expect(reproducir).toHaveBeenCalledWith(G, null, expect.objectContaining({ id }), { soloSiLibre: true });
+        expect(reproducir).toHaveBeenCalledWith(G, null, expect.objectContaining({ id }), expect.objectContaining({ soloSiLibre: true }));
         expect(i.editReply.mock.calls[0][0]).toMatch(/Conectado a \*\*General\*\*/);
     });
 

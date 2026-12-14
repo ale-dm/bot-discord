@@ -35,7 +35,7 @@ function sonarAlEntrar(interaction) {
         return "\n🔒 Ese sonido es solo para algunos roles, así que he entrado sin sonido.";
     // No se espera a que acabe: el sonido puede durar minutos.
     sonidos
-        .reproducir(interaction.guildId, null, sonido, { soloSiLibre: true })
+        .reproducir(interaction.guildId, null, sonido, { soloSiLibre: true, userId: interaction.user.id })
         .then((r) => !r.ok && log.warn(`No sonó el sonido de entrada «${sonido.nombre}» en ${interaction.guildId}: ${r.motivo}`))
         .catch((e) => log.warn(`Falló el sonido de entrada «${sonido.nombre}»: ${e.message}`));
     return "";
