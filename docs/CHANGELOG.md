@@ -2,6 +2,11 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-14 (🤫 Los sonidos suenan sin dejar mensaje, #638)
+
+- Pulsar un sonido (o 🎲) ya no responde «Sonando…». Solo hay mensaje privado si falla o si queda en cola, y el de la
+  cola se borra al llegar el turno.
+
 ## 2026-12-13 (➕ Proponer sonidos, #637)
 
 - Cualquiera propone un sonido en `/sonidos` → 🏆 Más usados → ➕ Proponer un sonido (mismos límites que la subida de

@@ -23,27 +23,30 @@ function motivoNoPuede(interaction, sonido) {
     return falta > 0 ? cooldown.avisoCooldown(falta) : null;
 }
 
-/** Pide un sonido en nombre de quien pulsó: lo toca, o lo deja en cola, y se lo cuenta en privado. */
+/**
+ * Pide un sonido en nombre de quien pulsó: lo toca o lo deja en cola. Si suena bien no se dice nada (#638): solo hay
+ * mensaje, privado, al quedar en cola (y se borra cuando le llega el turno) o si no se puede tocar.
+ */
 async function pedirSonido(interaction, sonido) {
     const motivo = motivoNoPuede(interaction, sonido);
     if (motivo) return interaction.reply(efimero(motivo));
 
-    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    await interaction.deferUpdate();
     const canal = interaction.member?.voice?.channel ?? null;
-    const donde = canal ? canal.name : "el canal donde estoy";
     const anotar = () => cooldown.marcar(interaction.guildId, interaction.user.id);
-    // La confirmación sale cuando el sonido empieza, no cuando acaba (puede durar minutos).
+    let enCola = null;
     const r = await sonidos.reproducir(interaction.guildId, canal, sonido, {
         alEncolar: (puesto) => {
             anotar();
-            return interaction.editReply(`📋 **${sonido.nombre}** en cola, puesto ${puesto}.`);
+            enCola = interaction.followUp(efimero(`📋 **${sonido.nombre}** en cola, puesto ${puesto}.`)).catch(() => null);
         },
-        alEmpezar: () => {
+        alEmpezar: async () => {
             anotar();
-            return interaction.editReply(`🔊 Sonando **${sonido.nombre}** en ${donde}.`);
+            const aviso = await enCola;
+            if (aviso) await interaction.deleteReply(aviso).catch(() => {});
         },
     });
-    if (!r.ok) return interaction.editReply(`❌ ${r.motivo}`);
+    if (!r.ok) return interaction.followUp(efimero(`❌ ${r.motivo}`));
 }
 
 /** Un sonido de los que esta persona puede usar, al azar. */
