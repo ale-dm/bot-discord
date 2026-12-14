@@ -51,14 +51,14 @@ function menuCategorias(guildId, categoriaActual) {
     );
 }
 
-/** La fila de abajo: buscar (o quitar la búsqueda), aleatorio, más usados y, si hay varias páginas, ◀ y ▶. */
+/** La fila de abajo: buscar (o quitar la búsqueda), parar, más usados y, si hay varias páginas, ◀ y ▶. */
 function filaControles(filtro, p, paginas) {
     const buscar = filtro.texto
         ? new ButtonBuilder().setCustomId(`sonido_limpiar|${filtro.categoria}`).setLabel("❌ Quitar búsqueda").setStyle(ButtonStyle.Danger)
         : new ButtonBuilder().setCustomId(`sonido_buscar|${filtro.categoria}`).setLabel("🔍 Buscar").setStyle(ButtonStyle.Secondary);
     const botones = [
         buscar,
-        new ButtonBuilder().setCustomId("sonido_azar").setLabel("🎲 Aleatorio").setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder().setCustomId("sonido_parar").setLabel("⏹️ Parar").setStyle(ButtonStyle.Secondary),
         new ButtonBuilder().setCustomId("sonido_top").setLabel("🏆 Más usados").setStyle(ButtonStyle.Secondary),
     ];
     if (paginas > 1) {

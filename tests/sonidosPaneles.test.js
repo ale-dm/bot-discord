@@ -38,7 +38,7 @@ describe("el panel de /sonidos", () => {
         nuevo("GOLazo");
         nuevo("Risa");
         const filtrado = pantallaSonidos(G, 0, { texto: "gol" });
-        expect(etiquetas(filtrado)).toEqual(["🔊 Gol de Messi", "🔊 GOLazo", "❌ Quitar búsqueda", "🎲 Aleatorio", "🏆 Más usados"]);
+        expect(etiquetas(filtrado)).toEqual(["🔊 Gol de Messi", "🔊 GOLazo", "❌ Quitar búsqueda", "⏹️ Parar", "🏆 Más usados"]);
         expect(filtrado.embeds[0].data.footer.text).toMatch(/2 sonidos · nombre con «gol»/);
         expect(botones(filtrado).find((b) => b.label === "❌ Quitar búsqueda").custom_id).toBe("sonido_limpiar|");
         expect(etiquetas(pantallaSonidos(G, 0))).toContain("🔍 Buscar");
@@ -49,7 +49,7 @@ describe("el panel de /sonidos", () => {
         nuevo("Risa");
         const p = pantallaSonidos(G, 7, { texto: "zzz" });
         expect(p.embeds[0].data.description).toMatch(/No hay sonidos con nombre con «zzz»/);
-        expect(etiquetas(p)).toEqual(["❌ Quitar búsqueda", "🎲 Aleatorio", "🏆 Más usados"]);
+        expect(etiquetas(p)).toEqual(["❌ Quitar búsqueda", "⏹️ Parar", "🏆 Más usados"]);
         expect(p.embeds[0].data.footer).toBeUndefined();
     });
 

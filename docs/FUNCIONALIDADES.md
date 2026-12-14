@@ -1203,7 +1203,9 @@ Duende en marcha. Si ya suena otro, el pulsado **espera en una cola** (hasta 5, 
 como tope, por si el reproductor se atasca). Si suena bien, el bot **no contesta nada**: solo hay mensaje, privado, si no se
 puede tocar o si queda en cola (ese aviso se borra cuando le llega el turno).
 
-Debajo de los sonidos: **🔍 Buscar** (por nombre), un menú de **categorías**, **🎲 Aleatorio** y **🏆 Más usados**. Entre dos
+Debajo de los sonidos: **🔍 Buscar** (por nombre), un menú de **categorías**, **⏹️ Parar** y **🏆 Más usados** (dentro está **🎲 Aleatorio**).
+⏹️ corta el sonido y vacía la cola; lo pueden usar los admins y quien esté en el canal de voz del bot. No corta un `/tts`
+ni una conversación. Entre dos
 sonidos de la misma persona pasan 10 segundos (los admins, no). Un sonido con 🔒 solo lo pueden usar los roles que le puso el
 admin. En el **horario de silencio** (o con los sonidos apagados) no suena nada y se avisa.
 

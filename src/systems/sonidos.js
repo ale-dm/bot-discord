@@ -20,6 +20,7 @@ const guildSettings = require("./guildSettings");
 const ajustes = require("./sonidos/ajustes");
 const cola = require("./sonidos/cola");
 const { MAX_BYTES, descargar } = require("./sonidos/descarga");
+const paradas = require("./sonidos/parar");
 const { silencioAhora, avisoSilencio } = require("./sonidos/silencio");
 
 const log = createLogger("Sonidos");
@@ -223,6 +224,7 @@ function tocarEn(conexion, sonido, deps) {
             resolve();
         };
         const alCerrar = () => fin();
+        if (deps.turno) deps.turno.cortar = fin;
         reproductor.once(AudioPlayerStatus.Playing, () => deps.alEmpezar?.());
         reproductor.once(AudioPlayerStatus.Idle, fin);
         reproductor.on("error", (e) => {
@@ -279,6 +281,8 @@ async function tocarSegunPresencia(id, canal, sonido, deps) {
             );
             await (deps.esperarListo || ((c) => entersState(c, VoiceConnectionStatus.Ready, 10 * 1000)))(conexion);
         }
+        // Pueden haber pulsado ⏹️ mientras entraba al canal.
+        if (deps.turno?.parado) return { ok: true, parado: true };
         await tocarEn(conexion, sonido, deps);
         return { ok: true };
     } catch (e) {
@@ -305,10 +309,11 @@ function liberar(id) {
 /** Toca un sonido con el servidor ya reservado, cuenta la reproducción y pasa al siguiente de la cola. */
 async function ejecutar(id, canal, sonido, deps) {
     try {
-        const r = await tocarSegunPresencia(id, canal, sonido, deps);
-        if (r.ok && !deps.sinContar) ajustes.contar(sonido.id);
+        const r = await tocarSegunPresencia(id, canal, sonido, { ...deps, turno: paradas.nuevoTurno(id) });
+        if (r.ok && !r.parado && !deps.sinContar) ajustes.contar(sonido.id);
         return r;
     } finally {
+        paradas.terminar(id);
         liberar(id);
     }
 }
@@ -375,5 +380,6 @@ module.exports = {
     borrar,
     borrarPorNombre,
     reproducir,
+    parar: paradas.parar,
     ReproductorFalso,
 };

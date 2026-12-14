@@ -49,6 +49,17 @@ async function pedirSonido(interaction, sonido) {
     if (!r.ok) return interaction.followUp(efimero(`❌ ${r.motivo}`));
 }
 
+/** ⏹️ Parar (#639): los admins, o quien esté en el canal de voz del bot. */
+async function pararSonidos(interaction) {
+    const suyo = interaction.member?.voice?.channel?.id;
+    const delBot = interaction.guild?.members?.me?.voice?.channelId;
+    if (!esAdmin(interaction) && !(suyo && suyo === delBot)) {
+        return interaction.reply(efimero("Para parar los sonidos, entra en el canal de voz donde estoy."));
+    }
+    if (!sonidos.parar(interaction.guildId)) return interaction.reply(efimero("No está sonando nada."));
+    return interaction.deferUpdate();
+}
+
 /** Un sonido de los que esta persona puede usar, al azar. */
 function sonidoAlAzar(interaction) {
     const usables = sonidos.listar(interaction.guildId).filter((s) => ajustes.puedeUsar(s.id, interaction.member).ok);
@@ -111,6 +122,7 @@ module.exports = {
         if (id.startsWith("sonido_limpiar|"))
             return interaction.update(pantallaSonidos(interaction.guildId, 0, { categoria: id.split("|")[1] }));
         if (id === "sonido_proponer") return interaction.showModal(modalProponer());
+        if (id === "sonido_parar") return pararSonidos(interaction);
         if (id === "sonido_top") return interaction.reply(menuMas(interaction.guildId));
         if (id === "sonido_azar") {
             const sonido = sonidoAlAzar(interaction);
