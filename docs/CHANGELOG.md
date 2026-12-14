@@ -2,6 +2,11 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-14 (⚡ Sonidos de fuera sin guardarlos y favoritos, #773)
+
+- 🔎 MyInstants muestra los resultados como botones en el propio panel; YouTube permite soltar la vista previa.
+  Favoritos personales, volumen nivelado e interruptor de administración. Migración 106.
+
 ## 2026-12-14 (🔇 Los sonidos se oyen al entrar el bot al canal)
 
 - El bot espera a que el cifrado de voz esté listo antes de soltar el sonido; antes, lo enviado entretanto no se oía.

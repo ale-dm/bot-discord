@@ -185,6 +185,8 @@ function nodoOtros(flat) {
             silencio_desde: flat["sonidos.silencio_desde"],
             silencio_hasta: flat["sonidos.silencio_hasta"],
             eventos_minutos: flat["sonidos.eventos_minutos"],
+            directo_apagado: flat["sonidos.directo_apagado"],
+            directo_roles: flat["sonidos.directo_roles"],
         },
         clasificacion: {
             canal: flat["clasificacion.canal"],

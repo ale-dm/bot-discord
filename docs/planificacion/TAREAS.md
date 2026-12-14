@@ -960,3 +960,11 @@ actualizar el `.env` de Portainer.
 - [ ] Con una cuenta sin admin: queda como propuesta.
 - [ ] ➕ Otros sonidos → 🔎 MyInstants: buscar, elegir, escuchar y guardar.
 - [ ] Un enlace que no es de YouTube, o un vídeo privado, lo dice claro.
+
+## T-43 Probar en Discord MyInstants sin guardar
+
+- [ ] ➕ Otros sonidos → 🔎 MyInstants: salen los populares en el mismo panel; pulsar uno suena y se pone azul.
+- [ ] 🔎 Buscar cambia los resultados y ↩️ Volver recupera el panel.
+- [ ] ⭐ Guardar último → ⚙️ Opciones → ⭐ Mis favoritos: suena, se quita y se puede llevar al panel.
+- [ ] YouTube: ▶ Soltar en el canal desde la vista previa.
+- [ ] `/paneladmin` → 🔊 Sonidos → 🌐 De fuera: desactivarlo y ver que una cuenta sin admin no puede.

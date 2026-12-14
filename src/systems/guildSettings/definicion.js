@@ -121,6 +121,8 @@ const DEFAULT_FLAT = {
     "sonidos.silencio_desde": "",
     "sonidos.silencio_hasta": "",
     "sonidos.eventos_minutos": 5,
+    "sonidos.directo_apagado": false,
+    "sonidos.directo_roles": "",
 
     "clasificacion.canal": "",
     "clasificacion.premio": 500,
@@ -252,6 +254,8 @@ const KEY_TYPES = {
     "sonidos.silencio_desde": "string",
     "sonidos.silencio_hasta": "string",
     "sonidos.eventos_minutos": "number",
+    "sonidos.directo_apagado": "boolean",
+    "sonidos.directo_roles": "string",
 
     "clasificacion.canal": "string",
     "clasificacion.premio": "number",
