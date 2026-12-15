@@ -2,6 +2,16 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-15 (⚡ MyInstants suena al instante si está en caché, #864)
+
+- **Sin retraso en los clics.** `pulsar` ya no espera a que llegue el aviso «⏳ Descargando…» antes de empezar: si el audio
+  está en caché suena sin avisar (como antes de la v1.11.0) y, si hay que descargarlo, la descarga arranca a la vez que el aviso.
+  Un fallo se dice siempre en privado, con o sin aviso.
+- **La caché sobrevive a los despliegues.** Los audios de MyInstants descargados y nivelados se guardan en
+  `DATA_DIR/cache/myinstants` (el volumen de datos) y no en `/tmp` del contenedor, con el mismo tope de 100. Se escriben
+  en un fichero aparte y se renombran, y uno vacío o a medias se vuelve a descargar.
+- Sin migración ni variables nuevas.
+
 ## 2026-12-15 (🔊 Panel público nuevo en V2 y /sonidos2, #858)
 
 - Nuevo panel público en Components V2 bajo el comando provisional `/sonidos2`, solo para admins: contenedor azul (verde

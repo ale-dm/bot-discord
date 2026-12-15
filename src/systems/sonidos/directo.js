@@ -5,6 +5,7 @@ const os = require("os");
 const path = require("path");
 const db = require("../../core/db");
 const { createLogger } = require("../../core/logger");
+const { DATA_DIR } = require("../../core/paths");
 const guildSettings = require("../guildSettings");
 const sonidos = require("../sonidos");
 const myinstants = require("../../services/myinstants");
@@ -15,6 +16,7 @@ const MAX_FAVORITOS = 20;
 const MAX_EN_CACHE = 100;
 const ultimos = new Map(); // userId -> { archivo, nombre } del último de MyInstants que soltó
 let carpeta = null;
+let carpetaDeCache = null; // solo los tests la cambian (_usarCache)
 let contador = 0;
 
 /** Los roles que pueden soltar sonidos de fuera ([] = cualquiera). */
@@ -32,31 +34,67 @@ function motivoNoPuede(guildId, miembro, { admin = false } = {}) {
     return `Los sonidos de fuera son solo para ${roles.map((r) => `<@&${r}>`).join(", ")}.`;
 }
 
+/** Carpeta temporal de los audios sueltos que no se guardan (la vista previa de YouTube). */
 function carpetaTemporal() {
     carpeta ||= fs.mkdtempSync(path.join(os.tmpdir(), "duende-fuera-"));
     return carpeta;
+}
+
+/** La caché de MyInstants, en la carpeta de datos (un volumen): sobrevive a los reinicios y a los despliegues (#864). */
+function carpetaCache() {
+    const dir = carpetaDeCache || path.join(DATA_DIR, "cache", "myinstants");
+    fs.mkdirSync(dir, { recursive: true });
+    return dir;
+}
+
+/** ¿Ya está descargado y nivelado en la caché? Un fichero vacío no cuenta. */
+function enCache(archivo) {
+    if (!myinstants.urlDe(archivo)) return false;
+    try {
+        return fs.statSync(path.join(carpetaCache(), `${archivo}.mp3`)).size > 0;
+    } catch {
+        return false;
+    }
+}
+
+/** Deja en la caché solo los últimos MAX_EN_CACHE audios. */
+function recortarCache() {
+    const dir = carpetaCache();
+    const guardados = fs.readdirSync(dir).filter((f) => f.endsWith(".mp3"));
+    if (guardados.length <= MAX_EN_CACHE) return;
+    const porFecha = guardados.map((f) => path.join(dir, f)).sort((a, b) => fs.statSync(a).mtimeMs - fs.statSync(b).mtimeMs);
+    for (const vieja of porFecha.slice(0, guardados.length - MAX_EN_CACHE)) fs.rmSync(vieja, { force: true });
 }
 
 /** El archivo de MyInstants descargado y nivelado, en disco. Se guardan los últimos MAX_EN_CACHE. */
 async function preparar(archivo, deps = {}) {
     const url = myinstants.urlDe(archivo);
     if (!url) return { ok: false, motivo: "Ese sonido no vale." };
-    const ruta = path.join(carpetaTemporal(), `${archivo}.mp3`);
-    if (fs.existsSync(ruta)) return { ok: true, ruta };
+    const ruta = path.join(carpetaCache(), `${archivo}.mp3`);
+    if (enCache(archivo)) return { ok: true, ruta };
     const bajado = await (deps.descargar || sonidos.descargar)({ url });
     if (!bajado.ok) return bajado;
     try {
-        fs.writeFileSync(ruta, await (deps.nivelar || audio.nivelar)(bajado.datos));
+        // Se escribe aparte y se renombra: un corte a mitad no deja un audio a medias que luego se serviría.
+        const parcial = `${ruta}.tmp`;
+        fs.writeFileSync(parcial, await (deps.nivelar || audio.nivelar)(bajado.datos));
+        fs.renameSync(parcial, ruta);
     } catch (e) {
         log.warn(`No se pudo preparar ${archivo}: ${e.message}`);
         return { ok: false, motivo: "No pude preparar ese sonido." };
     }
-    const guardados = fs.readdirSync(carpetaTemporal());
-    if (guardados.length > MAX_EN_CACHE) {
-        const porFecha = guardados.map((f) => path.join(carpeta, f)).sort((a, b) => fs.statSync(a).mtimeMs - fs.statSync(b).mtimeMs);
-        for (const vieja of porFecha.slice(0, guardados.length - MAX_EN_CACHE)) fs.rmSync(vieja, { force: true });
-    }
+    recortarCache();
     return { ok: true, ruta };
+}
+
+/** Solo para tests: usa otra carpeta de caché (cada fichero de test la suya, porque Jest comparte DATA_DIR) o vuelve a la normal. */
+function _usarCache(dir = null) {
+    carpetaDeCache = dir;
+}
+
+/** Solo para tests: vacía la caché de MyInstants. */
+function _limpiarCache() {
+    fs.rmSync(carpetaDeCache || path.join(DATA_DIR, "cache", "myinstants"), { recursive: true, force: true });
 }
 
 /** Suena en el canal un sonido de MyInstants y queda como el último de esa persona. */
@@ -101,4 +139,18 @@ function guardarUltimo(userId) {
 const quitarFavorito = (userId, archivo) =>
     db.prepare("DELETE FROM sonido_favoritos_fuera WHERE userId = ? AND archivo = ?").run(String(userId), String(archivo)).changes > 0;
 
-module.exports = { MAX_FAVORITOS, motivoNoPuede, rolesPermitidos, preparar, soltar, soltarDatos, favoritos, guardarUltimo, quitarFavorito };
+module.exports = {
+    MAX_FAVORITOS,
+    MAX_EN_CACHE,
+    motivoNoPuede,
+    rolesPermitidos,
+    enCache,
+    preparar,
+    _usarCache,
+    _limpiarCache,
+    soltar,
+    soltarDatos,
+    favoritos,
+    guardarUltimo,
+    quitarFavorito,
+};

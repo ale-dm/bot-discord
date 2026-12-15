@@ -80,6 +80,12 @@ const idsDe = (payload) => {
     return ids;
 };
 
+beforeAll(() => directo._usarCache(require("fs").mkdtempSync(require("path").join(require("os").tmpdir(), "mi-cache-"))));
+afterAll(() => {
+    directo._limpiarCache();
+    directo._usarCache(null);
+});
+
 beforeEach(() => {
     db.prepare("DELETE FROM sonido_roles WHERE sonidoId IN (SELECT id FROM sonidos WHERE guildId = ?)").run(G);
     db.prepare("DELETE FROM sonidos_eventos WHERE guildId = ?").run(G);

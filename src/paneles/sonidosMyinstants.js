@@ -154,8 +154,23 @@ function volver(interaction, estado) {
 /** Cierra el aviso privado de descarga: lo borra o lo cambia por un texto. */
 function cerrarAviso(interaction, aviso, texto) {
     if (!aviso) return;
-    const p = texto ? interaction.editReply?.({ content: texto, message: aviso }) : interaction.deleteReply?.(aviso);
-    Promise.resolve(p).catch(() => {});
+    Promise.resolve(aviso)
+        .then((mensaje) => {
+            if (!mensaje) return null;
+            return texto ? interaction.editReply?.({ content: texto, message: mensaje }) : interaction.deleteReply?.(mensaje);
+        })
+        .catch(() => {});
+}
+
+/** El aviso privado «Descargando…». No se espera: la descarga empieza sin aguardar a que el aviso llegue (#864). */
+function avisarDescarga(interaction) {
+    return Promise.resolve(interaction.followUp({ ...efimero("⏳ Descargando…"), fetchReply: true })).catch(() => null);
+}
+
+/** Dice un fallo en privado: editando el aviso si lo hubo y, si no, con un mensaje nuevo. */
+function decirFallo(interaction, aviso, texto) {
+    if (aviso) return cerrarAviso(interaction, aviso, texto);
+    return Promise.resolve(interaction.followUp(efimero(texto))).catch(() => {});
 }
 
 /** Pulsar un sonido de MyInstants (en el panel o en favoritos). */
@@ -168,7 +183,8 @@ async function pulsar(interaction, archivo, deps) {
     let aviso = null;
     try {
         await interaction.deferUpdate();
-        aviso = await interaction.followUp({ ...efimero("⏳ Descargando…"), fetchReply: true });
+        // En caché suena sin avisar ni esperar nada más; solo si hay que descargar se avisa, sin esperar al aviso.
+        if (!directo.enCache(archivo)) aviso = avisarDescarga(interaction);
         const nombre = etiqueta(interaction);
         let dejaDeSonar = null;
         const canal = interaction.member?.voice?.channel ?? null;
@@ -186,10 +202,10 @@ async function pulsar(interaction, archivo, deps) {
             },
         );
         dejaDeSonar?.();
-        if (!r.ok) cerrarAviso(interaction, aviso, `❌ ${r.motivo}`);
+        if (!r.ok) decirFallo(interaction, aviso, `❌ ${r.motivo}`);
     } catch (e) {
         log.warn(`No pude soltar ${archivo} en ${interaction.guildId}: ${e.message}`);
-        cerrarAviso(interaction, aviso, "❌ No pude descargar ese sonido.");
+        decirFallo(interaction, aviso, "❌ No pude descargar ese sonido.");
     } finally {
         enCurso.delete(clave);
     }
