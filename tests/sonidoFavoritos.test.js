@@ -58,12 +58,13 @@ test("la vista es privada, sus botones suenan, y añadir ofrece solo lo que falt
     expect(anadir.update.mock.calls[0][0].components[0].components[0].options.map((o) => o.data.label)).toEqual(["Risa"]);
 });
 
-test("con más de 20 salen las flechas de página", () => {
+test("con más de 15 sale un solo botón de página que rota", () => {
     favoritos.anadir(
         G,
         "ana",
         Array.from({ length: 23 }, (_, i) => nuevo(`S${String(i).padStart(2, "0")}`)),
     );
     expect(ids(ui.pantallaFavoritos(G, "ana"))).toContain("sonido_fav_p_1");
-    expect(ids(ui.pantallaFavoritos(G, "ana", { pagina: 1 })).filter((i) => i.startsWith("sonido_play_"))).toHaveLength(3);
+    expect(ids(ui.pantallaFavoritos(G, "ana", { pagina: 1 })).filter((i) => i.startsWith("sonido_play_"))).toHaveLength(8);
+    expect(ids(ui.pantallaFavoritos(G, "ana", { pagina: 1 }))).toContain("sonido_fav_p_0");
 });

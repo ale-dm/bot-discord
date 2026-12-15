@@ -98,9 +98,11 @@ git push
   `Closes #N` se deja igual por si algún día el PR apunta a `main`.
 - Revisar el PR del otro antes de aprobar, aunque sea rápido — para eso somos dos.
 - **Excepción**: los PRs que abre Claude Code u OpenCode los mergea el propio agente (squash) **en cuanto el check
-  `test` del CI está verde**, sin esperar revisión — así lo pidió `ale-dm`. El CI es innegociable incluso aquí. Y la excepción vale solo
-  para `feature/fix/refactor → developer`; los PR de `developer → main` (producción) los aprueba y mergea una persona.
-  Si ves uno mergeado sin tu aprobación, es por esto, no un descuido.
+  `test` del CI está verde**, sin esperar revisión — así lo pidió `ale-dm`. El CI es innegociable incluso aquí. La excepción
+  cubre `feature/fix/refactor → developer` y, desde el 2026-12-15 (#848), también los PR de release `developer → main`, que
+  el agente mergea con **merge commit** siguiendo la skill `release`, solo si se cumplen sus condiciones (CI verde, PR `CLEAN`,
+  versión no MAJOR sin confirmar, sin avisos en el cuerpo). Si alguna falla, para y avisa. Si ves uno mergeado sin tu
+  aprobación, es por esto, no un descuido.
 
 ## CI
 
@@ -114,9 +116,8 @@ Cada PR contra `main` o `developer` corre `npm run check` (`.github/workflows/te
 
 - **PR obligatorio** antes de mergear (bloquea el push directo, **también para admins**: `enforce_admins`).
 - **Check `test` obligatorio** (el de `npm run check`), con `strict`: la rama tiene que estar al día con su base.
-- **0 aprobaciones**, para no romper la excepción de Claude (auto-merge con el CI verde). Si algún día se quiere revisión
-  del otro, subir a 1 — pero entonces Claude ya no podrá auto-mergear (y `developer → main` seguiría siendo de una
-  persona).
+- **0 aprobaciones**, para no romper la excepción de Claude (auto-merge con el CI verde, también en las releases). Si algún
+  día se quiere revisión del otro, subir a 1 — pero entonces Claude ya no podrá auto-mergear.
 - Sin force-push ni borrado de ramas; las conversaciones de review hay que resolverlas antes de mergear.
 
 ## El Project: asignarse y avanzar
@@ -161,23 +162,41 @@ corto o largo, se mueven las issues al siguiente, no se cambia la duración.
 
 ## Releases y versiones
 
-- Versión `vMAJOR.MINOR.PATCH`: **MAJOR** cuando cambia algo que rompe datos o configuración (migración que no se
-  puede deshacer, variable nueva obligatoria), **MINOR** una tanda de funcionalidad, **PATCH** arreglos.
-- Cada release sale de `main` y sus notas son sus entradas del [CHANGELOG](docs/CHANGELOG.md), copiadas a un fichero
-  temporal (el CHANGELOG entero no cabe: GitHub admite 125.000 caracteres):
+**Cada PR `developer → main` es una release**, con su versión, su tag y su GitHub Release (#835). Nada de esto se hace a
+mano al final: lo hacen un script, un check del CI y una Action.
 
-  ```
-  git checkout main
-  git pull origin main
-  git tag -a v1.0.0 -m "v1.0.0 — Reseñas de Plex"
-  git push origin v1.0.0
-  gh release create v1.0.0 --title "v1.0.0 — Reseñas de Plex" --notes-file notas-v1.0.0.md
-  ```
+- Versión `vMAJOR.MINOR.PATCH`. La propone `npm run release:proponer` según los títulos de los commits desde el último tag
+  (por eso importa escribirlos bien, ver «Mensajes de commit» en [Flujo del día a día](#flujo-del-día-a-día)):
+  - **MAJOR (X)**: algo que rompe datos, configuración o lo que la gente usa. Es:
+    - una migración que borra, vacía o renombra datos sin copia (`DROP TABLE`, `DROP COLUMN`, `DELETE FROM` sin `WHERE`,
+      `RENAME`): el script la detecta solo y lo avisa. Si reconstruye una tabla con seguridad, se marca con
+      `// release: compatible` en la migración;
+    - una variable de entorno obligatoria nueva, sin valor por defecto;
+    - subir la versión mínima de Node o cambiar el `FROM` del `Dockerfile`;
+    - quitar o renombrar un comando o un botón que se usa;
+    - o un hito de producto que se decide, forzado con `npm run release:aplicar -- 2.0.0`.
 
-- El **milestone** del repo agrupa lo que entra en una release (`v1.0 — Reseñas de Plex`, con su fecha). Al publicar
-  la release se cierra el milestone.
-- El primer tag ya está: **`v1.0.0`** (2026-10-23), la base sobre `main`. La siguiente release será `v1.1.0` con las
-  reseñas de Plex.
+    Lo que el script no puede ver (variables, Node, comandos) se marca con `!` tras el tipo del commit
+    (`feat(db)!: …`) o `BREAKING CHANGE` en el título.
+  - **MINOR (Y)**: funcionalidad nueva compatible, es decir, hay algún `feat`.
+  - **PATCH (Z)**: solo `fix`, `docs`, `test`, `chore`, `refactor` y similares.
+  - Quien prepara la release puede poner otra con `npm run release:aplicar -- 1.12.0`.
+- **Antes del PR a `main`**, un PR pequeño a `developer` sube la versión (rama `chore/release-vX.Y.Z`, título
+  `chore(release): vX.Y.Z`): `npm run release:aplicar` escribe la versión en `package.json` y `package-lock.json`.
+- **El CI lo exige**: un PR a `main` falla (paso «La versión sube en los PR a main» de `test.yml`) si la versión de
+  `package.json` no es mayor que la del último tag.
+- **Al mergear a `main`**, la Action `.github/workflows/release.yml` crea el tag `vX.Y.Z` y su Release, con las notas
+  agrupadas en novedades, arreglos y mantenimiento (salen de los títulos de los commits, que llevan el `(#N)`) y el
+  enlace a la comparación con la versión anterior. Si el tag ya existe, no hace nada.
+- El [CHANGELOG](docs/CHANGELOG.md) sigue por fechas; las notas de una release son sus commits, no ese fichero.
+- Ya no se usa un milestone por release.
+- Para ver qué tocaría sin crear nada: `npm run release:proponer`; las notas, con `npm run release:notas -- 1.12.0`.
+- El procedimiento paso a paso para los agentes está en la skill `release` (`.claude/skills/release/SKILL.md`): un agente prepara
+  la versión, abre el PR `developer → main`, **lo mergea con merge commit si se cumplen sus condiciones**, espera a la Action y
+  verifica el tag y la Release, sin esperar a nadie (#848). Subir a `main` no despliega el bot.
+- Tras cada release, `main` queda con un merge commit que `developer` no tiene; como la protección exige la rama al día, el
+  agente sincroniza `main` en `developer` justo después (PR `chore/sincroniza-main`, con merge commit), y la siguiente release
+  lo comprueba de nuevo al empezar.
 
 ## Quién aporta qué
 

@@ -2,6 +2,107 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-15 (🏷️ El agente mergea y verifica la release, #848)
+
+- La skill `release` pasa a mergear el PR `developer → main` con merge commit si se cumplen las condiciones (CI verde, PR
+  `CLEAN`, versión no MAJOR sin confirmar, sin avisos de migraciones o variables), y si no, para y avisa.
+- Tras el merge espera a `release.yml` (`gh run watch`), verifica el tag y la Release y sincroniza `main` en `developer`.
+- `CONTRIBUTING.md`, `git-pr` y `desarrollador.md` dicen lo mismo. Decidido por `ale-dm`. Sin migración ni variables nuevas.
+
+## 2026-12-15 (🏷️ Skill `release` para los agentes, #843)
+
+- Nueva skill `.claude/skills/release/SKILL.md`: condiciones previas, sincronización de `main` en `developer`, propuesta de
+  versión, rama `chore/release-vX.Y.Z`, PR a `main` (título y cuerpo), parada para que lo mergee una persona, verificación
+  del tag y la Release, y qué hacer si falla la Action.
+- `AGENTS.md`, `desarrollador.md`, `git-pr` y `CONTRIBUTING.md` la enlazan: el agente abre el PR a `main`, una persona lo
+  mergea. Sin migración ni variables nuevas.
+
+## 2026-12-15 (🧓 Los paneles ya publicados de /sonidos siguen funcionando, #832)
+
+- Los botones de paneles antiguos (`sonido_fila`, `sonido_orden`, `sonido_ranking`, `sonido_opciones`, `sonido_top`,
+  `sonido_buscar`, `sonido_limpiar`, `sonido_categoria`, `sonido_pagina_*`, `sonido_entrada`, `sonido_oir`,
+  `sonido_fav_*`, `sonido_vol_*`, `sonido_decir`, `sonido_imp_youtube`, `sonido_proponer`, `sonido_mi_*` y
+  `sonido_publicar`) siguen contestando algo útil: repintan el panel con su vista, abren ⚙️ Opciones en privado, enseñan
+  el ranking o redirigen a la pantalla actual.
+- Un id desconocido o caducado, o un modal antiguo, responde en privado que el panel es antiguo y que hay que abrir
+  `/sonidos` de nuevo. `sonido_parar_mios` nunca existió y no se recupera.
+- Tests de compatibilidad por cada id antiguo y de que ningún id actual cae en el aviso de panel antiguo. Lista en
+  `docs/planificacion/diseno/reorganizacion-paneles.md`.
+- Sin migración ni variables nuevas. `npm run check` en verde.
+
+## 2026-12-15 (🔊 El volumen general solo desde el canal de voz, #831)
+
+- **🔉 y 🔊 Volumen general**: solo lo cambian los admins o quien esté en el canal de voz del bot, con el mismo criterio que
+  ⏹️ Parar. Quien no puede recibe un aviso privado; en el menú nuevo el aviso se ve dentro del propio menú sin cambiar el
+  volumen.
+- La comprobación común es una función pura en `src/systems/sonidos/control.js`; la usan el comando y el menú privado, y
+  sigue valiendo para los botones antiguos `sonido_vol_bajar` y `sonido_vol_subir`.
+- Sin migración ni variables nuevas. `npm run check` en verde.
+
+## 2026-12-15 (🔎 MyInstants en la fila principal y vuelta automática, #830)
+
+- **🔎 MyInstants** sigue sustituyendo el panel público: el título dice la búsqueda y quién busca (`🔎 MyInstants · «risa» · busca Ale`) o «populares», con escapeMarkdown y recorte de 256 caracteres.
+- Sin pulsaciones durante **3 minutos**, el panel vuelve solo al normal con la página, categoría y orden de antes. Cada pulsación reinicia el temporizador y **↩️ Volver** lo cancela. Los paneles antiguos con `sonido_fila|normal|…` siguen funcionando.
+- Al pulsar un resultado se responde al momento con **⏳ Descargando…**, y el aviso se borra cuando el sonido empieza. La descarga es única por servidor+archivo: otra persona que pulse el mismo ve «Ya se está descargando».
+- Al arrancar, `sonidoPaneles.conectar` restaura los paneles registrados que se quedaron en modo MyInstants. El guard de `repintar()` y el repintado por cambios de sonidos siguen sin pisarlo mientras dura.
+- Sin migración ni variables nuevas. `npm run check` en verde.
+
+## 2026-12-15 (⚙️ Opciones de sonidos como menú privado definitivo, #829)
+
+- **⚙️ Opciones** se abre en un mensaje privado y se actualiza en su sitio, sin cambiar el panel público. Tres bloques:
+  **Para ti** (🚪 Mi entrada, ⭐ Mis favoritos, 👂 Escuchar en privado y 🏆 Más usados), **Cómo suena** (🔉 -10 %,
+  🔊 +10 %, orden y categoría si el servidor tiene alguna) y **Añadir** (🗣️ Decir, 📺 YouTube y 📁 Proponer archivo).
+- Cambiar el **orden** o la **categoría** repinta el panel público del canal por el registro de paneles vivos, vuelve a la
+  página 1 y conserva lo demás. El volumen se redibuja dentro del menú.
+- **🏆 Más usados** va en el embed del mensaje privado, solo para quien lo pulsa. Entrada, Favoritos, Escuchar y Más usados
+  vuelven al menú con ↩️ en el mismo mensaje.
+- **⭐ Mis favoritos** pasa a 15 por página y a un solo botón de página que rota, para dejar sitio al ↩️ sin pasar de 5 filas.
+- Si el panel del canal está enseñando **🔎 MyInstants**, cambiar orden o categoría no lo pisa y el menú avisa; un botón
+  caducado del menú privado responde en privado para volver a abrirlo desde ⚙️ Opciones.
+- Los ids antiguos de los paneles ya publicados (`sonido_entrada`, `sonido_oir`, `sonido_fav_abrir`, `sonido_vol_*`…)
+  siguen contestando con un mensaje nuevo, como antes.
+- Sin migración ni variables nuevas. `npm run check` en verde.
+
+## 2026-12-15 (🏷️ Criterio de MAJOR y migraciones destructivas, #837)
+
+- `npm run release:proponer` detecta las migraciones nuevas desde el último tag que borran, vacían o renombran datos
+  (`DROP TABLE`, `DROP COLUMN`, `RENAME`, `DELETE FROM` sin `WHERE`) y propone MAJOR, nombrando cuál. Con
+  `// release: compatible` en la migración no cuenta.
+- `CONTRIBUTING.md` y la skill `git-pr` listan los casos de X (MAJOR), Y (MINOR) y Z (PATCH). Sin migración ni variables nuevas.
+
+## 2026-12-15 (🏷️ Releases automáticas: versión, tag y notas, #835)
+
+- Cada PR `developer → main` es una release: `scripts/release.js` propone la versión según los títulos de los commits
+  (`feat` MINOR, el resto PATCH, `!` o `BREAKING CHANGE` MAJOR) y escribe las notas agrupadas.
+- `npm run release:proponer`, `release:aplicar`, `release:notas` y `release:verificar`.
+- Un PR a `main` falla el CI si no sube la versión de `package.json` por encima del último tag.
+- La Action `release.yml` crea el tag y la GitHub Release al mergear a `main`; si el tag ya existe, no hace nada.
+- Reglas en `CONTRIBUTING.md`, `AGENTS.md` y la skill `git-pr`. Sin migración ni variables nuevas.
+
+## 2026-12-15 (🔊 Panel de sonidos de 4 filas y fila fija, #828)
+
+- El panel público de `/sonidos` pasa a **20 sonidos por página** (4 filas) y una **última fila fija**: la página
+  (`1/2 ▸`, solo si hay más de una), 🎲 Aleatorio, ⏹️ Parar, 🔎 MyInstants y ⚙️ Opciones. Con una sola página quedan 4
+  botones, sin huecos.
+- Salen del panel el **menú de categorías** y la fila **➕ Otros sonidos**. ⚙️ Opciones se abre en **privado**, sin cambiar
+  el panel público; de momento reúne Mi entrada, Favoritos, Escuchar en privado, Más usados (también privado), Volumen,
+  Decir, YouTube y Proponer archivo. El menú definitivo llega con #829.
+- El orden por defecto pasa a ser **por nombre**; el ciclo del botón queda **nombre → uso → fecha**. Los paneles ya
+  publicados conservan página, categoría y orden al repintarse.
+- Sin migración ni variables nuevas. `npm run check` en verde.
+
+## 2026-12-14 (🔊 Opciones de sonidos: escuchar en privado y volumen general, #755, #757)
+
+- **👂 Escuchar en privado** (#757): eliges un sonido en ⚙️ Opciones y recibes su audio adjunto en privado, sin sonar en ningún
+  canal ni contar como uso; solo salen los sonidos que puedes usar.
+- **🔉 y 🔊 Volumen general** (#755): suben o bajan un 10 % todo lo que suena o vaya a sonar en el servidor, entre el 25 y el
+  200 %; se aplica al momento a la mezcla abierta y no toca el volumen guardado de cada sonido. Se recuerda por servidor
+  mientras el bot siga arrancado.
+- ⚙️ Opciones ocupa dos filas; el panel pasa a 15 sonidos por página (10 con categorías) para no superar las 5 filas de Discord.
+  Es provisional: el rediseño del panel (#828) lo devuelve a 20 y pasa Opciones a un menú privado (#829).
+- Descartado: «Parar los míos» (#756).
+- Sin migración ni variables nuevas. `npm run check` en verde.
+
 ## 2026-12-14 (docs: revisión de instrucciones y skills)
 
 - **🧹 Correcciones**: despliegue por Portainer, notas de release, documentos obligatorios, skills de IA (OpenCode), voz (mezcla),

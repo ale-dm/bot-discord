@@ -23,6 +23,12 @@ class Mezcla extends Readable {
         this.alVaciar = alVaciar;
         this.codificador = codificador;
         this.tramasVacias = 0;
+        this.volumenGeneral = 1;
+    }
+
+    /** Factor general del servidor: multiplica a todas las voces sin cambiar el volumen guardado de cada sonido (#755). */
+    fijarVolumenGeneral(factor) {
+        this.volumenGeneral = Number.isFinite(factor) ? factor : 1;
     }
 
     anadir(voz) {
@@ -53,7 +59,8 @@ class Mezcla extends Readable {
         const trozo = voz.fuente.leer(BYTES_TRAMA);
         if (trozo?.length) {
             voz.sonando();
-            for (let i = 0; i + 1 < trozo.length; i += 2) suma[i / 2] += trozo.readInt16LE(i) * voz.volumen;
+            const factor = voz.volumen * this.volumenGeneral;
+            for (let i = 0; i + 1 < trozo.length; i += 2) suma[i / 2] += trozo.readInt16LE(i) * factor;
         }
         if (!voz.fuente.agotada()) return;
         this.voces.delete(voz);

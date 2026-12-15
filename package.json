@@ -1,6 +1,6 @@
 {
   "name": "el-duende",
-  "version": "1.0.0",
+  "version": "1.11.0",
   "private": true,
   "description": "Bot de Discord El Duende: IA conversacional, XP, economía, casino, apuestas, cripto y Plex",
   "main": "src/index.js",
@@ -20,6 +20,10 @@
     "plex:check": "node scripts/plex-check.js",
     "db:backup": "node scripts/db-backup.js",
     "ciclos": "node scripts/ciclos.js",
+    "release:proponer": "node scripts/release.js proponer",
+    "release:aplicar": "node scripts/release.js aplicar",
+    "release:notas": "node scripts/release.js notas",
+    "release:verificar": "node scripts/release.js verificar",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",

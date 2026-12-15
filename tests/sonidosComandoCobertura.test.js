@@ -50,12 +50,17 @@ describe("definición y /sonidos", () => {
         ]);
     });
 
-    test("/sonidos sin sonidos dice cómo añadirlos y solo deja añadir", async () => {
+    test("/sonidos sin sonidos dice cómo añadirlos y deja la fila fija", async () => {
         const i = interaccion(null);
         await sonidosCmd.run({}, i);
         const payload = i.reply.mock.calls[0][0];
         expect(payload.embeds[0].data.description).toMatch(/Todavía no hay sonidos/);
-        expect(payload.components.flatMap((fila) => fila.components.map((b) => b.data.label))).toEqual(["➕ Otros sonidos"]);
+        expect(payload.components.flatMap((fila) => fila.components.map((b) => b.data.label))).toEqual([
+            "🎲 Aleatorio",
+            "⏹️ Parar",
+            "🔎 MyInstants",
+            "⚙️ Opciones",
+        ]);
     });
 
     test("/sonidos es público: la respuesta no es efímera y lista los sonidos por nombre", async () => {
@@ -65,10 +70,10 @@ describe("definición y /sonidos", () => {
         await sonidosCmd.run({}, i);
         const payload = i.reply.mock.calls[0][0];
         expect(payload.flags).toBeUndefined();
-        expect(payload.embeds[0].data.footer.text).toBe("Página 1 de 1 · 2 sonidos · más usados primero");
+        expect(payload.embeds[0].data.footer.text).toBe("Página 1 de 1 · 2 sonidos · por nombre");
         const etiquetas = payload.components.flatMap((fila) => fila.components.map((b) => b.data.label));
-        // Los sonidos y, debajo, los controles: opciones, otros sonidos, parar y uno al azar.
-        expect(etiquetas).toEqual(["🔊 bombo", "🔊 Trompeta", "⚙️ Opciones", "➕ Otros sonidos", "⏹️ Parar", "🎲 Aleatorio"]);
+        // Los sonidos y, debajo, la fila fija.
+        expect(etiquetas).toEqual(["🔊 bombo", "🔊 Trompeta", "🎲 Aleatorio", "⏹️ Parar", "🔎 MyInstants", "⚙️ Opciones"]);
     });
 });
 
@@ -81,7 +86,7 @@ describe("paginación", () => {
         const i = interaccion("sonido_pagina_1");
         await sonidosCmd.handleButton({}, i);
         const payload = i.update.mock.calls[0][0];
-        expect(payload.embeds[0].data.footer.text).toBe("Página 2 de 2 · 21 sonidos · más usados primero");
+        expect(payload.embeds[0].data.footer.text).toBe("Página 2 de 2 · 21 sonidos · por nombre");
         const botonesSonido = payload.components.slice(0, -1).flatMap((f) => f.components);
         expect(botonesSonido).toHaveLength(1);
         const navegacion = payload.components.at(-1).components.filter((b) => b.data.custom_id.startsWith("sonido_pagina_"));
@@ -91,7 +96,7 @@ describe("paginación", () => {
     test("una página fuera de rango se lleva a la última", async () => {
         const i = interaccion("sonido_pagina_9");
         await sonidosCmd.handleButton({}, i);
-        expect(i.update.mock.calls[0][0].embeds[0].data.footer.text).toBe("Página 2 de 2 · 21 sonidos · más usados primero");
+        expect(i.update.mock.calls[0][0].embeds[0].data.footer.text).toBe("Página 2 de 2 · 21 sonidos · por nombre");
     });
 });
 
@@ -148,11 +153,12 @@ describe("pulsar un sonido", () => {
         expect(i.followUp).toHaveBeenCalledWith({ content: "❌ Ya está sonando otro sonido en el servidor.", flags: EFIMERO });
     });
 
-    test("un botón que no es de sonidos no hace nada", async () => {
+    test("un botón desconocido avisa en privado de que el panel es antiguo", async () => {
         const i = interaccion("sonido_otra_cosa");
-        const r = await sonidosCmd.handleButton({}, i);
-        expect(r).toBeUndefined();
+        await sonidosCmd.handleButton({}, i);
+        expect(i.reply).toHaveBeenCalledWith(
+            expect.objectContaining({ content: expect.stringMatching(/antiguo.*\/sonidos/), flags: EFIMERO }),
+        );
         expect(i.update).not.toHaveBeenCalled();
-        expect(i.reply).not.toHaveBeenCalled();
     });
 });

@@ -20,11 +20,20 @@ Resumen operativo de `CONTRIBUTING.md`; si hay duda, manda ese fichero.
 
 ## Pull requests
 
-- Siempre contra `developer` (salvo el PR `developer` → `main`, que lo abre y mergea una persona).
+- Siempre contra `developer` (salvo el PR `developer` → `main`: lo abre y lo mergea un agente con la skill `release`, solo si se cumplen sus condiciones).
 - **El título del PR es el commit final** (squash): `tipo(alcance): descripción (#N)`.
 - Rellena de verdad `.github/pull_request_template.md`: qué cambia, por qué, cómo se ha probado y las casillas (check, Discord, CHANGELOG, migración `NNN_...`). Pon `Closes #N`.
 - Merge `feature/fix/refactor → developer`: **Squash and merge**, y solo con el check `test` en verde. Después cierra el issue a mano (GitHub no lo cierra al mergear en `developer`) y borra la rama.
-- `developer → main`: **Merge commit**, nunca squash, y nunca lo mergea un agente.
+- `developer → main`: **Merge commit**, nunca squash. Lo mergea un agente con la skill `release` solo si se cumplen sus condiciones (CI verde, PR `CLEAN`, versión no MAJOR sin confirmar…); si no, para y avisa.
+
+## Releases (#835)
+
+El procedimiento completo, en orden y con sus paradas, está en la skill `release`: cárgala cuando te pidan subir a `main`, una versión o un tag. Aquí solo el criterio:
+
+- Cada PR `developer → main` es una release. El título de los commits manda: `feat` sube MINOR (Y), `fix`/`docs`/`test`/`chore`/`refactor` PATCH (Z), y MAJOR (X) si rompe datos, configuración o algo que se usa: migración con `DROP`/`RENAME`/`DELETE FROM` sin `WHERE` (el script la detecta; si es segura, `// release: compatible`), variable de entorno obligatoria nueva, subir Node o el `FROM` del `Dockerfile`, o quitar o renombrar un comando o botón. Esos últimos se marcan con `!` tras el tipo (`feat(db)!:`) o `BREAKING CHANGE`. Escríbelos bien.
+- Antes de pedir el PR a `main`: `npm run release:proponer` para ver la versión que toca; si hay que subirla, rama `chore/release-vX.Y.Z` desde `developer`, `npm run release:aplicar` (o `-- X.Y.Z` para fijarla), `npm run check` y PR a `developer` titulado `chore(release): vX.Y.Z`.
+- Un PR a `main` que no sube la versión falla el CI. El tag y la Release los crea solo la Action al mergear: no los crees a mano ni hagas `git tag`.
+- El PR `developer → main` solo lo mergeas siguiendo la skill `release` (merge commit, sin `--admin` ni `--delete-branch`).
 
 ## Prohibido sin permiso explícito
 

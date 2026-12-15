@@ -1,0 +1,35 @@
+name: Release
+
+# Cada PR developer → main es una release (#835): al mergear se crea el tag vX.Y.Z y su Release con la versión de package.json.
+# Si el tag ya existe, no hace nada. El check de test.yml es el que obliga a subir la versión antes de mergear.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Crear el tag y la Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
+            echo "v$VERSION ya existe: no se crea otra release."
+            exit 0
+          fi
+          node scripts/release.js notas "$VERSION" > "$RUNNER_TEMP/notas.md"
+          TITULO=$(node scripts/release.js titulo)
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "v$VERSION — ${TITULO:-release}" --notes-file "$RUNNER_TEMP/notas.md"

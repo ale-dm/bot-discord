@@ -1204,28 +1204,50 @@ cine sí se publican en el canal, para que la gente se apunte).
 toque en un canal de voz: si el bot **ya está en un canal** (con `/conectar`), suena ahí; si no, **entra al canal de quien
 pulsa, lo toca y se sale**. No entra si hay una conversación de voz con el Duende en marcha. **Varios sonidos suenan a la
 vez** (hasta 5; el sexto quita el más antiguo), sin cola ni espera entre pulsaciones, como en el panel de Discord. Pulsar uno
-que ya suena **lo empieza de cero**. De 20 en 20 por página (15 si hay categorías), sin tope de sonidos.
-Los subidos en las últimas 36 horas llevan **🆕**. Por defecto los **más usados van primero**; ese orden se recalcula una vez por semana y lo subido entretanto va al final. El sonido suena **entero** (hasta 4 minutos
-como tope, por si el reproductor se atasca). Si suena bien, el bot **no contesta nada**: solo hay mensaje, privado, si no se
-puede tocar. Mientras suena, **su botón se pone azul** y el panel enseña **Sonando ahora** con quién lo puso; al acabar queda
-como **Último** (se editan los paneles pulsados, como mucho una vez por segundo).
+que ya suena **lo empieza de cero**. De **20 en 20** por página (4 filas), sin tope de sonidos y sin reducir la página cuando
+hay categorías. Los subidos en las últimas 36 horas llevan **🆕**. Por defecto ordena **por nombre**; el botón de orden de
+⚙️ Opciones pasa por nombre, uso y fecha. El sonido suena **entero** (hasta 4 minutos como tope, por si el reproductor se
+atasca). Si suena bien, el bot **no contesta nada**: solo hay mensaje, privado, si no se puede tocar. Mientras suena, **su
+botón se pone azul** y el panel enseña **Sonando ahora** con quién lo puso; al acabar queda como **Último** (se editan los
+paneles pulsados, como mucho una vez por segundo).
 
-Debajo de los sonidos hay un menú de **categorías** (si las hay) y una fila de controles, la única que cambia: **⚙️ Opciones**,
-**➕ Otros sonidos**, **⏹️ Parar**, la **página** (un solo botón, «1/2 ▸», que va rotando) y **🎲 Aleatorio**.
+Debajo de los sonidos hay una **última fila fija**: la **página** (un solo botón, «1/2 ▸», que va rotando; con una sola
+página no aparece), **🎲 Aleatorio**, **⏹️ Parar**, **🔎 MyInstants** y **⚙️ Opciones**. El panel público ya no cambia de forma:
+ni menú de **categorías** ni fila **➕ Otros sonidos**.
 
-- **⚙️ Opciones** cambia esa fila por **↩️ Volver**, **🚪 Mi entrada** (en privado), **🏆 Más usados** (sale en el panel, con quién pone más cada uno, quién más lanza y tu top) y el
-  botón de **orden**, que va en ciclo (fecha, uso, nombre) y dice a cuál pasa; el pie dice cuál está puesto.
-- **➕ Otros sonidos** la cambia por **↩️ Volver**, **🗣️ Decir** (una frase de hasta 200 caracteres con la voz que elijas,
-  que suena junto a los sonidos; una frase nueva tuya sustituye a la anterior), **📺 YouTube** (enlace, desde, hasta y nombre;
-  como mucho 20 s, nivelado), **🔎 MyInstants** y **📁 Proponer archivo**. En YouTube se escucha en privado y se puede
-  **▶ soltar en el canal** sin guardarlo, guardarlo (admins) o proponerlo.
+- **⚙️ Opciones** se abre en un **mensaje privado** y se actualiza en su sitio, sin cambiar el panel público. Tiene tres
+  bloques: **Para ti** (**🚪 Mi entrada**, **⭐ Mis favoritos**, **👂 Escuchar en privado** y **🏆 Más usados**, que sale en el
+  embed solo para quien lo pulsa), **Cómo suena** (**🔉 -10 %**, **🔊 +10 %**, el **orden** nombre → uso → fecha y la
+  **categoría** si el servidor tiene alguna) y **Añadir** (**🗣️ Decir**, **📺 YouTube** y **📁 Proponer archivo**).
+- Cambiar el **orden** o la **categoría** repinta el panel público del canal y vuelve a la primera página; lo demás no lo
+  toca. Si el panel está enseñando **🔎 MyInstants**, no lo pisa y avisa. El **volumen** se redibuja dentro del menú. Las
+  pantallas de Entrada, Favoritos, Escuchar y Más usados vuelven al menú con **↩️** en el mismo mensaje. Un botón caducado
+  del menú pide abrirlo de nuevo desde ⚙️ Opciones.
+- **🗣️ Decir** abre una frase de hasta 200 caracteres con la voz que elijas, que suena junto a los sonidos; una frase nueva
+  tuya sustituye a la anterior. **📺 YouTube** pide enlace, desde, hasta y nombre (como mucho 20 s, nivelado); se escucha en
+  privado y se puede **▶ soltar en el canal** sin guardarlo, guardarlo (admins) o proponerlo. **📁 Proponer archivo** manda
+  un sonido a revisión.
 
-**🔎 MyInstants** cambia el panel por los populares de España o una búsqueda: cada resultado es un botón que suena sin
-guardarse, con el volumen nivelado. Si hay más de 20, salen 19 y el último botón pasa de página. **⭐ Guardar último** lo apunta en tus favoritos (hasta 20, solo el enlace).
+**👂 Escuchar en privado** (#757): abre en privado la lista de sonidos que puedes usar; al elegir uno llega su audio adjunto
+en el mismo mensaje privado, sin sonar en ningún canal ni contar en «Más usados» ni en la XP.
+
+**🔉 y 🔊 Volumen general** (#755): bajan o suben un 10 % todo lo que está sonando o vaya a sonar en ese servidor, entre el
+25 y el 200 %; el cambio se nota al momento y no cambia el volumen guardado de cada sonido. Solo lo cambian los admins o
+quien esté en el canal de voz del bot, con el mismo criterio que ⏹️ Parar (#831); si no, avisa en privado sin cambiarlo. Se
+recuerda por servidor mientras el bot siga arrancado.
+
+**🔎 MyInstants** cambia el panel público por los populares de España o una búsqueda: cada resultado es un botón que suena
+sin guardarse, con el volumen nivelado. El título dice la búsqueda y quién la hace (`🔎 MyInstants · «risa» · busca Ale`;
+con populares, «populares»). Si hay más de 20, salen 19 y el último botón pasa de página. **⭐ Guardar último** lo apunta en
+tus favoritos (hasta 20, solo el enlace). Al pulsar un resultado se avisa al momento con **⏳ Descargando…** y el aviso se
+borra cuando empieza a sonar; si otra persona pulsa el mismo mientras se descarga, se le dice **Ya se está descargando**.
+Sin pulsaciones durante **3 minutos**, el panel vuelve solo al normal con la página, categoría y orden que tenía; cada
+pulsación reinicia la espera y **↩️ Volver** la cancela. Al arrancar el bot se restauran los paneles que se quedaron en
+MyInstants.
 
 **⭐ Mis favoritos** (⚙️ Opciones, privado) junta los de MyInstants y los **sonidos del servidor** que añadas (hasta 40):
-pulsas uno y suena; **➕ Añadir**, **🗑️ Quitar** y **📥 Llevar al panel** (los de MyInstants). Al borrar un sonido sale de
-todos los favoritos. Un admin puede
+de 15 en 15, con un solo botón de página que rota; pulsas uno y suena; **➕ Añadir**, **🗑️ Quitar** y **📥 Llevar al panel**
+(los de MyInstants). Al borrar un sonido sale de todos los favoritos. Un admin puede
 desactivar los sonidos de fuera o limitarlos a roles en `/paneladmin` → 🔊 Sonidos → 🌐 De fuera.
 
 **🎁 Ventajas por nivel** (se ven en `/perfil` y sus escalones se cambian en `/paneladmin` → Niveles → 🎁 Ventajas):
@@ -1242,9 +1264,13 @@ nada de lo que ya había.
 voz; quien subió el sonido gana 5 XP cuando lo usa otra persona. Cuenta además en el pase (🔊 Sonidos, 4 puntos, tope 200
 al día). Las cifras de XP se cambian en `/paneladmin` → 🔊 Sonidos → ✨ XP.
 
+Los botones de los **paneles antiguos** que quedan en el historial siguen funcionando (#832): repintan el panel actual con
+su página, categoría y orden, abren ⚙️ Opciones en privado o llevan a la pantalla equivalente; un botón caducado avisa en
+privado para abrir `/sonidos` de nuevo.
+
 El panel es público: lo que cambia uno lo ven todos. Hay **un panel por canal** (al lanzar `/sonidos` se borra el anterior) y
 se **actualiza solo** cuando se sube, renombra o borra un sonido, o cambian su categoría o sus roles.
-⏹️ corta todo lo que suena; lo pueden usar los admins y quien esté en el canal de voz del bot. No corta un `/tts`
+⏹️ Parar corta todo lo que suena; lo pueden usar los admins y quien esté en el canal de voz del bot. No corta un `/tts`
 ni una conversación. Un sonido con 🔒 solo lo pueden usar los roles que le puso el
 admin. En el **horario de silencio** (o con los sonidos apagados) no suena nada y se avisa.
 
@@ -1276,7 +1302,7 @@ segundo después de entrar (o de moverse) al canal en el que **ya está el bot**
 esto. Como mucho uno cada 5 minutos por persona, con el horario de silencio, los roles del sonido, y
 sin contar para «Más usados». Migración 102.
 
-**➕ Proponer un sonido** (#637): en `/sonidos` → ➕ Otros sonidos → 📁 Proponer archivo, quien quiera sube uno (nombre y archivo, con los mismos
+**➕ Proponer un sonido** (#637): en `/sonidos` → ⚙️ Opciones → 📁 Proponer archivo, quien quiera sube uno (nombre y archivo, con los mismos
 límites; 3 pendientes por persona y 25 en el servidor). No sale en el panel hasta que un admin lo aprueba en
 `/paneladmin` → 🔊 Sonidos → 📥 Propuestas, donde puede 👂 escucharlo (se adjunta el archivo, sin sonar en ningún canal),
 ✅ aprobarlo o ❌ rechazarlo. Quien lo propuso recibe el resultado por DM. Migración 103.

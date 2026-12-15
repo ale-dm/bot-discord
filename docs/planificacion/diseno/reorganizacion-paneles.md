@@ -384,3 +384,76 @@ pasan su lógica a `systems/` o `paneles/` (la liquidación de apuestas y su cro
 Es buena idea desplegar y probar en Discord cada dos o tres partes (por ejemplo, tras la 3, la 6 y la 9) para no
 acumular cambios sin probar. Antes de todo esto sigue pendiente el primer despliegue de
 [T-02](../TAREAS.md#t-02-desplegar-y-probar-en-discord).
+
+---
+
+## 5) Rediseño de `/sonidos` (#828–#832)
+
+Añadido el 2026-12-15. El panel de sonidos había crecido a base de filas de controles y botones que cambiaban el propio
+mensaje; el rediseño deja fijo lo que ve todo el mundo y mueve lo personal a un menú privado.
+
+**El panel público, con 28 sonidos:**
+
+```
+🔊 Sonidos
+[🔊 Alarma] [🔊 Bombo] [🔊 Gol] [🔊 Risa] [🔊 Timbre]          ← 4 filas de sonidos (20 por página)
+[🔊 …]      [🔊 …]     [🔊 …]  [🔊 …]    [🔊 …]
+[🔊 …]      [🔊 …]     [🔊 …]  [🔊 …]    [🔊 …]
+[🔊 …]      [🔊 …]     [🔊 …]
+[1/2 ▸] [🎲 Aleatorio] [⏹️ Parar] [🔎 MyInstants] [⚙️ Opciones] ← fila fija
+```
+
+**Decisiones tomadas:**
+
+| Tema | Decisión |
+|---|---|
+| Tamaño | 20 sonidos por página (4 filas) también con categorías; ninguna página pasa de 5 filas ni 25 botones |
+| Última fila | Siempre la misma: página (solo si hay más de una), 🎲 Aleatorio, ⏹️ Parar, 🔎 MyInstants y ⚙️ Opciones |
+| Orden | Por nombre por defecto; el botón de Opciones pasa por **nombre → uso → fecha** |
+| Vista | Página, categoría y orden viajan en el `customId` de la página y de ⚙️ Opciones (`sonido_menu|<pág>|<cat>|<orden>`) |
+| Panel vivo | Se repinta con el registro de `sonidoPaneles`/`panelesVivos`, sin depender del id del mensaje |
+| Opciones | Sale del panel público y pasa a un mensaje privado que se actualiza en su sitio (#829); también las categorías |
+| MyInstants | Pasa a la fila fija; sigue sustituyendo el panel de todos, vuelve solo a los 3 minutos y dice quién busca (#830) |
+| Paneles viejos | Los ids ya publicados (`sonido_fila`, `sonido_orden`, `sonido_ranking`, `sonido_opciones`, `sonido_top`…) se mantienen sin fecha límite (#832) |
+| Fuera del panel | Caos, importar de Discord y combos viven solo en `/paneladmin` → 🔊 Sonidos |
+| Volumen | Solo lo cambian los admins o quien esté en el canal de voz del bot (#831) |
+
+**Reparto por issue:**
+
+- **#828 (hecha el 2026-12-15):** panel de 4 filas, fila fija, orden por nombre y lectura de la vista desde los botones.
+  ⚙️ Opciones se abre en privado con un puente mínimo (Mi entrada, Favoritos, Escuchar, Más usados privado, Volumen,
+  Decir, YouTube y Proponer); no incluye orden ni categoría, que necesitan repintar el panel público.
+- **#829 (hecha el 2026-12-15):** menú privado definitivo en tres bloques (Para ti, Cómo suena y Añadir), con orden y
+  categoría repintando el panel del canal por el registro de paneles vivos; volumen dentro del menú, Más usados en el embed
+  y pantallas con ↩️. Los ids antiguos siguen para los paneles ya publicados.
+- **#830 (hecha el 2026-12-15):** MyInstants en la fila principal, con título de la búsqueda y de quién busca, respuesta
+  inmediata al pulsar, descarga única por servidor+archivo y vuelta automática a los 3 minutos; al arrancar se restauran
+  los paneles que quedaron en ese modo.
+- **#831:** el volumen general exige estar en el canal de voz, como ⏹️ Parar.
+- **#832:** compatibilidad de todos los ids antiguos, con un test por botón.
+
+### Ids antiguos que se mantienen (#832)
+
+Los ids que ya se publicaron en el historial no caducan. Según su acción:
+
+- **Repintan el panel nuevo con su página, categoría y orden:** `sonido_fila|normal|<pág>|<cat>|<orden>`,
+  `sonido_orden|<siguiente>|<cat>`, `sonido_buscar|<cat>`, `sonido_limpiar|<cat>`, `sonido_categoria`,
+  `sonido_categoria|<orden>` y `sonido_pagina_<n>` (con o sin `|<cat>|<orden>`).
+- **Abren ⚙️ Opciones en privado** (con la vista que traigan): `sonido_fila|opciones|…`, `sonido_fila|otros|…`,
+  `sonido_opciones`, `sonido_top`, `sonido_imp_mi`, `sonido_imp_elegir`, `sonido_mi_menu|…` y `sonido_mi_elegir|…`.
+- **Enseñan el ranking en privado:** `sonido_ranking` y `sonido_ranking|<pág>|<cat>|<orden>`.
+- **Favoritos:** `sonido_fav_abrir`, `sonido_fav_p_<n>`, `sonido_fav_p[aql]_<n>`, `sonido_fav_anadir`,
+  `sonido_fav_quitar`, `sonido_fav_llevar`, sus `…_sel`, `sonido_mi_favs` y `sonido_mi_volverfavs`.
+- **Entrada y escuchar:** `sonido_entrada`, `sonido_entrada_p_<n>`, `sonido_entrada_select`,
+  `sonido_entrada_quitar`, `sonido_oir`, `sonido_oir_p_<n>` y `sonido_oir_select`.
+- **Volumen, decir, importar, proponer y publicar:** `sonido_vol_subir`, `sonido_vol_bajar`, `sonido_decir`,
+  `sonido_decir|<pág>|<cat>|<orden>`, `sonido_imp_youtube`, `sonido_modal_imp_youtube`,
+  `sonido_imp_(ok|no|play)_<token>`, `sonido_proponer` y `sonido_publicar`.
+- **MyInstants actuales:** `sonido_mi_volver|<vista>`, `sonido_mi_abrir|<vista>`, `sonido_mi_pop|<vista>`,
+  `sonido_mi_buscar|<vista>`, `sonido_mi_pag|…`, `sonido_mi_p|<archivo>`, `sonido_mi_f|<archivo>`,
+  `sonido_mi_guardar` y `sonido_modal_mi|<vista>`.
+- **Menú privado actual:** `sonido_menu|<vista>` y todos los `sonido_menu_*` de sus pantallas.
+
+Cualquier otro `sonido_*` desconocido o caducado (y los modales antiguos como `sonido_modal_buscar|<cat>` o
+`sonido_modal_imp_mi`) responde en privado que el panel es antiguo y que hay que abrir `/sonidos` de nuevo.
+`sonido_parar_mios` nunca se desplegó y no se recupera.

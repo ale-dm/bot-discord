@@ -1,5 +1,8 @@
 // 🔊 Sonidos avanzados, la parte de Discord: el panel de /sonidos (buscar, categorías, aleatorio, más usados, 🔒), lo que pasa al
 // pulsar (roles, cooldown, cola), el sonido de entrada de /conectar y los ajustes de /paneladmin → 🔊 Sonidos. Todo simulado.
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
 const db = require("../src/core/db");
 const guildSettings = require("../src/systems/guildSettings");
 const sonidos = require("../src/systems/sonidos");
@@ -33,43 +36,40 @@ afterEach(() => jest.restoreAllMocks());
 
 describe("el panel de /sonidos", () => {
     const controles = (p) => p.components.at(-1).components.map((b) => b.data.label);
-    const sonidosDe = (p) => etiquetas(p).filter((l) => l.startsWith("🔊 "));
+    const ids = (p) => botones(p).map((b) => b.custom_id);
+    const sonidosDe = (p) =>
+        botones(p)
+            .filter((b) => b.custom_id.startsWith("sonido_play_"))
+            .map((b) => b.label);
 
-    test("la fila de controles: opciones, otros sonidos, parar y uno al azar; las páginas, en un solo botón", () => {
+    test("la última fila es fija: página (si hay más de una), aleatorio, parar, MyInstants y opciones", () => {
         nuevo("Risa");
-        expect(controles(pantallaSonidos(G, 0))).toEqual(["⚙️ Opciones", "➕ Otros sonidos", "⏹️ Parar", "🎲 Aleatorio"]);
+        expect(controles(pantallaSonidos(G, 0))).toEqual(["🎲 Aleatorio", "⏹️ Parar", "🔎 MyInstants", "⚙️ Opciones"]);
         for (let i = 0; i < 20; i++) nuevo(`Otro ${i}`);
-        expect(controles(pantallaSonidos(G, 0))).toEqual(["⚙️ Opciones", "➕ Otros sonidos", "⏹️ Parar", "1/2 ▸", "🎲 Aleatorio"]);
+        expect(controles(pantallaSonidos(G, 0))).toEqual(["1/2 ▸", "🎲 Aleatorio", "⏹️ Parar", "🔎 MyInstants", "⚙️ Opciones"]);
         const segunda = botones(pantallaSonidos(G, 1)).find((b) => b.label === "2/2 ▸");
         expect(segunda.custom_id).toBe("sonido_pagina_0");
     });
 
-    test("cada submenú cambia solo la fila de abajo, y los sonidos siguen", () => {
-        nuevo("Risa");
-        const opciones = pantallaSonidos(G, 0, { fila: "opciones" });
-        expect(controles(opciones)).toEqual(["↩️ Volver", "🚪 Mi entrada", "🏆 Más usados", "🔤 Por nombre", "⭐ Mis favoritos"]);
-        expect(sonidosDe(opciones)).toEqual(["🔊 Risa"]);
-        expect(controles(pantallaSonidos(G, 0, { fila: "otros" }))).toEqual([
-            "↩️ Volver",
-            "🗣️ Decir",
-            "📺 YouTube",
-            "🔎 MyInstants",
-            "📁 Proponer archivo",
-        ]);
-        expect(controles(pantallaSonidos(G, 0, { fila: "opciones", orden: "nombre" }))).toContain("📅 Por fecha");
-        expect(controles(pantallaSonidos(G, 0, { fila: "opciones", orden: "fecha" }))).toContain("🔥 Por uso");
+    test("20 sonidos llenan 4 filas y la fija; con 28 hay 2 páginas y no se pasa de 5 filas ni 25 botones", () => {
+        for (let i = 0; i < 28; i++) nuevo(`Meme ${String(i).padStart(2, "0")}`);
+        const primera = pantallaSonidos(G, 0);
+        expect(primera.components).toHaveLength(5);
+        expect(sonidosDe(primera)).toHaveLength(20);
+        expect(ids(primera)).toHaveLength(25);
+        expect(new Set(ids(primera)).size).toBe(ids(primera).length);
+        expect(primera.components.every((f) => f.components.length <= 5)).toBe(true);
+        const segunda = pantallaSonidos(G, 1);
+        expect(sonidosDe(segunda)).toHaveLength(8);
+        expect(controles(segunda)).toContain("2/2 ▸");
     });
 
-    test("la vista de un panel publicado se lee de sus botones", () => {
-        for (let i = 0; i < 25; i++) nuevo(`Sonido ${String(i).padStart(2, "0")}`);
-        for (const fila of ["normal", "opciones", "otros"]) {
-            const p = pantallaSonidos(G, 1, { orden: "nombre", fila });
-            const componentes = p.components.map((c) => c.toJSON());
-            expect(leerVista(componentes)).toEqual({ pagina: 1, categoria: "", orden: "nombre", fila });
-        }
+    test("con una sola página no sale el botón de página", () => {
+        nuevo("Uno");
+        expect(ids(pantallaSonidos(G, 0)).some((id) => id.startsWith("sonido_pagina_"))).toBe(false);
     });
 
-    test("cada orden coloca los sonidos a su manera y lo dice al pie", () => {
+    test("cada orden coloca los sonidos a su manera y lo dice al pie; el de por defecto es el nombre", () => {
         const [zeta, alfa, media] = [nuevo("Zeta"), nuevo("Alfa"), nuevo("Media")];
         const poner = db.prepare("UPDATE sonidos SET reproducciones = ?, creado_en = ? WHERE id = ?");
         poner.run(9, 1, zeta);
@@ -78,34 +78,42 @@ describe("el panel de /sonidos", () => {
         // El orden por uso se guarda por semanas: se olvida lo calculado en los tests anteriores.
         db.prepare("DELETE FROM sonido_orden WHERE guildId = ?").run(G);
         const ver = (orden) => pantallaSonidos(G, 0, { orden });
+        expect(sonidosDe(ver(undefined))).toEqual(["🔊 Alfa", "🔊 Media", "🔊 Zeta"]);
         expect(sonidosDe(ver("usados"))).toEqual(["🔊 Zeta", "🔊 Media", "🔊 Alfa"]);
         expect(sonidosDe(ver("nombre"))).toEqual(["🔊 Alfa", "🔊 Media", "🔊 Zeta"]);
         expect(sonidosDe(ver("fecha"))).toEqual(["🔊 Media", "🔊 Alfa", "🔊 Zeta"]);
-        expect(ver("nombre").embeds[0].data.footer.text).toMatch(/3 sonidos · por nombre$/);
-        expect(ver("inventado").embeds[0].data.footer.text).toMatch(/más usados primero$/);
+        expect(ver(undefined).embeds[0].data.footer.text).toMatch(/3 sonidos · por nombre$/);
+        expect(ver("inventado").embeds[0].data.footer.text).toMatch(/3 sonidos · por nombre$/);
     });
 
-    test("con categorías sale el menú, 15 sonidos por página, y la categoría y el orden viajan en los botones de página", () => {
-        for (let i = 0; i < 16; i++) nuevo(`Meme ${String(i).padStart(2, "0")}`, "memes");
+    test("con categorías tampoco hay menú: siguen 20 por página y la vista viaja en la fila fija", () => {
+        for (let i = 0; i < 21; i++) nuevo(`Meme ${String(i).padStart(2, "0")}`, "memes");
         nuevo("Suelto");
         const p = pantallaSonidos(G, 0);
-        const menu = p.components[0].components[0];
-        expect(menu.data.custom_id).toBe("sonido_categoria|usados");
-        expect(menu.options.map((o) => o.data.label)).toEqual(["Todas", "memes", "Sin categoría"]);
-        expect(botones(p).filter((b) => b.custom_id.startsWith("sonido_play_"))).toHaveLength(15);
+        expect(ids(p).some((id) => id.startsWith("sonido_categoria"))).toBe(false);
+        expect(sonidosDe(p)).toHaveLength(20);
 
         const memes = pantallaSonidos(G, 0, { categoria: "memes", orden: "nombre" });
-        expect(memes.components[0].components[0].options.find((o) => o.data.default).data.value).toBe("memes");
-        expect(
-            botones(memes)
-                .filter((b) => b.custom_id.startsWith("sonido_pagina_"))
-                .map((b) => b.custom_id),
-        ).toEqual(["sonido_pagina_1|memes|nombre"]);
-        expect(
-            pantallaSonidos(G, 0, { categoria: "Sin categoría" })
-                .components.at(-2)
-                .components.map((b) => b.data.label),
-        ).toEqual(["🔊 Suelto"]);
+        expect(sonidosDe(memes)).toHaveLength(20);
+        expect(memes.embeds[0].data.footer.text).toMatch(/categoría «memes» · por nombre$/);
+        expect(ids(memes)).toContain("sonido_pagina_1|memes|nombre");
+        expect(ids(memes)).toContain("sonido_menu|0|memes|nombre");
+    });
+
+    test("la vista se lee del menú de opciones y de la fila fija; la de los paneles antiguos se conserva", () => {
+        for (let i = 0; i < 25; i++) nuevo(`Sonido ${String(i).padStart(2, "0")}`);
+        const p = pantallaSonidos(G, 1, { orden: "fecha" });
+        expect(leerVista(p.components.map((c) => c.toJSON()))).toEqual({ pagina: 1, categoria: "", orden: "fecha" });
+        expect(leerVista([{ components: [{ custom_id: "sonido_fila|normal|1|memes|nombre" }] }])).toEqual({
+            pagina: 1,
+            categoria: "memes",
+            orden: "nombre",
+        });
+        expect(leerVista([{ components: [{ custom_id: "sonido_pagina_2|memes|usados" }] }])).toEqual({
+            pagina: 0,
+            categoria: "memes",
+            orden: "usados",
+        });
     });
 
     test("los sonidos con roles llevan 🔒", () => {
@@ -115,8 +123,8 @@ describe("el panel de /sonidos", () => {
         expect(etiquetas(pantallaSonidos(G, 0))).toEqual(expect.arrayContaining(["🔒 Interno", "🔊 Abierto"]));
     });
 
-    test("sin ningún sonido en el servidor solo queda añadir", () => {
-        expect(etiquetas(pantallaSonidos(G, 0))).toEqual(["➕ Otros sonidos"]);
+    test("sin ningún sonido en el servidor queda la fila fija, sin página", () => {
+        expect(etiquetas(pantallaSonidos(G, 0))).toEqual(["🎲 Aleatorio", "⏹️ Parar", "🔎 MyInstants", "⚙️ Opciones"]);
     });
 });
 
@@ -170,28 +178,49 @@ describe("pulsar en /sonidos", () => {
         expect(panel.embeds[0].data.footer.text).toMatch(/categoría «fútbol» · por nombre$/);
     });
 
-    test("⚙️ Opciones y ➕ Otros sonidos cambian el propio panel, sin mensajes, y ↩️ vuelve", async () => {
+    test("⚙️ Opciones se abre en privado, sin cambiar el panel público, con el menú definitivo", async () => {
         nuevo("Risa");
-        for (const [id, esperado] of [
-            ["sonido_fila|opciones|0||usados", "🚪 Mi entrada"],
-            ["sonido_fila|otros|0||usados", "🗣️ Decir"],
-            ["sonido_fila|normal|0||usados", "⚙️ Opciones"],
-            ["sonido_opciones", "🚪 Mi entrada"],
-        ]) {
-            const i = interaccion(id);
-            await sonidosCmd.handleButton({}, i);
-            expect(etiquetas(i.update.mock.calls[0][0])).toEqual(expect.arrayContaining(["🔊 Risa", esperado]));
-            expect(i.reply).not.toHaveBeenCalled();
-        }
+        const i = interaccion("sonido_menu|0||nombre");
+        await sonidosCmd.handleButton({}, i);
+        expect(i.update).not.toHaveBeenCalled();
+        const payload = i.reply.mock.calls[0][0];
+        expect(payload.flags).toBe(64);
+        expect(payload.content).toMatch(/Opciones de sonidos/);
+        const botones = payload.components.flatMap((f) => f.components.map((b) => b.data));
+        expect(botones.map((b) => b.label)).toEqual([
+            "🚪 Mi entrada",
+            "⭐ Mis favoritos",
+            "👂 Escuchar en privado",
+            "🏆 Más usados",
+            "🔉 -10 %",
+            "🔊 +10 %",
+            "🔥 Por uso",
+            "🗣️ Decir",
+            "📺 YouTube",
+            "📁 Proponer archivo",
+        ]);
+        expect(new Set(botones.map((b) => b.custom_id)).size).toBe(botones.length);
     });
 
-    test("🏆 enseña los más usados en el propio panel", async () => {
+    test("los botones antiguos de opciones y la fila de controles siguen contestando", async () => {
+        nuevo("Risa");
+        const antiguo = interaccion("sonido_opciones");
+        await sonidosCmd.handleButton({}, antiguo);
+        expect(antiguo.reply.mock.calls[0][0].flags).toBe(64);
+        const fila = interaccion("sonido_fila|normal|0||nombre");
+        await sonidosCmd.handleButton({}, fila);
+        expect(etiquetas(fila.update.mock.calls[0][0])).toEqual(expect.arrayContaining(["🔊 Risa", "⚙️ Opciones"]));
+    });
+
+    test("🏆 enseña los más usados en privado, nunca en el panel público", async () => {
         const id = nuevo("Famoso");
         ajustes.contar(id);
         ajustes.contar(id);
         const i = interaccion("sonido_ranking|0||usados");
         await sonidosCmd.handleButton({}, i);
-        expect(i.update.mock.calls[0][0].embeds[0].data.description).toMatch(/Los más usados\*\*\n\*\*1\.\*\* Famoso — 2 veces/);
+        expect(i.update).not.toHaveBeenCalled();
+        expect(i.reply.mock.calls[0][0].flags).toBe(64);
+        expect(i.reply.mock.calls[0][0].content).toMatch(/\*\*1\.\*\* Famoso — 2 veces/);
     });
 
     test("🎲 toca uno al azar de los que puede usar, y con la lista vacía avisa en vez de fallar", async () => {
@@ -245,6 +274,56 @@ describe("pulsar en /sonidos", () => {
         const i = interaccion(`sonido_play_${id}`);
         await sonidosCmd.handleButton({}, i);
         expect(i.followUp).toHaveBeenCalledWith(expect.objectContaining({ content: "❌ Entra en un canal de voz." }));
+    });
+
+    test("👂 Escuchar en privado manda el audio aquí sin sonar ni contar, y respeta los roles (#757)", async () => {
+        const id = nuevo("Privado");
+        const cerrado = nuevo("Solo rol");
+        ajustes.fijarRoles(cerrado, ["r1"]);
+        const previo = process.env.SONIDOS_DIR;
+        const dir = fs.mkdtempSync(path.join(os.tmpdir(), "oir-"));
+        process.env.SONIDOS_DIR = dir;
+        try {
+            const ruta = sonidos.rutaDe(sonidos.obtener(G, id));
+            fs.mkdirSync(path.dirname(ruta), { recursive: true });
+            fs.writeFileSync(ruta, Buffer.from("mp3"));
+            const reproducir = jest.spyOn(sonidos, "reproducir");
+            const abrir = interaccion("sonido_oir");
+            await sonidosCmd.handleButton({}, abrir);
+            const menu = abrir.reply.mock.calls[0][0].components[0].components[0];
+            expect(menu.data.custom_id).toBe("sonido_oir_select");
+            expect(menu.options.map((o) => o.data.label)).toEqual(["Privado"]);
+
+            const elegir = interaccion("sonido_oir_select", { extra: { values: [String(id)] } });
+            await sonidosCmd.handleButton({}, elegir);
+            expect(elegir.update.mock.calls[0][0].files).toHaveLength(1);
+            expect(reproducir).not.toHaveBeenCalled();
+            expect(sonidos.obtener(G, id).reproducciones).toBe(0);
+
+            const prohibido = interaccion("sonido_oir_select", { extra: { values: [String(cerrado)] } });
+            await sonidosCmd.handleButton({}, prohibido);
+            expect(prohibido.reply.mock.calls[0][0].content).toMatch(/no lo puedes usar/);
+            expect(prohibido.update).not.toHaveBeenCalled();
+        } finally {
+            if (previo === undefined) delete process.env.SONIDOS_DIR;
+            else process.env.SONIDOS_DIR = previo;
+            fs.rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    test("🔉 y 🔊 cambian el volumen general al momento sin tocar el volumen guardado (#755)", async () => {
+        const id = nuevo("Suave");
+        ajustes.fijarVolumen(G, id, "150");
+        const cambiar = jest.spyOn(sonidos, "cambiarVolumenGeneral").mockReturnValueOnce(1.1).mockReturnValueOnce(1);
+        const subir = interaccion("sonido_vol_subir", { admin: true });
+        await sonidosCmd.handleButton({}, subir);
+        expect(cambiar).toHaveBeenCalledWith(G, 0.1);
+        expect(subir.reply.mock.calls[0][0].content).toMatch(/110 %/);
+        const bajar = interaccion("sonido_vol_bajar", { admin: true });
+        await sonidosCmd.handleButton({}, bajar);
+        expect(cambiar).toHaveBeenCalledWith(G, -0.1);
+        expect(bajar.reply.mock.calls[0][0].content).toMatch(/100 %/);
+        expect(sonidos.obtener(G, id).volumen).toBe(150);
     });
 });
 

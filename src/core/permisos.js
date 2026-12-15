@@ -7,4 +7,12 @@ function tienePermiso(interaction, permiso = "Administrator") {
 
 const esAdmin = (interaction) => tienePermiso(interaction, "Administrator");
 
-module.exports = { tienePermiso, esAdmin };
+/** Los ids del canal de voz del miembro y del bot, para comprobar quién puede parar o cambiar el volumen. */
+function canalesVoz(interaction) {
+    return {
+        canalMiembro: interaction.member?.voice?.channel?.id ?? null,
+        canalBot: interaction.guild?.members?.me?.voice?.channelId ?? null,
+    };
+}
+
+module.exports = { tienePermiso, esAdmin, canalesVoz };

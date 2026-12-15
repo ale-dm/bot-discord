@@ -949,7 +949,7 @@ actualizar el `.env` de Portainer.
 
 ## T-41 Probar en Discord la fila de controles y el panel por canal
 
-- [ ] ⚙️ Opciones y ➕ Otros sonidos cambian solo la fila de abajo; los sonidos siguen funcionando y ↩️ vuelve.
+- [ ] ⚙️ Opciones (dos filas) y ➕ Otros sonidos cambian solo los controles de abajo; los sonidos siguen funcionando y ↩️ vuelve.
 - [ ] Con más de una página, el botón «1/2 ▸» va rotando.
 - [ ] Lanzar /sonidos dos veces en un canal: el primer panel desaparece.
 - [ ] Subir o renombrar un sonido: el panel se actualiza solo, también tras reiniciar el bot.
@@ -1012,3 +1012,70 @@ actualizar el `.env` de Portainer.
 - [ ] Con el nivel 20/30, `/loteria` deja comprar 1/2 boletos más y un sorteo con pocos participantes favorece a quien
       tiene la ventaja.
 - [ ] Con el nivel 12, `/duende` → 🧠 Recuerdos deja guardar más de 15 notas y el Duende las tiene en cuenta.
+
+## T-49 Probar en Discord escuchar en privado (#757)
+
+- [ ] `/sonidos` → ⚙️ Opciones → 👂 Escuchar en privado: se abre en privado solo con los sonidos que puedes usar.
+- [ ] Elegir uno: llega su audio adjunto en privado; no suena en ningún canal y no suma en «Más usados».
+- [ ] Un sonido con 🔒 de otro rol no sale en la lista.
+
+## T-50 Probar en Discord el volumen general (#755)
+
+- [ ] Con un sonido largo sonando, `/sonidos` → ⚙️ Opciones → 🔉 -10 % y 🔊 +10 %: se nota al momento y dice el nuevo porcentaje.
+- [ ] El porcentaje no cambia el volumen guardado de cada sonido en `/paneladmin` → 🔊 Sonidos.
+- [ ] Baja hasta 25 % y sube hasta 200 %: no pasa de esos límites; al reiniciar vuelve a 100 %.
+
+## T-51 Probar en Discord el panel de sonidos de 4 filas (#828)
+
+- [ ] Con 28 sonidos: la primera página enseña 20 y la segunda 8; ningún panel pasa de 5 filas ni 25 botones.
+- [ ] La última fila es siempre la misma: `1/2 ▸` (solo si hay más de una página), 🎲 Aleatorio, ⏹️ Parar, 🔎 MyInstants y
+      ⚙️ Opciones. Con una sola página quedan 4 botones, sin huecos.
+- [ ] El panel ya no tiene menú de categorías ni fila ➕ Otros sonidos; los sonidos con categoría siguen saliendo 20 por página.
+- [ ] Por defecto ordena por nombre y el pie lo dice; un panel ya publicado con orden explícito lo conserva.
+- [ ] Al subir, renombrar o borrar un sonido, el panel se repinta conservando página, categoría y orden.
+- [ ] ⚙️ Opciones se abre en privado, no cambia el panel público y reúne Mi entrada, Favoritos, Escuchar, Más usados
+      (privado), Volumen, Decir, YouTube y Proponer archivo.
+- [ ] 🔎 MyInstants sigue sustituyendo el panel de todos y ↩️ Volver recupera la página y el orden.
+
+## T-52 Probar en Discord ⚙️ Opciones del panel de sonidos (#829)
+
+- [ ] ⚙️ Opciones se abre en privado y no cambia el panel público; se ven los bloques Para ti, Cómo suena y Añadir.
+- [ ] 🏆 Más usados sale en el embed del mensaje privado, solo para quien lo pulsa, y ↩️ vuelve al menú.
+- [ ] Cambiar el orden pasa nombre → uso → fecha, repinta el panel del canal desde la página 1 y no crea otro mensaje.
+- [ ] Cambiar la categoría repinta el panel del canal desde la página 1; el selector solo sale si hay categorías.
+- [ ] 🔉 -10 % y 🔊 +10 % cambian el porcentaje dentro del menú, sin mensaje nuevo.
+- [ ] Con el panel en 🔎 MyInstants, cambiar orden o categoría no lo pisa y avisa de que alguien está buscando.
+- [ ] Un botón caducado del menú responde en privado para abrirlo de nuevo desde ⚙️ Opciones.
+- [ ] Mi entrada, Mis favoritos y Escuchar se abren en el mismo mensaje privado y ↩️ vuelve al menú.
+- [ ] Con más de 15 favoritos, el botón de página rota y la pantalla no pasa de 5 filas.
+- [ ] Un panel antiguo con `sonido_entrada`, `sonido_oir`, `sonido_fav_abrir` o `sonido_vol_*` sigue contestando, ahora con
+      un mensaje nuevo como antes.
+
+## T-53 Probar en Discord MyInstants en el panel principal (#830)
+
+- [ ] 🔎 MyInstants desde la fila fija: el título dice la búsqueda y quién busca; con populares dice «populares».
+- [ ] Sin tocar nada durante 3 minutos, el panel vuelve solo al normal con la página, categoría y orden de antes.
+- [ ] Pulsar cualquier botón de MyInstants reinicia los 3 minutos, y ↩️ Volver cancela la vuelta automática.
+- [ ] Pulsar un resultado enseña ⏳ Descargando… al momento y el aviso desaparece al empezar a sonar; un doble clic o dos
+      personas a la vez descargan una sola vez y la segunda ve «Ya se está descargando».
+- [ ] Con el panel en MyInstants, subir o renombrar un sonido no lo pisa; al volver, el panel normal está al día.
+- [ ] Reiniciar el bot con un panel en MyInstants: al arrancar vuelve al panel normal.
+- [ ] Un panel antiguo en MyInstants sigue volviendo con `sonido_fila|normal|…`.
+
+## T-54 Probar en Discord el volumen general solo desde el canal de voz (#831)
+
+- [ ] Sin estar en el canal del bot y sin ser admin, `/sonidos` → ⚙️ Opciones → 🔉 -10 %: avisa en privado dentro del menú
+      y el volumen no cambia.
+- [ ] Un admin fuera del canal puede cambiar el volumen desde ⚙️ Opciones y desde un panel antiguo con `sonido_vol_*`.
+- [ ] Sin ser admin, estando en el canal de voz del bot, el volumen sí cambia.
+- [ ] ⏹️ Parar sigue pidiendo el mismo criterio y mostrando el mismo aviso de siempre.
+
+## T-55 Probar en Discord los paneles antiguos de /sonidos (#832)
+
+- [ ] Un panel antiguo con `sonido_fila|normal`, `sonido_orden` o `sonido_pagina_*` repinta el panel nuevo con su página,
+      categoría y orden.
+- [ ] `sonido_fila|opciones`, `sonido_fila|otros`, `sonido_opciones` y `sonido_top` abren ⚙️ Opciones en privado.
+- [ ] `sonido_ranking` (con y sin vista) sigue enseñando el ranking en privado.
+- [ ] `sonido_entrada`, `sonido_oir`, `sonido_fav_*`, `sonido_vol_*`, `sonido_decir`, `sonido_imp_youtube`,
+      `sonido_proponer`, `sonido_mi_*` y `sonido_publicar` responden sin «esta interacción ha fallado».
+- [ ] Un botón antiguo desconocido o caducado avisa en privado de que hay que abrir `/sonidos` de nuevo.

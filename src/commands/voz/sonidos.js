@@ -4,8 +4,9 @@
 const { SlashCommandBuilder, MessageFlags } = require("discord.js");
 const sonidos = require("../../systems/sonidos");
 const ajustes = require("../../systems/sonidos/ajustes");
-const { pantallaSonidos, TODAS } = require("../../paneles/sonidos");
-const { pantallaEntrada, modalProponer, modalDecir } = require("../../paneles/sonidosExtras");
+const { pantallaSonidos, TODAS, PANEL_ANTIGUO } = require("../../paneles/sonidos");
+const opciones = require("../../paneles/sonidosOpciones");
+const { pantallaEntrada, pantallaEscuchar, vistaEscuchar, modalProponer, modalDecir } = require("../../paneles/sonidosExtras");
 const sonidoPaneles = require("../../paneles/sonidoPaneles");
 const importar = require("../../paneles/sonidosImportar");
 const fuera = require("../../paneles/sonidosMyinstants");
@@ -17,9 +18,13 @@ const propuestas = require("../../systems/sonidos/propuestas");
 const ultimo = require("../../paneles/sonidoUltimo");
 const entrada = require("../../systems/sonidos/entrada");
 const { efimero } = require("../../discord/respuestas");
-const { esAdmin } = require("../../core/permisos");
+const { esAdmin, canalesVoz } = require("../../core/permisos");
+const control = require("../../systems/sonidos/control");
 
 const PAGINA = /^sonido_pagina_(\d+)(?:\|([^|]*)\|([^|]*))?$/;
+const ENTRADA = /^sonido_entrada(?:_(?:p_\d+|select|quitar))?$/;
+const OIR = /^sonido_oir(?:_(?:p_\d+|select))?$/;
+const decirAntiguo = (interaction) => interaction.reply(efimero(PANEL_ANTIGUO));
 
 /**
  * Pide un sonido en nombre de quien pulsó; suena junto a lo que ya esté sonando (#743). Si suena bien no se dice nada
@@ -70,9 +75,8 @@ async function decirFrase(interaction) {
 
 /** ⏹️ Parar (#639): los admins, o quien esté en el canal de voz del bot. */
 async function pararSonidos(interaction) {
-    const suyo = interaction.member?.voice?.channel?.id;
-    const delBot = interaction.guild?.members?.me?.voice?.channelId;
-    if (!esAdmin(interaction) && !(suyo && suyo === delBot)) {
+    const { canalMiembro, canalBot } = canalesVoz(interaction);
+    if (!control.puedeControlarVoz(esAdmin(interaction), canalMiembro, canalBot)) {
         return interaction.reply(efimero("Para parar los sonidos, entra en el canal de voz donde estoy."));
     }
     if (!sonidos.parar(interaction.guildId)) return interaction.reply(efimero("No está sonando nada."));
@@ -85,27 +89,64 @@ function sonidoAlAzar(interaction) {
     return usables[Math.floor(Math.random() * usables.length)] ?? null;
 }
 
-/** Lo que solo cambia lo que enseña el panel: categoría, orden, páginas y la fila de abajo. Null si no es de eso. */
+/** Lo que solo cambia lo que enseña el panel: categoría, orden y páginas. Null si no es de eso. */
 function cambiarVista(interaction) {
     const { customId: id, guildId } = interaction;
     const ver = (pagina, filtro) => interaction.update(pantallaSonidos(guildId, pagina, filtro));
     if (id.startsWith("sonido_categoria")) {
-        const elegida = interaction.values[0];
+        const elegida = interaction.values?.[0];
         return ver(0, { categoria: elegida === TODAS ? "" : elegida, orden: id.split("|")[1] });
     }
     const pagina = PAGINA.exec(id);
     if (pagina) return ver(Number(pagina[1]), { categoria: pagina[2], orden: pagina[3] });
     const [accion, a, b, c, d] = id.split("|");
-    if (accion === "sonido_fila") return ver(Number(b), { fila: a, categoria: c, orden: d });
-    if (accion === "sonido_orden") return ver(0, { orden: a, categoria: b, fila: "opciones" });
-    // Sin vista en el id, es un botón de un mensaje de opciones antiguo: se contesta en privado.
-    if (accion === "sonido_ranking" && a === undefined) return interaction.reply(efimero(`🏆 ${ajustes.textoRanking(guildId)}`));
-    if (accion === "sonido_ranking")
-        return ver(Number(a), { categoria: b, orden: c, fila: "opciones", ranking: true, userId: interaction.user.id });
     // Botones de paneles publicados con diseños anteriores (#748, #766).
-    if (accion === "sonido_buscar" || accion === "sonido_limpiar") return ver(0, { categoria: a });
-    if (accion === "sonido_opciones" || accion === "sonido_top") return ver(0, { fila: "opciones" });
+    if (accion === "sonido_fila") {
+        const vista = { pagina: Number(b) || 0, categoria: c || "", orden: d };
+        if (a === "opciones" || a === "otros") return opciones.abrir(interaction, vista);
+        fuera.cancelar(interaction.message?.id);
+        return ver(vista.pagina, vista);
+    }
+    if (accion === "sonido_orden") return ver(0, { orden: a, categoria: b || "" });
+    if (accion === "sonido_buscar" || accion === "sonido_limpiar") return ver(0, { categoria: a || "" });
     return null;
+}
+
+/** ⚙️ Opciones se abre en privado y no cambia el panel público. */
+function abrirOpciones(interaction, vista) {
+    if (vista) return opciones.abrir(interaction, vista);
+    const [, pagina, categoria, orden] = interaction.customId.split("|");
+    return opciones.abrir(interaction, { pagina: Number(pagina) || 0, categoria, orden });
+}
+
+/** El formulario de Decir, desde el panel antiguo o desde el menú privado. */
+function abrirDecir(interaction, estado = "") {
+    const voz = vozAjustes.vozGlobal(interaction.guildId).voz;
+    const maximo = frases.maximoDe(interaction.guildId, interaction.user.id);
+    return interaction.showModal(modalDecir(voz, estado, maximo));
+}
+
+/** 👂 Escuchar en privado (#757): elegir un sonido y recibir su audio adjunto, sin sonar ni contar como uso. */
+function manejarEscuchar(interaction) {
+    const { customId: id, guildId, member } = interaction;
+    if (id === "sonido_oir") return interaction.reply({ ...pantallaEscuchar(guildId, member), flags: MessageFlags.Ephemeral });
+    const pagina = /^sonido_oir_p_(\d+)$/.exec(id);
+    if (pagina) return interaction.update(pantallaEscuchar(guildId, member, Number(pagina[1])));
+    const sonido = sonidos.obtener(guildId, interaction.values?.[0]);
+    if (!sonido || !ajustes.puedeUsar(sonido.id, member).ok) {
+        return interaction.reply(efimero("🔒 Ese sonido ya no existe o no lo puedes usar."));
+    }
+    const vista = vistaEscuchar(sonido);
+    if (!vista) return interaction.reply(efimero("❌ No pude adjuntar ese sonido."));
+    return interaction.update(vista);
+}
+
+/** 🔉 y 🔊 suben o bajan el volumen general del servidor al momento (#755), como ⏹️ Parar (#831). */
+function cambiarVolumen(interaction, delta) {
+    const { canalMiembro, canalBot } = canalesVoz(interaction);
+    if (!control.puedeControlarVoz(esAdmin(interaction), canalMiembro, canalBot)) return interaction.reply(efimero(control.AVISO_VOLUMEN));
+    const volumen = sonidos.cambiarVolumenGeneral(interaction.guildId, delta);
+    return interaction.reply(efimero(`🔊 Volumen general: **${Math.round(volumen * 100)} %**.`));
 }
 
 /** 🚪 Mi entrada: abrir el menú, pasar de página, elegir un sonido o quitarlo. */
@@ -117,10 +158,32 @@ function manejarEntrada(interaction) {
     if (pagina) return interaction.update(pantallaEntrada(guildId, member, Number(pagina[1])));
     if (id === "sonido_entrada_quitar") entrada.quitar(guildId, member.id);
     else {
-        const sonido = sonidos.obtener(guildId, interaction.values[0]);
+        const sonido = sonidos.obtener(guildId, interaction.values?.[0]);
         if (sonido && ajustes.puedeUsar(sonido.id, member).ok) entrada.elegir(guildId, member.id, sonido.id);
     }
     return interaction.update(pantallaEntrada(guildId, member));
+}
+
+/** Los botones `sonido_imp_*` actuales y los antiguos de importar (que ahora abren ⚙️ Opciones). */
+function manejarImportar(interaction) {
+    const id = interaction.customId;
+    if (id === "sonido_imp_mi" || id === "sonido_imp_elegir") return opciones.abrir(interaction);
+    return importar.manejar(interaction) ?? decirAntiguo(interaction);
+}
+
+/** Los `sonido_fav_*` actuales y antiguos; si no son de aquí, avisa de que el panel es antiguo. */
+function manejarFavorito(interaction) {
+    return misFavoritos.manejar(interaction) ?? decirAntiguo(interaction);
+}
+
+/** Los `sonido_mi_*` actuales, los favoritos antiguos (#774) y los botones de MyInstants ya retirados. */
+function manejarMi(interaction, client) {
+    const id = interaction.customId;
+    if (id === "sonido_mi_volverfavs") {
+        return interaction.update(misFavoritos.pantallaFavoritos(interaction.guildId, interaction.user.id));
+    }
+    if (id.startsWith("sonido_mi_menu") || id.startsWith("sonido_mi_elegir")) return opciones.abrir(interaction);
+    return fuera.manejar(interaction, { client }) ?? decirAntiguo(interaction);
 }
 
 /** El formulario de proponer: la descarga puede tardar, así que primero se contesta. */
@@ -155,35 +218,47 @@ module.exports = {
         const id = interaction.customId;
         // El botón «🔊 Sonidos» de /conectar (#643): publica el panel en el canal.
         if (id === "sonido_publicar") return this.run(client, interaction);
-        if (id.startsWith("sonido_entrada")) return manejarEntrada(interaction);
-        if (id.startsWith("sonido_imp_")) return importar.manejar(interaction);
-        if (id.startsWith("sonido_fav_") || id === "sonido_mi_favs") return misFavoritos.manejar(interaction);
-        if (id.startsWith("sonido_mi_")) return fuera.manejar(interaction);
+        if (ENTRADA.test(id)) return manejarEntrada(interaction);
+        if (OIR.test(id)) return manejarEscuchar(interaction);
+        if (id === "sonido_vol_bajar") return cambiarVolumen(interaction, -sonidos.PASO_VOLUMEN);
+        if (id === "sonido_vol_subir") return cambiarVolumen(interaction, sonidos.PASO_VOLUMEN);
+        if (id.startsWith("sonido_imp_")) return manejarImportar(interaction);
+        if (id.startsWith("sonido_fav_") || id === "sonido_mi_favs") return manejarFavorito(interaction);
+        if (id.startsWith("sonido_mi_")) return manejarMi(interaction, client);
+        if (id === "sonido_ranking" || id.startsWith("sonido_ranking|")) {
+            return interaction.reply(efimero(`🏆 ${ajustes.textoRanking(interaction.guildId)}`));
+        }
+        if (id === "sonido_menu" || id.startsWith("sonido_menu|")) return abrirOpciones(interaction);
+        if (id === "sonido_menu_decir") return abrirDecir(interaction);
+        if (id === "sonido_menu_youtube") return interaction.showModal(importar.modalYoutube());
+        if (id === "sonido_menu_proponer") return interaction.showModal(modalProponer());
+        if (id.startsWith("sonido_menu_")) return opciones.manejar(client, interaction);
+        if (id === "sonido_opciones" || id === "sonido_top") return opciones.abrir(interaction);
         const vista = cambiarVista(interaction);
         if (vista) return vista;
         if (id === "sonido_proponer") return interaction.showModal(modalProponer());
-        if (id === "sonido_parar") return pararSonidos(interaction);
-        if (id === "sonido_decir" || id.startsWith("sonido_decir|")) {
-            const voz = vozAjustes.vozGlobal(interaction.guildId).voz;
-            const maximo = frases.maximoDe(interaction.guildId, interaction.user.id);
-            return interaction.showModal(modalDecir(voz, id.slice("sonido_decir".length), maximo));
+        if (id === "sonido_parar") {
+            fuera.reiniciar(client, interaction);
+            return pararSonidos(interaction);
         }
+        if (id === "sonido_decir" || id.startsWith("sonido_decir|")) return abrirDecir(interaction, id.slice("sonido_decir".length));
         if (id === "sonido_azar") {
             const sonido = sonidoAlAzar(interaction);
             return sonido ? pedirSonido(interaction, sonido) : interaction.reply(efimero("Todavía no hay sonidos para elegir."));
         }
-
         const play = /^sonido_play_(\d+)$/.exec(id);
-        if (!play) return;
+        if (!play) return decirAntiguo(interaction);
         const sonido = sonidos.obtener(interaction.guildId, play[1]);
         if (!sonido) return interaction.reply(efimero("Ese sonido ya no existe."));
         return pedirSonido(interaction, sonido);
     },
 
     async handleModal(client, interaction) {
-        if (interaction.customId === "sonido_modal_proponer") return enviarPropuesta(interaction);
-        if (interaction.customId.startsWith("sonido_modal_imp_")) return importar.manejar(interaction);
-        if (interaction.customId.startsWith("sonido_modal_mi|")) return fuera.manejar(interaction);
-        if (interaction.customId.startsWith("sonido_modal_decir")) return decirFrase(interaction);
+        const id = interaction.customId;
+        if (id === "sonido_modal_proponer") return enviarPropuesta(interaction);
+        if (id.startsWith("sonido_modal_imp_")) return importar.manejar(interaction) ?? decirAntiguo(interaction);
+        if (id.startsWith("sonido_modal_mi|")) return fuera.manejar(interaction, { client }) ?? decirAntiguo(interaction);
+        if (id === "sonido_modal_decir" || id.startsWith("sonido_modal_decir|")) return decirFrase(interaction);
+        return decirAntiguo(interaction);
     },
 };

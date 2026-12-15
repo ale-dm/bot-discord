@@ -83,14 +83,19 @@ test("borrar quita la fila y el fichero", async () => {
 });
 
 describe("el panel", () => {
-    test("sin sonidos, lo dice y solo deja añadir", () => {
+    test("sin sonidos, lo dice y deja la fila fija", () => {
         const p = pantallaSonidos(G, 0);
         expect(p.embeds[0].data.description).toMatch(/Todavía no hay sonidos/);
-        expect(p.components.flatMap((f) => f.components.map((b) => b.data.custom_id))).toEqual(["sonido_fila|otros|0||usados"]);
+        expect(p.components.flatMap((f) => f.components.map((b) => b.data.custom_id))).toEqual([
+            "sonido_azar",
+            "sonido_parar",
+            "sonido_mi_abrir|0||nombre",
+            "sonido_menu|0||nombre",
+        ]);
     });
 
     test("veinte sonidos por página, con páginas al pasar de veinte", async () => {
-        for (let i = 0; i < 22; i++)
+        for (let i = 0; i < 21; i++)
             db.prepare("INSERT INTO sonidos (guildId, nombre, archivo, creado_por, creado_en) VALUES (?, ?, 'x.mp3', 'a', 0)").run(
                 G,
                 `s${String(i).padStart(2, "0")}`,
@@ -98,16 +103,16 @@ describe("el panel", () => {
         const primera = pantallaSonidos(G, 0);
         const botonesPrimera = primera.components.flatMap((f) => f.components).filter((b) => b.data.custom_id.startsWith("sonido_play_"));
         expect(botonesPrimera).toHaveLength(20);
-        // La última fila: opciones, otros sonidos, parar, la página (un solo botón que rota) y uno al azar.
+        // La última fila: la página (un solo botón que rota), aleatorio, parar, MyInstants y opciones.
         expect(primera.components.at(-1).components.map((b) => b.data.custom_id)).toEqual([
-            "sonido_fila|opciones|0||usados",
-            "sonido_fila|otros|0||usados",
-            "sonido_parar",
             "sonido_pagina_1",
             "sonido_azar",
+            "sonido_parar",
+            "sonido_mi_abrir|0||nombre",
+            "sonido_menu|0||nombre",
         ]);
         const segunda = pantallaSonidos(G, 1);
-        expect(segunda.components.flatMap((f) => f.components).filter((b) => b.data.custom_id.startsWith("sonido_play_"))).toHaveLength(2);
+        expect(segunda.components.flatMap((f) => f.components).filter((b) => b.data.custom_id.startsWith("sonido_play_"))).toHaveLength(1);
         expect(segunda.embeds[0].data.footer.text).toMatch(/Página 2 de 2/);
     });
 });
