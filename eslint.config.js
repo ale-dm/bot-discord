@@ -78,7 +78,7 @@ module.exports = [
         },
     },
     {
-        // #857: el panel nuevo de sonidos no importa nada del clásico ni su registro de paneles.
+        // #857: el panel nuevo de sonidos no importa el comando que lo carga; su registro es propio.
         files: ["src/panelSonidos/**/*.js"],
         rules: {
             "no-restricted-imports": [
@@ -86,16 +86,8 @@ module.exports = [
                 {
                     patterns: [
                         {
-                            group: ["**/paneles/sonido*"],
-                            message: "El panel nuevo no puede importar los paneles clásicos de sonidos (#857).",
-                        },
-                        {
-                            group: ["**/systems/sonidos/panelesVivos", "**/systems/sonidos/panelesVivos.js"],
-                            message: "El panel nuevo tiene su propio registro y no usa panelesVivos (#857).",
-                        },
-                        {
                             group: ["**/commands/voz/sonidos.js", "**/commands/voz/sonidos"],
-                            message: "El panel nuevo no puede importar el comando clásico /sonidos (#857).",
+                            message: "El panel nuevo no puede importar el comando /sonidos (#857).",
                         },
                     ],
                 },
@@ -103,13 +95,7 @@ module.exports = [
             "no-restricted-modules": [
                 "error",
                 {
-                    patterns: [
-                        "**/paneles/sonido*",
-                        "**/systems/sonidos/panelesVivos",
-                        "**/systems/sonidos/panelesVivos.js",
-                        "**/commands/voz/sonidos",
-                        "**/commands/voz/sonidos.js",
-                    ],
+                    patterns: ["**/commands/voz/sonidos", "**/commands/voz/sonidos.js"],
                 },
             ],
         },

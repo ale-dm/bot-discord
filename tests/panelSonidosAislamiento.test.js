@@ -1,4 +1,4 @@
-// 🚧 El panel nuevo de sonidos no puede importar los paneles clásicos ni su registro (#857).
+// 🚧 El panel nuevo de sonidos no puede importar el comando /sonidos ni mencionar la tabla sonido_paneles (#857).
 const fs = require("fs");
 const path = require("path");
 
@@ -18,13 +18,7 @@ function esProhibido(desde, peticion) {
     if (!peticion.startsWith(".")) return false;
     const destino = path.resolve(path.dirname(desde), peticion);
     const rel = path.relative(SRC, destino).replace(/\\/g, "/");
-    return (
-        rel.startsWith("paneles/sonido") ||
-        rel === "commands/voz/sonidos" ||
-        rel === "commands/voz/sonidos.js" ||
-        rel === "systems/sonidos/panelesVivos" ||
-        rel === "systems/sonidos/panelesVivos.js"
-    );
+    return rel === "commands/voz/sonidos" || rel === "commands/voz/sonidos.js";
 }
 
 describe("aislamiento de src/panelSonidos (#857)", () => {
@@ -32,7 +26,7 @@ describe("aislamiento de src/panelSonidos (#857)", () => {
         expect(archivos(RAIZ).length).toBeGreaterThan(0);
     });
 
-    test("ningún require apunta a los paneles clásicos, al comando /sonidos ni a panelesVivos", () => {
+    test("ningún require apunta al comando /sonidos", () => {
         const malos = [];
         for (const archivo of archivos(RAIZ)) {
             const contenido = fs.readFileSync(archivo, "utf8");

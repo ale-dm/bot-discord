@@ -1,7 +1,7 @@
 const db = require("../src/core/db");
 const orden = require("../src/systems/sonidos/orden");
 const sonidos = require("../src/systems/sonidos");
-const { pantallaSonidos } = require("../src/paneles/sonidos");
+const { pantallaPanel } = require("../src/panelSonidos/panel");
 
 const G = "guild-orden";
 const LUNES = Date.parse("2026-12-14T10:00:00Z");
@@ -42,8 +42,17 @@ describe("orden del panel por uso (#640)", () => {
     test("el panel puede usar ese orden, y por defecto va por nombre", () => {
         nuevo("Gol A", 1);
         nuevo("Gol B", 9);
-        const etiquetas = (p) => p.components.flatMap((f) => f.components.map((c) => c.data.label)).filter((l) => l?.startsWith("🔊"));
-        expect(etiquetas(pantallaSonidos(G, 0, { orden: "usados" }))).toEqual(["🔊 Gol B", "🔊 Gol A"]);
-        expect(etiquetas(pantallaSonidos(G, 0))).toEqual(["🔊 Gol A", "🔊 Gol B"]);
+        const etiquetas = (p) => {
+            const j = JSON.parse(JSON.stringify(p, (k, v) => (v && typeof v.toJSON === "function" ? v.toJSON() : v)));
+            const ids = [];
+            const recorrer = (c) => {
+                if (c.custom_id?.startsWith("snd_play_")) ids.push(c.label);
+                for (const h of c.components ?? []) recorrer(h);
+            };
+            recorrer(j);
+            return ids;
+        };
+        expect(etiquetas(pantallaPanel(G, { orden: "usados" }))).toEqual(["🔊 Gol B", "🔊 Gol A"]);
+        expect(etiquetas(pantallaPanel(G, {}))).toEqual(["🔊 Gol A", "🔊 Gol B"]);
     });
 });

@@ -28,7 +28,7 @@ const SECCIONES = {
         texto: [
             "`/tts texto [voz]` — el bot entra en tu canal de voz y lo lee en voz alta.",
             "`/escuchar [usuario]` — el Duende escucha lo que dices en voz y te contesta hablando; sigue la conversación mientras hables.",
-            "`/sonidos` — un tablero de botones con los sonidos del servidor: pulsas uno y el bot entra en tu canal de voz y lo reproduce (varios pueden sonar a la vez). Tiene ⚙️ Opciones, ➕ Otros sonidos (decir una frase o proponer un archivo) y uno al azar. Los sube un admin en `/paneladmin` → 🔊 Sonidos.",
+            "`/sonidos` — el panel de sonidos del servidor: 20 por página, selector de categoría, aleatorio, MyInstants y ⚙️ Opciones (Mi entrada, Favoritos, Escuchar, Decir, YouTube y Proponer archivo). Pulsas uno y el bot lo reproduce en tu canal de voz o en el de `/conectar` (varios pueden sonar a la vez). Los sube un admin en `/paneladmin` → 🔊 Sonidos.",
             "`/conectar [canal]` — el bot se queda **30 minutos** en un canal de voz, para que `/sonidos` suene al momento sin entrar y salir. Sin canal, usa el tuyo; si ya está conectado, lo desconecta. Con `sonido` toca uno al entrar.",
         ],
     },

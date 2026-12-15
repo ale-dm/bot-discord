@@ -3,7 +3,6 @@ const db = require("../src/core/db");
 const guildSettings = require("../src/systems/guildSettings");
 const directo = require("../src/systems/sonidos/directo");
 const myinstants = require("../src/services/myinstants");
-const ui = require("../src/paneles/sonidosMyinstants");
 
 const G = "guild-fuera";
 const descargar = async () => ({ ok: true, datos: Buffer.from("x") });
@@ -74,84 +73,7 @@ describe("soltar y guardar en favoritos", () => {
     });
 });
 
-describe("el panel de MyInstants", () => {
-    const resultados = [{ nombre: "Bruh", archivo: "bruh.mp3" }];
-    const interaccion = (customId, extra = {}) => ({
-        customId,
-        guildId: G,
-        user: { id: "ana", username: "Ana" },
-        member: miembro(),
-        memberPermissions: { has: () => false },
-        message: { id: "m", embeds: [{ title: "🔎 MyInstants" }] },
-        component: { label: "🔊 Bruh" },
-        reply: jest.fn(async () => {}),
-        update: jest.fn(async () => {}),
-        deferUpdate: jest.fn(async () => {}),
-        editReply: jest.fn(async () => {}),
-        followUp: jest.fn(async () => {}),
-        fetchReply: jest.fn(async () => ({ embeds: [{ title: "🔎 MyInstants" }], components: [] })),
-        showModal: jest.fn(async () => {}),
-        ...extra,
-    });
-
-    test("los resultados son botones y la fila de abajo tiene volver, buscar, populares, guardar y parar", () => {
-        const p = ui.pantallaResultados("0||usados", resultados, "Populares");
-        expect(p.components[0].components.map((b) => b.data.custom_id)).toEqual(["sonido_mi_p|bruh.mp3"]);
-        expect(p.components.at(-1).components.map((b) => b.data.custom_id)).toEqual([
-            "sonido_mi_volver|0||usados",
-            "sonido_mi_buscar|0||usados",
-            "sonido_mi_pop|0||usados",
-            "sonido_mi_guardar",
-            "sonido_parar",
-        ]);
-    });
-
-    test("abrirlo enseña los populares en el mismo mensaje", async () => {
-        const i = interaccion("sonido_mi_abrir|0||usados");
-        await ui.manejar(i, { populares: async () => ({ ok: true, resultados }) });
-        expect(i.deferUpdate).toHaveBeenCalled();
-        expect(i.editReply.mock.calls[0][0].embeds[0].data.title).toBe("🔎 MyInstants · «populares» · busca Ana");
-        expect(i.reply).not.toHaveBeenCalled();
-    });
-
-    test("pulsar uno suena sin mensaje; con los de fuera apagados, lo dice", async () => {
-        const reproducirArchivo = sonar();
-        const i = interaccion("sonido_mi_p|bruh.mp3");
-        await ui.manejar(i, { descargar, nivelar, reproducirArchivo });
-        expect(reproducirArchivo).toHaveBeenCalled();
-        expect(i.reply).not.toHaveBeenCalled();
-        guildSettings.setSetting(G, "sonidos.directo_apagado", true);
-        const otro = interaccion("sonido_mi_p|bruh.mp3");
-        await ui.manejar(otro, { descargar, nivelar, reproducirArchivo });
-        expect(otro.reply.mock.calls[0][0].content).toMatch(/desactivado/);
-    });
-
-    const muchos = (n) => Array.from({ length: n }, (_, i) => ({ nombre: `S${i}`, archivo: `s${i}.mp3` }));
-    const ids = (p) => p.components.flatMap((f) => f.components.map((b) => b.data.custom_id));
-
-    test("hasta 20 salen todos; con más, el último hueco pasa de página y al final vuelve a la primera", () => {
-        const pocos = ui.pantallaResultados("0||usados", muchos(20), "Populares");
-        expect(ids(pocos)).toContain("sonido_mi_p|s19.mp3");
-        expect(ids(pocos).some((id) => id.startsWith("sonido_mi_pag|"))).toBe(false);
-        const primera = ui.pantallaResultados("0||usados", muchos(21), "Populares");
-        expect(primera.components).toHaveLength(5);
-        expect(ids(primera)).not.toContain("sonido_mi_p|s19.mp3");
-        expect(primera.components[3].components.at(-1).data.custom_id).toBe("sonido_mi_pag|1|0||usados|");
-        const segunda = ui.pantallaResultados("0||usados", muchos(21), "Populares", { pagina: 1 });
-        expect(ids(segunda)).toContain("sonido_mi_p|s20.mp3");
-        expect(ids(segunda)).toContain("sonido_mi_pag|0|0||usados|");
-    });
-
-    test("pasar de página conserva la búsqueda y la vista a la que volver", async () => {
-        const buscar = jest.fn(async () => ({ ok: true, resultados: muchos(50) }));
-        const i = interaccion("sonido_mi_pag|1|0||usados|a|b");
-        await ui.manejar(i, { buscar });
-        expect(buscar).toHaveBeenCalledWith("a|b", 39);
-        const pintado = i.editReply.mock.calls[0][0];
-        expect(ids(pintado)).toContain("sonido_mi_pag|2|0||usados|a|b");
-        expect(ids(pintado)).toContain("sonido_mi_volver|0||usados");
-    });
-
+describe("búsqueda en MyInstants", () => {
     test("junta las páginas de MyInstants que hagan falta y para en el 404", async () => {
         const html = (a) =>
             `onclick="play('/media/sounds/${a}.mp3', 'x')"></button><a href="#" class="instant-link link-secondary">${a}</a>`;
