@@ -1253,3 +1253,12 @@ actualizar el `.env` de Portainer.
       silenciarse), en `/perfil` → 👤 Perfil la línea 🎙️ Voz dice «X,X h · Y,Y h este mes» y el total sigue subiendo como antes.
 - [ ] Como la tabla empieza ahora, durante el primer mes aparece «(desde el DD/MM)»; al mes siguiente, si el registro empieza
       el día 1, ya no aparece.
+
+## T-67 Probar en Discord el resumen mensual de actividad (#697)
+
+- [ ] Con la migración 111 aplicada, el día 1 desde las 10:00 (o al arrancar ese día) cada persona con actividad el mes
+      anterior recibe un DM privado con mensajes, XP, voz y logros; nadie más lo ve y no se repite al volver a ejecutarlo.
+- [ ] El DM no llega a quien no tuvo actividad en el mes; un mes con mensajes/XP/voz/logros concretos cuadra con los números
+      esperados.
+- [ ] En `/avisos` aparece 📅 **Resumen mensual** en el desplegable; apagado (o con no molestar), el DM no llega; encendido
+      otra vez, sí en el siguiente mes.

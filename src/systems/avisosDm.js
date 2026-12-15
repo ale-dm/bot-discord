@@ -45,6 +45,12 @@ const TIPOS = [
     },
     { id: "alerta_cuota", emoji: "🔔", nombre: "Alertas de cuota", detalle: "Cuando la cuota que vigilas llega al valor que pusiste" },
     { id: "wrapped", emoji: "🎞️", nombre: "Wrapped mensual", detalle: "Tu resumen de Plex del mes, el día 1" },
+    {
+        id: "resumen_mensual",
+        emoji: "📅",
+        nombre: "Resumen mensual",
+        detalle: "Tus mensajes, XP, voz y logros del mes, el día 1",
+    },
     { id: "plex_series", emoji: "📺", nombre: "Series seguidas", detalle: "Episodios nuevos de las series que sigues" },
     { id: "plex_quiero_ver", emoji: "🍿", nombre: "Quiero ver", detalle: "Cuando llega a Plex algo de tu lista" },
     {
