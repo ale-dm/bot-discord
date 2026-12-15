@@ -1176,3 +1176,15 @@ actualizar el `.env` de Portainer.
       (por ejemplo «Bebé»): el texto lo conserva y el adjunto se llama `Bebe.mp3`.
 - [ ] Un id desconocido de estas pantallas o sin servidor responde en privado «Este panel es antiguo. Abre /sonidos2 de nuevo.»
       sin romper nada; los botones públicos de `/sonidos` clásico siguen igual.
+
+## T-61 Probar en Discord /sonidos como panel nuevo y la retirada del clásico (#891)
+
+- [ ] Un miembro no administrador ve y ejecuta `/sonidos`; responde el panel nuevo V2 (sin errores de componentes) y `/sonidos2`
+      ya no aparece entre los comandos.
+- [ ] El botón «🔊 Sonidos» de `/conectar` (también el de un mensaje de `/conectar` viejo) publica el panel nuevo en ese canal.
+- [ ] Un botón de un panel clásico viejo (`sonido_fila`, `sonido_menu`, `sonido_pagina_…`, `sonido_vol_…`, etc.) o un modal
+      `sonido_modal_*` responde en privado «Este panel es antiguo. Abre /sonidos de nuevo.» y nunca «la interacción ha fallado».
+- [ ] `sonido_play_<id>` de un panel clásico viejo suena con las reglas del panel nuevo (roles, silencio, mezcla y XP); si el
+      sonido ya no existe avisa en privado.
+- [ ] Al reiniciar el bot, el panel clásico del canal registrado en `sonido_paneles` desaparece, no se publica nada nuevo y un
+      segundo reinicio no falla ni cambia nada.

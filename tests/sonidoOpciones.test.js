@@ -9,7 +9,7 @@ const entrada = require("../src/systems/sonidos/entrada");
 const favoritos = require("../src/systems/sonidos/favoritos");
 const sonidoPaneles = require("../src/paneles/sonidoPaneles");
 const opciones = require("../src/paneles/sonidosOpciones");
-const sonidosCmd = require("../src/commands/voz/sonidos");
+const sonidosCmd = require("../src/legacy/voz/sonidos");
 
 const G = "g-opciones";
 const CANAL = "c1";

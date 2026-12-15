@@ -1,5 +1,5 @@
 const sonidos = require("../src/systems/sonidos");
-const sonidosCmd = require("../src/commands/voz/sonidos");
+const sonidosCmd = require("../src/legacy/voz/sonidos");
 
 const G = "guild-parar";
 

@@ -2,6 +2,25 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-15 (🔊 /sonidos pasa a ser el panel nuevo y /sonidos2 desaparece, #891)
+
+- **BREAKING CHANGE**: `/sonidos2` deja de existir y `/sonidos` pasa a abrir el panel público nuevo en Components V2 para
+  cualquier miembro (sin permiso de administrador, con la ACL de `sonidos` y la descripción del panel).
+- **Botones clásicos (`sonido_*`) en paneles ya publicados**: `sonido_play_<id>` sigue sonando con la lógica del panel nuevo
+  (roles, silencio, mezcla y XP); `sonido_publicar` (el botón «🔊 Sonidos» de `/conectar`, también en mensajes ya publicados)
+  publica el panel nuevo en ese canal; cualquier otro id clásico o modal `sonido_modal_*` responde en privado «Este panel es
+  antiguo. Abre /sonidos de nuevo.» sin fallar.
+- **Panel clásico al arrancar**: `src/app/panelesSonidosAntiguos.js` retira los mensajes registrados en `sonido_paneles` sin
+  publicar nada nuevo; olvida la fila si el borrado va bien o el error es permanente (10003, 10008, 50001, 50013) y la conserva
+  si el fallo es pasajero para reintentar en el siguiente arranque. Es temporal hasta que se elimine la tabla.
+- **Textos y arranque**: el aviso del panel nuevo y `PANEL_YA_NO` dicen `/sonidos`; desaparece «(en pruebas)». `index.js` ya no
+  conecta el repintado clásico y cablea el retiro temporal con `runJob`. El código clásico del comando queda en
+  `src/legacy/voz/sonidos.js` fuera de `src/commands` hasta borrarlo en #892; `src/paneles/sonido*` y `panelesVivos.js` siguen
+  sin borrarse en este PR.
+- Tests nuevos/adaptados de comando público, catálogo de ids de #832, router real, `sonido_publicar` y retiro al arrancar; los
+  tests solo del comando clásico apuntan temporalmente a `src/legacy/voz/sonidos.js` y se borrarán en #892.
+- Sin migración nueva: la tabla `sonido_paneles` y las migraciones 105 y 109 quedan intactas. `npm run check` en verde.
+
 ## 2026-12-15 (🚪 Mi entrada, ⭐ Favoritos y 👂 Escuchar en privado en el panel nuevo, #861)
 
 - **Tuyo en dos filas**: ⚙️ Opciones estrena `snd_op_entrada` («🚪 Mi entrada»), `snd_op_fav` («⭐ Favoritos») y `snd_op_oir`

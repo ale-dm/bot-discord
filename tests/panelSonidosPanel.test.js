@@ -45,7 +45,7 @@ describe("pantallaPanel (#858)", () => {
         expect(p).not.toHaveProperty("content");
         expect(p).not.toHaveProperty("embeds");
         expect(json(p).components[0]).toMatchObject({ type: 17, accent_color: COLOR_AZUL });
-        expect(PANEL_ANTIGUO).toContain("/sonidos2");
+        expect(PANEL_ANTIGUO).toContain("/sonidos");
     });
 
     test("cabecera con canal y volumen, pie y fila fija; sin sonidos lo dice y no hay página", () => {

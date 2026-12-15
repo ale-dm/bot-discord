@@ -6,7 +6,7 @@ const POR_PAGINA = 20;
 const NUEVO_MS = 36 * 60 * 60 * 1000;
 const PREFIJO = "snd_";
 const TODAS = "*";
-const PANEL_ANTIGUO = "Este panel es antiguo. Abre /sonidos2 de nuevo.";
+const PANEL_ANTIGUO = "Este panel es antiguo. Abre /sonidos de nuevo.";
 const VISTA_POR_DEFECTO = { pagina: 0, categoria: "", orden: "nombre" };
 
 // El orden del panel: texto = dónde estás; boton = a dónde lleva el botón (desde el orden actual).

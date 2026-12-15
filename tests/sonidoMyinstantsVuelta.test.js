@@ -6,7 +6,7 @@ const registro = require("../src/systems/sonidos/panelesVivos");
 const directo = require("../src/systems/sonidos/directo");
 const sonidoPaneles = require("../src/paneles/sonidoPaneles");
 const ui = require("../src/paneles/sonidosMyinstants");
-const cmd = require("../src/commands/voz/sonidos");
+const cmd = require("../src/legacy/voz/sonidos");
 const { pantallaSonidos } = require("../src/paneles/sonidos");
 
 const G = "g-myinstants-vuelta";

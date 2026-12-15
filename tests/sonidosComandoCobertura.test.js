@@ -3,7 +3,7 @@
 // Los sonidos se guardan en la BD en memoria; systems/sonidos.reproducir se sustituye, porque no hay voz real.
 const db = require("../src/core/db");
 const sonidos = require("../src/systems/sonidos");
-const sonidosCmd = require("../src/commands/voz/sonidos");
+const sonidosCmd = require("../src/legacy/voz/sonidos");
 
 const G = "g-sonidos-cmd";
 const EFIMERO = 64;
