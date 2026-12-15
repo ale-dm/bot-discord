@@ -166,10 +166,19 @@ mano al final: lo hacen un script, un check del CI y una Action.
 
 - Versión `vMAJOR.MINOR.PATCH`. La propone `npm run release:proponer` según los títulos de los commits desde el último tag
   (por eso importa escribirlos bien, ver «Mensajes de commit» en [Flujo del día a día](#flujo-del-día-a-día)):
-  - **MAJOR**: algún título con `!` tras el tipo (`feat(db)!: …`) o `BREAKING CHANGE`, es decir, algo que rompe datos o
-    configuración (migración que no se puede deshacer, variable nueva obligatoria).
-  - **MINOR**: hay algún `feat`.
-  - **PATCH**: solo `fix`, `docs`, `test`, `chore`, `refactor` y similares.
+  - **MAJOR (X)**: algo que rompe datos, configuración o lo que la gente usa. Es:
+    - una migración que borra, vacía o renombra datos sin copia (`DROP TABLE`, `DROP COLUMN`, `DELETE FROM` sin `WHERE`,
+      `RENAME`): el script la detecta solo y lo avisa. Si reconstruye una tabla con seguridad, se marca con
+      `// release: compatible` en la migración;
+    - una variable de entorno obligatoria nueva, sin valor por defecto;
+    - subir la versión mínima de Node o cambiar el `FROM` del `Dockerfile`;
+    - quitar o renombrar un comando o un botón que se usa;
+    - o un hito de producto que se decide, forzado con `npm run release:aplicar -- 2.0.0`.
+
+    Lo que el script no puede ver (variables, Node, comandos) se marca con `!` tras el tipo del commit
+    (`feat(db)!: …`) o `BREAKING CHANGE` en el título.
+  - **MINOR (Y)**: funcionalidad nueva compatible, es decir, hay algún `feat`.
+  - **PATCH (Z)**: solo `fix`, `docs`, `test`, `chore`, `refactor` y similares.
   - Quien prepara la release puede poner otra con `npm run release:aplicar -- 1.12.0`.
 - **Antes del PR a `main`**, un PR pequeño a `developer` sube la versión (rama `chore/release-vX.Y.Z`, título
   `chore(release): vX.Y.Z`): `npm run release:aplicar` escribe la versión en `package.json` y `package-lock.json`.

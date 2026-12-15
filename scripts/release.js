@@ -41,11 +41,23 @@ function tipoDe(titulo) {
     return { tipo: m ? m[1].toLowerCase() : "otro", rompe: Boolean(m?.[2]) || /BREAKING CHANGE/.test(titulo) };
 }
 
-/** `major` si algo rompe datos o configuración, `minor` si hay un `feat`, `patch` si no, y null sin commits. */
-function nivelDe(titulos) {
-    if (!titulos.length) return null;
+/**
+ * Por qué una migración parece destructiva (borra, vacía o renombra datos sin copia), o null si no lo parece. Una migración que
+ * reconstruye una tabla con seguridad se marca con `// release: compatible` y no cuenta.
+ */
+function migracionDestructiva(sql) {
+    if (/release:\s*compatible/i.test(sql)) return null;
+    if (/\bDROP\s+(TABLE|COLUMN)\b/i.test(sql)) return "DROP TABLE o DROP COLUMN";
+    if (/\bRENAME\b/i.test(sql)) return "RENAME";
+    if (/\bDELETE\s+FROM\s+[\w"`.]+\s*(?:;|["'`)]|$)/im.test(sql)) return "DELETE FROM sin WHERE";
+    return null;
+}
+
+/** `major` si algo rompe datos o configuración (un `!` o una migración destructiva), `minor` si hay un `feat`, `patch` si no. */
+function nivelDe(titulos, destructivas = []) {
+    if (!titulos.length && !destructivas.length) return null;
     const tipos = titulos.map(tipoDe);
-    if (tipos.some((t) => t.rompe)) return "major";
+    if (destructivas.length || tipos.some((t) => t.rompe)) return "major";
     return tipos.some((t) => t.tipo === "feat") ? "minor" : "patch";
 }
 
@@ -57,8 +69,8 @@ function subir(actual, nivel) {
 }
 
 /** La versión que toca: el último tag subido el nivel que piden los commits, o null si no hay commits nuevos. */
-function siguienteVersion(ultimo, titulos) {
-    const nivel = nivelDe(titulos);
+function siguienteVersion(ultimo, titulos, destructivas = []) {
+    const nivel = nivelDe(titulos, destructivas);
     return nivel ? { nivel, version: subir(ultimo ?? "0.0.0", nivel) } : null;
 }
 
@@ -127,16 +139,25 @@ function escribirVersion(version) {
     }
 }
 
-/** Lo que propone el script: el último tag, los commits desde él y la versión que toca. */
+/** Las migraciones añadidas desde el último tag que parecen destructivas: [{ archivo, motivo }]. */
+function migracionesDestructivas(tag, ref) {
+    if (!tag) return [];
+    const nuevas = git("diff", "--name-only", "--diff-filter=A", tag, ref, "--", "src/core/migrations").split("\n").filter(Boolean);
+    return nuevas.map((archivo) => ({ archivo, motivo: migracionDestructiva(git("show", `${ref}:${archivo}`)) })).filter((m) => m.motivo);
+}
+
+/** Lo que propone el script: el último tag, los commits y las migraciones destructivas desde él, y la versión que toca. */
 function proponer(ref = "HEAD") {
     const ultimo = ultimoTag(tagsDelRepo());
     const titulos = titulosDesde(ultimo, ref);
+    const destructivas = migracionesDestructivas(ultimo, ref);
     return {
         actual: leerJson("package.json").version,
         ultimo,
         commits: titulos.length,
         titulos,
-        siguiente: siguienteVersion(ultimo, titulos),
+        destructivas,
+        siguiente: siguienteVersion(ultimo, titulos, destructivas),
     };
 }
 
@@ -144,6 +165,7 @@ const comandos = {
     proponer([ref]) {
         const p = proponer(ref);
         console.log(`package.json: ${p.actual}\núltimo tag:   ${p.ultimo ?? "ninguno"}\ncommits desde: ${p.commits}`);
+        for (const m of p.destructivas) console.log(`⚠️  migración destructiva: ${m.archivo} (${m.motivo}); sube MAJOR`);
         console.log(
             p.siguiente ? `toca:          ${p.siguiente.version} (${p.siguiente.nivel})` : "toca:          nada, no hay commits nuevos",
         );
@@ -186,6 +208,7 @@ if (require.main === module) {
 }
 
 module.exports = {
+    migracionDestructiva,
     leerVersion,
     comparar,
     ultimoTag,

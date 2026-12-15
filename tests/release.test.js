@@ -1,5 +1,6 @@
 // 🏷️ Versiones y releases (#835): la versión que toca según los commits, las notas y lo que se le exige a un PR a main.
 const {
+    migracionDestructiva,
     leerVersion,
     comparar,
     ultimoTag,
@@ -49,6 +50,16 @@ describe("qué versión toca", () => {
         expect(nivelDe([])).toBeNull();
     });
 
+    test("una migración destructiva sube MAJOR aunque los commits sean un fix, y sin commits tampoco se queda en nada", () => {
+        expect(nivelDe(["fix: a"], [{ archivo: "070_x.js", motivo: "RENAME" }])).toBe("major");
+        expect(nivelDe([], [{ archivo: "070_x.js", motivo: "RENAME" }])).toBe("major");
+        expect(nivelDe(["feat: x"], [])).toBe("minor");
+        expect(siguienteVersion("v1.10.0", ["fix: a"], [{ archivo: "070_x.js", motivo: "RENAME" }])).toEqual({
+            nivel: "major",
+            version: "2.0.0",
+        });
+    });
+
     test("sube desde el último tag y reinicia lo de la derecha", () => {
         expect(subir("1.10.3", "major")).toBe("2.0.0");
         expect(subir("1.10.3", "minor")).toBe("1.11.0");
@@ -56,6 +67,23 @@ describe("qué versión toca", () => {
         expect(siguienteVersion("v1.10.0", ["feat: x"])).toEqual({ nivel: "minor", version: "1.11.0" });
         expect(siguienteVersion(null, ["fix: x"])).toEqual({ nivel: "patch", version: "0.0.1" });
         expect(siguienteVersion("v1.0.0", [])).toBeNull();
+    });
+});
+
+describe("migraciones destructivas", () => {
+    test("detecta borrar tablas o columnas, renombrar y vaciar una tabla", () => {
+        expect(migracionDestructiva("DROP TABLE viejo;")).toMatch(/DROP/);
+        expect(migracionDestructiva("ALTER TABLE a DROP COLUMN b")).toMatch(/DROP/);
+        expect(migracionDestructiva("ALTER TABLE a RENAME TO b")).toBe("RENAME");
+        expect(migracionDestructiva("db.exec(`DELETE FROM logros`)")).toMatch(/DELETE/);
+        expect(migracionDestructiva("DELETE FROM logros;")).toMatch(/DELETE/);
+    });
+
+    test("no cuenta lo que añade o limpia con WHERE, ni lo marcado como compatible", () => {
+        expect(migracionDestructiva("CREATE TABLE a (id INTEGER)")).toBeNull();
+        expect(migracionDestructiva("ALTER TABLE a ADD COLUMN b TEXT")).toBeNull();
+        expect(migracionDestructiva("DELETE FROM logros WHERE dia < 1")).toBeNull();
+        expect(migracionDestructiva("// release: compatible\nDROP TABLE tmp; ALTER TABLE n RENAME TO a;")).toBeNull();
     });
 });
 
