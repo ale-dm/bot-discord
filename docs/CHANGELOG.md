@@ -2,6 +2,20 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-16 (📅 Resumen mensual de actividad por DM, #697)
+
+- 🗄️ **Migración 111 (`111_resumen_mensual`)**: añade `xp_diaria.mensajes` (0 en lo antiguo) y la tabla
+  `resumen_mensual_enviados`. `xp_diaria` conserva ahora **dos meses** de días (62 días) para dar el mes anterior completo.
+- 💬 `handleMessageXp` marca el mensaje como válido (`addXp` con `mensaje: true`) y `diaria.sumar` suma XP y mensajes en una
+  sola escritura por día de Madrid; `systems/resumenMensual.js` calcula del mes anterior los mensajes, la XP, los segundos
+  de voz y los logros completados de cada persona.
+- 📅 El adaptador `discord/envios/resumenMensual.js` manda el día 1 desde las 10:00 (Madrid) un DM privado a quien tuvo
+  actividad, una sola vez por persona y mes, respetando `/avisos` (nuevo tipo `resumen_mensual`, «Resumen mensual»). Tarea
+  programada cada hora y al arrancar (nueva en `app/tareasMensual.js`, que agrupa también Plex Wrapped y recuerdos).
+- **Tests**: nuevo `tests/resumenMensual.test.js`; ajustes en `nivelesFase6.test.js` (retención de dos meses) y
+  `tareasProgramadas.test.js` (48 tareas de cron).
+- **Migración 111**. `npm run check` en verde.
+
 ## 2026-12-16 (🎙️ Horas de voz del mes en /perfil, #686)
 
 - 🗄️ **Migración 110 (`xp_voz_diaria`)**: tabla de segundos en voz por persona y día (hora de Madrid) con su índice. Se

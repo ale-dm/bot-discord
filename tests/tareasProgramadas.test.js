@@ -51,6 +51,7 @@ for (const ruta of [
     "../src/discord/envios/apuestas",
     "../src/discord/envios/logros",
     "../src/discord/envios/plexWrapped",
+    "../src/discord/envios/resumenMensual",
     "../src/discord/envios/recuerdos",
     "../src/discord/envios/resumenAdmin",
     "../src/discord/envios/destacado",
@@ -80,8 +81,8 @@ test("al ejecutarse, cada tarea hace su trabajo sin errores", async () => {
 
 const horarios = () => cron.schedule.mock.calls.map(([expr, , opts]) => ({ expr, timezone: opts?.timezone }));
 
-test("se programan 47 tareas de cron, una por cada trabajo del bot", () => {
-    expect(cron.schedule).toHaveBeenCalledTimes(47);
+test("se programan 48 tareas de cron, una por cada trabajo del bot", () => {
+    expect(cron.schedule).toHaveBeenCalledTimes(48);
 });
 
 test("las tareas que dependen de la hora de Madrid llevan esa zona", () => {

@@ -49,12 +49,17 @@ async function addXp(guild, member, amount, opciones = {}) {
     if (streak.incremented) await achievements.applyEvent(guild, userId, "streak_days", streak.streakDias);
 
     const dia = madridDateStr();
+    const esMensaje = Boolean(opciones.mensaje) && !opciones.manual;
     let gain = calcularGanancia(guildId, amount, streak, opciones.multiplicadorCanal ?? 1);
     if (!opciones.manual) gain = recortarAlTope(guildId, userId, gain, dia);
     // Qué ha cambiado (subida de nivel, racha que se continúa): el adaptador de Discord lo pinta (src/discord/envios/xp).
     const efectos = { subidaNivel: null, rachaActiva: null };
     const resultado = { gain, oldLevel, streak_dias: streak.streakDias, streakDias: streak.streakDias, eventos: efectos };
-    if (gain <= 0) return { ...user, ...resultado };
+    if (gain <= 0) {
+        // Aunque el tope diario deje la XP a 0, el mensaje cuenta para el resumen mensual (#697).
+        if (esMensaje) diaria.sumar(guildId, userId, dia, 0, 1);
+        return { ...user, ...resultado };
+    }
 
     user.xp += gain;
     user.xp_total += gain;
@@ -74,7 +79,8 @@ async function addXp(guild, member, amount, opciones = {}) {
 
     await achievements.applyEvent(guild, userId, "xp_gain", gain);
     await achievements.applyEvent(guild, userId, "xp_level", user.nivel);
-    if (!opciones.manual) await achievements.applyEvent(guild, userId, "xp_dia", diaria.sumar(guildId, userId, dia, gain));
+    if (!opciones.manual)
+        await achievements.applyEvent(guild, userId, "xp_dia", diaria.sumar(guildId, userId, dia, gain, esMensaje ? 1 : 0));
 
     if (user.nivel > oldLevel) {
         await registrarSubida(guild, guildId, userId, oldLevel, user.nivel);

@@ -435,6 +435,13 @@ general de `/sonidos` pasa a guardarse en `guild_settings` sin migración (se co
 La tabla `xp_voz_diaria` y su índice se crean solos. Las horas de voz por día empiezan a contarse en el despliegue: el
 pasado no se puede recuperar, y `/perfil` indica «desde el DD/MM» mientras el mes esté a medias. No hay variables nuevas.
 
+### Resumen mensual de actividad (migración 111, 2026-12-16)
+
+Añade `xp_diaria.mensajes` (los días anteriores quedan a 0) y la tabla `resumen_mensual_enviados`. Los mensajes por día y
+el resumen por DM empiezan a contarse en este despliegue; el primer mes puede salir incompleto porque antes no se
+guardaban los mensajes ni se conservaba la XP diaria más de dos semanas. `xp_diaria` pasa a guardar dos meses. No hay
+variables nuevas.
+
 ## Probar la imagen en local
 
     docker compose -f deploy/docker-compose.local.yml up --build

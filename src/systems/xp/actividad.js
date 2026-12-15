@@ -81,7 +81,7 @@ async function handleMessageXp(message) {
     registrarMensaje(guildId, message.author.id, now);
 
     const autor = member || { id: message.author.id };
-    const resultado = await addXp(message.guild, autor, gain, { multiplicadorCanal: multiplicadorDelCanal });
+    const resultado = await addXp(message.guild, autor, gain, { multiplicadorCanal: multiplicadorDelCanal, mensaje: true });
     await achievements.applyEvent(message.guild, message.author.id, "message_count", 1);
     pase.registrarSeguro(guildId, message.author.id, "mensaje");
     return { guild: message.guild, member: autor, resultado };
