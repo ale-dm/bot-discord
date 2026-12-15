@@ -11,7 +11,18 @@ const nivelar = async (d) => d;
 const sonar = () => jest.fn(async (g, c, voz, deps) => (deps.alEmpezar?.(), { ok: true }));
 const miembro = (roles = []) => ({ roles: { cache: new Set(roles) }, permissions: { has: () => false } });
 
+let cacheDir;
+beforeAll(() => {
+    cacheDir = require("fs").mkdtempSync(require("path").join(require("os").tmpdir(), "mi-cache-"));
+    directo._usarCache(cacheDir);
+});
+afterAll(() => {
+    directo._limpiarCache();
+    directo._usarCache(null);
+});
+
 beforeEach(() => {
+    directo._limpiarCache();
     db.prepare("DELETE FROM sonido_favoritos_fuera").run();
     guildSettings.setManySettings(G, { "sonidos.directo_apagado": false, "sonidos.directo_roles": "" });
 });
@@ -151,5 +162,58 @@ describe("el panel de MyInstants", () => {
         const r = await myinstants.buscar("x", 10, fetchFn);
         expect(r.resultados.map((s) => s.archivo)).toEqual(["p1.mp3", "p2.mp3"]);
         expect(fetchFn).toHaveBeenCalledTimes(3);
+    });
+});
+
+describe("la caché de MyInstants (#864)", () => {
+    const fs = require("fs");
+    const path = require("path");
+    const { DATA_DIR } = require("../src/core/paths");
+    const dir = () => cacheDir;
+    const dirDatos = () => path.join(DATA_DIR, "cache", "myinstants");
+    const preparar = (archivo, extra = {}) => directo.preparar(archivo, { descargar, nivelar, ...extra });
+
+    test("vive en la carpeta de datos, no deja ficheros temporales y enCache pasa a verdadero", async () => {
+        directo._usarCache(null);
+        directo._limpiarCache();
+        try {
+            expect(directo.enCache("c1.mp3")).toBe(false);
+            const r = await preparar("c1.mp3");
+            expect(r.ruta).toBe(path.join(dirDatos(), "c1.mp3.mp3"));
+            expect(directo.enCache("c1.mp3")).toBe(true);
+            expect(fs.readdirSync(dirDatos()).filter((f) => f.endsWith(".tmp"))).toEqual([]);
+        } finally {
+            directo._limpiarCache();
+            directo._usarCache(cacheDir);
+        }
+    });
+
+    test("un nombre que no es de MyInstants nunca está en caché", () => {
+        for (const malo of ["../x.mp3", "a/b.mp3", "x.exe", ""]) expect(directo.enCache(malo)).toBe(false);
+    });
+
+    test("un fichero vacío no cuenta y se vuelve a descargar", async () => {
+        await preparar("c2.mp3");
+        fs.writeFileSync(path.join(dir(), "c2.mp3.mp3"), "");
+        expect(directo.enCache("c2.mp3")).toBe(false);
+        const bajar = jest.fn(descargar);
+        await preparar("c2.mp3", { descargar: bajar });
+        expect(bajar).toHaveBeenCalledTimes(1);
+        expect(directo.enCache("c2.mp3")).toBe(true);
+    });
+
+    test("la segunda vez no se descarga, y al pasar del tope se borran los más viejos", async () => {
+        const bajar = jest.fn(descargar);
+        for (let i = 0; i < directo.MAX_EN_CACHE; i++) await preparar(`v${i}.mp3`, { descargar: bajar });
+        for (let i = 0; i < directo.MAX_EN_CACHE; i++) {
+            const antiguo = new Date(Date.now() - (directo.MAX_EN_CACHE - i) * 60000);
+            fs.utimesSync(path.join(dir(), `v${i}.mp3.mp3`), antiguo, antiguo);
+        }
+        await preparar("v0.mp3", { descargar: bajar });
+        expect(bajar).toHaveBeenCalledTimes(directo.MAX_EN_CACHE);
+        await preparar("nuevo.mp3", { descargar: bajar });
+        expect(fs.readdirSync(dir()).filter((f) => f.endsWith(".mp3")).length).toBe(directo.MAX_EN_CACHE);
+        expect(directo.enCache("nuevo.mp3")).toBe(true);
+        expect(directo.enCache("v0.mp3")).toBe(false);
     });
 });
