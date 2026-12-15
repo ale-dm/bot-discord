@@ -2,6 +2,14 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-15 (🏷️ Skill `release` para los agentes, #843)
+
+- Nueva skill `.claude/skills/release/SKILL.md`: condiciones previas, sincronización de `main` en `developer`, propuesta de
+  versión, rama `chore/release-vX.Y.Z`, PR a `main` (título y cuerpo), parada para que lo mergee una persona, verificación
+  del tag y la Release, y qué hacer si falla la Action.
+- `AGENTS.md`, `desarrollador.md`, `git-pr` y `CONTRIBUTING.md` la enlazan: el agente abre el PR a `main`, una persona lo
+  mergea. Sin migración ni variables nuevas.
+
 ## 2026-12-15 (🧓 Los paneles ya publicados de /sonidos siguen funcionando, #832)
 
 - Los botones de paneles antiguos (`sonido_fila`, `sonido_orden`, `sonido_ranking`, `sonido_opciones`, `sonido_top`,

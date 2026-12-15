@@ -190,6 +190,10 @@ mano al final: lo hacen un script, un check del CI y una Action.
 - El [CHANGELOG](docs/CHANGELOG.md) sigue por fechas; las notas de una release son sus commits, no ese fichero.
 - Ya no se usa un milestone por release.
 - Para ver qué tocaría sin crear nada: `npm run release:proponer`; las notas, con `npm run release:notas -- 1.12.0`.
+- El procedimiento paso a paso para los agentes está en la skill `release` (`.claude/skills/release/SKILL.md`): un agente prepara
+  la versión y **abre** el PR `developer → main`; **lo mergea una persona** con merge commit. Subir a `main` no despliega el bot.
+- Tras cada release, `main` queda con un merge commit que `developer` no tiene; como la protección exige la rama al día, la
+  siguiente release empieza sincronizando `main` en `developer` (PR `chore/sincroniza-main`, con merge commit).
 
 ## Quién aporta qué
 
