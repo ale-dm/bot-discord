@@ -40,7 +40,7 @@ Cuando te digan en qué se va a trabajar, **antes de leer código o proponer nad
 | tests | `estandar-tests` |
 | Docker, despliegue, variables de entorno | `despliegue-docker` |
 | documentación | `docs-proyecto` |
-| rama, commit, PR | `git-pr` |
+| rama, commit, PR, release, versión, tag | `git-pr` |
 
 ## Skills del proyecto y enrutado
 

@@ -26,6 +26,13 @@ Resumen operativo de `CONTRIBUTING.md`; si hay duda, manda ese fichero.
 - Merge `feature/fix/refactor → developer`: **Squash and merge**, y solo con el check `test` en verde. Después cierra el issue a mano (GitHub no lo cierra al mergear en `developer`) y borra la rama.
 - `developer → main`: **Merge commit**, nunca squash, y nunca lo mergea un agente.
 
+## Releases (#835)
+
+- Cada PR `developer → main` es una release. El título de los commits manda: `feat` sube MINOR, `fix`/`docs`/`test`/`chore`/`refactor` PATCH y un `!` tras el tipo (`feat(db)!:`) o `BREAKING CHANGE`, MAJOR. Escríbelos bien.
+- Antes de pedir el PR a `main`: `npm run release:proponer` para ver la versión que toca; si hay que subirla, rama `chore/release-vX.Y.Z` desde `developer`, `npm run release:aplicar` (o `-- X.Y.Z` para fijarla), `npm run check` y PR a `developer` titulado `chore(release): vX.Y.Z`.
+- Un PR a `main` que no sube la versión falla el CI. El tag y la Release los crea solo la Action al mergear: no los crees a mano ni hagas `git tag`.
+- Nunca mergees tú el PR `developer → main`.
+
 ## Prohibido sin permiso explícito
 
 `git push` (pide confirmación), `git reset --hard`, `git clean`, `git push --force`, `git branch -D` de ramas ajenas y cualquier cambio en la protección de ramas.

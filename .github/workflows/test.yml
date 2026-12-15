@@ -11,9 +11,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # los tags, para comprobar la versión de un PR a main
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
           cache: "npm"
       - run: npm ci
       - run: npm run check
+      - name: La versión sube en los PR a main (#835)
+        if: github.base_ref == 'main'
+        run: npm run release:verificar
