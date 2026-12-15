@@ -1,7 +1,6 @@
 const db = require("../src/core/db");
 const entrada = require("../src/systems/sonidos/entrada");
 const sonidos = require("../src/systems/sonidos");
-const { pantallaEntrada } = require("../src/paneles/sonidosExtras");
 
 const G = "guild-entrada";
 const CANAL = { id: "canal-1" };
@@ -54,11 +53,11 @@ test("salir y volver a entrar no lo repite hasta que pasa el cooldown", async ()
     expect(d.reproducir).toHaveBeenCalledTimes(2);
 });
 
-test("un sonido con roles que no tiene no suena ni se le ofrece", async () => {
+test("un sonido con roles que no tiene no suena", async () => {
     db.prepare("INSERT INTO sonido_roles (sonidoId, roleId) VALUES (?, 'r1')").run(sonidoId);
     const d = deps();
     expect(await entrada.alEntrar(estado(null), estado(CANAL.id), d)).toBe(false);
-    expect(pantallaEntrada(G, miembro).components).toEqual([]);
+    expect(d.reproducir).not.toHaveBeenCalled();
 });
 
 test("quitarlo, o borrar el sonido, deja a la persona sin entrada", () => {

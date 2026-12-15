@@ -11,7 +11,6 @@ const myinstants = require("../src/services/myinstants");
 const importar = require("../src/systems/sonidos/importar");
 const propuestas = require("../src/systems/sonidos/propuestas");
 const sonidos = require("../src/systems/sonidos");
-const ui = require("../src/paneles/sonidosImportar");
 
 const G = "guild-importar";
 
@@ -76,6 +75,40 @@ describe("búsqueda en MyInstants (#752)", () => {
         expect(await myinstants.buscar("x", 1, async () => ({ status: 404, ok: false }))).toEqual({ ok: true, resultados: [] });
         expect((await myinstants.buscar("x", 1, async () => ({ status: 503, ok: false }))).motivo).toMatch(/503/);
     });
+
+    test("un fallo de red se dice sin lanzar", async () => {
+        const r = await myinstants.buscar("x", 1, async () => {
+            throw new Error("sin red");
+        });
+        expect(r).toEqual({ ok: false, motivo: "No pude conectar con MyInstants." });
+    });
+
+    test("populares lee la portada de España y sigue por las páginas", async () => {
+        const html = (a, nombre) =>
+            `<button onclick="play('/media/sounds/${a}.mp3', 'l1', 'a')"></button>
+            <a href="/es/instant/${a}/" class="instant-link link-secondary">${nombre}</a>`;
+        const fetchFn = jest.fn(async (url) => ({
+            status: url.includes("page=2") ? 200 : 200,
+            ok: true,
+            text: async () => (url.includes("page=2") ? html("b", "Dos") : html("a", "Uno")),
+        }));
+        expect(await myinstants.populares(2, fetchFn)).toEqual({
+            ok: true,
+            resultados: [
+                { nombre: "Uno", archivo: "a.mp3", url: "https://www.myinstants.com/media/sounds/a.mp3" },
+                { nombre: "Dos", archivo: "b.mp3", url: "https://www.myinstants.com/media/sounds/b.mp3" },
+            ],
+        });
+        expect(fetchFn).toHaveBeenCalledTimes(2);
+    });
+
+    test("un resultado sin nombre usa «Sin nombre»", () => {
+        const html = `<button onclick="play('/media/sounds/a.mp3', 'l1', 'a')"></button>
+            <a href="/es/instant/a/" class="instant-link link-secondary"></a>`;
+        expect(myinstants.leerResultados(html)).toEqual([
+            { nombre: "Sin nombre", archivo: "a.mp3", url: "https://www.myinstants.com/media/sounds/a.mp3" },
+        ]);
+    });
 });
 
 describe("confirmar lo traído", () => {
@@ -97,50 +130,5 @@ describe("confirmar lo traído", () => {
         expect(importar.obtener(token, "ana", Date.now() + importar.CADUCA_MS)).toBeNull();
         expect(importar.confirmar(token, "ana", { admin: true }).ok).toBe(true);
         expect(importar.confirmar(token, "ana", { admin: true }).motivo).toMatch(/caducado/);
-    });
-});
-
-describe("desde el panel", () => {
-    const interaccion = (customId, extra = {}) => ({
-        customId,
-        guildId: G,
-        user: { id: "ana", username: "Ana" },
-        member: { roles: { cache: new Set() }, permissions: { has: () => false } },
-        memberPermissions: { has: () => false },
-        reply: jest.fn(async () => {}),
-        deferReply: jest.fn(async () => {}),
-        deferUpdate: jest.fn(async () => {}),
-        editReply: jest.fn(async () => {}),
-        update: jest.fn(async () => {}),
-        showModal: jest.fn(async () => {}),
-        ...extra,
-    });
-    const campos = (valores) => ({ fields: { getTextInputValue: (id) => valores[id] ?? "" } });
-
-    test("el botón de YouTube abre su formulario", () => {
-        const i = interaccion("sonido_imp_youtube");
-        ui.manejar(i);
-        expect(i.showModal.mock.calls[0][0].toJSON().custom_id).toBe("sonido_modal_imp_youtube");
-    });
-
-    test("YouTube: vista previa privada con el audio, y «Proponer» para quien no es admin", async () => {
-        const i = interaccion("sonido_modal_imp_youtube", campos({ enlace: "https://youtu.be/abc", nombre: "Grito" }));
-        await ui.manejar(i, { descargarTramo: async () => ({ ok: true, datos: Buffer.from("mp3") }) });
-        const vista = i.editReply.mock.calls[0][0];
-        expect(vista.files).toHaveLength(1);
-        const [soltar, ok] = vista.components[0].components;
-        expect(soltar.data.label).toBe("▶ Soltar en el canal");
-        expect(ok.data.label).toBe("📥 Proponer");
-        const confirma = interaccion(ok.data.custom_id);
-        ui.manejar(confirma);
-        expect(confirma.update.mock.calls[0][0].content).toMatch(/Grito\*\* enviado/);
-    });
-
-    test("un enlace de otra web no descarga nada", async () => {
-        const descargarTramo = jest.fn();
-        const i = interaccion("sonido_modal_imp_youtube", campos({ enlace: "https://otra.web/x", nombre: "x" }));
-        await ui.manejar(i, { descargarTramo });
-        expect(descargarTramo).not.toHaveBeenCalled();
-        expect(i.editReply.mock.calls[0][0]).toMatch(/enlace de YouTube/);
     });
 });

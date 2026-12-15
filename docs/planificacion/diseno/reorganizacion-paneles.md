@@ -389,6 +389,9 @@ acumular cambios sin probar. Antes de todo esto sigue pendiente el primer despli
 
 ## 5) Rediseño de `/sonidos` (#828–#832)
 
+> Nota histórica: el panel clásico se retiró en #856 (partes #891 y #892) y `/sonidos` es ahora el panel en Components V2
+> de `src/panelSonidos/`. Lo que sigue describe el rediseño clásico que se sustituyó.
+
 Añadido el 2026-12-15. El panel de sonidos había crecido a base de filas de controles y botones que cambiaban el propio
 mensaje; el rediseño deja fijo lo que ve todo el mundo y mueve lo personal a un menú privado.
 

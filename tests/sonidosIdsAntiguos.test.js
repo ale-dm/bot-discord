@@ -3,19 +3,12 @@
 const db = require("../src/core/db");
 const sonidos = require("../src/systems/sonidos");
 const ajustes = require("../src/systems/sonidos/ajustes");
-const favoritos = require("../src/systems/sonidos/favoritos");
 const sonidosCmd = require("../src/commands/voz/sonidos");
 const antiguos = require("../src/panelSonidos/antiguos");
 const acciones = require("../src/panelSonidos/acciones");
 const registro = require("../src/panelSonidos/registro");
 const { PANEL_ANTIGUO } = require("../src/panelSonidos/constantes");
 const { FLAG_V2 } = require("../src/panelSonidos/v2");
-const { pantallaSonidos } = require("../src/paneles/sonidos");
-const opciones = require("../src/paneles/sonidosOpciones");
-const fuera = require("../src/paneles/sonidosMyinstants");
-const favoritosUi = require("../src/paneles/sonidosFavoritos");
-const extras = require("../src/paneles/sonidosExtras");
-const importarUi = require("../src/paneles/sonidosImportar");
 
 const G = "g-ids-antiguos";
 const CANAL = "c-antiguo";
@@ -66,23 +59,9 @@ const haRespondido = (i) =>
 const esAvisoAntiguo = (i) =>
     i.reply.mock.calls.some(([arg]) => (typeof arg === "string" ? arg : arg?.content) === PANEL_ANTIGUO && arg.flags === EFIMERO);
 
-const idsDe = (payload) => {
-    const ids = [];
-    for (const fila of payload.components ?? []) {
-        for (const c of fila.components ?? []) {
-            const data = c.data ?? c.toJSON?.() ?? c;
-            const id = data.custom_id ?? data.customId;
-            if (id && !data.disabled) ids.push(id);
-        }
-    }
-    return ids;
-};
-
 beforeEach(() => {
     db.prepare("DELETE FROM sonido_roles WHERE sonidoId IN (SELECT id FROM sonidos WHERE guildId = ?)").run(G);
     db.prepare("DELETE FROM sonidos WHERE guildId = ?").run(G);
-    db.prepare("DELETE FROM sonido_favoritos WHERE userId = 'ana'").run();
-    db.prepare("DELETE FROM sonido_favoritos_fuera WHERE userId = 'ana'").run();
     db.prepare("DELETE FROM panel_sonidos").run();
     sonidoId = nuevo("Prueba", "memes");
     ajustes.contar(sonidoId);
@@ -188,33 +167,6 @@ describe("catálogo de ids clásicos de #832 (#891)", () => {
         expect(esAvisoAntiguo(i)).toBe(true);
         expect(i.update).not.toHaveBeenCalled();
         expect(i.showModal).not.toHaveBeenCalled();
-    });
-
-    test("los ids que generaban las pantallas clásicas también avisan", async () => {
-        favoritos.anadir(G, "ana", [sonidoId]);
-        db.prepare("INSERT INTO sonido_favoritos_fuera (userId, archivo, nombre, creado_en) VALUES ('ana', 'a.mp3', 'Fuera', 0)").run();
-        const miembro = { id: "ana", displayName: "Ana", roles: { cache: new Set() } };
-        const resultados = Array.from({ length: 21 }, (_, n) => ({ nombre: `Mi ${n}`, archivo: `m${n}.mp3` }));
-        const payloads = [
-            pantallaSonidos(G, 0, { categoria: "memes", orden: "usados" }),
-            opciones.pantallaOpciones(G, { pagina: 1, categoria: "memes", orden: "fecha" }),
-            opciones.pantallaRanking(G, "ana"),
-            extras.pantallaEntrada(G, miembro, 0, { prefijo: "sonido_menu_entrada", volver: true }),
-            extras.pantallaEscuchar(G, miembro, 0, { prefijo: "sonido_menu_oir", volver: true }),
-            favoritosUi.pantallaFavoritos(G, "ana", { prefijo: "sonido_menu_fav", volver: true }),
-            extras.pantallaEntrada(G, miembro),
-            extras.pantallaEscuchar(G, miembro),
-            favoritosUi.pantallaFavoritos(G, "ana"),
-            fuera.pantallaResultados("0||nombre", resultados, "Populares"),
-            importarUi.vistaPrevia(interaccion("vista"), "Prueba", Buffer.from("mp3")),
-        ];
-        const ids = new Set(payloads.flatMap(idsDe));
-        for (const id of ids) {
-            if (/^sonido_play_\d+$/.test(id)) continue;
-            const i = interaccion(id, { values: [String(sonidoId)] });
-            await sonidosCmd.handleAntiguo({}, i);
-            expect({ id, aviso: esAvisoAntiguo(i) }).toEqual({ id, aviso: true });
-        }
     });
 });
 
