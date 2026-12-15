@@ -2,6 +2,14 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-15 (🎙️ Ranking de horas en voz en /perfil, #695)
+
+- 🏆 Nuevo ranking **🎙️ Voz** en `/perfil` → 🏆 Rankings: top 10 por horas totales en voz, sacadas de `xp_users.voz_segundos`
+  (el mismo dato que enseña la ficha del perfil), con el puesto de quien mira al final si participa y no está en el top.
+- El bloque del mes queda pendiente de #686, que añadirá el dato mensual.
+- **Tests**: nuevo `tests/perfilRankingVoz.test.js` (menú, top, formato y puesto propio).
+- Sin migración. `npm run check` en verde.
+
 ## 2026-12-15 (👤 Tu puesto fijo al final de los rankings de /perfil, #693)
 
 - 🏆 **Todos los rankings de `/perfil`** muestran al final «👤 Tu puesto: #N» con el dato de quien mira cuando participa pero no

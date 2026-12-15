@@ -30,6 +30,8 @@ module.exports = {
     getProfile: progreso.getProfile,
     getTop: progreso.getTop,
     puestoNivel: progreso.puestoNivel,
+    getTopVoz: progreso.getTopVoz,
+    puestoVoz: progreso.puestoVoz,
     getLevelHistory: progreso.getLevelHistory,
     addXp: progreso.addXp,
     adjustUserXp: progreso.adjustUserXp,

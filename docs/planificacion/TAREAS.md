@@ -1221,3 +1221,10 @@ actualizar el `.env` de Portainer.
       los oculta; en ⭐ Valoraciones sale en «Quién más valora», «Más generoso» y «Más crítico» cuando cumple el mínimo de votos.
 - [ ] Quien no participa en un ranking (sin datos, sin mínimo de apuestas o partidas, sin Plex vinculado) no ve ninguna línea
       «Tu puesto».
+
+## T-63 Probar en Discord el ranking de horas en voz en /perfil (#695)
+
+- [ ] `/perfil` → 🏆 Rankings → 🎙️ Voz muestra a los 10 con más horas totales en voz (dato de `voz_segundos`) y el pie
+      «Tiempo total en canales de voz».
+- [ ] Si quien mira tiene horas en voz pero no está en el top 10, aparece «👤 Tu puesto: #N» al final con sus horas; si está en
+      el top o no tiene horas, no se repite ni aparece.
