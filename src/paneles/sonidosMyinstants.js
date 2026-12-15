@@ -156,7 +156,8 @@ function cerrarAviso(interaction, aviso, texto) {
     if (!aviso) return;
     Promise.resolve(aviso)
         .then((mensaje) => {
-            if (!mensaje) return null;
+            // Sin mensaje de aviso (su followUp falló) no hay nada que editar ni borrar: un fallo se dice con uno nuevo.
+            if (!mensaje) return texto ? interaction.followUp?.(efimero(texto)) : null;
             return texto ? interaction.editReply?.({ content: texto, message: mensaje }) : interaction.deleteReply?.(mensaje);
         })
         .catch(() => {});

@@ -289,6 +289,28 @@ describe("pulsar un sonido de MyInstants: caché y aviso (#864)", () => {
         expect(i.followUp.mock.calls[0][0].content).toBe("❌ Entra en un canal de voz.");
     });
 
+    test("si el aviso no llegó (su followUp falló), el fallo se dice con un followUp nuevo", async () => {
+        const deps = { ...bajada, reproducirArchivo: jest.fn(async () => ({ ok: false, motivo: "Silencio." })) };
+        const followUp = jest.fn().mockRejectedValueOnce(new Error("sin red")).mockResolvedValue({});
+        const i = interaccion("sonido_mi_p|bruh.mp3", { message: panel(), followUp });
+        await ui.manejar(i, deps);
+        await esperar();
+        expect(followUp).toHaveBeenCalledTimes(2);
+        expect(followUp.mock.calls[0][0].content).toBe("⏳ Descargando…");
+        expect(followUp.mock.calls[1][0].content).toBe("❌ Silencio.");
+        expect(i.editReply).not.toHaveBeenCalled();
+    });
+
+    test("si el aviso no llegó y todo va bien, no se manda nada más ni se borra nada", async () => {
+        const deps = { ...bajada, reproducirArchivo: suena() };
+        const followUp = jest.fn().mockRejectedValueOnce(new Error("sin red"));
+        const i = interaccion("sonido_mi_p|bruh.mp3", { message: panel(), followUp });
+        await ui.manejar(i, deps);
+        await esperar();
+        expect(followUp).toHaveBeenCalledTimes(1);
+        expect(i.deleteReply).not.toHaveBeenCalled();
+    });
+
     test("un fallo sin caché edita el aviso en vez de abrir otro mensaje", async () => {
         const aviso = { id: "a1" };
         const deps = { ...bajada, reproducirArchivo: jest.fn(async () => ({ ok: false, motivo: "Silencio." })) };

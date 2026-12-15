@@ -14,6 +14,7 @@ const audio = require("../../services/audioNivelado");
 const log = createLogger("Sonidos");
 const MAX_FAVORITOS = 20;
 const MAX_EN_CACHE = 100;
+const TEMPORAL_VIEJO_MS = 10 * 60 * 1000; // un .tmp con más de esto es de una escritura cortada, no de una en curso
 const ultimos = new Map(); // userId -> { archivo, nombre } del último de MyInstants que soltó
 let carpeta = null;
 let carpetaDeCache = null; // solo los tests la cambian (_usarCache)
@@ -57,9 +58,22 @@ function enCache(archivo) {
     }
 }
 
+/** Borra los `*.mp3.tmp` que quedaron de una escritura cortada. Los recientes se respetan: son de una descarga en curso. */
+function borrarTemporalesViejos(dir) {
+    for (const f of fs.readdirSync(dir).filter((n) => n.endsWith(".mp3.tmp"))) {
+        const ruta = path.join(dir, f);
+        try {
+            if (Date.now() - fs.statSync(ruta).mtimeMs > TEMPORAL_VIEJO_MS) fs.rmSync(ruta, { force: true });
+        } catch {
+            // otra descarga lo acaba de renombrar o borrar
+        }
+    }
+}
+
 /** Deja en la caché solo los últimos MAX_EN_CACHE audios. */
 function recortarCache() {
     const dir = carpetaCache();
+    borrarTemporalesViejos(dir);
     const guardados = fs.readdirSync(dir).filter((f) => f.endsWith(".mp3"));
     if (guardados.length <= MAX_EN_CACHE) return;
     const porFecha = guardados.map((f) => path.join(dir, f)).sort((a, b) => fs.statSync(a).mtimeMs - fs.statSync(b).mtimeMs);

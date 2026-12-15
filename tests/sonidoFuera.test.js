@@ -202,6 +202,21 @@ describe("la caché de MyInstants (#864)", () => {
         expect(directo.enCache("c2.mp3")).toBe(true);
     });
 
+    test("recortar la caché borra los .mp3.tmp viejos de una escritura cortada y respeta los recientes", async () => {
+        await preparar("t0.mp3");
+        const vieja = path.join(dir(), "corte.mp3.tmp");
+        const reciente = path.join(dir(), "encurso.mp3.tmp");
+        fs.writeFileSync(vieja, "a medias");
+        fs.writeFileSync(reciente, "escribiéndose");
+        const antes = new Date(Date.now() - 60 * 60 * 1000);
+        fs.utimesSync(vieja, antes, antes);
+        await preparar("t1.mp3");
+        expect(fs.existsSync(vieja)).toBe(false);
+        expect(fs.existsSync(reciente)).toBe(true);
+        expect(directo.enCache("t0.mp3")).toBe(true);
+        expect(directo.enCache("t1.mp3")).toBe(true);
+    });
+
     test("la segunda vez no se descarga, y al pasar del tope se borran los más viejos", async () => {
         const bajar = jest.fn(descargar);
         for (let i = 0; i < directo.MAX_EN_CACHE; i++) await preparar(`v${i}.mp3`, { descargar: bajar });

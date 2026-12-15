@@ -2,6 +2,12 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-15 (🧹 MyInstants: decir el fallo si el aviso no llegó y limpiar temporales, #866)
+
+- Si el aviso «⏳ Descargando…» no llegó (su `followUp` falló), un fallo ya no se pierde: se dice con un `followUp` privado nuevo.
+- La caché de audios de MyInstants borra los `*.mp3.tmp` viejos que deja una escritura cortada (solo los de más de 10 minutos,
+  para no tocar el de una descarga en curso). Sin migración ni variables nuevas.
+
 ## 2026-12-15 (⚡ MyInstants suena al instante si está en caché, #864)
 
 - **Sin retraso en los clics.** `pulsar` ya no espera a que llegue el aviso «⏳ Descargando…» antes de empezar: si el audio
