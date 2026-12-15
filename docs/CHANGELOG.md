@@ -2,6 +2,13 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-15 (🏷️ El agente mergea y verifica la release, #848)
+
+- La skill `release` pasa a mergear el PR `developer → main` con merge commit si se cumplen las condiciones (CI verde, PR
+  `CLEAN`, versión no MAJOR sin confirmar, sin avisos de migraciones o variables), y si no, para y avisa.
+- Tras el merge espera a `release.yml` (`gh run watch`), verifica el tag y la Release y sincroniza `main` en `developer`.
+- `CONTRIBUTING.md`, `git-pr` y `desarrollador.md` dicen lo mismo. Decidido por `ale-dm`. Sin migración ni variables nuevas.
+
 ## 2026-12-15 (🏷️ Skill `release` para los agentes, #843)
 
 - Nueva skill `.claude/skills/release/SKILL.md`: condiciones previas, sincronización de `main` en `developer`, propuesta de
