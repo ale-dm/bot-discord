@@ -18,7 +18,8 @@ const propuestas = require("../../systems/sonidos/propuestas");
 const ultimo = require("../../paneles/sonidoUltimo");
 const entrada = require("../../systems/sonidos/entrada");
 const { efimero } = require("../../discord/respuestas");
-const { esAdmin } = require("../../core/permisos");
+const { esAdmin, canalesVoz } = require("../../core/permisos");
+const control = require("../../systems/sonidos/control");
 
 const PAGINA = /^sonido_pagina_(\d+)(?:\|([^|]*)\|([^|]*))?$/;
 
@@ -71,9 +72,8 @@ async function decirFrase(interaction) {
 
 /** ⏹️ Parar (#639): los admins, o quien esté en el canal de voz del bot. */
 async function pararSonidos(interaction) {
-    const suyo = interaction.member?.voice?.channel?.id;
-    const delBot = interaction.guild?.members?.me?.voice?.channelId;
-    if (!esAdmin(interaction) && !(suyo && suyo === delBot)) {
+    const { canalMiembro, canalBot } = canalesVoz(interaction);
+    if (!control.puedeControlarVoz(esAdmin(interaction), canalMiembro, canalBot)) {
         return interaction.reply(efimero("Para parar los sonidos, entra en el canal de voz donde estoy."));
     }
     if (!sonidos.parar(interaction.guildId)) return interaction.reply(efimero("No está sonando nada."));
@@ -135,8 +135,10 @@ function manejarEscuchar(interaction) {
     return interaction.update(vista);
 }
 
-/** 🔉 y 🔊 suben o bajan el volumen general del servidor al momento (#755). */
+/** 🔉 y 🔊 suben o bajan el volumen general del servidor al momento (#755), como ⏹️ Parar (#831). */
 function cambiarVolumen(interaction, delta) {
+    const { canalMiembro, canalBot } = canalesVoz(interaction);
+    if (!control.puedeControlarVoz(esAdmin(interaction), canalMiembro, canalBot)) return interaction.reply(efimero(control.AVISO_VOLUMEN));
     const volumen = sonidos.cambiarVolumenGeneral(interaction.guildId, delta);
     return interaction.reply(efimero(`🔊 Volumen general: **${Math.round(volumen * 100)} %**.`));
 }

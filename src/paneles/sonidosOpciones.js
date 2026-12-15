@@ -8,6 +8,8 @@ const { ORDENES, TODAS } = require("./sonidos");
 const { pantallaEntrada, pantallaEscuchar, vistaEscuchar } = require("./sonidosExtras");
 const favoritos = require("./sonidosFavoritos");
 const sonidoPaneles = require("./sonidoPaneles");
+const { esAdmin, canalesVoz } = require("../core/permisos");
+const control = require("../systems/sonidos/control");
 
 const DEFECTO = { pagina: 0, categoria: "", orden: "nombre" };
 const CADUCADO = "Este menú ha caducado, ábrelo de nuevo desde ⚙️ Opciones";
@@ -124,6 +126,10 @@ async function manejarCategoria(client, interaction) {
 
 async function manejarVolumen(client, interaction, delta) {
     const v = (await vistaDelCanal(client, interaction)) ?? DEFECTO;
+    const { canalMiembro, canalBot } = canalesVoz(interaction);
+    if (!control.puedeControlarVoz(esAdmin(interaction), canalMiembro, canalBot)) {
+        return interaction.update(pantallaOpciones(interaction.guildId, v, { aviso: `${control.AVISO_VOLUMEN}\n` }));
+    }
     sonidos.cambiarVolumenGeneral(interaction.guildId, delta);
     return interaction.update(pantallaOpciones(interaction.guildId, v));
 }

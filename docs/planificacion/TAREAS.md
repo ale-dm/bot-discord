@@ -1061,3 +1061,11 @@ actualizar el `.env` de Portainer.
 - [ ] Con el panel en MyInstants, subir o renombrar un sonido no lo pisa; al volver, el panel normal está al día.
 - [ ] Reiniciar el bot con un panel en MyInstants: al arrancar vuelve al panel normal.
 - [ ] Un panel antiguo en MyInstants sigue volviendo con `sonido_fila|normal|…`.
+
+## T-54 Probar en Discord el volumen general solo desde el canal de voz (#831)
+
+- [ ] Sin estar en el canal del bot y sin ser admin, `/sonidos` → ⚙️ Opciones → 🔉 -10 %: avisa en privado dentro del menú
+      y el volumen no cambia.
+- [ ] Un admin fuera del canal puede cambiar el volumen desde ⚙️ Opciones y desde un panel antiguo con `sonido_vol_*`.
+- [ ] Sin ser admin, estando en el canal de voz del bot, el volumen sí cambia.
+- [ ] ⏹️ Parar sigue pidiendo el mismo criterio y mostrando el mismo aviso de siempre.

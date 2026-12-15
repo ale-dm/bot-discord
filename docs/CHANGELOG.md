@@ -2,6 +2,15 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-15 (🔊 El volumen general solo desde el canal de voz, #831)
+
+- **🔉 y 🔊 Volumen general**: solo lo cambian los admins o quien esté en el canal de voz del bot, con el mismo criterio que
+  ⏹️ Parar. Quien no puede recibe un aviso privado; en el menú nuevo el aviso se ve dentro del propio menú sin cambiar el
+  volumen.
+- La comprobación común es una función pura en `src/systems/sonidos/control.js`; la usan el comando y el menú privado, y
+  sigue valiendo para los botones antiguos `sonido_vol_bajar` y `sonido_vol_subir`.
+- Sin migración ni variables nuevas. `npm run check` en verde.
+
 ## 2026-12-15 (🔎 MyInstants en la fila principal y vuelta automática, #830)
 
 - **🔎 MyInstants** sigue sustituyendo el panel público: el título dice la búsqueda y quién busca (`🔎 MyInstants · «risa» · busca Ale`) o «populares», con escapeMarkdown y recorte de 256 caracteres.
