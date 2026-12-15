@@ -103,6 +103,62 @@ describe("vista de MyInstants (#859)", () => {
         expect(boton.label.endsWith("…")).toBe(true);
     });
 
+    test("el resultado que suena sale en azul y los demás en gris, sin cambiar etiquetas ni distribución", () => {
+        const p = pantallaResultados(resultados(20), { marcados: new Set(["mi:s5.mp3"]) });
+        const botones = todosLosBotones(p);
+        expect(botones).toHaveLength(25);
+        expect(botones.find((b) => b.custom_id === "snd_mi_p|s5.mp3").style).toBe(ButtonStyle.Primary);
+        const resultadosPrimarios = botones.filter((b) => b.custom_id.startsWith("snd_mi_p|") && b.style === ButtonStyle.Primary);
+        expect(resultadosPrimarios.map((b) => b.custom_id)).toEqual(["snd_mi_p|s5.mp3"]);
+        expect(botones.find((b) => b.custom_id === "snd_mi_p|s5.mp3").label).toBe("🔊 Sonido 05");
+        expect(botones.find((b) => b.custom_id === "snd_mi_p|s0.mp3").style).toBe(ButtonStyle.Secondary);
+        expect(filas(p)).toHaveLength(5);
+        expect(hijos(p).map((c) => c.type)).toEqual([10, 14, 1, 1, 1, 1, 14, 1]);
+        expect(contarLimites(p).componentes).toBe(34);
+    });
+
+    test("varios resultados sonando a la vez salen marcados en azul", () => {
+        const p = pantallaResultados(resultados(20), { marcados: new Set(["mi:s1.mp3", "mi:s19.mp3", "mi:otro.mp3"]) });
+        const botones = todosLosBotones(p);
+        expect(botones.find((b) => b.custom_id === "snd_mi_p|s1.mp3").style).toBe(ButtonStyle.Primary);
+        expect(botones.find((b) => b.custom_id === "snd_mi_p|s19.mp3").style).toBe(ButtonStyle.Primary);
+        expect(botones.find((b) => b.custom_id === "snd_mi_p|s2.mp3").style).toBe(ButtonStyle.Secondary);
+    });
+
+    test("la cabecera enseña Sonando ahora con quién lo lanzó", () => {
+        const activos = [{ nombre: "Bruh", quien: "Ana" }];
+        const p = pantallaResultados(resultados(20), { activos });
+        const cabecera = textos(p)[0];
+        expect(cabecera).toContain("🔎 MyInstants · «populares» · busca alguien");
+        expect(cabecera).toContain("**Sonando ahora**\n**Bruh** · Ana");
+        expect(cabecera).toContain("Pulsa uno y suena en el canal. No se guarda nada salvo que pulses ⭐.");
+        expect(hijos(p).map((c) => c.type)).toEqual([10, 14, 1, 1, 1, 1, 14, 1]);
+        expect(contarLimites(p).componentes).toBe(34);
+    });
+
+    test("Sonando ahora muestra como mucho 3 líneas y suma y N más", () => {
+        const activos = [
+            { nombre: "Uno", quien: "Ana" },
+            { nombre: "Dos", quien: "Bea" },
+            { nombre: "Tres", quien: "Caro" },
+            { nombre: "Cuatro", quien: "Dani" },
+            { nombre: "Cinco", quien: "Eva" },
+        ];
+        const cabecera = textos(pantallaResultados(resultados(1), { activos }))[0];
+        expect(cabecera).toContain("**Uno** · Ana\n**Dos** · Bea\n**Tres** · Caro\ny 2 más");
+        expect(cabecera).not.toContain("Cuatro");
+        expect(cabecera).not.toContain("Cinco");
+    });
+
+    test("Sonando ahora escapa markdown y menciones de nombres y autores", () => {
+        const activos = [{ nombre: "@everyone *risa*", quien: "<@123> **Ana**" }];
+        const cabecera = textos(pantallaResultados(resultados(1), { activos }))[0];
+        expect(cabecera).not.toContain("@everyone");
+        expect(cabecera).not.toContain("<@123>");
+        expect(cabecera).toContain("\\*risa\\*");
+        expect(cabecera).toContain("\\*\\*Ana\\*\\*");
+    });
+
     test("peor caso: 20 resultados ocupan exactamente 34 componentes y caben en 4.000 caracteres", () => {
         const largos = Array.from({ length: 20 }, (_, i) => ({ nombre: `${i} ${"x".repeat(100)}`, archivo: `archivo-${i}.mp3` }));
         const p = pantallaResultados(largos, { consulta: "a".repeat(40), quien: "b".repeat(100) });

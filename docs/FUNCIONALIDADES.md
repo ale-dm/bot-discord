@@ -1306,10 +1306,21 @@ por canal en su propio registro, y el panel se repinta al cambiar lo que suena o
 `🔎 MyInstants · «consulta» · busca <quien>` (o «populares»). Muestra hasta 20 resultados y, si hay más, 19 por página con
 el botón `Página N ▸`; la fila de controles tiene `↩️ Volver`, `🔎 Buscar` (modal de hasta 40 caracteres), `🔥 Populares`,
 `⭐ Guardar último` y `⏹️ Parar`. Pulsar un resultado reproduce el sonido sin guardarlo, con las mismas reglas de roles y
-horario de silencio que el clásico, una sola descarga por servidor y archivo, y lo apunta en «Sonando ahora» con XP. Manda
-quien busca el último y la vista vuelve sola al panel normal a los 3 minutos sin pulsaciones, o al pulsar `↩️ Volver`,
-conservando página, categoría y orden. ⚙️ Opciones sigue respondiendo en privado «Llega en el siguiente PR.». Un botón de
-un mensaje que no sea el panel registrado avisa de que el panel es antiguo.
+horario de silencio que el clásico, una sola descarga por servidor y archivo, y lo apunta en «Sonando ahora» con XP. El
+resultado que está sonando se marca en azul (varios a la vez, todos marcados) y vuelve a gris al acabar; la cabecera enseña
+«Sonando ahora» con hasta 3 líneas, «y N más» y quién lo lanzó, y el repintado reutiliza la vista guardada sin llamar a la
+API de MyInstants ni renovar los 3 minutos. Manda quien busca el último y la vista vuelve sola al panel normal a los 3
+minutos sin pulsaciones, o al pulsar `↩️ Volver`, conservando página, categoría y orden. ⚙️ Opciones sigue respondiendo en
+privado «Llega en el siguiente PR.». Un botón de un mensaje que no sea el panel registrado avisa de que el panel es antiguo.
+
+**⚙️ Opciones** abre un menú privado en V2 (contenedor azul, 4 separadores y 23 componentes con selector de categoría) con
+**Estado** (canal del bot o «no está conectado», barra de volumen de 10 bloques sobre 0–200 %, orden y categoría actuales y aviso
+de que el volumen lo oye todo el servidor), **Sonido** (🔉 -10 % y 🔊 +10 %, solo admins o quien esté en el canal de voz del bot),
+**Panel** (botón de orden: nombre → uso → fecha y selector de categoría; guardan la vista y repintan el panel del canal solo si está
+en modo normal; en MyInstants o si el panel ya no existe lo dicen y no repintan), **Tuyo** (🏆 Más usados en V2 con ↩️ Volver) y
+**Añadir** (🗣️ Decir, 📺 YouTube y 📁 Proponer archivo). Decir anuncia la frase en «Sonando ahora» y no da XP; YouTube permite
+descargar un tramo, escuchar la vista previa V2 con el audio adjunto, soltarlo en el canal (sin XP), guardarlo (admins o ventaja
+`sin_aprobacion`) o proponerlo, y Descartar; Proponer archivo sube una propuesta igual que en el panel clásico.
 
 `/conectar sonido:<nombre>` toca ese sonido una vez, al entrar.
 

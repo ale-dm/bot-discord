@@ -3,6 +3,7 @@ const db = require("../src/core/db");
 const directo = require("../src/systems/sonidos/directo");
 const registro = require("../src/panelSonidos/registro");
 const myinstants = require("../src/panelSonidos/myinstants");
+const repintado = require("../src/panelSonidos/repintado");
 const { VUELTA_MS } = require("../src/panelSonidos/myinstants");
 const { FLAG_V2 } = require("../src/panelSonidos/v2");
 
@@ -236,5 +237,35 @@ describe("estado y temporizador de MyInstants (#859)", () => {
         };
         await myinstants.restaurar(client);
         expect(registro.delCanal("c1")).toBeNull();
+    });
+
+    test("volver borra la vista guardada de MyInstants", async () => {
+        const client = cliente();
+        await myinstants.abrir(interaccion(), { populares: async () => ({ ok: true, resultados: resultados(5) }), client });
+        await myinstants.manejar(interaccion("snd_mi_volver"), { client });
+        registro.guardarModo("c1", { modo: "myinstants", consulta: "risa", quien: "Ana", venceEn: Date.now() + VUELTA_MS });
+        const editar = jest.fn(async () => {});
+        await repintado.actualizar(cliente(editar), G);
+        expect(editar).not.toHaveBeenCalled();
+    });
+
+    test("al vencer el temporizador se borra la vista guardada de MyInstants", async () => {
+        const client = cliente();
+        await myinstants.abrir(interaccion(), { populares: async () => ({ ok: true, resultados: resultados(5) }), client });
+        await jest.advanceTimersByTimeAsync(VUELTA_MS);
+        registro.guardarModo("c1", { modo: "myinstants", consulta: "risa", quien: "Ana", venceEn: Date.now() + VUELTA_MS });
+        const editar = jest.fn(async () => {});
+        await repintado.actualizar(cliente(editar), G);
+        expect(editar).not.toHaveBeenCalled();
+    });
+
+    test("restaurar borra la vista guardada de MyInstants", async () => {
+        const client = cliente();
+        await myinstants.abrir(interaccion(), { populares: async () => ({ ok: true, resultados: resultados(5) }), client });
+        await myinstants.restaurar(client);
+        registro.guardarModo("c1", { modo: "myinstants", consulta: "risa", quien: "Ana", venceEn: Date.now() + VUELTA_MS });
+        const editar = jest.fn(async () => {});
+        await repintado.actualizar(cliente(editar), G);
+        expect(editar).not.toHaveBeenCalled();
     });
 });
