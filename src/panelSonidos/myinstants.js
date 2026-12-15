@@ -1,4 +1,4 @@
-// 🔎 MyInstants en el panel nuevo en Components V2 (#859): resultados, búsqueda, paginación, vuelta a los 3 minutos y aviso de descarga.
+// 🔎 MyInstants en el panel nuevo en Components V2 (#859): resultados, búsqueda, paginación y vuelta a los 3 minutos.
 const { ButtonStyle, LabelBuilder, ModalBuilder, TextInputBuilder, TextInputStyle } = require("discord.js");
 const servicio = require("../services/myinstants");
 const directo = require("../systems/sonidos/directo");
@@ -11,7 +11,7 @@ const repintado = require("./repintado");
 const { pantallaPanel } = require("./panel");
 const { premiarSonido } = require("./premiar");
 const { COLOR_NARANJA, PANEL_ANTIGUO } = require("./constantes");
-const { FLAG_V2, SIN_MENCIONES, contenedor, texto, fila, boton, recortar, escapeMarkdown, quitarMenciones } = require("./v2");
+const { FLAG_V2, SIN_MENCIONES, contenedor, texto, separador, fila, boton, recortar, escapeMarkdown, quitarMenciones } = require("./v2");
 
 const log = createLogger("Sonidos");
 const TITULO = "🔎 MyInstants";
@@ -21,7 +21,7 @@ const MAX_TITULO = 256;
 const CABEN = 20;
 const POR_PAGINA = CABEN - 1;
 const timers = new Map(); // mensajeId -> temporizador de vuelta
-const enCurso = new Set(); // guildId|archivo: una sola descarga a la vez
+const enCurso = new Map(); // guildId|archivo -> dueño (Symbol): una sola descarga a la vez
 
 const hacenFalta = (pagina) => Math.max(CABEN, (Math.max(0, Math.trunc(Number(pagina) || 0)) + 1) * POR_PAGINA) + 1;
 const sinMenciones = (valor) => quitarMenciones(String(valor ?? ""));
@@ -63,7 +63,11 @@ function pantallaResultados(resultados, { pagina = 0, consulta = "", quien = "al
         boton("snd_mi_guardar", "⭐ Guardar último"),
         boton("snd_parar", "⏹️ Parar"),
     );
-    const panel = contenedor(COLOR_NARANJA, texto(`${titulo}\n${descripcion}`), ...botonesResultados(resultados, pagina), controles);
+    const resultadosFilas = botonesResultados(resultados, pagina);
+    const hijos = [texto(`${titulo}\n${descripcion}`), separador(), ...resultadosFilas];
+    if (resultadosFilas.length) hijos.push(separador());
+    hijos.push(controles);
+    const panel = contenedor(COLOR_NARANJA, ...hijos);
     return { components: [panel], flags: FLAG_V2, allowedMentions: SIN_MENCIONES };
 }
 
@@ -172,53 +176,26 @@ async function mostrar(interaction, { consulta = "", pagina = 0, nueva = false }
 
 const abrir = (interaction, deps = {}) => mostrar(interaction, { consulta: "", pagina: 0, nueva: true }, deps);
 
-/** El aviso privado «Descargando…». No se espera: la descarga empieza sin aguardar a que llegue. */
-function avisarDescarga(interaction) {
-    const aviso = { mensaje: null, listo: false, borrarAlLlegar: false };
-    const guardar = (mensaje) => {
-        aviso.listo = true;
-        aviso.mensaje = mensaje || null;
-        if (aviso.borrarAlLlegar && aviso.mensaje) Promise.resolve(interaction.deleteReply?.(aviso.mensaje)).catch(() => {});
-    };
+function decirFallo(interaction, contenido) {
     try {
-        aviso.promesa = Promise.resolve(interaction.followUp(efimero("⏳ Descargando…")))
-            .then((mensaje) => guardar(mensaje))
-            .catch(() => guardar(null));
+        return Promise.resolve(interaction.followUp(efimero(contenido))).catch(() => {});
     } catch {
-        guardar(null);
+        return Promise.resolve();
     }
-    return aviso;
-}
-
-/** Cierra el aviso al empezar a sonar, aunque el mensaje llegue tarde. */
-function cerrarAviso(interaction, aviso) {
-    if (!aviso) return;
-    if (aviso.mensaje) {
-        Promise.resolve(interaction.deleteReply?.(aviso.mensaje)).catch(() => {});
-        return;
-    }
-    aviso.borrarAlLlegar = true;
-}
-
-/** Un fallo se dice siempre en privado: editando el aviso si lo hay o con un followUp nuevo si no llegó. */
-function decirFallo(interaction, aviso, contenido) {
-    if (aviso?.mensaje) {
-        return Promise.resolve(interaction.editReply({ content: contenido, message: aviso.mensaje })).catch(() => {});
-    }
-    if (aviso && !aviso.listo) aviso.borrarAlLlegar = true;
-    return Promise.resolve(interaction.followUp(efimero(contenido))).catch(() => {});
 }
 
 async function pulsar(interaction, archivo, deps = {}) {
     const motivo = directo.motivoNoPuede(interaction.guildId, interaction.member, { admin: esAdmin(interaction) });
     if (motivo) return interaction.reply(efimero(`🔒 ${motivo}`));
     const clave = `${interaction.guildId}|${archivo}`;
-    if (enCurso.has(clave)) return interaction.reply(efimero("⏳ Ya se está descargando"));
-    enCurso.add(clave);
-    let aviso = null;
+    if (enCurso.has(clave)) return interaction.deferUpdate();
+    const dueno = Symbol(clave);
+    enCurso.set(clave, dueno);
+    const liberar = () => {
+        if (enCurso.get(clave) === dueno) enCurso.delete(clave);
+    };
     try {
         await interaction.deferUpdate();
-        if (!directo.enCache(archivo)) aviso = avisarDescarga(interaction);
         const nombre = etiquetaDe(interaction);
         let dejaDeSonar = null;
         const canal = interaction.member?.voice?.channel ?? null;
@@ -229,24 +206,28 @@ async function pulsar(interaction, archivo, deps = {}) {
             {
                 ...deps,
                 alEmpezar: () => {
+                    liberar();
                     dejaDeSonar = (deps.sonando || sonando).anunciar({
                         guildId: interaction.guildId,
                         sonidoId: `mi:${archivo}`,
                         nombre,
                         quien: nombreDe(interaction),
                     });
-                    cerrarAviso(interaction, aviso);
                     (deps.premiarSonido || premiarSonido)(interaction);
                 },
             },
         );
         dejaDeSonar?.();
-        if (!r.ok) decirFallo(interaction, aviso, `❌ ${r.motivo}`);
+        if (!r.ok) {
+            liberar();
+            decirFallo(interaction, `❌ ${r.motivo}`);
+        }
     } catch (e) {
         log.warn(`No pude soltar ${archivo} en ${interaction.guildId}: ${e.message}`);
-        decirFallo(interaction, aviso, "❌ No pude descargar ese sonido.");
+        liberar();
+        decirFallo(interaction, "❌ No pude descargar ese sonido.");
     } finally {
-        enCurso.delete(clave);
+        liberar();
     }
 }
 

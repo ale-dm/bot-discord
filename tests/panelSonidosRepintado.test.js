@@ -28,23 +28,63 @@ afterEach(() => {
     jest.restoreAllMocks();
 });
 
-describe("repintado del panel nuevo (#858)", () => {
-    test("varios cambios seguidos se repintan una vez tras 1 segundo y con V2", async () => {
+describe("repintado del panel nuevo (#858, #873)", () => {
+    test("el primer cambio pinta al instante y una ráfaga pinta como mucho una vez por ventana", async () => {
         registro.sustituir(G, "c1", "m1");
         const canal = { messages: { edit: jest.fn(async () => {}) } };
         const client = cliente(canal);
         repintado.conectar(client);
         avisar(G);
-        avisar(G);
-        await jest.advanceTimersByTimeAsync(999);
-        expect(canal.messages.edit).not.toHaveBeenCalled();
-        await jest.advanceTimersByTimeAsync(1);
+        await jest.advanceTimersByTimeAsync(0);
         expect(canal.messages.edit).toHaveBeenCalledTimes(1);
         const [mensajeId, payload] = canal.messages.edit.mock.calls[0];
         expect(mensajeId).toBe("m1");
         expect(payload.flags).toBe(FLAG_V2);
         expect(payload).not.toHaveProperty("content");
         expect(payload).not.toHaveProperty("embeds");
+
+        avisar(G);
+        avisar(G);
+        await jest.advanceTimersByTimeAsync(999);
+        expect(canal.messages.edit).toHaveBeenCalledTimes(1);
+        await jest.advanceTimersByTimeAsync(1);
+        expect(canal.messages.edit).toHaveBeenCalledTimes(2);
+    });
+
+    test("pasada la ventana, un cambio nuevo vuelve a pintar al instante", async () => {
+        registro.sustituir(G, "c1", "m1");
+        const canal = { messages: { edit: jest.fn(async () => {}) } };
+        repintado.conectar(cliente(canal));
+        avisar(G);
+        await jest.advanceTimersByTimeAsync(0);
+        expect(canal.messages.edit).toHaveBeenCalledTimes(1);
+        await jest.advanceTimersByTimeAsync(1000);
+        avisar(G);
+        await jest.advanceTimersByTimeAsync(0);
+        expect(canal.messages.edit).toHaveBeenCalledTimes(2);
+    });
+
+    test("cada servidor lleva su propia ventana de pintado", async () => {
+        const OTRO = "g-panel-repintado-otro";
+        registro.sustituir(G, "c1", "m1");
+        registro.sustituir(OTRO, "c2", "m2");
+        const editar = { c1: jest.fn(async () => {}), c2: jest.fn(async () => {}) };
+        const client = {
+            channels: { fetch: jest.fn(async (id) => ({ messages: { edit: editar[id] } })) },
+        };
+        repintado.conectar(client);
+        avisar(G);
+        await jest.advanceTimersByTimeAsync(0);
+        expect(editar.c1).toHaveBeenCalledTimes(1);
+        expect(editar.c2).not.toHaveBeenCalled();
+        avisar(OTRO);
+        await jest.advanceTimersByTimeAsync(0);
+        expect(editar.c2).toHaveBeenCalledTimes(1);
+        avisar(G);
+        await jest.advanceTimersByTimeAsync(999);
+        expect(editar.c1).toHaveBeenCalledTimes(1);
+        await jest.advanceTimersByTimeAsync(1);
+        expect(editar.c1).toHaveBeenCalledTimes(2);
     });
 
     test("también escucha los cambios de lo que suena y respeta el modo MyInstants", async () => {
