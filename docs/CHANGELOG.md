@@ -2,6 +2,15 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-15 (🏷️ Releases automáticas: versión, tag y notas, #835)
+
+- Cada PR `developer → main` es una release: `scripts/release.js` propone la versión según los títulos de los commits
+  (`feat` MINOR, el resto PATCH, `!` o `BREAKING CHANGE` MAJOR) y escribe las notas agrupadas.
+- `npm run release:proponer`, `release:aplicar`, `release:notas` y `release:verificar`.
+- Un PR a `main` falla el CI si no sube la versión de `package.json` por encima del último tag.
+- La Action `release.yml` crea el tag y la GitHub Release al mergear a `main`; si el tag ya existe, no hace nada.
+- Reglas en `CONTRIBUTING.md`, `AGENTS.md` y la skill `git-pr`. Sin migración ni variables nuevas.
+
 ## 2026-12-15 (🔊 Panel de sonidos de 4 filas y fila fija, #828)
 
 - El panel público de `/sonidos` pasa a **20 sonidos por página** (4 filas) y una **última fila fija**: la página
