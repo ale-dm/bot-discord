@@ -341,4 +341,16 @@ function _reiniciar() {
 
 repintado.registrarMyInstants({ pintar: pintarMyInstants, olvidar: olvidarVista });
 
-module.exports = { TITULO, VUELTA_MS, MAX_CONSULTA, pantallaResultados, modalBuscar, abrir, manejar, renovar, restaurar, _reiniciar };
+module.exports = {
+    TITULO,
+    VUELTA_MS,
+    MAX_CONSULTA,
+    pantallaResultados,
+    modalBuscar,
+    abrir,
+    manejar,
+    pulsar,
+    renovar,
+    restaurar,
+    _reiniciar,
+};

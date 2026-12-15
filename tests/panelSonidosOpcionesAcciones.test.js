@@ -265,6 +265,7 @@ describe("acciones de ⚙️ Opciones en V2 (#860)", () => {
         await menu.manejar({}, volver, deps);
         const payload = volver.update.mock.calls[0][0];
         expect(payload.flags).toBe(PRIVADO);
+        expect(payload.attachments).toEqual([]);
         expect(textos(payload)[0]).toContain("Orden: **más nuevos primero**");
         expect(botones(payload).find((b) => b.custom_id === "snd_op_orden").label).toBe("Pasar a por nombre");
     });

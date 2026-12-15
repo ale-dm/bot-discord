@@ -220,6 +220,25 @@ describe("YouTube y vista previa en V2 (#860)", () => {
         expect(contarComponentes(payload)).toBe(7);
     });
 
+    test("la vista previa quita acentos del adjunto y coincide con attachment:// del FileBuilder", () => {
+        const imp = impFake();
+        for (const [nombre, archivoEsperado] of [
+            ["Bebé", "Bebe.mp3"],
+            ["Diciembre (Árabe)", "Diciembre-Arabe.mp3"],
+        ]) {
+            const i = interaccion("snd_modal_yt");
+            const p = importar.vistaPrevia(i, nombre, Buffer.from("x"), { importar: imp, ventajas: { tiene: () => false } });
+            expect(p.files[0].name).toBe(archivoEsperado);
+            const componenteFile = hijos(p).find((c) => c.type === ComponentType.File);
+            expect(componenteFile).toEqual({
+                type: 13,
+                file: { url: `attachment://${archivoEsperado}` },
+            });
+            expect(componenteFile.file.url).toBe(`attachment://${p.files[0].name}`);
+            expect(textos(p)[0]).toContain(`👂 **${nombre}**`);
+        }
+    });
+
     test("la vista previa guarda directo a admins o desde la ventaja sin_aprobacion", () => {
         const imp = impFake({ preparar: jest.fn(() => "t2") });
         const admin = interaccion("snd_modal_yt", { admin: true });
