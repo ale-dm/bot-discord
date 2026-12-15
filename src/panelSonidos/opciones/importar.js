@@ -20,7 +20,7 @@ const sonidos = require("../../systems/sonidos");
 const ventajas = require("../../systems/ventajas");
 const { COLOR_AZUL, PANEL_ANTIGUO } = require("../constantes");
 const { FLAG_V2, SIN_MENCIONES, boton, contenedor, escapeMarkdown, fila, quitarMenciones, texto } = require("../v2");
-const { pantallaAviso, quienDe } = require("./comun");
+const { nombreAdjunto, pantallaAviso, quienDe } = require("./comun");
 
 const log = createLogger("Sonidos");
 const enCurso = new Set(); // userId con una descarga a medias
@@ -43,7 +43,7 @@ const modalYoutube = () =>
             campo("nombre", "Cómo se llama", { max: 32 }),
         );
 
-const nombreArchivoDe = (nombre) => `${String(nombre).replace(/[^\p{L}\p{N}]+/gu, "-") || "sonido"}.mp3`;
+const nombreArchivoDe = (nombre) => nombreAdjunto(nombre, ".mp3");
 const guardaDirecto = (interaction, deps = {}) =>
     esAdmin(interaction) || (deps.ventajas || ventajas).tiene(interaction.guildId, interaction.user.id, "sin_aprobacion");
 

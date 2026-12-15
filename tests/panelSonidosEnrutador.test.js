@@ -10,9 +10,14 @@ const acciones = require("../src/panelSonidos/acciones");
 const myinstants = require("../src/panelSonidos/myinstants");
 const { pantallaPanel } = require("../src/panelSonidos/panel");
 const { pantallaMenu } = require("../src/panelSonidos/opciones/menu");
+const entrada = require("../src/panelSonidos/opciones/entrada");
+const favoritos = require("../src/panelSonidos/opciones/favoritos");
+const escuchar = require("../src/panelSonidos/opciones/escuchar");
 const { pantallaRanking } = require("../src/panelSonidos/opciones/ranking");
 const formularios = require("../src/panelSonidos/opciones/formularios");
 const importar = require("../src/panelSonidos/opciones/importar");
+const favoritosSistema = require("../src/systems/sonidos/favoritos");
+const sonidos = require("../src/systems/sonidos");
 const { PANEL_ANTIGUO } = require("../src/panelSonidos/constantes");
 const { FLAG_V2 } = require("../src/panelSonidos/v2");
 
@@ -72,6 +77,12 @@ describe("enrutado del panel nuevo (#858)", () => {
         expect(boton("snd_op").mod).toBe(sonidos2Cmd);
         expect(boton("snd_op_orden").mod).toBe(sonidos2Cmd);
         expect(boton("snd_op_vol_subir").mod).toBe(sonidos2Cmd);
+        expect(boton("snd_op_entrada").mod).toBe(sonidos2Cmd);
+        expect(boton("snd_op_fav").mod).toBe(sonidos2Cmd);
+        expect(boton("snd_op_oir").mod).toBe(sonidos2Cmd);
+        expect(boton("snd_op_entrada_select").mod).toBe(sonidos2Cmd);
+        expect(boton("snd_op_fav_play_1").mod).toBe(sonidos2Cmd);
+        expect(boton("snd_op_oir_select").mod).toBe(sonidos2Cmd);
         expect(boton("snd_imp_play_tok").mod).toBe(sonidos2Cmd);
         expect(boton("snd_play_1").mod).not.toBe(sonidosCmd);
         expect(boton("sonido_play_1").mod).toBe(sonidosCmd);
@@ -173,6 +184,52 @@ describe("enrutado del panel nuevo (#858)", () => {
             if (id.startsWith("snd_modal_")) extra.overrides = { isModalSubmit: () => true };
             expect(router.match(interaccion(id, extra)).mod).toBe(sonidos2Cmd);
         }
+    });
+
+    test("todos los ids que generan las pantallas nuevas de #861 los reconoce el enrutador", () => {
+        db.prepare("DELETE FROM sonido_favoritos").run();
+        db.prepare("DELETE FROM sonido_favoritos_fuera").run();
+        const router = createComponentRouter();
+        router.register(sonidosCmd, "sonidos.js");
+        router.register(sonidos2Cmd, "sonidos2.js");
+        const miembro = { id: "u1", displayName: "Ana", roles: { cache: new Set() } };
+        const creados = Array.from({ length: 26 }, (_, i) => {
+            const id = db
+                .prepare("INSERT INTO sonidos (guildId, nombre, archivo, creado_por, creado_en) VALUES (?, ?, 'x.mp3', 'a', 0)")
+                .run(G, `S${String(i).padStart(2, "0")}`).lastInsertRowid;
+            return id;
+        });
+        favoritosSistema.anadir(G, "u1", [creados[0]]);
+        db.prepare("INSERT INTO sonido_favoritos_fuera VALUES (?, 'a1.mp3', 'Fuera', 0)").run("u1");
+        const idsDe = (payload) => {
+            const todos = [];
+            const recorrer = (c) => {
+                if (c.custom_id) todos.push(c.custom_id);
+                for (const h of c.components ?? []) recorrer(h);
+            };
+            recorrer(jsonDe(payload));
+            return todos;
+        };
+        const jsonDe = (payload) => JSON.parse(JSON.stringify(payload, (k, v) => (v && typeof v.toJSON === "function" ? v.toJSON() : v)));
+        const sonido = sonidos.obtener(G, creados[0]);
+        const pantallas = [
+            entrada.pantallaEntrada(G, miembro, 0, { sistema: { actual: () => ({ id: creados[0], nombre: "S00" }) } }),
+            favoritos.pantallaFavoritos(G, "u1"),
+            favoritos.pantallaSelector(interaccion("x"), "anadir", 0, {}),
+            favoritos.pantallaSelector(interaccion("x"), "quitar", 0, {}),
+            favoritos.pantallaSelector(interaccion("x"), "llevar", 0, {}),
+            escuchar.pantallaSelector(G, miembro, 0),
+            escuchar.pantallaAudio(G, miembro, sonido, Buffer.from("x"), 0),
+        ];
+        const todos = [...new Set(pantallas.flatMap(idsDe))];
+        expect(todos.length).toBeGreaterThan(10);
+        expect(todos.every((id) => id.length <= 100)).toBe(true);
+        for (const id of todos) {
+            const select = /(_select|_sel)$/.test(id);
+            expect(router.match(interaccion(id, select ? { select: true } : {})).mod).toBe(sonidos2Cmd);
+            expect(router.match(interaccion(id, select ? { select: true } : {})).mod).not.toBe(sonidosCmd);
+        }
+        expect(router.match(interaccion("sonido_play_1")).mod).toBe(sonidosCmd);
     });
 
     test("un botón de un mensaje que no es el panel responde panel antiguo", async () => {

@@ -5,6 +5,9 @@ const registro = require("./registro");
 const acciones = require("./acciones");
 const myinstants = require("./myinstants");
 const menu = require("./opciones/menu");
+const entrada = require("./opciones/entrada");
+const favoritos = require("./opciones/favoritos");
+const escuchar = require("./opciones/escuchar");
 const formularios = require("./opciones/formularios");
 const importar = require("./opciones/importar");
 const { PANEL_ANTIGUO } = require("./constantes");
@@ -42,6 +45,9 @@ function manejarSonido(interaction, id) {
 /** Ids de ⚙️ Opciones y sus formularios/vistas previas: viven en mensajes privados, no en el panel registrado. */
 function manejarPrivado(client, interaction, deps) {
     const id = String(interaction.customId ?? "");
+    if (id.startsWith("snd_op_entrada")) return entrada.manejar(interaction, deps);
+    if (id.startsWith("snd_op_fav")) return favoritos.manejar(interaction, deps);
+    if (id.startsWith("snd_op_oir")) return escuchar.manejar(interaction, deps);
     if (id.startsWith("snd_op_")) return menu.manejar(client, interaction, deps);
     if (id === "snd_modal_decir") return formularios.decir(interaction, deps);
     if (id === "snd_modal_proponer") return formularios.enviarPropuesta(interaction, deps);

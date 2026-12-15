@@ -27,7 +27,7 @@ const base = (extra = {}) => ({
 });
 
 describe("vista de ⚙️ Opciones en V2 (#860)", () => {
-    test("el menú con categorías es V2 privado, azul, con 5 textos, 4 separadores y 23 componentes", () => {
+    test("el menú con categorías es V2 privado, azul, con 5 textos, 4 separadores y 27 componentes", () => {
         const cats = Array.from({ length: 5 }, (_, i) => `Cat ${i}`);
         const p = pantallaMenu(
             G,
@@ -56,6 +56,9 @@ describe("vista de ⚙️ Opciones en V2 (#860)", () => {
             "snd_op_vol_subir",
             "snd_op_orden",
             "snd_op_cat",
+            "snd_op_entrada",
+            "snd_op_fav",
+            "snd_op_oir",
             "snd_op_top",
             "snd_op_decir",
             "snd_op_youtube",
@@ -63,18 +66,30 @@ describe("vista de ⚙️ Opciones en V2 (#860)", () => {
         ]);
         expect(new Set(ids(p)).size).toBe(ids(p).length);
         expect(ids(p).every((id) => id.length <= 100)).toBe(true);
-        expect(contarLimites(p).componentes).toBe(23);
+        expect(contarLimites(p).componentes).toBe(27);
         const selector = selects(p)[0];
         expect(selector.options.map((o) => o.label)).toEqual(["Todas", "Cat 0", "Cat 1", "Cat 2", "Cat 3", "Cat 4", "Sin categoría"]);
         expect(selector.options.find((o) => o.value === "Cat 1").default).toBe(true);
     });
 
-    test("sin categorías no hay selector y el menú baja a 21 componentes", () => {
+    test("sin categorías no hay selector y el menú baja a 25 componentes", () => {
         const p = pantallaMenu(G, { vista: { orden: "usados" } }, base({ ajustes: { categorias: () => [] } }));
         expect(ids(p)).not.toContain("snd_op_cat");
         expect(selects(p)).toHaveLength(0);
-        expect(contarLimites(p).componentes).toBe(21);
+        expect(contarLimites(p).componentes).toBe(25);
         expect(textos(p)[0]).toContain("Categoría: **Todas**");
+    });
+
+    test("Tuyo ocupa dos filas con etiquetas cortas y los cuatro botones en orden", () => {
+        const p = pantallaMenu(G, { vista: {} }, base({ ajustes: { categorias: () => [] } }));
+        const lasCuatro = ["🚪 Mi entrada", "⭐ Favoritos", "👂 Escuchar", "🏆 Más usados"];
+        const filasTuyo = filas(p)
+            .map((f) => f.components.filter((c) => c.type === 2).map((c) => c.label))
+            .filter((etiquetas) => etiquetas.some((e) => lasCuatro.includes(e)));
+        expect(filasTuyo).toHaveLength(2);
+        expect(filasTuyo.flat()).toEqual(["🚪 Mi entrada", "⭐ Favoritos", "👂 Escuchar", "🏆 Más usados"]);
+        const etiquetas = botones(p).map((b) => b.label);
+        expect(etiquetas.every((e) => [...e].length <= 20)).toBe(true);
     });
 
     test("el texto del orden y el botón no se contradicen en todo el ciclo", () => {
@@ -124,7 +139,7 @@ describe("vista de ⚙️ Opciones en V2 (#860)", () => {
         expect(selector.options[0].value).toBe(TODAS);
         expect(selector.options[24].label).toBe("Sin categoría");
         const cuenta = contarLimites(p);
-        expect(cuenta.componentes).toBe(23);
+        expect(cuenta.componentes).toBe(27);
         expect(cuenta.componentes).toBeLessThanOrEqual(40);
         expect(cuenta.caracteres).toBeLessThanOrEqual(4000);
         expect(cuenta.caracteresEtiquetas).toBeLessThanOrEqual(4000);
@@ -149,7 +164,9 @@ describe("vista de ⚙️ Opciones en V2 (#860)", () => {
     test("los botones y el selector del menú generan ids únicos y reconocibles", () => {
         const p = pantallaMenu(G, { vista: {} }, base({ ajustes: { categorias: () => ["uno"] } }));
         const todos = ids(p);
-        expect(todos).toEqual(expect.arrayContaining(["snd_op_orden", "snd_op_cat", "snd_op_top"]));
+        expect(todos).toEqual(
+            expect.arrayContaining(["snd_op_orden", "snd_op_cat", "snd_op_entrada", "snd_op_fav", "snd_op_oir", "snd_op_top"]),
+        );
         expect(new Set(todos).size).toBe(todos.length);
         expect(todos.every((id) => id.startsWith("snd_op_"))).toBe(true);
     });

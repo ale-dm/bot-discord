@@ -76,7 +76,8 @@ function pantallaMenu(guildId, { vista = VISTA_POR_DEFECTO, aviso = "" } = {}, d
     hijos.push(
         separador(),
         texto("👤 **Tuyo**"),
-        fila(boton("snd_op_top", "🏆 Más usados")),
+        fila(boton("snd_op_entrada", "🚪 Mi entrada"), boton("snd_op_fav", "⭐ Favoritos")),
+        fila(boton("snd_op_oir", "👂 Escuchar"), boton("snd_op_top", "🏆 Más usados")),
         separador(),
         texto("➕ **Añadir**"),
         fila(boton("snd_op_decir", "🗣️ Decir"), boton("snd_op_youtube", "📺 YouTube"), boton("snd_op_proponer", "📁 Proponer archivo")),
@@ -152,7 +153,8 @@ async function manejarVolumen(interaction, client, delta, deps = {}) {
 
 function manejarVolver(interaction, deps = {}) {
     const { vista, aviso } = estadoDelPanel(interaction, deps);
-    return actualizarMenu(interaction, vista, avisoDe(interaction, deps, aviso), deps);
+    const payload = { ...pantallaMenu(interaction.guildId, { vista, aviso: avisoDe(interaction, deps, aviso) }, deps), attachments: [] };
+    return interaction.update(payload);
 }
 
 /** Atiende botones y el selector snd_op_* del menú privado. */

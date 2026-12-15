@@ -2,6 +2,30 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-15 (🚪 Mi entrada, ⭐ Favoritos y 👂 Escuchar en privado en el panel nuevo, #861)
+
+- **Tuyo en dos filas**: ⚙️ Opciones estrena `snd_op_entrada` («🚪 Mi entrada»), `snd_op_fav` («⭐ Favoritos») y `snd_op_oir`
+  («👂 Escuchar»), junto a 🏆 Más usados; el menú queda en 27 componentes con selector de categoría y 25 sin categorías, y
+  `↩️ Volver` limpia los adjuntos del mensaje.
+- **Mi entrada en V2** (`src/panelSonidos/opciones/entrada.js`): `snd_op_entrada*`, contenedor azul privado con el sonido actual,
+  selector paginado de 25 en 25 con los que `puedeUsar` permite, Quitar y Volver. La pantalla es reutilizable con sistema, ids y
+  textos inyectables para #854.
+- **Favoritos en V2** (`src/panelSonidos/opciones/favoritos.js`): `snd_op_fav*`, lista privada de 15 en 15 con botones de sonidos
+  del servidor y de MyInstants, ➕ Añadir, 🗑️ Quitar, 📥 Llevar al panel (solo con favoritos de MyInstants) y página. Los
+  selectores paginan de 25 en 25 y vuelven a la lista con `snd_op_fav_p_0`; pulsar un favorito del servidor reutiliza
+  `acciones.pedirSonido` (roles, silencio, «Sonando ahora» y XP) y uno de MyInstants reutiliza `myinstants.pulsar` (bloqueo por
+  dueño, caché, sin aviso de descarga y XP). «Llevar al panel» hace `deferReply` efímero y edita con `vistaPrevia` V2 solo con
+  `FLAG_V2`, adjunto referenciado por `FileBuilder` y `attachments: []` nuevo en cada llamada.
+- **Escuchar en privado en V2** (`src/panelSonidos/opciones/escuchar.js`): `snd_op_oir*`, selector paginado de 25 en 25 y audio
+  en el mismo mensaje con `FileBuilder` `attachment://<nombre>` y `files: [AttachmentBuilder]`; no suena en ningún canal ni
+  cuenta como uso. Al cambiar de sonido, paginar o volver se sustituye o limpia con `attachments: []` (siempre un array nuevo).
+  El nombre del adjunto pasa por `nombreAdjunto` (sin acentos, solo `[A-Za-z0-9]` y guiones), igual que en la vista previa.
+- **Enrutado**: `enrutador` reparte `snd_op_entrada*`, `snd_op_fav*` y `snd_op_oir*` a sus módulos; el resto de `snd_op_*`
+  sigue en `menu.manejar` y la comprobación del panel registrado no cambia. Ids desconocidos o sin servidor → panel antiguo.
+- Tests nuevos de vistas, acciones, límites V2, enrutado real y aislamiento; documentación en `FUNCIONALIDADES.md`, `TAREAS.md`
+  (T-60) y `.claude/skills/voz-sonidos/references/mapa.md`.
+- Sin migración nueva. `npm run check` en verde.
+
 ## 2026-12-15 (⚙️ Opciones del panel nuevo en V2, #860)
 
 - **Menú privado V2 de ⚙️ Opciones** en `src/panelSonidos/opciones/`: contenedor azul `0x3498db` con estado arriba (canal del bot o

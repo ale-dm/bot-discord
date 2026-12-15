@@ -1295,7 +1295,7 @@ renombrar, cambiar el archivo, el **🔉 volumen** (25 a 200 %), la **🏷️ ca
 y otro para «apuesta ganada grande», desde 1.000 🪙, con un mínimo de minutos entre dos) y **📊 Más usados**. Los eventos solo
 suenan si el bot está en un canal por `/conectar`.
 
-**🧪 `/sonidos2` (en pruebas, solo admins)** (#858, #859): panel público nuevo en Components V2, independiente del clásico.
+**🧪 `/sonidos2` (en pruebas, solo admins)** (#858, #859, #860, #861): panel público nuevo en Components V2, independiente del clásico.
 Tiene borde azul que pasa a verde mientras suena algo, cabecera con el canal del bot y el volumen, «Sonando ahora» o
 «Último» con hasta 3 sonidos y «y N más», selector de categoría (solo si hay categorías), 20 sonidos por página en 4 filas
 de 5 con 🆕/🔒/🔊 y el que suena en azul, pie con página, total y orden, y la fila fija `N/M ▸` · 🎲 Aleatorio · ⏹️ Parar ·
@@ -1310,17 +1310,33 @@ horario de silencio que el clásico, una sola descarga por servidor y archivo, y
 resultado que está sonando se marca en azul (varios a la vez, todos marcados) y vuelve a gris al acabar; la cabecera enseña
 «Sonando ahora» con hasta 3 líneas, «y N más» y quién lo lanzó, y el repintado reutiliza la vista guardada sin llamar a la
 API de MyInstants ni renovar los 3 minutos. Manda quien busca el último y la vista vuelve sola al panel normal a los 3
-minutos sin pulsaciones, o al pulsar `↩️ Volver`, conservando página, categoría y orden. ⚙️ Opciones sigue respondiendo en
-privado «Llega en el siguiente PR.». Un botón de un mensaje que no sea el panel registrado avisa de que el panel es antiguo.
+minutos sin pulsaciones, o al pulsar `↩️ Volver`, conservando página, categoría y orden. Un botón de un mensaje que no sea el
+panel registrado avisa de que el panel es antiguo.
 
-**⚙️ Opciones** abre un menú privado en V2 (contenedor azul, 4 separadores y 23 componentes con selector de categoría) con
-**Estado** (canal del bot o «no está conectado», barra de volumen de 10 bloques sobre 0–200 %, orden y categoría actuales y aviso
-de que el volumen lo oye todo el servidor), **Sonido** (🔉 -10 % y 🔊 +10 %, solo admins o quien esté en el canal de voz del bot),
-**Panel** (botón de orden: nombre → uso → fecha y selector de categoría; guardan la vista y repintan el panel del canal solo si está
-en modo normal; en MyInstants o si el panel ya no existe lo dicen y no repintan), **Tuyo** (🏆 Más usados en V2 con ↩️ Volver) y
-**Añadir** (🗣️ Decir, 📺 YouTube y 📁 Proponer archivo). Decir anuncia la frase en «Sonando ahora» y no da XP; YouTube permite
-descargar un tramo, escuchar la vista previa V2 con el audio adjunto, soltarlo en el canal (sin XP), guardarlo (admins o ventaja
-`sin_aprobacion`) o proponerlo, y Descartar; Proponer archivo sube una propuesta igual que en el panel clásico.
+**⚙️ Opciones** abre un menú privado en V2 (contenedor azul, 4 separadores y 27 componentes con selector de categoría; 25 sin
+categorías) con **Estado** (canal del bot o «no está conectado», barra de volumen de 10 bloques sobre 0–200 %, orden y categoría
+actuales y aviso de que el volumen lo oye todo el servidor), **Sonido** (🔉 -10 % y 🔊 +10 %, solo admins o quien esté en el canal
+de voz del bot), **Panel** (botón de orden: nombre → uso → fecha y selector de categoría; guardan la vista y repintan el panel del
+canal solo si está en modo normal; en MyInstants o si el panel ya no existe lo dicen y no repintan), **Tuyo** en dos filas (🚪 Mi
+entrada, ⭐ Favoritos, 👂 Escuchar y 🏆 Más usados) y **Añadir** (🗣️ Decir, 📺 YouTube y 📁 Proponer archivo). Decir anuncia la
+frase en «Sonando ahora» y no da XP; YouTube permite descargar un tramo, escuchar la vista previa V2 con el audio adjunto, soltarlo
+en el canal (sin XP), guardarlo (admins o ventaja `sin_aprobacion`) o proponerlo, y Descartar; Proponer archivo sube una propuesta
+igual que en el panel clásico. `↩️ Volver` limpia el adjunto que hubiera en el mensaje.
+
+**🚪 Mi entrada** en el panel nuevo (`snd_op_entrada*`) es un mensaje privado V2 azul con el sonido actual, un selector paginado de
+25 en 25 con los sonidos que puedes usar, Quitar si hay uno elegido y ↩️ Volver. El mismo comportamiento que en el clásico: suena
+al entrar o moverse al canal donde ya está el bot, con rol, silencio y sin contar para «Más usados». La pantalla está preparada
+para reutilizarla con el sonido de salida (#854).
+
+**⭐ Favoritos** (`snd_op_fav*`) junta en un mensaje privado V2 tus sonidos del servidor y los de MyInstants, de 15 en 15 con
+botones que suenan al pulsarlos (roles, silencio, «Sonando ahora» y XP; los de MyInstants con la caché y la lógica de MyInstants).
+Debajo tiene ➕ Añadir, 🗑️ Quitar, 📥 Llevar al panel (solo si hay favoritos de MyInstants) y página; los selectores salen de 25 en
+25 y ↩️ Volver regresa a la lista. «Llevar al panel» prepara el audio y abre la vista previa V2 privada (con el adjunto visible)
+para soltarlo, guardarlo o proponerlo. Añadir respeta el tope de favoritos del servidor y la ventaja correspondiente.
+
+**👂 Escuchar en privado** (`snd_op_oir*`) es un mensaje privado V2 azul con un selector paginado de 25 en 25 y, al elegir un
+sonido, el audio en el propio mensaje (con el nombre saneado como en el clásico) y el selector para cambiar de uno a otro. No suena
+en ningún canal, no anuncia nada y no cuenta como uso; al cambiar, paginar o volver se sustituye o limpia el adjunto.
 
 `/conectar sonido:<nombre>` toca ese sonido una vez, al entrar.
 
