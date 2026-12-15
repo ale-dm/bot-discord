@@ -1295,6 +1295,15 @@ renombrar, cambiar el archivo, el **🔉 volumen** (25 a 200 %), la **🏷️ ca
 y otro para «apuesta ganada grande», desde 1.000 🪙, con un mínimo de minutos entre dos) y **📊 Más usados**. Los eventos solo
 suenan si el bot está en un canal por `/conectar`.
 
+**🧪 `/sonidos2` (en pruebas, solo admins)** (#858): panel público nuevo en Components V2, independiente del clásico. Tiene
+borde azul que pasa a verde mientras suena algo, cabecera con el canal del bot y el volumen, «Sonando ahora» o «Último» con
+hasta 3 sonidos y «y N más», selector de categoría (solo si hay categorías), 20 sonidos por página en 4 filas de 5 con
+🆕/🔒/🔊 y el que suena en azul, pie con página, total y orden, y la fila fija `N/M ▸` · 🎲 Aleatorio · ⏹️ Parar ·
+🔎 MyInstants · ⚙️ Opciones. Pulsar un sonido, 🎲 y ⏹️ siguen las mismas reglas que `/sonidos`; página y categoría se guardan
+por canal en su propio registro, y el panel se repinta al cambiar lo que suena o los sonidos. 🔎 MyInstants y ⚙️ Opciones
+todavía responden en privado «Llega en el siguiente PR.». Un botón de un mensaje que no sea el panel registrado avisa de
+que el panel es antiguo.
+
 `/conectar sonido:<nombre>` toca ese sonido una vez, al entrar.
 
 **🚪 Sonido de entrada** (#636): en `/sonidos` → ⚙️ Opciones → 🚪 Mi entrada, cada uno elige el suyo (o lo quita). Suena un
@@ -1507,6 +1516,7 @@ contenedor: `docker exec -it duende-bot npm run plex:check`.
 | `/presentacion` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/robar` | [Economía](#7-economía-banco-tienda-e-inventario) |
 | `/sonidos` | [Utilidades](#14-utilidades-y-comandos-varios) |
+| `/sonidos2` 🔒 (en pruebas) | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/sugerencia` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/tienda` | [Economía](#7-economía-banco-tienda-e-inventario) |
 | `/trabajar` | [Economía](#7-economía-banco-tienda-e-inventario) |
