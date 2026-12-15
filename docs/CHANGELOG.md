@@ -14,6 +14,14 @@ Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanza
   controles; con 20 resultados son 34 componentes de 40. Sin resultados queda un solo separador (9 componentes).
 - Sin migración nueva ni cambios en los botones ni en las filas. `npm run check` en verde.
 
+## 2026-12-15 (🔇 MyInstants del panel clásico: sin «Descargando…» y sin bloqueo mientras suena, #874)
+
+- Se quita el aviso «⏳ Descargando…» de `/sonidos` → 🔎 MyInstants (sustituye al de #864 y al retoque de #866): una pulsación
+  sin el audio en caché descarga sin decir nada. Los fallos se siguen diciendo en privado.
+- El bloqueo de «una sola descarga» se suelta al empezar a sonar o al fallar, no al acabar el sonido. Pulsar el mismo resultado
+  mientras se descarga se ignora en silencio; mientras suena, reinicia el sonido (antes decía «⏳ Ya se está descargando»).
+- Sin migración ni variables nuevas.
+
 ## 2026-12-15 (🧹 MyInstants: decir el fallo si el aviso no llegó y limpiar temporales, #866)
 
 - Si el aviso «⏳ Descargando…» no llegó (su `followUp` falló), un fallo ya no se pierde: se dice con un `followUp` privado nuevo.
