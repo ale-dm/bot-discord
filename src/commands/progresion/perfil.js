@@ -108,7 +108,12 @@ module.exports = {
             method: "handleSelect",
             acl: "perfil",
         },
-        { types: ["modal"], prefixes: ["perfil_modalpagina_"], method: "handleModal", acl: "perfil" },
+        {
+            types: ["modal"],
+            prefixes: ["perfil_modalpagina_", "perfil_modalbuscarlogros_"],
+            method: "handleModal",
+            acl: "perfil",
+        },
     ],
     data: new SlashCommandBuilder()
         .setName("perfil")
@@ -201,8 +206,12 @@ module.exports = {
             return;
         }
         // perfil_logrosfiltro_{o}_{t}_{secretos}[_plex]: qué logros ver (vuelve a la página 1). "_plex" es el menú de
-        // dentro de 🍿 Plex: sobra al leerlo.
+        // dentro de 🍿 Plex: sobra al leerlo. La opción "buscar" abre el formulario de búsqueda por nombre (#688).
         if (id.startsWith("perfil_logrosfiltro_")) {
+            if (interaction.values[0] === "buscar") {
+                await interaction.showModal(logrosPanel.modalBuscarLogros(userId, parts[3], parts[4] === "1"));
+                return;
+            }
             await interaction.update(
                 await pantalla(interaction, "logros", userId, parts[3], {
                     page: 0,
@@ -226,12 +235,22 @@ module.exports = {
         });
     },
 
-    // perfil_modalpagina_{o}_{t}_{secretos}[_{filtro}]: salta a la página escrita en los logros (#665).
+    // perfil_modalpagina_{o}_{t}_{secretos}[_{filtro}] (#665) y perfil_modalbuscarlogros_{o}_{t}_{secretos} (#688).
     async handleModal(client, interaction) {
         const userId = interaction.user.id;
         const parts = interaction.customId.split("_");
         if (parts[2] !== userId) {
             await interaction.reply({ content: "⛔ Solo quien abrió el panel puede usar estos botones.", flags: MessageFlags.Ephemeral });
+            return;
+        }
+        const secretos = parts[4] === "1";
+        if (interaction.customId.startsWith("perfil_modalbuscarlogros_")) {
+            const token = logrosPanel.tokenBusqueda(interaction.fields.getTextInputValue("texto"));
+            if (!token) {
+                await interaction.reply({ content: "❌ Escribe un nombre para buscar un logro.", flags: MessageFlags.Ephemeral });
+                return;
+            }
+            await interaction.update(perfil.buildLogros(interaction.guildId, userId, parts[3], 0, secretos, `q-${token}`));
             return;
         }
         const texto = interaction.fields.getTextInputValue("pagina").trim();
@@ -240,8 +259,6 @@ module.exports = {
             await interaction.reply({ content: "❌ Escribe un número de página (1 o más).", flags: MessageFlags.Ephemeral });
             return;
         }
-        await interaction.update(
-            perfil.buildLogros(interaction.guildId, userId, parts[3], pagina - 1, parts[4] === "1", parts[5] || "todos"),
-        );
+        await interaction.update(perfil.buildLogros(interaction.guildId, userId, parts[3], pagina - 1, secretos, parts[5] || "todos"));
     },
 };

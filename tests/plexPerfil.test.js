@@ -132,6 +132,7 @@ describe("🏅 Logros: filtro (F-PX-02e)", () => {
             "cat-cripto",
             "cat-tienda",
             "cat-plex",
+            "buscar",
         ]);
         // Sin 🍿 Plex elegido, el de dentro no sale.
         expect(ids(p)).not.toContain("perfil_logrosfiltro_disc-1_disc-1_0_plex");

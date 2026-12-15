@@ -422,7 +422,8 @@ Se ven y se reclaman en `/perfil` → 🏅 Logros (antes era `/logros`): lista c
 para saltar a cualquier página y 👁️ Ver secretos, un menú para **filtrar** por categoría —con la vista 🎯 A punto de
 conseguir con los logros en marcha de todas las categorías, de los más cerca a los menos— (🍿 Plex solo sale a quien
 tiene logros de Plex; con 🍿 Plex elegido, otro menú con todo lo de Plex: todos, 🏆 solo los trofeos o una dificultad),
-un menú 🎁 para reclamar uno u 🎁 Reclamar todo como primera opción (se queda en el filtro). En el perfil de
+la opción del menú 🔎 **Buscar por nombre** que ignora tildes y mayúsculas y oculta los secretos sin conseguir, y un menú 🎁
+para reclamar uno u 🎁 Reclamar todo como primera opción (se queda en el filtro). En el perfil de
 otra persona se ven sus logros, sin reclamar. **A quien no tiene Plex vinculado no le salen los logros de Plex que no
 tiene** (ni cuentan en su total de logros, en el perfil ni para el Duende); los que ya consiguió, sí. El ranking de
 logros está en 🏆 Rankings.

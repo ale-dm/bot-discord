@@ -2,6 +2,15 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-15 (🔎 Buscar logros por nombre en /perfil, #688)
+
+- 🏅 **Logros**: el menú «Qué logros ver» añade 🔎 Buscar por nombre…; abre un formulario (`perfil_modalbuscarlogros_*`) y
+  filtra los logros cuyo nombre contiene el texto ignorando tildes y mayúsculas.
+- La búsqueda viaja en el filtro `q-…` y se conserva al paginar, ir a página y reclamar; los secretos sin conseguir nunca
+  aparecen en los resultados.
+- **Tests**: nuevo `tests/perfilLogrosBusqueda.test.js` y ajuste del menú de filtros en `tests/plexPerfil.test.js`.
+- Sin migración. `npm run check` en verde.
+
 ## 2026-12-15 (🧭 Navegar por los logros de /perfil, #665)
 
 - 🏅 **Logros**: nuevo botón 🔢 Ir a página que abre un formulario para saltar a cualquier página conservando secretos y filtro;
