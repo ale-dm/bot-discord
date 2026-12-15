@@ -1,6 +1,6 @@
 {
   "name": "el-duende",
-  "version": "1.11.0",
+  "version": "1.12.0",
   "private": true,
   "description": "Bot de Discord El Duende: IA conversacional, XP, economía, casino, apuestas, cripto y Plex",
   "main": "src/index.js",
