@@ -101,56 +101,138 @@ describe("acciones de MyInstants (#859)", () => {
         expect(soltar).toHaveBeenCalled();
     });
 
-    test("pulsar dos veces el mismo resultado descarga una sola vez y cierra el aviso al sonar", async () => {
+    test("pulsar dos veces mientras descarga se ignora en silencio y descarga una sola vez", async () => {
         let resolver;
         const pendiente = new Promise((resolve) => {
             resolver = resolve;
         });
-        const fin = jest.fn();
-        const anunciar = jest.fn(() => fin);
-        const premiar = jest.fn();
-        const soltar = jest.spyOn(directo, "soltar").mockImplementation((g, c, datos, deps) => {
-            deps.alEmpezar();
-            return pendiente;
-        });
-        const aviso = { id: "aviso-ok" };
-        const primero = interaccion("snd_mi_p|bruh.mp3", { aviso });
+        const anunciar = jest.fn(() => jest.fn());
+        const soltar = jest.spyOn(directo, "soltar").mockImplementation(() => pendiente);
+        const primero = interaccion("snd_mi_p|bruh.mp3");
         const segunda = interaccion("snd_mi_p|bruh.mp3");
-        const p1 = myinstants.manejar(primero, { client, sonando: { anunciar }, premiarSonido: premiar });
+        const p1 = myinstants.manejar(primero, { client, sonando: { anunciar }, premiarSonido: jest.fn() });
         await esperar();
-        await myinstants.manejar(segunda, { client, sonando: { anunciar }, premiarSonido: premiar });
-        expect(segunda.reply.mock.calls[0][0]).toMatchObject({ content: "⏳ Ya se está descargando", flags: EFIMERO });
+        await myinstants.manejar(segunda, { client, sonando: { anunciar }, premiarSonido: jest.fn() });
+        expect(segunda.deferUpdate).toHaveBeenCalled();
+        expect(segunda.reply).not.toHaveBeenCalled();
+        expect(segunda.followUp).not.toHaveBeenCalled();
+        expect(segunda.editReply).not.toHaveBeenCalled();
+        expect(segunda.deleteReply).not.toHaveBeenCalled();
         expect(soltar).toHaveBeenCalledTimes(1);
-        expect(primero.followUp.mock.calls[0][0]).toEqual({ content: "⏳ Descargando…", flags: EFIMERO });
-        expect(primero.followUp.mock.calls[0][0]).not.toHaveProperty("fetchReply");
+        expect(primero.followUp).not.toHaveBeenCalled();
         resolver({ ok: true });
         await p1;
-        expect(primero.deleteReply).toHaveBeenCalledWith(aviso);
-        expect(primero.editReply).not.toHaveBeenCalled();
+        expect(primero.followUp).not.toHaveBeenCalled();
+        expect(primero.deleteReply).not.toHaveBeenCalled();
+    });
+
+    test("al empezar a sonar se libera el bloqueo y pulsar mientras suena reinicia el sonido", async () => {
+        let resolver;
+        const pendiente = new Promise((resolve) => {
+            resolver = resolve;
+        });
+        let depsPrimera;
+        const anunciar = jest.fn(() => jest.fn());
+        const soltar = jest
+            .spyOn(directo, "soltar")
+            .mockImplementationOnce((g, c, datos, deps) => {
+                depsPrimera = deps;
+                return pendiente;
+            })
+            .mockImplementationOnce(async (g, c, datos, deps) => {
+                deps.alEmpezar();
+                return { ok: true };
+            });
+        const primero = interaccion("snd_mi_p|bruh.mp3");
+        const p1 = myinstants.manejar(primero, { client, sonando: { anunciar }, premiarSonido: jest.fn() });
+        await esperar();
+        depsPrimera.alEmpezar();
+        const segunda = interaccion("snd_mi_p|bruh.mp3");
+        await myinstants.manejar(segunda, { client, sonando: { anunciar }, premiarSonido: jest.fn() });
+        expect(soltar).toHaveBeenCalledTimes(2);
+        expect(segunda.deferUpdate).toHaveBeenCalled();
+        expect(segunda.reply).not.toHaveBeenCalled();
+        expect(segunda.followUp).not.toHaveBeenCalled();
+        expect(anunciar).toHaveBeenCalledTimes(2);
         expect(anunciar).toHaveBeenCalledWith({ guildId: G, sonidoId: "mi:bruh.mp3", nombre: "Bruh", quien: "Ana" });
-        expect(premiar).toHaveBeenCalledWith(primero);
-        expect(fin).toHaveBeenCalled();
+        resolver({ ok: true });
+        await p1;
         expect(registro.delCanal("c1")).toMatchObject({ modo: "myinstants", mi_quien: "Ana", mi_consulta: "risa" });
     });
 
-    test("si la descarga falla cambia el aviso privado por el error", async () => {
-        const aviso = { id: "aviso-error" };
+    test("el finally de una pulsación no quita el bloqueo de otra que descarga el mismo resultado", async () => {
+        let resolverA;
+        let resolverB;
+        const pendienteA = new Promise((resolve) => {
+            resolverA = resolve;
+        });
+        const pendienteB = new Promise((resolve) => {
+            resolverB = resolve;
+        });
+        let depsA;
+        let llamadas = 0;
+        const soltar = jest.spyOn(directo, "soltar").mockImplementation((g, c, datos, deps) => {
+            llamadas++;
+            if (llamadas === 1) {
+                depsA = deps;
+                return pendienteA;
+            }
+            return pendienteB;
+        });
+        const anunciar = jest.fn(() => jest.fn());
+        const A = interaccion("snd_mi_p|mismo.mp3");
+        const pA = myinstants.manejar(A, { client, sonando: { anunciar }, premiarSonido: jest.fn() });
+        await esperar();
+        depsA.alEmpezar();
+        const B = interaccion("snd_mi_p|mismo.mp3");
+        const pB = myinstants.manejar(B, { client, sonando: { anunciar }, premiarSonido: jest.fn() });
+        await esperar();
+        expect(soltar).toHaveBeenCalledTimes(2);
+        resolverA({ ok: true });
+        await pA;
+        const C = interaccion("snd_mi_p|mismo.mp3");
+        await myinstants.manejar(C, { client, sonando: { anunciar }, premiarSonido: jest.fn() });
+        expect(soltar).toHaveBeenCalledTimes(2);
+        expect(C.deferUpdate).toHaveBeenCalled();
+        expect(C.reply).not.toHaveBeenCalled();
+        expect(C.followUp).not.toHaveBeenCalled();
+        resolverB({ ok: true });
+        await pB;
+    });
+
+    test("un fallo de descarga se dice en privado con followUp, sin aviso previo", async () => {
         jest.spyOn(directo, "soltar").mockResolvedValue({ ok: false, motivo: "No pude preparar ese sonido." });
-        const i = interaccion("snd_mi_p|bruh.mp3", { aviso });
+        const i = interaccion("snd_mi_p|bruh.mp3");
         await myinstants.manejar(i, { client, sonando: { anunciar: jest.fn() }, premiarSonido: jest.fn() });
-        expect(i.editReply).toHaveBeenCalledWith({ content: "❌ No pude preparar ese sonido.", message: aviso });
-        expect(i.deleteReply).not.toHaveBeenCalled();
+        expect(i.followUp).toHaveBeenCalledTimes(1);
+        expect(i.followUp.mock.calls[0][0]).toEqual({ content: "❌ No pude preparar ese sonido.", flags: EFIMERO });
+        expect(i.editReply).not.toHaveBeenCalled();
     });
 
-    test("si directo.soltar lanza una excepción también cierra el aviso con error", async () => {
-        const aviso = { id: "aviso-ex" };
+    test("si directo.soltar lanza una excepción se dice en privado con error", async () => {
         jest.spyOn(directo, "soltar").mockRejectedValue(new Error("roto"));
-        const i = interaccion("snd_mi_p|bruh.mp3", { aviso });
+        const i = interaccion("snd_mi_p|bruh.mp3");
         await myinstants.manejar(i, { client });
-        expect(i.editReply).toHaveBeenCalledWith({ content: "❌ No pude descargar ese sonido.", message: aviso });
+        expect(i.followUp).toHaveBeenCalledTimes(1);
+        expect(i.followUp.mock.calls[0][0]).toEqual({ content: "❌ No pude descargar ese sonido.", flags: EFIMERO });
+        expect(i.editReply).not.toHaveBeenCalled();
     });
 
-    test("con el audio en caché suena sin aviso ni viaje extra a Discord", async () => {
+    test("un fallo libera el bloqueo para volver a intentarlo", async () => {
+        const soltar = jest
+            .spyOn(directo, "soltar")
+            .mockResolvedValueOnce({ ok: false, motivo: "Falla." })
+            .mockResolvedValueOnce({ ok: true });
+        const primero = interaccion("snd_mi_p|reintento.mp3");
+        await myinstants.manejar(primero, { client, sonando: { anunciar: jest.fn() }, premiarSonido: jest.fn() });
+        const segundo = interaccion("snd_mi_p|reintento.mp3");
+        await myinstants.manejar(segundo, { client, sonando: { anunciar: jest.fn() }, premiarSonido: jest.fn() });
+        expect(soltar).toHaveBeenCalledTimes(2);
+        expect(primero.followUp.mock.calls[0][0].content).toBe("❌ Falla.");
+        expect(segundo.followUp).not.toHaveBeenCalled();
+    });
+
+    test("con el audio en caché suena sin ningún aviso ni viaje extra a Discord", async () => {
         const descargar = jest.fn(descarga);
         await directo.preparar("cacheado.mp3", { descargar, nivelar });
         expect(directo.enCache("cacheado.mp3")).toBe(true);
@@ -166,15 +248,15 @@ describe("acciones de MyInstants (#859)", () => {
         });
         expect(i.followUp).not.toHaveBeenCalled();
         expect(i.deleteReply).not.toHaveBeenCalled();
+        expect(i.editReply).not.toHaveBeenCalled();
         expect(descargar).toHaveBeenCalledTimes(1);
         expect(reproducirArchivo).toHaveBeenCalledTimes(1);
     });
 
-    test("sin caché la descarga empieza aunque el aviso no llegue nunca", async () => {
+    test("sin caché la descarga empieza sin aviso ni mensaje", async () => {
         const descargar = jest.fn(descarga);
         const reproducirArchivo = suena();
-        const followUp = jest.fn(() => new Promise(() => {}));
-        const i = interaccion("snd_mi_p|sin-cache.mp3", { followUp });
+        const i = interaccion("snd_mi_p|sin-cache.mp3");
         await myinstants.manejar(i, {
             descargar,
             nivelar,
@@ -183,38 +265,15 @@ describe("acciones de MyInstants (#859)", () => {
             sonando: { anunciar: jest.fn(() => jest.fn()) },
             premiarSonido: jest.fn(),
         });
-        expect(followUp.mock.calls[0][0]).toEqual({ content: "⏳ Descargando…", flags: EFIMERO });
-        expect(followUp.mock.calls[0][0]).not.toHaveProperty("fetchReply");
+        expect(i.deferUpdate).toHaveBeenCalled();
+        expect(i.followUp).not.toHaveBeenCalled();
+        expect(i.reply).not.toHaveBeenCalled();
+        expect(i.deleteReply).not.toHaveBeenCalled();
         expect(descargar).toHaveBeenCalledTimes(1);
         expect(reproducirArchivo).toHaveBeenCalledTimes(1);
-        expect(i.deleteReply).not.toHaveBeenCalled();
     });
 
-    test("el aviso que llega tarde, cuando el sonido ya suena, se borra igualmente", async () => {
-        let llega;
-        const aviso = { id: "aviso-tarde" };
-        const followUp = jest.fn(
-            () =>
-                new Promise((resolve) => {
-                    llega = () => resolve(aviso);
-                }),
-        );
-        const i = interaccion("snd_mi_p|tarde.mp3", { followUp });
-        await myinstants.manejar(i, {
-            descargar: descarga,
-            nivelar,
-            reproducirArchivo: suena(),
-            client,
-            sonando: { anunciar: jest.fn(() => jest.fn()) },
-            premiarSonido: jest.fn(),
-        });
-        expect(i.deleteReply).not.toHaveBeenCalled();
-        llega();
-        await esperar();
-        expect(i.deleteReply).toHaveBeenCalledWith(aviso);
-    });
-
-    test("un fallo con el audio en caché se dice en privado aunque no hubiera aviso", async () => {
+    test("un fallo con el audio en caché se dice en privado", async () => {
         await directo.preparar("fallo-cache.mp3", { descargar: descarga, nivelar });
         const i = interaccion("snd_mi_p|fallo-cache.mp3");
         await myinstants.manejar(i, {
@@ -227,39 +286,6 @@ describe("acciones de MyInstants (#859)", () => {
         });
         expect(i.followUp).toHaveBeenCalledTimes(1);
         expect(i.followUp.mock.calls[0][0]).toMatchObject({ content: "❌ Entra en un canal de voz.", flags: EFIMERO });
-    });
-
-    test("si el aviso falló, el fallo se dice con un followUp nuevo", async () => {
-        const followUp = jest.fn().mockRejectedValueOnce(new Error("sin red")).mockResolvedValue({});
-        const i = interaccion("snd_mi_p|aviso-roto.mp3", { followUp });
-        await myinstants.manejar(i, {
-            descargar: descarga,
-            nivelar,
-            reproducirArchivo: jest.fn(async () => ({ ok: false, motivo: "Silencio." })),
-            client,
-            sonando: { anunciar: jest.fn() },
-            premiarSonido: jest.fn(),
-        });
-        await esperar();
-        expect(followUp).toHaveBeenCalledTimes(2);
-        expect(followUp.mock.calls[0][0]).toEqual({ content: "⏳ Descargando…", flags: EFIMERO });
-        expect(followUp.mock.calls[1][0]).toMatchObject({ content: "❌ Silencio.", flags: EFIMERO });
-        expect(i.editReply).not.toHaveBeenCalled();
-    });
-
-    test("si el aviso nunca llegó, el fallo se dice en privado igualmente", async () => {
-        const followUp = jest.fn(() => new Promise(() => {}));
-        const i = interaccion("snd_mi_p|aviso-pendiente.mp3", { followUp });
-        await myinstants.manejar(i, {
-            descargar: descarga,
-            nivelar,
-            reproducirArchivo: jest.fn(async () => ({ ok: false, motivo: "Silencio." })),
-            client,
-            sonando: { anunciar: jest.fn() },
-            premiarSonido: jest.fn(),
-        });
-        expect(followUp).toHaveBeenCalledTimes(2);
-        expect(followUp.mock.calls[1][0]).toMatchObject({ content: "❌ Silencio.", flags: EFIMERO });
     });
 
     test("buscar abre el modal snd_modal_mi y renovar conserva el plazo", async () => {

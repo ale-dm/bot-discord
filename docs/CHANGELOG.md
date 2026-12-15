@@ -2,6 +2,18 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-15 (🔄 Panel nuevo: repintado inmediato, sin aviso de descarga y separadores, #873)
+
+- **Repintado inmediato y agrupado por servidor** en `src/panelSonidos/repintado.js`: el primer cambio pinta ya; los cambios
+  dentro del segundo siguiente se agrupan en un único pintado final, con como mucho un pintado por segundo y servidor.
+- **MyInstants sin aviso de descarga** en el panel nuevo: no sale «⏳ Descargando…» ni «Ya se está descargando»; la descarga
+  empieza sin mensaje y los fallos se dicen en privado con un `followUp`. El bloqueo se libera al empezar a sonar o al
+  fallar (sin quitar el de otra pulsación posterior del mismo sonido): una pulsación repetida mientras descarga se ignora
+  en silencio y una mientras suena reinicia el sonido.
+- **Separadores en la vista de MyInstants**: uno entre el título y los resultados y otro entre los resultados y los
+  controles; con 20 resultados son 34 componentes de 40. Sin resultados queda un solo separador (9 componentes).
+- Sin migración nueva ni cambios en los botones ni en las filas. `npm run check` en verde.
+
 ## 2026-12-15 (🔇 MyInstants del panel clásico: sin «Descargando…» y sin bloqueo mientras suena, #874)
 
 - Se quita el aviso «⏳ Descargando…» de `/sonidos` → 🔎 MyInstants (sustituye al de #864 y al retoque de #866): una pulsación
