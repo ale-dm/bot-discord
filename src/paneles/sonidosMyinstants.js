@@ -36,7 +36,7 @@ const POR_PAGINA = CABEN - 1;
 const MAX_CONSULTA = 40;
 const DESAPARECIDO = new Set([10003, 10008]);
 const modos = new Map(); // mensajeId -> { client, guildId, canalId, mensajeId, vista, temporizador }
-const enCurso = new Set(); // guildId|archivo: una sola descarga aunque pulsen varias personas
+const enCurso = new Map(); // guildId|archivo -> quien lo tiene: una sola descarga aunque pulsen varias personas, hasta que suena o falla
 /** Cuántos resultados hay que pedir para pintar esa página y saber si hay otra. */
 const hacenFalta = (pagina) => Math.max(CABEN, (pagina + 1) * POR_PAGINA) + 1;
 
@@ -151,26 +151,8 @@ function volver(interaction, estado) {
     return interaction.update(pantallaSonidos(interaction.guildId, vista.pagina, vista));
 }
 
-/** Cierra el aviso privado de descarga: lo borra o lo cambia por un texto. */
-function cerrarAviso(interaction, aviso, texto) {
-    if (!aviso) return;
-    Promise.resolve(aviso)
-        .then((mensaje) => {
-            // Sin mensaje de aviso (su followUp falló) no hay nada que editar ni borrar: un fallo se dice con uno nuevo.
-            if (!mensaje) return texto ? interaction.followUp?.(efimero(texto)) : null;
-            return texto ? interaction.editReply?.({ content: texto, message: mensaje }) : interaction.deleteReply?.(mensaje);
-        })
-        .catch(() => {});
-}
-
-/** El aviso privado «Descargando…». No se espera: la descarga empieza sin aguardar a que el aviso llegue (#864). */
-function avisarDescarga(interaction) {
-    return Promise.resolve(interaction.followUp({ ...efimero("⏳ Descargando…"), fetchReply: true })).catch(() => null);
-}
-
-/** Dice un fallo en privado: editando el aviso si lo hubo y, si no, con un mensaje nuevo. */
-function decirFallo(interaction, aviso, texto) {
-    if (aviso) return cerrarAviso(interaction, aviso, texto);
+/** Dice un fallo en privado. */
+function decirFallo(interaction, texto) {
     return Promise.resolve(interaction.followUp(efimero(texto))).catch(() => {});
 }
 
@@ -179,13 +161,15 @@ async function pulsar(interaction, archivo, deps) {
     const motivo = directo.motivoNoPuede(interaction.guildId, interaction.member, { admin: esAdmin(interaction) });
     if (motivo) return interaction.reply(efimero(`🔒 ${motivo}`));
     const clave = `${interaction.guildId}|${archivo}`;
-    if (enCurso.has(clave)) return interaction.reply(efimero("⏳ Ya se está descargando"));
-    enCurso.add(clave);
-    let aviso = null;
+    // Pulsado otra vez mientras se descarga: se ignora en silencio. Una vez suena, pulsarlo reinicia el sonido (#874).
+    if (enCurso.has(clave)) return interaction.deferUpdate();
+    const dueno = Symbol(clave);
+    enCurso.set(clave, dueno);
+    const liberar = () => {
+        if (enCurso.get(clave) === dueno) enCurso.delete(clave);
+    };
     try {
         await interaction.deferUpdate();
-        // En caché suena sin avisar ni esperar nada más; solo si hay que descargar se avisa, sin esperar al aviso.
-        if (!directo.enCache(archivo)) aviso = avisarDescarga(interaction);
         const nombre = etiqueta(interaction);
         let dejaDeSonar = null;
         const canal = interaction.member?.voice?.channel ?? null;
@@ -196,19 +180,23 @@ async function pulsar(interaction, archivo, deps) {
             {
                 ...deps,
                 alEmpezar: () => {
+                    liberar();
                     dejaDeSonar = ultimo.anunciar(interaction, { id: `mi:${archivo}`, nombre });
-                    cerrarAviso(interaction, aviso);
                     premiarSonido(interaction);
                 },
             },
         );
         dejaDeSonar?.();
-        if (!r.ok) decirFallo(interaction, aviso, `❌ ${r.motivo}`);
+        if (!r.ok) {
+            liberar();
+            decirFallo(interaction, `❌ ${r.motivo}`);
+        }
     } catch (e) {
         log.warn(`No pude soltar ${archivo} en ${interaction.guildId}: ${e.message}`);
-        decirFallo(interaction, aviso, "❌ No pude descargar ese sonido.");
+        liberar();
+        decirFallo(interaction, "❌ No pude descargar ese sonido.");
     } finally {
-        enCurso.delete(clave);
+        liberar(); // red de seguridad: solo suelta lo que sigue siendo de esta pulsación
     }
 }
 
