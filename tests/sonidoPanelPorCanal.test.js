@@ -55,6 +55,26 @@ describe("un panel de sonidos por canal (#766)", () => {
         expect(pintado.embeds[0].data.footer.text).toMatch(/Página 2 de 2 .* por nombre$/);
     });
 
+    test("la vista del canal se lee y se repinta con la que pida el menú privado (#829)", async () => {
+        for (let i = 0; i < 25; i++) nuevo(`Sonido ${String(i).padStart(2, "0")}`);
+        const viejo = pantallaSonidos(G, 0, { orden: "nombre" });
+        const mensaje = { components: viejo.components.map((c) => c.toJSON()), edit: jest.fn(async () => {}) };
+        const client = { channels: { fetch: async () => ({ messages: { fetch: async () => mensaje } }) } };
+        registro.sustituir(G, "c1", "m1");
+        expect(await sonidoPaneles.vistaDe(client, "c1")).toEqual({ pagina: 0, categoria: "", orden: "nombre" });
+        expect(await sonidoPaneles.repintar(client, G, "c1", { pagina: 1, orden: "fecha" })).toBe(true);
+        expect(mensaje.edit.mock.calls[0][0].embeds[0].data.footer.text).toMatch(/Página 2 de 2 .* más nuevos primero$/);
+    });
+
+    test("repintar no toca el panel si está enseñando MyInstants (#829)", async () => {
+        const mensaje = { embeds: [{ title: "🔎 MyInstants" }], components: [], edit: jest.fn(async () => {}) };
+        const client = { channels: { fetch: async () => ({ messages: { fetch: async () => mensaje } }) } };
+        registro.sustituir(G, "c1", "m1");
+        expect(await sonidoPaneles.repintar(client, G, "c1", { pagina: 1, orden: "fecha" })).toBe(false);
+        expect(await sonidoPaneles.esMyInstants(client, "c1")).toBe(true);
+        expect(mensaje.edit).not.toHaveBeenCalled();
+    });
+
     test("un panel borrado se olvida sin error", async () => {
         registro.sustituir(G, "c1", "m1");
         const sinMensaje = async () => {

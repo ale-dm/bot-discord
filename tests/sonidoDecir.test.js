@@ -43,8 +43,8 @@ describe("decir una frase desde el panel (#753)", () => {
 
     test("⚙️ Opciones ofrece decir una frase, y el formulario trae la voz del servidor marcada", () => {
         const { pantallaOpciones } = require("../src/paneles/sonidosOpciones");
-        const botones = pantallaOpciones().components.flatMap((f) => f.components.map((b) => b.data.custom_id));
-        expect(botones).toContain("sonido_decir");
+        const botones = pantallaOpciones(G).components.flatMap((f) => f.components.map((b) => b.data.custom_id));
+        expect(botones).toContain("sonido_menu_decir");
         const [texto, voz] = modalDecir("es-MX-JorgeNeural").toJSON().components;
         expect(texto.component.max_length).toBe(MAX_FRASE);
         expect(voz.component.options.find((o) => o.default).value).toBe("es-MX-JorgeNeural");

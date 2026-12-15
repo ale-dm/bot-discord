@@ -423,8 +423,9 @@ mensaje; el rediseño deja fijo lo que ve todo el mundo y mueve lo personal a un
 - **#828 (hecha el 2026-12-15):** panel de 4 filas, fila fija, orden por nombre y lectura de la vista desde los botones.
   ⚙️ Opciones se abre en privado con un puente mínimo (Mi entrada, Favoritos, Escuchar, Más usados privado, Volumen,
   Decir, YouTube y Proponer); no incluye orden ni categoría, que necesitan repintar el panel público.
-- **#829:** menú privado definitivo en tres bloques (Para ti, Cómo suena y Añadir), con orden y categoría repintando el
-  panel del canal.
+- **#829 (hecha el 2026-12-15):** menú privado definitivo en tres bloques (Para ti, Cómo suena y Añadir), con orden y
+  categoría repintando el panel del canal por el registro de paneles vivos; volumen dentro del menú, Más usados en el embed
+  y pantallas con ↩️. Los ids antiguos siguen para los paneles ya publicados.
 - **#830:** MyInstants en la fila principal, con título de la búsqueda y de quién busca, respuesta inmediata al pulsar y
   vuelta automática a los 3 minutos.
 - **#831:** el volumen general exige estar en el canal de voz, como ⏹️ Parar.

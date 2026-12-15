@@ -2,6 +2,22 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-15 (⚙️ Opciones de sonidos como menú privado definitivo, #829)
+
+- **⚙️ Opciones** se abre en un mensaje privado y se actualiza en su sitio, sin cambiar el panel público. Tres bloques:
+  **Para ti** (🚪 Mi entrada, ⭐ Mis favoritos, 👂 Escuchar en privado y 🏆 Más usados), **Cómo suena** (🔉 -10 %,
+  🔊 +10 %, orden y categoría si el servidor tiene alguna) y **Añadir** (🗣️ Decir, 📺 YouTube y 📁 Proponer archivo).
+- Cambiar el **orden** o la **categoría** repinta el panel público del canal por el registro de paneles vivos, vuelve a la
+  página 1 y conserva lo demás. El volumen se redibuja dentro del menú.
+- **🏆 Más usados** va en el embed del mensaje privado, solo para quien lo pulsa. Entrada, Favoritos, Escuchar y Más usados
+  vuelven al menú con ↩️ en el mismo mensaje.
+- **⭐ Mis favoritos** pasa a 15 por página y a un solo botón de página que rota, para dejar sitio al ↩️ sin pasar de 5 filas.
+- Si el panel del canal está enseñando **🔎 MyInstants**, cambiar orden o categoría no lo pisa y el menú avisa; un botón
+  caducado del menú privado responde en privado para volver a abrirlo desde ⚙️ Opciones.
+- Los ids antiguos de los paneles ya publicados (`sonido_entrada`, `sonido_oir`, `sonido_fav_abrir`, `sonido_vol_*`…)
+  siguen contestando con un mensaje nuevo, como antes.
+- Sin migración ni variables nuevas. `npm run check` en verde.
+
 ## 2026-12-15 (🏷️ Criterio de MAJOR y migraciones destructivas, #837)
 
 - `npm run release:proponer` detecta las migraciones nuevas desde el último tag que borran, vacían o renombran datos

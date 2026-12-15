@@ -178,7 +178,7 @@ describe("pulsar en /sonidos", () => {
         expect(panel.embeds[0].data.footer.text).toMatch(/categoría «fútbol» · por nombre$/);
     });
 
-    test("⚙️ Opciones se abre en privado, sin cambiar el panel público, y sin orden ni categoría", async () => {
+    test("⚙️ Opciones se abre en privado, sin cambiar el panel público, con el menú definitivo", async () => {
         nuevo("Risa");
         const i = interaccion("sonido_menu|0||nombre");
         await sonidosCmd.handleButton({}, i);
@@ -194,11 +194,11 @@ describe("pulsar en /sonidos", () => {
             "🏆 Más usados",
             "🔉 -10 %",
             "🔊 +10 %",
+            "🔥 Por uso",
             "🗣️ Decir",
             "📺 YouTube",
             "📁 Proponer archivo",
         ]);
-        expect(botones.map((b) => b.custom_id)).not.toContain("sonido_orden");
         expect(new Set(botones.map((b) => b.custom_id)).size).toBe(botones.length);
     });
 
