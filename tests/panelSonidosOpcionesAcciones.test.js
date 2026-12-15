@@ -184,13 +184,13 @@ describe("acciones de ⚙️ Opciones en V2 (#860)", () => {
         await menu.manejar({}, orden, deps);
         expect(deps.repintado.repintarCanal).not.toHaveBeenCalled();
         expect(registro.delCanal("c1")).toBeNull();
-        expect(textos(orden.update.mock.calls[0][0])[0]).toContain("El panel de /sonidos2 de este canal ya no está");
+        expect(textos(orden.update.mock.calls[0][0])[0]).toContain("El panel de /sonidos de este canal ya no está");
 
         const categoria = interaccion("snd_op_cat", { admin: true, values: ["memes"] });
         await menu.manejar({}, categoria, deps);
         expect(deps.repintado.repintarCanal).not.toHaveBeenCalled();
         expect(registro.delCanal("c1")).toBeNull();
-        expect(textos(categoria.update.mock.calls[0][0])[0]).toContain("El panel de /sonidos2 de este canal ya no está");
+        expect(textos(categoria.update.mock.calls[0][0])[0]).toContain("El panel de /sonidos de este canal ya no está");
     });
 
     test("el volumen cambia al momento, repinta el panel normal y actualiza la barra", async () => {
@@ -290,6 +290,6 @@ describe("acciones de ⚙️ Opciones en V2 (#860)", () => {
         const i = interaccion("snd_op_orden", { admin: true });
         await enrutador.manejar({}, i, depsBase());
         expect(i.update.mock.calls[0][0].flags).toBe(PRIVADO);
-        expect(textos(i.update.mock.calls[0][0])[0]).toContain("El panel de /sonidos2 de este canal ya no está");
+        expect(textos(i.update.mock.calls[0][0])[0]).toContain("El panel de /sonidos de este canal ya no está");
     });
 });

@@ -9,7 +9,7 @@ const sonidos = require("../src/systems/sonidos");
 const ajustes = require("../src/systems/sonidos/ajustes");
 const eventos = require("../src/systems/sonidos/eventos");
 const { leerVista, pantallaSonidos } = require("../src/paneles/sonidos");
-const sonidosCmd = require("../src/commands/voz/sonidos");
+const sonidosCmd = require("../src/legacy/voz/sonidos");
 const conectar = require("../src/commands/voz/conectar");
 const admin = require("../src/adminPanel/sonidos");
 

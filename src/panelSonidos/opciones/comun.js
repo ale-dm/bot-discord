@@ -5,7 +5,7 @@ const ajustes = require("../../systems/sonidos/ajustes");
 const { COLOR_AZUL, PANEL_ANTIGUO } = require("../constantes");
 const { SIN_MENCIONES, contenedor, escapeMarkdown, privadoV2, quitarMenciones, texto } = require("../v2");
 
-const PANEL_YA_NO = "El panel de /sonidos2 de este canal ya no está";
+const PANEL_YA_NO = "El panel de /sonidos de este canal ya no está";
 const MYINSTANTS_OCUPADO = "Alguien está buscando en MyInstants; prueba en un momento.";
 
 const limpio = (valor) => escapeMarkdown(quitarMenciones(String(valor ?? "")));

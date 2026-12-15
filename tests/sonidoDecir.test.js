@@ -1,7 +1,7 @@
 const fs = require("fs");
 const { decir, MAX_FRASE } = require("../src/systems/sonidos/decir");
 const sonidos = require("../src/systems/sonidos");
-const sonidosCmd = require("../src/commands/voz/sonidos");
+const sonidosCmd = require("../src/legacy/voz/sonidos");
 const { modalDecir } = require("../src/paneles/sonidosExtras");
 
 const G = "guild-decir";

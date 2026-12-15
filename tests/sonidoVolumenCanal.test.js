@@ -1,7 +1,7 @@
 // 🔊 Volumen general de /sonidos (#831): solo lo cambian los admins o quien esté en el canal de voz del bot, como ⏹️ Parar.
 const sonidos = require("../src/systems/sonidos");
 const { AVISO_VOLUMEN } = require("../src/systems/sonidos/control");
-const sonidosCmd = require("../src/commands/voz/sonidos");
+const sonidosCmd = require("../src/legacy/voz/sonidos");
 
 const G = "g-volumen-canal";
 const EFIMERO = 64;

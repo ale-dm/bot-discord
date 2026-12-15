@@ -114,9 +114,8 @@ require("./systems/duende/perfiles").importarJsonSiExiste();
 const reembolsadas = activeGames.reembolsarPendientes();
 if (reembolsadas > 0) log.info(`${reembolsadas} partidas de casino interrumpidas por el reinicio reembolsadas.`);
 
-// Conecta el repintado de los paneles de sonidos clásico y nuevo, y restaura los nuevos que quedaron en MyInstants.
+// Conecta el repintado del panel de sonidos nuevo y restaura los que quedaron en MyInstants.
 function conectarPanelesSonidos(cliente) {
-    require("./paneles/sonidoPaneles").conectar(cliente);
     require("./panelSonidos/repintado").conectar(cliente);
     require("./panelSonidos/myinstants")
         .restaurar(cliente)
@@ -134,8 +133,10 @@ client.once("clientReady", async () => {
     programarTareas(client);
     latencias.iniciarLog();
     latencias.iniciarBloqueos();
-    // 🔊 Los paneles de sonidos se repintan cuando cambian los sonidos y los nuevos vuelven de MyInstants (#766, #858, #859).
+    // 🔊 El panel de sonidos se repinta cuando cambian los sonidos y vuelve de MyInstants (#858, #859, #891).
     conectarPanelesSonidos(client);
+    // 🧹 Temporal (#891): retira los paneles clásicos registrados en sonido_paneles, sin publicar nada nuevo.
+    runJob("Sonidos: retirar paneles clásicos (arranque)", () => require("./app/panelesSonidosAntiguos").retirar(client));
     // 🛡️ Las guardias de voz (#553) vuelven a su canal tras un reinicio; si el canal ya no está, se descartan.
     runJob("Guardias de voz (arranque)", () => require("./systems/guardia").recuperarAlArrancar(client));
     // 📅 Recordatorios del calendario (#540), cada minuto.
