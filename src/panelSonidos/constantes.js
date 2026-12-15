@@ -1,6 +1,7 @@
 // 🎨 Constantes del panel nuevo de sonidos en Components V2 (#858).
 const COLOR_AZUL = 0x3498db;
 const COLOR_VERDE = 0x2ecc71;
+const COLOR_NARANJA = 0xe67e22;
 const POR_PAGINA = 20;
 const NUEVO_MS = 36 * 60 * 60 * 1000;
 const PREFIJO = "snd_";
@@ -20,6 +21,7 @@ const ordenValido = (orden) => (Object.hasOwn(ORDENES, orden) ? orden : "nombre"
 module.exports = {
     COLOR_AZUL,
     COLOR_VERDE,
+    COLOR_NARANJA,
     POR_PAGINA,
     NUEVO_MS,
     PREFIJO,

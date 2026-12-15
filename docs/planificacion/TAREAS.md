@@ -1100,6 +1100,25 @@ actualizar el `.env` de Portainer.
 - [ ] Pulsar un sonido, 🎲 Aleatorio y ⏹️ Parar respetan los roles, el horario de silencio y la regla de voz del clásico.
 - [ ] Al subir, renombrar o borrar un sonido el panel se repinta solo; al publicar `/sonidos2` otra vez en el canal se
       borra el anterior de `/sonidos2` y el panel clásico del canal sigue intacto.
-- [ ] 🔎 MyInstants y ⚙️ Opciones contestan en privado «Llega en el siguiente PR.».
+- [ ] ⚙️ Opciones contesta en privado «Llega en el siguiente PR.».
 - [ ] Un botón de un mensaje antiguo que no sea el panel registrado responde en privado «Este panel es antiguo. Abre
       /sonidos2 de nuevo.».
+
+## T-58 Probar en Discord MyInstants en el panel nuevo (#859)
+
+- [ ] 🔎 MyInstants en `/sonidos2` abre los populares en el mismo mensaje en móvil y escritorio, con borde naranja y sin
+      errores de componentes; con 20 resultados el mensaje se ve completo.
+- [ ] 🔎 Buscar abre el modal, acepta hasta 40 caracteres y muestra el título con la búsqueda y quién busca; con más de 20
+      resultados se pagina con `Página N ▸` y conserva la búsqueda.
+- [ ] Dos personas buscando a la vez: manda la última búsqueda y el título dice quién buscó; si la otra persona pagina o
+      pulsa un resultado, el título sigue diciendo quién buscó.
+- [ ] Pulsar un resultado nuevo (que no está en caché) muestra «⏳ Descargando…» en privado, suena en el canal y el aviso
+      desaparece; si falla, el aviso cambia por el error. Una segunda pulsación del mismo resultado (ya en caché) suena sin
+      aviso. Dos pulsaciones seguidas mientras descarga descargan una sola vez y la segunda ve «Ya se está descargando».
+- [ ] Con los sonidos de fuera apagados o solo para ciertos roles, quien no puede recibe el aviso privado de 🔒.
+- [ ] Pulsar ⭐ Guardar último lo añade a tus favoritos con el aviso de siempre.
+- [ ] ↩️ Volver recupera el panel normal con la página, categoría y orden de antes; sin pulsar nada vuelve solo a los 3
+      minutos, y cualquier pulsación de la vista reinicia el plazo.
+- [ ] Mientras está en MyInstants, subir o renombrar un sonido no pisa la vista; al reiniciar el bot con el panel en
+      MyInstants, al arrancar vuelve al panel normal.
+- [ ] ⏹️ Parar y 🎲 Aleatorio funcionan desde la vista de MyInstants con las reglas de siempre.

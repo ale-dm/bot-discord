@@ -8,7 +8,10 @@ const repintado = require("../../panelSonidos/repintado");
 const enrutador = require("../../panelSonidos/enrutador");
 
 module.exports = {
-    componentHandlers: [{ types: ["button", "stringSelect"], prefixes: ["snd_"], method: "handleComponent", acl: "sonidos" }],
+    componentHandlers: [
+        { types: ["button", "stringSelect"], prefixes: ["snd_"], method: "handleComponent", acl: "sonidos" },
+        { types: ["modal"], prefixes: ["snd_modal_"], method: "handleComponent", acl: "sonidos" },
+    ],
     data: new SlashCommandBuilder()
         .setName("sonidos2")
         .setDescription("🔊 (en pruebas) Panel de sonidos nuevo, solo admins")

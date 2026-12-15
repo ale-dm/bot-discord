@@ -9,6 +9,7 @@ const registro = require("./registro");
 const lista = require("./lista");
 const { pantallaPanel } = require("./panel");
 const { premiarSonido } = require("./premiar");
+const myinstants = require("./myinstants");
 const { TODAS, PANEL_ANTIGUO } = require("./constantes");
 
 const quienDe = (interaction) => interaction.member?.displayName || interaction.user?.globalName || interaction.user?.username || "";
@@ -92,7 +93,7 @@ function elegirCategoria(interaction, valor) {
 }
 
 const proximamente = (interaction) => interaction.reply(efimero("Llega en el siguiente PR."));
-const abrirMyInstants = (interaction) => proximamente(interaction);
+const abrirMyInstants = (interaction, deps = {}) => myinstants.abrir(interaction, deps);
 const abrirOpciones = (interaction) => proximamente(interaction);
 
 module.exports = {

@@ -6,6 +6,7 @@ const sonidos2Cmd = require("../src/commands/voz/sonidos2");
 const registro = require("../src/panelSonidos/registro");
 const enrutador = require("../src/panelSonidos/enrutador");
 const acciones = require("../src/panelSonidos/acciones");
+const myinstants = require("../src/panelSonidos/myinstants");
 const { pantallaPanel } = require("../src/panelSonidos/panel");
 const { PANEL_ANTIGUO } = require("../src/panelSonidos/constantes");
 const { FLAG_V2 } = require("../src/panelSonidos/v2");
@@ -70,6 +71,10 @@ describe("enrutado del panel nuevo (#858)", () => {
         const select = router.match(interaccion("snd_cat", { select: true }));
         expect(select.mod).toBe(sonidos2Cmd);
         expect(select.acl).toBe("sonidos");
+        const modal = router.match(interaccion("snd_modal_mi", { overrides: { isModalSubmit: () => true } }));
+        expect(modal.mod).toBe(sonidos2Cmd);
+        const modalClasico = router.match(interaccion("sonido_modal_mi|0||nombre", { overrides: { isModalSubmit: () => true } }));
+        expect(modalClasico.mod).toBe(sonidosCmd);
     });
 
     test("todos los ids que genera pantallaPanel los reconoce el enrutador", async () => {
@@ -116,12 +121,39 @@ describe("enrutado del panel nuevo (#858)", () => {
         expect(i.update).not.toHaveBeenCalled();
     });
 
-    test("los placeholders privados de MyInstants y Opciones", async () => {
-        for (const id of ["snd_mi_abrir", "snd_op"]) {
-            const i = interaccion(id);
-            await enrutador.manejar({}, i);
-            expect(i.reply.mock.calls[0][0]).toMatchObject({ content: "Llega en el siguiente PR.", flags: EFIMERO });
-        }
+    test("el placeholder privado de Opciones sigue igual", async () => {
+        const i = interaccion("snd_op");
+        await enrutador.manejar({}, i);
+        expect(i.reply.mock.calls[0][0]).toMatchObject({ content: "Llega en el siguiente PR.", flags: EFIMERO });
+    });
+
+    test("el modal solo usa el respaldo por canal si la fila es myinstants y del mismo servidor", async () => {
+        const modal = (extra = {}) => ({
+            guildId: extra.guildId ?? G,
+            channelId: "c1",
+            customId: "snd_modal_mi",
+            message: undefined,
+            fields: { getTextInputValue: () => "risa" },
+            reply: jest.fn(async () => {}),
+            deferUpdate: jest.fn(async () => {}),
+            followUp: jest.fn(async () => {}),
+            editReply: jest.fn(async () => {}),
+        });
+        const espia = jest.spyOn(myinstants, "manejar").mockResolvedValue(undefined);
+        registro.guardarModo("c1", { modo: "myinstants", consulta: "risa", quien: "Ana", venceEn: Date.now() + 60000 });
+        const bueno = modal();
+        await enrutador.manejar({}, bueno);
+        expect(espia).toHaveBeenCalledWith(bueno, expect.any(Object));
+
+        registro.guardarModo("c1", { modo: "normal" });
+        const normal = modal();
+        await enrutador.manejar({}, normal);
+        expect(normal.reply.mock.calls[0][0]).toMatchObject({ content: PANEL_ANTIGUO, flags: EFIMERO });
+
+        registro.guardarModo("c1", { modo: "myinstants", consulta: "risa", quien: "Ana", venceEn: Date.now() + 60000 });
+        const otroServidor = modal({ guildId: "otro-guild" });
+        await enrutador.manejar({}, otroServidor);
+        expect(otroServidor.reply.mock.calls[0][0]).toMatchObject({ content: PANEL_ANTIGUO, flags: EFIMERO });
     });
 
     test("snd_cat con una categoría que ya no existe se trata como Todas y no rompe el panel", async () => {
