@@ -40,7 +40,8 @@ Cuando te digan en qué se va a trabajar, **antes de leer código o proponer nad
 | tests | `estandar-tests` |
 | Docker, despliegue, variables de entorno | `despliegue-docker` |
 | documentación | `docs-proyecto` |
-| rama, commit, PR, release, versión, tag | `git-pr` |
+| rama, commit, PR | `git-pr` |
+| release, versión, tag, subir a main, sincronizar main | `release` |
 
 ## Skills del proyecto y enrutado
 
@@ -58,6 +59,7 @@ Cada agente tiene permitidas solo las skills de su ámbito. No se carga una skil
 | Panel, botones o modales | `panel-discord` | `desarrollador`, `revisor` |
 | Documentación del proyecto | `docs-proyecto` | `desarrollador`, `orquestador` |
 | Git, ramas y PR | `git-pr` | `desarrollador` |
+| Release: versión, PR a `main`, tag | `release` | `desarrollador` |
 | Economía y dinero | `economia-dinero` | `desarrollador`, `revisor` |
 | Apuestas y liquidación | `apuestas-liquidacion` | `desarrollador`, `revisor` |
 | Plex y Seerr | `plex-seerr` | `desarrollador`, `revisor` |
