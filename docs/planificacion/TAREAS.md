@@ -1224,10 +1224,10 @@ actualizar el `.env` de Portainer.
 
 ## T-63 Probar en Discord el ranking de horas en voz en /perfil (#695)
 
-- [ ] `/perfil` → 🏆 Rankings → 🎙️ Voz muestra a los 10 con más horas totales en voz (dato de `voz_segundos`) y el pie
-      «Tiempo total en canales de voz».
-- [ ] Si quien mira tiene horas en voz pero no está en el top 10, aparece «👤 Tu puesto: #N» al final con sus horas; si está en
-      el top o no tiene horas, no se repite ni aparece.
+- [ ] `/perfil` → 🏆 Rankings → 🎙️ Voz tiene dos bloques: 📅 **Este mes** (desde `xp_voz_diaria`, desde el día 1) y
+      ⏱️ **De siempre** (`voz_segundos`), cada uno con su top 10 y el pie del mes en hora de Madrid.
+- [ ] Si quien mira tiene horas en voz pero no está en el top 10, aparece «👤 Tu puesto: #N» al final del bloque
+      correspondiente con sus horas; si está en el top o no tiene horas, no se repite ni aparece.
 
 ## T-64 Probar en Discord navegar por los logros de /perfil (#665)
 

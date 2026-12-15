@@ -2,6 +2,15 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-16 (🎙️ Horas de voz del mes en el ranking de /perfil, #695)
+
+- 🏆 **🎙️ Voz** en `/perfil` → 🏆 Rankings pasa a mostrar dos bloques: 📅 **Este mes** (top 10 por segundos de
+  `xp_voz_diaria`, en hora de Madrid) y ⏱️ **De siempre** (`xp_users.voz_segundos`). Cada bloque añade «👤 Tu puesto» al
+  final si participas y no sales en el top.
+- `xp.getTopVozMes` y `xp.puestoVozMes` exponen el ranking mensual y el puesto.
+- **Tests**: `tests/perfilRankingVoz.test.js` actualizado con los dos bloques y el puesto en cada uno.
+- Sin migración. `npm run check` en verde.
+
 ## 2026-12-16 (📅 Resumen mensual de actividad por DM, #697)
 
 - 🗄️ **Migración 111 (`111_resumen_mensual`)**: añade `xp_diaria.mensajes` (0 en lo antiguo) y la tabla

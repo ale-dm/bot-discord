@@ -65,22 +65,26 @@ function embedRankingApuestas(viewerId = null) {
     return embed;
 }
 
-/** 🎙️ Ranking de horas en voz (#695): el total acumulado en `voz_segundos`, con el puesto de quien mira al final. */
-function embedRankingVoz(guildId, viewerId = null) {
-    const top = xp.getTopVoz(guildId, 10);
-    const embed = new EmbedBuilder()
-        .setTitle("🎙️ Horas en voz")
-        .setDescription(
-            top.map((v, i) => `${MEDALLAS[i] || `**${i + 1}.**`} <@${v.userId}> — **${duracion(v.voz_segundos)}**`).join("\n") ||
-                "Nadie ha pasado todavía tiempo en voz.",
-        )
-        .setFooter({ text: "Tiempo total en canales de voz" })
-        .setColor(0x1abc9c);
-    if (viewerId && !top.some((v) => String(v.userId) === String(viewerId))) {
-        const mio = xp.puestoVoz(guildId, viewerId);
-        if (mio) conPuesto(embed, `**#${mio.puesto}** <@${viewerId}> — **${duracion(mio.voz_segundos)}**`);
+/** Un campo del ranking de voz con el puesto de quien mira al final si no sale en el top (#695). */
+function campoRankingVoz(titulo, lista, viewerId, mio) {
+    const lineas = lista.map((v, i) => `${MEDALLAS[i] || `**${i + 1}.**`} <@${v.userId}> — **${duracion(v.voz_segundos)}**`);
+    if (mio && mio.puesto > lista.length) {
+        lineas.push(`👤 Tu puesto: **#${mio.puesto}** <@${viewerId}> — **${duracion(mio.voz_segundos)}**`);
     }
-    return embed;
+    return { name: titulo, value: lineas.join("\n") || "Nadie ha pasado todavía tiempo en voz.", inline: false };
+}
+
+/** 🎙️ Ranking de horas en voz (#695): top de este mes y de siempre, con el puesto de quien mira al final. */
+function embedRankingVoz(guildId, viewerId = null) {
+    const topMes = xp.getTopVozMes(guildId, 10);
+    const topTotal = xp.getTopVoz(guildId, 10);
+    const miMes = viewerId && !topMes.some((v) => String(v.userId) === String(viewerId)) ? xp.puestoVozMes(guildId, viewerId) : null;
+    const miTotal = viewerId && !topTotal.some((v) => String(v.userId) === String(viewerId)) ? xp.puestoVoz(guildId, viewerId) : null;
+    return new EmbedBuilder()
+        .setTitle("🎙️ Horas en voz")
+        .addFields(campoRankingVoz("📅 Este mes", topMes, viewerId, miMes), campoRankingVoz("⏱️ De siempre", topTotal, viewerId, miTotal))
+        .setFooter({ text: "Tiempo en canales de voz · el mes cuenta desde el día 1 (hora de Madrid)" })
+        .setColor(0x1abc9c);
 }
 
 /** 🔥 Rachas (#339): las mejores rachas de siempre, con la racha actual de cada uno y el puesto de quien lo mira. */
