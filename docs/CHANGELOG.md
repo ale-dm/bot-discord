@@ -2,6 +2,13 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-15 (🏷️ Criterio de MAJOR y migraciones destructivas, #837)
+
+- `npm run release:proponer` detecta las migraciones nuevas desde el último tag que borran, vacían o renombran datos
+  (`DROP TABLE`, `DROP COLUMN`, `RENAME`, `DELETE FROM` sin `WHERE`) y propone MAJOR, nombrando cuál. Con
+  `// release: compatible` en la migración no cuenta.
+- `CONTRIBUTING.md` y la skill `git-pr` listan los casos de X (MAJOR), Y (MINOR) y Z (PATCH). Sin migración ni variables nuevas.
+
 ## 2026-12-15 (🏷️ Releases automáticas: versión, tag y notas, #835)
 
 - Cada PR `developer → main` es una release: `scripts/release.js` propone la versión según los títulos de los commits

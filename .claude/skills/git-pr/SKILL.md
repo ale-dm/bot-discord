@@ -28,7 +28,7 @@ Resumen operativo de `CONTRIBUTING.md`; si hay duda, manda ese fichero.
 
 ## Releases (#835)
 
-- Cada PR `developer → main` es una release. El título de los commits manda: `feat` sube MINOR, `fix`/`docs`/`test`/`chore`/`refactor` PATCH y un `!` tras el tipo (`feat(db)!:`) o `BREAKING CHANGE`, MAJOR. Escríbelos bien.
+- Cada PR `developer → main` es una release. El título de los commits manda: `feat` sube MINOR (Y), `fix`/`docs`/`test`/`chore`/`refactor` PATCH (Z), y MAJOR (X) si rompe datos, configuración o algo que se usa: migración con `DROP`/`RENAME`/`DELETE FROM` sin `WHERE` (el script la detecta; si es segura, `// release: compatible`), variable de entorno obligatoria nueva, subir Node o el `FROM` del `Dockerfile`, o quitar o renombrar un comando o botón. Esos últimos se marcan con `!` tras el tipo (`feat(db)!:`) o `BREAKING CHANGE`. Escríbelos bien.
 - Antes de pedir el PR a `main`: `npm run release:proponer` para ver la versión que toca; si hay que subirla, rama `chore/release-vX.Y.Z` desde `developer`, `npm run release:aplicar` (o `-- X.Y.Z` para fijarla), `npm run check` y PR a `developer` titulado `chore(release): vX.Y.Z`.
 - Un PR a `main` que no sube la versión falla el CI. El tag y la Release los crea solo la Action al mergear: no los crees a mano ni hagas `git tag`.
 - Nunca mergees tú el PR `developer → main`.
