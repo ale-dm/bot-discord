@@ -1204,21 +1204,26 @@ cine sí se publican en el canal, para que la gente se apunte).
 toque en un canal de voz: si el bot **ya está en un canal** (con `/conectar`), suena ahí; si no, **entra al canal de quien
 pulsa, lo toca y se sale**. No entra si hay una conversación de voz con el Duende en marcha. **Varios sonidos suenan a la
 vez** (hasta 5; el sexto quita el más antiguo), sin cola ni espera entre pulsaciones, como en el panel de Discord. Pulsar uno
-que ya suena **lo empieza de cero**. De 15 en 15 por página (10 si hay categorías), sin tope de sonidos.
-Los subidos en las últimas 36 horas llevan **🆕**. Por defecto los **más usados van primero**; ese orden se recalcula una vez por semana y lo subido entretanto va al final. El sonido suena **entero** (hasta 4 minutos
-como tope, por si el reproductor se atasca). Si suena bien, el bot **no contesta nada**: solo hay mensaje, privado, si no se
-puede tocar. Mientras suena, **su botón se pone azul** y el panel enseña **Sonando ahora** con quién lo puso; al acabar queda
-como **Último** (se editan los paneles pulsados, como mucho una vez por segundo).
+que ya suena **lo empieza de cero**. De **20 en 20** por página (4 filas), sin tope de sonidos y sin reducir la página cuando
+hay categorías. Los subidos en las últimas 36 horas llevan **🆕**. Por defecto ordena **por nombre**; el botón de orden de
+⚙️ Opciones pasa por nombre, uso y fecha. El sonido suena **entero** (hasta 4 minutos como tope, por si el reproductor se
+atasca). Si suena bien, el bot **no contesta nada**: solo hay mensaje, privado, si no se puede tocar. Mientras suena, **su
+botón se pone azul** y el panel enseña **Sonando ahora** con quién lo puso; al acabar queda como **Último** (se editan los
+paneles pulsados, como mucho una vez por segundo).
 
-Debajo de los sonidos hay un menú de **categorías** (si las hay) y una zona de controles, la única que cambia: **⚙️ Opciones**,
-**➕ Otros sonidos**, **⏹️ Parar**, la **página** (un solo botón, «1/2 ▸», que va rotando) y **🎲 Aleatorio**.
+Debajo de los sonidos hay una **última fila fija**: la **página** (un solo botón, «1/2 ▸», que va rotando; con una sola
+página no aparece), **🎲 Aleatorio**, **⏹️ Parar**, **🔎 MyInstants** y **⚙️ Opciones**. El panel público ya no cambia de forma:
+ni menú de **categorías** ni fila **➕ Otros sonidos**.
 
-- **⚙️ Opciones** cambia esa zona por dos filas: **↩️ Volver**, **🚪 Mi entrada** (en privado), **🏆 Más usados** (sale en el panel, con quién pone más cada uno, quién más lanza y tu top), **👂 Escuchar en privado**, **⭐ Mis favoritos**, el
-  botón de **orden**, que va en ciclo (fecha, uso, nombre) y dice a cuál pasa (el pie dice cuál está puesto), **🔉 -10 %** y **🔊 +10 %**.
-- **➕ Otros sonidos** la cambia por **↩️ Volver**, **🗣️ Decir** (una frase de hasta 200 caracteres con la voz que elijas,
-  que suena junto a los sonidos; una frase nueva tuya sustituye a la anterior), **📺 YouTube** (enlace, desde, hasta y nombre;
-  como mucho 20 s, nivelado), **🔎 MyInstants** y **📁 Proponer archivo**. En YouTube se escucha en privado y se puede
-  **▶ soltar en el canal** sin guardarlo, guardarlo (admins) o proponerlo.
+- **⚙️ Opciones** se abre en un **mensaje privado** y no cambia el panel público. De momento reúne **🚪 Mi entrada** (en
+  privado), **⭐ Mis favoritos**, **👂 Escuchar en privado**, **🏆 Más usados** (solo para quien lo pulsa), **🔉 -10 %** y
+  **🔊 +10 %**, **🗣️ Decir**, **📺 YouTube** y **📁 Proponer archivo**. El menú definitivo, con el orden y la categoría, llega
+  con #829.
+- **🗣️ Decir** abre una frase de hasta 200 caracteres con la voz que elijas, que suena junto a los sonidos; una frase nueva
+  tuya sustituye a la anterior. **📺 YouTube** pide enlace, desde, hasta y nombre (como mucho 20 s, nivelado); se escucha en
+  privado y se puede **▶ soltar en el canal** sin guardarlo, guardarlo (admins) o proponerlo. **📁 Proponer archivo** manda
+  un sonido a revisión. Las categorías se eligen desde ⚙️ Opciones cuando llegue #829; el panel público ya solo muestra los
+  sonidos y la fila fija.
 
 **👂 Escuchar en privado** (#757): abre en privado la lista de sonidos que puedes usar; al elegir uno llega su audio adjunto
 en el mismo mensaje privado, sin sonar en ningún canal ni contar en «Más usados» ni en la XP.
@@ -1283,7 +1288,7 @@ segundo después de entrar (o de moverse) al canal en el que **ya está el bot**
 esto. Como mucho uno cada 5 minutos por persona, con el horario de silencio, los roles del sonido, y
 sin contar para «Más usados». Migración 102.
 
-**➕ Proponer un sonido** (#637): en `/sonidos` → ➕ Otros sonidos → 📁 Proponer archivo, quien quiera sube uno (nombre y archivo, con los mismos
+**➕ Proponer un sonido** (#637): en `/sonidos` → ⚙️ Opciones → 📁 Proponer archivo, quien quiera sube uno (nombre y archivo, con los mismos
 límites; 3 pendientes por persona y 25 en el servidor). No sale en el panel hasta que un admin lo aprueba en
 `/paneladmin` → 🔊 Sonidos → 📥 Propuestas, donde puede 👂 escucharlo (se adjunta el archivo, sin sonar en ningún canal),
 ✅ aprobarlo o ❌ rechazarlo. Quien lo propuso recibe el resultado por DM. Migración 103.

@@ -1024,3 +1024,15 @@ actualizar el `.env` de Portainer.
 - [ ] Con un sonido largo sonando, `/sonidos` → ⚙️ Opciones → 🔉 -10 % y 🔊 +10 %: se nota al momento y dice el nuevo porcentaje.
 - [ ] El porcentaje no cambia el volumen guardado de cada sonido en `/paneladmin` → 🔊 Sonidos.
 - [ ] Baja hasta 25 % y sube hasta 200 %: no pasa de esos límites; al reiniciar vuelve a 100 %.
+
+## T-51 Probar en Discord el panel de sonidos de 4 filas (#828)
+
+- [ ] Con 28 sonidos: la primera página enseña 20 y la segunda 8; ningún panel pasa de 5 filas ni 25 botones.
+- [ ] La última fila es siempre la misma: `1/2 ▸` (solo si hay más de una página), 🎲 Aleatorio, ⏹️ Parar, 🔎 MyInstants y
+      ⚙️ Opciones. Con una sola página quedan 4 botones, sin huecos.
+- [ ] El panel ya no tiene menú de categorías ni fila ➕ Otros sonidos; los sonidos con categoría siguen saliendo 20 por página.
+- [ ] Por defecto ordena por nombre y el pie lo dice; un panel ya publicado con orden explícito lo conserva.
+- [ ] Al subir, renombrar o borrar un sonido, el panel se repinta conservando página, categoría y orden.
+- [ ] ⚙️ Opciones se abre en privado, no cambia el panel público y reúne Mi entrada, Favoritos, Escuchar, Más usados
+      (privado), Volumen, Decir, YouTube y Proponer archivo.
+- [ ] 🔎 MyInstants sigue sustituyendo el panel de todos y ↩️ Volver recupera la página y el orden.

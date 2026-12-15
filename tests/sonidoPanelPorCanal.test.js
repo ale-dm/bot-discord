@@ -42,7 +42,7 @@ describe("un panel de sonidos por canal (#766)", () => {
 
     test("al repintar aparece el sonido nuevo y se conserva la vista del panel", async () => {
         for (let i = 0; i < 25; i++) nuevo(`Sonido ${String(i).padStart(2, "0")}`);
-        const viejo = pantallaSonidos(G, 1, { orden: "nombre", fila: "opciones" });
+        const viejo = pantallaSonidos(G, 1, { orden: "nombre" });
         const mensaje = { components: viejo.components.map((c) => c.toJSON()), edit: jest.fn(async () => {}) };
         registro.sustituir(G, "c1", "m1");
         nuevo("Zumbido recién subido");
@@ -51,7 +51,7 @@ describe("un panel de sonidos por canal (#766)", () => {
         const pintado = mensaje.edit.mock.calls[0][0];
         const etiquetas = pintado.components.flatMap((f) => f.components.map((b) => b.data.label));
         expect(etiquetas).toContain("🔊 Zumbido recién subido");
-        expect(etiquetas).toContain("↩️ Volver");
+        expect(etiquetas).toContain("⚙️ Opciones");
         expect(pintado.embeds[0].data.footer.text).toMatch(/Página 2 de 2 .* por nombre$/);
     });
 
