@@ -1023,7 +1023,7 @@ actualizar el `.env` de Portainer.
 
 - [ ] Con un sonido largo sonando, `/sonidos` → ⚙️ Opciones → 🔉 -10 % y 🔊 +10 %: se nota al momento y dice el nuevo porcentaje.
 - [ ] El porcentaje no cambia el volumen guardado de cada sonido en `/paneladmin` → 🔊 Sonidos.
-- [ ] Baja hasta 25 % y sube hasta 200 %: no pasa de esos límites; al reiniciar vuelve a 100 %.
+- [ ] Baja hasta 25 % y sube hasta 200 %: no pasa de esos límites; al reiniciar se conserva el volumen elegido (ver T-56).
 
 ## T-51 Probar en Discord el panel de sonidos de 4 filas (#828)
 
@@ -1079,3 +1079,11 @@ actualizar el `.env` de Portainer.
 - [ ] `sonido_entrada`, `sonido_oir`, `sonido_fav_*`, `sonido_vol_*`, `sonido_decir`, `sonido_imp_youtube`,
       `sonido_proponer`, `sonido_mi_*` y `sonido_publicar` responden sin «esta interacción ha fallado».
 - [ ] Un botón antiguo desconocido o caducado avisa en privado de que hay que abrir `/sonidos` de nuevo.
+
+## T-56 Probar en Discord el volumen general guardado (#857)
+
+- [ ] En `/sonidos` → ⚙️ Opciones, sube o baja el volumen general (por ejemplo al 120 %) y comprueba que un sonido suena a
+      ese volumen.
+- [ ] Reinicia el bot y vuelve a abrir `/sonidos` → ⚙️ Opciones: el volumen sigue en el 120 % y los sonidos suenan igual
+      de fuerte que antes de reiniciar.
+- [ ] Los topes de 25 % y 200 % y la regla de #831 (solo admins o quien esté en el canal de voz del bot) siguen igual.

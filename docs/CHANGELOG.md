@@ -2,6 +2,22 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-15 (🔊 Base del panel de sonidos nuevo y volumen general guardado, #857)
+
+- **«Sonando ahora» como dato**: nuevo `src/systems/sonidos/sonando.js`, sin `discord.js`, con `anunciar`, `ahora`,
+  `ultimo`, `marcados` y el evento `cambio` de `sonando.cambios`; los datos se guardan crudos y el escapado se hace al
+  pintar. `src/paneles/sonidoUltimo.js` pasa a leer de ahí y mantiene igual la pintura, los textos y los temporizadores.
+- **Registro propio del panel nuevo**: migración `109_panel_sonidos` con la tabla `panel_sonidos` (sin tocar
+  `sonido_paneles`) y `src/panelSonidos/registro.js` para sustituir, olvidar y guardar la vista y el modo MyInstants.
+- **Ayudantes de Components V2**: `src/panelSonidos/v2.js` (contenedor con color, texto, separador, fila, botón,
+  escapado, quitar menciones, recorte y `SIN_MENCIONES`), contador de límites reutilizable en `tests/helpers/limitesV2.js`
+  y regla de ESLint más test de Jest que impiden importar el panel clásico, `/sonidos` o `panelesVivos` desde
+  `src/panelSonidos/`.
+- **Volumen general guardado**: `sonidos.volumen_general` (entero 25–200, por defecto 100) se guarda en
+  `guild_settings`; `volumenGeneral` y `cambiarVolumenGeneral` lo leen y escriben sin cambiar los pasos de ±10 %, los
+  topes ni la regla de permisos de #831. Se conserva al reiniciar el bot.
+- Sin variables de entorno nuevas. Migración `109_panel_sonidos` (solo `CREATE TABLE` e índice). `npm run check` en verde.
+
 ## 2026-12-15 (🏷️ El agente mergea y verifica la release, #848)
 
 - La skill `release` pasa a mergear el PR `developer → main` con merge commit si se cumplen las condiciones (CI verde, PR

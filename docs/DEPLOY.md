@@ -425,6 +425,11 @@ La tabla `sonido_usos` se crea sola y cuenta desde el despliegue. No hay variabl
 
 La tabla `sonido_favoritos` se crea sola. No hay variables nuevas.
 
+### Panel de sonidos nuevo: registro (migración 109, 2026-12-15)
+
+La tabla `panel_sonidos` y su índice se crean solos. No se toca `sonido_paneles` ni hay variables nuevas. El volumen
+general de `/sonidos` pasa a guardarse en `guild_settings` sin migración (se conserva al reiniciar).
+
 ## Probar la imagen en local
 
     docker compose -f deploy/docker-compose.local.yml up --build

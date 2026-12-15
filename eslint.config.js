@@ -78,6 +78,43 @@ module.exports = [
         },
     },
     {
+        // #857: el panel nuevo de sonidos no importa nada del clásico ni su registro de paneles.
+        files: ["src/panelSonidos/**/*.js"],
+        rules: {
+            "no-restricted-imports": [
+                "error",
+                {
+                    patterns: [
+                        {
+                            group: ["**/paneles/sonido*"],
+                            message: "El panel nuevo no puede importar los paneles clásicos de sonidos (#857).",
+                        },
+                        {
+                            group: ["**/systems/sonidos/panelesVivos", "**/systems/sonidos/panelesVivos.js"],
+                            message: "El panel nuevo tiene su propio registro y no usa panelesVivos (#857).",
+                        },
+                        {
+                            group: ["**/commands/voz/sonidos.js", "**/commands/voz/sonidos"],
+                            message: "El panel nuevo no puede importar el comando clásico /sonidos (#857).",
+                        },
+                    ],
+                },
+            ],
+            "no-restricted-modules": [
+                "error",
+                {
+                    patterns: [
+                        "**/paneles/sonido*",
+                        "**/systems/sonidos/panelesVivos",
+                        "**/systems/sonidos/panelesVivos.js",
+                        "**/commands/voz/sonidos",
+                        "**/commands/voz/sonidos.js",
+                    ],
+                },
+            ],
+        },
+    },
+    {
         // #472: systems/ es lógica pura. Lo que manda o pinta cosas de Discord (embeds, DMs, roles) vive en
         // src/discord/ y lo llama el punto de llamada; el sistema solo devuelve los datos.
         files: ["src/systems/**/*.js"],
