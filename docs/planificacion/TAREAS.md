@@ -1124,4 +1124,9 @@ actualizar el `.env` de Portainer.
       minutos, y cualquier pulsación de la vista reinicia el plazo.
 - [ ] Mientras está en MyInstants, subir o renombrar un sonido no pisa la vista; al reiniciar el bot con el panel en
       MyInstants, al arrancar vuelve al panel normal.
+- [ ] Al pulsar un resultado de MyInstants suena y su botón se pone azul a la vez que en el clásico; al acabar vuelve a
+      gris. Si suenan varios a la vez, todos salen en azul, y la cabecera enseña «Sonando ahora» con quién lo lanzó (hasta
+      3 líneas y «y N más»).
+- [ ] El repintado de MyInstants no cambia la búsqueda, la página ni quién busca, no renueva la vuelta a los 3 minutos y
+      si se pide otra página mientras hay un repintado pendiente se queda la página nueva.
 - [ ] ⏹️ Parar y 🎲 Aleatorio funcionan desde la vista de MyInstants con las reglas de siempre.

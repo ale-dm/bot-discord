@@ -1306,10 +1306,12 @@ por canal en su propio registro, y el panel se repinta al cambiar lo que suena o
 `🔎 MyInstants · «consulta» · busca <quien>` (o «populares»). Muestra hasta 20 resultados y, si hay más, 19 por página con
 el botón `Página N ▸`; la fila de controles tiene `↩️ Volver`, `🔎 Buscar` (modal de hasta 40 caracteres), `🔥 Populares`,
 `⭐ Guardar último` y `⏹️ Parar`. Pulsar un resultado reproduce el sonido sin guardarlo, con las mismas reglas de roles y
-horario de silencio que el clásico, una sola descarga por servidor y archivo, y lo apunta en «Sonando ahora» con XP. Manda
-quien busca el último y la vista vuelve sola al panel normal a los 3 minutos sin pulsaciones, o al pulsar `↩️ Volver`,
-conservando página, categoría y orden. ⚙️ Opciones sigue respondiendo en privado «Llega en el siguiente PR.». Un botón de
-un mensaje que no sea el panel registrado avisa de que el panel es antiguo.
+horario de silencio que el clásico, una sola descarga por servidor y archivo, y lo apunta en «Sonando ahora» con XP. El
+resultado que está sonando se marca en azul (varios a la vez, todos marcados) y vuelve a gris al acabar; la cabecera enseña
+«Sonando ahora» con hasta 3 líneas, «y N más» y quién lo lanzó, y el repintado reutiliza la vista guardada sin llamar a la
+API de MyInstants ni renovar los 3 minutos. Manda quien busca el último y la vista vuelve sola al panel normal a los 3
+minutos sin pulsaciones, o al pulsar `↩️ Volver`, conservando página, categoría y orden. ⚙️ Opciones sigue respondiendo en
+privado «Llega en el siguiente PR.». Un botón de un mensaje que no sea el panel registrado avisa de que el panel es antiguo.
 
 `/conectar sonido:<nombre>` toca ese sonido una vez, al entrar.
 

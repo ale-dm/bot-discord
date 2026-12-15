@@ -11,29 +11,47 @@ const ESPERA_MS = 1000;
 const DESAPARECIDO = new Set([10003, 10008]);
 
 let cliente = null;
+let myinstants = null;
 const estados = new Map(); // guildId -> { editado, temporizador }
+
+/** MyInstants registra aquí cómo pintar su vista guardada, sin que repintado lo importe. */
+function registrarMyInstants(manejadores) {
+    myinstants = manejadores && typeof manejadores.pintar === "function" ? manejadores : null;
+}
+
+const olvidarVistaMyInstants = (mensajeId) => {
+    if (mensajeId) myinstants?.olvidar?.(mensajeId);
+};
 
 /** Repinta un panel registrado con su vista guardada. @returns {Promise<boolean>} */
 async function pintarFila(client, guildId, fila) {
-    if (!fila || fila.modo !== "normal") return false;
+    if (!fila || (fila.modo !== "normal" && fila.modo !== "myinstants")) return false;
+    if (fila.modo === "myinstants" && !myinstants) return false;
     try {
         const canal = await client.channels.fetch(fila.canalId);
-        const vista = { pagina: fila.pagina, categoria: fila.categoria, orden: fila.orden };
-        await canal.messages.edit(fila.mensajeId, pantallaPanel(guildId, vista));
+        let payload;
+        if (fila.modo === "normal") {
+            const vista = { pagina: fila.pagina, categoria: fila.categoria, orden: fila.orden };
+            payload = pantallaPanel(guildId, vista);
+        } else {
+            // Se lee la vista justo antes de editar: si mientras tanto se pidió otra página, pinta esa.
+            payload = myinstants.pintar(guildId, fila.mensajeId);
+            if (!payload) return false;
+        }
+        await canal.messages.edit(fila.mensajeId, payload);
         return true;
     } catch (e) {
-        if (DESAPARECIDO.has(e.code)) registro.olvidar(fila.canalId);
-        else log.debug(`No pude repintar el panel nuevo de ${fila.canalId}: ${e.message}`);
+        if (DESAPARECIDO.has(e.code)) {
+            registro.olvidar(fila.canalId);
+            olvidarVistaMyInstants(fila.mensajeId);
+        } else log.debug(`No pude repintar el panel nuevo de ${fila.canalId}: ${e.message}`);
         return false;
     }
 }
 
-/** Repinta todos los paneles normales de un servidor. */
+/** Repinta todos los paneles de un servidor, usando la vista guardada de cada uno. */
 async function actualizar(client, guildId) {
-    for (const fila of registro.delServidor(guildId)) {
-        if (fila.modo !== "normal") continue;
-        await pintarFila(client, guildId, fila);
-    }
+    for (const fila of registro.delServidor(guildId)) await pintarFila(client, guildId, fila);
 }
 
 /** Repinta el panel normal de un canal concreto (para los PR siguientes). */
@@ -95,7 +113,11 @@ async function publicado(interaction) {
                 : mensaje.flags?.has?.(MessageFlags.Ephemeral);
         if (efimero) return;
         const previo = registro.sustituir(interaction.guildId, mensaje.channelId, mensaje.id);
-        if (previo && previo !== mensaje.id) await interaction.channel.messages.delete(previo);
+        olvidarVistaMyInstants(mensaje.id);
+        if (previo) {
+            olvidarVistaMyInstants(previo);
+            if (previo !== mensaje.id) await interaction.channel.messages.delete(previo);
+        }
     } catch (e) {
         log.debug(`No pude sustituir el panel nuevo anterior: ${e.message}`);
     }
@@ -110,4 +132,4 @@ function _reiniciar() {
     cliente = null;
 }
 
-module.exports = { conectar, actualizar, repintarCanal, publicado, _reiniciar };
+module.exports = { conectar, actualizar, repintarCanal, registrarMyInstants, publicado, _reiniciar };
