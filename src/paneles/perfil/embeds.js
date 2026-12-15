@@ -15,6 +15,16 @@ function campoVentajas(guildId, userId) {
     return { name: "🎁 Ventajas en el bot", value: lineas.join("\n"), inline: false };
 }
 
+/** 🎙️ Voz: total histórico y del mes; si el mes empezó a contarse a mitad, dice desde qué día (#686). */
+function textoVoz(guildId, userId, profile) {
+    const horas = (segundos) => (segundos / 3600).toLocaleString("es", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    const mes = xp.getVozMes(guildId, userId);
+    const desde = mes.desde || mes.dia;
+    const parcial = desde.startsWith(mes.dia.slice(0, 7)) && !desde.endsWith("-01");
+    const aviso = parcial ? ` (desde el ${desde.slice(8, 10)}/${desde.slice(5, 7)})` : "";
+    return `${horas(profile.voz_segundos || 0)} h · ${horas(mes.segundosDelMes)} h este mes${aviso}`;
+}
+
 async function buildProfileEmbed(guild, userId, opcionesLogros = {}) {
     const profile = xp.getProfile(guild.id, userId);
     const member = guild.members.cache.get(userId) || (await guild.members.fetch(userId).catch(() => null));
@@ -22,7 +32,6 @@ async function buildProfileEmbed(guild, userId, opcionesLogros = {}) {
     const avatarUrl = member?.user?.displayAvatarURL({ size: 256, extension: "png" }) || null;
     const bannerColor = member?.user?.accentColor || null;
 
-    const vozHoras = (profile.voz_segundos || 0) / 3600;
     const rewards = xp.getRewards(guild.id);
     const nextReward = rewards.find((r) => r.nivel > profile.nivel);
     const summary = achievements.getSummary(guild.id, userId, opcionesLogros);
@@ -45,7 +54,7 @@ async function buildProfileEmbed(guild, userId, opcionesLogros = {}) {
         .addFields(
             { name: "🏆 Ranking", value: `#${profile.rank}`, inline: true },
             { name: "✨ XP total", value: `${profile.xp_total}`, inline: true },
-            { name: "🎙️ Voz", value: `${vozHoras.toFixed(1)} h`, inline: true },
+            { name: "🎙️ Voz", value: textoVoz(guild.id, userId, profile), inline: true },
             { name: "🏅 Logros", value: `${summary.completed}/${summary.total} (${summary.completionPct}%)`, inline: true },
             { name: "🔥 Racha", value: streakText, inline: true },
             {

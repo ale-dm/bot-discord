@@ -2,6 +2,15 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-16 (🎙️ Horas de voz del mes en /perfil, #686)
+
+- 🗄️ **Migración 110 (`xp_voz_diaria`)**: tabla de segundos en voz por persona y día (hora de Madrid) con su índice. Se
+  empieza a contar al desplegar; el pasado no se recupera.
+- 🎙️ `flushVoiceSeconds` de `systems/xp/actividad` suma también los segundos al día de Madrid, y `/perfil` → 👤 Perfil
+  muestra «X,X h · Y,Y h este mes»; mientras el mes se contó desde mitad, añade «(desde el DD/MM)».
+- **Tests**: nuevo `tests/xpVozDiaria.test.js` con el guardado por día, el resumen mensual y la línea de la ficha.
+- **Migración 110**. `npm run check` en verde.
+
 ## 2026-12-15 (🔎 Buscar logros por nombre en /perfil, #688)
 
 - 🏅 **Logros**: el menú «Qué logros ver» añade 🔎 Buscar por nombre…; abre un formulario (`perfil_modalbuscarlogros_*`) y

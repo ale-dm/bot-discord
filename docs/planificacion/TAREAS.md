@@ -1246,3 +1246,10 @@ actualizar el `.env` de Portainer.
 - [ ] La búsqueda se mantiene al pasar página, al ir a página y al reclamar; los secretos sin conseguir no aparecen aunque se
       pidan los secretos a la vista.
 - [ ] Una búsqueda vacía o sin sentido avisa en privado sin cambiar la pantalla.
+
+## T-66 Probar en Discord las horas de voz del mes en /perfil (#686)
+
+- [ ] Al desplegar con la migración 110 se crea `xp_voz_diaria`; al pasar un rato en un canal de voz elegible y salir (o
+      silenciarse), en `/perfil` → 👤 Perfil la línea 🎙️ Voz dice «X,X h · Y,Y h este mes» y el total sigue subiendo como antes.
+- [ ] Como la tabla empieza ahora, durante el primer mes aparece «(desde el DD/MM)»; al mes siguiente, si el registro empieza
+      el día 1, ya no aparece.

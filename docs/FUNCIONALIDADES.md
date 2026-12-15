@@ -437,7 +437,7 @@ actual, resaltada). Sustituye a `/nivel`, `/logros` y `/banco`:
 
 | Pestaña | Qué hay |
 |---|---|
-| 👤 Perfil | Nivel, XP, rango, racha, ranking, logros X/Y, dinero y próxima recompensa, con los botones 🎭 Recompensas de nivel y 🍿 Plex (si tiene Plex vinculado) |
+| 👤 Perfil | Nivel, XP, rango, racha, ranking, horas de voz (totales y del mes, con «desde el DD/MM» si el mes se empezó a contar a medias), logros X/Y, dinero y próxima recompensa, con los botones 🎭 Recompensas de nivel y 🍿 Plex (si tiene Plex vinculado) |
 | 💰 Economía | Efectivo, banco y total, lo ganado y perdido en el casino, la cartera cripto valorada y los objetos. En tu perfil, con 🏦 Ingresar · 💵 Sacar · 💸 Transferir · 📜 Movimientos (ver [Dinero](#7-economía-banco-tienda-e-inventario)) |
 | 🎲 Juegos | Abre `/juegos` (casino, apuestas, retos, mis jugadas y stats) |
 | 🏅 Logros | Ver [Logros](#5-logros) |

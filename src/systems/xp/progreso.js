@@ -6,6 +6,7 @@ const { createLogger } = require("../../core/logger");
 const { ensureGuildDefaults, getConfig, ensureUser, xpForNextLevel, titleForLevel, nextTitle } = require("./config");
 const { madridDateStr, updateStreak, streakBonusPct, getEffectiveStreak } = require("./rachas");
 const diaria = require("./diaria");
+const vozDiaria = require("./vozDiaria");
 const eventos = require("../eventos");
 
 const log = createLogger("XP");
@@ -144,6 +145,11 @@ function getTop(guildId, limit = 10, offset = 0) {
         .all(guildId, limit, offset);
 }
 
+/** Las horas de voz del mes en curso de alguien y desde qué día hay datos (#686). */
+function getVozMes(guildId, userId, ahora = Date.now()) {
+    return vozDiaria.resumenMes(guildId, userId, ahora);
+}
+
 /** El puesto de alguien en el ranking de nivel y su XP total, o null si no tiene fila (#693). */
 function puestoNivel(guildId, userId) {
     ensureGuildDefaults(guildId);
@@ -251,6 +257,7 @@ module.exports = {
     addXp,
     getProfile,
     getTop,
+    getVozMes,
     puestoNivel,
     getTopVoz,
     puestoVoz,

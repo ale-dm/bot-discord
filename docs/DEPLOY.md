@@ -430,6 +430,11 @@ La tabla `sonido_favoritos` se crea sola. No hay variables nuevas.
 La tabla `panel_sonidos` y su índice se crean solos. No se toca `sonido_paneles` ni hay variables nuevas. El volumen
 general de `/sonidos` pasa a guardarse en `guild_settings` sin migración (se conserva al reiniciar).
 
+### Horas en voz del mes (migración 110, 2026-12-16)
+
+La tabla `xp_voz_diaria` y su índice se crean solos. Las horas de voz por día empiezan a contarse en el despliegue: el
+pasado no se puede recuperar, y `/perfil` indica «desde el DD/MM» mientras el mes esté a medias. No hay variables nuevas.
+
 ## Probar la imagen en local
 
     docker compose -f deploy/docker-compose.local.yml up --build
