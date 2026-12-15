@@ -98,7 +98,10 @@ function cambiarVista(interaction) {
     if (pagina) return ver(Number(pagina[1]), { categoria: pagina[2], orden: pagina[3] });
     const [accion, a, b, c, d] = id.split("|");
     // Botones de paneles publicados con diseños anteriores (#748, #766).
-    if (accion === "sonido_fila") return ver(Number(b), { categoria: c, orden: d });
+    if (accion === "sonido_fila") {
+        fuera.cancelar(interaction.message?.id);
+        return ver(Number(b), { categoria: c, orden: d });
+    }
     if (accion === "sonido_orden") return ver(0, { orden: a, categoria: b });
     if (accion === "sonido_buscar" || accion === "sonido_limpiar") return ver(0, { categoria: a });
     return null;
@@ -191,7 +194,7 @@ module.exports = {
         if (id === "sonido_vol_subir") return cambiarVolumen(interaction, sonidos.PASO_VOLUMEN);
         if (id.startsWith("sonido_imp_")) return importar.manejar(interaction);
         if (id.startsWith("sonido_fav_") || id === "sonido_mi_favs") return misFavoritos.manejar(interaction);
-        if (id.startsWith("sonido_mi_")) return fuera.manejar(interaction);
+        if (id.startsWith("sonido_mi_")) return fuera.manejar(interaction, { client });
         if (id === "sonido_ranking" || id.startsWith("sonido_ranking|")) {
             return interaction.reply(efimero(`🏆 ${ajustes.textoRanking(interaction.guildId)}`));
         }
@@ -204,7 +207,10 @@ module.exports = {
         const vista = cambiarVista(interaction);
         if (vista) return vista;
         if (id === "sonido_proponer") return interaction.showModal(modalProponer());
-        if (id === "sonido_parar") return pararSonidos(interaction);
+        if (id === "sonido_parar") {
+            fuera.reiniciar(client, interaction);
+            return pararSonidos(interaction);
+        }
         if (id === "sonido_decir" || id.startsWith("sonido_decir|")) return abrirDecir(interaction, id.slice("sonido_decir".length));
         if (id === "sonido_azar") {
             const sonido = sonidoAlAzar(interaction);
@@ -221,7 +227,7 @@ module.exports = {
     async handleModal(client, interaction) {
         if (interaction.customId === "sonido_modal_proponer") return enviarPropuesta(interaction);
         if (interaction.customId.startsWith("sonido_modal_imp_")) return importar.manejar(interaction);
-        if (interaction.customId.startsWith("sonido_modal_mi|")) return fuera.manejar(interaction);
+        if (interaction.customId.startsWith("sonido_modal_mi|")) return fuera.manejar(interaction, { client });
         if (interaction.customId.startsWith("sonido_modal_decir")) return decirFrase(interaction);
     },
 };

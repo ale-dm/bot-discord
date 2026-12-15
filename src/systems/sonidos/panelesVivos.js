@@ -2,6 +2,7 @@
 const db = require("../../core/db");
 
 const olvidar = (canalId) => db.prepare("DELETE FROM sonido_paneles WHERE canalId = ?").run(String(canalId));
+const todos = () => db.prepare("SELECT canalId, guildId, mensajeId FROM sonido_paneles").all();
 const delServidor = (guildId) => db.prepare("SELECT canalId, mensajeId FROM sonido_paneles WHERE guildId = ?").all(String(guildId));
 const delCanal = (canalId) =>
     db.prepare("SELECT canalId, guildId, mensajeId FROM sonido_paneles WHERE canalId = ?").get(String(canalId)) ?? null;
@@ -17,4 +18,4 @@ function sustituir(guildId, canalId, mensajeId) {
     return previo;
 }
 
-module.exports = { olvidar, delServidor, delCanal, sustituir };
+module.exports = { olvidar, todos, delServidor, delCanal, sustituir };

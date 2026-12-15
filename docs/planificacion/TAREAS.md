@@ -1050,3 +1050,14 @@ actualizar el `.env` de Portainer.
 - [ ] Con más de 15 favoritos, el botón de página rota y la pantalla no pasa de 5 filas.
 - [ ] Un panel antiguo con `sonido_entrada`, `sonido_oir`, `sonido_fav_abrir` o `sonido_vol_*` sigue contestando, ahora con
       un mensaje nuevo como antes.
+
+## T-53 Probar en Discord MyInstants en el panel principal (#830)
+
+- [ ] 🔎 MyInstants desde la fila fija: el título dice la búsqueda y quién busca; con populares dice «populares».
+- [ ] Sin tocar nada durante 3 minutos, el panel vuelve solo al normal con la página, categoría y orden de antes.
+- [ ] Pulsar cualquier botón de MyInstants reinicia los 3 minutos, y ↩️ Volver cancela la vuelta automática.
+- [ ] Pulsar un resultado enseña ⏳ Descargando… al momento y el aviso desaparece al empezar a sonar; un doble clic o dos
+      personas a la vez descargan una sola vez y la segunda ve «Ya se está descargando».
+- [ ] Con el panel en MyInstants, subir o renombrar un sonido no lo pisa; al volver, el panel normal está al día.
+- [ ] Reiniciar el bot con un panel en MyInstants: al arrancar vuelve al panel normal.
+- [ ] Un panel antiguo en MyInstants sigue volviendo con `sonido_fila|normal|…`.

@@ -426,7 +426,8 @@ mensaje; el rediseño deja fijo lo que ve todo el mundo y mueve lo personal a un
 - **#829 (hecha el 2026-12-15):** menú privado definitivo en tres bloques (Para ti, Cómo suena y Añadir), con orden y
   categoría repintando el panel del canal por el registro de paneles vivos; volumen dentro del menú, Más usados en el embed
   y pantallas con ↩️. Los ids antiguos siguen para los paneles ya publicados.
-- **#830:** MyInstants en la fila principal, con título de la búsqueda y de quién busca, respuesta inmediata al pulsar y
-  vuelta automática a los 3 minutos.
+- **#830 (hecha el 2026-12-15):** MyInstants en la fila principal, con título de la búsqueda y de quién busca, respuesta
+  inmediata al pulsar, descarga única por servidor+archivo y vuelta automática a los 3 minutos; al arrancar se restauran
+  los paneles que quedaron en ese modo.
 - **#831:** el volumen general exige estar en el canal de voz, como ⏹️ Parar.
 - **#832:** compatibilidad de todos los ids antiguos, con un test por botón.

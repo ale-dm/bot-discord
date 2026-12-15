@@ -90,7 +90,7 @@ async function vistaDelCanal(client, interaction) {
 }
 
 async function avisoDeRepintar(client, canalId) {
-    return (await sonidoPaneles.esMyInstants(client, canalId))
+    return (await sonidoPaneles.esPanelMyInstants(client, canalId))
         ? "Alguien está buscando en MyInstants; prueba en un momento."
         : "No pude repintar el panel; inténtalo otra vez.";
 }

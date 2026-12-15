@@ -60,6 +60,14 @@ function leerMenu(ids) {
     return { pagina: Number(p) || 0, categoria, orden: ordenValido(o) };
 }
 
+/** MyInstants (#830): la vista está en `sonido_mi_volver`. */
+function leerMiVolver(ids) {
+    const id = ids.find((x) => x.startsWith("sonido_mi_volver|"));
+    if (!id) return null;
+    const [, p, categoria = "", o] = id.split("|");
+    return { pagina: Number(p) || 0, categoria, orden: ordenValido(o) };
+}
+
 /** Paneles publicados antes de #828: la vista está en el botón `sonido_fila`. */
 function leerAntiguo(ids) {
     const id = ids.find((x) => x.startsWith("sonido_fila|"));
@@ -79,7 +87,7 @@ function leerPagina(ids) {
 /** La vista de un panel ya publicado, leída de sus botones: { pagina, categoria, orden }. */
 function leerVista(componentes = []) {
     const ids = idsDe(componentes);
-    return leerMenu(ids) ?? leerAntiguo(ids) ?? leerPagina(ids) ?? { pagina: 0, categoria: "", orden: "nombre" };
+    return leerMenu(ids) ?? leerMiVolver(ids) ?? leerAntiguo(ids) ?? leerPagina(ids) ?? { pagina: 0, categoria: "", orden: "nombre" };
 }
 
 function descripcion(total, categoria) {

@@ -1235,8 +1235,14 @@ en el mismo mensaje privado, sin sonar en ningún canal ni contar en «Más usad
 25 y el 200 %; el cambio se nota al momento y no cambia el volumen guardado de cada sonido. Se recuerda por servidor mientras
 el bot siga arrancado.
 
-**🔎 MyInstants** cambia el panel por los populares de España o una búsqueda: cada resultado es un botón que suena sin
-guardarse, con el volumen nivelado. Si hay más de 20, salen 19 y el último botón pasa de página. **⭐ Guardar último** lo apunta en tus favoritos (hasta 20, solo el enlace).
+**🔎 MyInstants** cambia el panel público por los populares de España o una búsqueda: cada resultado es un botón que suena
+sin guardarse, con el volumen nivelado. El título dice la búsqueda y quién la hace (`🔎 MyInstants · «risa» · busca Ale`;
+con populares, «populares»). Si hay más de 20, salen 19 y el último botón pasa de página. **⭐ Guardar último** lo apunta en
+tus favoritos (hasta 20, solo el enlace). Al pulsar un resultado se avisa al momento con **⏳ Descargando…** y el aviso se
+borra cuando empieza a sonar; si otra persona pulsa el mismo mientras se descarga, se le dice **Ya se está descargando**.
+Sin pulsaciones durante **3 minutos**, el panel vuelve solo al normal con la página, categoría y orden que tenía; cada
+pulsación reinicia la espera y **↩️ Volver** la cancela. Al arrancar el bot se restauran los paneles que se quedaron en
+MyInstants.
 
 **⭐ Mis favoritos** (⚙️ Opciones, privado) junta los de MyInstants y los **sonidos del servidor** que añadas (hasta 40):
 de 15 en 15, con un solo botón de página que rota; pulsas uno y suena; **➕ Añadir**, **🗑️ Quitar** y **📥 Llevar al panel**
