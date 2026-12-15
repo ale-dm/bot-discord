@@ -431,3 +431,29 @@ mensaje; el rediseño deja fijo lo que ve todo el mundo y mueve lo personal a un
   los paneles que quedaron en ese modo.
 - **#831:** el volumen general exige estar en el canal de voz, como ⏹️ Parar.
 - **#832:** compatibilidad de todos los ids antiguos, con un test por botón.
+
+### Ids antiguos que se mantienen (#832)
+
+Los ids que ya se publicaron en el historial no caducan. Según su acción:
+
+- **Repintan el panel nuevo con su página, categoría y orden:** `sonido_fila|normal|<pág>|<cat>|<orden>`,
+  `sonido_orden|<siguiente>|<cat>`, `sonido_buscar|<cat>`, `sonido_limpiar|<cat>`, `sonido_categoria`,
+  `sonido_categoria|<orden>` y `sonido_pagina_<n>` (con o sin `|<cat>|<orden>`).
+- **Abren ⚙️ Opciones en privado** (con la vista que traigan): `sonido_fila|opciones|…`, `sonido_fila|otros|…`,
+  `sonido_opciones`, `sonido_top`, `sonido_imp_mi`, `sonido_imp_elegir`, `sonido_mi_menu|…` y `sonido_mi_elegir|…`.
+- **Enseñan el ranking en privado:** `sonido_ranking` y `sonido_ranking|<pág>|<cat>|<orden>`.
+- **Favoritos:** `sonido_fav_abrir`, `sonido_fav_p_<n>`, `sonido_fav_p[aql]_<n>`, `sonido_fav_anadir`,
+  `sonido_fav_quitar`, `sonido_fav_llevar`, sus `…_sel`, `sonido_mi_favs` y `sonido_mi_volverfavs`.
+- **Entrada y escuchar:** `sonido_entrada`, `sonido_entrada_p_<n>`, `sonido_entrada_select`,
+  `sonido_entrada_quitar`, `sonido_oir`, `sonido_oir_p_<n>` y `sonido_oir_select`.
+- **Volumen, decir, importar, proponer y publicar:** `sonido_vol_subir`, `sonido_vol_bajar`, `sonido_decir`,
+  `sonido_decir|<pág>|<cat>|<orden>`, `sonido_imp_youtube`, `sonido_modal_imp_youtube`,
+  `sonido_imp_(ok|no|play)_<token>`, `sonido_proponer` y `sonido_publicar`.
+- **MyInstants actuales:** `sonido_mi_volver|<vista>`, `sonido_mi_abrir|<vista>`, `sonido_mi_pop|<vista>`,
+  `sonido_mi_buscar|<vista>`, `sonido_mi_pag|…`, `sonido_mi_p|<archivo>`, `sonido_mi_f|<archivo>`,
+  `sonido_mi_guardar` y `sonido_modal_mi|<vista>`.
+- **Menú privado actual:** `sonido_menu|<vista>` y todos los `sonido_menu_*` de sus pantallas.
+
+Cualquier otro `sonido_*` desconocido o caducado (y los modales antiguos como `sonido_modal_buscar|<cat>` o
+`sonido_modal_imp_mi`) responde en privado que el panel es antiguo y que hay que abrir `/sonidos` de nuevo.
+`sonido_parar_mios` nunca se desplegó y no se recupera.

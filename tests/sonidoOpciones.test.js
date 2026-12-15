@@ -96,11 +96,11 @@ describe("el menú privado de Opciones", () => {
         expect(i.reply.mock.calls[0][0].content).toMatch(/Categoría: \*\*memes\*\*/);
     });
 
-    test("un id desconocido del menú avisa en privado de que ha caducado", async () => {
+    test("un id desconocido del menú avisa en privado de que el panel es antiguo", async () => {
         const i = interaccion("sonido_menu_inventado");
         await sonidosCmd.handleButton({}, i);
         expect(i.reply.mock.calls[0][0]).toMatchObject({
-            content: "Este menú ha caducado, ábrelo de nuevo desde ⚙️ Opciones",
+            content: expect.stringMatching(/antiguo.*\/sonidos/),
             flags: 64,
         });
         expect(i.update).not.toHaveBeenCalled();

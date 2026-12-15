@@ -153,11 +153,12 @@ describe("pulsar un sonido", () => {
         expect(i.followUp).toHaveBeenCalledWith({ content: "❌ Ya está sonando otro sonido en el servidor.", flags: EFIMERO });
     });
 
-    test("un botón que no es de sonidos no hace nada", async () => {
+    test("un botón desconocido avisa en privado de que el panel es antiguo", async () => {
         const i = interaccion("sonido_otra_cosa");
-        const r = await sonidosCmd.handleButton({}, i);
-        expect(r).toBeUndefined();
+        await sonidosCmd.handleButton({}, i);
+        expect(i.reply).toHaveBeenCalledWith(
+            expect.objectContaining({ content: expect.stringMatching(/antiguo.*\/sonidos/), flags: EFIMERO }),
+        );
         expect(i.update).not.toHaveBeenCalled();
-        expect(i.reply).not.toHaveBeenCalled();
     });
 });

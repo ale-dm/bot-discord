@@ -1264,6 +1264,10 @@ nada de lo que ya había.
 voz; quien subió el sonido gana 5 XP cuando lo usa otra persona. Cuenta además en el pase (🔊 Sonidos, 4 puntos, tope 200
 al día). Las cifras de XP se cambian en `/paneladmin` → 🔊 Sonidos → ✨ XP.
 
+Los botones de los **paneles antiguos** que quedan en el historial siguen funcionando (#832): repintan el panel actual con
+su página, categoría y orden, abren ⚙️ Opciones en privado o llevan a la pantalla equivalente; un botón caducado avisa en
+privado para abrir `/sonidos` de nuevo.
+
 El panel es público: lo que cambia uno lo ven todos. Hay **un panel por canal** (al lanzar `/sonidos` se borra el anterior) y
 se **actualiza solo** cuando se sube, renombra o borra un sonido, o cambian su categoría o sus roles.
 ⏹️ Parar corta todo lo que suena; lo pueden usar los admins y quien esté en el canal de voz del bot. No corta un `/tts`

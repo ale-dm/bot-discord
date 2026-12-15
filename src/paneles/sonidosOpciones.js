@@ -4,7 +4,7 @@ const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelect
 const sonidos = require("../systems/sonidos");
 const ajustes = require("../systems/sonidos/ajustes");
 const entrada = require("../systems/sonidos/entrada");
-const { ORDENES, TODAS } = require("./sonidos");
+const { ORDENES, TODAS, PANEL_ANTIGUO } = require("./sonidos");
 const { pantallaEntrada, pantallaEscuchar, vistaEscuchar } = require("./sonidosExtras");
 const favoritos = require("./sonidosFavoritos");
 const sonidoPaneles = require("./sonidoPaneles");
@@ -12,9 +12,8 @@ const { esAdmin, canalesVoz } = require("../core/permisos");
 const control = require("../systems/sonidos/control");
 
 const DEFECTO = { pagina: 0, categoria: "", orden: "nombre" };
-const CADUCADO = "Este menú ha caducado, ábrelo de nuevo desde ⚙️ Opciones";
 const boton = (id, texto, estilo = ButtonStyle.Secondary) => new ButtonBuilder().setCustomId(id).setLabel(texto).setStyle(estilo);
-const caducado = (interaction) => interaction.reply({ content: CADUCADO, flags: MessageFlags.Ephemeral });
+const caducado = (interaction) => interaction.reply({ content: PANEL_ANTIGUO, flags: MessageFlags.Ephemeral });
 const fila = (...botones) => new ActionRowBuilder().addComponents(...botones);
 const volver = () => fila(boton("sonido_menu_volver", "↩️ Volver", ButtonStyle.Primary));
 const vistaValida = (vista = {}) => ({
