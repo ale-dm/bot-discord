@@ -10,6 +10,7 @@ const lista = require("./lista");
 const { pantallaPanel } = require("./panel");
 const { premiarSonido } = require("./premiar");
 const myinstants = require("./myinstants");
+const menu = require("./opciones/menu");
 const { TODAS, PANEL_ANTIGUO } = require("./constantes");
 
 const quienDe = (interaction) => interaction.member?.displayName || interaction.user?.globalName || interaction.user?.username || "";
@@ -92,9 +93,8 @@ function elegirCategoria(interaction, valor) {
     return guardarYRepintar(interaction, fila, { pagina: 0, categoria, orden: fila.orden });
 }
 
-const proximamente = (interaction) => interaction.reply(efimero("Llega en el siguiente PR."));
 const abrirMyInstants = (interaction, deps = {}) => myinstants.abrir(interaction, deps);
-const abrirOpciones = (interaction) => proximamente(interaction);
+const abrirOpciones = (interaction, deps = {}) => menu.abrir(interaction, deps);
 
 module.exports = {
     pedirSonido,

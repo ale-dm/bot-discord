@@ -1,4 +1,5 @@
 // 🧭 Enrutado del panel nuevo (#858): prefijos sin solapes, todos los ids del panel y categoría caducada.
+const { MessageFlags } = require("discord.js");
 const db = require("../src/core/db");
 const { createComponentRouter } = require("../src/core/componentRouter");
 const sonidosCmd = require("../src/commands/voz/sonidos");
@@ -8,6 +9,10 @@ const enrutador = require("../src/panelSonidos/enrutador");
 const acciones = require("../src/panelSonidos/acciones");
 const myinstants = require("../src/panelSonidos/myinstants");
 const { pantallaPanel } = require("../src/panelSonidos/panel");
+const { pantallaMenu } = require("../src/panelSonidos/opciones/menu");
+const { pantallaRanking } = require("../src/panelSonidos/opciones/ranking");
+const formularios = require("../src/panelSonidos/opciones/formularios");
+const importar = require("../src/panelSonidos/opciones/importar");
 const { PANEL_ANTIGUO } = require("../src/panelSonidos/constantes");
 const { FLAG_V2 } = require("../src/panelSonidos/v2");
 
@@ -65,14 +70,24 @@ describe("enrutado del panel nuevo (#858)", () => {
         const boton = (id) => router.match(interaccion(id));
         expect(boton("snd_play_1").mod).toBe(sonidos2Cmd);
         expect(boton("snd_op").mod).toBe(sonidos2Cmd);
+        expect(boton("snd_op_orden").mod).toBe(sonidos2Cmd);
+        expect(boton("snd_op_vol_subir").mod).toBe(sonidos2Cmd);
+        expect(boton("snd_imp_play_tok").mod).toBe(sonidos2Cmd);
         expect(boton("snd_play_1").mod).not.toBe(sonidosCmd);
         expect(boton("sonido_play_1").mod).toBe(sonidosCmd);
         expect(boton("sonido_menu|0||nombre").mod).toBe(sonidosCmd);
         const select = router.match(interaccion("snd_cat", { select: true }));
         expect(select.mod).toBe(sonidos2Cmd);
         expect(select.acl).toBe("sonidos");
+        const selectOpciones = router.match(interaccion("snd_op_cat", { select: true }));
+        expect(selectOpciones.mod).toBe(sonidos2Cmd);
         const modal = router.match(interaccion("snd_modal_mi", { overrides: { isModalSubmit: () => true } }));
         expect(modal.mod).toBe(sonidos2Cmd);
+        for (const id of ["snd_modal_decir", "snd_modal_proponer", "snd_modal_yt"]) {
+            const nuevo = router.match(interaccion(id, { overrides: { isModalSubmit: () => true } }));
+            expect(nuevo.mod).toBe(sonidos2Cmd);
+            expect(nuevo.acl).toBe("sonidos");
+        }
         const modalClasico = router.match(interaccion("sonido_modal_mi|0||nombre", { overrides: { isModalSubmit: () => true } }));
         expect(modalClasico.mod).toBe(sonidosCmd);
     });
@@ -113,6 +128,53 @@ describe("enrutado del panel nuevo (#858)", () => {
         expect(llamadas.abrirOpciones).toHaveBeenCalledTimes(1);
     });
 
+    test("todos los ids que generan las pantallas de Opciones los reconoce el enrutador", () => {
+        const router = createComponentRouter();
+        router.register(sonidosCmd, "sonidos.js");
+        router.register(sonidos2Cmd, "sonidos2.js");
+        const idsDe = (payload) => {
+            const todos = [];
+            const recorrer = (c) => {
+                if (c.custom_id) todos.push(c.custom_id);
+                for (const h of c.components ?? []) recorrer(h);
+            };
+            recorrer(jsonDe(payload));
+            return todos;
+        };
+        const jsonDe = (payload) => JSON.parse(JSON.stringify(payload, (k, v) => (v && typeof v.toJSON === "function" ? v.toJSON() : v)));
+        const menu = pantallaMenu(
+            G,
+            { vista: {} },
+            {
+                ajustes: { categorias: () => ["memes"] },
+                presencia: { actual: () => null },
+                sonidos: { volumenGeneral: () => 1 },
+            },
+        );
+        const ranking = pantallaRanking(G, "u1", { ajustes: { textoRankingCompleto: () => "uno" } });
+        const preview = importar.vistaPrevia(interaccion("x"), "Clip", Buffer.from("x"), {
+            importar: { preparar: () => "tok" },
+            ventajas: { tiene: () => false },
+        });
+        const modales = [
+            formularios
+                .modalDecir(G, "u1", {
+                    vozAjustes: { vozGlobal: () => ({ voz: "es-ES-AlvaroNeural" }) },
+                    frases: { maximoDe: () => 200 },
+                })
+                .toJSON().custom_id,
+            formularios.modalProponer().toJSON().custom_id,
+            importar.modalYoutube().toJSON().custom_id,
+        ];
+        const todos = [...idsDe(menu), ...idsDe(ranking), ...idsDe(preview), ...modales];
+        expect(new Set(todos).size).toBe(todos.length);
+        for (const id of todos) {
+            const extra = id === "snd_op_cat" ? { select: true } : {};
+            if (id.startsWith("snd_modal_")) extra.overrides = { isModalSubmit: () => true };
+            expect(router.match(interaccion(id, extra)).mod).toBe(sonidos2Cmd);
+        }
+    });
+
     test("un botón de un mensaje que no es el panel responde panel antiguo", async () => {
         db.prepare("DELETE FROM panel_sonidos").run();
         const i = interaccion("snd_play_1");
@@ -121,10 +183,13 @@ describe("enrutado del panel nuevo (#858)", () => {
         expect(i.update).not.toHaveBeenCalled();
     });
 
-    test("el placeholder privado de Opciones sigue igual", async () => {
+    test("snd_op abre el menú privado V2 de Opciones", async () => {
         const i = interaccion("snd_op");
         await enrutador.manejar({}, i);
-        expect(i.reply.mock.calls[0][0]).toMatchObject({ content: "Llega en el siguiente PR.", flags: EFIMERO });
+        const payload = i.reply.mock.calls[0][0];
+        expect(payload.flags).toBe(FLAG_V2 | MessageFlags.Ephemeral);
+        expect(payload).not.toHaveProperty("content");
+        expect(payload).not.toHaveProperty("embeds");
     });
 
     test("el modal solo usa el respaldo por canal si la fila es myinstants y del mismo servidor", async () => {

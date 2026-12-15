@@ -1,5 +1,5 @@
 // 🧩 Ayudantes de Components V2 para el panel nuevo de sonidos (#857).
-const { ButtonStyle, ComponentType, MessageFlags, SeparatorSpacingSize, SectionBuilder } = require("discord.js");
+const { ButtonStyle, ComponentType, FileBuilder, MessageFlags, SeparatorSpacingSize, SectionBuilder } = require("discord.js");
 const v2 = require("../src/panelSonidos/v2");
 
 describe("ayudantes V2 (#857)", () => {
@@ -52,5 +52,24 @@ describe("ayudantes V2 (#857)", () => {
 
     test("contenedor rechaza componentes de tipo desconocido", () => {
         expect(() => v2.contenedor(1, { type: 999 })).toThrow(TypeError);
+    });
+
+    test("contenedor admite FileBuilder y conserva su attachment:// (#860)", () => {
+        const file = new FileBuilder().setURL("attachment://sonido.mp3");
+        const payload = v2.contenedor(0x3498db, v2.texto("hola"), file).toJSON();
+        expect(payload.components.map((c) => c.type)).toEqual([ComponentType.TextDisplay, ComponentType.File]);
+        expect(payload.components[1]).toEqual({ type: 13, file: { url: "attachment://sonido.mp3" } });
+    });
+
+    test("privadoV2 combina IsComponentsV2 y Ephemeral sin perder componentes ni allowedMentions", () => {
+        const componentes = [v2.contenedor(0x3498db, v2.texto("privado"))];
+        const payload = v2.privadoV2({ components: componentes, allowedMentions: v2.SIN_MENCIONES, files: ["x"] });
+        expect(payload.flags).toBe(MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral);
+        expect(payload.flags).toBe(32832);
+        expect(payload.components).toBe(componentes);
+        expect(payload.allowedMentions).toEqual(v2.SIN_MENCIONES);
+        expect(payload.files).toEqual(["x"]);
+        expect(payload).not.toHaveProperty("content");
+        expect(payload).not.toHaveProperty("embeds");
     });
 });
