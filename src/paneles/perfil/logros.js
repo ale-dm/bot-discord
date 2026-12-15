@@ -69,11 +69,48 @@ const FILTROS_LOGROS = {
 /** El filtro al final de los ids ("_cat-plex"); sin filtro ("todos"), los ids de siempre. */
 const sufijoFiltro = (filtro) => (filtro && filtro !== "todos" ? `_${filtro}` : "");
 
+/** Normaliza para buscar: minúsculas y sin tildes (#688). */
+const normalizar = (texto) =>
+    String(texto || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase();
+
+/** La búsqueda como texto comparable: solo letras, números y espacios simples. */
+const normalizarBusqueda = (texto) =>
+    normalizar(texto)
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim();
+
+/** La búsqueda que viaja en los ids ("q-veterano" o "q-doble+o+nada"), sin "_" y de 30 caracteres como mucho. */
+const tokenBusqueda = (texto) =>
+    normalizarBusqueda(texto)
+        .replace(/ /g, "+")
+        .slice(0, 30)
+        .replace(/^\+|\+$/g, "");
+
+const esBusqueda = (filtro) => typeof filtro === "string" && filtro.startsWith("q-");
+const textoDeBusqueda = (filtro) => filtro.slice(2).replace(/\+/g, " ");
+
+/** Un filtro válido: "todos" si no existe o la búsqueda está vacía. */
+function filtroValido(filtro) {
+    if (esBusqueda(filtro)) return textoDeBusqueda(filtro) ? filtro : "todos";
+    return FILTROS_LOGROS[filtro] ? filtro : "todos";
+}
+
+/** Título de la pantalla según el filtro o la búsqueda activa. */
+function tituloLogros(propio, filtro) {
+    const base = propio ? "🏅 Tus logros" : "🏅 Logros";
+    if (filtro === "todos") return base;
+    return `${base} · ${esBusqueda(filtro) ? `🔎 «${textoDeBusqueda(filtro)}»` : FILTROS_LOGROS[filtro].label}`;
+}
+
 /** Menús del filtro: las categorías que tiene y, con 🍿 Plex elegido, otro con lo de dentro (trofeos y dificultades). */
 function menusFiltroLogros(ownerId, targetId, filtro, includeHidden, todos) {
     const categorias = new Set(todos.map((a) => a.category));
-    const enPlex = Boolean(FILTROS_LOGROS[filtro].plex);
-    const categoria = enPlex ? "cat-plex" : filtro;
+    const enPlex = Boolean(FILTROS_LOGROS[filtro]?.plex);
+    const buscando = esBusqueda(filtro);
+    const categoria = enPlex ? "cat-plex" : buscando ? "buscar" : filtro;
     const opciones = Object.entries(FILTROS_LOGROS)
         .filter(([k, f]) => k === categoria || k === "todos" || k === "cerca" || categorias.has(f.categoria))
         .map(([value, f]) => ({
@@ -82,6 +119,12 @@ function menusFiltroLogros(ownerId, targetId, filtro, includeHidden, todos) {
             default: value === categoria,
             ...(value === "cat-plex" ? { description: "Dentro: los trofeos y cada dificultad" } : {}),
         }));
+    opciones.push({
+        label: "🔎 Buscar por nombre…",
+        value: "buscar",
+        description: "Encuentra un logro sin pasar páginas",
+        default: buscando,
+    });
     const secretos = includeHidden ? 1 : 0;
     const filas = [
         new ActionRowBuilder().addComponents(
@@ -110,8 +153,12 @@ function menusFiltroLogros(ownerId, targetId, filtro, includeHidden, todos) {
     return filas;
 }
 
-/** Los logros que pasan el filtro; en «cerca», los más avanzados primero (#665). */
+/** Los logros que pasan el filtro o la búsqueda por nombre; en «cerca», los más avanzados primero (#665, #688). */
 function listaFiltrada(todos, filtro) {
+    if (esBusqueda(filtro)) {
+        const texto = textoDeBusqueda(filtro);
+        return todos.filter((a) => !(a.hidden && !a.completed) && normalizarBusqueda(a.name).includes(texto));
+    }
     const lista = todos.filter(FILTROS_LOGROS[filtro].cumple);
     if (filtro !== "cerca") return lista;
     return lista.sort((a, b) => {
@@ -141,7 +188,7 @@ function lineasLogros(slice, { includeHidden, pctImportacion, rarezas }) {
 function campoPlexDificultad(todos, filtro) {
     // Dentro de 🍿 Plex: de cada dificultad, cuántos tiene de los que hay. Como en Completados, los secretos solo cuentan
     // si los tiene; los trofeos de cada serie, saga... también (no se ven hasta conseguirlos).
-    const plexPorDificultad = FILTROS_LOGROS[filtro].plex
+    const plexPorDificultad = FILTROS_LOGROS[filtro]?.plex
         ? todos.filter((a) => a.category === "plex" && a.dificultad && (!a.hidden || a.completed))
         : [];
     if (!plexPorDificultad.length) return null;
@@ -193,7 +240,8 @@ function botonPlexOculto(ownerId, targetId, plexOculto) {
 function buildLogros(guildId, ownerId, targetId, page = 0, includeHidden = false, filtro = "todos") {
     const userId = targetId;
     const propio = ownerId === targetId;
-    if (!FILTROS_LOGROS[filtro]) filtro = "todos";
+    filtro = filtroValido(filtro);
+    const buscando = esBusqueda(filtro);
     // Quien oculta sus logros de Plex (lo que ve) no los enseña en su perfil a los demás; a quien no tiene Plex
     // vinculado solo le salen los de Plex que ya tenga.
     const plexOculto = plexTrofeos.oculto(guildId, userId);
@@ -212,12 +260,14 @@ function buildLogros(guildId, ownerId, targetId, page = 0, includeHidden = false
 
     const desc = slice.length
         ? lineasLogros(slice, { includeHidden, pctImportacion, rarezas })
-        : filtro === "todos"
-          ? "No hay logros en esta vista."
-          : "No hay logros con este filtro.";
+        : buscando
+          ? "No hay logros que coincidan con la búsqueda."
+          : filtro === "todos"
+            ? "No hay logros en esta vista."
+            : "No hay logros con este filtro.";
 
     const embed = new EmbedBuilder()
-        .setTitle(`${propio ? "🏅 Tus logros" : "🏅 Logros"}${filtro === "todos" ? "" : ` · ${FILTROS_LOGROS[filtro].label}`}`)
+        .setTitle(tituloLogros(propio, filtro))
         .setDescription(desc)
         .addFields(
             { name: "Completados", value: `${summary.completed}/${summary.total} (${summary.completionPct}%)`, inline: true },
@@ -273,6 +323,20 @@ function menuReclamar(guildId, ownerId, targetId, filtro = "todos") {
     );
 }
 
+/** Formulario para buscar logros por nombre (#688). */
+function modalBuscarLogros(ownerId, targetId, includeHidden) {
+    const input = new TextInputBuilder()
+        .setCustomId("texto")
+        .setLabel("Nombre del logro")
+        .setStyle(TextInputStyle.Short)
+        .setRequired(true)
+        .setMaxLength(40);
+    return new ModalBuilder()
+        .setCustomId(`perfil_modalbuscarlogros_${ownerId}_${targetId}_${includeHidden ? 1 : 0}`)
+        .setTitle("Buscar logros por nombre")
+        .addComponents(new ActionRowBuilder().addComponents(input));
+}
+
 /** Formulario para saltar a una página concreta de 🏅 Logros (#665). */
 function modalPaginaLogros(ownerId, targetId, includeHidden, filtro) {
     const input = new TextInputBuilder()
@@ -292,8 +356,10 @@ module.exports = {
     CATEGORIAS,
     FILTROS_LOGROS,
     sufijoFiltro,
+    tokenBusqueda,
     menusFiltroLogros,
     buildLogros,
     menuReclamar,
     modalPaginaLogros,
+    modalBuscarLogros,
 };

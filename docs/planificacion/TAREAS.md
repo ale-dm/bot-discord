@@ -1237,3 +1237,12 @@ actualizar el `.env` de Portainer.
       los secretos y el filtro. Un número 0 o texto que no sea número avisa en privado sin cambiar la pantalla.
 - [ ] El menú para reclamar mantiene 🎁 Reclamar todo como primera opción y cobra de una vez todos los pendientes.
 - [ ] La fila de botones de Logros no supera los 5 botones (con secretos, ir a página y los de Plex).
+
+## T-65 Probar en Discord la búsqueda de logros por nombre (#688)
+
+- [ ] En `/perfil` → 🏅 Logros, el menú «Qué logros ver» tiene 🔎 Buscar por nombre…; al elegirlo se abre un formulario y
+      al enviar un nombre (por ejemplo «charlatan» o «CHARLATÁN») salen solo los logros que coinciden, ignorando tildes y
+      mayúsculas.
+- [ ] La búsqueda se mantiene al pasar página, al ir a página y al reclamar; los secretos sin conseguir no aparecen aunque se
+      pidan los secretos a la vista.
+- [ ] Una búsqueda vacía o sin sentido avisa en privado sin cambiar la pantalla.
