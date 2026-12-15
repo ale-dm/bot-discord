@@ -7,6 +7,7 @@ const { SlashCommandBuilder, MessageFlags } = require("discord.js");
 const xp = require("../../systems/xpSystem");
 const achievements = require("../../systems/achievementsSystem");
 const perfil = require("../../paneles/perfil");
+const logrosPanel = require("../../paneles/perfil/logros");
 const economia = require("../../paneles/economia");
 const colorNombre = require("../../paneles/perfil/color");
 
@@ -61,6 +62,13 @@ function traducirAntiguo(id, userId) {
     return null;
 }
 
+/** Reclama todos los logros pendientes y repinta la pantalla en el mismo filtro. */
+async function reclamarTodos(interaction, userId, filtro) {
+    const r = achievements.claimAll(interaction.guildId, userId);
+    const payload = perfil.buildLogros(interaction.guildId, userId, userId, 0, false, filtro);
+    await interaction.update({ ...payload, content: r.ok ? `✅ Reclamaste ${r.count} logros por ${r.reward} 🪙.` : `❌ ${r.msg}` });
+}
+
 /** Los botones que cambian una preferencia personal (ocultar los logros de Plex, no anunciar los niveles). true si la atendió. */
 async function preferencia(interaction, accion, parts, userId, targetId) {
     // perfil_plexoculto_{o}_{t}_{1|0}: ocultar (1) o enseñar (0) tus logros de Plex.
@@ -100,6 +108,7 @@ module.exports = {
             method: "handleSelect",
             acl: "perfil",
         },
+        { types: ["modal"], prefixes: ["perfil_modalpagina_"], method: "handleModal", acl: "perfil" },
     ],
     data: new SlashCommandBuilder()
         .setName("perfil")
@@ -154,15 +163,14 @@ module.exports = {
         }
 
         const [, accion, , targetId] = parts;
+        if (accion === "logrospagina") {
+            await interaction.showModal(logrosPanel.modalPaginaLogros(userId, targetId, parts[4] === "1", parts[5] || "todos"));
+            return;
+        }
         if (accion === "color") return colorNombre.abrir(interaction, userId, targetId);
         if (await preferencia(interaction, accion, parts, userId, targetId)) return;
         // perfil_reclamartodo_{o}_{t}_{filtro}: el filtro se mantiene (los mensajes de antes no lo llevan).
-        if (accion === "reclamartodo") {
-            const r = achievements.claimAll(interaction.guildId, userId);
-            const payload = perfil.buildLogros(interaction.guildId, userId, userId, 0, false, parts[4]);
-            await interaction.update({ ...payload, content: r.ok ? `✅ Reclamaste ${r.count} logros por ${r.reward} 🪙.` : `❌ ${r.msg}` });
-            return;
-        }
+        if (accion === "reclamartodo") return reclamarTodos(interaction, userId, parts[4]);
         // perfil_logros_{o}_{t}_{página}_{secretos}[_{filtro}] · perfil_rank_{o}_{t}_{tipo}_{página} · perfil_plex_{o}_{t}
         const extra =
             accion === "logros"
@@ -205,6 +213,8 @@ module.exports = {
             return;
         }
         // Reclamar un logro (perfil_reclamar_{o}_{t}_{filtro}, o logros_reclamar de mensajes antiguos): solo el tuyo.
+        // La opción "__todos__" del menú cobra todos los pendientes de una vez.
+        if (interaction.values[0] === "__todos__") return reclamarTodos(interaction, userId, parts[4]);
         const r = achievements.claimAchievement(interaction.guildId, userId, interaction.values[0]);
         const filtro = id.startsWith("perfil_reclamar_") ? parts[4] : undefined;
         const payload = perfil.buildLogros(interaction.guildId, userId, userId, 0, false, filtro);
@@ -214,5 +224,24 @@ module.exports = {
             ...payload,
             content: r.ok ? `✅ Reclamaste **${r.achievement.name}** y ganaste **${r.reward} 🪙**${deImportacion}.` : `❌ ${r.msg}`,
         });
+    },
+
+    // perfil_modalpagina_{o}_{t}_{secretos}[_{filtro}]: salta a la página escrita en los logros (#665).
+    async handleModal(client, interaction) {
+        const userId = interaction.user.id;
+        const parts = interaction.customId.split("_");
+        if (parts[2] !== userId) {
+            await interaction.reply({ content: "⛔ Solo quien abrió el panel puede usar estos botones.", flags: MessageFlags.Ephemeral });
+            return;
+        }
+        const texto = interaction.fields.getTextInputValue("pagina").trim();
+        const pagina = Number(texto);
+        if (!/^\d+$/.test(texto) || pagina < 1) {
+            await interaction.reply({ content: "❌ Escribe un número de página (1 o más).", flags: MessageFlags.Ephemeral });
+            return;
+        }
+        await interaction.update(
+            perfil.buildLogros(interaction.guildId, userId, parts[3], pagina - 1, parts[4] === "1", parts[5] || "todos"),
+        );
     },
 };

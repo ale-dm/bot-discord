@@ -2,6 +2,17 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-15 (🧭 Navegar por los logros de /perfil, #665)
+
+- 🏅 **Logros**: nuevo botón 🔢 Ir a página que abre un formulario para saltar a cualquier página conservando secretos y filtro;
+  valida el número y que sea quien abrió el panel (`perfil_logrospagina_*` y `perfil_modalpagina_*`).
+- 🎯 Nuevo filtro **A punto de conseguir**: logros sin completar con progreso de todas las categorías, ordenados de más cerca
+  (proporción avanzada) a menos.
+- Para que la fila de botones no pasara de 5 con el botón nuevo, 🎁 Reclamar todo pasa a ser la primera opción del menú de
+  reclamar (el botón antiguo `perfil_reclamartodo_*` de mensajes ya enviados sigue funcionando).
+- **Tests**: nuevo `tests/perfilLogrosNavegacion.test.js` y ajuste del menú de filtros en `tests/plexPerfil.test.js`.
+- Sin migración. `npm run check` en verde.
+
 ## 2026-12-15 (🎙️ Ranking de horas en voz en /perfil, #695)
 
 - 🏆 Nuevo ranking **🎙️ Voz** en `/perfil` → 🏆 Rankings: top 10 por horas totales en voz, sacadas de `xp_users.voz_segundos`

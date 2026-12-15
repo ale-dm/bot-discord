@@ -124,6 +124,7 @@ describe("🏅 Logros: filtro (F-PX-02e)", () => {
         const p = valido(perfilPanel.buildLogros(G, "disc-1", "disc-1"));
         expect(valores(menuDe(p, "perfil_logrosfiltro_disc-1_disc-1_0"))).toEqual([
             "todos",
+            "cerca",
             "cat-social",
             "cat-xp",
             "cat-racha",
