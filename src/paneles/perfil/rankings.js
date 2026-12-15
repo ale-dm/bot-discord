@@ -18,6 +18,7 @@ const semana = require("./rankingsSemana");
 
 const RANKINGS = {
     nivel: "📈 Nivel",
+    voz: "🎙️ Voz",
     riqueza: "💰 Riqueza",
     casino: "🎰 Casino",
     logros: "🏅 Logros",
@@ -60,6 +61,24 @@ function embedRankingApuestas(viewerId = null) {
     if (viewerId && !top.some((c) => String(c.userId) === String(viewerId))) {
         const mio = rankingApuestas.posicion(viewerId);
         if (mio) conPuesto(embed, `**#${mio.puesto}** <@${mio.userId}> — ${textoApostador(mio)}`);
+    }
+    return embed;
+}
+
+/** 🎙️ Ranking de horas en voz (#695): el total acumulado en `voz_segundos`, con el puesto de quien mira al final. */
+function embedRankingVoz(guildId, viewerId = null) {
+    const top = xp.getTopVoz(guildId, 10);
+    const embed = new EmbedBuilder()
+        .setTitle("🎙️ Horas en voz")
+        .setDescription(
+            top.map((v, i) => `${MEDALLAS[i] || `**${i + 1}.**`} <@${v.userId}> — **${duracion(v.voz_segundos)}**`).join("\n") ||
+                "Nadie ha pasado todavía tiempo en voz.",
+        )
+        .setFooter({ text: "Tiempo total en canales de voz" })
+        .setColor(0x1abc9c);
+    if (viewerId && !top.some((v) => String(v.userId) === String(viewerId))) {
+        const mio = xp.puestoVoz(guildId, viewerId);
+        if (mio) conPuesto(embed, `**#${mio.puesto}** <@${viewerId}> — **${duracion(mio.voz_segundos)}**`);
     }
     return embed;
 }
@@ -212,6 +231,7 @@ function embedRankingTtcl(viewerId) {
 
 /** El embed de los rankings que no van con páginas (todos menos el de nivel), o null si el tipo es el de nivel. */
 function embedRankingFijo(guild, tipo, viewerId) {
+    if (tipo === "voz") return embedRankingVoz(guild.id, viewerId);
     if (tipo === "riqueza") return embedRankingRiqueza(viewerId);
     if (tipo === "casino") return require("../casino").buildRanking(viewerId).embeds[0];
     if (tipo === "logros") return embedRankingLogros(guild, viewerId);

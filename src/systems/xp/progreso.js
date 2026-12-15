@@ -153,6 +153,28 @@ function puestoNivel(guildId, userId) {
     return { puesto: delante + 1, nivel: u.nivel, xp_total: u.xp_total };
 }
 
+/** 🎙️ Ranking de horas en voz (#695): por segundos acumulados en voz, de más a menos. */
+function getTopVoz(guildId, limit = 10) {
+    ensureGuildDefaults(guildId);
+    return db
+        .prepare(
+            `SELECT userId, voz_segundos FROM xp_users
+             WHERE guildId = ? AND voz_segundos > 0 ORDER BY voz_segundos DESC, userId ASC LIMIT ?`,
+        )
+        .all(guildId, limit);
+}
+
+/** El puesto y los segundos en voz de alguien, o null si no tiene horas (#695). */
+function puestoVoz(guildId, userId) {
+    ensureGuildDefaults(guildId);
+    const fila = db.prepare("SELECT voz_segundos FROM xp_users WHERE guildId = ? AND userId = ?").get(guildId, String(userId));
+    if (!fila || fila.voz_segundos <= 0) return null;
+    const delante = db
+        .prepare("SELECT COUNT(*) AS n FROM xp_users WHERE guildId = ? AND voz_segundos > ?")
+        .get(guildId, fila.voz_segundos).n;
+    return { puesto: delante + 1, voz_segundos: fila.voz_segundos };
+}
+
 /** 🔥 Ranking de rachas (#339): por mejor racha; cada fila lleva también la racha actual. */
 function getTopRachas(guildId, limit = 10) {
     ensureGuildDefaults(guildId);
@@ -225,4 +247,16 @@ function resetUser(guildId, userId) {
     log.info(`XP reseteada para ${userId} en ${guildId}`);
 }
 
-module.exports = { addXp, getProfile, getTop, puestoNivel, getTopRachas, puestoRacha, getLevelHistory, adjustUserXp, resetUser };
+module.exports = {
+    addXp,
+    getProfile,
+    getTop,
+    puestoNivel,
+    getTopVoz,
+    puestoVoz,
+    getTopRachas,
+    puestoRacha,
+    getLevelHistory,
+    adjustUserXp,
+    resetUser,
+};
