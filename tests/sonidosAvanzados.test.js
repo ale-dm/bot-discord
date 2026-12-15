@@ -150,6 +150,31 @@ describe("varios sonidos a la vez (#743)", () => {
     });
 });
 
+describe("volumen general en vivo (#755)", () => {
+    const GV = "g-sonidos-volumen";
+
+    test("se guarda por servidor, va de 25 % a 200 % y se aplica a la mezcla abierta", async () => {
+        const { Mezcla } = require("../src/systems/sonidos/mezcla");
+        const espia = jest.spyOn(Mezcla.prototype, "fijarVolumenGeneral");
+        const reproductor = reproductorManual();
+        const d = { presencia: { conexion: conexion() }, crearReproductor: () => reproductor, crearRecurso: () => ({}) };
+        try {
+            const pendiente = sonidos.reproducir(GV, null, nuevo("General"), d);
+            await esperar();
+            expect(sonidos.volumenGeneral(GV)).toBe(1);
+            expect(sonidos.cambiarVolumenGeneral(GV, sonidos.PASO_VOLUMEN)).toBe(1.1);
+            expect(sonidos.volumenGeneral(GV)).toBe(1.1);
+            expect(espia).toHaveBeenCalledWith(1.1);
+            expect(sonidos.cambiarVolumenGeneral(GV, -5)).toBe(0.25);
+            expect(sonidos.cambiarVolumenGeneral(GV, 5)).toBe(2);
+            reproductor.emit(AudioPlayerStatus.Idle);
+            await pendiente;
+        } finally {
+            espia.mockRestore();
+        }
+    });
+});
+
 describe("volumen (#328)", () => {
     test("suena con el volumen guardado", async () => {
         const sonido = nuevo("Flojo");

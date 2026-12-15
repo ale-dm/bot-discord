@@ -275,5 +275,8 @@ module.exports = {
     reproducir,
     reproducirArchivo,
     parar: reproduccion.parar,
+    volumenGeneral: reproduccion.volumenGeneral,
+    cambiarVolumenGeneral: reproduccion.cambiarVolumenGeneral,
+    PASO_VOLUMEN: reproduccion.PASO_VOLUMEN,
     ReproductorFalso,
 };

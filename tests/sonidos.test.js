@@ -89,15 +89,15 @@ describe("el panel", () => {
         expect(p.components.flatMap((f) => f.components.map((b) => b.data.custom_id))).toEqual(["sonido_fila|otros|0||usados"]);
     });
 
-    test("veinte sonidos por página, con páginas al pasar de veinte", async () => {
-        for (let i = 0; i < 22; i++)
+    test("quince sonidos por página, con páginas al pasar de quince", async () => {
+        for (let i = 0; i < 17; i++)
             db.prepare("INSERT INTO sonidos (guildId, nombre, archivo, creado_por, creado_en) VALUES (?, ?, 'x.mp3', 'a', 0)").run(
                 G,
                 `s${String(i).padStart(2, "0")}`,
             );
         const primera = pantallaSonidos(G, 0);
         const botonesPrimera = primera.components.flatMap((f) => f.components).filter((b) => b.data.custom_id.startsWith("sonido_play_"));
-        expect(botonesPrimera).toHaveLength(20);
+        expect(botonesPrimera).toHaveLength(15);
         // La última fila: opciones, otros sonidos, parar, la página (un solo botón que rota) y uno al azar.
         expect(primera.components.at(-1).components.map((b) => b.data.custom_id)).toEqual([
             "sonido_fila|opciones|0||usados",

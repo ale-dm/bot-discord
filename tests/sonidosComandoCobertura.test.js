@@ -74,14 +74,14 @@ describe("definición y /sonidos", () => {
 
 describe("paginación", () => {
     beforeEach(() => {
-        for (let n = 1; n <= 21; n++) anadir(`Sonido ${String(n).padStart(2, "0")}`);
+        for (let n = 1; n <= 16; n++) anadir(`Sonido ${String(n).padStart(2, "0")}`);
     });
 
-    test("con más de 20 sonidos, la segunda página tiene el resto y botones de página", async () => {
+    test("con más de 15 sonidos, la segunda página tiene el resto y botones de página", async () => {
         const i = interaccion("sonido_pagina_1");
         await sonidosCmd.handleButton({}, i);
         const payload = i.update.mock.calls[0][0];
-        expect(payload.embeds[0].data.footer.text).toBe("Página 2 de 2 · 21 sonidos · más usados primero");
+        expect(payload.embeds[0].data.footer.text).toBe("Página 2 de 2 · 16 sonidos · más usados primero");
         const botonesSonido = payload.components.slice(0, -1).flatMap((f) => f.components);
         expect(botonesSonido).toHaveLength(1);
         const navegacion = payload.components.at(-1).components.filter((b) => b.data.custom_id.startsWith("sonido_pagina_"));
@@ -91,7 +91,7 @@ describe("paginación", () => {
     test("una página fuera de rango se lleva a la última", async () => {
         const i = interaccion("sonido_pagina_9");
         await sonidosCmd.handleButton({}, i);
-        expect(i.update.mock.calls[0][0].embeds[0].data.footer.text).toBe("Página 2 de 2 · 21 sonidos · más usados primero");
+        expect(i.update.mock.calls[0][0].embeds[0].data.footer.text).toBe("Página 2 de 2 · 16 sonidos · más usados primero");
     });
 });
 

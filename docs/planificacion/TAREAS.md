@@ -949,7 +949,7 @@ actualizar el `.env` de Portainer.
 
 ## T-41 Probar en Discord la fila de controles y el panel por canal
 
-- [ ] ⚙️ Opciones y ➕ Otros sonidos cambian solo la fila de abajo; los sonidos siguen funcionando y ↩️ vuelve.
+- [ ] ⚙️ Opciones (dos filas) y ➕ Otros sonidos cambian solo los controles de abajo; los sonidos siguen funcionando y ↩️ vuelve.
 - [ ] Con más de una página, el botón «1/2 ▸» va rotando.
 - [ ] Lanzar /sonidos dos veces en un canal: el primer panel desaparece.
 - [ ] Subir o renombrar un sonido: el panel se actualiza solo, también tras reiniciar el bot.
@@ -1012,3 +1012,15 @@ actualizar el `.env` de Portainer.
 - [ ] Con el nivel 20/30, `/loteria` deja comprar 1/2 boletos más y un sorteo con pocos participantes favorece a quien
       tiene la ventaja.
 - [ ] Con el nivel 12, `/duende` → 🧠 Recuerdos deja guardar más de 15 notas y el Duende las tiene en cuenta.
+
+## T-49 Probar en Discord escuchar en privado (#757)
+
+- [ ] `/sonidos` → ⚙️ Opciones → 👂 Escuchar en privado: se abre en privado solo con los sonidos que puedes usar.
+- [ ] Elegir uno: llega su audio adjunto en privado; no suena en ningún canal y no suma en «Más usados».
+- [ ] Un sonido con 🔒 de otro rol no sale en la lista.
+
+## T-50 Probar en Discord el volumen general (#755)
+
+- [ ] Con un sonido largo sonando, `/sonidos` → ⚙️ Opciones → 🔉 -10 % y 🔊 +10 %: se nota al momento y dice el nuevo porcentaje.
+- [ ] El porcentaje no cambia el volumen guardado de cada sonido en `/paneladmin` → 🔊 Sonidos.
+- [ ] Baja hasta 25 % y sube hasta 200 %: no pasa de esos límites; al reiniciar vuelve a 100 %.

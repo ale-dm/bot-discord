@@ -5,7 +5,7 @@ const { SlashCommandBuilder, MessageFlags } = require("discord.js");
 const sonidos = require("../../systems/sonidos");
 const ajustes = require("../../systems/sonidos/ajustes");
 const { pantallaSonidos, TODAS } = require("../../paneles/sonidos");
-const { pantallaEntrada, modalProponer, modalDecir } = require("../../paneles/sonidosExtras");
+const { pantallaEntrada, pantallaEscuchar, vistaEscuchar, modalProponer, modalDecir } = require("../../paneles/sonidosExtras");
 const sonidoPaneles = require("../../paneles/sonidoPaneles");
 const importar = require("../../paneles/sonidosImportar");
 const fuera = require("../../paneles/sonidosMyinstants");
@@ -108,6 +108,27 @@ function cambiarVista(interaction) {
     return null;
 }
 
+/** 👂 Escuchar en privado (#757): elegir un sonido y recibir su audio adjunto, sin sonar ni contar como uso. */
+function manejarEscuchar(interaction) {
+    const { customId: id, guildId, member } = interaction;
+    if (id === "sonido_oir") return interaction.reply({ ...pantallaEscuchar(guildId, member), flags: MessageFlags.Ephemeral });
+    const pagina = /^sonido_oir_p_(\d+)$/.exec(id);
+    if (pagina) return interaction.update(pantallaEscuchar(guildId, member, Number(pagina[1])));
+    const sonido = sonidos.obtener(guildId, interaction.values[0]);
+    if (!sonido || !ajustes.puedeUsar(sonido.id, member).ok) {
+        return interaction.reply(efimero("🔒 Ese sonido ya no existe o no lo puedes usar."));
+    }
+    const vista = vistaEscuchar(sonido);
+    if (!vista) return interaction.reply(efimero("❌ No pude adjuntar ese sonido."));
+    return interaction.update(vista);
+}
+
+/** 🔉 y 🔊 suben o bajan el volumen general del servidor al momento (#755). */
+function cambiarVolumen(interaction, delta) {
+    const volumen = sonidos.cambiarVolumenGeneral(interaction.guildId, delta);
+    return interaction.reply(efimero(`🔊 Volumen general: **${Math.round(volumen * 100)} %**.`));
+}
+
 /** 🚪 Mi entrada: abrir el menú, pasar de página, elegir un sonido o quitarlo. */
 function manejarEntrada(interaction) {
     const { customId: id, guildId, member } = interaction;
@@ -156,6 +177,9 @@ module.exports = {
         // El botón «🔊 Sonidos» de /conectar (#643): publica el panel en el canal.
         if (id === "sonido_publicar") return this.run(client, interaction);
         if (id.startsWith("sonido_entrada")) return manejarEntrada(interaction);
+        if (id.startsWith("sonido_oir")) return manejarEscuchar(interaction);
+        if (id === "sonido_vol_bajar") return cambiarVolumen(interaction, -sonidos.PASO_VOLUMEN);
+        if (id === "sonido_vol_subir") return cambiarVolumen(interaction, sonidos.PASO_VOLUMEN);
         if (id.startsWith("sonido_imp_")) return importar.manejar(interaction);
         if (id.startsWith("sonido_fav_") || id === "sonido_mi_favs") return misFavoritos.manejar(interaction);
         if (id.startsWith("sonido_mi_")) return fuera.manejar(interaction);
