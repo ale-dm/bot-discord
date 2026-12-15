@@ -114,6 +114,15 @@ require("./systems/duende/perfiles").importarJsonSiExiste();
 const reembolsadas = activeGames.reembolsarPendientes();
 if (reembolsadas > 0) log.info(`${reembolsadas} partidas de casino interrumpidas por el reinicio reembolsadas.`);
 
+// Conecta el repintado de los paneles de sonidos clásico y nuevo, y restaura los nuevos que quedaron en MyInstants.
+function conectarPanelesSonidos(cliente) {
+    require("./paneles/sonidoPaneles").conectar(cliente);
+    require("./panelSonidos/repintado").conectar(cliente);
+    require("./panelSonidos/myinstants")
+        .restaurar(cliente)
+        .catch((e) => log.warn(`No pude restaurar los paneles nuevos de MyInstants: ${e.message}`));
+}
+
 // Evento cuando el bot está listo
 // "clientReady" (antes "ready", que discord.js 14 marca como obsoleto y quita en la 15).
 client.once("clientReady", async () => {
@@ -125,8 +134,8 @@ client.once("clientReady", async () => {
     programarTareas(client);
     latencias.iniciarLog();
     latencias.iniciarBloqueos();
-    // 🔊 Los paneles de sonidos publicados se repintan cuando cambian los sonidos (#766).
-    require("./paneles/sonidoPaneles").conectar(client);
+    // 🔊 Los paneles de sonidos se repintan cuando cambian los sonidos y los nuevos vuelven de MyInstants (#766, #858, #859).
+    conectarPanelesSonidos(client);
     // 🛡️ Las guardias de voz (#553) vuelven a su canal tras un reinicio; si el canal ya no está, se descartan.
     runJob("Guardias de voz (arranque)", () => require("./systems/guardia").recuperarAlArrancar(client));
     // 📅 Recordatorios del calendario (#540), cada minuto.

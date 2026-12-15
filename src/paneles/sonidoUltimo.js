@@ -3,6 +3,7 @@
 // vez cada INTERVALO_MS cada uno: en una ráfaga solo se ve el estado más reciente.
 const { EmbedBuilder, ButtonStyle, escapeMarkdown } = require("discord.js");
 const { createLogger } = require("../core/logger");
+const sonando = require("../systems/sonidos/sonando");
 
 const log = createLogger("Sonidos");
 const TITULOS = ["🔊 Sonidos", "🔎 MyInstants"];
@@ -10,21 +11,20 @@ const esPanel = (titulo) => TITULOS.some((t) => String(titulo ?? "").startsWith(
 const INTERVALO_MS = 1000;
 const CADUCA_MS = 14 * 60 * 1000; // una interacción deja de poder editar a los 15 minutos
 
-const ultimos = new Map(); // guildId -> texto
-const sonandoPor = new Map(); // guildId -> Map(turno -> { sonidoId, texto })
 const paneles = new Map(); // id del mensaje -> { guildId, interaction, visto, editado, temporizador }
 
-const deGuild = (guildId) => [...(sonandoPor.get(String(guildId))?.values() ?? [])];
+/** El texto de una entrada cruda, ya escapado para el embed. */
+const formatear = (s) => `**${escapeMarkdown(String(s.nombre ?? ""))}** · ${escapeMarkdown(String(s.quien ?? ""))}`;
 
 /** Los ids de los sonidos que suenan ahora. */
-const marcados = (guildId) => new Set(deGuild(guildId).map((s) => s.sonidoId));
+const marcados = sonando.marcados;
 
 /** El campo «Sonando ahora» o, sin nada sonando, «Último»; null si desde el arranque no se ha pulsado nada. */
 function campo(guildId) {
-    const sonando = deGuild(guildId);
-    if (sonando.length) return { name: "Sonando ahora", value: sonando.map((s) => s.texto).join("\n") };
-    const ultimo = ultimos.get(String(guildId));
-    return ultimo ? { name: "Último", value: ultimo } : null;
+    const activos = sonando.ahora(guildId);
+    if (activos.length) return { name: "Sonando ahora", value: activos.map(formatear).join("\n") };
+    const ultimo = sonando.ultimo(guildId);
+    return ultimo ? { name: "Último", value: formatear(ultimo) } : null;
 }
 
 /** El botón en azul si su sonido está sonando, y en gris si no. */
@@ -87,24 +87,17 @@ function apuntarPanel(interaction, guildId) {
 function anunciar(interaction, sonido) {
     const guildId = String(interaction.guildId);
     const quien = interaction.member?.displayName || interaction.user.globalName || interaction.user.username;
-    const texto = `**${escapeMarkdown(sonido.nombre)}** · ${escapeMarkdown(String(quien))}`;
-    const turno = Symbol(sonido.nombre);
-    const sonando = sonandoPor.get(guildId) || new Map();
-    sonandoPor.set(guildId, sonando.set(turno, { sonidoId: sonido.id, texto }));
-    ultimos.set(guildId, texto);
     apuntarPanel(interaction, guildId);
-    repintarTodos(guildId);
-    return () => {
-        if (sonando.delete(turno)) repintarTodos(guildId);
-    };
+    return sonando.anunciar({ guildId, sonidoId: sonido.id, nombre: sonido.nombre, quien });
 }
+
+sonando.cambios.on("cambio", (guildId) => repintarTodos(guildId));
 
 /** Solo para tests. */
 function _reiniciar() {
     for (const p of paneles.values()) clearTimeout(p.temporizador);
     paneles.clear();
-    ultimos.clear();
-    sonandoPor.clear();
+    sonando._reiniciar();
 }
 
 module.exports = { INTERVALO_MS, campo, marcados, anunciar, _reiniciar };

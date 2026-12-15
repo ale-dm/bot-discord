@@ -6,6 +6,7 @@
 |---|---|---|
 | `/conectar` (`conectar.js`) | El bot se queda en un canal 15, 30, 60, 120 o 240 min (30 por defecto; 240 es ventaja de nivel). Sin canal: sale o renueva. | `systems/presencia.js` |
 | `/sonidos` (`sonidos.js`) | Panel público de sonidos del servidor. | `systems/sonidos.js` y `systems/sonidos/` |
+| `/sonidos2` (`sonidos2.js`) | Panel público nuevo en Components V2, en pruebas y solo para admins. | `panelSonidos/` |
 | `/tts` (`tts.js`) | El bot dice un texto. Se apunta como ocupante `tts`. | `services/geminiTts.js` |
 | `/escuchar` (`escuchar.js`) | Escucha una frase, la transcribe con Vosk y el Duende contesta hablando; se re-arma durante `DUENDE_VOICE_ACTIVE_WINDOW_MS`. | `services/stt.js`, `commands/duende/duende.js` |
 | `/conversación` (`conversacion.js`) | Audio bidireccional con Gemini Live; tertulia con varias personas. | `services/duende/liveVoz*`, `mezclador.js` |
@@ -23,7 +24,8 @@
 
 - `systems/presencia.js`: `actual(guildId)`, `esDePresencia(guildId, conexion)`, salida automática que espera a `ocupacion.esperaPendiente`.
 - `systems/ocupacion.js`: `registrar`, `ocupado`, `esperaPendiente` (`REINTENTO_CORTO_MS` 10 s, `REINTENTO_LARGO_MS` 5 min).
-- `systems/sonidos.js`: `listar`, alta y borrado (tabla `sonidos`), `reproducirArchivo`, `motivoNoSePuede`. `systems/sonidos/`: `reproduccion.js` (una conexión y un reproductor por servidor), `mezcla.js` y `fuente.js` (varios a la vez), `ajustes.js`, `silencio.js` (hora de Madrid), `eventos.js` y `entrada.js` (sonidos automáticos), `favoritos.js`, `propuestas.js`, `directo.js` e `importar.js` (YouTube y MyInstants), `decir.js` (TTS desde el panel), `panelesVivos.js`, `orden.js`, `usos.js`, `xp.js`.
+- `systems/sonidos.js`: `listar`, alta y borrado (tabla `sonidos`), `reproducirArchivo`, `motivoNoSePuede`. `systems/sonidos/`: `reproduccion.js` (una conexión y un reproductor por servidor), `mezcla.js` y `fuente.js` (varios a la vez), `ajustes.js`, `silencio.js` (hora de Madrid), `eventos.js` y `entrada.js` (sonidos automáticos), `favoritos.js`, `propuestas.js`, `directo.js` e `importar.js` (YouTube y MyInstants), `decir.js` (TTS desde el panel), `panelesVivos.js`, `sonando.js` (lo que suena y lo último, con evento `cambio`), `orden.js`, `usos.js`, `xp.js`.
+- `panelSonidos/`: panel nuevo en Components V2 (en construcción, #857/#858/#859): `constantes.js`, `lista.js` (filtrar, ordenar y paginar), `panel.js` (`pantallaPanel`), `acciones.js` (pulsar, azar, parar, página y categoría), `premiar.js` (XP propia), `repintado.js` (debounce y edición del panel), `enrutador.js` (`snd_*`), `registro.js` (tabla `panel_sonidos` propia), `v2.js` (ayudantes puros de V2) y `myinstants.js` (vista de MyInstants, búsqueda, paginación, temporizador de 3 min, descarga única y restauración al arrancar). No importa los paneles clásicos ni `panelesVivos`.
 - `systems/guardia.js`: la Guardia del Duende, una presencia sin temporizador que sobrevive a un reinicio (tabla `guardia_voz`).
 
 ## Panel admin

@@ -1,5 +1,6 @@
 const { ButtonStyle } = require("discord.js");
 const ultimo = require("../src/paneles/sonidoUltimo");
+const sonando = require("../src/systems/sonidos/sonando");
 
 const G = "guild-ultimo";
 const PANEL = { title: "🔊 Sonidos", footer: { text: "Página 1 de 2" } };
@@ -87,5 +88,19 @@ describe("lo que suena, a la vista en el panel (#644, #749, #760)", () => {
         await turno();
         expect(i.editReply).not.toHaveBeenCalled();
         expect(ultimo.campo(G).value).toBe("**Gong** · Ana");
+    });
+
+    test("anunciar desde el clásico emite cambio en sonando", () => {
+        const eventos = [];
+        const listener = (guildId) => eventos.push(guildId);
+        sonando.cambios.on("cambio", listener);
+        try {
+            const fin = ultimo.anunciar(pulsacion("Ana"), { id: 1, nombre: "Labubu" });
+            expect(eventos).toEqual([G]);
+            fin();
+            expect(eventos).toEqual([G, G]);
+        } finally {
+            sonando.cambios.off("cambio", listener);
+        }
     });
 });

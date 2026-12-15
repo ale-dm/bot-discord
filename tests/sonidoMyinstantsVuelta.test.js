@@ -3,6 +3,7 @@
 const db = require("../src/core/db");
 const guildSettings = require("../src/systems/guildSettings");
 const registro = require("../src/systems/sonidos/panelesVivos");
+const directo = require("../src/systems/sonidos/directo");
 const sonidoPaneles = require("../src/paneles/sonidoPaneles");
 const ui = require("../src/paneles/sonidosMyinstants");
 const cmd = require("../src/commands/voz/sonidos");
@@ -43,9 +44,16 @@ const esperar = async () => {
     for (let i = 0; i < 10; i++) await Promise.resolve();
 };
 
+beforeAll(() => directo._usarCache(require("fs").mkdtempSync(require("path").join(require("os").tmpdir(), "mi-cache-"))));
+afterAll(() => {
+    directo._limpiarCache();
+    directo._usarCache(null);
+});
+
 beforeEach(() => {
     jest.useFakeTimers();
     ui._reiniciar();
+    directo._limpiarCache();
     db.prepare("DELETE FROM sonido_paneles WHERE guildId = ?").run(G);
     db.prepare("DELETE FROM sonidos WHERE guildId = ?").run(G);
     guildSettings.setManySettings(G, { "sonidos.directo_apagado": false, "sonidos.directo_roles": "" });
@@ -226,4 +234,90 @@ test("si deferUpdate falla, la clave de descarga se libera y se puede reintentar
     });
     expect(reintento.reply).not.toHaveBeenCalled();
     expect(reproducirArchivo).toHaveBeenCalledTimes(1);
+});
+
+describe("pulsar un sonido de MyInstants: caché y aviso (#864)", () => {
+    const panel = () =>
+        mensaje(
+            ui.TITULO,
+            ui.pantallaResultados("0||nombre", resultado, "Populares").components.map((c) => c.toJSON()),
+        );
+    const bajada = { descargar: jest.fn(async () => ({ ok: true, datos: Buffer.from("x") })), nivelar: async (d) => d };
+    const suena = () => jest.fn(async (g, c, voz, deps) => (deps.alEmpezar(), { ok: true }));
+
+    test("con el audio en caché suena sin avisar: ni followUp ni borrar nada", async () => {
+        const deps = { ...bajada, reproducirArchivo: suena() };
+        await directo.preparar("bruh.mp3", deps);
+        expect(directo.enCache("bruh.mp3")).toBe(true);
+        const i = interaccion("sonido_mi_p|bruh.mp3", { message: panel() });
+        await ui.manejar(i, deps);
+        expect(i.followUp).not.toHaveBeenCalled();
+        expect(i.deleteReply).not.toHaveBeenCalled();
+        expect(deps.reproducirArchivo).toHaveBeenCalledTimes(1);
+    });
+
+    test("sin caché, la descarga empieza aunque el aviso no llegue nunca", async () => {
+        const descargar = jest.fn(async () => ({ ok: true, datos: Buffer.from("x") }));
+        const deps = { descargar, nivelar: async (d) => d, reproducirArchivo: suena() };
+        const i = interaccion("sonido_mi_p|bruh.mp3", { message: panel(), followUp: jest.fn(() => new Promise(() => {})) });
+        await ui.manejar(i, deps);
+        expect(i.followUp.mock.calls[0][0].content).toBe("⏳ Descargando…");
+        expect(descargar).toHaveBeenCalledTimes(1);
+        expect(deps.reproducirArchivo).toHaveBeenCalledTimes(1);
+    });
+
+    test("el aviso que llega tarde, cuando el sonido ya suena, se borra igualmente", async () => {
+        const aviso = { id: "a1" };
+        let llega;
+        const i = interaccion("sonido_mi_p|bruh.mp3", {
+            message: panel(),
+            followUp: jest.fn(() => new Promise((resolve) => (llega = () => resolve(aviso)))),
+        });
+        await ui.manejar(i, { ...bajada, reproducirArchivo: suena() });
+        expect(i.deleteReply).not.toHaveBeenCalled();
+        llega();
+        await esperar();
+        expect(i.deleteReply).toHaveBeenCalledWith(aviso);
+    });
+
+    test("un fallo con el audio en caché se dice en privado aunque no hubiera aviso", async () => {
+        const deps = { ...bajada, reproducirArchivo: jest.fn(async () => ({ ok: false, motivo: "Entra en un canal de voz." })) };
+        await directo.preparar("bruh.mp3", deps);
+        const i = interaccion("sonido_mi_p|bruh.mp3", { message: panel() });
+        await ui.manejar(i, deps);
+        expect(i.followUp).toHaveBeenCalledTimes(1);
+        expect(i.followUp.mock.calls[0][0].content).toBe("❌ Entra en un canal de voz.");
+    });
+
+    test("si el aviso no llegó (su followUp falló), el fallo se dice con un followUp nuevo", async () => {
+        const deps = { ...bajada, reproducirArchivo: jest.fn(async () => ({ ok: false, motivo: "Silencio." })) };
+        const followUp = jest.fn().mockRejectedValueOnce(new Error("sin red")).mockResolvedValue({});
+        const i = interaccion("sonido_mi_p|bruh.mp3", { message: panel(), followUp });
+        await ui.manejar(i, deps);
+        await esperar();
+        expect(followUp).toHaveBeenCalledTimes(2);
+        expect(followUp.mock.calls[0][0].content).toBe("⏳ Descargando…");
+        expect(followUp.mock.calls[1][0].content).toBe("❌ Silencio.");
+        expect(i.editReply).not.toHaveBeenCalled();
+    });
+
+    test("si el aviso no llegó y todo va bien, no se manda nada más ni se borra nada", async () => {
+        const deps = { ...bajada, reproducirArchivo: suena() };
+        const followUp = jest.fn().mockRejectedValueOnce(new Error("sin red"));
+        const i = interaccion("sonido_mi_p|bruh.mp3", { message: panel(), followUp });
+        await ui.manejar(i, deps);
+        await esperar();
+        expect(followUp).toHaveBeenCalledTimes(1);
+        expect(i.deleteReply).not.toHaveBeenCalled();
+    });
+
+    test("un fallo sin caché edita el aviso en vez de abrir otro mensaje", async () => {
+        const aviso = { id: "a1" };
+        const deps = { ...bajada, reproducirArchivo: jest.fn(async () => ({ ok: false, motivo: "Silencio." })) };
+        const i = interaccion("sonido_mi_p|bruh.mp3", { message: panel(), followUp: jest.fn(async () => aviso) });
+        await ui.manejar(i, deps);
+        await esperar();
+        expect(i.followUp).toHaveBeenCalledTimes(1);
+        expect(i.editReply).toHaveBeenCalledWith({ content: "❌ Silencio.", message: aviso });
+    });
 });

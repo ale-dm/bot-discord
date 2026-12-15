@@ -2,6 +2,69 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-15 (🧹 MyInstants: decir el fallo si el aviso no llegó y limpiar temporales, #866)
+
+- Si el aviso «⏳ Descargando…» no llegó (su `followUp` falló), un fallo ya no se pierde: se dice con un `followUp` privado nuevo.
+- La caché de audios de MyInstants borra los `*.mp3.tmp` viejos que deja una escritura cortada (solo los de más de 10 minutos,
+  para no tocar el de una descarga en curso). Sin migración ni variables nuevas.
+
+## 2026-12-15 (⚡ MyInstants suena al instante si está en caché, #864)
+
+- **Sin retraso en los clics.** `pulsar` ya no espera a que llegue el aviso «⏳ Descargando…» antes de empezar: si el audio
+  está en caché suena sin avisar (como antes de la v1.11.0) y, si hay que descargarlo, la descarga arranca a la vez que el aviso.
+  Un fallo se dice siempre en privado, con o sin aviso.
+- **La caché sobrevive a los despliegues.** Los audios de MyInstants descargados y nivelados se guardan en
+  `DATA_DIR/cache/myinstants` (el volumen de datos) y no en `/tmp` del contenedor, con el mismo tope de 100. Se escriben
+  en un fichero aparte y se renombran, y uno vacío o a medias se vuelve a descargar.
+- Sin migración ni variables nuevas.
+
+## 2026-12-15 (🔎 Vista de MyInstants en V2, #859)
+
+- **Vista de MyInstants en el panel nuevo**: `src/panelSonidos/myinstants.js` pinta resultados en V2 con acento naranja
+  (`0xe67e22`, 32 componentes en el peor caso), título con búsqueda y quién busca, descripción, hasta 20 resultados (19 y
+  botón `Página N ▸` si hay más) y controles `↩️ Volver` · `🔎 Buscar` · `🔥 Populares` · `⭐ Guardar último` · `⏹️ Parar`.
+- **Estado en `panel_sonidos`**: abrir, buscar o populares sustituyen la consulta y quién busca; renovar el plazo (paginar,
+  pulsar un resultado, abrir el modal de buscar, guardar o parar) solo actualiza `vuelve_en` y conserva consulta y quién.
+  Volver restaura el panel normal con su página, categoría y orden guardados.
+- **Vuelta automática a los 3 minutos** con temporizador en memoria por mensaje (`unref`), que solo pasa a normal si el
+  registro sigue siendo ese mensaje, sigue en MyInstants y `vuelve_en` ya ha vencido; cada pulsación lo renueva y ↩️ Volver
+  lo cancela. Al arrancar, `myinstants.restaurar` devuelve al panel normal los que se quedaron en MyInstants.
+- **Pulsar un resultado**: mismas reglas de roles y silencio (`directo.motivoNoPuede`), una sola descarga por servidor y
+  archivo, aviso privado «⏳ Descargando…» que se borra al sonar o se cambia por el error, `sonando.anunciar` con
+  `mi:<archivo>` y XP. ⭐ Guardar último usa los favoritos existentes.
+- **Modal `snd_modal_mi`** para buscar (máximo 40 caracteres), con handler de modal en `sonidos2.js` y respaldo por canal
+  solo si la fila está en MyInstants y es del mismo servidor. Si el audio ya está en la caché de `directo.enCache` suena sin
+  aviso; si no, la descarga arranca sin esperar al aviso y un fallo se dice siempre en privado. Sin migración nueva.
+  `npm run check` en verde.
+
+## 2026-12-15 (🔊 Panel público nuevo en V2 y /sonidos2, #858)
+
+- Nuevo panel público en Components V2 bajo el comando provisional `/sonidos2`, solo para admins: contenedor azul (verde
+  mientras suena algo), cabecera con canal y volumen, «Sonando ahora»/«Último» con hasta 3 sonidos y «y N más», selector de
+  categoría, 20 sonidos por página en 4 filas de 5 con 🆕/🔒/🔊 y el que suena en azul, pie con página y total, y fila fija
+  `N/M ▸` · 🎲 Aleatorio · ⏹️ Parar · 🔎 MyInstants · ⚙️ Opciones.
+- Pulsar un sonido, 🎲 y ⏹️ aplican las mismas reglas que el clásico (roles, silencio, permisos de voz y XP); página y
+  categoría se guardan en `panel_sonidos`. La vista se lee del registro y una categoría que ya no existe vuelve a «Todas».
+- Se repinta solo (debounce de 1 s por servidor) al cambiar lo que suena o los sonidos, sin tocar los paneles clásicos ni
+  los que estén en modo MyInstants; publicar un panel borra el anterior de `/sonidos2` en ese canal.
+- 🔎 MyInstants y ⚙️ Opciones responden en privado «Llega en el siguiente PR.». Sin migración nueva. `npm run check` en verde.
+
+## 2026-12-15 (🔊 Base del panel de sonidos nuevo y volumen general guardado, #857)
+
+- **«Sonando ahora» como dato**: nuevo `src/systems/sonidos/sonando.js`, sin `discord.js`, con `anunciar`, `ahora`,
+  `ultimo`, `marcados` y el evento `cambio` de `sonando.cambios`; los datos se guardan crudos y el escapado se hace al
+  pintar. `src/paneles/sonidoUltimo.js` pasa a leer de ahí y mantiene igual la pintura, los textos y los temporizadores.
+- **Registro propio del panel nuevo**: migración `109_panel_sonidos` con la tabla `panel_sonidos` (sin tocar
+  `sonido_paneles`) y `src/panelSonidos/registro.js` para sustituir, olvidar y guardar la vista y el modo MyInstants.
+- **Ayudantes de Components V2**: `src/panelSonidos/v2.js` (contenedor con color, texto, separador, fila, botón,
+  escapado, quitar menciones, recorte y `SIN_MENCIONES`), contador de límites reutilizable en `tests/helpers/limitesV2.js`
+  y regla de ESLint más test de Jest que impiden importar el panel clásico, `/sonidos` o `panelesVivos` desde
+  `src/panelSonidos/`.
+- **Volumen general guardado**: `sonidos.volumen_general` (entero 25–200, por defecto 100) se guarda en
+  `guild_settings`; `volumenGeneral` y `cambiarVolumenGeneral` lo leen y escriben sin cambiar los pasos de ±10 %, los
+  topes ni la regla de permisos de #831. Se conserva al reiniciar el bot.
+- Sin variables de entorno nuevas. Migración `109_panel_sonidos` (solo `CREATE TABLE` e índice). `npm run check` en verde.
+
 ## 2026-12-15 (🏷️ El agente mergea y verifica la release, #848)
 
 - La skill `release` pasa a mergear el PR `developer → main` con merge commit si se cumplen las condiciones (CI verde, PR

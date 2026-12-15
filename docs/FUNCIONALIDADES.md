@@ -1234,7 +1234,7 @@ en el mismo mensaje privado, sin sonar en ningún canal ni contar en «Más usad
 **🔉 y 🔊 Volumen general** (#755): bajan o suben un 10 % todo lo que está sonando o vaya a sonar en ese servidor, entre el
 25 y el 200 %; el cambio se nota al momento y no cambia el volumen guardado de cada sonido. Solo lo cambian los admins o
 quien esté en el canal de voz del bot, con el mismo criterio que ⏹️ Parar (#831); si no, avisa en privado sin cambiarlo. Se
-recuerda por servidor mientras el bot siga arrancado.
+guarda por servidor y se conserva al reiniciar el bot.
 
 **🔎 MyInstants** cambia el panel público por los populares de España o una búsqueda: cada resultado es un botón que suena
 sin guardarse, con el volumen nivelado. El título dice la búsqueda y quién la hace (`🔎 MyInstants · «risa» · busca Ale`;
@@ -1294,6 +1294,22 @@ renombrar, cambiar el archivo, el **🔉 volumen** (25 a 200 %), la **🏷️ ca
 (silencio de HH:MM a HH:MM en hora de Madrid, y un interruptor de apagado), **🔔 Eventos** (un sonido para «logro desbloqueado»
 y otro para «apuesta ganada grande», desde 1.000 🪙, con un mínimo de minutos entre dos) y **📊 Más usados**. Los eventos solo
 suenan si el bot está en un canal por `/conectar`.
+
+**🧪 `/sonidos2` (en pruebas, solo admins)** (#858, #859): panel público nuevo en Components V2, independiente del clásico.
+Tiene borde azul que pasa a verde mientras suena algo, cabecera con el canal del bot y el volumen, «Sonando ahora» o
+«Último» con hasta 3 sonidos y «y N más», selector de categoría (solo si hay categorías), 20 sonidos por página en 4 filas
+de 5 con 🆕/🔒/🔊 y el que suena en azul, pie con página, total y orden, y la fila fija `N/M ▸` · 🎲 Aleatorio · ⏹️ Parar ·
+🔎 MyInstants · ⚙️ Opciones. Pulsar un sonido, 🎲 y ⏹️ siguen las mismas reglas que `/sonidos`; página y categoría se guardan
+por canal en su propio registro, y el panel se repinta al cambiar lo que suena o los sonidos.
+
+**🔎 MyInstants** cambia el panel nuevo por la vista de resultados en el mismo mensaje, con borde naranja y título
+`🔎 MyInstants · «consulta» · busca <quien>` (o «populares»). Muestra hasta 20 resultados y, si hay más, 19 por página con
+el botón `Página N ▸`; la fila de controles tiene `↩️ Volver`, `🔎 Buscar` (modal de hasta 40 caracteres), `🔥 Populares`,
+`⭐ Guardar último` y `⏹️ Parar`. Pulsar un resultado reproduce el sonido sin guardarlo, con las mismas reglas de roles y
+horario de silencio que el clásico, una sola descarga por servidor y archivo, y lo apunta en «Sonando ahora» con XP. Manda
+quien busca el último y la vista vuelve sola al panel normal a los 3 minutos sin pulsaciones, o al pulsar `↩️ Volver`,
+conservando página, categoría y orden. ⚙️ Opciones sigue respondiendo en privado «Llega en el siguiente PR.». Un botón de
+un mensaje que no sea el panel registrado avisa de que el panel es antiguo.
 
 `/conectar sonido:<nombre>` toca ese sonido una vez, al entrar.
 
@@ -1507,6 +1523,7 @@ contenedor: `docker exec -it duende-bot npm run plex:check`.
 | `/presentacion` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/robar` | [Economía](#7-economía-banco-tienda-e-inventario) |
 | `/sonidos` | [Utilidades](#14-utilidades-y-comandos-varios) |
+| `/sonidos2` 🔒 (en pruebas) | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/sugerencia` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/tienda` | [Economía](#7-economía-banco-tienda-e-inventario) |
 | `/trabajar` | [Economía](#7-economía-banco-tienda-e-inventario) |

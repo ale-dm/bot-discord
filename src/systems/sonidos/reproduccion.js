@@ -12,6 +12,7 @@ const {
 const { createLogger } = require("../../core/logger");
 const { conErrorVigilado, cifradoListo, esperarCifrado } = require("../../core/conexionVoz");
 const presencia = require("../presencia");
+const guildSettings = require("../guildSettings");
 const { Mezcla } = require("./mezcla");
 const { crearFuente } = require("./fuente");
 
@@ -25,7 +26,15 @@ const TIEMPO_MAX_MS = 4 * 60 * 1000;
 const FALLO = { ok: false, motivo: "No pude reproducirlo. Vuelve a intentarlo." };
 
 const abiertas = new Map(); // guildId -> sesión
-const volumenes = new Map(); // guildId -> factor de volumen general (1 = original)
+const PORCENTAJE_MIN = Math.round(VOLUMEN_MIN * 100);
+const PORCENTAJE_MAX = Math.round(VOLUMEN_MAX * 100);
+
+/** El porcentaje guardado (25–200), o 100 si no es un número válido. */
+function porcentajeGuardado(guildId) {
+    const valor = Number(guildSettings.getSettings(guildId).sonidos.volumen_general);
+    if (!Number.isFinite(valor)) return 100;
+    return Math.min(PORCENTAJE_MAX, Math.max(PORCENTAJE_MIN, Math.round(valor)));
+}
 
 /** ¿Suena algo en el servidor? */
 const hay = (guildId) => abiertas.has(String(guildId));
@@ -36,14 +45,14 @@ const canalTemporal = (guildId) => {
     const sesion = abiertas.get(String(guildId));
     return sesion?.temporal ? sesion.canalId : null;
 };
-/** El volumen general de ese servidor (1 = original). */
-const volumenGeneral = (guildId) => volumenes.get(String(guildId)) ?? 1;
+/** El volumen general de ese servidor (1 = original), guardado en los ajustes del servidor. */
+const volumenGeneral = (guildId) => porcentajeGuardado(guildId) / 100;
 
-/** Sube o baja el volumen general de ese servidor y lo aplica al momento a la mezcla abierta (#755). */
+/** Sube o baja el volumen general de ese servidor, lo guarda y lo aplica al momento a la mezcla abierta (#755, #857). */
 function cambiarVolumenGeneral(guildId, delta) {
     const id = String(guildId);
     const nuevo = Math.round(Math.min(VOLUMEN_MAX, Math.max(VOLUMEN_MIN, volumenGeneral(id) + delta)) * 100) / 100;
-    volumenes.set(id, nuevo);
+    guildSettings.setSetting(id, "sonidos.volumen_general", Math.round(nuevo * 100));
     abiertas.get(id)?.mezcla.fijarVolumenGeneral(nuevo);
     return nuevo;
 }
