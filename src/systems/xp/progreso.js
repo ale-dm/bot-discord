@@ -144,6 +144,15 @@ function getTop(guildId, limit = 10, offset = 0) {
         .all(guildId, limit, offset);
 }
 
+/** El puesto de alguien en el ranking de nivel y su XP total, o null si no tiene fila (#693). */
+function puestoNivel(guildId, userId) {
+    ensureGuildDefaults(guildId);
+    const u = db.prepare("SELECT nivel, xp_total FROM xp_users WHERE guildId = ? AND userId = ?").get(guildId, userId);
+    if (!u) return null;
+    const delante = db.prepare("SELECT COUNT(*) AS n FROM xp_users WHERE guildId = ? AND xp_total > ?").get(guildId, u.xp_total).n;
+    return { puesto: delante + 1, nivel: u.nivel, xp_total: u.xp_total };
+}
+
 /** 🔥 Ranking de rachas (#339): por mejor racha; cada fila lleva también la racha actual. */
 function getTopRachas(guildId, limit = 10) {
     ensureGuildDefaults(guildId);
@@ -216,4 +225,4 @@ function resetUser(guildId, userId) {
     log.info(`XP reseteada para ${userId} en ${guildId}`);
 }
 
-module.exports = { addXp, getProfile, getTop, getTopRachas, puestoRacha, getLevelHistory, adjustUserXp, resetUser };
+module.exports = { addXp, getProfile, getTop, puestoNivel, getTopRachas, puestoRacha, getLevelHistory, adjustUserXp, resetUser };

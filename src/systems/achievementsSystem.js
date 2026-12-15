@@ -356,6 +356,29 @@ function getTopUsers(guildId, limit = 10) {
         .all(guildId, ...ids, Math.max(1, Math.min(25, Number(limit) || 10)));
 }
 
+/** El puesto de alguien en el ranking de logros completados, con las mismas reglas que getTopUsers, o null (#693). */
+function getTopPosition(guildId, userId) {
+    const catalog = getCatalog(guildId);
+    if (!catalog.length) return null;
+    const ids = catalog.map((a) => a.id);
+    const placeholders = ids.map(() => "?").join(",");
+    const consulta = (where) => `
+        SELECT userId, COUNT(*) AS completed, COALESCE(SUM(CASE WHEN claimedAt IS NOT NULL THEN 1 ELSE 0 END), 0) AS claimed
+        FROM achievements_progress
+        WHERE guildId = ? AND completedAt IS NOT NULL AND achievementId IN (${placeholders})${where}
+        GROUP BY userId`;
+    const uid = String(userId);
+    const mio = db.prepare(consulta(" AND userId = ?")).get(guildId, ...ids, uid);
+    if (!mio) return null;
+    const delante = db
+        .prepare(
+            `SELECT COUNT(*) AS n FROM (${consulta("")}) t
+             WHERE t.completed > ? OR (t.completed = ? AND (t.claimed > ? OR (t.claimed = ? AND t.userId < ?)))`,
+        )
+        .get(guildId, ...ids, mio.completed, mio.completed, mio.claimed, mio.claimed, uid).n;
+    return { puesto: delante + 1, completed: mio.completed, claimed: mio.claimed };
+}
+
 module.exports = {
     CATALOG,
     setClient,
@@ -371,4 +394,5 @@ module.exports = {
     porcentajeImportacion,
     claimAll,
     getTopUsers,
+    getTopPosition,
 };

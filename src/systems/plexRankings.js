@@ -12,13 +12,12 @@ const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "
 
 const deIdioma = (a) => String(a.event || "").startsWith("plex_idioma_") || a.trofeo === "idioma";
 
-/** Los primeros de una cuenta (Map userId → n), de más a menos; solo con algo. */
-function primeros(mapa) {
+/** Los de una cuenta (Map userId → n), de más a menos; solo con algo. */
+function ordenados(mapa) {
     return [...mapa.entries()]
         .filter(([, n]) => n > 0)
         .map(([discordUserId, n]) => ({ discordUserId, n }))
-        .sort((a, b) => b.n - a.n || a.discordUserId.localeCompare(b.discordUserId))
-        .slice(0, PUESTOS);
+        .sort((a, b) => b.n - a.n || a.discordUserId.localeCompare(b.discordUserId));
 }
 
 /** Segundos vistos por cada vinculado (todo, o desde el día `desde` AAAA-MM-DD en hora de Madrid). */
@@ -51,11 +50,8 @@ function segundos(guildId, links, desde = null) {
     return mapa;
 }
 
-/**
- * Los cinco rankings de Plex de un servidor. null si nadie tiene Plex vinculado.
- * @returns {{ logros, gordos, poliglota, horasMes, horasSiempre, mes: string } | null} cada lista: [{ discordUserId, n }]
- */
-function rankings(guildId, ahora = Date.now()) {
+/** Calcula las listas completas de los rankings de Plex de un servidor, o null si nadie tiene Plex vinculado. */
+function calcular(guildId, ahora = Date.now()) {
     const links = plexLinks.getLinks(guildId);
     if (!links.length) return null;
     const visibles = links.filter((l) => !plexTrofeos.oculto(guildId, l.discordUserId)).map((l) => l.discordUserId);
@@ -80,13 +76,39 @@ function rankings(guildId, ahora = Date.now()) {
     const { dia } = plexHistorial.momento(Math.floor(ahora / 1000));
     const inicioMes = `${dia.slice(0, 7)}-01`;
     return {
-        logros: primeros(cuentas.logros),
-        gordos: primeros(cuentas.gordos),
-        poliglota: primeros(cuentas.poliglota),
-        horasMes: primeros(segundos(guildId, links, inicioMes)),
-        horasSiempre: primeros(segundos(guildId, links)),
+        listas: {
+            logros: ordenados(cuentas.logros),
+            gordos: ordenados(cuentas.gordos),
+            poliglota: ordenados(cuentas.poliglota),
+            horasMes: ordenados(segundos(guildId, links, inicioMes)),
+            horasSiempre: ordenados(segundos(guildId, links)),
+        },
         mes: MESES[Number(dia.slice(5, 7)) - 1],
     };
 }
 
-module.exports = { PUESTOS, rankings };
+/**
+ * Los cinco rankings de Plex de un servidor. null si nadie tiene Plex vinculado.
+ * @returns {{ logros, gordos, poliglota, horasMes, horasSiempre, mes: string } | null} cada lista: [{ discordUserId, n }]
+ */
+function rankings(guildId, ahora = Date.now()) {
+    const datos = calcular(guildId, ahora);
+    if (!datos) return null;
+    const top = Object.fromEntries(Object.entries(datos.listas).map(([clave, lista]) => [clave, lista.slice(0, PUESTOS)]));
+    return { ...top, mes: datos.mes };
+}
+
+/** El puesto de alguien en cada ranking de Plex en el que participa (#693), o null si nadie tiene Plex vinculado. */
+function puestosDe(guildId, userId, ahora = Date.now()) {
+    const datos = calcular(guildId, ahora);
+    if (!datos) return null;
+    const uid = String(userId);
+    const puestos = {};
+    for (const [clave, lista] of Object.entries(datos.listas)) {
+        const i = lista.findIndex((x) => String(x.discordUserId) === uid);
+        if (i >= 0) puestos[clave] = { puesto: i + 1, n: lista[i].n };
+    }
+    return puestos;
+}
+
+module.exports = { PUESTOS, rankings, puestosDe };
