@@ -10,6 +10,7 @@ const { trozos } = require("./filas");
 const POR_PAGINA = 20; // cuatro filas de cinco sonidos y una fila fija
 const TODAS = "*";
 const NUEVO_MS = 36 * 60 * 60 * 1000;
+const PANEL_ANTIGUO = "Este panel es antiguo. Abre /sonidos de nuevo para ver el panel actual.";
 
 /** 🔒 si es solo para algunos roles, 🆕 sus primeras 36 horas (#759), y si no 🔊. */
 const icono = (s, restringidos) => (restringidos.has(s.id) ? "🔒" : Date.now() - s.creado_en < NUEVO_MS ? "🆕" : "🔊");
@@ -127,4 +128,4 @@ function pantallaSonidos(guildId, pagina = 0, filtro = {}) {
     return { content: "", embeds: [embed], components: filas };
 }
 
-module.exports = { pantallaSonidos, leerVista, POR_PAGINA, TODAS, ORDENES };
+module.exports = { pantallaSonidos, leerVista, POR_PAGINA, TODAS, ORDENES, PANEL_ANTIGUO };

@@ -1069,3 +1069,13 @@ actualizar el `.env` de Portainer.
 - [ ] Un admin fuera del canal puede cambiar el volumen desde ⚙️ Opciones y desde un panel antiguo con `sonido_vol_*`.
 - [ ] Sin ser admin, estando en el canal de voz del bot, el volumen sí cambia.
 - [ ] ⏹️ Parar sigue pidiendo el mismo criterio y mostrando el mismo aviso de siempre.
+
+## T-55 Probar en Discord los paneles antiguos de /sonidos (#832)
+
+- [ ] Un panel antiguo con `sonido_fila|normal`, `sonido_orden` o `sonido_pagina_*` repinta el panel nuevo con su página,
+      categoría y orden.
+- [ ] `sonido_fila|opciones`, `sonido_fila|otros`, `sonido_opciones` y `sonido_top` abren ⚙️ Opciones en privado.
+- [ ] `sonido_ranking` (con y sin vista) sigue enseñando el ranking en privado.
+- [ ] `sonido_entrada`, `sonido_oir`, `sonido_fav_*`, `sonido_vol_*`, `sonido_decir`, `sonido_imp_youtube`,
+      `sonido_proponer`, `sonido_mi_*` y `sonido_publicar` responden sin «esta interacción ha fallado».
+- [ ] Un botón antiguo desconocido o caducado avisa en privado de que hay que abrir `/sonidos` de nuevo.

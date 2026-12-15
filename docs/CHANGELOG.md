@@ -2,6 +2,19 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-15 (🧓 Los paneles ya publicados de /sonidos siguen funcionando, #832)
+
+- Los botones de paneles antiguos (`sonido_fila`, `sonido_orden`, `sonido_ranking`, `sonido_opciones`, `sonido_top`,
+  `sonido_buscar`, `sonido_limpiar`, `sonido_categoria`, `sonido_pagina_*`, `sonido_entrada`, `sonido_oir`,
+  `sonido_fav_*`, `sonido_vol_*`, `sonido_decir`, `sonido_imp_youtube`, `sonido_proponer`, `sonido_mi_*` y
+  `sonido_publicar`) siguen contestando algo útil: repintan el panel con su vista, abren ⚙️ Opciones en privado, enseñan
+  el ranking o redirigen a la pantalla actual.
+- Un id desconocido o caducado, o un modal antiguo, responde en privado que el panel es antiguo y que hay que abrir
+  `/sonidos` de nuevo. `sonido_parar_mios` nunca existió y no se recupera.
+- Tests de compatibilidad por cada id antiguo y de que ningún id actual cae en el aviso de panel antiguo. Lista en
+  `docs/planificacion/diseno/reorganizacion-paneles.md`.
+- Sin migración ni variables nuevas. `npm run check` en verde.
+
 ## 2026-12-15 (🔊 El volumen general solo desde el canal de voz, #831)
 
 - **🔉 y 🔊 Volumen general**: solo lo cambian los admins o quien esté en el canal de voz del bot, con el mismo criterio que
