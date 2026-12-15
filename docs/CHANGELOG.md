@@ -2,6 +2,18 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-15 (🔊 Panel de sonidos de 4 filas y fila fija, #828)
+
+- El panel público de `/sonidos` pasa a **20 sonidos por página** (4 filas) y una **última fila fija**: la página
+  (`1/2 ▸`, solo si hay más de una), 🎲 Aleatorio, ⏹️ Parar, 🔎 MyInstants y ⚙️ Opciones. Con una sola página quedan 4
+  botones, sin huecos.
+- Salen del panel el **menú de categorías** y la fila **➕ Otros sonidos**. ⚙️ Opciones se abre en **privado**, sin cambiar
+  el panel público; de momento reúne Mi entrada, Favoritos, Escuchar en privado, Más usados (también privado), Volumen,
+  Decir, YouTube y Proponer archivo. El menú definitivo llega con #829.
+- El orden por defecto pasa a ser **por nombre**; el ciclo del botón queda **nombre → uso → fecha**. Los paneles ya
+  publicados conservan página, categoría y orden al repintarse.
+- Sin migración ni variables nuevas. `npm run check` en verde.
+
 ## 2026-12-14 (🔊 Opciones de sonidos: escuchar en privado y volumen general, #755, #757)
 
 - **👂 Escuchar en privado** (#757): eliges un sonido en ⚙️ Opciones y recibes su audio adjunto en privado, sin sonar en ningún

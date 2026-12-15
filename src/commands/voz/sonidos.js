@@ -5,6 +5,7 @@ const { SlashCommandBuilder, MessageFlags } = require("discord.js");
 const sonidos = require("../../systems/sonidos");
 const ajustes = require("../../systems/sonidos/ajustes");
 const { pantallaSonidos, TODAS } = require("../../paneles/sonidos");
+const { pantallaOpciones } = require("../../paneles/sonidosOpciones");
 const { pantallaEntrada, pantallaEscuchar, vistaEscuchar, modalProponer, modalDecir } = require("../../paneles/sonidosExtras");
 const sonidoPaneles = require("../../paneles/sonidoPaneles");
 const importar = require("../../paneles/sonidosImportar");
@@ -85,7 +86,7 @@ function sonidoAlAzar(interaction) {
     return usables[Math.floor(Math.random() * usables.length)] ?? null;
 }
 
-/** Lo que solo cambia lo que enseña el panel: categoría, orden, páginas y la fila de abajo. Null si no es de eso. */
+/** Lo que solo cambia lo que enseña el panel: categoría, orden y páginas. Null si no es de eso. */
 function cambiarVista(interaction) {
     const { customId: id, guildId } = interaction;
     const ver = (pagina, filtro) => interaction.update(pantallaSonidos(guildId, pagina, filtro));
@@ -96,17 +97,15 @@ function cambiarVista(interaction) {
     const pagina = PAGINA.exec(id);
     if (pagina) return ver(Number(pagina[1]), { categoria: pagina[2], orden: pagina[3] });
     const [accion, a, b, c, d] = id.split("|");
-    if (accion === "sonido_fila") return ver(Number(b), { fila: a, categoria: c, orden: d });
-    if (accion === "sonido_orden") return ver(0, { orden: a, categoria: b, fila: "opciones" });
-    // Sin vista en el id, es un botón de un mensaje de opciones antiguo: se contesta en privado.
-    if (accion === "sonido_ranking" && a === undefined) return interaction.reply(efimero(`🏆 ${ajustes.textoRanking(guildId)}`));
-    if (accion === "sonido_ranking")
-        return ver(Number(a), { categoria: b, orden: c, fila: "opciones", ranking: true, userId: interaction.user.id });
     // Botones de paneles publicados con diseños anteriores (#748, #766).
+    if (accion === "sonido_fila") return ver(Number(b), { categoria: c, orden: d });
+    if (accion === "sonido_orden") return ver(0, { orden: a, categoria: b });
     if (accion === "sonido_buscar" || accion === "sonido_limpiar") return ver(0, { categoria: a });
-    if (accion === "sonido_opciones" || accion === "sonido_top") return ver(0, { fila: "opciones" });
     return null;
 }
+
+/** ⚙️ Opciones se abre en privado y no cambia el panel público. */
+const abrirOpciones = (interaction) => interaction.reply({ ...pantallaOpciones(), flags: MessageFlags.Ephemeral });
 
 /** 👂 Escuchar en privado (#757): elegir un sonido y recibir su audio adjunto, sin sonar ni contar como uso. */
 function manejarEscuchar(interaction) {
@@ -183,6 +182,11 @@ module.exports = {
         if (id.startsWith("sonido_imp_")) return importar.manejar(interaction);
         if (id.startsWith("sonido_fav_") || id === "sonido_mi_favs") return misFavoritos.manejar(interaction);
         if (id.startsWith("sonido_mi_")) return fuera.manejar(interaction);
+        if (id === "sonido_ranking" || id.startsWith("sonido_ranking|")) {
+            return interaction.reply(efimero(`🏆 ${ajustes.textoRanking(interaction.guildId)}`));
+        }
+        if (id === "sonido_menu" || id.startsWith("sonido_menu|")) return abrirOpciones(interaction);
+        if (id === "sonido_opciones" || id === "sonido_top") return abrirOpciones(interaction);
         const vista = cambiarVista(interaction);
         if (vista) return vista;
         if (id === "sonido_proponer") return interaction.showModal(modalProponer());

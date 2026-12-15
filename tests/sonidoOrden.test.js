@@ -39,11 +39,11 @@ describe("orden del panel por uso (#640)", () => {
         expect(nombres(SIGUIENTE)).toEqual(["Zumbido", "Alarma", "Zeta"]);
     });
 
-    test("el panel usa ese orden, también al buscar", () => {
+    test("el panel puede usar ese orden, y por defecto va por nombre", () => {
         nuevo("Gol A", 1);
         nuevo("Gol B", 9);
         const etiquetas = (p) => p.components.flatMap((f) => f.components.map((c) => c.data.label)).filter((l) => l?.startsWith("🔊"));
-        expect(etiquetas(pantallaSonidos(G, 0))).toEqual(["🔊 Gol B", "🔊 Gol A"]);
-        expect(etiquetas(pantallaSonidos(G, 0, { texto: "gol" }))).toEqual(["🔊 Gol B", "🔊 Gol A"]);
+        expect(etiquetas(pantallaSonidos(G, 0, { orden: "usados" }))).toEqual(["🔊 Gol B", "🔊 Gol A"]);
+        expect(etiquetas(pantallaSonidos(G, 0))).toEqual(["🔊 Gol A", "🔊 Gol B"]);
     });
 });
