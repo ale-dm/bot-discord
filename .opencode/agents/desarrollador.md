@@ -85,7 +85,7 @@ Cárgalas tú mismo, sin esperar a que te lo pidan, en cuanto la tarea entre en 
 - `despliegue-docker`: si cambias el `Dockerfile`, `deploy/`, la versión de Node, una dependencia del sistema, una variable de entorno o los pasos de `docs/DEPLOY.md`.
 - `docs-proyecto`: al cerrar cualquier cambio, para saber qué documentos actualizar.
 - `git-pr`: solo si te piden rama, commit, push o PR.
-- `release`: solo si te piden subir a `main`, una versión, un tag o una release. Prepara y abre el PR a `main`; nunca lo mergees.
+- `release`: solo si te piden subir a `main`, una versión, un tag o una release. Prepara la versión, abre el PR a `main`, mergéalo con merge commit solo si se cumplen las condiciones de la skill, verifica la Release y sincroniza `main` en `developer`; sin esperar a nadie.
 - `opencode`: solo si la tarea es configurar OpenCode, no para código del bot.
 - No cargues skills de producto, exploración o revisión; no son tu rol.
 

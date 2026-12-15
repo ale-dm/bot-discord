@@ -98,9 +98,11 @@ git push
   `Closes #N` se deja igual por si algún día el PR apunta a `main`.
 - Revisar el PR del otro antes de aprobar, aunque sea rápido — para eso somos dos.
 - **Excepción**: los PRs que abre Claude Code u OpenCode los mergea el propio agente (squash) **en cuanto el check
-  `test` del CI está verde**, sin esperar revisión — así lo pidió `ale-dm`. El CI es innegociable incluso aquí. Y la excepción vale solo
-  para `feature/fix/refactor → developer`; los PR de `developer → main` (producción) los aprueba y mergea una persona.
-  Si ves uno mergeado sin tu aprobación, es por esto, no un descuido.
+  `test` del CI está verde**, sin esperar revisión — así lo pidió `ale-dm`. El CI es innegociable incluso aquí. La excepción
+  cubre `feature/fix/refactor → developer` y, desde el 2026-12-15 (#848), también los PR de release `developer → main`, que
+  el agente mergea con **merge commit** siguiendo la skill `release`, solo si se cumplen sus condiciones (CI verde, PR `CLEAN`,
+  versión no MAJOR sin confirmar, sin avisos en el cuerpo). Si alguna falla, para y avisa. Si ves uno mergeado sin tu
+  aprobación, es por esto, no un descuido.
 
 ## CI
 
@@ -114,9 +116,8 @@ Cada PR contra `main` o `developer` corre `npm run check` (`.github/workflows/te
 
 - **PR obligatorio** antes de mergear (bloquea el push directo, **también para admins**: `enforce_admins`).
 - **Check `test` obligatorio** (el de `npm run check`), con `strict`: la rama tiene que estar al día con su base.
-- **0 aprobaciones**, para no romper la excepción de Claude (auto-merge con el CI verde). Si algún día se quiere revisión
-  del otro, subir a 1 — pero entonces Claude ya no podrá auto-mergear (y `developer → main` seguiría siendo de una
-  persona).
+- **0 aprobaciones**, para no romper la excepción de Claude (auto-merge con el CI verde, también en las releases). Si algún
+  día se quiere revisión del otro, subir a 1 — pero entonces Claude ya no podrá auto-mergear.
 - Sin force-push ni borrado de ramas; las conversaciones de review hay que resolverlas antes de mergear.
 
 ## El Project: asignarse y avanzar
@@ -191,9 +192,11 @@ mano al final: lo hacen un script, un check del CI y una Action.
 - Ya no se usa un milestone por release.
 - Para ver qué tocaría sin crear nada: `npm run release:proponer`; las notas, con `npm run release:notas -- 1.12.0`.
 - El procedimiento paso a paso para los agentes está en la skill `release` (`.claude/skills/release/SKILL.md`): un agente prepara
-  la versión y **abre** el PR `developer → main`; **lo mergea una persona** con merge commit. Subir a `main` no despliega el bot.
-- Tras cada release, `main` queda con un merge commit que `developer` no tiene; como la protección exige la rama al día, la
-  siguiente release empieza sincronizando `main` en `developer` (PR `chore/sincroniza-main`, con merge commit).
+  la versión, abre el PR `developer → main`, **lo mergea con merge commit si se cumplen sus condiciones**, espera a la Action y
+  verifica el tag y la Release, sin esperar a nadie (#848). Subir a `main` no despliega el bot.
+- Tras cada release, `main` queda con un merge commit que `developer` no tiene; como la protección exige la rama al día, el
+  agente sincroniza `main` en `developer` justo después (PR `chore/sincroniza-main`, con merge commit), y la siguiente release
+  lo comprueba de nuevo al empezar.
 
 ## Quién aporta qué
 
