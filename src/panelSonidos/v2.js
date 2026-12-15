@@ -36,7 +36,7 @@ function quitarMenciones(texto) {
         .replace(/(^|[^\w])@(everyone|here)\b/gi, "$1");
 }
 
-/** Un contenedor V2 con color de acento y sus hijos (texto, separador, fila o sección). */
+/** Un contenedor V2 con color de acento y sus hijos (texto, separador, fila, sección o fichero). */
 function contenedor(color, ...hijos) {
     const c = new ContainerBuilder().setAccentColor(color);
     for (const hijo of hijos) {
@@ -45,9 +45,15 @@ function contenedor(color, ...hijos) {
         else if (tipo === ComponentType.Separator) c.addSeparatorComponents(hijo);
         else if (tipo === ComponentType.ActionRow) c.addActionRowComponents(hijo);
         else if (tipo === ComponentType.Section) c.addSectionComponents(hijo);
+        else if (tipo === ComponentType.File) c.addFileComponents(hijo);
         else throw new TypeError(`Tipo de componente no admitido en el contenedor: ${tipo}`);
     }
     return c;
+}
+
+/** Mensaje privado en V2: conserva componentes, ficheros y allowedMentions y añade los flags. */
+function privadoV2(payload = {}) {
+    return { ...payload, flags: FLAG_V2 | MessageFlags.Ephemeral };
 }
 
 const texto = (md) => new TextDisplayBuilder().setContent(String(md ?? ""));
@@ -64,6 +70,7 @@ module.exports = {
     escapeMarkdown,
     quitarMenciones,
     contenedor,
+    privadoV2,
     texto,
     separador,
     fila,

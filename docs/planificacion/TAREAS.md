@@ -1130,3 +1130,23 @@ actualizar el `.env` de Portainer.
 - [ ] El repintado de MyInstants no cambia la búsqueda, la página ni quién busca, no renueva la vuelta a los 3 minutos y
       si se pide otra página mientras hay un repintado pendiente se queda la página nueva.
 - [ ] ⏹️ Parar y 🎲 Aleatorio funcionan desde la vista de MyInstants con las reglas de siempre.
+
+## T-59 Probar en Discord ⚙️ Opciones del panel nuevo en V2 (#860)
+
+- [ ] ⚙️ Opciones en `/sonidos2` abre un mensaje privado V2 azul en móvil y escritorio, con Estado, Sonido, Panel, Tuyo y
+      Añadir separados; se ven 23 componentes con selector de categoría (21 sin categorías) y sin errores de Discord.
+- [ ] El estado enseña el canal del bot o «no está conectado», la barra de volumen y el orden y categoría actuales; el
+      volumen lo oye todo el servidor y lo avisa.
+- [ ] 🔉 -10 % y 🔊 +10 % cambian el volumen al momento y repintan el panel; con admin o en el canal del bot funcionan y
+      sin permiso el aviso sale dentro del menú. Los topes 25–200 % se respetan.
+- [ ] El botón de orden y el texto no se contradicen al recorrer nombre → uso → fecha y conserva la categoría; el selector
+      de categoría conserva el orden y vuelve a la página 0. Ambos repintan el panel público.
+- [ ] Con el panel en MyInstants o borrado, orden, categoría y volumen no llaman a repintar el panel; orden y categoría lo
+      dicen en el menú.
+- [ ] 🏆 Más usados abre el ranking V2 con ↩️ Volver y Volver relee el estado del panel.
+- [ ] 🗣️ Decir abre el modal con la voz global marcada, suena la frase, sale en «Sonando ahora» y no da XP; si falla avisa
+      en privado. 📁 Proponer archivo sube la propuesta con nombre y archivo y avisa igual que el clásico.
+- [ ] 📺 YouTube valida enlace, desde/hasta y nombre, descarga de una en una por persona y muestra la vista previa V2
+      privada con el audio adjunto visible; ▶ Soltar en el canal lo oye sin guardarlo ni dar XP, 💾 Guardar/📥 Proponer
+      según permisos y ventaja `sin_aprobacion`, y Descartar actualiza el mensaje.
+- [ ] Un botón o modal de Opciones de otro servidor o con token caducado/ajeno avisa en privado sin tocar nada.

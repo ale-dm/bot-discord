@@ -2,6 +2,23 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-15 (⚙️ Opciones del panel nuevo en V2, #860)
+
+- **Menú privado V2 de ⚙️ Opciones** en `src/panelSonidos/opciones/`: contenedor azul `0x3498db` con estado arriba (canal del bot o
+  «no está conectado», barra de volumen de 10 bloques sobre 0–200 %, orden y categoría del panel y aviso de que el volumen lo oye
+  todo el servidor), separado por 4 separadores en Sonido, Panel, Tuyo y Añadir. Con selector de categoría son 23 componentes y
+  sin categorías 21, todos en V2 privado (`IsComponentsV2 | Ephemeral`, sin `content` ni `embeds`).
+- **Sonido**: 🔉 -10 % y 🔊 +10 % en una fila; solo admins o quien esté en el canal de voz del bot (`control.puedeControlarVoz`),
+  con el aviso dentro del menú si no puede. **Panel**: botón de orden coherente con el texto (nombre → uso → fecha) y selector de
+  categoría; guardan la vista en `panel_sonidos` y repintan el panel del canal solo si está en modo normal (en MyInstants o si el
+  panel ya no existe lo dicen y no repintan). **Tuyo**: 🏆 Más usados en V2 con ↩️ Volver. **Añadir**: 🗣️ Decir, 📺 YouTube y
+  📁 Proponer archivo.
+- **Decir, Proponer y YouTube**: modales `snd_modal_decir`, `snd_modal_proponer` y `snd_modal_yt`; Decir anuncia en «Sonando
+  ahora» sin XP; YouTube mantiene la descarga única por persona y la vista previa V2 privada con el audio adjunto referenciado
+  por un `FileBuilder` (`attachment://…`), botones `snd_imp_{play,ok,no}_<token>` y guardar directo para admins o con la ventaja
+  `sin_aprobacion`. Sin XP en Decir ni en YouTube. `enrutador` atiende los ids privados antes de exigir el panel registrado.
+- Sin migración nueva. `npm run check` en verde.
+
 ## 2026-12-15 (🔄 Panel nuevo: marcar en MyInstants el resultado que suena, #880)
 
 - **Resultado de MyInstants en azul mientras suena**: la vista guarda en memoria por mensaje los últimos resultados, página,
