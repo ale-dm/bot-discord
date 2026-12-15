@@ -35,6 +35,7 @@ describe("/sonidos2 (#858)", () => {
         expect(data.default_member_permissions).toBe("8");
         expect(sonidos2.componentHandlers).toEqual([
             expect.objectContaining({ types: ["button", "stringSelect"], prefixes: ["snd_"], method: "handleComponent", acl: "sonidos" }),
+            expect.objectContaining({ types: ["modal"], prefixes: ["snd_modal_"], method: "handleComponent", acl: "sonidos" }),
         ]);
     });
 

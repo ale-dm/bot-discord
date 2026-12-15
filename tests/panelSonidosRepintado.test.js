@@ -73,6 +73,28 @@ describe("repintado del panel nuevo (#858)", () => {
         expect(registro.delCanal("c2")).not.toBeNull();
     });
 
+    test("actualizar solo repinta los paneles en modo normal y no toca los de MyInstants", async () => {
+        registro.sustituir(G, "c1", "m1");
+        registro.sustituir(G, "c2", "m2");
+        registro.guardarModo("c2", { modo: "myinstants", consulta: "risa", quien: "Ana", venceEn: Date.now() + 1 });
+        const ediciones = [];
+        const client = {
+            channels: {
+                fetch: async (canalId) => ({
+                    messages: {
+                        edit: async (mensajeId, payload) => {
+                            ediciones.push({ canalId, mensajeId, payload });
+                        },
+                    },
+                }),
+            },
+        };
+        await repintado.actualizar(client, G);
+        expect(ediciones).toHaveLength(1);
+        expect(ediciones[0].mensajeId).toBe("m1");
+        expect(ediciones[0].payload.flags).toBe(FLAG_V2);
+    });
+
     test("repintarCanal repinta un panel normal y devuelve false si falta o está en MyInstants", async () => {
         registro.sustituir(G, "c1", "m1");
         const canal = { messages: { edit: jest.fn(async () => {}) } };

@@ -18,6 +18,25 @@ Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanza
   en un fichero aparte y se renombran, y uno vacío o a medias se vuelve a descargar.
 - Sin migración ni variables nuevas.
 
+## 2026-12-15 (🔎 Vista de MyInstants en V2, #859)
+
+- **Vista de MyInstants en el panel nuevo**: `src/panelSonidos/myinstants.js` pinta resultados en V2 con acento naranja
+  (`0xe67e22`, 32 componentes en el peor caso), título con búsqueda y quién busca, descripción, hasta 20 resultados (19 y
+  botón `Página N ▸` si hay más) y controles `↩️ Volver` · `🔎 Buscar` · `🔥 Populares` · `⭐ Guardar último` · `⏹️ Parar`.
+- **Estado en `panel_sonidos`**: abrir, buscar o populares sustituyen la consulta y quién busca; renovar el plazo (paginar,
+  pulsar un resultado, abrir el modal de buscar, guardar o parar) solo actualiza `vuelve_en` y conserva consulta y quién.
+  Volver restaura el panel normal con su página, categoría y orden guardados.
+- **Vuelta automática a los 3 minutos** con temporizador en memoria por mensaje (`unref`), que solo pasa a normal si el
+  registro sigue siendo ese mensaje, sigue en MyInstants y `vuelve_en` ya ha vencido; cada pulsación lo renueva y ↩️ Volver
+  lo cancela. Al arrancar, `myinstants.restaurar` devuelve al panel normal los que se quedaron en MyInstants.
+- **Pulsar un resultado**: mismas reglas de roles y silencio (`directo.motivoNoPuede`), una sola descarga por servidor y
+  archivo, aviso privado «⏳ Descargando…» que se borra al sonar o se cambia por el error, `sonando.anunciar` con
+  `mi:<archivo>` y XP. ⭐ Guardar último usa los favoritos existentes.
+- **Modal `snd_modal_mi`** para buscar (máximo 40 caracteres), con handler de modal en `sonidos2.js` y respaldo por canal
+  solo si la fila está en MyInstants y es del mismo servidor. Si el audio ya está en la caché de `directo.enCache` suena sin
+  aviso; si no, la descarga arranca sin esperar al aviso y un fallo se dice siempre en privado. Sin migración nueva.
+  `npm run check` en verde.
+
 ## 2026-12-15 (🔊 Panel público nuevo en V2 y /sonidos2, #858)
 
 - Nuevo panel público en Components V2 bajo el comando provisional `/sonidos2`, solo para admins: contenedor azul (verde
