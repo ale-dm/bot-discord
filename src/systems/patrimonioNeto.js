@@ -27,7 +27,35 @@ function ranking(limite = 10) {
     return filas;
 }
 
+/** El puesto de alguien en el patrimonio neto y su desglose, o null si no tiene patrimonio (#693). */
+function puesto(userId) {
+    const precio = mercado.getTtclPrecio();
+    const fila = db
+        .prepare(
+            `SELECT b.userId, b.enMano AS efectivo, b.saldo AS banco,
+                    COALESCE((SELECT SUM(pagado) FROM negocios_usuario n WHERE n.userId = b.userId), 0) AS negocios,
+                    COALESCE((SELECT SUM(cantidad) FROM cripto_carteras c WHERE c.userId = b.userId AND c.cripto = 'TTCL' AND c.cantidad > 0), 0) * ? AS cripto
+             FROM banco b WHERE b.userId = ?`,
+        )
+        .get(precio, String(userId));
+    if (!fila) return null;
+    const cripto = Math.floor(fila.cripto);
+    const total = fila.efectivo + fila.banco + fila.negocios + cripto;
+    if (total <= 0) return null;
+    const delante = db
+        .prepare(
+            `SELECT COUNT(*) AS n FROM (
+                SELECT b.enMano + b.saldo
+                    + COALESCE((SELECT SUM(pagado) FROM negocios_usuario n WHERE n.userId = b.userId), 0)
+                    + CAST(COALESCE((SELECT SUM(cantidad) FROM cripto_carteras c WHERE c.userId = b.userId AND c.cripto = 'TTCL' AND c.cantidad > 0), 0) * ? AS INTEGER) AS total
+                FROM banco b
+             ) WHERE total > ?`,
+        )
+        .get(precio, total).n;
+    return { ...fila, cripto, total, puesto: delante + 1 };
+}
+
 /** Olvida lo guardado (para los tests). */
 const olvidar = () => cache.delete(10);
 
-module.exports = { TTL_MS, ranking, olvidar };
+module.exports = { TTL_MS, ranking, puesto, olvidar };

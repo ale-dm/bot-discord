@@ -31,4 +31,14 @@ function topTenedoresTtcl(limite = 5) {
         .all(limite);
 }
 
-module.exports = { historialTtcl, totalHistorialTtcl, costeMedioTtcl, topTenedoresTtcl };
+/** El puesto de alguien en el ranking de TTCL y su cantidad, o null si no tiene (#693). */
+function puestoTtcl(userId) {
+    const mio = db
+        .prepare("SELECT cantidad FROM cripto_carteras WHERE cripto = 'TTCL' AND userId = ? AND cantidad > 0")
+        .get(String(userId));
+    if (!mio) return null;
+    const delante = db.prepare("SELECT COUNT(*) AS n FROM cripto_carteras WHERE cripto = 'TTCL' AND cantidad > ?").get(mio.cantidad).n;
+    return { puesto: delante + 1, cantidad: mio.cantidad };
+}
+
+module.exports = { historialTtcl, totalHistorialTtcl, costeMedioTtcl, topTenedoresTtcl, puestoTtcl };

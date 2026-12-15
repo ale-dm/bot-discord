@@ -1209,3 +1209,15 @@ actualizar el `.env` de Portainer.
       sonido ya no existe avisa en privado.
 - [ ] Al reiniciar el bot, el panel anterior del canal registrado en `sonido_paneles` desaparece, no se publica nada nuevo y un
       segundo reinicio no falla ni cambia nada.
+
+## T-62 Probar en Discord tu puesto al final de los rankings de /perfil (#693)
+
+- [ ] `/perfil` → 🏆 Rankings: con alguien que esté fuera del top 10 de Nivel (y en una página que no sea la suya), debajo de la
+      lista aparece «👤 Tu puesto: #N · LVL N — X XP»; en su propia página no se repite.
+- [ ] Con un perfil que participe pero no esté en el top, sale «👤 Tu puesto» al final en Riqueza, Casino (con 5 o más partidas),
+      Logros (con alguno completado), TTCL (con saldo), ⚽ Apostadores (con 5 o más resueltas), 📅 Esta semana (con XP desde el
+      último corte) y 🏦 Patrimonio neto.
+- [ ] En 🍿 Plex el puesto sale al final del bloque de horas si tiene horas, y en logros/Gordos/políglota si tiene logros y no
+      los oculta; en ⭐ Valoraciones sale en «Quién más valora», «Más generoso» y «Más crítico» cuando cumple el mínimo de votos.
+- [ ] Quien no participa en un ranking (sin datos, sin mínimo de apuestas o partidas, sin Plex vinculado) no ve ninguna línea
+      «Tu puesto».

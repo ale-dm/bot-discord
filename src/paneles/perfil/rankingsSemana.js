@@ -21,16 +21,18 @@ function proximaPublicacion(ahora = Date.now()) {
 }
 
 /** 📅 Esta semana: el top 10 por XP ganada desde el último corte, con la fecha de la próxima publicación. */
-function embedEstaSemana(guildId, ahora = Date.now()) {
+function embedEstaSemana(guildId, ahora = Date.now(), viewerId = null) {
     const cfg = guildSettings.getSettings(guildId).clasificacion;
     const lista = clasificacion.ranking(guildId, 10).filter((r) => r.xp > 0);
     const proxima = Math.floor(proximaPublicacion(ahora) / 1000);
+    let descripcion = lista.map((r, i) => `${medalla(i)} <@${r.userId}> — **+${fmtNumero(r.xp)}** XP`).join("\n");
+    if (viewerId && !lista.some((r) => String(r.userId) === String(viewerId))) {
+        const mio = clasificacion.puestoEstaSemana(guildId, viewerId);
+        if (mio) descripcion += `\n\n👤 Tu puesto: **#${mio.puesto}** — **+${fmtNumero(mio.xp)}** XP`;
+    }
     const embed = new EmbedBuilder()
         .setTitle("📅 Esta semana")
-        .setDescription(
-            lista.map((r, i) => `${medalla(i)} <@${r.userId}> — **+${fmtNumero(r.xp)}** XP`).join("\n") ||
-                "Nadie ha ganado XP desde el último corte.",
-        )
+        .setDescription(descripcion || "Nadie ha ganado XP desde el último corte.")
         .setColor(0x3498db);
     const pie = cfg.canal
         ? `Se publica la clasificación <t:${proxima}:F> (<t:${proxima}:R>).`
@@ -51,14 +53,18 @@ function embedSemanas(guildId) {
     return embed;
 }
 
+function lineaPatrimonio(f, prefijo) {
+    return `${prefijo} <@${f.userId}> — **${fmtNumero(f.total)}** 🪙\n   💵 ${fmtNumero(f.efectivo)} · 🏦 ${fmtNumero(f.banco)} · 🏪 ${fmtNumero(f.negocios)} · 💹 ${fmtNumero(f.cripto)}`;
+}
+
 /** 🏦 Patrimonio neto: efectivo + banco + negocios + cripto valorada. */
-function embedPatrimonioNeto() {
-    const lineas = patrimonioNeto
-        .ranking(10)
-        .map(
-            (f, i) =>
-                `${medalla(i)} <@${f.userId}> — **${fmtNumero(f.total)}** 🪙\n   💵 ${fmtNumero(f.efectivo)} · 🏦 ${fmtNumero(f.banco)} · 🏪 ${fmtNumero(f.negocios)} · 💹 ${fmtNumero(f.cripto)}`,
-        );
+function embedPatrimonioNeto(viewerId = null) {
+    const top = patrimonioNeto.ranking(10);
+    const lineas = top.map((f, i) => lineaPatrimonio(f, medalla(i)));
+    if (viewerId && !top.some((f) => String(f.userId) === String(viewerId))) {
+        const mio = patrimonioNeto.puesto(viewerId);
+        if (mio) lineas.push("", lineaPatrimonio(mio, `👤 Tu puesto: **#${mio.puesto}**`));
+    }
     return new EmbedBuilder()
         .setTitle("🏦 Patrimonio neto")
         .setDescription(lineas.join("\n") || "Nadie tiene patrimonio todavía.")

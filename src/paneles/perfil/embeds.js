@@ -66,7 +66,7 @@ async function buildProfileEmbed(guild, userId, opcionesLogros = {}) {
     return embed;
 }
 
-async function buildTopEmbed(guild, page = 0) {
+async function buildTopEmbed(guild, page = 0, viewerId = null) {
     const pageSize = 10;
     const rows = xp.getTop(guild.id, pageSize, page * pageSize);
     const MEDALS = ["🥇", "🥈", "🥉"];
@@ -81,6 +81,10 @@ async function buildTopEmbed(guild, page = 0) {
         const title = xp.titleForLevel(guild.id, r.nivel);
         const rankStr = title?.title ? ` ${title.emoji || ""} ${title.title}` : "";
         lines.push(`${medal} **${name}** · LVL ${r.nivel}${rankStr} — ${r.xp_total.toLocaleString()} XP`);
+    }
+    if (viewerId && !rows.some((r) => String(r.userId) === String(viewerId))) {
+        const mio = xp.puestoNivel(guild.id, viewerId);
+        if (mio) lines.push("", `👤 Tu puesto: **#${mio.puesto}** · LVL ${mio.nivel} — ${mio.xp_total.toLocaleString()} XP`);
     }
 
     const embed = new EmbedBuilder()

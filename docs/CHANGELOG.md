@@ -2,6 +2,18 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-15 (👤 Tu puesto fijo al final de los rankings de /perfil, #693)
+
+- 🏆 **Todos los rankings de `/perfil`** muestran al final «👤 Tu puesto: #N» con el dato de quien mira cuando participa pero no
+  sale en la lista visible: nivel (en cualquier página), riqueza, casino, logros, TTCL, Plex (en cada bloque), valoraciones
+  (en cada bloque), apuestas, esta semana y patrimonio neto. En rachas ya existía y se mantiene.
+- 🧮 Los sistemas calculan la posición sin migraciones: `puestoNivel`, `puestoRico`, `puestoRanking` del casino,
+  `getTopPosition`, `puestoTtcl`, `puestosDe` y `puestoValorador`/`puestoGenerosidad` de Plex, `posicion` de apuestas,
+  `puestoEstaSemana` y `puesto` de patrimonio neto.
+- **Tests**: nuevo `tests/perfilPuestoRankings.test.js` que cubre cada ranking: posición visible, sin repetir si ya sale en el
+  top y sin línea si no se participa; incluye la privacidad de Plex y las reseñas públicas.
+- Sin migración. `npm run check` en verde (316 suites, 4.022 tests).
+
 ## 2026-12-15 (🧹 Borrar el panel clásico de /sonidos, #892)
 
 - Se borran el código clásico del panel (`src/paneles/sonidos*.js`, `sonidosExtras.js`, `sonidoPaneles.js`, `sonidoUltimo.js`,

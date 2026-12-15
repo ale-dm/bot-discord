@@ -50,6 +50,28 @@ function ranking(guildId, limite = 10) {
         .all(guildId, limite);
 }
 
+/** El puesto de alguien en la clasificación de esta semana (XP desde el último corte) y su XP, o null si no tiene (#693). */
+function puestoEstaSemana(guildId, userId) {
+    const fila = db
+        .prepare(
+            `SELECT u.xp_total - COALESCE(c.xp_total, 0) AS xp FROM xp_users u
+             LEFT JOIN clasificacion_xp c ON c.guildId = u.guildId AND c.userId = u.userId
+             WHERE u.guildId = ? AND u.userId = ?`,
+        )
+        .get(guildId, String(userId));
+    if (!fila || fila.xp <= 0) return null;
+    const delante = db
+        .prepare(
+            `SELECT COUNT(*) AS n FROM (
+                SELECT u.xp_total - COALESCE(c.xp_total, 0) AS xp FROM xp_users u
+                LEFT JOIN clasificacion_xp c ON c.guildId = u.guildId AND c.userId = u.userId
+                WHERE u.guildId = ?
+             ) t WHERE t.xp > ?`,
+        )
+        .get(guildId, fila.xp).n;
+    return { puesto: delante + 1, xp: fila.xp };
+}
+
 /** Quién tiene más días con XP entre dos días (AAAA-MM-DD, incluidos): { userId, dias, xp } o undefined (#391). */
 function masConstante(guildId, desde, hasta) {
     return db
@@ -187,6 +209,7 @@ module.exports = {
     semanaAnterior,
     premioDe,
     ranking,
+    puestoEstaSemana,
     ganadores,
     mensaje,
     publicar,

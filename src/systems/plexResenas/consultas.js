@@ -82,6 +82,50 @@ function rankingValoradores(guildId, { limite = 5 } = {}) {
         .all(guildId, limite);
 }
 
+/** El puesto de alguien en «Quién más valora» y cuántas reseñas públicas tiene, o null (#693). */
+function puestoValorador(guildId, userId) {
+    const uid = String(userId);
+    const mio = db
+        .prepare(`SELECT COUNT(*) AS n FROM plex_resenas r ${JOIN_PREF} WHERE r.guildId = ? AND r.userId = ? AND ${PUBLICAS}`)
+        .get(guildId, uid);
+    if (!mio.n) return null;
+    const delante = db
+        .prepare(
+            `SELECT COUNT(*) AS n FROM (
+                SELECT r.userId, COUNT(*) AS n FROM plex_resenas r ${JOIN_PREF}
+                WHERE r.guildId = ? AND ${PUBLICAS} GROUP BY r.userId
+             ) t WHERE t.n > ? OR (t.n = ? AND t.userId < ?)`,
+        )
+        .get(guildId, mio.n, mio.n, uid).n;
+    return { userId: uid, puesto: delante + 1, n: mio.n };
+}
+
+/** El puesto de alguien en «Más generoso» o «Más crítico», con el mínimo de votos, o null (#693). */
+function puestoGenerosidad(guildId, userId, { orden = "DESC", minVotos = 3 } = {}) {
+    const uid = String(userId);
+    const cmp = orden === "ASC" ? "<" : ">";
+    const minimo = Math.max(1, Number(minVotos) || 1);
+    const mio = db
+        .prepare(
+            `SELECT r.userId, ROUND(AVG(r.nota) / 2, 1) AS media, COUNT(*) AS n
+             FROM plex_resenas r ${JOIN_PREF}
+             WHERE r.guildId = ? AND r.userId = ? AND ${PUBLICAS}
+             GROUP BY r.userId HAVING COUNT(*) >= ?`,
+        )
+        .get(guildId, uid, minimo);
+    if (!mio) return null;
+    const delante = db
+        .prepare(
+            `SELECT COUNT(*) AS n FROM (
+                SELECT r.userId, ROUND(AVG(r.nota) / 2, 1) AS media, COUNT(*) AS n
+                FROM plex_resenas r ${JOIN_PREF} WHERE r.guildId = ? AND ${PUBLICAS}
+                GROUP BY r.userId HAVING COUNT(*) >= ?
+             ) t WHERE t.media ${cmp} ? OR (t.media = ? AND (t.n > ? OR (t.n = ? AND t.userId < ?)))`,
+        )
+        .get(guildId, minimo, mio.media, mio.media, mio.n, mio.n, uid).n;
+    return { userId: uid, puesto: delante + 1, media: mio.media, n: mio.n };
+}
+
 /** Las reseñas públicas de una persona, de la más reciente a la más antigua. Las que oculta no salen (ni para el Duende). */
 function publicasDe(guildId, userId, { limite = 5 } = {}) {
     return db
@@ -164,7 +208,9 @@ module.exports = {
     mejores,
     ultimas,
     rankingValoradores,
+    puestoValorador,
     generosidad,
+    puestoGenerosidad,
     mediaPublica,
     todasDelTitulo,
     resumenAdmin,
