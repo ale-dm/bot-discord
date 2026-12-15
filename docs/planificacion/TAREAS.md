@@ -1036,3 +1036,17 @@ actualizar el `.env` de Portainer.
 - [ ] ⚙️ Opciones se abre en privado, no cambia el panel público y reúne Mi entrada, Favoritos, Escuchar, Más usados
       (privado), Volumen, Decir, YouTube y Proponer archivo.
 - [ ] 🔎 MyInstants sigue sustituyendo el panel de todos y ↩️ Volver recupera la página y el orden.
+
+## T-52 Probar en Discord ⚙️ Opciones del panel de sonidos (#829)
+
+- [ ] ⚙️ Opciones se abre en privado y no cambia el panel público; se ven los bloques Para ti, Cómo suena y Añadir.
+- [ ] 🏆 Más usados sale en el embed del mensaje privado, solo para quien lo pulsa, y ↩️ vuelve al menú.
+- [ ] Cambiar el orden pasa nombre → uso → fecha, repinta el panel del canal desde la página 1 y no crea otro mensaje.
+- [ ] Cambiar la categoría repinta el panel del canal desde la página 1; el selector solo sale si hay categorías.
+- [ ] 🔉 -10 % y 🔊 +10 % cambian el porcentaje dentro del menú, sin mensaje nuevo.
+- [ ] Con el panel en 🔎 MyInstants, cambiar orden o categoría no lo pisa y avisa de que alguien está buscando.
+- [ ] Un botón caducado del menú responde en privado para abrirlo de nuevo desde ⚙️ Opciones.
+- [ ] Mi entrada, Mis favoritos y Escuchar se abren en el mismo mensaje privado y ↩️ vuelve al menú.
+- [ ] Con más de 15 favoritos, el botón de página rota y la pantalla no pasa de 5 filas.
+- [ ] Un panel antiguo con `sonido_entrada`, `sonido_oir`, `sonido_fav_abrir` o `sonido_vol_*` sigue contestando, ahora con
+      un mensaje nuevo como antes.

@@ -21,56 +21,68 @@ const ajustes = require("../systems/sonidos/ajustes");
 const entrada = require("../systems/sonidos/entrada");
 const { paginaDeLista, filaPaginas } = require("./menuPaginado");
 
+const filaVolver = () =>
+    new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId("sonido_menu_volver").setLabel("↩️ Volver").setStyle(ButtonStyle.Primary),
+    );
+
 /** El menú para elegir el sonido de entrada, solo con los que esa persona puede usar. */
-function pantallaEntrada(guildId, miembro, pagina = 0) {
+function pantallaEntrada(guildId, miembro, pagina = 0, { prefijo = "sonido_entrada", volver = false } = {}) {
     const elegido = entrada.actual(guildId, miembro.id);
     const usables = sonidos.listar(guildId).filter((s) => ajustes.puedeUsar(s.id, miembro).ok);
     const content =
         `🚪 **Tu sonido de entrada**: ${elegido ? `**${elegido.nombre}**` : "ninguno"}.\n` +
         "Suena cuando entras al canal de voz en el que ya está el bot (con /conectar o de guardia).";
-    if (!usables.length) return { content: `${content}\n\nTodavía no hay sonidos para elegir.`, components: [] };
+    if (!usables.length) return { content: `${content}\n\nTodavía no hay sonidos para elegir.`, components: volver ? [filaVolver()] : [] };
 
     const pag = paginaDeLista(usables, pagina);
     const menu = new StringSelectMenuBuilder()
-        .setCustomId("sonido_entrada_select")
+        .setCustomId(`${prefijo}_select`)
         .setPlaceholder("Elige tu sonido")
         .addOptions(pag.items.map((s) => ({ label: s.nombre.slice(0, 100), value: String(s.id), default: s.id === elegido?.id })));
     const components = [new ActionRowBuilder().addComponents(menu)];
-    const paginas = filaPaginas("sonido_entrada_p_", pag);
+    const paginas = filaPaginas(`${prefijo}_p_`, pag);
     if (paginas) components.push(paginas);
     if (elegido) {
         components.push(
             new ActionRowBuilder().addComponents(
-                new ButtonBuilder().setCustomId("sonido_entrada_quitar").setLabel("Quitar").setStyle(ButtonStyle.Danger),
+                new ButtonBuilder().setCustomId(`${prefijo}_quitar`).setLabel("Quitar").setStyle(ButtonStyle.Danger),
             ),
         );
     }
+    if (volver) components.push(filaVolver());
     return { content, components };
 }
 
 /** El menú para escuchar un sonido en privado (#757), solo con los que esa persona puede usar. */
-function pantallaEscuchar(guildId, miembro, pagina = 0) {
+function pantallaEscuchar(guildId, miembro, pagina = 0, { prefijo = "sonido_oir", volver = false } = {}) {
     const usables = sonidos.listar(guildId).filter((s) => ajustes.puedeUsar(s.id, miembro).ok);
     const content = "👂 **Escuchar en privado**: elige un sonido y te llega aquí mismo; no suena en ningún canal ni cuenta como uso.";
-    if (!usables.length) return { content: `${content}\n\nTodavía no hay sonidos para escuchar.`, components: [] };
+    if (!usables.length)
+        return { content: `${content}\n\nTodavía no hay sonidos para escuchar.`, components: volver ? [filaVolver()] : [] };
     const pag = paginaDeLista(usables, pagina);
     const menu = new StringSelectMenuBuilder()
-        .setCustomId("sonido_oir_select")
+        .setCustomId(`${prefijo}_select`)
         .setPlaceholder("Elige un sonido")
         .addOptions(pag.items.map((s) => ({ label: s.nombre.slice(0, 100), value: String(s.id) })));
     const components = [new ActionRowBuilder().addComponents(menu)];
-    const paginas = filaPaginas("sonido_oir_p_", pag);
+    const paginas = filaPaginas(`${prefijo}_p_`, pag);
     if (paginas) components.push(paginas);
+    if (volver) components.push(filaVolver());
     return { content, components };
 }
 
 /** El audio adjunto de un sonido para el mensaje privado (#757), o null si no se puede leer el archivo. */
-function vistaEscuchar(sonido) {
+function vistaEscuchar(sonido, { volver = false } = {}) {
     try {
         const datos = fs.readFileSync(sonidos.rutaDe(sonido));
         const ext = path.extname(sonido.archivo) || ".mp3";
         const nombre = `${sonido.nombre.replace(/[^\p{L}\p{N}]+/gu, "-") || "sonido"}${ext}`;
-        return { content: `👂 **${sonido.nombre}**`, files: [new AttachmentBuilder(datos, { name: nombre })], components: [] };
+        return {
+            content: `👂 **${sonido.nombre}**`,
+            files: [new AttachmentBuilder(datos, { name: nombre })],
+            components: volver ? [filaVolver()] : [],
+        };
     } catch {
         return null;
     }

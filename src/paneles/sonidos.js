@@ -119,4 +119,4 @@ function pantallaSonidos(guildId, pagina = 0, filtro = {}) {
     return { content: "", embeds: [embed], components: filas };
 }
 
-module.exports = { pantallaSonidos, leerVista, POR_PAGINA, TODAS };
+module.exports = { pantallaSonidos, leerVista, POR_PAGINA, TODAS, ORDENES };

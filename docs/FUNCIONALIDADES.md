@@ -1215,15 +1215,18 @@ Debajo de los sonidos hay una **última fila fija**: la **página** (un solo bot
 página no aparece), **🎲 Aleatorio**, **⏹️ Parar**, **🔎 MyInstants** y **⚙️ Opciones**. El panel público ya no cambia de forma:
 ni menú de **categorías** ni fila **➕ Otros sonidos**.
 
-- **⚙️ Opciones** se abre en un **mensaje privado** y no cambia el panel público. De momento reúne **🚪 Mi entrada** (en
-  privado), **⭐ Mis favoritos**, **👂 Escuchar en privado**, **🏆 Más usados** (solo para quien lo pulsa), **🔉 -10 %** y
-  **🔊 +10 %**, **🗣️ Decir**, **📺 YouTube** y **📁 Proponer archivo**. El menú definitivo, con el orden y la categoría, llega
-  con #829.
+- **⚙️ Opciones** se abre en un **mensaje privado** y se actualiza en su sitio, sin cambiar el panel público. Tiene tres
+  bloques: **Para ti** (**🚪 Mi entrada**, **⭐ Mis favoritos**, **👂 Escuchar en privado** y **🏆 Más usados**, que sale en el
+  embed solo para quien lo pulsa), **Cómo suena** (**🔉 -10 %**, **🔊 +10 %**, el **orden** nombre → uso → fecha y la
+  **categoría** si el servidor tiene alguna) y **Añadir** (**🗣️ Decir**, **📺 YouTube** y **📁 Proponer archivo**).
+- Cambiar el **orden** o la **categoría** repinta el panel público del canal y vuelve a la primera página; lo demás no lo
+  toca. Si el panel está enseñando **🔎 MyInstants**, no lo pisa y avisa. El **volumen** se redibuja dentro del menú. Las
+  pantallas de Entrada, Favoritos, Escuchar y Más usados vuelven al menú con **↩️** en el mismo mensaje. Un botón caducado
+  del menú pide abrirlo de nuevo desde ⚙️ Opciones.
 - **🗣️ Decir** abre una frase de hasta 200 caracteres con la voz que elijas, que suena junto a los sonidos; una frase nueva
   tuya sustituye a la anterior. **📺 YouTube** pide enlace, desde, hasta y nombre (como mucho 20 s, nivelado); se escucha en
   privado y se puede **▶ soltar en el canal** sin guardarlo, guardarlo (admins) o proponerlo. **📁 Proponer archivo** manda
-  un sonido a revisión. Las categorías se eligen desde ⚙️ Opciones cuando llegue #829; el panel público ya solo muestra los
-  sonidos y la fila fija.
+  un sonido a revisión.
 
 **👂 Escuchar en privado** (#757): abre en privado la lista de sonidos que puedes usar; al elegir uno llega su audio adjunto
 en el mismo mensaje privado, sin sonar en ningún canal ni contar en «Más usados» ni en la XP.
@@ -1236,8 +1239,8 @@ el bot siga arrancado.
 guardarse, con el volumen nivelado. Si hay más de 20, salen 19 y el último botón pasa de página. **⭐ Guardar último** lo apunta en tus favoritos (hasta 20, solo el enlace).
 
 **⭐ Mis favoritos** (⚙️ Opciones, privado) junta los de MyInstants y los **sonidos del servidor** que añadas (hasta 40):
-pulsas uno y suena; **➕ Añadir**, **🗑️ Quitar** y **📥 Llevar al panel** (los de MyInstants). Al borrar un sonido sale de
-todos los favoritos. Un admin puede
+de 15 en 15, con un solo botón de página que rota; pulsas uno y suena; **➕ Añadir**, **🗑️ Quitar** y **📥 Llevar al panel**
+(los de MyInstants). Al borrar un sonido sale de todos los favoritos. Un admin puede
 desactivar los sonidos de fuera o limitarlos a roles en `/paneladmin` → 🔊 Sonidos → 🌐 De fuera.
 
 **🎁 Ventajas por nivel** (se ven en `/perfil` y sus escalones se cambian en `/paneladmin` → Niveles → 🎁 Ventajas):

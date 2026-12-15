@@ -5,7 +5,7 @@ const { SlashCommandBuilder, MessageFlags } = require("discord.js");
 const sonidos = require("../../systems/sonidos");
 const ajustes = require("../../systems/sonidos/ajustes");
 const { pantallaSonidos, TODAS } = require("../../paneles/sonidos");
-const { pantallaOpciones } = require("../../paneles/sonidosOpciones");
+const opciones = require("../../paneles/sonidosOpciones");
 const { pantallaEntrada, pantallaEscuchar, vistaEscuchar, modalProponer, modalDecir } = require("../../paneles/sonidosExtras");
 const sonidoPaneles = require("../../paneles/sonidoPaneles");
 const importar = require("../../paneles/sonidosImportar");
@@ -105,7 +105,17 @@ function cambiarVista(interaction) {
 }
 
 /** ⚙️ Opciones se abre en privado y no cambia el panel público. */
-const abrirOpciones = (interaction) => interaction.reply({ ...pantallaOpciones(), flags: MessageFlags.Ephemeral });
+function abrirOpciones(interaction) {
+    const [, pagina, categoria, orden] = interaction.customId.split("|");
+    return opciones.abrir(interaction, { pagina: Number(pagina) || 0, categoria, orden });
+}
+
+/** El formulario de Decir, desde el panel antiguo o desde el menú privado. */
+function abrirDecir(interaction, estado = "") {
+    const voz = vozAjustes.vozGlobal(interaction.guildId).voz;
+    const maximo = frases.maximoDe(interaction.guildId, interaction.user.id);
+    return interaction.showModal(modalDecir(voz, estado, maximo));
+}
 
 /** 👂 Escuchar en privado (#757): elegir un sonido y recibir su audio adjunto, sin sonar ni contar como uso. */
 function manejarEscuchar(interaction) {
@@ -186,16 +196,16 @@ module.exports = {
             return interaction.reply(efimero(`🏆 ${ajustes.textoRanking(interaction.guildId)}`));
         }
         if (id === "sonido_menu" || id.startsWith("sonido_menu|")) return abrirOpciones(interaction);
-        if (id === "sonido_opciones" || id === "sonido_top") return abrirOpciones(interaction);
+        if (id === "sonido_menu_decir") return abrirDecir(interaction);
+        if (id === "sonido_menu_youtube") return interaction.showModal(importar.modalYoutube());
+        if (id === "sonido_menu_proponer") return interaction.showModal(modalProponer());
+        if (id.startsWith("sonido_menu_")) return opciones.manejar(client, interaction);
+        if (id === "sonido_opciones" || id === "sonido_top") return opciones.abrir(interaction);
         const vista = cambiarVista(interaction);
         if (vista) return vista;
         if (id === "sonido_proponer") return interaction.showModal(modalProponer());
         if (id === "sonido_parar") return pararSonidos(interaction);
-        if (id === "sonido_decir" || id.startsWith("sonido_decir|")) {
-            const voz = vozAjustes.vozGlobal(interaction.guildId).voz;
-            const maximo = frases.maximoDe(interaction.guildId, interaction.user.id);
-            return interaction.showModal(modalDecir(voz, id.slice("sonido_decir".length), maximo));
-        }
+        if (id === "sonido_decir" || id.startsWith("sonido_decir|")) return abrirDecir(interaction, id.slice("sonido_decir".length));
         if (id === "sonido_azar") {
             const sonido = sonidoAlAzar(interaction);
             return sonido ? pedirSonido(interaction, sonido) : interaction.reply(efimero("Todavía no hay sonidos para elegir."));

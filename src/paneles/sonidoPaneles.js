@@ -9,8 +9,49 @@ const { pantallaSonidos, leerVista } = require("./sonidos");
 const log = createLogger("Sonidos");
 const ESPERA_MS = 1000; // varios cambios seguidos (una tanda de subidas) se pintan una vez
 const DESAPARECIDO = new Set([10003, 10008]); // canal o mensaje que ya no existen
+const TITULO_MYINSTANTS = "🔎 MyInstants";
 
 const pendientes = new Map(); // guildId -> temporizador
+
+/** El mensaje del panel registrado en un canal, o null si ya no hay o no se puede leer. */
+async function mensajeDe(client, canalId) {
+    const fila = registro.delCanal(canalId);
+    if (!fila) return null;
+    try {
+        const canal = await client.channels.fetch(fila.canalId);
+        return await canal.messages.fetch(fila.mensajeId);
+    } catch (e) {
+        if (DESAPARECIDO.has(e.code)) registro.olvidar(canalId);
+        else log.debug(`No pude leer el panel de ${canalId}: ${e.message}`);
+        return null;
+    }
+}
+
+/** La vista del panel registrado en un canal, o null si ya no existe. */
+async function vistaDe(client, canalId) {
+    const mensaje = await mensajeDe(client, canalId);
+    return mensaje ? leerVista(mensaje.components) : null;
+}
+
+/** Si el panel registrado está enseñando MyInstants, no se pisa: quien busca manda hasta que vuelva solo (#830). */
+async function esMyInstants(client, canalId) {
+    const mensaje = await mensajeDe(client, canalId);
+    return mensaje?.embeds?.[0]?.title === TITULO_MYINSTANTS;
+}
+
+/** Repinta el panel registrado de un canal con la vista pedida. @returns {Promise<boolean>} si se pudo pintar */
+async function repintar(client, guildId, canalId, { pagina = 0, categoria = "", orden = "nombre" } = {}) {
+    const mensaje = await mensajeDe(client, canalId);
+    if (!mensaje || mensaje.embeds?.[0]?.title === TITULO_MYINSTANTS) return false;
+    try {
+        await mensaje.edit(pantallaSonidos(guildId, pagina, { categoria, orden }));
+        return true;
+    } catch (e) {
+        if (DESAPARECIDO.has(e.code)) registro.olvidar(canalId);
+        else log.debug(`No pude repintar el panel de ${canalId}: ${e.message}`);
+        return false;
+    }
+}
 
 /** El panel recién publicado pasa a ser el del canal, y el que hubiera antes se borra. */
 async function publicado(interaction) {
@@ -31,7 +72,7 @@ async function actualizar(client, guildId) {
             const canal = await client.channels.fetch(canalId);
             const mensaje = await canal.messages.fetch(mensajeId);
             // Si está enseñando MyInstants no se toca: ↩️ Volver ya lo pintará al día.
-            if (mensaje.embeds?.[0]?.title === "🔎 MyInstants") continue;
+            if (mensaje.embeds?.[0]?.title === TITULO_MYINSTANTS) continue;
             const { pagina, ...vista } = leerVista(mensaje.components);
             await mensaje.edit(pantallaSonidos(guildId, pagina, vista));
         } catch (e) {
@@ -54,4 +95,4 @@ function conectar(client) {
     });
 }
 
-module.exports = { publicado, actualizar, conectar };
+module.exports = { publicado, actualizar, vistaDe, repintar, esMyInstants, conectar };
