@@ -24,7 +24,7 @@ Casi todo está en **ocho paneles** con pestañas y botones, enlazados entre sí
 | `/cripto` | 📈 Mercado (precio, gráfica, pool y eventos) · 🛒 Comprar · 💸 Vender (ambas con vista previa antes de confirmar) · 💼 Cartera · 🧾 Historial. Solo $TTCL |
 | `/duende` | 💬 Hablar · 🧠 Recuerdos · 🎭 Personalidad (las personalidades y los recuerdos de otros, solo admins) |
 | `/plex` | 🎬 Sesión de cine · 🎯 Para ti (recomendaciones) · 🎞️ Wrapped (tu resumen, privado) · 🏅 Mi Plex |
-| `/sonidos` | 🔊 El panel de sonidos del servidor: pulsa uno y el bot lo toca (en tu canal, o en el que esté con `/conectar`) |
+| `/sonidos` | 🔊 El panel de sonidos del servidor en Components V2: 20 por página, categorías, MyInstants y ⚙️ Opciones (Mi entrada, Favoritos, Escuchar, Decir, YouTube y Proponer archivo); pulsa uno y el bot lo toca |
 | `/conectar` | 🔌 El bot entra a un canal de voz 30 minutos, para que `/sonidos` no entre y salga cada vez |
 | `/paneladmin` 🔒 | Banco, niveles, configuración, apuestas, catálogo, sistema, Plex, Seerr y auditoría |
 

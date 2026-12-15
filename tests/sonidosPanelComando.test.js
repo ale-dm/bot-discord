@@ -1,13 +1,14 @@
-// 🔊 /sonidos2 (#858): comando provisional solo para admins y su prefijo snd_.
+// 🔊 /sonidos (#891): comando público que abre el panel nuevo en Components V2 y atiende los ids nuevos y clásicos.
 const db = require("../src/core/db");
-const sonidos2 = require("../src/commands/voz/sonidos2");
+const sonidos = require("../src/commands/voz/sonidos");
 const registro = require("../src/panelSonidos/registro");
 const enrutador = require("../src/panelSonidos/enrutador");
+const antiguos = require("../src/panelSonidos/antiguos");
 const { FLAG_V2 } = require("../src/panelSonidos/v2");
 
-const G = "g-comando-sonidos2";
+const G = "g-comando-sonidos";
 
-function interaccion({ admin = true } = {}) {
+function interaccion({ admin = false } = {}) {
     const permisos = { has: (p) => admin && p === "Administrator" };
     return {
         guildId: G,
@@ -27,31 +28,23 @@ beforeEach(() => {
 
 afterEach(() => jest.restoreAllMocks());
 
-describe("/sonidos2 (#858)", () => {
-    test("definición: solo admins, descripción en pruebas y prefijo snd_ con acl de sonidos", () => {
-        const data = sonidos2.data.toJSON();
-        expect(data.name).toBe("sonidos2");
-        expect(data.description).toBe("🔊 (en pruebas) Panel de sonidos nuevo, solo admins");
-        expect(data.default_member_permissions).toBe("8");
-        expect(sonidos2.componentHandlers).toEqual([
+describe("/sonidos (#891)", () => {
+    test("definición: público, descripción del panel y prefijos nuevos y clásicos con acl de sonidos", () => {
+        const data = sonidos.data.toJSON();
+        expect(data.name).toBe("sonidos");
+        expect(data.description).toBe("🔊 Panel de sonidos: pulsa uno y el bot lo reproduce");
+        expect(data.default_member_permissions).toBeUndefined();
+        expect(sonidos.componentHandlers).toEqual([
             expect.objectContaining({ types: ["button", "stringSelect"], prefixes: ["snd_"], method: "handleComponent", acl: "sonidos" }),
             expect.objectContaining({ types: ["modal"], prefixes: ["snd_modal_"], method: "handleComponent", acl: "sonidos" }),
+            expect.objectContaining({ types: ["button", "stringSelect"], prefixes: ["sonido_"], method: "handleAntiguo", acl: "sonidos" }),
+            expect.objectContaining({ types: ["modal"], prefixes: ["sonido_modal_"], method: "handleAntiguo", acl: "sonidos" }),
         ]);
     });
 
-    test("un no admin recibe aviso privado y no publica el panel", async () => {
+    test("un no admin recibe el panel V2 y queda registrado en el canal", async () => {
         const i = interaccion({ admin: false });
-        await sonidos2.run({}, i);
-        expect(i.reply.mock.calls[0][0]).toMatchObject({
-            content: "🔒 Solo los administradores pueden usar /sonidos2.",
-            flags: 64,
-        });
-        expect(registro.delCanal("c1")).toBeNull();
-    });
-
-    test("un admin publica el panel V2 y queda registrado en el canal", async () => {
-        const i = interaccion();
-        await sonidos2.run({}, i);
+        await sonidos.run({}, i);
         const payload = i.reply.mock.calls[0][0];
         expect(payload.flags).toBe(FLAG_V2);
         expect(payload).not.toHaveProperty("content");
@@ -62,7 +55,14 @@ describe("/sonidos2 (#858)", () => {
     test("handleComponent delega en el enrutador", async () => {
         const espia = jest.spyOn(enrutador, "manejar").mockResolvedValue("ok");
         const i = interaccion();
-        expect(await sonidos2.handleComponent({}, i)).toBe("ok");
+        expect(await sonidos.handleComponent({}, i)).toBe("ok");
         expect(espia).toHaveBeenCalledWith({}, i);
+    });
+
+    test("handleAntiguo delega en los ids antiguos", async () => {
+        const espia = jest.spyOn(antiguos, "manejar").mockResolvedValue("ok");
+        const i = interaccion();
+        expect(await sonidos.handleAntiguo({}, i)).toBe("ok");
+        expect(espia).toHaveBeenCalledWith(i);
     });
 });

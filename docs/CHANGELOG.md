@@ -2,6 +2,42 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-15 (🧹 Borrar el panel clásico de /sonidos, #892)
+
+- Se borran el código clásico del panel (`src/paneles/sonidos*.js`, `sonidosExtras.js`, `sonidoPaneles.js`, `sonidoUltimo.js`,
+  `sonidoXp.js`), `src/systems/sonidos/panelesVivos.js` y `src/legacy/`; `src/panelSonidos/` queda como único panel. Sin cambios
+  de comportamiento visible.
+- **Tests**: se borran los que solo probaban pintura, ids o handlers clásicos (`sonidoUltimo`, `sonidoOpciones`,
+  `sonidosComandoCobertura`, `sonidoPanelPorCanal`, `sonidoParar`, `sonidoVolumenCanal`, `sonidosPaneles` clásico, etc.) y se
+  conservan y adaptan los de sistemas/servicios (decir, entrada, favoritos, directo/MyInstants, importar, orden,
+  guardar/reproducir, `/conectar` con entrada y panel admin). Cobertura de `src/systems/sonidos/**` y `src/services/**` sin
+  bajadas por fichero.
+- **Aislamiento**: ESLint y `tests/panelSonidosAislamiento.test.js` quedan solo con la guarda de no importar
+  `commands/voz/sonidos` desde `src/panelSonidos/` y de no mencionar la tabla `sonido_paneles`.
+- **Documentación**: `FUNCIONALIDADES.md`, `README.md`, `/ayuda`, `TAREAS.md` (T-38, T-40–T-43 y T-50–T-55 marcadas como
+  obsoletas; T-57–T-61 al panel nuevo), nota histórica en `reorganizacion-paneles.md`, `mapa.md` y este CHANGELOG.
+- Sin migración: la tabla `sonido_paneles`, la migración 105 y el retiro temporal de `src/app/panelesSonidosAntiguos.js` siguen
+  intactos. `npm run check` en verde.
+
+## 2026-12-15 (🔊 /sonidos pasa a ser el panel nuevo y /sonidos2 desaparece, #891)
+
+- **BREAKING CHANGE**: `/sonidos2` deja de existir y `/sonidos` pasa a abrir el panel público nuevo en Components V2 para
+  cualquier miembro (sin permiso de administrador, con la ACL de `sonidos` y la descripción del panel).
+- **Botones clásicos (`sonido_*`) en paneles ya publicados**: `sonido_play_<id>` sigue sonando con la lógica del panel nuevo
+  (roles, silencio, mezcla y XP); `sonido_publicar` (el botón «🔊 Sonidos» de `/conectar`, también en mensajes ya publicados)
+  publica el panel nuevo en ese canal; cualquier otro id clásico o modal `sonido_modal_*` responde en privado «Este panel es
+  antiguo. Abre /sonidos de nuevo.» sin fallar.
+- **Panel clásico al arrancar**: `src/app/panelesSonidosAntiguos.js` retira los mensajes registrados en `sonido_paneles` sin
+  publicar nada nuevo; olvida la fila si el borrado va bien o el error es permanente (10003, 10008, 50001, 50013) y la conserva
+  si el fallo es pasajero para reintentar en el siguiente arranque. Es temporal hasta que se elimine la tabla.
+- **Textos y arranque**: el aviso del panel nuevo y `PANEL_YA_NO` dicen `/sonidos`; desaparece «(en pruebas)». `index.js` ya no
+  conecta el repintado clásico y cablea el retiro temporal con `runJob`. El código clásico del comando queda en
+  `src/legacy/voz/sonidos.js` fuera de `src/commands` hasta borrarlo en #892; `src/paneles/sonido*` y `panelesVivos.js` siguen
+  sin borrarse en este PR.
+- Tests nuevos/adaptados de comando público, catálogo de ids de #832, router real, `sonido_publicar` y retiro al arrancar; los
+  tests solo del comando clásico apuntan temporalmente a `src/legacy/voz/sonidos.js` y se borrarán en #892.
+- Sin migración nueva: la tabla `sonido_paneles` y las migraciones 105 y 109 quedan intactas. `npm run check` en verde.
+
 ## 2026-12-15 (🚪 Mi entrada, ⭐ Favoritos y 👂 Escuchar en privado en el panel nuevo, #861)
 
 - **Tuyo en dos filas**: ⚙️ Opciones estrena `snd_op_entrada` («🚪 Mi entrada»), `snd_op_fav` («⭐ Favoritos») y `snd_op_oir`

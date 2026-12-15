@@ -926,6 +926,8 @@ actualizar el `.env` de Portainer.
 
 ## T-38 Probar en Discord las propuestas de sonidos
 
+> Obsoleta: el panel clásico se retiró en #856; lo cubren el panel nuevo y T-57–T-61.
+
 - [ ] Con una cuenta sin admin: `/sonidos` → ➕ Otros sonidos → 📁 Proponer archivo, con un mp3.
 - [ ] `/paneladmin` → 🔊 Sonidos → 📥 Propuestas: 👂 escucharlo, ✅ aprobarlo y ver que sale en `/sonidos`.
 - [ ] Proponer otro y ❌ rechazarlo. En los dos casos llega el DM.
@@ -940,6 +942,8 @@ actualizar el `.env` de Portainer.
 
 ## T-40 Probar en Discord las opciones y el orden del panel
 
+> Obsoleta: el panel clásico se retiró en #856; lo cubren el panel nuevo y T-57–T-61.
+
 - [ ] ⚙️ Opciones abre en privado aleatorio, mi entrada, más usados y proponer.
 - [ ] El botón de orden pasa por fecha, uso y nombre, y el pie dice el que está puesto.
 - [ ] Cambiar de página conserva el orden.
@@ -949,6 +953,8 @@ actualizar el `.env` de Portainer.
 
 ## T-41 Probar en Discord la fila de controles y el panel por canal
 
+> Obsoleta: el panel clásico se retiró en #856; lo cubren el panel nuevo y T-57–T-61.
+
 - [ ] ⚙️ Opciones (dos filas) y ➕ Otros sonidos cambian solo los controles de abajo; los sonidos siguen funcionando y ↩️ vuelve.
 - [ ] Con más de una página, el botón «1/2 ▸» va rotando.
 - [ ] Lanzar /sonidos dos veces en un canal: el primer panel desaparece.
@@ -956,12 +962,16 @@ actualizar el `.env` de Portainer.
 
 ## T-42 Probar en Discord YouTube y MyInstants
 
+> Obsoleta: el panel clásico se retiró en #856; lo cubren el panel nuevo y T-57–T-61.
+
 - [ ] ➕ Otros sonidos → 📺 YouTube: un enlace con desde y hasta; se oye la vista previa y 💾 Guardar lo mete en el panel.
 - [ ] Con una cuenta sin admin: queda como propuesta.
 - [ ] ➕ Otros sonidos → 🔎 MyInstants: buscar, elegir, escuchar y guardar.
 - [ ] Un enlace que no es de YouTube, o un vídeo privado, lo dice claro.
 
 ## T-43 Probar en Discord MyInstants sin guardar
+
+> Obsoleta: el panel clásico se retiró en #856; lo cubren el panel nuevo y T-57–T-61.
 
 - [ ] ➕ Otros sonidos → 🔎 MyInstants: salen los populares en el mismo panel; pulsar uno suena y se pone azul.
 - [ ] 🔎 Buscar cambia los resultados y ↩️ Volver recupera el panel.
@@ -1021,11 +1031,15 @@ actualizar el `.env` de Portainer.
 
 ## T-50 Probar en Discord el volumen general (#755)
 
+> Obsoleta: el panel clásico se retiró en #856; lo cubren el panel nuevo y T-57–T-61.
+
 - [ ] Con un sonido largo sonando, `/sonidos` → ⚙️ Opciones → 🔉 -10 % y 🔊 +10 %: se nota al momento y dice el nuevo porcentaje.
 - [ ] El porcentaje no cambia el volumen guardado de cada sonido en `/paneladmin` → 🔊 Sonidos.
 - [ ] Baja hasta 25 % y sube hasta 200 %: no pasa de esos límites; al reiniciar se conserva el volumen elegido (ver T-56).
 
 ## T-51 Probar en Discord el panel de sonidos de 4 filas (#828)
+
+> Obsoleta: el panel clásico se retiró en #856; lo cubren el panel nuevo y T-57–T-61.
 
 - [ ] Con 28 sonidos: la primera página enseña 20 y la segunda 8; ningún panel pasa de 5 filas ni 25 botones.
 - [ ] La última fila es siempre la misma: `1/2 ▸` (solo si hay más de una página), 🎲 Aleatorio, ⏹️ Parar, 🔎 MyInstants y
@@ -1038,6 +1052,8 @@ actualizar el `.env` de Portainer.
 - [ ] 🔎 MyInstants sigue sustituyendo el panel de todos y ↩️ Volver recupera la página y el orden.
 
 ## T-52 Probar en Discord ⚙️ Opciones del panel de sonidos (#829)
+
+> Obsoleta: el panel clásico se retiró en #856; lo cubren el panel nuevo y T-57–T-61.
 
 - [ ] ⚙️ Opciones se abre en privado y no cambia el panel público; se ven los bloques Para ti, Cómo suena y Añadir.
 - [ ] 🏆 Más usados sale en el embed del mensaje privado, solo para quien lo pulsa, y ↩️ vuelve al menú.
@@ -1053,6 +1069,8 @@ actualizar el `.env` de Portainer.
 
 ## T-53 Probar en Discord MyInstants en el panel principal (#830)
 
+> Obsoleta: el panel clásico se retiró en #856; lo cubren el panel nuevo y T-57–T-61.
+
 - [ ] 🔎 MyInstants desde la fila fija: el título dice la búsqueda y quién busca; con populares dice «populares».
 - [ ] Sin tocar nada durante 3 minutos, el panel vuelve solo al normal con la página, categoría y orden de antes.
 - [ ] Pulsar cualquier botón de MyInstants reinicia los 3 minutos, y ↩️ Volver cancela la vuelta automática.
@@ -1064,6 +1082,8 @@ actualizar el `.env` de Portainer.
 
 ## T-54 Probar en Discord el volumen general solo desde el canal de voz (#831)
 
+> Obsoleta: el panel clásico se retiró en #856; lo cubren el panel nuevo y T-57–T-61.
+
 - [ ] Sin estar en el canal del bot y sin ser admin, `/sonidos` → ⚙️ Opciones → 🔉 -10 %: avisa en privado dentro del menú
       y el volumen no cambia.
 - [ ] Un admin fuera del canal puede cambiar el volumen desde ⚙️ Opciones y desde un panel antiguo con `sonido_vol_*`.
@@ -1071,6 +1091,8 @@ actualizar el `.env` de Portainer.
 - [ ] ⏹️ Parar sigue pidiendo el mismo criterio y mostrando el mismo aviso de siempre.
 
 ## T-55 Probar en Discord los paneles antiguos de /sonidos (#832)
+
+> Obsoleta: el panel clásico se retiró en #856; lo cubren el panel nuevo y T-57–T-61.
 
 - [ ] Un panel antiguo con `sonido_fila|normal`, `sonido_orden` o `sonido_pagina_*` repinta el panel nuevo con su página,
       categoría y orden.
@@ -1088,25 +1110,25 @@ actualizar el `.env` de Portainer.
       de fuerte que antes de reiniciar.
 - [ ] Los topes de 25 % y 200 % y la regla de #831 (solo admins o quien esté en el canal de voz del bot) siguen igual.
 
-## T-57 Probar en Discord /sonidos2 en móvil y escritorio (#858)
+## T-57 Probar en Discord /sonidos en móvil y escritorio (#858)
 
-- [ ] `/sonidos2` no lo ve ni lo ejecuta quien no es admin; un admin recibe el panel y Discord acepta el mensaje con 38
-      componentes (en móvil y en escritorio).
+- [ ] Cualquier miembro ejecuta `/sonidos` y recibe el panel; Discord acepta el mensaje con 38 componentes (en móvil y en
+      escritorio).
 - [ ] El borde es azul y pasa a verde mientras suena un sonido; el botón del que suena sale en azul y vuelve a gris al
       acabar. «Sonando ahora»/«Último» dice quién lo lanzó; con más de 3 sonando se ven 3 y «y N más».
 - [ ] El selector de categoría solo aparece si hay categorías, filtra y vuelve a la página 1; «Todas» y «Sin categoría»
       funcionan; si se borra la categoría elegida, el panel vuelve a «Todas» sin romperse.
 - [ ] Con más de 20 sonidos sale `1/2 ▸` y pagina correctamente; los de menos de 36 h llevan 🆕 y los de roles 🔒.
-- [ ] Pulsar un sonido, 🎲 Aleatorio y ⏹️ Parar respetan los roles, el horario de silencio y la regla de voz del clásico.
-- [ ] Al subir, renombrar o borrar un sonido el panel se repinta solo; al publicar `/sonidos2` otra vez en el canal se
-      borra el anterior de `/sonidos2` y el panel clásico del canal sigue intacto.
+- [ ] Pulsar un sonido, 🎲 Aleatorio y ⏹️ Parar respetan los roles, el horario de silencio y la regla de voz.
+- [ ] Al subir, renombrar o borrar un sonido el panel se repinta solo; al publicar `/sonidos` otra vez en el canal se
+      borra el panel anterior y queda registrado el nuevo.
 - [ ] ⚙️ Opciones abre el menú privado V2 de Opciones (lo detallan T-59 y T-60).
 - [ ] Un botón de un mensaje antiguo que no sea el panel registrado responde en privado «Este panel es antiguo. Abre
-      /sonidos2 de nuevo.».
+      /sonidos de nuevo.».
 
-## T-58 Probar en Discord MyInstants en el panel nuevo (#859)
+## T-58 Probar en Discord MyInstants en el panel de sonidos (#859)
 
-- [ ] 🔎 MyInstants en `/sonidos2` abre los populares en el mismo mensaje en móvil y escritorio, con borde naranja,
+- [ ] 🔎 MyInstants en `/sonidos` abre los populares en el mismo mensaje en móvil y escritorio, con borde naranja,
       separadores entre título/resultados/controles y sin errores de componentes; con 20 resultados el mensaje se ve
       completo (34 componentes).
 - [ ] 🔎 Buscar abre el modal, acepta hasta 40 caracteres y muestra el título con la búsqueda y quién busca; con más de 20
@@ -1116,7 +1138,7 @@ actualizar el `.env` de Portainer.
 - [ ] Pulsar un resultado nuevo (que no está en caché) descarga y suena en el canal sin mostrar ningún aviso «Descargando…»;
       si falla, llega un aviso privado con el error. Una segunda pulsación mientras descarga se ignora en silencio (sin
       «Ya se está descargando») y una pulsación mientras suena lo reinicia. El mismo resultado ya en caché suena sin aviso.
-- [ ] El panel nuevo se pone en azul a la vez que el clásico y una ráfaga de cambios hace un pintado inmediato y como mucho
+- [ ] El panel se pone en azul y una ráfaga de cambios hace un pintado inmediato y como mucho
       uno final.
 - [ ] Con los sonidos de fuera apagados o solo para ciertos roles, quien no puede recibe el aviso privado de 🔒.
 - [ ] Pulsar ⭐ Guardar último lo añade a tus favoritos con el aviso de siempre.
@@ -1124,16 +1146,16 @@ actualizar el `.env` de Portainer.
       minutos, y cualquier pulsación de la vista reinicia el plazo.
 - [ ] Mientras está en MyInstants, subir o renombrar un sonido no pisa la vista; al reiniciar el bot con el panel en
       MyInstants, al arrancar vuelve al panel normal.
-- [ ] Al pulsar un resultado de MyInstants suena y su botón se pone azul a la vez que en el clásico; al acabar vuelve a
+- [ ] Al pulsar un resultado de MyInstants suena y su botón se pone azul; al acabar vuelve a
       gris. Si suenan varios a la vez, todos salen en azul, y la cabecera enseña «Sonando ahora» con quién lo lanzó (hasta
       3 líneas y «y N más»).
 - [ ] El repintado de MyInstants no cambia la búsqueda, la página ni quién busca, no renueva la vuelta a los 3 minutos y
       si se pide otra página mientras hay un repintado pendiente se queda la página nueva.
 - [ ] ⏹️ Parar y 🎲 Aleatorio funcionan desde la vista de MyInstants con las reglas de siempre.
 
-## T-59 Probar en Discord ⚙️ Opciones del panel nuevo en V2 (#860)
+## T-59 Probar en Discord ⚙️ Opciones del panel de sonidos en V2 (#860)
 
-- [ ] ⚙️ Opciones en `/sonidos2` abre un mensaje privado V2 azul en móvil y escritorio, con Estado, Sonido, Panel, Tuyo y
+- [ ] ⚙️ Opciones en `/sonidos` abre un mensaje privado V2 azul en móvil y escritorio, con Estado, Sonido, Panel, Tuyo y
       Añadir separados; se ven 27 componentes con selector de categoría (25 sin categorías), Tuyo en dos filas, y sin errores
       de Discord.
 - [ ] El estado enseña el canal del bot o «no está conectado», la barra de volumen y el orden y categoría actuales; el
@@ -1146,13 +1168,13 @@ actualizar el `.env` de Portainer.
       dicen en el menú.
 - [ ] 🏆 Más usados abre el ranking V2 con ↩️ Volver y Volver relee el estado del panel.
 - [ ] 🗣️ Decir abre el modal con la voz global marcada, suena la frase, sale en «Sonando ahora» y no da XP; si falla avisa
-      en privado. 📁 Proponer archivo sube la propuesta con nombre y archivo y avisa igual que el clásico.
+      en privado. 📁 Proponer archivo sube la propuesta con nombre y archivo y avisa en privado con el resultado.
 - [ ] 📺 YouTube valida enlace, desde/hasta y nombre, descarga de una en una por persona y muestra la vista previa V2
       privada con el audio adjunto visible; ▶ Soltar en el canal lo oye sin guardarlo ni dar XP, 💾 Guardar/📥 Proponer
       según permisos y ventaja `sin_aprobacion`, y Descartar actualiza el mensaje.
 - [ ] Un botón o modal de Opciones de otro servidor o con token caducado/ajeno avisa en privado sin tocar nada.
 
-## T-60 Probar en Discord Mi entrada, Favoritos y Escuchar en privado en el panel nuevo (#861)
+## T-60 Probar en Discord Mi entrada, Favoritos y Escuchar en privado en el panel de sonidos (#861)
 
 - [ ] En ⚙️ Opciones, Tuyo muestra dos filas: 🚪 Mi entrada · ⭐ Favoritos y 👂 Escuchar · 🏆 Más usados, con etiquetas cortas
       que caben en móvil y escritorio; el menú sigue sin errores de componentes (27 con categorías, 25 sin).
@@ -1174,5 +1196,16 @@ actualizar el `.env` de Portainer.
       escritorio**, sin sonar en ningún canal ni sumar en «Más usados»; al cambiar de sonido se sustituye el adjunto, y al
       paginar o ↩️ Volver no quedan audios colgando (se limpia el adjunto anterior). Prueba también un sonido con acento
       (por ejemplo «Bebé»): el texto lo conserva y el adjunto se llama `Bebe.mp3`.
-- [ ] Un id desconocido de estas pantallas o sin servidor responde en privado «Este panel es antiguo. Abre /sonidos2 de nuevo.»
-      sin romper nada; los botones públicos de `/sonidos` clásico siguen igual.
+- [ ] Un id desconocido de estas pantallas o sin servidor responde en privado «Este panel es antiguo. Abre /sonidos de nuevo.»
+      sin romper nada; los botones y paneles nuevos siguen igual.
+
+## T-61 Probar en Discord /sonidos como panel nuevo y los paneles anteriores (#891)
+
+- [ ] Un miembro no administrador ve y ejecuta `/sonidos`; responde el panel nuevo V2 (sin errores de componentes) y no queda otro comando de sonidos.
+- [ ] El botón «🔊 Sonidos» de `/conectar` (también el de un mensaje de `/conectar` viejo) publica el panel nuevo en ese canal.
+- [ ] Un botón de un panel anterior (`sonido_fila`, `sonido_menu`, `sonido_pagina_…`, `sonido_vol_…`, etc.) o un modal
+      `sonido_modal_*` responde en privado «Este panel es antiguo. Abre /sonidos de nuevo.» y nunca «la interacción ha fallado».
+- [ ] `sonido_play_<id>` de un panel anterior suena con las reglas del panel nuevo (roles, silencio, mezcla y XP); si el
+      sonido ya no existe avisa en privado.
+- [ ] Al reiniciar el bot, el panel anterior del canal registrado en `sonido_paneles` desaparece, no se publica nada nuevo y un
+      segundo reinicio no falla ni cambia nada.

@@ -2,6 +2,8 @@
 const presencia = require("../src/systems/presencia");
 const conectar = require("../src/commands/voz/conectar");
 const sonidosCmd = require("../src/commands/voz/sonidos");
+const registro = require("../src/panelSonidos/registro");
+const { FLAG_V2 } = require("../src/panelSonidos/v2");
 
 const boton = (customId) => ({ customId, guildId: "g", reply: jest.fn(async () => {}), update: jest.fn(async () => {}) });
 const ids = (payload) => payload.components[0].components.map((b) => b.data.custom_id);
@@ -41,13 +43,18 @@ test("una guardia no se toca", async () => {
     expect(desconectar).not.toHaveBeenCalled();
 });
 
-test("«🔊 Sonidos» publica el panel en el canal", async () => {
+test("«🔊 Sonidos» publica el panel nuevo en el canal y lo registra", async () => {
     const i = {
         customId: "sonido_publicar",
         guildId: "g",
         reply: jest.fn(async () => {}),
-        fetchReply: jest.fn(async () => ({ id: "m", channelId: "c" })),
+        fetchReply: jest.fn(async () => ({ id: "m", channelId: "c", flags: { has: () => false } })),
+        channel: { messages: { delete: jest.fn(async () => {}) } },
     };
-    await sonidosCmd.handleButton({}, i);
-    expect(i.reply.mock.calls[0][0].embeds[0].data.title).toBe("🔊 Sonidos");
+    await sonidosCmd.handleAntiguo({}, i);
+    const payload = i.reply.mock.calls[0][0];
+    expect(payload.flags).toBe(FLAG_V2);
+    expect(payload).not.toHaveProperty("content");
+    expect(payload).not.toHaveProperty("embeds");
+    expect(registro.delCanal("c")).toMatchObject({ guildId: "g", mensajeId: "m" });
 });

@@ -1,8 +1,6 @@
 const fs = require("fs");
 const { decir, MAX_FRASE } = require("../src/systems/sonidos/decir");
 const sonidos = require("../src/systems/sonidos");
-const sonidosCmd = require("../src/commands/voz/sonidos");
-const { modalDecir } = require("../src/paneles/sonidosExtras");
 
 const G = "guild-decir";
 
@@ -39,35 +37,5 @@ describe("decir una frase desde el panel (#753)", () => {
     test("en horario de silencio no suena", async () => {
         const r = await sonidos.reproducirArchivo(G, { id: "c" }, { sonidoId: "frase:u1", ruta: "x.wav" }, { silencio: { apagado: true } });
         expect(r.motivo).toMatch(/apagados/);
-    });
-
-    test("⚙️ Opciones ofrece decir una frase, y el formulario trae la voz del servidor marcada", () => {
-        const { pantallaOpciones } = require("../src/paneles/sonidosOpciones");
-        const botones = pantallaOpciones(G).components.flatMap((f) => f.components.map((b) => b.data.custom_id));
-        expect(botones).toContain("sonido_menu_decir");
-        const [texto, voz] = modalDecir("es-MX-JorgeNeural").toJSON().components;
-        expect(texto.component.max_length).toBe(MAX_FRASE);
-        expect(voz.component.options.find((o) => o.default).value).toBe("es-MX-JorgeNeural");
-    });
-
-    test("el formulario no deja mensaje si todo va bien, y avisa en privado si no", async () => {
-        const interaccion = () => ({
-            customId: "sonido_modal_decir",
-            guildId: G,
-            user: { id: "u1", username: "Ana" },
-            member: { voice: { channel: null } },
-            fields: { getTextInputValue: () => "hola", getStringSelectValues: () => ["es-ES-ElviraNeural"] },
-            deferUpdate: jest.fn(async () => {}),
-            followUp: jest.fn(async () => {}),
-        });
-        const modulo = require("../src/systems/sonidos/decir");
-        const espia = jest.spyOn(modulo, "decir").mockResolvedValueOnce({ ok: true });
-        const bien = interaccion();
-        await sonidosCmd.handleModal({}, bien);
-        expect(bien.followUp).not.toHaveBeenCalled();
-        espia.mockResolvedValueOnce({ ok: false, motivo: "Entra en un canal de voz." });
-        const mal = interaccion();
-        await sonidosCmd.handleModal({}, mal);
-        expect(mal.followUp).toHaveBeenCalledWith(expect.objectContaining({ content: "❌ Entra en un canal de voz." }));
     });
 });
