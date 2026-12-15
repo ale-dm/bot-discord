@@ -1228,3 +1228,12 @@ actualizar el `.env` de Portainer.
       «Tiempo total en canales de voz».
 - [ ] Si quien mira tiene horas en voz pero no está en el top 10, aparece «👤 Tu puesto: #N» al final con sus horas; si está en
       el top o no tiene horas, no se repite ni aparece.
+
+## T-64 Probar en Discord navegar por los logros de /perfil (#665)
+
+- [ ] En `/perfil` → 🏅 Logros, el filtro 🎯 A punto de conseguir muestra logros sin completar con algo de progreso de todas
+      las categorías, ordenados de más cerca a menos; no salen completados ni los que tienen progreso cero.
+- [ ] El botón 🔢 Ir a página abre un formulario; escribir un número de página (1 en adelante) lleva a esa página conservando
+      los secretos y el filtro. Un número 0 o texto que no sea número avisa en privado sin cambiar la pantalla.
+- [ ] El menú para reclamar mantiene 🎁 Reclamar todo como primera opción y cobra de una vez todos los pendientes.
+- [ ] La fila de botones de Logros no supera los 5 botones (con secretos, ir a página y los de Plex).
