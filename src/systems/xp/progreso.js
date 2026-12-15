@@ -187,6 +187,37 @@ function puestoVoz(guildId, userId) {
     return { puesto: delante + 1, voz_segundos: fila.voz_segundos };
 }
 
+/** 🎙️ Ranking de horas en voz del mes en curso (#695), por segundos de `xp_voz_diaria`. */
+function getTopVozMes(guildId, limit = 10, ahora = Date.now()) {
+    const dia = madridDateStr(new Date(ahora));
+    return db
+        .prepare(
+            `SELECT userId, SUM(segundos) AS voz_segundos FROM xp_voz_diaria
+             WHERE guildId = ? AND dia LIKE ? GROUP BY userId HAVING SUM(segundos) > 0
+             ORDER BY voz_segundos DESC, userId ASC LIMIT ?`,
+        )
+        .all(String(guildId), `${dia.slice(0, 7)}-%`, limit);
+}
+
+/** El puesto y los segundos en voz del mes en curso de alguien, o null si no tiene horas este mes (#695). */
+function puestoVozMes(guildId, userId, ahora = Date.now()) {
+    const dia = madridDateStr(new Date(ahora));
+    const mes = `${dia.slice(0, 7)}-%`;
+    const fila = db
+        .prepare("SELECT COALESCE(SUM(segundos), 0) AS voz_segundos FROM xp_voz_diaria WHERE guildId = ? AND userId = ? AND dia LIKE ?")
+        .get(String(guildId), String(userId), mes);
+    if (!fila || fila.voz_segundos <= 0) return null;
+    const delante = db
+        .prepare(
+            `SELECT COUNT(*) AS n FROM (
+                SELECT userId, SUM(segundos) AS s FROM xp_voz_diaria
+                WHERE guildId = ? AND dia LIKE ? GROUP BY userId HAVING SUM(segundos) > 0
+             ) WHERE s > ?`,
+        )
+        .get(String(guildId), mes, fila.voz_segundos).n;
+    return { puesto: delante + 1, voz_segundos: fila.voz_segundos };
+}
+
 /** 🔥 Ranking de rachas (#339): por mejor racha; cada fila lleva también la racha actual. */
 function getTopRachas(guildId, limit = 10) {
     ensureGuildDefaults(guildId);
@@ -267,6 +298,8 @@ module.exports = {
     puestoNivel,
     getTopVoz,
     puestoVoz,
+    getTopVozMes,
+    puestoVozMes,
     getTopRachas,
     puestoRacha,
     getLevelHistory,
