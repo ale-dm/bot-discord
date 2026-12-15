@@ -2,6 +2,18 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-15 (🔄 Panel nuevo: marcar en MyInstants el resultado que suena, #880)
+
+- **Resultado de MyInstants en azul mientras suena**: la vista guarda en memoria por mensaje los últimos resultados, página,
+  búsqueda y quién busca, y el repintado la reutiliza sin llamar a la API de MyInstants. El botón `snd_mi_p|<archivo>` pasa a
+  `Primary` cuando `mi:<archivo>` está en `sonando.marcados` (varios a la vez, todos marcados) y vuelve a `Secondary` al acabar.
+- **«Sonando ahora» en la cabecera**: dentro del texto de cabecera de MyInstants, con hasta 3 líneas, «y N más» y quién lo
+  lanzó, igual que el panel normal; se mantiene el acento naranja, los componentes (34 con 20 resultados) y la distribución.
+- **Repintado de MyInstants**: `repintado.actualizar` pinta también los paneles en modo `myinstants` con el mismo pintado
+  inmediato y agrupado de #873, leyendo la vista guardada justo antes de editar. No renueva el plazo de vuelta a los 3
+  minutos; volver, vencer, restaurar o sustituir el panel borra la vista guardada.
+- Sin migración nueva ni cambios en las etiquetas o filas de botones. `npm run check` en verde.
+
 ## 2026-12-15 (🔄 Panel nuevo: repintado inmediato, sin aviso de descarga y separadores, #873)
 
 - **Repintado inmediato y agrupado por servidor** en `src/panelSonidos/repintado.js`: el primer cambio pinta ya; los cambios
