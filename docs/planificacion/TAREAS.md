@@ -1100,7 +1100,7 @@ actualizar el `.env` de Portainer.
 - [ ] Pulsar un sonido, 🎲 Aleatorio y ⏹️ Parar respetan los roles, el horario de silencio y la regla de voz del clásico.
 - [ ] Al subir, renombrar o borrar un sonido el panel se repinta solo; al publicar `/sonidos2` otra vez en el canal se
       borra el anterior de `/sonidos2` y el panel clásico del canal sigue intacto.
-- [ ] ⚙️ Opciones contesta en privado «Llega en el siguiente PR.».
+- [ ] ⚙️ Opciones abre el menú privado V2 de Opciones (lo detallan T-59 y T-60).
 - [ ] Un botón de un mensaje antiguo que no sea el panel registrado responde en privado «Este panel es antiguo. Abre
       /sonidos2 de nuevo.».
 
@@ -1134,7 +1134,8 @@ actualizar el `.env` de Portainer.
 ## T-59 Probar en Discord ⚙️ Opciones del panel nuevo en V2 (#860)
 
 - [ ] ⚙️ Opciones en `/sonidos2` abre un mensaje privado V2 azul en móvil y escritorio, con Estado, Sonido, Panel, Tuyo y
-      Añadir separados; se ven 23 componentes con selector de categoría (21 sin categorías) y sin errores de Discord.
+      Añadir separados; se ven 27 componentes con selector de categoría (25 sin categorías), Tuyo en dos filas, y sin errores
+      de Discord.
 - [ ] El estado enseña el canal del bot o «no está conectado», la barra de volumen y el orden y categoría actuales; el
       volumen lo oye todo el servidor y lo avisa.
 - [ ] 🔉 -10 % y 🔊 +10 % cambian el volumen al momento y repintan el panel; con admin o en el canal del bot funcionan y
@@ -1150,3 +1151,28 @@ actualizar el `.env` de Portainer.
       privada con el audio adjunto visible; ▶ Soltar en el canal lo oye sin guardarlo ni dar XP, 💾 Guardar/📥 Proponer
       según permisos y ventaja `sin_aprobacion`, y Descartar actualiza el mensaje.
 - [ ] Un botón o modal de Opciones de otro servidor o con token caducado/ajeno avisa en privado sin tocar nada.
+
+## T-60 Probar en Discord Mi entrada, Favoritos y Escuchar en privado en el panel nuevo (#861)
+
+- [ ] En ⚙️ Opciones, Tuyo muestra dos filas: 🚪 Mi entrada · ⭐ Favoritos y 👂 Escuchar · 🏆 Más usados, con etiquetas cortas
+      que caben en móvil y escritorio; el menú sigue sin errores de componentes (27 con categorías, 25 sin).
+- [ ] 🚪 Mi entrada abre en el mismo mensaje privado V2 azul, dice el sonido actual (o «ninguno») y el texto de siempre, y
+      ofrece un selector con los sonidos que esa persona puede usar, de 25 en 25 si hay más. Elegir guarda, Quitar borra y
+      ↩️ Volver regresa al menú.
+- [ ] Un sonido con roles que no tienes no sale en el selector; si se fuerza uno sin permiso o ya borrado, no cambia la entrada.
+      Al entrar (o moverse) al canal de voz donde ya está el bot, suena el sonido elegido y no suena si lo quitas.
+- [ ] ⭐ Favoritos abre en el mismo mensaje privado V2 azul; sin favoritos avisa y deja ➕ Añadir; con 40 favoritos (y uno de
+      MyInstants) página de 15 en 15 en 27 componentes, con 📥 Llevar al panel solo si hay de MyInstants.
+- [ ] ➕ Añadir ofrece solo los sonidos usables que aún no tienes y respeta el tope de 40 (o la ventaja); 🗑️ Quitar deja elegir
+      los tuyos y quitar varios; ambos avisan con cuántos y vuelven a la lista. Un valor de otra persona no toca sus favoritos.
+- [ ] Pulsar un favorito del servidor suena con las reglas del panel (roles, silencio, «Sonando ahora» y XP); uno de MyInstants
+      suena con la lógica de MyInstants (una descarga por archivo, caché, sin aviso «Descargando…», «Sonando ahora» y XP).
+- [ ] 📥 Llevar al panel abre un selector con tus MyInstants, prepara el audio y enseña la vista previa V2 privada con el
+      adjunto visible; el audio se oye y los botones ▶ Soltar, Guardar/Proponer y Descartar funcionan. Si el favorito ya no
+      está o falla la preparación, avisa sin romper.
+- [ ] 👂 Escuchar abre el selector de 25 en 25; al elegir un sonido **el audio se oye en el propio mensaje privado en móvil y
+      escritorio**, sin sonar en ningún canal ni sumar en «Más usados»; al cambiar de sonido se sustituye el adjunto, y al
+      paginar o ↩️ Volver no quedan audios colgando (se limpia el adjunto anterior). Prueba también un sonido con acento
+      (por ejemplo «Bebé»): el texto lo conserva y el adjunto se llama `Bebe.mp3`.
+- [ ] Un id desconocido de estas pantallas o sin servidor responde en privado «Este panel es antiguo. Abre /sonidos2 de nuevo.»
+      sin romper nada; los botones públicos de `/sonidos` clásico siguen igual.
