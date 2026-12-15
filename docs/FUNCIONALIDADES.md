@@ -1234,7 +1234,7 @@ en el mismo mensaje privado, sin sonar en ningún canal ni contar en «Más usad
 **🔉 y 🔊 Volumen general** (#755): bajan o suben un 10 % todo lo que está sonando o vaya a sonar en ese servidor, entre el
 25 y el 200 %; el cambio se nota al momento y no cambia el volumen guardado de cada sonido. Solo lo cambian los admins o
 quien esté en el canal de voz del bot, con el mismo criterio que ⏹️ Parar (#831); si no, avisa en privado sin cambiarlo. Se
-recuerda por servidor mientras el bot siga arrancado.
+guarda por servidor y se conserva al reiniciar el bot.
 
 **🔎 MyInstants** cambia el panel público por los populares de España o una búsqueda: cada resultado es un botón que suena
 sin guardarse, con el volumen nivelado. El título dice la búsqueda y quién la hace (`🔎 MyInstants · «risa» · busca Ale`;

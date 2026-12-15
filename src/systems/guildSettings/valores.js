@@ -166,6 +166,7 @@ const nodoSonidos = (flat) => ({
     xp_autor: flat["sonidos.xp_autor"],
     directo_apagado: flat["sonidos.directo_apagado"],
     directo_roles: flat["sonidos.directo_roles"],
+    volumen_general: flat["sonidos.volumen_general"],
 });
 
 function nodoOtros(flat) {

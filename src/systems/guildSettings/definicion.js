@@ -126,6 +126,7 @@ const DEFAULT_FLAT = {
     "sonidos.xp_autor": 5,
     "sonidos.directo_apagado": false,
     "sonidos.directo_roles": "",
+    "sonidos.volumen_general": 100,
 
     "clasificacion.canal": "",
     "clasificacion.premio": 500,
@@ -264,6 +265,7 @@ const KEY_TYPES = {
     "sonidos.xp_autor": "number",
     "sonidos.directo_apagado": "boolean",
     "sonidos.directo_roles": "string",
+    "sonidos.volumen_general": "number",
 
     "clasificacion.canal": "string",
     "clasificacion.premio": "number",

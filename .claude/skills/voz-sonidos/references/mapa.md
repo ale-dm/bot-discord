@@ -23,7 +23,8 @@
 
 - `systems/presencia.js`: `actual(guildId)`, `esDePresencia(guildId, conexion)`, salida automática que espera a `ocupacion.esperaPendiente`.
 - `systems/ocupacion.js`: `registrar`, `ocupado`, `esperaPendiente` (`REINTENTO_CORTO_MS` 10 s, `REINTENTO_LARGO_MS` 5 min).
-- `systems/sonidos.js`: `listar`, alta y borrado (tabla `sonidos`), `reproducirArchivo`, `motivoNoSePuede`. `systems/sonidos/`: `reproduccion.js` (una conexión y un reproductor por servidor), `mezcla.js` y `fuente.js` (varios a la vez), `ajustes.js`, `silencio.js` (hora de Madrid), `eventos.js` y `entrada.js` (sonidos automáticos), `favoritos.js`, `propuestas.js`, `directo.js` e `importar.js` (YouTube y MyInstants), `decir.js` (TTS desde el panel), `panelesVivos.js`, `orden.js`, `usos.js`, `xp.js`.
+- `systems/sonidos.js`: `listar`, alta y borrado (tabla `sonidos`), `reproducirArchivo`, `motivoNoSePuede`. `systems/sonidos/`: `reproduccion.js` (una conexión y un reproductor por servidor), `mezcla.js` y `fuente.js` (varios a la vez), `ajustes.js`, `silencio.js` (hora de Madrid), `eventos.js` y `entrada.js` (sonidos automáticos), `favoritos.js`, `propuestas.js`, `directo.js` e `importar.js` (YouTube y MyInstants), `decir.js` (TTS desde el panel), `panelesVivos.js`, `sonando.js` (lo que suena y lo último, con evento `cambio`), `orden.js`, `usos.js`, `xp.js`.
+- `panelSonidos/`: base del panel nuevo en Components V2 (en construcción, #857): `registro.js` (tabla `panel_sonidos` propia) y `v2.js` (ayudantes puros de V2). No importa los paneles clásicos ni `panelesVivos`.
 - `systems/guardia.js`: la Guardia del Duende, una presencia sin temporizador que sobrevive a un reinicio (tabla `guardia_voz`).
 
 ## Panel admin
