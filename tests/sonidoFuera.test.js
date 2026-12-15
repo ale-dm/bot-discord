@@ -87,7 +87,7 @@ describe("el panel de MyInstants", () => {
         const p = ui.pantallaResultados("0||usados", resultados, "Populares");
         expect(p.components[0].components.map((b) => b.data.custom_id)).toEqual(["sonido_mi_p|bruh.mp3"]);
         expect(p.components.at(-1).components.map((b) => b.data.custom_id)).toEqual([
-            "sonido_fila|normal|0||usados",
+            "sonido_mi_volver|0||usados",
             "sonido_mi_buscar|0||usados",
             "sonido_mi_pop|0||usados",
             "sonido_mi_guardar",
@@ -99,7 +99,7 @@ describe("el panel de MyInstants", () => {
         const i = interaccion("sonido_mi_abrir|0||usados");
         await ui.manejar(i, { populares: async () => ({ ok: true, resultados }) });
         expect(i.deferUpdate).toHaveBeenCalled();
-        expect(i.editReply.mock.calls[0][0].embeds[0].data.title).toBe("🔎 MyInstants");
+        expect(i.editReply.mock.calls[0][0].embeds[0].data.title).toBe("🔎 MyInstants · «populares» · busca Ana");
         expect(i.reply).not.toHaveBeenCalled();
     });
 
@@ -138,7 +138,7 @@ describe("el panel de MyInstants", () => {
         expect(buscar).toHaveBeenCalledWith("a|b", 39);
         const pintado = i.editReply.mock.calls[0][0];
         expect(ids(pintado)).toContain("sonido_mi_pag|2|0||usados|a|b");
-        expect(ids(pintado)).toContain("sonido_fila|normal|0||usados");
+        expect(ids(pintado)).toContain("sonido_mi_volver|0||usados");
     });
 
     test("junta las páginas de MyInstants que hagan falta y para en el 404", async () => {

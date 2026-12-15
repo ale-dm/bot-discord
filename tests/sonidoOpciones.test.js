@@ -147,7 +147,7 @@ describe("orden, categoría y volumen", () => {
         const client = {};
         jest.spyOn(sonidoPaneles, "vistaDe").mockResolvedValue({ pagina: 0, categoria: "", orden: "nombre" });
         jest.spyOn(sonidoPaneles, "repintar").mockResolvedValue(false);
-        jest.spyOn(sonidoPaneles, "esMyInstants").mockResolvedValue(true);
+        jest.spyOn(sonidoPaneles, "esPanelMyInstants").mockResolvedValue(true);
         const i = interaccion(id, extra);
         await opciones.manejar(client, i);
         expect(menú(i).content).toMatch(/Alguien está buscando en MyInstants; prueba en un momento\./);

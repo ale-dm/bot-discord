@@ -5,7 +5,8 @@ const { EmbedBuilder, ButtonStyle, escapeMarkdown } = require("discord.js");
 const { createLogger } = require("../core/logger");
 
 const log = createLogger("Sonidos");
-const TITULOS = new Set(["🔊 Sonidos", "🔎 MyInstants"]);
+const TITULOS = ["🔊 Sonidos", "🔎 MyInstants"];
+const esPanel = (titulo) => TITULOS.some((t) => String(titulo ?? "").startsWith(t));
 const INTERVALO_MS = 1000;
 const CADUCA_MS = 14 * 60 * 1000; // una interacción deja de poder editar a los 15 minutos
 
@@ -73,7 +74,7 @@ function repintarTodos(guildId) {
 
 function apuntarPanel(interaction, guildId) {
     // 🎲 se pulsa desde un mensaje privado: ese no es un panel.
-    if (!TITULOS.has(interaction.message?.embeds?.[0]?.title)) return;
+    if (!esPanel(interaction.message?.embeds?.[0]?.title)) return;
     const panel = paneles.get(interaction.message.id) || { guildId, editado: 0, temporizador: null };
     Object.assign(panel, { interaction, visto: Date.now() });
     paneles.set(interaction.message.id, panel);

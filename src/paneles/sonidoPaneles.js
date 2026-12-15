@@ -10,6 +10,7 @@ const log = createLogger("Sonidos");
 const ESPERA_MS = 1000; // varios cambios seguidos (una tanda de subidas) se pintan una vez
 const DESAPARECIDO = new Set([10003, 10008]); // canal o mensaje que ya no existen
 const TITULO_MYINSTANTS = "🔎 MyInstants";
+const esMyInstants = (titulo) => String(titulo ?? "").startsWith(TITULO_MYINSTANTS);
 
 const pendientes = new Map(); // guildId -> temporizador
 
@@ -34,15 +35,15 @@ async function vistaDe(client, canalId) {
 }
 
 /** Si el panel registrado está enseñando MyInstants, no se pisa: quien busca manda hasta que vuelva solo (#830). */
-async function esMyInstants(client, canalId) {
+async function esPanelMyInstants(client, canalId) {
     const mensaje = await mensajeDe(client, canalId);
-    return mensaje?.embeds?.[0]?.title === TITULO_MYINSTANTS;
+    return esMyInstants(mensaje?.embeds?.[0]?.title);
 }
 
 /** Repinta el panel registrado de un canal con la vista pedida. @returns {Promise<boolean>} si se pudo pintar */
 async function repintar(client, guildId, canalId, { pagina = 0, categoria = "", orden = "nombre" } = {}) {
     const mensaje = await mensajeDe(client, canalId);
-    if (!mensaje || mensaje.embeds?.[0]?.title === TITULO_MYINSTANTS) return false;
+    if (!mensaje || esMyInstants(mensaje.embeds?.[0]?.title)) return false;
     try {
         await mensaje.edit(pantallaSonidos(guildId, pagina, { categoria, orden }));
         return true;
@@ -72,7 +73,7 @@ async function actualizar(client, guildId) {
             const canal = await client.channels.fetch(canalId);
             const mensaje = await canal.messages.fetch(mensajeId);
             // Si está enseñando MyInstants no se toca: ↩️ Volver ya lo pintará al día.
-            if (mensaje.embeds?.[0]?.title === TITULO_MYINSTANTS) continue;
+            if (esMyInstants(mensaje.embeds?.[0]?.title)) continue;
             const { pagina, ...vista } = leerVista(mensaje.components);
             await mensaje.edit(pantallaSonidos(guildId, pagina, vista));
         } catch (e) {
@@ -82,8 +83,25 @@ async function actualizar(client, guildId) {
     }
 }
 
+/** Al arrancar, un panel que se quedó en MyInstants vuelve al normal con la vista de sus botones (#830). */
+async function restaurarMyInstants(client) {
+    for (const { canalId, guildId, mensajeId } of registro.todos()) {
+        try {
+            const canal = await client.channels.fetch(canalId);
+            const mensaje = await canal.messages.fetch(mensajeId);
+            if (!esMyInstants(mensaje.embeds?.[0]?.title)) continue;
+            const { pagina, ...vista } = leerVista(mensaje.components);
+            await mensaje.edit(pantallaSonidos(guildId, pagina, vista));
+        } catch (e) {
+            if (DESAPARECIDO.has(e.code)) registro.olvidar(canalId);
+            else log.debug(`No pude restaurar el panel de ${canalId}: ${e.message}`);
+        }
+    }
+}
+
 /** Se llama al arrancar: desde entonces los cambios en los sonidos repintan los paneles. */
 function conectar(client) {
+    restaurarMyInstants(client).catch((e) => log.warn(`No pude restaurar los paneles de MyInstants: ${e.message}`));
     cambios.on("cambio", (guildId) => {
         if (pendientes.has(guildId)) return;
         const temporizador = setTimeout(() => {
@@ -95,4 +113,4 @@ function conectar(client) {
     });
 }
 
-module.exports = { publicado, actualizar, vistaDe, repintar, esMyInstants, conectar };
+module.exports = { publicado, actualizar, vistaDe, repintar, esPanelMyInstants, restaurarMyInstants, conectar };

@@ -2,6 +2,14 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-15 (🔎 MyInstants en la fila principal y vuelta automática, #830)
+
+- **🔎 MyInstants** sigue sustituyendo el panel público: el título dice la búsqueda y quién busca (`🔎 MyInstants · «risa» · busca Ale`) o «populares», con escapeMarkdown y recorte de 256 caracteres.
+- Sin pulsaciones durante **3 minutos**, el panel vuelve solo al normal con la página, categoría y orden de antes. Cada pulsación reinicia el temporizador y **↩️ Volver** lo cancela. Los paneles antiguos con `sonido_fila|normal|…` siguen funcionando.
+- Al pulsar un resultado se responde al momento con **⏳ Descargando…**, y el aviso se borra cuando el sonido empieza. La descarga es única por servidor+archivo: otra persona que pulse el mismo ve «Ya se está descargando».
+- Al arrancar, `sonidoPaneles.conectar` restaura los paneles registrados que se quedaron en modo MyInstants. El guard de `repintar()` y el repintado por cambios de sonidos siguen sin pisarlo mientras dura.
+- Sin migración ni variables nuevas. `npm run check` en verde.
+
 ## 2026-12-15 (⚙️ Opciones de sonidos como menú privado definitivo, #829)
 
 - **⚙️ Opciones** se abre en un mensaje privado y se actualiza en su sitio, sin cambiar el panel público. Tres bloques:

@@ -71,7 +71,7 @@ describe("un panel de sonidos por canal (#766)", () => {
         const client = { channels: { fetch: async () => ({ messages: { fetch: async () => mensaje } }) } };
         registro.sustituir(G, "c1", "m1");
         expect(await sonidoPaneles.repintar(client, G, "c1", { pagina: 1, orden: "fecha" })).toBe(false);
-        expect(await sonidoPaneles.esMyInstants(client, "c1")).toBe(true);
+        expect(await sonidoPaneles.esPanelMyInstants(client, "c1")).toBe(true);
         expect(mensaje.edit).not.toHaveBeenCalled();
     });
 
@@ -102,6 +102,7 @@ describe("un panel de sonidos por canal (#766)", () => {
         sonidoPaneles.conectar({ channels: { fetch } });
         for (let i = 0; i < 3; i++) cambios.emit("cambio", G);
         await jest.advanceTimersByTimeAsync(1000);
-        expect(fetch).toHaveBeenCalledTimes(1);
+        // Una lectura al arrancar para restaurar y otra al vencer el agrupado de cambios.
+        expect(fetch).toHaveBeenCalledTimes(2);
     });
 });
