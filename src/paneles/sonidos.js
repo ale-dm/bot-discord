@@ -1,6 +1,6 @@
-// 🔊 El panel de sonidos (/sonidos): un botón por sonido (de 20 en 20, o de 15 en 15 si hay categorías), un menú de categorías
-// (#325) y una fila de controles, la única que cambia (#766): la normal, la de ⚙️ Opciones o la de ➕ Otros sonidos. La vista
-// (página, categoría y orden) viaja en los customId, así que el panel no guarda estado.
+// 🔊 El panel de sonidos (/sonidos): un botón por sonido (de 15 en 15, o de 10 en 10 si hay categorías), un menú de categorías
+// (#325) y la zona de controles, la única que cambia (#766): la normal, la de ⚙️ Opciones (dos filas desde #755 y #757) o ➕ Otros
+// sonidos. La vista (página, categoría y orden) viaja en los customId, así que el panel no guarda estado.
 const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder } = require("discord.js");
 const sonidos = require("../systems/sonidos");
 const ajustes = require("../systems/sonidos/ajustes");
@@ -8,8 +8,8 @@ const orden = require("../systems/sonidos/orden");
 const ultimo = require("./sonidoUltimo");
 const { trozos } = require("./filas");
 
-const POR_PAGINA = 20;
-const POR_PAGINA_CON_CATEGORIAS = 15; // una fila menos de sonidos, para el menú de categorías
+const POR_PAGINA = 15; // tres filas de sonidos y una de controles (dos si es ⚙️ Opciones)
+const POR_PAGINA_CON_CATEGORIAS = 10; // dos filas de sonidos, el menú de categorías y las de controles
 const TODAS = "*";
 const NUEVO_MS = 36 * 60 * 60 * 1000;
 
@@ -68,14 +68,22 @@ function filaNormal(filtro, p, paginas) {
 
 const volver = (filtro, p) => boton(`sonido_fila|normal|${estado(filtro, p)}`, "↩️ Volver", ButtonStyle.Primary);
 
+/** ⚙️ Opciones ocupa dos filas para que quepan todas sin pasar de las 5 filas de Discord (#755 y #757). */
 function filaOpciones(filtro, p) {
     const siguiente = ORDENES[filtro.orden].siguiente;
     return [
-        volver(filtro, p),
-        boton("sonido_entrada", "🚪 Mi entrada"),
-        boton(`sonido_ranking|${estado(filtro, p)}`, "🏆 Más usados"),
-        boton(`sonido_orden|${siguiente}|${filtro.categoria}`, ORDENES[siguiente].boton),
-        boton("sonido_fav_abrir", "⭐ Mis favoritos"),
+        [
+            volver(filtro, p),
+            boton("sonido_entrada", "🚪 Mi entrada"),
+            boton(`sonido_ranking|${estado(filtro, p)}`, "🏆 Más usados"),
+            boton("sonido_oir", "👂 Escuchar en privado"),
+            boton("sonido_fav_abrir", "⭐ Mis favoritos"),
+        ],
+        [
+            boton(`sonido_orden|${siguiente}|${filtro.categoria}`, ORDENES[siguiente].boton),
+            boton("sonido_vol_bajar", "🔉 -10 %"),
+            boton("sonido_vol_subir", "🔊 +10 %"),
+        ],
     ];
 }
 
@@ -87,13 +95,13 @@ const filaOtros = (filtro, p) => [
     boton("sonido_proponer", "📁 Proponer archivo"),
 ];
 
-/** La fila de controles que toca. Sin ningún sonido en el servidor solo quedan los «otros sonidos», para añadir. */
+/** Las filas de controles que tocan. Sin ningún sonido en el servidor solo quedan los «otros sonidos», para añadir. */
 function filaControles(filtro, p, paginas, { fila, haySonidos }) {
-    let botones;
-    if (fila === "otros") botones = filaOtros(filtro, p);
-    else if (!haySonidos) botones = [boton(`sonido_fila|otros|${estado(filtro, p)}`, "➕ Otros sonidos", ButtonStyle.Primary)];
-    else botones = fila === "opciones" ? filaOpciones(filtro, p) : filaNormal(filtro, p, paginas);
-    return new ActionRowBuilder().addComponents(...botones);
+    let grupos;
+    if (fila === "otros") grupos = [filaOtros(filtro, p)];
+    else if (!haySonidos) grupos = [[boton(`sonido_fila|otros|${estado(filtro, p)}`, "➕ Otros sonidos", ButtonStyle.Primary)]];
+    else grupos = fila === "opciones" ? filaOpciones(filtro, p) : [filaNormal(filtro, p, paginas)];
+    return grupos.map((botones) => new ActionRowBuilder().addComponents(...botones));
 }
 
 /** La vista de un panel ya publicado, leída de sus botones: { pagina, categoria, orden, fila }. */
@@ -155,7 +163,7 @@ function pantallaSonidos(guildId, pagina = 0, filtro = {}) {
     );
     const filas = trozos(botones).map((grupo) => new ActionRowBuilder().addComponents(...grupo));
     if (hayCategorias) filas.unshift(menuCategorias(guildId, f));
-    filas.push(filaControles(f, p, paginas, { fila: filtro.fila, haySonidos: Boolean(lista.length || f.categoria) }));
+    filas.push(...filaControles(f, p, paginas, { fila: filtro.fila, haySonidos: Boolean(lista.length || f.categoria) }));
     return { content: "", embeds: [embed], components: filas };
 }
 

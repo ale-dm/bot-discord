@@ -1204,21 +1204,28 @@ cine sí se publican en el canal, para que la gente se apunte).
 toque en un canal de voz: si el bot **ya está en un canal** (con `/conectar`), suena ahí; si no, **entra al canal de quien
 pulsa, lo toca y se sale**. No entra si hay una conversación de voz con el Duende en marcha. **Varios sonidos suenan a la
 vez** (hasta 5; el sexto quita el más antiguo), sin cola ni espera entre pulsaciones, como en el panel de Discord. Pulsar uno
-que ya suena **lo empieza de cero**. De 20 en 20 por página (15 si hay categorías), sin tope de sonidos.
+que ya suena **lo empieza de cero**. De 15 en 15 por página (10 si hay categorías), sin tope de sonidos.
 Los subidos en las últimas 36 horas llevan **🆕**. Por defecto los **más usados van primero**; ese orden se recalcula una vez por semana y lo subido entretanto va al final. El sonido suena **entero** (hasta 4 minutos
 como tope, por si el reproductor se atasca). Si suena bien, el bot **no contesta nada**: solo hay mensaje, privado, si no se
 puede tocar. Mientras suena, **su botón se pone azul** y el panel enseña **Sonando ahora** con quién lo puso; al acabar queda
 como **Último** (se editan los paneles pulsados, como mucho una vez por segundo).
 
-Debajo de los sonidos hay un menú de **categorías** (si las hay) y una fila de controles, la única que cambia: **⚙️ Opciones**,
+Debajo de los sonidos hay un menú de **categorías** (si las hay) y una zona de controles, la única que cambia: **⚙️ Opciones**,
 **➕ Otros sonidos**, **⏹️ Parar**, la **página** (un solo botón, «1/2 ▸», que va rotando) y **🎲 Aleatorio**.
 
-- **⚙️ Opciones** cambia esa fila por **↩️ Volver**, **🚪 Mi entrada** (en privado), **🏆 Más usados** (sale en el panel, con quién pone más cada uno, quién más lanza y tu top) y el
-  botón de **orden**, que va en ciclo (fecha, uso, nombre) y dice a cuál pasa; el pie dice cuál está puesto.
+- **⚙️ Opciones** cambia esa zona por dos filas: **↩️ Volver**, **🚪 Mi entrada** (en privado), **🏆 Más usados** (sale en el panel, con quién pone más cada uno, quién más lanza y tu top), **👂 Escuchar en privado**, **⭐ Mis favoritos**, el
+  botón de **orden**, que va en ciclo (fecha, uso, nombre) y dice a cuál pasa (el pie dice cuál está puesto), **🔉 -10 %** y **🔊 +10 %**.
 - **➕ Otros sonidos** la cambia por **↩️ Volver**, **🗣️ Decir** (una frase de hasta 200 caracteres con la voz que elijas,
   que suena junto a los sonidos; una frase nueva tuya sustituye a la anterior), **📺 YouTube** (enlace, desde, hasta y nombre;
   como mucho 20 s, nivelado), **🔎 MyInstants** y **📁 Proponer archivo**. En YouTube se escucha en privado y se puede
   **▶ soltar en el canal** sin guardarlo, guardarlo (admins) o proponerlo.
+
+**👂 Escuchar en privado** (#757): abre en privado la lista de sonidos que puedes usar; al elegir uno llega su audio adjunto
+en el mismo mensaje privado, sin sonar en ningún canal ni contar en «Más usados» ni en la XP.
+
+**🔉 y 🔊 Volumen general** (#755): bajan o suben un 10 % todo lo que está sonando o vaya a sonar en ese servidor, entre el
+25 y el 200 %; el cambio se nota al momento y no cambia el volumen guardado de cada sonido. Se recuerda por servidor mientras
+el bot siga arrancado.
 
 **🔎 MyInstants** cambia el panel por los populares de España o una búsqueda: cada resultado es un botón que suena sin
 guardarse, con el volumen nivelado. Si hay más de 20, salen 19 y el último botón pasa de página. **⭐ Guardar último** lo apunta en tus favoritos (hasta 20, solo el enlace).
@@ -1244,7 +1251,7 @@ al día). Las cifras de XP se cambian en `/paneladmin` → 🔊 Sonidos → ✨ 
 
 El panel es público: lo que cambia uno lo ven todos. Hay **un panel por canal** (al lanzar `/sonidos` se borra el anterior) y
 se **actualiza solo** cuando se sube, renombra o borra un sonido, o cambian su categoría o sus roles.
-⏹️ corta todo lo que suena; lo pueden usar los admins y quien esté en el canal de voz del bot. No corta un `/tts`
+⏹️ Parar corta todo lo que suena; lo pueden usar los admins y quien esté en el canal de voz del bot. No corta un `/tts`
 ni una conversación. Un sonido con 🔒 solo lo pueden usar los roles que le puso el
 admin. En el **horario de silencio** (o con los sonidos apagados) no suena nada y se avisa.
 

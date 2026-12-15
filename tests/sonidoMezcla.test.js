@@ -25,6 +25,17 @@ describe("mezcla de sonidos (#743)", () => {
         expect(m.siguienteTrama().readInt16LE(0)).toBe(1300);
     });
 
+    test("el volumen general multiplica a todas las voces y se cambia en vivo (#755)", () => {
+        const m = nueva();
+        m.anadir(voz(fuente(1000, 3)));
+        m.fijarVolumenGeneral(0.5);
+        expect(m.siguienteTrama().readInt16LE(0)).toBe(500);
+        m.fijarVolumenGeneral(2);
+        expect(m.siguienteTrama().readInt16LE(0)).toBe(2000);
+        m.fijarVolumenGeneral(NaN);
+        expect(m.volumenGeneral).toBe(1);
+    });
+
     test("la suma se recorta a 16 bits, sin dar la vuelta", () => {
         const m = nueva();
         m.anadir(voz(fuente(30000, 2)));

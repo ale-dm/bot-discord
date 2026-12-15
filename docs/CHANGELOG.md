@@ -2,6 +2,18 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-14 (🔊 Opciones de sonidos: escuchar en privado y volumen general, #755, #757)
+
+- **👂 Escuchar en privado** (#757): eliges un sonido en ⚙️ Opciones y recibes su audio adjunto en privado, sin sonar en ningún
+  canal ni contar como uso; solo salen los sonidos que puedes usar.
+- **🔉 y 🔊 Volumen general** (#755): suben o bajan un 10 % todo lo que suena o vaya a sonar en el servidor, entre el 25 y el
+  200 %; se aplica al momento a la mezcla abierta y no toca el volumen guardado de cada sonido. Se recuerda por servidor
+  mientras el bot siga arrancado.
+- ⚙️ Opciones ocupa dos filas; el panel pasa a 15 sonidos por página (10 con categorías) para no superar las 5 filas de Discord.
+  Es provisional: el rediseño del panel (#828) lo devuelve a 20 y pasa Opciones a un menú privado (#829).
+- Descartado: «Parar los míos» (#756).
+- Sin migración ni variables nuevas. `npm run check` en verde.
+
 ## 2026-12-14 (docs: revisión de instrucciones y skills)
 
 - **🧹 Correcciones**: despliegue por Portainer, notas de release, documentos obligatorios, skills de IA (OpenCode), voz (mezcla),

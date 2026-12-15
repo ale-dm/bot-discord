@@ -1,6 +1,10 @@
-// 🔊 Lo de cada persona en /sonidos: la elección del sonido de entrada (#636) y los formularios de proponer (#637) y decir (#753).
+// 🔊 Lo de cada persona en /sonidos: la elección del sonido de entrada (#636), escuchar en privado (#757) y los formularios
+// de proponer (#637) y decir (#753).
+const fs = require("fs");
+const path = require("path");
 const {
     ActionRowBuilder,
+    AttachmentBuilder,
     ButtonBuilder,
     ButtonStyle,
     StringSelectMenuBuilder,
@@ -44,6 +48,34 @@ function pantallaEntrada(guildId, miembro, pagina = 0) {
     return { content, components };
 }
 
+/** El menú para escuchar un sonido en privado (#757), solo con los que esa persona puede usar. */
+function pantallaEscuchar(guildId, miembro, pagina = 0) {
+    const usables = sonidos.listar(guildId).filter((s) => ajustes.puedeUsar(s.id, miembro).ok);
+    const content = "👂 **Escuchar en privado**: elige un sonido y te llega aquí mismo; no suena en ningún canal ni cuenta como uso.";
+    if (!usables.length) return { content: `${content}\n\nTodavía no hay sonidos para escuchar.`, components: [] };
+    const pag = paginaDeLista(usables, pagina);
+    const menu = new StringSelectMenuBuilder()
+        .setCustomId("sonido_oir_select")
+        .setPlaceholder("Elige un sonido")
+        .addOptions(pag.items.map((s) => ({ label: s.nombre.slice(0, 100), value: String(s.id) })));
+    const components = [new ActionRowBuilder().addComponents(menu)];
+    const paginas = filaPaginas("sonido_oir_p_", pag);
+    if (paginas) components.push(paginas);
+    return { content, components };
+}
+
+/** El audio adjunto de un sonido para el mensaje privado (#757), o null si no se puede leer el archivo. */
+function vistaEscuchar(sonido) {
+    try {
+        const datos = fs.readFileSync(sonidos.rutaDe(sonido));
+        const ext = path.extname(sonido.archivo) || ".mp3";
+        const nombre = `${sonido.nombre.replace(/[^\p{L}\p{N}]+/gu, "-") || "sonido"}${ext}`;
+        return { content: `👂 **${sonido.nombre}**`, files: [new AttachmentBuilder(datos, { name: nombre })], components: [] };
+    } catch {
+        return null;
+    }
+}
+
 /** El formulario de «Decir» (#753): la frase y la voz, con la del servidor marcada. `estado` es la vista del panel. */
 function modalDecir(vozActual, estado = "", maximo = MAX_FRASE) {
     const actual = vozEdge(vozActual);
@@ -80,4 +112,4 @@ function modalProponer() {
         );
 }
 
-module.exports = { pantallaEntrada, modalProponer, modalDecir };
+module.exports = { pantallaEntrada, pantallaEscuchar, vistaEscuchar, modalProponer, modalDecir };
