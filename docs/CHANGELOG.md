@@ -2,6 +2,18 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-15 (🔊 Panel público nuevo en V2 y /sonidos2, #858)
+
+- Nuevo panel público en Components V2 bajo el comando provisional `/sonidos2`, solo para admins: contenedor azul (verde
+  mientras suena algo), cabecera con canal y volumen, «Sonando ahora»/«Último» con hasta 3 sonidos y «y N más», selector de
+  categoría, 20 sonidos por página en 4 filas de 5 con 🆕/🔒/🔊 y el que suena en azul, pie con página y total, y fila fija
+  `N/M ▸` · 🎲 Aleatorio · ⏹️ Parar · 🔎 MyInstants · ⚙️ Opciones.
+- Pulsar un sonido, 🎲 y ⏹️ aplican las mismas reglas que el clásico (roles, silencio, permisos de voz y XP); página y
+  categoría se guardan en `panel_sonidos`. La vista se lee del registro y una categoría que ya no existe vuelve a «Todas».
+- Se repinta solo (debounce de 1 s por servidor) al cambiar lo que suena o los sonidos, sin tocar los paneles clásicos ni
+  los que estén en modo MyInstants; publicar un panel borra el anterior de `/sonidos2` en ese canal.
+- 🔎 MyInstants y ⚙️ Opciones responden en privado «Llega en el siguiente PR.». Sin migración nueva. `npm run check` en verde.
+
 ## 2026-12-15 (🔊 Base del panel de sonidos nuevo y volumen general guardado, #857)
 
 - **«Sonando ahora» como dato**: nuevo `src/systems/sonidos/sonando.js`, sin `discord.js`, con `anunciar`, `ahora`,

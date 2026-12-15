@@ -1087,3 +1087,19 @@ actualizar el `.env` de Portainer.
 - [ ] Reinicia el bot y vuelve a abrir `/sonidos` → ⚙️ Opciones: el volumen sigue en el 120 % y los sonidos suenan igual
       de fuerte que antes de reiniciar.
 - [ ] Los topes de 25 % y 200 % y la regla de #831 (solo admins o quien esté en el canal de voz del bot) siguen igual.
+
+## T-57 Probar en Discord /sonidos2 en móvil y escritorio (#858)
+
+- [ ] `/sonidos2` no lo ve ni lo ejecuta quien no es admin; un admin recibe el panel y Discord acepta el mensaje con 38
+      componentes (en móvil y en escritorio).
+- [ ] El borde es azul y pasa a verde mientras suena un sonido; el botón del que suena sale en azul y vuelve a gris al
+      acabar. «Sonando ahora»/«Último» dice quién lo lanzó; con más de 3 sonando se ven 3 y «y N más».
+- [ ] El selector de categoría solo aparece si hay categorías, filtra y vuelve a la página 1; «Todas» y «Sin categoría»
+      funcionan; si se borra la categoría elegida, el panel vuelve a «Todas» sin romperse.
+- [ ] Con más de 20 sonidos sale `1/2 ▸` y pagina correctamente; los de menos de 36 h llevan 🆕 y los de roles 🔒.
+- [ ] Pulsar un sonido, 🎲 Aleatorio y ⏹️ Parar respetan los roles, el horario de silencio y la regla de voz del clásico.
+- [ ] Al subir, renombrar o borrar un sonido el panel se repinta solo; al publicar `/sonidos2` otra vez en el canal se
+      borra el anterior de `/sonidos2` y el panel clásico del canal sigue intacto.
+- [ ] 🔎 MyInstants y ⚙️ Opciones contestan en privado «Llega en el siguiente PR.».
+- [ ] Un botón de un mensaje antiguo que no sea el panel registrado responde en privado «Este panel es antiguo. Abre
+      /sonidos2 de nuevo.».
