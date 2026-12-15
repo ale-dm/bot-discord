@@ -11,7 +11,7 @@ const ESPERA_MS = 1000;
 const DESAPARECIDO = new Set([10003, 10008]);
 
 let cliente = null;
-const pendientes = new Map(); // guildId -> temporizador
+const estados = new Map(); // guildId -> { editado, temporizador }
 
 /** Repinta un panel registrado con su vista guardada. @returns {Promise<boolean>} */
 async function pintarFila(client, guildId, fila) {
@@ -41,16 +41,37 @@ async function repintarCanal(client, guildId, canalId) {
     return pintarFila(client, guildId, registro.delCanal(canalId));
 }
 
+function lanzar(id) {
+    const estado = estados.get(id);
+    if (!estado || !cliente) return;
+    estado.editado = Date.now();
+    actualizar(cliente, id).catch((e) => log.warn(`No pude actualizar los paneles nuevos de ${id}: ${e.message}`));
+}
+
+/** Primero pinta ya; las ráfagas dentro del segundo siguiente se agrupan en un único pintado final. */
 function programar(guildId) {
     if (!cliente) return;
     const id = String(guildId);
-    if (pendientes.has(id)) return;
-    const temporizador = setTimeout(() => {
-        pendientes.delete(id);
-        actualizar(cliente, id).catch((e) => log.warn(`No pude actualizar los paneles nuevos de ${id}: ${e.message}`));
-    }, ESPERA_MS);
-    temporizador.unref?.();
-    pendientes.set(id, temporizador);
+    let estado = estados.get(id);
+    if (!estado) {
+        estado = { editado: -Infinity, temporizador: null };
+        estados.set(id, estado);
+    }
+    const espera = estado.editado + ESPERA_MS - Date.now();
+    if (espera <= 0) {
+        if (estado.temporizador) {
+            clearTimeout(estado.temporizador);
+            estado.temporizador = null;
+        }
+        lanzar(id);
+        return;
+    }
+    if (estado.temporizador) return;
+    estado.temporizador = setTimeout(() => {
+        estado.temporizador = null;
+        lanzar(id);
+    }, espera);
+    estado.temporizador.unref?.();
 }
 
 const alCambiar = (guildId) => programar(guildId);
@@ -82,8 +103,10 @@ async function publicado(interaction) {
 
 /** Solo para tests. */
 function _reiniciar() {
-    for (const temporizador of pendientes.values()) clearTimeout(temporizador);
-    pendientes.clear();
+    for (const estado of estados.values()) {
+        if (estado.temporizador) clearTimeout(estado.temporizador);
+    }
+    estados.clear();
     cliente = null;
 }
 

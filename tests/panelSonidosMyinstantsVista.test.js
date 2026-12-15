@@ -27,6 +27,7 @@ describe("vista de MyInstants (#859)", () => {
         expect(json(p).components[0]).toMatchObject({ type: 17, accent_color: COLOR_NARANJA });
         expect(textos(p)[0].split("\n")[0]).toBe("🔎 MyInstants · «risa» · busca Ale");
         expect(textos(p)[0]).toContain("Pulsa uno y suena en el canal. No se guarda nada salvo que pulses ⭐.");
+        expect(hijos(p).map((c) => c.type)).toEqual([10, 14, 1, 1, 1, 1, 14, 1]);
         expect(filas(p)).toHaveLength(5);
         expect(
             filas(p)
@@ -64,12 +65,14 @@ describe("vista de MyInstants (#859)", () => {
         expect(todosLosBotones(segunda).find((b) => b.custom_id === "snd_mi_pag|0").label).toBe("Página 2 ▸");
     });
 
-    test("sin resultados lo dice y deja los controles", () => {
+    test("sin resultados lo dice, lleva un solo separador y deja los controles", () => {
         const p = pantallaResultados([], { consulta: "nada", quien: "Ana" });
         expect(textos(p)[0]).toContain("🔎 MyInstants · «nada» · busca Ana");
         expect(textos(p)[0]).toContain("No hay ningún sonido. Prueba con 🔎 Buscar.");
+        expect(hijos(p).map((c) => c.type)).toEqual([10, 14, 1]);
         expect(filas(p)).toHaveLength(1);
         expect(ids(p)).toEqual(["snd_mi_volver", "snd_mi_buscar", "snd_mi_pop", "snd_mi_guardar", "snd_parar"]);
+        expect(contarLimites(p).componentes).toBe(9);
     });
 
     test("el título escapa markdown, quita menciones y recorta a 256", () => {
@@ -100,11 +103,11 @@ describe("vista de MyInstants (#859)", () => {
         expect(boton.label.endsWith("…")).toBe(true);
     });
 
-    test("peor caso: 20 resultados ocupan exactamente 32 componentes y caben en 4.000 caracteres", () => {
+    test("peor caso: 20 resultados ocupan exactamente 34 componentes y caben en 4.000 caracteres", () => {
         const largos = Array.from({ length: 20 }, (_, i) => ({ nombre: `${i} ${"x".repeat(100)}`, archivo: `archivo-${i}.mp3` }));
         const p = pantallaResultados(largos, { consulta: "a".repeat(40), quien: "b".repeat(100) });
         const cuenta = contarLimites(p);
-        expect(cuenta.componentes).toBe(32);
+        expect(cuenta.componentes).toBe(34);
         expect(cuenta.componentes).toBeLessThanOrEqual(40);
         expect(cuenta.caracteres).toBeLessThanOrEqual(4000);
         expect(cuenta.caracteresEtiquetas).toBeLessThanOrEqual(4000);
