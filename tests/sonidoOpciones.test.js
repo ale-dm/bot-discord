@@ -156,12 +156,13 @@ describe("orden, categoría y volumen", () => {
 
     test("el volumen se redibuja dentro del menú", async () => {
         jest.spyOn(sonidoPaneles, "vistaDe").mockResolvedValue({ pagina: 0, categoria: "", orden: "nombre" });
-        const subir = interaccion("sonido_menu_vol_subir");
+        const admin = { has: (p) => p === "Administrator" };
+        const subir = interaccion("sonido_menu_vol_subir", { memberPermissions: admin });
         await opciones.manejar({}, subir);
         expect(sonidos.volumenGeneral(G)).toBeCloseTo(1.1);
         expect(menú(subir).content).toMatch(/Volumen: \*\*110 %\*\*/);
         expect(subir.reply).not.toHaveBeenCalled();
-        const bajar = interaccion("sonido_menu_vol_bajar");
+        const bajar = interaccion("sonido_menu_vol_bajar", { memberPermissions: admin });
         await opciones.manejar({}, bajar);
         expect(menú(bajar).content).toMatch(/Volumen: \*\*100 %\*\*/);
     });

@@ -315,11 +315,11 @@ describe("pulsar en /sonidos", () => {
         const id = nuevo("Suave");
         ajustes.fijarVolumen(G, id, "150");
         const cambiar = jest.spyOn(sonidos, "cambiarVolumenGeneral").mockReturnValueOnce(1.1).mockReturnValueOnce(1);
-        const subir = interaccion("sonido_vol_subir");
+        const subir = interaccion("sonido_vol_subir", { admin: true });
         await sonidosCmd.handleButton({}, subir);
         expect(cambiar).toHaveBeenCalledWith(G, 0.1);
         expect(subir.reply.mock.calls[0][0].content).toMatch(/110 %/);
-        const bajar = interaccion("sonido_vol_bajar");
+        const bajar = interaccion("sonido_vol_bajar", { admin: true });
         await sonidosCmd.handleButton({}, bajar);
         expect(cambiar).toHaveBeenCalledWith(G, -0.1);
         expect(bajar.reply.mock.calls[0][0].content).toMatch(/100 %/);
