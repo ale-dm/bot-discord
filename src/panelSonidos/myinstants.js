@@ -22,9 +22,18 @@ const CABEN = 20;
 const POR_PAGINA = CABEN - 1;
 const timers = new Map(); // mensajeId -> temporizador de vuelta
 const enCurso = new Map(); // guildId|archivo -> dueño (Symbol): una sola descarga a la vez
+const vistas = new Map(); // mensajeId -> { resultados, pagina, consulta, quien } para repintar sin llamar a la API
 
 const hacenFalta = (pagina) => Math.max(CABEN, (Math.max(0, Math.trunc(Number(pagina) || 0)) + 1) * POR_PAGINA) + 1;
 const sinMenciones = (valor) => quitarMenciones(String(valor ?? ""));
+const textoLimpio = (valor) => escapeMarkdown(sinMenciones(valor));
+
+function textoEstado(activos) {
+    if (!activos?.length) return null;
+    const visibles = activos.slice(0, 3).map((s) => `**${textoLimpio(s.nombre)}** · ${textoLimpio(s.quien)}`);
+    if (activos.length > 3) visibles.push(`y ${activos.length - 3} más`);
+    return `**Sonando ahora**\n${visibles.join("\n")}`;
+}
 const nombreDe = (interaction) =>
     interaction.member?.displayName || interaction.user?.globalName || interaction.user?.username || "alguien";
 
@@ -35,12 +44,18 @@ function tituloDe(consulta, quien) {
     return recortar(`${TITULO} · «${busqueda}» · busca ${persona}`, MAX_TITULO);
 }
 
-function botonesResultados(resultados, pagina) {
+function botonesResultados(resultados, pagina, marcados = new Set()) {
     const paginado = resultados.length > CABEN;
     const paginas = paginado ? Math.ceil(resultados.length / POR_PAGINA) : 1;
     const p = paginado ? Math.min(Math.max(0, Math.trunc(Number(pagina) || 0)), paginas - 1) : 0;
     const visibles = paginado ? resultados.slice(p * POR_PAGINA, (p + 1) * POR_PAGINA) : resultados;
-    const botones = visibles.map((s) => boton(`snd_mi_p|${s.archivo}`, `🔊 ${sinMenciones(s.nombre)}`, ButtonStyle.Secondary));
+    const botones = visibles.map((s) =>
+        boton(
+            `snd_mi_p|${s.archivo}`,
+            `🔊 ${sinMenciones(s.nombre)}`,
+            marcados.has(`mi:${s.archivo}`) ? ButtonStyle.Primary : ButtonStyle.Secondary,
+        ),
+    );
     if (paginado) {
         const siguiente = resultados.length > (p + 1) * POR_PAGINA ? p + 1 : 0;
         botones.push(boton(`snd_mi_pag|${siguiente}`, `Página ${p + 1} ▸`, ButtonStyle.Primary));
@@ -51,11 +66,13 @@ function botonesResultados(resultados, pagina) {
 }
 
 /** La vista de resultados de MyInstants, con título, descripción, botones y controles. */
-function pantallaResultados(resultados, { pagina = 0, consulta = "", quien = "alguien" } = {}) {
+function pantallaResultados(resultados, { pagina = 0, consulta = "", quien = "alguien", marcados = new Set(), activos = [] } = {}) {
     const titulo = tituloDe(consulta, quien);
     const descripcion = resultados.length
         ? "Pulsa uno y suena en el canal. No se guarda nada salvo que pulses ⭐."
         : "No hay ningún sonido. Prueba con 🔎 Buscar.";
+    const estado = textoEstado(activos);
+    const cabecera = estado ? `${titulo}\n${estado}\n${descripcion}` : `${titulo}\n${descripcion}`;
     const controles = fila(
         boton("snd_mi_volver", "↩️ Volver", ButtonStyle.Primary),
         boton("snd_mi_buscar", "🔎 Buscar"),
@@ -63,8 +80,8 @@ function pantallaResultados(resultados, { pagina = 0, consulta = "", quien = "al
         boton("snd_mi_guardar", "⭐ Guardar último"),
         boton("snd_parar", "⏹️ Parar"),
     );
-    const resultadosFilas = botonesResultados(resultados, pagina);
-    const hijos = [texto(`${titulo}\n${descripcion}`), separador(), ...resultadosFilas];
+    const resultadosFilas = botonesResultados(resultados, pagina, marcados);
+    const hijos = [texto(cabecera), separador(), ...resultadosFilas];
     if (resultadosFilas.length) hijos.push(separador());
     hijos.push(controles);
     const panel = contenedor(COLOR_NARANJA, ...hijos);
@@ -107,6 +124,32 @@ function cancelarTimer(mensajeId) {
     timers.delete(String(mensajeId));
 }
 
+function guardarVista(mensajeId, vista) {
+    if (mensajeId) vistas.set(String(mensajeId), vista);
+}
+
+function olvidarVista(mensajeId) {
+    if (mensajeId) vistas.delete(String(mensajeId));
+}
+
+function pintarVista(guildId, vista, fuente = sonando) {
+    const marcados = typeof fuente.marcados === "function" ? fuente.marcados(guildId) : new Set();
+    const activos = typeof fuente.ahora === "function" ? fuente.ahora(guildId) : [];
+    return pantallaResultados(vista.resultados, {
+        pagina: vista.pagina,
+        consulta: vista.consulta,
+        quien: vista.quien,
+        marcados,
+        activos,
+    });
+}
+
+/** Payload de MyInstants leído de la vista guardada en el momento de pintar, o null si no la hay. */
+function pintarMyInstants(guildId, mensajeId) {
+    const vista = vistas.get(String(mensajeId));
+    return vista ? pintarVista(guildId, vista) : null;
+}
+
 async function volverAlVencer(client, mensajeId) {
     const reg = registro.porMensaje(mensajeId);
     if (!reg || String(reg.mensajeId) !== String(mensajeId) || reg.modo !== "myinstants") return false;
@@ -116,6 +159,7 @@ async function volverAlVencer(client, mensajeId) {
         programarTimer(client, reg, falta);
         return false;
     }
+    olvidarVista(mensajeId);
     registro.guardarModo(reg.canalId, { modo: "normal" });
     try {
         await repintado.repintarCanal(client, reg.guildId, reg.canalId);
@@ -171,7 +215,10 @@ async function mostrar(interaction, { consulta = "", pagina = 0, nueva = false }
     const reg = nueva ? guardarNueva(interaction, { consulta, quien: nombreDe(interaction) }) : panelDe(interaction);
     if (!reg) return interaction.followUp(efimero(PANEL_ANTIGUO));
     programarTimer(client, reg);
-    return interaction.editReply(pantallaResultados(r.resultados, { pagina, consulta: reg.mi_consulta, quien: reg.mi_quien }));
+    const vista = { resultados: r.resultados, pagina, consulta: reg.mi_consulta, quien: reg.mi_quien };
+    guardarVista(reg.mensajeId, vista);
+    const payload = pintarVista(interaction.guildId, vista, deps.sonando || sonando);
+    return interaction.editReply(payload);
 }
 
 const abrir = (interaction, deps = {}) => mostrar(interaction, { consulta: "", pagina: 0, nueva: true }, deps);
@@ -235,6 +282,7 @@ function volver(interaction) {
     const reg = panelDe(interaction);
     if (!reg) return interaction.reply(efimero(PANEL_ANTIGUO));
     cancelarTimer(reg.mensajeId);
+    olvidarVista(reg.mensajeId);
     registro.guardarModo(reg.canalId, { modo: "normal" });
     return interaction.update(pantallaPanel(interaction.guildId, { pagina: reg.pagina, categoria: reg.categoria, orden: reg.orden }));
 }
@@ -275,6 +323,7 @@ async function restaurar(client) {
     let restaurados = 0;
     for (const reg of registro.todos()) {
         if (reg.modo !== "myinstants") continue;
+        olvidarVista(reg.mensajeId);
         registro.guardarModo(reg.canalId, { modo: "normal" });
         await repintado.repintarCanal(client, reg.guildId, reg.canalId);
         restaurados++;
@@ -287,6 +336,9 @@ function _reiniciar() {
     for (const temporizador of timers.values()) clearTimeout(temporizador);
     timers.clear();
     enCurso.clear();
+    vistas.clear();
 }
+
+repintado.registrarMyInstants({ pintar: pintarMyInstants, olvidar: olvidarVista });
 
 module.exports = { TITULO, VUELTA_MS, MAX_CONSULTA, pantallaResultados, modalBuscar, abrir, manejar, renovar, restaurar, _reiniciar };
