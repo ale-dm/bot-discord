@@ -18,6 +18,7 @@ const {
     registrarReaccion,
 } = require("./config");
 const { addXp } = require("./progreso");
+const vozDiaria = require("./vozDiaria");
 
 const log = createLogger("XP");
 
@@ -153,6 +154,7 @@ function flushVoiceSeconds(guildId, userId) {
     const secs = Math.max(0, Math.floor((Date.now() - Number(row.voz_inicio)) / 1000));
     if (secs > 0) {
         db.prepare(`UPDATE xp_users SET voz_segundos = voz_segundos + ? WHERE guildId = ? AND userId = ?`).run(secs, guildId, userId);
+        vozDiaria.sumarHoy(guildId, userId, secs);
     }
     return secs;
 }

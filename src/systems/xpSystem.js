@@ -29,6 +29,7 @@ module.exports = {
     voiceTick: actividad.voiceTick,
     getProfile: progreso.getProfile,
     getTop: progreso.getTop,
+    getVozMes: progreso.getVozMes,
     puestoNivel: progreso.puestoNivel,
     getTopVoz: progreso.getTopVoz,
     puestoVoz: progreso.puestoVoz,
