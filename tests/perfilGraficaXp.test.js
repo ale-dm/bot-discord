@@ -37,6 +37,18 @@ test("con datos desde el 02/12 avisa de los pocos días y de desde cuándo", asy
     expect(texto).toContain("desde el 02/12 (15 de 30 días)");
 });
 
+test("se ve igual mirando el perfil de otra persona y repetir la pantalla no lo cambia", async () => {
+    const g = nuevoGuild();
+    for (let d = 2; d <= 16; d++) dia(g, "u", `2026-12-${String(d).padStart(2, "0")}`, 100);
+    db.prepare("INSERT INTO xp_users (guildId, userId, xp, xp_total) VALUES (?, 'u', 0, 0)").run(g);
+    const ajena1 = campo(await perfilPanel.buildPerfil(guild(g), "otra", "u"));
+    const ajena2 = campo(await perfilPanel.buildPerfil(guild(g), "otra", "u"));
+    const propia = campo(await perfilPanel.buildPerfil(guild(g), "u", "u"));
+    expect(ajena1).toContain("desde el 02/12 (15 de 30 días)");
+    expect(ajena1).toBe(ajena2);
+    expect(ajena1).toBe(propia);
+});
+
 test("con la ventana completa no avisa de pocos días", async () => {
     const g = nuevoGuild();
     dia(g, "otra", "2026-11-10", 1); // el servidor ya tenía historial antes de la ventana
