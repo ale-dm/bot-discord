@@ -325,7 +325,7 @@ vuelven a mirar cada 3 días por si hay episodios nuevos). Lo que alguien ha vis
   sincronización) se vuelven a pedir en las siguientes sincronizaciones, hasta 40 cada vez. Los de género y década
   tienen nombres fijos.
 - Solo los ve quien los tiene (tampoco con 👁️ Ver secretos), salvo los de admin, que se ven siempre con su progreso.
-- **Rareza**: en 🏅 Logros y en el anuncio, qué parte de los vinculados a Plex lo tiene ("solo el 8 % del servidor lo
+- **Rareza**: en 🏅 Logros, el porcentaje de miembros con actividad del servidor que tiene cada logro (calculado sobre `xp_users` y quien tenga algún logro completado: «solo el 8 % del servidor lo tiene»); en el anuncio de Plex, qué parte de los vinculados a Plex lo tiene ("solo el 8 % del servidor lo
   tiene").
 - "Todas las de un director" y las sagas esperan a que estén las fichas de todas las películas (si no, faltarían
   películas y saldrían antes de tiempo). Una película que sale de Plex deja de contar.

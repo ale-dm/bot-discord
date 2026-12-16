@@ -11,6 +11,7 @@ const {
     TextInputStyle,
 } = require("discord.js");
 const achievements = require("../../systems/achievementsSystem");
+const { porcentajesLogros } = require("../../systems/logros/porcentajes");
 const plexLinks = require("../../systems/plexLinks");
 const plexTrofeos = require("../../systems/plexTrofeos");
 const plexIdiomas = require("../../systems/plexIdiomas");
@@ -168,14 +169,14 @@ function listaFiltrada(todos, filtro) {
     });
 }
 
-/** Una línea por logro de la página: estado, nombre, categoría, descripción, barra y, si toca, rareza o importación. */
-function lineasLogros(slice, { includeHidden, pctImportacion, rarezas }) {
+/** Una línea por logro de la página: estado, nombre, categoría, descripción, barra, rareza e importación. */
+function lineasLogros(slice, { includeHidden, pctImportacion, porcentajes }) {
     return slice
         .map((a) => {
             if (a.hidden && !a.completed && !includeHidden) return "❓ **Logro secreto**";
             const status = a.completed ? (a.claimable ? "🎁" : "✅") : "⏳";
             const p = Math.min(a.progress, a.target);
-            const rareza = a.category === "plex" && a.completed ? ` · 🏆 ${plexTrofeos.textoRareza(rarezas.get(a.id))}` : "";
+            const rareza = ` · 🏆 ${plexTrofeos.textoRareza(porcentajes.get(a.id))}`;
             const dificultad = a.dificultad ? ` · ${plexIdiomas.textoDificultad(a.dificultad)}` : "";
             // Desbloqueado con lo antiguo (la primera importación de Plex): da menos monedas.
             const importado = a.claimable && a.importado && pctImportacion < 100 ? ` · 📼 de la importación (${pctImportacion} %)` : "";
@@ -249,7 +250,7 @@ function buildLogros(guildId, ownerId, targetId, page = 0, includeHidden = false
     const todos = achievements.listUserAchievements(guildId, userId, { ...opciones, includeHidden });
     const list = listaFiltrada(todos, filtro);
     const summary = achievements.getSummary(guildId, userId, opciones);
-    const rarezas = list.some((a) => a.category === "plex") ? plexTrofeos.rarezas(guildId) : new Map();
+    const porcentajes = porcentajesLogros(guildId);
     const pctImportacion = achievements.porcentajeImportacion(guildId);
 
     const pageSize = 6;
@@ -259,7 +260,7 @@ function buildLogros(guildId, ownerId, targetId, page = 0, includeHidden = false
     const slice = list.slice(start, start + pageSize);
 
     const desc = slice.length
-        ? lineasLogros(slice, { includeHidden, pctImportacion, rarezas })
+        ? lineasLogros(slice, { includeHidden, pctImportacion, porcentajes })
         : buscando
           ? "No hay logros que coincidan con la búsqueda."
           : filtro === "todos"
