@@ -91,7 +91,7 @@ function pantalla(guildId, ownerId, targetId, { page = 0, busqueda = "", aviso =
             .setCustomId(`perfil_vitrinasel_${ownerId}_${targetId}_${safePage}${sufijo}`)
             .setPlaceholder(`Elige hasta ${MAX} logros (${elegidos.length}/${MAX})`)
             .setMinValues(0)
-            .setMaxValues(MAX)
+            .setMaxValues(Math.min(MAX, slice.length))
             .addOptions(
                 slice.map((a) => ({
                     label: a.name.slice(0, 100),
