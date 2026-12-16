@@ -1269,3 +1269,9 @@ actualizar el `.env` de Portainer.
       «nadie lo tiene todavía» si nadie lo ha conseguido), de todas las categorías, no solo de Plex.
 - [ ] El porcentaje se calcula sobre los miembros con actividad del servidor (no sobre los vinculados a Plex): con datos de
       prueba cuadra con completados / activos, redondeado y con mínimo del 1 % si alguien lo tiene.
+
+## T-69 Probar en Discord la estimación para subir de nivel en /perfil (#687)
+
+- [ ] En `/perfil` → 👤 Perfil aparece ⏳ **A tu ritmo** con «≈ N días (X XP/día)» calculado con la XP de los últimos 7 días
+      (la media diaria incluye los días sin XP).
+- [ ] Quien no ha ganado XP en los últimos 7 días ve «Sin actividad reciente de XP» en vez de una fecha.

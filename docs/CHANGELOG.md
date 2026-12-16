@@ -2,6 +2,14 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-16 (⏳ Estimación de días para subir de nivel en /perfil, #687)
+
+- 📈 Nuevo campo **⏳ A tu ritmo** en `/perfil` → 👤 Perfil: «≈ N días (X XP/día)» según la media diaria de `xp_diaria` de
+  los últimos 7 días; si no hay XP reciente, dice «Sin actividad reciente de XP» y no da fecha.
+- `xp.estimacionNivel` calcula el ritmo y los días que faltan para el siguiente nivel.
+- **Tests**: nuevo `tests/perfilRitmoNivel.test.js`.
+- Sin migración. `npm run check` en verde.
+
 ## 2026-12-16 (📊 Porcentaje de rareza de cada logro en /perfil, #689)
 
 - 🏅 En `/perfil` → 🏅 Logros, **cada logro** (de cualquier categoría) muestra «🏆 X %» con el porcentaje de miembros con
