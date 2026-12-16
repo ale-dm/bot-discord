@@ -2,6 +2,15 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-16 (📚 Correcciones en siguientes pasos y DT-29)
+
+- **`SIGUIENTES_PASOS.md`**: la limpieza del panel antiguo elimina `sonido_paneles` con una migración nueva (la 105 no se
+  borra); fuera de los siguientes pasos las issues ya cerradas (#869, #799 y #812); confirmada la última migración
+  (`111_resumen_mensual` en `developer`, siguiente libre la 112).
+- **`DEUDA_TECNICA.md` (DT-29)**: refleja que `sonido_paneles` se quita con una migración nueva y que la
+  `105_sonido_paneles` se conserva.
+- Sin migración. `npm run check` en verde.
+
 ## 2026-12-16 (📚 Estado del proyecto, skills y pruebas manuales al día)
 
 - **`SIGUIENTES_PASOS.md`**: estado reescrito con el panel de sonidos en Components V2 (`src/panelSonidos/`), las mejoras
