@@ -36,18 +36,18 @@ function rangoMs(mes) {
     return { inicioMs: aMs(mes.inicio), finMs: aMs(sumarDias(mes.fin, 1)) };
 }
 
-/** El primer día del mes con datos que cuentan para el resumen (mensajes, XP o voz), o null si no hay. */
-function primerDia(guildId, mes) {
+/** El primer día de todo el historial con mensajes o voz en el servidor, o null si no hay (#909). */
+function primerDia(guildId) {
     const gid = String(guildId);
     const r = db
         .prepare(
             `SELECT MIN(dia) AS d FROM (
-                SELECT dia FROM xp_diaria WHERE guildId = ? AND dia BETWEEN ? AND ? AND (xp > 0 OR mensajes > 0)
+                SELECT dia FROM xp_diaria WHERE guildId = ? AND mensajes > 0
                 UNION ALL
-                SELECT dia FROM xp_voz_diaria WHERE guildId = ? AND dia BETWEEN ? AND ? AND segundos > 0
+                SELECT dia FROM xp_voz_diaria WHERE guildId = ? AND segundos > 0
              )`,
         )
-        .get(gid, mes.inicio, mes.fin, gid, mes.inicio, mes.fin);
+        .get(gid, gid);
     return r?.d || null;
 }
 
@@ -81,7 +81,7 @@ function resumen(guildId, userId, mes) {
         xp: fila.xp,
         vozSegundos: voz.s,
         logros,
-        desde: primerDia(guildId, mes),
+        desde: primerDia(guildId),
     };
 }
 
@@ -124,8 +124,8 @@ function marcarEnviado(guildId, userId, mes, ahora = Date.now()) {
 /** El texto del DM privado con el resumen de una persona. */
 function mensaje(r) {
     const horas = (r.vozSegundos / 3600).toLocaleString("es", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-    const parcial = r.desde && r.desde.slice(0, 7) === r.mes && r.desde.slice(8, 10) !== "01";
-    const aviso = parcial ? `\n📅 Los datos se cuentan desde el ${r.desde.slice(8, 10)}/${r.desde.slice(5, 7)}.` : "";
+    const parcial = r.desde && r.desde.startsWith(`${r.mes}-`) && r.desde.slice(8, 10) !== "01";
+    const aviso = parcial ? `\n📅 Mensajes y voz se cuentan desde el ${r.desde.slice(8, 10)}/${r.desde.slice(5, 7)}.` : "";
     return (
         `📅 **Tu resumen de actividad · ${r.etiqueta}**\n\n` +
         `💬 Mensajes: **${fmtNumero(r.mensajes)}**\n` +

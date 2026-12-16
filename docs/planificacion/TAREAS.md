@@ -1263,7 +1263,9 @@ actualizar el `.env` de Portainer.
 - [ ] En `/avisos` aparece 📅 **Resumen mensual** en el desplegable; apagado (o con no molestar), el DM no llega; encendido
       otra vez, sí en el siguiente mes.
 - [ ] Varios mensajes seguidos de la misma persona en un canal normal cuentan todos en «Mensajes» (aunque el cooldown frene la
-      XP); los de canales ignorados o de bots no cuentan. Si los datos del mes empiezan a mitad, sale «desde el DD/MM».
+      XP); los de canales ignorados o de bots no cuentan. Si mensajes y voz empiezan a mitad del mes resumido, sale
+      «Mensajes y voz se cuentan desde el DD/MM» (sin contar días con solo XP); en un mes posterior sin actividad el día 1
+      no sale el aviso.
 - [ ] En 🏆 Rankings → 🎙️ Voz, «Este mes» también dice «(desde el DD/MM)» cuando el registro empieza a mitad; si empieza el
       día 1, no lo dice.
 
