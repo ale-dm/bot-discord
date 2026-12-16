@@ -23,16 +23,16 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   tag y GitHub Release automáticos al mergear. La última publicada es **v2.0.0**; la siguiente prevista es **v2.1.0**.
   Producción corre `main` y se despliega con «Pull and redeploy» en Portainer (o construyendo la imagen y recreando el
   contenedor con el fichero del stack).
-- Migraciones: en `main` (v2.0.0) hasta la `109_panel_sonidos`; en `developer` hasta la `111_resumen_mensual`
-  (`110_xp_voz_diaria` y `111_resumen_mensual` aún no están desplegadas). La siguiente libre es la `112`; se mira siempre
-  en `src/core/migrations`.
+- Migraciones: última en `developer`, `111_resumen_mensual` (la `110_xp_voz_diaria` y la `111_resumen_mensual` aún no
+  están desplegadas); en `main` (v2.0.0), `109_panel_sonidos`. La siguiente libre es la `112`; se mira siempre en
+  `src/core/migrations`.
 - `npm run check` (ESLint con límites de tamaño, Prettier y Jest): 4.050 tests. Con la máquina cargada fallan a veces
   los de rendimiento y los que lanzan otro proceso (`plex:check`); pasan al repetirlos.
 
 ## 2. Lo primero, en este orden
 
-1. **Terminar #869, #683, #685 y #690**: el test de voz robusto frente a carga (`sttCobertura`), comparar `/perfil` con
-   otra persona, la gráfica de XP de 30 días y elegir 3 logros para enseñar en `/perfil`.
+1. **Terminar #683, #685 y #690**: comparar `/perfil` con otra persona, la gráfica de XP de 30 días y elegir 3 logros
+   para enseñar en `/perfil`.
 2. **Release v2.1.0 y despliegue**: preparar el PR de versión (`chore/release-v2.1.0`), abrir y mergear el PR
    `developer → main` siguiendo la skill `release`, verificar tag y GitHub Release, sincronizar `main` en `developer`,
    hacer copia de seguridad (`npm run db:backup` dentro del contenedor) y desplegar con «Pull and redeploy» en Portainer.
@@ -43,8 +43,9 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
 5. **#854**: sonido de salida del canal de voz.
 6. **#853**: buscar un sonido por nombre.
 7. **#881**: investigar las pausas de hasta 13 s del event loop y las interacciones perdidas.
-8. **Limpieza del panel antiguo**: borrar la tabla `sonido_paneles`, la migración 105 y el retiro temporal
-   `src/app/panelesSonidosAntiguos.js` (deuda DT-29 en [DEUDA_TECNICA](planificacion/DEUDA_TECNICA.md)).
+8. **Limpieza del panel antiguo**: eliminar la tabla `sonido_paneles` con una migración nueva (la 105 no se borra: ya está
+   aplicada) y quitar el retiro temporal `src/app/panelesSonidosAntiguos.js` (deuda DT-29 en
+   [DEUDA_TECNICA](planificacion/DEUDA_TECNICA.md)).
 
 ## 3. IA híbrida: Gemini + OpenCode de fondo
 
@@ -71,8 +72,8 @@ El [plan de las issues](planificacion/PLAN_ISSUES.md) está **terminado**; despu
 etiqueta `feature-idea`; las decisiones pendientes de la sección 4 (roles y recompensa del pase de batalla) siguen sin
 respuesta.
 
-Siguen abiertas las ventajas por nivel #799 (fondo o color de perfil, ligada a #692), #802 (bienvenida hablada), #803
-(distintivo en rankings), #805 (trato del Duende) y #812 (modo caos, requiere #754).
+Siguen abiertas las ventajas por nivel #802 (bienvenida hablada), #803 (distintivo en rankings) y #805 (trato del
+Duende).
 
 ## 6. Mapa de lo nuevo
 
