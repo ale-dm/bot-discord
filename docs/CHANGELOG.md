@@ -2,6 +2,17 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-16 (⚖️ Comparar dos perfiles en /perfil, #683)
+
+- **`/perfil usuario:@A con:@B`** (o sin `usuario`, contigo) y el botón **⚖️ Comparar con otra persona** de 👤 Perfil
+  enseñan los dos perfiles lado a lado: nivel, XP, puesto, voz (total y mes), logros, racha, economía y Plex. El botón
+  abre un selector privado para elegir a la otra persona.
+- **Privacidad por columna**: cada persona solo enseña su economía si `privacidadEconomia.puedeVer` lo permite para quien
+  mira, y sus datos y logros de Plex si no los ha ocultado (`plexTrofeos.opcionesPerfil` / `oculto`). Se respeta igual
+  cuando se comparan dos terceras personas o cuando una de ellas mira su propia columna.
+- **Tests**: nuevo `tests/perfilComparar.test.js` (datos, privacidad desde varios puntos de vista, Plex oculto y botones).
+- Sin migración. `npm run check` en verde.
+
 ## 2026-12-16 (📚 Correcciones en siguientes pasos y DT-29)
 
 - **`SIGUIENTES_PASOS.md`**: la limpieza del panel antiguo elimina `sonido_paneles` con una migración nueva (la 105 no se

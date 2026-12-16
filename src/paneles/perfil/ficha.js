@@ -15,6 +15,44 @@ const { filaPestanasPerfil } = require("../pestanasPerfil");
 const { buildProfileEmbed, buildRewardsEmbed } = require("./embeds");
 const { filaColor } = require("./color");
 
+/** La fila con el botón para comparar este perfil con otra persona (#683). */
+function filaComparar(ownerId, targetId) {
+    return new ActionRowBuilder().addComponents(
+        new ButtonBuilder()
+            .setCustomId(`perfil_comparar_${ownerId}_${targetId}`)
+            .setLabel("⚖️ Comparar con otra persona")
+            .setStyle(ButtonStyle.Secondary),
+    );
+}
+
+/** El botón de 🍿 Plex en la ficha: a quien lo tiene vinculado y, en el perfil de otro, si no lo ha ocultado. */
+function botonPlex(guildId, ownerId, targetId, propio) {
+    if (!plexLinks.getLinkByDiscordId(guildId, targetId) || (!propio && plexTrofeos.oculto(guildId, targetId))) return null;
+    return new ButtonBuilder().setCustomId(`perfil_plex_${ownerId}_${targetId}`).setLabel("🍿 Plex").setStyle(ButtonStyle.Secondary);
+}
+
+/** ✏️ Editar la presentación y los avisos que solo salen en el perfil propio. */
+function anadirBotonesPropios(extra, guildId, ownerId, targetId) {
+    extra.addComponents(
+        new ButtonBuilder().setCustomId(`presentacion_editar_${ownerId}`).setLabel("✏️ Presentación").setStyle(ButtonStyle.Secondary),
+    );
+    // 📢 No anunciar mis subidas de nivel en el canal (#373): el botón muestra el estado y lo cambia.
+    const avisame = avisoDomingo.activo(guildId, ownerId);
+    extra.addComponents(
+        new ButtonBuilder()
+            .setCustomId(`perfil_domingo_${ownerId}_${targetId}_${avisame ? 0 : 1}`)
+            .setLabel(avisame ? "🔔 Aviso del domingo: sí" : "🔔 Aviso del domingo: no")
+            .setStyle(ButtonStyle.Secondary),
+    );
+    const sinAnuncios = xp.anunciosOff(guildId, ownerId);
+    extra.addComponents(
+        new ButtonBuilder()
+            .setCustomId(`perfil_anuncios_${ownerId}_${targetId}_${sinAnuncios ? 0 : 1}`)
+            .setLabel(sinAnuncios ? "📢 Anunciar mis niveles: no" : "📢 Anunciar mis niveles: sí")
+            .setStyle(ButtonStyle.Secondary),
+    );
+}
+
 /** 👤 Perfil: la ficha de nivel con el dinero, y los botones de las recompensas de nivel y de 🍿 Plex. */
 async function buildPerfil(guild, ownerId, targetId) {
     const propio = ownerId === targetId;
@@ -47,33 +85,17 @@ async function buildPerfil(guild, ownerId, targetId) {
             .setStyle(ButtonStyle.Secondary),
     );
     // 🍿 Plex: a quien tiene la cuenta vinculada (y, en el perfil de otro, si no la ha ocultado).
-    if (plexLinks.getLinkByDiscordId(guild.id, targetId) && (propio || !plexTrofeos.oculto(guild.id, targetId))) {
-        extra.addComponents(
-            new ButtonBuilder().setCustomId(`perfil_plex_${ownerId}_${targetId}`).setLabel("🍿 Plex").setStyle(ButtonStyle.Secondary),
-        );
-    }
-    // ✏️ Editar la presentación: solo en el perfil propio.
-    if (propio) {
-        extra.addComponents(
-            new ButtonBuilder().setCustomId(`presentacion_editar_${ownerId}`).setLabel("✏️ Presentación").setStyle(ButtonStyle.Secondary),
-        );
-        // 📢 No anunciar mis subidas de nivel en el canal (#373): el botón muestra el estado y lo cambia.
-        const avisame = avisoDomingo.activo(guild.id, ownerId);
-        extra.addComponents(
-            new ButtonBuilder()
-                .setCustomId(`perfil_domingo_${ownerId}_${targetId}_${avisame ? 0 : 1}`)
-                .setLabel(avisame ? "🔔 Aviso del domingo: sí" : "🔔 Aviso del domingo: no")
-                .setStyle(ButtonStyle.Secondary),
-        );
-        const sinAnuncios = xp.anunciosOff(guild.id, ownerId);
-        extra.addComponents(
-            new ButtonBuilder()
-                .setCustomId(`perfil_anuncios_${ownerId}_${targetId}_${sinAnuncios ? 0 : 1}`)
-                .setLabel(sinAnuncios ? "📢 Anunciar mis niveles: no" : "📢 Anunciar mis niveles: sí")
-                .setStyle(ButtonStyle.Secondary),
-        );
-    }
-    const filas = [extra, ...(propio ? [filaColor(ownerId, targetId)] : []), filaPestanasPerfil(ownerId, targetId, "perfil")];
+    const plex = botonPlex(guild.id, ownerId, targetId, propio);
+    if (plex) extra.addComponents(plex);
+    // ✏️ Editar la presentación y los avisos: solo en el perfil propio.
+    if (propio) anadirBotonesPropios(extra, guild.id, ownerId, targetId);
+    // ⚖️ Comparar este perfil con otra persona (#683), siempre como quien abrió el panel.
+    const filas = [
+        extra,
+        ...(propio ? [filaColor(ownerId, targetId)] : []),
+        filaComparar(ownerId, targetId),
+        filaPestanasPerfil(ownerId, targetId, "perfil"),
+    ];
     return { content: "", embeds: [embed], components: filas };
 }
 

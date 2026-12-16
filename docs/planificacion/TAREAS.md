@@ -1211,3 +1211,13 @@ actualizar el `.env` de Portainer.
 - [ ] En `/perfil` → 👤 Perfil (el tuyo) aparece ⏳ **A tu ritmo** con «≈ N días (X XP/día)» calculado con la XP de los últimos
       7 días (la media diaria incluye los días sin XP); en el perfil de otra persona no aparece.
 - [ ] Quien no ha ganado XP en los últimos 7 días ve «Sin actividad reciente de XP» en vez de una fecha.
+
+## T-70 Probar en Discord comparar dos perfiles en /perfil (#683)
+
+- [ ] `/perfil usuario:@A con:@B` (y sin `usuario`, contigo mismo) muestra dos columnas, una por persona, con nivel, XP,
+      puesto, voz total y del mes, logros, racha, economía y Plex. Compararse consigo mismo avisa en privado.
+- [ ] El botón ⚖️ Comparar con otra persona de 👤 Perfil abre un selector privado; al elegir a alguien sale la comparación y
+      solo quien abrió el panel puede usar el selector.
+- [ ] Si una persona oculta su economía, en su columna sale «🙈 Oculto» para los demás (también si la comparan dos terceras
+      personas); en su propia columna sí ve sus cifras. Igual con los logros de Plex: quien los oculta muestra «🙈 Oculto»
+      a los demás y sus cifras a sí mismo.

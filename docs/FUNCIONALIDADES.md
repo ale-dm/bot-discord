@@ -434,7 +434,9 @@ logros está en 🏆 Rankings.
 ## 6. Perfil
 
 `/perfil [usuario] [seccion]` junta todo lo de una persona en pestañas, que salen siempre en la última fila (la
-actual, resaltada). Sustituye a `/nivel`, `/logros` y `/banco`:
+actual, resaltada). Sustituye a `/nivel`, `/logros` y `/banco`. Con **`con:@otra`** (o desde el botón **⚖️ Comparar con
+otra persona** de 👤 Perfil) enseña los dos perfiles lado a lado: nivel, XP, puesto, voz, logros, racha, economía y Plex,
+respetando en cada columna la economía y los logros de Plex que esa persona haya ocultado a quien mira:
 
 | Pestaña | Qué hay |
 |---|---|
