@@ -25,7 +25,14 @@ test("con datos desde el 02/12 avisa de los pocos días y de desde cuándo", asy
     db.prepare("INSERT INTO xp_users (guildId, userId, xp, xp_total) VALUES (?, 'u', 0, 0)").run(g);
 
     const e = xp.evolucionXp(g, "u");
-    expect(e).toMatchObject({ parcial: true, desde: "2026-12-02", diasConDatos: 15, totalDias: 30, total: 1350 });
+    expect(e).toMatchObject({
+        parcial: true,
+        desde: "2026-12-02",
+        diasConDatos: 15,
+        totalDias: 30,
+        total: 1350,
+        media: 90,
+    });
     expect(e.barras).toHaveLength(30);
     expect(e.barras.slice(-15)).not.toBe("▁".repeat(15));
     expect(e.inicio).toBe("2026-11-17");
@@ -59,6 +66,7 @@ test("con la ventana completa no avisa de pocos días", async () => {
     expect(e.parcial).toBe(false);
     expect(e.desde).toBeNull();
     expect(e.diasConDatos).toBe(30);
+    expect(e.media).toBe(4);
     const texto = campo(await perfilPanel.buildPerfil(guild(g), "u", "u"));
     expect(texto).toContain("Total **120** XP");
     expect(texto).not.toContain("Pocos días");

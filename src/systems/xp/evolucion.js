@@ -49,13 +49,14 @@ function evolucionXp(guildId, userId, { ahora = Date.now(), dias = DIAS_MOSTRADO
     }
 
     const total = valores.reduce((a, b) => a + b, 0);
+    const divisor = parcial && diasConDatos > 0 ? diasConDatos : dias;
     return {
         barras: barras(valores),
         valores,
         inicio,
         fin,
         total,
-        media: Math.round(total / dias),
+        media: Math.round(total / divisor),
         diasConDatos,
         totalDias: dias,
         parcial,

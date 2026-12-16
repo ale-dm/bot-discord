@@ -114,6 +114,33 @@ describe("🏅 Logros: buscar por nombre (#688)", () => {
         expect(segunda.embeds[0].data.description).not.toContain("Charlatán");
     });
 
+    test("si se cancela el formulario de búsqueda se puede volver a abrir desde el menú", async () => {
+        const g = nuevoGuild();
+        preparar(g);
+        const menu = perfilPanel
+            .buildLogros(g, "u", "u")
+            .components.map((f) => f.toJSON().components[0])
+            .find((c) => c.custom_id === "perfil_logrosfiltro_u_u_0");
+        expect(menu.options.find((o) => o.value === "buscar").default).toBeFalsy();
+
+        for (let intento = 0; intento < 2; intento++) {
+            // Cancelar el formulario no envía interacción; el menú de Logros sigue igual.
+            const showModal = jest.fn(async () => {});
+            await perfilCmd.handleSelect(null, {
+                customId: "perfil_logrosfiltro_u_u_0",
+                values: ["buscar"],
+                user: { id: "u" },
+                guild: guild(g),
+                guildId: g,
+                showModal,
+                reply: jest.fn(),
+                update: jest.fn(),
+            });
+            expect(showModal).toHaveBeenCalledTimes(1);
+            expect(showModal.mock.calls[0][0].toJSON().custom_id).toBe("perfil_modalbuscarlogros_u_u_0");
+        }
+    });
+
     test("una búsqueda vacía avisa sin cambiar la pantalla", async () => {
         const g = nuevoGuild();
         const reply = jest.fn(async () => {});
