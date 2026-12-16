@@ -120,6 +120,11 @@ function menusFiltroLogros(ownerId, targetId, filtro, includeHidden, todos) {
             default: value === categoria,
             ...(value === "cat-plex" ? { description: "Dentro: los trofeos y cada dificultad" } : {}),
         }));
+    opciones.push(
+        ...(ownerId === targetId
+            ? [{ label: "⭐ Mi vitrina", value: "vitrina", description: "Hasta 3 logros conseguidos para enseñar en tu perfil" }]
+            : []),
+    );
     opciones.push({
         label: "🔎 Buscar por nombre…",
         value: "buscar",

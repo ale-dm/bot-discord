@@ -9,6 +9,8 @@ const achievements = require("../../systems/achievementsSystem");
 const perfil = require("../../paneles/perfil");
 const logrosPanel = require("../../paneles/perfil/logros");
 const compararPanel = require("../../paneles/perfil/comparar");
+const vitrinaPanel = require("../../paneles/perfil/vitrina");
+const vitrinaSistema = require("../../systems/logros/vitrina");
 const economia = require("../../paneles/economia");
 const colorNombre = require("../../paneles/perfil/color");
 
@@ -70,6 +72,42 @@ async function reclamarTodos(interaction, userId, filtro) {
     await interaction.update({ ...payload, content: r.ok ? `✅ Reclamaste ${r.count} logros por ${r.reward} 🪙.` : `❌ ${r.msg}` });
 }
 
+/** Botones de ⭐ Vitrina (abrir privada, cambiar de página, vaciar y buscar). true si lo atendió. */
+async function atenderVitrina(interaction, accion, parts, userId, targetId) {
+    if (!["vitrina", "vitrinapag", "vitrinavaciar", "vitrinabuscar"].includes(accion)) return false;
+    if (String(targetId) !== String(userId)) {
+        await interaction.reply({ content: "⛔ Solo puedes editar tu propia vitrina.", flags: MessageFlags.Ephemeral });
+        return true;
+    }
+    if (accion === "vitrina") {
+        const page = Math.max(0, parseInt(parts[4], 10) || 0);
+        await interaction.reply({
+            ...vitrinaPanel.pantalla(interaction.guildId, userId, targetId, { page }),
+            flags: MessageFlags.Ephemeral,
+        });
+        return true;
+    }
+    if (accion === "vitrinapag") {
+        await interaction.update(
+            vitrinaPanel.pantalla(interaction.guildId, userId, targetId, {
+                page: Math.max(0, parseInt(parts[4], 10) || 0),
+                busqueda: vitrinaPanel.textoDeToken(parts[5]),
+            }),
+        );
+        return true;
+    }
+    if (accion === "vitrinavaciar") {
+        vitrinaSistema.fijar(interaction.guildId, userId, []);
+        await interaction.update(vitrinaPanel.pantalla(interaction.guildId, userId, targetId, { aviso: "🧹 Vitrina vacía." }));
+        return true;
+    }
+    if (accion === "vitrinabuscar") {
+        await interaction.showModal(vitrinaPanel.modalBuscar(userId, targetId));
+        return true;
+    }
+    return false;
+}
+
 /** Los botones que cambian una preferencia personal (ocultar los logros de Plex, no anunciar los niveles). true si la atendió. */
 async function preferencia(interaction, accion, parts, userId, targetId) {
     // perfil_plexoculto_{o}_{t}_{1|0}: ocultar (1) o enseñar (0) tus logros de Plex.
@@ -105,7 +143,7 @@ module.exports = {
         { types: ["button"], prefixes: ["perfil_", "nivel_", "logros_"], method: "handleButton", acl: "perfil" },
         {
             types: ["stringSelect"],
-            prefixes: ["perfil_ranksel_", "perfil_reclamar_", "perfil_logrosfiltro_", "perfil_colorsel_", "logros_"],
+            prefixes: ["perfil_ranksel_", "perfil_reclamar_", "perfil_logrosfiltro_", "perfil_colorsel_", "perfil_vitrinasel_", "logros_"],
             method: "handleSelect",
             acl: "perfil",
         },
@@ -117,7 +155,7 @@ module.exports = {
         },
         {
             types: ["modal"],
-            prefixes: ["perfil_modalpagina_", "perfil_modalbuscarlogros_"],
+            prefixes: ["perfil_modalpagina_", "perfil_modalbuscarlogros_", "perfil_vitrinamodal_"],
             method: "handleModal",
             acl: "perfil",
         },
@@ -193,6 +231,7 @@ module.exports = {
             return;
         }
         if (accion === "color") return colorNombre.abrir(interaction, userId, targetId);
+        if (await atenderVitrina(interaction, accion, parts, userId, targetId)) return;
         if (accion === "comparar") {
             await interaction.reply({
                 content: "⚖️ ¿Con quién quieres comparar ese perfil?",
@@ -229,6 +268,7 @@ module.exports = {
             return;
         }
         if (id.startsWith("perfil_colorsel_")) return colorNombre.elegir(interaction);
+        if (id.startsWith("perfil_vitrinasel_")) return vitrinaPanel.seleccionar(interaction);
         if (id.startsWith("perfil_ranksel_")) {
             await interaction.update(await pantalla(interaction, "rankings", userId, parts[3], { tipo: interaction.values[0] }));
             return;
@@ -238,6 +278,17 @@ module.exports = {
         if (id.startsWith("perfil_logrosfiltro_")) {
             if (interaction.values[0] === "buscar") {
                 await interaction.showModal(logrosPanel.modalBuscarLogros(userId, parts[3], parts[4] === "1"));
+                return;
+            }
+            if (interaction.values[0] === "vitrina") {
+                if (parts[3] !== userId) {
+                    await interaction.reply({ content: "⛔ Solo puedes editar tu propia vitrina.", flags: MessageFlags.Ephemeral });
+                    return;
+                }
+                await interaction.reply({
+                    ...vitrinaPanel.pantalla(interaction.guildId, userId, parts[3], { page: 0 }),
+                    flags: MessageFlags.Ephemeral,
+                });
                 return;
             }
             await interaction.update(
@@ -293,6 +344,19 @@ module.exports = {
             return;
         }
         const secretos = parts[4] === "1";
+        if (interaction.customId.startsWith("perfil_vitrinamodal_")) {
+            const texto = interaction.fields.getTextInputValue("texto").trim();
+            if (parts[3] !== userId) {
+                await interaction.reply({ content: "⛔ Solo puedes editar tu propia vitrina.", flags: MessageFlags.Ephemeral });
+                return;
+            }
+            if (!logrosPanel.tokenBusqueda(texto)) {
+                await interaction.reply({ content: "❌ Escribe un nombre para buscar un logro.", flags: MessageFlags.Ephemeral });
+                return;
+            }
+            await interaction.update(vitrinaPanel.pantalla(interaction.guildId, userId, parts[3], { busqueda: texto }));
+            return;
+        }
         if (interaction.customId.startsWith("perfil_modalbuscarlogros_")) {
             const token = logrosPanel.tokenBusqueda(interaction.fields.getTextInputValue("texto"));
             if (!token) {

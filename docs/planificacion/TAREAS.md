@@ -1231,3 +1231,14 @@ actualizar el `.env` de Portainer.
       desaparece.
 - [ ] Alguien sin XP en los últimos 30 días ve las barras planas con «Sin XP en estos 30 días.»; un servidor sin
       historial aún ve «Todavía sin historial de XP diaria.» sin romper la ficha.
+
+## T-72 Probar en Discord la vitrina de logros de /perfil (#690)
+
+- [ ] Con la migración 112 aplicada, en tu `/perfil` → 🏅 Logros el menú «Qué logros ver» tiene ⭐ Mi vitrina (solo en tu
+      perfil, no en el de otra persona). Al elegirla sale, en privado, una pantalla con los logros ya conseguidos (los no
+      conseguidos no aparecen), desplegable para marcar hasta 3, búsqueda por nombre sin tildes, ◀ ▶ si hay más de 25 y
+      botones 🔎 Buscar, 🧹 Vaciar y 👤 Perfil.
+- [ ] Al guardar 2 o 3 logros, en `/perfil` → 👤 Perfil aparece el campo ⭐ Vitrina con sus nombres; se puede cambiar por
+      otros y 🧹 Vaciar la deja vacía (el campo desaparece). Intentar añadir un cuarto avisa sin cambiar lo guardado.
+- [ ] Si una persona oculta sus logros de Plex, su vitrina se ve en su propio perfil con ellos, pero otra persona no los
+      ve en esa vitrina; si solo tenía logros de Plex ocultos, a los demás no les aparece el campo ⭐ Vitrina.
