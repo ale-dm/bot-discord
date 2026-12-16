@@ -13,6 +13,33 @@ Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanza
 - **Tests**: nuevo `tests/perfilComparar.test.js` (datos, privacidad desde varios puntos de vista, Plex oculto y botones).
 - Sin migración. `npm run check` en verde.
 
+## 2026-12-16 (📚 Correcciones en siguientes pasos y DT-29)
+
+- **`SIGUIENTES_PASOS.md`**: la limpieza del panel antiguo elimina `sonido_paneles` con una migración nueva (la 105 no se
+  borra); fuera de los siguientes pasos las issues ya cerradas (#869, #799 y #812); confirmada la última migración
+  (`111_resumen_mensual` en `developer`, siguiente libre la 112).
+- **`DEUDA_TECNICA.md` (DT-29)**: refleja que `sonido_paneles` se quita con una migración nueva y que la
+  `105_sonido_paneles` se conserva.
+- Sin migración. `npm run check` en verde.
+
+## 2026-12-16 (📚 Estado del proyecto, skills y pruebas manuales al día)
+
+- **`SIGUIENTES_PASOS.md`**: estado reescrito con el panel de sonidos en Components V2 (`src/panelSonidos/`), las mejoras
+  de `/perfil`, las releases por versión (última v2.0.0; siguiente v2.1.0) y las migraciones hasta la `111_resumen_mensual`
+  en `developer` (siguiente libre, la 112). Orden de trabajo: terminar #869, #683, #685 y #690, release v2.1.0 y
+  despliegue, pruebas en Discord, #852, #854, #853, #881 y limpieza del panel antiguo.
+- **Skill `panel-discord`**: nueva referencia `references/components-v2.md` sacada de `src/panelSonidos/` (40
+  componentes contando anidados, `FLAG_V2` sin `content` ni `embeds`, `flags` en `editReply` tras un `deferReply`
+  efímero y `attachments` nuevo en cada edición).
+- **Skills `voz-sonidos` y `niveles-ventajas`**: la primera incluye `src/panelSonidos/` en la descripción; la segunda
+  documenta `xp_voz_diaria`, los mensajes contados antes del cooldown, la retención de `xp_diaria`, las bases de los
+  porcentajes de logros y `src/paneles/perfil/`.
+- **`AGENTS.md`**: anotada la excepción de `src/panelSonidos/` a las convenciones de `src/paneles/`.
+- **`TAREAS.md`**: borradas las pruebas obsoletas del panel clásico de sonidos y actualizada la tabla inicial con todas
+  las tareas manuales vigentes.
+- **`DEUDA_TECNICA.md`**: nueva DT-29 para limpiar `sonido_paneles`, la migración 105 y `src/app/panelesSonidosAntiguos.js`.
+- Sin migración. `npm run check` en verde.
+
 ## 2026-12-16 (🧪 Test de voz sin esperas fijas que falle por carga, #869)
 
 - **`tests/sttCobertura.test.js`**: los dos casos que esperaban 100 ms y 60 ms pasan a esperar a la señal real (la
