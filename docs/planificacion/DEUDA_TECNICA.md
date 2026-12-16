@@ -12,6 +12,7 @@ complica el mantenimiento) · 🟢 baja (limpieza). **Esfuerzo:** S (una tarde) 
 
 | ID | Qué | Área | Prioridad | Esfuerzo |
 |---|---|---|---|---|
+| DT-29 | **Limpieza del panel clásico de sonidos**: quitar la tabla `sonido_paneles`, la migración `105_sonido_paneles` y el retiro temporal `src/app/panelesSonidosAntiguos.js` (con su llamada al arrancar en `src/index.js`). `src/panelSonidos/` ya usa su propia tabla `panel_sonidos`; hacerlo cuando el despliegue actual haya retirado los paneles antiguos en producción. | Sonidos | 🟢 baja | S |
 
 El resto de lo pendiente está en las issues de GitHub.
 
