@@ -8,6 +8,7 @@ const xp = require("../../systems/xpSystem");
 const achievements = require("../../systems/achievementsSystem");
 const perfil = require("../../paneles/perfil");
 const logrosPanel = require("../../paneles/perfil/logros");
+const compararPanel = require("../../paneles/perfil/comparar");
 const economia = require("../../paneles/economia");
 const colorNombre = require("../../paneles/perfil/color");
 
@@ -109,6 +110,12 @@ module.exports = {
             acl: "perfil",
         },
         {
+            types: ["userSelect"],
+            prefixes: ["perfil_compararsel_"],
+            method: "handleUserSelect",
+            acl: "perfil",
+        },
+        {
             types: ["modal"],
             prefixes: ["perfil_modalpagina_", "perfil_modalbuscarlogros_"],
             method: "handleModal",
@@ -119,6 +126,7 @@ module.exports = {
         .setName("perfil")
         .setDescription("Tu perfil (o el de otra persona): nivel, economía, juegos, logros y rankings")
         .addUserOption((o) => o.setName("usuario").setDescription("De quién (por defecto, el tuyo)").setRequired(false))
+        .addUserOption((o) => o.setName("con").setDescription("Otra persona para comparar los dos perfiles lado a lado").setRequired(false))
         .addStringOption((o) =>
             o
                 .setName("seccion")
@@ -141,6 +149,18 @@ module.exports = {
         xp.ensureGuildDefaults(interaction.guild.id);
         require("../../systems/casinoTransactions").registrarUsuario(interaction.user.id, interaction.user.username, interaction.user.tag);
         const target = interaction.options.getUser("usuario") || interaction.user;
+        const con = interaction.options.getUser("con");
+        if (con) {
+            if (String(con.id) === String(target.id)) {
+                await interaction.reply({
+                    content: "⚖️ Elige a otra persona distinta para comparar dos perfiles.",
+                    flags: MessageFlags.Ephemeral,
+                });
+                return;
+            }
+            await interaction.reply(await compararPanel.buildComparar(interaction.guild, interaction.user.id, target.id, con.id));
+            return;
+        }
         const seccion = interaction.options.getString("seccion") || "perfil";
         await interaction.reply(await pantalla(interaction, seccion, interaction.user.id, target.id));
     },
@@ -173,6 +193,14 @@ module.exports = {
             return;
         }
         if (accion === "color") return colorNombre.abrir(interaction, userId, targetId);
+        if (accion === "comparar") {
+            await interaction.reply({
+                content: "⚖️ ¿Con quién quieres comparar ese perfil?",
+                components: [compararPanel.menuElegir(userId, targetId)],
+                flags: MessageFlags.Ephemeral,
+            });
+            return;
+        }
         if (await preferencia(interaction, accion, parts, userId, targetId)) return;
         // perfil_reclamartodo_{o}_{t}_{filtro}: el filtro se mantiene (los mensajes de antes no lo llevan).
         if (accion === "reclamartodo") return reclamarTodos(interaction, userId, parts[4]);
@@ -233,6 +261,27 @@ module.exports = {
             ...payload,
             content: r.ok ? `✅ Reclamaste **${r.achievement.name}** y ganaste **${r.reward} 🪙**${deImportacion}.` : `❌ ${r.msg}`,
         });
+    },
+
+    // perfil_compararsel_{o}_{t}: el menú de usuario que elige a la otra persona para comparar (#683).
+    async handleUserSelect(client, interaction) {
+        const userId = interaction.user.id;
+        const parts = interaction.customId.split("_");
+        if (!interaction.guild) {
+            await interaction.reply({ content: "Solo disponible en servidores.", flags: MessageFlags.Ephemeral });
+            return;
+        }
+        if (parts[2] !== userId) {
+            await interaction.reply({ content: "⛔ Solo quien abrió el panel puede usar estos botones.", flags: MessageFlags.Ephemeral });
+            return;
+        }
+        const targetId = parts[3];
+        const otroId = interaction.values?.[0];
+        if (!otroId || String(otroId) === String(targetId)) {
+            await interaction.update({ content: "⚖️ Elige a otra persona distinta para comparar.", embeds: [], components: [] });
+            return;
+        }
+        await interaction.update(await compararPanel.buildComparar(interaction.guild, userId, targetId, otroId));
     },
 
     // perfil_modalpagina_{o}_{t}_{secretos}[_{filtro}] (#665) y perfil_modalbuscarlogros_{o}_{t}_{secretos} (#688).
