@@ -5,6 +5,7 @@ const achievements = require("../achievementsSystem");
 const { createLogger } = require("../../core/logger");
 const { ensureGuildDefaults, getConfig, ensureUser, xpForNextLevel, titleForLevel, nextTitle } = require("./config");
 const { madridDateStr, updateStreak, streakBonusPct, getEffectiveStreak } = require("./rachas");
+const { sumarDias } = require("../../core/zonaMadrid");
 const diaria = require("./diaria");
 const vozDiaria = require("./vozDiaria");
 const eventos = require("../eventos");
@@ -151,6 +152,20 @@ function getTop(guildId, limit = 10, offset = 0) {
         .all(guildId, limit, offset);
 }
 
+/** Estimación de días para subir de nivel según la XP de los últimos 7 días (#687), o null sin actividad reciente. */
+function estimacionNivel(guildId, userId, { dias = 7, ahora = Date.now() } = {}) {
+    const perfil = getProfile(guildId, userId);
+    const fin = madridDateStr(new Date(ahora));
+    const inicio = sumarDias(fin, -(dias - 1));
+    const total = db
+        .prepare("SELECT COALESCE(SUM(xp), 0) AS xp FROM xp_diaria WHERE guildId = ? AND userId = ? AND dia BETWEEN ? AND ?")
+        .get(String(guildId), String(userId), inicio, fin).xp;
+    if (!(total > 0)) return null;
+    const ritmo = total / dias;
+    const faltan = Math.max(0, perfil.xp_need - perfil.xp);
+    return { dias: Math.ceil(faltan / ritmo), ritmo, faltan };
+}
+
 /** Las horas de voz del mes en curso de alguien y desde qué día hay datos (#686). */
 function getVozMes(guildId, userId, ahora = Date.now()) {
     return vozDiaria.resumenMes(guildId, userId, ahora);
@@ -295,6 +310,7 @@ module.exports = {
     getProfile,
     getTop,
     getVozMes,
+    estimacionNivel,
     puestoNivel,
     getTopVoz,
     puestoVoz,

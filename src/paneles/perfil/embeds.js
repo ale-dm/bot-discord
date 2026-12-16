@@ -5,7 +5,16 @@ const xp = require("../../systems/xpSystem");
 const achievements = require("../../systems/achievementsSystem");
 const eventos = require("../../systems/eventos");
 const ventajas = require("../../systems/ventajas");
+const { fmtNumero } = require("../../core/formato");
 const { colorByLevel, progressBar } = require("./basicos");
+
+/** ⏳ A tu ritmo: días que faltan para el siguiente nivel según la XP de los últimos 7 días (#687). */
+function campoRitmo(guildId, userId) {
+    const e = xp.estimacionNivel(guildId, userId);
+    if (!e) return { name: "⏳ A tu ritmo", value: "Sin actividad reciente de XP", inline: true };
+    const dias = e.dias === 1 ? "1 día" : `${e.dias} días`;
+    return { name: "⏳ A tu ritmo", value: `≈ ${dias} (${fmtNumero(Math.round(e.ritmo))} XP/día)`, inline: true };
+}
 
 /** 🎁 Las ventajas del bot que da el nivel (#789). */
 function campoVentajas(guildId, userId) {
@@ -65,6 +74,7 @@ async function buildProfileEmbed(guild, userId, opcionesLogros = {}) {
                 inline: false,
             },
             { name: "🕒 Últimos hitos", value: historyText, inline: false },
+            campoRitmo(guild.id, userId),
         )
         .setColor(bannerColor || colorByLevel(profile.nivel))
         .setTimestamp();
