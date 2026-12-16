@@ -16,6 +16,20 @@ function campoRitmo(guildId, userId) {
     return { name: "⏳ A tu ritmo", value: `≈ ${dias} (${fmtNumero(Math.round(e.ritmo))} XP/día)`, inline: true };
 }
 
+/** 📈 La XP de los últimos 30 días en barras, con el aviso de desde cuándo hay datos si son pocos (#685). */
+function campoEvolucionXp(guildId, userId) {
+    const e = xp.evolucionXp(guildId, userId);
+    if (e.sinDatos) return { name: "📈 XP · últimos 30 días", value: "Todavía sin historial de XP diaria.", inline: false };
+    const lineas = [`\`${e.barras}\``];
+    lineas.push(e.total > 0 ? `Total **${fmtNumero(e.total)}** XP · media **${fmtNumero(e.media)}** XP/día` : "Sin XP en estos 30 días.");
+    if (e.parcial) {
+        lineas.push(
+            `⚠️ Pocos días de datos: desde el ${e.desde.slice(8, 10)}/${e.desde.slice(5, 7)} (${e.diasConDatos} de ${e.totalDias} días).`,
+        );
+    }
+    return { name: "📈 XP · últimos 30 días", value: lineas.join("\n"), inline: false };
+}
+
 /** 🎁 Las ventajas del bot que da el nivel (#789). */
 function campoVentajas(guildId, userId) {
     const { activas, siguiente } = ventajas.resumen(guildId, userId);
@@ -81,6 +95,7 @@ async function buildProfileEmbed(guild, userId, opcionesLogros = {}, propio = fa
         .setColor(bannerColor || colorByLevel(profile.nivel))
         .setTimestamp();
 
+    embed.addFields(campoEvolucionXp(guild.id, userId));
     embed.addFields(campoVentajas(guild.id, userId));
     if (avatarUrl) embed.setThumbnail(avatarUrl);
 

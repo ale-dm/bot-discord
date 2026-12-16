@@ -7,6 +7,7 @@ const rachas = require("./xp/rachas");
 const roles = require("./xp/roles");
 const progreso = require("./xp/progreso");
 const actividad = require("./xp/actividad");
+const evolucion = require("./xp/evolucion");
 
 module.exports = {
     ensureGuildDefaults: config.ensureGuildDefaults,
@@ -57,4 +58,6 @@ module.exports = {
     puestoRacha: progreso.puestoRacha,
     getEffectiveStreak: rachas.getEffectiveStreak,
     streakBonusPct: rachas.streakBonusPct,
+    evolucionXp: evolucion.evolucionXp,
+    primerDiaXp: evolucion.primerDia,
 };
