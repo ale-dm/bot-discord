@@ -446,9 +446,10 @@ actual, resaltada). Sustituye a `/nivel`, `/logros` y `/banco`:
 
 **📅 Resumen mensual**: el día 1 de cada mes, desde las 10:00, llega por DM un resumen privado de la actividad del mes
 anterior (todos los mensajes de personas en canales no ignorados, XP, voz y logros conseguidos). Solo a quien tuvo
-actividad y se puede apagar en `/avisos` → 📅 Resumen mensual. Si los datos del mes empiezan a mitad, el DM y el bloque
-«Este mes» del ranking de voz dicen «desde el DD/MM», igual que 👤 Perfil. Los mensajes y las horas de voz se empiezan a
-contar con las migraciones 110 y 111.
+actividad y se puede apagar en `/avisos` → 📅 Resumen mensual. Si mensajes y voz empezaron a contarse a mitad y ese inicio
+cae en el mes resumido (y no es el día 1), el DM añade «Mensajes y voz se cuentan desde el DD/MM»; el bloque «Este mes»
+del ranking de voz dice «desde el DD/MM» igual que 👤 Perfil. Los mensajes y las horas de voz se empiezan a contar con las
+migraciones 110 y 111.
 
 **🍿 Plex** (desde 👤 Perfil, o `/perfil seccion:🍿 Plex`; no es una pestaña más porque una fila de botones de Discord
 admite cinco): horas, películas y episodios vistos; series terminadas (y cuántas de anime); logros de Plex X/Y; 🎰 Gordos

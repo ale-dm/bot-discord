@@ -60,8 +60,37 @@ test("el resumen de una persona solo cuenta su mes y sus datos", () => {
     expect(texto).toContain("XP ganada: **150**");
     expect(texto).toContain("Voz: **1,0 h**");
     expect(texto).toContain("Logros conseguidos: **2**");
-    expect(texto).toContain("desde el 05/11");
+    expect(texto).toContain("Mensajes y voz se cuentan desde el 05/11");
     expect(texto).toContain("/avisos");
+});
+
+test("el aviso ignora días con solo XP y usa el primer día de mensajes y voz", () => {
+    const g = nuevoGuild();
+    const mes = resumenMensual.mesAnterior(Date.parse("2027-01-01T09:00:00Z"));
+    const dia = db.prepare("INSERT INTO xp_diaria (guildId, userId, dia, xp, mensajes) VALUES (?, 'u', ?, ?, ?)");
+    dia.run(g, "2026-12-02", 100, 0); // solo XP: no fija el inicio del aviso
+    dia.run(g, "2026-12-16", 50, 2);
+    db.prepare("INSERT INTO xp_voz_diaria (guildId, userId, dia, segundos) VALUES (?, 'u', '2026-12-16', 3600)").run(g);
+
+    const r = resumenMensual.resumen(g, "u", mes);
+    expect(r.desde).toBe("2026-12-16");
+    const texto = resumenMensual.mensaje(r);
+    expect(texto).toContain("Mensajes y voz se cuentan desde el 16/12.");
+    expect(texto).not.toContain("02/12");
+});
+
+test("un mes posterior que empieza sin actividad no muestra el aviso si el inicio fue en otro mes", () => {
+    const g = nuevoGuild();
+    const dia = db.prepare("INSERT INTO xp_diaria (guildId, userId, dia, xp, mensajes) VALUES (?, 'u', ?, ?, ?)");
+    dia.run(g, "2026-12-16", 50, 2);
+    db.prepare("INSERT INTO xp_voz_diaria (guildId, userId, dia, segundos) VALUES (?, 'u', '2026-12-16', 3600)").run(g);
+    dia.run(g, "2027-01-05", 70, 4); // enero empieza sin actividad el día 1, pero el inicio global fue en diciembre
+
+    const r = resumenMensual.resumen(g, "u", resumenMensual.mesAnterior(Date.parse("2027-02-01T09:00:00Z")));
+    expect(r.desde).toBe("2026-12-16");
+    const texto = resumenMensual.mensaje(r);
+    expect(texto).toContain("Mensajes: **4**");
+    expect(texto).not.toContain("Mensajes y voz se cuentan desde");
 });
 
 test("si los datos del mes empiezan el día 1 no dice «desde el»", () => {

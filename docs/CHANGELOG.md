@@ -2,6 +2,16 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-16 (📅 Aviso de inicio de mensajes y voz en el resumen mensual, #909)
+
+- El aviso del DM pasa a decir «📅 Mensajes y voz se cuentan desde el DD/MM» y se calcula con el **primer día de todo el
+  historial** con `xp_diaria.mensajes > 0` o `xp_voz_diaria.segundos > 0`, sin contar días con solo XP.
+- Solo se muestra si ese inicio cae dentro del mes resumido y no es el día 1; así un mes posterior sin actividad el día 1
+  no muestra el aviso.
+- **Tests**: `tests/resumenMensual.test.js` con XP desde el día 2 y mensajes/voz desde el 16, y un mes posterior sin
+  actividad el día 1.
+- Sin migración. `npm run check` en verde.
+
 ## 2026-12-16 (🩹 Arreglos de /perfil y resumen mensual antes de la release, #907)
 
 - 💬 **Mensajes del resumen mensual**: `handleMessageXp` apunta todos los mensajes de personas en canales no ignorados (sin
