@@ -2,6 +2,14 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-16 (📚 CONTRIBUTING sin el tablero de GitHub)
+
+- **`CONTRIBUTING.md`**: la sección del Project se sustituye por **Issues y etiquetas** (el trabajo vive en las issues;
+  prioridad con `P1`/`P2`/`P3`, área con etiquetas como `sonidos` o `perfil`, tamaño con `esfuerzo-S`/`M`/`L`). En
+  **Quién aporta qué** solo quedan las estadísticas del repo y en **Ideas de funcionalidad** se quita la etiqueta
+  `prioridad`, que ya no existe.
+- Sin migración. `npm run check` en verde.
+
 ## 2026-12-16 (🩹 Arreglos de la gráfica de XP y la vitrina en /perfil, #685 y #690)
 
 - **Media de XP con historial parcial (#685)**: `xp.evolucionXp` divide el total entre `diasConDatos` cuando el historial
