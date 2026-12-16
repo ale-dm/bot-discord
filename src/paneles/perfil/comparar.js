@@ -1,6 +1,6 @@
 // ⚖️ Comparar dos perfiles lado a lado: nivel, XP, voz, logros, economía y Plex. Cada columna respeta lo que esa
 // persona haya ocultado a quien mira (economía y logros de Plex), sea quien sea quien compara.
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, UserSelectMenuBuilder } = require("discord.js");
+const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, UserSelectMenuBuilder, escapeMarkdown } = require("discord.js");
 const xp = require("../../systems/xpSystem");
 const dinero = require("../../systems/dinero");
 const privacidad = require("../../systems/privacidadEconomia");
@@ -11,6 +11,26 @@ const plexResumen = require("../../systems/plexResumen");
 const { fmtNumero } = require("../../core/formato");
 
 const horas = (segundos) => (Number(segundos || 0) / 3600).toLocaleString("es", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+/** El nombre visible de un miembro, escapado para markdown (Discord no convierte <@id> en nombres de campo). */
+async function nombreVisible(guild, userId) {
+    let member = guild?.members?.cache?.get?.(userId) || null;
+    if (!member && typeof guild?.members?.fetch === "function") member = await guild.members.fetch(userId).catch(() => null);
+    let nombre = member?.displayName || member?.user?.globalName || member?.user?.username || member?.user?.tag;
+    if (!nombre && typeof guild?.client?.users?.fetch === "function") {
+        const usuario = await guild.client.users.fetch(userId).catch(() => null);
+        nombre = usuario?.globalName || usuario?.username;
+    }
+    return escapeMarkdown(String(nombre || userId)).slice(0, 256);
+}
+
+/** La voz total y la del mes; si el registro del mes empezó a mitad, dice desde qué día, como en la ficha. */
+function lineaVoz(perfil, vozMes) {
+    const desde = vozMes.desde;
+    const parcial = Boolean(desde) && desde.startsWith(vozMes.dia.slice(0, 7)) && !desde.endsWith("-01");
+    const aviso = parcial ? ` (desde el ${desde.slice(8, 10)}/${desde.slice(5, 7)})` : "";
+    return `🎙️ **${horas(perfil.voz_segundos)} h** en voz · ${horas(vozMes.segundosDelMes)} h este mes${aviso}`;
+}
 
 /** Lo que el perfil de `targetId` puede enseñar a `viewerId` (#683). */
 function resumenVisible(guildId, viewerId, targetId) {
@@ -55,7 +75,7 @@ function lineasPersona(r) {
     return [
         `**Nivel ${p.nivel}**${titulo} · 🏆 #${p.rank}`,
         `✨ **${fmtNumero(p.xp_total)} XP** · ${fmtNumero(p.xp)}/${fmtNumero(p.xp_need)} para el siguiente`,
-        `🎙️ **${horas(p.voz_segundos)} h** en voz · ${horas(r.vozMes.segundosDelMes)} h este mes`,
+        lineaVoz(p, r.vozMes),
         `🏅 **${r.logros.completed}/${r.logros.total}** logros (${r.logros.completionPct} %)`,
         `💰 Economía: ${textoEconomia(r.economia)}`,
         `🍿 Plex: ${textoPlex(r.plex)}`,
@@ -85,6 +105,7 @@ function menuElegir(ownerId, targetId) {
 
 /** ⚖️ Perfil de `aId` frente a `bId`, con lo que cada uno deja ver a `viewerId` (#683). */
 async function buildComparar(guild, viewerId, aId, bId) {
+    const [nombreA, nombreB] = await Promise.all([nombreVisible(guild, aId), nombreVisible(guild, bId)]);
     const a = resumenVisible(guild.id, viewerId, aId);
     const b = resumenVisible(guild.id, viewerId, bId);
     const embed = new EmbedBuilder()
@@ -92,11 +113,11 @@ async function buildComparar(guild, viewerId, aId, bId) {
         .setColor(0x1abc9c)
         .setFooter({ text: "Cada columna respeta lo que esa persona haya ocultado." })
         .addFields(
-            { name: `👤 <@${aId}>`, value: lineasPersona(a), inline: true },
-            { name: `👤 <@${bId}>`, value: lineasPersona(b), inline: true },
+            { name: `👤 ${nombreA}`, value: lineasPersona(a), inline: true },
+            { name: `👤 ${nombreB}`, value: lineasPersona(b), inline: true },
         )
         .setTimestamp();
     return { content: "", embeds: [embed], components: [botonComparar(viewerId, aId)] };
 }
 
-module.exports = { buildComparar, menuElegir, resumenVisible, textoEconomia, textoPlex };
+module.exports = { buildComparar, menuElegir, resumenVisible, textoEconomia, textoPlex, nombreVisible };

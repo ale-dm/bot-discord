@@ -2,6 +2,17 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-16 (🩹 Arreglos de la comparación de perfiles en /perfil, #683)
+
+- **Nombres de las columnas**: `src/paneles/perfil/comparar.js` deja de poner `<@id>` en los nombres de campo (Discord no
+  convierte menciones ahí y se veía el id en crudo). Usa el nombre visible del miembro (`displayName`, o `globalName` /
+  `username` si hace falta, con `fetch` de respaldo) escapado para markdown.
+- **Voz del mes**: las horas de voz del mes dicen «(desde el DD/MM)» cuando el registro de `xp_voz_diaria` empieza a
+  mitad del mes en curso, igual que en la ficha y en el ranking. Si empezó el día 1 o en un mes anterior, no lo dice.
+- **Tests**: `tests/perfilComparar.test.js` actualizado (ya no da por bueno `<@id>`) y nuevos casos de nombres escapados
+  con `fetch` y de voz parcial/completa/empezada el mes anterior.
+- Sin migración. `npm run check` en verde.
+
 ## 2026-12-16 (⭐ Vitrina de logros en /perfil, #690)
 
 - 🗄️ **Migración 112 (`112_perfil_vitrina`)**: tabla `perfil_vitrina` con hasta 3 logros en orden por persona y servidor.

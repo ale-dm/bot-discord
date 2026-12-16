@@ -26,7 +26,7 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
 - Migraciones: última en `developer`, `112_perfil_vitrina` (las `110_xp_voz_diaria`, `111_resumen_mensual` y
   `112_perfil_vitrina` aún no están desplegadas); en `main` (v2.0.0), `109_panel_sonidos`. La siguiente libre es la
   `113`; se mira siempre en `src/core/migrations`.
-- `npm run check` (ESLint con límites de tamaño, Prettier y Jest): 4.068 tests. Con la máquina cargada fallan a veces
+- `npm run check` (ESLint con límites de tamaño, Prettier y Jest): 4.070 tests. Con la máquina cargada fallan a veces
   los de rendimiento y los que lanzan otro proceso (`plex:check`); pasan al repetirlos.
 
 ## 2. Lo primero, en este orden
