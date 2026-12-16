@@ -3,6 +3,7 @@
 const { EmbedBuilder } = require("discord.js");
 const xp = require("../../systems/xpSystem");
 const achievements = require("../../systems/achievementsSystem");
+const vitrina = require("../../systems/logros/vitrina");
 const eventos = require("../../systems/eventos");
 const ventajas = require("../../systems/ventajas");
 const { fmtNumero } = require("../../core/formato");
@@ -14,6 +15,20 @@ function campoRitmo(guildId, userId) {
     if (!e) return { name: "⏳ A tu ritmo", value: "Sin actividad reciente de XP", inline: true };
     const dias = e.dias === 1 ? "1 día" : `${e.dias} días`;
     return { name: "⏳ A tu ritmo", value: `≈ ${dias} (${fmtNumero(Math.round(e.ritmo))} XP/día)`, inline: true };
+}
+
+/** ⭐ La vitrina de logros que cada persona eligió para enseñar; a los demás solo lo que dejan ver (#690). */
+function campoVitrina(guildId, userId, propio) {
+    const lista = vitrina.visibles(guildId, userId, propio);
+    if (!lista.length) return null;
+    return {
+        name: "⭐ Vitrina",
+        value: lista
+            .map((a) => `🏅 **${a.name}**`)
+            .join("\n")
+            .slice(0, 1024),
+        inline: false,
+    };
 }
 
 /** 📈 La XP de los últimos 30 días en barras, con el aviso de desde cuándo hay datos si son pocos (#685). */
@@ -95,6 +110,8 @@ async function buildProfileEmbed(guild, userId, opcionesLogros = {}, propio = fa
         .setColor(bannerColor || colorByLevel(profile.nivel))
         .setTimestamp();
 
+    const vitrinaVisible = campoVitrina(guild.id, userId, propio);
+    if (vitrinaVisible) embed.addFields(vitrinaVisible);
     embed.addFields(campoEvolucionXp(guild.id, userId));
     embed.addFields(campoVentajas(guild.id, userId));
     if (avatarUrl) embed.setThumbnail(avatarUrl);

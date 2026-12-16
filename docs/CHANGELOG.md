@@ -2,6 +2,17 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-16 (⭐ Vitrina de logros en /perfil, #690)
+
+- 🗄️ **Migración 112 (`112_perfil_vitrina`)**: tabla `perfil_vitrina` con hasta 3 logros en orden por persona y servidor.
+- ⭐ En `/perfil` → 🏅 Logros aparece **⭐ Mi vitrina** en el menú de filtros solo en tu perfil: pantalla privada con los
+  logros ya conseguidos (lista paginada de 25, búsqueda por nombre sin tildes y botón 🧹 Vaciar). Solo acepta logros
+  completados; cambiar la selección o dejarla vacía se guarda al momento.
+- En 👤 Perfil se enseña el campo **⭐ Vitrina** con los logros elegidos. A otras personas no se les enseñan los logros de
+  Plex que quien los consiguió haya ocultado (y si toda la vitrina era de Plex oculto, no aparece el campo).
+- **Tests**: nuevo `tests/perfilVitrina.test.js` y menú de filtros actualizado en `tests/plexPerfil.test.js`.
+- `npm run check` en verde.
+
 ## 2026-12-16 (📈 Gráfica de XP de 30 días en /perfil, #685)
 
 - 👤 Perfil añade el campo **📈 XP · últimos 30 días**: barras de texto (`▁▂▃▄▅▆▇█`) con la XP diaria de `xp_diaria` de

@@ -442,6 +442,11 @@ el resumen por DM empiezan a contarse en este despliegue; el primer mes puede sa
 guardaban los mensajes ni se conservaba la XP diaria más de dos semanas. `xp_diaria` pasa a guardar dos meses. No hay
 variables nuevas.
 
+### Vitrina de logros del perfil (migración 112, 2026-12-16)
+
+La tabla `perfil_vitrina` se crea sola y empieza vacía; cada persona elige hasta 3 logros en su /perfil. No hay variables
+nuevas.
+
 ## Probar la imagen en local
 
     docker compose -f deploy/docker-compose.local.yml up --build

@@ -429,6 +429,11 @@ otra persona se ven sus logros, sin reclamar. **A quien no tiene Plex vinculado 
 tiene** (ni cuentan en su total de logros, en el perfil ni para el Duende); los que ya consiguió, sí. El ranking de
 logros está en 🏆 Rankings.
 
+**⭐ Vitrina de logros**: en tu 🏅 Logros, la opción **⭐ Mi vitrina** del menú de filtros abre una pantalla privada para
+elegir hasta **3 logros conseguidos** (lista paginada, búsqueda por nombre sin tildes y 🧹 Vaciar para dejarla vacía).
+Solo se pueden elegir logros completados y el cambio se guarda al momento. Se enseñan en `/perfil` → 👤 Perfil en el campo
+**⭐ Vitrina**; a otras personas no se les muestran los logros de Plex que quien los consiguió haya ocultado.
+
 ---
 
 ## 6. Perfil
@@ -440,7 +445,7 @@ respetando en cada columna la economía y los logros de Plex que esa persona hay
 
 | Pestaña | Qué hay |
 |---|---|
-| 👤 Perfil | Nivel, XP, rango, racha, ranking, horas de voz (totales y del mes, con «desde el DD/MM» si el mes se empezó a contar a medias), logros X/Y, dinero y próxima recompensa; gráfica **📈 XP · últimos 30 días** en barras con total y media (y «Pocos días de datos: desde el DD/MM (N de 30 días)» si el historial de `xp_diaria` es más corto); solo en tu propio perfil, estimación de días para subir de nivel ⏳ A tu ritmo (según la XP de los últimos 7 días; sin actividad reciente no da fecha), con los botones 🎭 Recompensas de nivel y 🍿 Plex (si tiene Plex vinculado) |
+| 👤 Perfil | Nivel, XP, rango, racha, ranking, horas de voz (totales y del mes, con «desde el DD/MM» si el mes se empezó a contar a medias), logros X/Y, dinero y próxima recompensa; gráfica **📈 XP · últimos 30 días** en barras con total y media (y «Pocos días de datos: desde el DD/MM (N de 30 días)» si el historial de `xp_diaria` es más corto); **⭐ Vitrina** con los logros elegidos (a otras personas sin los de Plex ocultos); solo en tu propio perfil, estimación de días para subir de nivel ⏳ A tu ritmo (según la XP de los últimos 7 días; sin actividad reciente no da fecha), con los botones 🎭 Recompensas de nivel y 🍿 Plex (si tiene Plex vinculado) |
 | 💰 Economía | Efectivo, banco y total, lo ganado y perdido en el casino, la cartera cripto valorada y los objetos. En tu perfil, con 🏦 Ingresar · 💵 Sacar · 💸 Transferir · 📜 Movimientos (ver [Dinero](#7-economía-banco-tienda-e-inventario)) |
 | 🎲 Juegos | Abre `/juegos` (casino, apuestas, retos, mis jugadas y stats) |
 | 🏅 Logros | Ver [Logros](#5-logros) |
