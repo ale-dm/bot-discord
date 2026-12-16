@@ -140,6 +140,16 @@ Dentro del repositorio:
 - Antes de commit: `npm run check` en verde.
 - Cada cambio: apuntarlo en `docs/CHANGELOG.md`; si cambia lo que ve el usuario, también en `docs/FUNCIONALIDADES.md`; si requiere prueba manual en Discord, en `docs/planificacion/TAREAS.md`; si añade migración o variable de entorno, en `docs/DEPLOY.md`.
 
+## Antes de dar un cambio por terminado
+
+- Recorre el camino que ya existe donde metes lo nuevo (cooldowns, filtros, cachés, salidas tempranas): ¿llega el código
+  hasta tu cambio?
+- ¿Qué pasa con los datos que ya hay en producción, y con los que empiezan a medias?
+- ¿Quién más enseña o usa este mismo dato? Tienen que coincidir.
+- Si se ve en Discord: ¿se ve bien mirando lo de otra persona?, ¿funciona dos veces seguidas?
+- Escribe al menos un test del caso que podría romperlo, no solo del que funciona.
+- En la descripción de la PR, responde en una línea a cada punto que aplique.
+
 ## Seguridad
 
 - No leer, imprimir ni commitear secretos. `.env.example` sí se puede leer; `.env` no.

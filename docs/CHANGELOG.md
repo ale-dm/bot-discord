@@ -2,6 +2,13 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-16 (📚 Lista de comprobación antes de terminar un cambio)
+
+- **`AGENTS.md`**: nueva sección «Antes de dar un cambio por terminado» con el repaso de caminos existentes y datos en
+  producción, coherencia de quien usa el dato, vista en Discord con otra persona y dos veces seguidas, test del caso que
+  podría romperlo y respuesta en la descripción de la PR.
+- Sin migración. `npm run check` en verde.
+
 ## 2026-12-16 (📚 Correcciones en siguientes pasos y DT-29)
 
 - **`SIGUIENTES_PASOS.md`**: la limpieza del panel antiguo elimina `sonido_paneles` con una migración nueva (la 105 no se
