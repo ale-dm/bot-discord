@@ -124,7 +124,6 @@ function menusFiltroLogros(ownerId, targetId, filtro, includeHidden, todos) {
         label: "🔎 Buscar por nombre…",
         value: "buscar",
         description: "Encuentra un logro sin pasar páginas",
-        default: buscando,
     });
     const secretos = includeHidden ? 1 : 0;
     const filas = [

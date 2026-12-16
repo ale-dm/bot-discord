@@ -325,8 +325,9 @@ vuelven a mirar cada 3 días por si hay episodios nuevos). Lo que alguien ha vis
   sincronización) se vuelven a pedir en las siguientes sincronizaciones, hasta 40 cada vez. Los de género y década
   tienen nombres fijos.
 - Solo los ve quien los tiene (tampoco con 👁️ Ver secretos), salvo los de admin, que se ven siempre con su progreso.
-- **Rareza**: en 🏅 Logros, el porcentaje de miembros con actividad del servidor que tiene cada logro (calculado sobre `xp_users` y quien tenga algún logro completado: «solo el 8 % del servidor lo tiene»); en el anuncio de Plex, qué parte de los vinculados a Plex lo tiene ("solo el 8 % del servidor lo
-  tiene").
+- **Rareza**: en 🏅 Logros, el porcentaje de miembros con actividad del servidor que tiene cada logro del resto de
+  categorías (calculado sobre `xp_users` y quien tenga algún logro completado: «solo el 8 % del servidor lo tiene»); los de
+  Plex usan la base de vinculados a Plex, igual que en el anuncio ("solo el 8 % del servidor lo tiene").
 - "Todas las de un director" y las sagas esperan a que estén las fichas de todas las películas (si no, faltarían
   películas y saldrían antes de tiempo). Una película que sale de Plex deja de contar.
 - **De admin** (Panel admin → Plex → 🏆 Trofeos → ➕ Crear trofeo): nombre, condición, recompensa, y descripción y
@@ -437,15 +438,17 @@ actual, resaltada). Sustituye a `/nivel`, `/logros` y `/banco`:
 
 | Pestaña | Qué hay |
 |---|---|
-| 👤 Perfil | Nivel, XP, rango, racha, ranking, horas de voz (totales y del mes, con «desde el DD/MM» si el mes se empezó a contar a medias), logros X/Y, dinero, próxima recompensa y estimación de días para subir de nivel ⏳ A tu ritmo (según la XP de los últimos 7 días; sin actividad reciente no da fecha), con los botones 🎭 Recompensas de nivel y 🍿 Plex (si tiene Plex vinculado) |
+| 👤 Perfil | Nivel, XP, rango, racha, ranking, horas de voz (totales y del mes, con «desde el DD/MM» si el mes se empezó a contar a medias), logros X/Y, dinero y próxima recompensa; solo en tu propio perfil, estimación de días para subir de nivel ⏳ A tu ritmo (según la XP de los últimos 7 días; sin actividad reciente no da fecha), con los botones 🎭 Recompensas de nivel y 🍿 Plex (si tiene Plex vinculado) |
 | 💰 Economía | Efectivo, banco y total, lo ganado y perdido en el casino, la cartera cripto valorada y los objetos. En tu perfil, con 🏦 Ingresar · 💵 Sacar · 💸 Transferir · 📜 Movimientos (ver [Dinero](#7-economía-banco-tienda-e-inventario)) |
 | 🎲 Juegos | Abre `/juegos` (casino, apuestas, retos, mis jugadas y stats) |
 | 🏅 Logros | Ver [Logros](#5-logros) |
 | 🏆 Rankings | Uno a la vez, con un menú: 📈 Nivel (con páginas) · 🎙️ Voz (horas del mes y de siempre) · 💰 Riqueza (efectivo + banco) · 🎰 Casino · 🏅 Logros · 💎 TTCL · 🍿 Plex · ⭐ Valoraciones · ⚽ Apostadores · 🔥 Rachas · 📅 Esta semana · 🗓️ Semanas · 🏦 Patrimonio neto. En todos, si participas y no sales en la lista visible, aparece al final «👤 Tu puesto» con tu posición y tu dato (en Plex, Valoraciones y Voz, al final del bloque en el que participas) |
 
 **📅 Resumen mensual**: el día 1 de cada mes, desde las 10:00, llega por DM un resumen privado de la actividad del mes
-anterior (mensajes, XP, voz y logros conseguidos). Solo a quien tuvo actividad y se puede apagar en `/avisos` → 📅 Resumen
-mensual. Los mensajes y las horas de voz se empiezan a contar con las migraciones 110 y 111.
+anterior (todos los mensajes de personas en canales no ignorados, XP, voz y logros conseguidos). Solo a quien tuvo
+actividad y se puede apagar en `/avisos` → 📅 Resumen mensual. Si los datos del mes empiezan a mitad, el DM y el bloque
+«Este mes» del ranking de voz dicen «desde el DD/MM», igual que 👤 Perfil. Los mensajes y las horas de voz se empiezan a
+contar con las migraciones 110 y 111.
 
 **🍿 Plex** (desde 👤 Perfil, o `/perfil seccion:🍿 Plex`; no es una pestaña más porque una fila de botones de Discord
 admite cinco): horas, películas y episodios vistos; series terminadas (y cuántas de anime); logros de Plex X/Y; 🎰 Gordos

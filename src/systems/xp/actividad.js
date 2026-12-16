@@ -19,6 +19,8 @@ const {
 } = require("./config");
 const { addXp } = require("./progreso");
 const vozDiaria = require("./vozDiaria");
+const diaria = require("./diaria");
+const { madridDateStr } = require("./rachas");
 
 const log = createLogger("XP");
 
@@ -65,11 +67,13 @@ async function handleMessageXp(message) {
     // que no cuenta no hace nada más. Solo si cuenta se mira el canal y se escribe, en una transacción.
     const { cooldownSec, base, bonusMax } = getConfigMensajes(guildId);
     const now = Date.now();
-    const ultimo = getUltimoMensaje(guildId, message.author.id);
-    if (ultimo && now - Number(ultimo) < cooldownSec * 1000) return;
-
     const multiplicadorDelCanal = multiplicadorCanal(guildId, message.channelId);
     if (isIgnoredChannel(guildId, message.channelId) || multiplicadorDelCanal === 0) return;
+    // Todos los mensajes de personas en canales no ignorados cuentan para el resumen mensual (#907), den o no XP.
+    diaria.sumarMensaje(guildId, message.author.id, madridDateStr(new Date(now)), 1);
+
+    const ultimo = getUltimoMensaje(guildId, message.author.id);
+    if (ultimo && now - Number(ultimo) < cooldownSec * 1000) return;
 
     const member = message.member || (await message.guild.members.fetch(message.author.id).catch(() => null));
     if (tieneRolIgnorado(guildId, member)) return;
@@ -81,7 +85,7 @@ async function handleMessageXp(message) {
     registrarMensaje(guildId, message.author.id, now);
 
     const autor = member || { id: message.author.id };
-    const resultado = await addXp(message.guild, autor, gain, { multiplicadorCanal: multiplicadorDelCanal, mensaje: true });
+    const resultado = await addXp(message.guild, autor, gain, { multiplicadorCanal: multiplicadorDelCanal });
     await achievements.applyEvent(message.guild, message.author.id, "message_count", 1);
     pase.registrarSeguro(guildId, message.author.id, "mensaje");
     return { guild: message.guild, member: autor, resultado };

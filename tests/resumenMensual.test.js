@@ -60,7 +60,17 @@ test("el resumen de una persona solo cuenta su mes y sus datos", () => {
     expect(texto).toContain("XP ganada: **150**");
     expect(texto).toContain("Voz: **1,0 h**");
     expect(texto).toContain("Logros conseguidos: **2**");
+    expect(texto).toContain("desde el 05/11");
     expect(texto).toContain("/avisos");
+});
+
+test("si los datos del mes empiezan el día 1 no dice «desde el»", () => {
+    const g = nuevoGuild();
+    const mes = resumenMensual.mesAnterior(Date.parse("2026-12-01T09:00:00Z"));
+    db.prepare("INSERT INTO xp_diaria (guildId, userId, dia, xp, mensajes) VALUES (?, 'u', '2026-11-01', 50, 1)").run(g);
+    const texto = resumenMensual.mensaje(resumenMensual.resumen(g, "u", mes));
+    expect(texto).toContain("Mensajes: **1**");
+    expect(texto).not.toContain("desde el");
 });
 
 test("envía un DM privado una sola vez el día 1, respeta /avisos y no manda a quien no tuvo actividad", async () => {
@@ -101,9 +111,28 @@ test("envía un DM privado una sola vez el día 1, respeta /avisos y no manda a 
     expect(await envios.enviarSiToca(client, Date.parse("2026-12-01T08:00:00Z"))).toBe(0);
 });
 
-test("un mensaje válido suma uno a los mensajes del día en xp_diaria", async () => {
+test("cuenta todos los mensajes de personas en canales no ignorados, aunque estén en cooldown, sin cambiar la XP", async () => {
     const g = nuevoGuild();
+    const config = require("../src/systems/xp/config");
+    const fila = () => db.prepare("SELECT xp, mensajes FROM xp_diaria WHERE guildId = ? AND userId = 'u'").get(g);
+    const total = () => db.prepare("SELECT xp_total FROM xp_users WHERE guildId = ? AND userId = 'u'").get(g).xp_total;
+
     await handleMessageXp(msg(g, "u"));
-    const fila = db.prepare("SELECT SUM(mensajes) AS n FROM xp_diaria WHERE guildId = ? AND userId = 'u'").get(g);
-    expect(fila.n).toBe(1);
+    const primera = fila();
+    expect(primera.mensajes).toBe(1);
+    expect(primera.xp).toBeGreaterThan(0);
+    const xpTotal = total();
+
+    // En cooldown no da XP, pero el mensaje cuenta igualmente.
+    await handleMessageXp(msg(g, "u"));
+    expect(fila().mensajes).toBe(2);
+    expect(fila().xp).toBe(primera.xp);
+    expect(total()).toBe(xpTotal);
+
+    // Canal ignorado, bot y otra persona sin contar el primero.
+    config.addIgnoredChannel(g, "ignorado", "");
+    await handleMessageXp({ ...msg(g, "u"), channelId: "ignorado" });
+    await handleMessageXp({ ...msg(g, "u"), author: { id: "bot", bot: true } });
+    expect(fila().mensajes).toBe(2);
+    expect(db.prepare("SELECT COUNT(*) AS n FROM xp_diaria WHERE guildId = ? AND userId = 'bot'").get(g).n).toBe(0);
 });

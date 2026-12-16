@@ -29,11 +29,15 @@ function segundosDelMes(guildId, userId, dia) {
         .get(guildId, String(userId), `${dia.slice(0, 7)}-%`).s;
 }
 
+/** El primer día con datos de voz del servidor, o null si no hay. */
+function primerDia(guildId) {
+    return db.prepare("SELECT MIN(dia) AS d FROM xp_voz_diaria WHERE guildId = ?").get(String(guildId))?.d || null;
+}
+
 /** Los segundos del mes en curso de alguien, el día de Madrid y desde qué día el servidor tiene datos (#686). */
 function resumenMes(guildId, userId, ahora = Date.now()) {
     const dia = madridDateStr(new Date(ahora));
-    const desde = db.prepare("SELECT MIN(dia) AS d FROM xp_voz_diaria WHERE guildId = ?").get(guildId)?.d || null;
-    return { dia, segundosDelMes: segundosDelMes(guildId, userId, dia), desde };
+    return { dia, segundosDelMes: segundosDelMes(guildId, userId, dia), desde: primerDia(guildId) };
 }
 
-module.exports = { segundosDeHoy, sumarHoy, segundosDelMes, resumenMes };
+module.exports = { segundosDeHoy, sumarHoy, segundosDelMes, primerDia, resumenMes };
