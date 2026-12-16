@@ -94,11 +94,11 @@ describe("logros de racha (#336) y de XP en un día (#383)", () => {
         expect(ensureUser(g, "u").xp_total).toBe(5000);
     });
 
-    test("la XP diaria de hace más de una semana se borra", () => {
-        diaria.sumar("g", "u", "2026-09-20", 5);
+    test("la XP diaria de hace más de dos meses se borra", () => {
+        diaria.sumar("g", "u", "2026-07-01", 5);
         diaria.sumar("g", "u", "2026-10-09", 5);
         diaria.limpiar("2026-10-10");
-        expect(diaria.xpDeHoy("g", "u", "2026-09-20")).toBe(0);
+        expect(diaria.xpDeHoy("g", "u", "2026-07-01")).toBe(0);
         expect(diaria.xpDeHoy("g", "u", "2026-10-09")).toBe(5);
     });
 });
@@ -176,9 +176,9 @@ describe("DM al perder una racha larga (#342)", () => {
     });
 
     test("también limpia la XP diaria vieja", async () => {
-        diaria.sumar("g-limpieza", "u", "2026-09-01", 5);
+        diaria.sumar("g-limpieza", "u", "2026-07-01", 5);
         await rachasEnvios.runStreakLostJob(cliente());
-        expect(diaria.xpDeHoy("g-limpieza", "u", "2026-09-01")).toBe(0);
+        expect(diaria.xpDeHoy("g-limpieza", "u", "2026-07-01")).toBe(0);
     });
 });
 

@@ -119,7 +119,7 @@ Dentro del repositorio:
 ## Arquitectura y convenciones clave
 
 - Dependencias: `commands` → `systems`/`services`; nunca al revés.
-- Los mensajes/embeds/botones van en `src/paneles/`; los comandos solo reparten.
+- Los mensajes/embeds/botones van en `src/paneles/`; los comandos solo reparten. **Excepción**: `src/panelSonidos/` es el panel de `/sonidos` en Components V2 y vive en su propia carpeta (payload, V2 y handlers juntos, aislado de `src/paneles/`; ver la skill `panel-discord` y su referencia de Components V2).
 - La lógica compartida va en `src/systems/`; las APIs externas en `src/services/`.
 - Rutas siempre desde `src/core/paths.js`, nunca relativas al fichero.
 - Logs con `require("../../core/logger").createLogger("Módulo")`.
@@ -139,6 +139,16 @@ Dentro del repositorio:
 - Nunca push directo a `main` ni a `developer`.
 - Antes de commit: `npm run check` en verde.
 - Cada cambio: apuntarlo en `docs/CHANGELOG.md`; si cambia lo que ve el usuario, también en `docs/FUNCIONALIDADES.md`; si requiere prueba manual en Discord, en `docs/planificacion/TAREAS.md`; si añade migración o variable de entorno, en `docs/DEPLOY.md`.
+
+## Antes de dar un cambio por terminado
+
+- Recorre el camino que ya existe donde metes lo nuevo (cooldowns, filtros, cachés, salidas tempranas): ¿llega el código
+  hasta tu cambio?
+- ¿Qué pasa con los datos que ya hay en producción, y con los que empiezan a medias?
+- ¿Quién más enseña o usa este mismo dato? Tienen que coincidir.
+- Si se ve en Discord: ¿se ve bien mirando lo de otra persona?, ¿funciona dos veces seguidas?
+- Escribe al menos un test del caso que podría romperlo, no solo del que funciona.
+- En la descripción de la PR, responde en una línea a cada punto que aplique.
 
 ## Seguridad
 

@@ -67,7 +67,7 @@ describe("reclamar logros con un menú (E-07)", () => {
         await perfil.run(null, ver);
         const menu = ver.reply.mock.calls[0][0].components[1].components[0];
         expect(menu.data.custom_id).toBe("perfil_reclamar_logrero_logrero");
-        expect(menu.options.map((o) => o.data.value)).toEqual([primero.id, segundo.id]);
+        expect(menu.options.map((o) => o.data.value)).toEqual(["__todos__", primero.id, segundo.id]);
 
         const elegir = interaccion({ customId: "perfil_reclamar_logrero_logrero", values: [primero.id] });
         await perfil.handleSelect(null, elegir);
@@ -77,7 +77,7 @@ describe("reclamar logros con un menú (E-07)", () => {
         expect(db.prepare("SELECT enMano AS saldo FROM banco WHERE userId = 'logrero'").get().saldo).toBe(reward - impuesto);
         // Ya solo queda el segundo en el menú.
         const quedan = elegir.update.mock.calls[0][0].components[1].components[0].options.map((o) => o.data.value);
-        expect(quedan).toEqual([segundo.id]);
+        expect(quedan).toEqual(["__todos__", segundo.id]);
     });
 
     test("el menú antiguo (logros_reclamar, de mensajes de antes) sigue reclamando", async () => {

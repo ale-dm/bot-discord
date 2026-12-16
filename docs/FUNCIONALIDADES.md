@@ -325,8 +325,9 @@ vuelven a mirar cada 3 días por si hay episodios nuevos). Lo que alguien ha vis
   sincronización) se vuelven a pedir en las siguientes sincronizaciones, hasta 40 cada vez. Los de género y década
   tienen nombres fijos.
 - Solo los ve quien los tiene (tampoco con 👁️ Ver secretos), salvo los de admin, que se ven siempre con su progreso.
-- **Rareza**: en 🏅 Logros y en el anuncio, qué parte de los vinculados a Plex lo tiene ("solo el 8 % del servidor lo
-  tiene").
+- **Rareza**: en 🏅 Logros, el porcentaje de miembros con actividad del servidor que tiene cada logro del resto de
+  categorías (calculado sobre `xp_users` y quien tenga algún logro completado: «solo el 8 % del servidor lo tiene»); los de
+  Plex usan la base de vinculados a Plex, igual que en el anuncio ("solo el 8 % del servidor lo tiene").
 - "Todas las de un director" y las sagas esperan a que estén las fichas de todas las películas (si no, faltarían
   películas y saldrían antes de tiempo). Una película que sale de Plex deja de contar.
 - **De admin** (Panel admin → Plex → 🏆 Trofeos → ➕ Crear trofeo): nombre, condición, recompensa, y descripción y
@@ -418,28 +419,45 @@ elija el admin. Panel admin → Plex → 🏆 Trofeos cuenta los creados de cada
 consigue: "🎉 @alguien desbloqueó logros: 🏅 …". El canal se elige en Config Global → Logros; en este servidor es el
 mismo que el de las subidas de nivel (`874776941000020018`, lo pone la migración 014). Sin canal, no se anuncia.
 
-Se ven y se reclaman en `/perfil` → 🏅 Logros (antes era `/logros`): lista con páginas y progreso, 👁️ Ver secretos,
-un menú para **filtrar** por categoría (🍿 Plex solo sale a quien tiene logros de Plex; con 🍿 Plex elegido, sale otro
-menú con todo lo de Plex: todos, 🏆 solo los trofeos o una dificultad), un menú 🎁 para reclamar uno y 🎁 Reclamar
-todo (se queda en el filtro). En el perfil de
+Se ven y se reclaman en `/perfil` → 🏅 Logros (antes era `/logros`): lista con páginas y progreso, botón 🔢 Ir a página
+para saltar a cualquier página y 👁️ Ver secretos, un menú para **filtrar** por categoría —con la vista 🎯 A punto de
+conseguir con los logros en marcha de todas las categorías, de los más cerca a los menos— (🍿 Plex solo sale a quien
+tiene logros de Plex; con 🍿 Plex elegido, otro menú con todo lo de Plex: todos, 🏆 solo los trofeos o una dificultad),
+la opción del menú 🔎 **Buscar por nombre** que ignora tildes y mayúsculas y oculta los secretos sin conseguir, y un menú 🎁
+para reclamar uno u 🎁 Reclamar todo como primera opción (se queda en el filtro). En el perfil de
 otra persona se ven sus logros, sin reclamar. **A quien no tiene Plex vinculado no le salen los logros de Plex que no
 tiene** (ni cuentan en su total de logros, en el perfil ni para el Duende); los que ya consiguió, sí. El ranking de
 logros está en 🏆 Rankings.
+
+**⭐ Vitrina de logros**: en tu 🏅 Logros, la opción **⭐ Mi vitrina** del menú de filtros abre una pantalla privada para
+elegir hasta **3 logros conseguidos** (lista paginada, búsqueda por nombre sin tildes y 🧹 Vaciar para dejarla vacía).
+Solo se pueden elegir logros completados y el cambio se guarda al momento. Se enseñan en `/perfil` → 👤 Perfil en el campo
+**⭐ Vitrina**; a otras personas no se les muestran los logros de Plex que quien los consiguió haya ocultado.
 
 ---
 
 ## 6. Perfil
 
 `/perfil [usuario] [seccion]` junta todo lo de una persona en pestañas, que salen siempre en la última fila (la
-actual, resaltada). Sustituye a `/nivel`, `/logros` y `/banco`:
+actual, resaltada). Sustituye a `/nivel`, `/logros` y `/banco`. Con **`con:@otra`** (o desde el botón **⚖️ Comparar con
+otra persona** de 👤 Perfil) enseña los dos perfiles lado a lado, con el nombre visible de cada miembro en su columna:
+nivel, XP, puesto, voz (total y del mes, con «desde el DD/MM» si el registro del mes es parcial), logros, racha, economía
+y Plex, respetando en cada columna la economía y los logros de Plex que esa persona haya ocultado a quien mira:
 
 | Pestaña | Qué hay |
 |---|---|
-| 👤 Perfil | Nivel, XP, rango, racha, ranking, logros X/Y, dinero y próxima recompensa, con los botones 🎭 Recompensas de nivel y 🍿 Plex (si tiene Plex vinculado) |
+| 👤 Perfil | Nivel, XP, rango, racha, ranking, horas de voz (totales y del mes, con «desde el DD/MM» si el mes se empezó a contar a medias), logros X/Y, dinero y próxima recompensa; gráfica **📈 XP · últimos 30 días** en barras con total y media (por días con datos si el historial de `xp_diaria` es parcial, con «Pocos días de datos: desde el DD/MM (N de 30 días)»); **⭐ Vitrina** con los logros elegidos (a otras personas sin los de Plex ocultos); solo en tu propio perfil, estimación de días para subir de nivel ⏳ A tu ritmo (según la XP de los últimos 7 días; sin actividad reciente no da fecha), con los botones 🎭 Recompensas de nivel y 🍿 Plex (si tiene Plex vinculado) |
 | 💰 Economía | Efectivo, banco y total, lo ganado y perdido en el casino, la cartera cripto valorada y los objetos. En tu perfil, con 🏦 Ingresar · 💵 Sacar · 💸 Transferir · 📜 Movimientos (ver [Dinero](#7-economía-banco-tienda-e-inventario)) |
 | 🎲 Juegos | Abre `/juegos` (casino, apuestas, retos, mis jugadas y stats) |
 | 🏅 Logros | Ver [Logros](#5-logros) |
-| 🏆 Rankings | Uno a la vez, con un menú: 📈 Nivel (con páginas) · 💰 Riqueza (efectivo + banco) · 🎰 Casino · 🏅 Logros · 💎 TTCL · 🍿 Plex · ⭐ Valoraciones · ⚽ Apostadores · 🔥 Rachas · 📅 Esta semana · 🗓️ Semanas · 🏦 Patrimonio neto |
+| 🏆 Rankings | Uno a la vez, con un menú: 📈 Nivel (con páginas) · 🎙️ Voz (horas del mes y de siempre) · 💰 Riqueza (efectivo + banco) · 🎰 Casino · 🏅 Logros · 💎 TTCL · 🍿 Plex · ⭐ Valoraciones · ⚽ Apostadores · 🔥 Rachas · 📅 Esta semana · 🗓️ Semanas · 🏦 Patrimonio neto. En todos, si participas y no sales en la lista visible, aparece al final «👤 Tu puesto» con tu posición y tu dato (en Plex, Valoraciones y Voz, al final del bloque en el que participas) |
+
+**📅 Resumen mensual**: el día 1 de cada mes, desde las 10:00, llega por DM un resumen privado de la actividad del mes
+anterior (todos los mensajes de personas en canales no ignorados, XP, voz y logros conseguidos). Solo a quien tuvo
+actividad y se puede apagar en `/avisos` → 📅 Resumen mensual. Si mensajes y voz empezaron a contarse a mitad y ese inicio
+cae en el mes resumido (y no es el día 1), el DM añade «Mensajes y voz se cuentan desde el DD/MM»; el bloque «Este mes»
+del ranking de voz dice «desde el DD/MM» igual que 👤 Perfil. Los mensajes y las horas de voz se empiezan a contar con las
+migraciones 110 y 111.
 
 **🍿 Plex** (desde 👤 Perfil, o `/perfil seccion:🍿 Plex`; no es una pestaña más porque una fila de botones de Discord
 admite cinco): horas, películas y episodios vistos; series terminadas (y cuántas de anime); logros de Plex X/Y; 🎰 Gordos
@@ -1124,7 +1142,7 @@ Duende se gestionan desde `/duende` → 🎭 Personalidad (solo admins).
 | `/ayuda` | Guía de los comandos principales, con botones por sección; en cada sección, botones que abren sus paneles (`/perfil`, `/tienda`, `/juegos`, `/cripto`, `/duende`, `/plex`, `/sonidos` y, a admins, `/paneladmin`) respetando los permisos de cada comando |
 | `/ping` | Latencia del bot y de la API de Discord |
 | `/javier` | Contesta "Eres un mierdas." |
-| `/avisos` | 🔔 Un interruptor por cada tipo de DM del bot (racha, partidos, equipos favoritos, apuestas cobradas, Wrapped, Plex, Seerr, robos, eventos de TTCL, préstamos, retos, cooldowns, sugerencias, programas de las elecciones, premios de la lotería, subastas, préstamos entre jugadores, invitaciones) y 🌙 no molestar. Global (todos los servidores). Las alertas de administración no se pueden apagar |
+| `/avisos` | 🔔 Un interruptor por cada tipo de DM del bot (racha, partidos, equipos favoritos, apuestas cobradas, Wrapped, resumen mensual, Plex, Seerr, robos, eventos de TTCL, préstamos, retos, cooldowns, sugerencias, programas de las elecciones, premios de la lotería, subastas, préstamos entre jugadores, invitaciones) y 🌙 no molestar. Global (todos los servidores). Las alertas de administración no se pueden apagar |
 | `/autoroles` | 🎭 El menú de roles del servidor: pulsa para ponerte o quitarte uno (✅ los que tienes). En un grupo exclusivo (por ejemplo, colores) solo se puede tener uno. Respeta la jerarquía del bot y el modo mantenimiento; la lista la configura un admin (ver [Administración](#12-administración)) |
 | `/favoritos` | ⭐ `seguir equipo:…`, `dejar equipo:…` y `lista`: hasta 10 equipos por persona, con sus próximos partidos y cuotas. Aviso por DM cuando aparece un partido suyo, apagable en `/avisos` (ver [Apuestas](#9-apuestas-deportivas-y-quinielas)) |
 | `/encuesta` | 📊 Pregunta con 2 a 5 opciones, un botón por opción, recuento en vivo y un voto por persona (se puede cambiar). Dura 24 h por defecto (1 a 168) o hasta que la cierra quien la creó. Solo se ve el recuento |

@@ -18,6 +18,9 @@ const {
     registrarReaccion,
 } = require("./config");
 const { addXp } = require("./progreso");
+const vozDiaria = require("./vozDiaria");
+const diaria = require("./diaria");
+const { madridDateStr } = require("./rachas");
 
 const log = createLogger("XP");
 
@@ -64,11 +67,13 @@ async function handleMessageXp(message) {
     // que no cuenta no hace nada más. Solo si cuenta se mira el canal y se escribe, en una transacción.
     const { cooldownSec, base, bonusMax } = getConfigMensajes(guildId);
     const now = Date.now();
-    const ultimo = getUltimoMensaje(guildId, message.author.id);
-    if (ultimo && now - Number(ultimo) < cooldownSec * 1000) return;
-
     const multiplicadorDelCanal = multiplicadorCanal(guildId, message.channelId);
     if (isIgnoredChannel(guildId, message.channelId) || multiplicadorDelCanal === 0) return;
+    // Todos los mensajes de personas en canales no ignorados cuentan para el resumen mensual (#907), den o no XP.
+    diaria.sumarMensaje(guildId, message.author.id, madridDateStr(new Date(now)), 1);
+
+    const ultimo = getUltimoMensaje(guildId, message.author.id);
+    if (ultimo && now - Number(ultimo) < cooldownSec * 1000) return;
 
     const member = message.member || (await message.guild.members.fetch(message.author.id).catch(() => null));
     if (tieneRolIgnorado(guildId, member)) return;
@@ -153,6 +158,7 @@ function flushVoiceSeconds(guildId, userId) {
     const secs = Math.max(0, Math.floor((Date.now() - Number(row.voz_inicio)) / 1000));
     if (secs > 0) {
         db.prepare(`UPDATE xp_users SET voz_segundos = voz_segundos + ? WHERE guildId = ? AND userId = ?`).run(secs, guildId, userId);
+        vozDiaria.sumarHoy(guildId, userId, secs);
     }
     return secs;
 }

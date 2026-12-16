@@ -4,21 +4,68 @@ Cosas que hay que **hacer a mano** (no son cambios de código): desplegar y comp
 las ideas en [FEATURES.md](FEATURES.md).
 
 La reorganización de paneles y las fases 1 a 12 del [plan de issues](PLAN_ISSUES.md) ya están hechas y probadas;
-lo que queda aquí son el despliegue y los repasos de la lista de casillas (T-02, T-04 y T-05).
+las pruebas del panel clásico de sonidos se quitaron al retirarse (#856). Lo que queda aquí son las pruebas
+manuales pendientes de lo desplegado y de lo que entra en cada release.
 
 | ID | Tarea | Prioridad |
 |---|---|---|
 | [T-02](#t-02-desplegar-y-probar-en-discord) | Desplegar y probar en Discord | 🔴 Alta |
 | [T-03](#t-03-comprobar-en-discord-los-refactors-de-la-auditoría) | Comprobar en Discord los refactors de la auditoría (#243, #244). ✅ Confirmada por el usuario y liberada a `main` | ✅ Hecha |
-| [T-04](#t-04-comprobar-en-discord-los-refactors-de-tamaño-y-el-resumen-del-ranking) | Comprobar en Discord los refactors de tamaño (#278 a #281, #286), la eliminación de `/ia` y el ranking con resumen (#285) | 🔴 Alta |
+| [T-04](#t-04-comprobar-en-discord-los-refactors-de-tamaño-y-el-resumen-del-ranking) | Comprobar en Discord los refactors de tamaño y el resumen del ranking | 🔴 Alta |
+| [T-05](#t-05-revisar-modelos-de-gemini-y-dependencias) | Revisar modelos de Gemini y dependencias | 🟡 Media |
 | [T-06](#t-06-probar-en-discord-las-fases-1-a-12-del-plan-restante) | Probar en Discord lo hecho en las fases 1 a 12 del plan restante. ✅ Probado por el usuario y liberado a `main` (fases 1-12, #496/#497 y voz #499/#500); issues cerradas | ✅ Hecha |
-| [T-05](#t-05-revisar-modelos-de-gemini-y-dependencias) | Revisar modelos de Gemini (retiradas y `/imagen`) y dependencias desactualizadas (revisión del 2026-10-10) | 🟡 Media |
-| [T-07](#t-07-probar-en-discord-los-equipos-favoritos) | Probar en Discord los equipos favoritos y su aviso por DM (#530) | 🟡 Media |
-| [T-12](#t-12-probar-en-discord-la-guardia-del-duende) | Probar en Discord la guardia del Duende en un canal de voz (#553) | 🟡 Media |
-| [T-14](#t-14-probar-en-discord-mi-cine) | Probar en Discord 📊 Mi cine en `/plex` → ⭐ Reseñas (#574) | 🟡 Media |
-| [T-15](#t-15-probar-en-discord-la-ruleta-de-películas) | Probar en Discord la 🎲 Ruleta de películas en `/plex` → ⭐ Reseñas (#576) | 🟡 Media |
-| [T-16](#t-16-probar-en-discord-los-tickets-de-soporte) | Probar en Discord los tickets de soporte (#537) | 🟡 Media |
-| [T-36](#t-36-probar-la-ia-híbrida-gemini--opencode-de-fondo) | Probar la IA híbrida: Gemini barato + OpenCode de fondo | 🔴 Alta |
+| [T-07](#t-07-probar-en-discord-los-equipos-favoritos) | Probar en Discord los equipos favoritos | 🟡 Media |
+| [T-08](#t-08-probar-en-discord-el-seguro-antirrobo) | Probar en Discord el seguro antirrobo | 🟡 Media |
+| [T-09](#t-09-probar-en-discord-el-depósito-a-plazo) | Probar en Discord el depósito a plazo | 🟡 Media |
+| [T-10](#t-10-probar-en-discord-los-autoroles) | Probar en Discord los autoroles | 🟡 Media |
+| [T-11](#t-11-probar-en-discord-los-sorteos-programados) | Probar en Discord los sorteos programados | 🟡 Media |
+| [T-12](#t-12-probar-en-discord-la-guardia-del-duende) | Probar en Discord la guardia del Duende | 🟡 Media |
+| [T-13](#t-13-probar-en-discord-el-feed-de-reseñas) | Probar en Discord el feed de reseñas | 🟡 Media |
+| [T-14](#t-14-probar-en-discord-mi-cine) | Probar en Discord Mi cine | 🟡 Media |
+| [T-15](#t-15-probar-en-discord-la-ruleta-de-películas) | Probar en Discord la ruleta de películas | 🟡 Media |
+| [T-16](#t-16-probar-en-discord-los-tickets-de-soporte) | Probar en Discord los tickets de soporte | 🟡 Media |
+| [T-17](#t-17-probar-en-discord-ambos-marcan-y-doble-oportunidad) | Probar en Discord ambos marcan y doble oportunidad | 🟡 Media |
+| [T-18](#t-18-probar-en-discord-los-roles-temporales) | Probar en Discord los roles temporales | 🟡 Media |
+| [T-21](#t-21-probar-en-discord-las-estadísticas-del-servidor) | Probar en Discord las estadísticas del servidor | 🟡 Media |
+| [T-19](#t-19-probar-en-discord-los-avisos-y-strikes) | Probar en Discord los avisos y strikes | 🟡 Media |
+| [T-20](#t-20-probar-en-discord-el-calendario) | Probar en Discord el calendario | 🟡 Media |
+| [T-22](#t-22-probar-en-discord-el-cash-out) | Probar en Discord el cash-out | 🟡 Media |
+| [T-23](#t-23-probar-en-discord-las-apuestas-de-sistema) | Probar en Discord las apuestas de sistema | 🟡 Media |
+| [T-24](#t-24-probar-en-discord-el-exchange-de-apuestas) | Probar en Discord el exchange de apuestas | 🟡 Media |
+| [T-25](#t-25-probar-en-discord-las-elecciones-a-la-presidencia) | Probar en Discord las elecciones a la presidencia | 🟡 Media |
+| [T-26](#t-26-probar-en-discord-las-listas-de-películas) | Probar en Discord las listas de películas | 🟡 Media |
+| [T-27](#t-27-probar-en-discord-la-lotería-semanal) | Probar en Discord la lotería semanal | 🟡 Media |
+| [T-28](#t-28-probar-en-discord-las-subastas) | Probar en Discord las subastas | 🟡 Media |
+| [T-29](#t-29-probar-en-discord-los-préstamos-entre-jugadores) | Probar en Discord los préstamos entre jugadores | 🟡 Media |
+| [T-30](#t-30-probar-en-discord-los-encargos-semanales) | Probar en Discord los encargos semanales | 🟡 Media |
+| [T-31](#t-31-probar-en-discord-los-torneos-de-casino) | Probar en Discord los torneos de casino | 🟡 Media |
+| [T-32](#t-32-probar-en-discord-las-carreras) | Probar en Discord las carreras | 🟡 Media |
+| [T-33](#t-33-probar-en-discord-el-bingo) | Probar en Discord el bingo | 🟡 Media |
+| [T-34](#t-34-probar-en-discord-la-recompensa-por-invitar) | Probar en Discord la recompensa por invitar | 🟡 Media |
+| [T-35](#t-35-probar-en-discord-el-póker) | Probar en Discord el póker | 🟡 Media |
+| [T-36](#t-36-probar-la-ia-híbrida-gemini--opencode-de-fondo) | Probar la IA híbrida: Gemini + OpenCode de fondo | 🔴 Alta |
+| [T-37](#t-37-probar-en-discord-el-sonido-de-entrada) | Probar en Discord el sonido de entrada | 🟡 Media |
+| [T-39](#t-39-probar-en-discord-los-sonidos-a-la-vez) | Probar en Discord los sonidos a la vez | 🟡 Media |
+| [T-44](#t-44-probar-en-discord-los-botones-de-conectar) | Probar en Discord los botones de /conectar | 🟡 Media |
+| [T-45](#t-45-probar-en-discord-la-xp-por-sonidos) | Probar en Discord la XP por sonidos | 🟡 Media |
+| [T-46](#t-46-probar-en-discord-el-color-de-nombre--en-perfil) | Probar en Discord el color de nombre (🎨 en /perfil) | 🟡 Media |
+| [T-47](#t-47-probar-en-discord-conectar-aviso-gente-y-ventajas-650-651-797) | Probar en Discord /conectar: aviso, gente y ventajas (#650, #651, #797) | 🟡 Media |
+| [T-48](#t-48-probar-en-discord-las-ventajas-por-nivel-y-el-panel-admin) | Probar en Discord las ventajas por nivel y el panel admin | 🟡 Media |
+| [T-49](#t-49-probar-en-discord-escuchar-en-privado-757) | Probar en Discord escuchar en privado (#757) | 🟡 Media |
+| [T-56](#t-56-probar-en-discord-el-volumen-general-guardado-857) | Probar en Discord el volumen general guardado (#857) | 🟡 Media |
+| [T-57](#t-57-probar-en-discord-sonidos-en-móvil-y-escritorio-858) | Probar en Discord /sonidos en móvil y escritorio (#858) | 🟡 Media |
+| [T-58](#t-58-probar-en-discord-myinstants-en-el-panel-de-sonidos-859) | Probar en Discord MyInstants en el panel de sonidos (#859) | 🟡 Media |
+| [T-59](#t-59-probar-en-discord--opciones-del-panel-de-sonidos-en-v2-860) | Probar en Discord ⚙️ Opciones del panel de sonidos en V2 (#860) | 🟡 Media |
+| [T-60](#t-60-probar-en-discord-mi-entrada-favoritos-y-escuchar-en-privado-en-el-panel-de-sonidos-861) | Probar en Discord Mi entrada, Favoritos y Escuchar en privado en el panel de sonidos (#861) | 🟡 Media |
+| [T-61](#t-61-probar-en-discord-sonidos-como-panel-nuevo-y-los-paneles-anteriores-891) | Probar en Discord /sonidos como panel nuevo y los paneles anteriores (#891) | 🟡 Media |
+| [T-62](#t-62-probar-en-discord-tu-puesto-al-final-de-los-rankings-de-perfil-693) | Probar en Discord tu puesto al final de los rankings de /perfil (#693) | 🟡 Media |
+| [T-63](#t-63-probar-en-discord-el-ranking-de-horas-en-voz-en-perfil-695) | Probar en Discord el ranking de horas en voz en /perfil (#695) | 🟡 Media |
+| [T-64](#t-64-probar-en-discord-navegar-por-los-logros-de-perfil-665) | Probar en Discord navegar por los logros de /perfil (#665) | 🟡 Media |
+| [T-65](#t-65-probar-en-discord-la-búsqueda-de-logros-por-nombre-688) | Probar en Discord la búsqueda de logros por nombre (#688) | 🟡 Media |
+| [T-66](#t-66-probar-en-discord-las-horas-de-voz-del-mes-en-perfil-686) | Probar en Discord las horas de voz del mes en /perfil (#686) | 🟡 Media |
+| [T-67](#t-67-probar-en-discord-el-resumen-mensual-de-actividad-697) | Probar en Discord el resumen mensual de actividad (#697) | 🟡 Media |
+| [T-68](#t-68-probar-en-discord-el-porcentaje-de-rareza-de-los-logros-689) | Probar en Discord el porcentaje de rareza de los logros (#689) | 🟡 Media |
+| [T-69](#t-69-probar-en-discord-la-estimación-para-subir-de-nivel-en-perfil-687) | Probar en Discord la estimación para subir de nivel en /perfil (#687) | 🟡 Media |
 
 ---
 
@@ -924,14 +971,6 @@ actualizar el `.env` de Portainer.
 - [ ] Salir y volver a entrar enseguida: no suena (5 minutos).
 - [ ] Entrar a otro canal distinto del bot: no suena.
 
-## T-38 Probar en Discord las propuestas de sonidos
-
-> Obsoleta: el panel clásico se retiró en #856; lo cubren el panel nuevo y T-57–T-61.
-
-- [ ] Con una cuenta sin admin: `/sonidos` → ➕ Otros sonidos → 📁 Proponer archivo, con un mp3.
-- [ ] `/paneladmin` → 🔊 Sonidos → 📥 Propuestas: 👂 escucharlo, ✅ aprobarlo y ver que sale en `/sonidos`.
-- [ ] Proponer otro y ❌ rechazarlo. En los dos casos llega el DM.
-
 ## T-39 Probar en Discord los sonidos a la vez
 
 - [ ] Pulsar dos sonidos seguidos: se oyen juntos, sin cola ni aviso de espera (también sin ser admin).
@@ -939,45 +978,6 @@ actualizar el `.env` de Portainer.
 - [ ] ⏹️ Parar los corta todos.
 - [ ] Pulsar uno largo que ya suena: vuelve a empezar y no se oye dos veces.
 - [ ] Sin `/conectar`, el bot sale del canal poco después de acabar el último.
-
-## T-40 Probar en Discord las opciones y el orden del panel
-
-> Obsoleta: el panel clásico se retiró en #856; lo cubren el panel nuevo y T-57–T-61.
-
-- [ ] ⚙️ Opciones abre en privado aleatorio, mi entrada, más usados y proponer.
-- [ ] El botón de orden pasa por fecha, uso y nombre, y el pie dice el que está puesto.
-- [ ] Cambiar de página conserva el orden.
-- [ ] Al pulsar un sonido su botón se pone azul y sale en «Sonando ahora»; al acabar o al parar vuelve a gris.
-- [ ] Con dos a la vez se marcan los dos.
-- [ ] ➕ Otros sonidos → 🗣️ Decir: se oye la frase, también encima de un sonido, y ⏹️ la corta.
-
-## T-41 Probar en Discord la fila de controles y el panel por canal
-
-> Obsoleta: el panel clásico se retiró en #856; lo cubren el panel nuevo y T-57–T-61.
-
-- [ ] ⚙️ Opciones (dos filas) y ➕ Otros sonidos cambian solo los controles de abajo; los sonidos siguen funcionando y ↩️ vuelve.
-- [ ] Con más de una página, el botón «1/2 ▸» va rotando.
-- [ ] Lanzar /sonidos dos veces en un canal: el primer panel desaparece.
-- [ ] Subir o renombrar un sonido: el panel se actualiza solo, también tras reiniciar el bot.
-
-## T-42 Probar en Discord YouTube y MyInstants
-
-> Obsoleta: el panel clásico se retiró en #856; lo cubren el panel nuevo y T-57–T-61.
-
-- [ ] ➕ Otros sonidos → 📺 YouTube: un enlace con desde y hasta; se oye la vista previa y 💾 Guardar lo mete en el panel.
-- [ ] Con una cuenta sin admin: queda como propuesta.
-- [ ] ➕ Otros sonidos → 🔎 MyInstants: buscar, elegir, escuchar y guardar.
-- [ ] Un enlace que no es de YouTube, o un vídeo privado, lo dice claro.
-
-## T-43 Probar en Discord MyInstants sin guardar
-
-> Obsoleta: el panel clásico se retiró en #856; lo cubren el panel nuevo y T-57–T-61.
-
-- [ ] ➕ Otros sonidos → 🔎 MyInstants: salen los populares en el mismo panel; pulsar uno suena y se pone azul.
-- [ ] 🔎 Buscar cambia los resultados y ↩️ Volver recupera el panel.
-- [ ] ⭐ Guardar último → ⚙️ Opciones → ⭐ Mis favoritos: suena, se quita y se puede llevar al panel.
-- [ ] YouTube: ▶ Soltar en el canal desde la vista previa.
-- [ ] `/paneladmin` → 🔊 Sonidos → 🌐 De fuera: desactivarlo y ver que una cuenta sin admin no puede.
 
 ## T-44 Probar en Discord los botones de /conectar
 
@@ -1028,79 +1028,6 @@ actualizar el `.env` de Portainer.
 - [ ] `/sonidos` → ⚙️ Opciones → 👂 Escuchar en privado: se abre en privado solo con los sonidos que puedes usar.
 - [ ] Elegir uno: llega su audio adjunto en privado; no suena en ningún canal y no suma en «Más usados».
 - [ ] Un sonido con 🔒 de otro rol no sale en la lista.
-
-## T-50 Probar en Discord el volumen general (#755)
-
-> Obsoleta: el panel clásico se retiró en #856; lo cubren el panel nuevo y T-57–T-61.
-
-- [ ] Con un sonido largo sonando, `/sonidos` → ⚙️ Opciones → 🔉 -10 % y 🔊 +10 %: se nota al momento y dice el nuevo porcentaje.
-- [ ] El porcentaje no cambia el volumen guardado de cada sonido en `/paneladmin` → 🔊 Sonidos.
-- [ ] Baja hasta 25 % y sube hasta 200 %: no pasa de esos límites; al reiniciar se conserva el volumen elegido (ver T-56).
-
-## T-51 Probar en Discord el panel de sonidos de 4 filas (#828)
-
-> Obsoleta: el panel clásico se retiró en #856; lo cubren el panel nuevo y T-57–T-61.
-
-- [ ] Con 28 sonidos: la primera página enseña 20 y la segunda 8; ningún panel pasa de 5 filas ni 25 botones.
-- [ ] La última fila es siempre la misma: `1/2 ▸` (solo si hay más de una página), 🎲 Aleatorio, ⏹️ Parar, 🔎 MyInstants y
-      ⚙️ Opciones. Con una sola página quedan 4 botones, sin huecos.
-- [ ] El panel ya no tiene menú de categorías ni fila ➕ Otros sonidos; los sonidos con categoría siguen saliendo 20 por página.
-- [ ] Por defecto ordena por nombre y el pie lo dice; un panel ya publicado con orden explícito lo conserva.
-- [ ] Al subir, renombrar o borrar un sonido, el panel se repinta conservando página, categoría y orden.
-- [ ] ⚙️ Opciones se abre en privado, no cambia el panel público y reúne Mi entrada, Favoritos, Escuchar, Más usados
-      (privado), Volumen, Decir, YouTube y Proponer archivo.
-- [ ] 🔎 MyInstants sigue sustituyendo el panel de todos y ↩️ Volver recupera la página y el orden.
-
-## T-52 Probar en Discord ⚙️ Opciones del panel de sonidos (#829)
-
-> Obsoleta: el panel clásico se retiró en #856; lo cubren el panel nuevo y T-57–T-61.
-
-- [ ] ⚙️ Opciones se abre en privado y no cambia el panel público; se ven los bloques Para ti, Cómo suena y Añadir.
-- [ ] 🏆 Más usados sale en el embed del mensaje privado, solo para quien lo pulsa, y ↩️ vuelve al menú.
-- [ ] Cambiar el orden pasa nombre → uso → fecha, repinta el panel del canal desde la página 1 y no crea otro mensaje.
-- [ ] Cambiar la categoría repinta el panel del canal desde la página 1; el selector solo sale si hay categorías.
-- [ ] 🔉 -10 % y 🔊 +10 % cambian el porcentaje dentro del menú, sin mensaje nuevo.
-- [ ] Con el panel en 🔎 MyInstants, cambiar orden o categoría no lo pisa y avisa de que alguien está buscando.
-- [ ] Un botón caducado del menú responde en privado para abrirlo de nuevo desde ⚙️ Opciones.
-- [ ] Mi entrada, Mis favoritos y Escuchar se abren en el mismo mensaje privado y ↩️ vuelve al menú.
-- [ ] Con más de 15 favoritos, el botón de página rota y la pantalla no pasa de 5 filas.
-- [ ] Un panel antiguo con `sonido_entrada`, `sonido_oir`, `sonido_fav_abrir` o `sonido_vol_*` sigue contestando, ahora con
-      un mensaje nuevo como antes.
-
-## T-53 Probar en Discord MyInstants en el panel principal (#830)
-
-> Obsoleta: el panel clásico se retiró en #856; lo cubren el panel nuevo y T-57–T-61.
-
-- [ ] 🔎 MyInstants desde la fila fija: el título dice la búsqueda y quién busca; con populares dice «populares».
-- [ ] Sin tocar nada durante 3 minutos, el panel vuelve solo al normal con la página, categoría y orden de antes.
-- [ ] Pulsar cualquier botón de MyInstants reinicia los 3 minutos, y ↩️ Volver cancela la vuelta automática.
-- [ ] Pulsar un resultado enseña ⏳ Descargando… al momento y el aviso desaparece al empezar a sonar; un doble clic o dos
-      personas a la vez descargan una sola vez y la segunda ve «Ya se está descargando».
-- [ ] Con el panel en MyInstants, subir o renombrar un sonido no lo pisa; al volver, el panel normal está al día.
-- [ ] Reiniciar el bot con un panel en MyInstants: al arrancar vuelve al panel normal.
-- [ ] Un panel antiguo en MyInstants sigue volviendo con `sonido_fila|normal|…`.
-
-## T-54 Probar en Discord el volumen general solo desde el canal de voz (#831)
-
-> Obsoleta: el panel clásico se retiró en #856; lo cubren el panel nuevo y T-57–T-61.
-
-- [ ] Sin estar en el canal del bot y sin ser admin, `/sonidos` → ⚙️ Opciones → 🔉 -10 %: avisa en privado dentro del menú
-      y el volumen no cambia.
-- [ ] Un admin fuera del canal puede cambiar el volumen desde ⚙️ Opciones y desde un panel antiguo con `sonido_vol_*`.
-- [ ] Sin ser admin, estando en el canal de voz del bot, el volumen sí cambia.
-- [ ] ⏹️ Parar sigue pidiendo el mismo criterio y mostrando el mismo aviso de siempre.
-
-## T-55 Probar en Discord los paneles antiguos de /sonidos (#832)
-
-> Obsoleta: el panel clásico se retiró en #856; lo cubren el panel nuevo y T-57–T-61.
-
-- [ ] Un panel antiguo con `sonido_fila|normal`, `sonido_orden` o `sonido_pagina_*` repinta el panel nuevo con su página,
-      categoría y orden.
-- [ ] `sonido_fila|opciones`, `sonido_fila|otros`, `sonido_opciones` y `sonido_top` abren ⚙️ Opciones en privado.
-- [ ] `sonido_ranking` (con y sin vista) sigue enseñando el ranking en privado.
-- [ ] `sonido_entrada`, `sonido_oir`, `sonido_fav_*`, `sonido_vol_*`, `sonido_decir`, `sonido_imp_youtube`,
-      `sonido_proponer`, `sonido_mi_*` y `sonido_publicar` responden sin «esta interacción ha fallado».
-- [ ] Un botón antiguo desconocido o caducado avisa en privado de que hay que abrir `/sonidos` de nuevo.
 
 ## T-56 Probar en Discord el volumen general guardado (#857)
 
@@ -1209,3 +1136,113 @@ actualizar el `.env` de Portainer.
       sonido ya no existe avisa en privado.
 - [ ] Al reiniciar el bot, el panel anterior del canal registrado en `sonido_paneles` desaparece, no se publica nada nuevo y un
       segundo reinicio no falla ni cambia nada.
+
+## T-62 Probar en Discord tu puesto al final de los rankings de /perfil (#693)
+
+- [ ] `/perfil` → 🏆 Rankings: con alguien que esté fuera del top 10 de Nivel (y en una página que no sea la suya), debajo de la
+      lista aparece «👤 Tu puesto: #N · LVL N — X XP»; en su propia página no se repite.
+- [ ] Con un perfil que participe pero no esté en el top, sale «👤 Tu puesto» al final en Riqueza, Casino (con 5 o más partidas),
+      Logros (con alguno completado), TTCL (con saldo), ⚽ Apostadores (con 5 o más resueltas), 📅 Esta semana (con XP desde el
+      último corte) y 🏦 Patrimonio neto.
+- [ ] En 🍿 Plex el puesto sale al final del bloque de horas si tiene horas, y en logros/Gordos/políglota si tiene logros y no
+      los oculta; en ⭐ Valoraciones sale en «Quién más valora», «Más generoso» y «Más crítico» cuando cumple el mínimo de votos.
+- [ ] Quien no participa en un ranking (sin datos, sin mínimo de apuestas o partidas, sin Plex vinculado) no ve ninguna línea
+      «Tu puesto».
+
+## T-63 Probar en Discord el ranking de horas en voz en /perfil (#695)
+
+- [ ] `/perfil` → 🏆 Rankings → 🎙️ Voz tiene dos bloques: 📅 **Este mes** (desde `xp_voz_diaria`, desde el día 1) y
+      ⏱️ **De siempre** (`voz_segundos`), cada uno con su top 10 y el pie del mes en hora de Madrid.
+- [ ] Si quien mira tiene horas en voz pero no está en el top 10, aparece «👤 Tu puesto: #N» al final del bloque
+      correspondiente con sus horas; si está en el top o no tiene horas, no se repite ni aparece.
+
+## T-64 Probar en Discord navegar por los logros de /perfil (#665)
+
+- [ ] En `/perfil` → 🏅 Logros, el filtro 🎯 A punto de conseguir muestra logros sin completar con algo de progreso de todas
+      las categorías, ordenados de más cerca a menos; no salen completados ni los que tienen progreso cero.
+- [ ] El botón 🔢 Ir a página abre un formulario; escribir un número de página (1 en adelante) lleva a esa página conservando
+      los secretos y el filtro. Un número 0 o texto que no sea número avisa en privado sin cambiar la pantalla.
+- [ ] El menú para reclamar mantiene 🎁 Reclamar todo como primera opción y cobra de una vez todos los pendientes.
+- [ ] La fila de botones de Logros no supera los 5 botones (con secretos, ir a página y los de Plex).
+
+## T-65 Probar en Discord la búsqueda de logros por nombre (#688)
+
+- [ ] En `/perfil` → 🏅 Logros, el menú «Qué logros ver» tiene 🔎 Buscar por nombre…; al elegirlo se abre un formulario y
+      al enviar un nombre (por ejemplo «charlatan» o «CHARLATÁN») salen solo los logros que coinciden, ignorando tildes y
+      mayúsculas.
+- [ ] La búsqueda se mantiene al pasar página, al ir a página y al reclamar; los secretos sin conseguir no aparecen aunque se
+      pidan los secretos a la vista.
+- [ ] Una búsqueda vacía o sin sentido avisa en privado sin cambiar la pantalla.
+
+## T-66 Probar en Discord las horas de voz del mes en /perfil (#686)
+
+- [ ] Al desplegar con la migración 110 se crea `xp_voz_diaria`; al pasar un rato en un canal de voz elegible y salir (o
+      silenciarse), en `/perfil` → 👤 Perfil la línea 🎙️ Voz dice «X,X h · Y,Y h este mes» y el total sigue subiendo como antes.
+- [ ] Como la tabla empieza ahora, durante el primer mes aparece «(desde el DD/MM)»; al mes siguiente, si el registro empieza
+      el día 1, ya no aparece.
+
+## T-67 Probar en Discord el resumen mensual de actividad (#697)
+
+- [ ] Con la migración 111 aplicada, el día 1 desde las 10:00 (o al arrancar ese día) cada persona con actividad el mes
+      anterior recibe un DM privado con mensajes, XP, voz y logros; nadie más lo ve y no se repite al volver a ejecutarlo.
+- [ ] El DM no llega a quien no tuvo actividad en el mes; un mes con mensajes/XP/voz/logros concretos cuadra con los números
+      esperados.
+- [ ] En `/avisos` aparece 📅 **Resumen mensual** en el desplegable; apagado (o con no molestar), el DM no llega; encendido
+      otra vez, sí en el siguiente mes.
+- [ ] Varios mensajes seguidos de la misma persona en un canal normal cuentan todos en «Mensajes» (aunque el cooldown frene la
+      XP); los de canales ignorados o de bots no cuentan. Si mensajes y voz empiezan a mitad del mes resumido, sale
+      «Mensajes y voz se cuentan desde el DD/MM» (sin contar días con solo XP); en un mes posterior sin actividad el día 1
+      no sale el aviso.
+- [ ] En 🏆 Rankings → 🎙️ Voz, «Este mes» también dice «(desde el DD/MM)» cuando el registro empieza a mitad; si empieza el
+      día 1, no lo dice.
+
+## T-68 Probar en Discord el porcentaje de rareza de los logros (#689)
+
+- [ ] En `/perfil` → 🏅 Logros, cada logro enseña «🏆 lo tiene el X % del servidor» (o «solo el X %» si es 10 % o menos, o
+      «nadie lo tiene todavía» si nadie lo ha conseguido), de todas las categorías, no solo de Plex.
+- [ ] El porcentaje se calcula sobre los miembros con actividad del servidor para las categorías que no son Plex; los de
+      Plex usan la base de vinculados a Plex como `plexTrofeos.rarezas` (con datos de prueba cuadra y hay mínimo del 1 % si
+      alguien lo tiene).
+- [ ] 🔎 Buscar por nombre se puede usar dos veces seguidas y, tras buscar, la opción no queda marcada como seleccionada por
+      defecto en el menú.
+
+## T-69 Probar en Discord la estimación para subir de nivel en /perfil (#687)
+
+- [ ] En `/perfil` → 👤 Perfil (el tuyo) aparece ⏳ **A tu ritmo** con «≈ N días (X XP/día)» calculado con la XP de los últimos
+      7 días (la media diaria incluye los días sin XP); en el perfil de otra persona no aparece.
+- [ ] Quien no ha ganado XP en los últimos 7 días ve «Sin actividad reciente de XP» en vez de una fecha.
+
+## T-70 Probar en Discord comparar dos perfiles en /perfil (#683)
+
+- [ ] `/perfil usuario:@A con:@B` (y sin `usuario`, contigo mismo) muestra dos columnas, cada una con el nombre visible
+      de esa persona (no `<@id>` en crudo), y con nivel, XP, puesto, voz total y del mes, logros, racha, economía y Plex.
+      Compararse consigo mismo avisa en privado.
+- [ ] Si el registro de `xp_voz_diaria` empieza a mitad del mes, las horas de voz del mes dicen «(desde el DD/MM)»; si
+      empezó el día 1 o antes, no lo dicen.
+- [ ] El botón ⚖️ Comparar con otra persona de 👤 Perfil abre un selector privado; al elegir a alguien sale la comparación y
+      solo quien abrió el panel puede usar el selector.
+- [ ] Si una persona oculta su economía, en su columna sale «🙈 Oculto» para los demás (también si la comparan dos terceras
+      personas); en su propia columna sí ve sus cifras. Igual con los logros de Plex: quien los oculta muestra «🙈 Oculto»
+      a los demás y sus cifras a sí mismo.
+
+## T-71 Probar en Discord la gráfica de XP de 30 días en /perfil (#685)
+
+- [ ] En `/perfil` → 👤 Perfil aparece **📈 XP · últimos 30 días** con una barra por día (30), el total de XP y la media
+      diaria de esa persona, también al ver el perfil de otra persona.
+- [ ] Mientras el servidor tenga menos de 30 días de `xp_diaria` (en producción desde el 02/12) sale «⚠️ Pocos días de
+      datos: desde el DD/MM (N de 30 días).» y la media es por día con datos; cuando la ventana ya está completa (o el
+      historial empezó antes), el aviso desaparece y la media es por los 30 días.
+- [ ] Alguien sin XP en los últimos 30 días ve las barras planas con «Sin XP en estos 30 días.»; un servidor sin
+      historial aún ve «Todavía sin historial de XP diaria.» sin romper la ficha.
+
+## T-72 Probar en Discord la vitrina de logros de /perfil (#690)
+
+- [ ] Con la migración 112 aplicada, en tu `/perfil` → 🏅 Logros el menú «Qué logros ver» tiene ⭐ Mi vitrina (solo en tu
+      perfil, no en el de otra persona). Al elegirla sale, en privado, una pantalla con los logros ya conseguidos (los no
+      conseguidos no aparecen), desplegable para marcar hasta 3, búsqueda por nombre sin tildes, ◀ ▶ si hay más de 25 y
+      botones 🔎 Buscar, 🧹 Vaciar y 👤 Perfil. Con 1 o 2 logros y en búsquedas de un resultado el desplegable funciona;
+      ⭐ Mi vitrina se abre dos veces seguidas desde Logros y 🔎 Buscar se vuelve a abrir si se cancela el formulario.
+- [ ] Al guardar 2 o 3 logros, en `/perfil` → 👤 Perfil aparece el campo ⭐ Vitrina con sus nombres; se puede cambiar por
+      otros y 🧹 Vaciar la deja vacía (el campo desaparece). Intentar añadir un cuarto avisa sin cambiar lo guardado.
+- [ ] Si una persona oculta sus logros de Plex, su vitrina se ve en su propio perfil con ellos, pero otra persona no los
+      ve en esa vitrina; si solo tenía logros de Plex ocultos, a los demás no les aparece el campo ⭐ Vitrina.

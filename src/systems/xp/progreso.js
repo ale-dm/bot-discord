@@ -5,7 +5,9 @@ const achievements = require("../achievementsSystem");
 const { createLogger } = require("../../core/logger");
 const { ensureGuildDefaults, getConfig, ensureUser, xpForNextLevel, titleForLevel, nextTitle } = require("./config");
 const { madridDateStr, updateStreak, streakBonusPct, getEffectiveStreak } = require("./rachas");
+const { sumarDias } = require("../../core/zonaMadrid");
 const diaria = require("./diaria");
+const vozDiaria = require("./vozDiaria");
 const eventos = require("../eventos");
 
 const log = createLogger("XP");
@@ -144,6 +146,92 @@ function getTop(guildId, limit = 10, offset = 0) {
         .all(guildId, limit, offset);
 }
 
+/** Estimación de días para subir de nivel según la XP de los últimos 7 días (#687), o null sin actividad reciente. */
+function estimacionNivel(guildId, userId, { dias = 7, ahora = Date.now() } = {}) {
+    const perfil = getProfile(guildId, userId);
+    const fin = madridDateStr(new Date(ahora));
+    const inicio = sumarDias(fin, -(dias - 1));
+    const total = db
+        .prepare("SELECT COALESCE(SUM(xp), 0) AS xp FROM xp_diaria WHERE guildId = ? AND userId = ? AND dia BETWEEN ? AND ?")
+        .get(String(guildId), String(userId), inicio, fin).xp;
+    if (!(total > 0)) return null;
+    const ritmo = total / dias;
+    const faltan = Math.max(0, perfil.xp_need - perfil.xp);
+    return { dias: Math.ceil(faltan / ritmo), ritmo, faltan };
+}
+
+/** Las horas de voz del mes en curso de alguien y desde qué día hay datos (#686). */
+function getVozMes(guildId, userId, ahora = Date.now()) {
+    return vozDiaria.resumenMes(guildId, userId, ahora);
+}
+
+/** El día de Madrid del mes en curso y desde qué día hay datos de voz en el servidor (#907). */
+function getVozMesActual(guildId, ahora = Date.now()) {
+    return { dia: madridDateStr(new Date(ahora)), desde: vozDiaria.primerDia(guildId) };
+}
+
+/** El puesto de alguien en el ranking de nivel y su XP total, o null si no tiene fila (#693). */
+function puestoNivel(guildId, userId) {
+    ensureGuildDefaults(guildId);
+    const u = db.prepare("SELECT nivel, xp_total FROM xp_users WHERE guildId = ? AND userId = ?").get(guildId, userId);
+    if (!u) return null;
+    const delante = db.prepare("SELECT COUNT(*) AS n FROM xp_users WHERE guildId = ? AND xp_total > ?").get(guildId, u.xp_total).n;
+    return { puesto: delante + 1, nivel: u.nivel, xp_total: u.xp_total };
+}
+
+/** 🎙️ Ranking de horas en voz (#695): por segundos acumulados en voz, de más a menos. */
+function getTopVoz(guildId, limit = 10) {
+    ensureGuildDefaults(guildId);
+    return db
+        .prepare(
+            `SELECT userId, voz_segundos FROM xp_users
+             WHERE guildId = ? AND voz_segundos > 0 ORDER BY voz_segundos DESC, userId ASC LIMIT ?`,
+        )
+        .all(guildId, limit);
+}
+
+/** El puesto y los segundos en voz de alguien, o null si no tiene horas (#695). */
+function puestoVoz(guildId, userId) {
+    ensureGuildDefaults(guildId);
+    const fila = db.prepare("SELECT voz_segundos FROM xp_users WHERE guildId = ? AND userId = ?").get(guildId, String(userId));
+    if (!fila || fila.voz_segundos <= 0) return null;
+    const delante = db
+        .prepare("SELECT COUNT(*) AS n FROM xp_users WHERE guildId = ? AND voz_segundos > ?")
+        .get(guildId, fila.voz_segundos).n;
+    return { puesto: delante + 1, voz_segundos: fila.voz_segundos };
+}
+
+/** 🎙️ Ranking de horas en voz del mes en curso (#695), por segundos de `xp_voz_diaria`. */
+function getTopVozMes(guildId, limit = 10, ahora = Date.now()) {
+    const dia = madridDateStr(new Date(ahora));
+    return db
+        .prepare(
+            `SELECT userId, SUM(segundos) AS voz_segundos FROM xp_voz_diaria
+             WHERE guildId = ? AND dia LIKE ? GROUP BY userId HAVING SUM(segundos) > 0
+             ORDER BY voz_segundos DESC, userId ASC LIMIT ?`,
+        )
+        .all(String(guildId), `${dia.slice(0, 7)}-%`, limit);
+}
+
+/** El puesto y los segundos en voz del mes en curso de alguien, o null si no tiene horas este mes (#695). */
+function puestoVozMes(guildId, userId, ahora = Date.now()) {
+    const dia = madridDateStr(new Date(ahora));
+    const mes = `${dia.slice(0, 7)}-%`;
+    const fila = db
+        .prepare("SELECT COALESCE(SUM(segundos), 0) AS voz_segundos FROM xp_voz_diaria WHERE guildId = ? AND userId = ? AND dia LIKE ?")
+        .get(String(guildId), String(userId), mes);
+    if (!fila || fila.voz_segundos <= 0) return null;
+    const delante = db
+        .prepare(
+            `SELECT COUNT(*) AS n FROM (
+                SELECT userId, SUM(segundos) AS s FROM xp_voz_diaria
+                WHERE guildId = ? AND dia LIKE ? GROUP BY userId HAVING SUM(segundos) > 0
+             ) WHERE s > ?`,
+        )
+        .get(String(guildId), mes, fila.voz_segundos).n;
+    return { puesto: delante + 1, voz_segundos: fila.voz_segundos };
+}
+
 /** 🔥 Ranking de rachas (#339): por mejor racha; cada fila lleva también la racha actual. */
 function getTopRachas(guildId, limit = 10) {
     ensureGuildDefaults(guildId);
@@ -216,4 +304,21 @@ function resetUser(guildId, userId) {
     log.info(`XP reseteada para ${userId} en ${guildId}`);
 }
 
-module.exports = { addXp, getProfile, getTop, getTopRachas, puestoRacha, getLevelHistory, adjustUserXp, resetUser };
+module.exports = {
+    addXp,
+    getProfile,
+    getTop,
+    getVozMes,
+    getVozMesActual,
+    estimacionNivel,
+    puestoNivel,
+    getTopVoz,
+    puestoVoz,
+    getTopVozMes,
+    puestoVozMes,
+    getTopRachas,
+    puestoRacha,
+    getLevelHistory,
+    adjustUserXp,
+    resetUser,
+};

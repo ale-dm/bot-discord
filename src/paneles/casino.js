@@ -185,17 +185,26 @@ function buildHistorial(userId) {
     return { embeds: [embed], components: [new ActionRowBuilder().addComponents(backBtn())] };
 }
 
-function buildRanking() {
+function lineaRankingCasino(p, prefijo) {
+    const wr = p.partidas > 0 ? ((p.victorias / p.partidas) * 100).toFixed(1) : "0.0";
+    const sign = p.gananciaTotal >= 0 ? "+" : "";
+    return `${prefijo} **${p.nombre}** — ${sign}${p.gananciaTotal.toLocaleString("es")} · WR ${wr}%`;
+}
+
+function buildRanking(viewerId = null) {
     const ranking = repo.ranking();
 
     const medals = ["🥇", "🥈", "🥉"];
     const lines = ranking.length
-        ? ranking.map((p, i) => {
-              const wr = p.partidas > 0 ? ((p.victorias / p.partidas) * 100).toFixed(1) : "0.0";
-              const sign = p.gananciaTotal >= 0 ? "+" : "";
-              return `${medals[i] || `**${i + 1}.**`} **${p.nombre}** — ${sign}${p.gananciaTotal.toLocaleString("es")} · WR ${wr}%`;
-          })
+        ? ranking.map((p, i) => lineaRankingCasino(p, medals[i] || `**${i + 1}.**`))
         : ["_No hay suficientes datos todavía (mín. 5 partidas)._"];
+    if (viewerId) {
+        const mio = repo.puestoRanking(viewerId);
+        const wr = mio ? ((mio.victorias / mio.partidas) * 100).toFixed(1) : "0.0";
+        const sign = mio && mio.gananciaTotal >= 0 ? "+" : "";
+        if (mio && mio.puesto > ranking.length)
+            lines.push("", `👤 Tu puesto: **#${mio.puesto}** — ${sign}${mio.gananciaTotal.toLocaleString("es")} · WR ${wr}%`);
+    }
 
     const embed = new EmbedBuilder()
         .setTitle("🏆 Ranking del Casino")

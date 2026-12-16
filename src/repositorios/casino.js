@@ -59,6 +59,26 @@ const ranking = () =>
         )
         .all();
 
+/** El puesto de alguien en el ranking del casino si llega al mínimo de partidas, o null (#693). */
+const puestoRanking = (userId) => {
+    const mio = db
+        .prepare(
+            `SELECT COUNT(c.id) AS partidas, SUM(c.resultado) AS gananciaTotal,
+                    COUNT(CASE WHEN c.resultado > 0 THEN 1 END) AS victorias
+             FROM casino c WHERE c.userId = ? GROUP BY c.userId HAVING partidas >= 5`,
+        )
+        .get(String(userId));
+    if (!mio) return null;
+    const delante = db
+        .prepare(
+            `SELECT COUNT(*) AS n FROM (
+                SELECT SUM(resultado) AS total FROM casino GROUP BY userId HAVING COUNT(id) >= 5
+             ) WHERE total > ?`,
+        )
+        .get(mio.gananciaTotal).n;
+    return { ...mio, puesto: delante + 1 };
+};
+
 const estadisticasBlackjack = (userId) =>
     db
         .prepare(
@@ -75,7 +95,16 @@ const estadisticasBlackjack = (userId) =>
         )
         .get(userId);
 
-module.exports = { resumenJugador, juegoFavorito, ultimasPartidas, porJuego, historialReciente, ranking, estadisticasBlackjack };
+module.exports = {
+    resumenJugador,
+    juegoFavorito,
+    ultimasPartidas,
+    porJuego,
+    historialReciente,
+    ranking,
+    puestoRanking,
+    estadisticasBlackjack,
+};
 
 /** Lo ganado y lo perdido en total por alguien en el casino (para las herramientas del Duende). */
 const totalesCasino = (userId) =>

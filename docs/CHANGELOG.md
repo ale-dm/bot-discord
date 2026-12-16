@@ -2,6 +2,236 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-16 (🔒 Auditoría de dependencias: sin vulnerabilidades en producción)
+
+- **Dependencias**: `npm audit fix` sin `--force` actualiza en `package-lock.json` `undici` 6.28.1 → 6.29.2,
+  `ws` 8.21.3 → 8.23.3, `follow-redirects` 1.16.0 → 1.16.3, `cross-spawn` 7.0.6 → 7.1.2, `semver` 7.8.5 → 7.8.6
+  (y 6.3.1 → 6.3.2), `glob` 13.0.6 → 13.0.7, `babel-plugin-istanbul` 8.0.0 → 8.0.2, `@typescript-eslint/*`
+  8.71.2 → 8.76.0 y `brace-expansion`/`minimatch` transitivos. `npm audit --omit=dev` queda en 0 vulnerabilidades.
+- Quedan 18 avisos moderados de desarrollo (`glob`/`minimatch` vía Jest) que solo se arreglan con
+  `npm audit fix --force` (rebaja Jest a 30.4.2); no se aplican.
+- **Tests**: `tests/dependenciasVoz.test.js` en verde (2/2), con `@discordjs/voice` 0.19.2 y DAVE intactos.
+- Sin migración. `npm run check` en verde.
+
+## 2026-12-16 (📚 CONTRIBUTING sin el tablero de GitHub)
+
+- **`CONTRIBUTING.md`**: la sección del Project se sustituye por **Issues y etiquetas** (el trabajo vive en las issues;
+  prioridad con `P1`/`P2`/`P3`, área con etiquetas como `sonidos` o `perfil`, tamaño con `esfuerzo-S`/`M`/`L`). En
+  **Quién aporta qué** solo quedan las estadísticas del repo y en **Ideas de funcionalidad** se quita la etiqueta
+  `prioridad`, que ya no existe.
+- Sin migración. `npm run check` en verde.
+
+## 2026-12-16 (🩹 Arreglos de la gráfica de XP y la vitrina en /perfil, #685 y #690)
+
+- **Media de XP con historial parcial (#685)**: `xp.evolucionXp` divide el total entre `diasConDatos` cuando el historial
+  del servidor empieza dentro de la ventana de 30 días, en vez de dividir siempre entre 30.
+- **Desplegable de la vitrina con pocos logros (#690)**: `src/paneles/perfil/vitrina.js` ajusta `setMaxValues` al número
+  de opciones de la página (`Math.min(3, slice.length)`), así funciona con 1 o 2 logros y en búsquedas con un solo
+  resultado.
+- **Tests**: `tests/perfilGraficaXp.test.js` comprueba la media parcial y completa; `tests/perfilVitrina.test.js` prueba
+  el desplegable con 1, 2 y 3 opciones y con una búsqueda de un resultado, y que ⭐ Mi vitrina se abre dos veces seguidas
+  desde Logros (también tras cerrar la pantalla privada); `tests/perfilLogrosBusqueda.test.js` prueba que Buscar se
+  puede volver a abrir si se cancela el formulario.
+- Sin migración. `npm run check` en verde.
+
+## 2026-12-16 (🩹 Arreglos de la comparación de perfiles en /perfil, #683)
+
+- **Nombres de las columnas**: `src/paneles/perfil/comparar.js` deja de poner `<@id>` en los nombres de campo (Discord no
+  convierte menciones ahí y se veía el id en crudo). Usa el nombre visible del miembro (`displayName`, o `globalName` /
+  `username` si hace falta, con `fetch` de respaldo) escapado para markdown.
+- **Voz del mes**: las horas de voz del mes dicen «(desde el DD/MM)» cuando el registro de `xp_voz_diaria` empieza a
+  mitad del mes en curso, igual que en la ficha y en el ranking. Si empezó el día 1 o en un mes anterior, no lo dice.
+- **Tests**: `tests/perfilComparar.test.js` actualizado (ya no da por bueno `<@id>`) y nuevos casos de nombres escapados
+  con `fetch` y de voz parcial/completa/empezada el mes anterior.
+- Sin migración. `npm run check` en verde.
+
+## 2026-12-16 (⭐ Vitrina de logros en /perfil, #690)
+
+- 🗄️ **Migración 112 (`112_perfil_vitrina`)**: tabla `perfil_vitrina` con hasta 3 logros en orden por persona y servidor.
+- ⭐ En `/perfil` → 🏅 Logros aparece **⭐ Mi vitrina** en el menú de filtros solo en tu perfil: pantalla privada con los
+  logros ya conseguidos (lista paginada de 25, búsqueda por nombre sin tildes y botón 🧹 Vaciar). Solo acepta logros
+  completados; cambiar la selección o dejarla vacía se guarda al momento.
+- En 👤 Perfil se enseña el campo **⭐ Vitrina** con los logros elegidos. A otras personas no se les enseñan los logros de
+  Plex que quien los consiguió haya ocultado (y si toda la vitrina era de Plex oculto, no aparece el campo).
+- **Tests**: nuevo `tests/perfilVitrina.test.js` y menú de filtros actualizado en `tests/plexPerfil.test.js`.
+- `npm run check` en verde.
+
+## 2026-12-16 (📈 Gráfica de XP de 30 días en /perfil, #685)
+
+- 👤 Perfil añade el campo **📈 XP · últimos 30 días**: barras de texto (`▁▂▃▄▅▆▇█`) con la XP diaria de `xp_diaria` de
+  esa persona, total y media diaria. `xp.evolucionXp` (en `src/systems/xp/evolucion.js`) arma la ventana de 30 días en
+  hora de Madrid.
+- Si el servidor tiene menos de 30 días de historial, avisa «⚠️ Pocos días de datos: desde el DD/MM (N de 30 días)»;
+  con la ventana completa no sale el aviso. Sin historial lo dice sin romper la ficha.
+- **Tests**: nuevo `tests/perfilGraficaXp.test.js`.
+- Sin migración. `npm run check` en verde.
+
+## 2026-12-16 (📚 Lista de comprobación antes de terminar un cambio)
+
+- **`AGENTS.md`**: nueva sección «Antes de dar un cambio por terminado» con el repaso de caminos existentes y datos en
+  producción, coherencia de quien usa el dato, vista en Discord con otra persona y dos veces seguidas, test del caso que
+  podría romperlo y respuesta en la descripción de la PR.
+- Sin migración. `npm run check` en verde.
+
+## 2026-12-16 (⚖️ Comparar dos perfiles en /perfil, #683)
+
+- **`/perfil usuario:@A con:@B`** (o sin `usuario`, contigo) y el botón **⚖️ Comparar con otra persona** de 👤 Perfil
+  enseñan los dos perfiles lado a lado: nivel, XP, puesto, voz (total y mes), logros, racha, economía y Plex. El botón
+  abre un selector privado para elegir a la otra persona.
+- **Privacidad por columna**: cada persona solo enseña su economía si `privacidadEconomia.puedeVer` lo permite para quien
+  mira, y sus datos y logros de Plex si no los ha ocultado (`plexTrofeos.opcionesPerfil` / `oculto`). Se respeta igual
+  cuando se comparan dos terceras personas o cuando una de ellas mira su propia columna.
+- **Tests**: nuevo `tests/perfilComparar.test.js` (datos, privacidad desde varios puntos de vista, Plex oculto y botones).
+- Sin migración. `npm run check` en verde.
+
+## 2026-12-16 (📚 Correcciones en siguientes pasos y DT-29)
+
+- **`SIGUIENTES_PASOS.md`**: la limpieza del panel antiguo elimina `sonido_paneles` con una migración nueva (la 105 no se
+  borra); fuera de los siguientes pasos las issues ya cerradas (#869, #799 y #812); confirmada la última migración
+  (`111_resumen_mensual` en `developer`, siguiente libre la 112).
+- **`DEUDA_TECNICA.md` (DT-29)**: refleja que `sonido_paneles` se quita con una migración nueva y que la
+  `105_sonido_paneles` se conserva.
+- Sin migración. `npm run check` en verde.
+
+## 2026-12-16 (📚 Estado del proyecto, skills y pruebas manuales al día)
+
+- **`SIGUIENTES_PASOS.md`**: estado reescrito con el panel de sonidos en Components V2 (`src/panelSonidos/`), las mejoras
+  de `/perfil`, las releases por versión (última v2.0.0; siguiente v2.1.0) y las migraciones hasta la `111_resumen_mensual`
+  en `developer` (siguiente libre, la 112). Orden de trabajo: terminar #869, #683, #685 y #690, release v2.1.0 y
+  despliegue, pruebas en Discord, #852, #854, #853, #881 y limpieza del panel antiguo.
+- **Skill `panel-discord`**: nueva referencia `references/components-v2.md` sacada de `src/panelSonidos/` (40
+  componentes contando anidados, `FLAG_V2` sin `content` ni `embeds`, `flags` en `editReply` tras un `deferReply`
+  efímero y `attachments` nuevo en cada edición).
+- **Skills `voz-sonidos` y `niveles-ventajas`**: la primera incluye `src/panelSonidos/` en la descripción; la segunda
+  documenta `xp_voz_diaria`, los mensajes contados antes del cooldown, la retención de `xp_diaria`, las bases de los
+  porcentajes de logros y `src/paneles/perfil/`.
+- **`AGENTS.md`**: anotada la excepción de `src/panelSonidos/` a las convenciones de `src/paneles/`.
+- **`TAREAS.md`**: borradas las pruebas obsoletas del panel clásico de sonidos y actualizada la tabla inicial con todas
+  las tareas manuales vigentes.
+- **`DEUDA_TECNICA.md`**: nueva DT-29 para limpiar `sonido_paneles`, la migración 105 y `src/app/panelesSonidosAntiguos.js`.
+- Sin migración. `npm run check` en verde.
+
+## 2026-12-16 (🧪 Test de voz sin esperas fijas que falle por carga, #869)
+
+- **`tests/sttCobertura.test.js`**: los dos casos que esperaban 100 ms y 60 ms pasan a esperar a la señal real (la
+  llamada al callback, conservando el error que lanza en la prueba de error; y que el temporizador de escucha quite su
+  listener). Así no dependen de que la máquina cargada despache un `setTimeout` corto a tiempo.
+- Sin cambios en `src/` ni migración. `npm run check` en verde.
+
+## 2026-12-16 (📅 Aviso de inicio de mensajes y voz en el resumen mensual, #909)
+
+- El aviso del DM pasa a decir «📅 Mensajes y voz se cuentan desde el DD/MM» y se calcula con el **primer día de todo el
+  historial** con `xp_diaria.mensajes > 0` o `xp_voz_diaria.segundos > 0`, sin contar días con solo XP.
+- Solo se muestra si ese inicio cae dentro del mes resumido y no es el día 1; así un mes posterior sin actividad el día 1
+  no muestra el aviso.
+- **Tests**: `tests/resumenMensual.test.js` con XP desde el día 2 y mensajes/voz desde el 16, y un mes posterior sin
+  actividad el día 1.
+- Sin migración. `npm run check` en verde.
+
+## 2026-12-16 (🩹 Arreglos de /perfil y resumen mensual antes de la release, #907)
+
+- 💬 **Mensajes del resumen mensual**: `handleMessageXp` apunta todos los mensajes de personas en canales no ignorados (sin
+  bots) en una única escritura barata por mensaje, antes del cooldown y aunque el rol no dé XP; `addXp` vuelve a ocuparse
+  solo de la XP.
+- 📅 **Datos parciales del mes**: el DM del resumen mensual y el bloque 📅 **Este mes** del ranking 🎙️ Voz dicen «desde el
+  DD/MM» si los datos empiezan a mitad, igual que `/perfil`.
+- 🏆 **Porcentaje de logros**: los de categoría Plex usan `plexTrofeos.rarezas` (base de vinculados a Plex); el resto,
+  miembros con actividad.
+- 👤 **⏳ A tu ritmo** solo sale en el perfil propio, no cuando lo abre otra persona.
+- 🔎 **Buscar logros**: se puede buscar dos veces seguidas; la opción ya no queda marcada por defecto en el menú.
+- **Tests**: nuevos casos en `resumenMensual`, `perfilRankingVoz`, `perfilPorcentajeLogros`, `perfilRitmoNivel`,
+  `perfilLogrosBusqueda` y `xpMensajeRendimiento` (ajustado a la escritura de mensajes).
+- Sin migración. `npm run check` en verde.
+
+## 2026-12-16 (⏳ Estimación de días para subir de nivel en /perfil, #687)
+
+- 📈 Nuevo campo **⏳ A tu ritmo** en `/perfil` → 👤 Perfil: «≈ N días (X XP/día)» según la media diaria de `xp_diaria` de
+  los últimos 7 días; si no hay XP reciente, dice «Sin actividad reciente de XP» y no da fecha.
+- `xp.estimacionNivel` calcula el ritmo y los días que faltan para el siguiente nivel.
+- **Tests**: nuevo `tests/perfilRitmoNivel.test.js`.
+- Sin migración. `npm run check` en verde.
+
+## 2026-12-16 (📊 Porcentaje de rareza de cada logro en /perfil, #689)
+
+- 🏅 En `/perfil` → 🏅 Logros, **cada logro** (de cualquier categoría) muestra «🏆 X %» con el porcentaje de miembros con
+  actividad que lo tiene, también los que aún no ha conseguido nadie.
+- 🧮 Nuevo `systems/logros/porcentajes.js`: la base son los `xp_users` del servidor más quien tenga algún logro completado;
+  mínimo del 1 % si alguien lo tiene.
+- **Tests**: nuevo `tests/perfilPorcentajeLogros.test.js`.
+- Sin migración. `npm run check` en verde.
+
+## 2026-12-16 (🎙️ Horas de voz del mes en el ranking de /perfil, #695)
+
+- 🏆 **🎙️ Voz** en `/perfil` → 🏆 Rankings pasa a mostrar dos bloques: 📅 **Este mes** (top 10 por segundos de
+  `xp_voz_diaria`, en hora de Madrid) y ⏱️ **De siempre** (`xp_users.voz_segundos`). Cada bloque añade «👤 Tu puesto» al
+  final si participas y no sales en el top.
+- `xp.getTopVozMes` y `xp.puestoVozMes` exponen el ranking mensual y el puesto.
+- **Tests**: `tests/perfilRankingVoz.test.js` actualizado con los dos bloques y el puesto en cada uno.
+- Sin migración. `npm run check` en verde.
+
+## 2026-12-16 (📅 Resumen mensual de actividad por DM, #697)
+
+- 🗄️ **Migración 111 (`111_resumen_mensual`)**: añade `xp_diaria.mensajes` (0 en lo antiguo) y la tabla
+  `resumen_mensual_enviados`. `xp_diaria` conserva ahora **dos meses** de días (62 días) para dar el mes anterior completo.
+- 💬 `handleMessageXp` marca el mensaje como válido (`addXp` con `mensaje: true`) y `diaria.sumar` suma XP y mensajes en una
+  sola escritura por día de Madrid; `systems/resumenMensual.js` calcula del mes anterior los mensajes, la XP, los segundos
+  de voz y los logros completados de cada persona.
+- 📅 El adaptador `discord/envios/resumenMensual.js` manda el día 1 desde las 10:00 (Madrid) un DM privado a quien tuvo
+  actividad, una sola vez por persona y mes, respetando `/avisos` (nuevo tipo `resumen_mensual`, «Resumen mensual»). Tarea
+  programada cada hora y al arrancar (nueva en `app/tareasMensual.js`, que agrupa también Plex Wrapped y recuerdos).
+- **Tests**: nuevo `tests/resumenMensual.test.js`; ajustes en `nivelesFase6.test.js` (retención de dos meses) y
+  `tareasProgramadas.test.js` (48 tareas de cron).
+- **Migración 111**. `npm run check` en verde.
+
+## 2026-12-16 (🎙️ Horas de voz del mes en /perfil, #686)
+
+- 🗄️ **Migración 110 (`xp_voz_diaria`)**: tabla de segundos en voz por persona y día (hora de Madrid) con su índice. Se
+  empieza a contar al desplegar; el pasado no se recupera.
+- 🎙️ `flushVoiceSeconds` de `systems/xp/actividad` suma también los segundos al día de Madrid, y `/perfil` → 👤 Perfil
+  muestra «X,X h · Y,Y h este mes»; mientras el mes se contó desde mitad, añade «(desde el DD/MM)».
+- **Tests**: nuevo `tests/xpVozDiaria.test.js` con el guardado por día, el resumen mensual y la línea de la ficha.
+- **Migración 110**. `npm run check` en verde.
+
+## 2026-12-15 (🔎 Buscar logros por nombre en /perfil, #688)
+
+- 🏅 **Logros**: el menú «Qué logros ver» añade 🔎 Buscar por nombre…; abre un formulario (`perfil_modalbuscarlogros_*`) y
+  filtra los logros cuyo nombre contiene el texto ignorando tildes y mayúsculas.
+- La búsqueda viaja en el filtro `q-…` y se conserva al paginar, ir a página y reclamar; los secretos sin conseguir nunca
+  aparecen en los resultados.
+- **Tests**: nuevo `tests/perfilLogrosBusqueda.test.js` y ajuste del menú de filtros en `tests/plexPerfil.test.js`.
+- Sin migración. `npm run check` en verde.
+
+## 2026-12-15 (🧭 Navegar por los logros de /perfil, #665)
+
+- 🏅 **Logros**: nuevo botón 🔢 Ir a página que abre un formulario para saltar a cualquier página conservando secretos y filtro;
+  valida el número y que sea quien abrió el panel (`perfil_logrospagina_*` y `perfil_modalpagina_*`).
+- 🎯 Nuevo filtro **A punto de conseguir**: logros sin completar con progreso de todas las categorías, ordenados de más cerca
+  (proporción avanzada) a menos.
+- Para que la fila de botones no pasara de 5 con el botón nuevo, 🎁 Reclamar todo pasa a ser la primera opción del menú de
+  reclamar (el botón antiguo `perfil_reclamartodo_*` de mensajes ya enviados sigue funcionando).
+- **Tests**: nuevo `tests/perfilLogrosNavegacion.test.js` y ajuste del menú de filtros en `tests/plexPerfil.test.js`.
+- Sin migración. `npm run check` en verde.
+
+## 2026-12-15 (🎙️ Ranking de horas en voz en /perfil, #695)
+
+- 🏆 Nuevo ranking **🎙️ Voz** en `/perfil` → 🏆 Rankings: top 10 por horas totales en voz, sacadas de `xp_users.voz_segundos`
+  (el mismo dato que enseña la ficha del perfil), con el puesto de quien mira al final si participa y no está en el top.
+- El bloque del mes queda pendiente de #686, que añadirá el dato mensual.
+- **Tests**: nuevo `tests/perfilRankingVoz.test.js` (menú, top, formato y puesto propio).
+- Sin migración. `npm run check` en verde.
+
+## 2026-12-15 (👤 Tu puesto fijo al final de los rankings de /perfil, #693)
+
+- 🏆 **Todos los rankings de `/perfil`** muestran al final «👤 Tu puesto: #N» con el dato de quien mira cuando participa pero no
+  sale en la lista visible: nivel (en cualquier página), riqueza, casino, logros, TTCL, Plex (en cada bloque), valoraciones
+  (en cada bloque), apuestas, esta semana y patrimonio neto. En rachas ya existía y se mantiene.
+- 🧮 Los sistemas calculan la posición sin migraciones: `puestoNivel`, `puestoRico`, `puestoRanking` del casino,
+  `getTopPosition`, `puestoTtcl`, `puestosDe` y `puestoValorador`/`puestoGenerosidad` de Plex, `posicion` de apuestas,
+  `puestoEstaSemana` y `puesto` de patrimonio neto.
+- **Tests**: nuevo `tests/perfilPuestoRankings.test.js` que cubre cada ranking: posición visible, sin repetir si ya sale en el
+  top y sin línea si no se participa; incluye la privacidad de Plex y las reseñas públicas.
+- Sin migración. `npm run check` en verde (316 suites, 4.022 tests).
+
 ## 2026-12-15 (🧹 Borrar el panel clásico de /sonidos, #892)
 
 - Se borran el código clásico del panel (`src/paneles/sonidos*.js`, `sonidosExtras.js`, `sonidoPaneles.js`, `sonidoUltimo.js`,

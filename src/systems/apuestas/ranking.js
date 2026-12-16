@@ -105,6 +105,37 @@ function ranking({ limite = 10, minimo = MIN_RESUELTAS } = {}) {
         });
 }
 
+/** El puesto de alguien en el ranking de apostadores, si llega al mínimo de resueltas, o null (#693). */
+function posicion(userId, { minimo = MIN_RESUELTAS } = {}) {
+    asegurarResumen();
+    const uid = String(userId);
+    const mio = db
+        .prepare(
+            `SELECT user_id AS userId, beneficio, resueltas, ganadas, perdidas FROM apuestas_resumen
+             WHERE user_id = ? AND resueltas >= ?`,
+        )
+        .get(uid, minimo);
+    if (!mio) return null;
+    const aciertoSql = "CASE WHEN ganadas + perdidas > 0 THEN ganadas * 1.0 / (ganadas + perdidas) ELSE -1 END";
+    const miAcierto = db.prepare(`SELECT ${aciertoSql} AS a FROM apuestas_resumen WHERE user_id = ?`).get(uid).a;
+    const delante = db
+        .prepare(
+            `SELECT COUNT(*) AS n FROM apuestas_resumen
+             WHERE resueltas >= ?
+               AND (beneficio > ?
+                 OR (beneficio = ? AND (${aciertoSql}) > ?)
+                 OR (beneficio = ? AND (${aciertoSql}) = ? AND user_id < ?))`,
+        )
+        .get(minimo, mio.beneficio, mio.beneficio, miAcierto, mio.beneficio, miAcierto, uid).n;
+    const decididas = mio.ganadas + mio.perdidas;
+    return {
+        ...mio,
+        acierto: decididas ? (mio.ganadas / decididas) * 100 : null,
+        racha: mejorRacha(mio.userId),
+        puesto: delante + 1,
+    };
+}
+
 const formatoDia = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit" });
 const diaDe = (fecha) => formatoDia.format(new Date(fecha));
 
@@ -150,4 +181,4 @@ function beneficioEntre(desde, hasta) {
     return [...porUsuario.values()].sort((a, b) => b.beneficio - a.beneficio || b.resueltas - a.resueltas);
 }
 
-module.exports = { MIN_RESUELTAS, cifras, ranking, beneficioEntre, reconstruirResumen };
+module.exports = { MIN_RESUELTAS, cifras, ranking, posicion, beneficioEntre, reconstruirResumen };

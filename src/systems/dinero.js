@@ -263,6 +263,16 @@ function masRicos(limite = 10) {
         .all(limite);
 }
 
+/** El puesto de alguien en el ranking de los más ricos (efectivo + banco), o null si no tiene dinero (#693). */
+function puestoRico(userId) {
+    const fila = db
+        .prepare("SELECT userId, enMano AS efectivo, saldo AS banco, enMano + saldo AS total FROM banco WHERE userId = ?")
+        .get(String(userId));
+    if (!fila || fila.total <= 0) return null;
+    const delante = db.prepare("SELECT COUNT(*) AS n FROM banco WHERE enMano + saldo > ?").get(fila.total).n;
+    return { ...fila, puesto: delante + 1 };
+}
+
 module.exports = {
     INICIAL,
 
@@ -289,4 +299,5 @@ module.exports = {
     validarCantidad,
     movimientos,
     masRicos,
+    puestoRico,
 };
