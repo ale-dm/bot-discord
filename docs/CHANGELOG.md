@@ -2,6 +2,17 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-16 (🔒 Auditoría de dependencias: sin vulnerabilidades en producción)
+
+- **Dependencias**: `npm audit fix` sin `--force` actualiza en `package-lock.json` `undici` 6.28.1 → 6.29.2,
+  `ws` 8.21.3 → 8.23.3, `follow-redirects` 1.16.0 → 1.16.3, `cross-spawn` 7.0.6 → 7.1.2, `semver` 7.8.5 → 7.8.6
+  (y 6.3.1 → 6.3.2), `glob` 13.0.6 → 13.0.7, `babel-plugin-istanbul` 8.0.0 → 8.0.2, `@typescript-eslint/*`
+  8.71.2 → 8.76.0 y `brace-expansion`/`minimatch` transitivos. `npm audit --omit=dev` queda en 0 vulnerabilidades.
+- Quedan 18 avisos moderados de desarrollo (`glob`/`minimatch` vía Jest) que solo se arreglan con
+  `npm audit fix --force` (rebaja Jest a 30.4.2); no se aplican.
+- **Tests**: `tests/dependenciasVoz.test.js` en verde (2/2), con `@discordjs/voice` 0.19.2 y DAVE intactos.
+- Sin migración. `npm run check` en verde.
+
 ## 2026-12-16 (📚 CONTRIBUTING sin el tablero de GitHub)
 
 - **`CONTRIBUTING.md`**: la sección del Project se sustituye por **Issues y etiquetas** (el trabajo vive en las issues;
