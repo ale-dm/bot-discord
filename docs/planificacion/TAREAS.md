@@ -1262,3 +1262,10 @@ actualizar el `.env` de Portainer.
       esperados.
 - [ ] En `/avisos` aparece 📅 **Resumen mensual** en el desplegable; apagado (o con no molestar), el DM no llega; encendido
       otra vez, sí en el siguiente mes.
+
+## T-68 Probar en Discord el porcentaje de rareza de los logros (#689)
+
+- [ ] En `/perfil` → 🏅 Logros, cada logro enseña «🏆 lo tiene el X % del servidor» (o «solo el X %» si es 10 % o menos, o
+      «nadie lo tiene todavía» si nadie lo ha conseguido), de todas las categorías, no solo de Plex.
+- [ ] El porcentaje se calcula sobre los miembros con actividad del servidor (no sobre los vinculados a Plex): con datos de
+      prueba cuadra con completados / activos, redondeado y con mínimo del 1 % si alguien lo tiene.

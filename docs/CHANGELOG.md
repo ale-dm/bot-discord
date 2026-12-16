@@ -2,6 +2,15 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-16 (📊 Porcentaje de rareza de cada logro en /perfil, #689)
+
+- 🏅 En `/perfil` → 🏅 Logros, **cada logro** (de cualquier categoría) muestra «🏆 X %» con el porcentaje de miembros con
+  actividad que lo tiene, también los que aún no ha conseguido nadie.
+- 🧮 Nuevo `systems/logros/porcentajes.js`: la base son los `xp_users` del servidor más quien tenga algún logro completado;
+  mínimo del 1 % si alguien lo tiene.
+- **Tests**: nuevo `tests/perfilPorcentajeLogros.test.js`.
+- Sin migración. `npm run check` en verde.
+
 ## 2026-12-16 (🎙️ Horas de voz del mes en el ranking de /perfil, #695)
 
 - 🏆 **🎙️ Voz** en `/perfil` → 🏆 Rankings pasa a mostrar dos bloques: 📅 **Este mes** (top 10 por segundos de
