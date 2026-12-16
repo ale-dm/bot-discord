@@ -23,6 +23,12 @@ Lo que ve el usuario se construye en `src/paneles/`; los comandos y los sistemas
 - Botón que abre un modal: `showModal` como primera respuesta (no se puede tras un `defer`).
 - Envío de modal: lee con `interaction.fields.getTextInputValue(id)` y valida siempre; el usuario puede escribir cualquier cosa.
 
+## Components V2
+
+- Si el panel usa Components V2 (`MessageFlags.IsComponentsV2`), lee antes `references/components-v2.md`: límite de 40
+  componentes contando anidados, payload sin `content` ni `embeds`, `flags` en `editReply` tras un `deferReply` efímero
+  y `attachments` nuevo en cada edición. Ejemplo completo: `src/panelSonidos/` (excepción a `src/paneles/`, ver `AGENTS.md`).
+
 ## Tests
 
 Carga `estandar-tests` y lee `references/discord-falso.md`: comprueba el payload (filas, número de botones, ids únicos) y el efecto en BD, no solo que se llamó a `reply`.

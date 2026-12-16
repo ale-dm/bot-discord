@@ -119,7 +119,7 @@ Dentro del repositorio:
 ## Arquitectura y convenciones clave
 
 - Dependencias: `commands` → `systems`/`services`; nunca al revés.
-- Los mensajes/embeds/botones van en `src/paneles/`; los comandos solo reparten.
+- Los mensajes/embeds/botones van en `src/paneles/`; los comandos solo reparten. **Excepción**: `src/panelSonidos/` es el panel de `/sonidos` en Components V2 y vive en su propia carpeta (payload, V2 y handlers juntos, aislado de `src/paneles/`; ver la skill `panel-discord` y su referencia de Components V2).
 - La lógica compartida va en `src/systems/`; las APIs externas en `src/services/`.
 - Rutas siempre desde `src/core/paths.js`, nunca relativas al fichero.
 - Logs con `require("../../core/logger").createLogger("Módulo")`.

@@ -1,6 +1,6 @@
 ---
 name: niveles-ventajas
-description: XP, niveles, roles por nivel, ventajas por nivel (src/systems/ventajas.js), logros, pase de batalla, clasificación semanal y rankings de /perfil de El Duende. Cárgala siempre que la tarea toque src/systems/xp/, xpSystem.js, ventajas.js, pase/, logros/ o achievementsSystem.js, añada o cambie una ventaja o un límite que dependa del nivel, o revise un cambio ahí. Si además mueve dinero, carga economia-dinero.
+description: XP, niveles, roles por nivel, ventajas por nivel (src/systems/ventajas.js), logros, pase de batalla, clasificación semanal y rankings de /perfil de El Duende. Cárgala siempre que la tarea toque src/systems/xp/, xpSystem.js, ventajas.js, pase/, logros/, achievementsSystem.js o src/paneles/perfil/, añada o cambie una ventaja o un límite que dependa del nivel, o revise un cambio ahí. Si además mueve dinero, carga economia-dinero.
 ---
 
 ## Ventajas por nivel
@@ -15,8 +15,19 @@ description: XP, niveles, roles por nivel, ventajas por nivel (src/systems/venta
 ## XP, logros y pase
 
 - La XP se usa a través de la fachada `src/systems/xpSystem.js`. Sale de `xp/actividad.js`; los totales por día (hora de Madrid), de `xp/diaria.js`.
+- **`xp_diaria`** guarda la XP final diaria y los mensajes del día; se conserva **dos meses** (`DIAS_CONSERVADOS = 62` en `xp/diaria.js`) para que el resumen mensual pueda leer el mes anterior completo. `limpiar` borra lo anterior y se llama desde `rachas.limpiarDiaria`.
+- **Mensajes contados antes del cooldown**: en `handleMessageXp`, `diaria.sumarMensaje` apunta cada mensaje de una persona (no de bots) en un canal no ignorado **antes** de mirar el cooldown y aunque su rol no dé XP; el cooldown solo frena la XP, los logros y el pase. Los canales ignorados o con multiplicador 0 y los bots no cuentan.
+- **`xp_voz_diaria`** (migración 110) guarda los segundos en voz por persona y día de Madrid; se rellena en `flushVoiceSeconds` (`xp/actividad.js`) a la vez que `xp_users.voz_segundos`, y solo cuenta desde que se aplica la migración. La lee `xp/vozDiaria.js` para las horas del mes en `/perfil`, el ranking 🎙️ Voz «Este mes» y el resumen mensual; `xp_users.voz_segundos` sigue siendo el total de siempre.
+- **Bases de los porcentajes de logros** (`src/systems/logros/porcentajes.js`): los de categoría distinta de `plex` usan como base los **miembros con actividad** del servidor (unión de `xp_users` y quien tenga algún logro completado). Los de `plex` usan `plexTrofeos.rarezas`, cuya base son los **vinculados a Plex**. En ambos casos hay mínimo del 1 % si alguien lo tiene; sin datos, «nadie lo tiene todavía».
 - Los logros se avisan con `achievements.applyEvent(guildId, userId, evento, cantidad)`.
 - El pase de batalla, con `pase.registrarSeguro(guildId, userId, categoria, cantidad)` y una categoría de `CATEGORIAS`, con su tope diario. No concede roles de Discord.
+
+## Pantallas de `/perfil`
+
+Están en `src/paneles/perfil/`: `embeds.js` (ficha, «A tu ritmo», ventajas y top), `logros.js` (filtros, búsqueda, navegación,
+rareza y reclamar), `rankings.js` y `rankingsSemana.js` (puestos propios, 🎙️ Voz del mes y de siempre), `ficha.js`,
+`color.js` y `basicos.js`. Los comandos solo reparten; los cálculos viven en `systems/`. Al tocar una cifra o un texto de
+`/perfil`, revisa también su prueba manual en `docs/planificacion/TAREAS.md`.
 
 ## Tests
 
