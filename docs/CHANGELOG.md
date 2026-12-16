@@ -10,6 +10,19 @@ Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanza
   `prioridad`, que ya no existe.
 - Sin migración. `npm run check` en verde.
 
+## 2026-12-16 (🩹 Arreglos de la gráfica de XP y la vitrina en /perfil, #685 y #690)
+
+- **Media de XP con historial parcial (#685)**: `xp.evolucionXp` divide el total entre `diasConDatos` cuando el historial
+  del servidor empieza dentro de la ventana de 30 días, en vez de dividir siempre entre 30.
+- **Desplegable de la vitrina con pocos logros (#690)**: `src/paneles/perfil/vitrina.js` ajusta `setMaxValues` al número
+  de opciones de la página (`Math.min(3, slice.length)`), así funciona con 1 o 2 logros y en búsquedas con un solo
+  resultado.
+- **Tests**: `tests/perfilGraficaXp.test.js` comprueba la media parcial y completa; `tests/perfilVitrina.test.js` prueba
+  el desplegable con 1, 2 y 3 opciones y con una búsqueda de un resultado, y que ⭐ Mi vitrina se abre dos veces seguidas
+  desde Logros (también tras cerrar la pantalla privada); `tests/perfilLogrosBusqueda.test.js` prueba que Buscar se
+  puede volver a abrir si se cancela el formulario.
+- Sin migración. `npm run check` en verde.
+
 ## 2026-12-16 (🩹 Arreglos de la comparación de perfiles en /perfil, #683)
 
 - **Nombres de las columnas**: `src/paneles/perfil/comparar.js` deja de poner `<@id>` en los nombres de campo (Discord no

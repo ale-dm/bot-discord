@@ -219,6 +219,53 @@ test("la búsqueda de la vitrina filtra por nombre sin tildes y se puede volver 
     expect(replyVacio.mock.calls[0][0].content).toMatch(/^❌/);
 });
 
+test("el desplegable de la vitrina no deja marcar más opciones de las que enseña la página", () => {
+    const g = nuevoGuild();
+    completar(g, "u", ["primer_mensaje"]);
+    expect(vitrinaPanel.pantalla(g, "u", "u").components[0].toJSON().components[0].max_values).toBe(1);
+
+    completar(g, "u", ["charlatan_100"]);
+    expect(vitrinaPanel.pantalla(g, "u", "u").components[0].toJSON().components[0].max_values).toBe(2);
+
+    completar(g, "u", ["veterano_1000"]);
+    expect(vitrinaPanel.pantalla(g, "u", "u").components[0].toJSON().components[0].max_values).toBe(3);
+
+    const busqueda = vitrinaPanel.pantalla(g, "u", "u", { busqueda: "hola" }).components[0].toJSON().components[0];
+    expect(busqueda.options.map((o) => o.value)).toEqual(["primer_mensaje"]);
+    expect(busqueda.max_values).toBe(1);
+});
+
+test("⭐ Mi vitrina se puede abrir dos veces seguidas desde Logros, también tras cerrar la pantalla privada", async () => {
+    const g = nuevoGuild();
+    completar(g, "u", ["primer_mensaje"]);
+    const filtro = perfilPanel
+        .buildLogros(g, "u", "u")
+        .components.map((f) => f.toJSON().components[0])
+        .find((c) => c.custom_id === "perfil_logrosfiltro_u_u_0");
+    expect(filtro.options.find((o) => o.value === "vitrina").default).toBeFalsy();
+
+    for (let intento = 0; intento < 2; intento++) {
+        // Cerrar la pantalla privada no envía interacción al bot; el menú de Logros sigue igual.
+        const reply = jest.fn(async () => {});
+        await perfilCmd.handleSelect(null, {
+            customId: "perfil_logrosfiltro_u_u_0",
+            values: ["vitrina"],
+            user: { id: "u" },
+            guild: guild(g),
+            guildId: g,
+            reply,
+            update: jest.fn(),
+            showModal: jest.fn(),
+        });
+        expect(reply).toHaveBeenCalledTimes(1);
+        const payload = reply.mock.calls[0][0];
+        expect(payload.flags).toBe(64);
+        const menu = payload.components[0].toJSON().components[0];
+        expect(menu.custom_id).toBe("perfil_vitrinasel_u_u_0");
+        expect(menu.max_values).toBe(1);
+    }
+});
+
 test("la lista se pagina si hay más de 25 logros conseguidos y solo quien abre el panel la usa", async () => {
     const g = nuevoGuild();
     completar(

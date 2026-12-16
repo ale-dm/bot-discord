@@ -1230,8 +1230,8 @@ actualizar el `.env` de Portainer.
 - [ ] En `/perfil` → 👤 Perfil aparece **📈 XP · últimos 30 días** con una barra por día (30), el total de XP y la media
       diaria de esa persona, también al ver el perfil de otra persona.
 - [ ] Mientras el servidor tenga menos de 30 días de `xp_diaria` (en producción desde el 02/12) sale «⚠️ Pocos días de
-      datos: desde el DD/MM (N de 30 días).»; cuando la ventana ya está completa (o el historial empezó antes), el aviso
-      desaparece.
+      datos: desde el DD/MM (N de 30 días).» y la media es por día con datos; cuando la ventana ya está completa (o el
+      historial empezó antes), el aviso desaparece y la media es por los 30 días.
 - [ ] Alguien sin XP en los últimos 30 días ve las barras planas con «Sin XP en estos 30 días.»; un servidor sin
       historial aún ve «Todavía sin historial de XP diaria.» sin romper la ficha.
 
@@ -1240,7 +1240,8 @@ actualizar el `.env` de Portainer.
 - [ ] Con la migración 112 aplicada, en tu `/perfil` → 🏅 Logros el menú «Qué logros ver» tiene ⭐ Mi vitrina (solo en tu
       perfil, no en el de otra persona). Al elegirla sale, en privado, una pantalla con los logros ya conseguidos (los no
       conseguidos no aparecen), desplegable para marcar hasta 3, búsqueda por nombre sin tildes, ◀ ▶ si hay más de 25 y
-      botones 🔎 Buscar, 🧹 Vaciar y 👤 Perfil.
+      botones 🔎 Buscar, 🧹 Vaciar y 👤 Perfil. Con 1 o 2 logros y en búsquedas de un resultado el desplegable funciona;
+      ⭐ Mi vitrina se abre dos veces seguidas desde Logros y 🔎 Buscar se vuelve a abrir si se cancela el formulario.
 - [ ] Al guardar 2 o 3 logros, en `/perfil` → 👤 Perfil aparece el campo ⭐ Vitrina con sus nombres; se puede cambiar por
       otros y 🧹 Vaciar la deja vacía (el campo desaparece). Intentar añadir un cuarto avisa sin cambiar lo guardado.
 - [ ] Si una persona oculta sus logros de Plex, su vitrina se ve en su propio perfil con ellos, pero otra persona no los
