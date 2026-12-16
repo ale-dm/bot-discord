@@ -2,6 +2,16 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-16 (📈 Gráfica de XP de 30 días en /perfil, #685)
+
+- 👤 Perfil añade el campo **📈 XP · últimos 30 días**: barras de texto (`▁▂▃▄▅▆▇█`) con la XP diaria de `xp_diaria` de
+  esa persona, total y media diaria. `xp.evolucionXp` (en `src/systems/xp/evolucion.js`) arma la ventana de 30 días en
+  hora de Madrid.
+- Si el servidor tiene menos de 30 días de historial, avisa «⚠️ Pocos días de datos: desde el DD/MM (N de 30 días)»;
+  con la ventana completa no sale el aviso. Sin historial lo dice sin romper la ficha.
+- **Tests**: nuevo `tests/perfilGraficaXp.test.js`.
+- Sin migración. `npm run check` en verde.
+
 ## 2026-12-16 (📚 Lista de comprobación antes de terminar un cambio)
 
 - **`AGENTS.md`**: nueva sección «Antes de dar un cambio por terminado» con el repaso de caminos existentes y datos en

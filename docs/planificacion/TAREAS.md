@@ -1221,3 +1221,13 @@ actualizar el `.env` de Portainer.
 - [ ] Si una persona oculta su economía, en su columna sale «🙈 Oculto» para los demás (también si la comparan dos terceras
       personas); en su propia columna sí ve sus cifras. Igual con los logros de Plex: quien los oculta muestra «🙈 Oculto»
       a los demás y sus cifras a sí mismo.
+
+## T-71 Probar en Discord la gráfica de XP de 30 días en /perfil (#685)
+
+- [ ] En `/perfil` → 👤 Perfil aparece **📈 XP · últimos 30 días** con una barra por día (30), el total de XP y la media
+      diaria de esa persona, también al ver el perfil de otra persona.
+- [ ] Mientras el servidor tenga menos de 30 días de `xp_diaria` (en producción desde el 02/12) sale «⚠️ Pocos días de
+      datos: desde el DD/MM (N de 30 días).»; cuando la ventana ya está completa (o el historial empezó antes), el aviso
+      desaparece.
+- [ ] Alguien sin XP en los últimos 30 días ve las barras planas con «Sin XP en estos 30 días.»; un servidor sin
+      historial aún ve «Todavía sin historial de XP diaria.» sin romper la ficha.
