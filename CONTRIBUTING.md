@@ -28,8 +28,7 @@ capas»), pueden compartir rama y PR: entonces el nombre los cubre todos (`refac
 (p. ej. `feature/12-liga-pronosticos` para el issue #12). Los cambios solo de documentación, que no cierran ninguna
 idea, pueden ir como `docs/algo-corto`. Así se ve de un vistazo a qué idea corresponde sin abrir GitHub.
 
-**Antes de empezar algo nuevo** — parte siempre de `developer` al día (y, si quieres avisar al otro, asígnate el issue
-en el [Project](#el-project-asignarse-y-avanzar)):
+**Antes de empezar algo nuevo** — parte siempre de `developer` al día (y, si quieres avisar al otro, asígnate el issue):
 
 ```
 git checkout developer
@@ -120,45 +119,17 @@ Cada PR contra `main` o `developer` corre `npm run check` (`.github/workflows/te
   día se quiere revisión del otro, subir a 1 — pero entonces Claude ya no podrá auto-mergear.
 - Sin force-push ni borrado de ramas; las conversaciones de review hay que resolverlas antes de mergear.
 
-## El Project: asignarse y avanzar
+## Issues y etiquetas
 
-El trabajo abierto vive en [El Duende](https://github.com/users/ale-dm/projects/1). No es una lista plana: son vistas
-con filtros y campos, y lo cerrado se queda en las issues.
+El trabajo abierto vive en las [issues del repositorio](https://github.com/ale-dm/bot-discord/issues), no en un tablero.
+Lo cerrado se queda en las issues.
 
-| Vista | Qué es |
-|---|---|
-| **🏃 Sprint** | Lo del sprint en curso (`sprint:@current`). Es la que se abre por defecto |
-| **🎯 Ahora** | Lo de prioridad Ahora, aunque no tenga sprint |
-| **👥 Equipo** | Todo lo abierto con persona, puntos y sprint |
-| **📋 Backlog** | Lo demás, con su fase y su área |
-| **⭐ Reseñas** | El plan de Plex completo, de la fase 0 a la 4 |
-| **🐛 Bugs** / **✅ Hecho** | Lo que está roto y el historial |
+- **Prioridad**: etiquetas `P1` (lo siguiente), `P2` (después) y `P3` (algún día).
+- **Área**: etiquetas como `sonidos`, `perfil`, `apuestas`, `duende-ia`, `plex-seerr`, `economia` o `administracion`.
+- **Tamaño**: etiquetas `esfuerzo-S`, `esfuerzo-M` y `esfuerzo-L`.
 
-**Campos**: `Fase` (0 prerrequisitos → 4 opcional), `Área`, `Puntos` (1, 2, 3, 5, 8), `Prioridad`
-(P0 ahora · P1 siguiente · P2 después · P3 algún día), `Sprint` (semanas de lunes a domingo) y `Épica`.
-
-El tamaño va **solo en `Puntos`**: la etiqueta `esfuerzo-S/M/L` se queda como filtro rápido en las issues (S ≤ 2,
-M 3–5, L 8), pero no se duplica en el Project.
-
-**Prioridad**: P0 es lo que se hace ya y entra en el sprint en curso; P1 es lo siguiente; P2 tiene sentido pero no
-ahora; P3 está aparcado. Cuando algo sube a P0, se le pone sprint.
-
-**Al empezar algo** (opcional, para coordinarse; un agente no necesita hacerlo para trabajar):
-
-1. Asígnatelo en `Assignees`.
-2. Comprueba que tiene **Sprint** y **Puntos**; si no, ponlos antes de empezar.
-3. Estado → **En curso**.
-
-**Al abrir el PR** (opcional): Estado → **En revisión**. **Al mergear**: Estado → **Hecho** (y cierra el issue a mano, ver
-[Pull requests](#pull-requests)).
-
-Los puntos no son horas: sirven para comparar el tamaño de dos issues y saber cuánto entra en un sprint. Si algo no
-cabe en un sprint, se parte en dos issues. Los sprints son de una semana, de lunes a domingo; si un sprint se queda
-corto o largo, se mueven las issues al siguiente, no se cambia la duración.
-
-> La **agrupación** de una vista (por estado, por persona) se cambia con `⋯` → **Agrupar por**, y GitHub la recuerda.
-> La API no permite fijarla al crear la vista, por eso las vistas son tablas: con las columnas de persona, puntos y
-> sprint se ve lo mismo y se puede ordenar.
+Al empezar algo puedes asignarte la issue para coordinarte; un agente no necesita hacerlo para trabajar. Al mergear el PR,
+cierra la issue a mano (ver [Pull requests](#pull-requests)).
 
 ## Releases y versiones
 
@@ -200,16 +171,13 @@ mano al final: lo hacen un script, un check del CI y una Action.
 
 ## Quién aporta qué
 
-- **👥 Equipo** en el Project: quién tiene qué, cuántos puntos y en qué sprint.
 - **Insights → Contributors** y **Pulse** en el repo: commits, líneas y PRs por persona y por semana.
-- **El icono de gráfica del Project**: burn-up del sprint y velocidad por sprint (lo calcula GitHub, no hay que
-  mantenerlo).
 
 ## Ideas de funcionalidad
 
 Viven en [Issues con label `feature-idea`](https://github.com/ale-dm/bot-discord/issues?q=is%3Aopen+label%3Afeature-idea),
-no en un markdown. Labels: categoría (`apuestas`, `duende-ia`, `plex-seerr`, `economia`, `administracion`) y esfuerzo
-(`esfuerzo-S`/`M`/`L`). `prioridad` marca las que más aportan con menos trabajo.
+no en un markdown. Se clasifican con las etiquetas de área, esfuerzo y prioridad de
+[Issues y etiquetas](#issues-y-etiquetas).
 
 ### Formato de una idea
 
