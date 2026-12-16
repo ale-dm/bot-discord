@@ -39,7 +39,9 @@ const sinRepetidos = (payload) => {
 };
 
 async function abrir(seccion, usuario = null) {
-    const i = interaccion({ options: { getUser: () => usuario, getString: () => seccion } });
+    const i = interaccion({
+        options: { getUser: (nombre) => (nombre === "usuario" ? usuario : null), getString: () => seccion },
+    });
     await perfil.run(null, i);
     return i.reply.mock.calls[0][0];
 }
