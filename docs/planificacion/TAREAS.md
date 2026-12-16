@@ -1214,8 +1214,11 @@ actualizar el `.env` de Portainer.
 
 ## T-70 Probar en Discord comparar dos perfiles en /perfil (#683)
 
-- [ ] `/perfil usuario:@A con:@B` (y sin `usuario`, contigo mismo) muestra dos columnas, una por persona, con nivel, XP,
-      puesto, voz total y del mes, logros, racha, economía y Plex. Compararse consigo mismo avisa en privado.
+- [ ] `/perfil usuario:@A con:@B` (y sin `usuario`, contigo mismo) muestra dos columnas, cada una con el nombre visible
+      de esa persona (no `<@id>` en crudo), y con nivel, XP, puesto, voz total y del mes, logros, racha, economía y Plex.
+      Compararse consigo mismo avisa en privado.
+- [ ] Si el registro de `xp_voz_diaria` empieza a mitad del mes, las horas de voz del mes dicen «(desde el DD/MM)»; si
+      empezó el día 1 o antes, no lo dicen.
 - [ ] El botón ⚖️ Comparar con otra persona de 👤 Perfil abre un selector privado; al elegir a alguien sale la comparación y
       solo quien abrió el panel puede usar el selector.
 - [ ] Si una persona oculta su economía, en su columna sale «🙈 Oculto» para los demás (también si la comparan dos terceras

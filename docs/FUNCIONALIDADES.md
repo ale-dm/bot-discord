@@ -440,8 +440,9 @@ Solo se pueden elegir logros completados y el cambio se guarda al momento. Se en
 
 `/perfil [usuario] [seccion]` junta todo lo de una persona en pestañas, que salen siempre en la última fila (la
 actual, resaltada). Sustituye a `/nivel`, `/logros` y `/banco`. Con **`con:@otra`** (o desde el botón **⚖️ Comparar con
-otra persona** de 👤 Perfil) enseña los dos perfiles lado a lado: nivel, XP, puesto, voz, logros, racha, economía y Plex,
-respetando en cada columna la economía y los logros de Plex que esa persona haya ocultado a quien mira:
+otra persona** de 👤 Perfil) enseña los dos perfiles lado a lado, con el nombre visible de cada miembro en su columna:
+nivel, XP, puesto, voz (total y del mes, con «desde el DD/MM» si el registro del mes es parcial), logros, racha, economía
+y Plex, respetando en cada columna la economía y los logros de Plex que esa persona haya ocultado a quien mira:
 
 | Pestaña | Qué hay |
 |---|---|

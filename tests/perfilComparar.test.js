@@ -1,5 +1,6 @@
 // ⚖️ /perfil con y sin compare (#683): dos perfiles lado a lado y cada persona solo enseña lo que no ha ocultado
 // (economía y logros de Plex), sea quien sea quien mira. BD en memoria, sin Discord ni red.
+const { escapeMarkdown } = require("discord.js");
 const db = require("../src/core/db");
 const dinero = require("../src/systems/dinero");
 const xp = require("../src/systems/xpSystem");
@@ -12,10 +13,13 @@ const perfilCmd = require("../src/commands/progresion/perfil");
 
 let n = 0;
 const nuevoGuild = () => `pr-comparar-${++n}`;
-const guild = (id) => ({
+const guild = (id, members = {}) => ({
     id,
     name: "Servidor",
-    members: { cache: new Map(), fetch: async () => null },
+    members: {
+        cache: new Map(Object.entries(members)),
+        fetch: async (userId) => members[userId] || null,
+    },
     iconURL: () => null,
 });
 const ids = (payload) => payload.components.flatMap((f) => f.toJSON().components.map((c) => c.custom_id));
@@ -37,7 +41,7 @@ function xpSystemEnsure(g) {
     xp.ensureGuildDefaults(g);
 }
 
-const campo = (embed, userId) => embed.embeds[0].data.fields.find((f) => f.name === `👤 <@${userId}>`).value;
+const campo = (embed, userId) => embed.embeds[0].data.fields.find((f) => f.name === `👤 ${userId}`).value;
 const linea = (texto, nombre) => texto.split("\n").find((l) => l.startsWith(nombre));
 
 test("compara nivel, XP, logros y horas de las dos personas", async () => {
@@ -102,6 +106,58 @@ test("cada columna oculta la economía y los logros de Plex ajenos, también al 
     expect(linea(campo(desdeLuis, "luis"), "💰 Economía:")).toContain("33.333");
 });
 
+test("los nombres de campo usan el nombre visible del miembro escapado, no un <@id> en crudo", async () => {
+    const g = nuevoGuild();
+    persona(g, "ana", { efectivo: 10 });
+    persona(g, "luis", { efectivo: 20 });
+    const members = {
+        ana: { displayName: "*Ana* [pro]", user: { id: "ana", username: "ana_user", globalName: "Ana Global" } },
+        luis: { displayName: "Luis_Dev", user: { id: "luis", username: "luis_user" } },
+    };
+    const servidor = {
+        ...guild(g),
+        members: {
+            cache: new Map([["ana", members.ana]]),
+            fetch: jest.fn(async (userId) => members[userId] || null),
+        },
+    };
+    const payload = await comparar.buildComparar(servidor, "mirando", "ana", "luis");
+    const nombres = payload.embeds[0].data.fields.map((f) => f.name);
+    expect(nombres).toEqual([`👤 ${escapeMarkdown("*Ana* [pro]")}`, `👤 ${escapeMarkdown("Luis_Dev")}`]);
+    expect(nombres.join(" ")).not.toContain("<@");
+    expect(nombres.join(" ")).not.toContain("ana_user");
+    expect(servidor.members.fetch).toHaveBeenCalledWith("luis");
+});
+
+test("las horas de voz del mes dicen «desde el DD/MM» si el registro del mes es parcial", async () => {
+    jest.useFakeTimers({ now: new Date("2026-12-16T12:00:00Z") });
+    try {
+        const g = nuevoGuild();
+        persona(g, "ana", { voz: 7200 });
+        persona(g, "luis", { voz: 3600 });
+        db.prepare(
+            "INSERT INTO xp_voz_diaria (guildId, userId, dia, segundos) VALUES (?, 'ana', '2026-12-02', 3600), (?, 'luis', '2026-12-10', 1800)",
+        ).run(g, g);
+        const parcial = campo(await comparar.buildComparar(guild(g), "mirando", "ana", "luis"), "ana");
+        expect(linea(parcial, "🎙️")).toContain("h este mes (desde el 02/12)");
+
+        const g2 = nuevoGuild();
+        persona(g2, "ana", { voz: 7200 });
+        db.prepare("INSERT INTO xp_voz_diaria (guildId, userId, dia, segundos) VALUES (?, 'ana', '2026-12-01', 3600)").run(g2);
+        const completo = campo(await comparar.buildComparar(guild(g2), "mirando", "ana", "otra"), "ana");
+        expect(linea(completo, "🎙️")).toContain("h este mes");
+        expect(linea(completo, "🎙️")).not.toContain("desde el");
+
+        const g3 = nuevoGuild();
+        persona(g3, "ana", { voz: 7200 });
+        db.prepare("INSERT INTO xp_voz_diaria (guildId, userId, dia, segundos) VALUES (?, 'ana', '2026-11-20', 3600)").run(g3);
+        const anterior = campo(await comparar.buildComparar(guild(g3), "mirando", "ana", "otra"), "ana");
+        expect(linea(anterior, "🎙️")).not.toContain("desde el");
+    } finally {
+        jest.useRealTimers();
+    }
+});
+
 test("quien no tiene Plex vinculado lo dice y no se inventan logros de Plex", async () => {
     const g = nuevoGuild();
     persona(g, "sinplex", { efectivo: 10 });
@@ -136,7 +192,7 @@ test("los botones de perfil abren el comparador y solo lo usa quien abrió el pa
         update,
         reply: jest.fn(),
     });
-    expect(update.mock.calls[0][0].embeds[0].data.fields.map((f) => f.name)).toEqual(["👤 <@ana>", "👤 <@luis>"]);
+    expect(update.mock.calls[0][0].embeds[0].data.fields.map((f) => f.name)).toEqual(["👤 ana", "👤 luis"]);
 
     const replyAjeno = jest.fn(async () => {});
     await perfilCmd.handleUserSelect(null, {
@@ -167,7 +223,7 @@ test("/perfil con @otra persona responde la comparación y rechaza compararse co
     });
     const ok = interaccion({ id: "luis" });
     await perfilCmd.run(null, ok);
-    expect(ok.reply.mock.calls[0][0].embeds[0].data.fields.map((f) => f.name)).toEqual(["👤 <@ana>", "👤 <@luis>"]);
+    expect(ok.reply.mock.calls[0][0].embeds[0].data.fields.map((f) => f.name)).toEqual(["👤 ana", "👤 luis"]);
 
     const mismo = interaccion({ id: "ana" });
     await perfilCmd.run(null, mismo);
