@@ -34,7 +34,7 @@ function textoVoz(guildId, userId, profile) {
     return `${horas(profile.voz_segundos || 0)} h · ${horas(mes.segundosDelMes)} h este mes${aviso}`;
 }
 
-async function buildProfileEmbed(guild, userId, opcionesLogros = {}) {
+async function buildProfileEmbed(guild, userId, opcionesLogros = {}, propio = false) {
     const profile = xp.getProfile(guild.id, userId);
     const member = guild.members.cache.get(userId) || (await guild.members.fetch(userId).catch(() => null));
     const username = member?.user?.username || member?.user?.tag || `<@${userId}>`;
@@ -52,6 +52,23 @@ async function buildProfileEmbed(guild, userId, opcionesLogros = {}) {
         : "Sin subidas registradas aún";
     const streakText = profile.streak >= 2 ? `🔥 ${profile.streak} días (+${profile.streakBonusPct.toFixed(0)}% XP)` : "Sin racha activa";
 
+    const campos = [
+        { name: "🏆 Ranking", value: `#${profile.rank}`, inline: true },
+        { name: "✨ XP total", value: `${profile.xp_total}`, inline: true },
+        { name: "🎙️ Voz", value: textoVoz(guild.id, userId, profile), inline: true },
+        { name: "🏅 Logros", value: `${summary.completed}/${summary.total} (${summary.completionPct}%)`, inline: true },
+        { name: "🔥 Racha", value: streakText, inline: true },
+        {
+            name: "🎯 Próxima recompensa",
+            value: nextReward
+                ? `LVL ${nextReward.nivel} · <@&${nextReward.roleId}>${nextReward.descripcion ? ` — ${nextReward.descripcion}` : ""}`
+                : "Sin recompensa siguiente",
+            inline: false,
+        },
+        { name: "🕒 Últimos hitos", value: historyText, inline: false },
+    ];
+    if (propio) campos.push(campoRitmo(guild.id, userId));
+
     const embed = new EmbedBuilder()
         .setAuthor({ name: username, iconURL: avatarUrl || undefined })
         .setTitle(`${currentTitle.emoji || "▫️"} ${currentTitle.title || "SIN RANGO"} · Nivel ${profile.nivel}`)
@@ -60,22 +77,7 @@ async function buildProfileEmbed(guild, userId, opcionesLogros = {}) {
                 // ⚡ Happy hour de XP en marcha (F-EC-02)
                 (eventos.lineaXp(guild.id) ? `\n${eventos.lineaXp(guild.id)}` : ""),
         )
-        .addFields(
-            { name: "🏆 Ranking", value: `#${profile.rank}`, inline: true },
-            { name: "✨ XP total", value: `${profile.xp_total}`, inline: true },
-            { name: "🎙️ Voz", value: textoVoz(guild.id, userId, profile), inline: true },
-            { name: "🏅 Logros", value: `${summary.completed}/${summary.total} (${summary.completionPct}%)`, inline: true },
-            { name: "🔥 Racha", value: streakText, inline: true },
-            {
-                name: "🎯 Próxima recompensa",
-                value: nextReward
-                    ? `LVL ${nextReward.nivel} · <@&${nextReward.roleId}>${nextReward.descripcion ? ` — ${nextReward.descripcion}` : ""}`
-                    : "Sin recompensa siguiente",
-                inline: false,
-            },
-            { name: "🕒 Últimos hitos", value: historyText, inline: false },
-            campoRitmo(guild.id, userId),
-        )
+        .addFields(...campos)
         .setColor(bannerColor || colorByLevel(profile.nivel))
         .setTimestamp();
 

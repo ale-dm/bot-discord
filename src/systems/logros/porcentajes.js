@@ -15,18 +15,28 @@ function miembrosActivos(guildId) {
         .get(String(guildId), String(guildId)).n;
 }
 
-/** % de miembros con actividad que tiene cada logro completado, con mínimo 1 si alguien lo tiene. */
+/**
+ * % de cada logro: los de categoría Plex usan la base de `plexTrofeos.rarezas` (vinculados a Plex) y el resto, los
+ * miembros con actividad del servidor, con mínimo 1 si alguien lo tiene (#689/#907).
+ */
 function porcentajesLogros(guildId) {
     const total = miembrosActivos(guildId);
     const mapa = new Map();
-    if (!total) return mapa;
-    const filas = db
-        .prepare(
-            `SELECT achievementId, COUNT(DISTINCT userId) AS n FROM achievements_progress
-             WHERE guildId = ? AND completedAt IS NOT NULL GROUP BY achievementId`,
-        )
-        .all(String(guildId));
-    for (const f of filas) mapa.set(f.achievementId, Math.max(1, Math.round((f.n / total) * 100)));
+    if (total) {
+        const filas = db
+            .prepare(
+                `SELECT achievementId, COUNT(DISTINCT userId) AS n FROM achievements_progress
+                 WHERE guildId = ? AND completedAt IS NOT NULL GROUP BY achievementId`,
+            )
+            .all(String(guildId));
+        for (const f of filas) mapa.set(f.achievementId, Math.max(1, Math.round((f.n / total) * 100)));
+    }
+    const plex = require("../plexTrofeos").rarezas(guildId);
+    for (const a of require("../achievementsSystem").getCatalog(guildId)) {
+        if (a.category !== "plex") continue;
+        if (plex.has(a.id)) mapa.set(a.id, plex.get(a.id));
+        else mapa.delete(a.id);
+    }
     return mapa;
 }
 

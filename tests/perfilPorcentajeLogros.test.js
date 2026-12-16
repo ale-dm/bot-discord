@@ -40,3 +40,20 @@ test("sin miembros con actividad no revienta y los porcentajes salen vacíos", (
     const desc = perfilPanel.buildLogros(g, "nadie", "nadie").embeds[0].data.description;
     expect(desc).toContain("nadie lo tiene todavía");
 });
+
+test("los logros de Plex usan la base de vinculados a Plex, no la de miembros con actividad", () => {
+    const g = nuevoGuild();
+    const plexLinks = require("../src/systems/plexLinks");
+    plexLinks.setLink(g, "plex-1", "t1", "p1");
+    plexLinks.setLink(g, "plex-2", "t2", "p2");
+    const activos = db.prepare("INSERT INTO xp_users (guildId, userId, xp_total) VALUES (?, ?, 10)");
+    for (let i = 1; i <= 10; i++) activos.run(g, `activo-${i}`);
+    db.prepare(
+        "INSERT INTO achievements_progress (guildId, userId, achievementId, progress, completedAt) VALUES (?, 'plex-1', 'plex_vose_eps_10', 10, ?)",
+    ).run(g, Date.now());
+
+    // 1 de 2 vinculados a Plex = 50 %, no 1 entre 12 miembros con actividad.
+    expect(porcentajesLogros(g).get("plex_vose_eps_10")).toBe(50);
+    const desc = perfilPanel.buildLogros(g, "plex-1", "plex-1", 0, false, "cat-plex").embeds[0].data.description;
+    expect(desc).toContain("🏆 lo tiene el 50 % del servidor");
+});

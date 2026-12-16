@@ -58,25 +58,30 @@ const desde = async (fn) => {
 };
 
 describe("consultas por mensaje", () => {
-    test("un mensaje dentro del cooldown hace como mucho una consulta", async () => {
+    test("un mensaje dentro del cooldown lee el canal, apunta el mensaje con una escritura y no da XP", async () => {
         const u = `cd-${++n}`;
         await handleMessageXp(mensaje({ userId: u })); // este cuenta y arranca el cooldown
         await handleMessageXp(mensaje({ userId: u })); // calienta la configuración guardada
         const hechas = await desde(() => handleMessageXp(mensaje({ userId: u })));
-        expect(hechas).toHaveLength(1);
-        expect(hechas[0]).toMatch(/^SELECT ultimo_msg FROM xp_users/); // una sola lectura, sin transacción
+        expect(hechas).toHaveLength(4);
+        expect(hechas[0]).toMatch(/^SELECT multiplicador FROM xp_channel_multipliers/);
+        expect(hechas[1]).toMatch(/^SELECT 1 FROM xp_ignored_channels/);
+        expect(hechas[2]).toMatch(/^INSERT INTO xp_diaria .*mensajes/);
+        expect(hechas[3]).toMatch(/^SELECT ultimo_msg FROM xp_users/);
+        expect(hechas.filter((s) => /^(INSERT|UPDATE|DELETE)/.test(s))).toHaveLength(1); // una sola escritura
         expect(addXp).toHaveBeenCalledTimes(1);
     });
 
-    test("un mensaje que cuenta lee lo mínimo y escribe en una transacción, antes de dar la XP", async () => {
+    test("un mensaje que cuenta apunta el mensaje y escribe la XP en una transacción, antes de dar la XP", async () => {
         const u = `cuenta-${++n}`;
         await handleMessageXp(mensaje({ userId: u })); // calienta la configuración
         const v = `cuenta-${++n}`;
         const hechas = await desde(() => handleMessageXp(mensaje({ userId: v })));
         expect(hechas.map((s) => s.split(" ").slice(0, 4).join(" "))).toEqual([
-            "SELECT ultimo_msg FROM xp_users",
             "SELECT multiplicador FROM xp_channel_multipliers",
             "SELECT 1 FROM xp_ignored_channels",
+            "INSERT INTO xp_diaria (guildId,",
+            "SELECT ultimo_msg FROM xp_users",
             "[tx] INSERT OR IGNORE",
             "[tx] UPDATE xp_users SET",
         ]);
@@ -139,7 +144,7 @@ describe("configuración guardada", () => {
 const MARGEN = process.env.CI ? 3 : 1;
 
 describe("coste", () => {
-    test("un mensaje dentro del cooldown cuesta menos de 20 µs, y uno que cuenta, menos de 100 µs (sin Discord; ×3 en CI)", async () => {
+    test("un mensaje dentro del cooldown cuesta menos de 150 µs, y uno que cuenta, menos de 200 µs (sin Discord; ×3 en CI)", async () => {
         const u = `bench-${++n}`;
         await handleMessageXp(mensaje({ userId: u }));
         // Se queda con la mejor de 5 tandas: con la máquina ocupada (otros tests en paralelo) una tanda suelta puede salir lenta.
@@ -152,11 +157,11 @@ describe("coste", () => {
             }
             return mejor;
         };
-        expect(await micros(() => handleMessageXp(mensaje({ userId: u })))).toBeLessThan(20 * MARGEN);
+        expect(await micros(() => handleMessageXp(mensaje({ userId: u })))).toBeLessThan(150 * MARGEN);
 
         config.setConfig(G, "xp_message_cooldown_sec", 0);
         const cuenta = await micros((i) => handleMessageXp(mensaje({ userId: `b-${i % 50}` })));
         config.setConfig(G, "xp_message_cooldown_sec", 15);
-        expect(cuenta).toBeLessThan(100 * MARGEN);
+        expect(cuenta).toBeLessThan(200 * MARGEN);
     });
 });

@@ -29,6 +29,10 @@ test("estima los días según la XP de los últimos 7 días y deja, al menos, un
     const embed = await perfilPanel.buildPerfil(guild(g), "u", "u");
     expect(campoRitmo(embed)).toBe("≈ 4 días (100 XP/día)");
 
+    // «A tu ritmo» solo se enseña en el perfil propio, no cuando lo mira otra persona.
+    const ajeno = await perfilPanel.buildPerfil(guild(g), "otro", "u");
+    expect(ajeno.embeds[0].data.fields.some((f) => f.name === "⏳ A tu ritmo")).toBe(false);
+
     db.prepare("UPDATE xp_users SET xp = ? WHERE guildId = ? AND userId = 'u'").run(need - 10, g);
     expect(campoRitmo(await perfilPanel.buildPerfil(guild(g), "u", "u"))).toMatch(/^≈ 1 día /);
 });

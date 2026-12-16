@@ -35,9 +35,11 @@ test("🎙️ Voz está en el menú de rankings y muestra el top del mes y de si
     const data = await vista(g, "pr-v01");
     expect(data.title).toBe("🎙️ Horas en voz");
     const c = campos(data);
-    expect(c["📅 Este mes"]).toContain("🥇 <@pr-v01> — **5 h 30 min**");
-    expect(c["📅 Este mes"]).toContain("**10.** <@pr-v10> — **1 h**");
-    expect(c["📅 Este mes"]).not.toContain("pr-v12");
+    const mesKey = data.fields.find((f) => f.name.startsWith("📅 Este mes")).name;
+    expect(mesKey).toBe("📅 Este mes (desde el 05/12)");
+    expect(c[mesKey]).toContain("🥇 <@pr-v01> — **5 h 30 min**");
+    expect(c[mesKey]).toContain("**10.** <@pr-v10> — **1 h**");
+    expect(c[mesKey]).not.toContain("pr-v12");
     expect(c["⏱️ De siempre"]).toContain("🥇 <@pr-v01> — **11 h**");
     expect(c["⏱️ De siempre"]).toContain("**10.** <@pr-v10> — **2 h**");
     expect(data.fields.some((f) => f.value.includes("Tu puesto"))).toBe(false);
@@ -58,9 +60,18 @@ test("si participas pero no estás en el top, tu puesto sale al final de cada bl
 
     const fuera = await vista(g, "pr-v11");
     const c = campos(fuera);
-    expect(c["📅 Este mes"]).toContain("👤 Tu puesto: **#11** <@pr-v11> — **30 min**");
+    const mesKey = fuera.fields.find((f) => f.name.startsWith("📅 Este mes")).name;
+    expect(c[mesKey]).toContain("👤 Tu puesto: **#11** <@pr-v11> — **30 min**");
     expect(c["⏱️ De siempre"]).toContain("👤 Tu puesto: **#11** <@pr-v11> — **1 h**");
 
     const sinHoras = await vista(g, "pr-v12");
     expect(sinHoras.fields.some((f) => f.value.includes("Tu puesto"))).toBe(false);
+});
+
+test("si los datos de voz del mes empiezan el día 1, el bloque no añade «desde el»", async () => {
+    const g = nuevoGuild();
+    db.prepare("INSERT INTO xp_voz_diaria (guildId, userId, dia, segundos) VALUES (?, 'u', '2026-12-01', 3600)").run(g);
+    const data = await vista(g, "u");
+    expect(data.fields.map((f) => f.name)).toContain("📅 Este mes");
+    expect(data.fields.map((f) => f.name).some((n) => n.includes("desde el"))).toBe(false);
 });

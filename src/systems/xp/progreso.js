@@ -50,17 +50,12 @@ async function addXp(guild, member, amount, opciones = {}) {
     if (streak.incremented) await achievements.applyEvent(guild, userId, "streak_days", streak.streakDias);
 
     const dia = madridDateStr();
-    const esMensaje = Boolean(opciones.mensaje) && !opciones.manual;
     let gain = calcularGanancia(guildId, amount, streak, opciones.multiplicadorCanal ?? 1);
     if (!opciones.manual) gain = recortarAlTope(guildId, userId, gain, dia);
     // Qué ha cambiado (subida de nivel, racha que se continúa): el adaptador de Discord lo pinta (src/discord/envios/xp).
     const efectos = { subidaNivel: null, rachaActiva: null };
     const resultado = { gain, oldLevel, streak_dias: streak.streakDias, streakDias: streak.streakDias, eventos: efectos };
-    if (gain <= 0) {
-        // Aunque el tope diario deje la XP a 0, el mensaje cuenta para el resumen mensual (#697).
-        if (esMensaje) diaria.sumar(guildId, userId, dia, 0, 1);
-        return { ...user, ...resultado };
-    }
+    if (gain <= 0) return { ...user, ...resultado };
 
     user.xp += gain;
     user.xp_total += gain;
@@ -80,8 +75,7 @@ async function addXp(guild, member, amount, opciones = {}) {
 
     await achievements.applyEvent(guild, userId, "xp_gain", gain);
     await achievements.applyEvent(guild, userId, "xp_level", user.nivel);
-    if (!opciones.manual)
-        await achievements.applyEvent(guild, userId, "xp_dia", diaria.sumar(guildId, userId, dia, gain, esMensaje ? 1 : 0));
+    if (!opciones.manual) await achievements.applyEvent(guild, userId, "xp_dia", diaria.sumar(guildId, userId, dia, gain));
 
     if (user.nivel > oldLevel) {
         await registrarSubida(guild, guildId, userId, oldLevel, user.nivel);
@@ -169,6 +163,11 @@ function estimacionNivel(guildId, userId, { dias = 7, ahora = Date.now() } = {})
 /** Las horas de voz del mes en curso de alguien y desde qué día hay datos (#686). */
 function getVozMes(guildId, userId, ahora = Date.now()) {
     return vozDiaria.resumenMes(guildId, userId, ahora);
+}
+
+/** El día de Madrid del mes en curso y desde qué día hay datos de voz en el servidor (#907). */
+function getVozMesActual(guildId, ahora = Date.now()) {
+    return { dia: madridDateStr(new Date(ahora)), desde: vozDiaria.primerDia(guildId) };
 }
 
 /** El puesto de alguien en el ranking de nivel y su XP total, o null si no tiene fila (#693). */
@@ -310,6 +309,7 @@ module.exports = {
     getProfile,
     getTop,
     getVozMes,
+    getVozMesActual,
     estimacionNivel,
     puestoNivel,
     getTopVoz,

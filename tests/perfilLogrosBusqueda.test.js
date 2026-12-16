@@ -89,6 +89,31 @@ describe("🏅 Logros: buscar por nombre (#688)", () => {
         expect(data.description).not.toContain(secreto.name);
     });
 
+    test("se puede buscar dos veces seguidas y la opción no queda marcada por defecto", async () => {
+        const g = nuevoGuild();
+        preparar(g);
+        const primera = await buscar(g, "charlatan");
+        const menu = primera.components.map((f) => f.toJSON().components[0]).find((c) => c.custom_id === "perfil_logrosfiltro_u_u_0");
+        const opcion = menu.options.find((o) => o.value === "buscar");
+        expect(opcion.default).toBeFalsy();
+
+        const showModal = jest.fn(async () => {});
+        await perfilCmd.handleSelect(null, {
+            customId: "perfil_logrosfiltro_u_u_0",
+            values: ["buscar"],
+            user: { id: "u" },
+            guild: guild(g),
+            guildId: g,
+            showModal,
+            reply: jest.fn(),
+            update: jest.fn(),
+        });
+        expect(showModal).toHaveBeenCalledTimes(1);
+        const segunda = await buscar(g, "aprendiz");
+        expect(segunda.embeds[0].data.description).toContain("Aprendiz");
+        expect(segunda.embeds[0].data.description).not.toContain("Charlatán");
+    });
+
     test("una búsqueda vacía avisa sin cambiar la pantalla", async () => {
         const g = nuevoGuild();
         const reply = jest.fn(async () => {});

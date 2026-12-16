@@ -2,6 +2,21 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-16 (🩹 Arreglos de /perfil y resumen mensual antes de la release, #907)
+
+- 💬 **Mensajes del resumen mensual**: `handleMessageXp` apunta todos los mensajes de personas en canales no ignorados (sin
+  bots) en una única escritura barata por mensaje, antes del cooldown y aunque el rol no dé XP; `addXp` vuelve a ocuparse
+  solo de la XP.
+- 📅 **Datos parciales del mes**: el DM del resumen mensual y el bloque 📅 **Este mes** del ranking 🎙️ Voz dicen «desde el
+  DD/MM» si los datos empiezan a mitad, igual que `/perfil`.
+- 🏆 **Porcentaje de logros**: los de categoría Plex usan `plexTrofeos.rarezas` (base de vinculados a Plex); el resto,
+  miembros con actividad.
+- 👤 **⏳ A tu ritmo** solo sale en el perfil propio, no cuando lo abre otra persona.
+- 🔎 **Buscar logros**: se puede buscar dos veces seguidas; la opción ya no queda marcada por defecto en el menú.
+- **Tests**: nuevos casos en `resumenMensual`, `perfilRankingVoz`, `perfilPorcentajeLogros`, `perfilRitmoNivel`,
+  `perfilLogrosBusqueda` y `xpMensajeRendimiento` (ajustado a la escritura de mensajes).
+- Sin migración. `npm run check` en verde.
+
 ## 2026-12-16 (⏳ Estimación de días para subir de nivel en /perfil, #687)
 
 - 📈 Nuevo campo **⏳ A tu ritmo** en `/perfil` → 👤 Perfil: «≈ N días (X XP/día)» según la media diaria de `xp_diaria` de

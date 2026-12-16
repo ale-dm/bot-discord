@@ -78,11 +78,14 @@ function campoRankingVoz(titulo, lista, viewerId, mio) {
 function embedRankingVoz(guildId, viewerId = null) {
     const topMes = xp.getTopVozMes(guildId, 10);
     const topTotal = xp.getTopVoz(guildId, 10);
+    const { dia, desde } = xp.getVozMesActual(guildId);
+    const parcial = desde && desde.startsWith(dia.slice(0, 7)) && !desde.endsWith("-01");
+    const tituloMes = `📅 Este mes${parcial ? ` (desde el ${desde.slice(8, 10)}/${desde.slice(5, 7)})` : ""}`;
     const miMes = viewerId && !topMes.some((v) => String(v.userId) === String(viewerId)) ? xp.puestoVozMes(guildId, viewerId) : null;
     const miTotal = viewerId && !topTotal.some((v) => String(v.userId) === String(viewerId)) ? xp.puestoVoz(guildId, viewerId) : null;
     return new EmbedBuilder()
         .setTitle("🎙️ Horas en voz")
-        .addFields(campoRankingVoz("📅 Este mes", topMes, viewerId, miMes), campoRankingVoz("⏱️ De siempre", topTotal, viewerId, miTotal))
+        .addFields(campoRankingVoz(tituloMes, topMes, viewerId, miMes), campoRankingVoz("⏱️ De siempre", topTotal, viewerId, miTotal))
         .setFooter({ text: "Tiempo en canales de voz · el mes cuenta desde el día 1 (hora de Madrid)" })
         .setColor(0x1abc9c);
 }

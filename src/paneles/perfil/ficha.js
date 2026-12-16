@@ -18,7 +18,7 @@ const { filaColor } = require("./color");
 /** 👤 Perfil: la ficha de nivel con el dinero, y los botones de las recompensas de nivel y de 🍿 Plex. */
 async function buildPerfil(guild, ownerId, targetId) {
     const propio = ownerId === targetId;
-    const embed = await buildProfileEmbed(guild, targetId, plexTrofeos.opcionesPerfil(guild.id, targetId, propio));
+    const embed = await buildProfileEmbed(guild, targetId, plexTrofeos.opcionesPerfil(guild.id, targetId, propio), propio);
     // 🙈 Quien oculta su economía (#377) no enseña su dinero a los demás.
     if (privacidad.puedeVer(ownerId, targetId)) {
         const c = dinero.cuenta(targetId);

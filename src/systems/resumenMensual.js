@@ -36,6 +36,21 @@ function rangoMs(mes) {
     return { inicioMs: aMs(mes.inicio), finMs: aMs(sumarDias(mes.fin, 1)) };
 }
 
+/** El primer día del mes con datos que cuentan para el resumen (mensajes, XP o voz), o null si no hay. */
+function primerDia(guildId, mes) {
+    const gid = String(guildId);
+    const r = db
+        .prepare(
+            `SELECT MIN(dia) AS d FROM (
+                SELECT dia FROM xp_diaria WHERE guildId = ? AND dia BETWEEN ? AND ? AND (xp > 0 OR mensajes > 0)
+                UNION ALL
+                SELECT dia FROM xp_voz_diaria WHERE guildId = ? AND dia BETWEEN ? AND ? AND segundos > 0
+             )`,
+        )
+        .get(gid, mes.inicio, mes.fin, gid, mes.inicio, mes.fin);
+    return r?.d || null;
+}
+
 /** Lo que hizo una persona en el servidor durante `mes`: mensajes, XP, segundos de voz y logros completados. */
 function resumen(guildId, userId, mes) {
     const gid = String(guildId);
@@ -66,6 +81,7 @@ function resumen(guildId, userId, mes) {
         xp: fila.xp,
         vozSegundos: voz.s,
         logros,
+        desde: primerDia(guildId, mes),
     };
 }
 
@@ -108,14 +124,16 @@ function marcarEnviado(guildId, userId, mes, ahora = Date.now()) {
 /** El texto del DM privado con el resumen de una persona. */
 function mensaje(r) {
     const horas = (r.vozSegundos / 3600).toLocaleString("es", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    const parcial = r.desde && r.desde.slice(0, 7) === r.mes && r.desde.slice(8, 10) !== "01";
+    const aviso = parcial ? `\n📅 Los datos se cuentan desde el ${r.desde.slice(8, 10)}/${r.desde.slice(5, 7)}.` : "";
     return (
         `📅 **Tu resumen de actividad · ${r.etiqueta}**\n\n` +
         `💬 Mensajes: **${fmtNumero(r.mensajes)}**\n` +
         `✨ XP ganada: **${fmtNumero(r.xp)}**\n` +
         `🎙️ Voz: **${horas} h**\n` +
-        `🏅 Logros conseguidos: **${fmtNumero(r.logros)}**\n\n` +
+        `🏅 Logros conseguidos: **${fmtNumero(r.logros)}**${aviso}\n\n` +
         "Es un resumen privado; puedes apagarlo en /avisos."
     );
 }
 
-module.exports = { HORA, mesAnterior, mesSiToca, resumen, candidatos, yaEnviado, marcarEnviado, mensaje };
+module.exports = { HORA, mesAnterior, mesSiToca, primerDia, resumen, candidatos, yaEnviado, marcarEnviado, mensaje };

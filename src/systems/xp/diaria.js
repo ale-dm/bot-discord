@@ -23,15 +23,23 @@ function xpDeHoy(guildId, userId, dia) {
     return sentencia("SELECT xp FROM xp_diaria WHERE guildId = ? AND userId = ? AND dia = ?").get(guildId, userId, dia)?.xp ?? 0;
 }
 
-/** Suma XP (y, si toca, mensajes) al día y devuelve el total de XP del día. */
-function sumar(guildId, userId, dia, xp, mensajes = 0) {
+/** Suma XP al día y devuelve el total de XP del día. */
+function sumar(guildId, userId, dia, xp) {
     sentencia(
-        `INSERT INTO xp_diaria (guildId, userId, dia, xp, mensajes) VALUES (?, ?, ?, ?, ?)
-         ON CONFLICT(guildId, userId, dia) DO UPDATE SET xp = xp + excluded.xp, mensajes = mensajes + excluded.mensajes`,
-    ).run(String(guildId), String(userId), dia, xp, mensajes);
+        `INSERT INTO xp_diaria (guildId, userId, dia, xp) VALUES (?, ?, ?, ?)
+         ON CONFLICT(guildId, userId, dia) DO UPDATE SET xp = xp + excluded.xp`,
+    ).run(String(guildId), String(userId), dia, xp);
     // 📊 La XP del servidor por día, que no se borra a los dos meses (#538).
     if (xp) estadisticas.contar(guildId, "xp", xp);
     return xpDeHoy(guildId, userId, dia);
+}
+
+/** Suma mensajes al día en una sola escritura (para el resumen mensual, #697/#907). */
+function sumarMensaje(guildId, userId, dia, n = 1) {
+    sentencia(
+        `INSERT INTO xp_diaria (guildId, userId, dia, mensajes) VALUES (?, ?, ?, ?)
+         ON CONFLICT(guildId, userId, dia) DO UPDATE SET mensajes = mensajes + excluded.mensajes`,
+    ).run(String(guildId), String(userId), dia, n);
 }
 
 /** Borra los días de hace más de dos meses. */
@@ -39,4 +47,4 @@ function limpiar(hoy) {
     return sentencia("DELETE FROM xp_diaria WHERE dia < ?").run(sumarDias(hoy, -DIAS_CONSERVADOS)).changes;
 }
 
-module.exports = { DIAS_CONSERVADOS, xpDeHoy, sumar, limpiar };
+module.exports = { DIAS_CONSERVADOS, xpDeHoy, sumar, sumarMensaje, limpiar };

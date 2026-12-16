@@ -1262,16 +1262,23 @@ actualizar el `.env` de Portainer.
       esperados.
 - [ ] En `/avisos` aparece 📅 **Resumen mensual** en el desplegable; apagado (o con no molestar), el DM no llega; encendido
       otra vez, sí en el siguiente mes.
+- [ ] Varios mensajes seguidos de la misma persona en un canal normal cuentan todos en «Mensajes» (aunque el cooldown frene la
+      XP); los de canales ignorados o de bots no cuentan. Si los datos del mes empiezan a mitad, sale «desde el DD/MM».
+- [ ] En 🏆 Rankings → 🎙️ Voz, «Este mes» también dice «(desde el DD/MM)» cuando el registro empieza a mitad; si empieza el
+      día 1, no lo dice.
 
 ## T-68 Probar en Discord el porcentaje de rareza de los logros (#689)
 
 - [ ] En `/perfil` → 🏅 Logros, cada logro enseña «🏆 lo tiene el X % del servidor» (o «solo el X %» si es 10 % o menos, o
       «nadie lo tiene todavía» si nadie lo ha conseguido), de todas las categorías, no solo de Plex.
-- [ ] El porcentaje se calcula sobre los miembros con actividad del servidor (no sobre los vinculados a Plex): con datos de
-      prueba cuadra con completados / activos, redondeado y con mínimo del 1 % si alguien lo tiene.
+- [ ] El porcentaje se calcula sobre los miembros con actividad del servidor para las categorías que no son Plex; los de
+      Plex usan la base de vinculados a Plex como `plexTrofeos.rarezas` (con datos de prueba cuadra y hay mínimo del 1 % si
+      alguien lo tiene).
+- [ ] 🔎 Buscar por nombre se puede usar dos veces seguidas y, tras buscar, la opción no queda marcada como seleccionada por
+      defecto en el menú.
 
 ## T-69 Probar en Discord la estimación para subir de nivel en /perfil (#687)
 
-- [ ] En `/perfil` → 👤 Perfil aparece ⏳ **A tu ritmo** con «≈ N días (X XP/día)» calculado con la XP de los últimos 7 días
-      (la media diaria incluye los días sin XP).
+- [ ] En `/perfil` → 👤 Perfil (el tuyo) aparece ⏳ **A tu ritmo** con «≈ N días (X XP/día)» calculado con la XP de los últimos
+      7 días (la media diaria incluye los días sin XP); en el perfil de otra persona no aparece.
 - [ ] Quien no ha ganado XP en los últimos 7 días ve «Sin actividad reciente de XP» en vez de una fecha.
