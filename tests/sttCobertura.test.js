@@ -56,13 +56,16 @@ function clienteCon(miembros = {}) {
     return { guilds: { fetch: jest.fn(async () => guild) }, guild };
 }
 
-// Espera a que el callback reciba algo (o a que pase el plazo), y devuelve sus llamadas.
+// Espera a que el callback reciba algo (o a que pase el plazo), y devuelve sus llamadas. Conserva lo que hiciera el
+// callback (p. ej. lanzar un error) para que el test siga probando ese caso.
 function esperarCallback(callback, plazo = 2000) {
     return new Promise((resolve, reject) => {
+        const original = callback.getMockImplementation();
         const t = setTimeout(() => reject(new Error("el callback no llegó")), plazo);
         callback.mockImplementation((...args) => {
             clearTimeout(t);
             setTimeout(() => resolve(args), 10);
+            return original ? original(...args) : undefined;
         });
     });
 }
@@ -182,9 +185,10 @@ describe("transcripción de una intervención", () => {
         const cb = jest.fn(() => {
             throw new Error("fallo del callback");
         });
+        const espera = esperarCallback(cb);
         await listenAndTranscribe({ guilds }, GUILD, CANAL, "u1", cb);
         hablar(conn, "u1");
-        await new Promise((r) => setTimeout(r, 100));
+        await espera;
         expect(cb).toHaveBeenCalledTimes(1);
     });
 
@@ -225,8 +229,13 @@ describe("a quién se escucha", () => {
 
     test("pasado el plazo sin que hable nadie, deja de escuchar", async () => {
         const { guilds } = clienteCon({ u1: { user: { id: "u1" } } });
+        const quitoEscucha = new Promise((resolve) =>
+            conn.receiver.speaking.once("removeListener", (evento) => {
+                if (evento === "start") resolve();
+            }),
+        );
         await listenAndTranscribe({ guilds }, GUILD, CANAL, "u1", jest.fn(), { timeoutMs: 20 });
-        await new Promise((r) => setTimeout(r, 60));
+        await quitoEscucha;
         conn.receiver.speaking.emit("start", "u1");
         expect(conn.receiver.subscribe).not.toHaveBeenCalled();
     });

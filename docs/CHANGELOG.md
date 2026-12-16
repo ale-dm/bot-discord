@@ -2,6 +2,13 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-16 (🧪 Test de voz sin esperas fijas que falle por carga, #869)
+
+- **`tests/sttCobertura.test.js`**: los dos casos que esperaban 100 ms y 60 ms pasan a esperar a la señal real (la
+  llamada al callback, conservando el error que lanza en la prueba de error; y que el temporizador de escucha quite su
+  listener). Así no dependen de que la máquina cargada despache un `setTimeout` corto a tiempo.
+- Sin cambios en `src/` ni migración. `npm run check` en verde.
+
 ## 2026-12-16 (📅 Aviso de inicio de mensajes y voz en el resumen mensual, #909)
 
 - El aviso del DM pasa a decir «📅 Mensajes y voz se cuentan desde el DD/MM» y se calcula con el **primer día de todo el
