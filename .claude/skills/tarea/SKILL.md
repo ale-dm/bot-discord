@@ -1,0 +1,44 @@
+---
+name: tarea
+description: Lleva una tarea de El Duende de principio a fin como orquestador (encargo al programador, revisión, merge y resumen). Solo para Claude. Cárgala cuando el usuario escriba /tarea, dé un número de issue para hacer («haz la #852»), pida un cambio del bot o pregunte qué toca ahora. No la cargues si eres el programador, ni para releases (release) o preguntas que no cambian nada.
+argument-hint: "[nº de issue o descripción; vacío = qué toca ahora]"
+---
+
+Aplica «Si eres Claude» de `AGENTS.md`; aquí va el orden y la plantilla. Pedir la tarea autoriza la rama, la PR a `developer` y su merge con el CI en verde. No autoriza releases ni despliegues.
+
+## 0. Sin número ni descripción
+
+Lee la sección 2 de `docs/SIGUIENTES_PASOS.md` y `gh issue list --state open --json number,title,labels`. Propón hasta tres tareas, por prioridad, con una línea cada una y tu recomendación. No encargues nada hasta que elija.
+
+## 1. Entender
+
+- Con número: `gh issue view <n> --comments`. Si está cerrada o ya hay una PR suya (`gh pr list --search <n>`), dilo y para.
+- Pregunta solo si una decisión abierta cambia el resultado (dinero, datos, permisos, lo que ve la gente), todo en un mensaje. En lo demás, elige y dilo en el encargo.
+- Si son varias cosas independientes, una PR por cada una. Si es demasiado grande para una PR, propón las partes antes de encargar.
+
+## 2. Encargar
+
+Con `delegate_task` y el `target` de `AGENTS.md`. Plantilla (quita lo que no aplique):
+
+```
+Objetivo: <qué debe pasar, visto por el usuario>. Issue #<n>.
+Contexto: <decisiones tomadas y ficheros o área donde empezar>
+Skills: <las del tema según AGENTS.md>, estandar-tests, docs-proyecto, git-pr
+Hecho cuando:
+- <criterio comprobable>
+- Hay un test del caso que podría romperlo y `npm run check` pasa
+No toques: <límites>
+Entrega: rama desde developer al día y PR a developer con «Closes #<n>». Espera al CI. No mergees.
+```
+
+Dile al usuario en una línea qué has encargado y espera el aviso de T3.
+
+## 3. Revisar y mergear
+
+1. Lee el diff como dice `AGENTS.md` y compáralo con «Hecho cuando». Si falla algo, una ronda de correcciones al mismo hilo, con la lista completa.
+2. **Para y pregunta antes de mergear** si borra o cambia datos de producción, añade una variable de entorno obligatoria o se sale de lo pedido.
+3. Con el check `test` en verde y la PR `CLEAN`: squash, cierra la issue a mano con el enlace a la PR y deja el repo en `developer` al día.
+
+## 4. Resumen al usuario
+
+Máximo 10 líneas: qué cambia para la gente, PR, qué probar en Discord paso a paso, qué ha quedado sin comprobar y la siguiente tarea recomendada, en un hilo nuevo.

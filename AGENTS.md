@@ -13,6 +13,8 @@ Para un cambio evidente, el usuario puede hablar directamente con el `programado
 
 ### Si eres Claude
 
+Para hacer una tarea o elegir la siguiente, carga la skill `tarea` (`/tarea 852`): trae el orden y la plantilla del encargo.
+
 1. **Gasta poco contexto.** Abre como mucho 2 o 3 ficheros para entender la petición; si hace falta buscar más, que lo haga el `programador`. No cargues las skills técnicas: nómbralas en el encargo.
 2. **Encarga con `delegate_task`**, con `target`: `{ "providerInstanceId": "opencode", "model": "opencode-go/deepseek-v4.1-flash", "options": { "variant": "high" } }`. Una tarea, un encargo; en paralelo solo si son independientes y con `isolation: "worktree"`. No uses subagentes de Claude salvo que el usuario los pida.
 3. **El encargo se entiende solo**: el `programador` no ve la conversación. T3 ya lo arranca con su rol (`default_agent` en `opencode.json`), pero en `full-access` no cuentes con los permisos de su cabecera. Pon: objetivo, ficheros o área, skills, criterios de aceptación, qué no tocar y si abre PR.
@@ -27,6 +29,7 @@ Viven en `.claude/skills/` y las leen Claude Code y OpenCode. Quien hace el trab
 
 | Tema | Skill |
 |---|---|
+| Encargar una tarea de principio a fin (solo Claude) | `tarea` |
 | Sonidos, voz, `/conectar`, guardia, TTS, escuchar | `voz-sonidos` |
 | Duende, chat, IA, personalidad, recuerdos, imágenes, `/trabajar` | `duende-ia` |
 | Plex, Seerr, pedidos, reseñas, Wrapped, trofeos | `plex-seerr` |

@@ -2,6 +2,13 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-23 (🎯 `/tarea`: una orden para encargar trabajo)
+
+- **🎯 Skill `tarea`**: en un hilo de Claude, `/tarea 852` encarga la issue al `programador` con una plantilla, revisa, mergea y
+  resume; sin nada detrás, propone qué toca. Hablando directamente con el `programador`, basta con «#852».
+- **📚 SIGUIENTES_PASOS**: fuera el despliegue pendiente; producción ya corre la v2.1.0.
+- Sin migración. `npm run check` en verde: 326 suites y 4073 tests.
+
 ## 2026-12-23 (🧭 un solo agente: Claude orquesta y DeepSeek programa)
 
 - **🤖 Agentes**: se quitan `orquestador`, `explorador`, `desarrollador` y `revisor` (OpenCode y Claude Code). Queda uno,

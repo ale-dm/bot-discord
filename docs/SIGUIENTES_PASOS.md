@@ -24,24 +24,22 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   Producción corre `main` y se despliega con «Pull and redeploy» en Portainer (o construyendo la imagen y recreando el
   contenedor con el fichero del stack).
 - Migraciones: la última en `main` y `developer` es `112_perfil_vitrina`. La v2.1.0 trae la `110_xp_voz_diaria`, la
-  `111_resumen_mensual` y la `112_perfil_vitrina`, que se aplican al desplegarla. La siguiente libre es la `113`; se mira
+  `111_resumen_mensual` y la `112_perfil_vitrina`, ya aplicadas en producción (corre la v2.1.0; la v2.1.1 no cambia el bot). La siguiente libre es la `113`; se mira
   siempre en `src/core/migrations`.
-- **Agentes**: Claude orquesta desde T3 Code y DeepSeek (`programador`) hace las tareas; ver [AGENTS.md](../AGENTS.md).
+- **Agentes**: Claude orquesta desde T3 Code y DeepSeek (`programador`) hace las tareas; se empieza con `/tarea <issue>`. Ver [AGENTS.md](../AGENTS.md).
 - `npm run check` (ESLint con límites de tamaño, Prettier y Jest): 4.073 tests. Con la máquina cargada fallan a veces
   los de rendimiento y los que lanzan otro proceso (`plex:check`); pasan al repetirlos.
 
 ## 2. Lo primero, en este orden
 
-1. **Desplegar la v2.1.1** (incluye la v2.1.0), si no se ha hecho ya (se ve en `docker logs`: `[Migraciones] Aplicada 112_perfil_vitrina`):
-   copia de seguridad (`npm run db:backup` dentro del contenedor) y «Pull and redeploy» en Portainer.
-2. **Pruebas en Discord**: repasar las tareas manuales de [TAREAS](planificacion/TAREAS.md), en especial el panel de
+1. **Pruebas en Discord**: repasar las tareas manuales de [TAREAS](planificacion/TAREAS.md), en especial el panel de
    sonidos V2 (T-57 a T-61) y las mejoras de `/perfil` (T-62 a T-72), además de las pruebas pendientes de los cambios
    que entren en la release.
-3. **#852**: elegir el volumen exacto (desplegable y «Otro valor…») en el menú nuevo de sonidos.
-4. **#854**: sonido de salida del canal de voz.
-5. **#853**: buscar un sonido por nombre.
-6. **#881**: investigar las pausas de hasta 13 s del event loop y las interacciones perdidas.
-7. **Limpieza del panel antiguo**: eliminar la tabla `sonido_paneles` con una migración nueva (la 105 no se borra: ya está
+2. **#852**: elegir el volumen exacto (desplegable y «Otro valor…») en el menú nuevo de sonidos.
+3. **#854**: sonido de salida del canal de voz.
+4. **#853**: buscar un sonido por nombre.
+5. **#881**: investigar las pausas de hasta 13 s del event loop y las interacciones perdidas.
+6. **Limpieza del panel antiguo**: eliminar la tabla `sonido_paneles` con una migración nueva (la 105 no se borra: ya está
    aplicada) y quitar el retiro temporal `src/app/panelesSonidosAntiguos.js` (deuda DT-29 en
    [DEUDA_TECNICA](planificacion/DEUDA_TECNICA.md)).
 
