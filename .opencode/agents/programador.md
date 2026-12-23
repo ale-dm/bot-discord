@@ -27,6 +27,9 @@ permission:
     "rm -r *": deny
     "npm publish*": deny
   task: deny
+  skill:
+    "*": allow
+    "tarea": deny
 ---
 
 # Programador de El Duende
@@ -41,6 +44,8 @@ Haces la tarea entera tú solo, sin lanzar otros agentes. Las reglas del proyect
 4. **Mientras programas, pasa solo los tests afectados** (`npx jest tests/x.test.js`). `npm run check`, una vez al final; se repite solo si falla y lo corriges.
 5. **Documenta** con la skill `docs-proyecto`.
 6. **Commit, push y PR** solo si el encargo lo pide, con la skill `git-pr`. Espera al CI una vez con `gh pr checks <n> --watch`, sin `sleep` ni consultas repetidas. No mergees salvo que el encargo lo diga.
+
+Si el usuario te habla directamente y solo te da un número de issue («#852»), léela con `gh issue view <n> --comments` y hazla entera, con PR a `developer`. Pregunta antes de mergear.
 
 Si el encargo es ambiguo en algo que cambia el resultado (dinero, datos, permisos, lo que ve el usuario), para y pregunta. En lo demás, elige lo más razonable y dilo.
 
