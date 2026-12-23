@@ -1,6 +1,6 @@
 ---
 name: voz-sonidos
-description: Voz y sonidos de El Duende (@discordjs/voice): /conectar y su presencia, /sonidos y su panel en Components V2 (src/panelSonidos/; mezcla, silencio, eventos, favoritos, propuestas, YouTube y MyInstants), la Guardia del Duende, /tts y Gemini TTS, /escuchar y notas de voz con Vosk (STT), la respuesta hablada del Duende y /conversación con Gemini Live. Cárgala siempre que la tarea toque src/commands/voz/, src/systems/sonidos*, src/panelSonidos/, src/systems/presencia.js, guardia.js u ocupacion.js, src/services/geminiTts.js, stt.js, notaDeVoz.js, src/services/duende/voz.js, liveVoz* o mezclador.js, o 🔊 Sonidos del panel admin, o revise un cambio ahí. No la cargues para el chat de texto del Duende.
+description: Voz y sonidos de El Duende (@discordjs/voice): /conectar y su presencia, /sonidos y su panel en Components V2 (src/panelSonidos/; mezcla, silencio, eventos, favoritos, propuestas, YouTube y MyInstants), la Guardia del Duende, /tts (Edge TTS, con Gemini de respaldo), /escuchar y notas de voz con Vosk (STT), la respuesta hablada del Duende y /conversación con Gemini Live. Cárgala siempre que la tarea toque src/commands/voz/, src/systems/sonidos*, src/panelSonidos/, src/systems/presencia.js, guardia.js u ocupacion.js, src/services/tts.js, edgeTts.js, geminiTts.js, stt.js, notaDeVoz.js, src/services/duende/voz.js, liveVoz* o mezclador.js, o 🔊 Sonidos del panel admin, o revise un cambio ahí. No la cargues para el chat de texto del Duende.
 ---
 
 Todo lo que entra en un canal de voz comparte una sola conexión por servidor. Quién manda en ella y quién está usando el audio son las dos piezas que no se pueden romper. Mapa completo en `references/mapa.md`.
@@ -16,7 +16,7 @@ Todo lo que entra en un canal de voz comparte una sola conexión por servidor. Q
 7. **Audio temporal** (STT, notas de voz) en `os.tmpdir()` y borrado al acabar; no se guarda nada. La transcripción de `/conversación` vive solo en memoria hasta el resumen.
 8. **Dependencias inyectables**: las funciones de voz aceptan `deps` (`unirse`, `esperarListo`, `getConnection`, `presencia`…) para los tests; respeta ese patrón en lo nuevo.
 9. **DAVE y Node**: `@discordjs/voice` ≥ 0.19 (con DAVE) y Node ≥ 22.12; `tests/dependenciasVoz.test.js` lo vigila junto con el `FROM` del `Dockerfile`. No bajes ninguno.
-10. Variables de voz (`GEMINI_TTS_*`, `DUENDE_TTS_VOICE`, `STT_*`, `LOCAL_STT_URL`, `DUENDE_LIVE_*`): si añades una, va en `.env.example` y en `docs/DEPLOY.md`.
+10. Variables de voz (`TTS_PROVIDER`, `EDGE_TTS_*`, `GEMINI_TTS_*`, `DUENDE_TTS_VOICE`, `STT_*`, `LOCAL_STT_URL`, `DUENDE_LIVE_*`): si añades una, va en `.env.example` y en `docs/DEPLOY.md`.
 
 ## Tests
 
