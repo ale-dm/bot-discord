@@ -20,7 +20,7 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
   bot por nivel (`src/systems/ventajas.js`). Los roles de administración ya solo dan acceso a canales.
 - **Releases por versión**: desde #835 cada PR `developer → main` es una release con versión `vX.Y.Z` en `package.json`,
-  tag y GitHub Release automáticos al mergear. La última publicada es **v2.1.0** (2026-12-16).
+  tag y GitHub Release automáticos al mergear. La última publicada es **v2.1.1** (2026-12-23: solo agentes y documentación); la v2.1.0 es del 2026-12-16.
   Producción corre `main` y se despliega con «Pull and redeploy» en Portainer (o construyendo la imagen y recreando el
   contenedor con el fichero del stack).
 - Migraciones: la última en `main` y `developer` es `112_perfil_vitrina`. La v2.1.0 trae la `110_xp_voz_diaria`, la
@@ -32,7 +32,7 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
 
 ## 2. Lo primero, en este orden
 
-1. **Desplegar la v2.1.0**, si no se ha hecho ya (se ve en `docker logs`: `[Migraciones] Aplicada 112_perfil_vitrina`):
+1. **Desplegar la v2.1.1** (incluye la v2.1.0), si no se ha hecho ya (se ve en `docker logs`: `[Migraciones] Aplicada 112_perfil_vitrina`):
    copia de seguridad (`npm run db:backup` dentro del contenedor) y «Pull and redeploy» en Portainer.
 2. **Pruebas en Discord**: repasar las tareas manuales de [TAREAS](planificacion/TAREAS.md), en especial el panel de
    sonidos V2 (T-57 a T-61) y las mejoras de `/perfil` (T-62 a T-72), además de las pruebas pendientes de los cambios
