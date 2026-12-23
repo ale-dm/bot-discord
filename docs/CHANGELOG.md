@@ -2,6 +2,14 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-23 (🧰 `/probar`, `/fallo` e `/idea`)
+
+- **🧪 `/probar`**: da las pruebas manuales pendientes de cinco en cinco y apunta el resultado.
+- **🩺 `/fallo`**: busca la causa en los registros y el código, sin tocar nada, y prepara el arreglo.
+- **💡 `/idea`**: convierte una frase en una issue con etiquetas, sin duplicar.
+- **🐢 Tests con prioridad baja**: el `programador` pasa `npm run check` con `nice` y 4 procesos, para no quitarle CPU al bot.
+- Son del orquestador; el `programador` no las carga. Sin migración. `npm run check` en verde: 326 suites y 4073 tests.
+
 ## 2026-12-23 (🎯 `/tarea`: una orden para encargar trabajo)
 
 - **🎯 Skill `tarea`**: en un hilo de Claude, `/tarea 852` encarga la issue al `programador` con una plantilla, revisa, mergea y
