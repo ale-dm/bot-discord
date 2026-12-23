@@ -8,7 +8,7 @@ Cómo se organiza, nombra y estructura un test, y qué debe cubrir.
 - `*Cobertura.test.js` se usa para tests orientados a cubrir ramas de un módulo concreto. No es un cajón de sastre: si el test pertenece a una feature, va al archivo de esa feature.
 - `parteN*.test.js` agrupa pruebas de un plan transversal de paneles.
 - `*FaseN.test.js` agrupa pruebas de una fase de desarrollo.
-- Los helpers son locales al archivo y se declaran arriba. No hay una carpeta compartida de helpers; si un helper se repite en muchos archivos, se valora extraerlo, pero no se duplica lógica compleja.
+- Los helpers son locales al archivo y se declaran arriba. Los compartidos van en `tests/helpers/` (hoy, `limitesV2.js`): extrae ahí un helper cuando se repita en muchos archivos o tenga lógica compleja.
 - `tests/setupEnv.js` configura la BD en memoria, `DATA_DIR` y `LOG_DIR` en el directorio temporal del sistema, y silencia la consola.
 
 ## Anatomía de un archivo

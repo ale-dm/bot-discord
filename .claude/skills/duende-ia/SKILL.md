@@ -5,7 +5,7 @@ description: El Duende y la IA de El Duende (OpenCode y Gemini): chat, prompt y 
 
 El bucle de Gemini está en `src/services/duende/gemini.js`; el turno de chat, en `src/services/duende/chat/` (`hablar` → `contexto` → `generar` → `enviar`); las piezas sin API (configuración, cuotas, memoria, perfiles, personas, tono), en `src/systems/duende/`. Mapa completo en `references/mapa.md`.
 
-## Reglas no negociables
+## Reglas
 
 1. **Un solo cliente por proveedor**: Gemini en `src/services/geminiClient.js` (SDK `@google/genai`) y OpenCode en `src/services/llm/opencode.js`. No crees otro ni llames a la API desde un comando o un sistema. Con `OPENCODE_CHAT=1` el chat va primero por OpenCode y, si falla antes de usar una herramienta, responde Gemini (`probarOpencode` en `gemini.js`): un cambio en el chat o en las herramientas tiene que funcionar por los dos caminos. Con `OPENCODE_EMBEDDINGS=1` no hay respaldo en Gemini (los vectores no se pueden comparar).
 2. **El `userId` y el `guildId` salen siempre del contexto real** (`toolContext`), nunca de algo que diga el modelo. A otras personas solo se llega por nombre con `resolveNameToDiscordId` contra miembros reales.

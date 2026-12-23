@@ -1047,6 +1047,12 @@ ver el del mes pasado cuando se quiera con 🎞️ Wrapped en `/plex` (solo lo v
 
 ## 12. Administración
 
+### `/avisar` (staff)
+
+`/avisar usuario motivo` avisa a un miembro: le llega por **DM**, suma un strike y queda en el canal de log de moderación y en
+la auditoría. Pueden usarlo los admins, quien tenga **Moderar miembros** y el rol de staff de `/paneladmin` → ⚙️ Config
+Global → ⚠️ Moderación. Al llegar a un umbral de strikes se sugiere una medida a los admins; el bot no sanciona a nadie.
+
 ### `/mensaje` 🔒
 
 `/mensaje usuario` abre un formulario con un campo de varias líneas (hasta 1.500 caracteres) y lo manda por **DM** de
@@ -1149,6 +1155,7 @@ Duende se gestionan desde `/duende` → 🎭 Personalidad (solo admins).
 | `/elecciones` | 🗳️ `estado`, `inscribirse`, `retirarse` y `programa` de las [elecciones a la presidencia](#️-elecciones-a-la-presidencia) |
 | `/presidente` | 👑 Los poderes de quien gana las elecciones durante su mandato; `estado` lo ve cualquiera (ver [elecciones](#️-elecciones-a-la-presidencia)) |
 | `/sorteos` | 🎁 Los sorteos activos del servidor, con su premio y cuándo terminan. Se entra o se sale con el botón del mensaje del sorteo; los crea un admin (ver [Administración](#12-administración)) |
+| `/calendario` | 📅 Lo que hay programado en el servidor: cine, cumpleaños, partidos, quinielas y eventos de los admins, por semanas o por meses, con el detalle de cada uno. Privado. Los eventos y los recordatorios se configuran en `/paneladmin` → ⚙️ Config Global → 📅 Calendario |
 | `/recordar` | ⏰ `nuevo cuando texto` («18:30», «mañana 09:00», «en 45 min»; hoy o mañana, hasta 24 h; texto de hasta 200 caracteres) y `lista` (con botón de borrar). Hasta 10 pendientes; el DM llega a su hora y, con los DMs cerrados, se pierde |
 | `/cumpleaños` | 🎂 `fecha dia mes`, `ver` (los próximos 5) y `borrar`. El bot felicita en el canal elegido desde las 09:00 (Madrid); el 29 de febrero se celebra el 28 los años no bisiestos |
 | `/sugerencia` | 💡 Formulario → idea en el canal del buzón con su número y 👍/👎 (un voto, cambiable); hasta 3 al día por persona. Un admin la acepta o descarta (con motivo) en ⚙️ Config Global → 📣 Comunidad y el autor lo recibe por DM |
@@ -1443,8 +1450,14 @@ donde se guardan; por defecto, `data/sonidos`. Migraciones 037 (`sonidos`) y 060
 | `LOG_LEVEL` | info | Nivel mínimo en los ficheros: `debug`, `info`, `warn` o `error`. También se cambia en caliente en `/paneladmin` → 🩺 Sistema |
 | `LOG_CONSOLE_LEVEL` | warn | Nivel mínimo que sale por consola (`docker logs`); `off` para nada |
 | `LOG_MAX_BYTES` / `LOG_MAX_FILES` | 5 MB / 5 | Rotación de logs |
+| `LOG_PRETTY` | apagado | `1` = salida de consola con formato para leer |
 | `LOG_MAX_ENTRY_CHARS` | 8000 | Tamaño máximo de una entrada (se recorta) |
 | `DB_PATH`, `DATA_DIR`, `LOG_DIR` | `data/banco.db`, `data/`, `logs/` | Rutas (los tests las cambian) |
+| `ROBAR_COOLDOWN_SEC`, `ROBAR_MIN_VICTIMA`, `ROBAR_PROB_EXITO` | 7200, 150, 0.65 | `/robar`: espera, dinero mínimo de la víctima y probabilidad |
+| `ROBAR_BASE_MIN` / `ROBAR_BASE_MAX` / `ROBAR_BONUS_NIVEL` | 50 / 150 / 2 | `/robar`: botín base y extra por nivel |
+| `ROBAR_MULTA_MIN` / `ROBAR_MULTA_MAX` | 30 / 80 | `/robar`: multa si sale mal |
+| `DUENDE_VOICE_ACTIVE_WINDOW_MS` / `DUENDE_VOICE_PLAYBACK_MAX_MS` | 60000 / 120000 | Cuánto sigue atento `/escuchar` y tope de una respuesta hablada |
+| `DUENDE_EMBEDDING_MODEL` | `gemini-embedding-001` | Vectores de las notas cuando no van por OpenCode |
 | `XP_SLOWED_USER_ID`, `XP_SLOWED_USER_COST_MULTIPLIER` | | Obsoletas: solo siembran el multiplicador de un usuario la primera vez |
 
 ---
@@ -1496,15 +1509,19 @@ contenedor: `docker exec -it duende-bot npm run plex:check`.
 
 | Comando | Sección |
 |---|---|
+| `/autoroles` | [Utilidades](#14-utilidades-y-comandos-varios) |
+| `/avisar` | [Administración](#12-administración) |
 | `/avisos` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/ayuda` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/bola8` | [IA y multimedia](#3-ia-y-multimedia) |
+| `/calendario` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/conectar` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/conversación` | [IA y multimedia](#3-ia-y-multimedia) |
 | `/cripto` | [Cripto](#10-criptomonedas) |
 | `/cumpleaños` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/recordar` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/encuesta` | [Utilidades](#14-utilidades-y-comandos-varios) |
+| `/favoritos` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/poker` | [Casino](#8-casino) |
 | `/invitaciones` | [Economía](#7-economía-banco-tienda-e-inventario) |
 | `/bingo` | [Casino](#8-casino) |
@@ -1531,6 +1548,7 @@ contenedor: `docker exec -it duende-bot npm run plex:check`.
 | `/presentacion` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/robar` | [Economía](#7-economía-banco-tienda-e-inventario) |
 | `/sonidos` | [Utilidades](#14-utilidades-y-comandos-varios) |
+| `/sorteos` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/sugerencia` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/tienda` | [Economía](#7-economía-banco-tienda-e-inventario) |
 | `/trabajar` | [Economía](#7-economía-banco-tienda-e-inventario) |

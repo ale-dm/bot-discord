@@ -5,7 +5,7 @@ description: Integración de Plex (vía Tautulli) y Seerr (Jellyseerr) en El Due
 
 La documentación de referencia es `docs/tecnico/PLEX_Y_SEERR.md` (arquitectura, herramientas, guardarraíles, sincronización y trofeos). Léela antes de decidir; el resumen operativo está en `references/mapa.md`.
 
-## Reglas no negociables
+## Reglas
 
 1. **Las APIs externas solo en `src/services/`**: `tautulliClient.js` (query `apikey`, respuesta `{ response: { result, data } }`) y `seerrClient.js` (cabecera `X-Api-Key`). Configuración: override por servidor en `guildSettings` (`plex.tautulli_url`/`plex.tautulli_api_key`, `seerr.url`/`seerr.api_key`) y, si no, `.env`. Las claves pasan por `registerSecret` antes de usarse.
 2. **Nunca un ID inventado por el modelo.** Las personas se resuelven por nombre con `resolveNameToDiscordId` contra miembros reales del servidor y luego `plexLinks` (vínculos que pone un admin). El `tmdbId` de un pedido solo vale si sale de `buscar_contenido_seerr` en ese mismo canal en los últimos 15 min (`getCachedSearchResult`).

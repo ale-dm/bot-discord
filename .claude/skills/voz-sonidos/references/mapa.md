@@ -12,7 +12,7 @@
 
 ## Servicios
 
-- `services/geminiTts.js`: `GEMINI_TTS_MODEL` (por defecto `gemini-3.8-flash-tts`) y `GEMINI_TTS_FALLBACK_MODELS`; recuerda el último que funcionó. Los 3.x por la Interactions API (WAV), los 2.x por `generateContent` (PCM envuelto en WAV).
+- `services/geminiTts.js`: `GEMINI_TTS_MODEL` (por defecto `gemini-3.8-flash-lite-tts`) y `GEMINI_TTS_FALLBACK_MODELS` (por defecto `gemini-3.8-flash-tts`); recuerda el último que funcionó. Los 3.x por la Interactions API (WAV), los 2.x por `generateContent` (PCM envuelto en WAV).
 - `services/stt.js`: graba la siguiente intervención a un `.pcm` temporal y lo manda a `LOCAL_STT_URL` (Vosk, `http://127.0.0.1:5001/transcribe`). `STT_ONLY_USER_ID`, `STT_FIXED_USER_ID`, `STT_LISTEN_TIMEOUT_MS`.
 - `services/notaDeVoz.js`: notas de voz del chat (hasta 60 s) → ffmpeg a WAV temporal → Vosk → el Duende contesta al texto.
 - `services/duende/voz.js`: respuesta hablada del Duende; limpia el texto (emojis, enlaces, formato) y lo corta a `MAX_CARACTERES_VOZ = 200`. Si hay presencia en otro canal, no se mueve.

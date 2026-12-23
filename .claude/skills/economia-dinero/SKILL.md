@@ -5,7 +5,7 @@ description: Reglas del dinero de El Duende (src/systems/dinero.js). Cárgala si
 
 El dinero de cada usuario está en la tabla `banco` en tres sitios: 💵 efectivo (`enMano`, lo que se gasta), 🏦 banco (`saldo`, solo se ingresa y se saca) y 🥷 negro (`negro`, lo robado: se gasta antes que el efectivo, no entra al banco ni paga impuestos hasta blanquearse).
 
-## Reglas no negociables
+## Reglas
 
 1. **Todo movimiento pasa por `src/systems/dinero.js`.** Nada de `UPDATE banco` fuera de ese módulo. Únicas excepciones documentadas: `src/systems/casinoTransactions.js` y `src/adminPanel/bank.js`.
 2. **Elige la función por el sitio del dinero**:

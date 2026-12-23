@@ -5,7 +5,7 @@ description: Apuestas deportivas de El Duende (src/systems/apuestas/, su liquida
 
 Las reglas viven en `src/systems/apuestas/` (sin Discord); `src/juegos/apuestas/` solo traduce a mensajes y botones. La liquidación está en `src/systems/apuestas/liquidacion/` detrás de la fachada `liquidacion.js`. Mapa de ficheros y tablas en `references/mapa.md`; el flujo de liquidación paso a paso, en `references/liquidacion.md`.
 
-## Reglas no negociables
+## Reglas
 
 1. **Cobrar y registrar, todo o nada.** Cada apuesta (simple, combinada, quiniela) cobra con `dinero.cobrarCombinado` (negro y luego efectivo) dentro de la misma `db.transaction` que inserta la fila y apunta `dinero.apuntar(userId, "apuestas", …, -cantidad)` en negativo. Así el tope diario y el historial cuadran.
 2. **Comprobaciones síncronas y en orden** (`formularioApuesta.apostarAPartido`): cantidad, saldo, partido, abierto (`directo.abiertoParaApostar`), cuota, duplicado, límites y cobro, sin `await` entre medias. No metas un `await` ahí: dos formularios a la vez podrían apostar dos veces.

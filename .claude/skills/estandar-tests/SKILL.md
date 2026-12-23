@@ -5,7 +5,7 @@ description: Convenciones de tests Jest de El Duende. Úsala solo cuando vayas a
 
 Esta skill recoge las convenciones de tests que ya usa el repositorio. No es una guía genérica de Jest. Aquí están las reglas mínimas; el detalle está en `references/` y solo se lee cuando la tarea lo necesita.
 
-## Reglas no negociables
+## Reglas
 
 1. **`test`, no `it`.** El repo usa `test(...)` de forma exclusiva.
 2. **Nombres en español y orientados a comportamiento**: qué se espera, no qué función se llama.
@@ -17,7 +17,7 @@ Esta skill recoge las convenciones de tests que ya usa el repositorio. No es una
 8. **Restaura todo lo que cambies**: mocks, timers, `process.env`, `global.fetch`, temporales y estado global.
 9. **Determinismo**: controla reloj, azar, orden de datos e IDs.
 10. **Assertions sobre estado y efectos** (BD, saldo, inventario), no solo sobre la llamada a `reply`.
-11. **Verificación real**: `npm test` en verde; si tocaste código de producción, `npm run check`.
+11. **Verificación real**: mientras trabajas, solo los tests afectados; al final, una vez, `npm run check` (ya incluye `npm test`).
 
 ## Comandos
 
@@ -27,7 +27,7 @@ Los tests viven en `tests/*.test.js` (entorno `node`, CommonJS, `tests/setupEnv.
 |---|---|
 | `npx jest tests/foo.test.js` | Un solo archivo. |
 | `npx jest -t "texto del test"` | Un test o grupo por nombre. |
-| `npm test` | Toda la suite; es lo que corre la CI. |
+| `npm test` | Toda la suite. |
 | `npx jest --coverage` | Cobertura por líneas, ramas y funciones. |
 | `npm run check` | ESLint + Prettier + Jest. Obligatorio antes de cerrar un cambio de código. |
 

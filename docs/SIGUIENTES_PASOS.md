@@ -1,7 +1,7 @@
 # Siguientes pasos
 
 Para quien coja el proyecto ahora: dónde está, qué comprobar primero y qué decisiones quedan abiertas. Actualizado el
-2026-12-16. Si algo de aquí ya está hecho, borrarlo (y apuntarlo en el [CHANGELOG](CHANGELOG.md)).
+2026-12-23. Si algo de aquí ya está hecho, borrarlo (y apuntarlo en el [CHANGELOG](CHANGELOG.md)).
 
 Para entender el proyecto en general: [README](../README.md) (puesta en marcha y convenciones),
 [FUNCIONALIDADES](FUNCIONALIDADES.md) (qué hace el bot), [DEPLOY](DEPLOY.md) (cómo se despliega) y las ideas, que son
@@ -16,24 +16,24 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
 - `/perfil` ha recibido un bloque de mejoras desde la v2.0.0: tu puesto al final de los rankings (#693), horas en voz
   del mes y su ranking (#686, #695), resumen mensual de actividad por DM (#697, con los arreglos #907 y #909), navegar
   y buscar logros (#665, #688), rareza de cada logro (#689), estimación de días para subir de nivel (#687), comparar dos
-  perfiles (#683), gráfica de XP de 30 días (#685) y vitrina de 3 logros (#690), ya en `developer`.
+  perfiles (#683), gráfica de XP de 30 días (#685) y vitrina de 3 logros (#690). Salió en la v2.1.0.
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
   bot por nivel (`src/systems/ventajas.js`). Los roles de administración ya solo dan acceso a canales.
 - **Releases por versión**: desde #835 cada PR `developer → main` es una release con versión `vX.Y.Z` en `package.json`,
-  tag y GitHub Release automáticos al mergear. La última publicada es **v2.0.0**; la siguiente prevista es **v2.1.0**.
+  tag y GitHub Release automáticos al mergear. La última publicada es **v2.1.0** (2026-12-16).
   Producción corre `main` y se despliega con «Pull and redeploy» en Portainer (o construyendo la imagen y recreando el
   contenedor con el fichero del stack).
-- Migraciones: última en `developer`, `112_perfil_vitrina` (las `110_xp_voz_diaria`, `111_resumen_mensual` y
-  `112_perfil_vitrina` aún no están desplegadas); en `main` (v2.0.0), `109_panel_sonidos`. La siguiente libre es la
-  `113`; se mira siempre en `src/core/migrations`.
-- `npm run check` (ESLint con límites de tamaño, Prettier y Jest): 4.070 tests. Con la máquina cargada fallan a veces
+- Migraciones: la última en `main` y `developer` es `112_perfil_vitrina`. La v2.1.0 trae la `110_xp_voz_diaria`, la
+  `111_resumen_mensual` y la `112_perfil_vitrina`, que se aplican al desplegarla. La siguiente libre es la `113`; se mira
+  siempre en `src/core/migrations`.
+- **Agentes**: Claude orquesta desde T3 Code y DeepSeek (`programador`) hace las tareas; ver [AGENTS.md](../AGENTS.md).
+- `npm run check` (ESLint con límites de tamaño, Prettier y Jest): 4.073 tests. Con la máquina cargada fallan a veces
   los de rendimiento y los que lanzan otro proceso (`plex:check`); pasan al repetirlos.
 
 ## 2. Lo primero, en este orden
 
-1. **Release v2.1.0 y despliegue**: preparar el PR de versión (`chore/release-v2.1.0`), abrir y mergear el PR
-   `developer → main` siguiendo la skill `release`, verificar tag y GitHub Release, sincronizar `main` en `developer`,
-   hacer copia de seguridad (`npm run db:backup` dentro del contenedor) y desplegar con «Pull and redeploy» en Portainer.
+1. **Desplegar la v2.1.0**, si no se ha hecho ya (se ve en `docker logs`: `[Migraciones] Aplicada 112_perfil_vitrina`):
+   copia de seguridad (`npm run db:backup` dentro del contenedor) y «Pull and redeploy» en Portainer.
 2. **Pruebas en Discord**: repasar las tareas manuales de [TAREAS](planificacion/TAREAS.md), en especial el panel de
    sonidos V2 (T-57 a T-61) y las mejoras de `/perfil` (T-62 a T-72), además de las pruebas pendientes de los cambios
    que entren en la release.
@@ -81,7 +81,7 @@ Duende).
 | `src/systems/plexWrapped.js` | Wrapped mensual privado: un DM por persona (día 1, desde las 10:00 de Madrid) |
 | `src/panelSonidos/` | Panel de `/sonidos` en Components V2: `panel.js`, `v2.js`, `enrutador.js`, `myinstants.js`, `opciones/` (menú, Mi entrada, Favoritos, Escuchar, YouTube, Decir, Proponer) y `antiguos.js` para los botones clásicos |
 | `src/app/panelesSonidosAntiguos.js` | Retiro temporal al arrancar de los paneles clásicos registrados en `sonido_paneles` |
-| `src/systems/sonidos.js`, `src/systems/presencia.js` | Guardar y reproducir sonidos; la presencia de `/conectar` (15, 30, 60 o 120 min) |
+| `src/systems/sonidos.js`, `src/systems/presencia.js` | Guardar y reproducir sonidos; la presencia de `/conectar` (15, 30, 60, 120 o 240 min) |
 | `src/systems/ocupacion.js` | Quién ocupa el audio de un servidor: `/conectar` es el dueño y los demás reutilizan su conexión |
 | `src/commands/voz/sonidos.js`, `src/commands/voz/conectar.js` | `/sonidos` (publica el panel V2) y `/conectar` |
 | `src/adminPanel/sonidos.js` | `/paneladmin` → 🔊 Sonidos: subir (modal con archivo) y borrar |

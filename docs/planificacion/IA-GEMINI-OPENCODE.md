@@ -4,7 +4,9 @@
 > **Objetivo:** seguir con Gemini (modelos baratos) y usar **OpenCode Go** solo para tareas de fondo,
 > como complemento y red de seguridad. El chat, las herramientas, `/imagen`, `/tts` y `/conversación`
 > siguen en Gemini.
-> **Rama:** `feature/opencode-fondo` desde `developer`, PR contra `developer`.
+> **Después de esta decisión:** el chat, `/resumen` y los embeddings también pueden ir por OpenCode (`OPENCODE_CHAT=1`,
+> `OPENCODE_EMBEDDINGS=1`) y así están en producción, con Gemini de respaldo en el chat. Las secciones 1, 6 y 7 son la
+> decisión original; lo vigente es la [sección 3](#3-opencode-de-fondo) y [SIGUIENTES_PASOS](../SIGUIENTES_PASOS.md).
 
 ---
 
