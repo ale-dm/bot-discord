@@ -5,7 +5,7 @@ description: Voz y sonidos de El Duende (@discordjs/voice): /conectar y su prese
 
 Todo lo que entra en un canal de voz comparte una sola conexión por servidor. Quién manda en ella y quién está usando el audio son las dos piezas que no se pueden romper. Mapa completo en `references/mapa.md`.
 
-## Reglas no negociables
+## Reglas
 
 1. **La conexión de `/conectar` es de su presencia** (`src/systems/presencia.js`). `/tts`, el Duende por voz, `/conversación` y `/sonidos` la reutilizan en su canal o se niegan, y **nunca la destruyen** (`presencia.esDePresencia`). Solo una conversación en directo la sustituye.
 2. **Quien usa el audio se apunta en `src/systems/ocupacion.js`** al cargarse (`ocupacion.registrar(nombre, ocupa, reintento)`): hoy `sonidos`, `tts` y `conversacion`. Un consumidor nuevo se apunta igual; así la presencia no sale a mitad y no hay ciclos de dependencias.

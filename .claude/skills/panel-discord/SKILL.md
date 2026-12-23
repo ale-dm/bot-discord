@@ -5,7 +5,7 @@ description: Mensajes, embeds, botones, menús y modales de El Duende (src/panel
 
 Lo que ve el usuario se construye en `src/paneles/`; los comandos y los sistemas no montan embeds ni filas. Ejemplo de referencia: `src/paneles/sugerencia.js` (embed, estado, botones de voto y repintado).
 
-## Reglas no negociables
+## Reglas
 
 1. **Un panel devuelve el payload** (`{ embeds, components, allowedMentions }`) y no responde a la interacción: eso lo hace quien lo llama.
 2. **Límites de Discord**: 5 botones por fila, 5 filas por mensaje, 25 opciones por select, 45 caracteres en la etiqueta de un campo de modal, 80 en la de un botón, 4096 en la descripción de un embed, 25 campos por embed. Para repartir botones usa `trozos` de `src/paneles/filas.js`; para listas largas, `src/paneles/menuPaginado.js`.

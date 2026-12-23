@@ -5,7 +5,7 @@ description: El panel de administración de El Duende (/paneladmin y src/adminPa
 
 Entrada: `src/commands/admin/paneladmin.js` (`/paneladmin`, efímero). Cada sección vive en `src/adminPanel/<seccion>.js` (o una carpeta con `botones`, `modales`, `selects`, `vistas` y una fachada) y exporta `handle<Seccion>Button`, `…Modal`, `…ChannelSelect`, etc. Mapa de secciones y prefijos en `references/mapa.md`.
 
-## Reglas no negociables
+## Reglas
 
 1. **Solo admins, comprobado en el servidor**: `/paneladmin` lleva `setDefaultMemberPermissions(Administrator)` y además cada manejador pasa por `isAdmin` (`src/core/permisos.js`, permiso `Administrator` de la interacción). No te fíes de que el botón solo lo vea un admin.
 2. **Prefijo propio por sección** (`paneladmin_<seccion>_…`) y cada `customId` único en el mensaje. Si el prefijo es nuevo para un tipo de select, añádelo a `componentHandlers` de `paneladmin.js`.

@@ -1,6 +1,6 @@
 # Reseñas de Plex — «Letterboxd» en el Duende
 
-> **Diseño, sin implementar.** Sustituye a la idea original de la issue #536 (estrellas enteras, sin
+> **Implementado** (`src/systems/plexResenas/`; ver [FUNCIONALIDADES](../../FUNCIONALIDADES.md)). Se conserva como diseño. Sustituye a la idea original de la issue #536 (estrellas enteras, sin
 > comentarios). Todo cuelga de `/plex` por botones: no hay comandos nuevos. Fecha: 2026-10-23.
 
 ## 1) Resumen

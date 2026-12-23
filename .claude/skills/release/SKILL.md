@@ -5,7 +5,7 @@ description: Preparar una release de El Duende (versión, PR developer → main,
 
 Cada PR `developer → main` es una release (#835). Tú lo preparas, lo abres, **lo mergeas si se cumplen las condiciones del paso 4** y verificas el resultado, sin esperar a nadie (decidido por `ale-dm` el 2026-12-15, #848). Las reglas de versión están en `CONTRIBUTING.md` («Releases y versiones»); aquí va el procedimiento en orden. Dónde hay **PARA**, te detienes y avisas.
 
-## Reglas no negociables
+## Reglas
 
 1. **El PR `developer → main` lo mergeas tú, con merge commit** (`gh pr merge <n> --merge`; nunca squash, nunca `--admin`, nunca `--delete-branch`), **solo si se cumplen todas las condiciones del paso 4**. Si alguna falla, no lo mergees: PARA y avisa.
 2. **No crees el tag ni la Release a mano** (`git tag`, `gh release create`): lo hace la Action `release.yml` al mergear. Solo con permiso explícito si la Action falla (paso 6).

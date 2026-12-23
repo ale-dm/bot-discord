@@ -5,9 +5,9 @@ description: Despliegue de El Duende: Dockerfile, .dockerignore, deploy/ (entryp
 
 El bot corre en Docker en el servidor **elements** como stack de Portainer construido **desde el repositorio** (`deploy/portainer-stack.yml`, rama `main`). El detalle está en `docs/DEPLOY.md`; el resumen técnico, en `references/imagen-y-arranque.md`.
 
-## Reglas no negociables
+## Reglas
 
-1. **No despliegues tú.** Ni `git push` a `main` o `developer`, ni Portainer, ni `docker` contra el servidor. Desplegar es mergear `developer` → `main` y que alguien pulse **Pull and redeploy**; lo decide el usuario (`git-pr` para el flujo de ramas).
+1. **No despliegues tú**: ni Portainer ni `docker` contra el servidor. Desplegar es que alguien pulse **Pull and redeploy**, y lo decide el usuario. Llevar `developer` a `main` no despliega: eso es una release y va con la skill `release`. Nunca `git push` directo a `main` ni a `developer`.
 2. **Nada de datos dentro de la imagen**: `data/` y `logs/` son volúmenes (`/compose/duende-bot/data` y `/logs` → `/app/data`, `/app/logs`), y `.dockerignore` deja fuera `.env*` (salvo `.env.example`), `stack.env`, `data`, `logs`, `models`, `docs`, `tests` y `*.md`. Si añades una carpeta que no debe ir a la imagen, añádela ahí.
 3. **Secretos solo en el stack** (Environment variables de Portainer → `stack.env`) o en `.env` local; nunca en el `Dockerfile`, los YAML ni la imagen. No leas `.env` ni `stack.env`.
 4. **Node y voz van juntos**: `FROM node:22-bookworm-slim` porque `@discordjs/voice` 0.19 (DAVE) pide Node ≥ 22.12, igual que `engines` en `package.json`. `tests/dependenciasVoz.test.js` comprueba las dos cosas: si cambias una, cambia la otra.

@@ -6,7 +6,7 @@
 |---|---|---|
 | ✏️ Modificar saldo, 🔄 Resetear, 🗑️ Borrar historial, 📜 Historial global, 🔎 Buscar usuario | `paneladmin_bank_` | `bank.js` |
 | 📈 Niveles / XP | `paneladmin_levels_` | `levels.js` (fachada) y `niveles/` (`config`, `ignorados`, `recompensas`, `usuarios`) |
-| ⚙️ Config Global | `paneladmin_cfg_` | `settings.js` (fachada) y `settings/` (`botones`, `modales`, `vistas`, `guardar`); de aquí cuelgan `apodos.js` (`paneladmin_apodos_`), `perfilesDuende.js` (`paneladmin_perfiles_`), `impuestos*.js` (`paneladmin_impuestos_`), `clasificacion.js` (`paneladmin_semanal_`) y `comunidad.js` (`paneladmin_com_`) |
+| ⚙️ Config Global | `paneladmin_cfg_` | `settings.js` (fachada) y `settings/` (`botones`, `modales`, `vistas`, `guardar`); de aquí cuelgan `apodos.js` (`paneladmin_apodos_`), `perfilesDuende.js` (`paneladmin_perfiles_`), `impuestos*.js` (`paneladmin_impuestos_`), `clasificacion.js` (`paneladmin_semanal_`), `comunidad.js` (`paneladmin_com_`; dentro, `tickets.js`, `paneladmin_tic_`), `rolesTemporales.js` (`paneladmin_rtemp_`), `estadisticas.js` (`paneladmin_stats_`), `moderacion.js` (`paneladmin_mod_`), `calendario.js` (`paneladmin_cal_`), `elecciones.js` (`paneladmin_elec_`) y `economiaExtra.js` (`paneladmin_ecox_`) |
 | 🧾 Auditoría | `paneladmin_audit_` | `audit.js` (últimas 100 acciones, de 10 en 10, filtro por familia en el `customId`) |
 | 🎬 Plex | `paneladmin_plex_` | `plex.js` y `plex/` |
 | 🍿 Seerr | `paneladmin_seerr_` | `seerr.js` |
@@ -25,7 +25,7 @@ Comunes: `paneladmin_home` (volver al inicio), `paneladmin_cancel`. `views.js` m
 
 ## Auditoría (`src/systems/adminAudit.js`)
 
-`logAdminAction({ guildId, actorId, action, details })`. Familias del filtro (`audit.js` → `FAMILIAS`): `bank`, `settings`, `alertas`, `logs`, `mensaje`, `duende`, `xp`, `plex`, `seerr`, `apuestas`, `quiniela`, `impuestos`, `clasificacion`, `objeto`, `consulta`, `backup`, `tarea`, `mantenimiento`. Hasta las consultas sensibles se auditan (`consulta.historial_global`).
+`logAdminAction({ guildId, actorId, action, details })`. Familias del filtro: las de `FAMILIAS` en `src/adminPanel/audit.js`; mira ahí la lista actual antes de añadir una. Hasta las consultas sensibles se auditan (`consulta.historial_global`).
 
 ## Añadir algo al panel
 
