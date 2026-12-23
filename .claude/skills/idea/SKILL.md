@@ -11,4 +11,4 @@ Escribir `/idea` autoriza a crear la issue; no a programarla.
 3. **Escríbela** con las secciones de `.github/ISSUE_TEMPLATE/feature-idea.md`: corta, y con criterios que se puedan comprobar. No inventes detalles técnicos: si no lo has mirado, no lo pongas. Título: `Área: qué permite`.
 4. **Etiquetas**: `feature-idea`, un `esfuerzo-*`, una `P*` (`P3` si no se sabe) y el área, solo de las que ya existen (`gh label list`).
 5. **Si es grande** (`esfuerzo-L`), propón partirla en varias antes de crearlas.
-6. **Responde** con el enlace, dos líneas de resumen y las decisiones abiertas. Para hacerla: `/tarea <n>`.
+6. **Responde** con el enlace, un resumen corto y las decisiones abiertas. Para hacerla: `/tarea <n>`.

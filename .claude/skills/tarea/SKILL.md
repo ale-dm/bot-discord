@@ -41,4 +41,4 @@ Dile al usuario en una línea qué has encargado y espera el aviso de T3.
 
 ## 4. Resumen al usuario
 
-Máximo 10 líneas: qué cambia para la gente, PR, qué probar en Discord paso a paso, qué ha quedado sin comprobar y la siguiente tarea recomendada, en un hilo nuevo.
+Breve, para decidir sin abrir la PR: qué cambia para la gente, PR, qué probar en Discord paso a paso, qué ha quedado sin comprobar y la siguiente tarea recomendada, en un hilo nuevo.

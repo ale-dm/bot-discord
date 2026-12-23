@@ -15,7 +15,7 @@ Resumen operativo de `CONTRIBUTING.md`; si hay duda, manda ese fichero.
 ## Commits
 
 - Conventional Commits en español: `tipo(alcance): descripción` en minúscula y sin punto final. Tipos: `feat`, `fix`, `refactor`, `docs`, `test`, `chore`.
-- Antes de cada commit: `npm run check` en verde. Si no lo está, no se hace commit.
+- Antes del push final y de la PR: `npm run check` en verde (cómo pasarlo, en `AGENTS.md`). Los commits intermedios no lo necesitan.
 - No incluyas `.env`, `data/`, `logs/`, `models/` ni ficheros temporales. Revisa `git diff --staged` antes.
 
 ## Pull requests

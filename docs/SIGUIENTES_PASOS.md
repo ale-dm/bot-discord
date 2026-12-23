@@ -121,7 +121,7 @@ Al partir un fichero, la fachada conserva los nombres que ya usaba el resto del 
 
 ## 8. Convenciones (resumen)
 
-- `npm run check` antes de cada commit (ESLint, Prettier y Jest).
+- `npm run check` antes de abrir la PR (ESLint, Prettier y Jest).
 - Merges: los PRs de una feature a `developer` se hacen con squash, como dice [CONTRIBUTING](../CONTRIBUTING.md); de `developer` a `main`, con merge commit.
 - ESLint limita el tamaño en `src/` a 60 líneas por función y 400 por fichero, que es la meta de la puntuación (el catálogo de logros queda fuera por ser datos). No se sube el límite para pasar un fichero: se parte.
 - Cada cambio, en el [CHANGELOG](CHANGELOG.md) y, si cambia lo que ve la gente, en

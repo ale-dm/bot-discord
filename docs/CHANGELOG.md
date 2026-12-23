@@ -2,6 +2,14 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-23 (🩺 correcciones de la auditoría de skills)
+
+- **🔊 `voz-sonidos`**: `/tts` y la voz del Duende usan Edge TTS, con Gemini de respaldo; la skill solo nombraba Gemini.
+- **📜 `fallo`**: en producción la consola saca desde `info`, no solo avisos y errores.
+- **✅ `npm run check`**: una vez, antes de la PR, y siempre con prioridad baja (en `AGENTS.md`).
+- **✂️ Resúmenes**: breves, sin un número fijo de líneas.
+- Sin migración. `npm run check` en verde: 326 suites y 4073 tests.
+
 ## 2026-12-23 (🧰 `/probar`, `/fallo` e `/idea`)
 
 - **🧪 `/probar`**: da las pruebas manuales pendientes de cinco en cinco y apunta el resultado.
