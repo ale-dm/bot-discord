@@ -15,6 +15,8 @@ Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanza
 - **📚 Documentación al día**: v2.1.0 publicada, `/avisar` y `/calendario` descritos, cinco comandos que faltaban en la
   referencia rápida, T-70 a T-72 en el índice de tareas, reseñas de Plex como implementadas, estado real de la IA con
   OpenCode, variables de `/robar` y de voz, y un enlace roto en DEPLOY.
+- **🤝 CONTRIBUTING al día**: reparto con los agentes, quién mergea, ramas `chore/`, borrado automático de ramas y rama al día
+  obligatoria. La plantilla de PR ya no dice que el issue se cierra solo.
 - Sin migración. `npm run check` en verde: 326 suites y 4073 tests.
 
 ## 2026-12-16 (🔒 Auditoría de dependencias: sin vulnerabilidades en producción)

@@ -1,6 +1,6 @@
 ## Qué cambia
 
-<!-- Resumen breve. Si cierra una idea, pon "Closes #N" para que el issue se cierre solo al mergear. -->
+<!-- Resumen breve. Si cierra un issue, pon "Closes #N" y ciérralo a mano al mergear en developer (GitHub solo lo cierra solo en main). -->
 
 ## Por qué
 
