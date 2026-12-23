@@ -14,7 +14,7 @@ criptomonedas e integración con Plex/Seerr.
 
 ## Cómo se usa
 
-Casi todo está en **ocho paneles** con pestañas y botones, enlazados entre sí (44 comandos en total):
+Casi todo está en estos **paneles** con pestañas y botones, enlazados entre sí (44 comandos en total):
 
 | Panel | Qué hay |
 |---|---|

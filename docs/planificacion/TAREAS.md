@@ -66,6 +66,9 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-67](#t-67-probar-en-discord-el-resumen-mensual-de-actividad-697) | Probar en Discord el resumen mensual de actividad (#697) | 🟡 Media |
 | [T-68](#t-68-probar-en-discord-el-porcentaje-de-rareza-de-los-logros-689) | Probar en Discord el porcentaje de rareza de los logros (#689) | 🟡 Media |
 | [T-69](#t-69-probar-en-discord-la-estimación-para-subir-de-nivel-en-perfil-687) | Probar en Discord la estimación para subir de nivel en /perfil (#687) | 🟡 Media |
+| [T-70](#t-70-probar-en-discord-comparar-dos-perfiles-en-perfil-683) | Probar en Discord comparar dos perfiles en /perfil (#683) | 🟡 Media |
+| [T-71](#t-71-probar-en-discord-la-gráfica-de-xp-de-30-días-en-perfil-685) | Probar en Discord la gráfica de XP de 30 días en /perfil (#685) | 🟡 Media |
+| [T-72](#t-72-probar-en-discord-la-vitrina-de-logros-de-perfil-690) | Probar en Discord la vitrina de logros de /perfil (#690) | 🟡 Media |
 
 ---
 

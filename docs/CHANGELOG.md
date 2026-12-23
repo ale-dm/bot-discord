@@ -2,6 +2,23 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-23 (🧭 un solo agente: Claude orquesta y DeepSeek programa)
+
+- **🤖 Agentes**: se quitan `orquestador`, `explorador`, `desarrollador` y `revisor` (OpenCode y Claude Code). Queda uno,
+  `programador` (`.opencode/agents/programador.md`, `opencode-go/deepseek-v4.1-flash`), que hace la tarea entera. Claude
+  orquesta desde T3 Code: encarga con `delegate_task` y lee el diff.
+- **📏 Menos contexto**: `AGENTS.md` baja a menos de la mitad, con una sola tabla de skills. `opencode.json` ya no carga
+  siempre CONTRIBUTING y SIGUIENTES_PASOS, y arranca con `programador` (`default_agent`).
+- **⏱️ Menos esperas**: tests afectados mientras se programa, un `npm run check` al final y una sola espera al CI.
+- **🧰 Skills al día**: modelo de TTS por defecto, secciones y familias de auditoría del panel admin, helpers de tests
+  compartidos, documentos históricos, migraciones de Plex, y diferencia entre release y despliegue.
+- **📚 Documentación al día**: v2.1.0 publicada, `/avisar` y `/calendario` descritos, cinco comandos que faltaban en la
+  referencia rápida, T-70 a T-72 en el índice de tareas, reseñas de Plex como implementadas, estado real de la IA con
+  OpenCode, variables de `/robar` y de voz, y un enlace roto en DEPLOY.
+- **🤝 CONTRIBUTING al día**: reparto con los agentes, quién mergea, ramas `chore/`, borrado automático de ramas y rama al día
+  obligatoria. La plantilla de PR ya no dice que el issue se cierra solo.
+- Sin migración. `npm run check` en verde: 326 suites y 4073 tests.
+
 ## 2026-12-16 (🔒 Auditoría de dependencias: sin vulnerabilidades en producción)
 
 - **Dependencias**: `npm audit fix` sin `--force` actualiza en `package-lock.json` `undici` 6.28.1 → 6.29.2,

@@ -5,7 +5,7 @@ description: Casino y retos de El Duende: blackjack, ruleta, tragaperras, adivin
 
 Las reglas van en `src/systems/casino/` (sin Discord); `src/juegos/casino/` pinta mensajes y botones.
 
-## Reglas no negociables
+## Reglas
 
 1. **Apostar pasa por `casinoTransactions.descontarApuesta`**: comprueba autoexclusión, límite de pérdidas, mínimo y máximo, cooldown y cupo, y cobra. No cobres por otro camino.
 2. **Doblar o separar** (misma jugada): `descontarExtra`.

@@ -35,6 +35,8 @@ El procedimiento completo, en orden y con sus paradas, está en la skill `releas
 - Un PR a `main` que no sube la versión falla el CI. El tag y la Release los crea solo la Action al mergear: no los crees a mano ni hagas `git tag`.
 - El PR `developer → main` solo lo mergeas siguiendo la skill `release` (merge commit, sin `--admin` ni `--delete-branch`).
 
-## Prohibido sin permiso explícito
+## Permisos
 
-`git push` (pide confirmación), `git reset --hard`, `git clean`, `git push --force`, `git branch -D` de ramas ajenas y cualquier cambio en la protección de ramas.
+Commit, push y PR solo si te lo han pedido («súbelo», «abre la PR»); esa orden vale para toda la tarea. Al CI se le espera una vez, con `gh pr checks <n> --watch`. Si te encarga el trabajo Claude, mergea él después de leer el diff.
+
+Prohibido sin permiso explícito: `git reset --hard`, `git clean`, `git push --force`, `git branch -D` de ramas ajenas y cualquier cambio en la protección de ramas.

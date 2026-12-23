@@ -5,7 +5,7 @@ description: La criptomoneda TTCL de El Duende: pool de liquidez (x·y = k), com
 
 Las reglas están en `src/systems/cripto/` (sin Discord; `mercado.js` es la entrada); las pantallas, en `src/paneles/cripto/`; los botones `cripto_*` en `src/commands/economia/cripto.js` y los `criptoord_*` en `src/perfil/criptoOrdenes.js`. Mapa completo en `references/mapa.md`.
 
-## Reglas no negociables
+## Reglas
 
 1. **El precio sale del pool** (`cripto_pool`, fila `id = 1`): precio = monedas / TTCL, y cada operación mantiene monedas × TTCL constante. No fijes ni edites el precio a mano; un evento mueve la reserva de TTCL del pool, no el precio.
 2. **Toda operación en una `db.transaction`**: leer el pool, cobrar o pagar, mover el pool, la cartera (`cripto_carteras`), el historial (`cripto_historial`) y el punto de precio (`cripto_ttcl_precios`). Nada a medias.

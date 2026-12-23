@@ -36,4 +36,4 @@ Cada 30 min, en orden y con `noOverlap`: novedades de Plex → avisos de pedidos
 
 ## Migraciones relacionadas
 
-011 (pedidos de Seerr), 013 (reproducciones), 015 (fichas), 016 (idiomas), 017 (ranking semanal), 018 (importación y altas). Comprueba siempre el número más alto real antes de añadir otra.
+Búscalas en `src/core/migrations/` por el nombre de la tabla (`plex_…`, `seerr`). Comprueba siempre el número más alto real antes de añadir otra.

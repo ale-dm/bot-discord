@@ -35,8 +35,7 @@
 ## Verificación
 
 - [ ] `npx jest tests/tuArchivo.test.js`
-- [ ] `npm test`
-- [ ] `npm run check` si cambiaste código de producción
+- [ ] `npm run check`, una vez al final (incluye toda la suite)
 - [ ] Documentación actualizada si cambia el comportamiento
 
 ## Revisión
@@ -49,7 +48,7 @@
 - [ ] ¿Se respetan los límites de Discord y los `customId` únicos?
 - [ ] ¿La cobertura nueva es de comportamiento, no de líneas ejecutadas?
 - [ ] ¿El mock está en la frontera y no sustituye la lógica bajo test?
-- [ ] ¿Se ha ejecutado `npm test` y, si aplica, `npm run check`?
+- [ ] ¿Se ha ejecutado `npm run check`?
 
 ## Definition of Done
 
@@ -63,6 +62,5 @@ Un cambio de tests está terminado cuando:
 - [ ] No toca red, Discord, BD real ni APIs reales.
 - [ ] Restaura mocks, timers, env, fetch y temporales.
 - [ ] No tiene `.only`, `.skip`, `test.failing` ni `console.*`.
-- [ ] `npm test` pasa.
-- [ ] Si tocó código, `npm run check` pasa.
+- [ ] `npm run check` pasa.
 - [ ] La documentación asociada está actualizada.

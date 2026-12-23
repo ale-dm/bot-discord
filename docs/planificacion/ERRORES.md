@@ -13,5 +13,5 @@ descartados (ver el CHANGELOG). Los dos de abajo están pendientes.
 
 | ID | Error | Área | Gravedad | Falta |
 |---|---|---|---|---|
-| E-16 | `/ayuda` sigue listando `/ia` (`src/commands/general/ayuda.js:18`), un comando que ya no existe. También lo nombra la alerta de cuota (`src/services/geminiClient.js:68`) | Ayuda | 🟢 | Quitar la línea de `/ayuda`; el resto es cosmético |
+| E-16 | `/ayuda` sigue listando `/ia` (`src/commands/general/ayuda.js:18`), un comando que ya no existe. También lo nombra la alerta de cuota (`src/services/geminiClient.js:93`) | Ayuda | 🟢 | Quitar la línea de `/ayuda`; el resto es cosmético |
 | E-17 | `scripts/voz-test.js` imprime `undefined` como modelo (l.78: `tts.GEMINI_TTS_MODEL` no se exporta) y, si el audio no es un WAV válido, sigue y falla al leer `info.segundos` con `info` null (l.90 y l.94) | Scripts / voz | 🟢 | Corregir el modelo y la comprobación del WAV |

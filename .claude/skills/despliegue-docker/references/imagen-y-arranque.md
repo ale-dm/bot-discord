@@ -25,11 +25,11 @@
 
 La lista comentada está en `.env.example` (Discord, Gemini y el Duende, Odds API, Tautulli, Seerr, TMDB, voz, STT, Gemini Live, logs…). Rutas: `DATA_DIR` y `LOG_DIR` (por defecto `data/` y `logs/`, ver `src/core/paths.js`); `SONIDOS_DIR` para los sonidos. Las variables que ya no se usan se listan al final de `docs/DEPLOY.md`.
 
-## Flujo de una actualización (lo hace el usuario)
+## Flujo de una actualización
 
-1. `npm run check` y push de la rama de trabajo; PR a `developer`; `developer` → `main` con merge commit.
+1. `npm run check` y push de la rama de trabajo; PR a `developer`; `developer` → `main` con la skill `release`.
 2. Copia de `banco.db` en el servidor.
-3. Portainer → Stacks → `el-duende` → **Pull and redeploy**.
+3. (El usuario) Portainer → Stacks → `el-duende` → **Pull and redeploy**.
 4. `docker logs -f duende-bot` y la lista de `docs/planificacion/TAREAS.md`.
 
 Cambiar una variable: editarla en el stack y **Update the stack**. GitOps (polling) está disponible pero se recomienda no activarlo.

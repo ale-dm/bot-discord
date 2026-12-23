@@ -5,7 +5,7 @@ description: Migraciones de better-sqlite3 de El Duende. Cárgala siempre que la
 
 El esquema completo vive en `src/core/migrations/`. `index.js` aplica cada `NNN_nombre.js` una sola vez, en orden y dentro de una transacción, y lo apunta en `schema_migrations`. `core/db.js` lo llama al abrir la BD, así que los tests (BD en memoria) arrancan con el esquema entero.
 
-## Reglas no negociables
+## Reglas
 
 1. **Número siguiente al más alto real.** Lista `src/core/migrations/` y suma uno; no te fíes del número que diga la documentación. Tres cifras (`071_algo.js`), nombre en `snake_case` o con guiones (`[\w-]+`).
 2. **Nunca edites una migración ya aplicada.** No se volvería a ejecutar en producción. Si algo está mal, se corrige en una migración nueva.
