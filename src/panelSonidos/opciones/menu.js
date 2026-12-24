@@ -5,6 +5,11 @@ const ajustes = require("../../systems/sonidos/ajustes");
 const control = require("../../systems/sonidos/control");
 const efectos = require("../../systems/sonidos/efectos");
 const presencia = require("../../systems/presencia");
+const conectarVoz = require("../../systems/conectarVoz");
+const guildSettings = require("../../systems/guildSettings");
+const mantenimiento = require("../../systems/mantenimiento");
+const { avisarDeSalida } = require("../../paneles/conectar");
+const { efimero } = require("../../discord/respuestas");
 const { esAdmin, canalesVoz } = require("../../core/permisos");
 const { COLOR_AZUL, ORDENES, TODAS, VISTA_POR_DEFECTO } = require("../constantes");
 const registro = require("../registro");
@@ -23,7 +28,10 @@ const OTRO_VOLUMEN = "otro";
 const VOLUMEN_MIN = 25;
 const VOLUMEN_MAX = 200;
 const AVISO_VALOR = `❌ Escribe un número entero entre ${VOLUMEN_MIN} y ${VOLUMEN_MAX} (por ejemplo 150 o 150 %).`;
+const AVISO_ENTRANDO = "🔌 Ya estoy entrando a un canal. Prueba en un momento.";
+const AVISO_YA_ESTOY = "🔌 Ya estoy en tu canal de voz.";
 const canalDe = (interaction) => interaction.channelId ?? interaction.channel?.id;
+const conectando = new Set(); // guildId con una entrada al canal en curso (para cortar la doble pulsación)
 
 function barraVolumen(porcentaje) {
     const llenos = Math.max(1, Math.min(BLOQUES, Math.round(porcentaje / 20)));
@@ -109,20 +117,35 @@ function etiquetaEfecto(guildId, userId, deps) {
     return activo ? `🎚️ Efecto: ${efectos.etiqueta(activo)}` : "🎚️ Efecto";
 }
 
+/** ¿Toca enseñar «🤖 Que venga el bot»?: quien abre está en voz, el bot no está en su canal y no hay guardia. */
+function mostrarBotonBot(guildId, { canalVozId = null, canalBotId = null } = {}, deps) {
+    if (!canalVozId) return false;
+    const p = (deps.presencia || presencia).actual(guildId);
+    if (p?.guardia) return false;
+    const bot = p?.canalId ?? canalBotId ?? null;
+    return String(bot ?? "") !== String(canalVozId);
+}
+
 /** Pantalla del menú: cinco secciones separadas, con el estado arriba y el aviso si llega. */
-function pantallaMenu(guildId, { vista = VISTA_POR_DEFECTO, aviso = "", userId = null } = {}, deps = {}) {
+function pantallaMenu(
+    guildId,
+    { vista = VISTA_POR_DEFECTO, aviso = "", userId = null, canalVozId = null, canalBotId = null } = {},
+    deps = {},
+) {
     const v = (deps.lista || lista).normalizarVista(guildId, vista);
     const estado = textoEstado(guildId, v, aviso, deps);
     const selector = selectorCategoria(guildId, v.categoria, deps);
+    const botonesSonido = [
+        boton("snd_op_vol_bajar", "🔉 -10 %"),
+        boton("snd_op_vol_subir", "🔊 +10 %"),
+        boton("snd_op_efecto", etiquetaEfecto(guildId, userId, deps)),
+    ];
+    if (mostrarBotonBot(guildId, { canalVozId, canalBotId }, deps)) botonesSonido.push(boton("snd_op_bot", "🤖 Que venga el bot"));
     const hijos = [
         texto(estado),
         separador(),
         texto("🔊 **Sonido**"),
-        fila(
-            boton("snd_op_vol_bajar", "🔉 -10 %"),
-            boton("snd_op_vol_subir", "🔊 +10 %"),
-            boton("snd_op_efecto", etiquetaEfecto(guildId, userId, deps)),
-        ),
+        fila(...botonesSonido),
         selectorVolumen(guildId, deps),
         separador(),
         texto("📋 **Panel** (lo ven todos)\nCambiar el orden o la categoría repinta el panel de todo el canal."),
@@ -170,7 +193,13 @@ function avisoDe(interaction, deps, extra = "") {
     return puedeControlar(interaction, deps) ? "" : (deps.control || control).AVISO_VOLUMEN;
 }
 
-const datosMenu = (interaction, vista, aviso) => ({ vista, aviso, userId: interaction.user?.id ?? null });
+const datosMenu = (interaction, vista, aviso) => ({
+    vista,
+    aviso,
+    userId: interaction.user?.id ?? null,
+    canalVozId: interaction.member?.voice?.channel?.id ?? interaction.member?.voice?.channelId ?? null,
+    canalBotId: interaction.guild?.members?.me?.voice?.channelId ?? null,
+});
 const actualizarMenu = (interaction, vista, aviso, deps) =>
     interaction.update(pantallaMenu(interaction.guildId, datosMenu(interaction, vista, aviso), deps));
 const editarMenu = (interaction, vista, aviso, deps) =>
@@ -266,10 +295,49 @@ function manejarVolver(interaction, deps = {}) {
     return interaction.update(payload);
 }
 
+function bloqueoDe(interaction, deps) {
+    const espera = (deps.mantenimiento || mantenimiento).mensajeSiBloquea(interaction);
+    if (espera) return espera;
+    const acl = (deps.guildSettings || guildSettings).isCommandAllowed(interaction, "conectar");
+    return acl.ok ? null : acl.message || "⛔ Acción no permitida aquí.";
+}
+
+/** 🤖 Que venga el bot (#653): mismas reglas que /conectar; repinta el menú con el estado nuevo. */
+async function manejarBot(interaction, deps = {}) {
+    const guildId = interaction.guildId;
+    const pres = deps.presencia || presencia;
+    const bloqueo = bloqueoDe(interaction, deps);
+    if (bloqueo) return interaction.reply(efimero(bloqueo));
+    const canal = interaction.member?.voice?.channel ?? null;
+    if (!canal) return interaction.reply(efimero(conectarVoz.NO_CANAL_BOTON));
+    const actual = pres.actual(guildId);
+    const sistema = deps.conectarVoz || conectarVoz;
+    const revisado = sistema.revisarEntrada(canal, { guildId, userId: interaction.user?.id, presencia: pres });
+    if (!revisado.ok) return interaction.reply(efimero(revisado.aviso));
+    const canalBot = actual?.canalId ?? interaction.guild?.members?.me?.voice?.channelId ?? null;
+    if (canalBot && String(canalBot) === String(canal.id)) return interaction.reply(efimero(AVISO_YA_ESTOY));
+    if (conectando.has(guildId)) return interaction.reply(efimero(AVISO_ENTRANDO));
+    conectando.add(guildId);
+    try {
+        await interaction.deferUpdate();
+        const r = await sistema.entrar(canal, {
+            minutos: sistema.MINUTOS || conectarVoz.MINUTOS,
+            alAvisar: avisarDeSalida(interaction.channel),
+            deps: deps.voz,
+        });
+        const { vista, aviso } = estadoDelPanel(interaction, deps);
+        if (!r.ok) return editarMenu(interaction, vista, r.motivo || r.aviso || "No pude entrar al canal.", deps);
+        return editarMenu(interaction, vista, aviso, deps);
+    } finally {
+        conectando.delete(guildId);
+    }
+}
+
 /** Atiende botones y el selector snd_op_* del menú privado. */
 async function manejar(client, interaction, deps = {}) {
     if (!interaction.guildId) return caducado(interaction);
     const id = String(interaction.customId ?? "");
+    if (id === "snd_op_bot") return manejarBot(interaction, deps);
     if (id === "snd_op_orden") return manejarOrden(interaction, client, deps);
     if (id === "snd_op_cat") return manejarCategoria(interaction, client, deps);
     if (id === "snd_op_vol_sel") return manejarVolumenElegido(interaction, client, deps);

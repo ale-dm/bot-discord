@@ -77,6 +77,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-78](#t-78-probar-en-discord--historial-en--opciones-758) | Probar en Discord 🕘 Historial en ⚙️ Opciones (#758) | 🟡 Media |
 | [T-79](#t-79-probar-en-discord--efecto-del-siguiente-sonido-en--opciones-761-656) | Probar en Discord 🎚️ Efecto del siguiente sonido en ⚙️ Opciones (#761, #656) | 🟡 Media |
 | [T-80](#t-80-probar-en-discord--modo-caos-en-sonidos-754) | Probar en Discord 🎲 Modo caos en /sonidos (#754) | 🟡 Media |
+| [T-81](#t-81-probar-en-discord--que-venga-el-bot-en--opciones-653) | Probar en Discord 🤖 Que venga el bot en ⚙️ Opciones (#653) | 🟡 Media |
 
 ---
 
@@ -1359,3 +1360,16 @@ Issue #933. Con un canal de voz de pruebas y dos cuentas (una con nivel 20 y otr
 - [ ] Si el bot sale del canal (caduca `/conectar` o se quita la guardia), deja de sonar y vuelve a sonar cuando se le pone
       otra presencia con gente sin reactivar el ajuste. Al renovar `/conectar` o mover el bot de canal no se duplica el
       sonido. Tras reiniciar el bot con la guardia puesta, el ajuste sigue y vuelve a sonar.
+
+## T-81 Probar en Discord 🤖 Que venga el bot en ⚙️ Opciones (#653)
+
+- [ ] En `/sonidos` → ⚙️ Opciones, **🤖 Que venga el bot** no aparece si no estás en un canal de voz, ni si el bot ya está en
+      tu canal, ni con una guardia activa. Estando en otro canal de voz (o con el bot desconectado) aparece en la sección
+      «Sonido» y el menú suma un componente (34 con categorías y 32 sin ellas).
+- [ ] Al pulsarlo, el bot entra en tu canal y el menú se repinta con «Canal: **tu canal**» y sin el botón. Si estaba en otro
+      canal por `/conectar`, se mueve al tuyo. Pulsarlo dos veces seguidas no crea dos conexiones y avisa mientras entra.
+- [ ] Con la guardia activa no la mueve y avisa. Con `/conectar` vetado para tu rol o con el modo mantenimiento para no
+      admins, avisa y no entra. Si faltan permisos `Connect`/`Speak` o el canal está lleno, lo dice y la conexión anterior
+      sigue en pie.
+- [ ] Cinco minutos antes de caducar avisa en el canal de texto donde se pulsó (o donde está el panel) con el botón **+2 h**;
+      el límite de Components V2 y el aspecto en móvil y escritorio siguen bien.

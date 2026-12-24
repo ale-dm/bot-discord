@@ -1249,12 +1249,18 @@ propio del panel.
   de 10 bloques sobre 0–200 %, orden y categoría actuales y aviso de que el volumen lo oye todo el servidor), **Sonido**
   (**🔉 -10 %** y **🔊 +10 %**, desplegable de volumen exacto con 25, 50, 75, 100, 125, 150 y 200 % —con el actual
   marcado— más **Otro valor…**, que abre un formulario para escribir un número entre 25 y 200, con o sin `%`; solo admins o
-  quien esté en el canal de voz del bot; y **🎚️ Efecto**, con el efecto activo a la vista), **Panel** (botón de orden
+  quien esté en el canal de voz del bot; **🎚️ Efecto**, con el efecto activo a la vista; y **🤖 Que venga el bot**, solo si
+  estás en un canal de voz y el bot no está en él y no hay guardia), **Panel** (botón de orden
   nombre → uso → fecha y selector de categoría; guardan la vista y repintan el panel del canal solo si está en modo normal; en
   MyInstants o si el panel ya no existe lo dicen y no repintan), **Tuyo** en dos filas (**🚪 Mi entrada**, **🚪 Mi salida**,
   **⭐ Favoritos**, **🔍 Buscar sonido**, **🕘 Historial**, **👂 Escuchar** y **🏆 Más usados**) y **Añadir** (**🗣️ Decir**,
-  **📺 YouTube** y **📁 Proponer archivo**). Con selector de categoría son 33 componentes y 31 sin categorías; **↩️ Volver**
-  regresa al menú y limpia el adjunto que hubiera en el mensaje.
+  **📺 YouTube** y **📁 Proponer archivo**). Con selector de categoría son 33 componentes y 31 sin categorías (34 y 32 si se ve
+  🤖 Que venga el bot); **↩️ Volver** regresa al menú y limpia el adjunto que hubiera en el mensaje.
+- **🤖 Que venga el bot** (#653): cuando el menú lo enseña, al pulsarlo el bot entra en tu canal de voz (si estaba en otro por
+  `/conectar`, se mueve) con las mismas reglas y 30 minutos por defecto: permisos `Connect` y `Speak`, canal lleno, ACL/roles y
+  mantenimiento de `/conectar`, aviso de salida al canal de texto con **+2 h** y repintado del menú con el estado nuevo. El
+  handler lo vuelve a comprobar al pulsar, corta la doble pulsación, no toca una guardia y, si no puede entrar, lo dice sin
+  perder la conexión anterior.
 - **🔍 Buscar sonido** (#853) abre un formulario de hasta 40 caracteres y enseña hasta 15 coincidencias en filas de 5 como
   botones que suenan al pulsarlos, igual que los del panel y sin depender del panel del canal. Busca en el nombre y en la
   categoría sin distinguir mayúsculas ni acentos, y solo enseña los sonidos que quien busca puede usar por roles. Si hay

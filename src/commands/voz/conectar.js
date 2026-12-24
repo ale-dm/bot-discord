@@ -3,24 +3,16 @@
 // canal de quien lo pide. Si el bot está de guardia (🛡️ en /duende), no hace nada y lo avisa. Ver systems/presencia.js.
 const { SlashCommandBuilder, ChannelType, MessageFlags } = require("discord.js");
 const presencia = require("../../systems/presencia");
+const conectarVoz = require("../../systems/conectarVoz");
 const sonidos = require("../../systems/sonidos");
 const ajustes = require("../../systems/sonidos/ajustes");
-const ventajas = require("../../systems/ventajas");
-const { botones, avisoSalida } = require("../../paneles/conectar");
+const { botones, avisarDeSalida } = require("../../paneles/conectar");
 const { MAX_OPCIONES } = require("../../paneles/menuPaginado");
 const { efimero } = require("../../discord/respuestas");
 const { createLogger } = require("../../core/logger");
 
 const log = createLogger("Conectar");
-// La opción de 4 horas es ventaja desde el nivel 12 (#797); sin ella, el tope es 2 horas.
-const MAX_SIN_VENTAJA = 120;
-
-// Cómo se nombra una duración en minutos: "15 minutos", "1 hora", "2 horas".
-function etiquetaDuracion(minutos) {
-    if (minutos < 60) return `${minutos} minutos`;
-    return minutos === 60 ? "1 hora" : `${minutos / 60} horas`;
-}
-
+const { etiquetaDuracion, hasta, motivoDuracion } = conectarVoz;
 const OPCIONES_DURACION = presencia.DURACIONES.map((m) => ({ name: etiquetaDuracion(m), value: m }));
 
 /**
@@ -43,24 +35,6 @@ function sonarAlEntrar(interaction) {
         .then((r) => !r.ok && log.warn(`No sonó el sonido de entrada «${sonido.nombre}» en ${interaction.guildId}: ${r.motivo}`))
         .catch((e) => log.warn(`Falló el sonido de entrada «${sonido.nombre}»: ${e.message}`));
     return "";
-}
-
-const hasta = (expira) => `<t:${Math.floor(expira / 1000)}:t>`;
-
-/** Null si la duración está permitida para quien pide; si no, el motivo (la de 4 horas es ventaja del nivel 12, #797). */
-function motivoDuracion(interaction, minutos) {
-    const maximo = ventajas.valor(interaction.guildId, interaction.user?.id, "conectar", MAX_SIN_VENTAJA);
-    if (minutos <= maximo) return null;
-    const nivel = ventajas.nivelMinimo(interaction.guildId, "conectar");
-    return `🔒 ${etiquetaDuracion(minutos)} es una ventaja de /conectar desde el nivel ${nivel}. Elige hasta ${etiquetaDuracion(maximo)}.`;
-}
-
-/** El aviso de salida (#650) se manda al canal donde se pidió /conectar; si ya no se puede, se queda en el log. */
-function avisarDeSalida(interaction) {
-    const canal = interaction.channel;
-    if (!canal?.send) return null;
-    return (datos) =>
-        canal.send(avisoSalida(datos)).catch((e) => log.warn(`No pude avisar de que me salgo de ${datos.canalNombre}: ${e.message}`));
 }
 
 /** +30 min, +2 h (se suman a lo que quede) o salir. Una guardia no se toca. */
@@ -120,7 +94,7 @@ module.exports = {
         if (!elegido && presente) {
             // Ya estoy conectado: con tiempo, renuevo; sin tiempo, me salgo como siempre.
             if (minutos) {
-                const fallo = motivoDuracion(interaction, minutos);
+                const fallo = motivoDuracion(guildId, interaction.user?.id, minutos);
                 if (fallo) return interaction.reply(efimero(fallo));
                 const r = presencia.renovar(guildId, minutos);
                 const texto = `🔌 Me quedo ${etiquetaDuracion(minutos)}, hasta ${hasta(r.expira)}.`;
@@ -130,15 +104,13 @@ module.exports = {
             return interaction.reply(efimero("🔌 Me he salido del canal."));
         }
         const canal = elegido || interaction.member?.voice?.channel;
-        if (!canal) return interaction.reply(efimero("🔌 Entra a un canal de voz, o elige uno en la opción *canal*."));
         const duracion = minutos || presencia.MINUTOS;
-        const fallo = motivoDuracion(interaction, duracion);
-        if (fallo) return interaction.reply(efimero(fallo));
+        const revisado = conectarVoz.revisarEntrada(canal, { guildId, userId: interaction.user?.id, minutos: duracion });
+        if (!revisado.ok) return interaction.reply(efimero(revisado.aviso));
 
         await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-        const alAvisar = avisarDeSalida(interaction);
-        const opciones = alAvisar ? { minutos: duracion, alAvisar } : { minutos: duracion };
-        const r = await presencia.conectar(canal, opciones);
+        const alAvisar = avisarDeSalida(interaction.channel);
+        const r = await conectarVoz.entrar(canal, { minutos: duracion, alAvisar });
         if (!r.ok) return interaction.editReply(`❌ ${r.motivo}`);
         const aviso = sonarAlEntrar(interaction);
         return interaction.editReply({
