@@ -10,6 +10,7 @@ const favoritos = require("./opciones/favoritos");
 const escuchar = require("./opciones/escuchar");
 const formularios = require("./opciones/formularios");
 const importar = require("./opciones/importar");
+const buscar = require("./opciones/buscar");
 const { PANEL_ANTIGUO } = require("./constantes");
 
 const PANEL = /^snd_play_(\d+)$/;
@@ -48,8 +49,10 @@ function manejarPrivado(client, interaction, deps) {
     if (id.startsWith("snd_op_entrada")) return entrada.manejar(interaction, deps);
     if (id.startsWith("snd_op_fav")) return favoritos.manejar(interaction, deps);
     if (id.startsWith("snd_op_oir")) return escuchar.manejar(interaction, deps);
+    if (id.startsWith("snd_op_buscar")) return buscar.manejar(interaction, deps);
     if (id.startsWith("snd_op_")) return menu.manejar(client, interaction, deps);
     if (id === "snd_modal_vol") return menu.enviarVolumen(interaction, { ...deps, client: deps.client ?? client });
+    if (id === "snd_modal_buscar") return buscar.enviarBusqueda(interaction, deps);
     if (id === "snd_modal_decir") return formularios.decir(interaction, deps);
     if (id === "snd_modal_proponer") return formularios.enviarPropuesta(interaction, deps);
     if (id === "snd_modal_yt") return importar.enviarYoutube(interaction, deps);

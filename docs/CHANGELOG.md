@@ -2,6 +2,18 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-24 (🔍 buscar sonido en ⚙️ Opciones, #853)
+
+- **🔍 Buscar sonido**: en `/sonidos` → ⚙️ Opciones un botón abre un formulario de hasta 40 caracteres y enseña hasta 15
+  coincidencias en filas de 5 como botones que suenan al pulsarlos, con Buscar otra vez y ↩️ Volver. Busca en nombre y
+  categoría sin distinguir mayúsculas ni acentos, solo entre los sonidos usables por roles; con más de 15 avisa de que
+  afine y sin coincidencias lo dice y deja repetir la búsqueda.
+- **🧭 Pantalla privada**: los resultados se pulsan con su propio id y `acciones.pedirSonido`, sin depender del registro
+  del panel público; la vista es V2 en 30 componentes el menú (28 sin categorías).
+- **📚 Documentación**: `docs/FUNCIONALIDADES.md` y la prueba manual T-76 en `docs/planificacion/TAREAS.md`.
+- Tests: `tests/panelSonidosOpcionesBuscar.test.js` y vistas/enrutador actualizados. Sin migración. `npm run check` en
+  verde: 330 suites y 4110 tests.
+
 ## 2026-12-24 (🔊 volumen exacto en ⚙️ Opciones, #852)
 
 - **🔊 Volumen general exacto**: en `/sonidos` → ⚙️ Opciones hay un desplegable con 25, 50, 75, 100, 125, 150 y 200 % (con

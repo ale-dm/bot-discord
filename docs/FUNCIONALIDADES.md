@@ -1251,9 +1251,14 @@ propio del panel.
   marcado— más **Otro valor…**, que abre un formulario para escribir un número entre 25 y 200, con o sin `%`; solo admins o
   quien esté en el canal de voz del bot), **Panel** (botón de orden nombre → uso → fecha y selector de categoría; guardan la
   vista y repintan el panel del canal solo si está en modo normal; en MyInstants o si el panel ya no existe lo dicen y no
-  repintan), **Tuyo** en dos filas (**🚪 Mi entrada**, **⭐ Favoritos**, **👂 Escuchar** y **🏆 Más usados**) y **Añadir**
-  (**🗣️ Decir**, **📺 YouTube** y **📁 Proponer archivo**). Con selector de categoría son 29 componentes y 27 sin
-  categorías; **↩️ Volver** regresa al menú y limpia el adjunto que hubiera en el mensaje.
+  repintan), **Tuyo** en dos filas (**🚪 Mi entrada**, **⭐ Favoritos**, **🔍 Buscar sonido**, **👂 Escuchar** y **🏆 Más
+  usados**) y **Añadir** (**🗣️ Decir**, **📺 YouTube** y **📁 Proponer archivo**). Con selector de categoría son 30
+  componentes y 28 sin categorías; **↩️ Volver** regresa al menú y limpia el adjunto que hubiera en el mensaje.
+- **🔍 Buscar sonido** (#853) abre un formulario de hasta 40 caracteres y enseña hasta 15 coincidencias en filas de 5 como
+  botones que suenan al pulsarlos, igual que los del panel y sin depender del panel del canal. Busca en el nombre y en la
+  categoría sin distinguir mayúsculas ni acentos, y solo enseña los sonidos que quien busca puede usar por roles. Si hay
+  más de 15 avisa de que afine la búsqueda; sin coincidencias lo dice y deja buscar otra vez; **↩️ Volver** regresa a
+  ⚙️ Opciones.
 - **🗣️ Decir** abre una frase de hasta 200 caracteres con la voz que elijas, que suena junto a los sonidos y sale en «Sonando
   ahora» sin dar XP; una frase nueva tuya sustituye a la anterior. **📺 YouTube** pide enlace, desde, hasta y nombre (como
   mucho 20 s, nivelado); se escucha en privado en una vista previa V2 con el audio adjunto y se puede **▶ soltar en el canal**
