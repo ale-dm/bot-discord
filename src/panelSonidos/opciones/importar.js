@@ -119,6 +119,7 @@ async function soltar(interaction, p, deps = {}) {
         { clave, datos: p.datos },
         {
             ...deps,
+            userId: interaction.user.id,
             alEmpezar: (info) => {
                 registrarEspera(interaction, info);
                 dejaDeSonar = (deps.sonando || sonando).anunciar({
@@ -126,6 +127,7 @@ async function soltar(interaction, p, deps = {}) {
                     sonidoId: clave,
                     nombre: p.nombre,
                     quien: quienDe(interaction),
+                    ...(info?.efecto && { efecto: info.efecto }),
                 });
             },
         },

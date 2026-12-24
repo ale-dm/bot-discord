@@ -2,6 +2,24 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-24 (🎚️ efecto del siguiente sonido, #761 y #656)
+
+- **🎚️ Efecto**: en `/sonidos` → ⚙️ Opciones, un botón en la sección «Sonido» (con el efecto activo a la vista, p.
+  ej. `🎚️ Efecto: al revés`) abre un selector privado V2 con «🚫 Sin efecto», «↩️ Al revés», «🐌 Cámara lenta», «🐿️ Voz
+  aguda» y «🐻 Voz grave». Vale por persona y servidor, vive en memoria 10 minutos y se aplica al siguiente sonido que
+  lance esa persona; se consume solo cuando empieza a sonar, así que si falla antes (silencio, roles, sin canal u ocupado)
+  se conserva. Los sonidos automáticos (entrada, salida, eventos, `/conectar` con sonido) y 👂 Escuchar en privado no lo
+  gastan ni lo aplican; panel, favoritos, historial, búsqueda, aleatorio, MyInstants y la vista previa de YouTube sí.
+- **🎧 Filtros reutilizables**: `src/systems/sonidos/fuente.js` expone los filtros de ffmpeg (al revés con `areverse`,
+  cámara lenta con `atempo=0.75`, tono agudo/grave con `asetrate` + `atempo`) y el factor de duración, sin tocar el archivo
+  guardado ni compartir estado entre lanzamientos. El tope de reproducción se alarga con la cámara lenta y «Sonando ahora»
+  indica el efecto activo.
+- **🧭 Menú y pantalla**: `src/panelSonidos/opciones/efecto.js` con ids `snd_op_efecto*`; el menú queda en 33 componentes
+  con categorías y 31 sin ellas.
+- **📚 Documentación**: `docs/FUNCIONALIDADES.md` y la prueba manual T-79 en `docs/planificacion/TAREAS.md`.
+- Tests: `tests/sonidosEfectos.test.js` (incluye filtros reales de ffmpeg con un WAV generado) y
+  `tests/panelSonidosOpcionesEfecto.test.js`. Sin migración. `npm run check` en verde: 335 suites y 4154 tests.
+
 ## 2026-12-24 (🕘 historial en ⚙️ Opciones, #758)
 
 - **🕘 Historial**: en `/sonidos` → ⚙️ Opciones un botón abre una pantalla privada V2 con los 10 últimos sonidos lanzados

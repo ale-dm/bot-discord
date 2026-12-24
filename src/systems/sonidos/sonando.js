@@ -27,10 +27,10 @@ function avisar(guildId) {
  * Apunta un sonido que ha empezado a sonar.
  * @returns {() => void} hay que llamarla cuando deje de sonar
  */
-function anunciar({ guildId, sonidoId, nombre, quien }) {
+function anunciar({ guildId, sonidoId, nombre, quien, efecto = null }) {
     const id = String(guildId);
     const turno = Symbol(nombre);
-    const dato = { sonidoId, nombre, quien };
+    const dato = { sonidoId, nombre, quien, ...(efecto && { efecto }) };
     const actual = sonandoPor.get(id) || new Map();
     sonandoPor.set(id, actual.set(turno, dato));
     ultimos.set(id, copia(dato));

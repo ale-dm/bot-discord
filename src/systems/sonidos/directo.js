@@ -117,7 +117,7 @@ async function soltar(guildId, canal, { archivo, nombre, userId }, deps = {}) {
     if (!listo.ok) return listo;
     ultimos.set(String(userId), { archivo, nombre });
     const voz = { sonidoId: `mi:${archivo}`, ruta: listo.ruta };
-    return (deps.reproducirArchivo || sonidos.reproducirArchivo)(guildId, canal, voz, deps);
+    return (deps.reproducirArchivo || sonidos.reproducirArchivo)(guildId, canal, voz, { ...deps, userId });
 }
 
 /** Suena un audio que se tiene en memoria (la vista previa de YouTube), sin guardarlo. */
