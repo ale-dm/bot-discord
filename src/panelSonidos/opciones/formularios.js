@@ -14,6 +14,7 @@ const vozAjustes = require("../../systems/duende/vozAjustes");
 const frases = require("../../systems/sonidos/decir");
 const propuestas = require("../../systems/sonidos/propuestas");
 const sonando = require("../../systems/sonidos/sonando");
+const { registrarEspera } = require("../../systems/sonidos/latencia");
 const { PANEL_ANTIGUO } = require("../constantes");
 const { quienDe } = require("./comun");
 
@@ -56,7 +57,8 @@ async function decir(interaction, deps = {}) {
         interaction.member?.voice?.channel ?? null,
         { texto, voz, userId: interaction.user.id },
         {
-            alEmpezar: () => {
+            alEmpezar: (info) => {
+                registrarEspera(interaction, info);
                 dejaDeSonar = anunciar.anunciar({
                     guildId: interaction.guildId,
                     sonidoId: null,

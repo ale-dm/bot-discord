@@ -2,6 +2,14 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-24 (🧠 memoria sin swap y espera de los sonidos)
+
+- **🐳 Stack de Portainer**: `mem_limit: 1g` y `memswap_limit: 1g` en el bot (igual en el compose local) para que no acabe
+  en swap; si pasa de 1 GB, el contenedor se reinicia. Hay que redesplegar desde Portainer.
+- **⏱️ Registro de sonidos**: cada botón que lanza un sonido deja una línea `info` con los ms desde la pulsación hasta el
+  primer audio y si hubo que entrar al canal o ya estaba conectado; sin nombres de personas.
+- Sin migración. `npm run check` en verde: 327 suites y 4077 tests.
+
 ## 2026-12-23 (🩺 correcciones de la auditoría de skills)
 
 - **🔊 `voz-sonidos`**: `/tts` y la voz del Duende usan Edge TTS, con Gemini de respaldo; la skill solo nombraba Gemini.
