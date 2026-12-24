@@ -158,6 +158,7 @@ function nodoTickets(flat) {
 /** 🔊 `sonidos.*`. */
 const nodoSonidos = (flat) => ({
     apagado: flat["sonidos.apagado"],
+    caos: flat["sonidos.caos"],
     silencio_desde: flat["sonidos.silencio_desde"],
     silencio_hasta: flat["sonidos.silencio_hasta"],
     eventos_minutos: flat["sonidos.eventos_minutos"],

@@ -1354,6 +1354,13 @@ renombrar, cambiar el archivo, el **🔉 volumen** (25 a 200 %), la **🏷️ ca
 y otro para «apuesta ganada grande», desde 1.000 🪙, con un mínimo de minutos entre dos) y **📊 Más usados**. Los eventos solo
 suenan si el bot está en un canal por `/conectar`.
 
+**🎲 Modo caos** (#754): en `/paneladmin` → 🔊 Sonidos, un botón (solo admin) lo enciende o lo apaga; por defecto está
+apagado y no aparece en `/sonidos` ni en ⚙️ Opciones. Encendido, si el bot ya está en un canal de voz (`/conectar` o
+guardia) y hay al menos una persona, suelta un sonido al azar cada 5–15 minutos. Nunca entra al canal por esto, elige solo
+sonidos sin roles restringidos, respeta el horario de silencio y los sonidos apagados, no suena encima de otro sonido y no
+cuenta como uso ni gasta efecto, XP o premios. Si el bot sale del canal deja de sonar y vuelve cuando haya presencia otra
+vez sin reactivar el ajuste; los temporizadores se rearman tras un reinicio con la presencia.
+
 `/conectar sonido:<nombre>` toca ese sonido una vez, al entrar.
 
 **🚪 Sonido de entrada** (#636): en `/sonidos` → ⚙️ Opciones → 🚪 Mi entrada, cada uno elige el suyo (o lo quita). Suena un
@@ -1376,7 +1383,8 @@ límites; 3 pendientes por persona y 25 en el servidor). No sale en el panel has
 Reproducir necesita `ffmpeg` en el servidor (ya viene en la imagen de Docker). `SONIDOS_DIR` (opcional) cambia la carpeta
 donde se guardan; por defecto, `data/sonidos`. Migraciones 037 (`sonidos`) y 060 (categoría, volumen, usos, `sonido_roles`,
 `sonidos_eventos`). Tests: `tests/sonidos.test.js`, `tests/presencia.test.js`, `tests/adminSonidos.test.js`,
-`tests/sonidosAvanzados.test.js`, `tests/sonidosEfectos.test.js` y `tests/panelSonidos*.test.js`.
+`tests/sonidosAvanzados.test.js`, `tests/sonidosEfectos.test.js`, `tests/sonidoCaos.test.js` y
+`tests/panelSonidos*.test.js`.
 
 ## 15. Configuración (.env)
 

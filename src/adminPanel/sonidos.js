@@ -37,7 +37,8 @@ function buildSonidosHome(guildId, pagina = 0) {
         .setDescription(
             `Sonidos del servidor: **${lista.length}**.\n` +
                 "Los reproduce **/sonidos** (con el botón de cada uno). Formatos: mp3, ogg o wav, hasta 1 MB.\n\n" +
-                `${ajustesAdmin.lineaSilencio(guildSettings.getSettings(guildId).sonidos)}\n\n` +
+                `${ajustesAdmin.lineaSilencio(guildSettings.getSettings(guildId).sonidos)}\n` +
+                `${ajustesAdmin.lineaCaos(guildSettings.getSettings(guildId).sonidos)}\n\n` +
                 (lista.length
                     ? pag.items.map((s) => `🔊 ${s.nombre}${s.categoria ? ` · 🏷️ ${s.categoria}` : ""}`).join("\n")
                     : "Todavía no hay ninguno."),
@@ -73,8 +74,13 @@ function filasDeInicio(guildId, total) {
             .setLabel(`📥 Propuestas (${propuestas.listar(guildId).length})`)
             .setStyle(ButtonStyle.Secondary),
     );
+    const caosActivo = Boolean(guildSettings.getSettings(guildId).sonidos.caos);
     const extra = new ActionRowBuilder().addComponents(
         new ButtonBuilder().setCustomId("paneladmin_sonidos_xp").setLabel("✨ XP").setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder()
+            .setCustomId("paneladmin_sonidos_caos")
+            .setLabel(caosActivo ? "🎲 Caos: activado" : "🎲 Caos: desactivado")
+            .setStyle(caosActivo ? ButtonStyle.Success : ButtonStyle.Secondary),
     );
     return [fila, ajustes, extra];
 }

@@ -27,6 +27,7 @@ const FAMILIAS = {
     moderacion: "⚠️ Moderación",
     calendario: "📅 Calendario",
     elecciones: "🗳️ Elecciones",
+    sonidos: "🔊 Sonidos",
 };
 
 function buildAuditPayload(guildId, page = 0, pageSize = 10, familia = null) {

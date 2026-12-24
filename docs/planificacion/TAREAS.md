@@ -76,6 +76,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-77](#t-77-probar-en-discord-el-sonido-de-salida-854) | Probar en Discord el sonido de salida (#854) | 🟡 Media |
 | [T-78](#t-78-probar-en-discord--historial-en--opciones-758) | Probar en Discord 🕘 Historial en ⚙️ Opciones (#758) | 🟡 Media |
 | [T-79](#t-79-probar-en-discord--efecto-del-siguiente-sonido-en--opciones-761-656) | Probar en Discord 🎚️ Efecto del siguiente sonido en ⚙️ Opciones (#761, #656) | 🟡 Media |
+| [T-80](#t-80-probar-en-discord--modo-caos-en-sonidos-754) | Probar en Discord 🎲 Modo caos en /sonidos (#754) | 🟡 Media |
 
 ---
 
@@ -1344,3 +1345,17 @@ Issue #933. Con un canal de voz de pruebas y dos cuentas (una con nivel 20 y otr
       `/conectar` con sonido) ni 👂 Escuchar en privado lo gastan ni lo aplican.
 - [ ] Relanzar el mismo sonido desde ⭐ Favoritos, 🕘 Historial, 🔍 Buscar o MyInstants aplica el efecto igual que el panel;
       el aspecto y los límites de Components V2 siguen bien en móvil y escritorio.
+
+## T-80 Probar en Discord 🎲 Modo caos en /sonidos (#754)
+
+- [ ] En `/paneladmin` → 🔊 Sonidos aparece **🎲 Caos: desactivado** y la línea del modo caos; al pulsarlo queda activado, lo
+      dice en el panel y la auditoría apunta `sonidos.caos`. No hay botón de modo caos en `/sonidos` ni en ⚙️ Opciones.
+- [ ] Con el modo caos apagado, el bot en un canal por `/conectar` (o guardia) con gente no suena solo aunque pasen 15
+      minutos. Encendido, con alguien en el canal, suena un sonido al azar entre 5 y 15 minutos; con el canal vacío o solo
+      bots no suena y al entrar alguien vuelve a programarse.
+- [ ] Con solo sonidos con roles restringidos no suena; con el horario de silencio o los sonidos apagados tampoco. Uno que
+      suena no se superpone a otro que ya esté sonando, no suma en «Más usados» ni en el historial, no da XP ni premios y no
+      gasta el 🎚️ efecto de nadie.
+- [ ] Si el bot sale del canal (caduca `/conectar` o se quita la guardia), deja de sonar y vuelve a sonar cuando se le pone
+      otra presencia con gente sin reactivar el ajuste. Al renovar `/conectar` o mover el bot de canal no se duplica el
+      sonido. Tras reiniciar el bot con la guardia puesta, el ajuste sigue y vuelve a sonar.

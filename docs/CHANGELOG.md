@@ -2,6 +2,19 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-24 (🎲 modo caos en /sonidos, #754)
+
+- **🎲 Modo caos**: nuevo ajuste por servidor `sonidos.caos` (apagado por defecto) que hace sonar un sonido al azar cada
+  5–15 minutos cuando el bot ya está en un canal de voz (`/conectar` o guardia) y hay al menos una persona; nunca entra al
+  canal por esto. Solo elige sonidos sin roles restringidos, respeta el horario de silencio y los sonidos apagados, no se
+  superpone a otro sonido y no cuenta como uso ni gasta efecto, XP o premios.
+- **⏱️ Temporizadores**: se para al salir del canal o al apagar el ajuste, se rearma cuando vuelve la presencia o entra
+  gente y no se duplica al renovar o mover la presencia. El ajuste y los temporizadores se rehacen tras un reinicio.
+- **🧭 Panel admin**: interruptor **🎲 Caos** solo en `/paneladmin` → 🔊 Sonidos (con auditoría `sonidos.caos`), sin botón
+  en `/sonidos` ni en ⚙️ Opciones.
+- **📚 Documentación**: `docs/FUNCIONALIDADES.md` y la prueba manual T-80 en `docs/planificacion/TAREAS.md`.
+- Tests: `tests/sonidoCaos.test.js` y `tests/presencia.test.js`. Sin migración. `npm run check` en verde: 336 suites y 4166 tests.
+
 ## 2026-12-24 (🎚️ efecto del siguiente sonido, #761 y #656)
 
 - **🎚️ Efecto**: en `/sonidos` → ⚙️ Opciones, un botón en la sección «Sonido» (con el efecto activo a la vista, p.
