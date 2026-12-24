@@ -49,6 +49,7 @@ function manejarPrivado(client, interaction, deps) {
     if (id.startsWith("snd_op_fav")) return favoritos.manejar(interaction, deps);
     if (id.startsWith("snd_op_oir")) return escuchar.manejar(interaction, deps);
     if (id.startsWith("snd_op_")) return menu.manejar(client, interaction, deps);
+    if (id === "snd_modal_vol") return menu.enviarVolumen(interaction, { ...deps, client: deps.client ?? client });
     if (id === "snd_modal_decir") return formularios.decir(interaction, deps);
     if (id === "snd_modal_proponer") return formularios.enviarPropuesta(interaction, deps);
     if (id === "snd_modal_yt") return importar.enviarYoutube(interaction, deps);

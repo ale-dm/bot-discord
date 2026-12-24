@@ -2,6 +2,18 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-24 (🔊 volumen exacto en ⚙️ Opciones, #852)
+
+- **🔊 Volumen general exacto**: en `/sonidos` → ⚙️ Opciones hay un desplegable con 25, 50, 75, 100, 125, 150 y 200 % (con
+  el actual marcado) y «Otro valor…», que abre un formulario (`snd_modal_vol`) para escribir un número entre 25 y 200, con
+  o sin `%`. Cambia el volumen al momento en la mezcla abierta y repinta el panel y el menú.
+- **🛡️ Permisos y límites**: los tres caminos (desplegable, valor escrito y ±10 %) comparten la regla de #831 (admin o en
+  el canal de voz del bot), comprobada también al enviar el formulario. Un valor inválido o fuera de rango no cambia nada y
+  lo avisa en el menú. El menú queda en 29 componentes con categorías (27 sin ellas).
+- **📚 Documentación**: `docs/FUNCIONALIDADES.md` y la prueba manual T-75 en `docs/planificacion/TAREAS.md`.
+- Tests: `tests/panelSonidosOpcionesVolumen.test.js` y vistas/enrutador actualizados. Sin migración. `npm run check` en
+  verde: 329 suites y 4099 tests.
+
 ## 2026-12-24 (🛡️ `/guardia poner` y `/guardia quitar`, #933)
 
 - **🛡️ `/guardia`**: `poner [canal]` y `quitar` ponen y dejan la Guardia del Duende en un canal de voz, con las mismas

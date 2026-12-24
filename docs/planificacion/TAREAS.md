@@ -71,6 +71,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-72](#t-72-probar-en-discord-la-vitrina-de-logros-de-perfil-690) | Probar en Discord la vitrina de logros de /perfil (#690) | 🟡 Media |
 | [T-73](#t-73-probar-en-discord-el-límite-de-memoria-y-la-espera-de-los-sonidos-881) | Probar en Discord el límite de memoria y la espera de los sonidos (#881) | 🟡 Media |
 | [T-74](#t-74-probar-en-discord-guardia-poner-y-quitar-933) | Probar en Discord `/guardia poner` y `/guardia quitar` (#933) | 🟡 Media |
+| [T-75](#t-75-probar-en-discord-el-volumen-exacto-en--opciones-852) | Probar en Discord el volumen exacto en ⚙️ Opciones (#852) | 🟡 Media |
 
 ---
 
@@ -1088,7 +1089,7 @@ actualizar el `.env` de Portainer.
 ## T-59 Probar en Discord ⚙️ Opciones del panel de sonidos en V2 (#860)
 
 - [ ] ⚙️ Opciones en `/sonidos` abre un mensaje privado V2 azul en móvil y escritorio, con Estado, Sonido, Panel, Tuyo y
-      Añadir separados; se ven 27 componentes con selector de categoría (25 sin categorías), Tuyo en dos filas, y sin errores
+      Añadir separados; se ven 29 componentes con selector de categoría (27 sin categorías), Tuyo en dos filas, y sin errores
       de Discord.
 - [ ] El estado enseña el canal del bot o «no está conectado», la barra de volumen y el orden y categoría actuales; el
       volumen lo oye todo el servidor y lo avisa.
@@ -1109,7 +1110,7 @@ actualizar el `.env` de Portainer.
 ## T-60 Probar en Discord Mi entrada, Favoritos y Escuchar en privado en el panel de sonidos (#861)
 
 - [ ] En ⚙️ Opciones, Tuyo muestra dos filas: 🚪 Mi entrada · ⭐ Favoritos y 👂 Escuchar · 🏆 Más usados, con etiquetas cortas
-      que caben en móvil y escritorio; el menú sigue sin errores de componentes (27 con categorías, 25 sin).
+      que caben en móvil y escritorio; el menú sigue sin errores de componentes (29 con categorías, 27 sin).
 - [ ] 🚪 Mi entrada abre en el mismo mensaje privado V2 azul, dice el sonido actual (o «ninguno») y el texto de siempre, y
       ofrece un selector con los sonidos que esa persona puede usar, de 25 en 25 si hay más. Elegir guarda, Quitar borra y
       ↩️ Volver regresa al menú.
@@ -1275,3 +1276,14 @@ Issue #933. Con un canal de voz de pruebas y dos cuentas (una con nivel 20 y otr
       puso o un admin sí; `quitar` dos veces seguidas la segunda dice que no hay guardia.
 - [ ] En `/ayuda` → 🎙️ Voz aparece `/guardia` y en `/paneladmin` → ⚙️ Config Global → 🔐 Comandos se puede restringir.
 - [ ] El botón 🛡️ Guardia de `/duende` sigue funcionando igual que antes.
+
+## T-75 Probar en Discord el volumen exacto en ⚙️ Opciones (#852)
+
+- [ ] En `/sonidos` → ⚙️ Opciones, el desplegable de volumen muestra 25, 50, 75, 100, 125, 150, 200 % y «Otro valor…», con el
+      porcentaje actual marcado; si el volumen no es uno de esos valores, ninguno sale marcado y la barra lo enseña.
+- [ ] Elegir un porcentaje cambia el volumen al momento y repinta el panel y el menú; los botones 🔉 -10 % y 🔊 +10 % siguen
+      funcionando y respetan los topes de 25–200 %.
+- [ ] «Otro valor…» abre un formulario; «150» y «150 %» cambian el volumen, y un texto inválido o fuera de rango (por
+      ejemplo 24 o 201) no cambia nada y lo dice en el menú.
+- [ ] El desplegable, el formulario y los botones ±10 % funcionan con admin o estando en el canal de voz del bot; sin
+      permiso avisan dentro del menú sin cambiar el volumen, también al enviar el formulario.

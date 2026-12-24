@@ -1,5 +1,5 @@
 // ⚙️ Menú privado de Opciones del panel nuevo (#860): estado, volumen, orden, categoría, tuyo y añadir.
-const { StringSelectMenuBuilder } = require("discord.js");
+const { LabelBuilder, ModalBuilder, StringSelectMenuBuilder, TextInputBuilder, TextInputStyle } = require("discord.js");
 const sonidos = require("../../systems/sonidos");
 const ajustes = require("../../systems/sonidos/ajustes");
 const control = require("../../systems/sonidos/control");
@@ -9,13 +9,18 @@ const { COLOR_AZUL, ORDENES, TODAS, VISTA_POR_DEFECTO } = require("../constantes
 const registro = require("../registro");
 const lista = require("../lista");
 const repintado = require("../repintado");
-const { boton, fila, quitarMenciones, recortar, separador, texto } = require("../v2");
+const { FLAG_V2, boton, fila, quitarMenciones, recortar, separador, texto } = require("../v2");
 const { PANEL_YA_NO, MYINSTANTS_OCUPADO, limpio, pantallaPrivada, caducado } = require("./comun");
 const ranking = require("./ranking");
 const formularios = require("./formularios");
 const importar = require("./importar");
 
 const BLOQUES = 10;
+const PORCENTAJES = [25, 50, 75, 100, 125, 150, 200];
+const OTRO_VOLUMEN = "otro";
+const VOLUMEN_MIN = 25;
+const VOLUMEN_MAX = 200;
+const AVISO_VALOR = `❌ Escribe un número entero entre ${VOLUMEN_MIN} y ${VOLUMEN_MAX} (por ejemplo 150 o 150 %).`;
 const canalDe = (interaction) => interaction.channelId ?? interaction.channel?.id;
 
 function barraVolumen(porcentaje) {
@@ -40,6 +45,44 @@ function textoEstado(guildId, vista, aviso, deps) {
 
 function opcionCategoria(etiqueta, valor, actual) {
     return { label: recortar(quitarMenciones(String(etiqueta ?? "")), 100), value: valor, default: valor === actual };
+}
+
+function selectorVolumen(guildId, deps) {
+    const pct = Math.round((deps.sonidos || sonidos).volumenGeneral(guildId) * 100);
+    const opciones = PORCENTAJES.map((p) => ({ label: `${p} %`, value: String(p), default: p === pct }));
+    opciones.push({ label: "Otro valor…", value: OTRO_VOLUMEN });
+    const selector = new StringSelectMenuBuilder()
+        .setCustomId("snd_op_vol_sel")
+        .setPlaceholder("Volumen general")
+        .addOptions(...opciones);
+    return fila(selector);
+}
+
+function modalVolumen() {
+    return new ModalBuilder()
+        .setCustomId("snd_modal_vol")
+        .setTitle("🔊 Volumen general")
+        .addLabelComponents(
+            new LabelBuilder()
+                .setLabel(`Volumen (${VOLUMEN_MIN} a ${VOLUMEN_MAX} %)`)
+                .setTextInputComponent(
+                    new TextInputBuilder()
+                        .setCustomId("valor")
+                        .setStyle(TextInputStyle.Short)
+                        .setPlaceholder("150 o 150 %")
+                        .setMaxLength(8)
+                        .setRequired(true),
+                ),
+        );
+}
+
+/** Porcentaje escrito a mano: acepta «150» o «150 %» y lo deja entre 25 y 200. */
+function parsearPorcentaje(valor) {
+    const m = /^\s*(\d+)\s*%?\s*$/.exec(String(valor ?? ""));
+    if (!m) return { ok: false, motivo: AVISO_VALOR };
+    const pct = Number(m[1]);
+    if (pct < VOLUMEN_MIN || pct > VOLUMEN_MAX) return { ok: false, motivo: AVISO_VALOR };
+    return { ok: true, pct };
 }
 
 function selectorCategoria(guildId, categoria, deps) {
@@ -68,6 +111,7 @@ function pantallaMenu(guildId, { vista = VISTA_POR_DEFECTO, aviso = "" } = {}, d
         separador(),
         texto("🔊 **Sonido**"),
         fila(boton("snd_op_vol_bajar", "🔉 -10 %"), boton("snd_op_vol_subir", "🔊 +10 %")),
+        selectorVolumen(guildId, deps),
         separador(),
         texto("📋 **Panel** (lo ven todos)\nCambiar el orden o la categoría repinta el panel de todo el canal."),
         fila(boton("snd_op_orden", ORDENES[v.orden].boton)),
@@ -109,6 +153,19 @@ function avisoDe(interaction, deps, extra = "") {
 }
 
 const actualizarMenu = (interaction, vista, aviso, deps) => interaction.update(pantallaMenu(interaction.guildId, { vista, aviso }, deps));
+const editarMenu = (interaction, vista, aviso, deps) =>
+    interaction.editReply({ ...pantallaMenu(interaction.guildId, { vista, aviso }, deps), flags: FLAG_V2, attachments: [] });
+
+async function repintarPanel(interaction, client, deps) {
+    const canalId = canalDe(interaction);
+    const regFila = canalId ? (deps.registro || registro).delCanal(canalId) : null;
+    if (regFila && regFila.modo === "normal") await (deps.repintado || repintado).repintarCanal(client, interaction.guildId, canalId);
+}
+
+function fijarVolumen(guildId, pct, deps) {
+    const sistema = deps.sonidos || sonidos;
+    return sistema.cambiarVolumenGeneral(guildId, pct / 100 - sistema.volumenGeneral(guildId));
+}
 
 /** Abre ⚙️ Opciones en privado como respuesta V2. */
 function abrir(interaction, deps = {}) {
@@ -145,10 +202,35 @@ async function manejarVolumen(interaction, client, delta, deps = {}) {
     const ctrl = deps.control || control;
     if (!puedeControlar(interaction, deps)) return actualizarMenu(interaction, vista, ctrl.AVISO_VOLUMEN, deps);
     (deps.sonidos || sonidos).cambiarVolumenGeneral(interaction.guildId, delta);
-    const canalId = canalDe(interaction);
-    const regFila = canalId ? (deps.registro || registro).delCanal(canalId) : null;
-    if (regFila && regFila.modo === "normal") await (deps.repintado || repintado).repintarCanal(client, interaction.guildId, canalId);
+    await repintarPanel(interaction, client, deps);
     return actualizarMenu(interaction, vista, "", deps);
+}
+
+async function manejarVolumenElegido(interaction, client, deps = {}) {
+    const { vista } = estadoDelPanel(interaction, deps);
+    const ctrl = deps.control || control;
+    if (!puedeControlar(interaction, deps)) return actualizarMenu(interaction, vista, ctrl.AVISO_VOLUMEN, deps);
+    const elegido = String(interaction.values?.[0] ?? "");
+    if (elegido === OTRO_VOLUMEN) return interaction.showModal(modalVolumen());
+    const pct = Number(elegido);
+    if (!PORCENTAJES.includes(pct)) return actualizarMenu(interaction, vista, AVISO_VALOR, deps);
+    fijarVolumen(interaction.guildId, pct, deps);
+    await repintarPanel(interaction, client, deps);
+    return actualizarMenu(interaction, vista, "", deps);
+}
+
+/** Envía el modal de «Otro valor…»: valida el número y aplica el volumen exacto. */
+async function enviarVolumen(interaction, deps = {}) {
+    if (!interaction.guildId) return caducado(interaction);
+    const { vista } = estadoDelPanel(interaction, deps);
+    const ctrl = deps.control || control;
+    await interaction.deferUpdate();
+    if (!puedeControlar(interaction, deps)) return editarMenu(interaction, vista, ctrl.AVISO_VOLUMEN, deps);
+    const r = parsearPorcentaje(interaction.fields.getTextInputValue("valor"));
+    if (!r.ok) return editarMenu(interaction, vista, r.motivo, deps);
+    fijarVolumen(interaction.guildId, r.pct, deps);
+    await repintarPanel(interaction, deps.client ?? interaction.client, deps);
+    return editarMenu(interaction, vista, "", deps);
 }
 
 function manejarVolver(interaction, deps = {}) {
@@ -163,6 +245,7 @@ async function manejar(client, interaction, deps = {}) {
     const id = String(interaction.customId ?? "");
     if (id === "snd_op_orden") return manejarOrden(interaction, client, deps);
     if (id === "snd_op_cat") return manejarCategoria(interaction, client, deps);
+    if (id === "snd_op_vol_sel") return manejarVolumenElegido(interaction, client, deps);
     if (id === "snd_op_vol_bajar") return manejarVolumen(interaction, client, -sonidos.PASO_VOLUMEN, deps);
     if (id === "snd_op_vol_subir") return manejarVolumen(interaction, client, sonidos.PASO_VOLUMEN, deps);
     if (id === "snd_op_top") return interaction.update(ranking.pantallaRanking(interaction.guildId, interaction.user.id, deps));
@@ -173,4 +256,4 @@ async function manejar(client, interaction, deps = {}) {
     return caducado(interaction);
 }
 
-module.exports = { barraVolumen, pantallaMenu, abrir, manejar };
+module.exports = { barraVolumen, pantallaMenu, abrir, manejar, modalVolumen, parsearPorcentaje, enviarVolumen };
