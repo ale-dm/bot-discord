@@ -2,6 +2,27 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-25 (🔌 el Duende entra y sale del canal de voz hablando, #674)
+
+- **🔌 Ven al canal**: nueva herramienta `venir_al_canal` para pedirle al Duende «duende, ven al canal» por chat (Gemini u
+  OpenCode) o por voz (`/escuchar`). Entra al canal de voz de quien habla con las mismas reglas que `/conectar` y el botón
+  «🤖 Que venga el bot»: 30 minutos por defecto con aviso de salida, ACL/roles y mantenimiento de `/conectar`, permisos
+  `Connect`/`Speak`, canal lleno y guardia (una guardia no se mueve). Si quien lo pide no está en un canal de voz se lo dice;
+  si el bot ya está en ese canal, no vuelve a entrar.
+- **🚪 Vete del canal**: nueva herramienta `salir_del_canal` para pedirle «duende, vete» cuando se refiere al canal de voz.
+  Saca al bot con las reglas de `/conectar` y su botón Salir (incluido el ACL), pero nunca toca una guardia ni una
+  conversación, sonido o `/tts` en marcha y explica por qué; un «vete a paseo» en broma no la dispara.
+- **🧭 Citas y voz**: el ejecutor actúa siempre como quien habla y solo si lo pide esa persona, nunca por un mensaje citado
+  o el historial; no devuelve menciones `<@`/`<@&` al modelo. En `/escuchar`, «vete» cierra la escucha sin re-armarla ni
+  errores, destruye la conexión temporal y manda la despedida por texto en vez de volver a entrar a hablar. En
+  `/conversación` las herramientas están declaradas, pero la voz es de la conversación en directo: «vete» responde que no
+  la toca y para colgar está `colgar_llamada`.
+- **🧩 Lógica compartida**: el bloqueo de `/conectar` (mantenimiento y ACL) y la salida pasan a `src/systems/conectarVoz.js`;
+  la conexión de `/escuchar` (STT) deja de escuchar si se destruye la conexión de voz.
+- **📚 Documentación**: `docs/FUNCIONALIDADES.md` y la prueba manual T-85 en `docs/planificacion/TAREAS.md`.
+- Tests: `tests/herramientasVozDuende.test.js`, y casos nuevos en `tests/escucharCobertura.test.js`,
+  `tests/sttCobertura.test.js` y `tests/vozDuende.test.js`. Sin migración. `npm run check` en verde: 341 suites y 4224 tests.
+
 ## 2026-12-25 (🔊 el Duende pone sonidos del panel, #673)
 
 - **🔊 Poner sonido**: nueva herramienta `poner_sonido` para pedirle al Duende «pon Escayola» por el chat (Gemini u

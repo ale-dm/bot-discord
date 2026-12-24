@@ -34,6 +34,7 @@ async function empezarConversacion(interaction, { onTerminada, soloSiLeLlaman = 
         userId: interaction.user.id,
         member: interaction.member || null,
         guild: interaction.guild,
+        channel: interaction.channel || null,
         channelId,
         ...(tertulia && { tertulia: true }),
     };

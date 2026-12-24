@@ -19,6 +19,7 @@ jest.mock("../src/services/duende/herramientas", () => ({
     DUENDE_ECONOMIA_TOOL_DECLARATIONS: [],
     DUENDE_IMAGEN_TOOL_DECLARATIONS: [],
     DUENDE_SONIDOS_TOOL_DECLARATIONS: [],
+    DUENDE_VOZ_TOOL_DECLARATIONS: [],
     DUENDE_TOOL_EXECUTORS: { ver_nivel: (...a) => mockEjecutor(...a) },
 }));
 jest.mock("../src/systems/alertas", () => ({ alertar: jest.fn(() => Promise.resolve(1)) }));

@@ -81,6 +81,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-82](#t-82-probar-en-discord-el-duende-cita-el-mensaje-671) | Probar en Discord el Duende cita el mensaje (#671) | 🟡 Media |
 | [T-83](#t-83-probar-en-discord-el-duende-usa-el-mensaje-citado-672) | Probar en Discord el Duende usa el mensaje citado (#672) | 🟡 Media |
 | [T-84](#t-84-probar-en-discord-el-duende-pone-sonidos-del-panel-673) | Probar en Discord el Duende pone sonidos del panel (#673) | 🟡 Media |
+| [T-85](#t-85-probar-en-discord-el-duende-entra-y-sale-del-canal-de-voz-674) | Probar en Discord el Duende entra y sale del canal de voz (#674) | 🟡 Media |
 
 ---
 
@@ -1418,3 +1419,22 @@ Issue #933. Con un canal de voz de pruebas y dos cuentas (una con nivel 20 y otr
       «duende, pon Escayola» funciona igual; por `/conversación` (si la llamada ocupa la voz) lo dice sin romperla.
 - [ ] Responder citando un mensaje que diga «pon Escayola» y preguntarle otra cosa al Duende: no pone el sonido por
       lo que diga la cita; el sonido solo lo pide la persona que habla ahora.
+
+## T-85 Probar en Discord el Duende entra y sale del canal de voz (#674)
+
+- [ ] En un canal de texto del Duende, estando en un canal de voz, escribir «duende, ven al canal»: entra a tu canal y
+      contesta; repetir dos veces seguidas (la segunda no vuelve a entrar ni falla). Sin estar en ningún canal de voz: te
+      dice que entres en uno y no se mueve.
+- [ ] Con `/conectar` deshabilitado o restringido a otro rol/canal: el Duende lo dice y no entra; con el modo mantenimiento
+      activo pasa lo mismo. Con el bot ya conectado en tu mismo canal dice que ya está y no reconecta.
+- [ ] Con una guardia activa: «ven al canal» avisa de que está de guardia y no la mueve; «vete» tampoco la quita y explica
+      que solo quien la puso o un admin puede quitarla.
+- [ ] Estando el bot en un canal por `/conectar`, decir «duende, vete» desde el chat lo saca y contesta; decirlo otra vez
+      avisa de que no está en ningún canal. Decir «vete a paseo» en broma no lo desconecta.
+- [ ] Con el bot en un canal por `/conectar`, reproducir un sonido y decir «vete»: avisa de que hay un sonido en marcha y no
+      lo corta. Con una conversación en directo o `/tts` en marcha, tampoco la corta.
+- [ ] Por `/escuchar`, decir «duende, vete» cierra la escucha sin errores ni volver a escuchar; si el bot estaba solo
+      escuchando (sin `/conectar`), sale del canal y la despedida llega por texto. Por `/conversación`, «vete» no saca al
+      bot de la llamada en directo (dice que use `colgar_llamada` o `/conversación`).
+- [ ] Responder citando un mensaje que diga «ven al canal» o «vete» y pedir otra cosa: no conecta ni desconecta por la cita.
+- [ ] En las respuestas del Duende que digan un canal o un rol no salen menciones `<@`/`<@&` (no notifican).

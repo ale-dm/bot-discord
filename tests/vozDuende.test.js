@@ -61,6 +61,35 @@ test("si la voz falla, la respuesta va por texto al canal", async () => {
     expect(i.enviados).toEqual([{ content: "🗣️ Hola, pesado.", allowedMentions: { parse: ["users"] } }]);
 });
 
+test("si una herramienta desconecta la voz («vete»), no se vuelve a entrar y la respuesta sale por texto", async () => {
+    const { DUENDE_TOOL_EXECUTORS } = require("../src/services/duende/herramientas");
+    const original = DUENDE_TOOL_EXECUTORS.salir_del_canal;
+    DUENDE_TOOL_EXECUTORS.salir_del_canal = (args, ctx) => {
+        ctx.vozDesconectada = true;
+        return Promise.resolve({ ok: true });
+    };
+    try {
+        mockRespuestas.push(
+            {
+                text: undefined,
+                functionCalls: [{ id: "c1", name: "salir_del_canal", args: {} }],
+                candidates: [
+                    { finishReason: "STOP", content: { role: "model", parts: [{ functionCall: { name: "salir_del_canal", args: {} } }] } },
+                ],
+            },
+            texto("Adiós."),
+        );
+        mockVoz.mockResolvedValue(true);
+        const i = charlaDeVoz();
+        await duende.hablar(null, i);
+        expect(mockVoz).not.toHaveBeenCalled();
+        expect(i.vozDesconectada).toBe(true);
+        expect(i.enviados).toEqual([{ content: "🗣️ Adiós.", allowedMentions: { parse: ["users"] } }]);
+    } finally {
+        DUENDE_TOOL_EXECUTORS.salir_del_canal = original;
+    }
+});
+
 test("en el chat normal la voz no se espera ni cambia la respuesta por texto", async () => {
     mockRespuestas.push(texto("Qué quieres."));
     mockVoz.mockReturnValue(new Promise(() => {})); // una voz que no termina nunca no bloquea la respuesta

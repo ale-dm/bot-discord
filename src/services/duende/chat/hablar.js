@@ -5,7 +5,14 @@ const { GEMINI_MODEL, DUENDE_DAILY_LIMIT, DUENDE_LOG_FULL_PROMPT } = require("..
 const { conversationHistory, guardarDiferido } = require("../../../systems/duende/memoria");
 const { mentionizeKnownNames } = require("../../../systems/duende/personas");
 const { buildPromptFromParts } = require("../gemini");
-const { safeEditReply, buscarGifParaRespuesta, recortarParaDiscord, enviarRespuestaTexto, responderPorVoz } = require("./enviar");
+const {
+    safeEditReply,
+    buscarGifParaRespuesta,
+    recortarParaDiscord,
+    enviarRespuestaTexto,
+    responderPorVoz,
+    enviarAlCanal,
+} = require("./enviar");
 const { checkAndIncrementDailyLimit, devolverCupo, esFallo, topeDeUsuario, limitToSentences, pedirRespuestaGemini } = require("./generar");
 const {
     leerConfiguracion,
@@ -74,11 +81,23 @@ function contextoDeHerramientas(interaction, channelId) {
         userId: interaction.user.id,
         member: interaction.member || null,
         guild: interaction.guild || null,
+        channel: interaction.channel || null,
         channelId,
         // 🧙 Lo que el Duende proponga (un reto, una apuesta, un préstamo: F-DU-03) sale después con botones.
         // Por voz (/escuchar) no hay dónde pulsarlos: ahí no se ofrecen esas herramientas.
         ...(interaction?.silentTextReply ? {} : { propuestas: [], imagenes: [] }),
     };
+}
+
+// Por voz (/escuchar) «vete» deja la voz desconectada: la respuesta no intenta volver a entrar y sale por texto.
+async function avisarTrasDesconexion(interaction, sendText) {
+    if (!interaction?.silentTextReply) return;
+    if (!interaction.channel?.send && typeof interaction.responderEnCanal !== "function") return;
+    try {
+        await enviarAlCanal(interaction, { content: `🗣️ ${sendText}`, allowedMentions: { parse: ["users"] } });
+    } catch (e) {
+        log.warn(`No pude avisar de la respuesta tras salir de voz: ${e.message}`);
+    }
 }
 
 /** Ya con la respuesta de Gemini: la deja en dos frases, la guarda en el historial y la manda por texto, GIF, propuestas y voz. */
@@ -95,6 +114,11 @@ async function entregarRespuesta(client, interaction, { text, userInput, channel
 
     const sendText = recortarParaDiscord(textoChat);
     await enviarRespuestaTexto(interaction, { sendText, gifUrl, propuestas: toolContext.propuestas, imagenes: toolContext.imagenes });
+    if (toolContext.vozDesconectada) {
+        interaction.vozDesconectada = true;
+        await avisarTrasDesconexion(interaction, sendText);
+        return;
+    }
     await responderPorVoz(client, interaction, textoVoz, sendText);
 }
 

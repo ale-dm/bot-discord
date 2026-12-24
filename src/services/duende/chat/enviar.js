@@ -205,4 +205,4 @@ async function responderPorVoz(client, interaction, textoVoz, sendText) {
     }
 }
 
-module.exports = { safeEditReply, buscarGifParaRespuesta, recortarParaDiscord, enviarRespuestaTexto, responderPorVoz };
+module.exports = { safeEditReply, buscarGifParaRespuesta, recortarParaDiscord, enviarRespuestaTexto, responderPorVoz, enviarAlCanal };
