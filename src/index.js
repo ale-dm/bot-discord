@@ -9,6 +9,7 @@ const latencias = require("./core/latencias");
 const { esHandshakeAbandonado } = require("./core/erroresRed");
 const usoComandos = require("./systems/usoComandos");
 const sonidoEntrada = require("./systems/sonidos/entrada");
+const sonidoSalida = require("./systems/sonidos/salida");
 
 // Cada error registrado desde aquí puede acabar en una alerta por DM a los admins (se envían al conectar).
 const alertas = require("./systems/alertas");
@@ -390,4 +391,5 @@ client.on("voiceStateUpdate", (oldState, newState) => {
         createLogger("XP").error(`Error procesando cambio de estado de voz de ${newState?.id}:`, e);
     }
     sonidoEntrada.alEntrar(oldState, newState).catch((e) => log.warn(`Error con el sonido de entrada de ${newState?.id}: ${e.message}`));
+    sonidoSalida.alSalir(oldState, newState).catch((e) => log.warn(`Error con el sonido de salida de ${newState?.id}: ${e.message}`));
 });

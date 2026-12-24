@@ -6,6 +6,7 @@ const acciones = require("./acciones");
 const myinstants = require("./myinstants");
 const menu = require("./opciones/menu");
 const entrada = require("./opciones/entrada");
+const salida = require("./opciones/salida");
 const favoritos = require("./opciones/favoritos");
 const escuchar = require("./opciones/escuchar");
 const formularios = require("./opciones/formularios");
@@ -47,6 +48,7 @@ function manejarSonido(interaction, id) {
 function manejarPrivado(client, interaction, deps) {
     const id = String(interaction.customId ?? "");
     if (id.startsWith("snd_op_entrada")) return entrada.manejar(interaction, deps);
+    if (id.startsWith("snd_op_salida")) return salida.manejar(interaction, deps);
     if (id.startsWith("snd_op_fav")) return favoritos.manejar(interaction, deps);
     if (id.startsWith("snd_op_oir")) return escuchar.manejar(interaction, deps);
     if (id.startsWith("snd_op_buscar")) return buscar.manejar(interaction, deps);

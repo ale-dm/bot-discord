@@ -73,6 +73,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-74](#t-74-probar-en-discord-guardia-poner-y-quitar-933) | Probar en Discord `/guardia poner` y `/guardia quitar` (#933) | 🟡 Media |
 | [T-75](#t-75-probar-en-discord-el-volumen-exacto-en--opciones-852) | Probar en Discord el volumen exacto en ⚙️ Opciones (#852) | 🟡 Media |
 | [T-76](#t-76-probar-en-discord--buscar-sonido-en--opciones-853) | Probar en Discord 🔍 Buscar sonido en ⚙️ Opciones (#853) | 🟡 Media |
+| [T-77](#t-77-probar-en-discord-el-sonido-de-salida-854) | Probar en Discord el sonido de salida (#854) | 🟡 Media |
 
 ---
 
@@ -1299,3 +1300,15 @@ Issue #933. Con un canal de voz de pruebas y dos cuentas (una con nivel 20 y otr
       del panel del canal.
 - [ ] Con más de 15 coincidencias salen 15 botones en filas de 5 y avisa de que afine la búsqueda; sin coincidencias lo dice
       y deja buscar otra vez; **↩️ Volver** regresa al menú de Opciones.
+
+## T-77 Probar en Discord el sonido de salida (#854)
+
+- [ ] En `/sonidos` → ⚙️ Opciones aparece **🚪 Mi salida** y abre en el mismo mensaje privado V2 azul el sonido actual (o
+      «ninguno»), el selector paginado de los sonidos usables por roles y **Quitar**; elegir uno lo guarda y quitarlo lo
+      borra.
+- [ ] Con el bot en un canal (por `/conectar` o guardia) y un sonido de salida elegido, al salir del canal suena en ese
+      canal; al cambiarse a otro canal suena también en el que se deja. No suena si el bot no está en el canal que se deja,
+      ni al silenciarse o ensordecerse, ni entra el bot en ningún canal por ello.
+- [ ] Respeta el horario de silencio y los roles del sonido; dos salidas seguidas de la misma persona no repiten el sonido
+      hasta que pasan 5 minutos. Si se borra el sonido en `/paneladmin` → 🔊 Sonidos, la persona se queda sin salida (no
+      suena ni apunta a un sonido inexistente).
