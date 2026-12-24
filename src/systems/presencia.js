@@ -191,6 +191,11 @@ function canalLleno(canal) {
     return miembros.length >= limite;
 }
 
+// Con MoveMembers (o Administrator) Discord deja entrar al bot aunque el canal esté lleno.
+function puedeEntrarLleno(permisos) {
+    return !!permisos?.has?.("MoveMembers") || !!permisos?.has?.("Administrator");
+}
+
 // Lo que impide entrar ahora mismo (o null si se puede).
 function motivoNoEntra(canal, guardia) {
     const guildId = canal.guild.id;
@@ -201,7 +206,7 @@ function motivoNoEntra(canal, guardia) {
     const permisos = canal.permissionsFor(canal.guild.members.me);
     if (!permisos || !permisos.has("Connect") || !permisos.has("Speak"))
         return "Me faltan permisos para entrar a ese canal o hablar en él.";
-    if (canalLleno(canal)) return "El canal de voz está lleno.";
+    if (canalLleno(canal) && !puedeEntrarLleno(permisos)) return "El canal de voz está lleno.";
     return null;
 }
 

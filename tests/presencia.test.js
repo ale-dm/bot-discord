@@ -12,11 +12,11 @@ ocupacion.registrar("conversacion", () => !!ocupado.conversacion, ocupacion.REIN
 ocupacion.registrar("sonidos", () => !!ocupado.sonidos, ocupacion.REINTENTO_CORTO_MS);
 ocupacion.registrar("tts", () => !!ocupado.tts, ocupacion.REINTENTO_CORTO_MS);
 
-const canal = (id = "c1", permisos = true) => ({
+const canal = (id = "c1", permisos = ["Connect", "Speak"]) => ({
     id,
     name: `Canal ${id}`,
     guild: { id: G, voiceAdapterCreator: () => {}, members: { me: {} } },
-    permissionsFor: () => (permisos ? { has: () => true } : null),
+    permissionsFor: () => (permisos ? { has: (p) => permisos.includes(p) } : null),
     members: new Map(),
 });
 const persona = (id, bot = false) => [id, { id, user: { id, bot } }];
@@ -104,6 +104,28 @@ test("con el canal lleno no entra y no pierde la presencia anterior", async () =
     expect(d.unirse).not.toHaveBeenCalled();
     expect(primera.destroy).not.toHaveBeenCalled();
     expect(presencia.actual(G).canalId).toBe("c1");
+});
+
+test("con el canal lleno y permiso MoveMembers, entra igualmente", async () => {
+    const d = deps();
+    const lleno = canal("c2", ["Connect", "Speak", "MoveMembers"]);
+    lleno.userLimit = 2;
+    lleno.members.set(...persona("u1"));
+    lleno.members.set(...persona("u2"));
+    const r = await presencia.conectar(lleno, { deps: d });
+    expect(r).toMatchObject({ ok: true, canal: "Canal c2" });
+    expect(d.unirse).toHaveBeenCalledWith(expect.objectContaining({ channelId: "c2" }));
+});
+
+test("con el canal lleno y permiso Administrator, entra igualmente", async () => {
+    const d = deps();
+    const lleno = canal("c2", ["Connect", "Speak", "Administrator"]);
+    lleno.userLimit = 2;
+    lleno.members.set(...persona("u1"));
+    lleno.members.set(...persona("u2"));
+    const r = await presencia.conectar(lleno, { deps: d });
+    expect(r).toMatchObject({ ok: true, canal: "Canal c2" });
+    expect(d.unirse).toHaveBeenCalledWith(expect.objectContaining({ channelId: "c2" }));
 });
 
 test("al caducar, si hay una conversación con el Duende, no se corta: se mira más tarde", async () => {

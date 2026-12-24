@@ -13,6 +13,8 @@ Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanza
   antes de desconectar; la lógica de entrada de `/conectar` y del botón vive en `src/systems/conectarVoz.js`, sin duplicarla.
 - **🔊 Menú**: `snd_op_bot` en `src/panelSonidos/opciones/menu.js`, con corte de doble pulsación; con el botón visible el menú
   suma un componente (34 con categorías y 32 sin ellas).
+- **🔌 Canal lleno**: solo se rechaza por `userLimit` si al bot le falta `MoveMembers` (o `Administrator`) en el canal;
+  con ese permiso Discord le deja entrar aunque esté lleno.
 - **📚 Documentación**: `docs/FUNCIONALIDADES.md` y la prueba manual T-81 en `docs/planificacion/TAREAS.md`.
 - Tests: `tests/panelSonidosOpcionesBot.test.js` y `tests/presencia.test.js`. Sin migración. `npm run check` en verde: 337 suites y 4174 tests.
 
