@@ -1235,7 +1235,7 @@ pulsa, lo toca y se sale**. No entra si hay una conversación de voz con el Duen
 vez** (hasta 5; el sexto quita el más antiguo), sin cola ni espera entre pulsaciones, como en el panel de Discord. Pulsar uno
 que ya suena **lo empieza de cero**. De **20 en 20** por página (4 filas de 5), sin tope de sonidos y sin reducir la página
 cuando hay categorías. Los subidos en las últimas 36 horas llevan **🆕** y los de roles **🔒**. El sonido suena **entero**
-(hasta 4 minutos como tope, por si el reproductor se atasca). Si suena bien, el bot **no contesta nada**: solo hay mensaje,
+(hasta 4 minutos como tope, por si el reproductor se atasca; con cámara lenta el tope se alarga en la misma proporción). Si suena bien, el bot **no contesta nada**: solo hay mensaje,
 privado, si no se puede tocar.
 
 El panel tiene **borde azul** que pasa a verde mientras suena un sonido, cabecera con el canal del bot y el volumen, «Sonando
@@ -1247,14 +1247,14 @@ propio del panel.
 
 - **⚙️ Opciones** abre un **mensaje privado V2** azul con **Estado** (canal del bot o «no está conectado», barra de volumen
   de 10 bloques sobre 0–200 %, orden y categoría actuales y aviso de que el volumen lo oye todo el servidor), **Sonido**
-  (**🔉 -10 %** y **🔊 +10 %**, y desplegable de volumen exacto con 25, 50, 75, 100, 125, 150 y 200 % —con el actual
+  (**🔉 -10 %** y **🔊 +10 %**, desplegable de volumen exacto con 25, 50, 75, 100, 125, 150 y 200 % —con el actual
   marcado— más **Otro valor…**, que abre un formulario para escribir un número entre 25 y 200, con o sin `%`; solo admins o
-  quien esté en el canal de voz del bot), **Panel** (botón de orden nombre → uso → fecha y selector de categoría; guardan la
-  vista y repintan el panel del canal solo si está en modo normal; en MyInstants o si el panel ya no existe lo dicen y no
-  repintan), **Tuyo** en dos filas (**🚪 Mi entrada**, **🚪 Mi salida**, **⭐ Favoritos**, **🔍 Buscar sonido**, **🕘 Historial**,
-  **👂 Escuchar** y **🏆 Más usados**) y **Añadir** (**🗣️ Decir**, **📺 YouTube** y **📁 Proponer archivo**). Con selector de
-  categoría son 32 componentes y 30 sin categorías; **↩️ Volver** regresa al menú y limpia el adjunto que hubiera en el
-  mensaje.
+  quien esté en el canal de voz del bot; y **🎚️ Efecto**, con el efecto activo a la vista), **Panel** (botón de orden
+  nombre → uso → fecha y selector de categoría; guardan la vista y repintan el panel del canal solo si está en modo normal; en
+  MyInstants o si el panel ya no existe lo dicen y no repintan), **Tuyo** en dos filas (**🚪 Mi entrada**, **🚪 Mi salida**,
+  **⭐ Favoritos**, **🔍 Buscar sonido**, **🕘 Historial**, **👂 Escuchar** y **🏆 Más usados**) y **Añadir** (**🗣️ Decir**,
+  **📺 YouTube** y **📁 Proponer archivo**). Con selector de categoría son 33 componentes y 31 sin categorías; **↩️ Volver**
+  regresa al menú y limpia el adjunto que hubiera en el mensaje.
 - **🔍 Buscar sonido** (#853) abre un formulario de hasta 40 caracteres y enseña hasta 15 coincidencias en filas de 5 como
   botones que suenan al pulsarlos, igual que los del panel y sin depender del panel del canal. Busca en el nombre y en la
   categoría sin distinguir mayúsculas ni acentos, y solo enseña los sonidos que quien busca puede usar por roles. Si hay
@@ -1281,6 +1281,15 @@ cambiar de sonido, paginar o volver se sustituye o limpia el adjunto.
 no cambia el volumen guardado de cada sonido. Un valor inválido o fuera de rango no cambia nada y lo avisa en el menú. Solo
 lo cambian los admins o quien esté en el canal de voz del bot, con el mismo criterio que ⏹️ Parar (#831); si no, avisa en
 privado sin cambiarlo. Se guarda por servidor y se conserva al reiniciar el bot.
+
+**🎚️ Efecto** (#761, #656): en `/sonidos` → ⚙️ Opciones, cualquiera elige **al revés**, **cámara lenta**, **voz aguda**,
+**voz grave** o **sin efecto** para su **siguiente sonido** de ese servidor. El botón dice el efecto activo
+(`🎚️ Efecto: al revés`) y el efecto se indica también en «Sonando ahora». Vale por persona y servidor, se guarda solo en
+memoria y caduca a los 10 minutos; se consume cuando el sonido **empieza a sonar**, así que si falla antes (horario de
+silencio, roles, sin canal u ocupado) se conserva. Lo aplican los lanzamientos de la propia persona (panel, favoritos,
+historial, búsqueda, aleatorio, MyInstants y vista previa de YouTube); no lo aplican ni lo gastan los sonidos automáticos
+(entrada, salida, eventos, `/conectar` con sonido) ni 👂 Escuchar en privado. Los filtros de ffmpeg (con la duración de la
+cámara lenta compensada en el tope) viven en `src/systems/sonidos/fuente.js` sin modificar el archivo guardado.
 
 **🔎 MyInstants** cambia el panel público por la vista de resultados en el mismo mensaje, con borde naranja y título
 `🔎 MyInstants · «consulta» · busca <quien>` (o «populares»). Muestra hasta 20 resultados y, si hay más, 19 por página con
@@ -1367,7 +1376,7 @@ límites; 3 pendientes por persona y 25 en el servidor). No sale en el panel has
 Reproducir necesita `ffmpeg` en el servidor (ya viene en la imagen de Docker). `SONIDOS_DIR` (opcional) cambia la carpeta
 donde se guardan; por defecto, `data/sonidos`. Migraciones 037 (`sonidos`) y 060 (categoría, volumen, usos, `sonido_roles`,
 `sonidos_eventos`). Tests: `tests/sonidos.test.js`, `tests/presencia.test.js`, `tests/adminSonidos.test.js`,
-`tests/sonidosAvanzados.test.js` y `tests/panelSonidos*.test.js`.
+`tests/sonidosAvanzados.test.js`, `tests/sonidosEfectos.test.js` y `tests/panelSonidos*.test.js`.
 
 ## 15. Configuración (.env)
 

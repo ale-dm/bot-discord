@@ -14,6 +14,7 @@ const { carpetaRaiz } = require("./sonidos/carpeta");
 const { avisar } = require("./sonidos/cambios");
 const { silencioAhora, avisoSilencio } = require("./sonidos/silencio");
 const reproduccion = require("./sonidos/reproduccion");
+const efectos = require("./sonidos/efectos");
 const usos = require("./sonidos/usos");
 
 const log = createLogger("Sonidos");
@@ -231,7 +232,10 @@ async function reproducirArchivo(guildId, canal, { sonidoId, ruta, volumen = 1 }
     const presente = deps.presencia !== undefined ? deps.presencia : presencia.actual(id);
     const motivo = motivoNoSePuede(id, canal, presente, deps);
     if (motivo) return { ok: false, motivo };
-    return reproduccion.sumar(id, { canal, presente, sonidoId, ruta, volumen }, deps);
+    // El efecto es solo para lo que lanza la propia persona; los sonidos automáticos no lo aplican ni lo gastan.
+    const efecto = deps.userId && !deps.sinEfecto ? efectos.actual(id, deps.userId, deps.ahora ?? Date.now()) : null;
+    const usuarioEfecto = efecto ? { guildId: id, userId: String(deps.userId) } : null;
+    return reproduccion.sumar(id, { canal, presente, sonidoId, ruta, volumen, efecto, usuarioEfecto }, deps);
 }
 
 /**

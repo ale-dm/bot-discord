@@ -40,6 +40,7 @@ async function pedirSonido(interaction, sonido, deps = {}) {
                 sonidoId: sonido.id,
                 nombre: sonido.nombre,
                 quien: quienDe(interaction),
+                ...(info?.efecto && { efecto: info.efecto }),
             });
             premiar(interaction, { autorId: sonido.creado_por });
         },

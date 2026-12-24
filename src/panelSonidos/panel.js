@@ -3,6 +3,7 @@ const { ButtonStyle, StringSelectMenuBuilder } = require("discord.js");
 const sonidos = require("../systems/sonidos");
 const ajustes = require("../systems/sonidos/ajustes");
 const sonando = require("../systems/sonidos/sonando");
+const efectos = require("../systems/sonidos/efectos");
 const presencia = require("../systems/presencia");
 const lista = require("./lista");
 const { COLOR_AZUL, COLOR_VERDE, NUEVO_MS, TODAS, PANEL_ANTIGUO, ORDENES, ordenValido } = require("./constantes");
@@ -22,7 +23,8 @@ function cabecera(guildId) {
 }
 
 function lineaSonido(dato) {
-    return `**${limpio(dato.nombre)}** · ${limpio(dato.quien)}`;
+    const efecto = dato.efecto ? ` · 🎚️ ${limpio(efectos.etiqueta(dato.efecto))}` : "";
+    return `**${limpio(dato.nombre)}** · ${limpio(dato.quien)}${efecto}`;
 }
 
 function textoEstado(guildId) {

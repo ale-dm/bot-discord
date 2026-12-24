@@ -27,7 +27,7 @@ const base = (extra = {}) => ({
 });
 
 describe("vista de ⚙️ Opciones en V2 (#860)", () => {
-    test("el menú con categorías es V2 privado, azul, con 5 textos, 4 separadores y 32 componentes", () => {
+    test("el menú con categorías es V2 privado, azul, con 5 textos, 4 separadores y 33 componentes", () => {
         const cats = Array.from({ length: 5 }, (_, i) => `Cat ${i}`);
         const p = pantallaMenu(
             G,
@@ -54,6 +54,7 @@ describe("vista de ⚙️ Opciones en V2 (#860)", () => {
         expect(ids(p)).toEqual([
             "snd_op_vol_bajar",
             "snd_op_vol_subir",
+            "snd_op_efecto",
             "snd_op_vol_sel",
             "snd_op_orden",
             "snd_op_cat",
@@ -70,17 +71,17 @@ describe("vista de ⚙️ Opciones en V2 (#860)", () => {
         ]);
         expect(new Set(ids(p)).size).toBe(ids(p).length);
         expect(ids(p).every((id) => id.length <= 100)).toBe(true);
-        expect(contarLimites(p).componentes).toBe(32);
+        expect(contarLimites(p).componentes).toBe(33);
         const selector = selects(p).find((s) => s.custom_id === "snd_op_cat");
         expect(selector.options.map((o) => o.label)).toEqual(["Todas", "Cat 0", "Cat 1", "Cat 2", "Cat 3", "Cat 4", "Sin categoría"]);
         expect(selector.options.find((o) => o.value === "Cat 1").default).toBe(true);
     });
 
-    test("sin categorías no hay selector de categoría y el menú baja a 30 componentes", () => {
+    test("sin categorías no hay selector de categoría y el menú baja a 31 componentes", () => {
         const p = pantallaMenu(G, { vista: { orden: "usados" } }, base({ ajustes: { categorias: () => [] } }));
         expect(ids(p)).not.toContain("snd_op_cat");
         expect(selects(p).map((s) => s.custom_id)).toEqual(["snd_op_vol_sel"]);
-        expect(contarLimites(p).componentes).toBe(30);
+        expect(contarLimites(p).componentes).toBe(31);
         expect(textos(p)[0]).toContain("Categoría: **Todas**");
     });
 
@@ -151,7 +152,7 @@ describe("vista de ⚙️ Opciones en V2 (#860)", () => {
         expect(selector.options[0].value).toBe(TODAS);
         expect(selector.options[24].label).toBe("Sin categoría");
         const cuenta = contarLimites(p);
-        expect(cuenta.componentes).toBe(32);
+        expect(cuenta.componentes).toBe(33);
         expect(cuenta.componentes).toBeLessThanOrEqual(40);
         expect(cuenta.caracteres).toBeLessThanOrEqual(4000);
         expect(cuenta.caracteresEtiquetas).toBeLessThanOrEqual(4000);

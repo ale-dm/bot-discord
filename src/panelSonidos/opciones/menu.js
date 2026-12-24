@@ -3,6 +3,7 @@ const { LabelBuilder, ModalBuilder, StringSelectMenuBuilder, TextInputBuilder, T
 const sonidos = require("../../systems/sonidos");
 const ajustes = require("../../systems/sonidos/ajustes");
 const control = require("../../systems/sonidos/control");
+const efectos = require("../../systems/sonidos/efectos");
 const presencia = require("../../systems/presencia");
 const { esAdmin, canalesVoz } = require("../../core/permisos");
 const { COLOR_AZUL, ORDENES, TODAS, VISTA_POR_DEFECTO } = require("../constantes");
@@ -14,6 +15,7 @@ const { PANEL_YA_NO, MYINSTANTS_OCUPADO, limpio, pantallaPrivada, caducado } = r
 const ranking = require("./ranking");
 const formularios = require("./formularios");
 const importar = require("./importar");
+const efecto = require("./efecto");
 
 const BLOQUES = 10;
 const PORCENTAJES = [25, 50, 75, 100, 125, 150, 200];
@@ -101,8 +103,14 @@ function selectorCategoria(guildId, categoria, deps) {
     return fila(selector);
 }
 
+/** El texto del botón 🎚️ Efecto, con el efecto activo a la vista si lo hay. */
+function etiquetaEfecto(guildId, userId, deps) {
+    const activo = userId ? (deps.efectos || efectos).actual(guildId, userId) : null;
+    return activo ? `🎚️ Efecto: ${efectos.etiqueta(activo)}` : "🎚️ Efecto";
+}
+
 /** Pantalla del menú: cinco secciones separadas, con el estado arriba y el aviso si llega. */
-function pantallaMenu(guildId, { vista = VISTA_POR_DEFECTO, aviso = "" } = {}, deps = {}) {
+function pantallaMenu(guildId, { vista = VISTA_POR_DEFECTO, aviso = "", userId = null } = {}, deps = {}) {
     const v = (deps.lista || lista).normalizarVista(guildId, vista);
     const estado = textoEstado(guildId, v, aviso, deps);
     const selector = selectorCategoria(guildId, v.categoria, deps);
@@ -110,7 +118,11 @@ function pantallaMenu(guildId, { vista = VISTA_POR_DEFECTO, aviso = "" } = {}, d
         texto(estado),
         separador(),
         texto("🔊 **Sonido**"),
-        fila(boton("snd_op_vol_bajar", "🔉 -10 %"), boton("snd_op_vol_subir", "🔊 +10 %")),
+        fila(
+            boton("snd_op_vol_bajar", "🔉 -10 %"),
+            boton("snd_op_vol_subir", "🔊 +10 %"),
+            boton("snd_op_efecto", etiquetaEfecto(guildId, userId, deps)),
+        ),
         selectorVolumen(guildId, deps),
         separador(),
         texto("📋 **Panel** (lo ven todos)\nCambiar el orden o la categoría repinta el panel de todo el canal."),
@@ -158,9 +170,15 @@ function avisoDe(interaction, deps, extra = "") {
     return puedeControlar(interaction, deps) ? "" : (deps.control || control).AVISO_VOLUMEN;
 }
 
-const actualizarMenu = (interaction, vista, aviso, deps) => interaction.update(pantallaMenu(interaction.guildId, { vista, aviso }, deps));
+const datosMenu = (interaction, vista, aviso) => ({ vista, aviso, userId: interaction.user?.id ?? null });
+const actualizarMenu = (interaction, vista, aviso, deps) =>
+    interaction.update(pantallaMenu(interaction.guildId, datosMenu(interaction, vista, aviso), deps));
 const editarMenu = (interaction, vista, aviso, deps) =>
-    interaction.editReply({ ...pantallaMenu(interaction.guildId, { vista, aviso }, deps), flags: FLAG_V2, attachments: [] });
+    interaction.editReply({
+        ...pantallaMenu(interaction.guildId, datosMenu(interaction, vista, aviso), deps),
+        flags: FLAG_V2,
+        attachments: [],
+    });
 
 async function repintarPanel(interaction, client, deps) {
     const canalId = canalDe(interaction);
@@ -177,7 +195,7 @@ function fijarVolumen(guildId, pct, deps) {
 function abrir(interaction, deps = {}) {
     const { vista } = estadoDelPanel(interaction, deps);
     const aviso = puedeControlar(interaction, deps) ? "" : (deps.control || control).AVISO_VOLUMEN;
-    return interaction.reply(pantallaMenu(interaction.guildId, { vista, aviso }, deps));
+    return interaction.reply(pantallaMenu(interaction.guildId, datosMenu(interaction, vista, aviso), deps));
 }
 
 async function manejarOrden(interaction, client, deps = {}) {
@@ -241,7 +259,10 @@ async function enviarVolumen(interaction, deps = {}) {
 
 function manejarVolver(interaction, deps = {}) {
     const { vista, aviso } = estadoDelPanel(interaction, deps);
-    const payload = { ...pantallaMenu(interaction.guildId, { vista, aviso: avisoDe(interaction, deps, aviso) }, deps), attachments: [] };
+    const payload = {
+        ...pantallaMenu(interaction.guildId, datosMenu(interaction, vista, avisoDe(interaction, deps, aviso)), deps),
+        attachments: [],
+    };
     return interaction.update(payload);
 }
 
@@ -252,6 +273,7 @@ async function manejar(client, interaction, deps = {}) {
     if (id === "snd_op_orden") return manejarOrden(interaction, client, deps);
     if (id === "snd_op_cat") return manejarCategoria(interaction, client, deps);
     if (id === "snd_op_vol_sel") return manejarVolumenElegido(interaction, client, deps);
+    if (id === "snd_op_efecto" || id === "snd_op_efecto_sel") return efecto.manejar(interaction, deps);
     if (id === "snd_op_vol_bajar") return manejarVolumen(interaction, client, -sonidos.PASO_VOLUMEN, deps);
     if (id === "snd_op_vol_subir") return manejarVolumen(interaction, client, sonidos.PASO_VOLUMEN, deps);
     if (id === "snd_op_top") return interaction.update(ranking.pantallaRanking(interaction.guildId, interaction.user.id, deps));

@@ -74,6 +74,8 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-75](#t-75-probar-en-discord-el-volumen-exacto-en--opciones-852) | Probar en Discord el volumen exacto en ⚙️ Opciones (#852) | 🟡 Media |
 | [T-76](#t-76-probar-en-discord--buscar-sonido-en--opciones-853) | Probar en Discord 🔍 Buscar sonido en ⚙️ Opciones (#853) | 🟡 Media |
 | [T-77](#t-77-probar-en-discord-el-sonido-de-salida-854) | Probar en Discord el sonido de salida (#854) | 🟡 Media |
+| [T-78](#t-78-probar-en-discord--historial-en--opciones-758) | Probar en Discord 🕘 Historial en ⚙️ Opciones (#758) | 🟡 Media |
+| [T-79](#t-79-probar-en-discord--efecto-del-siguiente-sonido-en--opciones-761-656) | Probar en Discord 🎚️ Efecto del siguiente sonido en ⚙️ Opciones (#761, #656) | 🟡 Media |
 
 ---
 
@@ -1327,3 +1329,18 @@ Issue #933. Con un canal de voz de pruebas y dos cuentas (una con nivel 20 y otr
       historial se reinicia al reiniciar el bot.
 - [ ] Un nombre con `*` o una mención se ve escapado y sin mención (tampoco la de quien lo puso); el mensaje cumple los
       límites de Components V2 (filas de 5 botones, menos de 40 componentes y 4.000 caracteres).
+
+## T-79 Probar en Discord 🎚️ Efecto del siguiente sonido en ⚙️ Opciones (#761, #656)
+
+- [ ] En `/sonidos` → ⚙️ Opciones aparece **🎚️ Efecto** en la sección «Sonido»; al pulsarlo se abre en el mismo mensaje
+      privado V2 un selector con «🚫 Sin efecto», «↩️ Al revés», «🐌 Cámara lenta», «🐿️ Voz aguda» y «🐻 Voz grave», con el
+      activo marcado y **↩️ Volver** al menú.
+- [ ] Al elegir «al revés» el botón del menú dice `🎚️ Efecto: al revés`; al lanzar el siguiente sonido propio suena al revés,
+      «Sonando ahora» lo indica y el siguiente sonido posterior suena normal. Repetir con cámara lenta (dura más), voz aguda y
+      voz grave; el archivo del sonido no cambia en el panel ni en disco.
+- [ ] Si el lanzamiento falla antes de sonar (silencio, rol que falta, sin canal de voz u otro sonido sonando con el bot
+      ocupado), el efecto sigue activo para el siguiente intento; caduca a los 10 minutos.
+- [ ] El efecto de una persona no afecta a los sonidos de otra; los sonidos automáticos (entrada, salida, eventos y
+      `/conectar` con sonido) ni 👂 Escuchar en privado lo gastan ni lo aplican.
+- [ ] Relanzar el mismo sonido desde ⭐ Favoritos, 🕘 Historial, 🔍 Buscar o MyInstants aplica el efecto igual que el panel;
+      el aspecto y los límites de Components V2 siguen bien en móvil y escritorio.
