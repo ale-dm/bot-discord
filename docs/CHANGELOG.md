@@ -9,8 +9,16 @@ Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanza
   a los reinicios) y respuestas privadas. Sin canal, `poner` usa el de quien lo pide y, si no está en ninguno, lo avisa.
 - **🧩 Lógica común**: las comprobaciones y avisos de la guardia salen del panel a `systems/guardia.js`; el botón de
   `/duende` se mantiene y usa lo mismo.
-- **📚 Documentación**: `/guardia` en `/ayuda`, en `docs/FUNCIONALIDADES.md` y la prueba manual T-73 en `TAREAS.md`.
-- Tests: `tests/guardiaComando.test.js`. Sin migración. `npm run check` en verde: 327 suites y 4085 tests.
+- **📚 Documentación**: `/guardia` en `/ayuda`, en `docs/FUNCIONALIDADES.md` y la prueba manual T-74 en `TAREAS.md`.
+- Tests: `tests/guardiaComando.test.js`. Sin migración. `npm run check` en verde: 328 suites y 4089 tests.
+
+## 2026-12-24 (🧠 memoria sin swap y espera de los sonidos)
+
+- **🐳 Stack de Portainer**: `mem_limit: 1g` y `memswap_limit: 1g` en el bot (igual en el compose local) para que no acabe
+  en swap; si pasa de 1 GB, el contenedor se reinicia. Hay que redesplegar desde Portainer.
+- **⏱️ Registro de sonidos**: cada botón que lanza un sonido deja una línea `info` con los ms desde la pulsación hasta el
+  primer audio y si hubo que entrar al canal o ya estaba conectado; sin nombres de personas.
+- Sin migración. `npm run check` en verde: 327 suites y 4077 tests.
 
 ## 2026-12-23 (🩺 correcciones de la auditoría de skills)
 

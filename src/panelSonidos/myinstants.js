@@ -3,6 +3,7 @@ const { ButtonStyle, LabelBuilder, ModalBuilder, TextInputBuilder, TextInputStyl
 const servicio = require("../services/myinstants");
 const directo = require("../systems/sonidos/directo");
 const sonando = require("../systems/sonidos/sonando");
+const { registrarEspera } = require("../systems/sonidos/latencia");
 const { esAdmin } = require("../core/permisos");
 const { efimero } = require("../discord/respuestas");
 const { createLogger } = require("../core/logger");
@@ -252,7 +253,8 @@ async function pulsar(interaction, archivo, deps = {}) {
             { archivo, nombre, userId: interaction.user.id },
             {
                 ...deps,
-                alEmpezar: () => {
+                alEmpezar: (info) => {
+                    registrarEspera(interaction, info);
                     liberar();
                     dejaDeSonar = (deps.sonando || sonando).anunciar({
                         guildId: interaction.guildId,
