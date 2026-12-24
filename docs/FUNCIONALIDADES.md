@@ -1247,11 +1247,13 @@ propio del panel.
 
 - **⚙️ Opciones** abre un **mensaje privado V2** azul con **Estado** (canal del bot o «no está conectado», barra de volumen
   de 10 bloques sobre 0–200 %, orden y categoría actuales y aviso de que el volumen lo oye todo el servidor), **Sonido**
-  (**🔉 -10 %** y **🔊 +10 %**, solo admins o quien esté en el canal de voz del bot), **Panel** (botón de orden nombre → uso →
-  fecha y selector de categoría; guardan la vista y repintan el panel del canal solo si está en modo normal; en MyInstants o si
-  el panel ya no existe lo dicen y no repintan), **Tuyo** en dos filas (**🚪 Mi entrada**, **⭐ Favoritos**, **👂 Escuchar** y
-  **🏆 Más usados**) y **Añadir** (**🗣️ Decir**, **📺 YouTube** y **📁 Proponer archivo**). Con selector de categoría son 27
-  componentes y 25 sin categorías; **↩️ Volver** regresa al menú y limpia el adjunto que hubiera en el mensaje.
+  (**🔉 -10 %** y **🔊 +10 %**, y desplegable de volumen exacto con 25, 50, 75, 100, 125, 150 y 200 % —con el actual
+  marcado— más **Otro valor…**, que abre un formulario para escribir un número entre 25 y 200, con o sin `%`; solo admins o
+  quien esté en el canal de voz del bot), **Panel** (botón de orden nombre → uso → fecha y selector de categoría; guardan la
+  vista y repintan el panel del canal solo si está en modo normal; en MyInstants o si el panel ya no existe lo dicen y no
+  repintan), **Tuyo** en dos filas (**🚪 Mi entrada**, **⭐ Favoritos**, **👂 Escuchar** y **🏆 Más usados**) y **Añadir**
+  (**🗣️ Decir**, **📺 YouTube** y **📁 Proponer archivo**). Con selector de categoría son 29 componentes y 27 sin
+  categorías; **↩️ Volver** regresa al menú y limpia el adjunto que hubiera en el mensaje.
 - **🗣️ Decir** abre una frase de hasta 200 caracteres con la voz que elijas, que suena junto a los sonidos y sale en «Sonando
   ahora» sin dar XP; una frase nueva tuya sustituye a la anterior. **📺 YouTube** pide enlace, desde, hasta y nombre (como
   mucho 20 s, nivelado); se escucha en privado en una vista previa V2 con el audio adjunto y se puede **▶ soltar en el canal**
@@ -1262,10 +1264,11 @@ propio del panel.
 al elegir uno, el audio adjunto en el mismo mensaje, sin sonar en ningún canal ni contar en «Más usados» ni en la XP. Al
 cambiar de sonido, paginar o volver se sustituye o limpia el adjunto.
 
-**🔉 y 🔊 Volumen general** (#755): bajan o suben un 10 % todo lo que está sonando o vaya a sonar en ese servidor, entre el
-25 y el 200 %; el cambio se nota al momento y no cambia el volumen guardado de cada sonido. Solo lo cambian los admins o
-quien esté en el canal de voz del bot, con el mismo criterio que ⏹️ Parar (#831); si no, avisa en privado sin cambiarlo. Se
-guarda por servidor y se conserva al reiniciar el bot.
+**🔉 y 🔊 Volumen general** (#755, #852): bajan o suben un 10 %, o ponen un valor exacto desde ⚙️ Opciones (desplegable o
+«Otro valor…» entre 25 y 200 %), a todo lo que está sonando o vaya a sonar en ese servidor; el cambio se nota al momento y
+no cambia el volumen guardado de cada sonido. Un valor inválido o fuera de rango no cambia nada y lo avisa en el menú. Solo
+lo cambian los admins o quien esté en el canal de voz del bot, con el mismo criterio que ⏹️ Parar (#831); si no, avisa en
+privado sin cambiarlo. Se guarda por servidor y se conserva al reiniciar el bot.
 
 **🔎 MyInstants** cambia el panel público por la vista de resultados en el mismo mensaje, con borde naranja y título
 `🔎 MyInstants · «consulta» · busca <quien>` (o «populares»). Muestra hasta 20 resultados y, si hay más, 19 por página con
