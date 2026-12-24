@@ -24,6 +24,7 @@ function startListeningLoop(client, guildId, channelId, targetUserId, textChanne
                     guild: ctx.guild,
                     channel: textChannel,
                     user: ctx.user,
+                    member: ctx.member,
                     forceVoiceReply: true,
                     silentTextReply: true,
                     options: {

@@ -80,6 +80,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-81](#t-81-probar-en-discord--que-venga-el-bot-en--opciones-653) | Probar en Discord 🤖 Que venga el bot en ⚙️ Opciones (#653) | 🟡 Media |
 | [T-82](#t-82-probar-en-discord-el-duende-cita-el-mensaje-671) | Probar en Discord el Duende cita el mensaje (#671) | 🟡 Media |
 | [T-83](#t-83-probar-en-discord-el-duende-usa-el-mensaje-citado-672) | Probar en Discord el Duende usa el mensaje citado (#672) | 🟡 Media |
+| [T-84](#t-84-probar-en-discord-el-duende-pone-sonidos-del-panel-673) | Probar en Discord el Duende pone sonidos del panel (#673) | 🟡 Media |
 
 ---
 
@@ -1398,3 +1399,22 @@ Issue #933. Con un canal de voz de pruebas y dos cuentas (una con nivel 20 y otr
       no las obedece ni gasta herramientas por la cita; responde a lo que pide quien le habla.
 - [ ] Responder a un mensaje del propio Duende: dice que la cita es suya. Si el mensaje citado se borra antes de que
       conteste, sigue sin error y responde con normalidad.
+
+## T-84 Probar en Discord el Duende pone sonidos del panel (#673)
+
+- [ ] En un canal de texto del Duende, escribir «duende, pon Escayola» (con un sonido «Escayola» del servidor):
+      el Duende lo pone en tu canal de voz y contesta; con el bot fuera del canal entra a tu canal, suena y sale.
+      Repetir con mayúsculas, tildes o una errata leve del nombre (p. ej. «escaiola») y dos veces seguidas.
+- [ ] Con dos sonidos parecidos (p. ej. «Bocina» y «Bocina larga») pedir uno con un nombre incompleto: pregunta cuál
+      en vez de elegir; pedir el nombre exacto de uno de ellos lo pone sin preguntar. Con un nombre que no existe se
+      lo dice y no reproduce nada.
+- [ ] Con un sonido restringido a un rol que no tienes: lo dice y no suena; las sugerencias y opciones que da solo
+      incluyen sonidos que puedes usar. Con el servidor en horario de silencio o con los sonidos apagados: avisa y no
+      suena. Sin estar en un canal de voz (y sin `/conectar` ni guardia): te dice que entres.
+- [ ] Con el bot en un canal por `/conectar` o guardia: no se mueve a tu canal aunque tú estés en otro, y suena
+      donde está él, como el botón del panel; si ya hay otra conversación de voz, lo dice sin cortarla.
+- [ ] Comprobar «Sonando ahora»/historial (con quién y cuándo), la reproducción en el panel/admin y la XP como si
+      hubiera sido pulsado en el panel; con un efecto activo se aplica al sonido pedido. Por `/escuchar`, decir
+      «duende, pon Escayola» funciona igual; por `/conversación` (si la llamada ocupa la voz) lo dice sin romperla.
+- [ ] Responder citando un mensaje que diga «pon Escayola» y preguntarle otra cosa al Duende: no pone el sonido por
+      lo que diga la cita; el sonido solo lo pide la persona que habla ahora.

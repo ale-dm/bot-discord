@@ -8,6 +8,7 @@ const {
     DUENDE_CORE_TOOL_DECLARATIONS,
     DUENDE_PLEX_TOOL_DECLARATIONS,
     DUENDE_SEERR_TOOL_DECLARATIONS,
+    DUENDE_SONIDOS_TOOL_DECLARATIONS,
     DUENDE_TOOL_EXECUTORS,
 } = require("../herramientas");
 const { createLogger } = require("../../../core/logger");
@@ -36,6 +37,7 @@ function construirDeclaracionesHerramientas(guildId, channelId) {
         ...DUENDE_LIVE_TOOL_DECLARATIONS,
         ...(plexAllowed ? DUENDE_PLEX_TOOL_DECLARATIONS : []),
         ...(seerrAllowed ? DUENDE_SEERR_TOOL_DECLARATIONS : []),
+        ...(DUENDE_SONIDOS_TOOL_DECLARATIONS || []),
     ];
 }
 
