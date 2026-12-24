@@ -2,6 +2,22 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-25 (🔊 el Duende pone sonidos del panel, #673)
+
+- **🔊 Poner sonido**: nueva herramienta `poner_sonido` para pedirle al Duende «pon Escayola» por el chat (Gemini u
+  OpenCode) o hablando con él (`/escuchar`). Busca el nombre sin distinguir mayúsculas ni tildes y admite erratas leves;
+  una coincidencia exacta gana, con varios parecidos pregunta cuál y si no hay ninguno lo dice, sugiriendo solo los
+  sonidos que esa persona puede usar.
+- **🎛️ Como el botón del panel**: respeta los roles del sonido, el horario de silencio, el efecto del siguiente sonido,
+  la presencia de `/conectar`/guardia y los permisos del canal; si el bot no está en voz entra al canal de quien lo pide
+  y si quien lo pide no está en ninguno se lo dice. Anuncia el sonido en «Sonando ahora»/historial, cuenta la
+  reproducción y el uso por persona y da la XP como el panel, sin cola ni cooldown nuevos.
+- **🧭 Voz y citas**: las herramientas de `/conversación` usan a quien habla en cada turno, no a quien lanzó el comando;
+  en tertulia (no se sabe quién habla) y en una llamada en directo que ocupa la voz se niega con un motivo claro. El
+  ejecutor actúa siempre con quien habla y solo si lo pide esa persona, nunca por lo que diga un mensaje citado.
+- **📚 Documentación**: `docs/FUNCIONALIDADES.md` y la prueba manual T-84 en `docs/planificacion/TAREAS.md`.
+- Tests: `tests/herramientasSonidosDuende.test.js`. Sin migración. `npm run check` en verde: 340 suites y 4205 tests.
+
 ## 2026-12-25 (💬 el Duende entiende el mensaje citado, #672)
 
 - **💬 Contexto del mensaje citado**: si alguien responde con la función «responder» de Discord a un mensaje y habla con

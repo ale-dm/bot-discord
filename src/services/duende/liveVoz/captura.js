@@ -75,6 +75,11 @@ function alEmpezarHablar({ interaction, liveSession, receiver, sesion }, userId)
     if (sesion.soloEscuchaA && userId !== sesion.soloEscuchaA) return;
     if (sesion.hablanteActivo) return;
     sesion.hablanteActivo = userId;
+    if (sesion.toolContext) {
+        // Las herramientas actúan siempre como quien habla ahora, no como quien lanzó /conversación.
+        sesion.toolContext.userId = userId;
+        sesion.toolContext.member = interaction.guild.members.cache?.get?.(userId) || null;
+    }
     // Nuevo turno: hasta que no se oiga la palabra de llamada (si el modo la exige), se
     // ignora la respuesta. El saludo inicial ya se reprodujo con permitirAudioSalida en
     // true desde el principio, así que esto solo afecta a partir de que alguien habla.

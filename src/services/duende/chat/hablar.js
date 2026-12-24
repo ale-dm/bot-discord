@@ -72,6 +72,7 @@ function contextoDeHerramientas(interaction, channelId) {
     return {
         guildId: interaction.guildId || null,
         userId: interaction.user.id,
+        member: interaction.member || null,
         guild: interaction.guild || null,
         channelId,
         // 🧙 Lo que el Duende proponga (un reto, una apuesta, un préstamo: F-DU-03) sale después con botones.

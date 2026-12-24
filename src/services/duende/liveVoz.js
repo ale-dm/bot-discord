@@ -29,11 +29,19 @@ async function empezarConversacion(interaction, { onTerminada, soloSiLeLlaman = 
     const guildId = interaction.guildId;
     // El canal de TEXTO desde donde se pide, igual que con las herramientas del chat normal.
     const channelId = interaction.channelId;
-    const toolContext = { guildId, userId: interaction.user.id, guild: interaction.guild, channelId };
+    const toolContext = {
+        guildId,
+        userId: interaction.user.id,
+        member: interaction.member || null,
+        guild: interaction.guild,
+        channelId,
+        ...(tertulia && { tertulia: true }),
+    };
     const declaraciones = construirDeclaracionesHerramientas(guildId, channelId);
     const systemInstruction = construirInstruccionesSistema(channelId, { tertulia });
 
     const sesion = crearSesion({ onTerminada, soloSiLeLlaman, soloEscuchaA, tertulia });
+    sesion.toolContext = toolContext;
     // Al terminar, un resumen en el canal de texto desde el que se pidió (#395; sin transcripciones, nada).
     sesion.resumir = (transcripcion) => void publicarResumen(interaction.client, channelId, transcripcion);
     sesiones.set(guildId, sesion);
