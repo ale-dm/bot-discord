@@ -182,6 +182,15 @@ function vigilarConexion(guildId, p, deps) {
     });
 }
 
+// ¿El canal está lleno? (userLimit 0 es sin límite; no cuenta al propio bot si ya estaba dentro).
+function canalLleno(canal) {
+    const limite = Number(canal?.userLimit) || 0;
+    if (limite <= 0) return false;
+    const yo = canal.guild?.members?.me?.id;
+    const miembros = listaMiembros(canal.members).filter((m) => !yo || m?.id !== yo);
+    return miembros.length >= limite;
+}
+
 // Lo que impide entrar ahora mismo (o null si se puede).
 function motivoNoEntra(canal, guardia) {
     const guildId = canal.guild.id;
@@ -192,6 +201,7 @@ function motivoNoEntra(canal, guardia) {
     const permisos = canal.permissionsFor(canal.guild.members.me);
     if (!permisos || !permisos.has("Connect") || !permisos.has("Speak"))
         return "Me faltan permisos para entrar a ese canal o hablar en él.";
+    if (canalLleno(canal)) return "El canal de voz está lleno.";
     return null;
 }
 

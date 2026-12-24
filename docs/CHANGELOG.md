@@ -2,6 +2,20 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-24 (🤖 Que venga el bot en ⚙️ Opciones, #653)
+
+- **🤖 Que venga el bot**: en `/sonidos` → ⚙️ Opciones, en la sección «Sonido», el botón aparece solo si quien abre está en un
+  canal de voz, el bot no está en ese canal y no hay guardia. Al pulsarlo entra en tu canal (si estaba en otro por
+  `/conectar`, se mueve) con las mismas reglas que `/conectar`: 30 minutos por defecto, ACL/roles y mantenimiento de
+  `/conectar`, permisos `Connect`/`Speak`, canal lleno y aviso de salida al canal de texto con **+2 h**. Si no puede entrar,
+  lo dice y la conexión anterior sigue; el menú se repinta con el estado nuevo.
+- **🔌 Presencia y lógica compartida**: `src/systems/presencia.js` comprueba también que el canal no esté lleno (`userLimit`)
+  antes de desconectar; la lógica de entrada de `/conectar` y del botón vive en `src/systems/conectarVoz.js`, sin duplicarla.
+- **🔊 Menú**: `snd_op_bot` en `src/panelSonidos/opciones/menu.js`, con corte de doble pulsación; con el botón visible el menú
+  suma un componente (34 con categorías y 32 sin ellas).
+- **📚 Documentación**: `docs/FUNCIONALIDADES.md` y la prueba manual T-81 en `docs/planificacion/TAREAS.md`.
+- Tests: `tests/panelSonidosOpcionesBot.test.js` y `tests/presencia.test.js`. Sin migración. `npm run check` en verde: 337 suites y 4174 tests.
+
 ## 2026-12-24 (🎲 modo caos en /sonidos, #754)
 
 - **🎲 Modo caos**: nuevo ajuste por servidor `sonidos.caos` (apagado por defecto) que hace sonar un sonido al azar cada

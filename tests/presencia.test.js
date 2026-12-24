@@ -91,6 +91,21 @@ test("sin permisos en el canal, no entra", async () => {
     expect(d.unirse).not.toHaveBeenCalled();
 });
 
+test("con el canal lleno no entra y no pierde la presencia anterior", async () => {
+    const primera = conexion();
+    await presencia.conectar(canal("c1"), { deps: deps(primera) });
+    const lleno = canal("c2");
+    lleno.userLimit = 2;
+    lleno.members.set(...persona("u1"));
+    lleno.members.set(...persona("u2"));
+    const d = deps();
+    const r = await presencia.conectar(lleno, { deps: d });
+    expect(r).toMatchObject({ ok: false, motivo: expect.stringMatching(/lleno/) });
+    expect(d.unirse).not.toHaveBeenCalled();
+    expect(primera.destroy).not.toHaveBeenCalled();
+    expect(presencia.actual(G).canalId).toBe("c1");
+});
+
 test("al caducar, si hay una conversación con el Duende, no se corta: se mira más tarde", async () => {
     jest.useFakeTimers();
     const c = conexion();
