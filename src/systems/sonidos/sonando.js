@@ -7,6 +7,9 @@ const log = createLogger("Sonidos");
 const cambios = new EventEmitter();
 const sonandoPor = new Map(); // guildId -> Map(turno -> { sonidoId, nombre, quien })
 const ultimos = new Map(); // guildId -> { sonidoId, nombre, quien }
+const historialPor = new Map(); // guildId -> [{ clave, sonidoId, nombre, quien, cuando }] del más reciente al más antiguo
+const HISTORIAL_MAX = 10;
+let siguienteClave = 1;
 
 const copia = (dato) => ({ ...dato });
 const deGuild = (guildId) => [...(sonandoPor.get(String(guildId))?.values() ?? [])];
@@ -31,6 +34,10 @@ function anunciar({ guildId, sonidoId, nombre, quien }) {
     const actual = sonandoPor.get(id) || new Map();
     sonandoPor.set(id, actual.set(turno, dato));
     ultimos.set(id, copia(dato));
+    const lista = historialPor.get(id) || [];
+    lista.unshift({ clave: siguienteClave++, sonidoId: sonidoId ?? null, nombre, quien, cuando: Date.now() });
+    if (lista.length > HISTORIAL_MAX) lista.length = HISTORIAL_MAX;
+    historialPor.set(id, lista);
     avisar(id);
     return () => {
         if (!actual.delete(turno)) return;
@@ -55,10 +62,17 @@ function marcados(guildId) {
     return new Set(deGuild(guildId).map((s) => s.sonidoId));
 }
 
+/** Los últimos sonidos anunciados por una persona en el servidor, del más reciente al más antiguo (como mucho 10). */
+function historial(guildId) {
+    return (historialPor.get(String(guildId)) || []).map(copia);
+}
+
 /** Solo para tests. */
 function _reiniciar() {
     sonandoPor.clear();
     ultimos.clear();
+    historialPor.clear();
+    siguienteClave = 1;
 }
 
-module.exports = { cambios, anunciar, ahora, ultimo, marcados, _reiniciar };
+module.exports = { HISTORIAL_MAX, cambios, anunciar, ahora, ultimo, marcados, historial, _reiniciar };

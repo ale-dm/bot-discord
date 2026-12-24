@@ -81,6 +81,8 @@ describe("enrutado del panel nuevo (#858, #891)", () => {
             "snd_op_salida",
             "snd_op_fav",
             "snd_op_oir",
+            "snd_op_buscar",
+            "snd_op_hist",
             "snd_op_entrada_select",
             "snd_op_salida_select",
             "snd_op_fav_play_1",

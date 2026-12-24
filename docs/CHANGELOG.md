@@ -2,6 +2,22 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-24 (🕘 historial en ⚙️ Opciones, #758)
+
+- **🕘 Historial**: en `/sonidos` → ⚙️ Opciones un botón abre una pantalla privada V2 con los 10 últimos sonidos lanzados
+  por personas en ese servidor, del más reciente al más antiguo, con el nombre, quién lo puso y una marca de tiempo
+  relativa de Discord. Se guarda en memoria por servidor (no sobrevive a los reinicios, sin migración) y no incluye las
+  entradas, salidas ni eventos automáticos.
+- **🔊 Relanzar**: los sonidos del servidor y de MyInstants llevan botón para repetirlos desde la pantalla privada, con las
+  mismas comprobaciones que al pulsarlos (roles, horario de silencio, «Sonando ahora» y XP); si el sonido se borró, lo
+  dice. Lo que hay que rehacer (🗣️ Decir, vista previa de YouTube) sale en la lista sin botón. Los nombres se limpian de
+  menciones y markdown.
+- **🧭 Pantalla y menú**: `src/panelSonidos/opciones/historial.js` con ids `snd_op_hist*`; el menú queda en 32 componentes
+  con categorías y 30 sin ellas.
+- **📚 Documentación**: `docs/FUNCIONALIDADES.md` y la prueba manual T-78 en `docs/planificacion/TAREAS.md`.
+- Tests: `tests/panelSonidosOpcionesHistorial.test.js` y vistas/enrutador actualizados. Sin migración. `npm run check` en
+  verde: 333 suites y 4136 tests.
+
 ## 2026-12-24 (🚪 sonido de salida del canal de voz, #854)
 
 - **🚪 Mi salida**: en `/sonidos` → ⚙️ Opciones cada persona elige (o quita) un sonido que suena cuando se va del canal de
