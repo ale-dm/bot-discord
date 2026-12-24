@@ -4,6 +4,7 @@
 // 076), para volver a entrar al canal tras un reinicio, y quién puede quitarla.
 const db = require("../core/db");
 const presencia = require("./presencia");
+const ventajas = require("./ventajas");
 const { createLogger } = require("../core/logger");
 
 const log = createLogger("Guardia");
@@ -36,6 +37,27 @@ function puedeGestionar(guildId, userId, esAdmin) {
     return !g || esAdmin || g.porUserId === String(userId);
 }
 
+/** Nivel desde el que se desbloquea la guardia (ventaja `guardia`, 20 por defecto). */
+const nivel = (guildId) => ventajas.nivelMinimo(guildId, "guardia");
+
+/** ¿Puede esta persona poner o mover la guardia? Admin, quien ya la tiene puesta o con la ventaja de nivel. */
+function puedePoner(guildId, userId, esAdmin) {
+    if (esAdmin) return true;
+    const g = actual(guildId);
+    if (g && g.porUserId === String(userId)) return true;
+    return ventajas.tiene(guildId, userId, "guardia");
+}
+
+const avisoSoloQuienLaPuso = "⛔ Solo quien puso la guardia o un admin puede moverla o quitarla.";
+const avisoSinNivel = (guildId) => `🔒 La guardia es una ventaja del nivel ${nivel(guildId)}.`;
+
+/** Lo que impide poner o mover la guardia a esa persona, o null si puede (las mismas reglas en el panel y en /guardia). */
+function avisoParaPoner(guildId, userId, esAdmin) {
+    if (!puedeGestionar(guildId, userId, esAdmin)) return avisoSoloQuienLaPuso;
+    if (!puedePoner(guildId, userId, esAdmin)) return avisoSinNivel(guildId);
+    return null;
+}
+
 /**
  * Pone la guardia en `canal` (sustituye a la presencia de /conectar o a la guardia que hubiera). Quién puede hacerlo lo
  * decide quien llama (puedeGestionar). `desde`: al recuperarla tras un reinicio, la fecha original.
@@ -64,6 +86,31 @@ function dejar(guildId, porUserId) {
     borrarRegistro(guildId);
     log.info(`Guardia dejada en ${guildId} por ${porUserId}`);
     return true;
+}
+
+/**
+ * Pone o mueve la guardia con las comprobaciones de quien la pide (el panel y /guardia usan esto). Si ya está en ese
+ * canal no vuelve a conectar. @returns {Promise<{ ok: boolean, ya?: boolean, canal?: string, aviso?: string, motivo?: string }>}
+ */
+async function ponerSiPuede(canal, { porUserId, esAdmin = false, deps = {} } = {}) {
+    const guildId = canal.guild.id;
+    const aviso = avisoParaPoner(guildId, porUserId, esAdmin);
+    if (aviso) return { ok: false, aviso };
+    const g = actual(guildId);
+    if (g?.canalId === String(canal.id)) return { ok: true, ya: true, canal: g.canalNombre };
+    const r = await poner(canal, { porUserId, deps });
+    return r.ok ? { ok: true, canal: r.canal } : { ok: false, motivo: r.motivo };
+}
+
+/**
+ * Quita la guardia con las comprobaciones de quien la pide (el panel y /guardia usan esto).
+ * @returns {{ ok: boolean, sinGuardia?: boolean, aviso?: string }}
+ */
+function quitarSiPuede(guildId, { porUserId, esAdmin = false } = {}) {
+    if (!actual(guildId)) return { ok: false, sinGuardia: true };
+    if (!puedeGestionar(guildId, porUserId, esAdmin)) return { ok: false, aviso: avisoSoloQuienLaPuso };
+    dejar(guildId, porUserId);
+    return { ok: true };
 }
 
 // El canal de voz de un registro, o null si el servidor o el canal ya no existen (o ya no es de voz).
@@ -104,4 +151,17 @@ function apagando(valor = true) {
     apagandoBot = valor;
 }
 
-module.exports = { actual, puedeGestionar, poner, dejar, recuperarAlArrancar, apagando, registro };
+module.exports = {
+    actual,
+    nivel,
+    puedeGestionar,
+    puedePoner,
+    avisoParaPoner,
+    poner,
+    ponerSiPuede,
+    dejar,
+    quitarSiPuede,
+    recuperarAlArrancar,
+    apagando,
+    registro,
+};

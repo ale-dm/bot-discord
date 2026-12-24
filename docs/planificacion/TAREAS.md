@@ -70,6 +70,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-71](#t-71-probar-en-discord-la-gráfica-de-xp-de-30-días-en-perfil-685) | Probar en Discord la gráfica de XP de 30 días en /perfil (#685) | 🟡 Media |
 | [T-72](#t-72-probar-en-discord-la-vitrina-de-logros-de-perfil-690) | Probar en Discord la vitrina de logros de /perfil (#690) | 🟡 Media |
 | [T-73](#t-73-probar-en-discord-el-límite-de-memoria-y-la-espera-de-los-sonidos-881) | Probar en Discord el límite de memoria y la espera de los sonidos (#881) | 🟡 Media |
+| [T-74](#t-74-probar-en-discord-guardia-poner-y-quitar-933) | Probar en Discord `/guardia poner` y `/guardia quitar` (#933) | 🟡 Media |
 
 ---
 
@@ -1260,3 +1261,17 @@ actualizar el `.env` de Portainer.
 - [ ] Pulsar otro con el bot ya conectado (en el mismo canal o con `/conectar`): sale
       `Sonido pulsado: N ms hasta el primer audio (ya estaba conectado)`.
 - [ ] Lo mismo al pulsar un sonido en 🔎 MyInstants, en ⚙️ Opciones → ⭐ Favoritos o en ▶ Probar del panel admin.
+
+## T-74 Probar en Discord `/guardia poner` y `/guardia quitar` (#933)
+
+Issue #933. Con un canal de voz de pruebas y dos cuentas (una con nivel 20 y otra sin él, y un admin).
+
+- [ ] `/guardia poner` desde un canal de voz: entra a ese canal, la respuesta es privada y al reiniciar el contenedor vuelve ahí.
+- [ ] `/guardia poner canal:<otro>`: entra al canal elegido aunque estés en otro; sin canal y sin estar en voz, dice que
+      entres o elijas uno y no conecta.
+- [ ] Sin nivel 20: dice que es una ventaja del nivel 20 y no conecta; `poner` dos veces seguidas en el mismo canal dice
+      «Ya estoy de guardia» y no reconecta.
+- [ ] Con la guardia puesta, otra persona no admin no la puede mover ni quitar (`Solo quien puso la guardia...`); quien la
+      puso o un admin sí; `quitar` dos veces seguidas la segunda dice que no hay guardia.
+- [ ] En `/ayuda` → 🎙️ Voz aparece `/guardia` y en `/paneladmin` → ⚙️ Config Global → 🔐 Comandos se puede restringir.
+- [ ] El botón 🛡️ Guardia de `/duende` sigue funcionando igual que antes.
