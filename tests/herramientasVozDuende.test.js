@@ -98,6 +98,14 @@ describe("«ven al canal» (venir_al_canal)", () => {
         expect(entrar).not.toHaveBeenCalled();
     });
 
+    test("si el bot está en ese canal solo por una conexión temporal (sin presencia), crea la estancia de 30 minutos", async () => {
+        const { d, entrar } = crearDeps();
+        const c = ctx({ guild: { id: G, members: { me: { voice: { channelId: "v1" } } }, channels: { cache: new Map() } } });
+        const r = await h.venir_al_canal({}, c, d);
+        expect(r).toEqual({ ok: true, canal: "Sala", minutos: 30 });
+        expect(entrar).toHaveBeenCalledWith(canal, expect.objectContaining({ minutos: 30, alAvisar: expect.any(Function) }));
+    });
+
     test("con una guardia activa no la mueve ni entra", async () => {
         const { d, entrar } = crearDeps({
             estado: { canalId: "g1", canalNombre: "Guardia", guardia: { porUserId: "otra", desde: 1 } },

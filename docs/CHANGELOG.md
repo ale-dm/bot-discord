@@ -21,7 +21,7 @@ Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanza
   la conexión de `/escuchar` (STT) deja de escuchar si se destruye la conexión de voz.
 - **📚 Documentación**: `docs/FUNCIONALIDADES.md` y la prueba manual T-85 en `docs/planificacion/TAREAS.md`.
 - Tests: `tests/herramientasVozDuende.test.js`, y casos nuevos en `tests/escucharCobertura.test.js`,
-  `tests/sttCobertura.test.js` y `tests/vozDuende.test.js`. Sin migración. `npm run check` en verde: 341 suites y 4223 tests.
+  `tests/sttCobertura.test.js` y `tests/vozDuende.test.js`. Sin migración. `npm run check` en verde: 341 suites y 4224 tests.
 
 ## 2026-12-25 (🔊 el Duende pone sonidos del panel, #673)
 

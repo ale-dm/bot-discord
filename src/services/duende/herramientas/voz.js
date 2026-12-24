@@ -79,8 +79,7 @@ async function venirAlCanal(ctx, d) {
         presencia: d.presencia,
     });
     if (!revisado.ok) return { error: sinMenciones(revisado.aviso) };
-    const botCanalId = p?.canalId ?? ctx.guild?.members?.me?.voice?.channelId ?? null;
-    if (botCanalId && String(botCanalId) === String(canal.id)) {
+    if (p?.canalId && String(p.canalId) === String(canal.id)) {
         return { ok: true, ya: true, canal: canal.name, aviso: "Ya estoy en ese canal de voz." };
     }
     const avisar = d.avisarDeSalida || avisarDeSalida;
