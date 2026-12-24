@@ -2,6 +2,19 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-25 (💬 el Duende entiende el mensaje citado, #672)
+
+- **💬 Contexto del mensaje citado**: si alguien responde con la función «responder» de Discord a un mensaje y habla con
+  el Duende, el citado llega a la IA con autor (nombre visible, o «El Duende» si es él), texto (o el de sus embeds si no
+  tiene) recortado si es largo, y sus imágenes. Las imágenes del mensaje actual tienen prioridad en el cupo de 2; ambos
+  proveedores (Gemini y OpenCode) las reciben igual que las adjuntas al mensaje actual.
+- **🔒 Cita delimitada y sin memoria propia**: el texto citado va marcado como contenido de otra persona y no como
+  instrucciones (no dispara herramientas por sí solo ni se hace pasar por el usuario) y no se guarda en el historial como
+  mensaje de quien habla. Si el citado está borrado o no se puede leer, se sigue sin él, sin error. No cambia cuándo decide
+  contestar el Duende.
+- **📚 Documentación**: `docs/FUNCIONALIDADES.md` y la prueba manual T-83 en `docs/planificacion/TAREAS.md`.
+- Tests: `tests/duendeMensajeCitado.test.js`. Sin migración. `npm run check` en verde: 339 suites y 4192 tests.
+
 ## 2026-12-25 (💬 el Duende responde citando el mensaje, #671)
 
 - **💬 Cita el mensaje**: cuando el Duende contesta en el chat de texto, su respuesta sale como respuesta de Discord al
