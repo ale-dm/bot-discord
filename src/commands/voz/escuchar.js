@@ -20,7 +20,7 @@ function startListeningLoop(client, guildId, channelId, targetUserId, textChanne
         async (transcript, ctx) => {
             if (transcript && String(transcript).trim()) {
                 // Responde por voz usando duende.js
-                await duende.hablar(client, {
+                const interaccion = {
                     guild: ctx.guild,
                     channel: textChannel,
                     user: ctx.user,
@@ -34,7 +34,10 @@ function startListeningLoop(client, guildId, channelId, targetUserId, textChanne
                     deferReply: async () => {},
                     editReply: async () => {},
                     followUp: async () => {},
-                });
+                };
+                await duende.hablar(client, interaccion);
+                // Si ha pedido «vete» y el bot ha salido del canal, la escucha termina limpia: no se re-arma.
+                if (interaccion.vozDesconectada) return;
                 // Charla activa: se re-arma solo para la siguiente frase (ventana más corta).
                 startListeningLoop(client, guildId, channelId, targetUserId, textChannel, false);
             } else if (isFirstTurn) {

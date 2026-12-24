@@ -12,6 +12,7 @@ const core = require("./herramientas/core");
 const economia = require("./herramientas/economia");
 const imagen = require("./herramientas/imagen");
 const sonidos = require("./herramientas/sonidos");
+const voz = require("./herramientas/voz");
 
 const DUENDE_TOOL_EXECUTORS = {
     ...plex.DUENDE_PLEX_EXECUTORS,
@@ -20,6 +21,7 @@ const DUENDE_TOOL_EXECUTORS = {
     ...economia.DUENDE_ECONOMIA_EXECUTORS,
     ...imagen.DUENDE_IMAGEN_EXECUTORS,
     ...sonidos.DUENDE_SONIDOS_EXECUTORS,
+    ...voz.DUENDE_VOZ_EXECUTORS,
 };
 
 module.exports = {
@@ -29,5 +31,6 @@ module.exports = {
     DUENDE_ECONOMIA_TOOL_DECLARATIONS,
     DUENDE_IMAGEN_TOOL_DECLARATIONS: imagen.DUENDE_IMAGEN_TOOL_DECLARATIONS,
     DUENDE_SONIDOS_TOOL_DECLARATIONS: sonidos.DUENDE_SONIDOS_TOOL_DECLARATIONS,
+    DUENDE_VOZ_TOOL_DECLARATIONS: voz.DUENDE_VOZ_TOOL_DECLARATIONS,
     DUENDE_TOOL_EXECUTORS,
 };

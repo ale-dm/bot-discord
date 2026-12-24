@@ -178,6 +178,18 @@ describe("turnos de conversación", () => {
         expect(canal.send).toHaveBeenCalledTimes(1);
     });
 
+    test("si en /escuchar se pide «vete» y el Duende sale de voz, la escucha termina limpia sin re-armarse", async () => {
+        const canal = { id: "texto-1", isTextBased: () => true, send: jest.fn(async () => {}) };
+        hablar.mockImplementation(async (cliente, interaccion) => {
+            interaccion.vozDesconectada = true;
+        });
+        await escuchar.run(CLIENTE, interaccion({ textoCanal: canal }));
+        await ultimoCallback()("duende, vete", { guild: {}, user: {} });
+        expect(hablar).toHaveBeenCalledTimes(1);
+        expect(turnos()).toHaveLength(1);
+        expect(canal.send).not.toHaveBeenCalled();
+    });
+
     test("en un turno de re-armado, el silencio termina la sesión en silencio (sin aviso ni nuevo turno)", async () => {
         const canal = { id: "texto-1", isTextBased: () => true, send: jest.fn(async () => {}) };
         await escuchar.run(CLIENTE, interaccion({ textoCanal: canal }));

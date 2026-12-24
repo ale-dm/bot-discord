@@ -6,8 +6,6 @@ const control = require("../../systems/sonidos/control");
 const efectos = require("../../systems/sonidos/efectos");
 const presencia = require("../../systems/presencia");
 const conectarVoz = require("../../systems/conectarVoz");
-const guildSettings = require("../../systems/guildSettings");
-const mantenimiento = require("../../systems/mantenimiento");
 const { avisarDeSalida } = require("../../paneles/conectar");
 const { efimero } = require("../../discord/respuestas");
 const { esAdmin, canalesVoz } = require("../../core/permisos");
@@ -296,10 +294,7 @@ function manejarVolver(interaction, deps = {}) {
 }
 
 function bloqueoDe(interaction, deps) {
-    const espera = (deps.mantenimiento || mantenimiento).mensajeSiBloquea(interaction);
-    if (espera) return espera;
-    const acl = (deps.guildSettings || guildSettings).isCommandAllowed(interaction, "conectar");
-    return acl.ok ? null : acl.message || "⛔ Acción no permitida aquí.";
+    return (deps.conectarVoz || conectarVoz).bloqueo(interaction, deps);
 }
 
 /** 🤖 Que venga el bot (#653): mismas reglas que /conectar; repinta el menú con el estado nuevo. */

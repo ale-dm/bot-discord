@@ -240,6 +240,24 @@ describe("a quién se escucha", () => {
         expect(conn.receiver.subscribe).not.toHaveBeenCalled();
     });
 
+    test("si se destruye la conexión de voz, deja de escuchar sin esperar al plazo", async () => {
+        const eventos = new EventEmitter();
+        conn.once = eventos.once.bind(eventos);
+        conn.removeListener = eventos.removeListener.bind(eventos);
+        conn.emit = eventos.emit.bind(eventos);
+        const { guilds } = clienteCon({ u1: { user: { id: "u1" } } });
+        const quitoEscucha = new Promise((resolve) =>
+            conn.receiver.speaking.once("removeListener", (evento) => {
+                if (evento === "start") resolve();
+            }),
+        );
+        await listenAndTranscribe({ guilds }, GUILD, CANAL, "u1", jest.fn(), { timeoutMs: 60000 });
+        conn.emit("destroyed");
+        await quitoEscucha;
+        conn.receiver.speaking.emit("start", "u1");
+        expect(conn.receiver.subscribe).not.toHaveBeenCalled();
+    });
+
     test("es de un solo uso: tras la primera intervención no vuelve a grabar", async () => {
         const { guilds } = clienteCon({ u1: { user: { id: "u1" } } });
         const cb = jest.fn();
