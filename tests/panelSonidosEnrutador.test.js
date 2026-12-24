@@ -15,6 +15,7 @@ const escuchar = require("../src/panelSonidos/opciones/escuchar");
 const { pantallaRanking } = require("../src/panelSonidos/opciones/ranking");
 const formularios = require("../src/panelSonidos/opciones/formularios");
 const importar = require("../src/panelSonidos/opciones/importar");
+const buscar = require("../src/panelSonidos/opciones/buscar");
 const favoritosSistema = require("../src/systems/sonidos/favoritos");
 const sonidos = require("../src/systems/sonidos");
 const { PANEL_ANTIGUO } = require("../src/panelSonidos/constantes");
@@ -194,6 +195,7 @@ describe("enrutado del panel nuevo (#858, #891)", () => {
             formularios.modalProponer().toJSON().custom_id,
             importar.modalYoutube().toJSON().custom_id,
             require("../src/panelSonidos/opciones/menu").modalVolumen().toJSON().custom_id,
+            buscar.modalBuscar().toJSON().custom_id,
         ];
         const todos = [...idsDe(menu), ...idsDe(ranking), ...idsDe(preview), ...modales];
         expect(new Set(todos).size).toBe(todos.length);

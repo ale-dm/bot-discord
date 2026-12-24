@@ -72,6 +72,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-73](#t-73-probar-en-discord-el-límite-de-memoria-y-la-espera-de-los-sonidos-881) | Probar en Discord el límite de memoria y la espera de los sonidos (#881) | 🟡 Media |
 | [T-74](#t-74-probar-en-discord-guardia-poner-y-quitar-933) | Probar en Discord `/guardia poner` y `/guardia quitar` (#933) | 🟡 Media |
 | [T-75](#t-75-probar-en-discord-el-volumen-exacto-en--opciones-852) | Probar en Discord el volumen exacto en ⚙️ Opciones (#852) | 🟡 Media |
+| [T-76](#t-76-probar-en-discord--buscar-sonido-en--opciones-853) | Probar en Discord 🔍 Buscar sonido en ⚙️ Opciones (#853) | 🟡 Media |
 
 ---
 
@@ -1287,3 +1288,14 @@ Issue #933. Con un canal de voz de pruebas y dos cuentas (una con nivel 20 y otr
       ejemplo 24 o 201) no cambia nada y lo dice en el menú.
 - [ ] El desplegable, el formulario y los botones ±10 % funcionan con admin o estando en el canal de voz del bot; sin
       permiso avisan dentro del menú sin cambiar el volumen, también al enviar el formulario.
+
+## T-76 Probar en Discord 🔍 Buscar sonido en ⚙️ Opciones (#853)
+
+- [ ] En `/sonidos` → ⚙️ Opciones aparece **🔍 Buscar sonido**; al pulsarlo se abre un formulario «Nombre o categoría».
+- [ ] Buscar «esc» y «ESCÁYOLA» encuentra «Escayola»; buscar una categoría (por ejemplo «DEPÓRT») también la encuentra, sin
+      distinguir mayúsculas ni acentos.
+- [ ] Una persona sin el rol de un sonido restringido no lo ve aunque coincida; con el rol sí. Pulsar una coincidencia la
+      hace sonar en el canal desde la pantalla privada (con el aviso de rol o de horario de silencio si toca), sin depender
+      del panel del canal.
+- [ ] Con más de 15 coincidencias salen 15 botones en filas de 5 y avisa de que afine la búsqueda; sin coincidencias lo dice
+      y deja buscar otra vez; **↩️ Volver** regresa al menú de Opciones.

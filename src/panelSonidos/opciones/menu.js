@@ -120,7 +120,7 @@ function pantallaMenu(guildId, { vista = VISTA_POR_DEFECTO, aviso = "" } = {}, d
     hijos.push(
         separador(),
         texto("👤 **Tuyo**"),
-        fila(boton("snd_op_entrada", "🚪 Mi entrada"), boton("snd_op_fav", "⭐ Favoritos")),
+        fila(boton("snd_op_entrada", "🚪 Mi entrada"), boton("snd_op_fav", "⭐ Favoritos"), boton("snd_op_buscar", "🔍 Buscar sonido")),
         fila(boton("snd_op_oir", "👂 Escuchar"), boton("snd_op_top", "🏆 Más usados")),
         separador(),
         texto("➕ **Añadir**"),
