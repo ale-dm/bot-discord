@@ -24,6 +24,7 @@ const AVISO_MS = AVISO_MINUTOS * 60 * 1000;
 const REVISION_CON_GENTE_MS = 60 * 1000;
 
 const presencias = new Map(); // guildId -> { conexion, canalId, canalNombre, canalVoz, expira, timer, timerAviso, avisado, alAvisar, guardia, alTerminar }
+const oyentes = new Set(); // funciones (guildId, cambio) avisadas al conectar, renovar o desconectar la presencia
 
 /** La presencia activa de un servidor, o null. */
 function actual(guildId) {
@@ -71,10 +72,30 @@ function limpiarTimers(p) {
     p.timerAviso = null;
 }
 
+// Avisa a quien siga los cambios de presencia: "conectado", "renovado" o "desconectado". Un fallo de un oyente no rompe la presencia.
+function avisarCambio(guildId, cambio) {
+    const id = String(guildId);
+    for (const oyente of oyentes) {
+        try {
+            oyente(id, cambio);
+        } catch (e) {
+            log.warn(`Error avisando del cambio de presencia de ${id}: ${e.message}`);
+        }
+    }
+}
+
+/** Registra un oyente de cambios de presencia. Devuelve una función para dejar de escuchar. */
+function alCambiar(oyente) {
+    if (typeof oyente !== "function") return () => {};
+    oyentes.add(oyente);
+    return () => oyentes.delete(oyente);
+}
+
 // La presencia se acaba: se olvida y, si es una guardia, se avisa a quien la guarda (para borrar su registro).
 function olvidar(guildId, p) {
     limpiarTimers(p);
     presencias.delete(String(guildId));
+    avisarCambio(guildId, "desconectado");
     try {
         p.alTerminar?.();
     } catch (e) {
@@ -221,6 +242,7 @@ async function conectar(canal, { minutos = MINUTOS, guardia = null, alTerminar =
     programarSalida(guildId, p, minutos * 60 * 1000);
     programarAviso(guildId, p);
     vigilarConexion(guildId, p, deps);
+    avisarCambio(guildId, "conectado");
     log.info(`Entro en ${canal.name} (${guildId}) ${guardia ? `de guardia (la pone ${guardia.porUserId})` : `por ${minutos} minutos`}`);
     return { ok: true, expira: p.expira, canal: canal.name };
 }
@@ -239,6 +261,7 @@ function renovar(guildId, minutos = MINUTOS) {
     p.avisado = false;
     programarSalida(guildId, p, minutos * 60 * 1000);
     programarAviso(guildId, p);
+    avisarCambio(guildId, "renovado");
     log.info(`Renuevo ${p.canalNombre} (${guildId}) por ${minutos} minutos`);
     return { ok: true, expira: p.expira, canal: p.canalNombre };
 }
@@ -254,4 +277,6 @@ module.exports = {
     renovar,
     esDePresencia,
     avisoGuardia,
+    hayPersonas,
+    alCambiar,
 };

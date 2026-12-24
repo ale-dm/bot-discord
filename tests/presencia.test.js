@@ -286,3 +286,19 @@ describe("#650: aviso antes de salir con botón +2 h", () => {
         expect(avisar).toHaveBeenCalledTimes(2);
     });
 });
+
+describe("avisar a quien sigue la presencia (#754)", () => {
+    test("alCambiar avisa de conectar, renovar y desconectar, y deja de avisar al desuscribirse", async () => {
+        jest.useFakeTimers();
+        const cambios = [];
+        const dejar = presencia.alCambiar((guildId, cambio) => cambios.push(`${guildId}:${cambio}`));
+        const c = conexion();
+        await presencia.conectar(canal("c1"), { deps: deps(c) });
+        presencia.renovar(G, 30);
+        presencia.desconectar(G);
+        dejar();
+        await presencia.conectar(canal("c1"), { deps: deps(conexion()) });
+        presencia.desconectar(G);
+        expect(cambios).toEqual([`${G}:conectado`, `${G}:renovado`, `${G}:desconectado`]);
+    });
+});

@@ -7,6 +7,8 @@ const ajustes = require("../systems/sonidos/ajustes");
 const silencio = require("../systems/sonidos/silencio");
 const directo = require("../systems/sonidos/directo");
 const eventos = require("../systems/sonidos/eventos");
+const caos = require("../systems/sonidos/caos");
+const adminAudit = require("../systems/adminAudit");
 const guildSettings = require("../systems/guildSettings");
 const { createLogger } = require("../core/logger");
 const { modalConCampos, rolesElegidos, SI_NO_NUMERICO } = require("./common");
@@ -15,6 +17,10 @@ const log = createLogger("PanelAdmin").child("Sonidos");
 const efimero = (content) => ({ content, flags: MessageFlags.Ephemeral });
 const CAMBIOS_DE_SONIDO = /^paneladmin_sonidos_(volumen|categoria|roles)_(\d+)$/;
 const MODAL_DE_SONIDO = /^paneladmin_sonidos_modal_(volumen|categoria|roles)_(\d+)$/;
+
+/** El estado del modo caos, en una línea. */
+const lineaCaos = (cfg) =>
+    cfg.caos ? "🎲 Modo caos **activado**: un sonido al azar cada 5–15 min mientras esté en voz con alguien." : "🎲 Modo caos desactivado.";
 
 const filaVolver = () =>
     new ActionRowBuilder().addComponents(
@@ -235,6 +241,19 @@ async function handleAjustesButton(interaction, buildHome, buildElegirEvento) {
     if (id === "paneladmin_sonidos_fuera") return interaction.showModal(modalFuera(guildId));
     if (id === "paneladmin_sonidos_xp") return interaction.showModal(modalXp(guildId));
     if (id === "paneladmin_sonidos_intervalo") return interaction.showModal(modalIntervalo(guildId));
+    if (id === "paneladmin_sonidos_caos") {
+        const activado = !guildSettings.getSettings(guildId).sonidos.caos;
+        guildSettings.setSetting(guildId, "sonidos.caos", activado);
+        caos.revisar(guildId);
+        adminAudit.logAdminAction({ guildId, actorId: interaction.user.id, action: "sonidos.caos", details: { activado } });
+        log.info(`${interaction.user.tag} ${activado ? "activó" : "desactivó"} el modo caos en ${guildId}`);
+        return interaction.update({
+            ...buildHome(guildId),
+            content: activado
+                ? "✅ Modo caos activado: soltaré un sonido al azar cada 5–15 min si estoy en voz con alguien."
+                : "✅ Modo caos desactivado.",
+        });
+    }
     if (id === "paneladmin_sonidos_eventos") return interaction.update(buildEventos(guildId));
     if (id === "paneladmin_sonidos_ranking") return interaction.update(buildRanking(guildId));
     const quitar = /^paneladmin_sonidos_evento_quitar_(\w+)$/.exec(id);
@@ -341,6 +360,7 @@ module.exports = {
     botonesDeAjustes,
     resumenDeSonido,
     lineaSilencio,
+    lineaCaos,
     buildEventos,
     buildRanking,
     handleAjustesButton,

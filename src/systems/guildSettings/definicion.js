@@ -118,6 +118,7 @@ const DEFAULT_FLAT = {
     "autoroles.lista": "",
 
     "sonidos.apagado": false,
+    "sonidos.caos": false,
     "sonidos.silencio_desde": "",
     "sonidos.silencio_hasta": "",
     "sonidos.eventos_minutos": 5,
@@ -257,6 +258,7 @@ const KEY_TYPES = {
     "tickets.categorias": "string",
     "autoroles.lista": "string",
     "sonidos.apagado": "boolean",
+    "sonidos.caos": "boolean",
     "sonidos.silencio_desde": "string",
     "sonidos.silencio_hasta": "string",
     "sonidos.eventos_minutos": "number",
