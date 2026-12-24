@@ -16,7 +16,7 @@ Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanza
   en tertulia (no se sabe quién habla) y en una llamada en directo que ocupa la voz se niega con un motivo claro. El
   ejecutor actúa siempre con quien habla y solo si lo pide esa persona, nunca por lo que diga un mensaje citado.
 - **📚 Documentación**: `docs/FUNCIONALIDADES.md` y la prueba manual T-84 en `docs/planificacion/TAREAS.md`.
-- Tests: `tests/herramientasSonidosDuende.test.js`. Sin migración. `npm run check` en verde: 340 suites y 4205 tests.
+- Tests: `tests/herramientasSonidosDuende.test.js`. Sin migración. `npm run check` en verde: 340 suites y 4206 tests.
 
 ## 2026-12-25 (💬 el Duende entiende el mensaje citado, #672)
 

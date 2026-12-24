@@ -120,16 +120,35 @@ describe("buscar y elegir el sonido", () => {
 });
 
 describe("permisos, silencio y canal de voz", () => {
-    test("sin permiso para el sonido lo dice y no reproduce", async () => {
+    test("sin permiso para el sonido lo dice con el nombre del rol y sin mención, y no reproduce", async () => {
         const secreto = sonido(1, "Secreta");
         const { d, reproducir } = crearDeps({
             lista: [secreto],
             accesos: { 1: { ok: false, roles: ["rol-1"] } },
         });
-        const c = ctx();
+        const c = ctx({
+            guild: {
+                id: G,
+                members: { cache: new Map(), me: {} },
+                roles: { cache: new Map([["rol-1", { id: "rol-1", name: "VIP" }]]) },
+            },
+        });
         const r = await h.poner_sonido({ nombre: "Secreta" }, c, d);
-        expect(r.error).toBe("Ese sonido es solo para <@&rol-1>.");
+        expect(r.error).toBe("Ese sonido es solo para VIP.");
+        expect(r.error).not.toContain("<@");
         expect(d.ajustes.puedeUsar).toHaveBeenCalledWith(1, c.member);
+        expect(reproducir).not.toHaveBeenCalled();
+    });
+
+    test("sin permiso y sin saber el nombre del rol, usa un texto genérico sin menciones", async () => {
+        const secreto = sonido(1, "Secreta");
+        const { d, reproducir } = crearDeps({
+            lista: [secreto],
+            accesos: { 1: { ok: false, roles: ["rol-1"] } },
+        });
+        const r = await h.poner_sonido({ nombre: "Secreta" }, ctx(), d);
+        expect(r.error).toBe("No tienes permiso para usar ese sonido.");
+        expect(r.error).not.toContain("<@");
         expect(reproducir).not.toHaveBeenCalled();
     });
 

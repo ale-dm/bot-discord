@@ -81,10 +81,12 @@ function elegirSonido(todos, consulta, accesoDe) {
     return { usables };
 }
 
-function errorSinPermiso(acceso) {
+function errorSinPermiso(acceso, ctx) {
     const roles = acceso?.roles || [];
-    if (!roles.length) return "No tienes permiso para usar ese sonido.";
-    return `Ese sonido es solo para ${roles.map((r) => `<@&${r}>`).join(", ")}.`;
+    const cache = ctx.guild?.roles?.cache;
+    const nombres = roles.map((id) => cache?.get?.(id)?.name).filter(Boolean);
+    if (!roles.length || nombres.length !== roles.length) return "No tienes permiso para usar ese sonido.";
+    return `Ese sonido es solo para ${nombres.join(", ")}.`;
 }
 
 function respuestaOpciones(consultaOriginal, lista) {
@@ -197,7 +199,7 @@ const DUENDE_SONIDOS_EXECUTORS = {
         };
         const todos = d.sonidos.listar(ctx.guildId);
         const elegido = elegirSonido(todos, consulta, accesoDe);
-        if (elegido.bloqueado) return { error: errorSinPermiso(accesoDe(elegido.bloqueado)) };
+        if (elegido.bloqueado) return { error: errorSinPermiso(accesoDe(elegido.bloqueado), ctx) };
         if (elegido.opciones) return respuestaOpciones(nombre, elegido.opciones);
         if (!elegido.sonido) return respuestaNoEncontrado(nombre, elegido.usables || []);
         const canal = member?.voice?.channel ?? null;
