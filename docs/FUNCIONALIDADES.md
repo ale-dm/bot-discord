@@ -140,13 +140,17 @@ nunca permiten mirar datos de otro (el usuario sale del contexto de Discord, no 
 | `olvida usuario*` | Borra las notas guardadas con `recuerda` (no el perfil base escrito a mano) | La propia persona, o un admin para cualquiera |
 | `personas` | Lo que recuerda de ti; a un admin, de todos. Respuesta privada | Todos |
 
-### 🛡️ Guardia (`/duende` → 🛡️ Guardia, #553)
+### 🛡️ Guardia (`/guardia` y `/duende` → 🛡️ Guardia, #553, #933)
 
 El botón **🛡️ Guardia** del panel de `/duende` hace que el bot entre al canal de voz en el que estás y **se quede
 indefinidamente**, sin temporizador. Es una ventaja del **nivel 20** (#797): sin ese nivel responde que se desbloquea ahí
 (una guardia que ya estuviera puesta no se quita y se sigue pudiendo dejar o mover). Si no estás en ningún canal de voz, se
 abre un formulario para elegirlo (solo canales de voz); si lo cierras sin elegir, no se conecta. Si le faltan permisos de
 Conectar o Hablar, lo dice en el panel.
+
+- **`/guardia poner [canal]`** y **`/guardia quitar`** hacen lo mismo desde un comando, con las mismas reglas y respuesta
+  privada: `poner` sin canal usa el de quien lo pide (si no está en ninguno, se lo dice y no entra) y `quitar` deja la
+  guardia y sale del canal. El botón de `/duende` se mantiene.
 
 - Usa la misma conexión que `/conectar`, así que `/sonidos`, `/tts` y el Duende por voz suenan ahí. Si había una presencia
   de `/conectar`, la guardia la sustituye.
@@ -158,7 +162,7 @@ Conectar o Hablar, lo dice en el panel.
 - Sobrevive a los reinicios: al arrancar vuelve al mismo canal. Si el canal ya no existe o faltan permisos, se descarta
   (queda en el log). Si Discord echa al bot del canal o la conexión se cierra, la guardia se da por terminada.
 
-Migración 076: `guardia_voz`. Tests: `tests/guardia.test.js`, `tests/guardiaPanel.test.js`.
+Migración 076: `guardia_voz`. Tests: `tests/guardia.test.js`, `tests/guardiaPanel.test.js`, `tests/guardiaComando.test.js`.
 
 ---
 
@@ -1533,6 +1537,7 @@ contenedor: `docker exec -it duende-bot npm run plex:check`.
 | `/elecciones` | [Utilidades](#️-elecciones-a-la-presidencia) |
 | `/presidente` | [Utilidades](#️-elecciones-a-la-presidencia) |
 | `/duende` | [El Duende](#2-el-duende-ia-conversacional) |
+| `/guardia` | [El Duende](#2-el-duende-ia-conversacional) |
 | `/escuchar` | [IA y multimedia](#3-ia-y-multimedia) |
 | `/imagen` | [IA y multimedia](#3-ia-y-multimedia) |
 | `/imagenes` | [IA y multimedia](#3-ia-y-multimedia) |

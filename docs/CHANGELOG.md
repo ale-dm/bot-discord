@@ -2,6 +2,16 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-24 (🛡️ `/guardia poner` y `/guardia quitar`, #933)
+
+- **🛡️ `/guardia`**: `poner [canal]` y `quitar` ponen y dejan la Guardia del Duende en un canal de voz, con las mismas
+  reglas que el botón de `/duende` (ventaja de nivel 20, solo quien la puso o un admin, sustituye a `/conectar`, sobrevive
+  a los reinicios) y respuestas privadas. Sin canal, `poner` usa el de quien lo pide y, si no está en ninguno, lo avisa.
+- **🧩 Lógica común**: las comprobaciones y avisos de la guardia salen del panel a `systems/guardia.js`; el botón de
+  `/duende` se mantiene y usa lo mismo.
+- **📚 Documentación**: `/guardia` en `/ayuda`, en `docs/FUNCIONALIDADES.md` y la prueba manual T-73 en `TAREAS.md`.
+- Tests: `tests/guardiaComando.test.js`. Sin migración. `npm run check` en verde: 327 suites y 4085 tests.
+
 ## 2026-12-23 (🩺 correcciones de la auditoría de skills)
 
 - **🔊 `voz-sonidos`**: `/tts` y la voz del Duende usan Edge TTS, con Gemini de respaldo; la skill solo nombraba Gemini.
