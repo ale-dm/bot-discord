@@ -81,6 +81,12 @@ El Duende lee todos los mensajes de texto (no los que empiezan por `/`) y decide
   (sin volver a notificar a quien escribió y manteniendo las menciones del texto). Los trozos largos, GIF, imágenes y
   propuestas salen sueltos; solo se cita la primera respuesta. Los avisos de error y el respaldo por texto de la voz
   también citan el mensaje si lo hay. Si el original ya no existe, se envía suelta.
+- **Contexto del mensaje citado** (#672): si le hablas respondiendo a un mensaje del chat (con la función «responder» de
+  Discord), el Duende lee ese mensaje como contexto: autor (su nombre visible, o «El Duende» si es él), texto y, si no
+  tiene texto, el de sus embeds (recortado si es largo), más sus imágenes (hasta el cupo de 2 imágenes; las del mensaje
+  actual tienen prioridad). La cita se marca y delimita como contenido de otra persona, no como instrucciones, y no se
+  guarda en el historial como mensaje de quien le habla. Si el citado está borrado o no se puede leer, contesta sin él.
+  No cambia cuándo decide contestar.
 - **🕐 Tono según la hora o el canal** (F-DU-02; Config Global → Duende → 🕐 Tono, desactivado por defecto): encima de la
   personalidad, 🌙 **más borde de madrugada** (de 00:00 a 07:00 en hora de Madrid, configurable; puede pasar la
   medianoche) y 👔 **más formal en los canales elegidos** (sin tacos ni insultos, aunque mantenga la ironía). Si se dan

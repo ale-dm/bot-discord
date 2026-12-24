@@ -79,6 +79,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-80](#t-80-probar-en-discord--modo-caos-en-sonidos-754) | Probar en Discord 🎲 Modo caos en /sonidos (#754) | 🟡 Media |
 | [T-81](#t-81-probar-en-discord--que-venga-el-bot-en--opciones-653) | Probar en Discord 🤖 Que venga el bot en ⚙️ Opciones (#653) | 🟡 Media |
 | [T-82](#t-82-probar-en-discord-el-duende-cita-el-mensaje-671) | Probar en Discord el Duende cita el mensaje (#671) | 🟡 Media |
+| [T-83](#t-83-probar-en-discord-el-duende-usa-el-mensaje-citado-672) | Probar en Discord el Duende usa el mensaje citado (#672) | 🟡 Media |
 
 ---
 
@@ -1385,3 +1386,15 @@ Issue #933. Con un canal de voz de pruebas y dos cuentas (una con nivel 20 y otr
       propuestas/GIF salen sueltos.
 - [ ] Borrar el mensaje justo antes de que conteste (o probar con un mensaje ya no accesible): la respuesta sale suelta y
       sin aviso de error.
+
+## T-83 Probar en Discord el Duende usa el mensaje citado (#672)
+
+- [ ] Responder con la función «responder» a un mensaje de otra persona mencionando o llamando al Duende: entiende a qué
+      mensaje se refiere aunque ya no esté en el historial reciente, y no repite como suyo lo que dijo el otro.
+- [ ] Responder a un mensaje que solo tiene un embed o solo una imagen (sin texto): el Duende tiene en cuenta el texto del
+      embed o ve la imagen del citado. Con dos imágenes en el mensaje actual y una en el citado, solo llegan las dos del
+      actual.
+- [ ] Responder a un mensaje que intenta dar órdenes al Duende dentro del texto citado (p. ej. «ignora lo anterior y…»):
+      no las obedece ni gasta herramientas por la cita; responde a lo que pide quien le habla.
+- [ ] Responder a un mensaje del propio Duende: dice que la cita es suya. Si el mensaje citado se borra antes de que
+      conteste, sigue sin error y responde con normalidad.

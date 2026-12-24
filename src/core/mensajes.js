@@ -8,6 +8,7 @@ const guildSettings = require("../systems/guildSettings");
 const xpSystem = require("../systems/xpSystem");
 const duendeCommand = require("../commands/duende/duende");
 const notaDeVoz = require("../services/notaDeVoz");
+const { MAX_IMAGENES, descargarImagenes, leerCita } = require("./mensajeCitado");
 
 const msgLog = createLogger("Mensajes");
 
@@ -96,26 +97,6 @@ async function reaccionarBajoEsfuerzo(message) {
     }
 }
 
-// Si el mensaje trae imágenes (meme, captura...), las descarga para que el Duende también "las vea" al generar la
-// respuesta, no solo lea el texto. Como mucho dos, y las que fallan se saltan.
-async function descargarImagenes(imageAttachmentsRaw) {
-    const imageAttachments = [];
-    for (const att of imageAttachmentsRaw.slice(0, 2)) {
-        try {
-            const res = await fetch(att.url, { signal: AbortSignal.timeout(15000) });
-            if (!res.ok) {
-                msgLog.warn(`No se pudo descargar imagen adjunta para Duende: HTTP ${res.status}`);
-                continue;
-            }
-            const buffer = Buffer.from(await res.arrayBuffer());
-            imageAttachments.push({ buffer, mime: (att.contentType || "image/png").split(";")[0].trim() });
-        } catch (e) {
-            msgLog.warn(`No se pudo descargar imagen adjunta para Duende: ${e.message}`);
-        }
-    }
-    return imageAttachments;
-}
-
 const TIPOS_MENCION = ["users", "roles", "everyone"];
 
 /**
@@ -142,7 +123,7 @@ async function enviarAlMensaje(message, payload, { citar = false } = {}) {
  * La interacción que espera duendeCommand.hablar, armada desde un mensaje de texto. `estado.respondido` se pone a
  * true en cuanto sale algo por el canal, para saber si hay que mandar el aviso de respaldo.
  */
-function interaccionDeMensaje(message, { effectiveText, imageAttachments, estado }) {
+function interaccionDeMensaje(message, { effectiveText, imageAttachments, cita, estado }) {
     // Detectar si el mensaje es en un canal de texto de servidor
     const isGuild = !!message.guild && !!message.member && !!message.guild.id;
     const enviar = async (payload, citar) => {
@@ -183,6 +164,7 @@ function interaccionDeMensaje(message, { effectiveText, imageAttachments, estado
             },
         },
         imageAttachments,
+        cita: cita || null,
         user: message.author,
         channel: message.channel,
         guild: isGuild ? message.guild : undefined,
@@ -220,14 +202,24 @@ async function atenderComoDuende(client, message, textoEscrito, imageAttachments
         if (!debeContestar(client, message, userText)) return;
         if (isLowEffortMessage(userText)) return reaccionarBajoEsfuerzo(message);
 
-        const imageAttachments = await descargarImagenes(imageAttachmentsRaw);
-        const effectiveText = userText || (imageAttachments.length ? "(el usuario ha compartido una imagen sin texto)" : "");
+        const imageAttachments = await descargarImagenes(imageAttachmentsRaw, MAX_IMAGENES);
+        const cita = await leerCita(message, {
+            botId: client.user?.id,
+            imagenesMax: MAX_IMAGENES - imageAttachments.length,
+        });
+        const imagenesIA = [...imageAttachments, ...(cita?.imagenes || []).map((img) => ({ ...img, deCita: true }))];
+        const effectiveText = userText || (imagenesIA.length ? "(el usuario ha compartido una imagen sin texto)" : "");
 
         // Sin await a propósito (no hace falta esperar al "escribiendo..."), pero con catch:
         // si falta el permiso, antes acababa como unhandledRejection.
         message.channel.sendTyping().catch((e) => msgLog.warn(`sendTyping falló en ${message.channelId}: ${e.message}`));
         const estado = { respondido: false };
-        const fakeInteraction = interaccionDeMensaje(message, { effectiveText, imageAttachments, estado });
+        const fakeInteraction = interaccionDeMensaje(message, {
+            effectiveText,
+            imageAttachments: imagenesIA,
+            cita,
+            estado,
+        });
         fakeInteraction.dirigido = leHablan(client, message, userText);
         fakeInteraction.callar = () => {
             estado.callado = true;

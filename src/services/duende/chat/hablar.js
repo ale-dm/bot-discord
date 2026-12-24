@@ -41,6 +41,7 @@ async function montarPartes(interaction, { channelId, userName, userInput, histo
         : "Personalidad activa: default";
     const contextParts = historialParaPrompt(channelId, historyLimit, nombrePorUsername);
     const instruccionesFinal = instruccionesDelTurno(instrucciones, channelId, userInput);
+    const cita = interaction.cita || null;
 
     return construirPartes({
         lineaPersonalidadActiva,
@@ -48,6 +49,7 @@ async function montarPartes(interaction, { channelId, userName, userInput, histo
         lineaPerfiles,
         lineaEquivalencias,
         lineaUsuarioActual,
+        cita,
         contextParts,
         imageAttachments,
     });
