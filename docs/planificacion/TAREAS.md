@@ -1312,3 +1312,18 @@ Issue #933. Con un canal de voz de pruebas y dos cuentas (una con nivel 20 y otr
 - [ ] Respeta el horario de silencio y los roles del sonido; dos salidas seguidas de la misma persona no repiten el sonido
       hasta que pasan 5 minutos. Si se borra el sonido en `/paneladmin` → 🔊 Sonidos, la persona se queda sin salida (no
       suena ni apunta a un sonido inexistente).
+
+## T-78 Probar en Discord 🕘 Historial en ⚙️ Opciones (#758)
+
+- [ ] En `/sonidos` → ⚙️ Opciones aparece **🕘 Historial** en la sección «Tuyo»; al pulsarlo se abre en el mismo mensaje
+      privado V2 azul (solo lo ve quien pulsa) con los últimos sonidos lanzados por personas en ese servidor, del más
+      reciente al más antiguo, y «↩️ Volver» regresa al menú.
+- [ ] Cada línea dice el nombre, quién lo puso y cuándo con una marca de tiempo relativa; los sonidos del servidor y los de
+      MyInstants tienen botón para relanzarlos, y «🗣️ Decir» o una vista previa de YouTube salen sin botón. Con más de 10
+      lanzamientos solo se ven los 10 últimos, y lo de otro servidor no aparece.
+- [ ] Pulsar el botón de un sonido del servidor lo relanza desde la pantalla privada con las mismas reglas que al pulsarlo
+      (rol, horario de silencio, «Sonando ahora» y XP); si se borra el sonido y se vuelve a pulsar, avisa de que ya no
+      existe. Con un sonido de MyInstants respeta roles de fuera y su caché. Dos pulsaciones seguidas funcionan y el
+      historial se reinicia al reiniciar el bot.
+- [ ] Un nombre con `*` o una mención se ve escapado y sin mención (tampoco la de quien lo puso); el mensaje cumple los
+      límites de Components V2 (filas de 5 botones, menos de 40 componentes y 4.000 caracteres).

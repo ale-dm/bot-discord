@@ -125,6 +125,7 @@ function pantallaMenu(guildId, { vista = VISTA_POR_DEFECTO, aviso = "" } = {}, d
             boton("snd_op_salida", "🚪 Mi salida"),
             boton("snd_op_fav", "⭐ Favoritos"),
             boton("snd_op_buscar", "🔍 Buscar sonido"),
+            boton("snd_op_hist", "🕘 Historial"),
         ),
         fila(boton("snd_op_oir", "👂 Escuchar"), boton("snd_op_top", "🏆 Más usados")),
         separador(),

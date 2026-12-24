@@ -232,7 +232,7 @@ function decirFallo(interaction, contenido) {
     }
 }
 
-async function pulsar(interaction, archivo, deps = {}) {
+async function pulsar(interaction, archivo, deps = {}, opciones = {}) {
     const motivo = directo.motivoNoPuede(interaction.guildId, interaction.member, { admin: esAdmin(interaction) });
     if (motivo) return interaction.reply(efimero(`🔒 ${motivo}`));
     const clave = `${interaction.guildId}|${archivo}`;
@@ -244,7 +244,7 @@ async function pulsar(interaction, archivo, deps = {}) {
     };
     try {
         await interaction.deferUpdate();
-        const nombre = etiquetaDe(interaction);
+        const nombre = opciones.nombre ?? etiquetaDe(interaction);
         let dejaDeSonar = null;
         const canal = interaction.member?.voice?.channel ?? null;
         const r = await directo.soltar(
