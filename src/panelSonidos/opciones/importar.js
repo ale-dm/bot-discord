@@ -16,6 +16,7 @@ const { createLogger } = require("../../core/logger");
 const directo = require("../../systems/sonidos/directo");
 const importar = require("../../systems/sonidos/importar");
 const sonando = require("../../systems/sonidos/sonando");
+const { registrarEspera } = require("../../systems/sonidos/latencia");
 const sonidos = require("../../systems/sonidos");
 const ventajas = require("../../systems/ventajas");
 const { COLOR_AZUL, PANEL_ANTIGUO } = require("../constantes");
@@ -118,7 +119,8 @@ async function soltar(interaction, p, deps = {}) {
         { clave, datos: p.datos },
         {
             ...deps,
-            alEmpezar: () => {
+            alEmpezar: (info) => {
+                registrarEspera(interaction, info);
                 dejaDeSonar = (deps.sonando || sonando).anunciar({
                     guildId: interaction.guildId,
                     sonidoId: clave,

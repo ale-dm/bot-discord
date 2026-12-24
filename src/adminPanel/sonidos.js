@@ -18,6 +18,7 @@ const { createLogger } = require("../core/logger");
 const { paginaDeLista, filaPaginas } = require("../paneles/menuPaginado");
 const guildSettings = require("../systems/guildSettings");
 const eventos = require("../systems/sonidos/eventos");
+const { registrarEspera } = require("../systems/sonidos/latencia");
 const ajustesAdmin = require("./sonidosAjustes");
 const { handlePropuestasButton, handlePropuestasSelect } = require("./sonidosPropuestas");
 const propuestas = require("../systems/sonidos/propuestas");
@@ -297,7 +298,10 @@ async function probar(interaction, sonido) {
     const avisar = (content) => interaction.followUp(efimero(content)).catch((e) => log.warn(`No pude avisar del sonido: ${e.message}`));
     sonidos
         .reproducir(interaction.guildId, canal, sonido, {
-            alEmpezar: () => avisar(`🔊 Sonando **${sonido.nombre}** en ${donde}.`),
+            alEmpezar: (info) => {
+                registrarEspera(interaction, info);
+                avisar(`🔊 Sonando **${sonido.nombre}** en ${donde}.`);
+            },
         })
         .then((r) => {
             if (!r.ok) return avisar(`❌ ${r.motivo}`);

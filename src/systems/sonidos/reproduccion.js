@@ -146,12 +146,13 @@ function sumar(guildId, { canal, presente, sonidoId, ruta, volumen }, deps = {})
     const id = String(guildId);
     const nueva = !abiertas.has(id);
     const sesion = abiertas.get(id) || crearSesion(id, canal, presente, deps);
+    const entroAlCanal = nueva && Boolean(sesion.temporal);
     return new Promise((resolve) => {
         const voz = { sonidoId, volumen, resolve, oida: false };
         voz.sonando = () => {
             if (voz.oida) return;
             voz.oida = true;
-            deps.alEmpezar?.();
+            deps.alEmpezar?.({ entroAlCanal });
         };
         voz.acabada = (error) => {
             if (error) log.warn(`No se pudo reproducir ${ruta}: ${error.message}`);

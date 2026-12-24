@@ -8,6 +8,9 @@ services:
     env_file:
       - ../.env
     restart: unless-stopped
+    # Mismo tope que en producción (#881).
+    mem_limit: 1g
+    memswap_limit: 1g
     volumes:
       - ../data:/app/data
       - ../logs:/app/logs
