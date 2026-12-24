@@ -78,6 +78,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-79](#t-79-probar-en-discord--efecto-del-siguiente-sonido-en--opciones-761-656) | Probar en Discord 🎚️ Efecto del siguiente sonido en ⚙️ Opciones (#761, #656) | 🟡 Media |
 | [T-80](#t-80-probar-en-discord--modo-caos-en-sonidos-754) | Probar en Discord 🎲 Modo caos en /sonidos (#754) | 🟡 Media |
 | [T-81](#t-81-probar-en-discord--que-venga-el-bot-en--opciones-653) | Probar en Discord 🤖 Que venga el bot en ⚙️ Opciones (#653) | 🟡 Media |
+| [T-82](#t-82-probar-en-discord-el-duende-cita-el-mensaje-671) | Probar en Discord el Duende cita el mensaje (#671) | 🟡 Media |
 
 ---
 
@@ -1373,3 +1374,14 @@ Issue #933. Con un canal de voz de pruebas y dos cuentas (una con nivel 20 y otr
       sigue en pie.
 - [ ] Cinco minutos antes de caducar avisa en el canal de texto donde se pulsó (o donde está el panel) con el botón **+2 h**;
       el límite de Components V2 y el aspecto en móvil y escritorio siguen bien.
+
+## T-82 Probar en Discord el Duende cita el mensaje (#671)
+
+- [ ] En el chat de texto del Duende, mencionarle o llamarle por su nombre: su respuesta sale como respuesta de Discord
+      al mensaje que lo provocó, sin volver a notificar a quien escribió.
+- [ ] Si la respuesta trae una mención a una persona conocida, sigue sonando como antes; si se parte en dos trozos, solo el
+      primero la cita y el resto sale suelto.
+- [ ] Preguntarle algo que genere propuestas (reto, apuesta o préstamo) o un GIF: la primera respuesta cita y las
+      propuestas/GIF salen sueltos.
+- [ ] Borrar el mensaje justo antes de que conteste (o probar con un mensaje ya no accesible): la respuesta sale suelta y
+      sin aviso de error.

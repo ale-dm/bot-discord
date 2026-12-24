@@ -116,6 +116,28 @@ async function descargarImagenes(imageAttachmentsRaw) {
     return imageAttachments;
 }
 
+const TIPOS_MENCION = ["users", "roles", "everyone"];
+
+/**
+ * Envía al canal del mensaje. Con `citar`, sale como respuesta a ese mensaje sin volver a notificar a su autor
+ * (`repliedUser: false`) pero conservando las menciones del texto. Si la cita falla (mensaje borrado), reenvía suelto.
+ */
+async function enviarAlMensaje(message, payload, { citar = false } = {}) {
+    if (!citar) return message.channel.send(payload);
+    const datos = typeof payload === "string" ? { content: payload } : { ...payload };
+    const conCita = {
+        ...datos,
+        allowedMentions: { parse: TIPOS_MENCION, ...(datos.allowedMentions || {}), repliedUser: false },
+        reply: { messageReference: message.id, failIfNotExists: false },
+    };
+    try {
+        return await message.channel.send(conCita);
+    } catch (e) {
+        msgLog.warn(`No se pudo responder citando el mensaje ${message.id}; se envía suelto: ${e.message}`);
+    }
+    return message.channel.send(payload);
+}
+
 /**
  * La interacción que espera duendeCommand.hablar, armada desde un mensaje de texto. `estado.respondido` se pone a
  * true en cuanto sale algo por el canal, para saber si hay que mandar el aviso de respaldo.
@@ -123,30 +145,33 @@ async function descargarImagenes(imageAttachmentsRaw) {
 function interaccionDeMensaje(message, { effectiveText, imageAttachments, estado }) {
     // Detectar si el mensaje es en un canal de texto de servidor
     const isGuild = !!message.guild && !!message.member && !!message.guild.id;
+    const enviar = async (payload, citar) => {
+        const enviado = await enviarAlMensaje(message, payload, { citar });
+        estado.respondido = true;
+        return enviado;
+    };
     return {
         id: message.id,
+        responderEnCanal: (payload) => enviar(payload, true),
         deferReply: async () => {},
         editReply: async (payload) => {
             const content = typeof payload === "string" ? payload : payload?.content;
             if (content === undefined || content === null) {
                 throw new Error("Contenido vacío en editReply");
             }
-            estado.respondido = true;
-            return message.channel.send(String(content));
+            return enviar(String(content), true);
         },
         followUp: async (payload) => {
             // Las propuestas del Duende (F-DU-03) llevan embed y botones; lo demás es solo texto.
             if (payload?.embeds || payload?.components) {
-                estado.respondido = true;
                 const { content, embeds, components, allowedMentions } = payload;
-                return message.channel.send({ ...(content ? { content } : {}), embeds, components, allowedMentions });
+                return enviar({ ...(content ? { content } : {}), embeds, components, allowedMentions }, false);
             }
             const content = typeof payload === "string" ? payload : payload?.content;
             if (content === undefined || content === null) {
                 throw new Error("Contenido vacío en followUp");
             }
-            estado.respondido = true;
-            return message.channel.send(String(content));
+            return enviar(String(content), false);
         },
         options: {
             getSubcommand: () => "talk",
@@ -211,7 +236,9 @@ async function atenderComoDuende(client, message, textoEscrito, imageAttachments
         await duendeCommand.hablar(client, fakeInteraction);
         if (estado.callado) return msgLog.info(`Duende se calla (nadie le hablaba y no pudo responder) · ${whoWhere(message)}`);
         if (!estado.respondido) {
-            await message.channel.send("⚠️ No he podido responder ahora mismo. Prueba otra vez en unos segundos.");
+            await enviarAlMensaje(message, "⚠️ No he podido responder ahora mismo. Prueba otra vez en unos segundos.", {
+                citar: true,
+            });
             msgLog.warn(`Duende no envió respuesta visible; fallback aplicado · ${whoWhere(message)}`);
         }
         msgLog.info(
@@ -221,7 +248,9 @@ async function atenderComoDuende(client, message, textoEscrito, imageAttachments
         msgLog.error(`Error respondiendo como Duende · ${whoWhere(message)}`, error);
         if (!leHablan(client, message, textoEscrito || "")) return;
         try {
-            await message.channel.send("Hubo un error al procesar tu solicitud. Intenta de nuevo más tarde.");
+            await enviarAlMensaje(message, "Hubo un error al procesar tu solicitud. Intenta de nuevo más tarde.", {
+                citar: true,
+            });
         } catch (e) {
             msgLog.debug(`Tampoco se pudo enviar el mensaje de error: ${e.message}`);
         }

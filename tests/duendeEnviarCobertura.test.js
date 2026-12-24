@@ -227,6 +227,16 @@ describe("enviarRespuestaTexto", () => {
         expect(i.followUp.mock.calls[0][0].content).toContain("No he podido enviar la respuesta principal");
     });
 
+    test("si el texto no sale y hay mensaje de origen, el aviso lo cita", async () => {
+        const i = interaccion({ responderEnCanal: jest.fn(async () => {}) });
+        i.editReply.mockRejectedValueOnce(new Error("Unknown Message"));
+        await enviar.enviarRespuestaTexto(i, { sendText: "corto", gifUrl: "https://gif/d.gif" });
+        expect(i.responderEnCanal).toHaveBeenCalledWith({
+            content: expect.stringContaining("No he podido enviar la respuesta principal"),
+        });
+        expect(i.followUp).not.toHaveBeenCalled();
+    });
+
     test("si tampoco sale el aviso, lo intenta en el canal y, si falla, no lanza", async () => {
         const i = interaccion();
         i.editReply.mockRejectedValueOnce(new Error("Unknown Message"));
@@ -307,6 +317,17 @@ describe("responderPorVoz", () => {
         const i = interaccion({ silentTextReply: true });
         await enviar.responderPorVoz(client, i, "hola", "Hola a todos");
         expect(i.channel.send).toHaveBeenCalledWith({ content: "🗣️ Hola a todos", allowedMentions: { parse: ["users"] } });
+    });
+
+    test("en voz silenciosa, si hay mensaje de origen, el respaldo por texto lo cita", async () => {
+        tryVoiceReply.mockResolvedValueOnce(false);
+        const i = interaccion({ silentTextReply: true, responderEnCanal: jest.fn(async () => {}) });
+        await enviar.responderPorVoz(client, i, "hola", "Hola a todos");
+        expect(i.responderEnCanal).toHaveBeenCalledWith({
+            content: "🗣️ Hola a todos",
+            allowedMentions: { parse: ["users"] },
+        });
+        expect(i.channel.send).not.toHaveBeenCalled();
     });
 
     test("en voz silenciosa, si la voz no sale y no hay canal, no pasa nada", async () => {

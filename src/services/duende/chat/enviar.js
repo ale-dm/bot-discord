@@ -132,11 +132,19 @@ async function enviarImagenes(interaction, imagenes) {
     }
 }
 
-// La respuesta principal no salió: se avisa con un followUp o, si tampoco, en el canal.
+// La respuesta principal no salió: se avisa citando el mensaje de origen (si lo hay), con un followUp o en el canal.
 async function avisarFalloEnvio(interaction) {
     const fallbackMsg = "⚠️ No he podido enviar la respuesta principal. Inténtalo de nuevo en unos segundos.";
     let avisado = false;
-    if (interaction.followUp && typeof interaction.followUp === "function") {
+    if (typeof interaction.responderEnCanal === "function") {
+        try {
+            await interaction.responderEnCanal({ content: fallbackMsg });
+            avisado = true;
+        } catch (e) {
+            log.debug(`aviso citando el mensaje falló: ${e.message}`);
+        }
+    }
+    if (!avisado && interaction.followUp && typeof interaction.followUp === "function") {
         try {
             await interaction.followUp({ content: fallbackMsg });
             avisado = true;
@@ -174,15 +182,22 @@ async function enviarRespuestaTexto(interaction, { sendText, gifUrl, propuestas,
     }
 }
 
+// Responde citando el mensaje de origen si la interacción viene de un mensaje del chat; en un slash, al canal.
+async function enviarAlCanal(interaction, payload) {
+    if (typeof interaction?.responderEnCanal === "function") return interaction.responderEnCanal(payload);
+    return interaction.channel.send(payload);
+}
+
 // Conversación por voz (/escuchar): no hay respuesta por texto, así que si la voz falla (TTS sin audio, sin
 // conexión al canal...) se manda por texto para que el Duende no se quede mudo.
 async function responderPorVoz(client, interaction, textoVoz, sendText) {
     try {
         const hablado = tryVoiceReply(client, interaction, textoVoz);
         if (interaction?.silentTextReply) {
-            if (!(await hablado) && interaction.channel?.send) {
+            const puedeEnviar = interaction.channel?.send || typeof interaction?.responderEnCanal === "function";
+            if (!(await hablado) && puedeEnviar) {
                 log.warn("No se pudo responder por voz: la respuesta va por texto");
-                await interaction.channel.send({ content: `🗣️ ${sendText}`, allowedMentions: { parse: ["users"] } });
+                await enviarAlCanal(interaction, { content: `🗣️ ${sendText}`, allowedMentions: { parse: ["users"] } });
             }
         } else void hablado;
     } catch (voiceErr) {

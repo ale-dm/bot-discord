@@ -77,6 +77,10 @@ El Duende lee todos los mensajes de texto (no los que empiezan por `/`) y decide
 ### Cómo responde
 
 - Respuestas cortas (1–2 frases), en el tono de la **personalidad** activa en el canal.
+- **Cita el mensaje**: cuando contesta a un mensaje del chat, la respuesta sale como respuesta de Discord a ese mensaje
+  (sin volver a notificar a quien escribió y manteniendo las menciones del texto). Los trozos largos, GIF, imágenes y
+  propuestas salen sueltos; solo se cita la primera respuesta. Los avisos de error y el respaldo por texto de la voz
+  también citan el mensaje si lo hay. Si el original ya no existe, se envía suelta.
 - **🕐 Tono según la hora o el canal** (F-DU-02; Config Global → Duende → 🕐 Tono, desactivado por defecto): encima de la
   personalidad, 🌙 **más borde de madrugada** (de 00:00 a 07:00 en hora de Madrid, configurable; puede pasar la
   medianoche) y 👔 **más formal en los canales elegidos** (sin tacos ni insultos, aunque mantenga la ironía). Si se dan

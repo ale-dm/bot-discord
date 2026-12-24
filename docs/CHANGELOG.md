@@ -2,6 +2,16 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-25 (💬 el Duende responde citando el mensaje, #671)
+
+- **💬 Cita el mensaje**: cuando el Duende contesta en el chat de texto, su respuesta sale como respuesta de Discord al
+  mensaje que la provocó, sin volver a notificar a su autor (`allowedMentions` con `repliedUser: false` y las menciones
+  de siempre). La respuesta principal, los avisos de error y el respaldo por texto de la voz citan; trozos largos, GIF,
+  imágenes y propuestas salen sueltos. Si el mensaje original ya no existe, se envía suelta sin error.
+- **📚 Documentación**: `docs/FUNCIONALIDADES.md` y la prueba manual T-82 en `docs/planificacion/TAREAS.md`.
+- Tests: `tests/mensajesCita.test.js` y `tests/duendeEnviarCobertura.test.js`. Sin migración. `npm run check` en verde:
+  338 suites y 4183 tests.
+
 ## 2026-12-24 (🤖 Que venga el bot en ⚙️ Opciones, #653)
 
 - **🤖 Que venga el bot**: en `/sonidos` → ⚙️ Opciones, en la sección «Sonido», el botón aparece solo si quien abre está en un
