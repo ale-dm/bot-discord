@@ -447,6 +447,10 @@ variables nuevas.
 La tabla `perfil_vitrina` se crea sola y empieza vacía; cada persona elige hasta 3 logros en su /perfil. No hay variables
 nuevas.
 
+### Sonido de salida (migración 113, 2026-12-24)
+
+La tabla `sonido_salida` se crea sola. No hay comandos ni variables nuevas.
+
 ### Límite de memoria de 1 GB sin swap (2026-12-24)
 
 El servicio del bot en `deploy/portainer-stack.yml` lleva `mem_limit: 1g` y `memswap_limit: 1g` (lo mismo en

@@ -2,6 +2,20 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-24 (🚪 sonido de salida del canal de voz, #854)
+
+- **🚪 Mi salida**: en `/sonidos` → ⚙️ Opciones cada persona elige (o quita) un sonido que suena cuando se va del canal de
+  voz en el que está el bot (por `/conectar` o guardia), también al cambiarse a otro canal; el bot no entra por esto y no
+  suena al silenciarse ni ensordecerse. Respeta el horario de silencio, los roles del sonido y un cooldown de 5 minutos por
+  persona, y no cuenta para «Más usados». Si se borra el sonido, deja de apuntar a él.
+- **📝 Nota**: Discord no distingue una salida voluntaria de una expulsión o caída de red en el evento de voz; suena en
+  cualquier salida del canal del bot.
+- **🧭 Pantalla en V2** (`src/panelSonidos/opciones/salida.js`): `snd_op_salida*`, reutiliza la pantalla de Mi entrada;
+  el menú de Opciones queda en 31 componentes con categorías y 29 sin ellas.
+- **📚 Documentación**: `docs/FUNCIONALIDADES.md`, migración 113 en `docs/DEPLOY.md` y la prueba manual T-77 en
+  `docs/planificacion/TAREAS.md`.
+- Tests: `tests/sonidoSalida.test.js` y `tests/panelSonidosOpcionesSalida.test.js`. Migración 113 (`sonido_salida`). `npm run check` en verde: 332 suites y 4126 tests.
+
 ## 2026-12-24 (🔍 buscar sonido en ⚙️ Opciones, #853)
 
 - **🔍 Buscar sonido**: en `/sonidos` → ⚙️ Opciones un botón abre un formulario de hasta 40 caracteres y enseña hasta 15
