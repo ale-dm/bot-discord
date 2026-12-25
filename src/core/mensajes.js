@@ -14,10 +14,19 @@ const msgLog = createLogger("Mensajes");
 
 const DUENDE_TEXT_REPLY_PROB = Math.max(0, Math.min(1, Number(process.env.DUENDE_TEXT_REPLY_PROB || 0.1)));
 // Ventana de conversación activa: tras hablarle (o que él hable), sube la probabilidad
-// de respuesta para que un intercambio no se corte solo por mala suerte del dado.
+// de respuesta para quien conversa, para que un intercambio no se corte solo por mala suerte del dado.
+// La ventana es por persona dentro del canal: lo que dice otra persona en el mismo canal no la abre ni la refresca.
 const DUENDE_ACTIVE_TEXT_REPLY_PROB = Math.max(0, Math.min(1, Number(process.env.DUENDE_ACTIVE_TEXT_REPLY_PROB ?? 0.3)));
 const DUENDE_ACTIVE_WINDOW_MS = Number(process.env.DUENDE_ACTIVE_WINDOW_MS || 3 * 60 * 1000);
-const duendeActiveChannels = new Map(); // channelId -> timestamp del último "enganche"
+const duendeActiveChannels = new Map(); // `${channelId}:${userId}` -> timestamp del último "enganche"
+
+/** Borra las ventanas caducadas. Al refrescar una clave se reinserta, así que el Map va en orden de tiempo. */
+function limpiarVentanasActivas(now) {
+    for (const [clave, ts] of duendeActiveChannels) {
+        if (now - ts < DUENDE_ACTIVE_WINDOW_MS) break;
+        duendeActiveChannels.delete(clave);
+    }
+}
 
 // Guardarraíl: si Discord (gateway resume, reconexión...) entrega el mismo mensaje dos veces,
 // procesarlo dos veces podría disparar dos veces una acción real (ej. dos peticiones de Seerr
@@ -71,7 +80,9 @@ function debeContestar(client, message, userText) {
     const isAddressed = leHablan(client, message, userText);
 
     const now = Date.now();
-    const lastActiveAt = duendeActiveChannels.get(message.channelId) || 0;
+    limpiarVentanasActivas(now);
+    const claveVentana = `${message.channelId}:${message.author.id}`;
+    const lastActiveAt = duendeActiveChannels.get(claveVentana) || 0;
     const withinActiveWindow = now - lastActiveAt < DUENDE_ACTIVE_WINDOW_MS;
     const effectiveProb = withinActiveWindow ? DUENDE_ACTIVE_TEXT_REPLY_PROB : DUENDE_TEXT_REPLY_PROB;
 
@@ -81,8 +92,9 @@ function debeContestar(client, message, userText) {
         );
         return false;
     }
-    // Seguimos "enganchados" a esta charla: refresca la ventana de conversación activa.
-    duendeActiveChannels.set(message.channelId, now);
+    // Seguimos "enganchados" a esta charla: refresca la ventana de conversación activa de esta persona.
+    duendeActiveChannels.delete(claveVentana);
+    duendeActiveChannels.set(claveVentana, now);
     return true;
 }
 
@@ -322,6 +334,8 @@ function registrarMensajes(client) {
 
 /** Cuántos ids de mensaje se recuerdan ahora (los de la ventana de 5 minutos). */
 const tamanoDedupe = () => recentlyProcessedMessageIds.size;
+/** Cuántas ventanas de conversación activa hay en memoria ahora (las caducadas se limpian al consultar). */
+const tamanoVentanasActivas = () => duendeActiveChannels.size;
 
 module.exports = {
     isDuplicateMessage,
@@ -329,5 +343,7 @@ module.exports = {
     registrarMensajes,
     textoConNotasDeVoz,
     tamanoDedupe,
+    tamanoVentanasActivas,
     MESSAGE_DEDUPE_WINDOW_MS,
+    DUENDE_ACTIVE_WINDOW_MS,
 };

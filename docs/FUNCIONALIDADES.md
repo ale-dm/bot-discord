@@ -62,9 +62,11 @@ El Duende lee todos los mensajes de texto (no los que empiezan por `/`) y decide
 | Situación | Probabilidad de respuesta |
 |---|---|
 | Le mencionan (`@El Duende`) o escriben "duende" en el mensaje | Siempre |
-| Conversación activa (le han hablado o ha hablado en los últimos 3 min en ese canal) | 30 % (`DUENDE_ACTIVE_TEXT_REPLY_PROB`) |
+| Conversación activa (esa persona le ha hablado o ha hablado en los últimos 3 min en ese canal) | 30 % (`DUENDE_ACTIVE_TEXT_REPLY_PROB`) |
 | Resto de mensajes | 10 % (`DUENDE_TEXT_REPLY_PROB`) |
 
+- **Conversación activa por persona**: la ventana de 3 min es de cada persona y canal; que una persona hable con él
+  no sube la probabilidad de las demás en ese canal. Las menciones y llamarle por su nombre siguen valiendo para todos.
 - **Mensajes de bajo esfuerzo** ("jajaja", "xd", "lol", un emoji suelto): en vez de gastar una llamada
   a la IA, solo reacciona con un emoji (😂 🤣 👀 💀 😏 🔥).
 - **Imágenes**: si el mensaje trae imágenes (hasta 2), las "ve" y puede comentarlas.
@@ -1450,7 +1452,7 @@ donde se guardan; por defecto, `data/sonidos`. Migraciones 037 (`sonidos`) y 060
 | `DUENDE_RECUERDOS_CADUCA_DIAS` | 7 | Días antes de que caduque una propuesta de recuerdo |
 | `DUENDE_ESPONTANEO_ENFRIAMIENTO_H` | 24 | Horas antes de dirigir otro mensaje espontáneo a la misma persona |
 | `DUENDE_TEXT_REPLY_PROB` | 0.1 | Probabilidad de responder sin que le hablen |
-| `DUENDE_ACTIVE_TEXT_REPLY_PROB` / `DUENDE_ACTIVE_WINDOW_MS` | 0.3 / 180000 | Conversación activa |
+| `DUENDE_ACTIVE_TEXT_REPLY_PROB` / `DUENDE_ACTIVE_WINDOW_MS` | 0.3 / 180000 | Conversación activa por persona en el canal |
 | `DUENDE_INTERVENE_PROB` | 0.5 | Probabilidad de meterse cuando hablan entre ellos |
 | `DUENDE_GIF_PROB` | 0.08 | Probabilidad de GIF |
 | `DUENDE_VOICE_REPLY_PROB` | 0.1 | Probabilidad de responder por voz |
