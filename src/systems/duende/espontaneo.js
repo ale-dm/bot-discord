@@ -8,6 +8,7 @@ const perfiles = require("./perfiles");
 const { buildPersonProfileText } = require("./personas");
 const { generarTextoFondo } = require("../../services/llm/fondoTexto");
 const { createLogger } = require("../../core/logger");
+const silencio = require("./silencio");
 
 const log = createLogger("Duende").child("Espontaneo");
 
@@ -104,6 +105,7 @@ async function revisarGuild(client, guild) {
 
     const channel = await guild.channels.fetch(d.espontaneo_channel_id).catch(() => null);
     if (!channel || !channel.isTextBased()) return;
+    if (silencio.estaSilenciado(channel.id)) return;
     if (!(await canalEnCalma(channel))) return;
 
     const excluir = enEspera(guild.id);
@@ -114,6 +116,7 @@ async function revisarGuild(client, guild) {
 
     try {
         const texto = await generarMensaje(channel.id, gancho);
+        if (silencio.estaSilenciado(channel.id)) return;
         const mencion = gancho.discordId ? `<@${gancho.discordId}> ` : "";
         await channel.send({ content: `${mencion}${texto}`, allowedMentions: { parse: ["users"] } });
         if (gancho.discordId) marcarDirigido(guild.id, gancho.discordId);

@@ -14,7 +14,7 @@ const SECCIONES = {
         texto: [
             '**Hablar con el Duende**: escribe "duende" o menciónale y responde siempre. A veces se mete solo en la conversación, ve las imágenes que mandas y puede responder por voz si estás en un canal de voz.',
             'Puede mirar datos reales: tu nivel, saldo, logros, precio de TTCL y, en los canales permitidos, Plex y Seerr ("¿qué ha visto Raúl esta semana?", "pídeme Dune").',
-            "`/duende` — un panel con 💬 Hablar, 🧠 Recuerdos (anotar, olvidar y ver lo que sabe de ti; los admins, de cualquiera) y 🎭 Personalidad del canal.",
+            "`/duende` — un panel con 💬 Hablar, 🧠 Recuerdos (anotar, olvidar y ver lo que sabe de ti; los admins, de cualquiera) y 🎭 Personalidad del canal. Con `silencio:callar [minutos]` lo calla en el canal (y `silencio:levantar` lo despierta).",
             "`/ia prompt [agente] [generar_imagen]` — asistentes especializados (técnico, creativo, profesor, coach…).",
             "`/imagen descripcion [imagen1..5] [estilo]` — genera o edita imágenes (con 🔁 Otra versión; el Duende también dibuja si se lo pides en el chat). `/imagenes` lista las tuyas.",
             "`/resumen [mensajes]` — el Duende te resume lo que se ha hablado en el canal.",
