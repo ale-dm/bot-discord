@@ -12,10 +12,11 @@ El usuario prueba en Discord; tú le das los pasos y apuntas. No entres en Disco
 - Con tema o `T-NN`, esa. Sin nada: primero las que nombre `docs/SIGUIENTES_PASOS.md`, luego las 🔴 y después las 🟡.
 - Prueba solo lo desplegado: `docker exec duende-bot node -p "require('./package.json').version"`. Lo que aún no esté en producción, dilo y déjalo.
 - Si una prueba pide algo que ya no existe, compruébalo en el código y propón quitarla.
+- **Limpiar antes**: si pide limpiar, o si no ha elegido tema y quedan más de cien casillas (`grep -c '^- \[ \]'`), ofrece quitar las que sobran. Propón en una tabla, por `T-NN`, cuáles y por qué: ya no existe, lo cubre un test o ya se usa en producción sin errores (compruébalo en los registros). No quites nada hasta que diga cuáles.
 
 ## 2. Dar una tanda
 
-Cinco pruebas numeradas, agrupadas por pantalla para no ir y volver. Cada una en dos líneas: qué hacer y qué tiene que pasar. Junta casillas que se prueban con el mismo gesto. Marca las que necesitan otra persona, otra cuenta o esperar. Termina con: «Contesta, por ejemplo: 1 bien, 2 falla y qué has visto, 3 paso».
+Cinco pruebas numeradas, agrupadas por pantalla para no ir y volver. Cada una es un gesto y un resultado, y dice **dónde** (el comando y los botones, con su nombre exacto), **con qué** (un caso real y concreto: qué sonido, qué película, qué importe) y **qué tiene que pasar**. Junta casillas que se prueban con el mismo gesto. Marca las que necesitan otra persona, otra cuenta o esperar. Termina con: «Contesta, por ejemplo: 1 bien, 2 falla y qué has visto, 3 paso».
 
 ## 3. Con cada respuesta
 

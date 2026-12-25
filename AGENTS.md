@@ -30,8 +30,9 @@ Viven en `.claude/skills/` y las leen Claude Code y OpenCode. Quien hace el trab
 | Tema | Skill |
 |---|---|
 | Encargar una tarea de principio a fin (solo Claude) | `tarea` |
+| Varias issues seguidas, sin sacar versión (solo Claude) | `paquete` |
 | Investigar un fallo del bot en producción (solo Claude) | `fallo` |
-| Apuntar una idea como issue (solo Claude) | `idea` |
+| Apuntar una idea como issue o buscar ideas nuevas (solo Claude) | `idea` |
 | Pruebas manuales pendientes en Discord (solo Claude) | `probar` |
 | Sonidos, voz, `/conectar`, guardia, TTS, escuchar | `voz-sonidos` |
 | Duende, chat, IA, personalidad, recuerdos, imágenes, `/trabajar` | `duende-ia` |
