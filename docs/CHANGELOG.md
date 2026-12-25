@@ -2,6 +2,22 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-25 (🗣️ el cupo personal del Duende solo cuenta las respuestas pedidas, #661)
+
+- **🗣️ Respuestas no pedidas**: lo que El Duende contesta por su cuenta (sin mención de Discord ni «duende» en el texto,
+  incluida la ventana de conversación activa) ya no gasta el cupo diario personal (`DUENDE_DAILY_LIMIT_USER`) ni lo
+  bloquea cuando está agotado; nunca muestra el aviso de «has gastado tus respuestas». El cupo global
+  (`DUENDE_DAILY_LIMIT`) se sigue comprobando y descontando; si falla la IA o se alcanza el global sin que le hablaran,
+  sigue callándose.
+- **💬 Pedidas**: con mención, nombre o comando (`/duende`, `/resumen`, voz, panel) se comprueba y descuenta el cupo
+  personal igual que antes. Las imágenes desde el chat mantienen su cuota y cooldown propios (no se relajan), y no hay
+  otros contadores personales de respuestas visibles en paneles ni estadísticas. Sin cooldowns nuevos: la probabilidad y
+  la ventana de #662 no cambian.
+- **📚 Documentación**: `docs/FUNCIONALIDADES.md`, `docs/planificacion/TAREAS.md` (T-87) y `docs/CHANGELOG.md`.
+- Tests: `tests/duendeCupoNoPedida.test.js` (sin mención/ni nombre no gasta el personal y sí el global; con nombre o
+  mención se descuenta y limita; global agotado sin mención se calla; fallo de IA en respuesta no pedida devuelve solo
+  el global). Sin migración. `npm run check` en verde: 343 suites y 4237 tests.
+
 ## 2026-12-25 (🗣️ la ventana de conversación activa del Duende es por persona, #662)
 
 - **🗣️ Ventana por persona y canal**: la ventana de conversación activa (3 min, `DUENDE_ACTIVE_WINDOW_MS`) se guarda por
