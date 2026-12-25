@@ -99,6 +99,15 @@ El Duende lee todos los mensajes de texto (no los que empiezan por `/`) y decide
   (sin volver a notificar a quien escribió y manteniendo las menciones a personas del texto). Los trozos largos, GIF,
   imágenes y propuestas salen sueltos; solo se cita la primera respuesta. Los avisos de error y el respaldo por texto de
   la voz también citan el mensaje si lo hay. Si el original ya no existe, se envía suelta.
+- **👎 Borrar una respuesta (#669)**: reaccionar con 👎 a una respuesta de chat del Duende la borra. Puede hacerlo
+  quien la provocó (también si la respuesta no era pedida) o un admin o alguien con **Gestionar mensajes**; a las demás
+  personas no les hace nada y no se les contesta. Solo se borran respuestas de chat del Duende (nunca paneles, avisos ni
+  mensajes de otras funciones): si la respuesta salió en varios mensajes (trozos, GIF, imágenes, respaldo) se borran
+  todos juntos; las propuestas con botones no. La respuesta borrada se quita del historial de contexto (el cupo ya gastado
+  no se devuelve). Los mensajes espontáneos no tienen dueño: solo los borra un admin o alguien con Gestionar mensajes. El
+  registro de quién provocó cada respuesta es en memoria, con tope de 1.000 respuestas y caducidad de 24 h: tras
+  reiniciar el bot las respuestas antiguas ya no se borran así. Quitar el 👎 no hace nada. Usa el intent de reacciones y
+  los partials que ya estaban activos, sin permisos ni cambios en el portal de Discord.
 - **No notifica roles ni a todos**: las respuestas que escribe la IA (chat, trozos, GIF, avisos y respaldo por texto de
   la voz, `/trabajar`, mensajes espontáneos) solo pueden mencionar a **personas**: `@everyone`, `@here` y las menciones
   a roles se ven en el texto pero no notifican. `/resumen`, el resumen de `/conversación`, los recuerdos automáticos y

@@ -17,13 +17,19 @@ function conMencionesSeguras(payload) {
     return { ...payload, allowedMentions: MENCIONES_DUENDE };
 }
 
+/** Apunta el id del mensaje enviado para poder borrar juntos todos los trozos de una respuesta (#669). */
+function anotarEnvio(recolector, mensaje) {
+    if (Array.isArray(recolector) && mensaje && typeof mensaje.id === "string" && mensaje.id) recolector.push(mensaje.id);
+    return mensaje;
+}
+
 // Helper to safely send text responses without exceeding Discord's 2000-char limit.
-async function safeEditReply(interaction, content) {
+async function safeEditReply(interaction, content, recolector = null) {
     try {
         const MAX = 2000;
         const text = typeof content === "string" ? content : String(content || "");
         if (text.length <= MAX) {
-            await interaction.editReply({ content: text, allowedMentions: MENCIONES_DUENDE });
+            anotarEnvio(recolector, await interaction.editReply({ content: text, allowedMentions: MENCIONES_DUENDE }));
             return true;
         }
         // Truncate and attempt to send; leave room for truncation notice
@@ -31,7 +37,7 @@ async function safeEditReply(interaction, content) {
         // Los followUp no heredan lo privado de la respuesta: si esta era privada, los trozos también.
         const flags = interaction.ephemeral ? MessageFlags.Ephemeral : undefined;
         try {
-            await interaction.editReply({ content: truncated, allowedMentions: MENCIONES_DUENDE });
+            anotarEnvio(recolector, await interaction.editReply({ content: truncated, allowedMentions: MENCIONES_DUENDE }));
             // If possible, follow up with remaining content in chunks (best-effort)
             if (interaction.followUp && typeof interaction.followUp === "function") {
                 let rest = text.slice(MAX - 50);
@@ -39,7 +45,7 @@ async function safeEditReply(interaction, content) {
                     const chunk = rest.slice(0, MAX - 20);
                     rest = rest.slice(MAX - 20);
                     try {
-                        await interaction.followUp({ content: chunk, flags, allowedMentions: MENCIONES_DUENDE });
+                        anotarEnvio(recolector, await interaction.followUp({ content: chunk, flags, allowedMentions: MENCIONES_DUENDE }));
                     } catch (e) {
                         break;
                     }
@@ -50,7 +56,7 @@ async function safeEditReply(interaction, content) {
             // If editReply fails, try simple followUp
             if (interaction.followUp && typeof interaction.followUp === "function") {
                 try {
-                    await interaction.followUp({ content: truncated, flags, allowedMentions: MENCIONES_DUENDE });
+                    anotarEnvio(recolector, await interaction.followUp({ content: truncated, flags, allowedMentions: MENCIONES_DUENDE }));
                     return true;
                 } catch (e2) {
                     log.debug(`followUp de respaldo también falló: ${e2.message}`);
@@ -97,11 +103,11 @@ function recortarParaDiscord(text) {
 }
 
 // El GIF va en un mensaje aparte: primero como followUp y, si no se puede, directamente al canal.
-async function enviarGif(interaction, gifUrl) {
+async function enviarGif(interaction, gifUrl, recolector = null) {
     let gifSent = false;
     if (interaction.followUp && typeof interaction.followUp === "function") {
         try {
-            await interaction.followUp({ content: gifUrl, allowedMentions: MENCIONES_DUENDE });
+            anotarEnvio(recolector, await interaction.followUp({ content: gifUrl, allowedMentions: MENCIONES_DUENDE }));
             gifSent = true;
         } catch (gifErr) {
             log.warn("No se pudo enviar GIF por followUp: " + (gifErr && gifErr.message ? gifErr.message : gifErr));
@@ -109,7 +115,7 @@ async function enviarGif(interaction, gifUrl) {
     }
     if (!gifSent && interaction.channel && typeof interaction.channel.send === "function") {
         try {
-            await interaction.channel.send({ content: gifUrl, allowedMentions: MENCIONES_DUENDE });
+            anotarEnvio(recolector, await interaction.channel.send({ content: gifUrl, allowedMentions: MENCIONES_DUENDE }));
         } catch (gifErr2) {
             log.warn("No se pudo enviar GIF por channel.send: " + (gifErr2 && gifErr2.message ? gifErr2.message : gifErr2));
         }
@@ -130,12 +136,18 @@ async function enviarPropuestas(interaction, propuestas) {
 }
 
 // Las imágenes que ha generado el Duende en este turno (#367), cada una en su mensaje con la misma privacidad que la respuesta.
-async function enviarImagenes(interaction, imagenes) {
+async function enviarImagenes(interaction, imagenes, recolector = null) {
     const flags = interaction.ephemeral ? MessageFlags.Ephemeral : undefined;
     for (const [i, img] of imagenes.entries()) {
         const ext = (img.mimeType || "image/png").split("/")[1]?.replace("jpeg", "jpg") || "png";
         try {
-            await interaction.followUp({ files: [new AttachmentBuilder(img.buffer, { name: `imagen_duende_${i + 1}.${ext}` })], flags });
+            anotarEnvio(
+                recolector,
+                await interaction.followUp({
+                    files: [new AttachmentBuilder(img.buffer, { name: `imagen_duende_${i + 1}.${ext}` })],
+                    flags,
+                }),
+            );
         } catch (e) {
             log.warn(`No se pudo enviar la imagen del Duende: ${e.message}`);
         }
@@ -143,13 +155,13 @@ async function enviarImagenes(interaction, imagenes) {
 }
 
 // La respuesta principal no salió: se avisa citando el mensaje de origen (si lo hay), con un followUp o en el canal.
-async function avisarFalloEnvio(interaction) {
+async function avisarFalloEnvio(interaction, recolector = null) {
     const fallbackMsg = "⚠️ No he podido enviar la respuesta principal. Inténtalo de nuevo en unos segundos.";
     const payload = { content: fallbackMsg, allowedMentions: MENCIONES_DUENDE };
     let avisado = false;
     if (typeof interaction.responderEnCanal === "function") {
         try {
-            await interaction.responderEnCanal(payload);
+            anotarEnvio(recolector, await interaction.responderEnCanal(payload));
             avisado = true;
         } catch (e) {
             log.debug(`aviso citando el mensaje falló: ${e.message}`);
@@ -157,7 +169,7 @@ async function avisarFalloEnvio(interaction) {
     }
     if (!avisado && interaction.followUp && typeof interaction.followUp === "function") {
         try {
-            await interaction.followUp(payload);
+            anotarEnvio(recolector, await interaction.followUp(payload));
             avisado = true;
         } catch (e) {
             log.debug(`followUp de aviso falló: ${e.message}`);
@@ -165,7 +177,7 @@ async function avisarFalloEnvio(interaction) {
     }
     if (!avisado && interaction.channel && typeof interaction.channel.send === "function") {
         try {
-            await interaction.channel.send(payload);
+            anotarEnvio(recolector, await interaction.channel.send(payload));
         } catch (e) {
             log.warn(`No se pudo enviar ni la respuesta ni el aviso de error en ${interaction.channel?.id}: ${e.message}`);
         }
@@ -173,43 +185,44 @@ async function avisarFalloEnvio(interaction) {
 }
 
 // Manda el texto (y el GIF y las propuestas). Por voz (/escuchar) no sale nada por aquí.
-async function enviarRespuestaTexto(interaction, { sendText, gifUrl, propuestas, imagenes }) {
+// Las propuestas son paneles con botones y no se apuntan en `recolector`: nunca se borran con 👎.
+async function enviarRespuestaTexto(interaction, { sendText, gifUrl, propuestas, imagenes, recolector = null }) {
     try {
         let sentOk = false;
         if (!interaction?.silentTextReply) {
-            sentOk = await safeEditReply(interaction, sendText);
+            sentOk = await safeEditReply(interaction, sendText, recolector);
         } else {
             sentOk = true;
         }
 
-        if (!interaction?.silentTextReply && sentOk && gifUrl) await enviarGif(interaction, gifUrl);
+        if (!interaction?.silentTextReply && sentOk && gifUrl) await enviarGif(interaction, gifUrl, recolector);
 
         if (sentOk && propuestas?.length) await enviarPropuestas(interaction, propuestas);
-        if (sentOk && imagenes?.length) await enviarImagenes(interaction, imagenes);
+        if (sentOk && imagenes?.length) await enviarImagenes(interaction, imagenes, recolector);
 
-        if (!interaction?.silentTextReply && !sentOk) await avisarFalloEnvio(interaction);
+        if (!interaction?.silentTextReply && !sentOk) await avisarFalloEnvio(interaction, recolector);
     } catch (sendErr) {
         log.error("Error enviando respuesta por texto:", sendErr);
     }
 }
 
 // Responde citando el mensaje de origen si la interacción viene de un mensaje del chat; en un slash, al canal.
-async function enviarAlCanal(interaction, payload) {
+async function enviarAlCanal(interaction, payload, recolector = null) {
     const seguro = conMencionesSeguras(payload);
-    if (typeof interaction?.responderEnCanal === "function") return interaction.responderEnCanal(seguro);
-    return interaction.channel.send(seguro);
+    if (typeof interaction?.responderEnCanal === "function") return anotarEnvio(recolector, await interaction.responderEnCanal(seguro));
+    return anotarEnvio(recolector, await interaction.channel.send(seguro));
 }
 
 // Conversación por voz (/escuchar): no hay respuesta por texto, así que si la voz falla (TTS sin audio, sin
 // conexión al canal...) se manda por texto para que el Duende no se quede mudo.
-async function responderPorVoz(client, interaction, textoVoz, sendText) {
+async function responderPorVoz(client, interaction, textoVoz, sendText, recolector = null) {
     try {
         const hablado = tryVoiceReply(client, interaction, textoVoz);
         if (interaction?.silentTextReply) {
             const puedeEnviar = interaction.channel?.send || typeof interaction?.responderEnCanal === "function";
             if (!(await hablado) && puedeEnviar) {
                 log.warn("No se pudo responder por voz: la respuesta va por texto");
-                await enviarAlCanal(interaction, { content: `🗣️ ${sendText}`, allowedMentions: { parse: ["users"] } });
+                await enviarAlCanal(interaction, { content: `🗣️ ${sendText}`, allowedMentions: { parse: ["users"] } }, recolector);
             }
         } else void hablado;
     } catch (voiceErr) {

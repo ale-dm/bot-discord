@@ -10,6 +10,7 @@ const { generarTextoFondo } = require("../../services/llm/fondoTexto");
 const { createLogger } = require("../../core/logger");
 const silencio = require("./silencio");
 const probabilidadCanal = require("./probabilidadCanal");
+const { registrarRespuesta } = require("./respuestas");
 
 const log = createLogger("Duende").child("Espontaneo");
 
@@ -121,7 +122,9 @@ async function revisarGuild(client, guild) {
         const texto = await generarMensaje(channel.id, gancho);
         if (silencio.estaSilenciado(channel.id)) return;
         const mencion = gancho.discordId ? `<@${gancho.discordId}> ` : "";
-        await channel.send({ content: `${mencion}${texto}`, allowedMentions: { parse: ["users"] } });
+        const enviado = await channel.send({ content: `${mencion}${texto}`, allowedMentions: { parse: ["users"] } });
+        // Espontáneo: nadie lo provocó, así que con 👎 solo lo puede borrar un admin (#669).
+        registrarRespuesta({ mensajes: [enviado], canalId: channel.id, guildId: guild.id, duenoId: null });
         if (gancho.discordId) marcarDirigido(guild.id, gancho.discordId);
         log.info(`Mensaje espontáneo en ${guild.name} (${channel.name}) dirigido a ${gancho.discordId || "?"}`);
     } catch (e) {

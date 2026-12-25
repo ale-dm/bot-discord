@@ -66,6 +66,17 @@ function guardarDiferido() {
     temporizador.unref?.();
 }
 
+/** Quita una entrada concreta del historial de un canal (p. ej. una respuesta borrada con 👎) y lo guarda en diferido. */
+function quitarEntrada(channelId, entrada) {
+    const historial = conversationHistory[channelId];
+    if (!Array.isArray(historial)) return false;
+    const indice = historial.indexOf(entrada);
+    if (indice === -1) return false;
+    historial.splice(indice, 1);
+    guardarDiferido();
+    return true;
+}
+
 /** Escribe ya lo que esté pendiente (al apagar el bot, antes de salir). */
 function vaciarPendiente() {
     if (temporizador) {
@@ -93,4 +104,4 @@ setInterval(cleanOldHistories, 60 * 60 * 1000).unref();
 
 // conversationHistory se modifica en el sitio (nunca se reasigna), así que quien lo importa ve
 // siempre el estado actual.
-module.exports = { conversationHistory, saveHistory, guardarDiferido, vaciarPendiente, ESPERA_GUARDADO_MS };
+module.exports = { conversationHistory, saveHistory, guardarDiferido, quitarEntrada, vaciarPendiente, ESPERA_GUARDADO_MS };

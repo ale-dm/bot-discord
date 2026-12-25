@@ -86,6 +86,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-87](#t-87-probar-en-discord-el-cupo-personal-de-respuestas-del-duende-661) | Probar en Discord el cupo personal de respuestas del Duende (#661) | 🟡 Media |
 | [T-88](#t-88-probar-en-discord-callar-al-duende-en-un-canal-668) | Probar en Discord callar al Duende en un canal (#668) | 🟡 Media |
 | [T-89](#t-89-probar-en-discord-la-probabilidad-del-duende-por-canal-670) | Probar en Discord la probabilidad del Duende por canal (#670) | 🟡 Media |
+| [T-90](#t-90-probar-en-discord-borrar-una-respuesta-del-duende-con--669) | Probar en Discord borrar una respuesta del Duende con 👎 (#669) | 🟡 Media |
 
 ---
 
@@ -1494,3 +1495,21 @@ Issue #933. Con un canal de voz de pruebas y dos cuentas (una con nivel 20 y otr
       lo hace hablar allí; con el canal permitido al 0 %, tampoco contesta sin que le hablen.
 - [ ] Intentar abrir o enviar el formulario sin ser admin: responde «No tienes permisos.» y no cambia nada. Con muchos
       canales ajustados, la pantalla se ve bien sin pasar de los límites de Discord.
+
+## T-90 Probar en Discord borrar una respuesta del Duende con 👎 (#669)
+
+- [ ] En un canal de texto del Duende, pedirle una respuesta (con mención o llamándole por su nombre) y reaccionar con 👎
+      desde la cuenta que provocó el mensaje: la respuesta desaparece y en el siguiente turno ya no se usa en el historial
+      de contexto (el cupo ya gastado no se devuelve). Repetir con una respuesta no pedida a un mensaje (por probabilidad
+      o ventana activa): su autor también la puede borrar.
+- [ ] Reaccionar con 👎 a una respuesta ajena desde una cuenta normal sin permisos: no se borra ni aparece ningún aviso
+      ni respuesta en el canal. Con una cuenta admin o con el permiso Gestionar mensajes sí se borra.
+- [ ] Reaccionar con 👎 a una respuesta partida en varios mensajes o con GIF/imágenes: se borran todos sus mensajes
+      juntos. Reaccionar a una propuesta con botones (✅/❌) no borra el panel. Con otras reacciones (👍, ❤️) o al quitar
+      el 👎 no pasa nada.
+- [ ] Reaccionar con 👎 dos veces o desde dos cuentas con permiso a la vez sobre la misma respuesta: se borra una sola
+      vez y no da error. Repetir sobre un mensaje ya borrado a mano o con el bot sin permiso para borrar en el canal: no
+      da error y no contesta.
+- [ ] Esperar o forzar un mensaje espontáneo del Duende: desde una cuenta normal no se borra con 👎; desde admin sí.
+      Tras reiniciar el bot, una respuesta antigua ya no se borra con 👎 (el registro es en memoria, 24 h y 1.000
+      respuestas como tope).
