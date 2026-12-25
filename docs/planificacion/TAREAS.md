@@ -83,6 +83,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-84](#t-84-probar-en-discord-el-duende-pone-sonidos-del-panel-673) | Probar en Discord el Duende pone sonidos del panel (#673) | 🟡 Media |
 | [T-85](#t-85-probar-en-discord-el-duende-entra-y-sale-del-canal-de-voz-674) | Probar en Discord el Duende entra y sale del canal de voz (#674) | 🟡 Media |
 | [T-86](#t-86-probar-en-discord-las-respuestas-del-duende-no-notifican-roles-ni-everyone) | Probar en Discord las respuestas del Duende no notifican roles ni @everyone | 🟡 Media |
+| [T-87](#t-87-probar-en-discord-el-cupo-personal-de-respuestas-del-duende-661) | Probar en Discord el cupo personal de respuestas del Duende (#661) | 🟡 Media |
 
 ---
 
@@ -1450,3 +1451,14 @@ Issue #933. Con un canal de voz de pruebas y dos cuentas (una con nivel 20 y otr
 - [ ] `/resumen`, el resumen al terminar `/conversación` y las propuestas del Duende siguen saliendo sin notificar
       menciones (ni de personas ni de roles); en `/resumen` el texto de `@everyone` o de un rol aparece como «todos»/
       «alguien».
+
+## T-87 Probar en Discord el cupo personal de respuestas del Duende (#661)
+
+- [ ] Con `DUENDE_DAILY_LIMIT_USER=1` y el cupo personal ya agotado, escribir en el canal del Duende sin mencionarle ni
+      decir su nombre hasta que conteste por su cuenta: responde igual y no sale el aviso de «Ya has gastado tus …
+      respuestas de hoy». Repetir varias veces: el cupo personal sigue agotado y el global baja.
+- [ ] En ese mismo estado, mencionarle o decir «duende»: aparece el aviso de cupo personal agotado y no contesta.
+- [ ] Con solo el cupo global agotado (`DUENDE_DAILY_LIMIT` bajo), hablar sin mencionarle ni decir su nombre: se calla
+      (no suelta ni el aviso personal ni el global). Mencionarle o decir «duende»: muestra el aviso del límite global.
+- [ ] Pedirle «dibújame…» sin que quede cupo de imágenes: sigue apareciendo el límite de imágenes (no se relaja por no
+      ser una respuesta pedida).
