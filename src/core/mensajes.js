@@ -97,15 +97,24 @@ async function reaccionarBajoEsfuerzo(message) {
     }
 }
 
-const TIPOS_MENCION = ["users", "roles", "everyone"];
+// Las salidas del Duende solo pueden mencionar a personas: nunca roles, @everyone ni @here.
+const TIPOS_MENCION = ["users"];
+
+/** Si el payload no trae ya un allowedMentions más estricto, le pone el del Duende (solo personas). */
+function conMencionesSeguras(payload) {
+    if (typeof payload === "string") return { content: payload, allowedMentions: { parse: TIPOS_MENCION } };
+    if (!payload || typeof payload !== "object" || payload.allowedMentions) return payload;
+    return { ...payload, allowedMentions: { parse: TIPOS_MENCION } };
+}
 
 /**
  * Envía al canal del mensaje. Con `citar`, sale como respuesta a ese mensaje sin volver a notificar a su autor
- * (`repliedUser: false`) pero conservando las menciones del texto. Si la cita falla (mensaje borrado), reenvía suelto.
+ * (`repliedUser: false`) y conservando las menciones a personas del texto (nunca roles ni everyone). Si la cita
+ * falla (mensaje borrado), reenvía suelto con el mismo límite de menciones.
  */
 async function enviarAlMensaje(message, payload, { citar = false } = {}) {
-    if (!citar) return message.channel.send(payload);
     const datos = typeof payload === "string" ? { content: payload } : { ...payload };
+    if (!citar) return message.channel.send(conMencionesSeguras(datos));
     const conCita = {
         ...datos,
         allowedMentions: { parse: TIPOS_MENCION, ...(datos.allowedMentions || {}), repliedUser: false },
@@ -116,7 +125,15 @@ async function enviarAlMensaje(message, payload, { citar = false } = {}) {
     } catch (e) {
         msgLog.warn(`No se pudo responder citando el mensaje ${message.id}; se envía suelto: ${e.message}`);
     }
-    return message.channel.send(payload);
+    return message.channel.send(conMencionesSeguras(datos));
+}
+
+/** El payload de un texto para `enviarAlMensaje`, conservando un allowedMentions más estricto si lo trae. */
+function payloadDeTexto(payload, content) {
+    if (payload && typeof payload === "object" && payload.allowedMentions) {
+        return { content: String(content), allowedMentions: payload.allowedMentions };
+    }
+    return String(content);
 }
 
 /**
@@ -140,7 +157,7 @@ function interaccionDeMensaje(message, { effectiveText, imageAttachments, cita, 
             if (content === undefined || content === null) {
                 throw new Error("Contenido vacío en editReply");
             }
-            return enviar(String(content), true);
+            return enviar(payloadDeTexto(payload, content), true);
         },
         followUp: async (payload) => {
             // Las propuestas del Duende (F-DU-03) llevan embed y botones; lo demás es solo texto.
@@ -152,7 +169,7 @@ function interaccionDeMensaje(message, { effectiveText, imageAttachments, cita, 
             if (content === undefined || content === null) {
                 throw new Error("Contenido vacío en followUp");
             }
-            return enviar(String(content), false);
+            return enviar(payloadDeTexto(payload, content), false);
         },
         options: {
             getSubcommand: () => "talk",

@@ -75,16 +75,28 @@ describe("resultado", () => {
         await trabajarCmd.run({}, i);
 
         expect(i.deferReply).toHaveBeenCalledWith();
-        expect(i.editReply).toHaveBeenCalledWith(
-            "Has currado de reponedor en el Mercadona.\n\n💰 Has ganado **40** 🪙.", // 20 base + 10 de nivel * 2
-        );
+        expect(i.editReply).toHaveBeenCalledWith({
+            content: "Has currado de reponedor en el Mercadona.\n\n💰 Has ganado **40** 🪙.", // 20 base + 10 de nivel * 2
+            allowedMentions: { parse: ["users"] },
+        });
         // Hay un impuesto de ingreso por defecto en cada servidor: se cobra en silencio (solo se ve en Movimientos).
         const impuesto = -db
             .prepare("SELECT COALESCE(SUM(cantidad), 0) AS n FROM historial WHERE userId = 'u-trab' AND tipo = 'impuesto'")
             .get().n;
         expect(impuesto).toBeGreaterThanOrEqual(0);
         expect(dinero.efectivo("u-trab")).toBe(antes + 40 - impuesto);
-        expect(i.editReply.mock.calls[0][0]).not.toMatch(/impuesto/i);
+        expect(i.editReply.mock.calls[0][0].content).not.toMatch(/impuesto/i);
+    });
+
+    test("un texto con @everyone y una mención de rol sale sin notificar roles ni everyone", async () => {
+        jest.spyOn(Math, "random").mockReturnValueOnce(0.99).mockReturnValueOnce(0);
+        mockRespuestas.push(texto("Te has currado todo @everyone <@&123>."));
+        const i = interaccion({ id: "u-menciones" });
+        await trabajarCmd.run({}, i);
+        expect(i.editReply).toHaveBeenCalledWith({
+            content: "Te has currado todo @everyone <@&123>.\n\n💰 Has ganado **20** 🪙.",
+            allowedMentions: { parse: ["users"] },
+        });
     });
 
     test("cantidades de cuatro cifras se escriben con separador de miles solo a partir de cinco", async () => {
@@ -93,7 +105,7 @@ describe("resultado", () => {
         mockRespuestas.push(texto("Un buen día."));
         const i = interaccion({ id: "u-rico" });
         await trabajarCmd.run({}, i);
-        expect(i.editReply.mock.calls[0][0]).toContain("**10.020** 🪙");
+        expect(i.editReply.mock.calls[0][0].content).toContain("**10.020** 🪙");
     });
 
     test("sin suerte: no se paga nada y el texto de Gemini va tal cual", async () => {
@@ -102,7 +114,10 @@ describe("resultado", () => {
         mockRespuestas.push(texto("Te han timado con unos billetes falsos."));
         const i = interaccion();
         await trabajarCmd.run({}, i);
-        expect(i.editReply).toHaveBeenCalledWith("Te han timado con unos billetes falsos.");
+        expect(i.editReply).toHaveBeenCalledWith({
+            content: "Te han timado con unos billetes falsos.",
+            allowedMentions: { parse: ["users"] },
+        });
         expect(dinero.efectivo("u-trab")).toBe(antes);
     });
 
@@ -111,7 +126,8 @@ describe("resultado", () => {
         mockRespuestas.push(new Error("Gemini caído"));
         const i = interaccion({ id: "u-caido" });
         await trabajarCmd.run({}, i);
-        expect(i.editReply.mock.calls[0][0]).toBe("Has trabajado y ganado 20 monedas.\n\n💰 Has ganado **20** 🪙.");
+        expect(i.editReply.mock.calls[0][0].content).toBe("Has trabajado y ganado 20 monedas.\n\n💰 Has ganado **20** 🪙.");
+        expect(i.editReply.mock.calls[0][0].allowedMentions).toEqual({ parse: ["users"] });
     });
 
     test("si Gemini falla y no hubo suerte, el texto de respaldo lo dice", async () => {
@@ -119,7 +135,10 @@ describe("resultado", () => {
         mockRespuestas.push(new Error("timeout"));
         const i = interaccion({ id: "u-caido-2" });
         await trabajarCmd.run({}, i);
-        expect(i.editReply).toHaveBeenCalledWith("Esta vez no has ganado nada.");
+        expect(i.editReply).toHaveBeenCalledWith({
+            content: "Esta vez no has ganado nada.",
+            allowedMentions: { parse: ["users"] },
+        });
     });
 
     test("sin nombre de usuario se usa el id en el registro y el texto no se rompe", async () => {
@@ -128,7 +147,10 @@ describe("resultado", () => {
         const i = interaccion({ id: "sin-nombre" });
         i.user.username = undefined;
         await trabajarCmd.run({}, i);
-        expect(i.editReply).toHaveBeenCalledWith("Nada hoy.");
+        expect(i.editReply).toHaveBeenCalledWith({
+            content: "Nada hoy.",
+            allowedMentions: { parse: ["users"] },
+        });
     });
 });
 
@@ -142,7 +164,10 @@ describe("cooldown", () => {
         const i = interaccion({ id: "u-cd" });
         await trabajarCmd.run({}, i);
         expect(i.editReply).toHaveBeenCalledWith(
-            expect.objectContaining({ content: "⏳ Todavía no puedes volver a trabajar. Espera 30 min más." }),
+            expect.objectContaining({
+                content: "⏳ Todavía no puedes volver a trabajar. Espera 30 min más.",
+                allowedMentions: { parse: ["users"] },
+            }),
         );
         expect(dinero.efectivo("u-cd")).toBe(antes);
     });
@@ -153,6 +178,6 @@ describe("cooldown", () => {
         await trabajarCmd.run({}, interaccion({ id: "u-a" }));
         const otra = interaccion({ id: "u-b" });
         await trabajarCmd.run({}, otra);
-        expect(otra.editReply.mock.calls[0][0]).toMatch(/^Dos\./);
+        expect(otra.editReply.mock.calls[0][0].content).toMatch(/^Dos\./);
     });
 });

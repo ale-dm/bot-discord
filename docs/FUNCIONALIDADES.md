@@ -78,9 +78,14 @@ El Duende lee todos los mensajes de texto (no los que empiezan por `/`) y decide
 
 - Respuestas cortas (1–2 frases), en el tono de la **personalidad** activa en el canal.
 - **Cita el mensaje**: cuando contesta a un mensaje del chat, la respuesta sale como respuesta de Discord a ese mensaje
-  (sin volver a notificar a quien escribió y manteniendo las menciones del texto). Los trozos largos, GIF, imágenes y
-  propuestas salen sueltos; solo se cita la primera respuesta. Los avisos de error y el respaldo por texto de la voz
-  también citan el mensaje si lo hay. Si el original ya no existe, se envía suelta.
+  (sin volver a notificar a quien escribió y manteniendo las menciones a personas del texto). Los trozos largos, GIF,
+  imágenes y propuestas salen sueltos; solo se cita la primera respuesta. Los avisos de error y el respaldo por texto de
+  la voz también citan el mensaje si lo hay. Si el original ya no existe, se envía suelta.
+- **No notifica roles ni a todos**: las respuestas que escribe la IA (chat, trozos, GIF, avisos y respaldo por texto de
+  la voz, `/trabajar`, mensajes espontáneos) solo pueden mencionar a **personas**: `@everyone`, `@here` y las menciones
+  a roles se ven en el texto pero no notifican. `/resumen`, el resumen de `/conversación`, los recuerdos automáticos y
+  las propuestas mantienen su límite estricto (sin menciones). Las menciones a personas y los nombres convertidos en
+  menciones siguen funcionando igual.
 - **Contexto del mensaje citado** (#672): si le hablas respondiendo a un mensaje del chat (con la función «responder» de
   Discord), el Duende lee ese mensaje como contexto: autor (su nombre visible, o «El Duende» si es él), texto y, si no
   tiene texto, el de sus embeds (recortado si es largo), más sus imágenes (hasta el cupo de 2 imágenes; las del mensaje
