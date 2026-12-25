@@ -33,6 +33,7 @@ permission:
     "fallo": deny
     "idea": deny
     "probar": deny
+    "paquete": deny
 ---
 
 # Programador de El Duende
