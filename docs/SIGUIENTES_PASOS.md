@@ -35,11 +35,8 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
 1. **Pruebas en Discord**: repasar las tareas manuales de [TAREAS](planificacion/TAREAS.md), en especial el panel de
    sonidos V2 (T-57 a T-61) y las mejoras de `/perfil` (T-62 a T-72), además de las pruebas pendientes de los cambios
    que entren en la release.
-2. **#852**: elegir el volumen exacto (desplegable y «Otro valor…») en el menú nuevo de sonidos.
-3. **#854**: sonido de salida del canal de voz.
-4. **#853**: buscar un sonido por nombre.
-5. **#881**: investigar las pausas de hasta 13 s del event loop y las interacciones perdidas.
-6. **Limpieza del panel antiguo**: eliminar la tabla `sonido_paneles` con una migración nueva (la 105 no se borra: ya está
+2. **#881**: investigar las pausas de hasta 13 s del event loop y las interacciones perdidas.
+3. **Limpieza del panel antiguo**: eliminar la tabla `sonido_paneles` con una migración nueva (la 105 no se borra: ya está
    aplicada) y quitar el retiro temporal `src/app/panelesSonidosAntiguos.js` (deuda DT-29 en
    [DEUDA_TECNICA](planificacion/DEUDA_TECNICA.md)).
 

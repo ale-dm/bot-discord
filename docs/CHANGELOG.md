@@ -30,6 +30,17 @@ Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanza
   independientes en el mismo canal, caducidad a los 3 min y limpieza de memoria). Sin migración. `npm run check` en verde:
   342 suites y 4232 tests.
 
+## 2026-12-25 (🤖 skill `paquete` y repaso de las de Claude)
+
+- **📦 `/paquete`**: agrupa issues relacionadas, las hace de una en una hasta `developer` sin sacar versión y deja un
+  resumen, una lista de pruebas y el mensaje para el hilo siguiente.
+- **🧹 `tarea`**: el encargo lleva los casos que se suelen olvidar, la PR deja al día `SIGUIENTES_PASOS.md` y al mergear se
+  borran la copia de trabajo y las ramas locales de esa tarea.
+- **🧪 `probar`**: cada prueba dice dónde, con qué caso concreto y qué tiene que pasar; con más de cien casillas
+  pendientes, ofrece quitar las que sobran.
+- **💡 `idea`**: también busca ideas nuevas y las propone antes de crear issues.
+- **📚 `SIGUIENTES_PASOS.md`**: fuera #852, #853 y #854, ya hechas. Solo documentación: sin cambios de código ni migración.
+
 ## 2026-12-25 (🔕 las respuestas del Duende no notifican roles ni @everyone)
 
 - **🔕 Menciones limitadas**: todo texto que escribe la IA del Duende sale con `allowedMentions: { parse: ["users"] }`
