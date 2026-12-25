@@ -194,6 +194,7 @@ function buildDuendePanel(guildId) {
         new ButtonBuilder().setCustomId("paneladmin_cfg_duende_tono").setLabel("🕐 Tono").setStyle(ButtonStyle.Secondary),
         new ButtonBuilder().setCustomId("paneladmin_cfg_duende_voz").setLabel("🔊 Voz").setStyle(ButtonStyle.Secondary),
         new ButtonBuilder().setCustomId("paneladmin_cfg_duende_voz_muestra").setLabel("▶️ Escuchar").setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder().setCustomId("paneladmin_cfg_duende_prob").setLabel("🎯 Prob. por canal").setStyle(ButtonStyle.Secondary),
     );
 
     return { embeds: [embed], components: [row, row2, navRow()] };

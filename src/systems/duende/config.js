@@ -10,6 +10,10 @@ const DUENDE_DAILY_LIMIT = Number(process.env.DUENDE_DAILY_LIMIT || 50);
 const DUENDE_DAILY_LIMIT_USER = Number(process.env.DUENDE_DAILY_LIMIT_USER ?? 15);
 const DUENDE_PROMPT_MSG_MAX_CHARS = Number(process.env.DUENDE_PROMPT_MSG_MAX_CHARS || 280);
 const DUENDE_LOG_FULL_PROMPT = String(process.env.DUENDE_LOG_FULL_PROMPT || "0") === "1";
+// Probabilidad de contestar en texto sin que le hablen (#670): global y la de conversación activa por persona.
+const DUENDE_TEXT_REPLY_PROB = Math.max(0, Math.min(1, Number(process.env.DUENDE_TEXT_REPLY_PROB || 0.1)));
+const DUENDE_ACTIVE_TEXT_REPLY_PROB = Math.max(0, Math.min(1, Number(process.env.DUENDE_ACTIVE_TEXT_REPLY_PROB ?? 0.3)));
+const DUENDE_ACTIVE_WINDOW_MS = Number(process.env.DUENDE_ACTIVE_WINDOW_MS || 3 * 60 * 1000);
 
 module.exports = {
     GEMINI_API_KEY,
@@ -22,4 +26,7 @@ module.exports = {
     DUENDE_DAILY_LIMIT_USER,
     DUENDE_PROMPT_MSG_MAX_CHARS,
     DUENDE_LOG_FULL_PROMPT,
+    DUENDE_TEXT_REPLY_PROB,
+    DUENDE_ACTIVE_TEXT_REPLY_PROB,
+    DUENDE_ACTIVE_WINDOW_MS,
 };

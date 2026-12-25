@@ -8,17 +8,16 @@ const guildSettings = require("../systems/guildSettings");
 const xpSystem = require("../systems/xpSystem");
 const duendeCommand = require("../commands/duende/duende");
 const silencio = require("../systems/duende/silencio");
+const probabilidadCanal = require("../systems/duende/probabilidadCanal");
+const { DUENDE_TEXT_REPLY_PROB, DUENDE_ACTIVE_TEXT_REPLY_PROB, DUENDE_ACTIVE_WINDOW_MS } = require("../systems/duende/config");
 const notaDeVoz = require("../services/notaDeVoz");
 const { MAX_IMAGENES, descargarImagenes, leerCita } = require("./mensajeCitado");
 
 const msgLog = createLogger("Mensajes");
 
-const DUENDE_TEXT_REPLY_PROB = Math.max(0, Math.min(1, Number(process.env.DUENDE_TEXT_REPLY_PROB || 0.1)));
 // Ventana de conversación activa: tras hablarle (o que él hable), sube la probabilidad
 // de respuesta para quien conversa, para que un intercambio no se corte solo por mala suerte del dado.
 // La ventana es por persona dentro del canal: lo que dice otra persona en el mismo canal no la abre ni la refresca.
-const DUENDE_ACTIVE_TEXT_REPLY_PROB = Math.max(0, Math.min(1, Number(process.env.DUENDE_ACTIVE_TEXT_REPLY_PROB ?? 0.3)));
-const DUENDE_ACTIVE_WINDOW_MS = Number(process.env.DUENDE_ACTIVE_WINDOW_MS || 3 * 60 * 1000);
 const duendeActiveChannels = new Map(); // `${channelId}:${userId}` -> timestamp del último "enganche"
 
 /** Borra las ventanas caducadas. Al refrescar una clave se reinserta, así que el Map va en orden de tiempo. */
@@ -72,20 +71,36 @@ function leHablan(client, message, userText) {
 }
 
 function debeContestar(client, message, userText) {
+    let duendeCfg = null;
     if (message.guildId) {
-        const duendeCfg = guildSettings.getSettings(message.guildId).duende;
+        duendeCfg = guildSettings.getSettings(message.guildId).duende;
+        // El canal permitido manda por delante de cualquier ajuste por canal (#670).
         if (duendeCfg.allowed_channel_id && message.channelId !== duendeCfg.allowed_channel_id) return false;
     }
     // Cuenta como "le hablan directamente" tanto la mención real de Discord como
     // decir su nombre en texto plano ("duende, ¿qué opinas?"), sin necesidad del @.
     const isAddressed = leHablan(client, message, userText);
+    // 🎯 Ajuste por canal (#670): N % sustituye a la probabilidad global; 0 % solo permite contestar si le hablan.
+    const porcentaje = duendeCfg ? probabilidadCanal.porcentajeEnCsv(duendeCfg.canales_probabilidad, message.channelId) : null;
+    const override = porcentaje === null ? null : porcentaje / 100;
+    if (override === 0 && !isAddressed) {
+        msgLog.debug(`Duende no responde: ajuste del 0 % en el canal, solo contesta si le hablan · ${message.author.tag}`);
+        return false;
+    }
 
     const now = Date.now();
     limpiarVentanasActivas(now);
     const claveVentana = `${message.channelId}:${message.author.id}`;
     const lastActiveAt = duendeActiveChannels.get(claveVentana) || 0;
     const withinActiveWindow = now - lastActiveAt < DUENDE_ACTIVE_WINDOW_MS;
-    const effectiveProb = withinActiveWindow ? DUENDE_ACTIVE_TEXT_REPLY_PROB : DUENDE_TEXT_REPLY_PROB;
+    const effectiveProb =
+        override === null
+            ? withinActiveWindow
+                ? DUENDE_ACTIVE_TEXT_REPLY_PROB
+                : DUENDE_TEXT_REPLY_PROB
+            : withinActiveWindow
+              ? Math.max(override, DUENDE_ACTIVE_TEXT_REPLY_PROB)
+              : override;
 
     if (!isAddressed && Math.random() > effectiveProb) {
         msgLog.debug(

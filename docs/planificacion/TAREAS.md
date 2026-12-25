@@ -85,6 +85,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-86](#t-86-probar-en-discord-las-respuestas-del-duende-no-notifican-roles-ni-everyone) | Probar en Discord las respuestas del Duende no notifican roles ni @everyone | 🟡 Media |
 | [T-87](#t-87-probar-en-discord-el-cupo-personal-de-respuestas-del-duende-661) | Probar en Discord el cupo personal de respuestas del Duende (#661) | 🟡 Media |
 | [T-88](#t-88-probar-en-discord-callar-al-duende-en-un-canal-668) | Probar en Discord callar al Duende en un canal (#668) | 🟡 Media |
+| [T-89](#t-89-probar-en-discord-la-probabilidad-del-duende-por-canal-670) | Probar en Discord la probabilidad del Duende por canal (#670) | 🟡 Media |
 
 ---
 
@@ -1478,3 +1479,18 @@ Issue #933. Con un canal de voz de pruebas y dos cuentas (una con nivel 20 y otr
 - [ ] Estando callado, «duende, ya puedes hablar» lo levanta al momento y confirma; `/resumen` y el chat por el panel de
       `/duende` siguen funcionando.
 - [ ] Reiniciar el bot con un canal callado: deja de estar callado.
+
+## T-89 Probar en Discord la probabilidad del Duende por canal (#670)
+
+- [ ] En Config Global → 🤖 Duende → 🎯 Prob. por canal, ajustar un canal al 100 %: en ese canal el Duende contesta a
+      mensajes normales sin mención ni «duende» (repetir unas cuantas veces); en otro canal sin ajuste sigue con la
+      probabilidad global.
+- [ ] Ajustar el mismo canal al 0 % y quitar el ajuste después: al 0 % solo contesta con mención o «duende»; no
+      reacciona a «jajaja» sin que le hablen, no se mete cuando hablan entre ellos y no manda espontáneos en ese canal.
+      Sin ajuste vuelve a responder por probabilidad; la lista de la pantalla refleja los canales ajustados.
+- [ ] Pulsar guardar dos veces seguidas con el mismo canal y un porcentaje distinto: se sustituye el valor, no hay
+      duplicados ni error; pulsar quitar en un canal sin ajuste avisa y no rompe nada.
+- [ ] Con un canal permitido configurado y/o callado con `/duende silencio:callar`, un ajuste del 100 % en otro canal no
+      lo hace hablar allí; con el canal permitido al 0 %, tampoco contesta sin que le hablen.
+- [ ] Intentar abrir o enviar el formulario sin ser admin: responde «No tienes permisos.» y no cambia nada. Con muchos
+      canales ajustados, la pantalla se ve bien sin pasar de los límites de Discord.
