@@ -75,7 +75,7 @@ Si un dato importa, compruébalo en el código: la documentación puede ir por d
 - Rutas desde `src/core/paths.js`; logs con `createLogger("Módulo")`. Nada de ficheros en la raíz.
 - ESLint limita `src/` a 60 líneas por función y 400 por fichero: se parte el fichero, no se sube el límite.
 - Tests con BD en memoria, sin Discord ni APIs reales.
-- `npm run check` se pasa aquí como `nice -n 19 npm run check -- --maxWorkers=4`: el bot de producción corre en esta misma máquina y a plena carga se puede congelar.
+- `npm run check` se pasa aquí como `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2`: el bot de producción corre en esta misma máquina y a plena carga se puede congelar. **No lances `npx jest --coverage` aquí**: llenó la swap y bloqueó el bot 26 min el 2026-12-25 (#881); la cobertura, en la CI o en otra máquina.
 
 ## Antes de dar un cambio por terminado
 

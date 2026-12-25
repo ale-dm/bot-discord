@@ -2,6 +2,13 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-25 (🧊 límites a los tests en la máquina de producción)
+
+- **🧪 Agentes**: en el servidor de producción `npm run check` pasa a `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` y
+  se prohíbe `npx jest --coverage` (llenó la swap y bloqueó el bot 26 min el 2026-12-25; #881). La cobertura, en la CI o
+  en otra máquina. Cambia `AGENTS.md`, la skill `estandar-tests` y el rol del `programador`.
+- Sin migración. No se ha pasado `npm run check` en la máquina de producción durante la investigación de #881; lo valida la CI.
+
 ## 2026-12-25 (alertas de Dependabot: axios, Flask, glob y minimatch)
 
 - **📦 axios**: rango de `package.json` a `^1.22.0` y lockfile a 1.23.0; cierra las alertas alta y media y `msedge-tts` comparte la copia.
