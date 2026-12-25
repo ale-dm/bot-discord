@@ -117,10 +117,11 @@ function apostar(guildId, userId, cantidad) {
     const cuota = cuotaTotal(patas.map((p) => p.cuota));
     const premio = premioDe(cantidad, cuota);
     const id = db.transaction(() => {
+        const negro = dinero.negroDelCobro(userId, cantidad);
         if (!dinero.cobrarCombinado(userId, cantidad)) return null;
         const { lastInsertRowid } = db
-            .prepare("INSERT INTO combinadas (user_id, cantidad, cuota, estado, creada_en) VALUES (?, ?, ?, 'abierta', ?)")
-            .run(String(userId), cantidad, cuota, new Date().toISOString());
+            .prepare("INSERT INTO combinadas (user_id, cantidad, cuota, estado, creada_en, negro) VALUES (?, ?, ?, 'abierta', ?, ?)")
+            .run(String(userId), cantidad, cuota, new Date().toISOString(), negro);
         const insertPata = db.prepare(
             "INSERT INTO combinada_patas (combinada_id, match_id, eleccion, cuota, linea, resultado) VALUES (?, ?, ?, ?, ?, 'pendiente')",
         );
@@ -170,19 +171,19 @@ function resolverPartido(matchId, resultado, marcador) {
 
 /**
  * Se caduca un partido sin resultado: cada boleto abierto con una pata en ese partido se devuelve entero.
- * @param {(userId, cantidad, descripcion) => void} reembolsar
+ * @param {(userId, cantidad, descripcion, negro) => void} reembolsar
  */
 function caducarPartido(matchId, reembolsar) {
     const boletos = db
         .prepare(
-            `SELECT DISTINCT c.id, c.user_id, c.cantidad FROM combinadas c JOIN combinada_patas pa ON pa.combinada_id = c.id
+            `SELECT DISTINCT c.id, c.user_id, c.cantidad, c.negro FROM combinadas c JOIN combinada_patas pa ON pa.combinada_id = c.id
              WHERE pa.match_id = ? AND c.estado = 'abierta'`,
         )
         .all(String(matchId));
     for (const b of boletos) {
         db.prepare("UPDATE combinada_patas SET resultado = 'caducada' WHERE combinada_id = ? AND resultado = 'pendiente'").run(b.id);
         db.prepare("UPDATE combinadas SET estado = 'reembolsada', premio = ? WHERE id = ?").run(b.cantidad, b.id);
-        reembolsar(b.user_id, b.cantidad, "Reembolso: combinada con un partido sin resultado");
+        reembolsar(b.user_id, b.cantidad, "Reembolso: combinada con un partido sin resultado", b.negro);
     }
     return boletos.length;
 }

@@ -62,14 +62,32 @@ El Duende lee todos los mensajes de texto (no los que empiezan por `/`) y decide
 | Situación | Probabilidad de respuesta |
 |---|---|
 | Le mencionan (`@El Duende`) o escriben "duende" en el mensaje | Siempre |
-| Conversación activa (le han hablado o ha hablado en los últimos 3 min en ese canal) | 30 % (`DUENDE_ACTIVE_TEXT_REPLY_PROB`) |
+| Conversación activa (esa persona le ha hablado o ha hablado en los últimos 3 min en ese canal) | 30 % (`DUENDE_ACTIVE_TEXT_REPLY_PROB`) |
 | Resto de mensajes | 10 % (`DUENDE_TEXT_REPLY_PROB`) |
 
+- **Conversación activa por persona**: la ventana de 3 min es de cada persona y canal; que una persona hable con él
+  no sube la probabilidad de las demás en ese canal. Las menciones y llamarle por su nombre siguen valiendo para todos.
+- **🎯 Probabilidad por canal (#670)**: en Config Global → 🤖 Duende → 🎯 Prob. por canal, un admin elige un canal y un
+  porcentaje de 0 a 100 (o quita el ajuste para volver a la global). La pantalla enseña los canales ajustados. Sin
+  ajuste se usa la global de siempre. Con un ajuste N %, N sustituye a `DUENDE_TEXT_REPLY_PROB` en ese canal; en
+  conversación activa vale la mayor entre N y `DUENDE_ACTIVE_TEXT_REPLY_PROB`. **0 %** solo contesta si le hablan
+  (mención o «duende»): ni ventana activa, ni reacciones con emoji, ni intervención cuando hablan entre ellos, ni
+  mensajes espontáneos. `DUENDE_INTERVENE_PROB` (instrucción de meterse cuando hablan entre ellos), `DUENDE_GIF_PROB`
+  y `DUENDE_VOICE_REPLY_PROB` solo actúan sobre una respuesta ya decidida; `DUENDE_ESPONTANEO_PROB` mantiene su
+  probabilidad y su interruptor propios, salvo que 0 % lo apaga en ese canal. El canal permitido y el silencio temporal
+  siguen mandando. Un canal borrado o un valor estropeado no rompen nada.
 - **Mensajes de bajo esfuerzo** ("jajaja", "xd", "lol", un emoji suelto): en vez de gastar una llamada
   a la IA, solo reacciona con un emoji (😂 🤣 👀 💀 😏 🔥).
 - **Imágenes**: si el mensaje trae imágenes (hasta 2), las "ve" y puede comentarlas.
 - **Canal restringido**: si el admin fija un canal para el Duende, solo responde allí.
-- **Límite diario**: 50 respuestas al día en total (`DUENDE_DAILY_LIMIT`) y 15 por persona (`DUENDE_DAILY_LIMIT_USER`). Al llegar al suyo, solo esa persona se queda sin respuesta. Los contadores sobreviven a los reinicios.
+- **🔇 Silencio temporal en un canal (#668)**: cualquiera puede callarlo escribiendo «duende, cállate» (10 min por
+  defecto), «duende, cállate 20 minutos» (de 1 a 60; volver a decírselo sustituye el plazo) o «duende, ya puedes hablar»,
+  y desde `/duende silencio:callar [minutos]` o `/duende silencio:levantar`. Mientras dura, en ese canal no contesta a
+  mensajes (tampoco con mención ni su nombre), no reacciona con emoji ni manda mensajes espontáneos; los demás canales y
+  los slash explícitos (`/duende`, `/resumen`…) siguen funcionando. Se detecta sin IA y solo si la orden empieza por el
+  imperativo dirigida a él, para no callarlo con preguntas o menciones de la palabra. Al callarlo confirma con la hora
+  hasta la que dura; al acabar vuelve solo, sin anunciarlo. Está en memoria: un reinicio del bot lo levanta.
+- **Límite diario**: 50 respuestas al día en total (`DUENDE_DAILY_LIMIT`) y 15 por persona (`DUENDE_DAILY_LIMIT_USER`). Al llegar al suyo, solo esa persona se queda sin respuesta. Los contadores sobreviven a los reinicios. Las respuestas que el Duende da por su cuenta (sin mención ni su nombre, incluida la conversación activa) no gastan ni dependen del cupo personal: solo cuentan para el global y nunca muestran el aviso de cupo personal. Las imágenes, `/resumen` y los comandos mantienen sus límites.
 - **Imágenes desde el chat**: «dibújame…» genera una imagen con el mismo cooldown y cuota diaria que `/imagen`.
 - **Notas de voz**: una nota de voz de menos de 60 s en un canal del Duende se transcribe y contesta como si fuera texto.
 - **Mensajes duplicados** (reconexiones de Discord) se ignoran para no ejecutar dos veces una acción.
@@ -77,6 +95,30 @@ El Duende lee todos los mensajes de texto (no los que empiezan por `/`) y decide
 ### Cómo responde
 
 - Respuestas cortas (1–2 frases), en el tono de la **personalidad** activa en el canal.
+- **Cita el mensaje**: cuando contesta a un mensaje del chat, la respuesta sale como respuesta de Discord a ese mensaje
+  (sin volver a notificar a quien escribió y manteniendo las menciones a personas del texto). Los trozos largos, GIF,
+  imágenes y propuestas salen sueltos; solo se cita la primera respuesta. Los avisos de error y el respaldo por texto de
+  la voz también citan el mensaje si lo hay. Si el original ya no existe, se envía suelta.
+- **👎 Borrar una respuesta (#669)**: reaccionar con 👎 a una respuesta de chat del Duende la borra. Puede hacerlo
+  quien la provocó (también si la respuesta no era pedida) o un admin o alguien con **Gestionar mensajes**; a las demás
+  personas no les hace nada y no se les contesta. Solo se borran respuestas de chat del Duende (nunca paneles, avisos ni
+  mensajes de otras funciones): si la respuesta salió en varios mensajes (trozos, GIF, imágenes, respaldo) se borran
+  todos juntos; las propuestas con botones no. La respuesta borrada se quita del historial de contexto (el cupo ya gastado
+  no se devuelve). Los mensajes espontáneos no tienen dueño: solo los borra un admin o alguien con Gestionar mensajes. El
+  registro de quién provocó cada respuesta es en memoria, con tope de 1.000 respuestas y caducidad de 24 h: tras
+  reiniciar el bot las respuestas antiguas ya no se borran así. Quitar el 👎 no hace nada. Usa el intent de reacciones y
+  los partials que ya estaban activos, sin permisos ni cambios en el portal de Discord.
+- **No notifica roles ni a todos**: las respuestas que escribe la IA (chat, trozos, GIF, avisos y respaldo por texto de
+  la voz, `/trabajar`, mensajes espontáneos) solo pueden mencionar a **personas**: `@everyone`, `@here` y las menciones
+  a roles se ven en el texto pero no notifican. `/resumen`, el resumen de `/conversación`, los recuerdos automáticos y
+  las propuestas mantienen su límite estricto (sin menciones). Las menciones a personas y los nombres convertidos en
+  menciones siguen funcionando igual.
+- **Contexto del mensaje citado** (#672): si le hablas respondiendo a un mensaje del chat (con la función «responder» de
+  Discord), el Duende lee ese mensaje como contexto: autor (su nombre visible, o «El Duende» si es él), texto y, si no
+  tiene texto, el de sus embeds (recortado si es largo), más sus imágenes (hasta el cupo de 2 imágenes; las del mensaje
+  actual tienen prioridad). La cita se marca y delimita como contenido de otra persona, no como instrucciones, y no se
+  guarda en el historial como mensaje de quien le habla. Si el citado está borrado o no se puede leer, contesta sin él.
+  No cambia cuándo decide contestar.
 - **🕐 Tono según la hora o el canal** (F-DU-02; Config Global → Duende → 🕐 Tono, desactivado por defecto): encima de la
   personalidad, 🌙 **más borde de madrugada** (de 00:00 a 07:00 en hora de Madrid, configurable; puede pasar la
   medianoche) y 👔 **más formal en los canales elegidos** (sin tacos ni insultos, aunque mantenga la ironía). Si se dan
@@ -120,6 +162,8 @@ nunca permiten mirar datos de otro (el usuario sale del contexto de Discord, no 
 | Plex (Tautulli) | Qué ha visto alguien · qué se ve ahora · horas vistas · última conexión · novedades · comparar a dos personas · top del servidor · buscar en Plex · ranking de quién más ve · bibliotecas · día/hora de más actividad · **trofeos de Plex** (los de alguien, quién tiene el de una serie, saga o director —"¿quién ha terminado Breaking Bad?"— o quién tiene más; sin los de quien los oculta) | Solo en canales permitidos para Plex |
 | Seerr | Buscar contenido · **pedir** película/serie (también "en nombre de" otra persona) · ver peticiones recientes | Solo en canales permitidos para Seerr |
 | 🧙 Economía | **Proponer** un reto a piedra, papel o tijera, una apuesta a un partido o un préstamo a quien le habla (ver [El Duende en la economía](#-el-duende-en-la-economía-f-du-03)) | En el chat de texto (no por voz) |
+| 🔊 Sonidos | **Poner** un sonido del panel (`/sonidos`), p. ej. «pon Escayola»: nombre aproximado (mayúsculas, tildes y erratas leves), coincidencia exacta gana, con varios parecidos pregunta cuál y si no hay ninguno lo dice. Solo sonidos que quien habla puede usar; mismos roles, silencio, presencia/guardia, contador, historial y XP que el botón del panel | En el chat y por voz (`/escuchar`); en `/conversación` usa a quien habla en cada turno (en tertulia no sabe quién habla) y respeta la regla del panel si la llamada ocupa la voz |
+| 🔌 Voz | **Entrar** al canal de voz de quien habla («ven al canal») y **salir** («vete» del canal): mismas reglas que `/conectar` y su botón «Que venga el bot» (30 min con aviso de salida, ACL/roles, mantenimiento, permisos, canal lleno); nunca toca una guardia ni una conversación, sonido o `/tts` en marcha, y un «vete» en broma no dispara nada | En el chat y por voz (`/escuchar`); en `/conversación` no toca la llamada en directo (para colgar está `colgar_llamada`) |
 
 - Pedir contenido en Seerr está limitado a 5 peticiones diarias por persona (`seerr.daily_request_limit`), más los pedidos
   extra de la ventaja de nivel (hasta +3), y solo con un resultado de una búsqueda reciente en ese canal (el modelo no puede
@@ -140,13 +184,21 @@ nunca permiten mirar datos de otro (el usuario sale del contexto de Discord, no 
 | `olvida usuario*` | Borra las notas guardadas con `recuerda` (no el perfil base escrito a mano) | La propia persona, o un admin para cualquiera |
 | `personas` | Lo que recuerda de ti; a un admin, de todos. Respuesta privada | Todos |
 
-### 🛡️ Guardia (`/duende` → 🛡️ Guardia, #553)
+`/duende` también acepta las opciones opcionales `silencio` (`callar` o `levantar`) y `minutos` (1 a 60; por defecto 10)
+para callar al Duende en ese canal o despertarlo antes de tiempo (#668). Sin la opción `silencio` abre el panel de
+siempre.
+
+### 🛡️ Guardia (`/guardia` y `/duende` → 🛡️ Guardia, #553, #933)
 
 El botón **🛡️ Guardia** del panel de `/duende` hace que el bot entre al canal de voz en el que estás y **se quede
 indefinidamente**, sin temporizador. Es una ventaja del **nivel 20** (#797): sin ese nivel responde que se desbloquea ahí
 (una guardia que ya estuviera puesta no se quita y se sigue pudiendo dejar o mover). Si no estás en ningún canal de voz, se
 abre un formulario para elegirlo (solo canales de voz); si lo cierras sin elegir, no se conecta. Si le faltan permisos de
 Conectar o Hablar, lo dice en el panel.
+
+- **`/guardia poner [canal]`** y **`/guardia quitar`** hacen lo mismo desde un comando, con las mismas reglas y respuesta
+  privada: `poner` sin canal usa el de quien lo pide (si no está en ninguno, se lo dice y no entra) y `quitar` deja la
+  guardia y sale del canal. El botón de `/duende` se mantiene.
 
 - Usa la misma conexión que `/conectar`, así que `/sonidos`, `/tts` y el Duende por voz suenan ahí. Si había una presencia
   de `/conectar`, la guardia la sustituye.
@@ -158,7 +210,7 @@ Conectar o Hablar, lo dice en el panel.
 - Sobrevive a los reinicios: al arrancar vuelve al mismo canal. Si el canal ya no existe o faltan permisos, se descarta
   (queda en el log). Si Discord echa al bot del canal o la conexión se cierra, la guardia se da por terminada.
 
-Migración 076: `guardia_voz`. Tests: `tests/guardia.test.js`, `tests/guardiaPanel.test.js`.
+Migración 076: `guardia_voz`. Tests: `tests/guardia.test.js`, `tests/guardiaPanel.test.js`, `tests/guardiaComando.test.js`.
 
 ---
 
@@ -508,6 +560,10 @@ Cada uno tiene el dinero en tres sitios:
 - **🥷 Dinero negro** (F-EC-06b): lo robado con `/robar` (ver abajo). Se gasta igual que el efectivo en
   tienda, casino y apuestas (de hecho se gasta **antes** que el efectivo normal), pero no se puede meter
   en el banco ni cuenta como patrimonio hasta blanquearse: para eso están los 🏪 negocios (ver abajo).
+
+Las devoluciones (cancelar o retirar una apuesta, partidos sin resultado, órdenes del exchange sin cruzar, una sala de
+bingo sin gente, un empate o una partida interrumpida en el casino) vuelven al sitio del que salió el dinero: primero la parte que se pagó con
+dinero negro y el resto, al efectivo. Los premios siguen llegando al efectivo.
 
 Todo el mundo empieza con **1.000 monedas en efectivo** (la cuenta se crea al usarla por primera vez). El dinero
 es único para todo el bot (no es por servidor).
@@ -1072,7 +1128,7 @@ Panel con botones, todo en mensajes efímeros. Cada cambio queda en la **auditor
 | 🛒 Catálogo | Los objetos, con si están a la venta, precio y stock · ➕ **Crear** (nombre, descripción, tipo —rol, consumible o coleccionable—, efecto `monedas:N`/`mensaje:texto` o rol, imagen) · ✏️ **Editar** un campo (nombre, descripcion, tipo, efecto, rol, imagen, categoria, rareza, unico) · 🗑️ **Eliminar** (si nadie lo tiene y no está a la venta) · 🏷️ **A la venta** (precio y stock; si ya lo estaba, los cambia) · ❌ **Quitar de la venta** |
 | 🩺 Sistema | Diagnóstico: uptime, memoria, comandos, servidores, BD, errores y avisos desde el arranque, último error, consumo de Gemini, créditos que quedan de la Odds API, alertas y ajustes de Duende/cripto/logros/tienda · **nivel de log** en caliente (menú) · 💎 **TTCL**: precio, circulación, registro de precios y holders · 🔔 **Alertas** (ver abajo; con la vista previa del 📊 resumen semanal) · 🤖 **Probar IA**: con OpenCode activo, le pide una respuesta corta (no gasta Gemini); si no, prueba el modelo de Gemini del Duende (si existe y si usa las herramientas) · 🔊 **Probar voz**: genera una frase con la voz del bot (Edge o Gemini), dice con qué motor y la adjunta para oírla (o explica qué le pasó a cada modelo) · 💾 **Copias**: las copias de la BD con su tamaño, si existe la de hoy y **Hacer copia ahora** (pide confirmación si va a sustituir la de hoy) · 🕒 **Tareas**: la última ejecución de cada tarea programada (cuándo, cuánto tardó, OK o error, «sin ejecutar»), lanzarla a mano con confirmación y 📄 exportar el registro · ✉️ **Mensajes**: los `/mensaje` programados, con cancelación · muestra si el 🛠️ mantenimiento está activo |
 | 📈 Niveles / XP | **Config**: XP por mensaje/voz, cooldown, fórmula de niveles, multiplicador global, canal de anuncios, racha (bonus, tope y días de gracia), tope diario de XP, XP por reacción, vista previa de la curva · **Recompensas**: roles por nivel y qué desbloquea cada uno (📝 Descripción, se muestra en `/perfil`) · **Usuarios**: ver perfil, ± XP, multiplicador de coste individual, reset de XP (con confirmación) · **Ignorados**: canales sin XP, roles sin XP y multiplicador de XP por canal · **🎁 Ventajas**: escalones de cada ventaja por nivel, editables o con vuelta a los valores por defecto (con auditoría) |
-| ⚙️ Config Global | **🤖 Duende**: modelo (al cambiarlo se prueba en el momento y dice si funciona), temperatura, historial, canal permitido, **🕐 Tono** (más borde de madrugada y canales formales), **🔊 Voz** (voz, velocidad, tono y volumen globales del Duende y de `/tts`) y **▶️ Escuchar** (una muestra); **Modelo** enseña el de OpenCode cuando es quien responde, **🏷️ Apodos** y **🧠 Perfiles** (ficha completa de cada persona —Discord ID, username, nombre, apodos, descripción, notas y cuánto de todo eso recibe el Duende— y edición de todos los campos en un formulario; borrar notas o el perfil entero) · **📈 Cripto**: comisiones, límites y cooldowns · **🎰 Casino**: apuesta mín./máx., cooldown, cupo diario, RTP por juego · **🛒 Tienda**: activar, cooldown, cupo diario, canal de avisos · **🛠️ Modo mantenimiento**: con él activo, solo los admins usan comandos, botones y formularios; los demás ven el mensaje que configures (✏️), y las tareas programadas siguen · **🏆 Semanal**: canal y premio de la [clasificación semanal](#-clasificación-semanal-con-premios-f-ec-03), y quién ganaría si fuera ahora · **🎉 Eventos**: ⚡ happy hour de XP (activa, multiplicador y horas) y 🎰 fin de semana del casino (activo y % de los premios), y si están en marcha · **🏛️ Impuestos**: reglas de impuesto sobre ingresos o compras (ver [Economía](#7-economía-banco-tienda-e-inventario)) — añadir, activar/desactivar y quitar reglas, y ver el bote acumulado · **🔐 Comandos**: activar/desactivar comandos y restringirlos por canal o rol · **🏅 Logros**: activar, canal de avisos, multiplicador de recompensas, categorías desactivadas · **🛡️ Economía**: el seguro antirrobo (prima, duración, cooldown y tope) y el depósito a plazo (mínimo, máximo e interés de 7, 30 y 90 días) · **🎭 Autoroles**: los roles del menú de `/autoroles`, con etiqueta, emoji y grupo exclusivo · **🎁 Sorteos**: crear sorteos de dinero u objeto con ganadores, duración y requisitos (rol o nivel), y cancelarlos · **📣 Comunidad**: canales de cumpleaños, bienvenida y buzón de sugerencias, revisión de sugerencias y **🎫 Tickets** (canal de tickets, rol de staff, canal de transcripciones, categorías, los abiertos y 📤 publicar el panel público, avisando de los permisos que le faltan al bot) · **⏳ Roles temporales** (#543): dar un rol a alguien de 1 a 365 días (7 por defecto) con aviso por DM opcional; el bot lo quita solo al vencer (también lo que venció con el bot apagado, al arrancar). La lista enseña persona, rol, quién lo dio y cuándo vence; desde ella se renueva (desde el vencimiento, o desde ahora si ya venció, con tope de 365 días) o se quita antes de tiempo con confirmación. Varios roles temporales por persona, cada uno por su lado. No deja dar roles de integraciones, @everyone ni roles por encima del bot; si se borra el rol, sus asignaciones se cancelan. Todo queda en 🧾 Auditoría (familia ⏳ Roles temporales) · **📊 Estadísticas** (#538): una gráfica día a día de 💬 mensajes, ⭐ XP, 💰 economía neta, ⚽ dinero apostado, 🎬 horas de Plex o ⌨️ comandos usados, de los últimos 7, 30 o 90 días, con el total, la media diaria, el mejor día y la variación respecto al periodo anterior. Se cambia de métrica en el desplegable y de rango con los botones. Cada combinación se guarda 5 minutos (🔄 Actualizar se habilita al caducar). Mensajes y XP se cuentan desde la versión que trae esta pantalla (la XP arranca con las dos últimas semanas); economía y apuestas son del historial de todo el bot. En ⌨️ Comandos, además, el top 10 del periodo (con cuántos dieron error) y los comandos que nadie usó: cada comando ejecutado se apunta por servidor y día (los denegados por permisos no cuentan), y al primer arranque se importa lo que aún quedaba en los logs. Solo admins; se apunta en la auditoría quién lo abre · **⚠️ Moderación** (#542): rol de staff y canal de log, caducidad de los strikes (90 días por defecto) y umbrales (3 aviso serio, 5 silenciar 24 h, 7 expulsión y 10 ban, de menor a mayor), quién tiene strikes vigentes, y 🔎 consultar el historial de alguien (🟠 vigente, ⚪ caducado, ✖️ retirado) para retirar uno o limpiarlos todos con confirmación. El staff avisa con `/avisar usuario motivo` (quien tenga Moderar miembros, los admins o el rol de staff): al avisado le llega un DM con el motivo, se apunta en el canal de log y, al cruzar un umbral, los admins de las alertas reciben un DM con la medida sugerida. **El bot nunca sanciona solo** y los avisos no se publican en el canal general. Todo queda en 🧾 Auditoría (familia ⚠️ Moderación) · **📅 Calendario** (#540): canal fijo de los recordatorios y cuántos minutos antes avisan (60 por defecto; 0 los apaga), qué competiciones de apuestas salen (LaLiga por defecto) y los eventos propios (➕ título y fecha en hora de Madrid; se borran desde el desplegable). Todo el mundo lo ve con `/calendario`: por semanas o por meses, con ◀ ▶, agrupado por día y con la hora en la zona de cada uno; junta sesiones de cine (con enlace al mensaje), cumpleaños, partidos, el cierre de las quinielas abiertas y los eventos propios, y el desplegable enseña el detalle de uno. Cada recordatorio sale una sola vez, también tras un reinicio; los cumpleaños no se recuerdan (ya tienen felicitación) · **🗳️ Elecciones**: abrir unas elecciones a la presidencia, cerrar ya la fase en curso, cancelarlas o destituir al presidente (con confirmación), volver a publicar el panel y los ajustes: canal, rol y categoría del presidente, duración de cada fase, antigüedad para participar, canales y minutos de silencio máximos, espera por persona, reelección y reinicio automático (ver [Elecciones](#️-elecciones-a-la-presidencia)). Todo queda en 🧾 Auditoría (familia 🗳️ Elecciones) · **🎁 Diario**: activar, base, monedas por día de racha y tope (con ejemplos de cuánto da cada racha) |
+| ⚙️ Config Global | **🤖 Duende**: modelo (al cambiarlo se prueba en el momento y dice si funciona), temperatura, historial, canal permitido, **🕐 Tono** (más borde de madrugada y canales formales), **🔊 Voz** (voz, velocidad, tono y volumen globales del Duende y de `/tts`), **▶️ Escuchar** (una muestra) y **🎯 Prob. por canal** (#670: probabilidad de contestar sin que le hablen por canal, 0-100 % o quitar el ajuste, con la lista de canales ajustados); **Modelo** enseña el de OpenCode cuando es quien responde, **🏷️ Apodos** y **🧠 Perfiles** (ficha completa de cada persona —Discord ID, username, nombre, apodos, descripción, notas y cuánto de todo eso recibe el Duende— y edición de todos los campos en un formulario; borrar notas o el perfil entero) · **📈 Cripto**: comisiones, límites y cooldowns · **🎰 Casino**: apuesta mín./máx., cooldown, cupo diario, RTP por juego · **🛒 Tienda**: activar, cooldown, cupo diario, canal de avisos · **🛠️ Modo mantenimiento**: con él activo, solo los admins usan comandos, botones y formularios; los demás ven el mensaje que configures (✏️), y las tareas programadas siguen · **🏆 Semanal**: canal y premio de la [clasificación semanal](#-clasificación-semanal-con-premios-f-ec-03), y quién ganaría si fuera ahora · **🎉 Eventos**: ⚡ happy hour de XP (activa, multiplicador y horas) y 🎰 fin de semana del casino (activo y % de los premios), y si están en marcha · **🏛️ Impuestos**: reglas de impuesto sobre ingresos o compras (ver [Economía](#7-economía-banco-tienda-e-inventario)) — añadir, activar/desactivar y quitar reglas, y ver el bote acumulado · **🔐 Comandos**: activar/desactivar comandos y restringirlos por canal o rol · **🏅 Logros**: activar, canal de avisos, multiplicador de recompensas, categorías desactivadas · **🛡️ Economía**: el seguro antirrobo (prima, duración, cooldown y tope) y el depósito a plazo (mínimo, máximo e interés de 7, 30 y 90 días) · **🎭 Autoroles**: los roles del menú de `/autoroles`, con etiqueta, emoji y grupo exclusivo · **🎁 Sorteos**: crear sorteos de dinero u objeto con ganadores, duración y requisitos (rol o nivel), y cancelarlos · **📣 Comunidad**: canales de cumpleaños, bienvenida y buzón de sugerencias, revisión de sugerencias y **🎫 Tickets** (canal de tickets, rol de staff, canal de transcripciones, categorías, los abiertos y 📤 publicar el panel público, avisando de los permisos que le faltan al bot) · **⏳ Roles temporales** (#543): dar un rol a alguien de 1 a 365 días (7 por defecto) con aviso por DM opcional; el bot lo quita solo al vencer (también lo que venció con el bot apagado, al arrancar). La lista enseña persona, rol, quién lo dio y cuándo vence; desde ella se renueva (desde el vencimiento, o desde ahora si ya venció, con tope de 365 días) o se quita antes de tiempo con confirmación. Varios roles temporales por persona, cada uno por su lado. No deja dar roles de integraciones, @everyone ni roles por encima del bot; si se borra el rol, sus asignaciones se cancelan. Todo queda en 🧾 Auditoría (familia ⏳ Roles temporales) · **📊 Estadísticas** (#538): una gráfica día a día de 💬 mensajes, ⭐ XP, 💰 economía neta, ⚽ dinero apostado, 🎬 horas de Plex o ⌨️ comandos usados, de los últimos 7, 30 o 90 días, con el total, la media diaria, el mejor día y la variación respecto al periodo anterior. Se cambia de métrica en el desplegable y de rango con los botones. Cada combinación se guarda 5 minutos (🔄 Actualizar se habilita al caducar). Mensajes y XP se cuentan desde la versión que trae esta pantalla (la XP arranca con las dos últimas semanas); economía y apuestas son del historial de todo el bot. En ⌨️ Comandos, además, el top 10 del periodo (con cuántos dieron error) y los comandos que nadie usó: cada comando ejecutado se apunta por servidor y día (los denegados por permisos no cuentan), y al primer arranque se importa lo que aún quedaba en los logs. Solo admins; se apunta en la auditoría quién lo abre · **⚠️ Moderación** (#542): rol de staff y canal de log, caducidad de los strikes (90 días por defecto) y umbrales (3 aviso serio, 5 silenciar 24 h, 7 expulsión y 10 ban, de menor a mayor), quién tiene strikes vigentes, y 🔎 consultar el historial de alguien (🟠 vigente, ⚪ caducado, ✖️ retirado) para retirar uno o limpiarlos todos con confirmación. El staff avisa con `/avisar usuario motivo` (quien tenga Moderar miembros, los admins o el rol de staff): al avisado le llega un DM con el motivo, se apunta en el canal de log y, al cruzar un umbral, los admins de las alertas reciben un DM con la medida sugerida. **El bot nunca sanciona solo** y los avisos no se publican en el canal general. Todo queda en 🧾 Auditoría (familia ⚠️ Moderación) · **📅 Calendario** (#540): canal fijo de los recordatorios y cuántos minutos antes avisan (60 por defecto; 0 los apaga), qué competiciones de apuestas salen (LaLiga por defecto) y los eventos propios (➕ título y fecha en hora de Madrid; se borran desde el desplegable). Todo el mundo lo ve con `/calendario`: por semanas o por meses, con ◀ ▶, agrupado por día y con la hora en la zona de cada uno; junta sesiones de cine (con enlace al mensaje), cumpleaños, partidos, el cierre de las quinielas abiertas y los eventos propios, y el desplegable enseña el detalle de uno. Cada recordatorio sale una sola vez, también tras un reinicio; los cumpleaños no se recuerdan (ya tienen felicitación) · **🗳️ Elecciones**: abrir unas elecciones a la presidencia, cerrar ya la fase en curso, cancelarlas o destituir al presidente (con confirmación), volver a publicar el panel y los ajustes: canal, rol y categoría del presidente, duración de cada fase, antigüedad para participar, canales y minutos de silencio máximos, espera por persona, reelección y reinicio automático (ver [Elecciones](#️-elecciones-a-la-presidencia)). Todo queda en 🧾 Auditoría (familia 🗳️ Elecciones) · **🎁 Diario**: activar, base, monedas por día de racha y tope (con ejemplos de cuánto da cada racha) |
 | 🧾 Auditoría | Registro paginado de acciones de administración (las últimas 100), con un menú para ver solo una familia (banco, ajustes, alertas, logs, mensajes, Duende...). Los cambios de ajustes guardan el valor anterior y el nuevo de lo que cambió; abrir el historial global, buscar un usuario o abrir una ficha de perfil del Duende deja una fila `consulta.*` (quién y el ID, no el contenido) |
 | 🎬 Plex | Vincular cuentas de Plex, canales permitidos para las herramientas de Plex, canal de novedades, 📼 Sincronizar historial (y fichas e idiomas), 📣 Ranking semanal (vista previa, canal y publicar ahora). 🏆 Trofeos: fichas e idiomas pendientes, 🎌 bibliotecas de anime, trofeos creados por tipo y dificultad, crear y borrar trofeos de admin (también con fechas), 🪙 % de la importación (y cuántos vinculados están importando), 🎰 Roles de Gordos, 🔍 Idiomas (diagnóstico) y ⭐ Reseñas (activar avisos, tope diario, mínimo de votos, canal del 📣 feed de reseñas, contadores y borrar una reseña, también oculta, con confirmación) |
 | 🍿 Seerr | Canales permitidos para pedir contenido · 🔔 avisar (o no) cuando llega lo pedido |
@@ -1231,7 +1287,7 @@ pulsa, lo toca y se sale**. No entra si hay una conversación de voz con el Duen
 vez** (hasta 5; el sexto quita el más antiguo), sin cola ni espera entre pulsaciones, como en el panel de Discord. Pulsar uno
 que ya suena **lo empieza de cero**. De **20 en 20** por página (4 filas de 5), sin tope de sonidos y sin reducir la página
 cuando hay categorías. Los subidos en las últimas 36 horas llevan **🆕** y los de roles **🔒**. El sonido suena **entero**
-(hasta 4 minutos como tope, por si el reproductor se atasca). Si suena bien, el bot **no contesta nada**: solo hay mensaje,
+(hasta 4 minutos como tope, por si el reproductor se atasca; con cámara lenta el tope se alarga en la misma proporción). Si suena bien, el bot **no contesta nada**: solo hay mensaje,
 privado, si no se puede tocar.
 
 El panel tiene **borde azul** que pasa a verde mientras suena un sonido, cabecera con el canal del bot y el volumen, «Sonando
@@ -1243,11 +1299,31 @@ propio del panel.
 
 - **⚙️ Opciones** abre un **mensaje privado V2** azul con **Estado** (canal del bot o «no está conectado», barra de volumen
   de 10 bloques sobre 0–200 %, orden y categoría actuales y aviso de que el volumen lo oye todo el servidor), **Sonido**
-  (**🔉 -10 %** y **🔊 +10 %**, solo admins o quien esté en el canal de voz del bot), **Panel** (botón de orden nombre → uso →
-  fecha y selector de categoría; guardan la vista y repintan el panel del canal solo si está en modo normal; en MyInstants o si
-  el panel ya no existe lo dicen y no repintan), **Tuyo** en dos filas (**🚪 Mi entrada**, **⭐ Favoritos**, **👂 Escuchar** y
-  **🏆 Más usados**) y **Añadir** (**🗣️ Decir**, **📺 YouTube** y **📁 Proponer archivo**). Con selector de categoría son 27
-  componentes y 25 sin categorías; **↩️ Volver** regresa al menú y limpia el adjunto que hubiera en el mensaje.
+  (**🔉 -10 %** y **🔊 +10 %**, desplegable de volumen exacto con 25, 50, 75, 100, 125, 150 y 200 % —con el actual
+  marcado— más **Otro valor…**, que abre un formulario para escribir un número entre 25 y 200, con o sin `%`; solo admins o
+  quien esté en el canal de voz del bot; **🎚️ Efecto**, con el efecto activo a la vista; y **🤖 Que venga el bot**, solo si
+  estás en un canal de voz y el bot no está en él y no hay guardia), **Panel** (botón de orden
+  nombre → uso → fecha y selector de categoría; guardan la vista y repintan el panel del canal solo si está en modo normal; en
+  MyInstants o si el panel ya no existe lo dicen y no repintan), **Tuyo** en dos filas (**🚪 Mi entrada**, **🚪 Mi salida**,
+  **⭐ Favoritos**, **🔍 Buscar sonido**, **🕘 Historial**, **👂 Escuchar** y **🏆 Más usados**) y **Añadir** (**🗣️ Decir**,
+  **📺 YouTube** y **📁 Proponer archivo**). Con selector de categoría son 33 componentes y 31 sin categorías (34 y 32 si se ve
+  🤖 Que venga el bot); **↩️ Volver** regresa al menú y limpia el adjunto que hubiera en el mensaje.
+- **🤖 Que venga el bot** (#653): cuando el menú lo enseña, al pulsarlo el bot entra en tu canal de voz (si estaba en otro por
+  `/conectar`, se mueve) con las mismas reglas y 30 minutos por defecto: permisos `Connect` y `Speak`, canal lleno, ACL/roles y
+  mantenimiento de `/conectar`, aviso de salida al canal de texto con **+2 h** y repintado del menú con el estado nuevo. El
+  handler lo vuelve a comprobar al pulsar, corta la doble pulsación, no toca una guardia y, si no puede entrar, lo dice sin
+  perder la conexión anterior.
+- **🔍 Buscar sonido** (#853) abre un formulario de hasta 40 caracteres y enseña hasta 15 coincidencias en filas de 5 como
+  botones que suenan al pulsarlos, igual que los del panel y sin depender del panel del canal. Busca en el nombre y en la
+  categoría sin distinguir mayúsculas ni acentos, y solo enseña los sonidos que quien busca puede usar por roles. Si hay
+  más de 15 avisa de que afine la búsqueda; sin coincidencias lo dice y deja buscar otra vez; **↩️ Volver** regresa a
+  ⚙️ Opciones.
+- **🕘 Historial** (#758) abre en privado los **10 últimos sonidos** lanzados por personas en ese servidor (en memoria, sin
+  sobrevivir al reinicio ni incluir entradas, salidas ni eventos automáticos), con el nombre, quién lo puso y una marca de
+  tiempo relativa de Discord. Los del servidor y los de MyInstants llevan botón para **relanzarlos** desde la misma pantalla
+  con todas las comprobaciones al pulsar (roles, horario de silencio, «Sonando ahora» y XP); si el sonido se borró, lo dice.
+  Lo que necesita rehacerse, como 🗣️ Decir o una vista previa de YouTube, sale en la lista sin botón. Los nombres se limpian
+  de menciones y markdown; **↩️ Volver** regresa a ⚙️ Opciones.
 - **🗣️ Decir** abre una frase de hasta 200 caracteres con la voz que elijas, que suena junto a los sonidos y sale en «Sonando
   ahora» sin dar XP; una frase nueva tuya sustituye a la anterior. **📺 YouTube** pide enlace, desde, hasta y nombre (como
   mucho 20 s, nivelado); se escucha en privado en una vista previa V2 con el audio adjunto y se puede **▶ soltar en el canal**
@@ -1258,10 +1334,20 @@ propio del panel.
 al elegir uno, el audio adjunto en el mismo mensaje, sin sonar en ningún canal ni contar en «Más usados» ni en la XP. Al
 cambiar de sonido, paginar o volver se sustituye o limpia el adjunto.
 
-**🔉 y 🔊 Volumen general** (#755): bajan o suben un 10 % todo lo que está sonando o vaya a sonar en ese servidor, entre el
-25 y el 200 %; el cambio se nota al momento y no cambia el volumen guardado de cada sonido. Solo lo cambian los admins o
-quien esté en el canal de voz del bot, con el mismo criterio que ⏹️ Parar (#831); si no, avisa en privado sin cambiarlo. Se
-guarda por servidor y se conserva al reiniciar el bot.
+**🔉 y 🔊 Volumen general** (#755, #852): bajan o suben un 10 %, o ponen un valor exacto desde ⚙️ Opciones (desplegable o
+«Otro valor…» entre 25 y 200 %), a todo lo que está sonando o vaya a sonar en ese servidor; el cambio se nota al momento y
+no cambia el volumen guardado de cada sonido. Un valor inválido o fuera de rango no cambia nada y lo avisa en el menú. Solo
+lo cambian los admins o quien esté en el canal de voz del bot, con el mismo criterio que ⏹️ Parar (#831); si no, avisa en
+privado sin cambiarlo. Se guarda por servidor y se conserva al reiniciar el bot.
+
+**🎚️ Efecto** (#761, #656): en `/sonidos` → ⚙️ Opciones, cualquiera elige **al revés**, **cámara lenta**, **voz aguda**,
+**voz grave** o **sin efecto** para su **siguiente sonido** de ese servidor. El botón dice el efecto activo
+(`🎚️ Efecto: al revés`) y el efecto se indica también en «Sonando ahora». Vale por persona y servidor, se guarda solo en
+memoria y caduca a los 10 minutos; se consume cuando el sonido **empieza a sonar**, así que si falla antes (horario de
+silencio, roles, sin canal u ocupado) se conserva. Lo aplican los lanzamientos de la propia persona (panel, favoritos,
+historial, búsqueda, aleatorio, MyInstants y vista previa de YouTube); no lo aplican ni lo gastan los sonidos automáticos
+(entrada, salida, eventos, `/conectar` con sonido) ni 👂 Escuchar en privado. Los filtros de ffmpeg (con la duración de la
+cámara lenta compensada en el tope) viven en `src/systems/sonidos/fuente.js` sin modificar el archivo guardado.
 
 **🔎 MyInstants** cambia el panel público por la vista de resultados en el mismo mensaje, con borde naranja y título
 `🔎 MyInstants · «consulta» · busca <quien>` (o «populares»). Muestra hasta 20 resultados y, si hay más, 19 por página con
@@ -1326,12 +1412,26 @@ renombrar, cambiar el archivo, el **🔉 volumen** (25 a 200 %), la **🏷️ ca
 y otro para «apuesta ganada grande», desde 1.000 🪙, con un mínimo de minutos entre dos) y **📊 Más usados**. Los eventos solo
 suenan si el bot está en un canal por `/conectar`.
 
+**🎲 Modo caos** (#754): en `/paneladmin` → 🔊 Sonidos, un botón (solo admin) lo enciende o lo apaga; por defecto está
+apagado y no aparece en `/sonidos` ni en ⚙️ Opciones. Encendido, si el bot ya está en un canal de voz (`/conectar` o
+guardia) y hay al menos una persona, suelta un sonido al azar cada 5–15 minutos. Nunca entra al canal por esto, elige solo
+sonidos sin roles restringidos, respeta el horario de silencio y los sonidos apagados, no suena encima de otro sonido y no
+cuenta como uso ni gasta efecto, XP o premios. Si el bot sale del canal deja de sonar y vuelve cuando haya presencia otra
+vez sin reactivar el ajuste; los temporizadores se rearman tras un reinicio con la presencia.
+
 `/conectar sonido:<nombre>` toca ese sonido una vez, al entrar.
 
 **🚪 Sonido de entrada** (#636): en `/sonidos` → ⚙️ Opciones → 🚪 Mi entrada, cada uno elige el suyo (o lo quita). Suena un
 segundo después de entrar (o de moverse) al canal en el que **ya está el bot** (`/conectar` o guardia); el bot no entra por
 esto. Como mucho uno cada 5 minutos por persona, con el horario de silencio, los roles del sonido, y
 sin contar para «Más usados». Migración 102.
+
+**🚪 Sonido de salida** (#854): en `/sonidos` → ⚙️ Opciones → 🚪 Mi salida, cada uno elige el suyo (o lo quita). Suena en el
+canal del bot cuando la persona se va del canal en el que **ya está el bot** (`/conectar` o guardia), también al cambiarse a
+otro canal; el bot no entra por esto y no suena al silenciarse ni ensordecerse. Discord no distingue una salida voluntaria
+de una expulsión o una caída de red en el evento de voz, así que suena en cualquier salida de ese canal. Como mucho uno
+cada 5 minutos por persona, con el horario de silencio, los roles del sonido, y sin contar para «Más usados». Migración
+113 (`sonido_salida`).
 
 **➕ Proponer un sonido** (#637): en `/sonidos` → ⚙️ Opciones → 📁 Proponer archivo, quien quiera sube uno (nombre y archivo, con los mismos
 límites; 3 pendientes por persona y 25 en el servidor). No sale en el panel hasta que un admin lo aprueba en
@@ -1341,7 +1441,8 @@ límites; 3 pendientes por persona y 25 en el servidor). No sale en el panel has
 Reproducir necesita `ffmpeg` en el servidor (ya viene en la imagen de Docker). `SONIDOS_DIR` (opcional) cambia la carpeta
 donde se guardan; por defecto, `data/sonidos`. Migraciones 037 (`sonidos`) y 060 (categoría, volumen, usos, `sonido_roles`,
 `sonidos_eventos`). Tests: `tests/sonidos.test.js`, `tests/presencia.test.js`, `tests/adminSonidos.test.js`,
-`tests/sonidosAvanzados.test.js` y `tests/panelSonidos*.test.js`.
+`tests/sonidosAvanzados.test.js`, `tests/sonidosEfectos.test.js`, `tests/sonidoCaos.test.js` y
+`tests/panelSonidos*.test.js`.
 
 ## 15. Configuración (.env)
 
@@ -1377,14 +1478,14 @@ donde se guardan; por defecto, `data/sonidos`. Migraciones 037 (`sonidos`) y 060
 | `DUENDE_MAX_TOKENS` / `DUENDE_MAX_TOKENS_FALLBACK` | 1024 / 512 | Longitud máxima de respuesta |
 | `DUENDE_HISTORY_LIMIT` | 20 | Mensajes de contexto por canal |
 | `DUENDE_DAILY_LIMIT` | 50 | Respuestas al día (0 = sin límite) |
-| `DUENDE_DAILY_LIMIT_USER` | 15 | Respuestas al día por persona (0 = sin límite) |
+| `DUENDE_DAILY_LIMIT_USER` | 15 | Respuestas al día por persona (0 = sin límite); solo cuentan las que el Duende contesta porque le hablan o se lo piden |
 | `IMAGE_GEN_DAILY_LIMIT` | 10 | Imágenes al día por persona (0 = sin límite) |
 | `IMAGE_GEN_DAILY_LIMIT_GLOBAL` | 15 | Imágenes al día de todo el bot, todas las personas juntas (0 = sin límite) |
 | `GEMINI_MAX_LLAMADAS_DIA` | 300 | Llamadas de texto a Gemini al día de todo el bot: chat, tareas de fondo y comprobación al arrancar (0 = sin límite). Sobrevive a los reinicios; las que fallan no cuentan, los timeouts sí |
 | `DUENDE_RECUERDOS_CADUCA_DIAS` | 7 | Días antes de que caduque una propuesta de recuerdo |
 | `DUENDE_ESPONTANEO_ENFRIAMIENTO_H` | 24 | Horas antes de dirigir otro mensaje espontáneo a la misma persona |
 | `DUENDE_TEXT_REPLY_PROB` | 0.1 | Probabilidad de responder sin que le hablen |
-| `DUENDE_ACTIVE_TEXT_REPLY_PROB` / `DUENDE_ACTIVE_WINDOW_MS` | 0.3 / 180000 | Conversación activa |
+| `DUENDE_ACTIVE_TEXT_REPLY_PROB` / `DUENDE_ACTIVE_WINDOW_MS` | 0.3 / 180000 | Conversación activa por persona en el canal |
 | `DUENDE_INTERVENE_PROB` | 0.5 | Probabilidad de meterse cuando hablan entre ellos |
 | `DUENDE_GIF_PROB` | 0.08 | Probabilidad de GIF |
 | `DUENDE_VOICE_REPLY_PROB` | 0.1 | Probabilidad de responder por voz |
@@ -1533,6 +1634,7 @@ contenedor: `docker exec -it duende-bot npm run plex:check`.
 | `/elecciones` | [Utilidades](#️-elecciones-a-la-presidencia) |
 | `/presidente` | [Utilidades](#️-elecciones-a-la-presidencia) |
 | `/duende` | [El Duende](#2-el-duende-ia-conversacional) |
+| `/guardia` | [El Duende](#2-el-duende-ia-conversacional) |
 | `/escuchar` | [IA y multimedia](#3-ia-y-multimedia) |
 | `/imagen` | [IA y multimedia](#3-ia-y-multimedia) |
 | `/imagenes` | [IA y multimedia](#3-ia-y-multimedia) |

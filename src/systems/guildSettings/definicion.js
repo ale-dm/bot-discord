@@ -17,6 +17,8 @@ const DEFAULT_FLAT = {
     "duende.madrugada_desde": 0,
     "duende.madrugada_hasta": 7,
     "duende.canales_formales": "",
+    // 🎯 Probabilidad de respuesta por canal (#670): CSV `canalId:porcentaje`; vacío = todos usan la global.
+    "duende.canales_probabilidad": "",
     // 🔊 Voz global del Duende y de /tts: una voz de Edge (vacío = DUENDE_TTS_VOICE) y porcentajes sobre lo normal.
     "duende.voz": "",
     "duende.voz_velocidad": 0,
@@ -118,6 +120,7 @@ const DEFAULT_FLAT = {
     "autoroles.lista": "",
 
     "sonidos.apagado": false,
+    "sonidos.caos": false,
     "sonidos.silencio_desde": "",
     "sonidos.silencio_hasta": "",
     "sonidos.eventos_minutos": 5,
@@ -159,6 +162,7 @@ const KEY_TYPES = {
     "duende.madrugada_desde": "number",
     "duende.madrugada_hasta": "number",
     "duende.canales_formales": "string",
+    "duende.canales_probabilidad": "string",
     "duende.voz": "string",
     "duende.voz_velocidad": "number",
     "duende.voz_tono": "number",
@@ -257,6 +261,7 @@ const KEY_TYPES = {
     "tickets.categorias": "string",
     "autoroles.lista": "string",
     "sonidos.apagado": "boolean",
+    "sonidos.caos": "boolean",
     "sonidos.silencio_desde": "string",
     "sonidos.silencio_hasta": "string",
     "sonidos.eventos_minutos": "number",

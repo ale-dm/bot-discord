@@ -24,14 +24,14 @@ function resolverJugada(jugadaUsuario, jugadaDelDuende) {
 
 // Cobra la partida: la victoria paga el doble de la apuesta, el empate la devuelve y la derrota la pierde (la
 // apuesta ya se descontó). Devuelve si la transacción salió bien y la ganancia acreditada (0 si se pierde).
-function liquidarJugada(userId, guildId, cantidad, tipo, jugadaUsuario, jugadaDelDuende) {
+function liquidarJugada(userId, guildId, cantidad, tipo, jugadaUsuario, jugadaDelDuende, negro = 0) {
     const descripcion = `PPT: ${jugadaUsuario} vs ${jugadaDelDuende} (${tipo}), apuesta ${cantidad}`;
     const detalle = { jugadaUsuario, jugadaDuende: jugadaDelDuende, guildId };
     if (tipo === "derrota") {
         return { exito: procesarPerdida(userId, "ppt", cantidad, descripcion, detalle), ganancia: 0 };
     }
     const ganancia = tipo === "victoria" ? cantidad * 2 : cantidad;
-    return { exito: procesarGanancia(userId, "ppt", cantidad, ganancia, descripcion, detalle), ganancia };
+    return { exito: procesarGanancia(userId, "ppt", cantidad, ganancia, descripcion, detalle, negro), ganancia };
 }
 
 module.exports = { OPCIONES, jugadaDuende, resolverJugada, liquidarJugada };

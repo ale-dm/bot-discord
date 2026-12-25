@@ -12,11 +12,11 @@ ocupacion.registrar("conversacion", () => !!ocupado.conversacion, ocupacion.REIN
 ocupacion.registrar("sonidos", () => !!ocupado.sonidos, ocupacion.REINTENTO_CORTO_MS);
 ocupacion.registrar("tts", () => !!ocupado.tts, ocupacion.REINTENTO_CORTO_MS);
 
-const canal = (id = "c1", permisos = true) => ({
+const canal = (id = "c1", permisos = ["Connect", "Speak"]) => ({
     id,
     name: `Canal ${id}`,
     guild: { id: G, voiceAdapterCreator: () => {}, members: { me: {} } },
-    permissionsFor: () => (permisos ? { has: () => true } : null),
+    permissionsFor: () => (permisos ? { has: (p) => permisos.includes(p) } : null),
     members: new Map(),
 });
 const persona = (id, bot = false) => [id, { id, user: { id, bot } }];
@@ -89,6 +89,43 @@ test("sin permisos en el canal, no entra", async () => {
     const r = await presencia.conectar(canal("c1", false), { deps: d });
     expect(r.ok).toBe(false);
     expect(d.unirse).not.toHaveBeenCalled();
+});
+
+test("con el canal lleno no entra y no pierde la presencia anterior", async () => {
+    const primera = conexion();
+    await presencia.conectar(canal("c1"), { deps: deps(primera) });
+    const lleno = canal("c2");
+    lleno.userLimit = 2;
+    lleno.members.set(...persona("u1"));
+    lleno.members.set(...persona("u2"));
+    const d = deps();
+    const r = await presencia.conectar(lleno, { deps: d });
+    expect(r).toMatchObject({ ok: false, motivo: expect.stringMatching(/lleno/) });
+    expect(d.unirse).not.toHaveBeenCalled();
+    expect(primera.destroy).not.toHaveBeenCalled();
+    expect(presencia.actual(G).canalId).toBe("c1");
+});
+
+test("con el canal lleno y permiso MoveMembers, entra igualmente", async () => {
+    const d = deps();
+    const lleno = canal("c2", ["Connect", "Speak", "MoveMembers"]);
+    lleno.userLimit = 2;
+    lleno.members.set(...persona("u1"));
+    lleno.members.set(...persona("u2"));
+    const r = await presencia.conectar(lleno, { deps: d });
+    expect(r).toMatchObject({ ok: true, canal: "Canal c2" });
+    expect(d.unirse).toHaveBeenCalledWith(expect.objectContaining({ channelId: "c2" }));
+});
+
+test("con el canal lleno y permiso Administrator, entra igualmente", async () => {
+    const d = deps();
+    const lleno = canal("c2", ["Connect", "Speak", "Administrator"]);
+    lleno.userLimit = 2;
+    lleno.members.set(...persona("u1"));
+    lleno.members.set(...persona("u2"));
+    const r = await presencia.conectar(lleno, { deps: d });
+    expect(r).toMatchObject({ ok: true, canal: "Canal c2" });
+    expect(d.unirse).toHaveBeenCalledWith(expect.objectContaining({ channelId: "c2" }));
 });
 
 test("al caducar, si hay una conversación con el Duende, no se corta: se mira más tarde", async () => {
@@ -284,5 +321,21 @@ describe("#650: aviso antes de salir con botón +2 h", () => {
         presencia.renovar(G, 60);
         jest.advanceTimersByTime((60 - presencia.AVISO_MINUTOS) * 60 * 1000);
         expect(avisar).toHaveBeenCalledTimes(2);
+    });
+});
+
+describe("avisar a quien sigue la presencia (#754)", () => {
+    test("alCambiar avisa de conectar, renovar y desconectar, y deja de avisar al desuscribirse", async () => {
+        jest.useFakeTimers();
+        const cambios = [];
+        const dejar = presencia.alCambiar((guildId, cambio) => cambios.push(`${guildId}:${cambio}`));
+        const c = conexion();
+        await presencia.conectar(canal("c1"), { deps: deps(c) });
+        presencia.renovar(G, 30);
+        presencia.desconectar(G);
+        dejar();
+        await presencia.conectar(canal("c1"), { deps: deps(conexion()) });
+        presencia.desconectar(G);
+        expect(cambios).toEqual([`${G}:conectado`, `${G}:renovado`, `${G}:desconectado`]);
     });
 });

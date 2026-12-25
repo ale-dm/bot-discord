@@ -2,6 +2,7 @@ const guildSettings = require("../../systems/guildSettings");
 const adminAudit = require("../../systems/adminAudit");
 const { guardarAuditado } = require("./guardar");
 const duendeVoz = require("./duendeVoz");
+const probabilidadCanal = require("./probabilidadCanal");
 const { simpleModal, modalConCampos, SI_NO_NUMERICO } = require("../common");
 const { buildEconomiaPanel, abrirModalSeguro, abrirModalDeposito } = require("./economia");
 const { buildAutorolesPanel, abrirModalAnadir, abrirModalQuitar } = require("./autoroles");
@@ -353,6 +354,7 @@ const ACCIONES_BOTON = new Map([
     ["paneladmin_cfg_duende_channel", accionDuendeChannel],
     ["paneladmin_cfg_duende_tono", accionDuendeTono],
     ...duendeVoz.BOTONES,
+    ...probabilidadCanal.BOTONES,
     ["paneladmin_cfg_duende_espontaneo", accionDuendeEspontaneo],
     ["paneladmin_cfg_cripto_market", accionCriptoMarket],
     ["paneladmin_cfg_cripto_limits", accionCriptoLimits],

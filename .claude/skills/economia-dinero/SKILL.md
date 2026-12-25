@@ -11,6 +11,7 @@ El dinero de cada usuario está en la tabla `banco` en tres sitios: 💵 efectiv
 2. **Elige la función por el sitio del dinero**:
    - Cobrar al usuario para gastar: `cobrarCombinado` (negro primero, luego efectivo) o `cobrar` si solo vale efectivo; comprueba antes con `saldoGastable`.
    - Pagar al usuario: `pagar` (efectivo), `pagarNegro`, `pagarBanco`; con impuestos `pagarConImpuesto(userId, guildId, tipo, descripcion, cantidad)`, sin ellos `pagarSinImpuesto`.
+   - Devolver algo cobrado con `cobrarCombinado`: `devolver(userId, cantidad, negro)`, nunca `pagar`. El `negro` es lo que dio `negroDelCobro` justo antes de cobrar, en la misma transacción, y se guarda en la fila (columna `negro`).
    - Mover entre efectivo y banco: `ingresar` / `sacar`. Entre usuarios: `transferir`.
 3. **Siempre con `tipo`** del objeto `TIPOS` para que aparezca en Movimientos. Si el tipo no existe, añádelo a `TIPOS` con su emoji; no uses `otro` por comodidad.
 4. **Enteros y validación**: cantidades enteras positivas (`validarCantidad`), respetando `LIMITE_OPERACION`. Nada de decimales ni redondeos implícitos.

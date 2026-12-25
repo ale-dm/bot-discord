@@ -447,6 +447,22 @@ variables nuevas.
 La tabla `perfil_vitrina` se crea sola y empieza vacía; cada persona elige hasta 3 logros en su /perfil. No hay variables
 nuevas.
 
+### Sonido de salida (migración 113, 2026-12-24)
+
+La tabla `sonido_salida` se crea sola. No hay comandos ni variables nuevas.
+
+### Devoluciones al dinero negro (migración 114, 2026-12-25)
+
+Añade la columna `negro` (por defecto 0) a las tablas de lo que se puede devolver: apuestas, combinadas, sistemas,
+quinielas, exchange, bingo y partidas de casino en curso. Lo que esté en juego al desplegar se devuelve al efectivo, como
+antes. No hay variables nuevas.
+
+### Límite de memoria de 1 GB sin swap (2026-12-24)
+
+El servicio del bot en `deploy/portainer-stack.yml` lleva `mem_limit: 1g` y `memswap_limit: 1g` (lo mismo en
+`deploy/docker-compose.local.yml`), así que no usa swap. Se aplica al **redesplegar desde Portainer** (Pull and
+redeploy o Update the stack); si el contenedor pasa de 1 GB, Docker lo reinicia. No hay migración ni variables nuevas.
+
 ## Probar la imagen en local
 
     docker compose -f deploy/docker-compose.local.yml up --build

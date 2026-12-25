@@ -16,6 +16,8 @@ const {
     DUENDE_SEERR_TOOL_DECLARATIONS,
     DUENDE_ECONOMIA_TOOL_DECLARATIONS,
     DUENDE_IMAGEN_TOOL_DECLARATIONS,
+    DUENDE_SONIDOS_TOOL_DECLARATIONS,
+    DUENDE_VOZ_TOOL_DECLARATIONS,
     DUENDE_TOOL_EXECUTORS,
 } = require("./herramientas");
 
@@ -69,6 +71,10 @@ function configuracionBase(options, modelo = options.model || GEMINI_MODEL) {
             ...(conBotones ? DUENDE_ECONOMIA_TOOL_DECLARATIONS : []),
             // Generar una imagen (#367): solo donde el chat puede adjuntarla (no por voz).
             ...(Array.isArray(options.toolContext.imagenes) ? DUENDE_IMAGEN_TOOL_DECLARATIONS : []),
+            // Poner un sonido del panel (#673): en el chat y en la voz que habla con el Duende.
+            ...(DUENDE_SONIDOS_TOOL_DECLARATIONS || []),
+            // Entrar y salir del canal de voz (#674): en el chat y en la voz que habla con el Duende.
+            ...(DUENDE_VOZ_TOOL_DECLARATIONS || []),
         ];
         baseConfig.tools = [{ functionDeclarations: declarations }];
     }

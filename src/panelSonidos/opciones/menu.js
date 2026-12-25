@@ -1,22 +1,35 @@
 // ⚙️ Menú privado de Opciones del panel nuevo (#860): estado, volumen, orden, categoría, tuyo y añadir.
-const { StringSelectMenuBuilder } = require("discord.js");
+const { LabelBuilder, ModalBuilder, StringSelectMenuBuilder, TextInputBuilder, TextInputStyle } = require("discord.js");
 const sonidos = require("../../systems/sonidos");
 const ajustes = require("../../systems/sonidos/ajustes");
 const control = require("../../systems/sonidos/control");
+const efectos = require("../../systems/sonidos/efectos");
 const presencia = require("../../systems/presencia");
+const conectarVoz = require("../../systems/conectarVoz");
+const { avisarDeSalida } = require("../../paneles/conectar");
+const { efimero } = require("../../discord/respuestas");
 const { esAdmin, canalesVoz } = require("../../core/permisos");
 const { COLOR_AZUL, ORDENES, TODAS, VISTA_POR_DEFECTO } = require("../constantes");
 const registro = require("../registro");
 const lista = require("../lista");
 const repintado = require("../repintado");
-const { boton, fila, quitarMenciones, recortar, separador, texto } = require("../v2");
+const { FLAG_V2, boton, fila, quitarMenciones, recortar, separador, texto } = require("../v2");
 const { PANEL_YA_NO, MYINSTANTS_OCUPADO, limpio, pantallaPrivada, caducado } = require("./comun");
 const ranking = require("./ranking");
 const formularios = require("./formularios");
 const importar = require("./importar");
+const efecto = require("./efecto");
 
 const BLOQUES = 10;
+const PORCENTAJES = [25, 50, 75, 100, 125, 150, 200];
+const OTRO_VOLUMEN = "otro";
+const VOLUMEN_MIN = 25;
+const VOLUMEN_MAX = 200;
+const AVISO_VALOR = `❌ Escribe un número entero entre ${VOLUMEN_MIN} y ${VOLUMEN_MAX} (por ejemplo 150 o 150 %).`;
+const AVISO_ENTRANDO = "🔌 Ya estoy entrando a un canal. Prueba en un momento.";
+const AVISO_YA_ESTOY = "🔌 Ya estoy en tu canal de voz.";
 const canalDe = (interaction) => interaction.channelId ?? interaction.channel?.id;
+const conectando = new Set(); // guildId con una entrada al canal en curso (para cortar la doble pulsación)
 
 function barraVolumen(porcentaje) {
     const llenos = Math.max(1, Math.min(BLOQUES, Math.round(porcentaje / 20)));
@@ -42,6 +55,44 @@ function opcionCategoria(etiqueta, valor, actual) {
     return { label: recortar(quitarMenciones(String(etiqueta ?? "")), 100), value: valor, default: valor === actual };
 }
 
+function selectorVolumen(guildId, deps) {
+    const pct = Math.round((deps.sonidos || sonidos).volumenGeneral(guildId) * 100);
+    const opciones = PORCENTAJES.map((p) => ({ label: `${p} %`, value: String(p), default: p === pct }));
+    opciones.push({ label: "Otro valor…", value: OTRO_VOLUMEN });
+    const selector = new StringSelectMenuBuilder()
+        .setCustomId("snd_op_vol_sel")
+        .setPlaceholder("Volumen general")
+        .addOptions(...opciones);
+    return fila(selector);
+}
+
+function modalVolumen() {
+    return new ModalBuilder()
+        .setCustomId("snd_modal_vol")
+        .setTitle("🔊 Volumen general")
+        .addLabelComponents(
+            new LabelBuilder()
+                .setLabel(`Volumen (${VOLUMEN_MIN} a ${VOLUMEN_MAX} %)`)
+                .setTextInputComponent(
+                    new TextInputBuilder()
+                        .setCustomId("valor")
+                        .setStyle(TextInputStyle.Short)
+                        .setPlaceholder("150 o 150 %")
+                        .setMaxLength(8)
+                        .setRequired(true),
+                ),
+        );
+}
+
+/** Porcentaje escrito a mano: acepta «150» o «150 %» y lo deja entre 25 y 200. */
+function parsearPorcentaje(valor) {
+    const m = /^\s*(\d+)\s*%?\s*$/.exec(String(valor ?? ""));
+    if (!m) return { ok: false, motivo: AVISO_VALOR };
+    const pct = Number(m[1]);
+    if (pct < VOLUMEN_MIN || pct > VOLUMEN_MAX) return { ok: false, motivo: AVISO_VALOR };
+    return { ok: true, pct };
+}
+
 function selectorCategoria(guildId, categoria, deps) {
     const existentes = (deps.ajustes || ajustes).categorias(guildId);
     if (!existentes.length) return null;
@@ -58,16 +109,42 @@ function selectorCategoria(guildId, categoria, deps) {
     return fila(selector);
 }
 
+/** El texto del botón 🎚️ Efecto, con el efecto activo a la vista si lo hay. */
+function etiquetaEfecto(guildId, userId, deps) {
+    const activo = userId ? (deps.efectos || efectos).actual(guildId, userId) : null;
+    return activo ? `🎚️ Efecto: ${efectos.etiqueta(activo)}` : "🎚️ Efecto";
+}
+
+/** ¿Toca enseñar «🤖 Que venga el bot»?: quien abre está en voz, el bot no está en su canal y no hay guardia. */
+function mostrarBotonBot(guildId, { canalVozId = null, canalBotId = null } = {}, deps) {
+    if (!canalVozId) return false;
+    const p = (deps.presencia || presencia).actual(guildId);
+    if (p?.guardia) return false;
+    const bot = p?.canalId ?? canalBotId ?? null;
+    return String(bot ?? "") !== String(canalVozId);
+}
+
 /** Pantalla del menú: cinco secciones separadas, con el estado arriba y el aviso si llega. */
-function pantallaMenu(guildId, { vista = VISTA_POR_DEFECTO, aviso = "" } = {}, deps = {}) {
+function pantallaMenu(
+    guildId,
+    { vista = VISTA_POR_DEFECTO, aviso = "", userId = null, canalVozId = null, canalBotId = null } = {},
+    deps = {},
+) {
     const v = (deps.lista || lista).normalizarVista(guildId, vista);
     const estado = textoEstado(guildId, v, aviso, deps);
     const selector = selectorCategoria(guildId, v.categoria, deps);
+    const botonesSonido = [
+        boton("snd_op_vol_bajar", "🔉 -10 %"),
+        boton("snd_op_vol_subir", "🔊 +10 %"),
+        boton("snd_op_efecto", etiquetaEfecto(guildId, userId, deps)),
+    ];
+    if (mostrarBotonBot(guildId, { canalVozId, canalBotId }, deps)) botonesSonido.push(boton("snd_op_bot", "🤖 Que venga el bot"));
     const hijos = [
         texto(estado),
         separador(),
         texto("🔊 **Sonido**"),
-        fila(boton("snd_op_vol_bajar", "🔉 -10 %"), boton("snd_op_vol_subir", "🔊 +10 %")),
+        fila(...botonesSonido),
+        selectorVolumen(guildId, deps),
         separador(),
         texto("📋 **Panel** (lo ven todos)\nCambiar el orden o la categoría repinta el panel de todo el canal."),
         fila(boton("snd_op_orden", ORDENES[v.orden].boton)),
@@ -76,7 +153,13 @@ function pantallaMenu(guildId, { vista = VISTA_POR_DEFECTO, aviso = "" } = {}, d
     hijos.push(
         separador(),
         texto("👤 **Tuyo**"),
-        fila(boton("snd_op_entrada", "🚪 Mi entrada"), boton("snd_op_fav", "⭐ Favoritos")),
+        fila(
+            boton("snd_op_entrada", "🚪 Mi entrada"),
+            boton("snd_op_salida", "🚪 Mi salida"),
+            boton("snd_op_fav", "⭐ Favoritos"),
+            boton("snd_op_buscar", "🔍 Buscar sonido"),
+            boton("snd_op_hist", "🕘 Historial"),
+        ),
         fila(boton("snd_op_oir", "👂 Escuchar"), boton("snd_op_top", "🏆 Más usados")),
         separador(),
         texto("➕ **Añadir**"),
@@ -108,13 +191,38 @@ function avisoDe(interaction, deps, extra = "") {
     return puedeControlar(interaction, deps) ? "" : (deps.control || control).AVISO_VOLUMEN;
 }
 
-const actualizarMenu = (interaction, vista, aviso, deps) => interaction.update(pantallaMenu(interaction.guildId, { vista, aviso }, deps));
+const datosMenu = (interaction, vista, aviso) => ({
+    vista,
+    aviso,
+    userId: interaction.user?.id ?? null,
+    canalVozId: interaction.member?.voice?.channel?.id ?? interaction.member?.voice?.channelId ?? null,
+    canalBotId: interaction.guild?.members?.me?.voice?.channelId ?? null,
+});
+const actualizarMenu = (interaction, vista, aviso, deps) =>
+    interaction.update(pantallaMenu(interaction.guildId, datosMenu(interaction, vista, aviso), deps));
+const editarMenu = (interaction, vista, aviso, deps) =>
+    interaction.editReply({
+        ...pantallaMenu(interaction.guildId, datosMenu(interaction, vista, aviso), deps),
+        flags: FLAG_V2,
+        attachments: [],
+    });
+
+async function repintarPanel(interaction, client, deps) {
+    const canalId = canalDe(interaction);
+    const regFila = canalId ? (deps.registro || registro).delCanal(canalId) : null;
+    if (regFila && regFila.modo === "normal") await (deps.repintado || repintado).repintarCanal(client, interaction.guildId, canalId);
+}
+
+function fijarVolumen(guildId, pct, deps) {
+    const sistema = deps.sonidos || sonidos;
+    return sistema.cambiarVolumenGeneral(guildId, pct / 100 - sistema.volumenGeneral(guildId));
+}
 
 /** Abre ⚙️ Opciones en privado como respuesta V2. */
 function abrir(interaction, deps = {}) {
     const { vista } = estadoDelPanel(interaction, deps);
     const aviso = puedeControlar(interaction, deps) ? "" : (deps.control || control).AVISO_VOLUMEN;
-    return interaction.reply(pantallaMenu(interaction.guildId, { vista, aviso }, deps));
+    return interaction.reply(pantallaMenu(interaction.guildId, datosMenu(interaction, vista, aviso), deps));
 }
 
 async function manejarOrden(interaction, client, deps = {}) {
@@ -145,24 +253,90 @@ async function manejarVolumen(interaction, client, delta, deps = {}) {
     const ctrl = deps.control || control;
     if (!puedeControlar(interaction, deps)) return actualizarMenu(interaction, vista, ctrl.AVISO_VOLUMEN, deps);
     (deps.sonidos || sonidos).cambiarVolumenGeneral(interaction.guildId, delta);
-    const canalId = canalDe(interaction);
-    const regFila = canalId ? (deps.registro || registro).delCanal(canalId) : null;
-    if (regFila && regFila.modo === "normal") await (deps.repintado || repintado).repintarCanal(client, interaction.guildId, canalId);
+    await repintarPanel(interaction, client, deps);
     return actualizarMenu(interaction, vista, "", deps);
+}
+
+async function manejarVolumenElegido(interaction, client, deps = {}) {
+    const { vista } = estadoDelPanel(interaction, deps);
+    const ctrl = deps.control || control;
+    if (!puedeControlar(interaction, deps)) return actualizarMenu(interaction, vista, ctrl.AVISO_VOLUMEN, deps);
+    const elegido = String(interaction.values?.[0] ?? "");
+    if (elegido === OTRO_VOLUMEN) return interaction.showModal(modalVolumen());
+    const pct = Number(elegido);
+    if (!PORCENTAJES.includes(pct)) return actualizarMenu(interaction, vista, AVISO_VALOR, deps);
+    fijarVolumen(interaction.guildId, pct, deps);
+    await repintarPanel(interaction, client, deps);
+    return actualizarMenu(interaction, vista, "", deps);
+}
+
+/** Envía el modal de «Otro valor…»: valida el número y aplica el volumen exacto. */
+async function enviarVolumen(interaction, deps = {}) {
+    if (!interaction.guildId) return caducado(interaction);
+    const { vista } = estadoDelPanel(interaction, deps);
+    const ctrl = deps.control || control;
+    await interaction.deferUpdate();
+    if (!puedeControlar(interaction, deps)) return editarMenu(interaction, vista, ctrl.AVISO_VOLUMEN, deps);
+    const r = parsearPorcentaje(interaction.fields.getTextInputValue("valor"));
+    if (!r.ok) return editarMenu(interaction, vista, r.motivo, deps);
+    fijarVolumen(interaction.guildId, r.pct, deps);
+    await repintarPanel(interaction, deps.client ?? interaction.client, deps);
+    return editarMenu(interaction, vista, "", deps);
 }
 
 function manejarVolver(interaction, deps = {}) {
     const { vista, aviso } = estadoDelPanel(interaction, deps);
-    const payload = { ...pantallaMenu(interaction.guildId, { vista, aviso: avisoDe(interaction, deps, aviso) }, deps), attachments: [] };
+    const payload = {
+        ...pantallaMenu(interaction.guildId, datosMenu(interaction, vista, avisoDe(interaction, deps, aviso)), deps),
+        attachments: [],
+    };
     return interaction.update(payload);
+}
+
+function bloqueoDe(interaction, deps) {
+    return (deps.conectarVoz || conectarVoz).bloqueo(interaction, deps);
+}
+
+/** 🤖 Que venga el bot (#653): mismas reglas que /conectar; repinta el menú con el estado nuevo. */
+async function manejarBot(interaction, deps = {}) {
+    const guildId = interaction.guildId;
+    const pres = deps.presencia || presencia;
+    const bloqueo = bloqueoDe(interaction, deps);
+    if (bloqueo) return interaction.reply(efimero(bloqueo));
+    const canal = interaction.member?.voice?.channel ?? null;
+    if (!canal) return interaction.reply(efimero(conectarVoz.NO_CANAL_BOTON));
+    const actual = pres.actual(guildId);
+    const sistema = deps.conectarVoz || conectarVoz;
+    const revisado = sistema.revisarEntrada(canal, { guildId, userId: interaction.user?.id, presencia: pres });
+    if (!revisado.ok) return interaction.reply(efimero(revisado.aviso));
+    const canalBot = actual?.canalId ?? interaction.guild?.members?.me?.voice?.channelId ?? null;
+    if (canalBot && String(canalBot) === String(canal.id)) return interaction.reply(efimero(AVISO_YA_ESTOY));
+    if (conectando.has(guildId)) return interaction.reply(efimero(AVISO_ENTRANDO));
+    conectando.add(guildId);
+    try {
+        await interaction.deferUpdate();
+        const r = await sistema.entrar(canal, {
+            minutos: sistema.MINUTOS || conectarVoz.MINUTOS,
+            alAvisar: avisarDeSalida(interaction.channel),
+            deps: deps.voz,
+        });
+        const { vista, aviso } = estadoDelPanel(interaction, deps);
+        if (!r.ok) return editarMenu(interaction, vista, r.motivo || r.aviso || "No pude entrar al canal.", deps);
+        return editarMenu(interaction, vista, aviso, deps);
+    } finally {
+        conectando.delete(guildId);
+    }
 }
 
 /** Atiende botones y el selector snd_op_* del menú privado. */
 async function manejar(client, interaction, deps = {}) {
     if (!interaction.guildId) return caducado(interaction);
     const id = String(interaction.customId ?? "");
+    if (id === "snd_op_bot") return manejarBot(interaction, deps);
     if (id === "snd_op_orden") return manejarOrden(interaction, client, deps);
     if (id === "snd_op_cat") return manejarCategoria(interaction, client, deps);
+    if (id === "snd_op_vol_sel") return manejarVolumenElegido(interaction, client, deps);
+    if (id === "snd_op_efecto" || id === "snd_op_efecto_sel") return efecto.manejar(interaction, deps);
     if (id === "snd_op_vol_bajar") return manejarVolumen(interaction, client, -sonidos.PASO_VOLUMEN, deps);
     if (id === "snd_op_vol_subir") return manejarVolumen(interaction, client, sonidos.PASO_VOLUMEN, deps);
     if (id === "snd_op_top") return interaction.update(ranking.pantallaRanking(interaction.guildId, interaction.user.id, deps));
@@ -173,4 +347,4 @@ async function manejar(client, interaction, deps = {}) {
     return caducado(interaction);
 }
 
-module.exports = { barraVolumen, pantallaMenu, abrir, manejar };
+module.exports = { barraVolumen, pantallaMenu, abrir, manejar, modalVolumen, parsearPorcentaje, enviarVolumen };

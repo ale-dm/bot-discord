@@ -1,6 +1,6 @@
-// Cancelar una apuesta a un partido (F-AP-05): mientras el partido no haya empezado, se devuelve lo apostado al 💵
-// efectivo menos una pequeña comisión (que desaparece). La apuesta se borra, así que no cuenta en las estadísticas ni en
-// el ranking; en el historial quedan la apuesta y la devolución. Se hace desde /juegos → 📋 Mis jugadas → ⏳ En juego.
+// Cancelar una apuesta a un partido (F-AP-05): mientras el partido no haya empezado, se devuelve lo apostado al sitio del
+// que salió (💵 efectivo o 🥷 dinero negro) menos una pequeña comisión (que desaparece). La apuesta se borra, así que no
+// cuenta en las estadísticas ni en el ranking; en el historial quedan la apuesta y la devolución. Se hace desde /juegos → 📋 Mis jugadas → ⏳ En juego.
 const db = require("../../core/db");
 const dinero = require("../dinero");
 const { createLogger } = require("../../core/logger");
@@ -11,6 +11,9 @@ const log = createLogger("Apuestas");
 const COMISION_PCT = 10;
 
 const comision = (cantidad) => Math.max(1, Math.ceil((cantidad * COMISION_PCT) / 100));
+
+/** La coletilla del mensaje cuando parte de lo devuelto vuelve como dinero negro. */
+const textoNegro = (n) => (n > 0 ? ` De eso, **${n.toLocaleString("es")}** vuelven a tu 🥷 dinero negro, de donde salieron.` : "");
 
 const CON_PARTIDO = `SELECT a.*, p.home_team, p.away_team, p.start_time, p.estado
      FROM apuestas_usuario a JOIN apuestas_partidos p ON p.match_id = a.match_id`;
@@ -39,9 +42,9 @@ function cancelar(userId, apuestaId, ahora = Date.now()) {
         const a = cancelable(userId, apuestaId, ahora);
         if (!a) return null;
         if (db.prepare("DELETE FROM apuestas_usuario WHERE id = ? AND pagado = 0").run(a.id).changes !== 1) return null;
-        dinero.pagar(userId, a.devolucion);
+        const alNegro = dinero.devolver(userId, a.devolucion, a.negro);
         dinero.apuntar(userId, "apuestas", `Apuesta cancelada: ${a.home_team} vs ${a.away_team} (comisión de ${a.comision})`, a.devolucion);
-        return a;
+        return { ...a, alNegro };
     })();
     if (!r) {
         return { ok: false, mensaje: "❌ Esa apuesta ya no se puede cancelar: el partido ha empezado o ya no está en juego." };
@@ -53,8 +56,8 @@ function cancelar(userId, apuestaId, ahora = Date.now()) {
         comision: r.comision,
         mensaje:
             `↩️ Apuesta cancelada: **${r.home_team} vs ${r.away_team}**. Te he devuelto **${r.devolucion.toLocaleString("es")}** 🪙 ` +
-            `(${r.cantidad.toLocaleString("es")} menos ${r.comision.toLocaleString("es")} de comisión).`,
+            `(${r.cantidad.toLocaleString("es")} menos ${r.comision.toLocaleString("es")} de comisión).${textoNegro(r.alNegro)}`,
     };
 }
 
-module.exports = { COMISION_PCT, comision, cancelables, cancelable, cancelar };
+module.exports = { COMISION_PCT, comision, textoNegro, cancelables, cancelable, cancelar };

@@ -15,6 +15,7 @@ jest.mock("../src/services/geminiClient", () => ({
 const db = require("../src/core/db");
 const guildSettings = require("../src/systems/guildSettings");
 const espontaneo = require("../src/systems/duende/espontaneo");
+const silencio = require("../src/systems/duende/silencio");
 
 const G = "guild-espontaneo";
 const texto = (t) => ({ text: t, functionCalls: undefined, candidates: [{ finishReason: "STOP" }] });
@@ -156,15 +157,56 @@ describe("revisarGuild (toda la decisión junta)", () => {
         Math.random.mockRestore();
     });
 
-    test("manda el mensaje mencionando a la persona cuando todo encaja", async () => {
+    test("manda el mensaje mencionando a la persona cuando todo encaja, sin notificar roles ni everyone", async () => {
         jest.spyOn(Math, "random").mockReturnValue(0);
         db.prepare(
             "INSERT INTO duende_perfiles (discord_id, nombre, descripcion, notas) VALUES ('u1', 'Fulano', 'Es muy del Barça', '[]')",
         ).run();
-        mockRespuestas.push(texto("¡Eh, Fulano! ¿Dónde te has metido?"));
+        mockRespuestas.push(texto("¡Eh, Fulano! @everyone <@&999> ¿Dónde te has metido?"));
         const send = jest.fn();
         await espontaneo.revisarGuild(null, guild({ send }));
-        expect(send).toHaveBeenCalledWith("<@u1> ¡Eh, Fulano! ¿Dónde te has metido?");
+        expect(send).toHaveBeenCalledWith({
+            content: "<@u1> ¡Eh, Fulano! @everyone <@&999> ¿Dónde te has metido?",
+            allowedMentions: { parse: ["users"] },
+        });
         Math.random.mockRestore();
+    });
+
+    test("no manda el espontáneo si el canal está callado (#668)", async () => {
+        jest.spyOn(Math, "random").mockReturnValue(0);
+        db.prepare(
+            "INSERT INTO duende_perfiles (discord_id, nombre, descripcion, notas) VALUES ('u1', 'Fulano', 'Es muy del Barça', '[]')",
+        ).run();
+        mockRespuestas.push(texto("No debería salir"));
+        const send = jest.fn();
+        silencio.silenciar("canal-1", 10);
+        try {
+            await espontaneo.revisarGuild(null, guild({ send }));
+        } finally {
+            silencio.levantar("canal-1");
+            Math.random.mockRestore();
+        }
+        expect(send).not.toHaveBeenCalled();
+    });
+
+    test("no manda el espontáneo si el canal está al 0 % (#670)", async () => {
+        const canalId = "111111111111111111";
+        jest.spyOn(Math, "random").mockReturnValue(0);
+        guildSettings.setManySettings(G, {
+            "duende.espontaneo_channel_id": canalId,
+            "duende.canales_probabilidad": `${canalId}:0`,
+        });
+        db.prepare(
+            "INSERT INTO duende_perfiles (discord_id, nombre, descripcion, notas) VALUES ('u1', 'Fulano', 'Es muy del Barça', '[]')",
+        ).run();
+        mockRespuestas.push(texto("No debería salir"));
+        const send = jest.fn();
+        try {
+            await espontaneo.revisarGuild(null, guild({ send }));
+        } finally {
+            guildSettings.setSetting(G, "duende.canales_probabilidad", "");
+            Math.random.mockRestore();
+        }
+        expect(send).not.toHaveBeenCalled();
     });
 });

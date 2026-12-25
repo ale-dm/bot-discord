@@ -3,6 +3,8 @@ const { ButtonStyle, LabelBuilder, ModalBuilder, TextInputBuilder, TextInputStyl
 const servicio = require("../services/myinstants");
 const directo = require("../systems/sonidos/directo");
 const sonando = require("../systems/sonidos/sonando");
+const efectos = require("../systems/sonidos/efectos");
+const { registrarEspera } = require("../systems/sonidos/latencia");
 const { esAdmin } = require("../core/permisos");
 const { efimero } = require("../discord/respuestas");
 const { createLogger } = require("../core/logger");
@@ -30,9 +32,12 @@ const textoLimpio = (valor) => escapeMarkdown(sinMenciones(valor));
 
 function textoEstado(activos) {
     if (!activos?.length) return null;
-    const visibles = activos.slice(0, 3).map((s) => `**${textoLimpio(s.nombre)}** · ${textoLimpio(s.quien)}`);
-    if (activos.length > 3) visibles.push(`y ${activos.length - 3} más`);
-    return `**Sonando ahora**\n${visibles.join("\n")}`;
+    const lineas = activos.slice(0, 3).map((s) => {
+        const efecto = s.efecto ? ` · 🎚️ ${textoLimpio(efectos.etiqueta(s.efecto))}` : "";
+        return `**${textoLimpio(s.nombre)}** · ${textoLimpio(s.quien)}${efecto}`;
+    });
+    if (activos.length > 3) lineas.push(`y ${activos.length - 3} más`);
+    return `**Sonando ahora**\n${lineas.join("\n")}`;
 }
 const nombreDe = (interaction) =>
     interaction.member?.displayName || interaction.user?.globalName || interaction.user?.username || "alguien";
@@ -231,7 +236,7 @@ function decirFallo(interaction, contenido) {
     }
 }
 
-async function pulsar(interaction, archivo, deps = {}) {
+async function pulsar(interaction, archivo, deps = {}, opciones = {}) {
     const motivo = directo.motivoNoPuede(interaction.guildId, interaction.member, { admin: esAdmin(interaction) });
     if (motivo) return interaction.reply(efimero(`🔒 ${motivo}`));
     const clave = `${interaction.guildId}|${archivo}`;
@@ -243,7 +248,7 @@ async function pulsar(interaction, archivo, deps = {}) {
     };
     try {
         await interaction.deferUpdate();
-        const nombre = etiquetaDe(interaction);
+        const nombre = opciones.nombre ?? etiquetaDe(interaction);
         let dejaDeSonar = null;
         const canal = interaction.member?.voice?.channel ?? null;
         const r = await directo.soltar(
@@ -252,13 +257,15 @@ async function pulsar(interaction, archivo, deps = {}) {
             { archivo, nombre, userId: interaction.user.id },
             {
                 ...deps,
-                alEmpezar: () => {
+                alEmpezar: (info) => {
+                    registrarEspera(interaction, info);
                     liberar();
                     dejaDeSonar = (deps.sonando || sonando).anunciar({
                         guildId: interaction.guildId,
                         sonidoId: `mi:${archivo}`,
                         nombre,
                         quien: nombreDe(interaction),
+                        ...(info?.efecto && { efecto: info.efecto }),
                     });
                     (deps.premiarSonido || premiarSonido)(interaction);
                 },

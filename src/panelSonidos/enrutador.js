@@ -6,10 +6,13 @@ const acciones = require("./acciones");
 const myinstants = require("./myinstants");
 const menu = require("./opciones/menu");
 const entrada = require("./opciones/entrada");
+const salida = require("./opciones/salida");
 const favoritos = require("./opciones/favoritos");
 const escuchar = require("./opciones/escuchar");
 const formularios = require("./opciones/formularios");
 const importar = require("./opciones/importar");
+const buscar = require("./opciones/buscar");
+const historial = require("./opciones/historial");
 const { PANEL_ANTIGUO } = require("./constantes");
 
 const PANEL = /^snd_play_(\d+)$/;
@@ -46,9 +49,14 @@ function manejarSonido(interaction, id) {
 function manejarPrivado(client, interaction, deps) {
     const id = String(interaction.customId ?? "");
     if (id.startsWith("snd_op_entrada")) return entrada.manejar(interaction, deps);
+    if (id.startsWith("snd_op_salida")) return salida.manejar(interaction, deps);
     if (id.startsWith("snd_op_fav")) return favoritos.manejar(interaction, deps);
     if (id.startsWith("snd_op_oir")) return escuchar.manejar(interaction, deps);
+    if (id.startsWith("snd_op_buscar")) return buscar.manejar(interaction, deps);
+    if (id.startsWith("snd_op_hist")) return historial.manejar(interaction, deps);
     if (id.startsWith("snd_op_")) return menu.manejar(client, interaction, deps);
+    if (id === "snd_modal_vol") return menu.enviarVolumen(interaction, { ...deps, client: deps.client ?? client });
+    if (id === "snd_modal_buscar") return buscar.enviarBusqueda(interaction, deps);
     if (id === "snd_modal_decir") return formularios.decir(interaction, deps);
     if (id === "snd_modal_proponer") return formularios.enviarPropuesta(interaction, deps);
     if (id === "snd_modal_yt") return importar.enviarYoutube(interaction, deps);

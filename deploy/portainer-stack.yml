@@ -21,6 +21,9 @@ services:
       # defecto (warn), Portainer solo muestra avisos y errores. Se puede quitar cuando no haga falta.
       LOG_CONSOLE_LEVEL: info
     restart: unless-stopped
+    # Sin swap y con tope de 1 GB: si se pasa, Docker lo reinicia en vez de dejarlo lento en swap (#881).
+    mem_limit: 1g
+    memswap_limit: 1g
     volumes:
       - /compose/duende-bot/data:/app/data
       - /compose/duende-bot/logs:/app/logs

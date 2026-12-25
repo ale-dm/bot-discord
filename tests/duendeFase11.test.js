@@ -347,10 +347,11 @@ describe("/resumen (#382)", () => {
         },
     });
 
-    test("limpiar quita menciones y enlaces", () => {
+    test("limpiar quita menciones (también de rol) y enlaces", () => {
         expect(resumenCanal.limpiar("hola <@123> y @everyone mirad https://x.com/a?b=1 y @pepe")).toBe(
             "hola alguien y todos mirad [enlace] y pepe",
         );
+        expect(resumenCanal.limpiar("aviso <@&456> para @here")).toBe("aviso alguien para todos");
     });
 
     test("lee los últimos N de personas, en orden, sin bots ni vacíos", async () => {
@@ -406,6 +407,27 @@ describe("/resumen (#382)", () => {
         generar.checkAndIncrementDailyLimit(gasta.user.id);
         await resumenCmd.run(null, gasta);
         expect(gasta.reply.mock.calls[0][0].content).toMatch(/tus respuestas de hoy|límite de hoy/);
+    });
+
+    test("el resumen publicado limpia @everyone y las menciones de rol y no permite notificarlos", async () => {
+        const { generarConGemini } = require("../src/services/duende/gemini");
+        generarConGemini.mockResolvedValueOnce("Hablaron de <@&456> y de @everyone en el canal.");
+        const i = {
+            guildId: "g-res",
+            channelId: "c-res",
+            channel: canal([msg("ana", "uno", 1), msg("beto", "dos", 2), msg("cris", "tres", 3)]),
+            user: { id: usuario() },
+            member: {},
+            options: { getInteger: () => 50 },
+            reply: jest.fn(async () => {}),
+            deferReply: jest.fn(async () => {}),
+            editReply: jest.fn(async () => {}),
+        };
+        await resumenCmd.run(null, i);
+        expect(i.editReply).toHaveBeenCalledWith({
+            content: "📝 **Resumen de los últimos 3 mensajes**\nHablaron de alguien y de todos en el canal.",
+            allowedMentions: { parse: [] },
+        });
     });
 });
 

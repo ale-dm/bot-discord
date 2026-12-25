@@ -215,6 +215,7 @@ async function listenAndTranscribe(client, guildId, channelId, invokingUserId, c
     let timeoutHandle = null;
     const detach = () => {
         receiver.speaking.removeListener("start", onStart);
+        connection.removeListener?.("destroyed", alDestruir);
         if (timeoutHandle) {
             clearTimeout(timeoutHandle);
             timeoutHandle = null;
@@ -222,11 +223,16 @@ async function listenAndTranscribe(client, guildId, channelId, invokingUserId, c
     };
     const onStart = (userIdSpeaking) =>
         atenderInicio(userIdSpeaking, { client, guild, channel, callback, receiver, onlyListenUser, detach });
+    const alDestruir = () => {
+        log.debug(`Se cerró la conexión de voz de ${channel.name}; dejo de escuchar`);
+        detach();
+    };
     timeoutHandle = setTimeout(() => {
         log.debug(`Tiempo de espera agotado sin que hablara ${onlyListenUser || "(nadie)"}`);
         detach();
     }, timeoutMs);
 
+    connection.once?.("destroyed", alDestruir);
     receiver.speaking.on("start", onStart);
 }
 

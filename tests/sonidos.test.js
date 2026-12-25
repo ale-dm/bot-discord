@@ -248,6 +248,32 @@ describe("reproducir bien: el sonido entero, sin dejar nada colgado", () => {
         expect(alEmpezar).not.toHaveBeenCalled();
         reproductor.emit(AudioPlayerStatus.Playing);
         expect(alEmpezar).toHaveBeenCalledTimes(1);
+        expect(alEmpezar).toHaveBeenCalledWith({ entroAlCanal: false });
+        reproductor.emit(AudioPlayerStatus.Idle);
+        await pendiente;
+    });
+
+    test("avisa si hubo que entrar al canal cuando no estaba conectado (#881)", async () => {
+        const reproductor = reproductorManual();
+        const conexion = { subscribe: jest.fn(), destroy: jest.fn() };
+        const alEmpezar = jest.fn();
+        const d = {
+            unirse: jest.fn(() => conexion),
+            esperarListo: async () => {},
+            crearReproductor: () => reproductor,
+            crearRecurso: (ruta) => ({ ruta }),
+            getConnection: () => undefined,
+            alEmpezar,
+        };
+        const canal = {
+            id: "c1",
+            guild: { id: G, voiceAdapterCreator: () => {}, members: { me: {} } },
+            permissionsFor: () => ({ has: () => true }),
+        };
+        const pendiente = sonidos.reproducir(G, canal, sonido, { ...d, presencia: null });
+        await new Promise((r) => setImmediate(r));
+        reproductor.emit(AudioPlayerStatus.Playing);
+        expect(alEmpezar).toHaveBeenCalledWith({ entroAlCanal: true });
         reproductor.emit(AudioPlayerStatus.Idle);
         await pendiente;
     });

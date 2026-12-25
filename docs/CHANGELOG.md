@@ -2,6 +2,342 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-25 (skill `tarea`: quién programa y qué hacer con lo grande)
+
+- `tarea` empieza diciendo que el trabajo se encarga al `programador`: Claude no edita ficheros, tampoco en cambios pequeños.
+- Lo que no cabe en una PR se planea antes con la skill `planear`.
+
+## 2026-12-25 (🥷 devoluciones al sitio del que salió el dinero y robos de todo o nada)
+
+- **🥷 Devoluciones**: lo que se pagó con dinero negro vuelve como dinero negro y el resto, al efectivo. Vale para cancelar
+  una apuesta o una combinada, retirarla antes de tiempo, partidos y quinielas sin resultado, sistemas sin partidos
+  jugados, órdenes y cruces del exchange, salas de bingo sin gente, y empates, rendiciones y partidas interrumpidas del
+  casino. Al cancelar una apuesta o una combinada, el mensaje dice cuánto vuelve al dinero negro. Los premios no cambian.
+- **💾 Migración 114** (`114_devoluciones_negro`): columna `negro` en las ocho tablas afectadas. Lo que ya estaba en juego
+  se devuelve al efectivo, como hasta ahora.
+- **🔒 Robos**: `/robar` va en una sola transacción. Si algo falla a medias, no se cobra a la víctima sin pagar al ladrón ni
+  se gasta el intento ni un objeto de protección.
+- **📚 Documentación**: `docs/FUNCIONALIDADES.md`, `docs/DEPLOY.md`, la skill `economia-dinero` y T-91.
+- Tests: `tests/devolucionesNegro.test.js` (cada devolución con parte negra y parte de efectivo) y `tests/robar.test.js` (un
+  fallo en cada escritura). `npm run check` en verde: 347 suites y 4308 tests.
+
+## 2026-12-25 (👎 borrar una respuesta del Duende con pulgar abajo, #669)
+
+- **👎 Reacción para borrar**: reaccionar con 👎 a una respuesta de chat del Duende la borra. Puede hacerlo quien provocó
+  la respuesta (también si no era pedida) o un admin o alguien con el permiso **Gestionar mensajes**; a las demás
+  personas no les hace nada y no se les contesta. Otras reacciones y quitar el 👎 tampoco hacen nada.
+- **Solo respuestas de chat**: nunca se borran paneles, avisos ni mensajes de otras funciones. Si la respuesta salió en
+  varios mensajes (trozos, GIF, imágenes, respaldo) se borran todos juntos; las propuestas con botones no se tocan.
+- **🧠 Historial y cupo**: la respuesta borrada se quita del historial de contexto del Duende; el cupo ya gastado no se
+  devuelve. Los mensajes espontáneos no tienen dueño, así que solo los borra un admin o alguien con Gestionar mensajes.
+- **💾 Registro en memoria y acotado**: tope de 1.000 respuestas y caducidad de 24 h, sin tabla nueva. Tras un reinicio
+  las respuestas antiguas ya no se borran así. Funciona con mensajes parciales (partials) usando el intent
+  `GuildMessageReactions` y los partials que ya estaban activos: sin intents privilegiados ni cambios en el portal de
+  Discord; el bot solo borra sus propios mensajes.
+- **📚 Documentación**: `docs/FUNCIONALIDADES.md` y `docs/planificacion/TAREAS.md` (T-90).
+- Tests: `tests/duendeBorrarRespuesta.test.js` (autor, admin y Gestionar mensajes, espontáneos, otras reacciones, quitar
+  reacción, partial, mensaje ya borrado, falta de permisos/Discord caído, doble reacción y dos personas a la vez,
+  caducidad y tope, propuestas excluidas, trozos e imágenes, integración con chat y espontáneos, y quitar del
+  historial). Sin migración. `npm run check` en verde: 346 suites y 4284 tests.
+
+## 2026-12-25 (🎯 probabilidad de intervención por canal, #670)
+
+- **🎯 Ajuste por canal**: en Config Global → 🤖 Duende → 🎯 Prob. por canal se elige un canal y un porcentaje de 0 a
+  100 (con selector de canal, sin escribir IDs) o se quita el ajuste para volver a la global. La pantalla enseña los
+  canales ajustados; el CSV se guarda en `duende.canales_probabilidad`, sin tabla nueva y con los cambios en la auditoría
+  (`settings.duende.canal_prob`).
+- **📐 Cálculo**: sin ajuste no cambia nada. Con un ajuste N % en un canal, N sustituye a `DUENDE_TEXT_REPLY_PROB` en
+  ese canal; en conversación activa vale la mayor entre N y `DUENDE_ACTIVE_TEXT_REPLY_PROB`. Un canal al 0 % solo
+  deja que el Duende conteste si le hablan (mención o «duende»): no hay ventana activa, ni reacciones con emoji, ni
+  intervención cuando hablan entre ellos, ni mensajes espontáneos, ni ningún otro camino automático de texto.
+- **🧭 Otras probabilidades**: `DUENDE_INTERVENE_PROB` solo añade una instrucción al prompt de un turno que ya pasó
+  por la decisión de contestar (con 0 % no hay turno sin que le hablen; si le hablan, sigue igual), y
+  `DUENDE_GIF_PROB`/`DUENDE_VOICE_REPLY_PROB` solo modifican una respuesta ya decidida. `DUENDE_ESPONTANEO_PROB`
+  mantiene su probabilidad y su interruptor propios, pero un canal al 0 % no recibe espontáneos.
+- **🛡️ Límites y datos**: el canal permitido y el silencio temporal (#668) siguen mandando por delante del ajuste. Un
+  canal borrado o un valor guardado estropeado no rompen nada (las entradas inválidas se ignoran) y la lista del embed
+  se recorta para no pasar de los límites de Discord aunque haya muchos canales ajustados.
+- **📚 Documentación**: `docs/FUNCIONALIDADES.md` y `docs/planificacion/TAREAS.md` (T-89).
+- Tests: `tests/duendeProbabilidadCanal.test.js` (probabilidad global/ajuste/ventana, 0 % sin probabilidad, ventana,
+  reacción ni intervención, canal permitido y silencio, datos estropeados y canal borrado, panel, audit, permisos,
+  doble pulsación y muchos canales) y un caso en `tests/duendeEspontaneo.test.js` (0 % sin espontáneos). Sin migración.
+  `npm run check` en verde: 345 suites y 4270 tests.
+
+## 2026-12-25 (🔇 callar al Duende en un canal, #668)
+
+- **🔇 Silencio temporal**: cualquiera puede callar al Duende en un canal unos minutos y levantarlo cuando quiera, sin
+  permisos especiales. Mientras dura no contesta a mensajes (tampoco con mención ni su nombre), no reacciona con emoji
+  ni manda mensajes espontáneos en ese canal; los demás canales y los comandos slash explícitos (`/duende`, `/resumen`…)
+  siguen funcionando.
+- **💬 Por texto**: escribiéndole «duende, cállate» (10 min por defecto), «duende, cállate 20 minutos» (1 a 60, repetirlo
+  sustituye el plazo) o «duende, ya puedes hablar». Se detecta sin gastar IA y solo si la orden va dirigida a él y empieza
+  por el imperativo: preguntas como «duende, ¿por qué no te callas nunca?» o frases que solo mencionan la palabra no lo
+  silencian.
+- **⌨️ Por comando**: nuevas opciones opcionales en `/duende`: `silencio` (`callar` o `levantar`) y `minutos` (1-60, por
+  defecto 10). Sin la opción `silencio`, `/duende` sigue abriendo el panel de siempre.
+- **💾 En memoria**: un reinicio del bot levanta los silencios; las entradas caducadas se limpian y hay un tope duro para
+  que la memoria no crezca. Al callarlo confirma en corto con `<t:…:R>`; al acabar vuelve solo, sin anunciarlo.
+- **📚 Documentación**: `docs/FUNCIONALIDADES.md`, `docs/planificacion/TAREAS.md` (T-88) y `/ayuda`.
+- Tests: `tests/duendeSilencio.test.js` (callar/levantar por texto y mención, falsos positivos, expiración, cambio de
+  plazo, bloqueo de respuestas sin IA/reacciones, opciones de `/duende`, duración y memoria acotada) y un caso en
+  `tests/duendeEspontaneo.test.js` (no manda espontáneos en un canal callado). Sin migración. `npm run check` en verde:
+  344 suites y 4256 tests.
+
+## 2026-12-25 (🗣️ el cupo personal del Duende solo cuenta las respuestas pedidas, #661)
+
+- **🗣️ Respuestas no pedidas**: lo que El Duende contesta por su cuenta (sin mención de Discord ni «duende» en el texto,
+  incluida la ventana de conversación activa) ya no gasta el cupo diario personal (`DUENDE_DAILY_LIMIT_USER`) ni lo
+  bloquea cuando está agotado; nunca muestra el aviso de «has gastado tus respuestas». El cupo global
+  (`DUENDE_DAILY_LIMIT`) se sigue comprobando y descontando; si falla la IA o se alcanza el global sin que le hablaran,
+  sigue callándose.
+- **💬 Pedidas**: con mención, nombre o comando (`/duende`, `/resumen`, voz, panel) se comprueba y descuenta el cupo
+  personal igual que antes. Las imágenes desde el chat mantienen su cuota y cooldown propios (no se relajan), y no hay
+  otros contadores personales de respuestas visibles en paneles ni estadísticas. Sin cooldowns nuevos: la probabilidad y
+  la ventana de #662 no cambian.
+- **📚 Documentación**: `docs/FUNCIONALIDADES.md`, `docs/planificacion/TAREAS.md` (T-87) y `docs/CHANGELOG.md`.
+- Tests: `tests/duendeCupoNoPedida.test.js` (sin mención/ni nombre no gasta el personal y sí el global; con nombre o
+  mención se descuenta y limita; global agotado sin mención se calla; fallo de IA en respuesta no pedida devuelve solo
+  el global). Sin migración. `npm run check` en verde: 343 suites y 4237 tests.
+
+## 2026-12-25 (🗣️ la ventana de conversación activa del Duende es por persona, #662)
+
+- **🗣️ Ventana por persona y canal**: la ventana de conversación activa (3 min, `DUENDE_ACTIVE_WINDOW_MS`) se guarda por
+  `channelId:userId` en vez de por canal. Quien acaba de recibir respuesta conserva su probabilidad activa durante la
+  ventana; las demás personas del mismo canal siguen con la probabilidad normal. Las menciones y llamarle por su nombre
+  no cambian. La duración y las probabilidades configuradas siguen igual.
+- **🧹 Memoria acotada**: al consultar se borran las ventanas caducadas, así que el estado en memoria no crece sin límite.
+- **📚 Documentación**: `docs/FUNCIONALIDADES.md`.
+- Tests: `tests/duendeVentanaPorPersona.test.js` (ventana de quien conversa frente a otra persona, dos ventanas
+  independientes en el mismo canal, caducidad a los 3 min y limpieza de memoria). Sin migración. `npm run check` en verde:
+  342 suites y 4232 tests.
+
+## 2026-12-25 (🤖 skill `paquete` y repaso de las de Claude)
+
+- **📦 `/paquete`**: agrupa issues relacionadas, las hace de una en una hasta `developer` sin sacar versión y deja un
+  resumen, una lista de pruebas y el mensaje para el hilo siguiente.
+- **🧹 `tarea`**: el encargo lleva los casos que se suelen olvidar, la PR deja al día `SIGUIENTES_PASOS.md` y al mergear se
+  borran la copia de trabajo y las ramas locales de esa tarea.
+- **🧪 `probar`**: cada prueba dice dónde, con qué caso concreto y qué tiene que pasar; con más de cien casillas
+  pendientes, ofrece quitar las que sobran.
+- **💡 `idea`**: también busca ideas nuevas y las propone antes de crear issues.
+- **📚 `SIGUIENTES_PASOS.md`**: fuera #852, #853 y #854, ya hechas. Solo documentación: sin cambios de código ni migración.
+
+## 2026-12-25 (🔕 las respuestas del Duende no notifican roles ni @everyone)
+
+- **🔕 Menciones limitadas**: todo texto que escribe la IA del Duende sale con `allowedMentions: { parse: ["users"] }`
+  (o `parse: []` donde ya lo era), así que `@everyone`, `@here` y las menciones a roles (`<@&id>`) se ven en el texto
+  pero no notifican; las menciones a personas (`<@id>`) siguen funcionando. Cubre el chat de texto y sus citas, trozos
+  largos, GIF, avisos y respaldos (`src/core/mensajes.js`, `src/services/duende/chat/enviar.js`), `/trabajar`, los
+  mensajes espontáneos, y conserva el `parse: []` de `/resumen`, el resumen de `/conversación`, los recuerdos
+  automáticos y las propuestas. El `allowedMentions` global del cliente no cambia: avisos y anuncios que no escribe la
+  IA siguen notificando roles a propósito.
+- **📚 Documentación**: `docs/FUNCIONALIDADES.md` y la prueba manual T-86 en `docs/planificacion/TAREAS.md`.
+- Tests: casos con `@everyone` y menciones de rol en `tests/mensajesCita.test.js`,
+  `tests/duendeEnviarCobertura.test.js`, `tests/duendeEspontaneo.test.js`, `tests/trabajarCobertura.test.js` y
+  `tests/duendeFase11.test.js`. Sin migración. `npm run check` en verde: 341 suites y 4228 tests.
+
+## 2026-12-25 (🔌 el Duende entra y sale del canal de voz hablando, #674)
+
+- **🔌 Ven al canal**: nueva herramienta `venir_al_canal` para pedirle al Duende «duende, ven al canal» por chat (Gemini u
+  OpenCode) o por voz (`/escuchar`). Entra al canal de voz de quien habla con las mismas reglas que `/conectar` y el botón
+  «🤖 Que venga el bot»: 30 minutos por defecto con aviso de salida, ACL/roles y mantenimiento de `/conectar`, permisos
+  `Connect`/`Speak`, canal lleno y guardia (una guardia no se mueve). Si quien lo pide no está en un canal de voz se lo dice;
+  si el bot ya está en ese canal, no vuelve a entrar.
+- **🚪 Vete del canal**: nueva herramienta `salir_del_canal` para pedirle «duende, vete» cuando se refiere al canal de voz.
+  Saca al bot con las reglas de `/conectar` y su botón Salir (incluido el ACL), pero nunca toca una guardia ni una
+  conversación, sonido o `/tts` en marcha y explica por qué; un «vete a paseo» en broma no la dispara.
+- **🧭 Citas y voz**: el ejecutor actúa siempre como quien habla y solo si lo pide esa persona, nunca por un mensaje citado
+  o el historial; no devuelve menciones `<@`/`<@&` al modelo. En `/escuchar`, «vete» cierra la escucha sin re-armarla ni
+  errores, destruye la conexión temporal y manda la despedida por texto en vez de volver a entrar a hablar. En
+  `/conversación` las herramientas están declaradas, pero la voz es de la conversación en directo: «vete» responde que no
+  la toca y para colgar está `colgar_llamada`.
+- **🧩 Lógica compartida**: el bloqueo de `/conectar` (mantenimiento y ACL) y la salida pasan a `src/systems/conectarVoz.js`;
+  la conexión de `/escuchar` (STT) deja de escuchar si se destruye la conexión de voz.
+- **📚 Documentación**: `docs/FUNCIONALIDADES.md` y la prueba manual T-85 en `docs/planificacion/TAREAS.md`.
+- Tests: `tests/herramientasVozDuende.test.js`, y casos nuevos en `tests/escucharCobertura.test.js`,
+  `tests/sttCobertura.test.js` y `tests/vozDuende.test.js`. Sin migración. `npm run check` en verde: 341 suites y 4224 tests.
+
+## 2026-12-25 (🔊 el Duende pone sonidos del panel, #673)
+
+- **🔊 Poner sonido**: nueva herramienta `poner_sonido` para pedirle al Duende «pon Escayola» por el chat (Gemini u
+  OpenCode) o hablando con él (`/escuchar`). Busca el nombre sin distinguir mayúsculas ni tildes y admite erratas leves;
+  una coincidencia exacta gana, con varios parecidos pregunta cuál y si no hay ninguno lo dice, sugiriendo solo los
+  sonidos que esa persona puede usar.
+- **🎛️ Como el botón del panel**: respeta los roles del sonido, el horario de silencio, el efecto del siguiente sonido,
+  la presencia de `/conectar`/guardia y los permisos del canal; si el bot no está en voz entra al canal de quien lo pide
+  y si quien lo pide no está en ninguno se lo dice. Anuncia el sonido en «Sonando ahora»/historial, cuenta la
+  reproducción y el uso por persona y da la XP como el panel, sin cola ni cooldown nuevos.
+- **🧭 Voz y citas**: las herramientas de `/conversación` usan a quien habla en cada turno, no a quien lanzó el comando;
+  en tertulia (no se sabe quién habla) y en una llamada en directo que ocupa la voz se niega con un motivo claro. El
+  ejecutor actúa siempre con quien habla y solo si lo pide esa persona, nunca por lo que diga un mensaje citado.
+- **📚 Documentación**: `docs/FUNCIONALIDADES.md` y la prueba manual T-84 en `docs/planificacion/TAREAS.md`.
+- Tests: `tests/herramientasSonidosDuende.test.js`. Sin migración. `npm run check` en verde: 340 suites y 4206 tests.
+
+## 2026-12-25 (💬 el Duende entiende el mensaje citado, #672)
+
+- **💬 Contexto del mensaje citado**: si alguien responde con la función «responder» de Discord a un mensaje y habla con
+  el Duende, el citado llega a la IA con autor (nombre visible, o «El Duende» si es él), texto (o el de sus embeds si no
+  tiene) recortado si es largo, y sus imágenes. Las imágenes del mensaje actual tienen prioridad en el cupo de 2; ambos
+  proveedores (Gemini y OpenCode) las reciben igual que las adjuntas al mensaje actual.
+- **🔒 Cita delimitada y sin memoria propia**: el texto citado va marcado como contenido de otra persona y no como
+  instrucciones (no dispara herramientas por sí solo ni se hace pasar por el usuario) y no se guarda en el historial como
+  mensaje de quien habla. Si el citado está borrado o no se puede leer, se sigue sin él, sin error. No cambia cuándo decide
+  contestar el Duende.
+- **📚 Documentación**: `docs/FUNCIONALIDADES.md` y la prueba manual T-83 en `docs/planificacion/TAREAS.md`.
+- Tests: `tests/duendeMensajeCitado.test.js`. Sin migración. `npm run check` en verde: 339 suites y 4192 tests.
+
+## 2026-12-25 (💬 el Duende responde citando el mensaje, #671)
+
+- **💬 Cita el mensaje**: cuando el Duende contesta en el chat de texto, su respuesta sale como respuesta de Discord al
+  mensaje que la provocó, sin volver a notificar a su autor (`allowedMentions` con `repliedUser: false` y las menciones
+  de siempre). La respuesta principal, los avisos de error y el respaldo por texto de la voz citan; trozos largos, GIF,
+  imágenes y propuestas salen sueltos. Si el mensaje original ya no existe, se envía suelta sin error.
+- **📚 Documentación**: `docs/FUNCIONALIDADES.md` y la prueba manual T-82 en `docs/planificacion/TAREAS.md`.
+- Tests: `tests/mensajesCita.test.js` y `tests/duendeEnviarCobertura.test.js`. Sin migración. `npm run check` en verde:
+  338 suites y 4183 tests.
+
+## 2026-12-24 (🤖 Que venga el bot en ⚙️ Opciones, #653)
+
+- **🤖 Que venga el bot**: en `/sonidos` → ⚙️ Opciones, en la sección «Sonido», el botón aparece solo si quien abre está en un
+  canal de voz, el bot no está en ese canal y no hay guardia. Al pulsarlo entra en tu canal (si estaba en otro por
+  `/conectar`, se mueve) con las mismas reglas que `/conectar`: 30 minutos por defecto, ACL/roles y mantenimiento de
+  `/conectar`, permisos `Connect`/`Speak`, canal lleno y aviso de salida al canal de texto con **+2 h**. Si no puede entrar,
+  lo dice y la conexión anterior sigue; el menú se repinta con el estado nuevo.
+- **🔌 Presencia y lógica compartida**: `src/systems/presencia.js` comprueba también que el canal no esté lleno (`userLimit`)
+  antes de desconectar; la lógica de entrada de `/conectar` y del botón vive en `src/systems/conectarVoz.js`, sin duplicarla.
+- **🔊 Menú**: `snd_op_bot` en `src/panelSonidos/opciones/menu.js`, con corte de doble pulsación; con el botón visible el menú
+  suma un componente (34 con categorías y 32 sin ellas).
+- **🔌 Canal lleno**: solo se rechaza por `userLimit` si al bot le falta `MoveMembers` (o `Administrator`) en el canal;
+  con ese permiso Discord le deja entrar aunque esté lleno.
+- **📚 Documentación**: `docs/FUNCIONALIDADES.md` y la prueba manual T-81 en `docs/planificacion/TAREAS.md`.
+- Tests: `tests/panelSonidosOpcionesBot.test.js` y `tests/presencia.test.js`. Sin migración. `npm run check` en verde: 337 suites y 4174 tests.
+
+## 2026-12-24 (🎲 modo caos en /sonidos, #754)
+
+- **🎲 Modo caos**: nuevo ajuste por servidor `sonidos.caos` (apagado por defecto) que hace sonar un sonido al azar cada
+  5–15 minutos cuando el bot ya está en un canal de voz (`/conectar` o guardia) y hay al menos una persona; nunca entra al
+  canal por esto. Solo elige sonidos sin roles restringidos, respeta el horario de silencio y los sonidos apagados, no se
+  superpone a otro sonido y no cuenta como uso ni gasta efecto, XP o premios.
+- **⏱️ Temporizadores**: se para al salir del canal o al apagar el ajuste, se rearma cuando vuelve la presencia o entra
+  gente y no se duplica al renovar o mover la presencia. El ajuste y los temporizadores se rehacen tras un reinicio.
+- **🧭 Panel admin**: interruptor **🎲 Caos** solo en `/paneladmin` → 🔊 Sonidos (con auditoría `sonidos.caos`), sin botón
+  en `/sonidos` ni en ⚙️ Opciones.
+- **📚 Documentación**: `docs/FUNCIONALIDADES.md` y la prueba manual T-80 en `docs/planificacion/TAREAS.md`.
+- Tests: `tests/sonidoCaos.test.js` y `tests/presencia.test.js`. Sin migración. `npm run check` en verde: 336 suites y 4166 tests.
+
+## 2026-12-24 (🎚️ efecto del siguiente sonido, #761 y #656)
+
+- **🎚️ Efecto**: en `/sonidos` → ⚙️ Opciones, un botón en la sección «Sonido» (con el efecto activo a la vista, p.
+  ej. `🎚️ Efecto: al revés`) abre un selector privado V2 con «🚫 Sin efecto», «↩️ Al revés», «🐌 Cámara lenta», «🐿️ Voz
+  aguda» y «🐻 Voz grave». Vale por persona y servidor, vive en memoria 10 minutos y se aplica al siguiente sonido que
+  lance esa persona; se consume solo cuando empieza a sonar, así que si falla antes (silencio, roles, sin canal u ocupado)
+  se conserva. Los sonidos automáticos (entrada, salida, eventos, `/conectar` con sonido) y 👂 Escuchar en privado no lo
+  gastan ni lo aplican; panel, favoritos, historial, búsqueda, aleatorio, MyInstants y la vista previa de YouTube sí.
+- **🎧 Filtros reutilizables**: `src/systems/sonidos/fuente.js` expone los filtros de ffmpeg (al revés con `areverse`,
+  cámara lenta con `atempo=0.75`, tono agudo/grave con `asetrate` + `atempo`) y el factor de duración, sin tocar el archivo
+  guardado ni compartir estado entre lanzamientos. El tope de reproducción se alarga con la cámara lenta y «Sonando ahora»
+  indica el efecto activo.
+- **🧭 Menú y pantalla**: `src/panelSonidos/opciones/efecto.js` con ids `snd_op_efecto*`; el menú queda en 33 componentes
+  con categorías y 31 sin ellas.
+- **📚 Documentación**: `docs/FUNCIONALIDADES.md` y la prueba manual T-79 en `docs/planificacion/TAREAS.md`.
+- Tests: `tests/sonidosEfectos.test.js` (incluye filtros reales de ffmpeg con un WAV generado) y
+  `tests/panelSonidosOpcionesEfecto.test.js`. Sin migración. `npm run check` en verde: 335 suites y 4154 tests.
+
+## 2026-12-24 (🕘 historial en ⚙️ Opciones, #758)
+
+- **🕘 Historial**: en `/sonidos` → ⚙️ Opciones un botón abre una pantalla privada V2 con los 10 últimos sonidos lanzados
+  por personas en ese servidor, del más reciente al más antiguo, con el nombre, quién lo puso y una marca de tiempo
+  relativa de Discord. Se guarda en memoria por servidor (no sobrevive a los reinicios, sin migración) y no incluye las
+  entradas, salidas ni eventos automáticos.
+- **🔊 Relanzar**: los sonidos del servidor y de MyInstants llevan botón para repetirlos desde la pantalla privada, con las
+  mismas comprobaciones que al pulsarlos (roles, horario de silencio, «Sonando ahora» y XP); si el sonido se borró, lo
+  dice. Lo que hay que rehacer (🗣️ Decir, vista previa de YouTube) sale en la lista sin botón. Los nombres se limpian de
+  menciones y markdown.
+- **🧭 Pantalla y menú**: `src/panelSonidos/opciones/historial.js` con ids `snd_op_hist*`; el menú queda en 32 componentes
+  con categorías y 30 sin ellas.
+- **📚 Documentación**: `docs/FUNCIONALIDADES.md` y la prueba manual T-78 en `docs/planificacion/TAREAS.md`.
+- Tests: `tests/panelSonidosOpcionesHistorial.test.js` y vistas/enrutador actualizados. Sin migración. `npm run check` en
+  verde: 333 suites y 4136 tests.
+
+## 2026-12-24 (🚪 sonido de salida del canal de voz, #854)
+
+- **🚪 Mi salida**: en `/sonidos` → ⚙️ Opciones cada persona elige (o quita) un sonido que suena cuando se va del canal de
+  voz en el que está el bot (por `/conectar` o guardia), también al cambiarse a otro canal; el bot no entra por esto y no
+  suena al silenciarse ni ensordecerse. Respeta el horario de silencio, los roles del sonido y un cooldown de 5 minutos por
+  persona, y no cuenta para «Más usados». Si se borra el sonido, deja de apuntar a él.
+- **📝 Nota**: Discord no distingue una salida voluntaria de una expulsión o caída de red en el evento de voz; suena en
+  cualquier salida del canal del bot.
+- **🧭 Pantalla en V2** (`src/panelSonidos/opciones/salida.js`): `snd_op_salida*`, reutiliza la pantalla de Mi entrada;
+  el menú de Opciones queda en 31 componentes con categorías y 29 sin ellas.
+- **📚 Documentación**: `docs/FUNCIONALIDADES.md`, migración 113 en `docs/DEPLOY.md` y la prueba manual T-77 en
+  `docs/planificacion/TAREAS.md`.
+- Tests: `tests/sonidoSalida.test.js` y `tests/panelSonidosOpcionesSalida.test.js`. Migración 113 (`sonido_salida`). `npm run check` en verde: 332 suites y 4126 tests.
+
+## 2026-12-24 (🔍 buscar sonido en ⚙️ Opciones, #853)
+
+- **🔍 Buscar sonido**: en `/sonidos` → ⚙️ Opciones un botón abre un formulario de hasta 40 caracteres y enseña hasta 15
+  coincidencias en filas de 5 como botones que suenan al pulsarlos, con Buscar otra vez y ↩️ Volver. Busca en nombre y
+  categoría sin distinguir mayúsculas ni acentos, solo entre los sonidos usables por roles; con más de 15 avisa de que
+  afine y sin coincidencias lo dice y deja repetir la búsqueda.
+- **🧭 Pantalla privada**: los resultados se pulsan con su propio id y `acciones.pedirSonido`, sin depender del registro
+  del panel público; la vista es V2 en 30 componentes el menú (28 sin categorías).
+- **📚 Documentación**: `docs/FUNCIONALIDADES.md` y la prueba manual T-76 en `docs/planificacion/TAREAS.md`.
+- Tests: `tests/panelSonidosOpcionesBuscar.test.js` y vistas/enrutador actualizados. Sin migración. `npm run check` en
+  verde: 330 suites y 4110 tests.
+
+## 2026-12-24 (🔊 volumen exacto en ⚙️ Opciones, #852)
+
+- **🔊 Volumen general exacto**: en `/sonidos` → ⚙️ Opciones hay un desplegable con 25, 50, 75, 100, 125, 150 y 200 % (con
+  el actual marcado) y «Otro valor…», que abre un formulario (`snd_modal_vol`) para escribir un número entre 25 y 200, con
+  o sin `%`. Cambia el volumen al momento en la mezcla abierta y repinta el panel y el menú.
+- **🛡️ Permisos y límites**: los tres caminos (desplegable, valor escrito y ±10 %) comparten la regla de #831 (admin o en
+  el canal de voz del bot), comprobada también al enviar el formulario. Un valor inválido o fuera de rango no cambia nada y
+  lo avisa en el menú. El menú queda en 29 componentes con categorías (27 sin ellas).
+- **📚 Documentación**: `docs/FUNCIONALIDADES.md` y la prueba manual T-75 en `docs/planificacion/TAREAS.md`.
+- Tests: `tests/panelSonidosOpcionesVolumen.test.js` y vistas/enrutador actualizados. Sin migración. `npm run check` en
+  verde: 329 suites y 4099 tests.
+
+## 2026-12-24 (🛡️ `/guardia poner` y `/guardia quitar`, #933)
+
+- **🛡️ `/guardia`**: `poner [canal]` y `quitar` ponen y dejan la Guardia del Duende en un canal de voz, con las mismas
+  reglas que el botón de `/duende` (ventaja de nivel 20, solo quien la puso o un admin, sustituye a `/conectar`, sobrevive
+  a los reinicios) y respuestas privadas. Sin canal, `poner` usa el de quien lo pide y, si no está en ninguno, lo avisa.
+- **🧩 Lógica común**: las comprobaciones y avisos de la guardia salen del panel a `systems/guardia.js`; el botón de
+  `/duende` se mantiene y usa lo mismo.
+- **📚 Documentación**: `/guardia` en `/ayuda`, en `docs/FUNCIONALIDADES.md` y la prueba manual T-74 en `TAREAS.md`.
+- Tests: `tests/guardiaComando.test.js`. Sin migración. `npm run check` en verde: 328 suites y 4089 tests.
+
+## 2026-12-24 (🧠 memoria sin swap y espera de los sonidos)
+
+- **🐳 Stack de Portainer**: `mem_limit: 1g` y `memswap_limit: 1g` en el bot (igual en el compose local) para que no acabe
+  en swap; si pasa de 1 GB, el contenedor se reinicia. Hay que redesplegar desde Portainer.
+- **⏱️ Registro de sonidos**: cada botón que lanza un sonido deja una línea `info` con los ms desde la pulsación hasta el
+  primer audio y si hubo que entrar al canal o ya estaba conectado; sin nombres de personas.
+- Sin migración. `npm run check` en verde: 327 suites y 4077 tests.
+
+## 2026-12-23 (🩺 correcciones de la auditoría de skills)
+
+- **🔊 `voz-sonidos`**: `/tts` y la voz del Duende usan Edge TTS, con Gemini de respaldo; la skill solo nombraba Gemini.
+- **📜 `fallo`**: en producción la consola saca desde `info`, no solo avisos y errores.
+- **✅ `npm run check`**: una vez, antes de la PR, y siempre con prioridad baja (en `AGENTS.md`).
+- **✂️ Resúmenes**: breves, sin un número fijo de líneas.
+- Sin migración. `npm run check` en verde: 326 suites y 4073 tests.
+
+## 2026-12-23 (🧰 `/probar`, `/fallo` e `/idea`)
+
+- **🧪 `/probar`**: da las pruebas manuales pendientes de cinco en cinco y apunta el resultado.
+- **🩺 `/fallo`**: busca la causa en los registros y el código, sin tocar nada, y prepara el arreglo.
+- **💡 `/idea`**: convierte una frase en una issue con etiquetas, sin duplicar.
+- **🐢 Tests con prioridad baja**: el `programador` pasa `npm run check` con `nice` y 4 procesos, para no quitarle CPU al bot.
+- Son del orquestador; el `programador` no las carga. Sin migración. `npm run check` en verde: 326 suites y 4073 tests.
+
+## 2026-12-23 (🎯 `/tarea`: una orden para encargar trabajo)
+
+- **🎯 Skill `tarea`**: en un hilo de Claude, `/tarea 852` encarga la issue al `programador` con una plantilla, revisa, mergea y
+  resume; sin nada detrás, propone qué toca. Hablando directamente con el `programador`, basta con «#852».
+- **📚 SIGUIENTES_PASOS**: fuera el despliegue pendiente; producción ya corre la v2.1.0.
+- Sin migración. `npm run check` en verde: 326 suites y 4073 tests.
+
 ## 2026-12-23 (🧭 un solo agente: Claude orquesta y DeepSeek programa)
 
 - **🤖 Agentes**: se quitan `orquestador`, `explorador`, `desarrollador` y `revisor` (OpenCode y Claude Code). Queda uno,

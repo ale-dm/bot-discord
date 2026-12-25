@@ -63,13 +63,14 @@ function yaApostoQuiniela(quinielaId, userId) {
  */
 function apostarQuiniela({ userId, quinielaId, pronosticos, cantidad }) {
     const tx = db.transaction(() => {
+        const negro = dinero.negroDelCobro(userId, cantidad);
         if (!dinero.cobrarCombinado(userId, cantidad)) throw new Error("Sin efectivo");
         db.prepare(
             `
-                INSERT INTO quiniela_apuestas (quiniela_id, user_id, predicciones, cantidad, creada_en)
-                VALUES (?, ?, ?, ?, ?)
+                INSERT INTO quiniela_apuestas (quiniela_id, user_id, predicciones, cantidad, creada_en, negro)
+                VALUES (?, ?, ?, ?, ?, ?)
             `,
-        ).run(quinielaId, userId, pronosticos, cantidad, new Date().toISOString());
+        ).run(quinielaId, userId, pronosticos, cantidad, new Date().toISOString(), negro);
         dinero.apuntar(userId, "apuestas", "Quiniela: apuesta", -cantidad);
     });
     try {

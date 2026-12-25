@@ -1,6 +1,7 @@
 // Contexto del turno del Duende: la configuración del servidor, las instrucciones, los perfiles y el historial que van al prompt.
 
 const apodos = require("../../../systems/apodos");
+const { textoDeCitaParaPrompt } = require("../../../core/mensajeCitado");
 const { DUENDE_HISTORY_LIMIT, DUENDE_PROMPT_MSG_MAX_CHARS } = require("../../../systems/duende/config");
 const { conversationHistory } = require("../../../systems/duende/memoria");
 const perfiles = require("../../../systems/duende/perfiles");
@@ -152,19 +153,31 @@ function construirPartes({
     lineaPerfiles,
     lineaEquivalencias,
     lineaUsuarioActual,
+    cita,
     contextParts,
     imageAttachments,
 }) {
+    const parteCita = textoDeCitaParaPrompt(cita);
+    const hayImagenPropia = imageAttachments.some((img) => !img?.deCita);
+    const hayImagenCitada = imageAttachments.some((img) => img?.deCita);
+    const notaImagen = !imageAttachments.length
+        ? []
+        : [
+              {
+                  text: hayImagenPropia
+                      ? `El usuario ha compartido una imagen adjunta a su último mensaje${hayImagenCitada ? " y hay otra en el mensaje citado" : ""}; coméntala si viene a cuento.`
+                      : "Hay una imagen adjunta en el mensaje citado (contexto de otra persona); coméntala si viene a cuento.",
+              },
+          ];
     return [
         { text: lineaPersonalidadActiva },
         { text: instruccionesFinal },
         { text: lineaEquivalencias },
         { text: lineaUsuarioActual },
+        ...(parteCita ? [{ text: parteCita }] : []),
         { text: "Conversación reciente (de más antiguo a más nuevo):" },
         ...contextParts.map((text) => ({ text })),
-        ...(imageAttachments.length
-            ? [{ text: "El usuario ha compartido una imagen adjunta a su último mensaje; coméntala si viene a cuento." }]
-            : []),
+        ...notaImagen,
         // Los perfiles al final, junto a la orden de responder: un modelo sin razonamiento les hace más caso ahí.
         ...(lineaPerfiles ? [{ text: lineaPerfiles }] : []),
         {

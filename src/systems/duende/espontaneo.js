@@ -8,6 +8,9 @@ const perfiles = require("./perfiles");
 const { buildPersonProfileText } = require("./personas");
 const { generarTextoFondo } = require("../../services/llm/fondoTexto");
 const { createLogger } = require("../../core/logger");
+const silencio = require("./silencio");
+const probabilidadCanal = require("./probabilidadCanal");
+const { registrarRespuesta } = require("./respuestas");
 
 const log = createLogger("Duende").child("Espontaneo");
 
@@ -100,10 +103,13 @@ async function ultimoAutor(channel) {
 async function revisarGuild(client, guild) {
     const d = guildSettings.getSettings(guild.id).duende;
     if (!d.espontaneo_enabled || !d.espontaneo_channel_id) return;
+    // Un canal al 0 % solo permite que conteste si le hablan: tampoco manda mensajes espontáneos (#670).
+    if (probabilidadCanal.porcentajeEnCsv(d.canales_probabilidad, d.espontaneo_channel_id) === 0) return;
     if (Math.random() >= PROB) return;
 
     const channel = await guild.channels.fetch(d.espontaneo_channel_id).catch(() => null);
     if (!channel || !channel.isTextBased()) return;
+    if (silencio.estaSilenciado(channel.id)) return;
     if (!(await canalEnCalma(channel))) return;
 
     const excluir = enEspera(guild.id);
@@ -114,8 +120,11 @@ async function revisarGuild(client, guild) {
 
     try {
         const texto = await generarMensaje(channel.id, gancho);
+        if (silencio.estaSilenciado(channel.id)) return;
         const mencion = gancho.discordId ? `<@${gancho.discordId}> ` : "";
-        await channel.send(`${mencion}${texto}`);
+        const enviado = await channel.send({ content: `${mencion}${texto}`, allowedMentions: { parse: ["users"] } });
+        // Espontáneo: nadie lo provocó, así que con 👎 solo lo puede borrar un admin (#669).
+        registrarRespuesta({ mensajes: [enviado], canalId: channel.id, guildId: guild.id, duenoId: null });
         if (gancho.discordId) marcarDirigido(guild.id, gancho.discordId);
         log.info(`Mensaje espontáneo en ${guild.name} (${channel.name}) dirigido a ${gancho.discordId || "?"}`);
     } catch (e) {

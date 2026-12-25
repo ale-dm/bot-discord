@@ -15,6 +15,7 @@ const escuchar = require("../src/panelSonidos/opciones/escuchar");
 const { pantallaRanking } = require("../src/panelSonidos/opciones/ranking");
 const formularios = require("../src/panelSonidos/opciones/formularios");
 const importar = require("../src/panelSonidos/opciones/importar");
+const buscar = require("../src/panelSonidos/opciones/buscar");
 const favoritosSistema = require("../src/systems/sonidos/favoritos");
 const sonidos = require("../src/systems/sonidos");
 const { PANEL_ANTIGUO } = require("../src/panelSonidos/constantes");
@@ -77,9 +78,13 @@ describe("enrutado del panel nuevo (#858, #891)", () => {
             "snd_op_orden",
             "snd_op_vol_subir",
             "snd_op_entrada",
+            "snd_op_salida",
             "snd_op_fav",
             "snd_op_oir",
+            "snd_op_buscar",
+            "snd_op_hist",
             "snd_op_entrada_select",
+            "snd_op_salida_select",
             "snd_op_fav_play_1",
             "snd_op_oir_select",
             "snd_imp_play_tok",
@@ -109,7 +114,7 @@ describe("enrutado del panel nuevo (#858, #891)", () => {
         const selectOpciones = router.match(interaccion("snd_op_cat", { select: true }));
         expect(selectOpciones.mod).toBe(sonidosCmd);
         expect(selectOpciones.method).toBe("handleComponent");
-        for (const id of ["snd_modal_mi", "snd_modal_decir", "snd_modal_proponer", "snd_modal_yt"]) {
+        for (const id of ["snd_modal_mi", "snd_modal_vol", "snd_modal_decir", "snd_modal_proponer", "snd_modal_yt"]) {
             const modal = router.match(interaccion(id, { overrides: { isModalSubmit: () => true } }));
             expect(modal.mod).toBe(sonidosCmd);
             expect(modal.method).toBe("handleComponent");
@@ -193,11 +198,13 @@ describe("enrutado del panel nuevo (#858, #891)", () => {
                 .toJSON().custom_id,
             formularios.modalProponer().toJSON().custom_id,
             importar.modalYoutube().toJSON().custom_id,
+            require("../src/panelSonidos/opciones/menu").modalVolumen().toJSON().custom_id,
+            buscar.modalBuscar().toJSON().custom_id,
         ];
         const todos = [...idsDe(menu), ...idsDe(ranking), ...idsDe(preview), ...modales];
         expect(new Set(todos).size).toBe(todos.length);
         for (const id of todos) {
-            const extra = id === "snd_op_cat" ? { select: true } : {};
+            const extra = id === "snd_op_cat" || id === "snd_op_vol_sel" ? { select: true } : {};
             if (id.startsWith("snd_modal_")) extra.overrides = { isModalSubmit: () => true };
             expect(router.match(interaccion(id, extra)).mod).toBe(sonidosCmd);
             expect(router.match(interaccion(id, extra)).method).toBe("handleComponent");

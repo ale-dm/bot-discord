@@ -69,6 +69,25 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-70](#t-70-probar-en-discord-comparar-dos-perfiles-en-perfil-683) | Probar en Discord comparar dos perfiles en /perfil (#683) | 🟡 Media |
 | [T-71](#t-71-probar-en-discord-la-gráfica-de-xp-de-30-días-en-perfil-685) | Probar en Discord la gráfica de XP de 30 días en /perfil (#685) | 🟡 Media |
 | [T-72](#t-72-probar-en-discord-la-vitrina-de-logros-de-perfil-690) | Probar en Discord la vitrina de logros de /perfil (#690) | 🟡 Media |
+| [T-73](#t-73-probar-en-discord-el-límite-de-memoria-y-la-espera-de-los-sonidos-881) | Probar en Discord el límite de memoria y la espera de los sonidos (#881) | 🟡 Media |
+| [T-74](#t-74-probar-en-discord-guardia-poner-y-quitar-933) | Probar en Discord `/guardia poner` y `/guardia quitar` (#933) | 🟡 Media |
+| [T-75](#t-75-probar-en-discord-el-volumen-exacto-en--opciones-852) | Probar en Discord el volumen exacto en ⚙️ Opciones (#852) | 🟡 Media |
+| [T-76](#t-76-probar-en-discord--buscar-sonido-en--opciones-853) | Probar en Discord 🔍 Buscar sonido en ⚙️ Opciones (#853) | 🟡 Media |
+| [T-77](#t-77-probar-en-discord-el-sonido-de-salida-854) | Probar en Discord el sonido de salida (#854) | 🟡 Media |
+| [T-78](#t-78-probar-en-discord--historial-en--opciones-758) | Probar en Discord 🕘 Historial en ⚙️ Opciones (#758) | 🟡 Media |
+| [T-79](#t-79-probar-en-discord--efecto-del-siguiente-sonido-en--opciones-761-656) | Probar en Discord 🎚️ Efecto del siguiente sonido en ⚙️ Opciones (#761, #656) | 🟡 Media |
+| [T-80](#t-80-probar-en-discord--modo-caos-en-sonidos-754) | Probar en Discord 🎲 Modo caos en /sonidos (#754) | 🟡 Media |
+| [T-81](#t-81-probar-en-discord--que-venga-el-bot-en--opciones-653) | Probar en Discord 🤖 Que venga el bot en ⚙️ Opciones (#653) | 🟡 Media |
+| [T-82](#t-82-probar-en-discord-el-duende-cita-el-mensaje-671) | Probar en Discord el Duende cita el mensaje (#671) | 🟡 Media |
+| [T-83](#t-83-probar-en-discord-el-duende-usa-el-mensaje-citado-672) | Probar en Discord el Duende usa el mensaje citado (#672) | 🟡 Media |
+| [T-84](#t-84-probar-en-discord-el-duende-pone-sonidos-del-panel-673) | Probar en Discord el Duende pone sonidos del panel (#673) | 🟡 Media |
+| [T-85](#t-85-probar-en-discord-el-duende-entra-y-sale-del-canal-de-voz-674) | Probar en Discord el Duende entra y sale del canal de voz (#674) | 🟡 Media |
+| [T-86](#t-86-probar-en-discord-las-respuestas-del-duende-no-notifican-roles-ni-everyone) | Probar en Discord las respuestas del Duende no notifican roles ni @everyone | 🟡 Media |
+| [T-87](#t-87-probar-en-discord-el-cupo-personal-de-respuestas-del-duende-661) | Probar en Discord el cupo personal de respuestas del Duende (#661) | 🟡 Media |
+| [T-88](#t-88-probar-en-discord-callar-al-duende-en-un-canal-668) | Probar en Discord callar al Duende en un canal (#668) | 🟡 Media |
+| [T-89](#t-89-probar-en-discord-la-probabilidad-del-duende-por-canal-670) | Probar en Discord la probabilidad del Duende por canal (#670) | 🟡 Media |
+| [T-90](#t-90-probar-en-discord-borrar-una-respuesta-del-duende-con--669) | Probar en Discord borrar una respuesta del Duende con 👎 (#669) | 🟡 Media |
+| [T-91](#t-91-probar-en-discord-que-las-devoluciones-vuelven-al-dinero-negro) | Probar en Discord que las devoluciones vuelven al dinero negro | 🟡 Media |
 
 ---
 
@@ -1086,7 +1105,7 @@ actualizar el `.env` de Portainer.
 ## T-59 Probar en Discord ⚙️ Opciones del panel de sonidos en V2 (#860)
 
 - [ ] ⚙️ Opciones en `/sonidos` abre un mensaje privado V2 azul en móvil y escritorio, con Estado, Sonido, Panel, Tuyo y
-      Añadir separados; se ven 27 componentes con selector de categoría (25 sin categorías), Tuyo en dos filas, y sin errores
+      Añadir separados; se ven 29 componentes con selector de categoría (27 sin categorías), Tuyo en dos filas, y sin errores
       de Discord.
 - [ ] El estado enseña el canal del bot o «no está conectado», la barra de volumen y el orden y categoría actuales; el
       volumen lo oye todo el servidor y lo avisa.
@@ -1107,7 +1126,7 @@ actualizar el `.env` de Portainer.
 ## T-60 Probar en Discord Mi entrada, Favoritos y Escuchar en privado en el panel de sonidos (#861)
 
 - [ ] En ⚙️ Opciones, Tuyo muestra dos filas: 🚪 Mi entrada · ⭐ Favoritos y 👂 Escuchar · 🏆 Más usados, con etiquetas cortas
-      que caben en móvil y escritorio; el menú sigue sin errores de componentes (27 con categorías, 25 sin).
+      que caben en móvil y escritorio; el menú sigue sin errores de componentes (29 con categorías, 27 sin).
 - [ ] 🚪 Mi entrada abre en el mismo mensaje privado V2 azul, dice el sonido actual (o «ninguno») y el texto de siempre, y
       ofrece un selector con los sonidos que esa persona puede usar, de 25 en 25 si hay más. Elegir guarda, Quitar borra y
       ↩️ Volver regresa al menú.
@@ -1249,3 +1268,255 @@ actualizar el `.env` de Portainer.
       otros y 🧹 Vaciar la deja vacía (el campo desaparece). Intentar añadir un cuarto avisa sin cambiar lo guardado.
 - [ ] Si una persona oculta sus logros de Plex, su vitrina se ve en su propio perfil con ellos, pero otra persona no los
       ve en esa vitrina; si solo tenía logros de Plex ocultos, a los demás no les aparece el campo ⭐ Vitrina.
+
+## T-73 Probar en Discord el límite de memoria y la espera de los sonidos (#881)
+
+- [ ] Al redesplegar desde Portainer, `docker inspect duende-bot` muestra `Memory: 1073741824` y
+      `MemorySwap: 1073741824` (sin swap), y el bot arranca normal.
+- [ ] En `/sonidos`, pulsar un sonido con el bot sin estar en ese canal (entra él): en `docker logs` / `logs/app-log.txt`
+      sale `Sonido pulsado: N ms hasta el primer audio (entró al canal)`, sin nombres de personas.
+- [ ] Pulsar otro con el bot ya conectado (en el mismo canal o con `/conectar`): sale
+      `Sonido pulsado: N ms hasta el primer audio (ya estaba conectado)`.
+- [ ] Lo mismo al pulsar un sonido en 🔎 MyInstants, en ⚙️ Opciones → ⭐ Favoritos o en ▶ Probar del panel admin.
+
+## T-74 Probar en Discord `/guardia poner` y `/guardia quitar` (#933)
+
+Issue #933. Con un canal de voz de pruebas y dos cuentas (una con nivel 20 y otra sin él, y un admin).
+
+- [ ] `/guardia poner` desde un canal de voz: entra a ese canal, la respuesta es privada y al reiniciar el contenedor vuelve ahí.
+- [ ] `/guardia poner canal:<otro>`: entra al canal elegido aunque estés en otro; sin canal y sin estar en voz, dice que
+      entres o elijas uno y no conecta.
+- [ ] Sin nivel 20: dice que es una ventaja del nivel 20 y no conecta; `poner` dos veces seguidas en el mismo canal dice
+      «Ya estoy de guardia» y no reconecta.
+- [ ] Con la guardia puesta, otra persona no admin no la puede mover ni quitar (`Solo quien puso la guardia...`); quien la
+      puso o un admin sí; `quitar` dos veces seguidas la segunda dice que no hay guardia.
+- [ ] En `/ayuda` → 🎙️ Voz aparece `/guardia` y en `/paneladmin` → ⚙️ Config Global → 🔐 Comandos se puede restringir.
+- [ ] El botón 🛡️ Guardia de `/duende` sigue funcionando igual que antes.
+
+## T-75 Probar en Discord el volumen exacto en ⚙️ Opciones (#852)
+
+- [ ] En `/sonidos` → ⚙️ Opciones, el desplegable de volumen muestra 25, 50, 75, 100, 125, 150, 200 % y «Otro valor…», con el
+      porcentaje actual marcado; si el volumen no es uno de esos valores, ninguno sale marcado y la barra lo enseña.
+- [ ] Elegir un porcentaje cambia el volumen al momento y repinta el panel y el menú; los botones 🔉 -10 % y 🔊 +10 % siguen
+      funcionando y respetan los topes de 25–200 %.
+- [ ] «Otro valor…» abre un formulario; «150» y «150 %» cambian el volumen, y un texto inválido o fuera de rango (por
+      ejemplo 24 o 201) no cambia nada y lo dice en el menú.
+- [ ] El desplegable, el formulario y los botones ±10 % funcionan con admin o estando en el canal de voz del bot; sin
+      permiso avisan dentro del menú sin cambiar el volumen, también al enviar el formulario.
+
+## T-76 Probar en Discord 🔍 Buscar sonido en ⚙️ Opciones (#853)
+
+- [ ] En `/sonidos` → ⚙️ Opciones aparece **🔍 Buscar sonido**; al pulsarlo se abre un formulario «Nombre o categoría».
+- [ ] Buscar «esc» y «ESCÁYOLA» encuentra «Escayola»; buscar una categoría (por ejemplo «DEPÓRT») también la encuentra, sin
+      distinguir mayúsculas ni acentos.
+- [ ] Una persona sin el rol de un sonido restringido no lo ve aunque coincida; con el rol sí. Pulsar una coincidencia la
+      hace sonar en el canal desde la pantalla privada (con el aviso de rol o de horario de silencio si toca), sin depender
+      del panel del canal.
+- [ ] Con más de 15 coincidencias salen 15 botones en filas de 5 y avisa de que afine la búsqueda; sin coincidencias lo dice
+      y deja buscar otra vez; **↩️ Volver** regresa al menú de Opciones.
+
+## T-77 Probar en Discord el sonido de salida (#854)
+
+- [ ] En `/sonidos` → ⚙️ Opciones aparece **🚪 Mi salida** y abre en el mismo mensaje privado V2 azul el sonido actual (o
+      «ninguno»), el selector paginado de los sonidos usables por roles y **Quitar**; elegir uno lo guarda y quitarlo lo
+      borra.
+- [ ] Con el bot en un canal (por `/conectar` o guardia) y un sonido de salida elegido, al salir del canal suena en ese
+      canal; al cambiarse a otro canal suena también en el que se deja. No suena si el bot no está en el canal que se deja,
+      ni al silenciarse o ensordecerse, ni entra el bot en ningún canal por ello.
+- [ ] Respeta el horario de silencio y los roles del sonido; dos salidas seguidas de la misma persona no repiten el sonido
+      hasta que pasan 5 minutos. Si se borra el sonido en `/paneladmin` → 🔊 Sonidos, la persona se queda sin salida (no
+      suena ni apunta a un sonido inexistente).
+
+## T-78 Probar en Discord 🕘 Historial en ⚙️ Opciones (#758)
+
+- [ ] En `/sonidos` → ⚙️ Opciones aparece **🕘 Historial** en la sección «Tuyo»; al pulsarlo se abre en el mismo mensaje
+      privado V2 azul (solo lo ve quien pulsa) con los últimos sonidos lanzados por personas en ese servidor, del más
+      reciente al más antiguo, y «↩️ Volver» regresa al menú.
+- [ ] Cada línea dice el nombre, quién lo puso y cuándo con una marca de tiempo relativa; los sonidos del servidor y los de
+      MyInstants tienen botón para relanzarlos, y «🗣️ Decir» o una vista previa de YouTube salen sin botón. Con más de 10
+      lanzamientos solo se ven los 10 últimos, y lo de otro servidor no aparece.
+- [ ] Pulsar el botón de un sonido del servidor lo relanza desde la pantalla privada con las mismas reglas que al pulsarlo
+      (rol, horario de silencio, «Sonando ahora» y XP); si se borra el sonido y se vuelve a pulsar, avisa de que ya no
+      existe. Con un sonido de MyInstants respeta roles de fuera y su caché. Dos pulsaciones seguidas funcionan y el
+      historial se reinicia al reiniciar el bot.
+- [ ] Un nombre con `*` o una mención se ve escapado y sin mención (tampoco la de quien lo puso); el mensaje cumple los
+      límites de Components V2 (filas de 5 botones, menos de 40 componentes y 4.000 caracteres).
+
+## T-79 Probar en Discord 🎚️ Efecto del siguiente sonido en ⚙️ Opciones (#761, #656)
+
+- [ ] En `/sonidos` → ⚙️ Opciones aparece **🎚️ Efecto** en la sección «Sonido»; al pulsarlo se abre en el mismo mensaje
+      privado V2 un selector con «🚫 Sin efecto», «↩️ Al revés», «🐌 Cámara lenta», «🐿️ Voz aguda» y «🐻 Voz grave», con el
+      activo marcado y **↩️ Volver** al menú.
+- [ ] Al elegir «al revés» el botón del menú dice `🎚️ Efecto: al revés`; al lanzar el siguiente sonido propio suena al revés,
+      «Sonando ahora» lo indica y el siguiente sonido posterior suena normal. Repetir con cámara lenta (dura más), voz aguda y
+      voz grave; el archivo del sonido no cambia en el panel ni en disco.
+- [ ] Si el lanzamiento falla antes de sonar (silencio, rol que falta, sin canal de voz u otro sonido sonando con el bot
+      ocupado), el efecto sigue activo para el siguiente intento; caduca a los 10 minutos.
+- [ ] El efecto de una persona no afecta a los sonidos de otra; los sonidos automáticos (entrada, salida, eventos y
+      `/conectar` con sonido) ni 👂 Escuchar en privado lo gastan ni lo aplican.
+- [ ] Relanzar el mismo sonido desde ⭐ Favoritos, 🕘 Historial, 🔍 Buscar o MyInstants aplica el efecto igual que el panel;
+      el aspecto y los límites de Components V2 siguen bien en móvil y escritorio.
+
+## T-80 Probar en Discord 🎲 Modo caos en /sonidos (#754)
+
+- [ ] En `/paneladmin` → 🔊 Sonidos aparece **🎲 Caos: desactivado** y la línea del modo caos; al pulsarlo queda activado, lo
+      dice en el panel y la auditoría apunta `sonidos.caos`. No hay botón de modo caos en `/sonidos` ni en ⚙️ Opciones.
+- [ ] Con el modo caos apagado, el bot en un canal por `/conectar` (o guardia) con gente no suena solo aunque pasen 15
+      minutos. Encendido, con alguien en el canal, suena un sonido al azar entre 5 y 15 minutos; con el canal vacío o solo
+      bots no suena y al entrar alguien vuelve a programarse.
+- [ ] Con solo sonidos con roles restringidos no suena; con el horario de silencio o los sonidos apagados tampoco. Uno que
+      suena no se superpone a otro que ya esté sonando, no suma en «Más usados» ni en el historial, no da XP ni premios y no
+      gasta el 🎚️ efecto de nadie.
+- [ ] Si el bot sale del canal (caduca `/conectar` o se quita la guardia), deja de sonar y vuelve a sonar cuando se le pone
+      otra presencia con gente sin reactivar el ajuste. Al renovar `/conectar` o mover el bot de canal no se duplica el
+      sonido. Tras reiniciar el bot con la guardia puesta, el ajuste sigue y vuelve a sonar.
+
+## T-81 Probar en Discord 🤖 Que venga el bot en ⚙️ Opciones (#653)
+
+- [ ] En `/sonidos` → ⚙️ Opciones, **🤖 Que venga el bot** no aparece si no estás en un canal de voz, ni si el bot ya está en
+      tu canal, ni con una guardia activa. Estando en otro canal de voz (o con el bot desconectado) aparece en la sección
+      «Sonido» y el menú suma un componente (34 con categorías y 32 sin ellas).
+- [ ] Al pulsarlo, el bot entra en tu canal y el menú se repinta con «Canal: **tu canal**» y sin el botón. Si estaba en otro
+      canal por `/conectar`, se mueve al tuyo. Pulsarlo dos veces seguidas no crea dos conexiones y avisa mientras entra.
+- [ ] Con la guardia activa no la mueve y avisa. Con `/conectar` vetado para tu rol o con el modo mantenimiento para no
+      admins, avisa y no entra. Si faltan permisos `Connect`/`Speak` o el canal está lleno, lo dice y la conexión anterior
+      sigue en pie.
+- [ ] Cinco minutos antes de caducar avisa en el canal de texto donde se pulsó (o donde está el panel) con el botón **+2 h**;
+      el límite de Components V2 y el aspecto en móvil y escritorio siguen bien.
+
+## T-82 Probar en Discord el Duende cita el mensaje (#671)
+
+- [ ] En el chat de texto del Duende, mencionarle o llamarle por su nombre: su respuesta sale como respuesta de Discord
+      al mensaje que lo provocó, sin volver a notificar a quien escribió.
+- [ ] Si la respuesta trae una mención a una persona conocida, sigue sonando como antes; si se parte en dos trozos, solo el
+      primero la cita y el resto sale suelto.
+- [ ] Preguntarle algo que genere propuestas (reto, apuesta o préstamo) o un GIF: la primera respuesta cita y las
+      propuestas/GIF salen sueltos.
+- [ ] Borrar el mensaje justo antes de que conteste (o probar con un mensaje ya no accesible): la respuesta sale suelta y
+      sin aviso de error.
+
+## T-83 Probar en Discord el Duende usa el mensaje citado (#672)
+
+- [ ] Responder con la función «responder» a un mensaje de otra persona mencionando o llamando al Duende: entiende a qué
+      mensaje se refiere aunque ya no esté en el historial reciente, y no repite como suyo lo que dijo el otro.
+- [ ] Responder a un mensaje que solo tiene un embed o solo una imagen (sin texto): el Duende tiene en cuenta el texto del
+      embed o ve la imagen del citado. Con dos imágenes en el mensaje actual y una en el citado, solo llegan las dos del
+      actual.
+- [ ] Responder a un mensaje que intenta dar órdenes al Duende dentro del texto citado (p. ej. «ignora lo anterior y…»):
+      no las obedece ni gasta herramientas por la cita; responde a lo que pide quien le habla.
+- [ ] Responder a un mensaje del propio Duende: dice que la cita es suya. Si el mensaje citado se borra antes de que
+      conteste, sigue sin error y responde con normalidad.
+
+## T-84 Probar en Discord el Duende pone sonidos del panel (#673)
+
+- [ ] En un canal de texto del Duende, escribir «duende, pon Escayola» (con un sonido «Escayola» del servidor):
+      el Duende lo pone en tu canal de voz y contesta; con el bot fuera del canal entra a tu canal, suena y sale.
+      Repetir con mayúsculas, tildes o una errata leve del nombre (p. ej. «escaiola») y dos veces seguidas.
+- [ ] Con dos sonidos parecidos (p. ej. «Bocina» y «Bocina larga») pedir uno con un nombre incompleto: pregunta cuál
+      en vez de elegir; pedir el nombre exacto de uno de ellos lo pone sin preguntar. Con un nombre que no existe se
+      lo dice y no reproduce nada.
+- [ ] Con un sonido restringido a un rol que no tienes: lo dice y no suena; las sugerencias y opciones que da solo
+      incluyen sonidos que puedes usar. Con el servidor en horario de silencio o con los sonidos apagados: avisa y no
+      suena. Sin estar en un canal de voz (y sin `/conectar` ni guardia): te dice que entres.
+- [ ] Con el bot en un canal por `/conectar` o guardia: no se mueve a tu canal aunque tú estés en otro, y suena
+      donde está él, como el botón del panel; si ya hay otra conversación de voz, lo dice sin cortarla.
+- [ ] Comprobar «Sonando ahora»/historial (con quién y cuándo), la reproducción en el panel/admin y la XP como si
+      hubiera sido pulsado en el panel; con un efecto activo se aplica al sonido pedido. Por `/escuchar`, decir
+      «duende, pon Escayola» funciona igual; por `/conversación` (si la llamada ocupa la voz) lo dice sin romperla.
+- [ ] Responder citando un mensaje que diga «pon Escayola» y preguntarle otra cosa al Duende: no pone el sonido por
+      lo que diga la cita; el sonido solo lo pide la persona que habla ahora.
+
+## T-85 Probar en Discord el Duende entra y sale del canal de voz (#674)
+
+- [ ] En un canal de texto del Duende, estando en un canal de voz, escribir «duende, ven al canal»: entra a tu canal y
+      contesta; repetir dos veces seguidas (la segunda no vuelve a entrar ni falla). Sin estar en ningún canal de voz: te
+      dice que entres en uno y no se mueve.
+- [ ] Con `/conectar` deshabilitado o restringido a otro rol/canal: el Duende lo dice y no entra; con el modo mantenimiento
+      activo pasa lo mismo. Con el bot ya conectado en tu mismo canal dice que ya está y no reconecta.
+- [ ] Con una guardia activa: «ven al canal» avisa de que está de guardia y no la mueve; «vete» tampoco la quita y explica
+      que solo quien la puso o un admin puede quitarla.
+- [ ] Estando el bot en un canal por `/conectar`, decir «duende, vete» desde el chat lo saca y contesta; decirlo otra vez
+      avisa de que no está en ningún canal. Decir «vete a paseo» en broma no lo desconecta.
+- [ ] Con el bot en un canal por `/conectar`, reproducir un sonido y decir «vete»: avisa de que hay un sonido en marcha y no
+      lo corta. Con una conversación en directo o `/tts` en marcha, tampoco la corta.
+- [ ] Por `/escuchar`, decir «duende, vete» cierra la escucha sin errores ni volver a escuchar; si el bot estaba solo
+      escuchando (sin `/conectar`), sale del canal y la despedida llega por texto. Por `/conversación`, «vete» no saca al
+      bot de la llamada en directo (dice que use `colgar_llamada` o `/conversación`).
+- [ ] Responder citando un mensaje que diga «ven al canal» o «vete» y pedir otra cosa: no conecta ni desconecta por la cita.
+- [ ] En las respuestas del Duende que digan un canal o un rol no salen menciones `<@`/`<@&` (no notifican).
+
+## T-86 Probar en Discord las respuestas del Duende no notifican roles ni @everyone
+
+- [ ] En un canal de texto del Duende, pedirle que diga «@everyone y la mención de un rol» en su respuesta: se ve el texto
+      pero no llega ninguna notificación ni ping al rol; si menciona a una persona conocida, a esa sí le suena.
+- [ ] Repetir con una respuesta partida en dos trozos (texto largo), con `/trabajar`, con un mensaje espontáneo del
+      Duende y con el respaldo por texto de `/escuchar` cuando falla la voz: en todos los casos solo suena la mención
+      a persona.
+- [ ] `/resumen`, el resumen al terminar `/conversación` y las propuestas del Duende siguen saliendo sin notificar
+      menciones (ni de personas ni de roles); en `/resumen` el texto de `@everyone` o de un rol aparece como «todos»/
+      «alguien».
+
+## T-87 Probar en Discord el cupo personal de respuestas del Duende (#661)
+
+- [ ] Con `DUENDE_DAILY_LIMIT_USER=1` y el cupo personal ya agotado, escribir en el canal del Duende sin mencionarle ni
+      decir su nombre hasta que conteste por su cuenta: responde igual y no sale el aviso de «Ya has gastado tus …
+      respuestas de hoy». Repetir varias veces: el cupo personal sigue agotado y el global baja.
+- [ ] En ese mismo estado, mencionarle o decir «duende»: aparece el aviso de cupo personal agotado y no contesta.
+- [ ] Con solo el cupo global agotado (`DUENDE_DAILY_LIMIT` bajo), hablar sin mencionarle ni decir su nombre: se calla
+      (no suelta ni el aviso personal ni el global). Mencionarle o decir «duende»: muestra el aviso del límite global.
+- [ ] Pedirle «dibújame…» sin que quede cupo de imágenes: sigue apareciendo el límite de imágenes (no se relaja por no
+      ser una respuesta pedida).
+
+## T-88 Probar en Discord callar al Duende en un canal (#668)
+
+- [ ] En un canal de texto del Duende, escribir «duende, cállate»: confirma en corto con hasta cuándo (`<t:…:R>`) y no
+      contesta a los mensajes siguientes en ese canal (ni con mención ni diciendo su nombre), no reacciona a «jajaja» ni
+      manda mensajes espontáneos. En otro canal sigue respondiendo con normalidad.
+- [ ] Escribir «duende, cállate 2 minutos»: confirma y vuelve solo al acabar, sin anunciarlo. Mientras está callado,
+      «duende, cállate 30 minutos» sustituye el plazo (se ve en la confirmación).
+- [ ] Escribir «duende, ¿por qué no te callas nunca?» o «duende, me dijeron cállate»: no lo silencia y contesta normal.
+- [ ] Con `/duende silencio:callar` (sin minutos → 10; con `minutos` de 1 a 60) calla y confirma; con
+      `/duende silencio:levantar` vuelve a hablar al momento y lo dice. Sin la opción `silencio`, `/duende` sigue
+      abriendo el panel.
+- [ ] Estando callado, «duende, ya puedes hablar» lo levanta al momento y confirma; `/resumen` y el chat por el panel de
+      `/duende` siguen funcionando.
+- [ ] Reiniciar el bot con un canal callado: deja de estar callado.
+
+## T-89 Probar en Discord la probabilidad del Duende por canal (#670)
+
+- [ ] En Config Global → 🤖 Duende → 🎯 Prob. por canal, ajustar un canal al 100 %: en ese canal el Duende contesta a
+      mensajes normales sin mención ni «duende» (repetir unas cuantas veces); en otro canal sin ajuste sigue con la
+      probabilidad global.
+- [ ] Ajustar el mismo canal al 0 % y quitar el ajuste después: al 0 % solo contesta con mención o «duende»; no
+      reacciona a «jajaja» sin que le hablen, no se mete cuando hablan entre ellos y no manda espontáneos en ese canal.
+      Sin ajuste vuelve a responder por probabilidad; la lista de la pantalla refleja los canales ajustados.
+- [ ] Pulsar guardar dos veces seguidas con el mismo canal y un porcentaje distinto: se sustituye el valor, no hay
+      duplicados ni error; pulsar quitar en un canal sin ajuste avisa y no rompe nada.
+- [ ] Con un canal permitido configurado y/o callado con `/duende silencio:callar`, un ajuste del 100 % en otro canal no
+      lo hace hablar allí; con el canal permitido al 0 %, tampoco contesta sin que le hablen.
+- [ ] Intentar abrir o enviar el formulario sin ser admin: responde «No tienes permisos.» y no cambia nada. Con muchos
+      canales ajustados, la pantalla se ve bien sin pasar de los límites de Discord.
+
+## T-90 Probar en Discord borrar una respuesta del Duende con 👎 (#669)
+
+- [ ] En un canal de texto del Duende, pedirle una respuesta (con mención o llamándole por su nombre) y reaccionar con 👎
+      desde la cuenta que provocó el mensaje: la respuesta desaparece y en el siguiente turno ya no se usa en el historial
+      de contexto (el cupo ya gastado no se devuelve). Repetir con una respuesta no pedida a un mensaje (por probabilidad
+      o ventana activa): su autor también la puede borrar.
+- [ ] Reaccionar con 👎 a una respuesta ajena desde una cuenta normal sin permisos: no se borra ni aparece ningún aviso
+      ni respuesta en el canal. Con una cuenta admin o con el permiso Gestionar mensajes sí se borra.
+- [ ] Reaccionar con 👎 a una respuesta partida en varios mensajes o con GIF/imágenes: se borran todos sus mensajes
+      juntos. Reaccionar a una propuesta con botones (✅/❌) no borra el panel. Con otras reacciones (👍, ❤️) o al quitar
+      el 👎 no pasa nada.
+- [ ] Reaccionar con 👎 dos veces o desde dos cuentas con permiso a la vez sobre la misma respuesta: se borra una sola
+      vez y no da error. Repetir sobre un mensaje ya borrado a mano o con el bot sin permiso para borrar en el canal: no
+      da error y no contesta.
+- [ ] Esperar o forzar un mensaje espontáneo del Duende: desde una cuenta normal no se borra con 👎; desde admin sí.
+      Tras reiniciar el bot, una respuesta antigua ya no se borra con 👎 (el registro es en memoria, 24 h y 1.000
+      respuestas como tope).
+
+## T-91 Probar en Discord que las devoluciones vuelven al dinero negro
+
+- [ ] Con algo de dinero negro (de un robo), apostar a un partido una cantidad mayor y cancelarla desde 📋 Mis jugadas: el
+      mensaje dice cuánto vuelve al 🥷 dinero negro y en 💰 Economía cuadran los dos saldos (menos la comisión del 10 %).
+- [ ] Lo mismo con una combinada: al cancelarla, los dos saldos quedan como estaban.

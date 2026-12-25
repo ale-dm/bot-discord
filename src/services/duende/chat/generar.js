@@ -15,8 +15,9 @@ const { createLogger } = require("../../../core/logger");
 const log = createLogger("Duende");
 
 /**
- * Gasta una respuesta del tope global y otra del de la persona (#371); los contadores están en la base de datos y sobreviven a un
- * reinicio. Si alguno está lleno no gasta nada. @returns {{ ok: true } | { ok: false, motivo: "global" | "usuario" }}
+ * Gasta una respuesta del tope global y, si `personal` (por defecto), otra del de la persona (#371); los contadores están
+ * en la base de datos y sobreviven a un reinicio. Si alguno está lleno no gasta nada. Lo que el Duende contesta sin que le
+ * hablen (#661) solo gasta el global. @returns {{ ok: true } | { ok: false, motivo: "global" | "usuario" }}
  */
 /** El tope diario de esa persona en ese servidor, con la ventaja de su nivel (#790). 0 = sin tope. */
 function topeDeUsuario(guildId, userId) {
@@ -24,11 +25,10 @@ function topeDeUsuario(guildId, userId) {
     return ventajas.valor(guildId, userId, "duende_respuestas", DUENDE_DAILY_LIMIT_USER);
 }
 
-function checkAndIncrementDailyLimit(userId = "anon", limite = DUENDE_DAILY_LIMIT_USER) {
-    const r = cuotas.consumir([
-        ["chat:global", DUENDE_DAILY_LIMIT],
-        [`chat:${userId}`, limite],
-    ]);
+function checkAndIncrementDailyLimit(userId = "anon", limite = DUENDE_DAILY_LIMIT_USER, { personal = true } = {}) {
+    const topes = [["chat:global", DUENDE_DAILY_LIMIT]];
+    if (personal) topes.push([`chat:${userId}`, limite]);
+    const r = cuotas.consumir(topes);
     return r.ok ? { ok: true } : { ok: false, motivo: r.indice === 0 ? "global" : "usuario" };
 }
 
@@ -57,10 +57,10 @@ const SIN_RESPUESTA = "Ahora mismo no puedo responder. Inténtalo de nuevo en un
 const BLOQUEADA = "No puedo responder a ese contenido. Reformúlalo en términos más neutrales.";
 const esFallo = (texto) => texto === SIN_RESPUESTA || texto === BLOQUEADA || texto === "No estoy disponible.";
 
-/** Devuelve la unidad de cupo de una respuesta que no llegó (#660). */
-function devolverCupo(userId) {
+/** Devuelve la unidad de cupo de una respuesta que no llegó (#660); si no se gastó la personal (#661), solo la global. */
+function devolverCupo(userId, { personal = true } = {}) {
     cuotas.devolver("chat:global");
-    cuotas.devolver(`chat:${userId}`);
+    if (personal) cuotas.devolver(`chat:${userId}`);
 }
 
 async function pedirRespuestaGemini({ parts, activeModel, temperature, imageAttachments, toolContext, userName, userInput }) {

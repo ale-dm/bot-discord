@@ -9,6 +9,8 @@ const latencias = require("./core/latencias");
 const { esHandshakeAbandonado } = require("./core/erroresRed");
 const usoComandos = require("./systems/usoComandos");
 const sonidoEntrada = require("./systems/sonidos/entrada");
+const sonidoSalida = require("./systems/sonidos/salida");
+const sonidoCaos = require("./systems/sonidos/caos");
 
 // Cada error registrado desde aquí puede acabar en una alerta por DM a los admins (se envían al conectar).
 const alertas = require("./systems/alertas");
@@ -46,6 +48,8 @@ require("./services/oddsApi").alRefrescarCuotas(() => require("./systems/apuesta
 // ⭐ Los equipos favoritos (#530) se avisan al aparecer partidos nuevos, con las cuotas que ya se han guardado.
 require("./services/oddsApi").alRefrescarCuotas(() => require("./systems/apuestas/favoritos").avisarPartidos(client));
 require("./systems/sonidos/eventos").conectar({ sonidos: require("./systems/sonidos"), presencia: require("./systems/presencia") });
+// 🎲 El modo caos (#754) suena solo con la presencia activa y se rearma cuando vuelve a haber gente.
+sonidoCaos.conectar({ sonidos: require("./systems/sonidos"), presencia: require("./systems/presencia") });
 
 const cripto = require("./systems/cripto/mercado");
 const xpSystem = require("./systems/xpSystem");
@@ -390,4 +394,6 @@ client.on("voiceStateUpdate", (oldState, newState) => {
         createLogger("XP").error(`Error procesando cambio de estado de voz de ${newState?.id}:`, e);
     }
     sonidoEntrada.alEntrar(oldState, newState).catch((e) => log.warn(`Error con el sonido de entrada de ${newState?.id}: ${e.message}`));
+    sonidoSalida.alSalir(oldState, newState).catch((e) => log.warn(`Error con el sonido de salida de ${newState?.id}: ${e.message}`));
+    sonidoCaos.alCambiarVoz(oldState, newState);
 });

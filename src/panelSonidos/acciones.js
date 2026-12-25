@@ -3,6 +3,7 @@ const sonidos = require("../systems/sonidos");
 const ajustes = require("../systems/sonidos/ajustes");
 const control = require("../systems/sonidos/control");
 const sonando = require("../systems/sonidos/sonando");
+const { registrarEspera } = require("../systems/sonidos/latencia");
 const { esAdmin, canalesVoz } = require("../core/permisos");
 const { efimero } = require("../discord/respuestas");
 const registro = require("./registro");
@@ -32,12 +33,14 @@ async function pedirSonido(interaction, sonido, deps = {}) {
     const premiar = deps.premiarSonido || premiarSonido;
     const r = await sistema.reproducir(interaction.guildId, canal, sonido, {
         userId: interaction.user.id,
-        alEmpezar: () => {
+        alEmpezar: (info) => {
+            registrarEspera(interaction, info);
             dejaDeSonar = anunciar.anunciar({
                 guildId: interaction.guildId,
                 sonidoId: sonido.id,
                 nombre: sonido.nombre,
                 quien: quienDe(interaction),
+                ...(info?.efecto && { efecto: info.efecto }),
             });
             premiar(interaction, { autorId: sonido.creado_por });
         },

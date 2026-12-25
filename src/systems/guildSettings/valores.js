@@ -29,6 +29,7 @@ function nodoDuende(flat) {
         madrugada_desde: flat["duende.madrugada_desde"],
         madrugada_hasta: flat["duende.madrugada_hasta"],
         canales_formales: flat["duende.canales_formales"],
+        canales_probabilidad: flat["duende.canales_probabilidad"],
         voz: flat["duende.voz"],
         voz_velocidad: flat["duende.voz_velocidad"],
         voz_tono: flat["duende.voz_tono"],
@@ -158,6 +159,7 @@ function nodoTickets(flat) {
 /** 🔊 `sonidos.*`. */
 const nodoSonidos = (flat) => ({
     apagado: flat["sonidos.apagado"],
+    caos: flat["sonidos.caos"],
     silencio_desde: flat["sonidos.silencio_desde"],
     silencio_hasta: flat["sonidos.silencio_hasta"],
     eventos_minutos: flat["sonidos.eventos_minutos"],

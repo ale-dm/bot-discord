@@ -21,12 +21,13 @@ module.exports = {
             await interaction.editReply({
                 content: `⏳ Todavía no puedes volver a trabajar. Espera ${minutos} min más.`,
                 components: [filaAvisar("trabajar", r.retrySeconds)],
+                allowedMentions: { parse: ["users"] },
             });
             return;
         }
 
         const linea = r.exito ? `${r.texto}\n\n💰 Has ganado **${r.cantidad.toLocaleString("es")}** 🪙.` : r.texto;
-        await interaction.editReply(linea);
+        await interaction.editReply({ content: linea, allowedMentions: { parse: ["users"] } });
         log.info(`${interaction.user.tag} usó /trabajar: ${r.exito ? `+${r.cantidad}` : "sin suerte"}`);
     },
 };

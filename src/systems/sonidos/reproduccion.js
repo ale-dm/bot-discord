@@ -14,7 +14,8 @@ const { conErrorVigilado, cifradoListo, esperarCifrado } = require("../../core/c
 const presencia = require("../presencia");
 const guildSettings = require("../guildSettings");
 const { Mezcla } = require("./mezcla");
-const { crearFuente } = require("./fuente");
+const { crearFuente, factorDuracion } = require("./fuente");
+const efectos = require("./efectos");
 
 const log = createLogger("Sonidos");
 const MAX_A_LA_VEZ = 5;
@@ -142,29 +143,35 @@ function crearSesion(id, canal, presente, deps) {
  * Suma un sonido a lo que esté sonando (o abre la reproducción). Se resuelve cuando deja de sonar. Si ya sonaba ese mismo,
  * empieza de cero; con MAX_A_LA_VEZ sonando, se quita el más antiguo. `deps.alEmpezar` se llama cuando empieza a oírse.
  */
-function sumar(guildId, { canal, presente, sonidoId, ruta, volumen }, deps = {}) {
+function sumar(guildId, { canal, presente, sonidoId, ruta, volumen, efecto = null, usuarioEfecto = null }, deps = {}) {
     const id = String(guildId);
     const nueva = !abiertas.has(id);
     const sesion = abiertas.get(id) || crearSesion(id, canal, presente, deps);
+    const entroAlCanal = nueva && Boolean(sesion.temporal);
     return new Promise((resolve) => {
-        const voz = { sonidoId, volumen, resolve, oida: false };
+        const voz = { sonidoId, volumen, resolve, oida: false, efecto, usuarioEfecto };
         voz.sonando = () => {
             if (voz.oida) return;
             voz.oida = true;
-            deps.alEmpezar?.();
+            const aplicado = voz.efecto && voz.usuarioEfecto ? voz.efecto : null;
+            if (aplicado) efectos.consumir(voz.usuarioEfecto.guildId, voz.usuarioEfecto.userId, aplicado);
+            deps.alEmpezar?.({ entroAlCanal, ...(aplicado && { efecto: aplicado }) });
         };
         voz.acabada = (error) => {
             if (error) log.warn(`No se pudo reproducir ${ruta}: ${error.message}`);
             acabarVoz(sesion, voz, error ? FALLO : { ok: true });
         };
-        voz.fuente = (deps.crearFuente || crearFuente)(ruta);
+        voz.fuente = (deps.crearFuente || crearFuente)(ruta, { efecto });
         // El mismo sonido no se oye dos veces encima: el que sonaba se corta y empieza de cero.
         const anterior = sesion.voces.find((v) => v.sonidoId === sonidoId);
         if (anterior) acabarVoz(sesion, anterior, { ok: true, ...(!anterior.oida && { parado: true }) });
-        voz.tope = setTimeout(() => {
-            acabarVoz(sesion, voz, { ok: true });
-            if (!sesion.voces.length) cerrar(sesion);
-        }, TIEMPO_MAX_MS);
+        voz.tope = setTimeout(
+            () => {
+                acabarVoz(sesion, voz, { ok: true });
+                if (!sesion.voces.length) cerrar(sesion);
+            },
+            TIEMPO_MAX_MS * factorDuracion(efecto),
+        );
         sesion.voces.push(voz);
         sesion.mezcla.anadir(voz);
         if (sesion.voces.length > MAX_A_LA_VEZ) acabarVoz(sesion, sesion.voces[0], { ok: true });
