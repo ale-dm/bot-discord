@@ -2,6 +2,18 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-25 (🗣️ la ventana de conversación activa del Duende es por persona, #662)
+
+- **🗣️ Ventana por persona y canal**: la ventana de conversación activa (3 min, `DUENDE_ACTIVE_WINDOW_MS`) se guarda por
+  `channelId:userId` en vez de por canal. Quien acaba de recibir respuesta conserva su probabilidad activa durante la
+  ventana; las demás personas del mismo canal siguen con la probabilidad normal. Las menciones y llamarle por su nombre
+  no cambian. La duración y las probabilidades configuradas siguen igual.
+- **🧹 Memoria acotada**: al consultar se borran las ventanas caducadas, así que el estado en memoria no crece sin límite.
+- **📚 Documentación**: `docs/FUNCIONALIDADES.md`.
+- Tests: `tests/duendeVentanaPorPersona.test.js` (ventana de quien conversa frente a otra persona, dos ventanas
+  independientes en el mismo canal, caducidad a los 3 min y limpieza de memoria). Sin migración. `npm run check` en verde:
+  342 suites y 4232 tests.
+
 ## 2026-12-25 (🔕 las respuestas del Duende no notifican roles ni @everyone)
 
 - **🔕 Menciones limitadas**: todo texto que escribe la IA del Duende sale con `allowedMentions: { parse: ["users"] }`
