@@ -9,6 +9,7 @@ const { buildPersonProfileText } = require("./personas");
 const { generarTextoFondo } = require("../../services/llm/fondoTexto");
 const { createLogger } = require("../../core/logger");
 const silencio = require("./silencio");
+const probabilidadCanal = require("./probabilidadCanal");
 
 const log = createLogger("Duende").child("Espontaneo");
 
@@ -101,6 +102,8 @@ async function ultimoAutor(channel) {
 async function revisarGuild(client, guild) {
     const d = guildSettings.getSettings(guild.id).duende;
     if (!d.espontaneo_enabled || !d.espontaneo_channel_id) return;
+    // Un canal al 0 % solo permite que conteste si le hablan: tampoco manda mensajes espontáneos (#670).
+    if (probabilidadCanal.porcentajeEnCsv(d.canales_probabilidad, d.espontaneo_channel_id) === 0) return;
     if (Math.random() >= PROB) return;
 
     const channel = await guild.channels.fetch(d.espontaneo_channel_id).catch(() => null);

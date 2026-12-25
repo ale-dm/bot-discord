@@ -2,6 +2,29 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-25 (🎯 probabilidad de intervención por canal, #670)
+
+- **🎯 Ajuste por canal**: en Config Global → 🤖 Duende → 🎯 Prob. por canal se elige un canal y un porcentaje de 0 a
+  100 (con selector de canal, sin escribir IDs) o se quita el ajuste para volver a la global. La pantalla enseña los
+  canales ajustados; el CSV se guarda en `duende.canales_probabilidad`, sin tabla nueva y con los cambios en la auditoría
+  (`settings.duende.canal_prob`).
+- **📐 Cálculo**: sin ajuste no cambia nada. Con un ajuste N % en un canal, N sustituye a `DUENDE_TEXT_REPLY_PROB` en
+  ese canal; en conversación activa vale la mayor entre N y `DUENDE_ACTIVE_TEXT_REPLY_PROB`. Un canal al 0 % solo
+  deja que el Duende conteste si le hablan (mención o «duende»): no hay ventana activa, ni reacciones con emoji, ni
+  intervención cuando hablan entre ellos, ni mensajes espontáneos, ni ningún otro camino automático de texto.
+- **🧭 Otras probabilidades**: `DUENDE_INTERVENE_PROB` solo añade una instrucción al prompt de un turno que ya pasó
+  por la decisión de contestar (con 0 % no hay turno sin que le hablen; si le hablan, sigue igual), y
+  `DUENDE_GIF_PROB`/`DUENDE_VOICE_REPLY_PROB` solo modifican una respuesta ya decidida. `DUENDE_ESPONTANEO_PROB`
+  mantiene su probabilidad y su interruptor propios, pero un canal al 0 % no recibe espontáneos.
+- **🛡️ Límites y datos**: el canal permitido y el silencio temporal (#668) siguen mandando por delante del ajuste. Un
+  canal borrado o un valor guardado estropeado no rompen nada (las entradas inválidas se ignoran) y la lista del embed
+  se recorta para no pasar de los límites de Discord aunque haya muchos canales ajustados.
+- **📚 Documentación**: `docs/FUNCIONALIDADES.md` y `docs/planificacion/TAREAS.md` (T-89).
+- Tests: `tests/duendeProbabilidadCanal.test.js` (probabilidad global/ajuste/ventana, 0 % sin probabilidad, ventana,
+  reacción ni intervención, canal permitido y silencio, datos estropeados y canal borrado, panel, audit, permisos,
+  doble pulsación y muchos canales) y un caso en `tests/duendeEspontaneo.test.js` (0 % sin espontáneos). Sin migración.
+  `npm run check` en verde: 345 suites y 4270 tests.
+
 ## 2026-12-25 (🔇 callar al Duende en un canal, #668)
 
 - **🔇 Silencio temporal**: cualquiera puede callar al Duende en un canal unos minutos y levantarlo cuando quiera, sin

@@ -188,4 +188,25 @@ describe("revisarGuild (toda la decisión junta)", () => {
         }
         expect(send).not.toHaveBeenCalled();
     });
+
+    test("no manda el espontáneo si el canal está al 0 % (#670)", async () => {
+        const canalId = "111111111111111111";
+        jest.spyOn(Math, "random").mockReturnValue(0);
+        guildSettings.setManySettings(G, {
+            "duende.espontaneo_channel_id": canalId,
+            "duende.canales_probabilidad": `${canalId}:0`,
+        });
+        db.prepare(
+            "INSERT INTO duende_perfiles (discord_id, nombre, descripcion, notas) VALUES ('u1', 'Fulano', 'Es muy del Barça', '[]')",
+        ).run();
+        mockRespuestas.push(texto("No debería salir"));
+        const send = jest.fn();
+        try {
+            await espontaneo.revisarGuild(null, guild({ send }));
+        } finally {
+            guildSettings.setSetting(G, "duende.canales_probabilidad", "");
+            Math.random.mockRestore();
+        }
+        expect(send).not.toHaveBeenCalled();
+    });
 });
