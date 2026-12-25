@@ -36,7 +36,7 @@
     "@discordjs/voice": "^0.19.2",
     "@google/genai": "^2.30.0",
     "@resvg/resvg-js": "^2.6.2",
-    "axios": "^1.7.7",
+    "axios": "^1.22.0",
     "better-sqlite3": "^12.2.0",
     "discord.js": "^14.22.0",
     "dotenv": "^16.6.1",
@@ -61,5 +61,20 @@
       "<rootDir>/tests/setupEnv.js"
     ],
     "testEnvironment": "node"
+  },
+  "overrides": {
+    "@jest/reporters@30.5.2": {
+      "glob": "14.0.6"
+    },
+    "jest-config@30.5.2": {
+      "glob": "14.0.6"
+    },
+    "jest-runtime@30.5.2": {
+      "glob": "14.0.6"
+    },
+    "test-exclude@7.0.2": {
+      "glob": "14.0.6",
+      "minimatch": "11.0.13"
+    }
   }
 }

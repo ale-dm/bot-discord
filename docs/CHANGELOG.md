@@ -2,6 +2,13 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-25 (alertas de Dependabot: axios, Flask, glob y minimatch)
+
+- **📦 axios**: rango de `package.json` a `^1.22.0` y lockfile a 1.23.0; cierra las alertas alta y media y `msedge-tts` comparte la copia.
+- **🧪 glob y minimatch**: `overrides` acotados solo a las ramas de Jest (`@jest/reporters`, `jest-config`, `jest-runtime` y `test-exclude`), nunca globales. `glob` pasa a 14.0.6 y `minimatch` a 11.0.13 (el mismo que ya usa `@typescript-eslint`); el `minimatch` 3.1.5 de ESLint queda intacto.
+- **🐍 Flask**: `vosk/requirements.txt` a 3.1.3. Comprobado en un venv temporal (`/tmp/opencode/vosk-venv`) que instala junto a `vosk==0.3.45` y que `import flask` funciona.
+- **✅ Verificado**: `npm ci` desde limpio; `npm ls axios glob minimatch --all` sin versiones vulnerables ni `invalid`; `npm run check -- --maxWorkers=2` en verde (347 suites y 4308 tests); pasada reducida con `--coverage` (`--runInBand`, 2 suites y 4 tests) con informe con datos (274 ficheros en `coverage-final.json`). Sin migración.
+
 ## 2026-12-25 (skill `tarea`: quién programa y qué hacer con lo grande)
 
 - `tarea` empieza diciendo que el trabajo se encarga al `programador`: Claude no edita ficheros, tampoco en cambios pequeños.
