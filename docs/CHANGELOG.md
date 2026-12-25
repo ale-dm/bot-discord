@@ -2,6 +2,11 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-25 (skill `tarea`: quién programa y qué hacer con lo grande)
+
+- `tarea` empieza diciendo que el trabajo se encarga al `programador`: Claude no edita ficheros, tampoco en cambios pequeños.
+- Lo que no cabe en una PR se planea antes con la skill `planear`.
+
 ## 2026-12-25 (🥷 devoluciones al sitio del que salió el dinero y robos de todo o nada)
 
 - **🥷 Devoluciones**: lo que se pagó con dinero negro vuelve como dinero negro y el resto, al efectivo. Vale para cancelar

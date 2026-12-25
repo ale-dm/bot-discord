@@ -12,9 +12,10 @@ Lee la sección 2 de `docs/SIGUIENTES_PASOS.md` y `gh issue list --state open --
 
 ## 1. Entender
 
+- Empieza con una línea: «Lo preparo y se lo encargo al `programador`». Tú no editas ficheros del proyecto, ni aunque el cambio sea pequeño.
 - Con número: `gh issue view <n> --comments`. Si está cerrada o ya hay una PR suya (`gh pr list --search <n>`), dilo y para.
 - Pregunta solo si una decisión abierta cambia el resultado (dinero, datos, permisos, lo que ve la gente), todo en un mensaje. En lo demás, elige y dilo en el encargo.
-- Si son varias cosas independientes, una PR por cada una. Si es demasiado grande para una PR, propón las partes antes de encargar.
+- Si son varias cosas independientes, una PR por cada una. Si no cabe en una PR, para y usa la skill `planear`.
 
 ## 2. Encargar
 
