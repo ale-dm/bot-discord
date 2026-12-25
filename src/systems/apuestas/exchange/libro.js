@@ -26,10 +26,13 @@ function publicar({ userId, matchId, eleccion, cuota, cantidad }, ahora = Date.n
     const limite = r.motivoLimite(userId, matchId, cantidad);
     if (limite) return { ok: false, motivo: limite };
     const id = db.transaction(() => {
+        const negro = dinero.negroDelCobro(userId, cantidad);
         if (!dinero.cobrarCombinado(userId, cantidad)) return null;
         const { lastInsertRowid } = db
-            .prepare("INSERT INTO exchange_ordenes (user_id, match_id, eleccion, cuota, cantidad, creada_en) VALUES (?, ?, ?, ?, ?, ?)")
-            .run(String(userId), String(matchId), eleccion, cuota, cantidad, ahora);
+            .prepare(
+                "INSERT INTO exchange_ordenes (user_id, match_id, eleccion, cuota, cantidad, creada_en, negro) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            )
+            .run(String(userId), String(matchId), eleccion, cuota, cantidad, ahora, negro);
         dinero.apuntar(
             userId,
             "apuestas",
@@ -82,7 +85,10 @@ function casar({ userId, matchId, eleccion, cuotaMax, cantidad }, ahora = Date.n
     const limite = r.motivoLimite(userId, matchId, plan.riesgo);
     if (limite) return { ok: false, motivo: limite };
     const hecho = db.transaction(() => {
+        let negro = dinero.negroDelCobro(userId, plan.riesgo); // se reparte entre los cruces, por si alguno se anula
         for (const c of plan.cruces) {
+            const suNegro = Math.min(negro, c.riesgo);
+            negro -= suNegro;
             const { changes } = db
                 .prepare(
                     `UPDATE exchange_ordenes SET casado = casado + ?,
@@ -92,8 +98,8 @@ function casar({ userId, matchId, eleccion, cuotaMax, cantidad }, ahora = Date.n
                 .run(c.cantidad, c.cantidad, c.ordenId, c.cantidad);
             if (changes !== 1) throw new Error("orden ya cruzada");
             db.prepare(
-                "INSERT INTO exchange_cruces (orden_id, contraparte_id, cantidad, cuota, riesgo, creado_en) VALUES (?, ?, ?, ?, ?, ?)",
-            ).run(c.ordenId, String(userId), c.cantidad, c.cuota, c.riesgo, ahora);
+                "INSERT INTO exchange_cruces (orden_id, contraparte_id, cantidad, cuota, riesgo, creado_en, negro) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            ).run(c.ordenId, String(userId), c.cantidad, c.cuota, c.riesgo, ahora, suNegro);
         }
         if (!dinero.cobrarCombinado(userId, plan.riesgo)) throw new Error("sin saldo");
         dinero.apuntar(
@@ -113,6 +119,16 @@ function casar({ userId, matchId, eleccion, cuotaMax, cantidad }, ahora = Date.n
     return { ok: true, ...plan };
 }
 
+/**
+ * Devuelve a quien publicó una orden parte de lo que retuvo. Lo pagado con dinero negro vuelve primero, y se descuenta de
+ * la orden para no devolverlo dos veces si después se le devuelve otra parte. Va dentro de la transacción de quien llama.
+ */
+function devolverDeOrden(ordenId, cantidad) {
+    const o = db.prepare("SELECT user_id, negro FROM exchange_ordenes WHERE id = ?").get(ordenId);
+    const alNegro = dinero.devolver(o.user_id, cantidad, o.negro);
+    if (alNegro) db.prepare("UPDATE exchange_ordenes SET negro = negro - ? WHERE id = ?").run(alNegro, ordenId);
+}
+
 /** Devuelve lo no cruzado de una orden y la cierra (`cancelada` si no se cruzó nada; si no, `casada`). */
 function devolverResto(o, ahora, motivo) {
     const resto = o.cantidad - o.casado - o.devuelto;
@@ -124,7 +140,7 @@ function devolverResto(o, ahora, motivo) {
         )
         .run(resto, estado, ahora, o.id);
     if (changes !== 1) return 0;
-    dinero.pagar(o.user_id, resto);
+    devolverDeOrden(o.id, resto);
     dinero.apuntar(o.user_id, "apuestas", `Exchange: ${motivo} (orden #${o.id})`, resto);
     return resto;
 }
@@ -185,4 +201,4 @@ function deUsuario(userId, limite = 10) {
     return { ordenes, enContra };
 }
 
-module.exports = { NOMBRE, publicar, previsualizar, casar, cancelar, cerrarAlEmpezar, libro, deUsuario };
+module.exports = { NOMBRE, devolverDeOrden, publicar, previsualizar, casar, cancelar, cerrarAlEmpezar, libro, deUsuario };

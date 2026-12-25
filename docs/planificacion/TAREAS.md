@@ -87,6 +87,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-88](#t-88-probar-en-discord-callar-al-duende-en-un-canal-668) | Probar en Discord callar al Duende en un canal (#668) | 🟡 Media |
 | [T-89](#t-89-probar-en-discord-la-probabilidad-del-duende-por-canal-670) | Probar en Discord la probabilidad del Duende por canal (#670) | 🟡 Media |
 | [T-90](#t-90-probar-en-discord-borrar-una-respuesta-del-duende-con--669) | Probar en Discord borrar una respuesta del Duende con 👎 (#669) | 🟡 Media |
+| [T-91](#t-91-probar-en-discord-que-las-devoluciones-vuelven-al-dinero-negro) | Probar en Discord que las devoluciones vuelven al dinero negro | 🟡 Media |
 
 ---
 
@@ -1513,3 +1514,9 @@ Issue #933. Con un canal de voz de pruebas y dos cuentas (una con nivel 20 y otr
 - [ ] Esperar o forzar un mensaje espontáneo del Duende: desde una cuenta normal no se borra con 👎; desde admin sí.
       Tras reiniciar el bot, una respuesta antigua ya no se borra con 👎 (el registro es en memoria, 24 h y 1.000
       respuestas como tope).
+
+## T-91 Probar en Discord que las devoluciones vuelven al dinero negro
+
+- [ ] Con algo de dinero negro (de un robo), apostar a un partido una cantidad mayor y cancelarla desde 📋 Mis jugadas: el
+      mensaje dice cuánto vuelve al 🥷 dinero negro y en 💰 Economía cuadran los dos saldos (menos la comisión del 10 %).
+- [ ] Lo mismo con una combinada: al cancelarla, los dos saldos quedan como estaban.

@@ -561,6 +561,10 @@ Cada uno tiene el dinero en tres sitios:
   tienda, casino y apuestas (de hecho se gasta **antes** que el efectivo normal), pero no se puede meter
   en el banco ni cuenta como patrimonio hasta blanquearse: para eso están los 🏪 negocios (ver abajo).
 
+Las devoluciones (cancelar o retirar una apuesta, partidos sin resultado, órdenes del exchange sin cruzar, una sala de
+bingo sin gente, un empate o una partida interrumpida en el casino) vuelven al sitio del que salió el dinero: primero la parte que se pagó con
+dinero negro y el resto, al efectivo. Los premios siguen llegando al efectivo.
+
 Todo el mundo empieza con **1.000 monedas en efectivo** (la cuenta se crea al usarla por primera vez). El dinero
 es único para todo el bot (no es por servidor).
 

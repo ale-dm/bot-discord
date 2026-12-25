@@ -58,7 +58,15 @@ module.exports = {
 
         const jugadaDelDuende = jugadaDuende();
         const tipo = resolverJugada(jugadaUsuario, jugadaDelDuende);
-        const { exito, ganancia } = liquidarJugada(userId, interaction.guildId, cantidad, tipo, jugadaUsuario, jugadaDelDuende);
+        const { exito, ganancia } = liquidarJugada(
+            userId,
+            interaction.guildId,
+            cantidad,
+            tipo,
+            jugadaUsuario,
+            jugadaDelDuende,
+            resultadoApuesta.negro,
+        );
         if (!exito) {
             await interaction.reply({
                 content: "❌ Hubo un error procesando la partida. Contacta a un administrador.",

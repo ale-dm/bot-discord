@@ -125,3 +125,31 @@ test("el cooldown es por ladrón: a otro no le afecta", () => {
     const otro = robar(G, "ladron8", "victima8");
     expect(otro.ok).toBe(true);
 });
+
+describe("todo o nada", () => {
+    const foto = () => ({
+        banco: db.prepare("SELECT userId, saldo, enMano, negro FROM banco ORDER BY userId").all(),
+        cooldown: db.prepare("SELECT COUNT(*) FROM robos_cooldown").pluck().get(),
+        historial: db.prepare("SELECT COUNT(*) FROM historial").pluck().get(),
+    });
+    afterEach(() => jest.restoreAllMocks());
+
+    test.each([
+        ["cobrar a la víctima", "cobrar", 0],
+        ["pagar al ladrón", "pagarNegro", 0],
+        ["cobrar la multa", "cobrar", 0.99],
+        ["apuntar el movimiento", "apuntar", 0],
+    ])("si falla al %s, nadie gana ni pierde nada y se puede volver a intentar", (_, funcion, azar) => {
+        dinero.pagar("victima-tn", 1000);
+        dinero.pagar("ladron-tn", 1000);
+        const antes = foto();
+        jest.spyOn(Math, "random").mockReturnValue(azar);
+        const fallo = jest.spyOn(dinero, funcion).mockImplementation(() => {
+            throw new Error("disco lleno");
+        });
+        expect(() => robar(G, "ladron-tn", "victima-tn")).toThrow("disco lleno");
+        expect(foto()).toEqual(antes);
+        fallo.mockRestore();
+        expect(robar(G, "ladron-tn", "victima-tn").ok).toBe(true);
+    });
+});

@@ -151,6 +151,23 @@ function cobrarCombinado(userId, cantidad) {
 }
 
 /**
+ * Cuánto dinero negro gastaría ahora `cobrarCombinado` con ese importe. Quien cobra algo que luego se puede devolver lo
+ * pregunta justo antes de cobrar, en la misma transacción, y lo guarda para dárselo a `devolver`. @returns {number}
+ */
+const negroDelCobro = (userId, cantidad) => Math.min(negro(userId), cantidad);
+
+/**
+ * Devuelve un cobro (cancelación, reembolso) al sitio del que salió: primero la parte que se pagó con dinero negro y el
+ * resto, al efectivo. No apunta nada. @returns {number} lo devuelto como dinero negro
+ */
+function devolver(userId, cantidad, enNegro = 0) {
+    const alNegro = Math.min(Math.max(0, enNegro), cantidad);
+    if (alNegro > 0) pagarNegro(userId, alNegro);
+    if (cantidad > alNegro) pagar(userId, cantidad - alNegro);
+    return alNegro;
+}
+
+/**
  * Como pagar()+apuntar(), pero además aplica las reglas de impuesto de ingreso del servidor
  * (F-EC-06a): paga y apunta la cantidad bruta como siempre, y si hay una regla de impuesto activa
  * para ese tipo, cobra aparte el impuesto y lo apunta como movimiento negativo ("impuesto"), sin
@@ -291,6 +308,8 @@ module.exports = {
     pagar,
     pagarNegro,
     cobrarCombinado,
+    negroDelCobro,
+    devolver,
     pagarConImpuesto,
     pagarSinImpuesto,
     ingresar,

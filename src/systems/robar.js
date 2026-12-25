@@ -77,6 +77,7 @@ function entre(min, max) {
 }
 
 /**
+ * Todo o nada: si algo falla a medias, no se cobra a la víctima sin pagar al ladrón ni se gasta el intento o un objeto.
  * `candado` y `trampa`: el nombre del objeto de la víctima que se ha usado en este intento (si alguno).
  * `seguro`: "fallo" si el 🛡️ seguro antirrobo ha hecho fallar el golpe, "reducido" si se ha llevado la mitad, null si no hay.
  * @returns {
@@ -87,6 +88,10 @@ function entre(min, max) {
  * }
  */
 function robar(guildId, ladronId, victimaId) {
+    return db.transaction(() => intentar(guildId, ladronId, victimaId))();
+}
+
+function intentar(guildId, ladronId, victimaId) {
     const retrySeconds = cooldownRestante(ladronId);
     if (retrySeconds) return { ok: false, reason: "cooldown", retrySeconds };
 

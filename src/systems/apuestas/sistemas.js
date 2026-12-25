@@ -84,10 +84,13 @@ function apostar(guildId, userId, k, cantidad) {
     if (limite) return { ok: false, mensaje: `🚦 ${limite}` };
 
     const id = db.transaction(() => {
+        const negro = dinero.negroDelCobro(userId, p.coste);
         if (!dinero.cobrarCombinado(userId, p.coste)) return null;
         const { lastInsertRowid } = db
-            .prepare("INSERT INTO sistemas (user_id, k, m, cantidad, combinaciones, coste, creada_en) VALUES (?, ?, ?, ?, ?, ?, ?)")
-            .run(String(userId), p.k, p.m, cantidad, p.combinaciones, p.coste, new Date().toISOString());
+            .prepare(
+                "INSERT INTO sistemas (user_id, k, m, cantidad, combinaciones, coste, creada_en, negro) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            )
+            .run(String(userId), p.k, p.m, cantidad, p.combinaciones, p.coste, new Date().toISOString(), negro);
         const pata = db.prepare(
             "INSERT INTO sistema_patas (sistema_id, orden, match_id, eleccion, cuota, linea) VALUES (?, ?, ?, ?, ?, ?)",
         );
@@ -115,7 +118,7 @@ function cerrar(sistemaId) {
     const ahora = new Date().toISOString();
     if (patas.every((p) => p.resultado === "anulada")) {
         db.prepare("UPDATE sistemas SET estado = 'reembolsada', premio = ?, resuelta_en = ? WHERE id = ?").run(s.coste, ahora, s.id);
-        dinero.pagar(s.user_id, s.coste);
+        dinero.devolver(s.user_id, s.coste, s.negro);
         dinero.apuntar(s.user_id, "apuestas", `Reembolso: sistema ${s.k} de ${s.m} sin ningún partido jugado`, s.coste);
         return { userId: s.user_id, premio: s.coste, descripcion: "Reembolso de un sistema sin partidos jugados", reembolso: true };
     }

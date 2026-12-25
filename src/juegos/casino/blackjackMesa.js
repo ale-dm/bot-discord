@@ -21,6 +21,7 @@ async function cobrarExtra(interaction, state) {
         await interaction.reply({ content: resultado.mensaje, flags: MessageFlags.Ephemeral });
         return false;
     }
+    state.negro = (state.negro || 0) + (resultado.negro || 0);
     return true;
 }
 

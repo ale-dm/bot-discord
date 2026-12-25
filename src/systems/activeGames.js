@@ -12,19 +12,25 @@ const log = createLogger("Casino");
 // interacción de Discord caduca a los 15 min, así que los botones ya no funcionarían).
 const ABANDON_MS = 15 * 60 * 1000;
 
-function registrar(userId, juego, guildId, apuesta) {
+/** `negro`: la parte de la apuesta que se pagó con dinero negro, para devolverla igual. */
+function registrar(userId, juego, guildId, apuesta, negro = 0) {
     db.prepare(
         `
-        INSERT INTO casino_partidas_activas (userId, juego, guildId, apuesta, creada_en)
-        VALUES (?, ?, ?, ?, ?)
+        INSERT INTO casino_partidas_activas (userId, juego, guildId, apuesta, creada_en, negro)
+        VALUES (?, ?, ?, ?, ?, ?)
         ON CONFLICT(userId, juego) DO UPDATE SET
-            guildId = excluded.guildId, apuesta = excluded.apuesta, creada_en = excluded.creada_en
+            guildId = excluded.guildId, apuesta = excluded.apuesta, creada_en = excluded.creada_en, negro = excluded.negro
     `,
-    ).run(userId, juego, guildId || null, apuesta, Date.now());
+    ).run(userId, juego, guildId || null, apuesta, Date.now(), negro);
 }
 
-function sumarApuesta(userId, juego, extra) {
-    db.prepare("UPDATE casino_partidas_activas SET apuesta = apuesta + ? WHERE userId = ? AND juego = ?").run(extra, userId, juego);
+function sumarApuesta(userId, juego, extra, negro = 0) {
+    db.prepare("UPDATE casino_partidas_activas SET apuesta = apuesta + ?, negro = negro + ? WHERE userId = ? AND juego = ?").run(
+        extra,
+        negro,
+        userId,
+        juego,
+    );
 }
 
 function cerrar(userId, juego) {
@@ -42,11 +48,11 @@ function estaAbandonada(ultimaAccionTs) {
  * @returns {number} partidas reembolsadas
  */
 function reembolsarPendientes() {
-    const filas = db.prepare("SELECT userId, juego, guildId, apuesta, creada_en FROM casino_partidas_activas").all();
+    const filas = db.prepare("SELECT userId, juego, guildId, apuesta, creada_en, negro FROM casino_partidas_activas").all();
     if (!filas.length) return 0;
     const tx = db.transaction(() => {
         for (const f of filas) {
-            dinero.pagar(f.userId, f.apuesta);
+            dinero.devolver(f.userId, f.apuesta, f.negro);
             dinero.apuntar(f.userId, "casino", `Reembolso: partida de ${f.juego} interrumpida por reinicio`, f.apuesta);
             db.prepare("DELETE FROM casino_partidas_activas WHERE userId = ? AND juego = ?").run(f.userId, f.juego);
         }
