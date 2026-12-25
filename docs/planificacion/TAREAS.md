@@ -84,6 +84,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-85](#t-85-probar-en-discord-el-duende-entra-y-sale-del-canal-de-voz-674) | Probar en Discord el Duende entra y sale del canal de voz (#674) | 🟡 Media |
 | [T-86](#t-86-probar-en-discord-las-respuestas-del-duende-no-notifican-roles-ni-everyone) | Probar en Discord las respuestas del Duende no notifican roles ni @everyone | 🟡 Media |
 | [T-87](#t-87-probar-en-discord-el-cupo-personal-de-respuestas-del-duende-661) | Probar en Discord el cupo personal de respuestas del Duende (#661) | 🟡 Media |
+| [T-88](#t-88-probar-en-discord-callar-al-duende-en-un-canal-668) | Probar en Discord callar al Duende en un canal (#668) | 🟡 Media |
 
 ---
 
@@ -1462,3 +1463,18 @@ Issue #933. Con un canal de voz de pruebas y dos cuentas (una con nivel 20 y otr
       (no suelta ni el aviso personal ni el global). Mencionarle o decir «duende»: muestra el aviso del límite global.
 - [ ] Pedirle «dibújame…» sin que quede cupo de imágenes: sigue apareciendo el límite de imágenes (no se relaja por no
       ser una respuesta pedida).
+
+## T-88 Probar en Discord callar al Duende en un canal (#668)
+
+- [ ] En un canal de texto del Duende, escribir «duende, cállate»: confirma en corto con hasta cuándo (`<t:…:R>`) y no
+      contesta a los mensajes siguientes en ese canal (ni con mención ni diciendo su nombre), no reacciona a «jajaja» ni
+      manda mensajes espontáneos. En otro canal sigue respondiendo con normalidad.
+- [ ] Escribir «duende, cállate 2 minutos»: confirma y vuelve solo al acabar, sin anunciarlo. Mientras está callado,
+      «duende, cállate 30 minutos» sustituye el plazo (se ve en la confirmación).
+- [ ] Escribir «duende, ¿por qué no te callas nunca?» o «duende, me dijeron cállate»: no lo silencia y contesta normal.
+- [ ] Con `/duende silencio:callar` (sin minutos → 10; con `minutos` de 1 a 60) calla y confirma; con
+      `/duende silencio:levantar` vuelve a hablar al momento y lo dice. Sin la opción `silencio`, `/duende` sigue
+      abriendo el panel.
+- [ ] Estando callado, «duende, ya puedes hablar» lo levanta al momento y confirma; `/resumen` y el chat por el panel de
+      `/duende` siguen funcionando.
+- [ ] Reiniciar el bot con un canal callado: deja de estar callado.

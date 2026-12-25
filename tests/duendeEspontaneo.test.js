@@ -15,6 +15,7 @@ jest.mock("../src/services/geminiClient", () => ({
 const db = require("../src/core/db");
 const guildSettings = require("../src/systems/guildSettings");
 const espontaneo = require("../src/systems/duende/espontaneo");
+const silencio = require("../src/systems/duende/silencio");
 
 const G = "guild-espontaneo";
 const texto = (t) => ({ text: t, functionCalls: undefined, candidates: [{ finishReason: "STOP" }] });
@@ -169,5 +170,22 @@ describe("revisarGuild (toda la decisión junta)", () => {
             allowedMentions: { parse: ["users"] },
         });
         Math.random.mockRestore();
+    });
+
+    test("no manda el espontáneo si el canal está callado (#668)", async () => {
+        jest.spyOn(Math, "random").mockReturnValue(0);
+        db.prepare(
+            "INSERT INTO duende_perfiles (discord_id, nombre, descripcion, notas) VALUES ('u1', 'Fulano', 'Es muy del Barça', '[]')",
+        ).run();
+        mockRespuestas.push(texto("No debería salir"));
+        const send = jest.fn();
+        silencio.silenciar("canal-1", 10);
+        try {
+            await espontaneo.revisarGuild(null, guild({ send }));
+        } finally {
+            silencio.levantar("canal-1");
+            Math.random.mockRestore();
+        }
+        expect(send).not.toHaveBeenCalled();
     });
 });

@@ -71,6 +71,13 @@ El Duende lee todos los mensajes de texto (no los que empiezan por `/`) y decide
   a la IA, solo reacciona con un emoji (😂 🤣 👀 💀 😏 🔥).
 - **Imágenes**: si el mensaje trae imágenes (hasta 2), las "ve" y puede comentarlas.
 - **Canal restringido**: si el admin fija un canal para el Duende, solo responde allí.
+- **🔇 Silencio temporal en un canal (#668)**: cualquiera puede callarlo escribiendo «duende, cállate» (10 min por
+  defecto), «duende, cállate 20 minutos» (de 1 a 60; volver a decírselo sustituye el plazo) o «duende, ya puedes hablar»,
+  y desde `/duende silencio:callar [minutos]` o `/duende silencio:levantar`. Mientras dura, en ese canal no contesta a
+  mensajes (tampoco con mención ni su nombre), no reacciona con emoji ni manda mensajes espontáneos; los demás canales y
+  los slash explícitos (`/duende`, `/resumen`…) siguen funcionando. Se detecta sin IA y solo si la orden empieza por el
+  imperativo dirigida a él, para no callarlo con preguntas o menciones de la palabra. Al callarlo confirma con la hora
+  hasta la que dura; al acabar vuelve solo, sin anunciarlo. Está en memoria: un reinicio del bot lo levanta.
 - **Límite diario**: 50 respuestas al día en total (`DUENDE_DAILY_LIMIT`) y 15 por persona (`DUENDE_DAILY_LIMIT_USER`). Al llegar al suyo, solo esa persona se queda sin respuesta. Los contadores sobreviven a los reinicios. Las respuestas que el Duende da por su cuenta (sin mención ni su nombre, incluida la conversación activa) no gastan ni dependen del cupo personal: solo cuentan para el global y nunca muestran el aviso de cupo personal. Las imágenes, `/resumen` y los comandos mantienen sus límites.
 - **Imágenes desde el chat**: «dibújame…» genera una imagen con el mismo cooldown y cuota diaria que `/imagen`.
 - **Notas de voz**: una nota de voz de menos de 60 s en un canal del Duende se transcribe y contesta como si fuera texto.
@@ -158,6 +165,10 @@ nunca permiten mirar datos de otro (el usuario sale del contexto de Discord, no 
 | `recuerda usuario* nota*` | Guarda una nota sobre alguien (máx. 15 notas por persona, 200 caracteres cada una). Respuesta privada | Sobre uno mismo; un admin, sobre cualquiera |
 | `olvida usuario*` | Borra las notas guardadas con `recuerda` (no el perfil base escrito a mano) | La propia persona, o un admin para cualquiera |
 | `personas` | Lo que recuerda de ti; a un admin, de todos. Respuesta privada | Todos |
+
+`/duende` también acepta las opciones opcionales `silencio` (`callar` o `levantar`) y `minutos` (1 a 60; por defecto 10)
+para callar al Duende en ese canal o despertarlo antes de tiempo (#668). Sin la opción `silencio` abre el panel de
+siempre.
 
 ### 🛡️ Guardia (`/guardia` y `/duende` → 🛡️ Guardia, #553, #933)
 

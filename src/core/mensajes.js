@@ -7,6 +7,7 @@ const latencias = require("./latencias");
 const guildSettings = require("../systems/guildSettings");
 const xpSystem = require("../systems/xpSystem");
 const duendeCommand = require("../commands/duende/duende");
+const silencio = require("../systems/duende/silencio");
 const notaDeVoz = require("../services/notaDeVoz");
 const { MAX_IMAGENES, descargarImagenes, leerCita } = require("./mensajeCitado");
 
@@ -224,9 +225,30 @@ async function textoConNotasDeVoz(message, userText, notasDeVoz, transcribir = n
     return [userText, transcripcion].filter(Boolean).join(" ");
 }
 
+/** Aplica una orden de callar o despertar en el texto, si va dirigida al Duende en un canal suyo. */
+async function atenderOrdenDeSilencio(client, message, textoEscrito) {
+    if (!canalDelDuende(message)) return false;
+    const mencionado = !!client?.user && !!message.mentions?.has?.(client.user.id);
+    const orden = silencio.interpretarOrden(textoEscrito || "", { mencionado });
+    if (!orden) return false;
+    if (orden.accion === "callar") {
+        const r = silencio.silenciar(message.channelId, orden.minutos);
+        await enviarAlMensaje(message, silencio.textoCallado(r.hasta), { citar: true });
+        msgLog.info(`Duende callado en ${message.channelId} hasta ${new Date(r.hasta).toISOString()} · ${whoWhere(message)}`);
+        return true;
+    }
+    if (!silencio.estaSilenciado(message.channelId)) return false;
+    silencio.levantar(message.channelId);
+    await enviarAlMensaje(message, silencio.TEXTO_HABLAR, { citar: true });
+    msgLog.info(`Duende despierta en ${message.channelId} · ${whoWhere(message)}`);
+    return true;
+}
+
 /** Un mensaje de texto que puede ser para el Duende: decide si responde, y cómo. */
 async function atenderComoDuende(client, message, textoEscrito, imageAttachmentsRaw, notasDeVoz = []) {
     try {
+        if (await atenderOrdenDeSilencio(client, message, textoEscrito)) return;
+        if (silencio.estaSilenciado(message.channelId)) return;
         const userText = await textoConNotasDeVoz(message, textoEscrito, notasDeVoz);
         if (userText === null) return;
         if (!debeContestar(client, message, userText)) return;

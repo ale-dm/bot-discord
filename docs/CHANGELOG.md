@@ -2,6 +2,26 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-25 (🔇 callar al Duende en un canal, #668)
+
+- **🔇 Silencio temporal**: cualquiera puede callar al Duende en un canal unos minutos y levantarlo cuando quiera, sin
+  permisos especiales. Mientras dura no contesta a mensajes (tampoco con mención ni su nombre), no reacciona con emoji
+  ni manda mensajes espontáneos en ese canal; los demás canales y los comandos slash explícitos (`/duende`, `/resumen`…)
+  siguen funcionando.
+- **💬 Por texto**: escribiéndole «duende, cállate» (10 min por defecto), «duende, cállate 20 minutos» (1 a 60, repetirlo
+  sustituye el plazo) o «duende, ya puedes hablar». Se detecta sin gastar IA y solo si la orden va dirigida a él y empieza
+  por el imperativo: preguntas como «duende, ¿por qué no te callas nunca?» o frases que solo mencionan la palabra no lo
+  silencian.
+- **⌨️ Por comando**: nuevas opciones opcionales en `/duende`: `silencio` (`callar` o `levantar`) y `minutos` (1-60, por
+  defecto 10). Sin la opción `silencio`, `/duende` sigue abriendo el panel de siempre.
+- **💾 En memoria**: un reinicio del bot levanta los silencios; las entradas caducadas se limpian y hay un tope duro para
+  que la memoria no crezca. Al callarlo confirma en corto con `<t:…:R>`; al acabar vuelve solo, sin anunciarlo.
+- **📚 Documentación**: `docs/FUNCIONALIDADES.md`, `docs/planificacion/TAREAS.md` (T-88) y `/ayuda`.
+- Tests: `tests/duendeSilencio.test.js` (callar/levantar por texto y mención, falsos positivos, expiración, cambio de
+  plazo, bloqueo de respuestas sin IA/reacciones, opciones de `/duende`, duración y memoria acotada) y un caso en
+  `tests/duendeEspontaneo.test.js` (no manda espontáneos en un canal callado). Sin migración. `npm run check` en verde:
+  344 suites y 4256 tests.
+
 ## 2026-12-25 (🗣️ el cupo personal del Duende solo cuenta las respuestas pedidas, #661)
 
 - **🗣️ Respuestas no pedidas**: lo que El Duende contesta por su cuenta (sin mención de Discord ni «duende» en el texto,
