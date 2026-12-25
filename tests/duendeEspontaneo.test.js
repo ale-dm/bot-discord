@@ -156,15 +156,18 @@ describe("revisarGuild (toda la decisión junta)", () => {
         Math.random.mockRestore();
     });
 
-    test("manda el mensaje mencionando a la persona cuando todo encaja", async () => {
+    test("manda el mensaje mencionando a la persona cuando todo encaja, sin notificar roles ni everyone", async () => {
         jest.spyOn(Math, "random").mockReturnValue(0);
         db.prepare(
             "INSERT INTO duende_perfiles (discord_id, nombre, descripcion, notas) VALUES ('u1', 'Fulano', 'Es muy del Barça', '[]')",
         ).run();
-        mockRespuestas.push(texto("¡Eh, Fulano! ¿Dónde te has metido?"));
+        mockRespuestas.push(texto("¡Eh, Fulano! @everyone <@&999> ¿Dónde te has metido?"));
         const send = jest.fn();
         await espontaneo.revisarGuild(null, guild({ send }));
-        expect(send).toHaveBeenCalledWith("<@u1> ¡Eh, Fulano! ¿Dónde te has metido?");
+        expect(send).toHaveBeenCalledWith({
+            content: "<@u1> ¡Eh, Fulano! @everyone <@&999> ¿Dónde te has metido?",
+            allowedMentions: { parse: ["users"] },
+        });
         Math.random.mockRestore();
     });
 });

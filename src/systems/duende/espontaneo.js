@@ -115,7 +115,7 @@ async function revisarGuild(client, guild) {
     try {
         const texto = await generarMensaje(channel.id, gancho);
         const mencion = gancho.discordId ? `<@${gancho.discordId}> ` : "";
-        await channel.send(`${mencion}${texto}`);
+        await channel.send({ content: `${mencion}${texto}`, allowedMentions: { parse: ["users"] } });
         if (gancho.discordId) marcarDirigido(guild.id, gancho.discordId);
         log.info(`Mensaje espontáneo en ${guild.name} (${channel.name}) dirigido a ${gancho.discordId || "?"}`);
     } catch (e) {

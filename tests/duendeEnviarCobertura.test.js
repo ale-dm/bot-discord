@@ -41,8 +41,30 @@ describe("safeEditReply", () => {
     test("un texto que cabe se edita tal cual", async () => {
         const i = interaccion();
         expect(await enviar.safeEditReply(i, "hola")).toBe(true);
-        expect(i.editReply).toHaveBeenCalledWith({ content: "hola" });
+        expect(i.editReply).toHaveBeenCalledWith({ content: "hola", allowedMentions: { parse: ["users"] } });
         expect(i.followUp).not.toHaveBeenCalled();
+    });
+
+    test("una respuesta con @everyone y una mención de rol sale sin notificarlos, también en los trozos y respaldos", async () => {
+        const i = interaccion();
+        await enviar.safeEditReply(i, "@everyone <@&123> hola");
+        expect(i.editReply.mock.calls[0][0]).toEqual({
+            content: "@everyone <@&123> hola",
+            allowedMentions: { parse: ["users"] },
+        });
+        const largo = interaccion();
+        await enviar.safeEditReply(largo, `${"x".repeat(2000)} @everyone <@&456>`);
+        expect(largo.editReply.mock.calls[0][0].allowedMentions).toEqual({ parse: ["users"] });
+        expect(largo.followUp.mock.calls.every(([p]) => p.allowedMentions.parse.join() === "users")).toBe(true);
+        expect(largo.followUp.mock.calls.at(-1)[0].content).toContain("@everyone <@&456>");
+
+        const respaldo = interaccion();
+        respaldo.editReply.mockRejectedValueOnce(new Error("Unknown Message"));
+        await enviar.safeEditReply(respaldo, `@everyone <@&789> ${"y".repeat(2100)}`);
+        expect(respaldo.followUp.mock.calls[0][0]).toMatchObject({
+            content: expect.stringContaining("@everyone"),
+            allowedMentions: { parse: ["users"] },
+        });
     });
 
     test("un valor que no es texto se convierte y lo vacío sale como cadena vacía", async () => {
@@ -194,8 +216,11 @@ describe("enviarRespuestaTexto", () => {
     test("manda el texto y, si hay GIF, lo manda como seguimiento", async () => {
         const i = interaccion();
         await enviar.enviarRespuestaTexto(i, { sendText: "hola", gifUrl: "https://gif/a.gif" });
-        expect(i.editReply).toHaveBeenCalledWith({ content: "hola" });
-        expect(i.followUp).toHaveBeenCalledWith({ content: "https://gif/a.gif" });
+        expect(i.editReply).toHaveBeenCalledWith({ content: "hola", allowedMentions: { parse: ["users"] } });
+        expect(i.followUp).toHaveBeenCalledWith({
+            content: "https://gif/a.gif",
+            allowedMentions: { parse: ["users"] },
+        });
         expect(i.channel.send).not.toHaveBeenCalled();
     });
 
@@ -209,7 +234,10 @@ describe("enviarRespuestaTexto", () => {
         const i = interaccion();
         i.followUp.mockRejectedValueOnce(new Error("Unknown interaction"));
         await enviar.enviarRespuestaTexto(i, { sendText: "hola", gifUrl: "https://gif/b.gif" });
-        expect(i.channel.send).toHaveBeenCalledWith("https://gif/b.gif");
+        expect(i.channel.send).toHaveBeenCalledWith({
+            content: "https://gif/b.gif",
+            allowedMentions: { parse: ["users"] },
+        });
     });
 
     test("si el GIF no sale ni por seguimiento ni por el canal, no lanza", async () => {
@@ -233,6 +261,7 @@ describe("enviarRespuestaTexto", () => {
         await enviar.enviarRespuestaTexto(i, { sendText: "corto", gifUrl: "https://gif/d.gif" });
         expect(i.responderEnCanal).toHaveBeenCalledWith({
             content: expect.stringContaining("No he podido enviar la respuesta principal"),
+            allowedMentions: { parse: ["users"] },
         });
         expect(i.followUp).not.toHaveBeenCalled();
     });
@@ -242,7 +271,10 @@ describe("enviarRespuestaTexto", () => {
         i.editReply.mockRejectedValueOnce(new Error("Unknown Message"));
         i.followUp.mockRejectedValueOnce(new Error("Unknown interaction"));
         await enviar.enviarRespuestaTexto(i, { sendText: "corto", gifUrl: null });
-        expect(i.channel.send).toHaveBeenCalledWith(expect.stringContaining("No he podido enviar la respuesta principal"));
+        expect(i.channel.send).toHaveBeenCalledWith({
+            content: expect.stringContaining("No he podido enviar la respuesta principal"),
+            allowedMentions: { parse: ["users"] },
+        });
 
         const j = interaccion();
         j.editReply.mockRejectedValueOnce(new Error("Unknown Message"));

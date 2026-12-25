@@ -2,6 +2,20 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-25 (🔕 las respuestas del Duende no notifican roles ni @everyone)
+
+- **🔕 Menciones limitadas**: todo texto que escribe la IA del Duende sale con `allowedMentions: { parse: ["users"] }`
+  (o `parse: []` donde ya lo era), así que `@everyone`, `@here` y las menciones a roles (`<@&id>`) se ven en el texto
+  pero no notifican; las menciones a personas (`<@id>`) siguen funcionando. Cubre el chat de texto y sus citas, trozos
+  largos, GIF, avisos y respaldos (`src/core/mensajes.js`, `src/services/duende/chat/enviar.js`), `/trabajar`, los
+  mensajes espontáneos, y conserva el `parse: []` de `/resumen`, el resumen de `/conversación`, los recuerdos
+  automáticos y las propuestas. El `allowedMentions` global del cliente no cambia: avisos y anuncios que no escribe la
+  IA siguen notificando roles a propósito.
+- **📚 Documentación**: `docs/FUNCIONALIDADES.md` y la prueba manual T-86 en `docs/planificacion/TAREAS.md`.
+- Tests: casos con `@everyone` y menciones de rol en `tests/mensajesCita.test.js`,
+  `tests/duendeEnviarCobertura.test.js`, `tests/duendeEspontaneo.test.js`, `tests/trabajarCobertura.test.js` y
+  `tests/duendeFase11.test.js`. Sin migración. `npm run check` en verde: 341 suites y 4228 tests.
+
 ## 2026-12-25 (🔌 el Duende entra y sale del canal de voz hablando, #674)
 
 - **🔌 Ven al canal**: nueva herramienta `venir_al_canal` para pedirle al Duende «duende, ven al canal» por chat (Gemini u

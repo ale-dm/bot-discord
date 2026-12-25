@@ -82,6 +82,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-83](#t-83-probar-en-discord-el-duende-usa-el-mensaje-citado-672) | Probar en Discord el Duende usa el mensaje citado (#672) | 🟡 Media |
 | [T-84](#t-84-probar-en-discord-el-duende-pone-sonidos-del-panel-673) | Probar en Discord el Duende pone sonidos del panel (#673) | 🟡 Media |
 | [T-85](#t-85-probar-en-discord-el-duende-entra-y-sale-del-canal-de-voz-674) | Probar en Discord el Duende entra y sale del canal de voz (#674) | 🟡 Media |
+| [T-86](#t-86-probar-en-discord-las-respuestas-del-duende-no-notifican-roles-ni-everyone) | Probar en Discord las respuestas del Duende no notifican roles ni @everyone | 🟡 Media |
 
 ---
 
@@ -1438,3 +1439,14 @@ Issue #933. Con un canal de voz de pruebas y dos cuentas (una con nivel 20 y otr
       bot de la llamada en directo (dice que use `colgar_llamada` o `/conversación`).
 - [ ] Responder citando un mensaje que diga «ven al canal» o «vete» y pedir otra cosa: no conecta ni desconecta por la cita.
 - [ ] En las respuestas del Duende que digan un canal o un rol no salen menciones `<@`/`<@&` (no notifican).
+
+## T-86 Probar en Discord las respuestas del Duende no notifican roles ni @everyone
+
+- [ ] En un canal de texto del Duende, pedirle que diga «@everyone y la mención de un rol» en su respuesta: se ve el texto
+      pero no llega ninguna notificación ni ping al rol; si menciona a una persona conocida, a esa sí le suena.
+- [ ] Repetir con una respuesta partida en dos trozos (texto largo), con `/trabajar`, con un mensaje espontáneo del
+      Duende y con el respaldo por texto de `/escuchar` cuando falla la voz: en todos los casos solo suena la mención
+      a persona.
+- [ ] `/resumen`, el resumen al terminar `/conversación` y las propuestas del Duende siguen saliendo sin notificar
+      menciones (ni de personas ni de roles); en `/resumen` el texto de `@everyone` o de un rol aparece como «todos»/
+      «alguien».
