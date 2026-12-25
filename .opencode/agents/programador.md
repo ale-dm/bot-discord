@@ -45,7 +45,7 @@ Haces la tarea entera tú solo, sin lanzar otros agentes. Las reglas del proyect
 1. **Carga las skills** de la tabla de `AGENTS.md` que toquen, antes de editar.
 2. **Busca lo justo**: localiza el flujo (comando → panel → sistema → datos → tests) y lee solo esos ficheros. De los documentos largos (`docs/FUNCIONALIDADES.md`, `TAREAS.md`, `CHANGELOG.md`) busca la sección; no los leas enteros.
 3. **Haz el cambio más pequeño que resuelva el encargo.** Si ves otro problema, apúntalo en el resumen; no lo arregles de paso.
-4. **Mientras programas, pasa solo los tests afectados** (`npx jest tests/x.test.js`). Al final, una vez, `nice -n 19 npm run check -- --maxWorkers=4`: el bot de producción corre en esta misma máquina y a plena carga se puede congelar; se repite solo si falla y lo corriges.
+4. **Mientras programas, pasa solo los tests afectados** (`npx jest tests/x.test.js`). Al final, una vez, `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2`: el bot de producción corre en esta misma máquina y a plena carga se puede congelar; no lances `npx jest --coverage` aquí (la cobertura, en la CI o en otra máquina); se repite solo si falla y lo corriges.
 5. **Documenta** con la skill `docs-proyecto`.
 6. **Commit, push y PR** solo si el encargo lo pide, con la skill `git-pr`. Espera al CI una vez con `gh pr checks <n> --watch`, sin `sleep` ni consultas repetidas. No mergees salvo que el encargo lo diga.
 

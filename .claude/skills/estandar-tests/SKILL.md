@@ -28,7 +28,7 @@ Los tests viven en `tests/*.test.js` (entorno `node`, CommonJS, `tests/setupEnv.
 | `npx jest tests/foo.test.js` | Un solo archivo. |
 | `npx jest -t "texto del test"` | Un test o grupo por nombre. |
 | `npm test` | Toda la suite. |
-| `npx jest --coverage` | Cobertura por líneas, ramas y funciones. |
+| `npx jest --coverage` | Cobertura por líneas, ramas y funciones. En la máquina de producción no: llena la swap y congela el bot (#881); en la CI u otra máquina. |
 | `npm run check` | ESLint + Prettier + Jest. Obligatorio antes de cerrar un cambio de código. |
 
 La CI (`.github/workflows/test.yml`) ejecuta `npm run check` en PR y push a `main` y `developer`. Cuando reportes, indica el comando exacto y el resultado real.
