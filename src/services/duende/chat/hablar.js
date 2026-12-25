@@ -124,8 +124,9 @@ async function entregarRespuesta(client, interaction, { text, userInput, channel
 
 /**
  * Comprueba que el Duende puede responder aquí: canal permitido y límite diario. Si no puede, avisa y devuelve false.
+ * Si la respuesta no era pedida (`cuentaPersonal` false), solo comprueba y gasta el cupo global (#661).
  */
-async function puedeResponder(interaction, { channelId, userName, userInput, allowedChannel }) {
+async function puedeResponder(interaction, { channelId, userName, userInput, allowedChannel, cuentaPersonal = true }) {
     if (interaction.guildId && allowedChannel && channelId !== allowedChannel) {
         await safeEditReply(interaction, `⛔ Duende está restringido a <#${allowedChannel}>.`);
         return false;
@@ -136,8 +137,9 @@ async function puedeResponder(interaction, { channelId, userName, userInput, all
     );
 
     // Límites diarios: el de cada persona (#371) y el global. Al llegar al suyo, solo esa persona se queda sin respuesta.
+    // Una respuesta que nadie pidió (#661) no gasta ni depende del cupo personal de quien escribió.
     const tope = topeDeUsuario(interaction.guildId, interaction.user.id);
-    const limite = checkAndIncrementDailyLimit(interaction.user.id, tope);
+    const limite = checkAndIncrementDailyLimit(interaction.user.id, tope, { personal: cuentaPersonal });
     if (!limite.ok) {
         const personal = limite.motivo === "usuario";
         log.warn(`Límite diario alcanzado (${personal ? `de ${userName}: ${tope}` : `global: ${DUENDE_DAILY_LIMIT}`}). Mensaje ignorado.`);
@@ -160,23 +162,22 @@ async function puedeResponder(interaction, { channelId, userName, userInput, all
 // Responder en el chat: lo usan el chat de texto, la voz (/escuchar) y el formulario 💬 Hablar del panel.
 async function hablar(client, interaction) {
     let cupoGastado = false;
+    // Solo las respuestas pedidas (mención, nombre o comando) gastan el cupo personal (#661).
+    const cuentaPersonal = interaction.dirigido !== false;
     try {
         await interaction.deferReply({});
         const guildCfg = interaction.guildId ? guildSettings.getSettings(interaction.guildId).duende : null;
         const { configuredModel, historyLimit, temperature, allowedChannel } = leerConfiguracion(guildCfg);
-
         // TALK
         const userInput = interaction.options.getString("texto");
         const imageAttachments = Array.isArray(interaction.imageAttachments) ? interaction.imageAttachments : [];
         const userName = interaction.user.username;
         const channelId = interaction.channel.id;
 
-        if (!(await puedeResponder(interaction, { channelId, userName, userInput, allowedChannel }))) return;
+        if (!(await puedeResponder(interaction, { channelId, userName, userInput, allowedChannel, cuentaPersonal }))) return;
         cupoGastado = true;
-
         const { instrucciones, personaObj } = construirInstrucciones(interaction, channelId, userName);
         registrarMensajeUsuario(channelId, userName, userInput, historyLimit);
-
         const parts = await montarPartes(interaction, {
             channelId,
             userName,
@@ -188,7 +189,6 @@ async function hablar(client, interaction) {
         });
         const activeModel = configuredModel || GEMINI_MODEL;
         registrarPrompt(parts, activeModel);
-
         const toolContext = contextoDeHerramientas(interaction, channelId);
         const text = await pedirRespuestaGemini({
             parts,
@@ -200,7 +200,7 @@ async function hablar(client, interaction) {
             userInput,
         });
         if (esFallo(text)) {
-            devolverCupo(interaction.user.id);
+            devolverCupo(interaction.user.id, { personal: cuentaPersonal });
             cupoGastado = false;
             // Nadie le había preguntado: mejor callarse que soltar un error (#659).
             if (interaction.dirigido === false) return interaction.callar?.();
@@ -209,7 +209,7 @@ async function hablar(client, interaction) {
         cupoGastado = false;
     } catch (err) {
         log.error("Error general en el comando:", err);
-        if (cupoGastado) devolverCupo(interaction.user.id);
+        if (cupoGastado) devolverCupo(interaction.user.id, { personal: cuentaPersonal });
         if (interaction.dirigido === false) return interaction.callar?.();
         try {
             await interaction.editReply({ content: "Ha ocurrido un error inesperado. Intenta de nuevo más tarde." });

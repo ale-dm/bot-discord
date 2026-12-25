@@ -71,7 +71,7 @@ El Duende lee todos los mensajes de texto (no los que empiezan por `/`) y decide
   a la IA, solo reacciona con un emoji (😂 🤣 👀 💀 😏 🔥).
 - **Imágenes**: si el mensaje trae imágenes (hasta 2), las "ve" y puede comentarlas.
 - **Canal restringido**: si el admin fija un canal para el Duende, solo responde allí.
-- **Límite diario**: 50 respuestas al día en total (`DUENDE_DAILY_LIMIT`) y 15 por persona (`DUENDE_DAILY_LIMIT_USER`). Al llegar al suyo, solo esa persona se queda sin respuesta. Los contadores sobreviven a los reinicios.
+- **Límite diario**: 50 respuestas al día en total (`DUENDE_DAILY_LIMIT`) y 15 por persona (`DUENDE_DAILY_LIMIT_USER`). Al llegar al suyo, solo esa persona se queda sin respuesta. Los contadores sobreviven a los reinicios. Las respuestas que el Duende da por su cuenta (sin mención ni su nombre, incluida la conversación activa) no gastan ni dependen del cupo personal: solo cuentan para el global y nunca muestran el aviso de cupo personal. Las imágenes, `/resumen` y los comandos mantienen sus límites.
 - **Imágenes desde el chat**: «dibújame…» genera una imagen con el mismo cooldown y cuota diaria que `/imagen`.
 - **Notas de voz**: una nota de voz de menos de 60 s en un canal del Duende se transcribe y contesta como si fuera texto.
 - **Mensajes duplicados** (reconexiones de Discord) se ignoran para no ejecutar dos veces una acción.
@@ -1445,7 +1445,7 @@ donde se guardan; por defecto, `data/sonidos`. Migraciones 037 (`sonidos`) y 060
 | `DUENDE_MAX_TOKENS` / `DUENDE_MAX_TOKENS_FALLBACK` | 1024 / 512 | Longitud máxima de respuesta |
 | `DUENDE_HISTORY_LIMIT` | 20 | Mensajes de contexto por canal |
 | `DUENDE_DAILY_LIMIT` | 50 | Respuestas al día (0 = sin límite) |
-| `DUENDE_DAILY_LIMIT_USER` | 15 | Respuestas al día por persona (0 = sin límite) |
+| `DUENDE_DAILY_LIMIT_USER` | 15 | Respuestas al día por persona (0 = sin límite); solo cuentan las que el Duende contesta porque le hablan o se lo piden |
 | `IMAGE_GEN_DAILY_LIMIT` | 10 | Imágenes al día por persona (0 = sin límite) |
 | `IMAGE_GEN_DAILY_LIMIT_GLOBAL` | 15 | Imágenes al día de todo el bot, todas las personas juntas (0 = sin límite) |
 | `GEMINI_MAX_LLAMADAS_DIA` | 300 | Llamadas de texto a Gemini al día de todo el bot: chat, tareas de fondo y comprobación al arrancar (0 = sin límite). Sobrevive a los reinicios; las que fallan no cuentan, los timeouts sí |
