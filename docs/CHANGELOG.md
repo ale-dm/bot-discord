@@ -2,6 +2,25 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-25 (👎 borrar una respuesta del Duende con pulgar abajo, #669)
+
+- **👎 Reacción para borrar**: reaccionar con 👎 a una respuesta de chat del Duende la borra. Puede hacerlo quien provocó
+  la respuesta (también si no era pedida) o un admin o alguien con el permiso **Gestionar mensajes**; a las demás
+  personas no les hace nada y no se les contesta. Otras reacciones y quitar el 👎 tampoco hacen nada.
+- **Solo respuestas de chat**: nunca se borran paneles, avisos ni mensajes de otras funciones. Si la respuesta salió en
+  varios mensajes (trozos, GIF, imágenes, respaldo) se borran todos juntos; las propuestas con botones no se tocan.
+- **🧠 Historial y cupo**: la respuesta borrada se quita del historial de contexto del Duende; el cupo ya gastado no se
+  devuelve. Los mensajes espontáneos no tienen dueño, así que solo los borra un admin o alguien con Gestionar mensajes.
+- **💾 Registro en memoria y acotado**: tope de 1.000 respuestas y caducidad de 24 h, sin tabla nueva. Tras un reinicio
+  las respuestas antiguas ya no se borran así. Funciona con mensajes parciales (partials) usando el intent
+  `GuildMessageReactions` y los partials que ya estaban activos: sin intents privilegiados ni cambios en el portal de
+  Discord; el bot solo borra sus propios mensajes.
+- **📚 Documentación**: `docs/FUNCIONALIDADES.md` y `docs/planificacion/TAREAS.md` (T-90).
+- Tests: `tests/duendeBorrarRespuesta.test.js` (autor, admin y Gestionar mensajes, espontáneos, otras reacciones, quitar
+  reacción, partial, mensaje ya borrado, falta de permisos/Discord caído, doble reacción y dos personas a la vez,
+  caducidad y tope, propuestas excluidas, trozos e imágenes, integración con chat y espontáneos, y quitar del
+  historial). Sin migración. `npm run check` en verde: 346 suites y 4284 tests.
+
 ## 2026-12-25 (🎯 probabilidad de intervención por canal, #670)
 
 - **🎯 Ajuste por canal**: en Config Global → 🤖 Duende → 🎯 Prob. por canal se elige un canal y un porcentaje de 0 a

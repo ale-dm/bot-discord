@@ -9,6 +9,7 @@ const xpSystem = require("../systems/xpSystem");
 const duendeCommand = require("../commands/duende/duende");
 const silencio = require("../systems/duende/silencio");
 const probabilidadCanal = require("../systems/duende/probabilidadCanal");
+const { registrarReacciones: registrarReaccionesDuende } = require("../systems/duende/respuestas");
 const { DUENDE_TEXT_REPLY_PROB, DUENDE_ACTIVE_TEXT_REPLY_PROB, DUENDE_ACTIVE_WINDOW_MS } = require("../systems/duende/config");
 const notaDeVoz = require("../services/notaDeVoz");
 const { MAX_IMAGENES, descargarImagenes, leerCita } = require("./mensajeCitado");
@@ -317,6 +318,8 @@ async function atenderComoDuende(client, message, textoEscrito, imageAttachments
 }
 
 function registrarMensajes(client) {
+    // 👎 Reaccionar a una respuesta del Duende la borra (#669); va aparte del mensajeCreate.
+    registrarReaccionesDuende(client);
     // Manejo de mensajes de texto
     client.on("messageCreate", async (message) => {
         if (message.author.bot) return;

@@ -3,6 +3,7 @@
 const guildSettings = require("../../../systems/guildSettings");
 const { GEMINI_MODEL, DUENDE_DAILY_LIMIT, DUENDE_LOG_FULL_PROMPT } = require("../../../systems/duende/config");
 const { conversationHistory, guardarDiferido } = require("../../../systems/duende/memoria");
+const { registrarRespuesta } = require("../../../systems/duende/respuestas");
 const { mentionizeKnownNames } = require("../../../systems/duende/personas");
 const { buildPromptFromParts } = require("../gemini");
 const {
@@ -90,11 +91,11 @@ function contextoDeHerramientas(interaction, channelId) {
 }
 
 // Por voz (/escuchar) «vete» deja la voz desconectada: la respuesta no intenta volver a entrar y sale por texto.
-async function avisarTrasDesconexion(interaction, sendText) {
+async function avisarTrasDesconexion(interaction, sendText, recolector = null) {
     if (!interaction?.silentTextReply) return;
     if (!interaction.channel?.send && typeof interaction.responderEnCanal !== "function") return;
     try {
-        await enviarAlCanal(interaction, { content: `🗣️ ${sendText}`, allowedMentions: { parse: ["users"] } });
+        await enviarAlCanal(interaction, { content: `🗣️ ${sendText}`, allowedMentions: { parse: ["users"] } }, recolector);
     } catch (e) {
         log.warn(`No pude avisar de la respuesta tras salir de voz: ${e.message}`);
     }
@@ -109,17 +110,38 @@ async function entregarRespuesta(client, interaction, { text, userInput, channel
 
     const gifUrl = await buscarGifParaRespuesta(textoChat, userInput);
 
-    conversationHistory[channelId].push({ role: "duende", name: "Duende", text: textoChat, timestamp: Date.now() });
+    const entradaHistorial = { role: "duende", name: "Duende", text: textoChat, timestamp: Date.now() };
+    conversationHistory[channelId].push(entradaHistorial);
     guardarDiferido();
 
+    // #669: los ids de todos los mensajes de esta respuesta (texto, trozos, GIF, imágenes, respaldo) van al mismo grupo.
+    const recolector = [];
     const sendText = recortarParaDiscord(textoChat);
-    await enviarRespuestaTexto(interaction, { sendText, gifUrl, propuestas: toolContext.propuestas, imagenes: toolContext.imagenes });
+    await enviarRespuestaTexto(interaction, {
+        sendText,
+        gifUrl,
+        propuestas: toolContext.propuestas,
+        imagenes: toolContext.imagenes,
+        recolector,
+    });
     if (toolContext.vozDesconectada) {
         interaction.vozDesconectada = true;
-        await avisarTrasDesconexion(interaction, sendText);
+        await avisarTrasDesconexion(interaction, sendText, recolector);
+        registrarRespuestaEnviada(interaction, { recolector, channelId, entradaHistorial });
         return;
     }
-    await responderPorVoz(client, interaction, textoVoz, sendText);
+    await responderPorVoz(client, interaction, textoVoz, sendText, recolector);
+    registrarRespuestaEnviada(interaction, { recolector, channelId, entradaHistorial });
+}
+
+function registrarRespuestaEnviada(interaction, { recolector, channelId, entradaHistorial }) {
+    registrarRespuesta({
+        mensajes: recolector,
+        canalId: interaction.channelId || interaction.channel?.id || channelId,
+        guildId: interaction.guildId || interaction.guild?.id || null,
+        duenoId: interaction.user?.id || null,
+        historial: { channelId, entrada: entradaHistorial },
+    });
 }
 
 /**
