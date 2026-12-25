@@ -1,11 +1,11 @@
 // 🔁 Exchange (#533): liquidar los cruces de un partido con el mismo resultado que el resto de apuestas. En cada cruce, si gana
 // la orden, quien la publicó se lleva su apuesta más el riesgo de la contraparte; si no, la contraparte se lleva su riesgo más
-// la apuesta. Quien gana paga el 2 % de su ganancia neta. Si el partido se queda sin resultado, cada parte recupera lo suyo.
-// Va dentro de la transacción de la liquidación y cada cruce cambia de estado una sola vez.
+// la apuesta. Quien gana paga el 2 % de su ganancia neta. Si el partido se queda sin resultado, cada parte recupera lo suyo
+// (lo pagado con dinero negro, como dinero negro). Va dentro de la transacción de la liquidación y cada cruce cambia de estado una sola vez.
 const db = require("../../../core/db");
 const dinero = require("../../dinero");
 const r = require("./reglas");
-const { NOMBRE } = require("./libro");
+const { NOMBRE, devolverDeOrden } = require("./libro");
 const { logInfo } = require("../../../core/logger");
 
 const crucesAbiertos = (matchId) =>
@@ -26,7 +26,7 @@ function cerrarOrdenes(matchId, ahora) {
         const resto = o.cantidad - o.casado - o.devuelto;
         if (resto > 0) {
             db.prepare("UPDATE exchange_ordenes SET devuelto = devuelto + ? WHERE id = ?").run(resto, o.id);
-            dinero.pagar(o.user_id, resto);
+            devolverDeOrden(o.id, resto);
             dinero.apuntar(o.user_id, "apuestas", `Exchange: devuelta la parte sin cruzar (orden #${o.id})`, resto);
             pagos.push({ userId: o.user_id, premio: resto, descripcion: "Exchange: parte sin cruzar", reembolso: true });
         }
@@ -77,12 +77,12 @@ function caducarPartido(matchId, ahora = Date.now()) {
             )
             .run(ahora, c.id);
         if (changes !== 1) continue;
-        for (const [userId, cantidad] of [
-            [c.backer, c.cantidad],
-            [c.contraparte_id, c.riesgo],
+        for (const [userId, cantidad, devolver] of [
+            [c.backer, c.cantidad, () => devolverDeOrden(c.orden, c.cantidad)],
+            [c.contraparte_id, c.riesgo, () => dinero.devolver(c.contraparte_id, c.riesgo, c.negro)],
         ]) {
             if (!cantidad) continue;
-            dinero.pagar(userId, cantidad);
+            devolver();
             dinero.apuntar(userId, "apuestas", "Reembolso: exchange de un partido sin resultado", cantidad);
             pagos.push({ userId, premio: cantidad, descripcion: "Reembolso del exchange (partido sin resultado)", reembolso: true });
         }

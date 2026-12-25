@@ -451,6 +451,12 @@ nuevas.
 
 La tabla `sonido_salida` se crea sola. No hay comandos ni variables nuevas.
 
+### Devoluciones al dinero negro (migración 114, 2026-12-25)
+
+Añade la columna `negro` (por defecto 0) a las tablas de lo que se puede devolver: apuestas, combinadas, sistemas,
+quinielas, exchange, bingo y partidas de casino en curso. Lo que esté en juego al desplegar se devuelve al efectivo, como
+antes. No hay variables nuevas.
+
 ### Límite de memoria de 1 GB sin swap (2026-12-24)
 
 El servicio del bot en `deploy/portainer-stack.yml` lleva `mem_limit: 1g` y `memswap_limit: 1g` (lo mismo en

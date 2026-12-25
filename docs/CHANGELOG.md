@@ -2,6 +2,20 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-25 (🥷 devoluciones al sitio del que salió el dinero y robos de todo o nada)
+
+- **🥷 Devoluciones**: lo que se pagó con dinero negro vuelve como dinero negro y el resto, al efectivo. Vale para cancelar
+  una apuesta o una combinada, retirarla antes de tiempo, partidos y quinielas sin resultado, sistemas sin partidos
+  jugados, órdenes y cruces del exchange, salas de bingo sin gente, y empates, rendiciones y partidas interrumpidas del
+  casino. Al cancelar una apuesta o una combinada, el mensaje dice cuánto vuelve al dinero negro. Los premios no cambian.
+- **💾 Migración 114** (`114_devoluciones_negro`): columna `negro` en las ocho tablas afectadas. Lo que ya estaba en juego
+  se devuelve al efectivo, como hasta ahora.
+- **🔒 Robos**: `/robar` va en una sola transacción. Si algo falla a medias, no se cobra a la víctima sin pagar al ladrón ni
+  se gasta el intento ni un objeto de protección.
+- **📚 Documentación**: `docs/FUNCIONALIDADES.md`, `docs/DEPLOY.md`, la skill `economia-dinero` y T-91.
+- Tests: `tests/devolucionesNegro.test.js` (cada devolución con parte negra y parte de efectivo) y `tests/robar.test.js` (un
+  fallo en cada escritura). `npm run check` en verde: 347 suites y 4308 tests.
+
 ## 2026-12-25 (👎 borrar una respuesta del Duende con pulgar abajo, #669)
 
 - **👎 Reacción para borrar**: reaccionar con 👎 a una respuesta de chat del Duende la borra. Puede hacerlo quien provocó

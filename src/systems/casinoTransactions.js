@@ -166,14 +166,17 @@ function cobrarImpuestoCasino(userId, guildId, gananciaNeta) {
  * @param {number} gananciaTotal - Ganancia total a recibir (incluye devolución de apuesta). Si el juego debe respetar el RTP configurado, pásala ya ajustada con applyRtp().
  * @param {string} descripcion - Descripción para historial
  * @param {object} detalle - Detalles para tabla casino
+ * @param {number} negro - Parte de la apuesta que se pagó con dinero negro: si no se gana nada (empate, rendirse), vuelve al negro
  * @returns {boolean} - true si fue exitoso
  */
-function procesarGanancia(userId, juego, apuesta, gananciaTotal, descripcion, detalle) {
+function procesarGanancia(userId, juego, apuesta, gananciaTotal, descripcion, detalle, negro = 0) {
     const guildId = detalle?.guildId || userGuildContext.get(userId) || null;
     const ok = transaccionSegura(userId, (userBanco) => {
         // Actualizar saldo con la ganancia total
-        const nuevoSaldo = userBanco.saldo + gananciaTotal;
+        const alNegro = gananciaTotal <= apuesta ? Math.min(negro, gananciaTotal) : 0;
+        const nuevoSaldo = userBanco.saldo + gananciaTotal - alNegro;
         db.prepare("UPDATE banco SET enMano = ? WHERE userId = ?").run(nuevoSaldo, userId);
+        if (alNegro > 0) dinero.pagarNegro(userId, alNegro);
 
         // Registrar en casino (resultado neto = ganancia total - apuesta)
         const resultadoNeto = gananciaTotal - apuesta;
@@ -289,12 +292,14 @@ function descontarApuesta(userId, cantidad, guildId = null, juego = null) {
     transaccionSegura(userId, () => {
         // Se cobra con saldoGastable (efectivo + dinero negro, F-EC-06b): la validación de
         // arriba ya lo comprobó, pero puede haber cambiado entre medias (otra apuesta a la vez).
+        const negro = dinero.negroDelCobro(userId, cantidad);
         if (!dinero.cobrarCombinado(userId, cantidad)) {
             resultado.mensaje = "❌ No te llega el efectivo para esa apuesta. Saca dinero del banco (💵 Sacar).";
             return false;
         }
 
         resultado.saldoRestante = dinero.saldoGastable(userId);
+        resultado.negro = negro;
         resultado.exito = true;
         log.info(`Apuesta descontada: ${userId} - Cantidad: ${cantidad} - Saldo restante: ${resultado.saldoRestante}`);
         return true;
@@ -330,11 +335,13 @@ function descontarExtra(userId, cantidad, guildId = null) {
         return resultado;
     }
     transaccionSegura(userId, () => {
+        const negro = dinero.negroDelCobro(userId, cantidad);
         if (!dinero.cobrarCombinado(userId, cantidad)) {
             resultado.mensaje = "❌ No te llega el efectivo para eso. Saca dinero del banco (💵 Sacar).";
             return false;
         }
         resultado.saldoRestante = dinero.saldoGastable(userId);
+        resultado.negro = negro;
         resultado.exito = true;
         log.info(`Apuesta extra descontada: ${userId} - Cantidad: ${cantidad} - Saldo restante: ${resultado.saldoRestante}`);
         return true;

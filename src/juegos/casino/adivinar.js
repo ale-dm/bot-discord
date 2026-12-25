@@ -76,7 +76,7 @@ module.exports = {
             guildId: interaction.guildId,
             ultimaAccion: Date.now(),
         });
-        activeGames.registrar(userId, "adivinar", interaction.guildId, apuesta);
+        activeGames.registrar(userId, "adivinar", interaction.guildId, apuesta, resultado.negro);
 
         const embed = new EmbedBuilder()
             .setTitle("🃏 Adivinar la carta — Ronda 1/4: Color")

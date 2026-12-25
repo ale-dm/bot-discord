@@ -94,13 +94,15 @@ function entrar(partidaId, userId, { azar = Math.random, ahora = Date.now() } = 
         const dentro = jugadores(p.id);
         if (dentro.some((j) => j.userId === String(userId))) return error("Ya estás dentro.");
         if (dentro.length >= MAX_JUGADORES) return error(`La sala está llena (${MAX_JUGADORES} jugadores).`);
+        const negro = dinero.negroDelCobro(userId, p.entrada);
         if (!dinero.cobrarCombinado(userId, p.entrada)) return error(`Te hacen falta **${fmtNumero(p.entrada)}** 🪙.`);
         dinero.apuntar(userId, "casino", `Bingo #${p.id}: entrada`, -p.entrada);
-        db.prepare("INSERT INTO bingo_jugadores (partida_id, userId, carton, entro_en) VALUES (?, ?, ?, ?)").run(
+        db.prepare("INSERT INTO bingo_jugadores (partida_id, userId, carton, entro_en, negro) VALUES (?, ?, ?, ?, ?)").run(
             p.id,
             String(userId),
             JSON.stringify(carton(azar)),
             ahora,
+            negro,
         );
         db.prepare("UPDATE bingo_partidas SET bote = bote + ? WHERE id = ?").run(p.entrada, p.id);
         return { ok: true, partida: obtener(p.id), llena: dentro.length + 1 >= MAX_JUGADORES };
@@ -129,7 +131,7 @@ function guardarMensaje(id, messageId) {
 /** Devuelve la entrada a todos y la cancela. */
 function cancelar(p, ahora) {
     for (const j of jugadores(p.id)) {
-        dinero.pagar(j.userId, p.entrada);
+        dinero.devolver(j.userId, p.entrada, j.negro);
         dinero.apuntar(j.userId, "casino", `Bingo #${p.id}: devolución de la entrada`, p.entrada);
     }
     db.prepare("UPDATE bingo_partidas SET estado = 'cancelada', terminada = ? WHERE id = ?").run(ahora, p.id);

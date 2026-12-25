@@ -106,7 +106,7 @@ module.exports = {
         registrarUsuario(userId, interaction.user.username, interaction.user.tag);
         const cobro = descontarApuesta(userId, apuesta, interaction.guildId, "ppt");
         if (!cobro.exito) return interaction.reply(privado(cobro.mensaje));
-        serie.iniciar(userId, interaction.guildId, apuesta);
+        serie.iniciar(userId, interaction.guildId, apuesta, { negro: cobro.negro });
         log.info(`PPT al mejor de 3 de ${userId}: apuesta ${apuesta}`);
         return interaction.update(jugar(userId, jugada));
     },

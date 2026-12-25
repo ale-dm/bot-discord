@@ -19,10 +19,10 @@ const VICTORIAS = 2;
 const series = new Map();
 
 /** Empieza una serie con la apuesta ya cobrada. Sustituye a la anterior de esa persona, que no puede estar en curso. */
-function iniciar(userId, guildId, apuesta, ahora = Date.now()) {
-    const serie = { userId, guildId: guildId || null, apuesta, manos: [], ultimaAccion: ahora };
+function iniciar(userId, guildId, apuesta, { negro = 0, ahora = Date.now() } = {}) {
+    const serie = { userId, guildId: guildId || null, apuesta, negro, manos: [], ultimaAccion: ahora };
     series.set(userId, serie);
-    activeGames.registrar(userId, JUEGO_ACTIVO, guildId, apuesta);
+    activeGames.registrar(userId, JUEGO_ACTIVO, guildId, apuesta, negro);
     return serie;
 }
 
@@ -69,7 +69,7 @@ function liquidar(userId, final) {
     const detalle = { modo: "mejor_de_3", manos: serie.manos, guildId: serie.guildId };
     if (final === "derrota") return { exito: procesarPerdida(userId, "ppt", serie.apuesta, descripcion, detalle), ganancia: 0 };
     const ganancia = final === "victoria" ? serie.apuesta * 2 : serie.apuesta;
-    return { exito: procesarGanancia(userId, "ppt", serie.apuesta, ganancia, descripcion, detalle), ganancia };
+    return { exito: procesarGanancia(userId, "ppt", serie.apuesta, ganancia, descripcion, detalle, serie.negro), ganancia };
 }
 
 /**
@@ -92,7 +92,7 @@ function abandonar(userId) {
     if (!serie) return false;
     series.delete(userId);
     activeGames.cerrar(userId, JUEGO_ACTIVO);
-    dinero.pagar(userId, serie.apuesta);
+    dinero.devolver(userId, serie.apuesta, serie.negro);
     dinero.apuntar(userId, "casino", "Reembolso: PPT al mejor de 3 abandonado", serie.apuesta);
     log.info(`PPT al mejor de 3 de ${userId} abandonado: devueltas ${serie.apuesta} monedas`);
     return true;

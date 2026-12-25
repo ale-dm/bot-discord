@@ -3,8 +3,8 @@
 // de 1.000.000. En una combinada, las patas acertadas cuentan con cuota actual 1 y una pata fallada o anulada impide retirarla.
 // Sin cuota actual (mercado suspendido, marcador exacto, partido cerrado) o con una cuota de hace más de 30 minutos, no se
 // ofrece. La oferta se bloquea 60 segundos; al confirmar se recalcula y, si alguna cuota se ha movido más de un 10 % o ya no
-// hay, se invalida. El cobro va por dinero.js y marca la apuesta en la misma transacción: se cobra una sola vez y la
-// liquidación ya no la toca.
+// hay, se invalida. Lo que se pagó con dinero negro vuelve como dinero negro; el resto, al efectivo. El cobro va por dinero.js
+// y marca la apuesta en la misma transacción: se cobra una sola vez y la liquidación ya no la toca.
 const crypto = require("crypto");
 const db = require("../../core/db");
 const dinero = require("../dinero");
@@ -131,7 +131,8 @@ function cobrar(userId, o, ahora) {
                       )
                       .run(o.valor, ahora, o.id, String(userId)).changes;
         if (marcada !== 1) return null;
-        dinero.pagar(userId, o.valor);
+        const { negro } = db.prepare(`SELECT negro FROM ${o.tipo === "c" ? "combinadas" : "apuestas_usuario"} WHERE id = ?`).get(o.id);
+        dinero.devolver(userId, o.valor, negro);
         dinero.apuntar(userId, "apuestas", o.descripcion, o.valor);
         return o;
     })();

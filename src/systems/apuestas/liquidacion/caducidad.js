@@ -26,8 +26,8 @@ if (!process.env.ODDS_API_KEY) {
  */
 function caducarSinResultado(limite, resumen) {
     const ahoraIso = new Date().toISOString();
-    const reembolsar = (userId, cantidad, descripcion) => {
-        dinero.pagar(userId, cantidad);
+    const reembolsar = (userId, cantidad, descripcion, negro) => {
+        dinero.devolver(userId, cantidad, negro);
         dinero.apuntar(userId, "apuestas", descripcion, cantidad);
         resumen.reembolsos++;
         resumen.pagos.push({ userId, premio: cantidad, descripcion, reembolso: true });
@@ -66,16 +66,16 @@ function caducarSinResultado(limite, resumen) {
 function caducarPartido(p, reembolsar, resumen) {
     const apuestas = db
         .prepare(
-            "SELECT id, user_id, match_id, eleccion, cantidad, cuota, pagado, premio, recordado, linea FROM apuestas_usuario WHERE match_id = ? AND pagado = 0",
+            "SELECT id, user_id, match_id, eleccion, cantidad, cuota, pagado, premio, recordado, linea, negro FROM apuestas_usuario WHERE match_id = ? AND pagado = 0",
         )
         .all(p.match_id);
     for (const ap of apuestas) {
-        reembolsar(ap.user_id, ap.cantidad, `Reembolso: ${p.home_team} vs ${p.away_team} sin resultado disponible`);
+        reembolsar(ap.user_id, ap.cantidad, `Reembolso: ${p.home_team} vs ${p.away_team} sin resultado disponible`, ap.negro);
         // premio = cantidad: se le devuelve lo apostado.
         db.prepare("UPDATE apuestas_usuario SET pagado = 1, premio = ? WHERE id = ?").run(ap.cantidad, ap.id);
     }
     // Las combinadas con una pata en ese partido se devuelven enteras.
-    combinadas.caducarPartido(p.match_id, (userId, cantidad, descripcion) => reembolsar(userId, cantidad, descripcion));
+    combinadas.caducarPartido(p.match_id, reembolsar);
     // 🎛️ Sistemas (#534): sus patas en ese partido se anulan (cuota 1,00); si ya no les queda nada pendiente, se cierran.
     for (const pago of sistemas.caducarPartido(p.match_id)) {
         if (pago.reembolso) resumen.reembolsos++;
@@ -98,11 +98,11 @@ function caducarPartido(p, reembolsar, resumen) {
 function caducarQuiniela(q, ahoraIso, reembolsar) {
     const apuestas = db
         .prepare(
-            "SELECT id, quiniela_id, user_id, predicciones, cantidad, aciertos, premio, pagado, creada_en FROM quiniela_apuestas WHERE quiniela_id = ? AND pagado = 0",
+            "SELECT id, quiniela_id, user_id, predicciones, cantidad, aciertos, premio, pagado, creada_en, negro FROM quiniela_apuestas WHERE quiniela_id = ? AND pagado = 0",
         )
         .all(q.id);
     for (const ap of apuestas) {
-        reembolsar(ap.user_id, ap.cantidad, `Reembolso: quiniela ${q.jornada} sin todos los resultados`);
+        reembolsar(ap.user_id, ap.cantidad, `Reembolso: quiniela ${q.jornada} sin todos los resultados`, ap.negro);
         db.prepare("UPDATE quiniela_apuestas SET pagado = 1, premio = 0 WHERE id = ?").run(ap.id);
     }
     db.prepare("UPDATE quinielas SET estado = 'caducada', cerrada_en = ? WHERE id = ?").run(ahoraIso, q.id);

@@ -110,7 +110,7 @@ function pagarJornada(q, apuestasConAciertos, premios, resumen) {
                 const descripcion = hayGanadores
                     ? `Quiniela ganada: ${q.jornada}`
                     : `Reembolso: quiniela ${q.jornada}, nadie llegó a ${minimo} aciertos`;
-                dinero.pagar(a.user_id, premio);
+                dinero.devolver(a.user_id, premio, hayGanadores ? 0 : a.negro);
                 dinero.apuntar(a.user_id, "apuestas", descripcion, premio);
                 resumen.pagos.push(
                     hayGanadores

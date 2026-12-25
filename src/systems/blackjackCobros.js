@@ -4,13 +4,14 @@ const bj = require("./blackjack");
 const activeGames = require("./activeGames");
 const { descontarExtra, procesarGanancia, procesarPerdida, procesarSeguro, applyRtp } = require("./casinoTransactions");
 
-function liquidarMano(userId, guildId, apuesta, resultado, { blackjack = false, descripcion, detalle }) {
+/** `negro`: la parte de la apuesta que se pagó con dinero negro; en un empate vuelve al negro. */
+function liquidarMano(userId, guildId, apuesta, resultado, { blackjack = false, descripcion, detalle, negro = 0 }) {
     if (resultado === "gana") {
         const cobro = applyRtp(guildId, "blackjack", apuesta, bj.cobroGanador(apuesta, blackjack));
         return { exito: procesarGanancia(userId, "blackjack", apuesta, cobro, descripcion(cobro), detalle), cobro };
     }
     if (resultado === "empate") {
-        return { exito: procesarGanancia(userId, "blackjack", apuesta, apuesta, descripcion(apuesta), detalle), cobro: apuesta };
+        return { exito: procesarGanancia(userId, "blackjack", apuesta, apuesta, descripcion(apuesta), detalle, negro), cobro: apuesta };
     }
     return { exito: procesarPerdida(userId, "blackjack", apuesta, descripcion(0), detalle), cobro: 0 };
 }
@@ -21,7 +22,15 @@ function cobrarNatural(userId, guildId, state, tipo) {
     const detalle = { tipo, userHand, botHand };
     if (tipo === "empate_blackjack") {
         return {
-            exito: procesarGanancia(userId, "blackjack", apuesta, apuesta, "Blackjack: empate de blackjacks naturales", detalle),
+            exito: procesarGanancia(
+                userId,
+                "blackjack",
+                apuesta,
+                apuesta,
+                "Blackjack: empate de blackjacks naturales",
+                detalle,
+                state.negro,
+            ),
             cobro: apuesta,
         };
     }
@@ -46,12 +55,8 @@ function cobrarPasada(userId, state) {
 
 /** Rendirse (#337): se devuelve la mitad de la apuesta; el resto se pierde. En las partidas queda como «rendido», no como una derrota completa. */
 function cobrarRendicion(userId, state, devuelto) {
-    return procesarGanancia(userId, "blackjack", state.apuesta, devuelto, "Blackjack: rendido (recupera la mitad)", {
-        tipo: "rendido",
-        guildId: state.guildId,
-        userHand: state.userHand,
-        botHand: state.botHand,
-    });
+    const detalle = { tipo: "rendido", guildId: state.guildId, userHand: state.userHand, botHand: state.botHand };
+    return procesarGanancia(userId, "blackjack", state.apuesta, devuelto, "Blackjack: rendido (recupera la mitad)", detalle, state.negro);
 }
 
 /** Cobra el seguro (#333): lo que cuesta, que se descuenta del efectivo como doblar o separar. Devuelve { exito, mensaje }. */
@@ -88,9 +93,13 @@ function liquidarManoSplit(userId, guildId, state, mano, n, botVal) {
         });
     }
     if (mano.resultado === "empate") {
+        // Si empatan las dos, el dinero negro se reparte entre ellas sin devolverlo dos veces.
+        const negro = Math.min(state.negro || 0, apuesta);
+        state.negro = (state.negro || 0) - negro;
         return liquidarMano(userId, guildId, apuesta, "empate", {
             descripcion: () => `Blackjack split: mano ${n} empató`,
             detalle: { tipo: "empate_split", ...detalle },
+            negro,
         });
     }
     return liquidarMano(userId, guildId, apuesta, "pierde", {
@@ -99,12 +108,12 @@ function liquidarManoSplit(userId, guildId, state, mano, n, botVal) {
     });
 }
 
-/** Descuenta lo que cuesta doblar o separar. Devuelve { exito, mensaje } (el mensaje, si no hay saldo). */
+/** Descuenta lo que cuesta doblar o separar. Devuelve { exito, negro } o, si no hay saldo, { exito, mensaje }. */
 function cobrarExtraBJ(userId, guildId, apuesta) {
     const resultado = descontarExtra(userId, apuesta, guildId);
     if (!resultado.exito) return resultado;
-    activeGames.sumarApuesta(userId, "blackjack", apuesta);
-    return { exito: true };
+    activeGames.sumarApuesta(userId, "blackjack", apuesta, resultado.negro);
+    return { exito: true, negro: resultado.negro };
 }
 
 module.exports = {

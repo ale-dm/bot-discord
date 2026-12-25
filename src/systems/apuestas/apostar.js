@@ -26,13 +26,14 @@ function cuotaDeEleccion(eleccion, match) {
 // se cobraba una apuesta que no existía). Devuelve false si no había efectivo suficiente.
 function cobrarApuesta({ userId, match_id, match, eleccion, cantidad, cuota, linea }) {
     return db.transaction(() => {
+        const negro = dinero.negroDelCobro(userId, cantidad);
         if (!dinero.cobrarCombinado(userId, cantidad)) return false;
         db.prepare(
             `
-            INSERT INTO apuestas_usuario (user_id, match_id, eleccion, cantidad, cuota, linea)
-            VALUES (?, ?, ?, ?, ?, ?)
+            INSERT INTO apuestas_usuario (user_id, match_id, eleccion, cantidad, cuota, linea, negro)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
         `,
-        ).run(userId, match_id, eleccion, cantidad, cuota, linea);
+        ).run(userId, match_id, eleccion, cantidad, cuota, linea, negro);
         // Antes solo se apuntaba el premio al ganar: en /banco historial no aparecía lo apostado
         // y el "ganado/perdido" de /nivel contaba el premio entero como ganancia.
         dinero.apuntar(userId, "apuestas", `Apuesta: ${match.home_team} vs ${match.away_team}`, -cantidad);

@@ -63,6 +63,7 @@ async function responderFinal(interaction, state, { userVal, botVal, resultado }
             userHand: state.userHand,
             botHand: state.botHand,
         },
+        negro: state.negro,
     });
     if (!r.exito) {
         await interaction.reply({ content: ERROR_RESULTADO, flags: MessageFlags.Ephemeral });
@@ -195,10 +196,11 @@ module.exports = {
             await interaction.reply({ content: resultado.mensaje, flags: MessageFlags.Ephemeral });
             return;
         }
-        activeGames.registrar(userId, "blackjack", interaction.guildId, apuesta);
+        activeGames.registrar(userId, "blackjack", interaction.guildId, apuesta, resultado.negro);
 
         const state = bj.nuevaPartida({ apuesta, guildId: interaction.guildId, saldoRestante: resultado.saldoRestante });
         state.apuestaBase = apuesta;
+        state.negro = resultado.negro || 0; // lo pagado con dinero negro, para devolverlo igual
         state.userId = userId;
         partidasBJ[userId] = state;
 
