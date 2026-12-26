@@ -26,11 +26,10 @@ const SECCIONES = {
         emoji: "🎙️",
         titulo: "Voz",
         texto: [
-            "`/voz` — el panel público de voz del canal en Components V2: enseña dónde está el bot y hasta cuándo, y permite **🔌 Entrar** a tu canal 30 minutos, **📍 Elegir** canal y duración (4 horas desde el nivel 12), **+30 min**, **+2 h** y **🔌 Salir**. **✍️ Decir** abre un formulario para leer en voz alta (texto de hasta 500 caracteres y voz; sin elegir, la del servidor), **📋 Cola** enseña en privado las lecturas en espera (autor y principio de cada texto) y deja saltar una lectura concreta (quien la pidió o un admin) y **🎵 Sonidos** publica el panel de `/sonidos`.",
+            "`/voz` — el panel público de voz del canal en Components V2: enseña dónde está el bot y hasta cuándo, y permite **🔌 Entrar** a tu canal 30 minutos, **📍 Elegir** canal y duración (4 horas desde el nivel 12), **+30 min**, **+2 h** y **🔌 Salir**. **✍️ Decir** abre un formulario para leer en voz alta (texto de hasta 500 caracteres y voz; sin elegir, la del servidor), **📋 Cola** enseña en privado las lecturas en espera (autor y principio de cada texto) y deja saltar una lectura concreta (quien la pidió o un admin), **🎵 Sonidos** publica el panel de `/sonidos` y **🛡️ Guardia** la pone en tu canal o en uno elegido (ventaja de nivel 20; misma regla que en `/duende`, en privado) y, si ya está puesta, deja moverla o dejarla.",
             "`/escuchar [usuario]` — el Duende escucha lo que dices en voz y te contesta hablando; sigue la conversación mientras hables.",
             "`/sonidos` — el panel de sonidos del servidor: 20 por página, selector de categoría, aleatorio, MyInstants y ⚙️ Opciones (Mi entrada, Favoritos, Escuchar, Decir, YouTube y Proponer archivo). Pulsas uno y el bot lo reproduce en tu canal de voz o en el donde esté conectado desde `/voz` (varios pueden sonar a la vez). Los sube un admin en `/paneladmin` → 🔊 Sonidos.",
             "`/voz [canal]` — el bot se queda **30 minutos** en un canal de voz, para que `/sonidos` suene al momento sin entrar y salir. Sin canal, usa el tuyo; si ya está conectado, lo desconecta. Con `sonido` toca uno al entrar.",
-            "`/guardia poner [canal]` y `/guardia quitar` — 🛡️ la guardia del Duende (ventaja de nivel 20): se queda en tu canal de voz o en el que elijas sin límite de tiempo hasta que la quites. Mismas reglas que 🛡️ Guardia en `/duende`; sin canal, usa el tuyo, y si no estás en ninguno te lo dice.",
         ],
     },
     progresion: {

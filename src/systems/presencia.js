@@ -38,7 +38,7 @@ function esDePresencia(guildId, conexion) {
 
 /** El aviso de que el bot está de guardia (para quien intenta usar /voz mientras dura). */
 function avisoGuardia(p) {
-    return `🛡️ Estoy de guardia en **${p.canalNombre}**. Solo quien la puso o un admin puede quitarla, desde el panel de /duende.`;
+    return `🛡️ Estoy de guardia en **${p.canalNombre}**. Solo quien la puso o un admin puede quitarla, desde el panel de /voz o /duende.`;
 }
 
 const listaMiembros = (miembros) => {

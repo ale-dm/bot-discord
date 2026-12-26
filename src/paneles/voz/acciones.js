@@ -6,6 +6,7 @@ const { efimero } = require("../../discord/respuestas");
 const { modalDecir, decir } = require("./formularios");
 const { pantallaCola, saltar } = require("./cola");
 const conexion = require("./conexion");
+const guardiaVoz = require("./guardia");
 
 const abrirDecir = (interaction, deps = {}) => interaction.showModal(modalDecir(interaction.guildId, deps));
 const abrirCola = (interaction, deps = {}) => interaction.reply(pantallaCola(interaction.guildId, deps));
@@ -37,4 +38,9 @@ module.exports = {
     alargar: conexion.alargar,
     salir: conexion.salir,
     cambiarAntiguo: conexion.cambiarAntiguo,
+    abrirGuardia: guardiaVoz.abrir,
+    moverGuardia: guardiaVoz.mover,
+    abrirElegirGuardia: guardiaVoz.abrirElegir,
+    dejarGuardia: guardiaVoz.dejar,
+    enviarGuardia: guardiaVoz.enviarModal,
 };

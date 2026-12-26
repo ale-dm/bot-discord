@@ -70,7 +70,6 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-71](#t-71-probar-en-discord-la-gráfica-de-xp-de-30-días-en-perfil-685) | Probar en Discord la gráfica de XP de 30 días en /perfil (#685) | 🟡 Media |
 | [T-72](#t-72-probar-en-discord-la-vitrina-de-logros-de-perfil-690) | Probar en Discord la vitrina de logros de /perfil (#690) | 🟡 Media |
 | [T-73](#t-73-probar-en-discord-el-límite-de-memoria-y-la-espera-de-los-sonidos-881) | Probar en Discord el límite de memoria y la espera de los sonidos (#881) | 🟡 Media |
-| [T-74](#t-74-probar-en-discord-guardia-poner-y-quitar-933) | Probar en Discord `/guardia poner` y `/guardia quitar` (#933) | 🟡 Media |
 | [T-75](#t-75-probar-en-discord-el-volumen-exacto-en--opciones-852) | Probar en Discord el volumen exacto en ⚙️ Opciones (#852) | 🟡 Media |
 | [T-76](#t-76-probar-en-discord--buscar-sonido-en--opciones-853) | Probar en Discord 🔍 Buscar sonido en ⚙️ Opciones (#853) | 🟡 Media |
 | [T-77](#t-77-probar-en-discord-el-sonido-de-salida-854) | Probar en Discord el sonido de salida (#854) | 🟡 Media |
@@ -93,6 +92,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-94](#t-94-probar-en-discord-decir-en-la-cola-de-lecturas-964) | Probar en Discord 🗣️ Decir en la cola de lecturas (#964) | 🟡 Media |
 | [T-95](#t-95-probar-en-discord-el-panel-voz-965) | Probar en Discord el panel `/voz` (#965) | 🟡 Media |
 | [T-96](#t-96-probar-en-discord-conectar-desde-el-panel-voz-969) | Probar en Discord conectar desde el panel `/voz` (#969) | 🟡 Media |
+| [T-97](#t-97-probar-en-discord-la-guardia-desde-el-panel-voz-970) | Probar en Discord la guardia desde el panel `/voz` (#970) | 🟡 Media |
 
 ---
 
@@ -696,13 +696,13 @@ Issue #541. Con un canal de pruebas y, si se quiere, un rol y un nivel concretos
 
 Issue #553. Con un canal de voz de pruebas y dos cuentas (una sin permisos de admin).
 
-- [ ] Desde un canal de voz, `/duende` → 🛡️ Guardia: el bot entra a tu canal y el panel enseña «De guardia» con el canal, quién la puso y desde cuándo.
-- [ ] Sin estar en voz, pulsar 🛡️ Guardia: se abre el formulario con solo canales de voz; cerrarlo sin elegir no conecta; elegir uno conecta ahí.
-- [ ] En un canal sin permiso de Hablar para el bot: el panel avisa de que faltan permisos y no entra.
-- [ ] Con la guardia puesta, `/sonidos` y `/voz` suenan en ese canal; el panel `/voz` (Entrar, Elegir, +30/+2 h y Salir) avisa de que está de guardia y no la toca; `/conversación` responde que está de guardia y la guardia sigue.
+- [ ] Desde un canal de voz, `/duende` → 🛡️ Guardia y `/voz` → 🛡️ Guardia: el bot entra a tu canal y el panel de `/duende` enseña «De guardia» con el canal, quién la puso y desde cuándo; en `/voz` la respuesta es privada y el estado enseña «de guardia en…».
+- [ ] Sin estar en voz, pulsar 🛡️ Guardia en `/duende` o en `/voz`: se abre el formulario con solo canales de voz; cerrarlo sin elegir no conecta; elegir uno conecta ahí.
+- [ ] En un canal sin permiso de Hablar para el bot: avisa en privado de que faltan permisos y no entra.
+- [ ] Con la guardia puesta, `/sonidos` y `/voz` suenan en ese canal; las acciones de conexión del panel `/voz` (Entrar, Elegir, +30/+2 h y Salir) avisan de que está de guardia y no la tocan; `/conversación` responde que está de guardia y la guardia sigue.
 - [ ] Con la otra cuenta, `/duende`: los botones 🛡️ Guardia y 🚪 Dejar la guardia salen deshabilitados.
 - [ ] Esperar más de 2 horas: el bot sigue en el canal.
-- [ ] Reiniciar el contenedor: el bot vuelve al mismo canal (y en el log, `Guardias al arrancar: 1 recuperadas`).
+- [ ] Reiniciar el contenedor: el bot vuelve al mismo canal (y en el log, `Guardias al arrancar: 1 recuperadas`) y el panel `/voz` lo enseña.
 - [ ] Borrar el canal (o quitar el permiso de Conectar) y reiniciar: no entra y el log avisa de que descarta la guardia.
 - [ ] Desconectar al bot a mano desde Discord: la guardia se acaba y al reiniciar no vuelve.
 - [ ] 🚪 Dejar la guardia (quien la puso o un admin): se sale al momento y al reiniciar no vuelve.
@@ -1284,20 +1284,6 @@ actualizar el `.env` de Portainer.
       `Sonido pulsado: N ms hasta el primer audio (ya estaba conectado)`.
 - [ ] Lo mismo al pulsar un sonido en 🔎 MyInstants, en ⚙️ Opciones → ⭐ Favoritos o en ▶ Probar del panel admin.
 
-## T-74 Probar en Discord `/guardia poner` y `/guardia quitar` (#933)
-
-Issue #933. Con un canal de voz de pruebas y dos cuentas (una con nivel 20 y otra sin él, y un admin).
-
-- [ ] `/guardia poner` desde un canal de voz: entra a ese canal, la respuesta es privada y al reiniciar el contenedor vuelve ahí.
-- [ ] `/guardia poner canal:<otro>`: entra al canal elegido aunque estés en otro; sin canal y sin estar en voz, dice que
-      entres o elijas uno y no conecta.
-- [ ] Sin nivel 20: dice que es una ventaja del nivel 20 y no conecta; `poner` dos veces seguidas en el mismo canal dice
-      «Ya estoy de guardia» y no reconecta.
-- [ ] Con la guardia puesta, otra persona no admin no la puede mover ni quitar (`Solo quien puso la guardia...`); quien la
-      puso o un admin sí; `quitar` dos veces seguidas la segunda dice que no hay guardia.
-- [ ] En `/ayuda` → 🎙️ Voz aparece `/guardia` y en `/paneladmin` → ⚙️ Config Global → 🔐 Comandos se puede restringir.
-- [ ] El botón 🛡️ Guardia de `/duende` sigue funcionando igual que antes.
-
 ## T-75 Probar en Discord el volumen exacto en ⚙️ Opciones (#852)
 
 - [ ] En `/sonidos` → ⚙️ Opciones, el desplegable de volumen muestra 25, 50, 75, 100, 125, 150, 200 % y «Otro valor…», con el
@@ -1597,3 +1583,13 @@ Issue #933. Con un canal de voz de pruebas y dos cuentas (una con nivel 20 y otr
 - [ ] El panel público se repinta al conectar, alargar, salir o caducar la estancia, venga de donde venga, y al reiniciar el bot no se queda con un estado viejo; si el mensaje del panel se borra, deja de intentarse.
 - [ ] El aviso de salida con **+2 h** sigue llegando al canal donde se pidió y los botones `conectar_*` antiguos siguen funcionando con el permiso `voz`. Cada acción del panel suma en el uso de `/voz`.
 - [ ] `/conectar` ya no aparece como comando en Discord y ninguno de los textos del bot (avisos, `/ayuda`, ventajas, herramientas del Duende y `/sonidos`) manda ya a `/conectar`.
+
+## T-97 Probar en Discord la guardia desde el panel `/voz` (#970)
+
+- [ ] Con un canal de voz de pruebas y dos cuentas (una con nivel 20 y otra sin él, y un admin): `/voz` → 🛡️ Guardia desde un canal de voz la pone en ese canal con respuesta privada y al reiniciar el contenedor vuelve ahí; el panel enseña «de guardia en…».
+- [ ] Sin estar en canal de voz, 🛡️ Guardia abre el formulario de solo canales de voz; cancelarlo no conecta y elegir uno conecta ahí.
+- [ ] Sin nivel 20 dice que es una ventaja del nivel 20 y no conecta; pulsar 🛡️ Guardia dos veces seguidas no reconecta.
+- [ ] Con la guardia puesta, 🛡️ Guardia abre en privado el menú con 🛡️ Mover a mi canal (si estás en otro), 📍 Elegir canal y 🚪 Dejar la guardia. Otra persona sin admin ni ser quien la puso recibe «Solo quien puso la guardia...» y no puede moverla ni quitarla; quien la puso o un admin sí. Moverla al mismo canal no reconecta y 🚪 Dejar dos veces seguidas no falla.
+- [ ] Con una lectura, un sonido o una `/conversación` en marcha, poner o mover la guardia avisa sin cortar nada; si Discord no responde al entrar, avisa en privado y no guarda la guardia.
+- [ ] Con `voz` deshabilitado o restringido en `/paneladmin`, los botones y el formulario de la guardia lo respetan; cada acción suma en el uso de `/voz`.
+- [ ] Con una guardia puesta antes de desplegar este cambio, el panel `/voz` la enseña tras reiniciar y sigue en su canal. `/guardia` ya no aparece como comando en Discord y ninguno de los textos del bot (avisos, `/ayuda`, ventajas, herramientas del Duende y docs) manda ya a `/guardia`. El botón 🛡️ Guardia de `/duende` sigue funcionando igual que antes.

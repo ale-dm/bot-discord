@@ -2,6 +2,31 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-27 (🛡️ guardia desde el panel /voz, #970)
+
+- **🛡️ Guardia en el panel `/voz`**: nuevo botón **🛡️ Guardia** (en su propia fila, dejando sitio para las próximas
+  acciones del panel). La respuesta es siempre privada: sin guardia la pone en tu canal si estás en uno y, si no, abre
+  un formulario de solo canales de voz; con una guardia puesta abre un menú privado con el estado y botones para
+  **🛡️ Mover a mi canal** (si estás en otro), **📍 Elegir canal** o **🚪 Dejar la guardia**. Mantiene las reglas de
+  siempre: ventaja de nivel 20, solo quien la puso o un admin la mueve o deja (aunque ya no tenga el nivel), permisos
+  `Connect`/`Speak`, canal lleno, y no la pone si hay una lectura, un sonido o una conversación en marcha. Pulsar dos
+  veces seguidas o mover al mismo canal no reconecta; si Discord no responde, avisa en privado y no guarda la guardia.
+- **🔄 Guardia anterior y reinicio**: las guardias que ya estaban en `guardia_voz` siguen igual, se ven en el estado del
+  panel `/voz` y vuelven a su canal al arrancar. El botón 🛡️ Guardia de `/duende` se mantiene y los botones de mensajes
+  ya publicados siguen respondiendo.
+- **🧹 `/guardia` desaparece**: se borra `src/commands/voz/guardia.js`; poner, mover y dejar la guardia se hace desde `/voz`
+  o `/duende`. Todos los textos que mandaban a `/guardia` (`/ayuda`, `presencia.js`, documentación de usuario y pruebas
+  manuales) se actualizan.
+- **🔑 Permiso y uso**: botones y formulario de la guardia usan el permiso de comando `voz` (también el bloqueo por
+  mantenimiento) y cada acción suma en el uso de comandos.
+- **📚 Documentación**: `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md`, `docs/planificacion/TAREAS.md` (T-12,
+  T-97 que sustituye a T-74) y la skill `voz-sonidos`.
+- Tests: `tests/vozGuardia.test.js` (poner, formulario, menú privado, mover y dejar, reglas de nivel y admin, doble
+  pulsación, sin canal, lectura/conversación, Discord sin responder, ACL `voz`, uso, guardia anterior y reinicio,
+  `/ayuda` sin `/guardia`), `tests/vozPanel.test.js` y `tests/parte8Admin.test.js` (43 comandos); se retira
+  `tests/guardiaComando.test.js`. Sin migración. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde:
+  352 suites y 4.365 tests.
+
 ## 2026-12-26 (🔌 conectar desde el panel /voz, #969)
 
 - **🔌 El panel `/voz` conecta el bot**: enseña en qué canal está y hasta qué hora de Discord (o que está de guardia o no

@@ -13,18 +13,20 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   MyInstants, ⚙️ Opciones, Mi entrada, Favoritos y Escuchar en privado. El panel clásico se retiró en #856 (partes
   #891 y #892). `src/panelSonidos/` es una excepción a las convenciones de `src/paneles/` (ver [AGENTS.md](../AGENTS.md)
   y la referencia de Components V2 de la skill `panel-discord`).
-- **Panel `/voz`** (#965, #969, `src/paneles/voz/`): público en Components V2 con el **estado** de la estancia en voz
+- **Panel `/voz`** (#965, #969, #970, `src/paneles/voz/`): público en Components V2 con el **estado** de la estancia en voz
   (en qué canal y hasta cuándo, de guardia o fuera), **🔌 Entrar** (al canal de quien pulsa, 30 minutos), **📍 Elegir**
   (formulario con canal y duración, con la ventaja de 4 horas del nivel 12), **+30 min**, **+2 h** y **🔌 Salir**, además de
   **✍️ Decir** (formulario de hasta 500 caracteres y voz; sin elegir, la del servidor), **📋 Cola** en privado (autor y
-  principio de cada texto, con **⏭️ Saltar** sobre una lectura concreta para quien la pidió o un admin) y **🎵 Sonidos**
-  (publica `/sonidos`, que sigue aparte). Sustituye a `/tts` y `/conectar` y guarda un panel por canal en `panel_voz`
+  principio de cada texto, con **⏭️ Saltar** sobre una lectura concreta para quien la pidió o un admin), **🎵 Sonidos**
+  (publica `/sonidos`, que sigue aparte) y **🛡️ Guardia** (en privado: la pone en tu canal o en uno elegido y, si ya está
+  puesta, deja moverla o dejarla con las reglas de siempre). Sustituye a `/tts`, `/conectar` y `/guardia` y guarda un
+  panel por canal en `panel_voz`
   (migración 115). Un solo permiso por comando, `voz`, para botones y modales, y cada acción se apunta en el uso de
   comandos; los botones `conectar_*` antiguos y el aviso de salida siguen funcionando. El panel se repinta solo al cambiar
   la presencia y al arrancar (`paneles/voz/repintado.js`). Comparte con 🗣️ Decir una sola cola por servidor en
   `src/systems/tts.js` (#963, #964) que suena mezclada con los sonidos: cada lectura guarda id, autor, texto, estado y
-  origen `tts`; ⏹️ Parar de `/sonidos` no las corta y no cortan una `/conversación`. De la épica #966 quedan #970
-  (guardia) y #971 (escuchar y conversación).
+  origen `tts`; ⏹️ Parar de `/sonidos` no las corta y no cortan una `/conversación`. De la épica #966 queda #971
+  (escuchar y conversación).
 - `/perfil` ha recibido un bloque de mejoras desde la v2.0.0: tu puesto al final de los rankings (#693), horas en voz
   del mes y su ranking (#686, #695), resumen mensual de actividad por DM (#697, con los arreglos #907 y #909), navegar
   y buscar logros (#665, #688), rareza de cada logro (#689), estimación de días para subir de nivel (#687), comparar dos
