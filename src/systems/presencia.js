@@ -1,9 +1,9 @@
-// 🔌 Presencia de /conectar: el bot entra a un canal de voz y se queda el tiempo que elija quien lo pide (30 min por
+// 🔌 Presencia de /voz: el bot entra a un canal de voz y se queda el tiempo que elija quien lo pide (30 min por
 // defecto). Es el dueño de esa conexión: los demás consumidores de voz (/voz, el Duende por voz, la conversación en
 // directo, /sonidos) la reutilizan en su canal o se niegan, y nunca la destruyen (#499). Si empieza una conversación de
 // voz con el Duende, esta se retira (la conversación manda). La salida automática espera a que acabe un sonido, un /voz
 // que esté hablando o una conversación en marcha.
-// 🛡️ Guardia (#553): la misma presencia, pero con `guardia: { porUserId, desde }` y sin salida automática. /conectar no
+// 🛡️ Guardia (#553): la misma presencia, pero con `guardia: { porUserId, desde }` y sin salida automática. /voz no
 // la sustituye, ni la renueva, ni la cierra; solo otra guardia la sustituye. El registro persistido vive en
 // systems/guardia.js, que pasa `alTerminar` para borrarlo cuando la presencia se acaba.
 const { joinVoiceChannel, entersState, VoiceConnectionStatus } = require("@discordjs/voice");
@@ -13,7 +13,7 @@ const { conErrorVigilado } = require("../core/conexionVoz");
 
 const log = createLogger("Presencia");
 const MINUTOS = 30;
-// Lo que se puede elegir con /conectar (en minutos). Las 4 horas son ventaja desde el nivel 12 (#797).
+// Lo que se puede elegir en /voz (en minutos). Las 4 horas son ventaja desde el nivel 12 (#797).
 const DURACIONES = [15, 30, 60, 120, 240];
 // Tras un corte (me mueven o hay un fallo de red), cuánto se espera a que la conexión se recupere sola.
 const RECONEXION_MS = 5 * 1000;
@@ -31,12 +31,12 @@ function actual(guildId) {
     return presencias.get(String(guildId)) || null;
 }
 
-/** ¿Es esta conexión la que puso /conectar? Quien no sea el dueño no la destruye. */
+/** ¿Es esta conexión la que puso /voz? Quien no sea el dueño no la destruye. */
 function esDePresencia(guildId, conexion) {
     return !!conexion && presencias.get(String(guildId))?.conexion === conexion;
 }
 
-/** El aviso de que el bot está de guardia (para quien intenta usar /conectar mientras dura). */
+/** El aviso de que el bot está de guardia (para quien intenta usar /voz mientras dura). */
 function avisoGuardia(p) {
     return `🛡️ Estoy de guardia en **${p.canalNombre}**. Solo quien la puso o un admin puede quitarla, desde el panel de /duende.`;
 }
@@ -203,6 +203,7 @@ function motivoNoEntra(canal, guardia) {
     if (previa?.guardia && !guardia) return avisoGuardia(previa);
     if (ocupacion.ocupado(guildId, "conversacion")) return "Ahora mismo hay una conversación de voz con el Duende en el servidor.";
     if (ocupacion.ocupado(guildId, "sonidos")) return "Ahora mismo suena un sonido en el servidor. Prueba en un momento.";
+    if (ocupacion.ocupado(guildId, "tts")) return "Ahora mismo estoy hablando por /voz. Prueba en un momento.";
     const permisos = canal.permissionsFor(canal.guild.members.me);
     if (!permisos || !permisos.has("Connect") || !permisos.has("Speak"))
         return "Me faltan permisos para entrar a ese canal o hablar en él.";

@@ -1,6 +1,6 @@
-// 🔌 Los botones de la respuesta de /conectar (#643, #652).
+// 🔌 Los botones conectar_* de mensajes antiguos y del aviso de salida (#643, #652, #969).
 const presencia = require("../src/systems/presencia");
-const conectar = require("../src/commands/voz/conectar");
+const voz = require("../src/commands/voz/voz");
 const sonidosCmd = require("../src/commands/voz/sonidos");
 const registro = require("../src/panelSonidos/registro");
 const { FLAG_V2 } = require("../src/panelSonidos/v2");
@@ -9,7 +9,7 @@ const boton = (customId) => ({ customId, guildId: "g", reply: jest.fn(async () =
 const ids = (payload) => payload.components[0].components.map((b) => b.data.custom_id);
 const pulsar = async (id) => {
     const i = boton(id);
-    await conectar.handleButton({}, i);
+    await voz.handleConectar({}, i);
     return i;
 };
 

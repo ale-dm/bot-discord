@@ -77,6 +77,7 @@ describe("comando /voz (#965)", () => {
         expect(vozCmd.componentHandlers).toEqual([
             expect.objectContaining({ types: ["button"], prefixes: ["voz_"], method: "handleButton", acl: "voz" }),
             expect.objectContaining({ types: ["modal"], prefixes: ["voz_modal_"], method: "handleModal", acl: "voz" }),
+            expect.objectContaining({ types: ["button"], prefixes: ["conectar_"], method: "handleConectar", acl: "voz" }),
         ]);
 
         const router = createComponentRouter();
@@ -94,6 +95,12 @@ describe("comando /voz (#965)", () => {
         expect({ mod: boton.mod, method: boton.method, acl: boton.acl }).toEqual({ mod: vozCmd, method: "handleButton", acl: "voz" });
         const modal = router.match(fake("modal", "voz_modal_decir"));
         expect({ mod: modal.mod, method: modal.method, acl: modal.acl }).toEqual({ mod: vozCmd, method: "handleModal", acl: "voz" });
+        const antigua = router.match(fake("button", "conectar_mas_120"));
+        expect({ mod: antigua.mod, method: antigua.method, acl: antigua.acl }).toEqual({
+            mod: vozCmd,
+            method: "handleConectar",
+            acl: "voz",
+        });
     });
 
     test("run publica el panel público y lo registra, y cada acción apunta un uso de voz", async () => {

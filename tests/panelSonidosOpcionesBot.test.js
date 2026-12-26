@@ -1,4 +1,4 @@
-// 🤖 Que venga el bot en ⚙️ Opciones (#653): visibilidad, entrada como /conectar, permisos, guardia y doble pulsación.
+// 🤖 Que venga el bot en ⚙️ Opciones (#653): visibilidad, entrada como /voz, permisos, guardia y doble pulsación.
 const { ButtonStyle, MessageFlags } = require("discord.js");
 const db = require("../src/core/db");
 const guildSettings = require("../src/systems/guildSettings");
@@ -100,7 +100,7 @@ describe("botón 🤖 Que venga el bot en ⚙️ Opciones (#653)", () => {
         expect(ids(guardia)).not.toContain("snd_op_bot");
     });
 
-    test("al pulsarlo entra en tu canal con la duración de /conectar, aviso de salida y repinta el menú", async () => {
+    test("al pulsarlo entra en tu canal con la duración de /voz, aviso de salida y repinta el menú", async () => {
         let estado = { canalId: "v2", canalNombre: "Voz 2" };
         const presenciaLocal = { actual: () => estado, avisoGuardia: presencia.avisoGuardia };
         conectarFake.entrar.mockImplementation(async () => {
@@ -148,8 +148,8 @@ describe("botón 🤖 Que venga el bot en ⚙️ Opciones (#653)", () => {
         expect(conectarFake.entrar).not.toHaveBeenCalled();
     });
 
-    test("no se salta el ACL de /conectar ni el modo mantenimiento", async () => {
-        guildSettings.setCommandAcl(G, "conectar", { enabled: true, allowedRoles: ["r1"] });
+    test("no se salta el ACL de /voz ni el modo mantenimiento", async () => {
+        guildSettings.setCommandAcl(G, "voz", { enabled: true, allowedRoles: ["r1"] });
         const sinRol = interaccion("snd_op_bot", { voz: "v1" });
         await menu.manejar({}, sinRol, depsBase({ estado: { canalId: "v2", canalNombre: "Voz 2" } }));
         expect(sinRol.reply.mock.calls[0][0]).toMatchObject({
@@ -158,7 +158,7 @@ describe("botón 🤖 Que venga el bot en ⚙️ Opciones (#653)", () => {
         });
         expect(conectarFake.entrar).not.toHaveBeenCalled();
 
-        guildSettings.setCommandAcl(G, "conectar", { allowedRoles: [] });
+        guildSettings.setCommandAcl(G, "voz", { allowedRoles: [] });
         guildSettings.setSetting(G, "mantenimiento.activo", true);
         const enMantenimiento = interaccion("snd_op_bot", { voz: "v1" });
         await menu.manejar({}, enMantenimiento, depsBase({ estado: { canalId: "v2", canalNombre: "Voz 2" } }));

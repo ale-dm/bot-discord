@@ -28,7 +28,7 @@ async function apuntar(interaction) {
 }
 
 async function publicar(interaction) {
-    await interaction.reply(pantallaPanel());
+    await interaction.reply(pantallaPanel(interaction.guildId));
     await apuntar(interaction);
 }
 

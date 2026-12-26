@@ -165,7 +165,7 @@ describe("Decir en la cola de lecturas (#964)", () => {
         await expect(bien).resolves.toEqual({ ok: true });
     });
 
-    test("con la presencia de /conectar suena aunque no se esté en ningún canal", async () => {
+    test("con la presencia de /voz suena aunque no se esté en ningún canal", async () => {
         const G = nuevoG();
         const conexion = { subscribe: jest.fn(() => ({ unsubscribe: jest.fn() })), destroy: jest.fn() };
         const ent = crearEntorno(G, { presencia: { canalId: "voz-otra", canalNombre: "Sala otra", conexion } });
@@ -182,7 +182,7 @@ describe("Decir en la cola de lecturas (#964)", () => {
         expect(conexion.destroy).not.toHaveBeenCalled();
     });
 
-    test("con la presencia de /conectar suena aunque quien pide esté en otro canal", async () => {
+    test("con la presencia de /voz suena aunque quien pide esté en otro canal", async () => {
         const G = nuevoG();
         const conexion = { subscribe: jest.fn(() => ({ unsubscribe: jest.fn() })), destroy: jest.fn() };
         const ent = crearEntorno(G, { presencia: { canalId: "voz-otra", canalNombre: "Sala otra", conexion } });
@@ -221,7 +221,7 @@ describe("Decir en la cola de lecturas (#964)", () => {
         avanzar(ent.mezclas[0], 1);
         await expect(p).resolves.toMatchObject({
             ok: false,
-            motivo: "Entra en un canal de voz, o pide al bot que se quede con /conectar.",
+            motivo: "Entra en un canal de voz, o pide al bot que se quede con /voz.",
         });
         expect(ent.deps.sintetizar).toHaveBeenCalledTimes(1);
         await esperar();

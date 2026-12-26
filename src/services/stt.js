@@ -186,10 +186,10 @@ async function listenAndTranscribe(client, guildId, channelId, invokingUserId, c
     let connection = getVoiceConnection(guildId);
     const guild = await client.guilds.fetch(guildId);
     const channel = await guild.channels.fetch(channelId);
-    // Si /conectar me ha puesto en otro canal, no escucho ahí: el audio llega del canal de la conexión, no del mío (#499).
+    // Si /voz me ha puesto en otro canal, no escucho ahí: el audio llega del canal de la conexión, no del mío (#499).
     const presente = presencia.actual(guildId);
     if (presente && presente.canalId !== channelId) {
-        log.warn(`No escucho en ${channel.name}: estoy en ${presente.canalNombre} por /conectar`);
+        log.warn(`No escucho en ${channel.name}: estoy en ${presente.canalNombre} por /voz`);
         return;
     }
 

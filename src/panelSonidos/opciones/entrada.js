@@ -17,7 +17,7 @@ const IDS = {
 
 const TEXTOS = {
     titulo: "🚪 **Tu sonido de entrada**",
-    ayuda: "Suena cuando entras al canal de voz en el que ya está el bot (con /conectar o de guardia).",
+    ayuda: "Suena cuando entras al canal de voz en el que ya está el bot (con /voz o de guardia).",
     vacio: "Todavía no hay sonidos para elegir.",
 };
 

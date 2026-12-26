@@ -25,7 +25,7 @@ Casi todo está en estos **paneles** con pestañas y botones, enlazados entre s�
 | `/duende` | 💬 Hablar · 🧠 Recuerdos · 🎭 Personalidad (las personalidades y los recuerdos de otros, solo admins) |
 | `/plex` | 🎬 Sesión de cine · 🎯 Para ti (recomendaciones) · 🎞️ Wrapped (tu resumen, privado) · 🏅 Mi Plex |
 | `/sonidos` | 🔊 El panel de sonidos del servidor en Components V2: 20 por página, categorías, MyInstants y ⚙️ Opciones (Mi entrada, Favoritos, Escuchar, Decir, YouTube y Proponer archivo); pulsa uno y el bot lo toca |
-| `/conectar` | 🔌 El bot entra a un canal de voz 30 minutos, para que `/sonidos` no entre y salga cada vez |
+| `/voz` | 🎙️ Panel de voz: dónde está el bot y hasta cuándo, 🔌 Entrar, 📍 Elegir canal y duración, +30 min, +2 h, Salir, ✍️ Decir, 📋 Cola y 🎵 Sonidos |
 | `/paneladmin` 🔒 | Banco, niveles, configuración, apuestas, catálogo, sistema, Plex, Seerr y auditoría |
 
 `/ayuda` explica cada parte y tiene botones que abren estos paneles. El dinero está en **efectivo** (con lo que se
@@ -76,7 +76,7 @@ el-duende/
 │   │   └── mensajes/         Construye los mensajes de esos envíos (puros)
 │   ├── commands/           Un fichero por slash command, agrupados por tema
 │   │   ├── duende/           /duende /imagen /imagenes /resumen /bola8 /javier
-│   │   ├── voz/              /voz /escuchar /conversación /sonidos /conectar
+│   │   ├── voz/              /voz /escuchar /conversación /sonidos
 │   │   ├── juegos/           /juegos (casino, apuestas, retos, mis jugadas y stats, en pestañas)
 │   │   ├── economia/         /tienda (catálogo, inventario y compras) /cripto /robar /trabajar
 │   │   ├── plex/             /plex (sesiones de cine, recomendaciones, Wrapped y perfil de Plex)

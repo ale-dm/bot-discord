@@ -163,7 +163,7 @@ nunca permiten mirar datos de otro (el usuario sale del contexto de Discord, no 
 | Seerr | Buscar contenido · **pedir** película/serie (también "en nombre de" otra persona) · ver peticiones recientes | Solo en canales permitidos para Seerr |
 | 🧙 Economía | **Proponer** un reto a piedra, papel o tijera, una apuesta a un partido o un préstamo a quien le habla (ver [El Duende en la economía](#-el-duende-en-la-economía-f-du-03)) | En el chat de texto (no por voz) |
 | 🔊 Sonidos | **Poner** un sonido del panel (`/sonidos`), p. ej. «pon Escayola»: nombre aproximado (mayúsculas, tildes y erratas leves), coincidencia exacta gana, con varios parecidos pregunta cuál y si no hay ninguno lo dice. Solo sonidos que quien habla puede usar; mismos roles, silencio, presencia/guardia, contador, historial y XP que el botón del panel | En el chat y por voz (`/escuchar`); en `/conversación` usa a quien habla en cada turno (en tertulia no sabe quién habla) y respeta la regla del panel si la llamada ocupa la voz |
-| 🔌 Voz | **Entrar** al canal de voz de quien habla («ven al canal») y **salir** («vete» del canal): mismas reglas que `/conectar` y su botón «Que venga el bot» (30 min con aviso de salida, ACL/roles, mantenimiento, permisos, canal lleno); nunca toca una guardia ni una conversación, sonido o `/voz` en marcha, y un «vete» en broma no dispara nada | En el chat y por voz (`/escuchar`); en `/conversación` no toca la llamada en directo (para colgar está `colgar_llamada`) |
+| 🔌 Voz | **Entrar** al canal de voz de quien habla («ven al canal») y **salir** («vete» del canal): mismas reglas que el panel `/voz` y su botón «Que venga el bot» (30 min con aviso de salida, ACL/roles de `voz`, mantenimiento, permisos, canal lleno); nunca toca una guardia ni una conversación, sonido o `/voz` en marcha, y un «vete» en broma no dispara nada | En el chat y por voz (`/escuchar`); en `/conversación` no toca la llamada en directo (para colgar está `colgar_llamada`) |
 
 - Pedir contenido en Seerr está limitado a 5 peticiones diarias por persona (`seerr.daily_request_limit`), más los pedidos
   extra de la ventaja de nivel (hasta +3), y solo con un resultado de una búsqueda reciente en ese canal (el modelo no puede
@@ -200,9 +200,10 @@ Conectar o Hablar, lo dice en el panel.
   privada: `poner` sin canal usa el de quien lo pide (si no está en ninguno, se lo dice y no entra) y `quitar` deja la
   guardia y sale del canal. El botón de `/duende` se mantiene.
 
-- Usa la misma conexión que `/conectar`, así que `/sonidos`, `/voz` y el Duende por voz suenan ahí. Si había una presencia
-  de `/conectar`, la guardia la sustituye.
-- Mientras dura, `/conectar` no la sustituye, ni la renueva, ni la cierra: avisa de que el bot está de guardia. `/conversación`
+- Usa la misma conexión que la estancia de `/voz`, así que `/sonidos`, `/voz` y el Duende por voz suenan ahí. Si había una
+  presencia de `/voz`, la guardia la sustituye.
+- Mientras dura, las acciones del panel `/voz` no la sustituyen, ni la renuevan, ni la cierran: avisan de que el bot está de
+  guardia. `/conversación`
   no empieza («estoy de guardia y ahora mismo no puedo hablar») y la guardia sigue.
 - El panel enseña en qué canal está, quién la puso y desde cuándo. **🚪 Dejar la guardia** se sale en el momento. Solo
   quien la puso y los admins pueden dejarla o moverla a otro canal (pulsando 🛡️ Guardia desde el canal nuevo); el resto ve
@@ -236,7 +237,7 @@ Migración 035: `duende_recuerdos_propuestos`. Tests: `tests/recuerdosAuto.test.
 | `/imagen descripcion* [imagen1..5] [estilo]` | Genera una imagen con IA (Gemini), o edita/combina hasta 5 imágenes adjuntas. Estilos: realista, óleo, lápiz, anime, pixel art, cyberpunk, fantasía épica, caricatura. Reintenta si la API está saturada; timeout de 2 min; cooldown de 45 s por usuario y 10 imágenes al día por persona (`IMAGE_GEN_DAILY_LIMIT`) y 15 en total (`IMAGE_GEN_DAILY_LIMIT_GLOBAL`). Trae un botón 🔁 Otra versión (15 min, solo quien la pidió) y cada imagen se apunta en el historial. |
 | `/imagenes` | Tus últimas 10 imágenes generadas con `/imagen` (a un admin, las del servidor), con el enlace al mensaje. Privado |
 | `/resumen [mensajes]` | El Duende resume lo hablado en el canal (1 a 200 mensajes, 50 por defecto), con el tono de la personalidad, sin menciones ni enlaces. Privado y cuenta para tu cuota de respuestas |
-| `/voz` | Panel público de voz en el canal, en Components V2: **✍️ Decir** abre un formulario con el texto (hasta 500 caracteres) y la voz (las de Edge: Álvaro, Elvira, Ximena, Jorge, Dalia, Andrew y Ava; sin elegir, la voz global del servidor con su velocidad, tono y volumen, ver «🔊 Cómo suena» en El Duende); la lectura entra en la cola compartida con 🗣️ Decir y suena mezclada con los sonidos (Edge TTS gratis; Gemini TTS solo si Edge falla). **📋 Cola** enseña en privado las lecturas en espera (autor y principio de cada texto) con **⏭️ Saltar** en cada una (solo quien la pidió o un admin, comprobado al pulsar). **🎵 Sonidos** publica el panel de `/sonidos`, que sigue aparte y respeta también el permiso de ese comando (si no se permite, avisa en privado sin publicarlo). Hay **un panel por canal** (el nuevo sustituye y borra el anterior, registrado en `panel_voz`) y todo el panel usa el permiso de comando `voz`; cada acción suma en el uso de comandos. Las lecturas siguen las reglas de los sonidos: una sola cola por servidor, de una en una y mezcladas con los sonidos por la misma conexión y reproductor, respetan horario de silencio, volumen general y conexión de `/conectar`, no las corta ⏹️ Parar de `/sonidos` y no cortan una `/conversación`; un fallo de voz o conexión avisa solo a quien la pidió. |
+| `/voz` | Panel público de voz en el canal, en Components V2: enseña dónde está el bot y hasta cuándo (o que está de guardia o no está en ningún canal) y permite **🔌 Entrar** (al canal de quien pulsa, 30 minutos), **📍 Elegir** (formulario con canal de voz y duración: 15, 30, 60, 120 o 240 minutos; 4 horas desde el nivel 12), **+30 min**, **+2 h** (se suman a lo que quede) y **🔌 Salir**, con respuestas privadas; los botones `conectar_*` de mensajes antiguos y el aviso de salida con **+2 h** siguen funcionando. **✍️ Decir** abre un formulario con el texto (hasta 500 caracteres) y la voz (las de Edge: Álvaro, Elvira, Ximena, Jorge, Dalia, Andrew y Ava; sin elegir, la voz global del servidor con su velocidad, tono y volumen, ver «🔊 Cómo suena» en El Duende); la lectura entra en la cola compartida con 🗣️ Decir y suena mezclada con los sonidos (Edge TTS gratis; Gemini TTS solo si Edge falla). **📋 Cola** enseña en privado las lecturas en espera (autor y principio de cada texto) con **⏭️ Saltar** en cada una (solo quien la pidió o un admin, comprobado al pulsar). **🎵 Sonidos** publica el panel de `/sonidos`, que sigue aparte y respeta también el permiso de ese comando (si no se permite, avisa en privado sin publicarlo). Hay **un panel por canal** (el nuevo sustituye y borra el anterior, registrado en `panel_voz`), se repinta solo al cambiar la presencia y al arrancar, y todo el panel usa el permiso de comando `voz`; cada acción suma en el uso de comandos. Las lecturas siguen las reglas de los sonidos: una sola cola por servidor, de una en una y mezcladas con los sonidos por la misma conexión y reproductor, respetan horario de silencio, volumen general y conexión de `/voz`, no las corta ⏹️ Parar de `/sonidos` y no cortan una `/conversación`; un fallo de voz o conexión avisa solo a quien la pidió. |
 | `/escuchar [usuario]` | El bot escucha a un usuario en el canal de voz, transcribe lo que dice (Vosk, local) y le responde **por voz** como el Duende, encadenando turnos mientras la conversación siga activa. |
 | `/conversación [modo] [con] [tertulia]` | Conversación de voz **en directo** con el Duende (Gemini Live API): audio bidireccional real, sin esperar a que termines de hablar. Por defecto le puede hablar **cualquiera del canal** — por turnos (uno habla y acaba, luego otro), y antes de cada turno sabe quién es quien habla —, pero con mucha gente eso se puede volver un caos: `con @persona` hace que solo escuche a esa persona, como antes. Por defecto (`modo: mención`) solo contesta si dices "Duende" al hablar; `modo: siempre` hace que conteste a todo. Dile que cuelgue, o vuelve a usar `/conversación`, para terminarla; se corta sola tras unos minutos sin que nadie hable o a los 30 min de duración. Conoce el perfil de quien le habla y puede consultar el de cualquier otra persona (lo mismo que sabe el Duende por texto). Al terminar, publica en el canal de texto un resumen de lo hablado. Funcionalidad aparte de `/escuchar`, que sigue igual. **`tertulia: sí`** (#16) cambia el modo: escucha a **todo el canal a la vez**, sin turnos (las voces se mezclan en un solo flujo, y el Duende contesta al grupo, sin saber quién dice cada cosa). No se combina con `con`. Es opt-in y sin probar con voz real todavía. |
 | `/bola8 pregunta*` | Respuesta al azar de la bola 8 mágica. |
@@ -1280,10 +1281,10 @@ Migración 033: `cine_sesiones` y `cine_asistentes`. Tests: `tests/sesionCine.te
 pestaña de `/perfil`), 📡 **Ahora** (qué se está viendo, en privado), 🗓️ **Estrenos** (los de la semana según Seerr, con 📥), 🏆 **Campeones** (las últimas 10 semanas del ranking semanal y las victorias de cada uno) y 📥 **Mis pedidos** (tus peticiones pendientes de Seerr, que puedes cancelar). Si un admin rechaza una petición tuya, te avisa el bot. El panel te dice si tu cuenta de Plex está vinculada. Es privado: solo lo ves tú (las sesiones de
 cine sí se publican en el canal, para que la gente se apunte).
 
-### 🔊 /sonidos y 🔌 /conectar
+### 🔊 /sonidos y 🔌 conectar desde /voz
 
 `/sonidos` muestra un **panel público** de sonidos en Components V2, con un botón por sonido. Quien pulsa uno hace que el bot
-lo toque en un canal de voz: si el bot **ya está en un canal** (con `/conectar`), suena ahí; si no, **entra al canal de quien
+lo toque en un canal de voz: si el bot **ya está en un canal** (desde `/voz`), suena ahí; si no, **entra al canal de quien
 pulsa, lo toca y se sale**. No entra si hay una conversación de voz con el Duende en marcha. **Varios sonidos suenan a la
 vez** (hasta 5; el sexto quita el más antiguo), sin cola ni espera entre pulsaciones, como en el panel de Discord. Pulsar uno
 que ya suena **lo empieza de cero**. De **20 en 20** por página (4 filas de 5), sin tope de sonidos y sin reducir la página
@@ -1310,8 +1311,8 @@ propio del panel.
   **📺 YouTube** y **📁 Proponer archivo**). Con selector de categoría son 33 componentes y 31 sin categorías (34 y 32 si se ve
   🤖 Que venga el bot); **↩️ Volver** regresa al menú y limpia el adjunto que hubiera en el mensaje.
 - **🤖 Que venga el bot** (#653): cuando el menú lo enseña, al pulsarlo el bot entra en tu canal de voz (si estaba en otro por
-  `/conectar`, se mueve) con las mismas reglas y 30 minutos por defecto: permisos `Connect` y `Speak`, canal lleno, ACL/roles y
-  mantenimiento de `/conectar`, aviso de salida al canal de texto con **+2 h** y repintado del menú con el estado nuevo. El
+  la estancia de `/voz`, se mueve) con las mismas reglas y 30 minutos por defecto: permisos `Connect` y `Speak`, canal lleno, ACL/roles y
+  mantenimiento de `/voz`, aviso de salida al canal de texto con **+2 h** y repintado del menú con el estado nuevo. El
   handler lo vuelve a comprobar al pulsar, corta la doble pulsación, no toca una guardia y, si no puede entrar, lo dice sin
   perder la conexión anterior.
 - **🔍 Buscar sonido** (#853) abre un formulario de hasta 40 caracteres y enseña hasta 15 coincidencias en filas de 5 como
@@ -1328,7 +1329,7 @@ propio del panel.
 - **🗣️ Decir** abre una frase de hasta 200 caracteres con la voz que elijas, que entra en la misma cola de lecturas que
   `/voz` y suena mezclada con los sonidos y sale en «Sonando ahora» sin dar XP ni contar como uso; las frases de la misma
   persona se encolan y suenan en orden (ya no se sustituyen). Sigue las reglas de un sonido (también con la presencia de
-  `/conectar` o guardia), respeta el horario de silencio y ⏹️ Parar corta también las frases de Decir. **📺 YouTube** pide
+  `/voz` o guardia), respeta el horario de silencio y ⏹️ Parar corta también las frases de Decir. **📺 YouTube** pide
   enlace, desde, hasta y nombre (como
   mucho 20 s, nivelado); se escucha en privado en una vista previa V2 con el audio adjunto y se puede **▶ soltar en el canal**
   sin guardarlo ni dar XP, guardarlo (admins o ventaja `sin_aprobacion`) o proponerlo. **📁 Proponer archivo** manda un sonido
@@ -1350,7 +1351,7 @@ privado sin cambiarlo. Se guarda por servidor y se conserva al reiniciar el bot.
 memoria y caduca a los 10 minutos; se consume cuando el sonido **empieza a sonar**, así que si falla antes (horario de
 silencio, roles, sin canal u ocupado) se conserva. Lo aplican los lanzamientos de la propia persona (panel, favoritos,
 historial, búsqueda, aleatorio, MyInstants y vista previa de YouTube); no lo aplican ni lo gastan los sonidos automáticos
-(entrada, salida, eventos, `/conectar` con sonido) ni 👂 Escuchar en privado. Los filtros de ffmpeg (con la duración de la
+(entrada, salida, eventos) ni 👂 Escuchar en privado. Los filtros de ffmpeg (con la duración de la
 cámara lenta compensada en el tope) viven en `src/systems/sonidos/fuente.js` sin modificar el archivo guardado.
 
 **🔎 MyInstants** cambia el panel público por la vista de resultados en el mismo mensaje, con borde naranja y título
@@ -1374,7 +1375,7 @@ a roles en `/paneladmin` → 🔊 Sonidos → 🌐 De fuera.
 **🎁 Ventajas por nivel** (se ven en `/perfil` y sus escalones se cambian en `/paneladmin` → Niveles → 🎁 Ventajas):
 respuestas del Duende al día (25 en el 10, 40 en el 20, 60 en el 30); propuestas pendientes (10 en el 10); 60 y 80
 favoritos (15 y 35); guardar sonidos sin aprobación (20); frases de 400 caracteres en «Decir» (25); **4 horas en
-`/conectar`** (12) y **Guardia del Duende** (20); interés del banco +10/+20/+30 % (12, 20 y 30); descuento de tienda del 5
+`/voz`** (12) y **Guardia del Duende** (20); interés del banco +10/+20/+30 % (12, 20 y 30); descuento de tienda del 5
 y 10 % (12 y 25); apuesta máxima del casino +25 y +50 % (16 y 30); 20 y 40 % menos de espera en `/trabajar` (8 y 20); seguro
 antirrobo 25 % más barato (16); 1, 2 o 3 pedidos extra al día en Plex/Seerr (8, 16 y 25); una o dos oportunidades extra en
 sorteos y lotería (20 y 30); convocar sesión de cine (20); hasta 25 recuerdos guardados del Duende y más espacio en el
@@ -1396,43 +1397,43 @@ bot. No corta una lectura de `/voz` ni una conversación. Un
 sonido con 🔒 solo lo pueden usar los roles que le puso el admin. En el **horario de silencio** (o con los sonidos apagados)
 no suena nada y se avisa.
 
-La respuesta de `/conectar` trae **+30 min**, **+2 h** (se suman a lo que quede), **🔌 Salir** y **🔊 Sonidos** (publica el
-panel en el canal). Cinco minutos antes de que caduque la estancia, si hay gente en el canal de voz, el bot avisa en el
-canal donde se pidió `/conectar` con un botón **+2 h**; es un solo aviso por caducidad y no sale en modo guardia ni con el
-canal vacío (#650).
+El panel `/voz` enseña **dónde está el bot y hasta cuándo** (en un canal con hora de Discord, de guardia o que no está en
+ningún canal) y permite moverlo sin salir del panel: **🔌 Entrar** lo lleva al canal de quien pulsa **30 minutos**, **📍
+Elegir** abre un formulario con canal de voz y duración (15, 30, 60 o 120 minutos, y **4 horas desde el nivel 12**, ventaja
+#797), **+30 min** y **+2 h** se suman a lo que quede, y **🔌 Salir** lo saca; las respuestas y avisos llegan en privado. Se
+mantienen las reglas de siempre: permisos `Connect` y `Speak`, canal lleno (salvo `MoveMembers`/Administrator), ACL/roles y
+mantenimiento de `voz`, duración por nivel y una sola conexión por servidor. Si Discord lo echa, se olvida. No se sale a
+mitad de un sonido, una lectura o una conversación con el Duende: espera a que acaben o lo avisa. Si al caducar queda
+**gente** en el canal (los bots no cuentan), el bot se queda y vuelve a mirar cada minuto; sale cuando el canal se queda
+vacío, y también sobrevive a que se borre el canal o lo expulsen (#651). Si el bot está **de guardia** (`/duende` → 🛡️
+Guardia), el panel no la sustituye, ni la renueva, ni la cierra: avisa de que está de guardia.
 
-`/conectar` hace que el bot **entre a un canal de voz y se quede 30 minutos**, para que `/sonidos` suene sin entrar y salir
-cada vez. Elige el canal con la opción *canal* (por defecto, el tuyo). Las duraciones son 15, 30, 60 y 120 minutos, y
-**4 horas desde el nivel 12** (ventaja #797). Sin canal, si ya está conectado, se sale. Si Discord lo echa, se olvida. No se
-sale a mitad de un sonido ni de una conversación con el Duende: espera a que acaben. Si al caducar queda **gente** en el
-canal (los bots no cuentan), el bot se queda y vuelve a mirar cada minuto; sale cuando el canal se queda vacío, y también
-sobrevive a que se borre el canal o lo expulsen (#651). No sustituye a la conexión mientras suena algo. Una sola conexión
-por servidor. Si el bot está **de guardia** (`/duende` → 🛡️ Guardia), `/conectar` no hace nada y lo avisa: ni la
-sustituye, ni la renueva, ni la cierra.
+Cinco minutos antes de que caduque la estancia, si hay gente en el canal de voz, el bot avisa en el canal donde se pidió
+con un botón **+2 h**; es un solo aviso por caducidad y no sale en modo guardia ni con el canal vacío (#650). El aviso y
+los botones `conectar_*` de mensajes antiguos siguen funcionando.
 
 **Los sonidos los sube y los borra un admin en `/paneladmin` → 🔊 Sonidos**: un formulario con el nombre (hasta 32 caracteres,
 único en el servidor) y el archivo (mp3, ogg o wav, hasta 1 MB). Borrar es elegirlo en un menú. **✏️ Editar** permite
 renombrar, cambiar el archivo, el **🔉 volumen** (25 a 200 %), la **🏷️ categoría** y los **👥 roles**. Además: **🌙 Horario**
 (silencio de HH:MM a HH:MM en hora de Madrid, y un interruptor de apagado), **🔔 Eventos** (un sonido para «logro desbloqueado»
 y otro para «apuesta ganada grande», desde 1.000 🪙, con un mínimo de minutos entre dos) y **📊 Más usados**. Los eventos solo
-suenan si el bot está en un canal por `/conectar`.
+suenan si el bot está en un canal por `/voz`.
 
 **🎲 Modo caos** (#754): en `/paneladmin` → 🔊 Sonidos, un botón (solo admin) lo enciende o lo apaga; por defecto está
-apagado y no aparece en `/sonidos` ni en ⚙️ Opciones. Encendido, si el bot ya está en un canal de voz (`/conectar` o
+apagado y no aparece en `/sonidos` ni en ⚙️ Opciones. Encendido, si el bot ya está en un canal de voz (`/voz` o
 guardia) y hay al menos una persona, suelta un sonido al azar cada 5–15 minutos. Nunca entra al canal por esto, elige solo
 sonidos sin roles restringidos, respeta el horario de silencio y los sonidos apagados, no suena encima de otro sonido y no
 cuenta como uso ni gasta efecto, XP o premios. Si el bot sale del canal deja de sonar y vuelve cuando haya presencia otra
 vez sin reactivar el ajuste; los temporizadores se rearman tras un reinicio con la presencia.
 
-`/conectar sonido:<nombre>` toca ese sonido una vez, al entrar.
 
 **🚪 Sonido de entrada** (#636): en `/sonidos` → ⚙️ Opciones → 🚪 Mi entrada, cada uno elige el suyo (o lo quita). Suena un
-segundo después de entrar (o de moverse) al canal en el que **ya está el bot** (`/conectar` o guardia); el bot no entra por
+segundo después de entrar (o de moverse) al canal en el que **ya está el bot** (`/voz` o guardia); el bot no entra por
 esto. Como mucho uno cada 5 minutos por persona, con el horario de silencio, los roles del sonido, y
 sin contar para «Más usados». Migración 102.
 
 **🚪 Sonido de salida** (#854): en `/sonidos` → ⚙️ Opciones → 🚪 Mi salida, cada uno elige el suyo (o lo quita). Suena en el
-canal del bot cuando la persona se va del canal en el que **ya está el bot** (`/conectar` o guardia), también al cambiarse a
+canal del bot cuando la persona se va del canal en el que **ya está el bot** (`/voz` o guardia), también al cambiarse a
 otro canal; el bot no entra por esto y no suena al silenciarse ni ensordecerse. Discord no distingue una salida voluntaria
 de una expulsión o una caída de red en el evento de voz, así que suena en cualquier salida de ese canal. Como mucho uno
 cada 5 minutos por persona, con el horario de silencio, los roles del sonido, y sin contar para «Más usados». Migración
@@ -1621,7 +1622,6 @@ contenedor: `docker exec -it duende-bot npm run plex:check`.
 | `/ayuda` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/bola8` | [IA y multimedia](#3-ia-y-multimedia) |
 | `/calendario` | [Utilidades](#14-utilidades-y-comandos-varios) |
-| `/conectar` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/conversación` | [IA y multimedia](#3-ia-y-multimedia) |
 | `/cripto` | [Cripto](#10-criptomonedas) |
 | `/cumpleaños` | [Utilidades](#14-utilidades-y-comandos-varios) |

@@ -16,7 +16,7 @@ function motivoDe(resultado) {
     if (motivo.includes("generar el audio")) return { ...resultado, motivo: "No pude generar la voz. Vuelve a intentarlo." };
     if (motivo.includes("reproducir el audio")) return { ...resultado, motivo: "No pude reproducirlo. Vuelve a intentarlo." };
     if (motivo.includes("canal de voz para usar"))
-        return { ...resultado, motivo: "Entra en un canal de voz, o pide al bot que se quede con /conectar." };
+        return { ...resultado, motivo: "Entra en un canal de voz, o pide al bot que se quede con /voz." };
     if (motivo.includes("No tengo permisos")) return { ...resultado, motivo: "Me faltan permisos para entrar a ese canal o hablar en él." };
     return { ...resultado, motivo: motivo.replace(/^❌\s*/, "") };
 }

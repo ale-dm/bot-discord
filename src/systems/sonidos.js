@@ -196,7 +196,7 @@ const reservados = new Set(); // sonidos cuyo archivo se está cambiando
 const presencia = require("./presencia");
 const ocupacion = require("./ocupacion");
 
-/** ¿Suena ahora mismo algún sonido en el servidor? (lo mira /conectar para no cortarlo). */
+/** ¿Suena ahora mismo algún sonido en el servidor? (lo mira /voz para no cortarlo). */
 const sonando = (guildId) => reproduccion.haySonidos(guildId);
 ocupacion.registrar("sonidos", sonando, ocupacion.REINTENTO_CORTO_MS);
 
@@ -208,7 +208,7 @@ function silencioDe(id, deps) {
 }
 
 /**
- * Suena un archivo en el canal: horario de silencio (#330), por la presencia de /conectar o entrando al canal de quien lo pide
+ * Suena un archivo en el canal: horario de silencio (#330), por la presencia de /voz o entrando al canal de quien lo pide
  * (`canal`), y con lo que ya esté sonando (#743), salvo con `deps.soloSiLibre`. `sonidoId` identifica la voz: otra con el
  * mismo la sustituye.
  * @returns {Promise<{ ok: boolean, motivo?: string, parado?: boolean }>} se resuelve cuando termina

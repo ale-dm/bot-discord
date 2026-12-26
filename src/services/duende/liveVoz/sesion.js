@@ -43,7 +43,7 @@ function limpiarSesion(sesion) {
     } catch (e) {
         log.debug(`Error cerrando la sesión de Gemini Live: ${e.message}`);
     }
-    // La conexión de /conectar no es de la conversación: no se cierra aquí (#499).
+    // La conexión de /voz no es de la conversación: no se cierra aquí (#499).
     if (!presencia.esDePresencia(sesion.connection?.joinConfig?.guildId, sesion.connection)) {
         try {
             sesion.connection?.destroy();

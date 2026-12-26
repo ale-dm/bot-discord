@@ -46,10 +46,10 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-36](#t-36-probar-la-ia-híbrida-gemini--opencode-de-fondo) | Probar la IA híbrida: Gemini + OpenCode de fondo | 🔴 Alta |
 | [T-37](#t-37-probar-en-discord-el-sonido-de-entrada) | Probar en Discord el sonido de entrada | 🟡 Media |
 | [T-39](#t-39-probar-en-discord-los-sonidos-a-la-vez) | Probar en Discord los sonidos a la vez | 🟡 Media |
-| [T-44](#t-44-probar-en-discord-los-botones-de-conectar) | Probar en Discord los botones de /conectar | 🟡 Media |
+| [T-44](#t-44-probar-en-discord-los-botones-de-conectar) | Probar en Discord los botones de conectar del panel /voz | 🟡 Media |
 | [T-45](#t-45-probar-en-discord-la-xp-por-sonidos) | Probar en Discord la XP por sonidos | 🟡 Media |
 | [T-46](#t-46-probar-en-discord-el-color-de-nombre--en-perfil) | Probar en Discord el color de nombre (🎨 en /perfil) | 🟡 Media |
-| [T-47](#t-47-probar-en-discord-conectar-aviso-gente-y-ventajas-650-651-797) | Probar en Discord /conectar: aviso, gente y ventajas (#650, #651, #797) | 🟡 Media |
+| [T-47](#t-47-probar-en-discord-conectar-aviso-gente-y-ventajas-650-651-797) | Probar en Discord conectar desde /voz: aviso, gente y ventajas (#650, #651, #797) | 🟡 Media |
 | [T-48](#t-48-probar-en-discord-las-ventajas-por-nivel-y-el-panel-admin) | Probar en Discord las ventajas por nivel y el panel admin | 🟡 Media |
 | [T-49](#t-49-probar-en-discord-escuchar-en-privado-757) | Probar en Discord escuchar en privado (#757) | 🟡 Media |
 | [T-56](#t-56-probar-en-discord-el-volumen-general-guardado-857) | Probar en Discord el volumen general guardado (#857) | 🟡 Media |
@@ -92,6 +92,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-93](#t-93-probar-en-discord-tts-en-una-cola-mezclada-con-los-sonidos-963) | Probar en Discord `/voz` en una cola mezclada con los sonidos (#963) | 🟡 Media |
 | [T-94](#t-94-probar-en-discord-decir-en-la-cola-de-lecturas-964) | Probar en Discord 🗣️ Decir en la cola de lecturas (#964) | 🟡 Media |
 | [T-95](#t-95-probar-en-discord-el-panel-voz-965) | Probar en Discord el panel `/voz` (#965) | 🟡 Media |
+| [T-96](#t-96-probar-en-discord-conectar-desde-el-panel-voz-969) | Probar en Discord conectar desde el panel `/voz` (#969) | 🟡 Media |
 
 ---
 
@@ -559,8 +560,7 @@ Lo que cambia en cada fase, para probarlo a mano antes de cerrar sus issues. Ord
 - [x] Pulsar un sonido con otro sonando: «en cola, puesto N»; suenan en orden y, con 5 esperando, el sexto se rechaza.
 - [x] `/paneladmin` → 🔊 Sonidos → ✏️ Editar: 🔉 volumen (un sonido a 200 % suena más fuerte), 🏷️ categoría y 👥 roles (el botón sale con 🔒 y quien no tiene el rol recibe el aviso).
 - [x] 🌙 Horario: con un tramo que incluya la hora actual no suena nada y avisa; con 📴 apagado también. Fuera del tramo vuelve a sonar.
-- [x] 🔔 Eventos: con `/conectar` puesto, desbloquear un logro hace sonar su sonido; una segunda vez dentro del intervalo, no.
-- [x] `/conectar sonido:` autocompleta los nombres y lo toca una vez al entrar.
+- [x] 🔔 Eventos: con `/voz` conectado, desbloquear un logro hace sonar su sonido; una segunda vez dentro del intervalo, no.
 - [x] 📊 Más usados (en `/sonidos` y en el panel admin) lista los sonidos por veces sonadas.
 
 **Fase 3: juego responsable, blackjack, tragaperras y revancha (#318, #319, #333, #337, #343, #354)**
@@ -699,7 +699,7 @@ Issue #553. Con un canal de voz de pruebas y dos cuentas (una sin permisos de ad
 - [ ] Desde un canal de voz, `/duende` → 🛡️ Guardia: el bot entra a tu canal y el panel enseña «De guardia» con el canal, quién la puso y desde cuándo.
 - [ ] Sin estar en voz, pulsar 🛡️ Guardia: se abre el formulario con solo canales de voz; cerrarlo sin elegir no conecta; elegir uno conecta ahí.
 - [ ] En un canal sin permiso de Hablar para el bot: el panel avisa de que faltan permisos y no entra.
-- [ ] Con la guardia puesta, `/sonidos` y `/voz` suenan en ese canal; `/conectar` (con y sin canal o minutos) avisa de que está de guardia y no la toca; `/conversación` responde que está de guardia y la guardia sigue.
+- [ ] Con la guardia puesta, `/sonidos` y `/voz` suenan en ese canal; el panel `/voz` (Entrar, Elegir, +30/+2 h y Salir) avisa de que está de guardia y no la toca; `/conversación` responde que está de guardia y la guardia sigue.
 - [ ] Con la otra cuenta, `/duende`: los botones 🛡️ Guardia y 🚪 Dejar la guardia salen deshabilitados.
 - [ ] Esperar más de 2 horas: el bot sigue en el canal.
 - [ ] Reiniciar el contenedor: el bot vuelve al mismo canal (y en el log, `Guardias al arrancar: 1 recuperadas`).
@@ -993,7 +993,7 @@ actualizar el `.env` de Portainer.
 ## T-37 Probar en Discord el sonido de entrada
 
 - [ ] `/sonidos` → ⚙️ Opciones → 🚪 Mi entrada: elegir uno y quitarlo.
-- [ ] Con `/conectar` en un canal, entrar en él: suena tu sonido. Silenciarte no lo repite.
+- [ ] Con `/voz` conectado en un canal, entrar en él: suena tu sonido. Silenciarte no lo repite.
 - [ ] Salir y volver a entrar enseguida: no suena (5 minutos).
 - [ ] Entrar a otro canal distinto del bot: no suena.
 
@@ -1003,11 +1003,11 @@ actualizar el `.env` de Portainer.
 - [ ] Pulsar seis largos: suenan como mucho cinco.
 - [ ] ⏹️ Parar los corta todos.
 - [ ] Pulsar uno largo que ya suena: vuelve a empezar y no se oye dos veces.
-- [ ] Sin `/conectar`, el bot sale del canal poco después de acabar el último.
+- [ ] Sin `/voz` conectado, el bot sale del canal poco después de acabar el último.
 
-## T-44 Probar en Discord los botones de /conectar
+## T-44 Probar en Discord los botones de conectar del panel /voz
 
-- [ ] La respuesta trae +30 min, +2 h, Salir y 🔊 Sonidos.
+- [ ] En un panel `/voz` publicado antes de #969 o en un mensaje antiguo con `conectar_*`, +30 min, +2 h y Salir siguen respondiendo y respetan el permiso `voz`.
 - [ ] +30 min alarga sobre lo que quedaba; Salir saca al bot; con guardia no cambian nada.
 - [ ] 🔊 Sonidos publica el panel y quita el anterior del canal.
 
@@ -1023,14 +1023,14 @@ actualizar el `.env` de Portainer.
 - [ ] Sin el nivel 50 dice desde cuál se desbloquea.
 - [ ] Con el nivel, el nombre cambia de color; elegir otro quita el anterior y «Quitar mi color» lo retira.
 
-## T-47 Probar en Discord /conectar: aviso, gente y ventajas (#650, #651, #797)
+## T-47 Probar en Discord conectar desde /voz: aviso, gente y ventajas (#650, #651, #797)
 
-- [ ] Con el bot en un canal, 5 minutos antes de caducar avisa en el canal donde se pidió `/conectar` con el botón **+2 h**; el botón alarga la estancia y no se repite el mismo aviso.
+- [ ] Con el bot en un canal (pedido desde el panel `/voz`), 5 minutos antes de caducar avisa en el canal donde se pidió con el botón **+2 h**; el botón alarga la estancia y no se repite el mismo aviso.
 - [ ] Con el canal vacío no avisa y sale al caducar.
 - [ ] Con una persona en el canal al caducar, el bot no sale; sale solo cuando el canal se queda vacío.
 - [ ] Con solo bots en el canal, sale al caducar.
 - [ ] En modo guardia no avisa ni caduca.
-- [ ] Sin el nivel 12, `/conectar minutos:240` dice que es una ventaja desde el nivel 12; con el nivel 12, conecta 4 horas.
+- [ ] Sin el nivel 12, 📍 Elegir → 4 horas dice que es una ventaja desde el nivel 12; con el nivel 12, conecta 4 horas.
 - [ ] Sin el nivel 20, `/duende` → 🛡️ Guardia dice que es una ventaja del nivel 20; con el nivel 20, funciona y una guardia ya existente se puede dejar.
 
 ## T-48 Probar en Discord las ventajas por nivel y el panel admin
@@ -1155,7 +1155,7 @@ actualizar el `.env` de Portainer.
 ## T-61 Probar en Discord /sonidos como panel nuevo y los paneles anteriores (#891)
 
 - [ ] Un miembro no administrador ve y ejecuta `/sonidos`; responde el panel nuevo V2 (sin errores de componentes) y no queda otro comando de sonidos.
-- [ ] El botón «🔊 Sonidos» de `/conectar` (también el de un mensaje de `/conectar` viejo) publica el panel nuevo en ese canal.
+- [ ] El botón «🔊 Sonidos» del panel `/voz` (también el de un mensaje viejo) publica el panel nuevo en ese canal.
 - [ ] Un botón de un panel anterior (`sonido_fila`, `sonido_menu`, `sonido_pagina_…`, `sonido_vol_…`, etc.) o un modal
       `sonido_modal_*` responde en privado «Este panel es antiguo. Abre /sonidos de nuevo.» y nunca «la interacción ha fallado».
 - [ ] `sonido_play_<id>` de un panel anterior suena con las reglas del panel nuevo (roles, silencio, mezcla y XP); si el
@@ -1280,7 +1280,7 @@ actualizar el `.env` de Portainer.
       `MemorySwap: 1073741824` (sin swap), y el bot arranca normal.
 - [ ] En `/sonidos`, pulsar un sonido con el bot sin estar en ese canal (entra él): en `docker logs` / `logs/app-log.txt`
       sale `Sonido pulsado: N ms hasta el primer audio (entró al canal)`, sin nombres de personas.
-- [ ] Pulsar otro con el bot ya conectado (en el mismo canal o con `/conectar`): sale
+- [ ] Pulsar otro con el bot ya conectado (en el mismo canal o con `/voz`): sale
       `Sonido pulsado: N ms hasta el primer audio (ya estaba conectado)`.
 - [ ] Lo mismo al pulsar un sonido en 🔎 MyInstants, en ⚙️ Opciones → ⭐ Favoritos o en ▶ Probar del panel admin.
 
@@ -1325,7 +1325,7 @@ Issue #933. Con un canal de voz de pruebas y dos cuentas (una con nivel 20 y otr
 - [ ] En `/sonidos` → ⚙️ Opciones aparece **🚪 Mi salida** y abre en el mismo mensaje privado V2 azul el sonido actual (o
       «ninguno»), el selector paginado de los sonidos usables por roles y **Quitar**; elegir uno lo guarda y quitarlo lo
       borra.
-- [ ] Con el bot en un canal (por `/conectar` o guardia) y un sonido de salida elegido, al salir del canal suena en ese
+- [ ] Con el bot en un canal (por `/voz` o guardia) y un sonido de salida elegido, al salir del canal suena en ese
       canal; al cambiarse a otro canal suena también en el que se deja. No suena si el bot no está en el canal que se deja,
       ni al silenciarse o ensordecerse, ni entra el bot en ningún canal por ello.
 - [ ] Respeta el horario de silencio y los roles del sonido; dos salidas seguidas de la misma persona no repiten el sonido
@@ -1358,7 +1358,7 @@ Issue #933. Con un canal de voz de pruebas y dos cuentas (una con nivel 20 y otr
 - [ ] Si el lanzamiento falla antes de sonar (silencio, rol que falta, sin canal de voz u otro sonido sonando con el bot
       ocupado), el efecto sigue activo para el siguiente intento; caduca a los 10 minutos.
 - [ ] El efecto de una persona no afecta a los sonidos de otra; los sonidos automáticos (entrada, salida, eventos y
-      `/conectar` con sonido) ni 👂 Escuchar en privado lo gastan ni lo aplican.
+      `/voz` con sonido) ni 👂 Escuchar en privado lo gastan ni lo aplican.
 - [ ] Relanzar el mismo sonido desde ⭐ Favoritos, 🕘 Historial, 🔍 Buscar o MyInstants aplica el efecto igual que el panel;
       el aspecto y los límites de Components V2 siguen bien en móvil y escritorio.
 
@@ -1366,14 +1366,14 @@ Issue #933. Con un canal de voz de pruebas y dos cuentas (una con nivel 20 y otr
 
 - [ ] En `/paneladmin` → 🔊 Sonidos aparece **🎲 Caos: desactivado** y la línea del modo caos; al pulsarlo queda activado, lo
       dice en el panel y la auditoría apunta `sonidos.caos`. No hay botón de modo caos en `/sonidos` ni en ⚙️ Opciones.
-- [ ] Con el modo caos apagado, el bot en un canal por `/conectar` (o guardia) con gente no suena solo aunque pasen 15
+- [ ] Con el modo caos apagado, el bot en un canal por `/voz` (o guardia) con gente no suena solo aunque pasen 15
       minutos. Encendido, con alguien en el canal, suena un sonido al azar entre 5 y 15 minutos; con el canal vacío o solo
       bots no suena y al entrar alguien vuelve a programarse.
 - [ ] Con solo sonidos con roles restringidos no suena; con el horario de silencio o los sonidos apagados tampoco. Uno que
       suena no se superpone a otro que ya esté sonando, no suma en «Más usados» ni en el historial, no da XP ni premios y no
       gasta el 🎚️ efecto de nadie.
-- [ ] Si el bot sale del canal (caduca `/conectar` o se quita la guardia), deja de sonar y vuelve a sonar cuando se le pone
-      otra presencia con gente sin reactivar el ajuste. Al renovar `/conectar` o mover el bot de canal no se duplica el
+- [ ] Si el bot sale del canal (caduca `/voz` o se quita la guardia), deja de sonar y vuelve a sonar cuando se le pone
+      otra presencia con gente sin reactivar el ajuste. Al renovar `/voz` o mover el bot de canal no se duplica el
       sonido. Tras reiniciar el bot con la guardia puesta, el ajuste sigue y vuelve a sonar.
 
 ## T-81 Probar en Discord 🤖 Que venga el bot en ⚙️ Opciones (#653)
@@ -1382,8 +1382,8 @@ Issue #933. Con un canal de voz de pruebas y dos cuentas (una con nivel 20 y otr
       tu canal, ni con una guardia activa. Estando en otro canal de voz (o con el bot desconectado) aparece en la sección
       «Sonido» y el menú suma un componente (34 con categorías y 32 sin ellas).
 - [ ] Al pulsarlo, el bot entra en tu canal y el menú se repinta con «Canal: **tu canal**» y sin el botón. Si estaba en otro
-      canal por `/conectar`, se mueve al tuyo. Pulsarlo dos veces seguidas no crea dos conexiones y avisa mientras entra.
-- [ ] Con la guardia activa no la mueve y avisa. Con `/conectar` vetado para tu rol o con el modo mantenimiento para no
+      canal por `/voz`, se mueve al tuyo. Pulsarlo dos veces seguidas no crea dos conexiones y avisa mientras entra.
+- [ ] Con la guardia activa no la mueve y avisa. Con `/voz` vetado para tu rol o con el modo mantenimiento para no
       admins, avisa y no entra. Si faltan permisos `Connect`/`Speak` o el canal está lleno, lo dice y la conexión anterior
       sigue en pie.
 - [ ] Cinco minutos antes de caducar avisa en el canal de texto donde se pulsó (o donde está el panel) con el botón **+2 h**;
@@ -1422,8 +1422,8 @@ Issue #933. Con un canal de voz de pruebas y dos cuentas (una con nivel 20 y otr
       lo dice y no reproduce nada.
 - [ ] Con un sonido restringido a un rol que no tienes: lo dice y no suena; las sugerencias y opciones que da solo
       incluyen sonidos que puedes usar. Con el servidor en horario de silencio o con los sonidos apagados: avisa y no
-      suena. Sin estar en un canal de voz (y sin `/conectar` ni guardia): te dice que entres.
-- [ ] Con el bot en un canal por `/conectar` o guardia: no se mueve a tu canal aunque tú estés en otro, y suena
+      suena. Sin estar en un canal de voz (y sin `/voz` ni guardia): te dice que entres.
+- [ ] Con el bot en un canal por `/voz` o guardia: no se mueve a tu canal aunque tú estés en otro, y suena
       donde está él, como el botón del panel; si ya hay otra conversación de voz, lo dice sin cortarla.
 - [ ] Comprobar «Sonando ahora»/historial (con quién y cuándo), la reproducción en el panel/admin y la XP como si
       hubiera sido pulsado en el panel; con un efecto activo se aplica al sonido pedido. Por `/escuchar`, decir
@@ -1436,16 +1436,16 @@ Issue #933. Con un canal de voz de pruebas y dos cuentas (una con nivel 20 y otr
 - [ ] En un canal de texto del Duende, estando en un canal de voz, escribir «duende, ven al canal»: entra a tu canal y
       contesta; repetir dos veces seguidas (la segunda no vuelve a entrar ni falla). Sin estar en ningún canal de voz: te
       dice que entres en uno y no se mueve.
-- [ ] Con `/conectar` deshabilitado o restringido a otro rol/canal: el Duende lo dice y no entra; con el modo mantenimiento
+- [ ] Con `/voz` deshabilitado o restringido a otro rol/canal: el Duende lo dice y no entra; con el modo mantenimiento
       activo pasa lo mismo. Con el bot ya conectado en tu mismo canal dice que ya está y no reconecta.
 - [ ] Con una guardia activa: «ven al canal» avisa de que está de guardia y no la mueve; «vete» tampoco la quita y explica
       que solo quien la puso o un admin puede quitarla.
-- [ ] Estando el bot en un canal por `/conectar`, decir «duende, vete» desde el chat lo saca y contesta; decirlo otra vez
+- [ ] Estando el bot en un canal por `/voz`, decir «duende, vete» desde el chat lo saca y contesta; decirlo otra vez
       avisa de que no está en ningún canal. Decir «vete a paseo» en broma no lo desconecta.
-- [ ] Con el bot en un canal por `/conectar`, reproducir un sonido y decir «vete»: avisa de que hay un sonido en marcha y no
+- [ ] Con el bot en un canal por `/voz`, reproducir un sonido y decir «vete»: avisa de que hay un sonido en marcha y no
       lo corta. Con una conversación en directo o `/voz` en marcha, tampoco la corta.
 - [ ] Por `/escuchar`, decir «duende, vete» cierra la escucha sin errores ni volver a escuchar; si el bot estaba solo
-      escuchando (sin `/conectar`), sale del canal y la despedida llega por texto. Por `/conversación`, «vete» no saca al
+      escuchando (sin `/voz`), sale del canal y la despedida llega por texto. Por `/conversación`, «vete» no saca al
       bot de la llamada en directo (dice que use `colgar_llamada` o `/conversación`).
 - [ ] Responder citando un mensaje que diga «ven al canal» o «vete» y pedir otra cosa: no conecta ni desconecta por la cita.
 - [ ] En las respuestas del Duende que digan un canal o un rol no salen menciones `<@`/`<@&` (no notifican).
@@ -1555,7 +1555,7 @@ Issue #933. Con un canal de voz de pruebas y dos cuentas (una con nivel 20 y otr
       el aviso y lo que ya estaba en cola sigue sonando.
 - [ ] Pulsar ⏹️ Parar en `/sonidos` con un sonido y una lectura de `/voz` sonando: se para el sonido, la lectura sigue y
       las lecturas pendientes de la cola también.
-- [ ] Con `/conectar`, la salida automática y «vete» del Duende esperan también mientras hay lecturas pendientes entre
+- [ ] Con `/voz`, la salida automática y «vete» del Duende esperan también mientras hay lecturas pendientes entre
       frases; con la cola vacía, salen con normalidad.
 
 ## T-94 Probar en Discord 🗣️ Decir en la cola de lecturas (#964)
@@ -1586,4 +1586,14 @@ Issue #933. Con un canal de voz de pruebas y dos cuentas (una con nivel 20 y otr
       Pulsar ⏭️ Saltar dos veces seguidas no salta dos lecturas.
 - [ ] **🎵 Sonidos** publica el panel de `/sonidos` en el canal (que sigue teniendo su propio panel y ⏹️ Parar). ⏹️ Parar
       de `/sonidos` con una lectura de `/voz` sonando no la corta.
-- [ ] `/ayuda` describe `/voz` y ninguno de los textos del bot manda ya a `/tts`.
+- [ ] `/ayuda` describe `/voz` y ninguno de los textos del bot manda ya a `/tts` ni a `/conectar`.
+
+## T-96 Probar en Discord conectar desde el panel `/voz` (#969)
+
+- [ ] `/voz` enseña «no estoy en ningún canal» o el canal y la hora de Discord hasta la que se queda (o «de guardia en…»). 🔌 Entrar en el canal de quien pulsa lo mete 30 minutos con una pulsación y la respuesta llega en privado; sin estar en un canal de voz avisa en privado; con canal lleno o sin permisos, también.
+- [ ] 📍 Elegir abre el formulario con canal de voz y duración (15, 30, 60, 120 y 240; la de 4 horas con candado si no se tiene el nivel 12) y conecta al canal y duración elegidos.
+- [ ] +30 min y +2 h se suman a lo que quede; sin estar conectado avisan en privado sin error. 🔌 Salir saca al bot; pulsar dos veces seguidas Entrar o Salir no da error. Otra persona puede pulsar en el mismo panel y el bot va a su canal.
+- [ ] Con una lectura de `/voz`, un sonido o una `/conversación` en marcha, Salir o cambiar de canal no los corta. Con la guardia activa, el panel no la cambia ni la cierra: avisa de que está de guardia.
+- [ ] El panel público se repinta al conectar, alargar, salir o caducar la estancia, venga de donde venga, y al reiniciar el bot no se queda con un estado viejo; si el mensaje del panel se borra, deja de intentarse.
+- [ ] El aviso de salida con **+2 h** sigue llegando al canal donde se pidió y los botones `conectar_*` antiguos siguen funcionando con el permiso `voz`. Cada acción del panel suma en el uso de `/voz`.
+- [ ] `/conectar` ya no aparece como comando en Discord y ninguno de los textos del bot (avisos, `/ayuda`, ventajas, herramientas del Duende y `/sonidos`) manda ya a `/conectar`.

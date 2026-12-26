@@ -29,14 +29,14 @@ test("el resumen dice lo que se tiene y lo del siguiente nivel", () => {
         "Pedidos extra de Plex/Seerr al día: +1",
     ]);
     expect(r.siguiente).toEqual([
-        { nivel: 12, texto: "Duración de /conectar: 4 horas" },
+        { nivel: 12, texto: "Duración en voz: 4 horas" },
         { nivel: 12, texto: "Interés del banco: +10 %" },
         { nivel: 12, texto: "Descuento en la tienda: 5 %" },
         { nivel: 12, texto: "Recuerdos guardados de ti: 25" },
     ]);
 });
 
-test("#797: /conectar llega a 4 horas desde el nivel 12 y la guardia desde el 20", () => {
+test("#797: la estancia en voz llega a 4 horas desde el nivel 12 y la guardia desde el 20", () => {
     conNivel("n11", 11);
     conNivel("n12", 12);
     conNivel("n19", 19);
@@ -45,7 +45,7 @@ test("#797: /conectar llega a 4 horas desde el nivel 12 y la guardia desde el 20
     expect(ventajas.valor(G, "n12", "conectar", 120)).toBe(240);
     expect(ventajas.tiene(G, "n19", "guardia")).toBe(false);
     expect(ventajas.tiene(G, "n20", "guardia")).toBe(true);
-    expect(ventajas.resumen(G, "n12").activas).toContain("Duración de /conectar: 4 horas");
+    expect(ventajas.resumen(G, "n12").activas).toContain("Duración en voz: 4 horas");
     expect(ventajas.resumen(G, "n20").activas).toContain("Guardia del Duende");
 });
 

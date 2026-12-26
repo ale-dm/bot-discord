@@ -28,7 +28,7 @@ test("la pantalla lista todas las ventajas con sus escalones y abre el selector"
     expect(await boton(i)).toBe(true);
     const payload = ultimo(i.update);
     expect(payload.embeds[0].data.title).toBe("🎁 Ventajas por nivel");
-    expect(payload.embeds[0].data.description).toContain("Duración de /conectar");
+    expect(payload.embeds[0].data.description).toContain("Duración en voz");
     expect(payload.embeds[0].data.description).toContain("12:240 (4 horas)");
     const menu = payload.components[0].components[0].toJSON();
     expect(menu.custom_id).toBe("paneladmin_levels_ventaja_sel");

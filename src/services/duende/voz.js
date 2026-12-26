@@ -135,14 +135,14 @@ async function audioDeRespuesta(respuesta, guild, voz = vozAjustes.vozGlobal(gui
 }
 
 /**
- * Si /conectar me ha puesto en un canal: su conexión, si es este canal; null si es otro (no me muevo). `undefined` si no
+ * Si /voz me ha puesto en un canal: su conexión, si es este canal; null si es otro (no me muevo). `undefined` si no
  * hay presencia y hay que seguir con la conexión normal.
  */
 function conexionDePresencia(guild, voiceChannel) {
     const presente = presencia.actual(guild.id);
     if (!presente) return undefined;
     if (presente.canalId === voiceChannel.id) return presente.conexion;
-    voiceLog.info(`Hay una presencia de /conectar en ${presente.canalNombre}; no me muevo a ${voiceChannel.name}`);
+    voiceLog.info(`Hay una presencia de /voz en ${presente.canalNombre}; no me muevo a ${voiceChannel.name}`);
     return null;
 }
 
@@ -153,7 +153,7 @@ function conexionDePresencia(guild, voiceChannel) {
 async function conectarAlCanal(guild, voiceChannel) {
     let connection = null;
     try {
-        // Si /conectar me ha puesto en un canal, uso esa conexión o no me muevo (#499).
+        // Si /voz me ha puesto en un canal, uso esa conexión o no me muevo (#499).
         const dePresencia = conexionDePresencia(guild, voiceChannel);
         if (dePresencia !== undefined) return dePresencia;
         const existing = getVoiceConnection(guild.id);
@@ -217,7 +217,7 @@ function programarSalidaPorInactividad(connection, guild) {
     if (prev) clearTimeout(prev);
     const timer = setTimeout(() => {
         voiceIdleTimers.delete(guild.id);
-        // La conexión de /conectar no es mía: su presencia decide cuándo sale (#499).
+        // La conexión de /voz no es mía: su presencia decide cuándo sale (#499).
         if (presencia.esDePresencia(guild.id, connection)) return;
         try {
             connection.destroy();

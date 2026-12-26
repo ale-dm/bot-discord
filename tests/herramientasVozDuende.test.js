@@ -1,4 +1,4 @@
-// #674: el Duende entra y sale del canal de voz pidiéndolo («ven al canal» y «vete»). Mismas reglas que /conectar,
+// #674: el Duende entra y sale del canal de voz pidiéndolo («ven al canal» y «vete»). Mismas reglas que /voz,
 // sin tocar guardias ni conversaciones/sonidos/tts en marcha, y cerrando limpio la conexión temporal de /escuchar.
 const db = require("../src/core/db");
 const guildSettings = require("../src/systems/guildSettings");
@@ -82,7 +82,7 @@ describe("«ven al canal» (venir_al_canal)", () => {
         expect(entrar).not.toHaveBeenCalled();
     });
 
-    test("entra al canal de quien lo pide con los 30 minutos de /conectar y su aviso de salida", async () => {
+    test("entra al canal de quien lo pide con los 30 minutos de /voz y su aviso de salida", async () => {
         const { d, entrar, avisarDeSalida } = crearDeps();
         const c = ctx();
         const r = await h.venir_al_canal({}, c, d);
@@ -123,8 +123,8 @@ describe("«ven al canal» (venir_al_canal)", () => {
         expect(entrar).not.toHaveBeenCalled();
     });
 
-    test("respeta el ACL de /conectar", async () => {
-        guildSettings.setCommandAcl(G, "conectar", { enabled: false });
+    test("respeta el ACL de /voz", async () => {
+        guildSettings.setCommandAcl(G, "voz", { enabled: false });
         const { d, entrar } = crearDeps();
         const r = await h.venir_al_canal({}, ctx(), d);
         expect(r.error).toMatch(/deshabilitado/);
@@ -154,7 +154,7 @@ describe("«vete» (salir_del_canal)", () => {
         expect(c.vozDesconectada).toBeUndefined();
     });
 
-    test("saca la presencia normal de /conectar aunque la pusiera otra persona, como haría /conectar", async () => {
+    test("saca la presencia normal de /voz aunque la pusiera otra persona, como haría /voz", async () => {
         const { d, api } = crearDeps({ estado: { canalId: "v1", canalNombre: "Sala" } });
         const c = ctx();
         const r = await h.salir_del_canal({}, c, d);
@@ -188,8 +188,8 @@ describe("«vete» (salir_del_canal)", () => {
         expect(c.vozDesconectada).toBe(true);
     });
 
-    test("si el ACL de /conectar lo bloquea, no saca al bot", async () => {
-        guildSettings.setCommandAcl(G, "conectar", { enabled: true, allowedRoles: ["rol-vip"] });
+    test("si el ACL de /voz lo bloquea, no saca al bot", async () => {
+        guildSettings.setCommandAcl(G, "voz", { enabled: true, allowedRoles: ["rol-vip"] });
         const { d, api, getConnection } = crearDeps({ estado: { canalId: "v1", canalNombre: "Sala" } });
         const r = await h.salir_del_canal({}, ctx(), d);
         expect(r.error).toMatch(/roles permitidos/);
