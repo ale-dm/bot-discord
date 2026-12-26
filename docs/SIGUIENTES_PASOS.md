@@ -13,9 +13,14 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   MyInstants, ⚙️ Opciones, Mi entrada, Favoritos y Escuchar en privado. El panel clásico se retiró en #856 (partes
   #891 y #892). `src/panelSonidos/` es una excepción a las convenciones de `src/paneles/` (ver [AGENTS.md](../AGENTS.md)
   y la referencia de Components V2 de la skill `panel-discord`).
-- `/tts` y 🗣️ Decir comparten una sola cola por servidor en `src/systems/tts.js` que suena mezclada con los sonidos
-  (#963, #964, épica #966): cada lectura guarda id, autor, texto, estado y origen, se puede parar sola y ⏹️ Parar de
-  `/sonidos` corta los sonidos y lo pedido desde Decir sin tocar `/tts`. Queda de la épica el panel `/tts` (#965).
+- **Panel `/voz`** (#965, `src/paneles/voz/`): público en Components V2 con **✍️ Decir** (formulario de hasta 500
+  caracteres y voz; sin elegir, la del servidor), **📋 Cola** en privado (autor y principio de cada texto, con **⏭️ Saltar**
+  sobre una lectura concreta para quien la pidió o un admin) y **🎵 Sonidos** (publica `/sonidos`, que sigue aparte).
+  Sustituye a `/tts` y guarda un panel por canal en `panel_voz` (migración 115). Un solo permiso por comando, `voz`, para
+  botones y modales, y cada acción se apunta en el uso de comandos. Comparte con 🗣️ Decir una sola cola por servidor en
+  `src/systems/tts.js` (#963, #964) que suena mezclada con los sonidos: cada lectura guarda id, autor, texto, estado y
+  origen `tts`; ⏹️ Parar de `/sonidos` no las corta y no cortan una `/conversación`. De la épica #966 quedan #969
+  (conectar), #970 (guardia) y #971 (escuchar y conversación).
 - `/perfil` ha recibido un bloque de mejoras desde la v2.0.0: tu puesto al final de los rankings (#693), horas en voz
   del mes y su ranking (#686, #695), resumen mensual de actividad por DM (#697, con los arreglos #907 y #909), navegar
   y buscar logros (#665, #688), rareza de cada logro (#689), estimación de días para subir de nivel (#687), comparar dos
@@ -26,11 +31,11 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   tag y GitHub Release automáticos al mergear. La última publicada es **v2.1.1** (2026-12-23: solo agentes y documentación); la v2.1.0 es del 2026-12-16.
   Producción corre `main` y se despliega con «Pull and redeploy» en Portainer (o construyendo la imagen y recreando el
   contenedor con el fichero del stack).
-- Migraciones: la última en `main` y `developer` es `112_perfil_vitrina`. La v2.1.0 trae la `110_xp_voz_diaria`, la
-  `111_resumen_mensual` y la `112_perfil_vitrina`, ya aplicadas en producción (corre la v2.1.0; la v2.1.1 no cambia el bot). La siguiente libre es la `113`; se mira
+- Migraciones: la última en `main` es `114_devoluciones_negro` y en `developer` la `115_panel_voz` (la v2.1.0 trajo la
+  `110_xp_voz_diaria`, la `111_resumen_mensual` y la `112_perfil_vitrina`); la siguiente libre es la `116`; se mira
   siempre en `src/core/migrations`.
 - **Agentes**: Claude orquesta desde T3 Code y DeepSeek (`programador`) hace las tareas; se empieza con `/tarea <issue>`. Ver [AGENTS.md](../AGENTS.md).
-- `npm run check` (ESLint con límites de tamaño, Prettier y Jest): 4.324 tests. Con la máquina cargada fallan a veces
+- `npm run check` (ESLint con límites de tamaño, Prettier y Jest): 4.347 tests. Con la máquina cargada fallan a veces
   los de rendimiento y los que lanzan otro proceso (`plex:check`); pasan al repetirlos.
 
 ## 2. Lo primero, en este orden
@@ -64,7 +69,7 @@ Ninguna de estas se ha implementado; cada una necesita una respuesta antes de to
 ## 5. Ideas abiertas y plan
 
 El [plan de las issues](planificacion/PLAN_ISSUES.md) está **terminado**; después se han abierto issues nuevas de sonidos,
-`/conectar`, el chat, `/perfil`, `/tts` y `/conversación` (#638 en adelante). Cada idea nueva se añade como issue con la
+`/conectar`, el chat, `/perfil`, `/voz` y `/conversación` (#638 en adelante). Cada idea nueva se añade como issue con la
 etiqueta `feature-idea`; las decisiones pendientes de la sección 4 (roles y recompensa del pase de batalla) siguen sin
 respuesta.
 
@@ -80,7 +85,8 @@ Duende).
 | `src/panelSonidos/` | Panel de `/sonidos` en Components V2: `panel.js`, `v2.js`, `enrutador.js`, `myinstants.js`, `opciones/` (menú, Mi entrada, Favoritos, Escuchar, YouTube, Decir, Proponer) y `antiguos.js` para los botones clásicos |
 | `src/app/panelesSonidosAntiguos.js` | Retiro temporal al arrancar de los paneles clásicos registrados en `sonido_paneles` |
 | `src/systems/sonidos.js`, `src/systems/presencia.js` | Guardar y reproducir sonidos; la presencia de `/conectar` (15, 30, 60, 120 o 240 min) |
-| `src/systems/tts.js` | Cola de lecturas de `/tts` (#963), mezclada con los sonidos; id, autor, estado y origen por lectura |
+| `src/paneles/voz/`, `src/systems/vozPanel.js` | Panel `/voz` en Components V2: `panel.js`, `publicar.js`, `formularios.js` (✍️ Decir), `cola.js` (📋 Cola y ⏭️ Saltar) y `acciones.js`; el registro de un panel por canal (tabla `panel_voz`) vive en `systems/vozPanel.js` |
+| `src/systems/tts.js` | Cola de lecturas de `/voz` y 🗣️ Decir (#963), mezclada con los sonidos; id, autor, texto, estado y origen por lectura |
 | `src/systems/ocupacion.js` | Quién ocupa el audio de un servidor: `/conectar` es el dueño y los demás reutilizan su conexión |
 | `src/commands/voz/sonidos.js`, `src/commands/voz/conectar.js` | `/sonidos` (publica el panel V2) y `/conectar` |
 | `src/adminPanel/sonidos.js` | `/paneladmin` → 🔊 Sonidos: subir (modal con archivo) y borrar |

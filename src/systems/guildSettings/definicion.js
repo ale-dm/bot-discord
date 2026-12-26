@@ -19,7 +19,7 @@ const DEFAULT_FLAT = {
     "duende.canales_formales": "",
     // 🎯 Probabilidad de respuesta por canal (#670): CSV `canalId:porcentaje`; vacío = todos usan la global.
     "duende.canales_probabilidad": "",
-    // 🔊 Voz global del Duende y de /tts: una voz de Edge (vacío = DUENDE_TTS_VOICE) y porcentajes sobre lo normal.
+    // 🔊 Voz global del Duende y de /voz: una voz de Edge (vacío = DUENDE_TTS_VOICE) y porcentajes sobre lo normal.
     "duende.voz": "",
     "duende.voz_velocidad": 0,
     "duende.voz_tono": 0,

@@ -1,4 +1,4 @@
-// 🔊 Quién está usando el audio de un servidor ahora mismo: un sonido de /sonidos, un /tts que habla o una conversación en
+// 🔊 Quién está usando el audio de un servidor ahora mismo: un sonido de /sonidos, un /voz que habla o una conversación en
 // directo con el Duende. Cada uno se apunta al cargarse, y /conectar mira aquí para no salir ni sustituirse a mitad (#499).
 // Así la presencia no tiene que cargar esos módulos, y no hay ciclos de dependencias entre ellos.
 const REINTENTO_CORTO_MS = 10 * 1000;

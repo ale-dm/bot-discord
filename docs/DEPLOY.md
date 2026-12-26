@@ -378,7 +378,7 @@ o añadirlos en Panel admin → Config Global → Duende → Apodos.
 - Discord exige DAVE (cifrado de extremo a extremo) en los canales de voz desde marzo de 2026. El bot usa ahora
   `@discordjs/voice` 0.19.2, que lo trae, y la imagen pasa a **`node:22-bookworm-slim`**. Hay que **reconstruir la
   imagen** (`docker build`); no basta con reiniciar el contenedor.
-- Para comprobarlo: `/tts hola` en un canal de voz. Si sigue fallando, con el nivel de log en `debug` (🩺 Sistema) sale
+- Para comprobarlo: en un canal de voz, `/voz` y ✍️ Decir «hola». Si sigue fallando, con el nivel de log en `debug` (🩺 Sistema) sale
   el paso a paso de la conexión (`[Duende:Voz]`).
 
 ### Voz con Gemini 3.8 TTS (2026-10-02)
@@ -483,6 +483,11 @@ La tabla `sonido_salida` se crea sola. No hay comandos ni variables nuevas.
 Añade la columna `negro` (por defecto 0) a las tablas de lo que se puede devolver: apuestas, combinadas, sistemas,
 quinielas, exchange, bingo y partidas de casino en curso. Lo que esté en juego al desplegar se devuelve al efectivo, como
 antes. No hay variables nuevas.
+
+### Panel /voz (migración 115, 2026-12-26)
+
+La tabla `panel_voz` y su índice se crean solos; guarda un panel por canal y sustituye al anterior al publicar otro. Se
+quita `/tts` y se registra `/voz` en Discord (como siempre al cambiar comandos). No hay variables nuevas.
 
 ### Límite de memoria de 1 GB sin swap (2026-12-24)
 

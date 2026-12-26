@@ -243,7 +243,7 @@ async function reproducir(guildId, canal, sonido, deps = {}) {
     return r;
 }
 
-/** ⏹️ Parar de /sonidos: los sonidos y las lecturas de 🗣️ Decir, también las pendientes; nunca las de /tts. */
+/** ⏹️ Parar de /sonidos: los sonidos y las lecturas de 🗣️ Decir, también las pendientes; nunca las de /voz. */
 function parar(guildId, opciones = {}) {
     const sonidosParados = reproduccion.parar(guildId, opciones);
     const soloDecir = (!opciones.tipo || opciones.tipo === "lectura") && (!opciones.origen || opciones.origen === "decir");

@@ -1,4 +1,4 @@
-// 🗣️ TTS desde el panel de sonidos (#753, #964): la frase entra en la misma cola de lecturas que /tts y suena mezclada
+// 🗣️ TTS desde el panel de sonidos (#753, #964): la frase entra en la misma cola de lecturas que /voz y suena mezclada
 // con los sonidos, con su máximo de caracteres por nivel y sin contar como uso ni dar XP.
 const tts = require("../tts");
 const vozAjustes = require("../duende/vozAjustes");
@@ -9,20 +9,20 @@ const MAX_FRASE = 200;
 /** Los caracteres que puede decir esa persona (#798). */
 const maximoDe = (guildId, userId) => ventajas.valor(guildId, userId, "frase", MAX_FRASE);
 
-/** Conserva los avisos de Decir (sin el prefijo de la cola de /tts, que ya lo pone el panel). */
+/** Conserva los avisos de Decir (sin el prefijo de la cola de /voz, que ya lo pone el panel). */
 function motivoDe(resultado) {
     if (!resultado || resultado.ok) return resultado;
     const motivo = String(resultado.motivo ?? "");
     if (motivo.includes("generar el audio")) return { ...resultado, motivo: "No pude generar la voz. Vuelve a intentarlo." };
     if (motivo.includes("reproducir el audio")) return { ...resultado, motivo: "No pude reproducirlo. Vuelve a intentarlo." };
-    if (motivo.includes("canal de voz para usar TTS"))
+    if (motivo.includes("canal de voz para usar"))
         return { ...resultado, motivo: "Entra en un canal de voz, o pide al bot que se quede con /conectar." };
     if (motivo.includes("No tengo permisos")) return { ...resultado, motivo: "Me faltan permisos para entrar a ese canal o hablar en él." };
     return { ...resultado, motivo: motivo.replace(/^❌\s*/, "") };
 }
 
 /**
- * Dice la frase en el canal por la cola compartida con /tts (canal, horario de silencio, ⏹️ Parar y autor visible).
+ * Dice la frase en el canal por la cola compartida con /voz (canal, horario de silencio, ⏹️ Parar y autor visible).
  * Se resuelve cuando termina de decirla. `deps` es para los tests.
  * @returns {Promise<{ ok: boolean, motivo?: string }>}
  */

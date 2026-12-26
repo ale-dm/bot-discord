@@ -60,7 +60,7 @@ function bloqueo(interaction, deps = {}) {
 }
 
 /**
- * Sale del canal de voz como /conectar, pero sin tocar una guardia ni una conversación, sonido o /tts en marcha.
+ * Sale del canal de voz como /conectar, pero sin tocar una guardia ni una conversación, sonido o /voz en marcha.
  * Si no hay presencia de /conectar, cierra la conexión temporal (p. ej. /escuchar) si existe.
  * @returns {{ ok: boolean, canal?: string, aviso?: string, guardia?: boolean }}
  */
@@ -74,7 +74,7 @@ function salir(guildId, { presencia: pres = presencia, ocupacion: oc = ocupacion
         };
     if (oc.ocupado(guildId, "sonidos"))
         return { ok: false, aviso: "Ahora mismo suena un sonido en el servidor. Espera a que acabe para que me salga." };
-    if (oc.ocupado(guildId, "tts")) return { ok: false, aviso: "Ahora mismo estoy hablando por /tts. Espera a que termine." };
+    if (oc.ocupado(guildId, "tts")) return { ok: false, aviso: "Ahora mismo estoy hablando por /voz. Espera a que termine." };
     if (p) {
         pres.desconectar(guildId);
         return { ok: true, canal: p.canalNombre };

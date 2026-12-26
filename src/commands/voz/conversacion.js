@@ -42,7 +42,7 @@ module.exports = {
         if (liveDesactivado()) {
             await interaction.reply({
                 content:
-                    "🔇 La conversación en directo está desactivada (gasta mucho saldo de Gemini). Puedes hablar con el Duende por escrito, o con `/escuchar` y `/tts`.",
+                    "🔇 La conversación en directo está desactivada (gasta mucho saldo de Gemini). Puedes hablar con el Duende por escrito, o con `/escuchar` y `/voz`.",
                 flags: MessageFlags.Ephemeral,
             });
             return;

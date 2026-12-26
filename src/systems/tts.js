@@ -1,6 +1,6 @@
-// 🗣️ Cola de lecturas de /tts (#963): una sola cola por servidor, que suena mezclada con los sonidos por la misma
+// 🗣️ Cola de lecturas de /voz (#963): una sola cola por servidor, que suena mezclada con los sonidos por la misma
 // conexión y el mismo reproductor (systems/sonidos/reproduccion.js). Cada lectura guarda id, autor, texto, estado y origen
-// para que el panel de /tts (#965) y 🗣️ Decir (#964) puedan listarlas y parar una o solo las de su origen.
+// para que el panel de /voz (#965) y 🗣️ Decir (#964) puedan listarlas y parar una o solo las de su origen.
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
@@ -20,12 +20,12 @@ const MAX_TEXTO = 500;
 const ORIGEN_POR_DEFECTO = "tts";
 
 const MSG_SIN_TEXTO = "❌ Escribe algo para que lo lea.";
-const MSG_SIN_CANAL = "❌ Debes estar en un canal de voz para usar TTS.";
+const MSG_SIN_CANAL = "❌ Debes estar en un canal de voz para usar /voz.";
 const MSG_PERMISOS = "❌ No tengo permisos para entrar o hablar en ese canal.";
 const MSG_OTRO_CANAL = "❌ Estoy tocando sonidos en otro canal de voz.";
 const MSG_OTRA_VOZ = "❌ Estoy en otra conversación de voz en este servidor.";
 const MSG_CONVERSACION =
-    "⚠️ Ahora mismo hay una conversación de voz con el Duende en marcha; no la corto. Espera a que termine para usar /tts o Decir.";
+    "⚠️ Ahora mismo hay una conversación de voz con el Duende en marcha; no la corto. Espera a que termine para usar /voz o Decir.";
 const MSG_FALLO_SINTESIS = "❌ No he podido generar el audio ahora mismo. Prueba otra vez en un rato.";
 const MSG_FALLO_REPRODUCIR = "❌ No he podido reproducir el audio. Prueba otra vez en un rato.";
 const MENSAJES = Object.freeze({
@@ -67,7 +67,7 @@ function silencioDe(guildId, deps) {
 const enConversacion = (guildId, deps) =>
     deps.conversacion !== undefined ? Boolean(deps.conversacion) : ocupacion.ocupado(guildId, "conversacion");
 
-/** Las mismas reglas de canal que los sonidos, conservando los avisos de /tts para la presencia de /conectar. */
+/** Las mismas reglas de canal que los sonidos, conservando los avisos de /voz para la presencia de /conectar. */
 function motivoCanal(guildId, canal, deps) {
     if (!canal) return MSG_SIN_CANAL;
     const permisos = canal.permissionsFor?.(canal.guild?.members?.me);
@@ -85,7 +85,7 @@ function motivoCanal(guildId, canal, deps) {
     return conexion ? MSG_OTRA_VOZ : null;
 }
 
-/** Las lecturas de Decir siguen las reglas de los sonidos; las de /tts, las de siempre. */
+/** Las lecturas de Decir siguen las reglas de los sonidos; las de /voz, las de siempre. */
 function motivoCanalDe(guildId, canal, datos, deps) {
     if (datos.origen === "decir") {
         const presente = deps.presencia !== undefined ? deps.presencia : presencia.actual(guildId);
@@ -235,7 +235,7 @@ async function trabajar(guildId, estado) {
             try {
                 resultado = await procesarLectura(guildId, estado, lectura);
             } catch (e) {
-                log.warn(`Error en la cola de /tts de ${guildId}: ${e.message}`);
+                log.warn(`Error en la cola de /voz de ${guildId}: ${e.message}`);
                 if (!lectura.cancelada) avisar(lectura, MSG_FALLO_REPRODUCIR);
                 resultado = lectura.cancelada ? { ok: true, parado: true } : { ok: false, motivo: MSG_FALLO_REPRODUCIR };
             }

@@ -240,7 +240,7 @@ async function probarGemini(interaction) {
     return true;
 }
 
-// Genera una frase con la voz global del servidor (Edge y, si falla, Gemini, como /tts y el Duende) y la adjunta para oírla.
+// Genera una frase con la voz global del servidor (Edge y, si falla, Gemini, como /voz y el Duende) y la adjunta para oírla.
 async function probarVoz(interaction) {
     const { enviarMuestra } = require("../services/vozMuestra");
     const vozAjustes = require("../systems/duende/vozAjustes");
