@@ -89,6 +89,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-90](#t-90-probar-en-discord-borrar-una-respuesta-del-duende-con--669) | Probar en Discord borrar una respuesta del Duende con 👎 (#669) | 🟡 Media |
 | [T-91](#t-91-probar-en-discord-que-las-devoluciones-vuelven-al-dinero-negro) | Probar en Discord que las devoluciones vuelven al dinero negro | 🟡 Media |
 | [T-92](#t-92-probar-en-discord-los-premios-automáticos-de-logros-encargos-y-pase-961) | Probar en Discord los premios automáticos de logros, encargos y pase (#961) | 🟡 Media |
+| [T-93](#t-93-probar-en-discord-tts-en-una-cola-mezclada-con-los-sonidos-963) | Probar en Discord `/tts` en una cola mezclada con los sonidos (#963) | 🟡 Media |
 
 ---
 
@@ -1536,3 +1537,19 @@ Issue #933. Con un canal de voz de pruebas y dos cuentas (una con nivel 20 y otr
       semana en curso y niveles de la temporada actual; nunca semanas o temporadas cerradas) y un reinicio no repite
       nada. Antes de desplegar, `DB_PATH=/compose/duende-bot/data/banco.db node scripts/premios-pendientes.js` dio el
       total sin escribir en la BD.
+
+## T-93 Probar en Discord `/tts` en una cola mezclada con los sonidos (#963)
+
+- [ ] En un canal de voz, `/tts` con un texto y, mientras habla, pulsar un sonido en `/sonidos`: se oyen mezclados sin
+      cortarse; repetir pidiendo el sonido primero y después `/tts`: también se mezclan y comparten la misma conexión.
+- [ ] Dos `/tts` casi seguidos: la respuesta del segundo dice la posición en la cola; suena uno detrás de otro sin que el
+      bot salga y vuelva a entrar entre las frases. Una lectura que llega justo al terminar la anterior suena entera.
+- [ ] `texto` de 500 caracteres justos suena; Discord no deja pasar más de 500. Con los sonidos en horario de silencio o
+      apagados, `/tts` avisa en privado y no suena.
+- [ ] Con una `/conversación` en marcha, `/tts` avisa en privado y la conversación sigue sin cortarse.
+- [ ] Con el bot tocando en un canal y alguien pide `/tts` desde otro canal (o sin permisos), solo esa persona recibe el
+      aviso y lo que ya estaba en cola sigue sonando.
+- [ ] Pulsar ⏹️ Parar en `/sonidos` con un sonido y un `/tts` sonando: se para el sonido, la lectura sigue y las lecturas
+      pendientes de la cola también.
+- [ ] Con `/conectar`, la salida automática y «vete» del Duende esperan también mientras hay lecturas pendientes entre
+      frases; con la cola vacía, salen con normalidad.

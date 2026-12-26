@@ -2,6 +2,27 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-26 (🗣️ /tts en una sola cola mezclada con los sonidos, #963)
+
+- **🗣️ Una sola cola por servidor**: las lecturas de `/tts` salen de `src/commands/voz/tts.js` y viven en
+  `src/systems/tts.js`. Suenan de una en una por la mezcla de sonidos (`systems/sonidos/reproduccion.js`), con la misma
+  conexión y el mismo reproductor: un sonido y una lectura suenan a la vez se pida antes el que sea, y entre frase y
+  frase el bot no sale y vuelve a entrar. El volumen general de los sonidos también les afecta.
+- **🧾 Lecturas con identidad**: cada lectura tiene id, autor, texto, estado y origen (guardado para 🗣️ Decir y el panel
+  de `/tts` de #964/#965). Se puede parar una lectura sola sin cortar los sonidos ni las demás; máximo 500 caracteres;
+  respeta el horario de silencio y los sonidos apagados; durante una `/conversación` avisa en privado y no la corta.
+- **🔁 Fallos y cola**: dos `/tts` casi a la vez comparten una conexión; una lectura nueva justo al acabar la cola no se
+  corta; más de 5 sonidos a la vez ya no expulsan una lectura; si falla la síntesis o la conexión se avisa solo a quien
+  la pidió y la cola de los demás sigue; pedir desde un canal donde no se le oiría se rechaza sin tocar la cola.
+- **⏹️ Parar de `/sonidos`**: quita los sonidos sin cortar la lectura de `/tts` que esté sonando ni las pendientes; la
+  cola sigue y no se queda atascada. La épica #964 podrá parar solo por origen.
+- **🔌 `/conectar` y «vete»**: esperan también entre frases, mientras la cola de `/tts` sigue ocupada.
+- **📚 Documentación**: `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md`, `docs/planificacion/TAREAS.md` (T-93) y el
+  mapa de la skill `voz-sonidos`.
+- Tests: `tests/ttsCola.test.js` (mezcla con sonidos, cola, retención entre frases, fallos, silencio, conversación,
+  parada individual y ⏹️ Parar) y `tests/ttsCobertura.test.js` (comando). Sin migración.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde.
+
 ## 2026-12-26 (💰 premios de logros, encargos y pase que se cobran solos, #961)
 
 - **💰 Cobro automático**: al completar un logro, terminar un encargo semanal o alcanzar un nivel del pase, el premio se
