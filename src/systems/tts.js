@@ -12,6 +12,7 @@ const presencia = require("./presencia");
 const ocupacion = require("./ocupacion");
 const guildSettings = require("./guildSettings");
 const reproduccion = require("./sonidos/reproduccion");
+const { motivoNoSePuede } = require("./sonidos/reglas");
 const { silencioAhora, avisoSilencio } = require("./sonidos/silencio");
 
 const log = createLogger("TTS");
@@ -24,19 +25,30 @@ const MSG_PERMISOS = "❌ No tengo permisos para entrar o hablar en ese canal.";
 const MSG_OTRO_CANAL = "❌ Estoy tocando sonidos en otro canal de voz.";
 const MSG_OTRA_VOZ = "❌ Estoy en otra conversación de voz en este servidor.";
 const MSG_CONVERSACION =
-    "⚠️ Ahora mismo hay una conversación de voz con el Duende en marcha; no la corto. Espera a que termine para usar /tts.";
+    "⚠️ Ahora mismo hay una conversación de voz con el Duende en marcha; no la corto. Espera a que termine para usar /tts o Decir.";
 const MSG_FALLO_SINTESIS = "❌ No he podido generar el audio ahora mismo. Prueba otra vez en un rato.";
 const MSG_FALLO_REPRODUCIR = "❌ No he podido reproducir el audio. Prueba otra vez en un rato.";
+const MENSAJES = Object.freeze({
+    SIN_TEXTO: MSG_SIN_TEXTO,
+    SIN_CANAL: MSG_SIN_CANAL,
+    PERMISOS: MSG_PERMISOS,
+    OTRO_CANAL: MSG_OTRO_CANAL,
+    OTRA_VOZ: MSG_OTRA_VOZ,
+    CONVERSACION: MSG_CONVERSACION,
+    FALLO_SINTESIS: MSG_FALLO_SINTESIS,
+    FALLO_REPRODUCIR: MSG_FALLO_REPRODUCIR,
+});
 
 const colas = new Map(); // guildId -> { pendientes, actual, procesando, retencion }
 let siguienteId = 0;
 let contadorFicheros = 0;
 
 const claveLectura = (id) => `tts:${id}`;
-const textoLimpio = (texto) =>
+const textoLimpio = (texto, maximo = MAX_TEXTO) =>
     String(texto ?? "")
         .trim()
-        .slice(0, MAX_TEXTO);
+        .slice(0, maximo);
+const limiteDe = (datos) => (Number.isInteger(datos.limite) && datos.limite > 0 ? datos.limite : MAX_TEXTO);
 
 /** ¿Hay una lectura hablando o en cola en el servidor? (lo miran /conectar y «vete» entre frases). */
 function estaHablando(guildId) {
@@ -73,15 +85,24 @@ function motivoCanal(guildId, canal, deps) {
     return conexion ? MSG_OTRA_VOZ : null;
 }
 
+/** Las lecturas de Decir siguen las reglas de los sonidos; las de /tts, las de siempre. */
+function motivoCanalDe(guildId, canal, datos, deps) {
+    if (datos.origen === "decir") {
+        const presente = deps.presencia !== undefined ? deps.presencia : presencia.actual(guildId);
+        return motivoNoSePuede(guildId, canal, presente, deps);
+    }
+    return motivoCanal(guildId, canal, deps);
+}
+
 /** Valida texto, conversación, silencio y canal. Devuelve el texto limpio si se puede encolar. */
 function revisar(guildId, datos, deps = {}) {
-    const texto = textoLimpio(datos.texto);
+    const texto = textoLimpio(datos.texto, limiteDe(datos));
     if (!texto) return { ok: false, motivo: MSG_SIN_TEXTO };
     if (enConversacion(guildId, deps)) return { ok: false, motivo: MSG_CONVERSACION };
     const silencio = silencioAhora(silencioDe(guildId, deps), deps.ahora);
     if (silencio.silencio) return { ok: false, motivo: avisoSilencio(silencio) };
     const canal = datos.canal ?? null;
-    const motivo = motivoCanal(guildId, canal, deps);
+    const motivo = motivoCanalDe(guildId, canal, datos, deps);
     if (motivo) return { ok: false, motivo };
     return { ok: true, texto };
 }
@@ -96,6 +117,18 @@ function avisar(lectura, content) {
         }
     } catch (e) {
         log.warn(`No se pudo avisar del fallo de una lectura en ${lectura.guildId}: ${e.message}`);
+    }
+}
+
+/** Avisa a quien pidió la lectura de que ya ha terminado (una sola vez), con su resultado. */
+function terminarLectura(lectura, resultado) {
+    if (lectura.terminada) return;
+    lectura.terminada = true;
+    if (!lectura.alTerminar) return;
+    try {
+        lectura.alTerminar(resultado);
+    } catch (e) {
+        log.warn(`No se pudo avisar del final de una lectura en ${lectura.guildId}: ${e.message}`);
     }
 }
 
@@ -165,9 +198,11 @@ async function reproducirLectura(guildId, estado, lectura, ruta) {
         asegurarRetencion(guildId, estado);
         const resultado = await pendiente;
         if (!resultado.ok && !lectura.cancelada) avisar(lectura, `❌ ${resultado.motivo || MSG_FALLO_REPRODUCIR.slice(2)}`);
+        return resultado;
     } catch (e) {
         log.warn(`No se pudo reproducir una lectura en ${guildId}: ${e.message}`);
         if (!lectura.cancelada) avisar(lectura, MSG_FALLO_REPRODUCIR);
+        return lectura.cancelada ? { ok: true, parado: true } : { ok: false, motivo: MSG_FALLO_REPRODUCIR };
     } finally {
         fs.rmSync(ruta, { force: true });
     }
@@ -177,15 +212,16 @@ async function procesarLectura(guildId, estado, lectura) {
     const revision = revisar(guildId, lectura, lectura.deps);
     if (!revision.ok) {
         avisar(lectura, revision.motivo);
-        return;
+        return { ok: false, motivo: revision.motivo };
     }
     const ruta = await generarAudio(lectura);
-    if (!ruta) return;
+    if (!ruta) return lectura.cancelada ? { ok: true, parado: true } : { ok: false, motivo: MSG_FALLO_SINTESIS };
     try {
-        await reproducirLectura(guildId, estado, lectura, ruta);
+        return await reproducirLectura(guildId, estado, lectura, ruta);
     } catch (e) {
         log.warn(`Error procesando una lectura en ${guildId}: ${e.message}`);
         fs.rmSync(ruta, { force: true });
+        return lectura.cancelada ? { ok: true, parado: true } : { ok: false, motivo: MSG_FALLO_REPRODUCIR };
     }
 }
 
@@ -195,12 +231,15 @@ async function trabajar(guildId, estado) {
             const lectura = estado.pendientes.shift();
             estado.actual = lectura;
             lectura.estado = "hablando";
+            let resultado;
             try {
-                await procesarLectura(guildId, estado, lectura);
+                resultado = await procesarLectura(guildId, estado, lectura);
             } catch (e) {
                 log.warn(`Error en la cola de /tts de ${guildId}: ${e.message}`);
                 if (!lectura.cancelada) avisar(lectura, MSG_FALLO_REPRODUCIR);
+                resultado = lectura.cancelada ? { ok: true, parado: true } : { ok: false, motivo: MSG_FALLO_REPRODUCIR };
             }
+            terminarLectura(lectura, resultado);
             estado.actual = null;
         }
     } finally {
@@ -236,8 +275,11 @@ function encolar(guildId, datos, deps = {}) {
         voz: datos.voz || vozAjustes.vozGlobal(id),
         canal: datos.canal ?? null,
         origen: datos.origen || ORIGEN_POR_DEFECTO,
+        limite: limiteDe(datos),
         estado: "pendiente",
         avisar: datos.avisar || null,
+        alTerminar: typeof datos.alTerminar === "function" ? datos.alTerminar : null,
+        terminada: false,
         deps,
         cancelada: false,
     };
@@ -281,6 +323,7 @@ function pararLectura(guildId, id) {
         const [lectura] = estado.pendientes.splice(i, 1);
         lectura.estado = "parada";
         lectura.cancelada = true;
+        terminarLectura(lectura, { ok: true, parado: true });
         return true;
     }
     if (!estado.actual || !buscar(estado.actual) || estado.actual.cancelada) return false;
@@ -290,12 +333,37 @@ function pararLectura(guildId, id) {
     return true;
 }
 
+/** Para las lecturas de ese origen: quita las pendientes y corta la que se esté generando o sonando. @returns {boolean} */
+function pararOrigen(guildId, origen) {
+    const gid = String(guildId);
+    const estado = colas.get(gid);
+    if (!estado) return false;
+    let parada = false;
+    for (let i = estado.pendientes.length - 1; i >= 0; i--) {
+        if (estado.pendientes[i].origen !== origen) continue;
+        const [lectura] = estado.pendientes.splice(i, 1);
+        lectura.estado = "parada";
+        lectura.cancelada = true;
+        terminarLectura(lectura, { ok: true, parado: true });
+        parada = true;
+    }
+    const actual = estado.actual;
+    if (actual && actual.origen === origen && !actual.cancelada) {
+        actual.cancelada = true;
+        actual.estado = "parada";
+        reproduccion.quitar(gid, claveLectura(actual.id));
+        parada = true;
+    }
+    return parada;
+}
+
 /** Solo para tests: vacía las colas en memoria. */
 function _reiniciar() {
     for (const estado of colas.values()) {
         for (const l of [...estado.pendientes, ...(estado.actual ? [estado.actual] : [])]) {
             l.cancelada = true;
             reproduccion.quitar(l.guildId, claveLectura(l.id));
+            terminarLectura(l, { ok: true, parado: true });
         }
         estado.pendientes.length = 0;
         soltarRetencion(estado);
@@ -306,9 +374,11 @@ function _reiniciar() {
 
 module.exports = {
     MAX_TEXTO,
+    MENSAJES,
     estaHablando,
     encolar,
     listar,
     pararLectura,
+    pararOrigen,
     _reiniciar,
 };

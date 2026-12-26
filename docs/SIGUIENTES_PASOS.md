@@ -13,9 +13,9 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   MyInstants, ⚙️ Opciones, Mi entrada, Favoritos y Escuchar en privado. El panel clásico se retiró en #856 (partes
   #891 y #892). `src/panelSonidos/` es una excepción a las convenciones de `src/paneles/` (ver [AGENTS.md](../AGENTS.md)
   y la referencia de Components V2 de la skill `panel-discord`).
-- `/tts` ya tiene una sola cola por servidor en `src/systems/tts.js` que suena mezclada con los sonidos (#963, épica
-  #966): cada lectura guarda id, autor, texto, estado y origen, y se puede parar sola. Quedan de la épica 🗣️ Decir en
-  `/sonidos` (#964, con ⏹️ Parar por origen) y el panel `/tts` (#965).
+- `/tts` y 🗣️ Decir comparten una sola cola por servidor en `src/systems/tts.js` que suena mezclada con los sonidos
+  (#963, #964, épica #966): cada lectura guarda id, autor, texto, estado y origen, se puede parar sola y ⏹️ Parar de
+  `/sonidos` corta los sonidos y lo pedido desde Decir sin tocar `/tts`. Queda de la épica el panel `/tts` (#965).
 - `/perfil` ha recibido un bloque de mejoras desde la v2.0.0: tu puesto al final de los rankings (#693), horas en voz
   del mes y su ranking (#686, #695), resumen mensual de actividad por DM (#697, con los arreglos #907 y #909), navegar
   y buscar logros (#665, #688), rareza de cada logro (#689), estimación de días para subir de nivel (#687), comparar dos
@@ -30,7 +30,7 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   `111_resumen_mensual` y la `112_perfil_vitrina`, ya aplicadas en producción (corre la v2.1.0; la v2.1.1 no cambia el bot). La siguiente libre es la `113`; se mira
   siempre en `src/core/migrations`.
 - **Agentes**: Claude orquesta desde T3 Code y DeepSeek (`programador`) hace las tareas; se empieza con `/tarea <issue>`. Ver [AGENTS.md](../AGENTS.md).
-- `npm run check` (ESLint con límites de tamaño, Prettier y Jest): 4.316 tests. Con la máquina cargada fallan a veces
+- `npm run check` (ESLint con límites de tamaño, Prettier y Jest): 4.324 tests. Con la máquina cargada fallan a veces
   los de rendimiento y los que lanzan otro proceso (`plex:check`); pasan al repetirlos.
 
 ## 2. Lo primero, en este orden
