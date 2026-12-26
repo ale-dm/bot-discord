@@ -110,7 +110,7 @@ El Duende lee todos los mensajes de texto (no los que empiezan por `/`) y decide
   los partials que ya estaban activos, sin permisos ni cambios en el portal de Discord.
 - **No notifica roles ni a todos**: las respuestas que escribe la IA (chat, trozos, GIF, avisos y respaldo por texto de
   la voz, `/trabajar`, mensajes espontáneos) solo pueden mencionar a **personas**: `@everyone`, `@here` y las menciones
-  a roles se ven en el texto pero no notifican. `/resumen`, el resumen de `/conversación`, los recuerdos automáticos y
+  a roles se ven en el texto pero no notifican. `/resumen`, el resumen de la conversación en directo, los recuerdos automáticos y
   las propuestas mantienen su límite estricto (sin menciones). Las menciones a personas y los nombres convertidos en
   menciones siguen funcionando igual.
 - **Contexto del mensaje citado** (#672): si le hablas respondiendo a un mensaje del chat (con la función «responder» de
@@ -136,7 +136,7 @@ El Duende lee todos los mensajes de texto (no los que empiezan por `/`) y decide
 - **Voz**: si quien le habla está en un canal de voz, a veces (10 %, `DUENDE_VOICE_REPLY_PROB`) entra y
   dice la respuesta en voz alta (Edge TTS; Gemini de respaldo). Se queda conectado 5 min por si sigue la charla. En voz dice los nombres
   (no las menciones), sin enlaces, emojis del servidor ni formato, y como mucho 200 caracteres. En una charla de voz
-  (`/escuchar`), si no puede hablar (el TTS falla, no hay conexión...), contesta por texto en el canal ("🗣️ …").
+  (👂 Escuchar de `/voz`), si no puede hablar (el TTS falla, no hay conexión...), contesta por texto en el canal ("🗣️ …").
 - **🔊 Cómo suena** (voz, velocidad, tono y volumen; voces de Edge: Álvaro, Elvira y Ximena de España, Jorge y Dalia de
   México, y Andrew y Ava multilingües): hay una **voz global** por servidor en `/paneladmin` → Config Global → 🤖 Duende →
   **🔊 Voz** (la usan el Duende y `/voz`), y cada personalidad puede cambiar cualquiera de los cuatro ajustes en `/duende`
@@ -162,8 +162,8 @@ nunca permiten mirar datos de otro (el usuario sale del contexto de Discord, no 
 | Plex (Tautulli) | Qué ha visto alguien · qué se ve ahora · horas vistas · última conexión · novedades · comparar a dos personas · top del servidor · buscar en Plex · ranking de quién más ve · bibliotecas · día/hora de más actividad · **trofeos de Plex** (los de alguien, quién tiene el de una serie, saga o director —"¿quién ha terminado Breaking Bad?"— o quién tiene más; sin los de quien los oculta) | Solo en canales permitidos para Plex |
 | Seerr | Buscar contenido · **pedir** película/serie (también "en nombre de" otra persona) · ver peticiones recientes | Solo en canales permitidos para Seerr |
 | 🧙 Economía | **Proponer** un reto a piedra, papel o tijera, una apuesta a un partido o un préstamo a quien le habla (ver [El Duende en la economía](#-el-duende-en-la-economía-f-du-03)) | En el chat de texto (no por voz) |
-| 🔊 Sonidos | **Poner** un sonido del panel (`/sonidos`), p. ej. «pon Escayola»: nombre aproximado (mayúsculas, tildes y erratas leves), coincidencia exacta gana, con varios parecidos pregunta cuál y si no hay ninguno lo dice. Solo sonidos que quien habla puede usar; mismos roles, silencio, presencia/guardia, contador, historial y XP que el botón del panel | En el chat y por voz (`/escuchar`); en `/conversación` usa a quien habla en cada turno (en tertulia no sabe quién habla) y respeta la regla del panel si la llamada ocupa la voz |
-| 🔌 Voz | **Entrar** al canal de voz de quien habla («ven al canal») y **salir** («vete» del canal): mismas reglas que el panel `/voz` y su botón «Que venga el bot» (30 min con aviso de salida, ACL/roles de `voz`, mantenimiento, permisos, canal lleno); nunca toca una guardia ni una conversación, sonido o `/voz` en marcha, y un «vete» en broma no dispara nada | En el chat y por voz (`/escuchar`); en `/conversación` no toca la llamada en directo (para colgar está `colgar_llamada`) |
+| 🔊 Sonidos | **Poner** un sonido del panel (`/sonidos`), p. ej. «pon Escayola»: nombre aproximado (mayúsculas, tildes y erratas leves), coincidencia exacta gana, con varios parecidos pregunta cuál y si no hay ninguno lo dice. Solo sonidos que quien habla puede usar; mismos roles, silencio, presencia/guardia, contador, historial y XP que el botón del panel | En el chat y por voz (👂 Escuchar de `/voz`); en la conversación en directo usa a quien habla en cada turno (en tertulia no sabe quién habla) y respeta la regla del panel si la llamada ocupa la voz |
+| 🔌 Voz | **Entrar** al canal de voz de quien habla («ven al canal») y **salir** («vete» del canal): mismas reglas que el panel `/voz` y su botón «Que venga el bot» (30 min con aviso de salida, ACL/roles de `voz`, mantenimiento, permisos, canal lleno); nunca toca una guardia ni una conversación, sonido o `/voz` en marcha, y un «vete» en broma no dispara nada | En el chat y por voz (👂 Escuchar de `/voz`); en la conversación en directo no toca la llamada (para colgar está `colgar_llamada`) |
 
 - Pedir contenido en Seerr está limitado a 5 peticiones diarias por persona (`seerr.daily_request_limit`), más los pedidos
   extra de la ventaja de nivel (hasta +3), y solo con un resultado de una búsqueda reciente en ese canal (el modelo no puede
@@ -206,7 +206,7 @@ conecta. Si le faltan permisos de Conectar o Hablar, lo dice en privado.
 - Usa la misma conexión que la estancia de `/voz`, así que `/sonidos`, `/voz` y el Duende por voz suenan ahí. Si había una
   presencia de `/voz`, la guardia la sustituye.
 - Mientras dura, las acciones de conexión del panel `/voz` no la sustituyen, ni la renuevan, ni la cierran: avisan de que
-  el bot está de guardia. `/conversación` no empieza («estoy de guardia y ahora mismo no puedo hablar») y la guardia sigue.
+  el bot está de guardia. La 💬 Conversación en directo no empieza («estoy de guardia y ahora mismo no puedo hablar») y la guardia sigue.
 - **🚪 Dejar la guardia** se sale en el momento, solo para quien la puso o un admin, también sin tener ya
   el nivel 20. El bot lo comprueba también al pulsar.
 - Sobrevive a los reinicios: al arrancar vuelve al mismo canal y el panel `/voz` lo enseña. Si el canal ya no existe o
@@ -239,9 +239,7 @@ Migración 035: `duende_recuerdos_propuestos`. Tests: `tests/recuerdosAuto.test.
 | `/imagen descripcion* [imagen1..5] [estilo]` | Genera una imagen con IA (Gemini), o edita/combina hasta 5 imágenes adjuntas. Estilos: realista, óleo, lápiz, anime, pixel art, cyberpunk, fantasía épica, caricatura. Reintenta si la API está saturada; timeout de 2 min; cooldown de 45 s por usuario y 10 imágenes al día por persona (`IMAGE_GEN_DAILY_LIMIT`) y 15 en total (`IMAGE_GEN_DAILY_LIMIT_GLOBAL`). Trae un botón 🔁 Otra versión (15 min, solo quien la pidió) y cada imagen se apunta en el historial. |
 | `/imagenes` | Tus últimas 10 imágenes generadas con `/imagen` (a un admin, las del servidor), con el enlace al mensaje. Privado |
 | `/resumen [mensajes]` | El Duende resume lo hablado en el canal (1 a 200 mensajes, 50 por defecto), con el tono de la personalidad, sin menciones ni enlaces. Privado y cuenta para tu cuota de respuestas |
-| `/voz` | Panel público de voz en el canal, en Components V2: enseña dónde está el bot y hasta cuándo (o que está de guardia o no está en ningún canal) y permite **🔌 Entrar** (al canal de quien pulsa, 30 minutos), **📍 Elegir** (formulario con canal de voz y duración: 15, 30, 60, 120 o 240 minutos; 4 horas desde el nivel 12), **+30 min**, **+2 h** (se suman a lo que quede) y **🔌 Salir**, con respuestas privadas; los botones `conectar_*` de mensajes antiguos y el aviso de salida con **+2 h** siguen funcionando. **✍️ Decir** abre un formulario con el texto (hasta 500 caracteres) y la voz (las de Edge: Álvaro, Elvira, Ximena, Jorge, Dalia, Andrew y Ava; sin elegir, la voz global del servidor con su velocidad, tono y volumen, ver «🔊 Cómo suena» en El Duende); la lectura entra en la cola compartida con 🗣️ Decir y suena mezclada con los sonidos (Edge TTS gratis; Gemini TTS solo si Edge falla). **📋 Cola** enseña en privado las lecturas en espera (autor y principio de cada texto) con **⏭️ Saltar** en cada una (solo quien la pidió o un admin, comprobado al pulsar). **🎵 Sonidos** publica el panel de `/sonidos`, que sigue aparte y respeta también el permiso de ese comando (si no se permite, avisa en privado sin publicarlo). **🛡️ Guardia** abre en privado la guardia del Duende: la pone en tu canal (o abre un formulario para elegir canal) con la ventaja de nivel 20 y, si ya está puesta, deja moverla a tu canal, elegir otro o dejarla con las mismas reglas que en `/duende` (solo quien la puso o un admin). Hay **un panel por canal** (el nuevo sustituye y borra el anterior, registrado en `panel_voz`), se repinta solo al cambiar la presencia y al arrancar, y todo el panel usa el permiso de comando `voz`; cada acción suma en el uso de comandos. Las lecturas siguen las reglas de los sonidos: una sola cola por servidor, de una en una y mezcladas con los sonidos por la misma conexión y reproductor, respetan horario de silencio, volumen general y conexión de `/voz`, no las corta ⏹️ Parar de `/sonidos` y no cortan una `/conversación`; un fallo de voz o conexión avisa solo a quien la pidió. |
-| `/escuchar [usuario]` | El bot escucha a un usuario en el canal de voz, transcribe lo que dice (Vosk, local) y le responde **por voz** como el Duende, encadenando turnos mientras la conversación siga activa. |
-| `/conversación [modo] [con] [tertulia]` | Conversación de voz **en directo** con el Duende (Gemini Live API): audio bidireccional real, sin esperar a que termines de hablar. Por defecto le puede hablar **cualquiera del canal** — por turnos (uno habla y acaba, luego otro), y antes de cada turno sabe quién es quien habla —, pero con mucha gente eso se puede volver un caos: `con @persona` hace que solo escuche a esa persona, como antes. Por defecto (`modo: mención`) solo contesta si dices "Duende" al hablar; `modo: siempre` hace que conteste a todo. Dile que cuelgue, o vuelve a usar `/conversación`, para terminarla; se corta sola tras unos minutos sin que nadie hable o a los 30 min de duración. Conoce el perfil de quien le habla y puede consultar el de cualquier otra persona (lo mismo que sabe el Duende por texto). Al terminar, publica en el canal de texto un resumen de lo hablado. Funcionalidad aparte de `/escuchar`, que sigue igual. **`tertulia: sí`** (#16) cambia el modo: escucha a **todo el canal a la vez**, sin turnos (las voces se mezclan en un solo flujo, y el Duende contesta al grupo, sin saber quién dice cada cosa). No se combina con `con`. Es opt-in y sin probar con voz real todavía. |
+| `/voz` | Panel público de voz en el canal, en Components V2: enseña dónde está el bot y hasta cuándo (o que está de guardia o no está en ningún canal) y permite **🔌 Entrar** (al canal de quien pulsa, 30 minutos), **📍 Elegir** (formulario con canal de voz y duración: 15, 30, 60, 120 o 240 minutos; 4 horas desde el nivel 12), **+30 min**, **+2 h** (se suman a lo que quede) y **🔌 Salir**, con respuestas privadas; los botones `conectar_*` de mensajes antiguos y el aviso de salida con **+2 h** siguen funcionando. **✍️ Decir** abre un formulario con el texto (hasta 500 caracteres) y la voz (las de Edge: Álvaro, Elvira, Ximena, Jorge, Dalia, Andrew y Ava; sin elegir, la voz global del servidor con su velocidad, tono y volumen, ver «🔊 Cómo suena» en El Duende); la lectura entra en la cola compartida con 🗣️ Decir y suena mezclada con los sonidos (Edge TTS gratis; Gemini TTS solo si Edge falla). **📋 Cola** enseña en privado las lecturas en espera (autor y principio de cada texto) con **⏭️ Saltar** en cada una (solo quien la pidió o un admin, comprobado al pulsar). **🎵 Sonidos** publica el panel de `/sonidos`, que sigue aparte y respeta también el permiso de ese comando (si no se permite, avisa en privado sin publicarlo). **👂 Escuchar** te escucha en tu canal de voz (o a otra persona de tu mismo canal con **👂 Escuchar a…**): transcribe lo que dice (Vosk, local) y el Duende contesta **por voz**, encadenando turnos mientras hablas; tras cada respuesta se re-arma para la siguiente frase y, si pides «vete», la escucha termina. No empieza si está de guardia, leyendo, con un sonido o con una conversación en directo, ni en un canal distinto al de `/voz`; pulsar dos veces seguidas no deja dos escuchas. **💬 Conversación** (solo sale si la conversación en directo está activada; con `DUENDE_LIVE_MODEL=desactivado` no sale y un botón de un panel viejo tampoco la arranca) abre un formulario con el modo (por defecto solo contesta si dices «Duende»; o siempre), «solo con» una persona y tertulia (todo el canal a la vez, sin turnos; no se combina con «con»). Es una conversación de voz **en directo** con Gemini Live (audio bidireccional, se corta por inactividad y a los 30 min) y al terminar publica un resumen; si ya hay una en marcha, el botón pasa a **📞 Colgar** y la cuelga. **🛡️ Guardia** abre en privado la guardia del Duende: la pone en tu canal (o abre un formulario para elegir canal) con la ventaja de nivel 20 y, si ya está puesta, deja moverla a tu canal, elegir otro o dejarla con las mismas reglas que en `/duende` (solo quien la puso o un admin). Hay **un panel por canal** (el nuevo sustituye y borra el anterior, registrado en `panel_voz`), se repinta solo al cambiar la presencia y al arrancar, y todo el panel usa el permiso de comando `voz`; cada acción suma en el uso de comandos. Las lecturas siguen las reglas de los sonidos: una sola cola por servidor, de una en una y mezcladas con los sonidos por la misma conexión y reproductor, respetan horario de silencio, volumen general y conexión de `/voz`, no las corta ⏹️ Parar de `/sonidos` y no cortan una conversación en directo; un fallo de voz o conexión avisa solo a quien la pidió. |
 | `/bola8 pregunta*` | Respuesta al azar de la bola 8 mágica. |
 
 ---
@@ -1518,7 +1516,7 @@ donde se guardan; por defecto, `data/sonidos`. Migraciones 037 (`sonidos`) y 060
 | `OPENCODE_MODEL` | `hy4-flash` | Modelo de las tareas de fondo |
 | `OPENCODE_TIMEOUT_MS` | 15000 | Timeout de cada llamada de fondo; si se pasa, la tarea va a Gemini |
 | `OPENCODE_SESSION` | `el-duende-fondo` | Cabecera `x-opencode-session` (obligatoria en Go) |
-| `OPENCODE_CHAT` | 0 | `1` = el chat (con herramientas), `/resumen` y el resumen de `/conversación` van por OpenCode; si falla antes de usar una herramienta, responde Gemini |
+| `OPENCODE_CHAT` | 0 | `1` = el chat (con herramientas), `/resumen` y el resumen de la conversación en directo van por OpenCode; si falla antes de usar una herramienta, responde Gemini |
 | `OPENCODE_CHAT_MODEL` | (el de `OPENCODE_MODEL`) | Modelo de OpenCode para el chat |
 | `OPENCODE_REASONING` | `none` | `reasoning_effort` que se manda a OpenCode; vacío = no se manda |
 | `OPENCODE_MAX_RONDAS` | 2 | Vueltas con herramientas en OpenCode antes de obligar a contestar |
@@ -1532,14 +1530,14 @@ donde se guardan; por defecto, `data/sonidos`. Migraciones 037 (`sonidos`) y 060
 | `STT_ENABLED` | 1 | `0` = no arrancar Vosk en Docker |
 | `LOCAL_STT_URL` | `http://127.0.0.1:5001/transcribe` | Servidor Vosk |
 | `VOSK_MODEL_PATH` | modelo español pequeño | Modelo |
-| `STT_LISTEN_TIMEOUT_MS`, `STT_ONLY_USER_ID`, `STT_FIXED_USER_ID` | | Ajustes de `/escuchar` (el detalle de STT sale con `LOG_LEVEL=debug`; `STT_VERBBOSE` ya no se usa) |
+| `STT_LISTEN_TIMEOUT_MS`, `STT_ONLY_USER_ID`, `STT_FIXED_USER_ID` | | Ajustes de 👂 Escuchar (panel `/voz`; el detalle de STT sale con `LOG_LEVEL=debug`; `STT_VERBBOSE` ya no se usa) |
 
-### Voz en directo (Gemini Live, `/conversación`)
+### Voz en directo (Gemini Live, 💬 Conversación del panel `/voz`)
 
 | Variable | Por defecto | Qué controla |
 |---|---|---|
-| `DUENDE_LIVE_MODEL` | `gemini-3.8-live` | Modelo de audio bidireccional en tiempo real (no confundir con `GEMINI_TTS_MODEL`, que es por lotes). `desactivado` (o `0`/`off`) apaga `/conversación`, que lo dice en vez de intentar conectar |
-| `DUENDE_LIVE_VOICE` | `DUENDE_TTS_VOICE` o `Charon` | Voz de `/conversación` |
+| `DUENDE_LIVE_MODEL` | `gemini-3.8-live` | Modelo de audio bidireccional en tiempo real (no confundir con `GEMINI_TTS_MODEL`, que es por lotes). `desactivado` (o `0`/`off`) apaga la 💬 Conversación en directo: no sale su botón en `/voz`, un botón viejo no la arranca y no se gasta saldo |
+| `DUENDE_LIVE_VOICE` | `DUENDE_TTS_VOICE` o `Charon` | Voz de la conversación en directo |
 | `DUENDE_LIVE_IDLE_DISCONNECT_MS` | 300000 (5 min) | Corta la conversación tras este tiempo sin que nadie hable — se cobra mientras la conexión esté abierta, no solo al hablar |
 | `DUENDE_LIVE_MAX_DURATION_MS` | 1800000 (30 min) | Tope duro de duración, haya actividad o no |
 
@@ -1565,7 +1563,7 @@ donde se guardan; por defecto, `data/sonidos`. Migraciones 037 (`sonidos`) y 060
 | `ROBAR_COOLDOWN_SEC`, `ROBAR_MIN_VICTIMA`, `ROBAR_PROB_EXITO` | 7200, 150, 0.65 | `/robar`: espera, dinero mínimo de la víctima y probabilidad |
 | `ROBAR_BASE_MIN` / `ROBAR_BASE_MAX` / `ROBAR_BONUS_NIVEL` | 50 / 150 / 2 | `/robar`: botín base y extra por nivel |
 | `ROBAR_MULTA_MIN` / `ROBAR_MULTA_MAX` | 30 / 80 | `/robar`: multa si sale mal |
-| `DUENDE_VOICE_ACTIVE_WINDOW_MS` / `DUENDE_VOICE_PLAYBACK_MAX_MS` | 60000 / 120000 | Cuánto sigue atento `/escuchar` y tope de una respuesta hablada |
+| `DUENDE_VOICE_ACTIVE_WINDOW_MS` / `DUENDE_VOICE_PLAYBACK_MAX_MS` | 60000 / 120000 | Cuánto sigue atento 👂 Escuchar y tope de una respuesta hablada |
 | `DUENDE_EMBEDDING_MODEL` | `gemini-embedding-001` | Vectores de las notas cuando no van por OpenCode |
 | `XP_SLOWED_USER_ID`, `XP_SLOWED_USER_COST_MULTIPLIER` | | Obsoletas: solo siembran el multiplicador de un usuario la primera vez |
 
@@ -1624,7 +1622,6 @@ contenedor: `docker exec -it duende-bot npm run plex:check`.
 | `/ayuda` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/bola8` | [IA y multimedia](#3-ia-y-multimedia) |
 | `/calendario` | [Utilidades](#14-utilidades-y-comandos-varios) |
-| `/conversación` | [IA y multimedia](#3-ia-y-multimedia) |
 | `/cripto` | [Cripto](#10-criptomonedas) |
 | `/cumpleaños` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/recordar` | [Utilidades](#14-utilidades-y-comandos-varios) |
@@ -1641,7 +1638,6 @@ contenedor: `docker exec -it duende-bot npm run plex:check`.
 | `/elecciones` | [Utilidades](#️-elecciones-a-la-presidencia) |
 | `/presidente` | [Utilidades](#️-elecciones-a-la-presidencia) |
 | `/duende` | [El Duende](#2-el-duende-ia-conversacional) |
-| `/escuchar` | [IA y multimedia](#3-ia-y-multimedia) |
 | `/imagen` | [IA y multimedia](#3-ia-y-multimedia) |
 | `/imagenes` | [IA y multimedia](#3-ia-y-multimedia) |
 | `/resumen` | [IA y multimedia](#3-ia-y-multimedia) |

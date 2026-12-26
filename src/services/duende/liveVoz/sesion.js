@@ -77,12 +77,17 @@ function comprobarInicio(interaction, { tertulia, soloEscuchaA }) {
         return { error: "La tertulia escucha a todo el canal: no se puede combinar con «con»." };
     }
     if (sesiones.has(interaction.guildId)) {
-        return { error: "Ya hay una conversación en directo en este servidor. Usa `/conversación` otra vez para terminarla." };
+        return { error: "Ya hay una conversación en directo en este servidor. Pulsa 📞 Colgar en /voz para terminarla." };
     }
     // 🛡️ De guardia (#553): la conversación no empieza y la guardia sigue como estaba.
     const presente = presencia.actual(interaction.guildId);
     if (presente?.guardia) {
         return { error: `🛡️ Estoy de guardia en **${presente.canalNombre}** y ahora mismo no puedo hablar.` };
+    }
+    // No se pisa una lectura ni un sonido en marcha: esperan a que terminen y se avisa.
+    if (ocupacion.ocupado(interaction.guildId, "tts")) return { error: "Ahora mismo estoy leyendo por /voz. Espera a que termine." };
+    if (ocupacion.ocupado(interaction.guildId, "sonidos")) {
+        return { error: "Ahora mismo suena un sonido en el servidor. Espera a que termine." };
     }
 
     const voiceChannel = interaction.member?.voice?.channel;

@@ -28,7 +28,7 @@ module.exports = {
 
     data: new SlashCommandBuilder()
         .setName("voz")
-        .setDescription("🎙️ Panel de voz: conecta el bot, di algo en voz alta o abre los sonidos"),
+        .setDescription("🎙️ Panel de voz: conecta el bot, di algo en voz alta, escucha, conversa o abre los sonidos"),
 
     async run(client, interaction) {
         return publicar(interaction);
@@ -50,6 +50,9 @@ module.exports = {
         if (id === IDS.guardiaMover) return registrarUso(interaction, () => acciones.moverGuardia(interaction));
         if (id === IDS.guardiaElegir) return registrarUso(interaction, () => acciones.abrirElegirGuardia(interaction));
         if (id === IDS.guardiaDejar) return registrarUso(interaction, () => acciones.dejarGuardia(interaction));
+        if (id === IDS.escuchar) return registrarUso(interaction, () => acciones.abrirEscuchar(interaction));
+        if (id === IDS.escucharOtro) return registrarUso(interaction, () => acciones.abrirEscucharOtro(interaction));
+        if (id === IDS.conversacion) return registrarUso(interaction, () => acciones.abrirConversacion(interaction));
         if (id.startsWith(IDS.saltar)) {
             const lecturaId = id.slice(IDS.saltar.length);
             return registrarUso(interaction, () => acciones.saltarLectura(interaction, lecturaId));
@@ -62,6 +65,8 @@ module.exports = {
         if (id === IDS.modalDecir) return registrarUso(interaction, () => acciones.enviarDecir(interaction));
         if (id === IDS.modalElegir) return registrarUso(interaction, () => acciones.enviarElegir(interaction));
         if (id === IDS.modalGuardia) return registrarUso(interaction, () => acciones.enviarGuardia(interaction));
+        if (id === IDS.modalEscuchar) return registrarUso(interaction, () => acciones.enviarEscuchar(interaction));
+        if (id === IDS.modalConversacion) return registrarUso(interaction, () => acciones.enviarConversacion(interaction));
         return responderAntiguo(interaction);
     },
 

@@ -46,9 +46,13 @@ afterEach(() => {
     jest.restoreAllMocks();
 });
 
+const SIN_CONV = { liveDesactivado: () => false, hayConversacionActiva: () => false };
+const CONV_APAGADA = { liveDesactivado: () => true, hayConversacionActiva: () => false };
+const CONV_ACTIVA = { liveDesactivado: () => false, hayConversacionActiva: () => true };
+
 describe("panel público de /voz (#965)", () => {
-    test("es V2, público, sin content ni embeds, con estado, conexión, ✍️ Decir, 📋 Cola y 🎵 Sonidos", () => {
-        const p = pantallaPanel(G);
+    test("es V2, público, sin content ni embeds, con estado, conexión, ✍️ Decir, 📋 Cola, 🎵 Sonidos, 👂 Escuchar, 💬 Conversación y 🛡️ Guardia", () => {
+        const p = pantallaPanel(G, SIN_CONV);
         expect(p.flags).toBe(FLAG_V2);
         expect(p.allowedMentions).toEqual(SIN_MENCIONES);
         expect(p).not.toHaveProperty("content");
@@ -65,11 +69,34 @@ describe("panel público de /voz (#965)", () => {
             expect.objectContaining({ custom_id: "voz_decir", label: "✍️ Decir", style: 1 }),
             expect.objectContaining({ custom_id: "voz_cola", label: "📋 Cola" }),
             expect.objectContaining({ custom_id: "voz_sonidos", label: "🎵 Sonidos" }),
+            expect.objectContaining({ custom_id: "voz_escuchar", label: "👂 Escuchar", style: 1 }),
+            expect.objectContaining({ custom_id: "voz_escuchar_otro", label: "👂 Escuchar a…" }),
+            expect.objectContaining({ custom_id: "voz_conversacion", label: "💬 Conversación" }),
             expect.objectContaining({ custom_id: "voz_guardia", label: "🛡️ Guardia" }),
         ]);
         const cuenta = contarLimites(p);
-        expect(cuenta.componentes).toBe(16);
+        expect(cuenta.componentes).toBe(20);
         expect(cuenta.caracteres).toBeLessThanOrEqual(4000);
+    });
+
+    test("con la conversación desactivada no sale su botón", () => {
+        const p = pantallaPanel(G, CONV_APAGADA);
+        const ids = botones(p).map((b) => b.custom_id);
+        expect(ids).toContain("voz_escuchar");
+        expect(ids).not.toContain("voz_conversacion");
+        expect(contarLimites(p).componentes).toBe(19);
+    });
+
+    test("con la conversación activa el botón permite colgarla", () => {
+        const p = pantallaPanel(G, CONV_ACTIVA);
+        expect(botones(p)).toContainEqual(expect.objectContaining({ custom_id: "voz_conversacion", label: "📞 Colgar", style: 4 }));
+    });
+
+    test("deja sitio para ⚙️ Mi voz en la fila de Guardia", () => {
+        const filas = json(pantallaPanel(G, SIN_CONV)).components[0].components.filter((c) => c.type === 1);
+        expect(filas).toHaveLength(4);
+        expect(filas[3].components.map((b) => b.custom_id)).toEqual(["voz_guardia"]);
+        expect(filas[3].components).toHaveLength(1);
     });
 
     test("el estado dice el canal y la hora hasta la que se queda, o que está de guardia", () => {
