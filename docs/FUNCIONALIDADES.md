@@ -314,7 +314,7 @@ Se ve en `/perfil` → 👤 Perfil: nivel, XP, progreso, rango, racha, puesto en
 ## 5. Logros
 
 129 logros fijos en 7 categorías que se completan solos al hacer cosas, más los [trofeos de Plex](#trofeos-de-plex)
-que se van creando; la recompensa en monedas se reclama a mano. Los de Plex (fijos y trofeos) tienen
+que se van creando; la recompensa en monedas se cobra sola al conseguirlos. Los de Plex (fijos y trofeos) tienen
 [dificultad](#dificultad-de-los-logros-de-plex).
 
 | Categoría | Logros (objetivo → recompensa) |
@@ -340,11 +340,11 @@ pausas. Los días van en hora de Madrid (una sesión cuenta entera en el día en
 el historial entero: lo que sale de golpe se anuncia en un solo mensaje por persona.
 
 **Primera importación** (`systems/plexImportacion`): lo que se desbloquea mientras se le calcula a alguien lo antiguo
-da solo una parte de las monedas al reclamarlo: el **50 %** por defecto (`plex.importacion_pct`, de 0 a 100, en Panel
-admin → Plex → 🏆 Trofeos → 🪙 % de la importación; vale al reclamar, también para lo ya desbloqueado). La importación
+da solo una parte de las monedas al cobrarse: el **50 %** por defecto (`plex.importacion_pct`, de 0 a 100, en Panel
+admin → Plex → 🏆 Trofeos → 🪙 % de la importación; cuenta al cobrarlo, también para lo que ya está desbloqueado). La importación
 de cada vinculado empieza con su primer cálculo y termina cuando ya no queda nada antiguo por revisar (las fichas del
 servidor y los idiomas de lo que ha visto), como mucho a los 7 días. Quien se vincula más tarde tiene la suya, y
-vincularse con otra cuenta de Plex empieza otra. En 🏅 Logros y en el menú de reclamar se ve "📼 de la importación"
+vincularse con otra cuenta de Plex empieza otra. En 🏅 Logros se ve "📼 de la importación"
 (salvo al 100 %). Se multiplica además por `logros.reward_multiplier`.
 
 ### Trofeos de Plex
@@ -389,7 +389,7 @@ vuelven a mirar cada 3 días por si hay episodios nuevos). Lo que alguien ha vis
   `anime-series 5`, `anime-episodios 300`, `anime-completas 3`, y por idioma `idioma-episodios:<versión> N`,
   `idioma-peliculas:<versión> N` e `idioma-series:<versión> N` (versiones: `ingles`, `vose`, `ingles-sin-subs`,
   `castellano`, `anime-castellano`, `anime-jap-sub-es`, `anime-ingles`, `anime-jap-sub-en`, `anime-jap-sin-subs`). Se
-  calcula al crearlo; 🗑️ Borrar trofeo lo quita (lo ya reclamado no se devuelve).
+  calcula al crearlo; 🗑️ Borrar trofeo lo quita (lo ya cobrado no se devuelve).
 - **Con fechas** (eventos de temporada): cualquier condición puede llevar `desde:AAAA-MM-DD` y `hasta:AAAA-MM-DD`
   (días en hora de Madrid, incluidos) y solo cuenta lo que se empezó a ver entre esas fechas:
   `genero:Terror 5 desde:2026-10-01 hasta:2026-10-31` (Halloween), `genero:Familia 3 desde:2026-12-20 hasta:2027-01-06`
@@ -471,13 +471,14 @@ elija el admin. Panel admin → Plex → 🏆 Trofeos cuenta los creados de cada
 consigue: "🎉 @alguien desbloqueó logros: 🏅 …". El canal se elige en Config Global → Logros; en este servidor es el
 mismo que el de las subidas de nivel (`874776941000020018`, lo pone la migración 014). Sin canal, no se anuncia.
 
-Se ven y se reclaman en `/perfil` → 🏅 Logros (antes era `/logros`): lista con páginas y progreso, botón 🔢 Ir a página
+Se ven en `/perfil` → 🏅 Logros (antes era `/logros`): lista con páginas y progreso, botón 🔢 Ir a página
 para saltar a cualquier página y 👁️ Ver secretos, un menú para **filtrar** por categoría —con la vista 🎯 A punto de
 conseguir con los logros en marcha de todas las categorías, de los más cerca a los menos— (🍿 Plex solo sale a quien
 tiene logros de Plex; con 🍿 Plex elegido, otro menú con todo lo de Plex: todos, 🏆 solo los trofeos o una dificultad),
-la opción del menú 🔎 **Buscar por nombre** que ignora tildes y mayúsculas y oculta los secretos sin conseguir, y un menú 🎁
-para reclamar uno u 🎁 Reclamar todo como primera opción (se queda en el filtro). En el perfil de
-otra persona se ven sus logros, sin reclamar. **A quien no tiene Plex vinculado no le salen los logros de Plex que no
+y la opción del menú 🔎 **Buscar por nombre** que ignora tildes y mayúsculas y oculta los secretos sin conseguir. Los premios
+en monedas se cobran solos al conseguir cada logro (con su impuesto de ingreso; los de la importación de Plex con su %)
+y no hay menú de reclamar: los botones antiguos de mensajes ya enviados responden que ya se cobra solo y no pagan. En el perfil de
+otra persona se ven sus logros. **A quien no tiene Plex vinculado no le salen los logros de Plex que no
 tiene** (ni cuentan en su total de logros, en el perfil ni para el Duende); los que ya consiguió, sí. El ranking de
 logros está en 🏆 Rankings.
 
@@ -543,7 +544,7 @@ Stats), con su % de acierto y su mejor racha de partidos ganados seguidos (estos
 falta 5 apuestas resueltas para salir; a igualdad de beneficio, va antes quien acierta más.
 
 **El perfil de otra persona se ve entero** (economía y movimientos incluidos), pero las acciones (ingresar, sacar,
-transferir, reclamar) solo salen en el tuyo, y todos los botones llevan a su perfil, no al tuyo. Los botones de un
+Las acciones (ingresar, sacar, transferir) solo salen en el tuyo, y todos los botones llevan a su perfil, no al tuyo. Los botones de un
 perfil solo los puede usar quien lo abrió.
 
 ---
@@ -700,7 +701,7 @@ Cada publicación guarda los ganadores: **🏆 Rankings → 🗓️ Semanas** en
 
 ### 📋 Encargos semanales (#523)
 
-En `/perfil` → 💰 Economía → **📋 Encargos**, cada lunes te tocan **tres retos** de la semana: uno fácil (100 🪙), uno medio (250 🪙) y uno difícil (500 🪙), distintos entre sí y siempre los mismos para ti durante esa semana. Salen de acciones positivas, nunca de gastar dinero: ganar en el casino (solo cuenta lo ganado), acertar apuestas deportivas, robar con éxito, trabajar con éxito, escribir mensajes, pasar minutos en voz, jugar retos y completar logros. El progreso avanza solo con lo que haces de verdad (también con el pase de batalla apagado) y la recompensa se cobra con **🎁 Cobrar** al completarlo, una sola vez (paga el impuesto de ingresos, como cualquier premio). Lo que no completes caduca el domingo a medianoche, sin penalización.
+En `/perfil` → 💰 Economía → **📋 Encargos**, cada lunes te tocan **tres retos** de la semana: uno fácil (100 🪙), uno medio (250 🪙) y uno difícil (500 🪙), distintos entre sí y siempre los mismos para ti durante esa semana. Salen de acciones positivas, nunca de gastar dinero: ganar en el casino (solo cuenta lo ganado), acertar apuestas deportivas, robar con éxito, trabajar con éxito, escribir mensajes, pasar minutos en voz, jugar retos y completar logros. El progreso avanza solo con lo que haces de verdad (también con el pase de batalla apagado) y la recompensa se cobra sola al completarlo, una sola vez (paga el impuesto de ingresos, como cualquier premio); la pantalla lo marca como ✅ cobrado y los botones antiguos ya no pagan. Lo que no completes caduca el domingo a medianoche, sin penalización.
 
 ### 📨 Recompensa por invitar (#522)
 
@@ -769,7 +770,7 @@ en voz", "Juega 5 partidas de casino", "Haz 2 operaciones de cripto", "Ten 1 apu
 **🔥 racha** (+100 XP a los 3 días y +250 a los 7, una vez por racha).
 
 Hay **20 niveles**. Subir de nivel desbloquea una recompensa en **monedas** (de 80 🪙 en el nivel 1 a 2.500 🪙 en el 20, más un
-bonus final de 2.000 🪙). Se cobra con **🎁 Reclamar**, una sola vez por nivel, en efectivo. El **🏆 Top** ordena por XP y, si no estás entre los 10, enseña tu puesto y lo que te falta. **📊 Topes** muestra lo usado hoy en cada categoría y **🕰️ Historial** el resumen de las temporadas ya cerradas. El último día de la temporada, un DM avisa de los niveles sin cobrar (no se cobran solos). Un admin ajusta todo en `/paneladmin` → 🛡️ Pase: activar, topes, XP por nivel, canal de anuncios de subida de nivel y objetos que dan algunos niveles (además de las monedas).
+bonus final de 2.000 🪙) y, en los niveles que un admin configure, un objeto. Se cobra sola al alcanzar cada nivel, una sola vez, en efectivo (y el objeto va al inventario); la pantalla de `/pase` no trae botón de reclamar y muestra lo cobrado, y los botones antiguos ya no pagan. El **🏆 Top** ordena por XP y, si no estás entre los 10, enseña tu puesto y lo que te falta. **📊 Topes** muestra lo usado hoy en cada categoría y **🕰️ Historial** el resumen de las temporadas ya cerradas. El último día de la temporada, un DM avisa del cierre si queda algún nivel sin cobrar (las recompensas se cobran solas al alcanzarlas). Un admin ajusta todo en `/paneladmin` → 🛡️ Pase: activar, topes, XP por nivel, canal de anuncios de subida de nivel y objetos que dan algunos niveles (además de las monedas).
 
 **Decisión:** el diseño ([docs/planificacion/diseno/pase-de-batalla-s1.md](planificacion/diseno/pase-de-batalla-s1.md))
 incluía roles de Discord como recompensa (expulsar, mover o silenciar en voz, renombrar a otros, subir emojis). **No se
@@ -1178,7 +1179,7 @@ Duende se gestionan desde `/duende` → 🎭 Personalidad (solo admins).
 
 | Cuándo | Qué |
 |---|---|
-| Al arrancar | Registra los slash commands · crea índices de BD · **devuelve lo apostado en partidas interrumpidas** · asigna roles de nivel que falten · prueba el modelo de Gemini (si no existe o no usa herramientas, se cambia solo por uno de respaldo que funcione; alerta en los dos casos) · manda las alertas del arranque |
+| Al arrancar | Registra los slash commands · crea índices de BD · **devuelve lo apostado en partidas interrumpidas** · **paga una vez los premios de logros, encargos y pase que quedaron sin cobrar** · asigna roles de nivel que falten · prueba el modelo de Gemini (si no existe o no usa herramientas, se cambia solo por uno de respaldo que funcione; alerta en los dos casos) · manda las alertas del arranque |
 | Cada minuto | XP de voz |
 | Cada 5 minutos | Liquida como perdidas las partidas de casino abandonadas (>15 min) · ⏰ recordatorio por DM de los partidos que empiezan pronto · ⚔️ retos colgados: devuelve los que nadie aceptó a tiempo y las porras de más de 30 días, y cierra los duelos abandonados (>15 min) · 🧙 cobra los préstamos del Duende vencidos (efectivo y luego banco) y avisa por DM |
 | Cada 10 minutos | Registra el precio de $TTCL |

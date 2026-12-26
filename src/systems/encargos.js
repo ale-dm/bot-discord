@@ -2,7 +2,7 @@
 // uno medio y uno difícil, sacados de un catálogo de acciones positivas (nunca de gastar dinero). El progreso llega solo con
 // lo que la persona hace de verdad: el registro de actividad del pase (systems/pase/pase.js → registrarSeguro) avisa aquí de
 // cada evento, también con el pase apagado, así que los encargos no dependen de las tablas del pase. La recompensa (de 100 a
-// 500 monedas según la dificultad) se cobra con un botón, una sola vez; lo que no se completa caduca con la semana.
+// 500 monedas según la dificultad) se cobra sola al completarse (#961), una sola vez; lo que no se completa caduca con la semana.
 // Los encargos de una semana se eligen al azar con una semilla fija (persona y semana): son siempre los mismos aunque se
 // pidan varias veces. Sin Discord: la pantalla está en paneles/encargos.js.
 const db = require("../core/db");
@@ -98,20 +98,38 @@ function registrar(guildId, userId, categoria, cantidad = 1, ahora = Date.now())
     if (!CATEGORIAS.has(categoria) || !guildId || !(cantidad > 0)) return 0;
     const semana = semanaDe(ahora);
     asegurar(guildId, userId, semana);
-    return db.transaction(() => {
+    const completados = db.transaction(() => {
         const g = String(guildId);
         const u = String(userId);
         db.prepare(
             `UPDATE encargos SET progreso = MIN(meta, progreso + ?)
              WHERE guildId = ? AND userId = ? AND semana = ? AND categoria = ? AND completado_en IS NULL`,
         ).run(Math.floor(cantidad), g, u, semana, categoria);
-        return db
+        const pendientes = db
             .prepare(
+                `SELECT slot FROM encargos
+                 WHERE guildId = ? AND userId = ? AND semana = ? AND categoria = ? AND completado_en IS NULL AND progreso >= meta
+                 ORDER BY slot`,
+            )
+            .all(g, u, semana, categoria)
+            .map((f) => Number(f.slot));
+        if (pendientes.length) {
+            db.prepare(
                 `UPDATE encargos SET completado_en = ?
                  WHERE guildId = ? AND userId = ? AND semana = ? AND categoria = ? AND completado_en IS NULL AND progreso >= meta`,
-            )
-            .run(ahora, g, u, semana, categoria).changes;
+            ).run(ahora, g, u, semana, categoria);
+        }
+        return pendientes;
     })();
+    // 💰 La recompensa del encargo recién completado se cobra sola (#961). Si el pago falla, queda completado y sin cobrar.
+    for (const slot of completados) {
+        try {
+            reclamar(guildId, userId, slot, ahora);
+        } catch (e) {
+            log.warn(`No se pudo cobrar el encargo ${slot} de ${userId} en ${guildId}: ${e.message}`);
+        }
+    }
+    return completados.length;
 }
 
 /** Como registrar, pero sin romper nunca a quien avisa (un mensaje, un robo, una partida): si falla, al log. */

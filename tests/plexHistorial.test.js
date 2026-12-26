@@ -177,9 +177,21 @@ describe("estadísticas y logros", () => {
         historial([pelicula(8, "m4", madrid(20, 21))]);
         await plexHistorial.sincronizarTodos(client);
         expect(canal.send).toHaveBeenCalledTimes(2);
-        expect(anuncio(1).content).toMatch(/<@disc-8> desbloqueó logros:\n🏅 \*\*Palomitas en mano\*\* — 🟢 Fácil\nReclámalos/);
-        // Y se pueden reclamar como los demás.
-        expect(achievements.claimAchievement(G, "disc-8", "plex_horas_10").ok).toBe(true);
+        expect(anuncio(1).content).toMatch(
+            /<@disc-8> desbloqueó logros:\n🏅 \*\*Palomitas en mano\*\* — 🟢 Fácil\nRecompensas ya cobradas/,
+        );
+        // Y se cobra solo, como los demás (el botón antiguo ya no paga).
+        expect(achievements.claimAchievement(G, "disc-8", "plex_horas_10")).toMatchObject({
+            ok: false,
+            msg: "Ese logro ya fue reclamado.",
+        });
+        expect(
+            db
+                .prepare(
+                    "SELECT claimedAt FROM achievements_progress WHERE guildId = ? AND userId = 'disc-8' AND achievementId = 'plex_horas_10'",
+                )
+                .get(G).claimedAt,
+        ).toEqual(expect.any(Number));
     });
 
     test("con la categoría plex desactivada no cuenta nada", async () => {

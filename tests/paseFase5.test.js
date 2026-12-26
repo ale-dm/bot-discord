@@ -63,9 +63,9 @@ describe("topes de hoy (#331)", () => {
         expect(texto).toMatch(/🟢 🛒 Tienda: \*\*0 \/ 80\*\* XP · quedan 80/);
     });
 
-    test("los botones de vistas caben (5 + 1) y el de topes está", () => {
+    test("los botones de vistas caben (5 + 1), el de topes está y no hay botón de reclamar", () => {
         const p = pantallaPase(G(), persona(), "resumen", { ahora: HOY });
-        const ids = p.components.slice(1).flatMap((f) => f.components.map((b) => b.data.custom_id));
+        const ids = p.components.flatMap((f) => f.components.map((b) => b.data.custom_id));
         expect(ids).toEqual([
             "pase_vista_resumen",
             "pase_vista_niveles",
@@ -74,6 +74,7 @@ describe("topes de hoy (#331)", () => {
             "pase_vista_topes",
             "pase_vista_historial",
         ]);
+        expect(ids).not.toContain("pase_reclamar");
     });
 });
 
@@ -568,33 +569,36 @@ describe("objetos por nivel (#364)", () => {
     }
     const enInventario = (u, id) => db.prepare("SELECT COUNT(*) AS n FROM inventario WHERE userId = ? AND itemId = ?").get(u, id).n;
 
-    test("un nivel con objeto lo deja en el inventario al reclamar, junto con sus monedas, y no se duplica", () => {
+    test("un nivel con objeto lo deja en el inventario al subir de nivel, junto con sus monedas, y no se duplica", () => {
         const g = G();
         const u = persona();
         const id = objeto("Medalla");
         guildSettings.setSetting(g, "pase.objetos", JSON.stringify({ 2: id }));
-        pase.registrar(g, u, "casino", 40, HOY); // nivel 2
-        const antes = dinero.efectivo(u);
-        const r = pase.reclamar(g, u, HOY);
-        expect(r).toMatchObject({ ok: true, monedas: 200, niveles: [1, 2] });
-        expect(r.objetos.map((o) => o.id)).toEqual([id]);
-        expect(dinero.efectivo(u)).toBe(antes + 200);
+        pase.registrar(g, u, "casino", 40, HOY); // nivel 2: cobra solo los niveles 1 y 2
+        expect(pase.estado(g, u, HOY).pendientes).toEqual([]);
         expect(enInventario(u, id)).toBe(1);
+        expect(db.prepare("SELECT COUNT(*) AS n FROM pase_recompensas WHERE userId = ? AND nivel IN (1, 2)").get(u).n).toBe(2);
         expect(pase.reclamar(g, u, HOY).ok).toBe(false);
         expect(enInventario(u, id)).toBe(1);
     });
 
-    test("sin objetos configurados, reclamar devuelve lo de siempre; un objeto borrado del catálogo se ignora", () => {
+    test("sin objetos configurados se cobra el nivel 1; un objeto borrado del catálogo se ignora", () => {
         const g = G();
         const u = persona();
-        expect(pase.reclamar(g, u, HOY)).toEqual({ ok: true, monedas: 80, niveles: [1] });
+        const antes = dinero.efectivo(u);
+        pase.registrar(g, u, "tienda", 1, HOY);
+        expect(dinero.efectivo(u)).toBe(antes + 80);
+        expect(pase.estado(g, u, HOY).pendientes).toEqual([]);
         const h = G();
         const v = persona();
         guildSettings.setSetting(h, "pase.objetos", JSON.stringify({ 1: 987654 }));
-        expect(pase.reclamar(h, v, HOY)).toEqual({ ok: true, monedas: 80, niveles: [1] });
+        const antesV = dinero.efectivo(v);
+        pase.registrar(h, v, "tienda", 1, HOY);
+        expect(dinero.efectivo(v)).toBe(antesV + 80);
+        expect(db.prepare("SELECT COUNT(*) AS n FROM inventario WHERE userId = ?").get(v).n).toBe(0);
     });
 
-    test("la vista de niveles muestra el objeto con su nombre antes de reclamar, y el aviso de reclamar lo cuenta", async () => {
+    test("la vista de niveles muestra el objeto con su nombre; al subir se cobra solo y el botón antiguo no paga", async () => {
         const g = G();
         const u = persona();
         const id = objeto("Escudo");
@@ -606,7 +610,12 @@ describe("objetos por nivel (#364)", () => {
         expect(campos).toContain(`🎁 **Nivel 1** · 80 🪙 + 🎒 ${nombre}`);
         const i = { customId: "pase_reclamar", guildId: g, user: { id: u }, update: jest.fn(async () => {}) };
         await paseCmd.handleButton(null, i);
-        expect(descripcion(i.update.mock.calls[0][0])).toContain(`🎁 Cobrado **80** 🪙 y 🎒 ${nombre} (niveles 1).`);
+        expect(i.update.mock.calls[0][0].embeds[0].data.description).toContain("se cobran solas");
+        expect(enInventario(u, id)).toBe(0);
+        expect(db.prepare("SELECT COUNT(*) AS n FROM pase_recompensas WHERE userId = ?").get(u).n).toBe(0);
+        pase.registrar(g, u, "tienda", 1, HOY);
+        expect(enInventario(u, id)).toBe(1);
+        expect(db.prepare("SELECT COUNT(*) AS n FROM pase_recompensas WHERE userId = ? AND nivel = 1").get(u).n).toBe(1);
     });
 
     test("el formulario de objetos entiende «nivel:nombre», rechaza lo que no existe y vacío los quita", async () => {

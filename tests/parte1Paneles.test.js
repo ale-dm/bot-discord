@@ -41,7 +41,7 @@ describe("economía del perfil", () => {
     });
 });
 
-describe("reclamar logros con un menú (E-07)", () => {
+describe("logros: sin menú de reclamar y botones antiguos sin pago (#961)", () => {
     const [primero, segundo] = achievements.getCatalog(G);
     beforeAll(() => {
         const completar = db.prepare(
@@ -61,29 +61,41 @@ describe("reclamar logros con un menú (E-07)", () => {
         ...extra,
     });
 
-    test("el panel trae un menú con los logros pendientes, y al elegir uno se cobra", async () => {
+    test("el panel no trae menú de reclamar y enseña lo cobrado", async () => {
         // Desde la parte 6, en /perfil → 🏅 Logros.
         const ver = interaccion({ options: { getUser: () => null, getString: () => "logros" } });
         await perfil.run(null, ver);
-        const menu = ver.reply.mock.calls[0][0].components[1].components[0];
-        expect(menu.data.custom_id).toBe("perfil_reclamar_logrero_logrero");
-        expect(menu.options.map((o) => o.data.value)).toEqual(["__todos__", primero.id, segundo.id]);
-
-        const elegir = interaccion({ customId: "perfil_reclamar_logrero_logrero", values: [primero.id] });
-        await perfil.handleSelect(null, elegir);
-        expect(elegir.update.mock.calls[0][0].content).toMatch(/Reclamaste/);
-        const reward = achievements.rewardCoinsFor(primero, G);
-        const impuesto = Math.floor(reward * 0.05); // 5% de impuesto por defecto sobre los logros
-        expect(db.prepare("SELECT enMano AS saldo FROM banco WHERE userId = 'logrero'").get().saldo).toBe(reward - impuesto);
-        // Ya solo queda el segundo en el menú.
-        const quedan = elegir.update.mock.calls[0][0].components[1].components[0].options.map((o) => o.data.value);
-        expect(quedan).toEqual(["__todos__", segundo.id]);
+        const payload = ver.reply.mock.calls[0][0];
+        const ids = payload.components.flatMap((f) => f.toJSON().components.map((c) => c.custom_id));
+        expect(ids.some((id) => id.startsWith("perfil_reclamar_"))).toBe(false);
+        expect(payload.embeds[0].data.fields.find((f) => f.name === "Cobrados").value).toBe("0");
     });
 
-    test("el menú antiguo (logros_reclamar, de mensajes de antes) sigue reclamando", async () => {
-        const i = interaccion({ customId: "logros_reclamar", values: [segundo.id] });
-        await perfil.handleSelect(null, i);
-        expect(i.update.mock.calls[0][0].content).toMatch(/Reclamaste/);
+    test("los select antiguos (perfil_reclamar y logros_reclamar) no pagan y responden que ya se cobran solos", async () => {
+        const antes = db.prepare("SELECT enMano FROM banco WHERE userId = 'logrero'").get().enMano;
+        for (const [customId, values] of [
+            ["perfil_reclamar_logrero_logrero", [primero.id]],
+            ["logros_reclamar", [segundo.id]],
+        ]) {
+            const i = interaccion({ customId, values });
+            await perfil.handleSelect(null, i);
+            expect(i.update.mock.calls[0][0].content).toBe("✅ Los premios de los logros ya se cobran solos al conseguirlos.");
+        }
+        expect(db.prepare("SELECT enMano FROM banco WHERE userId = 'logrero'").get().enMano).toBe(antes);
+        expect(
+            db
+                .prepare(
+                    "SELECT COUNT(*) AS n FROM achievements_progress WHERE guildId = ? AND userId = 'logrero' AND claimedAt IS NOT NULL",
+                )
+                .get(G).n,
+        ).toBe(0);
+    });
+
+    test("el botón antiguo de reclamar todo tampoco paga", async () => {
+        const i = interaccion({ customId: "perfil_reclamartodo_logrero_logrero" });
+        await perfil.handleButton(null, i);
+        expect(i.update.mock.calls[0][0].content).toBe("✅ Los premios de los logros ya se cobran solos al conseguirlos.");
+        expect(db.prepare("SELECT enMano FROM banco WHERE userId = 'logrero'").get().enMano).toBe(0);
     });
 });
 

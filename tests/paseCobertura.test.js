@@ -3,6 +3,7 @@
 // con pase.temporadaDe(), no con un número fijo).
 const db = require("../src/core/db");
 const dinero = require("../src/systems/dinero");
+const guildSettings = require("../src/systems/guildSettings");
 const pase = require("../src/systems/pase/pase");
 const paseCmd = require("../src/commands/progresion/pase");
 
@@ -47,70 +48,61 @@ describe("definición y /pase", () => {
         expect(payload.flags).toBe(EFIMERO);
         expect(payload.embeds[0].data.title).toBe(`🛡️ Pase de batalla · temporada ${numeroTemporada()}`);
         expect(payload.embeds[0].data.description).toMatch(/\*\*Nivel 2\*\* de 20/);
-        const porReclamar = payload.embeds[0].data.fields.find((f) => f.name === "Por reclamar");
-        expect(porReclamar.value).toBe(`2 niveles · ${pase.RECOMPENSA[0] + pase.RECOMPENSA[1]} 🪙`);
+        const cobrado = payload.embeds[0].data.fields.find((f) => f.name === "Cobrado");
+        expect(cobrado.value).toBe("Nada todavía.");
+        expect(payload.embeds[0].data.fields.some((f) => f.name === "Por reclamar")).toBe(false);
     });
 
-    test("un usuario sin XP ve el nivel 1, y el nivel de inicio ya está disponible para reclamar", async () => {
+    test("un usuario sin XP ve el nivel 1 y nada cobrado", async () => {
         const i = interaccion(null, "nuevo");
         await paseCmd.run({}, i);
         const embed = i.reply.mock.calls[0][0].embeds[0].data;
         expect(embed.description).toMatch(/\*\*Nivel 1\*\* de 20/);
-        expect(embed.fields.find((f) => f.name === "Por reclamar").value).toBe("1 nivel · 80 🪙");
+        expect(embed.fields.find((f) => f.name === "Cobrado").value).toBe("Nada todavía.");
     });
 });
 
-describe("🎁 Reclamar", () => {
-    test("cobra al efectivo la recompensa del nivel de inicio (80 🪙) la primera vez", async () => {
-        const antes = dinero.efectivo("ana");
-        const i = interaccion("pase_reclamar");
-        await paseCmd.handleButton({}, i);
-        expect(dinero.efectivo("ana")).toBe(antes + pase.RECOMPENSA[0]);
-        const payload = i.update.mock.calls[0][0];
-        expect(payload.embeds[0].data.description).toContain("🎁 Cobrado **80** 🪙 (niveles 1).");
+describe("🎁 Cobro automático y botón antiguo", () => {
+    test("al sumar XP se cobra solo el nivel alcanzado, al efectivo y con tipo «pase»", () => {
+        const antes = dinero.efectivo("auto-ana");
+        pase.registrar(G, "auto-ana", "tienda", 1); // 8 XP: nivel 1
+        expect(dinero.efectivo("auto-ana")).toBe(antes + pase.RECOMPENSA[0]);
+        const mov = db.prepare("SELECT cantidad, tipo FROM historial WHERE userId = 'auto-ana' ORDER BY id DESC LIMIT 1").get();
+        expect(mov).toEqual({ cantidad: pase.RECOMPENSA[0], tipo: "pase" });
+        expect(db.prepare("SELECT COUNT(*) AS n FROM pase_recompensas WHERE userId = 'auto-ana' AND nivel = 1").get().n).toBe(1);
     });
 
-    test("reclamar varios niveles suma sus recompensas al efectivo", async () => {
-        fijarXp("ana", 1000); // nivel 4: niveles 1 a 4 alcanzados
-        const antes = dinero.efectivo("ana");
-        const i = interaccion("pase_reclamar");
-        await paseCmd.handleButton({}, i);
-        const esperado = pase.RECOMPENSA.slice(0, 4).reduce((t, m) => t + m, 0);
-        expect(esperado).toBe(560);
-        expect(dinero.efectivo("ana")).toBe(antes + esperado);
-        expect(i.update.mock.calls[0][0].embeds[0].data.description).toContain("niveles 1, 2, 3, 4");
-        const movimiento = db.prepare("SELECT cantidad FROM historial WHERE userId = 'ana' ORDER BY id DESC LIMIT 1").get();
-        expect(movimiento.cantidad).toBe(esperado);
+    test("un nivel con objeto lo entrega solo al inventario", () => {
+        const id = Number(
+            db.prepare("INSERT INTO objeto (nombre, descripcion, tipo) VALUES ('Escudo-auto', 'x', 'coleccionable')").run().lastInsertRowid,
+        );
+        guildSettings.setSetting(G, "pase.objetos", JSON.stringify({ 1: id }));
+        pase.registrar(G, "auto-objeto", "tienda", 1);
+        expect(db.prepare("SELECT COUNT(*) AS n FROM inventario WHERE userId = ? AND itemId = ?").get("auto-objeto", id).n).toBe(1);
     });
 
     // Antes "pase" no estaba en TIPOS (systems/dinero.js) y el cobro quedaba como "otro" (📦 Otros).
-    test("el cobro del pase se apunta en el historial con tipo «pase», no «otro»", async () => {
-        await paseCmd.handleButton({}, interaccion("pase_reclamar"));
-        const movimiento = db.prepare("SELECT tipo FROM historial WHERE userId = 'ana' ORDER BY id DESC LIMIT 1").get();
-        expect(movimiento.tipo).toBe("pase");
-    });
-
-    test("una segunda pulsación no cobra nada y lo dice", async () => {
-        await paseCmd.handleButton({}, interaccion("pase_reclamar"));
+    test("el botón antiguo no paga los niveles pendientes de antes y dice que se cobran solos", async () => {
+        fijarXp("ana", 1000); // nivel 4 con niveles 1 a 4 sin cobrar (datos de antes del cambio)
         const antes = dinero.efectivo("ana");
         const i = interaccion("pase_reclamar");
         await paseCmd.handleButton({}, i);
         expect(dinero.efectivo("ana")).toBe(antes);
-        expect(i.update.mock.calls[0][0].embeds[0].data.description).toContain("Nada que reclamar todavía.");
+        expect(i.update.mock.calls[0][0].embeds[0].data.description).toContain("se cobran solas");
+        expect(db.prepare("SELECT COUNT(*) AS n FROM pase_recompensas WHERE userId = 'ana'").get().n).toBe(0);
+        const otra = interaccion("pase_reclamar");
+        await paseCmd.handleButton({}, otra);
+        expect(dinero.efectivo("ana")).toBe(antes);
     });
 
-    test("tras reclamar, el botón de reclamar queda apagado", async () => {
-        const i = interaccion("pase_reclamar");
+    test("el panel nuevo no trae botón de reclamar y enseña lo cobrado", async () => {
+        pase.registrar(G, "auto-panel", "tienda", 1);
+        const i = interaccion("pase_vista_resumen", "auto-panel");
         await paseCmd.handleButton({}, i);
-        const filaReclamar = i.update.mock.calls[0][0].components[0];
-        expect(filaReclamar.components[0].data.disabled).toBe(true);
-    });
-
-    test("con recompensas pendientes el botón de reclamar está activo", async () => {
-        const i = interaccion("pase_vista_resumen");
-        await paseCmd.handleButton({}, i);
-        const filaReclamar = i.update.mock.calls[0][0].components[0];
-        expect(filaReclamar.components[0].data.disabled).toBe(false);
+        const payload = i.update.mock.calls[0][0];
+        const ids = payload.components.flatMap((f) => f.components.map((b) => b.data.custom_id));
+        expect(ids).not.toContain("pase_reclamar");
+        expect(payload.embeds[0].data.fields.find((f) => f.name === "Cobrado").value).toBe(`1 nivel · ${pase.RECOMPENSA[0]} 🪙`);
     });
 });
 
@@ -127,7 +119,7 @@ describe("vistas del pase", () => {
     });
 
     test("en la vista de niveles, un nivel cobrado se marca con ✅ y uno sin alcanzar con 🔒", async () => {
-        await paseCmd.handleButton({}, interaccion("pase_reclamar"));
+        pase.registrar(G, "ana", "tienda", 1);
         const i = interaccion("pase_vista_niveles");
         await paseCmd.handleButton({}, i);
         const valor = i.update.mock.calls[0][0].embeds[0].data.fields[0].value;

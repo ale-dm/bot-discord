@@ -88,6 +88,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-89](#t-89-probar-en-discord-la-probabilidad-del-duende-por-canal-670) | Probar en Discord la probabilidad del Duende por canal (#670) | 🟡 Media |
 | [T-90](#t-90-probar-en-discord-borrar-una-respuesta-del-duende-con--669) | Probar en Discord borrar una respuesta del Duende con 👎 (#669) | 🟡 Media |
 | [T-91](#t-91-probar-en-discord-que-las-devoluciones-vuelven-al-dinero-negro) | Probar en Discord que las devoluciones vuelven al dinero negro | 🟡 Media |
+| [T-92](#t-92-probar-en-discord-los-premios-automáticos-de-logros-encargos-y-pase-961) | Probar en Discord los premios automáticos de logros, encargos y pase (#961) | 🟡 Media |
 
 ---
 
@@ -495,7 +496,7 @@ resumen (#285). Los tests cubren la lógica, no lo que se ve en Discord. Convien
 
 **Perfil, pase, tienda, retos y Plex**
 - [ ] `/perfil`: logros, rankings y ficha se ven igual.
-- [ ] `/pase`: cada vista (resumen, niveles, misiones y top) y reclamar.
+- [ ] `/pase`: cada vista (resumen, niveles, misiones, top e historial) y los niveles alcanzados se cobran solos (sin botón de reclamar).
 - [ ] `/tienda`: catálogo, inventario (con Usar) y compras.
 - [ ] Retos: crear, aceptar y ver el mensaje público.
 - [ ] `/plex`: pantallas de cine, para ti, Wrapped y perfil.
@@ -916,7 +917,7 @@ Issue #523.
 
 - [ ] `/perfil` → 💰 Economía → 📋 Encargos enseña tres encargos (fácil, medio y difícil) con su barra y cuándo caducan.
 - [ ] Haz lo que pide uno (por ejemplo, `/trabajar` o escribir mensajes): la barra avanza.
-- [ ] Al completarlo, 🎁 Cobrar se activa, paga la recompensa una sola vez y queda «✅ cobrado».
+- [ ] Al completarlo, la recompensa se cobra sola (sin botón), suma el efectivo con su impuesto y queda «✅ cobrado»; la pantalla no trae botones de cobrar y un botón antiguo de mensaje ya enviado no paga otra vez.
 - [ ] Con el pase de batalla apagado, los encargos siguen avanzando.
 
 ## T-31 Probar en Discord los torneos de casino
@@ -1184,7 +1185,8 @@ actualizar el `.env` de Portainer.
       las categorías, ordenados de más cerca a menos; no salen completados ni los que tienen progreso cero.
 - [ ] El botón 🔢 Ir a página abre un formulario; escribir un número de página (1 en adelante) lleva a esa página conservando
       los secretos y el filtro. Un número 0 o texto que no sea número avisa en privado sin cambiar la pantalla.
-- [ ] El menú para reclamar mantiene 🎁 Reclamar todo como primera opción y cobra de una vez todos los pendientes.
+- [ ] En `/perfil` → 🏅 Logros no hay menú de reclamar (el premio se cobra solo al conseguir el logro) y el campo «Cobrados» cuadra con los completados.
+- [ ] Un botón o menú antiguo de reclamar de un mensaje ya enviado responde que ya se cobra solo y no cambia el saldo.
 - [ ] La fila de botones de Logros no supera los 5 botones (con secretos, ir a página y los de Plex).
 
 ## T-65 Probar en Discord la búsqueda de logros por nombre (#688)
@@ -1192,7 +1194,7 @@ actualizar el `.env` de Portainer.
 - [ ] En `/perfil` → 🏅 Logros, el menú «Qué logros ver» tiene 🔎 Buscar por nombre…; al elegirlo se abre un formulario y
       al enviar un nombre (por ejemplo «charlatan» o «CHARLATÁN») salen solo los logros que coinciden, ignorando tildes y
       mayúsculas.
-- [ ] La búsqueda se mantiene al pasar página, al ir a página y al reclamar; los secretos sin conseguir no aparecen aunque se
+- [ ] La búsqueda se mantiene al pasar página, al ir a página y con el filtro; los secretos sin conseguir no aparecen aunque se
       pidan los secretos a la vista.
 - [ ] Una búsqueda vacía o sin sentido avisa en privado sin cambiar la pantalla.
 
@@ -1520,3 +1522,17 @@ Issue #933. Con un canal de voz de pruebas y dos cuentas (una con nivel 20 y otr
 - [ ] Con algo de dinero negro (de un robo), apostar a un partido una cantidad mayor y cancelarla desde 📋 Mis jugadas: el
       mensaje dice cuánto vuelve al 🥷 dinero negro y en 💰 Economía cuadran los dos saldos (menos la comisión del 10 %).
 - [ ] Lo mismo con una combinada: al cancelarla, los dos saldos quedan como estaban.
+
+## T-92 Probar en Discord los premios automáticos de logros, encargos y pase (#961)
+
+- [ ] Conseguir un logro nuevo: el anuncio dice que la recompensa ya está cobrada; en 💰 Movimientos hay el ingreso
+      🏅 Logros y su impuesto, y en `/perfil` → 🏅 Logros sale ✅ sin menú de reclamar. Pulsar un botón/menú antiguo de
+      reclamar de un mensaje ya enviado dice que se cobra solo y no mueve el saldo.
+- [ ] Completar un encargo semanal: se paga solo con su impuesto, la pantalla lo marca «✅ cobrado» y no tiene botones de
+      cobrar; el botón antiguo de cobrar no paga otra vez.
+- [ ] Subir un nivel del pase que da objeto: ingresan las monedas y el objeto aparece en el inventario, una sola vez;
+      `/pase` enseña 💰 Cobrado y no tiene botón de reclamar, y el botón antiguo no paga.
+- [ ] Con datos que quedaron sin cobrar de antes del despliegue: al arrancar se pagan una vez (logros, encargos de la
+      semana en curso y niveles de la temporada actual; nunca semanas o temporadas cerradas) y un reinicio no repite
+      nada. Antes de desplegar, `DB_PATH=/compose/duende-bot/data/banco.db node scripts/premios-pendientes.js` dio el
+      total sin escribir en la BD.

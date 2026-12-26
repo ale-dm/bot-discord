@@ -1,4 +1,4 @@
-// 🏅 Catálogo de logros (datos). El motor (aplicar eventos, reclamar, anunciar) está en systems/achievementsSystem.js;
+// 🏅 Catálogo de logros (datos). El motor (aplicar eventos, cobrar, anunciar) está en systems/achievementsSystem.js;
 // aquí solo se juntan las listas de cada categoría (systems/logros/datos/*.js, una fila por logro); los de idioma de Plex vienen
 // de systems/plexIdiomas y se añaden al final.
 

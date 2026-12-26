@@ -1,15 +1,7 @@
 // 🛡️ /pase: el pase de batalla de la temporada (#36). Solo lo ves tú (efímero). Ver systems/pase/pase.js.
 const { SlashCommandBuilder } = require("discord.js");
-const pase = require("../../systems/pase/pase");
 const { pantallaPase } = require("../../paneles/pase");
 const { efimero } = require("../../discord/respuestas");
-
-/** El texto de lo que reclama alguien: las monedas, los niveles y los objetos (#364). */
-function avisoDeReclamar(r) {
-    if (!r.ok) return "Nada que reclamar todavía.";
-    const objetos = r.objetos ? ` y 🎒 ${r.objetos.map((o) => o.nombre).join(", ")}` : "";
-    return `🎁 Cobrado **${r.monedas.toLocaleString("es")}** 🪙${objetos} (niveles ${r.niveles.join(", ")}).`;
-}
 
 module.exports = {
     componentHandlers: [{ types: ["button", "stringSelect"], prefixes: ["pase_"], method: "handleButton", acl: "pase" }],
@@ -25,9 +17,13 @@ module.exports = {
         const id = interaction.customId;
         const guildId = interaction.guildId;
         const userId = interaction.user.id;
+        // Botón antiguo de mensajes ya enviados: las recompensas se cobran solas al subir de nivel (#961).
         if (id === "pase_reclamar") {
-            const r = pase.reclamar(guildId, userId);
-            return interaction.update(pantallaPase(guildId, userId, "resumen", { aviso: avisoDeReclamar(r) }));
+            return interaction.update(
+                pantallaPase(guildId, userId, "resumen", {
+                    aviso: "🎁 Las recompensas del pase ya se cobran solas al subir de nivel.",
+                }),
+            );
         }
         // 🕰️ La temporada pasada que se elige en el menú del historial.
         if (id === "pase_historial_sel") {

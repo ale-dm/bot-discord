@@ -31,6 +31,8 @@ beforeEach(() => {
     db.prepare("DELETE FROM action_limits WHERE guildId = ?").run(G);
     db.prepare("DELETE FROM guild_settings WHERE guildId = ?").run(G);
     guildSettings.invalidarAjustes(G);
+    guildSettings.setSetting(G, "logros.enabled", false);
+    guildSettings.setSetting(G, "pase.activo", false);
 });
 
 describe("comisión en el historial (#441)", () => {

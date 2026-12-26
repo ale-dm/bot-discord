@@ -7,6 +7,9 @@ const dinero = require("../src/systems/dinero");
 const comando = require("../src/commands/economia/tienda");
 
 const G = "guild-p7";
+const guildSettings = require("../src/systems/guildSettings");
+guildSettings.setSetting(G, "logros.enabled", false);
+guildSettings.setSetting(G, "pase.activo", false);
 db.prepare(
     "INSERT INTO objeto (id, nombre, descripcion, tipo, efecto) VALUES (70, 'Saco de monedas', 'da 300', 'consumible', 'monedas:300')",
 ).run();

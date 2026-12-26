@@ -1,6 +1,5 @@
 // 📣 Avisos del pase: anunciar en un canal cuando alguien sube de nivel (#344) y avisar por DM, 24 horas antes de que acabe la temporada, de las
-// recompensas sin cobrar (#348: al cambiar de temporada las de la anterior ya no se pueden cobrar). Se avisa, no se cobra solo: «🎁 Reclamar»
-// sigue siendo a mano.
+// recompensas sin cobrar (#348). Desde #961 los niveles se cobran solos al alcanzarlos; el aviso enseña que ya están cobradas.
 const db = require("../../core/db");
 const { createLogger } = require("../../core/logger");
 const { fmtNumero } = require("../../core/formato");
@@ -27,7 +26,7 @@ async function anunciarNivel(client, { guildId, userId, temporada, nivel }) {
             return false;
         }
         await canal.send({
-            content: `🛡️ <@${userId}> ha subido al **nivel ${nivel}** del pase de batalla (temporada ${temporada + 1}). ¡Ya puedes reclamar en /pase!`,
+            content: `🛡️ <@${userId}> ha subido al **nivel ${nivel}** del pase de batalla (temporada ${temporada + 1}). ¡Recompensa ya cobrada en tu efectivo!`,
             allowedMentions: { users: [String(userId)] },
         });
         return true;
@@ -56,9 +55,9 @@ function sinCobrar(temporada) {
 function mensajeCierre(c, fin, nombreServidor) {
     const unix = Math.floor(fin / 1000);
     return (
-        `🛡️ **Te quedan recompensas del pase por cobrar**${nombreServidor ? ` en ${nombreServidor}` : ""}: ` +
-        `${c.niveles.length} ${c.niveles.length === 1 ? "nivel" : "niveles"} (**${fmtNumero(c.monedas)}** 🪙). ` +
-        `La temporada acaba <t:${unix}:R> (<t:${unix}:f>) y entonces ya no se podrán cobrar. Entra en /pase → 🎁 Reclamar.`
+        `🛡️ **Recompensas del pase**${nombreServidor ? ` en ${nombreServidor}` : ""}: ` +
+        `${c.niveles.length} ${c.niveles.length === 1 ? "nivel" : "niveles"} (**${fmtNumero(c.monedas)}** 🪙) sin cobrar. ` +
+        `La temporada acaba <t:${unix}:R> (<t:${unix}:f>); las recompensas se cobran solas al alcanzar cada nivel.`
     );
 }
 

@@ -134,14 +134,14 @@ describe("ninguna pantalla de logros o rankings repite un customId", () => {
             sinRepetidos(await pulsar(id));
     });
 
-    test("logros: todas las páginas, con y sin secretos, sin y con logros por reclamar", async () => {
+    test("logros: todas las páginas, con y sin secretos, sin menú de reclamar", async () => {
         const sinReclamar = await recorrer("perfil_logros_yo_yo_0_0_tab");
         expect(sinReclamar.size).toBeGreaterThan(10);
         db.prepare(
             "INSERT INTO achievements_progress (guildId, userId, achievementId, progress, completedAt) VALUES (?, 'yo', 'primer_mensaje', 1, ?)",
         ).run(G, Date.now());
-        const conReclamar = await pulsar("perfil_logros_yo_yo_1_1");
-        expect(ids(conReclamar).some((id) => id.startsWith("perfil_reclamar_"))).toBe(true);
+        const conCompletado = await pulsar("perfil_logros_yo_yo_1_1");
+        expect(ids(conCompletado).some((id) => id.startsWith("perfil_reclamar_"))).toBe(false);
         await recorrer("perfil_logros_yo_yo_0_0_tab");
     });
 

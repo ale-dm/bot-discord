@@ -2,6 +2,36 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-26 (💰 premios de logros, encargos y pase que se cobran solos, #961)
+
+- **💰 Cobro automático**: al completar un logro, terminar un encargo semanal o alcanzar un nivel del pase, el premio se
+  cobra solo en ese momento, una sola vez, con los mismos impuestos y el mismo porcentaje para los logros de Plex de la
+  importación que al reclamar a mano. Si el pago falla, el premio queda completo y sin marcar como cobrado. Los premios
+  del pase que son objetos se entregan solos al inventario.
+- **🏅 Logros**: el anuncio de logros desbloqueados dice que la recompensa ya se cobró; en `/perfil` → 🏅 Logros se ve
+  «Cobrados» y desaparece el menú de reclamar (los botones y selects antiguos responden que ya se cobra solo y no pagan).
+  También se cobran solos los trofeos de Plex y lo que sale al importar el historial.
+- **📋 Encargos semanales**: la pantalla ya no tiene botones de cobrar, enseña «✅ cobrado» y el botón antiguo no paga.
+  Solo se cobran solos los encargos de la semana en curso; los de semanas pasadas no se tocan.
+- **🛡️ Pase de batalla**: `/pase` no trae botón de reclamar, enseña «Cobrado» y los niveles alcanzados se cobran al subir
+  (también el nivel 1 al empezar la temporada); el botón antiguo no paga. Los avisos de subida y de cierre dicen que las
+  recompensas ya se cobran solas. No se paga lo de temporadas cerradas ni el pase de un servidor con el pase apagado.
+- **🕰️ Pago atrasado**: al arrancar la versión nueva se paga una vez lo que quedó sin cobrar: logros completados, encargos
+  de la semana en curso y niveles de la temporada actual del pase activo. Es idempotente y seguro si el bot se reinicia a
+  medias: lo cobrado queda marcado y no se repite. Sin migración nueva (usa las marcas que ya existían).
+- **🧰 Simulacro de solo lectura**: `scripts/premios-pendientes.js` abre la BD por `DB_PATH` (o `--bd`) en solo lectura y
+  calcula con la misma lógica que el pago real cuánto se pagaría: total, desglose por logros/encargos/pase, personas,
+  impuestos, los que más reciben y objetos que se entregarían (`--json` para JSON). Entra en la imagen Docker; en
+  `docs/DEPLOY.md` está el comando para ejecutarlo antes de actualizar el contenedor.
+- **🔕 Sin avisos nuevos**: no se añade DM, resumen ni opción en `/avisos`; el cobro ocurre igualmente. Los mensajes que ya
+  existían se cambian para no invitar a reclamar.
+- **💰 Cadena de logros por dinero**: no hay logros de ingresos de dinero, así que el cobro automático no dispara otros.
+- **📚 Documentación**: `docs/FUNCIONALIDADES.md`, `docs/DEPLOY.md`, `docs/planificacion/TAREAS.md` (T-92), `/ayuda` y el
+  formulario del % de importación del panel de Plex.
+- Tests: `tests/premiosAutomaticos.test.js` (cobro automático, idempotencia, fallos de pago sin marca, pago atrasado,
+  reinicio a medias, simulacro de solo lectura) y los de logros, encargos, pase y paneles adaptados. Sin migración.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde: 348 suites y 4315 tests.
+
 ## 2026-12-25 (🧊 límites a los tests en la máquina de producción)
 
 - **🧪 Agentes**: en el servidor de producción `npm run check` pasa a `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` y

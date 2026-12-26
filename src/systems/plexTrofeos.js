@@ -13,7 +13,7 @@
 // Los de cada título y los de significado se crean la primera vez que alguien los consigue, con un nombre temático que
 // propone Gemini ("Say my name" al terminar Breaking Bad) y que se guarda (los que se quedan con el de por defecto se
 // renombran en las siguientes sincronizaciones, F-PX-14); para los demás solo se ven cuando los consiguen. Son logros
-// normales de la categoría plex (id "plext:…"): se reclaman en /perfil → 🏅 Logros.
+// normales de la categoría plex (id "plext:…"): se ven y se cobran solos en /perfil → 🏅 Logros.
 // Todos tienen dificultad: 🟢 fácil, 🟡 normal o 🎰 "Gordo del Plex".
 
 // Partido en systems/plexTrofeos/ (DT-17): cada parte en su fichero. Esta fachada exporta lo mismo que antes.
