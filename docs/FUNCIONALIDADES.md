@@ -188,30 +188,32 @@ nunca permiten mirar datos de otro (el usuario sale del contexto de Discord, no 
 para callar al Duende en ese canal o despertarlo antes de tiempo (#668). Sin la opción `silencio` abre el panel de
 siempre.
 
-### 🛡️ Guardia (`/guardia` y `/duende` → 🛡️ Guardia, #553, #933)
+### 🛡️ Guardia (`/voz` → 🛡️ Guardia y `/duende` → 🛡️ Guardia, #553, #933, #970)
 
-El botón **🛡️ Guardia** del panel de `/duende` hace que el bot entre al canal de voz en el que estás y **se quede
-indefinidamente**, sin temporizador. Es una ventaja del **nivel 20** (#797): sin ese nivel responde que se desbloquea ahí
-(una guardia que ya estuviera puesta no se quita y se sigue pudiendo dejar o mover). Si no estás en ningún canal de voz, se
-abre un formulario para elegirlo (solo canales de voz); si lo cierras sin elegir, no se conecta. Si le faltan permisos de
-Conectar o Hablar, lo dice en el panel.
+El botón **🛡️ Guardia** del panel de `/duende` y el del panel público de `/voz` hacen que el bot entre al canal de voz en
+el que estás y **se quede indefinidamente**, sin temporizador. Es una ventaja del **nivel 20** (#797): sin ese nivel
+responde que se desbloquea ahí (una guardia que ya estuviera puesta no se quita y se sigue pudiendo dejar o mover). Si no
+estás en ningún canal de voz, se abre un formulario para elegirlo (solo canales de voz); si lo cierras sin elegir, no se
+conecta. Si le faltan permisos de Conectar o Hablar, lo dice en privado.
 
-- **`/guardia poner [canal]`** y **`/guardia quitar`** hacen lo mismo desde un comando, con las mismas reglas y respuesta
-  privada: `poner` sin canal usa el de quien lo pide (si no está en ninguno, se lo dice y no entra) y `quitar` deja la
-  guardia y sale del canal. El botón de `/duende` se mantiene.
-
+- **🛡️ Guardia del panel `/voz`** (#970): la respuesta es siempre privada. Sin guardia la pone en tu canal si estás en uno;
+  si no, abre el formulario para elegir canal. Si ya hay una guardia, abre un menú privado con cuándo y quién la puso y
+  botones para **🛡️ Mover a mi canal** (si estás en otro), **📍 Elegir canal** o **🚪 Dejar la guardia**. Solo quien la
+  puso y los admins pueden moverla o dejarla; el resto recibe el aviso en privado. Usa el permiso de comando `voz` en
+  botones y formulario, y cada acción suma en el uso de comandos.
+- **`/guardia` ya no existe** (#970): poner, mover o dejar la guardia se hace desde 🛡️ Guardia en `/voz` o `/duende`.
+  El botón de `/duende` se mantiene igual que antes, privado y con sus botones deshabilitados para quien no puede.
 - Usa la misma conexión que la estancia de `/voz`, así que `/sonidos`, `/voz` y el Duende por voz suenan ahí. Si había una
   presencia de `/voz`, la guardia la sustituye.
-- Mientras dura, las acciones del panel `/voz` no la sustituyen, ni la renuevan, ni la cierran: avisan de que el bot está de
-  guardia. `/conversación`
-  no empieza («estoy de guardia y ahora mismo no puedo hablar») y la guardia sigue.
-- El panel enseña en qué canal está, quién la puso y desde cuándo. **🚪 Dejar la guardia** se sale en el momento. Solo
-  quien la puso y los admins pueden dejarla o moverla a otro canal (pulsando 🛡️ Guardia desde el canal nuevo); el resto ve
-  los botones deshabilitados, y el bot lo comprueba también al pulsar.
-- Sobrevive a los reinicios: al arrancar vuelve al mismo canal. Si el canal ya no existe o faltan permisos, se descarta
-  (queda en el log). Si Discord echa al bot del canal o la conexión se cierra, la guardia se da por terminada.
+- Mientras dura, las acciones de conexión del panel `/voz` no la sustituyen, ni la renuevan, ni la cierran: avisan de que
+  el bot está de guardia. `/conversación` no empieza («estoy de guardia y ahora mismo no puedo hablar») y la guardia sigue.
+- **🚪 Dejar la guardia** se sale en el momento, solo para quien la puso o un admin, también sin tener ya
+  el nivel 20. El bot lo comprueba también al pulsar.
+- Sobrevive a los reinicios: al arrancar vuelve al mismo canal y el panel `/voz` lo enseña. Si el canal ya no existe o
+  faltan permisos, se descarta (queda en el log). Si Discord echa al bot del canal o la conexión se cierra, la guardia se
+  da por terminada.
 
-Migración 076: `guardia_voz`. Tests: `tests/guardia.test.js`, `tests/guardiaPanel.test.js`, `tests/guardiaComando.test.js`.
+Migración 076: `guardia_voz`. Tests: `tests/guardia.test.js`, `tests/guardiaPanel.test.js`, `tests/vozGuardia.test.js`.
 
 ---
 
@@ -237,7 +239,7 @@ Migración 035: `duende_recuerdos_propuestos`. Tests: `tests/recuerdosAuto.test.
 | `/imagen descripcion* [imagen1..5] [estilo]` | Genera una imagen con IA (Gemini), o edita/combina hasta 5 imágenes adjuntas. Estilos: realista, óleo, lápiz, anime, pixel art, cyberpunk, fantasía épica, caricatura. Reintenta si la API está saturada; timeout de 2 min; cooldown de 45 s por usuario y 10 imágenes al día por persona (`IMAGE_GEN_DAILY_LIMIT`) y 15 en total (`IMAGE_GEN_DAILY_LIMIT_GLOBAL`). Trae un botón 🔁 Otra versión (15 min, solo quien la pidió) y cada imagen se apunta en el historial. |
 | `/imagenes` | Tus últimas 10 imágenes generadas con `/imagen` (a un admin, las del servidor), con el enlace al mensaje. Privado |
 | `/resumen [mensajes]` | El Duende resume lo hablado en el canal (1 a 200 mensajes, 50 por defecto), con el tono de la personalidad, sin menciones ni enlaces. Privado y cuenta para tu cuota de respuestas |
-| `/voz` | Panel público de voz en el canal, en Components V2: enseña dónde está el bot y hasta cuándo (o que está de guardia o no está en ningún canal) y permite **🔌 Entrar** (al canal de quien pulsa, 30 minutos), **📍 Elegir** (formulario con canal de voz y duración: 15, 30, 60, 120 o 240 minutos; 4 horas desde el nivel 12), **+30 min**, **+2 h** (se suman a lo que quede) y **🔌 Salir**, con respuestas privadas; los botones `conectar_*` de mensajes antiguos y el aviso de salida con **+2 h** siguen funcionando. **✍️ Decir** abre un formulario con el texto (hasta 500 caracteres) y la voz (las de Edge: Álvaro, Elvira, Ximena, Jorge, Dalia, Andrew y Ava; sin elegir, la voz global del servidor con su velocidad, tono y volumen, ver «🔊 Cómo suena» en El Duende); la lectura entra en la cola compartida con 🗣️ Decir y suena mezclada con los sonidos (Edge TTS gratis; Gemini TTS solo si Edge falla). **📋 Cola** enseña en privado las lecturas en espera (autor y principio de cada texto) con **⏭️ Saltar** en cada una (solo quien la pidió o un admin, comprobado al pulsar). **🎵 Sonidos** publica el panel de `/sonidos`, que sigue aparte y respeta también el permiso de ese comando (si no se permite, avisa en privado sin publicarlo). Hay **un panel por canal** (el nuevo sustituye y borra el anterior, registrado en `panel_voz`), se repinta solo al cambiar la presencia y al arrancar, y todo el panel usa el permiso de comando `voz`; cada acción suma en el uso de comandos. Las lecturas siguen las reglas de los sonidos: una sola cola por servidor, de una en una y mezcladas con los sonidos por la misma conexión y reproductor, respetan horario de silencio, volumen general y conexión de `/voz`, no las corta ⏹️ Parar de `/sonidos` y no cortan una `/conversación`; un fallo de voz o conexión avisa solo a quien la pidió. |
+| `/voz` | Panel público de voz en el canal, en Components V2: enseña dónde está el bot y hasta cuándo (o que está de guardia o no está en ningún canal) y permite **🔌 Entrar** (al canal de quien pulsa, 30 minutos), **📍 Elegir** (formulario con canal de voz y duración: 15, 30, 60, 120 o 240 minutos; 4 horas desde el nivel 12), **+30 min**, **+2 h** (se suman a lo que quede) y **🔌 Salir**, con respuestas privadas; los botones `conectar_*` de mensajes antiguos y el aviso de salida con **+2 h** siguen funcionando. **✍️ Decir** abre un formulario con el texto (hasta 500 caracteres) y la voz (las de Edge: Álvaro, Elvira, Ximena, Jorge, Dalia, Andrew y Ava; sin elegir, la voz global del servidor con su velocidad, tono y volumen, ver «🔊 Cómo suena» en El Duende); la lectura entra en la cola compartida con 🗣️ Decir y suena mezclada con los sonidos (Edge TTS gratis; Gemini TTS solo si Edge falla). **📋 Cola** enseña en privado las lecturas en espera (autor y principio de cada texto) con **⏭️ Saltar** en cada una (solo quien la pidió o un admin, comprobado al pulsar). **🎵 Sonidos** publica el panel de `/sonidos`, que sigue aparte y respeta también el permiso de ese comando (si no se permite, avisa en privado sin publicarlo). **🛡️ Guardia** abre en privado la guardia del Duende: la pone en tu canal (o abre un formulario para elegir canal) con la ventaja de nivel 20 y, si ya está puesta, deja moverla a tu canal, elegir otro o dejarla con las mismas reglas que en `/duende` (solo quien la puso o un admin). Hay **un panel por canal** (el nuevo sustituye y borra el anterior, registrado en `panel_voz`), se repinta solo al cambiar la presencia y al arrancar, y todo el panel usa el permiso de comando `voz`; cada acción suma en el uso de comandos. Las lecturas siguen las reglas de los sonidos: una sola cola por servidor, de una en una y mezcladas con los sonidos por la misma conexión y reproductor, respetan horario de silencio, volumen general y conexión de `/voz`, no las corta ⏹️ Parar de `/sonidos` y no cortan una `/conversación`; un fallo de voz o conexión avisa solo a quien la pidió. |
 | `/escuchar [usuario]` | El bot escucha a un usuario en el canal de voz, transcribe lo que dice (Vosk, local) y le responde **por voz** como el Duende, encadenando turnos mientras la conversación siga activa. |
 | `/conversación [modo] [con] [tertulia]` | Conversación de voz **en directo** con el Duende (Gemini Live API): audio bidireccional real, sin esperar a que termines de hablar. Por defecto le puede hablar **cualquiera del canal** — por turnos (uno habla y acaba, luego otro), y antes de cada turno sabe quién es quien habla —, pero con mucha gente eso se puede volver un caos: `con @persona` hace que solo escuche a esa persona, como antes. Por defecto (`modo: mención`) solo contesta si dices "Duende" al hablar; `modo: siempre` hace que conteste a todo. Dile que cuelgue, o vuelve a usar `/conversación`, para terminarla; se corta sola tras unos minutos sin que nadie hable o a los 30 min de duración. Conoce el perfil de quien le habla y puede consultar el de cualquier otra persona (lo mismo que sabe el Duende por texto). Al terminar, publica en el canal de texto un resumen de lo hablado. Funcionalidad aparte de `/escuchar`, que sigue igual. **`tertulia: sí`** (#16) cambia el modo: escucha a **todo el canal a la vez**, sin turnos (las voces se mezclan en un solo flujo, y el Duende contesta al grupo, sin saber quién dice cada cosa). No se combina con `con`. Es opt-in y sin probar con voz real todavía. |
 | `/bola8 pregunta*` | Respuesta al azar de la bola 8 mágica. |
@@ -1405,8 +1407,8 @@ mantienen las reglas de siempre: permisos `Connect` y `Speak`, canal lleno (salv
 mantenimiento de `voz`, duración por nivel y una sola conexión por servidor. Si Discord lo echa, se olvida. No se sale a
 mitad de un sonido, una lectura o una conversación con el Duende: espera a que acaben o lo avisa. Si al caducar queda
 **gente** en el canal (los bots no cuentan), el bot se queda y vuelve a mirar cada minuto; sale cuando el canal se queda
-vacío, y también sobrevive a que se borre el canal o lo expulsen (#651). Si el bot está **de guardia** (`/duende` → 🛡️
-Guardia), el panel no la sustituye, ni la renueva, ni la cierra: avisa de que está de guardia.
+vacío, y también sobrevive a que se borre el canal o lo expulsen (#651). Si el bot está **de guardia** (`/voz` → 🛡️
+Guardia o `/duende` → 🛡️ Guardia), el panel no la sustituye, ni la renueva, ni la cierra: avisa de que está de guardia.
 
 Cinco minutos antes de que caduque la estancia, si hay gente en el canal de voz, el bot avisa en el canal donde se pidió
 con un botón **+2 h**; es un solo aviso por caducidad y no sale en modo guardia ni con el canal vacío (#650). El aviso y
@@ -1639,7 +1641,6 @@ contenedor: `docker exec -it duende-bot npm run plex:check`.
 | `/elecciones` | [Utilidades](#️-elecciones-a-la-presidencia) |
 | `/presidente` | [Utilidades](#️-elecciones-a-la-presidencia) |
 | `/duende` | [El Duende](#2-el-duende-ia-conversacional) |
-| `/guardia` | [El Duende](#2-el-duende-ia-conversacional) |
 | `/escuchar` | [IA y multimedia](#3-ia-y-multimedia) |
 | `/imagen` | [IA y multimedia](#3-ia-y-multimedia) |
 | `/imagenes` | [IA y multimedia](#3-ia-y-multimedia) |

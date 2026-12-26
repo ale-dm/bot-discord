@@ -65,9 +65,10 @@ describe("panel público de /voz (#965)", () => {
             expect.objectContaining({ custom_id: "voz_decir", label: "✍️ Decir", style: 1 }),
             expect.objectContaining({ custom_id: "voz_cola", label: "📋 Cola" }),
             expect.objectContaining({ custom_id: "voz_sonidos", label: "🎵 Sonidos" }),
+            expect.objectContaining({ custom_id: "voz_guardia", label: "🛡️ Guardia" }),
         ]);
         const cuenta = contarLimites(p);
-        expect(cuenta.componentes).toBe(14);
+        expect(cuenta.componentes).toBe(16);
         expect(cuenta.caracteres).toBeLessThanOrEqual(4000);
     });
 

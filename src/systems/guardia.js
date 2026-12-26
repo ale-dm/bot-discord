@@ -51,7 +51,7 @@ function puedePoner(guildId, userId, esAdmin) {
 const avisoSoloQuienLaPuso = "⛔ Solo quien puso la guardia o un admin puede moverla o quitarla.";
 const avisoSinNivel = (guildId) => `🔒 La guardia es una ventaja del nivel ${nivel(guildId)}.`;
 
-/** Lo que impide poner o mover la guardia a esa persona, o null si puede (las mismas reglas en el panel y en /guardia). */
+/** Lo que impide poner o mover la guardia a esa persona, o null si puede (las mismas reglas en /voz y /duende). */
 function avisoParaPoner(guildId, userId, esAdmin) {
     if (!puedeGestionar(guildId, userId, esAdmin)) return avisoSoloQuienLaPuso;
     if (!puedePoner(guildId, userId, esAdmin)) return avisoSinNivel(guildId);
@@ -89,7 +89,7 @@ function dejar(guildId, porUserId) {
 }
 
 /**
- * Pone o mueve la guardia con las comprobaciones de quien la pide (el panel y /guardia usan esto). Si ya está en ese
+ * Pone o mueve la guardia con las comprobaciones de quien la pide (los paneles /voz y /duende usan esto). Si ya está en ese
  * canal no vuelve a conectar. @returns {Promise<{ ok: boolean, ya?: boolean, canal?: string, aviso?: string, motivo?: string }>}
  */
 async function ponerSiPuede(canal, { porUserId, esAdmin = false, deps = {} } = {}) {
@@ -103,7 +103,7 @@ async function ponerSiPuede(canal, { porUserId, esAdmin = false, deps = {} } = {
 }
 
 /**
- * Quita la guardia con las comprobaciones de quien la pide (el panel y /guardia usan esto).
+ * Quita la guardia con las comprobaciones de quien la pide (los paneles /voz y /duende usan esto).
  * @returns {{ ok: boolean, sinGuardia?: boolean, aviso?: string }}
  */
 function quitarSiPuede(guildId, { porUserId, esAdmin = false } = {}) {

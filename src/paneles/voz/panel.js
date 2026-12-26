@@ -1,4 +1,4 @@
-// 🎙️ Panel público de /voz (#965, #969) en Components V2: estado de la estancia en voz, conectar, decir, cola y sonidos.
+// 🎙️ Panel público de /voz (#965, #969, #970) en Components V2: estado, conectar, decir, cola, sonidos y guardia.
 const { ButtonStyle } = require("discord.js");
 const presencia = require("../../systems/presencia");
 const { hasta } = require("../../systems/conectarVoz");
@@ -15,13 +15,13 @@ function textoEstado(guildId, deps = {}) {
     return `🔌 Estoy en **${nombre}** hasta ${hasta(p.expira)}.`;
 }
 
-/** El payload del panel público: cabecera, estado, conexión y las tres acciones de /voz. */
+/** El payload del panel público: cabecera, estado, conexión, sonidos y guardia (con sitio para más acciones). */
 function pantallaPanel(guildId, deps = {}) {
     return {
         components: [
             contenedor(
                 COLOR_AZUL,
-                texto("🎙️ **Voz**\nDi algo en voz alta, mira la cola de lecturas o abre los sonidos del servidor."),
+                texto("🎙️ **Voz**\nDi algo en voz alta, mira la cola de lecturas, abre los sonidos o ponme de guardia."),
                 separador(),
                 texto(textoEstado(guildId, deps)),
                 fila(
@@ -32,6 +32,7 @@ function pantallaPanel(guildId, deps = {}) {
                     boton(IDS.salir, "🔌 Salir", ButtonStyle.Danger),
                 ),
                 fila(boton(IDS.decir, "✍️ Decir", ButtonStyle.Primary), boton(IDS.cola, "📋 Cola"), boton(IDS.sonidos, "🎵 Sonidos")),
+                fila(boton(IDS.guardia, "🛡️ Guardia")),
             ),
         ],
         flags: FLAG_V2,

@@ -17,6 +17,11 @@ const IDS = {
     salir: "voz_salir",
     mas: "voz_mas_",
     modalElegir: "voz_modal_elegir",
+    guardia: "voz_guardia",
+    guardiaMover: "voz_guardia_mover",
+    guardiaElegir: "voz_guardia_elegir",
+    guardiaDejar: "voz_guardia_dejar",
+    modalGuardia: "voz_modal_guardia",
 };
 
 module.exports = {
