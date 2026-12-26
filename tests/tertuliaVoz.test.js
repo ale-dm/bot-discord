@@ -1,14 +1,17 @@
-// Tertulia de /conversación (#16): la opción nueva del comando, que no se combina con «con», y que las instrucciones
-// dicen que hablan varias personas a la vez (y no que se identifica a cada una por turnos). El audio real no se prueba
-// aquí: lo cubren los tests del mezclador y hay que probarlo en Discord.
+// Tertulia de la conversación en directo (#16, #971): la opción del formulario del panel /voz, que no se combina
+// con «con», y que las instrucciones dicen que hablan varias personas a la vez (y no que se identifica a cada una
+// por turnos). El audio real no se prueba aquí: lo cubren los tests del mezclador y hay que probarlo en Discord.
 const liveVoz = require("../src/services/duende/liveVoz");
-const conversacion = require("../src/commands/voz/conversacion");
+const { modalConversacion } = require("../src/paneles/voz/conversacion");
 
-test("el comando tiene la opción tertulia, booleana y sin obligatoriedad", () => {
-    const opcion = conversacion.data.options.find((o) => o.name === "tertulia");
-    expect(opcion).toBeDefined();
-    expect(opcion.toJSON().type).toBe(5); // BOOLEAN
-    expect(opcion.toJSON().required).toBeFalsy();
+test("el formulario tiene la opción tertulia, opcional y sin combinar con «con»", () => {
+    const modal = modalConversacion().toJSON();
+    const tertulia = modal.components.map((c) => c.component).find((c) => c.custom_id === "tertulia");
+    expect(tertulia).toBeDefined();
+    expect(tertulia.options.map((o) => o.value)).toEqual(["no", "si"]);
+    const con = modal.components.map((c) => c.component).find((c) => c.custom_id === "con");
+    expect(con.min_values).toBe(0);
+    expect(con.max_values).toBe(1);
 });
 
 test("la tertulia no se combina con «con»: se rechaza antes de conectar nada", async () => {

@@ -124,11 +124,12 @@ afterEach(() => {
 
 describe("🛡️ El botón Guardia del panel /voz", () => {
     test("el panel público lo trae y deja sitio a las demás acciones", () => {
-        const p = JSON.parse(JSON.stringify(pantallaPanel(G)));
+        const p = JSON.parse(JSON.stringify(pantallaPanel(G, { liveDesactivado: () => false, hayConversacionActiva: () => false })));
         const filas = p.components[0].components.filter((c) => c.type === 1);
-        expect(filas).toHaveLength(3);
+        expect(filas).toHaveLength(4);
         expect(filas[1].components).toHaveLength(3);
-        expect(filas[2].components.map((b) => b.custom_id)).toEqual(["voz_guardia"]);
+        expect(filas[2].components.map((b) => b.custom_id)).toEqual(["voz_escuchar", "voz_escuchar_otro", "voz_conversacion"]);
+        expect(filas[3].components.map((b) => b.custom_id)).toEqual(["voz_guardia"]);
         expect(filas.every((f) => f.components.length <= 5)).toBe(true);
     });
 
@@ -364,10 +365,50 @@ describe("🛡️ Guardia anterior y reinicio", () => {
 });
 
 describe("📚 Textos del bot", () => {
-    test("el comando /guardia ya no existe y /ayuda no manda a él", () => {
+    test("los comandos /guardia, /escuchar y /conversación ya no existen y /ayuda no manda a ellos", () => {
         expect(() => require("../src/commands/voz/guardia")).toThrow();
+        expect(() => require("../src/commands/voz/escuchar")).toThrow();
+        expect(() => require("../src/commands/voz/conversacion")).toThrow();
         const { SECCIONES } = require("../src/commands/general/ayuda").__test;
-        expect(JSON.stringify(SECCIONES)).not.toContain("/guardia");
-        expect(JSON.stringify(SECCIONES)).toContain("🛡️ Guardia");
+        const guia = JSON.stringify(SECCIONES);
+        expect(guia).not.toContain("/guardia");
+        expect(guia).not.toContain("/escuchar");
+        expect(guia).not.toContain("/conversación");
+        expect(guia).toContain("🛡️ Guardia");
+        expect(guia).toContain("👂 Escuchar");
+        expect(guia).toContain("💬 Conversación");
+    });
+
+    test("la sección Voz de /ayuda no tiene la línea vieja de /voz [canal] y es coherente", () => {
+        const { SECCIONES } = require("../src/commands/general/ayuda").__test;
+        const vozAyuda = SECCIONES.voz.texto;
+        expect(vozAyuda.join("\n")).not.toContain("/voz [canal]");
+        expect(vozAyuda.join("\n")).not.toContain("Con `sonido` toca uno al entrar");
+        expect(vozAyuda.some((l) => l.includes("`/voz`") && l.includes("👂 Escuchar") && l.includes("💬 Conversación"))).toBe(true);
+        expect(vozAyuda.some((l) => l.includes("`/sonidos`"))).toBe(true);
+        expect(vozAyuda).toHaveLength(2);
+    });
+
+    test("los avisos de la voz no mandan a /escuchar ni a /conversación", () => {
+        const conectarVoz = require("../src/systems/conectarVoz");
+        const ocupacion = require("../src/systems/ocupacion");
+        const espia = jest.spyOn(ocupacion, "ocupado").mockImplementation((g, nombre) => nombre === "conversacion");
+        try {
+            const r = conectarVoz.salir(G, { getConnection: () => null });
+            expect(r.ok).toBe(false);
+            expect(r.aviso).toMatch(/📞 Colgar en \/voz/);
+            expect(r.aviso).not.toMatch(/\/conversación/);
+        } finally {
+            espia.mockRestore();
+        }
+        const { sesiones, comprobarInicio } = require("../src/services/duende/liveVoz/sesion");
+        sesiones.set(G, {});
+        try {
+            const r = comprobarInicio({ guildId: G }, { tertulia: false, soloEscuchaA: null });
+            expect(r.error).toMatch(/📞 Colgar en \/voz/);
+            expect(r.error).not.toMatch(/\/conversación/);
+        } finally {
+            sesiones.delete(G);
+        }
     });
 });

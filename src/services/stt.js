@@ -110,8 +110,9 @@ function grabarPCM(receiver, userIdSpeaking, pcmFile) {
  * Convierte la grabación a WAV, la transcribe y entrega el resultado al callback.
  * Al acabar borra los temporales (guarda el WAV si no hubo transcripción).
  */
-async function procesarGrabacion({ client, guild, channel, callback, receiver, userIdSpeaking, pcmFile, wavFile }) {
+async function procesarGrabacion({ client, guild, channel, callback, receiver, userIdSpeaking, pcmFile, wavFile, avisarAbandono }) {
     let transcript = null;
+    let llamado = false;
     try {
         await pcmToWav(pcmFile, wavFile);
         transcript = await transcribeWithLocalServer(wavFile);
@@ -126,12 +127,15 @@ async function procesarGrabacion({ client, guild, channel, callback, receiver, u
         }
 
         try {
+            llamado = true;
             await callback(transcript, { client, guild, channel, user, member });
         } catch (cbErr) {
             log.error("Error procesando la transcripción:", cbErr);
         }
     } catch (err) {
         log.error("Error procesando el audio grabado:", err);
+        // Si falla antes de llamar al callback (p. ej. al convertir el PCM), la escucha se abandona sin transcripción.
+        if (!llamado) avisarAbandono?.();
     } finally {
         removeQuietly(pcmFile);
         if (fs.existsSync(wavFile)) {
@@ -147,7 +151,7 @@ async function procesarGrabacion({ client, guild, channel, callback, receiver, u
  * ctx lleva lo que necesita de listenAndTranscribe, y detach para dejar de escuchar.
  */
 function atenderInicio(userIdSpeaking, ctx) {
-    const { client, guild, channel, callback, receiver, onlyListenUser, detach } = ctx;
+    const { client, guild, channel, callback, receiver, onlyListenUser, detach, avisarAbandono } = ctx;
     if (onlyListenUser && userIdSpeaking !== onlyListenUser) return;
     const maybeMember = guild.members.cache.get(userIdSpeaking);
     if (maybeMember?.user?.bot) return;
@@ -156,40 +160,64 @@ function atenderInicio(userIdSpeaking, ctx) {
     if (!receiver._recordingUsers) receiver._recordingUsers = {};
     if (receiver._recordingUsers[userIdSpeaking]) {
         log.debug(`Ya se está grabando a ${userIdSpeaking}, se ignora`);
+        avisarAbandono?.();
         return;
     }
     receiver._recordingUsers[userIdSpeaking] = true;
     log.debug(`${userIdSpeaking} empieza a hablar`);
 
-    // Temporales en la carpeta del sistema, no en la raíz del proyecto.
-    const pcmFile = path.join(os.tmpdir(), `duende_audio_${userIdSpeaking}_${Date.now()}.pcm`);
-    const wavFile = pcmFile.replace(/\.pcm$/, ".wav");
-    const out = grabarPCM(receiver, userIdSpeaking, pcmFile);
+    try {
+        // Temporales en la carpeta del sistema, no en la raíz del proyecto.
+        const pcmFile = path.join(os.tmpdir(), `duende_audio_${userIdSpeaking}_${Date.now()}.pcm`);
+        const wavFile = pcmFile.replace(/\.pcm$/, ".wav");
+        const out = grabarPCM(receiver, userIdSpeaking, pcmFile);
 
-    // Cierre forzado a los 15 s por si el silencio no llega a detectarse.
-    const forceClose = setTimeout(() => {
-        if (!out.closed) out.end();
-    }, 15000);
+        // Cierre forzado a los 15 s por si el silencio no llega a detectarse.
+        const forceClose = setTimeout(() => {
+            if (!out.closed) out.end();
+        }, 15000);
 
-    out.on("finish", () => {
-        clearTimeout(forceClose);
-        return procesarGrabacion({ client, guild, channel, callback, receiver, userIdSpeaking, pcmFile, wavFile });
-    });
+        out.on("finish", () => {
+            clearTimeout(forceClose);
+            return procesarGrabacion({ client, guild, channel, callback, receiver, userIdSpeaking, pcmFile, wavFile, avisarAbandono });
+        });
+    } catch (e) {
+        log.error(`No se pudo empezar a grabar a ${userIdSpeaking}:`, e);
+        delete receiver._recordingUsers[userIdSpeaking];
+        avisarAbandono?.();
+    }
+}
+
+/** Las salidas sin transcripción avisan una sola vez (conexión cerrada, timeout, canal distinto o fallo). */
+function crearAvisoAbandono(opts) {
+    let avisado = false;
+    return () => {
+        if (avisado) return;
+        avisado = true;
+        try {
+            opts.alAbandonar?.();
+        } catch (e) {
+            log.warn(`No se pudo avisar del abandono de la escucha: ${e.message}`);
+        }
+    };
 }
 
 /**
  * Escucha la próxima intervención de un usuario en un canal de voz, la transcribe y
  * llama a callback(transcript, { client, guild, channel, user, member }).
  * La escucha es de un solo uso: se desengancha al detectar al usuario o al vencer el timeout.
+ * Si se abandona sin transcripción avisa por `opts.alAbandonar` (también al vencer el timeout).
  */
 async function listenAndTranscribe(client, guildId, channelId, invokingUserId, callback, opts = {}) {
     let connection = getVoiceConnection(guildId);
     const guild = await client.guilds.fetch(guildId);
     const channel = await guild.channels.fetch(channelId);
+    const avisarAbandono = crearAvisoAbandono(opts);
     // Si /voz me ha puesto en otro canal, no escucho ahí: el audio llega del canal de la conexión, no del mío (#499).
     const presente = presencia.actual(guildId);
     if (presente && presente.canalId !== channelId) {
         log.warn(`No escucho en ${channel.name}: estoy en ${presente.canalNombre} por /voz`);
+        avisarAbandono();
         return;
     }
 
@@ -209,7 +237,7 @@ async function listenAndTranscribe(client, guildId, channelId, invokingUserId, c
     const onlyListenUser = String(process.env.STT_ONLY_USER_ID || STT_FIXED_USER_ID || invokingUserId || "").trim();
     log.debug(`Esperando la próxima intervención de ${onlyListenUser || "(cualquiera)"}`);
 
-    // Escucha de un solo uso: invocar /escuchar varias veces seguidas no debe ir
+    // Escucha de un solo uso: invocar Escuchar varias veces seguidas no debe ir
     // acumulando listeners duplicados sobre la misma conexión de voz.
     const timeoutMs = Number(opts.timeoutMs ?? process.env.STT_LISTEN_TIMEOUT_MS ?? 5 * 60 * 1000);
     let timeoutHandle = null;
@@ -222,14 +250,16 @@ async function listenAndTranscribe(client, guildId, channelId, invokingUserId, c
         }
     };
     const onStart = (userIdSpeaking) =>
-        atenderInicio(userIdSpeaking, { client, guild, channel, callback, receiver, onlyListenUser, detach });
+        atenderInicio(userIdSpeaking, { client, guild, channel, callback, receiver, onlyListenUser, detach, avisarAbandono });
     const alDestruir = () => {
         log.debug(`Se cerró la conexión de voz de ${channel.name}; dejo de escuchar`);
         detach();
+        avisarAbandono();
     };
     timeoutHandle = setTimeout(() => {
         log.debug(`Tiempo de espera agotado sin que hablara ${onlyListenUser || "(nadie)"}`);
         detach();
+        avisarAbandono();
     }, timeoutMs);
 
     connection.once?.("destroyed", alDestruir);

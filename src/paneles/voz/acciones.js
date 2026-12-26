@@ -7,6 +7,8 @@ const { modalDecir, decir } = require("./formularios");
 const { pantallaCola, saltar } = require("./cola");
 const conexion = require("./conexion");
 const guardiaVoz = require("./guardia");
+const escucharVoz = require("./escuchar");
+const conversacionVoz = require("./conversacion");
 
 const abrirDecir = (interaction, deps = {}) => interaction.showModal(modalDecir(interaction.guildId, deps));
 const abrirCola = (interaction, deps = {}) => interaction.reply(pantallaCola(interaction.guildId, deps));
@@ -43,4 +45,9 @@ module.exports = {
     abrirElegirGuardia: guardiaVoz.abrirElegir,
     dejarGuardia: guardiaVoz.dejar,
     enviarGuardia: guardiaVoz.enviarModal,
+    abrirEscuchar: escucharVoz.aMi,
+    abrirEscucharOtro: escucharVoz.abrirModal,
+    enviarEscuchar: escucharVoz.enviarModal,
+    abrirConversacion: conversacionVoz.abrir,
+    enviarConversacion: conversacionVoz.enviarModal,
 };

@@ -107,8 +107,8 @@ Sin migración. Gemini sigue siendo el proveedor principal y OpenCode Go solo se
       OPENCODE_CHAT=1
       OPENCODE_EMBEDDINGS=1
 
-- `OPENCODE_CHAT=1` pasa también el chat (con herramientas), `/resumen` y el resumen de `/conversación`;
-  `OPENCODE_EMBEDDINGS=1`, los vectores de las notas. `/imagen`, la voz y `/conversación` siguen en Gemini.
+- `OPENCODE_CHAT=1` pasa también el chat (con herramientas), `/resumen` y el resumen de la conversación en directo;
+  `OPENCODE_EMBEDDINGS=1`, los vectores de las notas. `/imagen`, la voz y la conversación en directo siguen en Gemini.
 - Son los valores por defecto del código (los más baratos); ponerlos en el stack solo deja claro qué se usa.
 - Con `OPENCODE_FONDO=0` o sin clave, todo sigue en Gemini como antes. Si OpenCode falla, tarda más de
   `OPENCODE_TIMEOUT_MS` o responde vacío, la tarea vuelve a Gemini.

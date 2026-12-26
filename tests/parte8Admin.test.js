@@ -137,7 +137,7 @@ test("sin ser admin no se puede usar", async () => {
     expect(i.update).not.toHaveBeenCalled();
 });
 
-test("quedan 43 comandos, sin los de admin sueltos", () => {
+test("quedan 41 comandos, sin los de admin sueltos ni los antiguos de voz", () => {
     const nombres = [];
     const walk = (d) =>
         fs.readdirSync(d, { withFileTypes: true }).forEach((e) => {
@@ -146,7 +146,8 @@ test("quedan 43 comandos, sin los de admin sueltos", () => {
             else if (e.name.endsWith(".js") && require(p).data) nombres.push(require(p).data.name);
         });
     walk(path.join(__dirname, "../src/commands"));
-    for (const viejo of ["panel", "pagarapuestas", "objeto", "diagnostico", "ttcl-diagnostico"]) expect(nombres).not.toContain(viejo);
+    for (const viejo of ["panel", "pagarapuestas", "objeto", "diagnostico", "ttcl-diagnostico", "guardia", "escuchar", "conversación"])
+        expect(nombres).not.toContain(viejo);
     expect(nombres.sort()).toEqual(
         [
             "autoroles",
@@ -157,13 +158,11 @@ test("quedan 43 comandos, sin los de admin sueltos", () => {
             "bola8",
             "calendario",
             "carreras",
-            "conversación",
             "cripto",
             "cumpleaños",
             "duende",
             "elecciones",
             "encuesta",
-            "escuchar",
             "favoritos",
             "imagen",
             "imagenes",

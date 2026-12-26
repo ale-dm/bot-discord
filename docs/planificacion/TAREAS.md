@@ -93,6 +93,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-95](#t-95-probar-en-discord-el-panel-voz-965) | Probar en Discord el panel `/voz` (#965) | 🟡 Media |
 | [T-96](#t-96-probar-en-discord-conectar-desde-el-panel-voz-969) | Probar en Discord conectar desde el panel `/voz` (#969) | 🟡 Media |
 | [T-97](#t-97-probar-en-discord-la-guardia-desde-el-panel-voz-970) | Probar en Discord la guardia desde el panel `/voz` (#970) | 🟡 Media |
+| [T-98](#t-98-probar-en-discord-escuchar-y-conversación-desde-el-panel-voz-971) | Probar en Discord escuchar y conversación desde el panel `/voz` (#971) | 🟡 Media |
 
 ---
 
@@ -487,7 +488,7 @@ Son cambios sin cambio de comportamiento previsto (#278, #279, #280 y #286), la 
 resumen (#285). Los tests cubren la lógica, no lo que se ve en Discord. Conviene probar esto tras el release a `main`.
 
 **Voz y Duende**
-- [ ] `/escuchar` y `/conversación` siguen uniendo al bot al canal, respondiendo y saliendo.
+- [ ] 👂 Escuchar y 💬 Conversación de `/voz` siguen uniendo al bot al canal, respondiendo y saliendo.
 - [ ] ✍️ Decir de `/voz` reproduce en el canal.
 - [ ] `/imagen` genera la imagen. Si la API tarda, el aviso dice el plazo.
 - [ ] `/duende` → 💬 Hablar responde, con GIF cuando toca. Su panel abre sus pantallas (acciones, modales y recuerdos).
@@ -699,7 +700,7 @@ Issue #553. Con un canal de voz de pruebas y dos cuentas (una sin permisos de ad
 - [ ] Desde un canal de voz, `/duende` → 🛡️ Guardia y `/voz` → 🛡️ Guardia: el bot entra a tu canal y el panel de `/duende` enseña «De guardia» con el canal, quién la puso y desde cuándo; en `/voz` la respuesta es privada y el estado enseña «de guardia en…».
 - [ ] Sin estar en voz, pulsar 🛡️ Guardia en `/duende` o en `/voz`: se abre el formulario con solo canales de voz; cerrarlo sin elegir no conecta; elegir uno conecta ahí.
 - [ ] En un canal sin permiso de Hablar para el bot: avisa en privado de que faltan permisos y no entra.
-- [ ] Con la guardia puesta, `/sonidos` y `/voz` suenan en ese canal; las acciones de conexión del panel `/voz` (Entrar, Elegir, +30/+2 h y Salir) avisan de que está de guardia y no la tocan; `/conversación` responde que está de guardia y la guardia sigue.
+- [ ] Con la guardia puesta, `/sonidos` y `/voz` suenan en ese canal; las acciones de conexión del panel `/voz` (Entrar, Elegir, +30/+2 h y Salir) avisan de que está de guardia y no la tocan; 💬 Conversación responde que está de guardia y 👂 Escuchar avisa sin escuchar; la guardia sigue.
 - [ ] Con la otra cuenta, `/duende`: los botones 🛡️ Guardia y 🚪 Dejar la guardia salen deshabilitados.
 - [ ] Esperar más de 2 horas: el bot sigue en el canal.
 - [ ] Reiniciar el contenedor: el bot vuelve al mismo canal (y en el log, `Guardias al arrancar: 1 recuperadas`) y el panel `/voz` lo enseña.
@@ -1412,8 +1413,8 @@ actualizar el `.env` de Portainer.
 - [ ] Con el bot en un canal por `/voz` o guardia: no se mueve a tu canal aunque tú estés en otro, y suena
       donde está él, como el botón del panel; si ya hay otra conversación de voz, lo dice sin cortarla.
 - [ ] Comprobar «Sonando ahora»/historial (con quién y cuándo), la reproducción en el panel/admin y la XP como si
-      hubiera sido pulsado en el panel; con un efecto activo se aplica al sonido pedido. Por `/escuchar`, decir
-      «duende, pon Escayola» funciona igual; por `/conversación` (si la llamada ocupa la voz) lo dice sin romperla.
+      hubiera sido pulsado en el panel; con un efecto activo se aplica al sonido pedido. Por 👂 Escuchar
+      (panel `/voz`), decir «duende, pon Escayola» funciona igual; por 💬 Conversación (si la llamada ocupa la voz) lo dice sin romperla.
 - [ ] Responder citando un mensaje que diga «pon Escayola» y preguntarle otra cosa al Duende: no pone el sonido por
       lo que diga la cita; el sonido solo lo pide la persona que habla ahora.
 
@@ -1430,9 +1431,9 @@ actualizar el `.env` de Portainer.
       avisa de que no está en ningún canal. Decir «vete a paseo» en broma no lo desconecta.
 - [ ] Con el bot en un canal por `/voz`, reproducir un sonido y decir «vete»: avisa de que hay un sonido en marcha y no
       lo corta. Con una conversación en directo o `/voz` en marcha, tampoco la corta.
-- [ ] Por `/escuchar`, decir «duende, vete» cierra la escucha sin errores ni volver a escuchar; si el bot estaba solo
-      escuchando (sin `/voz`), sale del canal y la despedida llega por texto. Por `/conversación`, «vete» no saca al
-      bot de la llamada en directo (dice que use `colgar_llamada` o `/conversación`).
+- [ ] Por 👂 Escuchar, decir «duende, vete» cierra la escucha sin errores ni volver a escuchar; si el bot estaba solo
+      escuchando (sin `/voz`), sale del canal y la despedida llega por texto. Por 💬 Conversación, «vete» no saca al
+      bot de la llamada en directo (dice que use `colgar_llamada` o 📞 Colgar de `/voz`).
 - [ ] Responder citando un mensaje que diga «ven al canal» o «vete» y pedir otra cosa: no conecta ni desconecta por la cita.
 - [ ] En las respuestas del Duende que digan un canal o un rol no salen menciones `<@`/`<@&` (no notifican).
 
@@ -1441,9 +1442,9 @@ actualizar el `.env` de Portainer.
 - [ ] En un canal de texto del Duende, pedirle que diga «@everyone y la mención de un rol» en su respuesta: se ve el texto
       pero no llega ninguna notificación ni ping al rol; si menciona a una persona conocida, a esa sí le suena.
 - [ ] Repetir con una respuesta partida en dos trozos (texto largo), con `/trabajar`, con un mensaje espontáneo del
-      Duende y con el respaldo por texto de `/escuchar` cuando falla la voz: en todos los casos solo suena la mención
+      Duende y con el respaldo por texto de 👂 Escuchar cuando falla la voz: en todos los casos solo suena la mención
       a persona.
-- [ ] `/resumen`, el resumen al terminar `/conversación` y las propuestas del Duende siguen saliendo sin notificar
+- [ ] `/resumen`, el resumen al terminar la conversación en directo y las propuestas del Duende siguen saliendo sin notificar
       menciones (ni de personas ni de roles); en `/resumen` el texto de `@everyone` o de un rol aparece como «todos»/
       «alguien».
 
@@ -1536,7 +1537,7 @@ actualizar el `.env` de Portainer.
       anterior suena entera.
 - [ ] Un texto de 500 caracteres justos suena; Discord no deja pasar más de 500. Con los sonidos en horario de silencio o
       apagados, ✍️ Decir avisa en privado y no suena.
-- [ ] Con una `/conversación` en marcha, ✍️ Decir avisa en privado y la conversación sigue sin cortarse.
+- [ ] Con una 💬 Conversación en marcha, ✍️ Decir avisa en privado y la conversación sigue sin cortarse.
 - [ ] Con el bot tocando en un canal y alguien pide ✍️ Decir desde otro canal (o sin permisos), solo esa persona recibe
       el aviso y lo que ya estaba en cola sigue sonando.
 - [ ] Pulsar ⏹️ Parar en `/sonidos` con un sonido y una lectura de `/voz` sonando: se para el sonido, la lectura sigue y
@@ -1567,7 +1568,7 @@ actualizar el `.env` de Portainer.
       voz o la conexión, el aviso llega en privado a quien la pidió y la cola de los demás sigue.
 - [ ] **📋 Cola** se abre en privado, también vacía. Con lecturas enseña el autor y el principio de cada texto, sin
       menciones que avisen. Con muchas lecturas no pasa los límites de Discord.
-- [ ] **⏭️ Saltar** sobre la lectura que está sonando pasa a la siguiente y no corta los sonidos ni una `/conversación`.
+- [ ] **⏭️ Saltar** sobre la lectura que está sonando pasa a la siguiente y no corta los sonidos ni una conversación en directo.
       Quien la pidió puede saltarla; otra persona sin ser admin no puede y recibe el aviso en privado; un admin sí.
       Pulsar ⏭️ Saltar dos veces seguidas no salta dos lecturas.
 - [ ] **🎵 Sonidos** publica el panel de `/sonidos` en el canal (que sigue teniendo su propio panel y ⏹️ Parar). ⏹️ Parar
@@ -1579,7 +1580,7 @@ actualizar el `.env` de Portainer.
 - [ ] `/voz` enseña «no estoy en ningún canal» o el canal y la hora de Discord hasta la que se queda (o «de guardia en…»). 🔌 Entrar en el canal de quien pulsa lo mete 30 minutos con una pulsación y la respuesta llega en privado; sin estar en un canal de voz avisa en privado; con canal lleno o sin permisos, también.
 - [ ] 📍 Elegir abre el formulario con canal de voz y duración (15, 30, 60, 120 y 240; la de 4 horas con candado si no se tiene el nivel 12) y conecta al canal y duración elegidos.
 - [ ] +30 min y +2 h se suman a lo que quede; sin estar conectado avisan en privado sin error. 🔌 Salir saca al bot; pulsar dos veces seguidas Entrar o Salir no da error. Otra persona puede pulsar en el mismo panel y el bot va a su canal.
-- [ ] Con una lectura de `/voz`, un sonido o una `/conversación` en marcha, Salir o cambiar de canal no los corta. Con la guardia activa, el panel no la cambia ni la cierra: avisa de que está de guardia.
+- [ ] Con una lectura de `/voz`, un sonido o una 💬 Conversación en marcha, Salir o cambiar de canal no los corta. Con la guardia activa, el panel no la cambia ni la cierra: avisa de que está de guardia.
 - [ ] El panel público se repinta al conectar, alargar, salir o caducar la estancia, venga de donde venga, y al reiniciar el bot no se queda con un estado viejo; si el mensaje del panel se borra, deja de intentarse.
 - [ ] El aviso de salida con **+2 h** sigue llegando al canal donde se pidió y los botones `conectar_*` antiguos siguen funcionando con el permiso `voz`. Cada acción del panel suma en el uso de `/voz`.
 - [ ] `/conectar` ya no aparece como comando en Discord y ninguno de los textos del bot (avisos, `/ayuda`, ventajas, herramientas del Duende y `/sonidos`) manda ya a `/conectar`.
@@ -1590,6 +1591,14 @@ actualizar el `.env` de Portainer.
 - [ ] Sin estar en canal de voz, 🛡️ Guardia abre el formulario de solo canales de voz; cancelarlo no conecta y elegir uno conecta ahí.
 - [ ] Sin nivel 20 dice que es una ventaja del nivel 20 y no conecta; pulsar 🛡️ Guardia dos veces seguidas no reconecta.
 - [ ] Con la guardia puesta, 🛡️ Guardia abre en privado el menú con 🛡️ Mover a mi canal (si estás en otro), 📍 Elegir canal y 🚪 Dejar la guardia. Otra persona sin admin ni ser quien la puso recibe «Solo quien puso la guardia...» y no puede moverla ni quitarla; quien la puso o un admin sí. Moverla al mismo canal no reconecta y 🚪 Dejar dos veces seguidas no falla.
-- [ ] Con una lectura, un sonido o una `/conversación` en marcha, poner o mover la guardia avisa sin cortar nada; si Discord no responde al entrar, avisa en privado y no guarda la guardia.
+- [ ] Con una lectura, un sonido o una 💬 Conversación en marcha, poner o mover la guardia avisa sin cortar nada; si Discord no responde al entrar, avisa en privado y no guarda la guardia.
 - [ ] Con `voz` deshabilitado o restringido en `/paneladmin`, los botones y el formulario de la guardia lo respetan; cada acción suma en el uso de `/voz`.
 - [ ] Con una guardia puesta antes de desplegar este cambio, el panel `/voz` la enseña tras reiniciar y sigue en su canal. `/guardia` ya no aparece como comando en Discord y ninguno de los textos del bot (avisos, `/ayuda`, ventajas, herramientas del Duende y docs) manda ya a `/guardia`. El botón 🛡️ Guardia de `/duende` sigue funcionando igual que antes.
+
+## T-98 Probar en Discord escuchar y conversación desde el panel `/voz` (#971)
+
+- [ ] En un canal de voz, `/voz` → **👂 Escuchar** a ti mismo: dice en privado «Escuchando a …» y, al hablar, el Duende contesta por voz y te vuelve a escuchar para la siguiente frase; con **👂 Escuchar a…** elige a otra persona de tu canal y hace lo mismo. Si la persona está en otro canal o sin voz, o no estás en ningún canal, avisa en privado sin escuchar.
+- [ ] Pulsar **👂 Escuchar** dos veces seguidas no deja dos escuchas (el segundo aviso dice que ya está escuchando). Con una lectura, un sonido, una conversación en directo o el bot de guardia, avisa en privado y no escucha. Con `voz` deshabilitado o restringido en `/paneladmin`, el botón y el formulario lo respetan; cada acción suma en el uso de `/voz`.
+- [ ] Por voz, decir «duende, vete» cierra la escucha sin errores ni volver a escuchar; si el bot estaba solo escuchando (sin `/voz`), sale del canal y la despedida llega por texto. Si Discord o Vosk fallan, se registra sin romper nada; si la IA no responde, la escucha se termina.
+- [ ] Con la conversación activada (`DUENDE_LIVE_MODEL` con un modelo Live), `/voz` enseña **💬 Conversación**: el formulario tiene modo (por defecto solo si dices «Duende»; o siempre), «solo con» una persona y tertulia; al empezar avisa en privado, une al bot y se cuelga pulsando **📞 Colgar** (el botón pasa a ese texto) o pidiéndolo. Repetir con tertulia y con una persona; tertulia con «con» se rechaza. Si falla Gemini o Discord, avisa del motivo sin romper nada.
+- [ ] Con `DUENDE_LIVE_MODEL=desactivado` el panel no enseña **💬 Conversación**; un botón de un panel publicado antes tampoco la arranca y no se gasta saldo. `/ayuda` describe 👂 Escuchar y 💬 Conversación en `/voz` y ninguno de los textos del bot (avisos, ayuda, herramientas, ventajas y docs) manda ya a `/escuchar` ni a `/conversación`; los dos comandos han desaparecido de Discord (volver a registrarlos al desplegar).
