@@ -31,20 +31,9 @@ function avisoYaEscuchando(sesion) {
     return `👂 Ya estoy escuchando a **${sesion.usuarioNombre}** en este servidor. Espera a que termine.`;
 }
 
-/** Termina la sesión activa (si sigue siendo esta): no deja escuchas colgadas de un tiempo agotado o un fallo. */
+/** Termina la sesión activa si sigue siendo esta: una escucha vieja abandonada no libera una sesión más nueva. */
 function terminarSesion(guildId, sesion) {
-    if (sesion?.temporizador) {
-        clearTimeout(sesion.temporizador);
-        sesion.temporizador = null;
-    }
     if (activas.get(guildId) === sesion) activas.delete(guildId);
-}
-
-/** Los tiempos de espera de stt y de la propia sesión son los mismos: si nadie habla, se libera la escucha. */
-function programarCaducidad(sesion, esperaMs) {
-    if (sesion.temporizador) clearTimeout(sesion.temporizador);
-    sesion.temporizador = setTimeout(() => terminarSesion(sesion.guildId, sesion), esperaMs);
-    sesion.temporizador.unref?.();
 }
 
 async function avisarNoEntendido(textChannel) {
@@ -76,10 +65,6 @@ function interaccionDeVoz(sesion, ctx, transcript) {
 
 async function alEscuchar(sesion, esPrimero, deps, transcript, ctx) {
     if (activas.get(sesion.guildId) !== sesion) return;
-    if (sesion.temporizador) {
-        clearTimeout(sesion.temporizador);
-        sesion.temporizador = null;
-    }
     if (!transcript || !String(transcript).trim()) {
         if (esPrimero) await avisarNoEntendido(sesion.textChannel);
         // En un turno de re-arme, el silencio termina la sesión en silencio (hay que volver a pulsar Escuchar).
@@ -109,8 +94,6 @@ async function alEscuchar(sesion, esPrimero, deps, transcript, ctx) {
 async function escucharTurno(sesion, esPrimero, deps = {}) {
     const sttSvc = deps.stt || stt;
     const timeoutMs = esPrimero ? undefined : DUENDE_VOICE_ACTIVE_WINDOW_MS;
-    const espera = Number(timeoutMs ?? process.env.STT_LISTEN_TIMEOUT_MS ?? 5 * 60 * 1000);
-    programarCaducidad(sesion, espera);
     await sttSvc
         .listenAndTranscribe(
             sesion.client,
@@ -118,7 +101,7 @@ async function escucharTurno(sesion, esPrimero, deps = {}) {
             sesion.canalId,
             sesion.usuarioId,
             (transcript, ctx) => alEscuchar(sesion, esPrimero, deps, transcript, ctx),
-            { timeoutMs },
+            { timeoutMs, alAbandonar: () => terminarSesion(sesion.guildId, sesion) },
         )
         .catch((e) => {
             log.error(`No se pudo empezar a escuchar en el canal ${sesion.canalId}:`, e);
@@ -174,7 +157,6 @@ async function iniciarEscucha(interaction, opciones = {}, deps = {}) {
         usuarioNombre: nombreSeguro(usuario.username || usuario.globalName),
         textChannel: interaction.channel,
         client: interaction.client,
-        temporizador: null,
     };
     activas.set(guildId, sesion);
     log.info(
@@ -186,9 +168,6 @@ async function iniciarEscucha(interaction, opciones = {}, deps = {}) {
 
 /** Solo para tests. */
 function _reiniciar() {
-    for (const sesion of activas.values()) {
-        if (sesion.temporizador) clearTimeout(sesion.temporizador);
-    }
     activas.clear();
 }
 

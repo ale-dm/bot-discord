@@ -116,7 +116,7 @@ describe("a quién se escucha", () => {
         const [cliente, guildId, canalId, userId, , opciones] = turnos()[0];
         expect(cliente).toBe(CLIENTE);
         expect([guildId, canalId, userId]).toEqual([G, CANAL_VOZ.id, "ana"]);
-        expect(opciones).toEqual({ timeoutMs: undefined }); // el primer turno no tiene plazo
+        expect(opciones).toEqual(expect.objectContaining({ timeoutMs: undefined, alAbandonar: expect.any(Function) })); // el primer turno no tiene plazo
     });
 
     test("con el formulario se escucha a la persona elegida, si está en el mismo canal", async () => {
@@ -270,7 +270,7 @@ describe("turnos de conversación", () => {
         await expect(opciones.followUp()).resolves.toBeUndefined();
 
         expect(turnos()).toHaveLength(2);
-        expect(turnos()[1][5]).toEqual({ timeoutMs: 60000 }); // ventana de charla activa: un minuto
+        expect(turnos()[1][5]).toEqual(expect.objectContaining({ timeoutMs: 60000, alAbandonar: expect.any(Function) })); // ventana de charla activa: un minuto
         expect(turnos()[1][3]).toBe("ana");
     });
 
@@ -328,6 +328,30 @@ describe("turnos de conversación", () => {
         expect(turnos()).toHaveLength(2);
         expect(canal.send).not.toHaveBeenCalled();
         expect(escucharVoz.estaEscuchando(G)).toBe(false);
+    });
+});
+
+describe("abandono de la escucha", () => {
+    test("stt avisa del abandono y libera la sesión; un aviso viejo no libera una sesión más nueva", async () => {
+        await panelEscuchar.aMi(interaccion());
+        const avisoViejo = turnos()[0][5].alAbandonar;
+        expect(avisoViejo).toEqual(expect.any(Function));
+        avisoViejo();
+        expect(escucharVoz.estaEscuchando(G)).toBe(false);
+
+        const bea = { id: "bea", username: "bea" };
+        const segunda = interaccion({ usuarioElegido: bea, miembros: { bea: miembro("bea") } });
+        await panelEscuchar.enviarModal(segunda);
+        expect(segunda.reply.mock.calls[0][0].content).toBe("Escuchando a **bea** en su próxima intervención de voz...");
+        expect(escucharVoz.estaEscuchando(G)).toBe(true);
+
+        avisoViejo(); // llega tarde: no debe liberar la escucha nueva
+        expect(escucharVoz.estaEscuchando(G)).toBe(true);
+
+        const tercera = interaccion();
+        await panelEscuchar.aMi(tercera);
+        expect(tercera.reply.mock.calls[0][0].content).toMatch(/Ya estoy escuchando a \*\*bea\*\*/);
+        expect(turnos()).toHaveLength(2);
     });
 });
 
