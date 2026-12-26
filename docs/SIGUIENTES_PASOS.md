@@ -35,7 +35,7 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   `110_xp_voz_diaria`, la `111_resumen_mensual` y la `112_perfil_vitrina`); la siguiente libre es la `116`; se mira
   siempre en `src/core/migrations`.
 - **Agentes**: Claude orquesta desde T3 Code y DeepSeek (`programador`) hace las tareas; se empieza con `/tarea <issue>`. Ver [AGENTS.md](../AGENTS.md).
-- `npm run check` (ESLint con límites de tamaño, Prettier y Jest): 4.345 tests. Con la máquina cargada fallan a veces
+- `npm run check` (ESLint con límites de tamaño, Prettier y Jest): 4.347 tests. Con la máquina cargada fallan a veces
   los de rendimiento y los que lanzan otro proceso (`plex:check`); pasan al repetirlos.
 
 ## 2. Lo primero, en este orden

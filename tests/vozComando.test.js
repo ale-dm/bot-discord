@@ -144,6 +144,40 @@ describe("comando /voz (#965)", () => {
         expect(botones(payload).map((b) => b.custom_id)).not.toContain("voz_decir");
         expect(db.prepare("SELECT COUNT(*) AS n FROM panel_sonidos WHERE canalId = 'c1'").get().n).toBe(1);
     });
+
+    test("🎵 Sonidos no publica si /sonidos está deshabilitado y avisa en privado", async () => {
+        guildSettings.setCommandAcl(G, "sonidos", { enabled: false });
+        const i = interaccion({ customId: "voz_sonidos" });
+        await vozCmd.handleButton({}, i);
+        expect(i.reply).toHaveBeenCalledWith({
+            content: "⛔ El comando /sonidos está deshabilitado en este servidor.",
+            flags: EFIMERO,
+        });
+        expect(i.fetchReply).not.toHaveBeenCalled();
+        expect(db.prepare("SELECT COUNT(*) AS n FROM panel_sonidos WHERE canalId = 'c1'").get().n).toBe(0);
+    });
+
+    test("🎵 Sonidos no publica si /sonidos está limitado a otro canal o rol y avisa en privado", async () => {
+        guildSettings.setCommandAcl(G, "sonidos", { allowedChannels: ["c-otro"] });
+        const porCanal = interaccion({ customId: "voz_sonidos" });
+        await vozCmd.handleButton({}, porCanal);
+        expect(porCanal.reply).toHaveBeenCalledWith({
+            content: "⛔ /sonidos no está permitido en este canal.",
+            flags: EFIMERO,
+        });
+        expect(porCanal.fetchReply).not.toHaveBeenCalled();
+        expect(db.prepare("SELECT COUNT(*) AS n FROM panel_sonidos WHERE canalId = 'c1'").get().n).toBe(0);
+
+        guildSettings.setCommandAcl(G, "sonidos", { allowedChannels: [], allowedRoles: ["r1"] });
+        const porRol = interaccion({ customId: "voz_sonidos" });
+        await vozCmd.handleButton({}, porRol);
+        expect(porRol.reply).toHaveBeenCalledWith({
+            content: "⛔ /sonidos requiere uno de los roles permitidos.",
+            flags: EFIMERO,
+        });
+        expect(porRol.fetchReply).not.toHaveBeenCalled();
+        expect(db.prepare("SELECT COUNT(*) AS n FROM panel_sonidos WHERE canalId = 'c1'").get().n).toBe(0);
+    });
 });
 
 describe("✍️ Decir en /voz (#965)", () => {

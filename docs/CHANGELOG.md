@@ -19,15 +19,16 @@ Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanza
   Saltar** con su id: pasa a la siguiente sin cortar sonidos ni conversación, solo puede quien la pidió o un admin
   (se comprueba al pulsar) y pulsar dos veces seguidas no salta dos lecturas. Cierra #700 y #701.
 - **Permisos y uso**: un solo permiso por comando, `voz`, aplicado con `acl` en los botones y en los modales (el router
-  cubre ambos); cada acción del panel se apunta en el uso de comandos. El panel responde tras reiniciar (sin estado en
-  memoria). Los avisos que mandaban a `/tts` pasan a `/voz` (`/ayuda`, conversación, conexión y comentarios), y
-  `/ayuda`, `docs/FUNCIONALIDADES.md` y `docs/SIGUIENTES_PASOS.md` describen el panel.
+  cubre ambos), y **🎵 Sonidos** comprueba además el ACL de `/sonidos` antes de publicar su panel (si no, contesta en
+  privado sin publicar nada). Cada acción del panel se apunta en el uso de comandos. El panel responde tras reiniciar
+  (sin estado en memoria). Los avisos que mandaban a `/tts` pasan a `/voz` (`/ayuda`, conversación, conexión y
+  comentarios), y `/ayuda`, `docs/FUNCIONALIDADES.md` y `docs/SIGUIENTES_PASOS.md` describen el panel.
 - **📚 Documentación y migración**: `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md`,
   `docs/planificacion/TAREAS.md` (T-95 y T-93/T-94 adaptadas), `docs/DEPLOY.md` (migración 115) y README.
 - Tests: `tests/vozPanel.test.js` (panel V2, registro y sustitución por canal, cola vacía y límites), `tests/vozComando.test.js`
   (definición y ACL, uso de comandos, reinicio, Decir con voz global/elegida/fallo/sin canal, Cola, Saltar con
   permiso y doble pulsación, botón Sonidos), `tests/migracion115PanelVoz.test.js` y `tests/ttsCola.test.js` (saltar no
-  corta conversación ni sonido). `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde: 351 suites y 4.345 tests.
+  corta conversación ni sonido). `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde: 351 suites y 4.347 tests.
 
 ## 2026-12-26 (🗣️ Decir comparte la cola de lecturas de /tts, #964)
 
