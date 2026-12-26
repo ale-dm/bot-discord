@@ -1,5 +1,5 @@
 // 🎧 El audio de un archivo como PCM (48 kHz, estéreo, 16 bits), decodificado con ffmpeg según llega, para la mezcla (#743).
-// Los filtros de efecto (#761, #656) son piezas reutilizables para /tts (#710): nunca modifican el archivo en disco.
+// Los filtros de efecto (#761, #656) son piezas reutilizables para /voz (#710): nunca modifican el archivo en disco.
 const { spawn } = require("child_process");
 const prism = require("prism-media");
 

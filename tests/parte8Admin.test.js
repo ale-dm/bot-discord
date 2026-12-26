@@ -193,7 +193,7 @@ test("quedan 45 comandos, sin los de admin sueltos", () => {
             "tienda",
             "torneo",
             "trabajar",
-            "tts",
+            "voz",
         ].sort(),
     );
 });

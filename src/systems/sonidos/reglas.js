@@ -1,5 +1,5 @@
 // 🔊 Reglas de canal de los sonidos (#743): con la presencia de /conectar o guardia se puede; si no, hace falta un canal
-// con permisos. Las comparten los sonidos y las lecturas de 🗣️ Decir (#964); /tts tiene sus propias reglas.
+// con permisos. Las comparten los sonidos y las lecturas de 🗣️ Decir (#964); /voz tiene sus propias reglas.
 const { getVoiceConnection } = require("@discordjs/voice");
 const reproduccion = require("./reproduccion");
 

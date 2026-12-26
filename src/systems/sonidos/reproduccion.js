@@ -40,7 +40,7 @@ function porcentajeGuardado(guildId) {
 
 /** ¿Suena algo en el servidor? */
 const hay = (guildId) => abiertas.has(String(guildId));
-/** ¿Está sonando algún sonido (no una lectura de /tts) en el servidor? */
+/** ¿Está sonando algún sonido (no una lectura de /voz) en el servidor? */
 const haySonidos = (guildId) => Boolean(abiertas.get(String(guildId))?.voces.some((v) => v.tipo !== "lectura"));
 /** ¿Está sonando ese sonido? */
 const sonandoEste = (guildId, sonidoId) => Boolean(abiertas.get(String(guildId))?.voces.some((v) => v.sonidoId === sonidoId));
@@ -212,7 +212,7 @@ function soltarRetencion(sesion, ficha) {
 
 /**
  * Mantiene abierta la reproducción del servidor aunque no haya voces ahora mismo (p. ej. mientras se genera la siguiente
- * lectura de /tts). Si no hay sesión abierta, devuelve una retención inactiva. Hay que llamar a `soltar()` al terminar.
+ * lectura de /voz). Si no hay sesión abierta, devuelve una retención inactiva. Hay que llamar a `soltar()` al terminar.
  */
 function retener(guildId) {
     const sesion = abiertas.get(String(guildId));
@@ -244,7 +244,7 @@ function quitar(guildId, sonidoId) {
 
 /**
  * Corta las voces indicadas (sin tocar una conversación en directo). Sin filtro, los sonidos y lo pedido desde el panel,
- * pero no las lecturas de /tts (#963). Con `tipo`/`origen` se filtra (p. ej. #964 parará solo lo pedido desde Decir).
+ * pero no las lecturas de /voz (#963). Con `tipo`/`origen` se filtra (p. ej. #964 parará solo lo pedido desde Decir).
  * @returns {boolean} si había algo que parar
  */
 function parar(guildId, { tipo = null, origen = null } = {}) {

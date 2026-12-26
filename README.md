@@ -31,7 +31,7 @@ Casi todo está en estos **paneles** con pestañas y botones, enlazados entre s�
 `/ayuda` explica cada parte y tiene botones que abren estos paneles. El dinero está en **efectivo** (con lo que se
 juega y se compra) o en el **banco** (seguro; hay que sacarlo para gastarlo). De momento los paneles son públicos
 (solo quien los abre puede pulsarlos); los avisos de error, `/paneladmin` y lo que el Duende recuerda, en privado.
-Aparte: `/avisos` (qué DM recibes), `/encuesta`, `/cumpleaños`, `/sugerencia`, `/recordar`, `/presentacion`, el Duende en el chat y por voz (`/imagen`, `/imagenes`, `/resumen`, `/tts`, `/escuchar`, `/conversación`), `/robar`, `/trabajar`, `/pase` (pase de batalla), `/bola8`, `/ping`, `/javier` y `/ayuda`. `/mensaje` es solo para admins.
+Aparte: `/avisos` (qué DM recibes), `/encuesta`, `/cumpleaños`, `/sugerencia`, `/recordar`, `/presentacion`, el Duende en el chat y por voz (`/imagen`, `/imagenes`, `/resumen`, `/voz`, `/escuchar`, `/conversación`), `/robar`, `/trabajar`, `/pase` (pase de batalla), `/bola8`, `/ping`, `/javier` y `/ayuda`. `/mensaje` es solo para admins.
 
 ## Puesta en marcha (desarrollo)
 
@@ -76,7 +76,7 @@ el-duende/
 │   │   └── mensajes/         Construye los mensajes de esos envíos (puros)
 │   ├── commands/           Un fichero por slash command, agrupados por tema
 │   │   ├── duende/           /duende /imagen /imagenes /resumen /bola8 /javier
-│   │   ├── voz/              /tts /escuchar /conversación /sonidos /conectar
+│   │   ├── voz/              /voz /escuchar /conversación /sonidos /conectar
 │   │   ├── juegos/           /juegos (casino, apuestas, retos, mis jugadas y stats, en pestañas)
 │   │   ├── economia/         /tienda (catálogo, inventario y compras) /cripto /robar /trabajar
 │   │   ├── plex/             /plex (sesiones de cine, recomendaciones, Wrapped y perfil de Plex)

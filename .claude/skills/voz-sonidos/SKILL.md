@@ -1,13 +1,13 @@
 ---
 name: voz-sonidos
-description: Voz y sonidos de El Duende (@discordjs/voice): /conectar y su presencia, /sonidos y su panel en Components V2 (src/panelSonidos/; mezcla, silencio, eventos, favoritos, propuestas, YouTube y MyInstants), la Guardia del Duende, /tts (Edge TTS, con Gemini de respaldo), /escuchar y notas de voz con Vosk (STT), la respuesta hablada del Duende y /conversación con Gemini Live. Cárgala siempre que la tarea toque src/commands/voz/, src/systems/sonidos*, src/panelSonidos/, src/systems/presencia.js, guardia.js u ocupacion.js, src/services/tts.js, edgeTts.js, geminiTts.js, stt.js, notaDeVoz.js, src/services/duende/voz.js, liveVoz* o mezclador.js, o 🔊 Sonidos del panel admin, o revise un cambio ahí. No la cargues para el chat de texto del Duende.
+description: Voz y sonidos de El Duende (@discordjs/voice): /conectar y su presencia, /sonidos y su panel en Components V2 (src/panelSonidos/; mezcla, silencio, eventos, favoritos, propuestas, YouTube y MyInstants), la Guardia del Duende, /voz (Edge TTS, con Gemini de respaldo), /escuchar y notas de voz con Vosk (STT), la respuesta hablada del Duende y /conversación con Gemini Live. Cárgala siempre que la tarea toque src/commands/voz/, src/systems/sonidos*, src/panelSonidos/, src/systems/presencia.js, guardia.js u ocupacion.js, src/services/tts.js, edgeTts.js, geminiTts.js, stt.js, notaDeVoz.js, src/services/duende/voz.js, liveVoz* o mezclador.js, src/paneles/voz/, o 🔊 Sonidos del panel admin, o revise un cambio ahí. No la cargues para el chat de texto del Duende.
 ---
 
 Todo lo que entra en un canal de voz comparte una sola conexión por servidor. Quién manda en ella y quién está usando el audio son las dos piezas que no se pueden romper. Mapa completo en `references/mapa.md`.
 
 ## Reglas
 
-1. **La conexión de `/conectar` es de su presencia** (`src/systems/presencia.js`). `/tts`, el Duende por voz, `/conversación` y `/sonidos` la reutilizan en su canal o se niegan, y **nunca la destruyen** (`presencia.esDePresencia`). Solo una conversación en directo la sustituye.
+1. **La conexión de `/conectar` es de su presencia** (`src/systems/presencia.js`). `/voz`, el Duende por voz, `/conversación` y `/sonidos` la reutilizan en su canal o se niegan, y **nunca la destruyen** (`presencia.esDePresencia`). Solo una conversación en directo la sustituye.
 2. **Quien usa el audio se apunta en `src/systems/ocupacion.js`** al cargarse (`ocupacion.registrar(nombre, ocupa, reintento)`): hoy `sonidos`, `tts` y `conversacion`. Un consumidor nuevo se apunta igual; así la presencia no sale a mitad y no hay ciclos de dependencias.
 3. **No pises otra voz**: sin presencia, si ya hay una conexión en el servidor (`getVoiceConnection`), se contesta «Estoy en otra conversación de voz» y no se entra. Antes de entrar, comprobar permisos `Connect` y `Speak`.
 4. **Quien abre una conexión propia la cierra** en un `finally`, salvo que sea la de la presencia. Todo lo que suena tiene tope de tiempo (`TIEMPO_MAX_MS` en sonidos, `VOICE_PLAYBACK_MAX_MS` en la voz del Duende).

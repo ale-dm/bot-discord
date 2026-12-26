@@ -1,0 +1,315 @@
+// 🎙️ /voz (#965): reparto de botones y formularios, permisos por ACL de `voz`, uso de comandos, saltar y Decir.
+const { MessageFlags } = require("discord.js");
+const db = require("../src/core/db");
+const { createComponentRouter } = require("../src/core/componentRouter");
+const guildSettings = require("../src/systems/guildSettings");
+const tts = require("../src/systems/tts");
+const vozCmd = require("../src/commands/voz/voz");
+const acciones = require("../src/paneles/voz/acciones");
+const registro = require("../src/systems/vozPanel");
+const { AVISO_SIN_LECTURA, AVISO_PROHIBIDO } = require("../src/paneles/voz/cola");
+const { PANEL_ANTIGUO } = require("../src/paneles/voz/constantes");
+const { VOCES_EDGE } = require("../src/services/edgeTts");
+const { FLAG_V2 } = require("../src/panelSonidos/v2");
+
+const G = "g-voz-comando";
+const EFIMERO = MessageFlags.Ephemeral;
+const PRIVADO = FLAG_V2 | EFIMERO;
+const json = (payload) => JSON.parse(JSON.stringify(payload, (k, v) => (v && typeof v.toJSON === "function" ? v.toJSON() : v)));
+const textos = (payload) =>
+    json(payload)
+        .components[0].components.filter((c) => c.type === 10)
+        .map((c) => c.content);
+const botones = (payload) =>
+    json(payload)
+        .components[0].components.filter((c) => c.type === 1)
+        .flatMap((f) => f.components.filter((c) => c.type === 2));
+
+function interaccion({ customId = "", admin = false, userId = "u1", texto = "Hola a todos", voces = [], canalVoz = null } = {}) {
+    const permisos = { has: (p) => Boolean(admin && p === "Administrator") };
+    return {
+        guildId: G,
+        channelId: "c1",
+        customId,
+        user: { id: userId, username: "ana", globalName: "Ana" },
+        member: { displayName: "Ana", permissions: permisos, voice: { channel: canalVoz } },
+        memberPermissions: permisos,
+        channel: { messages: { delete: jest.fn(async () => {}) } },
+        fields: {
+            getTextInputValue: jest.fn((id) => (id === "texto" ? texto : "")),
+            getStringSelectValues: jest.fn(() => voces),
+        },
+        reply: jest.fn(async () => ({})),
+        followUp: jest.fn(async () => ({})),
+        update: jest.fn(async () => ({})),
+        showModal: jest.fn(async () => ({})),
+        fetchReply: jest.fn(async () => ({ id: `m-${Math.random()}`, channelId: "c1", flags: { has: () => false } })),
+    };
+}
+
+const usosVoz = () =>
+    db
+        .prepare(
+            "SELECT COALESCE(SUM(veces), 0) AS veces, COALESCE(SUM(fallos), 0) AS fallos FROM comandos_uso WHERE guildId = ? AND comando = 'voz'",
+        )
+        .get(G);
+
+beforeEach(() => {
+    db.prepare("DELETE FROM panel_voz").run();
+    db.prepare("DELETE FROM panel_sonidos").run();
+    db.prepare("DELETE FROM comandos_uso WHERE guildId = ?").run(G);
+    db.prepare("DELETE FROM command_acl WHERE guildId = ?").run(G);
+    db.prepare("DELETE FROM guild_settings WHERE guildId = ?").run(G);
+    tts._reiniciar();
+});
+
+afterEach(() => {
+    tts._reiniciar();
+    jest.restoreAllMocks();
+});
+
+describe("comando /voz (#965)", () => {
+    test("se llama voz, es público y tiene rutas propias con acl voz para botones y modales", () => {
+        const data = vozCmd.data.toJSON();
+        expect(data.name).toBe("voz");
+        expect(data.description.length).toBeLessThanOrEqual(100);
+        expect(data.default_member_permissions).toBeUndefined();
+        expect(vozCmd.componentHandlers).toEqual([
+            expect.objectContaining({ types: ["button"], prefixes: ["voz_"], method: "handleButton", acl: "voz" }),
+            expect.objectContaining({ types: ["modal"], prefixes: ["voz_modal_"], method: "handleModal", acl: "voz" }),
+        ]);
+
+        const router = createComponentRouter();
+        router.register(vozCmd, "voz.js");
+        const fake = (tipo, customId) => ({
+            customId,
+            isButton: () => tipo === "button",
+            isStringSelectMenu: () => false,
+            isUserSelectMenu: () => false,
+            isRoleSelectMenu: () => false,
+            isChannelSelectMenu: () => false,
+            isModalSubmit: () => tipo === "modal",
+        });
+        const boton = router.match(fake("button", "voz_cola"));
+        expect({ mod: boton.mod, method: boton.method, acl: boton.acl }).toEqual({ mod: vozCmd, method: "handleButton", acl: "voz" });
+        const modal = router.match(fake("modal", "voz_modal_decir"));
+        expect({ mod: modal.mod, method: modal.method, acl: modal.acl }).toEqual({ mod: vozCmd, method: "handleModal", acl: "voz" });
+    });
+
+    test("run publica el panel público y lo registra, y cada acción apunta un uso de voz", async () => {
+        const i = interaccion();
+        await vozCmd.run({}, i);
+        expect(i.reply.mock.calls[0][0].flags).toBe(FLAG_V2);
+        expect(registro.delCanal("c1").guildId).toBe(G);
+
+        const b = interaccion({ customId: "voz_cola" });
+        await vozCmd.handleButton({}, b);
+        expect(b.reply.mock.calls[0][0].flags).toBe(PRIVADO);
+        expect(usosVoz()).toMatchObject({ veces: 1, fallos: 0 });
+    });
+
+    test("tras reiniciar los módulos el panel sigue respondiendo", async () => {
+        await vozCmd.run({}, interaccion());
+        for (const key of Object.keys(require.cache)) {
+            if (key.includes("/src/paneles/voz/") || key.endsWith("/src/commands/voz/voz.js")) delete require.cache[key];
+        }
+        const recargado = require("../src/commands/voz/voz");
+        const b = interaccion({ customId: "voz_cola" });
+        await recargado.handleButton({}, b);
+        expect(b.reply.mock.calls[0][0].flags).toBe(PRIVADO);
+        expect(textos(b.reply.mock.calls[0][0])).toContain("No hay lecturas en cola.");
+    });
+
+    test("un botón o modal antiguo avisa en privado", async () => {
+        const b = interaccion({ customId: "voz_otro" });
+        await vozCmd.handleButton({}, b);
+        expect(b.reply).toHaveBeenCalledWith({ content: PANEL_ANTIGUO, flags: EFIMERO });
+        const m = interaccion({ customId: "voz_modal_otro" });
+        await vozCmd.handleModal({}, m);
+        expect(m.reply).toHaveBeenCalledWith({ content: PANEL_ANTIGUO, flags: EFIMERO });
+    });
+
+    test("si la acción lanza un error, se apunta como fallo y se propaga", async () => {
+        jest.spyOn(acciones, "abrirCola").mockRejectedValueOnce(new Error("boom"));
+        await expect(vozCmd.handleButton({}, interaccion({ customId: "voz_cola" }))).rejects.toThrow("boom");
+        expect(usosVoz()).toMatchObject({ veces: 1, fallos: 1 });
+    });
+
+    test("🎵 Sonidos publica el panel de /sonidos y no el de voz", async () => {
+        const i = interaccion({ customId: "voz_sonidos" });
+        await vozCmd.handleButton({}, i);
+        const payload = i.reply.mock.calls[0][0];
+        expect(payload.flags).toBe(FLAG_V2);
+        expect(botones(payload).map((b) => b.custom_id)).toContain("snd_parar");
+        expect(botones(payload).map((b) => b.custom_id)).not.toContain("voz_decir");
+        expect(db.prepare("SELECT COUNT(*) AS n FROM panel_sonidos WHERE canalId = 'c1'").get().n).toBe(1);
+    });
+});
+
+describe("✍️ Decir en /voz (#965)", () => {
+    test("el modal tiene texto hasta 500 y las voces de Edge con la global marcada", async () => {
+        guildSettings.setSetting(G, "duende.voz", "es-MX-DaliaNeural");
+        const i = interaccion({ customId: "voz_decir" });
+        await vozCmd.handleButton({}, i);
+        expect(i.showModal).toHaveBeenCalledTimes(1);
+        expect(i.reply).not.toHaveBeenCalled();
+        expect(i.deferReply).toBeUndefined();
+        const modal = i.showModal.mock.calls[0][0].toJSON();
+        expect(modal.custom_id).toBe("voz_modal_decir");
+        expect(modal.title).toBe("✍️ Decir en voz alta");
+        const input = modal.components.flatMap((c) => (c.component?.custom_id === "texto" ? [c.component] : []))[0];
+        expect(input).toMatchObject({ max_length: 500, required: true, style: 1 });
+        const select = modal.components.flatMap((c) => (c.component?.custom_id === "voz" ? [c.component] : []))[0];
+        expect(select.options.map((o) => o.value)).toEqual(VOCES_EDGE.map((v) => v.id));
+        expect(select.options.find((o) => o.default).value).toBe("es-MX-DaliaNeural");
+        expect(usosVoz()).toMatchObject({ veces: 1, fallos: 0 });
+    });
+
+    test("sin elegir voz usa la global del servidor y encola con origen tts", async () => {
+        guildSettings.setManySettings(G, {
+            "duende.voz": "es-MX-DaliaNeural",
+            "duende.voz_velocidad": 20,
+            "duende.voz_tono": -5,
+        });
+        const encolar = jest.spyOn(tts, "encolar").mockReturnValue({ ok: true, id: 1, posicion: 1, arranca: true });
+        const i = interaccion({ customId: "voz_modal_decir", texto: "Hola desde /voz", voces: [], canalVoz: { id: "v-1" } });
+        await vozCmd.handleModal({}, i);
+        expect(encolar).toHaveBeenCalledWith(
+            G,
+            expect.objectContaining({
+                texto: "Hola desde /voz",
+                voz: { voz: "es-MX-DaliaNeural", velocidad: 20, tono: -5, volumen: 0 },
+                usuarioId: "u1",
+                autor: "Ana",
+                canal: { id: "v-1" },
+                origen: "tts",
+                avisar: expect.any(Function),
+            }),
+            {},
+        );
+        expect(i.reply).toHaveBeenCalledWith({
+            content: "🔊 Reproduciendo con voz **Dalia · velocidad +20% · tono -5%**...",
+            flags: EFIMERO,
+        });
+        expect(usosVoz()).toMatchObject({ veces: 1, fallos: 0 });
+    });
+
+    test("con voz elegida la usa y dice la posición cuando queda en cola", async () => {
+        guildSettings.setSetting(G, "duende.voz", "es-MX-DaliaNeural");
+        const encolar = jest.spyOn(tts, "encolar").mockReturnValue({ ok: true, id: 2, posicion: 2, arranca: false });
+        const i = interaccion({
+            customId: "voz_modal_decir",
+            texto: "Otra",
+            voces: ["es-ES-ElviraNeural"],
+            canalVoz: { id: "v-1" },
+        });
+        await vozCmd.handleModal({}, i);
+        expect(encolar.mock.calls[0][1].voz).toMatchObject({ voz: "es-ES-ElviraNeural" });
+        expect(i.reply).toHaveBeenCalledWith({
+            content: "🔁 Añadido a la cola (posición 2) — voz: **Elvira**",
+            flags: EFIMERO,
+        });
+    });
+
+    test("sin estar en un canal de voz avisa en privado y no encola", async () => {
+        const i = interaccion({ customId: "voz_modal_decir", texto: "Hola", voces: [], canalVoz: null });
+        await vozCmd.handleModal({}, i);
+        expect(tts.estaHablando(G)).toBe(false);
+        expect(i.reply).toHaveBeenCalledWith({
+            content: "❌ Debes estar en un canal de voz para usar /voz.",
+            flags: EFIMERO,
+        });
+    });
+
+    test("si falla la voz, avisa en privado con followUp y un fallo del aviso no rompe nada", async () => {
+        jest.spyOn(tts, "encolar").mockReturnValue({ ok: true, id: 1, posicion: 1, arranca: true });
+        const i = interaccion({ customId: "voz_modal_decir", texto: "Hola", voces: [], canalVoz: { id: "v-1" } });
+        await vozCmd.handleModal({}, i);
+        const avisar = tts.encolar.mock.calls[0][1].avisar;
+        await avisar("❌ No he podido generar el audio ahora mismo. Prueba otra vez en un rato.");
+        expect(i.followUp).toHaveBeenCalledWith({
+            content: "❌ No he podido generar el audio ahora mismo. Prueba otra vez en un rato.",
+            flags: EFIMERO,
+        });
+        i.followUp.mockRejectedValueOnce(new Error("interacción caducada"));
+        await expect(avisar("❌ fallo")).resolves.toBeUndefined();
+    });
+});
+
+describe("⏭️ Saltar en 📋 Cola (#965)", () => {
+    const lectura = (id, usuarioId) => ({ id, usuarioId, autor: "Autor", texto: `Lectura ${id}`, estado: "pendiente" });
+
+    test("quien la pidió puede saltarla y se repinta la cola privada", async () => {
+        const lista = [lectura(1, "u1"), lectura(2, "u2")];
+        jest.spyOn(tts, "listar").mockImplementation(() => [...lista]);
+        const parar = jest.spyOn(tts, "pararLectura").mockImplementation((g, id) => {
+            const i = lista.findIndex((l) => l.id === id);
+            if (i === -1) return false;
+            lista.splice(i, 1);
+            return true;
+        });
+        const i = interaccion({ customId: "voz_saltar_1", userId: "u1" });
+        await vozCmd.handleButton({}, i);
+        expect(parar).toHaveBeenCalledWith(G, 1);
+        expect(i.reply).not.toHaveBeenCalled();
+        const payload = i.update.mock.calls[0][0];
+        expect(payload.flags).toBe(PRIVADO);
+        expect(textos(payload).join("\n")).toContain("Lectura 2");
+        expect(textos(payload).join("\n")).not.toContain("Lectura 1");
+        expect(usosVoz()).toMatchObject({ veces: 1, fallos: 0 });
+    });
+
+    test("sin ser admin no se puede saltar la lectura de otra persona", async () => {
+        jest.spyOn(tts, "listar").mockReturnValue([lectura(5, "u2")]);
+        const parar = jest.spyOn(tts, "pararLectura");
+        const i = interaccion({ customId: "voz_saltar_5", userId: "u1", admin: false });
+        await vozCmd.handleButton({}, i);
+        expect(parar).not.toHaveBeenCalled();
+        expect(i.update).not.toHaveBeenCalled();
+        expect(i.reply).toHaveBeenCalledWith({ content: AVISO_PROHIBIDO, flags: EFIMERO });
+    });
+
+    test("un admin sí puede saltar la lectura de otra persona", async () => {
+        const lista = [lectura(5, "u2")];
+        jest.spyOn(tts, "listar").mockImplementation(() => [...lista]);
+        const parar = jest.spyOn(tts, "pararLectura").mockImplementation(() => {
+            lista.length = 0;
+            return true;
+        });
+        const i = interaccion({ customId: "voz_saltar_5", userId: "admin", admin: true });
+        await vozCmd.handleButton({}, i);
+        expect(parar).toHaveBeenCalledWith(G, 5);
+        expect(i.update).toHaveBeenCalled();
+        expect(i.reply).not.toHaveBeenCalled();
+    });
+
+    test("pulsar Saltar dos veces seguidas no salta dos lecturas", async () => {
+        const lista = [lectura(10, "u1"), lectura(11, "u1")];
+        jest.spyOn(tts, "listar").mockImplementation(() => [...lista]);
+        const parar = jest.spyOn(tts, "pararLectura").mockImplementation((g, id) => {
+            const i = lista.findIndex((l) => l.id === id);
+            if (i === -1) return false;
+            lista.splice(i, 1);
+            return true;
+        });
+        const primera = interaccion({ customId: "voz_saltar_10", userId: "u1" });
+        await vozCmd.handleButton({}, primera);
+        expect(primera.update).toHaveBeenCalledTimes(1);
+
+        const segunda = interaccion({ customId: "voz_saltar_10", userId: "u1" });
+        await vozCmd.handleButton({}, segunda);
+        expect(segunda.reply).toHaveBeenCalledWith({ content: AVISO_SIN_LECTURA, flags: EFIMERO });
+        expect(parar).toHaveBeenCalledTimes(1);
+        expect(lista.map((l) => l.id)).toEqual([11]);
+        expect(usosVoz()).toMatchObject({ veces: 2, fallos: 0 });
+    });
+
+    test("si la lectura ya no existe lo dice en privado sin tocar la siguiente", async () => {
+        jest.spyOn(tts, "listar").mockReturnValue([lectura(12, "u1")]);
+        const parar = jest.spyOn(tts, "pararLectura");
+        const i = interaccion({ customId: "voz_saltar_99", userId: "u1" });
+        await vozCmd.handleButton({}, i);
+        expect(parar).not.toHaveBeenCalled();
+        expect(i.reply).toHaveBeenCalledWith({ content: AVISO_SIN_LECTURA, flags: EFIMERO });
+    });
+});

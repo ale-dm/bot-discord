@@ -89,8 +89,9 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-90](#t-90-probar-en-discord-borrar-una-respuesta-del-duende-con--669) | Probar en Discord borrar una respuesta del Duende con 👎 (#669) | 🟡 Media |
 | [T-91](#t-91-probar-en-discord-que-las-devoluciones-vuelven-al-dinero-negro) | Probar en Discord que las devoluciones vuelven al dinero negro | 🟡 Media |
 | [T-92](#t-92-probar-en-discord-los-premios-automáticos-de-logros-encargos-y-pase-961) | Probar en Discord los premios automáticos de logros, encargos y pase (#961) | 🟡 Media |
-| [T-93](#t-93-probar-en-discord-tts-en-una-cola-mezclada-con-los-sonidos-963) | Probar en Discord `/tts` en una cola mezclada con los sonidos (#963) | 🟡 Media |
+| [T-93](#t-93-probar-en-discord-tts-en-una-cola-mezclada-con-los-sonidos-963) | Probar en Discord `/voz` en una cola mezclada con los sonidos (#963) | 🟡 Media |
 | [T-94](#t-94-probar-en-discord-decir-en-la-cola-de-lecturas-964) | Probar en Discord 🗣️ Decir en la cola de lecturas (#964) | 🟡 Media |
+| [T-95](#t-95-probar-en-discord-el-panel-voz-965) | Probar en Discord el panel `/voz` (#965) | 🟡 Media |
 
 ---
 
@@ -430,13 +431,13 @@ apuestas...). Solo se ha probado con tests y arranques sin conexión a Discord. 
 - [x] Quitar `GEMINI_TTS_MODEL` de las variables del stack si vale `gemini-2.5-flash-preview-tts`.
 - [x] `/paneladmin` → 🩺 Sistema → 🔊 Probar voz: que diga "✅ Voz generada con **gemini-3.8-flash-tts**" y que el
       audio adjunto se oiga bien. Si sale ❌, pasarme el mensaje entero (dice qué le pasó a cada modelo).
-- [x] `/tts hola` en un canal de voz: se oye.
+- [x] En `/voz`, ✍️ Decir «hola» en un canal de voz: se oye.
 - [x] `/escuchar`, decir algo y que el Duende conteste por voz (y, si no puede, por texto con "🗣️").
 - [x] Con el nivel de log en `debug`, el paso a paso: `[TTS] Audio sintetizado con …` y `[Duende:Voz] Reproducción
       iniciada`.
 
 **Arreglos tras desplegar (2026-10-02)**
-- [x] Reconstruir la imagen (pasa a Node 22) y, en un canal de voz, `/tts hola`, `/escuchar` y que el Duende conteste
+- [x] Reconstruir la imagen (pasa a Node 22) y, en un canal de voz, ✍️ Decir «hola» en `/voz`, `/escuchar` y que el Duende conteste
       por voz: ya no debe salir "Error al unirse al canal de voz: AbortError".
 - [x] `/perfil` → 🏅 Logros: ▶ a la página 2, ◀ de vuelta, 👁️ Ver secretos y 🙈 Ocultar secretos. 🏆 Rankings →
       ⏭️ y ⏮️ en el de nivel. `/tienda inventario` con más de 5 objetos: ➡️ y ⬅️. Ninguno debe dar error.
@@ -447,7 +448,7 @@ apuestas...). Solo se ha probado con tests y arranques sin conexión a Discord. 
 - [x] `/cripto`: comprar y vender algo y ver un gráfico (el comando se ha partido en paneles); vender el 100 %
       con doble clic rápido: solo debe venderse una vez.
 - [x] `/tienda historial` (🧾 Mis compras): solo compras de la tienda.
-- [x] `/escuchar` y `/tts` en un canal de voz: que transcriba (el audio ahora se decodifica con `opusscript`).
+- [x] `/escuchar` y ✍️ Decir de `/voz` en un canal de voz: que transcriba (el audio ahora se decodifica con `opusscript`).
 - [x] `/paneladmin`: Duende → Apodos, Duende → 🧠 Perfiles (ver la ficha de alguien, cambiar nombre, descripción
       y notas con "Editar todo", y que el Duende lo use; vincular un perfil sin vincular poniéndole el Discord ID),
       Niveles → las cuatro pantallas, buscar un rol en Recompensas (pasar de página) y Recompensas → Descripción.
@@ -486,7 +487,7 @@ resumen (#285). Los tests cubren la lógica, no lo que se ve en Discord. Convien
 
 **Voz y Duende**
 - [ ] `/escuchar` y `/conversación` siguen uniendo al bot al canal, respondiendo y saliendo.
-- [ ] `/tts` reproduce en el canal.
+- [ ] ✍️ Decir de `/voz` reproduce en el canal.
 - [ ] `/imagen` genera la imagen. Si la API tarda, el aviso dice el plazo.
 - [ ] `/duende` → 💬 Hablar responde, con GIF cuando toca. Su panel abre sus pantallas (acciones, modales y recuerdos).
 - [ ] `/ia` ya no aparece en la lista de comandos.
@@ -698,7 +699,7 @@ Issue #553. Con un canal de voz de pruebas y dos cuentas (una sin permisos de ad
 - [ ] Desde un canal de voz, `/duende` → 🛡️ Guardia: el bot entra a tu canal y el panel enseña «De guardia» con el canal, quién la puso y desde cuándo.
 - [ ] Sin estar en voz, pulsar 🛡️ Guardia: se abre el formulario con solo canales de voz; cerrarlo sin elegir no conecta; elegir uno conecta ahí.
 - [ ] En un canal sin permiso de Hablar para el bot: el panel avisa de que faltan permisos y no entra.
-- [ ] Con la guardia puesta, `/sonidos` y `/tts` suenan en ese canal; `/conectar` (con y sin canal o minutos) avisa de que está de guardia y no la toca; `/conversación` responde que está de guardia y la guardia sigue.
+- [ ] Con la guardia puesta, `/sonidos` y `/voz` suenan en ese canal; `/conectar` (con y sin canal o minutos) avisa de que está de guardia y no la toca; `/conversación` responde que está de guardia y la guardia sigue.
 - [ ] Con la otra cuenta, `/duende`: los botones 🛡️ Guardia y 🚪 Dejar la guardia salen deshabilitados.
 - [ ] Esperar más de 2 horas: el bot sigue en el canal.
 - [ ] Reiniciar el contenedor: el bot vuelve al mismo canal (y en el log, `Guardias al arrancar: 1 recuperadas`).
@@ -978,7 +979,7 @@ actualizar el `.env` de Portainer.
 - [ ] `GEMINI_MODEL=gemini-2.5-flash-lite`; hablar con el Duende y comprobar que responde y usa una tool real
       (`consultar_saldo`).
 - [ ] `IMAGE_GEN_MODEL=gemini-3.1-flash-lite-image`; `/imagen` con y sin imagen de referencia.
-- [ ] `GEMINI_TTS_MODEL=gemini-3.8-flash-lite-tts`; `/tts` en un canal de voz.
+- [ ] `GEMINI_TTS_MODEL=gemini-3.8-flash-lite-tts`; ✍️ Decir en `/voz` en un canal de voz.
 - [ ] `OPENCODE_FONDO=1` + `OPENCODE_API_KEY`; dejar el cron de trofeos y comprobar que los nombres salen.
 - [ ] Forzar un fallo de OpenCode (clave mala): la tarea vuelve a Gemini y no se pierde.
 - [ ] `/trabajar` con OpenCode: que `hy4-flash` conteste en español y bien; si no, probar `mimo-v2.6-flash`.
@@ -1442,7 +1443,7 @@ Issue #933. Con un canal de voz de pruebas y dos cuentas (una con nivel 20 y otr
 - [ ] Estando el bot en un canal por `/conectar`, decir «duende, vete» desde el chat lo saca y contesta; decirlo otra vez
       avisa de que no está en ningún canal. Decir «vete a paseo» en broma no lo desconecta.
 - [ ] Con el bot en un canal por `/conectar`, reproducir un sonido y decir «vete»: avisa de que hay un sonido en marcha y no
-      lo corta. Con una conversación en directo o `/tts` en marcha, tampoco la corta.
+      lo corta. Con una conversación en directo o `/voz` en marcha, tampoco la corta.
 - [ ] Por `/escuchar`, decir «duende, vete» cierra la escucha sin errores ni volver a escuchar; si el bot estaba solo
       escuchando (sin `/conectar`), sale del canal y la despedida llega por texto. Por `/conversación`, «vete» no saca al
       bot de la llamada en directo (dice que use `colgar_llamada` o `/conversación`).
@@ -1539,19 +1540,21 @@ Issue #933. Con un canal de voz de pruebas y dos cuentas (una con nivel 20 y otr
       nada. Antes de desplegar, `DB_PATH=/compose/duende-bot/data/banco.db node scripts/premios-pendientes.js` dio el
       total sin escribir en la BD.
 
-## T-93 Probar en Discord `/tts` en una cola mezclada con los sonidos (#963)
+## T-93 Probar en Discord la cola mezclada con los sonidos desde `/voz` (#963)
 
-- [ ] En un canal de voz, `/tts` con un texto y, mientras habla, pulsar un sonido en `/sonidos`: se oyen mezclados sin
-      cortarse; repetir pidiendo el sonido primero y después `/tts`: también se mezclan y comparten la misma conexión.
-- [ ] Dos `/tts` casi seguidos: la respuesta del segundo dice la posición en la cola; suena uno detrás de otro sin que el
-      bot salga y vuelva a entrar entre las frases. Una lectura que llega justo al terminar la anterior suena entera.
-- [ ] `texto` de 500 caracteres justos suena; Discord no deja pasar más de 500. Con los sonidos en horario de silencio o
-      apagados, `/tts` avisa en privado y no suena.
-- [ ] Con una `/conversación` en marcha, `/tts` avisa en privado y la conversación sigue sin cortarse.
-- [ ] Con el bot tocando en un canal y alguien pide `/tts` desde otro canal (o sin permisos), solo esa persona recibe el
-      aviso y lo que ya estaba en cola sigue sonando.
-- [ ] Pulsar ⏹️ Parar en `/sonidos` con un sonido y un `/tts` sonando: se para el sonido, la lectura sigue y las lecturas
-      pendientes de la cola también.
+- [ ] En un canal de voz, ✍️ Decir de `/voz` con un texto y, mientras habla, pulsar un sonido en `/sonidos`: se oyen
+      mezclados sin cortarse; repetir pidiendo el sonido primero y después ✍️ Decir: también se mezclan y comparten la
+      misma conexión.
+- [ ] Dos lecturas de ✍️ Decir casi seguidas: la respuesta del segundo envío dice la posición en la cola; suena una
+      detrás de otra sin que el bot salga y vuelva a entrar entre las frases. Una lectura que llega justo al terminar la
+      anterior suena entera.
+- [ ] Un texto de 500 caracteres justos suena; Discord no deja pasar más de 500. Con los sonidos en horario de silencio o
+      apagados, ✍️ Decir avisa en privado y no suena.
+- [ ] Con una `/conversación` en marcha, ✍️ Decir avisa en privado y la conversación sigue sin cortarse.
+- [ ] Con el bot tocando en un canal y alguien pide ✍️ Decir desde otro canal (o sin permisos), solo esa persona recibe
+      el aviso y lo que ya estaba en cola sigue sonando.
+- [ ] Pulsar ⏹️ Parar en `/sonidos` con un sonido y una lectura de `/voz` sonando: se para el sonido, la lectura sigue y
+      las lecturas pendientes de la cola también.
 - [ ] Con `/conectar`, la salida automática y «vete» del Duende esperan también mientras hay lecturas pendientes entre
       frases; con la cola vacía, salen con normalidad.
 
@@ -1561,8 +1564,26 @@ Issue #933. Con un canal de voz de pruebas y dos cuentas (una con nivel 20 y otr
       primera; cada una sale en «Sonando ahora» al empezar. Una frase más larga que el máximo de tu nivel se corta a ese
       máximo, y no da XP ni suma usos del sonido.
 - [ ] Con los sonidos en horario de silencio o apagados, 🗣️ Decir avisa en privado y no suena.
-- [ ] Con una frase de Decir generándose y un `/tts` detrás, pulsar ⏹️ Parar en `/sonidos`: la de Decir no suena y la de
-      `/tts` suena entera; pulsar ⏹️ Parar otra vez no rompe nada. Con frases de Decir pendientes en la cola, ⏹️ Parar
-      también las quita sin cortar la lectura de `/tts` que esté sonando.
+- [ ] Con una frase de Decir generándose y una lectura de `/voz` detrás, pulsar ⏹️ Parar en `/sonidos`: la de Decir no
+      suena y la de `/voz` suena entera; pulsar ⏹️ Parar otra vez no rompe nada. Con frases de Decir pendientes en la
+      cola, ⏹️ Parar también las quita sin cortar la lectura de `/voz` que esté sonando.
 - [ ] Si falla la voz de una frase de Decir, avisa en privado a quien la pidió y la frase siguiente de la cola (de Decir
-      o de `/tts`) sigue sonando.
+      o de `/voz`) sigue sonando.
+
+## T-95 Probar en Discord el panel `/voz` (#965)
+
+- [ ] `/voz` publica el panel en el canal para cualquiera; no enseña cuántas lecturas hay en cola. Volver a lanzarlo en
+      el mismo canal borra el panel anterior y deja solo el nuevo; en otro canal convive con el suyo. Reiniciar el bot y
+      pulsar sus botones: siguen respondiendo. Con `voz` deshabilitado o restringido por canal/rol en `/paneladmin`, los
+      botones y el formulario de Decir respetan ese mismo permiso; cada acción suma un uso de `/voz`.
+- [ ] **✍️ Decir** abre el formulario con texto de hasta 500 caracteres y la voz del servidor marcada. Sin elegir voz sale
+      con la global; con otra voz, con la elegida. Sin estar en un canal de voz avisa en privado y no suena. Si falla la
+      voz o la conexión, el aviso llega en privado a quien la pidió y la cola de los demás sigue.
+- [ ] **📋 Cola** se abre en privado, también vacía. Con lecturas enseña el autor y el principio de cada texto, sin
+      menciones que avisen. Con muchas lecturas no pasa los límites de Discord.
+- [ ] **⏭️ Saltar** sobre la lectura que está sonando pasa a la siguiente y no corta los sonidos ni una `/conversación`.
+      Quien la pidió puede saltarla; otra persona sin ser admin no puede y recibe el aviso en privado; un admin sí.
+      Pulsar ⏭️ Saltar dos veces seguidas no salta dos lecturas.
+- [ ] **🎵 Sonidos** publica el panel de `/sonidos` en el canal (que sigue teniendo su propio panel y ⏹️ Parar). ⏹️ Parar
+      de `/sonidos` con una lectura de `/voz` sonando no la corta.
+- [ ] `/ayuda` describe `/voz` y ninguno de los textos del bot manda ya a `/tts`.

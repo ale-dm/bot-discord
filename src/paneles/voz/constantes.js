@@ -1,0 +1,26 @@
+// 🎙️ Constantes del panel /voz (#965): colores, ids propios (voz_*) y límites del mensaje privado de la cola.
+const COLOR_AZUL = 0x3498db;
+const PREFIJO_BOTON = "voz_";
+const PREFIJO_MODAL = "voz_modal_";
+const MAX_COLA = 15;
+const MAX_AUTOR = 32;
+const MAX_TEXTO_COLA = 70;
+const PANEL_ANTIGUO = "Este panel de /voz es antiguo. Abre /voz de nuevo.";
+const IDS = {
+    decir: "voz_decir",
+    cola: "voz_cola",
+    sonidos: "voz_sonidos",
+    saltar: "voz_saltar_",
+    modalDecir: "voz_modal_decir",
+};
+
+module.exports = {
+    COLOR_AZUL,
+    PREFIJO_BOTON,
+    PREFIJO_MODAL,
+    MAX_COLA,
+    MAX_AUTOR,
+    MAX_TEXTO_COLA,
+    PANEL_ANTIGUO,
+    IDS,
+};

@@ -1,4 +1,4 @@
-// Voz del bot (/tts, las respuestas habladas del Duende y 🔊 Probar voz): elige el motor según TTS_PROVIDER.
+// Voz del bot (/voz, las respuestas habladas del Duende y 🔊 Probar voz): elige el motor según TTS_PROVIDER.
 // - auto (por defecto): Edge TTS (gratis) y, si falla, Gemini TTS (gasta saldo; solo si hay GOOGLE_API_KEY).
 // - edge: solo Edge. - gemini: solo Gemini, como antes.
 // Siempre devuelve un WAV.

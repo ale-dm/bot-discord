@@ -1,7 +1,7 @@
 // 🔌 Presencia de /conectar: el bot entra a un canal de voz y se queda el tiempo que elija quien lo pide (30 min por
-// defecto). Es el dueño de esa conexión: los demás consumidores de voz (/tts, el Duende por voz, la conversación en
+// defecto). Es el dueño de esa conexión: los demás consumidores de voz (/voz, el Duende por voz, la conversación en
 // directo, /sonidos) la reutilizan en su canal o se niegan, y nunca la destruyen (#499). Si empieza una conversación de
-// voz con el Duende, esta se retira (la conversación manda). La salida automática espera a que acabe un sonido, un /tts
+// voz con el Duende, esta se retira (la conversación manda). La salida automática espera a que acabe un sonido, un /voz
 // que esté hablando o una conversación en marcha.
 // 🛡️ Guardia (#553): la misma presencia, pero con `guardia: { porUserId, desde }` y sin salida automática. /conectar no
 // la sustituye, ni la renueva, ni la cierra; solo otra guardia la sustituye. El registro persistido vive en
@@ -121,7 +121,7 @@ function programarSalida(guildId, p, ms) {
     if (p.guardia) return; // La guardia no caduca.
     p.timer = setTimeout(() => {
         if (presencias.get(String(guildId)) !== p) return;
-        // No se corta nada en curso: ni una conversación, ni un sonido a mitad, ni un /tts que está hablando.
+        // No se corta nada en curso: ni una conversación, ni un sonido a mitad, ni un /voz que está hablando.
         const espera = ocupacion.esperaPendiente(guildId);
         if (espera) return programarSalida(guildId, p, espera);
         // #651: con gente en el canal, el bot se queda y vuelve a mirar más tarde; sale cuando se queda vacío.

@@ -177,7 +177,7 @@ function buildDuendePanel(guildId) {
                         : "👔 Ningún canal formal"),
                 inline: false,
             },
-            // La de /tts y la del Duende; cada personalidad puede cambiarla en /duende → 🎭 Personalidad.
+            // La de /voz y la del Duende; cada personalidad puede cambiarla en /duende → 🎭 Personalidad.
             { name: "🔊 Voz", value: vozAjustes.describir(vozAjustes.vozGlobal(guildId)), inline: false },
         )
         .setColor(0x6c5ce7)

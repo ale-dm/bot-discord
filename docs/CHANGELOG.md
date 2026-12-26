@@ -2,6 +2,33 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-26 (🎙️ panel /voz: decir, cola y saltar, #965)
+
+- **🎙️ Nuevo panel `/voz`**: nace en `src/paneles/voz/` en **Components V2** y sustituye a `/tts`, que desaparece
+  (`src/commands/voz/voz.js`; se borró `src/commands/voz/tts.js`). Es público en el canal, muestra **✍️ Decir**,
+  **📋 Cola** y **🎵 Sonidos** (esta última publica el panel de `/sonidos`, que sigue aparte) y no enseña cuántas
+  lecturas hay en cola. Un panel por canal en la tabla propia `panel_voz` (migración 115): al publicar otro se borra el
+  anterior. Deja hueco para estado/conexión (#969), guardia (#970) y escuchar/conversación (#971), sin botones muertos.
+- **✍️ Decir**: formulario con texto de hasta 500 caracteres y las voces de Edge; sin elegir voz usa la global del
+  servidor (con su velocidad, tono y volumen). Encola la lectura con `origen: "tts"` en la cola compartida
+  (`src/systems/tts.js`): suena mezclada con los sonidos, ⏹️ Parar de `/sonidos` no la corta, respeta silencio y no
+  corta una `/conversación`. Sin estar en un canal de voz avisa en privado; si falla la voz o la conexión, también.
+  El 🗣️ Decir de `/sonidos` no cambia (200 caracteres, o 400 con la ventaja de nivel 25).
+- **📋 Cola y ⏭️ Saltar**: la cola se ve en privado, también vacía, con autor y principio de cada texto limpios de
+  menciones y markdown; con muchas lecturas se limita para no pasar los límites de Discord. Cada lectura lleva **⏭️
+  Saltar** con su id: pasa a la siguiente sin cortar sonidos ni conversación, solo puede quien la pidió o un admin
+  (se comprueba al pulsar) y pulsar dos veces seguidas no salta dos lecturas. Cierra #700 y #701.
+- **Permisos y uso**: un solo permiso por comando, `voz`, aplicado con `acl` en los botones y en los modales (el router
+  cubre ambos); cada acción del panel se apunta en el uso de comandos. El panel responde tras reiniciar (sin estado en
+  memoria). Los avisos que mandaban a `/tts` pasan a `/voz` (`/ayuda`, conversación, conexión y comentarios), y
+  `/ayuda`, `docs/FUNCIONALIDADES.md` y `docs/SIGUIENTES_PASOS.md` describen el panel.
+- **📚 Documentación y migración**: `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md`,
+  `docs/planificacion/TAREAS.md` (T-95 y T-93/T-94 adaptadas), `docs/DEPLOY.md` (migración 115) y README.
+- Tests: `tests/vozPanel.test.js` (panel V2, registro y sustitución por canal, cola vacía y límites), `tests/vozComando.test.js`
+  (definición y ACL, uso de comandos, reinicio, Decir con voz global/elegida/fallo/sin canal, Cola, Saltar con
+  permiso y doble pulsación, botón Sonidos), `tests/migracion115PanelVoz.test.js` y `tests/ttsCola.test.js` (saltar no
+  corta conversación ni sonido). `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde: 351 suites y 4.345 tests.
+
 ## 2026-12-26 (🗣️ Decir comparte la cola de lecturas de /tts, #964)
 
 - **🗣️ Decir en cola**: cada frase del botón 🗣️ Decir de `/sonidos` se pone en la misma cola de lecturas que `/tts`

@@ -232,7 +232,7 @@ describe("Decir en la cola de lecturas (#964)", () => {
         const ent = crearEntorno(G);
         ent.deps.conversacion = true;
         const r = await decir(G, canalVoz(G), { texto: "hola", userId: "u1" }, ent.deps);
-        expect(r).toMatchObject({ ok: false, motivo: expect.stringMatching(/\/tts o Decir/) });
+        expect(r).toMatchObject({ ok: false, motivo: expect.stringMatching(/\/voz o Decir/) });
         expect(ent.deps.sintetizar).not.toHaveBeenCalled();
     });
 

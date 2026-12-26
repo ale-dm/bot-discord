@@ -222,7 +222,7 @@ describe("cola de lecturas", () => {
         expect(tts.estaHablando(G)).toBe(true);
         const salir = conectarVoz.salir(G, { presencia: { actual: () => null }, getConnection: () => null });
         expect(salir.ok).toBe(false);
-        expect(salir.aviso).toMatch(/\/tts/);
+        expect(salir.aviso).toMatch(/\/voz/);
 
         resolverSegunda(Buffer.from("dos"));
         await hasta(() => ent.fuentes.length === 2 && tts.listar(G)[0]?.texto === "dos");
@@ -395,7 +395,7 @@ describe("reglas de silencio, conversación y paradas", () => {
         try {
             const ent = crearEntorno(G);
             const r = tts.encolar(G, datos(canalVoz(G)), ent.deps);
-            expect(r).toMatchObject({ ok: false, motivo: expect.stringMatching(/conversación de voz.*no la corto.*\/tts o Decir/) });
+            expect(r).toMatchObject({ ok: false, motivo: expect.stringMatching(/conversación de voz.*no la corto.*\/voz o Decir/) });
             expect(ent.deps.sintetizar).not.toHaveBeenCalled();
             expect(ent.deps.unirse).not.toHaveBeenCalled();
         } finally {
@@ -529,5 +529,25 @@ describe("reglas de silencio, conversación y paradas", () => {
         avanzar(ent.mezclas[0], 50 + TRAMAS_DE_CORTESIA + 1);
         await esperar();
         expect(ent.conexiones[0].destroy).toHaveBeenCalledTimes(1);
+    });
+
+    test("saltar una lectura pendiente por id no corta una conversación ni la que está sonando", async () => {
+        const G = nuevoG();
+        const cv = canalVoz(G);
+        const ent = crearEntorno(G, { fuente: () => fuente(100) });
+        tts.encolar(G, datos(cv, { texto: "uno" }), ent.deps);
+        const r2 = tts.encolar(G, datos(cv, { texto: "dos" }), ent.deps);
+        await hasta(() => ent.fuentes.length === 1 && ent.mezclas.length === 1);
+        const quitarConversacion = ocupacion.registrar("conversacion", (g) => g === G, ocupacion.REINTENTO_LARGO_MS);
+        try {
+            expect(tts.pararLectura(G, r2.id)).toBe(true);
+            expect(ocupacion.ocupado(G, "conversacion")).toBe(true);
+            expect(tts.listar(G).map((l) => l.texto)).toEqual(["uno"]);
+            expect(ent.fuentes[0].destruir).not.toHaveBeenCalled();
+            expect(ent.mezclas[0].voces.size).toBe(1);
+            expect(ent.conexiones[0].destroy).not.toHaveBeenCalled();
+        } finally {
+            quitarConversacion();
+        }
     });
 });
