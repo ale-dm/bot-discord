@@ -1325,8 +1325,10 @@ propio del panel.
   con todas las comprobaciones al pulsar (roles, horario de silencio, «Sonando ahora» y XP); si el sonido se borró, lo dice.
   Lo que necesita rehacerse, como 🗣️ Decir o una vista previa de YouTube, sale en la lista sin botón. Los nombres se limpian
   de menciones y markdown; **↩️ Volver** regresa a ⚙️ Opciones.
-- **🗣️ Decir** abre una frase de hasta 200 caracteres con la voz que elijas, que suena junto a los sonidos y sale en «Sonando
-  ahora» sin dar XP; una frase nueva tuya sustituye a la anterior. **📺 YouTube** pide enlace, desde, hasta y nombre (como
+- **🗣️ Decir** abre una frase de hasta 200 caracteres con la voz que elijas, que entra en la misma cola de lecturas que
+  `/tts` y suena mezclada con los sonidos y sale en «Sonando ahora» sin dar XP ni contar como uso; las frases de la misma
+  persona se encolan y suenan en orden (ya no se sustituyen). Respeta el horario de silencio y ⏹️ Parar corta también las
+  frases de Decir. **📺 YouTube** pide enlace, desde, hasta y nombre (como
   mucho 20 s, nivelado); se escucha en privado en una vista previa V2 con el audio adjunto y se puede **▶ soltar en el canal**
   sin guardarlo ni dar XP, guardarlo (admins o ventaja `sin_aprobacion`) o proponerlo. **📁 Proponer archivo** manda un sonido
   a revisión.
@@ -1388,8 +1390,8 @@ antiguo avisa en privado «Este panel es antiguo. Abre /sonidos de nuevo.».
 
 El panel es público: lo que cambia uno lo ven todos. Hay **un panel por canal** (al lanzar `/sonidos` se borra el anterior) y
 se **actualiza solo** cuando se sube, renombra o borra un sonido, o cambian su categoría o sus roles. ⏹️ Parar corta los
-sonidos; lo pueden usar los admins y quien esté en el canal de voz del bot. No corta un `/tts` (ni la lectura que suena ni
-las pendientes de su cola) ni una conversación. Un
+sonidos y las frases de 🗣️ Decir (también las pendientes); lo pueden usar los admins y quien esté en el canal de voz del
+bot. No corta un `/tts` (ni la lectura que suena ni las pendientes de su cola) ni una conversación. Un
 sonido con 🔒 solo lo pueden usar los roles que le puso el admin. En el **horario de silencio** (o con los sonidos apagados)
 no suena nada y se avisa.
 

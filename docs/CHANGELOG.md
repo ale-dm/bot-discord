@@ -2,6 +2,22 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-26 (🗣️ Decir comparte la cola de lecturas de /tts, #964)
+
+- **🗣️ Decir en cola**: cada frase del botón 🗣️ Decir de `/sonidos` se pone en la misma cola de lecturas que `/tts`
+  (`src/systems/tts.js`), con `origen: "decir"` y el nombre visible de quien la pide como autor. Ya no sustituye a la
+  frase anterior de la misma persona: dos frases seguidas suenan una detrás de otra, en orden.
+- **Máximo, XP y uso**: sigue cortando la frase al máximo de caracteres de su nivel (`ventajas.valor(..., "frase")`),
+  sin dar XP ni contar como uso de un sonido.
+- **Silencio y avisos**: respeta el horario de silencio y los sonidos apagados; quien usa Decir sigue recibiendo en
+  privado el aviso de fallos (voz, canal, permisos) y se anuncia en «Sonando ahora» al empezar.
+- **⏹️ Parar**: `sonidos.parar` ahora también cancela las lecturas pedidas desde Decir, tanto la que se está generando
+  o sonando como las pendientes, sin tocar las de `/tts` y sin dejar la cola atascada; pulsar dos veces no rompe nada.
+- **📚 Documentación**: `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md` y `docs/planificacion/TAREAS.md` (T-94).
+- Tests: `tests/sonidoDecir.test.js` (cola, orden, máximo, autor, silencio, fallo de voz, sin XP ni uso) y
+  `tests/ttsCola.test.js` (⏹️ Parar con Decir generándose y `/tts` detrás, pendientes y dos pulsaciones). Sin migración.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde: 349 suites y 4319 tests.
+
 ## 2026-12-26 (🗣️ /tts en una sola cola mezclada con los sonidos, #963)
 
 - **🗣️ Una sola cola por servidor**: las lecturas de `/tts` salen de `src/commands/voz/tts.js` y viven en

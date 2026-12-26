@@ -14,6 +14,7 @@ const { carpetaRaiz } = require("./sonidos/carpeta");
 const { avisar } = require("./sonidos/cambios");
 const { silencioAhora, avisoSilencio } = require("./sonidos/silencio");
 const reproduccion = require("./sonidos/reproduccion");
+const ttsCola = require("./tts");
 const efectos = require("./sonidos/efectos");
 const usos = require("./sonidos/usos");
 
@@ -254,6 +255,14 @@ async function reproducir(guildId, canal, sonido, deps = {}) {
     return r;
 }
 
+/** ⏹️ Parar de /sonidos: los sonidos y las lecturas de 🗣️ Decir, también las pendientes; nunca las de /tts. */
+function parar(guildId, opciones = {}) {
+    const sonidosParados = reproduccion.parar(guildId, opciones);
+    const soloDecir = (!opciones.tipo || opciones.tipo === "lectura") && (!opciones.origen || opciones.origen === "decir");
+    const decirParado = soloDecir && ttsCola.pararOrigen(guildId, "decir");
+    return sonidosParados || decirParado;
+}
+
 /** Un reproductor de mentira para los tests (emite "idle" cuando se le pide tocar). */
 class ReproductorFalso extends EventEmitter {
     play() {
@@ -279,7 +288,7 @@ module.exports = {
     borrarPorNombre,
     reproducir,
     reproducirArchivo,
-    parar: reproduccion.parar,
+    parar,
     volumenGeneral: reproduccion.volumenGeneral,
     cambiarVolumenGeneral: reproduccion.cambiarVolumenGeneral,
     PASO_VOLUMEN: reproduccion.PASO_VOLUMEN,

@@ -99,6 +99,18 @@ function avisar(lectura, content) {
     }
 }
 
+/** Avisa a quien pidió la lectura de que ya ha terminado (una sola vez), con su resultado. */
+function terminarLectura(lectura, resultado) {
+    if (lectura.terminada) return;
+    lectura.terminada = true;
+    if (!lectura.alTerminar) return;
+    try {
+        lectura.alTerminar(resultado);
+    } catch (e) {
+        log.warn(`No se pudo avisar del final de una lectura en ${lectura.guildId}: ${e.message}`);
+    }
+}
+
 function escribirWav(audio) {
     const ruta = path.join(os.tmpdir(), `duende-tts-${process.pid}-${++contadorFicheros}.wav`);
     fs.writeFileSync(ruta, audio);
@@ -165,9 +177,11 @@ async function reproducirLectura(guildId, estado, lectura, ruta) {
         asegurarRetencion(guildId, estado);
         const resultado = await pendiente;
         if (!resultado.ok && !lectura.cancelada) avisar(lectura, `❌ ${resultado.motivo || MSG_FALLO_REPRODUCIR.slice(2)}`);
+        return resultado;
     } catch (e) {
         log.warn(`No se pudo reproducir una lectura en ${guildId}: ${e.message}`);
         if (!lectura.cancelada) avisar(lectura, MSG_FALLO_REPRODUCIR);
+        return lectura.cancelada ? { ok: true, parado: true } : { ok: false, motivo: MSG_FALLO_REPRODUCIR };
     } finally {
         fs.rmSync(ruta, { force: true });
     }
@@ -177,15 +191,16 @@ async function procesarLectura(guildId, estado, lectura) {
     const revision = revisar(guildId, lectura, lectura.deps);
     if (!revision.ok) {
         avisar(lectura, revision.motivo);
-        return;
+        return { ok: false, motivo: revision.motivo };
     }
     const ruta = await generarAudio(lectura);
-    if (!ruta) return;
+    if (!ruta) return lectura.cancelada ? { ok: true, parado: true } : { ok: false, motivo: MSG_FALLO_SINTESIS };
     try {
-        await reproducirLectura(guildId, estado, lectura, ruta);
+        return await reproducirLectura(guildId, estado, lectura, ruta);
     } catch (e) {
         log.warn(`Error procesando una lectura en ${guildId}: ${e.message}`);
         fs.rmSync(ruta, { force: true });
+        return lectura.cancelada ? { ok: true, parado: true } : { ok: false, motivo: MSG_FALLO_REPRODUCIR };
     }
 }
 
@@ -195,12 +210,15 @@ async function trabajar(guildId, estado) {
             const lectura = estado.pendientes.shift();
             estado.actual = lectura;
             lectura.estado = "hablando";
+            let resultado;
             try {
-                await procesarLectura(guildId, estado, lectura);
+                resultado = await procesarLectura(guildId, estado, lectura);
             } catch (e) {
                 log.warn(`Error en la cola de /tts de ${guildId}: ${e.message}`);
                 if (!lectura.cancelada) avisar(lectura, MSG_FALLO_REPRODUCIR);
+                resultado = lectura.cancelada ? { ok: true, parado: true } : { ok: false, motivo: MSG_FALLO_REPRODUCIR };
             }
+            terminarLectura(lectura, resultado);
             estado.actual = null;
         }
     } finally {
@@ -238,6 +256,8 @@ function encolar(guildId, datos, deps = {}) {
         origen: datos.origen || ORIGEN_POR_DEFECTO,
         estado: "pendiente",
         avisar: datos.avisar || null,
+        alTerminar: typeof datos.alTerminar === "function" ? datos.alTerminar : null,
+        terminada: false,
         deps,
         cancelada: false,
     };
@@ -281,6 +301,7 @@ function pararLectura(guildId, id) {
         const [lectura] = estado.pendientes.splice(i, 1);
         lectura.estado = "parada";
         lectura.cancelada = true;
+        terminarLectura(lectura, { ok: true, parado: true });
         return true;
     }
     if (!estado.actual || !buscar(estado.actual) || estado.actual.cancelada) return false;
@@ -290,12 +311,37 @@ function pararLectura(guildId, id) {
     return true;
 }
 
+/** Para las lecturas de ese origen: quita las pendientes y corta la que se esté generando o sonando. @returns {boolean} */
+function pararOrigen(guildId, origen) {
+    const gid = String(guildId);
+    const estado = colas.get(gid);
+    if (!estado) return false;
+    let parada = false;
+    for (let i = estado.pendientes.length - 1; i >= 0; i--) {
+        if (estado.pendientes[i].origen !== origen) continue;
+        const [lectura] = estado.pendientes.splice(i, 1);
+        lectura.estado = "parada";
+        lectura.cancelada = true;
+        terminarLectura(lectura, { ok: true, parado: true });
+        parada = true;
+    }
+    const actual = estado.actual;
+    if (actual && actual.origen === origen && !actual.cancelada) {
+        actual.cancelada = true;
+        actual.estado = "parada";
+        reproduccion.quitar(gid, claveLectura(actual.id));
+        parada = true;
+    }
+    return parada;
+}
+
 /** Solo para tests: vacía las colas en memoria. */
 function _reiniciar() {
     for (const estado of colas.values()) {
         for (const l of [...estado.pendientes, ...(estado.actual ? [estado.actual] : [])]) {
             l.cancelada = true;
             reproduccion.quitar(l.guildId, claveLectura(l.id));
+            terminarLectura(l, { ok: true, parado: true });
         }
         estado.pendientes.length = 0;
         soltarRetencion(estado);
@@ -310,5 +356,6 @@ module.exports = {
     encolar,
     listar,
     pararLectura,
+    pararOrigen,
     _reiniciar,
 };

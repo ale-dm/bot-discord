@@ -90,6 +90,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-91](#t-91-probar-en-discord-que-las-devoluciones-vuelven-al-dinero-negro) | Probar en Discord que las devoluciones vuelven al dinero negro | 🟡 Media |
 | [T-92](#t-92-probar-en-discord-los-premios-automáticos-de-logros-encargos-y-pase-961) | Probar en Discord los premios automáticos de logros, encargos y pase (#961) | 🟡 Media |
 | [T-93](#t-93-probar-en-discord-tts-en-una-cola-mezclada-con-los-sonidos-963) | Probar en Discord `/tts` en una cola mezclada con los sonidos (#963) | 🟡 Media |
+| [T-94](#t-94-probar-en-discord-decir-en-la-cola-de-lecturas-964) | Probar en Discord 🗣️ Decir en la cola de lecturas (#964) | 🟡 Media |
 
 ---
 
@@ -1553,3 +1554,15 @@ Issue #933. Con un canal de voz de pruebas y dos cuentas (una con nivel 20 y otr
       pendientes de la cola también.
 - [ ] Con `/conectar`, la salida automática y «vete» del Duende esperan también mientras hay lecturas pendientes entre
       frases; con la cola vacía, salen con normalidad.
+
+## T-94 Probar en Discord 🗣️ Decir en la cola de lecturas (#964)
+
+- [ ] En un canal de voz, dos frases seguidas con 🗣️ Decir de la misma persona: suenan las dos en orden, sin cortar la
+      primera; cada una sale en «Sonando ahora» al empezar. Una frase más larga que el máximo de tu nivel se corta a ese
+      máximo, y no da XP ni suma usos del sonido.
+- [ ] Con los sonidos en horario de silencio o apagados, 🗣️ Decir avisa en privado y no suena.
+- [ ] Con una frase de Decir generándose y un `/tts` detrás, pulsar ⏹️ Parar en `/sonidos`: la de Decir no suena y la de
+      `/tts` suena entera; pulsar ⏹️ Parar otra vez no rompe nada. Con frases de Decir pendientes en la cola, ⏹️ Parar
+      también las quita sin cortar la lectura de `/tts` que esté sonando.
+- [ ] Si falla la voz de una frase de Decir, avisa en privado a quien la pidió y la frase siguiente de la cola (de Decir
+      o de `/tts`) sigue sonando.

@@ -478,4 +478,56 @@ describe("reglas de silencio, conversación y paradas", () => {
         expect(sonidos.parar(G)).toBe(false); // solo queda una lectura, que no se toca
         expect(tts.listar(G)[0]).toMatchObject({ texto: "dos", estado: "hablando" });
     });
+
+    test("⏹️ Parar cancela la lectura de Decir que se genera y las pendientes, y la de /tts de detrás suena", async () => {
+        const G = nuevoG();
+        const cv = canalVoz(G);
+        let resolverPrimera;
+        const primera = new Promise((r) => (resolverPrimera = r));
+        const sintetizar = jest
+            .fn()
+            .mockImplementationOnce(() => primera)
+            .mockResolvedValueOnce(Buffer.from("tts"));
+        const ent = crearEntorno(G, { sintetizar });
+        const avisarDecir = jest.fn();
+        tts.encolar(G, datos(cv, { texto: "decir uno", origen: "decir", autor: "Luis", avisar: avisarDecir }), ent.deps);
+        tts.encolar(G, datos(cv, { texto: "decir dos", origen: "decir", avisar: avisarDecir }), ent.deps);
+        tts.encolar(G, datos(cv, { texto: "tts" }), ent.deps);
+        await hasta(() => sintetizar.mock.calls.length === 1);
+        expect(tts.listar(G).map((l) => [l.texto, l.origen, l.estado])).toEqual([
+            ["decir uno", "decir", "hablando"],
+            ["decir dos", "decir", "pendiente"],
+            ["tts", "tts", "pendiente"],
+        ]);
+        expect(sonidos.parar(G)).toBe(true);
+        expect(sonidos.parar(G)).toBe(false);
+        expect(tts.listar(G).map((l) => l.texto)).toEqual(["decir uno", "tts"]);
+
+        resolverPrimera(Buffer.from("decir uno"));
+        await hasta(() => ent.fuentes.length === 1 && tts.listar(G)[0]?.texto === "tts");
+        expect(ent.deps.sintetizar).toHaveBeenNthCalledWith(2, "tts", expect.any(Object));
+        expect(avisarDecir).not.toHaveBeenCalled();
+        avanzar(ent.mezclas[0], 1);
+        await esperar();
+        avanzar(ent.mezclas[0], TRAMAS_DE_CORTESIA + 1);
+        await esperar();
+        expect(ent.conexiones[0].destroy).toHaveBeenCalledTimes(1);
+        expect(tts.estaHablando(G)).toBe(false);
+    });
+
+    test("⏹️ Parar quita una lectura de Decir pendiente y deja seguir la de /tts que suena", async () => {
+        const G = nuevoG();
+        const cv = canalVoz(G);
+        const ent = crearEntorno(G, { fuente: () => fuente(50) });
+        tts.encolar(G, datos(cv, { texto: "tts" }), ent.deps);
+        tts.encolar(G, datos(cv, { texto: "decir pendiente", origen: "decir" }), ent.deps);
+        await hasta(() => ent.fuentes.length === 1 && ent.mezclas.length === 1);
+        expect(sonidos.parar(G)).toBe(true);
+        expect(tts.listar(G).map((l) => [l.texto, l.estado])).toEqual([["tts", "hablando"]]);
+        expect(ent.fuentes).toHaveLength(1);
+        expect(ent.conexiones[0].destroy).not.toHaveBeenCalled();
+        avanzar(ent.mezclas[0], 50 + TRAMAS_DE_CORTESIA + 1);
+        await esperar();
+        expect(ent.conexiones[0].destroy).toHaveBeenCalledTimes(1);
+    });
 });
