@@ -5,6 +5,8 @@ const tts = require("../src/systems/tts");
 const reproduccion = require("../src/systems/sonidos/reproduccion");
 const ajustes = require("../src/systems/sonidos/ajustes");
 const usos = require("../src/systems/sonidos/usos");
+const db = require("../src/core/db");
+const ventajas = require("../src/systems/ventajas");
 const { BYTES_TRAMA, TRAMAS_DE_CORTESIA } = require("../src/systems/sonidos/mezcla");
 
 const esperar = async (veces = 4) => {
@@ -46,7 +48,7 @@ function crearEntorno(guildId, opciones = {}) {
     const mezclas = [];
     const fuentes = [];
     const deps = {
-        presencia: null,
+        presencia: opciones.presencia !== undefined ? opciones.presencia : null,
         sintetizar: opciones.sintetizar || jest.fn(async () => Buffer.from("wav")),
         crearFuente: jest.fn((ruta) => {
             const f = opciones.fuente ? opciones.fuente(fuentes.length, ruta) : fuente(1);
@@ -161,5 +163,92 @@ describe("Decir en la cola de lecturas (#964)", () => {
         avanzar(ent.mezclas[0], TRAMAS_DE_CORTESIA + 1);
         await esperar();
         await expect(bien).resolves.toEqual({ ok: true });
+    });
+
+    test("con la presencia de /conectar suena aunque no se esté en ningún canal", async () => {
+        const G = nuevoG();
+        const conexion = { subscribe: jest.fn(() => ({ unsubscribe: jest.fn() })), destroy: jest.fn() };
+        const ent = crearEntorno(G, { presencia: { canalId: "voz-otra", canalNombre: "Sala otra", conexion } });
+        const p = decir(G, null, { texto: "hola", userId: "u1", autor: "Ana" }, ent.deps);
+        await hasta(() => ent.fuentes.length === 1 && ent.mezclas.length === 1);
+        expect(ent.deps.sintetizar).toHaveBeenCalledTimes(1);
+        expect(ent.deps.unirse).not.toHaveBeenCalled();
+        expect(tts.listar(G)[0]).toMatchObject({ texto: "hola", origen: "decir", autor: "Ana" });
+        avanzar(ent.mezclas[0], 1);
+        await esperar();
+        avanzar(ent.mezclas[0], TRAMAS_DE_CORTESIA + 1);
+        await esperar();
+        await expect(p).resolves.toEqual({ ok: true });
+        expect(conexion.destroy).not.toHaveBeenCalled();
+    });
+
+    test("con la presencia de /conectar suena aunque quien pide esté en otro canal", async () => {
+        const G = nuevoG();
+        const conexion = { subscribe: jest.fn(() => ({ unsubscribe: jest.fn() })), destroy: jest.fn() };
+        const ent = crearEntorno(G, { presencia: { canalId: "voz-otra", canalNombre: "Sala otra", conexion } });
+        const p = decir(G, canalVoz(G, "voz-distinta"), { texto: "hola", userId: "u1" }, ent.deps);
+        await hasta(() => ent.fuentes.length === 1 && ent.mezclas.length === 1);
+        expect(ent.deps.sintetizar).toHaveBeenCalledTimes(1);
+        expect(ent.deps.unirse).not.toHaveBeenCalled();
+        avanzar(ent.mezclas[0], 1);
+        await esperar();
+        avanzar(ent.mezclas[0], TRAMAS_DE_CORTESIA + 1);
+        await esperar();
+        await expect(p).resolves.toEqual({ ok: true });
+    });
+
+    test("al procesarse desde la cola vuelve a aplicar las reglas de los sonidos", async () => {
+        const G = nuevoG();
+        const ent = crearEntorno(G);
+        tts.encolar(
+            G,
+            {
+                texto: "tts",
+                voz: { voz: "es-ES-AlvaroNeural", velocidad: 0, tono: 0, volumen: 0 },
+                usuarioId: "u2",
+                autor: "B",
+                canal: canalVoz(G),
+                origen: "tts",
+            },
+            ent.deps,
+        );
+        await hasta(() => ent.fuentes.length === 1 && ent.mezclas.length === 1);
+        const conexion = { subscribe: jest.fn(() => ({ unsubscribe: jest.fn() })), destroy: jest.fn() };
+        const depsDecir = { ...ent.deps, presencia: { canalId: "voz-1", canalNombre: "Sala voz-1", conexion } };
+        const p = decir(G, null, { texto: "decir", userId: "u1" }, depsDecir);
+        expect(tts.listar(G).map((l) => l.texto)).toEqual(["tts", "decir"]);
+        depsDecir.presencia = null;
+        avanzar(ent.mezclas[0], 1);
+        await expect(p).resolves.toMatchObject({
+            ok: false,
+            motivo: "Entra en un canal de voz, o pide al bot que se quede con /conectar.",
+        });
+        expect(ent.deps.sintetizar).toHaveBeenCalledTimes(1);
+        await esperar();
+    });
+
+    test("en una /conversación avisa hablando de /tts y de Decir", async () => {
+        const G = nuevoG();
+        const ent = crearEntorno(G);
+        ent.deps.conversacion = true;
+        const r = await decir(G, canalVoz(G), { texto: "hola", userId: "u1" }, ent.deps);
+        expect(r).toMatchObject({ ok: false, motivo: expect.stringMatching(/\/tts o Decir/) });
+        expect(ent.deps.sintetizar).not.toHaveBeenCalled();
+    });
+
+    test("si la ventaja frase supera los 500 de la cola, Decir conserva su máximo", async () => {
+        const G = nuevoG();
+        db.prepare("INSERT OR REPLACE INTO xp_users (guildId, userId, nivel) VALUES (?, ?, ?)").run(G, "alto", 30);
+        expect(ventajas.guardarEscalones(G, "frase", [[1, 800]])).toBe(true);
+        const ent = crearEntorno(G);
+        const p = decir(G, canalVoz(G), { texto: "x".repeat(900), userId: "alto", autor: "Ana" }, ent.deps);
+        await hasta(() => ent.fuentes.length === 1 && ent.mezclas.length === 1);
+        expect(ent.deps.sintetizar).toHaveBeenCalledWith("x".repeat(800), expect.any(Object));
+        expect(tts.listar(G)[0].texto).toHaveLength(800);
+        avanzar(ent.mezclas[0], 1);
+        await esperar();
+        avanzar(ent.mezclas[0], TRAMAS_DE_CORTESIA + 1);
+        await esperar();
+        await expect(p).resolves.toEqual({ ok: true });
     });
 });

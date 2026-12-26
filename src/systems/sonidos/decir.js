@@ -27,9 +27,10 @@ function motivoDe(resultado) {
  * @returns {Promise<{ ok: boolean, motivo?: string }>}
  */
 async function decir(guildId, canal, { texto, voz, userId, autor }, deps = {}) {
+    const maximo = maximoDe(guildId, userId);
     const frase = String(texto ?? "")
         .trim()
-        .slice(0, maximoDe(guildId, userId));
+        .slice(0, maximo);
     if (!frase) return { ok: false, motivo: "Escribe algo para decir." };
     const ajustes = vozAjustes.vozGlobal(guildId);
     const vozElegida = { voz: voz || ajustes.voz, velocidad: ajustes.velocidad, tono: ajustes.tono, volumen: ajustes.volumen };
@@ -43,6 +44,7 @@ async function decir(guildId, canal, { texto, voz, userId, autor }, deps = {}) {
                 autor: autor || "",
                 canal,
                 origen: "decir",
+                limite: maximo,
                 alTerminar: (resultado) => resolve(motivoDe(resultado)),
             },
             deps,

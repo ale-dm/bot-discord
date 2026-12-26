@@ -4,7 +4,7 @@
 const fs = require("fs");
 const path = require("path");
 const { EventEmitter } = require("events");
-const { AudioPlayerStatus, getVoiceConnection } = require("@discordjs/voice");
+const { AudioPlayerStatus } = require("@discordjs/voice");
 const db = require("../core/db");
 const { createLogger } = require("../core/logger");
 const guildSettings = require("./guildSettings");
@@ -13,6 +13,7 @@ const { MAX_BYTES, descargar } = require("./sonidos/descarga");
 const { carpetaRaiz } = require("./sonidos/carpeta");
 const { avisar } = require("./sonidos/cambios");
 const { silencioAhora, avisoSilencio } = require("./sonidos/silencio");
+const { motivoNoSePuede } = require("./sonidos/reglas");
 const reproduccion = require("./sonidos/reproduccion");
 const ttsCola = require("./tts");
 const efectos = require("./sonidos/efectos");
@@ -198,19 +199,6 @@ const ocupacion = require("./ocupacion");
 /** ¿Suena ahora mismo algún sonido en el servidor? (lo mira /conectar para no cortarlo). */
 const sonando = (guildId) => reproduccion.haySonidos(guildId);
 ocupacion.registrar("sonidos", sonando, ocupacion.REINTENTO_CORTO_MS);
-
-/** El motivo por el que no se puede tocar ahora en el canal (o con la presencia), o null si se puede. `presente`: la presencia de /conectar. */
-function motivoNoSePuede(id, canal, presente, deps) {
-    if (presente) return null;
-    if (!canal) return "Entra en un canal de voz, o pide al bot que se quede con /conectar.";
-    const sonandoEn = reproduccion.canalTemporal(id);
-    if (sonandoEn) return sonandoEn === canal.id ? null : "Estoy tocando sonidos en otro canal de voz.";
-    if (deps.getConnection ? deps.getConnection(id) : getVoiceConnection(id)) return "Estoy en otra conversación de voz en este servidor.";
-    const permisos = canal.permissionsFor(canal.guild.members.me);
-    if (!permisos || !permisos.has("Connect") || !permisos.has("Speak"))
-        return "Me faltan permisos para entrar a ese canal o hablar en él.";
-    return null;
-}
 
 /** Los ajustes de silencio del servidor, como { apagado, desde, hasta } (`deps.silencio` los sustituye en los tests). */
 function silencioDe(id, deps) {

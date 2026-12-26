@@ -12,6 +12,7 @@ const presencia = require("./presencia");
 const ocupacion = require("./ocupacion");
 const guildSettings = require("./guildSettings");
 const reproduccion = require("./sonidos/reproduccion");
+const { motivoNoSePuede } = require("./sonidos/reglas");
 const { silencioAhora, avisoSilencio } = require("./sonidos/silencio");
 
 const log = createLogger("TTS");
@@ -24,19 +25,30 @@ const MSG_PERMISOS = "❌ No tengo permisos para entrar o hablar en ese canal.";
 const MSG_OTRO_CANAL = "❌ Estoy tocando sonidos en otro canal de voz.";
 const MSG_OTRA_VOZ = "❌ Estoy en otra conversación de voz en este servidor.";
 const MSG_CONVERSACION =
-    "⚠️ Ahora mismo hay una conversación de voz con el Duende en marcha; no la corto. Espera a que termine para usar /tts.";
+    "⚠️ Ahora mismo hay una conversación de voz con el Duende en marcha; no la corto. Espera a que termine para usar /tts o Decir.";
 const MSG_FALLO_SINTESIS = "❌ No he podido generar el audio ahora mismo. Prueba otra vez en un rato.";
 const MSG_FALLO_REPRODUCIR = "❌ No he podido reproducir el audio. Prueba otra vez en un rato.";
+const MENSAJES = Object.freeze({
+    SIN_TEXTO: MSG_SIN_TEXTO,
+    SIN_CANAL: MSG_SIN_CANAL,
+    PERMISOS: MSG_PERMISOS,
+    OTRO_CANAL: MSG_OTRO_CANAL,
+    OTRA_VOZ: MSG_OTRA_VOZ,
+    CONVERSACION: MSG_CONVERSACION,
+    FALLO_SINTESIS: MSG_FALLO_SINTESIS,
+    FALLO_REPRODUCIR: MSG_FALLO_REPRODUCIR,
+});
 
 const colas = new Map(); // guildId -> { pendientes, actual, procesando, retencion }
 let siguienteId = 0;
 let contadorFicheros = 0;
 
 const claveLectura = (id) => `tts:${id}`;
-const textoLimpio = (texto) =>
+const textoLimpio = (texto, maximo = MAX_TEXTO) =>
     String(texto ?? "")
         .trim()
-        .slice(0, MAX_TEXTO);
+        .slice(0, maximo);
+const limiteDe = (datos) => (Number.isInteger(datos.limite) && datos.limite > 0 ? datos.limite : MAX_TEXTO);
 
 /** ¿Hay una lectura hablando o en cola en el servidor? (lo miran /conectar y «vete» entre frases). */
 function estaHablando(guildId) {
@@ -73,15 +85,24 @@ function motivoCanal(guildId, canal, deps) {
     return conexion ? MSG_OTRA_VOZ : null;
 }
 
+/** Las lecturas de Decir siguen las reglas de los sonidos; las de /tts, las de siempre. */
+function motivoCanalDe(guildId, canal, datos, deps) {
+    if (datos.origen === "decir") {
+        const presente = deps.presencia !== undefined ? deps.presencia : presencia.actual(guildId);
+        return motivoNoSePuede(guildId, canal, presente, deps);
+    }
+    return motivoCanal(guildId, canal, deps);
+}
+
 /** Valida texto, conversación, silencio y canal. Devuelve el texto limpio si se puede encolar. */
 function revisar(guildId, datos, deps = {}) {
-    const texto = textoLimpio(datos.texto);
+    const texto = textoLimpio(datos.texto, limiteDe(datos));
     if (!texto) return { ok: false, motivo: MSG_SIN_TEXTO };
     if (enConversacion(guildId, deps)) return { ok: false, motivo: MSG_CONVERSACION };
     const silencio = silencioAhora(silencioDe(guildId, deps), deps.ahora);
     if (silencio.silencio) return { ok: false, motivo: avisoSilencio(silencio) };
     const canal = datos.canal ?? null;
-    const motivo = motivoCanal(guildId, canal, deps);
+    const motivo = motivoCanalDe(guildId, canal, datos, deps);
     if (motivo) return { ok: false, motivo };
     return { ok: true, texto };
 }
@@ -254,6 +275,7 @@ function encolar(guildId, datos, deps = {}) {
         voz: datos.voz || vozAjustes.vozGlobal(id),
         canal: datos.canal ?? null,
         origen: datos.origen || ORIGEN_POR_DEFECTO,
+        limite: limiteDe(datos),
         estado: "pendiente",
         avisar: datos.avisar || null,
         alTerminar: typeof datos.alTerminar === "function" ? datos.alTerminar : null,
@@ -352,6 +374,7 @@ function _reiniciar() {
 
 module.exports = {
     MAX_TEXTO,
+    MENSAJES,
     estaHablando,
     encolar,
     listar,

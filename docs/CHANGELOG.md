@@ -8,15 +8,19 @@ Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanza
   (`src/systems/tts.js`), con `origen: "decir"` y el nombre visible de quien la pide como autor. Ya no sustituye a la
   frase anterior de la misma persona: dos frases seguidas suenan una detrás de otra, en orden.
 - **Máximo, XP y uso**: sigue cortando la frase al máximo de caracteres de su nivel (`ventajas.valor(..., "frase")`),
-  sin dar XP ni contar como uso de un sonido.
-- **Silencio y avisos**: respeta el horario de silencio y los sonidos apagados; quien usa Decir sigue recibiendo en
-  privado el aviso de fallos (voz, canal, permisos) y se anuncia en «Sonando ahora» al empezar.
+  sin dar XP ni contar como uso de un sonido; si la ventaja configurada supera los 500 de `/tts`, Decir conserva su
+  máximo.
+- **Canal, silencio y avisos**: conserva las reglas de canal de los sonidos, también con la presencia de `/conectar` o
+  guardia (aunque no se esté en ningún canal o se pida desde otro), y las reaplica al salir de la cola. Respeta el
+  horario de silencio y los sonidos apagados; el aviso de `/conversación` sirve para `/tts` y Decir; quien usa Decir
+  sigue recibiendo en privado el aviso de fallos (voz, canal, permisos) y se anuncia en «Sonando ahora» al empezar.
 - **⏹️ Parar**: `sonidos.parar` ahora también cancela las lecturas pedidas desde Decir, tanto la que se está generando
   o sonando como las pendientes, sin tocar las de `/tts` y sin dejar la cola atascada; pulsar dos veces no rompe nada.
 - **📚 Documentación**: `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md` y `docs/planificacion/TAREAS.md` (T-94).
-- Tests: `tests/sonidoDecir.test.js` (cola, orden, máximo, autor, silencio, fallo de voz, sin XP ni uso) y
+- Tests: `tests/sonidoDecir.test.js` (cola, orden, máximo y máximo configurado >500, autor, presencia de `/conectar`
+  sin canal y en otro canal, revalidación en la cola, silencio, conversación, fallo de voz, sin XP ni uso) y
   `tests/ttsCola.test.js` (⏹️ Parar con Decir generándose y `/tts` detrás, pendientes y dos pulsaciones). Sin migración.
-  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde: 349 suites y 4319 tests.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde: 349 suites y 4324 tests.
 
 ## 2026-12-26 (🗣️ /tts en una sola cola mezclada con los sonidos, #963)
 

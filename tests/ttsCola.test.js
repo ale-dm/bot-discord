@@ -395,7 +395,7 @@ describe("reglas de silencio, conversación y paradas", () => {
         try {
             const ent = crearEntorno(G);
             const r = tts.encolar(G, datos(canalVoz(G)), ent.deps);
-            expect(r).toMatchObject({ ok: false, motivo: expect.stringMatching(/conversación de voz.*no la corto/) });
+            expect(r).toMatchObject({ ok: false, motivo: expect.stringMatching(/conversación de voz.*no la corto.*\/tts o Decir/) });
             expect(ent.deps.sintetizar).not.toHaveBeenCalled();
             expect(ent.deps.unirse).not.toHaveBeenCalled();
         } finally {

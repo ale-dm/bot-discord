@@ -1327,8 +1327,9 @@ propio del panel.
   de menciones y markdown; **↩️ Volver** regresa a ⚙️ Opciones.
 - **🗣️ Decir** abre una frase de hasta 200 caracteres con la voz que elijas, que entra en la misma cola de lecturas que
   `/tts` y suena mezclada con los sonidos y sale en «Sonando ahora» sin dar XP ni contar como uso; las frases de la misma
-  persona se encolan y suenan en orden (ya no se sustituyen). Respeta el horario de silencio y ⏹️ Parar corta también las
-  frases de Decir. **📺 YouTube** pide enlace, desde, hasta y nombre (como
+  persona se encolan y suenan en orden (ya no se sustituyen). Sigue las reglas de un sonido (también con la presencia de
+  `/conectar` o guardia), respeta el horario de silencio y ⏹️ Parar corta también las frases de Decir. **📺 YouTube** pide
+  enlace, desde, hasta y nombre (como
   mucho 20 s, nivelado); se escucha en privado en una vista previa V2 con el audio adjunto y se puede **▶ soltar en el canal**
   sin guardarlo ni dar XP, guardarlo (admins o ventaja `sin_aprobacion`) o proponerlo. **📁 Proponer archivo** manda un sonido
   a revisión.
