@@ -46,7 +46,7 @@ function embedNiveles(e, avisoTxt) {
     return new EmbedBuilder()
         .setColor(0x2ecc71)
         .setTitle(`📜 Niveles · temporada ${e.temporada + 1}`)
-        .setDescription(`${avisoTxt}Cada nivel alcanzado se cobra en 🎁 Reclamar.`)
+        .setDescription(`${avisoTxt}Cada nivel alcanzado se cobra solo en tu efectivo.`)
         .addFields(
             { name: "Niveles 1–10", value: e.recompensas.slice(0, 10).map(linea).join("\n"), inline: true },
             { name: "Niveles 11–20", value: e.recompensas.slice(10).map(linea).join("\n"), inline: true },
@@ -113,9 +113,10 @@ function embedTopes(guildId, userId, avisoTxt, ahora) {
         );
 }
 
-/** Vista Resumen: el nivel con su barra de XP, la próxima recompensa, lo que queda por reclamar y la racha. */
+/** Vista Resumen: el nivel con su barra de XP, la próxima recompensa, lo ya cobrado y la racha. */
 function embedResumen(e, avisoTxt, ahora) {
     const siguiente = e.nivel < pase.NIVEL_MAX ? e.recompensas[e.nivel] : null;
+    const cobradas = e.recompensas.filter((r) => r.cobrada);
     const subtitulo = `Termina en ${dias(e.fin - ahora)}`;
     const bar = e.xpSiguiente ? barra(e.xp - e.xpNivelActual, e.xpSiguiente - e.xpNivelActual) : "██████████";
     return new EmbedBuilder()
@@ -132,9 +133,9 @@ function embedResumen(e, avisoTxt, ahora) {
                 inline: true,
             },
             {
-                name: "Por reclamar",
-                value: e.pendientes.length
-                    ? `${e.pendientes.length} ${e.pendientes.length === 1 ? "nivel" : "niveles"} · ${fmtNumero(e.pendientes.reduce((t, r) => t + r.monedas, 0))} 🪙`
+                name: "Cobrado",
+                value: cobradas.length
+                    ? `${cobradas.length} ${cobradas.length === 1 ? "nivel" : "niveles"} · ${fmtNumero(cobradas.reduce((t, r) => t + r.monedas, 0))} 🪙`
                     : "Nada todavía.",
                 inline: true,
             },
@@ -201,16 +202,10 @@ function pantallaPase(guildId, userId, vista = "resumen", { aviso = null, ahora 
     else if (vista === "topes") embed = embedTopes(guildId, userId, avisoTxt, ahora);
     else if (vista === "historial") ({ embed, menu } = pantallaHistorial(guildId, avisoTxt, temporada, ahora));
     else embed = embedResumen(e, avisoTxt, ahora);
-    // 🎁 Reclamar, en todas las vistas (en Niveles se ve qué se cobra; el botón sale apagado si no hay nada).
-    const reclamar = new ActionRowBuilder().addComponents(
-        new ButtonBuilder()
-            .setCustomId("pase_reclamar")
-            .setLabel("🎁 Reclamar")
-            .setStyle(ButtonStyle.Success)
-            .setDisabled(!e.pendientes.length),
-    );
-    embed.setFooter({ text: "Lo que ves solo lo ves tú. Las recompensas son monedas (🪙) y objetos, no permisos de Discord." });
-    return { content: "", embeds: [embed], components: [reclamar, ...filasVistas(vista), ...(menu ? [menu] : [])] };
+    embed.setFooter({
+        text: "Lo que ves solo lo ves tú. Las recompensas son monedas (🪙) y objetos, no permisos de Discord; se cobran solas al subir de nivel.",
+    });
+    return { content: "", embeds: [embed], components: [...filasVistas(vista), ...(menu ? [menu] : [])] };
 }
 
 module.exports = { pantallaPase, textoTemporadaPasada };

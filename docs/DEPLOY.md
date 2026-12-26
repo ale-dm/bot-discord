@@ -53,6 +53,33 @@ Opcional: en el stack, **GitOps updates** → Polling (p. ej. cada 5 min) despli
 Al arrancar se aplican solas las **migraciones** de BD pendientes (`src/core/migrations/`); en
 `docker logs` / `logs/app-log.txt` aparece cada una como `[Migraciones] Aplicada NNN_...`.
 
+### Premios automáticos de logros, encargos y pase (sin migración, 2026-12-26)
+
+Desde #961 los premios de logros, encargos semanales y niveles del pase se cobran solos al conseguirlos. Al arrancar
+esta versión se paga **una sola vez** lo que ya estaba conseguido y sin cobrar: logros completados, encargos de la
+semana en curso y niveles alcanzados de la temporada actual del pase (en servidores con el pase activo). No se paga lo
+de semanas o temporadas cerradas, que ya no se podía reclamar. Si el bot se reinicia a medias, lo cobrado queda marcado
+y no se repite. No hay migración nueva ni variables de entorno.
+
+**Antes de actualizar el contenedor**, para ver cuánto se va a pagar sin tocar la BD (la abre en solo lectura y
+funciona contra la BD tal como está, sin las migraciones nuevas):
+
+    DB_PATH=/compose/duende-bot/data/banco.db node scripts/premios-pendientes.js
+
+Se ejecuta desde una copia del repo con las dependencias instaladas (la rama nueva). Admite `--bd /ruta/banco.db`,
+`--json` y `--ahora <ms>`; imprime el total bruto, impuestos y neto, el desglose de logros / encargos / pase, las
+personas, los que más reciben y los objetos que se entregarían. El script entra en la imagen Docker (`scripts/` no está
+en `.dockerignore`), así que también se puede probar desde una imagen construida con este código sin recrear el
+contenedor:
+
+    docker build -t el-duende:premios .
+    docker run --rm --entrypoint node -v /compose/duende-bot/data:/app/data:ro el-duende:premios \
+        scripts/premios-pendientes.js --bd /app/data/banco.db
+
+Al arrancar, en `docker logs` / `logs/app-log.txt` aparece `[Premios] Premios atrasados: ...` con el resumen de lo
+pagado (si había algo pendiente). No se envían avisos nuevos por DM: los mensajes que ya existían de logros y pase
+ahora dicen que el premio ya está cobrado.
+
 ### IA híbrida: Gemini barato + OpenCode de fondo (2026-12-12)
 
 Sin migración. Gemini sigue siendo el proveedor principal y OpenCode Go solo se usa para tareas de fondo.
@@ -337,8 +364,8 @@ o añadirlos en Panel admin → Config Global → Duende → Apodos.
   hay que copiar nada ni cambiar el stack. Desplegar **018 a la vez que 015–017** (o antes de que se calcule lo de
   Plex con ellas): lo que se desbloquea en la primera importación de cada uno da el 50 % de las monedas, pero solo
   desde que existe 018. Lo que ya estuviera desbloqueado antes, da todo.
-- El % se cambia antes de que la gente reclame en Panel admin → Plex → 🏆 Trofeos → 🪙 % de la importación (0 = nada,
-  100 = todo; cuenta al reclamar). En el log: `Importación de Plex de ...: empieza` y `...: terminada`.
+- El % se cambia antes de que se cobren en Panel admin → Plex → 🏆 Trofeos → 🪙 % de la importación (0 = nada,
+  100 = todo; cuenta al cobrarlo). En el log: `Importación de Plex de ...: empieza` y `...: terminada`.
 - Las fechas de llegada a Plex (para "Sin spoilers" y "Primero del servidor") llegan con las fichas: las nuevas ya las
   traen; las de antes, cuando se vuelven a pedir (series vistas en el último mes, cada 3 días; películas, cada 30).
 - 🎰 Roles de Gordos: elegirlos en 🏆 Trofeos. El bot necesita "Gestionar roles" y estar por encima de esos roles en la

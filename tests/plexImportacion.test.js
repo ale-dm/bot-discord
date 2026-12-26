@@ -27,23 +27,32 @@ describe("la importación de cada uno", () => {
         verPeli(g, 1, "p0", "Peli 0", 2000);
     });
 
-    test("el primer cálculo empieza su importación: lo que sale da el 50 % de las monedas (por defecto)", async () => {
+    test("el primer cálculo empieza su importación: lo que sale se cobra solo al 50 % (por defecto)", async () => {
+        const antes = dinero.cuenta("disc-1").efectivo;
         const [r] = await plexHistorial.actualizarLogros(g);
         expect(r.importado).toBe(true);
         expect(r.desbloqueados.find((a) => a.id === "plex_pelis_1")).toMatchObject({ importado: true });
         expect(fila(g, 1)).toMatchObject({ fin: null });
-        expect(logro(g, 1, "plex_pelis_1")).toMatchObject({ completed: true, claimable: true, importado: true, rewardCoins: 100 });
+        expect(logro(g, 1, "plex_pelis_1")).toMatchObject({
+            completed: true,
+            claimable: false,
+            importado: true,
+            rewardCoins: 100,
+            claimedAt: expect.any(Number),
+        });
         expect(achievements.rewardCoinsFor(logro(g, 1, "plex_pelis_1"), g)).toBe(50);
+        // 50 menos el 5 % de impuesto por defecto.
+        expect(dinero.cuenta("disc-1").efectivo).toBe(antes + 50 - Math.floor(50 * 0.05));
     });
 
-    test("en /perfil → 🏅 Logros se ve que es de la importación y el menú dice lo que da de verdad", () => {
+    test("en /perfil → 🏅 Logros se ve que es de la importación y ya no hay menú de reclamar", () => {
         const p = perfilPanel.buildLogros(g, "disc-1", "disc-1", 0, false, "cat-plex");
         expect(p.embeds[0].data.description).toMatch(/\*\*Se apagan las luces\*\*[\s\S]*· 📼 de la importación \(50 %\)/);
-        const menu = p.components.find((f) => f.components[0].data.custom_id?.startsWith("perfil_reclamar_")).components[0];
-        expect(menu.options.find((o) => o.data.value === "plex_pelis_1").data.description).toBe("+50 🪙 (📼 de la importación)");
+        const ids = p.components.flatMap((f) => f.components.map((c) => c.data.custom_id));
+        expect(ids.some((id) => id.startsWith("perfil_reclamar_"))).toBe(false);
     });
 
-    test("al reclamarlo cobra la mitad y se le dice por qué", async () => {
+    test("el botón antiguo de reclamar no vuelve a pagar y dice que ya se cobra solo", async () => {
         const antes = dinero.cuenta("disc-1").efectivo;
         const update = jest.fn(async () => {});
         await perfilCmd.handleSelect(null, {
@@ -53,10 +62,9 @@ describe("la importación de cada uno", () => {
             guildId: g,
             update,
         });
-        expect(update.mock.calls[0][0].content).toBe(
-            "✅ Reclamaste **Se apagan las luces** y ganaste **50 🪙** (📼 de la importación de Plex: el 50 % de las monedas).",
-        );
-        expect(dinero.cuenta("disc-1").efectivo).toBe(antes + 50 - Math.floor(50 * 0.05)); // 5% de impuesto por defecto
+        expect(update.mock.calls[0][0].content).toBe("✅ Los premios de los logros ya se cobran solos al conseguirlos.");
+        expect(dinero.cuenta("disc-1").efectivo).toBe(antes);
+        expect(achievements.claimAchievement(g, "disc-1", "plex_pelis_1")).toMatchObject({ ok: false, msg: "Ese logro ya fue reclamado." });
     });
 
     test("mientras quede algo antiguo por revisar (aquí, la biblioteca sin repasar), lo que sale sigue siendo de la importación", async () => {
@@ -89,10 +97,21 @@ describe("la importación de cada uno", () => {
         const [r2] = await plexHistorial.actualizarLogros(g);
         expect(r2.importado).toBe(false);
         expect(r2.desbloqueados.find((a) => a.id === "plex_atracon_5")).not.toHaveProperty("importado");
-        expect(logro(g, 1, "plex_atracon_5")).toMatchObject({ importado: false });
-        expect(achievements.claimAchievement(g, "disc-1", "plex_atracon_5")).toMatchObject({ ok: true, reward: 700, importado: false });
+        expect(logro(g, 1, "plex_atracon_5")).toMatchObject({ importado: false, claimedAt: expect.any(Number) });
+        expect(achievements.claimAchievement(g, "disc-1", "plex_atracon_5")).toMatchObject({
+            ok: false,
+            msg: "Ese logro ya fue reclamado.",
+        });
         // Lo de la importación sigue siendo de la importación aunque ya haya terminado.
-        expect(achievements.claimAchievement(g, "disc-1", "plex_pelis_25")).toMatchObject({ ok: true, reward: 600, importado: true });
+        expect(logro(g, 1, "plex_pelis_25")).toMatchObject({ importado: true, claimedAt: expect.any(Number) });
+        expect(achievements.claimAchievement(g, "disc-1", "plex_pelis_25")).toMatchObject({
+            ok: false,
+            msg: "Ese logro ya fue reclamado.",
+        });
+        expect(
+            db.prepare("SELECT cantidad FROM historial WHERE userId = 'disc-1' AND descripcion LIKE '%Socio del videoclub%'").get()
+                .cantidad,
+        ).toBe(600);
     });
 });
 
@@ -167,7 +186,16 @@ test("solo es de la importación lo de Plex: el casino, el XP... dan siempre tod
     const [a] = await achievements.applyEvents(g, "jugador", [{ event: "casino_bet", value: 1 }]);
     expect(a.id).toBe("casino_primera");
     expect(a).not.toHaveProperty("importado");
-    expect(achievements.claimAchievement(g, "jugador", "casino_primera")).toMatchObject({ ok: true, reward: 150, importado: false });
+    expect(achievements.claimAchievement(g, "jugador", "casino_primera")).toMatchObject({ ok: false, msg: "Ese logro ya fue reclamado." });
+    const filaLogro = db
+        .prepare(
+            "SELECT claimedAt, importado FROM achievements_progress WHERE guildId = ? AND userId = 'jugador' AND achievementId = 'casino_primera'",
+        )
+        .get(g);
+    expect(filaLogro).toMatchObject({ importado: 0, claimedAt: expect.any(Number) });
+    expect(
+        db.prepare("SELECT cantidad FROM historial WHERE userId = 'jugador' AND descripcion LIKE '%Primera Apuesta%'").get().cantidad,
+    ).toBe(150);
 });
 
 test("el % se combina con el multiplicador de logros", async () => {
@@ -178,7 +206,13 @@ test("el % se combina con el multiplicador de logros", async () => {
     peli(g, "p", "P", 2001);
     verPeli(g, 1, "p", "P", 2001);
     await plexHistorial.actualizarLogros(g);
-    expect(achievements.claimAchievement(g, "disc-1", "plex_pelis_1")).toMatchObject({ reward: 50 }); // 100 × 2 × 25 %
+    expect(achievements.claimAchievement(g, "disc-1", "plex_pelis_1")).toMatchObject({ ok: false, msg: "Ese logro ya fue reclamado." });
+    const movimiento = db
+        .prepare(
+            "SELECT cantidad FROM historial WHERE userId = 'disc-1' AND descripcion LIKE '%Se apagan las luces%' ORDER BY rowid DESC LIMIT 1",
+        )
+        .get();
+    expect(movimiento.cantidad).toBe(50); // 100 × 2 × 25 %
 });
 
 describe("Panel admin → Plex → 🏆 Trofeos → 🪙 % de la importación", () => {
@@ -218,9 +252,9 @@ describe("Panel admin → Plex → 🏆 Trofeos → 🪙 % de la importación", 
         expect(modal.components[0].components[0]).toMatchObject({ custom_id: "pct", value: "50" });
     });
 
-    test("se cambia (0 = nada) y vale al reclamar lo ya desbloqueado; con números raros, avisa", async () => {
+    test("se cambia (0 = nada) y no cambia lo que ya se cobró; con números raros, avisa", async () => {
         expect(await enviar("0")).toMatch(/^✅ .*da ahora el \*\*0 %\*\* de las monedas \(antes, el 50 %\)/);
-        expect(achievements.claimAchievement(g, "disc-1", "plex_pelis_1")).toMatchObject({ ok: true, reward: 0 });
+        expect(achievements.claimAchievement(g, "disc-1", "plex_pelis_1")).toMatchObject({ ok: false, msg: "Ese logro ya fue reclamado." });
         expect(await enviar("150")).toBe("❌ Tiene que ser un número de 0 a 100.");
         expect(await enviar("mitad")).toBe("❌ Tiene que ser un número de 0 a 100.");
         expect(await enviar("75 %")).toMatch(/da ahora el \*\*75 %\*\*/);
@@ -238,8 +272,8 @@ describe("Panel admin → Plex → 🏆 Trofeos → 🪙 % de la importación", 
         await plexHistorial.actualizarLogros(g2);
         const p = perfilPanel.buildLogros(g2, "disc-1", "disc-1");
         expect(p.embeds[0].data.description).not.toMatch(/importación/);
-        const menu = p.components.find((f) => f.components[0].data.custom_id?.startsWith("perfil_reclamar_")).components[0];
-        expect(menu.options.find((o) => o.data.value === "plex_pelis_1").data.description).toBe("+100 🪙");
+        const ids = p.components.flatMap((f) => f.components.map((c) => c.data.custom_id));
+        expect(ids.some((id) => id.startsWith("perfil_reclamar_"))).toBe(false);
     });
 });
 

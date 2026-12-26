@@ -14,8 +14,8 @@ const TIPOS = [
     {
         id: "logros_pendientes",
         emoji: "🏅",
-        nombre: "Logros sin reclamar",
-        detalle: "Los domingos, si tienes logros completados sin reclamar",
+        nombre: "Logros pendientes de cobro",
+        detalle: "Los domingos, si tras un fallo de pago quedan logros completados sin cobrar",
     },
     { id: "recordatorio_partido", emoji: "⏰", nombre: "Recordatorio de partido", detalle: "Antes de un partido al que has apostado" },
     {
@@ -28,8 +28,8 @@ const TIPOS = [
     {
         id: "pase_recompensas",
         emoji: "🛡️",
-        nombre: "Recompensas del pase",
-        detalle: "El último día de la temporada, si tienes niveles del pase sin cobrar",
+        nombre: "Pase con niveles sin cobrar",
+        detalle: "El último día de la temporada, si tras un fallo de pago quedan niveles del pase sin cobrar",
     },
     {
         id: "quiniela_recordatorio",

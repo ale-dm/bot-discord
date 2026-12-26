@@ -87,14 +87,12 @@ describe("🏅 Logros: a punto de conseguir y saltar de página (#665)", () => {
         expect(pagina).toMatch(/^2\//);
     });
 
-    test("🎁 Reclamar todo está en el menú de reclamar y cobra todos los pendientes", async () => {
+    test("no hay menú de reclamar y el select antiguo no cobra los pendientes", async () => {
         const g = nuevoGuild();
         prepapar(g);
-        const menu = perfilPanel
-            .buildLogros(g, "u", "u")
-            .components.map((f) => f.toJSON().components[0])
-            .find((c) => c.custom_id === "perfil_reclamar_u_u");
-        expect(menu.options[0]).toMatchObject({ label: "🎁 Reclamar todo", value: "__todos__" });
+        const payload = perfilPanel.buildLogros(g, "u", "u");
+        const ids = payload.components.flatMap((f) => f.toJSON().components.map((c) => c.custom_id));
+        expect(ids.some((id) => id.startsWith("perfil_reclamar_"))).toBe(false);
         const update = jest.fn(async () => {});
         await perfilCmd.handleSelect(null, {
             customId: "perfil_reclamar_u_u",
@@ -105,11 +103,11 @@ describe("🏅 Logros: a punto de conseguir y saltar de página (#665)", () => {
             update,
             reply: jest.fn(),
         });
-        expect(update.mock.calls[0][0].content).toMatch(/^✅ Reclamaste 1 logro/);
+        expect(update.mock.calls[0][0].content).toBe("✅ Los premios de los logros ya se cobran solos al conseguirlos.");
         const fila = db
             .prepare("SELECT claimedAt FROM achievements_progress WHERE guildId = ? AND userId = 'u' AND achievementId = 'primer_mensaje'")
             .get(g);
-        expect(fila.claimedAt).not.toBeNull();
+        expect(fila.claimedAt).toBeNull();
     });
 
     test("página inválida o de otra persona no cambia el panel", async () => {

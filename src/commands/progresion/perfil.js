@@ -1,11 +1,10 @@
 // /perfil [usuario] [seccion]: todo lo tuyo (o de otra persona, que también se ve entero) en pestañas:
 // 👤 Perfil · 💰 Economía · 🎲 Juegos · 🏅 Logros · 🏆 Rankings (y 🍿 Plex, desde 👤 Perfil: una fila de botones no
 // admite una sexta pestaña). Sustituye a /nivel, /logros y /banco.
-// Las acciones (ingresar, sacar, transferir, reclamar logros) solo salen en tu propio perfil. Los ids llevan
+// Las acciones (ingresar, sacar, transferir) solo salen en tu propio perfil. Los ids llevan
 // quién mira (owner, posición [2]) y de quién es el perfil (target). Las pantallas están en src/paneles.
 const { SlashCommandBuilder, MessageFlags } = require("discord.js");
 const xp = require("../../systems/xpSystem");
-const achievements = require("../../systems/achievementsSystem");
 const perfil = require("../../paneles/perfil");
 const logrosPanel = require("../../paneles/perfil/logros");
 const compararPanel = require("../../paneles/perfil/comparar");
@@ -65,11 +64,13 @@ function traducirAntiguo(id, userId) {
     return null;
 }
 
-/** Reclama todos los logros pendientes y repinta la pantalla en el mismo filtro. */
-async function reclamarTodos(interaction, userId, filtro) {
-    const r = achievements.claimAll(interaction.guildId, userId);
+/** Un botón o menú antiguo de reclamar logros: responde que ya se cobran solos y no paga nada. */
+async function avisarLogroCobrado(interaction, userId, filtro) {
     const payload = perfil.buildLogros(interaction.guildId, userId, userId, 0, false, filtro);
-    await interaction.update({ ...payload, content: r.ok ? `✅ Reclamaste ${r.count} logros por ${r.reward} 🪙.` : `❌ ${r.msg}` });
+    await interaction.update({
+        ...payload,
+        content: "✅ Los premios de los logros ya se cobran solos al conseguirlos.",
+    });
 }
 
 /** Botones de ⭐ Vitrina (abrir privada, cambiar de página, vaciar y buscar). true si lo atendió. */
@@ -241,8 +242,8 @@ module.exports = {
             return;
         }
         if (await preferencia(interaction, accion, parts, userId, targetId)) return;
-        // perfil_reclamartodo_{o}_{t}_{filtro}: el filtro se mantiene (los mensajes de antes no lo llevan).
-        if (accion === "reclamartodo") return reclamarTodos(interaction, userId, parts[4]);
+        // perfil_reclamartodo_{o}_{t}_{filtro}: botón antiguo; el premio ya se cobró solo al conseguirlo.
+        if (accion === "reclamartodo") return avisarLogroCobrado(interaction, userId, parts[4]);
         // perfil_logros_{o}_{t}_{página}_{secretos}[_{filtro}] · perfil_rank_{o}_{t}_{tipo}_{página} · perfil_plex_{o}_{t}
         const extra =
             accion === "logros"
@@ -300,18 +301,9 @@ module.exports = {
             );
             return;
         }
-        // Reclamar un logro (perfil_reclamar_{o}_{t}_{filtro}, o logros_reclamar de mensajes antiguos): solo el tuyo.
-        // La opción "__todos__" del menú cobra todos los pendientes de una vez.
-        if (interaction.values[0] === "__todos__") return reclamarTodos(interaction, userId, parts[4]);
-        const r = achievements.claimAchievement(interaction.guildId, userId, interaction.values[0]);
+        // perfil_reclamar_{o}_{t}_{filtro}, o logros_reclamar de mensajes antiguos: el premio ya se cobró solo.
         const filtro = id.startsWith("perfil_reclamar_") ? parts[4] : undefined;
-        const payload = perfil.buildLogros(interaction.guildId, userId, userId, 0, false, filtro);
-        const pct = achievements.porcentajeImportacion(interaction.guildId);
-        const deImportacion = r.importado && pct < 100 ? ` (📼 de la importación de Plex: el ${pct} % de las monedas)` : "";
-        await interaction.update({
-            ...payload,
-            content: r.ok ? `✅ Reclamaste **${r.achievement.name}** y ganaste **${r.reward} 🪙**${deImportacion}.` : `❌ ${r.msg}`,
-        });
+        return avisarLogroCobrado(interaction, userId, filtro);
     },
 
     // perfil_compararsel_{o}_{t}: el menú de usuario que elige a la otra persona para comparar (#683).

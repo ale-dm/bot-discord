@@ -104,15 +104,17 @@ function getSummary(guildId, userId, opts = {}) {
     const visible = all.filter((a) => !a.hidden || a.completed);
     const completed = visible.filter((a) => a.completed).length;
     const claimable = visible.filter((a) => a.claimable).length;
+    const claimed = visible.filter((a) => a.completed && a.claimedAt).length;
     return {
         total: visible.length,
         completed,
         claimable,
+        claimed,
         completionPct: visible.length ? Math.round((completed / visible.length) * 100) : 0,
     };
 }
 
-// `importado`: se desbloquea ahora con lo antiguo (la primera importación de Plex): da menos monedas al reclamarlo.
+// `importado`: se desbloquea ahora con lo antiguo (la primera importación de Plex): da menos monedas al cobrarlo.
 function upsertProgress(guildId, userId, achievementId, progress, completedAt, importado = false) {
     db.prepare(
         `
@@ -164,7 +166,7 @@ async function maybeNotifyUnlocked(guildOrId, userId, unlocked) {
     if (caben < lineas.length) names += `\n…y ${lineas.length - caben} más`;
     try {
         await channel.send({
-            content: `🎉 <@${userId}> desbloqueó logros:\n${names}\nReclámalos en /perfil → 🏅 Logros.`,
+            content: `🎉 <@${userId}> desbloqueó logros:\n${names}\nRecompensas ya cobradas en tu efectivo.`,
             allowedMentions: { users: [String(userId)] },
         });
     } catch (e) {
@@ -233,6 +235,14 @@ async function applyEventsUnsafe(guildOrId, userId, eventos, { anunciar = true, 
 
     tx();
 
+    // 💰 El premio de cada logro recién completado se cobra solo (#961); si falla, el logro queda completado y sin cobrar.
+    require("./premios/intento").intentarCobrar(
+        unlocked,
+        (ach) => claimAchievement(guildId, userId, ach.id),
+        (ach) => `el logro ${ach.id} a ${userId} en ${guildId}`,
+        log,
+    );
+
     // Cada logro nuevo da XP de pase de batalla (no los que se desbloquean al importar el historial de Plex).
     const nuevos = unlocked.filter((a) => !a.importado).length;
     if (nuevos) pase.registrarSeguro(guildId, userId, "logro", nuevos);
@@ -254,7 +264,7 @@ function porcentajeImportacion(guildId) {
     return Number.isFinite(pct) ? Math.max(0, Math.min(100, pct)) : 100;
 }
 
-/** Las monedas que da un logro al reclamarlo: su recompensa por el multiplicador de logros y, si se desbloqueó en la
+/** Las monedas que da un logro al cobrarse: su recompensa por el multiplicador de logros y, si se desbloqueó en la
  * importación de Plex (`ach.importado`), por el % de la importación. */
 function rewardCoinsFor(ach, guildId) {
     const cfg = getLogrosSettings(guildId);
@@ -267,47 +277,38 @@ function claimAchievement(guildId, userId, achievementId) {
     const ach = getById(achievementId, guildId);
     if (!ach) return { ok: false, msg: "Logro no existe." };
 
-    const row = db
-        .prepare(
-            "SELECT progress, completedAt, claimedAt, importado FROM achievements_progress WHERE guildId = ? AND userId = ? AND achievementId = ?",
-        )
-        .get(guildId, userId, achievementId);
+    return db.transaction(() => {
+        const row = db
+            .prepare(
+                "SELECT progress, completedAt, claimedAt, importado FROM achievements_progress WHERE guildId = ? AND userId = ? AND achievementId = ?",
+            )
+            .get(guildId, userId, achievementId);
+        if (!row?.completedAt) return { ok: false, msg: "Ese logro todavía no está completado." };
+        if (row.claimedAt) return { ok: false, msg: "Ese logro ya fue reclamado." };
 
-    if (!row?.completedAt) return { ok: false, msg: "Ese logro todavía no está completado." };
-    if (row.claimedAt) return { ok: false, msg: "Ese logro ya fue reclamado." };
+        const reward = rewardCoinsFor({ ...ach, importado: Boolean(row.importado) }, guildId);
+        const marca = db
+            .prepare(
+                "UPDATE achievements_progress SET claimedAt = ? WHERE guildId = ? AND userId = ? AND achievementId = ? AND claimedAt IS NULL",
+            )
+            .run(Date.now(), guildId, userId, achievementId);
+        if (marca.changes !== 1) return { ok: false, msg: "Ese logro ya fue reclamado." };
 
-    const reward = rewardCoinsFor({ ...ach, importado: Boolean(row.importado) }, guildId);
-
-    const tx = db.transaction(() => {
         if (reward > 0) {
             // Al 💵 efectivo (systems/dinero); crea la cuenta si no la tenía.
             const dinero = require("./dinero");
             dinero.pagar(userId, reward);
-            try {
-                dinero.apuntar(userId, "logro", `Recompensa logro: ${ach.name}`, reward);
-                const impuestos = require("./impuestos");
-                const resultado = impuestos.calcularImpuesto(guildId, "logro", reward);
-                if (resultado) {
-                    dinero.cobrar(userId, resultado.impuesto);
-                    dinero.apuntar(userId, "impuesto", `Impuesto sobre ${dinero.TIPOS.logro}`, -resultado.impuesto);
-                    if (resultado.destino === "bote") impuestos.sumarBote(guildId, resultado.impuesto);
-                }
-            } catch (e) {
-                log.warn(`Recompensa de ${ach.id} pagada a ${userId} pero no se pudo apuntar en el historial:`, e.message);
+            dinero.apuntar(userId, "logro", `Recompensa logro: ${ach.name}`, reward);
+            const impuestos = require("./impuestos");
+            const resultado = impuestos.calcularImpuesto(guildId, "logro", reward);
+            if (resultado) {
+                dinero.cobrar(userId, resultado.impuesto);
+                dinero.apuntar(userId, "impuesto", `Impuesto sobre ${dinero.TIPOS.logro}`, -resultado.impuesto);
+                if (resultado.destino === "bote") impuestos.sumarBote(guildId, resultado.impuesto);
             }
         }
-
-        db.prepare("UPDATE achievements_progress SET claimedAt = ? WHERE guildId = ? AND userId = ? AND achievementId = ?").run(
-            Date.now(),
-            guildId,
-            userId,
-            achievementId,
-        );
-    });
-
-    tx();
-    log.info(`${userId} reclamó ${ach.id} en ${guildId}: +${reward} monedas${row.importado ? " (de la importación de Plex)" : ""}`);
-    return { ok: true, reward, achievement: ach, importado: Boolean(row.importado) };
+        return { ok: true, reward, achievement: ach, importado: Boolean(row.importado) };
+    })();
 }
 
 function claimAll(guildId, userId) {
@@ -393,6 +394,7 @@ module.exports = {
     rewardCoinsFor,
     porcentajeImportacion,
     claimAll,
+    getById,
     getTopUsers,
     getTopPosition,
 };

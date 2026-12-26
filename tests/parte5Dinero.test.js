@@ -1,7 +1,10 @@
 // Parte 5 del plan de paneles: 💵 efectivo (lo que se gasta) y 🏦 banco (el sitio seguro).
 const db = require("../src/core/db");
 const dinero = require("../src/systems/dinero");
+const guildSettings = require("../src/systems/guildSettings");
 const tx = require("../src/systems/casinoTransactions");
+guildSettings.setSetting("g-p5", "logros.enabled", false);
+guildSettings.setSetting("g-p5", "pase.activo", false);
 const banco = require("../src/perfil/dinero"); // botones dinero_* (antes el comando /banco)
 const perfil = require("../src/commands/progresion/perfil");
 const casino = require("../src/paneles/casino");

@@ -1,13 +1,11 @@
 // 🛡️ Pase de batalla (#36), temporadas de 15 días. Cada cosa que haces (escribir, estar en voz, jugar al casino, operar en
 // cripto, apostar, comprar en la tienda, completar un logro, ganar un reto) da XP de pase, con topes diarios por categoría (que un admin
 // puede ajustar, #353). Las misiones del día (3) dan más XP al completarlas, y las tres juntas, un bonus (#334) y rachas (#335). Subir de
-// nivel desbloquea una recompensa en monedas (y, en algunos niveles, un objeto, #364), que se cobra a mano en /pase.
+// nivel desbloquea una recompensa en monedas (y, en algunos niveles, un objeto, #364), que se cobra sola al subir (#961).
 // Decisión: el diseño tenía roles de Discord como recompensa (moderación, emojis...). No se conceden: los permisos de
 // Discord los decide el servidor, no un juego. Ver docs/planificacion/diseno/pase-de-batalla-s1.md, sección 10.
 // Las piezas están en systems/pase/: constantes, ajustes, niveles, xp, misiones, rachas, historial y avisos.
 const db = require("../../core/db");
-const dinero = require("../dinero");
-const catalogo = require("../../repositorios/catalogo");
 const { createLogger } = require("../../core/logger");
 const {
     DIA_MS,
@@ -25,6 +23,7 @@ const { xpParaNivel, nivelDe } = require("./niveles");
 const { sumarXp, alSubirDeNivel } = require("./xp");
 const { misionesDeHoy, avanzarMision } = require("./misiones");
 const { rachaDe } = require("./rachas");
+const { objetosPorNivel, cobrarNiveles } = require("./recompensas");
 
 const log = createLogger("Pase");
 
@@ -93,16 +92,6 @@ function registrarSeguro(guildId, userId, categoria, cantidad = 1, ahora = Date.
     require("../encargos").registrarSeguro(guildId, userId, categoria, cantidad, ahora);
 }
 
-/** El objeto de cada nivel que lo da (#364): { nivel: { id, nombre } }, solo los objetos que siguen en el catálogo. */
-function objetosPorNivel(guildId) {
-    const resultado = {};
-    for (const [nivel, id] of Object.entries(ajustes(guildId).objetos)) {
-        const objeto = catalogo.objetoPorId(Number(id));
-        if (objeto) resultado[Number(nivel)] = { id: objeto.id, nombre: objeto.nombre };
-    }
-    return resultado;
-}
-
 /** Lo que ve alguien en la temporada actual: nivel, XP, recompensas y misiones de hoy. */
 function estado(guildId, userId, ahora = Date.now()) {
     const { numero, fin } = temporadaDe(ahora);
@@ -157,24 +146,12 @@ function estado(guildId, userId, ahora = Date.now()) {
 
 /**
  * Cobra al efectivo las recompensas de los niveles alcanzados y no cobrados, y deja en el inventario los objetos de esos niveles (#364).
- * Todo en una transacción: un nivel no se cobra dos veces (su clave en pase_recompensas lo impide).
+ * Lo normal es que ya se hayan cobrado solos al subir de nivel (#961); queda para los pendientes de antes o reintentos.
  * @returns {{ ok: boolean, monedas: number, niveles: number[], objetos?: { id: number, nombre: string }[] }}
  */
 function reclamar(guildId, userId, ahora = Date.now()) {
     const e = estado(guildId, userId, ahora);
-    if (!e.pendientes.length) return { ok: false, monedas: 0, niveles: [] };
-    const monedas = e.pendientes.reduce((t, r) => t + r.monedas, 0);
-    const niveles = e.pendientes.map((r) => r.nivel);
-    const objetos = e.pendientes.map((r) => r.objeto).filter(Boolean);
-    db.transaction(() => {
-        dinero.pagar(String(userId), monedas);
-        dinero.apuntar(String(userId), "pase", `Pase de batalla, niveles ${niveles.join(", ")}`, monedas);
-        const insertar = db.prepare("INSERT INTO pase_recompensas (guildId, temporada, userId, nivel, cobrado_en) VALUES (?, ?, ?, ?, ?)");
-        for (const nivel of niveles) insertar.run(String(guildId), e.temporada, String(userId), nivel, ahora);
-        const dar = db.prepare("INSERT INTO inventario (userId, itemId, fecha) VALUES (?, ?, ?)");
-        for (const objeto of objetos) dar.run(String(userId), objeto.id, new Date(ahora).toISOString());
-    })();
-    return { ok: true, monedas, niveles, ...(objetos.length ? { objetos } : {}) };
+    return cobrarNiveles(guildId, e.temporada, userId, e.nivel, ahora);
 }
 
 /** Quién va primero en la temporada actual (XP del pase). */

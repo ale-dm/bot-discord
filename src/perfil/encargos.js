@@ -1,8 +1,7 @@
-// 📋 Botones de los encargos semanales (#523) en /perfil → 💰 Economía: abrir la pantalla y cobrar un encargo completado.
+// 📋 Botones de los encargos semanales (#523) en /perfil → 💰 Economía: abrir la pantalla y atender los botones
+// antiguos de cobrar (que ya no pagan: el encargo se cobra solo al completarse, #961).
 // Solo los usa quien abrió el panel. Reglas en systems/encargos.js, pantalla en paneles/encargos.js.
-const encargos = require("../systems/encargos");
 const { pantallaEncargos } = require("../paneles/encargos");
-const { fmtNumero } = require("../core/formato");
 const { efimero } = require("../discord/respuestas");
 
 module.exports = {
@@ -15,9 +14,7 @@ module.exports = {
         if (!interaction.guildId) return interaction.reply(efimero("Esto solo funciona en un servidor."));
         const { guildId, user } = interaction;
         const cobrar = /^encargos_cobrar_(\d)$/.exec(interaction.customId);
-        if (!cobrar) return interaction.update(pantallaEncargos(guildId, user.id));
-        const r = encargos.reclamar(guildId, user.id, Number(cobrar[1]));
-        const aviso = r.ok ? `🎁 ¡Cobrado! **+${fmtNumero(r.encargo.recompensa)}** 🪙 por «${r.encargo.texto}».` : `❌ ${r.motivo}`;
+        const aviso = cobrar ? "✅ Los encargos se cobran solos al completarse." : "";
         return interaction.update(pantallaEncargos(guildId, user.id, aviso));
     },
 };

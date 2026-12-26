@@ -271,17 +271,16 @@ describe("enrutado como en Discord", () => {
 });
 
 describe("/perfil → 🏅 Logros", () => {
-    test("los trofeos se reclaman desde el menú con su emoji (válido para Discord) y la rareza se ve", () => {
+    test("los trofeos se ven en /perfil → 🏅 Logros con su rareza y sin menú de reclamar", () => {
         const payload = perfilPanel.buildLogros(G, "disc-1", "disc-1");
         valido(payload);
-        const menuReclamar = payload.components.find((f) => f.toJSON().components[0].custom_id.startsWith("perfil_reclamar_")).toJSON()
-            .components[0];
-        const serie = menuReclamar.options.find((o) => o.value === "plext:serie:serie");
-        expect(serie.emoji).toEqual({ name: "🎌", animated: false });
+        const ids = payload.components.flatMap((f) => f.toJSON().components.map((c) => c.custom_id));
+        expect(ids.some((id) => id.startsWith("perfil_reclamar_"))).toBe(false);
         expect(payload.embeds[0].data.description).toMatch(/🏆 (solo el|lo tiene el) \d+ %/);
+        expect(payload.embeds[0].data.description).toMatch(/Serie de 2 episodios|Termina/);
     });
 
-    test("reclamar un trofeo desde el menú del perfil", async () => {
+    test("el select antiguo de reclamar un trofeo no vuelve a pagar y avisa de que ya se cobra solo", async () => {
         const update = jest.fn(async () => {});
         await perfilCmd.handleSelect(null, {
             customId: "perfil_reclamar_disc-1_disc-1",
@@ -290,7 +289,11 @@ describe("/perfil → 🏅 Logros", () => {
             guildId: G,
             update,
         });
-        expect(update.mock.calls[0][0].content).toMatch(/^✅ Reclamaste \*\*.+\*\* y ganaste \*\*280 🪙\*\*\./);
+        expect(update.mock.calls[0][0].content).toBe("✅ Los premios de los logros ya se cobran solos al conseguirlos.");
+        expect(achievements.claimAchievement(G, "disc-1", "plext:serie:serie")).toMatchObject({
+            ok: false,
+            msg: "Ese logro ya fue reclamado.",
+        });
     });
 
     test("el botón de ocultar: solo a su dueño; ida y vuelta", async () => {

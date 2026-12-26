@@ -27,6 +27,8 @@ beforeEach(() => {
     reloj = jest.spyOn(Date, "now").mockReturnValue(T0);
     guildSettings.setSetting(G, "casino.global_cooldown_sec", 0);
     guildSettings.setSetting(G, "casino.daily_limit", 0);
+    guildSettings.setSetting(G, "logros.enabled", false);
+    guildSettings.setSetting(G, "pase.activo", false);
 });
 afterEach(() => reloj.mockRestore());
 

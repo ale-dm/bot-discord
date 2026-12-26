@@ -7,6 +7,8 @@ const juegos = require("../src/commands/juegos/juegos");
 const G = "guild-parte2";
 guildSettings.setSetting(G, "casino.global_cooldown_sec", 0);
 guildSettings.setSetting(G, "casino.daily_limit", 0);
+guildSettings.setSetting(G, "logros.enabled", false);
+guildSettings.setSetting(G, "pase.activo", false);
 
 let n = 0;
 function jugador(saldo) {

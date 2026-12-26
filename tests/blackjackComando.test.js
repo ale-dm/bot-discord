@@ -8,6 +8,8 @@ const GUILD = "guild-bj";
 guildSettings.setSetting(GUILD, "casino.global_cooldown_sec", 0);
 guildSettings.setSetting(GUILD, "casino.daily_limit", 0);
 guildSettings.setSetting(GUILD, "casino.rtp_blackjack", 100);
+guildSettings.setSetting(GUILD, "logros.enabled", false);
+guildSettings.setSetting(GUILD, "pase.activo", false);
 
 const c = (value) => ({ value, suit: "♠️", display: String(value) });
 // Las cartas salen en el orden dado: jugador, jugador, crupier, crupier, y luego las que se pidan.

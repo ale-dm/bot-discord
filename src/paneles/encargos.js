@@ -15,7 +15,7 @@ function barra(progreso, meta) {
 
 function estado(e) {
     if (e.reclamado_en) return "✅ cobrado";
-    if (e.completado_en) return "🎁 ¡listo para cobrar!";
+    if (e.completado_en) return "🎁 completado (se cobra solo)";
     return "⏳ en marcha";
 }
 
@@ -27,7 +27,7 @@ function pantallaEncargos(guildId, userId, aviso = "") {
         .setColor(COLOR)
         .setDescription(
             (aviso ? `${aviso}\n\n` : "") +
-                `Tres retos nuevos cada lunes, con lo que haces de verdad en el servidor. Caducan <t:${Math.floor(fin / 1000)}:R>, sin penalización.`,
+                `Tres retos nuevos cada lunes, con lo que haces de verdad en el servidor. La recompensa se cobra sola al completarlos. Caducan <t:${Math.floor(fin / 1000)}:R>, sin penalización.`,
         )
         .addFields(
             lista.map((e) => ({
@@ -36,13 +36,6 @@ function pantallaEncargos(guildId, userId, aviso = "") {
             })),
         );
     const fila = new ActionRowBuilder().addComponents(
-        ...lista.map((e) =>
-            new ButtonBuilder()
-                .setCustomId(`encargos_cobrar_${e.slot}`)
-                .setLabel(`🎁 Cobrar ${e.nombreDificultad.toLowerCase()}`)
-                .setStyle(ButtonStyle.Success)
-                .setDisabled(!e.completado_en || Boolean(e.reclamado_en)),
-        ),
         new ButtonBuilder().setCustomId(`perfil_eco_${userId}_${userId}`).setLabel("◀ Economía").setStyle(ButtonStyle.Secondary),
     );
     return { content: "", embeds: [embed], components: [fila], allowedMentions: { parse: [] } };

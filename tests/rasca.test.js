@@ -7,6 +7,8 @@ const rasca = require("../src/systems/casino/rasca");
 const GUILD = "guild-rasca";
 // Sin impuesto de casino en este servidor de pruebas: el saldo esperado es el del propio juego.
 impuestos.anadirRegla(GUILD, { base: "ingreso", porcentaje: 0, destino: "sumidero" });
+guildSettings.setSetting(GUILD, "logros.enabled", false);
+guildSettings.setSetting(GUILD, "pase.activo", false);
 let n = 0;
 // Un usuario nuevo por test para que los saldos y los cupos no se pisen entre tests.
 function nuevoUsuario(saldo = 1000) {

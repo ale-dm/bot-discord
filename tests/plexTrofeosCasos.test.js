@@ -559,7 +559,7 @@ describe("logros", () => {
         expect(catalogo(g2).has("plext:serie:s")).toBe(false);
     });
 
-    test("cuentan en el ranking de logros y en 'reclamar todo'", async () => {
+    test("cuentan en el ranking de logros y se cobran solos", async () => {
         const g = nuevoGuild();
         // La recompensa entera (la de la primera importación está en plexImportacion.test.js).
         guildSettings.setSetting(g, "plex.importacion_pct", 100);
@@ -571,11 +571,25 @@ describe("logros", () => {
             [2, 1],
             [2, 2],
         ]);
+        const antes = db
+            .prepare("SELECT COUNT(*) AS n FROM historial WHERE userId = 'disc-1' AND descripcion LIKE 'Recompensa logro:%'")
+            .get().n;
         await plexHistorial.actualizarLogros(g);
-        expect(achievements.getTopUsers(g)[0]).toMatchObject({ userId: "disc-1", completed: 4 }); // serie, 2 temporadas y "Créditos finales"
-        const r = achievements.claimAll(g, "disc-1");
-        // Serie de 4 episodios (250 + 10 × 4), dos temporadas de 2 (100 + 5 × 2) y "Créditos finales".
-        expect(r).toMatchObject({ ok: true, count: 4, reward: 290 + 110 + 110 + 400 });
+        expect(achievements.getTopUsers(g)[0]).toMatchObject({ userId: "disc-1", completed: 4 });
+        // Serie de 4 episodios (250 + 10 × 4), dos temporadas de 2 (100 + 5 × 2) y "Créditos finales": todos cobrados al conseguirlos.
+        expect(achievements.claimAll(g, "disc-1")).toMatchObject({ ok: false, count: 0, reward: 0 });
+        const movimientos = db
+            .prepare("SELECT cantidad FROM historial WHERE userId = 'disc-1' AND descripcion LIKE 'Recompensa logro:%' ORDER BY rowid")
+            .all()
+            .slice(antes);
+        expect(movimientos.map((m) => m.cantidad).sort((a, b) => a - b)).toEqual([110, 110, 290, 400].sort((a, b) => a - b));
+        expect(
+            db
+                .prepare(
+                    "SELECT COUNT(*) AS n FROM achievements_progress WHERE guildId = ? AND userId = 'disc-1' AND claimedAt IS NOT NULL",
+                )
+                .get(g).n,
+        ).toBeGreaterThanOrEqual(4);
     });
 
     test("applyEvents: sumas y máximos juntos, y no reescribe un máximo ya completo sin cambios", async () => {
