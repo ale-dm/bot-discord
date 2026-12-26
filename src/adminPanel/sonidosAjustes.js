@@ -186,7 +186,7 @@ function buildEventos(guildId) {
         .setTitle("🔔 Sonidos de eventos")
         .setColor(0x9b59b6)
         .setDescription(
-            "Un evento hace sonar su sonido solo si el bot está en un canal de voz por /conectar y no suena otro sonido.\n\n" +
+            "Un evento hace sonar su sonido solo si el bot está en un canal de voz por /voz y no suena otro sonido.\n\n" +
                 Object.entries(eventos.EVENTOS)
                     .map(([evento, etiqueta]) => `${etiqueta}: ${tienen.has(evento) ? `🔊 **${tienen.get(evento)}**` : "sin sonido"}`)
                     .join("\n") +

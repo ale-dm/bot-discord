@@ -1,9 +1,11 @@
-// 🎬 Acciones de los botones y modales del panel /voz (#965): un envoltorio pequeño sobre las piezas del panel.
+// 🎬 Acciones de los botones y modales del panel /voz (#965, #969): un envoltorio pequeño sobre las piezas del panel.
 const publicarSonidos = require("../../panelSonidos/publicar");
 const guildSettings = require("../../systems/guildSettings");
+const conectarVoz = require("../../systems/conectarVoz");
 const { efimero } = require("../../discord/respuestas");
 const { modalDecir, decir } = require("./formularios");
 const { pantallaCola, saltar } = require("./cola");
+const conexion = require("./conexion");
 
 const abrirDecir = (interaction, deps = {}) => interaction.showModal(modalDecir(interaction.guildId, deps));
 const abrirCola = (interaction, deps = {}) => interaction.reply(pantallaCola(interaction.guildId, deps));
@@ -14,7 +16,25 @@ function abrirSonidos(interaction, deps = {}) {
     return (deps.publicarSonidos || publicarSonidos.publicar)(interaction);
 }
 
+function abrirElegir(interaction, deps = {}) {
+    const bloqueo = (deps.conectarVoz || conectarVoz).bloqueo(interaction, deps);
+    if (bloqueo) return interaction.reply(efimero(bloqueo));
+    return interaction.showModal(conexion.modalElegir(interaction.guildId, interaction.user?.id, deps));
+}
+
 const enviarDecir = (interaction, deps = {}) => decir(interaction, deps);
 const saltarLectura = (interaction, id, deps = {}) => saltar(interaction, id, deps);
 
-module.exports = { abrirDecir, abrirCola, abrirSonidos, enviarDecir, saltarLectura };
+module.exports = {
+    abrirDecir,
+    abrirCola,
+    abrirSonidos,
+    abrirElegir,
+    enviarDecir,
+    saltarLectura,
+    entrar: conexion.entrar,
+    enviarElegir: conexion.enviarElegir,
+    alargar: conexion.alargar,
+    salir: conexion.salir,
+    cambiarAntiguo: conexion.cambiarAntiguo,
+};

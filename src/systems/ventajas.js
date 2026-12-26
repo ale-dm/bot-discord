@@ -25,7 +25,7 @@ const VENTAJAS = {
     },
     frase: { nombre: "Caracteres en «Decir»", escalones: [[25, 400]] },
     propuestas: { nombre: "Propuestas de sonidos pendientes", escalones: [[10, 10]] },
-    conectar: { nombre: "Duración de /conectar", escalones: [[12, 240]], formato: (minutos) => `${minutos / 60} horas` },
+    conectar: { nombre: "Duración en voz", escalones: [[12, 240]], formato: (minutos) => `${minutos / 60} horas` },
     guardia: { nombre: "Guardia del Duende", escalones: [[20, 1]] },
     color: { nombre: "Color de nombre propio (🎨 en /perfil)", escalones: [[50, 1]] },
     banco: {

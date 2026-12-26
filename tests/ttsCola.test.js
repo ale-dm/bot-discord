@@ -349,13 +349,13 @@ describe("fallos que no borran la cola de los demás", () => {
         expect(ent.conexiones).toHaveLength(1);
     });
 
-    test("con /conectar en otro canal lo dice y no toca la cola; en su canal usa su conexión sin entrar de nuevo", async () => {
+    test("con /voz en otro canal lo dice y no toca la cola; en su canal usa su conexión sin entrar de nuevo", async () => {
         const G = nuevoG();
         const conexion = { subscribe: jest.fn(() => ({ unsubscribe: jest.fn() })), destroy: jest.fn() };
         const presencia = { canalId: "voz-A", canalNombre: "Sala A", conexion };
         const ent = crearEntorno(G, { presencia });
         const otro = tts.encolar(G, datos(canalVoz(G, "voz-B"), { texto: "otro" }), ent.deps);
-        expect(otro).toMatchObject({ ok: false, motivo: expect.stringMatching(/estoy en \*\*Sala A\*\* por \/conectar/) });
+        expect(otro).toMatchObject({ ok: false, motivo: expect.stringMatching(/estoy en \*\*Sala A\*\* por \/voz/) });
         expect(ent.deps.sintetizar).not.toHaveBeenCalled();
         tts.encolar(G, datos(canalVoz(G, "voz-A"), { texto: "aquí" }), ent.deps);
         await hasta(() => ent.fuentes.length === 1 && ent.mezclas.length === 1);

@@ -297,7 +297,7 @@ function bloqueoDe(interaction, deps) {
     return (deps.conectarVoz || conectarVoz).bloqueo(interaction, deps);
 }
 
-/** 🤖 Que venga el bot (#653): mismas reglas que /conectar; repinta el menú con el estado nuevo. */
+/** 🤖 Que venga el bot (#653): mismas reglas que /voz; repinta el menú con el estado nuevo. */
 async function manejarBot(interaction, deps = {}) {
     const guildId = interaction.guildId;
     const pres = deps.presencia || presencia;

@@ -1,5 +1,5 @@
 // 🔔 Sonidos ligados a eventos del bot (#326): el admin asocia un sonido a un evento (un logro desbloqueado, una apuesta ganada
-// grande) y suena solo, en el canal donde está el bot por /conectar. Si el bot no está en voz o ya suena otro sonido, no pasa nada,
+// grande) y suena solo, en el canal donde está el bot por /voz. Si el bot no está en voz o ya suena otro sonido, no pasa nada,
 // y un evento no suena más de una vez cada N minutos (ajuste `sonidos.eventos_minutos`).
 const db = require("../../core/db");
 const guildSettings = require("../guildSettings");
@@ -47,7 +47,7 @@ const quitar = (guildId, evento) =>
 
 /**
  * Hace sonar el sonido del evento si toca: tiene sonido asociado, no ha sonado hace menos de N minutos, el bot está en voz por
- * /conectar y no suena otro sonido. Nunca lanza: un fallo se queda en el log. `deps` es para los tests.
+ * /voz y no suena otro sonido. Nunca lanza: un fallo se queda en el log. `deps` es para los tests.
  * @returns {Promise<boolean>} si se pidió el sonido
  */
 async function disparar(guildId, evento, deps = {}) {

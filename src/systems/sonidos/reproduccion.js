@@ -1,5 +1,5 @@
 // 🔊 La reproducción de un servidor (#743): una conexión, un reproductor y una mezcla a la que se van sumando sonidos. Se abre
-// con el primero y se cierra cuando acaba el último. Si el bot no estaba con /conectar, entra al abrirla y sale al cerrarla.
+// con el primero y se cierra cuando acaba el último. Si el bot no estaba con /voz, entra al abrirla y sale al cerrarla.
 const {
     joinVoiceChannel,
     createAudioPlayer,
@@ -44,7 +44,7 @@ const hay = (guildId) => abiertas.has(String(guildId));
 const haySonidos = (guildId) => Boolean(abiertas.get(String(guildId))?.voces.some((v) => v.tipo !== "lectura"));
 /** ¿Está sonando ese sonido? */
 const sonandoEste = (guildId, sonidoId) => Boolean(abiertas.get(String(guildId))?.voces.some((v) => v.sonidoId === sonidoId));
-/** El canal al que entró para sonar (null si no suena nada o si usa la conexión de /conectar). */
+/** El canal al que entró para sonar (null si no suena nada o si usa la conexión de /voz). */
 const canalTemporal = (guildId) => {
     const sesion = abiertas.get(String(guildId));
     return sesion?.temporal ? sesion.canalId : null;
@@ -82,7 +82,7 @@ function cerrar(sesion, { error = null, parada = false, motivo = null } = {}) {
     }
     sesion.limpiar?.();
     sesion.mezcla.destroy();
-    // Si entretanto /conectar se ha quedado con la conexión, no se corta.
+    // Si entretanto /voz se ha quedado con la conexión, no se corta.
     if (sesion.temporal && presencia.actual(sesion.id)?.conexion !== sesion.conexion) {
         try {
             sesion.conexion?.destroy();

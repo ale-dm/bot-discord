@@ -13,14 +13,18 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   MyInstants, ⚙️ Opciones, Mi entrada, Favoritos y Escuchar en privado. El panel clásico se retiró en #856 (partes
   #891 y #892). `src/panelSonidos/` es una excepción a las convenciones de `src/paneles/` (ver [AGENTS.md](../AGENTS.md)
   y la referencia de Components V2 de la skill `panel-discord`).
-- **Panel `/voz`** (#965, `src/paneles/voz/`): público en Components V2 con **✍️ Decir** (formulario de hasta 500
-  caracteres y voz; sin elegir, la del servidor), **📋 Cola** en privado (autor y principio de cada texto, con **⏭️ Saltar**
-  sobre una lectura concreta para quien la pidió o un admin) y **🎵 Sonidos** (publica `/sonidos`, que sigue aparte).
-  Sustituye a `/tts` y guarda un panel por canal en `panel_voz` (migración 115). Un solo permiso por comando, `voz`, para
-  botones y modales, y cada acción se apunta en el uso de comandos. Comparte con 🗣️ Decir una sola cola por servidor en
+- **Panel `/voz`** (#965, #969, `src/paneles/voz/`): público en Components V2 con el **estado** de la estancia en voz
+  (en qué canal y hasta cuándo, de guardia o fuera), **🔌 Entrar** (al canal de quien pulsa, 30 minutos), **📍 Elegir**
+  (formulario con canal y duración, con la ventaja de 4 horas del nivel 12), **+30 min**, **+2 h** y **🔌 Salir**, además de
+  **✍️ Decir** (formulario de hasta 500 caracteres y voz; sin elegir, la del servidor), **📋 Cola** en privado (autor y
+  principio de cada texto, con **⏭️ Saltar** sobre una lectura concreta para quien la pidió o un admin) y **🎵 Sonidos**
+  (publica `/sonidos`, que sigue aparte). Sustituye a `/tts` y `/conectar` y guarda un panel por canal en `panel_voz`
+  (migración 115). Un solo permiso por comando, `voz`, para botones y modales, y cada acción se apunta en el uso de
+  comandos; los botones `conectar_*` antiguos y el aviso de salida siguen funcionando. El panel se repinta solo al cambiar
+  la presencia y al arrancar (`paneles/voz/repintado.js`). Comparte con 🗣️ Decir una sola cola por servidor en
   `src/systems/tts.js` (#963, #964) que suena mezclada con los sonidos: cada lectura guarda id, autor, texto, estado y
-  origen `tts`; ⏹️ Parar de `/sonidos` no las corta y no cortan una `/conversación`. De la épica #966 quedan #969
-  (conectar), #970 (guardia) y #971 (escuchar y conversación).
+  origen `tts`; ⏹️ Parar de `/sonidos` no las corta y no cortan una `/conversación`. De la épica #966 quedan #970
+  (guardia) y #971 (escuchar y conversación).
 - `/perfil` ha recibido un bloque de mejoras desde la v2.0.0: tu puesto al final de los rankings (#693), horas en voz
   del mes y su ranking (#686, #695), resumen mensual de actividad por DM (#697, con los arreglos #907 y #909), navegar
   y buscar logros (#665, #688), rareza de cada logro (#689), estimación de días para subir de nivel (#687), comparar dos
@@ -69,7 +73,7 @@ Ninguna de estas se ha implementado; cada una necesita una respuesta antes de to
 ## 5. Ideas abiertas y plan
 
 El [plan de las issues](planificacion/PLAN_ISSUES.md) está **terminado**; después se han abierto issues nuevas de sonidos,
-`/conectar`, el chat, `/perfil`, `/voz` y `/conversación` (#638 en adelante). Cada idea nueva se añade como issue con la
+`/voz`, el chat, `/perfil` y `/conversación` (#638 en adelante). Cada idea nueva se añade como issue con la
 etiqueta `feature-idea`; las decisiones pendientes de la sección 4 (roles y recompensa del pase de batalla) siguen sin
 respuesta.
 
@@ -84,11 +88,11 @@ Duende).
 | `src/systems/plexWrapped.js` | Wrapped mensual privado: un DM por persona (día 1, desde las 10:00 de Madrid) |
 | `src/panelSonidos/` | Panel de `/sonidos` en Components V2: `panel.js`, `v2.js`, `enrutador.js`, `myinstants.js`, `opciones/` (menú, Mi entrada, Favoritos, Escuchar, YouTube, Decir, Proponer) y `antiguos.js` para los botones clásicos |
 | `src/app/panelesSonidosAntiguos.js` | Retiro temporal al arrancar de los paneles clásicos registrados en `sonido_paneles` |
-| `src/systems/sonidos.js`, `src/systems/presencia.js` | Guardar y reproducir sonidos; la presencia de `/conectar` (15, 30, 60, 120 o 240 min) |
-| `src/paneles/voz/`, `src/systems/vozPanel.js` | Panel `/voz` en Components V2: `panel.js`, `publicar.js`, `formularios.js` (✍️ Decir), `cola.js` (📋 Cola y ⏭️ Saltar) y `acciones.js`; el registro de un panel por canal (tabla `panel_voz`) vive en `systems/vozPanel.js` |
+| `src/systems/sonidos.js`, `src/systems/presencia.js` | Guardar y reproducir sonidos; la presencia de `/voz` (15, 30, 60, 120 o 240 min) |
+| `src/paneles/voz/`, `src/systems/vozPanel.js` | Panel `/voz` en Components V2: `panel.js` (estado y botones), `publicar.js`, `conexion.js` (🔌 Entrar, 📍 Elegir, +30/+2 h y Salir), `repintado.js` (repintado por presencia y al arrancar), `formularios.js` (✍️ Decir), `cola.js` (📋 Cola y ⏭️ Saltar) y `acciones.js`; el registro de un panel por canal (tabla `panel_voz`) vive en `systems/vozPanel.js` |
 | `src/systems/tts.js` | Cola de lecturas de `/voz` y 🗣️ Decir (#963), mezclada con los sonidos; id, autor, texto, estado y origen por lectura |
-| `src/systems/ocupacion.js` | Quién ocupa el audio de un servidor: `/conectar` es el dueño y los demás reutilizan su conexión |
-| `src/commands/voz/sonidos.js`, `src/commands/voz/conectar.js` | `/sonidos` (publica el panel V2) y `/conectar` |
+| `src/systems/ocupacion.js` | Quién ocupa el audio de un servidor: la presencia de `/voz` es la dueña y los demás reutilizan su conexión |
+| `src/commands/voz/sonidos.js`, `src/commands/voz/voz.js` | `/sonidos` (publica el panel V2) y `/voz` (panel de voz, incluye los botones `conectar_*` antiguos) |
 | `src/adminPanel/sonidos.js` | `/paneladmin` → 🔊 Sonidos: subir (modal con archivo) y borrar |
 | `src/systems/xp/vozDiaria.js` | Segundos en voz por persona y día (`xp_voz_diaria`) para las horas del mes y el ranking de voz |
 | `src/systems/logros/porcentajes.js` | Porcentaje de miembros con actividad (o vinculados a Plex) que tiene cada logro |

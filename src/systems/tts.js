@@ -50,7 +50,7 @@ const textoLimpio = (texto, maximo = MAX_TEXTO) =>
         .slice(0, maximo);
 const limiteDe = (datos) => (Number.isInteger(datos.limite) && datos.limite > 0 ? datos.limite : MAX_TEXTO);
 
-/** ¿Hay una lectura hablando o en cola en el servidor? (lo miran /conectar y «vete» entre frases). */
+/** ¿Hay una lectura hablando o en cola en el servidor? (lo miran /voz y «vete» entre frases). */
 function estaHablando(guildId) {
     const estado = colas.get(String(guildId));
     return Boolean(estado && (estado.procesando || estado.actual || estado.pendientes.length));
@@ -67,7 +67,7 @@ function silencioDe(guildId, deps) {
 const enConversacion = (guildId, deps) =>
     deps.conversacion !== undefined ? Boolean(deps.conversacion) : ocupacion.ocupado(guildId, "conversacion");
 
-/** Las mismas reglas de canal que los sonidos, conservando los avisos de /voz para la presencia de /conectar. */
+/** Las mismas reglas de canal que los sonidos, conservando los avisos de /voz para la presencia de /voz. */
 function motivoCanal(guildId, canal, deps) {
     if (!canal) return MSG_SIN_CANAL;
     const permisos = canal.permissionsFor?.(canal.guild?.members?.me);
@@ -77,7 +77,7 @@ function motivoCanal(guildId, canal, deps) {
         if (presente.canalId === canal.id) return null;
         return presente.guardia
             ? `❌ Ahora mismo estoy de guardia en **${presente.canalNombre}**. Entra ahí para oírme.`
-            : `❌ Ahora mismo estoy en **${presente.canalNombre}** por /conectar. Entra ahí, o pide que me salga con /conectar.`;
+            : `❌ Ahora mismo estoy en **${presente.canalNombre}** por /voz. Entra ahí, o pide que me salga con /voz.`;
     }
     const sonandoEn = (deps.canalTemporal || reproduccion.canalTemporal)(guildId);
     if (sonandoEn) return String(sonandoEn) === String(canal.id) ? null : MSG_OTRO_CANAL;

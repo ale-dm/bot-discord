@@ -1,4 +1,4 @@
-// 🔌 /conectar (presencia del bot en un canal de voz, 30 minutos): entra y se queda, se sale sola al caducar, sustituye a la
+// 🔌 /voz (presencia del bot en un canal de voz, 30 minutos): entra y se queda, se sale sola al caducar, sustituye a la
 // anterior, no se corta una conversación con el Duende, un sonido ni un /tts en marcha, y pide permisos. Discord y la voz no
 // se llaman.
 const { EventEmitter } = require("events");
@@ -153,7 +153,7 @@ describe("no se corta un sonido a mitad", () => {
         expect(c.destroy).toHaveBeenCalled();
     });
 
-    test("/conectar no sustituye la presencia mientras suena un sonido", async () => {
+    test("/voz no sustituye la presencia mientras suena un sonido", async () => {
         const c = conexion();
         ocupado.sonidos = true;
         const r = await presencia.conectar(canal("c2"), { deps: deps(c) });
@@ -195,7 +195,7 @@ test("renovar sin presencia lo dice", () => {
     expect(presencia.renovar(G, 60).ok).toBe(false);
 });
 
-test("esDePresencia solo reconoce la conexión que puso /conectar", async () => {
+test("esDePresencia solo reconoce la conexión que puso /voz", async () => {
     const c = conexion();
     await presencia.conectar(canal("c1"), { deps: deps(c) });
     expect(presencia.esDePresencia(G, c)).toBe(true);
@@ -205,9 +205,9 @@ test("esDePresencia solo reconoce la conexión que puso /conectar", async () => 
 
 test("al caducar espera mientras un /tts está hablando", async () => {
     jest.useFakeTimers();
-    ocupado.tts = true;
     const c = conexion();
     await presencia.conectar(canal("c1"), { minutos: 15, deps: deps(c) });
+    ocupado.tts = true;
     jest.advanceTimersByTime(15 * 60 * 1000);
     expect(c.destroy).not.toHaveBeenCalled();
     ocupado.tts = false;

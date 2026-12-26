@@ -212,7 +212,7 @@ describe("sonido_play_<id> en paneles clásicos (#891)", () => {
     });
 });
 
-describe("sonido_publicar en /conectar y paneles clásicos (#891)", () => {
+describe("sonido_publicar en /voz y paneles clásicos (#891)", () => {
     test("publica el panel nuevo en el canal y lo registra", async () => {
         const i = interaccion("sonido_publicar");
         await sonidosCmd.handleAntiguo({}, i);

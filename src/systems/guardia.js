@@ -1,5 +1,5 @@
 // 🛡️ Guardia del Duende (#553): el bot se queda en un canal de voz indefinidamente, sin temporizador, hasta que quien la
-// puso o un admin la deja. Es una presencia de systems/presencia.js con `guardia` (la misma conexión que /conectar, así
+// puso o un admin la deja. Es una presencia de systems/presencia.js con `guardia` (la misma conexión que /voz, así
 // que /sonidos, /voz y el Duende por voz la reutilizan). Aquí está su registro persistido (tabla `guardia_voz`, migración
 // 076), para volver a entrar al canal tras un reinicio, y quién puede quitarla.
 const db = require("../core/db");
@@ -59,7 +59,7 @@ function avisoParaPoner(guildId, userId, esAdmin) {
 }
 
 /**
- * Pone la guardia en `canal` (sustituye a la presencia de /conectar o a la guardia que hubiera). Quién puede hacerlo lo
+ * Pone la guardia en `canal` (sustituye a la presencia de /voz o a la guardia que hubiera). Quién puede hacerlo lo
  * decide quien llama (puedeGestionar). `desde`: al recuperarla tras un reinicio, la fecha original.
  * @returns {Promise<{ ok: boolean, motivo?: string, canal?: string }>}
  */

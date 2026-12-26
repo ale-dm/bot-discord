@@ -1,4 +1,4 @@
-// 🎙️ Panel /voz (#965) en Components V2: público, un panel por canal, cola privada y límites de Discord.
+// 🎙️ Panel /voz (#965, #969) en Components V2: estado, conexión, un panel por canal, cola privada y límites de Discord.
 const { MessageFlags } = require("discord.js");
 const db = require("../src/core/db");
 const registro = require("../src/systems/vozPanel");
@@ -47,27 +47,45 @@ afterEach(() => {
 });
 
 describe("panel público de /voz (#965)", () => {
-    test("es V2, público, sin content ni embeds, con ✍️ Decir, 📋 Cola y 🎵 Sonidos", () => {
-        const p = pantallaPanel();
+    test("es V2, público, sin content ni embeds, con estado, conexión, ✍️ Decir, 📋 Cola y 🎵 Sonidos", () => {
+        const p = pantallaPanel(G);
         expect(p.flags).toBe(FLAG_V2);
         expect(p.allowedMentions).toEqual(SIN_MENCIONES);
         expect(p).not.toHaveProperty("content");
         expect(p).not.toHaveProperty("embeds");
         expect(json(p).components[0]).toMatchObject({ type: 17, accent_color: 0x3498db });
         expect(textos(p)[0]).toContain("🎙️ **Voz**");
+        expect(textos(p)[1]).toBe("🔌 Ahora mismo no estoy en ningún canal.");
         expect(botones(p)).toEqual([
+            expect.objectContaining({ custom_id: "voz_entrar", label: "🔌 Entrar", style: 1 }),
+            expect.objectContaining({ custom_id: "voz_elegir", label: "📍 Elegir" }),
+            expect.objectContaining({ custom_id: "voz_mas_30", label: "+30 min" }),
+            expect.objectContaining({ custom_id: "voz_mas_120", label: "+2 h" }),
+            expect.objectContaining({ custom_id: "voz_salir", label: "🔌 Salir", style: 4 }),
             expect.objectContaining({ custom_id: "voz_decir", label: "✍️ Decir", style: 1 }),
             expect.objectContaining({ custom_id: "voz_cola", label: "📋 Cola" }),
             expect.objectContaining({ custom_id: "voz_sonidos", label: "🎵 Sonidos" }),
         ]);
         const cuenta = contarLimites(p);
-        expect(cuenta.componentes).toBe(7);
+        expect(cuenta.componentes).toBe(14);
         expect(cuenta.caracteres).toBeLessThanOrEqual(4000);
+    });
+
+    test("el estado dice el canal y la hora hasta la que se queda, o que está de guardia", () => {
+        const expira = Date.UTC(2026, 0, 1, 12, 30);
+        const normal = pantallaPanel(G, {
+            presencia: { actual: () => ({ canalNombre: "Sala", expira, guardia: null }) },
+        });
+        expect(textos(normal)[1]).toBe(`🔌 Estoy en **Sala** hasta <t:${Math.floor(expira / 1000)}:t>.`);
+        const guardia = pantallaPanel(G, {
+            presencia: { actual: () => ({ canalNombre: "Guardia", expira: null, guardia: { porUserId: "u1" } }) },
+        });
+        expect(textos(guardia)[1]).toBe("🛡️ Estoy de guardia en **Guardia**.");
     });
 
     test("el panel no enseña cuántas lecturas hay en cola", () => {
         const espia = jest.spyOn(tts, "listar");
-        const payload = pantallaPanel();
+        const payload = pantallaPanel(G);
         expect(espia).not.toHaveBeenCalled();
         expect(textos(payload).join("\n")).not.toMatch(/\d/);
         expect(espia).toHaveBeenCalledTimes(0);

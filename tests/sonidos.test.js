@@ -101,7 +101,7 @@ describe("reproducir", () => {
         };
     }
 
-    test("con /conectar ya dentro, suena en ese canal sin entrar ni salir", async () => {
+    test("con /voz ya dentro, suena en ese canal sin entrar ni salir", async () => {
         const d = deps();
         const conexion = { subscribe: jest.fn(), destroy: jest.fn() };
         const r = await sonidos.reproducir(G, null, sonido, { ...d, presencia: { conexion } });
@@ -111,10 +111,10 @@ describe("reproducir", () => {
         expect(d.unirse).not.toHaveBeenCalled();
     });
 
-    test("sin estar en voz ni con /conectar, pide entrar a un canal", async () => {
+    test("sin estar en voz ni con /voz, pide entrar a un canal", async () => {
         const r = await sonidos.reproducir(G, null, sonido, { ...deps(), presencia: null });
         expect(r.ok).toBe(false);
-        expect(r.motivo).toMatch(/\/conectar/);
+        expect(r.motivo).toMatch(/\/voz/);
     });
 
     test("entra, toca y se sale", async () => {

@@ -204,7 +204,7 @@ const DUENDE_SONIDOS_EXECUTORS = {
         if (!elegido.sonido) return respuestaNoEncontrado(nombre, elegido.usables || []);
         const canal = member?.voice?.channel ?? null;
         if (!canal && !d.presencia.actual(ctx.guildId)) {
-            return { error: "Entra en un canal de voz, o pide al bot que se quede con /conectar." };
+            return { error: "Entra en un canal de voz, o pide al bot que se quede con /voz." };
         }
         return reproducirSonido(d, ctx, member, elegido.sonido, canal);
     },

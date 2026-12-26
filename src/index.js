@@ -36,7 +36,7 @@ const client = new Client({
 
 // Los logros que se calculan sin el servidor a mano (casino, cripto) lo buscan aquí para anunciarse.
 require("./systems/achievementsSystem").setClient(client);
-// 🔔 Los sonidos ligados a eventos (#326) los toca el reproductor de sonidos en la presencia de /conectar.
+// 🔔 Los sonidos ligados a eventos (#326) los toca el reproductor de sonidos en la presencia de /voz.
 // 🛡️ Subir de nivel en el pase se anuncia en el canal que elija un admin (#344).
 require("./systems/pase/pase").alSubirDeNivel((subida) => require("./systems/pase/avisos").anunciarNivel(client, subida));
 // 🏦 El impuesto de patrimonio pregunta aquí qué roles tiene alguien para eximirle (#397).
@@ -118,9 +118,10 @@ require("./systems/duende/perfiles").importarJsonSiExiste();
 const reembolsadas = activeGames.reembolsarPendientes();
 if (reembolsadas > 0) log.info(`${reembolsadas} partidas de casino interrumpidas por el reinicio reembolsadas.`);
 
-// Conecta el repintado del panel de sonidos nuevo y restaura los que quedaron en MyInstants.
+// Conecta el repintado de los paneles nuevos de sonidos y de voz, y restaura los de MyInstants.
 function conectarPanelesSonidos(cliente) {
     require("./panelSonidos/repintado").conectar(cliente);
+    require("./paneles/voz/repintado").conectar(cliente);
     require("./panelSonidos/myinstants")
         .restaurar(cliente)
         .catch((e) => log.warn(`No pude restaurar los paneles nuevos de MyInstants: ${e.message}`));
@@ -249,7 +250,7 @@ async function frenarPorMantenimiento(interaction) {
     return true;
 }
 
-// Autocompletado de las opciones de un comando (/conectar sonido): lo responde el propio comando, sin ACL ni registro.
+// Autocompletado de las opciones de un comando: lo responde el propio comando, sin ACL ni registro.
 async function responderAutocompletado(interaction) {
     try {
         await client.slashCommands.get(interaction.commandName)?.autocomplete?.(client, interaction);

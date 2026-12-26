@@ -1,4 +1,4 @@
-// 🎙️ Constantes del panel /voz (#965): colores, ids propios (voz_*) y límites del mensaje privado de la cola.
+// 🎙️ Constantes del panel /voz (#965, #969): colores, ids propios (voz_*) y límites del mensaje privado de la cola.
 const COLOR_AZUL = 0x3498db;
 const PREFIJO_BOTON = "voz_";
 const PREFIJO_MODAL = "voz_modal_";
@@ -12,6 +12,11 @@ const IDS = {
     sonidos: "voz_sonidos",
     saltar: "voz_saltar_",
     modalDecir: "voz_modal_decir",
+    entrar: "voz_entrar",
+    elegir: "voz_elegir",
+    salir: "voz_salir",
+    mas: "voz_mas_",
+    modalElegir: "voz_modal_elegir",
 };
 
 module.exports = {

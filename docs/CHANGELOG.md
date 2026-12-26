@@ -2,6 +2,35 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-26 (🔌 conectar desde el panel /voz, #969)
+
+- **🔌 El panel `/voz` conecta el bot**: enseña en qué canal está y hasta qué hora de Discord (o que está de guardia o no
+  está en ningún canal) y trae **🔌 Entrar** (al canal de quien pulsa, 30 minutos, de una pulsación), **📍 Elegir**
+  (formulario con canal de voz y duración: 15, 30, 60, 120 o 240 minutos; 4 horas desde el nivel 12 con la ventaja),
+  **+30 min**, **+2 h** (se suman a lo que quede) y **🔌 Salir**, con respuestas y avisos en privado. Se mantienen las
+  reglas de siempre: guardia, permisos `Connect`/`Speak`, canal lleno, mantenimiento, duración por nivel y una sola
+  conexión; con guardia el panel ni la cambia ni la cierra y responde con el aviso de guardia. Pulsar Entrar o Salir dos
+  veces seguidas no da error, otra persona puede pulsar en el mismo panel público y durante una lectura, un sonido o una
+  `/conversación` no se corta nada que no se cortara antes.
+- **🔀 El panel se repinta solo**: `src/paneles/voz/repintado.js`, como el del panel de sonidos, escucha los cambios de
+  presencia (venga de donde venga: panel, «Que venga el bot», Duende, guardia, caducidad o expulsión) y agrupa ráfagas, y
+  repinta todos los paneles guardados al arrancar para no dejar un estado viejo tras reiniciar. Si un mensaje ya no existe,
+  olvida ese panel.
+- **🔑 Permisos y uso**: todo el panel usa el permiso de comando `voz`; `conectarVoz.bloqueo` ya no mira el antiguo
+  `conectar` y los botones `conectar_*` de mensajes antiguos y del aviso de salida se atienden desde `/voz` con el mismo
+  permiso. Cada acción del panel suma en el uso de comandos.
+- **🧹 `/conectar` desaparece**: se borra `src/commands/voz/conectar.js` y se quita su opción de sonido al entrar. El aviso
+  de salida con **+2 h** sigue llegando al canal donde se pidió y los botones antiguos siguen funcionando. Todos los textos
+  que mandaban a `/conectar` (`/ayuda`, avisos de los sonidos, herramientas del Duende, `/sonidos`, panel admin y la
+  ventaja «Duración en voz») pasan a `/voz`; las claves internas como la ventaja `conectar` no cambian.
+- **📚 Documentación**: README, `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md`, `docs/planificacion/TAREAS.md`
+  (T-44, T-47, T-95 y T-96) y la skill `voz-sonidos`.
+- Tests: `tests/conectar.test.js` (panel, Entrar/Elegir, ventaja de 4 horas, canal lleno y sin permisos, +30/+2 h, Salir,
+  doble pulsación, otra persona, lectura/sonido/conversación, aviso de salida, botones antiguos y ACL `voz`),
+  `tests/vozRepintado.test.js` (arranque, cambios de presencia, ráfagas y paneles borrados), `tests/guardia.test.js`,
+  `tests/vozPanel.test.js`, `tests/vozComando.test.js` y los de sonidos, ventajas y herramientas adaptados. Sin migración.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde: 352 suites y 4.356 tests.
+
 ## 2026-12-26 (🎙️ panel /voz: decir, cola y saltar, #965)
 
 - **🎙️ Nuevo panel `/voz`**: nace en `src/paneles/voz/` en **Components V2** y sustituye a `/tts`, que desaparece

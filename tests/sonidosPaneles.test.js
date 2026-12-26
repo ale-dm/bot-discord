@@ -1,10 +1,9 @@
-// 🔊 Sonido de entrada de /conectar y ajustes de /paneladmin → 🔊 Sonidos. Todo simulado.
+// 🔊 Sonido de entrada de /voz y ajustes de /paneladmin → 🔊 Sonidos. Todo simulado.
 const db = require("../src/core/db");
 const guildSettings = require("../src/systems/guildSettings");
 const sonidos = require("../src/systems/sonidos");
 const ajustes = require("../src/systems/sonidos/ajustes");
 const eventos = require("../src/systems/sonidos/eventos");
-const conectar = require("../src/commands/voz/conectar");
 const admin = require("../src/adminPanel/sonidos");
 
 const G = "g-sonidos-paneles";
@@ -24,75 +23,6 @@ beforeEach(() => {
     guildSettings.setManySettings(G, { "sonidos.apagado": false, "sonidos.silencio_desde": "", "sonidos.silencio_hasta": "" });
 });
 afterEach(() => jest.restoreAllMocks());
-
-describe("/conectar con sonido de entrada (#301)", () => {
-    const interaccion = (sonido, canal = { id: "c1", name: "General" }) => ({
-        guildId: G,
-        user: { id: "ana" },
-        member: { voice: { channel: canal }, roles: { cache: new Set() } },
-        options: { getChannel: () => canal, getString: () => sonido, getInteger: () => null },
-        reply: jest.fn(async () => {}),
-        deferReply: jest.fn(async () => {}),
-        editReply: jest.fn(async () => {}),
-    });
-    const entrar = () =>
-        jest
-            .spyOn(require("../src/systems/presencia"), "conectar")
-            .mockResolvedValue({ ok: true, canal: "General", expira: Date.now() + 60000 });
-
-    test("la opción sonido admite autocompletado con los sonidos que encajan", async () => {
-        nuevo("Gol");
-        nuevo("Golazo");
-        nuevo("Risa");
-        expect(conectar.data.options.find((o) => o.name === "sonido").toJSON().autocomplete).toBe(true);
-        const respond = jest.fn(async () => {});
-        await conectar.autocomplete({}, { guildId: G, options: { getFocused: () => "gol" }, respond });
-        expect(respond.mock.calls[0][0].map((o) => o.name)).toEqual(["Gol", "Golazo"]);
-        expect(typeof respond.mock.calls[0][0][0].value).toBe("string");
-    });
-
-    test("el autocompletado nunca pasa de las 25 opciones de Discord", async () => {
-        for (let i = 0; i < 30; i++) nuevo(`Sonido ${String(i).padStart(2, "0")}`);
-        const respond = jest.fn(async () => {});
-        await conectar.autocomplete({}, { guildId: G, options: { getFocused: () => "" }, respond });
-        expect(respond.mock.calls[0][0]).toHaveLength(25);
-    });
-
-    test("sin sonido, entra sin tocar nada; con sonido, lo toca una vez sin cola y sin esperar a que acabe", async () => {
-        entrar();
-        const reproducir = jest.spyOn(sonidos, "reproducir").mockResolvedValue({ ok: true });
-        await conectar.run(null, interaccion(null));
-        expect(reproducir).not.toHaveBeenCalled();
-
-        const id = nuevo("Entrada");
-        const i = interaccion(String(id));
-        await conectar.run(null, i);
-        expect(reproducir).toHaveBeenCalledTimes(1);
-        expect(reproducir).toHaveBeenCalledWith(G, null, expect.objectContaining({ id }), expect.objectContaining({ soloSiLibre: true }));
-        expect(i.editReply.mock.calls[0][0].content).toMatch(/Conectado a \*\*General\*\*/);
-    });
-
-    test("si el sonido ya no existe, no se puede tocar o es de otros roles, la conexión sigue igual y se avisa", async () => {
-        entrar();
-        const reproducir = jest.spyOn(sonidos, "reproducir").mockResolvedValue({ ok: false, motivo: "silencio" });
-        const roto = interaccion("999999");
-        await conectar.run(null, roto);
-        expect(roto.editReply.mock.calls[0][0].content).toMatch(/Conectado.*Ese sonido ya no existe/s);
-
-        const cerrado = nuevo("Cerrado");
-        ajustes.fijarRoles(cerrado, ["r1"]);
-        const sinRol = interaccion(String(cerrado));
-        await conectar.run(null, sinRol);
-        expect(sinRol.editReply.mock.calls[0][0].content).toMatch(/Conectado.*solo para algunos roles/s);
-        expect(reproducir).not.toHaveBeenCalled();
-
-        const normal = nuevo("Normal");
-        const i = interaccion(String(normal));
-        await conectar.run(null, i);
-        await Promise.resolve();
-        expect(i.editReply.mock.calls[0][0].content).toMatch(/Conectado/); // el motivo del fallo solo va al log
-    });
-});
 
 describe("ajustes de /paneladmin → 🔊 Sonidos", () => {
     const ctx = (customId, extra = {}) => ({

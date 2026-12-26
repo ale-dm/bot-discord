@@ -1,12 +1,12 @@
 // 🛡️ Guardia del Duende (#553), sistema: entra al canal y se queda sin temporizador, se guarda en la BD, vuelve a su canal
-// al arrancar (o se descarta si el canal ya no está o faltan permisos), /conectar y /conversación no la tocan, y si la
+// al arrancar (o se descarta si el canal ya no está o faltan permisos), /voz y /conversación no la tocan, y si la
 // conexión se destruye se acaba y se borra su registro. BD en memoria; Discord y la voz no se llaman (dobles inyectados).
 const { EventEmitter } = require("events");
 const db = require("../src/core/db");
 const presencia = require("../src/systems/presencia");
 const guardia = require("../src/systems/guardia");
 const { comprobarInicio } = require("../src/services/duende/liveVoz/sesion");
-const conectarCmd = require("../src/commands/voz/conectar");
+const conexionPanel = require("../src/paneles/voz/conexion");
 
 const G = "g-guardia";
 const EFIMERO = 64;
@@ -76,7 +76,7 @@ describe("poner la guardia", () => {
         expect(fila()).toBeUndefined();
     });
 
-    test("sustituye a la presencia de /conectar", async () => {
+    test("sustituye a la presencia de /voz", async () => {
         const previa = conexion();
         await presencia.conectar(canal("v1"), { deps: deps(previa) });
         const r = await guardia.poner(canal("v2"), { porUserId: "ana", deps: deps() });
@@ -182,42 +182,52 @@ describe("al arrancar", () => {
     });
 });
 
-describe("/conectar y /conversación con la guardia puesta", () => {
-    const interaccion = (opciones = {}) => ({
+describe("/voz y /conversación con la guardia puesta", () => {
+    const interaccion = ({ canalVoz = canal("v2") } = {}) => ({
         guildId: G,
-        member: { voice: { channel: canal("v2") } },
-        options: {
-            getChannel: () => opciones.canal ?? null,
-            getInteger: () => opciones.minutos ?? null,
-            getString: () => null,
-        },
+        channelId: "texto-1",
+        user: { id: "ana" },
+        member: { voice: { channel: canalVoz }, permissions: { has: () => false } },
+        memberPermissions: { has: () => false },
+        channel: { send: jest.fn(async () => {}) },
         reply: jest.fn(async () => {}),
         deferReply: jest.fn(async () => {}),
         editReply: jest.fn(async () => {}),
+        update: jest.fn(async () => {}),
     });
 
-    test("/conectar sin canal no la cierra: avisa de que está de guardia", async () => {
+    test("🔌 Entrar o 📍 Elegir no la cierran ni la sustituyen: avisan de que está de guardia", async () => {
         const c = conexion();
         await guardia.poner(canal("v1"), { porUserId: "ana", deps: deps(c) });
         const i = interaccion();
-        await conectarCmd.run(null, i);
-        expect(i.reply.mock.calls[0][0]).toMatchObject({ flags: EFIMERO, content: expect.stringMatching(/de guardia en \*\*Voz v1\*\*/) });
+        await conexionPanel.entrar(i);
+        expect(i.reply.mock.calls.at(-1)[0]).toMatchObject({
+            flags: EFIMERO,
+            content: expect.stringMatching(/de guardia en \*\*Voz v1\*\*/),
+        });
+        expect(i.deferReply).not.toHaveBeenCalled();
+        await conexionPanel.enviarElegir(interaccion());
         expect(c.destroy).not.toHaveBeenCalled();
         expect(fila()).toBeDefined();
     });
 
-    test("/conectar con minutos no la renueva ni le pone caducidad", async () => {
+    test("+30 min o +2 h no la renuevan ni le ponen caducidad", async () => {
         await guardia.poner(canal("v1"), { porUserId: "ana", deps: deps() });
-        await conectarCmd.run(null, interaccion({ minutos: 15 }));
+        const i = interaccion();
+        await conexionPanel.alargar(i, 15);
+        expect(i.reply.mock.calls.at(-1)[0].content).toMatch(/de guardia/);
         expect(presencia.actual(G).expira).toBeNull();
         expect(presencia.renovar(G, 15)).toMatchObject({ ok: false, motivo: expect.stringMatching(/de guardia/) });
     });
 
-    test("/conectar a otro canal no la sustituye", async () => {
+    test("Salir no la cierra y a otro canal no la sustituye", async () => {
         await guardia.poner(canal("v1"), { porUserId: "ana", deps: deps() });
-        const i = interaccion({ canal: canal("v2") });
-        await conectarCmd.run(null, i);
-        expect(i.deferReply).not.toHaveBeenCalled();
+        const salir = interaccion();
+        await conexionPanel.salir(salir);
+        expect(salir.reply.mock.calls.at(-1)[0].content).toMatch(/de guardia/);
+        const otro = interaccion({ canalVoz: canal("v2") });
+        await conexionPanel.entrar(otro);
+        expect(otro.deferReply).not.toHaveBeenCalled();
         expect(guardia.actual(G).canalId).toBe("v1");
         // Ni llamando a la presencia directamente.
         const d = deps();

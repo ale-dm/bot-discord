@@ -1,4 +1,4 @@
-// 🚪 Sonido de entrada (#636): cada persona elige uno y suena cuando entra al canal en el que ya está el bot (/conectar o
+// 🚪 Sonido de entrada (#636): cada persona elige uno y suena cuando entra al canal en el que ya está el bot (/voz o
 // guardia). El bot nunca entra por esto. El silencio, los roles del sonido y la cola son los de siempre.
 const db = require("../../core/db");
 const sonidos = require("../sonidos");
