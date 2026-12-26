@@ -195,7 +195,7 @@ const presencia = require("./presencia");
 const ocupacion = require("./ocupacion");
 
 /** ¿Suena ahora mismo algún sonido en el servidor? (lo mira /conectar para no cortarlo). */
-const sonando = (guildId) => reproduccion.hay(guildId);
+const sonando = (guildId) => reproduccion.haySonidos(guildId);
 ocupacion.registrar("sonidos", sonando, ocupacion.REINTENTO_CORTO_MS);
 
 /** El motivo por el que no se puede tocar ahora en el canal (o con la presencia), o null si se puede. `presente`: la presencia de /conectar. */

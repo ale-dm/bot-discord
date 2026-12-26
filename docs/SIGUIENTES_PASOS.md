@@ -1,7 +1,7 @@
 # Siguientes pasos
 
 Para quien coja el proyecto ahora: dónde está, qué comprobar primero y qué decisiones quedan abiertas. Actualizado el
-2026-12-23. Si algo de aquí ya está hecho, borrarlo (y apuntarlo en el [CHANGELOG](CHANGELOG.md)).
+2026-12-26. Si algo de aquí ya está hecho, borrarlo (y apuntarlo en el [CHANGELOG](CHANGELOG.md)).
 
 Para entender el proyecto en general: [README](../README.md) (puesta en marcha y convenciones),
 [FUNCIONALIDADES](FUNCIONALIDADES.md) (qué hace el bot), [DEPLOY](DEPLOY.md) (cómo se despliega) y las ideas, que son
@@ -13,6 +13,9 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   MyInstants, ⚙️ Opciones, Mi entrada, Favoritos y Escuchar en privado. El panel clásico se retiró en #856 (partes
   #891 y #892). `src/panelSonidos/` es una excepción a las convenciones de `src/paneles/` (ver [AGENTS.md](../AGENTS.md)
   y la referencia de Components V2 de la skill `panel-discord`).
+- `/tts` ya tiene una sola cola por servidor en `src/systems/tts.js` que suena mezclada con los sonidos (#963, épica
+  #966): cada lectura guarda id, autor, texto, estado y origen, y se puede parar sola. Quedan de la épica 🗣️ Decir en
+  `/sonidos` (#964, con ⏹️ Parar por origen) y el panel `/tts` (#965).
 - `/perfil` ha recibido un bloque de mejoras desde la v2.0.0: tu puesto al final de los rankings (#693), horas en voz
   del mes y su ranking (#686, #695), resumen mensual de actividad por DM (#697, con los arreglos #907 y #909), navegar
   y buscar logros (#665, #688), rareza de cada logro (#689), estimación de días para subir de nivel (#687), comparar dos
@@ -27,7 +30,7 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   `111_resumen_mensual` y la `112_perfil_vitrina`, ya aplicadas en producción (corre la v2.1.0; la v2.1.1 no cambia el bot). La siguiente libre es la `113`; se mira
   siempre en `src/core/migrations`.
 - **Agentes**: Claude orquesta desde T3 Code y DeepSeek (`programador`) hace las tareas; se empieza con `/tarea <issue>`. Ver [AGENTS.md](../AGENTS.md).
-- `npm run check` (ESLint con límites de tamaño, Prettier y Jest): 4.073 tests. Con la máquina cargada fallan a veces
+- `npm run check` (ESLint con límites de tamaño, Prettier y Jest): 4.316 tests. Con la máquina cargada fallan a veces
   los de rendimiento y los que lanzan otro proceso (`plex:check`); pasan al repetirlos.
 
 ## 2. Lo primero, en este orden
@@ -77,6 +80,7 @@ Duende).
 | `src/panelSonidos/` | Panel de `/sonidos` en Components V2: `panel.js`, `v2.js`, `enrutador.js`, `myinstants.js`, `opciones/` (menú, Mi entrada, Favoritos, Escuchar, YouTube, Decir, Proponer) y `antiguos.js` para los botones clásicos |
 | `src/app/panelesSonidosAntiguos.js` | Retiro temporal al arrancar de los paneles clásicos registrados en `sonido_paneles` |
 | `src/systems/sonidos.js`, `src/systems/presencia.js` | Guardar y reproducir sonidos; la presencia de `/conectar` (15, 30, 60, 120 o 240 min) |
+| `src/systems/tts.js` | Cola de lecturas de `/tts` (#963), mezclada con los sonidos; id, autor, estado y origen por lectura |
 | `src/systems/ocupacion.js` | Quién ocupa el audio de un servidor: `/conectar` es el dueño y los demás reutilizan su conexión |
 | `src/commands/voz/sonidos.js`, `src/commands/voz/conectar.js` | `/sonidos` (publica el panel V2) y `/conectar` |
 | `src/adminPanel/sonidos.js` | `/paneladmin` → 🔊 Sonidos: subir (modal con archivo) y borrar |
