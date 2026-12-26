@@ -25,7 +25,15 @@ const botones = (payload) =>
         .components[0].components.filter((c) => c.type === 1)
         .flatMap((f) => f.components.filter((c) => c.type === 2));
 
-function interaccion({ customId = "", admin = false, userId = "u1", texto = "Hola a todos", voces = [], canalVoz = null } = {}) {
+function interaccion({
+    customId = "",
+    admin = false,
+    userId = "u1",
+    texto = "Hola a todos",
+    voces = [],
+    velocidades = [],
+    canalVoz = null,
+} = {}) {
     const permisos = { has: (p) => Boolean(admin && p === "Administrator") };
     return {
         guildId: G,
@@ -37,7 +45,7 @@ function interaccion({ customId = "", admin = false, userId = "u1", texto = "Hol
         channel: { messages: { delete: jest.fn(async () => {}) } },
         fields: {
             getTextInputValue: jest.fn((id) => (id === "texto" ? texto : "")),
-            getStringSelectValues: jest.fn(() => voces),
+            getStringSelectValues: jest.fn((id) => (id === "velocidad" ? velocidades : voces)),
         },
         reply: jest.fn(async () => ({})),
         followUp: jest.fn(async () => ({})),
@@ -203,7 +211,64 @@ describe("✍️ Decir en /voz (#965)", () => {
         const select = modal.components.flatMap((c) => (c.component?.custom_id === "voz" ? [c.component] : []))[0];
         expect(select.options.map((o) => o.value)).toEqual(VOCES_EDGE.map((v) => v.id));
         expect(select.options.find((o) => o.default).value).toBe("es-MX-DaliaNeural");
+        const velocidad = modal.components.flatMap((c) => (c.component?.custom_id === "velocidad" ? [c.component] : []))[0];
+        expect(velocidad.required).toBe(false);
+        expect(velocidad.options.find((o) => o.default)).toMatchObject({ value: "de-siempre", label: "La de siempre" });
+        expect(velocidad.options.filter((o) => !o.default).map((o) => Number(o.value))).toEqual([-30, -10, 0, 10, 30, 50]);
         expect(usosVoz()).toMatchObject({ veces: 1, fallos: 0 });
+    });
+
+    test("con velocidad elegida viaja en esa lectura y no cambia la global del servidor", async () => {
+        guildSettings.setManySettings(G, {
+            "duende.voz": "es-MX-DaliaNeural",
+            "duende.voz_velocidad": 20,
+        });
+        const encolar = jest.spyOn(tts, "encolar").mockReturnValue({ ok: true, id: 1, posicion: 1, arranca: true });
+        const i = interaccion({ customId: "voz_modal_decir", texto: "Rápido", velocidades: ["30"], canalVoz: { id: "v-1" } });
+        await vozCmd.handleModal({}, i);
+        expect(encolar.mock.calls[0][1].voz).toEqual({
+            voz: "es-MX-DaliaNeural",
+            velocidad: 30,
+            tono: 0,
+            volumen: 0,
+        });
+        expect(guildSettings.getSettings(G).duende.voz_velocidad).toBe(20);
+        expect(i.reply).toHaveBeenCalledWith({
+            content: "🔊 Reproduciendo con voz **Dalia · velocidad +30%**...",
+            flags: EFIMERO,
+        });
+    });
+
+    test("la velocidad normal (0 %) elegida se respeta frente a la global", async () => {
+        guildSettings.setSetting(G, "duende.voz_velocidad", 20);
+        const encolar = jest.spyOn(tts, "encolar").mockReturnValue({ ok: true, id: 1, posicion: 1, arranca: true });
+        const i = interaccion({ customId: "voz_modal_decir", texto: "Normal", velocidades: ["0"], canalVoz: { id: "v-1" } });
+        await vozCmd.handleModal({}, i);
+        expect(encolar.mock.calls[0][1].voz).toMatchObject({ velocidad: 0 });
+        expect(i.reply).toHaveBeenCalledWith({
+            content: "🔊 Reproduciendo con voz **Álvaro**...",
+            flags: EFIMERO,
+        });
+    });
+
+    test("una velocidad manipulada fuera de las del formulario usa la de siempre", async () => {
+        guildSettings.setManySettings(G, {
+            "duende.voz": "es-MX-DaliaNeural",
+            "duende.voz_velocidad": 20,
+        });
+        const encolar = jest.spyOn(tts, "encolar").mockReturnValue({ ok: true, id: 1, posicion: 1, arranca: true });
+        const i = interaccion({ customId: "voz_modal_decir", texto: "Manipulada", velocidades: ["500"], canalVoz: { id: "v-1" } });
+        await vozCmd.handleModal({}, i);
+        expect(encolar.mock.calls[0][1].voz).toEqual({
+            voz: "es-MX-DaliaNeural",
+            velocidad: 20,
+            tono: 0,
+            volumen: 0,
+        });
+        expect(i.reply).toHaveBeenCalledWith({
+            content: "🔊 Reproduciendo con voz **Dalia · velocidad +20%**...",
+            flags: EFIMERO,
+        });
     });
 
     test("sin elegir voz usa la global del servidor y encola con origen tts", async () => {

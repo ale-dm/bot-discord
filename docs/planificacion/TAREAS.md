@@ -94,6 +94,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-96](#t-96-probar-en-discord-conectar-desde-el-panel-voz-969) | Probar en Discord conectar desde el panel `/voz` (#969) | 🟡 Media |
 | [T-97](#t-97-probar-en-discord-la-guardia-desde-el-panel-voz-970) | Probar en Discord la guardia desde el panel `/voz` (#970) | 🟡 Media |
 | [T-98](#t-98-probar-en-discord-escuchar-y-conversación-desde-el-panel-voz-971) | Probar en Discord escuchar y conversación desde el panel `/voz` (#971) | 🟡 Media |
+| [T-99](#t-99-probar-en-discord-la-velocidad-en-cada-lectura-de-voz-699) | Probar en Discord la velocidad en cada lectura de `/voz` (#699) | 🟡 Media |
 
 ---
 
@@ -1602,3 +1603,10 @@ actualizar el `.env` de Portainer.
 - [ ] Por voz, decir «duende, vete» cierra la escucha sin errores ni volver a escuchar; si el bot estaba solo escuchando (sin `/voz`), sale del canal y la despedida llega por texto. Si Discord o Vosk fallan, se registra sin romper nada; si la IA no responde, la escucha se termina.
 - [ ] Con la conversación activada (`DUENDE_LIVE_MODEL` con un modelo Live), `/voz` enseña **💬 Conversación**: el formulario tiene modo (por defecto solo si dices «Duende»; o siempre), «solo con» una persona y tertulia; al empezar avisa en privado, une al bot y se cuelga pulsando **📞 Colgar** (el botón pasa a ese texto) o pidiéndolo. Repetir con tertulia y con una persona; tertulia con «con» se rechaza. Si falla Gemini o Discord, avisa del motivo sin romper nada.
 - [ ] Con `DUENDE_LIVE_MODEL=desactivado` el panel no enseña **💬 Conversación**; un botón de un panel publicado antes tampoco la arranca y no se gasta saldo. `/ayuda` describe 👂 Escuchar y 💬 Conversación en `/voz` y ninguno de los textos del bot (avisos, ayuda, herramientas, ventajas y docs) manda ya a `/escuchar` ni a `/conversación`; los dos comandos han desaparecido de Discord (volver a registrarlos al desplegar).
+
+## T-99 Probar en Discord la velocidad en cada lectura de `/voz` (#699)
+
+- [ ] En un canal de voz, `/voz` → **✍️ Decir** enseña el selector **Velocidad** con «La de siempre» marcada (y dice la velocidad global del servidor si tiene una). Sin tocarlo, la lectura suena con la velocidad global de `/paneladmin` → Config Global → 🤖 Duende → 🔊 Voz.
+- [ ] Elegir -30 %, -10 %, normal, +10 %, +30 % o +50 % y enviar: el aviso en privado enseña la velocidad elegida (p. ej. «Álvaro · velocidad +30%»), suena con ella y en `/paneladmin` → Config Global → 🤖 Duende → 🔊 Voz la velocidad global no cambia.
+- [ ] Dos lecturas seguidas con velocidades distintas (una lenta y otra rápida): cada una suena a la suya; el 🗣️ Decir de `/sonidos` sigue con la velocidad global.
+- [ ] Con Edge TTS fallando (o `TTS_PROVIDER=gemini`), la lectura sale con Gemini con su voz equivalente y sin aplicar la velocidad, tono ni volumen.

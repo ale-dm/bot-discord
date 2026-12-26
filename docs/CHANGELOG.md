@@ -2,6 +2,21 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-27 (🎚️ velocidad en cada lectura de /voz, #699)
+
+- **🎚️ Velocidad en ✍️ Decir**: el formulario del panel `/voz` trae un selector opcional de velocidad: **La de siempre**
+  (la global del servidor) o −30 %, −10 %, normal, +10 %, +30 % y +50 % (dentro de los límites de Edge). La elegida
+  viaja con esa lectura en la cola compartida (`voz.velocidad`), sin cambiar la global ni la de las demás lecturas; sin
+  indicarla o con un valor manipulado fuera de las opciones se usa la de siempre. El 🗣️ Decir de `/sonidos` no cambia.
+- **🔁 Respaldo Gemini**: si Edge falla, Gemini sigue leyendo con su voz equivalente y sin aplicar la velocidad (como ya
+  pasaba con el tono y el volumen).
+- **📚 Documentación y pruebas manuales**: `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md` y
+  `docs/planificacion/TAREAS.md` (T-99).
+- Tests: `tests/vozComando.test.js` (selector y opciones, velocidad elegida y 0 % frente a la global, valor manipulado,
+  la global no cambia), `tests/ttsCola.test.js` (dos lecturas seguidas con velocidades distintas) y
+  `tests/geminiTts.test.js` (el respaldo Gemini ignora la velocidad). Sin migración.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde: 353 suites y 4392 tests.
+
 ## 2026-12-27 (👂 escuchar y 💬 conversación desde el panel /voz, #971)
 
 - **👂 Escuchar en el panel `/voz`**: botón **👂 Escuchar** que te escucha en tu canal de voz de una pulsación y **👂 Escuchar a…** que abre un formulario privado con un selector de personas del servidor; solo vale alguien del mismo canal, y avisa en privado si no estás en ninguno, si la persona está en otro canal o sin voz. Mantiene el comportamiento de la antigua `/escuchar` (Vosk local, respuestas por voz, re-escucha tras contestar, aviso si no entiende, «vete» cierra la escucha sin re-armar y respaldo por texto si la voz falla). Pulsar **👂 Escuchar** dos veces seguidas no deja dos escuchas; con el bot de guardia, leyendo por `/voz`, con un sonido o en una conversación en directo, o en otro canal, avisa en privado sin escuchar. La sesión se libera si caduca el tiempo, si la conexión se destruye (p. ej. 🔌 Salir), si la presencia está en otro canal, si el STT falla antes de transcribir o si la IA responde con error; un aviso viejo de una escucha abandonada no libera una sesión más nueva y no quedan listeners duplicados. Usa el permiso `voz` en botón y formulario y apunta cada acción en el uso de comandos.
