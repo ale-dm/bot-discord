@@ -104,6 +104,10 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
    aplicada) y quitar el retiro temporal `src/app/panelesSonidosAntiguos.js` (deuda DT-29 en
    [DEUDA_TECNICA](planificacion/DEUDA_TECNICA.md)).
 
+5. **`/juegos` con aspecto nuevo** ([#1004](https://github.com/ale-dm/bot-discord/issues/1004), tareas #1005-#1013):
+   panel V2 y partidas con la mesa dibujada. Entra en la próxima release, que **no se publica hasta cerrar la épica**.
+   Se empieza por #1005; el porqué, en [el diseño](planificacion/diseno/juegos-aspecto-nuevo.md).
+
 ## 3. IA híbrida: Gemini + OpenCode de fondo
 
 La migración completa a OpenCode **queda descartada** (2026-12-12). El plan, los modelos y el coste están en
@@ -131,6 +135,8 @@ Ninguna de estas se ha implementado; cada una necesita una respuesta antes de to
 
 ### Tomadas el 2026-12-27
 
+- **Aspecto de `/juegos`** (#1004): panel V2 en todo y partidas con la mesa dibujada; bingo, póker, carreras y torneos,
+  después. Detalle en [el diseño](planificacion/diseno/juegos-aspecto-nuevo.md).
 - **Conversación en `/voz`** (#713, #664, #714, #715, #716, #717): vuelve solo la versión gratis por turnos (Vosk +
   OpenCode + Edge TTS), dentro de **💬 Conversación**; **👂 Escuchar** se funde con ella en un solo botón. Sin tope
   diario; corta tras un rato sin hablar (5 min) y a los 30 minutos. No se recarga Gemini ni vuelve la de pago. Quién
@@ -151,7 +157,7 @@ El [plan de las issues](planificacion/PLAN_ISSUES.md) está **terminado**; despu
 etiqueta `feature-idea`; las decisiones pendientes de la sección 4 (roles y recompensa del pase de batalla) siguen sin
 respuesta.
 
-A 2026-12-27 hay 34 issues abiertas: las de la conversación en `/voz` (#718, #720, #721, #723 y #726, más #664 con la
+A 2026-12-27 hay 51 issues abiertas: la épica de `/juegos` (#1004-#1013), las de la conversación en `/voz` (#718, #720, #721, #723 y #726, más #664 con la
 decisión ya tomada; #719 cerrada como no planificada), sonidos (#646, #649, #655, #657 y #751), `/perfil` (#684, #691,
 #692 y #694), Duende y `/voz` (#654, #675-#682, #703, #704, #707 y #709), #667, #696 y el bug #881. El paquete de la
 conversación en `/voz` (#713-#717) está hecho en `developer`, pendiente de publicar y probar en Discord. Siguen

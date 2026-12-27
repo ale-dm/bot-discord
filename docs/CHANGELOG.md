@@ -2,6 +2,12 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-27 (🎰 plan del aspecto nuevo de `/juegos`, #1004)
+
+- **Planificado, sin cambios en el bot**: épica #1004 (tareas #1005 a #1013) y diseño en
+  `docs/planificacion/diseno/juegos-aspecto-nuevo.md`; `docs/SIGUIENTES_PASOS.md` al día.
+- Sin migraciones. Solo documentación: `npm run check` no se ha pasado en local.
+
 ## 2026-12-27 (🏅 `/perfil` Logros: 🕒 Últimos conseguidos, #993)
 
 - **Nueva vista en 🏅 Logros**: la opción **🕒 Últimos conseguidos** del menú de filtros enseña solo los logros
