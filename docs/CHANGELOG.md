@@ -2,6 +2,12 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-27 (🖼️ enseñar cómo queda antes de mergear)
+
+- **Sin cambios en el bot**: las skills `tarea` y `panel-discord` piden imágenes sacadas del código real de todo cambio
+  que se ve en Discord, y enseñarlas antes de mergear.
+- Sin migraciones. Solo documentación: `npm run check` no se ha pasado en local.
+
 ## 2026-12-27 (🎰 `/casino` en Components V2, #1005)
 
 - **Todas las pantallas de `/casino` pasan a Components V2** en un contenedor, con las mismas opciones y textos: casino

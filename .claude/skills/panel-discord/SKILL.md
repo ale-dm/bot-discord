@@ -33,6 +33,15 @@ Lo que ve el usuario se construye en `src/paneles/`; los comandos y los sistemas
 
 Carga `estandar-tests` y lee `references/discord-falso.md`: comprueba el payload (filas, número de botones, ids únicos) y el efecto en BD, no solo que se llamó a `reply`.
 
+## Muestras
+
+Todo cambio que se ve en Discord se enseña antes de mergear, con imágenes **sacadas del código real**, no dibujadas aparte.
+
+- Un script por área, `scripts/muestra-<área>.js` (p. ej. `muestra-casino.js`): si no existe, se crea; si existe, se amplía. Se ejecuta con `DB_PATH=:memory:`, datos inventados y sin conectar con Discord.
+- Saca cada pantalla y estado que cambia, también ganar, perder, errores y los casos largos.
+- De una escena dibujada, el PNG o GIF tal cual. De un panel, un HTML autocontenido que imite a Discord a partir del payload que devuelve el código (textos, botones y sus colores, filas).
+- Los ficheros van a la carpeta temporal que se le pase por argumento, nunca al repo. En la entrega, di las rutas.
+
 ## Diseño y documentación
 
 - Reorganizaciones de paneles: lee antes `docs/planificacion/diseno/reorganizacion-paneles.md` y `docs/planificacion/MODALES.md`.
