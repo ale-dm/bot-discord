@@ -274,7 +274,9 @@ describe("▶ Soltar la prueba en el canal (#702)", () => {
         expect(payload.flags).toBe(PRIVADO);
         expect(payload.attachments).toEqual([]);
         expect(textos(payload)[0]).toBe("🔊 Soltada en el canal con voz **Elvira**.");
-        expect(botones(payload)).toEqual([]);
+        expect(botones(payload)).toEqual([
+            expect.objectContaining({ custom_id: expect.stringMatching(/^voz_guardar_sonido_/), label: "💾 Guardar como sonido" }),
+        ]);
         expect(vozPrueba.obtener(token, { guildId: G, userId: "u1", ahora: 1000 })).toBeNull();
 
         const segunda = interaccion({ customId: `${IDS.probarSoltar}${token}`, canal: cv });

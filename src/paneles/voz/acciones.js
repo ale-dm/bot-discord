@@ -12,6 +12,8 @@ const guardiaVoz = require("./guardia");
 const escucharVoz = require("./escuchar");
 const conversacionVoz = require("./conversacion");
 const miVoz = require("./miVoz");
+const frasesVoz = require("./frases");
+const guardarSonido = require("./guardarSonido");
 
 const abrirDecir = (interaction, deps = {}) => interaction.showModal(modalDecir(interaction.guildId, interaction.user?.id, deps));
 const abrirProbar = (interaction, deps = {}) => interaction.showModal(modalProbar(interaction.guildId, interaction.user?.id, deps));
@@ -63,4 +65,12 @@ module.exports = {
     enviarEscuchar: escucharVoz.enviarModal,
     abrirConversacion: conversacionVoz.abrir,
     enviarConversacion: conversacionVoz.enviarModal,
+    abrirFrases: frasesVoz.abrir,
+    elegirFrase: frasesVoz.elegir,
+    abrirGuardarFrase: frasesVoz.abrirGuardar,
+    enviarFrase: frasesVoz.enviarModal,
+    lanzarFrase: frasesVoz.lanzar,
+    borrarFrase: frasesVoz.borrar,
+    abrirGuardarSonido: guardarSonido.abrirModal,
+    enviarGuardarSonido: guardarSonido.enviarModal,
 };

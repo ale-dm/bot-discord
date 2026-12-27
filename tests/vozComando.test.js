@@ -85,7 +85,7 @@ describe("comando /voz (#965)", () => {
         expect(data.description.length).toBeLessThanOrEqual(100);
         expect(data.default_member_permissions).toBeUndefined();
         expect(vozCmd.componentHandlers).toEqual([
-            expect.objectContaining({ types: ["button"], prefixes: ["voz_"], method: "handleButton", acl: "voz" }),
+            expect.objectContaining({ types: ["button", "stringSelect"], prefixes: ["voz_"], method: "handleButton", acl: "voz" }),
             expect.objectContaining({ types: ["modal"], prefixes: ["voz_modal_"], method: "handleModal", acl: "voz" }),
             expect.objectContaining({ types: ["button"], prefixes: ["conectar_"], method: "handleConectar", acl: "voz" }),
         ]);
@@ -236,10 +236,13 @@ describe("✍️ Decir en /voz (#965)", () => {
             volumen: 0,
         });
         expect(guildSettings.getSettings(G).duende.voz_velocidad).toBe(20);
-        expect(i.reply).toHaveBeenCalledWith({
-            content: "🔊 Reproduciendo con voz **Dalia · velocidad +30%**...",
-            flags: EFIMERO,
-        });
+        expect(i.reply).toHaveBeenCalledWith(
+            expect.objectContaining({
+                content: "🔊 Reproduciendo con voz **Dalia · velocidad +30%**...",
+                flags: EFIMERO,
+                components: expect.any(Array),
+            }),
+        );
     });
 
     test("la velocidad normal (0 %) elegida se respeta frente a la global", async () => {
@@ -248,10 +251,13 @@ describe("✍️ Decir en /voz (#965)", () => {
         const i = interaccion({ customId: "voz_modal_decir", texto: "Normal", velocidades: ["0"], canalVoz: { id: "v-1" } });
         await vozCmd.handleModal({}, i);
         expect(encolar.mock.calls[0][1].voz).toMatchObject({ velocidad: 0 });
-        expect(i.reply).toHaveBeenCalledWith({
-            content: "🔊 Reproduciendo con voz **Álvaro**...",
-            flags: EFIMERO,
-        });
+        expect(i.reply).toHaveBeenCalledWith(
+            expect.objectContaining({
+                content: "🔊 Reproduciendo con voz **Álvaro**...",
+                flags: EFIMERO,
+                components: expect.any(Array),
+            }),
+        );
     });
 
     test("una velocidad manipulada fuera de las del formulario usa la de siempre", async () => {
@@ -268,10 +274,13 @@ describe("✍️ Decir en /voz (#965)", () => {
             tono: 0,
             volumen: 0,
         });
-        expect(i.reply).toHaveBeenCalledWith({
-            content: "🔊 Reproduciendo con voz **Dalia · velocidad +20%**...",
-            flags: EFIMERO,
-        });
+        expect(i.reply).toHaveBeenCalledWith(
+            expect.objectContaining({
+                content: "🔊 Reproduciendo con voz **Dalia · velocidad +20%**...",
+                flags: EFIMERO,
+                components: expect.any(Array),
+            }),
+        );
     });
 
     test("sin elegir voz usa la global del servidor y encola con origen tts", async () => {
@@ -296,10 +305,13 @@ describe("✍️ Decir en /voz (#965)", () => {
             }),
             {},
         );
-        expect(i.reply).toHaveBeenCalledWith({
-            content: "🔊 Reproduciendo con voz **Dalia · velocidad +20% · tono -5%**...",
-            flags: EFIMERO,
-        });
+        expect(i.reply).toHaveBeenCalledWith(
+            expect.objectContaining({
+                content: "🔊 Reproduciendo con voz **Dalia · velocidad +20% · tono -5%**...",
+                flags: EFIMERO,
+                components: expect.any(Array),
+            }),
+        );
         expect(usosVoz()).toMatchObject({ veces: 1, fallos: 0 });
     });
 
@@ -314,10 +326,13 @@ describe("✍️ Decir en /voz (#965)", () => {
         });
         await vozCmd.handleModal({}, i);
         expect(encolar.mock.calls[0][1].voz).toMatchObject({ voz: "es-ES-ElviraNeural" });
-        expect(i.reply).toHaveBeenCalledWith({
-            content: "🔁 Añadido a la cola (posición 2) — voz: **Elvira**",
-            flags: EFIMERO,
-        });
+        expect(i.reply).toHaveBeenCalledWith(
+            expect.objectContaining({
+                content: "🔁 Añadido a la cola (posición 2) — voz: **Elvira**",
+                flags: EFIMERO,
+                components: expect.any(Array),
+            }),
+        );
     });
 
     test("sin estar en un canal de voz avisa en privado y no encola", async () => {

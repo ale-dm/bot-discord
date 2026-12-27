@@ -11,6 +11,7 @@ const { FLAG_V2, SIN_MENCIONES, boton, contenedor, fila, texto } = require("../.
 const { COLOR_AZUL, IDS, PANEL_ANTIGUO } = require("./constantes");
 const { limpio, pantallaAviso, quienDe } = require("./comun");
 const { vozDeFormulario } = require("./formularios");
+const { filaGuardar, prepararLectura } = require("./guardarSonido");
 
 const log = createLogger("Voz");
 const ARCHIVO = "prueba-voz.wav";
@@ -108,7 +109,8 @@ async function confirmar(interaction, token, deps = {}) {
     const content = r.arranca
         ? `🔊 Soltada en el canal con voz **${etiqueta}**.`
         : `🔁 Añadida a la cola (posición ${r.posicion}) — voz: **${etiqueta}**`;
-    respondida = interaction.update({ ...pantallaAviso(content), attachments: [] });
+    const tokenSonido = prepararLectura(interaction.guildId, interaction.user?.id, { texto: p.texto, voz: p.voz }, deps);
+    respondida = interaction.update({ ...pantallaAviso(content, filaGuardar(tokenSonido)), attachments: [] });
     return respondida;
 }
 

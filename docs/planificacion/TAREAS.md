@@ -98,6 +98,8 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-100](#t-100-probar-en-discord-mi-voz-favorita-698) | Probar en Discord ⚙️ Mi voz y la voz favorita (#698) | 🟡 Media |
 | [T-101](#t-101-probar-en-discord-repetir-una-lectura-de-voz-663) | Probar en Discord 🔁 Repetir una lectura de `/voz` (#663) | 🟡 Media |
 | [T-102](#t-102-probar-en-discord--probar-una-frase-en-privado-702) | Probar en Discord 🎧 Probar una frase en privado (#702) | 🟡 Media |
+| [T-103](#t-103-probar-en-discord--frases-guardadas-en-voz-705) | Probar en Discord ⭐ Frases guardadas en `/voz` (#705) | 🟡 Media |
+| [T-104](#t-104-probar-en-discord--guardar-una-lectura-de-voz-como-sonido-706) | Probar en Discord 💾 Guardar una lectura de `/voz` como sonido (#706) | 🟡 Media |
 
 ---
 
@@ -1635,3 +1637,15 @@ actualizar el `.env` de Portainer.
 - [ ] Si el aviso se rechaza al confirmar (sin estar en un canal de voz, en silencio o con horario de silencio, con el bot de guardia en otro canal o con una 💬 Conversación en directo), llega el motivo en privado y, al corregirlo, el mismo botón se puede volver a pulsar y la suelta.
 - [ ] Si falla la generación del audio (por ejemplo, con Edge y Gemini caídos), avisa en privado sin encolar y deja volver a intentarlo. Dos envíos seguidos de la misma persona no generan a la vez y el enfriamiento de 5 s avisa en privado; otra persona no se ve afectada. No quedan ficheros temporales de audio.
 - [ ] Con `voz` deshabilitado o restringido en `/paneladmin`, el botón, el formulario y **▶ Soltar** lo respetan; cada acción suma en el uso de `/voz`.
+
+## T-103 Probar en Discord ⭐ Frases guardadas en `/voz` (#705)
+
+- [ ] En `/voz` → **⭐ Frases** llega en privado una pantalla V2 con tus frases (al principio, ninguna) y **➕ Guardar frase**. Guardar una con nombre y texto la añade a la lista; guardar otra con el mismo nombre (o enviar dos veces seguidas) avisa y no duplica; al llegar a 10, la siguiente avisa de que borres una. **🗑️ Borrar** quita la frase elegida.
+- [ ] Elegir una frase en el menú enseña **▶️ Lanzar** y **🗑️ Borrar**. Lanzarla en un canal de voz suena con tu voz guardada (o la del servidor si no tienes), aplica las reglas de ✍️ Decir (sin canal, en silencio, con horario de silencio, guardia en otro canal o conversación en directo avisa en privado sin encolar) y trae **💾 Guardar como sonido** en la respuesta.
+- [ ] Otra persona abre ⭐ Frases y no ve ni lanza ni borra las tuyas; con un id manipulado en un botón o en el menú avisa de que la frase ya no existe. Con `voz` deshabilitado o restringido en `/paneladmin`, todos los botones y el formulario lo respetan; cada acción suma en el uso de `/voz`.
+
+## T-104 Probar en Discord 💾 Guardar una lectura de `/voz` como sonido (#706)
+
+- [ ] Tras enviar **✍️ Decir** o tras pulsar **▶ Soltar en el canal** en **🎧 Probar**, la respuesta en privado trae **💾 Guardar como sonido**; al pulsarlo pide el nombre (hasta 32 caracteres). Como admin, al enviar el nombre el sonido aparece en `/sonidos` y suena con el texto y la voz de esa lectura; como miembro sin admin, queda en **📥 Propuestas** de `/paneladmin` → 🔊 Sonidos y se aprueba como cualquier otra.
+- [ ] Un nombre repetido, más de 1 MB de audio o las propuestas llenas avisan en privado sin guardar ni proponer, y el mismo botón se puede volver a intentar; si falla la síntesis (Edge y Gemini caídos), avisa y deja reintentar. Dos envíos seguidos no guardan dos sonidos.
+- [ ] El botón solo funciona para quien lanzó la lectura; otra persona, un token manipulado, pasados 10 minutos o tras reiniciar el contenedor avisa de que la lectura ya no está disponible. No quedan ficheros temporales de audio. Con `voz` deshabilitado o restringido en `/paneladmin`, el botón y el formulario lo respetan; cada acción suma en el uso de `/voz`.

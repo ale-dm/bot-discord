@@ -261,6 +261,7 @@ class ReproductorFalso extends EventEmitter {
 module.exports = {
     sonando,
 
+    NOMBRE_MAX,
     validarNombre,
     validarArchivo,
     descargar,

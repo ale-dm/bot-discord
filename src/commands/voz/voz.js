@@ -21,7 +21,7 @@ const responderAntiguo = (interaction) => interaction.reply({ content: PANEL_ANT
 
 module.exports = {
     componentHandlers: [
-        { types: ["button"], prefixes: [PREFIJO_BOTON], method: "handleButton", acl: "voz" },
+        { types: ["button", "stringSelect"], prefixes: [PREFIJO_BOTON], method: "handleButton", acl: "voz" },
         { types: ["modal"], prefixes: [PREFIJO_MODAL], method: "handleModal", acl: "voz" },
         { types: ["button"], prefixes: ["conectar_"], method: "handleConectar", acl: "voz" },
     ],
@@ -60,6 +60,21 @@ module.exports = {
         if (id === IDS.escuchar) return registrarUso(interaction, () => acciones.abrirEscuchar(interaction));
         if (id === IDS.escucharOtro) return registrarUso(interaction, () => acciones.abrirEscucharOtro(interaction));
         if (id === IDS.conversacion) return registrarUso(interaction, () => acciones.abrirConversacion(interaction));
+        if (id === IDS.frases) return registrarUso(interaction, () => acciones.abrirFrases(interaction));
+        if (id === IDS.frasesMenu) return registrarUso(interaction, () => acciones.elegirFrase(interaction));
+        if (id === IDS.frasesGuardar) return registrarUso(interaction, () => acciones.abrirGuardarFrase(interaction));
+        if (id.startsWith(IDS.frasesLanzar)) {
+            const fraseId = id.slice(IDS.frasesLanzar.length);
+            return registrarUso(interaction, () => acciones.lanzarFrase(interaction, fraseId));
+        }
+        if (id.startsWith(IDS.frasesBorrar)) {
+            const fraseId = id.slice(IDS.frasesBorrar.length);
+            return registrarUso(interaction, () => acciones.borrarFrase(interaction, fraseId));
+        }
+        if (id.startsWith(IDS.sonidoGuardar)) {
+            const tokenSonido = id.slice(IDS.sonidoGuardar.length);
+            return registrarUso(interaction, () => acciones.abrirGuardarSonido(interaction, tokenSonido));
+        }
         if (id.startsWith(IDS.saltar)) {
             const lecturaId = id.slice(IDS.saltar.length);
             return registrarUso(interaction, () => acciones.saltarLectura(interaction, lecturaId));
@@ -76,6 +91,11 @@ module.exports = {
         if (id === IDS.modalGuardia) return registrarUso(interaction, () => acciones.enviarGuardia(interaction));
         if (id === IDS.modalEscuchar) return registrarUso(interaction, () => acciones.enviarEscuchar(interaction));
         if (id === IDS.modalConversacion) return registrarUso(interaction, () => acciones.enviarConversacion(interaction));
+        if (id === IDS.modalFrases) return registrarUso(interaction, () => acciones.enviarFrase(interaction));
+        if (id.startsWith(IDS.modalSonido)) {
+            const tokenSonido = id.slice(IDS.modalSonido.length);
+            return registrarUso(interaction, () => acciones.enviarGuardarSonido(interaction, tokenSonido));
+        }
         return responderAntiguo(interaction);
     },
 
