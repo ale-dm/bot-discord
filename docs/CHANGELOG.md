@@ -2,6 +2,31 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-27 (⭐ frases guardadas y 💾 guardar una lectura como sonido en /voz, #705, #706)
+
+- **⭐ Frases en `/voz`**: nuevo botón en el panel que abre en privado tus frases guardadas, con **➕ Guardar frase**,
+  **▶️ Lanzar** y **🗑️ Borrar**. Cada persona tiene hasta 10 frases con nombre por servidor en la tabla `voz_frases`
+  (migración `117_voz_frases`); el nombre no se repite sin distinguir mayúsculas y guardar dos veces seguidas no crea
+  otra fila. Lanzar aplica las reglas de ✍️ Decir (canal, silencio, guardia y conversación) con la voz guardada de la
+  persona o la del servidor. Nadie ve, lanza ni borra las frases de otra persona, y un id manipulado avisa sin tocar
+  nada.
+- **💾 Guardar como sonido**: la confirmación de ✍️ Decir y la de **▶ Soltar** de 🎧 Probar traen el botón, que pide el
+  nombre en un formulario. Un admin lo guarda directamente en `/sonidos` (`sonidos.insertar`); el resto lo propone por
+  la vía de #637 (`propuestas.proponerDatos`), con sus mismos topes de nombre, tamaño de 1 MB y propuestas pendientes.
+  La lectura pendiente vive en memoria 10 minutos con la clave en el `customId`, solo para quien la lanzó; caducada,
+  tras reiniciar o con un valor manipulado avisa en privado. Si falla la síntesis no guarda nada y deja reintentar; no
+  se escriben ficheros temporales.
+- **Permiso y uso**: ⭐ Frases, sus formularios y 💾 Guardar como sonido usan el permiso de comando `voz` y cada acción
+  suma en el uso de los comandos. El panel coloca ⭐ Frases en la fila de 🛡️ Guardia y ⚙️ Mi voz.
+- **📚 Documentación y pruebas manuales**: `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md`, `docs/DEPLOY.md`
+  (migración 117), `/ayuda`, `docs/planificacion/TAREAS.md` (T-103 y T-104) y el mapa de la skill `voz-sonidos`. Tests:
+  `tests/vozFrases.test.js` (guardar, duplicado y doble envío, tope de 10, validaciones, privacidad, menú, borrar,
+  lanzar con voz guardada o del servidor y reglas de Decir, ids manipulados, permiso y uso), `tests/vozGuardarSonido.test.js`
+  (dueño, caducidad y reinicio, admin guarda, propuesta con #637, nombre y tamaño, síntesis fallida, propuestas llenas,
+  nombre repetido, botón tras ✍️ Decir y tras ▶ Soltar, permiso y uso), `tests/vozComando.test.js`,
+  `tests/vozPanel.test.js` y `tests/vozProbar.test.js`. Migración `117_voz_frases`.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde: 357 suites y 4440 tests.
+
 ## 2026-12-27 (🎧 probar una frase en privado en /voz, #702)
 
 - **🎧 Probar en `/voz`**: nuevo botón junto a ✍️ Decir que abre el mismo formulario (texto hasta 500, voz guardada

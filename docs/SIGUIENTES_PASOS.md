@@ -38,7 +38,11 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   de quien pulsa y sin duplicarla si ya está en la cola o sonando. Sigue #702: **🎧 Probar** abre el mismo formulario que
   ✍️ Decir y manda el audio en privado con **▶ Soltar en el canal** para escucharlo antes sin sonar ni encolar; la prueba
   caduca a los 10 minutos, es solo para su autor, no cuenta para 🔁 Repetir hasta soltarla y al confirmar aplica las
-  reglas de una lectura nueva.
+  reglas de una lectura nueva. Sigue #705: **⭐ Frases** abre en privado hasta 10 frases con nombre por persona y
+  servidor (`voz_frases`, migración 117) para guardar, lanzar y borrar solo las propias, con las reglas de ✍️ Decir y
+  la voz guardada o la del servidor. Sigue #706: tras ✍️ Decir o ▶ Soltar, **💾 Guardar como sonido** guarda esa
+  lectura en `/sonidos` (un admin directamente; el resto la propone con las reglas de #637), solo para su dueño y
+  con el pendiente en memoria 10 minutos.
 - `/perfil` ha recibido un bloque de mejoras desde la v2.0.0: tu puesto al final de los rankings (#693), horas en voz
   del mes y su ranking (#686, #695), resumen mensual de actividad por DM (#697, con los arreglos #907 y #909), navegar
   y buscar logros (#665, #688), rareza de cada logro (#689), estimación de días para subir de nivel (#687), comparar dos
@@ -50,7 +54,7 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   Producción corre `main` y se despliega con «Pull and redeploy» en Portainer (o construyendo la imagen y recreando el
   contenedor con el fichero del stack).
 - Migraciones: la última en `main` es `114_devoluciones_negro` y en `developer` la `116_voz_favorita` (la v2.1.0 trajo la
-  `110_xp_voz_diaria`, la `111_resumen_mensual` y la `112_perfil_vitrina`); la siguiente libre es la `117`; se mira
+  `110_xp_voz_diaria`, la `111_resumen_mensual` y la `112_perfil_vitrina`); la siguiente libre es la `118`; se mira
   siempre en `src/core/migrations`.
 - **Agentes**: Claude orquesta desde T3 Code y DeepSeek (`programador`) hace las tareas; se empieza con `/tarea <issue>`. Ver [AGENTS.md](../AGENTS.md).
 - `npm run check` (ESLint con límites de tamaño, Prettier y Jest): 4.392 tests. Con la máquina cargada fallan a veces
@@ -103,7 +107,7 @@ Duende).
 | `src/panelSonidos/` | Panel de `/sonidos` en Components V2: `panel.js`, `v2.js`, `enrutador.js`, `myinstants.js`, `opciones/` (menú, Mi entrada, Favoritos, Escuchar, YouTube, Decir, Proponer) y `antiguos.js` para los botones clásicos |
 | `src/app/panelesSonidosAntiguos.js` | Retiro temporal al arrancar de los paneles clásicos registrados en `sonido_paneles` |
 | `src/systems/sonidos.js`, `src/systems/presencia.js` | Guardar y reproducir sonidos; la presencia de `/voz` (15, 30, 60, 120 o 240 min) |
-| `src/paneles/voz/`, `src/systems/vozPanel.js` | Panel `/voz` en Components V2: `panel.js` (estado y botones), `publicar.js`, `conexion.js` (🔌 Entrar, 📍 Elegir, +30/+2 h y Salir), `escuchar.js` (👂 Escuchar y 👂 Escuchar a…), `conversacion.js` (💬 Conversación y 📞 Colgar), `repintado.js` (repintado por presencia y al arrancar), `formularios.js` (✍️ Decir), `cola.js` (📋 Cola y ⏭️ Saltar) y `acciones.js`; el registro de un panel por canal (tabla `panel_voz`) vive en `systems/vozPanel.js` |
+| `src/paneles/voz/`, `src/systems/vozPanel.js` | Panel `/voz` en Components V2: `panel.js` (estado y botones), `publicar.js`, `conexion.js` (🔌 Entrar, 📍 Elegir, +30/+2 h y Salir), `escuchar.js` (👂 Escuchar y 👂 Escuchar a…), `conversacion.js` (💬 Conversación y 📞 Colgar), `repintado.js` (repintado por presencia y al arrancar), `formularios.js` (✍️ Decir), `cola.js` (📋 Cola y ⏭️ Saltar), `probar.js` (🎧 Probar), `frases.js` (⭐ Frases, tabla `voz_frases`), `guardarSonido.js` (💾 Guardar como sonido), `miVoz.js` (⚙️ Mi voz) y `acciones.js`; el registro de un panel por canal (tabla `panel_voz`) vive en `systems/vozPanel.js` |
 | `src/systems/tts.js` | Cola de lecturas de `/voz` y 🗣️ Decir (#963), mezclada con los sonidos; id, autor, texto, estado y origen por lectura |
 | `src/systems/ocupacion.js` | Quién ocupa el audio de un servidor: la presencia de `/voz` es la dueña y los demás reutilizan su conexión |
 | `src/commands/voz/sonidos.js`, `src/commands/voz/voz.js` | `/sonidos` (publica el panel V2) y `/voz` (panel de voz, incluye los botones `conectar_*` antiguos). `src/systems/escucharVoz.js` tiene el bucle de 👂 Escuchar |

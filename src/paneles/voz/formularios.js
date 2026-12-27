@@ -7,6 +7,7 @@ const tts = require("../../systems/tts");
 const { createLogger } = require("../../core/logger");
 const { IDS } = require("./constantes");
 const { quienDe } = require("./comun");
+const { filaGuardar, prepararLectura } = require("./guardarSonido");
 
 const log = createLogger("Voz");
 const CAMPO_VOZ = "voz";
@@ -116,6 +117,14 @@ function vozDeFormulario(interaction, deps = {}) {
     return { ...global, voz: elegida || guardada || global.voz, velocidad: velocidad ?? global.velocidad };
 }
 
+/** La voz «de siempre» sin formulario: la guardada de la persona o, si no, la del servidor. */
+function vozDeSiempre(guildId, userId, deps = {}) {
+    const aj = deps.vozAjustes || vozAjustes;
+    const global = aj.vozGlobal(guildId);
+    const guardada = (deps.vozFavorita || vozFavorita).guardada(guildId, userId);
+    return { ...global, voz: guardada || global.voz };
+}
+
 /** Encola la lectura con la voz y velocidad elegidas o las globales, avisando en privado del resultado o de un fallo. */
 async function decir(interaction, deps = {}) {
     const guildId = interaction.guildId;
@@ -149,7 +158,11 @@ async function decir(interaction, deps = {}) {
     const content = r.arranca
         ? `🔊 Reproduciendo con voz **${etiqueta}**...`
         : `🔁 Añadido a la cola (posición ${r.posicion}) — voz: **${etiqueta}**`;
-    respondida = interaction.reply({ content, flags: MessageFlags.Ephemeral });
+    const leido = String(texto)
+        .trim()
+        .slice(0, sistema.MAX_TEXTO || tts.MAX_TEXTO);
+    const token = prepararLectura(guildId, interaction.user?.id, { texto: leido, voz }, deps);
+    respondida = interaction.reply({ content, flags: MessageFlags.Ephemeral, components: [filaGuardar(token)] });
     await respondida;
 }
 
@@ -158,6 +171,7 @@ module.exports = {
     modalProbar,
     decir,
     vozDeFormulario,
+    vozDeSiempre,
     opcionesVoz,
     VOZ_DEFECTO,
     VELOCIDADES_DECIR,

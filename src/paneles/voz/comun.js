@@ -13,6 +13,6 @@ function pantallaPrivada(...hijos) {
 }
 
 /** Aviso de una línea en un contenedor V2 (para actualizar una vista previa sin cambiar a texto plano). */
-const pantallaAviso = (linea) => pantallaPrivada(texto(linea));
+const pantallaAviso = (linea, ...hijos) => pantallaPrivada(texto(linea), ...hijos);
 
 module.exports = { quienDe, limpio, pantallaPrivada, pantallaAviso };

@@ -494,6 +494,12 @@ quita `/tts` y se registra `/voz` en Discord (como siempre al cambiar comandos).
 La tabla `voz_favorita` se crea sola; guarda una voz de Edge por persona y servidor, elegida en `/voz` → ⚙️ Mi voz. No
 hay comandos ni variables nuevas.
 
+### Frases guardadas de /voz (migración 117, 2026-12-27)
+
+La tabla `voz_frases` con su índice se crea sola; guarda hasta 10 frases con nombre por persona y servidor, elegidas en
+`/voz` → ⭐ Frases. **💾 Guardar como sonido** no añade tablas: usa las de sonidos y propuestas que ya existen. No hay
+comandos ni variables nuevas.
+
 ### Límite de memoria de 1 GB sin swap (2026-12-24)
 
 El servicio del bot en `deploy/portainer-stack.yml` lleva `mem_limit: 1g` y `memswap_limit: 1g` (lo mismo en
