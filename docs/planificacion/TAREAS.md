@@ -108,6 +108,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-111](#t-111-probar-en-discord-elegir-personalidad-al-empezar-la-conversación-de-voz-716) | Probar en Discord elegir personalidad al empezar la conversación de `/voz` (#716) | 🟡 Media |
 | [T-112](#t-112-probar-en-discord-el-aviso-antes-del-tope-de-duración-de-la-conversación-de-voz-717) | Probar en Discord el aviso antes del tope de duración de la conversación de `/voz` (#717) | 🟡 Media |
 | [T-113](#t-113-probar-en-discord-el-perfil-privado-992) | Probar en Discord el perfil privado (#992) | 🟡 Media |
+| [T-114](#t-114-probar-en-discord-el-menú-contextual-ver-perfil-990) | Probar en Discord el menú contextual «Ver perfil» (#990) | 🟡 Media |
 
 ---
 
@@ -1728,3 +1729,10 @@ actualizar el `.env` de Portainer.
 - [ ] Los botones de un mensaje público antiguo de `/perfil`, `/nivel` o `/logros` siguen respondiendo en público o en su mensaje como antes.
 - [ ] Si desde el perfil privado se lanza un reto (🎲 Juegos → ⚔️ Retos), el panel sigue en privado, pero el mensaje del reto sí se publica en el canal porque lo tiene que ver el rival.
 - [ ] Fuera del perfil, los paneles efímeros de siempre no cambian: `/duende` → 💬 Hablar responde en el canal y `/plex` → 🎬 Sesión de cine publica la sesión en el canal. Los avisos personales del casino (por ejemplo una tragaperras sin saldo) siguen saliendo solo para quien juega cuando se abre desde un perfil privado.
+
+## T-114 Probar en Discord el menú contextual «Ver perfil» (#990)
+
+- [ ] Después de volver a registrar los comandos en Discord (`npm run commands` o al arrancar el contenedor), clic derecho (o mantener pulsado en el móvil) en una persona → Apps → **Ver perfil**: el perfil sale solo para quien lo pide, con las mismas pestañas y botones que `/perfil privado:sí`, y usarlo dos veces seguidas funciona las dos veces.
+- [ ] Sobre un bot: responde en privado que los bots no tienen perfil. Sobre ti: abre tu propio perfil con tus botones (presentación, avisos). Sobre alguien sin datos o que ya no está en el servidor: abre su perfil sin errores.
+- [ ] Si esa persona oculta su economía o sus logros de Plex, no se ven al abrir su perfil desde el menú (ni al entrar en 🏅 Logros).
+- [ ] Con `/perfil` desactivado o restringido por canal o rol en `/paneladmin`, o con el modo mantenimiento activo sin ser admin, el menú avisa en privado de que no se puede; un admin en mantenimiento sí puede abrirlo.
