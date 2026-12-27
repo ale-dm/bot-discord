@@ -24,11 +24,11 @@
     "release:aplicar": "node scripts/release.js aplicar",
     "release:notas": "node scripts/release.js notas",
     "release:verificar": "node scripts/release.js verificar",
-    "lint": "eslint .",
-    "lint:fix": "eslint . --fix",
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
-    "check": "eslint . && prettier --check . && jest"
+    "lint": "bun lint --no-script",
+    "lint:fix": "bun lint --no-script --fix",
+    "format": "bun fmt --no-script",
+    "format:check": "bun fmt --no-script --check",
+    "check": "bun lint --no-script && bun fmt --no-script --check && jest"
   },
   "author": "",
   "license": "ISC",
@@ -50,6 +50,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
+    "bun": "1.5.0",
     "eslint": "^9.39.5",
     "gifenc": "^1.0.3",
     "globals": "^17.13.0",

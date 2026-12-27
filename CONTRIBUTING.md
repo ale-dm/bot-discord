@@ -111,8 +111,9 @@ git push
 
 ## CI
 
-Cada PR contra `main` o `developer` corre `npm run check` (`.github/workflows/test.yml`): ESLint, `prettier --check` y
-`jest`. Un PR con el check `test` en rojo no se mergea: la protección de ramas lo impide.
+Cada PR contra `main` o `developer` corre `npm run check` (`.github/workflows/test.yml`): lint y formato con Bun
+(`bun lint` / `bun fmt`, que leen `eslint.config.js` y `.prettierrc.json`) y `jest`. Un PR con el check `test` en rojo
+no se mergea: la protección de ramas lo impide.
 
 ## Configuración de GitHub (ajustes del repo, no código)
 

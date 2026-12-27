@@ -1707,7 +1707,8 @@ registradas en la tabla `schema_migrations`). Los usuarios se dan de alta solos 
 crearles cuenta, historial, inventario o partidas.
 
 **Tests**: `npm test` (Jest) usa una BD en memoria y carpetas temporales; nunca toca los datos reales.
-`npm run check` pasa además ESLint y Prettier.
+`npm run check` pasa además el lint y el formato con Bun (`bun lint` / `bun fmt`, que leen `eslint.config.js` y
+`.prettierrc.json`).
 
 **Comprobar Plex contra el Tautulli de verdad**: `npm run plex:check` (`scripts/plex-check.js`, solo lee y no toca
 la BD). Coge la URL y la clave de Tautulli de la BD (`--bd ruta`, por defecto `data/banco.db`; con varios servidores,

@@ -2,6 +2,22 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-27 (🧹 lint y formato con Bun, #1027)
+
+- **`npm run lint`, `lint:fix`, `format`, `format:check` y `check` usan Bun** (`bun lint --no-script` / `bun fmt --no-script`):
+  leen `eslint.config.js` y `.prettierrc.json` sin cambiar reglas ni formato. `npm run check` encadena esos dos pasos
+  con Jest, que sigue en Node; el bot sigue en Node y la imagen de producción no instala Bun (`devDependencies`).
+- **`bun` fijado a `1.5.0`** en `devDependencies`: la CI y cualquier `npm ci` usan la misma versión, sin instalaciones
+  globales. Con `bun lint --doctor`, las 70 reglas corren de forma nativa y ninguna necesita JavaScript.
+- **`eslint` y `prettier` se quedan de momento** instalados por si hay que volver atrás; su retirada a partir del
+  2027-01-10 queda apuntada como deuda técnica (DT-30). `@eslint/js` y `globals` se quedan porque los carga
+  `eslint.config.js`.
+- **Comprobado a mano**: un fichero con `var`, `==` y `require("discord.js")` desde `src/systems/` hace fallar
+  `npm run lint` con los mismos 3 errores que ESLint, y uno mal formateado hace fallar `npm run format:check`;
+  `npm run format` deja los 1.240 ficheros sin cambios. `CONTRIBUTING.md`, `AGENTS.md`, `README.md`, las skills y
+  `SIGUIENTES_PASOS.md` al día.
+- Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (381 suites, 4776 tests).
+
 ## 2026-12-27 (⚔️ retos y «Lo mío» con el panel ordenado, #1012)
 
 - **Pestaña ⚔️ Retos y mensaje público de cada reto en V2 sin imagen**: la pestaña lleva tu efectivo y banco, los grupos
