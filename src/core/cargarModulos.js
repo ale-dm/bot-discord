@@ -2,7 +2,7 @@ const fs = require("fs");
 const path = require("path");
 // 📦 Carga de los módulos del bot: busca los ficheros .js de una carpeta (comandos, componentes, migraciones).
 
-// src/commands solo contiene slash commands (un fichero por comando, en subcarpetas por tema).
+// src/commands contiene los slash commands y los menús contextuales (un fichero por comando, en subcarpetas por tema).
 function getAllJsFiles(dir) {
     let results = [];
     fs.readdirSync(dir).forEach((file) => {

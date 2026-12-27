@@ -1,6 +1,20 @@
 // Respuestas efímeras (solo las ve quien las pidió). Acepta un texto o un payload (content, embeds, components...).
 const { MessageFlags } = require("discord.js");
 const perfilPrivado = require("../systems/perfilPrivado");
+const { createLogger } = require("../core/logger");
+
+const log = createLogger("Respuestas");
+
+/** Responde sin romper si la interacción ya caducó o ya se respondió; lo registra en debug. */
+async function replySafe(interaction, payload) {
+    try {
+        if (typeof interaction.isRepliable === "function" && !interaction.isRepliable()) return;
+        if (interaction.deferred || interaction.replied) await interaction.followUp(payload);
+        else await interaction.reply(payload);
+    } catch (e) {
+        log.debug(`No se pudo responder a la interacción ${interaction.id}: ${e.message}`);
+    }
+}
 
 function efimero(payload) {
     const datos = typeof payload === "string" ? { content: payload } : payload;
@@ -101,4 +115,4 @@ function protegerPerfilPrivado(interaction) {
     return interaction;
 }
 
-module.exports = { efimero, publico, conEfimero, protegerPerfilPrivado };
+module.exports = { efimero, publico, conEfimero, protegerPerfilPrivado, replySafe };

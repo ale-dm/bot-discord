@@ -13,6 +13,7 @@ const vitrinaSistema = require("../../systems/logros/vitrina");
 const economia = require("../../paneles/economia");
 const colorNombre = require("../../paneles/perfil/color");
 const perfilPrivado = require("../../systems/perfilPrivado");
+const { crearMenuVerPerfil } = require("../../perfil/menuVerPerfil");
 
 async function nombreDe(interaction, userId) {
     if (userId === interaction.user.id) return interaction.user.username;
@@ -168,6 +169,8 @@ async function abrirPerfil(interaction, { targetId = null, conId = null, seccion
 }
 
 module.exports = {
+    // Menú contextual «Ver perfil» (#990): clic derecho o mantener pulsado en una persona.
+    contextMenus: [crearMenuVerPerfil(abrirPerfil)],
     abrirPerfil,
     componentHandlers: [
         { types: ["button"], prefixes: ["perfil_", "nivel_", "logros_"], method: "handleButton", acl: "perfil" },

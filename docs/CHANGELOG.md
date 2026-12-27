@@ -2,6 +2,22 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-27 (👤 menú contextual «Ver perfil», #990)
+
+- **Clic derecho en una persona** (o mantener pulsado en el móvil) → Apps → **Ver perfil**: abre su perfil en privado,
+  solo para quien lo pide, con las mismas pestañas y botones que `/perfil privado:sí` y respetando la economía y los
+  logros de Plex que esa persona haya ocultado (`src/perfil/menuVerPerfil.js`, `src/discord/menusContextuales.js`).
+  Sobre un bot avisa en privado de que los bots no tienen perfil; sobre uno mismo abre tu propio perfil con tus
+  acciones; si la persona ya no está en el servidor o no tiene datos, abre su perfil igualmente.
+- **Mismos permisos que `/perfil`**: el menú contextual comparte su ACL (canal, roles y comando desactivado) y el modo
+  mantenimiento; se registra como comando de usuario en `src/discord/registerCommands.js`, así que hay que volver a
+  registrar los comandos en Discord. El panel admin lo cuenta con los comandos cargados y el uso se apunta en `/perfil`.
+- **📚 Documentación y pruebas**: `/ayuda`, `docs/FUNCIONALIDADES.md`, `docs/planificacion/TAREAS.md` (T-114 nueva),
+  `docs/DEPLOY.md` y `docs/SIGUIENTES_PASOS.md`. Tests nuevos en `tests/perfilMenuContextual.test.js` (registro, perfil
+  ajeno en privado con sus pestañas, economía y Plex ocultos, bot, uno mismo, alguien que ya no está, dos veces
+  seguidas y ACL/mantenimiento). Sin migraciones.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (4579 tests).
+
 ## 2026-12-27 (👤 `/perfil` en privado con `privado:sí`, #992)
 
 - **Nueva opción `privado`**: `/perfil privado:sí` responde solo a quien lo pide (también con `usuario:` y `con:`); sin

@@ -504,7 +504,11 @@ pide (no se publica en el canal) y todo lo que se abre desde ahí (pestañas, ec
 comparar, color, vitrina, presentación...) también queda en privado, aunque se reinicie el bot; sin la opción, todo
 sigue en público igual que antes. Lo que es público por naturaleza (retos y revanchas, sesiones de cine, hablar al
 Duende, mesas de póker o bingo, publicar un panel compartido) sigue saliendo al canal, y los demás paneles efímeros
-(como `/duende` o `/plex`) no cambian. La preferencia no se recuerda: se elige cada vez. Con **`con:@otra`** (o desde
+(como `/duende` o `/plex`) no cambian. La preferencia no se recuerda: se elige cada vez. También se abre con **clic
+derecho (o mantener pulsado en el móvil) en una persona → Apps → Ver perfil** (#990): abre su perfil en privado con las
+mismas pestañas, respetando la economía y los logros de Plex que esa persona haya ocultado, y le valen las mismas
+restricciones que a `/perfil` (ACL, canales, roles, comando desactivado y modo mantenimiento). Sobre un bot responde en
+privado que los bots no tienen perfil. Con **`con:@otra`** (o desde
 el botón **⚖️ Comparar con otra persona** de 👤 Perfil) enseña los dos perfiles lado a lado, con el nombre visible de
 cada miembro en su columna:
 nivel, XP, puesto, voz (total y del mes, con «desde el DD/MM» si el registro del mes es parcial), logros, racha, economía
@@ -1659,6 +1663,7 @@ contenedor: `docker exec -it duende-bot npm run plex:check`.
 | `/paneladmin` 🔒 | [Administración](#12-administración) |
 | `/pase` | [Economía](#7-economía-banco-tienda-e-inventario) |
 | `/perfil` | [Perfil](#6-perfil) |
+| Menú contextual «Ver perfil» | [Perfil](#6-perfil) |
 | `/ping` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/plex` | [Plex y Seerr](#11-plex-y-seerr) |
 | `/presentacion` | [Utilidades](#14-utilidades-y-comandos-varios) |

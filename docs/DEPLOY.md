@@ -505,6 +505,11 @@ comandos ni variables nuevas.
 La tabla `voz_diccionario` con sus índices se crea sola; guarda los pares «se escribe → se pronuncia» por servidor,
 editados en `/paneladmin` → Config Global → 🤖 Duende → 🗣️ Pronunciación. No hay comandos ni variables nuevas.
 
+### Menú contextual «Ver perfil» (sin migración, 2026-12-27)
+
+El menú contextual «Ver perfil» (#990) se registra como un comando más: hay que **volver a registrar los comandos** en
+Discord (`npm run commands` o el arranque del contenedor). No hay tablas ni variables nuevas.
+
 ### Límite de memoria de 1 GB sin swap (2026-12-24)
 
 El servicio del bot en `deploy/portainer-stack.yml` lleva `mem_limit: 1g` y `memswap_limit: 1g` (lo mismo en
