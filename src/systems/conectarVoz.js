@@ -4,6 +4,7 @@ const { getVoiceConnection } = require("@discordjs/voice");
 const presencia = require("./presencia");
 const ventajas = require("./ventajas");
 const ocupacion = require("./ocupacion");
+const conversacionVoz = require("./conversacionVoz");
 const mantenimiento = require("./mantenimiento");
 const guildSettings = require("./guildSettings");
 
@@ -44,10 +45,11 @@ function revisarEntrada(canal, { guildId, userId, minutos = presencia.MINUTOS, p
 }
 
 /** Entra al canal con la duración y el aviso de salida indicados, igual que desde /voz. */
-function entrar(canal, { minutos = presencia.MINUTOS, alAvisar = null, deps = null } = {}) {
+function entrar(canal, { minutos = presencia.MINUTOS, alAvisar = null, deps = null, permitirConversacionPropia = false } = {}) {
     const opciones = { minutos };
     if (alAvisar) opciones.alAvisar = alAvisar;
     if (deps) opciones.deps = deps;
+    if (permitirConversacionPropia) opciones.permitirConversacionPropia = true;
     return presencia.conectar(canal, opciones);
 }
 
@@ -64,10 +66,14 @@ function bloqueo(interaction, deps = {}) {
  * Si no hay presencia de /voz, cierra la conexión temporal (p. ej. 💬 Conversación) si existe.
  * @returns {{ ok: boolean, canal?: string, aviso?: string, guardia?: boolean }}
  */
-function salir(guildId, { presencia: pres = presencia, ocupacion: oc = ocupacion, getConnection = getVoiceConnection } = {}) {
+function salir(
+    guildId,
+    { presencia: pres = presencia, ocupacion: oc = ocupacion, getConnection = getVoiceConnection, permitirConversacionPropia = false } = {},
+) {
     const p = pres.actual(guildId);
     if (p?.guardia) return { ok: false, aviso: pres.avisoGuardia(p), guardia: true };
-    if (oc.ocupado(guildId, "conversacion"))
+    const enConversacion = oc.ocupado(guildId, "conversacion");
+    if (enConversacion && !(permitirConversacionPropia && conversacionVoz.esGratis(guildId)))
         return {
             ok: false,
             aviso: "Ahora mismo hay una conversación de voz en marcha. Púlsame 📞 Colgar en /voz para terminarla.",

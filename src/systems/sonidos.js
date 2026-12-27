@@ -4,10 +4,11 @@
 const fs = require("fs");
 const path = require("path");
 const { EventEmitter } = require("events");
-const { AudioPlayerStatus } = require("@discordjs/voice");
+const { AudioPlayerStatus, getVoiceConnection } = require("@discordjs/voice");
 const db = require("../core/db");
 const { createLogger } = require("../core/logger");
 const guildSettings = require("./guildSettings");
+const conversacionVoz = require("./conversacionVoz");
 const ajustes = require("./sonidos/ajustes");
 const { MAX_BYTES, descargar } = require("./sonidos/descarga");
 const { carpetaRaiz } = require("./sonidos/carpeta");
@@ -218,7 +219,15 @@ async function reproducirArchivo(guildId, canal, { sonidoId, ruta, volumen = 1 }
     const silencio = silencioAhora(silencioDe(id, deps), deps.ahora);
     if (silencio.silencio) return { ok: false, motivo: avisoSilencio(silencio) };
     if (deps.soloSiLibre && sonando(id)) return { ok: false, motivo: "Ya está sonando otro sonido en el servidor. Espera a que acabe." };
-    const presente = deps.presencia !== undefined ? deps.presencia : presencia.actual(id);
+    let presente = deps.presencia !== undefined ? deps.presencia : presencia.actual(id);
+    // La conversación gratis por turnos puede poner sonidos con su propia conexión (como antes 👂 Escuchar).
+    if (!presente && deps.conversacionPropia && canal && conversacionVoz.esGratis(id)) {
+        const info = conversacionVoz.obtener(id);
+        const conexion = (deps.getConnection || getVoiceConnection)(id);
+        if (conexion && info?.canalId && String(info.canalId) === String(canal.id)) {
+            presente = { conexion, canalId: info.canalId };
+        }
+    }
     const motivo = motivoNoSePuede(id, canal, presente, deps);
     if (motivo) return { ok: false, motivo };
     // El efecto es solo para lo que lanza la propia persona; los sonidos automáticos no lo aplican ni lo gastan.

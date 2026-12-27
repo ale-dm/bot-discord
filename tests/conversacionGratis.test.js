@@ -15,6 +15,7 @@ jest.mock("../src/services/duende/liveVoz", () => ({
     empezarConversacion: jest.fn().mockResolvedValue({ ok: true, voiceChannel: { name: "Sala" } }),
 }));
 
+const voice = require("@discordjs/voice");
 const db = require("../src/core/db");
 const stt = require("../src/services/stt");
 const { hablar } = require("../src/services/duende/chat/hablar");
@@ -22,6 +23,8 @@ const { detenerVoz } = require("../src/services/duende/voz");
 const liveVoz = require("../src/services/duende/liveVoz");
 const presencia = require("../src/systems/presencia");
 const ocupacion = require("../src/systems/ocupacion");
+const conectarVoz = require("../src/systems/conectarVoz");
+const ttsRevision = require("../src/systems/ttsRevision");
 const guildSettings = require("../src/systems/guildSettings");
 const conversacionVoz = require("../src/systems/conversacionVoz");
 const escucharVoz = require("../src/systems/escucharVoz");
@@ -107,6 +110,7 @@ const boton = (guildId = G) =>
         .find((b) => b.custom_id === "voz_conversacion");
 
 beforeEach(() => {
+    voice.getVoiceConnection.mockReset().mockReturnValue(null);
     stt.listenAndTranscribe.mockReset().mockResolvedValue(undefined);
     hablar.mockReset().mockResolvedValue(undefined);
     detenerVoz.mockReset();
@@ -267,7 +271,7 @@ describe("colgar y cortes de tiempo", () => {
         jest.useFakeTimers();
         stt.listenAndTranscribe.mockImplementation((...args) => {
             const opciones = args[5];
-            setTimeout(() => opciones.alAbandonar?.(), opciones.timeoutMs);
+            setTimeout(() => opciones.alAbandonar?.("tiempo"), opciones.timeoutMs);
             return Promise.resolve();
         });
         const onTerminada = jest.fn();
@@ -301,19 +305,68 @@ describe("colgar y cortes de tiempo", () => {
 });
 
 describe("fallos del reconocimiento, del chat y de la voz", () => {
-    test("sin modelo de Vosk (transcripción vacía) avisa en el canal y libera la conversación", async () => {
-        stt.listenAndTranscribe.mockImplementation((...args) => args[4](null, { guild: { id: G }, user: { id: "ana" } }));
+    test("una transcripción vacía (sin modelo de Vosk, tos o ruido) avisa la primera vez y vuelve a escuchar sin renovar los 5 min", async () => {
+        jest.useFakeTimers();
         const canal = { id: "texto-1", isTextBased: () => true, send: jest.fn(async () => {}) };
-        const i = interaccion({ textoCanal: canal });
-        await empezar(i);
-        await asentar();
+        await empezar(interaccion({ textoCanal: canal }));
+        expect(turnos()).toHaveLength(1);
+        const primero = turnos()[0][5].timeoutMs;
+        expect(primero).toBeGreaterThan(290000);
+        expect(escucharVoz.estaEscuchando(G)).toBe(true);
+
+        jest.advanceTimersByTime(60 * 1000);
+        await ultimoCallback()(null, { guild: { id: G }, user: { id: "ana" } });
+        expect(canal.send).toHaveBeenCalledTimes(1);
         expect(canal.send).toHaveBeenCalledWith(
             "No pude entender el audio. Habla 2-4s más cerca del micro y deja 1-2s de silencio al final.",
         );
         expect(hablar).not.toHaveBeenCalled();
+        expect(turnos()).toHaveLength(2);
+        expect(escucharVoz.estaEscuchando(G)).toBe(true);
+        expect(conversacionVoz.obtener(G)).not.toBeNull();
+        const segundo = turnos()[1][5].timeoutMs;
+        expect(segundo).toBeLessThan(primero);
+        expect(segundo).toBeGreaterThan(230000);
+        expect(segundo).toBeLessThanOrEqual(240000);
+
+        await ultimoCallback()("   ", { guild: { id: G }, user: { id: "ana" } });
+        expect(turnos()).toHaveLength(3);
+        expect(canal.send).toHaveBeenCalledTimes(1); // no repite el aviso
+        expect(escucharVoz.estaEscuchando(G)).toBe(true);
+    });
+
+    test("un fallo de escucha no corta como «5 min sin hablar»: re-arma si la conexión sigue viva y se rinde tras varios fallos seguidos", async () => {
+        const conexion = { state: { status: "ready" }, destroy: jest.fn() };
+        voice.getVoiceConnection.mockReturnValue(conexion);
+        const onTerminada = jest.fn();
+        await escucharVoz.iniciarConversacion(interaccion(), { onTerminada });
+        expect(turnos()).toHaveLength(1);
+
+        turnos()[0][5].alAbandonar("error");
+        expect(turnos()).toHaveLength(2);
+        expect(escucharVoz.estaEscuchando(G)).toBe(true);
+        expect(onTerminada).not.toHaveBeenCalled();
+
+        turnos()[1][5].alAbandonar("duplicada");
+        expect(turnos()).toHaveLength(3);
+        expect(escucharVoz.estaEscuchando(G)).toBe(true);
+        expect(onTerminada).not.toHaveBeenCalled();
+
+        turnos()[2][5].alAbandonar("error");
         expect(escucharVoz.estaEscuchando(G)).toBe(false);
         expect(conversacionVoz.obtener(G)).toBeNull();
-        expect(ocupacion.ocupado(G, "conversacion")).toBe(false);
+        expect(onTerminada).toHaveBeenCalledWith(escucharVoz.MOTIVO_FALLOS);
+        expect(onTerminada.mock.calls[0][0]).not.toMatch(/5 min/);
+    });
+
+    test("un fallo de escucha con la conexión ya cerrada termina sin anunciar «5 min sin hablar»", async () => {
+        const onTerminada = jest.fn();
+        await escucharVoz.iniciarConversacion(interaccion(), { onTerminada });
+        turnos()[0][5].alAbandonar("error");
+        expect(escucharVoz.estaEscuchando(G)).toBe(false);
+        expect(conversacionVoz.obtener(G)).toBeNull();
+        expect(onTerminada).toHaveBeenCalledWith(escucharVoz.MOTIVO_SIN_CONEXION);
+        expect(onTerminada.mock.calls[0][0]).not.toMatch(/5 min/);
     });
 
     test("si el chat falla, la conversación se termina y libera la sala", async () => {
@@ -422,5 +475,18 @@ describe("bot ocupado, sin canal o sin permisos", () => {
             flags: EFIMERO,
         });
         expect(turnos()).toHaveLength(0);
+    });
+
+    test("mientras dura, /voz Salir y las lecturas externas siguen bloqueados", async () => {
+        await empezar();
+        const salir = conectarVoz.salir(G, {
+            presencia: { actual: () => null, esDePresencia: () => false },
+            ocupacion,
+            getConnection: () => ({ destroy: jest.fn() }),
+        });
+        expect(salir.ok).toBe(false);
+        expect(salir.aviso).toMatch(/conversación de voz en marcha/);
+        const revision = ttsRevision.revisar(G, { texto: "hola", canal: { id: CANAL_VOZ.id } });
+        expect(revision).toEqual({ ok: false, motivo: ttsRevision.MENSAJES.CONVERSACION });
     });
 });

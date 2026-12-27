@@ -37,6 +37,12 @@ function marcarActividad(guildId, cuando = Date.now()) {
     return info;
 }
 
+/** ¿La conversación activa (si la hay) es la gratis por turnos? Sin estado conocido, se deja pasar al llamador que lo comprueba. */
+function esGratis(guildId) {
+    const info = obtener(guildId);
+    return !info || info.modo === "gratis";
+}
+
 function cerrar(guildId) {
     return conversaciones.delete(clave(guildId));
 }
@@ -48,4 +54,4 @@ function _reiniciar() {
     conversaciones.clear();
 }
 
-module.exports = { registrar, obtener, hayConversacionActiva, marcarActividad, cerrar, _reiniciar };
+module.exports = { registrar, obtener, hayConversacionActiva, marcarActividad, esGratis, cerrar, _reiniciar };

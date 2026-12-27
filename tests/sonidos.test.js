@@ -5,6 +5,7 @@ const os = require("os");
 const path = require("path");
 const db = require("../src/core/db");
 const sonidos = require("../src/systems/sonidos");
+const conversacionVoz = require("../src/systems/conversacionVoz");
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sonidos-"));
 process.env.SONIDOS_DIR = dir;
@@ -137,6 +138,40 @@ describe("reproducir", () => {
         d.getConnection = () => ({});
         expect((await sonidos.reproducir(G, canal(), sonido, d)).motivo).toMatch(/otra conversación/);
         expect(d.unirse).not.toHaveBeenCalled();
+    });
+
+    test("la conversación gratis por turnos propia pone el sonido en su conexión sin destruirla", async () => {
+        conversacionVoz.registrar(G, { modo: "gratis", canalId: "c1" });
+        const d = deps();
+        const conexion = { subscribe: jest.fn(), destroy: jest.fn() };
+        try {
+            const r = await sonidos.reproducir(G, canal(), sonido, {
+                ...d,
+                presencia: null,
+                getConnection: () => conexion,
+                conversacionPropia: true,
+            });
+            expect(r).toEqual({ ok: true });
+            expect(conexion.subscribe).toHaveBeenCalled();
+            expect(conexion.destroy).not.toHaveBeenCalled();
+            expect(d.unirse).not.toHaveBeenCalled();
+        } finally {
+            conversacionVoz._reiniciar();
+        }
+    });
+
+    test("otra conversación (o la directa) sigue sin dejar sonar en su conexión", async () => {
+        conversacionVoz.registrar(G, { modo: "directo", canalId: "c1" });
+        const d = deps();
+        const conexion = { subscribe: jest.fn(), destroy: jest.fn() };
+        try {
+            d.getConnection = () => conexion;
+            const r = await sonidos.reproducir(G, canal(), sonido, { ...d, presencia: null, conversacionPropia: true });
+            expect(r.motivo).toMatch(/otra conversación/);
+            expect(d.unirse).not.toHaveBeenCalled();
+        } finally {
+            conversacionVoz._reiniciar();
+        }
     });
 
     test("dos a la vez comparten la conexión y el bot sale al acabar (#743)", async () => {

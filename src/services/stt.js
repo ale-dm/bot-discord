@@ -135,7 +135,7 @@ async function procesarGrabacion({ client, guild, channel, callback, receiver, u
     } catch (err) {
         log.error("Error procesando el audio grabado:", err);
         // Si falla antes de llamar al callback (p. ej. al convertir el PCM), la escucha se abandona sin transcripción.
-        if (!llamado) avisarAbandono?.();
+        if (!llamado) avisarAbandono?.("error");
     } finally {
         removeQuietly(pcmFile);
         if (fs.existsSync(wavFile)) {
@@ -160,7 +160,7 @@ function atenderInicio(userIdSpeaking, ctx) {
     if (!receiver._recordingUsers) receiver._recordingUsers = {};
     if (receiver._recordingUsers[userIdSpeaking]) {
         log.debug(`Ya se está grabando a ${userIdSpeaking}, se ignora`);
-        avisarAbandono?.();
+        avisarAbandono?.("duplicada");
         return;
     }
     receiver._recordingUsers[userIdSpeaking] = true;
@@ -184,18 +184,18 @@ function atenderInicio(userIdSpeaking, ctx) {
     } catch (e) {
         log.error(`No se pudo empezar a grabar a ${userIdSpeaking}:`, e);
         delete receiver._recordingUsers[userIdSpeaking];
-        avisarAbandono?.();
+        avisarAbandono?.("error");
     }
 }
 
-/** Las salidas sin transcripción avisan una sola vez (conexión cerrada, timeout, canal distinto o fallo). */
+/** Las salidas sin transcripción avisan una sola vez con su motivo (tiempo, conexion, duplicada, error, otro-canal, cancelado). */
 function crearAvisoAbandono(opts) {
     let avisado = false;
-    return () => {
+    return (razon = "desconocido") => {
         if (avisado) return;
         avisado = true;
         try {
-            opts.alAbandonar?.();
+            opts.alAbandonar?.(razon);
         } catch (e) {
             log.warn(`No se pudo avisar del abandono de la escucha: ${e.message}`);
         }
@@ -220,11 +220,11 @@ function prepararEspera({ receiver, connection, onStart, alAbandonar, opts, only
     const alDestruir = () => {
         log.debug(`Se cerró la conexión de voz; dejo de escuchar`);
         detach();
-        alAbandonar();
+        alAbandonar("conexion");
     };
     alAbortar = () => {
         detach();
-        alAbandonar();
+        alAbandonar("cancelado");
     };
     if (opts.signal?.aborted) {
         alAbortar();
@@ -234,7 +234,7 @@ function prepararEspera({ receiver, connection, onStart, alAbandonar, opts, only
     timeoutHandle = setTimeout(() => {
         log.debug(`Tiempo de espera agotado sin que hablara ${onlyListenUser || "(nadie)"}`);
         detach();
-        alAbandonar();
+        alAbandonar("tiempo");
     }, timeoutMs);
     connection.once?.("destroyed", alDestruir);
     receiver.speaking.on("start", onStart);
@@ -269,7 +269,7 @@ async function listenAndTranscribe(client, guildId, channelId, invokingUserId, c
     const presente = presencia.actual(guildId);
     if (presente && presente.canalId !== channelId) {
         log.warn(`No escucho en ${channel.name}: estoy en ${presente.canalNombre} por /voz`);
-        avisarAbandono();
+        avisarAbandono("otro-canal");
         return;
     }
     connection = conectarEscucha(connection, guild, channel);

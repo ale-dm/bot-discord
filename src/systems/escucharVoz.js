@@ -19,6 +19,10 @@ const SIN_PERMISOS = "Me faltan permisos para conectar o hablar en ese canal.";
 const MOTIVO_INACTIVIDAD = "5 min sin hablar";
 const MOTIVO_MAX = "tope de 30 min de duración";
 const MOTIVO_COLGADA = "pedido desde /voz";
+const MOTIVO_SIN_CONEXION = "sin conexión de voz";
+const MOTIVO_FALLOS = "escucha fallando";
+// Fallos seguidos de escucha (no del plazo) antes de rendirse y no entrar en bucle.
+const MAX_FALLOS_SEGUIDOS = 3;
 
 // guildId -> sesión de conversación por turnos en curso (una a la vez por servidor).
 const activas = new Map();
@@ -43,6 +47,42 @@ function pararAudio(sesion) {
     } catch (e) {
         log.debug(`No se pudo cortar la voz al terminar la conversación: ${e.message}`);
     }
+}
+
+/** ¿Sigue viva la conexión de voz del servidor? Se puede sustituir en los tests con `deps.conexionViva`. */
+function conexionSigueViva(sesion, deps) {
+    if (typeof deps.conexionViva === "function") return Boolean(deps.conexionViva(sesion.guildId));
+    try {
+        const { getVoiceConnection } = require("@discordjs/voice");
+        const conexion = getVoiceConnection(sesion.guildId);
+        if (!conexion) return false;
+        const estado = conexion.state?.status;
+        return estado !== "destroyed" && estado !== "disconnected";
+    } catch {
+        return false;
+    }
+}
+
+/** Un abandono de la escucha: el plazo corta; un fallo re-arma si la conexión sigue viva, con un tope de fallos seguidos. */
+function manejarAbandono(sesion, turno, deps, razon, motivoPlazo) {
+    if (activas.get(sesion.guildId) !== sesion || sesion.cancelada) return;
+    if (sesion.turno !== turno) return;
+    if (razon === "cancelado") return;
+    if (razon === "tiempo") {
+        terminarSesion(sesion.guildId, sesion, motivoPlazo);
+        return;
+    }
+    if (razon === "conexion" || !conexionSigueViva(sesion, deps)) {
+        terminarSesion(sesion.guildId, sesion, MOTIVO_SIN_CONEXION);
+        return;
+    }
+    sesion.fallosSeguidos += 1;
+    if (sesion.fallosSeguidos >= MAX_FALLOS_SEGUIDOS) {
+        terminarSesion(sesion.guildId, sesion, MOTIVO_FALLOS);
+        return;
+    }
+    log.warn(`Fallo de escucha en ${sesion.guildId} (${razon}); vuelvo a escuchar (${sesion.fallosSeguidos}/${MAX_FALLOS_SEGUIDOS})`);
+    escucharTurno(sesion, false, deps).catch((e) => log.error(`No se pudo reanudar la escucha en el canal ${sesion.canalId}:`, e));
 }
 
 /** Cierra la conexión de voz si la abrió esta conversación (no si es la de /voz o la guardia). */
@@ -101,6 +141,7 @@ function interaccionDeVoz(sesion, ctx, transcript) {
         member: ctx.member,
         forceVoiceReply: true,
         silentTextReply: true,
+        conversacionGratis: true,
         cancelado: () => sesion.cancelada,
         options: {
             getSubcommand: () => "talk",
@@ -114,9 +155,12 @@ function interaccionDeVoz(sesion, ctx, transcript) {
 
 async function alEscuchar(sesion, esPrimero, deps, transcript, ctx) {
     if (activas.get(sesion.guildId) !== sesion || sesion.cancelada) return;
+    sesion.fallosSeguidos = 0;
     if (!transcript || !String(transcript).trim()) {
         if (esPrimero) await avisarNoEntendido(sesion.textChannel);
-        terminarSesion(sesion.guildId, sesion, esPrimero ? "sin audio" : MOTIVO_INACTIVIDAD);
+        if (activas.get(sesion.guildId) !== sesion || sesion.cancelada) return;
+        // Un ruido o una tos no corta la conversación ni renueva el plazo de 5 min sin hablar.
+        await escucharTurno(sesion, false, deps);
         return;
     }
     const hablar = deps.hablar || hablarDuende;
@@ -148,8 +192,9 @@ async function escucharTurno(sesion, esPrimero, deps = {}) {
     const hastaMax = Math.max(0, sesion.maxHasta - ahora);
     const motivoPlazo = hastaMax <= hastaInactividad ? MOTIVO_MAX : MOTIVO_INACTIVIDAD;
     const timeoutMs = Math.max(1, Math.min(hastaInactividad, hastaMax));
-    const aborto = new AbortController();
-    sesion.aborto = aborto;
+    const turno = { aborto: new AbortController() };
+    sesion.turno = turno;
+    sesion.aborto = turno.aborto;
     await sttSvc
         .listenAndTranscribe(
             sesion.client,
@@ -157,7 +202,11 @@ async function escucharTurno(sesion, esPrimero, deps = {}) {
             sesion.canalId,
             sesion.usuarioId,
             (transcript, ctx) => alEscuchar(sesion, esPrimero, deps, transcript, ctx),
-            { timeoutMs, signal: aborto.signal, alAbandonar: () => terminarSesion(sesion.guildId, sesion, motivoPlazo) },
+            {
+                timeoutMs,
+                signal: turno.aborto.signal,
+                alAbandonar: (razon) => manejarAbandono(sesion, turno, deps, razon, motivoPlazo),
+            },
         )
         .catch((e) => {
             log.error(`No se pudo empezar a escuchar en el canal ${sesion.canalId}:`, e);
@@ -215,6 +264,8 @@ function crearSesion(interaction, canal, usuario, deps, opciones, ahora) {
         maxHasta: ahora + MAX_DURACION_MS,
         cancelada: false,
         aborto: null,
+        turno: null,
+        fallosSeguidos: 0,
         deps,
         onTerminada: opciones.onTerminada || null,
         timerMax: null,
@@ -282,6 +333,9 @@ function _reiniciar() {
 module.exports = {
     SIN_HABLAR_MS,
     MAX_DURACION_MS,
+    MAX_FALLOS_SEGUIDOS,
+    MOTIVO_SIN_CONEXION,
+    MOTIVO_FALLOS,
     NO_CANAL,
     MISMO_CANAL,
     NO_ENTENDIDO,

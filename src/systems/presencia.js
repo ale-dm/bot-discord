@@ -9,6 +9,7 @@
 const { joinVoiceChannel, entersState, VoiceConnectionStatus } = require("@discordjs/voice");
 const { createLogger } = require("../core/logger");
 const ocupacion = require("./ocupacion");
+const conversacionVoz = require("./conversacionVoz");
 const { conErrorVigilado } = require("../core/conexionVoz");
 
 const log = createLogger("Presencia");
@@ -197,11 +198,13 @@ function puedeEntrarLleno(permisos) {
 }
 
 // Lo que impide entrar ahora mismo (o null si se puede).
-function motivoNoEntra(canal, guardia) {
+function motivoNoEntra(canal, guardia, permitirConversacionPropia = false) {
     const guildId = canal.guild.id;
     const previa = presencias.get(String(guildId));
     if (previa?.guardia && !guardia) return avisoGuardia(previa);
-    if (ocupacion.ocupado(guildId, "conversacion")) return "Ahora mismo hay una conversación de voz con el Duende en el servidor.";
+    const enConversacion = ocupacion.ocupado(guildId, "conversacion");
+    if (enConversacion && !(permitirConversacionPropia && conversacionVoz.esGratis(guildId)))
+        return "Ahora mismo hay una conversación de voz con el Duende en el servidor.";
     if (ocupacion.ocupado(guildId, "sonidos")) return "Ahora mismo suena un sonido en el servidor. Prueba en un momento.";
     if (ocupacion.ocupado(guildId, "tts")) return "Ahora mismo estoy hablando por /voz. Prueba en un momento.";
     const permisos = canal.permissionsFor(canal.guild.members.me);
@@ -217,9 +220,12 @@ function motivoNoEntra(canal, guardia) {
  * `alAvisar` cuando faltan unos minutos para salir (#650).
  * @returns {Promise<{ ok: boolean, motivo?: string, expira?: number|null, canal?: string }>}
  */
-async function conectar(canal, { minutos = MINUTOS, guardia = null, alTerminar = null, alAvisar = null, deps = {} } = {}) {
+async function conectar(
+    canal,
+    { minutos = MINUTOS, guardia = null, alTerminar = null, alAvisar = null, deps = {}, permitirConversacionPropia = false } = {},
+) {
     const guildId = canal.guild.id;
-    const motivo = motivoNoEntra(canal, guardia);
+    const motivo = motivoNoEntra(canal, guardia, permitirConversacionPropia);
     if (motivo) return { ok: false, motivo };
     desconectar(guildId);
     const conexion = conErrorVigilado(

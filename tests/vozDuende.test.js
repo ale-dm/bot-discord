@@ -16,6 +16,10 @@ jest.mock("../src/services/duende/voz", () => ({
 }));
 
 const duende = require("../src/commands/duende/duende");
+const db = require("../src/core/db");
+const guildSettings = require("../src/systems/guildSettings");
+const presencia = require("../src/systems/presencia");
+const conversacionVoz = require("../src/systems/conversacionVoz");
 
 const texto = (t) => ({
     text: t,
@@ -96,6 +100,50 @@ test("al colgar la conversación (cancelado) no se intenta hablar ni se manda te
     await responderPorVoz(null, i, "Hola, pesado.", "Hola, pesado.");
     expect(mockVoz).not.toHaveBeenCalled();
     expect(i.enviados).toEqual([]);
+});
+
+test("en la conversación gratis por turnos «vete» sale del canal y cuelga la conversación", async () => {
+    const G = "g-voz-duende-vete";
+    conversacionVoz._reiniciar();
+    db.prepare("DELETE FROM command_acl WHERE guildId = ?").run(G);
+    db.prepare("DELETE FROM guild_settings WHERE guildId = ?").run(G);
+    guildSettings.invalidarAjustes(G);
+    conversacionVoz.registrar(G, { modo: "gratis", canalId: "canal-voz", abiertaPor: "ana" });
+    const espiaPresencia = jest
+        .spyOn(presencia, "actual")
+        .mockReturnValue({ canalId: "canal-voz", canalNombre: "Sala", guardia: null, conexion: {} });
+    try {
+        mockRespuestas.push(
+            {
+                text: undefined,
+                functionCalls: [{ id: "c1", name: "salir_del_canal", args: {} }],
+                candidates: [
+                    { finishReason: "STOP", content: { role: "model", parts: [{ functionCall: { name: "salir_del_canal", args: {} } }] } },
+                ],
+            },
+            texto("Adiós."),
+        );
+        mockVoz.mockResolvedValue(true);
+        const i = {
+            ...charlaDeVoz(),
+            guild: { id: G, members: { me: { voice: { channelId: null } }, cache: new Map() } },
+            conversacionGratis: true,
+            member: {
+                id: "u1",
+                displayName: "Ana",
+                voice: { channel: { id: "canal-voz", name: "Sala" } },
+                roles: { cache: new Map() },
+                permissions: { has: () => false },
+            },
+        };
+        await duende.hablar(null, i);
+        expect(i.vozDesconectada).toBe(true);
+        expect(mockVoz).not.toHaveBeenCalled();
+        expect(i.enviados).toEqual([{ content: "🗣️ Adiós.", allowedMentions: { parse: ["users"] } }]);
+    } finally {
+        espiaPresencia.mockRestore();
+        conversacionVoz._reiniciar();
+    }
 });
 
 test("en el chat normal la voz no se espera ni cambia la respuesta por texto", async () => {

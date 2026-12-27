@@ -16,10 +16,19 @@ Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanza
   «solo con» y tertulia), avisos y resumen. Con la conversación activa el botón pasa a **📞 Colgar** en ambos modos.
 - **Colgar y fallos**: colgar cancela la escucha pendiente (`AbortSignal` en `stt.js`), corta la voz que esté sonando
   (`detenerVoz` en `services/duende/voz.js`) y no vuelve a escuchar si se cuelga a mitad de una respuesta; libera la
-  ocupación y, si la conexión era propia (sin estancia de `/voz` ni guardia), sale del canal. Si la transcripción
-  vuelve vacía (sin modelo de Vosk), avisa en el canal y termina; si el chat falla o no responde, termina y libera; si
-  Edge TTS falla y la respuesta sale por texto, la conversación sigue. Siguen valiendo los permisos de comando `voz`
-  y los avisos de guardia, lectura, sonido, otra conversación u otro canal.
+  ocupación y, si la conexión era propia (sin estancia de `/voz` ni guardia), sale del canal. Una transcripción vacía
+  (una tos, un ruido o sin modelo de Vosk) avisa la primera vez y vuelve a escuchar sin renovar los 5 min; el
+  abandono de la escucha llega con su motivo desde `stt.js` (`tiempo`, `conexion`, `error`, `duplicada`, `otro-canal`):
+  solo el plazo corta con «5 min sin hablar» o «30 min», y un fallo de escucha vuelve a escuchar si la conexión sigue
+  viva con un límite de 3 fallos seguidos (sin bucle), sin anunciar «5 min sin hablar». Si el chat falla o no responde,
+  termina y libera; si Edge TTS falla y la respuesta sale por texto, la conversación sigue. Siguen valiendo los
+  permisos de comando `voz` y los avisos de guardia, lectura, sonido, otra conversación u otro canal.
+- **Herramientas del Duende en la conversación gratis**: las voces usadas en la conversación gratis llevan su
+  `guildId` (por `interaction.guild` si no viene el plano) y la marca de que son de su propia sesión, para que
+  `salir_del_canal` («vete») salga y cuelgue la conversación, y `venir_al_canal` y `poner_sonido` sigan funcionando con
+  su propia conexión. La excepción solo vale para esa sesión gratis: otras personas, el chat, `/voz` (Entrar/Elegir/
+  Salir/Guardia), las lecturas de `/voz` y Decir, `/sonidos` y la conversación en directo siguen bloqueados o sin
+  tocar la conversación; la respuesta hablada del Duende va directa por `services/tts.js` y no choca con `ttsRevision`.
 - **Paneles antiguos**: los botones y formularios ya publicados (`voz_escuchar`, `voz_escuchar_otro`,
   `voz_modal_escuchar`, `voz_conversacion` y `voz_modal_conversacion`) siguen atendidos: los dos primeros inician la
   conversación gratis por turnos y los de conversación usan el flujo unificado. Se conserva quién abre la conversación
@@ -28,10 +37,13 @@ Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanza
   #713, #715, #714, #716 y #717), `docs/planificacion/TAREAS.md` (T-98 actualizada y T-108 nueva), skill `voz-sonidos`
   y su mapa. Tests nuevos/actualizados: `tests/conversacionGratis.test.js` (botón único, persona elegida, dos veces
   seguidas, otra persona y permisos, colgar a mitad de respuesta, cortes de 5 y 30 min, sin Vosk, chat y TTS, ocupado
-  o sin canal/permisos), `tests/conversacionCobertura.test.js`, `tests/escucharCobertura.test.js`,
-  `tests/escucharAbandono.test.js`, `tests/vozPanel.test.js`, `tests/vozGuardia.test.js`, `tests/liveVoz.test.js`,
-  `tests/vozDuende.test.js` y `tests/vozDuendeTope.test.js`. Sin migración. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2`
-  en verde.
+  o sin canal/permisos, transcripción vacía que re-arma sin renovar el plazo, fallo de escucha que re-arma con tope de
+  fallos y sin «5 min sin hablar», y `/voz` bloqueada durante la sesión), `tests/conversacionCobertura.test.js`,
+  `tests/escucharCobertura.test.js`, `tests/escucharAbandono.test.js`, `tests/vozPanel.test.js`,
+  `tests/vozGuardia.test.js`, `tests/liveVoz.test.js`, `tests/vozDuende.test.js` («vete» de punta a punta),
+  `tests/vozDuendeTope.test.js`, `tests/herramientasVozDuende.test.js`, `tests/herramientasSonidosDuende.test.js`,
+  `tests/sonidos.test.js`, `tests/presencia.test.js` y `tests/sttCobertura.test.js`. Sin migración.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde.
 
 ## 2026-12-27 (📝 siguientes pasos al día y decisiones en las issues)
 

@@ -284,7 +284,7 @@ describe("turnos de conversación", () => {
         expect(turnos()[1][3]).toBe("ana");
     });
 
-    test("una frase vacía en el primer turno avisa en el canal de texto de que no se ha entendido", async () => {
+    test("una frase vacía en el primer turno avisa en el canal de texto de que no se ha entendido y vuelve a escuchar", async () => {
         const canal = { id: "texto-1", isTextBased: () => true, send: jest.fn(async () => {}) };
         await panelEscuchar.aMi(interaccion({ textoCanal: canal }));
         await ultimoCallback()("   ", {});
@@ -292,8 +292,8 @@ describe("turnos de conversación", () => {
             "No pude entender el audio. Habla 2-4s más cerca del micro y deja 1-2s de silencio al final.",
         );
         expect(hablar).not.toHaveBeenCalled();
-        expect(turnos()).toHaveLength(1);
-        expect(escucharVoz.estaEscuchando(G)).toBe(false);
+        expect(turnos()).toHaveLength(2);
+        expect(escucharVoz.estaEscuchando(G)).toBe(true);
     });
 
     test("si el canal no es de texto, el aviso de no entender no se intenta", async () => {
@@ -328,16 +328,16 @@ describe("turnos de conversación", () => {
         expect(escucharVoz.estaEscuchando(G)).toBe(false);
     });
 
-    test("en un turno de re-armado, el silencio termina la sesión en silencio (sin aviso ni nuevo turno)", async () => {
+    test("en un turno de re-armado, una transcripción vacía vuelve a escuchar sin aviso", async () => {
         const canal = { id: "texto-1", isTextBased: () => true, send: jest.fn(async () => {}) };
         await panelEscuchar.aMi(interaccion({ textoCanal: canal }));
         await ultimoCallback()("hola", { guild: {}, user: {} }); // abre el re-armado
         expect(turnos()).toHaveLength(2);
 
         await ultimoCallback()("", {});
-        expect(turnos()).toHaveLength(2);
+        expect(turnos()).toHaveLength(3);
         expect(canal.send).not.toHaveBeenCalled();
-        expect(escucharVoz.estaEscuchando(G)).toBe(false);
+        expect(escucharVoz.estaEscuchando(G)).toBe(true);
     });
 });
 
@@ -346,7 +346,7 @@ describe("abandono de la escucha", () => {
         await panelEscuchar.aMi(interaccion());
         const avisoViejo = turnos()[0][5].alAbandonar;
         expect(avisoViejo).toEqual(expect.any(Function));
-        avisoViejo();
+        avisoViejo("conexion");
         expect(escucharVoz.estaEscuchando(G)).toBe(false);
 
         const bea = { id: "bea", username: "bea" };
@@ -355,7 +355,7 @@ describe("abandono de la escucha", () => {
         expect(segunda.reply.mock.calls[0][0].content).toContain("💬 Conversación por turnos empezada: escucho a **bea**");
         expect(escucharVoz.estaEscuchando(G)).toBe(true);
 
-        avisoViejo(); // llega tarde: no debe liberar la escucha nueva
+        avisoViejo("conexion"); // llega tarde: no debe liberar la escucha nueva
         expect(escucharVoz.estaEscuchando(G)).toBe(true);
 
         const tercera = interaccion();
