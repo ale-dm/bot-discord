@@ -267,4 +267,4 @@ function conImagen(payload, png, { nombre = "imagen.png" } = {}) {
     return { ...base, files: [new AttachmentBuilder(png, { name: nombre })], attachments: [] };
 }
 
-module.exports = { FLAG_V2, aV2, interaccionV2, conImagen };
+module.exports = { FLAG_V2, aV2, esV2, interaccionV2, conImagen };

@@ -251,7 +251,7 @@ async function botonReto(client, i) {
     if (accionBj) {
         const r = retos.jugarBlackjack(retoId, userId, accionBj === "plantar" ? "plantarse" : accionBj);
         if (!r.ok) return i.reply(privado(r.mensaje));
-        await i.update(paneles.vistaManoBlackjack(r.reto, userId));
+        await i.update(edicionV2(paneles.vistaManoBlackjack(r.reto, userId)));
         await actualizarMensajes(client, [retoId]);
         if (r.mensaje) await i.followUp(privado(r.mensaje));
         void avisarTurno(client, retoId, userId);
@@ -295,9 +295,9 @@ module.exports = {
         // Un admin dice qué opción de la porra ha ganado (menú privado): se paga y se repinta la porra.
         if (id.startsWith("retos_porra_ganadora_")) {
             const r = retos.resolverPorra(retoDe(id), Number(i.values[0]), esAdmin(i));
-            if (!r.ok) return i.update(paneles.avisoPrivado(r.mensaje, 0xe74c3c));
+            if (!r.ok) return i.update(edicionV2(paneles.avisoPrivado(r.mensaje, 0xe74c3c)));
             log.info(`${i.user.tag} resolvió la porra ${r.reto.id}: ${r.reto.resultado}`);
-            await i.update(paneles.avisoPrivado(`✅ Porra resuelta: ${r.reto.resultado}.`));
+            await i.update(edicionV2(paneles.avisoPrivado(`✅ Porra resuelta: ${r.reto.resultado}.`)));
             await actualizarMensajes(client, [r.reto.id]);
             void avisarGanadores(client, r.pagos);
             return;

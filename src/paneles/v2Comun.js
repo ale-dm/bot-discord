@@ -72,6 +72,23 @@ function recortar(valor, max = 100) {
     return s.length > max ? `${s.slice(0, max - 1)}…` : s;
 }
 
+/** Recorta un texto ya con markdown por líneas completas hasta `max` caracteres, sin partir negritas ni menciones. */
+function recortarLineas(valor, max) {
+    const s = String(valor ?? "");
+    if (s.length <= max) return s;
+    const lineas = s.split("\n");
+    const salida = [];
+    let largo = 0;
+    for (const linea of lineas) {
+        const suma = largo + (salida.length ? 1 : 0) + linea.length;
+        if (suma > max - 2) break;
+        salida.push(linea);
+        largo = suma;
+    }
+    if (!salida.length) return "…";
+    return `${salida.join("\n")}\n…`;
+}
+
 const sinComa = (s) => s.replace(/,\s/g, " ");
 
 /** La hora de un partido como en la muestra: «sáb 21:00». */
@@ -104,6 +121,7 @@ module.exports = {
     edicionV2,
     pantallaError,
     recortar,
+    recortarLineas,
     fechaCorta,
     fechaLarga,
 };

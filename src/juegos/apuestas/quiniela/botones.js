@@ -3,7 +3,7 @@
 const { ModalBuilder, MessageFlags } = require("discord.js");
 const { filasImporte } = require("../../../paneles/importes");
 const { efimero } = require("../../../discord/respuestas");
-const { contenedor, texto, v2 } = require("../../../paneles/v2Comun");
+const { contenedor, edicionV2, texto, v2 } = require("../../../paneles/v2Comun");
 const servicio = require("./servicio");
 const { DEPORTES } = require("../../../services/oddsApi");
 const { esAdmin } = require("../../../core/permisos");
@@ -152,7 +152,7 @@ async function botonCancelar(client, interaction, customId, userId) {
     c.addTextDisplayComponents(
         texto("## ❌ Apuesta cancelada\n\nSe canceló tu sesión de quiniela. Puedes empezar de nuevo cuando quieras."),
     );
-    await interaction.update(v2(c));
+    await interaction.update(edicionV2(v2(c)));
 }
 
 // 🎯 Rellenar favoritos (#366): los partidos sin pronóstico se rellenan con el favorito según la cuota; los que ya elegiste no cambian

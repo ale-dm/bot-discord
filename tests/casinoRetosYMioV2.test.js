@@ -147,6 +147,31 @@ describe("⚔️ pestaña de Retos en V2", () => {
         expect(new Set(ids(payload)).size).toBe(ids(payload).length);
     });
 
+    test("los retos que no caben con botón salen en líneas compactas con su enlace #id al mensaje", () => {
+        const destinatario = nuevo(5000);
+        const idsRetos = [];
+        for (let i = 0; i < 4; i++) {
+            const c = nuevo();
+            const matchId = partido(`Equipo largo del partido ${i}`, `Visita larga ${i}`);
+            const r = retos.crearPartido({ creador: c, rival: destinatario, matchId, eleccion: "home", cantidad: 10, guildId: G }).reto;
+            retos.guardarMensaje(r.id, "c-retos", `m-compacto-${i}`);
+            idsRetos.push(r.id);
+        }
+        const payload = paneles.buildRetos(destinatario);
+        comprobarV2(payload, "retos con compactos");
+        const cuerpo = texto(payload);
+        const compactas = cuerpo.split("\n").filter((linea) => linea.startsWith("• [#"));
+        expect(compactas).toHaveLength(2);
+        for (const linea of compactas) {
+            const m = /^• \[#(\d+)\]\(https:\/\/discord\.com\/channels\/g-1012\/c-retos\/(m-compacto-\d+)\)/.exec(linea);
+            expect(m).not.toBeNull();
+            expect(Number(m[1])).toBe(idsRetos[Number(m[2].split("-").at(-1))]);
+        }
+        for (const linea of cuerpo.split("\n")) {
+            expect((linea.match(/\*\*/g) || []).length % 2).toBe(0);
+        }
+    });
+
     test("bloqueos y pasos para lanzar un reto salen en V2 y sin repetir ids", () => {
         const a = nuevo();
         const b = nuevo();
@@ -294,6 +319,24 @@ describe("📋 Lo mío en V2", () => {
         const confirmar = sel.update.mock.calls[0][0];
         comprobarV2(confirmar, "cancelar desde select antiguo", { edicion: true });
         expect(ids(confirmar)[0]).toBe(`misapuestas_cancelarok_${id}_${u}`);
+    });
+
+    test("las jugadas que no caben con botón salen en líneas compactas y con los nombres largos no se parte el markdown", () => {
+        const u = nuevo(50000);
+        for (let i = 0; i < 8; i++) {
+            const m = partido(`Equipo ${i} con nombre larguísimo`, `Visitante ${i} también largo`);
+            db.prepare(
+                "INSERT INTO apuestas_usuario (user_id, match_id, eleccion, cantidad, cuota, pagado) VALUES (?, ?, 'home', 10, 2, 0)",
+            ).run(u, m);
+        }
+        const panel = misJugadas.buildMisJugadas(u, "activas");
+        comprobarV2(panel, "lo mío con compactos");
+        const cuerpo = texto(panel);
+        expect(cuerpo).toContain("…y 3 más");
+        expect(cuerpo).toContain("Equipo 7 con nombre larguí");
+        for (const linea of cuerpo.split("\n")) {
+            expect((linea.match(/\*\*/g) || []).length % 2).toBe(0);
+        }
     });
 
     test("con 60 apuestas pendientes de nombres largos no pasa de 40 componentes ni de 4.000 caracteres", () => {

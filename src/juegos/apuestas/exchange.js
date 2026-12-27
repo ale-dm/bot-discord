@@ -4,6 +4,7 @@ const { MessageFlags } = require("discord.js");
 const exchange = require("../../systems/apuestas/exchange");
 const { vistaLibro, formulario, confirmarPublicar, confirmarCasar, vistaMias, idConfirmar } = require("../../paneles/exchange");
 const { efimero } = require("../../discord/respuestas");
+const { edicionV2 } = require("../../paneles/v2Comun");
 
 const CONFIRMAR = /^exchange_ok(pub|cas)_(.+)_(home|draw|away)_(\d+)_(\d+)$/;
 
@@ -35,7 +36,7 @@ const sinPartido = (interaction) => interaction.reply(efimero("❌ Ese partido y
 
 /** Pinta en el mismo mensaje si sale de uno del exchange; si no (desde la ficha del partido), en privado. */
 const pintar = (interaction, payload) =>
-    interaction.message?.flags?.has?.(MessageFlags.Ephemeral) ? interaction.update(payload) : privado(interaction, payload);
+    interaction.message?.flags?.has?.(MessageFlags.Ephemeral) ? interaction.update(edicionV2(payload)) : privado(interaction, payload);
 
 async function confirmar(interaction, m) {
     const [, tipo, matchId, eleccion, centesimas, cantidad] = m;
@@ -48,13 +49,13 @@ async function confirmar(interaction, m) {
             ? exchange.publicar({ ...datos, cuota: Number(centesimas) / 100 })
             : exchange.casar({ ...datos, cuotaMax: Number(centesimas) / 100 });
     const p = exchange.partidoAbierto(matchId);
-    if (!p) return interaction.update(vistaMias(interaction.user.id, r.ok ? "✅ Hecho." : `❌ ${r.motivo}`));
+    if (!p) return interaction.update(edicionV2(vistaMias(interaction.user.id, r.ok ? "✅ Hecho." : `❌ ${r.motivo}`)));
     const aviso = !r.ok
         ? `❌ ${r.motivo}`
         : tipo === "pub"
           ? `✅ Orden #${r.id} publicada.`
           : `✅ Cruzado ${r.cubierto.toLocaleString("es")} 🪙 con un riesgo de ${r.riesgo.toLocaleString("es")} 🪙.`;
-    return interaction.update(vistaLibro(p, aviso));
+    return interaction.update(edicionV2(vistaLibro(p, aviso)));
 }
 
 module.exports = {
@@ -102,7 +103,7 @@ module.exports = {
     async handleSelect(client, interaction) {
         const r = exchange.cancelar(interaction.user.id, interaction.values[0]);
         return interaction.update(
-            vistaMias(interaction.user.id, r.ok ? `🚫 Devueltas ${r.devuelto.toLocaleString("es")} 🪙.` : `❌ ${r.motivo}`),
+            edicionV2(vistaMias(interaction.user.id, r.ok ? `🚫 Devueltas ${r.devuelto.toLocaleString("es")} 🪙.` : `❌ ${r.motivo}`)),
         );
     },
 };

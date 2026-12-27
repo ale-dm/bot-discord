@@ -14,7 +14,7 @@ const { textoSistema } = require("./sistemas");
 const { filaPestanas } = require("./pestanasJuegos");
 const { filasCancelar } = require("./misJugadasCancelar");
 const { filasCashout } = require("./misJugadasCashout");
-const { boton, contenedor, fila, recortar, seccion, texto, v2 } = require("./v2Comun");
+const { boton, contenedor, fila, recortar, recortarLineas, seccion, texto, v2 } = require("./v2Comun");
 
 const COLOR_LO_MIO = 0x3498db;
 const EMOJI_JUEGO = { blackjack: "🃏", tragaperras: "🎰", slots: "🎰", ruleta: "🎡", adivinar: "🔮", ppt: "✂️", rasca: "🎟️" };
@@ -23,10 +23,13 @@ const MAX_TEXTO_BLOQUE = 550;
 const MAX_TEXTO_RESUELTAS = 700;
 
 const fecha = (iso) => new Date(iso).toLocaleString("es-ES", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
-const eleccionTexto = (a) => mercados.textoEleccion(a);
+/** El texto de la elección con los nombres de equipo ya recortados, antes de meterlos en negritas o listas. */
+function eleccionCorta(a, max = 60) {
+    return mercados.textoEleccion({ ...a, home_team: recortar(a.home_team, max), away_team: recortar(a.away_team, max) });
+}
 const signo = (n) => `${n >= 0 ? "+" : ""}${n.toLocaleString("es")}`;
 // Discord corta los campos en 1.024 caracteres.
-const campo = (t) => (t.length > MAX_TEXTO_RESUELTAS ? `${t.slice(0, MAX_TEXTO_RESUELTAS - 1)}…` : t);
+const campo = (t) => recortarLineas(t, MAX_TEXTO_RESUELTAS);
 
 /** Tus pronósticos de una quiniela: "1✅ X❌ 2⏳ …" y los aciertos de los partidos ya jugados. */
 function lineaQuiniela(detalle) {
@@ -43,7 +46,9 @@ function textoCuota(a) {
 }
 
 function textoPartidoPendiente(a) {
-    return `**${a.home_team}** vs **${a.away_team}** · ${fecha(a.start_time)}\n🎯 ${eleccionTexto(a)} · ${a.cantidad} 🪙 ${textoCuota(a)} → ${Math.round(a.cantidad * a.cuota)} 🪙`;
+    const home = recortar(a.home_team, 60);
+    const away = recortar(a.away_team, 60);
+    return `**${home}** vs **${away}** · ${fecha(a.start_time)}\n🎯 ${eleccionCorta(a)} · ${a.cantidad} 🪙 ${textoCuota(a)} → ${Math.round(a.cantidad * a.cuota)} 🪙`;
 }
 
 function textoPartidoResuelto(a) {
@@ -57,7 +62,9 @@ function textoPartidoResuelto(a) {
             : a.premio === 0
               ? "❌ Perdida"
               : "✔️ Liquidada";
-    return `**${a.home_team}** vs **${a.away_team}** ${estado}\n🎯 ${eleccionTexto(a)} · ${a.cantidad} 🪙 @${a.cuota}`;
+    const home = recortar(a.home_team, 60);
+    const away = recortar(a.away_team, 60);
+    return `**${home}** vs **${away}** ${estado}\n🎯 ${eleccionCorta(a)} · ${a.cantidad} 🪙 @${a.cuota}`;
 }
 
 /** Una combinada: sus partidos con la elección de cada uno, y lo que cobra o cobró. */
@@ -75,13 +82,17 @@ function textoCombinada(c) {
                   : c.estado === "cancelada"
                     ? "🚫 Cancelada (devuelta entera)"
                     : "↩️ Devuelta";
-    const patas = c.patas.map((p) => `• ${p.home_team} vs ${p.away_team} · ${eleccionTexto(p)}`).join("\n");
-    return `**${cuando}** ${estado}\n${patas}`;
+    const visibles = c.patas.slice(0, 8);
+    const patas = visibles
+        .map((p) => `• ${recortar(p.home_team, 40)} vs ${recortar(p.away_team, 40)} · ${eleccionCorta(p, 40)}`)
+        .join("\n");
+    const resto = c.patas.length > visibles.length ? `\n-# …y ${c.patas.length - visibles.length} patas más` : "";
+    return `**${cuando}** ${estado}\n${patas}${resto}`;
 }
 
 function textoQuinielaCerrada(q) {
     const estado = q.reembolsada ? "↩️ Devuelta" : q.premio > 0 ? `🏆 +${q.premio}` : "❌ Sin premio";
-    return `**${q.jornada}** · ${q.cantidad} 🪙 · ${estado}\n${lineaQuiniela(q.detalle)}`;
+    return `**${recortar(q.jornada, 60)}** · ${q.cantidad} 🪙 · ${estado}\n${lineaQuiniela(q.detalle)}`;
 }
 
 function filaVistas(userId, vista) {
@@ -190,13 +201,15 @@ function bloquesActivos(userId) {
             titulo: `**⚽ Partidos (${partidos.length})**`,
             items: partidos.map((a) => ({
                 texto: textoPartidoPendiente(a),
+                compacto: `⚽ ${recortar(a.home_team, 30)} vs ${recortar(a.away_team, 30)} · ${eleccionCorta(a, 30)} · ${a.cantidad} 🪙`,
                 boton: accionDe(userId, "a", a.id, acciones, cancelables),
             })),
         },
         {
             titulo: `**🧾 Quinielas (${quinielas.length})**`,
             items: quinielas.map((q) => ({
-                texto: `**${q.jornada}** · ${q.cantidad} 🪙\n${lineaQuiniela(q.detalle)}`,
+                texto: `**${recortar(q.jornada, 60)}** · ${q.cantidad} 🪙\n${lineaQuiniela(q.detalle)}`,
+                compacto: `🧾 ${recortar(q.jornada, 60)} · ${q.cantidad} 🪙`,
                 boton: boton(`quiniela_refrescar_${q.deporte}`, "Ver", ButtonStyle.Secondary),
             })),
         },
@@ -204,17 +217,23 @@ function bloquesActivos(userId) {
             titulo: `**🧩 Combinadas (${combinadas.length})**`,
             items: combinadas.map((c) => ({
                 texto: textoCombinada(c),
+                compacto: `🧩 Combinada de ${c.patas.length} partidos · ${c.cantidad} 🪙`,
                 boton: accionDe(userId, "c", c.id, acciones, cancelables),
             })),
         },
         {
             titulo: `**🎛️ Sistemas (${enSistema.length})**`,
-            items: enSistema.map((s) => ({ texto: textoSistema(s), boton: null })),
+            items: enSistema.map((s) => ({
+                texto: textoSistema(s),
+                compacto: `🎛️ Sistema ${s.k} de ${s.m} · ${s.cantidad} 🪙`,
+                boton: null,
+            })),
         },
         {
             titulo: `**🔔 Alertas de cuota (${alertas.length}/${alertasCuota.MAX_ALERTAS})**`,
             items: alertas.map((a) => ({
-                texto: `**${a.home_team}** vs **${a.away_team}** · ${a.textoEleccion} ${a.direccion === "arriba" ? "≥" : "≤"} ${a.objetivo} (ahora ${a.actual ?? "—"})`,
+                texto: `**${recortar(a.home_team, 30)}** vs **${recortar(a.away_team, 30)}** · ${recortar(a.textoEleccion, 40)} ${a.direccion === "arriba" ? "≥" : "≤"} ${a.objetivo} (ahora ${a.actual ?? "—"})`,
+                compacto: `🔔 ${recortar(a.home_team, 25)} vs ${recortar(a.away_team, 25)} · ${recortar(a.textoEleccion, 35)} ${a.direccion === "arriba" ? "≥" : "≤"} ${a.objetivo}`,
                 boton: accionCancelar(userId, "n", a.id, cancelables),
             })),
         },
@@ -228,7 +247,7 @@ function bloquesActivos(userId) {
     return { planos, total: planos.length };
 }
 
-function agregarBloques(c, userId) {
+function agregarBloques(c, userId, caracteresCabecera) {
     const { planos, total } = bloquesActivos(userId);
     const casino = jugadas.ultimasCasino(userId, 5);
     if (!planos.length && !casino.length) {
@@ -236,17 +255,35 @@ function agregarBloques(c, userId) {
         return;
     }
     const visibles = planos.slice(0, MAX_BLOQUES);
+    const sobrantes = planos.slice(MAX_BLOQUES);
     const resto = total - visibles.length;
+    let usados = caracteresCabecera;
     visibles.forEach((item, i) => {
-        const cuerpo = recortar(`${item.titulo ? `${item.titulo}\n` : ""}${item.texto}`, MAX_TEXTO_BLOQUE);
+        const cuerpo = recortarLineas(`${item.titulo ? `${item.titulo}\n` : ""}${item.texto}`, MAX_TEXTO_BLOQUE);
         const contenido = i === visibles.length - 1 && resto > 0 ? `${cuerpo}\n-# …y ${resto} más` : cuerpo;
+        usados += contenido.length;
         if (item.boton) c.addSectionComponents(seccion(contenido, item.boton));
         else c.addTextDisplayComponents(texto(contenido));
     });
-    if (casino.length) {
-        const linea = casino.map((x) => `${EMOJI_JUEGO[x.juego] || "🎲"} ${signo(x.resultado)}`).join(" · ");
-        c.addTextDisplayComponents(texto(`**🎰 Últimas partidas del casino**\n${linea}`));
+    const lineaCasino = casino.length
+        ? `**🎰 Últimas partidas del casino**\n${casino.map((x) => `${EMOJI_JUEGO[x.juego] || "🎲"} ${signo(x.resultado)}`).join(" · ")}`
+        : "";
+    if (lineaCasino) usados += lineaCasino.length;
+    if (sobrantes.length) {
+        const lineas = [];
+        let hueco = 3860 - usados;
+        for (const item of sobrantes) {
+            const linea = `• ${item.compacto}`;
+            if (linea.length + 1 > hueco - 8) break;
+            lineas.push(linea);
+            hueco -= linea.length + 1;
+        }
+        const ocultos = sobrantes.length - lineas.length;
+        const cola = ocultos > 0 ? `-# …y ${ocultos} más` : "";
+        if (cola && cola.length <= hueco) lineas.push(cola);
+        if (lineas.length) c.addTextDisplayComponents(texto(lineas.join("\n")));
     }
+    if (lineaCasino) c.addTextDisplayComponents(texto(lineaCasino));
 }
 
 function agregarResueltas(c, userId) {
@@ -260,7 +297,7 @@ function agregarResueltas(c, userId) {
         `**🧩 Combinadas (últimas 3)**\n${campo(combinadas.map(textoCombinada).join("\n\n") || "Ninguna todavía.")}`,
     ];
     if (sistemasCerrados.length) bloques.push(`**🎛️ Sistemas (últimos 3)**\n${campo(sistemasCerrados.map(textoSistema).join("\n\n"))}`);
-    c.addTextDisplayComponents(texto(recortar(bloques.join("\n\n"), 3600)));
+    c.addTextDisplayComponents(texto(recortarLineas(bloques.join("\n\n"), 3600)));
 }
 
 /**
@@ -275,7 +312,7 @@ function buildMisJugadas(userId, vista = "activas", content = "", paginaCancelar
         (esHistorial ? "-# 📜 Tus apuestas resueltas" : `-# ⏳ Lo que tienes en juego\n${textoCartera(jugadas.cartera(userId))}`);
     c.addTextDisplayComponents(texto(cabecera));
     if (esHistorial) agregarResueltas(c, userId);
-    else agregarBloques(c, userId);
+    else agregarBloques(c, userId, cabecera.length);
     c.addActionRowComponents(filaVistas(userId, esHistorial ? "historial" : "activas"));
     // Los menús siguen para cancelar/retirar en cualquier página y para los mensajes antiguos; antes de las pestañas.
     if (!esHistorial) {

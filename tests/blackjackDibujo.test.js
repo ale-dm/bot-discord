@@ -272,7 +272,12 @@ describe("fallos del dibujo, de la subida y de Discord", () => {
     test("el respaldo sin imagen al editar limpia los adjuntos anteriores", async () => {
         const update = jest.fn(async () => {});
         await responderConMesa({ update }, "update", { payload: { content: "Resultado sin imagen" }, vista: null });
-        expect(update).toHaveBeenCalledWith({ content: "Resultado sin imagen", attachments: [] });
+        const payload = update.mock.calls[0][0];
+        expect(payload.flags & FLAG_V2).toBe(FLAG_V2);
+        expect(payload.content).toBeNull();
+        expect(payload.embeds).toEqual([]);
+        expect(payload.attachments).toEqual([]);
+        expect(texto(payload)).toContain("Resultado sin imagen");
     });
 
     test("si Discord no responde, no lanza y la partida termina cobrando o pagando una vez", async () => {

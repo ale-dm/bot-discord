@@ -17,6 +17,14 @@ Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanza
   hasta cinco bloques y «…y N más» (los menús de cancelar y cash-out siguen para el resto); las resueltas van por
   grupos y la pantalla de **📊 Stats** pasa también a V2 nativo. Se mantienen los customId y menús antiguos, que al
   pulsarlos convierten el mensaje viejo.
+- **Edición de mensajes antiguos**: todo `update`/`editReply` que manda V2 desde casino, apuestas y retos usa
+  `edicionV2` y vacía `content`, `embeds` y `attachments` (Discord lo exige al pasar un embed a Components V2); en las
+  ediciones con imagen se conserva el adjunto nuevo. Incluye listado, ficha, quiniela, exchange, combinada, liga,
+  Retos (pasos, mano de blackjack, porra), Lo mío, Repetir, autoexclusión y portada. Un test recorre esos botones,
+  selects y modales con un mensaje viejo en embed.
+- **Retos y Lo mío completos**: los retos que no caben con su botón `Ver` salen en un bloque de líneas compactas con
+  su enlace `#id` al mensaje (y en Lo mío las jugadas que no caben con botón, mientras quepan en los 4.000 caracteres).
+  Los nombres largos se recortan antes de montar negritas o enlaces para no dejar markdown a medias.
 - **Limpieza del adaptador**: las piezas V2 comunes pasan a `paneles/v2Comun.js` (antes `apuestasV2.js`), se retira el
   export `COLOR_V2` sin uso y se dejan de usar `aV2`/`interaccionV2` en lo ya convertido (apuestas, Repetir, Retos,
   Lo mío, Stats, `/casino` y la vuelta de Sacar del banco). Se quitan `filasPartido` (solo lo usaban tests) y
@@ -27,8 +35,10 @@ Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanza
   mano de blackjack, cara a cara, los mensajes públicos de reto en todos sus estados (partido, duelo, ganado, perdido,
   cancelado, blackjack, porra abierta/cerrada/resuelta/devuelta y largo), Lo mío con aviso y con muchas jugadas
   largas, y Repetir; `tests/casinoRetosYMioV2.test.js` cubre retos antiguos, menciones, límites, vacíos, botones de
-  jugadas y doble clic. `docs/FUNCIONALIDADES.md`, `TAREAS.md` (T-126) y `SIGUIENTES_PASOS.md` al día.
-- Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (380 suites, 4765 tests).
+  jugadas, líneas compactas y doble clic, y `tests/casinoEdicionV2.test.js` comprueba la edición de mensajes antiguos
+  en todos esos módulos (también con imagen). Las muestras releen cada reto de la BD después de cada cambio de estado.
+  `docs/FUNCIONALIDADES.md`, `TAREAS.md` (T-126) y `SIGUIENTES_PASOS.md` al día.
+- Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (381 suites, 4775 tests).
 
 ## 2026-12-27 (⚽ apuestas y quiniela con el panel ordenado, #1011)
 

@@ -391,12 +391,19 @@ describe("fallos de imagen, subida y Discord", () => {
     });
 
     test("el respaldo sin imagen al editar limpia los adjuntos anteriores", async () => {
-        const editReply = jest.fn(async () => {});
-        await respuesta.responderConImagen({ editReply }, "editReply", { payload: { content: "Sin imagen" } });
-        expect(editReply).toHaveBeenCalledWith({ content: "Sin imagen", attachments: [] });
-        const update = jest.fn(async () => {});
-        await respuesta.responderConImagen({ update }, "update", { payload: { content: "Sin imagen" } });
-        expect(update).toHaveBeenCalledWith({ content: "Sin imagen", attachments: [] });
+        for (const [metodo, payloadInicial] of [
+            ["editReply", { content: "Sin imagen" }],
+            ["update", { content: "Sin imagen" }],
+        ]) {
+            const llamada = jest.fn(async () => {});
+            await respuesta.responderConImagen({ [metodo]: llamada }, metodo, { payload: payloadInicial });
+            const payload = llamada.mock.calls[0][0];
+            expect(payload.flags & FLAG_V2).toBe(FLAG_V2);
+            expect(payload.content).toBeNull();
+            expect(payload.embeds).toEqual([]);
+            expect(payload.attachments).toEqual([]);
+            expect(texto(payload)).toContain("Sin imagen");
+        }
     });
 
     test("si Discord no responde ni al giro ni al resultado, se cobra y paga igual y una sola vez", async () => {

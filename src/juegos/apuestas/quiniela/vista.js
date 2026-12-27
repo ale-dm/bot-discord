@@ -9,7 +9,7 @@ const { cierreDeLaJornada } = require("../../../systems/apuestas/quinielaReglas"
 const { lineaQuiniela } = require("../../../paneles/misJugadas");
 const { filaPestanas } = require("../../../paneles/pestanasJuegos");
 const { esAdmin } = require("../../../core/permisos");
-const { COLOR_QUINIELA, boton, contenedor, fila, recortar, separador, texto, v2 } = require("../../../paneles/v2Comun");
+const { COLOR_QUINIELA, boton, contenedor, edicionV2, fila, recortar, separador, texto, v2 } = require("../../../paneles/v2Comun");
 
 const TEXTO_PIE = "-# 1 = Local, X = Empate, 2 = Visitante";
 
@@ -89,7 +89,8 @@ function vistaQuiniela(interaction, { quiniela, partidos, bote, tuya }, deporte,
 /** Muestra la quiniela de una competición (la de `deporteForzado` si viene del botón Refrescar, que sustituye el mensaje). */
 async function mostrar(interaction, deporteForzado = null) {
     const deporteSeleccionado = deporteForzado || interaction.options?.getString?.("deporte") || "laliga";
-    const responder = (payload) => (deporteForzado && interaction.isButton?.() ? interaction.update(payload) : interaction.reply(payload));
+    const responder = (payload) =>
+        deporteForzado && interaction.isButton?.() ? interaction.update(edicionV2(payload)) : interaction.reply(payload);
     const deporte = DEPORTES[deporteSeleccionado];
 
     if (!deporte) {

@@ -273,6 +273,7 @@ function makeFakeInteraction(interaction, optionsMap) {
     let replied = false;
     const opcion = (name) => (optionsMap[name] !== undefined ? optionsMap[name] : null);
     const esAviso = (p) => Boolean(p.flags) && !(p.flags & FLAG_V2) && !p.embeds?.length;
+    const editarV2 = (payload) => (payload && payload.flags & FLAG_V2 ? edicionV2(payload) : payload);
     return {
         ...interaction,
         options: { getInteger: opcion, getString: opcion, getBoolean: opcion },
@@ -283,13 +284,13 @@ function makeFakeInteraction(interaction, optionsMap) {
             }
             if (!replied) {
                 replied = true;
-                if (payload.flags & FLAG_V2) return interaction.update(payload);
+                if (payload.flags & FLAG_V2) return interaction.update(editarV2(payload));
                 const { flags: _flags, ...edicion } = payload;
                 return interaction.update(edicion);
             }
             return interaction.followUp({ ...payload, flags: MessageFlags.Ephemeral });
         },
-        editReply: async (payload) => interaction.editReply(payload),
+        editReply: async (payload) => interaction.editReply(editarV2(payload)),
         deferReply: async () => interaction.deferUpdate(),
         followUp: async (payload) => interaction.followUp(payload),
     };

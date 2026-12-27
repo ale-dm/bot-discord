@@ -94,7 +94,8 @@ function lineasSerie(reto) {
 }
 
 function mensajePartido(reto) {
-    const p = retos.partidoDe(reto.match_id);
+    const bruto = retos.partidoDe(reto.match_id);
+    const p = bruto ? { ...bruto, home_team: recortar(bruto.home_team, 60), away_team: recortar(bruto.away_team, 60) } : null;
     const partido = p ? `${p.home_team} vs ${p.away_team}` : "el partido";
     const descripcion =
         (p
@@ -219,7 +220,7 @@ function mensajeReto(reto, { mencion = null } = {}) {
     const base = reto.tipo === "partido" ? mensajePartido(reto) : reto.tipo === "duelo" ? mensajeDuelo(reto) : mensajePorra(reto);
     const c = contenedor(COLOR[reto.estado] || 0x95a5a6);
     const cabecera = `${mencion ? `${mencion}\n\n` : ""}## ${base.titulo}\n\n${base.descripcion}\n\n-# Reto #${reto.id} · tus retos, en /casino → ⚔️ Retos`;
-    c.addTextDisplayComponents(texto(recortar(cabecera, 3400)));
+    c.addTextDisplayComponents(texto(cabecera));
     for (const s of base.secciones || []) c.addSectionComponents(s);
     for (const a of base.acciones) c.addActionRowComponents(a);
     return v2(c);
