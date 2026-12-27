@@ -6,6 +6,7 @@ const plexLinks = require("./plexLinks");
 const plexTrofeos = require("./plexTrofeos");
 const plexHistorial = require("./plexHistorial");
 const achievements = require("./achievementsSystem");
+const { filtrar } = require("./miembrosPresentes");
 
 const PUESTOS = 5;
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
@@ -22,6 +23,7 @@ function ordenados(mapa) {
 
 /** Segundos vistos por cada vinculado (todo, o desde el día `desde` AAAA-MM-DD en hora de Madrid). */
 function segundos(guildId, links, desde = null) {
+    if (!links.length) return new Map();
     const porTautulli = new Map(links.map((l) => [String(l.tautulliUserId), l.discordUserId]));
     const mapa = new Map(links.map((l) => [l.discordUserId, 0]));
     const ph = links.map(() => "?").join(",");
@@ -51,9 +53,10 @@ function segundos(guildId, links, desde = null) {
 }
 
 /** Calcula las listas completas de los rankings de Plex de un servidor, o null si nadie tiene Plex vinculado. */
-function calcular(guildId, ahora = Date.now()) {
-    const links = plexLinks.getLinks(guildId);
-    if (!links.length) return null;
+function calcular(guildId, ahora = Date.now(), presentes = null) {
+    const todos = plexLinks.getLinks(guildId);
+    if (!todos.length) return null;
+    const links = filtrar(todos, presentes, "discordUserId");
     const visibles = links.filter((l) => !plexTrofeos.oculto(guildId, l.discordUserId)).map((l) => l.discordUserId);
     const catalogo = achievements.getCatalog(guildId).filter((a) => a.category === "plex");
     const tipos = {
@@ -91,16 +94,16 @@ function calcular(guildId, ahora = Date.now()) {
  * Los cinco rankings de Plex de un servidor. null si nadie tiene Plex vinculado.
  * @returns {{ logros, gordos, poliglota, horasMes, horasSiempre, mes: string } | null} cada lista: [{ discordUserId, n }]
  */
-function rankings(guildId, ahora = Date.now()) {
-    const datos = calcular(guildId, ahora);
+function rankings(guildId, ahora = Date.now(), presentes = null) {
+    const datos = calcular(guildId, ahora, presentes);
     if (!datos) return null;
     const top = Object.fromEntries(Object.entries(datos.listas).map(([clave, lista]) => [clave, lista.slice(0, PUESTOS)]));
     return { ...top, mes: datos.mes };
 }
 
 /** El puesto de alguien en cada ranking de Plex en el que participa (#693), o null si nadie tiene Plex vinculado. */
-function puestosDe(guildId, userId, ahora = Date.now()) {
-    const datos = calcular(guildId, ahora);
+function puestosDe(guildId, userId, ahora = Date.now(), presentes = null) {
+    const datos = calcular(guildId, ahora, presentes);
     if (!datos) return null;
     const uid = String(userId);
     const puestos = {};

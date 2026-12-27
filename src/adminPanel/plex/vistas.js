@@ -251,10 +251,10 @@ async function buildDiagnosticoIdiomas(guildId) {
 
 /** 📣 Ranking semanal: el canal, cómo queda el de la semana pasada (sin avisar a nadie), cambiar el canal y publicarlo ya. */
 
-function buildRankingSemanal(guildId) {
+function buildRankingSemanal(guildId, presentes = null) {
     const semana = plexRankingSemanal.semanaAnterior();
     const { ranking_canal } = guildSettings.getSettings(guildId).plex;
-    const vista = plexRankingSemanal.mensaje(plexRankingSemanal.ranking(guildId, semana), semana).content;
+    const vista = plexRankingSemanal.mensaje(plexRankingSemanal.ranking(guildId, semana, presentes), semana).content;
     return {
         content:
             `📣 El ranking de Plex se publica cada lunes a las ${plexRankingSemanal.HORA}:00 en ` +

@@ -16,6 +16,7 @@ const repintado = require("../repintado");
 const { FLAG_V2, boton, fila, quitarMenciones, recortar, separador, texto } = require("../v2");
 const { PANEL_YA_NO, MYINSTANTS_OCUPADO, limpio, pantallaPrivada, caducado } = require("./comun");
 const ranking = require("./ranking");
+const { asegurar } = require("../../systems/miembrosPresentes");
 const formularios = require("./formularios");
 const importar = require("./importar");
 const efecto = require("./efecto");
@@ -339,7 +340,10 @@ async function manejar(client, interaction, deps = {}) {
     if (id === "snd_op_efecto" || id === "snd_op_efecto_sel") return efecto.manejar(interaction, deps);
     if (id === "snd_op_vol_bajar") return manejarVolumen(interaction, client, -sonidos.PASO_VOLUMEN, deps);
     if (id === "snd_op_vol_subir") return manejarVolumen(interaction, client, sonidos.PASO_VOLUMEN, deps);
-    if (id === "snd_op_top") return interaction.update(ranking.pantallaRanking(interaction.guildId, interaction.user.id, deps));
+    if (id === "snd_op_top")
+        return interaction.update(
+            ranking.pantallaRanking(interaction.guildId, interaction.user.id, deps, await asegurar(interaction.guild)),
+        );
     if (id === "snd_op_decir") return interaction.showModal(formularios.modalDecir(interaction.guildId, interaction.user.id, deps));
     if (id === "snd_op_youtube") return interaction.showModal(importar.modalYoutube());
     if (id === "snd_op_proponer") return interaction.showModal(formularios.modalProponer());

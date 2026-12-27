@@ -4,6 +4,7 @@ const { SlashCommandBuilder } = require("discord.js");
 const { logWarn } = require("../../core/logger");
 const mercado = require("../../systems/cripto/mercado");
 const paneles = require("../../paneles/cripto");
+const { asegurar } = require("../../systems/miembrosPresentes");
 
 // ─── HELPER DE RESPUESTA ─────────────────────────────────────────────────────
 
@@ -31,7 +32,7 @@ module.exports = {
 
     async run(client, interaction) {
         await interaction.deferReply();
-        await interaction.editReply(await paneles.pantallaMercado(interaction.guildId));
+        await interaction.editReply(await paneles.pantallaMercado(interaction.guildId, 7, null, interaction.guild || null));
     },
 
     async handleInteraction(client, interaction) {
@@ -41,7 +42,9 @@ module.exports = {
 
         // ── Pestañas
         if (id.startsWith("cripto_tab_")) {
-            return safeUpdate(interaction, await paneles.pestana(id.replace("cripto_tab_", ""), userId, guildId));
+            const nombre = id.replace("cripto_tab_", "");
+            const presentes = nombre === "mercado" ? await asegurar(interaction.guild) : null;
+            return safeUpdate(interaction, await paneles.pestana(nombre, userId, guildId, presentes));
         }
 
         // ── Mercado: los últimos eventos de precio
@@ -49,7 +52,10 @@ module.exports = {
 
         // ── Mercado: rango de la gráfica (cripto_rango_DIAS)
         if (id.startsWith("cripto_rango_")) {
-            return safeUpdate(interaction, await paneles.pantallaMercado(guildId, Number(id.replace("cripto_rango_", ""))));
+            return safeUpdate(
+                interaction,
+                await paneles.pantallaMercado(guildId, Number(id.replace("cripto_rango_", "")), null, interaction.guild || null),
+            );
         }
 
         // ── Comprar: otra cantidad (modal)

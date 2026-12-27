@@ -8,6 +8,7 @@ const { buildMisJugadas } = require("../../paneles/misJugadas");
 const { buildStatsJuegos } = require("../../paneles/juegos");
 const { buildRetos } = require("../../paneles/retos");
 const apuestas = require("../../juegos/apuestas/apuestas");
+const { asegurar } = require("../../systems/miembrosPresentes");
 
 module.exports = {
     componentHandlers: [
@@ -95,7 +96,7 @@ const PANTALLAS_CASINO = {
     casino_refresh: (i) => casino.buildHome(i.user.id, i.guildId),
     casino_stats: (i) => casino.buildStats(i.user.id, i.user.username),
     casino_historial: (i) => casino.buildHistorial(i.user.id),
-    casino_ranking: () => casino.buildRanking(),
+    casino_ranking: async (i) => casino.buildRanking(i.user.id, await asegurar(i.guild)),
     // Botones de mensajes antiguos: cada juego pasa por su selector de importes.
     casino_tragaperras: (i) => casino.buildPickApuesta(i.user.id, "tragaperras"),
     casino_blackjack: (i) => casino.buildPickApuesta(i.user.id, "blackjack"),
@@ -152,7 +153,7 @@ async function botonCasino(client, interaction) {
     const userId = interaction.user.id;
 
     if (PANTALLAS_CASINO[id]) {
-        await interaction.update(PANTALLAS_CASINO[id](interaction));
+        await interaction.update(await PANTALLAS_CASINO[id](interaction));
         return;
     }
     const ruta = RUTAS_CASINO.find((r) => (r.id ? r.id === id : id.startsWith(r.prefijo)));

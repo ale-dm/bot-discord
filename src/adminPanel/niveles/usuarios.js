@@ -5,6 +5,7 @@ const xp = require("../../systems/xpSystem");
 const xpEnvios = require("../../discord/envios/xp");
 const adminAudit = require("../../systems/adminAudit");
 const { modalConCampos, usuarioElegido } = require("../common");
+const { asegurar } = require("../../systems/miembrosPresentes");
 
 // Los formularios que abren los botones de la vista de usuarios.
 const MODALES_USUARIOS = new Map([
@@ -112,7 +113,7 @@ async function modalVerPerfil(interaction) {
         await interaction.reply({ content: "ID inválido.", flags: MessageFlags.Ephemeral });
         return true;
     }
-    const p = xp.getProfile(guildId, userId);
+    const p = xp.getProfile(guildId, userId, await asegurar(interaction.guild));
     const mult = xp.getUserCostMultiplier(guildId, userId);
     await interaction.reply({
         embeds: [
@@ -122,7 +123,7 @@ async function modalVerPerfil(interaction) {
                 .addFields(
                     { name: "XP nivel", value: `${p.xp}/${p.xp_need}`, inline: true },
                     { name: "XP total", value: `${p.xp_total}`, inline: true },
-                    { name: "Ranking", value: `#${p.rank}`, inline: true },
+                    { name: "Ranking", value: p.rank ? `#${p.rank}` : "Sin puesto", inline: true },
                     { name: "Multiplicador de coste", value: `x${mult}`, inline: true },
                 )
                 .setColor(0x4a90e2),

@@ -15,6 +15,7 @@ const { createLogger } = require("../core/logger");
 
 const campeones = require("./plexCampeones");
 const log = createLogger("Plex");
+const { filtrar, asegurar } = require("./miembrosPresentes");
 
 const HORA = 10;
 const PUESTOS = 5;
@@ -28,8 +29,10 @@ const { aFecha, sumarDias, diaSemana, semanaAnterior } = require("../core/zonaMa
  * y cuántos episodios y películas distintos ha terminado.
  * @returns {Array<{ discordUserId, plexUsername, segundos, episodios, peliculas }>}
  */
-function ranking(guildId, { lunes, domingo }) {
-    const links = plexLinks.getLinks(guildId);
+function ranking(guildId, { lunes, domingo }, presentes = null) {
+    const todos = plexLinks.getLinks(guildId);
+    if (!todos.length) return [];
+    const links = filtrar(todos, presentes, "discordUserId");
     if (!links.length) return [];
     const porUsuario = new Map(links.map((l) => [String(l.tautulliUserId), { ...l, segundos: 0, eps: new Set(), pelis: new Set() }]));
     // Un día de margen a cada lado (la hora de Madrid no es UTC); luego se filtra por el día en Madrid.
@@ -113,7 +116,8 @@ async function publicar(guild, { semana = semanaAnterior() } = {}) {
         log.warn(`Ranking semanal de Plex: el canal ${canalId} no existe o no es de texto en ${guild.name || guild.id}`);
         return { ok: false, motivo: `No encuentro el canal <#${canalId}> (o no es de texto).`, semana };
     }
-    const lista = ranking(guild.id, semana);
+    const presentes = await asegurar(guild);
+    const lista = ranking(guild.id, semana, presentes);
     await channel.send(mensaje(lista, semana));
     guildSettings.setSetting(guild.id, "plex.ranking_ultima_semana", semana.lunes);
     campeones.guardar(guild.id, semana.lunes, lista[0]); // #389: el campeón de la semana (sin él si nadie vio nada)

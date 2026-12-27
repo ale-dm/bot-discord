@@ -110,6 +110,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-113](#t-113-probar-en-discord-el-perfil-privado-992) | Probar en Discord el perfil privado (#992) | 🟡 Media |
 | [T-114](#t-114-probar-en-discord-el-menú-contextual-ver-perfil-990) | Probar en Discord el menú contextual «Ver perfil» (#990) | 🟡 Media |
 | [T-115](#t-115-probar-en-discord--últimos-conseguidos-en--logros-993) | Probar en Discord 🕒 Últimos conseguidos en 🏅 Logros (#993) | 🟡 Media |
+| [T-116](#t-116-probar-en-discord-rankings-sin-quien-ya-no-está-en-el-servidor-991) | Probar en Discord rankings sin quien ya no está en el servidor (#991) | 🟡 Media |
 
 ---
 
@@ -1744,3 +1745,10 @@ actualizar el `.env` de Portainer.
 - [ ] Un logro de la importación de Plex sale con **📼** y la fecha de la importación; los trofeos de Plex creados también salen si cuentan en 🏅 Logros.
 - [ ] Viendo el perfil de otra persona que oculta sus logros de Plex no aparece ninguno de Plex; en el tuyo sí. Sin ningún logro conseguido dice que no hay logros con este filtro; con una categoría desactivada en Config Global → Logros, sus logros no salen.
 - [ ] Desde `/perfil privado:sí` (o «Ver perfil» del menú contextual) la vista sigue en privado y no se publica en el canal.
+
+## T-116 Probar en Discord rankings sin quien ya no está en el servidor (#991)
+
+- [ ] Con dos cuentas de prueba en el servidor (una sale y la otra mira), la cuenta que sale tenía el primer puesto en Nivel (y datos en otro ranking, p. ej. Riqueza o Casino): en `/perfil` → 🏆 Rankings ya no aparece en la lista ni ocupa hueco; la posición 1 pasa a la siguiente persona y las páginas y «👤 Tu puesto» de quien mira coinciden con la ficha 👤 Perfil (🏆 Ranking) y con ⚖️ Comparar. En la ficha de quien se fue, 🏆 Ranking dice «Sin puesto».
+- [ ] Si esa cuenta vuelve al servidor, reaparece en los rankings con su XP, dinero y rachas de antes (no se borró nada). Lo mismo en los rankings fuera de `/perfil`: Casino de `/juegos`, Plex, TTCL/mercado de `/cripto`, ⚽ Apuestas y 🏅 Liga, invitaciones y sonidos; el histórico 🗓️ Semanas sigue enseñando a los ganadores de semanas pasadas aunque se hayan ido.
+- [ ] Con la persona que iba primera en una categoría de la clasificación semanal fuera del servidor, el lunes se publica la clasificación sin ella y el premio se cobra la siguiente persona que sí está; si se vuelve a publicar o se reinicia el bot esa semana no se repite el pago. El aviso del domingo y la vista previa de `/paneladmin` → 🏆 Semanal tampoco la nombran.
+- [ ] Si Discord no responde o el bot acaba de arrancar sin la lista de miembros completa, abrir 🏆 Rankings no tarda ni deja a nadie fuera: siguen saliendo todos los que estaban (se filtra en cuanto la lista esté completa). Con una categoría en la que se han ido todos (p. ej. todos los de Plex), sale vacía sin errores; si en la semana todos los candidatos se han ido, la clasificación semanal no da premio a nadie.

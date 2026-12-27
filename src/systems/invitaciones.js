@@ -7,6 +7,7 @@
 // Sin Discord: averiguar qué invitación se usó y el cron están en discord/envios/invitaciones.js.
 const db = require("../core/db");
 const dinero = require("./dinero");
+const { filtrar } = require("./miembrosPresentes");
 
 const DIA_MS = 24 * 3600 * 1000;
 const DIAS_MADURAR = 7;
@@ -126,14 +127,13 @@ function resumen(guildId, userId) {
     };
 }
 
-/** Los que más invitados madurados tienen en el servidor. */
-const ranking = (guildId, limite = 10) =>
-    db
-        .prepare(
-            `SELECT invitadorId AS userId, COUNT(*) AS invitados FROM invitaciones WHERE guildId = ? AND estado = 'madurada'
-             GROUP BY invitadorId ORDER BY invitados DESC, MIN(madurada_en) LIMIT ?`,
-        )
-        .all(String(guildId), limite);
+/** Los que más invitados madurados tienen en el servidor (de entre la gente presente si se dice quiénes están). */
+const ranking = (guildId, limite = 10, presentes = null) => {
+    const sql = `SELECT invitadorId AS userId, COUNT(*) AS invitados FROM invitaciones WHERE guildId = ? AND estado = 'madurada'
+             GROUP BY invitadorId ORDER BY invitados DESC, MIN(madurada_en)`;
+    if (!presentes) return db.prepare(`${sql} LIMIT ?`).all(String(guildId), limite);
+    return filtrar(db.prepare(sql).all(String(guildId)), presentes).slice(0, limite);
+};
 
 module.exports = {
     DIAS_MADURAR,

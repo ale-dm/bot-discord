@@ -9,6 +9,7 @@
 // los movimientos). Antes cada sistema hacía su propio UPDATE sobre el saldo del banco.
 const db = require("../core/db");
 const { createLogger } = require("../core/logger");
+const { filtrar, dentro, contarMayores } = require("./miembrosPresentes");
 
 const log = createLogger("Dinero");
 
@@ -273,20 +274,23 @@ function movimientos(userId, { tipo = null, limite = 10, offset = 0 } = {}) {
     return { total, filas };
 }
 
-/** Los más ricos, contando efectivo y banco. */
-function masRicos(limite = 10) {
-    return db
-        .prepare("SELECT userId, enMano AS efectivo, saldo AS banco, enMano + saldo AS total FROM banco ORDER BY total DESC LIMIT ?")
-        .all(limite);
+/** Los más ricos, contando efectivo y banco (de entre la gente presente si se dice quiénes están). */
+function masRicos(limite = 10, presentes = null) {
+    const sql = "SELECT userId, enMano AS efectivo, saldo AS banco, enMano + saldo AS total FROM banco ORDER BY total DESC";
+    if (!presentes) return db.prepare(`${sql} LIMIT ?`).all(limite);
+    return filtrar(db.prepare(sql).all(), presentes).slice(0, limite);
 }
 
 /** El puesto de alguien en el ranking de los más ricos (efectivo + banco), o null si no tiene dinero (#693). */
-function puestoRico(userId) {
+function puestoRico(userId, presentes = null) {
+    if (!dentro(presentes, userId)) return null;
     const fila = db
         .prepare("SELECT userId, enMano AS efectivo, saldo AS banco, enMano + saldo AS total FROM banco WHERE userId = ?")
         .get(String(userId));
     if (!fila || fila.total <= 0) return null;
-    const delante = db.prepare("SELECT COUNT(*) AS n FROM banco WHERE enMano + saldo > ?").get(fila.total).n;
+    const delante = presentes
+        ? contarMayores(db.prepare("SELECT userId, enMano + saldo AS total FROM banco").all(), presentes, "total", fila.total)
+        : db.prepare("SELECT COUNT(*) AS n FROM banco WHERE enMano + saldo > ?").get(fila.total).n;
     return { ...fila, puesto: delante + 1 };
 }
 

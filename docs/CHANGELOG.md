@@ -2,6 +2,14 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-27 (Rankings: fuera quien ya no está en el servidor, #991)
+
+- **Los rankings actuales no enseñan a quien ya no está en el servidor** (y no borran sus datos: si vuelve, reaparece con lo que tenía): los de `/perfil` (nivel, voz, riqueza, casino, logros, TTCL, Plex, valoraciones, apuestas, rachas, esta semana y patrimonio neto), la ficha 🏆 Ranking y ⚖️ Comparar, el ranking del casino, Plex y sus herramientas del Duende, el mercado de TTCL, la liga de pronósticos, invitaciones y sonidos. Las posiciones, las páginas y «👤 Tu puesto» no dejan huecos; el histórico 🗓️ Semanas se queda igual.
+- **No filtra si no se puede saber quién está**: si el caché de miembros no está completo y la petición falla, tarda, viene parcial o falta el intent `GuildMembers`, el ranking no quita a nadie. Se pide como mucho una vez por servidor (no una por fila) y con tope de tiempo (`src/systems/miembrosPresentes.js`).
+- **La clasificación semanal con premios no premia a quien se ha ido**: el premio pasa al siguiente que sí está (también la liga de pronósticos al liquidar), y sigue sin repetirse ni tras reiniciar. El aviso del domingo y las vistas previas del panel admin usan el mismo filtro.
+- **📚 Documentación y pruebas**: `docs/FUNCIONALIDADES.md`, `docs/planificacion/TAREAS.md` (T-116 nueva), `docs/SIGUIENTES_PASOS.md`. Tests nuevos en `tests/rankingsPresentes.test.js` y `tests/rankingsPresentesOtros.test.js` (caché incompleto, sin intent, fallo, timeout y respuesta parcial; primero del ranking ido; vueltas; todos idos; posiciones/páginas/puesto/ficha/comparación; semanal dos veces y tras reiniciar; Plex, herramientas, invitaciones, sonidos y liga). Sin migraciones.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (4604 tests).
+
 ## 2026-12-27 (🏅 `/perfil` Logros: 🕒 Últimos conseguidos, #993)
 
 - **Nueva vista en 🏅 Logros**: la opción **🕒 Últimos conseguidos** del menú de filtros enseña solo los logros

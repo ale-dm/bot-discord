@@ -275,10 +275,10 @@ function buildMovimientos(viewerId, targetId, tipo = "todo", pagina = 0) {
 }
 
 /** Líneas del ranking de riqueza (efectivo + banco), para la pestaña Rankings. */
-function lineasRicos(limite = 10) {
+function lineasRicos(limite = 10, presentes = null) {
     const medallas = ["🥇", "🥈", "🥉"];
     return dinero
-        .masRicos(limite)
+        .masRicos(limite, presentes)
         .map(
             (r, i) =>
                 `${medallas[i] || `**${i + 1}.**`} <@${r.userId}> — **${fmtNumero(r.total)}** 🪙 (💵 ${fmtNumero(r.efectivo)} · 🏦 ${fmtNumero(r.banco)})`,

@@ -7,6 +7,7 @@ const { resolverPersonaVinculada } = require("./base");
 const plexRankings = require("../../../systems/plexRankings");
 const plexTrofeosSistema = require("../../../systems/plexTrofeos");
 const plexIdiomas = require("../../../systems/plexIdiomas");
+const { asegurar } = require("../../../systems/miembrosPresentes");
 
 /** Los trofeos y logros de Plex que ha completado una persona del servidor. */
 async function trofeosDePersona(args, ctx, { plexTrofeos, nombre, dificultad }) {
@@ -65,13 +66,23 @@ function trofeosDeTitulo(args, ctx, { plexTrofeos, nombre, dificultad }) {
 }
 
 /** Sin persona ni título: quién tiene más logros de Plex, más gordos del Plex y más logros de idioma. */
-function rankingTrofeos(ctx, nombre) {
-    const r = plexRankings.rankings(ctx.guildId);
+function rankingTrofeos(ctx, nombre, presentes = null) {
+    const r = plexRankings.rankings(ctx.guildId, Date.now(), presentes);
     if (!r) return { error: "Nadie tiene la cuenta de Plex vinculada todavía." };
     return {
         mas_logros_de_plex: r.logros.map((x) => ({ persona: nombre(x.discordUserId), logros: x.n })),
         mas_gordos_del_plex: r.gordos.map((x) => ({ persona: nombre(x.discordUserId), gordos: x.n })),
         mas_poliglota: r.poliglota.map((x) => ({ persona: nombre(x.discordUserId), logros_de_idioma: x.n })),
+    };
+}
+
+/** Predicado para el ranking de Tautulli: fuera si su vínculo apunta a alguien que no está en `presentes`. */
+function fueraDePlex(guildId, presentes) {
+    if (!presentes) return () => false;
+    const links = plexLinks.getLinks(guildId);
+    return (usuario) => {
+        const l = links.find((x) => String(x.plexUsername || "").toLowerCase() === String(usuario).toLowerCase());
+        return Boolean(l && !presentes.has(String(l.discordUserId)));
     };
 }
 
@@ -86,7 +97,7 @@ async function consultarTrofeosPlex(args, ctx) {
 
     if (args?.persona) return trofeosDePersona(args, ctx, ayudas);
     if (args?.titulo) return trofeosDeTitulo(args, ctx, ayudas);
-    return rankingTrofeos(ctx, nombre);
+    return rankingTrofeos(ctx, nombre, await asegurar(ctx.guild));
 }
 
-module.exports = { consultarTrofeosPlex };
+module.exports = { consultarTrofeosPlex, fueraDePlex };
