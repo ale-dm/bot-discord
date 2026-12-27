@@ -1,6 +1,6 @@
 // Escena dibujada del rasca y gana (muestra docs/planificacion/diseno/casino/rasca.png): el cartón de 3×3 con los
 // símbolos dibujados (resvg no pinta emojis) y a la izquierda el título y el premio o la pérdida.
-const { COLORES, crearLienzo, rect, renderizarPng, texto } = require("../../systems/casino/dibujo");
+const { COLORES, crearLienzo, formatoNumero, rect, renderizarPng, texto } = require("../../systems/casino/dibujo");
 const { colocarSimbolo } = require("./tragaperrasSimbolosDibujo");
 
 const ANCHO = 700;
@@ -10,8 +10,17 @@ const BORDE = { margen: 10, radio: 14, color: COLORES.DORADO, grosor: 2, opacida
 const CELDA = { ancho: 98, alto: 102, xs: [345, 453, 561], ys: [45, 157, 269] };
 const CENTRO_X = 170;
 const COLOR_PERDIDA = "#ffe0d0";
+const PLURALES = {
+    Cereza: "Cerezas",
+    Limón: "Limones",
+    Naranja: "Naranjas",
+    Uvas: "Uvas",
+    Campana: "Campanas",
+    Diamante: "Diamantes",
+    Estrella: "Estrellas",
+};
+const plural = (nombre) => PLURALES[nombre] || `${nombre}s`;
 
-const numero = (n) => Number(n || 0).toLocaleString("es");
 const tamanoJusto = (contenido, max, ancho = 300) =>
     Math.max(22, Math.min(max, Math.floor(ancho / (Math.max(1, String(contenido).length) * 0.56))));
 
@@ -54,14 +63,14 @@ function textoPremio(vista) {
     return (
         texto({ x: CENTRO_X, y: 95, texto: "RASCA", tamano: 42, color: "#ffffff" }) +
         texto({ x: CENTRO_X, y: 142, texto: "Y GANA", tamano: 42, color: "#ffffff" }) +
-        texto({ x: CENTRO_X, y: 232, texto: `TRES ${String(resultado.nombre).toUpperCase()}`, tamano: 28, color: "#ffffff" }) +
+        texto({ x: CENTRO_X, y: 232, texto: `TRES ${plural(resultado.nombre).toUpperCase()}`, tamano: 28, color: "#ffffff" }) +
         texto({ x: CENTRO_X, y: 295, texto: `×${resultado.multiplicador}`, tamano: 60, color: "#ffffff" }) +
-        texto({ x: CENTRO_X, y: 350, texto: `+${numero(vista.neto)} netos`, tamano: 32, color: "#d8ffb0" })
+        texto({ x: CENTRO_X, y: 350, texto: `+${formatoNumero(vista.neto)} netos`, tamano: 32, color: "#d8ffb0" })
     );
 }
 
 function textoPerdida(vista) {
-    const perdida = `-${numero(vista.apuesta)}`;
+    const perdida = `-${formatoNumero(vista.apuesta)}`;
     return (
         texto({ x: CENTRO_X, y: 95, texto: "RASCA", tamano: 42, color: "#ffffff" }) +
         texto({ x: CENTRO_X, y: 142, texto: "Y GANA", tamano: 42, color: "#ffffff" }) +

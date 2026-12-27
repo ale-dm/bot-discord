@@ -1,6 +1,6 @@
 // Escena dibujada de adivinar (muestra docs/planificacion/diseno/casino/adivinar.png): barra de las cuatro rondas,
 // las cartas descubiertas (con la siguiente boca abajo) y el estado o resultado grande abajo.
-const { COLORES, crearLienzo, defsFieltro, rect, renderizarPng, texto } = require("../../systems/casino/dibujo");
+const { COLORES, crearLienzo, defsFieltro, formatoNumero, rect, renderizarPng, texto } = require("../../systems/casino/dibujo");
 const { dibujarCarta } = require("../../systems/casino/dibujoCartas");
 
 const ANCHO = 700;
@@ -12,7 +12,6 @@ const PASO_X = [110, 270, 430, 590];
 const NOMBRE_PALO = { "♠": "picas", "♣": "tréboles", "♥": "corazones", "♦": "diamantes" };
 const TAMANO_MIN = 22;
 
-const numero = (n) => Number(n || 0).toLocaleString("es");
 const textoCarta = (carta) => `${carta?.valor ?? "?"} de ${NOMBRE_PALO[carta?.palo] || "palo"}`;
 const aciertosTexto = (n) => `${n} acierto${Number(n) === 1 ? "" : "s"}`;
 const cartaDibujo = (carta) => ({ suit: carta.palo, display: `${carta.valor}${carta.palo}` });
@@ -92,18 +91,18 @@ function textosFinal(vista) {
     if (vista.estado === "ganado") {
         return {
             pill: pastilla("¡Victoria!", { fondo: COLORES.DORADO, color: "#093522" }),
-            lineas: [`Carta final: ${textoCarta(ultima)}`, `Premio: ${numero(vista.premio)} monedas`],
+            lineas: [`Carta final: ${textoCarta(ultima)}`, `Premio: ${formatoNumero(vista.premio)} monedas`],
         };
     }
     if (vista.estado === "retirado") {
         return {
             pill: pastilla("Retirado", { fondo: "#2fb45a", color: "#062e1c" }),
-            lineas: [`Tras ${aciertosTexto(vista.aciertos)}`, `Ganancia: ${numero(vista.ganancia)} monedas`],
+            lineas: [`Tras ${aciertosTexto(vista.aciertos)}`, `Ganancia: ${formatoNumero(vista.ganancia)} monedas`],
         };
     }
     return {
         pill: pastilla("Pierdes", { fondo: COLORES.ROJO, color: COLORES.CARTA }),
-        lineas: [`La carta era ${textoCarta(ultima)}`, `Pierdes ${numero(vista.apuesta)} monedas`],
+        lineas: [`La carta era ${textoCarta(ultima)}`, `Pierdes ${formatoNumero(vista.apuesta)} monedas`],
     };
 }
 

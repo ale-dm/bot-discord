@@ -132,7 +132,7 @@ async function atenderBoton(interaction) {
     }
     if (previa) serie.abandonar(userId);
 
-    registrarUsuario(userId, interaction.username, interaction.user.tag);
+    registrarUsuario(userId, interaction.user.username, interaction.user.tag);
     const cobro = descontarApuesta(userId, apuesta, interaction.guildId, "ppt");
     if (!cobro.exito) return interaction.reply(privado(cobro.mensaje));
     serie.iniciar(userId, interaction.guildId, apuesta, { negro: cobro.negro });

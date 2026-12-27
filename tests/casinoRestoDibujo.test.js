@@ -201,7 +201,7 @@ describe("adivinar dibujado", () => {
         });
         expect(gana).toContain("¡VICTORIA!");
         expect(gana).toContain('fill="#e3bd68"');
-        expect(gana).toContain("Premio: 1995 monedas");
+        expect(gana).toContain("Premio: 1.995 monedas");
         expect(pierde).toContain("PIERDES");
         expect(pierde).toContain('fill="#c8232c"');
         expect(pierde).toContain("La carta era K de diamantes");
@@ -389,6 +389,33 @@ describe("rasca dibujado", () => {
         expect(pierde).toContain("apuesta perdida");
         expect(pierde).not.toContain('stroke-width="7"');
         expectLegible(pierde);
+        const diamantes = rascaDibujo.dibujarEscena({
+            carton: ["💎", "🍋", "🍊", "🍇", "💎", "🍒", "⭐", "🔔", "💎"],
+            resultado: { simbolo: "💎", nombre: "Diamante", multiplicador: 30 },
+            apuesta: 100,
+            gananciaTotal: 3000,
+            neto: 2900,
+        });
+        expect(diamantes).toContain("TRES DIAMANTES");
+        expect(diamantes).toContain("+2.900 netos");
+        for (const [nombre, plural] of [
+            ["Cereza", "CEREZAS"],
+            ["Limón", "LIMONES"],
+            ["Naranja", "NARANJAS"],
+            ["Uvas", "UVAS"],
+            ["Campana", "CAMPANAS"],
+            ["Diamante", "DIAMANTES"],
+            ["Estrella", "ESTRELLAS"],
+        ]) {
+            const svg = rascaDibujo.dibujarEscena({
+                carton: ["⭐", "🍋", "🍊", "🍇", "⭐", "🍒", "🍋", "🔔", "⭐"],
+                resultado: { simbolo: "⭐", nombre, multiplicador: 2 },
+                apuesta: 100,
+                gananciaTotal: 200,
+                neto: 100,
+            });
+            expect(svg).toContain(`TRES ${plural}`);
+        }
     });
 
     test("ganar y perder llevan rasca.png con su texto y se cobran y pagan una vez", async () => {
@@ -689,6 +716,18 @@ describe("piedra, papel o tijera dibujado", () => {
         expect(pptSerieSistema.de(u)).not.toBeNull();
         pptSerieSistema.abandonar(u);
     });
+
+    test("al empezar la serie registra el nombre real de la persona", async () => {
+        const u = jugador(1000);
+        azarFijo(0.7);
+        const i = interaccion(u, {
+            customId: "casino_ppt3_ini_100_piedra",
+            user: { id: u, username: "Ana", tag: "Ana#1" },
+        });
+        await pptSerieJuego.handleButton(null, i);
+        expect(db.prepare("SELECT nombre, tag FROM usuarios WHERE id = ?").get(u)).toEqual({ nombre: "Ana", tag: "Ana#1" });
+        pptSerieSistema.abandonar(u);
+    });
 });
 
 describe("doble o nada dibujado", () => {
@@ -696,7 +735,7 @@ describe("doble o nada dibujado", () => {
         const gana = dobleDibujo.dibujarEscena({ gana: true, ganancia: 500 });
         const pierde = dobleDibujo.dibujarEscena({ gana: false, ganancia: 500 });
         expect(gana).toContain("DOBLE O NADA");
-        expect(gana).toContain("¡CARA! 500 → 1000");
+        expect(gana).toContain("¡CARA! 500 → 1.000");
         expect(gana).toContain('fill="#7dffa8"');
         expect(gana).toContain(">C</text>");
         expect(pierde).toContain("¡CRUZ! pierdes 500");

@@ -2,7 +2,7 @@
 // y a la derecha el número que sale, el resultado o el aviso de que gira. El GIF de cada número se genera de antemano
 // con scripts/generar-ruleta-gifs.js a partir de estas mismas piezas; aquí no hay nada de Discord.
 const { WHEEL, esRojo, infoNum } = require("../../systems/casino/ruletaNumeros");
-const { COLORES, crearLienzo, defsFieltro, rect, renderizarPng, texto } = require("../../systems/casino/dibujo");
+const { COLORES, crearLienzo, defsFieltro, formatoNumero, rect, renderizarPng, texto } = require("../../systems/casino/dibujo");
 
 const ANCHO = 700;
 const ALTO = 420;
@@ -154,8 +154,8 @@ function ultimosCirculos(numeros) {
 function panelResultado(vista) {
     const numero = Number(vista.numero);
     const gano = Number(vista.gananciaNet) > 0;
-    const neto = gano ? `+${Number(vista.gananciaNet).toLocaleString("es")}` : `-${Number(vista.apuesta || 0).toLocaleString("es")}`;
-    const apuesta = Number(vista.apuesta || 0).toLocaleString("es");
+    const neto = gano ? `+${formatoNumero(vista.gananciaNet)}` : `-${formatoNumero(vista.apuesta)}`;
+    const apuesta = formatoNumero(vista.apuesta);
     const lineaApuesta = `apostaste ${apuesta} a ${vista.apuestaTexto || ""}`.trim();
     return (
         cajaNumero(numero) +

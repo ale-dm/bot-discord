@@ -1,6 +1,6 @@
 // Escena dibujada del doble o nada (muestra docs/planificacion/diseno/casino/doble.png): la moneda con cara o cruz
 // y, debajo, el resultado grande (gana en verde, pierde en rojo).
-const { COLORES, crearLienzo, renderizarPng, texto } = require("../../systems/casino/dibujo");
+const { COLORES, crearLienzo, formatoNumero, renderizarPng, texto } = require("../../systems/casino/dibujo");
 
 const ANCHO = 700;
 const ALTO = 420;
@@ -10,7 +10,6 @@ const CENTRO = { x: 350, y: 205 };
 const COLOR_CARA = "#f2b51d";
 const COLOR_CRUZ = "#b98a1c";
 
-const numero = (n) => Number(n || 0).toLocaleString("es");
 const tamanoJusto = (contenido, max = 36, ancho = 620) =>
     Math.max(22, Math.min(max, Math.floor(ancho / (Math.max(1, String(contenido).length) * 0.58))));
 
@@ -31,8 +30,8 @@ function moneda(gana) {
 function resultado(vista) {
     const gana = Boolean(vista.gana);
     const textoResultado = gana
-        ? `¡CARA! ${numero(vista.ganancia)} → ${numero(Number(vista.ganancia) * 2)}`
-        : `¡CRUZ! pierdes ${numero(vista.ganancia)}`;
+        ? `¡CARA! ${formatoNumero(vista.ganancia)} → ${formatoNumero(Number(vista.ganancia) * 2)}`
+        : `¡CRUZ! pierdes ${formatoNumero(vista.ganancia)}`;
     return (
         texto({ x: ANCHO / 2, y: 58, texto: "DOBLE O NADA", tamano: 32, color: COLORES.DORADO, espaciado: 4 }) +
         moneda(gana) +

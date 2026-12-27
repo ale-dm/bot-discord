@@ -12,7 +12,8 @@ Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanza
   pulsación doble con el dibujo asíncrono no paga dos veces, otra persona no puede tocar la partida, la abandonada se
   liquida y tras un reinicio se devuelve lo apostado.
 - **Rasca y gana dibujado**: el cartón de 3×3 con los símbolos de la tragaperras dibujados y las tres casillas
-  ganadoras resaltadas en verde; a la izquierda el título, el premio (`TRES UVAS`, `×8`, neto) o la pérdida
+  ganadoras resaltadas en verde; a la izquierda el título, el premio (`TRES UVAS`, `×8`, neto, con las cifras en
+  plural y separador de miles en todas las escenas) o la pérdida
   (`SIN PREMIO`, `-apuesta`). Si falla el dibujo, la subida o Discord, se cobra y paga igual una sola vez con su
   texto.
 - **Piedra, papel o tijera dibujado**: en la mano suelta y en la serie al mejor de 3 se ven las dos manos
@@ -30,7 +31,7 @@ Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanza
 - **Tests y documentación**: `tests/casinoRestoDibujo.test.js` (escenas legibles a 320 px sin textos por debajo de
   22 px, lo tapado sin filtrar, fallos de dibujo/subida/Discord, doble pulsación, otra persona, abandonadas y
   reinicio) y `docs/FUNCIONALIDADES.md` y `docs/planificacion/TAREAS.md` (T-123). Sin migraciones.
-  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (377 suites, 4704 tests).
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (377 suites, 4705 tests).
 
 ## 2026-12-27 (🎰 tragaperras con carretes dibujados, #1008)
 

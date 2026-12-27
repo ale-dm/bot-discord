@@ -48,6 +48,16 @@ function texto({ x, y, texto: contenido, tamano = 14, peso = 700, color = COLORE
     return `<text x="${x}" y="${y}" text-anchor="${ancla}" font-family="${FUENTE}" font-weight="${peso}" font-size="${tamano}" fill="${color}"${tracking}${op}>${esc(contenido)}</text>`;
 }
 
+/** Número con separador de miles siempre (también en cuatro cifras: 1.000, 9.975), como en las escenas. */
+function formatoNumero(n) {
+    return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
+/** Un neto con su signo delante: +1.000, -500. */
+function formatoNeto(neto) {
+    return `${Number(neto) >= 0 ? "+" : "-"}${formatoNumero(Math.abs(Number(neto) || 0))}`;
+}
+
 /** El degradado radial del tapete verde, compartido por las mesas. */
 function defsFieltro(id = "fieltro", { centro = COLORES.MESA_CENTRO, borde = COLORES.MESA_BORDE } = {}) {
     return `<radialGradient id="${id}" cy=".45" r=".75"><stop offset="0" stop-color="${centro}"/><stop offset="1" stop-color="${borde}"/></radialGradient>`;
@@ -102,6 +112,8 @@ module.exports = {
     rect,
     texto,
     defsFieltro,
+    formatoNumero,
+    formatoNeto,
     crearLienzo,
     renderizarPng,
 };

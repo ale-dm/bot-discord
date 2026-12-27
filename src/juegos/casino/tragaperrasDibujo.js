@@ -3,7 +3,7 @@
 // El GIF de "girando" se genera con scripts/generar-tragaperras-gif.js a partir de estas piezas; el resto se dibuja
 // al vuelo. No hay nada de Discord aquí.
 const { ORDEN, SIMBOLOS } = require("../../systems/casino/tragaperrasSimbolos");
-const { COLORES, crearLienzo, rect, renderizarPng, texto } = require("../../systems/casino/dibujo");
+const { COLORES, crearLienzo, formatoNeto, formatoNumero, rect, renderizarPng, texto } = require("../../systems/casino/dibujo");
 const { colocarSimbolo, coloresSimbolos } = require("./tragaperrasSimbolosDibujo");
 
 const ANCHO = 700;
@@ -42,14 +42,6 @@ const COLOR_PREMIO = {
     triple: COLORES.DORADO,
     jackpot: "#ffd84d",
 };
-
-function formatoNumero(n) {
-    return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-}
-
-function formatoNeto(neto) {
-    return `${neto >= 0 ? "+" : "-"}${formatoNumero(Math.abs(Number(neto) || 0))}`;
-}
 
 function defsEscena() {
     const clips = REELES.map(
