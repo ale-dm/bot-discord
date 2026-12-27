@@ -59,6 +59,16 @@ describe("síntesis", () => {
         expect(global.fetch.mock.calls[0][1].headers["x-goog-api-key"]).toBe("clave-de-prueba");
     });
 
+    test("la velocidad de la lectura no se aplica al respaldo Gemini", async () => {
+        const wav = tts.pcmToWav(pcmTono());
+        simular(respuesta(200, interaccionConAudio(wav)));
+        await expect(tts.synthesizeSpeech("Hola", { ...KEY, voice: "Kore", velocidad: 50, tono: 10, volumen: -20 })).resolves.toEqual(wav);
+        expect(llamadas).toHaveLength(1);
+        expect(llamadas[0].body.input).toEqual([{ type: "user_input", content: [{ type: "text", text: "Hola" }] }]);
+        expect(llamadas[0].body.generation_config).toEqual({ speech_config: [{ voice: "Kore" }] });
+        expect(JSON.stringify(llamadas[0].body)).not.toMatch(/velocidad|rate|speed|prosody|50/);
+    });
+
     test("si llega PCM crudo, se envuelve en un WAV con su frecuencia", async () => {
         const pcm = pcmTono(16000);
         simular(respuesta(200, interaccionConAudio(pcm, "audio/l16;rate=16000")));

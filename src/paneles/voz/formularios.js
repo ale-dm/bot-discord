@@ -1,4 +1,4 @@
-// 📝 Formulario ✍️ Decir del panel /voz (#965) y envío a la cola compartida con origen `tts`.
+// 📝 Formulario ✍️ Decir del panel /voz (#965, #699) y envío a la cola compartida con origen `tts`.
 const { LabelBuilder, MessageFlags, ModalBuilder, StringSelectMenuBuilder, TextInputBuilder, TextInputStyle } = require("discord.js");
 const { VOCES_EDGE, vozEdge } = require("../../services/edgeTts");
 const vozAjustes = require("../../systems/duende/vozAjustes");
@@ -8,15 +8,48 @@ const { IDS } = require("./constantes");
 const { quienDe } = require("./comun");
 
 const log = createLogger("Voz");
+const CAMPO_VELOCIDAD = "velocidad";
+const VELOCIDAD_DEFECTO = "de-siempre";
+// Velocidades que ofrece el formulario: pocas y dentro de VELOCIDADES (límites de Edge).
+const VELOCIDADES_DECIR = [
+    { valor: -30, etiqueta: "Más lenta (-30%)" },
+    { valor: -10, etiqueta: "Un poco más lenta (-10%)" },
+    { valor: 0, etiqueta: "Normal (sin cambio)" },
+    { valor: 10, etiqueta: "Un poco más rápida (+10%)" },
+    { valor: 30, etiqueta: "Más rápida (+30%)" },
+    { valor: 50, etiqueta: "Muy rápida (+50%)" },
+];
 
-/** Formulario de Decir: texto hasta 500 caracteres y la voz con la global del servidor marcada. */
+const signo = (n) => `${n > 0 ? "+" : ""}${n}%`;
+const descripcionDeLaDeSiempre = (velocidad) =>
+    velocidad ? `La del servidor: velocidad ${signo(velocidad)}` : "La del servidor: velocidad normal";
+
+/** Opciones del selector de velocidad: «La de siempre» marcada y unas pocas velocidades de Edge. */
+function opcionesVelocidad(velocidadGlobal) {
+    return [
+        {
+            label: "La de siempre",
+            value: VELOCIDAD_DEFECTO,
+            description: descripcionDeLaDeSiempre(velocidadGlobal),
+            default: true,
+        },
+        ...VELOCIDADES_DECIR.map((v) => ({ label: v.etiqueta, value: String(v.valor) })),
+    ];
+}
+
+/** Formulario de Decir: texto hasta 500 caracteres, la voz global marcada y la velocidad (opcional). */
 function modalDecir(guildId, deps = {}) {
     const aj = deps.vozAjustes || vozAjustes;
     const aEdge = deps.vozEdge || vozEdge;
-    const actual = aEdge(aj.vozGlobal(guildId).voz);
+    const global = aj.vozGlobal(guildId);
+    const actual = aEdge(global.voz);
     const voces = new StringSelectMenuBuilder()
         .setCustomId("voz")
         .addOptions(VOCES_EDGE.map((v) => ({ label: `${v.nombre} — ${v.detalle}`, value: v.id, default: v.id === actual })));
+    const velocidades = new StringSelectMenuBuilder()
+        .setCustomId(CAMPO_VELOCIDAD)
+        .setRequired(false)
+        .addOptions(opcionesVelocidad(global.velocidad));
     return new ModalBuilder()
         .setCustomId(IDS.modalDecir)
         .setTitle("✍️ Decir en voz alta")
@@ -29,24 +62,35 @@ function modalDecir(guildId, deps = {}) {
                     .setRequired(true),
             ),
             new LabelBuilder().setLabel("Voz").setStringSelectMenuComponent(voces),
+            new LabelBuilder().setLabel("Velocidad").setStringSelectMenuComponent(velocidades),
         );
 }
 
-function vozElegida(interaction, deps) {
+function vozElegida(interaction) {
     const valores = typeof interaction.fields?.getStringSelectValues === "function" ? interaction.fields.getStringSelectValues("voz") : [];
     const valor = valores?.[0];
     return VOCES_EDGE.some((v) => v.id === valor) ? valor : null;
 }
 
-/** Encola la lectura con la voz elegida o la global, avisando en privado del resultado o de un fallo posterior. */
+/** La velocidad elegida si es una de las que ofrece el formulario; si no («La de siempre», vacío o manipulado), null. */
+function velocidadElegida(interaction, aj) {
+    const valores =
+        typeof interaction.fields?.getStringSelectValues === "function" ? interaction.fields.getStringSelectValues(CAMPO_VELOCIDAD) : [];
+    const valor = Array.isArray(valores) ? valores[0] : valores;
+    const n = aj.numeroValido("velocidad", valor);
+    return VELOCIDADES_DECIR.some((v) => v.valor === n) ? n : null;
+}
+
+/** Encola la lectura con la voz y velocidad elegidas o las globales, avisando en privado del resultado o de un fallo. */
 async function decir(interaction, deps = {}) {
     const guildId = interaction.guildId;
     const sistema = deps.tts || tts;
     const aj = deps.vozAjustes || vozAjustes;
     const texto = String(interaction.fields?.getTextInputValue("texto") ?? "");
-    const elegida = vozElegida(interaction, deps);
+    const elegida = vozElegida(interaction);
+    const velocidad = velocidadElegida(interaction, aj);
     const global = aj.vozGlobal(guildId);
-    const voz = elegida ? { ...global, voz: elegida } : global;
+    const voz = { ...global, voz: elegida || global.voz, velocidad: velocidad ?? global.velocidad };
     let respondida = null;
     const avisar = (content) =>
         Promise.resolve(respondida)
@@ -77,4 +121,4 @@ async function decir(interaction, deps = {}) {
     await respondida;
 }
 
-module.exports = { modalDecir, decir };
+module.exports = { modalDecir, decir, VELOCIDADES_DECIR, VELOCIDAD_DEFECTO };

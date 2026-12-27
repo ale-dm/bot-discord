@@ -287,6 +287,36 @@ describe("cola de lecturas", () => {
         });
     });
 
+    test("dos lecturas seguidas con velocidades distintas aplican la de cada una sin cambiar la de la otra", async () => {
+        const G = nuevoG();
+        const cv = canalVoz(G);
+        const ent = crearEntorno(G, { fuente: () => fuente(1) });
+        const lenta = { voz: "es-ES-AlvaroNeural", velocidad: -10, tono: 0, volumen: 0 };
+        const rapida = { voz: "es-ES-ElviraNeural", velocidad: 30, tono: 0, volumen: 0 };
+        tts.encolar(G, datos(cv, { texto: "lenta", voz: lenta }), ent.deps);
+        tts.encolar(G, datos(cv, { texto: "rapida", voz: rapida }), ent.deps);
+        await hasta(() => ent.fuentes.length === 1 && ent.mezclas.length === 1);
+        expect(tts.listar(G).map((l) => l.voz)).toEqual([lenta, rapida]);
+        expect(ent.deps.sintetizar).toHaveBeenNthCalledWith(1, "lenta", {
+            voice: "es-ES-AlvaroNeural",
+            velocidad: -10,
+            tono: 0,
+            volumen: 0,
+        });
+
+        avanzar(ent.mezclas[0], 1);
+        await esperar();
+        avanzar(ent.mezclas[0], TRAMAS_DE_CORTESIA + 1);
+        await esperar();
+        await hasta(() => ent.fuentes.length === 2);
+        expect(ent.deps.sintetizar).toHaveBeenNthCalledWith(2, "rapida", {
+            voice: "es-ES-ElviraNeural",
+            velocidad: 30,
+            tono: 0,
+            volumen: 0,
+        });
+    });
+
     test("sin texto no se encola nada", async () => {
         const G = nuevoG();
         const ent = crearEntorno(G);

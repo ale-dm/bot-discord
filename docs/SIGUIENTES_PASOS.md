@@ -1,7 +1,7 @@
 # Siguientes pasos
 
 Para quien coja el proyecto ahora: dónde está, qué comprobar primero y qué decisiones quedan abiertas. Actualizado el
-2026-12-26. Si algo de aquí ya está hecho, borrarlo (y apuntarlo en el [CHANGELOG](CHANGELOG.md)).
+2026-12-27. Si algo de aquí ya está hecho, borrarlo (y apuntarlo en el [CHANGELOG](CHANGELOG.md)).
 
 Para entender el proyecto en general: [README](../README.md) (puesta en marcha y convenciones),
 [FUNCIONALIDADES](FUNCIONALIDADES.md) (qué hace el bot), [DEPLOY](DEPLOY.md) (cómo se despliega) y las ideas, que son
@@ -13,10 +13,11 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   MyInstants, ⚙️ Opciones, Mi entrada, Favoritos y Escuchar en privado. El panel clásico se retiró en #856 (partes
   #891 y #892). `src/panelSonidos/` es una excepción a las convenciones de `src/paneles/` (ver [AGENTS.md](../AGENTS.md)
   y la referencia de Components V2 de la skill `panel-discord`).
-- **Panel `/voz`** (#965, #969, #970, #971, `src/paneles/voz/`): público en Components V2 con el **estado** de la estancia en voz
+- **Panel `/voz`** (#699, #965, #969, #970, #971, `src/paneles/voz/`): público en Components V2 con el **estado** de la estancia en voz
   (en qué canal y hasta cuándo, de guardia o fuera), **🔌 Entrar** (al canal de quien pulsa, 30 minutos), **📍 Elegir**
   (formulario con canal y duración, con la ventaja de 4 horas del nivel 12), **+30 min**, **+2 h** y **🔌 Salir**, además de
-  **✍️ Decir** (formulario de hasta 500 caracteres y voz; sin elegir, la del servidor), **📋 Cola** en privado (autor y
+  **✍️ Decir** (formulario de hasta 500 caracteres, voz y velocidad opcional para esa lectura; sin elegir, la del
+  servidor), **📋 Cola** en privado (autor y
   principio de cada texto, con **⏭️ Saltar** sobre una lectura concreta para quien la pidió o un admin), **🎵 Sonidos**
   (publica `/sonidos`, que sigue aparte) y **🛡️ Guardia** (en privado: la pone en tu canal o en uno elegido y, si ya está
   puesta, deja moverla o dejarla con las reglas de siempre). Sustituye a `/tts`, `/conectar` y `/guardia` y guarda un
@@ -28,7 +29,8 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   origen `tts`; ⏹️ Parar de `/sonidos` no las corta y no cortan una conversación en directo. Con #971 el panel trae
   **👂 Escuchar** (a ti o a otra persona de tu canal, con `src/systems/escucharVoz.js`) y **💬 Conversación** (solo si
   `DUENDE_LIVE_MODEL` no está desactivado; modo, «solo con», tertulia y **📞 Colgar**), y `/escuchar` y `/conversación`
-  ya no existen; la épica #966 queda cerrada.
+  ya no existen; con #699 ✍️ Decir elige la velocidad de cada lectura dentro de los límites de Edge y el respaldo Gemini
+  no la aplica; de la épica #966 queda pendiente #698.
 - `/perfil` ha recibido un bloque de mejoras desde la v2.0.0: tu puesto al final de los rankings (#693), horas en voz
   del mes y su ranking (#686, #695), resumen mensual de actividad por DM (#697, con los arreglos #907 y #909), navegar
   y buscar logros (#665, #688), rareza de cada logro (#689), estimación de días para subir de nivel (#687), comparar dos
@@ -43,7 +45,7 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   `110_xp_voz_diaria`, la `111_resumen_mensual` y la `112_perfil_vitrina`); la siguiente libre es la `116`; se mira
   siempre en `src/core/migrations`.
 - **Agentes**: Claude orquesta desde T3 Code y DeepSeek (`programador`) hace las tareas; se empieza con `/tarea <issue>`. Ver [AGENTS.md](../AGENTS.md).
-- `npm run check` (ESLint con límites de tamaño, Prettier y Jest): 4.347 tests. Con la máquina cargada fallan a veces
+- `npm run check` (ESLint con límites de tamaño, Prettier y Jest): 4.392 tests. Con la máquina cargada fallan a veces
   los de rendimiento y los que lanzan otro proceso (`plex:check`); pasan al repetirlos.
 
 ## 2. Lo primero, en este orden
