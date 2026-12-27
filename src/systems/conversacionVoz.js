@@ -2,12 +2,55 @@
 // turnos y la conversación en directo (modo, quién la abrió, canal y cuándo empezó). Es el ocupante «conversacion»
 // del audio, así que ambos modos bloquean /voz, sonidos y lecturas mientras duran.
 const ocupacion = require("./ocupacion");
+const { createLogger } = require("../core/logger");
+
+const log = createLogger("ConversaciónVoz");
 
 const conversaciones = new Map(); // guildId -> { guildId, modo, canalId, abiertaPor, ... }
 
 const AVISO_SOLO_OPENER = "⛔ Solo quien abrió la conversación o un admin puede colgarla.";
+const SIN_MENCIONES = { parse: [] };
 
 const clave = (guildId) => String(guildId);
+
+/** Nombre de una persona listo para un aviso: sin menciones ni markdown, y nunca vacío. */
+function nombreSeguro(valor) {
+    return (
+        String(valor ?? "")
+            .replace(/<@!?\d+>|<@&\d+>|<#\d+>/g, "")
+            .replace(/(^|[^\w])@(everyone|here)\b/gi, "$1")
+            .replace(/[*_~`|>]/g, "")
+            .trim() || "alguien"
+    );
+}
+
+/** Envía un aviso al canal de texto sin notificar a nadie; si no se puede, lo registra y no rompe nada. */
+function avisarEnCanal(canal, contenido) {
+    if (!canal || typeof canal.send !== "function") return Promise.resolve(false);
+    if (typeof canal.isTextBased === "function" && !canal.isTextBased()) return Promise.resolve(false);
+    try {
+        return Promise.resolve(canal.send({ content: contenido, allowedMentions: SIN_MENCIONES }))
+            .then(() => true)
+            .catch((e) => {
+                log.debug(`No se pudo avisar en el canal de texto: ${e.message}`);
+                return false;
+            });
+    } catch (e) {
+        log.debug(`No se pudo avisar en el canal de texto: ${e.message}`);
+        return Promise.resolve(false);
+    }
+}
+
+/** Texto público del inicio de la conversación gratis por turnos, con la persona a la que escucha. */
+function textoInicioGratis(usuarioNombre) {
+    return `💬 Conversación por turnos empezada: escucho a **${nombreSeguro(usuarioNombre)}** en su próxima intervención de voz. Púlsame 📞 Colgar en /voz para terminarla (corta tras 5 min sin hablar y a los 30 min como máximo).`;
+}
+
+/** Texto público del fin de la conversación, con el motivo si lo hay. */
+function textoFin(modo, motivo) {
+    const clase = modo === "directo" ? "en directo" : "por turnos";
+    return `🔴 Conversación ${clase} terminada${motivo ? ` (${motivo})` : ""}.`;
+}
 
 function registrar(guildId, datos = {}) {
     if (guildId === undefined || guildId === null) return null;
@@ -71,6 +114,10 @@ function _reiniciar() {
 
 module.exports = {
     AVISO_SOLO_OPENER,
+    nombreSeguro,
+    avisarEnCanal,
+    textoInicioGratis,
+    textoFin,
     registrar,
     obtener,
     hayConversacionActiva,

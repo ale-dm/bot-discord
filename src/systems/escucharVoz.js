@@ -27,10 +27,7 @@ const MAX_FALLOS_SEGUIDOS = 3;
 // guildId -> sesión de conversación por turnos en curso (una a la vez por servidor).
 const activas = new Map();
 
-const nombreSeguro = (nombre) =>
-    String(nombre ?? "")
-        .replace(/[*_~`|>]/g, "")
-        .trim() || "alguien";
+const { nombreSeguro } = conversacionVoz;
 
 function estaEscuchando(guildId) {
     return activas.has(String(guildId));
@@ -113,6 +110,7 @@ function terminarSesion(guildId, sesion, motivo) {
     }
     sesion.aborto = null;
     conversacionVoz.cerrar(id);
+    conversacionVoz.avisarEnCanal(sesion.textChannel, conversacionVoz.textoFin("gratis", motivo));
     pararAudio(sesion);
     cerrarConexionPropia(sesion);
     log.info(`Conversación por turnos terminada en el servidor ${id}${motivo ? ` (${motivo})` : ""}`);
@@ -298,6 +296,7 @@ async function iniciarConversacion(interaction, opciones = {}, deps = {}) {
         escuchaA: usuario.id,
         iniciadaEn: ahora,
     });
+    conversacionVoz.avisarEnCanal(sesion.textChannel, conversacionVoz.textoInicioGratis(sesion.usuarioNombre));
     sesion.timerMax = setTimeout(() => terminarSesion(guildId, sesion, MOTIVO_MAX), MAX_DURACION_MS);
     sesion.timerMax.unref?.();
     log.info(

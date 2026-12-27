@@ -125,14 +125,11 @@ function textoInicio(r, { soloSiLeLlaman, tertulia, con }) {
 }
 
 function textoInicioGratis(r) {
-    const nombre = limpio(r.usuario?.username || "esa persona");
-    return `💬 Conversación por turnos empezada: escucho a **${nombre}** en su próxima intervención de voz. Púlsame 📞 Colgar en /voz para terminarla (corta tras 5 min sin hablar y a los 30 min como máximo).`;
+    return conversacionVoz.textoInicioGratis(r.usuario?.username || r.usuario?.globalName || "esa persona");
 }
 
 function avisarFin(interaction, motivo) {
-    interaction.channel
-        ?.send(`🔴 Conversación en directo terminada${motivo ? ` (${motivo})` : ""}.`)
-        .catch((e) => log.debug(`No se pudo avisar de que terminó la conversación: ${e.message}`));
+    conversacionVoz.avisarEnCanal(interaction.channel, conversacionVoz.textoFin("directo", motivo));
     refrescar(interaction);
 }
 
@@ -189,6 +186,7 @@ async function iniciarDirecto(interaction, deps = {}) {
         onTerminada: (motivo) => avisarFin(interaction, motivo),
     });
     if (!r.ok) return interaction.editReply(r.error);
+    conversacionVoz.avisarEnCanal(interaction.channel, textoInicio(r, elegidas));
     log.info(
         `Conversación en directo empezada en ${r.voiceChannel.name} (pedida por ${interaction.user?.tag || interaction.user?.id} desde /voz)`,
     );

@@ -312,25 +312,31 @@ describe("turnos de conversación", () => {
         await panelEscuchar.aMi(interaccion({ textoCanal: canal }));
         await expect(ultimoCallback()(undefined, {})).resolves.toBeUndefined();
         await new Promise((r) => setImmediate(r));
-        expect(canal.send).toHaveBeenCalledTimes(1);
+        expect(canal.send).toHaveBeenCalledTimes(2); // aviso de inicio + no entendido
     });
 
-    test("si se pide «vete» y el Duende sale de voz, la escucha termina limpia sin re-armarse", async () => {
+    test("si se pide «vete» y el Duende sale de voz, la escucha termina limpia y avisa del fin", async () => {
         const canal = { id: "texto-1", isTextBased: () => true, send: jest.fn(async () => {}) };
         hablar.mockImplementation(async (cliente, interaccion) => {
             interaccion.vozDesconectada = true;
         });
         await panelEscuchar.aMi(interaccion({ textoCanal: canal }));
+        canal.send.mockClear();
         await ultimoCallback()("duende, vete", { guild: {}, user: {} });
         expect(hablar).toHaveBeenCalledTimes(1);
         expect(turnos()).toHaveLength(1);
-        expect(canal.send).not.toHaveBeenCalled();
+        expect(canal.send).toHaveBeenCalledTimes(1);
+        expect(canal.send).toHaveBeenCalledWith({
+            content: "🔴 Conversación por turnos terminada (pedido por voz).",
+            allowedMentions: { parse: [] },
+        });
         expect(escucharVoz.estaEscuchando(G)).toBe(false);
     });
 
     test("en un turno de re-armado, una transcripción vacía vuelve a escuchar sin aviso", async () => {
         const canal = { id: "texto-1", isTextBased: () => true, send: jest.fn(async () => {}) };
         await panelEscuchar.aMi(interaccion({ textoCanal: canal }));
+        canal.send.mockClear();
         await ultimoCallback()("hola", { guild: {}, user: {} }); // abre el re-armado
         expect(turnos()).toHaveLength(2);
 
