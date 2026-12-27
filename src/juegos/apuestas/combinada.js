@@ -3,7 +3,7 @@
 const { ModalBuilder } = require("discord.js");
 const combinadas = require("../../systems/apuestas/combinadas");
 const { pantallaCombinada } = require("../../paneles/combinada");
-const { contenedor, texto, v2 } = require("../../paneles/apuestasV2");
+const { contenedor, texto, v2 } = require("../../paneles/v2Comun");
 const { efimero } = require("../../discord/respuestas");
 const { filasImporte, importeElegido } = require("../../paneles/importes");
 const sistemas = require("../../systems/apuestas/sistemas");

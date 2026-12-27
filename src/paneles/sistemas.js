@@ -7,7 +7,7 @@ const combinadas = require("../systems/apuestas/combinadas");
 const mercados = require("../systems/apuestas/mercados");
 const { filasImporte } = require("./importes");
 const { fmtNumero } = require("../core/formato");
-const { COLOR_COMBINADA, boton, contenedor, separador, texto, v2, fila } = require("./apuestasV2");
+const { COLOR_COMBINADA, boton, contenedor, separador, texto, v2, fila } = require("./v2Comun");
 
 const COLOR = COLOR_COMBINADA;
 const ICONO = { pendiente: "⏳", acierta: "✅", falla: "❌", anulada: "➖" };

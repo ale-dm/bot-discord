@@ -4,7 +4,7 @@ const { ActionRowBuilder, StringSelectMenuBuilder } = require("discord.js");
 const liga = require("../systems/apuestas/liga");
 const { DEPORTES } = require("../services/oddsApi");
 const { fmtNumero } = require("../core/formato");
-const { boton, contenedor, fila, separador, texto, v2 } = require("./apuestasV2");
+const { boton, contenedor, fila, separador, texto, v2 } = require("./v2Comun");
 
 const TOP = 10;
 const GENERAL = "general";

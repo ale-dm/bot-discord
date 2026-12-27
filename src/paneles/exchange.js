@@ -13,7 +13,7 @@ const {
 const exchange = require("../systems/apuestas/exchange");
 const { paginaDeLista } = require("./menuPaginado");
 const { fmtNumero } = require("../core/formato");
-const { COLOR_EXCHANGE, boton, contenedor, fila, recortar, separador, texto, v2 } = require("./apuestasV2");
+const { COLOR_EXCHANGE, boton, contenedor, fila, recortar, separador, texto, v2 } = require("./v2Comun");
 
 const COLOR = COLOR_EXCHANGE;
 const MAX_NIVELES = 5;

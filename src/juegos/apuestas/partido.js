@@ -1,7 +1,6 @@
 // Las pantallas de un partido de ⚽ Apuestas: su ficha en V2 (cuotas y botones junto a lo que afectan), el formulario
 // de la cantidad y la confirmación de la apuesta. Las reglas (cantidad, cuota, cobro), en systems/apuestas/formularioApuesta.js.
 const {
-    EmbedBuilder,
     ActionRowBuilder,
     ButtonBuilder,
     ButtonStyle,
@@ -17,7 +16,7 @@ const mercados = require("../../systems/apuestas/mercados");
 const formulario = require("../../systems/apuestas/formularioApuesta");
 const { filaTrasApostar } = require("../../paneles/misJugadas");
 const { filasImporte } = require("../../paneles/importes");
-const { COLOR_APUESTAS, contenedor, fechaLarga, recortar, separador, texto, v2 } = require("../../paneles/apuestasV2");
+const { COLOR_APUESTAS, contenedor, fechaLarga, recortar, separador, texto, v2 } = require("../../paneles/v2Comun");
 
 const { MIN_BET_AMOUNT, MAX_BET_AMOUNT } = formulario;
 const MERCADOS_GOLES = ["mas", "menos", "casa", "fuera"];
@@ -133,19 +132,6 @@ function filaCombinada(partido, match_id, habilitado) {
     );
 }
 
-/** Las filas de un partido en el mismo orden que los grupos de la ficha. */
-function filasPartido(partido, match_id, habilitado = true) {
-    const { goles, ambos, doble } = gruposMercados(partido);
-    const filas = [filaResultado(partido, match_id, habilitado), filaExacto(partido, match_id, habilitado)];
-    for (const botones of [goles, ambos, doble]) {
-        if (botones.length) filas.push(filaBotonesMercado(partido, match_id, habilitado, botones));
-    }
-    filas.push(filaAlerta(match_id, habilitado));
-    const combinada = filaCombinada(partido, match_id, habilitado);
-    if (combinada) filas.push(combinada);
-    return filas;
-}
-
 function seccionMercado(c, partido, match_id, habilitado, titulo, botones, leyenda = "") {
     if (!botones.length) return;
     c.addSeparatorComponents(separador());
@@ -222,27 +208,25 @@ function textoApuestaRegistrada({ userId, match, eleccion, linea, cantidad, cuot
     };
 }
 
-// El embed de una apuesta cobrada (lo usa Repetir, que sigue con el formato clásico).
-function embedApuestaRegistrada(apuesta) {
-    const { titulo, cuerpo } = textoApuestaRegistrada(apuesta);
-    return new EmbedBuilder().setTitle(titulo).setDescription(cuerpo).setColor(0x27ae60);
-}
-
-// La confirmación de una apuesta cobrada en V2.
-async function confirmarApuesta(interaction, apuesta) {
+// La confirmación de una apuesta cobrada en V2 (la usan Apostar y Repetir).
+function payloadApuestaRegistrada(apuesta) {
     const { titulo, cuerpo } = textoApuestaRegistrada(apuesta);
     const c = contenedor(0x27ae60);
     c.addTextDisplayComponents(texto(`## ${titulo}\n\n${cuerpo}`));
     c.addSeparatorComponents(separador());
     c.addActionRowComponents(filaTrasApostar(apuesta.userId, { deporte: apuesta.match.deporte || "laliga" }));
-    await interaction.reply(v2(c));
+    return v2(c);
+}
+
+// La confirmación de una apuesta cobrada en V2.
+async function confirmarApuesta(interaction, apuesta) {
+    await interaction.reply(payloadApuestaRegistrada(apuesta));
 }
 
 module.exports = {
     pantallaPartido,
     textosProbabilidad,
-    filasPartido,
     modalApuesta,
-    embedApuestaRegistrada,
+    payloadApuestaRegistrada,
     confirmarApuesta,
 };

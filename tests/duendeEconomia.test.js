@@ -51,7 +51,8 @@ function partido(matchId, inicio, home = "Betis", away = "Sevilla") {
         "INSERT INTO apuestas_partidos (match_id, home_team, away_team, start_time, estado, deporte) VALUES (?, ?, ?, ?, 'abierto', 'laliga')",
     ).run(matchId, home, away, inicio);
 }
-const ids = (payload) => payload.components.flatMap((f) => f.toJSON().components.map((c) => c.custom_id));
+const { texto: textoV2, ids: idsV2 } = require("./helpers/v2");
+const ids = (payload) => idsV2(payload);
 
 describe("🧙 retos contra el Duende", () => {
     test("piedra, papel o tijera: solo se le cobra a la persona; si gana, cobra lo de los dos (lo del Duende lo pone la banca)", () => {
@@ -61,8 +62,8 @@ describe("🧙 retos contra el Duende", () => {
         expect(r.reto).toMatchObject({ tipo: "duelo", juego: "ppt", estado: "en_juego", creador: retos.DUENDE, rival: "pd-a" });
         expect(r.reto.datos.jugadas).toEqual({ [retos.DUENDE]: "piedra" });
         expect(efectivo("pd-a")).toBe(700);
-        const texto = paneles.mensajeReto(r.reto).embeds[0].data.description;
-        expect(texto).toMatch(/^🧙 \*\*el Duende\*\* reta a <@pd-a> por \*\*300\*\* 🪙 cada uno/);
+        const texto = textoV2(paneles.mensajeReto(r.reto));
+        expect(texto).toMatch(/🧙 \*\*el Duende\*\* reta a <@pd-a> por \*\*300\*\* 🪙 cada uno/);
         expect(texto).toMatch(/🧙 \*\*el Duende\*\* ✅ ya ha elegido\n<@pd-a> ⏳ pensando/);
 
         const j = retos.jugarPpt(r.reto.id, "pd-a", "papel");
@@ -74,7 +75,7 @@ describe("🧙 retos contra el Duende", () => {
             { descripcion: "Reto ganado: duelo de Piedra, papel o tijera contra el Duende", cantidad: 600, tipo: "retos" },
             { descripcion: "Impuesto sobre ⚔️ Retos", cantidad: -30, tipo: "impuesto" },
         ]);
-        expect(paneles.mensajeReto(j.reto).embeds[0].data.description).toMatch(/🏆 Gana <@pd-a> y se lleva \*\*600\*\* 🪙/);
+        expect(textoV2(paneles.mensajeReto(j.reto))).toMatch(/🏆 Gana <@pd-a> y se lleva \*\*600\*\* 🪙/);
         // El Duende no tiene cuenta ni movimientos.
         expect(db.prepare("SELECT COUNT(*) AS n FROM banco WHERE userId = ?").get(retos.DUENDE).n).toBe(0);
         expect(historial(retos.DUENDE)).toEqual([]);
@@ -87,7 +88,7 @@ describe("🧙 retos contra el Duende", () => {
         expect(j.reto.estado).toBe("resuelto");
         expect(efectivo("pd-b")).toBe(800);
         expect(j.reto.participantes.find((p) => p.userId === retos.DUENDE).premio).toBe(400);
-        expect(paneles.mensajeReto(j.reto).embeds[0].data.description).toMatch(/🏆 Gana 🧙 \*\*el Duende\*\* y se lleva \*\*400\*\* 🪙/);
+        expect(textoV2(paneles.mensajeReto(j.reto))).toMatch(/🏆 Gana 🧙 \*\*el Duende\*\* y se lleva \*\*400\*\* 🪙/);
         expect(historial(retos.DUENDE)).toEqual([]);
     });
 
@@ -131,9 +132,7 @@ describe("🧙 apostar contra el Duende a un partido", () => {
         partido("pdp-1", enDias(1));
         const r = retos.crearContraDuende({ userId: "pp-a", cantidad: 400, matchId: "pdp-1", eleccion: "home" });
         expect(r.reto).toMatchObject({ tipo: "partido", estado: "en_juego", creador: "pp-a", rival: retos.DUENDE, eleccion: "home" });
-        expect(paneles.mensajeReto(r.reto).embeds[0].data.description).toMatch(
-            /🧙 \*\*el Duende\*\* va con lo contrario: \*\*empate o gana Sevilla\*\*/,
-        );
+        expect(textoV2(paneles.mensajeReto(r.reto))).toMatch(/🧙 \*\*el Duende\*\* va con lo contrario: \*\*empate o gana Sevilla\*\*/);
         const pierde = retos.crearContraDuende({ userId: "pp-b", cantidad: 100, matchId: "pdp-1", eleccion: "away" });
         expect(efectivo("pp-a")).toBe(600);
 
@@ -400,7 +399,7 @@ describe("🧙 los botones de la propuesta", () => {
         retos.__test.setRng(secuencia(0.9)); // el Duende: tijera
         const [acepto] = ids(propuestas.mensajePropuesta({ tipo: "ppt", userId: "bt-b", cantidad: 150 }));
         const payload = (await pulsar(acepto, "bt-b", "m-ppt")).update.mock.calls[0][0];
-        expect(payload.embeds[0].data.title).toBe("⚔️ Duelo de 🪨 Piedra, papel o tijera");
+        expect(textoV2(payload)).toContain("⚔️ Duelo de 🪨 Piedra, papel o tijera");
         const retoId = Number(ids(payload)[0].split("_").at(-1));
         expect(retos.obtener(retoId)).toMatchObject({ messageId: "m-ppt", channelId: "canal-eco", estado: "en_juego" });
         expect(efectivo("bt-b")).toBe(850);
@@ -416,7 +415,7 @@ describe("🧙 los botones de la propuesta", () => {
             followUp: jest.fn(),
         };
         await botonesRetos.handleButton(null, jugada);
-        expect(jugada.update.mock.calls[0][0].embeds[0].data.description).toMatch(/🏆 Gana <@bt-b> y se lleva \*\*300\*\* 🪙/);
+        expect(textoV2(jugada.update.mock.calls[0][0])).toMatch(/🏆 Gana <@bt-b> y se lleva \*\*300\*\* 🪙/);
         expect(efectivo("bt-b")).toBe(1135); // 300 menos el 5 % de impuesto del servidor
     });
 

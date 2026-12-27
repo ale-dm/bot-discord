@@ -110,8 +110,9 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
    próxima release, que **no se publica hasta cerrar la épica**. El paquete 1 (`/juegos` pasa a `/casino`, #1015; todo
    `/casino` en Components V2, #1005; y las salas dentro de `/casino`, #1016) ya está en `developer`; la mesa de
    blackjack dibujada (#1006), con la base de dibujo reutilizable para las demás partidas, la ruleta con la rueda
-   dibujada (#1007), la tragaperras con carretes dibujados (#1008) y las pantallas nuevas y el panel ordenado de
-   apuestas y quiniela (#1009-#1011), también. El porqué, en [el diseño](planificacion/diseno/casino.md).
+   dibujada (#1007), la tragaperras con carretes dibujados (#1008), las pantallas nuevas, el panel ordenado de
+   apuestas y quiniela (#1009-#1011) y el de retos y Lo mío (#1012), también: el paquete 4 está completo. El porqué,
+   en [el diseño](planificacion/diseno/casino.md).
 
 ## 3. IA híbrida: Gemini + OpenCode de fondo
 

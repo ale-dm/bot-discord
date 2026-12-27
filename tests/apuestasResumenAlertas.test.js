@@ -7,9 +7,9 @@ const ranking = require("../src/systems/apuestas/ranking");
 const alertas = require("../src/systems/apuestas/alertasCuota");
 const oddsApi = require("../src/services/oddsApi");
 const alertasUi = require("../src/juegos/apuestas/alertas");
-const { filasPartido } = require("../src/juegos/apuestas/partido");
+const { pantallaPartido } = require("../src/juegos/apuestas/partido");
 const { buildMisJugadas, handleSelect } = require("../src/paneles/misJugadas");
-const { texto: textoV2, campo: campoV2, selects: selectsV2 } = require("./helpers/v2");
+const { texto: textoV2, campo: campoV2, selects: selectsV2, filas: filasV2 } = require("./helpers/v2");
 
 const HORA = 3600_000;
 let n = 0;
@@ -251,16 +251,21 @@ describe("alertas de cuota (#345)", () => {
         });
 
         test("la ficha del partido tiene el botón 🔔 en su propia fila, con los goles en otra", () => {
-            const sin = filasPartido(partido(), "m1");
-            expect(sin.map((f) => f.components.map((b) => b.data.custom_id))).toEqual([
-                ["apuesta_home_m1", "apuesta_draw_m1", "apuesta_away_m1"],
-                ["apuesta_exacto_m1", "exchange_ver_m1"],
-                ["apuesta_alerta_m1"],
-                ["combinada_sumar_m1"],
+            const p1 = partido();
+            const sin = filasV2(pantallaPartido(p1));
+            expect(sin.map((f) => f.components.map((b) => b.custom_id))).toEqual([
+                [`apuesta_home_${p1.match_id}`, `apuesta_draw_${p1.match_id}`, `apuesta_away_${p1.match_id}`],
+                [`apuesta_exacto_${p1.match_id}`, `exchange_ver_${p1.match_id}`],
+                [`apuesta_alerta_${p1.match_id}`],
+                [`combinada_sumar_${p1.match_id}`],
             ]);
-            const con = filasPartido(partido({ cuota_mas: 2, cuota_menos: 1.8, total_linea: 2.5 }), "m2");
-            expect(con[2].components.map((b) => b.data.custom_id)).toEqual(["apuesta_mercado_mas_m2", "apuesta_mercado_menos_m2"]);
-            expect(con[3].components.map((b) => b.data.custom_id)).toEqual(["apuesta_alerta_m2"]);
+            const p2 = partido({ cuota_mas: 2, cuota_menos: 1.8, total_linea: 2.5 });
+            const con = filasV2(pantallaPartido(p2));
+            expect(con[2].components.map((b) => b.custom_id)).toEqual([
+                `apuesta_mercado_mas_${p2.match_id}`,
+                `apuesta_mercado_menos_${p2.match_id}`,
+            ]);
+            expect(con[3].components.map((b) => b.custom_id)).toEqual([`apuesta_alerta_${p2.match_id}`]);
         });
 
         test("el botón abre el formulario con las elecciones que tienen cuota, y avisa si el partido ya empezó", async () => {

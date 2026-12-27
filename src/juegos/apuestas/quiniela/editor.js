@@ -7,7 +7,7 @@ const { QUINIELA_LOCK_MINUTES, obtenerPartidosQuiniela, estaBloqueadoPorTiempo }
 const borrador = require("../../../systems/apuestas/borradorQuiniela");
 
 const { MAX_BET_AMOUNT, MIN_BET_AMOUNT } = require("../../../systems/apuestas/quinielaReglas");
-const { COLOR_QUINIELA, contenedor, recortar, separador, texto, v2 } = require("../../../paneles/apuestasV2");
+const { COLOR_QUINIELA, contenedor, recortar, separador, texto, v2 } = require("../../../paneles/v2Comun");
 const sesionesQuiniela = new Map();
 
 function getSesionKey(userId, quinielaId) {

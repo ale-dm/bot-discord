@@ -6,6 +6,7 @@ const retos = require("../src/systems/retos");
 const avisosDm = require("../src/systems/avisosDm");
 const paneles = require("../src/paneles/retos");
 const botones = require("../src/juegos/retos/retos");
+const { texto: textoV2, ids: idsV2 } = require("./helpers/v2");
 
 const HORA = 3600 * 1000;
 let n = 0;
@@ -250,7 +251,7 @@ describe("cierre automático de porras (#448)", () => {
         expect(texto(sin)).not.toContain("se cierran solas");
         expect(retos.crearPorra({ creador: "x", pregunta: "¿Qué?", opciones: ["Sí", "No"], cantidad: 100, cierraEn: 1000 }).ok).toBe(false);
     });
-    const texto = (reto) => paneles.mensajeReto(reto).embeds[0].toJSON().description;
+    const texto = (reto) => textoV2(paneles.mensajeReto(reto));
 
     test("al llegar la fecha el cron la pasa a cerrada: ya no admite entradas, pero un admin sigue pudiendo resolverla o anularla", () => {
         const porra = nueva({ cierraEn: 2 * HORA });
@@ -297,8 +298,10 @@ describe("cierre automático de porras (#448)", () => {
         const cambios = await botones.revisarRetos(c);
         expect(cambios).toBeGreaterThanOrEqual(1);
         const edicion = editados.find((e) => e.m === "m-porra");
-        expect(edicion.payload.embeds[0].toJSON().description).toContain("Apuestas cerradas");
-        const ids = edicion.payload.components.flatMap((f) => f.toJSON().components.map((x) => x.custom_id));
+        expect(textoV2(edicion.payload)).toContain("Apuestas cerradas");
+        expect(edicion.payload.content).toBeNull();
+        expect(edicion.payload.embeds).toEqual([]);
+        const ids = idsV2(edicion.payload);
         expect(ids.some((x) => x.startsWith("retos_porra_op_"))).toBe(false);
         expect(ids).toContain(`retos_porra_resolver_${porra.id}`);
     });

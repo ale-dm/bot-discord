@@ -3,7 +3,7 @@
 const { ModalBuilder, MessageFlags } = require("discord.js");
 const { filasImporte } = require("../../../paneles/importes");
 const { efimero } = require("../../../discord/respuestas");
-const { contenedor, texto, v2 } = require("../../../paneles/apuestasV2");
+const { contenedor, texto, v2 } = require("../../../paneles/v2Comun");
 const servicio = require("./servicio");
 const { DEPORTES } = require("../../../services/oddsApi");
 const { esAdmin } = require("../../../core/permisos");

@@ -6,7 +6,7 @@ const repo = require("../repositorios/casino");
 const { ultimosJackpots, obtenerJackpot } = require("../systems/casino/tragaperras");
 const { EMOJI, NOMBRE, backBtn, colorJuego, filaMontos, filaSacar, getSaldo, separador, textoEfectivo } = require("./casinoComun");
 const { filtroJuego, getUserStats } = require("./casinoDatos");
-const { aV2 } = require("./v2");
+const { v2 } = require("./v2Comun");
 
 const COLOR_STATS = 0x3498db;
 const COLOR_HISTORIAL = 0x7f8c8d;
@@ -68,7 +68,7 @@ function buildStats(userId, username, juego = null) {
         );
         contenedor.addActionRowComponents(new ActionRowBuilder().addComponents(boton("casino_autoex", "🔒 Autoexclusión"), backBtn()));
     }
-    return aV2({ components: [contenedor] });
+    return v2(contenedor);
 }
 
 // ─── Historial ───────────────────────────────────────────────────────────────
@@ -86,7 +86,7 @@ function buildHistorial(userId) {
     contenedor.addTextDisplayComponents(texto("## 📜 Historial reciente"));
     contenedor.addTextDisplayComponents(texto(rows.length ? rows.map(lineaHistorial).join("\n\n") : "_Sin partidas todavía._"));
     contenedor.addActionRowComponents(new ActionRowBuilder().addComponents(backBtn()));
-    return aV2({ components: [contenedor] });
+    return v2(contenedor);
 }
 
 // ─── Ranking ─────────────────────────────────────────────────────────────────
@@ -124,7 +124,7 @@ function buildRanking(viewerId = null, presentes = null) {
         }
     }
     contenedor.addActionRowComponents(new ActionRowBuilder().addComponents(backBtn()));
-    return aV2({ components: [contenedor] });
+    return v2(contenedor);
 }
 
 // ─── Selector de importes ────────────────────────────────────────────────────
@@ -139,7 +139,7 @@ function buildPickApuesta(userId, juego, lineaExtra = "") {
     const botones = [backBtn()];
     if (juego === "tragaperras") botones.unshift(boton("casino_jackpots", "🏆 Jackpots"));
     contenedor.addActionRowComponents(filaSacar(userId, `casino_pick_${juego}`, ...botones));
-    return aV2({ components: [contenedor] });
+    return v2(contenedor);
 }
 
 // ─── Jackpots ────────────────────────────────────────────────────────────────
@@ -159,7 +159,7 @@ function buildJackpots() {
     contenedor.addActionRowComponents(
         new ActionRowBuilder().addComponents(boton("casino_pick_tragaperras", "🎰 Jugar", ButtonStyle.Primary), backBtn()),
     );
-    return aV2({ components: [contenedor] });
+    return v2(contenedor);
 }
 
 // ─── PPT: elegir jugada ──────────────────────────────────────────────────────
@@ -189,7 +189,7 @@ function buildPickJugadaPpt(userId, apuesta) {
         ),
     );
     contenedor.addActionRowComponents(new ActionRowBuilder().addComponents(boton("casino_pick_ppt", "◄ Cambiar apuesta"), backBtn()));
-    return aV2({ components: [contenedor] });
+    return v2(contenedor);
 }
 
 module.exports = {

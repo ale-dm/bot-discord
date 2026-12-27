@@ -1,9 +1,7 @@
 // Pasos para lanzar un reto (partido, duelo o porra): elegir el partido o el juego, el lado, a quién se reta, y la
-// cantidad o las opciones de la porra en un formulario. Solo construye mensajes.
+// cantidad o las opciones de la porra en un formulario. Solo construye mensajes; los modales quedan igual.
 const {
-    EmbedBuilder,
     ActionRowBuilder,
-    ButtonBuilder,
     ButtonStyle,
     StringSelectMenuBuilder,
     LabelBuilder,
@@ -17,26 +15,23 @@ const { DEPORTES } = require("../services/oddsApi");
 const { fmtNumero } = require("../core/formato");
 const { ts, corto, VOLVER } = require("./retosComun");
 const { filasImporte } = require("./importes");
-const { aV2 } = require("./v2");
+const { boton, contenedor, fila, texto, v2 } = require("./v2Comun");
 
 /** El campo del formulario con las partidas del duelo. */
 const CAMPO_SERIE = "serie";
+const COLOR_PASO = 0x3498db;
 
 // ─── Pasos para lanzar un reto ───────────────────────────────────────────────
 
 function buildElegirPartido(partidos) {
-    const embed = new EmbedBuilder()
-        .setTitle("⚽ Retar a un partido")
-        .setDescription(
-            partidos.length
-                ? "Elige el partido. Después dices qué crees que pasará y a quién retas: el otro va con lo contrario, y el que acierte se lleva lo de los dos."
-                : "No hay partidos próximos ahora mismo.",
-        )
-        .setColor(0x3498db);
-    const components = [];
+    const c = contenedor(COLOR_PASO);
+    const cuerpo = partidos.length
+        ? "Elige el partido. Después dices qué crees que pasará y a quién retas: el otro va con lo contrario, y el que acierte se lleva lo de los dos."
+        : "No hay partidos próximos ahora mismo.";
+    c.addTextDisplayComponents(texto(`## ⚽ Retar a un partido\n\n${cuerpo}`));
     if (partidos.length) {
-        components.push(
-            new ActionRowBuilder().addComponents(
+        c.addActionRowComponents(
+            fila(
                 new StringSelectMenuBuilder()
                     .setCustomId("retos_partido_select")
                     .setPlaceholder("Elige un partido")
@@ -55,81 +50,68 @@ function buildElegirPartido(partidos) {
             ),
         );
     }
-    components.push(new ActionRowBuilder().addComponents(VOLVER()));
-    return aV2({ embeds: [embed], components });
+    c.addActionRowComponents(fila(VOLVER()));
+    return v2(c);
 }
 
 function buildElegirLado(p) {
-    const embed = new EmbedBuilder()
-        .setTitle(`⚽ ${p.home_team} vs ${p.away_team}`)
-        .setDescription(`${ts(Date.parse(p.start_time), "f")} (${ts(Date.parse(p.start_time))})\n\n¿Qué crees que pasará?`)
-        .setColor(0x3498db);
-    const lado = (eleccion, label, style) =>
-        new ButtonBuilder().setCustomId(`retos_lado_${eleccion}_${p.match_id}`).setLabel(corto(label, 80)).setStyle(style);
-    return aV2({
-        embeds: [embed],
-        components: [
-            new ActionRowBuilder().addComponents(
-                lado("home", `🏠 Gana ${p.home_team}`, ButtonStyle.Success),
-                lado("draw", "🤝 Empate", ButtonStyle.Primary),
-                lado("away", `🚩 Gana ${p.away_team}`, ButtonStyle.Danger),
-            ),
-            new ActionRowBuilder().addComponents(VOLVER()),
-        ],
-    });
+    const c = contenedor(COLOR_PASO);
+    c.addTextDisplayComponents(
+        texto(
+            `## ⚽ ${p.home_team} vs ${p.away_team}\n\n${ts(Date.parse(p.start_time), "f")} (${ts(Date.parse(p.start_time))})\n\n¿Qué crees que pasará?`,
+        ),
+    );
+    const lado = (eleccion, label, style) => boton(`retos_lado_${eleccion}_${p.match_id}`, corto(label, 80), style);
+    c.addActionRowComponents(
+        fila(
+            lado("home", `🏠 Gana ${p.home_team}`, ButtonStyle.Success),
+            lado("draw", "🤝 Empate", ButtonStyle.Primary),
+            lado("away", `🚩 Gana ${p.away_team}`, ButtonStyle.Danger),
+        ),
+    );
+    c.addActionRowComponents(fila(VOLVER()));
+    return v2(c);
 }
 
 function buildElegirJuego() {
-    const embed = new EmbedBuilder()
-        .setTitle("🎲 Duelo")
-        .setDescription(
-            "Elige el juego. Los dos ponéis lo mismo y el que gane se lo lleva todo.\n\n" +
+    const c = contenedor(COLOR_PASO);
+    c.addTextDisplayComponents(
+        texto(
+            "## 🎲 Duelo\n\n" +
+                "Elige el juego. Los dos ponéis lo mismo y el que gane se lo lleva todo.\n\n" +
                 "🪨 **Piedra, papel o tijera**: cada uno elige en secreto. Si empatáis, otra ronda.\n" +
                 "🎲 **Dados**: dos dados cada uno al aceptar; gana la suma más alta.\n" +
                 "🃏 **Blackjack**: cada uno juega su mano sin ver la del otro; gana quien más se acerque a 21 sin pasarse.",
-        )
-        .setColor(0x3498db);
-    return aV2({
-        embeds: [embed],
-        components: [
-            new ActionRowBuilder().addComponents(
-                Object.entries(retos.JUEGOS).map(([id, j]) =>
-                    new ButtonBuilder().setCustomId(`retos_juego_${id}`).setLabel(`${j.emoji} ${j.nombre}`).setStyle(ButtonStyle.Primary),
-                ),
-            ),
-            new ActionRowBuilder().addComponents(VOLVER()),
-        ],
-    });
+        ),
+    );
+    c.addActionRowComponents(
+        fila(...Object.entries(retos.JUEGOS).map(([id, j]) => boton(`retos_juego_${id}`, `${j.emoji} ${j.nombre}`, ButtonStyle.Primary))),
+    );
+    c.addActionRowComponents(fila(VOLVER()));
+    return v2(c);
 }
 
 /**
  * Elegir a quién se reta. `clave`: p_{eleccion}_{matchId} (partido) o d_{juego} (duelo). Un duelo también se
  * puede lanzar abierto (#438): sin rival, y lo acepta el primero que quiera.
  */
-function buildElegirRival(clave, texto) {
-    const embed = new EmbedBuilder().setTitle("⚔️ ¿A quién retas?").setDescription(texto).setColor(0x3498db);
-    const volver = new ActionRowBuilder().addComponents(VOLVER());
-    if (clave.startsWith("d_")) {
-        volver.addComponents(
-            new ButtonBuilder()
-                .setCustomId(`retos_abierto_${clave}`)
-                .setLabel("🌐 Abierto: que acepte cualquiera")
-                .setStyle(ButtonStyle.Success),
-        );
-    }
-    return aV2({
-        embeds: [embed],
-        components: [
-            new ActionRowBuilder().addComponents(
-                new UserSelectMenuBuilder()
-                    .setCustomId(`retos_rival_${clave}`)
-                    .setPlaceholder("Elige a quién retas")
-                    .setMinValues(1)
-                    .setMaxValues(1),
-            ),
-            volver,
-        ],
-    });
+function buildElegirRival(clave, cuerpo) {
+    const c = contenedor(COLOR_PASO);
+    c.addTextDisplayComponents(texto(`## ⚔️ ¿A quién retas?\n\n${cuerpo}`));
+    c.addActionRowComponents(
+        fila(
+            new UserSelectMenuBuilder()
+                .setCustomId(`retos_rival_${clave}`)
+                .setPlaceholder("Elige a quién retas")
+                .setMinValues(1)
+                .setMaxValues(1),
+        ),
+    );
+    const volver = fila(VOLVER());
+    if (clave.startsWith("d_"))
+        volver.addComponents(boton(`retos_abierto_${clave}`, "🌐 Abierto: que acepte cualquiera", ButtonStyle.Success));
+    c.addActionRowComponents(volver);
+    return v2(c);
 }
 
 /** Las partidas del duelo (#436), en el formulario de la cantidad: una sola o al mejor de tres. */

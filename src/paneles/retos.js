@@ -13,7 +13,7 @@ const {
     CAMPO_SERIE,
 } = require("./retosPasos");
 const { mensajeReto, ladoTexto, contrarioTexto } = require("./retosMensaje");
-const { vistaManoBlackjack, elegirGanadoraPorra, elegirRivalCaraACara, vistaCaraACara } = require("./retosPrivados");
+const { vistaManoBlackjack, elegirGanadoraPorra, elegirRivalCaraACara, vistaCaraACara, avisoPrivado } = require("./retosPrivados");
 const { persona } = require("./retosComun");
 
 module.exports = {
@@ -31,6 +31,7 @@ module.exports = {
     elegirGanadoraPorra,
     elegirRivalCaraACara,
     vistaCaraACara,
+    avisoPrivado,
     ladoTexto,
     contrarioTexto,
     persona,

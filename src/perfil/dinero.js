@@ -13,7 +13,7 @@ const negocios = require("../systems/negocios");
 const tienda = require("../systems/tienda");
 const guildSettings = require("../systems/guildSettings");
 const panelCasino = require("../paneles/casino");
-const { interaccionV2 } = require("../paneles/v2");
+const { edicionV2 } = require("../paneles/v2Comun");
 const { conEfimero } = require("../discord/respuestas");
 const panelTienda = require("../paneles/tienda");
 const panelCripto = require("../paneles/cripto");
@@ -311,7 +311,7 @@ module.exports = {
         const payload = volver ? await repintar(volver, interaction) : await economiaPropia(interaction, r.mensaje);
         const esCasino = Boolean(volver?.startsWith("casino_pick_"));
         if (interaction.isFromMessage?.()) {
-            if (esCasino) await interaccionV2(interaction).update(payload);
+            if (esCasino) await interaction.update(edicionV2(payload));
             else await interaction.update(payload);
             if (volver) await interaction.followUp({ content: r.mensaje, flags: MessageFlags.Ephemeral });
         } else {

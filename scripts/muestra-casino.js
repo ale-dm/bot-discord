@@ -49,7 +49,23 @@ const { buildSalas } = require("../src/paneles/casinoSalas");
 const { modalAbrirMesa } = require("../src/paneles/poker");
 const { buildMisJugadas } = require("../src/paneles/misJugadas");
 const { buildStatsJuegos } = require("../src/paneles/juegos");
-const { buildRetos } = require("../src/paneles/retos");
+const {
+    buildRetos,
+    buildBloqueos,
+    buildElegirPartido,
+    buildElegirLado,
+    buildElegirJuego,
+    buildElegirRival,
+    mensajeReto,
+    vistaManoBlackjack,
+    elegirGanadoraPorra,
+    elegirRivalCaraACara,
+    vistaCaraACara,
+} = require("../src/paneles/retos");
+const bloqueosRetos = require("../src/systems/retos/bloqueos");
+const jugadasSistema = require("../src/systems/apuestas/misJugadas");
+const apostarSistema = require("../src/systems/apuestas/apostar");
+const repetir = require("../src/juegos/apuestas/repetir");
 const juegos = require("../src/commands/juegos/juegos");
 const pokerCmd = require("../src/commands/juegos/poker");
 const apuestas = require("../src/juegos/apuestas/apuestas");
@@ -1290,6 +1306,254 @@ async function escenaPortadaAvisos() {
     }
 }
 
+// ─── Muestras de ⚔️ Retos y 📋 Lo mío (#1012) ───────────────────────────────
+const G_RETOS = "g-retos-muestra";
+const C_RETOS = "c-retos";
+
+function retoConMensaje(reto, nombre) {
+    retos.guardarMensaje(reto.id, C_RETOS, nombre);
+    return retos.obtener(reto.id);
+}
+
+function prepararRetosMuestras() {
+    usuario("leo", "Leo", 20000);
+    usuario("marta", "Marta", 20000);
+    usuario("r1", "Rita", 20000);
+    usuario("r2", "Rafa", 20000);
+    usuario("r3", "Rosa", 20000);
+    const recibido = retoConMensaje(
+        retos.crearDuelo({ creador: "leo", rival: "ana", juego: "ppt", cantidad: 500, guildId: G_RETOS, channelId: C_RETOS }).reto,
+        "m-reto-recibido",
+    );
+    const enviado = retoConMensaje(
+        retos.crearDuelo({ creador: "ana", rival: "leo", juego: "dados", cantidad: 250, guildId: G_RETOS, channelId: C_RETOS }).reto,
+        "m-reto-enviado",
+    );
+    const partidoEnJuego = retoConMensaje(
+        retos.crearPartido({
+            creador: "leo",
+            rival: "ana",
+            matchId: "muestra-p1",
+            eleccion: "home",
+            cantidad: 1000,
+            guildId: G_RETOS,
+            channelId: C_RETOS,
+        }).reto,
+        "m-reto-partido",
+    );
+    retos.aceptar(partidoEnJuego.id, "ana");
+    const ganado = retos.crearDuelo({
+        creador: "ana",
+        rival: "marta",
+        juego: "ppt",
+        cantidad: 100,
+        guildId: G_RETOS,
+        channelId: C_RETOS,
+    }).reto;
+    retos.aceptar(ganado.id, "marta");
+    retos.jugarPpt(ganado.id, "ana", "piedra");
+    retos.jugarPpt(ganado.id, "marta", "tijera");
+    retoConMensaje(ganado, "m-reto-ganado");
+    const perdido = retos.crearDuelo({
+        creador: "ana",
+        rival: "leo",
+        juego: "ppt",
+        cantidad: 100,
+        guildId: G_RETOS,
+        channelId: C_RETOS,
+    }).reto;
+    retos.aceptar(perdido.id, "leo");
+    retos.jugarPpt(perdido.id, "ana", "tijera");
+    retos.jugarPpt(perdido.id, "leo", "piedra");
+    retoConMensaje(perdido, "m-reto-perdido");
+    const cancelado = retos.crearDuelo({
+        creador: "ana",
+        rival: "leo",
+        juego: "dados",
+        cantidad: 100,
+        guildId: G_RETOS,
+        channelId: C_RETOS,
+    }).reto;
+    retos.cancelar(cancelado.id, "ana");
+    retoConMensaje(cancelado, "m-reto-cancelado");
+    bloqueosRetos.bloquear("ana", "marta");
+
+    // Mensajes públicos en todos los estados.
+    const partidoPendiente = retoConMensaje(
+        retos.crearPartido({
+            creador: "r1",
+            rival: "r2",
+            matchId: "muestra-p2",
+            eleccion: "away",
+            cantidad: 500,
+            guildId: G_RETOS,
+            channelId: C_RETOS,
+        }).reto,
+        "m-pub-partido",
+    );
+    const dueloPendiente = retoConMensaje(
+        retos.crearDuelo({ creador: "r1", rival: "r2", juego: "ppt", cantidad: 500, guildId: G_RETOS }).reto,
+        "m-pub-duelo",
+    );
+    const dueloEnJuego = retos.crearDuelo({ creador: "r1", rival: "r2", juego: "ppt", cantidad: 500, guildId: G_RETOS }).reto;
+    retos.aceptar(dueloEnJuego.id, "r2");
+    const jugadasPpt = retos.obtener(dueloEnJuego.id);
+    retos.jugarPpt(jugadasPpt.id, "r1", "piedra");
+    retoConMensaje(dueloEnJuego, "m-pub-duelo-juego");
+    const resuelto = retos.crearDuelo({
+        creador: "r1",
+        rival: "r2",
+        juego: "ppt",
+        cantidad: 500,
+        guildId: G_RETOS,
+        channelId: C_RETOS,
+    }).reto;
+    retos.aceptar(resuelto.id, "r2");
+    retos.jugarPpt(resuelto.id, "r1", "papel");
+    retos.jugarPpt(resuelto.id, "r2", "piedra");
+    retoConMensaje(resuelto, "m-pub-resuelto");
+    const canceladoPub = retos.crearDuelo({ creador: "r1", rival: "r2", juego: "dados", cantidad: 300, guildId: G_RETOS }).reto;
+    retos.cancelar(canceladoPub.id, "r1");
+    retoConMensaje(canceladoPub, "m-pub-cancelado");
+
+    const porraAbierta = retoConMensaje(
+        retos.crearPorra({
+            creador: "r1",
+            pregunta: "¿Lloverá el sábado?",
+            opciones: ["Sí", "No", "Ni idea"],
+            cantidad: 100,
+            guildId: G_RETOS,
+        }).reto,
+        "m-pub-porra",
+    );
+    retos.entrarPorra(porraAbierta.id, "r2", 0);
+    retos.entrarPorra(porraAbierta.id, "r3", 1);
+    const porraCerrada = retos.crearPorra({
+        creador: "r1",
+        pregunta: "¿Ganará el Betis?",
+        opciones: ["Sí", "No"],
+        cantidad: 100,
+        guildId: G_RETOS,
+    }).reto;
+    retos.entrarPorra(porraCerrada.id, "r2", 0);
+    retos.cerrarPorra(porraCerrada.id, "r1", true);
+    retoConMensaje(porraCerrada, "m-pub-porra-cerrada");
+    const porraResuelta = retos.crearPorra({
+        creador: "r1",
+        pregunta: "¿Qué día es hoy?",
+        opciones: ["Lunes", "Martes"],
+        cantidad: 100,
+        guildId: G_RETOS,
+    }).reto;
+    retos.entrarPorra(porraResuelta.id, "r2", 0);
+    retos.entrarPorra(porraResuelta.id, "r3", 1);
+    retos.resolverPorra(porraResuelta.id, 0, true);
+    retoConMensaje(porraResuelta, "m-pub-porra-resuelta");
+    const porraDevuelta = retos.crearPorra({
+        creador: "r1",
+        pregunta: "¿Empate?",
+        opciones: ["Sí", "No"],
+        cantidad: 100,
+        guildId: G_RETOS,
+    }).reto;
+    retos.entrarPorra(porraDevuelta.id, "r2", 1);
+    retos.resolverPorra(porraDevuelta.id, 0, true);
+    retoConMensaje(porraDevuelta, "m-pub-porra-devuelta");
+
+    const blackjack = retos.crearDuelo({ creador: "r1", rival: "r2", juego: "blackjack", cantidad: 300, guildId: G_RETOS }).reto;
+    retos.aceptar(blackjack.id, "r2");
+    retoConMensaje(blackjack, "m-pub-blackjack");
+
+    // Reto a un partido con nombres muy largos.
+    const largo = "Selección de los Países Bajos ".repeat(4);
+    db.prepare(
+        "INSERT OR IGNORE INTO apuestas_partidos (match_id, home_team, away_team, start_time, estado, deporte, cuota_home, cuota_draw, cuota_away) VALUES (?, ?, ?, ?, 'abierto', 'mundial', 2, 3, 4)",
+    ).run("muestra-reto-largo", `${largo} local`, `${largo} visitante`, new Date(AHORA + 2 * DIA).toISOString());
+    const partidoLargo = retoConMensaje(
+        retos.crearPartido({
+            creador: "r1",
+            rival: "r2",
+            matchId: "muestra-reto-largo",
+            eleccion: "home",
+            cantidad: 250,
+            guildId: G_RETOS,
+            channelId: C_RETOS,
+        }).reto,
+        "m-pub-largo",
+    );
+
+    return {
+        recibido,
+        enviado,
+        partidoEnJuego,
+        ganado,
+        perdido,
+        cancelado,
+        partidoPendiente,
+        dueloPendiente,
+        dueloEnJuego,
+        resuelto,
+        canceladoPub,
+        porraAbierta,
+        porraCerrada,
+        porraResuelta,
+        porraDevuelta,
+        blackjack,
+        partidoLargo,
+    };
+}
+
+function escenaRetosLargo() {
+    const objetivo = usuario("u-retos-largo", "Largo", 0);
+    const largo = "Equipo con un nombre larguísimo para la muestra ".repeat(3);
+    for (let i = 0; i < 6; i++) {
+        usuario(`r-largo-${i}`, `Rival ${i}`, 20000);
+        const matchId = `muestra-retos-largo-${i}`;
+        db.prepare(
+            "INSERT OR IGNORE INTO apuestas_partidos (match_id, home_team, away_team, start_time, estado, deporte, cuota_home, cuota_draw, cuota_away) VALUES (?, ?, ?, ?, 'abierto', 'mundial', 2, 3, 4)",
+        ).run(matchId, `${largo} ${i}`, `${largo} visita ${i}`, new Date(AHORA + (i + 2) * DIA).toISOString());
+        const r = retos.crearPartido({
+            creador: `r-largo-${i}`,
+            rival: objetivo,
+            matchId,
+            eleccion: "home",
+            cantidad: 100,
+            guildId: G_RETOS,
+            channelId: C_RETOS,
+        }).reto;
+        retoConMensaje(r, `m-reto-largo-${i}`);
+    }
+    return buildRetos(objetivo);
+}
+
+function escenaLomioLargo() {
+    const u = usuario("u-lomio-largo", "Largo", 100000);
+    const largo = "Equipo con un nombre larguísimo para la muestra ".repeat(3);
+    for (let i = 0; i < 12; i++) {
+        const matchId = `muestra-lomio-largo-${i}`;
+        db.prepare(
+            "INSERT OR IGNORE INTO apuestas_partidos (match_id, home_team, away_team, start_time, estado, deporte, cuota_home, cuota_draw, cuota_away) VALUES (?, ?, ?, ?, 'abierto', 'laliga', 2.1, 3.3, 3.6)",
+        ).run(matchId, `${largo} ${i}`, `${largo} visita ${i}`, new Date(AHORA + (i + 2) * DIA).toISOString());
+        db.prepare(
+            "INSERT INTO apuestas_usuario (user_id, match_id, eleccion, cantidad, cuota, pagado) VALUES (?, ?, 'home', 100, 2.1, 0)",
+        ).run(u, matchId);
+    }
+    return buildMisJugadas(u, "activas");
+}
+
+function escenaRepetir() {
+    const u = usuario("muestra-repetir", "Repetir", 5000);
+    db.prepare(
+        "INSERT INTO apuestas_usuario (user_id, match_id, eleccion, cantidad, cuota, pagado) VALUES (?, 'muestra-p1', 'home', 100, 2.1, 0)",
+    ).run(u);
+    const ultima = jugadasSistema.ultimaApuestaAPartido(u);
+    const partido = apostarSistema.partidoPorMatch("muestra-p2");
+    return {
+        elegir: repetir.pantallaElegir(u),
+        confirmar: partido ? repetir.pantallaConfirmar(u, ultima, partido) : repetir.pantallaElegir(u),
+    };
+}
+
 async function main() {
     // Las pantallas vacías se sacan con la base recién creada, antes de llenar los datos de Ana.
     const escenasVacias = [
@@ -1397,6 +1661,9 @@ async function main() {
     const doblePierde = await correrDoble("pierde", { ganancia: 500, azar: 0.8 });
     const dobleLargaGana = await correrDoble("larga-gana", { ganancia: 100000, azar: 0.2 });
     const dobleLargaPierde = await correrDoble("larga-pierde", { ganancia: 100000, azar: 0.8 });
+    const retosMuestras = prepararRetosMuestras();
+    const lomioLargo = escenaLomioLargo();
+    const repetirEscenas = escenaRepetir();
     const escenas = [
         { slug: "salas-vacio", nombre: "🃏 Salas · sin salas abiertas", payload: buildSalas("g-sin-salas") },
         { slug: "salas-llenas", nombre: "🃏 Salas · con bingo, póker, carrera y torneo", payload: pintarSalasConDatos() },
@@ -1414,6 +1681,14 @@ async function main() {
         { slug: "lomio-lleno", nombre: "📋 Lo mío · en juego con datos", payload: buildMisJugadas("ana", "activas") },
         { slug: "lomio-resueltas", nombre: "📋 Lo mío · resueltas con datos", payload: buildMisJugadas("ana", "historial") },
         { slug: "lomio-stats", nombre: "📋 Lo mío · Stats con póker", payload: buildStatsJuegos("ana", "Ana") },
+        {
+            slug: "lomio-aviso",
+            nombre: "📋 Lo mío · en juego con aviso",
+            payload: buildMisJugadas("ana", "activas", "✅ Aviso de prueba en el panel."),
+        },
+        { slug: "lomio-largo", nombre: "📋 Lo mío · muchas jugadas largas", payload: lomioLargo },
+        { slug: "repetir-elegir", nombre: "🔁 Repetir · elegir partido", payload: repetirEscenas.elegir },
+        { slug: "repetir-confirmar", nombre: "🔁 Repetir · confirmar apuesta", payload: repetirEscenas.confirmar },
         {
             slug: "apuesta-tragaperras",
             nombre: "🎰 Elige tu apuesta · Tragaperras",
@@ -1468,7 +1743,84 @@ async function main() {
         { slug: "quiniela-editor-larga", nombre: "🧾 Quiniela · editor con jornada de 10 y nombres largos", payload: quinielaEditorLarga },
         { slug: "quiniela-confirmada", nombre: "🧾 Quiniela · registrada", payload: quinielaConfirmada },
         { slug: "liga-panel", nombre: "🏅 Liga de pronósticos", payload: pantallaLiga("g-apuestas", "ana", AHORA) },
+        { slug: "retos-vacio", nombre: "⚔️ Retos · pestaña vacía", payload: buildRetos("u-retos-vacio") },
         { slug: "retos-pestana", nombre: "⚔️ Retos · pestaña", payload: buildRetos("ana") },
+        { slug: "retos-largo", nombre: "⚔️ Retos · pestaña con muchos retos largos", payload: escenaRetosLargo() },
+        { slug: "retos-bloqueos", nombre: "⚔️ Retos · bloqueos", payload: buildBloqueos("ana") },
+        {
+            slug: "retos-pasos-partido",
+            nombre: "⚔️ Retos · elegir partido",
+            payload: buildElegirPartido(retos.partidosParaRetar()),
+        },
+        { slug: "retos-pasos-lado", nombre: "⚔️ Retos · elegir lado", payload: buildElegirLado(retos.partidoDe("muestra-p1")) },
+        { slug: "retos-pasos-juego", nombre: "⚔️ Retos · elegir juego", payload: buildElegirJuego() },
+        {
+            slug: "retos-pasos-rival",
+            nombre: "⚔️ Retos · elegir rival",
+            payload: buildElegirRival("d_ppt", "Duelo de 🪨 **Piedra, papel o tijera**. Elige a quién retas, o lánzalo **abierto**."),
+        },
+        {
+            slug: "retos-mano-blackjack",
+            nombre: "⚔️ Retos · tu mano de blackjack (privada)",
+            payload: vistaManoBlackjack(retosMuestras.blackjack, "r1"),
+        },
+        {
+            slug: "retos-porra-ganadora",
+            nombre: "⚔️ Retos · elegir opción ganadora (admin)",
+            payload: elegirGanadoraPorra(retosMuestras.porraAbierta),
+        },
+        { slug: "retos-cara-a-cara-selector", nombre: "⚔️ Retos · elegir rival del cara a cara", payload: elegirRivalCaraACara() },
+        {
+            slug: "retos-cara-a-cara",
+            nombre: "⚔️ Retos · cara a cara",
+            payload: vistaCaraACara("ana", "marta", retos.caraACara("ana", "marta")),
+        },
+        {
+            slug: "retos-cara-a-cara-vacio",
+            nombre: "⚔️ Retos · cara a cara sin retos",
+            payload: vistaCaraACara("r2", "r3", retos.caraACara("r2", "r3")),
+        },
+        {
+            slug: "reto-publico-partido",
+            nombre: "⚔️ Reto público · partido pendiente",
+            payload: mensajeReto(retosMuestras.partidoPendiente, { mencion: "<@r2>, <@r1> te ha retado." }),
+        },
+        {
+            slug: "reto-publico-partido-juego",
+            nombre: "⚔️ Reto público · partido en juego",
+            payload: mensajeReto(retosMuestras.partidoEnJuego),
+        },
+        { slug: "reto-publico-duelo", nombre: "⚔️ Reto público · duelo pendiente", payload: mensajeReto(retosMuestras.dueloPendiente) },
+        { slug: "reto-publico-duelo-juego", nombre: "⚔️ Reto público · duelo en juego", payload: mensajeReto(retosMuestras.dueloEnJuego) },
+        { slug: "reto-publico-ganado", nombre: "⚔️ Reto público · resuelto (gana quien retó)", payload: mensajeReto(retosMuestras.ganado) },
+        { slug: "reto-publico-perdido", nombre: "⚔️ Reto público · resuelto (gana el rival)", payload: mensajeReto(retosMuestras.perdido) },
+        {
+            slug: "reto-publico-blackjack",
+            nombre: "⚔️ Reto público · duelo de blackjack en juego",
+            payload: mensajeReto(retosMuestras.blackjack),
+        },
+        {
+            slug: "reto-publico-cancelado",
+            nombre: "⚔️ Reto público · cancelado (devuelto)",
+            payload: mensajeReto(retosMuestras.canceladoPub),
+        },
+        { slug: "reto-publico-porra", nombre: "⚔️ Reto público · porra abierta", payload: mensajeReto(retosMuestras.porraAbierta) },
+        { slug: "reto-publico-porra-cerrada", nombre: "⚔️ Reto público · porra cerrada", payload: mensajeReto(retosMuestras.porraCerrada) },
+        {
+            slug: "reto-publico-porra-resuelta",
+            nombre: "⚔️ Reto público · porra resuelta",
+            payload: mensajeReto(retosMuestras.porraResuelta),
+        },
+        {
+            slug: "reto-publico-porra-devuelta",
+            nombre: "⚔️ Reto público · porra devuelta",
+            payload: mensajeReto(retosMuestras.porraDevuelta),
+        },
+        {
+            slug: "reto-publico-largo",
+            nombre: "⚔️ Reto público · partido con nombres largos",
+            payload: mensajeReto(retosMuestras.partidoLargo),
+        },
         { slug: "partida-blackjack", nombre: "🃏 Una partida · blackjack", payload: await escenaPartida() },
         ...(await escenasBlackjack()),
         { slug: "ruleta-elegir-tipo", nombre: "🎡 Ruleta · elegir tipo de apuesta", payload: panelesRuleta.elegir },
@@ -1528,16 +1880,6 @@ async function main() {
         { slug: "doble-larga-gana", nombre: "🎲 Doble o nada · gana con 100.000", payload: dobleLargaGana },
         { slug: "doble-larga-pierde", nombre: "🎲 Doble o nada · pierde con 100.000", payload: dobleLargaPierde },
     ];
-    // Crear un reto para que ⚔️ Retos no salga vacío.
-    try {
-        usuario("luis", "Luis", 4000);
-        retos.crearPartido({ creador: "luis", rival: "ana", matchId: "muestra-p1", eleccion: "home", cantidad: 100 });
-    } catch {
-        // si el partido ya no admite reto, la pestana sale sin retos
-    }
-    // Volver a generar la de Retos ya con el reto creado.
-    escenas.find((e) => e.slug === "retos-pestana").payload = buildRetos("ana");
-
     for (const escena of escenas) {
         const base = path.join(outDir, escena.slug);
         fs.writeFileSync(`${base}.html`, renderHtml(escena), "utf8");

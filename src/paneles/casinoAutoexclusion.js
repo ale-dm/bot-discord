@@ -2,7 +2,7 @@
 // de tiempo). Solo construye mensajes; las reglas están en systems/casinoAutoexclusion. Desde #1010 va en texto V2.
 const { ActionRowBuilder, ButtonBuilder, ButtonStyle, ContainerBuilder, TextDisplayBuilder } = require("discord.js");
 const autoexclusion = require("../systems/casinoAutoexclusion");
-const { aV2 } = require("./v2");
+const { v2 } = require("./v2Comun");
 
 const COLOR_AUTOEX = 0x95a5a6;
 const COLOR_PELIGRO = 0xe74c3c;
@@ -15,7 +15,7 @@ function pantalla(titulo, cuerpo, hija) {
     contenedor.addTextDisplayComponents(texto(`## ${titulo}`));
     contenedor.addTextDisplayComponents(texto(cuerpo));
     if (hija) contenedor.addActionRowComponents(hija);
-    return aV2({ components: [contenedor] });
+    return v2(contenedor);
 }
 
 /** Paso 1: los periodos, o la fecha de fin si ya está autoexcluido. */
@@ -55,7 +55,7 @@ function buildConfirmarAutoexclusion(userId, periodo) {
             new ButtonBuilder().setCustomId("casino_autoex").setLabel("Cancelar").setStyle(ButtonStyle.Secondary),
         ),
     );
-    return aV2({ components: [contenedor] });
+    return v2(contenedor);
 }
 
 /** Tras confirmar: lo que dice la pantalla (la fecha de fin, o por qué no se pudo). */

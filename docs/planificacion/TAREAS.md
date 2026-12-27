@@ -120,6 +120,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-123](#t-123-probar-en-discord-adivinar-rasca-ppt-y-doble-o-nada-dibujados-1009) | Probar en Discord adivinar, rasca, PPT y doble o nada dibujados (#1009) | 🟡 Media |
 | [T-124](#t-124-probar-en-discord-la-portada-y-las-pantallas-nuevas-del-casino-1010) | Probar en Discord la portada y las pantallas nuevas del casino (#1010) | 🟡 Media |
 | [T-125](#t-125-probar-en-discord-las-apuestas-y-la-quiniela-con-el-panel-nuevo-1011) | Probar en Discord las apuestas y la quiniela con el panel nuevo (#1011) | 🟡 Media |
+| [T-126](#t-126-probar-en-discord-retos-y-lo-mío-con-el-panel-nuevo-1012) | Probar en Discord retos y Lo mío con el panel nuevo (#1012) | 🟡 Media |
 
 ---
 
@@ -1823,3 +1824,10 @@ actualizar el `.env` de Portainer.
 - [ ] 🧩 Combinada (vacía, con patas y con cinco partidos largos) sale en V2 con su botón **Quitar** al lado de cada pata y **Apostar combinada** / **Sistema** / **Vaciar** / **Actualizar** abajo; otro usuario no puede tocar tu boleto y un doble envío del formulario no cobra dos veces.
 - [ ] 🔁 Exchange: el libro, las confirmaciones de **A favor** y **En contra** y **Mis órdenes** salen en V2 con los importes y la comisión de siempre; el menú de cancelar está junto a tus órdenes, un doble clic en **Publicar** o **Cruzar** no cobra dos veces y otro usuario no puede cancelar tus órdenes.
 - [ ] 🧾 Quiniela: sin jornada sale el aviso en V2 (con **Crear quiniela** solo para admin), la jornada abierta enseña sus partidos, el bote y tu quiniela con ✅/❌ si ya has apostado, y cerrada lo avisa y desactiva Apostar. El editor de 10 partidos (también con nombres largos) cabe en los límites; los botones 1/X/2 llevan el índice del partido, un doble clic no rellena el siguiente, un partido bloqueado desactiva 1/X/2 y otra persona no puede tocar tu sesión. Los botones y menús de mensajes antiguos de apuestas y quiniela siguen funcionando.
+
+## T-126 Probar en Discord retos y Lo mío con el panel nuevo (#1012)
+
+- [ ] En `/casino` → ⚔️ Retos la pestaña sale en V2 sin imagen: tu efectivo y banco, los grupos TE TOCA A TI, ESPERANDO RESPUESTA, EN JUEGO y ÚLTIMOS, cada reto en su bloque con el botón **Ver** al lado que abre su mensaje; con más de dos retos en un grupo salen dos y «…y N más», y con muchos retos largos no hay error de componentes ni de caracteres.
+- [ ] El mensaje público de un reto (partido, duelo y porra) sale en V2 sin imagen con su color por estado y los botones debajo; al crear un reto con rival la mención va en el texto y suena el rival (no el creador ni nadie más), y en un reto abierto no suena nadie. Una porra abierta enseña cada opción con su botón al lado; cerrada o resuelta ya no ofrece los de las opciones.
+- [ ] Un reto creado antes del cambio (mensaje con embed) se puede aceptar, jugar y resolver, y cancelar: al pulsar sus botones o al editarlo el cron, la liquidación o el panel admin, el mensaje pasa a V2 y deja de tener embed y content. Pulsar dos veces no cobra ni paga dos veces; otra persona sin permiso no puede.
+- [ ] En `/casino` → 📋 Lo mío la cabecera enseña el resumen de Casino, Apuestas y Retos y la cartera, y cada partido, quiniela, combinada, sistema o alerta en juego sale en su bloque con su botón al lado (**Cancelar**, **Ver** o **💸 Retirar**); con muchas jugadas largas cabe en los límites y aparece «…y N más»; sin nada sale el aviso vacío. Cancelar, retirar (cash-out), **🔁 Repetir última**, **📤 CSV**, **📊 Stats**, **📋 Resueltas** y los selects y botones de mensajes antiguos siguen funcionando; el doble clic no devuelve dos veces y otra persona no puede.

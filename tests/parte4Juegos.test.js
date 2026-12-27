@@ -36,8 +36,8 @@ test.each([
     ["juegos", "juegos", 0],
     ["salas", "🃏 Salas", 1],
     ["retos", "⚔️ Retos", 3],
-    ["jugadas", "⏳ Lo que tienes en juego", 4],
-    ["lomio", "⏳ Lo que tienes en juego", 4],
+    ["jugadas", "📋 Lo mío", 4],
+    ["lomio", "📋 Lo mío", 4],
     ["stats", "📊 Estadísticas de u4", 4],
 ])("/casino seccion:%s abre su pestaña, con la fila de pestañas y la actual resaltada", async (seccion, tituloEsperado, actual) => {
     const i = interaccion({ options: { getString: () => seccion } });

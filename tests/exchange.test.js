@@ -10,10 +10,10 @@ const db = require("../src/core/db");
 const dinero = require("../src/systems/dinero");
 const exchange = require("../src/systems/apuestas/exchange");
 const { liquidarApuestas } = require("../src/systems/apuestas/liquidacion");
-const { filasPartido } = require("../src/juegos/apuestas/partido");
+const { pantallaPartido } = require("../src/juegos/apuestas/partido");
 const ui = require("../src/juegos/apuestas/exchange");
 const { FLAG_V2 } = require("../src/paneles/v2");
-const { texto: textoV2, ids: idsV2 } = require("./helpers/v2");
+const { texto: textoV2, ids: idsV2, filas: filasV2 } = require("./helpers/v2");
 
 const AHORA = Date.now();
 const FUTURO = new Date(AHORA + 24 * 3600e3).toISOString();
@@ -268,11 +268,9 @@ describe("la interfaz (#533)", () => {
 
     test("la ficha del partido tiene 🔁 Exchange sin pasar de 5 botones por fila", () => {
         const m = partido();
-        const filas = filasPartido(db.prepare("SELECT * FROM apuestas_partidos WHERE match_id = ?").get(m), m).map(
-            (f) => f.toJSON().components,
-        );
-        expect(filas.flat().map((c) => c.custom_id)).toContain(`exchange_ver_${m}`);
-        for (const f of filas) expect(f.length).toBeLessThanOrEqual(5);
+        const filas = filasV2(pantallaPartido(db.prepare("SELECT * FROM apuestas_partidos WHERE match_id = ?").get(m)));
+        expect(filas.flatMap((f) => f.components.map((c) => c.custom_id))).toContain(`exchange_ver_${m}`);
+        for (const f of filas) expect(f.components.length).toBeLessThanOrEqual(5);
     });
 
     test("desde la ficha pública el libro se abre en privado", async () => {

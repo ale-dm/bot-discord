@@ -9,7 +9,7 @@ const { cierreDeLaJornada } = require("../../../systems/apuestas/quinielaReglas"
 const { lineaQuiniela } = require("../../../paneles/misJugadas");
 const { filaPestanas } = require("../../../paneles/pestanasJuegos");
 const { esAdmin } = require("../../../core/permisos");
-const { COLOR_QUINIELA, boton, contenedor, fila, recortar, separador, texto, v2 } = require("../../../paneles/apuestasV2");
+const { COLOR_QUINIELA, boton, contenedor, fila, recortar, separador, texto, v2 } = require("../../../paneles/v2Comun");
 
 const TEXTO_PIE = "-# 1 = Local, X = Empate, 2 = Visitante";
 
