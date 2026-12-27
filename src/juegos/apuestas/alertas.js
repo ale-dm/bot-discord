@@ -1,7 +1,6 @@
 // 🔔 El botón de alerta de cuota de la ficha de un partido (#345): un formulario con la elección (1, X, 2, goles o hándicap), la cuota
 // objetivo y si el aviso es cuando suba o cuando baje. Las reglas están en systems/apuestas/alertasCuota; las alertas se ven y se cancelan en
 // 📋 Mis jugadas.
-const { interaccionV2 } = require("../../paneles/v2");
 const {
     ModalBuilder,
     TextInputBuilder,
@@ -72,7 +71,6 @@ function modalAlerta(partido) {
 
 /** apuesta_alerta_{matchId}: abre el formulario si el partido aún no ha empezado. */
 async function handleButton(client, interaction) {
-    interaction = interaccionV2(interaction);
     const partido = partidoPorMatch(interaction.customId.slice(PREFIJO_BOTON.length));
     if (!partido || partido.estado !== "abierto" || Date.parse(partido.start_time) <= Date.now()) {
         return interaction.reply(efimero("❌ Ese partido ya ha empezado o no está disponible."));
@@ -83,7 +81,6 @@ async function handleButton(client, interaction) {
 
 /** apuestas_modal_alerta_{matchId}: crea la alerta (o dice por qué no). */
 async function handleModal(client, interaction) {
-    interaction = interaccionV2(interaction);
     const matchId = interaction.customId.slice(PREFIJO_MODAL.length);
     const eleccion = interaction.fields.getStringSelectValues("eleccion", false)?.[0];
     const direccion = interaction.fields.getRadioGroup("direccion");

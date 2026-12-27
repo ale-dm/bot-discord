@@ -1,6 +1,5 @@
 // Quiniela (una jornada de 10 partidos): el comando y el reparto de sus botones. Las reglas están en systems/apuestas/quinielas.js;
 // el editor de pronósticos, en quiniela/editor.js, y los botones, en quiniela/botones.js.
-const { interaccionV2 } = require("../../paneles/v2");
 
 const { MessageFlags } = require("discord.js");
 const servicio = require("./quiniela/servicio");
@@ -8,6 +7,8 @@ const dinero = require("../../systems/dinero");
 const { logInfo } = require("../../core/logger");
 const { filaTrasApostar } = require("../../paneles/misJugadas");
 const { importeElegido } = require("../../paneles/importes");
+const { efimero } = require("../../discord/respuestas");
+const { contenedor, separador, texto, v2 } = require("../../paneles/apuestasV2");
 const { QUINIELA_LOCK_MINUTES, obtenerPartidosQuiniela, apostarQuiniela, crearQuiniela } = require("../../systems/apuestas/quinielas");
 const { obtenerSesion, descartarSesion } = require("./quiniela/editor");
 const { ACCIONES_BOTON_QUINIELA } = require("./quiniela/botones");
@@ -31,12 +32,10 @@ module.exports = {
 
     // Desde el botón "Refrescar" se llama con el deporte y la respuesta sustituye al mensaje.
     async run(client, interaction, deporteForzado = null) {
-        interaction = interaccionV2(interaction);
         await vista.mostrar(interaction, deporteForzado);
     },
 
     async handleButton(client, interaction) {
-        interaction = interaccionV2(interaction);
         const userId = interaction.user.id;
         const customId = interaction.customId;
 
@@ -45,7 +44,6 @@ module.exports = {
     },
 
     async handleModal(client, interaction) {
-        interaction = interaccionV2(interaction);
         const customId = interaction.customId;
         if (!customId.startsWith("quiniela_modal_confirmar_")) return;
 
@@ -88,15 +86,18 @@ module.exports = {
         descartarSesion(userId, quinielaId);
 
         const saldoActual = dinero.efectivo(userId);
-        await interaction.reply({
-            content:
-                `✅ Quiniela registrada.\n` +
-                `🎟️ Pronósticos: \`${pronosticos}\`\n` +
-                `💰 Apostado: \`${cantidad}\`\n` +
-                `💵 Efectivo: \`${saldoActual}\``,
-            components: [filaTrasApostar(userId, { deporte: quiniela.deporte, quiniela: true })],
-            flags: MessageFlags.Ephemeral,
-        });
+        const c = contenedor(0x27ae60);
+        c.addTextDisplayComponents(
+            texto(
+                "## ✅ Quiniela registrada\n\n" +
+                    `🎟️ **Pronósticos:** \`${pronosticos}\`\n` +
+                    `💰 **Apostado:** \`${cantidad}\`\n` +
+                    `💵 **Efectivo:** \`${saldoActual}\``,
+            ),
+        );
+        c.addSeparatorComponents(separador());
+        c.addActionRowComponents(filaTrasApostar(userId, { deporte: quiniela.deporte, quiniela: true }));
+        await interaction.reply(efimero(v2(c)));
     },
 };
 

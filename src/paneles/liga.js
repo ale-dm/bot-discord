@@ -1,12 +1,14 @@
-// 🏅 Liga de pronósticos (F-AP-12, #8): la clasificación de la temporada actual, tu posición y los campeones anteriores.
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder } = require("discord.js");
+// 🏅 Liga de pronósticos (F-AP-12, #8) en V2 (#1011): la clasificación de la temporada actual, tu posición y los
+// campeones anteriores, con el menú de competición y la vuelta a ⚽ Apuestas.
+const { ActionRowBuilder, StringSelectMenuBuilder } = require("discord.js");
 const liga = require("../systems/apuestas/liga");
 const { DEPORTES } = require("../services/oddsApi");
 const { fmtNumero } = require("../core/formato");
-const { aV2 } = require("./v2");
+const { boton, contenedor, fila, separador, texto, v2 } = require("./apuestasV2");
 
 const TOP = 10;
 const GENERAL = "general";
+const COLOR = 0xf1c40f;
 
 /** El menú para ver la liga de una competición (#380) o la general. `actual`: la competición que se está viendo (o null = general). */
 function filaCompeticion(actual) {
@@ -32,12 +34,11 @@ function camposClasificacion(todos, pos, competicion) {
         ? "Nadie ha sumado puntos en esta competición todavía."
         : "Nadie ha sumado puntos todavía. Juega una quiniela.";
     return [
-        { name: "📊 Clasificación", value: lineas.length ? lineas.join("\n") : vacia, inline: false },
+        { name: "📊 Clasificación", value: lineas.length ? lineas.join("\n") : vacia },
         {
             name: "📍 Tu posición",
             value:
                 pos >= 0 ? `${pos + 1}.º con **${fmtNumero(todos[pos].puntos)}** puntos` : "Todavía no has sumado puntos esta temporada.",
-            inline: false,
         },
     ];
 }
@@ -49,7 +50,7 @@ function campoAnteriores(anteriores) {
             ? `**${t.temporada}** · 🥇 <@${t.campeones[0].userId}> (${t.campeones[0].puntos} pts)`
             : `**${t.temporada}** · sin puntos`,
     );
-    return { name: "🏆 Temporadas anteriores", value: lineas.length ? lineas.join("\n") : "Ninguna todavía.", inline: false };
+    return { name: "🏆 Temporadas anteriores", value: lineas.length ? lineas.join("\n") : "Ninguna todavía." };
 }
 
 /**
@@ -68,18 +69,21 @@ function pantallaLiga(guildId, viewerId, ahora = Date.now(), deporte = null, pre
           "temporada se reparten con la clasificación **general**."
         : `Cada acierto en una quiniela suma **1 punto**. La temporada va de julio a junio. ` +
           `Al acabar se paga al efectivo a los tres primeros: ${premios.map((p) => `**${fmtNumero(p)}** 🪙`).join(" · ")}.`;
-    const embed = new EmbedBuilder()
-        .setTitle(`🏅 Liga de pronósticos · ${temporada}${competicion ? ` · ${DEPORTES[competicion].name}` : ""}`)
-        .setDescription(descripcion)
-        .addFields(camposClasificacion(todos, pos, competicion))
-        .setColor(0xf1c40f)
-        .setFooter({ text: "Cuentan las quinielas cerradas durante la temporada." });
-    if (!competicion) embed.addFields(campoAnteriores(liga.campeonesAnteriores(guildId, 3)));
+    const campos = camposClasificacion(todos, pos, competicion);
+    if (!competicion) campos.push(campoAnteriores(liga.campeonesAnteriores(guildId, 3)));
 
-    const volver = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("apuestas_pagina_laliga_1").setLabel("⚽ Volver a apuestas").setStyle(ButtonStyle.Secondary),
+    const c = contenedor(COLOR);
+    c.addTextDisplayComponents(texto(`## 🏅 Liga de pronósticos · ${temporada}${competicion ? ` · ${DEPORTES[competicion].name}` : ""}`));
+    c.addTextDisplayComponents(texto(descripcion));
+    c.addSeparatorComponents(separador());
+    c.addTextDisplayComponents(
+        texto(
+            `${campos.map((campo) => `**${campo.name}**\n${campo.value}`).join("\n\n")}\n\n-# Cuentan las quinielas cerradas durante la temporada.`,
+        ),
     );
-    return aV2({ content: "", embeds: [embed], components: [filaCompeticion(competicion), volver], files: [], attachments: [] });
+    c.addActionRowComponents(filaCompeticion(competicion));
+    c.addActionRowComponents(fila(boton("apuestas_pagina_laliga_1", "⚽ Volver a apuestas")));
+    return v2(c);
 }
 
 module.exports = { pantallaLiga };

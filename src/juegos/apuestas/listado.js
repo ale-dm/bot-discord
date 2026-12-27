@@ -1,60 +1,78 @@
-// El listado de partidos de ⚽ Apuestas: el selector de partido, la paginación, las competiciones y las pestañas.
-const { ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder } = require("discord.js");
+// El listado de partidos de ⚽ Apuestas en Components V2 (#1011): un título limpio, una sección por partido con su
+// botón verde Apostar al lado, la paginación, las competiciones (con su quiniela, su liga y la combinada) y las
+// pestañas. Cuatro partidos por página para que, con las tres filas de botones, no se pase de 40 componentes.
+const { ButtonStyle, SectionBuilder } = require("discord.js");
 const { DEPORTES } = require("../../services/oddsApi");
 const { PARTIDOS_POR_PAGINA } = require("../../systems/apuestas/apostar");
-const { trozos } = require("../../paneles/filas");
 const { filaPestanas } = require("../../paneles/pestanasJuegos");
+const {
+    COLOR_APUESTAS,
+    boton,
+    contenedor,
+    fechaCorta,
+    fila,
+    filasBotones,
+    recortar,
+    separador,
+    texto,
+    v2,
+} = require("../../paneles/apuestasV2");
 
-// Las filas del listado: el selector de partido, la paginación, las competiciones (la actual resaltada, con su
-// quiniela y la liga y la combinada; cada fila admite 5 botones) y las pestañas.
-function componentesListado({ interaction, deporteSeleccionado, partidos, page, offset, totalPartidos }) {
-    // Prepara el select menu para elegir partido (máximo 25 opciones por Discord)
-    const options = partidos.map((p) => ({
-        label: `🏠 ${p.home_team} vs 🚩 ${p.away_team}`,
-        description: `🗓️ ${new Date(p.start_time).toLocaleString("es-ES")} | Cuotas: ${p.cuota_home} / ${p.cuota_draw} / ${p.cuota_away}`,
-        value: p.match_id,
-    }));
-
-    const select = new StringSelectMenuBuilder()
-        .setCustomId("apuestas_select_partido")
-        .setPlaceholder("Elige un partido para apostar")
-        .addOptions(options);
-
-    const row = new ActionRowBuilder().addComponents(select);
-
-    // Botones de paginación
-    const rowBtns = new ActionRowBuilder();
-    if (page > 1)
-        rowBtns.addComponents(
-            new ButtonBuilder()
-                .setCustomId(`apuestas_pagina_${deporteSeleccionado}_${page - 1}`)
-                .setLabel("⬅️ Anterior")
-                .setStyle(ButtonStyle.Secondary),
-        );
-    if (offset + PARTIDOS_POR_PAGINA < totalPartidos)
-        rowBtns.addComponents(
-            new ButtonBuilder()
-                .setCustomId(`apuestas_pagina_${deporteSeleccionado}_${page + 1}`)
-                .setLabel("Siguiente ➡️")
-                .setStyle(ButtonStyle.Secondary),
-        );
-
-    // Competiciones (la actual resaltada), la quiniela de esa competición y la liga. Cada fila admite 5 botones,
-    // así que con más competiciones salen en varias filas.
-    const botonesCompeticion = [
-        ...Object.entries(DEPORTES).map(([key, d]) =>
-            new ButtonBuilder()
-                .setCustomId(`apuestas_pagina_${key}_1`)
-                .setLabel(`${d.emoji} ${d.name}`.slice(0, 80))
-                .setStyle(key === deporteSeleccionado ? ButtonStyle.Primary : ButtonStyle.Secondary),
-        ),
-        new ButtonBuilder().setCustomId(`quiniela_refrescar_${deporteSeleccionado}`).setLabel("🧾 Quiniela").setStyle(ButtonStyle.Success),
-        new ButtonBuilder().setCustomId("liga_ver").setLabel("🏅 Liga").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId("combinada_abrir").setLabel("🧩 Combinada").setStyle(ButtonStyle.Secondary),
-    ];
-    const filasCompeticion = trozos(botonesCompeticion).map((grupo) => new ActionRowBuilder().addComponents(...grupo));
-
-    return [row, ...(rowBtns.components.length > 0 ? [rowBtns] : []), ...filasCompeticion, filaPestanas(interaction.user.id, "apuestas")];
+function seccionPartido(p) {
+    const linea =
+        `**${recortar(p.home_team, 60)} – ${recortar(p.away_team, 60)}**\n-# ` +
+        `${fechaCorta(p.start_time)} · ${p.cuota_home} · ${p.cuota_draw} · ${p.cuota_away}`;
+    return new SectionBuilder()
+        .addTextDisplayComponents(texto(linea))
+        .setButtonAccessory(boton(`apuestas_partido_${p.match_id}`, "Apostar", ButtonStyle.Success));
 }
 
-module.exports = { componentesListado };
+function filaPagina({ deporteSeleccionado, page, offset, totalPartidos }) {
+    const botones = [];
+    if (page > 1) botones.push(boton(`apuestas_pagina_${deporteSeleccionado}_${page - 1}`, "⬅️ Anterior"));
+    if (offset + PARTIDOS_POR_PAGINA < totalPartidos)
+        botones.push(boton(`apuestas_pagina_${deporteSeleccionado}_${page + 1}`, "Siguiente ➡️"));
+    return botones.length ? fila(...botones) : null;
+}
+
+function filasCompeticion(deporteSeleccionado) {
+    const botones = [
+        ...Object.entries(DEPORTES).map(([key, d]) =>
+            boton(
+                `apuestas_pagina_${key}_1`,
+                `${d.emoji} ${d.name}`,
+                key === deporteSeleccionado ? ButtonStyle.Primary : ButtonStyle.Secondary,
+            ),
+        ),
+        boton(`quiniela_refrescar_${deporteSeleccionado}`, "🧾 Quiniela"),
+        boton("liga_ver", "🏅 Liga"),
+        boton("combinada_abrir", "🧩 Combinada"),
+    ];
+    return filasBotones(botones);
+}
+
+/** El payload V2 de la lista de partidos de una competición. */
+function pantallaListado({ interaction, deporte, deporteSeleccionado, partidos, page, offset, totalPartidos }) {
+    const c = contenedor(COLOR_APUESTAS);
+    c.addTextDisplayComponents(texto(`## ⚽ Apuestas · ${deporte.name}`));
+    for (const p of partidos) {
+        c.addSeparatorComponents(separador());
+        c.addSectionComponents(seccionPartido(p));
+    }
+    const paginacion = filaPagina({ deporteSeleccionado, page, offset, totalPartidos });
+    if (paginacion) c.addActionRowComponents(paginacion);
+    for (const filaBotones of filasCompeticion(deporteSeleccionado)) c.addActionRowComponents(filaBotones);
+    c.addActionRowComponents(filaPestanas(interaction.user.id, "apuestas"));
+    return v2(c);
+}
+
+/** La lista vacía o con el aviso de que la API no responde, en el mismo panel V2 y en privado. */
+function pantallaListadoVacia(interaction, deporte, mensaje) {
+    const c = contenedor(COLOR_APUESTAS);
+    c.addTextDisplayComponents(texto(`## ⚽ Apuestas · ${deporte.name}\n\n${mensaje}`));
+    c.addSeparatorComponents(separador());
+    c.addActionRowComponents(filaPestanas(interaction.user.id, "apuestas"));
+    return v2(c, true);
+}
+
+module.exports = { pantallaListado, pantallaListadoVacia, seccionPartido };

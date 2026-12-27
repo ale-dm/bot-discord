@@ -7,7 +7,7 @@ const fs = require("fs");
 const path = require("path");
 const db = require("../src/core/db");
 const juegos = require("../src/commands/juegos/juegos");
-const { titulo, texto, filas, selects, ids: idsV2 } = require("./helpers/v2");
+const { titulo, texto, filas, ids: idsV2 } = require("./helpers/v2");
 
 const futuro = new Date(Date.now() + 48 * 3600 * 1000).toISOString();
 db.prepare(
@@ -54,10 +54,11 @@ test("la pestaña Apuestas lista los partidos, deja cambiar de competición y ti
     const i = interaccion({ customId: "juegos_apuestas_premier" });
     await juegos.handleButton(null, i);
     const payload = i.update.mock.calls[0][0];
-    expect(selects(payload)[0].options.some((o) => o.label.includes("Arsenal"))).toBe(true);
-    // Las competiciones van en filas de 5 botones (con 7 competiciones, dos filas), entre el buscador y las pestañas.
+    expect(texto(payload)).toContain("Arsenal");
+    expect(idsV2(payload)).toContain("apuestas_partido_m-p4");
+    // Las competiciones van en filas de 5 botones (con 7 competiciones, dos filas), entre los partidos y las pestañas.
     const competiciones = filas(payload)
-        .slice(1, -1)
+        .slice(0, -1)
         .flatMap((fila) => fila.components.map((b) => b.custom_id));
     expect(competiciones).toEqual([
         "apuestas_pagina_laliga_1",

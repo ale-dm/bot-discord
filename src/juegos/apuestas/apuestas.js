@@ -1,36 +1,17 @@
-const { EmbedBuilder, MessageFlags } = require("discord.js");
-const { interaccionV2 } = require("../../paneles/v2");
+const { MessageFlags } = require("discord.js");
 const marcadorExacto = require("../../systems/apuestas/marcador");
 const formulario = require("../../systems/apuestas/formularioApuesta");
-const { logInfo, logError, logWarn } = require("../../core/logger");
+const { logInfo, logError } = require("../../core/logger");
 const { DEPORTES, sincronizarPartidos } = require("../../services/oddsApi");
 const { buildMisJugadas } = require("../../paneles/misJugadas");
 const { pantallaLiga } = require("../../paneles/liga");
-const { CacheLimitada } = require("../../core/cacheLimitada");
 const { partidosDePagina, partidoPorMatch } = require("../../systems/apuestas/apostar");
-const { embedPartido, filasPartido, modalApuesta, confirmarApuesta } = require("./partido");
-const { componentesListado } = require("./listado");
+const { pantallaPartido, modalApuesta, confirmarApuesta } = require("./partido");
+const { pantallaListado, pantallaListadoVacia } = require("./listado");
+const { pantallaError } = require("../../paneles/apuestasV2");
 const { importeElegido } = require("../../paneles/importes");
 const { textoRechazo } = require("./rechazo");
 const { asegurar } = require("../../systems/miembrosPresentes");
-
-// --- Utilidad para obtener el escudo del equipo ---
-const cacheEscudos = new CacheLimitada({ max: 1000 }); // equipo -> url (o null si no tiene)
-async function getTeamBadge(teamName) {
-    if (cacheEscudos.has(teamName)) return cacheEscudos.get(teamName);
-    try {
-        const res = await fetch(`https://www.thesportsdb.com/api/v1/json/3/searchteams.php?t=${encodeURIComponent(teamName)}`, {
-            signal: AbortSignal.timeout(5000),
-        });
-        const data = await res.json();
-        const url = data.teams?.[0]?.strTeamBadge || null;
-        cacheEscudos.set(teamName, url);
-        return url;
-    } catch (e) {
-        logWarn(`[Apuestas] No se pudo obtener el escudo de "${teamName}": ${e && e.message}`);
-    }
-    return null;
-}
 
 module.exports = {
     componentHandlers: [
@@ -50,7 +31,6 @@ module.exports = {
     // Pestaña ⚽ Apuestas de /casino (antes el comando /apuestas). Desde un botón (página, competición,
     // pestaña) la respuesta sustituye al mensaje; desde /casino seccion:apuestas es una respuesta nueva.
     async run(client, interaction, page = 1, deporteForzado = null) {
-        interaction = interaccionV2(interaction);
         const deporteSeleccionado = deporteForzado || interaction.options?.getString?.("deporte") || "laliga";
         const deporte = DEPORTES[deporteSeleccionado];
 
@@ -66,28 +46,27 @@ module.exports = {
 
         const { partidos, offset, totalPartidos } = partidosDePagina(deporteSeleccionado, page);
         if (partidos.length === 0) {
-            await interaction.reply({ content: "No hay partidos disponibles para apostar ahora mismo.", flags: MessageFlags.Ephemeral });
+            await interaction.reply(pantallaListadoVacia(interaction, deporte, "No hay partidos disponibles para apostar ahora mismo."));
             return;
         }
 
-        const components = componentesListado({ interaction, deporteSeleccionado, partidos, page, offset, totalPartidos });
-        const embed = new EmbedBuilder()
-            .setTitle(`${deporte.emoji} Apuestas deportivas — ${deporte.name}`)
-            .setDescription(
-                `Elige un partido para ver cuotas y apostar tus monedas virtuales.\n` +
-                    `Las cuotas pueden variar según el partido.\n\n` +
-                    `📊 **${partidos.length}** partidos disponibles`,
-            )
-            .setColor(0x3498db);
+        const payload = pantallaListado({
+            interaction,
+            deporte,
+            deporteSeleccionado,
+            partidos,
+            page,
+            offset,
+            totalPartidos,
+        });
 
-        if (deporteForzado && interaction.isButton?.()) await interaction.update({ embeds: [embed], components });
-        else await interaction.reply({ embeds: [embed], components });
+        if (deporteForzado && interaction.isButton?.()) await interaction.update(payload);
+        else await interaction.reply(payload);
     },
 
     // Handler para el select menu
     // 🏅 Liga: la clasificación de la temporada (paneles/liga), desde el botón de ⚽ Apuestas; con el menú, la de una competición (#380).
     async handleLiga(client, interaction) {
-        interaction = interaccionV2(interaction);
         const elegida = interaction.values?.[0];
         const presentes = await asegurar(interaction.guild);
         return interaction.update(
@@ -96,7 +75,6 @@ module.exports = {
     },
 
     async handleSelectMenu(client, interaction) {
-        interaction = interaccionV2(interaction);
         if (interaction.customId !== "apuestas_select_partido") return;
 
         const match_id = interaction.values[0];
@@ -105,15 +83,11 @@ module.exports = {
             await interaction.reply({ content: "No se encontró el partido seleccionado.", flags: MessageFlags.Ephemeral });
             return;
         }
-
-        const badgeHome = await getTeamBadge(partido.home_team);
-        const badgeAway = await getTeamBadge(partido.away_team);
-        await interaction.reply({ embeds: [embedPartido(partido, badgeHome, badgeAway)], components: filasPartido(partido, match_id) });
+        await interaction.reply(pantallaPartido(partido));
     },
 
     // Handler para los botones de apuesta y paginación
     async handleButton(client, interaction) {
-        interaction = interaccionV2(interaction);
         // --- Botón para ver apuestas activas ---
         if (interaction.customId === "ver_mis_apuestas") {
             // En el mismo mensaje (antes abría uno nuevo): desde Mis jugadas se vuelve con "⚽ Apostar a partidos".
@@ -132,6 +106,18 @@ module.exports = {
             return;
         }
 
+        // --- Ficha de un partido desde la lista (botón Apostar de cada partido) ---
+        if (interaction.customId.startsWith("apuestas_partido_")) {
+            const matchId = interaction.customId.slice("apuestas_partido_".length);
+            const partido = partidoPorMatch(matchId);
+            if (!partido) {
+                await avisoError(interaction, "❌ Error", "No se encontró el partido seleccionado.");
+                return;
+            }
+            await interaction.reply(pantallaPartido(partido));
+            return;
+        }
+
         const boton = formulario.eleccionDeBoton(interaction.customId);
         if (!boton) return;
         const match = partidoPorMatch(boton.matchId);
@@ -147,7 +133,6 @@ module.exports = {
 
     // Handler para el modal de cantidad
     async handleModal(client, interaction) {
-        interaction = interaccionV2(interaction);
         if (!interaction.customId.startsWith("apuestas_modal_")) return;
 
         const parts = interaction.customId.split("_");
@@ -183,8 +168,7 @@ module.exports = {
 
 // Aviso de error en privado, con el mismo formato en todas las comprobaciones de la apuesta.
 function avisoError(interaction, titulo, descripcion) {
-    const errorEmbed = new EmbedBuilder().setColor(0xe74c3c).setTitle(titulo).setDescription(descripcion);
-    return interaction.reply({ embeds: [errorEmbed], flags: MessageFlags.Ephemeral });
+    return interaction.reply(pantallaError(titulo, descripcion));
 }
 
 // 🎯 Marcador exacto (F-AP-10): los goles de cada equipo; la elección se guarda como "exacto_2-1". Null si los goles no
@@ -222,16 +206,15 @@ async function hayPartidosEnLaApi(interaction, deporteSeleccionado, deporte) {
         const data = await sincronizarPartidos(deporteSeleccionado);
         logInfo(`[APUESTAS] API devolvió ${data.length || 0} partidos para ${deporte.name}`);
         if (!Array.isArray(data) || data.length === 0) {
-            await interaction.reply({
-                content: `❌ No hay partidos disponibles para ${deporte.name} ahora mismo.`,
-                flags: MessageFlags.Ephemeral,
-            });
+            await interaction.reply(
+                pantallaListadoVacia(interaction, deporte, `❌ No hay partidos disponibles para ${deporte.name} ahora mismo.`),
+            );
             return false;
         }
         return true;
     } catch (e) {
         logError(`[APUESTAS] Error consultando la Odds API para ${deporte.name}:`, e);
-        await interaction.reply({ content: "❌ No se pudo obtener la información de la API.", flags: MessageFlags.Ephemeral });
+        await interaction.reply(pantallaListadoVacia(interaction, deporte, "❌ No se pudo obtener la información de la API."));
         return false;
     }
 }

@@ -22,7 +22,18 @@ function panel(payload) {
 const texto = (payload) => panel(payload).texto;
 const children = (payload) => panel(payload).hijos;
 const filas = (payload) => panel(payload).filas;
-const botones = (payload) => panel(payload).botones;
+function botones(payload) {
+    const { hijos } = panel(payload);
+    const lista = [];
+    const recoger = (c) => {
+        if (!c || typeof c !== "object") return;
+        if (c.type === 2) lista.push(c);
+        for (const hijo of Array.isArray(c.components) ? c.components : []) recoger(hijo);
+        if (c.accessory) recoger(c.accessory);
+    };
+    for (const hijo of hijos) recoger(hijo);
+    return lista;
+}
 const selects = (payload) => panel(payload).selects;
 const ids = (payload) => {
     const lista = [];

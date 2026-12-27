@@ -69,14 +69,9 @@ test("el detalle del partido tiene el botón y abre un formulario con los goles 
     await apuestas.handleSelectMenu(null, detalle);
     const payload = detalle.reply.mock.calls[0][0];
     expect(textoV2(payload)).toMatch(/Marcador exacto\*\*: premio fijo de `×8`/);
-    const botones = filasV2(payload)[0].components;
-    expect(botones.map((b) => b.custom_id)).toEqual([
-        "apuesta_home_mx-1",
-        "apuesta_draw_mx-1",
-        "apuesta_away_mx-1",
-        "apuesta_exacto_mx-1",
-        "exchange_ver_mx-1",
-    ]);
+    const filas = filasV2(payload).map((f) => f.components.map((b) => b.custom_id));
+    expect(filas[0]).toEqual(["apuesta_home_mx-1", "apuesta_draw_mx-1", "apuesta_away_mx-1"]);
+    expect(filas[1]).toEqual(["apuesta_exacto_mx-1", "exchange_ver_mx-1"]);
 
     const boton = interaccion({ customId: "apuesta_exacto_mx-1" });
     await apuestas.handleButton(null, boton);

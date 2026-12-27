@@ -38,7 +38,11 @@ const autoexclusion = require("../src/systems/casinoAutoexclusion");
 
 // La lista de ⚽ Apuestas pide partidos a la API: aquí se simula para que no salga de la máquina.
 const oddsApi = require("../src/services/oddsApi");
-oddsApi.sincronizarPartidos = async () => [{ id: "muestra-1" }];
+let oddsRespuesta = [{ id: "muestra-1" }];
+oddsApi.sincronizarPartidos = async () => {
+    if (oddsRespuesta instanceof Error) throw oddsRespuesta;
+    return oddsRespuesta;
+};
 
 const casino = require("../src/paneles/casino");
 const { buildSalas } = require("../src/paneles/casinoSalas");
@@ -49,6 +53,12 @@ const { buildRetos } = require("../src/paneles/retos");
 const juegos = require("../src/commands/juegos/juegos");
 const pokerCmd = require("../src/commands/juegos/poker");
 const apuestas = require("../src/juegos/apuestas/apuestas");
+const quinielaJuego = require("../src/juegos/apuestas/quiniela");
+const combinadas = require("../src/systems/apuestas/combinadas");
+const exchangeSistema = require("../src/systems/apuestas/exchange");
+const { pantallaCombinada } = require("../src/paneles/combinada");
+const { vistaLibro, vistaMias, confirmarPublicar, confirmarCasar } = require("../src/paneles/exchange");
+const { pantallaLiga } = require("../src/paneles/liga");
 const blackjack = require("../src/juegos/casino/blackjack");
 const bj = require("../src/systems/blackjack");
 const ruletaJuego = require("../src/juegos/casino/ruleta");
@@ -204,6 +214,55 @@ function prepararApuestas() {
     insertar.run("muestra-a2", "Celta", "Alavés", new Date(AHORA + 2 * DIA).toISOString(), "laliga", 2.0, 3.1, 4.0);
     insertar.run("muestra-a3", "Athletic", "Real Sociedad", new Date(AHORA + 2 * DIA).toISOString(), "laliga", 2.2, 3.2, 3.3);
     insertar.run("muestra-a4", "Valencia", "Getafe", new Date(AHORA + 3 * DIA).toISOString(), "laliga", 1.9, 3.3, 4.1);
+    const rico = db.prepare(
+        `INSERT OR IGNORE INTO apuestas_partidos (match_id, home_team, away_team, start_time, estado, deporte,
+            cuota_home, cuota_draw, cuota_away, cuota_mas, cuota_menos, total_linea, cuota_ambos_si, cuota_ambos_no,
+            cuota_dc_1x, cuota_dc_12, cuota_dc_x2)
+         VALUES (?, ?, ?, ?, 'abierto', 'laliga', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    );
+    rico.run(
+        "muestra-a5",
+        "Real Madrid",
+        "Barcelona",
+        new Date(AHORA + 2 * DIA).toISOString(),
+        1.85,
+        3.9,
+        4.2,
+        1.7,
+        2.2,
+        2.5,
+        1.65,
+        2.25,
+        1.25,
+        1.3,
+        1.9,
+    );
+    insertar.run("muestra-cerrado", "Villarreal", "Betis", new Date(AHORA - HORA).toISOString(), "laliga", 2.3, 3.2, 3.1);
+    const mundial = "Selección de los Países Bajos ".repeat(5);
+    insertar.run(
+        "muestra-largo-m",
+        `${mundial} local`,
+        `${mundial} visitante`,
+        new Date(AHORA + 3 * DIA).toISOString(),
+        "mundial",
+        2.4,
+        3.1,
+        3.0,
+    );
+    for (let k = 1; k < 5; k++) {
+        insertar.run(
+            `muestra-largo-m-${k}`,
+            `${mundial} ${k}`,
+            `${mundial} visita ${k}`,
+            new Date(AHORA + (3 + k) * DIA).toISOString(),
+            "mundial",
+            2.1 + k / 10,
+            3.1,
+            3.4,
+        );
+    }
+    insertar.run("muestra-ex1", "Betis", "Sevilla", new Date(AHORA + DIA).toISOString(), "laliga", 2.1, 3.3, 3.6);
+    insertar.run("muestra-ex2", "Celta", "Alavés", new Date(AHORA + DIA).toISOString(), "laliga", 2.1, 3.3, 3.6);
     return u;
 }
 
@@ -211,6 +270,180 @@ async function escenaApuestas() {
     const u = prepararApuestas();
     const i = interaccion(u, { guildId: "g-apuestas", channelId: "apuestas" });
     await apuestas.run(null, i, 1, "laliga");
+    return i.payloads.at(-1);
+}
+
+async function escenaApuestasPagina(page) {
+    const i = interaccion("ana", { guildId: "g-apuestas", channelId: "apuestas" });
+    await apuestas.run(null, i, page, "laliga");
+    return i.payloads.at(-1);
+}
+
+async function escenaApuestasDe(deporte, page = 1) {
+    const i = interaccion("ana", { guildId: "g-apuestas", channelId: "apuestas" });
+    await apuestas.run(null, i, page, deporte);
+    return i.payloads.at(-1);
+}
+
+async function escenaApuestasSinApi(respuesta) {
+    const antes = oddsRespuesta;
+    oddsRespuesta = respuesta;
+    try {
+        const i = interaccion("ana", { guildId: "g-apuestas", channelId: "apuestas" });
+        await apuestas.run(null, i, 1, "laliga");
+        return i.payloads.at(-1);
+    } finally {
+        oddsRespuesta = antes;
+    }
+}
+
+async function escenaPartido(matchId) {
+    const i = interaccion("ana", { customId: `apuestas_partido_${matchId}` });
+    await apuestas.handleButton(null, i);
+    return i.payloads.at(-1);
+}
+
+async function escenaApuestaConfirmada() {
+    const i = interaccion("ana", {
+        customId: "apuestas_modal_home_muestra-a1",
+        fields: { getStringSelectValues: () => null, getTextInputValue: () => "100" },
+    });
+    await apuestas.handleModal(null, i);
+    return i.payloads.at(-1);
+}
+
+function escenaCombinada(userId, matchIds, { cantidades = 2 } = {}) {
+    combinadas.vaciar(userId);
+    for (const id of matchIds.slice(0, cantidades)) combinadas.sumar(userId, id, id.includes("larga") ? "home" : "home");
+    return pantallaCombinada(userId);
+}
+
+function escenaCombinadaLarga() {
+    const u = usuario("muestra-comb-larga", "Combinada larga", 5000);
+    const largo = "Equipo ".repeat(15);
+    for (let k = 0; k < 5; k++) {
+        const id = `muestra-comb-larga-${k}`;
+        db.prepare(
+            "INSERT OR IGNORE INTO apuestas_partidos (match_id, home_team, away_team, start_time, estado, deporte, cuota_home, cuota_draw, cuota_away) VALUES (?, ?, ?, ?, 'abierto', 'copa_rey', 2, 3, 4)",
+        ).run(id, `${largo} ${k}`, `${largo} visita ${k}`, new Date(AHORA + 3 * DIA).toISOString());
+    }
+    return escenaCombinada(
+        u,
+        Array.from({ length: 5 }, (_, k) => `muestra-comb-larga-${k}`),
+        { cantidades: 5 },
+    );
+}
+
+function escenasCombinadaBase() {
+    const u = usuario("muestra-comb", "Combinada", 5000);
+    const vacia = pantallaCombinada(usuario("muestra-comb-vacia", "Vacía", 5000));
+    const conPatas = escenaCombinada(u, ["muestra-a1", "muestra-a2"], { cantidades: 2 });
+    return { vacia, conPatas };
+}
+
+function prepararExchange() {
+    usuario("luis", "Luis", 200000);
+    const u = usuario("ana", "Ana", 200000);
+    const m1 = db.prepare("SELECT * FROM apuestas_partidos WHERE match_id = 'muestra-ex1'").get();
+    const m2 = db.prepare("SELECT * FROM apuestas_partidos WHERE match_id = 'muestra-ex2'").get();
+    exchangeSistema.publicar({ userId: "luis", matchId: m1.match_id, eleccion: "home", cuota: 1.9, cantidad: 300 });
+    exchangeSistema.publicar({ userId: u, matchId: m1.match_id, eleccion: "draw", cuota: 3.4, cantidad: 200 });
+    exchangeSistema.publicar({ userId: u, matchId: m2.match_id, eleccion: "away", cuota: 3.6, cantidad: 150 });
+    return { m1, m2, u };
+}
+
+function escenaExchangeLarga() {
+    const u = usuario("muestra-ex-larga", "Exchange larga", 2_000_000);
+    const largo = "Equipo de la copa ".repeat(6);
+    for (let k = 0; k < 10; k++) {
+        const id = `muestra-ex-larga-${k}`;
+        db.prepare(
+            "INSERT OR IGNORE INTO apuestas_partidos (match_id, home_team, away_team, start_time, estado, deporte, cuota_home, cuota_draw, cuota_away) VALUES (?, ?, ?, ?, 'abierto', 'copa_rey', 2, 3, 4)",
+        ).run(id, `${largo} ${k}`, `${largo} visita ${k}`, new Date(AHORA + 3 * DIA).toISOString());
+        exchangeSistema.publicar({ userId: u, matchId: id, eleccion: "home", cuota: 2, cantidad: 5000 });
+    }
+    return vistaMias(u, "✅ aviso de la última orden ".repeat(4));
+}
+
+function escenasExchange() {
+    const { m1, m2, u } = prepararExchange();
+    const plan = exchangeSistema.previsualizar({
+        userId: "ana",
+        matchId: m1.match_id,
+        eleccion: "home",
+        cuotaMax: 2.0,
+        cantidad: 150,
+    });
+    return {
+        libro: vistaLibro(m1),
+        libroVacio: vistaLibro({ ...m2, match_id: "muestra-ex-vacio" }),
+        publicar: confirmarPublicar(m1, "home", 2.5, 200),
+        casar: confirmarCasar(m1, "home", 2.0, 150, plan),
+        mias: vistaMias(u),
+        miasVacio: vistaMias("muestra-sin-ordenes"),
+        miasLarga: escenaExchangeLarga(),
+    };
+}
+
+function prepararQuinielaMuestras() {
+    const u = usuario("ana", "Ana", 5000);
+    usuario("luis", "Luis", 200000);
+    const futuro = (dias) => new Date(AHORA + dias * DIA).toISOString();
+    // Jornada abierta para las muestras (la de llenarDatosDeAna ya empezó).
+    const id = db
+        .prepare("INSERT INTO quinielas (deporte, jornada, estado, creada_en) VALUES ('laliga', 'Jornada 19', 'abierta', ?)")
+        .run(new Date(AHORA - DIA).toISOString()).lastInsertRowid;
+    const insertar = db.prepare(
+        "INSERT INTO quiniela_partidos (quiniela_id, match_id, orden, home_team, away_team, start_time) VALUES (?, ?, ?, ?, ?, ?)",
+    );
+    insertar.run(id, "muestra-a1", 1, "Real Betis", "Sevilla FC", futuro(2));
+    insertar.run(id, "muestra-a5", 2, "Real Madrid", "Barcelona", futuro(3));
+    insertar.run(id, "muestra-a3", 3, "Athletic", "Real Sociedad", futuro(4));
+    db.prepare("INSERT INTO quiniela_apuestas (quiniela_id, user_id, predicciones, cantidad, creada_en) VALUES (?, ?, '1X', 100, ?)").run(
+        id,
+        u,
+        new Date(AHORA - DIA).toISOString(),
+    );
+    // Jornada cerrada (el primer partido ya empezó) para ver el estado cerrado.
+    const cerrada = db
+        .prepare("INSERT INTO quinielas (deporte, jornada, estado, creada_en) VALUES ('eurocopa', 'Jornada 7', 'abierta', ?)")
+        .run(new Date(AHORA - 2 * DIA).toISOString()).lastInsertRowid;
+    insertar.run(cerrada, "muestra-cerrada-1", 1, "Italia", "España", new Date(AHORA - HORA).toISOString());
+    // Jornada larga (10 partidos) con nombres largos, para los límites.
+    const larga = db
+        .prepare("INSERT INTO quinielas (deporte, jornada, estado, creada_en) VALUES ('premier', 'Jornada larga', 'abierta', ?)")
+        .run(new Date(AHORA - 2 * DIA).toISOString()).lastInsertRowid;
+    const largo = "Equipo de la Premier League ".repeat(3);
+    for (let k = 0; k < 10; k++) {
+        insertar.run(larga, `muestra-larga-q-${k}`, k + 1, `${largo} ${k}`, `${largo} visita ${k}`, futuro(2 + k));
+    }
+    return { id: Number(id), cerrada: Number(cerrada), larga: Number(larga) };
+}
+
+async function escenaQuiniela(userId, deporte = null, extra = {}) {
+    const i = interaccion(userId, extra);
+    await quinielaJuego.run(null, i, deporte);
+    return i.payloads.at(-1);
+}
+
+async function escenaEditorQuiniela(userId, quinielaId, picks = []) {
+    const abrir = interaccion(userId, { customId: `quiniela_apostar_${quinielaId}` });
+    await quinielaJuego.handleButton(null, abrir);
+    let payload = abrir.payloads.at(-1);
+    for (const pick of picks) {
+        const i = interaccion(userId, { customId: `quiniela_pick_${quinielaId}_${pick}` });
+        await quinielaJuego.handleButton(null, i);
+        payload = i.payloads.at(-1);
+    }
+    return payload;
+}
+
+async function escenaConfirmarQuiniela(userId, quinielaId, pronosticos, cantidad) {
+    const i = interaccion(userId, {
+        customId: `quiniela_modal_confirmar_${quinielaId}`,
+        fields: { getStringSelectValues: () => null, getTextInputValue: (k) => (k === "pronosticos" ? pronosticos : cantidad) },
+    });
+    await quinielaJuego.handleModal(null, i);
     return i.payloads.at(-1);
 }
 
@@ -1103,6 +1336,29 @@ async function main() {
     const tpJackpots = escenaJackpotsTragaperras();
     const tpJackpot = await correrTragaperras("jackpot", { carretes: ["7️⃣", "7️⃣", "7️⃣"], apuesta: 500, bote: 40000 });
     const tpAyuda = await escenaAyudaTragaperras();
+    await escenaApuestas();
+    const combinadaBase = escenasCombinadaBase();
+    const exchangeEscenas = escenasExchange();
+    const qMuestras = prepararQuinielaMuestras();
+    usuario("muestra-confirma", "Confirma", 5000);
+    const quinielaAbierta = await escenaQuiniela("luis", "laliga");
+    const quinielaConApuesta = await escenaQuiniela("ana", "laliga");
+    const quinielaCerrada = await escenaQuiniela("luis", "eurocopa");
+    const quinielaSin = await escenaQuiniela("luis", "champions");
+    const quinielaSinAdmin = await escenaQuiniela("luis", "champions", {
+        memberPermissions: { has: (p) => p === "Administrator" },
+    });
+    const quinielaEditor = await escenaEditorQuiniela("muestra-editor", qMuestras.id, []);
+    const quinielaEditorPicks = await escenaEditorQuiniela("muestra-editor-2", qMuestras.id, ["1", "X"]);
+    const quinielaEditorLarga = await escenaEditorQuiniela("muestra-editor-larga", qMuestras.larga, []);
+    const quinielaConfirmada = await escenaConfirmarQuiniela("muestra-confirma", qMuestras.larga, "1111111111", "100");
+    const apuestasPagina2 = await escenaApuestasPagina(2);
+    const apuestasVacia = await escenaApuestasSinApi([]);
+    const apuestasCaida = await escenaApuestasSinApi(new Error("sin red"));
+    const apuestasPartido = await escenaPartido("muestra-a5");
+    const apuestasPartidoCerrado = await escenaPartido("muestra-cerrado");
+    const apuestasPartidoLargo = await escenaPartido("muestra-largo-m");
+    const apuestaConfirmada = await escenaApuestaConfirmada();
     const advRonda1 = await correrAdivinar("ronda1");
     const advRonda2 = await correrAdivinar("ronda2", { pasos: ["adivinar_color_rojo"] });
     const advRonda3 = await correrAdivinar("ronda3", { pasos: ["adivinar_color_rojo", "adivinar_menor"] });
@@ -1180,6 +1436,38 @@ async function main() {
         ...escenasVacias,
         escenaAutoActivada,
         { slug: "apuestas-listado", nombre: "⚽ Apuestas · listado de partidos", payload: await escenaApuestas() },
+        { slug: "apuestas-listado-pagina2", nombre: "⚽ Apuestas · listado · página 2", payload: apuestasPagina2 },
+        { slug: "apuestas-lista-vacia", nombre: "⚽ Apuestas · sin partidos en la API", payload: apuestasVacia },
+        { slug: "apuestas-api-caida", nombre: "⚽ Apuestas · la API de cuotas no responde", payload: apuestasCaida },
+        {
+            slug: "apuestas-lista-larga",
+            nombre: "⚽ Apuestas · jornada larga con nombres largos",
+            payload: await escenaApuestasDe("mundial", 1),
+        },
+        { slug: "apuestas-partido", nombre: "⚽ Apuestas · ficha de un partido con mercados", payload: apuestasPartido },
+        { slug: "apuestas-partido-cerrado", nombre: "⚽ Apuestas · partido empezado (cerrado)", payload: apuestasPartidoCerrado },
+        { slug: "apuestas-partido-largo", nombre: "⚽ Apuestas · ficha con nombres largos", payload: apuestasPartidoLargo },
+        { slug: "apuestas-confirmada", nombre: "⚽ Apuestas · apuesta registrada", payload: apuestaConfirmada },
+        { slug: "combinada-vacia", nombre: "🧩 Combinada · vacía", payload: combinadaBase.vacia },
+        { slug: "combinada-con-patas", nombre: "🧩 Combinada · con dos patas", payload: combinadaBase.conPatas },
+        { slug: "combinada-larga", nombre: "🧩 Combinada · cinco patas y nombres largos", payload: escenaCombinadaLarga() },
+        { slug: "exchange-libro-vacio", nombre: "🔁 Exchange · libro sin órdenes", payload: exchangeEscenas.libroVacio },
+        { slug: "exchange-libro", nombre: "🔁 Exchange · libro con órdenes", payload: exchangeEscenas.libro },
+        { slug: "exchange-confirmar-publicar", nombre: "🔁 Exchange · confirmar publicar", payload: exchangeEscenas.publicar },
+        { slug: "exchange-confirmar-casar", nombre: "🔁 Exchange · confirmar en contra", payload: exchangeEscenas.casar },
+        { slug: "exchange-mis-ordenes", nombre: "🔁 Exchange · mis órdenes", payload: exchangeEscenas.mias },
+        { slug: "exchange-mis-ordenes-vacio", nombre: "🔁 Exchange · mis órdenes vacías", payload: exchangeEscenas.miasVacio },
+        { slug: "exchange-mis-ordenes-largo", nombre: "🔁 Exchange · mis órdenes llenas y largas", payload: exchangeEscenas.miasLarga },
+        { slug: "quiniela-sin", nombre: "🧾 Quiniela · sin quiniela activa", payload: quinielaSin },
+        { slug: "quiniela-sin-admin", nombre: "🧾 Quiniela · sin quiniela (admin)", payload: quinielaSinAdmin },
+        { slug: "quiniela-abierta", nombre: "🧾 Quiniela · abierta sin apuesta", payload: quinielaAbierta },
+        { slug: "quiniela-con-apuesta", nombre: "🧾 Quiniela · abierta con apuesta", payload: quinielaConApuesta },
+        { slug: "quiniela-cerrada", nombre: "🧾 Quiniela · cerrada", payload: quinielaCerrada },
+        { slug: "quiniela-editor", nombre: "🧾 Quiniela · editor", payload: quinielaEditor },
+        { slug: "quiniela-editor-picks", nombre: "🧾 Quiniela · editor con pronósticos", payload: quinielaEditorPicks },
+        { slug: "quiniela-editor-larga", nombre: "🧾 Quiniela · editor con jornada de 10 y nombres largos", payload: quinielaEditorLarga },
+        { slug: "quiniela-confirmada", nombre: "🧾 Quiniela · registrada", payload: quinielaConfirmada },
+        { slug: "liga-panel", nombre: "🏅 Liga de pronósticos", payload: pantallaLiga("g-apuestas", "ana", AHORA) },
         { slug: "retos-pestana", nombre: "⚔️ Retos · pestaña", payload: buildRetos("ana") },
         { slug: "partida-blackjack", nombre: "🃏 Una partida · blackjack", payload: await escenaPartida() },
         ...(await escenasBlackjack()),

@@ -1,12 +1,34 @@
 // 🔁 Exchange (#533): los botones, formularios y menús. Se entra desde la ficha de un partido (🔁 Exchange). Todo es privado:
 // el libro, las confirmaciones (con lo que se gana, la comisión y lo que se arriesga) y «Mis órdenes».
-const { interaccionV2 } = require("../../paneles/v2");
 const { MessageFlags } = require("discord.js");
 const exchange = require("../../systems/apuestas/exchange");
-const { vistaLibro, formulario, confirmarPublicar, confirmarCasar, vistaMias } = require("../../paneles/exchange");
+const { vistaLibro, formulario, confirmarPublicar, confirmarCasar, vistaMias, idConfirmar } = require("../../paneles/exchange");
 const { efimero } = require("../../discord/respuestas");
 
 const CONFIRMAR = /^exchange_ok(pub|cas)_(.+)_(home|draw|away)_(\d+)_(\d+)$/;
+
+// Confirmaciones ya pulsadas: un doble clic en «Publicar» o «Cruzar» no cobra dos veces. Las que vienen de un mensaje
+// anterior al cambio no están apuntadas: se dejan pasar una vez y se apuntan al consumirlas.
+const CONFIRMACIONES = new Map();
+const CADUCA_MS = 10 * 60 * 1000;
+
+function armarConfirmacion(userId, id) {
+    const ahora = Date.now();
+    if (CONFIRMACIONES.size > 500) {
+        for (const [clave, valor] of CONFIRMACIONES) if (ahora - valor.ts > CADUCA_MS) CONFIRMACIONES.delete(clave);
+    }
+    CONFIRMACIONES.set(`${userId}:${id}`, { usada: false, ts: ahora });
+}
+
+function puedeConfirmar(userId, id) {
+    const clave = `${userId}:${id}`;
+    const entrada = CONFIRMACIONES.get(clave);
+    if (entrada && Date.now() - entrada.ts > CADUCA_MS) CONFIRMACIONES.delete(clave);
+    const actual = CONFIRMACIONES.get(clave);
+    if (actual?.usada) return false;
+    CONFIRMACIONES.set(clave, { usada: true, ts: Date.now() });
+    return true;
+}
 
 const privado = (interaction, payload) => interaction.reply(efimero(payload));
 const sinPartido = (interaction) => interaction.reply(efimero("❌ Ese partido ya ha empezado o no está abierto."));
@@ -17,6 +39,9 @@ const pintar = (interaction, payload) =>
 
 async function confirmar(interaction, m) {
     const [, tipo, matchId, eleccion, centesimas, cantidad] = m;
+    if (!puedeConfirmar(interaction.user.id, interaction.customId)) {
+        return interaction.reply(efimero("⚠️ Esta confirmación ya se ha usado."));
+    }
     const datos = { userId: interaction.user.id, matchId, eleccion, cantidad: Number(cantidad) };
     const r =
         tipo === "pub"
@@ -40,7 +65,6 @@ module.exports = {
     ],
 
     async handleButton(client, interaction) {
-        interaction = interaccionV2(interaction);
         const id = interaction.customId;
         if (id === "exchange_mias") return pintar(interaction, vistaMias(interaction.user.id));
         const m = CONFIRMAR.exec(id);
@@ -54,7 +78,6 @@ module.exports = {
     },
 
     async handleModal(client, interaction) {
-        interaction = interaccionV2(interaction);
         const m = /^exchange_modal_(publicar|casar)_(.+)$/.exec(interaction.customId);
         if (!m) return undefined;
         const p = exchange.partidoAbierto(m[2]);
@@ -66,14 +89,17 @@ module.exports = {
         if (!cuota) return privado(interaction, vistaLibro(p, `❌ La cuota va de ${exchange.MIN_CUOTA} a ${exchange.MAX_CUOTA}.`));
         if (!exchange.cantidadValida(cantidad))
             return privado(interaction, vistaLibro(p, `❌ El importe mínimo es ${exchange.MIN_CANTIDAD}.`));
-        if (m[1] === "publicar") return privado(interaction, confirmarPublicar(p, eleccion, cuota, cantidad));
+        if (m[1] === "publicar") {
+            armarConfirmacion(interaction.user.id, idConfirmar("pub", p, eleccion, cuota, cantidad));
+            return privado(interaction, confirmarPublicar(p, eleccion, cuota, cantidad));
+        }
         const plan = exchange.previsualizar({ userId: interaction.user.id, matchId: p.match_id, eleccion, cuotaMax: cuota, cantidad });
         if (!plan.cruces.length) return privado(interaction, vistaLibro(p, "❌ No hay órdenes a esa cuota o mejor para cruzar."));
+        armarConfirmacion(interaction.user.id, idConfirmar("cas", p, eleccion, cuota, cantidad));
         return privado(interaction, confirmarCasar(p, eleccion, cuota, cantidad, plan));
     },
 
     async handleSelect(client, interaction) {
-        interaction = interaccionV2(interaction);
         const r = exchange.cancelar(interaction.user.id, interaction.values[0]);
         return interaction.update(
             vistaMias(interaction.user.id, r.ok ? `🚫 Devueltas ${r.devuelto.toLocaleString("es")} 🪙.` : `❌ ${r.motivo}`),

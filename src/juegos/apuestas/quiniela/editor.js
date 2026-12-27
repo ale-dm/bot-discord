@@ -1,11 +1,13 @@
-// Editor de la quiniela: la sesión de pronósticos de cada persona, y lo que se ve (embed y filas de botones).
+// Editor de la quiniela (#1011): la sesión de pronósticos de cada persona y la pantalla V2 en texto ordenado, con los
+// partidos, el elegido y sus botones 1 / X / 2 justo debajo.
 
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
+const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
 const { DEPORTES } = require("../../../services/oddsApi");
 const { QUINIELA_LOCK_MINUTES, obtenerPartidosQuiniela, estaBloqueadoPorTiempo } = require("../../../systems/apuestas/quinielas");
 const borrador = require("../../../systems/apuestas/borradorQuiniela");
 
 const { MAX_BET_AMOUNT, MIN_BET_AMOUNT } = require("../../../systems/apuestas/quinielaReglas");
+const { COLOR_QUINIELA, contenedor, recortar, separador, texto, v2 } = require("../../../paneles/apuestasV2");
 const sesionesQuiniela = new Map();
 
 function getSesionKey(userId, quinielaId) {
@@ -55,62 +57,74 @@ function descartarSesion(userId, quinielaId) {
     borrador.borrar(userId, quinielaId);
 }
 
-// Repinta el editor de la quiniela (embed y botones) con la pantalla del partido actual.
+// Repinta el editor de la quiniela con la pantalla del partido actual.
 async function refrescarEditor(interaction, quiniela, quinielaId, partidos, sesion) {
     const deporte = DEPORTES[quiniela.deporte] || DEPORTES.laliga;
-    const embed = renderQuinielaEditorEmbed(quiniela, deporte, partidos, sesion);
-    const rows = renderQuinielaEditorRows(quinielaId, sesion, partidos.length);
-    await interaction.update({ embeds: [embed], components: rows });
+    await interaction.update(renderQuinielaEditor(quiniela, deporte, partidos, sesion));
 }
 
-function renderQuinielaEditorEmbed(quiniela, deporte, partidos, sesion) {
-    const lineas = partidos
-        .map((p, idx) => {
-            const marca = idx === sesion.currentIndex ? "▶" : "•";
-            const pick = sesion.pronosticos[idx] || "-";
-            return `${marca} ${p.orden}. ${p.home_team} vs ${p.away_team}  [${pick}]`;
-        })
-        .join("\n");
+function textoListaEditor(partidos, sesion) {
+    return partidos.map((p, idx) => {
+        const marca = idx === sesion.currentIndex ? "▶" : "•";
+        const pick = sesion.pronosticos[idx] || "-";
+        return `${marca} ${p.orden}. ${recortar(p.home_team, 50)} vs ${recortar(p.away_team, 50)}  [${pick}]`;
+    });
+}
 
-    const actual = partidos[sesion.currentIndex];
-    const actualDate = new Date(actual.start_time);
-    const actualHora = actualDate.toLocaleString("es-ES");
+function textoSeleccionado(actual, sesion, total) {
+    const actualHora = new Date(actual.start_time).toLocaleString("es-ES");
     const bloqueado = estaBloqueadoPorTiempo(actual.start_time);
     const progreso = sesion.pronosticos.filter(Boolean).length;
+    return (
+        `**Seleccionado:** ${actual.orden}. ${recortar(actual.home_team, 50)} vs ${recortar(actual.away_team, 50)}\n` +
+        `**Hora:** ${actualHora}\n` +
+        `**Estado:** ${bloqueado ? `🔒 Bloqueado (faltan < ${QUINIELA_LOCK_MINUTES} min)` : "🟢 Abierto"}\n` +
+        `**Progreso:** ${progreso}/${total} | Cadena: \`${sesion.pronosticos.map((p) => p || "-").join("")}\``
+    );
+}
 
-    return new EmbedBuilder()
-        .setTitle(`🧾 ${quiniela.jornada} — ${deporte.name}`)
-        .setDescription(
-            `Selecciona los pronósticos uno a uno con los botones **1 / X / 2**, o rellena los que falten con los favoritos.\n` +
-                (sesion.recuperado ? "📝 Se ha recuperado tu borrador: tus pronósticos se guardan mientras eliges.\n" : "") +
-                "\n" +
-                `**Partidos**\n${lineas}\n\n` +
-                `**Seleccionado:** ${actual.orden}. ${actual.home_team} vs ${actual.away_team}\n` +
-                `**Hora:** ${actualHora}\n` +
-                `**Estado:** ${bloqueado ? `🔒 Bloqueado (faltan < ${QUINIELA_LOCK_MINUTES} min)` : `🟢 Abierto`}\n` +
-                `**Progreso:** ${progreso}/${partidos.length} | Cadena: \`${sesion.pronosticos.map((p) => p || "-").join("")}\``,
-        )
-        .setColor(0x3498db)
-        .setFooter({ text: "1 = Local, X = Empate, 2 = Visitante" });
+/** La pantalla del editor en V2 (sin flags de privado: cada llamada decide si es respuesta privada o edición). */
+function renderQuinielaEditor(quiniela, deporte, partidos, sesion) {
+    const c = contenedor(COLOR_QUINIELA);
+    c.addTextDisplayComponents(texto(`## 🧾 ${quiniela.jornada} — ${deporte.name}`));
+    c.addSeparatorComponents(separador());
+    c.addTextDisplayComponents(
+        texto(
+            "Selecciona los pronósticos uno a uno con los botones **1 / X / 2**, o rellena los que falten con los favoritos." +
+                (sesion.recuperado ? "\n📝 Se ha recuperado tu borrador: tus pronósticos se guardan mientras eliges." : ""),
+        ),
+    );
+    c.addSeparatorComponents(separador());
+    textoListaEditor(partidos, sesion).forEach((linea, i) => {
+        if (i > 0) c.addSeparatorComponents(separador());
+        c.addTextDisplayComponents(texto(linea));
+    });
+    c.addSeparatorComponents(separador());
+    c.addTextDisplayComponents(texto(textoSeleccionado(partidos[sesion.currentIndex], sesion, partidos.length)));
+    for (const filaBotones of renderQuinielaEditorRows(quiniela.id, sesion, partidos.length)) {
+        c.addActionRowComponents(filaBotones);
+    }
+    return v2(c);
 }
 
 function renderQuinielaEditorRows(quinielaId, sesion, totalPartidos) {
     const completa = sesion.pronosticos.every(Boolean);
     const selectedLocked = sesion.currentStartTime ? estaBloqueadoPorTiempo(sesion.currentStartTime) : false;
 
+    const indice = sesion.currentIndex;
     const row1 = new ActionRowBuilder().addComponents(
         new ButtonBuilder()
-            .setCustomId(`quiniela_pick_${quinielaId}_1`)
+            .setCustomId(`quiniela_pick_${quinielaId}_1_${indice}`)
             .setLabel("1")
             .setStyle(ButtonStyle.Success)
             .setDisabled(selectedLocked),
         new ButtonBuilder()
-            .setCustomId(`quiniela_pick_${quinielaId}_X`)
+            .setCustomId(`quiniela_pick_${quinielaId}_X_${indice}`)
             .setLabel("X")
             .setStyle(ButtonStyle.Primary)
             .setDisabled(selectedLocked),
         new ButtonBuilder()
-            .setCustomId(`quiniela_pick_${quinielaId}_2`)
+            .setCustomId(`quiniela_pick_${quinielaId}_2_${indice}`)
             .setLabel("2")
             .setStyle(ButtonStyle.Danger)
             .setDisabled(selectedLocked),
@@ -118,12 +132,12 @@ function renderQuinielaEditorRows(quinielaId, sesion, totalPartidos) {
 
     const row2 = new ActionRowBuilder().addComponents(
         new ButtonBuilder()
-            .setCustomId(`quiniela_prev_${quinielaId}`)
+            .setCustomId(`quiniela_prev_${quinielaId}_${indice}`)
             .setLabel("⬅️ Anterior")
             .setStyle(ButtonStyle.Secondary)
             .setDisabled(sesion.currentIndex === 0),
         new ButtonBuilder()
-            .setCustomId(`quiniela_next_${quinielaId}`)
+            .setCustomId(`quiniela_next_${quinielaId}_${indice}`)
             .setLabel("Siguiente ➡️")
             .setStyle(ButtonStyle.Secondary)
             .setDisabled(sesion.currentIndex >= totalPartidos - 1),
@@ -153,6 +167,6 @@ module.exports = {
     guardarBorrador,
     descartarSesion,
     refrescarEditor,
-    renderQuinielaEditorEmbed,
+    renderQuinielaEditor,
     renderQuinielaEditorRows,
 };

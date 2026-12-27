@@ -252,9 +252,9 @@ describe("alertas de cuota (#345)", () => {
 
         test("la ficha del partido tiene el botón 🔔, con los mercados o sola", () => {
             const sin = filasPartido(partido(), "m1");
-            expect(sin[1].components.map((b) => b.data.custom_id)).toEqual(["apuesta_alerta_m1"]);
+            expect(sin[2].components.map((b) => b.data.custom_id)).toEqual(["apuesta_alerta_m1"]);
             const con = filasPartido(partido({ cuota_mas: 2, cuota_menos: 1.8, total_linea: 2.5 }), "m2");
-            expect(con[1].components.map((b) => b.data.custom_id)).toEqual([
+            expect(con[2].components.map((b) => b.data.custom_id)).toEqual([
                 "apuesta_mercado_mas_m2",
                 "apuesta_mercado_menos_m2",
                 "apuesta_alerta_m2",

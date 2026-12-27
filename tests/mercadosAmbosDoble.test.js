@@ -13,8 +13,8 @@ const oddsApi = require("../src/services/oddsApi");
 const repoOdds = require("../src/repositorios/odds");
 const { liquidarApuestas } = require("../src/systems/apuestas/liquidacion");
 const apuestas = require("../src/juegos/apuestas/apuestas");
-const { embedPartido, filasPartido } = require("../src/juegos/apuestas/partido");
-const { titulo: tituloV2 } = require("./helpers/v2");
+const { pantallaPartido, filasPartido } = require("../src/juegos/apuestas/partido");
+const { titulo: tituloV2, texto: textoV2 } = require("./helpers/v2");
 
 const G = "g-ambos-doble";
 const FUTURO = "2099-01-01T20:00:00.000Z";
@@ -155,7 +155,7 @@ describe("la ficha del partido (#532)", () => {
     });
 
     test("el texto lleva las cuotas y la leyenda de la doble oportunidad", () => {
-        const texto = embedPartido(partido("ad-texto")).data.description;
+        const texto = textoV2(pantallaPartido(partido("ad-texto")));
         expect(texto).toContain("⚽ Ambos marcan: Sí: cuota `1.8`");
         expect(texto).toContain(mercados.LEYENDA_DOBLE);
     });
@@ -167,7 +167,7 @@ describe("la ficha del partido (#532)", () => {
                 .flat()
                 .some((c) => /ambos|dc1x/.test(c.custom_id || "")),
         ).toBe(false);
-        expect(embedPartido(p).data.description).not.toContain("Doble oportunidad");
+        expect(textoV2(pantallaPartido(p))).not.toContain("Doble oportunidad");
     });
 });
 

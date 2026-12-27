@@ -2,6 +2,35 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-27 (⚽ apuestas y quiniela con el panel ordenado, #1011)
+
+- **Lista de partidos en V2 sin imagen**: un contenedor verde con una sección por partido (nombre, hora y cuotas de
+  siempre) y su botón verde **Apostar** al lado; cuatro partidos por página con paginación, las siete competiciones,
+  **Quiniela**, **Liga**, **Combinada** y las pestañas. Si la API de cuotas no responde o no hay partidos sale un aviso
+  privado en V2. Ya no se piden escudos a Internet.
+- **Ficha del partido y confirmación**: cuotas con probabilidad y margen, marcador exacto, mercados y botones agrupados
+  (1X2, marcador exacto y exchange, mercados y alerta, extras y **Sumar a mi combinada**). Un partido ya empezado sale
+  con «apuestas cerradas» y todo desactivado; la apuesta registrada sale en V2 con su efectivo. La liga de pronósticos
+  pasa también a V2 nativo.
+- **Combinada, sistemas y exchange en V2**: cada pata lleva su **Quitar** al lado, el resumen de cuota y premio y las
+  acciones del boleto abajo; la confirmación de sistema también. En exchange, el libro va por resultados, las
+  confirmaciones de publicar/cruzar y **Mis órdenes** salen en V2 con el menú de cancelar junto a tus órdenes; una
+  confirmación ya pulsada no se puede volver a cobrar (doble clic).
+- **Quiniela en V2**: sin jornada sale el aviso con **Crear quiniela** solo para admin; la abierta separa los partidos
+  y enseña tus pronósticos con ✅/❌ y tus aciertos; cerrada por tiempo lo avisa y desactiva **Apostar**. El editor
+  de 10 partidos entra en los límites de Discord, los botones **1/X/2** y **Anterior/Siguiente** llevan el índice del
+  partido para que un doble clic no rellene el siguiente, un partido bloqueado desactiva 1/X/2 y la sesión sigue
+  siendo solo de quien la abrió. La confirmación de quiniela registrada y cancelar salen en V2.
+- **Muestras**: `scripts/muestra-casino.js` añade la lista (páginas, vacía, API caída y nombres largos), ficha abierta,
+  cerrada y larga, apuesta registrada, combinada vacía/con patas/larga, exchange (libro, confirmaciones, mis órdenes
+  llenas y vacías), quiniela (sin jornada, abierta, con apuesta, cerrada, editor, editor con pronósticos, editor largo,
+  registrada) y liga; HTML y PNG a una carpeta temporal fuera del repositorio.
+- **Tests y documentación**: nuevo `tests/apuestasPanelV2.test.js` (estados vacíos/cerrados/largos, límites de 40
+  componentes y 4.000 caracteres, cuotas/importes/horas, doble pulsación, panel ajeno, mensajes antiguos y API caída) y
+  ajustes en los tests de listado, ficha, combinada y exchange; `docs/FUNCIONALIDADES.md` y
+  `docs/planificacion/TAREAS.md` (T-121 en la tabla y T-125 nueva). Sin migraciones.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (379 suites, 4748 tests).
+
 ## 2026-12-27 (🎰 portada y pantallas nuevas del casino, #1010)
 
 - **Portada limpia de `/casino`**: cabecera dibujada de El Casino del Duende (`portadaDibujo.js`, PNG 700×230 al vuelo),
