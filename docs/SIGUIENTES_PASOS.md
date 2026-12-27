@@ -106,7 +106,7 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
    [DEUDA_TECNICA](planificacion/DEUDA_TECNICA.md)).
 
 5. **`/casino`, un solo comando de juegos con aspecto nuevo** ([#1004](https://github.com/ale-dm/bot-discord/issues/1004),
-   tareas #1005-#1013 y #1016): sustituye a `/juegos`, `/bingo`, `/poker`, `/carreras` y `/torneo`. Entra en la
+   tareas #1005-#1013, #1016, #1018 y #1019): sustituye a `/juegos`, `/bingo`, `/poker`, `/carreras` y `/torneo`. Entra en la
    próxima release, que **no se publica hasta cerrar la épica**. El primer paso (`/juegos` pasa a `/casino`) ya está en
    `developer`; el porqué, en [el diseño](planificacion/diseno/casino.md).
 
@@ -159,7 +159,7 @@ El [plan de las issues](planificacion/PLAN_ISSUES.md) está **terminado**; despu
 etiqueta `feature-idea`; las decisiones pendientes de la sección 4 (roles y recompensa del pase de batalla) siguen sin
 respuesta.
 
-A 2026-12-27 hay 51 issues abiertas: la épica de `/casino` (#1004-#1013 y #1016), las de la conversación en `/voz` (#718, #720, #721, #723 y #726, más #664 con la
+A 2026-12-27 hay 53 issues abiertas: la épica de `/casino` (#1004-#1013, #1016, #1018 y #1019), las de la conversación en `/voz` (#718, #720, #721, #723 y #726, más #664 con la
 decisión ya tomada; #719 cerrada como no planificada), sonidos (#646, #649, #655, #657 y #751), `/perfil` (#684, #691,
 #692 y #694), Duende y `/voz` (#654, #675-#682, #703, #704, #707 y #709), #667, #696 y el bug #881. El paquete de la
 conversación en `/voz` (#713-#717) está hecho en `developer`, pendiente de publicar y probar en Discord. Siguen
