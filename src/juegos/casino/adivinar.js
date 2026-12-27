@@ -1,4 +1,5 @@
 const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require("discord.js");
+const { interaccionV2 } = require("../../paneles/v2");
 const { registrarUsuario, descontarApuesta } = require("../../systems/casinoTransactions");
 const {
     crearBaraja,
@@ -48,6 +49,7 @@ module.exports = {
     // Con apuesta empieza directamente; sin ella, el selector de importes del casino. (Antes era siempre
     // 500, con una pantalla de "Apostar 500 / Cancelar".)
     async run(client, interaction) {
+        interaction = interaccionV2(interaction);
         const userId = interaction.user.id;
         const apuesta = interaction.options.getInteger("apuesta");
         if (!apuesta) {
@@ -97,6 +99,7 @@ module.exports = {
     },
 
     async handleButton(client, interaction) {
+        interaction = interaccionV2(interaction);
         const userId = interaction.user.id;
 
         // Botones de la pantalla antigua de confirmar (mensajes de antes del cambio).

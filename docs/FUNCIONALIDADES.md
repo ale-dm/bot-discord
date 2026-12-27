@@ -520,7 +520,7 @@ y Plex, respetando en cada columna la economía y los logros de Plex que esa per
 |---|---|
 | 👤 Perfil | Nivel, XP, rango, racha, ranking, horas de voz (totales y del mes, con «desde el DD/MM» si el mes se empezó a contar a medias), logros X/Y, dinero y próxima recompensa; gráfica **📈 XP · últimos 30 días** en barras con total y media (por días con datos si el historial de `xp_diaria` es parcial, con «Pocos días de datos: desde el DD/MM (N de 30 días)»); **⭐ Vitrina** con los logros elegidos (a otras personas sin los de Plex ocultos); solo en tu propio perfil, estimación de días para subir de nivel ⏳ A tu ritmo (según la XP de los últimos 7 días; sin actividad reciente no da fecha), con los botones 🎭 Recompensas de nivel y 🍿 Plex (si tiene Plex vinculado) |
 | 💰 Economía | Efectivo, banco y total, lo ganado y perdido en el casino, la cartera cripto valorada y los objetos. En tu perfil, con 🏦 Ingresar · 💵 Sacar · 💸 Transferir · 📜 Movimientos (ver [Dinero](#7-economía-banco-tienda-e-inventario)) |
-| 🎲 Juegos | Abre `/casino` (casino, apuestas, retos, mis jugadas y stats) |
+| 🎲 Juegos | Abre `/casino` en un mensaje nuevo privado (casino, apuestas, retos, mis jugadas y stats) |
 | 🏅 Logros | Ver [Logros](#5-logros) |
 | 🏆 Rankings | Uno a la vez, con un menú: 📈 Nivel (con páginas) · 🎙️ Voz (horas del mes y de siempre) · 💰 Riqueza (efectivo + banco) · 🎰 Casino · 🏅 Logros · 💎 TTCL · 🍿 Plex · ⭐ Valoraciones · ⚽ Apostadores · 🔥 Rachas · 📅 Esta semana · 🗓️ Semanas · 🏦 Patrimonio neto. En todos, si participas y no sales en la lista visible, aparece al final «👤 Tu puesto» con tu posición y tu dato (en Plex, Valoraciones y Voz, al final del bloque en el que participas). Quien ya no está en el servidor no sale en los rankings actuales ni ocupa puesto (tampoco en la ficha 🏆 Ranking ni en ⚖️ Comparar, donde sale «Sin puesto»); si vuelve, reaparece con lo que tenía. Si no se puede saber quién está (miembros sin cargar, fallo, tardanza o respuesta parcial de Discord), no se filtra a nadie. El resto de rankings (casino, Plex y sus herramientas, cripto, apuestas, liga, invitaciones y sonidos) hacen lo mismo; el histórico 🗓️ Semanas conserva a sus ganadores |
 
@@ -804,7 +804,10 @@ Todo lo que es apostar monedas (casino, apuestas deportivas, quiniela y retos en
 ⚔️ Retos · 📋 Mis jugadas · 📊 Stats**.
 Sustituye a los comandos `/blackjack`, `/ruleta`, `/tragaperras`, `/adivinar`, `/ppt`, `/apuestas`,
 `/quiniela` y `/misapuestas`, que ya no existen, y al antiguo `/juegos` (renombrado a `/casino`, issue #1015). El
-botón 🎰 Casino de `/perfil` abre la pestaña Casino.
+botón 🎲 Juegos de `/perfil` abre el casino en un mensaje nuevo privado (el perfil sigue en su embed).
+Todas las pantallas de `/casino` (casino, apuestas, quiniela, retos, mis jugadas y stats, incluidas las partidas y sus
+avisos) usan **Components V2** en un contenedor, con los mismos textos y opciones; los botones y selects de mensajes
+antiguos en embed siguen funcionando y convierten el mensaje al pulsarlos (issue #1005).
 
 ### Reglas comunes
 

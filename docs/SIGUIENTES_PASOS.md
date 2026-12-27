@@ -107,8 +107,9 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
 
 5. **`/casino`, un solo comando de juegos con aspecto nuevo** ([#1004](https://github.com/ale-dm/bot-discord/issues/1004),
    tareas #1005-#1013 y #1016): sustituye a `/juegos`, `/bingo`, `/poker`, `/carreras` y `/torneo`. Entra en la
-   próxima release, que **no se publica hasta cerrar la épica**. El primer paso (`/juegos` pasa a `/casino`) ya está en
-   `developer`; el porqué, en [el diseño](planificacion/diseno/casino.md).
+   próxima release, que **no se publica hasta cerrar la épica**. Los dos primeros pasos (`/juegos` pasa a `/casino`,
+   #1015, y todo `/casino` en Components V2, #1005) ya están en `developer`; el porqué, en
+   [el diseño](planificacion/diseno/casino.md).
 
 ## 3. IA híbrida: Gemini + OpenCode de fondo
 

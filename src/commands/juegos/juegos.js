@@ -8,6 +8,7 @@ const { buildMisJugadas } = require("../../paneles/misJugadas");
 const { buildStatsJuegos } = require("../../paneles/juegos");
 const { buildRetos } = require("../../paneles/retos");
 const apuestas = require("../../juegos/apuestas/apuestas");
+const { interaccionV2, FLAG_V2 } = require("../../paneles/v2");
 const { asegurar } = require("../../systems/miembrosPresentes");
 
 module.exports = {
@@ -33,6 +34,7 @@ module.exports = {
         ),
 
     async run(client, interaction) {
+        interaction = interaccionV2(interaction);
         const userId = interaction.user.id;
         const seccion = interaction.options.getString("seccion") || "casino";
         if (seccion === "apuestas") {
@@ -51,6 +53,7 @@ module.exports = {
     },
 
     async handleButton(client, interaction) {
+        interaction = interaccionV2(interaction);
         // Solo quien abrió el panel (por la metadata del mensaje).
         const ownerId = interaction.message.interaction?.user?.id || interaction.message.interactionMetadata?.user?.id;
         if (ownerId && ownerId !== interaction.user.id) {
@@ -84,6 +87,7 @@ module.exports = {
 
     // Número exacto o calle de la ruleta (desplegables) → importe.
     async handleSelect(client, interaction) {
+        interaction = interaccionV2(interaction);
         const n = Number(interaction.values[0]);
         const tipo = interaction.customId === "casino_ruleta_calle_sel" ? "calle" : "numero";
         await interaction.update(casino.buildPickMontoRuleta(interaction.user.id, tipo, n));
@@ -183,7 +187,7 @@ async function botonCasino(client, interaction) {
 function makeFakeInteraction(interaction, optionsMap) {
     let replied = false;
     const opcion = (name) => (optionsMap[name] !== undefined ? optionsMap[name] : null);
-    const esAviso = (p) => Boolean(p.flags) && !p.embeds?.length;
+    const esAviso = (p) => Boolean(p.flags) && !(p.flags & FLAG_V2) && !p.embeds?.length;
     return {
         ...interaction,
         options: { getInteger: opcion, getString: opcion, getBoolean: opcion },
@@ -194,6 +198,7 @@ function makeFakeInteraction(interaction, optionsMap) {
             }
             if (!replied) {
                 replied = true;
+                if (payload.flags & FLAG_V2) return interaction.update(payload);
                 const { flags: _flags, ...edicion } = payload;
                 return interaction.update(edicion);
             }

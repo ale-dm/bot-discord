@@ -8,6 +8,7 @@ guildSettings.setSetting("g-p5", "pase.activo", false);
 const banco = require("../src/perfil/dinero"); // botones dinero_* (antes el comando /banco)
 const perfil = require("../src/commands/progresion/perfil");
 const casino = require("../src/paneles/casino");
+const { titulo: tituloV2, filas: filasV2, ids: idsV2 } = require("./helpers/v2");
 
 let n = 0;
 function persona({ efectivo = 0, enBanco = 0 } = {}) {
@@ -102,7 +103,7 @@ describe("💰 Economía de /perfil (antes /banco)", () => {
     test("💵 Sacar del banco desde el casino vuelve a pintar el selector de importes", async () => {
         const u = persona({ efectivo: 0, enBanco: 1000 });
         const pick = casino.buildPickApuesta(u, "blackjack");
-        const ids = pick.components.flatMap((r) => r.components.map((b) => b.data.custom_id));
+        const ids = idsV2(pick);
         expect(ids).toContain("dinero_sacar_casino_pick_blackjack");
 
         const boton = interaccion(u, { customId: "dinero_sacar_casino_pick_blackjack" });
@@ -112,9 +113,9 @@ describe("💰 Economía de /perfil (antes /banco)", () => {
         const envio = modal(u, "dinero_modal_sacar_casino_pick_blackjack", 500);
         await banco.handleModal(null, envio);
         const repintado = envio.update.mock.calls[0][0];
-        expect(repintado.embeds[0].data.title).toMatch(/Elige tu apuesta/);
+        expect(tituloV2(repintado)).toMatch(/Elige tu apuesta/);
         // Con 500 de efectivo, los botones de 50, 100 y 500 ya se pueden pulsar.
-        expect(repintado.components[0].components.map((b) => b.data.disabled)).toEqual([false, false, false, true, true]);
+        expect(filasV2(repintado)[0].components.map((b) => b.disabled)).toEqual([false, false, false, true, true]);
         expect(envio.followUp.mock.calls[0][0].content).toMatch(/Has sacado/);
     });
 

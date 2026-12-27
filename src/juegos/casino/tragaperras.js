@@ -1,4 +1,5 @@
 const { EmbedBuilder, MessageFlags, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder } = require("discord.js");
+const { interaccionV2 } = require("../../paneles/v2");
 const { registrarUsuario, descontarApuesta, obtenerSaldo } = require("../../systems/casinoTransactions");
 const { SIMBOLOS, TIRADAS_AUTO, calcularGanancia, obtenerJackpot, liquidarGiro, jugarSerie } = require("../../systems/casino/tragaperras");
 const { logWarn } = require("../../core/logger");
@@ -195,17 +196,20 @@ module.exports = {
     componentHandlers: [{ types: ["button", "stringSelect"], prefixes: ["tragaperras_"], method: "handleButton", acl: "casino" }],
 
     async run(client, interaction) {
+        interaction = interaccionV2(interaction);
         const apuesta = interaction.options.getInteger("apuesta");
         const userId = interaction.user.id;
         const username = interaction.user.username;
 
         // Sin apuesta, el selector de importes del casino (como desde el panel), con el jackpot.
         if (!apuesta) {
-            const panel = casino.buildPickApuesta(userId, "tragaperras");
-            panel.embeds[0].setDescription(
-                `${panel.embeds[0].data.description}\n\n🏆 Jackpot actual: **${obtenerJackpot().toLocaleString("es")}** monedas (tres 7️⃣)`,
+            await interaction.reply(
+                casino.buildPickApuesta(
+                    userId,
+                    "tragaperras",
+                    `\n\n🏆 Jackpot actual: **${obtenerJackpot().toLocaleString("es")}** monedas (tres 7️⃣)`,
+                ),
             );
-            await interaction.reply(panel);
             return;
         }
 
@@ -287,6 +291,7 @@ module.exports = {
     },
 
     async handleButton(client, interaction) {
+        interaction = interaccionV2(interaction);
         const userId = interaction.user.id;
         const username = interaction.user.username;
         const id = interaction.customId;

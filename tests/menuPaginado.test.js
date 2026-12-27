@@ -125,12 +125,12 @@ describe("cancelar apuestas en Mis jugadas con 30 apuestas", () => {
     afterEach(() => jest.restoreAllMocks());
 
     test("la apuesta 30 sale en la página 2, y la pantalla no pasa de 5 filas", async () => {
+        const { filas, selects } = require("./helpers/v2");
         jest.spyOn(cancelar, "cancelables").mockReturnValue(apuestas);
         const primera = misJugadas.buildMisJugadas(U, "activas");
-        expect(primera.components.length).toBeLessThanOrEqual(5);
-        const json = primera.components.map((c) => c.toJSON());
-        const menu = json.find((f) => f.components[0].custom_id === `misapuestas_cancelarsel_${U}`);
-        expect(menu.components[0].options).toHaveLength(25);
+        expect(filas(primera).length).toBeLessThanOrEqual(5);
+        const menu = selects(primera).find((c) => c.custom_id === `misapuestas_cancelarsel_${U}`);
+        expect(menu.options).toHaveLength(25);
 
         let vista = null;
         await misJugadas.handleButton(null, {
@@ -138,9 +138,8 @@ describe("cancelar apuestas en Mis jugadas con 30 apuestas", () => {
             user: { id: U },
             update: async (v) => (vista = v),
         });
-        const segunda = vista.components.map((c) => c.toJSON());
-        const opciones = segunda.find((f) => f.components[0].custom_id === `misapuestas_cancelarsel_${U}`).components[0].options;
+        const opciones = selects(vista).find((c) => c.custom_id === `misapuestas_cancelarsel_${U}`).options;
         expect(opciones.map((o) => o.value)).toContain("30");
-        expect(vista.components.length).toBeLessThanOrEqual(5);
+        expect(filas(vista).length).toBeLessThanOrEqual(5);
     });
 });

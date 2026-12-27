@@ -5,6 +5,7 @@ const retos = require("../src/systems/retos");
 const bloqueos = require("../src/systems/retos/bloqueos");
 const paneles = require("../src/paneles/retos");
 const botones = require("../src/juegos/retos/retos");
+const { texto: textoV2, ids: idsV2 } = require("./helpers/v2");
 
 let n = 0;
 const par = () => {
@@ -12,7 +13,7 @@ const par = () => {
     return [`neg-a${n}`, `neg-b${n}`];
 };
 const efectivo = (id) => dinero.efectivo(id);
-const idsDe = (payload) => payload.components.flatMap((f) => (f.toJSON ? f.toJSON() : f).components.map((c) => c.custom_id));
+const idsDe = (payload) => idsV2(payload);
 const texto = (reto) => paneles.mensajeReto(reto).embeds[0].toJSON().description;
 const duelo = (extra = {}) => {
     const [a, b] = par();
@@ -240,14 +241,14 @@ describe("bloquear retos (#450)", () => {
         const abre = interaccion("retos_bloqueos", a);
         await botones.handleButton(null, abre);
         const vista = abre.update.mock.calls[0][0];
-        expect(vista.embeds[0].toJSON().description).toContain(`1. <@${b}>`);
+        expect(textoV2(vista)).toContain(`1. <@${b}>`);
         expect(idsDe(vista)).toEqual([`retos_desbloquear_${b}`, "juegos_retos"]);
 
         const quita = interaccion(`retos_desbloquear_${b}`, a);
         await botones.handleButton(null, quita);
-        expect(quita.update.mock.calls[0][0].embeds[0].toJSON().description).toContain("Desbloqueado");
+        expect(textoV2(quita.update.mock.calls[0][0])).toContain("Desbloqueado");
         expect(retos.listarBloqueos(a)).toEqual([]);
-        expect(paneles.buildBloqueos(a).embeds[0].toJSON().description).toContain("No tienes a nadie bloqueado");
+        expect(textoV2(paneles.buildBloqueos(a))).toContain("No tienes a nadie bloqueado");
     });
 });
 

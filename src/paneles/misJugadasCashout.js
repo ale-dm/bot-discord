@@ -4,6 +4,7 @@ const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelect
 const cashout = require("../systems/apuestas/cashout");
 const mercados = require("../systems/apuestas/mercados");
 const { paginaDeLista } = require("./menuPaginado");
+const { aV2 } = require("./v2");
 
 const monedas = (n) => `${Number(n).toLocaleString("es")} 🪙`;
 
@@ -59,7 +60,7 @@ function buildConfirmarCashout(userId, o, aviso = "") {
             .setStyle(ButtonStyle.Success),
         new ButtonBuilder().setCustomId(`misapuestas_activas_${userId}`).setLabel("◀ No, volver").setStyle(ButtonStyle.Secondary),
     );
-    return { content: "", embeds: [embed], components: [fila] };
+    return aV2({ content: "", embeds: [embed], components: [fila] });
 }
 
 module.exports = { filasCashout, buildConfirmarCashout };

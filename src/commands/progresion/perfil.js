@@ -14,6 +14,7 @@ const economia = require("../../paneles/economia");
 const colorNombre = require("../../paneles/perfil/color");
 const perfilPrivado = require("../../systems/perfilPrivado");
 const { crearMenuVerPerfil } = require("../../perfil/menuVerPerfil");
+const { conEfimero } = require("../../discord/respuestas");
 
 async function nombreDe(interaction, userId) {
     if (userId === interaction.user.id) return interaction.user.username;
@@ -64,6 +65,14 @@ function traducirAntiguo(id, userId) {
     if (id.startsWith("perfil_recompensas_") && p.length === 3) return { seccion: "recompensas", target: p[2] };
     if (id.startsWith("perfil_logros_") && p.length === 4) return { seccion: "logros", target: p[3] };
     return null;
+}
+
+/** La pestaña 🎲 Juegos abre el casino en un mensaje nuevo privado (#1005): el perfil sigue en su embed. */
+async function abrirCasino(interaction, userId) {
+    const casino = require("../../paneles/casino");
+    const respuesta = await interaction.reply({ ...conEfimero(casino.buildHome(userId, interaction.guildId)), withResponse: true });
+    const id = respuesta?.resource?.message?.id || respuesta?.interaction?.responseMessageId;
+    if (id) perfilPrivado.marcar(id);
 }
 
 /** Un botón o menú antiguo de reclamar logros: responde que ya se cobran solos y no paga nada. */
@@ -236,6 +245,10 @@ module.exports = {
             : parts[2];
         if (ownerId && ownerId !== userId) {
             await interaction.reply({ content: "⛔ Solo quien abrió el panel puede usar estos botones.", flags: MessageFlags.Ephemeral });
+            return;
+        }
+        if (antiguo?.seccion === "juegos" || (!antiguo && parts[1] === "juegos")) {
+            await abrirCasino(interaction, userId);
             return;
         }
         if (antiguo) {

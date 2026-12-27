@@ -10,6 +10,8 @@ const perfilCmd = require("../src/commands/progresion/perfil");
 const juegos = require("../src/commands/juegos/juegos");
 const apuestas = require("../src/juegos/apuestas/apuestas");
 const { protegerPerfilPrivado, publico } = require("../src/discord/respuestas");
+const { FLAG_V2 } = require("../src/paneles/v2");
+const { titulo } = require("./helpers/v2");
 
 const G = "g-priv";
 const guild = {
@@ -120,14 +122,16 @@ test("un reply de un mensaje marcado hereda el privado y marca el mensaje nuevo;
         const replyAjeno = ajeno.reply;
         protegerPerfilPrivado(ajeno);
         await apuestas.handleSelectMenu(null, ajeno);
-        expect(replyAjeno.mock.calls[0][0].flags).toBeUndefined();
+        expect(esEfimero(replyAjeno.mock.calls[0][0])).toBe(false);
+        expect(replyAjeno.mock.calls[0][0].flags & FLAG_V2).toBe(FLAG_V2);
 
         // Un mensaje público o antiguo tampoco.
         const viejo = interaccion({ customId: "apuestas_select_partido", values: ["priv-1"] });
         const replyViejo = viejo.reply;
         protegerPerfilPrivado(viejo);
         await apuestas.handleSelectMenu(null, viejo);
-        expect(replyViejo.mock.calls[0][0].flags).toBeUndefined();
+        expect(esEfimero(replyViejo.mock.calls[0][0])).toBe(false);
+        expect(replyViejo.mock.calls[0][0].flags & FLAG_V2).toBe(FLAG_V2);
     } finally {
         delete global.fetch;
     }
@@ -173,30 +177,38 @@ test("protegerPerfilPrivado cubre reply, deferReply y followUp; publico() se sal
     expect(followPub.mock.calls[0][0].flags).toBeUndefined();
 });
 
-test("navegar por las pestañas y abrir una partida desde un perfil privado no publica nada", async () => {
+test("la pestaña 🎲 Juegos del perfil privado abre el casino en un mensaje nuevo privado y sus partidas no publican nada", async () => {
     dinero.asegurarCuenta("yo");
     db.prepare("UPDATE banco SET enMano = 1000, saldo = 0 WHERE userId = 'yo'").run();
     const mensajePrivado = idMensaje("tabs");
     perfilPrivado.marcar(mensajePrivado);
     const mensaje = { id: mensajePrivado, flags: MessageFlags.Ephemeral, interaction: { user: { id: "yo" } } };
 
+    let idCasino = null;
     for (let n = 0; n < 2; n++) {
         const tab = interaccion({ customId: "perfil_juegos_yo_yo", message: mensaje });
         const reply = tab.reply;
+        const id = idMensaje("casino-panel");
+        reply.mockResolvedValue({ resource: { message: { id } } });
         protegerPerfilPrivado(tab);
         await perfilCmd.handleButton(null, tab);
-        expect(tab.update).toHaveBeenCalled();
-        expect(reply).not.toHaveBeenCalled();
+        expect(tab.update).not.toHaveBeenCalled();
+        expect(esEfimero(reply.mock.calls[0][0])).toBe(true);
+        expect(reply.mock.calls[0][0].flags & FLAG_V2).toBe(FLAG_V2);
+        expect(titulo(reply.mock.calls[0][0])).toBe("🎰 Casino — Tu resumen");
+        expect(perfilPrivado.esDePerfilPrivado(id)).toBe(true);
+        idCasino = id;
     }
+    const mensajeCasino = { id: idCasino, flags: MessageFlags.Ephemeral, interaction: { user: { id: "yo" } } };
 
-    const casino = interaccion({ customId: "casino_tragaperras", message: mensaje });
+    const casino = interaccion({ customId: "casino_tragaperras", message: mensajeCasino });
     const replyCasino = casino.reply;
     protegerPerfilPrivado(casino);
     await juegos.handleButton(null, casino);
     expect(casino.update).toHaveBeenCalled();
     expect(replyCasino).not.toHaveBeenCalled();
 
-    const partida = interaccion({ customId: "casino_play_ppt_100_piedra", message: mensaje });
+    const partida = interaccion({ customId: "casino_play_ppt_100_piedra", message: mensajeCasino });
     const replyPartida = partida.reply;
     protegerPerfilPrivado(partida);
     await juegos.handleButton(null, partida);

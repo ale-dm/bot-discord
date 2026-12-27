@@ -1,4 +1,5 @@
 const { EmbedBuilder, MessageFlags } = require("discord.js");
+const { interaccionV2 } = require("../../paneles/v2");
 const { registrarUsuario } = require("../../systems/casinoTransactions");
 const rasca = require("../../systems/casino/rasca");
 const casino = require("../../paneles/casino");
@@ -29,6 +30,7 @@ function embed(r) {
 
 module.exports = {
     async run(client, interaction) {
+        interaction = interaccionV2(interaction);
         const userId = interaction.user.id;
         const apuesta = interaction.options.getInteger("apuesta");
 

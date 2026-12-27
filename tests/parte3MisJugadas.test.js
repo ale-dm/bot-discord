@@ -6,6 +6,7 @@ const misapuestas = require("../src/paneles/misJugadas");
 const juegos = require("../src/commands/juegos/juegos");
 const quiniela = require("../src/juegos/apuestas/quiniela");
 const apuestas = require("../src/juegos/apuestas/apuestas");
+const { texto, ids } = require("./helpers/v2");
 
 const futuro = (h) => new Date(Date.now() + h * 3600 * 1000).toISOString();
 const pasado = (h) => new Date(Date.now() - h * 3600 * 1000).toISOString();
@@ -50,8 +51,6 @@ const interaccion = (extra = {}) => ({
     update: jest.fn(async () => {}),
     ...extra,
 });
-const texto = (payload) => JSON.stringify(payload.embeds.map((e) => e.data));
-const ids = (payload) => payload.components.flatMap((r) => r.components.map((b) => b.data.custom_id));
 
 test("el detalle de una quiniela marca aciertos solo en los partidos jugados", () => {
     const d = jugadas.detalleQuiniela(qAbierta, "12X1");

@@ -1,4 +1,5 @@
 const { EmbedBuilder, MessageFlags } = require("discord.js");
+const { interaccionV2 } = require("../../paneles/v2");
 const { registrarUsuario, descontarApuesta, obtenerSaldo } = require("../../systems/casinoTransactions");
 const { WHEEL, esRojo, infoNum, tirarNumero, liquidarTirada, esCalleValida, numerosDeCalle } = require("../../systems/casino/ruleta");
 const { createLogger } = require("../../core/logger");
@@ -200,6 +201,7 @@ module.exports = {
     componentHandlers: [{ types: ["button"], prefixes: ["ruleta_"], method: "handleButton", acl: "casino" }],
 
     async run(client, interaction) {
+        interaction = interaccionV2(interaction);
         const userId = interaction.user.id;
         registrarUsuario(userId, interaction.user.username, interaction.user.tag);
 
@@ -243,6 +245,7 @@ module.exports = {
     },
 
     async handleButton(client, interaction) {
+        interaction = interaccionV2(interaction);
         const id = interaction.customId;
         const userId = interaction.user.id;
 

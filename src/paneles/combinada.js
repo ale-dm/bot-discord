@@ -4,6 +4,7 @@ const combinadas = require("../systems/apuestas/combinadas");
 const sistemas = require("../systems/apuestas/sistemas");
 const mercados = require("../systems/apuestas/mercados");
 const { fmtNumero } = require("../core/formato");
+const { aV2 } = require("./v2");
 
 // Filas del boleto: quitar cada pata, apostar (solo con las patas mínimas), vaciar y actualizar.
 function filasBoleto(patas) {
@@ -79,7 +80,7 @@ function pantallaCombinada(userId, aviso = null) {
         });
     }
 
-    return { content: "", embeds: [embed], components: filasBoleto(patas) };
+    return aV2({ content: "", embeds: [embed], components: filasBoleto(patas) });
 }
 
 module.exports = { pantallaCombinada };

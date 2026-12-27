@@ -1,5 +1,6 @@
 // Quiniela (una jornada de 10 partidos): el comando y el reparto de sus botones. Las reglas están en systems/apuestas/quinielas.js;
 // el editor de pronósticos, en quiniela/editor.js, y los botones, en quiniela/botones.js.
+const { interaccionV2 } = require("../../paneles/v2");
 
 const { MessageFlags } = require("discord.js");
 const servicio = require("./quiniela/servicio");
@@ -30,10 +31,12 @@ module.exports = {
 
     // Desde el botón "Refrescar" se llama con el deporte y la respuesta sustituye al mensaje.
     async run(client, interaction, deporteForzado = null) {
+        interaction = interaccionV2(interaction);
         await vista.mostrar(interaction, deporteForzado);
     },
 
     async handleButton(client, interaction) {
+        interaction = interaccionV2(interaction);
         const userId = interaction.user.id;
         const customId = interaction.customId;
 
@@ -42,6 +45,7 @@ module.exports = {
     },
 
     async handleModal(client, interaction) {
+        interaction = interaccionV2(interaction);
         const customId = interaction.customId;
         if (!customId.startsWith("quiniela_modal_confirmar_")) return;
 

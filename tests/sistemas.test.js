@@ -13,6 +13,7 @@ const { liquidarApuestas } = require("../src/systems/apuestas/liquidacion");
 const { pantallaCombinada } = require("../src/paneles/combinada");
 const { buildMisJugadas } = require("../src/paneles/misJugadas");
 const boleto = require("../src/juegos/apuestas/combinada");
+const { texto: textoV2, botones: botonesV2 } = require("./helpers/v2");
 
 const G = "g-sistemas";
 const FUTURO = "2099-01-01T20:00:00.000Z";
@@ -236,7 +237,7 @@ describe("liquidar (#534)", () => {
 });
 
 describe("el boleto y «Mis jugadas» (#534)", () => {
-    const ids = (p) => p.components.flatMap((f) => f.toJSON().components);
+    const ids = (p) => botonesV2(p);
     const interaccion = (customId, userId, extra = {}) => ({
         customId,
         guildId: G,
@@ -267,25 +268,25 @@ describe("el boleto y «Mis jugadas» (#534)", () => {
         });
         await boleto.handleModal({}, enviar);
         const confirmacion = enviar.reply.mock.calls[0][0];
-        expect(confirmacion.embeds[0].data.description).toContain("coste total **1000**");
-        expect(confirmacion.embeds[0].data.description).toContain("Puedes fallar hasta **2** partidos");
+        expect(textoV2(confirmacion)).toContain("coste total **1000**");
+        expect(textoV2(confirmacion)).toContain("Puedes fallar hasta **2** partidos");
         expect(dinero.efectivo(u)).toBe(antes);
 
         const ok = interaccion(ids(confirmacion)[0].custom_id, u);
         expect(ok.customId).toBe("combinada_sistemaok_3_100");
         await boleto.handleButton({}, ok);
-        expect(ok.update.mock.calls[0][0].embeds[0].data.description).toContain("Sistema 3 de 5 registrado");
+        expect(textoV2(ok.update.mock.calls[0][0])).toContain("Sistema 3 de 5 registrado");
         expect(dinero.efectivo(u)).toBe(antes - 1000);
     });
 
     test("«Mis jugadas» enseña el sistema con sus patas y cada combinación, en juego y resuelto", () => {
         const { u, ids: partidos } = conBoleto([2, 3, 1.5]);
         sistemas.apostar(G, u, 2, 100);
-        const enJuego = JSON.stringify(buildMisJugadas(u, "activas").embeds[0].data.fields);
+        const enJuego = textoV2(buildMisJugadas(u, "activas"));
         expect(enJuego).toContain("Sistema 2 de 3");
         expect(enJuego).toContain("1+2 @6");
         jugar(partidos, ["1", "2", "1"]);
-        const resueltas = JSON.stringify(buildMisJugadas(u, "historial").embeds[0].data.fields);
+        const resueltas = textoV2(buildMisJugadas(u, "historial"));
         expect(resueltas).toContain("🏆 +300");
         expect(resueltas).toContain("1+3 @3 ✅ 300");
     });

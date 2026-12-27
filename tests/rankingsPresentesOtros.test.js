@@ -18,6 +18,7 @@ const liga = require("../src/systems/apuestas/liga");
 const { pantallaLiga } = require("../src/paneles/liga");
 const { rankingGanancias } = require("../src/systems/cripto/estadisticas");
 const ayudaPlex = require("./ayudaPlex");
+const { campo: campoV2 } = require("./helpers/v2");
 
 const miembro = (id) => ({ id, displayName: id, user: { id, username: id, globalName: id, bot: false, displayAvatarURL: () => null } });
 function guildCon(id, ids, extra = {}) {
@@ -185,9 +186,9 @@ describe("invitaciones, sonidos y liga (#991)", () => {
         const guild = guildCon(g, ["luis-liga", "marta-liga"], { channels: { cache: new Map([["c1", canal]]), fetch: async () => null } });
         const pres = new Set(["luis-liga", "marta-liga"]);
         expect(liga.clasificacion("2026-27", 10, null, pres).map((r) => r.userId)).toEqual(["luis-liga", "marta-liga"]);
-        const panel = pantallaLiga(g, "marta-liga", Date.UTC(2026, 9, 20, 12), null, pres).embeds[0].toJSON();
-        expect(panel.fields.find((f) => f.name === "📊 Clasificación").value).not.toContain("ido-liga");
-        expect(panel.fields.find((f) => f.name === "📍 Tu posición").value).toBe("2.º con **2** puntos");
+        const panel = pantallaLiga(g, "marta-liga", Date.UTC(2026, 9, 20, 12), null, pres);
+        expect(campoV2(panel, "📊 Clasificación")).not.toContain("ido-liga");
+        expect(campoV2(panel, "📍 Tu posición")).toBe("2.º con **2** puntos");
 
         const client = { guilds: { cache: new Map([[g, guild]]) } };
         const ahora = Date.UTC(2027, 6, 1, 9);

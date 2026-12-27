@@ -9,6 +9,7 @@ const dobleJuego = require("../src/juegos/casino/dobleONada");
 const ppt = require("../src/juegos/casino/ppt");
 const casino = require("../src/paneles/casino");
 const autoexclusion = require("../src/systems/casinoAutoexclusion");
+const { titulo: tituloV2, texto: textoV2, ids: idsV2, botones: botonesV2 } = require("./helpers/v2");
 
 let n = 0;
 const jugador = (efectivo = 1000) => {
@@ -20,8 +21,8 @@ const jugador = (efectivo = 1000) => {
 const saldo = (id) => dinero.efectivo(id);
 const filas = (id, juego) =>
     db.prepare("SELECT resultado, apuesta, detalle FROM casino WHERE userId = ? AND juego = ? ORDER BY id").all(id, juego);
-const ids = (payload) => payload.components.flatMap((f) => f.toJSON().components.map((c) => c.custom_id));
-const etiquetas = (payload) => payload.components.flatMap((f) => f.toJSON().components.map((c) => c.label));
+const ids = (payload) => idsV2(payload);
+const etiquetas = (payload) => botonesV2(payload).map((c) => c.label);
 
 let azar = null;
 /** Las siguientes llamadas a Math.random (la primera suele ser la jugada del Duende; las demás, la tirada del doble). */
@@ -125,8 +126,8 @@ describe("jugar el doble o nada", () => {
         await dobleJuego.handleButton(null, i);
         expect(saldo(u)).toBe(1200); // la ganancia de 100 pasa a 200
         const resultado = i.update.mock.calls[0][0];
-        expect(resultado.embeds[0].toJSON().title).toContain("¡Doble!");
-        expect(resultado.embeds[0].toJSON().description).toContain("Ahora son **200**");
+        expect(tituloV2(resultado)).toContain("¡Doble!");
+        expect(textoV2(resultado)).toContain("Ahora son **200**");
         expect(filas(u, "doble_o_nada")).toHaveLength(1);
         expect(filas(u, "doble_o_nada")[0]).toMatchObject({ resultado: 100, apuesta: 100 });
         expect(JSON.parse(filas(u, "doble_o_nada")[0].detalle)).toMatchObject({ origen: "ppt", ganancia: 100, gana: true });
@@ -143,7 +144,7 @@ describe("jugar el doble o nada", () => {
         const i = boton(u, "casino_doble_ppt");
         await dobleJuego.handleButton(null, i);
         expect(saldo(u)).toBe(1000); // el de antes de jugar
-        expect(i.update.mock.calls[0][0].embeds[0].toJSON().description).toContain("Lo que tenías antes de la partida sigue intacto");
+        expect(textoV2(i.update.mock.calls[0][0])).toContain("Lo que tenías antes de la partida sigue intacto");
         expect(filas(u, "doble_o_nada")[0].resultado).toBe(-100);
     });
 
@@ -198,7 +199,7 @@ describe("jugar el doble o nada", () => {
     test("el casino sabe nombrar la partida «doble_o_nada» en sus stats", () => {
         const u = jugador();
         const panel = casino.buildStats(u, "x", dobleSistema.JUEGO);
-        expect(JSON.stringify(panel.embeds[0].toJSON())).toContain("Doble o nada");
+        expect(textoV2(panel)).toContain("Doble o nada");
     });
 });
 

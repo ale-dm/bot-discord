@@ -17,6 +17,7 @@ const { DEPORTES } = require("../services/oddsApi");
 const { fmtNumero } = require("../core/formato");
 const { ts, corto, VOLVER } = require("./retosComun");
 const { filasImporte } = require("./importes");
+const { aV2 } = require("./v2");
 
 /** El campo del formulario con las partidas del duelo. */
 const CAMPO_SERIE = "serie";
@@ -55,7 +56,7 @@ function buildElegirPartido(partidos) {
         );
     }
     components.push(new ActionRowBuilder().addComponents(VOLVER()));
-    return { embeds: [embed], components };
+    return aV2({ embeds: [embed], components });
 }
 
 function buildElegirLado(p) {
@@ -65,7 +66,7 @@ function buildElegirLado(p) {
         .setColor(0x3498db);
     const lado = (eleccion, label, style) =>
         new ButtonBuilder().setCustomId(`retos_lado_${eleccion}_${p.match_id}`).setLabel(corto(label, 80)).setStyle(style);
-    return {
+    return aV2({
         embeds: [embed],
         components: [
             new ActionRowBuilder().addComponents(
@@ -75,7 +76,7 @@ function buildElegirLado(p) {
             ),
             new ActionRowBuilder().addComponents(VOLVER()),
         ],
-    };
+    });
 }
 
 function buildElegirJuego() {
@@ -88,7 +89,7 @@ function buildElegirJuego() {
                 "🃏 **Blackjack**: cada uno juega su mano sin ver la del otro; gana quien más se acerque a 21 sin pasarse.",
         )
         .setColor(0x3498db);
-    return {
+    return aV2({
         embeds: [embed],
         components: [
             new ActionRowBuilder().addComponents(
@@ -98,7 +99,7 @@ function buildElegirJuego() {
             ),
             new ActionRowBuilder().addComponents(VOLVER()),
         ],
-    };
+    });
 }
 
 /**
@@ -116,7 +117,7 @@ function buildElegirRival(clave, texto) {
                 .setStyle(ButtonStyle.Success),
         );
     }
-    return {
+    return aV2({
         embeds: [embed],
         components: [
             new ActionRowBuilder().addComponents(
@@ -128,7 +129,7 @@ function buildElegirRival(clave, texto) {
             ),
             volver,
         ],
-    };
+    });
 }
 
 /** Las partidas del duelo (#436), en el formulario de la cantidad: una sola o al mejor de tres. */

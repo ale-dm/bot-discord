@@ -1,6 +1,7 @@
 // /blackjack: cobra y paga, y lleva el flujo de la partida. Las reglas de cada jugada están en systems/blackjack;
 // los textos, embeds y botones, en ./blackjackVista; separar, en ./blackjackSplit, y lo común de la mesa, en ./blackjackMesa.
 const { EmbedBuilder, MessageFlags } = require("discord.js");
+const { interaccionV2 } = require("../../paneles/v2");
 const { registrarUsuario, descontarApuesta } = require("../../systems/casinoTransactions");
 const activeGames = require("../../systems/activeGames");
 const { hayPartidaEnCurso } = require("./partidaEnCurso");
@@ -172,6 +173,7 @@ module.exports = {
     componentHandlers: [{ types: ["button"], prefixes: ["bj_"], method: "handleButton", acl: "casino" }],
 
     async run(client, interaction) {
+        interaction = interaccionV2(interaction);
         const userId = interaction.user.id;
         const apuesta = interaction.options.getInteger("apuesta");
         // Sin apuesta, el selector de importes del casino (como desde el panel).
@@ -219,6 +221,7 @@ module.exports = {
 
     // Handler para botones
     async handleButton(client, interaction) {
+        interaction = interaccionV2(interaction);
         const userId = interaction.user.id;
         const id = interaction.customId;
         const state = partidasBJ[userId];

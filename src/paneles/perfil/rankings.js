@@ -245,7 +245,7 @@ function embedRankingTtcl(viewerId, presentes = null) {
 function embedRankingFijo(guild, tipo, viewerId, presentes = null) {
     if (tipo === "voz") return embedRankingVoz(guild.id, viewerId, presentes);
     if (tipo === "riqueza") return embedRankingRiqueza(viewerId, presentes);
-    if (tipo === "casino") return require("../casino").buildRanking(viewerId, presentes).embeds[0];
+    if (tipo === "casino") return require("../casino").embedRankingCasino(viewerId, presentes);
     if (tipo === "logros") return embedRankingLogros(guild, viewerId, presentes);
     if (tipo === "ttcl") return embedRankingTtcl(viewerId, presentes);
     if (tipo === "plex") return embedRankingPlex(guild.id, viewerId, presentes);

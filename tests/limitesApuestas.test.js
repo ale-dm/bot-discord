@@ -7,6 +7,7 @@ const limites = require("../src/systems/apuestas/limites");
 const apuestas = require("../src/juegos/apuestas/apuestas");
 const quiniela = require("../src/juegos/apuestas/quiniela");
 const paneladmin = require("../src/commands/admin/paneladmin");
+const { texto: textoV2 } = require("./helpers/v2");
 
 const G = "g-limites";
 const SIN_LIMITES = "g-sin-limites";
@@ -32,7 +33,8 @@ const formulario = (guildId, customId, campos, user = "ana") => ({
 });
 const textoRespuesta = (i) => {
     const r = i.reply.mock.calls[0][0];
-    return r.content || r.embeds[0].data.title + " " + r.embeds[0].data.description;
+    if (typeof r.content === "string") return r.content;
+    return textoV2(r).replace(/^## /, "").replace(/\n\n/g, " ");
 };
 const apostar = async (guildId, matchId, eleccion, cantidad, user) => {
     const i = formulario(guildId, `apuestas_modal_${eleccion}_${matchId}`, { cantidad: String(cantidad) }, user);

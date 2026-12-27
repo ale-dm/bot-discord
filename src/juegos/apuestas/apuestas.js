@@ -1,4 +1,5 @@
 const { EmbedBuilder, MessageFlags } = require("discord.js");
+const { interaccionV2 } = require("../../paneles/v2");
 const marcadorExacto = require("../../systems/apuestas/marcador");
 const formulario = require("../../systems/apuestas/formularioApuesta");
 const { logInfo, logError, logWarn } = require("../../core/logger");
@@ -49,6 +50,7 @@ module.exports = {
     // Pestaña ⚽ Apuestas de /casino (antes el comando /apuestas). Desde un botón (página, competición,
     // pestaña) la respuesta sustituye al mensaje; desde /casino seccion:apuestas es una respuesta nueva.
     async run(client, interaction, page = 1, deporteForzado = null) {
+        interaction = interaccionV2(interaction);
         const deporteSeleccionado = deporteForzado || interaction.options?.getString?.("deporte") || "laliga";
         const deporte = DEPORTES[deporteSeleccionado];
 
@@ -85,6 +87,7 @@ module.exports = {
     // Handler para el select menu
     // 🏅 Liga: la clasificación de la temporada (paneles/liga), desde el botón de ⚽ Apuestas; con el menú, la de una competición (#380).
     async handleLiga(client, interaction) {
+        interaction = interaccionV2(interaction);
         const elegida = interaction.values?.[0];
         const presentes = await asegurar(interaction.guild);
         return interaction.update(
@@ -93,6 +96,7 @@ module.exports = {
     },
 
     async handleSelectMenu(client, interaction) {
+        interaction = interaccionV2(interaction);
         if (interaction.customId !== "apuestas_select_partido") return;
 
         const match_id = interaction.values[0];
@@ -109,6 +113,7 @@ module.exports = {
 
     // Handler para los botones de apuesta y paginación
     async handleButton(client, interaction) {
+        interaction = interaccionV2(interaction);
         // --- Botón para ver apuestas activas ---
         if (interaction.customId === "ver_mis_apuestas") {
             // En el mismo mensaje (antes abría uno nuevo): desde Mis jugadas se vuelve con "⚽ Apostar a partidos".
@@ -142,6 +147,7 @@ module.exports = {
 
     // Handler para el modal de cantidad
     async handleModal(client, interaction) {
+        interaction = interaccionV2(interaction);
         if (!interaction.customId.startsWith("apuestas_modal_")) return;
 
         const parts = interaction.customId.split("_");

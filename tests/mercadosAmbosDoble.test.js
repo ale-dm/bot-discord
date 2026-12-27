@@ -14,6 +14,7 @@ const repoOdds = require("../src/repositorios/odds");
 const { liquidarApuestas } = require("../src/systems/apuestas/liquidacion");
 const apuestas = require("../src/juegos/apuestas/apuestas");
 const { embedPartido, filasPartido } = require("../src/juegos/apuestas/partido");
+const { titulo: tituloV2 } = require("./helpers/v2");
 
 const G = "g-ambos-doble";
 const FUTURO = "2099-01-01T20:00:00.000Z";
@@ -364,7 +365,7 @@ describe("apostar y liquidar (#532)", () => {
         partido("ad-apuesta");
         const antes = dinero.efectivo(u);
         const { modal } = await apostar(u, "ad-apuesta", "dc1x");
-        expect(modal.reply.mock.calls[0][0].embeds[0].data.title).toBe("✅ ¡Apuesta registrada!");
+        expect(tituloV2(modal.reply.mock.calls[0][0])).toBe("✅ ¡Apuesta registrada!");
         expect(dinero.efectivo(u)).toBe(antes - 100);
         expect(db.prepare("SELECT eleccion, cuota, linea FROM apuestas_usuario WHERE user_id = ?").get(u)).toEqual({
             eleccion: "dc1x",

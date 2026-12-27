@@ -1,6 +1,7 @@
 // 🔁 Repetir la última apuesta (#349): un botón de 📋 Mis jugadas que propone tu última apuesta a un partido (misma elección y mismo
 // importe) sobre el partido que elijas, a la cuota de ahora. Primero eliges el partido, luego se enseña lo que se apostaría y
 // solo se cobra al confirmar, con las mismas comprobaciones que una apuesta normal (partido abierto, duplicada, topes...).
+const { aV2, interaccionV2 } = require("../../paneles/v2");
 const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder, MessageFlags } = require("discord.js");
 const jugadas = require("../../systems/apuestas/misJugadas");
 const apostar = require("../../systems/apuestas/apostar");
@@ -61,11 +62,11 @@ function pantallaElegir(userId, pagina = 0) {
                 "Elige el partido: te enseño lo que apostarías, a la cuota de ahora, y solo se cobra si confirmas.",
         );
     const paginas = filaPaginas(`misapuestas_repetirpag_${userId}_`, pag);
-    return {
+    return aV2({
         content: "",
         embeds: [embed],
         components: [new ActionRowBuilder().addComponents(menu), ...(paginas ? [paginas] : []), filaVolver(userId)],
-    };
+    });
 }
 
 /** La pantalla de confirmación: el partido, la elección, el importe y la cuota de ahora. */
@@ -86,7 +87,7 @@ function pantallaConfirmar(userId, ultima, partido) {
             .setStyle(ButtonStyle.Success),
         new ButtonBuilder().setCustomId(`misapuestas_repetir_${userId}`).setLabel("◀ Elegir otro partido").setStyle(ButtonStyle.Secondary),
     );
-    return { content: "", embeds: [embed], components: [fila] };
+    return aV2({ content: "", embeds: [embed], components: [fila] });
 }
 
 async function soloSuyas(interaction, userId) {
@@ -123,6 +124,7 @@ async function apostarRepetida(interaction, userId, matchId) {
 
 // misapuestas_repetir_{userId} · misapuestas_repetirpag_{userId}_{página} · misapuestas_repetirok_{userId}_{matchId}
 async function handleButton(client, interaction) {
+    interaction = interaccionV2(interaction);
     const [, accion, userId, ...resto] = interaction.customId.split("_");
     if (!(await soloSuyas(interaction, userId))) return;
     if (accion === "repetir") return interaction.update(pantallaElegir(userId));
@@ -132,6 +134,7 @@ async function handleButton(client, interaction) {
 
 // misapuestas_repetirsel_{userId}: el partido elegido → la confirmación.
 async function handleSelect(client, interaction) {
+    interaction = interaccionV2(interaction);
     const userId = interaction.customId.split("_")[2];
     if (!(await soloSuyas(interaction, userId))) return;
     const ultima = jugadas.ultimaApuestaAPartido(userId);

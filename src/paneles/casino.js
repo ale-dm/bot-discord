@@ -11,6 +11,7 @@ const autoexclusion = require("./casinoAutoexclusion");
 const dobleONada = require("../systems/casino/dobleONada");
 const { mensajeBloqueo } = require("../systems/casinoAutoexclusion");
 const { ultimosJackpots } = require("../systems/casino/tragaperras");
+const { aV2 } = require("./v2");
 
 // ─── Datos ───────────────────────────────────────────────────────────────────
 // Con `juego`, solo las partidas de ese juego (la tragaperras antiguas se guardaban como "slots").
@@ -115,11 +116,11 @@ function buildHome(userId, guildId = null) {
         .setFooter({ text: "El Duende Casino" })
         .setTimestamp();
 
-    return { embeds: [embed], components: [...filasHome(userId), filaPestanas(userId, "casino")] };
+    return aV2({ embeds: [embed], components: [...filasHome(userId), filaPestanas(userId, "casino")] });
 }
 
-/** Estadísticas del casino; con `juego`, solo de ese juego (lo usa el botón 📊 al acabar una partida). */
-function buildStats(userId, username, juego = null) {
+/** El embed de las estadísticas del casino (lo reutiliza la pestaña 📊 Stats, que añade apuestas y retos). */
+function embedStatsCasino(userId, username, juego = null) {
     const stats = getUserStats(userId, juego);
     const f = filtroJuego(juego);
     const winRate = stats.total > 0 ? ((stats.wins / stats.total) * 100).toFixed(1) : "0.0";
@@ -134,7 +135,7 @@ function buildStats(userId, username, juego = null) {
         return `${EMOJI[norm] || "🎲"} **${norm}**  ${r.p}p  ${sign}${r.g}  WR ${wr}%`;
     });
 
-    const embed = new EmbedBuilder()
+    return new EmbedBuilder()
         .setTitle(juego ? `📊 ${EMOJI[juego] || "🎲"} ${NOMBRE[juego] || juego} · ${username}` : `📊 Estadísticas de ${username}`)
         .addFields(
             {
@@ -156,12 +157,16 @@ function buildStats(userId, username, juego = null) {
         )
         .setColor(0x3498db)
         .setTimestamp();
+}
 
+/** Estadísticas del casino; con `juego`, solo de ese juego (lo usa el botón 📊 al acabar una partida). */
+function buildStats(userId, username, juego = null) {
+    const embed = embedStatsCasino(userId, username, juego);
     const fila = new ActionRowBuilder();
     if (juego)
         fila.addComponents(new ButtonBuilder().setCustomId(`casino_pick_${juego}`).setLabel("🎲 Jugar").setStyle(ButtonStyle.Primary));
     fila.addComponents(backBtn());
-    return { embeds: [embed], components: [fila] };
+    return aV2({ embeds: [embed], components: [fila] });
 }
 
 function buildHistorial(userId) {
@@ -182,7 +187,7 @@ function buildHistorial(userId) {
         .setColor(0x7f8c8d)
         .setTimestamp();
 
-    return { embeds: [embed], components: [new ActionRowBuilder().addComponents(backBtn())] };
+    return aV2({ embeds: [embed], components: [new ActionRowBuilder().addComponents(backBtn())] });
 }
 
 function lineaRankingCasino(p, prefijo) {
@@ -191,7 +196,8 @@ function lineaRankingCasino(p, prefijo) {
     return `${prefijo} **${p.nombre}** — ${sign}${p.gananciaTotal.toLocaleString("es")} · WR ${wr}%`;
 }
 
-function buildRanking(viewerId = null, presentes = null) {
+/** El embed del ranking del casino (lo usa también /perfil, que sigue en embed). */
+function embedRankingCasino(viewerId = null, presentes = null) {
     const ranking = repo.ranking(10, presentes);
 
     const medals = ["🥇", "🥈", "🥉"];
@@ -206,31 +212,34 @@ function buildRanking(viewerId = null, presentes = null) {
             lines.push("", `👤 Tu puesto: **#${mio.puesto}** — ${sign}${mio.gananciaTotal.toLocaleString("es")} · WR ${wr}%`);
     }
 
-    const embed = new EmbedBuilder()
+    return new EmbedBuilder()
         .setTitle("🏆 Ranking del Casino")
         .setDescription("*Top 10 por ganancia neta — mín. 5 partidas*\n\n" + lines.join("\n"))
         .setColor(0xffd700)
         .setTimestamp();
+}
 
-    return { embeds: [embed], components: [new ActionRowBuilder().addComponents(backBtn())] };
+function buildRanking(viewerId = null, presentes = null) {
+    const embed = embedRankingCasino(viewerId, presentes);
+    return aV2({ embeds: [embed], components: [new ActionRowBuilder().addComponents(backBtn())] });
 }
 
 // ─── Selectores de apuesta ───────────────────────────────────────────────────
 /** Importe para tragaperras, blackjack... (casino_play_{juego}_{importe}). */
-function buildPickApuesta(userId, juego) {
+function buildPickApuesta(userId, juego, lineaExtra = "") {
     const emoji = EMOJI[juego] || "🎲";
     const saldo = getSaldo(userId);
     const embed = new EmbedBuilder()
         .setTitle(`${emoji} ${NOMBRE[juego] || juego} — Elige tu apuesta`)
-        .setDescription(`${lineaDinero(userId)}\n\nPulsa la cantidad que quieres apostar:`)
+        .setDescription(`${lineaDinero(userId)}\n\nPulsa la cantidad que quieres apostar:${lineaExtra}`)
         .setColor(0xf39c12);
     const botones = [backBtn()];
     if (juego === "tragaperras")
         botones.unshift(new ButtonBuilder().setCustomId("casino_jackpots").setLabel("🏆 Jackpots").setStyle(ButtonStyle.Secondary));
-    return {
+    return aV2({
         embeds: [embed],
         components: [filaMontos(saldo, (m) => `casino_play_${juego}_${m}`), filaSacar(userId, `casino_pick_${juego}`, ...botones)],
-    };
+    });
 }
 
 /** Los últimos 10 jackpots de la tragaperras: quién, cuándo y cuánto (#456). */
@@ -250,7 +259,7 @@ function buildJackpots() {
                 : "Todavía nadie ha ganado el jackpot.",
         )
         .setFooter({ text: "Los últimos 10. Tras cada premio el bote vuelve a 10.000." });
-    return {
+    return aV2({
         embeds: [embed],
         components: [
             new ActionRowBuilder().addComponents(
@@ -258,7 +267,7 @@ function buildJackpots() {
                 backBtn(),
             ),
         ],
-    };
+    });
 }
 
 /** Piedra, papel o tijera: elegir jugada con el importe ya elegido (casino_play_ppt_{importe}_{jugada}). */
@@ -274,7 +283,7 @@ function buildPickJugadaPpt(userId, apuesta) {
             `Apuesta: **${apuesta.toLocaleString("es")}** 🪙\n${lineaDinero(userId)}\n\n¿Qué sacas? Una mano, o 🏁 **al mejor de 3** (misma apuesta, gana quien llegue a 2 manos).`,
         )
         .setColor(0xf39c12);
-    return {
+    return aV2({
         embeds: [embed],
         components: [
             new ActionRowBuilder().addComponents(
@@ -299,7 +308,7 @@ function buildPickJugadaPpt(userId, apuesta) {
                 backBtn(),
             ),
         ],
-    };
+    });
 }
 
 /**
@@ -341,6 +350,8 @@ function filaFinJuego(juego, apuesta, { repetir, desactivada = false, userId = n
 
 module.exports = {
     getUserStats,
+    embedStatsCasino,
+    embedRankingCasino,
     filaFinJuego,
     buildPickJugadaPpt,
 

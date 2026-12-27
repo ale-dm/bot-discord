@@ -13,6 +13,7 @@ const sistemas = require("../systems/apuestas/sistemas");
 const { textoSistema } = require("./sistemas");
 const mercados = require("../systems/apuestas/mercados");
 const { filaPestanas } = require("./pestanasJuegos");
+const { aV2, interaccionV2 } = require("./v2");
 
 const EMOJI_JUEGO = { blackjack: "🃏", tragaperras: "🎰", slots: "🎰", ruleta: "🎡", adivinar: "🔮", ppt: "✂️", rasca: "🎟️" };
 const fecha = (iso) => new Date(iso).toLocaleString("es-ES", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
@@ -226,7 +227,7 @@ function buildMisJugadas(userId, vista = "activas", content = "", paginaCancelar
     const menuCashout = vista === "historial" ? [] : filasCashout(userId);
     // Los menús, antes de las pestañas de /casino (que siempre van en la última fila).
     components.splice(components.length - 1, 0, ...menuCancelar, ...menuCashout);
-    return { content, embeds: [embed], components };
+    return aV2({ content, embeds: [embed], components });
 }
 
 /** Botones para después de apostar: ver lo apostado o seguir. */
@@ -259,6 +260,7 @@ const componentHandlers = [
 
 // misapuestas_cashsel_{userId}: lo elegido para retirar («a» o «c» y el id) → oferta bloqueada 60 s y confirmación.
 async function handleCashoutSelect(client, interaction) {
+    interaction = interaccionV2(interaction);
     const userId = interaction.customId.split("_")[2];
     if (!(await soloSuyas(interaction, userId))) return;
     const valor = interaction.values[0];
@@ -278,6 +280,7 @@ async function confirmarCashout(interaction, token, userId) {
 // misapuestas_{vista}_{userId}: solo quien las abrió puede cambiar de vista.
 // misapuestas_cancelarok_{apuestaId}_{userId}: confirma la cancelación.
 async function handleButton(client, interaction) {
+    interaction = interaccionV2(interaction);
     const partes = interaction.customId.split("_");
     if (partes[1] === "cashok") return confirmarCashout(interaction, partes[2], partes[3]);
     if (partes[1] === "cancelarokc") {
@@ -312,6 +315,7 @@ async function handleButton(client, interaction) {
 
 // misapuestas_cancelarsel_{userId}: la apuesta elegida para cancelar → pantalla de confirmación.
 async function handleSelect(client, interaction) {
+    interaction = interaccionV2(interaction);
     const userId = interaction.customId.split("_")[2];
     if (!(await soloSuyas(interaction, userId))) return;
     // «n» y el id: una alerta de cuota (#345): se quita sin más, no hay dinero de por medio.

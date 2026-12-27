@@ -12,6 +12,8 @@ const exchange = require("../src/systems/apuestas/exchange");
 const { liquidarApuestas } = require("../src/systems/apuestas/liquidacion");
 const { filasPartido } = require("../src/juegos/apuestas/partido");
 const ui = require("../src/juegos/apuestas/exchange");
+const { FLAG_V2 } = require("../src/paneles/v2");
+const { texto: textoV2, ids: idsV2 } = require("./helpers/v2");
 
 const AHORA = Date.now();
 const FUTURO = new Date(AHORA + 24 * 3600e3).toISOString();
@@ -262,7 +264,7 @@ describe("la interfaz (#533)", () => {
         getStringSelectValues: () => [eleccion],
         getTextInputValue: (id) => (id === "cuota" ? cuota : cantidad),
     });
-    const ids = (p) => p.components.flatMap((f) => f.toJSON().components.map((c) => c.custom_id));
+    const ids = (p) => idsV2(p);
 
     test("la ficha del partido tiene 🔁 Exchange sin pasar de 5 botones por fila", () => {
         const m = partido();
@@ -279,8 +281,8 @@ describe("la interfaz (#533)", () => {
         const i = interaccion(`exchange_ver_${m}`, "alguien", { message: { flags: { has: () => false } } });
         await ui.handleButton({}, i);
         const p = i.reply.mock.calls[0][0];
-        expect(p.flags).toBe(MessageFlags.Ephemeral);
-        expect(p.embeds[0].data.description).toContain("`1.9` · 300 🪙");
+        expect(p.flags).toBe(FLAG_V2 | MessageFlags.Ephemeral);
+        expect(textoV2(p)).toContain("`1.9` · 300 🪙");
     });
 
     test("ir a favor: formulario, confirmación con la comisión y publicar", async () => {
@@ -293,12 +295,12 @@ describe("la interfaz (#533)", () => {
         const modal = interaccion(`exchange_modal_publicar_${m}`, u, { fields: campos("home", "2,5", "200") });
         await ui.handleModal({}, modal);
         const conf = modal.reply.mock.calls[0][0];
-        expect(conf.embeds[0].data.description).toContain("cobras **494** 🪙 (comisión de 6)");
+        expect(textoV2(conf)).toContain("cobras **494** 🪙 (comisión de 6)");
         expect(dinero.efectivo(u)).toBe(100_000);
 
         const ok = interaccion(ids(conf)[0], u);
         await ui.handleButton({}, ok);
-        expect(ok.update.mock.calls[0][0].embeds[0].data.description).toContain("publicada");
+        expect(textoV2(ok.update.mock.calls[0][0])).toContain("publicada");
         expect(dinero.efectivo(u)).toBe(99_800);
     });
 
@@ -307,13 +309,13 @@ describe("la interfaz (#533)", () => {
         const lay = jugador();
         const vacio = interaccion(`exchange_modal_casar_${m}`, lay, { fields: campos("home", "3", "100") });
         await ui.handleModal({}, vacio);
-        expect(vacio.reply.mock.calls[0][0].embeds[0].data.description).toContain("No hay órdenes");
+        expect(textoV2(vacio.reply.mock.calls[0][0])).toContain("No hay órdenes");
 
         publicar(jugador(), m, 3, 100);
         const modal = interaccion(`exchange_modal_casar_${m}`, lay, { fields: campos("home", "3", "100") });
         await ui.handleModal({}, modal);
         const conf = modal.reply.mock.calls[0][0];
-        expect(conf.embeds[0].data.description).toContain("Arriesgas **200** 🪙");
+        expect(textoV2(conf)).toContain("Arriesgas **200** 🪙");
         const ok = interaccion(ids(conf)[0], lay);
         await ui.handleButton({}, ok);
         expect(dinero.efectivo(lay)).toBe(100_000 - 200);
@@ -328,7 +330,7 @@ describe("la interfaz (#533)", () => {
         expect(ids(mias.update.mock.calls[0][0])).toContain("exchange_cancelar");
         const sel = interaccion("exchange_cancelar", u, { values: [String(id)] });
         await ui.handleSelect({}, sel);
-        expect(sel.update.mock.calls[0][0].embeds[0].data.description).toContain("Devueltas 500");
+        expect(textoV2(sel.update.mock.calls[0][0])).toContain("Devueltas 500");
         expect(dinero.efectivo(u)).toBe(100_000);
     });
 

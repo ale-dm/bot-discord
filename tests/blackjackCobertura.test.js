@@ -13,6 +13,7 @@ jest.spyOn(cas, "procesarPerdida");
 const cobros = require("../src/systems/blackjackCobros");
 jest.spyOn(cobros, "cobrarExtraBJ");
 const blackjack = require("../src/juegos/casino/blackjack");
+const { titulo: tituloV2, texto: textoV2, campo: campoV2, botones: botonesV2, json: jsonV2 } = require("./helpers/v2");
 
 const realNuevaPartida = bj.nuevaPartida;
 
@@ -58,9 +59,9 @@ function interaccion(userId, extra = {}) {
     };
 }
 const ultima = (i) => i.respuestas.at(-1);
-const titulo = (i) => ultima(i).embeds?.[0]?.data.title;
-const descripcion = (i) => ultima(i).embeds?.[0]?.data.description;
-const campo = (i, nombre) => ultima(i).embeds[0].data.fields.find((f) => f.name === nombre)?.value;
+const titulo = (i) => tituloV2(ultima(i));
+const descripcion = (i) => textoV2(ultima(i));
+const campo = (i, nombre) => campoV2(ultima(i), nombre);
 
 async function empezar(userId, { apuesta = 100 } = {}) {
     const i = interaccion(userId, { options: { getInteger: () => apuesta } });
@@ -112,7 +113,7 @@ describe("apuestas y reparto", () => {
         expect(descripcion(i)).toMatch(/Tus cartas: 10 9 \(\*\*19\*\*\)/);
         expect(descripcion(i)).toMatch(/Carta visible del crupier: 10/);
         expect(saldo(u)).toBe(900);
-        const botones = ultima(i).components.flatMap((f) => f.components.map((b) => b.data));
+        const botones = botonesV2(ultima(i));
         expect(botones.find((b) => b.custom_id === "bj_double").disabled).toBeFalsy();
         expect(botones.find((b) => b.custom_id === "bj_split").disabled).toBe(true);
     });
@@ -121,7 +122,7 @@ describe("apuestas y reparto", () => {
         const u = jugador(1000);
         conBaraja([8, 8, 10, 7]);
         const i = await empezar(u);
-        const botones = ultima(i).components.flatMap((f) => f.components.map((b) => b.data));
+        const botones = botonesV2(ultima(i));
         expect(botones.find((b) => b.custom_id === "bj_split").disabled).toBeFalsy();
     });
 
@@ -129,7 +130,7 @@ describe("apuestas y reparto", () => {
         const u = jugador(150);
         conBaraja([8, 8, 10, 7]);
         const i = await empezar(u, { apuesta: 100 });
-        const botones = ultima(i).components.flatMap((f) => f.components.map((b) => b.data));
+        const botones = botonesV2(ultima(i));
         expect(botones.find((b) => b.custom_id === "bj_double").disabled).toBe(true);
         expect(botones.find((b) => b.custom_id === "bj_split").disabled).toBe(true);
     });
@@ -144,7 +145,7 @@ describe("blackjack natural", () => {
         expect(descripcion(i)).toMatch(/¡Has ganado `250` monedas!/);
         expect(saldo(u)).toBe(1150);
         expect(ultimaBJ(u).resultado).toBe(150);
-        expect(ultima(i).components[0].components[0].data.custom_id).toBe("casino_play_blackjack_100");
+        expect(botonesV2(ultima(i))[0].custom_id).toBe("casino_play_blackjack_100");
         const despues = await pulsar(u, "bj_stand");
         expect(despues.reply).not.toHaveBeenCalled();
         expect(despues.update).not.toHaveBeenCalled();
@@ -309,7 +310,7 @@ describe("pedir, plantarse y doblar", () => {
         conBaraja([10, 9, 10, 6, 10]);
         await empezar(u);
         const ayuda = await pulsar(u, "bj_help");
-        expect(ayuda.reply.mock.calls[0][0].embeds[0].data.title).toBe("ℹ️ Cómo jugar al Blackjack");
+        expect(tituloV2(ayuda.reply.mock.calls[0][0])).toBe("ℹ️ Cómo jugar al Blackjack");
         expect(ayuda.reply.mock.calls[0][0].flags).toBeDefined();
         const sigue = await pulsar(u, "bj_stand");
         expect(titulo(sigue)).toBe("🃏 Blackjack - Resultado");
@@ -318,7 +319,7 @@ describe("pedir, plantarse y doblar", () => {
     test("sin partida, la ayuda sí responde y otros botones no hacen nada", async () => {
         const u = jugador(1000);
         const ayuda = await pulsar(u, "bj_help");
-        expect(ayuda.reply.mock.calls[0][0].embeds[0].data.title).toBe("ℹ️ Cómo jugar al Blackjack");
+        expect(tituloV2(ayuda.reply.mock.calls[0][0])).toBe("ℹ️ Cómo jugar al Blackjack");
         const otro = await pulsar(u, "bj_hit");
         expect(otro.reply).not.toHaveBeenCalled();
         expect(otro.update).not.toHaveBeenCalled();
@@ -385,7 +386,7 @@ describe("separar (split)", () => {
         const fin = await pulsar(u, "bj_stand_split");
         expect(titulo(fin)).toBe("🃏 Blackjack - ¡Doble Victoria!");
         expect(descripcion(fin)).toMatch(/\(crupier se pasó\)/);
-        expect(ultima(fin).embeds[0].data.footer.text).toBe("Split completado");
+        expect(textoV2(ultima(fin))).toContain("-# Split completado");
         expect(saldo(u)).toBe(1200);
     });
 
@@ -396,7 +397,7 @@ describe("separar (split)", () => {
         expect(i.respuestas).toHaveLength(1);
         const fin = await pulsar(u, "bj_split");
         expect(titulo(fin)).toBe("🃏 Blackjack - ¡Doble Victoria!");
-        expect(ultima(fin).embeds[0].data.footer.text).toBe("Split de Ases completado");
+        expect(textoV2(ultima(fin))).toContain("-# Split de Ases completado");
         expect(descripcion(fin)).toMatch(/Mano 1:.*🎯 Blackjack/);
         expect(descripcion(fin)).toMatch(/Ganancia neta:\*\* \+250 monedas/);
         expect(saldo(u)).toBe(1250);
@@ -414,8 +415,8 @@ describe("separar (split)", () => {
         await pulsar(u, "bj_hit_split");
         cas.procesarPerdida.mockReturnValueOnce(false);
         const fin = await pulsar(u, "bj_stand_split");
-        expect(ultima(fin).content).toMatch(/Error procesando resultado de mano 1/);
-        expect(ultima(fin).components).toEqual([]);
+        expect(textoV2(ultima(fin))).toMatch(/Error procesando resultado de mano 1/);
+        expect(jsonV2(ultima(fin)).flags & 32768).toBe(32768);
 
         conBaraja([10, 7, 10, 8]);
         const otra = await empezar(u);

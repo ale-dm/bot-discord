@@ -11,6 +11,8 @@ const cas = require("../src/systems/casinoTransactions");
 jest.spyOn(cas, "procesarGanancia");
 jest.spyOn(cas, "procesarPerdida");
 const ruleta = require("../src/juegos/casino/ruleta");
+const { FLAG_V2 } = require("../src/paneles/v2");
+const { titulo: tituloV2, texto, filas, selects, ids: idsV2 } = require("./helpers/v2");
 
 const GUILD_RTP = "g-ruleta-rtp";
 guildSettings.setSetting(GUILD_RTP, "casino.rtp_ruleta", 50);
@@ -77,8 +79,8 @@ async function pulsar(i) {
     await partida;
     return i;
 }
-const embedFinal = (i) => i.editReply.mock.calls.at(-1)[0].embeds[0].data;
-const titulo = (i) => embedFinal(i).title;
+const titulo = (i) => tituloV2(i.editReply.mock.calls.at(-1)[0]);
+const descripcion = (i) => texto(i.editReply.mock.calls.at(-1)[0]);
 const GANA = "🏆  ¡¡ G A N A S T E !!  🏆";
 const PIERDE = "💀  P E R D I S T E  💀";
 
@@ -184,7 +186,7 @@ describe("qué paga cada apuesta", () => {
             const i = await jugar(comando(u, { tipo }));
             expect(saldo(u)).toBe(900);
             expect(titulo(i)).toBe(PIERDE);
-            expect(embedFinal(i).description).toMatch(/verde \(banca gana\)/);
+            expect(descripcion(i)).toMatch(/verde \(banca gana\)/);
         },
     );
 
@@ -262,7 +264,7 @@ describe("calle (#459)", () => {
         const i = await jugar(comando(u, { tipo: "calle:7" }));
         expect(titulo(i)).toBe(GANA);
         expect(saldo(u)).toBe(2100);
-        expect(embedFinal(i).description).toContain("calle **7-8-9** (×12)");
+        expect(descripcion(i)).toContain("calle **7-8-9** (×12)");
 
         salidaEn(20);
         const j = await jugar(comando(u, { tipo: "calle:7" }));
@@ -282,7 +284,7 @@ describe("calle (#459)", () => {
         const u = jugador(1000);
         salidaEn(31);
         const i = await jugar(comando(u, { tipo: "calle:31" }));
-        const repetir = i.editReply.mock.calls.at(-1)[0].components[0].components[0].data.custom_id;
+        const repetir = filas(i.editReply.mock.calls.at(-1)[0])[0].components[0].custom_id;
         expect(repetir).toBe("casino_play_ruleta_100_calle_31");
         expect(repetir.length).toBeLessThanOrEqual(100);
 
@@ -294,16 +296,16 @@ describe("calle (#459)", () => {
 
     test("el panel ofrece la calle: tipo, desplegable de 12 filas y importe con su identificador", () => {
         const casino = require("../src/paneles/casino");
-        const tipos = casino.buildPickRuleta("x").components.flatMap((f) => f.toJSON().components.map((c) => c.custom_id));
+        const tipos = idsV2(casino.buildPickRuleta("x"));
         expect(tipos).toContain("casino_pick_ruleta_calle");
 
-        const sel = casino.buildPickCalle("x").components[0].toJSON().components[0];
+        const sel = selects(casino.buildPickCalle("x"))[0];
         expect(sel.custom_id).toBe("casino_ruleta_calle_sel");
         expect(sel.options.map((o) => o.label)).toEqual(sistema.CALLES.map((c) => `${c}-${c + 1}-${c + 2}`));
 
         const monto = casino.buildPickMontoRuleta("x", "calle", "7");
-        expect(monto.embeds[0].toJSON().description).toContain("7-8-9");
-        const ids = monto.components.flatMap((f) => f.toJSON().components.map((c) => c.custom_id));
+        expect(texto(monto)).toContain("7-8-9");
+        const ids = idsV2(monto);
         expect(ids).toContain("casino_play_ruleta_100_calle_7");
     });
 
@@ -311,10 +313,10 @@ describe("calle (#459)", () => {
         const juegos = require("../src/commands/juegos/juegos");
         const i = { customId: "casino_ruleta_calle_sel", values: ["10"], user: { id: "x" }, update: jest.fn(async () => {}) };
         await juegos.handleSelect(null, i);
-        expect(i.update.mock.calls[0][0].embeds[0].toJSON().description).toContain("10-11-12");
+        expect(texto(i.update.mock.calls[0][0])).toContain("10-11-12");
         const n = { customId: "casino_ruleta_numero_sel", values: ["17"], user: { id: "x" }, update: jest.fn(async () => {}) };
         await juegos.handleSelect(null, n);
-        expect(n.update.mock.calls[0][0].embeds[0].toJSON().description).toContain("Número: **17**");
+        expect(texto(n.update.mock.calls[0][0])).toContain("Número: **17**");
     });
 });
 
@@ -324,9 +326,9 @@ describe("animación", () => {
         salidaEn(17, 5);
         const i = await jugar(comando(u, { tipo: "color:negro" }));
         expect(i.editReply).toHaveBeenCalledTimes(15);
-        const fotogramas = i.editReply.mock.calls.slice(0, 13).map((c) => c[0].embeds[0].data.title);
+        const fotogramas = i.editReply.mock.calls.slice(0, 13).map((c) => tituloV2(c[0]));
         expect(fotogramas.at(-1)).toMatch(/⚫ 17$/);
-        expect(i.editReply.mock.calls[13][0].embeds[0].data.title).toBe("🛑 ¡Paró en ⚫ 17!");
+        expect(tituloV2(i.editReply.mock.calls[13][0])).toBe("🛑 ¡Paró en ⚫ 17!");
         expect(titulo(i)).toBe(GANA);
     });
 
@@ -334,8 +336,8 @@ describe("animación", () => {
         const u = jugador(1000);
         salidaEn(2);
         const i = await jugar(comando(u, { tipo: "color:negro" }));
-        const fila = i.editReply.mock.calls.at(-1)[0].components[0];
-        expect(fila.components[0].data.custom_id).toBe("casino_play_ruleta_100_color_negro");
+        const fila = filas(i.editReply.mock.calls.at(-1)[0])[0];
+        expect(fila.components[0].custom_id).toBe("casino_play_ruleta_100_color_negro");
     });
 
     test("si Discord no deja editar el mensaje, la partida se liquida igual", async () => {
@@ -412,8 +414,9 @@ describe("si el pago no se registra", () => {
         cas.procesarGanancia.mockReturnValueOnce(false);
         const i = await jugar(comando(u, { tipo: "color:rojo" }));
         const ultimo = i.editReply.mock.calls.at(-1)[0];
-        expect(ultimo.content).toMatch(/No se pudo registrar el resultado/);
-        expect(ultimo.embeds).toEqual([]);
+        expect(ultimo.flags & FLAG_V2).toBe(FLAG_V2);
+        expect(texto(ultimo)).toMatch(/No se pudo registrar el resultado/);
+        expect(ultimo.embeds).toBeUndefined();
     });
 
     test("una pérdida que no se puede cobrar avisa del error y no anuncia un resultado", async () => {
@@ -422,7 +425,8 @@ describe("si el pago no se registra", () => {
         cas.procesarPerdida.mockReturnValueOnce(false);
         const i = await jugar(comando(u, { tipo: "color:rojo" }));
         const ultimo = i.editReply.mock.calls.at(-1)[0];
-        expect(ultimo.content).toMatch(/No se pudo registrar el resultado/);
-        expect(ultimo.embeds).toEqual([]);
+        expect(ultimo.flags & FLAG_V2).toBe(FLAG_V2);
+        expect(texto(ultimo)).toMatch(/No se pudo registrar el resultado/);
+        expect(ultimo.embeds).toBeUndefined();
     });
 });

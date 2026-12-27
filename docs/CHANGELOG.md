@@ -2,6 +2,28 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-27 (🎰 `/casino` en Components V2, #1005)
+
+- **Todas las pantallas de `/casino` pasan a Components V2** en un contenedor, con las mismas opciones y textos: casino
+  (resumen, stats, historial, ranking, selectores de apuesta y ruleta, jackpots, autoexclusión), apuestas (listado,
+  partido, confirmación, combinada, sistemas, exchange, liga), quiniela (vista, editor y formularios), retos (pestaña,
+  pasos y bloqueos), mis jugadas (en juego, resueltas, cancelar, cash-out, repetir) y stats. Las partidas (tragaperras,
+  blackjack, ruleta, adivinar, PPT y mejor de 3, rasca, doble o nada) editan el mensaje en V2, también en animaciones,
+  respuestas diferidas y errores que antes sustituían el panel por texto suelto. Segundo paso de la épica #1004.
+- **Adaptador común** `src/paneles/v2.js`: convierte `{ content, embeds, components }` a V2 sin perder botones ni
+  selects, recorta el texto si no cabe (40 componentes y 4.000 caracteres contando etiquetas) y envuelve las
+  interacciones de los juegos y paneles para que ninguna edición vuelva a embed o a `content`; `efimero()` conserva
+  los flags que ya llevaba el payload. Los `customId` no cambian y los botones/selects/modales de mensajes antiguos en
+  embed siguen funcionando y convierten el mensaje.
+- **`/perfil` → 🎲 Juegos** abre `/casino` en un mensaje nuevo privado (también el botón antiguo `perfil_casino_*`);
+  el perfil sigue en embed. El ranking 🎰 Casino de `/perfil` sigue en embed, con el mismo filtro de quien ya no está en
+  el servidor. Los mensajes públicos de retos y sus DM no cambian de formato.
+- **Documentación y pruebas**: `docs/FUNCIONALIDADES.md`, `docs/planificacion/TAREAS.md` (T-118 nueva),
+  `docs/SIGUIENTES_PASOS.md`. Tests nuevos en `tests/casinoV2.test.js` (pantallas V2, límites con datos llenos, botón,
+  select y modal antiguos, errores dentro del panel y ranking de casino de `/perfil` en embed) y ajustes en los tests
+  de casino, apuestas, quiniela, retos, mis jugadas, perfil y ayudas. Sin migraciones.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (4616 tests).
+
 ## 2026-12-27 (🎰 `/juegos` pasa a `/casino`, #1015)
 
 - **`/casino` sustituye a `/juegos`**: mismo contenido, misma opción `seccion` (🎰 Casino · ⚽ Apuestas · ⚔️ Retos · 📋 Mis

@@ -6,6 +6,7 @@ const cancelarCombinada = require("../systems/apuestas/cancelarCombinada");
 const alertasCuota = require("../systems/apuestas/alertasCuota");
 const mercados = require("../systems/apuestas/mercados");
 const { paginaDeLista, filaPaginas } = require("./menuPaginado");
+const { aV2 } = require("./v2");
 
 const eleccionTexto = (a) => mercados.textoEleccion(a);
 
@@ -74,7 +75,7 @@ function buildConfirmarCancelar(userId, a) {
             .setStyle(ButtonStyle.Danger),
         new ButtonBuilder().setCustomId(`misapuestas_activas_${userId}`).setLabel("◀ No, volver").setStyle(ButtonStyle.Secondary),
     );
-    return { content: "", embeds: [embed], components: [fila] };
+    return aV2({ content: "", embeds: [embed], components: [fila] });
 }
 
 /** ¿Seguro? Antes de cancelar una combinada: cada partido y que se devuelve entera, sin comisión. */
@@ -95,7 +96,7 @@ function buildConfirmarCancelarCombinada(userId, c) {
             .setStyle(ButtonStyle.Danger),
         new ButtonBuilder().setCustomId(`misapuestas_activas_${userId}`).setLabel("◀ No, volver").setStyle(ButtonStyle.Secondary),
     );
-    return { content: "", embeds: [embed], components: [fila] };
+    return aV2({ content: "", embeds: [embed], components: [fila] });
 }
 
 module.exports = { filasCancelar, buildConfirmarCancelar, buildConfirmarCancelarCombinada };

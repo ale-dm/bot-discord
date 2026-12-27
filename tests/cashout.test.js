@@ -11,6 +11,7 @@ const misJugadas = require("../src/systems/apuestas/misJugadas");
 const repoOdds = require("../src/repositorios/odds");
 const { liquidarApuestas } = require("../src/systems/apuestas/liquidacion");
 const panel = require("../src/paneles/misJugadas");
+const { texto: textoV2, filas: filasV2, selects: selectsV2, ids: idsV2 } = require("./helpers/v2");
 
 const AHORA = Date.now();
 const fetchOriginal = global.fetch;
@@ -278,7 +279,7 @@ describe("retirar una combinada (#529)", () => {
 });
 
 describe("«Mis jugadas» (#529)", () => {
-    const ids = (p) => p.components.flatMap((f) => f.toJSON().components.map((c) => c.custom_id));
+    const ids = (p) => idsV2(p);
     const interaccion = (customId, userId, extra = {}) => ({
         customId,
         user: { id: userId },
@@ -292,8 +293,8 @@ describe("«Mis jugadas» (#529)", () => {
         partido(`p-${n}`);
         apuesta(u, `p-${n}`);
         const p = panel.buildMisJugadas(u, "activas");
-        expect(p.components.length).toBeLessThanOrEqual(5);
-        const menu = p.components.flatMap((f) => f.toJSON().components).find((c) => c.custom_id === `misapuestas_cashsel_${u}`);
+        expect(filasV2(p).length).toBeLessThanOrEqual(5);
+        const menu = selectsV2(p).find((c) => c.custom_id === `misapuestas_cashsel_${u}`);
         expect(menu.options[0].description).toContain("→ 122 🪙");
     });
 
@@ -312,7 +313,7 @@ describe("«Mis jugadas» (#529)", () => {
 
         const ok = interaccion(confirmar, u);
         await panel.handleButton({}, ok);
-        expect(ok.update.mock.calls[0][0].content).toContain("💸 Retirada por **122**");
+        expect(textoV2(ok.update.mock.calls[0][0])).toContain("💸 Retirada por **122**");
         expect(db.prepare("SELECT pagado FROM apuestas_usuario WHERE id = ?").get(id).pagado).toBe(1);
     });
 
@@ -324,7 +325,7 @@ describe("«Mis jugadas» (#529)", () => {
         expect(misJugadas.partidosDe(u, { pendientes: true })).toEqual([]);
         expect(misJugadas.partidosDe(u, { pendientes: false })[0]).toMatchObject({ id, retirada_en: AHORA });
         expect(misJugadas.estadisticas(u).partidos).toMatchObject({ ganadas: 1, pendientes: 0, apostado: 100, ganado: 122, enJuego: 0 });
-        const historial = panel.buildMisJugadas(u, "historial").embeds[0].data.fields[0].value;
+        const historial = textoV2(panel.buildMisJugadas(u, "historial"));
         expect(historial).toContain("💸 Retirada (+122)");
     });
 });

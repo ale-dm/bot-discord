@@ -6,6 +6,8 @@ const ayuda = require("../src/commands/general/ayuda");
 const juegos = require("../src/commands/juegos/juegos");
 const tienda = require("../src/commands/economia/tienda");
 const paneladmin = require("../src/commands/admin/paneladmin");
+const { FLAG_V2 } = require("../src/paneles/v2");
+const { ids: idsV2 } = require("./helpers/v2");
 
 const G = "guild-p9";
 db.prepare("INSERT INTO banco (userId, saldo, enMano) VALUES ('p9', 0, 1000)").run();
@@ -30,7 +32,7 @@ const interaccion = (customId, { admin = false } = {}) => ({
     reply: jest.fn(async () => {}),
     update: jest.fn(async () => {}),
 });
-const ids = (payload) => payload.components.flatMap((r) => r.components.map((b) => b.data.custom_id));
+const ids = (payload) => idsV2(payload);
 
 afterEach(() => jest.restoreAllMocks());
 
@@ -60,7 +62,7 @@ test("abrir el casino desde la ayuda responde con un panel nuevo y público", as
     await ayuda.handleButton(client, i);
     expect(i.update).not.toHaveBeenCalled();
     const payload = i.reply.mock.calls[0][0];
-    expect(payload.flags).toBeUndefined();
+    expect(payload.flags).toBe(FLAG_V2);
     expect(ids(payload)).toContain("casino_blackjack");
 });
 
