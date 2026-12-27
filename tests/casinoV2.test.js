@@ -18,7 +18,7 @@ const retosSistema = require("../src/systems/retos");
 const botonesRetos = require("../src/juegos/retos/retos");
 const { FLAG_V2, aV2, interaccionV2 } = require("../src/paneles/v2");
 const { contarLimites } = require("./helpers/limitesV2");
-const { texto, titulo, selects } = require("./helpers/v2");
+const { texto, titulo, selects, ids } = require("./helpers/v2");
 
 jest.mock("../src/services/oddsApi", () => ({
     ...jest.requireActual("../src/services/oddsApi"),
@@ -57,7 +57,7 @@ beforeEach(() => {
     guildSettings.setSetting(G, "casino.daily_limit", 0);
 });
 
-test("las pantallas principales de /casino salen en V2 con un contenedor y dentro de los límites", () => {
+test("las pantallas principales de /casino salen en V2 con un contenedor y dentro de los límites", async () => {
     const u = nuevo("pant");
     const p = db.prepare(
         "INSERT INTO apuestas_partidos (match_id, home_team, away_team, start_time, estado, deporte, cuota_home, cuota_draw, cuota_away) VALUES (?, 'A', 'B', ?, 'abierto', 'laliga', 2, 3, 4)",
@@ -66,7 +66,7 @@ test("las pantallas principales de /casino salen en V2 con un contenedor y dentr
     p.run(`cam-${n}-a`, futuro);
     p.run(`cam-${n}-b`, futuro);
     const pantallas = [
-        ["home", casino.buildHome(u, G)],
+        ["home", await casino.buildHome(u, G)],
         ["stats", casino.buildStats(u, u)],
         ["stats juego", casino.buildStats(u, u, "ruleta")],
         ["historial", casino.buildHistorial(u)],
@@ -164,7 +164,7 @@ test("un botón, un select y un modal de un mensaje antiguo en embed funcionan y
     expect(botonViejo.update).toHaveBeenCalled();
     const trasBoton = botonViejo.update.mock.calls[0][0];
     comprobarV2(trasBoton, "botón antiguo", { edicion: true });
-    expect(titulo(trasBoton)).toBe("🎰 Casino — Tu resumen");
+    expect(ids(trasBoton)).toEqual(expect.arrayContaining(["casino_blackjack", "casino_stats"]));
 
     const selectViejo = boton("casino_ruleta_numero_sel", { values: ["17"] });
     await juegos.handleSelect(null, selectViejo);
@@ -189,7 +189,8 @@ test("un botón, un select y un modal de un mensaje antiguo en embed funcionan y
     expect(modalViejo.update).toHaveBeenCalled();
     const trasModal = modalViejo.update.mock.calls[0][0];
     comprobarV2(trasModal, "modal antiguo", { edicion: true });
-    expect(titulo(trasModal)).toMatch(/Blackjack — Elige tu apuesta/);
+    expect(titulo(trasModal)).toMatch(/Elige tu apuesta/);
+    expect(JSON.parse(JSON.stringify(trasModal)).components[0].accent_color).toBe(0x1b8a55);
 });
 
 test("los errores que sustituyen el panel se muestran dentro del panel V2, sin volver a content ni a embed", () => {

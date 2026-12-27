@@ -80,10 +80,10 @@ describe("se nota en lo que se gana de verdad", () => {
         expect(tx.applyRtp(G, "blackjack", 100, 300)).toBe(300);
     });
 
-    test("🎰 Casino avisa del evento en marcha", () => {
+    test("🎰 Casino avisa del evento en marcha", async () => {
         jest.spyOn(Date, "now").mockReturnValue(SABADO);
-        expect(textoV2(casino.buildHome("ana", G))).toMatch(/🎉 \*\*Fin de semana del casino\*\*: premios ×1,5/);
-        expect(textoV2(casino.buildHome("ana", "otro"))).not.toMatch(/Fin de semana/);
+        expect(textoV2(await casino.buildHome("ana", G))).toMatch(/🎉 \*\*Fin de semana del casino\*\*: premios ×1,5/);
+        expect(textoV2(await casino.buildHome("ana", "otro"))).not.toMatch(/Fin de semana/);
     });
 });
 

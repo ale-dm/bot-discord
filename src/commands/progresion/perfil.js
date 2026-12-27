@@ -14,7 +14,7 @@ const economia = require("../../paneles/economia");
 const colorNombre = require("../../paneles/perfil/color");
 const perfilPrivado = require("../../systems/perfilPrivado");
 const { crearMenuVerPerfil } = require("../../perfil/menuVerPerfil");
-const { conEfimero } = require("../../discord/respuestas");
+const { responderPortada } = require("../../juegos/casino/respuesta");
 
 async function nombreDe(interaction, userId) {
     if (userId === interaction.user.id) return interaction.user.username;
@@ -69,8 +69,8 @@ function traducirAntiguo(id, userId) {
 
 /** La pestaña 🎲 Juegos abre el casino en un mensaje nuevo privado (#1005): el perfil sigue en su embed. */
 async function abrirCasino(interaction, userId) {
-    const casino = require("../../paneles/casino");
-    const respuesta = await interaction.reply({ ...conEfimero(casino.buildHome(userId, interaction.guildId)), withResponse: true });
+    const extra = { flags: MessageFlags.Ephemeral, withResponse: true };
+    const respuesta = await responderPortada(interaction, "reply", { userId, guildId: interaction.guildId, extra });
     const id = respuesta?.resource?.message?.id || respuesta?.interaction?.responseMessageId;
     if (id) perfilPrivado.marcar(id);
 }

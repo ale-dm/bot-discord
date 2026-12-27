@@ -3,6 +3,7 @@
 const { EmbedBuilder } = require("discord.js");
 const casino = require("../../paneles/casino");
 const { esRojo, infoNum, numerosDeCalle } = require("../../systems/casino/ruletaNumeros");
+const { lineaFrase } = require("./frases");
 
 const COLOR_GIRO = 0x5865f2;
 const MENSAJE_CALLE_INVALIDA = "❌ Esa calle no existe: elige una fila del tapete (1-2-3, 4-5-6… 34-35-36).";
@@ -61,7 +62,8 @@ function embedResultado(numeroSalido, { apuesta, apDescCorta, gananciaNet, saldo
                 `**Apostaste:** ${apuesta.toLocaleString("es")} 🪙 a ${apDescCorta}\n` +
                 (gano
                     ? `> ✅  **+${gananciaNet.toLocaleString("es")} 🪙  ¡Enhorabuena!**`
-                    : `> ❌  **-${apuesta.toLocaleString("es")} 🪙**`),
+                    : `> ❌  **-${apuesta.toLocaleString("es")} 🪙**`) +
+                lineaFrase({ juego: "ruleta", neto: gananciaNet }),
         )
         .addFields(
             { name: "💰 Antes", value: `${saldoAntes.toLocaleString("es")} 🪙`, inline: true },

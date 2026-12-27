@@ -68,8 +68,8 @@ test("abrir el casino desde la ayuda responde con un panel nuevo y público", as
 
 test("los botones antiguos de la ayuda de casino y salas siguen abriendo su pantalla", async () => {
     for (const [id, titulo] of [
-        ["ayuda_abrir_casino_casino", "🎰 Casino — Tu resumen"],
-        ["ayuda_abrir_juegos_casino", "🎰 Casino — Tu resumen"],
+        ["ayuda_abrir_casino_casino", undefined],
+        ["ayuda_abrir_juegos_casino", undefined],
         ["ayuda_abrir_casino_salas", "🃏 Salas"],
         ["ayuda_abrir_casino_jugadas", "⏳ Lo que tienes en juego"],
         ["ayuda_abrir_casino_stats", "📊 Estadísticas de p9"],

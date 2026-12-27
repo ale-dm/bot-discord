@@ -18,6 +18,7 @@ const guildSettings = require("../../systems/guildSettings");
 const mantenimiento = require("../../systems/mantenimiento");
 const { efimero } = require("../../discord/respuestas");
 const { interaccionV2, FLAG_V2 } = require("../../paneles/v2");
+const { responderPortada } = require("../../juegos/casino/respuesta");
 const { asegurar } = require("../../systems/miembrosPresentes");
 
 // Cómo se abre cada sala desde 🃏 Salas y el texto que sale si su regla ACL la bloquea (sin nombrar un comando que ya no existe).
@@ -79,6 +80,10 @@ module.exports = {
             await apuestas.run(client, interaction, 1, "laliga");
             return;
         }
+        if (seccion === "juegos") {
+            await responderPortada(interaction, "reply", { userId, guildId: interaction.guildId });
+            return;
+        }
         const payload =
             seccion === "salas"
                 ? casinoSalas.buildSalas(interaction.guildId)
@@ -86,9 +91,7 @@ module.exports = {
                   ? buildMisJugadas(userId, "activas")
                   : seccion === "stats"
                     ? buildStatsJuegos(userId, interaction.user.username)
-                    : seccion === "retos"
-                      ? buildRetos(userId)
-                      : casino.buildHome(userId, interaction.guildId);
+                    : buildRetos(userId);
         await interaction.reply(payload);
     },
 
@@ -103,7 +106,7 @@ module.exports = {
         }
         const id = interaction.customId;
         if (id === "juegos_casino") {
-            await interaction.update(casino.buildHome(interaction.user.id, interaction.guildId));
+            await responderPortada(interaction, "update", { userId: interaction.user.id, guildId: interaction.guildId });
             return;
         }
         if (id === "juegos_salas") {
@@ -145,8 +148,6 @@ module.exports = {
 
 // Pantallas del casino que no juegan (sin tocar dinero): customId → panel.
 const PANTALLAS_CASINO = {
-    casino_home: (i) => casino.buildHome(i.user.id, i.guildId),
-    casino_refresh: (i) => casino.buildHome(i.user.id, i.guildId),
     casino_stats: (i) => casino.buildStats(i.user.id, i.user.username),
     casino_historial: (i) => casino.buildHistorial(i.user.id),
     casino_ranking: async (i) => casino.buildRanking(i.user.id, await asegurar(i.guild)),
@@ -205,6 +206,10 @@ async function botonCasino(client, interaction) {
     const id = interaction.customId;
     const userId = interaction.user.id;
 
+    if (id === "casino_home" || id === "casino_refresh") {
+        await responderPortada(interaction, "update", { userId, guildId: interaction.guildId });
+        return;
+    }
     if (PANTALLAS_CASINO[id]) {
         await interaction.update(await PANTALLAS_CASINO[id](interaction));
         return;

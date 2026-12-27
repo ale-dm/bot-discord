@@ -24,6 +24,7 @@ const jugador = (efectivo = 1000) => {
 const saldo = (id) => dinero.efectivo(id);
 /** Fija las siguientes llamadas a Math.random (0 → piedra/primera frase, 0.4 → papel, 0.7 → tijera). */
 function azarFijo(...valores) {
+    if (azar) azar.mockRestore();
     azar = jest.spyOn(Math, "random");
     valores.forEach((v) => azar.mockReturnValueOnce(v));
     return azar;

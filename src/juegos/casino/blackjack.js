@@ -34,6 +34,7 @@ const { partidasBJ, terminarPartida, cobrarExtra, responderNatural, encolar } = 
 const { botonSeparar, botonSplit } = require("./blackjackSplit");
 const dibujoMesa = require("./blackjackDibujo");
 const { responderConMesa } = require("./blackjackRespuesta");
+const { lineaFrase } = require("./frases");
 
 const log = createLogger("Blackjack");
 const PROPIA = "⛔ Solo quien abrió esta partida puede interactuar.";
@@ -81,7 +82,8 @@ async function responderFinal(interaction, state, { userVal, botVal, resultado }
             `Tus cartas: ${cartas(state.userHand)} (**${userVal}**)\n` +
                 `Cartas del crupier: ${cartas(state.botHand)} (**${botVal}**)\n\n` +
                 TEXTO_RESULTADO[resultado](r.cobro) +
-                lineaSaldo(userId),
+                lineaSaldo(userId) +
+                lineaFrase({ juego: "blackjack", neto: r.cobro - state.apuesta }),
         )
         .setColor(COLOR[resultado]);
     await responderConMesa(interaction, "update", {
@@ -120,7 +122,8 @@ async function botonPedir(interaction, state, userId) {
         .setDescription(
             `Tus cartas: ${cartas(state.userHand)} (**${valor}**)\n` +
                 `Perdiste la apuesta de ${state.apuesta} monedas.` +
-                lineaSaldo(userId),
+                lineaSaldo(userId) +
+                lineaFrase({ juego: "blackjack", neto: -state.apuesta }),
         )
         .setColor(COLOR.pierde);
     await responderConMesa(interaction, "update", {
@@ -187,7 +190,8 @@ async function botonRendirse(interaction, state, userId) {
         .setDescription(
             `Tus cartas: ${cartas(state.userHand)}\nCartas del crupier: ${cartas(state.botHand)}\n\n` +
                 `Recuperas la mitad de la apuesta: \`${devuelto}\` de ${state.apuesta} monedas.` +
-                lineaSaldo(userId),
+                lineaSaldo(userId) +
+                lineaFrase({ juego: "blackjack", neto: devuelto - state.apuesta }),
         )
         .setColor(COLOR.empate);
     await responderConMesa(interaction, "update", {

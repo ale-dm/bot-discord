@@ -117,6 +117,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-120](#t-120-probar-en-discord-el-blackjack-con-la-mesa-dibujada-1006) | Probar en Discord el blackjack con la mesa dibujada (#1006) | 🟡 Media |
 | [T-122](#t-122-probar-en-discord-la-tragaperras-con-carretes-dibujados-1008) | Probar en Discord la tragaperras con carretes dibujados (#1008) | 🟡 Media |
 | [T-123](#t-123-probar-en-discord-adivinar-rasca-ppt-y-doble-o-nada-dibujados-1009) | Probar en Discord adivinar, rasca, PPT y doble o nada dibujados (#1009) | 🟡 Media |
+| [T-124](#t-124-probar-en-discord-la-portada-y-las-pantallas-nuevas-del-casino-1010) | Probar en Discord la portada y las pantallas nuevas del casino (#1010) | 🟡 Media |
 
 ---
 

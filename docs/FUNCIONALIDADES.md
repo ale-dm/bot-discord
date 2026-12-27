@@ -829,6 +829,24 @@ clave (`bingo`, `poker`, `carreras` y `torneo`): abrirla desde `/casino` exige c
 sala, y los botones de los mensajes públicos ya abiertos siguen usando la de su sala. Si Discord falla al publicar la
 sala o la mesa, se devuelve el dinero.
 
+### 🎰 Juegos
+
+La pestaña **🎰 Juegos** (issue #1010) tiene una portada limpia: la cabecera dibujada de El Casino del Duende, el
+efectivo, una línea por juego con su botón **Jugar** (tragaperras, blackjack, ruleta, adivinar, piedra-papel-tijera y
+rasca y gana) y las pestañas abajo. Sigue avisando arriba del **🎉 fin de semana del casino** y de la **🔒
+autoexclusión**. La cabecera se dibuja al vuelo; si falla el dibujo o la subida, la portada sale igualmente sin imagen.
+
+Las estadísticas del resumen y las últimas jugadas ya no están en la portada: se abren desde **📊**, que lleva a las
+estadísticas del casino y desde ahí a **📜 Historial** (últimas 15 partidas), **🏆 Ranking**, **🏆 Jackpots** y **🔒
+Autoexclusión**. El selector de importes, las stats, el historial, el ranking, los jackpots, la autoexclusión y los
+pasos de la ruleta y de PPT van en texto ordenado de Components V2, cada juego con el color de su escena
+(tragaperras morado, blackjack verde, ruleta rojo, adivinar azul, PPT verde azulado y rasca dorado).
+
+Al acabar una partida contra la casa (tragaperras, blackjack, ruleta, adivinar, rasca, PPT y doble o nada) puede
+salir una frase fija del Duende, sin IA, **solo** si el premio o la pérdida es grande: un jackpot o 1.000 monedas o
+más de diferencia neta. La frase se añade al resultado final, nunca antes de conocerlo. Los botones de mensajes
+antiguos siguen funcionando y llevan a las pantallas nuevas.
+
 ### Reglas comunes
 
 - Se juega con el **💵 efectivo** (ver [Dinero](#7-economía-banco-tienda-e-inventario)). Apuesta mínima 10 y máxima 100.000 (configurable).
@@ -840,7 +858,7 @@ sala o la mesa, se devuelve el dinero.
   sábado y el domingo (hora de Madrid) el premio neto de esos cinco juegos sube (al 150 % por defecto), encima de su
   RTP. Mientras dura, la pantalla de 🎰 Casino lo dice arriba.
 - **Tope y cooldown por juego** (#460, #461): `/paneladmin` → ⚙️ Config Global → 🎰 Casino → 🎯 Tope por juego y ⏱️ Cooldown por juego. Un juego sin ajuste propio usa el general; el cupo diario cuenta todos los juegos juntos.
-- **🔒 Autoexclusión** (#463): desde el resumen del casino, 1 día, 1 semana o 1 mes. Ningún juego cobra apuestas (tampoco doblar o separar) mientras dure, no se puede levantar antes (ni un admin), y al acabar el casino vuelve solo.
+- **🔒 Autoexclusión** (#463): desde la portada del casino, 1 día, 1 semana o 1 mes. Ningún juego cobra apuestas (tampoco doblar o separar) mientras dure, no se puede levantar antes (ni un admin), y al acabar el casino vuelve solo.
 - **🎲 Doble o nada** (#462): tras una victoria, un botón con la ganancia como importe, a una tirada de 50 %. Perder descuenta solo esa ganancia; ganar la duplica. Se registra como una partida distinta, se usa una sola vez por victoria y no se encadena. Caduca a los 10 minutos o al empezar otra partida.
 - **Partidas a medias**: no puedes tener dos partidas del mismo juego a la vez. Una partida sin tocar
   15 minutos se da por perdida. Si el bot se reinicia a mitad de partida, **se devuelve lo apostado**.
@@ -849,7 +867,8 @@ sala o la mesa, se devuelve el dinero.
   alcanzan salen desactivados). Todas las partidas acaban con la misma fila: 🔄 Repetir (misma apuesta; en
   ppt vuelve a pedir la jugada) · 🎲 Otra apuesta · 📊 Stats de ese juego · ◀ Casino. Si no se puede cobrar la
   apuesta (saldo, límite diario, espera), el aviso sale aparte y el panel sigue ahí.
-- La pantalla de Juegos tiene también 🏆 Ranking, 📜 Historial (últimas 15 partidas) y 📊 Mis stats del casino.
+- La pantalla de Juegos tiene su portada con los juegos y, tras **📊**, las stats del casino, 🏆 Ranking, 📜 Historial
+  y 🔒 Autoexclusión (además de 🏆 Jackpots).
 - Los botones de un panel solo los puede usar quien lo abrió. Las reglas de canales y roles (ACL) se ponen
   sobre `casino` y, además, cada sala tiene la suya (`bingo`, `poker`, `carreras` y `torneo`).
 

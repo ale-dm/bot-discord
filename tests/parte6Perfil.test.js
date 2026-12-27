@@ -8,7 +8,7 @@ const dinero = require("../src/systems/dinero");
 const perfil = require("../src/commands/progresion/perfil");
 const dineroBotones = require("../src/perfil/dinero");
 const { FLAG_V2 } = require("../src/paneles/v2");
-const { titulo: tituloV2 } = require("./helpers/v2");
+const { texto: textoV2 } = require("./helpers/v2");
 
 const G = "guild-p6";
 const guild = {
@@ -179,7 +179,7 @@ test("la pestaña 🎲 Juegos (nueva y antigua) abre /casino en un mensaje nuevo
         const payload = i.reply.mock.calls[0][0];
         expect(payload.flags & FLAG_V2).toBe(FLAG_V2);
         expect(payload.flags & 64).toBe(64);
-        expect(tituloV2(payload)).toBe("🎰 Casino — Tu resumen");
+        expect(textoV2(payload)).toContain("en efectivo");
     }
 });
 

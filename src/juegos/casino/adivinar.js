@@ -164,7 +164,7 @@ module.exports = {
 async function perderPartida(interaction, partida, ronda, carta) {
     registrarPerdida(interaction.user.id, partida, ronda);
     terminarPartida(interaction.user.id);
-    const embed = embedPerdida(carta);
+    const embed = embedPerdida(carta, partida.apuesta);
     await responder(
         interaction,
         "update",
@@ -293,7 +293,7 @@ async function rondaPalo(interaction, partida) {
         interaction,
         "update",
         {
-            embeds: [embedPalo(acierta, carta4, partida.acumulado)],
+            embeds: [embedPalo(acierta, carta4, partida.acumulado, partida.apuesta)],
             components: [casino.filaFinJuego("adivinar", partida.apuesta, { userId: interaction.user.id })],
         },
         acierta

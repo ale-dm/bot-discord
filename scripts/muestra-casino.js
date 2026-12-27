@@ -34,6 +34,7 @@ const mesas = require("../src/systems/poker/mesas");
 const carreras = require("../src/systems/carreras");
 const torneos = require("../src/systems/torneos");
 const retos = require("../src/systems/retos");
+const autoexclusion = require("../src/systems/casinoAutoexclusion");
 
 // La lista de ⚽ Apuestas pide partidos a la API: aquí se simula para que no salga de la máquina.
 const oddsApi = require("../src/services/oddsApi");
@@ -840,7 +841,7 @@ function htmlPayload(payload) {
 }
 
 function renderHtml(escena) {
-    return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${esc(escena.nombre)}</title>
+    return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(escena.nombre)}</title>
 <style>
 :root { color-scheme: dark; }
 body { margin:0; padding:32px; background:#1e1f22; color:#dbdee1; font:15px/1.45 "gg sans", "Noto Sans", Arial, sans-serif; }
@@ -1030,9 +1031,54 @@ function svgDe(payload) {
     </svg>`;
 }
 
+function sembrarRanking() {
+    const fila = db.prepare("INSERT INTO casino (userId, juego, fecha, apuesta, resultado, detalle) VALUES (?, ?, ?, 100, ?, '{}')");
+    for (const [id, nombre, resultados] of [
+        ["leo", "Leo", [180, 150, -80, 120, 130]],
+        ["marta", "Marta", [90, -120, 60, 40, 30]],
+    ]) {
+        usuario(id, nombre, 5000);
+        resultados.forEach((resultado, n) => fila.run(id, "ruleta", new Date(AHORA - (n + 1) * HORA).toISOString(), resultado));
+    }
+}
+
+async function escenaPortadaAvisos() {
+    const g = "g-portada-avisos";
+    const id = usuario("portada-avisos", "Ana", 12480);
+    guildSettings.setSetting(g, "eventos.casino_activo", 1);
+    guildSettings.setSetting(g, "eventos.casino_pct", 150);
+    autoexclusion.activar(id, "semana");
+    const realNow = Date.now;
+    Date.now = () => Date.UTC(2026, 9, 17, 10); // sábado, para que salga el fin de semana del casino
+    try {
+        return await casino.buildHome(id, g);
+    } finally {
+        Date.now = realNow;
+    }
+}
+
 async function main() {
+    // Las pantallas vacías se sacan con la base recién creada, antes de llenar los datos de Ana.
+    const escenasVacias = [
+        { slug: "stats-vacio", nombre: "📊 Stats · sin partidas", payload: casino.buildStats("nadie", "Nadie") },
+        { slug: "historial-vacio", nombre: "📜 Historial · sin partidas", payload: casino.buildHistorial("nadie") },
+        { slug: "ranking-vacio", nombre: "🏆 Ranking · sin datos", payload: casino.buildRanking() },
+        { slug: "jackpots-vacio", nombre: "🏆 Jackpots · sin ganadores", payload: casino.buildJackpots() },
+        { slug: "autoexclusion", nombre: "🔒 Autoexclusión · elegir periodo", payload: casino.buildAutoexclusion("nadie") },
+        {
+            slug: "autoexclusion-confirmar",
+            nombre: "🔒 Autoexclusión · confirmar un periodo",
+            payload: casino.buildConfirmarAutoexclusion("nadie", "semana"),
+        },
+    ];
     llenarDatosDeAna();
+    sembrarRanking();
     sembrarUltimosRuleta();
+    const escenaAutoActivada = {
+        slug: "autoexclusion-activada",
+        nombre: "🔒 Autoexclusión · activada",
+        payload: casino.buildAutoexclusionActivada(usuario("autoex-muestra", "Ana", 5000), "mes"),
+    };
     const panelesRuleta = {
         elegir: casino.buildPickRuleta("ana"),
         docenas: casino.buildPickDocenas("ana"),
@@ -1112,7 +1158,27 @@ async function main() {
         { slug: "lomio-lleno", nombre: "📋 Lo mío · en juego con datos", payload: buildMisJugadas("ana", "activas") },
         { slug: "lomio-resueltas", nombre: "📋 Lo mío · resueltas con datos", payload: buildMisJugadas("ana", "historial") },
         { slug: "lomio-stats", nombre: "📋 Lo mío · Stats con póker", payload: buildStatsJuegos("ana", "Ana") },
-        { slug: "juegos-portada", nombre: "🎰 Juegos · portada", payload: casino.buildHome("ana", "g-portada") },
+        {
+            slug: "apuesta-tragaperras",
+            nombre: "🎰 Elige tu apuesta · Tragaperras",
+            payload: casino.buildPickApuesta("ana", "tragaperras"),
+        },
+        { slug: "apuesta-blackjack", nombre: "🃏 Elige tu apuesta · Blackjack", payload: casino.buildPickApuesta("ana", "blackjack") },
+        { slug: "apuesta-adivinar", nombre: "🔮 Elige tu apuesta · Adivinar", payload: casino.buildPickApuesta("ana", "adivinar") },
+        { slug: "apuesta-rasca", nombre: "🎟️ Elige tu apuesta · Rasca y gana", payload: casino.buildPickApuesta("ana", "rasca") },
+        { slug: "apuesta-ppt-jugada", nombre: "✂️ Elige tu jugada · PPT (100)", payload: casino.buildPickJugadaPpt("ana", 100) },
+        { slug: "stats-llenas", nombre: "📊 Stats · con datos", payload: casino.buildStats("ana", "Ana") },
+        { slug: "stats-juego", nombre: "📊 Stats · solo tragaperras", payload: casino.buildStats("ana", "Ana", "tragaperras") },
+        { slug: "historial-lleno", nombre: "📜 Historial · con datos", payload: casino.buildHistorial("ana") },
+        { slug: "ranking-lleno", nombre: "🏆 Ranking · lleno", payload: casino.buildRanking("ana") },
+        { slug: "juegos-portada", nombre: "🎰 Juegos · portada", payload: await casino.buildHome("ana", "g-portada") },
+        {
+            slug: "juegos-portada-avisos",
+            nombre: "🎰 Juegos · portada con fin de semana y autoexclusión",
+            payload: await escenaPortadaAvisos(),
+        },
+        ...escenasVacias,
+        escenaAutoActivada,
         { slug: "apuestas-listado", nombre: "⚽ Apuestas · listado de partidos", payload: await escenaApuestas() },
         { slug: "retos-pestana", nombre: "⚔️ Retos · pestaña", payload: buildRetos("ana") },
         { slug: "partida-blackjack", nombre: "🃏 Una partida · blackjack", payload: await escenaPartida() },
