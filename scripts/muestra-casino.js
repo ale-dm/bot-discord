@@ -1511,7 +1511,7 @@ function prepararRetosMuestras() {
 }
 
 function escenaRetosLargo() {
-    const objetivo = usuario("u-retos-largo", "Largo", 0);
+    const objetivo = usuario("u-retos-largo", "Largo", 200000);
     const largo = "Equipo con un nombre larguísimo para la muestra ".repeat(3);
     for (let i = 0; i < 6; i++) {
         usuario(`r-largo-${i}`, `Rival ${i}`, 20000);
@@ -1529,6 +1529,39 @@ function escenaRetosLargo() {
             channelId: C_RETOS,
         }).reto;
         retoConMensaje(r, `m-reto-largo-${i}`);
+    }
+    for (let i = 0; i < 4; i++) {
+        const env = retos.crearDuelo({
+            creador: objetivo,
+            rival: `r-largo-${i}`,
+            juego: "dados",
+            cantidad: 100,
+            guildId: G_RETOS,
+            channelId: C_RETOS,
+        }).reto;
+        retoConMensaje(env, `m-reto-largo-env-${i}`);
+        const enJuego = retos.crearDuelo({
+            creador: `r-largo-${i}`,
+            rival: objetivo,
+            juego: "ppt",
+            cantidad: 100,
+            guildId: G_RETOS,
+            channelId: C_RETOS,
+        }).reto;
+        retos.aceptar(enJuego.id, objetivo);
+        retoConMensaje(enJuego, `m-reto-largo-juego-${i}`);
+        const cerrado = retos.crearDuelo({
+            creador: objetivo,
+            rival: `r-largo-${i}`,
+            juego: "ppt",
+            cantidad: 100,
+            guildId: G_RETOS,
+            channelId: C_RETOS,
+        }).reto;
+        retos.aceptar(cerrado.id, `r-largo-${i}`);
+        retos.jugarPpt(cerrado.id, objetivo, "piedra");
+        retos.jugarPpt(cerrado.id, `r-largo-${i}`, "tijera");
+        retoConMensaje(cerrado, `m-reto-largo-fin-${i}`);
     }
     return buildRetos(objetivo);
 }

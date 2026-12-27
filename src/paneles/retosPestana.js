@@ -64,44 +64,112 @@ function resultadoPara(reto, userId) {
     return `❌ −${fmtNumero(p.cantidad)}`;
 }
 
-function agregarGrupo(c, grupo, estado) {
-    if (!grupo.items.length) {
-        const vacio = `-# ${grupo.titulo} (0)\n${grupo.vacio}`;
-        estado.usados += vacio.length;
-        c.addTextDisplayComponents(texto(vacio));
-        return;
-    }
-    const visibles = grupo.items.slice(0, MAX_POR_GRUPO);
-    const sobrantes = grupo.items.slice(MAX_POR_GRUPO);
-    visibles.forEach((reto, i) => {
-        const extra = grupo.extra ? grupo.extra(reto) : "";
-        let contenido = textoReto(reto, extra);
-        if (i === 0) contenido = `-# ${grupo.titulo} (${grupo.items.length})\n${contenido}`;
-        if (i === visibles.length - 1 && sobrantes.length) contenido += `\n-# …y ${sobrantes.length} más`;
-        estado.usados += contenido.length;
-        const url = enlace(reto);
-        if (url) c.addSectionComponents(seccion(contenido, botonEnlace("Ver", url)));
-        else c.addTextDisplayComponents(texto(contenido));
-    });
-    for (const reto of sobrantes) estado.sobrantes.push({ reto, extra: grupo.extra ? grupo.extra(reto) : "" });
+function costeVisible(reto) {
+    return enlace(reto) ? 3 : 1;
 }
 
-/** Los retos que no caben con su botón, en un solo bloque de líneas compactas mientras quepan en los 4.000 caracteres. */
-function agregarSobrantes(c, estado) {
-    let hueco = 3880 - estado.usados;
-    const lineas = [];
-    for (const { reto, extra } of estado.sobrantes) {
-        const linea = `• ${compactoReto(reto, extra)}`;
-        if (linea.length + 1 > hueco - 10) break;
-        lineas.push(linea);
-        hueco -= linea.length + 1;
+/** Reparte las secciones con botón entre los grupos sin pasar de 40 componentes (siempre al menos una por grupo con retos). */
+function repartirVisibles(grupos) {
+    const alloc = grupos.map((g) => Math.min(g.items.length, MAX_POR_GRUPO));
+    const coste = () =>
+        14 +
+        grupos.reduce((total, grupo, i) => {
+            const visibles = Math.min(alloc[i], grupo.items.length);
+            const secciones = grupo.items.slice(0, visibles).reduce((s, r) => s + costeVisible(r), 0);
+            return total + secciones + (grupo.items.length > visibles ? 1 : 0) + (grupo.items.length === 0 ? 1 : 0);
+        }, 0);
+    while (coste() > 40) {
+        let idx = -1;
+        for (let i = 0; i < grupos.length; i++) {
+            if (alloc[i] > 1 && (idx < 0 || grupos[i].items.length > grupos[idx].items.length)) idx = i;
+        }
+        if (idx < 0) break;
+        alloc[idx]--;
     }
-    const ocultos = estado.sobrantes.length - lineas.length;
-    if (ocultos > 0) {
-        const cola = `-# …y ${ocultos} más`;
-        if (cola.length <= hueco) lineas.push(cola);
+    return alloc;
+}
+
+function contenidoVisible(grupo, reto, indice) {
+    const extra = grupo.extra ? grupo.extra(reto) : "";
+    const contenido = textoReto(reto, extra);
+    return indice === 0 ? `-# ${grupo.titulo} (${grupo.items.length})\n${contenido}` : contenido;
+}
+
+/** Reparte el hueco de caracteres entre las líneas compactas de todos los grupos: nadie se queda sin las suyas por uno largo. */
+function repartirLineas(planes, usadosBase) {
+    const activos = planes.filter((p) => p.lineas.length).map((p) => ({ plan: p, mostradas: 0 }));
+    const presupuesto = Math.max(0, 3880 - usadosBase - activos.length * 20);
+    let restante = presupuesto;
+    let pendientes = activos.slice();
+    while (pendientes.length && restante > 0) {
+        const cuota = Math.floor(restante / pendientes.length);
+        let hubo = false;
+        const siguen = [];
+        for (const b of pendientes) {
+            let gasto = 0;
+            while (b.mostradas < b.plan.lineas.length) {
+                const coste = b.plan.lineas[b.mostradas].length + 1;
+                if (gasto + coste > cuota) break;
+                b.mostradas += 1;
+                gasto += coste;
+                hubo = true;
+            }
+            restante -= gasto;
+            if (b.mostradas < b.plan.lineas.length) siguen.push(b);
+        }
+        if (!hubo) {
+            for (const b of pendientes) {
+                if (b.mostradas >= b.plan.lineas.length) continue;
+                const coste = b.plan.lineas[b.mostradas].length + 1;
+                if (coste <= restante) {
+                    b.mostradas += 1;
+                    restante -= coste;
+                }
+            }
+            break;
+        }
+        pendientes = siguen;
     }
-    if (lineas.length) c.addTextDisplayComponents(texto(lineas.join("\n")));
+    for (const b of activos) b.plan.mostradas = b.mostradas;
+}
+
+function construirPlanes(grupos) {
+    const alloc = repartirVisibles(grupos);
+    return grupos.map((grupo, i) => {
+        const n = Math.min(alloc[i], grupo.items.length);
+        const visibles = grupo.items.slice(0, n);
+        const sobrantes = grupo.items.slice(n);
+        return {
+            grupo,
+            visibles: visibles.map((reto, indice) => ({
+                contenido: contenidoVisible(grupo, reto, indice),
+                url: enlace(reto),
+            })),
+            lineas: sobrantes.map((reto) => `• ${compactoReto(reto, grupo.extra ? grupo.extra(reto) : "")}`),
+            mostradas: 0,
+        };
+    });
+}
+
+function caracteresUsados(cabecera, planes) {
+    let usados = cabecera.length;
+    for (const plan of planes) {
+        if (!plan.grupo.items.length) usados += `-# ${plan.grupo.titulo} (0)\n${plan.grupo.vacio}`.length;
+        else usados += plan.visibles.reduce((s, v) => s + v.contenido.length, 0);
+    }
+    return usados;
+}
+
+function componentesUsados(planes) {
+    return (
+        14 +
+        planes.reduce((total, plan) => {
+            const secciones = plan.visibles.reduce((s, v) => s + (v.url ? 3 : 1), 0);
+            const compacto = plan.lineas.length ? 1 : 0;
+            const vacio = plan.grupo.items.length ? 0 : 1;
+            return total + secciones + compacto + vacio;
+        }, 0)
+    );
 }
 
 // ─── Pestaña ⚔️ Retos ────────────────────────────────────────────────────────
@@ -127,17 +195,26 @@ function buildRetos(userId, aviso = null) {
         { titulo: "EN JUEGO", vacio: "Nada en juego.", items: enJuego },
         { titulo: "ÚLTIMOS", vacio: "Ninguno todavía.", items: cerrados, extra: (r) => resultadoPara(r, userId) },
     ];
-    const visibles = grupos.reduce((s, g) => s + Math.min(g.items.length, MAX_POR_GRUPO), 0);
-    const vacios = grupos.filter((g) => !g.items.length).length;
-    const haySobrantes = grupos.some((g) => g.items.length > MAX_POR_GRUPO);
-    // Con hueco para los separadores (como en la muestra) se ponen; con listas muy llenas se quitan para no pasar de 40 componentes.
-    const conSeparadores = 14 + visibles * 3 + vacios + (haySobrantes ? 1 : 0) + 4 <= 40;
-    const estado = { usados: cabecera.length, sobrantes: [] };
-    grupos.forEach((grupo, i) => {
+    const planes = construirPlanes(grupos);
+    repartirLineas(planes, caracteresUsados(cabecera, planes));
+    const conSeparadores = componentesUsados(planes) + 4 <= 40;
+    planes.forEach((plan, i) => {
         if (conSeparadores && i > 0) caja.addSeparatorComponents(separador());
-        agregarGrupo(caja, grupo, estado);
+        if (!plan.grupo.items.length) {
+            caja.addTextDisplayComponents(texto(`-# ${plan.grupo.titulo} (0)\n${plan.grupo.vacio}`));
+            return;
+        }
+        for (const v of plan.visibles) {
+            if (v.url) caja.addSectionComponents(seccion(v.contenido, botonEnlace("Ver", v.url)));
+            else caja.addTextDisplayComponents(texto(v.contenido));
+        }
+        if (plan.lineas.length) {
+            const lineas = plan.lineas.slice(0, plan.mostradas);
+            const quedan = plan.lineas.length - lineas.length;
+            if (quedan > 0) lineas.push(`-# …y ${quedan} más`);
+            caja.addTextDisplayComponents(texto(lineas.join("\n")));
+        }
     });
-    if (estado.sobrantes.length) agregarSobrantes(caja, estado);
     if (conSeparadores) caja.addSeparatorComponents(separador());
     caja.addActionRowComponents(
         fila(

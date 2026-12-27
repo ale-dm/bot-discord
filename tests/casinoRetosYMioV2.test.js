@@ -143,7 +143,54 @@ describe("⚔️ pestaña de Retos en V2", () => {
         retos.aceptar(duelo.id, rival);
         const payload = paneles.buildRetos(destinatario);
         comprobarV2(payload, "retos llenos");
-        expect(texto(payload)).toMatch(/…y \d+ más/);
+        expect(texto(payload).match(/• \[#\d+\]/g) || []).toHaveLength(4);
+        expect(new Set(ids(payload)).size).toBe(ids(payload).length);
+    });
+
+    test("con los cuatro grupos llenos cada grupo lleva sus líneas compactas dentro y el hueco se reparte", () => {
+        const destinatario = nuevo(50000);
+        const creadores = Array.from({ length: 5 }, () => nuevo(5000));
+        let hechos = 0;
+        for (const c of creadores) {
+            for (let k = 0; k < 5; k++) {
+                const matchId = partido(`Equipo largo del grupo ${hechos}`, `Visita larga ${hechos}`);
+                const r = retos.crearPartido({
+                    creador: c,
+                    rival: destinatario,
+                    matchId,
+                    eleccion: "home",
+                    cantidad: 10,
+                    guildId: G,
+                }).reto;
+                retos.guardarMensaje(r.id, "c-retos", `m-grupos-${hechos}`);
+                hechos += 1;
+            }
+        }
+        for (let i = 0; i < 3; i++) {
+            const rival = nuevo(5000);
+            const enviado = retos.crearDuelo({ creador: destinatario, rival, juego: "dados", cantidad: 10, guildId: G }).reto;
+            retos.guardarMensaje(enviado.id, "c-retos", `m-env-${i}`);
+            const enJuego = retos.crearDuelo({ creador: rival, rival: destinatario, juego: "ppt", cantidad: 10, guildId: G }).reto;
+            retos.aceptar(enJuego.id, destinatario);
+            retos.guardarMensaje(enJuego.id, "c-retos", `m-juego-${i}`);
+            const cerrado = retos.crearDuelo({ creador: destinatario, rival, juego: "ppt", cantidad: 10, guildId: G }).reto;
+            retos.aceptar(cerrado.id, rival);
+            retos.jugarPpt(cerrado.id, destinatario, "piedra");
+            retos.jugarPpt(cerrado.id, rival, "tijera");
+            retos.guardarMensaje(cerrado.id, "c-retos", `m-fin-${i}`);
+        }
+        const payload = paneles.buildRetos(destinatario);
+        comprobarV2(payload, "retos cuatro grupos llenos");
+        const cuerpo = texto(payload);
+        const marcas = ["TE TOCA A TI (25)", "ESPERANDO RESPUESTA (3)", "EN JUEGO (3)", "ÚLTIMOS (3)"];
+        const posiciones = marcas.map((m) => cuerpo.indexOf(`-# ${m}`));
+        for (const p of posiciones) expect(p).toBeGreaterThan(-1);
+        for (let i = 0; i < posiciones.length; i++) {
+            const fin = i + 1 < posiciones.length ? posiciones[i + 1] : cuerpo.length;
+            const trozo = cuerpo.slice(posiciones[i], fin);
+            expect(trozo).toMatch(/• \[#\d+\]/);
+        }
+        expect(cuerpo).toMatch(/…y \d+ más/);
         expect(new Set(ids(payload)).size).toBe(ids(payload).length);
     });
 
@@ -167,6 +214,11 @@ describe("⚔️ pestaña de Retos en V2", () => {
             expect(m).not.toBeNull();
             expect(Number(m[1])).toBe(idsRetos[Number(m[2].split("-").at(-1))]);
         }
+        const posicionGrupo = cuerpo.indexOf("-# TE TOCA A TI (4)");
+        const posicionSiguiente = cuerpo.indexOf("-# ESPERANDO RESPUESTA");
+        expect(posicionGrupo).toBeGreaterThan(-1);
+        expect(posicionSiguiente).toBeGreaterThan(posicionGrupo);
+        for (const linea of compactas) expect(cuerpo.indexOf(linea)).toBeLessThan(posicionSiguiente);
         for (const linea of cuerpo.split("\n")) {
             expect((linea.match(/\*\*/g) || []).length % 2).toBe(0);
         }
