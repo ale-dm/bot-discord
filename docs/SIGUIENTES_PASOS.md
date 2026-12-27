@@ -42,7 +42,9 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   servidor (`voz_frases`, migración 117) para guardar, lanzar y borrar solo las propias, con las reglas de ✍️ Decir y
   la voz guardada o la del servidor. Sigue #706: tras ✍️ Decir o ▶ Soltar, **💾 Guardar como sonido** guarda esa
   lectura en `/sonidos` (un admin directamente; el resto la propone con las reglas de #637), solo para su dueño y
-  con el pendiente en memoria 10 minutos.
+  con el pendiente en memoria 10 minutos. Sigue #708: **🗣️ Pronunciación** en Config Global → 🤖 Duende edita el
+  diccionario por servidor de pares «se escribe → se pronuncia» (`voz_diccionario`, migración 118); se aplica por
+  palabra entera a `/voz`, 🗣️ Decir, 🎧 Probar, 💾 Guardar como sonido y el Duende por voz, sin cambiar lo que se ve.
 - `/perfil` ha recibido un bloque de mejoras desde la v2.0.0: tu puesto al final de los rankings (#693), horas en voz
   del mes y su ranking (#686, #695), resumen mensual de actividad por DM (#697, con los arreglos #907 y #909), navegar
   y buscar logros (#665, #688), rareza de cada logro (#689), estimación de días para subir de nivel (#687), comparar dos
@@ -53,11 +55,11 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   tag y GitHub Release automáticos al mergear. La última publicada es **v2.1.1** (2026-12-23: solo agentes y documentación); la v2.1.0 es del 2026-12-16.
   Producción corre `main` y se despliega con «Pull and redeploy» en Portainer (o construyendo la imagen y recreando el
   contenedor con el fichero del stack).
-- Migraciones: la última en `main` es `114_devoluciones_negro` y en `developer` la `116_voz_favorita` (la v2.1.0 trajo la
-  `110_xp_voz_diaria`, la `111_resumen_mensual` y la `112_perfil_vitrina`); la siguiente libre es la `118`; se mira
+- Migraciones: la última en `main` es `114_devoluciones_negro` y en `developer` la `118_voz_diccionario` (la v2.1.0 trajo la
+  `110_xp_voz_diaria`, la `111_resumen_mensual` y la `112_perfil_vitrina`); la siguiente libre es la `119`; se mira
   siempre en `src/core/migrations`.
 - **Agentes**: Claude orquesta desde T3 Code y DeepSeek (`programador`) hace las tareas; se empieza con `/tarea <issue>`. Ver [AGENTS.md](../AGENTS.md).
-- `npm run check` (ESLint con límites de tamaño, Prettier y Jest): 4.392 tests. Con la máquina cargada fallan a veces
+- `npm run check` (ESLint con límites de tamaño, Prettier y Jest): 4.461 tests. Con la máquina cargada fallan a veces
   los de rendimiento y los que lanzan otro proceso (`plex:check`); pasan al repetirlos.
 
 ## 2. Lo primero, en este orden

@@ -10,6 +10,7 @@ const guildSettings = require("../../systems/guildSettings");
 const adminAudit = require("../../systems/adminAudit");
 const { guardarAuditado } = require("./guardar");
 const { modalDuendeVoz } = require("./duendeVoz");
+const duendeDiccionario = require("./duendeDiccionario");
 const probabilidadCanal = require("./probabilidadCanal");
 const { buildDuendePanel, buildEventosPanel } = require("./vistas");
 const { guardarSeguro, guardarDeposito } = require("./economia");
@@ -276,6 +277,7 @@ const ACCIONES_MODAL = new Map([
     ["paneladmin_cfg_duende_tono_modal", modalDuendeTono],
     ["paneladmin_cfg_duende_voz_modal", modalDuendeVoz],
     ...probabilidadCanal.MODALES,
+    ...duendeDiccionario.MODALES,
     ["paneladmin_cfg_cripto_market_modal", modalCriptoMarket],
     ["paneladmin_cfg_cripto_limits_modal", modalCriptoLimits],
     ["paneladmin_cfg_casino_limits_modal", modalCasinoLimits],
@@ -300,6 +302,7 @@ async function handleSettingsModal(interaction) {
     const guildId = interaction.guildId;
     const accion = ACCIONES_MODAL.get(id);
     if (accion) return accion(interaction, id, guildId);
+    if (await duendeDiccionario.handleModal(interaction)) return true;
     return false;
 }
 
