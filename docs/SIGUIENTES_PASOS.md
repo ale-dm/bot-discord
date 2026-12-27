@@ -48,7 +48,14 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   Sigue #710: **✍️ Decir** y **🎧 Probar** eligen un efecto para la lectura (**Sin efecto** por defecto, 🤖 Robot,
   🪞 Eco, 🐿️ Ardilla o 🐻 Grave) con los filtros ffmpeg compartidos de `sonidos/fuente.js`; el efecto viaja con la
   lectura (dos lecturas seguidas con efectos distintos suenan cada una con el suyo), se conserva en 🎧 Probar,
-  🔁 Repetir y 💾 Guardar como sonido, y ⭐ Frases y el 🗣️ Decir de `/sonidos` van sin efecto.
+  🔁 Repetir y 💾 Guardar como sonido, y ⭐ Frases y el 🗣️ Decir de `/sonidos` van sin efecto. Sigue #711, que cierra
+  la épica #966: **✍️ Decir** y **🎧 Probar** admiten un **sonido del panel delante** de la frase escribiendo su
+  nombre (sin distinguir mayúsculas ni tildes); respeta los roles del sonido y no se salta el silencio, no cuenta como
+  uso ni XP, no lleva el efecto, suena seguido de la frase en la misma mezcla (⏭️ Saltar corta los dos y ⏹️ Parar de
+  `/sonidos` no lo corta) y si se borra, se quita el rol o falla el fichero antes de sonar, la frase se lee sola.
+  Viaja con la lectura en 🎧 Probar (la vista privada dice qué sonido irá delante) y 🔁 Repetir; 💾 Guardar como
+  sonido guarda solo la voz y ⭐ Frases y el 🗣️ Decir de `/sonidos` van sin sonido. **Con esto `/voz` está completo
+  en `developer`: queda publicarlo (release) y hacer las pruebas manuales en Discord (T-93 a T-107).**
 - `/perfil` ha recibido un bloque de mejoras desde la v2.0.0: tu puesto al final de los rankings (#693), horas en voz
   del mes y su ranking (#686, #695), resumen mensual de actividad por DM (#697, con los arreglos #907 y #909), navegar
   y buscar logros (#665, #688), rareza de cada logro (#689), estimación de días para subir de nivel (#687), comparar dos
@@ -63,7 +70,7 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   `110_xp_voz_diaria`, la `111_resumen_mensual` y la `112_perfil_vitrina`); la siguiente libre es la `119`; se mira
   siempre en `src/core/migrations`.
 - **Agentes**: Claude orquesta desde T3 Code y DeepSeek (`programador`) hace las tareas; se empieza con `/tarea <issue>`. Ver [AGENTS.md](../AGENTS.md).
-- `npm run check` (ESLint con límites de tamaño, Prettier y Jest): 4.461 tests. Con la máquina cargada fallan a veces
+- `npm run check` (ESLint con límites de tamaño, Prettier y Jest): 4.487 tests. Con la máquina cargada fallan a veces
   los de rendimiento y los que lanzan otro proceso (`plex:check`); pasan al repetirlos.
 
 ## 2. Lo primero, en este orden
@@ -114,7 +121,7 @@ Duende).
 | `src/app/panelesSonidosAntiguos.js` | Retiro temporal al arrancar de los paneles clásicos registrados en `sonido_paneles` |
 | `src/systems/sonidos.js`, `src/systems/presencia.js` | Guardar y reproducir sonidos; la presencia de `/voz` (15, 30, 60, 120 o 240 min) |
 | `src/paneles/voz/`, `src/systems/vozPanel.js` | Panel `/voz` en Components V2: `panel.js` (estado y botones), `publicar.js`, `conexion.js` (🔌 Entrar, 📍 Elegir, +30/+2 h y Salir), `escuchar.js` (👂 Escuchar y 👂 Escuchar a…), `conversacion.js` (💬 Conversación y 📞 Colgar), `repintado.js` (repintado por presencia y al arrancar), `formularios.js` (✍️ Decir), `cola.js` (📋 Cola y ⏭️ Saltar), `probar.js` (🎧 Probar), `frases.js` (⭐ Frases, tabla `voz_frases`), `guardarSonido.js` (💾 Guardar como sonido), `miVoz.js` (⚙️ Mi voz) y `acciones.js`; el registro de un panel por canal (tabla `panel_voz`) vive en `systems/vozPanel.js` |
-| `src/systems/tts.js` | Cola de lecturas de `/voz` y 🗣️ Decir (#963), mezclada con los sonidos; id, autor, texto, estado y origen por lectura |
+| `src/systems/tts.js`, `ttsRevision.js`, `vozSonidoDelante.js` | Cola de lecturas de `/voz` y 🗣️ Decir (#963), mezclada con los sonidos; id, autor, texto, estado y origen por lectura; revisiones de canal/silencio y sonido del panel delante (#711) |
 | `src/systems/ocupacion.js` | Quién ocupa el audio de un servidor: la presencia de `/voz` es la dueña y los demás reutilizan su conexión |
 | `src/commands/voz/sonidos.js`, `src/commands/voz/voz.js` | `/sonidos` (publica el panel V2) y `/voz` (panel de voz, incluye los botones `conectar_*` antiguos). `src/systems/escucharVoz.js` tiene el bucle de 👂 Escuchar |
 | `src/adminPanel/sonidos.js` | `/paneladmin` → 🔊 Sonidos: subir (modal con archivo) y borrar |

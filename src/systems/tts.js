@@ -4,54 +4,28 @@
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { getVoiceConnection } = require("@discordjs/voice");
 const { createLogger } = require("../core/logger");
 const ttsService = require("../services/tts");
 const vozAjustes = require("./duende/vozAjustes");
 const presencia = require("./presencia");
 const ocupacion = require("./ocupacion");
-const guildSettings = require("./guildSettings");
 const reproduccion = require("./sonidos/reproduccion");
-const { motivoNoSePuede } = require("./sonidos/reglas");
-const { silencioAhora, avisoSilencio } = require("./sonidos/silencio");
+const { MAX_TEXTO, MENSAJES, limiteDe, revisar } = require("./ttsRevision");
+const vozSonidoDelante = require("./vozSonidoDelante");
 const vozUltima = require("./vozUltima");
 const vozDiccionario = require("./vozDiccionario");
 const vozEfectos = require("./vozEfectos");
 
 const log = createLogger("TTS");
-const MAX_TEXTO = 500;
 const ORIGEN_POR_DEFECTO = "tts";
-
-const MSG_SIN_TEXTO = "❌ Escribe algo para que lo lea.";
-const MSG_SIN_CANAL = "❌ Debes estar en un canal de voz para usar /voz.";
-const MSG_PERMISOS = "❌ No tengo permisos para entrar o hablar en ese canal.";
-const MSG_OTRO_CANAL = "❌ Estoy tocando sonidos en otro canal de voz.";
-const MSG_OTRA_VOZ = "❌ Estoy en otra conversación de voz en este servidor.";
-const MSG_CONVERSACION =
-    "⚠️ Ahora mismo hay una conversación de voz con el Duende en marcha; no la corto. Espera a que termine para usar /voz o Decir.";
-const MSG_FALLO_SINTESIS = "❌ No he podido generar el audio ahora mismo. Prueba otra vez en un rato.";
-const MSG_FALLO_REPRODUCIR = "❌ No he podido reproducir el audio. Prueba otra vez en un rato.";
-const MENSAJES = Object.freeze({
-    SIN_TEXTO: MSG_SIN_TEXTO,
-    SIN_CANAL: MSG_SIN_CANAL,
-    PERMISOS: MSG_PERMISOS,
-    OTRO_CANAL: MSG_OTRO_CANAL,
-    OTRA_VOZ: MSG_OTRA_VOZ,
-    CONVERSACION: MSG_CONVERSACION,
-    FALLO_SINTESIS: MSG_FALLO_SINTESIS,
-    FALLO_REPRODUCIR: MSG_FALLO_REPRODUCIR,
-});
+const MSG_FALLO_SINTESIS = MENSAJES.FALLO_SINTESIS;
+const MSG_FALLO_REPRODUCIR = MENSAJES.FALLO_REPRODUCIR;
 
 const colas = new Map(); // guildId -> { pendientes, actual, procesando, retencion }
 let siguienteId = 0;
 let contadorFicheros = 0;
 
 const claveLectura = (id) => `tts:${id}`;
-const textoLimpio = (texto, maximo = MAX_TEXTO) =>
-    String(texto ?? "")
-        .trim()
-        .slice(0, maximo);
-const limiteDe = (datos) => (Number.isInteger(datos.limite) && datos.limite > 0 ? datos.limite : MAX_TEXTO);
 
 /** ¿Hay una lectura hablando o en cola en el servidor? (lo miran /voz y «vete» entre frases). */
 function estaHablando(guildId) {
@@ -59,56 +33,6 @@ function estaHablando(guildId) {
     return Boolean(estado && (estado.procesando || estado.actual || estado.pendientes.length));
 }
 ocupacion.registrar("tts", estaHablando, ocupacion.REINTENTO_CORTO_MS);
-
-/** El estado de los ajustes de silencio de los sonidos, o `deps.silencio` en los tests. */
-function silencioDe(guildId, deps) {
-    if (deps.silencio) return deps.silencio;
-    const { apagado, silencio_desde: desde, silencio_hasta: hasta } = guildSettings.getSettings(guildId).sonidos;
-    return { apagado, desde, hasta };
-}
-
-const enConversacion = (guildId, deps) =>
-    deps.conversacion !== undefined ? Boolean(deps.conversacion) : ocupacion.ocupado(guildId, "conversacion");
-
-/** Las mismas reglas de canal que los sonidos, conservando los avisos de /voz para la presencia de /voz. */
-function motivoCanal(guildId, canal, deps) {
-    if (!canal) return MSG_SIN_CANAL;
-    const permisos = canal.permissionsFor?.(canal.guild?.members?.me);
-    if (!permisos || !permisos.has("Connect") || !permisos.has("Speak")) return MSG_PERMISOS;
-    const presente = deps.presencia !== undefined ? deps.presencia : presencia.actual(guildId);
-    if (presente) {
-        if (presente.canalId === canal.id) return null;
-        return presente.guardia
-            ? `❌ Ahora mismo estoy de guardia en **${presente.canalNombre}**. Entra ahí para oírme.`
-            : `❌ Ahora mismo estoy en **${presente.canalNombre}** por /voz. Entra ahí, o pide que me salga con /voz.`;
-    }
-    const sonandoEn = (deps.canalTemporal || reproduccion.canalTemporal)(guildId);
-    if (sonandoEn) return String(sonandoEn) === String(canal.id) ? null : MSG_OTRO_CANAL;
-    const conexion = (deps.getConnection || getVoiceConnection)(guildId);
-    return conexion ? MSG_OTRA_VOZ : null;
-}
-
-/** Las lecturas de Decir siguen las reglas de los sonidos; las de /voz, las de siempre. */
-function motivoCanalDe(guildId, canal, datos, deps) {
-    if (datos.origen === "decir") {
-        const presente = deps.presencia !== undefined ? deps.presencia : presencia.actual(guildId);
-        return motivoNoSePuede(guildId, canal, presente, deps);
-    }
-    return motivoCanal(guildId, canal, deps);
-}
-
-/** Valida texto, conversación, silencio y canal. Devuelve el texto limpio si se puede encolar. */
-function revisar(guildId, datos, deps = {}) {
-    const texto = textoLimpio(datos.texto, limiteDe(datos));
-    if (!texto) return { ok: false, motivo: MSG_SIN_TEXTO };
-    if (enConversacion(guildId, deps)) return { ok: false, motivo: MSG_CONVERSACION };
-    const silencio = silencioAhora(silencioDe(guildId, deps), deps.ahora);
-    if (silencio.silencio) return { ok: false, motivo: avisoSilencio(silencio) };
-    const canal = datos.canal ?? null;
-    const motivo = motivoCanalDe(guildId, canal, datos, deps);
-    if (motivo) return { ok: false, motivo };
-    return { ok: true, texto };
-}
 
 /** Avisa en privado a quien pidió la lectura; un fallo del aviso no tumba la cola. */
 function avisar(lectura, content) {
@@ -182,10 +106,14 @@ function soltarRetencion(estado) {
     estado.retencion = null;
 }
 
-/** Suma la lectura ya generada a la mezcla y espera a que acabe. Avisa a quien la pidió si no se puede reproducir. */
+/** Suena el sonido delantero (si sigue valiendo) y luego la lectura ya generada, y espera a que acabe. Avisa si falla. */
 async function reproducirLectura(guildId, estado, lectura, ruta) {
     let pendiente;
     try {
+        if (lectura.sonido && !lectura.cancelada) {
+            await vozSonidoDelante.reproducir(guildId, lectura, lectura.deps, () => asegurarRetencion(guildId, estado));
+        }
+        if (lectura.cancelada) return { ok: true, parado: true };
         pendiente = reproduccion.sumar(
             guildId,
             {
@@ -279,6 +207,8 @@ function encolar(guildId, datos, deps = {}) {
         texto: revision.texto,
         voz: datos.voz || vozAjustes.vozGlobal(id),
         efecto: vozEfectos.normalizar(datos.efecto),
+        sonido: datos.sonido?.id ? { id: datos.sonido.id, nombre: datos.sonido.nombre || "" } : null,
+        miembro: datos.miembro ?? null,
         canal: datos.canal ?? null,
         origen: datos.origen || ORIGEN_POR_DEFECTO,
         limite: limiteDe(datos),
@@ -315,6 +245,7 @@ function listar(guildId) {
         texto: l.texto,
         voz: l.voz && typeof l.voz === "object" ? { ...l.voz } : l.voz,
         ...(l.efecto && { efecto: l.efecto }),
+        ...(l.sonido && { sonido: { ...l.sonido } }),
         origen: l.origen,
         estado: l.estado,
     }));
@@ -364,6 +295,8 @@ function pararOrigen(guildId, origen) {
     }
     return parada;
 }
+
+require("./sonidos/pararTts").registrar(pararOrigen);
 
 /** Solo para tests: vacía las colas en memoria. */
 function _reiniciar() {

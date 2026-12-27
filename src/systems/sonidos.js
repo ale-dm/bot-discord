@@ -15,7 +15,7 @@ const { avisar } = require("./sonidos/cambios");
 const { silencioAhora, avisoSilencio } = require("./sonidos/silencio");
 const { motivoNoSePuede } = require("./sonidos/reglas");
 const reproduccion = require("./sonidos/reproduccion");
-const ttsCola = require("./tts");
+const { pararLecturas } = require("./sonidos/pararTts");
 const efectos = require("./sonidos/efectos");
 const usos = require("./sonidos/usos");
 
@@ -247,7 +247,7 @@ async function reproducir(guildId, canal, sonido, deps = {}) {
 function parar(guildId, opciones = {}) {
     const sonidosParados = reproduccion.parar(guildId, opciones);
     const soloDecir = (!opciones.tipo || opciones.tipo === "lectura") && (!opciones.origen || opciones.origen === "decir");
-    const decirParado = soloDecir && ttsCola.pararOrigen(guildId, "decir");
+    const decirParado = soloDecir && pararLecturas(guildId, "decir");
     return sonidosParados || decirParado;
 }
 

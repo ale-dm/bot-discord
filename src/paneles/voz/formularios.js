@@ -4,10 +4,12 @@ const { VOCES_EDGE, vozEdge } = require("../../services/edgeTts");
 const vozAjustes = require("../../systems/duende/vozAjustes");
 const vozFavorita = require("../../systems/vozFavorita");
 const vozEfectos = require("../../systems/vozEfectos");
+const vozSonidoDelante = require("../../systems/vozSonidoDelante");
+const sonidos = require("../../systems/sonidos");
 const tts = require("../../systems/tts");
 const { createLogger } = require("../../core/logger");
 const { IDS } = require("./constantes");
-const { quienDe } = require("./comun");
+const { limpio, quienDe } = require("./comun");
 const { filaGuardar, prepararLectura } = require("./guardarSonido");
 
 const log = createLogger("Voz");
@@ -17,6 +19,7 @@ const CAMPO_VELOCIDAD = "velocidad";
 const VELOCIDAD_DEFECTO = "de-siempre";
 const CAMPO_EFECTO = "efecto";
 const EFECTO_DEFECTO = vozEfectos.SIN_EFECTO;
+const CAMPO_SONIDO = "sonido";
 const nombreDe = (id) => VOCES_EDGE.find((v) => v.id === id)?.nombre || id;
 // Velocidades que ofrece el formulario: pocas y dentro de VELOCIDADES (límites de Edge).
 const VELOCIDADES_DECIR = [
@@ -83,6 +86,14 @@ function modalVoz(id, titulo, guildId, userId, deps = {}) {
             new LabelBuilder().setLabel("Voz").setStringSelectMenuComponent(voces),
             new LabelBuilder().setLabel("Velocidad").setStringSelectMenuComponent(velocidades),
             new LabelBuilder().setLabel("Efecto").setStringSelectMenuComponent(efectos),
+            new LabelBuilder().setLabel("Sonido antes").setTextInputComponent(
+                new TextInputBuilder()
+                    .setCustomId(CAMPO_SONIDO)
+                    .setStyle(TextInputStyle.Short)
+                    .setMaxLength((deps.sonidos || sonidos).NOMBRE_MAX)
+                    .setRequired(false)
+                    .setPlaceholder("Nombre del sonido (opcional)"),
+            ),
         );
 }
 
@@ -136,6 +147,17 @@ function conEfecto(efecto, texto) {
     return etiqueta ? `${texto} · efecto **${etiqueta}**` : texto;
 }
 
+/** El sonido delante elegido en el formulario: vacío = sin sonido; si no existe, es ambiguo o no tiene permiso, avisa. */
+function sonidoElegido(interaction, deps = {}) {
+    const nombre = interaction.fields?.getTextInputValue?.(CAMPO_SONIDO);
+    return vozSonidoDelante.elegir(interaction.guildId, nombre, interaction.member, deps);
+}
+
+/** Añade al aviso el sonido delantero, solo si lo hay. */
+function conSonido(sonido, texto) {
+    return sonido ? `${texto} · sonido **${limpio(sonido.nombre)}** delante` : texto;
+}
+
 /** La voz «de siempre» sin formulario: la guardada de la persona o, si no, la del servidor. */
 function vozDeSiempre(guildId, userId, deps = {}) {
     const aj = deps.vozAjustes || vozAjustes;
@@ -152,6 +174,9 @@ async function decir(interaction, deps = {}) {
     const texto = String(interaction.fields?.getTextInputValue("texto") ?? "");
     const voz = vozDeFormulario(interaction, deps);
     const efecto = efectoDeFormulario(interaction);
+    const elegido = sonidoElegido(interaction, deps);
+    if (!elegido.ok) return interaction.reply({ content: elegido.motivo, flags: MessageFlags.Ephemeral });
+    const sonido = elegido.sonido;
     let respondida = null;
     const avisar = (content) =>
         Promise.resolve(respondida)
@@ -163,6 +188,7 @@ async function decir(interaction, deps = {}) {
             texto,
             voz,
             ...(efecto && { efecto }),
+            ...(sonido && { sonido, miembro: interaction.member }),
             usuarioId: interaction.user?.id,
             autor: quienDe(interaction),
             canal: interaction.member?.voice?.channel ?? null,
@@ -177,8 +203,8 @@ async function decir(interaction, deps = {}) {
     }
     const etiqueta = aj.describir(voz);
     const content = r.arranca
-        ? conEfecto(efecto, `🔊 Reproduciendo con voz **${etiqueta}**...`)
-        : conEfecto(efecto, `🔁 Añadido a la cola (posición ${r.posicion}) — voz: **${etiqueta}**`);
+        ? conSonido(sonido, conEfecto(efecto, `🔊 Reproduciendo con voz **${etiqueta}**...`))
+        : conSonido(sonido, conEfecto(efecto, `🔁 Añadido a la cola (posición ${r.posicion}) — voz: **${etiqueta}**`));
     const leido = String(texto)
         .trim()
         .slice(0, sistema.MAX_TEXTO || tts.MAX_TEXTO);
@@ -194,6 +220,7 @@ module.exports = {
     decir,
     vozDeFormulario,
     efectoDeFormulario,
+    sonidoElegido,
     vozDeSiempre,
     opcionesVoz,
     VOZ_DEFECTO,
@@ -201,4 +228,5 @@ module.exports = {
     VELOCIDAD_DEFECTO,
     CAMPO_EFECTO,
     EFECTO_DEFECTO,
+    CAMPO_SONIDO,
 };
