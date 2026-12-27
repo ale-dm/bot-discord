@@ -2,9 +2,10 @@
 const { pantallaPanel } = require("./panel");
 const { VISTA_POR_DEFECTO } = require("./constantes");
 const repintado = require("./repintado");
+const { publico } = require("../discord/respuestas");
 
 async function publicar(interaction) {
-    await interaction.reply(pantallaPanel(interaction.guildId, VISTA_POR_DEFECTO));
+    await interaction.reply(publico(pantallaPanel(interaction.guildId, VISTA_POR_DEFECTO)));
     await repintado.publicado(interaction);
 }
 

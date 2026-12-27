@@ -1,6 +1,7 @@
 // Hablar con el Duende: del mensaje al prompt, a Gemini y a la respuesta (texto, GIF o voz).
 
 const guildSettings = require("../../../systems/guildSettings");
+const { publico } = require("../../../discord/respuestas");
 const { GEMINI_MODEL, DUENDE_DAILY_LIMIT, DUENDE_LOG_FULL_PROMPT } = require("../../../systems/duende/config");
 const { conversationHistory, guardarDiferido } = require("../../../systems/duende/memoria");
 const { registrarRespuesta } = require("../../../systems/duende/respuestas");
@@ -189,7 +190,7 @@ async function hablar(client, interaction) {
     // Solo las respuestas pedidas (mención, nombre o comando) gastan el cupo personal (#661).
     const cuentaPersonal = interaction.dirigido !== false;
     try {
-        await interaction.deferReply({});
+        await interaction.deferReply(publico({}));
         const guildCfg = interaction.guildId ? guildSettings.getSettings(interaction.guildId).duende : null;
         const { configuredModel, historyLimit, temperature, allowedChannel } = leerConfiguracion(guildCfg);
         // TALK

@@ -2,6 +2,30 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-27 (👤 `/perfil` en privado con `privado:sí`, #992)
+
+- **Nueva opción `privado`**: `/perfil privado:sí` responde solo a quien lo pide (también con `usuario:` y `con:`); sin
+  la opción todo sigue en público como antes. La preferencia no se recuerda: se elige cada vez.
+- **Todo lo abierto desde ahí sigue en privado, y solo eso**: el id del mensaje del perfil privado se guarda en
+  `config` (`systems/perfilPrivado.js`), así que sus botones, selects y formularios —a cualquier profundidad:
+  pestañas, comparar, color, vitrina, presentación, Economía y el árbol de 🎲 Juegos (apuestas, partidos, casino, retos,
+  mis jugadas, stats)— heredan el efímero en `reply`, `deferReply` y `followUp` aunque el handler contestara con un
+  mensaje nuevo, y cada mensaje nuevo queda marcado también para lo que se abra desde él. Los ids sobreviven a
+  reinicios del bot y caducan a los 7 días. Los demás paneles efímeros (`/duende`, `/plex`, admin...) no cambian; los
+  mensajes públicos o antiguos tampoco.
+- **Lo público por naturaleza sigue en el canal** con `publico(...)` (`discord/respuestas.js`): los retos y revanchas,
+  hablar al Duende (formulario 💬 Hablar), las sesiones de cine, las mesas de póker y las salas de bingo, y publicar
+  los paneles de `/voz` y `/sonidos`.
+- **Reutilizable para #990**: `/perfil` expone `abrirPerfil(interaction, { targetId, conId, seccion, privado })` para
+  abrir el perfil en privado desde el menú contextual.
+- **📚 Documentación y pruebas**: `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md` y
+  `docs/planificacion/TAREAS.md` (T-113 nueva). Tests nuevos en `tests/perfilPrivado.test.js` (privado y público,
+  comparación, respeto a lo oculto, mensaje marcado persistido, `reply`/`deferReply`/`followUp` heredados y `publico()`,
+  partida de casino y apuestas desde un mensaje efímero, doble pulsación) y
+  `tests/perfilPrivadoPanelesPublicos.test.js` (un panel efímero que no viene del perfil no cambia: Duende Hablar y
+  sesión de cine; y dentro del perfil privado esos públicos siguen saliendo al canal). Sin migraciones.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (4571 tests).
+
 ## 2026-12-27 (⏳ aviso antes del tope de duración de la conversación de `/voz`, #717)
 
 - **Aviso cuando quedan 2 minutos**: la conversación de `/voz` (gratis por turnos o en directo) publica en el canal de

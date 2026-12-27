@@ -5,6 +5,7 @@
 // Al lanzar un reto, el panel vuelve a la pestaña ⚔️ Retos y el reto se publica en un mensaje nuevo, mencionando al
 // rival. Ese mensaje se edita cuando el reto cambia, también desde el cron (revisarRetos) y la liquidación.
 const { MessageFlags } = require("discord.js");
+const { publico } = require("../../discord/respuestas");
 const retos = require("../../systems/retos");
 const dinero = require("../../systems/dinero");
 const paneles = require("../../paneles/retos");
@@ -94,11 +95,13 @@ async function revisarRetos(client) {
 // Publica un reto recién creado: el panel vuelve a ⚔️ Retos y el reto sale en un mensaje nuevo.
 async function publicar(i, reto, rivalId = null) {
     await i.update(paneles.buildRetos(i.user.id, "✅ Reto publicado."));
-    const mensaje = await i.followUp({
-        ...(rivalId ? { content: `<@${rivalId}>, <@${i.user.id}> te ha retado.` } : {}),
-        ...paneles.mensajeReto(reto),
-        allowedMentions: { users: rivalId ? [rivalId] : [] },
-    });
+    const mensaje = await i.followUp(
+        publico({
+            ...(rivalId ? { content: `<@${rivalId}>, <@${i.user.id}> te ha retado.` } : {}),
+            ...paneles.mensajeReto(reto),
+            allowedMentions: { users: rivalId ? [rivalId] : [] },
+        }),
+    );
     if (mensaje?.id) retos.guardarMensaje(reto.id, mensaje.channelId || i.channelId, mensaje.id);
 }
 

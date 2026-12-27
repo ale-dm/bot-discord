@@ -278,7 +278,7 @@ client.on("interactionCreate", async (interaction) => {
         const t0 = Date.now();
         const medida = performance.now();
         try {
-            await route.mod[route.method](client, interaction);
+            await route.mod[route.method](client, require("./discord/respuestas").protegerPerfilPrivado(interaction));
             compLog.info(`${what}${describeComponentInput(interaction)} · ${whoWhere(interaction)} · ${Date.now() - t0} ms`);
         } catch (e) {
             compLog.error(`${what} falló (${route.source}.${route.method}) · ${whoWhere(interaction)} · ${Date.now() - t0} ms`, e);

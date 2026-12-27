@@ -107,6 +107,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-110](#t-110-probar-en-discord-los-avisos-públicos-de-la-conversación-de-voz-714) | Probar en Discord los avisos públicos de la conversación de `/voz` (#714) | 🟡 Media |
 | [T-111](#t-111-probar-en-discord-elegir-personalidad-al-empezar-la-conversación-de-voz-716) | Probar en Discord elegir personalidad al empezar la conversación de `/voz` (#716) | 🟡 Media |
 | [T-112](#t-112-probar-en-discord-el-aviso-antes-del-tope-de-duración-de-la-conversación-de-voz-717) | Probar en Discord el aviso antes del tope de duración de la conversación de `/voz` (#717) | 🟡 Media |
+| [T-113](#t-113-probar-en-discord-el-perfil-privado-992) | Probar en Discord el perfil privado (#992) | 🟡 Media |
 
 ---
 
@@ -1718,3 +1719,12 @@ actualizar el `.env` de Portainer.
 - [ ] Colgar la conversación antes de que queden 2 minutos no deja ningún aviso de tiempo después; colgarla y abrir otra inmediatamente no hace que salga el aviso de la anterior (el nuevo sale, si llega, a sus propios 28 minutos).
 - [ ] El corte tras 5 minutos sin hablar sigue igual y no muestra el aviso de tiempo.
 - [ ] Con `DUENDE_LIVE_MODEL` activado y `DUENDE_LIVE_MAX_DURATION_MS` de más de 2 minutos (por ejemplo `180000`, 3 minutos), la conversación en directo avisa en el canal cuando quedan 2 minutos para su tope, una sola vez; con un tope de 2 minutos o menos no se avisa antes de cortar.
+
+## T-113 Probar en Discord el perfil privado (#992)
+
+- [ ] En un canal con otra cuenta mirando, `/perfil privado:sí`: la respuesta solo la ve quien lo pide. Sin la opción, la respuesta y las pestañas salen en el canal como siempre.
+- [ ] En el perfil privado, recorrer 👤 Perfil, 💰 Economía (ingresar/sacar/movimientos), 🎲 Juegos (abrir apuestas, un partido y apostar; abrir el casino y jugar una partida; retos, mis jugadas y stats), 🏅 Logros (filtros, páginas, búsqueda y vitrina), 🏆 Rankings, 🍿 Plex, ⚖️ Comparar, 🎨 Color y ✏️ Presentación: ninguna pantalla ni aviso se publica en el canal, y todas las pantallas nuevas solo las ve quien lo pide. Pulsar dos veces seguidas un botón no publica nada.
+- [ ] Con `privado:sí usuario:@otra con:@tercera` la comparación también es privada y sigue respetando lo que cada persona haya ocultado (economía y logros de Plex).
+- [ ] Los botones de un mensaje público antiguo de `/perfil`, `/nivel` o `/logros` siguen respondiendo en público o en su mensaje como antes.
+- [ ] Si desde el perfil privado se lanza un reto (🎲 Juegos → ⚔️ Retos), el panel sigue en privado, pero el mensaje del reto sí se publica en el canal porque lo tiene que ver el rival.
+- [ ] Fuera del perfil, los paneles efímeros de siempre no cambian: `/duende` → 💬 Hablar responde en el canal y `/plex` → 🎬 Sesión de cine publica la sesión en el canal. Los avisos personales del casino (por ejemplo una tragaperras sin saldo) siguen saliendo solo para quien juega cuando se abre desde un perfil privado.

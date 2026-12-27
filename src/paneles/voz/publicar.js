@@ -3,6 +3,7 @@ const { MessageFlags } = require("discord.js");
 const { createLogger } = require("../../core/logger");
 const registro = require("../../systems/vozPanel");
 const { pantallaPanel } = require("./panel");
+const { publico } = require("../../discord/respuestas");
 
 const log = createLogger("Voz");
 
@@ -28,7 +29,7 @@ async function apuntar(interaction) {
 }
 
 async function publicar(interaction) {
-    await interaction.reply(pantallaPanel(interaction.guildId));
+    await interaction.reply(publico(pantallaPanel(interaction.guildId)));
     await apuntar(interaction);
 }
 

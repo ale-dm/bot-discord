@@ -8,7 +8,7 @@ const mano = require("../../systems/poker/mano");
 const juego = require("../../discord/envios/poker");
 const { mensajeMesa, modalSentarse, modalSubir, cartas } = require("../../paneles/poker");
 const { fmtNumero } = require("../../core/formato");
-const { efimero } = require("../../discord/respuestas");
+const { efimero, publico } = require("../../discord/respuestas");
 
 const numero = (texto) => Number(String(texto ?? "").replace(/[.\s]/g, ""));
 
@@ -20,7 +20,7 @@ async function abrir(interaction) {
         compra: interaction.options.getInteger("compra") ?? mesas.COMPRA_MIN * 2,
     });
     if (!r.ok) return interaction.reply(efimero(`❌ ${r.motivo}`));
-    await interaction.reply(mensajeMesa(r.mesa));
+    await interaction.reply(publico(mensajeMesa(r.mesa)));
     const m = await interaction.fetchReply();
     mesas.guardarMensaje(r.mesa.id, m.id);
 }
