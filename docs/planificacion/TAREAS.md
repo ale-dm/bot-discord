@@ -114,6 +114,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-117](#t-117-probar-en-discord-juegos-pasa-a-casino-1015) | Probar en Discord `/juegos` pasa a `/casino` (#1015) | 🟡 Media |
 | [T-118](#t-118-probar-en-discord-casino-en-components-v2-1005) | Probar en Discord `/casino` en Components V2 (#1005) | 🟡 Media |
 | [T-119](#t-119-probar-en-discord-salas-dentro-de-casino-1016) | Probar en Discord salas dentro de `/casino` (#1016) | 🟡 Media |
+| [T-120](#t-120-probar-en-discord-el-blackjack-con-la-mesa-dibujada-1006) | Probar en Discord el blackjack con la mesa dibujada (#1006) | 🟡 Media |
 
 ---
 
@@ -1781,3 +1782,10 @@ actualizar el `.env` de Portainer.
 - [ ] En `/paneladmin` → ⚙️ Config Global → 🔐 ACL, escribir la clave de una sala (`bingo`, `poker`, `carreras` o `torneo`) guarda su regla aunque su comando ya no exista y la lista la enseña. Una regla de canal o rol sobre `bingo` impide abrir la sala desde otro canal o sin el rol (avisa en privado y no cobra) y sus botones en el mensaje público tampoco funcionan fuera de la regla; dentro del canal y con el rol sí. Lo mismo con `casino` apagado o restringido: no se abre ninguna sala desde `/casino`.
 - [ ] Los mensajes públicos de salas abiertas antes del cambio siguen funcionando: entrar al bingo, sentarse/jugar al póker, apostar en carreras e inscribirse al torneo. Los botones antiguos de `/casino`, `/ayuda` (`ayuda_abrir_casino_casino`, `..._apuestas`, `..._retos`, `..._jugadas`, `..._stats` y `ayuda_abrir_juegos_*`) y `seccion:` antiguo siguen llevando a su sitio. 📋 Lo mío → 📊 Stats incluye las manos jugadas, ganadas y fichas de póker; y no queda ningún texto de ayuda o panel que pida usar `/bingo`, `/poker`, `/carreras` o `/torneo`.
 - [ ] Si Discord falla al publicar la sala de bingo o la mesa de póker (probar desconectando permisos de escritura en el canal), no queda la sala abierta ni el dinero cobrado.
+
+## T-120 Probar en Discord el blackjack con la mesa dibujada (#1006)
+
+- [ ] En `/casino` → 🎰 Juegos → 🃏 Blackjack, tras apostar, el mensaje enseña la mesa dibujada (crupier arriba con sus puntos y una carta boca abajo, tú abajo) y al pedir, plantarse, doblar, separar, rendirse, asegurar o terminar se sustituye por una imagen nueva, sin que quede la anterior pegada; el texto sigue enseñando cartas, apuesta, saldo y resultado.
+- [ ] Con un as visible del crupier sale **¿Seguro?** y la mesa lo dice; al pagar o no el seguro, la imagen cambia (y si el crupier tiene blackjack se ven sus cartas). Al separar se ven dos manos y la que se está jugando va marcada en dorado; al terminar cada mano se ve su resultado y al final el resumen con la imagen de las dos manos. Con una mano larga (varias cartas) y con dos manos largas separadas no se corta ni se sale ninguna carta.
+- [ ] El saldo y la apuesta del texto coinciden con lo cobrado y pagado (victoria, derrota, empate, blackjack natural, pasarse, doblar, separar, rendirse y seguro). Pulsar dos veces seguidas un botón (probar con Doblar o Separar) no cobra dos veces ni deja una imagen antigua; si otra persona pulsa un botón de la partida, solo ve el aviso de que no puede y la partida no cambia.
+- [ ] Si se deja una partida sin tocar más de 15 minutos se liquida como perdida y se puede empezar otra; tras un reinicio del bot se devuelve lo apostado en la partida a medias (comprobado en los registros). En móvil y escritorio la imagen de la mesa se ve completa y legible.

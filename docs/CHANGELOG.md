@@ -2,6 +2,28 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-27 (🃏 mesa de blackjack dibujada, #1006)
+
+- **Cada jugada de blackjack de `/casino` enseña la mesa dibujada**: crupier arriba con sus puntos y la carta oculta boca
+  abajo, tú abajo, palos como trazos y la fuente Outfit; colores, proporciones y disposición de
+  `docs/planificacion/diseno/casino/blackjack.png`. Se dibujan reparto, pedir, plantarse, seguro, doblar, separar (dos
+  manos, con la que se juega marcada en dorado), rendirse, blackjack natural, ganar, perder, empate, pasarse y manos
+  largas (también largas y separadas) sin que se corten las cartas. La imagen se envía como galería V2 con un adjunto
+  nuevo y `attachments: []` al editar; se renderiza con `renderAsync` para no frenar el event loop.
+- **Base de dibujo separada** para las demás mesas: `src/systems/casino/dibujo.js` (lienzo, colores, fuente y render a
+  PNG con resvg) y `dibujoCartas.js` (cartas y palos); la mesa de blackjack está en
+  `src/juegos/casino/blackjackDibujo.js`.
+- **Saldo y cifras siempre en texto**: apuesta y saldo actual salen en el mensaje además de la imagen, también en
+  seguro, split y resultados. Si falla el dibujo o la subida de la imagen, la partida sigue y se responde solo con
+  texto; el cobro o pago queda igual y una sola vez. Las pulsaciones de un mismo jugador se encolan para que dos clics
+  seguidos no cobren dos veces ni una imagen vieja pise a la nueva; otro jugador no puede tocar una partida ajena.
+- **Muestras**: `scripts/muestra-casino.js` genera en una carpeta temporal (fuera del repo) el PNG de la escena y el
+  HTML del panel V2 de todas las situaciones de blackjack, sacados del código real con BD en memoria y sin Discord.
+- **Tests y documentación**: `tests/blackjackDibujo.test.js` (imagen, límites de manos largas, fallos de dibujo/subida/
+  Discord, doble clic, otra persona y partidas caducadas o recuperadas); `docs/FUNCIONALIDADES.md` y
+  `docs/planificacion/TAREAS.md` (T-120). Sin migraciones.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (4648 tests).
+
 ## 2026-12-27 (🖼️ enseñar cómo queda antes de mergear)
 
 - **Sin cambios en el bot**: las skills `tarea` y `panel-discord` piden imágenes sacadas del código real de todo cambio

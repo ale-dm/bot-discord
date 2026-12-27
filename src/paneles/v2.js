@@ -1,7 +1,16 @@
 // 🧩 Adaptador común de Components V2 para los paneles de /casino (#1005).
 // Convierte un payload clásico { content, embeds, components } a un contenedor V2 sin perder textos ni opciones,
 // y recorta el texto si no cabe en el límite de 4.000 caracteres (los botones, selects y opciones se conservan).
-const { ActionRowBuilder, ContainerBuilder, ComponentType, MessageFlags, TextDisplayBuilder } = require("discord.js");
+const {
+    ActionRowBuilder,
+    AttachmentBuilder,
+    ContainerBuilder,
+    ComponentType,
+    MediaGalleryBuilder,
+    MediaGalleryItemBuilder,
+    MessageFlags,
+    TextDisplayBuilder,
+} = require("discord.js");
 
 const FLAG_V2 = MessageFlags.IsComponentsV2;
 const COLOR_V2 = 0x5865f2;
@@ -246,4 +255,17 @@ function interaccionV2(interaction) {
     });
 }
 
-module.exports = { FLAG_V2, COLOR_V2, aV2, esV2, interaccionV2 };
+/** Añade una imagen a un payload (clásico o V2) dentro del contenedor: galería antes de los botones y adjunto nuevo. */
+function conImagen(payload, png, { nombre = "imagen.png" } = {}) {
+    const base = esV2(payload) || tieneContenedor(payload?.components) ? sanearV2(payload) : aV2(payload);
+    const contenedor = base?.components?.[0];
+    if (!contenedor || typeof contenedor.spliceComponents !== "function") {
+        return { ...base, files: [new AttachmentBuilder(png, { name: nombre })], attachments: [] };
+    }
+    const galeria = new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(`attachment://${nombre}`));
+    const indice = contenedor.components.findIndex((c) => datoDe(c)?.type === ComponentType.ActionRow);
+    contenedor.spliceComponents(indice < 0 ? contenedor.components.length : indice, 0, galeria);
+    return { ...base, files: [new AttachmentBuilder(png, { name: nombre })], attachments: [] };
+}
+
+module.exports = { FLAG_V2, COLOR_V2, aV2, esV2, interaccionV2, conImagen };

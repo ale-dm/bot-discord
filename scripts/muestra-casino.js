@@ -49,6 +49,7 @@ const juegos = require("../src/commands/juegos/juegos");
 const pokerCmd = require("../src/commands/juegos/poker");
 const apuestas = require("../src/juegos/apuestas/apuestas");
 const blackjack = require("../src/juegos/casino/blackjack");
+const bj = require("../src/systems/blackjack");
 
 const AHORA = Date.now();
 const MIN = 60 * 1000;
@@ -267,6 +268,182 @@ async function escenaBotonTorneo() {
     return i.payloads.at(-1);
 }
 
+// ─── Muestras de blackjack (escenas de la mesa dibujada) ──────────────────────
+const CARTA_RE = /^(10|[2-9]|[AJQK])/;
+const PALOS_BJ = ["♠️", "♥️", "♦️", "♣️"];
+function cartaDe(texto) {
+    const suit = PALOS_BJ.find((p) => texto.includes(p[0])) || "♠️";
+    const rango = (CARTA_RE.exec(texto) || ["2"])[0];
+    const value = rango === "A" ? 11 : ["J", "Q", "K"].includes(rango) ? 10 : Number(rango);
+    return { value, suit, display: `${rango}${suit}` };
+}
+
+let nBJ = 0;
+async function escenaBlackjack({ deck, pasos = [], indice = 0, apuesta = 100 }) {
+    const id = `bj-muestra-${++nBJ}`;
+    usuario(id, "Ana", 5000);
+    const real = bj.nuevaPartida;
+    bj.nuevaPartida = (opts) => real({ ...opts, baraja: deck.map(cartaDe), rng: () => 0 });
+    try {
+        const i = interaccion(id, {
+            guildId: null,
+            options: { getInteger: (nombre) => (nombre === "apuesta" ? apuesta : null), getString: () => null },
+        });
+        await blackjack.run(null, i);
+        if (indice === 0) return i.payloads.at(-1);
+        for (let n = 0; n < pasos.length; n++) {
+            const paso = typeof pasos[n] === "string" ? { id: pasos[n] } : pasos[n];
+            const b = interaccion(id, { guildId: null, customId: paso.id, ...(paso.extra || {}) });
+            await blackjack.handleButton(null, b);
+            if (indice === n + 1) return b.payloads.at(-1);
+        }
+        return i.payloads.at(-1);
+    } finally {
+        bj.nuevaPartida = real;
+    }
+}
+
+async function escenasBlackjack() {
+    const larga = ["2♠️", "2♥️", "10♣️", "8♦️", "3♣️", "3♦️", "2♣️", "2♦️", "3♥️", "2♠️"];
+    const largaSplit = ["8♠️", "8♥️", "10♣️", "7♦️", "2♣️", "3♦️", "2♥️", "3♠️", "4♣️", "2♠️", "2♦️", "2♥️", "2♣️"];
+    return [
+        {
+            slug: "bj-reparto",
+            nombre: "🃏 Blackjack · reparto",
+            payload: await escenaBlackjack({ deck: ["K♠️", "7♥️", "9♦️", "5♣️"] }),
+        },
+        {
+            slug: "bj-pedir",
+            nombre: "🃏 Blackjack · pedir carta",
+            payload: await escenaBlackjack({ deck: ["2♠️", "3♥️", "10♣️", "8♦️", "10♠️"], pasos: ["bj_hit"], indice: 1 }),
+        },
+        {
+            slug: "bj-seguro",
+            nombre: "🃏 Blackjack · seguro",
+            payload: await escenaBlackjack({ deck: ["10♠️", "7♥️", "A♦️", "5♣️"] }),
+        },
+        {
+            slug: "bj-seguro-pagado",
+            nombre: "🃏 Blackjack · seguro y blackjack del crupier",
+            payload: await escenaBlackjack({ deck: ["10♠️", "7♥️", "A♦️", "K♣️"], pasos: ["bj_insure"], indice: 1 }),
+        },
+        {
+            slug: "bj-doblar",
+            nombre: "🃏 Blackjack · doblar y ganar",
+            payload: await escenaBlackjack({
+                deck: ["5♠️", "6♥️", "10♣️", "6♦️", "10♠️", "10♥️"],
+                pasos: ["bj_double"],
+                indice: 1,
+            }),
+        },
+        {
+            slug: "bj-separar",
+            nombre: "🃏 Blackjack · separar (mano 1 activa)",
+            payload: await escenaBlackjack({
+                deck: ["8♠️", "8♥️", "10♣️", "7♦️", "3♠️", "10♥️"],
+                pasos: ["bj_split"],
+                indice: 1,
+            }),
+        },
+        {
+            slug: "bj-separar-mano2",
+            nombre: "🃏 Blackjack · separar (mano 2 activa)",
+            payload: await escenaBlackjack({
+                deck: ["8♠️", "8♥️", "10♣️", "7♦️", "3♠️", "10♥️"],
+                pasos: ["bj_split", "bj_stand_split"],
+                indice: 2,
+            }),
+        },
+        {
+            slug: "bj-separar-fin",
+            nombre: "🃏 Blackjack · separar (resultado de las dos manos)",
+            payload: await escenaBlackjack({
+                deck: ["8♠️", "8♥️", "10♣️", "8♦️", "10♠️", "3♥️"],
+                pasos: ["bj_split", "bj_stand_split", "bj_stand_split"],
+                indice: 3,
+            }),
+        },
+        {
+            slug: "bj-rendirse",
+            nombre: "🃏 Blackjack · rendirse",
+            payload: await escenaBlackjack({ deck: ["10♠️", "6♥️", "10♣️", "7♦️"], pasos: ["bj_surrender"], indice: 1 }),
+        },
+        {
+            slug: "bj-natural",
+            nombre: "🃏 Blackjack · blackjack natural",
+            payload: await escenaBlackjack({ deck: ["A♠️", "K♥️", "10♣️", "7♦️"] }),
+        },
+        {
+            slug: "bj-ganar",
+            nombre: "🃏 Blackjack · ganar",
+            payload: await escenaBlackjack({ deck: ["10♠️", "9♥️", "10♣️", "6♦️", "10♠️"], pasos: ["bj_stand"], indice: 1 }),
+        },
+        {
+            slug: "bj-perder",
+            nombre: "🃏 Blackjack · perder",
+            payload: await escenaBlackjack({ deck: ["10♠️", "7♥️", "10♣️", "9♦️"], pasos: ["bj_stand"], indice: 1 }),
+        },
+        {
+            slug: "bj-empate",
+            nombre: "🃏 Blackjack · empate",
+            payload: await escenaBlackjack({ deck: ["10♠️", "8♥️", "10♣️", "8♦️"], pasos: ["bj_stand"], indice: 1 }),
+        },
+        {
+            slug: "bj-pasarse",
+            nombre: "🃏 Blackjack · pasarse",
+            payload: await escenaBlackjack({ deck: ["10♠️", "6♥️", "10♣️", "7♦️", "10♠️"], pasos: ["bj_hit"], indice: 1 }),
+        },
+        {
+            slug: "bj-mano-larga",
+            nombre: "🃏 Blackjack · mano larga",
+            payload: await escenaBlackjack({
+                deck: larga,
+                pasos: ["bj_hit", "bj_hit", "bj_hit", "bj_hit", "bj_hit", "bj_hit"],
+                indice: 6,
+            }),
+        },
+        {
+            slug: "bj-separar-larga",
+            nombre: "🃏 Blackjack · manos largas separadas (en juego)",
+            payload: await escenaBlackjack({
+                deck: largaSplit,
+                pasos: [
+                    "bj_split",
+                    "bj_hit_split",
+                    "bj_hit_split",
+                    "bj_hit_split",
+                    "bj_stand_split",
+                    "bj_hit_split",
+                    "bj_hit_split",
+                    "bj_hit_split",
+                    "bj_hit_split",
+                ],
+                indice: 9,
+            }),
+        },
+        {
+            slug: "bj-separar-larga-fin",
+            nombre: "🃏 Blackjack · manos largas separadas (resultado)",
+            payload: await escenaBlackjack({
+                deck: largaSplit,
+                pasos: [
+                    "bj_split",
+                    "bj_hit_split",
+                    "bj_hit_split",
+                    "bj_hit_split",
+                    "bj_stand_split",
+                    "bj_hit_split",
+                    "bj_hit_split",
+                    "bj_hit_split",
+                    "bj_hit_split",
+                    "bj_stand_split",
+                ],
+                indice: 10,
+            }),
+        },
+    ];
+}
+
 // ─── HTML que imita a Discord ─────────────────────────────────────────────────
 const COLOR_BOTON = { 1: "#5865f2", 2: "#4e5058", 3: "#248046", 4: "#da373c", 5: "#4e5058" };
 const esc = (t) =>
@@ -328,10 +505,30 @@ function htmlEmbed(e) {
     </div>`;
 }
 
-function htmlHijoV2(c) {
+function imagenesDe(payload) {
+    const mapa = new Map();
+    for (const f of payload?.files || []) {
+        const nombre = f.name || f.attachment?.name;
+        const datos = f.attachment;
+        if (nombre && Buffer.isBuffer(datos)) mapa.set(nombre, `data:image/png;base64,${datos.toString("base64")}`);
+    }
+    return mapa;
+}
+
+function htmlHijoV2(c, imagenes = new Map()) {
     if (c.type === 10) return `<div class="texto">${md(c.content)}</div>`;
     if (c.type === 14) return "<hr>";
     if (c.type === 1) return htmlFila(c);
+    if (c.type === 12) {
+        const imgs = (c.items || [])
+            .map((it) => {
+                const url = it.media?.url || "";
+                const src = url.startsWith("attachment://") ? imagenes.get(url.slice("attachment://".length)) : url;
+                return src ? `<img class="escena" src="${src}" alt="Mesa de blackjack">` : "";
+            })
+            .join("");
+        return `<div class="galeria">${imgs}</div>`;
+    }
     if (c.type === 9) {
         const textos = (c.components || [])
             .filter((x) => x.type === 10)
@@ -343,7 +540,8 @@ function htmlHijoV2(c) {
 }
 
 function htmlPayload(payload) {
-    const p = aJson(payload);
+    const imagenes = imagenesDe(payload);
+    const p = aJson({ ...payload, files: undefined });
     if (p.title && p.custom_id && (p.components || []).some((r) => r.components?.some((c) => c.type === 4))) {
         const campos = (p.components || [])
             .flatMap((r) => r.components || [])
@@ -357,7 +555,7 @@ function htmlPayload(payload) {
     if (p.content) return `${etiqueta}<div class="texto suelto">${md(p.content)}</div>`;
     const v2 = p.components?.find((c) => c.type === 17);
     if (v2) {
-        return `${etiqueta}<div class="contenedor" style="border-left-color:${colorHex(v2.accent_color)}">${(v2.components || []).map(htmlHijoV2).join("")}</div>`;
+        return `${etiqueta}<div class="contenedor" style="border-left-color:${colorHex(v2.accent_color)}">${(v2.components || []).map((c) => htmlHijoV2(c, imagenes)).join("")}</div>`;
     }
     const embeds = (p.embeds || []).map(htmlEmbed).join("");
     const filas = (p.components || []).map(htmlFila).join("");
@@ -390,6 +588,7 @@ hr { border:0; border-top:1px solid #3f4147; margin:0; width:100%; }
 .select { background:#1e1f22; color:#f2f3f5; border:1px solid #111214; border-radius:5px; padding:9px 12px; min-width:260px; }
 .aviso-privado { font-size:12px; color:#949ba4; margin-bottom:8px; }
 .campo { margin-top:8px; } .campo-nombre { font-weight:700; color:#f2f3f5; }
+.galeria img { display:block; width:100%; max-width:700px; height:auto; border-radius:8px; }
 .modal { background:#313338; border-radius:8px; padding:20px; max-width:480px; }
 .modal-titulo { font-weight:700; font-size:18px; color:#f2f3f5; margin-bottom:16px; }
 .modal-campo { display:flex; flex-direction:column; gap:6px; font-size:13px; color:#949ba4; margin-bottom:14px; }
@@ -577,6 +776,7 @@ async function main() {
         { slug: "apuestas-listado", nombre: "⚽ Apuestas · listado de partidos", payload: await escenaApuestas() },
         { slug: "retos-pestana", nombre: "⚔️ Retos · pestaña", payload: buildRetos("ana") },
         { slug: "partida-blackjack", nombre: "🃏 Una partida · blackjack", payload: await escenaPartida() },
+        ...(await escenasBlackjack()),
     ];
     // Crear un reto para que ⚔️ Retos no salga vacío.
     try {
@@ -592,12 +792,18 @@ async function main() {
         const base = path.join(outDir, escena.slug);
         fs.writeFileSync(`${base}.html`, renderHtml(escena), "utf8");
         let png = true;
-        try {
-            const svg = svgDe(escena.payload);
-            fs.writeFileSync(`${base}.png`, new Resvg(svg).render().asPng());
-        } catch (e) {
-            png = false;
-            console.warn(`No se pudo sacar el PNG de ${escena.slug}: ${e.message}`);
+        const imagenes = imagenesDe(escena.payload);
+        if (imagenes.size) {
+            const primero = escena.payload.files[0];
+            fs.writeFileSync(`${base}.png`, Buffer.isBuffer(primero.attachment) ? primero.attachment : Buffer.from(primero.attachment));
+        } else {
+            try {
+                const svg = svgDe(escena.payload);
+                fs.writeFileSync(`${base}.png`, new Resvg(svg).render().asPng());
+            } catch (e) {
+                png = false;
+                console.warn(`No se pudo sacar el PNG de ${escena.slug}: ${e.message}`);
+            }
         }
         console.log(`${escena.slug}: ${base}.html${png ? ` y ${base}.png` : ""}`);
     }
