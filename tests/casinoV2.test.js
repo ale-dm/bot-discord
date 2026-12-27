@@ -139,8 +139,8 @@ test("con historial, ranking y listas de apuestas llenos no se superan los 40 co
     const panel = misJugadas.buildMisJugadas(u, "activas");
     const menu = selects(panel).find((c) => c.custom_id === `misapuestas_cancelarsel_${u}`);
     expect(menu.options).toHaveLength(25);
-    // El recorte conserva el pie (la fecha) al final.
-    expect(texto(panel).split("\n").at(-1)).toMatch(/^-# <t:\d+:f>$/);
+    // Lo más nuevo va primero y el último bloque visible viene con el aviso de los que no caben.
+    expect(texto(panel)).toContain("…y ");
 });
 
 test("un botón, un select y un modal de un mensaje antiguo en embed funcionan y convierten el mensaje o responden en V2", async () => {
@@ -236,7 +236,7 @@ test("el recorte quita líneas enteras desde el final y conserva el pie sin part
     }
 });
 
-test("los pasos del panel de retos convierten el mensaje antiguo; el mensaje público del reto sigue en embed", async () => {
+test("los pasos del panel de retos convierten el mensaje antiguo, y el mensaje público del reto sale en V2", async () => {
     const u = nuevo("retosv2", 5000);
     const rival = nuevo("retosrival", 5000);
     const matchId = `retos-v2-${++n}`;
@@ -283,9 +283,9 @@ test("los pasos del panel de retos convierten el mensaje antiguo; el mensaje pú
     await botonesRetos.handleModal(null, modal);
     comprobarV2(modal.update.mock.calls[0][0], "retos modal", { edicion: true });
     const publico = modal.followUp.mock.calls[0][0];
-    expect(publico.flags & FLAG_V2).toBe(0);
-    expect(publico.embeds).toHaveLength(1);
-    expect(publico.embeds[0].data.title).toMatch(/Duelo/);
+    expect(publico.flags & FLAG_V2).toBe(FLAG_V2);
+    expect(publico.embeds).toBeUndefined();
+    expect(texto(publico)).toMatch(/Duelo/);
 
     const reto = db.prepare("SELECT * FROM retos WHERE creador = ? ORDER BY id DESC LIMIT 1").get(u);
     expect(reto).toMatchObject({ tipo: "duelo", rival, juego: "ppt" });
@@ -301,9 +301,10 @@ test("los pasos del panel de retos convierten el mensaje antiguo; el mensaje pú
     };
     await botonesRetos.handleButton(null, rechazo);
     const editado = rechazo.update.mock.calls[0][0];
-    expect(editado.flags & FLAG_V2).toBe(0);
-    expect(editado.embeds).toHaveLength(1);
-    expect(editado.embeds[0].data.description).toMatch(/Devuelto/);
+    expect(editado.flags & FLAG_V2).toBe(FLAG_V2);
+    expect(editado.content).toBeNull();
+    expect(editado.embeds).toEqual([]);
+    expect(texto(editado)).toMatch(/Devuelto/);
 });
 
 test("la vuelta de Sacar del banco a Economía sigue en embed", async () => {

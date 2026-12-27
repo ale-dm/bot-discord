@@ -13,8 +13,8 @@ const oddsApi = require("../src/services/oddsApi");
 const repoOdds = require("../src/repositorios/odds");
 const { liquidarApuestas } = require("../src/systems/apuestas/liquidacion");
 const apuestas = require("../src/juegos/apuestas/apuestas");
-const { pantallaPartido, filasPartido } = require("../src/juegos/apuestas/partido");
-const { titulo: tituloV2, texto: textoV2 } = require("./helpers/v2");
+const { pantallaPartido } = require("../src/juegos/apuestas/partido");
+const { titulo: tituloV2, texto: textoV2, filas: filasV2 } = require("./helpers/v2");
 
 const G = "g-ambos-doble";
 const FUTURO = "2099-01-01T20:00:00.000Z";
@@ -129,7 +129,7 @@ describe("cuándo se ofrecen (#532)", () => {
 });
 
 describe("la ficha del partido (#532)", () => {
-    const filas = (p) => filasPartido(p, p.match_id).map((f) => f.toJSON().components);
+    const filas = (p) => filasV2(pantallaPartido(p)).map((f) => f.components);
 
     test("los mercados nuevos van en su propia fila, sin pasar los límites de Discord y con ids únicos", () => {
         const p = partido("ad-ficha");

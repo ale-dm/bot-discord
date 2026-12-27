@@ -13,7 +13,6 @@ const {
 } = require("discord.js");
 
 const FLAG_V2 = MessageFlags.IsComponentsV2;
-const COLOR_V2 = 0x5865f2;
 const MAX_CARACTERES = 4000;
 const MAX_COMPONENTES = 40;
 const RESPUESTA_PUBLICA = Symbol.for("elduende.respuestaPublica");
@@ -70,7 +69,7 @@ function colorDelPayload(payload) {
         const color = colorDe(embed);
         if (color !== null) return color;
     }
-    return COLOR_V2;
+    return 0x5865f2;
 }
 
 /** Las filas de componentes listas para añadirlas al contenedor (los datos antiguos pueden venir en JSON). */
@@ -268,4 +267,4 @@ function conImagen(payload, png, { nombre = "imagen.png" } = {}) {
     return { ...base, files: [new AttachmentBuilder(png, { name: nombre })], attachments: [] };
 }
 
-module.exports = { FLAG_V2, COLOR_V2, aV2, esV2, interaccionV2, conImagen };
+module.exports = { FLAG_V2, aV2, esV2, interaccionV2, conImagen };

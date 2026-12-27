@@ -10,7 +10,7 @@ const {
     SeparatorSpacingSize,
     TextDisplayBuilder,
 } = require("discord.js");
-const { aV2 } = require("./v2");
+const { v2 } = require("./v2Comun");
 const { filaPestanas } = require("./pestanasJuegos");
 const { fmtNumero } = require("../core/formato");
 const bingo = require("../systems/bingo");
@@ -89,7 +89,7 @@ function buildSalas(guildId) {
     });
     contenedor.addSeparatorComponents(separador());
     contenedor.addActionRowComponents(filaPestanas(null, "salas"));
-    return aV2({ components: [contenedor] });
+    return v2(contenedor);
 }
 
 module.exports = { buildSalas };

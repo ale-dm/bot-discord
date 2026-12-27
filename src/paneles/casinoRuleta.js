@@ -10,7 +10,7 @@ const {
 } = require("discord.js");
 const { backBtn, filaMontos, filaSacar, getSaldo, textoEfectivo } = require("./casinoComun");
 const { ultimosNumeros, CALLES } = require("../systems/casino/ruleta");
-const { aV2 } = require("./v2");
+const { v2 } = require("./v2Comun");
 
 const COLOR_RULETA = 0xc8232c;
 const EMOJI_COLOR = { rojo: "🔴", negro: "⚫", verde: "🟢" };
@@ -60,7 +60,7 @@ function buildPickRuleta(userId) {
     contenedor.addActionRowComponents(new ActionRowBuilder().addComponents(tipos.slice(0, 4).map(mkBtn)));
     contenedor.addActionRowComponents(new ActionRowBuilder().addComponents(tipos.slice(4).map(mkBtn)));
     contenedor.addActionRowComponents(new ActionRowBuilder().addComponents(backBtn()));
-    return aV2({ components: [contenedor] });
+    return v2(contenedor);
 }
 
 /** Ruleta, paso 1b: qué docena. */
@@ -78,7 +78,7 @@ function buildPickDocenas(userId) {
     const contenedor = contenedorRuleta("🎡 Ruleta — Docenas", `${textoEfectivo(getSaldo(userId))}\n${lineaUltimosNumeros()}`);
     contenedor.addActionRowComponents(docRow);
     contenedor.addActionRowComponents(filaVolverRuleta("◄ Tipos"));
-    return aV2({ components: [contenedor] });
+    return v2(contenedor);
 }
 
 // Número exacto en dos pasos (#310, grupo G6): el rango, y luego el número en un desplegable. El 0 va solo, y cada
@@ -103,7 +103,7 @@ function buildPickRangoNumero(userId) {
     );
     contenedor.addActionRowComponents(rangos);
     contenedor.addActionRowComponents(filaVolverRuleta("◄ Tipos"));
-    return aV2({ components: [contenedor] });
+    return v2(contenedor);
 }
 
 /** Ruleta, número exacto, paso 2: el número del rango elegido. El 0 va directo al importe. */
@@ -130,7 +130,7 @@ function buildPickNumeroRuleta(userId, grupo) {
     );
     contenedor.addActionRowComponents(desplegable);
     contenedor.addActionRowComponents(volver);
-    return aV2({ components: [contenedor] });
+    return v2(contenedor);
 }
 
 /** Ruleta, calle, paso 1: qué fila del tapete (desplegable de las 12 calles; el valor es su primer número). */
@@ -147,7 +147,7 @@ function buildPickCalle(userId) {
     );
     contenedor.addActionRowComponents(desplegable);
     contenedor.addActionRowComponents(filaVolverRuleta("◄ Tipos"));
-    return aV2({ components: [contenedor] });
+    return v2(contenedor);
 }
 
 function descripcionApuesta(tipo, valor) {
@@ -176,7 +176,7 @@ function buildPickMontoRuleta(userId, tipo, valor) {
             backBtn(),
         ),
     );
-    return aV2({ components: [contenedor] });
+    return v2(contenedor);
 }
 
 module.exports = {

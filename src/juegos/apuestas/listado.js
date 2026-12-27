@@ -16,7 +16,7 @@ const {
     separador,
     texto,
     v2,
-} = require("../../paneles/apuestasV2");
+} = require("../../paneles/v2Comun");
 
 function seccionPartido(p) {
     const linea =

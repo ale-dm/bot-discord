@@ -12,6 +12,7 @@ const botones = require("../src/juegos/retos/retos");
 const juegos = require("../src/commands/juegos/juegos");
 const { buildStatsJuegos } = require("../src/paneles/juegos");
 const { texto: textoV2, campo: campoV2, selects: selectsV2, ids: idsV2 } = require("./helpers/v2");
+const { FLAG_V2 } = require("../src/paneles/v2");
 
 // Números "aleatorios" en el orden dado (y vuelta a empezar).
 const secuencia = (...vals) => {
@@ -97,9 +98,9 @@ describe("duelos", () => {
         const r1 = retos.jugarPpt(reto.id, "p-a", "piedra");
         expect(r1.mensaje).toMatch(/Falta el otro/);
         // El mensaje público dice quién ha elegido, pero no qué.
-        const publico = paneles.mensajeReto(r1.reto).embeds[0].data.description;
+        const publico = textoV2(paneles.mensajeReto(r1.reto));
         expect(publico).toMatch(/<@p-a> ✅ ya ha elegido/);
-        expect(publico).not.toMatch(/piedra/i);
+        expect(publico.slice(publico.indexOf("**Ronda"))).not.toMatch(/piedra/i);
         expect(retos.jugarPpt(reto.id, "p-a", "papel").mensaje).toMatch(/Ya has elegido/);
 
         expect(retos.jugarPpt(reto.id, "p-b", "piedra").mensaje).toMatch(/Empate/);
@@ -124,13 +125,13 @@ describe("duelos", () => {
         expect(r.reto.estado).toBe("en_juego");
         expect(retos.jugarBlackjack(reto.id, "b-a", "pedir").mensaje).toMatch(/Ya has terminado/);
         // La mano se ve en privado; el mensaje público solo dice cuántas cartas.
-        expect(JSON.stringify(paneles.mensajeReto(r.reto).embeds[0].data)).toMatch(/<@b-a> ✋ ha terminado \(4 cartas\)/);
+        expect(textoV2(paneles.mensajeReto(r.reto))).toMatch(/<@b-a> ✋ ha terminado \(4 cartas\)/);
         expect(paneles.vistaManoBlackjack(r.reto, "b-b").components).toHaveLength(1);
 
         const fin = retos.jugarBlackjack(reto.id, "b-b", "plantarse"); // 9
         expect(fin.reto).toMatchObject({ estado: "resuelto", resultado: "🃏 18 contra 9" });
         expect(efectivo("b-a")).toBe(1100);
-        expect(JSON.stringify(paneles.mensajeReto(fin.reto).embeds[0].data)).toMatch(/2♠️ 3♠️ 6♠️ 7♠️ \(\*\*18\*\*\)/);
+        expect(textoV2(paneles.mensajeReto(fin.reto))).toMatch(/2♠️ 3♠️ 6♠️ 7♠️ \(\*\*18\*\*\)/);
     });
 
     test("un duelo abandonado: el blackjack se resuelve plantando a quien no terminó; el ppt se devuelve", () => {
@@ -165,7 +166,7 @@ describe("retos a un partido", () => {
         partido("rp-1", enDias(1));
         const r = retos.crearPartido({ creador: "rp-a", rival: "rp-b", matchId: "rp-1", eleccion: "home", cantidad: 500 });
         expect(r.ok).toBe(true);
-        const texto = paneles.mensajeReto(r.reto).embeds[0].data.description;
+        const texto = textoV2(paneles.mensajeReto(r.reto));
         expect(texto).toMatch(/a que \*\*gana Betis\*\*/);
         expect(texto).toMatch(/va con lo contrario: \*\*empate o gana Sevilla\*\*/);
         expect(retos.aceptar(r.reto.id, "rp-b").reto.estado).toBe("en_juego");
@@ -261,7 +262,7 @@ describe("porras", () => {
         expect(efectivo("po-2")).toBe(1050);
         expect(efectivo("po-3")).toBe(900);
         expect(r.pagos.map((p) => p.userId).sort()).toEqual(["po-1", "po-2"]);
-        expect(paneles.mensajeReto(r.reto).components).toEqual([]);
+        expect(idsV2(paneles.mensajeReto(r.reto))).toEqual([]);
     });
 
     test("si nadie eligió la opción ganadora, se devuelve; el creador solo anula si no ha entrado nadie más", () => {
@@ -344,8 +345,8 @@ describe("pestaña ⚔️ Retos y botones", () => {
         await botones.handleModal(null, modal);
         expect(textoV2(modal.update.mock.calls[0][0])).toMatch(/Reto publicado/);
         const publico = modal.followUp.mock.calls[0][0];
-        expect(publico.content).toMatch(/<@ui-b>, <@ui-a> te ha retado/);
-        expect(publico.allowedMentions).toEqual({ users: ["ui-b"] });
+        expect(textoV2(publico)).toMatch(/<@ui-b>, <@ui-a> te ha retado/);
+        expect(publico.allowedMentions).toEqual({ parse: [], users: ["ui-b"] });
         const reto = db.prepare("SELECT * FROM retos WHERE creador = 'ui-a' ORDER BY id DESC").get();
         expect(reto).toMatchObject({ juego: "ppt", rival: "ui-b", cantidad: 250, messageId: "mensaje-reto", channelId: "canal-retos" });
         expect(efectivo("ui-a")).toBe(750);
@@ -424,7 +425,7 @@ describe("pestaña ⚔️ Retos y botones", () => {
         const admin = { memberPermissions: { has: () => true }, user: { id: "jefe", tag: "jefe" } };
         const abre = interaccion(`retos_porra_resolver_${porra.id}`, admin);
         await botones.handleButton(null, abre);
-        expect(abre.reply.mock.calls[0][0].flags).toBe(64);
+        expect(abre.reply.mock.calls[0][0].flags).toBe(FLAG_V2 | 64);
         expect(idsDe(abre.reply.mock.calls[0][0])).toEqual([`retos_porra_ganadora_${porra.id}`]);
 
         const client = {
@@ -433,7 +434,7 @@ describe("pestaña ⚔️ Retos y botones", () => {
         };
         const elige = interaccion(`retos_porra_ganadora_${porra.id}`, { ...admin, values: ["1"] });
         await botones.handleSelect(client, elige);
-        expect(elige.update.mock.calls[0][0].content).toMatch(/Porra resuelta: ganó «No»/);
+        expect(textoV2(elige.update.mock.calls[0][0])).toMatch(/Porra resuelta: ganó «No»/);
         expect(efectivo("ui-q")).toBe(1000);
     });
 

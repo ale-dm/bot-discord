@@ -5,6 +5,7 @@ const dinero = require("../src/systems/dinero");
 const retos = require("../src/systems/retos");
 const bloqueos = require("../src/systems/retos/bloqueos");
 const paneles = require("../src/paneles/retos");
+const { texto: textoV2, ids: idsV2 } = require("./helpers/v2");
 const botones = require("../src/juegos/retos/retos");
 
 let n = 0;
@@ -14,8 +15,8 @@ function persona(efectivo = 1000) {
     db.prepare("UPDATE banco SET enMano = ? WHERE userId = ?").run(efectivo, id);
     return id;
 }
-const idsDe = (payload) => payload.components.flatMap((f) => (f.toJSON ? f.toJSON() : f).components.map((c) => c.custom_id));
-const descripcion = (reto) => paneles.mensajeReto(reto).embeds[0].toJSON().description;
+const idsDe = (payload) => idsV2(payload);
+const descripcion = (reto) => textoV2(paneles.mensajeReto(reto));
 
 /** Un duelo de piedra-papel-tijera ya jugado: gana quien reta (piedra contra tijera). */
 function dueloResuelto({ cantidad = 100, serie = 1 } = {}) {
@@ -137,8 +138,8 @@ describe("el botón, en el canal", () => {
         expect(i.reply).not.toHaveBeenCalled();
         expect(idsDe(i.update.mock.calls[0][0])).toEqual([]);
         const publicado = i.followUp.mock.calls[0][0];
-        expect(publicado.content).toBe(`🔁 <@${b}>, <@${a}> te pide la revancha.`);
-        expect(publicado.allowedMentions).toEqual({ users: [b] });
+        expect(textoV2(publicado)).toContain(`🔁 <@${b}>, <@${a}> te pide la revancha.`);
+        expect(publicado.allowedMentions).toEqual({ parse: [], users: [b] });
         const nuevo = retos.obtener(retos.obtener(id).datos.revancha);
         expect(idsDe(publicado)).toEqual(expect.arrayContaining([`retos_aceptar_${nuevo.id}`]));
         expect(nuevo).toMatchObject({ messageId: "m-rev", channelId: "c-rev", creador: a, rival: b });

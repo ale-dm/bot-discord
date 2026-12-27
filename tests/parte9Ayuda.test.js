@@ -71,7 +71,7 @@ test("los botones antiguos de la ayuda de casino y salas siguen abriendo su pant
         ["ayuda_abrir_casino_casino", undefined],
         ["ayuda_abrir_juegos_casino", undefined],
         ["ayuda_abrir_casino_salas", "🃏 Salas"],
-        ["ayuda_abrir_casino_jugadas", "⏳ Lo que tienes en juego"],
+        ["ayuda_abrir_casino_jugadas", "📋 Lo mío"],
         ["ayuda_abrir_casino_stats", "📊 Estadísticas de p9"],
     ]) {
         const i = interaccion(id);

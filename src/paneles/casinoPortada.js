@@ -18,7 +18,7 @@ const { mensajeBloqueo } = require("../systems/casinoAutoexclusion");
 const { obtenerJackpot } = require("../systems/casino/tragaperras");
 const { filaPestanas } = require("./pestanasJuegos");
 const { COLOR_PORTADA, getSaldo, separador, textoEfectivo } = require("./casinoComun");
-const { aV2 } = require("./v2");
+const { FLAG_V2 } = require("./v2Comun");
 const portadaDibujo = require("../juegos/casino/portadaDibujo");
 
 const log = createLogger("Casino");
@@ -80,9 +80,9 @@ async function buildHome(userId, guildId = null, { cabecera = true } = {}) {
         ),
     );
     contenedor.addActionRowComponents(filaPestanas(userId, "casino"));
-    const payload = { components: [contenedor], attachments: [] };
+    const payload = { components: [contenedor], flags: FLAG_V2, allowedMentions: { parse: [] }, attachments: [] };
     if (png) payload.files = [new AttachmentBuilder(png, { name: NOMBRE_CABECERA })];
-    return aV2(payload);
+    return payload;
 }
 
 module.exports = { NOMBRE_CABECERA, buildHome };

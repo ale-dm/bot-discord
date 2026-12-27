@@ -8,7 +8,7 @@ const { pantallaLiga } = require("../../paneles/liga");
 const { partidosDePagina, partidoPorMatch } = require("../../systems/apuestas/apostar");
 const { pantallaPartido, modalApuesta, confirmarApuesta } = require("./partido");
 const { pantallaListado, pantallaListadoVacia } = require("./listado");
-const { pantallaError } = require("../../paneles/apuestasV2");
+const { edicionV2, pantallaError } = require("../../paneles/v2Comun");
 const { importeElegido } = require("../../paneles/importes");
 const { textoRechazo } = require("./rechazo");
 const { asegurar } = require("../../systems/miembrosPresentes");
@@ -60,7 +60,7 @@ module.exports = {
             totalPartidos,
         });
 
-        if (deporteForzado && interaction.isButton?.()) await interaction.update(payload);
+        if (deporteForzado && interaction.isButton?.()) await interaction.update(edicionV2(payload));
         else await interaction.reply(payload);
     },
 
@@ -70,7 +70,9 @@ module.exports = {
         const elegida = interaction.values?.[0];
         const presentes = await asegurar(interaction.guild);
         return interaction.update(
-            pantallaLiga(interaction.guildId, interaction.user.id, Date.now(), elegida === "general" ? null : elegida, presentes),
+            edicionV2(
+                pantallaLiga(interaction.guildId, interaction.user.id, Date.now(), elegida === "general" ? null : elegida, presentes),
+            ),
         );
     },
 
@@ -91,7 +93,7 @@ module.exports = {
         // --- Botón para ver apuestas activas ---
         if (interaction.customId === "ver_mis_apuestas") {
             // En el mismo mensaje (antes abría uno nuevo): desde Mis jugadas se vuelve con "⚽ Apostar a partidos".
-            await interaction.update(buildMisJugadas(interaction.user.id, "activas"));
+            await interaction.update(edicionV2(buildMisJugadas(interaction.user.id, "activas")));
             return;
         }
 

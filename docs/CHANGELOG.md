@@ -2,6 +2,46 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-27 (⚔️ retos y «Lo mío» con el panel ordenado, #1012)
+
+- **Pestaña ⚔️ Retos y mensaje público de cada reto en V2 sin imagen**: la pestaña lleva tu efectivo y banco, los grupos
+  **TE TOCA A TI**, **ESPERANDO RESPUESTA**, **EN JUEGO** y **ÚLTIMOS**, y cada reto en su bloque con el botón **Ver** al
+  lado que abre su mensaje; con más de dos retos por grupo salen dos y «…y N más» (los separadores solo se ponen si
+  caben en los 40 componentes). El mensaje público (partido, duelo o porra) mantiene su color por estado: las menciones
+  al rival van dentro del texto con `allowedMentions` (solo suena el rival; en un reto abierto no suena nadie) y la
+  porra abierta enseña cada opción con su botón al lado. Los retos creados antes del cambio se aceptan, resuelven y
+  cancelan editando el mensaje viejo por `channelId`/`messageId` (vacía `content`/`embeds`, manda `attachments: []` y
+  pone el flag V2); el cron, la liquidación y el panel admin también editan así.
+- **📋 Lo mío en V2**: cabecera con el resumen de Casino, Apuestas y Retos y la cartera; cada partido, quiniela,
+  combinada, sistema o alerta en juego va en su bloque con su botón al lado (**Cancelar**, **Ver** o **💸 Retirar**),
+  hasta cinco bloques y «…y N más» (los menús de cancelar y cash-out siguen para el resto); las resueltas van por
+  grupos y la pantalla de **📊 Stats** pasa también a V2 nativo. Se mantienen los customId y menús antiguos, que al
+  pulsarlos convierten el mensaje viejo.
+- **Edición de mensajes antiguos**: todo `update`/`editReply` que manda V2 desde casino, apuestas y retos usa
+  `edicionV2` y vacía `content`, `embeds` y `attachments` (Discord lo exige al pasar un embed a Components V2); en las
+  ediciones con imagen se conserva el adjunto nuevo. Incluye listado, ficha, quiniela, exchange, combinada, liga,
+  Retos (pasos, mano de blackjack, porra), Lo mío, Repetir, autoexclusión y portada. Un test recorre esos botones,
+  selects y modales con un mensaje viejo en embed.
+- **Retos y Lo mío completos**: en cada grupo de Retos, los que no caben con su botón `Ver` salen en su propio bloque
+  de líneas compactas dentro del grupo (con su enlace `#id` al mensaje y «…y N más» solo si aún quedan sin listar),
+  repartiendo el hueco entre grupos; en Lo mío las jugadas que no caben con botón salen en líneas compactas mientras
+  quepan en los 4.000 caracteres. Los nombres largos se recortan antes de montar negritas o enlaces para no dejar
+  markdown a medias.
+- **Limpieza del adaptador**: las piezas V2 comunes pasan a `paneles/v2Comun.js` (antes `apuestasV2.js`), se retira el
+  export `COLOR_V2` sin uso y se dejan de usar `aV2`/`interaccionV2` en lo ya convertido (apuestas, Repetir, Retos,
+  Lo mío, Stats, `/casino` y la vuelta de Sacar del banco). Se quitan `filasPartido` (solo lo usaban tests) y
+  `embedApuestaRegistrada`. El adaptador `paneles/v2.js` (`aV2`, `interaccionV2`, `conImagen`) sigue siendo necesario
+  en las partidas dibujadas de `juegos/casino/*`, porque sus vistas de texto aún se construyen como embed y se
+  convierten al responder.
+- **Muestras y tests**: `scripts/muestra-casino.js` añade la pestaña de Retos (vacía, llena y larga), bloqueos, pasos,
+  mano de blackjack, cara a cara, los mensajes públicos de reto en todos sus estados (partido, duelo, ganado, perdido,
+  cancelado, blackjack, porra abierta/cerrada/resuelta/devuelta y largo), Lo mío con aviso y con muchas jugadas
+  largas, y Repetir; `tests/casinoRetosYMioV2.test.js` cubre retos antiguos, menciones, límites, vacíos, botones de
+  jugadas, líneas compactas y doble clic, y `tests/casinoEdicionV2.test.js` comprueba la edición de mensajes antiguos
+  en todos esos módulos (también con imagen). Las muestras releen cada reto de la BD después de cada cambio de estado.
+  `docs/FUNCIONALIDADES.md`, `TAREAS.md` (T-126) y `SIGUIENTES_PASOS.md` al día.
+- Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (381 suites, 4776 tests).
+
 ## 2026-12-27 (⚽ apuestas y quiniela con el panel ordenado, #1011)
 
 - **Lista de partidos en V2 sin imagen**: un contenedor verde con una sección por partido (nombre, hora y cuotas de

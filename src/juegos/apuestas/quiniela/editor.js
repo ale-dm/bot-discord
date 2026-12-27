@@ -7,7 +7,7 @@ const { QUINIELA_LOCK_MINUTES, obtenerPartidosQuiniela, estaBloqueadoPorTiempo }
 const borrador = require("../../../systems/apuestas/borradorQuiniela");
 
 const { MAX_BET_AMOUNT, MIN_BET_AMOUNT } = require("../../../systems/apuestas/quinielaReglas");
-const { COLOR_QUINIELA, contenedor, recortar, separador, texto, v2 } = require("../../../paneles/apuestasV2");
+const { COLOR_QUINIELA, contenedor, edicionV2, recortar, separador, texto, v2 } = require("../../../paneles/v2Comun");
 const sesionesQuiniela = new Map();
 
 function getSesionKey(userId, quinielaId) {
@@ -60,7 +60,7 @@ function descartarSesion(userId, quinielaId) {
 // Repinta el editor de la quiniela con la pantalla del partido actual.
 async function refrescarEditor(interaction, quiniela, quinielaId, partidos, sesion) {
     const deporte = DEPORTES[quiniela.deporte] || DEPORTES.laliga;
-    await interaction.update(renderQuinielaEditor(quiniela, deporte, partidos, sesion));
+    await interaction.update(edicionV2(renderQuinielaEditor(quiniela, deporte, partidos, sesion)));
 }
 
 function textoListaEditor(partidos, sesion) {

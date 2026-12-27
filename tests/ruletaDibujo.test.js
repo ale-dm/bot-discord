@@ -209,10 +209,23 @@ describe("fallos de imagen y de Discord", () => {
     test("el respaldo sin imagen al editar limpia los adjuntos anteriores", async () => {
         const update = jest.fn(async () => {});
         await responderConImagen({ update }, "update", { payload: { content: "Resultado sin imagen", components: [] } });
-        expect(update).toHaveBeenCalledWith({ content: "Resultado sin imagen", components: [], attachments: [] });
+        for (const [nombre, llamada] of [["update", update]]) {
+            const payload = llamada.mock.calls[0][0];
+            expect(nombre).toBe("update");
+            expect(payload.flags & FLAG_V2).toBe(FLAG_V2);
+            expect(payload.content).toBeNull();
+            expect(payload.embeds).toEqual([]);
+            expect(payload.attachments).toEqual([]);
+            expect(texto(payload)).toContain("Resultado sin imagen");
+        }
         const editReply = jest.fn(async () => {});
         await responderConImagen({ editReply }, "editReply", { payload: { content: "Resultado sin imagen" } });
-        expect(editReply).toHaveBeenCalledWith({ content: "Resultado sin imagen", attachments: [] });
+        const editado = editReply.mock.calls[0][0];
+        expect(editado.flags & FLAG_V2).toBe(FLAG_V2);
+        expect(editado.content).toBeNull();
+        expect(editado.embeds).toEqual([]);
+        expect(editado.attachments).toEqual([]);
+        expect(texto(editado)).toContain("Resultado sin imagen");
     });
 
     test("si Discord no responde al resultado, se paga igual y una sola vez", async () => {

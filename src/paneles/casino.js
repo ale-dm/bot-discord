@@ -11,8 +11,8 @@ const autoexclusion = require("./casinoAutoexclusion");
 const { buildHome } = require("./casinoPortada");
 const pantallas = require("./casinoPantallas");
 
-/** El embed de las estadísticas del casino (lo reutiliza la pestaña 📊 Stats, que añade apuestas y retos). */
-function embedStatsCasino(userId, username, juego = null) {
+/** Los datos y las líneas de las estadísticas del casino (los usa la pestaña 📊 Stats de Lo mío). */
+function datosStatsCasino(userId, username, juego = null) {
     const stats = getUserStats(userId, juego);
     const f = filtroJuego(juego);
     const winRate = stats.total > 0 ? ((stats.wins / stats.total) * 100).toFixed(1) : "0.0";
@@ -25,28 +25,18 @@ function embedStatsCasino(userId, username, juego = null) {
         return `${EMOJI[norm] || "🎲"} **${norm}**  ${r.p}p  ${sign}${r.g}  WR ${wr}%`;
     });
 
-    return new EmbedBuilder()
-        .setTitle(juego ? `📊 ${EMOJI[juego] || "🎲"} ${NOMBRE[juego] || juego} · ${username}` : `📊 Estadísticas de ${username}`)
-        .addFields(
-            {
-                name: "Resumen global",
-                value:
-                    `🎮 Partidas: **${stats.total}**\n` +
-                    `✅ Victorias: **${stats.wins}**  ❌ Derrotas: **${stats.losses}**\n` +
-                    `📊 Win Rate: **${winRate}%**\n` +
-                    `💸 Ganancia neta: **${stats.ganancia >= 0 ? "+" : ""}${stats.ganancia.toLocaleString("es")}**\n` +
-                    `📈 ROI: **${roi}%**\n` +
-                    `🏆 Mejor jugada: **+${stats.mejor.toLocaleString("es")}**`,
-                inline: false,
-            },
-            {
-                name: "Por juego",
-                value: gameLines.length ? gameLines.join("\n") : "_Sin datos_",
-                inline: false,
-            },
-        )
-        .setColor(0x3498db)
-        .setTimestamp();
+    return {
+        stats,
+        titulo: juego ? `📊 ${EMOJI[juego] || "🎲"} ${NOMBRE[juego] || juego} · ${username}` : `📊 Estadísticas de ${username}`,
+        resumen:
+            `🎮 Partidas: **${stats.total}**\n` +
+            `✅ Victorias: **${stats.wins}**  ❌ Derrotas: **${stats.losses}**\n` +
+            `📊 Win Rate: **${winRate}%**\n` +
+            `💸 Ganancia neta: **${stats.ganancia >= 0 ? "+" : ""}${stats.ganancia.toLocaleString("es")}**\n` +
+            `📈 ROI: **${roi}%**\n` +
+            `🏆 Mejor jugada: **+${stats.mejor.toLocaleString("es")}**`,
+        porJuego: gameLines.length ? gameLines.join("\n") : "_Sin datos_",
+    };
 }
 
 function lineaRankingCasino(p, prefijo) {
@@ -115,7 +105,7 @@ function filaFinJuego(juego, apuesta, { repetir, desactivada = false, userId = n
 
 module.exports = {
     getUserStats,
-    embedStatsCasino,
+    datosStatsCasino,
     embedRankingCasino,
     filaFinJuego,
 

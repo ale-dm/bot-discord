@@ -3,7 +3,7 @@
 const { ModalBuilder } = require("discord.js");
 const combinadas = require("../../systems/apuestas/combinadas");
 const { pantallaCombinada } = require("../../paneles/combinada");
-const { contenedor, texto, v2 } = require("../../paneles/apuestasV2");
+const { contenedor, edicionV2, texto, v2 } = require("../../paneles/v2Comun");
 const { efimero } = require("../../discord/respuestas");
 const { filasImporte, importeElegido } = require("../../paneles/importes");
 const sistemas = require("../../systems/apuestas/sistemas");
@@ -14,14 +14,16 @@ async function botonSistema(interaction, id, userId) {
     const patas = combinadas.borrador(userId);
     if (id === "combinada_sistema") {
         if (!sistemas.tamanosPara(patas.length).length)
-            return interaction.update(pantallaCombinada(userId, "🎛️ Un sistema necesita 3, 4 o 5 partidos en el boleto."));
+            return interaction.update(edicionV2(pantallaCombinada(userId, "🎛️ Un sistema necesita 3, 4 o 5 partidos en el boleto.")));
         return interaction.showModal(formularioSistema(patas.length));
     }
     const [, , k, cantidad] = id.split("_");
     const r = sistemas.apostar(interaction.guildId, userId, Number(k), Number(cantidad));
-    if (!r.ok) return interaction.update(pantallaCombinada(userId, r.mensaje));
+    if (!r.ok) return interaction.update(edicionV2(pantallaCombinada(userId, r.mensaje)));
     return interaction.update(
-        pantallaCombinada(userId, `✅ Sistema ${r.k} de ${r.m} registrado: ${r.combinaciones} combinaciones, ${r.coste} 🪙. ¡Suerte!`),
+        edicionV2(
+            pantallaCombinada(userId, `✅ Sistema ${r.k} de ${r.m} registrado: ${r.combinaciones} combinaciones, ${r.coste} 🪙. ¡Suerte!`),
+        ),
     );
 }
 
@@ -69,16 +71,16 @@ module.exports = {
     async handleButton(client, interaction) {
         const id = interaction.customId;
         const userId = interaction.user.id;
-        if (id === "combinada_ver") return interaction.update(pantallaCombinada(userId));
+        if (id === "combinada_ver") return interaction.update(edicionV2(pantallaCombinada(userId)));
         if (id === "combinada_sistema" || id.startsWith("combinada_sistemaok_")) return botonSistema(interaction, id, userId);
         if (id === "combinada_vaciar") {
             combinadas.vaciar(userId);
-            return interaction.update(pantallaCombinada(userId, "🗑️ Boleto vaciado."));
+            return interaction.update(edicionV2(pantallaCombinada(userId, "🗑️ Boleto vaciado.")));
         }
         if (id.startsWith("combinada_quitar_")) {
             const quitada = combinadas.quitar(userId, id.replace("combinada_quitar_", ""));
             return interaction.update(
-                pantallaCombinada(userId, quitada ? "✖ Partido quitado." : "Ese partido ya no está en tu combinada."),
+                edicionV2(pantallaCombinada(userId, quitada ? "✖ Partido quitado." : "Ese partido ya no está en tu combinada.")),
             );
         }
         if (id === "combinada_apostar") {

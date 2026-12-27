@@ -5,7 +5,7 @@
 // Al lanzar un reto, el panel vuelve a la pestaña ⚔️ Retos y el reto se publica en un mensaje nuevo, mencionando al
 // rival. Ese mensaje se edita cuando el reto cambia, también desde el cron (revisarRetos) y la liquidación.
 const { MessageFlags } = require("discord.js");
-const { interaccionV2 } = require("../../paneles/v2");
+const { edicionV2 } = require("../../paneles/v2Comun");
 const { publico } = require("../../discord/respuestas");
 const retos = require("../../systems/retos");
 const dinero = require("../../systems/dinero");
@@ -71,7 +71,7 @@ async function actualizarMensajes(client, ids) {
         if (!reto?.channelId || !reto.messageId) continue;
         try {
             const canal = await client.channels.fetch(reto.channelId);
-            await canal.messages.edit(reto.messageId, paneles.mensajeReto(reto));
+            await canal.messages.edit(reto.messageId, edicionV2(paneles.mensajeReto(reto)));
         } catch (e) {
             log.debug(`No se pudo actualizar el mensaje del reto ${id}: ${e.message}`);
         }
@@ -95,33 +95,33 @@ async function revisarRetos(client) {
 
 // Publica un reto recién creado: el panel vuelve a ⚔️ Retos y el reto sale en un mensaje nuevo.
 async function publicar(i, reto, rivalId = null) {
-    await interaccionV2(i).update(paneles.buildRetos(i.user.id, "✅ Reto publicado."));
+    await i.update(edicionV2(paneles.buildRetos(i.user.id, "✅ Reto publicado.")));
     const mensaje = await i.followUp(
         publico({
-            ...(rivalId ? { content: `<@${rivalId}>, <@${i.user.id}> te ha retado.` } : {}),
-            ...paneles.mensajeReto(reto),
-            allowedMentions: { users: rivalId ? [rivalId] : [] },
+            ...paneles.mensajeReto(reto, { mencion: rivalId ? `<@${rivalId}>, <@${i.user.id}> te ha retado.` : null }),
+            allowedMentions: { parse: [], users: rivalId ? [rivalId] : [] },
         }),
     );
     if (mensaje?.id) retos.guardarMensaje(reto.id, mensaje.channelId || i.channelId, mensaje.id);
 }
 
+async function abrirNuevoPartido(i) {
+    let partidos = retos.partidosParaRetar();
+    if (partidos.length) return i.update(edicionV2(paneles.buildElegirPartido(partidos)));
+    // Sin partidos cargados todavía: se piden a la Odds API (con su caché, como la pestaña ⚽ Apuestas).
+    await i.deferUpdate();
+    for (const deporte of Object.keys(DEPORTES)) {
+        await sincronizarPartidos(deporte).catch((e) => log.warn(`No se pudieron cargar los partidos de ${deporte}: ${e.message}`));
+    }
+    partidos = retos.partidosParaRetar();
+    return i.editReply(edicionV2(paneles.buildElegirPartido(partidos)));
+}
+
 async function botonPanel(client, i) {
     const id = i.customId;
-    if (id === "retos_caraacara") return i.reply({ ...paneles.elegirRivalCaraACara(), flags: MessageFlags.Ephemeral });
-    i = interaccionV2(i);
-    if (id === "retos_nuevo_partido") {
-        let partidos = retos.partidosParaRetar();
-        if (partidos.length) return i.update(paneles.buildElegirPartido(partidos));
-        // Sin partidos cargados todavía: se piden a la Odds API (con su caché, como la pestaña ⚽ Apuestas).
-        await i.deferUpdate();
-        for (const deporte of Object.keys(DEPORTES)) {
-            await sincronizarPartidos(deporte).catch((e) => log.warn(`No se pudieron cargar los partidos de ${deporte}: ${e.message}`));
-        }
-        partidos = retos.partidosParaRetar();
-        return i.editReply(paneles.buildElegirPartido(partidos));
-    }
-    if (id === "retos_nuevo_duelo") return i.update(paneles.buildElegirJuego());
+    if (id === "retos_caraacara") return i.reply(paneles.elegirRivalCaraACara());
+    if (id === "retos_nuevo_partido") return abrirNuevoPartido(i);
+    if (id === "retos_nuevo_duelo") return i.update(edicionV2(paneles.buildElegirJuego()));
     if (id === "retos_nuevo_porra") return i.showModal(paneles.modalPorra());
     // retos_lado_{eleccion}_{matchId}
     if (id.startsWith("retos_lado_")) {
@@ -130,10 +130,12 @@ async function botonPanel(client, i) {
         const p = retos.partidoDe(matchId);
         if (!p) return i.reply(privado("❌ No encuentro ese partido."));
         return i.update(
-            paneles.buildElegirRival(
-                `p_${eleccion}_${matchId}`,
-                `Vas con **${paneles.ladoTexto(p, eleccion)}** en **${p.home_team} vs ${p.away_team}**.\n` +
-                    `Quien elijas irá con lo contrario (**${paneles.contrarioTexto(p, eleccion)}**) y tendrá que aceptar.`,
+            edicionV2(
+                paneles.buildElegirRival(
+                    `p_${eleccion}_${matchId}`,
+                    `Vas con **${paneles.ladoTexto(p, eleccion)}** en **${p.home_team} vs ${p.away_team}**.\n` +
+                        `Quien elijas irá con lo contrario (**${paneles.contrarioTexto(p, eleccion)}**) y tendrá que aceptar.`,
+                ),
             ),
         );
     }
@@ -143,9 +145,11 @@ async function botonPanel(client, i) {
         const j = retos.JUEGOS[juego];
         if (!j) return i.reply(privado("❌ Ese juego no existe."));
         return i.update(
-            paneles.buildElegirRival(
-                `d_${juego}`,
-                `Duelo de ${j.emoji} **${j.nombre}**. Elige a quién retas, o lánzalo **abierto** para que lo acepte el primero que quiera.`,
+            edicionV2(
+                paneles.buildElegirRival(
+                    `d_${juego}`,
+                    `Duelo de ${j.emoji} **${j.nombre}**. Elige a quién retas, o lánzalo **abierto** para que lo acepte el primero que quiera.`,
+                ),
             ),
         );
     }
@@ -158,11 +162,16 @@ async function botonPanel(client, i) {
             paneles.modalCantidad(`retos_modal_${clave}_abierto`, "⚔️ ¿Cuánto os jugáis?", dinero.efectivo(i.user.id), { conSerie: true }),
         );
     }
-    if (id === "retos_bloqueos") return i.update(paneles.buildBloqueos(i.user.id));
+    if (id === "retos_bloqueos") return i.update(edicionV2(paneles.buildBloqueos(i.user.id)));
     if (id.startsWith("retos_desbloquear_")) {
         const quito = retos.desbloquear(i.user.id, id.replace("retos_desbloquear_", ""));
         return i.update(
-            paneles.buildBloqueos(i.user.id, quito ? "✅ Desbloqueado: ya puede retarte otra vez." : "Esa persona ya no estaba bloqueada."),
+            edicionV2(
+                paneles.buildBloqueos(
+                    i.user.id,
+                    quito ? "✅ Desbloqueado: ya puede retarte otra vez." : "Esa persona ya no estaba bloqueada.",
+                ),
+            ),
         );
     }
 }
@@ -170,7 +179,7 @@ async function botonPanel(client, i) {
 // Lo que se responde a una acción sobre el mensaje público: el mensaje repintado o el error en privado.
 async function responder(i, r) {
     if (!r.ok) return i.reply(privado(r.mensaje));
-    await i.update(paneles.mensajeReto(r.reto));
+    await i.update(edicionV2(paneles.mensajeReto(r.reto)));
     if (r.mensaje) await i.followUp(privado(r.mensaje));
 }
 
@@ -235,14 +244,14 @@ async function botonReto(client, i) {
     if (id.startsWith("retos_bj_ver_")) {
         const reto = retos.obtener(retoId);
         if (!reto || reto.tipo !== "duelo" || !retos.esParticipante(reto, userId)) return i.reply(privado("⛔ No juegas en este duelo."));
-        return i.reply({ ...paneles.vistaManoBlackjack(reto, userId), flags: MessageFlags.Ephemeral });
+        return i.reply(paneles.vistaManoBlackjack(reto, userId));
     }
     // Pedir, plantarse o doblar, desde tu mano (mensaje privado): se repinta tu mano y el mensaje del reto.
     const accionBj = ["pedir", "plantar", "doblar"].find((a) => id.startsWith(`retos_bj_${a}_`));
     if (accionBj) {
         const r = retos.jugarBlackjack(retoId, userId, accionBj === "plantar" ? "plantarse" : accionBj);
         if (!r.ok) return i.reply(privado(r.mensaje));
-        await i.update(paneles.vistaManoBlackjack(r.reto, userId));
+        await i.update(edicionV2(paneles.vistaManoBlackjack(r.reto, userId)));
         await actualizarMensajes(client, [retoId]);
         if (r.mensaje) await i.followUp(privado(r.mensaje));
         void avisarTurno(client, retoId, userId);
@@ -256,7 +265,7 @@ async function botonReto(client, i) {
         if (!esAdmin(i)) return i.reply(privado("⛔ Solo un admin puede decir qué opción ha ganado."));
         const reto = retos.obtener(retoId);
         if (!reto || !["abierta", "cerrada"].includes(reto.estado)) return i.reply(privado("Esta porra ya está resuelta."));
-        return i.reply({ ...paneles.elegirGanadoraPorra(reto), flags: MessageFlags.Ephemeral });
+        return i.reply(paneles.elegirGanadoraPorra(reto));
     }
     if (id.startsWith("retos_porra_anular_")) {
         const r = retos.anularPorra(retoId, userId, esAdmin(i));
@@ -286,9 +295,9 @@ module.exports = {
         // Un admin dice qué opción de la porra ha ganado (menú privado): se paga y se repinta la porra.
         if (id.startsWith("retos_porra_ganadora_")) {
             const r = retos.resolverPorra(retoDe(id), Number(i.values[0]), esAdmin(i));
-            if (!r.ok) return i.update({ content: r.mensaje, components: [] });
+            if (!r.ok) return i.update(edicionV2(paneles.avisoPrivado(r.mensaje, 0xe74c3c)));
             log.info(`${i.user.tag} resolvió la porra ${r.reto.id}: ${r.reto.resultado}`);
-            await i.update({ content: `✅ Porra resuelta: ${r.reto.resultado}.`, components: [] });
+            await i.update(edicionV2(paneles.avisoPrivado(`✅ Porra resuelta: ${r.reto.resultado}.`)));
             await actualizarMensajes(client, [r.reto.id]);
             void avisarGanadores(client, r.pagos);
             return;
@@ -299,13 +308,12 @@ module.exports = {
             const otro = i.users?.first?.() || { id: i.values[0] };
             if (otro.bot) return i.reply(privado("❌ Los bots no juegan retos."));
             if (otro.id === i.user.id) return i.reply(privado("❌ Elige a otra persona."));
-            return i.update({ content: "", ...paneles.vistaCaraACara(i.user.id, otro.id, retos.caraACara(i.user.id, otro.id)) });
+            return i.update(edicionV2(paneles.vistaCaraACara(i.user.id, otro.id, retos.caraACara(i.user.id, otro.id))));
         }
-        if (id === "retos_partido_select" || id.startsWith("retos_rival_")) i = interaccionV2(i);
         if (id === "retos_partido_select") {
             const p = retos.partidoDe(i.values[0]);
             if (!p) return i.reply(privado("❌ No encuentro ese partido."));
-            return i.update(paneles.buildElegirLado(p));
+            return i.update(edicionV2(paneles.buildElegirLado(p)));
         }
         // retos_rival_{clave}: con el rival elegido, el formulario de la cantidad.
         if (id.startsWith("retos_rival_")) {
@@ -339,7 +347,7 @@ module.exports = {
         if (id.startsWith("retos_modal_contra_")) {
             const r = retos.contraofertar(retoDe(id), i.user.id, leerCantidad(i));
             if (!r.ok) return i.reply(privado(r.mensaje));
-            return i.update(paneles.mensajeReto(r.reto));
+            return i.update(edicionV2(paneles.mensajeReto(r.reto)));
         }
         // retos_modal_p_{eleccion}_{matchId}_{rival} · retos_modal_d_{juego}_{rival} · retos_modal_d_{juego}_abierto
         const [tipo, ...partes] = id.replace("retos_modal_", "").split("_");

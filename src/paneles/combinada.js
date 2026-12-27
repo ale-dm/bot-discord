@@ -5,7 +5,7 @@ const combinadas = require("../systems/apuestas/combinadas");
 const sistemas = require("../systems/apuestas/sistemas");
 const mercados = require("../systems/apuestas/mercados");
 const { fmtNumero } = require("../core/formato");
-const { COLOR_COMBINADA, boton, contenedor, recortar, separador, texto, v2, fila } = require("./apuestasV2");
+const { COLOR_COMBINADA, boton, contenedor, recortar, separador, texto, v2, fila } = require("./v2Comun");
 
 function textoPata(p, i) {
     return (

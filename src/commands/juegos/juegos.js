@@ -17,7 +17,7 @@ const torneo = require("./torneo");
 const guildSettings = require("../../systems/guildSettings");
 const mantenimiento = require("../../systems/mantenimiento");
 const { efimero } = require("../../discord/respuestas");
-const { interaccionV2, FLAG_V2 } = require("../../paneles/v2");
+const { FLAG_V2, edicionV2 } = require("../../paneles/v2Comun");
 const { responderPortada } = require("../../juegos/casino/respuesta");
 const { asegurar } = require("../../systems/miembrosPresentes");
 
@@ -73,7 +73,6 @@ module.exports = {
         ),
 
     async run(client, interaction) {
-        interaction = interaccionV2(interaction);
         const userId = interaction.user.id;
         const seccion = SECCIONES[interaction.options.getString("seccion") || "juegos"] || "juegos";
         if (seccion === "apuestas") {
@@ -97,7 +96,6 @@ module.exports = {
 
     async handleButton(client, interaction) {
         const base = interaction;
-        interaction = interaccionV2(interaction);
         // Solo quien abrió el panel (por la metadata del mensaje).
         const ownerId = interaction.message.interaction?.user?.id || interaction.message.interactionMetadata?.user?.id;
         if (ownerId && ownerId !== interaction.user.id) {
@@ -106,23 +104,27 @@ module.exports = {
         }
         const id = interaction.customId;
         if (id === "juegos_casino") {
-            await responderPortada(interaction, "update", { userId: interaction.user.id, guildId: interaction.guildId });
+            await responderPortada(interaction, "update", {
+                userId: interaction.user.id,
+                guildId: interaction.guildId,
+                extra: { content: null, embeds: [], attachments: [] },
+            });
             return;
         }
         if (id === "juegos_salas") {
-            await interaction.update(casinoSalas.buildSalas(interaction.guildId));
+            await interaction.update(edicionV2(casinoSalas.buildSalas(interaction.guildId)));
             return;
         }
         if (id === "juegos_jugadas" || id === "juegos_lomio") {
-            await interaction.update(buildMisJugadas(interaction.user.id, "activas"));
+            await interaction.update(edicionV2(buildMisJugadas(interaction.user.id, "activas")));
             return;
         }
         if (id === "juegos_stats") {
-            await interaction.update(buildStatsJuegos(interaction.user.id, interaction.user.username));
+            await interaction.update(edicionV2(buildStatsJuegos(interaction.user.id, interaction.user.username)));
             return;
         }
         if (id === "juegos_retos") {
-            await interaction.update(buildRetos(interaction.user.id));
+            await interaction.update(edicionV2(buildRetos(interaction.user.id)));
             return;
         }
         // juegos_apuestas_{competición}: la lista de partidos de esa competición.
@@ -139,10 +141,9 @@ module.exports = {
 
     // Número exacto o calle de la ruleta (desplegables) → importe.
     async handleSelect(client, interaction) {
-        interaction = interaccionV2(interaction);
         const n = Number(interaction.values[0]);
         const tipo = interaction.customId === "casino_ruleta_calle_sel" ? "calle" : "numero";
-        await interaction.update(casino.buildPickMontoRuleta(interaction.user.id, tipo, n));
+        await interaction.update(edicionV2(casino.buildPickMontoRuleta(interaction.user.id, tipo, n)));
     },
 };
 
@@ -207,16 +208,20 @@ async function botonCasino(client, interaction) {
     const userId = interaction.user.id;
 
     if (id === "casino_home" || id === "casino_refresh") {
-        await responderPortada(interaction, "update", { userId, guildId: interaction.guildId });
+        await responderPortada(interaction, "update", {
+            userId,
+            guildId: interaction.guildId,
+            extra: { content: null, embeds: [], attachments: [] },
+        });
         return;
     }
     if (PANTALLAS_CASINO[id]) {
-        await interaction.update(await PANTALLAS_CASINO[id](interaction));
+        await interaction.update(edicionV2(await PANTALLAS_CASINO[id](interaction)));
         return;
     }
     const ruta = RUTAS_CASINO.find((r) => (r.id ? r.id === id : id.startsWith(r.prefijo)));
     if (ruta) {
-        await interaction.update(ruta.panel(interaction, ruta.prefijo ? id.slice(ruta.prefijo.length) : ""));
+        await interaction.update(edicionV2(ruta.panel(interaction, ruta.prefijo ? id.slice(ruta.prefijo.length) : "")));
         return;
     }
 
@@ -225,7 +230,7 @@ async function botonCasino(client, interaction) {
         const apuesta = parseInt(apuestaTxt);
         // En ppt, con el importe elegido falta la jugada.
         if (juego === "ppt" && !resto.length) {
-            await interaction.update(casino.buildPickJugadaPpt(userId, apuesta));
+            await interaction.update(edicionV2(casino.buildPickJugadaPpt(userId, apuesta)));
             return;
         }
         const def = JUEGOS[juego];
@@ -268,6 +273,7 @@ function makeFakeInteraction(interaction, optionsMap) {
     let replied = false;
     const opcion = (name) => (optionsMap[name] !== undefined ? optionsMap[name] : null);
     const esAviso = (p) => Boolean(p.flags) && !(p.flags & FLAG_V2) && !p.embeds?.length;
+    const editarV2 = (payload) => (payload && payload.flags & FLAG_V2 ? edicionV2(payload) : payload);
     return {
         ...interaction,
         options: { getInteger: opcion, getString: opcion, getBoolean: opcion },
@@ -278,13 +284,13 @@ function makeFakeInteraction(interaction, optionsMap) {
             }
             if (!replied) {
                 replied = true;
-                if (payload.flags & FLAG_V2) return interaction.update(payload);
+                if (payload.flags & FLAG_V2) return interaction.update(editarV2(payload));
                 const { flags: _flags, ...edicion } = payload;
                 return interaction.update(edicion);
             }
             return interaction.followUp({ ...payload, flags: MessageFlags.Ephemeral });
         },
-        editReply: async (payload) => interaction.editReply(payload),
+        editReply: async (payload) => interaction.editReply(editarV2(payload)),
         deferReply: async () => interaction.deferUpdate(),
         followUp: async (payload) => interaction.followUp(payload),
     };

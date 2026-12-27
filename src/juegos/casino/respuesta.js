@@ -1,13 +1,15 @@
 // Envío común de las mesas dibujadas de /casino: adjunta la imagen al panel y, si falla la subida, reintenta solo
 // con el texto. Al editar siempre manda un `attachments: []` nuevo para que no quede la imagen anterior.
-const { conImagen } = require("../../paneles/v2");
+const { FLAG_V2, aV2, conImagen, esV2 } = require("../../paneles/v2");
+const { edicionV2 } = require("../../paneles/v2Comun");
 const { createLogger } = require("../../core/logger");
 
 const logCasino = createLogger("Casino");
 const METODOS_EDICION = new Set(["update", "editReply"]);
 
 async function enviar(interaction, metodo, payload, { log, etiqueta = "la partida" } = {}) {
-    const cuerpo = METODOS_EDICION.has(metodo) ? { ...payload, attachments: [] } : payload;
+    const yaV2 = esV2(payload);
+    const cuerpo = METODOS_EDICION.has(metodo) ? edicionV2(yaV2 ? payload : aV2(payload)) : payload;
     try {
         return (await interaction[metodo](cuerpo)) ?? true;
     } catch (e) {
@@ -24,7 +26,9 @@ async function responderConImagen(
 ) {
     if (imagen) {
         try {
-            return (await interaction[metodo](conImagen(payload, imagen, { nombre }))) ?? true;
+            const conFoto = conImagen(payload, imagen, { nombre });
+            const cuerpo = METODOS_EDICION.has(metodo) ? edicionV2(conFoto) : conFoto;
+            return (await interaction[metodo](cuerpo)) ?? true;
         } catch (e) {
             log?.warn(`No se pudo enviar la imagen de ${etiqueta}: ${e.message}`);
         }
@@ -66,16 +70,20 @@ async function responderPortada(interaction, metodo, { userId, guildId = null, e
     } catch (e) {
         logCasino.warn(`No se pudo preparar la portada del casino: ${e.message}`);
     }
+    const preparar = (datos) => {
+        const salida = conExtra(datos, extra);
+        return METODOS_EDICION.has(metodo) && (Number(salida.flags) & FLAG_V2) === FLAG_V2 ? edicionV2(salida) : salida;
+    };
     if (payload) {
         try {
-            return (await interaction[metodo](conExtra(payload, extra))) ?? true;
+            return (await interaction[metodo](preparar(payload))) ?? true;
         } catch (e) {
             logCasino.warn(`No se pudo subir la cabecera de la portada: ${e.message}`);
         }
     }
     try {
         const sinImagen = await buildHome(userId, guildId, { cabecera: false });
-        return (await interaction[metodo](conExtra(sinImagen, extra))) ?? true;
+        return (await interaction[metodo](preparar(sinImagen))) ?? true;
     } catch (e) {
         logCasino.warn(`No se pudo enviar la portada del casino sin cabecera: ${e.message}`);
         return null;
