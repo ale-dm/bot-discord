@@ -2,7 +2,7 @@
 // los textos, embeds y botones, en ./blackjackVista; separar, en ./blackjackSplit, y lo común de la mesa, en ./blackjackMesa.
 const { EmbedBuilder, MessageFlags } = require("discord.js");
 const { interaccionV2 } = require("../../paneles/v2");
-const { registrarUsuario, descontarApuesta, obtenerSaldo } = require("../../systems/casinoTransactions");
+const { registrarUsuario, descontarApuesta } = require("../../systems/casinoTransactions");
 const activeGames = require("../../systems/activeGames");
 const { hayPartidaEnCurso } = require("./partidaEnCurso");
 const bj = require("../../systems/blackjack");
@@ -28,6 +28,7 @@ const {
     embedJugando,
     embedSeguro,
     filaSeguro,
+    lineaSaldo,
 } = require("./blackjackVista");
 const { partidasBJ, terminarPartida, cobrarExtra, responderNatural, encolar } = require("./blackjackMesa");
 const { botonSeparar, botonSplit } = require("./blackjackSplit");
@@ -56,7 +57,6 @@ function limpiarAbandonadas() {
 // --- Dinero ---
 const SUFIJO_TIPO = { gana: "victoria", empate: "empate", pierde: "derrota" };
 const TEXTO_HISTORIAL = { gana: "ganado", empate: "empatado", pierde: "perdido" };
-const lineaSaldo = (userId) => `\n\n💳 Saldo actual: **${obtenerSaldo(userId).toLocaleString("es")}** monedas`;
 
 // Plantarse o doblar: el crupier ya ha jugado; se liquida y se enseña el resultado.
 async function responderFinal(interaction, state, { userVal, botVal, resultado }, { accion, titulo }) {
@@ -161,7 +161,7 @@ async function botonSeguro(interaction, state, userId, acepta) {
     }
     await responderConMesa(interaction, "update", {
         payload: { embeds: [embedJugando(state, undefined, nota)], components: filasJuego(state) },
-        vista: dibujoMesa.vistaJugando(state, { centro }),
+        vista: dibujoMesa.vistaJugando(state, { centro, tonoCentro: centro ? "neutro" : undefined }),
     });
 }
 

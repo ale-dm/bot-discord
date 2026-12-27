@@ -197,6 +197,17 @@ function tituloResultadoSplit({ manosGanadas, manosEmpate }) {
     return "Split";
 }
 
+/** Lo que se escribe en el centro de la mesa al acabar un split, diga lo que diga el título. */
+function centroResultadoSplit({ manosGanadas, manosEmpate }) {
+    if (manosGanadas === 2) return "¡Doble Victoria!";
+    if (manosGanadas === 1 && manosEmpate === 1) return "Victoria y Empate";
+    if (manosEmpate === 2) return "Doble Empate";
+    const perdidas = 2 - manosGanadas - manosEmpate;
+    if (perdidas === 2) return "Doble Derrota";
+    if (manosGanadas === 1 && perdidas === 1) return "Una gana, una pierde";
+    return "Empate y derrota";
+}
+
 // Resumen de un split ya liquidado: las manos, el crupier, lo ganado y las estadísticas (`stats`, de la base de datos).
 function embedResumenSplit(state, stats, { botVal, resultadosTexto, totalGanancia, manosGanadas, manosEmpate }) {
     // Ganancia neta: lo cobrado menos las dos apuestas.
@@ -240,6 +251,7 @@ module.exports = {
     embedNatural,
     embedResumenSplit,
     tituloResultadoSplit,
+    centroResultadoSplit,
     lineaSaldo,
     lineaApuesta,
 };

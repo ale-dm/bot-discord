@@ -9,6 +9,7 @@ const dibujoMesa = require("../src/juegos/casino/blackjackDibujo");
 const { partidasBJ } = require("../src/juegos/casino/blackjackMesa");
 const { FLAG_V2 } = require("../src/paneles/v2");
 const { texto, children } = require("./helpers/v2");
+const { responderConMesa } = require("../src/juegos/casino/blackjackRespuesta");
 
 const realNuevaPartida = bj.nuevaPartida;
 let n = 0;
@@ -152,7 +153,7 @@ describe("la mesa dibujada en el mensaje", () => {
             for (const [x, y, escala] of transformaciones) {
                 expect(x).toBeGreaterThanOrEqual(0);
                 expect(x + 92 * escala).toBeLessThanOrEqual(700.01);
-                expect(y + 128 * escala).toBeLessThanOrEqual(580.01);
+                expect(y + 128 * escala).toBeLessThanOrEqual(dibujoMesa.ALTO_SPLIT + 0.01);
             }
         }
         // La carta oculta boca abajo y la mano activa marcada.
@@ -174,6 +175,61 @@ describe("la mesa dibujada en el mensaje", () => {
         expect(separada).toContain("MANO 1 · 11");
         expect(separada).toContain("MANO 2 · 8");
         expect(separada).toContain('fill="#e3bd68"');
+        // El centro fijo sigue tenue; los estados y resultados van grandes y a plena opacidad sobre pastilla.
+        expect(oculta).toContain('font-size="15"');
+        expect(oculta).toContain("EL BLACKJACK PAGA 3 A 2");
+        const ganada = dibujoMesa.dibujarMesa(
+            dibujoMesa.vistaFinal(normal, { userVal: 21, botVal: 26, resultado: "gana", accion: "plantarse" }),
+        );
+        expect(ganada).toContain('font-size="32"');
+        expect(ganada).toContain("¡GANASTE!");
+        expect(ganada).toContain('fill="#e3bd68"');
+        const perdida = dibujoMesa.dibujarMesa(dibujoMesa.vistaFinal(normal, { userVal: 17, botVal: 19, resultado: "pierde" }));
+        expect(perdida).toContain('fill="#c8232c"');
+        expect(perdida).toContain("PIERDES");
+        const largo = dibujoMesa.dibujarMesa(
+            dibujoMesa.vistaNatural({ ...normal, userHand: [c(10), c(7)], botHand: [c(11), c(10)] }, "derrota_blackjack"),
+        );
+        expect(largo).toContain("EL CRUPIER TIENE BLACKJACK");
+        const pildora = /<rect x="([\d.]+)" y="200" width="([\d.]+)" height="36"/.exec(largo);
+        expect(pildora).not.toBeNull();
+        expect(Number(pildora[1])).toBeGreaterThanOrEqual(0);
+        expect(Number(pildora[1]) + Number(pildora[2])).toBeLessThanOrEqual(700.01);
+    });
+
+    test("el split va apilado y centrado a todo el ancho, con la mano activa marcada", () => {
+        const normal = {
+            apuesta: 100,
+            guildId: null,
+            baraja: [],
+            rng: () => 0,
+            botHand: [c(10), c(7)],
+            split: true,
+            userHand: [c(8), c(8)],
+            hands: [
+                [c(8), c(3)],
+                [c(8), c(10)],
+            ],
+            handResults: [],
+            currentHand: 0,
+            splitApuesta: 100,
+        };
+        const svg = dibujoMesa.dibujarMesa(dibujoMesa.vistaJugando(normal));
+        expect(svg).toContain("MANO 1 · 11");
+        expect(svg).toContain("MANO 2 · 8");
+        const ys = [...svg.matchAll(/translate\((-?[\d.]+) (-?[\d.]+)\) scale\(([\d.]+)\)/g)].map((m) => ({
+            x: Number(m[1]),
+            y: Number(m[2]),
+            escala: Number(m[3]),
+        }));
+        const primeraFila = ys.filter((p) => p.y === 276);
+        const segundaFila = ys.filter((p) => p.y === 442);
+        expect(primeraFila).toHaveLength(2);
+        expect(segundaFila).toHaveLength(2);
+        for (const fila of [primeraFila, segundaFila]) {
+            const centro = fila.reduce((suma, p) => suma + p.x + (92 * p.escala) / 2, 0) / fila.length;
+            expect(centro).toBeCloseTo(350, 0);
+        }
     });
 });
 
@@ -207,9 +263,16 @@ describe("fallos del dibujo, de la subida y de Discord", () => {
         expect(llamadas).toHaveLength(2);
         expect(llamadas[0].files).toHaveLength(1);
         expect(llamadas[1].files).toBeUndefined();
+        expect(llamadas[1].attachments).toEqual([]);
         expect(texto(llamadas[1])).toMatch(/¡Ganaste!/);
         expect(saldo(u)).toBe(1100);
         expect(filasCasino(u)).toHaveLength(1);
+    });
+
+    test("el respaldo sin imagen al editar limpia los adjuntos anteriores", async () => {
+        const update = jest.fn(async () => {});
+        await responderConMesa({ update }, "update", { payload: { content: "Resultado sin imagen" }, vista: null });
+        expect(update).toHaveBeenCalledWith({ content: "Resultado sin imagen", attachments: [] });
     });
 
     test("si Discord no responde, no lanza y la partida termina cobrando o pagando una vez", async () => {
@@ -333,6 +396,26 @@ describe("pulsaciones seguidas, otra persona y partidas caducadas", () => {
         // A sigue jugando su partida con normalidad.
         const finA = await pulsar(a, "bj_stand");
         expect(texto(ultima(finA))).toMatch(/¡Ganaste!/);
+    });
+
+    test("el split que no encaja en los cuatro casos dice en la imagen qué ha pasado sin cambiar el título", async () => {
+        const u = jugador(1000);
+        conBaraja([8, 8, 10, 8, 10, 3]); // mano 1: 18 (empate) · mano 2: 11 (pierde) · crupier: 18
+        await empezar(u);
+        await pulsar(u, "bj_split");
+        await pulsar(u, "bj_stand_split");
+        let vista;
+        jest.spyOn(dibujoMesa, "renderizarMesa").mockImplementationOnce(async (v) => {
+            vista = v;
+            return Buffer.from([0x89, 0x50, 0x4e, 0x47]);
+        });
+        const fin = await pulsar(u, "bj_stand_split");
+        expect(texto(ultima(fin))).toMatch(/## 🃏 Blackjack - Split/);
+        expect(vista.centro).toBe("Empate y derrota");
+        expect(vista.tonoCentro).toBe("pierde");
+        const svg = dibujoMesa.dibujarMesa(vista);
+        expect(svg).toContain("EMPATE Y DERROTA");
+        expect(svg).toContain('font-size="32"');
     });
 
     test("una partida caducada se liquida al limpiar y la recuperada tras reinicio devuelve lo apostado", async () => {

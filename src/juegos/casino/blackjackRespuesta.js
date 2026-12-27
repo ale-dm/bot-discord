@@ -18,8 +18,10 @@ async function dibujar(vista) {
 }
 
 async function enviar(interaction, metodo, payload) {
+    // Al editar sin imagen hay que vaciar los adjuntos para que no quede pegada la mesa anterior.
+    const cuerpo = metodo === "update" ? { ...payload, attachments: [] } : payload;
     try {
-        return await interaction[metodo](payload);
+        return await interaction[metodo](cuerpo);
     } catch (e) {
         log.warn(`No se pudo responder al jugador de blackjack: ${e.message}`);
         return null;

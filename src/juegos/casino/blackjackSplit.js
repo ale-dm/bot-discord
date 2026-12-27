@@ -13,7 +13,7 @@ const {
     filaSplit,
     embedSiguienteMano,
     embedResumenSplit,
-    tituloResultadoSplit,
+    centroResultadoSplit,
     lineaApuesta,
 } = require("./blackjackVista");
 const dibujoMesa = require("./blackjackDibujo");
@@ -56,6 +56,8 @@ async function evaluarSplitFinal(interaction, state, userId) {
     if (!liquidado) return;
 
     const embed = embedResumenSplit(state, estadisticasBlackjack(userId), { botVal, ...liquidado });
+    const gananciaReal = liquidado.totalGanancia - state.apuesta * 2;
+    const tonoCentro = gananciaReal > 0 ? "gana" : gananciaReal < 0 ? "pierde" : "empate";
     // Se cierra antes de dibujar y responder: otra pulsación seguida ya no toca la partida.
     terminarPartida(userId);
     await responderConMesa(interaction, "update", {
@@ -63,7 +65,8 @@ async function evaluarSplitFinal(interaction, state, userId) {
         vista: dibujoMesa.vistaSplitFinal(state, {
             manos,
             botVal,
-            centro: tituloResultadoSplit(liquidado),
+            centro: centroResultadoSplit(liquidado),
+            tonoCentro,
         }),
     });
 }

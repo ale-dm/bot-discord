@@ -7,12 +7,12 @@ const { ANCHO_CARTA, ALTO_CARTA, dibujarCarta } = require("../../systems/casino/
 
 const ANCHO = 700;
 const ALTO_NORMAL = 420;
-const ALTO_SPLIT = 580;
+const ALTO_SPLIT = 590;
 const CENTRO_DEFECTO = "EL BLACKJACK PAGA 3 A 2";
 const BORDE = { margen: 10, radio: 14, color: COLORES.DORADO, grosor: 2, opacidad: 0.7 };
 const MARGEN_LADO = 40;
 const ANCHO_DISPONIBLE = ANCHO - MARGEN_LADO * 2;
-const ANCHO_MANO_SPLIT = 300;
+const ANCHO_MANO_SPLIT = ANCHO_DISPONIBLE;
 
 /** Cómo caben `n` cartas en `disponible` sin salirse: se escala todo (ancho, hueco y alto) por igual. */
 function medidasMano(n, disponible = ANCHO_DISPONIBLE) {
@@ -71,17 +71,56 @@ function dibujarCrupier(lienzo, dealer) {
     return yCartas + alto;
 }
 
+const TONOS_CENTRO = {
+    gana: { fondo: COLORES.DORADO, texto: COLORES.MESA_BORDE, borde: null },
+    pierde: { fondo: COLORES.ROJO, texto: COLORES.CARTA, borde: null },
+    empate: { fondo: COLORES.TEXTO, texto: COLORES.MESA_BORDE, borde: null },
+    neutro: { fondo: COLORES.MESA_BORDE, texto: COLORES.DORADO, borde: COLORES.DORADO },
+};
+
+const ARCO = `<path d="M60 182Q350 214 640 182" fill="none" stroke="${COLORES.DORADO}" stroke-width="2" opacity=".35"/>`;
+
 function dibujarCentro(lienzo, vista) {
+    const textoCentro = String(vista.centro || CENTRO_DEFECTO);
+    const destacado = Boolean(vista.tonoCentro) || textoCentro !== CENTRO_DEFECTO;
+    if (!destacado) {
+        lienzo.agregar(
+            ARCO,
+            texto({
+                x: ANCHO / 2,
+                y: 222,
+                texto: textoCentro.toUpperCase(),
+                tamano: 15,
+                color: COLORES.TEXTO,
+                espaciado: 3,
+                opacidad: 0.7,
+            }),
+        );
+        return;
+    }
+    const tono = TONOS_CENTRO[vista.tonoCentro] || TONOS_CENTRO.neutro;
+    const mayusculas = textoCentro.toUpperCase();
+    const tamano = 32;
+    const anchoPildora = Math.min(ANCHO_DISPONIBLE, mayusculas.length * tamano * 0.58 + 48);
     lienzo.agregar(
-        `<path d="M60 182Q350 214 640 182" fill="none" stroke="${COLORES.DORADO}" stroke-width="2" opacity=".35"/>`,
+        ARCO,
+        rect({
+            x: (ANCHO - anchoPildora) / 2,
+            y: 200,
+            ancho: anchoPildora,
+            alto: 36,
+            radio: 18,
+            fill: tono.fondo,
+            stroke: tono.borde,
+            grosor: 2,
+        }),
         texto({
             x: ANCHO / 2,
-            y: 222,
-            texto: String(vista.centro || CENTRO_DEFECTO).toUpperCase(),
-            tamano: 15,
-            color: vista.colorCentro || COLORES.TEXTO,
-            espaciado: 3,
-            opacidad: 0.7,
+            y: 228,
+            texto: mayusculas,
+            tamano,
+            color: tono.texto,
+            espaciado: 1,
         }),
     );
 }
@@ -106,17 +145,17 @@ function dibujarManoNormal(lienzo, mano) {
 }
 
 const POSICIONES_SPLIT = [
-    { x: 175, yEtiqueta: 252, yCartas: 262 },
-    { x: 525, yEtiqueta: 418, yCartas: 428 },
+    { yEtiqueta: 266, yCartas: 276 },
+    { yEtiqueta: 432, yCartas: 442 },
 ];
 
 function dibujarManosSplit(lienzo, manos) {
     manos.slice(0, 2).forEach((mano, i) => {
         const pos = POSICIONES_SPLIT[i];
         lienzo.agregar(
-            etiqueta(textoMano(mano, i, true), { x: pos.x, y: pos.yEtiqueta, activa: Boolean(mano.activa) }),
+            etiqueta(textoMano(mano, i, true), { x: ANCHO / 2, y: pos.yEtiqueta, activa: Boolean(mano.activa) }),
             filaCartas(mano.cartas || [], {
-                xCentro: pos.x,
+                xCentro: ANCHO / 2,
                 y: pos.yCartas,
                 disponible: ANCHO_MANO_SPLIT,
                 ocultarUltima: Boolean(mano.ocultarUltima),
@@ -150,26 +189,34 @@ function centroDePartida(resultado, accion) {
     return accion === "doblar" ? `DOBLADA · ${base}` : base;
 }
 
-function vistaJugando(state, { valor, ocultarCrupier = true, centro, pista = "" } = {}) {
-    if (state.split) return vistaSplitJugando(state, { centro, pista });
+function vistaJugando(state, { valor, ocultarCrupier = true, centro, pista = "", tonoCentro } = {}) {
+    if (state.split) return vistaSplitJugando(state, { centro, pista, tonoCentro });
     const puntos = valor ?? handValue(state.userHand);
     return {
         dealer: cartasCrupier(state.botHand, ocultarCrupier),
         manos: [{ titulo: "TÚ", cartas: state.userHand, puntos, activa: false, marca: pista }],
         centro: centro || CENTRO_DEFECTO,
+        tonoCentro,
     };
 }
 
 function vistaSeguro(state) {
     const coste = Math.floor(state.apuesta / 2);
-    return vistaJugando(state, { centro: `¿SEGURO? · ${coste} MONEDAS` });
+    return vistaJugando(state, { centro: `¿SEGURO? · ${coste} MONEDAS`, tonoCentro: "neutro" });
 }
 
-function vistaFinal(state, { userVal, botVal, resultado, accion, centro, pista = "" } = {}) {
+function tonoDeResultado(resultado) {
+    if (resultado === "gana") return "gana";
+    if (resultado === "empate") return "empate";
+    return "pierde";
+}
+
+function vistaFinal(state, { userVal, botVal, resultado, accion, centro, pista = "", tonoCentro } = {}) {
     return {
         dealer: cartasCrupier(state.botHand, false),
         manos: [{ titulo: "TÚ", cartas: state.userHand, puntos: userVal ?? handValue(state.userHand), activa: false, marca: pista }],
         centro: centro || centroDePartida(resultado, accion),
+        tonoCentro: tonoCentro ?? tonoDeResultado(resultado),
     };
 }
 
@@ -180,11 +227,8 @@ function vistaNatural(state, tipo) {
         derrota_blackjack: "EL CRUPIER TIENE BLACKJACK",
     };
     const marca = tipo === "derrota_blackjack" ? "" : "BLACKJACK";
-    return vistaFinal(state, {
-        resultado: tipo === "blackjack" ? "gana" : tipo === "empate_blackjack" ? "empate" : "pierde",
-        centro: centros[tipo],
-        pista: marca,
-    });
+    const resultado = tipo === "blackjack" ? "gana" : tipo === "empate_blackjack" ? "empate" : "pierde";
+    return vistaFinal(state, { resultado, centro: centros[tipo], pista: marca, tonoCentro: tonoDeResultado(resultado) });
 }
 
 function vistaPasada(state, valor) {
@@ -192,7 +236,7 @@ function vistaPasada(state, valor) {
 }
 
 function vistaRendirse(state) {
-    return vistaFinal(state, { resultado: "pierde", accion: "rendirse" });
+    return vistaFinal(state, { resultado: "pierde", accion: "rendirse", tonoCentro: "neutro" });
 }
 
 function resultadoMano(resultado) {
@@ -201,7 +245,7 @@ function resultadoMano(resultado) {
     return "PLANTADA";
 }
 
-function vistaSplitJugando(state, { centro, pista = "" } = {}) {
+function vistaSplitJugando(state, { centro, pista = "", tonoCentro } = {}) {
     const activa = state.currentHand ?? 0;
     const manos = state.hands.map((cartas, i) => {
         const resultado = state.handResults?.[i];
@@ -215,7 +259,7 @@ function vistaSplitJugando(state, { centro, pista = "" } = {}) {
             marca: i === activa ? pista : resultadoMano(resultado),
         };
     });
-    return { dealer: cartasCrupier(state.botHand, true), manos, centro: centro || CENTRO_DEFECTO };
+    return { dealer: cartasCrupier(state.botHand, true), manos, centro: centro || CENTRO_DEFECTO, tonoCentro };
 }
 
 function marcaManoFinal(mano) {
@@ -225,7 +269,7 @@ function marcaManoFinal(mano) {
     return "PIERDE";
 }
 
-function vistaSplitFinal(state, { manos, botVal, centro } = {}) {
+function vistaSplitFinal(state, { manos, botVal, centro, tonoCentro } = {}) {
     const entradas = manos.map((mano) => ({
         cartas: mano.cartas,
         puntos: mano.valor,
@@ -236,6 +280,7 @@ function vistaSplitFinal(state, { manos, botVal, centro } = {}) {
         dealer: cartasCrupier(state.botHand, false),
         manos: entradas,
         centro: centro || "SPLIT",
+        tonoCentro: tonoCentro || "neutro",
     };
 }
 
