@@ -12,7 +12,7 @@ const {
     handleStringSelect: handleLevelsStringSelect,
     handleChannelSelect: handleLevelsChannelSelect,
 } = require("../../adminPanel/levels");
-const { handleSettingsButton, handleSettingsModal } = require("../../adminPanel/settings");
+const { handleSettingsButton, handleSettingsModal, handleSettingsStringSelect } = require("../../adminPanel/settings");
 const { handleApuestasButton, handleApuestasChannelSelect, handleApuestasModal } = require("../../adminPanel/apuestas");
 const { handleCatalogoButton, handleCatalogoModal } = require("../../adminPanel/catalogo");
 const { handleSistemaButton, handleSistemaSelect, handleSistemaModal } = require("../../adminPanel/sistema");
@@ -82,6 +82,7 @@ module.exports = {
                 "paneladmin_levels_reward_search_pick_",
                 "paneladmin_levels_ventaja_sel",
                 "paneladmin_perfiles_",
+                "paneladmin_cfg_duende_dicc_",
                 "paneladmin_sis_",
                 "paneladmin_audit_filtro",
                 "paneladmin_plex_",
@@ -225,6 +226,7 @@ module.exports = {
 
     handleStringSelect: manejador("handleStringSelect", "Error al procesar selector.", [
         handleAuditSelect,
+        handleSettingsStringSelect,
         handlePerfilesStringSelect,
         handleSistemaSelect,
         handlePlexStringSelect,

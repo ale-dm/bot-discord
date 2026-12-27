@@ -6,6 +6,7 @@ const { efimero } = require("../../discord/respuestas");
 const vozAjustes = require("../../systems/duende/vozAjustes");
 const tts = require("../../systems/tts");
 const vozPrueba = require("../../systems/vozPrueba");
+const vozDiccionario = require("../../systems/vozDiccionario");
 const ttsService = require("../../services/tts");
 const { FLAG_V2, SIN_MENCIONES, boton, contenedor, fila, texto } = require("../../panelSonidos/v2");
 const { COLOR_AZUL, IDS, PANEL_ANTIGUO } = require("./constantes");
@@ -67,7 +68,8 @@ async function enviarModal(interaction, deps = {}) {
         let wav;
         try {
             const sintetizar = deps.sintetizar || ttsService.synthesizeSpeech;
-            wav = await sintetizar(frase, { voice: voz.voz, velocidad: voz.velocidad, tono: voz.tono, volumen: voz.volumen });
+            const hablado = (deps.diccionario || vozDiccionario).aplicar(interaction.guildId, frase, maximo);
+            wav = await sintetizar(hablado, { voice: voz.voz, velocidad: voz.velocidad, tono: voz.tono, volumen: voz.volumen });
         } catch (e) {
             log.warn(`No pude generar la prueba de voz en ${interaction.guildId}: ${e.message}`);
             if (typeof prueba.liberar === "function") prueba.liberar(userId);

@@ -2,6 +2,25 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-27 (🗣️ diccionario de pronunciación por servidor, #708)
+
+- **Diccionario por servidor**: nuevo panel en `/paneladmin` → ⚙️ Config Global → 🤖 Duende → **🗣️ Pronunciación** para
+  añadir, cambiar y quitar pares «se escribe → se pronuncia», con tope de 50 entradas (hasta 50 y 100 caracteres),
+  validación de vacíos, largos y duplicados sin distinguir mayúsculas ni espacios, y todo apuntado en 🧾 Auditoría
+  (`duende.diccionario.add/edit/remove`). Solo lo edita un admin del panel; sus pantallas y avisos no permiten menciones.
+  Tabla `voz_diccionario` (migración `118_voz_diccionario`).
+- **Solo cambia lo que se oye**: la sustitución es por palabra entera, sin distinguir mayúsculas, sin encadenar
+  reemplazos, sin interpretar lo escrito como expresión regular y sin tocar menciones u otros tokens de Discord; el
+  resultado nunca pasa del límite de caracteres del texto original. Se aplica en la cola de `/voz` y 🗣️ Decir
+  (`systems/tts.js`), en 🎧 Probar, en 💾 Guardar como sonido y en el Duende por voz; 📋 Cola, frases guardadas, avisos y
+  el resto de textos visibles siguen con el texto original. Sin entradas, la voz es idéntica a la de antes.
+- **📚 Documentación y pruebas manuales**: `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md`, `docs/DEPLOY.md`
+  (migración 118), `docs/planificacion/TAREAS.md` (T-105) y los mapas de `voz-sonidos` y `admin-panel`. Tests:
+  `tests/vozDiccionario.test.js` (migración, sustitución, tildes, especiales, no encadenar, menciones, tope de salida,
+  duplicados y límites, cola /voz y Decir, Probar, Guardar como sonido, panel admin con auditoría y sin admin) y
+  `tests/vozDiccionarioDuende.test.js` (Duende por voz con y sin entradas). Migración `118_voz_diccionario`.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde: 359 suites y 4461 tests.
+
 ## 2026-12-27 (⭐ frases guardadas y 💾 guardar una lectura como sonido en /voz, #705, #706)
 
 - **⭐ Frases en `/voz`**: nuevo botón en el panel que abre en privado tus frases guardadas, con **➕ Guardar frase**,

@@ -24,6 +24,7 @@
 - `systems/ocupacion.js`: `registrar`, `ocupado`, `esperaPendiente` (`REINTENTO_CORTO_MS` 10 s, `REINTENTO_LARGO_MS` 5 min).
 - `systems/sonidos.js`: `listar`, alta y borrado (tabla `sonidos`), `reproducirArchivo`, `motivoNoSePuede`. `systems/sonidos/`: `reproduccion.js` (una conexión y un reproductor por servidor; suma sonidos y lecturas de `/voz`, con `retener`, `quitar` y `parar`), `mezcla.js` y `fuente.js` (varios a la vez), `ajustes.js`, `silencio.js` (hora de Madrid), `eventos.js` y `entrada.js` (sonidos automáticos), `favoritos.js`, `propuestas.js`, `directo.js` e `importar.js` (YouTube y MyInstants), `decir.js` (TTS desde el panel), `sonando.js` (lo que suena y lo último, con evento `cambio`), `orden.js`, `usos.js`, `xp.js`.
 - `systems/tts.js`: cola de lecturas de `/voz` (#963, #964, #965), una por servidor, con id, autor, texto, estado y origen por lectura; suena por la mezcla de sonidos y sostiene la sesión entre frases. Al encolar una lectura de origen `tts` guarda la última en `systems/vozUltima.js` (#663, solo en memoria y con caducidad).
+- `systems/vozDiccionario.js`: diccionario de pronunciación por servidor (tabla `voz_diccionario`, migración 118, #708): pares «se escribe → se pronuncia», sustitución por palabra entera sin distinguir mayúsculas, sin encadenar ni tocar menciones, y tope de salida. Se aplica en `systems/tts.js` (lecturas de /voz y 🗣️ Decir), `paneles/voz/probar.js`, `paneles/voz/guardarSonido.js` y `services/duende/voz.js`. Se edita en `/paneladmin` → Config Global → 🤖 Duende → 🗣️ Pronunciación (`adminPanel/settings/duendeDiccionario.js`, prefijo `paneladmin_cfg_duende_dicc_`).
 - `systems/vozUltima.js`: la última lectura de `/voz` por servidor (`guardar`, `obtener`, `CADUCIDAD_MS`), para 🔁 Repetir (#663).
 - `systems/vozPrueba.js`: las pruebas de 🎧 Probar en memoria (`preparar`, `obtener`, `consumir`, `reservar`, `liberar`, `CADUCIDAD_MS`, `COOLDOWN_MS`, `MAX_PENDIENTES`), solo para su autor (#702).
 - `systems/vozFrases.js`: frases guardadas de ⭐ Frases (`listar`, `obtener`, `guardar`, `borrar`, tope 10), tabla `voz_frases` (migración 117, #705).
@@ -35,7 +36,7 @@
 
 ## Panel admin
 
-`src/adminPanel/sonidos.js` y `sonidosAjustes.js` (prefijo `paneladmin_sonidos_`): subir, borrar, categorías, volumen, roles, eventos y silencio.
+`src/adminPanel/sonidos.js` y `sonidosAjustes.js` (prefijo `paneladmin_sonidos_`): subir, borrar, categorías, volumen, roles, eventos y silencio. `src/adminPanel/settings/duendeDiccionario.js` (prefijo `paneladmin_cfg_duende_dicc_`): diccionario de pronunciación por servidor, en Config Global → 🤖 Duende.
 
 ## Imagen de Docker
 

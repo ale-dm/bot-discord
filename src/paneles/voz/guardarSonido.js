@@ -8,6 +8,7 @@ const ttsService = require("../../services/tts");
 const sonidos = require("../../systems/sonidos");
 const propuestas = require("../../systems/sonidos/propuestas");
 const vozSonido = require("../../systems/vozSonido");
+const vozDiccionario = require("../../systems/vozDiccionario");
 const { boton, fila } = require("../../panelSonidos/v2");
 const { IDS } = require("./constantes");
 
@@ -59,10 +60,11 @@ function abrirModal(interaction, token, deps = {}) {
 }
 
 /** Sintetiza la lectura en WAV; devuelve { ok, wav, motivo }. */
-async function sintetizarLectura(p, deps = {}) {
+async function sintetizarLectura(p, deps = {}, guildId = null) {
     try {
         const sintetizar = deps.sintetizar || ttsService.synthesizeSpeech;
-        const wav = await sintetizar(p.texto, {
+        const hablado = (deps.diccionario || vozDiccionario).aplicar(guildId, p.texto);
+        const wav = await sintetizar(hablado, {
             voice: p.voz?.voz,
             velocidad: p.voz?.velocidad,
             tono: p.voz?.tono,
@@ -97,7 +99,7 @@ async function enviarModal(interaction, token, deps = {}) {
     const snd = deps.sonidos || sonidos;
     const nombre = snd.validarNombre(interaction.fields?.getTextInputValue(NOMBRE_MODAL));
     if (!nombre.ok) return interaction.editReply(`❌ ${nombre.motivo}`);
-    const audio = await sintetizarLectura(p, deps);
+    const audio = await sintetizarLectura(p, deps, interaction.guildId);
     if (!audio.ok) return interaction.editReply(audio.motivo);
     const formato = snd.validarArchivo({ nombreArchivo: "lectura.wav", tamano: audio.wav?.length ?? 0 });
     if (!formato.ok) return interaction.editReply(`❌ ${formato.motivo}`);

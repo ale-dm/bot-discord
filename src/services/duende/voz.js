@@ -12,6 +12,7 @@ const { createLogger } = require("../../core/logger");
 const tts = require("../tts");
 const vozAjustes = require("../../systems/duende/vozAjustes");
 const presencia = require("../../systems/presencia");
+const vozDiccionario = require("../../systems/vozDiccionario");
 const { conErrorVigilado } = require("../../core/conexionVoz");
 
 const voiceLog = createLogger("Duende").child("Voz");
@@ -124,8 +125,9 @@ async function audioDeRespuesta(respuesta, guild, voz = vozAjustes.vozGlobal(gui
         log("Nada que decir en voz alta tras limpiar el texto.");
         return null;
     }
+    const hablado = vozDiccionario.aplicar(guild?.id, textoHablado, MAX_CARACTERES_VOZ);
     try {
-        const audioStream = await getTtsAudioStream(textoHablado, voz);
+        const audioStream = await getTtsAudioStream(hablado, voz);
         log("Audio TTS generado con voz:", typeof voz === "string" ? voz : vozAjustes.describir(voz));
         return audioStream;
     } catch (err) {

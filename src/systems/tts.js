@@ -15,6 +15,7 @@ const reproduccion = require("./sonidos/reproduccion");
 const { motivoNoSePuede } = require("./sonidos/reglas");
 const { silencioAhora, avisoSilencio } = require("./sonidos/silencio");
 const vozUltima = require("./vozUltima");
+const vozDiccionario = require("./vozDiccionario");
 
 const log = createLogger("TTS");
 const MAX_TEXTO = 500;
@@ -151,7 +152,8 @@ async function generarAudio(lectura) {
     let audio;
     try {
         const sintetizar = lectura.deps.sintetizar || ttsService.synthesizeSpeech;
-        audio = await sintetizar(lectura.texto, opcionesVoz(lectura.guildId, lectura));
+        const hablado = (lectura.deps.diccionario || vozDiccionario).aplicar(lectura.guildId, lectura.texto, lectura.limite);
+        audio = await sintetizar(hablado, opcionesVoz(lectura.guildId, lectura));
     } catch (e) {
         log.warn(`No se pudo generar la voz de una lectura en ${lectura.guildId}: ${e.message}`);
         if (!lectura.cancelada) avisar(lectura, MSG_FALLO_SINTESIS);

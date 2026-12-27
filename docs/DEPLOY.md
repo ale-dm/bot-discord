@@ -500,6 +500,11 @@ La tabla `voz_frases` con su índice se crea sola; guarda hasta 10 frases con no
 `/voz` → ⭐ Frases. **💾 Guardar como sonido** no añade tablas: usa las de sonidos y propuestas que ya existen. No hay
 comandos ni variables nuevas.
 
+### Diccionario de pronunciación (migración 118, 2026-12-27)
+
+La tabla `voz_diccionario` con sus índices se crea sola; guarda los pares «se escribe → se pronuncia» por servidor,
+editados en `/paneladmin` → Config Global → 🤖 Duende → 🗣️ Pronunciación. No hay comandos ni variables nuevas.
+
 ### Límite de memoria de 1 GB sin swap (2026-12-24)
 
 El servicio del bot en `deploy/portainer-stack.yml` lleva `mem_limit: 1g` y `memswap_limit: 1g` (lo mismo en

@@ -3,9 +3,11 @@
 const { buildConfigHome } = require("./settings/vistas");
 const { handleSettingsButton } = require("./settings/botones");
 const { handleSettingsModal } = require("./settings/modales");
+const { handleStringSelect: handleSettingsStringSelect } = require("./settings/duendeDiccionario");
 
 module.exports = {
     buildConfigHome,
     handleSettingsButton,
     handleSettingsModal,
+    handleSettingsStringSelect,
 };
