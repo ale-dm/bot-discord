@@ -87,7 +87,7 @@ describe("🔁 Repetir la última lectura de /voz (#663)", () => {
                 }),
             ),
         ).components[0].components.filter((c) => c.type === 1);
-        expect(filas[1].components.map((b) => b.custom_id)).toEqual(["voz_decir", "voz_repetir", "voz_cola", "voz_sonidos"]);
+        expect(filas[1].components.map((b) => b.custom_id)).toEqual(["voz_decir", "voz_probar", "voz_repetir", "voz_cola", "voz_sonidos"]);
         expect(filas.every((f) => f.components.length <= 5)).toBe(true);
     });
 

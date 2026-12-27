@@ -44,6 +44,11 @@ module.exports = {
             if (mas === 30 || mas === 120) return registrarUso(interaction, () => acciones.alargar(interaction, mas));
         }
         if (id === IDS.decir) return registrarUso(interaction, () => acciones.abrirDecir(interaction));
+        if (id === IDS.probar) return registrarUso(interaction, () => acciones.abrirProbar(interaction));
+        if (id.startsWith(IDS.probarSoltar)) {
+            const token = id.slice(IDS.probarSoltar.length);
+            return registrarUso(interaction, () => acciones.confirmarPrueba(interaction, token));
+        }
         if (id === IDS.repetir) return registrarUso(interaction, () => acciones.repetirLectura(interaction));
         if (id === IDS.cola) return registrarUso(interaction, () => acciones.abrirCola(interaction));
         if (id === IDS.sonidos) return registrarUso(interaction, () => acciones.abrirSonidos(interaction));
@@ -65,6 +70,7 @@ module.exports = {
     async handleModal(client, interaction) {
         const id = String(interaction.customId ?? "");
         if (id === IDS.modalDecir) return registrarUso(interaction, () => acciones.enviarDecir(interaction));
+        if (id === IDS.modalProbar) return registrarUso(interaction, () => acciones.enviarProbar(interaction));
         if (id === IDS.modalElegir) return registrarUso(interaction, () => acciones.enviarElegir(interaction));
         if (id === IDS.modalMiVoz) return registrarUso(interaction, () => acciones.enviarMiVoz(interaction));
         if (id === IDS.modalGuardia) return registrarUso(interaction, () => acciones.enviarGuardia(interaction));

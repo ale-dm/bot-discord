@@ -97,6 +97,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-99](#t-99-probar-en-discord-la-velocidad-en-cada-lectura-de-voz-699) | Probar en Discord la velocidad en cada lectura de `/voz` (#699) | 🟡 Media |
 | [T-100](#t-100-probar-en-discord-mi-voz-favorita-698) | Probar en Discord ⚙️ Mi voz y la voz favorita (#698) | 🟡 Media |
 | [T-101](#t-101-probar-en-discord-repetir-una-lectura-de-voz-663) | Probar en Discord 🔁 Repetir una lectura de `/voz` (#663) | 🟡 Media |
+| [T-102](#t-102-probar-en-discord--probar-una-frase-en-privado-702) | Probar en Discord 🎧 Probar una frase en privado (#702) | 🟡 Media |
 
 ---
 
@@ -1626,3 +1627,11 @@ actualizar el `.env` de Portainer.
 - [ ] Pulsar **🔁 Repetir** dos veces seguidas mientras está sonando o en la cola no la encola dos veces (el segundo aviso en privado dice que ya está). Otra persona en el mismo canal del bot puede repetirla, pero sin estar en el canal del bot o sin estar en ningún canal avisa en privado sin encolar.
 - [ ] Sin ninguna lectura de `/voz` (por ejemplo, tras reiniciar el contenedor) o pasados 10 minutos, avisa en privado sin encolar. Con los sonidos apagados o en horario de silencio, con el bot de guardia en otro canal o con una 💬 Conversación en directo, avisa en privado como una lectura nueva sin cortar nada.
 - [ ] Con `voz` deshabilitado o restringido en `/paneladmin`, el botón lo respeta y cada pulsación suma en el uso de `/voz`.
+
+## T-102 Probar en Discord 🎧 Probar una frase en privado (#702)
+
+- [ ] En un canal de voz, `/voz` → **🎧 Probar** abre el mismo formulario que ✍️ Decir (texto, voz guardada marcada y velocidad). Al enviarlo llega en privado un mensaje en Components V2 con el audio adjunto y **▶ Soltar en el canal**; no suena en ningún canal ni aparece en **📋 Cola** ni en **🔁 Repetir** hasta pulsar ese botón.
+- [ ] Pulsar **▶ Soltar en el canal** encola la frase con la voz y velocidad elegidas y suena como una lectura de quien confirma; el mensaje privado se actualiza con el aviso y desaparece el botón. Pulsar dos veces seguidas o intentar confirmarla otra persona no la lee dos veces; pasados 10 minutos o tras reiniciar el contenedor avisa de que ya no está disponible.
+- [ ] Si el aviso se rechaza al confirmar (sin estar en un canal de voz, en silencio o con horario de silencio, con el bot de guardia en otro canal o con una 💬 Conversación en directo), llega el motivo en privado y, al corregirlo, el mismo botón se puede volver a pulsar y la suelta.
+- [ ] Si falla la generación del audio (por ejemplo, con Edge y Gemini caídos), avisa en privado sin encolar y deja volver a intentarlo. Dos envíos seguidos de la misma persona no generan a la vez y el enfriamiento de 5 s avisa en privado; otra persona no se ve afectada. No quedan ficheros temporales de audio.
+- [ ] Con `voz` deshabilitado o restringido en `/paneladmin`, el botón, el formulario y **▶ Soltar** lo respetan; cada acción suma en el uso de `/voz`.

@@ -3,8 +3,9 @@ const publicarSonidos = require("../../panelSonidos/publicar");
 const guildSettings = require("../../systems/guildSettings");
 const conectarVoz = require("../../systems/conectarVoz");
 const { efimero } = require("../../discord/respuestas");
-const { modalDecir, decir } = require("./formularios");
+const { modalDecir, modalProbar, decir } = require("./formularios");
 const { repetir } = require("./repetir");
+const probarVoz = require("./probar");
 const { pantallaCola, saltar } = require("./cola");
 const conexion = require("./conexion");
 const guardiaVoz = require("./guardia");
@@ -13,6 +14,7 @@ const conversacionVoz = require("./conversacion");
 const miVoz = require("./miVoz");
 
 const abrirDecir = (interaction, deps = {}) => interaction.showModal(modalDecir(interaction.guildId, interaction.user?.id, deps));
+const abrirProbar = (interaction, deps = {}) => interaction.showModal(modalProbar(interaction.guildId, interaction.user?.id, deps));
 const abrirCola = (interaction, deps = {}) => interaction.reply(pantallaCola(interaction.guildId, deps));
 
 function abrirSonidos(interaction, deps = {}) {
@@ -28,15 +30,20 @@ function abrirElegir(interaction, deps = {}) {
 }
 
 const enviarDecir = (interaction, deps = {}) => decir(interaction, deps);
+const enviarProbar = (interaction, deps = {}) => probarVoz.enviarModal(interaction, deps);
+const confirmarPrueba = (interaction, token, deps = {}) => probarVoz.confirmar(interaction, token, deps);
 const repetirLectura = (interaction, deps = {}) => repetir(interaction, deps);
 const saltarLectura = (interaction, id, deps = {}) => saltar(interaction, id, deps);
 
 module.exports = {
     abrirDecir,
+    abrirProbar,
     abrirCola,
     abrirSonidos,
     abrirElegir,
     enviarDecir,
+    enviarProbar,
+    confirmarPrueba,
     repetirLectura,
     saltarLectura,
     entrar: conexion.entrar,

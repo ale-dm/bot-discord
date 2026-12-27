@@ -44,6 +44,7 @@ function pantallaPanel(guildId, deps = {}) {
                 ),
                 fila(
                     boton(IDS.decir, "✍️ Decir", ButtonStyle.Primary),
+                    boton(IDS.probar, "🎧 Probar"),
                     boton(IDS.repetir, "🔁 Repetir"),
                     boton(IDS.cola, "📋 Cola"),
                     boton(IDS.sonidos, "🎵 Sonidos"),
