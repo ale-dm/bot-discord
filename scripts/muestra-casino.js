@@ -238,6 +238,16 @@ async function escenaBotonPoker() {
     return i.payloads.at(-1);
 }
 
+async function escenaBotonPokerVer() {
+    const g = "g-poker-ver-muestra";
+    usuario("u-poker-ver", "Ana", 5000);
+    const m = mesas.abrir({ guildId: g, channelId: "poker", userId: "u-poker-ver", compra: 2000 }).mesa;
+    mesas.guardarMensaje(m.id, "msg-mesa-muestra");
+    const i = interaccion("u-poker-ver", { guildId: g, channelId: "otro", customId: "juegos_sala_poker" });
+    await juegos.handleButton(null, i);
+    return i.payloads.at(-1);
+}
+
 async function escenaBotonCarreras() {
     const g = "g-carreras-muestra";
     usuario("u-carreras", "Ana", 1000);
@@ -403,8 +413,8 @@ const sinMarkdown = (t) =>
         .replace(/<t:(\d+)(?::[a-zA-Z])?>/g, (_, s) => fecha(Number(s)))
         .replace(/<@!?(\d+)>/g, "@$1")
         .replace(/<#(\d+)>/g, "#canal")
-        .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, "")
-        .replace(/\uFE0F|\u200D|\u20E3/gu, "")
+        // Deja solo ASCII y Latin-1 (tildes, ñ, ¿, ×, ·) y signos tipográficos: sin emojis ni símbolos que resvg no pinta.
+        .replace(/[^\x20-\x7E\xA0-\xFF\u2013\u2014\u2018\u2019\u201C\u201D\u2026]/g, "")
         .replace(/[ \t]{2,}/g, " ")
         .trim();
 
@@ -552,6 +562,11 @@ async function main() {
         { slug: "modal-fichas-poker", nombre: "🃏 Póker · formulario de fichas", payload: modalAbrirMesa() },
         { slug: "boton-bingo", nombre: "🎱 Salas → Bingo · sala pública en el canal", payload: await escenaBotonBingo() },
         { slug: "boton-poker", nombre: "🃏 Salas → Póker · mesa pública en el canal", payload: await escenaBotonPoker() },
+        {
+            slug: "boton-poker-ver",
+            nombre: "🃏 Salas → Póker · Ver mesa (aviso privado con enlace)",
+            payload: await escenaBotonPokerVer(),
+        },
         { slug: "boton-carreras", nombre: "🏇 Salas → Carreras · carrera en privado", payload: await escenaBotonCarreras() },
         { slug: "boton-torneo", nombre: "🏆 Salas → Torneo · torneo en privado", payload: await escenaBotonTorneo() },
         { slug: "lomio-vacio", nombre: "📋 Lo mío · sin jugadas", payload: buildMisJugadas("u-lomio-vacio", "activas") },

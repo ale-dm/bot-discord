@@ -80,7 +80,7 @@ test("🃏 Salas sale en V2 con las cuatro salas vacías, sus botones a la derec
         "**🏆 Torneo**\nNingún torneo en marcha",
     ]);
     expect(secciones(payload).map((s) => [s.boton.custom_id, s.boton.label])).toEqual([
-        ["juegos_sala_bingo", "Entrar"],
+        ["juegos_sala_bingo", "Abrir sala"],
         ["juegos_sala_poker", "Abrir mesa"],
         ["juegos_sala_carreras", "Apostar"],
         ["juegos_sala_torneo", "Ver"],
@@ -116,11 +116,13 @@ test("🃏 Salas enseña el estado real de cada sala abierta", () => {
     torneos.inscribir(torneo.id, t2);
     torneos.avanzar(torneo.id, torneo.empieza);
 
-    const textos = secciones(buildSalas(g)).map((s) => s.texto);
+    const datos = secciones(buildSalas(g));
+    const textos = datos.map((s) => s.texto);
     expect(textos[0]).toBe("**🎱 Bingo**\nSala abierta · 3/6 · bote 600");
     expect(textos[1]).toBe("**🃏 Póker**\nMesa abierta · 2/6");
     expect(textos[2]).toMatch(/^\*\*🏇 Carreras\*\*\nLa próxima sale en \d+ min$/);
     expect(textos[3]).toBe("**🏆 Torneo**\nRuleta · en curso");
+    expect(datos.map((s) => s.boton.label)).toEqual(["Entrar", "Ver mesa", "Apostar", "Ver"]);
 });
 
 test("la pestaña 🃏 Salas edita un mensaje antiguo en V2", async () => {
@@ -201,6 +203,23 @@ test("Póker desde Salas pide las fichas (2.000 por defecto) y publica la mesa e
     expect(mesas.activa(g).id).toBe(abierta.id);
     expect(dinero.efectivo(u)).toBe(2000);
     expect(mesas.asientos(abierta.id)).toHaveLength(1);
+});
+
+test("con una mesa de póker abierta, Ver mesa responde en privado con el enlace sin abrir el formulario", async () => {
+    const g = nuevoGuild();
+    const u = nuevoUsuario("pk-ver", 5000);
+    const mesa = mesas.abrir({ guildId: g, channelId: "c-mesa", userId: u, compra: 2000 }).mesa;
+    mesas.guardarMensaje(mesa.id, "msg-mesa-ver");
+    expect(secciones(buildSalas(g))[1].boton.label).toBe("Ver mesa");
+
+    const i = interaccion({ customId: "juegos_sala_poker", guildId: g, channelId: "c-otro", userId: u });
+    await juegos.handleButton(null, i);
+    expect(i.showModal).not.toHaveBeenCalled();
+    const aviso = i.reply.mock.calls[0][0];
+    expect(aviso.flags & MessageFlags.Ephemeral).toBe(MessageFlags.Ephemeral);
+    expect(aviso.content).toContain("<#c-mesa>");
+    expect(aviso.content).toContain(`https://discord.com/channels/${g}/c-mesa/msg-mesa-ver`);
+    expect(dinero.efectivo(u)).toBe(3000);
 });
 
 test("Póker desde Salas usa 2.000 si el campo de fichas llega vacío", async () => {

@@ -96,6 +96,33 @@ describe("listCommandAcl", () => {
     });
 });
 
+test("el etiquetado de las salas conserva su nombre sin comandos borrados en todos los bloqueos", () => {
+    const salas = [
+        ["bingo", "El bingo"],
+        ["poker", "El póker"],
+        ["carreras", "Las carreras"],
+        ["torneo", "El torneo"],
+    ];
+    for (const [clave, etiqueta] of salas) {
+        const g = nuevoServidor();
+        acl.setCommandAcl(g, clave, { enabled: false });
+        const apagado = acl.isCommandAllowed(interaccion({ guildId: g, roles: [] }), clave);
+        expect(apagado.ok).toBe(false);
+        expect(apagado.message).toContain(etiqueta);
+        expect(apagado.message).not.toMatch(new RegExp(`/${clave}`));
+
+        acl.setCommandAcl(g, clave, { enabled: true, allowedChannels: ["c-ok"] });
+        expect(acl.isCommandAllowed(interaccion({ guildId: g, canal: "c-otro", roles: [] }), clave).message).toMatch(
+            new RegExp(`^⛔ ${etiqueta} no está permitido en este canal\\.$`),
+        );
+
+        acl.setCommandAcl(g, clave, { allowedChannels: [], allowedRoles: ["r-ok"] });
+        expect(acl.isCommandAllowed(interaccion({ guildId: g, roles: [] }), clave).message).toMatch(
+            new RegExp(`^⛔ ${etiqueta} requiere uno de los roles permitidos\\.$`),
+        );
+    }
+});
+
 describe("isCommandAllowed: quién puede usar un comando", () => {
     test("sin servidor, sin comando o sin interacción, no se bloquea", () => {
         expect(acl.isCommandAllowed(null, "ayuda")).toEqual({ ok: true });

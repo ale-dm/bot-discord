@@ -75,9 +75,11 @@ function buildSalas(guildId) {
     const contenedor = new ContainerBuilder().setAccentColor(COLOR);
     contenedor.addTextDisplayComponents(new TextDisplayBuilder().setContent("## 🃏 Salas"));
     contenedor.addSeparatorComponents(separador());
+    const hayBingo = Boolean(bingo.activa(guildId));
+    const hayMesa = Boolean(mesas.activa(guildId));
     const salas = [
-        seccion("🎱", "Bingo", estadoBingo(guildId), botonSala("bingo", "Entrar")),
-        seccion("🃏", "Póker", estadoPoker(guildId), botonSala("poker", "Abrir mesa")),
+        seccion("🎱", "Bingo", estadoBingo(guildId), botonSala("bingo", hayBingo ? "Entrar" : "Abrir sala")),
+        seccion("🃏", "Póker", estadoPoker(guildId), botonSala("poker", hayMesa ? "Ver mesa" : "Abrir mesa")),
         seccion("🏇", "Carreras", estadoCarreras(guildId), botonSala("carreras", "Apostar")),
         seccion("🏆", "Torneo", estadoTorneo(guildId), botonSala("torneo", "Ver")),
     ];

@@ -815,9 +815,11 @@ antiguos en embed siguen funcionando y convierten el mensaje al pulsarlos (issue
 
 La pestaña **🃏 Salas** (issue #1016) enseña una sección por sala con su estado real y su botón a la derecha:
 
-- **🎱 Bingo** (`Entrar`) abre una sala pública en el canal donde estás, o enseña la que ya hay si hay una abierta.
-- **🃏 Póker** (`Abrir mesa`) pide las fichas en un formulario (de 1.000 a 10.000; **2.000 si no se toca**) y abre la
-  mesa pública en el canal.
+- **🎱 Bingo** (`Abrir sala`, o `Entrar` si ya hay una) abre una sala pública en el canal donde estás, o enseña la que
+  ya hay.
+- **🃏 Póker** (`Abrir mesa`; con una mesa abierta pasa a **Ver mesa**, que responde en privado con el enlace al mensaje
+  sin abrir el formulario) pide las fichas en un formulario (de 1.000 a 10.000; **2.000 si no se toca**) y abre la mesa
+  pública en el canal.
 - **🏇 Carreras** (`Apostar`) enseña en privado la carrera abierta, para apostar a un caballo, y las últimas.
 - **🏆 Torneo** (`Ver`) enseña en privado el torneo en marcha, con su botón de inscribirse.
 

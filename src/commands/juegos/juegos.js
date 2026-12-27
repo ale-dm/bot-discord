@@ -6,6 +6,7 @@ const { SlashCommandBuilder, MessageFlags } = require("discord.js");
 const casino = require("../../paneles/casino");
 const casinoSalas = require("../../paneles/casinoSalas");
 const { modalAbrirMesa } = require("../../paneles/poker");
+const mesas = require("../../systems/poker/mesas");
 const { buildMisJugadas } = require("../../paneles/misJugadas");
 const { buildStatsJuegos } = require("../../paneles/juegos");
 const { buildRetos } = require("../../paneles/retos");
@@ -22,10 +23,19 @@ const { asegurar } = require("../../systems/miembrosPresentes");
 // Cómo se abre cada sala desde 🃏 Salas y el texto que sale si su regla ACL la bloquea (sin nombrar un comando que ya no existe).
 const SALAS = {
     bingo: { etiqueta: "El bingo", abrir: (client, base) => bingo.run(client, base) },
-    poker: { etiqueta: "El póker", abrir: (_client, _base, interaction) => interaction.showModal(modalAbrirMesa()) },
+    poker: { etiqueta: "El póker", abrir: (_client, base, interaction) => abrirPoker(base, interaction) },
     carreras: { etiqueta: "Las carreras", abrir: (client, base) => carreras.run(client, base) },
     torneo: { etiqueta: "El torneo", abrir: (client, base) => torneo.run(client, base) },
 };
+
+/** Con una mesa ya abierta, «Ver mesa» responde en privado con su enlace; si no, abre el formulario de fichas. */
+function abrirPoker(base, interaction) {
+    const mesa = mesas.activa(base.guildId);
+    if (!mesa) return interaction.showModal(modalAbrirMesa());
+    const donde = `<#${mesa.channelId}>`;
+    const enlace = mesa.messageId ? `: https://discord.com/channels/${mesa.guildId}/${mesa.channelId}/${mesa.messageId}` : ".";
+    return base.reply(efimero(`🃏 La mesa de póker está abierta en ${donde}${enlace}`));
+}
 
 // Opciones antiguas de `seccion` que siguen llevando a su pestaña (o a Stats de Lo mío).
 const SECCIONES = {

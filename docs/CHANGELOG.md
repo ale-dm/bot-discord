@@ -15,14 +15,16 @@ Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanza
   lógica y sus botones. Las pestañas quedan: 🎰 Juegos · 🃏 Salas · ⚽ Apuestas · ⚔️ Retos · 📋 Lo mío. Tercer y último
   paso del paquete 1 de la épica #1004.
 - **🃏 Salas** (nuevo `src/paneles/casinoSalas.js`, en Components V2 y siguiendo `texto-salas.png`): una sección por sala
-  con su estado real y su botón (Bingo/Entrar, Póker/Abrir mesa, Carreras/Apostar, Torneo/Ver), separadas por líneas y
-  las pestañas debajo. Bingo abre la sala pública en el canal o enseña la que ya hay; Póker abre un formulario de fichas
-  (1.000 a 10.000; 2.000 por defecto) y publica la mesa en el canal; Carreras y Torneo enseñan en privado la carrera y el
-  torneo actuales con sus botones. Los mensajes de las salas conservan su embed y los botones de salas ya abiertas usan
-  la regla de su sala.
+  con su estado real y su botón (Bingo: «Abrir sala» o «Entrar»; Póker: «Abrir mesa» o «Ver mesa»; Carreras: «Apostar»;
+  Torneo: «Ver»), separadas por líneas y las pestañas debajo. Bingo abre la sala pública en el canal o enseña la que ya
+  hay; Póker abre un formulario de fichas (1.000 a 10.000; 2.000 por defecto) y publica la mesa en el canal, y con una
+  mesa abierta «Ver mesa» responde en privado con el enlace al mensaje sin abrir el formulario; Carreras y Torneo
+  enseñan en privado la carrera y el torneo actuales con sus botones. Los mensajes de las salas conservan su embed y los
+  botones de salas ya abiertas usan la regla de su sala.
 - **Permisos por sala**: `bingo`, `poker`, `carreras` y `torneo` conservan su clave de ACL; abrir desde `/casino` exige
   cumplir la de `casino` y la de la sala (canal, rol y apagado) y el panel 🔐 ACL admite escribirla aunque ya no sea
-  comando. Los bloqueos de sala ya no nombran comandos borrados.
+  comando. Los bloqueos de sala (también en sus botones públicos) usan la etiqueta de la sala («El bingo…») y ya no
+  nombran comandos borrados.
 - **Bingo y póker publican en el canal aunque el panel venga de `/perfil` privado** (con `publico`/`RESPUESTA_PUBLICA`);
   si Discord falla al publicar, se cancela la sala o se cierra la mesa y se devuelve el dinero. Pulsar dos veces no abre
   dos salas ni cobra dos veces, y otra persona no puede usar el panel.
@@ -36,7 +38,7 @@ Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanza
   `docs/SIGUIENTES_PASOS.md`. Tests nuevos en `tests/casinoSalas.test.js` (Salas en V2, estados, aperturas, privacidad,
   ACL, fallos, doble clic y Lo mío con póker) y ajustes en `parte3MisJugadas`, `parte4Juegos`, `parte8Admin`,
   `parte9Ayuda`, `soloComandos` y `cancelarApuesta`. Sin migraciones.
-  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (4636 tests).
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (4638 tests).
 
 ## 2026-12-27 (🎰 `/casino` en Components V2, #1005)
 

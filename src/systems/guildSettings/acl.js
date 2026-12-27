@@ -4,6 +4,9 @@ const db = require("../../core/db");
 const { createLogger } = require("../../core/logger");
 
 const log = createLogger("Ajustes");
+// Las salas ya no son comandos, pero sus botones siguen usando su clave ACL: si el aviso sale sin etiqueta
+// (p. ej. al pulsar un botón público), que no nombre un comando que ya no existe.
+const ETIQUETAS_SALA = { bingo: "El bingo", poker: "El póker", carreras: "Las carreras", torneo: "El torneo" };
 function parseCsvIds(raw) {
     if (!raw) return [];
     return String(raw)
@@ -75,12 +78,13 @@ function listCommandAcl(guildId) {
 function isCommandAllowed(interaction, commandName, etiqueta = null) {
     if (!interaction?.guildId || !commandName) return { ok: true };
     const acl = getCommandAcl(interaction.guildId, commandName);
+    const nombreSala = etiqueta || ETIQUETAS_SALA[commandName];
     if (!acl.enabled) {
-        const sujeto = etiqueta || `El comando /${commandName}`;
+        const sujeto = nombreSala || `El comando /${commandName}`;
         return { ok: false, message: `⛔ ${sujeto} está deshabilitado en este servidor.` };
     }
 
-    const nombre = etiqueta || `/${commandName}`;
+    const nombre = nombreSala || `/${commandName}`;
     if (acl.allowedChannels.length > 0 && !acl.allowedChannels.includes(interaction.channelId)) {
         return { ok: false, message: `⛔ ${nombre} no está permitido en este canal.` };
     }
