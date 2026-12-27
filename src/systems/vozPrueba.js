@@ -11,6 +11,7 @@ const cooldowns = new Map(); // userId -> momento de la última prueba generada
 let contador = 0;
 
 const copiarVoz = (voz) => (voz && typeof voz === "object" ? { ...voz } : voz);
+const copiarSonido = (sonido) => (sonido?.id ? { id: sonido.id, nombre: String(sonido.nombre ?? "") } : null);
 
 /** Olvida las pruebas caducadas. */
 function limpiar(ahora) {
@@ -20,7 +21,7 @@ function limpiar(ahora) {
 }
 
 /** Guarda una prueba en espera y devuelve el token para el customId; si hay muchas, quita la más antigua. */
-function preparar(guildId, userId, { texto, voz, efecto } = {}, ahora = Date.now()) {
+function preparar(guildId, userId, { texto, voz, efecto, sonido } = {}, ahora = Date.now()) {
     limpiar(ahora);
     while (pendientes.size >= MAX_PENDIENTES) pendientes.delete(pendientes.keys().next().value);
     const token = `${ahora.toString(36)}-${++contador}`;
@@ -30,6 +31,7 @@ function preparar(guildId, userId, { texto, voz, efecto } = {}, ahora = Date.now
         texto: String(texto ?? ""),
         voz: copiarVoz(voz),
         efecto: vozEfectos.normalizar(efecto),
+        sonido: copiarSonido(sonido),
         creada: ahora,
     });
     return token;
@@ -40,7 +42,12 @@ function obtener(token, { guildId, userId, ahora = Date.now() } = {}) {
     limpiar(ahora);
     const p = pendientes.get(String(token));
     if (!p || p.guildId !== String(guildId) || p.userId !== String(userId)) return null;
-    return { texto: p.texto, voz: copiarVoz(p.voz), ...(p.efecto && { efecto: p.efecto }) };
+    return {
+        texto: p.texto,
+        voz: copiarVoz(p.voz),
+        ...(p.efecto && { efecto: p.efecto }),
+        ...(p.sonido && { sonido: { ...p.sonido } }),
+    };
 }
 
 /** La prueba ya se ha soltado (o se descarta): no se puede volver a usar. */

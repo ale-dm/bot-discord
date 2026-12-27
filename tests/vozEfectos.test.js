@@ -215,7 +215,7 @@ describe("efectos y filtros compartidos (#710)", () => {
 describe("✍️ Decir y 🎧 Probar con efecto (#710)", () => {
     test("el formulario de Decir y Probar trae un solo campo de efecto con «Sin efecto» marcado", () => {
         const modal = formularios.modalDecir(G, "u1").toJSON();
-        expect(modal.components).toHaveLength(4);
+        expect(modal.components).toHaveLength(5);
         const efecto = modal.components.flatMap((c) => (c.component?.custom_id === "efecto" ? [c.component] : []))[0];
         expect(efecto).toMatchObject({ required: false });
         expect(efecto.options.map((o) => o.value)).toEqual(["sin-efecto", "robot", "eco", "ardilla", "grave"]);

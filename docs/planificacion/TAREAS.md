@@ -101,6 +101,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-103](#t-103-probar-en-discord--frases-guardadas-en-voz-705) | Probar en Discord ⭐ Frases guardadas en `/voz` (#705) | 🟡 Media |
 | [T-104](#t-104-probar-en-discord--guardar-una-lectura-de-voz-como-sonido-706) | Probar en Discord 💾 Guardar una lectura de `/voz` como sonido (#706) | 🟡 Media |
 | [T-106](#t-106-probar-en-discord-los-efectos-en-las-lecturas-de-voz-710) | Probar en Discord 🎚️ Efectos en las lecturas de `/voz` (#710) | 🟡 Media |
+| [T-107](#t-107-probar-en-discord-el-sonido-delante-de-la-frase-en-voz-711) | Probar en Discord el sonido delante de la frase en `/voz` (#711) | 🟡 Media |
 
 ---
 
@@ -1665,4 +1666,13 @@ actualizar el `.env` de Portainer.
 - [ ] En **🎧 Probar**, el audio privado ya suena con el efecto elegido y, al pulsar **▶ Soltar en el canal**, la lectura suena con ese mismo efecto y **📋 Cola** no enseña nada raro. **🔁 Repetir** vuelve a sonar con el efecto de la última lectura; la misma frase y voz con otro efecto sí se puede volver a encolar. **💾 Guardar como sonido** guarda el audio ya con el efecto y al reproducirlo desde `/sonidos` se oye igual.
 - [ ] **⭐ Frases** y el **🗣️ Decir** de `/sonidos` siguen sonando sin efecto aunque antes se haya usado uno en `/voz`; el efecto de `/voz` no gasta ni cambia el **🎚️ Efecto** de ⚙️ Opciones de `/sonidos`.
 - [ ] Si falla ffmpeg al aplicar el efecto (por ejemplo con un audio corrupto o sin el binario), la lectura avisa en privado a quien la pidió y la cola sigue; en **🎧 Probar** deja reintentar en el momento, y en **💾 Guardar como sonido** no guarda ni propone y el mismo botón se puede volver a intentar. No quedan ficheros temporales ni se modifica el archivo original.
-- [ ] Un valor manipulado en el formulario (un efecto inventado o «sin-efecto» con basura) se ignora y suena sin efecto. El modal de ✍️ Decir y Probar tiene los cuatro campos (texto, voz, velocidad y efecto) y el de efecto ocupa un solo componente.
+- [ ] Un valor manipulado en el formulario (un efecto inventado o «sin-efecto» con basura) se ignora y suena sin efecto. El modal de ✍️ Decir y Probar tiene los cinco campos (texto, voz, velocidad, efecto y sonido; el de efecto ocupa un solo componente).
+
+## T-107 Probar en Discord el sonido delante de la frase en `/voz` (#711)
+
+- [ ] Con un sonido del panel (por ejemplo «Golpe») y un canal de voz, `/voz` → **✍️ Decir** enseña el quinto campo **Sonido antes** (opcional). Vacío: suena exactamente como antes y el aviso no nombra sonido. Con «golpe», «GOLPE» o sin tildes, el sonido suena justo antes de la frase, el aviso dice «sonido **Golpe** delante» y en `/sonidos` ese sonido **no** sube sus reproducciones ni en Más usados ni da XP.
+- [ ] Un nombre que no existe o ambiguo (dos sonidos que solo difieren en tildes o mayúsculas), o un sonido con roles que quien pide no tiene, avisa en privado y no lee ni encola nada. Con el rol adecuado sí lo lee.
+- [ ] El sonido y la frase suenan seguidos: con otra lectura en la cola no se cuela entre el sonido y la frase; ⏭️ Saltar durante el sonido corta los dos y no se oye la frase; ⏹️ Parar de `/sonidos` durante el sonido o la frase no corta ninguno de los dos. Con el efecto 🤖 Robot, la voz lleva el efecto y el sonido delantero no.
+- [ ] Si el sonido se borra o se le quita el rol a quien lo pidió entre que se encola y le toca sonar, la frase se lee sola. Si el fichero del sonido falla al reproducir, la frase se lee igual y solo queda en el registro. Dos lecturas seguidas con sonido suenan cada una con el suyo.
+- [ ] **🎧 Probar** con sonido dice en la vista privada qué sonido irá delante y al pulsar **▶ Soltar en el canal** viaja con la lectura. **🔁 Repetir** repite el sonido de la última lectura. **💾 Guardar como sonido** guarda solo la voz (con su efecto), sin el sonido delantero. **⭐ Frases** y el **🗣️ Decir** de `/sonidos` siguen sin sonido.
+- [ ] Con `voz` deshabilitado o restringido en `/paneladmin`, el formulario y el sonido delantero lo respetan; cada acción suma en el uso de `/voz`. El modal de ✍️ Decir y Probar tiene cinco campos y no más.

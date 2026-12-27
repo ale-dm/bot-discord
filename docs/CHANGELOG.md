@@ -2,6 +2,27 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-27 (🔊 sonido del panel delante de la frase en `/voz`, #711)
+
+- **Sonido antes de la frase**: el formulario de ✍️ Decir y 🎧 Probar añade un quinto campo opcional, **Sonido antes**,
+  donde se escribe el nombre de un sonido del panel (sin distinguir mayúsculas ni tildes). Si no existe, es ambiguo o
+  quien lo pide no tiene los roles del sonido, avisa en privado y no lee nada. El silencio y los roles se comprueban al
+  pedirlo y otra vez antes de sonar; si entretanto se borra o deja de estar permitido, o si el fichero falla, la frase
+  se lee sola.
+- **En la misma mezcla y sin contar uso**: el sonido suena seguido de la frase dentro de la cola de lecturas, sin que
+  otra lectura se cuele en medio; ⏭️ Saltar corta los dos y ⏹️ Parar de `/sonidos` no corta ninguno. No suma en «Más
+  usados», no da XP ni cuenta como dos usos, y el efecto de la lectura se aplica solo a la voz, no al sonido.
+- **Viaja con la lectura**: se conserva en 🎧 Probar (la vista privada dice qué sonido irá delante; no se mezcla en el
+  audio de la prueba) y 🔁 Repetir (también distingue la misma frase con otro sonido). 💾 Guardar como sonido guarda
+  solo la voz, y ⭐ Frases y el 🗣️ Decir de `/sonidos` van sin sonido. `systems/ttsRevision.js` separa las revisiones
+  de canal/silencio de la cola y `systems/vozSonidoDelante.js` resuelve y suena el sonido delantero.
+- **📚 Documentación y pruebas manuales**: `/ayuda`, `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md` (la épica
+  #966 y `/voz` quedan completos en `developer`, pendientes de publicar y probar en Discord), `docs/planificacion/TAREAS.md`
+  (T-107) y el mapa de `voz-sonidos`. Tests nuevos: `tests/vozSonidoDelante.test.js` (modal y nombre con mayúsculas y
+  tildes, inexistente/ambiguo/sin rol, Probar, sonido y frase seguidos sin uso ni XP y con el efecto solo en la voz,
+  saltar durante el sonido, fichero que falla, sonido borrado o sin rol antes de sonar, dos lecturas seguidas, Probar,
+  Repetir y Guardar). Migraciones: ninguna. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde: 361 suites y 4487 tests.
+
 ## 2026-12-27 (🎚️ efectos en las lecturas de `/voz`, #710)
 
 - **Efecto por lectura en ✍️ Decir y 🎧 Probar**: el formulario añade un desplegable **Efecto** con **Sin efecto** por
