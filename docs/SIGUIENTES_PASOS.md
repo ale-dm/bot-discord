@@ -33,7 +33,9 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   `DUENDE_LIVE_MODEL` no está desactivado; modo, «solo con», tertulia y **📞 Colgar**), y `/escuchar` y `/conversación`
   ya no existen; con #699 ✍️ Decir elige la velocidad de cada lectura dentro de los límites de Edge y el respaldo Gemini
   no la aplica; con #698 ⚙️ Mi voz guarda tu voz favorita y ✍️ Decir la usa si no eliges otra, con lo que la fase 1 de
-  la épica #966 queda completa.
+  la épica #966 queda completa. La fase 2 empieza con #663: **🔁 Repetir** vuelve a encolar la última lectura de `/voz`
+  del servidor (mismo texto, voz y velocidad) durante 10 minutos desde `src/systems/vozUltima.js`, en memoria, a nombre
+  de quien pulsa y sin duplicarla si ya está en la cola o sonando.
 - `/perfil` ha recibido un bloque de mejoras desde la v2.0.0: tu puesto al final de los rankings (#693), horas en voz
   del mes y su ranking (#686, #695), resumen mensual de actividad por DM (#697, con los arreglos #907 y #909), navegar
   y buscar logros (#665, #688), rareza de cada logro (#689), estimación de días para subir de nivel (#687), comparar dos

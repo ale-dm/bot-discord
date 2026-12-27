@@ -4,6 +4,7 @@ const guildSettings = require("../../systems/guildSettings");
 const conectarVoz = require("../../systems/conectarVoz");
 const { efimero } = require("../../discord/respuestas");
 const { modalDecir, decir } = require("./formularios");
+const { repetir } = require("./repetir");
 const { pantallaCola, saltar } = require("./cola");
 const conexion = require("./conexion");
 const guardiaVoz = require("./guardia");
@@ -27,6 +28,7 @@ function abrirElegir(interaction, deps = {}) {
 }
 
 const enviarDecir = (interaction, deps = {}) => decir(interaction, deps);
+const repetirLectura = (interaction, deps = {}) => repetir(interaction, deps);
 const saltarLectura = (interaction, id, deps = {}) => saltar(interaction, id, deps);
 
 module.exports = {
@@ -35,6 +37,7 @@ module.exports = {
     abrirSonidos,
     abrirElegir,
     enviarDecir,
+    repetirLectura,
     saltarLectura,
     entrar: conexion.entrar,
     enviarElegir: conexion.enviarElegir,

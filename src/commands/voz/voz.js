@@ -44,6 +44,7 @@ module.exports = {
             if (mas === 30 || mas === 120) return registrarUso(interaction, () => acciones.alargar(interaction, mas));
         }
         if (id === IDS.decir) return registrarUso(interaction, () => acciones.abrirDecir(interaction));
+        if (id === IDS.repetir) return registrarUso(interaction, () => acciones.repetirLectura(interaction));
         if (id === IDS.cola) return registrarUso(interaction, () => acciones.abrirCola(interaction));
         if (id === IDS.sonidos) return registrarUso(interaction, () => acciones.abrirSonidos(interaction));
         if (id === IDS.miVoz) return registrarUso(interaction, () => acciones.abrirMiVoz(interaction));

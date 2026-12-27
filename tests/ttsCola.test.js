@@ -8,6 +8,7 @@ const sonidos = require("../src/systems/sonidos");
 const ocupacion = require("../src/systems/ocupacion");
 const conectarVoz = require("../src/systems/conectarVoz");
 const guildSettings = require("../src/systems/guildSettings");
+const vozUltima = require("../src/systems/vozUltima");
 const { BYTES_TRAMA, TRAMAS_DE_CORTESIA } = require("../src/systems/sonidos/mezcla");
 
 const esperar = async (veces = 4) => {
@@ -324,6 +325,21 @@ describe("cola de lecturas", () => {
         expect(r).toMatchObject({ ok: false });
         expect(ent.deps.sintetizar).not.toHaveBeenCalled();
         expect(ent.deps.unirse).not.toHaveBeenCalled();
+    });
+
+    test("la última lectura de /voz se guarda para repetir y la de 🗣️ Decir no la sustituye", async () => {
+        const G = nuevoG();
+        const ent = crearEntorno(G);
+        const cv = canalVoz(G);
+        const voz = { voz: "es-ES-ElviraNeural", velocidad: 30, tono: -5, volumen: 10 };
+        expect(vozUltima.obtener(G)).toBeNull();
+        tts.encolar(G, datos(cv, { texto: "Desde sonidos", voz, origen: "decir" }), ent.deps);
+        expect(vozUltima.obtener(G)).toBeNull();
+        tts.encolar(G, datos(cv, { texto: "Hola /voz", voz, origen: "tts" }), ent.deps);
+        expect(vozUltima.obtener(G)).toEqual({ texto: "Hola /voz", voz });
+        tts.encolar(G, datos(cv, { texto: "Otra de sonidos", voz: { ...voz, voz: "es-MX-JorgeNeural" }, origen: "decir" }), ent.deps);
+        expect(vozUltima.obtener(G)).toEqual({ texto: "Hola /voz", voz });
+        await hasta(() => ent.fuentes.length === 1 && ent.mezclas.length === 1);
     });
 });
 

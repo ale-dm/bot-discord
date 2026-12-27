@@ -67,6 +67,7 @@ describe("panel público de /voz (#965)", () => {
             expect.objectContaining({ custom_id: "voz_mas_120", label: "+2 h" }),
             expect.objectContaining({ custom_id: "voz_salir", label: "🔌 Salir", style: 4 }),
             expect.objectContaining({ custom_id: "voz_decir", label: "✍️ Decir", style: 1 }),
+            expect.objectContaining({ custom_id: "voz_repetir", label: "🔁 Repetir" }),
             expect.objectContaining({ custom_id: "voz_cola", label: "📋 Cola" }),
             expect.objectContaining({ custom_id: "voz_sonidos", label: "🎵 Sonidos" }),
             expect.objectContaining({ custom_id: "voz_escuchar", label: "👂 Escuchar", style: 1 }),
@@ -76,7 +77,7 @@ describe("panel público de /voz (#965)", () => {
             expect.objectContaining({ custom_id: "voz_mi_voz", label: "⚙️ Mi voz" }),
         ]);
         const cuenta = contarLimites(p);
-        expect(cuenta.componentes).toBe(21);
+        expect(cuenta.componentes).toBe(22);
         expect(cuenta.caracteres).toBeLessThanOrEqual(4000);
     });
 
@@ -85,7 +86,7 @@ describe("panel público de /voz (#965)", () => {
         const ids = botones(p).map((b) => b.custom_id);
         expect(ids).toContain("voz_escuchar");
         expect(ids).not.toContain("voz_conversacion");
-        expect(contarLimites(p).componentes).toBe(20);
+        expect(contarLimites(p).componentes).toBe(21);
     });
 
     test("con la conversación activa el botón permite colgarla", () => {
