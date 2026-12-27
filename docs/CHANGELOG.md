@@ -2,6 +2,21 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-27 (📝 siguientes pasos al día y decisiones en las issues)
+
+- **`SIGUIENTES_PASOS.md` al día**: estado real a 2026-12-27: última release v2.2.0 (2026-12-25) y producción sin
+  actualizar desde el 2026-12-18 (falta «Pull and redeploy» en Portainer, relacionado con #881); próxima release v3.0.0
+  aún sin sacar; siguiente paquete #713, #715 y #714; migraciones hasta la 118 y siguiente libre la 119; `/voz` completo
+  en `developer` pendiente de publicar y de las pruebas manuales T-93 a T-107; 39 issues abiertas y mapa de ficheros al día.
+- **Decisiones del 2026-12-27 anotadas en las issues**: conversación gratis por turnos en `/voz` (Vosk + OpenCode + Edge
+  TTS, dentro de 💬 Conversación y fusionando 👂 Escuchar, sin tope diario, corte por inactividad y a los 30 min, sin
+  recargar Gemini; #713, #664, #714, #715), permisos de `/voz` para abrirla (#719 cerrada como no planificada), color de
+  `/perfil` por nivel sin tienda (#692), distintivo en todos los rankings incluidos semanales y Plex (#803), TikTok
+  además de YouTube (#751), bajar la voz del Duende con los sonidos (#726) y primero #655 con #646 abierta en P3; las
+  dependencias de las issues de `/conversación` apuntan a #713.
+- Solo documentación e issues: sin cambios de código ni migración. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2`
+  en verde: 4.487 tests.
+
 ## 2026-12-27 (🔊 sonido del panel delante de la frase en `/voz`, #711)
 
 - **Sonido antes de la frase**: el formulario de ✍️ Decir y 🎧 Probar añade un quinto campo opcional, **Sonido antes**,

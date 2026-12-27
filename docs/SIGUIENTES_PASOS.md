@@ -55,7 +55,8 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   `/sonidos` no lo corta) y si se borra, se quita el rol o falla el fichero antes de sonar, la frase se lee sola.
   Viaja con la lectura en 🎧 Probar (la vista privada dice qué sonido irá delante) y 🔁 Repetir; 💾 Guardar como
   sonido guarda solo la voz y ⭐ Frases y el 🗣️ Decir de `/sonidos` van sin sonido. **Con esto `/voz` está completo
-  en `developer`: queda publicarlo (release) y hacer las pruebas manuales en Discord (T-93 a T-107).**
+  en `developer`: queda publicarlo en la próxima release (v3.0.0) y hacer las pruebas manuales en Discord (T-93 a
+  T-107).**
 - `/perfil` ha recibido un bloque de mejoras desde la v2.0.0: tu puesto al final de los rankings (#693), horas en voz
   del mes y su ranking (#686, #695), resumen mensual de actividad por DM (#697, con los arreglos #907 y #909), navegar
   y buscar logros (#665, #688), rareza de cada logro (#689), estimación de días para subir de nivel (#687), comparar dos
@@ -63,23 +64,35 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
   bot por nivel (`src/systems/ventajas.js`). Los roles de administración ya solo dan acceso a canales.
 - **Releases por versión**: desde #835 cada PR `developer → main` es una release con versión `vX.Y.Z` en `package.json`,
-  tag y GitHub Release automáticos al mergear. La última publicada es **v2.1.1** (2026-12-23: solo agentes y documentación); la v2.1.0 es del 2026-12-16.
+  tag y GitHub Release automáticos al mergear. La última publicada es **v2.2.0** (2026-12-25: opciones de sonidos,
+  control del Duende y devoluciones al dinero negro; #933, #852-#854, #668-#674); la v2.1.1 es del 2026-12-23 y la v2.1.0
+  del 2026-12-16. En `developer` hay desde entonces #959-#983, sobre todo `/voz`; la próxima release será **v3.0.0**
+  (por los cambios incompatibles de `/voz`), **aún sin sacar** porque el usuario quiere meter antes más issues.
   Producción corre `main` y se despliega con «Pull and redeploy» en Portainer (o construyendo la imagen y recreando el
-  contenedor con el fichero del stack).
+  contenedor con el fichero del stack). **Producción lleva en marcha desde el 2026-12-18 y todavía no tiene la
+  v2.2.0**: falta «Pull and redeploy» en Portainer (relacionado con #881).
 - Migraciones: la última en `main` es `114_devoluciones_negro` y en `developer` la `118_voz_diccionario` (la v2.1.0 trajo la
-  `110_xp_voz_diaria`, la `111_resumen_mensual` y la `112_perfil_vitrina`); la siguiente libre es la `119`; se mira
-  siempre en `src/core/migrations`.
+  `110_xp_voz_diaria`, la `111_resumen_mensual` y la `112_perfil_vitrina`; la v2.2.0 trajo la `113_sonido_salida` y la
+  `114_devoluciones_negro`; desde ella, en `developer` han entrado la `115_panel_voz`, la `116_voz_favorita`, la
+  `117_voz_frases` y la `118_voz_diccionario`); la siguiente libre es la `119`; se mira siempre en
+  `src/core/migrations`.
 - **Agentes**: Claude orquesta desde T3 Code y DeepSeek (`programador`) hace las tareas; se empieza con `/tarea <issue>`. Ver [AGENTS.md](../AGENTS.md).
 - `npm run check` (ESLint con límites de tamaño, Prettier y Jest): 4.487 tests. Con la máquina cargada fallan a veces
   los de rendimiento y los que lanzan otro proceso (`plex:check`); pasan al repetirlos.
 
 ## 2. Lo primero, en este orden
 
-1. **Pruebas en Discord**: repasar las tareas manuales de [TAREAS](planificacion/TAREAS.md), en especial el panel de
-   sonidos V2 (T-57 a T-61) y las mejoras de `/perfil` (T-62 a T-72), además de las pruebas pendientes de los cambios
-   que entren en la release.
-2. **#881**: investigar las pausas de hasta 13 s del event loop y las interacciones perdidas.
-3. **Limpieza del panel antiguo**: eliminar la tabla `sonido_paneles` con una migración nueva (la 105 no se borra: ya está
+1. **Desplegar y probar en Discord**: producción no tiene la v2.2.0; falta «Pull and redeploy» en Portainer (relacionado
+   con #881). Después, repasar las tareas manuales pendientes de [TAREAS](planificacion/TAREAS.md), en especial `/voz`
+   (T-93 a T-107), el panel de sonidos V2 (T-57 a T-61) y las mejoras de `/perfil` (T-62 a T-72), además de las pruebas
+   pendientes de los cambios que entren en la release.
+2. **Siguiente paquete: #713, #715 y #714** (conversación gratis en `/voz`): #713 mete la conversación gratis por turnos
+   (Vosk + OpenCode + Edge TTS) dentro del botón **💬 Conversación** y funde **👂 Escuchar** con ella en un solo botón;
+   #715 permite colgarla desde el panel (quien la abrió o un admin) y #714 avisa al canal de que está escuchando. No se
+   recarga Gemini; la conversación de pago no vuelve. Sin tope diario: corta tras un rato sin hablar (5 min) y a los
+   30 minutos. Valen los permisos por rol y canal de todo `/voz` (#719 cerrada como no planificada).
+3. **#881**: investigar las pausas de hasta 13 s del event loop y las interacciones perdidas.
+4. **Limpieza del panel antiguo**: eliminar la tabla `sonido_paneles` con una migración nueva (la 105 no se borra: ya está
    aplicada) y quitar el retiro temporal `src/app/panelesSonidosAntiguos.js` (deuda DT-29 en
    [DEUDA_TECNICA](planificacion/DEUDA_TECNICA.md)).
 
@@ -91,15 +104,34 @@ La migración completa a OpenCode **queda descartada** (2026-12-12). El plan, lo
 - En producción el chat y los embeddings van por **OpenCode** (`OPENCODE_CHAT=1`, `OPENCODE_EMBEDDINGS=1`), igual que
   las tareas de fondo (`OPENCODE_FONDO=1`); Gemini queda de respaldo. La voz usa Edge TTS.
 - **Gemini está sin saldo** (error 402): `/imagen` y el respaldo no funcionan hasta recargar en AI Studio.
-- La conversación en directo está apagada (`DUENDE_LIVE_MODEL=desactivado`): su botón no sale en `/voz` y un botón de un panel viejo no la arranca.
+- La conversación en directo de pago está apagada (`DUENDE_LIVE_MODEL=desactivado`): su botón no sale en `/voz` y un
+  botón de un panel viejo no la arranca. Decidido el 2026-12-27: no se recarga Gemini para esto; la conversación vuelve
+  solo en la versión gratis de #713 (Vosk + OpenCode + Edge TTS, por turnos), dentro de **💬 Conversación** y con
+  **👂 Escuchar** fusionado en ese mismo botón. Sin tope diario: corta tras un rato sin hablar (5 min) y a los 30 min.
+  Valen los permisos por rol y canal de todo `/voz`; no habrá ajuste propio (#719 cerrada como no planificada).
 
-## 4. Decisiones pendientes
+## 4. Decisiones pendientes y tomadas
+
+### Pendientes
 
 Ninguna de estas se ha implementado; cada una necesita una respuesta antes de tocar código.
 
 - **Roles de Discord en el pase de batalla.** El diseño los proponía (moderación, emojis…) y no se han concedido, porque
   los permisos del servidor los decide el servidor. Si se quieren, se harían uno a uno y con confirmación explícita.
 - **Recompensa del pase**: ahora son monedas (80…2.500, más un bonus de 2.000 al final). Se podría cambiar a TTCL.
+
+### Tomadas el 2026-12-27
+
+- **Conversación en `/voz`** (#713, #664, #714, #715): vuelve solo la versión gratis por turnos (Vosk + OpenCode + Edge
+  TTS), dentro de **💬 Conversación**; **👂 Escuchar** se funde con ella en un solo botón. Sin tope diario; corta tras
+  un rato sin hablar (5 min) y a los 30 minutos. No se recarga Gemini ni vuelve la de pago. Quién puede abrirla: valen
+  los permisos por rol y canal de todo `/voz`; #719 cerrada como no planificada. Siguiente paquete: #713, #715 y #714.
+- **Color de `/perfil`** (#692): se desbloquea solo por nivel, uno nuevo cada 10 niveles; sin compra en la tienda.
+- **Distintivo en rankings** (#803): el emoji sale en todos los rankings, incluidos los semanales y los de Plex.
+- **Crear sonidos desde webs** (#751): además de YouTube, de momento solo TikTok.
+- **Sonidos en la conversación** (#726): la voz del Duende se baja mientras suena el sonido.
+- **Recortar audio o importar de Discord** (#646, #655): primero #655; #646 sigue abierta con prioridad baja (etiqueta
+  P3).
 
 ## 5. Ideas abiertas y plan
 
@@ -108,8 +140,11 @@ El [plan de las issues](planificacion/PLAN_ISSUES.md) está **terminado**; despu
 etiqueta `feature-idea`; las decisiones pendientes de la sección 4 (roles y recompensa del pase de batalla) siguen sin
 respuesta.
 
-Siguen abiertas las ventajas por nivel #802 (bienvenida hablada), #803 (distintivo en rankings) y #805 (trato del
-Duende).
+A 2026-12-27 hay 39 issues abiertas: las de la conversación en `/voz` (#713, #714, #715, #716, #717, #718, #720, #721,
+#723 y #726, más #664 con la decisión ya tomada; #719 cerrada como no planificada), sonidos (#646, #649, #655, #657 y
+#751), `/perfil` (#684, #691, #692 y #694), Duende y `/voz` (#654, #675-#682, #703, #704, #707 y #709), #667, #696 y el
+bug #881. El siguiente paquete es **#713, #715 y #714**. Siguen abiertas las ventajas por nivel #802 (bienvenida
+hablada), #803 (distintivo en rankings) y #805 (trato del Duende).
 
 ## 6. Mapa de lo nuevo
 
@@ -120,8 +155,8 @@ Duende).
 | `src/panelSonidos/` | Panel de `/sonidos` en Components V2: `panel.js`, `v2.js`, `enrutador.js`, `myinstants.js`, `opciones/` (menú, Mi entrada, Favoritos, Escuchar, YouTube, Decir, Proponer) y `antiguos.js` para los botones clásicos |
 | `src/app/panelesSonidosAntiguos.js` | Retiro temporal al arrancar de los paneles clásicos registrados en `sonido_paneles` |
 | `src/systems/sonidos.js`, `src/systems/presencia.js` | Guardar y reproducir sonidos; la presencia de `/voz` (15, 30, 60, 120 o 240 min) |
-| `src/paneles/voz/`, `src/systems/vozPanel.js` | Panel `/voz` en Components V2: `panel.js` (estado y botones), `publicar.js`, `conexion.js` (🔌 Entrar, 📍 Elegir, +30/+2 h y Salir), `escuchar.js` (👂 Escuchar y 👂 Escuchar a…), `conversacion.js` (💬 Conversación y 📞 Colgar), `repintado.js` (repintado por presencia y al arrancar), `formularios.js` (✍️ Decir), `cola.js` (📋 Cola y ⏭️ Saltar), `probar.js` (🎧 Probar), `frases.js` (⭐ Frases, tabla `voz_frases`), `guardarSonido.js` (💾 Guardar como sonido), `miVoz.js` (⚙️ Mi voz) y `acciones.js`; el registro de un panel por canal (tabla `panel_voz`) vive en `systems/vozPanel.js` |
-| `src/systems/tts.js`, `ttsRevision.js`, `vozSonidoDelante.js` | Cola de lecturas de `/voz` y 🗣️ Decir (#963), mezclada con los sonidos; id, autor, texto, estado y origen por lectura; revisiones de canal/silencio y sonido del panel delante (#711) |
+| `src/paneles/voz/`, `src/systems/vozPanel.js` | Panel `/voz` en Components V2: `panel.js` (estado y botones), `publicar.js`, `conexion.js` (🔌 Entrar, 📍 Elegir, +30/+2 h y Salir), `escuchar.js` (👂 Escuchar y 👂 Escuchar a…), `conversacion.js` (💬 Conversación y 📞 Colgar), `repintado.js` (repintado por presencia y al arrancar), `formularios.js` (✍️ Decir), `cola.js` (📋 Cola y ⏭️ Saltar), `repetir.js` (🔁 Repetir), `probar.js` (🎧 Probar), `frases.js` (⭐ Frases, tabla `voz_frases`), `guardarSonido.js` (💾 Guardar como sonido), `miVoz.js` (⚙️ Mi voz) y `acciones.js`; el registro de un panel por canal (tabla `panel_voz`) vive en `systems/vozPanel.js` |
+| `src/systems/tts.js`, `ttsRevision.js`, `vozSonidoDelante.js`, `vozUltima.js`, `vozPrueba.js`, `vozFrases.js`, `vozEfectos.js`, `vozFavorita.js`, `vozDiccionario.js` | Cola de lecturas de `/voz` y 🗣️ Decir (#963), mezclada con los sonidos; id, autor, texto, estado y origen por lectura; revisiones de canal/silencio y sonido del panel delante (#711); repetir, probar, frases, efectos, voz favorita y diccionario |
 | `src/systems/ocupacion.js` | Quién ocupa el audio de un servidor: la presencia de `/voz` es la dueña y los demás reutilizan su conexión |
 | `src/commands/voz/sonidos.js`, `src/commands/voz/voz.js` | `/sonidos` (publica el panel V2) y `/voz` (panel de voz, incluye los botones `conectar_*` antiguos). `src/systems/escucharVoz.js` tiene el bucle de 👂 Escuchar |
 | `src/adminPanel/sonidos.js` | `/paneladmin` → 🔊 Sonidos: subir (modal con archivo) y borrar |
@@ -150,7 +185,7 @@ Al partir un fichero, la fachada conserva los nombres que ya usaba el resto del 
 
 ## 7. Recetas
 
-- **Una migración nueva**: el siguiente número libre (hoy el `113`; compruébalo siempre en la carpeta) en `src/core/migrations`, con `up(db)`. Nunca editar
+- **Una migración nueva**: el siguiente número libre (hoy el `119`; compruébalo siempre en la carpeta) en `src/core/migrations`, con `up(db)`. Nunca editar
   una que ya se haya aplicado en producción. En `tests/plexImportacion.test.js` el número de migraciones se cuenta solo
   (`runMigrations(bd)`), así que no hay que tocarlo.
 - **Un comando nuevo**: el módulo en `src/commands/…`, con `data` y `run`, y su nombre en la lista de
