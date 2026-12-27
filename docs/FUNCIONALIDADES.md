@@ -871,6 +871,13 @@ En `/casino` → 🃏 Salas, **Abrir mesa** pide las fichas en un formulario (de
 
 ### Juegos
 
+**🃏 Blackjack con la mesa dibujada (#1006):** cada jugada enseña una imagen de la mesa con el crupier arriba y sus
+puntos, tú abajo, la carta oculta boca abajo y los palos dibujados; se ven reparto, pedir, plantarse, seguro, doblar,
+separar (dos manos, con la que se juega marcada en dorado), rendirse, blackjack natural, ganar, perder, empate, pasarse
+y manos largas (también largas y separadas) sin que se corten las cartas. La apuesta, el saldo y el resultado siguen
+también en texto; si falla el dibujo o la subida de la imagen, la partida sigue con texto y se cobra y paga igual. La
+base de dibujo (lienzo, colores, fuente, render y cartas) se comparte con las demás mesas que llegarán.
+
 | Juego | Cómo es | Pagos |
 |---|---|---|
 | 🃏 Blackjack | Contra el crupier con 4 barajas: pedir, plantarse, doblar y separar (split, con regla especial para ases). El crupier pide hasta 17 y comprueba su blackjack al repartir. Con un **as visible** se ofrece un **🛡️ seguro** (la mitad de la apuesta, paga 2 a 1 si el crupier tiene blackjack); en la primera decisión se puede **🏳️ rendir** (recuperas la mitad) y **💡 Consejo** te dice, solo a ti, qué haría la estrategia básica. | Victoria ×2 · Blackjack natural ×2,5 · Empate: recuperas la apuesta |

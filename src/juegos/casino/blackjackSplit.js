@@ -5,7 +5,19 @@ const { estadisticasBlackjack } = require("./blackjackServicio");
 const bj = require("../../systems/blackjack");
 const { liquidarManoSplit } = require("../../systems/blackjackCobros");
 const { terminarPartida, cobrarExtra } = require("./blackjackMesa");
-const { COLOR, cartas, filaFin, textoManoSplit, filaSplit, embedSiguienteMano, embedResumenSplit } = require("./blackjackVista");
+const {
+    COLOR,
+    cartas,
+    filaFin,
+    textoManoSplit,
+    filaSplit,
+    embedSiguienteMano,
+    embedResumenSplit,
+    centroResultadoSplit,
+    lineaApuesta,
+} = require("./blackjackVista");
+const dibujoMesa = require("./blackjackDibujo");
+const { responderConMesa } = require("./blackjackRespuesta");
 
 const { handValue } = bj;
 
@@ -21,12 +33,12 @@ async function liquidarManosSplit(interaction, state, userId, botVal, manos) {
         const n = i + 1;
         const r = liquidarManoSplit(userId, interaction.guildId, state, mano, n, botVal);
         if (!r.exito) {
+            terminarPartida(userId);
             await interaction.update({
                 content: `❌ Error procesando resultado de mano ${n}. Contacta un administrador.`,
                 embeds: [],
                 components: [],
             });
-            terminarPartida(userId);
             return null;
         }
         totalGanancia += r.cobro;
@@ -44,8 +56,19 @@ async function evaluarSplitFinal(interaction, state, userId) {
     if (!liquidado) return;
 
     const embed = embedResumenSplit(state, estadisticasBlackjack(userId), { botVal, ...liquidado });
-    await interaction.update({ embeds: [embed], components: [filaFin(state)] });
+    const gananciaReal = liquidado.totalGanancia - state.apuesta * 2;
+    const tonoCentro = gananciaReal > 0 ? "gana" : gananciaReal < 0 ? "pierde" : "empate";
+    // Se cierra antes de dibujar y responder: otra pulsación seguida ya no toca la partida.
     terminarPartida(userId);
+    await responderConMesa(interaction, "update", {
+        payload: { embeds: [embed], components: [filaFin(state)] },
+        vista: dibujoMesa.vistaSplitFinal(state, {
+            manos,
+            botVal,
+            centro: centroResultadoSplit(liquidado),
+            tonoCentro,
+        }),
+    });
 }
 
 // Separar: cobra lo extra y reparte la segunda mano (con dos ases se resuelve directamente).
@@ -66,10 +89,14 @@ async function botonSeparar(interaction, state, userId) {
             `**Mano 1:** ${cartas(state.hands[0])} (**${handValue(state.hands[0])}**)\n` +
                 `**Mano 2:** ${state.hands[1][0].display} + ?\n\n` +
                 `Carta visible del crupier: ${state.botHand[0].display}\n\n` +
+                `${lineaApuesta(state, state.splitApuesta)}\n\n` +
                 "Juega tu primera mano.",
         )
         .setColor(COLOR.juego);
-    await interaction.update({ embeds: [embed], components: [filaSplit()] });
+    await responderConMesa(interaction, "update", {
+        payload: { embeds: [embed], components: [filaSplit()] },
+        vista: dibujoMesa.vistaJugando(state),
+    });
 }
 
 // Pedir o plantarse en una de las dos manos del split.
@@ -89,14 +116,18 @@ async function botonSplit(interaction, state, userId, id) {
             .setDescription(
                 `Tus cartas: ${cartas(state.hands[state.currentHand])} (**${r.valor}**)\n` +
                     `Carta visible del crupier: ${state.botHand[0].display}\n\n` +
+                    `${lineaApuesta(state, state.splitApuesta)}\n\n` +
                     "¿Qué quieres hacer?",
             )
             .setColor(COLOR.juego);
-        await interaction.update({ embeds: [embed], components: [filaSplit()] });
+        await responderConMesa(interaction, "update", {
+            payload: { embeds: [embed], components: [filaSplit()] },
+            vista: dibujoMesa.vistaJugando(state, { valor: r.valor }),
+        });
     } else {
-        await interaction.update({
-            embeds: [embedSiguienteMano(state, pide ? "¡Se pasó!" : "Plantado")],
-            components: [filaSplit()],
+        await responderConMesa(interaction, "update", {
+            payload: { embeds: [embedSiguienteMano(state, pide ? "¡Se pasó!" : "Plantado")], components: [filaSplit()] },
+            vista: dibujoMesa.vistaJugando(state),
         });
     }
 }
