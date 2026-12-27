@@ -3,6 +3,12 @@ const { interaccionV2 } = require("../../paneles/v2");
 const { registrarUsuario } = require("../../systems/casinoTransactions");
 const rasca = require("../../systems/casino/rasca");
 const casino = require("../../paneles/casino");
+const { createLogger } = require("../../core/logger");
+const { responderConEscena } = require("./respuesta");
+const dibujo = require("./rascaDibujo");
+
+const log = createLogger("Rasca");
+const NOMBRE_IMAGEN = "rasca.png";
 
 // El cartón en tres filas, para que se lea como un rasca de verdad.
 function tablero(carton) {
@@ -42,9 +48,22 @@ module.exports = {
             return;
         }
 
-        await interaction.reply({
-            embeds: [embed(partida)],
-            components: [casino.filaFinJuego("rasca", apuesta, { userId })],
+        const vista = {
+            carton: partida.carton,
+            resultado: partida.resultado,
+            apuesta: partida.apuesta,
+            gananciaTotal: partida.gananciaTotal,
+            neto: partida.neto,
+        };
+        await responderConEscena(interaction, "reply", {
+            payload: {
+                embeds: [embed(partida)],
+                components: [casino.filaFinJuego("rasca", apuesta, { userId })],
+            },
+            dibujar: async () => dibujo.renderizarEscena(vista),
+            nombre: NOMBRE_IMAGEN,
+            log,
+            etiqueta: "el rasca y gana",
         });
     },
 };

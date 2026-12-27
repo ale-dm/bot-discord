@@ -116,6 +116,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-119](#t-119-probar-en-discord-salas-dentro-de-casino-1016) | Probar en Discord salas dentro de `/casino` (#1016) | 🟡 Media |
 | [T-120](#t-120-probar-en-discord-el-blackjack-con-la-mesa-dibujada-1006) | Probar en Discord el blackjack con la mesa dibujada (#1006) | 🟡 Media |
 | [T-122](#t-122-probar-en-discord-la-tragaperras-con-carretes-dibujados-1008) | Probar en Discord la tragaperras con carretes dibujados (#1008) | 🟡 Media |
+| [T-123](#t-123-probar-en-discord-adivinar-rasca-ppt-y-doble-o-nada-dibujados-1009) | Probar en Discord adivinar, rasca, PPT y doble o nada dibujados (#1009) | 🟡 Media |
 
 ---
 
@@ -1804,3 +1805,10 @@ actualizar el `.env` de Portainer.
 - [ ] Mientras gira no se ve el resultado, ni el premio, ni el saldo, ni botones; al acabar salen el resultado dibujado, el texto con saldo y apuesta, los botones de siempre y el desplegable de la tirada automática. Probarlo en móvil: los ocho símbolos se distinguen y el premio se lee.
 - [ ] La tirada automática sigue haciendo sus ediciones cada tres tiradas y al final (una imagen como mucho en cada una: GIF mientras dura y resumen dibujado al acabar); ⏹️ Parar corta la serie igual que antes. El panel de 🏆 Jackpots enseña el bote actual y la última lista, y la ayuda (botón de mensajes antiguos) sale con la tabla de símbolos dibujada.
 - [ ] Pulsar dos veces Repetir o tirar dos veces seguidas no cobra dos apuestas; otra persona no puede pulsar los botones; si se cae Discord a mitad, se cobra y paga igual una sola vez; si se reinicia el bot entre el giro y el resultado, se devuelve lo apostado al arrancar (comprobado en los registros). Al pasar a otra pantalla desde el resultado no queda la imagen anterior.
+
+## T-123 Probar en Discord adivinar, rasca, PPT y doble o nada dibujados (#1009)
+
+- [ ] En `/casino` → 🎰 Juegos → 🔮 Adivinar se ve la barra de las cuatro rondas, la carta tapada y, tras cada acierto, las cartas descubiertas; la siguiente sigue boca abajo en la imagen y en el texto (no aparece su valor antes de tiempo). Ganar, perder y retirarse se distinguen de un vistazo; retirarse no enseña la carta pendiente.
+- [ ] En 🎟️ Rasca se ve el cartón de 3×3 con las tres casillas ganadoras en verde y el premio con su multiplicador y neto, o «SIN PREMIO» con lo perdido. En ✂️ PPT la mano suelta y la serie al mejor de 3 enseñan las dos manos, el aro verde de quien gana y el marcador; en la serie el subtítulo dice la mano o «FINAL». En 🎲 Doble o nada se ve la moneda con cara o cruz y el resultado en verde o rojo.
+- [ ] Si falla el dibujo o la subida (probar desconectando permisos de adjuntos si se puede), la partida se cobra y paga igual una sola vez y el texto sale sin imagen; al pasar a otra pantalla desde el resultado no queda la imagen anterior. En móvil todas las escenas se leen y ninguna mano o fila queda descentrada.
+- [ ] Pulsar dos veces seguidas con el dibujo lento (o un botón repetido) no cobra ni paga dos veces; otra persona no puede tocar una partida o serie ajena; una partida abandonada o caducada se liquida o dice que ya no está; tras un reinicio del bot se devuelve lo apostado. En ⚔️ Retos, un duelo de PPT no enseña la jugada de ninguna de las dos hasta que han elegido las dos.

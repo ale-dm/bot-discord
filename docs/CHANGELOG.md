@@ -2,6 +2,36 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-27 (🃏 adivinar, rasca, PPT y doble o nada dibujados, #1009)
+
+- **Adivinar de `/casino` con la escena dibujada**: barra de las cuatro rondas (color, mayor/menor, dentro/fuera,
+  palo), las cartas descubiertas con las del blackjack y la siguiente boca abajo, sin filtrar en el texto, la imagen
+  ni el nombre del adjunto (`adivinar.png`). Ganar (dorado), perder (rojo), retirarse (verde) y cada ronda se
+  distinguen de un vistazo; el retiro deja tapada la carta que no llegó a jugarse. Si falla el dibujo o la subida, se
+  cobra y paga una sola vez y se responde con texto; al editar se manda `attachments: []` también sin imagen. Una
+  pulsación doble con el dibujo asíncrono no paga dos veces, otra persona no puede tocar la partida, la abandonada se
+  liquida y tras un reinicio se devuelve lo apostado.
+- **Rasca y gana dibujado**: el cartón de 3×3 con los símbolos de la tragaperras dibujados y las tres casillas
+  ganadoras resaltadas en verde; a la izquierda el título, el premio (`TRES UVAS`, `×8`, neto) o la pérdida
+  (`SIN PREMIO`, `-apuesta`). Si falla el dibujo, la subida o Discord, se cobra y paga igual una sola vez con su
+  texto.
+- **Piedra, papel o tijera dibujado**: en la mano suelta y en la serie al mejor de 3 se ven las dos manos
+  (piedra, papel y tijera dibujados), el aro verde del ganador, el resultado grande (ganar, perder o empatar) y el
+  marcador; en la serie el subtítulo dice la mano o «FINAL». Pulsar dos veces al empezar o al cerrar la serie no
+  cobra dos veces, otra persona no puede tocarla, la abandonada se devuelve y si falla el dibujo o la subida o
+  Discord se liquida igual una sola vez. Se reutiliza la cola por jugador (`cola.js`) y el envío con respaldo
+  (`respuesta.js`), ahora con `responderConEscena`.
+- **Doble o nada dibujado**: la moneda con cara o cruz y el resultado grande (verde al ganar, rojo al perder) con el
+  nombre fijo `doble-o-nada.png`; un doble clic no la juega dos veces, una oferta caducada o de otra persona no se
+  puede usar, y si falla el dibujo o la subida o Discord se cobra y paga igual una sola vez.
+- **Muestras**: `scripts/muestra-casino.js` añade todas las rondas de adivinar (ganar, perder, retirarse y apuesta
+  larga), rasca con premio, diamante y sin premio, PPT en mano suelta y serie (ganar, perder y empatar) y doble o
+  nada (cara, cruz y cifras largas), con su PNG y su HTML.
+- **Tests y documentación**: `tests/casinoRestoDibujo.test.js` (escenas legibles a 320 px sin textos por debajo de
+  22 px, lo tapado sin filtrar, fallos de dibujo/subida/Discord, doble pulsación, otra persona, abandonadas y
+  reinicio) y `docs/FUNCIONALIDADES.md` y `docs/planificacion/TAREAS.md` (T-123). Sin migraciones.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (377 suites, 4704 tests).
+
 ## 2026-12-27 (🎰 tragaperras con carretes dibujados, #1008)
 
 - **La tragaperras de `/casino` enseña los carretes dibujados en vez de emojis**: fondo morado con marco dorado, el

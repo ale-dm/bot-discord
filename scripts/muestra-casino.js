@@ -57,6 +57,13 @@ const tragaperrasJuego = require("../src/juegos/casino/tragaperras");
 const tragaperrasSistema = require("../src/systems/casino/tragaperras");
 const tragaperrasImagen = require("../src/juegos/casino/tragaperrasImagen");
 const casinoTx = require("../src/systems/casinoTransactions");
+const adivinarJuego = require("../src/juegos/casino/adivinar");
+const rascaJuego = require("../src/juegos/casino/rasca");
+const pptJuego = require("../src/juegos/casino/ppt");
+const pptSerieJuego = require("../src/juegos/casino/pptSerie");
+const pptSerieSistema = require("../src/systems/casino/pptSerie");
+const dobleJuego = require("../src/juegos/casino/dobleONada");
+const dobleSistema = require("../src/systems/casino/dobleONada");
 const { FUENTES, FUENTE } = require("../src/systems/casino/dibujo");
 
 const AHORA = Date.now();
@@ -600,6 +607,117 @@ async function escenaAyudaTragaperras() {
     return i.payloads[0];
 }
 
+// ─── Muestras de adivinar, rasca, PPT y doble o nada (#1009) ─────────────────
+async function correrAdivinar(slug, { apuesta = 500, pasos = [] } = {}) {
+    const id = `adv-${slug}`;
+    usuario(id, "Ana", Math.max(5000, apuesta * 2 + 1000));
+    const realRandom = Math.random;
+    // Baraja fija: con este azar el reparto no cambia y salen A♦, K♦, Q♦ y J♦.
+    Math.random = () => 0.999999;
+    try {
+        const i = interaccion(id, {
+            guildId: null,
+            options: { getInteger: (n) => (n === "apuesta" ? apuesta : null), getString: () => null },
+        });
+        await adivinarJuego.run(null, i);
+        const salida = { inicio: i.payloads.at(-1), pasos: [] };
+        for (const paso of pasos) {
+            const b = interaccion(id, { guildId: null, customId: paso, message: { interaction: { user: { id } } } });
+            await adivinarJuego.handleButton(null, b);
+            salida.pasos.push(b.payloads.at(-1));
+        }
+        return salida;
+    } finally {
+        Math.random = realRandom;
+    }
+}
+
+async function correrRasca(slug, { apuesta = 500, azar = 0.985 } = {}) {
+    const id = `rasca-${slug}`;
+    usuario(id, "Ana", Math.max(5000, apuesta * 2 + 1000));
+    const realRandom = Math.random;
+    Math.random = () => azar;
+    try {
+        const i = interaccion(id, {
+            guildId: null,
+            options: { getInteger: (n) => (n === "apuesta" ? apuesta : null), getString: () => null },
+        });
+        await rascaJuego.run(null, i);
+        return i.payloads.at(-1);
+    } finally {
+        Math.random = realRandom;
+    }
+}
+
+async function correrPpt(slug, { jugada = "piedra", duende, cantidad = 500 } = {}) {
+    const id = `ppt-${slug}`;
+    usuario(id, "Ana", 5000);
+    const realRandom = Math.random;
+    const valores = [duende, 0];
+    let k = 0;
+    Math.random = () => valores[k++ % valores.length];
+    try {
+        const i = interaccion(id, {
+            guildId: null,
+            options: { getString: (n) => (n === "jugada" ? jugada : null), getInteger: () => cantidad },
+        });
+        await pptJuego.run(null, i);
+        return i.payloads.at(-1);
+    } finally {
+        Math.random = realRandom;
+    }
+}
+
+async function correrPptSerie(slug, { pasos, duendes, apuesta = 500 }) {
+    const id = `ppt3-${slug}`;
+    usuario(id, "Ana", 5000);
+    pptSerieSistema.limpiarAbandonadas(0);
+    const realRandom = Math.random;
+    let k = 0;
+    Math.random = () => duendes[k++] ?? 0.1;
+    try {
+        const i = interaccion(id, {
+            guildId: null,
+            customId: `casino_ppt3_ini_${apuesta}_${pasos[0]}`,
+            message: { interaction: { user: { id } } },
+        });
+        await pptSerieJuego.handleButton(null, i);
+        const salida = { inicio: i.payloads.at(-1), siguientes: [] };
+        for (const jugada of pasos.slice(1)) {
+            const b = interaccion(id, {
+                guildId: null,
+                customId: `casino_ppt3_sig_${jugada}`,
+                message: { interaction: { user: { id } } },
+            });
+            await pptSerieJuego.handleButton(null, b);
+            salida.siguientes.push(b.payloads.at(-1));
+        }
+        return salida;
+    } finally {
+        Math.random = realRandom;
+        pptSerieSistema.abandonar(id);
+    }
+}
+
+async function correrDoble(slug, { ganancia = 500, azar = 0.2, juego = "ppt" } = {}) {
+    const id = `doble-${slug}`;
+    usuario(id, "Ana", Math.max(5000, ganancia * 2 + 1000));
+    dobleSistema.ofrecer(id, juego, ganancia, { apuesta: 100, guildId: null });
+    const realRandom = Math.random;
+    Math.random = () => azar;
+    try {
+        const i = interaccion(id, {
+            guildId: null,
+            customId: `casino_doble_${juego}`,
+            message: { interaction: { user: { id } } },
+        });
+        await dobleJuego.handleButton(null, i);
+        return i.payloads.at(-1);
+    } finally {
+        Math.random = realRandom;
+    }
+}
+
 // ─── HTML que imita a Discord ─────────────────────────────────────────────────
 const COLOR_BOTON = { 1: "#5865f2", 2: "#4e5058", 3: "#248046", 4: "#da373c", 5: "#4e5058" };
 const esc = (t) =>
@@ -939,6 +1057,44 @@ async function main() {
     const tpJackpots = escenaJackpotsTragaperras();
     const tpJackpot = await correrTragaperras("jackpot", { carretes: ["7️⃣", "7️⃣", "7️⃣"], apuesta: 500, bote: 40000 });
     const tpAyuda = await escenaAyudaTragaperras();
+    const advRonda1 = await correrAdivinar("ronda1");
+    const advRonda2 = await correrAdivinar("ronda2", { pasos: ["adivinar_color_rojo"] });
+    const advRonda3 = await correrAdivinar("ronda3", { pasos: ["adivinar_color_rojo", "adivinar_menor"] });
+    const advRonda4 = await correrAdivinar("ronda4", { pasos: ["adivinar_color_rojo", "adivinar_menor", "adivinar_fuera"] });
+    const advGana = await correrAdivinar("gana", {
+        pasos: ["adivinar_color_rojo", "adivinar_menor", "adivinar_fuera", "adivinar_palo_♦"],
+    });
+    const advPierde1 = await correrAdivinar("pierde-ronda1", { pasos: ["adivinar_color_negro"] });
+    const advPierde2 = await correrAdivinar("pierde-ronda2", { pasos: ["adivinar_color_rojo", "adivinar_mayor"] });
+    const advPierde4 = await correrAdivinar("pierde-ronda4", {
+        pasos: ["adivinar_color_rojo", "adivinar_menor", "adivinar_fuera", "adivinar_palo_♠"],
+    });
+    const advRetiro3 = await correrAdivinar("retiro-ronda3", {
+        pasos: ["adivinar_color_rojo", "adivinar_menor", "adivinar_retirarse_3"],
+    });
+    const advRetiro4 = await correrAdivinar("retiro-ronda4", {
+        pasos: ["adivinar_color_rojo", "adivinar_menor", "adivinar_fuera", "adivinar_retirarse_4"],
+    });
+    const advLarga = await correrAdivinar("apuesta-larga", {
+        apuesta: 100000,
+        pasos: ["adivinar_color_rojo", "adivinar_menor", "adivinar_fuera", "adivinar_palo_♦"],
+    });
+    const rascaUvas = await correrRasca("uvas", { apuesta: 100, azar: 0.985 });
+    const rascaDiamante = await correrRasca("diamante", { apuesta: 100000, azar: 0.9985 });
+    const rascaPerdida = await correrRasca("perdida", { apuesta: 500, azar: 0.1 });
+    const pptGana = await correrPpt("gana", { duende: 0.7 }); // piedra contra tijera
+    const pptPierde = await correrPpt("pierde", { duende: 0.4 }); // piedra contra papel
+    const pptEmpata = await correrPpt("empata", { duende: 0.1 }); // piedra contra piedra
+    const pptSerieGana = await correrPptSerie("gana", { pasos: ["piedra", "piedra"], duendes: [0.7, 0.7] });
+    const pptSeriePierde = await correrPptSerie("pierde", { pasos: ["piedra", "piedra"], duendes: [0.4, 0.4] });
+    const pptSerieEmpata = await correrPptSerie("empata", {
+        pasos: ["piedra", "piedra", "piedra"],
+        duendes: [0.7, 0.4, 0.1],
+    });
+    const dobleGana = await correrDoble("gana", { ganancia: 500, azar: 0.2 });
+    const doblePierde = await correrDoble("pierde", { ganancia: 500, azar: 0.8 });
+    const dobleLargaGana = await correrDoble("larga-gana", { ganancia: 100000, azar: 0.2 });
+    const dobleLargaPierde = await correrDoble("larga-pierde", { ganancia: 100000, azar: 0.8 });
     const escenas = [
         { slug: "salas-vacio", nombre: "🃏 Salas · sin salas abiertas", payload: buildSalas("g-sin-salas") },
         { slug: "salas-llenas", nombre: "🃏 Salas · con bingo, póker, carrera y torneo", payload: pintarSalasConDatos() },
@@ -991,6 +1147,32 @@ async function main() {
         { slug: "tragaperras-bote", nombre: "🎰 Tragaperras · elegir apuesta y bote", payload: tpBote },
         { slug: "tragaperras-jackpots", nombre: "🎰 Tragaperras · jackpots", payload: tpJackpots },
         { slug: "tragaperras-ayuda", nombre: "🎰 Tragaperras · ayuda", payload: tpAyuda },
+        { slug: "adivinar-ronda1", nombre: "🃏 Adivinar · ronda 1 (color)", payload: advRonda1.inicio },
+        { slug: "adivinar-ronda2", nombre: "🃏 Adivinar · ronda 2 (mayor o menor)", payload: advRonda2.pasos.at(-1) },
+        { slug: "adivinar-ronda3", nombre: "🃏 Adivinar · ronda 3 (dentro o fuera)", payload: advRonda3.pasos.at(-1) },
+        { slug: "adivinar-ronda4", nombre: "🃏 Adivinar · ronda 4 (palo)", payload: advRonda4.pasos.at(-1) },
+        { slug: "adivinar-gana", nombre: "🃏 Adivinar · ganar las cuatro", payload: advGana.pasos.at(-1) },
+        { slug: "adivinar-pierde-ronda1", nombre: "🃏 Adivinar · pierde en la ronda 1", payload: advPierde1.pasos.at(-1) },
+        { slug: "adivinar-pierde-ronda2", nombre: "🃏 Adivinar · pierde en la ronda 2", payload: advPierde2.pasos.at(-1) },
+        { slug: "adivinar-pierde-ronda4", nombre: "🃏 Adivinar · pierde en la ronda 4", payload: advPierde4.pasos.at(-1) },
+        { slug: "adivinar-retiro-ronda3", nombre: "🃏 Adivinar · retirarse en la ronda 3", payload: advRetiro3.pasos.at(-1) },
+        { slug: "adivinar-retiro-ronda4", nombre: "🃏 Adivinar · retirarse en la ronda 4", payload: advRetiro4.pasos.at(-1) },
+        { slug: "adivinar-apuesta-larga", nombre: "🃏 Adivinar · apuesta larga (100.000)", payload: advLarga.pasos.at(-1) },
+        { slug: "rasca-uvas", nombre: "🎟️ Rasca · tres uvas ×8", payload: rascaUvas },
+        { slug: "rasca-diamante", nombre: "🎟️ Rasca · tres diamantes ×30 (apuesta larga)", payload: rascaDiamante },
+        { slug: "rasca-perdida", nombre: "🎟️ Rasca · sin premio", payload: rascaPerdida },
+        { slug: "ppt-gana", nombre: "✂️ PPT · ganar", payload: pptGana },
+        { slug: "ppt-pierde", nombre: "✂️ PPT · perder", payload: pptPierde },
+        { slug: "ppt-empata", nombre: "✂️ PPT · empate", payload: pptEmpata },
+        { slug: "ppt-serie-mano1", nombre: "✂️ PPT al mejor de 3 · tras la mano 1", payload: pptSerieGana.inicio },
+        { slug: "ppt-serie-gana", nombre: "✂️ PPT al mejor de 3 · gana la serie", payload: pptSerieGana.siguientes.at(-1) },
+        { slug: "ppt-serie-pierde", nombre: "✂️ PPT al mejor de 3 · pierde la serie", payload: pptSeriePierde.siguientes.at(-1) },
+        { slug: "ppt-serie-empata-mano2", nombre: "✂️ PPT al mejor de 3 · 1—1 tras la mano 2", payload: pptSerieEmpata.siguientes[0] },
+        { slug: "ppt-serie-empata", nombre: "✂️ PPT al mejor de 3 · serie empatada", payload: pptSerieEmpata.siguientes.at(-1) },
+        { slug: "doble-gana", nombre: "🎲 Doble o nada · gana (cara)", payload: dobleGana },
+        { slug: "doble-pierde", nombre: "🎲 Doble o nada · pierde (cruz)", payload: doblePierde },
+        { slug: "doble-larga-gana", nombre: "🎲 Doble o nada · gana con 100.000", payload: dobleLargaGana },
+        { slug: "doble-larga-pierde", nombre: "🎲 Doble o nada · pierde con 100.000", payload: dobleLargaPierde },
     ];
     // Crear un reto para que ⚔️ Retos no salga vacío.
     try {
