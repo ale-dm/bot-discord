@@ -43,7 +43,7 @@ function limpiarAbandonadas() {
 }
 
 module.exports = {
-    componentHandlers: [{ types: ["button"], prefixes: ["adivinar_"], method: "handleButton", acl: "juegos" }],
+    componentHandlers: [{ types: ["button"], prefixes: ["adivinar_"], method: "handleButton", acl: "casino" }],
 
     // Con apuesta empieza directamente; sin ella, el selector de importes del casino. (Antes era siempre
     // 500, con una pantalla de "Apostar 500 / Cancelar".)

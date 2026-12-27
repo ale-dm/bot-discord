@@ -144,8 +144,8 @@ async function handleSelect(client, interaction) {
 
 module.exports = {
     componentHandlers: [
-        { types: ["button"], prefixes: ["misapuestas_repetir"], method: "handleButton", acl: "juegos" },
-        { types: ["stringSelect"], prefixes: ["misapuestas_repetirsel_"], method: "handleSelect", acl: "juegos" },
+        { types: ["button"], prefixes: ["misapuestas_repetir"], method: "handleButton", acl: "casino" },
+        { types: ["stringSelect"], prefixes: ["misapuestas_repetirsel_"], method: "handleSelect", acl: "casino" },
     ],
     pantallaElegir,
     pantallaConfirmar,

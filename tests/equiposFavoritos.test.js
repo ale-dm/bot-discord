@@ -176,7 +176,7 @@ describe("aviso por DM de partidos nuevos", () => {
         expect(texto).toMatch(/LaLiga/);
         expect(texto).toMatch(/<t:\d+:f> \(<t:\d+:R>\)/);
         expect(texto).toMatch(/1 2\.00 · X 3\.10 · 2 4\.00/);
-        expect(texto).toMatch(/\/juegos → ⚽ Apuestas/);
+        expect(texto).toMatch(/\/casino → ⚽ Apuestas/);
         expect(texto).toMatch(/\/favoritos/);
         expect(texto).not.toMatch(/Madrid/);
 

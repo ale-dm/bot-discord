@@ -40,7 +40,7 @@ function embedResultado(gana, juego, ganancia, saldo) {
 }
 
 module.exports = {
-    componentHandlers: [{ types: ["button"], prefixes: ["casino_doble_"], method: "handleButton", acl: "juegos" }],
+    componentHandlers: [{ types: ["button"], prefixes: ["casino_doble_"], method: "handleButton", acl: "casino" }],
 
     async handleButton(client, interaction) {
         const userId = interaction.user.id;

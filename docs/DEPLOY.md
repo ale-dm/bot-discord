@@ -516,6 +516,15 @@ El servicio del bot en `deploy/portainer-stack.yml` lleva `mem_limit: 1g` y `mem
 `deploy/docker-compose.local.yml`), así que no usa swap. Se aplica al **redesplegar desde Portainer** (Pull and
 redeploy o Update the stack); si el contenedor pasa de 1 GB, Docker lo reinicia. No hay migración ni variables nuevas.
 
+### `/juegos` pasa a `/casino` (migración 119, 2026-12-27)
+
+La migración `119_casino_acl` pasa a `casino` las reglas de canal, rol y apagado de `command_acl` que hubiera sobre
+`juegos` (si un servidor ya tenía regla de `casino`, se juntan de forma restrictiva: apagado si cualquiera lo estaba y
+solo los canales y roles que permitían ambas; si no queda ninguno, queda apagado) y suma en `casino` el uso anterior de
+`juegos` en `comandos_uso`. `/juegos` desaparece y hay que **volver a registrar los comandos** en Discord
+(`npm run commands` o al arrancar el contenedor). Los botones de mensajes antiguos (`juegos_*` y `casino_*`) siguen
+funcionando. No hay variables nuevas.
+
 ## Probar la imagen en local
 
     docker compose -f deploy/docker-compose.local.yml up --build

@@ -92,15 +92,15 @@ async function handleModal(client, interaction) {
     return interaction.reply(
         efimero(
             `🔔 Alerta creada: te aviso por DM cuando **${nombreEn(eleccion, partido)}** en ${partido.home_team} vs ${partido.away_team} ` +
-                `${alertas.DIRECCIONES[direccion].texto} **${valor}** (ahora está a ${r.actual}). Las ves y las cancelas en /juegos → 📋 Mis jugadas.`,
+                `${alertas.DIRECCIONES[direccion].texto} **${valor}** (ahora está a ${r.actual}). Las ves y las cancelas en /casino → 📋 Mis jugadas.`,
         ),
     );
 }
 
 module.exports = {
     componentHandlers: [
-        { types: ["button"], prefixes: [PREFIJO_BOTON], method: "handleButton", acl: "juegos" },
-        { types: ["modal"], prefixes: [PREFIJO_MODAL], method: "handleModal", acl: "juegos" },
+        { types: ["button"], prefixes: [PREFIJO_BOTON], method: "handleButton", acl: "casino" },
+        { types: ["modal"], prefixes: [PREFIJO_MODAL], method: "handleModal", acl: "casino" },
     ],
     PREFIJO_BOTON,
     modalAlerta,

@@ -227,7 +227,7 @@ function mensajePorra(reto, embed) {
 function mensajeReto(reto) {
     const embed = new EmbedBuilder()
         .setColor(COLOR[reto.estado] || 0x95a5a6)
-        .setFooter({ text: `Reto #${reto.id} · tus retos, en /juegos → ⚔️ Retos` });
+        .setFooter({ text: `Reto #${reto.id} · tus retos, en /casino → ⚔️ Retos` });
     const components =
         reto.tipo === "partido"
             ? mensajePartido(reto, embed)

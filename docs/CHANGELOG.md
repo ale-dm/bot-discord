@@ -2,6 +2,25 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-27 (🎰 `/juegos` pasa a `/casino`, #1015)
+
+- **`/casino` sustituye a `/juegos`**: mismo contenido, misma opción `seccion` (🎰 Casino · ⚽ Apuestas · ⚔️ Retos · 📋 Mis
+  jugadas · 📊 Stats) y mismo aspecto; `/juegos` desaparece del registro de comandos. Primer paso de la épica #1004.
+- **Permisos migrados (migración `119_casino_acl`)**: las reglas de canal, rol y apagado de `command_acl` sobre `juegos`
+  pasan a `casino` sin perder ninguna. Si un servidor ya tenía regla de `casino`, se juntan de forma restrictiva: apagado
+  si cualquiera lo estaba, y solo los canales y roles que permitían ambas; si no queda ninguno, queda apagado. El uso
+  anterior de `juegos` en `comandos_uso` se suma al de `casino`.
+- **Botones antiguos**: los `customId` no cambian (`juegos_*` y `casino_*`), y todos los `componentHandlers` de
+  `src/juegos/`, `src/paneles/misJugadas.js` y el comando piden el ACL de `casino`, así que los mensajes enviados antes
+  siguen funcionando. Los botones antiguos del `/ayuda` (`ayuda_abrir_juegos_*`) también abren `/casino`.
+- **Textos**: `/ayuda` y sus botones, pies de DM y avisos de apuestas, quiniela, favoritos y retos, `src/discord/mensajes/`
+  y el panel admin (🎉 Eventos) hablan de `/casino`; `docs/FUNCIONALIDADES.md`, `README.md`, `docs/DEPLOY.md`,
+  `docs/planificacion/TAREAS.md` (T-117 nueva) y `docs/SIGUIENTES_PASOS.md` al día.
+- **Tests**: `tests/migracion119CasinoAcl.test.js` (reglas con y sin filas `casino` previas, conflictos, uso migrado, ACL
+  aplicada al comando y a los botones, módulos con `acl: "casino"`) y ajustes en `parte4Juegos`, `parte8Admin`,
+  `parte9Ayuda`, `equiposFavoritos` y `combinadaApuestaCobertura`. Migración `119_casino_acl`.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (4610 tests).
+
 ## 2026-12-27 (🎰 plan de `/casino`, #1004)
 
 - **Planificado, sin cambios en el bot**: épica #1004 (un solo comando `/casino` con aspecto nuevo; tareas #1005 a

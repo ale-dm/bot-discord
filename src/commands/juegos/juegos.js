@@ -1,4 +1,4 @@
-// /juegos: todo lo que es apostar monedas, en pestañas: 🎰 Casino · ⚽ Apuestas · ⚔️ Retos · 📋 Mis jugadas ·
+// /casino: todo lo que es apostar monedas, en pestañas: 🎰 Casino · ⚽ Apuestas · ⚔️ Retos · 📋 Mis jugadas ·
 // 📊 Stats. Sustituye a /blackjack, /ruleta, /tragaperras, /adivinar, /ppt, /apuestas, /quiniela y /misapuestas: su
 // lógica sigue en src/juegos (sin comando), y aquí se reparten los botones del casino (casino_*) y las
 // pestañas (juegos_*). Los paneles están en src/paneles.
@@ -12,11 +12,11 @@ const { asegurar } = require("../../systems/miembrosPresentes");
 
 module.exports = {
     componentHandlers: [
-        { types: ["button"], prefixes: ["casino_", "juegos_"], method: "handleButton", acl: "juegos" },
-        { types: ["stringSelect"], ids: ["casino_ruleta_numero_sel", "casino_ruleta_calle_sel"], method: "handleSelect", acl: "juegos" },
+        { types: ["button"], prefixes: ["casino_", "juegos_"], method: "handleButton", acl: "casino" },
+        { types: ["stringSelect"], ids: ["casino_ruleta_numero_sel", "casino_ruleta_calle_sel"], method: "handleSelect", acl: "casino" },
     ],
     data: new SlashCommandBuilder()
-        .setName("juegos")
+        .setName("casino")
         .setDescription("Casino, apuestas deportivas, quiniela y retos: juega, mira tus jugadas y tus estadísticas")
         .addStringOption((o) =>
             o

@@ -24,8 +24,8 @@ module.exports = {
     crearQuiniela,
     componentHandlers: [
         // Prefijos más largos que los de apuestas.js ("apuestas_", "apuestas_modal_"), así que ganan.
-        { types: ["button"], prefixes: ["quiniela_"], method: "handleButton", acl: "juegos" },
-        { types: ["modal"], prefixes: ["quiniela_modal_"], method: "handleModal", acl: "juegos" },
+        { types: ["button"], prefixes: ["quiniela_"], method: "handleButton", acl: "casino" },
+        { types: ["modal"], prefixes: ["quiniela_modal_"], method: "handleModal", acl: "casino" },
     ],
 
     // Desde el botón "Refrescar" se llama con el deporte y la respuesta sustituye al mensaje.

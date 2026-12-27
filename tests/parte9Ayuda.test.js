@@ -14,7 +14,7 @@ db.prepare("INSERT INTO tienda (id, objetoId, precio, stock) VALUES (90, 90, 50,
 
 const client = {
     slashCommands: new Map([
-        ["juegos", juegos],
+        ["casino", juegos],
         ["tienda", tienda],
         ["paneladmin", paneladmin],
     ]),
@@ -42,8 +42,8 @@ test("/ayuda es pública y cada sección trae los botones de sus paneles, sin id
     for (const [seccion, esperado] of [
         ["progresion", ["ayuda_abrir_perfil_perfil", "ayuda_abrir_perfil_logros", "ayuda_abrir_perfil_rankings"]],
         ["economia", ["ayuda_abrir_perfil_eco", "ayuda_abrir_tienda_catalogo"]],
-        ["casino", ["ayuda_abrir_juegos_casino", "ayuda_abrir_juegos_stats"]],
-        ["apuestas", ["ayuda_abrir_juegos_apuestas", "ayuda_abrir_juegos_retos", "ayuda_abrir_juegos_jugadas"]],
+        ["casino", ["ayuda_abrir_casino_casino", "ayuda_abrir_casino_stats"]],
+        ["apuestas", ["ayuda_abrir_casino_apuestas", "ayuda_abrir_casino_retos", "ayuda_abrir_casino_jugadas"]],
         ["cripto", ["ayuda_abrir_cripto_"]],
     ]) {
         const b = interaccion(`ayuda_${seccion}`);
@@ -56,7 +56,7 @@ test("/ayuda es pública y cada sección trae los botones de sus paneles, sin id
 });
 
 test("abrir el casino desde la ayuda responde con un panel nuevo y público", async () => {
-    const i = interaccion("ayuda_abrir_juegos_casino");
+    const i = interaccion("ayuda_abrir_casino_casino");
     await ayuda.handleButton(client, i);
     expect(i.update).not.toHaveBeenCalled();
     const payload = i.reply.mock.calls[0][0];
@@ -74,7 +74,7 @@ test("abrir la tienda es pública y abre el panel de /tienda", async () => {
 
 test("respeta los permisos de cada comando", async () => {
     jest.spyOn(guildSettings, "isCommandAllowed").mockReturnValue({ ok: false, message: "⛔ No aquí." });
-    const i = interaccion("ayuda_abrir_juegos_casino");
+    const i = interaccion("ayuda_abrir_casino_casino");
     await ayuda.handleButton(client, i);
     expect(i.reply).toHaveBeenCalledWith({ content: "⛔ No aquí.", flags: expect.any(Number) });
 });

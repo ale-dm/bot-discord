@@ -169,7 +169,7 @@ async function botonRendirse(interaction, state, userId) {
 }
 
 module.exports = {
-    componentHandlers: [{ types: ["button"], prefixes: ["bj_"], method: "handleButton", acl: "juegos" }],
+    componentHandlers: [{ types: ["button"], prefixes: ["bj_"], method: "handleButton", acl: "casino" }],
 
     async run(client, interaction) {
         const userId = interaction.user.id;

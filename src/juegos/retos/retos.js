@@ -1,5 +1,5 @@
 // Botones de ⚔️ Retos (retos_*). Hay dos clases:
-// - Los pasos para lanzar un reto, en el panel de /juegos: solo los usa quien abrió el panel.
+// - Los pasos para lanzar un reto, en el panel de /casino: solo los usa quien abrió el panel.
 // - Los del mensaje público de cada reto (aceptar, jugar, entrar en una porra...): cada acción comprueba quién
 //   puede hacerla (el rival, los dos del duelo, un admin...) en systems/retos.js.
 // Al lanzar un reto, el panel vuelve a la pestaña ⚔️ Retos y el reto se publica en un mensaje nuevo, mencionando al
@@ -41,7 +41,7 @@ const leerSerie = (i) => {
     }
 };
 
-// Pasos para lanzar un reto (en el panel de /juegos) y las pantallas de la pestaña ⚔️ Retos.
+// Pasos para lanzar un reto (en el panel de /casino) y las pantallas de la pestaña ⚔️ Retos.
 const PASOS_PANEL = [
     "retos_nuevo_",
     "retos_partido_select",
@@ -194,7 +194,7 @@ async function bloquearDesdeReto(client, i, retoId) {
     await i.reply(
         privado(
             `🚫 Has bloqueado a ${bloqueado ? `<@${bloqueado}>` : "esa persona"}: ya no puede retarte y los retos pendientes entre vosotros se han devuelto. ` +
-                "Puedes quitarlo en `/juegos` → ⚔️ Retos → 🚫 Bloqueos.",
+                "Puedes quitarlo en `/casino` → ⚔️ Retos → 🚫 Bloqueos.",
         ),
     );
     await actualizarMensajes(
@@ -266,10 +266,10 @@ async function botonReto(client, i) {
 
 module.exports = {
     componentHandlers: [
-        { types: ["button"], prefixes: ["retos_"], method: "handleButton", acl: "juegos" },
-        { types: ["stringSelect"], prefixes: ["retos_partido_select", "retos_porra_ganadora_"], method: "handleSelect", acl: "juegos" },
-        { types: ["userSelect"], prefixes: ["retos_rival_", "retos_cara_"], method: "handleSelect", acl: "juegos" },
-        { types: ["modal"], prefixes: ["retos_modal_"], method: "handleModal", acl: "juegos" },
+        { types: ["button"], prefixes: ["retos_"], method: "handleButton", acl: "casino" },
+        { types: ["stringSelect"], prefixes: ["retos_partido_select", "retos_porra_ganadora_"], method: "handleSelect", acl: "casino" },
+        { types: ["userSelect"], prefixes: ["retos_rival_", "retos_cara_"], method: "handleSelect", acl: "casino" },
+        { types: ["modal"], prefixes: ["retos_modal_"], method: "handleModal", acl: "casino" },
     ],
 
     async handleButton(client, interaction) {

@@ -111,6 +111,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-114](#t-114-probar-en-discord-el-menú-contextual-ver-perfil-990) | Probar en Discord el menú contextual «Ver perfil» (#990) | 🟡 Media |
 | [T-115](#t-115-probar-en-discord--últimos-conseguidos-en--logros-993) | Probar en Discord 🕒 Últimos conseguidos en 🏅 Logros (#993) | 🟡 Media |
 | [T-116](#t-116-probar-en-discord-rankings-sin-quien-ya-no-está-en-el-servidor-991) | Probar en Discord rankings sin quien ya no está en el servidor (#991) | 🟡 Media |
+| [T-117](#t-117-probar-en-discord-juegos-pasa-a-casino-1015) | Probar en Discord `/juegos` pasa a `/casino` (#1015) | 🟡 Media |
 
 ---
 
@@ -513,7 +514,7 @@ resumen (#285). Los tests cubren la lógica, no lo que se ve en Discord. Convien
 
 **Casino y apuestas**
 - [ ] Ruleta, tragaperras, adivinar, ppt y blackjack: cada juego arranca, cobra y paga igual que antes.
-- [ ] `/juegos` → apuestas: apostar a un partido, ver el listado, la ficha y la confirmación.
+- [ ] `/casino` → apuestas: apostar a un partido, ver el listado, la ficha y la confirmación.
 - [ ] La liquidación (`/pagarapuestas`) reparte premios y, después, `/perfil` → 🏆 Rankings → ⚽ Apostadores muestra el resultado nuevo.
 
 **Perfil, pase, tienda, retos y Plex**
@@ -582,7 +583,7 @@ Lo que cambia en cada fase, para probarlo a mano antes de cerrar sus issues. Ord
 - [x] 📊 Más usados (en `/sonidos` y en el panel admin) lista los sonidos por veces sonadas.
 
 **Fase 3: juego responsable, blackjack, tragaperras y revancha (#318, #319, #333, #337, #343, #354)**
-- [x] `/perfil` → 💰 Economía → 🛡️ Límite de pérdidas: poner 100 por día; tras perder 100 en el casino, `/juegos` no deja apostar y lo explica; las apuestas deportivas tampoco. Bajarlo vale ya; subirlo dice que tarda 24 h.
+- [x] `/perfil` → 💰 Economía → 🛡️ Límite de pérdidas: poner 100 por día; tras perder 100 en el casino, `/casino` no deja apostar y lo explica; las apuestas deportivas tampoco. Bajarlo vale ya; subirlo dice que tarda 24 h.
 - [x] Blackjack con un as visible: sale «¿Seguro?»; con seguro y blackjack del crupier no pierdes nada; sin blackjack pierdes el seguro y sigues. Se paga la mitad de la apuesta.
 - [x] Blackjack: 🏳️ Rendirse recupera la mitad en la primera decisión y desaparece después de pedir carta; 💡 Consejo responde solo a ti.
 - [x] Tragaperras: el desplegable 🔁 Auto x10 hace 10 tiradas y un solo resumen; ⏹️ Parar la corta; con cooldown global puesto, se corta y lo dice.
@@ -664,7 +665,7 @@ Issue #530. Se prueba con los partidos que ya haya sincronizados el bot; no hace
 
 - [ ] `/favoritos seguir equipo:Betis` confirma el equipo y, si tiene un partido próximo, lo menciona. Repetirlo dice que ya lo sigues.
 - [ ] `/favoritos lista` enseña el equipo y sus próximos partidos con la hora y las cuotas 1X2.
-- [ ] En el siguiente refresco de cuotas (`[APUESTAS]`/log de la Odds API, o `/juegos` → ⚽ Apuestas para forzarlo), llega **un DM** con los partidos nuevos del equipo (o varios si hay muchos), sin repetirse en el siguiente refresco.
+- [ ] En el siguiente refresco de cuotas (`[APUESTAS]`/log de la Odds API, o `/casino` → ⚽ Apuestas para forzarlo), llega **un DM** con los partidos nuevos del equipo (o varios si hay muchos), sin repetirse en el siguiente refresco.
 - [ ] `/avisos` → ⭐ **Equipos favoritos** → apagarlo. Con otro partido nuevo (o borrando su fila de `equipos_favoritos_avisos` en una BD de pruebas) no llega el DM.
 - [ ] `/favoritos dejar equipo:Betis` lo quita y `/favoritos lista` vuelve a explicar cómo empezar.
 
@@ -848,7 +849,7 @@ Issue #540. Con alguna sesión de cine, un cumpleaños guardado y partidos sincr
 
 Issue #529. Con apuestas a partidos con cuotas recién actualizadas (abrir la lista de partidos las refresca).
 
-- [ ] /juegos → 📋 Mis jugadas → ⏳ En juego: sale el menú 💸 Retirar ya con el valor de cada apuesta.
+- [ ] /casino → 📋 Mis jugadas → ⏳ En juego: sale el menú 💸 Retirar ya con el valor de cada apuesta.
 - [ ] Elegir una: la confirmación enseña el valor y hasta qué hora vale. Confirmar: llega al efectivo y en Movimientos sale «Cash-out: …».
 - [ ] Esperar más de 60 s y confirmar: dice que caducó y enseña el valor nuevo.
 - [ ] La apuesta retirada ya no sale en ⏳ En juego y en 📋 Resueltas sale «💸 Retirada (+N)». Al liquidar el partido no se paga otra vez.
@@ -1749,6 +1750,13 @@ actualizar el `.env` de Portainer.
 ## T-116 Probar en Discord rankings sin quien ya no está en el servidor (#991)
 
 - [ ] Con dos cuentas de prueba en el servidor (una sale y la otra mira), la cuenta que sale tenía el primer puesto en Nivel (y datos en otro ranking, p. ej. Riqueza o Casino): en `/perfil` → 🏆 Rankings ya no aparece en la lista ni ocupa hueco; la posición 1 pasa a la siguiente persona y las páginas y «👤 Tu puesto» de quien mira coinciden con la ficha 👤 Perfil (🏆 Ranking) y con ⚖️ Comparar. En la ficha de quien se fue, 🏆 Ranking dice «Sin puesto».
-- [ ] Si esa cuenta vuelve al servidor, reaparece en los rankings con su XP, dinero y rachas de antes (no se borró nada). Lo mismo en los rankings fuera de `/perfil`: Casino de `/juegos`, Plex, TTCL/mercado de `/cripto`, ⚽ Apuestas y 🏅 Liga, invitaciones y sonidos; el histórico 🗓️ Semanas sigue enseñando a los ganadores de semanas pasadas aunque se hayan ido.
+- [ ] Si esa cuenta vuelve al servidor, reaparece en los rankings con su XP, dinero y rachas de antes (no se borró nada). Lo mismo en los rankings fuera de `/perfil`: Casino de `/casino`, Plex, TTCL/mercado de `/cripto`, ⚽ Apuestas y 🏅 Liga, invitaciones y sonidos; el histórico 🗓️ Semanas sigue enseñando a los ganadores de semanas pasadas aunque se hayan ido.
 - [ ] Con la persona que iba primera en una categoría de la clasificación semanal fuera del servidor, el lunes se publica la clasificación sin ella y el premio se cobra la siguiente persona que sí está; si se vuelve a publicar o se reinicia el bot esa semana no se repite el pago. El aviso del domingo y la vista previa de `/paneladmin` → 🏆 Semanal tampoco la nombran.
 - [ ] Si Discord no responde o el bot acaba de arrancar sin la lista de miembros completa, abrir 🏆 Rankings no tarda ni deja a nadie fuera: siguen saliendo todos los que estaban (se filtra en cuanto la lista esté completa). Con una categoría en la que se han ido todos (p. ej. todos los de Plex), sale vacía sin errores; si en la semana todos los candidatos se han ido, la clasificación semanal no da premio a nadie.
+
+## T-117 Probar en Discord `/juegos` pasa a `/casino` (#1015)
+
+- [ ] Tras desplegar (se vuelven a registrar los comandos al arrancar), `/casino` está en la lista y `/juegos` ya no aparece. `/casino` sin opción abre 🎰 Casino, y `seccion:` (Casino, Apuestas, Retos, Mis jugadas, Stats) abre cada pestaña con el mismo aspecto que tenía `/juegos`.
+- [ ] Antes de desplegar, dejar una regla de canal o rol (o el comando apagado) sobre `juegos` en `/paneladmin` → ⚙️ Config Global → 🔐 Comandos y otro servidor con reglas en `juegos` y en `casino`. Tras la migración 119, la regla sale en `/casino`, `/casino` y sus botones la respetan (fuera del canal o sin el rol avisan en privado) y en el servidor con las dos reglas no se abre nada que antes no se pudiera.
+- [ ] Un mensaje antiguo de `/juegos` (botones `juegos_*`) sigue cambiando de pestaña al pulsarlo, y un botón `casino_*` de una partida o panel antiguo sigue funcionando. Un botón antiguo del `/ayuda` (`ayuda_abrir_juegos_*`) también abre `/casino`.
+- [ ] `/ayuda` y sus botones de abrir hablan de `/casino`; los pies de DM y avisos de apuestas, quiniela, favoritos, retos y el panel admin (🎉 Eventos) dicen `/casino`. 📊 Estadísticas del servidor suma los usos anteriores de `juegos` en `casino`.

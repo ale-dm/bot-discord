@@ -48,10 +48,10 @@ function modalSistema(interaction) {
 
 module.exports = {
     componentHandlers: [
-        { types: ["button"], ids: ["combinada_abrir"], method: "handleAbrir", acl: "juegos" },
-        { types: ["button"], prefixes: ["combinada_"], method: "handleButton", acl: "juegos" },
-        { types: ["stringSelect"], prefixes: ["combinada_sumar_"], method: "handleSumar", acl: "juegos" },
-        { types: ["modal"], prefixes: ["combinada_modal_"], method: "handleModal", acl: "juegos" },
+        { types: ["button"], ids: ["combinada_abrir"], method: "handleAbrir", acl: "casino" },
+        { types: ["button"], prefixes: ["combinada_"], method: "handleButton", acl: "casino" },
+        { types: ["stringSelect"], prefixes: ["combinada_sumar_"], method: "handleSumar", acl: "casino" },
+        { types: ["modal"], prefixes: ["combinada_modal_"], method: "handleModal", acl: "casino" },
     ],
 
     /** 🧩 Combinada, desde el panel de Apuestas: abre el boleto (efímero). */

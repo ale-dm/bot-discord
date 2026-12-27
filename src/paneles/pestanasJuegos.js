@@ -1,4 +1,4 @@
-// Fila de pestañas de /juegos (el userId se acepta por compatibilidad; los ids ya no lo llevan), igual en todas sus pantallas principales: 🎰 Casino · ⚽ Apuestas ·
+// Fila de pestañas de /casino (el userId se acepta por compatibilidad; los ids ya no lo llevan), igual en todas sus pantallas principales: 🎰 Casino · ⚽ Apuestas ·
 // ⚔️ Retos · 📋 Mis jugadas · 📊 Stats. La pestaña en la que estás sale resaltada.
 // Cada pestaña tiene su propio customId (juegos_*): Discord rechaza un mensaje con dos botones con el mismo
 // id, y las pantallas ya tienen botones como "⏳ En juego" (misapuestas_activas_…) o "🎰 Casino".

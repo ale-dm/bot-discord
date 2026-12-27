@@ -19,7 +19,7 @@ Casi todo está en estos **paneles** con pestañas y botones, enlazados entre s�
 | Panel | Qué hay |
 |---|---|
 | `/perfil [usuario] [seccion]` | 👤 Perfil (nivel, racha, recompensas) · 💰 Economía (efectivo y banco, ingresar, sacar, transferir, movimientos, 🎁 recompensa diaria) · 🎲 Juegos · 🏅 Logros · 🏆 Rankings. El de otra persona se ve entero; los botones de acción, solo en el tuyo |
-| `/juegos [seccion]` | 🎰 Casino (blackjack, tragaperras, ruleta, adivinar, PPT) · ⚽ Apuestas (partidos y quiniela) · ⚔️ Retos (1 contra 1 a un partido, duelos y porras) · 📋 Mis jugadas · 📊 Stats |
+| `/casino [seccion]` | 🎰 Casino (blackjack, tragaperras, ruleta, adivinar, PPT) · ⚽ Apuestas (partidos y quiniela) · ⚔️ Retos (1 contra 1 a un partido, duelos y porras) · 📋 Mis jugadas · 📊 Stats |
 | `/tienda` | 🛒 Catálogo · 🎒 Inventario (con Usar) · 🧾 Mis compras. Sin subcomandos |
 | `/cripto` | 📈 Mercado (precio, gráfica, pool y eventos) · 🛒 Comprar · 💸 Vender (ambas con vista previa antes de confirmar) · 💼 Cartera · 🧾 Historial. Solo $TTCL |
 | `/duende` | 💬 Hablar · 🧠 Recuerdos · 🎭 Personalidad (las personalidades y los recuerdos de otros, solo admins) |
@@ -77,18 +77,18 @@ el-duende/
 │   ├── commands/           Un fichero por slash command, agrupados por tema
 │   │   ├── duende/           /duende /imagen /imagenes /resumen /bola8 /javier
 │   │   ├── voz/              /voz /escuchar /conversación /sonidos
-│   │   ├── juegos/           /juegos (casino, apuestas, retos, mis jugadas y stats, en pestañas)
+│   │   ├── juegos/           /casino (casino, apuestas, retos, mis jugadas y stats, en pestañas)
 │   │   ├── economia/         /tienda (catálogo, inventario y compras) /cripto /robar /trabajar
 │   │   ├── plex/             /plex (sesiones de cine, recomendaciones, Wrapped y perfil de Plex)
 │   │   ├── progresion/       /perfil (perfil, economía, juegos, logros y rankings, en pestañas) /pase
 │   │   ├── admin/            /paneladmin (banco, niveles, config, apuestas, catálogo, sistema...) /mensaje
 │   │   └── general/          /ayuda /ping /avisos /encuesta /cumpleaños /sugerencia /recordar /presentacion
-│   ├── juegos/             Juegos del casino, apuestas y retos: no son comandos (se entra por /juegos), pero
+│   ├── juegos/             Juegos del casino, apuestas y retos: no son comandos (se entra por /casino), pero
 │   │                         sus botones se registran igual (casino/: blackjack, ruleta, tragaperras,
 │   │                         adivinar, ppt · apuestas/: partidos, quiniela, combinadas, mis jugadas · retos/).
 │   │                         Sus reglas están en systems/ y los datos en repositorios/
 │   ├── perfil/             Botones de dinero de /perfil (ingresar, sacar, transferir, movimientos)
-│   ├── paneles/            Mensajes de los paneles (embeds y botones) de /perfil, /juegos, /tienda, /cripto, /duende y /plex
+│   ├── paneles/            Mensajes de los paneles (embeds y botones) de /perfil, /casino, /tienda, /cripto, /duende y /plex
 │   ├── adminPanel/         Secciones de /paneladmin (banco, niveles, ajustes, apuestas, catálogo, sistema, Plex, Seerr, apodos y
 │   │                         perfiles del Duende, auditoría)
 │   ├── systems/            Lógica del bot que usan varios comandos

@@ -24,7 +24,7 @@ function mensajeDestacado(partido) {
                 (p ? `\n📊 Margen de la casa: **${mercados.fmtPorcentaje(p.margen)}**` : "") +
                 apuestas,
         )
-        .setFooter({ text: "Pulsa un resultado para apostar · Más partidos en /juegos → ⚽ Apuestas" })
+        .setFooter({ text: "Pulsa un resultado para apostar · Más partidos en /casino → ⚽ Apuestas" })
         .setColor(0xf1c40f);
     const fila = new ActionRowBuilder().addComponents(
         new ButtonBuilder()

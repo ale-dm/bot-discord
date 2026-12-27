@@ -1,5 +1,5 @@
 // Cliente de The Odds API (https://the-odds-api.com): competiciones, cuotas y resultados.
-// Lo usan las apuestas y la quiniela de /juegos y la liquidación (/pagarapuestas y el cron de index.js).
+// Lo usan las apuestas y la quiniela de /casino y la liquidación (/pagarapuestas y el cron de index.js).
 //
 // Coste en el plan gratuito (500 créditos al mes): cuotas = 1 crédito por mercado y competición (con los tres
 // mercados, h2h + totals + spreads, son 3 por actualización; ODDS_MERCADOS=h2h para volver a 1), resultados con

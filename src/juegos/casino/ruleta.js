@@ -197,7 +197,7 @@ function buildRow(apuesta, tipo, valor, userId) {
 // ─── MÓDULO ───────────────────────────────────────────────────────────────────
 
 module.exports = {
-    componentHandlers: [{ types: ["button"], prefixes: ["ruleta_"], method: "handleButton", acl: "juegos" }],
+    componentHandlers: [{ types: ["button"], prefixes: ["ruleta_"], method: "handleButton", acl: "casino" }],
 
     async run(client, interaction) {
         const userId = interaction.user.id;
