@@ -4,6 +4,7 @@ const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("
 const { handValue } = require("../../systems/blackjack");
 const { obtenerSaldo } = require("../../systems/casinoTransactions");
 const casino = require("../../paneles/casino");
+const { lineaFrase } = require("./frases");
 
 const ayudaBlackjack = `
 **Cómo jugar al Blackjack**
@@ -166,7 +167,9 @@ function embedNatural(tipo, state, cobro) {
         return new EmbedBuilder()
             .setTitle("🃏 ¡Blackjack natural!")
             .setDescription(
-                `Tus cartas: ${cartas(userHand)} (Blackjack)\n` + `¡Has ganado \`${cobro}\` monedas!\n\n${lineaSaldo(state.userId)}`,
+                `Tus cartas: ${cartas(userHand)} (Blackjack)\n` +
+                    `¡Has ganado \`${cobro}\` monedas!\n\n${lineaSaldo(state.userId)}` +
+                    lineaFrase({ juego: "blackjack", neto: cobro - state.apuesta }),
             )
             .setColor(COLOR.gana);
     }
@@ -175,7 +178,8 @@ function embedNatural(tipo, state, cobro) {
         .setDescription(
             `Tus cartas: ${cartas(userHand)}\n` +
                 `Cartas del crupier: ${cartas(botHand)} (Blackjack)\n\n` +
-                `Perdiste la apuesta.\n\n${lineaSaldo(state.userId)}`,
+                `Perdiste la apuesta.\n\n${lineaSaldo(state.userId)}` +
+                lineaFrase({ juego: "blackjack", neto: -state.apuesta }),
         )
         .setColor(COLOR.pierde);
 }
@@ -223,7 +227,8 @@ function embedResumenSplit(state, stats, { botVal, resultadosTexto, totalGananci
                 `\n**Crupier:** ${cartas(state.botHand)} (**${botVal}**)\n\n` +
                 `💰 **Ganancia total:** ${totalGanancia} monedas\n` +
                 `💸 **Ganancia neta:** ${gananciaReal >= 0 ? "+" : ""}${gananciaReal} monedas\n` +
-                lineaSaldo(state.userId),
+                lineaSaldo(state.userId) +
+                lineaFrase({ juego: "blackjack", neto: gananciaReal }),
         )
         .addFields(
             { name: "🎮 Partidas", value: `${stats.partidas}`, inline: true },

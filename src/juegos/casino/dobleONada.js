@@ -11,6 +11,7 @@ const { createLogger } = require("../../core/logger");
 const { encolar } = require("./cola");
 const { responderConEscena } = require("./respuesta");
 const dibujo = require("./dobleDibujo");
+const { lineaFrase } = require("./frases");
 
 const log = createLogger("Casino");
 const NOMBRE_IMAGEN = "doble-o-nada.png";
@@ -39,7 +40,8 @@ function embedResultado(gana, juego, ganancia, saldo) {
                 (gana
                     ? `💰 Ahora son **${fmt(ganancia * 2)}** 🪙 (ganas otras **${fmt(ganancia)}**).`
                     : `💸 Pierdes esa ganancia de **${fmt(ganancia)}** 🪙. Lo que tenías antes de la partida sigue intacto.`) +
-                `\n💳 Saldo actual: **${fmt(saldo)}** monedas`,
+                `\n💳 Saldo actual: **${fmt(saldo)}** monedas` +
+                lineaFrase({ juego: dobleONada.JUEGO, neto: gana ? ganancia : -ganancia }),
         )
         .setFooter({ text: "El Duende Casino • Doble o nada: 50 %" });
 }

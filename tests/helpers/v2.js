@@ -6,7 +6,13 @@ function panel(payload) {
     const j = json(payload || {});
     const cont = Array.isArray(j.components) ? j.components[0] : null;
     const hijos = cont?.type === 17 ? cont.components || [] : Array.isArray(j.components) ? j.components : [];
-    const textos = hijos.filter((c) => c.type === 10).map((c) => c.content || "");
+    const textos = [];
+    const recorrerTexto = (c) => {
+        if (!c || typeof c !== "object") return;
+        if (c.type === 10) textos.push(c.content || "");
+        for (const hijo of Array.isArray(c.components) ? c.components : []) recorrerTexto(hijo);
+    };
+    for (const hijo of hijos) recorrerTexto(hijo);
     const filas = hijos.filter((c) => c.type === 1);
     const botones = filas.flatMap((f) => f.components.filter((c) => c.type === 2));
     const selects = filas.flatMap((f) => f.components.filter((c) => c.type === 3 || c.type === 5));
@@ -18,10 +24,18 @@ const children = (payload) => panel(payload).hijos;
 const filas = (payload) => panel(payload).filas;
 const botones = (payload) => panel(payload).botones;
 const selects = (payload) => panel(payload).selects;
-const ids = (payload) =>
-    filas(payload)
-        .flatMap((f) => f.components.map((c) => c.custom_id))
-        .filter(Boolean);
+const ids = (payload) => {
+    const lista = [];
+    const recorrer = (c) => {
+        if (!c || typeof c !== "object") return;
+        if (c.custom_id) lista.push(c.custom_id);
+        for (const hijo of Array.isArray(c.components) ? c.components : []) recorrer(hijo);
+        if (c.accessory) recorrer(c.accessory);
+    };
+    const { hijos } = panel(payload);
+    for (const hijo of hijos) recorrer(hijo);
+    return lista;
+};
 
 function titulo(payload) {
     const m = /^## (.+)$/m.exec(texto(payload));

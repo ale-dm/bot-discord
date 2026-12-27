@@ -1,10 +1,19 @@
-// Selectores de la ruleta del panel de casino: el tipo de apuesta, la docena, el número exacto y el importe.
-// Solo construyen mensajes; la tirada la juega juegos/casino/ruleta.
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder } = require("discord.js");
-const { lineaDinero } = require("./economia");
-const { backBtn, filaMontos, filaSacar, getSaldo } = require("./casinoComun");
+// Selectores de la ruleta del panel de casino: el tipo de apuesta, la docena, el número exacto y el importe, en texto
+// ordenado y con el rojo de la ruleta. Solo construyen mensajes; la tirada la juega juegos/casino/ruleta.
+const {
+    ActionRowBuilder,
+    ButtonBuilder,
+    ButtonStyle,
+    ContainerBuilder,
+    StringSelectMenuBuilder,
+    TextDisplayBuilder,
+} = require("discord.js");
+const { backBtn, filaMontos, filaSacar, getSaldo, textoEfectivo } = require("./casinoComun");
 const { ultimosNumeros, CALLES } = require("../systems/casino/ruleta");
 const { aV2 } = require("./v2");
+
+const COLOR_RULETA = 0xc8232c;
+const EMOJI_COLOR = { rojo: "🔴", negro: "⚫", verde: "🟢" };
 
 function filaVolverRuleta(label) {
     return new ActionRowBuilder().addComponents(
@@ -13,13 +22,7 @@ function filaVolverRuleta(label) {
     );
 }
 
-const COLOR_RULETA = 0xc8232c;
-const PIE_RULETA = "Ruleta Europea • 0-36 — El Duende Casino";
-const EMOJI_COLOR = { rojo: "🔴", negro: "⚫", verde: "🟢" };
-
-function embedRuleta(titulo, descripcion) {
-    return new EmbedBuilder().setTitle(titulo).setDescription(descripcion).setColor(COLOR_RULETA).setFooter({ text: PIE_RULETA });
-}
+const textoV2 = (contenido) => new TextDisplayBuilder().setContent(contenido);
 
 /** «Últimos números: 🔴 7 · ⚫ 12 · 🟢 0 …» (el más reciente primero), o que aún no hay tiradas (#458). */
 function lineaUltimosNumeros() {
@@ -27,6 +30,13 @@ function lineaUltimosNumeros() {
     const lista = numeros.map((x) => `${EMOJI_COLOR[x.color]} ${x.n}`).join(" · ");
     if (!lista) return "🎡 **Últimos números:** aún no hay tiradas.";
     return `🎡 **Últimos números** (el más reciente primero): ${lista}`;
+}
+
+function contenedorRuleta(titulo, lineas) {
+    const contenedor = new ContainerBuilder().setAccentColor(COLOR_RULETA);
+    contenedor.addTextDisplayComponents(textoV2(`## ${titulo}`));
+    contenedor.addTextDisplayComponents(textoV2(lineas));
+    return contenedor;
 }
 
 /** Ruleta, paso 1: tipo de apuesta. */
@@ -43,18 +53,14 @@ function buildPickRuleta(userId) {
         { label: "🛣️ Calle (×12)", value: "calle" },
     ];
     const mkBtn = (t) => new ButtonBuilder().setCustomId(`casino_pick_ruleta_${t.value}`).setLabel(t.label).setStyle(ButtonStyle.Secondary);
-    const embed = embedRuleta(
+    const contenedor = contenedorRuleta(
         "🎡 Ruleta — Elige tipo de apuesta",
-        `${lineaDinero(userId)}\n${lineaUltimosNumeros()}\n\nSelecciona el tipo antes de elegir cantidad:`,
+        `${textoEfectivo(getSaldo(userId))}\n${lineaUltimosNumeros()}\n\nSelecciona el tipo antes de elegir cantidad:`,
     );
-    return aV2({
-        embeds: [embed],
-        components: [
-            new ActionRowBuilder().addComponents(tipos.slice(0, 4).map(mkBtn)),
-            new ActionRowBuilder().addComponents(tipos.slice(4).map(mkBtn)),
-            new ActionRowBuilder().addComponents(backBtn()),
-        ],
-    });
+    contenedor.addActionRowComponents(new ActionRowBuilder().addComponents(tipos.slice(0, 4).map(mkBtn)));
+    contenedor.addActionRowComponents(new ActionRowBuilder().addComponents(tipos.slice(4).map(mkBtn)));
+    contenedor.addActionRowComponents(new ActionRowBuilder().addComponents(backBtn()));
+    return aV2({ components: [contenedor] });
 }
 
 /** Ruleta, paso 1b: qué docena. */
@@ -69,8 +75,10 @@ function buildPickDocenas(userId) {
             new ButtonBuilder().setCustomId(`casino_pick_ruleta_${d.value}`).setLabel(d.label).setStyle(ButtonStyle.Secondary),
         ),
     );
-    const embed = embedRuleta("🎡 Ruleta — Docenas", `${lineaDinero(userId)}\n${lineaUltimosNumeros()}`);
-    return aV2({ embeds: [embed], components: [docRow, filaVolverRuleta("◄ Tipos")] });
+    const contenedor = contenedorRuleta("🎡 Ruleta — Docenas", `${textoEfectivo(getSaldo(userId))}\n${lineaUltimosNumeros()}`);
+    contenedor.addActionRowComponents(docRow);
+    contenedor.addActionRowComponents(filaVolverRuleta("◄ Tipos"));
+    return aV2({ components: [contenedor] });
 }
 
 // Número exacto en dos pasos (#310, grupo G6): el rango, y luego el número en un desplegable. El 0 va solo, y cada
@@ -89,11 +97,13 @@ function buildPickRangoNumero(userId) {
             new ButtonBuilder().setCustomId(`casino_pick_ruleta_rango_${grupo}`).setLabel(r.label).setStyle(ButtonStyle.Secondary),
         ),
     );
-    const embed = embedRuleta(
+    const contenedor = contenedorRuleta(
         "🎡 Ruleta — Número exacto",
-        `Elige el rango del número (cobra ×36).\n${lineaDinero(userId)}\n${lineaUltimosNumeros()}`,
+        `Elige el rango del número (cobra ×36).\n${textoEfectivo(getSaldo(userId))}\n${lineaUltimosNumeros()}`,
     );
-    return aV2({ embeds: [embed], components: [rangos, filaVolverRuleta("◄ Tipos")] });
+    contenedor.addActionRowComponents(rangos);
+    contenedor.addActionRowComponents(filaVolverRuleta("◄ Tipos"));
+    return aV2({ components: [contenedor] });
 }
 
 /** Ruleta, número exacto, paso 2: el número del rango elegido. El 0 va directo al importe. */
@@ -114,11 +124,13 @@ function buildPickNumeroRuleta(userId, grupo) {
         new ButtonBuilder().setCustomId("casino_pick_ruleta_numero").setLabel("◄ Rangos").setStyle(ButtonStyle.Secondary),
         backBtn(),
     );
-    const embed = embedRuleta(
+    const contenedor = contenedorRuleta(
         "🎡 Ruleta — Número exacto",
-        `Elige el número del ${rango.label} (cobra ×36).\n${lineaDinero(userId)}\n${lineaUltimosNumeros()}`,
+        `Elige el número del ${rango.label} (cobra ×36).\n${textoEfectivo(getSaldo(userId))}\n${lineaUltimosNumeros()}`,
     );
-    return aV2({ embeds: [embed], components: [desplegable, volver] });
+    contenedor.addActionRowComponents(desplegable);
+    contenedor.addActionRowComponents(volver);
+    return aV2({ components: [contenedor] });
 }
 
 /** Ruleta, calle, paso 1: qué fila del tapete (desplegable de las 12 calles; el valor es su primer número). */
@@ -129,11 +141,13 @@ function buildPickCalle(userId) {
             .setPlaceholder("Elige la calle")
             .addOptions(CALLES.map((c) => ({ label: `${c}-${c + 1}-${c + 2}`, value: String(c) }))),
     );
-    const embed = embedRuleta(
+    const contenedor = contenedorRuleta(
         "🎡 Ruleta — Calle",
-        `Tres números seguidos de una fila del tapete (cobra ×12).\n${lineaDinero(userId)}\n${lineaUltimosNumeros()}`,
+        `Tres números seguidos de una fila del tapete (cobra ×12).\n${textoEfectivo(getSaldo(userId))}\n${lineaUltimosNumeros()}`,
     );
-    return aV2({ embeds: [embed], components: [desplegable, filaVolverRuleta("◄ Tipos")] });
+    contenedor.addActionRowComponents(desplegable);
+    contenedor.addActionRowComponents(filaVolverRuleta("◄ Tipos"));
+    return aV2({ components: [contenedor] });
 }
 
 function descripcionApuesta(tipo, valor) {
@@ -149,24 +163,28 @@ function descripcionApuesta(tipo, valor) {
 /** Ruleta, paso 2: importe (casino_play_ruleta_{importe}_{tipo}_{valor}). */
 function buildPickMontoRuleta(userId, tipo, valor) {
     const saldo = getSaldo(userId);
-    const numero = tipo === "numero";
-    const calle = tipo === "calle";
-    const embed = embedRuleta(
-        numero ? "🎡 Ruleta — Número exacto" : calle ? "🎡 Ruleta — Calle" : "🎡 Ruleta — Elige tu apuesta",
-        `${descripcionApuesta(tipo, valor)}\n${lineaDinero(userId)}\n${lineaUltimosNumeros()}`,
+    const contenedor = contenedorRuleta(
+        "🎡 Elige tu apuesta",
+        `${descripcionApuesta(tipo, valor)}\n${textoEfectivo(saldo)}\n${lineaUltimosNumeros()}`,
     );
-    return aV2({
-        embeds: [embed],
-        components: [
-            filaMontos(saldo, (m) => `casino_play_ruleta_${m}_${tipo}_${valor}`),
-            filaSacar(
-                userId,
-                `casino_pick_ruleta_${tipo}_${valor}`,
-                new ButtonBuilder().setCustomId("casino_ruleta").setLabel("◄ Cambiar tipo").setStyle(ButtonStyle.Secondary),
-                backBtn(),
-            ),
-        ],
-    });
+    contenedor.addActionRowComponents(filaMontos(saldo, (m) => `casino_play_ruleta_${m}_${tipo}_${valor}`));
+    contenedor.addActionRowComponents(
+        filaSacar(
+            userId,
+            `casino_pick_ruleta_${tipo}_${valor}`,
+            new ButtonBuilder().setCustomId("casino_ruleta").setLabel("◄ Cambiar tipo").setStyle(ButtonStyle.Secondary),
+            backBtn(),
+        ),
+    );
+    return aV2({ components: [contenedor] });
 }
 
-module.exports = { buildPickRuleta, buildPickCalle, buildPickDocenas, buildPickRangoNumero, buildPickNumeroRuleta, buildPickMontoRuleta };
+module.exports = {
+    COLOR_RULETA,
+    buildPickRuleta,
+    buildPickCalle,
+    buildPickDocenas,
+    buildPickRangoNumero,
+    buildPickNumeroRuleta,
+    buildPickMontoRuleta,
+};

@@ -7,7 +7,7 @@ const fs = require("fs");
 const path = require("path");
 const db = require("../src/core/db");
 const juegos = require("../src/commands/juegos/juegos");
-const { titulo, filas, selects, ids: idsV2 } = require("./helpers/v2");
+const { titulo, texto, filas, selects, ids: idsV2 } = require("./helpers/v2");
 
 const futuro = new Date(Date.now() + 48 * 3600 * 1000).toISOString();
 db.prepare(
@@ -32,8 +32,8 @@ const pestanas = (payload) =>
 const PESTANAS = ["juegos_casino", "juegos_salas", "juegos_apuestas_laliga", "juegos_retos", "juegos_jugadas"];
 
 test.each([
-    ["casino", "🎰 Casino — Tu resumen", 0],
-    ["juegos", "🎰 Casino — Tu resumen", 0],
+    ["casino", "juegos", 0],
+    ["juegos", "juegos", 0],
     ["salas", "🃏 Salas", 1],
     ["retos", "⚔️ Retos", 3],
     ["jugadas", "⏳ Lo que tienes en juego", 4],
@@ -43,7 +43,8 @@ test.each([
     const i = interaccion({ options: { getString: () => seccion } });
     await juegos.run(null, i);
     const payload = i.reply.mock.calls[0][0];
-    expect(titulo(payload)).toBe(tituloEsperado);
+    if (tituloEsperado === "juegos") expect(texto(payload)).toContain("en efectivo");
+    else expect(titulo(payload)).toBe(tituloEsperado);
     const fila = pestanas(payload);
     expect(fila.map(([id]) => id)).toEqual(PESTANAS);
     expect(fila.map(([, style]) => style)).toEqual(PESTANAS.map((_, n) => (n === actual ? 1 : 2))); // 1 = Primary
@@ -77,7 +78,7 @@ test("un botón de un mensaje enviado antes del cambio (juegos_*) sigue funciona
     const i = interaccion({ customId: "juegos_casino" });
     await juegos.handleButton(null, i);
     expect(i.update).toHaveBeenCalled();
-    expect(titulo(i.update.mock.calls[0][0])).toBe("🎰 Casino — Tu resumen");
+    expect(idsV2(i.update.mock.calls[0][0])).toContain("casino_blackjack");
 });
 
 test("los botones de /casino solo los usa quien lo abrió", async () => {
@@ -130,9 +131,9 @@ describe("ningún panel de /casino repite un customId", () => {
         expect(ids.filter((id, n) => ids.indexOf(id) !== n)).toEqual([]);
     };
 
-    test("casino, salas, selectores, final de partida, mis jugadas y stats", () => {
+    test("casino, salas, selectores, final de partida, mis jugadas y stats", async () => {
         for (const payload of [
-            casino.buildHome("u4"),
+            await casino.buildHome("u4"),
             buildSalas("g4"),
             casino.buildStats("u4", "u4"),
             casino.buildStats("u4", "u4", "blackjack"),

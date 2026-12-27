@@ -12,6 +12,7 @@ const { createLogger } = require("../../core/logger");
 const { encolar } = require("./cola");
 const { responderConEscena } = require("./respuesta");
 const dibujo = require("./pptDibujo");
+const { lineaFrase } = require("./frases");
 
 const log = createLogger("Casino");
 
@@ -61,7 +62,11 @@ function mensajeFinal(s, final, ganancia, saldo) {
         .setTitle(TITULO[final])
         .setColor(COLOR[final])
         .setDescription(
-            `${lineasManos(s).join("\n")}\n\n**Marcador final:** tú ${ganadas} – ${perdidas} Duende\n${dinero}\n💳 Saldo actual: **${saldo}** monedas`,
+            `${lineasManos(s).join("\n")}\n\n**Marcador final:** tú ${ganadas} – ${perdidas} Duende\n${dinero}\n💳 Saldo actual: **${saldo}** monedas` +
+                lineaFrase({
+                    juego: "ppt",
+                    neto: final === "victoria" ? ganancia - s.apuesta : final === "derrota" ? -s.apuesta : 0,
+                }),
         )
         .setFooter({ text: "El Duende Casino • Piedra, papel o tijera al mejor de 3" });
     return { embeds: [embed], components: [casino.filaFinJuego("ppt", s.apuesta, { userId: s.userId })] };

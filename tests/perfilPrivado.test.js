@@ -11,7 +11,7 @@ const juegos = require("../src/commands/juegos/juegos");
 const apuestas = require("../src/juegos/apuestas/apuestas");
 const { protegerPerfilPrivado, publico } = require("../src/discord/respuestas");
 const { FLAG_V2 } = require("../src/paneles/v2");
-const { titulo } = require("./helpers/v2");
+const { texto } = require("./helpers/v2");
 
 const G = "g-priv";
 const guild = {
@@ -195,7 +195,7 @@ test("la pestaña 🎲 Juegos del perfil privado abre el casino en un mensaje nu
         expect(tab.update).not.toHaveBeenCalled();
         expect(esEfimero(reply.mock.calls[0][0])).toBe(true);
         expect(reply.mock.calls[0][0].flags & FLAG_V2).toBe(FLAG_V2);
-        expect(titulo(reply.mock.calls[0][0])).toBe("🎰 Casino — Tu resumen");
+        expect(texto(reply.mock.calls[0][0])).toContain("en efectivo");
         expect(perfilPrivado.esDePerfilPrivado(id)).toBe(true);
         idCasino = id;
     }

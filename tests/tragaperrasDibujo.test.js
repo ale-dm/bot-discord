@@ -419,7 +419,8 @@ describe("fallos de imagen, subida y Discord", () => {
         await juegos.handleButton(null, i);
         expect(i.update).toHaveBeenCalled();
         expect(i.update.mock.calls[0][0].attachments).toEqual([]);
-        expect(i.update.mock.calls[0][0].files).toBeUndefined();
+        // La portada trae su cabecera nueva, no la imagen del resultado anterior.
+        expect(i.update.mock.calls[0][0].files.map((f) => f.name)).toEqual(["casino-portada.png"]);
     });
 });
 

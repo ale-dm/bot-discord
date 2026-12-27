@@ -2,6 +2,33 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-27 (🎰 portada y pantallas nuevas del casino, #1010)
+
+- **Portada limpia de `/casino`**: cabecera dibujada de El Casino del Duende (`portadaDibujo.js`, PNG 700×230 al vuelo),
+  efectivo y una sección por juego con su botón verde **Jugar** (tragaperras con su bote, blackjack, ruleta, adivinar,
+  piedra-papel-tijera y rasca y gana), con las pestañas siempre abajo. Sigue avisando del 🎉 fin de semana del casino y
+  de la 🔒 autoexclusión. Si no se puede dibujar o subir la cabecera, se reintenta sin imagen y la portada sale igual.
+  Las estadísticas y las últimas jugadas ya no están ahí: se abren desde **📊**.
+- **Stats, historial, ranking, jackpots y autoexclusión en texto ordenado** (Components V2): 📊 lleva a las
+  estadísticas del casino y desde ellas a historial (15 partidas), ranking (con medallas, separadores y tu puesto),
+  jackpots y autoexclusión; el selector de importes de cada juego, el de PPT y los pasos de la ruleta también. Cada
+  juego usa el color de su escena (tragaperras morado, blackjack verde, ruleta rojo, adivinar azul, PPT verde azulado y
+  rasca dorado) y las cifras van con separador de miles (`formatoNumero`). Todo cabe en 40 componentes y 4.000
+  caracteres con el fin de semana, la autoexclusión y nombres largos. Los botones antiguos y los mensajes ya enviados
+  siguen funcionando; al cambiar a otra pantalla se manda `attachments: []` y la cabecera nueva sustituye a la imagen
+  vieja.
+- **Frases fijas del Duende sin IA** (`juegos/casino/frases.js`): salen al acabar la partida en tragaperras (también
+  la serie automática y el jackpot), blackjack (natural, mano, split, pasarse y rendirse), ruleta, adivinar, rasca, PPT
+  (mano y mejor de 3) y doble o nada, solo con un jackpot o 1.000 monedas o más de diferencia neta, y siempre en el
+  resultado final (no en el giro ni en rondas intermedias).
+- **Muestras**: `scripts/muestra-casino.js` añade la portada normal y con avisos, selectores de importes y jugada de
+  PPT, stats llenas/por juego/vacías, historial y ranking llenos y vacíos, jackpots vacío, autoexclusión (elegir,
+  confirmar y activada) y los finales con frase; se sacaron sus HTML y capturas PNG a 390 px en una carpeta temporal.
+- **Tests y documentación**: `tests/casinoPortada.test.js` (portada, 📊, límites con avisos y nombres largos, colores por
+  juego, botones antiguos, cabecera que falla al dibujar o subir, frases y umbral) y ajustes en los tests de panel,
+  V2, autoexclusión y dibujos; `docs/FUNCIONALIDADES.md` y `docs/planificacion/TAREAS.md` (T-124). Sin migraciones.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (378 suites, 4728 tests).
+
 ## 2026-12-27 (🃏 adivinar, rasca, PPT y doble o nada dibujados, #1009)
 
 - **Adivinar de `/casino` con la escena dibujada**: barra de las cuatro rondas (color, mayor/menor, dentro/fuera,

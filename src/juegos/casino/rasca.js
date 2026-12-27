@@ -6,6 +6,7 @@ const casino = require("../../paneles/casino");
 const { createLogger } = require("../../core/logger");
 const { responderConEscena } = require("./respuesta");
 const dibujo = require("./rascaDibujo");
+const { lineaFrase } = require("./frases");
 
 const log = createLogger("Rasca");
 const NOMBRE_IMAGEN = "rasca.png";
@@ -29,7 +30,10 @@ function embed(r) {
 
     return new EmbedBuilder()
         .setTitle(titulo)
-        .setDescription(`**Tu cartón**\n${tablero(r.carton)}\n\n${premio}\n💳 Saldo actual: **${r.saldo.toLocaleString("es")}** monedas`)
+        .setDescription(
+            `**Tu cartón**\n${tablero(r.carton)}\n\n${premio}\n💳 Saldo actual: **${r.saldo.toLocaleString("es")}** monedas` +
+                lineaFrase({ juego: "rasca", neto: r.neto }),
+        )
         .setColor(color)
         .setFooter({ text: `El Duende Casino • Rasca y gana • Apuesta ${r.apuesta.toLocaleString("es")}` });
 }

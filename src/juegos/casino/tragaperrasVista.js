@@ -3,6 +3,7 @@
 const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder } = require("discord.js");
 const casino = require("../../paneles/casino");
 const { SIMBOLOS, TIRADAS_AUTO } = require("../../systems/casino/tragaperras");
+const { lineaFrase } = require("./frases");
 
 const COLOR_GIRO = 0x5865f2;
 const COLOR_PANEL = 0x6a2390;
@@ -93,6 +94,7 @@ function crearEmbedResultado(carretes, resultado, apuesta, jackpot, usuario, sal
         resultado.tipo !== "jackpot"
             ? `🏆 Jackpot: **${jackpot.toLocaleString("es")}** monedas`
             : `🏆 Jackpot reiniciado: **${jackpot.toLocaleString("es")}** monedas`;
+    descripcion += lineaFrase({ juego: "tragaperras", neto: resultadoNeto, jackpot: resultado.tipo === "jackpot" });
     return new EmbedBuilder()
         .setTitle(titulo)
         .setDescription(descripcion)
@@ -132,18 +134,18 @@ function textoFinSerie(r) {
 /** El resumen de una serie automática (en curso o terminada): tiradas, lo apostado y ganado, y el neto. */
 function crearEmbedSerie(r, usuario, saldo, enCurso) {
     const neto = r.ganado - r.apostado;
+    const descripcion =
+        `🔁 **Tiradas:** ${r.hechas} de ${r.tiradas} (${r.apuesta.toLocaleString("es")} monedas cada una)\n` +
+        `💵 **Apostado:** ${r.apostado.toLocaleString("es")} monedas\n` +
+        `💰 **Ganado:** ${r.ganado.toLocaleString("es")} monedas\n` +
+        `${neto >= 0 ? "✅" : "❌"} **Neto:** ${signo(neto)} monedas\n` +
+        `🎯 **Con premio:** ${r.aciertos} · **Mejor ganancia:** ${r.mejor.toLocaleString("es")}\n` +
+        (enCurso ? "" : `\n${textoFinSerie(r)}\n💰 **Saldo:** ${saldo.toLocaleString("es")} monedas`);
     return new EmbedBuilder()
         .setTitle(enCurso ? "🎰 Tirada automática en marcha…" : "🎰 Tirada automática - Resumen")
         .setColor(enCurso ? COLOR_PANEL : neto >= 0 ? 0x2ecc71 : 0xe74c3c)
         .setAuthor({ name: `Jugador: ${usuario}` })
-        .setDescription(
-            `🔁 **Tiradas:** ${r.hechas} de ${r.tiradas} (${r.apuesta.toLocaleString("es")} monedas cada una)\n` +
-                `💵 **Apostado:** ${r.apostado.toLocaleString("es")} monedas\n` +
-                `💰 **Ganado:** ${r.ganado.toLocaleString("es")} monedas\n` +
-                `${neto >= 0 ? "✅" : "❌"} **Neto:** ${signo(neto)} monedas\n` +
-                `🎯 **Con premio:** ${r.aciertos} · **Mejor ganancia:** ${r.mejor.toLocaleString("es")}\n` +
-                (enCurso ? "" : `\n${textoFinSerie(r)}\n💰 **Saldo:** ${saldo.toLocaleString("es")} monedas`),
-        );
+        .setDescription(descripcion + (enCurso ? "" : lineaFrase({ juego: "tragaperras", neto, jackpot: r.jackpot })));
 }
 
 function payloadSerie(r, usuario, saldo, enCurso, userId = null) {

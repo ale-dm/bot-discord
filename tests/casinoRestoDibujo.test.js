@@ -857,9 +857,18 @@ describe("doble o nada dibujado", () => {
 });
 
 describe("al cambiar a otra pantalla no queda la imagen vieja", () => {
-    test("cambiar desde el resultado a otra pantalla manda attachments vacío y sin ficheros", async () => {
+    test("cambiar desde el resultado a la portada manda attachments vacío y la cabecera nueva", async () => {
         const u = jugador(1000);
         const i = interaccion(u, { customId: "casino_home" });
+        await juegos.handleButton(null, i);
+        expect(i.update).toHaveBeenCalledTimes(1);
+        expect(i.update.mock.calls[0][0].attachments).toEqual([]);
+        expect(i.update.mock.calls[0][0].files.map((f) => f.name)).toEqual(["casino-portada.png"]);
+    });
+
+    test("cambiar desde el resultado a otra pantalla sin imagen no manda ficheros", async () => {
+        const u = jugador(1000);
+        const i = interaccion(u, { customId: "casino_stats" });
         await juegos.handleButton(null, i);
         expect(i.update).toHaveBeenCalledTimes(1);
         expect(i.update.mock.calls[0][0].attachments).toEqual([]);

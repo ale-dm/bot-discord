@@ -138,9 +138,10 @@ describe("el panel del casino", () => {
         return i.update.mock.calls[0][0];
     };
 
-    test("el resumen del casino tiene el acceso 🔒 Autoexclusión, que ofrece los tres periodos", async () => {
+    test("la portada lleva a 📊 y desde ahí se abre 🔒 Autoexclusión, que ofrece los tres periodos", async () => {
         const u = jugador();
-        expect(ids(await pulsar(u, "casino_home"))).toContain("casino_autoex");
+        expect(ids(await pulsar(u, "casino_home"))).toContain("casino_stats");
+        expect(ids(await pulsar(u, "casino_stats"))).toContain("casino_autoex");
         const pantalla = await pulsar(u, "casino_autoex");
         expect(ids(pantalla)).toEqual(["casino_autoex_dia", "casino_autoex_semana", "casino_autoex_mes", "casino_home"]);
     });
