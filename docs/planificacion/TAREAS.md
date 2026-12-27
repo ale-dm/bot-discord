@@ -105,6 +105,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-108](#t-108-probar-en-discord-la-conversación-gratis-por-turnos-en-voz-713) | Probar en Discord la conversación gratis por turnos en `/voz` (#713) | 🟡 Media |
 | [T-109](#t-109-probar-en-discord-quién-puede-colgar-la-conversación-de-voz-715) | Probar en Discord quién puede colgar la conversación de `/voz` (#715) | 🟡 Media |
 | [T-110](#t-110-probar-en-discord-los-avisos-públicos-de-la-conversación-de-voz-714) | Probar en Discord los avisos públicos de la conversación de `/voz` (#714) | 🟡 Media |
+| [T-111](#t-111-probar-en-discord-elegir-personalidad-al-empezar-la-conversación-de-voz-716) | Probar en Discord elegir personalidad al empezar la conversación de `/voz` (#716) | 🟡 Media |
 
 ---
 
@@ -1701,3 +1702,11 @@ actualizar el `.env` de Portainer.
 - [ ] Al acabar la conversación gratis (con **📞 Colgar**, «duende, vete», 5 min sin hablar, tope de 30 min, fallo de chat/escucha o conexión caída) aparece una sola vez en el canal el aviso público con el motivo; colgar dos veces o enviar el formulario dos veces seguidas no duplica los avisos.
 - [ ] Con `DUENDE_LIVE_MODEL` activado, la conversación en directo también publica el aviso de inicio al empezar (con sus opciones y a quién escucha si se eligió «solo con») y uno solo de fin al colgar o al cortarse por inactividad, tope o fallo; si la conversación no llega a empezar (sin canal de voz, sin permisos o error al conectar), no publica ningún aviso.
 - [ ] En un canal de texto donde el bot no pueda escribir (sin permiso Enviar mensajes), la conversación empieza, responde y se puede colgar con normalidad: los avisos fallan en silencio y solo quedan en el registro.
+
+## T-111 Probar en Discord elegir personalidad al empezar la conversación de `/voz` (#716)
+
+- [ ] Con `DUENDE_LIVE_MODEL=desactivado`, `/voz` → **💬 Conversación** abre el formulario **💬 Conversación por turnos** con el campo opcional **Personalidad** (vacío = la del canal, «La del canal (por defecto)»). Sin tocarlo, la conversación usa la personalidad del canal (prueba con una personalidad puesta en `/duende` → 🎭 Personalidad) y los avisos no la nombran; eligiendo otra existente, el aviso público y la respuesta privada de inicio añaden **🎭 Personalidad: …**, el Duende habla con esa personalidad y la del canal no cambia (sigue en `/duende` → 🎭 Personalidad y en el chat escrito del canal).
+- [ ] En esa conversación gratis con una personalidad distinta a la del canal, si la personalidad elegida tiene voz propia en `/duende` → 🎭 Personalidad → 🗣️ Voz, la respuesta hablada suena con su voz (y velocidad, tono y volumen) y no con la del canal; sin voz propia usa la del canal/global como siempre.
+- [ ] Si se abre el formulario con una personalidad y se borra desde `/duende` antes de enviarlo, al enviar la conversación empieza con la personalidad del canal (u otra equivalente si no hay), sin dar error y sin nombrar la borrada, tanto en gratis como en directo.
+- [ ] Con `DUENDE_LIVE_MODEL` activado, el formulario **💬 Conversación en directo** tiene también la personalidad opcional (sin pasar de 5 campos); elegida, el Duende en directo responde con sus instrucciones, el aviso la nombra y la del canal no cambia.
+- [ ] Con más de 25 personalidades en la base, el desplegable ofrece como mucho 25 opciones (las primeras) y el modal sigue abriéndose en móvil y escritorio sin error de componentes; sin ninguna personalidad, el campo no aparece y la conversación usa la del canal.

@@ -305,8 +305,8 @@ async function tryVoiceReply(client, interaction, respuesta) {
         const voiceChannel = await canalDeQuienHabla(guild, interaction);
         if (!voiceChannel || !toca(interaction) || !puedeHablarEn(voiceChannel, guild)) return false;
 
-        // La voz global del servidor, con lo que cambie la personalidad del canal (#396).
-        const vozDelCanal = vozAjustes.vozPara(guild.id, interaction.channelId);
+        // La voz global del servidor, con lo que cambie la personalidad del canal o la elegida para esta conversación (#396, #716).
+        const vozDelCanal = vozAjustes.vozPara(guild.id, interaction.channelId, interaction.personalidadId);
         const audioStream = await audioDeRespuesta(respuesta, guild, vozDelCanal);
         if (!audioStream || cancelado()) return false;
 

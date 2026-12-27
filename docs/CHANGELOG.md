@@ -2,6 +2,21 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-27 (🎭 elegir personalidad al empezar la conversación de `/voz`, #716)
+
+- **Personalidad por conversación**: los formularios de **💬 Conversación** (gratis por turnos y en directo) incluyen un
+  desplegable opcional **Personalidad** con las existentes (como mucho 25, límite de Discord; vacío = la del canal). Si
+  la elegida se borra entre abrir y enviar el formulario, cae a la del canal sin error. La elección vale solo para esa
+  conversación: no cambia la personalidad del canal ni la del chat escrito.
+- **Se aplica en los dos modos**: la gratis pasa la personalidad a las instrucciones del chat y, si tiene voz propia
+  (`/duende` → 🎭 Personalidad → 🗣️ Voz), la voz hablada usa sus ajustes; la en directo usa sus instrucciones en Gemini
+  Live. El aviso público (y la respuesta privada) de inicio añade `🎭 Personalidad: …` solo si se eligió una.
+- **📚 Documentación y pruebas**: `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md` y
+  `docs/planificacion/TAREAS.md` (T-111 nueva). Tests nuevos en `tests/conversacionPersonalidad.test.js`,
+  `tests/conversacionGratis.test.js`, `tests/liveVoz.test.js` y `tests/vozDuendeTope.test.js` (formulario y límite de
+  25, sin elegir, personalidad borrada, aviso público, voz de la personalidad y que no cambia la del canal). Sin
+  migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (4556 tests).
+
 ## 2026-12-27 (📢 avisos públicos de inicio y fin de la conversación de `/voz`, #714)
 
 - **Aviso público al empezar**: la conversación de `/voz` (gratis por turnos o en directo) publica en el canal de texto
