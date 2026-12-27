@@ -6,7 +6,6 @@ const torneos = require("../../systems/torneos");
 const envios = require("../../discord/envios/torneos");
 const { mensajeTorneo } = require("../../paneles/torneo");
 const { efimero } = require("../../discord/respuestas");
-const { asegurar } = require("../../systems/miembrosPresentes");
 
 module.exports = {
     componentHandlers: [{ types: ["button"], prefixes: ["torneo_"], method: "handleButton", acl: "torneo" }],
@@ -16,7 +15,7 @@ module.exports = {
         if (!interaction.guildId) return interaction.reply(efimero("Esto solo funciona en un servidor."));
         const t = torneos.activo(interaction.guildId);
         if (!t) return interaction.reply(efimero("🏆 Ahora mismo no hay ningún torneo de casino. Los organizan los admins."));
-        return interaction.reply(efimero(mensajeTorneo(t, await asegurar(interaction.guild))));
+        return interaction.reply(efimero(mensajeTorneo(t)));
     },
 
     // torneo_inscribir_{id}

@@ -1,4 +1,4 @@
-// #991: el resto de rankings (Plex y sus herramientas, invitaciones, sonidos, liga y torneos) tampoco enseñan a quien
+// #991: el resto de rankings (Plex y sus herramientas, invitaciones, sonidos y liga) tampoco enseñan a quien
 // no está en el servidor; con la lista de presentes filtran y sin ella no se rompen. BD en memoria, sin Discord ni red.
 const db = require("../src/core/db");
 const dinero = require("../src/systems/dinero");
@@ -16,8 +16,6 @@ const usos = require("../src/systems/sonidos/usos");
 const ajustesSonidos = require("../src/systems/sonidos/ajustes");
 const liga = require("../src/systems/apuestas/liga");
 const { pantallaLiga } = require("../src/paneles/liga");
-const torneos = require("../src/systems/torneos");
-const { mensajeTorneo } = require("../src/paneles/torneo");
 const { rankingGanancias } = require("../src/systems/cripto/estadisticas");
 const ayudaPlex = require("./ayudaPlex");
 
@@ -110,7 +108,7 @@ describe("rankings de Plex (#991)", () => {
     });
 });
 
-describe("invitaciones, sonidos, liga y torneos (#991)", () => {
+describe("invitaciones, sonidos y liga (#991)", () => {
     test("el ranking de invitaciones oculta a quien se ha ido", () => {
         db.prepare("DELETE FROM invitaciones").run();
         const g = "g-inv-991";
@@ -207,45 +205,6 @@ describe("invitaciones, sonidos, liga y torneos (#991)", () => {
         expect(await liga.liquidarSiToca(client, ahora + 3600 * 1000)).toBe(0);
         expect(canal.send).toHaveBeenCalledTimes(1);
         expect(dinero.efectivo("luis-liga")).toBe(4750);
-    });
-
-    test("el torneo no enseña ni premia a quien se ha ido, y conserva su inscripción", () => {
-        db.prepare("DELETE FROM torneo_inscritos").run();
-        db.prepare("DELETE FROM torneos").run();
-        db.prepare("DELETE FROM casino WHERE userId LIKE 'tor991-%'").run();
-        db.prepare("DELETE FROM banco WHERE userId LIKE 'tor991-%'").run();
-        const g = "g-tor-991";
-        const AHORA = 1_800_000_000_000;
-        const MIN = 60 * 1000;
-        const t = torneos.crear(
-            { guildId: g, porId: "admin", juego: "tragaperras", inscripcion: 100, empiezaEnMin: 10, horas: 1 },
-            AHORA,
-        ).torneo;
-        for (const u of ["tor991-ido", "tor991-ana", "tor991-luis"]) {
-            dinero.asegurarCuenta(u);
-            db.prepare("UPDATE banco SET enMano = 0, saldo = 0 WHERE userId = ?").run(u);
-            dinero.pagar(u, 100);
-            torneos.inscribir(t.id, u, AHORA);
-        }
-        torneos.avanzar(t.id, t.empieza);
-        const partida = db.prepare(
-            "INSERT INTO casino (userId, juego, fecha, apuesta, resultado, detalle) VALUES (?, 'tragaperras', ?, 10, ?, '{}')",
-        );
-        partida.run("tor991-ido", new Date(t.empieza + MIN).toISOString(), 300);
-        partida.run("tor991-ana", new Date(t.empieza + MIN).toISOString(), 100);
-        partida.run("tor991-luis", new Date(t.empieza + MIN).toISOString(), 50);
-        const pres = new Set(["tor991-ana", "tor991-luis"]);
-        const enCurso = mensajeTorneo(torneos.obtener(t.id), pres).embeds[0].toJSON();
-        expect(enCurso.fields.find((f) => f.name === "Clasificación").value).toContain("tor991-ana");
-        expect(enCurso.fields.find((f) => f.name === "Clasificación").value).not.toContain("tor991-ido");
-        const idoAntes = dinero.efectivo("tor991-ido");
-        const r = torneos.avanzar(t.id, t.termina, pres);
-        expect(r.premios.map((p) => p.userId)).toEqual(["tor991-ana", "tor991-luis"]);
-        expect(dinero.efectivo("tor991-ido")).toBe(idoAntes);
-        expect(dinero.movimientos("tor991-ido", { tipo: "premio" }).filas).toHaveLength(0);
-        expect(torneos.inscritos(t.id).some((i) => i.userId === "tor991-ido")).toBe(true);
-        const terminado = mensajeTorneo(torneos.obtener(t.id), pres).embeds[0].toJSON();
-        expect(terminado.fields.find((f) => f.name === "Clasificación").value).not.toContain("tor991-ido");
     });
 });
 
