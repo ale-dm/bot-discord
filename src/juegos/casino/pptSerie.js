@@ -72,7 +72,7 @@ function jugar(userId, jugada) {
 }
 
 module.exports = {
-    componentHandlers: [{ types: ["button"], prefixes: ["casino_ppt3_"], method: "handleButton", acl: "juegos" }],
+    componentHandlers: [{ types: ["button"], prefixes: ["casino_ppt3_"], method: "handleButton", acl: "casino" }],
     mensajeEnCurso,
     mensajeFinal,
 

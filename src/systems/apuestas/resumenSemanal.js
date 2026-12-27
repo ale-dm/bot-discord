@@ -32,7 +32,7 @@ function mensaje(cifras, semana, puesto) {
         `Apuestas resueltas: **${n}**\n` +
         `💵 Apostado: **${fmtNumero(cifras.apostado)}** 🪙 · cobrado: **${fmtNumero(cifras.cobrado)}** 🪙\n` +
         `${cifras.beneficio >= 0 ? "📈" : "📉"} Beneficio: **${signo(cifras.beneficio)}** 🪙\n` +
-        `${liga_}\n\nTodo el detalle, en /juegos → 📋 Mis jugadas y 📊 Stats.`
+        `${liga_}\n\nTodo el detalle, en /casino → 📋 Mis jugadas y 📊 Stats.`
     );
 }
 

@@ -33,21 +33,21 @@ async function getTeamBadge(teamName) {
 
 module.exports = {
     componentHandlers: [
-        { types: ["stringSelect"], ids: ["apuestas_select_partido"], method: "handleSelectMenu", acl: "juegos" },
+        { types: ["stringSelect"], ids: ["apuestas_select_partido"], method: "handleSelectMenu", acl: "casino" },
         {
             types: ["button"],
             ids: ["ver_mis_apuestas"],
             prefixes: ["apuestas_", "apuesta_home_", "apuesta_draw_", "apuesta_away_", "apuesta_exacto_", "apuesta_mercado_"],
             method: "handleButton",
-            acl: "juegos",
+            acl: "casino",
         },
-        { types: ["button"], ids: ["liga_ver"], method: "handleLiga", acl: "juegos" },
-        { types: ["stringSelect"], ids: ["liga_competicion"], method: "handleLiga", acl: "juegos" },
-        { types: ["modal"], prefixes: ["apuestas_modal_"], method: "handleModal", acl: "juegos" },
+        { types: ["button"], ids: ["liga_ver"], method: "handleLiga", acl: "casino" },
+        { types: ["stringSelect"], ids: ["liga_competicion"], method: "handleLiga", acl: "casino" },
+        { types: ["modal"], prefixes: ["apuestas_modal_"], method: "handleModal", acl: "casino" },
     ],
 
-    // Pestaña ⚽ Apuestas de /juegos (antes el comando /apuestas). Desde un botón (página, competición,
-    // pestaña) la respuesta sustituye al mensaje; desde /juegos seccion:apuestas es una respuesta nueva.
+    // Pestaña ⚽ Apuestas de /casino (antes el comando /apuestas). Desde un botón (página, competición,
+    // pestaña) la respuesta sustituye al mensaje; desde /casino seccion:apuestas es una respuesta nueva.
     async run(client, interaction, page = 1, deporteForzado = null) {
         const deporteSeleccionado = deporteForzado || interaction.options?.getString?.("deporte") || "laliga";
         const deporte = DEPORTES[deporteSeleccionado];

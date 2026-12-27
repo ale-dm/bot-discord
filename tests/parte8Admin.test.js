@@ -168,7 +168,7 @@ test("quedan 41 comandos, sin los de admin sueltos ni los antiguos de voz", () =
             "imagenes",
             "invitaciones",
             "javier",
-            "juegos",
+            "casino",
             "loteria",
             "mensaje",
             "paneladmin",

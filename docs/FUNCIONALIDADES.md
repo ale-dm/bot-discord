@@ -40,7 +40,7 @@ El Duende es un bot de Discord para un grupo de amigos (un único servidor). Com
 - **Panel de administración** para configurarlo todo desde Discord.
 
 Casi todo se hace desde **nueve paneles** con pestañas y botones, enlazados entre sí: `/perfil` (perfil, economía,
-juegos, logros y rankings), `/juegos` (casino, apuestas, retos, mis jugadas y stats), `/tienda` (catálogo, inventario y
+juegos, logros y rankings), `/casino` (casino, apuestas, retos, mis jugadas y stats), `/tienda` (catálogo, inventario y
 compras), `/cripto`, `/duende` (hablar, recuerdos, personalidad y guardia), `/plex` (sesión de cine, recomendaciones, Wrapped y
 perfil de Plex), `/sonidos`, `/voz` y, para admins, `/paneladmin`. `/ayuda` explica cada parte y tiene botones para abrirlas.
 
@@ -520,7 +520,7 @@ y Plex, respetando en cada columna la economía y los logros de Plex que esa per
 |---|---|
 | 👤 Perfil | Nivel, XP, rango, racha, ranking, horas de voz (totales y del mes, con «desde el DD/MM» si el mes se empezó a contar a medias), logros X/Y, dinero y próxima recompensa; gráfica **📈 XP · últimos 30 días** en barras con total y media (por días con datos si el historial de `xp_diaria` es parcial, con «Pocos días de datos: desde el DD/MM (N de 30 días)»); **⭐ Vitrina** con los logros elegidos (a otras personas sin los de Plex ocultos); solo en tu propio perfil, estimación de días para subir de nivel ⏳ A tu ritmo (según la XP de los últimos 7 días; sin actividad reciente no da fecha), con los botones 🎭 Recompensas de nivel y 🍿 Plex (si tiene Plex vinculado) |
 | 💰 Economía | Efectivo, banco y total, lo ganado y perdido en el casino, la cartera cripto valorada y los objetos. En tu perfil, con 🏦 Ingresar · 💵 Sacar · 💸 Transferir · 📜 Movimientos (ver [Dinero](#7-economía-banco-tienda-e-inventario)) |
-| 🎲 Juegos | Abre `/juegos` (casino, apuestas, retos, mis jugadas y stats) |
+| 🎲 Juegos | Abre `/casino` (casino, apuestas, retos, mis jugadas y stats) |
 | 🏅 Logros | Ver [Logros](#5-logros) |
 | 🏆 Rankings | Uno a la vez, con un menú: 📈 Nivel (con páginas) · 🎙️ Voz (horas del mes y de siempre) · 💰 Riqueza (efectivo + banco) · 🎰 Casino · 🏅 Logros · 💎 TTCL · 🍿 Plex · ⭐ Valoraciones · ⚽ Apostadores · 🔥 Rachas · 📅 Esta semana · 🗓️ Semanas · 🏦 Patrimonio neto. En todos, si participas y no sales en la lista visible, aparece al final «👤 Tu puesto» con tu posición y tu dato (en Plex, Valoraciones y Voz, al final del bloque en el que participas). Quien ya no está en el servidor no sale en los rankings actuales ni ocupa puesto (tampoco en la ficha 🏆 Ranking ni en ⚖️ Comparar, donde sale «Sin puesto»); si vuelve, reaparece con lo que tenía. Si no se puede saber quién está (miembros sin cargar, fallo, tardanza o respuesta parcial de Discord), no se filtra a nadie. El resto de rankings (casino, Plex y sus herramientas, cripto, apuestas, liga, invitaciones y sonidos) hacen lo mismo; el histórico 🗓️ Semanas conserva a sus ganadores |
 
@@ -800,10 +800,11 @@ conceden**: los permisos de moderación no los decide un juego. Las recompensas 
 ## 8. Casino
 
 Todo lo que es apostar monedas (casino, apuestas deportivas, quiniela y retos entre jugadores) está en
-**`/juegos [seccion]`**, en cinco pestañas que salen siempre en la última fila: **🎰 Casino · ⚽ Apuestas ·
+**`/casino [seccion]`**, en cinco pestañas que salen siempre en la última fila: **🎰 Casino · ⚽ Apuestas ·
 ⚔️ Retos · 📋 Mis jugadas · 📊 Stats**.
 Sustituye a los comandos `/blackjack`, `/ruleta`, `/tragaperras`, `/adivinar`, `/ppt`, `/apuestas`,
-`/quiniela` y `/misapuestas`, que ya no existen. El botón 🎰 Casino de `/perfil` abre la pestaña Casino.
+`/quiniela` y `/misapuestas`, que ya no existen, y al antiguo `/juegos` (renombrado a `/casino`, issue #1015). El
+botón 🎰 Casino de `/perfil` abre la pestaña Casino.
 
 ### Reglas comunes
 
@@ -827,7 +828,7 @@ Sustituye a los comandos `/blackjack`, `/ruleta`, `/tragaperras`, `/adivinar`, `
   apuesta (saldo, límite diario, espera), el aviso sale aparte y el panel sigue ahí.
 - La pantalla de Casino tiene también 🏆 Ranking, 📜 Historial (últimas 15 partidas) y 📊 Mis stats del casino.
 - Los botones de un panel solo los puede usar quien lo abrió. Las reglas de canales y roles (ACL) se ponen
-  sobre `juegos`.
+  sobre `casino`.
 
 ### 🏆 Torneos de casino (#525)
 
@@ -861,7 +862,7 @@ Si un admin elige el canal de carreras (⚙️ Config Global → 🛡️ Econom�
 ## 9. Apuestas deportivas y quinielas
 
 Usa cuotas y resultados reales de **The Odds API** para LaLiga, Premier League, Champions League, Mundial, Eurocopa, Copa del Rey y Europa League. Todo está en
-`/juegos`:
+`/casino`:
 
 | Pestaña | Qué hace |
 |---|---|
@@ -983,7 +984,7 @@ más y sigue sin resultado se marca como caducado y **se devuelve lo apostado** 
 
 ### Retos entre jugadores
 
-`/juegos` → ⚔️ Retos: apostar contra otras personas. Todos funcionan igual: a cada uno se le cobra del 💵 efectivo
+`/casino` → ⚔️ Retos: apostar contra otras personas. Todos funcionan igual: a cada uno se le cobra del 💵 efectivo
 al entrar, el dinero queda guardado hasta que el reto se resuelve y entonces se paga o se devuelve. **El bot no se
 queda nada**: el ganador se lleva lo de todos. Entre 10 y 100.000 por persona. Tipo `retos` en Movimientos.
 
@@ -1221,7 +1222,7 @@ Duende se gestionan desde `/duende` → 🎭 Personalidad (solo admins).
 
 | Comando | Qué hace |
 |---|---|
-| `/ayuda` | Guía de los comandos principales, con botones por sección; en cada sección, botones que abren sus paneles (`/perfil`, `/tienda`, `/juegos`, `/cripto`, `/duende`, `/plex`, `/sonidos` y, a admins, `/paneladmin`) respetando los permisos de cada comando |
+| `/ayuda` | Guía de los comandos principales, con botones por sección; en cada sección, botones que abren sus paneles (`/perfil`, `/tienda`, `/casino`, `/cripto`, `/duende`, `/plex`, `/sonidos` y, a admins, `/paneladmin`) respetando los permisos de cada comando |
 | `/ping` | Latencia del bot y de la API de Discord |
 | `/javier` | Contesta "Eres un mierdas." |
 | `/avisos` | 🔔 Un interruptor por cada tipo de DM del bot (racha, partidos, equipos favoritos, apuestas cobradas, Wrapped, resumen mensual, Plex, Seerr, robos, eventos de TTCL, préstamos, retos, cooldowns, sugerencias, programas de las elecciones, premios de la lotería, subastas, préstamos entre jugadores, invitaciones) y 🌙 no molestar. Global (todos los servidores). Las alertas de administración no se pueden apagar |
@@ -1659,7 +1660,7 @@ contenedor: `docker exec -it duende-bot npm run plex:check`.
 | `/imagen` | [IA y multimedia](#3-ia-y-multimedia) |
 | `/imagenes` | [IA y multimedia](#3-ia-y-multimedia) |
 | `/resumen` | [IA y multimedia](#3-ia-y-multimedia) |
-| `/juegos` | [Casino](#8-casino) · [Apuestas](#9-apuestas-deportivas-y-quinielas) · [Retos](#retos-entre-jugadores) |
+| `/casino` | [Casino](#8-casino) · [Apuestas](#9-apuestas-deportivas-y-quinielas) · [Retos](#retos-entre-jugadores) |
 | `/javier` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/mensaje` 🔒 | [Administración](#12-administración) |
 | `/paneladmin` 🔒 | [Administración](#12-administración) |

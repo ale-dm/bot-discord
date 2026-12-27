@@ -88,7 +88,7 @@ try {
             log.error(`No se pudo cargar el módulo ${path.relative(ROOT, file)}:`, e);
         }
     }
-    // Los juegos, las apuestas, el dinero y los paneles no son comandos (se entra por /juegos y /perfil), pero sus
+    // Los juegos, las apuestas, el dinero y los paneles no son comandos (se entra por /casino y /perfil), pero sus
     // botones sí se atienden. Los paneles solo tienen componentes cuando el panel los atiende (ver misJugadas).
     for (const file of [...getAllJsFiles(JUEGOS_DIR), ...getAllJsFiles(PERFIL_DIR), ...getAllJsFiles(PANELES_DIR)]) {
         try {

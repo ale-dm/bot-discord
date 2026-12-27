@@ -353,7 +353,7 @@ function buildEventosPanel(guildId) {
         .setTitle("🎉 Eventos temporales")
         .setDescription(
             "Durante un rato, los multiplicadores suben solos (hora de Madrid). La gente lo ve en /perfil (la happy hour) y en " +
-                "/juegos → 🎰 Casino (el fin de semana).",
+                "/casino → 🎰 Casino (el fin de semana).",
         )
         .addFields(
             {

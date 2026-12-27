@@ -77,13 +77,13 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   Producción corre `main` y se despliega con «Pull and redeploy» en Portainer (o construyendo la imagen y recreando el
   contenedor con el fichero del stack). **Producción lleva en marcha desde el 2026-12-18 y todavía no tiene la
   v2.2.0**: falta «Pull and redeploy» en Portainer (relacionado con #881).
-- Migraciones: la última en `main` es `114_devoluciones_negro` y en `developer` la `118_voz_diccionario` (la v2.1.0 trajo la
+- Migraciones: la última en `main` es `114_devoluciones_negro` y en `developer` la `119_casino_acl` (la v2.1.0 trajo la
   `110_xp_voz_diaria`, la `111_resumen_mensual` y la `112_perfil_vitrina`; la v2.2.0 trajo la `113_sonido_salida` y la
   `114_devoluciones_negro`; desde ella, en `developer` han entrado la `115_panel_voz`, la `116_voz_favorita`, la
-  `117_voz_frases` y la `118_voz_diccionario`); la siguiente libre es la `119`; se mira siempre en
+  `117_voz_frases`, la `118_voz_diccionario` y la `119_casino_acl`); la siguiente libre es la `120`; se mira siempre en
   `src/core/migrations`.
 - **Agentes**: Claude orquesta desde T3 Code y DeepSeek (`programador`) hace las tareas; se empieza con `/tarea <issue>`. Ver [AGENTS.md](../AGENTS.md).
-- `npm run check` (ESLint con límites de tamaño, Prettier y Jest): 4.605 tests. Con la máquina cargada fallan a veces
+- `npm run check` (ESLint con límites de tamaño, Prettier y Jest): 4.610 tests. Con la máquina cargada fallan a veces
   los de rendimiento y los que lanzan otro proceso (`plex:check`); pasan al repetirlos.
 
 ## 2. Lo primero, en este orden
@@ -106,9 +106,9 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
    [DEUDA_TECNICA](planificacion/DEUDA_TECNICA.md)).
 
 5. **`/casino`, un solo comando de juegos con aspecto nuevo** ([#1004](https://github.com/ale-dm/bot-discord/issues/1004),
-   tareas #1005-#1013, #1015 y #1016): sustituye a `/juegos`, `/bingo`, `/poker`, `/carreras` y `/torneo`. Entra en la
-   próxima release, que **no se publica hasta cerrar la épica**. Se empieza por #1015; el porqué, en
-   [el diseño](planificacion/diseno/casino.md).
+   tareas #1005-#1013 y #1016): sustituye a `/juegos`, `/bingo`, `/poker`, `/carreras` y `/torneo`. Entra en la
+   próxima release, que **no se publica hasta cerrar la épica**. El primer paso (`/juegos` pasa a `/casino`) ya está en
+   `developer`; el porqué, en [el diseño](planificacion/diseno/casino.md).
 
 ## 3. IA híbrida: Gemini + OpenCode de fondo
 
@@ -159,7 +159,7 @@ El [plan de las issues](planificacion/PLAN_ISSUES.md) está **terminado**; despu
 etiqueta `feature-idea`; las decisiones pendientes de la sección 4 (roles y recompensa del pase de batalla) siguen sin
 respuesta.
 
-A 2026-12-27 hay 52 issues abiertas: la épica de `/casino` (#1004-#1013, #1015 y #1016), las de la conversación en `/voz` (#718, #720, #721, #723 y #726, más #664 con la
+A 2026-12-27 hay 51 issues abiertas: la épica de `/casino` (#1004-#1013 y #1016), las de la conversación en `/voz` (#718, #720, #721, #723 y #726, más #664 con la
 decisión ya tomada; #719 cerrada como no planificada), sonidos (#646, #649, #655, #657 y #751), `/perfil` (#684, #691,
 #692 y #694), Duende y `/voz` (#654, #675-#682, #703, #704, #707 y #709), #667, #696 y el bug #881. El paquete de la
 conversación en `/voz` (#713-#717) está hecho en `developer`, pendiente de publicar y probar en Discord. Siguen

@@ -32,7 +32,7 @@ test.each([
     ["retos", "⚔️ Retos", 2],
     ["jugadas", "⏳ Lo que tienes en juego", 3],
     ["stats", "📊 Estadísticas de u4", 4],
-])("/juegos seccion:%s abre su pestaña, con la fila de pestañas y la actual resaltada", async (seccion, titulo, actual) => {
+])("/casino seccion:%s abre su pestaña, con la fila de pestañas y la actual resaltada", async (seccion, titulo, actual) => {
     const i = interaccion({ options: { getString: () => seccion } });
     await juegos.run(null, i);
     const payload = i.reply.mock.calls[0][0];
@@ -64,14 +64,21 @@ test("la pestaña Apuestas lista los partidos, deja cambiar de competición y ti
     expect(pestanas(payload).map(([id]) => id)).toEqual(PESTANAS);
 });
 
-test("los botones de /juegos solo los usa quien lo abrió", async () => {
+test("un botón de un mensaje enviado antes del cambio (juegos_*) sigue funcionando", async () => {
+    const i = interaccion({ customId: "juegos_casino" });
+    await juegos.handleButton(null, i);
+    expect(i.update).toHaveBeenCalled();
+    expect(i.update.mock.calls[0][0].embeds[0].data.title).toBe("🎰 Casino — Tu resumen");
+});
+
+test("los botones de /casino solo los usa quien lo abrió", async () => {
     const i = interaccion({ customId: "juegos_stats", user: { id: "otro", username: "otro" } });
     await juegos.handleButton(null, i);
     expect(i.update).not.toHaveBeenCalled();
     expect(i.reply.mock.calls[0][0].content).toMatch(/Solo quien/);
 });
 
-test("los 8 comandos antiguos ya no se registran; /juegos sí", () => {
+test("los 8 comandos antiguos ya no se registran; /casino sí", () => {
     const nombres = [];
     const walk = (d) =>
         fs.readdirSync(d, { withFileTypes: true }).forEach((e) => {
@@ -80,7 +87,8 @@ test("los 8 comandos antiguos ya no se registran; /juegos sí", () => {
             else if (e.name.endsWith(".js") && require(p).data) nombres.push(require(p).data.name);
         });
     walk(path.join(__dirname, "../src/commands"));
-    expect(nombres).toContain("juegos");
+    expect(nombres).toContain("casino");
+    expect(nombres).not.toContain("juegos");
     for (const viejo of ["blackjack", "ruleta", "tragaperras", "adivinar", "ppt", "apuestas", "quiniela", "misapuestas"]) {
         expect(nombres).not.toContain(viejo);
     }
@@ -88,7 +96,7 @@ test("los 8 comandos antiguos ya no se registran; /juegos sí", () => {
 
 // Discord rechaza un mensaje con dos botones con el mismo customId (COMPONENT_CUSTOM_ID_DUPLICATED): pasó con
 // la pestaña 📋 Mis jugadas y el botón ⏳ En juego. Se revisan todas las pantallas de /juegos.
-describe("ningún panel de /juegos repite un customId", () => {
+describe("ningún panel de /casino repite un customId", () => {
     const casino = require("../src/paneles/casino");
     const { buildMisJugadas } = require("../src/paneles/misJugadas");
     const { buildStatsJuegos } = require("../src/paneles/juegos");

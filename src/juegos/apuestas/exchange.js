@@ -33,9 +33,9 @@ async function confirmar(interaction, m) {
 
 module.exports = {
     componentHandlers: [
-        { types: ["button"], prefixes: ["exchange_"], method: "handleButton", acl: "juegos" },
-        { types: ["modal"], prefixes: ["exchange_modal_"], method: "handleModal", acl: "juegos" },
-        { types: ["stringSelect"], ids: ["exchange_cancelar"], method: "handleSelect", acl: "juegos" },
+        { types: ["button"], prefixes: ["exchange_"], method: "handleButton", acl: "casino" },
+        { types: ["modal"], prefixes: ["exchange_modal_"], method: "handleModal", acl: "casino" },
+        { types: ["stringSelect"], ids: ["exchange_cancelar"], method: "handleSelect", acl: "casino" },
     ],
 
     async handleButton(client, interaction) {

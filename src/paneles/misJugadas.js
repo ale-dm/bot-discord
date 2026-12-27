@@ -1,4 +1,4 @@
-// Pestaña "📋 Mis jugadas" de /juegos: lo que tienes en juego y lo ya resuelto, con apuestas a partidos y
+// Pestaña "📋 Mis jugadas" de /casino: lo que tienes en juego y lo ya resuelto, con apuestas a partidos y
 // quinielas juntas. Las estadísticas de apuestas van en la pestaña 📊 Stats (paneles/juegos). Los datos, en
 // systems/apuestas.
 const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require("discord.js");
@@ -224,7 +224,7 @@ function buildMisJugadas(userId, vista = "activas", content = "", paginaCancelar
     const menuCancelar = vista === "historial" ? [] : filasCancelar(userId, paginaCancelar);
     // 💸 Cash-out (#529): una fila con lo que se puede retirar ahora (no pasa de las 5 filas: 2 de vistas, 2 de cancelar).
     const menuCashout = vista === "historial" ? [] : filasCashout(userId);
-    // Los menús, antes de las pestañas de /juegos (que siempre van en la última fila).
+    // Los menús, antes de las pestañas de /casino (que siempre van en la última fila).
     components.splice(components.length - 1, 0, ...menuCancelar, ...menuCashout);
     return { content, embeds: [embed], components };
 }
@@ -252,9 +252,9 @@ async function soloSuyas(interaction, userId) {
 }
 
 const componentHandlers = [
-    { types: ["button"], prefixes: ["misapuestas_"], method: "handleButton", acl: "juegos" },
-    { types: ["stringSelect"], prefixes: ["misapuestas_cancelarsel_"], method: "handleSelect", acl: "juegos" },
-    { types: ["stringSelect"], prefixes: ["misapuestas_cashsel_"], method: "handleCashoutSelect", acl: "juegos" },
+    { types: ["button"], prefixes: ["misapuestas_"], method: "handleButton", acl: "casino" },
+    { types: ["stringSelect"], prefixes: ["misapuestas_cancelarsel_"], method: "handleSelect", acl: "casino" },
+    { types: ["stringSelect"], prefixes: ["misapuestas_cashsel_"], method: "handleCashoutSelect", acl: "casino" },
 ];
 
 // misapuestas_cashsel_{userId}: lo elegido para retirar («a» o «c» y el id) → oferta bloqueada 60 s y confirmación.

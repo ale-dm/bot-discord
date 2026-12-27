@@ -51,7 +51,7 @@ function resultadosEmbed(resumen) {
     return new EmbedBuilder()
         .setTitle("📢 Resultados de las apuestas")
         .setDescription(descripcion)
-        .setFooter({ text: "Tus jugadas, en /juegos → 📋 Mis jugadas" })
+        .setFooter({ text: "Tus jugadas, en /casino → 📋 Mis jugadas" })
         .setColor(0x27ae60)
         .setTimestamp();
 }

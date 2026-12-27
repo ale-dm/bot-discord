@@ -192,7 +192,7 @@ function crearEmbedAyuda() {
 }
 
 module.exports = {
-    componentHandlers: [{ types: ["button", "stringSelect"], prefixes: ["tragaperras_"], method: "handleButton", acl: "juegos" }],
+    componentHandlers: [{ types: ["button", "stringSelect"], prefixes: ["tragaperras_"], method: "handleButton", acl: "casino" }],
 
     async run(client, interaction) {
         const apuesta = interaction.options.getInteger("apuesta");

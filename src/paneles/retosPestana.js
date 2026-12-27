@@ -1,4 +1,4 @@
-// Pestaña "⚔️ Retos" de /juegos: lo que te han retado, lo que esperas, lo que está en juego y los últimos cerrados.
+// Pestaña "⚔️ Retos" de /casino: lo que te han retado, lo que esperas, lo que está en juego y los últimos cerrados.
 const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
 const retos = require("../systems/retos");
 const dinero = require("../systems/dinero");

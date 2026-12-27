@@ -244,5 +244,5 @@ test("los manejadores declaran sus rutas y cada método existe", () => {
     const metodos = combinada.componentHandlers.map((h) => h.method);
     expect(metodos).toEqual(["handleAbrir", "handleButton", "handleSumar", "handleModal"]);
     for (const m of metodos) expect(typeof combinada[m]).toBe("function");
-    expect(combinada.componentHandlers[0]).toMatchObject({ ids: ["combinada_abrir"], acl: "juegos" });
+    expect(combinada.componentHandlers[0]).toMatchObject({ ids: ["combinada_abrir"], acl: "casino" });
 });

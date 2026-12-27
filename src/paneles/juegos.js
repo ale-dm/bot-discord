@@ -1,4 +1,4 @@
-// Pestaña "📊 Stats" de /juegos: casino, apuestas y retos juntos, con el beneficio total. El resto de pestañas
+// Pestaña "📊 Stats" de /casino: casino, apuestas y retos juntos, con el beneficio total. El resto de pestañas
 // están en paneles/casino (Casino), juegos/apuestas (Apuestas), paneles/retos (Retos) y paneles/misJugadas (Mis jugadas).
 const casino = require("./casino");
 const { camposStatsApuestas } = require("./misJugadas");
