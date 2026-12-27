@@ -2,6 +2,12 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-27 (🖼️ enseñar cómo queda antes de mergear)
+
+- **Sin cambios en el bot**: las skills `tarea` y `panel-discord` piden imágenes sacadas del código real de todo cambio
+  que se ve en Discord, y enseñarlas antes de mergear.
+- Sin migraciones. Solo documentación: `npm run check` no se ha pasado en local.
+
 ## 2026-12-27 (🃏 salas dentro de `/casino`, #1016)
 
 - **Bingo, póker, carreras y torneo pasan a la pestaña 🃏 Salas de `/casino`** y desaparecen `/bingo`, `/poker`,
