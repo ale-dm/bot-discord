@@ -38,7 +38,7 @@ Un solo comando, `/casino`, con la mesa dibujada.
 - Llevan imagen las partidas y la cabecera de la portada. Lo demás es texto ordenado.
 - Ruleta: un GIF por número preparado de antemano (por probar). Tragaperras: imagen girando y después el resultado.
 - Portada con el saldo y un «Jugar» por juego, un color por juego y frases fijas del Duende, sin IA.
-- El aspecto de las partidas de bingo, póker, carreras y torneo queda para una segunda tanda. `/loteria` sigue aparte.
+- Las salas también se dibujan en esta versión (#1018 y #1019), después del resto. `/loteria` sigue aparte.
 
 ## Consecuencias
 
@@ -51,6 +51,15 @@ Un solo comando, `/casino`, con la mesa dibujada.
 - Medido el 2026-12-27 en la máquina de producción: dibujar una mesa de 700×420 tarda 20-30 ms (unos 100 KB); enviarla
   tardó 0,9 s y cambiarla 0,6 s (una sola medida). Dibujar con `renderAsync` para no frenar el event loop (#881).
 - Sin probar: el peso del GIF de la ruleta y cómo se ve en móvil.
+
+## Muestras
+
+En [`casino/`](casino/), en PNG y, las escenas, también en SVG: son la referencia de colores, proporciones y disposición,
+con datos inventados. Las capturas `texto-*.png` imitan los marcos y botones de Discord. Las issues enlazan la suya.
+
+- El blackjack es la única enviada a Discord; el resto no se ha visto allí todavía.
+- El bingo dibuja el cartón para la vista privada; el mensaje público solo lleva bolas y bote. Como hoy se edita cada
+  3 segundos, no se sube una imagen por bola.
 
 ## Siguiente paso
 
