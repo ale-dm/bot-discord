@@ -1,9 +1,8 @@
-// 🔁 Lo que se ve del exchange (#533): el libro de un partido, los formularios de ir a favor y en contra, las confirmaciones
-// con lo que se gana, la comisión y lo que se arriesga, y «Mis órdenes» con el menú para cancelar lo no cruzado.
+// 🔁 Lo que se ve del exchange (#533) en V2 (#1011): el libro de un partido, los formularios de ir a favor y en
+// contra, las confirmaciones con lo que se gana, la comisión y lo que se arriesga, y «Mis órdenes» con el menú para
+// cancelar lo no cruzado.
 const {
-    EmbedBuilder,
     ActionRowBuilder,
-    ButtonBuilder,
     ButtonStyle,
     ModalBuilder,
     LabelBuilder,
@@ -14,9 +13,9 @@ const {
 const exchange = require("../systems/apuestas/exchange");
 const { paginaDeLista } = require("./menuPaginado");
 const { fmtNumero } = require("../core/formato");
-const { aV2 } = require("./v2");
+const { COLOR_EXCHANGE, boton, contenedor, fila, recortar, separador, texto, v2 } = require("./apuestasV2");
 
-const COLOR = 0x16a085;
+const COLOR = COLOR_EXCHANGE;
 const MAX_NIVELES = 5;
 const ESTADO = {
     abierta: "⏳ sin cruzar",
@@ -28,31 +27,41 @@ const ESTADO = {
 
 const nombreEleccion = (p, e) => (e === "home" ? p.home_team : e === "away" ? p.away_team : "Empate");
 
-/** El libro de un partido, con la cuota de la casa de referencia. */
-function vistaLibro(p, aviso = "") {
+function textoLibro(p) {
     const libro = exchange.libro(p.match_id);
     const casa = { home: p.cuota_home, draw: p.cuota_draw, away: p.cuota_away };
-    const lineas = exchange.ELECCIONES.map((e) => {
+    return exchange.ELECCIONES.map((e) => {
         const niveles = libro[e].slice(0, MAX_NIVELES).map((n) => `\`${n.cuota}\` · ${fmtNumero(n.disponible)} 🪙`);
         return `**${nombreEleccion(p, e)}** (casa ${casa[e] ?? "—"})\n${niveles.join(" | ") || "_sin órdenes_"}`;
     });
-    const embed = new EmbedBuilder()
-        .setTitle(`🔁 Exchange · ${p.home_team} vs ${p.away_team}`)
-        .setDescription(
-            (aviso ? `${aviso}\n\n` : "") +
-                `${lineas.join("\n\n")}\n\n` +
-                "**➕ A favor**: publicas tu cuota y esperas a que alguien la cruce. **🤝 En contra**: cruzas las del libro (la más " +
+}
+
+/** El libro de un partido, con la cuota de la casa de referencia. */
+function vistaLibro(p, aviso = "") {
+    const c = contenedor(COLOR);
+    c.addTextDisplayComponents(texto(`## 🔁 Exchange · ${recortar(p.home_team, 60)} vs ${recortar(p.away_team, 60)}`));
+    if (aviso) c.addTextDisplayComponents(texto(recortar(aviso, 300)));
+    c.addSeparatorComponents(separador());
+    for (const bloque of textoLibro(p)) {
+        c.addTextDisplayComponents(texto(bloque));
+        c.addSeparatorComponents(separador());
+    }
+    c.addTextDisplayComponents(
+        texto(
+            "**➕ A favor**: publicas tu cuota y esperas a que alguien la cruce. **🤝 En contra**: cruzas las del libro (la más " +
                 `baja primero) y arriesgas lo apostado × (cuota − 1). Quien gana paga un **${exchange.COMISION_PCT} %** de su ganancia ` +
                 "neta. Lo que no se cruce se devuelve al empezar el partido.",
-        )
-        .setColor(COLOR);
-    const fila = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId(`exchange_publicar_${p.match_id}`).setLabel("➕ A favor").setStyle(ButtonStyle.Success),
-        new ButtonBuilder().setCustomId(`exchange_casar_${p.match_id}`).setLabel("🤝 En contra").setStyle(ButtonStyle.Primary),
-        new ButtonBuilder().setCustomId("exchange_mias").setLabel("📋 Mis órdenes").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId(`exchange_ver_${p.match_id}`).setLabel("🔄 Actualizar").setStyle(ButtonStyle.Secondary),
+        ),
     );
-    return aV2({ content: "", embeds: [embed], components: [fila] });
+    c.addActionRowComponents(
+        fila(
+            boton(`exchange_publicar_${p.match_id}`, "➕ A favor", ButtonStyle.Success),
+            boton(`exchange_casar_${p.match_id}`, "🤝 En contra", ButtonStyle.Primary),
+            boton("exchange_mias", "📋 Mis órdenes"),
+            boton(`exchange_ver_${p.match_id}`, "🔄 Actualizar"),
+        ),
+    );
+    return v2(c);
 }
 
 const campoTexto = (id, etiqueta, ejemplo) =>
@@ -83,51 +92,62 @@ function formulario(tipo, p) {
 }
 
 const filaConfirmar = (id, etiqueta, matchId) =>
-    new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId(id).setLabel(etiqueta).setStyle(ButtonStyle.Success),
-        new ButtonBuilder().setCustomId(`exchange_ver_${matchId}`).setLabel("◀ Volver al libro").setStyle(ButtonStyle.Secondary),
-    );
+    fila(boton(id, etiqueta, ButtonStyle.Success), boton(`exchange_ver_${matchId}`, "◀ Volver al libro"));
+
+const idConfirmar = (tipo, p, eleccion, cuota, cantidad) =>
+    `exchange_ok${tipo}_${p.match_id}_${eleccion}_${Math.round(cuota * 100)}_${cantidad}`;
+
+function pantallaConfirmar(titulo, cuerpo, id, etiqueta, matchId) {
+    const c = contenedor(COLOR);
+    c.addTextDisplayComponents(texto(`## ${titulo}`));
+    c.addSeparatorComponents(separador());
+    c.addTextDisplayComponents(texto(cuerpo));
+    c.addActionRowComponents(filaConfirmar(id, etiqueta, matchId));
+    return v2(c);
+}
 
 /** ¿Seguro? Ir a favor: lo que cobras si gana (menos la comisión) y lo que pierdes si no. */
 function confirmarPublicar(p, eleccion, cuota, cantidad) {
     const neto = Math.round(cantidad * (cuota - 1));
     const com = exchange.comision(neto);
-    const embed = new EmbedBuilder()
-        .setTitle("➕ ¿Publicar esta orden?")
-        .setDescription(
-            `A favor de **${nombreEleccion(p, eleccion)}** @\`${cuota}\` con **${fmtNumero(cantidad)}** 🪙.\n` +
-                `✅ Si gana y te cruzan entera: cobras **${fmtNumero(cantidad + neto - com)}** 🪙 (comisión de ${fmtNumero(com)}).\n` +
-                `❌ Si no gana: pierdes lo cruzado. Lo que nadie cruce se devuelve al empezar el partido o al cancelarla.`,
-        )
-        .setColor(COLOR);
-    return aV2({
-        content: "",
-        embeds: [embed],
-        components: [
-            filaConfirmar(`exchange_okpub_${p.match_id}_${eleccion}_${Math.round(cuota * 100)}_${cantidad}`, "➕ Publicar", p.match_id),
-        ],
-    });
+    const cuerpo =
+        `A favor de **${nombreEleccion(p, eleccion)}** @\`${cuota}\` con **${fmtNumero(cantidad)}** 🪙.\n` +
+        `✅ Si gana y te cruzan entera: cobras **${fmtNumero(cantidad + neto - com)}** 🪙 (comisión de ${fmtNumero(com)}).\n` +
+        `❌ Si no gana: pierdes lo cruzado. Lo que nadie cruce se devuelve al empezar el partido o al cancelarla.`;
+    return pantallaConfirmar(
+        "➕ ¿Publicar esta orden?",
+        cuerpo,
+        idConfirmar("pub", p, eleccion, cuota, cantidad),
+        "➕ Publicar",
+        p.match_id,
+    );
 }
 
 /** ¿Seguro? Ir en contra: qué se cruzaría, el riesgo y lo que se cobra si no gana (menos la comisión). */
 function confirmarCasar(p, eleccion, cuotaMax, cantidad, plan) {
     const com = exchange.comision(plan.cubierto);
-    const embed = new EmbedBuilder()
-        .setTitle("🤝 ¿Ir en contra?")
-        .setDescription(
-            `En contra de **${nombreEleccion(p, eleccion)}** hasta @\`${cuotaMax}\`.\n` +
-                `Se cruzarían **${fmtNumero(plan.cubierto)}** de ${fmtNumero(cantidad)} 🪙 (${plan.cruces.map((c) => `${fmtNumero(c.cantidad)} @${c.cuota}`).join(", ")}).\n` +
-                `💰 Arriesgas **${fmtNumero(plan.riesgo)}** 🪙.\n` +
-                `✅ Si no gana: cobras **${fmtNumero(plan.riesgo + plan.cubierto - com)}** 🪙 (comisión de ${fmtNumero(com)}).\n❌ Si gana: pierdes el riesgo.`,
-        )
-        .setColor(COLOR);
-    return aV2({
-        content: "",
-        embeds: [embed],
-        components: [
-            filaConfirmar(`exchange_okcas_${p.match_id}_${eleccion}_${Math.round(cuotaMax * 100)}_${cantidad}`, "🤝 Cruzar", p.match_id),
-        ],
-    });
+    const cuerpo =
+        `En contra de **${nombreEleccion(p, eleccion)}** hasta @\`${cuotaMax}\`.\n` +
+        `Se cruzarían **${fmtNumero(plan.cubierto)}** de ${fmtNumero(cantidad)} 🪙 (${plan.cruces.map((c) => `${fmtNumero(c.cantidad)} @${c.cuota}`).join(", ")}).\n` +
+        `💰 Arriesgas **${fmtNumero(plan.riesgo)}** 🪙.\n` +
+        `✅ Si no gana: cobras **${fmtNumero(plan.riesgo + plan.cubierto - com)}** 🪙 (comisión de ${fmtNumero(com)}).\n❌ Si gana: pierdes el riesgo.`;
+    return pantallaConfirmar("🤝 ¿Ir en contra?", cuerpo, idConfirmar("cas", p, eleccion, cuotaMax, cantidad), "🤝 Cruzar", p.match_id);
+}
+
+function filaCancelar(cancelables) {
+    if (!cancelables.length) return null;
+    return new ActionRowBuilder().addComponents(
+        new StringSelectMenuBuilder()
+            .setCustomId("exchange_cancelar")
+            .setPlaceholder("🚫 Cancelar lo no cruzado de una orden")
+            .addOptions(
+                paginaDeLista(cancelables).items.map((o) => ({
+                    label: `#${o.id} · ${o.home_team ?? "?"} vs ${o.away_team ?? "?"}`.slice(0, 100),
+                    description: `${fmtNumero(o.cantidad - o.casado - o.devuelto)} 🪙 sin cruzar @${o.cuota}`.slice(0, 100),
+                    value: String(o.id),
+                })),
+            ),
+    );
 }
 
 /** «Mis órdenes»: las publicadas (con lo cruzado) y las cruzadas en contra, y el menú para cancelar lo no cruzado. */
@@ -145,33 +165,18 @@ function vistaMias(userId, aviso = "") {
               : c.ganador_id === String(userId)
                 ? `🏆 +${fmtNumero(c.pago)}`
                 : "❌ perdido");
-    const embed = new EmbedBuilder()
-        .setTitle("📋 Mis órdenes del exchange")
-        .setDescription(aviso || null)
-        .addFields(
-            { name: "➕ A favor", value: (ordenes.map(lineaOrden).join("\n") || "Ninguna.").slice(0, 1024) },
-            { name: "🤝 En contra", value: (enContra.map(lineaCruce).join("\n") || "Ninguna.").slice(0, 1024) },
-        )
-        .setColor(COLOR);
+
+    const c = contenedor(COLOR);
+    c.addTextDisplayComponents(texto("## 📋 Mis órdenes del exchange"));
+    if (aviso) c.addTextDisplayComponents(texto(recortar(aviso, 300)));
+    c.addSeparatorComponents(separador());
+    c.addTextDisplayComponents(texto(`**➕ A favor**\n${(ordenes.map(lineaOrden).join("\n") || "Ninguna.").slice(0, 1024)}`));
     const cancelables = ordenes.filter((o) => exchange.ABIERTAS.includes(o.estado));
-    const filas = [];
-    if (cancelables.length) {
-        filas.push(
-            new ActionRowBuilder().addComponents(
-                new StringSelectMenuBuilder()
-                    .setCustomId("exchange_cancelar")
-                    .setPlaceholder("🚫 Cancelar lo no cruzado de una orden")
-                    .addOptions(
-                        paginaDeLista(cancelables).items.map((o) => ({
-                            label: `#${o.id} · ${o.home_team ?? "?"} vs ${o.away_team ?? "?"}`.slice(0, 100),
-                            description: `${fmtNumero(o.cantidad - o.casado - o.devuelto)} 🪙 sin cruzar @${o.cuota}`.slice(0, 100),
-                            value: String(o.id),
-                        })),
-                    ),
-            ),
-        );
-    }
-    return aV2({ content: "", embeds: [embed], components: filas, allowedMentions: { parse: [] } });
+    const filaCancelarOrdenes = filaCancelar(cancelables);
+    if (filaCancelarOrdenes) c.addActionRowComponents(filaCancelarOrdenes);
+    c.addSeparatorComponents(separador());
+    c.addTextDisplayComponents(texto(`**🤝 En contra**\n${(enContra.map(lineaCruce).join("\n") || "Ninguna.").slice(0, 1024)}`));
+    return v2(c, false);
 }
 
-module.exports = { vistaLibro, formulario, confirmarPublicar, confirmarCasar, vistaMias };
+module.exports = { vistaLibro, formulario, confirmarPublicar, confirmarCasar, vistaMias, idConfirmar };

@@ -271,7 +271,7 @@ describe("la interfaz (#533)", () => {
         const filas = filasPartido(db.prepare("SELECT * FROM apuestas_partidos WHERE match_id = ?").get(m), m).map(
             (f) => f.toJSON().components,
         );
-        expect(filas[0].map((c) => c.custom_id)).toContain(`exchange_ver_${m}`);
+        expect(filas.flat().map((c) => c.custom_id)).toContain(`exchange_ver_${m}`);
         for (const f of filas) expect(f.length).toBeLessThanOrEqual(5);
     });
 

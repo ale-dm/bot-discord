@@ -7,7 +7,8 @@ const mercados = require("./mercados");
 const directo = require("./directo");
 const { logInfo } = require("../../core/logger");
 
-const PARTIDOS_POR_PAGINA = 25;
+// Cuatro por página: cada partido es una sección con su botón en V2 y con más no caben en 40 componentes (#1011).
+const PARTIDOS_POR_PAGINA = 4;
 
 function yaApostadoApuesta(userId, matchId, eleccion) {
     return db.prepare("SELECT 1 FROM apuestas_usuario WHERE user_id = ? AND match_id = ? AND eleccion = ?").get(userId, matchId, eleccion);

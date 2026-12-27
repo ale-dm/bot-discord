@@ -115,9 +115,11 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-118](#t-118-probar-en-discord-casino-en-components-v2-1005) | Probar en Discord `/casino` en Components V2 (#1005) | 🟡 Media |
 | [T-119](#t-119-probar-en-discord-salas-dentro-de-casino-1016) | Probar en Discord salas dentro de `/casino` (#1016) | 🟡 Media |
 | [T-120](#t-120-probar-en-discord-el-blackjack-con-la-mesa-dibujada-1006) | Probar en Discord el blackjack con la mesa dibujada (#1006) | 🟡 Media |
+| [T-121](#t-121-probar-en-discord-la-ruleta-con-la-rueda-dibujada-1007) | Probar en Discord la ruleta con la rueda dibujada (#1007) | 🟡 Media |
 | [T-122](#t-122-probar-en-discord-la-tragaperras-con-carretes-dibujados-1008) | Probar en Discord la tragaperras con carretes dibujados (#1008) | 🟡 Media |
 | [T-123](#t-123-probar-en-discord-adivinar-rasca-ppt-y-doble-o-nada-dibujados-1009) | Probar en Discord adivinar, rasca, PPT y doble o nada dibujados (#1009) | 🟡 Media |
 | [T-124](#t-124-probar-en-discord-la-portada-y-las-pantallas-nuevas-del-casino-1010) | Probar en Discord la portada y las pantallas nuevas del casino (#1010) | 🟡 Media |
+| [T-125](#t-125-probar-en-discord-las-apuestas-y-la-quiniela-con-el-panel-nuevo-1011) | Probar en Discord las apuestas y la quiniela con el panel nuevo (#1011) | 🟡 Media |
 
 ---
 
@@ -1813,3 +1815,11 @@ actualizar el `.env` de Portainer.
 - [ ] En 🎟️ Rasca se ve el cartón de 3×3 con las tres casillas ganadoras en verde y el premio con su multiplicador y neto, o «SIN PREMIO» con lo perdido. En ✂️ PPT la mano suelta y la serie al mejor de 3 enseñan las dos manos, el aro verde de quien gana y el marcador; en la serie el subtítulo dice la mano o «FINAL». En 🎲 Doble o nada se ve la moneda con cara o cruz y el resultado en verde o rojo.
 - [ ] Si falla el dibujo o la subida (probar desconectando permisos de adjuntos si se puede), la partida se cobra y paga igual una sola vez y el texto sale sin imagen; al pasar a otra pantalla desde el resultado no queda la imagen anterior. En móvil todas las escenas se leen y ninguna mano o fila queda descentrada.
 - [ ] Pulsar dos veces seguidas con el dibujo lento (o un botón repetido) no cobra ni paga dos veces; otra persona no puede tocar una partida o serie ajena; una partida abandonada o caducada se liquida o dice que ya no está; tras un reinicio del bot se devuelve lo apostado. En ⚔️ Retos, un duelo de PPT no enseña la jugada de ninguna de las dos hasta que han elegido las dos.
+
+## T-125 Probar en Discord las apuestas y la quiniela con el panel nuevo (#1011)
+
+- [ ] En `/casino` → ⚽ Apuestas la lista sale en V2, con cuatro partidos por página, cada uno en su bloque con la hora y las cuotas de siempre y el botón verde **Apostar** al lado; debajo están las competiciones, **Quiniela**, **Liga**, **Combinada** y las pestañas. Con una jornada larga y nombres largos se navega por páginas sin cortarse ni salir errores de Discord, y si la API de cuotas no responde o no hay partidos sale un aviso privado V2 sin romper el panel.
+- [ ] Pulsar **Apostar** en un partido (o el desplegable de un mensaje antiguo) abre la ficha en V2 sin imagen, con cuotas, probabilidades, marcador exacto, mercados y los botones agrupados; un partido ya empezado sale con «apuestas cerradas» y los botones desactivados. La confirmación tras apostar sale en V2 con el importe, la cuota y el efectivo de siempre; pulsar dos veces el formulario no cobra dos veces.
+- [ ] 🧩 Combinada (vacía, con patas y con cinco partidos largos) sale en V2 con su botón **Quitar** al lado de cada pata y **Apostar combinada** / **Sistema** / **Vaciar** / **Actualizar** abajo; otro usuario no puede tocar tu boleto y un doble envío del formulario no cobra dos veces.
+- [ ] 🔁 Exchange: el libro, las confirmaciones de **A favor** y **En contra** y **Mis órdenes** salen en V2 con los importes y la comisión de siempre; el menú de cancelar está junto a tus órdenes, un doble clic en **Publicar** o **Cruzar** no cobra dos veces y otro usuario no puede cancelar tus órdenes.
+- [ ] 🧾 Quiniela: sin jornada sale el aviso en V2 (con **Crear quiniela** solo para admin), la jornada abierta enseña sus partidos, el bote y tu quiniela con ✅/❌ si ya has apostado, y cerrada lo avisa y desactiva Apostar. El editor de 10 partidos (también con nombres largos) cabe en los límites; los botones 1/X/2 llevan el índice del partido, un doble clic no rellena el siguiente, un partido bloqueado desactiva 1/X/2 y otra persona no puede tocar tu sesión. Los botones y menús de mensajes antiguos de apuestas y quiniela siguen funcionando.

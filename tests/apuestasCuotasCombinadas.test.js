@@ -6,7 +6,7 @@ const mercados = require("../src/systems/apuestas/mercados");
 const jugadas = require("../src/systems/apuestas/misJugadas");
 const cancelarCombinada = require("../src/systems/apuestas/cancelarCombinada");
 const combinadas = require("../src/systems/apuestas/combinadas");
-const { embedPartido } = require("../src/juegos/apuestas/partido");
+const { pantallaPartido } = require("../src/juegos/apuestas/partido");
 const { mensajeDestacado } = require("../src/discord/mensajes/destacado");
 const { buildMisJugadas, handleSelect, handleButton } = require("../src/paneles/misJugadas");
 const { titulo: tituloV2, texto: textoV2, selects: selectsV2 } = require("./helpers/v2");
@@ -64,12 +64,21 @@ describe("probabilidad implícita sin margen (#370)", () => {
     });
 
     test("la ficha del partido enseña el porcentaje junto a cada cuota y el margen; sin cuotas se ve como antes", () => {
+        const ficha = (p) =>
+            textoV2(
+                pantallaPartido({
+                    match_id: "ficha",
+                    estado: "abierto",
+                    start_time: new Date(Date.now() + 24 * 3600_000).toISOString(),
+                    ...p,
+                }),
+            );
         const sin = { home_team: "A", away_team: "B", cuota_home: 1.9, cuota_draw: 3.5, cuota_away: 4.2 };
-        const texto = embedPartido(sin).toJSON().description;
+        const texto = ficha(sin);
         expect(texto).toMatch(/\*\*A\*\*: cuota `1.9` · 5\d,\d %/);
         expect(texto).toMatch(/\*\*Empate\*\*: cuota `3.5` · \d\d,\d %/);
         expect(texto).toMatch(/📊 Margen de la casa: \*\*\d+,\d %\*\*/);
-        const incompleto = embedPartido({ ...sin, cuota_draw: null }).toJSON().description;
+        const incompleto = ficha({ ...sin, cuota_draw: null });
         expect(incompleto).not.toMatch(/%/);
         expect(incompleto).toMatch(/\*\*Empate\*\*: cuota `null`\n/);
     });
