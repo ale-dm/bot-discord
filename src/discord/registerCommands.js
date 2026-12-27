@@ -29,7 +29,7 @@ for (const file of slashCommandsFiles) {
         } else {
             log.error(`El comando en ${rel} no tiene nombre definido. ${JSON.stringify(data)}`);
         }
-    } else if (slash && Object.keys(slash).length > 0 && !menusDe(slash).length) {
+    } else if (slash && Object.keys(slash).length > 0 && !menusDe(slash).length && !slash.componentHandlers?.length) {
         log.warn(`${rel} no exporta un comando (sin "data"): se ignora`);
     }
     for (const menu of menusDe(slash)) {

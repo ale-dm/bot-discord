@@ -1,0 +1,609 @@
+// 📸 Muestras de /casino con datos inventados (#1016): pinta HTML (y PNG con resvg) a partir de los payloads
+// reales de los paneles, sin conectar con Discord ni usar APIs. Uso:
+//   node scripts/muestra-casino.js /ruta/temporal/fuera-del-repo
+const fs = require("fs");
+const path = require("path");
+
+const outDir = process.argv[2] && path.resolve(process.argv[2]);
+if (!outDir) {
+    console.error("Uso: node scripts/muestra-casino.js <carpeta-temporal-fuera-del-repo>");
+    process.exit(1);
+}
+const root = path.resolve(__dirname, "..");
+if (outDir === root || outDir.startsWith(root + path.sep)) {
+    console.error("La salida tiene que quedar fuera del repositorio.");
+    process.exit(1);
+}
+const logsDir = path.join(outDir, "logs");
+const dataDir = path.join(outDir, "data");
+fs.mkdirSync(logsDir, { recursive: true });
+fs.mkdirSync(dataDir, { recursive: true });
+process.env.DB_PATH = ":memory:";
+process.env.LOG_DIR = logsDir;
+process.env.DATA_DIR = dataDir;
+process.env.LOG_CONSOLE_LEVEL = "off";
+process.env.LOG_LEVEL = "error";
+
+const { MessageFlags } = require("discord.js");
+const { Resvg } = require("@resvg/resvg-js");
+const db = require("../src/core/db");
+const dinero = require("../src/systems/dinero");
+const guildSettings = require("../src/systems/guildSettings");
+const bingo = require("../src/systems/bingo");
+const mesas = require("../src/systems/poker/mesas");
+const carreras = require("../src/systems/carreras");
+const torneos = require("../src/systems/torneos");
+const retos = require("../src/systems/retos");
+
+// La lista de ⚽ Apuestas pide partidos a la API: aquí se simula para que no salga de la máquina.
+const oddsApi = require("../src/services/oddsApi");
+oddsApi.sincronizarPartidos = async () => [{ id: "muestra-1" }];
+
+const casino = require("../src/paneles/casino");
+const { buildSalas } = require("../src/paneles/casinoSalas");
+const { modalAbrirMesa } = require("../src/paneles/poker");
+const { buildMisJugadas } = require("../src/paneles/misJugadas");
+const { buildStatsJuegos } = require("../src/paneles/juegos");
+const { buildRetos } = require("../src/paneles/retos");
+const juegos = require("../src/commands/juegos/juegos");
+const pokerCmd = require("../src/commands/juegos/poker");
+const apuestas = require("../src/juegos/apuestas/apuestas");
+const blackjack = require("../src/juegos/casino/blackjack");
+
+const AHORA = Date.now();
+const MIN = 60 * 1000;
+const HORA = 60 * MIN;
+const DIA = 24 * HORA;
+
+function usuario(id, nombre, efectivo = 5000) {
+    dinero.asegurarCuenta(id);
+    db.prepare("UPDATE banco SET enMano = ?, saldo = ? WHERE userId = ?").run(efectivo, 2500, id);
+    db.prepare("INSERT OR REPLACE INTO usuarios (id, nombre) VALUES (?, ?)").run(id, nombre);
+    return id;
+}
+
+function interaccion(id, extra = {}) {
+    const payloads = [];
+    const i = {
+        guildId: extra.guildId || "g-muestra",
+        channelId: extra.channelId || "c-muestra",
+        user: { id, username: id, tag: id },
+        message: { id: `panel-${id}`, interaction: { user: { id } } },
+        memberPermissions: { has: () => false },
+        options: {
+            getString: () => null,
+            getInteger: () => null,
+            getUser: () => null,
+            getBoolean: () => null,
+        },
+        isButton: () => Boolean(extra.customId),
+        reply: async (payload) => {
+            payloads.push(payload);
+            return { resource: { message: { id: `msg-${payloads.length}` } } };
+        },
+        update: async (payload) => {
+            payloads.push(payload);
+        },
+        editReply: async (payload) => {
+            payloads.push(payload);
+        },
+        followUp: async (payload) => {
+            payloads.push(payload);
+            return { id: `follow-${payloads.length}` };
+        },
+        fetchReply: async () => ({ id: `msg-${payloads.length}` }),
+        showModal: async (modal) => {
+            payloads.push(modal);
+        },
+        payloads,
+        ...extra,
+    };
+    return i;
+}
+
+function pintarSalasConDatos() {
+    const g = "g-salas-llenas";
+    usuario("b1", "Ana", 1000);
+    usuario("b2", "Luis", 1000);
+    usuario("b3", "Eva", 1000);
+    guildSettings.setSetting(g, "bingo.entrada", 200);
+    const partida = bingo.abrir({ guildId: g, channelId: "bingo", userId: "b1" }).partida;
+    bingo.entrar(partida.id, "b2");
+    bingo.entrar(partida.id, "b3");
+    usuario("p1", "Ana", 5000);
+    usuario("p2", "Luis", 5000);
+    const mesa = mesas.abrir({ guildId: g, channelId: "poker", userId: "p1", compra: 2000 }).mesa;
+    mesas.sentarse(mesa.id, "p2", 2000);
+    const salida = Math.floor(Date.now() / 900000) * 900000 + 900000;
+    carreras.asegurarAbierta(g, "carreras", { ahora: salida - 6 * MIN, azar: () => 0.5 });
+    usuario("t1", "Ana", 1000);
+    usuario("t2", "Luis", 1000);
+    const torneo = torneos.crear({ guildId: g, porId: "admin", juego: "ruleta", inscripcion: 100, empiezaEnMin: 10, horas: 1 }).torneo;
+    torneos.inscribir(torneo.id, "t1");
+    torneos.inscribir(torneo.id, "t2");
+    torneos.avanzar(torneo.id, torneo.empieza);
+    return buildSalas(g);
+}
+
+function llenarDatosDeAna() {
+    const u = usuario("ana", "Ana", 5000);
+    usuario("luis", "Luis", 4000);
+    const futuro = new Date(AHORA + DIA).toISOString();
+    const pasado = new Date(AHORA - DIA).toISOString();
+    const partido = db.prepare(
+        "INSERT INTO apuestas_partidos (match_id, home_team, away_team, start_time, estado, deporte, cuota_home, cuota_draw, cuota_away) VALUES (?, ?, ?, ?, ?, 'laliga', ?, ?, ?)",
+    );
+    partido.run("muestra-p1", "Betis", "Sevilla", futuro, "abierto", 2.1, 3.4, 3.2);
+    partido.run("muestra-p2", "Celta", "Alavés", new Date(AHORA + 2 * DIA).toISOString(), "abierto", 2.0, 3.0, 4.0);
+    partido.run("muestra-p3", "Real Madrid", "Barcelona", new Date(AHORA + 3 * DIA).toISOString(), "abierto", 1.8, 3.8, 4.2);
+    partido.run("muestra-r1", "Osasuna", "Girona", pasado, "finalizado", 2.4, 3.2, 2.9);
+    const apuesta = db.prepare(
+        "INSERT INTO apuestas_usuario (user_id, match_id, eleccion, cantidad, cuota, premio) VALUES (?, ?, ?, ?, ?, ?)",
+    );
+    apuesta.run(u, "muestra-p1", "home", 200, 2.1, null);
+    apuesta.run(u, "muestra-p2", "away", 150, 4.0, null);
+    apuesta.run(u, "muestra-p3", "home", 300, 1.8, null);
+    apuesta.run(u, "muestra-r1", "home", 100, 2.4, 240);
+    const q = db
+        .prepare("INSERT INTO quinielas (deporte, jornada, estado, creada_en) VALUES ('laliga', 'Jornada 18', 'abierta', ?)")
+        .run(pasado).lastInsertRowid;
+    db.prepare(
+        "INSERT INTO quiniela_partidos (quiniela_id, match_id, orden, home_team, away_team, start_time, resultado_final) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    ).run(q, "muestra-q1", 1, "Betis", "Sevilla", pasado, "home");
+    db.prepare(
+        "INSERT INTO quiniela_partidos (quiniela_id, match_id, orden, home_team, away_team, start_time, resultado_final) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    ).run(q, "muestra-q2", 2, "Celta", "Alavés", futuro, null);
+    db.prepare("INSERT INTO quiniela_apuestas (quiniela_id, user_id, predicciones, cantidad, creada_en) VALUES (?, ?, ?, ?, ?)").run(
+        q,
+        u,
+        "1X",
+        100,
+        pasado,
+    );
+    const casinoFila = db.prepare("INSERT INTO casino (userId, juego, fecha, apuesta, resultado, detalle) VALUES (?, ?, ?, ?, ?, '{}')");
+    for (const [juego, resultado] of [
+        ["blackjack", 200],
+        ["ruleta", -100],
+        ["tragaperras", 450],
+        ["ppt", -50],
+        ["rasca", 100],
+    ]) {
+        for (let n = 0; n < 3; n++) casinoFila.run(u, juego, new Date(AHORA - (n + 1) * HORA).toISOString(), 100, resultado);
+    }
+    db.prepare(
+        "INSERT INTO poker_stats (userId, manos, ganadas, fichas_ganadas) VALUES (?, 12, 7, 1450) ON CONFLICT(userId) DO UPDATE SET manos = 12, ganadas = 7, fichas_ganadas = 1450",
+    ).run(u);
+}
+
+function prepararApuestas() {
+    const u = usuario("ana", "Ana", 5000);
+    const futuro = new Date(AHORA + DIA).toISOString();
+    const insertar = db.prepare(
+        "INSERT OR IGNORE INTO apuestas_partidos (match_id, home_team, away_team, start_time, estado, deporte, cuota_home, cuota_draw, cuota_away) VALUES (?, ?, ?, ?, 'abierto', ?, ?, ?, ?)",
+    );
+    insertar.run("muestra-a1", "Real Betis", "Sevilla FC", futuro, "laliga", 2.05, 3.4, 3.6);
+    insertar.run("muestra-a2", "Celta", "Alavés", new Date(AHORA + 2 * DIA).toISOString(), "laliga", 2.0, 3.1, 4.0);
+    insertar.run("muestra-a3", "Athletic", "Real Sociedad", new Date(AHORA + 2 * DIA).toISOString(), "laliga", 2.2, 3.2, 3.3);
+    insertar.run("muestra-a4", "Valencia", "Getafe", new Date(AHORA + 3 * DIA).toISOString(), "laliga", 1.9, 3.3, 4.1);
+    return u;
+}
+
+async function escenaApuestas() {
+    const u = prepararApuestas();
+    const i = interaccion(u, { guildId: "g-apuestas", channelId: "apuestas" });
+    await apuestas.run(null, i, 1, "laliga");
+    return i.payloads.at(-1);
+}
+
+async function escenaPartida() {
+    usuario("ana", "Ana", 5000);
+    const original = Math.random;
+    // Baraja fija para que la captura sea estable.
+    let semilla = 7;
+    Math.random = () => {
+        semilla = (semilla * 16807) % 2147483647;
+        return (semilla - 1) / 2147483646;
+    };
+    try {
+        const i = interaccion("ana", {
+            guildId: "g-partida",
+            channelId: "juegos",
+            options: { getInteger: (nombre) => (nombre === "apuesta" ? 100 : null), getString: () => null },
+        });
+        await blackjack.run(null, i);
+        return i.payloads.at(-1);
+    } finally {
+        Math.random = original;
+    }
+}
+
+async function escenaBotonBingo() {
+    const g = "g-bingo-muestra";
+    usuario("u-bingo", "Ana", 1000);
+    const i = interaccion("u-bingo", { guildId: g, channelId: "bingo", customId: "juegos_sala_bingo" });
+    await juegos.handleButton(null, i);
+    return i.payloads.at(-1);
+}
+
+async function escenaBotonPoker() {
+    const g = "g-poker-muestra";
+    usuario("u-poker", "Ana", 5000);
+    const i = interaccion("u-poker", {
+        guildId: g,
+        channelId: "poker",
+        customId: "poker_modal_abrir",
+        fields: { getTextInputValue: () => "2000" },
+    });
+    await pokerCmd.handleModal(null, i);
+    return i.payloads.at(-1);
+}
+
+async function escenaBotonPokerVer() {
+    const g = "g-poker-ver-muestra";
+    usuario("u-poker-ver", "Ana", 5000);
+    const m = mesas.abrir({ guildId: g, channelId: "poker", userId: "u-poker-ver", compra: 2000 }).mesa;
+    mesas.guardarMensaje(m.id, "msg-mesa-muestra");
+    const i = interaccion("u-poker-ver", { guildId: g, channelId: "otro", customId: "juegos_sala_poker" });
+    await juegos.handleButton(null, i);
+    return i.payloads.at(-1);
+}
+
+async function escenaBotonCarreras() {
+    const g = "g-carreras-muestra";
+    usuario("u-carreras", "Ana", 1000);
+    const salida = Math.floor(Date.now() / 900000) * 900000 + 900000;
+    carreras.asegurarAbierta(g, "carreras", { ahora: salida - 6 * MIN, azar: () => 0.5 });
+    const i = interaccion("u-carreras", { guildId: g, channelId: "carreras", customId: "juegos_sala_carreras" });
+    await juegos.handleButton(null, i);
+    return i.payloads.at(-1);
+}
+
+async function escenaBotonTorneo() {
+    const g = "g-torneo-muestra";
+    usuario("u-torneo", "Ana", 1000);
+    torneos.crear({ guildId: g, porId: "admin", juego: "tragaperras", inscripcion: 100, empiezaEnMin: 10, horas: 1 });
+    const i = interaccion("u-torneo", { guildId: g, channelId: "torneo", customId: "juegos_sala_torneo" });
+    await juegos.handleButton(null, i);
+    return i.payloads.at(-1);
+}
+
+// ─── HTML que imita a Discord ─────────────────────────────────────────────────
+const COLOR_BOTON = { 1: "#5865f2", 2: "#4e5058", 3: "#248046", 4: "#da373c", 5: "#4e5058" };
+const esc = (t) =>
+    String(t ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+const aJson = (x) => JSON.parse(JSON.stringify(x, (k, v) => (v && typeof v.toJSON === "function" ? v.toJSON() : v)));
+const colorHex = (n) => (typeof n === "number" ? `#${n.toString(16).padStart(6, "0")}` : "#5865f2");
+const fecha = (ms) => new Date(ms * 1000).toLocaleString("es-ES", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+
+function md(texto) {
+    let t = esc(texto)
+        .replace(/&lt;t:(\d+)(?::[a-zA-Z])?&gt;/g, (_, s) => esc(fecha(Number(s))))
+        .replace(/&lt;@!?(\d+)&gt;/g, '<span class="mention">@$1</span>')
+        .replace(/&lt;#(\d+)&gt;/g, '<span class="mention">#canal</span>');
+    t = t
+        .replace(/^### (.+)$/gm, "<h3>$1</h3>")
+        .replace(/^## (.+)$/gm, "<h2>$1</h2>")
+        .replace(/^-# (.+)$/gm, '<div class="subtext">$1</div>')
+        .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+        .replace(/`([^`]+)`/g, "<code>$1</code>")
+        .replace(/(^|[^\w])_([^_]+)_/g, "$1<em>$2</em>")
+        .replace(/\n/g, "<br>");
+    return t;
+}
+
+function htmlBoton(b) {
+    const estilo = COLOR_BOTON[b.style] || COLOR_BOTON[2];
+    return `<div class="boton" style="background:${estilo};${b.disabled ? "opacity:.5" : ""}">${esc(b.label || b.emoji || "Botón")}</div>`;
+}
+
+function htmlSelect(s) {
+    const opciones = (s.options || []).map((o) => `<option>${esc(o.label || o.value)}</option>`).join("");
+    return `<select class="select" disabled><option disabled selected>${esc(s.placeholder || "Elige una opción")}</option>${opciones}</select>`;
+}
+
+function htmlComponente(c) {
+    if (c.type === 2) return htmlBoton(c);
+    if (c.type === 3) return htmlSelect(c);
+    return "";
+}
+
+function htmlFila(fila) {
+    return `<div class="fila">${(fila.components || []).map(htmlComponente).join("")}</div>`;
+}
+
+function htmlEmbed(e) {
+    const campos = (e.fields || [])
+        .map((f) => `<div class="campo"><div class="campo-nombre">${md(f.name)}</div><div>${md(f.value)}</div></div>`)
+        .join("");
+    const pie = [e.footer?.text, e.timestamp ? fecha(Date.parse(e.timestamp) / 1000) : null].filter(Boolean).join(" · ");
+    return `<div class="embed" style="border-left-color:${colorHex(e.color)}">
+        ${e.title ? `<div class="embed-titulo">${md(e.title)}</div>` : ""}
+        ${e.description ? `<div class="texto">${md(e.description)}</div>` : ""}
+        ${campos}
+        ${pie ? `<div class="subtext">${esc(pie)}</div>` : ""}
+    </div>`;
+}
+
+function htmlHijoV2(c) {
+    if (c.type === 10) return `<div class="texto">${md(c.content)}</div>`;
+    if (c.type === 14) return "<hr>";
+    if (c.type === 1) return htmlFila(c);
+    if (c.type === 9) {
+        const textos = (c.components || [])
+            .filter((x) => x.type === 10)
+            .map((x) => md(x.content))
+            .join("<br>");
+        return `<div class="seccion"><div class="seccion-texto">${textos}</div><div class="seccion-boton">${htmlComponente(c.accessory || {})}</div></div>`;
+    }
+    return "";
+}
+
+function htmlPayload(payload) {
+    const p = aJson(payload);
+    if (p.title && p.custom_id && (p.components || []).some((r) => r.components?.some((c) => c.type === 4))) {
+        const campos = (p.components || [])
+            .flatMap((r) => r.components || [])
+            .filter((c) => c.type === 4)
+            .map((c) => `<label class="modal-campo"><span>${esc(c.label)}</span><input disabled value="${esc(c.value || "")}"></label>`)
+            .join("");
+        return `<div class="modal"><div class="modal-titulo">${esc(p.title)}</div>${campos}</div>`;
+    }
+    const ephemeral = Boolean((Number(p.flags) || 0) & MessageFlags.Ephemeral);
+    const etiqueta = ephemeral ? '<div class="aviso-privado">👁️ Solo tú lo ves</div>' : "";
+    if (p.content) return `${etiqueta}<div class="texto suelto">${md(p.content)}</div>`;
+    const v2 = p.components?.find((c) => c.type === 17);
+    if (v2) {
+        return `${etiqueta}<div class="contenedor" style="border-left-color:${colorHex(v2.accent_color)}">${(v2.components || []).map(htmlHijoV2).join("")}</div>`;
+    }
+    const embeds = (p.embeds || []).map(htmlEmbed).join("");
+    const filas = (p.components || []).map(htmlFila).join("");
+    return `${etiqueta}<div class="mensaje">${embeds}${filas}</div>`;
+}
+
+function renderHtml(escena) {
+    return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${esc(escena.nombre)}</title>
+<style>
+:root { color-scheme: dark; }
+body { margin:0; padding:32px; background:#1e1f22; color:#dbdee1; font:15px/1.45 "gg sans", "Noto Sans", Arial, sans-serif; }
+.wrap { max-width:760px; margin:0 auto; }
+h1 { font-size:15px; color:#949ba4; font-weight:600; margin:0 0 14px; }
+.contenedor { background:#2b2d31; border-left:4px solid #5865f2; border-radius:9px; padding:16px 18px; display:flex; flex-direction:column; gap:12px; }
+.mensaje, .embed { background:#2b2d31; border-left:4px solid #5865f2; border-radius:6px; padding:14px 16px; }
+.embed-titulo { font-weight:700; color:#f2f3f5; margin-bottom:6px; }
+.texto { color:#dbdee1; word-break:break-word; }
+.texto.suelto { background:#2b2d31; padding:12px 14px; border-radius:8px; }
+h2 { font-size:1.2rem; margin:0 0 4px; color:#f2f3f5; }
+h3 { font-size:1.05rem; margin:0 0 4px; color:#f2f3f5; }
+code { background:#1e1f22; padding:1px 4px; border-radius:4px; font-size:.9em; }
+.subtext { font-size:12px; color:#949ba4; }
+.mention { background:#3c4270; color:#c9cdfb; border-radius:4px; padding:0 3px; }
+hr { border:0; border-top:1px solid #3f4147; margin:0; width:100%; }
+.seccion { display:flex; align-items:center; gap:14px; justify-content:space-between; }
+.seccion-texto { flex:1; min-width:0; }
+.seccion-boton { flex:0 0 auto; }
+.fila { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.boton { color:#fff; padding:8px 14px; border-radius:5px; font-size:14px; font-weight:500; white-space:nowrap; }
+.select { background:#1e1f22; color:#f2f3f5; border:1px solid #111214; border-radius:5px; padding:9px 12px; min-width:260px; }
+.aviso-privado { font-size:12px; color:#949ba4; margin-bottom:8px; }
+.campo { margin-top:8px; } .campo-nombre { font-weight:700; color:#f2f3f5; }
+.modal { background:#313338; border-radius:8px; padding:20px; max-width:480px; }
+.modal-titulo { font-weight:700; font-size:18px; color:#f2f3f5; margin-bottom:16px; }
+.modal-campo { display:flex; flex-direction:column; gap:6px; font-size:13px; color:#949ba4; margin-bottom:14px; }
+.modal-campo input { background:#1e1f22; border:1px solid #111214; border-radius:4px; padding:9px; color:#f2f3f5; }
+</style></head><body><div class="wrap"><h1>${esc(escena.nombre)}</h1>${htmlPayload(escena.payload)}</div></body></html>`;
+}
+
+// ─── PNG desde un SVG sencillo con resvg ──────────────────────────────────────
+const escXml = (t) =>
+    String(t ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+const sinMarkdown = (t) =>
+    String(t ?? "")
+        .replace(/\*\*(.+?)\*\*/g, "$1")
+        .replace(/`([^`]+)`/g, "$1")
+        .replace(/(^|[^\w])_([^_]+)_/g, "$1$2")
+        .replace(/^#{1,3}\s+/, "")
+        .replace(/^-#\s+/, "")
+        .replace(/<t:(\d+)(?::[a-zA-Z])?>/g, (_, s) => fecha(Number(s)))
+        .replace(/<@!?(\d+)>/g, "@$1")
+        .replace(/<#(\d+)>/g, "#canal")
+        // Deja solo ASCII y Latin-1 (tildes, ñ, ¿, ×, ·) y signos tipográficos: sin emojis ni símbolos que resvg no pinta.
+        .replace(/[^\x20-\x7E\xA0-\xFF\u2013\u2014\u2018\u2019\u201C\u201D\u2026]/g, "")
+        .replace(/[ \t]{2,}/g, " ")
+        .trim();
+
+function lineasDe(texto, max) {
+    const resultado = [];
+    for (const parrafo of String(texto ?? "").split("\n")) {
+        const limpio = sinMarkdown(parrafo);
+        if (!limpio) {
+            resultado.push("");
+            continue;
+        }
+        let linea = "";
+        for (const palabra of limpio.split(/\s+/)) {
+            if (!linea) linea = palabra;
+            else if (`${linea} ${palabra}`.length <= max) linea += ` ${palabra}`;
+            else {
+                resultado.push(linea);
+                linea = palabra;
+            }
+        }
+        if (linea) resultado.push(linea);
+    }
+    return resultado;
+}
+
+function bloquesDe(payload) {
+    const p = aJson(payload);
+    const bloques = [];
+    const texto = (t, opciones = {}) => bloques.push({ tipo: "texto", texto: t, ...opciones });
+    const botones = (fila) =>
+        bloques.push({ tipo: "botones", botones: (fila.components || []).filter((c) => c.type === 2 || c.type === 3) });
+    if (p.title && p.custom_id && (p.components || []).some((r) => r.components?.some((c) => c.type === 4))) {
+        texto(`## ${p.title}`);
+        for (const c of (p.components || []).flatMap((r) => r.components || []).filter((c) => c.type === 4)) {
+            texto(`**${c.label}**`);
+            texto(`[ ${c.value || ""} ]`, { subtexto: true });
+        }
+        return bloques;
+    }
+    if (p.content) texto(p.content);
+    const embeds = p.embeds || [];
+    for (const e of embeds) {
+        texto(e.title ? `## ${e.title}` : "", { titulo: true, color: colorHex(e.color) });
+        if (e.description) texto(e.description);
+        for (const f of e.fields || []) {
+            texto(`**${f.name}**`);
+            texto(f.value);
+        }
+        const pie = [e.footer?.text, e.timestamp ? fecha(Date.parse(e.timestamp) / 1000) : null].filter(Boolean).join(" · ");
+        if (pie) texto(pie, { subtexto: true });
+    }
+    const v2 = p.components?.find((c) => c.type === 17);
+    if (v2) {
+        bloques.accent = colorHex(v2.accent_color);
+        for (const c of v2.components || []) {
+            if (c.type === 10) texto(c.content);
+            else if (c.type === 14) bloques.push({ tipo: "separador" });
+            else if (c.type === 1) botones(c);
+            else if (c.type === 9) {
+                const txt = (c.components || []).map((x) => x.content || "").join("\n");
+                bloques.push({ tipo: "seccion", texto: txt, boton: c.accessory });
+            }
+        }
+        return bloques;
+    }
+    for (const fila of p.components || []) botones(fila);
+    return bloques;
+}
+
+function svgDe(payload) {
+    const ancho = 640;
+    const pad = 22;
+    const bloques = bloquesDe(payload);
+    let y = 28;
+    const piezas = [];
+    for (const b of bloques) {
+        if (b.tipo === "separador") {
+            piezas.push(`<line x1="${pad}" y1="${y}" x2="${ancho - pad}" y2="${y}" stroke="#3f4147"/>`);
+            y += 18;
+        } else if (b.tipo === "texto") {
+            const max = b.titulo ? 42 : 66;
+            const tam = b.titulo ? 20 : b.subtexto ? 12 : 14;
+            for (const linea of lineasDe(b.texto, max)) {
+                if (!linea) {
+                    y += 8;
+                    continue;
+                }
+                piezas.push(
+                    `<text x="${pad}" y="${y}" fill="${b.titulo ? "#f2f3f5" : b.subtexto ? "#949ba4" : "#dbdee1"}" font-size="${tam}" font-family="DejaVu Sans, Arial, sans-serif" font-weight="${b.titulo ? "700" : "400"}">${escXml(linea)}</text>`,
+                );
+                y += tam + 7;
+            }
+        } else if (b.tipo === "seccion") {
+            const lineas = lineasDe(b.texto, 48);
+            const alto = Math.max(34, lineas.length * 20 + 10);
+            lineas.forEach((linea, n) => {
+                piezas.push(
+                    `<text x="${pad}" y="${y + 15 + n * 20}" fill="${n === 0 ? "#f2f3f5" : "#dbdee1"}" font-size="${n === 0 ? 15 : 13}" font-weight="${n === 0 ? "700" : "400"}" font-family="DejaVu Sans, Arial, sans-serif">${escXml(linea)}</text>`,
+                );
+            });
+            if (b.boton) {
+                const bx = ancho - pad - 112;
+                piezas.push(
+                    `<rect x="${bx}" y="${y + 4}" width="112" height="32" rx="5" fill="${COLOR_BOTON[b.boton.style] || COLOR_BOTON[2]}"/>`,
+                );
+                piezas.push(
+                    `<text x="${bx + 56}" y="${y + 25}" text-anchor="middle" fill="#fff" font-size="13" font-family="DejaVu Sans, Arial, sans-serif">${escXml(b.boton.label || "")}</text>`,
+                );
+            }
+            y += alto + 14;
+        } else if (b.tipo === "botones") {
+            let x = pad;
+            for (const boton of b.botones) {
+                const etiqueta = boton.type === 3 ? boton.placeholder || "Elige…" : boton.label || "";
+                const w = Math.min(250, Math.max(66, sinMarkdown(etiqueta).length * 7 + 22));
+                if (x + w > ancho - pad) {
+                    x = pad;
+                    y += 42;
+                }
+                const color = boton.type === 3 ? "#1e1f22" : COLOR_BOTON[boton.style] || COLOR_BOTON[2];
+                piezas.push(`<rect x="${x}" y="${y}" width="${w}" height="32" rx="5" fill="${color}" stroke="#111214"/>`);
+                piezas.push(
+                    `<text x="${x + w / 2}" y="${y + 21}" text-anchor="middle" fill="#f2f3f5" font-size="12" font-family="DejaVu Sans, Arial, sans-serif">${escXml(sinMarkdown(etiqueta).slice(0, 30))}</text>`,
+                );
+                x += w + 8;
+            }
+            y += 46;
+        }
+    }
+    const alto = y + 14;
+    const accent = bloques.accent || "#5865f2";
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${ancho}" height="${alto}">
+        <rect width="${ancho}" height="${alto}" fill="#313338"/>
+        <rect x="14" y="12" width="${ancho - 28}" height="${alto - 24}" rx="10" fill="#2b2d31"/>
+        <rect x="14" y="12" width="4" height="${alto - 24}" rx="2" fill="${accent}"/>
+        ${piezas.join("\n")}
+    </svg>`;
+}
+
+async function main() {
+    llenarDatosDeAna();
+    const escenas = [
+        { slug: "salas-vacio", nombre: "🃏 Salas · sin salas abiertas", payload: buildSalas("g-sin-salas") },
+        { slug: "salas-llenas", nombre: "🃏 Salas · con bingo, póker, carrera y torneo", payload: pintarSalasConDatos() },
+        { slug: "modal-fichas-poker", nombre: "🃏 Póker · formulario de fichas", payload: modalAbrirMesa() },
+        { slug: "boton-bingo", nombre: "🎱 Salas → Bingo · sala pública en el canal", payload: await escenaBotonBingo() },
+        { slug: "boton-poker", nombre: "🃏 Salas → Póker · mesa pública en el canal", payload: await escenaBotonPoker() },
+        {
+            slug: "boton-poker-ver",
+            nombre: "🃏 Salas → Póker · Ver mesa (aviso privado con enlace)",
+            payload: await escenaBotonPokerVer(),
+        },
+        { slug: "boton-carreras", nombre: "🏇 Salas → Carreras · carrera en privado", payload: await escenaBotonCarreras() },
+        { slug: "boton-torneo", nombre: "🏆 Salas → Torneo · torneo en privado", payload: await escenaBotonTorneo() },
+        { slug: "lomio-vacio", nombre: "📋 Lo mío · sin jugadas", payload: buildMisJugadas("u-lomio-vacio", "activas") },
+        { slug: "lomio-lleno", nombre: "📋 Lo mío · en juego con datos", payload: buildMisJugadas("ana", "activas") },
+        { slug: "lomio-resueltas", nombre: "📋 Lo mío · resueltas con datos", payload: buildMisJugadas("ana", "historial") },
+        { slug: "lomio-stats", nombre: "📋 Lo mío · Stats con póker", payload: buildStatsJuegos("ana", "Ana") },
+        { slug: "juegos-portada", nombre: "🎰 Juegos · portada", payload: casino.buildHome("ana", "g-portada") },
+        { slug: "apuestas-listado", nombre: "⚽ Apuestas · listado de partidos", payload: await escenaApuestas() },
+        { slug: "retos-pestana", nombre: "⚔️ Retos · pestaña", payload: buildRetos("ana") },
+        { slug: "partida-blackjack", nombre: "🃏 Una partida · blackjack", payload: await escenaPartida() },
+    ];
+    // Crear un reto para que ⚔️ Retos no salga vacío.
+    try {
+        usuario("luis", "Luis", 4000);
+        retos.crearPartido({ creador: "luis", rival: "ana", matchId: "muestra-p1", eleccion: "home", cantidad: 100 });
+    } catch {
+        // si el partido ya no admite reto, la pestana sale sin retos
+    }
+    // Volver a generar la de Retos ya con el reto creado.
+    escenas.find((e) => e.slug === "retos-pestana").payload = buildRetos("ana");
+
+    for (const escena of escenas) {
+        const base = path.join(outDir, escena.slug);
+        fs.writeFileSync(`${base}.html`, renderHtml(escena), "utf8");
+        let png = true;
+        try {
+            const svg = svgDe(escena.payload);
+            fs.writeFileSync(`${base}.png`, new Resvg(svg).render().asPng());
+        } catch (e) {
+            png = false;
+            console.warn(`No se pudo sacar el PNG de ${escena.slug}: ${e.message}`);
+        }
+        console.log(`${escena.slug}: ${base}.html${png ? ` y ${base}.png` : ""}`);
+    }
+}
+
+main().catch((e) => {
+    console.error(e);
+    process.exit(1);
+});

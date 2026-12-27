@@ -29,12 +29,15 @@ const pestanas = (payload) =>
     filas(payload)
         .at(-1)
         .components.map((b) => [b.custom_id, b.style]);
-const PESTANAS = ["juegos_casino", "juegos_apuestas_laliga", "juegos_retos", "juegos_jugadas", "juegos_stats"];
+const PESTANAS = ["juegos_casino", "juegos_salas", "juegos_apuestas_laliga", "juegos_retos", "juegos_jugadas"];
 
 test.each([
     ["casino", "🎰 Casino — Tu resumen", 0],
-    ["retos", "⚔️ Retos", 2],
-    ["jugadas", "⏳ Lo que tienes en juego", 3],
+    ["juegos", "🎰 Casino — Tu resumen", 0],
+    ["salas", "🃏 Salas", 1],
+    ["retos", "⚔️ Retos", 3],
+    ["jugadas", "⏳ Lo que tienes en juego", 4],
+    ["lomio", "⏳ Lo que tienes en juego", 4],
     ["stats", "📊 Estadísticas de u4", 4],
 ])("/casino seccion:%s abre su pestaña, con la fila de pestañas y la actual resaltada", async (seccion, tituloEsperado, actual) => {
     const i = interaccion({ options: { getString: () => seccion } });
@@ -84,7 +87,7 @@ test("los botones de /casino solo los usa quien lo abrió", async () => {
     expect(i.reply.mock.calls[0][0].content).toMatch(/Solo quien/);
 });
 
-test("los 8 comandos antiguos ya no se registran; /casino sí", () => {
+test("los 12 comandos antiguos ya no se registran; /casino sí", () => {
     const nombres = [];
     const walk = (d) =>
         fs.readdirSync(d, { withFileTypes: true }).forEach((e) => {
@@ -95,7 +98,20 @@ test("los 8 comandos antiguos ya no se registran; /casino sí", () => {
     walk(path.join(__dirname, "../src/commands"));
     expect(nombres).toContain("casino");
     expect(nombres).not.toContain("juegos");
-    for (const viejo of ["blackjack", "ruleta", "tragaperras", "adivinar", "ppt", "apuestas", "quiniela", "misapuestas"]) {
+    for (const viejo of [
+        "blackjack",
+        "ruleta",
+        "tragaperras",
+        "adivinar",
+        "ppt",
+        "apuestas",
+        "quiniela",
+        "misapuestas",
+        "bingo",
+        "poker",
+        "carreras",
+        "torneo",
+    ]) {
         expect(nombres).not.toContain(viejo);
     }
 });
@@ -104,6 +120,7 @@ test("los 8 comandos antiguos ya no se registran; /casino sí", () => {
 // la pestaña 📋 Mis jugadas y el botón ⏳ En juego. Se revisan todas las pantallas de /juegos.
 describe("ningún panel de /casino repite un customId", () => {
     const casino = require("../src/paneles/casino");
+    const { buildSalas } = require("../src/paneles/casinoSalas");
     const { buildMisJugadas } = require("../src/paneles/misJugadas");
     const { buildStatsJuegos } = require("../src/paneles/juegos");
     const quiniela = require("../src/juegos/apuestas/quiniela");
@@ -113,9 +130,10 @@ describe("ningún panel de /casino repite un customId", () => {
         expect(ids.filter((id, n) => ids.indexOf(id) !== n)).toEqual([]);
     };
 
-    test("casino, selectores, final de partida, mis jugadas y stats", () => {
+    test("casino, salas, selectores, final de partida, mis jugadas y stats", () => {
         for (const payload of [
             casino.buildHome("u4"),
+            buildSalas("g4"),
             casino.buildStats("u4", "u4"),
             casino.buildStats("u4", "u4", "blackjack"),
             casino.buildHistorial("u4"),

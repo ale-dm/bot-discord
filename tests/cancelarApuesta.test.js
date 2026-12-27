@@ -55,7 +55,7 @@ test("apostar, cancelar desde Mis jugadas y recuperar lo apostado menos la comis
     const panel = buildMisJugadas("ana", "activas");
     const menu = menuCancelar(panel);
     expect(menu.options.map((o) => o.description)).toEqual(["Celta · 100 🪙 → te devuelvo 90 🪙", "Betis · 15 🪙 → te devuelvo 13 🪙"]);
-    expect(ids(panel).at(-1)).toBe("juegos_stats");
+    expect(ids(panel).at(-1)).toBe("juegos_jugadas");
     // 📋 Resueltas no.
     expect(menuCancelar(buildMisJugadas("ana", "historial"))).toBeUndefined();
 

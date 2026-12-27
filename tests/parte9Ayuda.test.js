@@ -44,8 +44,8 @@ test("/ayuda es pública y cada sección trae los botones de sus paneles, sin id
     for (const [seccion, esperado] of [
         ["progresion", ["ayuda_abrir_perfil_perfil", "ayuda_abrir_perfil_logros", "ayuda_abrir_perfil_rankings"]],
         ["economia", ["ayuda_abrir_perfil_eco", "ayuda_abrir_tienda_catalogo"]],
-        ["casino", ["ayuda_abrir_casino_casino", "ayuda_abrir_casino_stats"]],
-        ["apuestas", ["ayuda_abrir_casino_apuestas", "ayuda_abrir_casino_retos", "ayuda_abrir_casino_jugadas"]],
+        ["casino", ["ayuda_abrir_casino_juegos", "ayuda_abrir_casino_salas", "ayuda_abrir_casino_lomio"]],
+        ["apuestas", ["ayuda_abrir_casino_apuestas", "ayuda_abrir_casino_retos", "ayuda_abrir_casino_lomio"]],
         ["cripto", ["ayuda_abrir_cripto_"]],
     ]) {
         const b = interaccion(`ayuda_${seccion}`);
@@ -58,12 +58,28 @@ test("/ayuda es pública y cada sección trae los botones de sus paneles, sin id
 });
 
 test("abrir el casino desde la ayuda responde con un panel nuevo y público", async () => {
-    const i = interaccion("ayuda_abrir_casino_casino");
+    const i = interaccion("ayuda_abrir_casino_juegos");
     await ayuda.handleButton(client, i);
     expect(i.update).not.toHaveBeenCalled();
     const payload = i.reply.mock.calls[0][0];
     expect(payload.flags).toBe(FLAG_V2);
     expect(ids(payload)).toContain("casino_blackjack");
+});
+
+test("los botones antiguos de la ayuda de casino y salas siguen abriendo su pantalla", async () => {
+    for (const [id, titulo] of [
+        ["ayuda_abrir_casino_casino", "🎰 Casino — Tu resumen"],
+        ["ayuda_abrir_juegos_casino", "🎰 Casino — Tu resumen"],
+        ["ayuda_abrir_casino_salas", "🃏 Salas"],
+        ["ayuda_abrir_casino_jugadas", "⏳ Lo que tienes en juego"],
+        ["ayuda_abrir_casino_stats", "📊 Estadísticas de p9"],
+    ]) {
+        const i = interaccion(id);
+        await ayuda.handleButton(client, i);
+        const payload = i.reply.mock.calls[0][0];
+        expect(payload.flags).toBe(FLAG_V2);
+        expect(require("./helpers/v2").titulo(payload)).toBe(titulo);
+    }
 });
 
 test("abrir la tienda es pública y abre el panel de /tienda", async () => {

@@ -78,7 +78,7 @@ function textoQuinielaCerrada(q) {
     return `**${q.jornada}** · ${q.cantidad} 🪙 · ${estado}\n${lineaQuiniela(q.detalle)}`;
 }
 
-function filaVistas(userId, vista, deporteQuiniela = "laliga") {
+function filaVistas(userId, vista) {
     const boton = (id, label) =>
         new ButtonBuilder()
             .setCustomId(`misapuestas_${id}_${userId}`)
@@ -88,7 +88,7 @@ function filaVistas(userId, vista, deporteQuiniela = "laliga") {
         new ActionRowBuilder().addComponents(
             boton("activas", "⏳ En juego"),
             boton("historial", "📋 Resueltas"),
-            new ButtonBuilder().setCustomId(`quiniela_refrescar_${deporteQuiniela}`).setLabel("🧾 Quiniela").setStyle(ButtonStyle.Success),
+            boton("stats", "📊 Stats"),
             // 🔁 Repetir la última apuesta (#349) y 📤 exportar el historial (#356): los atienden juegos/apuestas/repetir y exportar.
             new ButtonBuilder().setCustomId(`misapuestas_repetir_${userId}`).setLabel("🔁 Repetir última").setStyle(ButtonStyle.Secondary),
             new ButtonBuilder().setCustomId(`misapuestas_exportar_${userId}`).setLabel("📤 CSV").setStyle(ButtonStyle.Secondary),
@@ -216,12 +216,13 @@ function camposStatsApuestas(userId) {
 
 /**
  * Mis jugadas: vista "activas" (en juego) o "historial" (resueltas). `content`: un aviso encima (p. ej. tras cancelar).
- * `paginaCancelar`: la página del menú de cancelar.
+ * `paginaCancelar`: la página del menú de cancelar. Desde la fila de vistas se pasa a 📊 Stats (Lo mío).
  */
 function buildMisJugadas(userId, vista = "activas", content = "", paginaCancelar = 0) {
     const embed = new EmbedBuilder().setColor(0x3498db).setTimestamp();
-    const deporte = vista === "historial" ? vistaResueltas(userId, embed) : vistaActivas(userId, embed);
-    const components = filaVistas(userId, vista === "historial" ? "historial" : "activas", deporte);
+    if (vista === "historial") vistaResueltas(userId, embed);
+    else vistaActivas(userId, embed);
+    const components = filaVistas(userId, vista === "historial" ? "historial" : "activas");
     const menuCancelar = vista === "historial" ? [] : filasCancelar(userId, paginaCancelar);
     // 💸 Cash-out (#529): una fila con lo que se puede retirar ahora (no pasa de las 5 filas: 2 de vistas, 2 de cancelar).
     const menuCashout = vista === "historial" ? [] : filasCashout(userId);

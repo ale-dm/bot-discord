@@ -37,7 +37,10 @@ function buildHome(guildId, aviso = "") {
     const embed = new EmbedBuilder()
         .setTitle("🎟️ Más economía")
         .setColor(COLOR)
-        .setDescription((aviso ? `${aviso}\n\n` : "") + "Ajustes de las funciones de economía nuevas. La gente las usa con sus comandos.")
+        .setDescription(
+            (aviso ? `${aviso}\n\n` : "") +
+                "Ajustes de las funciones de economía nuevas. La gente las usa desde `/casino`: las salas, en 🃏 Salas.",
+        )
         .addFields(
             {
                 name: "🎟️ Lotería (`/loteria`)",
@@ -46,15 +49,15 @@ function buildHome(guildId, aviso = "") {
                     `Boleto: **${fmtNumero(l.precio)}** 🪙 · hasta **${l.maxBoletos}** por persona\n` +
                     `Bote ahora: **${fmtNumero(sorteo.bote)}** 🪙 · sorteo <t:${Math.floor(sorteo.sorteo_en / 1000)}:R>`,
             },
-            { name: "🏆 Torneo de casino (`/torneo`)", value: textoTorneo(torneo) },
+            { name: "🏆 Torneo de casino (`/casino` → 🃏 Salas)", value: textoTorneo(torneo) },
             {
-                name: "🏇 Carreras (`/carreras`)",
+                name: "🏇 Carreras (`/casino` → 🃏 Salas)",
                 value: c.canal
                     ? `Cada 15 minutos en <#${c.canal}> · apuesta máxima **${fmtNumero(c.maxApuesta)}** 🪙`
                     : "Apagadas: elige un canal para que haya carreras cada 15 minutos.",
             },
             {
-                name: "🎱 Bingo (`/bingo`)",
+                name: "🎱 Bingo (`/casino` → 🃏 Salas)",
                 value: `Entrada **${fmtNumero(bingo.entrada(guildId))}** 🪙 por sala · de ${bingo.MIN_JUGADORES} a ${bingo.MAX_JUGADORES} jugadores · ${bingo.CUPO_DIARIO} partidas al día por persona`,
             },
         );

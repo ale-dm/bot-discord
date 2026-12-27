@@ -90,19 +90,19 @@ const SECCIONES = {
         emoji: "🎰",
         titulo: "Casino",
         abrir: [
-            ["casino", "casino", "Casino", "🎰"],
-            ["casino", "stats", "Stats", "📊"],
+            ["casino", "juegos", "Juegos", "🎰"],
+            ["casino", "salas", "Salas", "🃏"],
+            ["casino", "lomio", "Lo mío", "📋"],
         ],
         texto: [
-            "`/poker abrir [compra]` — 🃏 una mesa de Texas hold'em entre jugadores (de 2 a 6, ciegas 50/100): te sientas comprando fichas con efectivo (1.000 a 10.000) y al levantarte las cobras. 45 segundos por turno; tres tiempos agotados seguidos te dejan sentado fuera. `/poker estadisticas` para tus manos jugadas y ganadas.",
-            "`/bingo` — 🎱 abre una sala de bingo en el canal (de 2 a 6 jugadores, con la entrada del servidor, que forma el bote). Cada uno recibe un cartón de 5×5; el bot canta una bola cada 3 segundos y marca solo, y gana quien complete el cartón entero (el bote se reparte si son varios). Si no entra nadie más en 2 minutos, se devuelve la entrada.",
-            "`/carreras` — 🏇 carreras de caballos cada 15 minutos en el canal de carreras: apuesta a un caballo antes de la salida (una apuesta por carrera); cada uno tiene su cuota fija según sus probabilidades y, si gana el tuyo, cobras lo apostado × la cuota.",
-            "`/torneo` — 🏆 el torneo de casino del servidor, cuando un admin organiza uno: te inscribes pagando la entrada (forma el bote) y gana quien más gane en neto en el juego del torneo durante su horario. Premios del bote: 50 % al primero, 30 % al segundo y 20 % al tercero; si no se apuntan al menos 2, se devuelve todo.",
-            "`/casino` — todo lo que es apostar monedas, en pestañas: 🎰 Casino · ⚽ Apuestas · ⚔️ Retos · 📋 Mis jugadas · 📊 Stats.",
+            "`/casino` — todo lo que es apostar monedas, en cinco pestañas: 🎰 Juegos · 🃏 Salas · ⚽ Apuestas · ⚔️ Retos · 📋 Lo mío.",
+            "**🃏 Salas** (`/casino` → 🃏 Salas): **🎱 Bingo** abre una sala en el canal (de 2 a 6 jugadores, con la entrada del servidor, que forma el bote; cada uno recibe un cartón de 5×5, el bot canta una bola cada 3 segundos y marca solo, y gana quien complete el cartón entero; si no entra nadie más en 2 minutos, se devuelve la entrada). **🃏 Póker** pide en un formulario las fichas con las que te sientas (de 1.000 a 10.000; 2.000 si no se tocan) y abre una mesa de Texas hold'em en el canal (de 2 a 6, ciegas 50/100): al levantarte cobras las fichas, 45 segundos por turno y tus cartas se ven en privado. **🏇 Carreras** enseña en privado la carrera abierta para apostar a un caballo antes de la salida (cuota fija; una apuesta por carrera) y las últimas. **🏆 Torneo** enseña el torneo de casino en marcha, con su botón de inscribirse (la inscripción forma el bote y se reparte 50 % / 30 % / 20 %).",
+            "Cada sala conserva su permiso por canal y rol (`bingo`, `poker`, `carreras` y `torneo`) además del de `casino`; si una sala está apagada o restringida, no se abre desde otro canal y sus botones tampoco funcionan ahí.",
             "**Juegos**: blackjack (×2, blackjack ×2,5; con seguro, rendirse y 💡 consejo), tragaperras con jackpot (y tirada automática), ruleta (×2 · docenas ×3 · número ×36), adivinar la carta (hasta ×20), rasca y gana (×2 a ×50) y piedra, papel o tijera (×2).",
             "**Ruleta**: también a **calle** (3 números de una fila del tapete, ×12). **Piedra, papel o tijera** se puede jugar **al mejor de 3** (misma apuesta, gana quien llegue a 2 manos). Tras ganar, 🎲 **Doble o nada**: te juegas la ganancia a cara o cruz (solo una vez por victoria).",
             "🔒 **Autoexclusión**: desde el resumen del casino puedes bloquearte el casino 1 día, 1 semana o 1 mes; no se puede levantar antes de tiempo. Los admins pueden poner un tope de apuesta y un cooldown propios a cada juego.",
             "Eliges juego e importe con botones; al acabar: 🔄 Repetir · 🎲 Otra apuesta · 📊 Stats · ◀ Casino.",
+            "📋 **Lo mío** junta tus jugadas y tus estadísticas: ⏳ En juego, 📋 Resueltas y 📊 Stats (casino, apuestas, retos y póker) en la misma pestaña.",
             "Una partida sin tocar 15 min se da por perdida; si el bot se reinicia a mitad, se te devuelve lo apostado.",
         ],
     },
@@ -113,13 +113,13 @@ const SECCIONES = {
         abrir: [
             ["casino", "apuestas", "Apuestas", "⚽"],
             ["casino", "retos", "Retos", "⚔️"],
-            ["casino", "jugadas", "Mis jugadas", "📋"],
+            ["casino", "lomio", "Lo mío", "📋"],
         ],
         texto: [
             "Partidos reales de LaLiga, Premier y Champions con cuotas reales: `/casino` → ⚽ Apuestas. También al **🎯 marcador exacto**: si lo aciertas, ×8 lo apostado.",
             "**Quiniela** de la jornada (botón 🧾): el 90 % del bote se reparte entre quien más acierte (mínimo la mitad de aciertos; si nadie llega, se devuelve lo apostado). Puedes rellenar los favoritos con un botón, y lo que eliges se guarda como borrador. En la 🏅 Liga hay una clasificación por competición.",
             "**⚔️ Retos** (`/casino` → ⚔️): apuesta contra otra persona a un partido («a que gana el Betis»; el otro va con lo contrario), un duelo de piedra-papel-tijera, dados o blackjack, o una **porra** con opciones que resuelve un admin. El dinero se guarda hasta que se resuelve y el ganador se lo lleva todo; si nadie acepta en 24 h, se devuelve. Los duelos pueden ser **abiertos** (lo acepta el primero), **al mejor de 3**, se pueden **rendir** y, en blackjack, **doblar**, y al acabar puedes pedir la **🔁 revancha**; el rival puede hacer una **💬 contraoferta** de cantidad, y puedes **🚫 bloquear** a quien te reta o ver tu **🆚 cara a cara** con alguien. Te aviso por DM cuando te toca jugar y cuando un reto está a punto de caducar. Las porras pueden cerrarse solas a una hora.",
-            "**Mis jugadas** (`/casino` → 📋): lo que tienes en juego (cuánto, lo que podrías cobrar y tu beneficio del mes), con tus pronósticos de la quiniela, tus 🧩 combinadas y los aciertos que llevas, y lo ya resuelto. Una apuesta a un partido que aún no ha empezado se puede ↩️ cancelar, con un 10 % de comisión (una combinada, sin comisión). Ahí mismo: 🔁 repetir tu última apuesta, 📤 exportarlas a CSV y tus 🔔 alertas de cuota (el botón 🔔 está en la ficha de cada partido).",
+            "**Lo mío** (`/casino` → 📋): lo que tienes en juego (cuánto, lo que podrías cobrar y tu beneficio del mes), con tus pronósticos de la quiniela, tus 🧩 combinadas y los aciertos que llevas, y lo ya resuelto. Una apuesta a un partido que aún no ha empezado se puede ↩️ cancelar, con un 10 % de comisión (una combinada, sin comisión). Ahí mismo: 🔁 repetir tu última apuesta, 📤 exportarlas a CSV, 📊 Stats (casino, apuestas, retos y póker) y tus 🔔 alertas de cuota (el botón 🔔 está en la ficha de cada partido).",
             "`/favoritos` — sigue hasta 10 equipos (`seguir`, `dejar` y `lista`) y te aviso por DM cuando aparece un partido suyo, con la hora y las cuotas 1X2. Ese aviso se apaga en `/avisos`.",
             "Se pagan solas cada hora cuando acaban los partidos, y te aviso por DM si ganas.",
         ],
@@ -249,6 +249,9 @@ function embedSeccion(id) {
         .setColor(0x00b894);
 }
 
+// Secciones antiguas de /casino (antes de #1016): casino → Juegos; jugadas y stats → Lo mío.
+const SECCIONES_ANTIGUAS = { casino: "juegos", jugadas: "lomio", stats: "lomio" };
+
 const MIN_BUSQUEDA = 2;
 const MAX_RESULTADOS = 8;
 const MAX_LINEA = 280;
@@ -358,10 +361,12 @@ module.exports = {
     async handleButton(client, interaction) {
         if (interaction.customId.startsWith("ayuda_abrir_")) {
             const [cmdRaw, sec] = interaction.customId.slice("ayuda_abrir_".length).split("_");
-            // Botones de la ayuda enviados antes de que /juegos pasara a llamarse /casino (#1015).
+            // Botones de la ayuda enviados antes de que /juegos pasara a llamarse /casino (#1015) o de la
+            // reorganización de pestañas (#1016): siguen abriendo la pantalla que les corresponde.
             const cmd = cmdRaw === "juegos" ? "casino" : cmdRaw;
+            const secVisible = cmd === "casino" ? SECCIONES_ANTIGUAS[sec] || sec : sec;
             const permitido = Object.values(SECCIONES).some(
-                (s) => (!s.soloAdmin || esAdmin(interaction)) && s.abrir?.some(([c, x]) => c === cmd && x === sec),
+                (s) => (!s.soloAdmin || esAdmin(interaction)) && s.abrir?.some(([c, x]) => c === cmd && x === secVisible),
             );
             if (permitido) await abrirPanel(client, interaction, cmd, sec);
             else await interaction.reply({ content: "Ese panel no está disponible.", flags: MessageFlags.Ephemeral });

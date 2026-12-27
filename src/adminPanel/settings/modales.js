@@ -202,7 +202,7 @@ async function modalAcl(interaction, id, guildId) {
         details: { command, ...diffAcl(antes, despues) },
     });
 
-    await interaction.reply({ content: `✅ ACL actualizada para /${command}.`, flags: MessageFlags.Ephemeral });
+    await interaction.reply({ content: `✅ ACL actualizada para ${command}.`, flags: MessageFlags.Ephemeral });
     return true;
 }
 

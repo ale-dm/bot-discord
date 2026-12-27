@@ -1,6 +1,6 @@
-// 🏇 /carreras (#535): la carrera abierta del servidor en privado, para apostar, y las últimas carreras. Los botones del
-// mensaje público abren el formulario de la apuesta. Reglas en systems/carreras.js, mensaje en paneles/carrera.js.
-const { SlashCommandBuilder } = require("discord.js");
+// 🏇 Carreras (#535): la carrera abierta del servidor en privado, para apostar, y las últimas carreras. Se entra desde
+// /casino → 🃏 Salas. Los botones del mensaje público abren el formulario de la apuesta. Reglas en systems/carreras.js,
+// mensaje en paneles/carrera.js.
 const carreras = require("../../systems/carreras");
 const { mensajeCarrera, modalApuesta } = require("../../paneles/carrera");
 const { fmtNumero } = require("../../core/formato");
@@ -24,7 +24,6 @@ module.exports = {
         { types: ["button"], prefixes: ["carrera_"], method: "handleButton", acl: "carreras" },
         { types: ["modal"], prefixes: ["carrera_modal_"], method: "handleModal", acl: "carreras" },
     ],
-    data: new SlashCommandBuilder().setName("carreras").setDescription("🏇 Carreras de caballos con cuotas: la próxima y las últimas"),
 
     async run(client, interaction) {
         if (!interaction.guildId) return interaction.reply(efimero("Esto solo funciona en un servidor."));

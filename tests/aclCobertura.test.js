@@ -96,6 +96,60 @@ describe("listCommandAcl", () => {
     });
 });
 
+test("el etiquetado de las salas conserva su nombre sin comandos borrados en todos los bloqueos", () => {
+    const salas = [
+        [
+            "bingo",
+            {
+                apagado: "⛔ El bingo está deshabilitado en este servidor.",
+                canal: "⛔ El bingo no está permitido en este canal.",
+                rol: "⛔ El bingo requiere uno de los roles permitidos.",
+            },
+        ],
+        [
+            "poker",
+            {
+                apagado: "⛔ El póker está deshabilitado en este servidor.",
+                canal: "⛔ El póker no está permitido en este canal.",
+                rol: "⛔ El póker requiere uno de los roles permitidos.",
+            },
+        ],
+        [
+            "carreras",
+            {
+                apagado: "⛔ Las carreras están deshabilitadas en este servidor.",
+                canal: "⛔ Las carreras no están permitidas en este canal.",
+                rol: "⛔ Las carreras requieren uno de los roles permitidos.",
+            },
+        ],
+        [
+            "torneo",
+            {
+                apagado: "⛔ El torneo está deshabilitado en este servidor.",
+                canal: "⛔ El torneo no está permitido en este canal.",
+                rol: "⛔ El torneo requiere uno de los roles permitidos.",
+            },
+        ],
+    ];
+    for (const [clave, esperado] of salas) {
+        const g = nuevoServidor();
+        acl.setCommandAcl(g, clave, { enabled: false });
+        expect(acl.isCommandAllowed(interaccion({ guildId: g, roles: [] }), clave).message).toBe(esperado.apagado);
+
+        acl.setCommandAcl(g, clave, { enabled: true, allowedChannels: ["c-ok"] });
+        expect(acl.isCommandAllowed(interaccion({ guildId: g, canal: "c-otro", roles: [] }), clave).message).toBe(esperado.canal);
+
+        acl.setCommandAcl(g, clave, { allowedChannels: [], allowedRoles: ["r-ok"] });
+        expect(acl.isCommandAllowed(interaccion({ guildId: g, roles: [] }), clave).message).toBe(esperado.rol);
+    }
+    // También con la etiqueta explícita que pasa /casino al abrir la sala.
+    const g = nuevoServidor();
+    acl.setCommandAcl(g, "carreras", { enabled: false });
+    expect(acl.isCommandAllowed(interaccion({ guildId: g, roles: [] }), "carreras", "Las carreras").message).toBe(
+        "⛔ Las carreras están deshabilitadas en este servidor.",
+    );
+});
+
 describe("isCommandAllowed: quién puede usar un comando", () => {
     test("sin servidor, sin comando o sin interacción, no se bloquea", () => {
         expect(acl.isCommandAllowed(null, "ayuda")).toEqual({ ok: true });
