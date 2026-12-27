@@ -34,7 +34,7 @@ jest.mock("../src/services/tts", () => ({
 }));
 
 const voiceMock = require("@discordjs/voice");
-const { tryVoiceReply } = require("../src/services/duende/voz");
+const { tryVoiceReply, detenerVoz } = require("../src/services/duende/voz");
 
 function conexion() {
     return {
@@ -89,6 +89,15 @@ describe("tope de reproducción", () => {
         const ok = await tryVoiceReply({ guilds: {} }, interaccion(), "Hola, qué tal");
         expect(ok).toBe(true);
         expect(mockReproductores[0].stop).not.toHaveBeenCalled();
+    });
+
+    test("detenerVoz corta la respuesta que está sonando y la deja terminar", async () => {
+        const promesa = tryVoiceReply({ guilds: {} }, interaccion(), "Hola, qué tal");
+        await new Promise((r) => setTimeout(r, 5));
+        expect(detenerVoz("g1")).toBe(true);
+        await expect(promesa).resolves.toBe(true);
+        expect(mockReproductores[0].stop).toHaveBeenCalledWith(true);
+        expect(detenerVoz("g1")).toBe(false);
     });
 });
 

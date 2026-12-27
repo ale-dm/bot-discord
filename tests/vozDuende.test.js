@@ -90,6 +90,14 @@ test("si una herramienta desconecta la voz («vete»), no se vuelve a entrar y l
     }
 });
 
+test("al colgar la conversación (cancelado) no se intenta hablar ni se manda texto de respaldo", async () => {
+    const { responderPorVoz } = require("../src/services/duende/chat/enviar");
+    const i = { ...charlaDeVoz(), cancelado: () => true };
+    await responderPorVoz(null, i, "Hola, pesado.", "Hola, pesado.");
+    expect(mockVoz).not.toHaveBeenCalled();
+    expect(i.enviados).toEqual([]);
+});
+
 test("en el chat normal la voz no se espera ni cambia la respuesta por texto", async () => {
     mockRespuestas.push(texto("Qué quieres."));
     mockVoz.mockReturnValue(new Promise(() => {})); // una voz que no termina nunca no bloquea la respuesta

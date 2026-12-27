@@ -1,9 +1,9 @@
-// 🎙️ Panel público de /voz (#965, #969, #970, #971) en Components V2: estado, conectar, decir, cola, sonidos,
-// escuchar, conversación y guardia.
+// 🎙️ Panel público de /voz (#965, #969, #970, #971, #713) en Components V2: estado, conectar, decir, cola, sonidos,
+// una sola conversación (💬 Conversación / 📞 Colgar) y guardia.
 const { ButtonStyle } = require("discord.js");
 const presencia = require("../../systems/presencia");
 const { hasta } = require("../../systems/conectarVoz");
-const { hayConversacionActiva } = require("../../services/duende/liveVoz/sesion");
+const { hayConversacionActiva } = require("../../systems/conversacionVoz");
 const { liveDesactivado } = require("../../services/duende/liveVoz/constantes");
 const { FLAG_V2, SIN_MENCIONES, contenedor, texto, separador, fila, boton } = require("../../panelSonidos/v2");
 const { COLOR_AZUL, IDS } = require("./constantes");
@@ -18,21 +18,30 @@ function textoEstado(guildId, deps = {}) {
     return `🔌 Estoy en **${nombre}** hasta ${hasta(p.expira)}.`;
 }
 
-/** El botón de conversación: no sale con la conversación desactivada; si está activa, permite colgarla. */
-function botonConversacion(guildId, deps) {
-    if ((deps.liveDesactivado || liveDesactivado)()) return null;
-    const activa = (deps.hayConversacionActiva || hayConversacionActiva)(guildId);
-    return activa ? boton(IDS.conversacion, "📞 Colgar", ButtonStyle.Danger) : boton(IDS.conversacion, "💬 Conversación");
+/** Texto de la cabecera: deja claro si la conversación es gratis por turnos o en directo. */
+function textoCabecera(deps) {
+    const porTurnos = (deps.liveDesactivado || liveDesactivado)();
+    const conversacion = porTurnos
+        ? "\n💬 **Conversación** es gratis y por turnos: habla cuando quieras y te contesto por voz."
+        : "\n💬 **Conversación** es en directo: habla y te contesto al momento.";
+    return `🎙️ **Voz**\nEscúchame, di algo en voz alta, mira la cola de lecturas, abre los sonidos o ponme de guardia.${conversacion}`;
 }
 
-/** El payload del panel público: cabecera, estado, conexión, sonidos, escuchar y conversación, y guardia (con sitio para más). */
+/** El botón único de conversación: si hay una activa (gratis o en directo), permite colgarla. */
+function botonConversacion(guildId, deps) {
+    const activa = (deps.hayConversacionActiva || hayConversacionActiva)(guildId);
+    return activa
+        ? boton(IDS.conversacion, "📞 Colgar", ButtonStyle.Danger)
+        : boton(IDS.conversacion, "💬 Conversación", ButtonStyle.Primary);
+}
+
+/** El payload del panel público: cabecera, estado, conexión, sonidos, conversación y guardia (con sitio para más). */
 function pantallaPanel(guildId, deps = {}) {
-    const conversacion = botonConversacion(guildId, deps);
     return {
         components: [
             contenedor(
                 COLOR_AZUL,
-                texto("🎙️ **Voz**\nEscúchame, di algo en voz alta, mira la cola de lecturas, abre los sonidos o ponme de guardia."),
+                texto(textoCabecera(deps)),
                 separador(),
                 texto(textoEstado(guildId, deps)),
                 fila(
@@ -50,11 +59,11 @@ function pantallaPanel(guildId, deps = {}) {
                     boton(IDS.sonidos, "🎵 Sonidos"),
                 ),
                 fila(
-                    boton(IDS.escuchar, "👂 Escuchar", ButtonStyle.Primary),
-                    boton(IDS.escucharOtro, "👂 Escuchar a…"),
-                    ...(conversacion ? [conversacion] : []),
+                    botonConversacion(guildId, deps),
+                    boton(IDS.frases, "⭐ Frases"),
+                    boton(IDS.guardia, "🛡️ Guardia"),
+                    boton(IDS.miVoz, "⚙️ Mi voz"),
                 ),
-                fila(boton(IDS.frases, "⭐ Frases"), boton(IDS.guardia, "🛡️ Guardia"), boton(IDS.miVoz, "⚙️ Mi voz")),
             ),
         ],
         flags: FLAG_V2,

@@ -69,6 +69,7 @@ jest.mock("../src/services/geminiClient", () => ({
 }));
 
 const liveVoz = require("../src/services/duende/liveVoz");
+const conversacionVoz = require("../src/systems/conversacionVoz");
 const { DUENDE_TOOL_EXECUTORS } = require("../src/services/duende/herramientas");
 
 const G = "guild-live";
@@ -127,10 +128,17 @@ test("parar limpia la conexión, la sesión de Gemini y avisa con el motivo", as
     const onTerminada = jest.fn();
     await liveVoz.empezarConversacion(i, { onTerminada });
     expect(liveVoz.hayConversacionActiva(G)).toBe(true);
+    expect(conversacionVoz.obtener(G)).toMatchObject({
+        modo: "directo",
+        canalId: "canal-voz",
+        abiertaPor: "u-live",
+        canalTextoId: "canal-texto",
+    });
 
     const ok = liveVoz.pararConversacion(G, "pedido con /conversación");
     expect(ok).toBe(true);
     expect(liveVoz.hayConversacionActiva(G)).toBe(false);
+    expect(conversacionVoz.obtener(G)).toBeNull();
     expect(mockLiveSession.close).toHaveBeenCalled();
     expect(mockConnectionActual.destroy).toHaveBeenCalled();
     expect(onTerminada).toHaveBeenCalledWith("pedido con /conversación");

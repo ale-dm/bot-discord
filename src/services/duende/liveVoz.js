@@ -20,6 +20,7 @@ const { conectarVoz, conectarSalida, conectarGemini, saludar } = require("./live
 const { escucharHablantes, programarLimites } = require("./liveVoz/captura");
 const { LIVE_MODEL, LIVE_VOICE } = require("./liveVoz/constantes");
 const { publicar: publicarResumen } = require("./liveVoz/resumen");
+const conversacionVoz = require("../../systems/conversacionVoz");
 
 async function empezarConversacion(interaction, { onTerminada, soloSiLeLlaman = true, soloEscuchaA = null, tertulia = false } = {}) {
     const comprobacion = comprobarInicio(interaction, { tertulia, soloEscuchaA });
@@ -46,6 +47,13 @@ async function empezarConversacion(interaction, { onTerminada, soloSiLeLlaman = 
     // Al terminar, un resumen en el canal de texto desde el que se pidió (#395; sin transcripciones, nada).
     sesion.resumir = (transcripcion) => void publicarResumen(interaction.client, channelId, transcripcion);
     sesiones.set(guildId, sesion);
+    conversacionVoz.registrar(guildId, {
+        modo: "directo",
+        canalId: voiceChannel.id,
+        abiertaPor: interaction.user?.id ?? null,
+        abiertaPorNombre: interaction.user?.username ?? null,
+        canalTextoId: channelId,
+    });
 
     try {
         sesion.connection = await conectarVoz(interaction, voiceChannel);
@@ -58,6 +66,7 @@ async function empezarConversacion(interaction, { onTerminada, soloSiLeLlaman = 
         return { ok: true, voiceChannel };
     } catch (err) {
         sesiones.delete(guildId);
+        conversacionVoz.cerrar(guildId);
         limpiarSesion(sesion);
         log.warn(`No se pudo empezar la conversación en directo: ${err.stack || err.message}`);
         return { ok: false, error: err.aviso ?? "No se pudo conectar. Inténtalo otra vez en un momento." };

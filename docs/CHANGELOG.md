@@ -2,6 +2,37 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-27 (💬 conversación gratis por turnos y un solo botón en `/voz`, #713)
+
+- **Un solo botón 💬 Conversación en `/voz`**: desaparecen **👂 Escuchar** y **👂 Escuchar a…**; lo que hacían se integra en
+  el botón único. Su formulario permite escuchar a quien pulsa (vacío) o a otra persona de su mismo canal, con las
+  mismas reglas que antes. La conversación gratis es por turnos: Vosk local + chat del Duende (OpenCode si está
+  configurado, si no Gemini) + Edge TTS; se ve claro en el panel y en los avisos que es por turnos. Tras cada respuesta
+  se re-arma para la siguiente frase y corta tras **5 minutos sin hablar** y a los **30 minutos** como máximo, sin tope
+  diario. No llama a Gemini Live ni recarga Gemini.
+- **Dos modos con el mismo botón**: el estado común de la conversación activa vive en `systems/conversacionVoz.js`
+  (modo gratis o directo, canal, quién la abrió y ocupación `conversacion` para los dos). Si `DUENDE_LIVE_MODEL` no
+  está desactivado, el botón usa la conversación en directo con Gemini Live conservando su código, opciones (modo,
+  «solo con» y tertulia), avisos y resumen. Con la conversación activa el botón pasa a **📞 Colgar** en ambos modos.
+- **Colgar y fallos**: colgar cancela la escucha pendiente (`AbortSignal` en `stt.js`), corta la voz que esté sonando
+  (`detenerVoz` en `services/duende/voz.js`) y no vuelve a escuchar si se cuelga a mitad de una respuesta; libera la
+  ocupación y, si la conexión era propia (sin estancia de `/voz` ni guardia), sale del canal. Si la transcripción
+  vuelve vacía (sin modelo de Vosk), avisa en el canal y termina; si el chat falla o no responde, termina y libera; si
+  Edge TTS falla y la respuesta sale por texto, la conversación sigue. Siguen valiendo los permisos de comando `voz`
+  y los avisos de guardia, lectura, sonido, otra conversación u otro canal.
+- **Paneles antiguos**: los botones y formularios ya publicados (`voz_escuchar`, `voz_escuchar_otro`,
+  `voz_modal_escuchar`, `voz_conversacion` y `voz_modal_conversacion`) siguen atendidos: los dos primeros inician la
+  conversación gratis por turnos y los de conversación usan el flujo unificado. Se conserva quién abre la conversación
+  para #715; quedan pendientes #715, #714, #716 y #717 del paquete.
+- **📚 Documentación y pruebas manuales**: `/ayuda`, `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md` (paquete
+  #713, #715, #714, #716 y #717), `docs/planificacion/TAREAS.md` (T-98 actualizada y T-108 nueva), skill `voz-sonidos`
+  y su mapa. Tests nuevos/actualizados: `tests/conversacionGratis.test.js` (botón único, persona elegida, dos veces
+  seguidas, otra persona y permisos, colgar a mitad de respuesta, cortes de 5 y 30 min, sin Vosk, chat y TTS, ocupado
+  o sin canal/permisos), `tests/conversacionCobertura.test.js`, `tests/escucharCobertura.test.js`,
+  `tests/escucharAbandono.test.js`, `tests/vozPanel.test.js`, `tests/vozGuardia.test.js`, `tests/liveVoz.test.js`,
+  `tests/vozDuende.test.js` y `tests/vozDuendeTope.test.js`. Sin migración. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2`
+  en verde.
+
 ## 2026-12-27 (📝 siguientes pasos al día y decisiones en las issues)
 
 - **`SIGUIENTES_PASOS.md` al día**: estado real a 2026-12-27: última release v2.2.0 (2026-12-25) y producción sin

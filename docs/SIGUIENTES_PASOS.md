@@ -28,10 +28,13 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   comandos; los botones `conectar_*` antiguos y el aviso de salida siguen funcionando. El panel se repinta solo al cambiar
   la presencia y al arrancar (`paneles/voz/repintado.js`). Comparte con 🗣️ Decir una sola cola por servidor en
   `src/systems/tts.js` (#963, #964) que suena mezclada con los sonidos: cada lectura guarda id, autor, texto, estado y
-  origen `tts`; ⏹️ Parar de `/sonidos` no las corta y no cortan una conversación en directo. Con #971 el panel trae
-  **👂 Escuchar** (a ti o a otra persona de tu canal, con `src/systems/escucharVoz.js`) y **💬 Conversación** (solo si
-  `DUENDE_LIVE_MODEL` no está desactivado; modo, «solo con», tertulia y **📞 Colgar**), y `/escuchar` y `/conversación`
-  ya no existen; con #699 ✍️ Decir elige la velocidad de cada lectura dentro de los límites de Edge y el respaldo Gemini
+  origen `tts`; ⏹️ Parar de `/sonidos` no las corta y no cortan una conversación. Con #971/`/escuchar` y `/conversación`
+  desaparecieron como comandos; con #713 el panel trae un solo botón **💬 Conversación** (y **📞 Colgar** con la
+  conversación activa): gratis y por turnos con Vosk local + chat del Duende + Edge TTS (corta tras 5 min sin hablar y
+  a los 30 min como máximo, sin tope diario; el formulario permite elegir a otra persona del canal, lo que antes era
+  👂 Escuchar a…), y solo si `DUENDE_LIVE_MODEL` no está desactivado usa la conversación en directo con Gemini Live
+  (modo, «solo con», tertulia). **👂 Escuchar** y **👂 Escuchar a…** ya no salen del panel, pero los botones de paneles
+  antiguos siguen atendidos. Con #699 ✍️ Decir elige la velocidad de cada lectura dentro de los límites de Edge y el respaldo Gemini
   no la aplica; con #698 ⚙️ Mi voz guarda tu voz favorita y ✍️ Decir la usa si no eliges otra, con lo que la fase 1 de
   la épica #966 queda completa. La fase 2 empieza con #663: **🔁 Repetir** vuelve a encolar la última lectura de `/voz`
   del servidor (mismo texto, voz y velocidad) durante 10 minutos desde `src/systems/vozUltima.js`, en memoria, a nombre
@@ -56,7 +59,7 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   Viaja con la lectura en 🎧 Probar (la vista privada dice qué sonido irá delante) y 🔁 Repetir; 💾 Guardar como
   sonido guarda solo la voz y ⭐ Frases y el 🗣️ Decir de `/sonidos` van sin sonido. **Con esto `/voz` está completo
   en `developer`: queda publicarlo en la próxima release (v3.0.0) y hacer las pruebas manuales en Discord (T-93 a
-  T-107).**
+  T-108).**
 - `/perfil` ha recibido un bloque de mejoras desde la v2.0.0: tu puesto al final de los rankings (#693), horas en voz
   del mes y su ranking (#686, #695), resumen mensual de actividad por DM (#697, con los arreglos #907 y #909), navegar
   y buscar logros (#665, #688), rareza de cada logro (#689), estimación de días para subir de nivel (#687), comparar dos
@@ -86,11 +89,12 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
    con #881). Después, repasar las tareas manuales pendientes de [TAREAS](planificacion/TAREAS.md), en especial `/voz`
    (T-93 a T-107), el panel de sonidos V2 (T-57 a T-61) y las mejoras de `/perfil` (T-62 a T-72), además de las pruebas
    pendientes de los cambios que entren en la release.
-2. **Siguiente paquete: #713, #715 y #714** (conversación gratis en `/voz`): #713 mete la conversación gratis por turnos
-   (Vosk + OpenCode + Edge TTS) dentro del botón **💬 Conversación** y funde **👂 Escuchar** con ella en un solo botón;
-   #715 permite colgarla desde el panel (quien la abrió o un admin) y #714 avisa al canal de que está escuchando. No se
-   recarga Gemini; la conversación de pago no vuelve. Sin tope diario: corta tras un rato sin hablar (5 min) y a los
-   30 minutos. Valen los permisos por rol y canal de todo `/voz` (#719 cerrada como no planificada).
+2. **Siguiente paquete: #713, #715, #714, #716 y #717** (conversación gratis en `/voz`): #713 mete la conversación
+   gratis por turnos (Vosk + OpenCode + Edge TTS) dentro del botón **💬 Conversación** y funde **👂 Escuchar** con ella
+   en un solo botón; #715 permite colgarla desde el panel (quien la abrió o un admin), #714 avisa al canal de que está
+   escuchando, #716 deja elegir personalidad al empezar (sin elegir, la del canal) y #717 avisa antes del límite de 30
+   minutos. No se recarga Gemini; la conversación de pago no vuelve. Sin tope diario: corta tras un rato sin hablar
+   (5 min) y a los 30 minutos. Valen los permisos por rol y canal de todo `/voz` (#719 cerrada como no planificada).
 3. **#881**: investigar las pausas de hasta 13 s del event loop y las interacciones perdidas.
 4. **Limpieza del panel antiguo**: eliminar la tabla `sonido_paneles` con una migración nueva (la 105 no se borra: ya está
    aplicada) y quitar el retiro temporal `src/app/panelesSonidosAntiguos.js` (deuda DT-29 en
@@ -104,11 +108,12 @@ La migración completa a OpenCode **queda descartada** (2026-12-12). El plan, lo
 - En producción el chat y los embeddings van por **OpenCode** (`OPENCODE_CHAT=1`, `OPENCODE_EMBEDDINGS=1`), igual que
   las tareas de fondo (`OPENCODE_FONDO=1`); Gemini queda de respaldo. La voz usa Edge TTS.
 - **Gemini está sin saldo** (error 402): `/imagen` y el respaldo no funcionan hasta recargar en AI Studio.
-- La conversación en directo de pago está apagada (`DUENDE_LIVE_MODEL=desactivado`): su botón no sale en `/voz` y un
-  botón de un panel viejo no la arranca. Decidido el 2026-12-27: no se recarga Gemini para esto; la conversación vuelve
-  solo en la versión gratis de #713 (Vosk + OpenCode + Edge TTS, por turnos), dentro de **💬 Conversación** y con
-  **👂 Escuchar** fusionado en ese mismo botón. Sin tope diario: corta tras un rato sin hablar (5 min) y a los 30 min.
-  Valen los permisos por rol y canal de todo `/voz`; no habrá ajuste propio (#719 cerrada como no planificada).
+- La conversación en directo de pago está apagada (`DUENDE_LIVE_MODEL=desactivado`): su código se conserva, pero el
+  botón **💬 Conversación** de `/voz` usa el modo gratis por turnos. Decidido el 2026-12-27: no se recarga Gemini para
+  esto; la conversación es la gratis de #713 (Vosk + OpenCode + Edge TTS, por turnos), dentro de **💬 Conversación** y
+  con **👂 Escuchar** fusionado en ese mismo botón (si `DUENDE_LIVE_MODEL` está activado, el botón usa el directo).
+  Sin tope diario: corta tras un rato sin hablar (5 min) y a los 30 min. Valen los permisos por rol y canal de todo
+  `/voz`; no habrá ajuste propio (#719 cerrada como no planificada).
 
 ## 4. Decisiones pendientes y tomadas
 
@@ -122,10 +127,11 @@ Ninguna de estas se ha implementado; cada una necesita una respuesta antes de to
 
 ### Tomadas el 2026-12-27
 
-- **Conversación en `/voz`** (#713, #664, #714, #715): vuelve solo la versión gratis por turnos (Vosk + OpenCode + Edge
-  TTS), dentro de **💬 Conversación**; **👂 Escuchar** se funde con ella en un solo botón. Sin tope diario; corta tras
-  un rato sin hablar (5 min) y a los 30 minutos. No se recarga Gemini ni vuelve la de pago. Quién puede abrirla: valen
-  los permisos por rol y canal de todo `/voz`; #719 cerrada como no planificada. Siguiente paquete: #713, #715 y #714.
+- **Conversación en `/voz`** (#713, #664, #714, #715, #716, #717): vuelve solo la versión gratis por turnos (Vosk +
+  OpenCode + Edge TTS), dentro de **💬 Conversación**; **👂 Escuchar** se funde con ella en un solo botón. Sin tope
+  diario; corta tras un rato sin hablar (5 min) y a los 30 minutos. No se recarga Gemini ni vuelve la de pago. Quién
+  puede abrirla: valen los permisos por rol y canal de todo `/voz`; #719 cerrada como no planificada. Siguiente
+  paquete: #713, #715, #714, #716 y #717.
 - **Color de `/perfil`** (#692): se desbloquea solo por nivel, uno nuevo cada 10 niveles; sin compra en la tienda.
 - **Distintivo en rankings** (#803): el emoji sale en todos los rankings, incluidos los semanales y los de Plex.
 - **Crear sonidos desde webs** (#751): además de YouTube, de momento solo TikTok.
@@ -143,7 +149,7 @@ respuesta.
 A 2026-12-27 hay 39 issues abiertas: las de la conversación en `/voz` (#713, #714, #715, #716, #717, #718, #720, #721,
 #723 y #726, más #664 con la decisión ya tomada; #719 cerrada como no planificada), sonidos (#646, #649, #655, #657 y
 #751), `/perfil` (#684, #691, #692 y #694), Duende y `/voz` (#654, #675-#682, #703, #704, #707 y #709), #667, #696 y el
-bug #881. El siguiente paquete es **#713, #715 y #714**. Siguen abiertas las ventajas por nivel #802 (bienvenida
+bug #881. El siguiente paquete es **#713, #715, #714, #716 y #717**. Siguen abiertas las ventajas por nivel #802 (bienvenida
 hablada), #803 (distintivo en rankings) y #805 (trato del Duende).
 
 ## 6. Mapa de lo nuevo
@@ -155,10 +161,10 @@ hablada), #803 (distintivo en rankings) y #805 (trato del Duende).
 | `src/panelSonidos/` | Panel de `/sonidos` en Components V2: `panel.js`, `v2.js`, `enrutador.js`, `myinstants.js`, `opciones/` (menú, Mi entrada, Favoritos, Escuchar, YouTube, Decir, Proponer) y `antiguos.js` para los botones clásicos |
 | `src/app/panelesSonidosAntiguos.js` | Retiro temporal al arrancar de los paneles clásicos registrados en `sonido_paneles` |
 | `src/systems/sonidos.js`, `src/systems/presencia.js` | Guardar y reproducir sonidos; la presencia de `/voz` (15, 30, 60, 120 o 240 min) |
-| `src/paneles/voz/`, `src/systems/vozPanel.js` | Panel `/voz` en Components V2: `panel.js` (estado y botones), `publicar.js`, `conexion.js` (🔌 Entrar, 📍 Elegir, +30/+2 h y Salir), `escuchar.js` (👂 Escuchar y 👂 Escuchar a…), `conversacion.js` (💬 Conversación y 📞 Colgar), `repintado.js` (repintado por presencia y al arrancar), `formularios.js` (✍️ Decir), `cola.js` (📋 Cola y ⏭️ Saltar), `repetir.js` (🔁 Repetir), `probar.js` (🎧 Probar), `frases.js` (⭐ Frases, tabla `voz_frases`), `guardarSonido.js` (💾 Guardar como sonido), `miVoz.js` (⚙️ Mi voz) y `acciones.js`; el registro de un panel por canal (tabla `panel_voz`) vive en `systems/vozPanel.js` |
+| `src/paneles/voz/`, `src/systems/vozPanel.js` | Panel `/voz` en Components V2: `panel.js` (estado y botones), `publicar.js`, `conexion.js` (🔌 Entrar, 📍 Elegir, +30/+2 h y Salir), `conversacion.js` (el único botón 💬 Conversación / 📞 Colgar: gratis por turnos o en directo según `DUENDE_LIVE_MODEL`), `escuchar.js` (botones y formulario antiguos de 👂 Escuchar y 👂 Escuchar a… atendidos por compatibilidad), `repintado.js` (repintado por presencia y al arrancar), `formularios.js` (✍️ Decir), `cola.js` (📋 Cola y ⏭️ Saltar), `repetir.js` (🔁 Repetir), `probar.js` (🎧 Probar), `frases.js` (⭐ Frases, tabla `voz_frases`), `guardarSonido.js` (💾 Guardar como sonido), `miVoz.js` (⚙️ Mi voz) y `acciones.js`; el registro de un panel por canal (tabla `panel_voz`) vive en `systems/vozPanel.js` |
 | `src/systems/tts.js`, `ttsRevision.js`, `vozSonidoDelante.js`, `vozUltima.js`, `vozPrueba.js`, `vozFrases.js`, `vozEfectos.js`, `vozFavorita.js`, `vozDiccionario.js` | Cola de lecturas de `/voz` y 🗣️ Decir (#963), mezclada con los sonidos; id, autor, texto, estado y origen por lectura; revisiones de canal/silencio y sonido del panel delante (#711); repetir, probar, frases, efectos, voz favorita y diccionario |
 | `src/systems/ocupacion.js` | Quién ocupa el audio de un servidor: la presencia de `/voz` es la dueña y los demás reutilizan su conexión |
-| `src/commands/voz/sonidos.js`, `src/commands/voz/voz.js` | `/sonidos` (publica el panel V2) y `/voz` (panel de voz, incluye los botones `conectar_*` antiguos). `src/systems/escucharVoz.js` tiene el bucle de 👂 Escuchar |
+| `src/commands/voz/sonidos.js`, `src/commands/voz/voz.js` | `/sonidos` (publica el panel V2) y `/voz` (panel de voz, incluye los botones `conectar_*` antiguos). `src/systems/escucharVoz.js` tiene el bucle de la conversación gratis por turnos (Vosk, chat del Duende y voz) y `src/systems/conversacionVoz.js` el estado común de la conversación activa (modo, quién la abrió y ocupación) para los dos modos |
 | `src/adminPanel/sonidos.js` | `/paneladmin` → 🔊 Sonidos: subir (modal con archivo) y borrar |
 | `src/systems/xp/vozDiaria.js` | Segundos en voz por persona y día (`xp_voz_diaria`) para las horas del mes y el ranking de voz |
 | `src/systems/logros/porcentajes.js` | Porcentaje de miembros con actividad (o vinculados a Plex) que tiene cada logro |
@@ -170,7 +176,7 @@ hablada), #803 (distintivo en rankings) y #805 (trato del Duende).
 | `src/systems/duende/recuerdosAuto.js` | Recuerdos automáticos del Duende (las admins deciden por DM) |
 | `src/systems/retos/` | Retos separados por tipo (crear, duelos, porras, partidos, cobros, persistencia y revisión). `systems/retos.js` es la fachada |
 | `src/services/duende/chat/`, `src/paneles/duendeAcciones.js` | El flujo de «hablar» del Duende y las acciones de su panel. `commands/duende/duende.js` es la fachada del comando |
-| `src/services/duende/liveVoz/` | Voz en directo: constantes, sesión, declaraciones de herramientas, conexión con Gemini y captura (la tertulia) |
+| `src/services/duende/liveVoz/` | Voz en directo: constantes, sesión, declaraciones de herramientas, conexión con Gemini y captura (la tertulia); registra la conversación activa en `systems/conversacionVoz.js` |
 | `src/systems/guildSettings/` | Ajustes: la lista (`definicion.js`), los valores, el acceso con caché, los permisos de comandos y los límites |
 | `src/juegos/apuestas/quiniela/`, `src/systems/apuestas/liquidacion/` | Editor y botones de la quiniela; la liquidación en partes (caducidad, partidos, quinielas, orquesta y anuncios) |
 | `src/paneles/perfil/` | Pantallas de `/perfil`: básicos, embeds (ficha, «A tu ritmo» y top), logros (filtros, búsqueda, página y rareza), ficha, rankings (puestos propios y voz), rankings semanales y color |

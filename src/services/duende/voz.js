@@ -29,6 +29,20 @@ const voiceIdleTimers = new Map(); // guildId -> Timeout
 const VOICE_PLAYBACK_MAX_MS = Number(process.env.DUENDE_VOICE_PLAYBACK_MAX_MS || 2 * 60 * 1000);
 const reproductorActivo = new Map(); // guildId -> AudioPlayer sonando
 
+/** Corta la respuesta por voz que esté sonando en el servidor (al colgar la conversación). */
+function detenerVoz(guildId) {
+    const player = reproductorActivo.get(guildId) || reproductorActivo.get(String(guildId));
+    if (!player) return false;
+    reproductorActivo.delete(guildId);
+    reproductorActivo.delete(String(guildId));
+    try {
+        player.stop(true);
+    } catch (e) {
+        voiceLog.debug(`No se pudo cortar la voz: ${e.message}`);
+    }
+    return true;
+}
+
 /** `voz`: { voz, velocidad, tono, volumen } (systems/duende/vozAjustes.js) o solo el nombre de una voz. */
 async function getTtsAudioStream(text, voz) {
     const a = typeof voz === "string" ? { voz } : voz || vozAjustes.vozGlobal(null);
@@ -282,7 +296,9 @@ async function reproducirRespuesta(connection, audioStream, guild) {
 
 async function tryVoiceReply(client, interaction, respuesta) {
     let connection = null;
+    const cancelado = () => Boolean(interaction?.cancelado?.());
     try {
+        if (cancelado()) return false;
         const guild = await guildDeLaInteraccion(client, interaction);
         if (!guild) return false;
 
@@ -292,10 +308,10 @@ async function tryVoiceReply(client, interaction, respuesta) {
         // La voz global del servidor, con lo que cambie la personalidad del canal (#396).
         const vozDelCanal = vozAjustes.vozPara(guild.id, interaction.channelId);
         const audioStream = await audioDeRespuesta(respuesta, guild, vozDelCanal);
-        if (!audioStream) return false;
+        if (!audioStream || cancelado()) return false;
 
         connection = await conectarAlCanal(guild, voiceChannel);
-        if (!connection) return false;
+        if (!connection || cancelado()) return false;
 
         if (!(await reproducirRespuesta(connection, audioStream, guild))) return false;
         voiceLog.info(`Respuesta por voz reproducida en ${voiceChannel.name} (${guild.name}) para ${interaction.user.tag}`);
@@ -312,4 +328,4 @@ async function tryVoiceReply(client, interaction, respuesta) {
     }
 }
 
-module.exports = { tryVoiceReply, textoParaVoz };
+module.exports = { tryVoiceReply, textoParaVoz, detenerVoz };

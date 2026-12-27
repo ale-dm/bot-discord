@@ -202,11 +202,63 @@ function crearAvisoAbandono(opts) {
     };
 }
 
+// Escucha de un solo uso: invocar Escuchar varias veces seguidas no debe ir acumulando listeners duplicados sobre la
+// misma conexión de voz. `opts.signal` (AbortSignal) corta la espera (p. ej. al colgar la conversación) y avisa del abandono.
+function prepararEspera({ receiver, connection, onStart, alAbandonar, opts, onlyListenUser }) {
+    const timeoutMs = Number(opts.timeoutMs ?? process.env.STT_LISTEN_TIMEOUT_MS ?? 5 * 60 * 1000);
+    let timeoutHandle = null;
+    let alAbortar = null;
+    const detach = () => {
+        receiver.speaking.removeListener("start", onStart);
+        connection.removeListener?.("destroyed", alDestruir);
+        if (timeoutHandle) {
+            clearTimeout(timeoutHandle);
+            timeoutHandle = null;
+        }
+        if (opts.signal && alAbortar) opts.signal.removeEventListener("abort", alAbortar);
+    };
+    const alDestruir = () => {
+        log.debug(`Se cerró la conexión de voz; dejo de escuchar`);
+        detach();
+        alAbandonar();
+    };
+    alAbortar = () => {
+        detach();
+        alAbandonar();
+    };
+    if (opts.signal?.aborted) {
+        alAbortar();
+        return detach;
+    }
+    if (opts.signal) opts.signal.addEventListener("abort", alAbortar, { once: true });
+    timeoutHandle = setTimeout(() => {
+        log.debug(`Tiempo de espera agotado sin que hablara ${onlyListenUser || "(nadie)"}`);
+        detach();
+        alAbandonar();
+    }, timeoutMs);
+    connection.once?.("destroyed", alDestruir);
+    receiver.speaking.on("start", onStart);
+    return detach;
+}
+
+function conectarEscucha(connection, guild, channel) {
+    if (connection) return connection;
+    log.debug(`Uniéndose al canal de voz ${channel.name}`);
+    return conErrorVigilado(
+        joinVoiceChannel({
+            channelId: channel.id,
+            guildId: guild.id,
+            adapterCreator: guild.voiceAdapterCreator,
+            selfDeaf: false,
+        }),
+    );
+}
+
 /**
  * Escucha la próxima intervención de un usuario en un canal de voz, la transcribe y
  * llama a callback(transcript, { client, guild, channel, user, member }).
  * La escucha es de un solo uso: se desengancha al detectar al usuario o al vencer el timeout.
- * Si se abandona sin transcripción avisa por `opts.alAbandonar` (también al vencer el timeout).
+ * Si se abandona sin transcripción avisa por `opts.alAbandonar` (también al vencer el timeout o al abortar).
  */
 async function listenAndTranscribe(client, guildId, channelId, invokingUserId, callback, opts = {}) {
     let connection = getVoiceConnection(guildId);
@@ -220,50 +272,23 @@ async function listenAndTranscribe(client, guildId, channelId, invokingUserId, c
         avisarAbandono();
         return;
     }
-
-    if (!connection) {
-        log.debug(`Uniéndose al canal de voz ${channel.name}`);
-        connection = conErrorVigilado(
-            joinVoiceChannel({
-                channelId: channel.id,
-                guildId: guild.id,
-                adapterCreator: guild.voiceAdapterCreator,
-                selfDeaf: false,
-            }),
-        );
-    }
-
+    connection = conectarEscucha(connection, guild, channel);
     const receiver = connection.receiver;
     const onlyListenUser = String(process.env.STT_ONLY_USER_ID || STT_FIXED_USER_ID || invokingUserId || "").trim();
     log.debug(`Esperando la próxima intervención de ${onlyListenUser || "(cualquiera)"}`);
-
-    // Escucha de un solo uso: invocar Escuchar varias veces seguidas no debe ir
-    // acumulando listeners duplicados sobre la misma conexión de voz.
-    const timeoutMs = Number(opts.timeoutMs ?? process.env.STT_LISTEN_TIMEOUT_MS ?? 5 * 60 * 1000);
-    let timeoutHandle = null;
-    const detach = () => {
-        receiver.speaking.removeListener("start", onStart);
-        connection.removeListener?.("destroyed", alDestruir);
-        if (timeoutHandle) {
-            clearTimeout(timeoutHandle);
-            timeoutHandle = null;
-        }
-    };
+    const control = { detach: () => {} };
     const onStart = (userIdSpeaking) =>
-        atenderInicio(userIdSpeaking, { client, guild, channel, callback, receiver, onlyListenUser, detach, avisarAbandono });
-    const alDestruir = () => {
-        log.debug(`Se cerró la conexión de voz de ${channel.name}; dejo de escuchar`);
-        detach();
-        avisarAbandono();
-    };
-    timeoutHandle = setTimeout(() => {
-        log.debug(`Tiempo de espera agotado sin que hablara ${onlyListenUser || "(nadie)"}`);
-        detach();
-        avisarAbandono();
-    }, timeoutMs);
-
-    connection.once?.("destroyed", alDestruir);
-    receiver.speaking.on("start", onStart);
+        atenderInicio(userIdSpeaking, {
+            client,
+            guild,
+            channel,
+            callback,
+            receiver,
+            onlyListenUser,
+            detach: () => control.detach(),
+            avisarAbandono,
+        });
+    control.detach = prepararEspera({ receiver, connection, onStart, alAbandonar: avisarAbandono, opts, onlyListenUser });
 }
 
 module.exports = { listenAndTranscribe, transcribeWithLocalServer };

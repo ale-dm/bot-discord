@@ -1,21 +1,26 @@
-// 👂 Escuchar por voz desde el panel /voz (#971): escucha a una persona de tu canal de voz, transcribe lo que
-// dice (Vosk, local) y el Duende le responde por voz; tras cada respuesta se re-arma para la siguiente frase.
+// 💬 Conversación gratis por turnos del panel /voz (#713): escucha a una persona de tu canal de voz,
+// transcribe lo que dice (Vosk, local) y el Duende le responde por voz; se re-arma para la siguiente frase.
+// Corta tras 5 minutos sin hablar y a los 30 minutos como máximo, sin tope diario.
 const { createLogger } = require("../core/logger");
 const stt = require("../services/stt");
 const { hablar: hablarDuende } = require("../services/duende/chat/hablar");
 const presencia = require("./presencia");
 const ocupacion = require("./ocupacion");
+const conversacionVoz = require("./conversacionVoz");
 
 const log = createLogger("STT");
 
-// Tras cada respuesta hablada, el Duende se re-arma solo para tu siguiente frase durante
-// esta ventana, sin que haga falta volver a pulsar Escuchar en mitad de la charla.
-const DUENDE_VOICE_ACTIVE_WINDOW_MS = Number(process.env.DUENDE_VOICE_ACTIVE_WINDOW_MS || 60 * 1000);
+const SIN_HABLAR_MS = 5 * 60 * 1000;
+const MAX_DURACION_MS = 30 * 60 * 1000;
 const NO_CANAL = "¡Debes estar en un canal de voz!";
 const MISMO_CANAL = "Ese usuario debe estar en tu mismo canal de voz para poder escucharlo.";
 const NO_ENTENDIDO = "No pude entender el audio. Habla 2-4s más cerca del micro y deja 1-2s de silencio al final.";
+const SIN_PERMISOS = "Me faltan permisos para conectar o hablar en ese canal.";
+const MOTIVO_INACTIVIDAD = "5 min sin hablar";
+const MOTIVO_MAX = "tope de 30 min de duración";
+const MOTIVO_COLGADA = "pedido desde /voz";
 
-// guildId -> sesión de escucha en curso (una a la vez por servidor).
+// guildId -> sesión de conversación por turnos en curso (una a la vez por servidor).
 const activas = new Map();
 
 const nombreSeguro = (nombre) =>
@@ -28,12 +33,55 @@ function estaEscuchando(guildId) {
 }
 
 function avisoYaEscuchando(sesion) {
-    return `👂 Ya estoy escuchando a **${sesion.usuarioNombre}** en este servidor. Espera a que termine.`;
+    return `💬 Ya hay una conversación por turnos con **${sesion.usuarioNombre}** en este servidor. Espera a que termine o púlsame 📞 Colgar en /voz.`;
 }
 
-/** Termina la sesión activa si sigue siendo esta: una escucha vieja abandonada no libera una sesión más nueva. */
-function terminarSesion(guildId, sesion) {
-    if (activas.get(guildId) === sesion) activas.delete(guildId);
+function pararAudio(sesion) {
+    try {
+        const cortar = sesion.deps?.detenerVoz || require("../services/duende/voz").detenerVoz;
+        cortar(sesion.guildId);
+    } catch (e) {
+        log.debug(`No se pudo cortar la voz al terminar la conversación: ${e.message}`);
+    }
+}
+
+/** Cierra la conexión de voz si la abrió esta conversación (no si es la de /voz o la guardia). */
+function cerrarConexionPropia(sesion) {
+    try {
+        const { getVoiceConnection } = require("@discordjs/voice");
+        const conexion = getVoiceConnection(sesion.guildId);
+        if (!conexion) return;
+        const pres = sesion.deps?.presencia || presencia;
+        if (pres.esDePresencia?.(sesion.guildId, conexion)) return;
+        conexion.destroy();
+    } catch (e) {
+        log.debug(`No se pudo cerrar la conexión de voz al terminar: ${e.message}`);
+    }
+}
+
+/** Termina la sesión si sigue siendo esta: una sesión vieja abandonada no libera una más nueva. */
+function terminarSesion(guildId, sesion, motivo) {
+    const id = String(guildId);
+    if (activas.get(id) !== sesion) return false;
+    activas.delete(id);
+    sesion.cancelada = true;
+    clearTimeout(sesion.timerMax);
+    try {
+        sesion.aborto?.abort();
+    } catch (e) {
+        log.debug(`No se pudo cancelar la escucha pendiente: ${e.message}`);
+    }
+    sesion.aborto = null;
+    conversacionVoz.cerrar(id);
+    pararAudio(sesion);
+    cerrarConexionPropia(sesion);
+    log.info(`Conversación por turnos terminada en el servidor ${id}${motivo ? ` (${motivo})` : ""}`);
+    try {
+        sesion.onTerminada?.(motivo);
+    } catch (e) {
+        log.warn(`Error avisando del fin de la conversación: ${e.message}`);
+    }
+    return true;
 }
 
 async function avisarNoEntendido(textChannel) {
@@ -53,6 +101,7 @@ function interaccionDeVoz(sesion, ctx, transcript) {
         member: ctx.member,
         forceVoiceReply: true,
         silentTextReply: true,
+        cancelado: () => sesion.cancelada,
         options: {
             getSubcommand: () => "talk",
             getString: (name) => (name === "texto" ? transcript : null),
@@ -64,11 +113,10 @@ function interaccionDeVoz(sesion, ctx, transcript) {
 }
 
 async function alEscuchar(sesion, esPrimero, deps, transcript, ctx) {
-    if (activas.get(sesion.guildId) !== sesion) return;
+    if (activas.get(sesion.guildId) !== sesion || sesion.cancelada) return;
     if (!transcript || !String(transcript).trim()) {
         if (esPrimero) await avisarNoEntendido(sesion.textChannel);
-        // En un turno de re-arme, el silencio termina la sesión en silencio (hay que volver a pulsar Escuchar).
-        terminarSesion(sesion.guildId, sesion);
+        terminarSesion(sesion.guildId, sesion, esPrimero ? "sin audio" : MOTIVO_INACTIVIDAD);
         return;
     }
     const hablar = deps.hablar || hablarDuende;
@@ -77,23 +125,31 @@ async function alEscuchar(sesion, esPrimero, deps, transcript, ctx) {
         await hablar(sesion.client, interaccion);
     } catch (e) {
         log.error("No se pudo responder por voz:", e);
-        terminarSesion(sesion.guildId, sesion);
+        terminarSesion(sesion.guildId, sesion, "error al responder");
         return;
     }
-    // Si ha pedido «vete» y el bot ha salido del canal, la escucha termina limpia: no se re-arma.
+    // Si ha pedido «vete» y el bot ha salido del canal, la conversación termina limpia: no se re-arma.
     if (interaccion.vozDesconectada) {
-        terminarSesion(sesion.guildId, sesion);
+        terminarSesion(sesion.guildId, sesion, "pedido por voz");
         return;
     }
     if (activas.get(sesion.guildId) !== sesion) return;
-    // Charla activa: se re-arma solo para la siguiente frase (ventana más corta).
+    // Siguiente turno: se renueva el plazo de 5 min sin hablar (el tope de 30 min sigue corriendo).
+    sesion.sinHablarHasta = Date.now() + SIN_HABLAR_MS;
+    conversacionVoz.marcarActividad(sesion.guildId);
     await escucharTurno(sesion, false, deps);
 }
 
-/** Deja escuchando la próxima intervención del usuario; con timeoutMs acota el turno de re-arme. */
+/** Deja escuchando la próxima intervención del usuario hasta el plazo de inactividad o el tope de duración. */
 async function escucharTurno(sesion, esPrimero, deps = {}) {
     const sttSvc = deps.stt || stt;
-    const timeoutMs = esPrimero ? undefined : DUENDE_VOICE_ACTIVE_WINDOW_MS;
+    const ahora = Date.now();
+    const hastaInactividad = Math.max(0, sesion.sinHablarHasta - ahora);
+    const hastaMax = Math.max(0, sesion.maxHasta - ahora);
+    const motivoPlazo = hastaMax <= hastaInactividad ? MOTIVO_MAX : MOTIVO_INACTIVIDAD;
+    const timeoutMs = Math.max(1, Math.min(hastaInactividad, hastaMax));
+    const aborto = new AbortController();
+    sesion.aborto = aborto;
     await sttSvc
         .listenAndTranscribe(
             sesion.client,
@@ -101,83 +157,140 @@ async function escucharTurno(sesion, esPrimero, deps = {}) {
             sesion.canalId,
             sesion.usuarioId,
             (transcript, ctx) => alEscuchar(sesion, esPrimero, deps, transcript, ctx),
-            { timeoutMs, alAbandonar: () => terminarSesion(sesion.guildId, sesion) },
+            { timeoutMs, signal: aborto.signal, alAbandonar: () => terminarSesion(sesion.guildId, sesion, motivoPlazo) },
         )
         .catch((e) => {
             log.error(`No se pudo empezar a escuchar en el canal ${sesion.canalId}:`, e);
-            terminarSesion(sesion.guildId, sesion);
+            terminarSesion(sesion.guildId, sesion, "error de escucha");
         });
 }
 
-/**
- * Empieza a escuchar a una persona (por defecto, quien pulsa) en su mismo canal de voz.
- * @returns {Promise<{ok: true, usuario: object} | {ok: false, aviso: string}>}
- */
-async function iniciarEscucha(interaction, opciones = {}, deps = {}) {
+function comprobarInicio(interaction, deps = {}) {
     const guildId = interaction?.guildId;
-    if (!guildId) return { ok: false, aviso: "Esto solo funciona en un servidor." };
-    const actual = activas.get(guildId);
-    if (actual) return { ok: false, aviso: avisoYaEscuchando(actual) };
+    if (!guildId) return { error: "Esto solo funciona en un servidor." };
+    const actual = activas.get(String(guildId));
+    if (actual) return { error: avisoYaEscuchando(actual) };
     const canal = interaction.member?.voice?.channel;
-    if (!canal) return { ok: false, aviso: NO_CANAL };
+    if (!canal) return { error: NO_CANAL };
     const pres = deps.presencia || presencia;
     const oc = deps.ocupacion || ocupacion;
     const presente = pres.actual(guildId);
-    if (presente?.guardia) return { ok: false, aviso: pres.avisoGuardia(presente) };
-    if (oc.ocupado(guildId, "tts")) return { ok: false, aviso: "Ahora mismo estoy leyendo por /voz. Espera a que termine." };
-    if (oc.ocupado(guildId, "sonidos")) return { ok: false, aviso: "Ahora mismo suena un sonido en el servidor. Espera a que termine." };
+    if (presente?.guardia) return { error: pres.avisoGuardia(presente) };
+    if (oc.ocupado(guildId, "tts")) return { error: "Ahora mismo estoy leyendo por /voz. Espera a que termine." };
+    if (oc.ocupado(guildId, "sonidos")) return { error: "Ahora mismo suena un sonido en el servidor. Espera a que termine." };
     if (oc.ocupado(guildId, "conversacion"))
-        return {
-            ok: false,
-            aviso: "Ahora mismo hay una conversación de voz en directo en marcha. Pídeme que cuelgue o púlsame 📞 Colgar en /voz.",
-        };
+        return { error: "Ahora mismo hay una conversación de voz en marcha. Púlsame 📞 Colgar en /voz para terminarla." };
     if (presente && String(presente.canalId) !== String(canal.id)) {
         return {
-            ok: false,
-            aviso: `🔌 Ahora mismo estoy en **${nombreSeguro(presente.canalNombre || presente.canalId)}** por /voz. Entra ahí, o pídeme que me salga con /voz.`,
+            error: `🔌 Ahora mismo estoy en **${nombreSeguro(presente.canalNombre || presente.canalId)}** por /voz. Entra ahí, o pídeme que me salga con /voz.`,
         };
     }
-    const usuario = opciones.usuario || interaction.user;
-    let targetMember = null;
+    const permisos = canal.permissionsFor?.(interaction.guild?.members?.me);
+    if (permisos && (!permisos.has("Connect") || !permisos.has("Speak"))) return { error: SIN_PERMISOS };
+    return { canal };
+}
+
+async function miembroEnCanal(interaction, canal, usuario) {
+    let miembro = null;
     try {
-        targetMember = await interaction.guild?.members?.fetch?.(usuario.id);
+        miembro = await interaction.guild?.members?.fetch?.(usuario.id);
     } catch (e) {
         log.warn(`No se pudo obtener el miembro ${usuario.id}: ${e.message}`);
     }
-    if (!targetMember || !targetMember.voice || targetMember.voice.channelId !== canal.id) {
-        return { ok: false, aviso: MISMO_CANAL };
-    }
-    // Doble pulsación a la vez: la que reserva primero sigue; la otra no deja una segunda escucha.
-    const otra = activas.get(guildId);
-    if (otra) return { ok: false, aviso: avisoYaEscuchando(otra) };
-    const sesion = {
-        guildId,
+    return miembro && miembro.voice && miembro.voice.channelId === canal.id ? miembro : null;
+}
+
+function crearSesion(interaction, canal, usuario, deps, opciones, ahora) {
+    return {
+        guildId: String(interaction.guildId),
         canalId: canal.id,
         usuarioId: usuario.id,
         usuarioNombre: nombreSeguro(usuario.username || usuario.globalName),
         textChannel: interaction.channel,
         client: interaction.client,
+        abiertaPor: interaction.user?.id ?? null,
+        abiertaPorNombre: nombreSeguro(interaction.user?.username || interaction.user?.globalName),
+        iniciadaEn: ahora,
+        sinHablarHasta: ahora + SIN_HABLAR_MS,
+        maxHasta: ahora + MAX_DURACION_MS,
+        cancelada: false,
+        aborto: null,
+        deps,
+        onTerminada: opciones.onTerminada || null,
+        timerMax: null,
     };
+}
+
+/**
+ * Empieza la conversación gratis por turnos con una persona (por defecto, quien pulsa) en su mismo canal de voz.
+ * @returns {Promise<{ok: true, usuario: object} | {ok: false, aviso: string}>}
+ */
+async function iniciarConversacion(interaction, opciones = {}, deps = {}) {
+    const revision = comprobarInicio(interaction, deps);
+    if (revision.error) return { ok: false, aviso: revision.error };
+    const { canal } = revision;
+    const usuario = opciones.usuario || interaction.user;
+    if (!(await miembroEnCanal(interaction, canal, usuario))) return { ok: false, aviso: MISMO_CANAL };
+    const guildId = String(interaction.guildId);
+    // Doble envío a la vez: la que reserva primero sigue; la otra no deja una segunda conversación.
+    const otra = activas.get(guildId);
+    if (otra) return { ok: false, aviso: avisoYaEscuchando(otra) };
+    const ahora = Date.now();
+    const sesion = crearSesion(interaction, canal, usuario, deps, opciones, ahora);
     activas.set(guildId, sesion);
+    conversacionVoz.registrar(guildId, {
+        modo: "gratis",
+        canalId: canal.id,
+        abiertaPor: sesion.abiertaPor,
+        abiertaPorNombre: sesion.abiertaPorNombre,
+        canalTextoId: interaction.channelId ?? interaction.channel?.id ?? null,
+        escuchaA: usuario.id,
+        iniciadaEn: ahora,
+    });
+    sesion.timerMax = setTimeout(() => terminarSesion(guildId, sesion, MOTIVO_MAX), MAX_DURACION_MS);
+    sesion.timerMax.unref?.();
     log.info(
-        `Escuchando a ${usuario.username || usuario.id} en ${canal.name || canal.id} (pedido por ${interaction.user?.tag || interaction.user?.id})`,
+        `Conversación por turnos con ${usuario.username || usuario.id} en ${canal.name || canal.id} (pedido por ${interaction.user?.tag || interaction.user?.id})`,
     );
     escucharTurno(sesion, true, deps).catch((e) => log.error(`No se pudo empezar a escuchar en el canal ${canal.id}:`, e));
     return { ok: true, usuario };
 }
 
+/** Corta la conversación por turnos en curso (📞 Colgar). */
+function detener(guildId, motivo = MOTIVO_COLGADA) {
+    const sesion = activas.get(String(guildId));
+    if (!sesion) return false;
+    return terminarSesion(String(guildId), sesion, motivo);
+}
+
 /** Solo para tests. */
 function _reiniciar() {
+    const viejas = [...activas.values()];
     activas.clear();
+    for (const sesion of viejas) {
+        clearTimeout(sesion.timerMax);
+        sesion.cancelada = true;
+        try {
+            sesion.aborto?.abort();
+        } catch {
+            /* ya estaba cerrada */
+        }
+    }
+    conversacionVoz._reiniciar();
 }
 
 module.exports = {
-    DUENDE_VOICE_ACTIVE_WINDOW_MS,
+    SIN_HABLAR_MS,
+    MAX_DURACION_MS,
     NO_CANAL,
     MISMO_CANAL,
     NO_ENTENDIDO,
+    SIN_PERMISOS,
     estaEscuchando,
     avisoYaEscuchando,
-    iniciarEscucha,
+    iniciarConversacion,
+    iniciarEscucha: iniciarConversacion,
+    detener,
+    colgar: detener,
     _reiniciar,
 };

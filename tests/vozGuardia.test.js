@@ -126,10 +126,9 @@ describe("🛡️ El botón Guardia del panel /voz", () => {
     test("el panel público lo trae y deja sitio a las demás acciones", () => {
         const p = JSON.parse(JSON.stringify(pantallaPanel(G, { liveDesactivado: () => false, hayConversacionActiva: () => false })));
         const filas = p.components[0].components.filter((c) => c.type === 1);
-        expect(filas).toHaveLength(4);
+        expect(filas).toHaveLength(3);
         expect(filas[1].components).toHaveLength(5);
-        expect(filas[2].components.map((b) => b.custom_id)).toEqual(["voz_escuchar", "voz_escuchar_otro", "voz_conversacion"]);
-        expect(filas[3].components.map((b) => b.custom_id)).toEqual(["voz_frases", "voz_guardia", "voz_mi_voz"]);
+        expect(filas[2].components.map((b) => b.custom_id)).toEqual(["voz_conversacion", "voz_frases", "voz_guardia", "voz_mi_voz"]);
         expect(filas.every((f) => f.components.length <= 5)).toBe(true);
     });
 
@@ -375,8 +374,8 @@ describe("📚 Textos del bot", () => {
         expect(guia).not.toContain("/escuchar");
         expect(guia).not.toContain("/conversación");
         expect(guia).toContain("🛡️ Guardia");
-        expect(guia).toContain("👂 Escuchar");
         expect(guia).toContain("💬 Conversación");
+        expect(guia).not.toContain("👂 Escuchar");
     });
 
     test("la sección Voz de /ayuda no tiene la línea vieja de /voz [canal] y es coherente", () => {
@@ -384,7 +383,8 @@ describe("📚 Textos del bot", () => {
         const vozAyuda = SECCIONES.voz.texto;
         expect(vozAyuda.join("\n")).not.toContain("/voz [canal]");
         expect(vozAyuda.join("\n")).not.toContain("Con `sonido` toca uno al entrar");
-        expect(vozAyuda.some((l) => l.includes("`/voz`") && l.includes("👂 Escuchar") && l.includes("💬 Conversación"))).toBe(true);
+        expect(vozAyuda.some((l) => l.includes("`/voz`") && l.includes("💬 Conversación") && l.includes("por turnos"))).toBe(true);
+        expect(vozAyuda.join("\n")).not.toContain("👂 Escuchar");
         expect(vozAyuda.some((l) => l.includes("`/sonidos`"))).toBe(true);
         expect(vozAyuda).toHaveLength(2);
     });

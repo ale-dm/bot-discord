@@ -28,7 +28,7 @@ module.exports = {
 
     data: new SlashCommandBuilder()
         .setName("voz")
-        .setDescription("🎙️ Panel de voz: conecta el bot, di algo en voz alta, escucha, conversa o abre los sonidos"),
+        .setDescription("🎙️ Panel de voz: conecta el bot, di algo en voz alta, conversa o abre los sonidos"),
 
     async run(client, interaction) {
         return publicar(interaction);

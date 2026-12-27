@@ -105,7 +105,7 @@ afterEach(() => {
     jest.restoreAllMocks();
 });
 
-test("Escuchar, Salir y volver a Escuchar funciona sin listeners duplicados", async () => {
+test("Conversación, Colgar, Salir y volver a Conversación funciona sin listeners duplicados", async () => {
     const entrar = interaccion("voz_entrar");
     await voz.handleButton({}, entrar);
     expect(entrar.editReply.mock.calls[0][0].content).toMatch(/Conectado a \*\*Voz v1\*\*/);
@@ -115,7 +115,7 @@ test("Escuchar, Salir y volver a Escuchar funciona sin listeners duplicados", as
     const primera = interaccion("voz_escuchar");
     await voz.handleButton({}, primera);
     expect(primera.reply.mock.calls[0][0]).toEqual({
-        content: "Escuchando a **ana** en su próxima intervención de voz...",
+        content: expect.stringMatching(/💬 Conversación por turnos empezada: escucho a \*\*ana\*\*/),
         flags: EFIMERO,
     });
     await asentar();
@@ -123,17 +123,23 @@ test("Escuchar, Salir y volver a Escuchar funciona sin listeners duplicados", as
     expect(conexion.receiver.speaking.listenerCount("start")).toBe(1);
     expect(escucharVoz.estaEscuchando(G)).toBe(true);
 
+    const colgar = interaccion("voz_conversacion");
+    await voz.handleButton({}, colgar);
+    expect(colgar.reply).toHaveBeenCalledWith(expect.objectContaining({ content: "🔴 Conversación terminada.", flags: EFIMERO }));
+    await asentar();
+    expect(conexion.receiver.speaking.listenerCount("start")).toBe(0);
+    expect(escucharVoz.estaEscuchando(G)).toBe(false);
+    expect(conexion.destroy).not.toHaveBeenCalled(); // la conexión es de la presencia de /voz
+
     const salir = interaccion("voz_salir");
     await voz.handleButton({}, salir);
     expect(salir.reply).toHaveBeenCalledWith(expect.objectContaining({ content: "🔌 Me he salido del canal.", flags: EFIMERO }));
     expect(conexion.destroy).toHaveBeenCalled();
     await asentar();
-    expect(conexion.receiver.speaking.listenerCount("start")).toBe(0);
-    expect(escucharVoz.estaEscuchando(G)).toBe(false);
 
     const segunda = interaccion("voz_escuchar");
     await voz.handleButton({}, segunda);
-    expect(segunda.reply.mock.calls[0][0].content).toBe("Escuchando a **ana** en su próxima intervención de voz...");
+    expect(segunda.reply.mock.calls[0][0].content).toContain("💬 Conversación por turnos empezada: escucho a **ana**");
     await asentar();
     expect(mockConexiones).toHaveLength(2);
     expect(mockConexiones[1].receiver.speaking.listenerCount("start")).toBe(1);

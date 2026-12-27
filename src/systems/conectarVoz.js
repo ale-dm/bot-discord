@@ -61,7 +61,7 @@ function bloqueo(interaction, deps = {}) {
 
 /**
  * Sale del canal de voz como /voz, pero sin tocar una guardia ni una conversación, sonido o /voz en marcha.
- * Si no hay presencia de /voz, cierra la conexión temporal (p. ej. 👂 Escuchar) si existe.
+ * Si no hay presencia de /voz, cierra la conexión temporal (p. ej. 💬 Conversación) si existe.
  * @returns {{ ok: boolean, canal?: string, aviso?: string, guardia?: boolean }}
  */
 function salir(guildId, { presencia: pres = presencia, ocupacion: oc = ocupacion, getConnection = getVoiceConnection } = {}) {
@@ -70,7 +70,7 @@ function salir(guildId, { presencia: pres = presencia, ocupacion: oc = ocupacion
     if (oc.ocupado(guildId, "conversacion"))
         return {
             ok: false,
-            aviso: "Ahora mismo hay una conversación de voz en directo en marcha. Pídeme que cuelgue o púlsame 📞 Colgar en /voz.",
+            aviso: "Ahora mismo hay una conversación de voz en marcha. Púlsame 📞 Colgar en /voz para terminarla.",
         };
     if (oc.ocupado(guildId, "sonidos"))
         return { ok: false, aviso: "Ahora mismo suena un sonido en el servidor. Espera a que acabe para que me salga." };
