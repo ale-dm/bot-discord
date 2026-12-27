@@ -127,7 +127,7 @@ describe("🛡️ El botón Guardia del panel /voz", () => {
         const p = JSON.parse(JSON.stringify(pantallaPanel(G, { liveDesactivado: () => false, hayConversacionActiva: () => false })));
         const filas = p.components[0].components.filter((c) => c.type === 1);
         expect(filas).toHaveLength(4);
-        expect(filas[1].components).toHaveLength(4);
+        expect(filas[1].components).toHaveLength(5);
         expect(filas[2].components.map((b) => b.custom_id)).toEqual(["voz_escuchar", "voz_escuchar_otro", "voz_conversacion"]);
         expect(filas[3].components.map((b) => b.custom_id)).toEqual(["voz_guardia", "voz_mi_voz"]);
         expect(filas.every((f) => f.components.length <= 5)).toBe(true);

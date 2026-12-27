@@ -51,7 +51,7 @@ const CONV_APAGADA = { liveDesactivado: () => true, hayConversacionActiva: () =>
 const CONV_ACTIVA = { liveDesactivado: () => false, hayConversacionActiva: () => true };
 
 describe("panel público de /voz (#965)", () => {
-    test("es V2, público, sin content ni embeds, con estado, conexión, ✍️ Decir, 📋 Cola, 🎵 Sonidos, 👂 Escuchar, 💬 Conversación y 🛡️ Guardia", () => {
+    test("es V2, público, sin content ni embeds, con estado, conexión, ✍️ Decir, 🎧 Probar, 📋 Cola, 🎵 Sonidos, 👂 Escuchar, 💬 Conversación y 🛡️ Guardia", () => {
         const p = pantallaPanel(G, SIN_CONV);
         expect(p.flags).toBe(FLAG_V2);
         expect(p.allowedMentions).toEqual(SIN_MENCIONES);
@@ -67,6 +67,7 @@ describe("panel público de /voz (#965)", () => {
             expect.objectContaining({ custom_id: "voz_mas_120", label: "+2 h" }),
             expect.objectContaining({ custom_id: "voz_salir", label: "🔌 Salir", style: 4 }),
             expect.objectContaining({ custom_id: "voz_decir", label: "✍️ Decir", style: 1 }),
+            expect.objectContaining({ custom_id: "voz_probar", label: "🎧 Probar" }),
             expect.objectContaining({ custom_id: "voz_repetir", label: "🔁 Repetir" }),
             expect.objectContaining({ custom_id: "voz_cola", label: "📋 Cola" }),
             expect.objectContaining({ custom_id: "voz_sonidos", label: "🎵 Sonidos" }),
@@ -77,7 +78,7 @@ describe("panel público de /voz (#965)", () => {
             expect.objectContaining({ custom_id: "voz_mi_voz", label: "⚙️ Mi voz" }),
         ]);
         const cuenta = contarLimites(p);
-        expect(cuenta.componentes).toBe(22);
+        expect(cuenta.componentes).toBe(23);
         expect(cuenta.caracteres).toBeLessThanOrEqual(4000);
     });
 
@@ -86,7 +87,7 @@ describe("panel público de /voz (#965)", () => {
         const ids = botones(p).map((b) => b.custom_id);
         expect(ids).toContain("voz_escuchar");
         expect(ids).not.toContain("voz_conversacion");
-        expect(contarLimites(p).componentes).toBe(21);
+        expect(contarLimites(p).componentes).toBe(22);
     });
 
     test("con la conversación activa el botón permite colgarla", () => {

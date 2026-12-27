@@ -8,11 +8,14 @@ const MAX_TEXTO_COLA = 70;
 const PANEL_ANTIGUO = "Este panel de /voz es antiguo. Abre /voz de nuevo.";
 const IDS = {
     decir: "voz_decir",
+    probar: "voz_probar",
+    probarSoltar: "voz_probar_soltar_",
     repetir: "voz_repetir",
     cola: "voz_cola",
     sonidos: "voz_sonidos",
     saltar: "voz_saltar_",
     modalDecir: "voz_modal_decir",
+    modalProbar: "voz_modal_probar",
     entrar: "voz_entrar",
     elegir: "voz_elegir",
     salir: "voz_salir",

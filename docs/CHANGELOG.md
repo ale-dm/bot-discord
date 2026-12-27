@@ -2,6 +2,26 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-27 (🎧 probar una frase en privado en /voz, #702)
+
+- **🎧 Probar en `/voz`**: nuevo botón junto a ✍️ Decir que abre el mismo formulario (texto hasta 500, voz guardada
+  o elegida y velocidad). Genera el audio y lo manda adjunto en un mensaje privado V2 con **▶ Soltar en el canal**;
+  no suena ni entra en la cola hasta confirmar.
+- **Confirmar con las reglas de Decir**: al pulsar ▶ Soltar se aplican en ese momento las reglas de una lectura nueva
+  (canal, silencio, guardia y conversación). La prueba es solo para su autor, vive en memoria 10 minutos con la clave
+  en el `customId`, confirmar dos veces no la lee dos veces y, si se rechaza el envío, se puede volver a intentar. La
+  privada no cuenta como última lectura de 🔁 Repetir hasta que se suelta.
+- **Límites y limpieza**: una generación a la vez por persona, 5 s de espera entre pruebas y como máximo 30 pendientes;
+  el audio privado no deja ficheros temporales y la lectura encolada borra su WAV como siempre. Si falla la generación,
+  avisa en privado y deja reintentar. Usa el permiso `voz` y suma en el uso de comandos.
+- **📚 Documentación y pruebas manuales**: `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md`, `/ayuda`,
+  `docs/planificacion/TAREAS.md` (T-102) y el mapa de la skill `voz-sonidos`. Tests: `tests/vozProbar.test.js`
+  (formulario, permiso y uso, vista privada sin encolar ni contar para Repetir, fallo de generación, concurrencia y
+  enfriamiento, confirmar dos veces, otra persona, caducada y tras reinicio, silencio, conversación, sin canal y
+  guardia al confirmar con reintento, y última lectura al soltar), `tests/vozPanel.test.js`, `tests/vozRepetir.test.js`
+  y `tests/vozGuardia.test.js`. Sin migración.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde: 355 suites y 4421 tests.
+
 ## 2026-12-27 (🔁 repetir la última lectura de /voz, #663)
 
 - **🔁 Repetir en `/voz`**: botón público que vuelve a encolar la última lectura hecha desde `/voz` en ese servidor con el

@@ -55,8 +55,8 @@ function opcionesVoz(guildId, userId, deps = {}) {
     ];
 }
 
-/** Formulario de Decir: texto hasta 500 caracteres, la voz guardada (o «La de siempre») marcada y la velocidad. */
-function modalDecir(guildId, userId, deps = {}) {
+/** Formulario de voz compartido por ✍️ Decir y 🎧 Probar: texto hasta 500, la voz guardada marcada y la velocidad. */
+function modalVoz(id, titulo, guildId, userId, deps = {}) {
     const aj = deps.vozAjustes || vozAjustes;
     const global = aj.vozGlobal(guildId);
     const voces = new StringSelectMenuBuilder().setCustomId(CAMPO_VOZ).addOptions(opcionesVoz(guildId, userId, deps));
@@ -65,8 +65,8 @@ function modalDecir(guildId, userId, deps = {}) {
         .setRequired(false)
         .addOptions(opcionesVelocidad(global.velocidad));
     return new ModalBuilder()
-        .setCustomId(IDS.modalDecir)
-        .setTitle("✍️ Decir en voz alta")
+        .setCustomId(id)
+        .setTitle(titulo)
         .addLabelComponents(
             new LabelBuilder().setLabel("Qué digo").setTextInputComponent(
                 new TextInputBuilder()
@@ -78,6 +78,16 @@ function modalDecir(guildId, userId, deps = {}) {
             new LabelBuilder().setLabel("Voz").setStringSelectMenuComponent(voces),
             new LabelBuilder().setLabel("Velocidad").setStringSelectMenuComponent(velocidades),
         );
+}
+
+/** Formulario de Decir: texto hasta 500 caracteres, la voz guardada (o «La de siempre») marcada y la velocidad. */
+function modalDecir(guildId, userId, deps = {}) {
+    return modalVoz(IDS.modalDecir, "✍️ Decir en voz alta", guildId, userId, deps);
+}
+
+/** Formulario de 🎧 Probar: el mismo que Decir, para escuchar la frase en privado antes de soltarla (#702). */
+function modalProbar(guildId, userId, deps = {}) {
+    return modalVoz(IDS.modalProbar, "🎧 Probar en privado", guildId, userId, deps);
 }
 
 function vozElegida(interaction) {
@@ -96,17 +106,23 @@ function velocidadElegida(interaction, aj) {
     return VELOCIDADES_DECIR.some((v) => v.valor === n) ? n : null;
 }
 
+/** La voz que toca según el formulario: elegida > guardada > global, con la velocidad elegida o la global. */
+function vozDeFormulario(interaction, deps = {}) {
+    const aj = deps.vozAjustes || vozAjustes;
+    const global = aj.vozGlobal(interaction.guildId);
+    const elegida = vozElegida(interaction);
+    const velocidad = velocidadElegida(interaction, aj);
+    const guardada = (deps.vozFavorita || vozFavorita).guardada(interaction.guildId, interaction.user?.id);
+    return { ...global, voz: elegida || guardada || global.voz, velocidad: velocidad ?? global.velocidad };
+}
+
 /** Encola la lectura con la voz y velocidad elegidas o las globales, avisando en privado del resultado o de un fallo. */
 async function decir(interaction, deps = {}) {
     const guildId = interaction.guildId;
     const sistema = deps.tts || tts;
     const aj = deps.vozAjustes || vozAjustes;
     const texto = String(interaction.fields?.getTextInputValue("texto") ?? "");
-    const elegida = vozElegida(interaction);
-    const velocidad = velocidadElegida(interaction, aj);
-    const global = aj.vozGlobal(guildId);
-    const guardada = (deps.vozFavorita || vozFavorita).guardada(guildId, interaction.user?.id);
-    const voz = { ...global, voz: elegida || guardada || global.voz, velocidad: velocidad ?? global.velocidad };
+    const voz = vozDeFormulario(interaction, deps);
     let respondida = null;
     const avisar = (content) =>
         Promise.resolve(respondida)
@@ -137,4 +153,13 @@ async function decir(interaction, deps = {}) {
     await respondida;
 }
 
-module.exports = { modalDecir, decir, opcionesVoz, VOZ_DEFECTO, VELOCIDADES_DECIR, VELOCIDAD_DEFECTO };
+module.exports = {
+    modalDecir,
+    modalProbar,
+    decir,
+    vozDeFormulario,
+    opcionesVoz,
+    VOZ_DEFECTO,
+    VELOCIDADES_DECIR,
+    VELOCIDAD_DEFECTO,
+};
