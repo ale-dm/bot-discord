@@ -898,14 +898,25 @@ El selector de importes (morado y con el bote), el panel de jackpots (con el bot
 símbolos dibujada) tienen el aspecto nuevo; pulsar dos veces no cobra dos veces, otra persona no puede tocar los
 botones y si el bot se reinicia a mitad se devuelve lo apostado al arrancar.
 
+**🃏 Adivinar, rasca, PPT y doble o nada dibujados (#1009):** las cuatro partidas que faltaban enseñan su escena
+dibujada. Adivinar muestra la barra de las cuatro rondas, las cartas descubiertas y la siguiente boca abajo (sin
+adelantarla en el texto, la imagen ni el nombre del adjunto), y distingue ganar, perder y retirarse; rasca dibuja el
+cartón de 3×3 con las tres casillas ganadoras resaltadas y el premio o la pérdida; PPT dibuja las dos manos, el aro
+del ganador, el resultado y el marcador al mejor de 3; doble o nada dibuja la moneda y el resultado (cara o cruz).
+Si falla el dibujo o la subida o Discord no responde, se cobra y paga igual una sola vez y se responde con texto; al
+editar se limpia el adjunto anterior. Pulsar dos veces seguidas no cobra dos veces, otra persona no puede tocar una
+partida ajena, una partida abandonada o caducada se liquida o no se puede jugar, y tras un reinicio se devuelve lo
+apostado. Los textos de las escenas miden 22 px o más en el lienzo de 700. Los duelos de PPT contra otra persona en
+⚔️ Retos siguen sin enseñar la jugada hasta que han elegido los dos.
+
 | Juego | Cómo es | Pagos |
 |---|---|---|
 | 🃏 Blackjack | Contra el crupier con 4 barajas: pedir, plantarse, doblar y separar (split, con regla especial para ases). El crupier pide hasta 17 y comprueba su blackjack al repartir. Con un **as visible** se ofrece un **🛡️ seguro** (la mitad de la apuesta, paga 2 a 1 si el crupier tiene blackjack); en la primera decisión se puede **🏳️ rendir** (recuperas la mitad) y **💡 Consejo** te dice, solo a ti, qué haría la estrategia básica. | Victoria ×2 · Blackjack natural ×2,5 · Empate: recuperas la apuesta |
 | 🎰 Tragaperras | 3 carretes dibujados con jackpot progresivo (el 10 % de cada apuesta va al bote; empieza en 10.000): GIF girando y resultado dibujado con el premio destacado. Con el desplegable **🔁 Auto x10 / x25 / x50** se hacen varias tiradas seguidas con la misma apuesta (cada una respeta saldo, cupo, cooldown y topes), con ⏹️ Parar, hasta que salga el jackpot, y un resumen dibujado al final. | 3 iguales: 🍒×2 🍋×3 🍊×4 🍇×5 🔔×8 💎×15 ⭐×25 · 3×7️⃣ = JACKPOT · 2 iguales: valor/3 (mín. ×1) |
 | 🎡 Ruleta | Ruleta europea (0–36): primero el tipo de apuesta (color, par/impar, mitad, docena, número exacto o calle) y después el importe; al apostar gira la rueda dibujada y se para en el número que salió. | Rojo/negro, par/impar, bajo/alto ×2 · Docenas ×3 · **Calle** (3 números de una fila del tapete: 1-2-3, 4-5-6…) ×12 · Número exacto ×36 |
-| 🔮 Adivinar | "Ride the bus": 4 rondas — color, mayor/menor, dentro/fuera, palo. Te puedes retirar desde la ronda 3. | Acumulado ×2 → ×3 → ×4 → **×20** si aciertas las 4 |
-| ✂️ Piedra, papel o tijera | Contra el Duende: importe y después jugada. | Victoria ×2 · Empate: recuperas la apuesta. **Al mejor de 3** (#457): misma apuesta, fija, cobrada una vez; gana quien llega a 2 manos o lleva más tras la tercera (empate: recuperas); una serie sin responder 15 min se cierra y se devuelve |
-| 🎟️ Rasca y gana (#521) | Cartón de 3×3 al instante: ganas si salen tres símbolos iguales. | Tres iguales: 🍒×2 🍋×3 🍊×5 🍇×8 🔔×15 💎×30 ⭐×50 |
+| 🔮 Adivinar | "Ride the bus": 4 rondas — color, mayor/menor, dentro/fuera, palo, con la escena dibujada de las cartas. Te puedes retirar desde la ronda 3. | Acumulado ×2 → ×3 → ×4 → **×20** si aciertas las 4 |
+| ✂️ Piedra, papel o tijera | Contra el Duende: importe y después jugada; las dos manos y el marcador se dibujan. | Victoria ×2 · Empate: recuperas la apuesta. **Al mejor de 3** (#457): misma apuesta, fija, cobrada una vez; gana quien llega a 2 manos o lleva más tras la tercera (empate: recuperas); una serie sin responder 15 min se cierra y se devuelve |
+| 🎟️ Rasca y gana (#521) | Cartón de 3×3 dibujado al instante: ganas si salen tres símbolos iguales. | Tres iguales: 🍒×2 🍋×3 🍊×5 🍇×8 🔔×15 💎×30 ⭐×50 |
 
 ---
 

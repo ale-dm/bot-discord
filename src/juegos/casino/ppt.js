@@ -3,6 +3,12 @@ const { interaccionV2 } = require("../../paneles/v2");
 const { registrarUsuario, descontarApuesta, obtenerSaldo } = require("../../systems/casinoTransactions");
 const { jugadaDuende, resolverJugada, liquidarJugada } = require("../../systems/casino/ppt");
 const casino = require("../../paneles/casino");
+const { createLogger } = require("../../core/logger");
+const { responderConEscena } = require("./respuesta");
+const dibujo = require("./pptDibujo");
+
+const log = createLogger("Ppt");
+const NOMBRE_IMAGEN = "ppt.png";
 
 const EMOJI = {
     piedra: "🪨",
@@ -81,6 +87,20 @@ module.exports = {
         const embed = embedResultado(tipo, { jugadaUsuario, jugadaDelDuende, cantidad, ganancia, saldoActual });
 
         // Repetir vuelve a pedir la jugada con el mismo importe.
-        await interaction.reply({ embeds: [embed], components: [casino.filaFinJuego("ppt", cantidad, { userId })] });
+        await responderConEscena(interaction, "reply", {
+            payload: { embeds: [embed], components: [casino.filaFinJuego("ppt", cantidad, { userId })] },
+            dibujar: () =>
+                dibujo.renderizarEscena({
+                    modo: "unica",
+                    jugadaUsuario,
+                    jugadaDuende: jugadaDelDuende,
+                    resultado: tipo,
+                    tipoMano: tipo,
+                    final: true,
+                }),
+            nombre: NOMBRE_IMAGEN,
+            log,
+            etiqueta: "la partida de PPT",
+        });
     },
 };

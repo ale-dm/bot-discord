@@ -30,4 +30,17 @@ async function responderConImagen(
     return enviar(interaction, metodo, payload, { log, etiqueta });
 }
 
-module.exports = { enviar, responderConImagen };
+/** Dibuja la escena (si falla, se sigue sin imagen) y la envía con `payload`, con el respaldo sin adjunto de siempre. */
+async function responderConEscena(interaction, metodo, { payload, dibujar, nombre = "imagen.png", log, etiqueta = "la partida" } = {}) {
+    let imagen = null;
+    if (dibujar) {
+        try {
+            imagen = await dibujar();
+        } catch (e) {
+            log?.warn(`No se pudo dibujar ${etiqueta}: ${e.message}`);
+        }
+    }
+    return responderConImagen(interaction, metodo, { payload, imagen, nombre, log, etiqueta });
+}
+
+module.exports = { enviar, responderConImagen, responderConEscena };
