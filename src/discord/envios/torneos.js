@@ -3,6 +3,7 @@
 const torneos = require("../../systems/torneos");
 const { mensajeTorneo, textoAnuncio } = require("../../paneles/torneo");
 const { createLogger } = require("../../core/logger");
+const { asegurar } = require("../../systems/miembrosPresentes");
 
 const log = createLogger("Torneos");
 
@@ -11,10 +12,14 @@ async function canalDe(client, t) {
 }
 
 /** Publica el mensaje del torneo en su canal y lo apunta. */
+async function presentesDe(client, guildId) {
+    return asegurar(client.guilds?.cache?.get?.(guildId));
+}
+
 async function publicar(client, t) {
     const canal = await canalDe(client, t);
     if (!canal?.send) return { ok: false, motivo: "No encuentro el canal del torneo o no puedo escribir en él." };
-    const m = await canal.send(mensajeTorneo(t));
+    const m = await canal.send(mensajeTorneo(t, await presentesDe(client, t.guildId)));
     torneos.guardarMensaje(t.id, canal.id, m.id);
     return { ok: true };
 }
@@ -23,7 +28,7 @@ async function repintar(client, t) {
     if (!t.channelId || !t.messageId) return;
     try {
         const canal = await client.channels.fetch(t.channelId);
-        await canal.messages.edit(t.messageId, mensajeTorneo(t));
+        await canal.messages.edit(t.messageId, mensajeTorneo(t, await presentesDe(client, t.guildId)));
     } catch (e) {
         log.debug(`No se pudo repintar el torneo ${t.id}: ${e.message}`);
     }
@@ -39,7 +44,9 @@ async function revisar(client, ahora = Date.now()) {
     let cambios = 0;
     for (const id of torneos.pendientes(ahora)) {
         try {
-            const r = torneos.avanzar(id, ahora);
+            const t = torneos.obtener(id);
+            const presentes = await presentesDe(client, t?.guildId);
+            const r = torneos.avanzar(id, ahora, presentes);
             if (!r) continue;
             cambios++;
             log.info(`Torneo ${id}: ${r.paso}`);

@@ -16,6 +16,7 @@ const PREMIADOS = 3;
 const MEDALLAS = ["🥇", "🥈", "🥉"];
 
 const { momentoMadrid: momento } = require("../../core/zonaMadrid");
+const { filtrar } = require("../miembrosPresentes");
 
 /** La temporada de un momento: "2026-27" desde el 1 de julio de 2026 hasta el 30 de junio de 2027. */
 function temporadaDe(ahora = Date.now()) {
@@ -43,17 +44,15 @@ function rangoISO(temporada) {
  * (#380), solo cuentan las quinielas de esa competición, con el mismo desempate; sin él, la general. Los premios de fin de
  * temporada se calculan siempre con la general.
  */
-function clasificacion(temporada, limite = 10, deporte = null) {
+function clasificacion(temporada, limite = 10, deporte = null, presentes = null) {
     const { desde, hasta } = rangoISO(temporada);
-    return db
-        .prepare(
-            `SELECT a.user_id AS userId, SUM(a.aciertos) AS puntos, COUNT(*) AS quinielas
+    const sql = `SELECT a.user_id AS userId, SUM(a.aciertos) AS puntos, COUNT(*) AS quinielas
              FROM quiniela_apuestas a JOIN quinielas q ON q.id = a.quiniela_id
              WHERE q.estado = 'cerrada' AND q.cerrada_en >= ? AND q.cerrada_en < ? AND (? IS NULL OR q.deporte = ?)
              GROUP BY a.user_id HAVING puntos > 0
-             ORDER BY puntos DESC, quinielas ASC, a.user_id ASC LIMIT ?`,
-        )
-        .all(desde, hasta, deporte, deporte, limite);
+             ORDER BY puntos DESC, quinielas ASC, a.user_id ASC`;
+    if (!presentes) return db.prepare(`${sql} LIMIT ?`).all(desde, hasta, deporte, deporte, limite);
+    return filtrar(db.prepare(sql).all(desde, hasta, deporte, deporte), presentes).slice(0, limite);
 }
 
 /** Premios de la temporada (puesto 1, 2 y 3) en monedas de este servidor. */
@@ -104,7 +103,9 @@ async function liquidar(guild, temporada) {
         return { ok: false, motivo: `No encuentro el canal <#${cfg.canal}> (o no es de texto).`, temporada };
     }
     const premios = premiosDe(guild.id);
-    const top = clasificacion(temporada, PREMIADOS);
+    const { asegurar } = require("../miembrosPresentes");
+    const presentes = await asegurar(guild);
+    const top = clasificacion(temporada, PREMIADOS, null, presentes);
     await canal.send(mensaje(temporada, top, premios));
     const campeones = top.map((r, i) => ({ userId: r.userId, puntos: r.puntos, quinielas: r.quinielas, premio: premios[i] }));
     db.transaction(() => {

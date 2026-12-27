@@ -9,6 +9,7 @@ const { sumarDias } = require("../../core/zonaMadrid");
 const diaria = require("./diaria");
 const vozDiaria = require("./vozDiaria");
 const eventos = require("../eventos");
+const { filtrar, dentro, contarMayores } = require("../miembrosPresentes");
 
 const log = createLogger("XP");
 
@@ -103,20 +104,26 @@ async function registrarSubida(guild, guildId, userId, oldLevel, nivel) {
     log.info(`${userId} sube a nivel ${nivel} (desde ${oldLevel}) en ${guild.name}`);
 }
 
-function getProfile(guildId, userId) {
+function getProfile(guildId, userId, presentes = null) {
     ensureGuildDefaults(guildId);
     const user = ensureUser(guildId, userId);
     const need = xpForNextLevel(user.nivel, guildId, userId);
-    const rank =
-        db
-            .prepare(
-                `
+    let rank;
+    if (presentes) {
+        const filas = db.prepare("SELECT userId, xp_total FROM xp_users WHERE guildId = ?").all(guildId);
+        rank = dentro(presentes, userId) ? contarMayores(filas, presentes, "xp_total", user.xp_total) + 1 : null;
+    } else {
+        rank =
+            db
+                .prepare(
+                    `
         SELECT COUNT(*) + 1 AS pos
         FROM xp_users
         WHERE guildId = ? AND xp_total > ?
     `,
-            )
-            .get(guildId, user.xp_total)?.pos || 1;
+                )
+                .get(guildId, user.xp_total)?.pos || 1;
+    }
     const title = titleForLevel(guildId, user.nivel);
     const next = nextTitle(guildId, user.nivel);
     const streak = getEffectiveStreak(guildId, userId);
@@ -131,19 +138,11 @@ function getProfile(guildId, userId) {
     };
 }
 
-function getTop(guildId, limit = 10, offset = 0) {
+function getTop(guildId, limit = 10, offset = 0, presentes = null) {
     ensureGuildDefaults(guildId);
-    return db
-        .prepare(
-            `
-        SELECT userId, nivel, xp_total
-        FROM xp_users
-        WHERE guildId = ?
-        ORDER BY xp_total DESC
-        LIMIT ? OFFSET ?
-    `,
-        )
-        .all(guildId, limit, offset);
+    const sql = `SELECT userId, nivel, xp_total FROM xp_users WHERE guildId = ? ORDER BY xp_total DESC`;
+    if (!presentes) return db.prepare(`${sql} LIMIT ? OFFSET ?`).all(guildId, limit, offset);
+    return filtrar(db.prepare(sql).all(guildId), presentes).slice(offset, offset + limit);
 }
 
 /** Estimación de días para subir de nivel según la XP de los últimos 7 días (#687), o null sin actividad reciente. */
@@ -171,83 +170,114 @@ function getVozMesActual(guildId, ahora = Date.now()) {
 }
 
 /** El puesto de alguien en el ranking de nivel y su XP total, o null si no tiene fila (#693). */
-function puestoNivel(guildId, userId) {
+function puestoNivel(guildId, userId, presentes = null) {
     ensureGuildDefaults(guildId);
+    if (!dentro(presentes, userId)) return null;
     const u = db.prepare("SELECT nivel, xp_total FROM xp_users WHERE guildId = ? AND userId = ?").get(guildId, userId);
     if (!u) return null;
-    const delante = db.prepare("SELECT COUNT(*) AS n FROM xp_users WHERE guildId = ? AND xp_total > ?").get(guildId, u.xp_total).n;
+    const delante = presentes
+        ? contarMayores(
+              db.prepare("SELECT userId, xp_total FROM xp_users WHERE guildId = ?").all(guildId),
+              presentes,
+              "xp_total",
+              u.xp_total,
+          )
+        : db.prepare("SELECT COUNT(*) AS n FROM xp_users WHERE guildId = ? AND xp_total > ?").get(guildId, u.xp_total).n;
     return { puesto: delante + 1, nivel: u.nivel, xp_total: u.xp_total };
 }
 
 /** 🎙️ Ranking de horas en voz (#695): por segundos acumulados en voz, de más a menos. */
-function getTopVoz(guildId, limit = 10) {
+function getTopVoz(guildId, limit = 10, presentes = null) {
     ensureGuildDefaults(guildId);
-    return db
-        .prepare(
-            `SELECT userId, voz_segundos FROM xp_users
-             WHERE guildId = ? AND voz_segundos > 0 ORDER BY voz_segundos DESC, userId ASC LIMIT ?`,
-        )
-        .all(guildId, limit);
+    const sql = `SELECT userId, voz_segundos FROM xp_users
+             WHERE guildId = ? AND voz_segundos > 0 ORDER BY voz_segundos DESC, userId ASC`;
+    if (!presentes) return db.prepare(`${sql} LIMIT ?`).all(guildId, limit);
+    return filtrar(db.prepare(sql).all(guildId), presentes).slice(0, limit);
 }
 
 /** El puesto y los segundos en voz de alguien, o null si no tiene horas (#695). */
-function puestoVoz(guildId, userId) {
+function puestoVoz(guildId, userId, presentes = null) {
     ensureGuildDefaults(guildId);
+    if (!dentro(presentes, userId)) return null;
     const fila = db.prepare("SELECT voz_segundos FROM xp_users WHERE guildId = ? AND userId = ?").get(guildId, String(userId));
     if (!fila || fila.voz_segundos <= 0) return null;
-    const delante = db
-        .prepare("SELECT COUNT(*) AS n FROM xp_users WHERE guildId = ? AND voz_segundos > ?")
-        .get(guildId, fila.voz_segundos).n;
+    const delante = presentes
+        ? contarMayores(
+              db.prepare("SELECT userId, voz_segundos FROM xp_users WHERE guildId = ? AND voz_segundos > 0").all(guildId),
+              presentes,
+              "voz_segundos",
+              fila.voz_segundos,
+          )
+        : db.prepare("SELECT COUNT(*) AS n FROM xp_users WHERE guildId = ? AND voz_segundos > ?").get(guildId, fila.voz_segundos).n;
     return { puesto: delante + 1, voz_segundos: fila.voz_segundos };
 }
 
 /** 🎙️ Ranking de horas en voz del mes en curso (#695), por segundos de `xp_voz_diaria`. */
-function getTopVozMes(guildId, limit = 10, ahora = Date.now()) {
+function getTopVozMes(guildId, limit = 10, ahora = Date.now(), presentes = null) {
     const dia = madridDateStr(new Date(ahora));
-    return db
-        .prepare(
-            `SELECT userId, SUM(segundos) AS voz_segundos FROM xp_voz_diaria
+    const mes = `${dia.slice(0, 7)}-%`;
+    const sql = `SELECT userId, SUM(segundos) AS voz_segundos FROM xp_voz_diaria
              WHERE guildId = ? AND dia LIKE ? GROUP BY userId HAVING SUM(segundos) > 0
-             ORDER BY voz_segundos DESC, userId ASC LIMIT ?`,
-        )
-        .all(String(guildId), `${dia.slice(0, 7)}-%`, limit);
+             ORDER BY voz_segundos DESC, userId ASC`;
+    if (!presentes) return db.prepare(`${sql} LIMIT ?`).all(String(guildId), mes, limit);
+    return filtrar(db.prepare(sql).all(String(guildId), mes), presentes).slice(0, limit);
 }
 
 /** El puesto y los segundos en voz del mes en curso de alguien, o null si no tiene horas este mes (#695). */
-function puestoVozMes(guildId, userId, ahora = Date.now()) {
+function puestoVozMes(guildId, userId, ahora = Date.now(), presentes = null) {
     const dia = madridDateStr(new Date(ahora));
     const mes = `${dia.slice(0, 7)}-%`;
+    if (!dentro(presentes, userId)) return null;
     const fila = db
         .prepare("SELECT COALESCE(SUM(segundos), 0) AS voz_segundos FROM xp_voz_diaria WHERE guildId = ? AND userId = ? AND dia LIKE ?")
         .get(String(guildId), String(userId), mes);
     if (!fila || fila.voz_segundos <= 0) return null;
-    const delante = db
-        .prepare(
-            `SELECT COUNT(*) AS n FROM (
-                SELECT userId, SUM(segundos) AS s FROM xp_voz_diaria
-                WHERE guildId = ? AND dia LIKE ? GROUP BY userId HAVING SUM(segundos) > 0
-             ) WHERE s > ?`,
-        )
-        .get(String(guildId), mes, fila.voz_segundos).n;
+    let delante;
+    if (presentes) {
+        const filas = db
+            .prepare(
+                `SELECT userId, SUM(segundos) AS s FROM xp_voz_diaria
+                 WHERE guildId = ? AND dia LIKE ? GROUP BY userId HAVING SUM(segundos) > 0`,
+            )
+            .all(String(guildId), mes);
+        delante = contarMayores(filas, presentes, "s", fila.voz_segundos);
+    } else {
+        delante = db
+            .prepare(
+                `SELECT COUNT(*) AS n FROM (
+                    SELECT userId, SUM(segundos) AS s FROM xp_voz_diaria
+                    WHERE guildId = ? AND dia LIKE ? GROUP BY userId HAVING SUM(segundos) > 0
+                 ) WHERE s > ?`,
+            )
+            .get(String(guildId), mes, fila.voz_segundos).n;
+    }
     return { puesto: delante + 1, voz_segundos: fila.voz_segundos };
 }
 
 /** 🔥 Ranking de rachas (#339): por mejor racha; cada fila lleva también la racha actual. */
-function getTopRachas(guildId, limit = 10) {
+function getTopRachas(guildId, limit = 10, presentes = null) {
     ensureGuildDefaults(guildId);
-    return db
-        .prepare(
-            `SELECT userId, streak_max FROM xp_users WHERE guildId = ? AND streak_max > 0 ORDER BY streak_max DESC, xp_total DESC LIMIT ?`,
-        )
-        .all(guildId, limit)
-        .map((r) => ({ userId: r.userId, mejor: r.streak_max, actual: getEffectiveStreak(guildId, r.userId) }));
+    const sql = `SELECT userId, streak_max FROM xp_users WHERE guildId = ? AND streak_max > 0 ORDER BY streak_max DESC, xp_total DESC`;
+    const filas = filtrar(presentes ? db.prepare(sql).all(guildId) : db.prepare(`${sql} LIMIT ?`).all(guildId, limit), presentes).slice(
+        0,
+        limit,
+    );
+    return filas.map((r) => ({ userId: r.userId, mejor: r.streak_max, actual: getEffectiveStreak(guildId, r.userId) }));
 }
 
 /** El puesto de alguien en el ranking de rachas y su mejor racha, o null si aún no tiene ninguna. */
-function puestoRacha(guildId, userId) {
+function puestoRacha(guildId, userId, presentes = null) {
+    if (!dentro(presentes, userId)) return null;
     const mejor = db.prepare(`SELECT streak_max FROM xp_users WHERE guildId = ? AND userId = ?`).get(guildId, userId)?.streak_max || 0;
     if (!mejor) return null;
-    const delante = db.prepare(`SELECT COUNT(*) AS n FROM xp_users WHERE guildId = ? AND streak_max > ?`).get(guildId, mejor).n;
+    const delante = presentes
+        ? contarMayores(
+              db.prepare(`SELECT userId, streak_max FROM xp_users WHERE guildId = ? AND streak_max > 0`).all(guildId),
+              presentes,
+              "streak_max",
+              mejor,
+          )
+        : db.prepare(`SELECT COUNT(*) AS n FROM xp_users WHERE guildId = ? AND streak_max > ?`).get(guildId, mejor).n;
     return { puesto: delante + 1, mejor };
 }
 

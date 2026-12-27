@@ -5,6 +5,7 @@ const mercado = require("../../systems/cripto/mercado");
 const { ultimoEvento, ultimosEventos } = require("../../systems/cripto/eventos");
 const { resumenPeriodo, rankingGanancias } = require("../../systems/cripto/estadisticas");
 const { pantalla, fmtMonedas, fechaMadrid } = require("./comun");
+const { asegurar } = require("../../systems/miembrosPresentes");
 
 const RANGOS = [
     { dias: 1, label: "24 h" },
@@ -39,11 +40,12 @@ function textoRankingGanancias(ranking) {
     return ranking.map((r, i) => `${i + 1}. <@${r.userId}> · ${signoMonedas(r.total)}`).join("\n");
 }
 
-async function pantallaMercado(guildId, dias = 7) {
+async function pantallaMercado(guildId, dias = 7, presentes = null, guild = null) {
+    if (guild !== null) presentes = await asegurar(guild);
     const precio = mercado.getTtclPrecio();
     const pool = mercado.leerPool();
     const enCarteras = mercado.ttclCirculacion();
-    const tops = mercado.topTenedoresTtcl(5);
+    const tops = mercado.topTenedoresTtcl(5, presentes);
     const rango = RANGOS.find((r) => r.dias === dias) || RANGOS[1];
 
     const buf = await generateLineChart("TTCL", rango.dias, `$TTCL — ${rango.label}`, mercado.TTCL.color);
@@ -63,7 +65,7 @@ async function pantallaMercado(guildId, dias = 7) {
                     : "Nadie todavía.",
                 inline: false,
             },
-            { name: "🏆 Quién gana más", value: textoRankingGanancias(rankingGanancias(5)), inline: false },
+            { name: "🏆 Quién gana más", value: textoRankingGanancias(rankingGanancias(5, presentes)), inline: false },
         )
         .setColor(parseInt(mercado.TTCL.color.slice(1), 16))
         .setFooter({ text: "Comisión de compra y venta: se queda en el pool. Ganancia = realizada + sin vender." });

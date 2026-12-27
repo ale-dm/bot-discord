@@ -94,10 +94,10 @@ const masUsados = (guildId, limite = 10) =>
         .all(String(guildId), Number(limite));
 
 /** Las líneas del ranking, para el panel de /sonidos y el de admin. */
-function textoRanking(guildId, limite = 10) {
+function textoRanking(guildId, limite = 10, presentes = null) {
     const lista = masUsados(guildId, limite);
     if (!lista.length) return "Todavía no ha sonado ningún sonido.";
-    const de = usos.favoritoDe(guildId);
+    const de = usos.favoritoDe(guildId, presentes);
     return lista
         .map((s, i) => {
             const quien = de.has(s.id) ? ` · sobre todo <@${de.get(s.id)}>` : "";
@@ -107,9 +107,9 @@ function textoRanking(guildId, limite = 10) {
 }
 
 /** El ranking del servidor con quién más lanza y, si se dice quién pregunta, su top personal (#647). */
-function textoRankingCompleto(guildId, userId = null) {
-    const partes = [textoRanking(guildId)];
-    const gente = usos.quienMas(guildId);
+function textoRankingCompleto(guildId, userId = null, presentes = null) {
+    const partes = [textoRanking(guildId, 10, presentes)];
+    const gente = usos.quienMas(guildId, 5, presentes);
     if (gente.length) partes.push(`👥 **Quién más lanza:** ${gente.map((g) => `<@${g.userId}> ${g.veces}`).join(" · ")}`);
     const suyos = userId ? usos.topDe(guildId, userId) : [];
     if (suyos.length) partes.push(`👤 **Top de <@${userId}>:** ${suyos.map((s) => `${s.nombre} (${s.veces})`).join(", ")}`);

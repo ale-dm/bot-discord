@@ -191,15 +191,15 @@ function lineaRankingCasino(p, prefijo) {
     return `${prefijo} **${p.nombre}** — ${sign}${p.gananciaTotal.toLocaleString("es")} · WR ${wr}%`;
 }
 
-function buildRanking(viewerId = null) {
-    const ranking = repo.ranking();
+function buildRanking(viewerId = null, presentes = null) {
+    const ranking = repo.ranking(10, presentes);
 
     const medals = ["🥇", "🥈", "🥉"];
     const lines = ranking.length
         ? ranking.map((p, i) => lineaRankingCasino(p, medals[i] || `**${i + 1}.**`))
         : ["_No hay suficientes datos todavía (mín. 5 partidas)._"];
     if (viewerId) {
-        const mio = repo.puestoRanking(viewerId);
+        const mio = repo.puestoRanking(viewerId, presentes);
         const wr = mio ? ((mio.victorias / mio.partidas) * 100).toFixed(1) : "0.0";
         const sign = mio && mio.gananciaTotal >= 0 ? "+" : "";
         if (mio && mio.puesto > ranking.length)

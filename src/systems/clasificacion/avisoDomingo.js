@@ -8,6 +8,7 @@ const clasificacion = require("../clasificacionSemanal");
 const { enviarAviso } = require("../avisosDm");
 const { createLogger } = require("../../core/logger");
 const { momentoMadrid, lunesDe } = require("../../core/zonaMadrid");
+const { asegurar } = require("../miembrosPresentes");
 
 const log = createLogger("Clasificación");
 
@@ -21,9 +22,9 @@ function fijar(guildId, userId, valor) {
 }
 
 /** Por persona, en qué categorías va primero ahora: Map(userId → [{ categoria, premio }]) de la semana en curso (de su lunes a `hoy`). */
-function lideres(guildId, hoy) {
+function lideres(guildId, hoy, presentes = null) {
     const semana = { lunes: lunesDe(hoy), domingo: hoy };
-    const g = clasificacion.ganadores(guildId, semana);
+    const g = clasificacion.ganadores(guildId, semana, presentes);
     const cfg = guildSettings.getSettings(guildId).clasificacion;
     const porPersona = new Map();
     for (const c of clasificacion.CATEGORIAS) {
@@ -44,7 +45,7 @@ async function avisarLideres(client, crearMensaje, ahora = Date.now()) {
     let enviados = 0;
     for (const guild of client.guilds.cache.values()) {
         if (!guildSettings.getSettings(guild.id).clasificacion.canal) continue;
-        const { semana, porPersona } = lideres(guild.id, dia);
+        const { semana, porPersona } = lideres(guild.id, dia, await asegurar(guild));
         for (const [userId, lista] of porPersona) {
             const fila = db
                 .prepare("SELECT activo, ultima_semana FROM clasificacion_aviso WHERE guildId = ? AND userId = ?")

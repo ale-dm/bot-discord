@@ -3,6 +3,7 @@
 const db = require("../../core/db");
 const mercado = require("./mercado");
 const { gananciaRealizadaDeFilas } = require("./ganancias");
+const { filtrar } = require("../miembrosPresentes");
 
 const DIA_MS = 24 * 3600 * 1000;
 
@@ -67,7 +68,7 @@ function gananciaSinVender(userId, precio = mercado.getTtclPrecio()) {
  * entra quien ha operado con TTCL; las pérdidas salen en negativo (si hay menos de `limite` personas, aparecen todas).
  * @returns {{ userId: string, total: number, realizada: number, sinVender: number }[]} de más a menos ganancia
  */
-function rankingGanancias(limite = 5) {
+function rankingGanancias(limite = 5, presentes = null) {
     const filas = db
         .prepare(
             "SELECT userId, tipo, cantidad, monedas FROM cripto_historial WHERE cripto = 'TTCL' ORDER BY userId, timestamp ASC, id ASC",
@@ -83,7 +84,9 @@ function rankingGanancias(limite = 5) {
         const sinVender = Math.round(gananciaSinVender(userId, precio).ganancia);
         ranking.push({ userId, total: realizada + sinVender, realizada, sinVender });
     }
-    return ranking.sort((a, b) => b.total - a.total || a.userId.localeCompare(b.userId)).slice(0, limite);
+    return filtrar(ranking, presentes)
+        .sort((a, b) => b.total - a.total || a.userId.localeCompare(b.userId))
+        .slice(0, limite);
 }
 
 module.exports = { resumenPeriodo, gananciaSinVender, rankingGanancias };

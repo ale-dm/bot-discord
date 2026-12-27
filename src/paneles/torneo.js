@@ -4,6 +4,7 @@
 const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
 const torneos = require("../systems/torneos");
 const { fmtNumero } = require("../core/formato");
+const { filtrar } = require("../systems/miembrosPresentes");
 
 const COLOR = 0xd4ac0d;
 const MAX_LINEAS = 10;
@@ -14,9 +15,9 @@ const ts = (ms, estilo = "R") => `<t:${Math.floor(ms / 1000)}:${estilo}>`;
 const nombreJuego = (juego) => (juego === "todos" ? "todos los juegos del casino" : juego);
 const signo = (n) => `${n > 0 ? "+" : ""}${fmtNumero(n)}`;
 
-function lineas(t) {
+function lineas(t, presentes = null) {
     if (t.estado === "inscripcion") {
-        const lista = torneos.inscritos(t.id);
+        const lista = filtrar(torneos.inscritos(t.id), presentes);
         return lista.length
             ? lista
                   .slice(0, MAX_LINEAS * 2)
@@ -25,8 +26,7 @@ function lineas(t) {
             : "Nadie todavía.";
     }
     if (t.estado === "terminado") {
-        const filas = torneos
-            .inscritos(t.id)
+        const filas = filtrar(torneos.inscritos(t.id), presentes)
             .sort((a, b) => a.puesto - b.puesto)
             .slice(0, MAX_LINEAS);
         return filas
@@ -36,12 +36,12 @@ function lineas(t) {
             )
             .join("\n");
     }
-    const tabla = torneos.clasificacion(t, Date.now()).slice(0, MAX_LINEAS);
+    const tabla = torneos.clasificacion(t, Date.now(), presentes).slice(0, MAX_LINEAS);
     return tabla.map((f, n) => `${MEDALLA[n] || `${n + 1}.`} <@${f.userId}> · ${signo(f.neto)}`).join("\n") || "Nadie.";
 }
 
 /** El mensaje del torneo, según su estado. */
-function mensajeTorneo(t) {
+function mensajeTorneo(t, presentes = null) {
     const premios = torneos.REPARTO.map((p, n) => `${MEDALLA[n]} ${p} %`).join(" · ");
     const horario =
         t.estado === "inscripcion"
@@ -57,8 +57,8 @@ function mensajeTorneo(t) {
                 `🎟️ Inscripción **${fmtNumero(t.inscripcion)}** 🪙 · 💰 Bote **${fmtNumero(t.bote)}** 🪙 · ${premios}\n⏰ ${horario}`,
         )
         .addFields({
-            name: t.estado === "inscripcion" ? `Inscritos (${torneos.inscritos(t.id).length})` : "Clasificación",
-            value: lineas(t),
+            name: t.estado === "inscripcion" ? `Inscritos (${filtrar(torneos.inscritos(t.id), presentes).length})` : "Clasificación",
+            value: lineas(t, presentes),
         })
         .setFooter({ text: "Solo cuentan las partidas jugadas dentro del horario del torneo." });
     const fila = new ActionRowBuilder().addComponents(

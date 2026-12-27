@@ -21,13 +21,13 @@ function proximaPublicacion(ahora = Date.now()) {
 }
 
 /** 📅 Esta semana: el top 10 por XP ganada desde el último corte, con la fecha de la próxima publicación. */
-function embedEstaSemana(guildId, ahora = Date.now(), viewerId = null) {
+function embedEstaSemana(guildId, ahora = Date.now(), viewerId = null, presentes = null) {
     const cfg = guildSettings.getSettings(guildId).clasificacion;
-    const lista = clasificacion.ranking(guildId, 10).filter((r) => r.xp > 0);
+    const lista = clasificacion.ranking(guildId, 10, presentes).filter((r) => r.xp > 0);
     const proxima = Math.floor(proximaPublicacion(ahora) / 1000);
     let descripcion = lista.map((r, i) => `${medalla(i)} <@${r.userId}> — **+${fmtNumero(r.xp)}** XP`).join("\n");
     if (viewerId && !lista.some((r) => String(r.userId) === String(viewerId))) {
-        const mio = clasificacion.puestoEstaSemana(guildId, viewerId);
+        const mio = clasificacion.puestoEstaSemana(guildId, viewerId, presentes);
         if (mio) descripcion += `\n\n👤 Tu puesto: **#${mio.puesto}** — **+${fmtNumero(mio.xp)}** XP`;
     }
     const embed = new EmbedBuilder()
@@ -58,11 +58,11 @@ function lineaPatrimonio(f, prefijo) {
 }
 
 /** 🏦 Patrimonio neto: efectivo + banco + negocios + cripto valorada. */
-function embedPatrimonioNeto(viewerId = null) {
-    const top = patrimonioNeto.ranking(10);
+function embedPatrimonioNeto(viewerId = null, presentes = null) {
+    const top = patrimonioNeto.ranking(10, presentes);
     const lineas = top.map((f, i) => lineaPatrimonio(f, medalla(i)));
     if (viewerId && !top.some((f) => String(f.userId) === String(viewerId))) {
-        const mio = patrimonioNeto.puesto(viewerId);
+        const mio = patrimonioNeto.puesto(viewerId, presentes);
         if (mio) lineas.push("", lineaPatrimonio(mio, `👤 Tu puesto: **#${mio.puesto}**`));
     }
     return new EmbedBuilder()

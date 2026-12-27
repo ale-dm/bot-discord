@@ -55,11 +55,11 @@ function campoAnteriores(anteriores) {
  * La pantalla de la liga (la temporada de ahora). Con `deporte` (#380), la clasificación de esa competición; la general (con la
  * posición, los premios y los campeones de siempre) no cambia. Vuelve a ⚽ Apuestas con un botón.
  */
-function pantallaLiga(guildId, viewerId, ahora = Date.now(), deporte = null) {
+function pantallaLiga(guildId, viewerId, ahora = Date.now(), deporte = null, presentes = null) {
     const competicion = deporte && DEPORTES[deporte] ? deporte : null;
     const temporada = liga.temporadaDe(ahora);
     const premios = liga.premiosDe(guildId);
-    const todos = liga.clasificacion(temporada, 1000, competicion);
+    const todos = liga.clasificacion(temporada, 1000, competicion, presentes);
     const pos = todos.findIndex((r) => String(r.userId) === String(viewerId));
 
     const descripcion = competicion

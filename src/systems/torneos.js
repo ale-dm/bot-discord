@@ -7,6 +7,7 @@
 // la inscripción a todos. Uno a la vez por servidor. Sin Discord: el mensaje está en paneles/torneo.js.
 const db = require("../core/db");
 const dinero = require("./dinero");
+const { filtrar } = require("./miembrosPresentes");
 const { JUEGOS_CASINO } = require("./guildSettings/definicion");
 const { fmtNumero } = require("../core/formato");
 
@@ -73,12 +74,12 @@ function inscribir(torneoId, userId, ahora = Date.now()) {
  * La clasificación: la ganancia neta de cada inscrito en las partidas del juego dentro de la ventana, de mayor a menor (a
  * igualdad, quien se inscribió antes va primero en la lista, pero comparte puesto).
  */
-function clasificacion(t, hasta = t.termina) {
+function clasificacion(t, hasta = t.termina, presentes = null) {
     const desde = new Date(t.empieza).toISOString();
     const fin = new Date(Math.min(hasta, t.termina)).toISOString();
     const filtroJuego = t.juego === "todos" ? "" : "AND juego = ?";
     const neto = db.prepare(`SELECT COALESCE(SUM(resultado), 0) FROM casino WHERE userId = ? AND fecha >= ? AND fecha < ? ${filtroJuego}`);
-    return inscritos(t.id)
+    return filtrar(inscritos(t.id), presentes)
         .map((i) => ({ ...i, neto: neto.pluck().get(i.userId, desde, fin, ...(t.juego === "todos" ? [] : [t.juego])) }))
         .sort((a, b) => b.neto - a.neto || a.inscrito_en - b.inscrito_en);
 }
@@ -131,7 +132,7 @@ function cancelar(guildId, ahora = Date.now()) {
  * Avanza un torneo según la hora: empieza (o se cancela con menos de 2 inscritos) y termina, pagando los premios. Una sola
  * vez por paso. @returns {{ torneo, paso: 'empieza'|'cancelado'|'terminado', premios? } | null}
  */
-function avanzar(torneoId, ahora = Date.now()) {
+function avanzar(torneoId, ahora = Date.now(), presentes = null) {
     return db.transaction(() => {
         const t = obtener(torneoId);
         if (t?.estado === "inscripcion" && t.empieza <= ahora) {
@@ -143,7 +144,7 @@ function avanzar(torneoId, ahora = Date.now()) {
             return { torneo: obtener(t.id), paso: "empieza" };
         }
         if (t?.estado !== "en_curso" || t.termina > ahora) return null;
-        const premios = repartir(clasificacion(t), t.bote);
+        const premios = repartir(clasificacion(t, t.termina, presentes), t.bote);
         const poner = db.prepare("UPDATE torneo_inscritos SET neto = ?, puesto = ?, premio = ? WHERE torneo_id = ? AND userId = ?");
         for (const p of premios) {
             poner.run(p.neto, p.puesto, p.premio, t.id, p.userId);
