@@ -103,6 +103,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-106](#t-106-probar-en-discord-los-efectos-en-las-lecturas-de-voz-710) | Probar en Discord 🎚️ Efectos en las lecturas de `/voz` (#710) | 🟡 Media |
 | [T-107](#t-107-probar-en-discord-el-sonido-delante-de-la-frase-en-voz-711) | Probar en Discord el sonido delante de la frase en `/voz` (#711) | 🟡 Media |
 | [T-108](#t-108-probar-en-discord-la-conversación-gratis-por-turnos-en-voz-713) | Probar en Discord la conversación gratis por turnos en `/voz` (#713) | 🟡 Media |
+| [T-109](#t-109-probar-en-discord-quién-puede-colgar-la-conversación-de-voz-715) | Probar en Discord quién puede colgar la conversación de `/voz` (#715) | 🟡 Media |
 
 ---
 
@@ -1684,3 +1685,11 @@ actualizar el `.env` de Portainer.
 - [ ] Tras 5 minutos sin hablar, la conversación se corta sola (no a los 60 s) y el panel vuelve a **💬 Conversación**; a los 30 minutos se corta igual aunque se siga hablando. Sin tope diario.
 - [ ] Sin modelo de Vosk (por ejemplo `STT_ENABLED=0` o Vosk caído), una tos o un ruido: avisa en el canal la primera vez de que no ha podido entender el audio y **vuelve a escuchar** (no corta la conversación ni renueva los 5 min sin hablar); los ruidos siguientes no repiten el aviso. Si la escucha falla al procesar el audio o por una grabación ya en curso, vuelve a escuchar mientras la conexión siga viva, sin decir «5 min sin hablar», y si se repite 3 veces seguidas se rinde; si la conexión se cerró, termina sin ese aviso. Si el chat no responde o falla, la conversación termina y se libera; si Edge TTS falla y la respuesta sale por texto en el canal («🗣️ …»), la conversación sigue y vuelve a escuchar.
 - [ ] Con `DUENDE_LIVE_MODEL` activado (un modelo Live), el mismo botón **💬 Conversación** usa la conversación en directo de T-98 y no la gratis; el panel dice que es en directo. Los botones de paneles antiguos (`voz_escuchar`, `voz_escuchar_otro`, `voz_modal_escuchar`, `voz_conversacion` y `voz_modal_conversacion`) siguen atendidos sin responder «panel antiguo».
+
+## T-109 Probar en Discord quién puede colgar la conversación de `/voz` (#715)
+
+- [ ] Con una conversación activa (gratis o en directo) abierta por Ana, otra persona sin admin pulsa **📞 Colgar** en el panel `/voz`: recibe un aviso en privado de que solo puede colgarla quien la abrió o un admin y la conversación sigue. Ana la cuelga con **📞 Colgar** y se termina; volver a pulsar el botón ya no da error.
+- [ ] Con la conversación activa abierta por Ana, una cuenta admin pulsa **📞 Colgar** y la cuelga aunque no la haya abierto.
+- [ ] En la conversación gratis abierta por Ana escuchando a Bea, Bea puede pedir por voz «duende, vete» y la conversación termina como antes; otra persona que no es Ana, Bea ni admin no puede colgarla pidiéndolo por voz, y Bea tampoco puede colgarla desde el panel si no es quien la abrió ni admin.
+- [ ] En la conversación en directo, **cuelga**/**vete** de otra persona distinta de quien la abrió (o un admin) no la cuelga y el Duende dice que solo puede colgarla quien la abrió o un admin; la de quien la abrió o un admin sí. En tertulia no se cuelga pidiéndolo por voz (solo con **📞 Colgar** de quien la abrió o un admin).
+- [ ] Los cortes automáticos siguen igual: 5 min sin hablar y 30 min de tope en la gratis, e inactividad y tope en la directo cuelgan sin pedir permiso.

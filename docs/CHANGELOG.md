@@ -2,6 +2,22 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-27 (🔴 colgar la conversación de `/voz` solo quien la abrió o un admin, #715)
+
+- **Permiso para colgar**: en la conversación de `/voz` (gratis por turnos o en directo), el botón **📞 Colgar** solo lo
+  puede usar quien la abrió o un admin (`systems/conversacionVoz.js`, `puedeColgar`); a los demás se les avisa en privado
+  de que solo puede colgarla quien la abrió o un admin y la conversación sigue. Si la conversación no tiene `abiertaPor`
+  conocido (solo puede pasar con un estado antiguo o incompleto), solo la cuelga un admin.
+- **Otras vías con la misma regla**: pedir que cuelgue hablando con `colgar_llamada` (en directo, siempre que quien
+  habla sea quien la abrió o un admin; en tertulia no se colgaba porque no se sabe quién habla) y `salir_del_canal`
+  («vete», en la gratis) aplican la misma regla. En la conversación gratis se mantiene la excepción de siempre: la
+  persona a la que escucha puede pedir por voz que se cuelgue aunque no la haya abierto; elegir a quién escucha en otros
+  casos no da derecho a colgarla. Los cortes automáticos (5 y 30 min, inactividad, conexión caída) no cambian.
+- **📚 Documentación y pruebas**: `docs/FUNCIONALIDADES.md` y `docs/planificacion/TAREAS.md` (T-109 nueva). Tests nuevos
+  en `tests/conversacionCobertura.test.js`, `tests/herramientasVozDuende.test.js` y `tests/liveVoz.test.js`: otra persona,
+  admin, pulsar 📞 Colgar dos veces, conversación sin `abiertaPor`, persona escuchada frente a otra, `colgar_llamada`
+  y tertulia. Sin migraciones. `npm run check` en verde (4537 tests).
+
 ## 2026-12-27 (💬 conversación gratis por turnos y un solo botón en `/voz`, #713)
 
 - **Un solo botón 💬 Conversación en `/voz`**: desaparecen **👂 Escuchar** y **👂 Escuchar a…**; lo que hacían se integra en

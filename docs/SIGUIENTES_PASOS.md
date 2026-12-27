@@ -89,12 +89,13 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
    con #881). Después, repasar las tareas manuales pendientes de [TAREAS](planificacion/TAREAS.md), en especial `/voz`
    (T-93 a T-107), el panel de sonidos V2 (T-57 a T-61) y las mejoras de `/perfil` (T-62 a T-72), además de las pruebas
    pendientes de los cambios que entren en la release.
-2. **Siguiente paquete: #713, #715, #714, #716 y #717** (conversación gratis en `/voz`): #713 mete la conversación
-   gratis por turnos (Vosk + OpenCode + Edge TTS) dentro del botón **💬 Conversación** y funde **👂 Escuchar** con ella
-   en un solo botón; #715 permite colgarla desde el panel (quien la abrió o un admin), #714 avisa al canal de que está
-   escuchando, #716 deja elegir personalidad al empezar (sin elegir, la del canal) y #717 avisa antes del límite de 30
-   minutos. No se recarga Gemini; la conversación de pago no vuelve. Sin tope diario: corta tras un rato sin hablar
-   (5 min) y a los 30 minutos. Valen los permisos por rol y canal de todo `/voz` (#719 cerrada como no planificada).
+2. **Siguiente paquete: #713, #715, #714, #716 y #717** (conversación gratis en `/voz`): #713 metió la conversación
+   gratis por turnos (Vosk + OpenCode + Edge TTS) dentro del botón **💬 Conversación** y fundió **👂 Escuchar** con ella
+   en un solo botón; #715 permite colgarla desde el panel (quien la abrió o un admin); faltan #714 (avisa al canal de
+   que está escuchando), #716 (deja elegir personalidad al empezar; sin elegir, la del canal) y #717 (avisa antes del
+   límite de 30 minutos). No se recarga Gemini; la conversación de pago no vuelve. Sin tope diario: corta tras un rato
+   sin hablar (5 min) y a los 30 minutos. Valen los permisos por rol y canal de todo `/voz` (#719 cerrada como no
+   planificada).
 3. **#881**: investigar las pausas de hasta 13 s del event loop y las interacciones perdidas.
 4. **Limpieza del panel antiguo**: eliminar la tabla `sonido_paneles` con una migración nueva (la 105 no se borra: ya está
    aplicada) y quitar el retiro temporal `src/app/panelesSonidosAntiguos.js` (deuda DT-29 en

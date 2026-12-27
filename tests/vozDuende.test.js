@@ -108,7 +108,7 @@ test("en la conversación gratis por turnos «vete» sale del canal y cuelga la 
     db.prepare("DELETE FROM command_acl WHERE guildId = ?").run(G);
     db.prepare("DELETE FROM guild_settings WHERE guildId = ?").run(G);
     guildSettings.invalidarAjustes(G);
-    conversacionVoz.registrar(G, { modo: "gratis", canalId: "canal-voz", abiertaPor: "ana" });
+    conversacionVoz.registrar(G, { modo: "gratis", canalId: "canal-voz", abiertaPor: "u-voz", escuchaA: "u-voz" });
     const espiaPresencia = jest
         .spyOn(presencia, "actual")
         .mockReturnValue({ canalId: "canal-voz", canalNombre: "Sala", guardia: null, conexion: {} });
