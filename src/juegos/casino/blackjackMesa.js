@@ -7,26 +7,11 @@ const { cobrarExtraBJ, cobrarNatural } = require("../../systems/blackjackCobros"
 const { ERROR_RESULTADO, embedNatural, filaFin } = require("./blackjackVista");
 const dibujoMesa = require("./blackjackDibujo");
 const { responderConMesa } = require("./blackjackRespuesta");
+const { encolar } = require("./cola");
 
 // Partidas en curso: userId -> estado. El dinero apostado se registra además en
 // activeGames para poder devolverlo si el bot se reinicia a mitad de partida.
 const partidasBJ = {};
-const colas = new Map();
-
-/** Ejecuta `tarea` después de lo que ya esté haciendo ese jugador (pulsaciones seguidas, dibujos asíncronos). */
-function encolar(userId, tarea) {
-    const anterior = colas.get(userId) || Promise.resolve();
-    const siguiente = anterior.then(tarea, tarea);
-    const cola = siguiente.then(
-        () => {},
-        () => {},
-    );
-    colas.set(userId, cola);
-    cola.then(() => {
-        if (colas.get(userId) === cola) colas.delete(userId);
-    });
-    return siguiente;
-}
 
 function terminarPartida(userId) {
     delete partidasBJ[userId];

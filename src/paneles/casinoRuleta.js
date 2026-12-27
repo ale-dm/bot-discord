@@ -13,13 +13,20 @@ function filaVolverRuleta(label) {
     );
 }
 
+const COLOR_RULETA = 0xc8232c;
+const PIE_RULETA = "Ruleta Europea • 0-36 — El Duende Casino";
 const EMOJI_COLOR = { rojo: "🔴", negro: "⚫", verde: "🟢" };
+
+function embedRuleta(titulo, descripcion) {
+    return new EmbedBuilder().setTitle(titulo).setDescription(descripcion).setColor(COLOR_RULETA).setFooter({ text: PIE_RULETA });
+}
 
 /** «Últimos números: 🔴 7 · ⚫ 12 · 🟢 0 …» (el más reciente primero), o que aún no hay tiradas (#458). */
 function lineaUltimosNumeros() {
     const numeros = ultimosNumeros(10);
-    if (!numeros.length) return "🎡 Últimos números: aún no hay tiradas.";
-    return `🎡 Últimos números (el más reciente primero): ${numeros.map((x) => `${EMOJI_COLOR[x.color]} ${x.n}`).join(" · ")}`;
+    const lista = numeros.map((x) => `${EMOJI_COLOR[x.color]} ${x.n}`).join(" · ");
+    if (!lista) return "🎡 **Últimos números:** aún no hay tiradas.";
+    return `🎡 **Últimos números** (el más reciente primero): ${lista}`;
 }
 
 /** Ruleta, paso 1: tipo de apuesta. */
@@ -36,10 +43,10 @@ function buildPickRuleta(userId) {
         { label: "🛣️ Calle (×12)", value: "calle" },
     ];
     const mkBtn = (t) => new ButtonBuilder().setCustomId(`casino_pick_ruleta_${t.value}`).setLabel(t.label).setStyle(ButtonStyle.Secondary);
-    const embed = new EmbedBuilder()
-        .setTitle("🎡 Ruleta — Elige tipo de apuesta")
-        .setDescription(`${lineaDinero(userId)}\n${lineaUltimosNumeros()}\n\nSelecciona el tipo antes de elegir cantidad:`)
-        .setColor(0xe74c3c);
+    const embed = embedRuleta(
+        "🎡 Ruleta — Elige tipo de apuesta",
+        `${lineaDinero(userId)}\n${lineaUltimosNumeros()}\n\nSelecciona el tipo antes de elegir cantidad:`,
+    );
     return aV2({
         embeds: [embed],
         components: [
@@ -62,7 +69,7 @@ function buildPickDocenas(userId) {
             new ButtonBuilder().setCustomId(`casino_pick_ruleta_${d.value}`).setLabel(d.label).setStyle(ButtonStyle.Secondary),
         ),
     );
-    const embed = new EmbedBuilder().setTitle("🎡 Ruleta — Docenas").setDescription(lineaDinero(userId)).setColor(0xe74c3c);
+    const embed = embedRuleta("🎡 Ruleta — Docenas", `${lineaDinero(userId)}\n${lineaUltimosNumeros()}`);
     return aV2({ embeds: [embed], components: [docRow, filaVolverRuleta("◄ Tipos")] });
 }
 
@@ -82,10 +89,10 @@ function buildPickRangoNumero(userId) {
             new ButtonBuilder().setCustomId(`casino_pick_ruleta_rango_${grupo}`).setLabel(r.label).setStyle(ButtonStyle.Secondary),
         ),
     );
-    const embed = new EmbedBuilder()
-        .setTitle("🎡 Ruleta — Número exacto")
-        .setDescription(`Elige el rango del número (cobra ×36).\n${lineaDinero(userId)}`)
-        .setColor(0xe74c3c);
+    const embed = embedRuleta(
+        "🎡 Ruleta — Número exacto",
+        `Elige el rango del número (cobra ×36).\n${lineaDinero(userId)}\n${lineaUltimosNumeros()}`,
+    );
     return aV2({ embeds: [embed], components: [rangos, filaVolverRuleta("◄ Tipos")] });
 }
 
@@ -107,10 +114,10 @@ function buildPickNumeroRuleta(userId, grupo) {
         new ButtonBuilder().setCustomId("casino_pick_ruleta_numero").setLabel("◄ Rangos").setStyle(ButtonStyle.Secondary),
         backBtn(),
     );
-    const embed = new EmbedBuilder()
-        .setTitle("🎡 Ruleta — Número exacto")
-        .setDescription(`Elige el número del ${rango.label} (cobra ×36).\n${lineaDinero(userId)}`)
-        .setColor(0xe74c3c);
+    const embed = embedRuleta(
+        "🎡 Ruleta — Número exacto",
+        `Elige el número del ${rango.label} (cobra ×36).\n${lineaDinero(userId)}\n${lineaUltimosNumeros()}`,
+    );
     return aV2({ embeds: [embed], components: [desplegable, volver] });
 }
 
@@ -122,14 +129,21 @@ function buildPickCalle(userId) {
             .setPlaceholder("Elige la calle")
             .addOptions(CALLES.map((c) => ({ label: `${c}-${c + 1}-${c + 2}`, value: String(c) }))),
     );
-    const embed = new EmbedBuilder()
-        .setTitle("🎡 Ruleta — Calle")
-        .setDescription(
-            `Tres números seguidos de una fila del tapete (cobra ×12).
-${lineaDinero(userId)}`,
-        )
-        .setColor(0xe74c3c);
+    const embed = embedRuleta(
+        "🎡 Ruleta — Calle",
+        `Tres números seguidos de una fila del tapete (cobra ×12).\n${lineaDinero(userId)}\n${lineaUltimosNumeros()}`,
+    );
     return aV2({ embeds: [embed], components: [desplegable, filaVolverRuleta("◄ Tipos")] });
+}
+
+function descripcionApuesta(tipo, valor) {
+    if (tipo === "numero") return `Número: **${valor}** (×36)`;
+    if (tipo === "calle") return `Calle: **${Number(valor)}-${Number(valor) + 1}-${Number(valor) + 2}** (×12)`;
+    if (tipo === "color") return `Color: **${valor}** (×2)`;
+    if (tipo === "paridad") return `Paridad: **${valor}** (×2)`;
+    if (tipo === "mitad") return `Mitad: **${valor === "bajo" ? "Bajo 1-18" : "Alto 19-36"}** (×2)`;
+    if (tipo === "docena") return `Docena: **${valor}ª** (×3)`;
+    return `Tipo: **${tipo} ${valor}**`;
 }
 
 /** Ruleta, paso 2: importe (casino_play_ruleta_{importe}_{tipo}_{valor}). */
@@ -137,16 +151,10 @@ function buildPickMontoRuleta(userId, tipo, valor) {
     const saldo = getSaldo(userId);
     const numero = tipo === "numero";
     const calle = tipo === "calle";
-    const embed = new EmbedBuilder()
-        .setTitle(numero ? "🎡 Ruleta — Número exacto" : calle ? "🎡 Ruleta — Calle" : "🎡 Ruleta — Elige tu apuesta")
-        .setDescription(
-            numero
-                ? `Número: **${valor}** (×36)\n${lineaDinero(userId)}`
-                : calle
-                  ? `Calle: **${Number(valor)}-${Number(valor) + 1}-${Number(valor) + 2}** (×12)\n${lineaDinero(userId)}`
-                  : `Tipo: **${tipo} ${valor}**\n${lineaDinero(userId)}`,
-        )
-        .setColor(0xe74c3c);
+    const embed = embedRuleta(
+        numero ? "🎡 Ruleta — Número exacto" : calle ? "🎡 Ruleta — Calle" : "🎡 Ruleta — Elige tu apuesta",
+        `${descripcionApuesta(tipo, valor)}\n${lineaDinero(userId)}\n${lineaUltimosNumeros()}`,
+    );
     return aV2({
         embeds: [embed],
         components: [

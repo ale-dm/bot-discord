@@ -2,6 +2,36 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-27 (🎡 ruleta con la rueda dibujada, #1007)
+
+- **La ruleta de `/casino` enseña la rueda dibujada girando y se para en el número que ha salido**: un GIF por
+  número (37, sin bucle, 600×360) en `assets/ruleta/`, preparado con `scripts/generar-ruleta-gifs.js` desde la misma
+  escena (`src/juegos/casino/ruletaDibujo.js`): 38 fotogramas de 3,48 s con saltos de 25° como mucho (más 0,3 s de
+  parada antes del resultado), paleta propia con 64 tonos del degradado del tapete para que el fondo no se vea a
+  bandas y coincida con el PNG, y fotogramas intermedios recortados a la rueda y con transparencia sobre el anterior
+  (16,05 MB en total, el mayor 445 KB). Usa `gifenc` y `omggif` como dependencias de desarrollo (la imagen Docker no
+  las necesita; los GIF entran con el `COPY . .`). Después del giro se enseña el resultado dibujado (PNG al vuelo con
+  `renderAsync`): número grande, color y paridad, lo ganado o perdido, la apuesta y los últimos números, como
+  `docs/planificacion/diseno/casino/ruleta.png`.
+- **Nada del resultado antes de parar**: mientras gira el panel lleva color neutro, texto solo de la apuesta, sin
+  botones, el adjunto se llama `ruleta.gif` (sin número) y no aparecen el resultado ni el saldo; al terminar salen el
+  número, el neto, el saldo antes/ahora y el botón Repetir. Si falta el GIF, falla el dibujo o falla la subida de la
+  imagen, se repite solo con texto, se paga igual y una sola vez, y al editar se manda `attachments: []` también en el
+  respaldo sin imagen. Se difiere la interacción antes de leer la imagen para caber en los 3 s de Discord.
+- **Doble clic y reinicio**: una tirada a la vez por jugador (Repetir dos veces o durante el giro se rechaza sin
+  cobrar dos apuestas), otra persona no puede tocar el botón y la apuesta se registra en `activeGames` para devolverla
+  si el bot se reinicia entre el giro y el resultado; si se cae Discord, se liquida igual. La elección de apuesta
+  (color, docena, número, calle), el importe y los últimos números pasan al rojo y pie nuevos de la ruleta.
+- **Base común reutilizable**: `src/juegos/casino/cola.js` (cola por jugador) y `src/juegos/casino/respuesta.js`
+  (envío con imagen y respaldo sin adjunto) salen de blackjack y los usan ya las dos mesas; las reglas puras de la
+  ruleta (rueda, colores, pagos) pasan a `src/systems/casino/ruletaNumeros.js` para dibujar sin abrir la BD.
+- **Muestras**: `scripts/muestra-casino.js` añade la elección de apuesta (tipo, docena, rango y desplegable de número,
+  calle y montos), el giro (GIF y PNG del fotograma final), ganar, perder, el 0 y el 36, además de sus HTML.
+- **Tests y documentación**: `tests/ruletaDibujo.test.js` (37 números, GIF y peso, resultado legible, fallos de
+  imagen/subida/Discord, doble pulsación, reinicio y respuesta diferida) y ajustes en `tests/ruletaCobertura.test.js`;
+  `docs/FUNCIONALIDADES.md`, `docs/planificacion/TAREAS.md` (T-121) y `docs/SIGUIENTES_PASOS.md`. Sin migraciones.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (375 suites, 4662 tests).
+
 ## 2026-12-27 (🃏 mesa de blackjack dibujada, #1006)
 
 - **Cada jugada de blackjack de `/casino` enseña la mesa dibujada**: crupier arriba con sus puntos y la carta oculta boca

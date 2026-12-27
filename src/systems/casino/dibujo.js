@@ -18,6 +18,11 @@ const COLORES = {
     ROJO: "#c8232c",
     NEGRO: "#161a1d",
     REVERSO: "#8b1e2d",
+    VERDE: "#138a4a",
+    RUEDA_BORDE: "#5a3416",
+    RUEDA_CENTRO: "#7a4a20",
+    GANANCIA: "#7dffa8",
+    PERDIDA: "#ff8a8a",
     SOMBRA: "#000000",
 };
 
@@ -44,8 +49,8 @@ function texto({ x, y, texto: contenido, tamano = 14, peso = 700, color = COLORE
 }
 
 /** El degradado radial del tapete verde, compartido por las mesas. */
-function defsFieltro(id = "fieltro") {
-    return `<radialGradient id="${id}" cy=".45" r=".75"><stop offset="0" stop-color="${COLORES.MESA_CENTRO}"/><stop offset="1" stop-color="${COLORES.MESA_BORDE}"/></radialGradient>`;
+function defsFieltro(id = "fieltro", { centro = COLORES.MESA_CENTRO, borde = COLORES.MESA_BORDE } = {}) {
+    return `<radialGradient id="${id}" cy=".45" r=".75"><stop offset="0" stop-color="${centro}"/><stop offset="1" stop-color="${borde}"/></radialGradient>`;
 }
 
 /**
