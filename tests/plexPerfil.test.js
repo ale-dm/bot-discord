@@ -125,6 +125,7 @@ describe("🏅 Logros: filtro (F-PX-02e)", () => {
         expect(valores(menuDe(p, "perfil_logrosfiltro_disc-1_disc-1_0"))).toEqual([
             "todos",
             "cerca",
+            "recientes",
             "cat-social",
             "cat-xp",
             "cat-racha",

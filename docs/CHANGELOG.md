@@ -2,6 +2,20 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-27 (🏅 `/perfil` Logros: 🕒 Últimos conseguidos, #993)
+
+- **Nueva vista en 🏅 Logros**: la opción **🕒 Últimos conseguidos** del menú de filtros enseña solo los logros
+  conseguidos, del más reciente al más antiguo, cada uno con su fecha (DD/MM/AAAA, hora de Madrid), con páginas y
+  conservando el filtro en los botones y en 🔢 Ir a página (`src/paneles/perfil/logros.js`).
+- **Un logro sin fecha válida** queda al final con «sin fecha» sin romper la lista; los de la importación de Plex
+  llevan **📼** como en el resto de 🏅 Logros y salen también los trofeos de Plex si cuentan. Respeta los logros de
+  Plex ocultos, las categorías desactivadas por ajuste y el perfil privado.
+- **📚 Documentación y pruebas**: `docs/FUNCIONALIDADES.md`, `docs/planificacion/TAREAS.md` (T-115 nueva) y
+  `docs/SIGUIENTES_PASOS.md`. Tests nuevos en `tests/perfilLogrosRecientes.test.js` (orden, fechas, páginas, sin
+  fecha, sin logros, Plex oculto, trofeos, importación, categorías desactivadas, doble pulsación y privado) y ajuste
+  de la lista de filtros en `tests/plexPerfil.test.js`. Sin migraciones.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (4586 tests).
+
 ## 2026-12-27 (👤 menú contextual «Ver perfil», #990)
 
 - **Clic derecho en una persona** (o mantener pulsado en el móvil) → Apps → **Ver perfil**: abre su perfil en privado,

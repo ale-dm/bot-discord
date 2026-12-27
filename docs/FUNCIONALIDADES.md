@@ -480,7 +480,9 @@ mismo que el de las subidas de nivel (`874776941000020018`, lo pone la migració
 
 Se ven en `/perfil` → 🏅 Logros (antes era `/logros`): lista con páginas y progreso, botón 🔢 Ir a página
 para saltar a cualquier página y 👁️ Ver secretos, un menú para **filtrar** por categoría —con la vista 🎯 A punto de
-conseguir con los logros en marcha de todas las categorías, de los más cerca a los menos— (🍿 Plex solo sale a quien
+conseguir con los logros en marcha de todas las categorías, de los más cerca a los menos, y la vista 🕒 Últimos
+conseguidos con los completados del más reciente al más antiguo, cada uno con su fecha (los de la importación de Plex
+con 📼 y su fecha de importación), también con páginas— (🍿 Plex solo sale a quien
 tiene logros de Plex; con 🍿 Plex elegido, otro menú con todo lo de Plex: todos, 🏆 solo los trofeos o una dificultad),
 y la opción del menú 🔎 **Buscar por nombre** que ignora tildes y mayúsculas y oculta los secretos sin conseguir. Los premios
 en monedas se cobran solos al conseguir cada logro (con su impuesto de ingreso; los de la importación de Plex con su %)
