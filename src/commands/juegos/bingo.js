@@ -5,7 +5,7 @@ const { SlashCommandBuilder } = require("discord.js");
 const bingo = require("../../systems/bingo");
 const envios = require("../../discord/envios/bingo");
 const { mensajeSala, cartonTexto } = require("../../paneles/bingo");
-const { efimero } = require("../../discord/respuestas");
+const { efimero, publico } = require("../../discord/respuestas");
 
 async function repintar(interaction, p) {
     if (!p.messageId) return;
@@ -42,7 +42,7 @@ module.exports = {
             return interaction.reply(efimero({ ...mensajeSala(actual), content: `🎱 Ya hay una sala abierta en <#${actual.channelId}>.` }));
         const r = bingo.abrir({ guildId: interaction.guildId, channelId: interaction.channelId, userId: interaction.user.id });
         if (!r.ok) return interaction.reply(efimero(`❌ ${r.motivo}`));
-        await interaction.reply(mensajeSala(r.partida));
+        await interaction.reply(publico(mensajeSala(r.partida)));
         const m = await interaction.fetchReply();
         bingo.guardarMensaje(r.partida.id, m.id);
     },

@@ -12,6 +12,7 @@ const vitrinaPanel = require("../../paneles/perfil/vitrina");
 const vitrinaSistema = require("../../systems/logros/vitrina");
 const economia = require("../../paneles/economia");
 const colorNombre = require("../../paneles/perfil/color");
+const perfilPrivado = require("../../systems/perfilPrivado");
 
 async function nombreDe(interaction, userId) {
     if (userId === interaction.user.id) return interaction.user.username;
@@ -149,6 +150,7 @@ async function abrirPerfil(interaction, { targetId = null, conId = null, seccion
     xp.ensureGuildDefaults(interaction.guild.id);
     require("../../systems/casinoTransactions").registrarUsuario(interaction.user.id, interaction.user.username, interaction.user.tag);
     const flags = privado ? { flags: MessageFlags.Ephemeral } : {};
+    let payload;
     if (conId) {
         if (String(conId) === String(target)) {
             await interaction.reply({
@@ -157,12 +159,12 @@ async function abrirPerfil(interaction, { targetId = null, conId = null, seccion
             });
             return;
         }
-        const payload = await compararPanel.buildComparar(interaction.guild, interaction.user.id, target, conId);
-        await interaction.reply({ ...payload, ...flags });
-        return;
+        payload = await compararPanel.buildComparar(interaction.guild, interaction.user.id, target, conId);
     }
-    const payload = await pantalla(interaction, seccion, interaction.user.id, target);
-    await interaction.reply({ ...payload, ...flags });
+    if (!payload) payload = await pantalla(interaction, seccion, interaction.user.id, target);
+    const respuesta = await interaction.reply({ ...payload, ...flags, ...(privado ? { withResponse: true } : {}) });
+    const id = respuesta?.resource?.message?.id || respuesta?.interaction?.responseMessageId;
+    if (privado && id) perfilPrivado.marcar(id);
 }
 
 module.exports = {

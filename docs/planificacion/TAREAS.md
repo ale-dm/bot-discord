@@ -1727,3 +1727,4 @@ actualizar el `.env` de Portainer.
 - [ ] Con `privado:sí usuario:@otra con:@tercera` la comparación también es privada y sigue respetando lo que cada persona haya ocultado (economía y logros de Plex).
 - [ ] Los botones de un mensaje público antiguo de `/perfil`, `/nivel` o `/logros` siguen respondiendo en público o en su mensaje como antes.
 - [ ] Si desde el perfil privado se lanza un reto (🎲 Juegos → ⚔️ Retos), el panel sigue en privado, pero el mensaje del reto sí se publica en el canal porque lo tiene que ver el rival.
+- [ ] Fuera del perfil, los paneles efímeros de siempre no cambian: `/duende` → 💬 Hablar responde en el canal y `/plex` → 🎬 Sesión de cine publica la sesión en el canal. Los avisos personales del casino (por ejemplo una tragaperras sin saldo) siguen saliendo solo para quien juega cuando se abre desde un perfil privado.

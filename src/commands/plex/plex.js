@@ -32,7 +32,7 @@ const listas = require("../../paneles/plexAcciones/listas");
 const seerrClient = require("../../services/seerrClient");
 const perfilPaneles = require("../../paneles/perfil");
 const ventajas = require("../../systems/ventajas");
-const { efimero } = require("../../discord/respuestas");
+const { efimero, publico } = require("../../discord/respuestas");
 const { tienePermiso } = require("../../core/permisos");
 
 // La hora de la sesión, en dos desplegables (hora, y minuto de 15 en 15): no hay que escribir HH:MM (#310, grupo G6).
@@ -224,7 +224,7 @@ module.exports = {
             inicio,
             serieId,
         });
-        await interaction.reply(pantallaSesion(id));
+        await interaction.reply(publico(pantallaSesion(id)));
         const mensaje = await interaction.fetchReply();
         cine.guardarMensaje(id, mensaje.id);
     },

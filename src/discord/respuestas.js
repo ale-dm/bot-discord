@@ -1,19 +1,25 @@
 // Respuestas efímeras (solo las ve quien las pidió). Acepta un texto o un payload (content, embeds, components...).
 const { MessageFlags } = require("discord.js");
+const perfilPrivado = require("../systems/perfilPrivado");
 
 function efimero(payload) {
     const datos = typeof payload === "string" ? { content: payload } : payload;
     return { ...datos, flags: MessageFlags.Ephemeral };
 }
 
-/** Si el mensaje (o sus flags) es efímero: solo lo ve quien lo abrió. Acepta números y BitField. */
-function mensajeEsEfimero(mensaje) {
-    if (!mensaje) return false;
-    if (mensaje.ephemeral === true) return true;
-    const flags = mensaje.flags;
-    if (typeof flags === "number") return (flags & MessageFlags.Ephemeral) !== 0;
-    if (flags && typeof flags.has === "function") return flags.has(MessageFlags.Ephemeral);
-    return Boolean(flags && (Number(flags.bitfield) || 0) & MessageFlags.Ephemeral);
+// Marca de una respuesta que tiene que ser pública a propósito aunque salga de un perfil privado (charla del Duende,
+// sesión de cine, reto, mesa de juego, panel compartido...). Va como símbolo no enumerable: Discord no lo ve.
+const RESPUESTA_PUBLICA = Symbol.for("elduende.respuestaPublica");
+
+/** Devuelve el payload marcado como público a propósito. */
+function publico(payload) {
+    const datos = typeof payload === "string" ? { content: payload } : { ...(payload || {}) };
+    Object.defineProperty(datos, RESPUESTA_PUBLICA, { value: true });
+    return datos;
+}
+
+function esPublico(payload) {
+    return Boolean(payload && typeof payload === "object" && payload[RESPUESTA_PUBLICA]);
 }
 
 /** `payload` (texto u opciones) con el flag de efímero, conservando los flags que ya tuviera. */
@@ -25,19 +31,74 @@ function conEfimero(payload) {
     return datos;
 }
 
+/** El id del mensaje que acaba de crear la interacción, si se puede obtener. */
+async function idDeRespuesta(resultado, interaction) {
+    const directo = resultado?.resource?.message?.id || resultado?.interaction?.responseMessageId;
+    if (directo) return directo;
+    if (resultado?.channelId && typeof resultado.id === "string") return resultado.id;
+    if (typeof interaction.fetchReply === "function") {
+        try {
+            return (await interaction.fetchReply())?.id || null;
+        } catch {
+            return null;
+        }
+    }
+    return null;
+}
+
+function recordarRespuestaPublica(interaction) {
+    Object.defineProperty(interaction, "__respuestaPublica", { value: true, writable: true, configurable: true });
+}
+
 /**
- * Lo que sale de un botón, menú o formulario de un mensaje efímero (p. ej. el perfil privado) también es efímero:
- * si un handler responde con un mensaje nuevo, no se publica en el canal. Se llama al enrutar el componente.
- * Sin mensaje efímero (mensajes antiguos o paneles públicos) no toca nada.
+ * Solo para componentes de mensajes abiertos con /perfil privado:sí: sus respuestas nuevas (reply, deferReply,
+ * followUp) heredan el privado y el mensaje nuevo queda marcado para lo que se abra desde él. `publico(...)` se salta
+ * la herencia para lo que es público por naturaleza. El resto de mensajes no se toca.
  */
-function heredarEfimero(interaction) {
-    if (!interaction || !mensajeEsEfimero(interaction.message) || interaction.__heredaEfimero) return interaction;
-    const reply = typeof interaction.reply === "function" ? interaction.reply.bind(interaction) : null;
-    if (reply) interaction.reply = (payload) => reply(conEfimero(payload));
-    const deferReply = typeof interaction.deferReply === "function" ? interaction.deferReply.bind(interaction) : null;
-    if (deferReply) interaction.deferReply = (opciones) => deferReply(conEfimero(opciones));
-    Object.defineProperty(interaction, "__heredaEfimero", { value: true });
+function protegerPerfilPrivado(interaction) {
+    if (!interaction || interaction.__perfilPrivado) return interaction;
+    if (!perfilPrivado.esDePerfilPrivado(interaction.message?.id)) return interaction;
+
+    const reply = typeof interaction.reply === "function" ? interaction.reply : null;
+    const deferReply = typeof interaction.deferReply === "function" ? interaction.deferReply : null;
+    const followUp = typeof interaction.followUp === "function" ? interaction.followUp : null;
+    if (reply) {
+        interaction.reply = async function (payload) {
+            if (esPublico(payload)) {
+                recordarRespuestaPublica(this);
+                return reply.call(this, { ...payload });
+            }
+            const resultado = await reply.call(this, { ...conEfimero(payload), withResponse: true });
+            const id = await idDeRespuesta(resultado, this);
+            if (id) perfilPrivado.marcar(id);
+            return resultado;
+        };
+    }
+    if (deferReply) {
+        interaction.deferReply = async function (opciones) {
+            if (esPublico(opciones)) {
+                recordarRespuestaPublica(this);
+                return deferReply.call(this, { ...opciones });
+            }
+            const resultado = await deferReply.call(this, { ...conEfimero(opciones), withResponse: true });
+            const id = await idDeRespuesta(resultado, this);
+            if (id) perfilPrivado.marcar(id);
+            return resultado;
+        };
+    }
+    if (followUp) {
+        interaction.followUp = async function (payload) {
+            if (esPublico(payload) || this.__respuestaPublica) {
+                if (esPublico(payload)) recordarRespuestaPublica(this);
+                return followUp.call(this, esPublico(payload) ? { ...payload } : payload);
+            }
+            const resultado = await followUp.call(this, conEfimero(payload));
+            if (resultado?.id) perfilPrivado.marcar(resultado.id);
+            return resultado;
+        };
+    }
+    Object.defineProperty(interaction, "__perfilPrivado", { value: true });
     return interaction;
 }
 
-module.exports = { efimero, mensajeEsEfimero, conEfimero, heredarEfimero };
+module.exports = { efimero, publico, conEfimero, protegerPerfilPrivado };
