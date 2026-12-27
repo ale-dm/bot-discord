@@ -887,10 +887,21 @@ docena, número exacto por rangos y desplegable, calle), el importe y los últim
 Repetir dos veces o durante el giro no lanza dos tiradas, y si el bot se reinicia entre el giro y el resultado se
 devuelve lo apostado al arrancar.
 
+**🎰 Tragaperras con carretes dibujados (#1008):** al tirar se ven los carretes dibujados (fondo morado, bote arriba
+y tres carretes con un símbolo central grande y los de al lado tenues) girando en un GIF y después el resultado
+dibujado con el premio destacado y su color (sin premio, doble que recupera, doble, triple o jackpot) y la apuesta con
+el neto. Los ocho símbolos se dibujan y se distinguen en móvil; mientras gira no se ve el resultado, ni el premio, ni
+el saldo, ni botones. Si falta el GIF, falla el dibujo o la subida o Discord no responde, se responde con texto y se
+cobra y paga igual una sola vez. La tirada automática mantiene sus ediciones de siempre (una cada tres tiradas y la
+final), cada una con una imagen como mucho (GIF mientras dura y resumen dibujado al acabar) y ⏹️ Parar la corta igual.
+El selector de importes (morado y con el bote), el panel de jackpots (con el bote actual) y la ayuda (con la tabla de
+símbolos dibujada) tienen el aspecto nuevo; pulsar dos veces no cobra dos veces, otra persona no puede tocar los
+botones y si el bot se reinicia a mitad se devuelve lo apostado al arrancar.
+
 | Juego | Cómo es | Pagos |
 |---|---|---|
 | 🃏 Blackjack | Contra el crupier con 4 barajas: pedir, plantarse, doblar y separar (split, con regla especial para ases). El crupier pide hasta 17 y comprueba su blackjack al repartir. Con un **as visible** se ofrece un **🛡️ seguro** (la mitad de la apuesta, paga 2 a 1 si el crupier tiene blackjack); en la primera decisión se puede **🏳️ rendir** (recuperas la mitad) y **💡 Consejo** te dice, solo a ti, qué haría la estrategia básica. | Victoria ×2 · Blackjack natural ×2,5 · Empate: recuperas la apuesta |
-| 🎰 Tragaperras | 3 carretes con jackpot progresivo (el 10 % de cada apuesta va al bote; empieza en 10.000). Con el desplegable **🔁 Auto x10 / x25 / x50** se hacen varias tiradas seguidas con la misma apuesta (cada una respeta saldo, cupo, cooldown y topes), con ⏹️ Parar, hasta que salga el jackpot, y un resumen al final. | 3 iguales: 🍒×2 🍋×3 🍊×4 🍇×5 🔔×8 💎×15 ⭐×25 · 3×7️⃣ = JACKPOT · 2 iguales: valor/3 (mín. ×1) |
+| 🎰 Tragaperras | 3 carretes dibujados con jackpot progresivo (el 10 % de cada apuesta va al bote; empieza en 10.000): GIF girando y resultado dibujado con el premio destacado. Con el desplegable **🔁 Auto x10 / x25 / x50** se hacen varias tiradas seguidas con la misma apuesta (cada una respeta saldo, cupo, cooldown y topes), con ⏹️ Parar, hasta que salga el jackpot, y un resumen dibujado al final. | 3 iguales: 🍒×2 🍋×3 🍊×4 🍇×5 🔔×8 💎×15 ⭐×25 · 3×7️⃣ = JACKPOT · 2 iguales: valor/3 (mín. ×1) |
 | 🎡 Ruleta | Ruleta europea (0–36): primero el tipo de apuesta (color, par/impar, mitad, docena, número exacto o calle) y después el importe; al apostar gira la rueda dibujada y se para en el número que salió. | Rojo/negro, par/impar, bajo/alto ×2 · Docenas ×3 · **Calle** (3 números de una fila del tapete: 1-2-3, 4-5-6…) ×12 · Número exacto ×36 |
 | 🔮 Adivinar | "Ride the bus": 4 rondas — color, mayor/menor, dentro/fuera, palo. Te puedes retirar desde la ronda 3. | Acumulado ×2 → ×3 → ×4 → **×20** si aciertas las 4 |
 | ✂️ Piedra, papel o tijera | Contra el Duende: importe y después jugada. | Victoria ×2 · Empate: recuperas la apuesta. **Al mejor de 3** (#457): misma apuesta, fija, cobrada una vez; gana quien llega a 2 manos o lleva más tras la tercera (empate: recuperas); una serie sin responder 15 min se cierra y se devuelve |

@@ -115,6 +115,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-118](#t-118-probar-en-discord-casino-en-components-v2-1005) | Probar en Discord `/casino` en Components V2 (#1005) | 🟡 Media |
 | [T-119](#t-119-probar-en-discord-salas-dentro-de-casino-1016) | Probar en Discord salas dentro de `/casino` (#1016) | 🟡 Media |
 | [T-120](#t-120-probar-en-discord-el-blackjack-con-la-mesa-dibujada-1006) | Probar en Discord el blackjack con la mesa dibujada (#1006) | 🟡 Media |
+| [T-122](#t-122-probar-en-discord-la-tragaperras-con-carretes-dibujados-1008) | Probar en Discord la tragaperras con carretes dibujados (#1008) | 🟡 Media |
 
 ---
 
@@ -1796,3 +1797,10 @@ actualizar el `.env` de Portainer.
 - [ ] Al apostar se ve la rueda dibujada girando y se para en el número que ha salido; mientras gira no se ve el número, ni el resultado, ni el saldo, ni botones. Al parar sale el resultado dibujado (número grande, color y paridad, lo ganado o perdido, la apuesta y los últimos números) y en el texto el saldo antes/ahora/neto y el botón Repetir.
 - [ ] Probarlo con varios números (el 0, un rojo y un negro) y en móvil: el número y el resultado se leen grandes y a plena opacidad. Apostar a número exacto, a calle y a docena cobra y paga como siempre.
 - [ ] Pulsar Repetir dos veces seguidas o durante el giro no cobra dos apuestas ni lanza dos tiradas; otra persona no puede pulsar los botones. Si se cae Discord a mitad del giro, el resultado se paga igual una sola vez; si se reinicia el bot entre el giro y el resultado, se devuelve lo apostado al arrancar (comprobado en los registros).
+
+## T-122 Probar en Discord la tragaperras con carretes dibujados (#1008)
+
+- [ ] En `/casino` → 🎰 Juegos → 🎰 Tragaperras, el selector de importes sale en morado con el **Bote** debajo; al tirar se ve el GIF de los carretes girando y, al parar, la escena dibujada con el resultado: premio grande y con color (sin premio, doble que recupera, doble, triple y jackpot) y la apuesta con el neto.
+- [ ] Mientras gira no se ve el resultado, ni el premio, ni el saldo, ni botones; al acabar salen el resultado dibujado, el texto con saldo y apuesta, los botones de siempre y el desplegable de la tirada automática. Probarlo en móvil: los ocho símbolos se distinguen y el premio se lee.
+- [ ] La tirada automática sigue haciendo sus ediciones cada tres tiradas y al final (una imagen como mucho en cada una: GIF mientras dura y resumen dibujado al acabar); ⏹️ Parar corta la serie igual que antes. El panel de 🏆 Jackpots enseña el bote actual y la última lista, y la ayuda (botón de mensajes antiguos) sale con la tabla de símbolos dibujada.
+- [ ] Pulsar dos veces Repetir o tirar dos veces seguidas no cobra dos apuestas; otra persona no puede pulsar los botones; si se cae Discord a mitad, se cobra y paga igual una sola vez; si se reinicia el bot entre el giro y el resultado, se devuelve lo apostado al arrancar (comprobado en los registros). Al pasar a otra pantalla desde el resultado no queda la imagen anterior.

@@ -53,6 +53,10 @@ const bj = require("../src/systems/blackjack");
 const ruletaJuego = require("../src/juegos/casino/ruleta");
 const ruletaImagen = require("../src/juegos/casino/ruletaImagen");
 const ruletaDibujo = require("../src/juegos/casino/ruletaDibujo");
+const tragaperrasJuego = require("../src/juegos/casino/tragaperras");
+const tragaperrasSistema = require("../src/systems/casino/tragaperras");
+const tragaperrasImagen = require("../src/juegos/casino/tragaperrasImagen");
+const casinoTx = require("../src/systems/casinoTransactions");
 const { FUENTES, FUENTE } = require("../src/systems/casino/dibujo");
 
 const AHORA = Date.now();
@@ -486,6 +490,116 @@ function pngFinalRuleta(numero) {
     return new Resvg(svg, { font: { fontFiles: FUENTES, loadSystemFonts: false, defaultFontFamily: FUENTE } }).render().asPng();
 }
 
+// ─── Muestras de tragaperras (#1008) ──────────────────────────────────────────
+const SIMBOLOS_TP = ["🍒", "🍋", "🍊", "🍇", "🔔", "💎", "⭐", "7️⃣"];
+const PESOS_TP = [30, 25, 20, 15, 10, 5, 3, 2];
+const ACUMULADO_TP = PESOS_TP.reduce((acc, p) => [...acc, (acc.at(-1) ?? 0) + p], []);
+const TOTAL_TP = ACUMULADO_TP.at(-1);
+/** Un valor de Math.random que cae en el centro del tramo del símbolo. */
+const azarTragaperras = (simbolo) => {
+    const i = SIMBOLOS_TP.indexOf(simbolo);
+    return (ACUMULADO_TP[i] - PESOS_TP[i] / 2) / TOTAL_TP;
+};
+
+function sembrarBoteTragaperras(cantidad) {
+    db.prepare("DELETE FROM slots_jackpot").run();
+    db.prepare("INSERT INTO slots_jackpot (id, cantidad) VALUES (1, ?)").run(cantidad);
+}
+
+async function correrTragaperras(slug, { carretes, apuesta = 500, bote = 10000 }) {
+    const id = `tp-${slug}`;
+    usuario(id, "Ana", 5000);
+    sembrarBoteTragaperras(bote);
+    const realRandom = Math.random;
+    const realEsperar = tragaperrasImagen.esperarGiro;
+    const valores = carretes.map(azarTragaperras);
+    let k = 0;
+    Math.random = () => valores[k++ % valores.length];
+    tragaperrasImagen.esperarGiro = async () => {};
+    try {
+        const i = interaccion(id, {
+            guildId: "g-tragaperras",
+            options: { getInteger: (nombre) => (nombre === "apuesta" ? apuesta : null), getString: () => null },
+        });
+        await tragaperrasJuego.run(null, i);
+        return { giro: i.payloads[0], resultado: i.payloads[1] };
+    } finally {
+        Math.random = realRandom;
+        tragaperrasImagen.esperarGiro = realEsperar;
+    }
+}
+
+async function correrAutoTragaperras() {
+    const id = "tp-auto";
+    usuario(id, "Ana", 5000);
+    sembrarBoteTragaperras(14300);
+    const combos = [
+        ["🍒", "🍒", "🍋"],
+        ["🍊", "🍇", "🍊"],
+        ["🔔", "🍋", "🍒"],
+        ["💎", "💎", "💎"],
+        ["🍒", "🍋", "🍊"],
+        ["🍇", "🍇", "🍇"],
+        ["⭐", "🍋", "🍋"],
+        ["🍒", "🍒", "🍒"],
+        ["🍋", "🍒", "🍊"],
+        ["🔔", "🔔", "🍒"],
+    ];
+    const valores = combos.flat().map(azarTragaperras);
+    const realRandom = Math.random;
+    const realSetTimeout = global.setTimeout;
+    let k = 0;
+    Math.random = () => valores[k++ % valores.length];
+    global.setTimeout = (fn, ms, ...args) => (ms === tragaperrasSistema.PAUSA_AUTO_MS ? (fn(...args), 0) : realSetTimeout(fn, ms, ...args));
+    try {
+        const i = interaccion(id, {
+            guildId: "g-tragaperras",
+            customId: "tragaperras_auto_50",
+            values: ["10"],
+            message: { interaction: { user: { id } } },
+        });
+        await tragaperrasJuego.handleButton(null, i);
+        const progreso = i.payloads.find((p) => JSON.stringify(p).includes("Tirada automática en marcha"));
+        return { progreso, final: i.payloads.at(-1) };
+    } finally {
+        Math.random = realRandom;
+        global.setTimeout = realSetTimeout;
+    }
+}
+
+async function escenaBoteTragaperras() {
+    const id = "tp-bote";
+    usuario(id, "Ana", 5000);
+    sembrarBoteTragaperras(14350);
+    const i = interaccion(id, { guildId: "g-tragaperras", options: { getInteger: () => null, getString: () => null } });
+    await tragaperrasJuego.run(null, i);
+    return i.payloads[0];
+}
+
+function escenaJackpotsTragaperras() {
+    sembrarBoteTragaperras(14350);
+    for (const [n, cantidad] of [
+        ["tp-jackpot-a", 25000],
+        ["tp-jackpot-b", 18500],
+        ["tp-jackpot-c", 11200],
+    ]) {
+        usuario(n, "Ana", 5000);
+        casinoTx.procesarGanancia(n, "tragaperras", 100, cantidad, "🎰 JACKPOT en Tragaperras", {
+            tipo: "JACKPOT",
+            multiplicador: "JACKPOT",
+            jackpot: cantidad,
+        });
+    }
+    return casino.buildJackpots();
+}
+
+async function escenaAyudaTragaperras() {
+    const id = "tp-ayuda";
+    const i = interaccion(id, { guildId: "g-tragaperras", customId: "tragaperras_ayuda" });
+    await tragaperrasJuego.handleButton(null, i);
+    return i.payloads[0];
+}
+
 // ─── HTML que imita a Discord ─────────────────────────────────────────────────
 const COLOR_BOTON = { 1: "#5865f2", 2: "#4e5058", 3: "#248046", 4: "#da373c", 5: "#4e5058" };
 const esc = (t) =>
@@ -816,6 +930,15 @@ async function main() {
     const ruletaPerder = await correrRuleta({ id: "ruleta-muestra-pierde", numero: 17, tipo: "color:rojo" });
     const ruletaCero = await correrRuleta({ id: "ruleta-muestra-cero", numero: 0, tipo: "color:negro" });
     const ruleta36 = await correrRuleta({ id: "ruleta-muestra-36", numero: 36, tipo: "color:rojo" });
+    const tpSinPremio = await correrTragaperras("sin-premio", { carretes: ["🍒", "🍋", "🍊"], apuesta: 500, bote: 14300 });
+    const tpDobleRecupera = await correrTragaperras("doble-recupera", { carretes: ["🍒", "🍒", "🍋"], apuesta: 100, bote: 14300 });
+    const tpDoble = await correrTragaperras("doble", { carretes: ["🍇", "🍇", "🍒"], apuesta: 500, bote: 14300 });
+    const tpTriple = await correrTragaperras("triple", { carretes: ["🔔", "🔔", "🔔"], apuesta: 500, bote: 14300 });
+    const tpAuto = await correrAutoTragaperras();
+    const tpBote = await escenaBoteTragaperras();
+    const tpJackpots = escenaJackpotsTragaperras();
+    const tpJackpot = await correrTragaperras("jackpot", { carretes: ["7️⃣", "7️⃣", "7️⃣"], apuesta: 500, bote: 40000 });
+    const tpAyuda = await escenaAyudaTragaperras();
     const escenas = [
         { slug: "salas-vacio", nombre: "🃏 Salas · sin salas abiertas", payload: buildSalas("g-sin-salas") },
         { slug: "salas-llenas", nombre: "🃏 Salas · con bingo, póker, carrera y torneo", payload: pintarSalasConDatos() },
@@ -857,6 +980,17 @@ async function main() {
         { slug: "ruleta-perder", nombre: "🎡 Ruleta · perder (sale el 17 al rojo)", payload: ruletaPerder.resultado },
         { slug: "ruleta-cero", nombre: "🎡 Ruleta · sale el 0", payload: ruletaCero.resultado },
         { slug: "ruleta-36", nombre: "🎡 Ruleta · sale el 36", payload: ruleta36.resultado },
+        { slug: "tragaperras-girando", nombre: "🎰 Tragaperras · girando (GIF)", payload: tpTriple.giro },
+        { slug: "tragaperras-sin-premio", nombre: "🎰 Tragaperras · sin premio", payload: tpSinPremio.resultado },
+        { slug: "tragaperras-doble-recupera", nombre: "🎰 Tragaperras · doble que recupera", payload: tpDobleRecupera.resultado },
+        { slug: "tragaperras-doble", nombre: "🎰 Tragaperras · doble con premio", payload: tpDoble.resultado },
+        { slug: "tragaperras-triple", nombre: "🎰 Tragaperras · triple campana", payload: tpTriple.resultado },
+        { slug: "tragaperras-jackpot", nombre: "🎰 Tragaperras · jackpot", payload: tpJackpot.resultado },
+        { slug: "tragaperras-auto-progreso", nombre: "🎰 Tragaperras · automática en marcha", payload: tpAuto.progreso },
+        { slug: "tragaperras-auto-resumen", nombre: "🎰 Tragaperras · resumen de la automática", payload: tpAuto.final },
+        { slug: "tragaperras-bote", nombre: "🎰 Tragaperras · elegir apuesta y bote", payload: tpBote },
+        { slug: "tragaperras-jackpots", nombre: "🎰 Tragaperras · jackpots", payload: tpJackpots },
+        { slug: "tragaperras-ayuda", nombre: "🎰 Tragaperras · ayuda", payload: tpAyuda },
     ];
     // Crear un reto para que ⚔️ Retos no salga vacío.
     try {

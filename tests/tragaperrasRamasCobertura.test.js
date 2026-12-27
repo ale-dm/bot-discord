@@ -33,7 +33,7 @@ const forzarCarretes = (a, b, c) => {
     randomSpy.mockReturnValueOnce(azarPara(a)).mockReturnValueOnce(azarPara(b)).mockReturnValueOnce(azarPara(c));
 };
 
-const TITULO_ANIMACION = "🎰 TRAGAPERRAS 🎰";
+const TEXTO_ANIMACION = "Girando los carretes";
 
 function interaccion({ customId = "", apuesta = null, userId = "u-tragaperras", username = "ana" } = {}) {
     return {
@@ -50,9 +50,10 @@ function interaccion({ customId = "", apuesta = null, userId = "u-tragaperras", 
 }
 
 // El último mensaje de resultado que se ha editado en el mensaje (no el de la animación).
+const esAnimacion = (p) => (tituloV2(p) || "").includes("Girando") && textoV2(p).includes(TEXTO_ANIMACION);
 const ultimoResultado = (i) => {
     const llamadas = i.editReply.mock.calls.map((c) => c[0]);
-    return llamadas.filter((p) => tituloV2(p) !== TITULO_ANIMACION).at(-1);
+    return llamadas.filter((p) => !esAnimacion(p)).at(-1);
 };
 
 beforeEach(() => {
@@ -191,7 +192,7 @@ describe("resultado en el mensaje", () => {
         forzarCarretes("🍒", "🍋", "🍊");
         const i = interaccion({ apuesta: 100 });
         i.editReply.mockImplementation(async (p) => {
-            const esResultado = tituloV2(p) !== TITULO_ANIMACION;
+            const esResultado = !esAnimacion(p);
             const filas = panel(p).filas.length;
             if (esResultado && filas > 1) throw new Error("Unknown message");
         });
@@ -205,7 +206,7 @@ describe("resultado en el mensaje", () => {
         forzarCarretes("🍒", "🍋", "🍊");
         const i = interaccion({ apuesta: 100 });
         i.editReply.mockImplementation(async (p) => {
-            if (p.embeds?.[0]?.data?.title === TITULO_ANIMACION) throw new Error("animación caída");
+            if (esAnimacion(p)) throw new Error("animación caída");
         });
         await tragaperras.run(null, i);
         expect(casinoTx.procesarPerdida).toHaveBeenCalled();
@@ -218,7 +219,7 @@ describe("entrada al juego", () => {
         const i = interaccion({ apuesta: null });
         await tragaperras.run(null, i);
         const panel = i.reply.mock.calls[0][0];
-        expect(textoV2(panel)).toContain("Jackpot actual");
+        expect(textoV2(panel)).toContain("Bote");
         expect(casinoTx.descontarApuesta).not.toHaveBeenCalled();
     });
 

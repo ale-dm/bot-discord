@@ -7,7 +7,7 @@ const METODOS_EDICION = new Set(["update", "editReply"]);
 async function enviar(interaction, metodo, payload, { log, etiqueta = "la partida" } = {}) {
     const cuerpo = METODOS_EDICION.has(metodo) ? { ...payload, attachments: [] } : payload;
     try {
-        return await interaction[metodo](cuerpo);
+        return (await interaction[metodo](cuerpo)) ?? true;
     } catch (e) {
         log?.warn(`No se pudo responder al jugador de ${etiqueta}: ${e.message}`);
         return null;
@@ -22,7 +22,7 @@ async function responderConImagen(
 ) {
     if (imagen) {
         try {
-            return await interaction[metodo](conImagen(payload, imagen, { nombre }));
+            return (await interaction[metodo](conImagen(payload, imagen, { nombre }))) ?? true;
         } catch (e) {
             log?.warn(`No se pudo enviar la imagen de ${etiqueta}: ${e.message}`);
         }

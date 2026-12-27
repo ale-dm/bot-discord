@@ -2,6 +2,39 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-27 (🎰 tragaperras con carretes dibujados, #1008)
+
+- **La tragaperras de `/casino` enseña los carretes dibujados en vez de emojis**: fondo morado con marco dorado, el
+  bote arriba y tres carretes con el símbolo central grande y a plena opacidad y los de al lado tenues, como
+  `docs/planificacion/diseno/casino/tragaperras.png`. Los ocho símbolos se dibujan (cereza, limón, naranja, uvas,
+  campana, diamante, estrella y siete) para que se distingan en móvil y sin depender de los emojis de resvg. Abajo
+  va el premio grande y con su color propio: sin premio, doble que recupera, doble con ganancia, triple y jackpot,
+  y la apuesta con el neto.
+- **Girando y luego resultado**: el giro enseña un GIF de 600×360 sin bucle (`assets/tragaperras/girando.gif`, 22
+  fotogramas: 1,76 s de giro y 0,25 s de pausa, 208 KB) preparado con `scripts/generar-tragaperras-gif.js`, que
+  reutiliza las utilidades de `scripts/gif-utils.js` sacadas del generador de la ruleta. La paleta reserva el
+  degradado morado (64 tonos, sin bandas) y todos los colores de los símbolos con sus versiones tenues (las opacidades
+  del giro y del resultado), para que el diamante siga azul y la campana o el limón no salgan anaranjados; la cabecera
+  del giro dice «TRAGAPERRAS» porque aún no enseña la cifra del bote. Mientras gira solo se ve la apuesta y el GIF,
+  sin resultado, premio, saldo ni botones; al parar se dibuja el PNG del resultado al vuelo y se enseña con el texto y
+  los botones de siempre. Se difiere la
+  interacción antes de leer la imagen o esperar, la apuesta se registra en `activeGames` (se devuelve si el bot se
+  reinicia a mitad), pulsar dos veces no cobra dos apuestas ni lanza dos giros y otra persona no puede usar los
+  botones. Si falta el GIF, falla el dibujo o la subida, o Discord no responde, se responde igual con texto (con
+  `attachments: []` al editar también sin imagen) y se cobra y paga una sola vez.
+- **Tirada automática con una imagen por edición de siempre**: las mismas ediciones (una cada tres tiradas y la
+  final), la de progreso con el GIF de giro y la final con un PNG dibujado del resumen; ⏹️ Parar sigue cortando al
+  momento sin pasar por cola. El selector de importes de la tragaperras (bote) pasa a morado y dice «Bote», el panel
+  de 🏆 Jackpots enseña el bote actual y la ayuda lleva una imagen dibujada con los ocho símbolos, sus multiplicadores
+  y el pie a 22 px en dos líneas.
+- **Muestras**: `scripts/muestra-casino.js` añade el giro, sin premio, doble que recupera, doble, triple, jackpot,
+  automática en marcha y su resumen, bote, jackpots y ayuda, con sus HTML y PNG/GIF.
+- **Tests y documentación**: `tests/tragaperrasDibujo.test.js` (símbolos y premios, GIF y paleta, resultado legible,
+  fallos de imagen/subida/Discord, doble pulsación, otra persona, reinicio, respuesta diferida y automática con sus
+  imágenes y parada) y ajustes en `tragaperrasRamasCobertura`; `docs/FUNCIONALIDADES.md` y
+  `docs/planificacion/TAREAS.md` (T-122). Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2`
+  en verde (376 suites, 4684 tests).
+
 ## 2026-12-27 (🎡 ruleta con la rueda dibujada, #1007)
 
 - **La ruleta de `/casino` enseña la rueda dibujada girando y se para en el número que ha salido**: un GIF por
