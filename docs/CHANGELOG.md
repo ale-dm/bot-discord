@@ -2,6 +2,27 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-27 (🔁 repetir la última lectura de /voz, #663)
+
+- **🔁 Repetir en `/voz`**: botón público que vuelve a encolar la última lectura hecha desde `/voz` en ese servidor con el
+  mismo texto, voz y velocidad (también tono y volumen). La última lectura se guarda solo en memoria con caducidad de
+  10 minutos (`src/systems/vozUltima.js`); un reinicio la olvida. Solo la registran las lecturas de origen `tts`, no el
+  🗣️ Decir de `/sonidos`.
+- **Quién y cómo**: la puede pulsar cualquiera que esté en el canal de voz del bot (o, si no está conectado, en el canal
+  donde sonaría una lectura nueva, con las reglas de siempre). La lectura queda a nombre de quien pulsa para saltarla en
+  📋 Cola. No se encola otra igual si la misma ya está esperando o sonando (misma frase, voz y ajustes). Sin nada que
+  repetir o caducado, fuera del canal del bot, en silencio, con guardia en otro canal o durante una conversación en
+  directo, avisa en privado.
+- **Permiso y uso**: usa el permiso de comando `voz`, se atiende desde `src/paneles/voz/repetir.js` y apunta cada
+  pulsación en el uso de comandos. El panel coloca 🔁 Repetir junto a ✍️ Decir, 📋 Cola y 🎵 Sonidos (4 botones en la
+  fila, con sitio para las siguientes acciones).
+- **📚 Documentación y pruebas manuales**: `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md`, `/ayuda`,
+  `docs/planificacion/TAREAS.md` (T-101) y el mapa de la skill `voz-sonidos`. Tests: `tests/vozRepetir.test.js` (panel y
+  permiso, repetir con voz y velocidad, cola, uso, caducidad, doble pulsación, voz distinta, fuera del canal, guardia,
+  silencio, conversación y reinicio), `tests/ttsCola.test.js` (solo las lecturas de `/voz` guardan la última),
+  `tests/vozPanel.test.js` y `tests/vozGuardia.test.js`. Sin migración.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde: 354 suites y 4410 tests.
+
 ## 2026-12-27 (⚙️ Mi voz: voz favorita por persona en /voz, #698)
 
 - **⚙️ Mi voz en el panel `/voz`**: nuevo botón que abre en privado un formulario para guardar tu voz favorita de Edge

@@ -96,6 +96,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-98](#t-98-probar-en-discord-escuchar-y-conversación-desde-el-panel-voz-971) | Probar en Discord escuchar y conversación desde el panel `/voz` (#971) | 🟡 Media |
 | [T-99](#t-99-probar-en-discord-la-velocidad-en-cada-lectura-de-voz-699) | Probar en Discord la velocidad en cada lectura de `/voz` (#699) | 🟡 Media |
 | [T-100](#t-100-probar-en-discord-mi-voz-favorita-698) | Probar en Discord ⚙️ Mi voz y la voz favorita (#698) | 🟡 Media |
+| [T-101](#t-101-probar-en-discord-repetir-una-lectura-de-voz-663) | Probar en Discord 🔁 Repetir una lectura de `/voz` (#663) | 🟡 Media |
 
 ---
 
@@ -1618,3 +1619,10 @@ actualizar el `.env` de Portainer.
 - [ ] Con Jorge guardado, **✍️ Decir** abre el formulario con Jorge marcado y dice que «La de siempre» es tu voz guardada; sin tocar la voz suena con Jorge. Elegir Elvira en ese formulario suena con Elvira y no cambia la guardada.
 - [ ] **⚙️ Mi voz** → «La del servidor (quitar mi voz)» quita la guardada y la siguiente lectura de ✍️ Decir suena con la voz global del servidor; volver a quitar sin tener ninguna avisa de que no tenías voz guardada. Otra persona abre ⚙️ Mi voz y ve la suya, no la tuya; guardar o quitar la suya no cambia la tuya.
 - [ ] Con `voz` deshabilitado o restringido en `/paneladmin`, ⚙️ Mi voz y su formulario lo respetan; cada acción suma en el uso de `/voz`. El 🗣️ Decir de `/sonidos` sigue con la voz global del servidor.
+
+## T-101 Probar en Discord 🔁 Repetir una lectura de `/voz` (#663)
+
+- [ ] En un canal de voz, `/voz` → **✍️ Decir** una frase con una voz y velocidad concretas; al terminar de sonar, pulsar **🔁 Repetir** en el panel público: vuelve a sonar la misma frase con la misma voz y velocidad y la respuesta llega en privado. En **📋 Cola** la lectura figura a nombre de quien pulsó y esa persona puede saltarla; otra persona sin admin no puede.
+- [ ] Pulsar **🔁 Repetir** dos veces seguidas mientras está sonando o en la cola no la encola dos veces (el segundo aviso en privado dice que ya está). Otra persona en el mismo canal del bot puede repetirla, pero sin estar en el canal del bot o sin estar en ningún canal avisa en privado sin encolar.
+- [ ] Sin ninguna lectura de `/voz` (por ejemplo, tras reiniciar el contenedor) o pasados 10 minutos, avisa en privado sin encolar. Con los sonidos apagados o en horario de silencio, con el bot de guardia en otro canal o con una 💬 Conversación en directo, avisa en privado como una lectura nueva sin cortar nada.
+- [ ] Con `voz` deshabilitado o restringido en `/paneladmin`, el botón lo respeta y cada pulsación suma en el uso de `/voz`.

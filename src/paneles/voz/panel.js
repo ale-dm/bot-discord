@@ -42,7 +42,12 @@ function pantallaPanel(guildId, deps = {}) {
                     boton(`${IDS.mas}120`, "+2 h"),
                     boton(IDS.salir, "🔌 Salir", ButtonStyle.Danger),
                 ),
-                fila(boton(IDS.decir, "✍️ Decir", ButtonStyle.Primary), boton(IDS.cola, "📋 Cola"), boton(IDS.sonidos, "🎵 Sonidos")),
+                fila(
+                    boton(IDS.decir, "✍️ Decir", ButtonStyle.Primary),
+                    boton(IDS.repetir, "🔁 Repetir"),
+                    boton(IDS.cola, "📋 Cola"),
+                    boton(IDS.sonidos, "🎵 Sonidos"),
+                ),
                 fila(
                     boton(IDS.escuchar, "👂 Escuchar", ButtonStyle.Primary),
                     boton(IDS.escucharOtro, "👂 Escuchar a…"),

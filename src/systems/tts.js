@@ -14,6 +14,7 @@ const guildSettings = require("./guildSettings");
 const reproduccion = require("./sonidos/reproduccion");
 const { motivoNoSePuede } = require("./sonidos/reglas");
 const { silencioAhora, avisoSilencio } = require("./sonidos/silencio");
+const vozUltima = require("./vozUltima");
 
 const log = createLogger("TTS");
 const MAX_TEXTO = 500;
@@ -289,6 +290,7 @@ function encolar(guildId, datos, deps = {}) {
         colas.set(id, estado);
     }
     estado.pendientes.push(lectura);
+    if (lectura.origen === "tts") vozUltima.guardar(id, lectura);
     const posicion = estado.pendientes.length;
     const arranca = !estado.procesando;
     if (arranca) iniciar(id, estado);
@@ -370,6 +372,7 @@ function _reiniciar() {
     }
     colas.clear();
     siguienteId = 0;
+    vozUltima._reiniciar();
 }
 
 module.exports = {
