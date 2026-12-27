@@ -5,6 +5,8 @@ const achievements = require("../src/systems/achievementsSystem");
 const economia = require("../src/paneles/economia");
 const perfil = require("../src/commands/progresion/perfil");
 const juegos = require("../src/commands/juegos/juegos");
+const { FLAG_V2 } = require("../src/paneles/v2");
+const { titulo, campo: campoV2 } = require("./helpers/v2");
 
 const G = "guild-parte1";
 const guild = { id: G, members: { cache: new Map() } };
@@ -114,9 +116,10 @@ test("las estadísticas de apuestas no cuentan las pendientes como perdidas (E-0
     // Desde la parte 4, en /juegos → 📊 Stats (junto con las del casino).
     const i = { user: { id: "apostador", username: "apostador" }, options: { getString: () => "stats" }, reply: jest.fn(async () => {}) };
     await juegos.run(null, i);
-    const embed = i.reply.mock.calls[0][0].embeds[0];
-    expect(embed.data.title).toBe("📊 Estadísticas de apostador");
-    const partidos = campo(embed, "Apuestas a partidos");
+    const payload = i.reply.mock.calls[0][0];
+    expect(payload.flags).toBe(FLAG_V2);
+    expect(titulo(payload)).toBe("📊 Estadísticas de apostador");
+    const partidos = campoV2(payload, "⚽ Apuestas a partidos");
     expect(partidos).toMatch(/\*\*100\*\* apostado en las resueltas → \*\*200\*\* cobrado \(\+100\)/);
     expect(partidos).toMatch(/\*\*500\*\* en juego/);
 });

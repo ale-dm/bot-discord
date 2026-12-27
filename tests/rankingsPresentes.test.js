@@ -15,6 +15,7 @@ const comparar = require("../src/paneles/perfil/comparar");
 const repoCasino = require("../src/repositorios/casino");
 const casinoPanel = require("../src/paneles/casino");
 const mercado = require("../src/systems/cripto/mercado");
+const { texto: textoV2 } = require("./helpers/v2");
 
 const miembro = (id) => ({ id, user: { id, username: id, globalName: id, bot: false, displayAvatarURL: () => null } });
 function guildCon(id, ids, extra = {}) {
@@ -272,7 +273,7 @@ describe("rankings de /perfil y ficha (#991)", () => {
         expect(repoCasino.ranking(10, pres).some((r) => r.nombre === "Ido Casino")).toBe(false);
         expect(repoCasino.puestoRanking("c12", pres)).toMatchObject({ puesto: 12, gananciaTotal: 39 * 5 });
         expect(repoCasino.puestoRanking("ido-casino", pres)).toBeNull();
-        expect(casinoPanel.buildRanking("c12", pres).embeds[0].data.description).not.toContain("Ido Casino");
+        expect(textoV2(casinoPanel.buildRanking("c12", pres))).not.toContain("Ido Casino");
 
         // Logros: todos con el mismo logro; el que se fue rompería el orden si contara.
         const logroId = achievements.CATALOG[0].id;

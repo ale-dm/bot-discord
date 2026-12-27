@@ -6,6 +6,7 @@ const ruleta = require("../src/systems/casino/ruleta");
 const tragaperras = require("../src/systems/casino/tragaperras");
 const { procesarGanancia } = require("../src/systems/casinoTransactions");
 const casino = require("../src/paneles/casino");
+const { texto: textoV2, ids: idsV2 } = require("./helpers/v2");
 
 let n = 0;
 function jugador() {
@@ -13,7 +14,7 @@ function jugador() {
     dinero.pagar(id, 100000);
     return id;
 }
-const descripcion = (pantalla) => pantalla.embeds[0].toJSON().description;
+const descripcion = (pantalla) => textoV2(pantalla);
 
 beforeEach(() => db.prepare("DELETE FROM casino").run());
 
@@ -59,7 +60,7 @@ describe("historial de jackpots (#456)", () => {
 
     test("sin jackpots, la pantalla lo dice y no enseña ningún bote", () => {
         expect(tragaperras.ultimosJackpots()).toEqual([]);
-        expect(descripcion(casino.buildJackpots())).toBe("Todavía nadie ha ganado el jackpot.");
+        expect(descripcion(casino.buildJackpots())).toContain("Todavía nadie ha ganado el jackpot.");
     });
 
     test("lista los últimos 10 con ganador, fecha y cantidad; las victorias normales no cuentan", () => {
@@ -73,13 +74,15 @@ describe("historial de jackpots (#456)", () => {
         expect(lista[0]).toMatchObject({ userId: a, cantidad: 21000 });
         expect(lista[9].cantidad).toBe(12000);
 
-        const lineas = descripcion(casino.buildJackpots()).split("\n");
+        const lineas = descripcion(casino.buildJackpots())
+            .split("\n")
+            .filter((l) => l.startsWith("<t:"));
         expect(lineas).toHaveLength(10);
         expect(lineas[0]).toMatch(new RegExp(`^<t:\\d+:d> · <@${a}> · \\*\\*21\\.000\\*\\* 🪙$`));
     });
 
     test("el selector de apuesta de la tragaperras tiene el botón 🏆 Jackpots; el de otros juegos no", () => {
-        const ids = (p) => p.components.flatMap((f) => f.toJSON().components.map((c) => c.custom_id));
+        const ids = (p) => idsV2(p);
         expect(ids(casino.buildPickApuesta(jugador(), "tragaperras"))).toContain("casino_jackpots");
         expect(ids(casino.buildPickApuesta(jugador(), "blackjack"))).not.toContain("casino_jackpots");
     });

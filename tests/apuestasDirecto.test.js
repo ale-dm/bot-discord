@@ -7,6 +7,7 @@ const dinero = require("../src/systems/dinero");
 const directo = require("../src/systems/apuestas/directo");
 const apuestas = require("../src/juegos/apuestas/apuestas");
 const oddsApi = require("../src/services/oddsApi");
+const { titulo: tituloV2 } = require("./helpers/v2");
 
 const G = "g-directo";
 const hace = (min) => new Date(Date.now() - min * 60000).toISOString();
@@ -71,7 +72,7 @@ test("apostar a un partido en juego: se rechaza sin la variable y se acepta con 
             fields: { getStringSelectValues: () => null, getTextInputValue: () => "50" },
             reply,
         });
-        return reply.mock.calls[0][0].embeds[0].data.title;
+        return tituloV2(reply.mock.calls[0][0]);
     };
     expect(await enviar()).toMatch(/Apuestas cerradas/);
     process.env.ODDS_DIRECTO = "1";

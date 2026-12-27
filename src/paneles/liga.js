@@ -3,6 +3,7 @@ const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelect
 const liga = require("../systems/apuestas/liga");
 const { DEPORTES } = require("../services/oddsApi");
 const { fmtNumero } = require("../core/formato");
+const { aV2 } = require("./v2");
 
 const TOP = 10;
 const GENERAL = "general";
@@ -78,7 +79,7 @@ function pantallaLiga(guildId, viewerId, ahora = Date.now(), deporte = null, pre
     const volver = new ActionRowBuilder().addComponents(
         new ButtonBuilder().setCustomId("apuestas_pagina_laliga_1").setLabel("⚽ Volver a apuestas").setStyle(ButtonStyle.Secondary),
     );
-    return { content: "", embeds: [embed], components: [filaCompeticion(competicion), volver], files: [], attachments: [] };
+    return aV2({ content: "", embeds: [embed], components: [filaCompeticion(competicion), volver], files: [], attachments: [] });
 }
 
 module.exports = { pantallaLiga };

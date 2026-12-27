@@ -16,6 +16,7 @@ const mercados = require("../../systems/apuestas/mercados");
 const formulario = require("../../systems/apuestas/formularioApuesta");
 const { filaTrasApostar } = require("../../paneles/misJugadas");
 const { filasImporte } = require("../../paneles/importes");
+const { interaccionV2 } = require("../../paneles/v2");
 
 const { MIN_BET_AMOUNT, MAX_BET_AMOUNT } = formulario;
 
@@ -171,6 +172,7 @@ function embedApuestaRegistrada({ userId, match, eleccion, linea, cantidad, cuot
 
 // La confirmación de una apuesta cobrada.
 async function confirmarApuesta(interaction, apuesta) {
+    interaction = interaccionV2(interaction);
     await interaction.reply({
         embeds: [embedApuestaRegistrada(apuesta)],
         components: [filaTrasApostar(apuesta.userId, { deporte: apuesta.match.deporte || "laliga" })],

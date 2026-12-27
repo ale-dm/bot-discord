@@ -14,6 +14,7 @@ const {
 const exchange = require("../systems/apuestas/exchange");
 const { paginaDeLista } = require("./menuPaginado");
 const { fmtNumero } = require("../core/formato");
+const { aV2 } = require("./v2");
 
 const COLOR = 0x16a085;
 const MAX_NIVELES = 5;
@@ -51,7 +52,7 @@ function vistaLibro(p, aviso = "") {
         new ButtonBuilder().setCustomId("exchange_mias").setLabel("📋 Mis órdenes").setStyle(ButtonStyle.Secondary),
         new ButtonBuilder().setCustomId(`exchange_ver_${p.match_id}`).setLabel("🔄 Actualizar").setStyle(ButtonStyle.Secondary),
     );
-    return { content: "", embeds: [embed], components: [fila] };
+    return aV2({ content: "", embeds: [embed], components: [fila] });
 }
 
 const campoTexto = (id, etiqueta, ejemplo) =>
@@ -99,13 +100,13 @@ function confirmarPublicar(p, eleccion, cuota, cantidad) {
                 `❌ Si no gana: pierdes lo cruzado. Lo que nadie cruce se devuelve al empezar el partido o al cancelarla.`,
         )
         .setColor(COLOR);
-    return {
+    return aV2({
         content: "",
         embeds: [embed],
         components: [
             filaConfirmar(`exchange_okpub_${p.match_id}_${eleccion}_${Math.round(cuota * 100)}_${cantidad}`, "➕ Publicar", p.match_id),
         ],
-    };
+    });
 }
 
 /** ¿Seguro? Ir en contra: qué se cruzaría, el riesgo y lo que se cobra si no gana (menos la comisión). */
@@ -120,13 +121,13 @@ function confirmarCasar(p, eleccion, cuotaMax, cantidad, plan) {
                 `✅ Si no gana: cobras **${fmtNumero(plan.riesgo + plan.cubierto - com)}** 🪙 (comisión de ${fmtNumero(com)}).\n❌ Si gana: pierdes el riesgo.`,
         )
         .setColor(COLOR);
-    return {
+    return aV2({
         content: "",
         embeds: [embed],
         components: [
             filaConfirmar(`exchange_okcas_${p.match_id}_${eleccion}_${Math.round(cuotaMax * 100)}_${cantidad}`, "🤝 Cruzar", p.match_id),
         ],
-    };
+    });
 }
 
 /** «Mis órdenes»: las publicadas (con lo cruzado) y las cruzadas en contra, y el menú para cancelar lo no cruzado. */
@@ -170,7 +171,7 @@ function vistaMias(userId, aviso = "") {
             ),
         );
     }
-    return { content: "", embeds: [embed], components: filas, allowedMentions: { parse: [] } };
+    return aV2({ content: "", embeds: [embed], components: filas, allowedMentions: { parse: [] } });
 }
 
 module.exports = { vistaLibro, formulario, confirmarPublicar, confirmarCasar, vistaMias };

@@ -7,6 +7,7 @@ const fs = require("fs");
 const path = require("path");
 const db = require("../src/core/db");
 const juegos = require("../src/commands/juegos/juegos");
+const { titulo, filas, selects, ids: idsV2 } = require("./helpers/v2");
 
 const futuro = new Date(Date.now() + 48 * 3600 * 1000).toISOString();
 db.prepare(
@@ -24,7 +25,10 @@ const interaccion = (extra = {}) => ({
     update: jest.fn(async () => {}),
     ...extra,
 });
-const pestanas = (payload) => payload.components.at(-1).components.map((b) => [b.data.custom_id, b.data.style]);
+const pestanas = (payload) =>
+    filas(payload)
+        .at(-1)
+        .components.map((b) => [b.custom_id, b.style]);
 const PESTANAS = ["juegos_casino", "juegos_apuestas_laliga", "juegos_retos", "juegos_jugadas", "juegos_stats"];
 
 test.each([
@@ -32,11 +36,11 @@ test.each([
     ["retos", "⚔️ Retos", 2],
     ["jugadas", "⏳ Lo que tienes en juego", 3],
     ["stats", "📊 Estadísticas de u4", 4],
-])("/casino seccion:%s abre su pestaña, con la fila de pestañas y la actual resaltada", async (seccion, titulo, actual) => {
+])("/casino seccion:%s abre su pestaña, con la fila de pestañas y la actual resaltada", async (seccion, tituloEsperado, actual) => {
     const i = interaccion({ options: { getString: () => seccion } });
     await juegos.run(null, i);
     const payload = i.reply.mock.calls[0][0];
-    expect(payload.embeds[0].data.title).toBe(titulo);
+    expect(titulo(payload)).toBe(tituloEsperado);
     const fila = pestanas(payload);
     expect(fila.map(([id]) => id)).toEqual(PESTANAS);
     expect(fila.map(([, style]) => style)).toEqual(PESTANAS.map((_, n) => (n === actual ? 1 : 2))); // 1 = Primary
@@ -46,9 +50,11 @@ test("la pestaña Apuestas lista los partidos, deja cambiar de competición y ti
     const i = interaccion({ customId: "juegos_apuestas_premier" });
     await juegos.handleButton(null, i);
     const payload = i.update.mock.calls[0][0];
-    expect(JSON.stringify(payload.components[0].toJSON())).toMatch(/Arsenal/);
+    expect(selects(payload)[0].options.some((o) => o.label.includes("Arsenal"))).toBe(true);
     // Las competiciones van en filas de 5 botones (con 7 competiciones, dos filas), entre el buscador y las pestañas.
-    const competiciones = payload.components.slice(1, -1).flatMap((fila) => fila.components.map((b) => b.data.custom_id));
+    const competiciones = filas(payload)
+        .slice(1, -1)
+        .flatMap((fila) => fila.components.map((b) => b.custom_id));
     expect(competiciones).toEqual([
         "apuestas_pagina_laliga_1",
         "apuestas_pagina_premier_1",
@@ -68,7 +74,7 @@ test("un botón de un mensaje enviado antes del cambio (juegos_*) sigue funciona
     const i = interaccion({ customId: "juegos_casino" });
     await juegos.handleButton(null, i);
     expect(i.update).toHaveBeenCalled();
-    expect(i.update.mock.calls[0][0].embeds[0].data.title).toBe("🎰 Casino — Tu resumen");
+    expect(titulo(i.update.mock.calls[0][0])).toBe("🎰 Casino — Tu resumen");
 });
 
 test("los botones de /casino solo los usa quien lo abrió", async () => {
@@ -101,7 +107,7 @@ describe("ningún panel de /casino repite un customId", () => {
     const { buildMisJugadas } = require("../src/paneles/misJugadas");
     const { buildStatsJuegos } = require("../src/paneles/juegos");
     const quiniela = require("../src/juegos/apuestas/quiniela");
-    const idsDe = (payload) => payload.components.flatMap((r) => (r.toJSON ? r.toJSON() : r).components.map((c) => c.custom_id));
+    const idsDe = (payload) => idsV2(payload);
     const sinRepetidos = (payload) => {
         const ids = idsDe(payload);
         expect(ids.filter((id, n) => ids.indexOf(id) !== n)).toEqual([]);

@@ -112,6 +112,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-115](#t-115-probar-en-discord--últimos-conseguidos-en--logros-993) | Probar en Discord 🕒 Últimos conseguidos en 🏅 Logros (#993) | 🟡 Media |
 | [T-116](#t-116-probar-en-discord-rankings-sin-quien-ya-no-está-en-el-servidor-991) | Probar en Discord rankings sin quien ya no está en el servidor (#991) | 🟡 Media |
 | [T-117](#t-117-probar-en-discord-juegos-pasa-a-casino-1015) | Probar en Discord `/juegos` pasa a `/casino` (#1015) | 🟡 Media |
+| [T-118](#t-118-probar-en-discord-casino-en-components-v2-1005) | Probar en Discord `/casino` en Components V2 (#1005) | 🟡 Media |
 
 ---
 
@@ -1760,3 +1761,12 @@ actualizar el `.env` de Portainer.
 - [ ] Antes de desplegar, dejar una regla de canal o rol (o el comando apagado) sobre `juegos` en `/paneladmin` → ⚙️ Config Global → 🔐 Comandos y otro servidor con reglas en `juegos` y en `casino`. Tras la migración 119, la regla sale en `/casino`, `/casino` y sus botones la respetan (fuera del canal o sin el rol avisan en privado) y en el servidor con las dos reglas no se abre nada que antes no se pudiera.
 - [ ] Un mensaje antiguo de `/juegos` (botones `juegos_*`) sigue cambiando de pestaña al pulsarlo, y un botón `casino_*` de una partida o panel antiguo sigue funcionando. Un botón antiguo del `/ayuda` (`ayuda_abrir_juegos_*`) también abre `/casino`.
 - [ ] `/ayuda` y sus botones de abrir hablan de `/casino`; los pies de DM y avisos de apuestas, quiniela, favoritos, retos y el panel admin (🎉 Eventos) dicen `/casino`. 📊 Estadísticas del servidor suma los usos anteriores de `juegos` en `casino`.
+
+## T-118 Probar en Discord `/casino` en Components V2 (#1005)
+
+- [ ] `/casino` abre en el canal un mensaje V2 (contenedor) con el mismo texto y botones que antes; se navega por 🎰 Casino (resumen, stats, historial, ranking, autoexclusión), ⚽ Apuestas (listado, partido, formularios y confirmación, quiniela, liga, combinada, exchange), ⚔️ Retos (pasos para lanzar un reto y bloqueos), 📋 Mis jugadas (en juego, resueltas, cancelar, cash-out, repetir) y 📊 Stats sin que ninguna pantalla se quede vacía ni falle al editar.
+- [ ] Una partida completa de cada juego (tragaperras con animación y serie automática, blackjack con seguro/separar, ruleta con animación, adivinar, PPT y su mejor de 3, rasca y doble o nada) acaba y se repite en V2; si falla un cobro o el resultado de una mano, el error se ve dentro del panel y no lo sustituye por un texto suelto.
+- [ ] Con historial, ranking y listas de apuestas muy llenos el mensaje sigue cabiendo en los límites de Discord (sin error de componentes ni de caracteres); los menús y botones siguen funcionando en páginas y opciones.
+- [ ] Un botón, select o modal de un mensaje antiguo en embed (de `/casino`, de una partida en curso, de Mis jugadas o de la quiniela) sigue funcionando y, al pulsarlo, el mensaje pasa a V2 sin romperse. Pulsar dos veces seguidas no repite cobros ni animaciones, y pulsar el panel de otra persona no lo toca.
+- [ ] La pestaña 🎲 Juegos de `/perfil` abre `/casino` en un mensaje nuevo privado (también desde un perfil privado y desde un botón antiguo); el perfil sigue en su embed. `/casino` sin pasar por `/perfil` sigue siendo público en el canal.
+- [ ] El ranking 🎰 Casino de `/perfil` sigue saliendo en embed, con el mismo aspecto, y no enseña a quien ya no está en el servidor; si vuelve, reaparece. Los avisos privados del casino (sin saldo, en curso, autoexclusión) siguen saliendo solo para quien juega.

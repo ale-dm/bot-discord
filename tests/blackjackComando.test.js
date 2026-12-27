@@ -3,6 +3,7 @@ const db = require("../src/core/db");
 const guildSettings = require("../src/systems/guildSettings");
 const bj = require("../src/systems/blackjack");
 const blackjack = require("../src/juegos/casino/blackjack");
+const { titulo: tituloV2 } = require("./helpers/v2");
 
 const GUILD = "guild-bj";
 guildSettings.setSetting(GUILD, "casino.global_cooldown_sec", 0);
@@ -39,7 +40,7 @@ function interaccion(userId, extra = {}) {
     return i;
 }
 const boton = (userId, customId) => blackjack.handleButton(null, interaccion(userId, { customId }));
-const titulo = (i) => i.respuestas.at(-1).embeds?.[0]?.data.title;
+const titulo = (i) => tituloV2(i.respuestas.at(-1));
 
 test("doblar y ganar: cobra la segunda apuesta y paga el doble de las dos", async () => {
     const u = jugador();

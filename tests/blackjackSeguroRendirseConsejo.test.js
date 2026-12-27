@@ -8,6 +8,7 @@ const cas = require("../src/systems/casinoTransactions");
 const estrategia = require("../src/systems/blackjackEstrategia");
 jest.spyOn(cas, "procesarGanancia");
 const blackjack = require("../src/juegos/casino/blackjack");
+const { titulo: tituloV2, texto: textoV2, campo: campoV2, botones: botonesV2 } = require("./helpers/v2");
 
 const EFIMERO = 64;
 const realNuevaPartida = bj.nuevaPartida;
@@ -39,9 +40,9 @@ function interaccion(userId, extra = {}) {
     };
 }
 const ultima = (i) => i.respuestas.at(-1);
-const titulo = (i) => ultima(i).embeds?.[0]?.data.title;
-const descripcion = (i) => ultima(i).embeds?.[0]?.data.description;
-const botones = (i) => ultima(i).components.flatMap((f) => f.components.map((b) => b.data));
+const titulo = (i) => tituloV2(ultima(i));
+const descripcion = (i) => textoV2(ultima(i));
+const botones = (i) => botonesV2(ultima(i));
 async function empezar(userId, apuesta = 100) {
     const i = interaccion(userId, { options: { getInteger: () => apuesta } });
     await blackjack.run(null, i);
@@ -105,9 +106,7 @@ describe("seguro (#333)", () => {
         await empezar(u);
         const i = await pulsar(u, "bj_insure");
         expect(titulo(i)).toBe("🃏 El crupier tiene Blackjack");
-        expect(ultima(i).embeds[0].data.fields).toEqual([
-            { name: "🛡️ Seguro", value: "El crupier tiene blackjack: el seguro paga 2 a 1 (+100)." },
-        ]);
+        expect(campoV2(ultima(i), "🛡️ Seguro")).toBe("El crupier tiene blackjack: el seguro paga 2 a 1 (+100).");
         expect(saldo(u)).toBe(1000); // -100 de la mano, -50 + 150 del seguro
         expect(filasBJ(u)).toEqual([expect.objectContaining({ apuesta: 100, resultado: -100 })]); // el seguro no es una partida más
         expect(movimientos(u).map((m) => m.descripcion)).toEqual(expect.arrayContaining(["Blackjack: seguro cobrado (2 a 1)"]));
@@ -139,7 +138,7 @@ describe("seguro (#333)", () => {
         await empezar(a);
         const natural = await pulsar(a, "bj_noinsure");
         expect(titulo(natural)).toBe("🃏 El crupier tiene Blackjack");
-        expect(ultima(natural).embeds[0].data.fields).toBeUndefined();
+        expect(campoV2(ultima(natural), "🛡️ Seguro")).toBeUndefined();
         expect(saldo(a)).toBe(900);
 
         const b = jugador();
@@ -219,7 +218,7 @@ describe("rendirse (#337)", () => {
         conBaraja([8, 8, 10, 7, 3, 4]);
         await empezar(u);
         const sep = await pulsar(u, "bj_split");
-        expect(ultima(sep).components[0].components.map((b) => b.data.custom_id)).not.toContain("bj_surrender");
+        expect(botonesV2(ultima(sep)).map((b) => b.custom_id)).not.toContain("bj_surrender");
         expect(bj.rendirse({ puedeRendirse: false, userHand: [c(1), c(2)], apuesta: 100 })).toBeNull();
         expect(bj.rendirse({ puedeRendirse: true, split: true, userHand: [c(1), c(2)], apuesta: 100 })).toBeNull();
     });

@@ -11,6 +11,7 @@ const paneles = require("../src/paneles/retos");
 const botones = require("../src/juegos/retos/retos");
 const juegos = require("../src/commands/juegos/juegos");
 const { buildStatsJuegos } = require("../src/paneles/juegos");
+const { texto: textoV2, campo: campoV2, selects: selectsV2, ids: idsV2 } = require("./helpers/v2");
 
 // Números "aleatorios" en el orden dado (y vuelta a empezar).
 const secuencia = (...vals) => {
@@ -307,7 +308,7 @@ describe("pestaña ⚔️ Retos y botones", () => {
         followUp: jest.fn(async () => ({ id: "mensaje-reto", channelId: "canal-retos" })),
         ...extra,
     });
-    const idsDe = (payload) => payload.components.flatMap((r) => (r.toJSON ? r.toJSON() : r).components.map((c) => c.custom_id));
+    const idsDe = (payload) => idsV2(payload);
 
     test("lanzar un duelo desde el panel: juego → rival → cantidad → mensaje público que menciona al rival", async () => {
         const tab = interaccion("juegos_retos");
@@ -341,7 +342,7 @@ describe("pestaña ⚔️ Retos y botones", () => {
             fields: { getStringSelectValues: () => null, getTextInputValue: () => "250" },
         });
         await botones.handleModal(null, modal);
-        expect(modal.update.mock.calls[0][0].embeds[0].data.description).toMatch(/Reto publicado/);
+        expect(textoV2(modal.update.mock.calls[0][0])).toMatch(/Reto publicado/);
         const publico = modal.followUp.mock.calls[0][0];
         expect(publico.content).toMatch(/<@ui-b>, <@ui-a> te ha retado/);
         expect(publico.allowedMentions).toEqual({ users: ["ui-b"] });
@@ -368,7 +369,7 @@ describe("pestaña ⚔️ Retos y botones", () => {
         expect(juega.followUp.mock.calls[0][0]).toMatchObject({ content: expect.stringMatching(/Has elegido 📄/), flags: 64 });
 
         // Y el reto sale en la pestaña de los dos.
-        expect(JSON.stringify(paneles.buildRetos("ui-b").embeds[0].data.fields)).toMatch(/Piedra, papel o tijera/);
+        expect(textoV2(paneles.buildRetos("ui-b"))).toMatch(/Piedra, papel o tijera/);
     });
 
     test("lanzar un reto a un partido desde el panel: partido → resultado → rival → cantidad", async () => {
@@ -376,7 +377,7 @@ describe("pestaña ⚔️ Retos y botones", () => {
         dinero.pagar("ui-a", 1000); // el duelo del test anterior le dejó 750
         const nuevo = interaccion("retos_nuevo_partido", { user: { id: "ui-a" } });
         await botones.handleButton(null, nuevo);
-        const opciones = nuevo.update.mock.calls[0][0].components[0].toJSON().components[0].options;
+        const opciones = selectsV2(nuevo.update.mock.calls[0][0])[0].options;
         expect(opciones.map((o) => o.value)).toContain("a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4");
 
         const elige = interaccion("retos_partido_select", { values: ["a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4"] });
@@ -389,9 +390,7 @@ describe("pestaña ⚔️ Retos y botones", () => {
 
         const lado = interaccion("retos_lado_away_a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4");
         await botones.handleButton(null, lado);
-        expect(lado.update.mock.calls[0][0].embeds[0].data.description).toMatch(
-            /Vas con \*\*gana Barcelona\*\*.*\n.*empate o gana Real Madrid/,
-        );
+        expect(textoV2(lado.update.mock.calls[0][0])).toMatch(/Vas con \*\*gana Barcelona\*\*.*\n.*empate o gana Real Madrid/);
 
         const rival = interaccion("retos_rival_p_away_a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4", {
             values: ["123456789012345678"],
@@ -459,8 +458,8 @@ describe("pestaña ⚔️ Retos y botones", () => {
     });
 
     test("📊 Stats cuenta los retos en el total", () => {
-        const fields = buildStatsJuegos("d-a", "d-a").embeds[0].data.fields;
-        expect(fields.find((f) => f.name === "⚔️ Retos").value).toMatch(/\*\*1\*\* ganados .* → \*\*\+300\*\*/);
-        expect(fields.find((f) => f.name === "📊 Total").value).toMatch(/Retos \*\*\+300\*\*/);
+        const stats = buildStatsJuegos("d-a", "d-a");
+        expect(campoV2(stats, "⚔️ Retos")).toMatch(/\*\*1\*\* ganados .* → \*\*\+300\*\*/);
+        expect(campoV2(stats, "📊 Total")).toMatch(/Retos \*\*\+300\*\*/);
     });
 });

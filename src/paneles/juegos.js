@@ -4,11 +4,11 @@ const casino = require("./casino");
 const { camposStatsApuestas } = require("./misJugadas");
 const { filaPestanas } = require("./pestanasJuegos");
 const retos = require("../systems/retos");
+const { aV2 } = require("./v2");
 
 function buildStatsJuegos(userId, username) {
     // Las del casino (resumen y por juego), y debajo las de apuestas y retos.
-    const { embeds } = casino.buildStats(userId, username);
-    const embed = embeds[0];
+    const embed = casino.embedStatsCasino(userId, username);
     const netoCasino = casino.getUserStats(userId).ganancia;
     const { campos, beneficio } = camposStatsApuestas(userId);
     const r = retos.estadisticas(userId);
@@ -32,7 +32,7 @@ function buildStatsJuegos(userId, username) {
             },
         )
         .setColor(total >= 0 ? 0x27ae60 : 0xe74c3c);
-    return { embeds: [embed], components: [filaPestanas(userId, "stats")] };
+    return aV2({ embeds: [embed], components: [filaPestanas(userId, "stats")] });
 }
 
 const fmt = (n) => `${n >= 0 ? "+" : ""}${n.toLocaleString("es")}`;

@@ -1,5 +1,6 @@
 // 🔁 Exchange (#533): los botones, formularios y menús. Se entra desde la ficha de un partido (🔁 Exchange). Todo es privado:
 // el libro, las confirmaciones (con lo que se gana, la comisión y lo que se arriesga) y «Mis órdenes».
+const { interaccionV2 } = require("../../paneles/v2");
 const { MessageFlags } = require("discord.js");
 const exchange = require("../../systems/apuestas/exchange");
 const { vistaLibro, formulario, confirmarPublicar, confirmarCasar, vistaMias } = require("../../paneles/exchange");
@@ -7,7 +8,7 @@ const { efimero } = require("../../discord/respuestas");
 
 const CONFIRMAR = /^exchange_ok(pub|cas)_(.+)_(home|draw|away)_(\d+)_(\d+)$/;
 
-const privado = (interaction, payload) => interaction.reply({ ...payload, flags: MessageFlags.Ephemeral });
+const privado = (interaction, payload) => interaction.reply(efimero(payload));
 const sinPartido = (interaction) => interaction.reply(efimero("❌ Ese partido ya ha empezado o no está abierto."));
 
 /** Pinta en el mismo mensaje si sale de uno del exchange; si no (desde la ficha del partido), en privado. */
@@ -39,6 +40,7 @@ module.exports = {
     ],
 
     async handleButton(client, interaction) {
+        interaction = interaccionV2(interaction);
         const id = interaction.customId;
         if (id === "exchange_mias") return pintar(interaction, vistaMias(interaction.user.id));
         const m = CONFIRMAR.exec(id);
@@ -52,6 +54,7 @@ module.exports = {
     },
 
     async handleModal(client, interaction) {
+        interaction = interaccionV2(interaction);
         const m = /^exchange_modal_(publicar|casar)_(.+)$/.exec(interaction.customId);
         if (!m) return undefined;
         const p = exchange.partidoAbierto(m[2]);
@@ -70,6 +73,7 @@ module.exports = {
     },
 
     async handleSelect(client, interaction) {
+        interaction = interaccionV2(interaction);
         const r = exchange.cancelar(interaction.user.id, interaction.values[0]);
         return interaction.update(
             vistaMias(interaction.user.id, r.ok ? `🚫 Devueltas ${r.devuelto.toLocaleString("es")} 🪙.` : `❌ ${r.motivo}`),

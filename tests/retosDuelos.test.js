@@ -5,6 +5,7 @@ const dinero = require("../src/systems/dinero");
 const retos = require("../src/systems/retos");
 const paneles = require("../src/paneles/retos");
 const botones = require("../src/juegos/retos/retos");
+const { ids: idsV2 } = require("./helpers/v2");
 
 let n = 0;
 /** Dos personas nuevas con el efectivo inicial (1.000). */
@@ -28,7 +29,7 @@ const enJuego = (juego, extra = {}) => {
     return { ...d, reto: r.reto };
 };
 const texto = (reto) => paneles.mensajeReto(reto).embeds[0].toJSON().description;
-const idsDe = (payload) => payload.components.flatMap((f) => (f.toJSON ? f.toJSON() : f).components.map((c) => c.custom_id));
+const idsDe = (payload) => idsV2(payload);
 
 afterEach(() => retos.__test.setRng(null));
 

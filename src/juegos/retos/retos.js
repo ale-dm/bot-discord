@@ -5,6 +5,7 @@
 // Al lanzar un reto, el panel vuelve a la pestaña ⚔️ Retos y el reto se publica en un mensaje nuevo, mencionando al
 // rival. Ese mensaje se edita cuando el reto cambia, también desde el cron (revisarRetos) y la liquidación.
 const { MessageFlags } = require("discord.js");
+const { interaccionV2 } = require("../../paneles/v2");
 const { publico } = require("../../discord/respuestas");
 const retos = require("../../systems/retos");
 const dinero = require("../../systems/dinero");
@@ -94,7 +95,7 @@ async function revisarRetos(client) {
 
 // Publica un reto recién creado: el panel vuelve a ⚔️ Retos y el reto sale en un mensaje nuevo.
 async function publicar(i, reto, rivalId = null) {
-    await i.update(paneles.buildRetos(i.user.id, "✅ Reto publicado."));
+    await interaccionV2(i).update(paneles.buildRetos(i.user.id, "✅ Reto publicado."));
     const mensaje = await i.followUp(
         publico({
             ...(rivalId ? { content: `<@${rivalId}>, <@${i.user.id}> te ha retado.` } : {}),
@@ -107,6 +108,8 @@ async function publicar(i, reto, rivalId = null) {
 
 async function botonPanel(client, i) {
     const id = i.customId;
+    if (id === "retos_caraacara") return i.reply({ ...paneles.elegirRivalCaraACara(), flags: MessageFlags.Ephemeral });
+    i = interaccionV2(i);
     if (id === "retos_nuevo_partido") {
         let partidos = retos.partidosParaRetar();
         if (partidos.length) return i.update(paneles.buildElegirPartido(partidos));
@@ -155,7 +158,6 @@ async function botonPanel(client, i) {
             paneles.modalCantidad(`retos_modal_${clave}_abierto`, "⚔️ ¿Cuánto os jugáis?", dinero.efectivo(i.user.id), { conSerie: true }),
         );
     }
-    // 🚫 Bloqueos (#450) y 🆚 cara a cara (#437), en la pestaña ⚔️ Retos.
     if (id === "retos_bloqueos") return i.update(paneles.buildBloqueos(i.user.id));
     if (id.startsWith("retos_desbloquear_")) {
         const quito = retos.desbloquear(i.user.id, id.replace("retos_desbloquear_", ""));
@@ -163,7 +165,6 @@ async function botonPanel(client, i) {
             paneles.buildBloqueos(i.user.id, quito ? "✅ Desbloqueado: ya puede retarte otra vez." : "Esa persona ya no estaba bloqueada."),
         );
     }
-    if (id === "retos_caraacara") return i.reply({ ...paneles.elegirRivalCaraACara(), flags: MessageFlags.Ephemeral });
 }
 
 // Lo que se responde a una acción sobre el mensaje público: el mensaje repintado o el error en privado.
@@ -300,6 +301,7 @@ module.exports = {
             if (otro.id === i.user.id) return i.reply(privado("❌ Elige a otra persona."));
             return i.update({ content: "", ...paneles.vistaCaraACara(i.user.id, otro.id, retos.caraACara(i.user.id, otro.id)) });
         }
+        if (id === "retos_partido_select" || id.startsWith("retos_rival_")) i = interaccionV2(i);
         if (id === "retos_partido_select") {
             const p = retos.partidoDe(i.values[0]);
             if (!p) return i.reply(privado("❌ No encuentro ese partido."));

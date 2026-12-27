@@ -2,6 +2,7 @@
 // con la primera mano: cobra la apuesta una sola vez) y casino_ppt3_sig_{jugada} (las manos siguientes). Las reglas y el cobro
 // están en systems/casino/pptSerie; aquí solo se piden las jugadas y se pintan los mensajes.
 const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require("discord.js");
+const { interaccionV2 } = require("../../paneles/v2");
 const { registrarUsuario, descontarApuesta, obtenerSaldo } = require("../../systems/casinoTransactions");
 const serie = require("../../systems/casino/pptSerie");
 const activeGames = require("../../systems/activeGames");
@@ -77,6 +78,7 @@ module.exports = {
     mensajeFinal,
 
     async handleButton(client, interaction) {
+        interaction = interaccionV2(interaction);
         const id = interaction.customId;
         const userId = interaction.user.id;
         // Solo quien abrió el panel puede jugar su serie.

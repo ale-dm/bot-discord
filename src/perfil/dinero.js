@@ -13,6 +13,8 @@ const negocios = require("../systems/negocios");
 const tienda = require("../systems/tienda");
 const guildSettings = require("../systems/guildSettings");
 const panelCasino = require("../paneles/casino");
+const { interaccionV2 } = require("../paneles/v2");
+const { conEfimero } = require("../discord/respuestas");
 const panelTienda = require("../paneles/tienda");
 const panelCripto = require("../paneles/cripto");
 const panelNegocios = require("../paneles/negocios");
@@ -307,11 +309,13 @@ module.exports = {
         log.info(`${interaction.user.tag}: ${r.mensaje.replace(/\*/g, "")}`);
         // Se repinta la pantalla de la que venía el formulario: Economía, o la del casino/tienda/cripto.
         const payload = volver ? await repintar(volver, interaction) : await economiaPropia(interaction, r.mensaje);
+        const esCasino = Boolean(volver?.startsWith("casino_pick_"));
         if (interaction.isFromMessage?.()) {
-            await interaction.update(payload);
+            if (esCasino) await interaccionV2(interaction).update(payload);
+            else await interaction.update(payload);
             if (volver) await interaction.followUp({ content: r.mensaje, flags: MessageFlags.Ephemeral });
         } else {
-            await interaction.reply({ ...payload, flags: MessageFlags.Ephemeral });
+            await interaction.reply(esCasino ? conEfimero(payload) : { ...payload, flags: MessageFlags.Ephemeral });
         }
     },
 };

@@ -3,6 +3,7 @@
 // estaba cobrada y no se toca). Se registra como una partida distinta («doble_o_nada») y no se puede encadenar. La oferta y
 // su caducidad están en systems/casino/dobleONada.
 const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require("discord.js");
+const { interaccionV2 } = require("../../paneles/v2");
 const { descontarExtra, procesarGanancia, procesarPerdida, obtenerSaldo } = require("../../systems/casinoTransactions");
 const dobleONada = require("../../systems/casino/dobleONada");
 const { NOMBRE } = require("../../paneles/casinoComun");
@@ -43,6 +44,7 @@ module.exports = {
     componentHandlers: [{ types: ["button"], prefixes: ["casino_doble_"], method: "handleButton", acl: "casino" }],
 
     async handleButton(client, interaction) {
+        interaction = interaccionV2(interaction);
         const userId = interaction.user.id;
         const juego = interaction.customId.slice("casino_doble_".length);
         const dueno = interaction.message?.interaction?.user?.id || interaction.message?.interactionMetadata?.user?.id;

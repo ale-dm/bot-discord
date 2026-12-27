@@ -1,5 +1,6 @@
 // Lo que se ve de la quiniela: la quiniela de una competición (o el aviso de que no hay, con el botón de crearla para admins).
 // Lo usan el comando (quiniela.js) y el botón Refrescar (quiniela/botones.js), así que no dependen uno del otro (#474).
+const { aV2, interaccionV2 } = require("../../../paneles/v2");
 const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require("discord.js");
 const servicio = require("./servicio");
 const { DEPORTES } = require("../../../services/oddsApi");
@@ -33,7 +34,7 @@ function vistaSinQuiniela(interaction, deporte, deporteSeleccionado, isAdmin) {
     }
 
     components.push(filaPestanas(interaction.user.id, "apuestas"));
-    return { embeds: [embed], components };
+    return aV2({ embeds: [embed], components });
 }
 
 // La quiniela abierta: sus partidos, el bote, tu quiniela si ya has apostado y los botones de apostar.
@@ -74,11 +75,12 @@ function vistaQuiniela(interaction, { quiniela, partidos, bote, tuya }, deporte,
         new ButtonBuilder().setCustomId(`apuestas_pagina_${deporteSeleccionado}_1`).setLabel("⚽ Partidos").setStyle(ButtonStyle.Secondary),
     );
 
-    return { embeds: [embed], components: [row, filaPestanas(interaction.user.id, "apuestas")] };
+    return aV2({ embeds: [embed], components: [row, filaPestanas(interaction.user.id, "apuestas")] });
 }
 
 /** Muestra la quiniela de una competición (la de `deporteForzado` si viene del botón Refrescar, que sustituye el mensaje). */
 async function mostrar(interaction, deporteForzado = null) {
+    interaction = interaccionV2(interaction);
     const deporteSeleccionado = deporteForzado || interaction.options?.getString?.("deporte") || "laliga";
     const responder = (payload) => (deporteForzado && interaction.isButton?.() ? interaction.update(payload) : interaction.reply(payload));
     const deporte = DEPORTES[deporteSeleccionado];

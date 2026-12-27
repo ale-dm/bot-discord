@@ -15,6 +15,7 @@ const combinadas = require("../systems/apuestas/combinadas");
 const mercados = require("../systems/apuestas/mercados");
 const { filasImporte } = require("./importes");
 const { fmtNumero } = require("../core/formato");
+const { aV2 } = require("./v2");
 
 const COLOR = 0x8e44ad;
 const ICONO = { pendiente: "⏳", acierta: "✅", falla: "❌", anulada: "➖" };
@@ -65,7 +66,7 @@ function confirmarSistema(p, cantidad, aviso = "") {
             .setDisabled(p.coste > sistemas.MAX_COSTE),
         new ButtonBuilder().setCustomId("combinada_ver").setLabel("◀ Volver al boleto").setStyle(ButtonStyle.Secondary),
     );
-    return { content: "", embeds: [embed], components: [fila] };
+    return aV2({ content: "", embeds: [embed], components: [fila] });
 }
 
 /** Un sistema con sus patas y cada subcombinación (cuota y lo que cobró), para 📋 Mis jugadas. */

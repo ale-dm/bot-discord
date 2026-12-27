@@ -6,6 +6,8 @@ const dinero = require("../src/systems/dinero");
 const { pantallaCombinada } = require("../src/paneles/combinada");
 const combinada = require("../src/juegos/apuestas/combinada");
 const combinadas = require("../src/systems/apuestas/combinadas");
+const { FLAG_V2 } = require("../src/paneles/v2");
+const { texto: textoV2, botones: botonesV2 } = require("./helpers/v2");
 
 const FUTURO = "2099-01-01T20:00:00.000Z";
 let n = 0;
@@ -21,11 +23,11 @@ const usuario = () => {
     dinero.pagar(id, 1000);
     return id;
 };
-const botones = (p) => p.components.flatMap((f) => f.components.map((b) => b.data));
+const botones = (p) => botonesV2(p);
 
 test("sin partidos, el boleto lo dice y no se puede apostar", () => {
     const p = pantallaCombinada(usuario());
-    expect(p.embeds[0].data.description).toMatch(/Todavía no has sumado/);
+    expect(textoV2(p)).toMatch(/Todavía no has sumado/);
     const apostar = botones(p).find((b) => b.custom_id === "combinada_apostar");
     expect(apostar.disabled).toBe(true);
 });
@@ -37,8 +39,8 @@ test("con dos partidos enseña la cuota total, el premio de 100 y un botón para
     combinadas.sumar(u, a, "home"); // 2
     combinadas.sumar(u, b, "draw"); // 3
     const p = pantallaCombinada(u);
-    expect(p.embeds[0].data.description).toMatch(/Cuota total:\*\* `6`/);
-    expect(p.embeds[0].data.description).toMatch(/cobrarías \*\*600\*\*/);
+    expect(textoV2(p)).toMatch(/Cuota total:\*\* `6`/);
+    expect(textoV2(p)).toMatch(/cobrarías \*\*600\*\*/);
     const quitar = botones(p).filter((b) => b.custom_id.startsWith("combinada_quitar_"));
     expect(quitar.map((b) => b.custom_id)).toEqual([`combinada_quitar_${a}`, `combinada_quitar_${b}`]);
     expect(botones(p).find((b) => b.custom_id === "combinada_apostar").disabled).toBeFalsy();
@@ -50,9 +52,9 @@ test("sumar desde un partido responde en privado con el boleto actualizado", asy
     const reply = jest.fn();
     await combinada.handleSumar(null, { customId: `combinada_sumar_${a}`, values: ["away"], user: { id: u }, reply });
     const payload = reply.mock.calls[0][0];
-    expect(payload.flags).toBe(MessageFlags.Ephemeral);
-    expect(payload.embeds[0].data.description).toMatch(/Visitante/);
-    expect(payload.embeds[0].data.description).toMatch(/cuota 4/);
+    expect(payload.flags).toBe(FLAG_V2 | MessageFlags.Ephemeral);
+    expect(textoV2(payload)).toMatch(/Visitante/);
+    expect(textoV2(payload)).toMatch(/cuota 4/);
 });
 
 test("el formulario con un importe no válido responde con el motivo, en privado", async () => {
@@ -66,6 +68,6 @@ test("el formulario con un importe no válido responde con el motivo, en privado
         fields: { getStringSelectValues: () => null, getTextInputValue: () => "abc" },
         reply,
     });
-    expect(reply.mock.calls[0][0].flags).toBe(MessageFlags.Ephemeral);
-    expect(reply.mock.calls[0][0].embeds[0].data.description).toMatch(/al menos \*\*2\*\* partidos/);
+    expect(reply.mock.calls[0][0].flags).toBe(FLAG_V2 | MessageFlags.Ephemeral);
+    expect(textoV2(reply.mock.calls[0][0])).toMatch(/al menos \*\*2\*\* partidos/);
 });

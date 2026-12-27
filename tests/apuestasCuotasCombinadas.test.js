@@ -9,6 +9,7 @@ const combinadas = require("../src/systems/apuestas/combinadas");
 const { embedPartido } = require("../src/juegos/apuestas/partido");
 const { mensajeDestacado } = require("../src/discord/mensajes/destacado");
 const { buildMisJugadas, handleSelect, handleButton } = require("../src/paneles/misJugadas");
+const { titulo: tituloV2, texto: textoV2, selects: selectsV2 } = require("./helpers/v2");
 
 const HORA = 3600_000;
 const futuro = (h) => new Date(Date.now() + h * HORA).toISOString();
@@ -98,10 +99,7 @@ describe("cuota apostada frente a la actual (#375)", () => {
         const [fila] = jugadas.partidosDe(userId, { pendientes: true });
         return fila;
     };
-    const texto = (userId) =>
-        buildMisJugadas(userId, "activas")
-            .embeds[0].toJSON()
-            .fields.find((f) => f.name.startsWith("⚽ Partidos")).value;
+    const texto = (userId) => textoV2(buildMisJugadas(userId, "activas"));
 
     test("sube, baja o sigue igual, con la flecha", () => {
         const sube = persona();
@@ -201,8 +199,8 @@ describe("cancelar una combinada (#296)", () => {
         const u = persona(1000);
         const id = combinada(u, [partido(), partido()]);
         const panel = buildMisJugadas(u, "activas");
-        const menu = panel.components.find((f) => f.components[0].data.custom_id === `misapuestas_cancelarsel_${u}`).components[0];
-        expect(menu.options.map((o) => [o.data.value, o.data.label])).toEqual([[`c${id}`, "🧩 Combinada de 2 partidos"]]);
+        const menu = selectsV2(panel).find((c) => c.custom_id === `misapuestas_cancelarsel_${u}`);
+        expect(menu.options.map((o) => [o.value, o.label])).toEqual([[`c${id}`, "🧩 Combinada de 2 partidos"]]);
 
         const interaccion = (customId, extra = {}) => ({
             customId,
@@ -215,15 +213,13 @@ describe("cancelar una combinada (#296)", () => {
         const sel = interaccion(`misapuestas_cancelarsel_${u}`, { values: [`c${id}`] });
         await handleSelect(null, sel);
         const confirmar = sel.update.mock.calls[0][0];
-        expect(confirmar.embeds[0].data.title).toBe("↩️ ¿Cancelar esta combinada?");
-        expect(confirmar.embeds[0].data.description).toMatch(/Te devuelvo la apuesta \*\*entera\*\*/);
+        expect(tituloV2(confirmar)).toBe("↩️ ¿Cancelar esta combinada?");
+        expect(textoV2(confirmar)).toMatch(/Te devuelvo la apuesta \*\*entera\*\*/);
         const ok = interaccion(`misapuestas_cancelarokc_${id}_${u}`);
         await handleButton(null, ok);
-        expect(ok.update.mock.calls[0][0].content).toMatch(/Combinada cancelada/);
+        expect(textoV2(ok.update.mock.calls[0][0])).toMatch(/Combinada cancelada/);
         expect(dinero.efectivo(u)).toBe(1000);
-        const resueltas = buildMisJugadas(u, "historial")
-            .embeds[0].toJSON()
-            .fields.find((f) => f.name.startsWith("🧩")).value;
+        const resueltas = textoV2(buildMisJugadas(u, "historial"));
         expect(resueltas).toMatch(/🚫 Cancelada \(devuelta entera\)/);
     });
 
@@ -251,6 +247,6 @@ describe("cancelar una combinada (#296)", () => {
             reply: jest.fn(),
         };
         await handleSelect(null, sel);
-        expect(sel.update.mock.calls[0][0].content).toMatch(/Esa combinada ya no se puede cancelar/);
+        expect(textoV2(sel.update.mock.calls[0][0])).toMatch(/Esa combinada ya no se puede cancelar/);
     });
 });

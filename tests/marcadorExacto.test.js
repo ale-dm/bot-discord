@@ -8,6 +8,7 @@ const marcador = require("../src/systems/apuestas/marcador");
 const apuestas = require("../src/juegos/apuestas/apuestas");
 const { liquidarApuestas } = require("../src/systems/apuestas/liquidacion");
 const { buildMisJugadas } = require("../src/paneles/misJugadas");
+const { texto: textoV2, filas: filasV2 } = require("./helpers/v2");
 
 const futuro = (h) => new Date(Date.now() + h * 3600 * 1000).toISOString();
 const pasado = (h) => new Date(Date.now() - h * 3600 * 1000).toISOString();
@@ -35,8 +36,8 @@ const interaccion = (extra = {}) => ({
     ...extra,
 });
 const respuesta = (i) => {
-    const e = i.reply.mock.calls[0][0].embeds[0].data;
-    return `${e.title} ${e.description}`;
+    const p = i.reply.mock.calls[0][0];
+    return typeof p.content === "string" ? p.content : textoV2(p);
 };
 async function apostarMarcador(user, local, visitante, cantidad) {
     const campos = { goles_local: String(local), goles_visitante: String(visitante), cantidad: String(cantidad) };
@@ -67,8 +68,8 @@ test("el detalle del partido tiene el botón y abre un formulario con los goles 
     const detalle = interaccion({ customId: "apuestas_select_partido", values: ["mx-1"] });
     await apuestas.handleSelectMenu(null, detalle);
     const payload = detalle.reply.mock.calls[0][0];
-    expect(payload.embeds[0].data.description).toMatch(/Marcador exacto\*\*: premio fijo de `×8`/);
-    const botones = payload.components[0].toJSON().components;
+    expect(textoV2(payload)).toMatch(/Marcador exacto\*\*: premio fijo de `×8`/);
+    const botones = filasV2(payload)[0].components;
     expect(botones.map((b) => b.custom_id)).toEqual([
         "apuesta_home_mx-1",
         "apuesta_draw_mx-1",
@@ -107,7 +108,7 @@ test("apostar: goles válidos, un marcador una sola vez y varios marcadores dist
         { eleccion: "exacto_1-1", cantidad: 50, cuota: 8 },
     ]);
     // En Mis jugadas sale como marcador, con lo que ganaría.
-    const enJuego = JSON.stringify(buildMisJugadas("ana", "activas").embeds[0].data);
+    const enJuego = textoV2(buildMisJugadas("ana", "activas"));
     expect(enJuego).toMatch(/🎯 Marcador exacto 2-1 · 100 🪙 @8 → 800 🪙/);
 });
 
@@ -137,7 +138,7 @@ test("la liquidación paga ×8 a quien acierta el marcador (aunque la API dé lo
     expect(premios).toEqual(["ana exacto_2-1 800", "ana exacto_1-1 0", "luis exacto_2-1 160", "luis home 200"]);
     expect(dinero.efectivo("ana")).toBe(850 + 800);
     expect(dinero.efectivo("luis")).toBe(1000 - 20 + 160 + 200);
-    const resueltas = JSON.stringify(buildMisJugadas("ana", "historial").embeds[0].data);
-    expect(resueltas).toMatch(/🏆 Ganada \(\+800\)\\n🎯 Marcador exacto 2-1/);
-    expect(resueltas).toMatch(/❌ Perdida\\n🎯 Marcador exacto 1-1/);
+    const resueltas = textoV2(buildMisJugadas("ana", "historial"));
+    expect(resueltas).toMatch(/🏆 Ganada \(\+800\)\n🎯 Marcador exacto 2-1/);
+    expect(resueltas).toMatch(/❌ Perdida\n🎯 Marcador exacto 1-1/);
 });

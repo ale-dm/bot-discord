@@ -6,6 +6,7 @@ const xp = require("../src/systems/xpSystem");
 const tx = require("../src/systems/casinoTransactions");
 const casino = require("../src/paneles/casino");
 const paneladmin = require("../src/commands/admin/paneladmin");
+const { texto: textoV2 } = require("./helpers/v2");
 
 const G = "g-eventos";
 // Miércoles 14 de octubre de 2026: 20:30 y 19:30 en Madrid. Sábado 17 a mediodía. Viernes 16 a las 23:30 en Madrid.
@@ -81,8 +82,8 @@ describe("se nota en lo que se gana de verdad", () => {
 
     test("🎰 Casino avisa del evento en marcha", () => {
         jest.spyOn(Date, "now").mockReturnValue(SABADO);
-        expect(casino.buildHome("ana", G).embeds[0].data.description).toMatch(/^🎉 \*\*Fin de semana del casino\*\*: premios ×1,5/);
-        expect(casino.buildHome("ana", "otro").embeds[0].data.description).not.toMatch(/Fin de semana/);
+        expect(textoV2(casino.buildHome("ana", G))).toMatch(/🎉 \*\*Fin de semana del casino\*\*: premios ×1,5/);
+        expect(textoV2(casino.buildHome("ana", "otro"))).not.toMatch(/Fin de semana/);
     });
 });
 

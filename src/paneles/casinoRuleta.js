@@ -4,6 +4,7 @@ const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelect
 const { lineaDinero } = require("./economia");
 const { backBtn, filaMontos, filaSacar, getSaldo } = require("./casinoComun");
 const { ultimosNumeros, CALLES } = require("../systems/casino/ruleta");
+const { aV2 } = require("./v2");
 
 function filaVolverRuleta(label) {
     return new ActionRowBuilder().addComponents(
@@ -39,14 +40,14 @@ function buildPickRuleta(userId) {
         .setTitle("🎡 Ruleta — Elige tipo de apuesta")
         .setDescription(`${lineaDinero(userId)}\n${lineaUltimosNumeros()}\n\nSelecciona el tipo antes de elegir cantidad:`)
         .setColor(0xe74c3c);
-    return {
+    return aV2({
         embeds: [embed],
         components: [
             new ActionRowBuilder().addComponents(tipos.slice(0, 4).map(mkBtn)),
             new ActionRowBuilder().addComponents(tipos.slice(4).map(mkBtn)),
             new ActionRowBuilder().addComponents(backBtn()),
         ],
-    };
+    });
 }
 
 /** Ruleta, paso 1b: qué docena. */
@@ -62,7 +63,7 @@ function buildPickDocenas(userId) {
         ),
     );
     const embed = new EmbedBuilder().setTitle("🎡 Ruleta — Docenas").setDescription(lineaDinero(userId)).setColor(0xe74c3c);
-    return { embeds: [embed], components: [docRow, filaVolverRuleta("◄ Tipos")] };
+    return aV2({ embeds: [embed], components: [docRow, filaVolverRuleta("◄ Tipos")] });
 }
 
 // Número exacto en dos pasos (#310, grupo G6): el rango, y luego el número en un desplegable. El 0 va solo, y cada
@@ -85,7 +86,7 @@ function buildPickRangoNumero(userId) {
         .setTitle("🎡 Ruleta — Número exacto")
         .setDescription(`Elige el rango del número (cobra ×36).\n${lineaDinero(userId)}`)
         .setColor(0xe74c3c);
-    return { embeds: [embed], components: [rangos, filaVolverRuleta("◄ Tipos")] };
+    return aV2({ embeds: [embed], components: [rangos, filaVolverRuleta("◄ Tipos")] });
 }
 
 /** Ruleta, número exacto, paso 2: el número del rango elegido. El 0 va directo al importe. */
@@ -110,7 +111,7 @@ function buildPickNumeroRuleta(userId, grupo) {
         .setTitle("🎡 Ruleta — Número exacto")
         .setDescription(`Elige el número del ${rango.label} (cobra ×36).\n${lineaDinero(userId)}`)
         .setColor(0xe74c3c);
-    return { embeds: [embed], components: [desplegable, volver] };
+    return aV2({ embeds: [embed], components: [desplegable, volver] });
 }
 
 /** Ruleta, calle, paso 1: qué fila del tapete (desplegable de las 12 calles; el valor es su primer número). */
@@ -128,7 +129,7 @@ function buildPickCalle(userId) {
 ${lineaDinero(userId)}`,
         )
         .setColor(0xe74c3c);
-    return { embeds: [embed], components: [desplegable, filaVolverRuleta("◄ Tipos")] };
+    return aV2({ embeds: [embed], components: [desplegable, filaVolverRuleta("◄ Tipos")] });
 }
 
 /** Ruleta, paso 2: importe (casino_play_ruleta_{importe}_{tipo}_{valor}). */
@@ -146,7 +147,7 @@ function buildPickMontoRuleta(userId, tipo, valor) {
                   : `Tipo: **${tipo} ${valor}**\n${lineaDinero(userId)}`,
         )
         .setColor(0xe74c3c);
-    return {
+    return aV2({
         embeds: [embed],
         components: [
             filaMontos(saldo, (m) => `casino_play_ruleta_${m}_${tipo}_${valor}`),
@@ -157,7 +158,7 @@ function buildPickMontoRuleta(userId, tipo, valor) {
                 backBtn(),
             ),
         ],
-    };
+    });
 }
 
 module.exports = { buildPickRuleta, buildPickCalle, buildPickDocenas, buildPickRangoNumero, buildPickNumeroRuleta, buildPickMontoRuleta };

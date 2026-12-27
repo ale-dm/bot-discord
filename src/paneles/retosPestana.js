@@ -6,6 +6,7 @@ const { filaPestanas } = require("./pestanasJuegos");
 const { fmtNumero } = require("../core/formato");
 const { campo, corto, persona, VOLVER } = require("./retosComun");
 const { trozos } = require("./filas");
+const { aV2 } = require("./v2");
 
 /** Enlace al mensaje del reto (o su número, si no se sabe dónde está). */
 function enlace(reto) {
@@ -69,7 +70,7 @@ function buildRetos(userId, aviso = null) {
         new ButtonBuilder().setCustomId("retos_caraacara").setLabel("🆚 Cara a cara").setStyle(ButtonStyle.Secondary),
         new ButtonBuilder().setCustomId("retos_bloqueos").setLabel("🚫 Bloqueos").setStyle(ButtonStyle.Secondary),
     );
-    return { embeds: [embed], components: [acciones, filaPestanas(userId, "retos")] };
+    return aV2({ embeds: [embed], components: [acciones, filaPestanas(userId, "retos")] });
 }
 
 const MAX_BLOQUEOS_VISIBLES = 20;
@@ -96,13 +97,13 @@ function buildBloqueos(userId, aviso = null) {
             .setLabel(`Desbloquear ${n + 1}`)
             .setStyle(ButtonStyle.Secondary),
     );
-    return {
+    return aV2({
         embeds: [embed],
         components: [
             ...trozos(botones).map((g) => new ActionRowBuilder().addComponents(g)),
             new ActionRowBuilder().addComponents(VOLVER()),
         ],
-    };
+    });
 }
 
 module.exports = { buildRetos, buildBloqueos };

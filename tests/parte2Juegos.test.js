@@ -3,6 +3,7 @@
 const db = require("../src/core/db");
 const guildSettings = require("../src/systems/guildSettings");
 const juegos = require("../src/commands/juegos/juegos");
+const { titulo, texto, filas } = require("./helpers/v2");
 
 const G = "guild-parte2";
 guildSettings.setSetting(G, "casino.global_cooldown_sec", 0);
@@ -45,22 +46,25 @@ const pulsar = async (userId, customId) => {
     return i;
 };
 // Sin el 🎲 Doble o nada (#462): sale tras una victoria, y quién gana en estos tests depende del azar.
-const idsFilaTodos = (payload) => payload.components.at(-1).components.map((b) => b.data.custom_id);
+const idsFilaTodos = (payload) =>
+    filas(payload)
+        .at(-1)
+        .components.map((b) => b.custom_id);
 const idsFila = (payload) => idsFilaTodos(payload).filter((id) => !id.startsWith("casino_doble_"));
 
 test("el casino tiene botón de PPT y adivinar pasa por el selector de importes", async () => {
     const u = jugador(1000);
     const home = (await pulsar(u, "casino_home")).update.mock.calls[0][0];
-    const ids = home.components[0].components.map((b) => b.data.custom_id);
+    const ids = filas(home)[0].components.map((b) => b.custom_id);
     expect(ids).toEqual(expect.arrayContaining(["casino_pick_adivinar", "casino_pick_ppt"]));
     const pick = (await pulsar(u, "casino_pick_adivinar")).update.mock.calls[0][0];
-    expect(pick.components[0].components[0].data.custom_id).toBe("casino_play_adivinar_50");
+    expect(filas(pick)[0].components[0].custom_id).toBe("casino_play_adivinar_50");
 });
 
 test("PPT desde el panel: importe, jugada y la fila común al acabar", async () => {
     const u = jugador(1000);
     const elegir = (await pulsar(u, "casino_play_ppt_100")).update.mock.calls[0][0];
-    expect(elegir.components[0].components.map((b) => b.data.custom_id)).toEqual([
+    expect(filas(elegir)[0].components.map((b) => b.custom_id)).toEqual([
         "casino_play_ppt_100_piedra",
         "casino_play_ppt_100_papel",
         "casino_play_ppt_100_tijera",
@@ -82,13 +86,13 @@ test("adivinar: se elige el importe y perder en la ronda 1 cuenta como derrota",
     const esRoja = ["♥", "♦"].includes(baraja.at(-1).palo);
 
     const inicio = await pulsar(u, "casino_play_adivinar_200");
-    expect(inicio.update.mock.calls[0][0].embeds[0].data.title).toMatch(/Ronda 1\/4/);
+    expect(titulo(inicio.update.mock.calls[0][0])).toMatch(/Ronda 1\/4/);
     expect(saldo(u)).toBe(800);
 
     const fallo = await pulsar(u, esRoja ? "adivinar_color_negro" : "adivinar_color_rojo");
     random.mockRestore();
     const fin = fallo.update.mock.calls[0][0];
-    expect(fin.embeds[0].data.title).toBe("❌ Fin del juego");
+    expect(titulo(fin)).toBe("❌ Fin del juego");
     expect(idsFila(fin)).toEqual(["casino_play_adivinar_200", "casino_pick_adivinar", "casino_stats_adivinar", "casino_home"]);
     // Antes se guardaba con resultado 0 (como un empate) y 0 en el historial.
     expect(db.prepare("SELECT resultado FROM casino WHERE userId = ? AND juego = 'adivinar'").get(u).resultado).toBe(-200);
@@ -137,9 +141,9 @@ test("las stats de un juego solo cuentan ese juego (la tragaperras incluye las a
     partida.run(u, "slots", -100);
     partida.run(u, "ruleta", 500);
     const stats = (await pulsar(u, "casino_stats_tragaperras")).update.mock.calls[0][0];
-    expect(stats.embeds[0].data.title).toMatch(/Tragaperras/);
-    expect(stats.embeds[0].data.fields[0].value).toMatch(/Partidas: \*\*2\*\*/);
-    expect(stats.components[0].components[0].data.custom_id).toBe("casino_pick_tragaperras");
+    expect(titulo(stats)).toMatch(/Tragaperras/);
+    expect(texto(stats)).toMatch(/Partidas: \*\*2\*\*/);
+    expect(filas(stats)[0].components[0].custom_id).toBe("casino_pick_tragaperras");
 });
 
 describe("tragaperras y ruleta (con la animación en relojes simulados)", () => {
@@ -160,7 +164,9 @@ describe("tragaperras y ruleta (con la animación en relojes simulados)", () => 
         const resultado = i.editReply.mock.calls.at(-1)[0];
         // La fila común de siempre y, debajo, el desplegable de la tirada automática (#354).
         // Tras una victoria sale además 🎲 Doble o nada (#462): depende del azar, no de lo que se prueba aquí.
-        const fila = resultado.components[0].components.map((b) => b.data.custom_id).filter((id) => id !== "casino_doble_tragaperras");
+        const fila = filas(resultado)[0]
+            .components.map((b) => b.custom_id)
+            .filter((id) => id !== "casino_doble_tragaperras");
         expect(fila).toEqual(["casino_play_tragaperras_100", "casino_pick_tragaperras", "casino_stats_tragaperras", "casino_home"]);
         expect(idsFila(resultado)).toEqual(["tragaperras_auto_100"]);
     });

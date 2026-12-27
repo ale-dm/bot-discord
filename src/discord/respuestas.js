@@ -17,8 +17,9 @@ async function replySafe(interaction, payload) {
 }
 
 function efimero(payload) {
-    const datos = typeof payload === "string" ? { content: payload } : payload;
-    return { ...datos, flags: MessageFlags.Ephemeral };
+    const datos = typeof payload === "string" ? { content: payload } : payload || {};
+    const flags = typeof datos.flags === "number" ? datos.flags : Number(datos.flags?.bitfield) || 0;
+    return { ...datos, flags: flags | MessageFlags.Ephemeral };
 }
 
 // Marca de una respuesta que tiene que ser pública a propósito aunque salga de un perfil privado (charla del Duende,

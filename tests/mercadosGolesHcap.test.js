@@ -5,6 +5,7 @@ const dinero = require("../src/systems/dinero");
 const mercados = require("../src/systems/apuestas/mercados");
 const { cuotasMercados } = require("../src/services/oddsApi");
 const apuestas = require("../src/juegos/apuestas/apuestas");
+const { titulo: tituloV2 } = require("./helpers/v2");
 
 const G = "g-mercados";
 const PARTIDO = "m-goles-hcap";
@@ -154,7 +155,7 @@ test("apostar a más de 2,5 goles guarda la cuota y la línea de esa apuesta", a
         reply: jest.fn(),
     };
     await apuestas.handleModal(null, modal);
-    expect(modal.reply.mock.calls[0][0].embeds[0].data.title).toBe("✅ ¡Apuesta registrada!");
+    expect(tituloV2(modal.reply.mock.calls[0][0])).toBe("✅ ¡Apuesta registrada!");
     const fila = db
         .prepare("SELECT eleccion, cantidad, cuota, linea FROM apuestas_usuario WHERE user_id = ? AND match_id = ?")
         .get(u, PARTIDO);
