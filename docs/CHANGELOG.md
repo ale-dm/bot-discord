@@ -2,6 +2,12 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-27 (🎰 plan de `/casino`, #1004)
+
+- **Planificado, sin cambios en el bot**: épica #1004 (un solo comando `/casino` con aspecto nuevo; tareas #1005 a
+  #1013, #1015 y #1016) y diseño en `docs/planificacion/diseno/casino.md`; `docs/SIGUIENTES_PASOS.md` al día.
+- Sin migraciones. Solo documentación: `npm run check` no se ha pasado en local.
+
 ## 2026-12-27 (Rankings: fuera quien ya no está en el servidor, #991)
 
 - **Los rankings actuales no enseñan a quien ya no está en el servidor** (y no borran sus datos: si vuelve, reaparece con lo que tenía): los de `/perfil` (nivel, voz, riqueza, casino, logros, TTCL, Plex, valoraciones, apuestas, rachas, esta semana y patrimonio neto), la ficha 🏆 Ranking y ⚖️ Comparar, el ranking del casino, Plex y sus herramientas del Duende, el mercado de TTCL, la liga de pronósticos, invitaciones y sonidos. Las posiciones, las páginas y «👤 Tu puesto» no dejan huecos; el histórico 🗓️ Semanas se queda igual.
