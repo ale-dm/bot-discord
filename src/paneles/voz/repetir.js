@@ -12,7 +12,10 @@ const AVISO_YA_EN_COLA = "🔁 Esa lectura ya está sonando o en la cola.";
 const AVISO_REPITIENDO = "🔁 Repitiendo la última lectura...";
 
 const claveVoz = (v) => JSON.stringify([v?.voz ?? null, v?.velocidad ?? null, v?.tono ?? null, v?.volumen ?? null]);
-const esLaMisma = (lectura, ultima) => lectura.texto === ultima.texto && claveVoz(lectura.voz) === claveVoz(ultima.voz);
+const esLaMisma = (lectura, ultima) =>
+    lectura.texto === ultima.texto &&
+    claveVoz(lectura.voz) === claveVoz(ultima.voz) &&
+    (lectura.efecto ?? null) === (ultima.efecto ?? null);
 
 /** ¿Esa lectura ya está sonando o esperando en la cola? */
 function yaEnCola(guildId, ultima, sistema) {
@@ -36,6 +39,7 @@ async function repetir(interaction, deps = {}) {
         {
             texto: ultima.texto,
             voz: ultima.voz,
+            ...(ultima.efecto && { efecto: ultima.efecto }),
             usuarioId: interaction.user?.id,
             autor: quienDe(interaction),
             canal: interaction.member?.voice?.channel ?? null,

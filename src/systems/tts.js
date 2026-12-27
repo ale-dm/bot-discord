@@ -16,6 +16,7 @@ const { motivoNoSePuede } = require("./sonidos/reglas");
 const { silencioAhora, avisoSilencio } = require("./sonidos/silencio");
 const vozUltima = require("./vozUltima");
 const vozDiccionario = require("./vozDiccionario");
+const vozEfectos = require("./vozEfectos");
 
 const log = createLogger("TTS");
 const MAX_TEXTO = 500;
@@ -193,6 +194,7 @@ async function reproducirLectura(guildId, estado, lectura, ruta) {
                 sonidoId: claveLectura(lectura.id),
                 ruta,
                 volumen: 1,
+                efecto: lectura.efecto,
                 tipo: "lectura",
                 origen: lectura.origen,
             },
@@ -276,6 +278,7 @@ function encolar(guildId, datos, deps = {}) {
         autor: datos.autor || datos.username || "",
         texto: revision.texto,
         voz: datos.voz || vozAjustes.vozGlobal(id),
+        efecto: vozEfectos.normalizar(datos.efecto),
         canal: datos.canal ?? null,
         origen: datos.origen || ORIGEN_POR_DEFECTO,
         limite: limiteDe(datos),
@@ -311,6 +314,7 @@ function listar(guildId) {
         autor: l.autor,
         texto: l.texto,
         voz: l.voz && typeof l.voz === "object" ? { ...l.voz } : l.voz,
+        ...(l.efecto && { efecto: l.efecto }),
         origen: l.origen,
         estado: l.estado,
     }));

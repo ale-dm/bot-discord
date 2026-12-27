@@ -7,11 +7,12 @@ const vozAjustes = require("../../systems/duende/vozAjustes");
 const tts = require("../../systems/tts");
 const vozPrueba = require("../../systems/vozPrueba");
 const vozDiccionario = require("../../systems/vozDiccionario");
+const vozEfectos = require("../../systems/vozEfectos");
 const ttsService = require("../../services/tts");
 const { FLAG_V2, SIN_MENCIONES, boton, contenedor, fila, texto } = require("../../panelSonidos/v2");
 const { COLOR_AZUL, IDS, PANEL_ANTIGUO } = require("./constantes");
 const { limpio, pantallaAviso, quienDe } = require("./comun");
-const { vozDeFormulario } = require("./formularios");
+const { vozDeFormulario, efectoDeFormulario } = require("./formularios");
 const { filaGuardar, prepararLectura } = require("./guardarSonido");
 
 const log = createLogger("Voz");
@@ -23,10 +24,11 @@ const AVISO_CADUCADA = "❌ Esta prueba ya no está disponible. Pídela de nuevo
 const enCurso = new Set(); // userId con una prueba generándose
 
 /** Vista privada V2 con el audio adjunto y el botón de confirmar (deja sitio para más botones). */
-function vistaPrueba(frase, etiqueta, datos, token) {
+function vistaPrueba(frase, etiqueta, datos, token, efecto = null) {
+    const suEfecto = vozEfectos.etiqueta(efecto);
     const hijos = [
         texto(
-            `🎧 **Prueba en privado**\n«${limpio(frase)}»\nVoz: **${limpio(etiqueta)}**. ` +
+            `🎧 **Prueba en privado**\n«${limpio(frase)}»\nVoz: **${limpio(etiqueta)}**${suEfecto ? ` · efecto **${limpio(suEfecto)}**` : ""}. ` +
                 "Escúchala aquí y pulsa **▶ Soltar en el canal** cuando quieras.",
         ),
         new FileBuilder().setURL(`attachment://${ARCHIVO}`),
@@ -64,19 +66,22 @@ async function enviarModal(interaction, deps = {}) {
     enCurso.add(userId);
     try {
         const voz = vozDeFormulario(interaction, deps);
+        const efecto = efectoDeFormulario(interaction);
         const etiqueta = (deps.vozAjustes || vozAjustes).describir(voz);
         let wav;
         try {
             const sintetizar = deps.sintetizar || ttsService.synthesizeSpeech;
             const hablado = (deps.diccionario || vozDiccionario).aplicar(interaction.guildId, frase, maximo);
             wav = await sintetizar(hablado, { voice: voz.voz, velocidad: voz.velocidad, tono: voz.tono, volumen: voz.volumen });
+            if (efecto) wav = await (deps.aplicarEfecto || vozEfectos.aplicar)(wav, efecto);
         } catch (e) {
             log.warn(`No pude generar la prueba de voz en ${interaction.guildId}: ${e.message}`);
             if (typeof prueba.liberar === "function") prueba.liberar(userId);
             return interaction.editReply(MSG_FALLO_SINTESIS);
         }
-        const token = prueba.preparar(interaction.guildId, userId, { texto: frase, voz }, deps.ahora);
-        return interaction.editReply(vistaPrueba(frase, etiqueta, wav, token));
+        const lectura = { texto: frase, voz, ...(efecto && { efecto }) };
+        const token = prueba.preparar(interaction.guildId, userId, lectura, deps.ahora);
+        return interaction.editReply(vistaPrueba(frase, etiqueta, wav, token, efecto));
     } finally {
         enCurso.delete(userId);
     }
@@ -97,6 +102,7 @@ async function confirmar(interaction, token, deps = {}) {
         {
             texto: p.texto,
             voz: p.voz,
+            ...(p.efecto && { efecto: p.efecto }),
             usuarioId: interaction.user?.id,
             autor: quienDe(interaction),
             canal: interaction.member?.voice?.channel ?? null,
@@ -108,10 +114,13 @@ async function confirmar(interaction, token, deps = {}) {
     if (!r.ok) return interaction.reply(efimero(r.motivo));
     prueba.consumir(token);
     const etiqueta = (deps.vozAjustes || vozAjustes).describir(p.voz);
+    const suEfecto = vozEfectos.etiqueta(p.efecto);
+    const adorno = suEfecto ? ` · efecto **${suEfecto}**` : "";
     const content = r.arranca
-        ? `🔊 Soltada en el canal con voz **${etiqueta}**.`
-        : `🔁 Añadida a la cola (posición ${r.posicion}) — voz: **${etiqueta}**`;
-    const tokenSonido = prepararLectura(interaction.guildId, interaction.user?.id, { texto: p.texto, voz: p.voz }, deps);
+        ? `🔊 Soltada en el canal con voz **${etiqueta}**${adorno}.`
+        : `🔁 Añadida a la cola (posición ${r.posicion}) — voz: **${etiqueta}**${adorno}`;
+    const lectura = { texto: p.texto, voz: p.voz, ...(p.efecto && { efecto: p.efecto }) };
+    const tokenSonido = prepararLectura(interaction.guildId, interaction.user?.id, lectura, deps);
     respondida = interaction.update({ ...pantallaAviso(content, filaGuardar(tokenSonido)), attachments: [] });
     return respondida;
 }

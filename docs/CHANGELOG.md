@@ -2,6 +2,27 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-27 (🎚️ efectos en las lecturas de `/voz`, #710)
+
+- **Efecto por lectura en ✍️ Decir y 🎧 Probar**: el formulario añade un desplegable **Efecto** con **Sin efecto** por
+  defecto y cuatro opciones (**🤖 Robot**, **🪞 Eco**, **🐿️ Ardilla** y **🐻 Grave**), un solo componente para dejar
+  sitio al sonido delante de la frase de #711. Sin efecto el audio es exactamente el de antes; un valor manipulado se
+  ignora sin romper la lectura.
+- **Filtros compartidos con sonidos**: los nuevos filtros `robot` y `eco` (y el alias `ardilla` del de `agudo`) viven
+  en `systems/sonidos/fuente.js`; `aplicarEfecto` aplica el filtro a un WAV en memoria por tuberías, sin tocar disco.
+  El eco alarga el audio y su `factorDuracion` amplía el tope de reproducción para no cortarlo.
+- **El efecto viaja con la lectura**: se guarda en la cola (`tts.encolar` y `📋 Cola`), en `vozUltima`, `vozPrueba` y
+  `vozSonido`; suena con su filtro en la mezcla sin gastar el 🎚️ Efecto de `/sonidos`. Se conserva en 🎧 Probar (el
+  audio privado ya sale con el efecto y ▶ Soltar lo mantiene), 🔁 Repetir (también distingue la misma frase con otro
+  efecto) y 💾 Guardar como sonido (el archivo guardado o propuesto ya lleva el efecto). ⭐ Frases y el 🗣️ Decir de
+  `/sonidos` siguen sin efecto. Si falla ffmpeg se avisa a quien la pidió, la cola sigue y en Probar/Guardar se puede
+  reintentar sin escribir temporales.
+- **📚 Documentación y pruebas manuales**: `/ayuda`, `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md`,
+  `docs/planificacion/TAREAS.md` (T-106) y el mapa de `voz-sonidos`. Tests nuevos: `tests/vozEfectos.test.js` (modal
+  y opciones, sin efecto y valor manipulado, filtros reales de ffmpeg y audio intacto sin efecto, dos lecturas con
+  efectos distintos, fallo de ffmpeg en cola/Probar/Guardar, eco que alarga el tope, Probar, Repetir y Guardar con
+  efecto). `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde: 360 suites y 4476 tests.
+
 ## 2026-12-27 (🗣️ diccionario de pronunciación por servidor, #708)
 
 - **Diccionario por servidor**: nuevo panel en `/paneladmin` → ⚙️ Config Global → 🤖 Duende → **🗣️ Pronunciación** para

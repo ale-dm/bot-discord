@@ -4,18 +4,27 @@ const { spawn } = require("child_process");
 const prism = require("prism-media");
 
 // Filtros de ffmpeg por efecto. Voz aguda/grave cambian el tono y compensan con atempo para conservar la duración.
+// «ardilla» comparte el filtro de «agudo» y las lecturas de /voz usan «robot» y «eco» (#710).
+const FILTRO_AGUDO = "aresample=48000,asetrate=48000*1.25,aresample=48000,atempo=0.8";
+const FILTRO_GRAVE = "aresample=48000,asetrate=48000*0.8,aresample=48000,atempo=1.25";
 const FILTROS = {
     reves: "areverse",
     lento: "atempo=0.75",
-    agudo: "aresample=48000,asetrate=48000*1.25,aresample=48000,atempo=0.8",
-    grave: "aresample=48000,asetrate=48000*0.8,aresample=48000,atempo=1.25",
+    agudo: FILTRO_AGUDO,
+    ardilla: FILTRO_AGUDO,
+    grave: FILTRO_GRAVE,
+    robot: "tremolo=f=35:d=0.85,acrusher=bits=6:mix=0.4",
+    eco: "aecho=0.8:0.88:500:0.5",
 };
-// Cuánto dura el audio resultante respecto al original (la cámara lenta alarga; el resto conserva la duración).
+// Cuánto dura el audio resultante respecto al original (la cámara lenta y el eco alargan; el resto conserva la duración).
 const FACTORES_DURACION = {
     reves: 1,
     lento: 1 / 0.75,
     agudo: 1,
+    ardilla: 1,
     grave: 1,
+    robot: 1,
+    eco: 2,
 };
 
 /** El filtro de ffmpeg del efecto, o null si no hay efecto o no se conoce. */
@@ -69,4 +78,25 @@ function crearFuente(ruta, opciones = {}) {
     };
 }
 
-module.exports = { FILTROS, FACTORES_DURACION, filtroDe, factorDuracion, argumentos, crearFuente };
+/** Aplica el filtro de efecto a un WAV en memoria con ffmpeg (por tuberías): devuelve otro WAV, sin tocar disco. */
+function aplicarEfecto(datos, efecto, deps = {}) {
+    const filtro = filtroDe(efecto);
+    if (!filtro) return Promise.resolve(datos);
+    return new Promise((resolve, reject) => {
+        const comando = deps.comando || prism.FFmpeg.getInfo().command;
+        const args = ["-loglevel", "error", "-i", "pipe:0", "-af", filtro, "-f", "wav", "pipe:1"];
+        const proceso = spawn(comando, args, { stdio: ["pipe", "pipe", "pipe"] });
+        const salida = [];
+        let detalle = "";
+        proceso.stdout.on("data", (d) => salida.push(d));
+        proceso.stderr.on("data", (d) => (detalle = `${detalle}${d}`.slice(-300)));
+        proceso.on("error", reject);
+        proceso.on("close", (codigo) =>
+            codigo === 0 ? resolve(Buffer.concat(salida)) : reject(new Error(detalle.trim() || `ffmpeg acabó con código ${codigo}`)),
+        );
+        proceso.stdin.on("error", () => {});
+        proceso.stdin.end(datos);
+    });
+}
+
+module.exports = { FILTROS, FACTORES_DURACION, filtroDe, factorDuracion, argumentos, crearFuente, aplicarEfecto };
