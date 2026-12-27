@@ -3,6 +3,7 @@ const { LabelBuilder, MessageFlags, ModalBuilder, StringSelectMenuBuilder, TextI
 const { VOCES_EDGE, vozEdge } = require("../../services/edgeTts");
 const vozAjustes = require("../../systems/duende/vozAjustes");
 const vozFavorita = require("../../systems/vozFavorita");
+const vozEfectos = require("../../systems/vozEfectos");
 const tts = require("../../systems/tts");
 const { createLogger } = require("../../core/logger");
 const { IDS } = require("./constantes");
@@ -14,6 +15,8 @@ const CAMPO_VOZ = "voz";
 const VOZ_DEFECTO = "de-siempre";
 const CAMPO_VELOCIDAD = "velocidad";
 const VELOCIDAD_DEFECTO = "de-siempre";
+const CAMPO_EFECTO = "efecto";
+const EFECTO_DEFECTO = vozEfectos.SIN_EFECTO;
 const nombreDe = (id) => VOCES_EDGE.find((v) => v.id === id)?.nombre || id;
 // Velocidades que ofrece el formulario: pocas y dentro de VELOCIDADES (límites de Edge).
 const VELOCIDADES_DECIR = [
@@ -65,6 +68,7 @@ function modalVoz(id, titulo, guildId, userId, deps = {}) {
         .setCustomId(CAMPO_VELOCIDAD)
         .setRequired(false)
         .addOptions(opcionesVelocidad(global.velocidad));
+    const efectos = new StringSelectMenuBuilder().setCustomId(CAMPO_EFECTO).setRequired(false).addOptions(vozEfectos.opciones());
     return new ModalBuilder()
         .setCustomId(id)
         .setTitle(titulo)
@@ -78,6 +82,7 @@ function modalVoz(id, titulo, guildId, userId, deps = {}) {
             ),
             new LabelBuilder().setLabel("Voz").setStringSelectMenuComponent(voces),
             new LabelBuilder().setLabel("Velocidad").setStringSelectMenuComponent(velocidades),
+            new LabelBuilder().setLabel("Efecto").setStringSelectMenuComponent(efectos),
         );
 }
 
@@ -117,6 +122,20 @@ function vozDeFormulario(interaction, deps = {}) {
     return { ...global, voz: elegida || guardada || global.voz, velocidad: velocidad ?? global.velocidad };
 }
 
+/** El efecto elegido en el formulario, o null si es «Sin efecto» o un valor manipulado. */
+function efectoDeFormulario(interaction) {
+    const valores =
+        typeof interaction.fields?.getStringSelectValues === "function" ? interaction.fields.getStringSelectValues(CAMPO_EFECTO) : [];
+    const valor = Array.isArray(valores) ? valores[0] : valores;
+    return vozEfectos.normalizar(valor);
+}
+
+/** Añade al aviso el efecto elegido, solo si lo hay (sin efecto el texto es el de siempre). */
+function conEfecto(efecto, texto) {
+    const etiqueta = vozEfectos.etiqueta(efecto);
+    return etiqueta ? `${texto} · efecto **${etiqueta}**` : texto;
+}
+
 /** La voz «de siempre» sin formulario: la guardada de la persona o, si no, la del servidor. */
 function vozDeSiempre(guildId, userId, deps = {}) {
     const aj = deps.vozAjustes || vozAjustes;
@@ -132,6 +151,7 @@ async function decir(interaction, deps = {}) {
     const aj = deps.vozAjustes || vozAjustes;
     const texto = String(interaction.fields?.getTextInputValue("texto") ?? "");
     const voz = vozDeFormulario(interaction, deps);
+    const efecto = efectoDeFormulario(interaction);
     let respondida = null;
     const avisar = (content) =>
         Promise.resolve(respondida)
@@ -142,6 +162,7 @@ async function decir(interaction, deps = {}) {
         {
             texto,
             voz,
+            ...(efecto && { efecto }),
             usuarioId: interaction.user?.id,
             autor: quienDe(interaction),
             canal: interaction.member?.voice?.channel ?? null,
@@ -156,12 +177,13 @@ async function decir(interaction, deps = {}) {
     }
     const etiqueta = aj.describir(voz);
     const content = r.arranca
-        ? `🔊 Reproduciendo con voz **${etiqueta}**...`
-        : `🔁 Añadido a la cola (posición ${r.posicion}) — voz: **${etiqueta}**`;
+        ? conEfecto(efecto, `🔊 Reproduciendo con voz **${etiqueta}**...`)
+        : conEfecto(efecto, `🔁 Añadido a la cola (posición ${r.posicion}) — voz: **${etiqueta}**`);
     const leido = String(texto)
         .trim()
         .slice(0, sistema.MAX_TEXTO || tts.MAX_TEXTO);
-    const token = prepararLectura(guildId, interaction.user?.id, { texto: leido, voz }, deps);
+    const lectura = { texto: leido, voz, ...(efecto && { efecto }) };
+    const token = prepararLectura(guildId, interaction.user?.id, lectura, deps);
     respondida = interaction.reply({ content, flags: MessageFlags.Ephemeral, components: [filaGuardar(token)] });
     await respondida;
 }
@@ -171,9 +193,12 @@ module.exports = {
     modalProbar,
     decir,
     vozDeFormulario,
+    efectoDeFormulario,
     vozDeSiempre,
     opcionesVoz,
     VOZ_DEFECTO,
     VELOCIDADES_DECIR,
     VELOCIDAD_DEFECTO,
+    CAMPO_EFECTO,
+    EFECTO_DEFECTO,
 };

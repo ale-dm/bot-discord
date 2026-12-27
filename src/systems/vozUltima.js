@@ -1,18 +1,20 @@
-// 🔁 Última lectura hecha desde /voz (#663): en memoria, con texto y voz, para poder repetirla sin volver a escribirla.
+// 🔁 Última lectura hecha desde /voz (#663): en memoria, con texto, voz y efecto, para poder repetirla sin volver a escribirla.
+const vozEfectos = require("./vozEfectos");
+
 const CADUCIDAD_MS = 10 * 60 * 1000;
 
-const ultimas = new Map(); // guildId -> { texto, voz, guardada }
+const ultimas = new Map(); // guildId -> { texto, voz, efecto, guardada }
 
 const copiarVoz = (voz) => (voz && typeof voz === "object" ? { ...voz } : voz);
 
 /** Guarda la última lectura del servidor con el momento actual. */
-function guardar(guildId, { texto, voz } = {}, ahora = Date.now()) {
+function guardar(guildId, { texto, voz, efecto } = {}, ahora = Date.now()) {
     const id = String(guildId);
     if (!texto) {
         ultimas.delete(id);
         return;
     }
-    ultimas.set(id, { texto: String(texto), voz: copiarVoz(voz), guardada: ahora });
+    ultimas.set(id, { texto: String(texto), voz: copiarVoz(voz), efecto: vozEfectos.normalizar(efecto), guardada: ahora });
 }
 
 /** La última lectura si no ha caducado; si caducó, se olvida y devuelve null. */
@@ -24,7 +26,7 @@ function obtener(guildId, ahora = Date.now()) {
         ultimas.delete(id);
         return null;
     }
-    return { texto: ultima.texto, voz: copiarVoz(ultima.voz) };
+    return { texto: ultima.texto, voz: copiarVoz(ultima.voz), ...(ultima.efecto && { efecto: ultima.efecto }) };
 }
 
 /** Solo para tests: un reinicio del bot también empieza con la memoria vacía. */

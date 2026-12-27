@@ -45,6 +45,10 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   con el pendiente en memoria 10 minutos. Sigue #708: **🗣️ Pronunciación** en Config Global → 🤖 Duende edita el
   diccionario por servidor de pares «se escribe → se pronuncia» (`voz_diccionario`, migración 118); se aplica por
   palabra entera a `/voz`, 🗣️ Decir, 🎧 Probar, 💾 Guardar como sonido y el Duende por voz, sin cambiar lo que se ve.
+  Sigue #710: **✍️ Decir** y **🎧 Probar** eligen un efecto para la lectura (**Sin efecto** por defecto, 🤖 Robot,
+  🪞 Eco, 🐿️ Ardilla o 🐻 Grave) con los filtros ffmpeg compartidos de `sonidos/fuente.js`; el efecto viaja con la
+  lectura (dos lecturas seguidas con efectos distintos suenan cada una con el suyo), se conserva en 🎧 Probar,
+  🔁 Repetir y 💾 Guardar como sonido, y ⭐ Frases y el 🗣️ Decir de `/sonidos` van sin efecto.
 - `/perfil` ha recibido un bloque de mejoras desde la v2.0.0: tu puesto al final de los rankings (#693), horas en voz
   del mes y su ranking (#686, #695), resumen mensual de actividad por DM (#697, con los arreglos #907 y #909), navegar
   y buscar logros (#665, #688), rareza de cada logro (#689), estimación de días para subir de nivel (#687), comparar dos

@@ -100,6 +100,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-102](#t-102-probar-en-discord--probar-una-frase-en-privado-702) | Probar en Discord 🎧 Probar una frase en privado (#702) | 🟡 Media |
 | [T-103](#t-103-probar-en-discord--frases-guardadas-en-voz-705) | Probar en Discord ⭐ Frases guardadas en `/voz` (#705) | 🟡 Media |
 | [T-104](#t-104-probar-en-discord--guardar-una-lectura-de-voz-como-sonido-706) | Probar en Discord 💾 Guardar una lectura de `/voz` como sonido (#706) | 🟡 Media |
+| [T-106](#t-106-probar-en-discord-los-efectos-en-las-lecturas-de-voz-710) | Probar en Discord 🎚️ Efectos en las lecturas de `/voz` (#710) | 🟡 Media |
 
 ---
 
@@ -1656,3 +1657,12 @@ actualizar el `.env` de Portainer.
 - [ ] **✏️ Cambiar** elige una entrada y abre el formulario con sus valores; guardar cambia lo que se pronuncia y queda en Auditoría. **🗑️ Quitar** elige una entrada, la borra y queda en Auditoría. Otra cuenta sin admin que tenga el mensaje antiguo no puede pulsar estos botones ni enviar sus formularios.
 - [ ] En un canal de voz, `/voz` → **✍️ Decir** una frase con el mote: suena con la pronunciación del diccionario y el aviso y **📋 Cola** siguen enseñando el texto original. Lo mismo con **🎧 Probar**, con **💾 Guardar como sonido** y con una respuesta del Duende que contenga ese nombre; la frase de una entrada que coincide dentro de otra palabra («Ana» en «banana») no se cambia.
 - [ ] Una entrada con tildes o caracteres especiales (p. ej. «José» o «C++») solo cambia la palabra entera, sin distinguir mayúsculas y sin efectos de expresión regular; una mención como `<@123>` no se altera aunque haya una entrada «123». Sin entradas, la voz suena exactamente como antes. El panel y sus avisos no hacen ping aunque una entrada tenga `@everyone`.
+
+## T-106 Probar en Discord 🎚️ Efectos en las lecturas de `/voz` (#710)
+
+- [ ] `/voz` → **✍️ Decir** y **🎧 Probar** enseñan el campo **Efecto**, con **Sin efecto** marcado por defecto y cuatro opciones: **🤖 Robot**, **🪞 Eco**, **🐿️ Ardilla** y **🐻 Grave**. Sin tocar el campo, la lectura suena exactamente como antes y el aviso no nombra efecto.
+- [ ] Elegir **🤖 Robot**, **🪞 Eco**, **🐿️ Ardilla** o **🐻 Grave** y enviar: la lectura suena con ese efecto (el eco se alarga y el resto conserva la duración), el aviso dice el efecto y la siguiente lectura sin efecto suena normal. Dos lecturas seguidas con efectos distintos suenan cada una con el suyo, sin pisarse ni quedarse con el efecto de la otra.
+- [ ] En **🎧 Probar**, el audio privado ya suena con el efecto elegido y, al pulsar **▶ Soltar en el canal**, la lectura suena con ese mismo efecto y **📋 Cola** no enseña nada raro. **🔁 Repetir** vuelve a sonar con el efecto de la última lectura; la misma frase y voz con otro efecto sí se puede volver a encolar. **💾 Guardar como sonido** guarda el audio ya con el efecto y al reproducirlo desde `/sonidos` se oye igual.
+- [ ] **⭐ Frases** y el **🗣️ Decir** de `/sonidos` siguen sonando sin efecto aunque antes se haya usado uno en `/voz`; el efecto de `/voz` no gasta ni cambia el **🎚️ Efecto** de ⚙️ Opciones de `/sonidos`.
+- [ ] Si falla ffmpeg al aplicar el efecto (por ejemplo con un audio corrupto o sin el binario), la lectura avisa en privado a quien la pidió y la cola sigue; en **🎧 Probar** deja reintentar en el momento, y en **💾 Guardar como sonido** no guarda ni propone y el mismo botón se puede volver a intentar. No quedan ficheros temporales ni se modifica el archivo original.
+- [ ] Un valor manipulado en el formulario (un efecto inventado o «sin-efecto» con basura) se ignora y suena sin efecto. El modal de ✍️ Decir y Probar tiene los cuatro campos (texto, voz, velocidad y efecto) y el de efecto ocupa un solo componente.

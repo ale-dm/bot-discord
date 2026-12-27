@@ -9,6 +9,7 @@ const sonidos = require("../../systems/sonidos");
 const propuestas = require("../../systems/sonidos/propuestas");
 const vozSonido = require("../../systems/vozSonido");
 const vozDiccionario = require("../../systems/vozDiccionario");
+const vozEfectos = require("../../systems/vozEfectos");
 const { boton, fila } = require("../../panelSonidos/v2");
 const { IDS } = require("./constantes");
 
@@ -59,17 +60,18 @@ function abrirModal(interaction, token, deps = {}) {
     return interaction.showModal(modalGuardar(token));
 }
 
-/** Sintetiza la lectura en WAV; devuelve { ok, wav, motivo }. */
+/** Sintetiza la lectura en WAV (con su efecto si lo tiene); devuelve { ok, wav, motivo }. */
 async function sintetizarLectura(p, deps = {}, guildId = null) {
     try {
         const sintetizar = deps.sintetizar || ttsService.synthesizeSpeech;
         const hablado = (deps.diccionario || vozDiccionario).aplicar(guildId, p.texto);
-        const wav = await sintetizar(hablado, {
+        let wav = await sintetizar(hablado, {
             voice: p.voz?.voz,
             velocidad: p.voz?.velocidad,
             tono: p.voz?.tono,
             volumen: p.voz?.volumen,
         });
+        if (p.efecto) wav = await (deps.aplicarEfecto || vozEfectos.aplicar)(wav, p.efecto);
         return { ok: true, wav };
     } catch (e) {
         log.warn(`No pude generar el sonido de una lectura: ${e.message}`);

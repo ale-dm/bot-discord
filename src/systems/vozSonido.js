@@ -1,5 +1,7 @@
 // 💾 Lecturas pendientes de guardar como sonido (#706): en memoria, diez minutos, solo para su autor y con la clave
 // en el customId. No guarda ficheros temporales; al confirmar se sintetiza y se pasa por la vía de sonidos.
+const vozEfectos = require("./vozEfectos");
+
 const CADUCIDAD_MS = 10 * 60 * 1000;
 const MAX_PENDIENTES = 50;
 
@@ -16,7 +18,7 @@ function limpiar(ahora) {
 }
 
 /** Guarda una lectura en espera y devuelve el token para el customId; si hay muchas, quita la más antigua. */
-function preparar(guildId, userId, { texto, voz } = {}, ahora = Date.now()) {
+function preparar(guildId, userId, { texto, voz, efecto } = {}, ahora = Date.now()) {
     limpiar(ahora);
     while (pendientes.size >= MAX_PENDIENTES) pendientes.delete(pendientes.keys().next().value);
     const token = `${ahora.toString(36)}-${++contador}`;
@@ -25,6 +27,7 @@ function preparar(guildId, userId, { texto, voz } = {}, ahora = Date.now()) {
         userId: String(userId),
         texto: String(texto ?? ""),
         voz: copiarVoz(voz),
+        efecto: vozEfectos.normalizar(efecto),
         creada: ahora,
     });
     return token;
@@ -34,7 +37,7 @@ function preparar(guildId, userId, { texto, voz } = {}, ahora = Date.now()) {
 function obtener(token, { guildId, userId, ahora = Date.now() } = {}) {
     const p = pendientes.get(String(token));
     if (!p || p.guildId !== String(guildId) || p.userId !== String(userId) || ahora - p.creada >= CADUCIDAD_MS) return null;
-    return { texto: p.texto, voz: copiarVoz(p.voz) };
+    return { texto: p.texto, voz: copiarVoz(p.voz), ...(p.efecto && { efecto: p.efecto }) };
 }
 
 /** La lectura ya se ha guardado o propuesto: no se puede volver a usar. */

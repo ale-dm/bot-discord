@@ -1,5 +1,7 @@
 // 🎧 Pruebas de frases de /voz (#702): en memoria, diez minutos, solo para su autor y con enfriamiento para no abusar
 // del TTS. El audio se manda en privado; la lectura no suena ni entra en la cola hasta que se confirma.
+const vozEfectos = require("./vozEfectos");
+
 const CADUCIDAD_MS = 10 * 60 * 1000;
 const MAX_PENDIENTES = 30;
 const COOLDOWN_MS = 5 * 1000;
@@ -18,7 +20,7 @@ function limpiar(ahora) {
 }
 
 /** Guarda una prueba en espera y devuelve el token para el customId; si hay muchas, quita la más antigua. */
-function preparar(guildId, userId, { texto, voz } = {}, ahora = Date.now()) {
+function preparar(guildId, userId, { texto, voz, efecto } = {}, ahora = Date.now()) {
     limpiar(ahora);
     while (pendientes.size >= MAX_PENDIENTES) pendientes.delete(pendientes.keys().next().value);
     const token = `${ahora.toString(36)}-${++contador}`;
@@ -27,6 +29,7 @@ function preparar(guildId, userId, { texto, voz } = {}, ahora = Date.now()) {
         userId: String(userId),
         texto: String(texto ?? ""),
         voz: copiarVoz(voz),
+        efecto: vozEfectos.normalizar(efecto),
         creada: ahora,
     });
     return token;
@@ -37,7 +40,7 @@ function obtener(token, { guildId, userId, ahora = Date.now() } = {}) {
     limpiar(ahora);
     const p = pendientes.get(String(token));
     if (!p || p.guildId !== String(guildId) || p.userId !== String(userId)) return null;
-    return { texto: p.texto, voz: copiarVoz(p.voz) };
+    return { texto: p.texto, voz: copiarVoz(p.voz), ...(p.efecto && { efecto: p.efecto }) };
 }
 
 /** La prueba ya se ha soltado (o se descarta): no se puede volver a usar. */
