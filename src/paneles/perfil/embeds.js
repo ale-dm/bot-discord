@@ -8,6 +8,7 @@ const eventos = require("../../systems/eventos");
 const ventajas = require("../../systems/ventajas");
 const { fmtNumero } = require("../../core/formato");
 const { colorByLevel, progressBar } = require("./basicos");
+const { asegurar } = require("../../systems/miembrosPresentes");
 
 /** ⏳ A tu ritmo: días que faltan para el siguiente nivel según la XP de los últimos 7 días (#687). */
 function campoRitmo(guildId, userId) {
@@ -64,7 +65,8 @@ function textoVoz(guildId, userId, profile) {
 }
 
 async function buildProfileEmbed(guild, userId, opcionesLogros = {}, propio = false) {
-    const profile = xp.getProfile(guild.id, userId);
+    const presentes = await asegurar(guild);
+    const profile = xp.getProfile(guild.id, userId, presentes);
     const member = guild.members.cache.get(userId) || (await guild.members.fetch(userId).catch(() => null));
     const username = member?.user?.username || member?.user?.tag || `<@${userId}>`;
     const avatarUrl = member?.user?.displayAvatarURL({ size: 256, extension: "png" }) || null;
@@ -82,7 +84,7 @@ async function buildProfileEmbed(guild, userId, opcionesLogros = {}, propio = fa
     const streakText = profile.streak >= 2 ? `🔥 ${profile.streak} días (+${profile.streakBonusPct.toFixed(0)}% XP)` : "Sin racha activa";
 
     const campos = [
-        { name: "🏆 Ranking", value: `#${profile.rank}`, inline: true },
+        { name: "🏆 Ranking", value: profile.rank ? `#${profile.rank}` : "Sin puesto", inline: true },
         { name: "✨ XP total", value: `${profile.xp_total}`, inline: true },
         { name: "🎙️ Voz", value: textoVoz(guild.id, userId, profile), inline: true },
         { name: "🏅 Logros", value: `${summary.completed}/${summary.total} (${summary.completionPct}%)`, inline: true },
@@ -119,9 +121,9 @@ async function buildProfileEmbed(guild, userId, opcionesLogros = {}, propio = fa
     return embed;
 }
 
-async function buildTopEmbed(guild, page = 0, viewerId = null) {
+async function buildTopEmbed(guild, page = 0, viewerId = null, presentes = null) {
     const pageSize = 10;
-    const rows = xp.getTop(guild.id, pageSize, page * pageSize);
+    const rows = xp.getTop(guild.id, pageSize, page * pageSize, presentes);
     const MEDALS = ["🥇", "🥈", "🥉"];
 
     const lines = [];
@@ -129,14 +131,14 @@ async function buildTopEmbed(guild, page = 0, viewerId = null) {
         const r = rows[i];
         const pos = page * pageSize + i + 1;
         const medal = pos <= 3 ? MEDALS[pos - 1] : `\`${pos}.\``;
-        const member = guild.members.cache.get(r.userId) || (await guild.members.fetch(r.userId).catch(() => null));
+        const member = guild.members?.cache?.get?.(r.userId);
         const name = member?.user?.username || r.userId;
         const title = xp.titleForLevel(guild.id, r.nivel);
         const rankStr = title?.title ? ` ${title.emoji || ""} ${title.title}` : "";
         lines.push(`${medal} **${name}** · LVL ${r.nivel}${rankStr} — ${r.xp_total.toLocaleString()} XP`);
     }
     if (viewerId && !rows.some((r) => String(r.userId) === String(viewerId))) {
-        const mio = xp.puestoNivel(guild.id, viewerId);
+        const mio = xp.puestoNivel(guild.id, viewerId, presentes);
         if (mio) lines.push("", `👤 Tu puesto: **#${mio.puesto}** · LVL ${mio.nivel} — ${mio.xp_total.toLocaleString()} XP`);
     }
 

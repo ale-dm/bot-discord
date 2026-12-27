@@ -8,6 +8,7 @@ const adminAudit = require("../../systems/adminAudit");
 const { modalConCampos } = require("../common");
 const { log, buildRolesGordos, buildRankingSemanal } = require("./vistas");
 const resenas = require("./resenas");
+const { asegurar } = require("../../systems/miembrosPresentes");
 
 async function handlePlexChannelSelect(interaction) {
     if (interaction.customId.startsWith(resenas.PREFIJO)) return resenas.handleResenasCanal(interaction);
@@ -22,7 +23,7 @@ async function handlePlexChannelSelect(interaction) {
         });
         // Al editar el mensaje (ya privado) no se vuelve a mandar la marca de privado.
         // eslint-disable-next-line no-unused-vars
-        const { flags, ...vista } = buildRankingSemanal(interaction.guildId);
+        const { flags, ...vista } = buildRankingSemanal(interaction.guildId, await asegurar(interaction.guild));
         await interaction.update(vista);
         return true;
     }

@@ -64,8 +64,9 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   del mes y su ranking (#686, #695), resumen mensual de actividad por DM (#697, con los arreglos #907 y #909), navegar
   y buscar logros (#665, #688), rareza de cada logro (#689), estimación de días para subir de nivel (#687), comparar dos
   perfiles (#683), gráfica de XP de 30 días (#685), vitrina de 3 logros (#690), `/perfil privado:sí` (#992), el menú
-  contextual «Ver perfil» (#990) y la vista 🕒 Últimos conseguidos en 🏅 Logros (#993). Salió en la v2.1.0 (las dos
-  penúltimas, en `developer`, pendientes de la próxima release).
+  contextual «Ver perfil» (#990), la vista 🕒 Últimos conseguidos en 🏅 Logros (#993) y los rankings sin quien ya no
+  está en el servidor (#991). Salió en la v2.1.0 (las tres penúltimas, en `developer`, pendientes de la próxima
+  release).
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
   bot por nivel (`src/systems/ventajas.js`). Los roles de administración ya solo dan acceso a canales.
 - **Releases por versión**: desde #835 cada PR `developer → main` es una release con versión `vX.Y.Z` en `package.json`,
@@ -82,7 +83,7 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   `117_voz_frases` y la `118_voz_diccionario`); la siguiente libre es la `119`; se mira siempre en
   `src/core/migrations`.
 - **Agentes**: Claude orquesta desde T3 Code y DeepSeek (`programador`) hace las tareas; se empieza con `/tarea <issue>`. Ver [AGENTS.md](../AGENTS.md).
-- `npm run check` (ESLint con límites de tamaño, Prettier y Jest): 4.579 tests. Con la máquina cargada fallan a veces
+- `npm run check` (ESLint con límites de tamaño, Prettier y Jest): 4.605 tests. Con la máquina cargada fallan a veces
   los de rendimiento y los que lanzan otro proceso (`plex:check`); pasan al repetirlos.
 
 ## 2. Lo primero, en este orden
@@ -157,7 +158,7 @@ El [plan de las issues](planificacion/PLAN_ISSUES.md) está **terminado**; despu
 etiqueta `feature-idea`; las decisiones pendientes de la sección 4 (roles y recompensa del pase de batalla) siguen sin
 respuesta.
 
-A 2026-12-27 hay 51 issues abiertas: la épica de `/juegos` (#1004-#1013), las de la conversación en `/voz` (#718, #720, #721, #723 y #726, más #664 con la
+A 2026-12-27 hay 50 issues abiertas: la épica de `/juegos` (#1004-#1013), las de la conversación en `/voz` (#718, #720, #721, #723 y #726, más #664 con la
 decisión ya tomada; #719 cerrada como no planificada), sonidos (#646, #649, #655, #657 y #751), `/perfil` (#684, #691,
 #692 y #694), Duende y `/voz` (#654, #675-#682, #703, #704, #707 y #709), #667, #696 y el bug #881. El paquete de la
 conversación en `/voz` (#713-#717) está hecho en `developer`, pendiente de publicar y probar en Discord. Siguen

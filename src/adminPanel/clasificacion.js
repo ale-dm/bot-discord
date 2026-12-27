@@ -14,11 +14,12 @@ const adminAudit = require("../systems/adminAudit");
 const clasificacion = require("../systems/clasificacionSemanal");
 const { simpleModal } = require("./common");
 const { fmtNumero } = require("../core/formato");
+const { asegurar } = require("../systems/miembrosPresentes");
 
-function buildClasificacionHome(guildId, aviso = "") {
+function buildClasificacionHome(guildId, aviso = "", presentes = null) {
     const cfg = guildSettings.getSettings(guildId).clasificacion;
     const semana = clasificacion.semanaAnterior();
-    const g = clasificacion.ganadores(guildId, semana);
+    const g = clasificacion.ganadores(guildId, semana, presentes);
     const quien = (x, detalle) => (x ? `<@${x.userId}> (${detalle(x)})` : "nadie");
     const premios = clasificacion.CATEGORIAS.map((c) => `${c.emoji} ${fmtNumero(clasificacion.premioDe(cfg, c.id))}`).join(" · ");
     const embed = new EmbedBuilder()
@@ -60,8 +61,9 @@ function buildClasificacionHome(guildId, aviso = "") {
 
 async function handleClasificacionButton(interaction) {
     const id = interaction.customId;
+    const home = async (aviso = "") => buildClasificacionHome(interaction.guildId, aviso, await asegurar(interaction.guild));
     if (id === "paneladmin_semanal_home") {
-        await interaction.update(buildClasificacionHome(interaction.guildId));
+        await interaction.update(await home());
         return true;
     }
     if (id === "paneladmin_semanal_canal") {
@@ -84,7 +86,7 @@ async function handleClasificacionButton(interaction) {
     if (id === "paneladmin_semanal_canal_quitar") {
         guildSettings.setSetting(interaction.guildId, "clasificacion.canal", "");
         adminAudit.logAdminAction({ guildId: interaction.guildId, actorId: interaction.user.id, action: "clasificacion.canal.quitar" });
-        await interaction.update(buildClasificacionHome(interaction.guildId, "🔕 Ya no se publica ni se paga la clasificación."));
+        await interaction.update(await home("🔕 Ya no se publica ni se paga la clasificación."));
         return true;
     }
     if (id === "paneladmin_semanal_premio") {
@@ -137,7 +139,11 @@ async function guardarPremios(interaction) {
         action: "clasificacion.premios",
         details: valores,
     });
-    const payload = buildClasificacionHome(interaction.guildId, "✅ Premios por categoría actualizados.");
+    const payload = buildClasificacionHome(
+        interaction.guildId,
+        "✅ Premios por categoría actualizados.",
+        await asegurar(interaction.guild),
+    );
     if (interaction.isFromMessage?.()) await interaction.update(payload);
     else await interaction.reply({ ...payload, flags: MessageFlags.Ephemeral });
     return true;
@@ -178,7 +184,7 @@ async function handleClasificacionModal(interaction) {
         action: "clasificacion.premio",
         details: { premio },
     });
-    const payload = buildClasificacionHome(interaction.guildId, "✅ Premio actualizado.");
+    const payload = buildClasificacionHome(interaction.guildId, "✅ Premio actualizado.", await asegurar(interaction.guild));
     if (interaction.isFromMessage?.()) await interaction.update(payload);
     else await interaction.reply({ ...payload, flags: MessageFlags.Ephemeral });
     return true;

@@ -24,6 +24,7 @@ const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "
 
 const { momentoMadrid: momento, aFecha, diaSemana, semanaAnterior } = require("../core/zonaMadrid");
 const historial = require("./clasificacion/historial");
+const { filtrar, dentro, contarMayores, asegurar } = require("./miembrosPresentes");
 
 /** Las categorías, en el orden en que salen en el mensaje. */
 const CATEGORIAS = [
@@ -40,18 +41,17 @@ function premioDe(cfg, categoria) {
 }
 
 /** La XP ganada desde el último corte de cada persona, la mayor primero: [{ userId, xp }] (#368). */
-function ranking(guildId, limite = 10) {
-    return db
-        .prepare(
-            `SELECT u.userId, u.xp_total - COALESCE(c.xp_total, 0) AS xp FROM xp_users u
+function ranking(guildId, limite = 10, presentes = null) {
+    const sql = `SELECT u.userId, u.xp_total - COALESCE(c.xp_total, 0) AS xp FROM xp_users u
              LEFT JOIN clasificacion_xp c ON c.guildId = u.guildId AND c.userId = u.userId
-             WHERE u.guildId = ? ORDER BY xp DESC, u.userId LIMIT ?`,
-        )
-        .all(guildId, limite);
+             WHERE u.guildId = ? ORDER BY xp DESC, u.userId`;
+    if (!presentes) return db.prepare(`${sql} LIMIT ?`).all(guildId, limite);
+    return filtrar(db.prepare(sql).all(guildId), presentes).slice(0, limite);
 }
 
 /** El puesto de alguien en la clasificación de esta semana (XP desde el último corte) y su XP, o null si no tiene (#693). */
-function puestoEstaSemana(guildId, userId) {
+function puestoEstaSemana(guildId, userId, presentes = null) {
+    if (!dentro(presentes, userId)) return null;
     const fila = db
         .prepare(
             `SELECT u.xp_total - COALESCE(c.xp_total, 0) AS xp FROM xp_users u
@@ -60,37 +60,47 @@ function puestoEstaSemana(guildId, userId) {
         )
         .get(guildId, String(userId));
     if (!fila || fila.xp <= 0) return null;
-    const delante = db
-        .prepare(
-            `SELECT COUNT(*) AS n FROM (
-                SELECT u.xp_total - COALESCE(c.xp_total, 0) AS xp FROM xp_users u
-                LEFT JOIN clasificacion_xp c ON c.guildId = u.guildId AND c.userId = u.userId
-                WHERE u.guildId = ?
-             ) t WHERE t.xp > ?`,
-        )
-        .get(guildId, fila.xp).n;
+    let delante;
+    if (presentes) {
+        const filas = db
+            .prepare(
+                `SELECT u.userId, u.xp_total - COALESCE(c.xp_total, 0) AS xp FROM xp_users u
+                 LEFT JOIN clasificacion_xp c ON c.guildId = u.guildId AND c.userId = u.userId
+                 WHERE u.guildId = ?`,
+            )
+            .all(guildId);
+        delante = contarMayores(filas, presentes, "xp", fila.xp);
+    } else {
+        delante = db
+            .prepare(
+                `SELECT COUNT(*) AS n FROM (
+                    SELECT u.xp_total - COALESCE(c.xp_total, 0) AS xp FROM xp_users u
+                    LEFT JOIN clasificacion_xp c ON c.guildId = u.guildId AND c.userId = u.userId
+                    WHERE u.guildId = ?
+                 ) t WHERE t.xp > ?`,
+            )
+            .get(guildId, fila.xp).n;
+    }
     return { puesto: delante + 1, xp: fila.xp };
 }
 
 /** Quién tiene más días con XP entre dos días (AAAA-MM-DD, incluidos): { userId, dias, xp } o undefined (#391). */
-function masConstante(guildId, desde, hasta) {
-    return db
-        .prepare(
-            `SELECT userId, COUNT(*) AS dias, SUM(xp) AS xp FROM xp_diaria WHERE guildId = ? AND dia BETWEEN ? AND ? AND xp > 0
-             GROUP BY userId ORDER BY dias DESC, xp DESC, userId LIMIT 1`,
-        )
-        .get(guildId, desde, hasta);
+function masConstante(guildId, desde, hasta, presentes = null) {
+    const sql = `SELECT userId, COUNT(*) AS dias, SUM(xp) AS xp FROM xp_diaria WHERE guildId = ? AND dia BETWEEN ? AND ? AND xp > 0
+             GROUP BY userId ORDER BY dias DESC, xp DESC, userId`;
+    if (!presentes) return db.prepare(`${sql} LIMIT 1`).get(guildId, desde, hasta);
+    return filtrar(db.prepare(sql).all(guildId, desde, hasta), presentes)[0];
 }
 
 /**
  * Quién gana cada premio (o null si nadie): { rico: {userId, total}, activo: {userId, xp}, apostador: {userId, beneficio, resueltas},
  * constante: {userId, dias, xp} }.
  */
-function ganadores(guildId, semana) {
-    const [rico] = dinero.masRicos(1);
-    const [activo] = ranking(guildId, 1);
-    const [apostador] = rankingApuestas.beneficioEntre(semana.lunes, semana.domingo);
-    const constante = masConstante(guildId, semana.lunes, semana.domingo);
+function ganadores(guildId, semana, presentes = null) {
+    const [rico] = dinero.masRicos(1, presentes);
+    const [activo] = ranking(guildId, 1, presentes);
+    const [apostador] = filtrar(rankingApuestas.beneficioEntre(semana.lunes, semana.domingo), presentes);
+    const constante = masConstante(guildId, semana.lunes, semana.domingo, presentes);
     return {
         rico: rico && rico.total > 0 ? { userId: rico.userId, total: rico.total } : null,
         activo: activo && activo.xp > 0 ? activo : null,
@@ -150,7 +160,8 @@ async function publicar(guild, { semana = semanaAnterior() } = {}) {
         return { ok: false, motivo: `No encuentro el canal <#${cfg.canal}> (o no es de texto).`, semana };
     }
     const premios = Object.fromEntries(CATEGORIAS.map((c) => [c.id, premioDe(cfg, c.id)]));
-    const g = ganadores(guild.id, semana);
+    const presentes = await asegurar(guild);
+    const g = ganadores(guild.id, semana, presentes);
     await canal.send(mensaje(g, semana, premios));
     db.transaction(() => {
         for (const c of CATEGORIAS) {

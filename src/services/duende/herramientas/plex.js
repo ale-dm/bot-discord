@@ -1,10 +1,11 @@
 const { Type: SchemaType } = require("@google/genai");
 const tautulliClient = require("../../tautulliClient");
 const { periodoADias, formatFecha, formatHoras, summarizeWatchHistory, resolverPersonaVinculada } = require("./base");
-const { consultarTrofeosPlex } = require("./plexTrofeos");
+const { consultarTrofeosPlex, fueraDePlex } = require("./plexTrofeos");
 const plexResenas = require("../../../systems/plexResenas");
 const guildSettings = require("../../../systems/guildSettings");
 const { resolveNameToDiscordId } = require("../../../systems/duende/personas");
+const { asegurar } = require("../../../systems/miembrosPresentes");
 
 // Separadas de las generales porque estas se filtran por canal (ver isChannelAllowed
 // más abajo): en canales no permitidos, ni siquiera se le declaran a Gemini.
@@ -349,8 +350,11 @@ const DUENDE_PLEX_EXECUTORS = {
         const totalsPerUser = categories.map((_, idx) =>
             (data.series || []).reduce((sum, serie) => sum + (Number(serie.data?.[idx]) || 0), 0),
         );
+        const presentes = await asegurar(ctx.guild);
+        const fuera = fueraDePlex(ctx.guildId, presentes);
         const ranking = categories
             .map((usuario, idx) => ({ usuario, reproducciones: totalsPerUser[idx] }))
+            .filter((r) => !fuera(r.usuario))
             .sort((a, b) => b.reproducciones - a.reproducciones)
             .slice(0, 10);
         return { periodo: args?.periodo || "mes", ranking };

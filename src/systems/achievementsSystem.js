@@ -333,51 +333,15 @@ function claimAll(guildId, userId) {
     return { ok: true, count, reward: totalReward };
 }
 
-function getTopUsers(guildId, limit = 10) {
-    const catalog = getCatalog(guildId);
-    if (!catalog.length) return [];
-    const ids = catalog.map((a) => a.id);
-    const placeholders = ids.map(() => "?").join(",");
+const rankingLogros = require("./logros/ranking");
 
-    return db
-        .prepare(
-            `
-                SELECT userId,
-                             COUNT(*) AS completed,
-                             COALESCE(SUM(CASE WHEN claimedAt IS NOT NULL THEN 1 ELSE 0 END), 0) AS claimed
-                FROM achievements_progress
-                WHERE guildId = ?
-                    AND completedAt IS NOT NULL
-                    AND achievementId IN (${placeholders})
-                GROUP BY userId
-                ORDER BY completed DESC, claimed DESC, userId ASC
-                LIMIT ?
-        `,
-        )
-        .all(guildId, ...ids, Math.max(1, Math.min(25, Number(limit) || 10)));
+function getTopUsers(guildId, limit = 10, presentes = null) {
+    return rankingLogros.getTopUsers(getCatalog(guildId), guildId, limit, presentes);
 }
 
 /** El puesto de alguien en el ranking de logros completados, con las mismas reglas que getTopUsers, o null (#693). */
-function getTopPosition(guildId, userId) {
-    const catalog = getCatalog(guildId);
-    if (!catalog.length) return null;
-    const ids = catalog.map((a) => a.id);
-    const placeholders = ids.map(() => "?").join(",");
-    const consulta = (where) => `
-        SELECT userId, COUNT(*) AS completed, COALESCE(SUM(CASE WHEN claimedAt IS NOT NULL THEN 1 ELSE 0 END), 0) AS claimed
-        FROM achievements_progress
-        WHERE guildId = ? AND completedAt IS NOT NULL AND achievementId IN (${placeholders})${where}
-        GROUP BY userId`;
-    const uid = String(userId);
-    const mio = db.prepare(consulta(" AND userId = ?")).get(guildId, ...ids, uid);
-    if (!mio) return null;
-    const delante = db
-        .prepare(
-            `SELECT COUNT(*) AS n FROM (${consulta("")}) t
-             WHERE t.completed > ? OR (t.completed = ? AND (t.claimed > ? OR (t.claimed = ? AND t.userId < ?)))`,
-        )
-        .get(guildId, ...ids, mio.completed, mio.completed, mio.claimed, mio.claimed, uid).n;
-    return { puesto: delante + 1, completed: mio.completed, claimed: mio.claimed };
+function getTopPosition(guildId, userId, presentes = null) {
+    return rankingLogros.getTopPosition(getCatalog(guildId), guildId, userId, presentes);
 }
 
 module.exports = {

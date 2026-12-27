@@ -13,6 +13,7 @@ const misJugadas = require("../../../systems/apuestas/misJugadas");
 const { marcadorDe } = require("../../../systems/apuestas/marcador");
 const mercados = require("../../../systems/apuestas/mercados");
 const repoCasino = require("../../../repositorios/casino");
+const { asegurar } = require("../../../systems/miembrosPresentes");
 
 const DUENDE_CORE_TOOL_DECLARATIONS = [
     {
@@ -117,9 +118,9 @@ const REALES_CORE = {
 };
 
 const DUENDE_CORE_EXECUTORS = {
-    consultar_nivel_y_racha(args, ctx, d = REALES_CORE) {
+    async consultar_nivel_y_racha(args, ctx, d = REALES_CORE) {
         if (!ctx.guildId) return { error: "Solo disponible en servidores." };
-        const p = d.xpSystem.getProfile(ctx.guildId, ctx.userId);
+        const p = d.xpSystem.getProfile(ctx.guildId, ctx.userId, await asegurar(ctx.guild));
         return {
             datos_de: "la persona que te habla, no tú: háblale en segunda persona y di solo lo que te haya preguntado",
             nivel: p.nivel,

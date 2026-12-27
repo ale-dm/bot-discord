@@ -11,6 +11,7 @@ const { embedPartido, filasPartido, modalApuesta, confirmarApuesta } = require("
 const { componentesListado } = require("./listado");
 const { importeElegido } = require("../../paneles/importes");
 const { textoRechazo } = require("./rechazo");
+const { asegurar } = require("../../systems/miembrosPresentes");
 
 // --- Utilidad para obtener el escudo del equipo ---
 const cacheEscudos = new CacheLimitada({ max: 1000 }); // equipo -> url (o null si no tiene)
@@ -85,8 +86,9 @@ module.exports = {
     // 🏅 Liga: la clasificación de la temporada (paneles/liga), desde el botón de ⚽ Apuestas; con el menú, la de una competición (#380).
     async handleLiga(client, interaction) {
         const elegida = interaction.values?.[0];
+        const presentes = await asegurar(interaction.guild);
         return interaction.update(
-            pantallaLiga(interaction.guildId, interaction.user.id, Date.now(), elegida === "general" ? null : elegida),
+            pantallaLiga(interaction.guildId, interaction.user.id, Date.now(), elegida === "general" ? null : elegida, presentes),
         );
     },
 
