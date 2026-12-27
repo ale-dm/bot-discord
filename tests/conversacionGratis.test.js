@@ -614,3 +614,63 @@ describe("bot ocupado, sin canal o sin permisos", () => {
         expect(revision).toEqual({ ok: false, motivo: ttsRevision.MENSAJES.CONVERSACION });
     });
 });
+
+describe("aviso antes del tope de duración (#717)", () => {
+    const AVISO = {
+        content: "⏳ A la conversación por turnos le quedan 2 minutos antes de cortarse por el tope de duración.",
+        allowedMentions: { parse: [] },
+    };
+
+    test("avisa en el canal cuando quedan 2 minutos para el tope, una sola vez", async () => {
+        jest.useFakeTimers();
+        const canal = { id: "texto-1", isTextBased: () => true, send: jest.fn(async () => {}) };
+        const r = await escucharVoz.iniciarConversacion(interaccion({ textoCanal: canal }));
+        expect(r.ok).toBe(true);
+        expect(canal.send).toHaveBeenCalledTimes(1);
+
+        jest.advanceTimersByTime(escucharVoz.MAX_DURACION_MS - conversacionVoz.AVISO_TOPE_MS - 1);
+        expect(canal.send).toHaveBeenCalledTimes(1);
+
+        jest.advanceTimersByTime(1);
+        expect(canal.send).toHaveBeenCalledTimes(2);
+        expect(canal.send).toHaveBeenLastCalledWith(AVISO);
+
+        jest.advanceTimersByTime(conversacionVoz.AVISO_TOPE_MS);
+        expect(escucharVoz.estaEscuchando(G)).toBe(false);
+        // Inicio, aviso y fin: el aviso no se repite.
+        expect(canal.send).toHaveBeenCalledTimes(3);
+        expect(canal.send).toHaveBeenLastCalledWith({
+            content: "🔴 Conversación por turnos terminada (tope de 30 min de duración).",
+            allowedMentions: { parse: [] },
+        });
+    });
+
+    test("si se cuelga antes de que queden 2 minutos, no sale el aviso", async () => {
+        jest.useFakeTimers();
+        const canal = { id: "texto-1", isTextBased: () => true, send: jest.fn(async () => {}) };
+        await escucharVoz.iniciarConversacion(interaccion({ textoCanal: canal }));
+        jest.advanceTimersByTime(10 * 60 * 1000);
+        expect(escucharVoz.detener(G)).toBe(true);
+        canal.send.mockClear();
+
+        jest.advanceTimersByTime(25 * 60 * 1000);
+        expect(canal.send).not.toHaveBeenCalled();
+    });
+
+    test("colgar y abrir otra no deja el aviso fantasma de la anterior", async () => {
+        jest.useFakeTimers();
+        const canal = { id: "texto-1", isTextBased: () => true, send: jest.fn(async () => {}) };
+        await escucharVoz.iniciarConversacion(interaccion({ textoCanal: canal }));
+        jest.advanceTimersByTime(20 * 60 * 1000);
+        expect(escucharVoz.detener(G)).toBe(true);
+        await escucharVoz.iniciarConversacion(interaccion({ textoCanal: canal }));
+        canal.send.mockClear();
+
+        jest.advanceTimersByTime(8 * 60 * 1000);
+        expect(canal.send).not.toHaveBeenCalled();
+
+        jest.advanceTimersByTime(20 * 60 * 1000);
+        expect(canal.send).toHaveBeenCalledTimes(1);
+        expect(canal.send).toHaveBeenCalledWith(AVISO);
+    });
+});

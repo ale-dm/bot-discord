@@ -106,6 +106,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-109](#t-109-probar-en-discord-quién-puede-colgar-la-conversación-de-voz-715) | Probar en Discord quién puede colgar la conversación de `/voz` (#715) | 🟡 Media |
 | [T-110](#t-110-probar-en-discord-los-avisos-públicos-de-la-conversación-de-voz-714) | Probar en Discord los avisos públicos de la conversación de `/voz` (#714) | 🟡 Media |
 | [T-111](#t-111-probar-en-discord-elegir-personalidad-al-empezar-la-conversación-de-voz-716) | Probar en Discord elegir personalidad al empezar la conversación de `/voz` (#716) | 🟡 Media |
+| [T-112](#t-112-probar-en-discord-el-aviso-antes-del-tope-de-duración-de-la-conversación-de-voz-717) | Probar en Discord el aviso antes del tope de duración de la conversación de `/voz` (#717) | 🟡 Media |
 
 ---
 
@@ -1710,3 +1711,10 @@ actualizar el `.env` de Portainer.
 - [ ] Si se abre el formulario con una personalidad y se borra desde `/duende` antes de enviarlo, al enviar la conversación empieza con la personalidad del canal (u otra equivalente si no hay), sin dar error y sin nombrar la borrada, tanto en gratis como en directo.
 - [ ] Con `DUENDE_LIVE_MODEL` activado, el formulario **💬 Conversación en directo** tiene también la personalidad opcional (sin pasar de 5 campos); elegida, el Duende en directo responde con sus instrucciones, el aviso la nombra y la del canal no cambia.
 - [ ] Con más de 25 personalidades en la base, el desplegable ofrece como mucho 25 opciones (las primeras) y el modal sigue abriéndose en móvil y escritorio sin error de componentes; sin ninguna personalidad, el campo no aparece y la conversación usa la del canal.
+
+## T-112 Probar en Discord el aviso antes del tope de duración de la conversación de `/voz` (#717)
+
+- [ ] Con `DUENDE_LIVE_MODEL=desactivado`, `/voz` → **💬 Conversación** en un canal de texto: a los 28 minutos de empezar (cuando quedan 2 minutos de los 30) aparece en el canal un aviso público de que le quedan 2 minutos antes de cortarse por el tope de duración, sin @menciones ni notificaciones y sin que el bot hable encima de la conversación; a los 30 minutos llega el aviso de fin como siempre. El aviso sale una sola vez.
+- [ ] Colgar la conversación antes de que queden 2 minutos no deja ningún aviso de tiempo después; colgarla y abrir otra inmediatamente no hace que salga el aviso de la anterior (el nuevo sale, si llega, a sus propios 28 minutos).
+- [ ] El corte tras 5 minutos sin hablar sigue igual y no muestra el aviso de tiempo.
+- [ ] Con `DUENDE_LIVE_MODEL` activado y `DUENDE_LIVE_MAX_DURATION_MS` de más de 2 minutos (por ejemplo `180000`, 3 minutos), la conversación en directo avisa en el canal cuando quedan 2 minutos para su tope, una sola vez; con un tope de 2 minutos o menos no se avisa antes de cortar.

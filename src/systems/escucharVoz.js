@@ -28,7 +28,7 @@ const MAX_FALLOS_SEGUIDOS = 3;
 // guildId -> sesión de conversación por turnos en curso (una a la vez por servidor).
 const activas = new Map();
 
-const { nombreSeguro } = conversacionVoz;
+const { nombreSeguro, AVISO_TOPE_MS } = conversacionVoz;
 
 function estaEscuchando(guildId) {
     return activas.has(String(guildId));
@@ -104,6 +104,7 @@ function terminarSesion(guildId, sesion, motivo) {
     activas.delete(id);
     sesion.cancelada = true;
     clearTimeout(sesion.timerMax);
+    clearTimeout(sesion.timerAviso);
     try {
         sesion.aborto?.abort();
     } catch (e) {
@@ -272,6 +273,7 @@ function crearSesion(interaction, canal, usuario, deps, opciones, ahora) {
         onTerminada: opciones.onTerminada || null,
         personalidadId: opciones.personalidadId || null,
         timerMax: null,
+        timerAviso: null,
     };
 }
 
@@ -305,6 +307,14 @@ async function iniciarConversacion(interaction, opciones = {}, deps = {}) {
     conversacionVoz.avisarEnCanal(sesion.textChannel, conversacionVoz.textoInicioGratis(sesion.usuarioNombre, personalidad));
     sesion.timerMax = setTimeout(() => terminarSesion(guildId, sesion, MOTIVO_MAX), MAX_DURACION_MS);
     sesion.timerMax.unref?.();
+    const restanteAviso = MAX_DURACION_MS - AVISO_TOPE_MS;
+    if (restanteAviso > 0) {
+        sesion.timerAviso = setTimeout(() => {
+            if (activas.get(guildId) !== sesion || sesion.cancelada) return;
+            conversacionVoz.avisarEnCanal(sesion.textChannel, conversacionVoz.textoAvisoPocoTiempo("gratis"));
+        }, restanteAviso);
+        sesion.timerAviso.unref?.();
+    }
     log.info(
         `Conversación por turnos con ${usuario.username || usuario.id} en ${canal.name || canal.id} (pedido por ${interaction.user?.tag || interaction.user?.id})`,
     );
@@ -325,6 +335,7 @@ function _reiniciar() {
     activas.clear();
     for (const sesion of viejas) {
         clearTimeout(sesion.timerMax);
+        clearTimeout(sesion.timerAviso);
         sesion.cancelada = true;
         try {
             sesion.aborto?.abort();
