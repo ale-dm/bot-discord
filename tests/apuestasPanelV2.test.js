@@ -56,13 +56,16 @@ function partido({
 } = {}) {
     db.prepare(
         `INSERT INTO apuestas_partidos (match_id, home_team, away_team, start_time, estado, deporte,
-            cuota_home, cuota_draw, cuota_away, cuota_mas, cuota_menos, total_linea, cuota_ambos_si, cuota_ambos_no,
-            cuota_dc_1x, cuota_dc_12, cuota_dc_x2)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, @mas, @menos, @linea, @ambossi, @ambosno, @dc1x, @dc12, @dcx2)`,
+            cuota_home, cuota_draw, cuota_away, cuota_mas, cuota_menos, total_linea, cuota_casa, cuota_fuera, hcap_linea,
+            cuota_ambos_si, cuota_ambos_no, cuota_dc_1x, cuota_dc_12, cuota_dc_x2)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, @mas, @menos, @linea, @casa, @fuera, @hcap, @ambossi, @ambosno, @dc1x, @dc12, @dcx2)`,
     ).run(id, home, away, start, estado, deporte, ...cuotas, {
         mas: extra.mas ?? null,
         menos: extra.menos ?? null,
         linea: extra.linea ?? null,
+        casa: extra.casa ?? null,
+        fuera: extra.fuera ?? null,
+        hcap: extra.hcap ?? null,
         ambossi: extra.ambossi ?? null,
         ambosno: extra.ambosno ?? null,
         dc1x: extra.dc1x ?? null,
@@ -236,23 +239,50 @@ describe("ficha de partido", () => {
         const payload = pantallaPartido(m);
         comprobarV2(payload, "ficha");
         expect(tituloV2(payload)).toBe("⚽ Betis vs Sevilla");
+        expect(textoV2(payload)).toContain("**Resultado**");
         expect(textoV2(payload)).toMatch(/cuota `2\.1` · \d+,\d %/);
         expect(textoV2(payload)).toContain("Marcador exacto**: premio fijo de `×8`");
+        expect(textoV2(payload)).toContain("**Ambos marcan**");
         expect(textoV2(payload)).toContain("⚽ Ambos marcan: Sí: cuota `1.7`");
+        expect(textoV2(payload)).toContain("**Doble oportunidad**");
         const filas = filasV2(payload);
         expect(filas.map((f) => f.components.map((c) => c.custom_id || c.type))).toEqual([
             ["apuesta_home_ficha-1", "apuesta_draw_ficha-1", "apuesta_away_ficha-1"],
             ["apuesta_exacto_ficha-1", "exchange_ver_ficha-1"],
-            ["apuesta_mercado_mas_ficha-1", "apuesta_mercado_menos_ficha-1", "apuesta_alerta_ficha-1"],
-            [
-                "apuesta_mercado_ambossi_ficha-1",
-                "apuesta_mercado_ambosno_ficha-1",
-                "apuesta_mercado_dc1x_ficha-1",
-                "apuesta_mercado_dc12_ficha-1",
-                "apuesta_mercado_dcx2_ficha-1",
-            ],
+            ["apuesta_mercado_mas_ficha-1", "apuesta_mercado_menos_ficha-1"],
+            ["apuesta_mercado_ambossi_ficha-1", "apuesta_mercado_ambosno_ficha-1"],
+            ["apuesta_mercado_dc1x_ficha-1", "apuesta_mercado_dc12_ficha-1", "apuesta_mercado_dcx2_ficha-1"],
+            ["apuesta_alerta_ficha-1"],
             ["combinada_sumar_ficha-1"],
         ]);
+    });
+
+    test("con todos los mercados y nombres largos la ficha cabe en 40 componentes y 4.000 caracteres", () => {
+        const largo = "Equipo ".repeat(25);
+        const m = partido({
+            id: "ficha-todos",
+            home: `${largo} A`,
+            away: `${largo} B`,
+            extra: {
+                mas: 1.8,
+                menos: 2.1,
+                linea: 2.5,
+                casa: 1.9,
+                fuera: 1.95,
+                hcap: -1.5,
+                ambossi: 1.7,
+                ambosno: 2.1,
+                dc1x: 1.2,
+                dc12: 1.3,
+                dcx2: 1.9,
+            },
+        });
+        const payload = pantallaPartido(m);
+        comprobarV2(payload, "ficha con todos los mercados y nombres largos");
+        const filas = filasV2(payload);
+        expect(filas).toHaveLength(7);
+        for (const fila of filas) expect(fila.components.length).toBeLessThanOrEqual(5);
+        expect(textoV2(payload)).toContain("**Goles**");
     });
 
     test("un partido empezado sale cerrado y con todos los botones y el menú desactivados", () => {
@@ -329,7 +359,9 @@ describe("combinada", () => {
         const modal = () => interaccion(u, { customId: "combinada_modal_apostar", fields: campos });
         const uno = modal();
         await combinada.handleModal(null, uno);
-        comprobarV2(ultimo(uno.reply), "combinada registrada", { efimero: true });
+        const confirmacion = ultimo(uno.reply);
+        comprobarV2(confirmacion, "combinada registrada", { efimero: true });
+        expect(JSON.parse(JSON.stringify(confirmacion)).components[0].components.some((c) => c.type === 14)).toBe(false);
         expect(dinero.efectivo(u)).toBe(900);
         await combinada.handleModal(null, modal());
         expect(dinero.efectivo(u)).toBe(900);

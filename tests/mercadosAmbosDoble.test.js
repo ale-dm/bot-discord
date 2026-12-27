@@ -134,17 +134,12 @@ describe("la ficha del partido (#532)", () => {
     test("los mercados nuevos van en su propia fila, sin pasar los límites de Discord y con ids únicos", () => {
         const p = partido("ad-ficha");
         const f = filas(p);
-        expect(f.length).toBeLessThanOrEqual(5);
+        expect(f.length).toBeLessThanOrEqual(7);
         for (const fila of f) expect(fila.length).toBeLessThanOrEqual(5);
-        const ids = f.flat().map((c) => c.custom_id);
-        expect(new Set(ids).size).toBe(ids.length);
-        expect(
-            f.some(
-                (fila) =>
-                    fila.map((c) => c.custom_id).join() ===
-                    ["ambossi", "ambosno", "dc1x", "dc12", "dcx2"].map((e) => `apuesta_mercado_${e}_ad-ficha`).join(),
-            ),
-        ).toBe(true);
+        const ids = f.map((fila) => fila.map((c) => c.custom_id));
+        expect(new Set(ids.flat()).size).toBe(ids.flat().length);
+        expect(ids).toContainEqual(["apuesta_mercado_ambossi_ad-ficha", "apuesta_mercado_ambosno_ad-ficha"]);
+        expect(ids).toContainEqual(["apuesta_mercado_dc1x_ad-ficha", "apuesta_mercado_dc12_ad-ficha", "apuesta_mercado_dcx2_ad-ficha"]);
     });
 
     test("se pueden sumar a la combinada desde el menú", () => {

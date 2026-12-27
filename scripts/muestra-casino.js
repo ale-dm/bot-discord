@@ -256,7 +256,7 @@ function prepararApuestas() {
             `${mundial} visita ${k}`,
             new Date(AHORA + (3 + k) * DIA).toISOString(),
             "mundial",
-            2.1 + k / 10,
+            Number((2.1 + k / 10).toFixed(2)),
             3.1,
             3.4,
         );

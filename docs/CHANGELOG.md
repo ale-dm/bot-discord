@@ -8,8 +8,9 @@ Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanza
   siempre) y su botón verde **Apostar** al lado; cuatro partidos por página con paginación, las siete competiciones,
   **Quiniela**, **Liga**, **Combinada** y las pestañas. Si la API de cuotas no responde o no hay partidos sale un aviso
   privado en V2. Ya no se piden escudos a Internet.
-- **Ficha del partido y confirmación**: cuotas con probabilidad y margen, marcador exacto, mercados y botones agrupados
-  (1X2, marcador exacto y exchange, mercados y alerta, extras y **Sumar a mi combinada**). Un partido ya empezado sale
+- **Ficha del partido y confirmación**: secciones con su texto y su fila de botones justo debajo: **Resultado** (1/X/2 y
+  margen), **Marcador exacto** (con Exchange), **Goles**, **Ambos marcan**, **Doble oportunidad** (con su leyenda) y, al
+  final, **Alerta de cuota** y **Sumar a mi combinada**; los grupos sin cuotas no salen. Un partido ya empezado sale
   con «apuestas cerradas» y todo desactivado; la apuesta registrada sale en V2 con su efectivo. La liga de pronósticos
   pasa también a V2 nativo.
 - **Combinada, sistemas y exchange en V2**: cada pata lleva su **Quitar** al lado, el resumen de cuota y premio y las
@@ -29,7 +30,7 @@ Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanza
   componentes y 4.000 caracteres, cuotas/importes/horas, doble pulsación, panel ajeno, mensajes antiguos y API caída) y
   ajustes en los tests de listado, ficha, combinada y exchange; `docs/FUNCIONALIDADES.md` y
   `docs/planificacion/TAREAS.md` (T-121 en la tabla y T-125 nueva). Sin migraciones.
-  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (379 suites, 4748 tests).
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (379 suites, 4749 tests).
 
 ## 2026-12-27 (🎰 portada y pantallas nuevas del casino, #1010)
 

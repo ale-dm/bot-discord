@@ -3,7 +3,7 @@
 const { ModalBuilder } = require("discord.js");
 const combinadas = require("../../systems/apuestas/combinadas");
 const { pantallaCombinada } = require("../../paneles/combinada");
-const { contenedor, separador, texto, v2 } = require("../../paneles/apuestasV2");
+const { contenedor, texto, v2 } = require("../../paneles/apuestasV2");
 const { efimero } = require("../../discord/respuestas");
 const { filasImporte, importeElegido } = require("../../paneles/importes");
 const sistemas = require("../../systems/apuestas/sistemas");
@@ -110,7 +110,6 @@ module.exports = {
                     `**Si aciertas todos:** \`${r.premio}\` monedas.\n\nSe liquida a medida que se juegan sus partidos. ¡Suerte!`,
             ),
         );
-        c.addSeparatorComponents(separador());
         return interaction.reply(efimero(v2(c)));
     },
 };

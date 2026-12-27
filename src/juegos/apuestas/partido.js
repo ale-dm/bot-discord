@@ -17,9 +17,10 @@ const mercados = require("../../systems/apuestas/mercados");
 const formulario = require("../../systems/apuestas/formularioApuesta");
 const { filaTrasApostar } = require("../../paneles/misJugadas");
 const { filasImporte } = require("../../paneles/importes");
-const { COLOR_APUESTAS, contenedor, fechaLarga, separador, texto, v2 } = require("../../paneles/apuestasV2");
+const { COLOR_APUESTAS, contenedor, fechaLarga, recortar, separador, texto, v2 } = require("../../paneles/apuestasV2");
 
 const { MIN_BET_AMOUNT, MAX_BET_AMOUNT } = formulario;
+const MERCADOS_GOLES = ["mas", "menos", "casa", "fuera"];
 
 // La probabilidad que da cada cuota sin el margen de la casa (#370), junto a la cuota, y el margen total. Vacío si falta una cuota.
 function textosProbabilidad(partido) {
@@ -63,21 +64,53 @@ function botonMercado(partido, match_id, habilitado) {
             .setDisabled(!habilitado);
 }
 
-function filaMercados(partido, match_id, habilitado, extras) {
-    const deExtras = new Set(extras.map((b) => b.eleccion));
-    const botones = mercados
-        .botonesDisponibles(partido)
-        .filter((b) => !deExtras.has(b.eleccion))
-        .map(botonMercado(partido, match_id, habilitado));
-    // 🔔 Alerta de cuota (#345): con los mercados, en su fila; si no hay mercados, en una propia.
-    botones.push(
+function gruposMercados(partido) {
+    const disponibles = mercados.botonesDisponibles(partido);
+    const delGrupo = (elecciones) => disponibles.filter((b) => elecciones.includes(b.eleccion));
+    return {
+        goles: delGrupo(MERCADOS_GOLES),
+        ambos: delGrupo(mercados.MERCADOS_AMBOS),
+        doble: delGrupo(mercados.MERCADOS_DOBLE),
+    };
+}
+
+function textoResultado(partido) {
+    const prob = textosProbabilidad(partido);
+    const lineas = [
+        "**Resultado**",
+        `🏠 **${recortar(partido.home_team, 60)}**: cuota \`${partido.cuota_home}\`${prob.home}`,
+        `🤝 **Empate**: cuota \`${partido.cuota_draw}\`${prob.draw}`,
+        `🚩 **${recortar(partido.away_team, 60)}**: cuota \`${partido.cuota_away}\`${prob.away}`,
+    ];
+    if (prob.margen) lineas.push(prob.margen);
+    return lineas.join("\n");
+}
+
+function textoMarcador() {
+    return `🎯 **Marcador exacto**: premio fijo de \`×${marcadorExacto.PREMIO}\` lo apostado`;
+}
+
+function textoGrupo(titulo, partido, botones, leyenda = "") {
+    const lineas = [`**${titulo}**`];
+    for (const b of botones) {
+        lineas.push(recortar(`${b.etiqueta}: cuota \`${mercados.cuotaDe(partido, b.eleccion)}\``, 160));
+    }
+    if (leyenda) lineas.push(`-# ${leyenda}`);
+    return lineas.join("\n");
+}
+
+function filaBotonesMercado(partido, match_id, habilitado, botones) {
+    return new ActionRowBuilder().addComponents(botones.map(botonMercado(partido, match_id, habilitado)));
+}
+
+function filaAlerta(match_id, habilitado) {
+    return new ActionRowBuilder().addComponents(
         new ButtonBuilder()
             .setCustomId(`apuesta_alerta_${match_id}`)
             .setLabel("🔔 Alerta de cuota")
             .setStyle(ButtonStyle.Secondary)
             .setDisabled(!habilitado),
     );
-    return new ActionRowBuilder().addComponents(botones);
 }
 
 function filaCombinada(partido, match_id, habilitado) {
@@ -100,44 +133,47 @@ function filaCombinada(partido, match_id, habilitado) {
     );
 }
 
-/** Las filas de un partido: 1X2, marcador exacto y exchange, mercados, extras y el menú de sumar a la combinada. */
+/** Las filas de un partido en el mismo orden que los grupos de la ficha. */
 function filasPartido(partido, match_id, habilitado = true) {
-    const extras = mercados.botonesExtra(partido);
-    const filas = [
-        filaResultado(partido, match_id, habilitado),
-        filaExacto(partido, match_id, habilitado),
-        filaMercados(partido, match_id, habilitado, extras),
-    ];
-    // ⚽ Ambos marcan y 🔀 doble oportunidad (#532): en su propia fila (2 + 3 botones) y solo si la API dio sus cuotas.
-    if (extras.length) filas.push(new ActionRowBuilder().addComponents(extras.map(botonMercado(partido, match_id, habilitado))));
-    // 🧩 Sumar a mi combinada: el mismo partido con la elección que se quiera (una pata por partido).
+    const { goles, ambos, doble } = gruposMercados(partido);
+    const filas = [filaResultado(partido, match_id, habilitado), filaExacto(partido, match_id, habilitado)];
+    for (const botones of [goles, ambos, doble]) {
+        if (botones.length) filas.push(filaBotonesMercado(partido, match_id, habilitado, botones));
+    }
+    filas.push(filaAlerta(match_id, habilitado));
     const combinada = filaCombinada(partido, match_id, habilitado);
     if (combinada) filas.push(combinada);
     return filas;
 }
 
-/** La ficha de un partido en V2: cuotas con su probabilidad, marcador exacto, mercados y los botones debajo. */
+function seccionMercado(c, partido, match_id, habilitado, titulo, botones, leyenda = "") {
+    if (!botones.length) return;
+    c.addSeparatorComponents(separador());
+    c.addTextDisplayComponents(texto(textoGrupo(titulo, partido, botones, leyenda)));
+    c.addActionRowComponents(filaBotonesMercado(partido, match_id, habilitado, botones));
+}
+
+/** La ficha de un partido en V2: cada grupo con su texto y sus botones justo debajo. */
 function pantallaPartido(partido) {
-    const prob = textosProbabilidad(partido);
+    const { goles, ambos, doble } = gruposMercados(partido);
     const abierto = directo.abiertoParaApostar(partido);
+    const match_id = partido.match_id;
     const c = contenedor(COLOR_APUESTAS);
-    c.addTextDisplayComponents(texto(`## ⚽ ${partido.home_team} vs ${partido.away_team}`));
+    c.addTextDisplayComponents(texto(`## ⚽ ${recortar(partido.home_team, 60)} vs ${recortar(partido.away_team, 60)}`));
     c.addTextDisplayComponents(texto(`-# ${fechaLarga(partido.start_time)} · ${abierto ? "cierra al empezar" : "🔒 apuestas cerradas"}`));
     c.addSeparatorComponents(separador());
-    const lineas = [
-        `🏠 **${partido.home_team}**: cuota \`${partido.cuota_home}\`${prob.home}`,
-        `🤝 **Empate**: cuota \`${partido.cuota_draw}\`${prob.draw}`,
-        `🚩 **${partido.away_team}**: cuota \`${partido.cuota_away}\`${prob.away}`,
-    ];
-    if (prob.margen) lineas.push(prob.margen);
-    lineas.push(`🎯 **Marcador exacto**: premio fijo de \`×${marcadorExacto.PREMIO}\` lo apostado`);
-    for (const b of mercados.botonesDisponibles(partido)) {
-        lineas.push(`${b.etiqueta}: cuota \`${mercados.cuotaDe(partido, b.eleccion)}\``);
-    }
-    if (mercados.tieneDoble(partido)) lineas.push(`-# ${mercados.LEYENDA_DOBLE}`);
-    c.addTextDisplayComponents(texto(lineas.join("\n")));
+    c.addTextDisplayComponents(texto(textoResultado(partido)));
+    c.addActionRowComponents(filaResultado(partido, match_id, abierto));
     c.addSeparatorComponents(separador());
-    for (const fila of filasPartido(partido, partido.match_id, abierto)) c.addActionRowComponents(fila);
+    c.addTextDisplayComponents(texto(textoMarcador()));
+    c.addActionRowComponents(filaExacto(partido, match_id, abierto));
+    seccionMercado(c, partido, match_id, abierto, "Goles", goles);
+    seccionMercado(c, partido, match_id, abierto, "Ambos marcan", ambos);
+    seccionMercado(c, partido, match_id, abierto, "Doble oportunidad", doble, mercados.LEYENDA_DOBLE);
+    c.addSeparatorComponents(separador());
+    c.addActionRowComponents(filaAlerta(match_id, abierto));
+    const combinada = filaCombinada(partido, match_id, abierto);
+    if (combinada) c.addActionRowComponents(combinada);
     return v2(c);
 }
 
