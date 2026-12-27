@@ -57,9 +57,9 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   uso ni XP, no lleva el efecto, suena seguido de la frase en la misma mezcla (⏭️ Saltar corta los dos y ⏹️ Parar de
   `/sonidos` no lo corta) y si se borra, se quita el rol o falla el fichero antes de sonar, la frase se lee sola.
   Viaja con la lectura en 🎧 Probar (la vista privada dice qué sonido irá delante) y 🔁 Repetir; 💾 Guardar como
-  sonido guarda solo la voz y ⭐ Frases y el 🗣️ Decir de `/sonidos` van sin sonido. **Con esto `/voz` está completo
-  en `developer`: queda publicarlo en la próxima release (v3.0.0) y hacer las pruebas manuales en Discord (T-93 a
-  T-108).**
+  sonido guarda solo la voz y ⭐ Frases y el 🗣️ Decir de `/sonidos` van sin sonido. **Con esto el paquete de la
+  conversación en `/voz` (#713-#717) está hecho en `developer`: queda publicarlo en la próxima release (v3.0.0) y
+  hacer las pruebas manuales en Discord (T-93 a T-112).**
 - `/perfil` ha recibido un bloque de mejoras desde la v2.0.0: tu puesto al final de los rankings (#693), horas en voz
   del mes y su ranking (#686, #695), resumen mensual de actividad por DM (#697, con los arreglos #907 y #909), navegar
   y buscar logros (#665, #688), rareza de cada logro (#689), estimación de días para subir de nivel (#687), comparar dos
@@ -87,15 +87,16 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
 
 1. **Desplegar y probar en Discord**: producción no tiene la v2.2.0; falta «Pull and redeploy» en Portainer (relacionado
    con #881). Después, repasar las tareas manuales pendientes de [TAREAS](planificacion/TAREAS.md), en especial `/voz`
-   (T-93 a T-107), el panel de sonidos V2 (T-57 a T-61) y las mejoras de `/perfil` (T-62 a T-72), además de las pruebas
+   (T-93 a T-112), el panel de sonidos V2 (T-57 a T-61) y las mejoras de `/perfil` (T-62 a T-72), además de las pruebas
    pendientes de los cambios que entren en la release.
-2. **Siguiente paquete: #713, #715, #714, #716 y #717** (conversación gratis en `/voz`): #713 metió la conversación
-   gratis por turnos (Vosk + OpenCode + Edge TTS) dentro del botón **💬 Conversación** y fundió **👂 Escuchar** con ella
-   en un solo botón; #715 permite colgarla desde el panel (quien la abrió o un admin); #714 avisa públicamente en el
-   canal al empezar y al acabar; #716 deja elegir la personalidad del Duende al empezar (sin elegir, la del canal) y
-   falta #717 (avisa antes del límite de 30 minutos). No se recarga Gemini; la conversación de pago no vuelve. Sin tope diario: corta tras un rato
-   sin hablar (5 min) y a los 30 minutos. Valen los permisos por rol y canal de todo `/voz` (#719 cerrada como no
-   planificada).
+2. **Paquete de la conversación en `/voz` (#713-#717) hecho en `developer`, pendiente de publicar y probar en
+   Discord**: #713 metió la conversación gratis por turnos (Vosk + OpenCode + Edge TTS) dentro del botón **💬
+   Conversación** y fundió **👂 Escuchar** con ella en un solo botón; #715 permite colgarla desde el panel (quien la
+   abrió o un admin); #714 avisa públicamente en el canal al empezar y al acabar; #716 deja elegir la personalidad del
+   Duende al empezar (sin elegir, la del canal) y #717 avisa por texto cuando quedan 2 minutos para el tope de
+   duración. No se recarga Gemini; la conversación de pago no vuelve. Sin tope diario: corta tras un rato sin hablar
+   (5 min) y a los 30 minutos. Valen los permisos por rol y canal de todo `/voz` (#719 cerrada como no planificada).
+   Queda publicarlo en la próxima release (v3.0.0) y hacer sus pruebas manuales (T-108 a T-112).
 3. **#881**: investigar las pausas de hasta 13 s del event loop y las interacciones perdidas.
 4. **Limpieza del panel antiguo**: eliminar la tabla `sonido_paneles` con una migración nueva (la 105 no se borra: ya está
    aplicada) y quitar el retiro temporal `src/app/panelesSonidosAntiguos.js` (deuda DT-29 en
@@ -131,8 +132,9 @@ Ninguna de estas se ha implementado; cada una necesita una respuesta antes de to
 - **Conversación en `/voz`** (#713, #664, #714, #715, #716, #717): vuelve solo la versión gratis por turnos (Vosk +
   OpenCode + Edge TTS), dentro de **💬 Conversación**; **👂 Escuchar** se funde con ella en un solo botón. Sin tope
   diario; corta tras un rato sin hablar (5 min) y a los 30 minutos. No se recarga Gemini ni vuelve la de pago. Quién
-  puede abrirla: valen los permisos por rol y canal de todo `/voz`; #719 cerrada como no planificada. Siguiente
-  paquete: #713, #715, #714, #716 y #717.
+  puede abrirla: valen los permisos por rol y canal de todo `/voz`; #719 cerrada como no planificada. El paquete
+  #713, #715, #714, #716 y #717 está hecho en `developer`, pendiente de publicar (v3.0.0) y probar en Discord (T-108 a
+  T-112).
 - **Color de `/perfil`** (#692): se desbloquea solo por nivel, uno nuevo cada 10 niveles; sin compra en la tienda.
 - **Distintivo en rankings** (#803): el emoji sale en todos los rankings, incluidos los semanales y los de Plex.
 - **Crear sonidos desde webs** (#751): además de YouTube, de momento solo TikTok.
@@ -147,11 +149,11 @@ El [plan de las issues](planificacion/PLAN_ISSUES.md) está **terminado**; despu
 etiqueta `feature-idea`; las decisiones pendientes de la sección 4 (roles y recompensa del pase de batalla) siguen sin
 respuesta.
 
-A 2026-12-27 hay 39 issues abiertas: las de la conversación en `/voz` (#713, #714, #715, #716, #717, #718, #720, #721,
-#723 y #726, más #664 con la decisión ya tomada; #719 cerrada como no planificada), sonidos (#646, #649, #655, #657 y
-#751), `/perfil` (#684, #691, #692 y #694), Duende y `/voz` (#654, #675-#682, #703, #704, #707 y #709), #667, #696 y el
-bug #881. El siguiente paquete es **#713, #715, #714, #716 y #717**. Siguen abiertas las ventajas por nivel #802 (bienvenida
-hablada), #803 (distintivo en rankings) y #805 (trato del Duende).
+A 2026-12-27 hay 34 issues abiertas: las de la conversación en `/voz` (#718, #720, #721, #723 y #726, más #664 con la
+decisión ya tomada; #719 cerrada como no planificada), sonidos (#646, #649, #655, #657 y #751), `/perfil` (#684, #691,
+#692 y #694), Duende y `/voz` (#654, #675-#682, #703, #704, #707 y #709), #667, #696 y el bug #881. El paquete de la
+conversación en `/voz` (#713-#717) está hecho en `developer`, pendiente de publicar y probar en Discord. Siguen
+abiertas las ventajas por nivel #802 (bienvenida hablada), #803 (distintivo en rankings) y #805 (trato del Duende).
 
 ## 6. Mapa de lo nuevo
 

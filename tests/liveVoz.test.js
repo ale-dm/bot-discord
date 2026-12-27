@@ -81,6 +81,7 @@ function interaccionEnVoz() {
         guildId: G,
         guild: { id: G, name: "Server", members: { me: {}, cache: membersCache } },
         channelId: "canal-texto",
+        channel: { id: "canal-texto", isTextBased: () => true, send: jest.fn(async () => {}) },
         user: { id: "u-live", username: "ale" },
         member: {
             voice: {
@@ -163,6 +164,16 @@ test("se corta sola al llegar al tope de duración, aunque haya actividad", asyn
         if (!liveVoz.hayConversacionActiva(G)) break;
     }
     expect(liveVoz.hayConversacionActiva(G)).toBe(false);
+});
+
+test("con un tope de duración de 2 min o menos no avisa en el canal antes de cortar (#717)", async () => {
+    const i = interaccionEnVoz();
+    const onTerminada = jest.fn();
+    await liveVoz.empezarConversacion(i, { onTerminada });
+    jest.advanceTimersByTime(5000);
+    expect(liveVoz.hayConversacionActiva(G)).toBe(false);
+    expect(onTerminada).toHaveBeenCalledTimes(1);
+    expect(i.channel.send).not.toHaveBeenCalled();
 });
 
 test("los argumentos de ffmpeg no duplican pipe:1 (prism-media ya lo añade solo)", async () => {

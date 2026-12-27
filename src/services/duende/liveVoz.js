@@ -49,6 +49,7 @@ async function empezarConversacion(
 
     const sesion = crearSesion({ onTerminada, soloSiLeLlaman, soloEscuchaA, tertulia });
     sesion.toolContext = toolContext;
+    sesion.textChannel = interaction.channel || null;
     // Al terminar, un resumen en el canal de texto desde el que se pidió (#395; sin transcripciones, nada).
     sesion.resumir = (transcripcion) => void publicarResumen(interaction.client, channelId, transcripcion);
     sesiones.set(guildId, sesion);

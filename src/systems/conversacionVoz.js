@@ -10,6 +10,8 @@ const conversaciones = new Map(); // guildId -> { guildId, modo, canalId, abiert
 
 const AVISO_SOLO_OPENER = "⛔ Solo quien abrió la conversación o un admin puede colgarla.";
 const SIN_MENCIONES = { parse: [] };
+// Antelación del aviso público de que queda poco para el tope de duración (#717).
+const AVISO_TOPE_MS = 2 * 60 * 1000;
 
 const clave = (guildId) => String(guildId);
 
@@ -51,6 +53,13 @@ function textoInicioGratis(usuarioNombre, personalidad = null) {
 function textoFin(modo, motivo) {
     const clase = modo === "directo" ? "en directo" : "por turnos";
     return `🔴 Conversación ${clase} terminada${motivo ? ` (${motivo})` : ""}.`;
+}
+
+/** Texto público del aviso de que queda poco para el tope de duración (#717). */
+function textoAvisoPocoTiempo(modo) {
+    const clase = modo === "directo" ? "en directo" : "por turnos";
+    const minutos = Math.round(AVISO_TOPE_MS / 60000);
+    return `⏳ A la conversación ${clase} le quedan ${minutos} minutos antes de cortarse por el tope de duración.`;
 }
 
 function registrar(guildId, datos = {}) {
@@ -115,10 +124,12 @@ function _reiniciar() {
 
 module.exports = {
     AVISO_SOLO_OPENER,
+    AVISO_TOPE_MS,
     nombreSeguro,
     avisarEnCanal,
     textoInicioGratis,
     textoFin,
+    textoAvisoPocoTiempo,
     registrar,
     obtener,
     hayConversacionActiva,

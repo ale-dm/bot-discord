@@ -6,7 +6,8 @@ const perfiles = require("../../../systems/duende/perfiles");
 const { buildPersonProfileText } = require("../../../systems/duende/personas");
 const { FRAME_MS } = require("../mezclador");
 const { FIN_TURNO_TERTULIA_MS, IDLE_DISCONNECT_MS, MAX_DURATION_MS, IDLE_CHECK_INTERVAL_MS } = require("./constantes");
-const { pararConversacion, marcarActividad } = require("./sesion");
+const { sesiones, pararConversacion, marcarActividad } = require("./sesion");
+const conversacionVoz = require("../../../systems/conversacionVoz");
 const { createLogger } = require("../../../core/logger");
 
 const log = createLogger("Duende").child("VozEnVivo");
@@ -180,6 +181,13 @@ function programarLimites(sesion, guildId) {
     sesion.maxDurationTimer = setTimeout(() => {
         pararConversacion(guildId, `tope de ${Math.round(MAX_DURATION_MS / 60000)} min de duración`);
     }, MAX_DURATION_MS);
+    const restanteAviso = MAX_DURATION_MS - conversacionVoz.AVISO_TOPE_MS;
+    if (restanteAviso > 0) {
+        sesion.avisoTimer = setTimeout(() => {
+            if (sesiones.get(guildId) !== sesion) return;
+            conversacionVoz.avisarEnCanal(sesion.textChannel, conversacionVoz.textoAvisoPocoTiempo("directo"));
+        }, restanteAviso);
+    }
 }
 
 /**

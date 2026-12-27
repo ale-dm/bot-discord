@@ -18,6 +18,7 @@ function hayConversacionActiva(guildId) {
 function limpiarSesion(sesion) {
     clearInterval(sesion.idleCheckInterval);
     clearTimeout(sesion.maxDurationTimer);
+    clearTimeout(sesion.avisoTimer);
     clearInterval(sesion.mezcladorTimer);
     clearTimeout(sesion.finTurnoTimer);
     try {

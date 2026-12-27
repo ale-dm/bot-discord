@@ -2,6 +2,21 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-27 (⏳ aviso antes del tope de duración de la conversación de `/voz`, #717)
+
+- **Aviso cuando quedan 2 minutos**: la conversación de `/voz` (gratis por turnos o en directo) publica en el canal de
+  texto un aviso cuando quedan 2 minutos para el tope de duración (30 min en la gratis, o `DUENDE_LIVE_MAX_DURATION_MS`
+  en la directo), con el mismo `avisarEnCanal` sin menciones que el resto de avisos. Sale una sola vez por conversación
+  y es solo texto: el bot no habla encima de la conversación. Si se cuelga antes de que queden esos 2 minutos, el aviso
+  no sale (tampoco el fantasma de una conversación anterior al colgar y abrir otra); si el tope configurado es de 2
+  minutos o menos, no se avisa. El corte tras 5 min sin hablar no cambia (`systems/escucharVoz.js`,
+  `services/duende/liveVoz/captura.js`, `systems/conversacionVoz.js`).
+- **📚 Documentación y pruebas**: `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md` (paquete #713-#717 hecho en
+  `developer`, pendiente de publicar y probar en Discord) y `docs/planificacion/TAREAS.md` (T-112 nueva). Tests nuevos
+  en `tests/vozAvisoLimite.test.js`, `tests/conversacionGratis.test.js` y `tests/liveVoz.test.js` (aviso a los 2 min en
+  ambos modos, colgar antes, colgar y abrir otra y tope de 2 min o menos). Sin migraciones.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (4563 tests).
+
 ## 2026-12-27 (🎭 elegir personalidad al empezar la conversación de `/voz`, #716)
 
 - **Personalidad por conversación**: los formularios de **💬 Conversación** (gratis por turnos y en directo) incluyen un
