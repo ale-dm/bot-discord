@@ -294,6 +294,34 @@ describe("empezar desde el formulario en directo", () => {
         );
         expect(i.editReply.mock.calls[0][0]).not.toMatch(/\/conversación/);
         expect(iniciarGratis).not.toHaveBeenCalled();
+        expect(i.channel.send).toHaveBeenCalledWith({
+            content:
+                "🟢 Conversación en directo empezada en **General**. Solo te contestará si dices «Duende» al hablar. Dile que cuelgue o púlsame 📞 Colgar en /voz para terminarla.",
+            allowedMentions: { parse: [] },
+        });
+    });
+
+    test("enviar el formulario dos veces seguidas en directo solo avisa una vez del inicio", async () => {
+        const G2 = "g-directo-doble-inicio";
+        empezar.mockImplementationOnce(async () => {
+            conversacionVoz.registrar(G2, { modo: "directo", abiertaPor: "ana" });
+            return { ok: true, voiceChannel: { name: "General" } };
+        });
+        const i = interaccion({ guildId: G2 });
+        await conversacion.enviarModal(i);
+        await conversacion.enviarModal(i);
+        expect(empezar).toHaveBeenCalledTimes(1);
+        expect(i.channel.send).toHaveBeenCalledTimes(1);
+        expect(i.reply).toHaveBeenCalledWith({ content: conversacion.YA_ACTIVA, flags: EFIMERO });
+    });
+
+    test("si el canal no deja escribir el aviso de inicio, la conversación en directo sigue", async () => {
+        const i = interaccion();
+        i.channel.send.mockRejectedValue(new Error("Missing Permissions"));
+        await conversacion.enviarModal(i);
+        expect(i.editReply.mock.calls[0][0]).toContain("🟢 Conversación en directo empezada");
+        await new Promise((r) => setImmediate(r));
+        expect(empezar).toHaveBeenCalledTimes(1);
     });
 
     test("con modo «siempre» contesta a todo", async () => {
@@ -336,26 +364,35 @@ describe("empezar desde el formulario en directo", () => {
         expect(empezar).not.toHaveBeenCalled();
     });
 
-    test("si no se puede empezar, se muestra el motivo tal cual", async () => {
+    test("si no se puede empezar, se muestra el motivo tal cual y no avisa al canal", async () => {
         empezar.mockResolvedValue({ ok: false, error: "¡Debes estar en un canal de voz!" });
         const i = interaccion();
         await conversacion.enviarModal(i);
         expect(i.editReply).toHaveBeenCalledWith("¡Debes estar en un canal de voz!");
+        expect(i.channel.send).not.toHaveBeenCalled();
     });
 
     test("al terminar avisa en el canal de texto desde el que se pidió, con el motivo si lo hay", async () => {
         const i = interaccion();
         await conversacion.enviarModal(i);
         const onTerminada = empezar.mock.calls[0][1].onTerminada;
+        i.channel.send.mockClear();
         onTerminada("pedido por voz");
-        expect(i.channel.send).toHaveBeenCalledWith("🔴 Conversación en directo terminada (pedido por voz).");
+        expect(i.channel.send).toHaveBeenCalledWith({
+            content: "🔴 Conversación en directo terminada (pedido por voz).",
+            allowedMentions: { parse: [] },
+        });
     });
 
     test("al terminar sin motivo, el aviso no lleva paréntesis", async () => {
         const i = interaccion();
         await conversacion.enviarModal(i);
+        i.channel.send.mockClear();
         empezar.mock.calls[0][1].onTerminada(undefined);
-        expect(i.channel.send).toHaveBeenCalledWith("🔴 Conversación en directo terminada.");
+        expect(i.channel.send).toHaveBeenCalledWith({
+            content: "🔴 Conversación en directo terminada.",
+            allowedMentions: { parse: [] },
+        });
     });
 
     test("si el canal de texto no se puede usar al terminar, no se rompe nada", async () => {
@@ -368,9 +405,38 @@ describe("empezar desde el formulario en directo", () => {
         const i = interaccion();
         i.channel.send.mockRejectedValue(new Error("Missing Access"));
         await conversacion.enviarModal(i);
+        i.channel.send.mockClear();
         expect(() => empezar.mock.calls[0][1].onTerminada("x")).not.toThrow();
         await new Promise((r) => setImmediate(r));
         expect(i.channel.send).toHaveBeenCalledTimes(1);
+        expect(i.channel.send).toHaveBeenCalledWith(expect.objectContaining({ content: "🔴 Conversación en directo terminada (x)." }));
+    });
+
+    test("pulsar 📞 Colgar dos veces en directo solo avisa una vez del fin en el canal", async () => {
+        const G2 = "g-directo-doble-colgar";
+        empezar.mockImplementationOnce(async () => {
+            conversacionVoz.registrar(G2, { modo: "directo", abiertaPor: "ana" });
+            return { ok: true, voiceChannel: { name: "General" } };
+        });
+        const i = interaccion({ guildId: G2 });
+        await conversacion.enviarModal(i);
+        const onTerminada = empezar.mock.calls[0][1].onTerminada;
+        parar.mockImplementation((guildId, motivo) => {
+            if (!conversacionVoz.obtener(guildId)) return false;
+            conversacionVoz.cerrar(guildId);
+            onTerminada(motivo);
+            return true;
+        });
+        i.channel.send.mockClear();
+        i.reply.mockClear();
+        await conversacion.abrir(i);
+        await conversacion.abrir(i);
+        expect(parar).toHaveBeenCalledTimes(1);
+        expect(i.channel.send).toHaveBeenCalledTimes(1);
+        expect(i.channel.send).toHaveBeenCalledWith({
+            content: "🔴 Conversación en directo terminada (pedido desde /voz).",
+            allowedMentions: { parse: [] },
+        });
     });
 });
 

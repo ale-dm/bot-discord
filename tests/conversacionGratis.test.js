@@ -275,7 +275,8 @@ describe("colgar y cortes de tiempo", () => {
             return Promise.resolve();
         });
         const onTerminada = jest.fn();
-        const r = await escucharVoz.iniciarConversacion(interaccion(), { onTerminada });
+        const canal = { id: "texto-1", isTextBased: () => true, send: jest.fn(async () => {}) };
+        const r = await escucharVoz.iniciarConversacion(interaccion({ textoCanal: canal }), { onTerminada });
         expect(r.ok).toBe(true);
         expect(escucharVoz.estaEscuchando(G)).toBe(true);
 
@@ -286,12 +287,17 @@ describe("colgar y cortes de tiempo", () => {
         expect(escucharVoz.estaEscuchando(G)).toBe(false);
         expect(conversacionVoz.obtener(G)).toBeNull();
         expect(onTerminada).toHaveBeenCalledWith("5 min sin hablar");
+        expect(canal.send).toHaveBeenLastCalledWith({
+            content: "🔴 Conversación por turnos terminada (5 min sin hablar).",
+            allowedMentions: { parse: [] },
+        });
     });
 
     test("corta a los 30 minutos como máximo aunque nadie deje de hablar", async () => {
         jest.useFakeTimers();
         const onTerminada = jest.fn();
-        const i = interaccion();
+        const canal = { id: "texto-1", isTextBased: () => true, send: jest.fn(async () => {}) };
+        const i = interaccion({ textoCanal: canal });
         const r = await escucharVoz.iniciarConversacion(i, { onTerminada });
         expect(r.ok).toBe(true);
         const opciones = turnos()[0][5];
@@ -301,6 +307,68 @@ describe("colgar y cortes de tiempo", () => {
         expect(conversacionVoz.obtener(G)).toBeNull();
         expect(opciones.signal.aborted).toBe(true);
         expect(onTerminada).toHaveBeenCalledWith("tope de 30 min de duración");
+        expect(canal.send).toHaveBeenLastCalledWith({
+            content: "🔴 Conversación por turnos terminada (tope de 30 min de duración).",
+            allowedMentions: { parse: [] },
+        });
+    });
+
+    test("colgar dos veces solo avisa una vez del fin de la conversación", async () => {
+        const canal = { id: "texto-1", isTextBased: () => true, send: jest.fn(async () => {}) };
+        await empezar(interaccion({ textoCanal: canal }));
+        canal.send.mockClear();
+        expect(escucharVoz.detener(G)).toBe(true);
+        expect(escucharVoz.detener(G)).toBe(false);
+        await asentar();
+        expect(canal.send).toHaveBeenCalledTimes(1);
+        expect(canal.send).toHaveBeenCalledWith({
+            content: "🔴 Conversación por turnos terminada (pedido desde /voz).",
+            allowedMentions: { parse: [] },
+        });
+    });
+
+    test("el aviso de inicio dice a quién escucha, sanea el nombre y no menciona a nadie", async () => {
+        const canal = { id: "texto-1", isTextBased: () => true, send: jest.fn(async () => {}) };
+        const raro = { id: "raro", username: "**ana** <@123> @everyone", tag: "raro#0001" };
+        await empezar(interaccion({ textoCanal: canal, usuarioElegido: raro, miembros: { raro: miembro("raro", CANAL_VOZ.id, "raro") } }));
+        expect(canal.send).toHaveBeenCalledTimes(1);
+        const aviso = canal.send.mock.calls[0][0];
+        expect(aviso.allowedMentions).toEqual({ parse: [] });
+        expect(aviso.content).toBe(
+            "💬 Conversación por turnos empezada: escucho a **ana** en su próxima intervención de voz. Púlsame 📞 Colgar en /voz para terminarla (corta tras 5 min sin hablar y a los 30 min como máximo).",
+        );
+        expect(aviso.content).not.toContain("<@123>");
+        expect(aviso.content).not.toContain("@everyone");
+    });
+
+    test("enviar el formulario dos veces seguidas solo avisa una vez del inicio", async () => {
+        const canal = { id: "texto-1", isTextBased: () => true, send: jest.fn(async () => {}) };
+        await empezar(interaccion({ textoCanal: canal }));
+        await empezar(interaccion({ textoCanal: canal }));
+        expect(canal.send).toHaveBeenCalledTimes(1);
+        expect(turnos()).toHaveLength(1);
+    });
+
+    test("si no se puede avisar del inicio o del fin en el canal, la conversación sigue funcionando", async () => {
+        const canal = { id: "texto-1", isTextBased: () => true, send: jest.fn().mockRejectedValue(new Error("Missing Access")) };
+        const i = interaccion({ textoCanal: canal });
+        const r = await escucharVoz.iniciarConversacion(i);
+        expect(r.ok).toBe(true);
+        await asentar();
+        expect(escucharVoz.estaEscuchando(G)).toBe(true);
+        expect(escucharVoz.detener(G)).toBe(true);
+        await asentar();
+        expect(escucharVoz.estaEscuchando(G)).toBe(false);
+        expect(conversacionVoz.obtener(G)).toBeNull();
+        expect(canal.send).toHaveBeenCalledTimes(2);
+    });
+
+    test("si no se puede empezar, no se avisa en el canal", async () => {
+        const canal = { id: "texto-1", isTextBased: () => true, send: jest.fn(async () => {}) };
+        const i = interaccion({ enCanal: false, textoCanal: canal });
+        await empezar(i);
+        expect(i.reply.mock.calls[0][0].content).toBe("¡Debes estar en un canal de voz!");
+        expect(canal.send).not.toHaveBeenCalled();
     });
 });
 
@@ -316,7 +384,11 @@ describe("fallos del reconocimiento, del chat y de la voz", () => {
 
         jest.advanceTimersByTime(60 * 1000);
         await ultimoCallback()(null, { guild: { id: G }, user: { id: "ana" } });
-        expect(canal.send).toHaveBeenCalledTimes(1);
+        expect(canal.send).toHaveBeenCalledTimes(2); // aviso de inicio + no entendido
+        expect(canal.send).toHaveBeenCalledWith({
+            content: expect.stringContaining("💬 Conversación por turnos empezada: escucho a **ana**"),
+            allowedMentions: { parse: [] },
+        });
         expect(canal.send).toHaveBeenCalledWith(
             "No pude entender el audio. Habla 2-4s más cerca del micro y deja 1-2s de silencio al final.",
         );
@@ -331,7 +403,7 @@ describe("fallos del reconocimiento, del chat y de la voz", () => {
 
         await ultimoCallback()("   ", { guild: { id: G }, user: { id: "ana" } });
         expect(turnos()).toHaveLength(3);
-        expect(canal.send).toHaveBeenCalledTimes(1); // no repite el aviso
+        expect(canal.send).toHaveBeenCalledTimes(2); // no repite el aviso de no entendido
         expect(escucharVoz.estaEscuchando(G)).toBe(true);
     });
 
@@ -359,24 +431,36 @@ describe("fallos del reconocimiento, del chat y de la voz", () => {
         expect(onTerminada.mock.calls[0][0]).not.toMatch(/5 min/);
     });
 
-    test("un fallo de escucha con la conexión ya cerrada termina sin anunciar «5 min sin hablar»", async () => {
+    test("un fallo de escucha con la conexión ya cerrada termina sin anunciar «5 min sin hablar» y avisa del fin", async () => {
         const onTerminada = jest.fn();
-        await escucharVoz.iniciarConversacion(interaccion(), { onTerminada });
+        const canal = { id: "texto-1", isTextBased: () => true, send: jest.fn(async () => {}) };
+        await escucharVoz.iniciarConversacion(interaccion({ textoCanal: canal }), { onTerminada });
+        canal.send.mockClear();
         turnos()[0][5].alAbandonar("error");
         expect(escucharVoz.estaEscuchando(G)).toBe(false);
         expect(conversacionVoz.obtener(G)).toBeNull();
         expect(onTerminada).toHaveBeenCalledWith(escucharVoz.MOTIVO_SIN_CONEXION);
         expect(onTerminada.mock.calls[0][0]).not.toMatch(/5 min/);
+        expect(canal.send).toHaveBeenCalledWith({
+            content: `🔴 Conversación por turnos terminada (${escucharVoz.MOTIVO_SIN_CONEXION}).`,
+            allowedMentions: { parse: [] },
+        });
     });
 
-    test("si el chat falla, la conversación se termina y libera la sala", async () => {
+    test("si el chat falla, la conversación se termina, libera la sala y avisa del fin", async () => {
         hablar.mockRejectedValueOnce(new Error("chat caído"));
-        await empezar();
+        const canal = { id: "texto-1", isTextBased: () => true, send: jest.fn(async () => {}) };
+        await empezar(interaccion({ textoCanal: canal }));
+        canal.send.mockClear();
         await ultimoCallback()("hola", { guild: { id: G }, user: { id: "ana" } });
         expect(turnos()).toHaveLength(1);
         expect(escucharVoz.estaEscuchando(G)).toBe(false);
         expect(conversacionVoz.obtener(G)).toBeNull();
         expect(ocupacion.ocupado(G, "conversacion")).toBe(false);
+        expect(canal.send).toHaveBeenCalledWith({
+            content: "🔴 Conversación por turnos terminada (error al responder).",
+            allowedMentions: { parse: [] },
+        });
     });
 
     test("si el chat no responde nunca, el tope de 30 minutos corta igual y no se re-arma después", async () => {

@@ -2,6 +2,22 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-27 (📢 avisos públicos de inicio y fin de la conversación de `/voz`, #714)
+
+- **Aviso público al empezar**: la conversación de `/voz` (gratis por turnos o en directo) publica en el canal de texto
+  desde el que se pide un aviso de que el bot está escuchando; en la gratis dice a quién escucha. Los nombres van
+  saneados y se envían con `allowedMentions: { parse: [] }` para no mencionar ni notificar a nadie. Si la conversación
+  no llega a empezar, no se avisa (`systems/conversacionVoz.js`, `systems/escucharVoz.js`, `paneles/voz/conversacion.js`).
+- **Aviso público al acabar**: se publica un solo aviso de fin con el motivo, sea cual sea (📞 Colgar, pedido por voz,
+  5 min sin hablar, tope de 30 min, fallo o conexión caída), en ambos modos y sin duplicarlo con la respuesta privada.
+  Colgar dos veces o enviar el formulario dos veces seguidas no duplica los avisos. Si no se puede escribir en el
+  canal, se registra y la conversación sigue funcionando.
+- **📚 Documentación y pruebas**: `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md` y `docs/planificacion/TAREAS.md`
+  (T-110 nueva). Tests nuevos y actualizados en `tests/conversacionGratis.test.js`, `tests/conversacionCobertura.test.js`,
+  `tests/escucharCobertura.test.js` y `tests/liveVoz.test.js` (avisos de inicio y fin, nombre saneado sin menciones,
+  doble envío, colgar dos veces, inicio fallido sin aviso y canal sin permiso de escritura). Sin migraciones.
+  `npm run check` en verde (4545 tests).
+
 ## 2026-12-27 (🔴 colgar la conversación de `/voz` solo quien la abrió o un admin, #715)
 
 - **Permiso para colgar**: en la conversación de `/voz` (gratis por turnos o en directo), el botón **📞 Colgar** solo lo

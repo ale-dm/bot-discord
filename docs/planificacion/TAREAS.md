@@ -104,6 +104,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-107](#t-107-probar-en-discord-el-sonido-delante-de-la-frase-en-voz-711) | Probar en Discord el sonido delante de la frase en `/voz` (#711) | 🟡 Media |
 | [T-108](#t-108-probar-en-discord-la-conversación-gratis-por-turnos-en-voz-713) | Probar en Discord la conversación gratis por turnos en `/voz` (#713) | 🟡 Media |
 | [T-109](#t-109-probar-en-discord-quién-puede-colgar-la-conversación-de-voz-715) | Probar en Discord quién puede colgar la conversación de `/voz` (#715) | 🟡 Media |
+| [T-110](#t-110-probar-en-discord-los-avisos-públicos-de-la-conversación-de-voz-714) | Probar en Discord los avisos públicos de la conversación de `/voz` (#714) | 🟡 Media |
 
 ---
 
@@ -1693,3 +1694,10 @@ actualizar el `.env` de Portainer.
 - [ ] En la conversación gratis abierta por Ana escuchando a Bea, Bea puede pedir por voz «duende, vete» y la conversación termina como antes; otra persona que no es Ana, Bea ni admin no puede colgarla pidiéndolo por voz, y Bea tampoco puede colgarla desde el panel si no es quien la abrió ni admin.
 - [ ] En la conversación en directo, **cuelga**/**vete** de otra persona distinta de quien la abrió (o un admin) no la cuelga y el Duende dice que solo puede colgarla quien la abrió o un admin; la de quien la abrió o un admin sí. En tertulia no se cuelga pidiéndolo por voz (solo con **📞 Colgar** de quien la abrió o un admin).
 - [ ] Los cortes automáticos siguen igual: 5 min sin hablar y 30 min de tope en la gratis, e inactividad y tope en la directo cuelgan sin pedir permiso.
+
+## T-110 Probar en Discord los avisos públicos de la conversación de `/voz` (#714)
+
+- [ ] Con `DUENDE_LIVE_MODEL=desactivado`, `/voz` → **💬 Conversación** en un canal de texto: al empezar aparece en el canal un aviso público de que el bot escucha a la persona elegida (o a quien pulsa), sin @menciones ni notificaciones (prueba también con un apodo con markdown o `@everyone`); quien pulsa sigue viendo su respuesta privada.
+- [ ] Al acabar la conversación gratis (con **📞 Colgar**, «duende, vete», 5 min sin hablar, tope de 30 min, fallo de chat/escucha o conexión caída) aparece una sola vez en el canal el aviso público con el motivo; colgar dos veces o enviar el formulario dos veces seguidas no duplica los avisos.
+- [ ] Con `DUENDE_LIVE_MODEL` activado, la conversación en directo también publica el aviso de inicio al empezar (con sus opciones y a quién escucha si se eligió «solo con») y uno solo de fin al colgar o al cortarse por inactividad, tope o fallo; si la conversación no llega a empezar (sin canal de voz, sin permisos o error al conectar), no publica ningún aviso.
+- [ ] En un canal de texto donde el bot no pueda escribir (sin permiso Enviar mensajes), la conversación empieza, responde y se puede colgar con normalidad: los avisos fallan en silencio y solo quedan en el registro.

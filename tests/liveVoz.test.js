@@ -142,6 +142,9 @@ test("parar limpia la conexión, la sesión de Gemini y avisa con el motivo", as
     expect(mockLiveSession.close).toHaveBeenCalled();
     expect(mockConnectionActual.destroy).toHaveBeenCalled();
     expect(onTerminada).toHaveBeenCalledWith("pedido con /conversación");
+
+    expect(liveVoz.pararConversacion(G, "otra vez")).toBe(false);
+    expect(onTerminada).toHaveBeenCalledTimes(1);
 });
 
 test("se corta sola tras el tiempo de inactividad configurado", async () => {
