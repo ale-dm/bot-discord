@@ -18,6 +18,8 @@ const IDS = {
     mas: "voz_mas_",
     modalElegir: "voz_modal_elegir",
     guardia: "voz_guardia",
+    miVoz: "voz_mi_voz",
+    modalMiVoz: "voz_modal_mi_voz",
     guardiaMover: "voz_guardia_mover",
     guardiaElegir: "voz_guardia_elegir",
     guardiaDejar: "voz_guardia_dejar",

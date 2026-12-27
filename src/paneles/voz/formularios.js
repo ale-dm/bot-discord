@@ -2,14 +2,18 @@
 const { LabelBuilder, MessageFlags, ModalBuilder, StringSelectMenuBuilder, TextInputBuilder, TextInputStyle } = require("discord.js");
 const { VOCES_EDGE, vozEdge } = require("../../services/edgeTts");
 const vozAjustes = require("../../systems/duende/vozAjustes");
+const vozFavorita = require("../../systems/vozFavorita");
 const tts = require("../../systems/tts");
 const { createLogger } = require("../../core/logger");
 const { IDS } = require("./constantes");
 const { quienDe } = require("./comun");
 
 const log = createLogger("Voz");
+const CAMPO_VOZ = "voz";
+const VOZ_DEFECTO = "de-siempre";
 const CAMPO_VELOCIDAD = "velocidad";
 const VELOCIDAD_DEFECTO = "de-siempre";
+const nombreDe = (id) => VOCES_EDGE.find((v) => v.id === id)?.nombre || id;
 // Velocidades que ofrece el formulario: pocas y dentro de VELOCIDADES (límites de Edge).
 const VELOCIDADES_DECIR = [
     { valor: -30, etiqueta: "Más lenta (-30%)" },
@@ -37,15 +41,25 @@ function opcionesVelocidad(velocidadGlobal) {
     ];
 }
 
-/** Formulario de Decir: texto hasta 500 caracteres, la voz global marcada y la velocidad (opcional). */
-function modalDecir(guildId, deps = {}) {
+/** Opciones de voz: «La de siempre» (guardada o del servidor) y las voces de Edge; marca la guardada si hay. */
+function opcionesVoz(guildId, userId, deps = {}) {
     const aj = deps.vozAjustes || vozAjustes;
     const aEdge = deps.vozEdge || vozEdge;
     const global = aj.vozGlobal(guildId);
-    const actual = aEdge(global.voz);
-    const voces = new StringSelectMenuBuilder()
-        .setCustomId("voz")
-        .addOptions(VOCES_EDGE.map((v) => ({ label: `${v.nombre} — ${v.detalle}`, value: v.id, default: v.id === actual })));
+    const guardada = (deps.vozFavorita || vozFavorita).guardada(guildId, userId);
+    const deSiempre = aEdge(guardada || global.voz);
+    const description = guardada ? `Tu voz guardada: ${nombreDe(deSiempre)}` : `La del servidor: ${nombreDe(deSiempre)}`;
+    return [
+        { label: "La de siempre", value: VOZ_DEFECTO, description, default: !guardada },
+        ...VOCES_EDGE.map((v) => ({ label: `${v.nombre} — ${v.detalle}`, value: v.id, default: v.id === guardada })),
+    ];
+}
+
+/** Formulario de Decir: texto hasta 500 caracteres, la voz guardada (o «La de siempre») marcada y la velocidad. */
+function modalDecir(guildId, userId, deps = {}) {
+    const aj = deps.vozAjustes || vozAjustes;
+    const global = aj.vozGlobal(guildId);
+    const voces = new StringSelectMenuBuilder().setCustomId(CAMPO_VOZ).addOptions(opcionesVoz(guildId, userId, deps));
     const velocidades = new StringSelectMenuBuilder()
         .setCustomId(CAMPO_VELOCIDAD)
         .setRequired(false)
@@ -67,7 +81,8 @@ function modalDecir(guildId, deps = {}) {
 }
 
 function vozElegida(interaction) {
-    const valores = typeof interaction.fields?.getStringSelectValues === "function" ? interaction.fields.getStringSelectValues("voz") : [];
+    const valores =
+        typeof interaction.fields?.getStringSelectValues === "function" ? interaction.fields.getStringSelectValues(CAMPO_VOZ) : [];
     const valor = valores?.[0];
     return VOCES_EDGE.some((v) => v.id === valor) ? valor : null;
 }
@@ -90,7 +105,8 @@ async function decir(interaction, deps = {}) {
     const elegida = vozElegida(interaction);
     const velocidad = velocidadElegida(interaction, aj);
     const global = aj.vozGlobal(guildId);
-    const voz = { ...global, voz: elegida || global.voz, velocidad: velocidad ?? global.velocidad };
+    const guardada = (deps.vozFavorita || vozFavorita).guardada(guildId, interaction.user?.id);
+    const voz = { ...global, voz: elegida || guardada || global.voz, velocidad: velocidad ?? global.velocidad };
     let respondida = null;
     const avisar = (content) =>
         Promise.resolve(respondida)
@@ -121,4 +137,4 @@ async function decir(interaction, deps = {}) {
     await respondida;
 }
 
-module.exports = { modalDecir, decir, VELOCIDADES_DECIR, VELOCIDAD_DEFECTO };
+module.exports = { modalDecir, decir, opcionesVoz, VOZ_DEFECTO, VELOCIDADES_DECIR, VELOCIDAD_DEFECTO };

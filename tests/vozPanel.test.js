@@ -73,9 +73,10 @@ describe("panel público de /voz (#965)", () => {
             expect.objectContaining({ custom_id: "voz_escuchar_otro", label: "👂 Escuchar a…" }),
             expect.objectContaining({ custom_id: "voz_conversacion", label: "💬 Conversación" }),
             expect.objectContaining({ custom_id: "voz_guardia", label: "🛡️ Guardia" }),
+            expect.objectContaining({ custom_id: "voz_mi_voz", label: "⚙️ Mi voz" }),
         ]);
         const cuenta = contarLimites(p);
-        expect(cuenta.componentes).toBe(20);
+        expect(cuenta.componentes).toBe(21);
         expect(cuenta.caracteres).toBeLessThanOrEqual(4000);
     });
 
@@ -84,7 +85,7 @@ describe("panel público de /voz (#965)", () => {
         const ids = botones(p).map((b) => b.custom_id);
         expect(ids).toContain("voz_escuchar");
         expect(ids).not.toContain("voz_conversacion");
-        expect(contarLimites(p).componentes).toBe(19);
+        expect(contarLimites(p).componentes).toBe(20);
     });
 
     test("con la conversación activa el botón permite colgarla", () => {
@@ -92,11 +93,11 @@ describe("panel público de /voz (#965)", () => {
         expect(botones(p)).toContainEqual(expect.objectContaining({ custom_id: "voz_conversacion", label: "📞 Colgar", style: 4 }));
     });
 
-    test("deja sitio para ⚙️ Mi voz en la fila de Guardia", () => {
+    test("⚙️ Mi voz comparte fila con 🛡️ Guardia", () => {
         const filas = json(pantallaPanel(G, SIN_CONV)).components[0].components.filter((c) => c.type === 1);
         expect(filas).toHaveLength(4);
-        expect(filas[3].components.map((b) => b.custom_id)).toEqual(["voz_guardia"]);
-        expect(filas[3].components).toHaveLength(1);
+        expect(filas[3].components.map((b) => b.custom_id)).toEqual(["voz_guardia", "voz_mi_voz"]);
+        expect(filas[3].components).toHaveLength(2);
     });
 
     test("el estado dice el canal y la hora hasta la que se queda, o que está de guardia", () => {

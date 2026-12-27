@@ -8,6 +8,7 @@ const vozCmd = require("../src/commands/voz/voz");
 const acciones = require("../src/paneles/voz/acciones");
 const registro = require("../src/systems/vozPanel");
 const { AVISO_SIN_LECTURA, AVISO_PROHIBIDO } = require("../src/paneles/voz/cola");
+const { AVISO_INVALIDA } = require("../src/paneles/voz/miVoz");
 const { PANEL_ANTIGUO } = require("../src/paneles/voz/constantes");
 const { VOCES_EDGE } = require("../src/services/edgeTts");
 const { FLAG_V2 } = require("../src/panelSonidos/v2");
@@ -65,6 +66,7 @@ const usosVoz = () =>
 beforeEach(() => {
     db.prepare("DELETE FROM panel_voz").run();
     db.prepare("DELETE FROM panel_sonidos").run();
+    db.prepare("DELETE FROM voz_favorita").run();
     db.prepare("DELETE FROM comandos_uso WHERE guildId = ?").run(G);
     db.prepare("DELETE FROM command_acl WHERE guildId = ?").run(G);
     db.prepare("DELETE FROM guild_settings WHERE guildId = ?").run(G);
@@ -196,7 +198,7 @@ describe("comando /voz (#965)", () => {
 });
 
 describe("✍️ Decir en /voz (#965)", () => {
-    test("el modal tiene texto hasta 500 y las voces de Edge con la global marcada", async () => {
+    test("el modal tiene texto hasta 500 y «La de siempre» marcada si no hay voz guardada", async () => {
         guildSettings.setSetting(G, "duende.voz", "es-MX-DaliaNeural");
         const i = interaccion({ customId: "voz_decir" });
         await vozCmd.handleButton({}, i);
@@ -209,8 +211,9 @@ describe("✍️ Decir en /voz (#965)", () => {
         const input = modal.components.flatMap((c) => (c.component?.custom_id === "texto" ? [c.component] : []))[0];
         expect(input).toMatchObject({ max_length: 500, required: true, style: 1 });
         const select = modal.components.flatMap((c) => (c.component?.custom_id === "voz" ? [c.component] : []))[0];
-        expect(select.options.map((o) => o.value)).toEqual(VOCES_EDGE.map((v) => v.id));
-        expect(select.options.find((o) => o.default).value).toBe("es-MX-DaliaNeural");
+        expect(select.options.map((o) => o.value)).toEqual(["de-siempre", ...VOCES_EDGE.map((v) => v.id)]);
+        const porDefecto = select.options.find((o) => o.default);
+        expect(porDefecto).toMatchObject({ value: "de-siempre", label: "La de siempre", description: "La del servidor: Dalia" });
         const velocidad = modal.components.flatMap((c) => (c.component?.custom_id === "velocidad" ? [c.component] : []))[0];
         expect(velocidad.required).toBe(false);
         expect(velocidad.options.find((o) => o.default)).toMatchObject({ value: "de-siempre", label: "La de siempre" });
@@ -339,6 +342,130 @@ describe("✍️ Decir en /voz (#965)", () => {
         });
         i.followUp.mockRejectedValueOnce(new Error("interacción caducada"));
         await expect(avisar("❌ fallo")).resolves.toBeUndefined();
+    });
+});
+
+describe("⚙️ Mi voz y voz favorita (#698)", () => {
+    const vozGuardada = (userId = "u1") =>
+        db.prepare("SELECT voz FROM voz_favorita WHERE guildId = ? AND userId = ?").get(G, userId)?.voz ?? null;
+    const guardarComo = async (userId, voz) => {
+        const i = interaccion({ customId: "voz_modal_mi_voz", userId, voces: [voz] });
+        await vozCmd.handleModal({}, i);
+        return i;
+    };
+    const opcionVozDe = (modal) => modal.components.flatMap((c) => (c.component?.custom_id === "voz" ? [c.component] : []))[0];
+
+    test("⚙️ Mi voz abre un formulario privado con la del servidor marcada si no hay guardada", async () => {
+        guildSettings.setSetting(G, "duende.voz", "es-MX-DaliaNeural");
+        const i = interaccion({ customId: "voz_mi_voz" });
+        await vozCmd.handleButton({}, i);
+        expect(i.showModal).toHaveBeenCalledTimes(1);
+        expect(i.reply).not.toHaveBeenCalled();
+        const modal = i.showModal.mock.calls[0][0].toJSON();
+        expect(modal.custom_id).toBe("voz_modal_mi_voz");
+        expect(modal.title).toBe("⚙️ Mi voz");
+        const select = opcionVozDe(modal);
+        expect(select.options.map((o) => o.value)).toEqual(["sin-voz", ...VOCES_EDGE.map((v) => v.id)]);
+        expect(select.options.find((o) => o.default)).toMatchObject({ value: "sin-voz", description: "Ahora: Dalia" });
+        expect(usosVoz()).toMatchObject({ veces: 1, fallos: 0 });
+    });
+
+    test("guardar una voz y guardar otra encima deja una sola fila y manda la última", async () => {
+        const primera = await guardarComo("u1", "es-ES-ElviraNeural");
+        expect(primera.reply).toHaveBeenCalledWith({ content: expect.stringContaining("Elvira"), flags: EFIMERO });
+        const segunda = await guardarComo("u1", "es-MX-JorgeNeural");
+        expect(segunda.reply).toHaveBeenCalledWith({ content: expect.stringContaining("Jorge"), flags: EFIMERO });
+        expect(db.prepare("SELECT COUNT(*) AS n FROM voz_favorita WHERE guildId = ? AND userId = 'u1'").get(G).n).toBe(1);
+        expect(vozGuardada()).toBe("es-MX-JorgeNeural");
+        expect(usosVoz()).toMatchObject({ veces: 2, fallos: 0 });
+    });
+
+    test("quitar la voz guardada y quitar sin tener ninguna avisan en privado", async () => {
+        guildSettings.setSetting(G, "duende.voz", "es-MX-DaliaNeural");
+        await guardarComo("u1", "es-ES-ElviraNeural");
+        const quitar = interaccion({ customId: "voz_modal_mi_voz", voces: ["sin-voz"] });
+        await vozCmd.handleModal({}, quitar);
+        expect(quitar.reply).toHaveBeenCalledWith({
+            content: expect.stringMatching(/He quitado tu voz guardada.*Dalia/),
+            flags: EFIMERO,
+        });
+        expect(vozGuardada()).toBeNull();
+        const otra = interaccion({ customId: "voz_modal_mi_voz", voces: ["sin-voz"] });
+        await vozCmd.handleModal({}, otra);
+        expect(otra.reply).toHaveBeenCalledWith({
+            content: expect.stringMatching(/No tenías voz guardada.*Dalia/),
+            flags: EFIMERO,
+        });
+        expect(vozGuardada()).toBeNull();
+    });
+
+    test("otra persona no ve ni cambia la voz guardada de la primera", async () => {
+        await guardarComo("u1", "es-ES-ElviraNeural");
+        const abrir = interaccion({ customId: "voz_mi_voz", userId: "u2" });
+        await vozCmd.handleButton({}, abrir);
+        const select = opcionVozDe(abrir.showModal.mock.calls[0][0].toJSON());
+        expect(select.options.find((o) => o.default).value).toBe("sin-voz");
+        await guardarComo("u2", "es-MX-JorgeNeural");
+        expect(vozGuardada("u1")).toBe("es-ES-ElviraNeural");
+        expect(vozGuardada("u2")).toBe("es-MX-JorgeNeural");
+        const quitar = interaccion({ customId: "voz_modal_mi_voz", userId: "u2", voces: ["sin-voz"] });
+        await vozCmd.handleModal({}, quitar);
+        expect(vozGuardada("u1")).toBe("es-ES-ElviraNeural");
+        expect(vozGuardada("u2")).toBeNull();
+    });
+
+    test("un valor manipulado no guarda ni cambia la voz que había", async () => {
+        await guardarComo("u1", "es-ES-ElviraNeural");
+        for (const voces of [["inventada"], []]) {
+            const i = interaccion({ customId: "voz_modal_mi_voz", voces });
+            await vozCmd.handleModal({}, i);
+            expect(i.reply).toHaveBeenCalledWith({ content: AVISO_INVALIDA, flags: EFIMERO });
+        }
+        expect(vozGuardada()).toBe("es-ES-ElviraNeural");
+    });
+
+    test("✍️ Decir usa la guardada si no se elige otra y la elegida manda sobre ella", async () => {
+        guildSettings.setSetting(G, "duende.voz", "es-MX-DaliaNeural");
+        await guardarComo("u1", "es-ES-ElviraNeural");
+        const abrir = interaccion({ customId: "voz_decir" });
+        await vozCmd.handleButton({}, abrir);
+        const select = opcionVozDe(abrir.showModal.mock.calls[0][0].toJSON());
+        expect(select.options.find((o) => o.default).value).toBe("es-ES-ElviraNeural");
+        expect(select.options.find((o) => o.value === "de-siempre").description).toBe("Tu voz guardada: Elvira");
+
+        const encolar = jest.spyOn(tts, "encolar").mockReturnValue({ ok: true, id: 1, posicion: 1, arranca: true });
+        const deSiempre = interaccion({ customId: "voz_modal_decir", texto: "Guardada", voces: ["de-siempre"], canalVoz: { id: "v-1" } });
+        await vozCmd.handleModal({}, deSiempre);
+        expect(encolar.mock.calls[0][1].voz).toMatchObject({ voz: "es-ES-ElviraNeural" });
+
+        const elegida = interaccion({
+            customId: "voz_modal_decir",
+            texto: "Elegida",
+            voces: ["es-MX-JorgeNeural"],
+            canalVoz: { id: "v-1" },
+        });
+        await vozCmd.handleModal({}, elegida);
+        expect(encolar.mock.calls[1][1].voz).toMatchObject({ voz: "es-MX-JorgeNeural" });
+
+        const manipulada = interaccion({ customId: "voz_modal_decir", texto: "Otra", voces: ["inventada"], canalVoz: { id: "v-1" } });
+        await vozCmd.handleModal({}, manipulada);
+        expect(encolar.mock.calls[2][1].voz).toMatchObject({ voz: "es-ES-ElviraNeural" });
+    });
+
+    test("una voz guardada que ya no existe en el catálogo cae a la del servidor", async () => {
+        db.prepare("INSERT INTO voz_favorita (guildId, userId, voz, actualizado) VALUES (?, 'u1', 'voz-que-no-existe', ?)").run(
+            G,
+            Date.now(),
+        );
+        guildSettings.setSetting(G, "duende.voz", "es-MX-DaliaNeural");
+        const abrir = interaccion({ customId: "voz_decir" });
+        await vozCmd.handleButton({}, abrir);
+        const select = opcionVozDe(abrir.showModal.mock.calls[0][0].toJSON());
+        expect(select.options.find((o) => o.default)).toMatchObject({ value: "de-siempre", description: "La del servidor: Dalia" });
+        const encolar = jest.spyOn(tts, "encolar").mockReturnValue({ ok: true, id: 1, posicion: 1, arranca: true });
+        const i = interaccion({ customId: "voz_modal_decir", texto: "Hola", voces: [], canalVoz: { id: "v-1" } });
+        await vozCmd.handleModal({}, i);
+        expect(encolar.mock.calls[0][1].voz).toMatchObject({ voz: "es-MX-DaliaNeural" });
     });
 });
 

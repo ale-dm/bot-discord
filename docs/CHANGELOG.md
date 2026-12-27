@@ -2,6 +2,24 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-27 (⚙️ Mi voz: voz favorita por persona en /voz, #698)
+
+- **⚙️ Mi voz en el panel `/voz`**: nuevo botón que abre en privado un formulario para guardar tu voz favorita de Edge
+  en este servidor o quitar la guardada y volver a la del servidor. La voz se guarda por persona y servidor en la tabla
+  `voz_favorita` (migración `116_voz_favorita`); guardar dos veces seguidas actualiza la misma fila, quitar sin tener
+  ninguna avisa sin error y un valor manipulado no cambia nada. Una voz guardada que ya no exista en el catálogo de Edge
+  se ignora y cae a la del servidor.
+- **✍️ Decir usa la voz guardada**: el formulario marca la voz guardada si existe (o «La de siempre» si no), y la voz
+  elegida en el formulario manda sobre la guardada, que a su vez manda sobre la del servidor. Solo se guarda la voz, no
+  la velocidad; el 🗣️ Decir de `/sonidos` no cambia.
+- **🔑 Permiso y uso**: ⚙️ Mi voz usa el permiso de comando `voz` y apunta cada acción en el uso de comandos, como el
+  resto del panel. El panel público suma un botón en la fila de 🛡️ Guardia sin pasar los límites de Discord.
+- **📚 Documentación y pruebas manuales**: `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md`, `docs/DEPLOY.md`
+  (migración 116), `/ayuda` y `docs/planificacion/TAREAS.md` (T-100). Tests: `tests/vozComando.test.js` (guardar dos
+  veces, quitar con y sin voz, otra persona, valor manipulado, orden elegida > guardada > servidor y voz desaparecida),
+  `tests/vozPanel.test.js` y `tests/vozGuardia.test.js`. Migración `116_voz_favorita`.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde: 353 suites y 4399 tests.
+
 ## 2026-12-27 (🎚️ velocidad en cada lectura de /voz, #699)
 
 - **🎚️ Velocidad en ✍️ Decir**: el formulario del panel `/voz` trae un selector opcional de velocidad: **La de siempre**

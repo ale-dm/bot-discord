@@ -16,13 +16,15 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
 - **Panel `/voz`** (#699, #965, #969, #970, #971, `src/paneles/voz/`): público en Components V2 con el **estado** de la estancia en voz
   (en qué canal y hasta cuándo, de guardia o fuera), **🔌 Entrar** (al canal de quien pulsa, 30 minutos), **📍 Elegir**
   (formulario con canal y duración, con la ventaja de 4 horas del nivel 12), **+30 min**, **+2 h** y **🔌 Salir**, además de
-  **✍️ Decir** (formulario de hasta 500 caracteres, voz y velocidad opcional para esa lectura; sin elegir, la del
-  servidor), **📋 Cola** en privado (autor y
+  **✍️ Decir** (formulario de hasta 500 caracteres, voz y velocidad opcional para esa lectura; sin elegir, tu voz
+  guardada o, si no, la del servidor), **⚙️ Mi voz** en privado (guarda o quita tu voz favorita por servidor) y
+  **📋 Cola** en privado (autor y
   principio de cada texto, con **⏭️ Saltar** sobre una lectura concreta para quien la pidió o un admin), **🎵 Sonidos**
   (publica `/sonidos`, que sigue aparte) y **🛡️ Guardia** (en privado: la pone en tu canal o en uno elegido y, si ya está
   puesta, deja moverla o dejarla con las reglas de siempre). Sustituye a `/tts`, `/conectar` y `/guardia` y guarda un
   panel por canal en `panel_voz`
-  (migración 115). Un solo permiso por comando, `voz`, para botones y modales, y cada acción se apunta en el uso de
+  (migración 115) y la voz favorita por persona y servidor en `voz_favorita` (migración 116). Un solo permiso por
+  comando, `voz`, para botones y modales, y cada acción se apunta en el uso de
   comandos; los botones `conectar_*` antiguos y el aviso de salida siguen funcionando. El panel se repinta solo al cambiar
   la presencia y al arrancar (`paneles/voz/repintado.js`). Comparte con 🗣️ Decir una sola cola por servidor en
   `src/systems/tts.js` (#963, #964) que suena mezclada con los sonidos: cada lectura guarda id, autor, texto, estado y
@@ -30,7 +32,8 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   **👂 Escuchar** (a ti o a otra persona de tu canal, con `src/systems/escucharVoz.js`) y **💬 Conversación** (solo si
   `DUENDE_LIVE_MODEL` no está desactivado; modo, «solo con», tertulia y **📞 Colgar**), y `/escuchar` y `/conversación`
   ya no existen; con #699 ✍️ Decir elige la velocidad de cada lectura dentro de los límites de Edge y el respaldo Gemini
-  no la aplica; de la épica #966 queda pendiente #698.
+  no la aplica; con #698 ⚙️ Mi voz guarda tu voz favorita y ✍️ Decir la usa si no eliges otra, con lo que la fase 1 de
+  la épica #966 queda completa.
 - `/perfil` ha recibido un bloque de mejoras desde la v2.0.0: tu puesto al final de los rankings (#693), horas en voz
   del mes y su ranking (#686, #695), resumen mensual de actividad por DM (#697, con los arreglos #907 y #909), navegar
   y buscar logros (#665, #688), rareza de cada logro (#689), estimación de días para subir de nivel (#687), comparar dos
@@ -41,8 +44,8 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   tag y GitHub Release automáticos al mergear. La última publicada es **v2.1.1** (2026-12-23: solo agentes y documentación); la v2.1.0 es del 2026-12-16.
   Producción corre `main` y se despliega con «Pull and redeploy» en Portainer (o construyendo la imagen y recreando el
   contenedor con el fichero del stack).
-- Migraciones: la última en `main` es `114_devoluciones_negro` y en `developer` la `115_panel_voz` (la v2.1.0 trajo la
-  `110_xp_voz_diaria`, la `111_resumen_mensual` y la `112_perfil_vitrina`); la siguiente libre es la `116`; se mira
+- Migraciones: la última en `main` es `114_devoluciones_negro` y en `developer` la `116_voz_favorita` (la v2.1.0 trajo la
+  `110_xp_voz_diaria`, la `111_resumen_mensual` y la `112_perfil_vitrina`); la siguiente libre es la `117`; se mira
   siempre en `src/core/migrations`.
 - **Agentes**: Claude orquesta desde T3 Code y DeepSeek (`programador`) hace las tareas; se empieza con `/tarea <issue>`. Ver [AGENTS.md](../AGENTS.md).
 - `npm run check` (ESLint con límites de tamaño, Prettier y Jest): 4.392 tests. Con la máquina cargada fallan a veces
