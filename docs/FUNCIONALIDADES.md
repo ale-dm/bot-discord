@@ -499,7 +499,10 @@ Solo se pueden elegir logros completados y el cambio se guarda al momento. Se en
 ## 6. Perfil
 
 `/perfil [usuario] [seccion]` junta todo lo de una persona en pestañas, que salen siempre en la última fila (la
-actual, resaltada). Sustituye a `/nivel`, `/logros` y `/banco`. Con **`con:@otra`** (o desde el botón **⚖️ Comparar con
+actual, resaltada). Sustituye a `/nivel`, `/logros` y `/banco`. Con **`privado:sí`** la respuesta se ve solo quien lo
+pide (no se publica en el canal) y todo lo que se abre desde ahí (pestañas, economía, juegos, apuestas, casino, Plex,
+comparar, color, vitrina, presentación...) también queda en privado; sin la opción, todo sigue en público igual que
+antes. La preferencia no se recuerda: se elige cada vez. Con **`con:@otra`** (o desde el botón **⚖️ Comparar con
 otra persona** de 👤 Perfil) enseña los dos perfiles lado a lado, con el nombre visible de cada miembro en su columna:
 nivel, XP, puesto, voz (total y del mes, con «desde el DD/MM» si el registro del mes es parcial), logros, racha, economía
 y Plex, respetando en cada columna la economía y los logros de Plex que esa persona haya ocultado a quien mira:

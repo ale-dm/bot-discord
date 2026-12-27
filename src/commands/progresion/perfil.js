@@ -139,7 +139,34 @@ async function preferencia(interaction, accion, parts, userId, targetId) {
     return false;
 }
 
+/** Responde con el perfil o la comparación. Lo usa el comando y, en privado, el menú contextual (#990). */
+async function abrirPerfil(interaction, { targetId = null, conId = null, seccion = "perfil", privado = false } = {}) {
+    if (!interaction.guild) {
+        await interaction.reply({ content: "Este comando solo funciona en servidores.", flags: MessageFlags.Ephemeral });
+        return;
+    }
+    const target = targetId || interaction.user.id;
+    xp.ensureGuildDefaults(interaction.guild.id);
+    require("../../systems/casinoTransactions").registrarUsuario(interaction.user.id, interaction.user.username, interaction.user.tag);
+    const flags = privado ? { flags: MessageFlags.Ephemeral } : {};
+    if (conId) {
+        if (String(conId) === String(target)) {
+            await interaction.reply({
+                content: "⚖️ Elige a otra persona distinta para comparar dos perfiles.",
+                flags: MessageFlags.Ephemeral,
+            });
+            return;
+        }
+        const payload = await compararPanel.buildComparar(interaction.guild, interaction.user.id, target, conId);
+        await interaction.reply({ ...payload, ...flags });
+        return;
+    }
+    const payload = await pantalla(interaction, seccion, interaction.user.id, target);
+    await interaction.reply({ ...payload, ...flags });
+}
+
 module.exports = {
+    abrirPerfil,
     componentHandlers: [
         { types: ["button"], prefixes: ["perfil_", "nivel_", "logros_"], method: "handleButton", acl: "perfil" },
         {
@@ -166,6 +193,7 @@ module.exports = {
         .setDescription("Tu perfil (o el de otra persona): nivel, economía, juegos, logros y rankings")
         .addUserOption((o) => o.setName("usuario").setDescription("De quién (por defecto, el tuyo)").setRequired(false))
         .addUserOption((o) => o.setName("con").setDescription("Otra persona para comparar los dos perfiles lado a lado").setRequired(false))
+        .addBooleanOption((o) => o.setName("privado").setDescription("Verlo solo tú (no se publica en el canal)").setRequired(false))
         .addStringOption((o) =>
             o
                 .setName("seccion")
@@ -181,27 +209,11 @@ module.exports = {
         ),
 
     async run(client, interaction) {
-        if (!interaction.guild) {
-            await interaction.reply({ content: "Este comando solo funciona en servidores.", flags: MessageFlags.Ephemeral });
-            return;
-        }
-        xp.ensureGuildDefaults(interaction.guild.id);
-        require("../../systems/casinoTransactions").registrarUsuario(interaction.user.id, interaction.user.username, interaction.user.tag);
         const target = interaction.options.getUser("usuario") || interaction.user;
         const con = interaction.options.getUser("con");
-        if (con) {
-            if (String(con.id) === String(target.id)) {
-                await interaction.reply({
-                    content: "⚖️ Elige a otra persona distinta para comparar dos perfiles.",
-                    flags: MessageFlags.Ephemeral,
-                });
-                return;
-            }
-            await interaction.reply(await compararPanel.buildComparar(interaction.guild, interaction.user.id, target.id, con.id));
-            return;
-        }
+        const privado = Boolean(interaction.options?.getBoolean?.("privado"));
         const seccion = interaction.options.getString("seccion") || "perfil";
-        await interaction.reply(await pantalla(interaction, seccion, interaction.user.id, target.id));
+        await abrirPerfil(interaction, { targetId: target.id, conId: con?.id || null, seccion, privado });
     },
 
     async handleButton(client, interaction) {

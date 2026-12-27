@@ -2,6 +2,24 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-27 (👤 `/perfil` en privado con `privado:sí`, #992)
+
+- **Nueva opción `privado`**: `/perfil privado:sí` responde solo a quien lo pide (también con `usuario:` y `con:`); sin
+  la opción todo sigue en público como antes. La preferencia no se recuerda: se elige cada vez.
+- **Todo lo abierto desde ahí sigue en privado**: las pestañas (Economía, Juegos, Logros, Rankings, Plex, Recompensas),
+  comparar, color, vitrina, presentación y lo que se abre desde 🎲 Juegos (apuestas, partidos, casino, retos, mis
+  jugadas, stats) heredan el efímero aunque el handler conteste con `reply` en vez de `update`
+  (`discord/respuestas.js` → `heredarEfimero`, aplicado en el enrutado de componentes). Desde mensajes públicos o
+  antiguos no cambia nada. El mensaje de un reto lanzado desde Juegos → Retos se sigue publicando en el canal porque
+  lo tiene que ver el rival; el panel del perfil sigue en privado.
+- **Reutilizable para #990**: `/perfil` expone `abrirPerfil(interaction, { targetId, conId, seccion, privado })` para
+  abrir el perfil en privado desde el menú contextual.
+- **📚 Documentación y pruebas**: `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md` y
+  `docs/planificacion/TAREAS.md` (T-113 nueva). Tests nuevos en `tests/perfilPrivado.test.js` (privado y público,
+  comparación, respeto a lo oculto, `reply`/`deferReply` heredados, partida de casino y apuestas desde un mensaje
+  efímero, doble pulsación). Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde
+  (4568 tests).
+
 ## 2026-12-27 (⏳ aviso antes del tope de duración de la conversación de `/voz`, #717)
 
 - **Aviso cuando quedan 2 minutos**: la conversación de `/voz` (gratis por turnos o en directo) publica en el canal de
