@@ -50,6 +50,10 @@ const pokerCmd = require("../src/commands/juegos/poker");
 const apuestas = require("../src/juegos/apuestas/apuestas");
 const blackjack = require("../src/juegos/casino/blackjack");
 const bj = require("../src/systems/blackjack");
+const ruletaJuego = require("../src/juegos/casino/ruleta");
+const ruletaImagen = require("../src/juegos/casino/ruletaImagen");
+const ruletaDibujo = require("../src/juegos/casino/ruletaDibujo");
+const { FUENTES, FUENTE } = require("../src/systems/casino/dibujo");
 
 const AHORA = Date.now();
 const MIN = 60 * 1000;
@@ -85,6 +89,8 @@ function interaccion(id, extra = {}) {
         update: async (payload) => {
             payloads.push(payload);
         },
+        deferReply: async () => {},
+        deferUpdate: async () => {},
         editReply: async (payload) => {
             payloads.push(payload);
         },
@@ -444,6 +450,42 @@ async function escenasBlackjack() {
     ];
 }
 
+// ─── Muestras de ruleta (#1007) ───────────────────────────────────────────────
+function sembrarUltimosRuleta() {
+    const fila = db.prepare("INSERT INTO casino (userId, juego, fecha, apuesta, resultado, detalle) VALUES (?, 'ruleta', ?, 10, 0, ?)");
+    // Insertadas de la más antigua a la más reciente: ultimosNumeros() devuelve 5, 24, 32, 0, 19, 8 (como la muestra).
+    for (const n of [8, 19, 0, 32, 24, 5]) {
+        fila.run("ana", new Date(AHORA - n * MIN).toISOString(), JSON.stringify({ n }));
+    }
+}
+
+async function correrRuleta({ id, numero, tipo, apuesta = 500 }) {
+    usuario(id, "Ana", 5000);
+    const realRandom = Math.random;
+    const realEsperar = ruletaImagen.esperarGiro;
+    Math.random = () => (numero + 0.5) / 37;
+    ruletaImagen.esperarGiro = async () => {};
+    try {
+        const i = interaccion(id, {
+            guildId: null,
+            options: {
+                getString: (nombre) => (nombre === "tipo" ? tipo : null),
+                getInteger: (nombre) => (nombre === "apuesta" ? apuesta : null),
+            },
+        });
+        await ruletaJuego.run(null, i);
+        return { giro: i.payloads[0], resultado: i.payloads[1] };
+    } finally {
+        Math.random = realRandom;
+        ruletaImagen.esperarGiro = realEsperar;
+    }
+}
+
+function pngFinalRuleta(numero) {
+    const svg = ruletaDibujo.dibujarEscena({ estado: "final", numero, angulo: ruletaDibujo.anguloFinal(numero) });
+    return new Resvg(svg, { font: { fontFiles: FUENTES, loadSystemFonts: false, defaultFontFamily: FUENTE } }).render().asPng();
+}
+
 // ─── HTML que imita a Discord ─────────────────────────────────────────────────
 const COLOR_BOTON = { 1: "#5865f2", 2: "#4e5058", 3: "#248046", 4: "#da373c", 5: "#4e5058" };
 const esc = (t) =>
@@ -510,7 +552,10 @@ function imagenesDe(payload) {
     for (const f of payload?.files || []) {
         const nombre = f.name || f.attachment?.name;
         const datos = f.attachment;
-        if (nombre && Buffer.isBuffer(datos)) mapa.set(nombre, `data:image/png;base64,${datos.toString("base64")}`);
+        if (nombre && Buffer.isBuffer(datos)) {
+            const mime = nombre.toLowerCase().endsWith(".gif") ? "image/gif" : "image/png";
+            mapa.set(nombre, `data:${mime};base64,${datos.toString("base64")}`);
+        }
     }
     return mapa;
 }
@@ -524,7 +569,7 @@ function htmlHijoV2(c, imagenes = new Map()) {
             .map((it) => {
                 const url = it.media?.url || "";
                 const src = url.startsWith("attachment://") ? imagenes.get(url.slice("attachment://".length)) : url;
-                return src ? `<img class="escena" src="${src}" alt="Mesa de blackjack">` : "";
+                return src ? `<img class="escena" src="${src}" alt="Escena del juego">` : "";
             })
             .join("");
         return `<div class="galeria">${imgs}</div>`;
@@ -755,6 +800,22 @@ function svgDe(payload) {
 
 async function main() {
     llenarDatosDeAna();
+    sembrarUltimosRuleta();
+    const panelesRuleta = {
+        elegir: casino.buildPickRuleta("ana"),
+        docenas: casino.buildPickDocenas("ana"),
+        rangos: casino.buildPickRangoNumero("ana"),
+        numeros: casino.buildPickNumeroRuleta("ana", 1),
+        calle: casino.buildPickCalle("ana"),
+        montoColor: casino.buildPickMontoRuleta("ana", "color", "negro"),
+        montoDocena: casino.buildPickMontoRuleta("ana", "docena", "2"),
+        montoNumero: casino.buildPickMontoRuleta("ana", "numero", "17"),
+        montoCalle: casino.buildPickMontoRuleta("ana", "calle", "7"),
+    };
+    const ruletaGanar = await correrRuleta({ id: "ruleta-muestra-gana", numero: 17, tipo: "color:negro" });
+    const ruletaPerder = await correrRuleta({ id: "ruleta-muestra-pierde", numero: 17, tipo: "color:rojo" });
+    const ruletaCero = await correrRuleta({ id: "ruleta-muestra-cero", numero: 0, tipo: "color:negro" });
+    const ruleta36 = await correrRuleta({ id: "ruleta-muestra-36", numero: 36, tipo: "color:rojo" });
     const escenas = [
         { slug: "salas-vacio", nombre: "🃏 Salas · sin salas abiertas", payload: buildSalas("g-sin-salas") },
         { slug: "salas-llenas", nombre: "🃏 Salas · con bingo, póker, carrera y torneo", payload: pintarSalasConDatos() },
@@ -777,6 +838,25 @@ async function main() {
         { slug: "retos-pestana", nombre: "⚔️ Retos · pestaña", payload: buildRetos("ana") },
         { slug: "partida-blackjack", nombre: "🃏 Una partida · blackjack", payload: await escenaPartida() },
         ...(await escenasBlackjack()),
+        { slug: "ruleta-elegir-tipo", nombre: "🎡 Ruleta · elegir tipo de apuesta", payload: panelesRuleta.elegir },
+        { slug: "ruleta-docenas", nombre: "🎡 Ruleta · docenas", payload: panelesRuleta.docenas },
+        { slug: "ruleta-rangos", nombre: "🎡 Ruleta · número exacto · rango", payload: panelesRuleta.rangos },
+        { slug: "ruleta-numeros", nombre: "🎡 Ruleta · número exacto · desplegable", payload: panelesRuleta.numeros },
+        { slug: "ruleta-calle", nombre: "🎡 Ruleta · calle", payload: panelesRuleta.calle },
+        { slug: "ruleta-monto-color", nombre: "🎡 Ruleta · importe (color)", payload: panelesRuleta.montoColor },
+        { slug: "ruleta-monto-docena", nombre: "🎡 Ruleta · importe (docena)", payload: panelesRuleta.montoDocena },
+        { slug: "ruleta-monto-numero", nombre: "🎡 Ruleta · importe (número exacto)", payload: panelesRuleta.montoNumero },
+        { slug: "ruleta-monto-calle", nombre: "🎡 Ruleta · importe (calle)", payload: panelesRuleta.montoCalle },
+        {
+            slug: "ruleta-girando",
+            nombre: "🎡 Ruleta · girando (GIF y fotograma final en PNG)",
+            payload: ruletaGanar.giro,
+            pngFinal: () => pngFinalRuleta(17),
+        },
+        { slug: "ruleta-ganar", nombre: "🎡 Ruleta · ganar (sale el 17 al negro)", payload: ruletaGanar.resultado },
+        { slug: "ruleta-perder", nombre: "🎡 Ruleta · perder (sale el 17 al rojo)", payload: ruletaPerder.resultado },
+        { slug: "ruleta-cero", nombre: "🎡 Ruleta · sale el 0", payload: ruletaCero.resultado },
+        { slug: "ruleta-36", nombre: "🎡 Ruleta · sale el 36", payload: ruleta36.resultado },
     ];
     // Crear un reto para que ⚔️ Retos no salga vacío.
     try {
@@ -791,21 +871,32 @@ async function main() {
     for (const escena of escenas) {
         const base = path.join(outDir, escena.slug);
         fs.writeFileSync(`${base}.html`, renderHtml(escena), "utf8");
-        let png = true;
+        const salidas = [];
         const imagenes = imagenesDe(escena.payload);
         if (imagenes.size) {
             const primero = escena.payload.files[0];
-            fs.writeFileSync(`${base}.png`, Buffer.isBuffer(primero.attachment) ? primero.attachment : Buffer.from(primero.attachment));
+            const datos = Buffer.isBuffer(primero.attachment) ? primero.attachment : Buffer.from(primero.attachment);
+            if ((primero.name || "").toLowerCase().endsWith(".gif")) {
+                fs.writeFileSync(`${base}.gif`, datos);
+                salidas.push(`${base}.gif`);
+                if (escena.pngFinal) {
+                    fs.writeFileSync(`${base}.png`, escena.pngFinal());
+                    salidas.push(`${base}.png`);
+                }
+            } else {
+                fs.writeFileSync(`${base}.png`, datos);
+                salidas.push(`${base}.png`);
+            }
         } else {
             try {
                 const svg = svgDe(escena.payload);
                 fs.writeFileSync(`${base}.png`, new Resvg(svg).render().asPng());
+                salidas.push(`${base}.png`);
             } catch (e) {
-                png = false;
                 console.warn(`No se pudo sacar el PNG de ${escena.slug}: ${e.message}`);
             }
         }
-        console.log(`${escena.slug}: ${base}.html${png ? ` y ${base}.png` : ""}`);
+        console.log(`${escena.slug}: ${base}.html${salidas.length ? ` y ${salidas.join(" y ")}` : ""}`);
     }
 }
 

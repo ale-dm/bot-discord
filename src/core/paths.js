@@ -11,6 +11,8 @@ module.exports = {
     DATA_DIR: process.env.DATA_DIR || path.join(ROOT, "data"),
     // Logs. En Docker es un volumen.
     LOGS_DIR: process.env.LOG_DIR || path.join(ROOT, "logs"),
+    // Recursos estáticos del bot (fuentes, GIF de las mesas...). Van dentro de la imagen Docker.
+    ASSETS_DIR: path.join(ROOT, "assets"),
     // Modelos de Vosk (STT).
 
     // Un fichero .js por slash command, agrupados en subcarpetas por tema.

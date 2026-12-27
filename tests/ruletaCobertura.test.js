@@ -1,7 +1,6 @@
 // Ruleta del casino (juegos/casino/ruleta) de principio a fin: el tipo de apuesta, qué paga cada una, el RTP, el
-// botón Repetir y la animación. La ruleta no tiene inyección de azar: en animarYGirar, Math.random se llama tres
-// veces y en este orden: el número que sale, la casilla de la que arranca la rueda y las vueltas. Se fijan con
-// mockReturnValueOnce (número n → (n + 0.5) / 37). Los relojes son simulados para que la animación sea instantánea.
+// botón Repetir y la animación. La ruleta no tiene inyección de azar: Math.random solo se llama para tirar el número
+// (número n → (n + 0.5) / 37). Los relojes son simulados para que el giro sea instantáneo en los tests.
 const db = require("../src/core/db");
 const dinero = require("../src/systems/dinero");
 const guildSettings = require("../src/systems/guildSettings");
@@ -12,7 +11,7 @@ jest.spyOn(cas, "procesarGanancia");
 jest.spyOn(cas, "procesarPerdida");
 const ruleta = require("../src/juegos/casino/ruleta");
 const { FLAG_V2 } = require("../src/paneles/v2");
-const { titulo: tituloV2, texto, filas, selects, ids: idsV2 } = require("./helpers/v2");
+const { panel, titulo: tituloV2, texto, filas, selects, children, ids: idsV2 } = require("./helpers/v2");
 
 const GUILD_RTP = "g-ruleta-rtp";
 guildSettings.setSetting(GUILD_RTP, "casino.rtp_ruleta", 50);
@@ -30,12 +29,10 @@ const saldo = (id) => dinero.efectivo(id);
 const ultimaRuleta = (id) =>
     db.prepare("SELECT resultado, detalle FROM casino WHERE userId = ? AND juego = 'ruleta' ORDER BY rowid DESC LIMIT 1").get(id);
 
-/** La próxima tirada: sale `numero`, la rueda arranca en la casilla `inicio` y da el mínimo de vueltas. */
-function salidaEn(numero, inicio = 0) {
-    azar = jest.spyOn(Math, "random");
-    azar.mockReturnValueOnce((numero + 0.5) / 37)
-        .mockReturnValueOnce((inicio + 0.5) / 37)
-        .mockReturnValue(0);
+/** La próxima tirada: sale `numero`. */
+function salidaEn(numero) {
+    if (azar) azar.mockRestore();
+    azar = jest.spyOn(Math, "random").mockReturnValue((numero + 0.5) / 37);
 }
 
 /** Un /ruleta: la interacción del comando con su respuesta diferida y su edición. */
@@ -321,15 +318,32 @@ describe("calle (#459)", () => {
 });
 
 describe("animación", () => {
-    test("13 fotogramas, la última vuelta para en el número que sale, luego revela y muestra el resultado", async () => {
+    test("el giro enseña el GIF del número salido sin resultado ni saldo, y después el resultado dibujado", async () => {
         const u = jugador(1000);
-        salidaEn(17, 5);
+        salidaEn(17);
         const i = await jugar(comando(u, { tipo: "color:negro" }));
-        expect(i.editReply).toHaveBeenCalledTimes(15);
-        const fotogramas = i.editReply.mock.calls.slice(0, 13).map((c) => tituloV2(c[0]));
-        expect(fotogramas.at(-1)).toMatch(/⚫ 17$/);
-        expect(tituloV2(i.editReply.mock.calls[13][0])).toBe("🛑 ¡Paró en ⚫ 17!");
-        expect(titulo(i)).toBe(GANA);
+        expect(i.editReply).toHaveBeenCalledTimes(2);
+        const giro = i.editReply.mock.calls[0][0];
+        expect(giro.flags & FLAG_V2).toBe(FLAG_V2);
+        expect(giro.attachments).toEqual([]);
+        expect(giro.files[0].name).toBe("ruleta.gif");
+        expect(giro.files[0].attachment.slice(0, 6).toString()).toBe("GIF89a");
+        expect(children(giro).find((c) => c.type === 12).items[0].media.url).toBe("attachment://ruleta.gif");
+        expect(panel(giro).cont.accent_color).toBe(0x5865f2);
+        expect(filas(giro)).toEqual([]);
+        expect(texto(giro)).not.toMatch(/17|G A N A S T E|P E R D I S T E|Antes|Ahora|Neto|Saldo/);
+        expect(tituloV2(giro)).toBe("🎡 Ruleta — Girando...");
+
+        const resultado = i.editReply.mock.calls[1][0];
+        expect(resultado.files[0].name).toBe("ruleta.png");
+        expect(resultado.files[0].attachment[0]).toBe(0x89);
+        expect(children(resultado).find((c) => c.type === 12).items[0].media.url).toBe("attachment://ruleta.png");
+        expect(tituloV2(resultado)).toBe(GANA);
+        expect(texto(resultado)).toContain("⚫ **17**");
+        expect(texto(resultado)).toMatch(/Antes/);
+        expect(texto(resultado)).toMatch(/Ahora/);
+        expect(texto(resultado)).toMatch(/Neto/);
+        expect(saldo(u)).toBe(1100);
     });
 
     test("el resultado final conserva el botón Repetir con la misma apuesta y tipo", async () => {

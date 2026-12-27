@@ -878,11 +878,20 @@ y manos largas (también largas y separadas) sin que se corten las cartas. La ap
 también en texto; si falla el dibujo o la subida de la imagen, la partida sigue con texto y se cobra y paga igual. La
 base de dibujo (lienzo, colores, fuente, render y cartas) se comparte con las demás mesas que llegarán.
 
+**🎡 Ruleta con la rueda dibujada (#1007):** al apostar se ve la rueda europea dibujada girando (un GIF por número,
+sin bucle) y se para en el número que ha salido; después sale el resultado dibujado con el número, su color y paridad,
+lo ganado o perdido, la apuesta y los últimos números, y en el texto el saldo antes, ahora y el neto. Mientras gira no
+se ve el número, ni el resultado, ni el saldo, ni hay botones; si falta el GIF o falla la subida o el dibujo del
+resultado, se responde solo con texto y se paga igual una sola vez. La elección de apuesta (color, par/impar, mitad,
+docena, número exacto por rangos y desplegable, calle), el importe y los últimos números usan el aspecto nuevo; pulsar
+Repetir dos veces o durante el giro no lanza dos tiradas, y si el bot se reinicia entre el giro y el resultado se
+devuelve lo apostado al arrancar.
+
 | Juego | Cómo es | Pagos |
 |---|---|---|
 | 🃏 Blackjack | Contra el crupier con 4 barajas: pedir, plantarse, doblar y separar (split, con regla especial para ases). El crupier pide hasta 17 y comprueba su blackjack al repartir. Con un **as visible** se ofrece un **🛡️ seguro** (la mitad de la apuesta, paga 2 a 1 si el crupier tiene blackjack); en la primera decisión se puede **🏳️ rendir** (recuperas la mitad) y **💡 Consejo** te dice, solo a ti, qué haría la estrategia básica. | Victoria ×2 · Blackjack natural ×2,5 · Empate: recuperas la apuesta |
 | 🎰 Tragaperras | 3 carretes con jackpot progresivo (el 10 % de cada apuesta va al bote; empieza en 10.000). Con el desplegable **🔁 Auto x10 / x25 / x50** se hacen varias tiradas seguidas con la misma apuesta (cada una respeta saldo, cupo, cooldown y topes), con ⏹️ Parar, hasta que salga el jackpot, y un resumen al final. | 3 iguales: 🍒×2 🍋×3 🍊×4 🍇×5 🔔×8 💎×15 ⭐×25 · 3×7️⃣ = JACKPOT · 2 iguales: valor/3 (mín. ×1) |
-| 🎡 Ruleta | Ruleta europea (0–36): primero el tipo de apuesta (color, par/impar, mitad, docena o número exacto, con un formulario) y después el importe. | Rojo/negro, par/impar, bajo/alto ×2 · Docenas ×3 · **Calle** (3 números de una fila del tapete: 1-2-3, 4-5-6…) ×12 · Número exacto ×36 |
+| 🎡 Ruleta | Ruleta europea (0–36): primero el tipo de apuesta (color, par/impar, mitad, docena, número exacto o calle) y después el importe; al apostar gira la rueda dibujada y se para en el número que salió. | Rojo/negro, par/impar, bajo/alto ×2 · Docenas ×3 · **Calle** (3 números de una fila del tapete: 1-2-3, 4-5-6…) ×12 · Número exacto ×36 |
 | 🔮 Adivinar | "Ride the bus": 4 rondas — color, mayor/menor, dentro/fuera, palo. Te puedes retirar desde la ronda 3. | Acumulado ×2 → ×3 → ×4 → **×20** si aciertas las 4 |
 | ✂️ Piedra, papel o tijera | Contra el Duende: importe y después jugada. | Victoria ×2 · Empate: recuperas la apuesta. **Al mejor de 3** (#457): misma apuesta, fija, cobrada una vez; gana quien llega a 2 manos o lleva más tras la tercera (empate: recuperas); una serie sin responder 15 min se cierra y se devuelve |
 | 🎟️ Rasca y gana (#521) | Cartón de 3×3 al instante: ganas si salen tres símbolos iguales. | Tres iguales: 🍒×2 🍋×3 🍊×5 🍇×8 🔔×15 💎×30 ⭐×50 |
