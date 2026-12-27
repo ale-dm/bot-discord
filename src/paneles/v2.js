@@ -106,11 +106,40 @@ function contarNodos(componentes) {
     return total;
 }
 
+const ES_PIE = (linea) => linea.startsWith("-# ");
+
+/** Recorta por líneas enteras y conserva el pie (las líneas `-# ...`), sin partir menciones ni marcas de tiempo. */
 function recortarTexto(texto, max) {
     if (max <= 0) return "";
     if (texto.length <= max) return texto;
-    if (max === 1) return "…";
-    return `${texto.slice(0, max - 1)}…`;
+    const lineas = texto.split("\n");
+    const pie = lineas.filter(ES_PIE);
+    const cuerpo = lineas.filter((linea) => !ES_PIE(linea));
+    let pieTexto = pie.join("\n");
+    if (pieTexto.length >= max) {
+        const recorte = [];
+        for (const linea of pie) {
+            const prueba = [...recorte, linea];
+            if (prueba.join("\n").length > max) break;
+            recorte.push(linea);
+        }
+        pieTexto = recorte.join("\n");
+        if (!pieTexto) pieTexto = max === 1 ? "…" : `${pie.join("\n").slice(0, max - 1)}…`;
+        return pieTexto.slice(0, max);
+    }
+    const disponibles = max - (pieTexto ? pieTexto.length + 1 : 0);
+    const cuerpoRecortado = [];
+    for (const linea of cuerpo) {
+        const prueba = [...cuerpoRecortado, linea];
+        if (prueba.join("\n").length > disponibles) break;
+        cuerpoRecortado.push(linea);
+    }
+    while (cuerpoRecortado.length && cuerpoRecortado.at(-1) === "") cuerpoRecortado.pop();
+    let cuerpoTexto = cuerpoRecortado.join("\n");
+    const conMarcador = cuerpoTexto ? `${cuerpoTexto}\n…` : "…";
+    if (conMarcador.length <= disponibles) cuerpoTexto = conMarcador;
+    const resultado = pieTexto ? (cuerpoTexto ? `${cuerpoTexto}\n${pieTexto}` : pieTexto) : cuerpoTexto;
+    return resultado.length <= max ? resultado : resultado.slice(0, max);
 }
 
 function copiarPropiedades(payload, cambios) {
@@ -119,12 +148,20 @@ function copiarPropiedades(payload, cambios) {
     return salida;
 }
 
-function sanearV2(payload) {
+function marcarEdicion(salida) {
+    salida.content = null;
+    salida.embeds = [];
+    salida.attachments = [];
+    return salida;
+}
+
+function sanearV2(payload, edicion = false) {
     const salida = copiarPropiedades(payload, {
         flags: numeroFlags(payload.flags) | FLAG_V2,
     });
     delete salida.content;
     delete salida.embeds;
+    if (edicion) marcarEdicion(salida);
     return salida;
 }
 
@@ -137,9 +174,9 @@ function tieneContenedor(components) {
     return (Array.isArray(components) ? components : []).some((c) => datoDe(c)?.type === ComponentType.Container);
 }
 
-function aV2(payload = {}) {
+function aV2(payload = {}, { edicion = false } = {}) {
     if (!payload || typeof payload !== "object") return payload;
-    if (esV2(payload) || tieneContenedor(payload.components)) return sanearV2(payload);
+    if (esV2(payload) || tieneContenedor(payload.components)) return sanearV2(payload, edicion);
 
     const textos = textoDePayload(payload);
     const filas = normalizarFilas(payload.components);
@@ -161,6 +198,7 @@ function aV2(payload = {}) {
     });
     delete salida.content;
     delete salida.embeds;
+    if (edicion) marcarEdicion(salida);
     // Aviso para tests y depuración si alguna pantalla futura se pasara de componentes.
     if (contarNodos(contenedor) > MAX_COMPONENTES) {
         const error = new Error(`La pantalla supera los ${MAX_COMPONENTES} componentes de V2 (${contarNodos(contenedor)})`);
@@ -173,12 +211,12 @@ function aV2(payload = {}) {
 const METODOS_EDICION = ["update", "editReply"];
 const METODOS_NUEVOS = ["reply", "followUp"];
 
-function convertirPayload(payload, siempre) {
-    if (typeof payload === "string") return siempre ? aV2({ content: payload }) : payload;
+function convertirPayload(payload, edicion) {
+    if (typeof payload === "string") return edicion ? aV2({ content: payload }, { edicion }) : payload;
     if (!payload || typeof payload !== "object") return payload;
-    if (esV2(payload)) return sanearV2(payload);
+    if (esV2(payload) || tieneContenedor(payload.components)) return sanearV2(payload, edicion);
     const conPantalla = Array.isArray(payload.embeds) || Array.isArray(payload.components);
-    return siempre || conPantalla ? aV2(payload) : payload;
+    return edicion || conPantalla ? aV2(payload, { edicion }) : payload;
 }
 
 /**
@@ -194,10 +232,10 @@ function interaccionV2(interaction) {
             const valor = Reflect.get(target, prop, target);
             if (typeof valor !== "function") return valor;
             if (METODOS_EDICION.includes(prop) || METODOS_NUEVOS.includes(prop)) {
-                const siempre = METODOS_EDICION.includes(prop);
+                const edicion = METODOS_EDICION.includes(prop);
                 return async (...args) => {
                     if (args.length) {
-                        const convertido = convertirPayload(args[0], siempre);
+                        const convertido = convertirPayload(args[0], edicion);
                         if (convertido !== undefined) args[0] = convertido;
                     }
                     return valor.apply(target, args);

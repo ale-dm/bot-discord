@@ -38,8 +38,9 @@ test.each([
     await juegos.handleButton(null, i);
     const payload = primero(i);
     expect(payload.flags).toBe(FLAG_V2);
-    expect(payload).not.toHaveProperty("embeds");
-    expect(payload).not.toHaveProperty("content");
+    expect(payload.content).toBeNull();
+    expect(payload.embeds).toEqual([]);
+    expect(payload.attachments).toEqual([]);
     expect(titulo(payload)).toBe(tituloEsperado);
 });
 

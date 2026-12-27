@@ -416,7 +416,9 @@ describe("si el pago no se registra", () => {
         const ultimo = i.editReply.mock.calls.at(-1)[0];
         expect(ultimo.flags & FLAG_V2).toBe(FLAG_V2);
         expect(texto(ultimo)).toMatch(/No se pudo registrar el resultado/);
-        expect(ultimo.embeds).toBeUndefined();
+        expect(ultimo.content).toBeNull();
+        expect(ultimo.embeds).toEqual([]);
+        expect(ultimo.attachments).toEqual([]);
     });
 
     test("una pérdida que no se puede cobrar avisa del error y no anuncia un resultado", async () => {
@@ -427,6 +429,8 @@ describe("si el pago no se registra", () => {
         const ultimo = i.editReply.mock.calls.at(-1)[0];
         expect(ultimo.flags & FLAG_V2).toBe(FLAG_V2);
         expect(texto(ultimo)).toMatch(/No se pudo registrar el resultado/);
-        expect(ultimo.embeds).toBeUndefined();
+        expect(ultimo.content).toBeNull();
+        expect(ultimo.embeds).toEqual([]);
+        expect(ultimo.attachments).toEqual([]);
     });
 });

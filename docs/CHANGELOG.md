@@ -11,10 +11,13 @@ Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanza
   blackjack, ruleta, adivinar, PPT y mejor de 3, rasca, doble o nada) editan el mensaje en V2, también en animaciones,
   respuestas diferidas y errores que antes sustituían el panel por texto suelto. Segundo paso de la épica #1004.
 - **Adaptador común** `src/paneles/v2.js`: convierte `{ content, embeds, components }` a V2 sin perder botones ni
-  selects, recorta el texto si no cabe (40 componentes y 4.000 caracteres contando etiquetas) y envuelve las
-  interacciones de los juegos y paneles para que ninguna edición vuelva a embed o a `content`; `efimero()` conserva
-  los flags que ya llevaba el payload. Los `customId` no cambian y los botones/selects/modales de mensajes antiguos en
-  embed siguen funcionando y convierten el mensaje.
+  selects, recorta por líneas enteras y conservando el pie si no cabe (40 componentes y 4.000 caracteres contando
+  etiquetas) y envuelve las interacciones de los juegos y paneles para que ninguna edición vuelva a embed o a `content`;
+  en las ediciones (`update`/`editReply`) manda `content: null`, `embeds: []` y `attachments: []` para que Discord acepte
+  pasar un mensaje antiguo en embed a V2, y `efimero()` conserva los flags que ya llevaba el payload. Los `customId` no
+  cambian y los botones/selects/modales de mensajes antiguos en embed siguen funcionando y convierten el mensaje. Los
+  pasos de retos y la vuelta de «Sacar del banco» al casino también van envueltos; los mensajes públicos de retos y
+  Economía/tienda/cripto siguen en embed.
 - **`/perfil` → 🎲 Juegos** abre `/casino` en un mensaje nuevo privado (también el botón antiguo `perfil_casino_*`);
   el perfil sigue en embed. El ranking 🎰 Casino de `/perfil` sigue en embed, con el mismo filtro de quien ya no está en
   el servidor. Los mensajes públicos de retos y sus DM no cambian de formato.
@@ -22,7 +25,7 @@ Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanza
   `docs/SIGUIENTES_PASOS.md`. Tests nuevos en `tests/casinoV2.test.js` (pantallas V2, límites con datos llenos, botón,
   select y modal antiguos, errores dentro del panel y ranking de casino de `/perfil` en embed) y ajustes en los tests
   de casino, apuestas, quiniela, retos, mis jugadas, perfil y ayudas. Sin migraciones.
-  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (4616 tests).
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (4619 tests).
 
 ## 2026-12-27 (🎨 muestras de `/casino` y salas dibujadas, #1004)
 
