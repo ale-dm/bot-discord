@@ -13,6 +13,7 @@ complica el mantenimiento) · 🟢 baja (limpieza). **Esfuerzo:** S (una tarde) 
 | ID | Qué | Área | Prioridad | Esfuerzo |
 |---|---|---|---|---|
 | DT-29 | **Limpieza del panel clásico de sonidos**: eliminar la tabla `sonido_paneles` con una **migración nueva** (la `105_sonido_paneles` no se borra: ya está aplicada) y retirar `src/app/panelesSonidosAntiguos.js` con su llamada al arrancar en `src/index.js`. `src/panelSonidos/` ya usa su propia tabla `panel_sonidos`; hacerlo cuando el despliegue actual haya retirado los paneles antiguos en producción. | Sonidos | 🟢 baja | S |
+| DT-30 | **Quitar `eslint` y `prettier` de `devDependencies`**: desde #1027 el lint y el formato los hace Bun (`bun lint` / `bun fmt`), que leen `eslint.config.js` y `.prettierrc.json`. Se dejan instalados un par de semanas por si hay que volver atrás; quitarlos a partir del 2027-01-10. `@eslint/js` y `globals` se quedan porque los carga `eslint.config.js`. | Herramientas | 🟢 baja | S |
 
 El resto de lo pendiente está en las issues de GitHub.
 

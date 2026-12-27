@@ -46,7 +46,7 @@ Otros comandos: `npm run start:bot` (sin voz) · `npm run start:vosk` (solo el s
 `npm run commands` (solo registrar los slash commands) · `npm run stt:test ruta.wav` · `npm run plex:check`
 (comprueba los logros de Plex contra el Tautulli de verdad, sin tocar la BD).
 
-Antes de subir cambios: `npm run check` (ESLint + Prettier + tests). `npm run lint:fix` y `npm run format`
+Antes de subir cambios: `npm run check` (lint y formato con Bun + tests). `npm run lint:fix` y `npm run format`
 corrigen lo automático; `npm run format:check` solo comprueba el formato. `main` y `developer` están
 protegidas: se trabaja en una rama (`feature/`, `fix/`, `refactor/`, `docs/`) y se mergea por PR (ver
 [CONTRIBUTING.md](CONTRIBUTING.md)).

@@ -1,6 +1,6 @@
 # El Duende — instrucciones del proyecto
 
-Bot de Discord: Node >= 22.12, CommonJS, discord.js v14, better-sqlite3, Jest, ESLint y Prettier. Los comandos se ejecutan en la raíz del repositorio. Todo en español: textos de usuario, documentación y commits.
+Bot de Discord: Node >= 22.12, CommonJS, discord.js v14, better-sqlite3, Jest y lint y formato con Bun (`bun lint` / `bun fmt`, que leen `eslint.config.js` y `.prettierrc.json`). Los comandos se ejecutan en la raíz del repositorio. Todo en español: textos de usuario, documentación y commits.
 
 ## Quién hace qué
 
@@ -73,7 +73,7 @@ Si un dato importa, compruébalo en el código: la documentación puede ir por d
 - Esquema: solo con una migración nueva en `src/core/migrations/`; nunca se edita una aplicada.
 - Ajustes por servidor: `src/systems/guildSettings/definicion.js` (`DEFAULT_FLAT` y `KEY_TYPES`) y su control en el panel admin.
 - Rutas desde `src/core/paths.js`; logs con `createLogger("Módulo")`. Nada de ficheros en la raíz.
-- ESLint limita `src/` a 60 líneas por función y 400 por fichero: se parte el fichero, no se sube el límite.
+- El lint (`eslint.config.js`, con `bun lint`) limita `src/` a 60 líneas por función y 400 por fichero: se parte el fichero, no se sube el límite.
 - Tests con BD en memoria, sin Discord ni APIs reales.
 - `npm run check` se pasa aquí como `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2`: el bot de producción corre en esta misma máquina y a plena carga se puede congelar. **No lances `npx jest --coverage` aquí**: llenó la swap y bloqueó el bot 26 min el 2026-12-25 (#881); la cobertura, en la CI o en otra máquina.
 
