@@ -47,16 +47,19 @@ function interaccion({
     usuario = null,
     canal = { id: "t1", send: jest.fn(async () => {}) },
     customId = "",
+    userId = "ana",
+    admin = false,
 } = {}) {
+    const permisos = { has: (p) => admin && p === "Administrator" };
     return {
         client: { channels: { fetch: jest.fn(async () => null) } },
         guildId,
         channelId: canal?.id ?? "t1",
         channel: canal,
         customId,
-        user: { id: "ana", username: "ana", tag: "ana#0001" },
-        member: { displayName: "ana", permissions: { has: () => false }, roles: { cache: new Map() } },
-        memberPermissions: { has: () => false },
+        user: { id: userId, username: userId, tag: `${userId}#0001` },
+        member: { displayName: userId, permissions: permisos, roles: { cache: new Map() } },
+        memberPermissions: permisos,
         fields: {
             getStringSelectValues: jest.fn((campo) => {
                 if (campo === "modo") return [modo ?? "mencion"];
@@ -134,6 +137,7 @@ describe("abrir y colgar", () => {
 
     test("si hay una conversación en directo, el botón la cuelga y lo confirma en privado", async () => {
         hayActiva.mockReturnValue(true);
+        conversacionVoz.registrar("g-activa", { modo: "directo", abiertaPor: "ana" });
         const i = interaccion({ guildId: "g-activa" });
         await conversacion.abrir(i);
         expect(parar).toHaveBeenCalledWith("g-activa", "pedido desde /voz");
@@ -157,12 +161,76 @@ describe("abrir y colgar", () => {
         expect(i.showModal).not.toHaveBeenCalled();
     });
 
-    test("también cuelga la gratis si el estado solo lo sabe el sistema de turnos", async () => {
+    test("también cuelga la gratis si el estado solo lo sabe el sistema de turnos (como admin)", async () => {
         estaGratis.mockReturnValue(true);
-        const i = interaccion();
+        const i = interaccion({ admin: true });
         await conversacion.abrir(i);
         expect(detenerGratis).toHaveBeenCalledWith("g-conv", "pedido desde /voz");
         expect(i.reply).toHaveBeenCalledWith({ content: "🔴 Conversación terminada.", flags: EFIMERO });
+    });
+});
+
+describe("quién puede colgar la conversación (#715)", () => {
+    test("otra persona sin admin pulsa 📞 Colgar: aviso privado y la conversación sigue", async () => {
+        conversacionVoz.registrar("g-otra", { modo: "gratis", abiertaPor: "ana", escuchaA: "ana" });
+        const i = interaccion({ guildId: "g-otra", userId: "luis" });
+        await conversacion.abrir(i);
+        expect(i.reply).toHaveBeenCalledWith({ content: conversacion.AVISO_SOLO_OPENER, flags: EFIMERO });
+        expect(detenerGratis).not.toHaveBeenCalled();
+        expect(parar).not.toHaveBeenCalled();
+        expect(conversacionVoz.obtener("g-otra")).not.toBeNull();
+        expect(i.showModal).not.toHaveBeenCalled();
+    });
+
+    test("un admin puede colgar la conversación que abrió otra persona", async () => {
+        detenerGratis.mockImplementation((guildId) => {
+            conversacionVoz.cerrar(guildId);
+            return true;
+        });
+        conversacionVoz.registrar("g-admin", { modo: "gratis", abiertaPor: "ana" });
+        const i = interaccion({ guildId: "g-admin", userId: "luis", admin: true });
+        await conversacion.abrir(i);
+        expect(detenerGratis).toHaveBeenCalledWith("g-admin", "pedido desde /voz");
+        expect(i.reply).toHaveBeenCalledWith({ content: conversacion.COLGADA, flags: EFIMERO });
+        expect(conversacionVoz.obtener("g-admin")).toBeNull();
+    });
+
+    test("quien abrió puede pulsar 📞 Colgar dos veces: la primera cuelga y la segunda abre el formulario sin error", async () => {
+        detenerGratis.mockImplementation((guildId) => {
+            conversacionVoz.cerrar(guildId);
+            return true;
+        });
+        conversacionVoz.registrar("g-doble", { modo: "gratis", abiertaPor: "ana" });
+        const primera = interaccion({ guildId: "g-doble" });
+        await conversacion.abrir(primera);
+        expect(primera.reply).toHaveBeenCalledWith({ content: conversacion.COLGADA, flags: EFIMERO });
+        expect(detenerGratis).toHaveBeenCalledTimes(1);
+
+        const segunda = interaccion({ guildId: "g-doble" });
+        await conversacion.abrir(segunda);
+        expect(detenerGratis).toHaveBeenCalledTimes(1);
+        expect(segunda.reply).not.toHaveBeenCalled();
+        expect(segunda.showModal).toHaveBeenCalledTimes(1);
+    });
+
+    test("una conversación sin abiertaPor no la puede colgar un miembro normal, pero sí un admin", async () => {
+        conversacionVoz.registrar("g-sin", { modo: "gratis" });
+        const normal = interaccion({ guildId: "g-sin", userId: "luis" });
+        await conversacion.abrir(normal);
+        expect(normal.reply).toHaveBeenCalledWith({ content: conversacion.AVISO_SOLO_OPENER, flags: EFIMERO });
+        expect(detenerGratis).not.toHaveBeenCalled();
+
+        const admin = interaccion({ guildId: "g-sin", userId: "luis", admin: true });
+        await conversacion.abrir(admin);
+        expect(detenerGratis).toHaveBeenCalledWith("g-sin", "pedido desde /voz");
+    });
+
+    test("elegir a quién escucha no da derecho a colgar si no coincide con quien la abrió", async () => {
+        conversacionVoz.registrar("g-escucha", { modo: "gratis", abiertaPor: "ana", escuchaA: "bea" });
+        const bea = interaccion({ guildId: "g-escucha", userId: "bea" });
+        await conversacion.abrir(bea);
+        expect(bea.reply).toHaveBeenCalledWith({ content: conversacion.AVISO_SOLO_OPENER, flags: EFIMERO });
+        expect(detenerGratis).not.toHaveBeenCalled();
     });
 });
 

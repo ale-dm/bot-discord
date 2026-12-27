@@ -9,6 +9,7 @@ const { liveDesactivado } = require("../../services/duende/liveVoz/constantes");
 const conectarVoz = require("../../systems/conectarVoz");
 const conversacionVoz = require("../../systems/conversacionVoz");
 const escucharVoz = require("../../systems/escucharVoz");
+const { esAdmin } = require("../../core/permisos");
 const { createLogger } = require("../../core/logger");
 const { efimero } = require("../../discord/respuestas");
 const { IDS } = require("./constantes");
@@ -29,6 +30,7 @@ const MOTIVO_COLGAR = "pedido desde /voz";
 const liveDe = (deps) => deps.liveVoz || liveVoz;
 const gratisDe = (deps) => deps.escucharVoz || escucharVoz;
 const estadoDe = (deps) => deps.conversacionVoz || conversacionVoz;
+const adminDe = (deps, interaction) => (deps.esAdmin || esAdmin)(interaction);
 const bloqueoDe = (interaction, deps) => (deps.conectarVoz || conectarVoz).bloqueo(interaction, deps);
 const desactivadaDe = (deps) => (deps.liveDesactivado || liveDesactivado)();
 
@@ -156,7 +158,12 @@ function abrir(interaction, deps = {}) {
     if (bloqueo) return interaction.reply(efimero(bloqueo));
     if (!interaction.guildId) return interaction.reply(efimero(NO_SERVIDOR));
     const estado = estadoActivo(interaction.guildId, deps);
-    if (estado) return colgar(interaction, estado, deps);
+    if (estado) {
+        const sistema = estadoDe(deps);
+        const puede = sistema.puedeColgar(interaction.guildId, interaction.user?.id, { esAdmin: adminDe(deps, interaction) });
+        if (!puede) return interaction.reply(efimero(sistema.AVISO_SOLO_OPENER || conversacionVoz.AVISO_SOLO_OPENER));
+        return colgar(interaction, estado, deps);
+    }
     return interaction.showModal(desactivadaDe(deps) ? modalConversacionGratis() : modalConversacion());
 }
 
@@ -207,6 +214,7 @@ module.exports = {
     COLGADA,
     YA_ACTIVA,
     TERTULIA_CON,
+    AVISO_SOLO_OPENER: conversacionVoz.AVISO_SOLO_OPENER,
     modalConversacion,
     modalConversacionGratis,
     opcionesElegidas,

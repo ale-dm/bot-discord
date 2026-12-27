@@ -5,6 +5,8 @@ const { getVoiceConnection } = require("@discordjs/voice");
 const presencia = require("../../../systems/presencia");
 const conectarVoz = require("../../../systems/conectarVoz");
 const ocupacion = require("../../../systems/ocupacion");
+const conversacionVoz = require("../../../systems/conversacionVoz");
+const { tienePermiso } = require("../../../core/permisos");
 const { avisarDeSalida } = require("../../../paneles/conectar");
 
 const DUENDE_VOZ_TOOL_DECLARATIONS = [
@@ -30,7 +32,7 @@ const DUENDE_VOZ_TOOL_DECLARATIONS = [
     },
 ];
 
-const REALES_VOZ = { presencia, conectarVoz, ocupacion, getConnection: getVoiceConnection, avisarDeSalida };
+const REALES_VOZ = { presencia, conectarVoz, ocupacion, conversacionVoz, getConnection: getVoiceConnection, avisarDeSalida };
 
 const sinMenciones = (texto) =>
     String(texto ?? "")
@@ -92,12 +94,25 @@ async function venirAlCanal(ctx, d) {
     return { ok: true, canal: r.canal, minutos: d.conectarVoz.MINUTOS };
 }
 
+/** ¿Puede quien pide «vete» colgar la conversación gratis en marcha? Misma regla que 📞 Colgar (+ excepción de gratis por voz). */
+function avisoColgar(ctx, d, member) {
+    const conv = d.conversacionVoz || conversacionVoz;
+    const info = conv.obtener(ctx.guildId);
+    if (info && info.modo !== "gratis") return null; // la en directo la bloquea conectarVoz.salir como hasta ahora
+    if (!info && !(ctx.conversacionGratis && d.ocupacion.ocupado(ctx.guildId, "conversacion"))) return null;
+    const esAdmin = tienePermiso({ member: member || ctx.member, memberPermissions: ctx.memberPermissions }, "Administrator");
+    const puede = conv.puedeColgar(ctx.guildId, ctx.userId, { esAdmin, porVozGratis: ctx.conversacionGratis === true });
+    return puede ? null : conv.AVISO_SOLO_OPENER;
+}
+
 async function salirDelCanal(ctx, d) {
     if (!ctx.guildId) return { error: "Solo disponible en servidores." };
     if (ctx.tertulia) return { error: "En la tertulia no sé quién habla; no puedo salir del canal." };
     const member = await miembroDe(ctx);
     const bloqueo = bloqueoDe(d, ctx, member);
     if (bloqueo) return { error: bloqueo };
+    const aviso = avisoColgar(ctx, d, member);
+    if (aviso) return { error: sinMenciones(aviso) };
     const r = d.conectarVoz.salir(ctx.guildId, {
         presencia: d.presencia,
         ocupacion: d.ocupacion,

@@ -202,13 +202,46 @@ describe("«vete» (salir_del_canal)", () => {
     });
 
     test("en la conversación gratis por turnos «vete» sale y la cuelga sin chocar con su propia ocupación", async () => {
-        conversacionVoz.registrar(G, { modo: "gratis", canalId: "v1" });
+        conversacionVoz.registrar(G, { modo: "gratis", canalId: "v1", abiertaPor: "u1", escuchaA: "u1" });
         const { d, api } = crearDeps({ estado: { canalId: "v1", canalNombre: "Sala" }, ocupado: { conversacion: true } });
         const c = ctx({ conversacionGratis: true });
         const r = await h.salir_del_canal({}, c, d);
         expect(r).toEqual({ ok: true, canal: "Sala" });
         expect(api.desconectar).toHaveBeenCalledWith(G);
         expect(c.vozDesconectada).toBe(true);
+    });
+
+    test("en la conversación gratis, la persona a la que escucha puede pedir por voz que cuelgue aunque no la abriera", async () => {
+        conversacionVoz.registrar(G, { modo: "gratis", canalId: "v1", abiertaPor: "otra", escuchaA: "u1" });
+        const { d, api } = crearDeps({ estado: { canalId: "v1", canalNombre: "Sala" }, ocupado: { conversacion: true } });
+        const c = ctx({ conversacionGratis: true });
+        const r = await h.salir_del_canal({}, c, d);
+        expect(r).toEqual({ ok: true, canal: "Sala" });
+        expect(api.desconectar).toHaveBeenCalledWith(G);
+        expect(c.vozDesconectada).toBe(true);
+    });
+
+    test("en la conversación gratis, otra persona que no la abrió ni es a quien escucha no puede colgarla", async () => {
+        conversacionVoz.registrar(G, { modo: "gratis", canalId: "v1", abiertaPor: "ana", escuchaA: "bea" });
+        const { d, api } = crearDeps({ estado: { canalId: "v1", canalNombre: "Sala" }, ocupado: { conversacion: true } });
+        const c = ctx({ conversacionGratis: true });
+        const r = await h.salir_del_canal({}, c, d);
+        expect(r.error).toMatch(/Solo quien abrió la conversación o un admin/);
+        expect(api.desconectar).not.toHaveBeenCalled();
+        expect(c.vozDesconectada).toBeUndefined();
+    });
+
+    test("en la conversación gratis, un admin puede colgarla pidiendo «vete» aunque no la abriera", async () => {
+        conversacionVoz.registrar(G, { modo: "gratis", canalId: "v1", abiertaPor: "ana", escuchaA: "bea" });
+        const { d, api } = crearDeps({ estado: { canalId: "v1", canalNombre: "Sala" }, ocupado: { conversacion: true } });
+        const admin = ctx({
+            conversacionGratis: true,
+            member: miembro({ permissions: { has: (p) => p === "Administrator" } }),
+        });
+        const r = await h.salir_del_canal({}, admin, d);
+        expect(r).toEqual({ ok: true, canal: "Sala" });
+        expect(api.desconectar).toHaveBeenCalledWith(G);
+        expect(admin.vozDesconectada).toBe(true);
     });
 
     test("la flag de conversación gratis no abre salir a una conversación en directo", async () => {

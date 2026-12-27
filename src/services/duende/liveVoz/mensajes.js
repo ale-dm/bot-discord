@@ -5,6 +5,8 @@ const { pararConversacion } = require("./sesion");
 const { responderLlamadasHerramientas } = require("./declaraciones");
 const { PALABRA_LLAMADA } = require("./constantes");
 const { acumular } = require("./resumen");
+const conversacionVoz = require("../../../systems/conversacionVoz");
+const { tienePermiso } = require("../../../core/permisos");
 const { createLogger } = require("../../../core/logger");
 
 const log = createLogger("Duende").child("VozEnVivo");
@@ -13,15 +15,30 @@ const log = createLogger("Duende").child("VozEnVivo");
  * Las llamadas a herramientas de un mensaje: «colgar_llamada» corta la conversación y el resto
  * se responde con sus datos.
  */
-function procesarLlamadas(liveSession, toolCall, { guildId, toolContext }) {
+function avisoColgarVoz(guildId, ctx = {}) {
+    if (ctx.tertulia) return "En la tertulia no sé quién habla; para colgar usa 📞 Colgar en /voz.";
+    const esAdmin = tienePermiso({ member: ctx.member || null, memberPermissions: ctx.memberPermissions }, "Administrator");
+    if (conversacionVoz.puedeColgar(guildId, ctx.userId, { esAdmin })) return null;
+    return conversacionVoz.AVISO_SOLO_OPENER;
+}
+
+function procesarLlamadas(liveSession, toolCall, { guildId, toolContext } = {}) {
     const llamadas = toolCall.functionCalls || [];
     const colgar = llamadas.find((fc) => fc.name === "colgar_llamada");
     if (colgar) {
-        liveSession.sendToolResponse({
-            functionResponses: [{ id: colgar.id, name: colgar.name, response: { ok: true } }],
-        });
-        log.info(`Colgando la llamada en el servidor ${guildId}: pedido por voz.`);
-        pararConversacion(guildId, "pedido por voz");
+        const aviso = avisoColgarVoz(guildId, toolContext);
+        if (aviso) {
+            liveSession.sendToolResponse({
+                functionResponses: [{ id: colgar.id, name: colgar.name, response: { error: aviso } }],
+            });
+            log.info(`No se cuelga la llamada en el servidor ${guildId}: ${aviso}`);
+        } else {
+            liveSession.sendToolResponse({
+                functionResponses: [{ id: colgar.id, name: colgar.name, response: { ok: true } }],
+            });
+            log.info(`Colgando la llamada en el servidor ${guildId}: pedido por voz.`);
+            pararConversacion(guildId, "pedido por voz");
+        }
     }
     const resto = llamadas.filter((fc) => fc.name !== "colgar_llamada");
     if (resto.length) {

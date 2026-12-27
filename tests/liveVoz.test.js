@@ -362,6 +362,57 @@ test("si Gemini pide colgar_llamada, termina la conversación y responde ok", as
     });
 });
 
+test("si pide colgar_llamada otra persona que no la abrió ni es admin, no se cuelga y se le dice quién puede", async () => {
+    const i = interaccionEnVoz();
+    i.guild.members.cache.set("u-otra", {
+        user: { id: "u-otra", username: "bea" },
+        displayName: "bea",
+        permissions: { has: () => false },
+    });
+    const onTerminada = jest.fn();
+    await liveVoz.empezarConversacion(i, { onTerminada });
+    mockConnectionActual.receiver.speaking.emit("start", "u-otra");
+    mockLiveSession.sendToolResponse.mockClear();
+
+    mockLiveCallbacks.onmessage({ toolCall: { functionCalls: [{ id: "call-y", name: "colgar_llamada", args: {} }] } });
+
+    expect(liveVoz.hayConversacionActiva(G)).toBe(true);
+    expect(onTerminada).not.toHaveBeenCalled();
+    expect(mockLiveSession.sendToolResponse).toHaveBeenCalledWith({
+        functionResponses: [{ id: "call-y", name: "colgar_llamada", response: { error: conversacionVoz.AVISO_SOLO_OPENER } }],
+    });
+});
+
+test("un admin puede colgar_llamada aunque no sea quien abrió la conversación", async () => {
+    const i = interaccionEnVoz();
+    i.guild.members.cache.set("u-admin", {
+        user: { id: "u-admin", username: "jefa" },
+        displayName: "jefa",
+        permissions: { has: (p) => p === "Administrator" },
+    });
+    const onTerminada = jest.fn();
+    await liveVoz.empezarConversacion(i, { onTerminada });
+    mockConnectionActual.receiver.speaking.emit("start", "u-admin");
+
+    mockLiveCallbacks.onmessage({ toolCall: { functionCalls: [{ id: "call-z", name: "colgar_llamada", args: {} }] } });
+
+    expect(liveVoz.hayConversacionActiva(G)).toBe(false);
+    expect(onTerminada).toHaveBeenCalledWith("pedido por voz");
+});
+
+test("en tertulia colgar_llamada no cuelga porque no se sabe quién habla", async () => {
+    const i = interaccionEnVoz();
+    const onTerminada = jest.fn();
+    await liveVoz.empezarConversacion(i, { onTerminada, tertulia: true });
+    mockLiveCallbacks.onmessage({ toolCall: { functionCalls: [{ id: "call-t", name: "colgar_llamada", args: {} }] } });
+
+    expect(liveVoz.hayConversacionActiva(G)).toBe(true);
+    expect(onTerminada).not.toHaveBeenCalled();
+    expect(mockLiveSession.sendToolResponse).toHaveBeenCalledWith({
+        functionResponses: [{ id: "call-t", name: "colgar_llamada", response: { error: expect.stringMatching(/tertulia/) } }],
+    });
+});
+
 test("modo 'solo si le llaman' (por defecto): sin decir la palabra de llamada, se ignora la respuesta de Gemini", async () => {
     const i = interaccionEnVoz();
     await liveVoz.empezarConversacion(i);
