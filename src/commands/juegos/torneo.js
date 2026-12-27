@@ -1,7 +1,6 @@
-// 🏆 /torneo (#525): el torneo de casino en marcha del servidor (en privado, con su botón de inscribirse) y el botón del
-// mensaje público. Los crea y cancela un admin en /paneladmin → ⚙️ Config Global → 🛡️ Economía → 🎟️ Más economía.
-// Reglas en systems/torneos.js, mensaje en paneles/torneo.js.
-const { SlashCommandBuilder } = require("discord.js");
+// 🏆 Torneo de casino (#525): el torneo en marcha del servidor (en privado, con su botón de inscribirse) y el botón del
+// mensaje público. Se entra desde /casino → 🃏 Salas. Los crea y cancela un admin en /paneladmin → ⚙️ Config Global →
+// 🛡️ Economía → 🎟️ Más economía. Reglas en systems/torneos.js, mensaje en paneles/torneo.js.
 const torneos = require("../../systems/torneos");
 const envios = require("../../discord/envios/torneos");
 const { mensajeTorneo } = require("../../paneles/torneo");
@@ -9,7 +8,6 @@ const { efimero } = require("../../discord/respuestas");
 
 module.exports = {
     componentHandlers: [{ types: ["button"], prefixes: ["torneo_"], method: "handleButton", acl: "torneo" }],
-    data: new SlashCommandBuilder().setName("torneo").setDescription("🏆 El torneo de casino del servidor: inscripción y clasificación"),
 
     async run(client, interaction) {
         if (!interaction.guildId) return interaction.reply(efimero("Esto solo funciona en un servidor."));

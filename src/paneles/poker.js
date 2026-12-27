@@ -111,6 +111,14 @@ const campo = (id, etiqueta, valor) =>
             .setValue(valor),
     );
 
+function modalAbrirMesa() {
+    const miles = (n) => n.toLocaleString("es-ES", { useGrouping: "always" });
+    return new ModalBuilder()
+        .setCustomId("poker_modal_abrir")
+        .setTitle("🃏 Abrir mesa de póker")
+        .addComponents(campo("compra", `Fichas (${miles(mesas.COMPRA_MIN)} a ${miles(mesas.COMPRA_MAX)})`, String(mesas.COMPRA_MIN * 2)));
+}
+
 function modalSentarse(mesaId) {
     return new ModalBuilder()
         .setCustomId(`poker_modal_sentarse_${mesaId}`)
@@ -127,4 +135,4 @@ function modalSubir(mesaId, a) {
         .addComponents(campo("total", `Subir hasta un total de (${a.subirMin} a ${a.subirMax})`, String(a.subirMin)));
 }
 
-module.exports = { mensajeMesa, textoResultado, modalSentarse, modalSubir, cartas };
+module.exports = { mensajeMesa, textoResultado, modalAbrirMesa, modalSentarse, modalSubir, cartas };

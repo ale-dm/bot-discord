@@ -1,17 +1,21 @@
-// Pestaña "📊 Stats" de /casino: casino, apuestas y retos juntos, con el beneficio total. El resto de pestañas
-// están en paneles/casino (Casino), juegos/apuestas (Apuestas), paneles/retos (Retos) y paneles/misJugadas (Mis jugadas).
+// Pestaña "📋 Lo mío" → 📊 Stats de /casino: casino, apuestas, retos y póker juntos, con el beneficio total. El resto
+// de vistas están en paneles/casino (Juegos), paneles/casinoSalas (Salas), juegos/apuestas (Apuestas), paneles/retos
+// (Retos) y paneles/misJugadas (Lo mío).
 const casino = require("./casino");
 const { camposStatsApuestas } = require("./misJugadas");
 const { filaPestanas } = require("./pestanasJuegos");
 const retos = require("../systems/retos");
+const mesas = require("../systems/poker/mesas");
 const { aV2 } = require("./v2");
 
 function buildStatsJuegos(userId, username) {
-    // Las del casino (resumen y por juego), y debajo las de apuestas y retos.
+    // Las del casino (resumen y por juego), y debajo las de apuestas, retos y póker.
     const embed = casino.embedStatsCasino(userId, username);
     const netoCasino = casino.getUserStats(userId).ganancia;
     const { campos, beneficio } = camposStatsApuestas(userId);
     const r = retos.estadisticas(userId);
+    const poker = mesas.stats(userId);
+    const pctPoker = poker.manos ? Math.round((poker.ganadas / poker.manos) * 100) : 0;
     const total = netoCasino + beneficio + r.beneficio;
     embed
         .setTitle(`📊 Estadísticas de ${username}`)
@@ -23,6 +27,11 @@ function buildStatsJuegos(userId, username) {
                 value:
                     `• **${r.ganados}** ganados | **${r.perdidos}** perdidos | **${r.devueltos}** devueltos → **${fmt(r.beneficio)}**` +
                     (r.enJuego ? `\n• **${r.enJuego}** en juego` : ""),
+                inline: false,
+            },
+            {
+                name: "🃏 Póker",
+                value: `• **${poker.manos}** manos jugadas · **${poker.ganadas}** ganadas (${pctPoker} %) · **${poker.fichas_ganadas.toLocaleString("es")}** fichas ganadas`,
                 inline: false,
             },
             {

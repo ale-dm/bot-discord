@@ -296,7 +296,7 @@ async function accionTiendaEdit(interaction, id, guildId) {
 
 async function accionAclEdit(interaction, id, guildId) {
     const modal = modalConCampos("paneladmin_cfg_acl_modal", "ACL comando", [
-        { id: "command", label: "Comando (sin /)", value: "" },
+        { id: "command", label: "Comando o sala (sin /)", value: "" },
         { id: "enabled", label: "Comando habilitado", tipo: "radio", opciones: SI_NO_NUMERICO, valor: "1" },
         { id: "channels", label: "Canales permitidos (vacío = todos)", tipo: "canal", multiple: true, required: false },
         { id: "roles", label: "Roles permitidos (vacío = todos)", tipo: "rol", multiple: true, required: false },

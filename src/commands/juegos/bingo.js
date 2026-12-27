@@ -1,11 +1,13 @@
-// 🎱 /bingo (#528): abre una sala de bingo en el canal (o enseña la que ya hay) y los botones de la sala: entrar pagando la
-// entrada, empezar ya (quien la abrió) y ver tu cartón en privado. Reglas en systems/bingo.js, mensaje en paneles/bingo.js y
-// canto en discord/envios/bingo.js.
-const { SlashCommandBuilder } = require("discord.js");
+// 🎱 Bingo de sala (#528): abre una sala en el canal (o enseña la que ya hay) y atiende los botones de la sala:
+// entrar pagando la entrada, empezar ya (quien la abrió) y ver tu cartón en privado. Se entra desde /casino → 🃏 Salas.
+// Reglas en systems/bingo.js, mensaje en paneles/bingo.js y canto en discord/envios/bingo.js.
 const bingo = require("../../systems/bingo");
 const envios = require("../../discord/envios/bingo");
 const { mensajeSala, cartonTexto } = require("../../paneles/bingo");
-const { efimero, publico } = require("../../discord/respuestas");
+const { efimero, publico, replySafe } = require("../../discord/respuestas");
+const { createLogger } = require("../../core/logger");
+
+const log = createLogger("Bingo");
 
 async function repintar(interaction, p) {
     if (!p.messageId) return;
@@ -31,9 +33,22 @@ function verCarton(interaction, p) {
     return interaction.reply(efimero(`🎫 Tu cartón de la sala #${p.id}\n${cartonTexto(mio.carton, marcadas)}`));
 }
 
+/** Publica la sala en el canal; si Discord falla, la cancela y devuelve la entrada. */
+async function publicarSala(interaction, r) {
+    try {
+        await interaction.reply(publico(mensajeSala(r.partida)));
+        const m = await interaction.fetchReply();
+        bingo.guardarMensaje(r.partida.id, m.id);
+    } catch (e) {
+        const p = bingo.obtener(r.partida.id);
+        if (p && p.estado === "esperando") bingo.cancelar(p, Date.now());
+        log.warn(`No se pudo publicar la sala de bingo ${r.partida.id}: ${e.message}`);
+        await replySafe(interaction, efimero("❌ No se pudo publicar la sala; no se ha cobrado la entrada."));
+    }
+}
+
 module.exports = {
     componentHandlers: [{ types: ["button"], prefixes: ["bingo_"], method: "handleButton", acl: "bingo" }],
-    data: new SlashCommandBuilder().setName("bingo").setDescription("🎱 Abre una sala de bingo en este canal (de 2 a 6 jugadores)"),
 
     async run(client, interaction) {
         if (!interaction.guildId) return interaction.reply(efimero("Esto solo funciona en un servidor."));
@@ -42,9 +57,7 @@ module.exports = {
             return interaction.reply(efimero({ ...mensajeSala(actual), content: `🎱 Ya hay una sala abierta en <#${actual.channelId}>.` }));
         const r = bingo.abrir({ guildId: interaction.guildId, channelId: interaction.channelId, userId: interaction.user.id });
         if (!r.ok) return interaction.reply(efimero(`❌ ${r.motivo}`));
-        await interaction.reply(publico(mensajeSala(r.partida)));
-        const m = await interaction.fetchReply();
-        bingo.guardarMensaje(r.partida.id, m.id);
+        return publicarSala(interaction, r);
     },
 
     // bingo_{entrar|empezar|carton}_{id}

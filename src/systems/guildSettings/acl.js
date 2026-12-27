@@ -72,22 +72,24 @@ function listCommandAcl(guildId) {
     }));
 }
 
-function isCommandAllowed(interaction, commandName) {
+function isCommandAllowed(interaction, commandName, etiqueta = null) {
     if (!interaction?.guildId || !commandName) return { ok: true };
     const acl = getCommandAcl(interaction.guildId, commandName);
     if (!acl.enabled) {
-        return { ok: false, message: `⛔ El comando /${commandName} está deshabilitado en este servidor.` };
+        const sujeto = etiqueta || `El comando /${commandName}`;
+        return { ok: false, message: `⛔ ${sujeto} está deshabilitado en este servidor.` };
     }
 
+    const nombre = etiqueta || `/${commandName}`;
     if (acl.allowedChannels.length > 0 && !acl.allowedChannels.includes(interaction.channelId)) {
-        return { ok: false, message: `⛔ /${commandName} no está permitido en este canal.` };
+        return { ok: false, message: `⛔ ${nombre} no está permitido en este canal.` };
     }
 
     if (acl.allowedRoles.length > 0) {
         const memberRoles = interaction.member?.roles?.cache ? [...interaction.member.roles.cache.keys()] : [];
         const hasAllowedRole = memberRoles.some((roleId) => acl.allowedRoles.includes(roleId));
         if (!hasAllowedRole) {
-            return { ok: false, message: `⛔ /${commandName} requiere uno de los roles permitidos.` };
+            return { ok: false, message: `⛔ ${nombre} requiere uno de los roles permitidos.` };
         }
     }
 

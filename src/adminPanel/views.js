@@ -43,7 +43,7 @@ function buildMainEmbed(client) {
             "Resumen general del sistema.\n\n" +
                 "• Banco: saldo, reseteos, historial y búsqueda.\n" +
                 "• Niveles: configuración XP, recompensas por rol, usuarios e ignorados.\n" +
-                "• Config Global: Duende IA, Cripto, Casino, Tienda y ACL de comandos.\n" +
+                "• Config Global: Duende IA, Cripto, Casino, Tienda y ACL de comandos y salas.\n" +
                 "• Apuestas: liquidar ahora y crear quinielas · Catálogo: objetos y lo que está a la venta · Sistema: diagnóstico y logs.",
         )
         .addFields(

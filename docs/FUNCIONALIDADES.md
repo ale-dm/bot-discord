@@ -799,15 +799,33 @@ conceden**: los permisos de moderación no los decide un juego. Las recompensas 
 
 ## 8. Casino
 
-Todo lo que es apostar monedas (casino, apuestas deportivas, quiniela y retos entre jugadores) está en
-**`/casino [seccion]`**, en cinco pestañas que salen siempre en la última fila: **🎰 Casino · ⚽ Apuestas ·
-⚔️ Retos · 📋 Mis jugadas · 📊 Stats**.
+Todo lo que es apostar monedas (casino, salas, apuestas deportivas, quiniela y retos entre jugadores) está en
+**`/casino [seccion]`**, en cinco pestañas que salen siempre en la última fila: **🎰 Juegos · 🃏 Salas ·
+⚽ Apuestas · ⚔️ Retos · 📋 Lo mío**.
 Sustituye a los comandos `/blackjack`, `/ruleta`, `/tragaperras`, `/adivinar`, `/ppt`, `/apuestas`,
-`/quiniela` y `/misapuestas`, que ya no existen, y al antiguo `/juegos` (renombrado a `/casino`, issue #1015). El
-botón 🎲 Juegos de `/perfil` abre el casino en un mensaje nuevo privado (el perfil sigue en su embed).
-Todas las pantallas de `/casino` (casino, apuestas, quiniela, retos, mis jugadas y stats, incluidas las partidas y sus
+`/quiniela`, `/misapuestas`, `/bingo`, `/poker`, `/carreras` y `/torneo`, que ya no existen, y al antiguo `/juegos`
+(renombrado a `/casino`, issue #1015). El botón 🎲 Juegos de `/perfil` abre el casino en un mensaje nuevo privado
+(el perfil sigue en su embed).
+Todas las pantallas de `/casino` (juegos, salas, apuestas, quiniela, retos y Lo mío, incluidas las partidas y sus
 avisos) usan **Components V2** en un contenedor, con los mismos textos y opciones; los botones y selects de mensajes
-antiguos en embed siguen funcionando y convierten el mensaje al pulsarlos (issue #1005).
+antiguos en embed siguen funcionando y convierten el mensaje al pulsarlos (issue #1005). Los mensajes de las salas
+(bingo, póker, carreras y torneo) siguen en embed.
+
+### 🃏 Salas
+
+La pestaña **🃏 Salas** (issue #1016) enseña una sección por sala con su estado real y su botón a la derecha:
+
+- **🎱 Bingo** (`Entrar`) abre una sala pública en el canal donde estás, o enseña la que ya hay si hay una abierta.
+- **🃏 Póker** (`Abrir mesa`) pide las fichas en un formulario (de 1.000 a 10.000; **2.000 si no se toca**) y abre la
+  mesa pública en el canal.
+- **🏇 Carreras** (`Apostar`) enseña en privado la carrera abierta, para apostar a un caballo, y las últimas.
+- **🏆 Torneo** (`Ver`) enseña en privado el torneo en marcha, con su botón de inscribirse.
+
+Bingo y póker publican su mensaje en el canal aunque el panel de `/casino` se haya abierto en privado desde `/perfil`.
+Cada sala conserva su regla de permisos por canal, rol y apagado en `/paneladmin` → ⚙️ Config Global → 🔐 ACL con su
+clave (`bingo`, `poker`, `carreras` y `torneo`): abrirla desde `/casino` exige cumplir la regla de `casino` y la de la
+sala, y los botones de los mensajes públicos ya abiertos siguen usando la de su sala. Si Discord falla al publicar la
+sala o la mesa, se devuelve el dinero.
 
 ### Reglas comunes
 
@@ -825,29 +843,29 @@ antiguos en embed siguen funcionando y convierten el mensaje al pulsarlos (issue
 - **Partidas a medias**: no puedes tener dos partidas del mismo juego a la vez. Una partida sin tocar
   15 minutos se da por perdida. Si el bot se reinicia a mitad de partida, **se devuelve lo apostado**.
 - Todo queda registrado en el historial y cuenta para los logros de casino.
-- **Cómo se juega**: en 🎰 Casino eliges juego y después importe (50 · 100 · 500 · 1.000 · 5.000; los que no te
+- **Cómo se juega**: en 🎰 Juegos eliges juego y después importe (50 · 100 · 500 · 1.000 · 5.000; los que no te
   alcanzan salen desactivados). Todas las partidas acaban con la misma fila: 🔄 Repetir (misma apuesta; en
   ppt vuelve a pedir la jugada) · 🎲 Otra apuesta · 📊 Stats de ese juego · ◀ Casino. Si no se puede cobrar la
   apuesta (saldo, límite diario, espera), el aviso sale aparte y el panel sigue ahí.
-- La pantalla de Casino tiene también 🏆 Ranking, 📜 Historial (últimas 15 partidas) y 📊 Mis stats del casino.
+- La pantalla de Juegos tiene también 🏆 Ranking, 📜 Historial (últimas 15 partidas) y 📊 Mis stats del casino.
 - Los botones de un panel solo los puede usar quien lo abrió. Las reglas de canales y roles (ACL) se ponen
-  sobre `casino`.
+  sobre `casino` y, además, cada sala tiene la suya (`bingo`, `poker`, `carreras` y `torneo`).
 
 ### 🏆 Torneos de casino (#525)
 
-Un admin organiza un torneo en `/paneladmin` → ⚙️ Config Global → 🛡️ Economía → 🎟️ Más economía → **🏆 Crear torneo**: el canal donde se publica, el juego (uno del casino o todos), la inscripción, cuándo empieza y cuánto dura (de 1 a 72 horas). El bot publica el mensaje del torneo con **🎟️ Inscribirme**: la inscripción se paga con efectivo y forma el bote (la casa no pone nada). Mientras se juega, cuenta la **ganancia neta** (premios menos apuestas) de las partidas de ese juego dentro del horario del torneo, y la clasificación se actualiza sola en el mensaje. Al terminar, el bote se reparte **50 % / 30 % / 20 %** entre los tres primeros: si hay empate, se suman los premios de esas posiciones y se reparten a partes iguales, y las siguientes plazas se corren (con menos de tres jugadores, los porcentajes se reparten en proporción). Si al empezar hay menos de 2 inscritos, o un admin lo cancela antes, se devuelve la inscripción a todos. Hay uno a la vez por servidor; `/torneo` enseña el actual.
+Un admin organiza un torneo en `/paneladmin` → ⚙️ Config Global → 🛡️ Economía → 🎟️ Más economía → **🏆 Crear torneo**: el canal donde se publica, el juego (uno del casino o todos), la inscripción, cuándo empieza y cuánto dura (de 1 a 72 horas). El bot publica el mensaje del torneo con **🎟️ Inscribirme**: la inscripción se paga con efectivo y forma el bote (la casa no pone nada). Mientras se juega, cuenta la **ganancia neta** (premios menos apuestas) de las partidas de ese juego dentro del horario del torneo, y la clasificación se actualiza sola en el mensaje. Al terminar, el bote se reparte **50 % / 30 % / 20 %** entre los tres primeros: si hay empate, se suman los premios de esas posiciones y se reparten a partes iguales, y las siguientes plazas se corren (con menos de tres jugadores, los porcentajes se reparten en proporción). Si al empezar hay menos de 2 inscritos, o un admin lo cancela antes, se devuelve la inscripción a todos. Hay uno a la vez por servidor; `/casino` → 🃏 Salas → **Torneo** enseña el actual.
 
 ### 🏇 Carreras con cuotas (#535)
 
-Si un admin elige el canal de carreras (⚙️ Config Global → 🛡️ Economía → 🎟️ Más economía → 🏇 Carreras), cada **15 minutos** se corre una carrera de **6 caballos** en ese canal. Cada caballo tiene su **cuota fija**, calculada con su probabilidad de ganar y un 10 % de margen para la casa. Con los botones del mensaje apuestas a uno (una apuesta por carrera, de 10 🪙 al tope del servidor, 1.000 por defecto); se paga como en el casino (primero el dinero negro) y respeta la autoexclusión y el límite de pérdidas. Dos minutos antes de la salida hay un aviso; a la hora, el ganador lo decide el bot con esas probabilidades, la carrera se anima en el mensaje y quien acertó cobra lo apostado × la cuota. `/carreras` enseña la próxima carrera y quién ganó las últimas.
+Si un admin elige el canal de carreras (⚙️ Config Global → 🛡️ Economía → 🎟️ Más economía → 🏇 Carreras), cada **15 minutos** se corre una carrera de **6 caballos** en ese canal. Cada caballo tiene su **cuota fija**, calculada con su probabilidad de ganar y un 10 % de margen para la casa. Con los botones del mensaje apuestas a uno (una apuesta por carrera, de 10 🪙 al tope del servidor, 1.000 por defecto); se paga como en el casino (primero el dinero negro) y respeta la autoexclusión y el límite de pérdidas. Dos minutos antes de la salida hay un aviso; a la hora, el ganador lo decide el bot con esas probabilidades, la carrera se anima en el mensaje y quien acertó cobra lo apostado × la cuota. `/casino` → 🃏 Salas → **Carreras** enseña la próxima carrera y quién ganó las últimas.
 
 ### 🎱 Bingo de sala (#528)
 
-`/bingo` abre una sala en el canal y quien la abre entra el primero. Los demás entran con **🎟️ Entrar**, pagando la entrada fija del servidor (100 🪙 por defecto; la cambia un admin en ⚙️ Config Global → 🛡️ Economía → 🎟️ Más economía), que forma el bote. Caben de 2 a 6 jugadores. Empieza cuando quien la abrió pulsa **▶️ Empezar ya** (con al menos 2), cuando se llena o a los 2 minutos; si para entonces no hay 2 jugadores, se devuelve la entrada. Cada jugador recibe un **cartón de 5×5** (columnas B, I, N, G y O, con el centro libre) que ve con **🎫 Mi cartón**. El bot canta una bola cada 3 segundos y marca solo: gana quien completa el **cartón entero** y se lleva el bote (si lo completan varios con la misma bola, se reparte). Se pueden jugar 10 partidas al día y respeta la autoexclusión del casino.
+En `/casino` → 🃏 Salas, **Bingo** abre una sala en el canal y quien la abre entra el primero. Los demás entran con **🎟️ Entrar**, pagando la entrada fija del servidor (100 🪙 por defecto; la cambia un admin en ⚙️ Config Global → 🛡️ Economía → 🎟️ Más economía), que forma el bote. Caben de 2 a 6 jugadores. Empieza cuando quien la abrió pulsa **▶️ Empezar ya** (con al menos 2), cuando se llena o a los 2 minutos; si para entonces no hay 2 jugadores, se devuelve la entrada. Cada jugador recibe un **cartón de 5×5** (columnas B, I, N, G y O, con el centro libre) que ve con **🎫 Mi cartón**. El bot canta una bola cada 3 segundos y marca solo: gana quien completa el **cartón entero** y se lleva el bote (si lo completan varios con la misma bola, se reparte). Se pueden jugar 10 partidas al día y respeta la autoexclusión del casino.
 
 ### 🃏 Póker Texas hold'em (#531)
 
-`/poker abrir [compra]` abre una mesa pública en el canal (una por servidor) y te sienta. Es entre jugadores, sin bots: de **2 a 6**, con **ciegas fijas de 50/100** y sin comisión para la casa. Te sientas con **🪑 Sentarse** comprando de 1.000 a 10.000 fichas con efectivo y, entre manos, con **🚪 Levantarse** cobras las que tengas: el dinero solo entra y sale ahí. Quien abrió la mesa reparte la primera mano con **▶️ Repartir** (o se reparte sola a los 2 minutos si ya hay 2); después, las manos siguen solas mientras haya 2 con fichas. En tu turno: **🏳️ Retirarse**, **✋ Pasar** o **📞 Igualar**, **⬆️ Subir** (con el total en un formulario) y **🔥 All-in**; tus cartas las ves en privado con **🃏 Mis cartas**. Con los all-in se hacen botes laterales y en el showdown gana la mejor mano de 5 cartas entre las 7 (las tuyas y las 5 de la mesa). Tienes **45 segundos** por turno: si se agotan, pasas si puedes y si no te retiras, y tres veces seguidas te dejan sentado fuera hasta que pulses 🔙 Volver a jugar. Si la mesa no se llena en 2 minutos, o pasan 10 sin jugar, se cierra devolviendo las fichas; si el bot se reinicia a media mano, se devuelven las fichas de antes de esa mano. `/poker estadisticas` enseña tus manos jugadas y ganadas.
+En `/casino` → 🃏 Salas, **Abrir mesa** pide las fichas en un formulario (de 1.000 a 10.000; 2.000 si no se toca) y abre una mesa pública en el canal (una por servidor), donde te sienta. Es entre jugadores, sin bots: de **2 a 6**, con **ciegas fijas de 50/100** y sin comisión para la casa. Te sientas con **🪑 Sentarse** comprando de 1.000 a 10.000 fichas con efectivo y, entre manos, con **🚪 Levantarse** cobras las que tengas: el dinero solo entra y sale ahí. Quien abrió la mesa reparte la primera mano con **▶️ Repartir** (o se reparte sola a los 2 minutos si ya hay 2); después, las manos siguen solas mientras haya 2 con fichas. En tu turno: **🏳️ Retirarse**, **✋ Pasar** o **📞 Igualar**, **⬆️ Subir** (con el total en un formulario) y **🔥 All-in**; tus cartas las ves en privado con **🃏 Mis cartas**. Con los all-in se hacen botes laterales y en el showdown gana la mejor mano de 5 cartas entre las 7 (las tuyas y las 5 de la mesa). Tienes **45 segundos** por turno: si se agotan, pasas si puedes y si no te retiras, y tres veces seguidas te dejan sentado fuera hasta que pulses 🔙 Volver a jugar. Si la mesa no se llena en 2 minutos, o pasan 10 sin jugar, se cierra devolviendo las fichas; si el bot se reinicia a media mano, se devuelven las fichas de antes de esa mano. Tus manos jugadas y ganadas salen en `/casino` → 📋 Lo mío → 📊 Stats.
 
 ### Juegos
 
@@ -870,11 +888,10 @@ Usa cuotas y resultados reales de **The Odds API** para LaLiga, Premier League, 
 | Pestaña | Qué hace |
 |---|---|
 | ⚽ Apuestas | Próximos partidos de la competición elegida (botones para cambiar entre las siete competiciones; con las de torneo, solo salen cuando hay partidos en la API) con sus cuotas (1/X/2) y escudos. Eliges partido y resultado y apuestas (10–1.000), o 🎯 **Marcador exacto**: pones los goles de cada equipo y, si aciertas, cobras **×8** lo apostado (premio fijo: la API no da cuota para el marcador; se puede apostar a varios marcadores distintos del mismo partido). No se puede repetir la misma apuesta, y un partido que ya ha empezado no admite apuestas aunque se pulse un botón de un mensaje antiguo (salvo con las apuestas en directo, ver abajo). Las cuotas se reutilizan 30 min para no gastar créditos de la API. Botón 🧾 Quiniela de esa competición. |
-| 🧾 Quiniela (desde Apuestas o Mis jugadas) | Quiniela de la jornada: pronósticos 1/X/2 para 10 partidos (**🎯 Rellenar favoritos** pone la cuota más baja en los que no has elegido; lo que eliges se guarda como **📝 borrador** y sobrevive a un reinicio hasta que apuestas o cancelas). Un admin la crea con un botón; se bloquea 15 min antes del primer partido (también se rechaza un formulario enviado después). Si ya has apostado, enseña tus pronósticos con ✅/❌ en cada partido jugado y los aciertos que llevas. |
+| 🧾 Quiniela (desde Apuestas) | Quiniela de la jornada: pronósticos 1/X/2 para 10 partidos (**🎯 Rellenar favoritos** pone la cuota más baja en los que no has elegido; lo que eliges se guarda como **📝 borrador** y sobrevive a un reinicio hasta que apuestas o cancelas). Un admin la crea con un botón; se bloquea 15 min antes del primer partido (también se rechaza un formulario enviado después). Si ya has apostado, enseña tus pronósticos con ✅/❌ en cada partido jugado y los aciertos que llevas. |
 | 🏅 Liga (desde Apuestas) | Liga de pronósticos de la temporada: cada acierto de una quiniela cerrada suma 1 punto. Clasificación con los puntos y las quinielas jugadas, tu posición y los campeones anteriores. La temporada va de julio a junio. |
-| 📋 Mis jugadas | Partidos y quinielas juntos: ⏳ En juego (arriba, tu cartera: 💰 lo que tienes en juego, 🏆 lo máximo que puedes cobrar de tus partidos —en cada partido, el mejor resultado posible: solo uno de 1/X/2 puede salir, pero un 🎯 marcador exacto se cobra a la vez que el resultado que implica (el 2-1 y «gana el local»); la quiniela no suma porque depende del bote— y 📅 el beneficio de lo resuelto este mes, en hora de Madrid; debajo, cada apuesta, con tus pronósticos de la quiniela, los aciertos que llevas y tus últimas partidas del casino) y 📋 Resueltas (ganada con su premio, perdida, reembolsada o devuelta). Después de apostar salen 📋 Mis jugadas y ⚽ Más partidos / 🧾 Ver la quiniela. En ⏳ En juego, el menú ↩️ **Cancelar una apuesta** devuelve al efectivo lo apostado a un partido que aún no ha empezado, menos un **10 % de comisión** (mínimo 1 🪙), después de confirmarlo; la apuesta desaparece (en Movimientos quedan la apuesta y la devolución). El mismo menú cancela una **🧩 combinada** (devuelta entera, sin comisión, mientras ningún partido haya empezado: queda como «cancelada») y quita una **🔔 alerta de cuota**. El menú **💸 Retirar ya** (cash-out, #529) ofrece cobrar ahora una apuesta o una combinada que siguen en juego (también en directo): vale lo apostado × la cuota con la que apostaste ÷ la cuota de ahora, menos un **8 %** de margen (tope de 1.000.000). Solo sale si hay cuota actual reciente (no con el mercado suspendido, ni el marcador exacto, ni una combinada con alguna pata fallada; en una combinada, las patas ya acertadas cuentan con cuota 1). El valor se bloquea **60 segundos**; si la cuota se mueve más de un 10 % antes de confirmar, se recalcula. Se cobra una sola vez al efectivo, la apuesta deja de liquidarse y en 📋 Resueltas sale «💸 Retirada (+N)». Cada apuesta pendiente enseña «apostado a 1.8 · ahora 2 ↑» (↓ / =) mientras el partido no ha empezado. **🔁 Repetir última** propone tu última apuesta a un partido (misma elección e importe) en el que elijas, a la cuota de ahora, y solo cobra al confirmar; **📤 CSV** te envía en privado todas tus apuestas (partidos, combinadas y quinielas). |
+| 📋 Lo mío | Junta Mis jugadas y Stats. En ⏳ En juego: partidos y quinielas juntos, con tu cartera (💰 lo que tienes en juego, 🏆 lo máximo que puedes cobrar de tus partidos —en cada partido, el mejor resultado posible: solo uno de 1/X/2 puede salir, pero un 🎯 marcador exacto se cobra a la vez que el resultado que implica (el 2-1 y «gana el local»); la quiniela no suma porque depende del bote— y 📅 el beneficio de lo resuelto este mes, en hora de Madrid; debajo, cada apuesta, con tus pronósticos de la quiniela, los aciertos que llevas y tus últimas partidas del casino) y 📋 Resueltas (ganada con su premio, perdida, reembolsada o devuelta). Después de apostar salen 📋 Mis jugadas y ⚽ Más partidos / 🧾 Ver la quiniela. En ⏳ En juego, el menú ↩️ **Cancelar una apuesta** devuelve al efectivo lo apostado a un partido que aún no ha empezado, menos un **10 % de comisión** (mínimo 1 🪙), después de confirmarlo; la apuesta desaparece (en Movimientos quedan la apuesta y la devolución). El mismo menú cancela una **🧩 combinada** (devuelta entera, sin comisión, mientras ningún partido haya empezado: queda como «cancelada») y quita una **🔔 alerta de cuota**. El menú **💸 Retirar ya** (cash-out, #529) ofrece cobrar ahora una apuesta o una combinada que siguen en juego (también en directo): vale lo apostado × la cuota con la que apostaste ÷ la cuota de ahora, menos un **8 %** de margen (tope de 1.000.000). Solo sale si hay cuota actual reciente (no con el mercado suspendido, ni el marcador exacto, ni una combinada con alguna pata fallada; en una combinada, las patas ya acertadas cuentan con cuota 1). El valor se bloquea **60 segundos**; si la cuota se mueve más de un 10 % antes de confirmar, se recalcula. Se cobra una sola vez al efectivo, la apuesta deja de liquidarse y en 📋 Resueltas sale «💸 Retirada (+N)». Cada apuesta pendiente enseña «apostado a 1.8 · ahora 2 ↑» (↓ / =) mientras el partido no ha empezado. **🔁 Repetir última** propone tu última apuesta a un partido (misma elección e importe) en el que elijas, a la cuota de ahora, y solo cobra al confirmar; **📤 CSV** te envía en privado todas tus apuestas (partidos, combinadas y quinielas). En **📊 Stats**: casino (resumen y por juego), apuestas a partidos y quinielas, retos, póker (manos jugadas, ganadas y fichas) y el beneficio total. Una quiniela devuelta cuenta como recuperada. |
 | ⚔️ Retos | Apuestas contra otras personas (ver [Retos entre jugadores](#retos-entre-jugadores)). |
-| 📊 Stats | Casino (resumen y por juego), apuestas a partidos y quinielas, retos, y el beneficio total. Una quiniela devuelta cuenta como recuperada. |
 
 Los admins pueden forzar la liquidación y crear la quiniela desde `/paneladmin` → ⚽ Apuestas.
 
@@ -1649,11 +1666,7 @@ contenedor: `docker exec -it duende-bot npm run plex:check`.
 | `/recordar` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/encuesta` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/favoritos` | [Utilidades](#14-utilidades-y-comandos-varios) |
-| `/poker` | [Casino](#8-casino) |
 | `/invitaciones` | [Economía](#7-economía-banco-tienda-e-inventario) |
-| `/bingo` | [Casino](#8-casino) |
-| `/carreras` | [Casino](#8-casino) |
-| `/torneo` | [Casino](#8-casino) |
 | `/prestamo` | [Economía](#7-economía-banco-tienda-e-inventario) |
 | `/subastas` | [Economía](#7-economía-banco-tienda-e-inventario) |
 | `/loteria` | [Economía](#7-economía-banco-tienda-e-inventario) |

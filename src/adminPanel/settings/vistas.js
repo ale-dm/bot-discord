@@ -36,7 +36,7 @@ function camposModulos(cfg, acl) {
             value: `Estado: **${cfg.tienda.enabled ? "Activa" : "Desactivada"}**\nCooldown compra: **${cfg.tienda.buy_cooldown_sec}s**\nLímite diario: **${cfg.tienda.daily_limit || "∞"}**`,
             inline: true,
         },
-        { name: "🔐 ACL comandos", value: `Reglas activas: **${acl.length}**`, inline: true },
+        { name: "🔐 ACL comandos y salas", value: `Reglas activas: **${acl.length}**`, inline: true },
         {
             name: "🏅 Logros",
             value: `Estado: **${cfg.logros.enabled ? "Activo" : "Off"}**\nMultiplicador: **x${cfg.logros.reward_multiplier}**`,
@@ -305,13 +305,16 @@ function buildAclPanel(guildId) {
         ? rules.slice(0, 10).map((r) => {
               const ch = r.allowedChannels.length ? `${r.allowedChannels.length} canales` : "all-ch";
               const roles = r.allowedRoles.length ? `${r.allowedRoles.length} roles` : "all-roles";
-              return `• /${r.command}: ${r.enabled ? "ON" : "OFF"} · ${ch} · ${roles}`;
+              return `• ${r.command}: ${r.enabled ? "ON" : "OFF"} · ${ch} · ${roles}`;
           })
         : ["_Sin reglas personalizadas. Todo permitido por defecto._"];
 
     const embed = new EmbedBuilder()
-        .setTitle("🔐 ACL de comandos")
-        .setDescription("Habilita o restringe comandos por canal y rol.\n\n" + lines.join("\n"))
+        .setTitle("🔐 ACL de comandos y salas")
+        .setDescription(
+            "Habilita o restringe comandos y salas por canal y rol (escribe la clave: casino, bingo, poker, carreras, torneo…).\n\n" +
+                lines.join("\n"),
+        )
         .setColor(0xe74c3c)
         .setTimestamp();
 

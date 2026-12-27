@@ -222,6 +222,7 @@ module.exports = {
     entrar,
     guardarMensaje,
     empezar,
+    cancelar,
     terminar,
     esperasVencidas,
     jugandoDesde,
