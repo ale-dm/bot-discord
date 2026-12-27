@@ -28,6 +28,7 @@ const ttsRevision = require("../src/systems/ttsRevision");
 const guildSettings = require("../src/systems/guildSettings");
 const conversacionVoz = require("../src/systems/conversacionVoz");
 const escucharVoz = require("../src/systems/escucharVoz");
+const perfiles = require("../src/systems/duende/perfiles");
 const { pantallaPanel } = require("../src/paneles/voz/panel");
 const voz = require("../src/commands/voz/voz");
 
@@ -45,6 +46,7 @@ function interaccion({
     username = userId,
     enCanal = true,
     usuarioElegido = null,
+    personalidad = null,
     miembros = {},
     textoCanal = null,
     customId = "",
@@ -86,6 +88,7 @@ function interaccion({
         memberPermissions: { has: () => false },
         user: yo,
         fields: {
+            getStringSelectValues: jest.fn((campo) => (campo === "personalidad" && personalidad ? [personalidad] : [])),
             getSelectedUsers: jest.fn(() => (usuarioElegido ? new Map([[usuarioElegido.id, usuarioElegido]]) : new Map())),
         },
         reply: jest.fn(async () => {}),
@@ -121,6 +124,8 @@ beforeEach(() => {
     db.prepare("DELETE FROM comandos_uso WHERE guildId = ?").run(G);
     db.prepare("DELETE FROM command_acl WHERE guildId = ?").run(G);
     db.prepare("DELETE FROM guild_settings WHERE guildId = ?").run(G);
+    db.prepare("DELETE FROM duende_canales WHERE channel_id LIKE 'texto-716%'").run();
+    db.prepare("DELETE FROM duende_personalidades WHERE id LIKE '716-%'").run();
     guildSettings.invalidarAjustes(G);
 });
 
@@ -181,6 +186,41 @@ describe("botón único 💬 Conversación en modo gratis", () => {
         await empezar(i);
         expect(turnos()[0][3]).toBe("bea");
         expect(conversacionVoz.obtener(G)).toMatchObject({ abiertaPor: "ana", escuchaA: "bea" });
+    });
+
+    test("con una personalidad elegida la usa en el chat y en el aviso, sin cambiar la del canal (#716)", async () => {
+        perfiles.guardarPersonalidad({ id: "716-pirata", title: "Pirata", systemInstructions: "Habla como pirata." });
+        perfiles.guardarPersonalidad({ id: "716-canal", title: "Del canal", systemInstructions: "Eres del canal." });
+        perfiles.asignarPersonalidadCanal("texto-716", "716-canal");
+        const canal = { id: "texto-716", isTextBased: () => true, send: jest.fn(async () => {}) };
+        const i = interaccion({ personalidad: "716-pirata", textoCanal: canal });
+        await empezar(i);
+        expect(i.reply.mock.calls[0][0].content).toContain("🎭 Personalidad: **Pirata**.");
+        expect(canal.send).toHaveBeenCalledWith({
+            content: expect.stringContaining("🎭 Personalidad: **Pirata**."),
+            allowedMentions: { parse: [] },
+        });
+        await ultimoCallback()("hola", { guild: { id: G }, user: { id: "ana" }, member: miembro("ana") });
+        const interaccionVoz = hablar.mock.calls[0][1];
+        expect(interaccionVoz.options.getString("personality")).toBe("716-pirata");
+        expect(interaccionVoz.personalidadId).toBe("716-pirata");
+        expect(interaccionVoz.channelId).toBe("texto-716");
+        expect(perfiles.personalidadDeCanal("texto-716")).toBe("716-canal");
+    });
+
+    test("sin personalidad elegida la conversación gratis sigue con la del canal y no la nombra (#716)", async () => {
+        perfiles.guardarPersonalidad({ id: "716-canal", title: "Del canal", systemInstructions: "Eres del canal." });
+        perfiles.asignarPersonalidadCanal("texto-716", "716-canal");
+        const canal = { id: "texto-716", isTextBased: () => true, send: jest.fn(async () => {}) };
+        const i = interaccion({ textoCanal: canal });
+        await empezar(i);
+        expect(i.reply.mock.calls[0][0].content).not.toMatch(/Personalidad:/);
+        expect(canal.send).toHaveBeenCalledWith({
+            content: expect.not.stringMatching(/Personalidad:/),
+            allowedMentions: { parse: [] },
+        });
+        await ultimoCallback()("hola", { guild: { id: G }, user: { id: "ana" }, member: miembro("ana") });
+        expect(hablar.mock.calls[0][1].options.getString("personality")).toBeNull();
     });
 
     test("si la persona elegida está en otro canal, avisa y no escucha", async () => {

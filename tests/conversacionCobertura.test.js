@@ -241,7 +241,11 @@ describe("empezar la conversación gratis desde el formulario", () => {
         await conversacion.enviarModal(i);
         expect(i.deferReply).not.toHaveBeenCalled();
         expect(empezar).not.toHaveBeenCalled();
-        expect(iniciarGratis).toHaveBeenCalledWith(i, { usuario: null, onTerminada: expect.any(Function) }, expect.any(Object));
+        expect(iniciarGratis).toHaveBeenCalledWith(
+            i,
+            { usuario: null, personalidadId: null, onTerminada: expect.any(Function) },
+            expect.any(Object),
+        );
         expect(i.reply.mock.calls[0][0]).toEqual({
             content:
                 "💬 Conversación por turnos empezada: escucho a **ana** en su próxima intervención de voz. Púlsame 📞 Colgar en /voz para terminarla (corta tras 5 min sin hablar y a los 30 min como máximo).",

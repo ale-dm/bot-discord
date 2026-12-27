@@ -338,6 +338,37 @@ test("las instrucciones de sistema avisan de que puede hablar más de una person
     expect(instrucciones).toMatch(/consultar_perfil_persona/);
 });
 
+test("la personalidad elegida al empezar manda sobre la del canal y si se borra cae a la del canal (#716)", async () => {
+    const db = require("../src/core/db");
+    const perfiles = require("../src/systems/duende/perfiles");
+    const limpiar = () => {
+        db.prepare("DELETE FROM duende_canales WHERE channel_id = ?").run("canal-live-716");
+        db.prepare("DELETE FROM duende_personalidades WHERE id IN (?, ?)").run("live-canal-716", "live-elegida-716");
+    };
+    limpiar();
+    try {
+        perfiles.guardarPersonalidad({ id: "live-canal-716", title: "Canal", systemInstructions: "INSTRUCCION-CANAL" });
+        perfiles.guardarPersonalidad({ id: "live-elegida-716", title: "Elegida", systemInstructions: "INSTRUCCION-ELEGIDA" });
+        perfiles.asignarPersonalidadCanal("canal-live-716", "live-canal-716");
+        const sin = liveVoz.construirInstruccionesSistema("canal-live-716");
+        const con = liveVoz.construirInstruccionesSistema("canal-live-716", { personalidadId: "live-elegida-716" });
+        const borrada = liveVoz.construirInstruccionesSistema("canal-live-716", { personalidadId: "no-existe-716" });
+        expect(sin).toContain("INSTRUCCION-CANAL");
+        expect(con).toContain("INSTRUCCION-ELEGIDA");
+        expect(con).not.toContain("INSTRUCCION-CANAL");
+        expect(borrada).toContain("INSTRUCCION-CANAL");
+
+        const i = { ...interaccionEnVoz(), channelId: "canal-live-716" };
+        await liveVoz.empezarConversacion(i, { personalidadId: "live-elegida-716" });
+        expect(mockConnect.mock.calls.at(-1)[0].config.systemInstruction).toContain("INSTRUCCION-ELEGIDA");
+        liveVoz.pararConversacion(G, "prueba");
+        await liveVoz.empezarConversacion(i);
+        expect(mockConnect.mock.calls.at(-1)[0].config.systemInstruction).toContain("INSTRUCCION-CANAL");
+    } finally {
+        limpiar();
+    }
+});
+
 test("al empezar a hablar alguien, se le identifica a Gemini antes de su turno (como el chat de texto)", async () => {
     const i = interaccionEnVoz();
     await liveVoz.empezarConversacion(i);

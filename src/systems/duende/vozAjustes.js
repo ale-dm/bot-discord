@@ -49,9 +49,10 @@ function combinar(guildId, personalidad) {
     };
 }
 
-/** Cómo habla el Duende en un canal: el global, con lo que cambie la personalidad del canal. */
-function vozPara(guildId, channelId) {
-    const id = channelId && perfiles.personalidadDeCanal(channelId);
+/** Cómo habla el Duende en un canal: el global, con lo que cambie la personalidad del canal o la elegida para una conversación. */
+function vozPara(guildId, channelId, personalidadId = null) {
+    const propia = personalidadId && perfiles.obtenerPersonalidad(personalidadId) ? personalidadId : null;
+    const id = propia || (channelId && perfiles.personalidadDeCanal(channelId));
     return combinar(guildId, id || null);
 }
 

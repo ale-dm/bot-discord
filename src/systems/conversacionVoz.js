@@ -41,9 +41,10 @@ function avisarEnCanal(canal, contenido) {
     }
 }
 
-/** Texto público del inicio de la conversación gratis por turnos, con la persona a la que escucha. */
-function textoInicioGratis(usuarioNombre) {
-    return `💬 Conversación por turnos empezada: escucho a **${nombreSeguro(usuarioNombre)}** en su próxima intervención de voz. Púlsame 📞 Colgar en /voz para terminarla (corta tras 5 min sin hablar y a los 30 min como máximo).`;
+/** Texto público del inicio de la conversación gratis por turnos, con la persona a la que escucha y la personalidad si se eligió. */
+function textoInicioGratis(usuarioNombre, personalidad = null) {
+    const deQuien = personalidad ? ` 🎭 Personalidad: **${nombreSeguro(personalidad.title || personalidad.id)}**.` : "";
+    return `💬 Conversación por turnos empezada: escucho a **${nombreSeguro(usuarioNombre)}** en su próxima intervención de voz.${deQuien} Púlsame 📞 Colgar en /voz para terminarla (corta tras 5 min sin hablar y a los 30 min como máximo).`;
 }
 
 /** Texto público del fin de la conversación, con el motivo si lo hay. */

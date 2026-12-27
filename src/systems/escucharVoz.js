@@ -7,6 +7,7 @@ const { hablar: hablarDuende } = require("../services/duende/chat/hablar");
 const presencia = require("./presencia");
 const ocupacion = require("./ocupacion");
 const conversacionVoz = require("./conversacionVoz");
+const perfiles = require("./duende/perfiles");
 
 const log = createLogger("STT");
 
@@ -134,16 +135,19 @@ async function avisarNoEntendido(textChannel) {
 function interaccionDeVoz(sesion, ctx, transcript) {
     return {
         guild: ctx.guild,
+        guildId: sesion.guildId,
+        channelId: sesion.textChannel?.id || null,
         channel: sesion.textChannel,
         user: ctx.user,
         member: ctx.member,
         forceVoiceReply: true,
         silentTextReply: true,
         conversacionGratis: true,
+        personalidadId: sesion.personalidadId || null,
         cancelado: () => sesion.cancelada,
         options: {
             getSubcommand: () => "talk",
-            getString: (name) => (name === "texto" ? transcript : null),
+            getString: (name) => (name === "texto" ? transcript : name === "personality" ? sesion.personalidadId || null : null),
         },
         deferReply: async () => {},
         editReply: async () => {},
@@ -266,6 +270,7 @@ function crearSesion(interaction, canal, usuario, deps, opciones, ahora) {
         fallosSeguidos: 0,
         deps,
         onTerminada: opciones.onTerminada || null,
+        personalidadId: opciones.personalidadId || null,
         timerMax: null,
     };
 }
@@ -285,7 +290,8 @@ async function iniciarConversacion(interaction, opciones = {}, deps = {}) {
     const otra = activas.get(guildId);
     if (otra) return { ok: false, aviso: avisoYaEscuchando(otra) };
     const ahora = Date.now();
-    const sesion = crearSesion(interaction, canal, usuario, deps, opciones, ahora);
+    const personalidad = opciones.personalidadId ? perfiles.obtenerPersonalidad(opciones.personalidadId) : null;
+    const sesion = crearSesion(interaction, canal, usuario, deps, { ...opciones, personalidadId: personalidad?.id || null }, ahora);
     activas.set(guildId, sesion);
     conversacionVoz.registrar(guildId, {
         modo: "gratis",
@@ -296,14 +302,14 @@ async function iniciarConversacion(interaction, opciones = {}, deps = {}) {
         escuchaA: usuario.id,
         iniciadaEn: ahora,
     });
-    conversacionVoz.avisarEnCanal(sesion.textChannel, conversacionVoz.textoInicioGratis(sesion.usuarioNombre));
+    conversacionVoz.avisarEnCanal(sesion.textChannel, conversacionVoz.textoInicioGratis(sesion.usuarioNombre, personalidad));
     sesion.timerMax = setTimeout(() => terminarSesion(guildId, sesion, MOTIVO_MAX), MAX_DURACION_MS);
     sesion.timerMax.unref?.();
     log.info(
         `Conversación por turnos con ${usuario.username || usuario.id} en ${canal.name || canal.id} (pedido por ${interaction.user?.tag || interaction.user?.id})`,
     );
     escucharTurno(sesion, true, deps).catch((e) => log.error(`No se pudo empezar a escuchar en el canal ${canal.id}:`, e));
-    return { ok: true, usuario };
+    return { ok: true, usuario, personalidad };
 }
 
 /** Corta la conversación por turnos en curso (📞 Colgar). */

@@ -92,8 +92,8 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
 2. **Siguiente paquete: #713, #715, #714, #716 y #717** (conversación gratis en `/voz`): #713 metió la conversación
    gratis por turnos (Vosk + OpenCode + Edge TTS) dentro del botón **💬 Conversación** y fundió **👂 Escuchar** con ella
    en un solo botón; #715 permite colgarla desde el panel (quien la abrió o un admin); #714 avisa públicamente en el
-   canal al empezar y al acabar; faltan #716 (deja elegir personalidad al empezar; sin elegir, la del canal) y #717
-   (avisa antes del límite de 30 minutos). No se recarga Gemini; la conversación de pago no vuelve. Sin tope diario: corta tras un rato
+   canal al empezar y al acabar; #716 deja elegir la personalidad del Duende al empezar (sin elegir, la del canal) y
+   falta #717 (avisa antes del límite de 30 minutos). No se recarga Gemini; la conversación de pago no vuelve. Sin tope diario: corta tras un rato
    sin hablar (5 min) y a los 30 minutos. Valen los permisos por rol y canal de todo `/voz` (#719 cerrada como no
    planificada).
 3. **#881**: investigar las pausas de hasta 13 s del event loop y las interacciones perdidas.

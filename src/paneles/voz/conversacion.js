@@ -9,6 +9,7 @@ const { liveDesactivado } = require("../../services/duende/liveVoz/constantes");
 const conectarVoz = require("../../systems/conectarVoz");
 const conversacionVoz = require("../../systems/conversacionVoz");
 const escucharVoz = require("../../systems/escucharVoz");
+const perfiles = require("../../systems/duende/perfiles");
 const { esAdmin } = require("../../core/permisos");
 const { createLogger } = require("../../core/logger");
 const { efimero } = require("../../discord/respuestas");
@@ -21,6 +22,8 @@ const CAMPO_MODO = "modo";
 const CAMPO_CON = "con";
 const CAMPO_TERTULIA = "tertulia";
 const CAMPO_USUARIO = "usuario";
+const CAMPO_PERSONALIDAD = "personalidad";
+const MAX_PERSONALIDADES = 25;
 const NO_SERVIDOR = "Esto solo funciona en un servidor.";
 const COLGADA = "🔴 Conversación terminada.";
 const YA_ACTIVA = "Ya hay una conversación en este servidor.";
@@ -30,6 +33,7 @@ const MOTIVO_COLGAR = "pedido desde /voz";
 const liveDe = (deps) => deps.liveVoz || liveVoz;
 const gratisDe = (deps) => deps.escucharVoz || escucharVoz;
 const estadoDe = (deps) => deps.conversacionVoz || conversacionVoz;
+const perfilesDe = (deps) => deps.perfiles || perfiles;
 const adminDe = (deps, interaction) => (deps.esAdmin || esAdmin)(interaction);
 const bloqueoDe = (interaction, deps) => (deps.conectarVoz || conectarVoz).bloqueo(interaction, deps);
 const desactivadaDe = (deps) => (deps.liveDesactivado || liveDesactivado)();
@@ -72,24 +76,61 @@ function selectorUsuario() {
         .setRequired(false);
 }
 
-/** Formulario de la conversación en directo: modo, solo con y tertulia. */
-function modalConversacion() {
+const cortar = (texto, max) => (String(texto).length > max ? `${String(texto).slice(0, max - 1)}…` : String(texto));
+
+/** Personalidades que se pueden elegir: las existentes, como mucho 25 (límite de Discord). */
+function opcionesPersonalidad(deps = {}) {
+    return perfilesDe(deps)
+        .listarPersonalidades()
+        .slice(0, MAX_PERSONALIDADES)
+        .map((p) => ({
+            label: cortar(p.title || p.id, 100),
+            description: cortar(p.id, 100),
+            value: p.id,
+        }));
+}
+
+/** Selector opcional de personalidad para esta conversación; vacío = la del canal. Null si no hay ninguna. */
+function selectorPersonalidad(deps = {}) {
+    const opciones = opcionesPersonalidad(deps);
+    if (!opciones.length) return null;
+    return new StringSelectMenuBuilder()
+        .setCustomId(CAMPO_PERSONALIDAD)
+        .setPlaceholder("La del canal (por defecto)")
+        .setRequired(false)
+        .addOptions(opciones);
+}
+
+const conPersonalidad = (labels, deps) => {
+    const selector = selectorPersonalidad(deps);
+    return selector ? [...labels, new LabelBuilder().setLabel("Personalidad").setStringSelectMenuComponent(selector)] : labels;
+};
+
+/** Formulario de la conversación en directo: modo, solo con, tertulia y personalidad. */
+function modalConversacion(deps = {}) {
     return new ModalBuilder()
         .setCustomId(IDS.modalConversacion)
         .setTitle("💬 Conversación en directo")
         .addLabelComponents(
-            new LabelBuilder().setLabel("Cuándo contesta").setStringSelectMenuComponent(selectorModo()),
-            new LabelBuilder().setLabel("Solo con (opcional)").setUserSelectMenuComponent(selectorCon()),
-            new LabelBuilder().setLabel("Tertulia").setStringSelectMenuComponent(selectorTertulia()),
+            ...conPersonalidad(
+                [
+                    new LabelBuilder().setLabel("Cuándo contesta").setStringSelectMenuComponent(selectorModo()),
+                    new LabelBuilder().setLabel("Solo con (opcional)").setUserSelectMenuComponent(selectorCon()),
+                    new LabelBuilder().setLabel("Tertulia").setStringSelectMenuComponent(selectorTertulia()),
+                ],
+                deps,
+            ),
         );
 }
 
-/** Formulario de la conversación gratis por turnos: a quién escucha (vacío = a quien pulsa). */
-function modalConversacionGratis() {
+/** Formulario de la conversación gratis por turnos: a quién escucha (vacío = a quien pulsa) y personalidad. */
+function modalConversacionGratis(deps = {}) {
     return new ModalBuilder()
         .setCustomId(IDS.modalConversacion)
         .setTitle("💬 Conversación por turnos")
-        .addLabelComponents(new LabelBuilder().setLabel("¿A quién escucho?").setUserSelectMenuComponent(selectorUsuario()));
+        .addLabelComponents(
+            ...conPersonalidad([new LabelBuilder().setLabel("¿A quién escucho?").setUserSelectMenuComponent(selectorUsuario())], deps),
+        );
 }
 
 function valores(interaction, campo) {
@@ -103,11 +144,19 @@ function personaElegida(interaction, campo = CAMPO_CON) {
     return seleccionados ? [...seleccionados.values()][0] || null : null;
 }
 
-function opcionesElegidas(interaction) {
+/** Personalidad elegida para esta conversación, si sigue existiendo; si no o sin elegir, null (la del canal). */
+function personalidadElegida(interaction, deps = {}) {
+    const id = valores(interaction, CAMPO_PERSONALIDAD)[0];
+    if (!id) return null;
+    return perfilesDe(deps).obtenerPersonalidad(id) || null;
+}
+
+function opcionesElegidas(interaction, deps = {}) {
     const soloSiLeLlaman = valores(interaction, CAMPO_MODO)[0] !== "siempre";
     const tertulia = valores(interaction, CAMPO_TERTULIA)[0] === "si";
     const con = personaElegida(interaction);
-    return { soloSiLeLlaman, tertulia, con, soloEscuchaA: con?.id || null };
+    const personalidad = personalidadElegida(interaction, deps);
+    return { soloSiLeLlaman, tertulia, con, soloEscuchaA: con?.id || null, personalidad };
 }
 
 /** Repinta los paneles del servidor para que el botón de conversación diga 💬 Conversación o 📞 Colgar. */
@@ -117,15 +166,16 @@ function refrescar(interaction) {
     repintado.actualizar(client, interaction.guildId).catch((e) => log.debug(`No pude repintar el panel de voz: ${e.message}`));
 }
 
-function textoInicio(r, { soloSiLeLlaman, tertulia, con }) {
+function textoInicio(r, { soloSiLeLlaman, tertulia, con, personalidad = null }) {
     const comoContesta = soloSiLeLlaman ? "Solo te contestará si dices «Duende» al hablar." : "Te contestará a todo lo que digas.";
     const aQuien = con ? ` Solo escuchará a **${limpio(con.username || "esa persona")}**.` : "";
     const comoEscucha = tertulia ? " Escucho a todo el canal a la vez (tertulia)." : "";
-    return `🟢 Conversación en directo empezada en **${limpio(r.voiceChannel.name)}**. ${comoContesta}${aQuien}${comoEscucha} Dile que cuelgue o púlsame 📞 Colgar en /voz para terminarla.`;
+    const deQuien = personalidad ? ` 🎭 Personalidad: **${limpio(personalidad.title || personalidad.id)}**.` : "";
+    return `🟢 Conversación en directo empezada en **${limpio(r.voiceChannel.name)}**. ${comoContesta}${aQuien}${comoEscucha}${deQuien} Dile que cuelgue o púlsame 📞 Colgar en /voz para terminarla.`;
 }
 
 function textoInicioGratis(r) {
-    return conversacionVoz.textoInicioGratis(r.usuario?.username || r.usuario?.globalName || "esa persona");
+    return conversacionVoz.textoInicioGratis(r.usuario?.username || r.usuario?.globalName || "esa persona", r.personalidad || null);
 }
 
 function avisarFin(interaction, motivo) {
@@ -161,14 +211,19 @@ function abrir(interaction, deps = {}) {
         if (!puede) return interaction.reply(efimero(sistema.AVISO_SOLO_OPENER || conversacionVoz.AVISO_SOLO_OPENER));
         return colgar(interaction, estado, deps);
     }
-    return interaction.showModal(desactivadaDe(deps) ? modalConversacionGratis() : modalConversacion());
+    return interaction.showModal(desactivadaDe(deps) ? modalConversacionGratis(deps) : modalConversacion(deps));
 }
 
 /** Empieza la conversación gratis por turnos (también la usan los botones antiguos del panel). */
-async function empezarGratis(interaction, deps = {}, usuario = null) {
+async function empezarGratis(interaction, deps = {}, usuario = null, personalidad = null) {
     const sistema = gratisDe(deps);
     const iniciar = sistema.iniciarConversacion || sistema.iniciarEscucha;
-    const r = await iniciar.call(sistema, interaction, { usuario, onTerminada: () => refrescar(interaction) }, deps.escuchaDeps || {});
+    const r = await iniciar.call(
+        sistema,
+        interaction,
+        { usuario, personalidadId: personalidad?.id || null, onTerminada: () => refrescar(interaction) },
+        deps.escuchaDeps || {},
+    );
     if (!r.ok) return interaction.reply(efimero(r.aviso));
     refrescar(interaction);
     return interaction.reply(efimero(textoInicioGratis(r)));
@@ -176,22 +231,24 @@ async function empezarGratis(interaction, deps = {}, usuario = null) {
 
 async function iniciarDirecto(interaction, deps = {}) {
     if (estadoActivo(interaction.guildId, deps)) return interaction.reply(efimero(YA_ACTIVA));
-    const elegidas = opcionesElegidas(interaction);
+    const elegidas = opcionesElegidas(interaction, deps);
     if (elegidas.tertulia && elegidas.soloEscuchaA) return interaction.reply(efimero(TERTULIA_CON));
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const r = await liveDe(deps).empezarConversacion(interaction, {
         soloSiLeLlaman: elegidas.soloSiLeLlaman,
         soloEscuchaA: elegidas.soloEscuchaA,
         tertulia: elegidas.tertulia,
+        personalidadId: elegidas.personalidad?.id || null,
         onTerminada: (motivo) => avisarFin(interaction, motivo),
     });
     if (!r.ok) return interaction.editReply(r.error);
-    conversacionVoz.avisarEnCanal(interaction.channel, textoInicio(r, elegidas));
+    const aviso = { ...elegidas, personalidad: r.personalidad === undefined ? elegidas.personalidad : r.personalidad };
+    conversacionVoz.avisarEnCanal(interaction.channel, textoInicio(r, aviso));
     log.info(
         `Conversación en directo empezada en ${r.voiceChannel.name} (pedida por ${interaction.user?.tag || interaction.user?.id} desde /voz)`,
     );
     refrescar(interaction);
-    return interaction.editReply(textoInicio(r, elegidas));
+    return interaction.editReply(textoInicio(r, aviso));
 }
 
 /** Envío del formulario: usa el modo gratis o el directo según DUENDE_LIVE_MODEL. */
@@ -199,7 +256,8 @@ async function enviarModal(interaction, deps = {}) {
     const bloqueo = bloqueoDe(interaction, deps);
     if (bloqueo) return interaction.reply(efimero(bloqueo));
     if (!interaction.guildId) return interaction.reply(efimero(NO_SERVIDOR));
-    if (desactivadaDe(deps)) return empezarGratis(interaction, deps, personaElegida(interaction, CAMPO_USUARIO));
+    if (desactivadaDe(deps))
+        return empezarGratis(interaction, deps, personaElegida(interaction, CAMPO_USUARIO), personalidadElegida(interaction, deps));
     return iniciarDirecto(interaction, deps);
 }
 
@@ -208,6 +266,8 @@ module.exports = {
     CAMPO_CON,
     CAMPO_TERTULIA,
     CAMPO_USUARIO,
+    CAMPO_PERSONALIDAD,
+    MAX_PERSONALIDADES,
     NO_SERVIDOR,
     COLGADA,
     YA_ACTIVA,
@@ -215,6 +275,8 @@ module.exports = {
     AVISO_SOLO_OPENER: conversacionVoz.AVISO_SOLO_OPENER,
     modalConversacion,
     modalConversacionGratis,
+    opcionesPersonalidad,
+    personalidadElegida,
     opcionesElegidas,
     estadoActivo,
     empezarGratis,

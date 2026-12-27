@@ -21,8 +21,12 @@ const { escucharHablantes, programarLimites } = require("./liveVoz/captura");
 const { LIVE_MODEL, LIVE_VOICE } = require("./liveVoz/constantes");
 const { publicar: publicarResumen } = require("./liveVoz/resumen");
 const conversacionVoz = require("../../systems/conversacionVoz");
+const perfiles = require("../../systems/duende/perfiles");
 
-async function empezarConversacion(interaction, { onTerminada, soloSiLeLlaman = true, soloEscuchaA = null, tertulia = false } = {}) {
+async function empezarConversacion(
+    interaction,
+    { onTerminada, soloSiLeLlaman = true, soloEscuchaA = null, tertulia = false, personalidadId = null } = {},
+) {
     const comprobacion = comprobarInicio(interaction, { tertulia, soloEscuchaA });
     if (comprobacion.error) return { ok: false, error: comprobacion.error };
     const { voiceChannel } = comprobacion;
@@ -40,7 +44,8 @@ async function empezarConversacion(interaction, { onTerminada, soloSiLeLlaman = 
         ...(tertulia && { tertulia: true }),
     };
     const declaraciones = construirDeclaracionesHerramientas(guildId, channelId);
-    const systemInstruction = construirInstruccionesSistema(channelId, { tertulia });
+    const personalidad = personalidadId ? perfiles.obtenerPersonalidad(personalidadId) : null;
+    const systemInstruction = construirInstruccionesSistema(channelId, { tertulia, personalidadId: personalidad?.id || null });
 
     const sesion = crearSesion({ onTerminada, soloSiLeLlaman, soloEscuchaA, tertulia });
     sesion.toolContext = toolContext;
@@ -63,7 +68,7 @@ async function empezarConversacion(interaction, { onTerminada, soloSiLeLlaman = 
         saludar(sesion.liveSession);
         escucharHablantes(interaction, sesion);
         programarLimites(sesion, guildId);
-        return { ok: true, voiceChannel };
+        return { ok: true, voiceChannel, personalidad };
     } catch (err) {
         sesiones.delete(guildId);
         conversacionVoz.cerrar(guildId);
