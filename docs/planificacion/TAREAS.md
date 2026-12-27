@@ -109,6 +109,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-112](#t-112-probar-en-discord-el-aviso-antes-del-tope-de-duración-de-la-conversación-de-voz-717) | Probar en Discord el aviso antes del tope de duración de la conversación de `/voz` (#717) | 🟡 Media |
 | [T-113](#t-113-probar-en-discord-el-perfil-privado-992) | Probar en Discord el perfil privado (#992) | 🟡 Media |
 | [T-114](#t-114-probar-en-discord-el-menú-contextual-ver-perfil-990) | Probar en Discord el menú contextual «Ver perfil» (#990) | 🟡 Media |
+| [T-115](#t-115-probar-en-discord--últimos-conseguidos-en--logros-993) | Probar en Discord 🕒 Últimos conseguidos en 🏅 Logros (#993) | 🟡 Media |
 
 ---
 
@@ -1736,3 +1737,10 @@ actualizar el `.env` de Portainer.
 - [ ] Sobre un bot: responde en privado que los bots no tienen perfil. Sobre ti: abre tu propio perfil con tus botones (presentación, avisos). Sobre alguien sin datos o que ya no está en el servidor: abre su perfil sin errores.
 - [ ] Si esa persona oculta su economía o sus logros de Plex, no se ven al abrir su perfil desde el menú (ni al entrar en 🏅 Logros).
 - [ ] Con `/perfil` desactivado o restringido por canal o rol en `/paneladmin`, o con el modo mantenimiento activo sin ser admin, el menú avisa en privado de que no se puede; un admin en mantenimiento sí puede abrirlo.
+
+## T-115 Probar en Discord 🕒 Últimos conseguidos en 🏅 Logros (#993)
+
+- [ ] `/perfil` → 🏅 Logros → menú de filtros → **🕒 Últimos conseguidos**: salen solo los logros conseguidos, del más reciente al más antiguo, cada uno con su fecha (DD/MM/AAAA). Con más de 6, ◀ ▶ y 🔢 Ir a página pasan de página conservando el filtro; pulsar la opción o pasar de página dos veces seguidas deja la misma vista.
+- [ ] Un logro de la importación de Plex sale con **📼** y la fecha de la importación; los trofeos de Plex creados también salen si cuentan en 🏅 Logros.
+- [ ] Viendo el perfil de otra persona que oculta sus logros de Plex no aparece ninguno de Plex; en el tuyo sí. Sin ningún logro conseguido dice que no hay logros con este filtro; con una categoría desactivada en Config Global → Logros, sus logros no salen.
+- [ ] Desde `/perfil privado:sí` (o «Ver perfil» del menú contextual) la vista sigue en privado y no se publica en el canal.

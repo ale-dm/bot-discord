@@ -63,8 +63,9 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
 - `/perfil` ha recibido un bloque de mejoras desde la v2.0.0: tu puesto al final de los rankings (#693), horas en voz
   del mes y su ranking (#686, #695), resumen mensual de actividad por DM (#697, con los arreglos #907 y #909), navegar
   y buscar logros (#665, #688), rareza de cada logro (#689), estimación de días para subir de nivel (#687), comparar dos
-  perfiles (#683), gráfica de XP de 30 días (#685), vitrina de 3 logros (#690), `/perfil privado:sí` (#992) y el menú
-  contextual «Ver perfil» (#990). Salió en la v2.1.0 (las dos últimas, en `developer`, pendientes de la próxima release).
+  perfiles (#683), gráfica de XP de 30 días (#685), vitrina de 3 logros (#690), `/perfil privado:sí` (#992), el menú
+  contextual «Ver perfil» (#990) y la vista 🕒 Últimos conseguidos en 🏅 Logros (#993). Salió en la v2.1.0 (las dos
+  penúltimas, en `developer`, pendientes de la próxima release).
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
   bot por nivel (`src/systems/ventajas.js`). Los roles de administración ya solo dan acceso a canales.
 - **Releases por versión**: desde #835 cada PR `developer → main` es una release con versión `vX.Y.Z` en `package.json`,
