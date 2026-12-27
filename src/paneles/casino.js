@@ -10,7 +10,7 @@ const ruleta = require("./casinoRuleta");
 const autoexclusion = require("./casinoAutoexclusion");
 const dobleONada = require("../systems/casino/dobleONada");
 const { mensajeBloqueo } = require("../systems/casinoAutoexclusion");
-const { ultimosJackpots } = require("../systems/casino/tragaperras");
+const { ultimosJackpots, obtenerJackpot } = require("../systems/casino/tragaperras");
 const { aV2 } = require("./v2");
 
 // ─── Datos ───────────────────────────────────────────────────────────────────
@@ -232,7 +232,7 @@ function buildPickApuesta(userId, juego, lineaExtra = "") {
     const embed = new EmbedBuilder()
         .setTitle(`${emoji} ${NOMBRE[juego] || juego} — Elige tu apuesta`)
         .setDescription(`${lineaDinero(userId)}\n\nPulsa la cantidad que quieres apostar:${lineaExtra}`)
-        .setColor(0xf39c12);
+        .setColor(juego === "tragaperras" ? 0x6a2390 : 0xf39c12);
     const botones = [backBtn()];
     if (juego === "tragaperras")
         botones.unshift(new ButtonBuilder().setCustomId("casino_jackpots").setLabel("🏆 Jackpots").setStyle(ButtonStyle.Secondary));
@@ -245,18 +245,20 @@ function buildPickApuesta(userId, juego, lineaExtra = "") {
 /** Los últimos 10 jackpots de la tragaperras: quién, cuándo y cuánto (#456). */
 function buildJackpots() {
     const lista = ultimosJackpots(10);
+    const bote = obtenerJackpot();
     const embed = new EmbedBuilder()
         .setTitle("🏆 Jackpots de la tragaperras")
         .setColor(0xf1c40f)
         .setDescription(
-            lista.length
-                ? lista
-                      .map(
-                          (j) =>
-                              `<t:${Math.floor(Date.parse(j.fecha) / 1000)}:d> · <@${j.userId}> · **${j.cantidad.toLocaleString("es")}** 🪙`,
-                      )
-                      .join("\n")
-                : "Todavía nadie ha ganado el jackpot.",
+            `🎰 **Bote actual:** ${bote.toLocaleString("es")} monedas\n\n` +
+                (lista.length
+                    ? lista
+                          .map(
+                              (j) =>
+                                  `<t:${Math.floor(Date.parse(j.fecha) / 1000)}:d> · <@${j.userId}> · **${j.cantidad.toLocaleString("es")}** 🪙`,
+                          )
+                          .join("\n")
+                    : "Todavía nadie ha ganado el jackpot."),
         )
         .setFooter({ text: "Los últimos 10. Tras cada premio el bote vuelve a 10.000." });
     return aV2({

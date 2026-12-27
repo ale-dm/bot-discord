@@ -109,8 +109,9 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
    tareas #1005-#1013, #1018 y #1019): sustituye a `/juegos`, `/bingo`, `/poker`, `/carreras` y `/torneo`. Entra en la
    próxima release, que **no se publica hasta cerrar la épica**. El paquete 1 (`/juegos` pasa a `/casino`, #1015; todo
    `/casino` en Components V2, #1005; y las salas dentro de `/casino`, #1016) ya está en `developer`; la mesa de
-   blackjack dibujada (#1006), con la base de dibujo reutilizable para las demás partidas, y la ruleta con la rueda
-   dibujada (#1007), también. El porqué, en [el diseño](planificacion/diseno/casino.md).
+   blackjack dibujada (#1006), con la base de dibujo reutilizable para las demás partidas, la ruleta con la rueda
+   dibujada (#1007) y la tragaperras con carretes dibujados (#1008), también. El porqué, en
+   [el diseño](planificacion/diseno/casino.md).
 
 ## 3. IA híbrida: Gemini + OpenCode de fondo
 
