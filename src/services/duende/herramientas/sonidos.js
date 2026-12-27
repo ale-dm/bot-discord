@@ -163,7 +163,9 @@ function reproducirSonido(d, ctx, member, sonido, canal) {
         };
         let pendiente;
         try {
-            pendiente = Promise.resolve(d.sonidos.reproducir(ctx.guildId, canal, sonido, { userId: ctx.userId, alEmpezar: anunciar }));
+            const opciones = { userId: ctx.userId, alEmpezar: anunciar };
+            if (ctx.conversacionGratis) opciones.conversacionPropia = true;
+            pendiente = Promise.resolve(d.sonidos.reproducir(ctx.guildId, canal, sonido, opciones));
         } catch (e) {
             responder({ error: `No pude reproducir el sonido: ${e.message}` });
             return;

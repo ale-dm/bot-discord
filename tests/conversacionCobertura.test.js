@@ -1,24 +1,42 @@
-// 💬 Conversación en directo desde el panel /voz (#971): empezar o colgar, las opciones que tenía el comando
-// (modo, «solo con» y tertulia), el aviso de fin y que con DUENDE_LIVE_MODEL=desactivado no sale del panel.
-// Se espían hayConversacionActiva/pararConversacion/empezarConversacion, así que aquí no se conecta nada.
+// 💬 Conversación del panel /voz (#971, #713): un solo botón 💬 Conversación / 📞 Colgar que usa el modo gratis por
+// turnos (con DUENDE_LIVE_MODEL=desactivado) o el directo con Gemini Live (si está activado); opciones del directo,
+// formulario gratis con persona opcional, avisos y botones de paneles antiguos. Sin Discord ni voz reales.
 const liveVoz = require("../src/services/duende/liveVoz");
 const conversacion = require("../src/paneles/voz/conversacion");
+const conversacionVoz = require("../src/systems/conversacionVoz");
+const escucharVoz = require("../src/systems/escucharVoz");
 const voz = require("../src/commands/voz/voz");
 
 const EFIMERO = 64;
 
+let envModelo;
 let hayActiva;
 let parar;
 let empezar;
+let iniciarGratis;
+let detenerGratis;
+let estaGratis;
 
 beforeEach(() => {
+    envModelo = process.env.DUENDE_LIVE_MODEL;
+    delete process.env.DUENDE_LIVE_MODEL;
+    conversacionVoz._reiniciar();
     hayActiva = jest.spyOn(liveVoz, "hayConversacionActiva").mockReturnValue(false);
     parar = jest.spyOn(liveVoz, "pararConversacion").mockReturnValue(true);
     empezar = jest.spyOn(liveVoz, "empezarConversacion").mockResolvedValue({ ok: true, voiceChannel: { name: "General" } });
+    iniciarGratis = jest.spyOn(escucharVoz, "iniciarConversacion").mockResolvedValue({
+        ok: true,
+        usuario: { username: "ana" },
+    });
+    detenerGratis = jest.spyOn(escucharVoz, "detener").mockReturnValue(true);
+    estaGratis = jest.spyOn(escucharVoz, "estaEscuchando").mockReturnValue(false);
 });
 
 afterEach(() => {
+    conversacionVoz._reiniciar();
     jest.restoreAllMocks();
+    if (envModelo === undefined) delete process.env.DUENDE_LIVE_MODEL;
+    else process.env.DUENDE_LIVE_MODEL = envModelo;
 });
 
 function interaccion({
@@ -26,6 +44,7 @@ function interaccion({
     modo = null,
     con = null,
     tertulia = null,
+    usuario = null,
     canal = { id: "t1", send: jest.fn(async () => {}) },
     customId = "",
 } = {}) {
@@ -44,7 +63,10 @@ function interaccion({
                 if (campo === "tertulia") return [tertulia ?? "no"];
                 return [];
             }),
-            getSelectedUsers: jest.fn(() => (con ? new Map([[con.id, con]]) : new Map())),
+            getSelectedUsers: jest.fn((campo) => {
+                const elegido = campo === "con" ? con : campo === "usuario" ? usuario : null;
+                return elegido ? new Map([[elegido.id, elegido]]) : new Map();
+            }),
         },
         reply: jest.fn(async () => {}),
         deferReply: jest.fn(async () => {}),
@@ -55,7 +77,7 @@ function interaccion({
 }
 
 describe("formulario", () => {
-    test("el comando /conversación ya no existe y el formulario tiene modo, «solo con» y tertulia", () => {
+    test("el comando /conversación ya no existe y el formulario en directo tiene modo, «solo con» y tertulia", () => {
         expect(() => require("../src/commands/voz/conversacion")).toThrow();
         const modal = conversacion.modalConversacion().toJSON();
         expect(modal.custom_id).toBe("voz_modal_conversacion");
@@ -70,16 +92,37 @@ describe("formulario", () => {
         });
         expect(campos.find((c) => c.custom_id === "tertulia").options.map((o) => o.value)).toEqual(["no", "si"]);
     });
+
+    test("el formulario gratis deja elegir a quién escucha, opcional (vacío = a quien pulsa)", () => {
+        const modal = conversacion.modalConversacionGratis().toJSON();
+        expect(modal.custom_id).toBe("voz_modal_conversacion");
+        expect(modal.title).toBe("💬 Conversación por turnos");
+        const selector = modal.components[0].component;
+        expect(selector).toMatchObject({ custom_id: "usuario", type: 5, min_values: 0, max_values: 1, required: false });
+    });
 });
 
 describe("abrir y colgar", () => {
-    test("sin conversación activa abre el formulario", async () => {
+    test("sin conversación activa abre el formulario en directo si Live está activado", async () => {
+        process.env.DUENDE_LIVE_MODEL = "gemini-3.8-live";
         const i = interaccion();
         await conversacion.abrir(i);
         expect(i.showModal).toHaveBeenCalledTimes(1);
-        expect(i.showModal.mock.calls[0][0].toJSON().custom_id).toBe("voz_modal_conversacion");
+        expect(i.showModal.mock.calls[0][0].toJSON().title).toBe("💬 Conversación en directo");
         expect(i.reply).not.toHaveBeenCalled();
         expect(empezar).not.toHaveBeenCalled();
+        expect(iniciarGratis).not.toHaveBeenCalled();
+    });
+
+    test("con Live desactivado abre el formulario gratis por turnos y no llama a Gemini Live", async () => {
+        process.env.DUENDE_LIVE_MODEL = "desactivado";
+        const i = interaccion();
+        await conversacion.abrir(i);
+        expect(i.showModal).toHaveBeenCalledTimes(1);
+        expect(i.showModal.mock.calls[0][0].toJSON().title).toBe("💬 Conversación por turnos");
+        expect(i.reply).not.toHaveBeenCalled();
+        expect(empezar).not.toHaveBeenCalled();
+        expect(iniciarGratis).not.toHaveBeenCalled();
     });
 
     test("fuera de un servidor no se puede y lo dice en privado", async () => {
@@ -89,61 +132,89 @@ describe("abrir y colgar", () => {
         expect(i.showModal).not.toHaveBeenCalled();
     });
 
-    test("con la conversación desactivada no abre el formulario ni gasta saldo", async () => {
-        const antes = process.env.DUENDE_LIVE_MODEL;
-        process.env.DUENDE_LIVE_MODEL = "desactivado";
-        try {
-            const i = interaccion();
-            await conversacion.abrir(i);
-            expect(i.reply).toHaveBeenCalledWith(
-                expect.objectContaining({ content: expect.stringMatching(/desactivada/), flags: EFIMERO }),
-            );
-            expect(i.showModal).not.toHaveBeenCalled();
-            expect(empezar).not.toHaveBeenCalled();
-
-            const envio = interaccion();
-            await conversacion.enviarModal(envio);
-            expect(envio.reply).toHaveBeenCalledWith(
-                expect.objectContaining({ content: expect.stringMatching(/desactivada/), flags: EFIMERO }),
-            );
-            expect(envio.deferReply).not.toHaveBeenCalled();
-            expect(empezar).not.toHaveBeenCalled();
-        } finally {
-            if (antes === undefined) delete process.env.DUENDE_LIVE_MODEL;
-            else process.env.DUENDE_LIVE_MODEL = antes;
-        }
-    });
-
-    test("un botón de conversación de un panel viejo tampoco la arranca con Live desactivado", async () => {
-        const antes = process.env.DUENDE_LIVE_MODEL;
-        process.env.DUENDE_LIVE_MODEL = "desactivado";
-        try {
-            const i = interaccion({ customId: "voz_conversacion" });
-            await voz.handleButton({}, i);
-            expect(i.reply.mock.calls[0][0]).toMatchObject({
-                flags: EFIMERO,
-                content: expect.stringMatching(/desactivada/),
-            });
-            expect(i.showModal).not.toHaveBeenCalled();
-            expect(empezar).not.toHaveBeenCalled();
-        } finally {
-            if (antes === undefined) delete process.env.DUENDE_LIVE_MODEL;
-            else process.env.DUENDE_LIVE_MODEL = antes;
-        }
-    });
-
-    test("si ya hay una conversación delante, el botón la cuelga y lo confirma en privado", async () => {
+    test("si hay una conversación en directo, el botón la cuelga y lo confirma en privado", async () => {
         hayActiva.mockReturnValue(true);
         const i = interaccion({ guildId: "g-activa" });
         await conversacion.abrir(i);
         expect(parar).toHaveBeenCalledWith("g-activa", "pedido desde /voz");
         expect(empezar).not.toHaveBeenCalled();
-        expect(i.reply).toHaveBeenCalledWith({ content: "🔴 Conversación en directo terminada.", flags: EFIMERO });
+        expect(i.reply).toHaveBeenCalledWith({ content: "🔴 Conversación terminada.", flags: EFIMERO });
         expect(i.showModal).not.toHaveBeenCalled();
+    });
+
+    test("si hay una conversación gratis, el botón la cuelga con el sistema de turnos", async () => {
+        detenerGratis.mockImplementation((guildId) => {
+            conversacionVoz.cerrar(guildId);
+            return true;
+        });
+        conversacionVoz.registrar("g-gratis", { modo: "gratis", abiertaPor: "ana" });
+        const i = interaccion({ guildId: "g-gratis" });
+        await conversacion.abrir(i);
+        expect(detenerGratis).toHaveBeenCalledWith("g-gratis", "pedido desde /voz");
+        expect(parar).not.toHaveBeenCalled();
+        expect(conversacionVoz.obtener("g-gratis")).toBeNull();
+        expect(i.reply).toHaveBeenCalledWith({ content: "🔴 Conversación terminada.", flags: EFIMERO });
+        expect(i.showModal).not.toHaveBeenCalled();
+    });
+
+    test("también cuelga la gratis si el estado solo lo sabe el sistema de turnos", async () => {
+        estaGratis.mockReturnValue(true);
+        const i = interaccion();
+        await conversacion.abrir(i);
+        expect(detenerGratis).toHaveBeenCalledWith("g-conv", "pedido desde /voz");
+        expect(i.reply).toHaveBeenCalledWith({ content: "🔴 Conversación terminada.", flags: EFIMERO });
     });
 });
 
-describe("empezar desde el formulario", () => {
+describe("empezar la conversación gratis desde el formulario", () => {
+    test("con Live desactivado empieza la gratis por turnos escuchando a quien pulsa, sin llamar a Live", async () => {
+        process.env.DUENDE_LIVE_MODEL = "desactivado";
+        const i = interaccion();
+        await conversacion.enviarModal(i);
+        expect(i.deferReply).not.toHaveBeenCalled();
+        expect(empezar).not.toHaveBeenCalled();
+        expect(iniciarGratis).toHaveBeenCalledWith(i, { usuario: null, onTerminada: expect.any(Function) }, expect.any(Object));
+        expect(i.reply.mock.calls[0][0]).toEqual({
+            content:
+                "💬 Conversación por turnos empezada: escucho a **ana** en su próxima intervención de voz. Púlsame 📞 Colgar en /voz para terminarla (corta tras 5 min sin hablar y a los 30 min como máximo).",
+            flags: EFIMERO,
+        });
+    });
+
+    test("con una persona elegida en el formulario se le pasa al sistema de turnos", async () => {
+        process.env.DUENDE_LIVE_MODEL = "0";
+        iniciarGratis.mockResolvedValue({ ok: true, usuario: { username: "Bea" } });
+        const bea = { id: "u-2", username: "Bea" };
+        const i = interaccion({ usuario: bea });
+        await conversacion.enviarModal(i);
+        expect(iniciarGratis.mock.calls[0][1].usuario).toBe(bea);
+        expect(i.reply.mock.calls[0][0].content).toContain("escucho a **Bea**");
+    });
+
+    test("si no se puede empezar, muestra el motivo en privado sin tocar Live", async () => {
+        process.env.DUENDE_LIVE_MODEL = "desactivado";
+        iniciarGratis.mockResolvedValue({ ok: false, aviso: "¡Debes estar en un canal de voz!" });
+        const i = interaccion();
+        await conversacion.enviarModal(i);
+        expect(i.reply).toHaveBeenCalledWith({ content: "¡Debes estar en un canal de voz!", flags: EFIMERO });
+        expect(empezar).not.toHaveBeenCalled();
+    });
+
+    test("un botón o un modal de un panel viejo siguen funcionando: con Live apagado usan la conversación gratis", async () => {
+        process.env.DUENDE_LIVE_MODEL = "desactivado";
+        const abre = interaccion({ customId: "voz_conversacion" });
+        await voz.handleButton({}, abre);
+        expect(abre.showModal.mock.calls[0][0].toJSON().title).toBe("💬 Conversación por turnos");
+
+        const envia = interaccion({ customId: "voz_modal_conversacion" });
+        await voz.handleModal({}, envia);
+        expect(iniciarGratis).toHaveBeenCalledTimes(1);
+        expect(empezar).not.toHaveBeenCalled();
+        expect(envia.reply.mock.calls[0][0].content).toContain("💬 Conversación por turnos empezada");
+    });
+});
+
+describe("empezar desde el formulario en directo", () => {
     test("por defecto solo contesta si le llaman por su nombre, en privado y sin mandar al antiguo comando", async () => {
         const i = interaccion();
         await conversacion.enviarModal(i);
@@ -154,6 +225,7 @@ describe("empezar desde el formulario", () => {
             "🟢 Conversación en directo empezada en **General**. Solo te contestará si dices «Duende» al hablar. Dile que cuelgue o púlsame 📞 Colgar en /voz para terminarla.",
         );
         expect(i.editReply.mock.calls[0][0]).not.toMatch(/\/conversación/);
+        expect(iniciarGratis).not.toHaveBeenCalled();
     });
 
     test("con modo «siempre» contesta a todo", async () => {
@@ -235,7 +307,7 @@ describe("empezar desde el formulario", () => {
 });
 
 describe("rutas del panel /voz", () => {
-    test("voz_conversacion abre el formulario o cuelga, y el envío del modal empieza con sus opciones", async () => {
+    test("voz_conversacion abre el formulario en directo o cuelga, y el envío empieza con sus opciones", async () => {
         const abre = interaccion({ customId: "voz_conversacion" });
         await voz.handleButton({}, abre);
         expect(abre.showModal).toHaveBeenCalledTimes(1);
@@ -244,6 +316,34 @@ describe("rutas del panel /voz", () => {
         await voz.handleModal({}, envia);
         expect(empezar).toHaveBeenCalledWith(envia, expect.objectContaining({ soloSiLeLlaman: false, soloEscuchaA: null, tertulia: true }));
         expect(envia.editReply.mock.calls[0][0]).toContain("🟢 Conversación en directo empezada en **General**.");
+    });
+});
+
+describe("permisos del panel", () => {
+    test("otra persona sin el permiso voz no abre el formulario ni cuelga la conversación activa", async () => {
+        const guildSettings = require("../src/systems/guildSettings");
+        const db = require("../src/core/db");
+        const G = "g-conv";
+        db.prepare("DELETE FROM command_acl WHERE guildId = ?").run(G);
+        db.prepare("DELETE FROM guild_settings WHERE guildId = ?").run(G);
+        guildSettings.invalidarAjustes(G);
+        guildSettings.setCommandAcl(G, "voz", { enabled: false });
+        try {
+            conversacionVoz.registrar(G, { modo: "gratis", abiertaPor: "ana" });
+            const i = interaccion({ customId: "voz_conversacion" });
+            await voz.handleButton({}, i);
+            expect(i.reply.mock.calls[0][0]).toMatchObject({
+                flags: EFIMERO,
+                content: expect.stringMatching(/\/voz está deshabilitado/),
+            });
+            expect(detenerGratis).not.toHaveBeenCalled();
+            expect(conversacionVoz.obtener(G)).not.toBeNull();
+            expect(i.showModal).not.toHaveBeenCalled();
+        } finally {
+            db.prepare("DELETE FROM command_acl WHERE guildId = ?").run(G);
+            db.prepare("DELETE FROM guild_settings WHERE guildId = ?").run(G);
+            guildSettings.invalidarAjustes(G);
+        }
     });
 });
 

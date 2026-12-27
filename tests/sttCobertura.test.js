@@ -229,7 +229,7 @@ describe("a quién se escucha", () => {
         conn.receiver._recordingUsers = { u1: true };
         conn.receiver.speaking.emit("start", "u1");
         expect(conn.receiver.subscribe).not.toHaveBeenCalled();
-        expect(alAbandonar).toHaveBeenCalledTimes(1);
+        expect(alAbandonar).toHaveBeenCalledWith("duplicada");
         expect(conn.receiver.speaking.listenerCount("start")).toBe(0);
     });
 
@@ -243,7 +243,7 @@ describe("a quién se escucha", () => {
         );
         await listenAndTranscribe({ guilds }, GUILD, CANAL, "u1", jest.fn(), { timeoutMs: 20, alAbandonar });
         await quitoEscucha;
-        expect(alAbandonar).toHaveBeenCalledTimes(1);
+        expect(alAbandonar).toHaveBeenCalledWith("tiempo");
         conn.receiver.speaking.emit("start", "u1");
         expect(conn.receiver.subscribe).not.toHaveBeenCalled();
     });
@@ -263,7 +263,7 @@ describe("a quién se escucha", () => {
         await listenAndTranscribe({ guilds }, GUILD, CANAL, "u1", jest.fn(), { timeoutMs: 60000, alAbandonar });
         conn.emit("destroyed");
         await quitoEscucha;
-        expect(alAbandonar).toHaveBeenCalledTimes(1);
+        expect(alAbandonar).toHaveBeenCalledWith("conexion");
         expect(conn.receiver.speaking.listenerCount("start")).toBe(0);
         conn.receiver.speaking.emit("start", "u1");
         expect(conn.receiver.subscribe).not.toHaveBeenCalled();
@@ -286,7 +286,7 @@ describe("a quién se escucha", () => {
         const cb = jest.fn();
         const alAbandonar = jest.fn();
         await listenAndTranscribe({ guilds }, GUILD, CANAL, "u1", cb, { alAbandonar });
-        expect(alAbandonar).toHaveBeenCalledTimes(1);
+        expect(alAbandonar).toHaveBeenCalledWith("otro-canal");
         expect(cb).not.toHaveBeenCalled();
         expect(mockVoice.joinVoiceChannel).not.toHaveBeenCalled();
         expect(conn.receiver.speaking.listenerCount("start")).toBe(0);
@@ -305,7 +305,7 @@ describe("a quién se escucha", () => {
         hablar(conn, "u1");
         await new Promise((resolve) => setTimeout(resolve, 100));
         expect(cb).not.toHaveBeenCalled();
-        expect(alAbandonar).toHaveBeenCalledTimes(1);
+        expect(alAbandonar).toHaveBeenCalledWith("error");
     });
 
     test("una escucha anterior abandonada no deja listeners duplicados al volver a escuchar", async () => {

@@ -4,6 +4,7 @@ const { Mezclador } = require("../mezclador");
 const { createLogger } = require("../../../core/logger");
 const presencia = require("../../../systems/presencia");
 const ocupacion = require("../../../systems/ocupacion");
+const conversacionVoz = require("../../../systems/conversacionVoz");
 
 const log = createLogger("Duende").child("VozEnVivo");
 
@@ -13,7 +14,6 @@ const sesiones = new Map();
 function hayConversacionActiva(guildId) {
     return sesiones.has(guildId);
 }
-ocupacion.registrar("conversacion", hayConversacionActiva, ocupacion.REINTENTO_LARGO_MS);
 
 function limpiarSesion(sesion) {
     clearInterval(sesion.idleCheckInterval);
@@ -58,6 +58,7 @@ function pararConversacion(guildId, motivo) {
     const sesion = sesiones.get(guildId);
     if (!sesion) return false;
     sesiones.delete(guildId);
+    if (conversacionVoz.obtener(guildId)?.modo === "directo") conversacionVoz.cerrar(guildId);
     // Las transcripciones solo viven aquí: se sueltan de la sesión antes de limpiarla y solo sirven para el resumen (#395).
     const transcripcion = sesion.transcripcion;
     sesion.transcripcion = null;
@@ -78,6 +79,9 @@ function comprobarInicio(interaction, { tertulia, soloEscuchaA }) {
     }
     if (sesiones.has(interaction.guildId)) {
         return { error: "Ya hay una conversación en directo en este servidor. Pulsa 📞 Colgar en /voz para terminarla." };
+    }
+    if (conversacionVoz.hayConversacionActiva(interaction.guildId)) {
+        return { error: "Ya hay una conversación en este servidor. Pulsa 📞 Colgar en /voz para terminarla." };
     }
     // 🛡️ De guardia (#553): la conversación no empieza y la guardia sigue como estaba.
     const presente = presencia.actual(interaction.guildId);

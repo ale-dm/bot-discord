@@ -217,10 +217,11 @@ async function enviarAlCanal(interaction, payload, recolector = null) {
 // conexión al canal...) se manda por texto para que el Duende no se quede mudo.
 async function responderPorVoz(client, interaction, textoVoz, sendText, recolector = null) {
     try {
-        const hablado = tryVoiceReply(client, interaction, textoVoz);
+        const cancelado = () => Boolean(interaction?.cancelado?.());
+        const hablado = cancelado() ? false : tryVoiceReply(client, interaction, textoVoz);
         if (interaction?.silentTextReply) {
             const puedeEnviar = interaction.channel?.send || typeof interaction?.responderEnCanal === "function";
-            if (!(await hablado) && puedeEnviar) {
+            if (!(await hablado) && !cancelado() && puedeEnviar) {
                 log.warn("No se pudo responder por voz: la respuesta va por texto");
                 await enviarAlCanal(interaction, { content: `🗣️ ${sendText}`, allowedMentions: { parse: ["users"] } }, recolector);
             }
