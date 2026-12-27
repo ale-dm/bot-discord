@@ -95,6 +95,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-97](#t-97-probar-en-discord-la-guardia-desde-el-panel-voz-970) | Probar en Discord la guardia desde el panel `/voz` (#970) | 🟡 Media |
 | [T-98](#t-98-probar-en-discord-escuchar-y-conversación-desde-el-panel-voz-971) | Probar en Discord escuchar y conversación desde el panel `/voz` (#971) | 🟡 Media |
 | [T-99](#t-99-probar-en-discord-la-velocidad-en-cada-lectura-de-voz-699) | Probar en Discord la velocidad en cada lectura de `/voz` (#699) | 🟡 Media |
+| [T-100](#t-100-probar-en-discord-mi-voz-favorita-698) | Probar en Discord ⚙️ Mi voz y la voz favorita (#698) | 🟡 Media |
 
 ---
 
@@ -1610,3 +1611,10 @@ actualizar el `.env` de Portainer.
 - [ ] Elegir -30 %, -10 %, normal, +10 %, +30 % o +50 % y enviar: el aviso en privado enseña la velocidad elegida (p. ej. «Álvaro · velocidad +30%»), suena con ella y en `/paneladmin` → Config Global → 🤖 Duende → 🔊 Voz la velocidad global no cambia.
 - [ ] Dos lecturas seguidas con velocidades distintas (una lenta y otra rápida): cada una suena a la suya; el 🗣️ Decir de `/sonidos` sigue con la velocidad global.
 - [ ] Con Edge TTS fallando (o `TTS_PROVIDER=gemini`), la lectura sale con Gemini con su voz equivalente y sin aplicar la velocidad, tono ni volumen.
+
+## T-100 Probar en Discord ⚙️ Mi voz y la voz favorita (#698)
+
+- [ ] `/voz` → **⚙️ Mi voz** abre en privado un formulario con «La del servidor (quitar mi voz)» marcada si no tenías voz guardada. Elegir Elvira y enviar dice en privado que tu voz guardada es Elvira; repetir eligiendo Jorge deja Jorge guardado (no da error ni duplica). Volver a abrir ⚙️ Mi voz marca Jorge.
+- [ ] Con Jorge guardado, **✍️ Decir** abre el formulario con Jorge marcado y dice que «La de siempre» es tu voz guardada; sin tocar la voz suena con Jorge. Elegir Elvira en ese formulario suena con Elvira y no cambia la guardada.
+- [ ] **⚙️ Mi voz** → «La del servidor (quitar mi voz)» quita la guardada y la siguiente lectura de ✍️ Decir suena con la voz global del servidor; volver a quitar sin tener ninguna avisa de que no tenías voz guardada. Otra persona abre ⚙️ Mi voz y ve la suya, no la tuya; guardar o quitar la suya no cambia la tuya.
+- [ ] Con `voz` deshabilitado o restringido en `/paneladmin`, ⚙️ Mi voz y su formulario lo respetan; cada acción suma en el uso de `/voz`. El 🗣️ Decir de `/sonidos` sigue con la voz global del servidor.

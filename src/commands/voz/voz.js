@@ -46,6 +46,7 @@ module.exports = {
         if (id === IDS.decir) return registrarUso(interaction, () => acciones.abrirDecir(interaction));
         if (id === IDS.cola) return registrarUso(interaction, () => acciones.abrirCola(interaction));
         if (id === IDS.sonidos) return registrarUso(interaction, () => acciones.abrirSonidos(interaction));
+        if (id === IDS.miVoz) return registrarUso(interaction, () => acciones.abrirMiVoz(interaction));
         if (id === IDS.guardia) return registrarUso(interaction, () => acciones.abrirGuardia(interaction));
         if (id === IDS.guardiaMover) return registrarUso(interaction, () => acciones.moverGuardia(interaction));
         if (id === IDS.guardiaElegir) return registrarUso(interaction, () => acciones.abrirElegirGuardia(interaction));
@@ -64,6 +65,7 @@ module.exports = {
         const id = String(interaction.customId ?? "");
         if (id === IDS.modalDecir) return registrarUso(interaction, () => acciones.enviarDecir(interaction));
         if (id === IDS.modalElegir) return registrarUso(interaction, () => acciones.enviarElegir(interaction));
+        if (id === IDS.modalMiVoz) return registrarUso(interaction, () => acciones.enviarMiVoz(interaction));
         if (id === IDS.modalGuardia) return registrarUso(interaction, () => acciones.enviarGuardia(interaction));
         if (id === IDS.modalEscuchar) return registrarUso(interaction, () => acciones.enviarEscuchar(interaction));
         if (id === IDS.modalConversacion) return registrarUso(interaction, () => acciones.enviarConversacion(interaction));

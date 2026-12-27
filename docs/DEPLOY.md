@@ -489,6 +489,11 @@ antes. No hay variables nuevas.
 La tabla `panel_voz` y su índice se crean solos; guarda un panel por canal y sustituye al anterior al publicar otro. Se
 quita `/tts` y se registra `/voz` en Discord (como siempre al cambiar comandos). No hay variables nuevas.
 
+### Voz favorita por persona (migración 116, 2026-12-27)
+
+La tabla `voz_favorita` se crea sola; guarda una voz de Edge por persona y servidor, elegida en `/voz` → ⚙️ Mi voz. No
+hay comandos ni variables nuevas.
+
 ### Límite de memoria de 1 GB sin swap (2026-12-24)
 
 El servicio del bot en `deploy/portainer-stack.yml` lleva `mem_limit: 1g` y `memswap_limit: 1g` (lo mismo en

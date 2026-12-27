@@ -9,8 +9,9 @@ const conexion = require("./conexion");
 const guardiaVoz = require("./guardia");
 const escucharVoz = require("./escuchar");
 const conversacionVoz = require("./conversacion");
+const miVoz = require("./miVoz");
 
-const abrirDecir = (interaction, deps = {}) => interaction.showModal(modalDecir(interaction.guildId, deps));
+const abrirDecir = (interaction, deps = {}) => interaction.showModal(modalDecir(interaction.guildId, interaction.user?.id, deps));
 const abrirCola = (interaction, deps = {}) => interaction.reply(pantallaCola(interaction.guildId, deps));
 
 function abrirSonidos(interaction, deps = {}) {
@@ -40,6 +41,8 @@ module.exports = {
     alargar: conexion.alargar,
     salir: conexion.salir,
     cambiarAntiguo: conexion.cambiarAntiguo,
+    abrirMiVoz: miVoz.abrir,
+    enviarMiVoz: miVoz.enviarModal,
     abrirGuardia: guardiaVoz.abrir,
     moverGuardia: guardiaVoz.mover,
     abrirElegirGuardia: guardiaVoz.abrirElegir,

@@ -48,7 +48,7 @@ function pantallaPanel(guildId, deps = {}) {
                     boton(IDS.escucharOtro, "👂 Escuchar a…"),
                     ...(conversacion ? [conversacion] : []),
                 ),
-                fila(boton(IDS.guardia, "🛡️ Guardia")),
+                fila(boton(IDS.guardia, "🛡️ Guardia"), boton(IDS.miVoz, "⚙️ Mi voz")),
             ),
         ],
         flags: FLAG_V2,
