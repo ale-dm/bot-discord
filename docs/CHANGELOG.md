@@ -24,6 +24,12 @@ Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanza
   de casino, apuestas, quiniela, retos, mis jugadas, perfil y ayudas. Sin migraciones.
   `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (4616 tests).
 
+## 2026-12-27 (🎨 muestras de `/casino` y salas dibujadas, #1004)
+
+- **Sin cambios en el bot**: muestras del aspecto nuevo en `docs/planificacion/diseno/casino/`, y las salas entran en la
+  épica (#1018 bingo y carreras, #1019 póker y torneo).
+- Sin migraciones. Solo documentación: `npm run check` no se ha pasado en local.
+
 ## 2026-12-27 (🎰 `/juegos` pasa a `/casino`, #1015)
 
 - **`/casino` sustituye a `/juegos`**: mismo contenido, misma opción `seccion` (🎰 Casino · ⚽ Apuestas · ⚔️ Retos · 📋 Mis
