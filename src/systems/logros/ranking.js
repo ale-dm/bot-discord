@@ -48,4 +48,18 @@ function getTopPosition(catalog, guildId, userId, presentes = null) {
     return { puesto: delante + 1, completed: mio.completed, claimed: mio.claimed };
 }
 
-module.exports = { getTopUsers, getTopPosition };
+/** Todos los que tienen algún logro completado, en el mismo orden que getTopUsers y sin tope de cantidad (#694). */
+function getTodos(catalog, guildId, presentes = null) {
+    if (!catalog.length) return [];
+    const ids = catalog.map((a) => a.id);
+    const placeholders = ids.map(() => "?").join(",");
+    const sql = `SELECT userId, COUNT(*) AS completed,
+                 COALESCE(SUM(CASE WHEN claimedAt IS NOT NULL THEN 1 ELSE 0 END), 0) AS claimed
+                 FROM achievements_progress
+                 WHERE guildId = ? AND completedAt IS NOT NULL AND achievementId IN (${placeholders})
+                 GROUP BY userId ORDER BY completed DESC, claimed DESC, userId ASC`;
+    if (!presentes) return db.prepare(sql).all(guildId, ...ids);
+    return filtrar(db.prepare(sql).all(guildId, ...ids), presentes);
+}
+
+module.exports = { getTopUsers, getTopPosition, getTodos };

@@ -11,6 +11,7 @@ const { momentoMadrid, lunesDe, sumarDias, fechaMadridAMs, aFecha } = require(".
 const { fmtNumero } = require("../../core/formato");
 const { textoCampos } = require("./pantallaV2");
 const { resultadoLista } = require("./rankingsPodio");
+const { cambioEn, conCambio } = require("./rankingsCambios");
 
 /** Cuándo se publica la próxima clasificación: el próximo lunes a la hora de publicación, en hora de Madrid (ms). */
 function proximaPublicacion(ahora = Date.now()) {
@@ -51,20 +52,29 @@ function datosEstaSemana(guildId, ahora = Date.now(), viewerId = null, presentes
 }
 
 /** 📆 XP del mes (#996): top 10 de la XP ganada en el mes en curso, con el puesto de quien mira. */
-function datosXpMes(guildId, ahora = Date.now(), viewerId = null, presentes = null) {
+function datosXpMes(guildId, ahora = Date.now(), viewerId = null, presentes = null, contexto = null) {
     const top = xp.getTopXpMes(guildId, 10, ahora, presentes);
     const { dia, desde } = xp.getXpMesActual(guildId, ahora);
     const parcial = Boolean(desde && desde.startsWith(dia.slice(0, 7)) && !desde.endsWith("-01"));
     const desdeTexto = parcial ? ` (desde el ${desde.slice(8, 10)}/${desde.slice(5, 7)})` : "";
-    const items = top.map((r) => ({
-        userId: r.userId,
-        valor: `+${fmtNumero(r.xp)} XP`,
-        texto: `<@${r.userId}> — **+${fmtNumero(r.xp)}** XP`,
-    }));
+    const items = top.map((r, i) => {
+        const cambio = cambioEn(contexto, "mes", r.userId, i + 1);
+        return {
+            userId: r.userId,
+            valor: `+${fmtNumero(r.xp)} XP`,
+            texto: conCambio(`<@${r.userId}> — **+${fmtNumero(r.xp)}** XP`, cambio),
+            ...(cambio ? { cambio } : {}),
+        };
+    });
     let extra = "";
     if (viewerId && !top.some((r) => String(r.userId) === String(viewerId))) {
         const mio = xp.puestoXpMes(guildId, viewerId, ahora, presentes);
-        if (mio) extra = `👤 Tu puesto: **#${mio.puesto}** <@${viewerId}> — **+${fmtNumero(mio.xp)}** XP`;
+        if (mio) {
+            extra = conCambio(
+                `👤 Tu puesto: **#${mio.puesto}** <@${viewerId}> — **+${fmtNumero(mio.xp)}** XP`,
+                cambioEn(contexto, "mes", viewerId, mio.puesto),
+            );
+        }
     }
     return resultadoLista({
         color: 0x9b59b6,
@@ -110,20 +120,28 @@ function lineaPatrimonioOculto(f, privado) {
 }
 
 /** 🏦 Patrimonio neto: efectivo + banco + negocios + cripto valorada. */
-function datosPatrimonioNeto(viewerId = null, presentes = null, privado = false) {
+function datosPatrimonioNeto(viewerId = null, presentes = null, privado = false, contexto = null) {
     const top = patrimonioNeto.ranking(10, presentes);
-    const items = top.map((f) => ({
-        userId: f.userId,
-        valor: fmtNumero(f.total),
-        texto: `<@${f.userId}> — **${fmtNumero(f.total)}** 🪙\n   💵 ${fmtNumero(f.efectivo)} · 🏦 ${fmtNumero(f.banco)} · 🏪 ${fmtNumero(f.negocios)} · 💹 ${fmtNumero(f.cripto)}`,
-    }));
+    const items = top.map((f, i) => {
+        const cambio = cambioEn(contexto, "patrimonio", f.userId, i + 1);
+        return {
+            userId: f.userId,
+            valor: fmtNumero(f.total),
+            texto: conCambio(
+                `<@${f.userId}> — **${fmtNumero(f.total)}** 🪙\n   💵 ${fmtNumero(f.efectivo)} · 🏦 ${fmtNumero(f.banco)} · 🏪 ${fmtNumero(f.negocios)} · 💹 ${fmtNumero(f.cripto)}`,
+                cambio,
+            ),
+            ...(cambio ? { cambio } : {}),
+        };
+    });
     let extra = "";
     if (viewerId && !top.some((f) => String(f.userId) === String(viewerId))) {
         const mio = patrimonioNeto.puesto(viewerId, presentes);
         if (mio) {
+            const cambio = privacidad.oculta(viewerId) ? null : cambioEn(contexto, "patrimonio", viewerId, mio.puesto);
             extra = privacidad.oculta(viewerId)
                 ? lineaPatrimonioOculto(mio, privado)
-                : lineaPatrimonio(mio, `👤 Tu puesto: **#${mio.puesto}**`);
+                : conCambio(lineaPatrimonio(mio, `👤 Tu puesto: **#${mio.puesto}**`), cambio);
         }
     }
     return resultadoLista({

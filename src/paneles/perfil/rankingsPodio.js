@@ -15,7 +15,16 @@ function lineasLista(items, { desde = 0, formatoPos = prefijoPosicion } = {}) {
 /** Bloques del podio con los tres primeros de la lista (vacío si no hay nadie). */
 function bloquesPodio(titulo, items) {
     if (!items.length) return null;
-    return [{ titulo, filas: items.slice(0, 3).map((item) => ({ userId: item.userId, valor: item.valor })) }];
+    return [
+        {
+            titulo,
+            filas: items.slice(0, 3).map((item) => ({
+                userId: item.userId,
+                valor: item.valor,
+                ...(item.cambio ? { cambio: item.cambio } : {}),
+            })),
+        },
+    ];
 }
 
 /**

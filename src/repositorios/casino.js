@@ -53,7 +53,7 @@ const ranking = (limite = 10, presentes = null) => {
         FROM casino c
         JOIN usuarios u ON c.userId = u.id
         GROUP BY c.userId, u.nombre HAVING partidas >= 5
-        ORDER BY gananciaTotal DESC`;
+        ORDER BY gananciaTotal DESC, c.userId ASC`;
     if (!presentes) return db.prepare(`${sql} LIMIT ?`).all(limite);
     return filtrar(db.prepare(sql).all(), presentes, "userId").slice(0, limite);
 };

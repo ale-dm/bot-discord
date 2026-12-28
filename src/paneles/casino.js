@@ -10,6 +10,7 @@ const ruleta = require("./casinoRuleta");
 const autoexclusion = require("./casinoAutoexclusion");
 const { buildHome } = require("./casinoPortada");
 const { resultadoLista } = require("./perfil/rankingsPodio");
+const { cambioEn, conCambio } = require("./perfil/rankingsCambios");
 const pantallas = require("./casinoPantallas");
 
 /** Los datos y las líneas de las estadísticas del casino (los usa la pestaña 📊 Stats de Lo mío). */
@@ -68,15 +69,17 @@ function embedRankingCasino(viewerId = null, presentes = null) {
 }
 
 /** El mismo ranking del casino en texto, para la pantalla V2 de 🏆 Rankings de /perfil. */
-function contenidoRankingCasino(viewerId = null, presentes = null) {
+function contenidoRankingCasino(viewerId = null, presentes = null, contexto = null) {
     const ranking = repo.ranking(10, presentes);
-    const items = ranking.map((p) => {
+    const items = ranking.map((p, i) => {
         const sign = p.gananciaTotal >= 0 ? "+" : "";
         const wr = p.partidas > 0 ? ((p.victorias / p.partidas) * 100).toFixed(1) : "0.0";
+        const cambio = cambioEn(contexto, "casino", p.userId, i + 1);
         return {
             userId: p.userId,
             valor: `${sign}${p.gananciaTotal.toLocaleString("es")}`,
-            texto: `**${p.nombre}** — ${sign}${p.gananciaTotal.toLocaleString("es")} · WR ${wr}%`,
+            texto: conCambio(`**${p.nombre}** — ${sign}${p.gananciaTotal.toLocaleString("es")} · WR ${wr}%`, cambio),
+            ...(cambio ? { cambio } : {}),
         };
     });
     let extra = "";
@@ -85,7 +88,10 @@ function contenidoRankingCasino(viewerId = null, presentes = null) {
         const wr = mio ? ((mio.victorias / mio.partidas) * 100).toFixed(1) : "0.0";
         const sign = mio && mio.gananciaTotal >= 0 ? "+" : "";
         if (mio && mio.puesto > ranking.length)
-            extra = `👤 Tu puesto: **#${mio.puesto}** — ${sign}${mio.gananciaTotal.toLocaleString("es")} · WR ${wr}%`;
+            extra = conCambio(
+                `👤 Tu puesto: **#${mio.puesto}** — ${sign}${mio.gananciaTotal.toLocaleString("es")} · WR ${wr}%`,
+                cambioEn(contexto, "casino", viewerId, mio.puesto),
+            );
     }
     return resultadoLista({
         color: 0xffd700,

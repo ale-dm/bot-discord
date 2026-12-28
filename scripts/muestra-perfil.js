@@ -368,6 +368,54 @@ async function main() {
     }
     fs.writeFileSync(path.join(outDir, "medidas-1074.json"), JSON.stringify(medidas1074, null, 2), "utf8");
 
+    // 🏆 Flechas del podio (#694): sube, igual, baja y nuevo, con su animación.
+    const podioCambios = {
+        titulo: "XP DEL MES",
+        primero: { nombre: "Gnomo", valor: "12.480 XP", avatar, cambio: { tipo: "sube", n: 2 } },
+        segundo: { nombre: "Trasgo", valor: "8.920 XP", avatar, cambio: { tipo: "igual" } },
+        tercero: { nombre: "Hada", valor: "7.310 XP", avatar, cambio: { tipo: "baja", n: 1 } },
+    };
+    const podioNuevo = {
+        titulo: "APOSTADORES",
+        primero: { nombre: "Orco", valor: "+1.200", avatar, cambio: { tipo: "nuevo" } },
+        segundo: { nombre: "Duende", valor: "+800", avatar, cambio: { tipo: "sube", n: 3 } },
+        tercero: { nombre: "Elfo", valor: "+200", avatar, cambio: { tipo: "baja", n: 2 } },
+    };
+    const medidas694 = [];
+    for (const [nombreArchivo, tarea] of [
+        ["podio-cambios.png", () => dib.renderizarPodio(podioCambios)],
+        ["podio-cambios-nuevo.png", () => dib.renderizarPodio(podioNuevo)],
+        ["podio-cambios-final.png", () => dib.renderizarFotograma("podio", podioCambios, 1900)],
+    ]) {
+        const { resultado: png, ms, maxBloqueoMs } = await medir(tarea);
+        fs.writeFileSync(path.join(outDir, nombreArchivo), png);
+        medidas694.push({
+            nombre: nombreArchivo.replace(/\.png$/, ""),
+            archivo: nombreArchivo,
+            ms: Math.round(ms),
+            bytes: png.length,
+            kb: Number((png.length / 1024).toFixed(1)),
+            maxBloqueoMs,
+        });
+        console.log(`${nombreArchivo}: ${Math.round(ms)} ms, ${(png.length / 1024).toFixed(1)} KB`);
+    }
+    const {
+        resultado: gifPodioCambios,
+        ms: msGifCambios,
+        maxBloqueoMs: maxGifCambios,
+    } = await medir(() => dib.generarGifPodio(podioCambios, { bucle: false, ancho: 700 }));
+    fs.writeFileSync(path.join(outDir, "animacion-podio-cambios.gif"), gifPodioCambios);
+    medidas694.push({
+        nombre: "podio-cambios-animado",
+        archivo: "animacion-podio-cambios.gif",
+        ms: Math.round(msGifCambios),
+        bytes: gifPodioCambios.length,
+        kb: Math.round(gifPodioCambios.length / 1024),
+        maxBloqueoMs: maxGifCambios,
+    });
+    console.log(`animacion-podio-cambios.gif: ${Math.round(msGifCambios)} ms, ${(gifPodioCambios.length / 1024).toFixed(1)} KB`);
+    fs.writeFileSync(path.join(outDir, "medidas-694.json"), JSON.stringify(medidas694, null, 2), "utf8");
+
     // 📊 Casos límite y medidas de las imágenes de #1075 (economía, logros y movimientos).
     const { madridDateStr } = require("../src/systems/xp/rachas");
     const { sumarDias } = require("../src/core/zonaMadrid");

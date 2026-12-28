@@ -171,7 +171,7 @@ function getProfile(guildId, userId, presentes = null) {
 
 function getTop(guildId, limit = 10, offset = 0, presentes = null) {
     ensureGuildDefaults(guildId);
-    const sql = `SELECT userId, nivel, xp_total FROM xp_users WHERE guildId = ? ORDER BY xp_total DESC`;
+    const sql = `SELECT userId, nivel, xp_total FROM xp_users WHERE guildId = ? ORDER BY xp_total DESC, userId ASC`;
     if (!presentes) return db.prepare(`${sql} LIMIT ? OFFSET ?`).all(guildId, limit, offset);
     return filtrar(db.prepare(sql).all(guildId), presentes).slice(offset, offset + limit);
 }
@@ -288,7 +288,7 @@ function puestoVozMes(guildId, userId, ahora = Date.now(), presentes = null) {
 /** 🔥 Ranking de rachas (#339): por mejor racha; cada fila lleva también la racha actual. */
 function getTopRachas(guildId, limit = 10, presentes = null) {
     ensureGuildDefaults(guildId);
-    const sql = `SELECT userId, streak_max FROM xp_users WHERE guildId = ? AND streak_max > 0 ORDER BY streak_max DESC, xp_total DESC`;
+    const sql = `SELECT userId, streak_max FROM xp_users WHERE guildId = ? AND streak_max > 0 ORDER BY streak_max DESC, xp_total DESC, userId ASC`;
     const filas = filtrar(presentes ? db.prepare(sql).all(guildId) : db.prepare(`${sql} LIMIT ?`).all(guildId, limit), presentes).slice(
         0,
         limit,

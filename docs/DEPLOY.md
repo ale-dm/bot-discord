@@ -53,6 +53,13 @@ Opcional: en el stack, **GitOps updates** → Polling (p. ej. cada 5 min) despli
 Al arrancar se aplican solas las **migraciones** de BD pendientes (`src/core/migrations/`); en
 `docker logs` / `logs/app-log.txt` aparece cada una como `[Migraciones] Aplicada NNN_...`.
 
+### Fotos semanales de los rankings de `/perfil` (migración 122, 2026-12-28)
+
+La migración `122_ranking_fotos` crea la tabla `ranking_fotos`, que guarda el orden de todos los puestos de cada
+ranking de `/perfil` una vez por semana (clave del lunes en hora de Madrid) para enseñar las flechas de subida y bajada
+(#694). La foto se toma los lunes desde las 10:00 o, si el bot estaba apagado, al arrancar esa misma semana; las
+semanas sin foto no inventan cambios. No hay variables de entorno nuevas ni comandos nuevos.
+
 ### Récords personales de `/perfil` (migración 121, 2026-12-28)
 
 La migración `121_perfil_records` crea la tabla `perfil_records` para guardar los récords personales de #995 (mejor

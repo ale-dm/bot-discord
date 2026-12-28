@@ -28,7 +28,7 @@ function costeMedioTtcl(userId) {
 
 /** Quien más TTCL tiene en cartera (de entre la gente presente si se dice quiénes están), sin quien oculta su economía. */
 function topTenedoresTtcl(limite = 5, presentes = null) {
-    const sql = "SELECT userId, cantidad FROM cripto_carteras WHERE cripto = 'TTCL' AND cantidad > 0 ORDER BY cantidad DESC";
+    const sql = "SELECT userId, cantidad FROM cripto_carteras WHERE cripto = 'TTCL' AND cantidad > 0 ORDER BY cantidad DESC, userId ASC";
     const ocultos = privacidad.ocultos();
     let filas = db.prepare(sql).all();
     if (presentes) filas = filtrar(filas, presentes);

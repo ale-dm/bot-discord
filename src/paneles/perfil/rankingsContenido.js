@@ -11,6 +11,7 @@ const { fmtNumero } = require("../../core/formato");
 const { MEDALLAS } = require("./basicos");
 const { textoCampos } = require("./pantallaV2");
 const { lineasLista, resultadoLista } = require("./rankingsPodio");
+const { cambioEn, conCambio, filaPodio } = require("./rankingsCambios");
 
 /** Texto del dato de un apostador (sin medalla ni mención). */
 function textoApostador(c) {
@@ -21,17 +22,24 @@ function textoApostador(c) {
 }
 
 /** ⚽ Apostadores (F-AP-03): beneficio en apuestas, % de acierto en partidos y mejor racha de partidos ganados seguidos. */
-function contenidoRankingApuestas(viewerId = null, presentes = null) {
+function contenidoRankingApuestas(viewerId = null, presentes = null, contexto = null) {
     const top = rankingApuestas.ranking({ presentes });
-    const items = top.map((c) => ({
-        userId: c.userId,
-        valor: `${c.beneficio >= 0 ? "+" : ""}${c.beneficio.toLocaleString("es")}`,
-        texto: `<@${c.userId}> — ${textoApostador(c)}`,
-    }));
+    const items = top.map((c, i) => {
+        const cambio = cambioEn(contexto, "apuestas", c.userId, i + 1);
+        return {
+            userId: c.userId,
+            valor: `${c.beneficio >= 0 ? "+" : ""}${c.beneficio.toLocaleString("es")}`,
+            texto: conCambio(`<@${c.userId}> — ${textoApostador(c)}`, cambio),
+            ...(cambio ? { cambio } : {}),
+        };
+    });
     let extra = "";
     if (viewerId && !top.some((c) => String(c.userId) === String(viewerId))) {
         const mio = rankingApuestas.posicion(viewerId, { presentes });
-        if (mio) extra = `👤 Tu puesto: **#${mio.puesto}** <@${mio.userId}> — ${textoApostador(mio)}`;
+        if (mio) {
+            const cambio = cambioEn(contexto, "apuestas", mio.userId, mio.puesto);
+            extra = conCambio(`👤 Tu puesto: **#${mio.puesto}** <@${mio.userId}> — ${textoApostador(mio)}`, cambio);
+        }
     }
     return resultadoLista({
         color: 0x3498db,
@@ -45,22 +53,31 @@ function contenidoRankingApuestas(viewerId = null, presentes = null) {
 }
 
 /** Un campo del ranking de voz con el puesto de quien mira al final si no sale en el top (#695). */
-function campoRankingVoz(titulo, lista, viewerId, mio, { podio = false } = {}) {
-    const items = lista.map((v) => ({
-        userId: v.userId,
-        valor: duracion(v.voz_segundos),
-        texto: `<@${v.userId}> — **${duracion(v.voz_segundos)}**`,
-    }));
+function campoRankingVoz(titulo, lista, viewerId, mio, { podio = false, contexto = null, clave = null } = {}) {
+    const items = lista.map((v, i) => {
+        const cambio = cambioEn(contexto, clave, v.userId, i + 1);
+        return {
+            userId: v.userId,
+            valor: duracion(v.voz_segundos),
+            texto: conCambio(`<@${v.userId}> — **${duracion(v.voz_segundos)}**`, cambio),
+            ...(cambio ? { cambio } : {}),
+        };
+    });
     const lineas = lineasLista(items, { desde: podio ? 3 : 0 });
     const extraMio =
-        mio && mio.puesto > lista.length ? `👤 Tu puesto: **#${mio.puesto}** <@${viewerId}> — **${duracion(mio.voz_segundos)}**` : "";
+        mio && mio.puesto > lista.length
+            ? conCambio(
+                  `👤 Tu puesto: **#${mio.puesto}** <@${viewerId}> — **${duracion(mio.voz_segundos)}**`,
+                  cambioEn(contexto, clave, viewerId, mio.puesto),
+              )
+            : "";
     const sinMas = podio && lista.length && !lineas ? "Sin más puestos." : "";
     const value = [lineas, extraMio, sinMas].filter(Boolean).join("\n");
     return { value: value || "Nadie ha pasado todavía tiempo en voz.", items };
 }
 
 /** 🎙️ Ranking de horas en voz (#695): top de este mes y de siempre, con el puesto de quien mira al final. */
-function contenidoRankingVoz(guildId, viewerId = null, presentes = null) {
+function contenidoRankingVoz(guildId, viewerId = null, presentes = null, contexto = null) {
     const topMes = xp.getTopVozMes(guildId, 10, Date.now(), presentes);
     const topTotal = xp.getTopVoz(guildId, 10, presentes);
     const { dia, desde } = xp.getVozMesActual(guildId);
@@ -72,20 +89,20 @@ function contenidoRankingVoz(guildId, viewerId = null, presentes = null) {
             : null;
     const miTotal =
         viewerId && !topTotal.some((v) => String(v.userId) === String(viewerId)) ? xp.puestoVoz(guildId, viewerId, presentes) : null;
-    const campoMes = campoRankingVoz(tituloMes, topMes, viewerId, miMes);
-    const campoTotal = campoRankingVoz("⏱️ De siempre", topTotal, viewerId, miTotal);
-    const campoMesPodio = campoRankingVoz(tituloMes, topMes, viewerId, miMes, { podio: true });
-    const campoTotalPodio = campoRankingVoz("⏱️ De siempre", topTotal, viewerId, miTotal, { podio: true });
+    const campoMes = campoRankingVoz(tituloMes, topMes, viewerId, miMes, { contexto, clave: "vozMes" });
+    const campoTotal = campoRankingVoz("⏱️ De siempre", topTotal, viewerId, miTotal, { contexto, clave: "vozTotal" });
+    const campoMesPodio = campoRankingVoz(tituloMes, topMes, viewerId, miMes, { podio: true, contexto, clave: "vozMes" });
+    const campoTotalPodio = campoRankingVoz("⏱️ De siempre", topTotal, viewerId, miTotal, { podio: true, contexto, clave: "vozTotal" });
     const bloques = [];
     if (campoMes.items.length)
         bloques.push({
             titulo: `VOZ · ${tituloMes.replace(/^📅\s*/, "").toUpperCase()}`,
-            filas: campoMes.items.slice(0, 3).map((it) => ({ userId: it.userId, valor: it.valor })),
+            filas: campoMes.items.slice(0, 3).map(filaPodio),
         });
     if (campoTotal.items.length)
         bloques.push({
             titulo: "VOZ · DE SIEMPRE",
-            filas: campoTotal.items.slice(0, 3).map((it) => ({ userId: it.userId, valor: it.valor })),
+            filas: campoTotal.items.slice(0, 3).map(filaPodio),
         });
     return {
         color: 0x1abc9c,
@@ -104,18 +121,22 @@ function contenidoRankingVoz(guildId, viewerId = null, presentes = null) {
 }
 
 /** 🔥 Rachas (#339): las mejores rachas de siempre, con la racha actual de cada uno y el puesto de quien lo mira. */
-function contenidoRankingRachas(guildId, viewerId, presentes = null) {
+function contenidoRankingRachas(guildId, viewerId, presentes = null, contexto = null) {
     const top = xp.getTopRachas(guildId, 10, presentes);
-    const items = top.map((r) => {
+    const items = top.map((r, i) => {
         const actual = r.actual > 0 ? `${r.actual} ${r.actual === 1 ? "día" : "días"}` : "sin racha";
+        const cambio = cambioEn(contexto, "rachas", r.userId, i + 1);
         return {
             userId: r.userId,
             valor: `${r.mejor} ${r.mejor === 1 ? "día" : "días"}`,
-            texto: `<@${r.userId}> — mejor **${r.mejor}** · actual ${actual}`,
+            texto: conCambio(`<@${r.userId}> — mejor **${r.mejor}** · actual ${actual}`, cambio),
+            ...(cambio ? { cambio } : {}),
         };
     });
     const mio = viewerId && !top.some((r) => r.userId === viewerId) ? xp.puestoRacha(guildId, viewerId, presentes) : null;
-    const extra = mio ? `Tu puesto: **#${mio.puesto}** (mejor racha ${mio.mejor})` : "";
+    const extra = mio
+        ? conCambio(`Tu puesto: **#${mio.puesto}** (mejor racha ${mio.mejor})`, cambioEn(contexto, "rachas", viewerId, mio.puesto))
+        : "";
     return resultadoLista({
         color: 0xff6b35,
         titulo: "## 🔥 Ranking de rachas",
@@ -128,13 +149,20 @@ function contenidoRankingRachas(guildId, viewerId, presentes = null) {
 }
 
 /** 💰 Los más ricos, con el puesto de quien mira al final si no sale en el top (#693) o si oculta su economía (#997). */
-function contenidoRankingRiqueza(viewerId, presentes = null, privado = false) {
+function contenidoRankingRiqueza(viewerId, presentes = null, privado = false, contexto = null) {
     const top = dinero.masRicos(10, presentes, { incluirOcultos: false });
-    const items = top.map((r) => ({
-        userId: r.userId,
-        valor: fmtNumero(r.total),
-        texto: `<@${r.userId}> — **${fmtNumero(r.total)}** 🪙 (💵 ${fmtNumero(r.efectivo)} · 🏦 ${fmtNumero(r.banco)})`,
-    }));
+    const items = top.map((r, i) => {
+        const cambio = cambioEn(contexto, "riqueza", r.userId, i + 1);
+        return {
+            userId: r.userId,
+            valor: fmtNumero(r.total),
+            texto: conCambio(
+                `<@${r.userId}> — **${fmtNumero(r.total)}** 🪙 (💵 ${fmtNumero(r.efectivo)} · 🏦 ${fmtNumero(r.banco)})`,
+                cambio,
+            ),
+            ...(cambio ? { cambio } : {}),
+        };
+    });
     let extra = "";
     if (viewerId && !top.some((r) => String(r.userId) === String(viewerId))) {
         const mio = dinero.puestoRico(viewerId, presentes);
@@ -143,7 +171,10 @@ function contenidoRankingRiqueza(viewerId, presentes = null, privado = false) {
             if (privacidad.oculta(viewerId)) {
                 extra = `👤 Tu puesto: **#${mio.puesto}** <@${mio.userId}> — 🙈 oculto para los demás${privado ? ` — ${cifras}` : ""}`;
             } else {
-                extra = `👤 Tu puesto: **#${mio.puesto}** <@${mio.userId}> — ${cifras}`;
+                extra = conCambio(
+                    `👤 Tu puesto: **#${mio.puesto}** <@${mio.userId}> — ${cifras}`,
+                    cambioEn(contexto, "riqueza", mio.userId, mio.puesto),
+                );
             }
         }
     }
@@ -159,17 +190,26 @@ function contenidoRankingRiqueza(viewerId, presentes = null, privado = false) {
 }
 
 /** 🏅 Top logros, con el puesto de quien mira al final si no sale en el top (#693). */
-function contenidoRankingLogros(guild, viewerId, presentes = null) {
+function contenidoRankingLogros(guild, viewerId, presentes = null, contexto = null) {
     const top = achievements.getTopUsers(guild.id, 10, presentes);
-    const items = top.map((u) => ({
-        userId: u.userId,
-        valor: `${u.completed} logros`,
-        texto: `<@${u.userId}> — **${u.completed}** completados (${u.claimed} reclamados)`,
-    }));
+    const items = top.map((u, i) => {
+        const cambio = cambioEn(contexto, "logros", u.userId, i + 1);
+        return {
+            userId: u.userId,
+            valor: `${u.completed} logros`,
+            texto: conCambio(`<@${u.userId}> — **${u.completed}** completados (${u.claimed} reclamados)`, cambio),
+            ...(cambio ? { cambio } : {}),
+        };
+    });
     let extra = "";
     if (viewerId && !top.some((u) => String(u.userId) === String(viewerId))) {
         const mio = achievements.getTopPosition(guild.id, viewerId, presentes);
-        if (mio) extra = `👤 Tu puesto: **#${mio.puesto}** <@${viewerId}> — **${mio.completed}** completados (${mio.claimed} reclamados)`;
+        if (mio) {
+            extra = conCambio(
+                `👤 Tu puesto: **#${mio.puesto}** <@${viewerId}> — **${mio.completed}** completados (${mio.claimed} reclamados)`,
+                cambioEn(contexto, "logros", viewerId, mio.puesto),
+            );
+        }
     }
     return resultadoLista({
         color: 0xf39c12,
@@ -183,13 +223,17 @@ function contenidoRankingLogros(guild, viewerId, presentes = null) {
 }
 
 /** 📈 Quién tiene más $TTCL, con el puesto de quien mira al final si no sale en el top (#693) o si oculta su economía (#997). */
-function contenidoRankingTtcl(viewerId, presentes = null, privado = false) {
+function contenidoRankingTtcl(viewerId, presentes = null, privado = false, contexto = null) {
     const top = mercado.topTenedoresTtcl(10, presentes);
-    const items = top.map((t) => ({
-        userId: t.userId,
-        valor: `${t.cantidad.toFixed(2)} TTCL`,
-        texto: `<@${t.userId}> — **${t.cantidad.toFixed(2)}** TTCL`,
-    }));
+    const items = top.map((t, i) => {
+        const cambio = cambioEn(contexto, "ttcl", t.userId, i + 1);
+        return {
+            userId: t.userId,
+            valor: `${t.cantidad.toFixed(2)} TTCL`,
+            texto: conCambio(`<@${t.userId}> — **${t.cantidad.toFixed(2)}** TTCL`, cambio),
+            ...(cambio ? { cambio } : {}),
+        };
+    });
     let extra = "";
     if (viewerId && !top.some((t) => String(t.userId) === String(viewerId))) {
         const mio = mercado.puestoTtcl(viewerId, presentes);
@@ -198,7 +242,10 @@ function contenidoRankingTtcl(viewerId, presentes = null, privado = false) {
             if (privacidad.oculta(viewerId)) {
                 extra = `👤 Tu puesto: **#${mio.puesto}** <@${viewerId}> — 🙈 oculto para los demás${privado ? ` — ${cifra}` : ""}`;
             } else {
-                extra = `👤 Tu puesto: **#${mio.puesto}** <@${viewerId}> — ${cifra}`;
+                extra = conCambio(
+                    `👤 Tu puesto: **#${mio.puesto}** <@${viewerId}> — ${cifra}`,
+                    cambioEn(contexto, "ttcl", viewerId, mio.puesto),
+                );
             }
         }
     }

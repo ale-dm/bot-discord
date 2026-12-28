@@ -344,6 +344,11 @@ function getTopPosition(guildId, userId, presentes = null) {
     return rankingLogros.getTopPosition(getCatalog(guildId), guildId, userId, presentes);
 }
 
+/** Todos los del ranking de logros completados, sin tope, para la foto semanal de los rankings (#694). */
+function getRankingCompleto(guildId, presentes = null) {
+    return rankingLogros.getTodos(getCatalog(guildId), guildId, presentes);
+}
+
 module.exports = {
     CATALOG,
     setClient,
@@ -361,4 +366,5 @@ module.exports = {
     getById,
     getTopUsers,
     getTopPosition,
+    getRankingCompleto,
 };

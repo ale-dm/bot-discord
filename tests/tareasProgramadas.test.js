@@ -18,6 +18,7 @@ for (const ruta of [
     "../src/systems/plexHistorial",
     "../src/systems/plexRankingSemanal",
     "../src/systems/clasificacionSemanal",
+    "../src/systems/rankingFotos",
     "../src/systems/apuestas/resumenSemanal",
     "../src/systems/pase/historial",
     "../src/systems/pase/avisos",
@@ -81,8 +82,8 @@ test("al ejecutarse, cada tarea hace su trabajo sin errores", async () => {
 
 const horarios = () => cron.schedule.mock.calls.map(([expr, , opts]) => ({ expr, timezone: opts?.timezone }));
 
-test("se programan 48 tareas de cron, una por cada trabajo del bot", () => {
-    expect(cron.schedule).toHaveBeenCalledTimes(48);
+test("se programan 49 tareas de cron, una por cada trabajo del bot", () => {
+    expect(cron.schedule).toHaveBeenCalledTimes(49);
 });
 
 test("las tareas que dependen de la hora de Madrid llevan esa zona", () => {
@@ -112,6 +113,7 @@ test("las tareas que se lanzan al arrancar están, con su nombre", () => {
         "Alertas pendientes del arranque",
         "Ranking semanal de Plex (arranque)",
         "Clasificación semanal (arranque)",
+        "Foto semanal de rankings (arranque)",
         "Plex Wrapped (arranque)",
         "Liga de pronósticos (arranque)",
         "Resumen semanal para admins (arranque)",

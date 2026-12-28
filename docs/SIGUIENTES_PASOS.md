@@ -142,8 +142,9 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
    pase; T-149), #1075 (logros, economía y movimientos dibujados; T-150) y #1077 (recompensas, comparación, Plex y
    vitrina dibujados; T-151). El paquete 5 está terminado en `developer` con #999 (📌 Pendiente en `/perfil`; prueba
    manual T-147) y #692 (tarjeta con el color y el patrón de su rango y elección de un rango anterior; T-152).
-   Del paquete 6 están hechos #995 (📊 Récords personales; prueba manual T-153) y #994 (comparar logros; prueba
-   manual T-154); falta #694 (flechas en los rankings).
+   El paquete 6 está terminado en `developer` con #995 (📊 Récords personales; prueba manual T-153), #994 (comparar
+   logros; prueba manual T-154) y #694 (flechas en los rankings; prueba manual T-155). La épica #1076 queda completa
+   en `developer`, pendiente de publicar en una sola versión y de sus pruebas manuales.
 
 ## 3. IA híbrida: Gemini + OpenCode de fondo
 
@@ -195,7 +196,8 @@ etiqueta `feature-idea`; las decisiones pendientes de la sección 4 (roles y rec
 respuesta.
 
 A 2026-12-28 quedan 47 issues abiertas (cerrada ya la épica de `/casino`, #1004): la épica #1076 de `/perfil` (6
-paquetes y una sola versión al final; agrupa #694, #994-#998 y #1070-#1077), el bot de pruebas
+paquetes completos en `developer`, pendiente de publicar en una sola versión),
+el bot de pruebas
 (#1013, aparcado), las de la conversación en `/voz` (#718, #720, #721, #723 y #726, más #664 con la decisión ya tomada;
 #719 cerrada como no planificada), sonidos (#646, #649, #655, #657 y #751), Duende y `/voz` (#654, #675-#682, #703,
 #704, #707 y #709), #667, #696 y el bug #881. El paquete de la conversación en `/voz` (#713-#717) está hecho en
