@@ -16,7 +16,7 @@ const {
     SIN_EFECTIVO,
     JUEGOS,
 } = require("./constantes");
-const { error, SinEfectivo, jugadaAlAzar } = require("./comun");
+const { error, SinEfectivo, SinBloqueo, motivoBloqueo, jugadaAlAzar } = require("./comun");
 const { obtener, partidoDe, guardarDatos, guardarMensaje } = require("./persistencia");
 const { unir } = require("./cobros");
 const { bloqueado } = require("./bloqueos");
@@ -83,6 +83,7 @@ function insertar(campos, opcionCreador) {
         log.info(`Reto ${reto.id} creado (${reto.tipo}) por ${reto.creador}${reto.rival ? ` contra ${reto.rival}` : ""}: ${reto.cantidad}`);
         return { ok: true, reto };
     } catch (e) {
+        if (e instanceof SinBloqueo) return error(`❌ ${e.message}`);
         if (e instanceof SinEfectivo) return error(SIN_EFECTIVO);
         throw e;
     }
@@ -244,6 +245,8 @@ function motivoNoContraDuende(userId, cantidad, { matchId = null, eleccion = nul
     if (prestamo?.estado === "deuda") {
         return `Debes **${prestamo.falta.toLocaleString("es")}** 🪙 al Duende de un préstamo vencido: hasta saldarlo no te juegas nada con él.`;
     }
+    const bloqueo = motivoBloqueo(userId, cantidad);
+    if (bloqueo) return bloqueo;
     if (matchId) {
         if (!ELECCIONES.includes(eleccion)) return "Elige un resultado.";
         const p = partidoDe(matchId);
@@ -295,6 +298,7 @@ function crearContraDuende({ userId, cantidad, matchId = null, eleccion = null, 
         })();
         return reto ? { ok: true, reto } : error("Esta propuesta ya está aceptada.");
     } catch (e) {
+        if (e instanceof SinBloqueo) return error(`❌ ${e.message}`);
         if (e instanceof SinEfectivo) return error(SIN_EFECTIVO);
         throw e;
     }

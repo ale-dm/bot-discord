@@ -4,15 +4,22 @@ const dinero = require("../dinero");
 const { createLogger } = require("../../core/logger");
 const { DUENDE } = require("./constantes");
 const pase = require("../pase/pase");
-const { descripcion } = require("./comun");
+const { descripcion, motivoBloqueo, SinBloqueo } = require("./comun");
 const { obtener } = require("./persistencia");
 
 const log = createLogger("Retos");
 
-/** Cobra la entrada y apunta a alguien en el reto (al Duende no se le cobra). Va dentro de una transacción. @returns {boolean} */
+/**
+ * Cobra la entrada y apunta a alguien en el reto (al Duende no se le cobra). Va dentro de una transacción.
+ * @throws {SinBloqueo} si está autoexcluido o sobre su límite de pérdidas. @returns {boolean} false si no le llega el efectivo
+ */
 function unir(reto, userId, opcion = null) {
     const duende = String(userId) === DUENDE;
-    if (!duende && !dinero.cobrar(userId, reto.cantidad)) return false;
+    if (!duende) {
+        const bloqueo = motivoBloqueo(userId, reto.cantidad);
+        if (bloqueo) throw new SinBloqueo(bloqueo);
+        if (!dinero.cobrar(userId, reto.cantidad)) return false;
+    }
     db.prepare("INSERT INTO retos_participantes (reto_id, userId, opcion, cantidad, unido_en) VALUES (?, ?, ?, ?, ?)").run(
         reto.id,
         String(userId),
@@ -27,9 +34,12 @@ function unir(reto, userId, opcion = null) {
 /**
  * Cobra otra vez `cantidad` a alguien que ya está en el reto y la suma a lo suyo (doblar en el blackjack de un duelo, #444),
  * para que el bote que paga `ganar` y lo que devuelve `devolver` incluyan lo doblado. Va dentro de una transacción.
+ * @throws {SinBloqueo} si está autoexcluido o sobre su límite de pérdidas.
  * @returns {boolean} false si no le llega el efectivo (y no se toca nada)
  */
 function cobrarExtra(reto, userId, cantidad) {
+    const bloqueo = motivoBloqueo(userId, cantidad);
+    if (bloqueo) throw new SinBloqueo(bloqueo);
     if (!dinero.cobrar(userId, cantidad)) return false;
     db.prepare("UPDATE retos_participantes SET cantidad = cantidad + ? WHERE reto_id = ? AND userId = ?").run(
         cantidad,
@@ -63,13 +73,13 @@ function cerrar(retoId, premios, estado, resultado) {
             db.prepare("UPDATE retos_participantes SET premio = ? WHERE reto_id = ? AND userId = ?").run(premio, retoId, p.userId);
             // Lo que gana el Duende no va a nadie: desaparece (como en el casino).
             if (premio <= 0 || p.userId === DUENDE) continue;
-            dinero.pagarConImpuesto(
-                p.userId,
-                reto.guildId,
-                "retos",
-                reembolso ? `Reto devuelto: ${desc} (${resultado})` : `Reto ganado: ${desc}`,
-                premio,
-            );
+            if (reembolso) {
+                // Una devolución no es un ingreso: vuelve entero al efectivo, sin impuesto ni deuda con el Duende.
+                dinero.devolver(p.userId, premio);
+                dinero.apuntar(p.userId, "retos", `Reto devuelto: ${desc} (${resultado})`, premio);
+            } else {
+                dinero.pagarConImpuesto(p.userId, reto.guildId, "retos", `Reto ganado: ${desc}`, premio);
+            }
             pagos.push({
                 userId: p.userId,
                 premio,

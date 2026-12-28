@@ -4,7 +4,7 @@ const db = require("../../core/db");
 const bj = require("../blackjack");
 const { createLogger } = require("../../core/logger");
 const { MAX_RONDAS_PPT, MAX_EMPATES_SERIE, VICTORIAS_SERIE, PPT, DUENDE, SIN_EFECTIVO } = require("./constantes");
-const { error, SinEfectivo, esParticipante, jugadaAlAzar, azar } = require("./comun");
+const { error, SinEfectivo, SinBloqueo, motivoBloqueo, esParticipante, jugadaAlAzar, azar } = require("./comun");
 const { obtener, guardarDatos, partidoDe } = require("./persistencia");
 const { unir, devolver, ganar, cobrarExtra } = require("./cobros");
 const { bloqueado } = require("./bloqueos");
@@ -111,6 +111,7 @@ function aceptar(retoId, userId) {
             empezar(actual);
         })();
     } catch (e) {
+        if (e instanceof SinBloqueo) return error(`❌ ${e.message}`);
         if (e instanceof SinEfectivo) return error(SIN_EFECTIVO);
         if (e.message === "carrera") return error("Este reto ya no está pendiente.");
         throw e;
@@ -275,6 +276,10 @@ function jugarBlackjack(retoId, userId, accion) {
     const datos = reto.datos;
     if (datos.plantados[yo]) return error("Ya has terminado tu mano: falta el otro.");
     if (accion === "doblar" && datos.manos[yo].length !== 2) return error("Solo puedes doblar con tus dos primeras cartas.");
+    if (accion === "doblar") {
+        const bloqueo = motivoBloqueo(yo, reto.cantidad);
+        if (bloqueo) return error(`❌ ${bloqueo}`);
+    }
     return db.transaction(() => {
         if (accion === "doblar") {
             // Se pone otra vez lo mismo, una sola carta más y la mano queda plantada.

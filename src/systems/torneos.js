@@ -7,6 +7,8 @@
 // la inscripción a todos. Uno a la vez por servidor. Sin Discord: el mensaje está en paneles/torneo.js.
 const db = require("../core/db");
 const dinero = require("./dinero");
+const autoexclusion = require("./casinoAutoexclusion");
+const limitePerdidas = require("./limitePerdidas");
 const { JUEGOS_CASINO } = require("./guildSettings/definicion");
 const { fmtNumero } = require("../core/formato");
 
@@ -61,6 +63,8 @@ function inscribir(torneoId, userId, ahora = Date.now()) {
         if (db.prepare("SELECT 1 FROM torneo_inscritos WHERE torneo_id = ? AND userId = ?").get(t.id, String(userId))) {
             return error("Ya estás inscrito.");
         }
+        const bloqueo = autoexclusion.mensajeBloqueo(userId, ahora) || limitePerdidas.motivoDeBloqueo(userId, t.inscripcion, ahora);
+        if (bloqueo) return error(String(bloqueo).replace(/^❌\s*/, ""));
         if (!dinero.cobrar(userId, t.inscripcion)) return error(`Te hacen falta **${fmtNumero(t.inscripcion)}** 🪙 en efectivo.`);
         dinero.apuntar(userId, "casino", `Inscripción al torneo #${t.id}`, -t.inscripcion);
         db.prepare("INSERT INTO torneo_inscritos (torneo_id, userId, inscrito_en) VALUES (?, ?, ?)").run(t.id, String(userId), ahora);
