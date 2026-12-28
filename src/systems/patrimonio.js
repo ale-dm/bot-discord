@@ -170,6 +170,7 @@ module.exports = {
     guardarConfiguracion,
     usarResolutorDeRoles,
     calcularCiclo,
+    valorNegocios,
     prevision,
     resumen,
     aplicarCiclo,

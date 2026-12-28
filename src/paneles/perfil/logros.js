@@ -1,14 +1,6 @@
 // Pestaña 🏅 Logros: la barra de cada logro, las categorías y filtros, y la lista paginada (los premios se cobran solos).
 
-const {
-    ActionRowBuilder,
-    ButtonBuilder,
-    ButtonStyle,
-    ModalBuilder,
-    StringSelectMenuBuilder,
-    TextInputBuilder,
-    TextInputStyle,
-} = require("discord.js");
+const { ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder } = require("discord.js");
 const achievements = require("../../systems/achievementsSystem");
 const { porcentajesLogros } = require("../../systems/logros/porcentajes");
 const plexLinks = require("../../systems/plexLinks");
@@ -16,6 +8,8 @@ const plexTrofeos = require("../../systems/plexTrofeos");
 const plexIdiomas = require("../../systems/plexIdiomas");
 const { filaPestanasPerfil, filaMasPerfil } = require("../pestanasPerfil");
 const { pantalla, textoCampos } = require("./pantallaV2");
+const { metaLogros } = require("./imagenLogros");
+const { modalBuscarLogros, modalPaginaLogros } = require("./logrosModales");
 
 function barraLogro(progress, target) {
     const ratio = target > 0 ? Math.max(0, Math.min(1, progress / target)) : 0;
@@ -264,7 +258,50 @@ function botonPlexOculto(ownerId, targetId, plexOculto) {
         .setStyle(ButtonStyle.Secondary);
 }
 
-function buildLogros(guildId, ownerId, targetId, page = 0, includeHidden = false, filtro = "todos", aviso = null) {
+/** Datos de las medallas de la página: nombres tal y como se ven (los secretos sin ver, tapados) y su progreso. */
+function datosMedallas(slice, summary, includeHidden) {
+    const items = slice.map((a) => {
+        const secreto = Boolean(a.hidden && !a.completed && !includeHidden);
+        return {
+            nombre: secreto ? "???" : a.name,
+            completado: Boolean(a.completed),
+            secreto,
+            progreso: secreto ? 0 : Math.max(0, Number(a.progress) || 0),
+            objetivo: secreto ? 0 : Math.max(0, Number(a.target) || 0),
+        };
+    });
+    return { items, completados: summary.completed, total: summary.total };
+}
+
+function filasLogros(guildId, ownerId, targetId, { propio, plexOculto, filtro, includeHidden, todos, safePage, maxPage }) {
+    const row = filaPaginaLogros(ownerId, targetId, { safePage, maxPage, includeHidden, filtro });
+    // Solo a quien tiene la cuenta de Plex vinculada: que sus logros de Plex no se anuncien ni los vean los demás.
+    if (propio && plexLinks.getLinkByDiscordId(guildId, targetId)) row.addComponents(botonPlexOculto(ownerId, targetId, plexOculto));
+    const filas = [
+        row,
+        ...menusFiltroLogros(ownerId, targetId, filtro, includeHidden, todos),
+        filaPestanasPerfil(ownerId, targetId, "logros"),
+    ];
+    if (propio) filas.push(filaMasPerfil(ownerId, targetId, null, guildId));
+    return filas;
+}
+
+function imagenDeLogros({ datos, extraTitulo, sinDibujo, sinImagen }) {
+    if (sinDibujo || !datos.items.length) return null;
+    return metaLogros({ datos, extraTitulo, sinImagen });
+}
+
+function camposResumenLogros(summary, safePage, maxPage, campoDificultad) {
+    const campos = [
+        { name: "Completados", value: `${summary.completed}/${summary.total} (${summary.completionPct}%)`, inline: true },
+        { name: "Cobrados", value: String(summary.claimed), inline: true },
+        { name: "Página", value: `${safePage + 1}/${maxPage + 1}`, inline: true },
+    ];
+    if (campoDificultad) campos.push(campoDificultad);
+    return campos;
+}
+
+function buildLogros(guildId, ownerId, targetId, page = 0, includeHidden = false, filtro = "todos", aviso = null, extra = {}) {
     const userId = targetId;
     const propio = ownerId === targetId;
     filtro = filtroValido(filtro);
@@ -293,60 +330,32 @@ function buildLogros(guildId, ownerId, targetId, page = 0, includeHidden = false
             ? "No hay logros en esta vista."
             : "No hay logros con este filtro.";
 
-    const campos = [
-        { name: "Completados", value: `${summary.completed}/${summary.total} (${summary.completionPct}%)`, inline: true },
-        { name: "Cobrados", value: String(summary.claimed), inline: true },
-        { name: "Página", value: `${safePage + 1}/${maxPage + 1}`, inline: true },
-    ];
-    const campoDificultad = campoPlexDificultad(todos, filtro);
-    if (campoDificultad) campos.push(campoDificultad);
+    const campos = camposResumenLogros(summary, safePage, maxPage, campoPlexDificultad(todos, filtro));
 
-    const row = filaPaginaLogros(ownerId, targetId, { safePage, maxPage, includeHidden, filtro });
-    // Solo a quien tiene la cuenta de Plex vinculada: que sus logros de Plex no se anuncien ni los vean los demás.
-    if (propio && plexLinks.getLinkByDiscordId(guildId, userId)) row.addComponents(botonPlexOculto(ownerId, targetId, plexOculto));
-
-    const filas = [
-        row,
-        ...menusFiltroLogros(ownerId, targetId, filtro, includeHidden, todos),
-        filaPestanasPerfil(ownerId, targetId, "logros"),
-    ];
-    if (propio) filas.push(filaMasPerfil(ownerId, targetId, null, guildId));
+    const filas = filasLogros(guildId, ownerId, targetId, {
+        propio,
+        plexOculto,
+        filtro,
+        includeHidden,
+        todos,
+        safePage,
+        maxPage,
+    });
+    const sinImagen = () => buildLogros(guildId, ownerId, targetId, safePage, includeHidden, filtro, aviso, { sinDibujo: true });
+    const imagen = imagenDeLogros({
+        datos: datosMedallas(slice, summary, includeHidden),
+        extraTitulo: filtro !== "todos" ? tituloLogros(propio, filtro) : null,
+        sinDibujo: Boolean(extra.sinDibujo),
+        sinImagen,
+    });
     return pantalla({
         color: 0xf1c40f,
         titulo: `## ${tituloLogros(propio, filtro)}`,
         aviso,
         bloques: [textoCampos(campos), desc],
         filas,
-        usuarioId: targetId,
+        ...(imagen ? { imagen } : { usuarioId: targetId }),
     });
-}
-
-/** Formulario para buscar logros por nombre (#688). */
-function modalBuscarLogros(ownerId, targetId, includeHidden) {
-    const input = new TextInputBuilder()
-        .setCustomId("texto")
-        .setLabel("Nombre del logro")
-        .setStyle(TextInputStyle.Short)
-        .setRequired(true)
-        .setMaxLength(40);
-    return new ModalBuilder()
-        .setCustomId(`perfil_modalbuscarlogros_${ownerId}_${targetId}_${includeHidden ? 1 : 0}`)
-        .setTitle("Buscar logros por nombre")
-        .addComponents(new ActionRowBuilder().addComponents(input));
-}
-
-/** Formulario para saltar a una página concreta de 🏅 Logros (#665). */
-function modalPaginaLogros(ownerId, targetId, includeHidden, filtro) {
-    const input = new TextInputBuilder()
-        .setCustomId("pagina")
-        .setLabel("Número de página (1 = primera)")
-        .setStyle(TextInputStyle.Short)
-        .setRequired(true)
-        .setMaxLength(4);
-    return new ModalBuilder()
-        .setCustomId(`perfil_modalpagina_${ownerId}_${targetId}_${includeHidden ? 1 : 0}${sufijoFiltro(filtro)}`)
-        .setTitle("Ir a una página de logros")
-        .addComponents(new ActionRowBuilder().addComponents(input));
 }
 
 module.exports = {

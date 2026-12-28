@@ -180,10 +180,10 @@ test("los botones y menús de mensajes antiguos en embed siguen funcionando y se
         ...extra,
     });
     for (const [customId, titulo] of [
-        [`perfil_eco_u_u`, "Economía"],
+        [`perfil_eco_u_u`, "Patrimonio neto"],
         [`perfil_logros_u_u_0_0`, "Completados"],
         [`nivel_profile_u_u`, "Racha"],
-        [`nivel_eco_u_u`, "Economía"],
+        [`nivel_eco_u_u`, "Patrimonio neto"],
         [`perfil_top_u_0`, "Página 1"],
     ]) {
         const i = interaccion({ customId });
@@ -220,7 +220,7 @@ test("◀ Economía de encargos y límite funciona desde sus pantallas V2 y desd
         expect(i.reply).not.toHaveBeenCalled();
         expect(i.deferUpdate).toHaveBeenCalledTimes(1);
         const salida = comprobar(i.editReply.mock.calls[0][0], "volver a Economía", { edicion: true });
-        expect(texto(salida)).toContain("Economía");
+        expect(texto(salida)).toContain("Patrimonio neto");
     }
     const viejo = {
         customId: "perfil_eco_u_u",

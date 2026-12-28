@@ -1,6 +1,6 @@
 // 📈 Evolución del dinero (#388): cada día se guarda el efectivo + banco de cada persona (el negro no cuenta) al empezar el día, hora
-// de Madrid, y 💰 Economía enseña los últimos 30 con barras de texto. Se guardan 35 días. Si el bot estaba apagado a esa hora, se
-// guarda al arrancar (guardarHoy no pisa lo que ya hay).
+// de Madrid, y 💰 Economía enseña los últimos 30 con barras de texto (y 📜 Movimientos su línea, #1075). Se guardan 35 días. Si el
+// bot estaba apagado a esa hora, se guarda al arrancar (guardarHoy no pisa lo que ya hay).
 const db = require("../core/db");
 const { madridDateStr } = require("./xp/rachas");
 const { sumarDias } = require("../core/zonaMadrid");
@@ -34,11 +34,21 @@ function barras(totales) {
     return totales.map((t) => BARRAS[max === min ? 3 : Math.round(((t - min) / (max - min)) * (BARRAS.length - 1))]).join("");
 }
 
-/** { barras, dias, neto } de alguien, o null si aún no tiene historial. */
+/** { barras, dias, neto, desde, hasta, parcial, puntos } de alguien, o null si aún no tiene historial. */
 function evolucion(userId, ahora = Date.now()) {
     const filas = ultimos(userId, ahora);
     if (!filas.length) return null;
-    return { barras: barras(filas.map((f) => f.total)), dias: filas.length, neto: filas.at(-1).total - filas[0].total };
+    const puntos = filas.map((f) => ({ dia: f.dia, total: Number(f.total) || 0 }));
+    const dias = puntos.length;
+    return {
+        barras: barras(puntos.map((p) => p.total)),
+        dias,
+        neto: puntos.at(-1).total - puntos[0].total,
+        desde: puntos[0].dia,
+        hasta: puntos.at(-1).dia,
+        parcial: dias < DIAS_MOSTRADOS,
+        puntos,
+    };
 }
 
 module.exports = { DIAS_MOSTRADOS, guardarHoy, ultimos, barras, evolucion };

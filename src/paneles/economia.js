@@ -4,6 +4,7 @@
 // su botón para devolverlo: systems/prestamos). En el de otro se ve todo, pero sin acciones.
 // También el botón "💵 Sacar del banco" que ponen el casino, la tienda y la cripto cuando no te llega el
 // efectivo. Los datos, en systems/dinero; los botones dinero_* los atiende src/perfil/dinero.
+// La imagen dibujada del reparto del patrimonio y la línea de movimientos llega en #1075.
 const {
     ActionRowBuilder,
     ButtonBuilder,
@@ -20,10 +21,11 @@ const { filasImporte } = require("./importes");
 const patrimonio = require("../systems/patrimonio");
 const patrimonioDiario = require("../systems/patrimonioDiario");
 const privacidad = require("../systems/privacidadEconomia");
-const { pantalla, textoCampos } = require("./perfil/pantallaV2");
-
-const POR_PAGINA = 10;
-const signo = (n) => `${n > 0 ? "+" : ""}${fmtNumero(n)}`;
+const { pantalla } = require("./perfil/pantallaV2");
+const { nombreDePerfil } = require("./perfil/basicos");
+const { metaEconomia } = require("./perfil/imagenEconomia");
+const { metaMovimientos } = require("./perfil/imagenMovimientos");
+const { POR_PAGINA, signo, resumenCasino, carteraDe, camposEconomia } = require("./economiaCampos");
 
 function botonVolver(viewerId, targetId) {
     return new ButtonBuilder().setCustomId(`perfil_eco_${viewerId}_${targetId}`).setLabel("◀ Economía").setStyle(ButtonStyle.Secondary);
@@ -41,96 +43,6 @@ function botonSacar(volver) {
 function lineaDinero(userId) {
     const c = dinero.cuenta(userId);
     return `💵 Efectivo: **${fmtNumero(c.efectivo)}** 🪙 · 🏦 Banco: **${fmtNumero(c.banco)}** 🪙`;
-}
-
-/**
- * Ganado y perdido en el casino (resultado neto de cada partida). Se lee una fila de `casino_resumen`, que mantienen
- * triggers sobre la tabla `casino` (migración 048): no se suman todas las jugadas en cada render (#484).
- */
-function resumenCasino(userId) {
-    return repo.resumenCasino(userId) || { ganado: 0, perdido: 0 };
-}
-
-/** La cartera cripto valorada (con una caché de 30 s, #487). Si el mercado falla, sale sin valorar. */
-async function carteraDe(targetId, guildId) {
-    try {
-        return await require("../systems/cripto/valoracion").obtener(guildId, targetId, () =>
-            require("../systems/cripto/mercado").valorarCartera(targetId, guildId),
-        );
-    } catch {
-        // Si el mercado falla, la cartera sale sin valorar.
-        return { lineas: [], total: 0 };
-    }
-}
-
-/** Los campos de patrimonio de 💰 Economía: 🏦 lo cobrado (#350), ⏳ el próximo cobro y su estimación (#347, solo propio) y 📈 la evolución (#388). */
-function camposPatrimonio(targetId, propio) {
-    const campos = [];
-    const r = patrimonio.resumen(targetId);
-    const linea = (p) => `interés **${signo(p.interes)}** · impuesto **${signo(-p.impuesto)}** · neto **${signo(p.neto)}**`;
-    campos.push({
-        name: "🏦 Patrimonio",
-        value: r ? `Desde siempre: ${linea(r.total)}\nÚltimo mes: ${linea(r.mes)}` : "Sin cobros de patrimonio todavía",
-    });
-    if (propio) {
-        const p = patrimonio.prevision(targetId);
-        campos.push({
-            name: "⏳ Próximo cobro de patrimonio",
-            value: p.proximo
-                ? `<t:${Math.floor(p.proximo / 1000)}:R> · si fuera ahora: interés **+${fmtNumero(p.interes)}** · impuesto **-${fmtNumero(p.impuesto)}**`
-                : "El conteo empieza en el próximo chequeo horario.",
-        });
-    }
-    const e = patrimonioDiario.evolucion(targetId);
-    campos.push({
-        name: "📈 Últimos 30 días",
-        value: e ? `\`${e.barras}\`\nCambio neto (${e.dias} días): **${signo(e.neto)}** 🪙` : "Todavía sin historial",
-    });
-    return campos;
-}
-
-function camposEconomia({ nombre, aviso, c, ganado, perdido, objetos, cartera, prestamo, propio = false, targetId = null }) {
-    const campos = [
-        { name: "💵 Efectivo", value: `**${fmtNumero(c.efectivo)}** 🪙`, inline: true },
-        { name: "🏦 Banco", value: `**${fmtNumero(c.banco)}** 🪙`, inline: true },
-        { name: "💰 Total", value: `**${fmtNumero(c.total)}** 🪙`, inline: true },
-        { name: "🥷 Dinero negro", value: `**${fmtNumero(c.negro)}** 🪙`, inline: true },
-        { name: "📈 Ganado en casino", value: `+${fmtNumero(ganado)}`, inline: true },
-        { name: "📉 Perdido en casino", value: `-${fmtNumero(perdido)}`, inline: true },
-        { name: "🎒 Objetos", value: fmtNumero(objetos), inline: true },
-    ];
-    if (targetId) campos.push(...camposPatrimonio(targetId, propio));
-    if (cartera.lineas.length) {
-        const lineas = cartera.lineas.map(
-            (l) => `${l.info?.emoji || "💰"} **${l.cantidad.toFixed(4)} ${l.cripto}** ≈ ${fmtNumero(Math.floor(l.valor))} 🪙`,
-        );
-        campos.push({
-            name: "💹 Cartera cripto",
-            value: `${lineas.join("\n")}\nTotal ≈ **${fmtNumero(Math.floor(cartera.total))}** 🪙`,
-        });
-    }
-    // 🧙 Préstamo del Duende (F-DU-03), si tiene uno sin devolver.
-    if (prestamo) {
-        const vence = Math.floor(prestamo.vence_en / 1000);
-        campos.push({
-            name: "🧙 Préstamo del Duende",
-            value:
-                prestamo.estado === "deuda"
-                    ? `Debe **${fmtNumero(prestamo.falta)}** 🪙: venció <t:${vence}:R> y se va cobrando de lo que gane. Hasta saldarlo, ni otro préstamo ni apuestas con el Duende.`
-                    : `Devuelve **${fmtNumero(prestamo.falta)}** 🪙 antes del <t:${vence}:f> (<t:${vence}:R>). Si no, se cobra solo.`,
-        });
-    }
-    return {
-        titulo: `## 💰 Economía · ${nombre}`,
-        bloques: [
-            aviso,
-            "💵 El **efectivo** es lo que se gasta: casino, apuestas, tienda, cripto y transferencias. " +
-                "🏦 El **banco** es el sitio seguro: ahí no se gasta, hay que sacarlo antes. " +
-                "🥷 El **dinero negro** es lo robado con `/robar`: se gasta igual en tienda/casino/apuestas, " +
-                "pero no se puede meter en el banco ni cuenta como patrimonio hasta blanquearse.",
-            textoCampos(campos),
-        ],
-    };
 }
 
 // Las filas de botones: acciones de dinero (solo en la propia cuenta), movimientos, 📨 Invitaciones y el préstamo; los
@@ -220,7 +132,7 @@ function pantallaOculta(viewerId, targetId, nombre) {
  * La pestaña Economía. `viewerId` mira, `targetId` es de quien es; si son la misma persona, con acciones.
  * @returns {Promise<object>} payload
  */
-async function buildEconomia({ viewerId, targetId = viewerId, nombre, guildId = null, aviso = null }) {
+async function buildEconomia({ viewerId, targetId = viewerId, nombre, guildId = null, guild = null, aviso = null, sinDibujo = false }) {
     const propio = viewerId === targetId;
     if (!privacidad.puedeVer(viewerId, targetId)) return pantallaOculta(viewerId, targetId, nombre);
     const c = dinero.cuenta(targetId);
@@ -228,28 +140,46 @@ async function buildEconomia({ viewerId, targetId = viewerId, nombre, guildId = 
     const cartera = await carteraDe(targetId, guildId);
     const objetos = repo.objetosEnInventario(targetId);
     const prestamo = require("../systems/prestamos").abierto(targetId);
+    const negocios = Math.max(0, Math.floor(Number(patrimonio.valorNegocios(targetId)) || 0));
+    const cripto = Math.max(0, Math.floor(Number(cartera.total) || 0));
+    const totalNeto = c.efectivo + c.banco + negocios + cripto;
 
-    const datos = camposEconomia({ nombre, aviso, c, ganado, perdido, objetos, cartera, prestamo, propio, targetId });
+    const datos = camposEconomia({
+        nombre,
+        aviso,
+        c,
+        ganado,
+        perdido,
+        objetos,
+        cartera,
+        prestamo,
+        patrimonioNeto: { ...c, negocios, cripto, total: totalNeto },
+        propio,
+        targetId,
+    });
+    const miembro = guild?.members?.cache?.get?.(String(targetId)) || null;
+    const nombreImagen = miembro ? nombreDePerfil(miembro, targetId) : nombre;
+    const sinImagen = () => buildEconomia({ viewerId, targetId, nombre, guildId, guild, aviso, sinDibujo: true });
+    const imagen = sinDibujo
+        ? null
+        : metaEconomia({
+              datos: { efectivo: c.efectivo, banco: c.banco, negocios, cripto },
+              targetId,
+              nombre: nombreImagen,
+              propio,
+              sinImagen,
+          });
     return pantalla({
         color: 0xf1c40f,
         titulo: datos.titulo,
         bloques: datos.bloques,
         filas: filasEconomia({ viewerId, targetId, propio, c, prestamo, guildId }),
+        ...(imagen ? { imagen } : {}),
     });
 }
 
-/** Historial de movimientos de `targetId` con filtro por tipo (`todo` = sin filtro) y páginas. */
-function buildMovimientos(viewerId, targetId, tipo = "todo", pagina = 0) {
-    const filtro = tipo === "todo" ? null : tipo;
-    const { total, filas } = dinero.movimientos(targetId, { tipo: filtro, limite: POR_PAGINA, offset: pagina * POR_PAGINA });
-    const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
-    const lineas = filas.map((m) => {
-        const cuando = new Date(m.fecha).toLocaleString("es-ES", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
-        const icono = (dinero.TIPOS[m.tipo] || "📦").split(" ")[0];
-        return `${icono} \`${cuando}\` ${m.descripcion} · **${signo(m.cantidad)}**`;
-    });
-    // Discord admite 25 opciones por selector: "todo" + los tipos, sin el cajón "otro" (sus movimientos salen en Todo). Los
-    // que no caben en el primero van en un segundo selector («Más tipos»), con el sufijo _2 en el id.
+/** Los selectores de filtro por tipo de Movimientos, en filas de 25 opciones como mucho. */
+function selectoresMovimientos(targetId, tipo) {
     const opciones = [["todo", "📋 Todo"], ...Object.entries(dinero.TIPOS).filter(([clave]) => clave !== "otro")].map(([value, label]) => ({
         label,
         value,
@@ -266,6 +196,11 @@ function buildMovimientos(viewerId, targetId, tipo = "todo", pagina = 0) {
             ),
         );
     }
+    return selectores;
+}
+
+/** Los botones de navegación de Movimientos: página anterior, siguiente, volver y exportar si es propio. */
+function navMovimientos(viewerId, targetId, tipo, pagina, paginas) {
     const nav = new ActionRowBuilder().addComponents(
         new ButtonBuilder()
             .setCustomId(`dinero_mov_${tipo}_${pagina - 1}_${targetId}`)
@@ -279,19 +214,61 @@ function buildMovimientos(viewerId, targetId, tipo = "todo", pagina = 0) {
             .setDisabled(pagina >= paginas - 1),
         botonVolver(viewerId, targetId),
     );
-    // 📤 Exportar a CSV (#411): solo los movimientos propios, con el filtro activo.
     if (viewerId === targetId) {
         nav.addComponents(
             new ButtonBuilder().setCustomId(`dinero_exportar_${tipo}`).setLabel("📤 Exportar").setStyle(ButtonStyle.Secondary),
         );
     }
+    return nav;
+}
+
+/** El resumen de texto de la evolución del dinero en 30 días, con el aviso de pocos días si falta historial. */
+function bloqueEvolucionDinero(evolucion, propio) {
+    if (!evolucion) return null;
+    const desde = evolucion.desde ? `${evolucion.desde.slice(8, 10)}/${evolucion.desde.slice(5, 7)}` : null;
+    const aviso = evolucion.parcial
+        ? `\n⚠️ Pocos días de datos: desde el ${desde} (${evolucion.dias} de ${patrimonioDiario.DIAS_MOSTRADOS} días).`
+        : "";
+    const titulo = `📈 **${propio ? "Tu dinero" : "Su dinero"} · últimos 30 días**`;
+    return `${titulo}\nCambio neto (${evolucion.dias} ${evolucion.dias === 1 ? "día" : "días"}): **${signo(evolucion.neto)}** 🪙${aviso}`;
+}
+
+/** Historial de movimientos de `targetId` con filtro por tipo (`todo` = sin filtro) y páginas. */
+function buildMovimientos(viewerId, targetId, tipo = "todo", pagina = 0, { sinDibujo = false } = {}) {
+    // Con la economía oculta no se enseñan movimientos ni se dibuja la línea de otra persona.
+    if (!privacidad.puedeVer(viewerId, targetId)) {
+        return pantalla({
+            color: 0x95a5a6,
+            titulo: "## 📜 Movimientos",
+            bloques: [`<@${targetId}> ha ocultado su economía. 🙈`],
+            filas: [botonVolver(viewerId, targetId), filaPestanasPerfil(viewerId, targetId, "eco")],
+        });
+    }
+    const filtro = tipo === "todo" ? null : tipo;
+    const { total, filas } = dinero.movimientos(targetId, { tipo: filtro, limite: POR_PAGINA, offset: pagina * POR_PAGINA });
+    const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
+    const lineas = filas.map((m) => {
+        const cuando = new Date(m.fecha).toLocaleString("es-ES", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+        const icono = (dinero.TIPOS[m.tipo] || "📦").split(" ")[0];
+        return `${icono} \`${cuando}\` ${m.descripcion} · **${signo(m.cantidad)}**`;
+    });
+    const evolucion = patrimonioDiario.evolucion(targetId);
+    const titulo = `Movimientos${filtro ? ` · ${dinero.TIPOS[filtro]}` : ""}${viewerId === targetId ? "" : ` de <@${targetId}>`}`;
+    const imagen =
+        !sinDibujo && evolucion
+            ? metaMovimientos({
+                  datos: { puntos: evolucion.puntos, neto: evolucion.neto, propio: viewerId === targetId },
+                  extraTitulo: `📜 ${titulo}`,
+                  sinImagen: () => buildMovimientos(viewerId, targetId, tipo, pagina, { sinDibujo: true }),
+              })
+            : null;
     return pantalla({
         color: 0x95a5a6,
-        titulo: `## 📜 Movimientos${filtro ? ` · ${dinero.TIPOS[filtro]}` : ""}${viewerId === targetId ? "" : ` de <@${targetId}>`}`,
-        bloques: [lineas.join("\n") || "No hay movimientos."],
+        titulo: `## 📜 ${titulo}`,
+        bloques: [bloqueEvolucionDinero(evolucion, viewerId === targetId), lineas.join("\n") || "No hay movimientos."].filter(Boolean),
         pie: `-# Página ${pagina + 1} de ${paginas} · ${total} movimientos`,
-        filas: [...selectores, nav],
-        usuarioId: targetId,
+        filas: [...selectoresMovimientos(targetId, tipo), navMovimientos(viewerId, targetId, tipo, pagina, paginas)],
+        ...(imagen ? { imagen } : { usuarioId: targetId }),
     });
 }
 

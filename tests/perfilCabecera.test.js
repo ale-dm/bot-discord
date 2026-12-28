@@ -160,6 +160,8 @@ describe("cabecera pequeña en todas las pantallas del panel (#684)", () => {
             "ranking rachas",
             "ranking semana",
             "ranking patrimonio",
+            "logros",
+            "logros ajenos",
         ]);
         for (const [nombre, payload] of lista) {
             const meta = metaDe(payload);
@@ -183,7 +185,7 @@ describe("cabecera pequeña en todas las pantallas del panel (#684)", () => {
                 nombre,
                 galeria: expect.stringMatching(
                     propias.has(nombre)
-                        ? /^attachment:\/\/perfil-(podio|pase)-[0-9a-f]{12}\.png$/
+                        ? /^attachment:\/\/perfil-(podio|pase|logros)-[0-9a-f]{12}\.png$/
                         : /^attachment:\/\/perfil-cabecera-[0-9a-f]{12}\.png$/,
                 ),
             });
@@ -191,7 +193,7 @@ describe("cabecera pequeña en todas las pantallas del panel (#684)", () => {
             expect({ nombre, tituloConImagen: tieneTituloTexto(prep.payload) }).toEqual({ nombre, tituloConImagen: false });
         }
         const econ = await economia.buildEconomia({ viewerId: u, nombre: "Duende", guildId: G });
-        expect(metaDe(econ)).toBeNull();
+        expect(metaDe(econ).tipo).toBe("imagen");
         const economOculta = await economia.buildEconomia({ viewerId: u, targetId: otro, nombre: "Otra", guildId: G });
         expect(metaDe(economOculta)).toBeNull();
         expect(metaDe(pantallaAviso("⚖️ Elige a otra persona distinta para comparar.", { color: 0x1abc9c, efimero: false }))).toBeNull();
@@ -211,7 +213,7 @@ describe("cabecera pequeña en todas las pantallas del panel (#684)", () => {
         global.fetch = jest.fn(async () => ({ ok: true, arrayBuffer: async () => avatarPng }));
         try {
             const i1 = interaccion({
-                customId: `perfil_logros_${u}_${u}_0_0_tab`,
+                customId: `perfil_plex_${u}_${u}`,
                 guild: g,
                 user: { id: u, username: "Ana" },
                 message: { id: "m-color", flags: FLAG_V2, interaction: { user: { id: u } } },
@@ -223,11 +225,11 @@ describe("cabecera pequeña en todas las pantallas del panel (#684)", () => {
             expect(payload.files[0].name).toMatch(/^perfil-cabecera-[0-9a-f]{12}\.png$/);
             const llamada = espia.mock.calls[0];
             expect(llamada[0]).toEqual(
-                expect.objectContaining({ titulo: expect.stringContaining("Tus logros"), nombre: "Ana", avatar: avatarPng }),
+                expect.objectContaining({ titulo: expect.stringContaining("Plex"), nombre: "Ana", avatar: avatarPng }),
             );
             expect(llamada[1]).toEqual({ colorNombre: "#e74c3c" });
             const i2 = interaccion({
-                customId: `perfil_rank_${u}_${u}_nivel_0_tab`,
+                customId: `perfil_recompensas_${u}_${u}`,
                 guild: g,
                 user: { id: u, username: "Ana" },
                 message: { id: "m-color", flags: FLAG_V2, interaction: { user: { id: u } } },
@@ -251,7 +253,7 @@ describe("cabecera pequeña en todas las pantallas del panel (#684)", () => {
         const g = guildDe(G, [sinAvatar]);
         const msg = { id: "m-reuso", flags: FLAG_V2, interaction: { user: { id: u } } };
         const i1 = interaccion({
-            customId: `perfil_logros_${u}_${u}_0_0_tab`,
+            customId: `perfil_plex_${u}_${u}`,
             guild: g,
             user: { id: u, username: "Duende" },
             message: msg,
@@ -263,7 +265,7 @@ describe("cabecera pequeña en todas las pantallas del panel (#684)", () => {
         const nombre = primera.files[0].name;
         const espia = jest.spyOn(perfilDibujo, "renderizarCabecera");
         const i2 = interaccion({
-            customId: `perfil_logros_${u}_${u}_0_0_tab`,
+            customId: `perfil_plex_${u}_${u}`,
             guild: g,
             user: { id: u, username: "Duende" },
             message: { ...msg, attachments: [{ id: "att-cab", name: nombre }] },
@@ -278,7 +280,7 @@ describe("cabecera pequeña en todas las pantallas del panel (#684)", () => {
         expect(galeriaUrl(segunda)).toBe(`attachment://${nombre}`);
 
         const i3 = interaccion({
-            customId: `perfil_rank_${u}_${u}_nivel_0_tab`,
+            customId: `perfil_recompensas_${u}_${u}`,
             guild: g,
             user: { id: u, username: "Duende" },
             message: { ...msg, attachments: [{ id: "att-cab", name: nombre }] },
@@ -321,7 +323,7 @@ describe("cabecera pequeña en todas las pantallas del panel (#684)", () => {
         persona(G, u);
         const g = guildDe(G, [miembro(u, "Duende")]);
         const i = interaccion({
-            customId: `perfil_logros_${u}_${u}_0_0`,
+            customId: `perfil_plex_${u}_${u}`,
             guild: g,
             user: { id: u, username: "Duende" },
             message: { id: "m-viejo", content: "texto viejo", embeds: [{ data: { title: "Viejo" } }], interaction: { user: { id: u } } },
@@ -341,7 +343,7 @@ describe("cabecera pequeña en todas las pantallas del panel (#684)", () => {
         expect(payload.files[0].name).toMatch(/^perfil-cabecera-[0-9a-f]{12}\.png$/);
         expect(galeriaUrl(payload)).toBe(`attachment://${payload.files[0].name}`);
         expect(tieneTituloTexto(payload)).toBe(false);
-        expect(texto(payload)).toContain("Completados");
+        expect(texto(payload)).toContain("Plex");
     });
 
     test("Más detalles reúne lo que la tarjeta no enseña y «a tu ritmo» solo sale en tu perfil", async () => {
@@ -472,7 +474,6 @@ describe("cabecera pequeña en todas las pantallas del panel (#684)", () => {
         const espia = jest.spyOn(perfilDibujo, "renderizarCabecera");
         const ctx = { guild: g, user: { id: u }, member: { id: u }, message: null };
         const ajenas = [
-            perfil.buildLogros(G, u, otro),
             perfil.buildPlex(g, u, otro),
             perfil.buildRecompensas(g, u, otro),
             await perfil.buildDetalles(g, u, otro),
@@ -486,11 +487,11 @@ describe("cabecera pequeña en todas las pantallas del panel (#684)", () => {
             expect(llamada.nombre).toBe("Otra");
             expect(llamada.titulo).not.toContain("de Otra");
         }
-        await prepararImagen(ctx, perfil.buildLogros(G, u, u));
+        await prepararImagen(ctx, perfil.buildPlex(g, u, u));
         const propia = espia.mock.calls.at(-1)[0];
         expect(propia.nombre).toBe("Duende");
         expect(propia.titulo).not.toContain("de Duende");
-        expect(propia.titulo).toContain("Tus logros");
+        expect(propia.titulo).toContain("Plex");
     });
 
     test("si el avatar falla una vez, la siguiente pulsación de la cabecera ya sale con él", async () => {
@@ -506,7 +507,7 @@ describe("cabecera pequeña en todas las pantallas del panel (#684)", () => {
         try {
             const espia = jest.spyOn(perfilDibujo, "renderizarCabecera");
             const i1 = interaccion({
-                customId: `perfil_logros_${u}_${u}_0_0_tab`,
+                customId: `perfil_plex_${u}_${u}`,
                 guild: g,
                 user: { id: u, username: "Duende" },
                 message: { id: "m-av", flags: FLAG_V2, interaction: { user: { id: u } } },
@@ -518,7 +519,7 @@ describe("cabecera pequeña en todas las pantallas del panel (#684)", () => {
             expect(espia.mock.calls[0][0].avatar).toBeNull();
             const nombreMalo = primera.files[0].name;
             const i2 = interaccion({
-                customId: `perfil_logros_${u}_${u}_0_0_tab`,
+                customId: `perfil_plex_${u}_${u}`,
                 guild: g,
                 user: { id: u, username: "Duende" },
                 message: {
@@ -550,7 +551,7 @@ describe("cabecera pequeña en todas las pantallas del panel (#684)", () => {
             .mockRejectedValueOnce(new Error("400 UNFURLED_MEDIA_ITEM_REFERENCED_ATTACHMENT_NOT_FOUND"))
             .mockImplementationOnce(async () => ({ id: "m-ok" }));
         const i = interaccion({
-            customId: `perfil_logros_${u}_${u}_0_0_tab`,
+            customId: `perfil_plex_${u}_${u}`,
             guild: g,
             user: { id: u, username: "Duende" },
             message: { id: "m-sub", flags: FLAG_V2, interaction: { user: { id: u } } },
@@ -563,6 +564,6 @@ describe("cabecera pequeña en todas las pantallas del panel (#684)", () => {
         expect(fallback.files).toBeUndefined();
         expect(fallback.attachments).toEqual([]);
         expect(tieneTituloTexto(fallback)).toBe(true);
-        expect(texto(fallback)).toContain("Tus logros");
+        expect(texto(fallback)).toContain("Plex");
     });
 });

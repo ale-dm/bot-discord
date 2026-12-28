@@ -34,7 +34,13 @@ const log = createLogger("Dinero");
 const avisoRapido = (content) => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
 
 const economiaPropia = (interaction, aviso = null) =>
-    economia.buildEconomia({ viewerId: interaction.user.id, nombre: interaction.user.username, guildId: interaction.guildId, aviso });
+    economia.buildEconomia({
+        viewerId: interaction.user.id,
+        nombre: interaction.user.username,
+        guildId: interaction.guildId,
+        guild: interaction.guild,
+        aviso,
+    });
 
 /** Edita el mensaje actual (V2 conservando solo los adjuntos del payload; los clásicos de casino/cripto/tienda igual). */
 async function editar(interaction, payloadOThunk) {
@@ -235,7 +241,10 @@ async function transferirModal(interaction, userId, destinoId, cantidad) {
         const r = dinero.transferir(userId, destinoId, cantidad, { de: interaction.user.username, a: destino?.username || destinoId });
         if (!r.ok) return avisoTrasDefer(interaction, r.mensaje);
         log.info(`${interaction.user.tag}: ${r.mensaje.replace(/\*/g, "")}`);
-        return interaction.editReply(edicionV2(await economiaPropia(interaction, r.mensaje)));
+        const payload = await economiaPropia(interaction, r.mensaje);
+        return enviarConImagen(interaction, "editReply", payload, {
+            cuerpo: (p) => edicionV2(p, { conservarAdjuntos: true }),
+        });
     }
     const destino = await interaction.client.users.fetch(destinoId).catch(() => null);
     const r = dinero.transferir(userId, destinoId, cantidad, { de: interaction.user.username, a: destino?.username || destinoId });
