@@ -1,7 +1,7 @@
 # Siguientes pasos
 
 Para quien coja el proyecto ahora: dónde está, qué comprobar primero y qué decisiones quedan abiertas. Actualizado el
-2026-12-27. Si algo de aquí ya está hecho, borrarlo (y apuntarlo en el [CHANGELOG](CHANGELOG.md)).
+2026-12-28. Si algo de aquí ya está hecho, borrarlo (y apuntarlo en el [CHANGELOG](CHANGELOG.md)).
 
 Para entender el proyecto en general: [README](../README.md) (puesta en marcha y convenciones),
 [FUNCIONALIDADES](FUNCIONALIDADES.md) (qué hace el bot), [DEPLOY](DEPLOY.md) (cómo se despliega) y las ideas, que son
@@ -106,14 +106,12 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
    [DEUDA_TECNICA](planificacion/DEUDA_TECNICA.md)).
 
 5. **`/casino`, un solo comando de juegos con aspecto nuevo** ([#1004](https://github.com/ale-dm/bot-discord/issues/1004),
-   tareas #1005-#1013 y #1019): sustituye a `/juegos`, `/bingo`, `/poker`, `/carreras` y `/torneo`. Entra en la
-   próxima release, que **no se publica hasta cerrar la épica**. El paquete 1 (`/juegos` pasa a `/casino`, #1015; todo
-   `/casino` en Components V2, #1005; y las salas dentro de `/casino`, #1016) ya está en `developer`; la mesa de
-   blackjack dibujada (#1006), con la base de dibujo reutilizable para las demás partidas, la ruleta con la rueda
-   dibujada (#1007), la tragaperras con carretes dibujados (#1008), las pantallas nuevas, el panel ordenado de
-   apuestas y quiniela (#1009-#1011), el de retos y Lo mío (#1012), el bingo y las carreras dibujados (#1018) y el
-   póker y el torneo dibujados (#1019), también: el paquete 4 está completo y la épica solo espera la release y las
-   pruebas manuales. El porqué, en [el diseño](planificacion/diseno/casino.md).
+   tareas #1005-#1012 y #1015-#1019): sustituye a `/juegos`, `/bingo`, `/poker`, `/carreras` y `/torneo`. La épica está
+   completa y sale en la v3.0.0: el paquete 1 es el comando y el panel nuevos (#1015, #1005, #1016); el 2, la muestra
+   del dibujo con el blackjack (#1006); el 3, las demás partidas dibujadas y la portada (#1007-#1010); el 4, apuestas,
+   retos y Lo mío (#1011, #1012), y el 5, las salas dibujadas (#1018, #1019). Faltan sus pruebas manuales (T-117 a
+   T-128). El bot de pruebas (#1013) está **aparcado** y no bloquea. El porqué, en
+   [el diseño](planificacion/diseno/casino.md).
 
 ## 3. IA híbrida: Gemini + OpenCode de fondo
 
@@ -164,7 +162,7 @@ El [plan de las issues](planificacion/PLAN_ISSUES.md) está **terminado**; despu
 etiqueta `feature-idea`; las decisiones pendientes de la sección 4 (roles y recompensa del pase de batalla) siguen sin
 respuesta.
 
-A 2026-12-28, tras cerrar #1019, quedan 42 issues abiertas: la épica de `/casino` (#1004-#1013), las de la conversación en `/voz` (#718, #720, #721, #723 y #726, más #664 con la
+A 2026-12-28, tras cerrar #1019, quedan 41 issues abiertas (cerrada ya la épica de `/casino`, #1004): el bot de pruebas (#1013, aparcado), las de la conversación en `/voz` (#718, #720, #721, #723 y #726, más #664 con la
 decisión ya tomada; #719 cerrada como no planificada), sonidos (#646, #649, #655, #657 y #751), `/perfil` (#684, #691,
 #692 y #694), Duende y `/voz` (#654, #675-#682, #703, #704, #707 y #709), #667, #696 y el bug #881. El paquete de la
 conversación en `/voz` (#713-#717) está hecho en `developer`, pendiente de publicar y probar en Discord. Siguen
