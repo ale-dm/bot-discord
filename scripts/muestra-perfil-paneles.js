@@ -342,6 +342,7 @@ async function generarMuestrasPaneles(outDir) {
     const vitrinaPanel = require("../src/paneles/perfil/vitrina");
     const colorPanel = require("../src/paneles/perfil/color");
     const { buildAjustes } = require("../src/paneles/perfil/ajustes");
+    const { buildPendiente } = require("../src/paneles/perfil/pendiente");
     const { buildAvisos } = require("../src/paneles/avisos");
     const rankings = require("../src/paneles/perfil/rankings");
     const encargosPanel = require("../src/paneles/encargos");
@@ -666,6 +667,43 @@ async function generarMuestrasPaneles(outDir) {
     anadir("46-pase-topes", pantallaPase(G, "disc-1", "topes", { ahora: ahoraMuestra }));
     anadir("47-pase-historial", pantallaPase(G, "disc-1", "historial", { ahora: ahoraMuestra }));
     anadir("48-invitaciones", pantallaInvitaciones(G, "disc-1"));
+
+    const contextoPendiente = (userId) => ({
+        guildId: G,
+        channelId: "canal-muestra",
+        user: { id: userId },
+        member: { id: userId, roles: { cache: new Map() } },
+    });
+    anadir("49-pendiente-disponible", buildPendiente(G, "disc-1", { interaccion: contextoPendiente("disc-1"), ahora: ahoraMuestra }));
+    db.prepare(
+        `INSERT OR REPLACE INTO action_limits (guildId, scope, userId, lastTs, day, dayCount)
+         VALUES (?, 'trabajar', 'disc-2', ?, ?, 1)`,
+    ).run(G, ahoraMuestra - 10 * 60 * 1000, paseSistema.diaDe(ahoraMuestra));
+    misionesDeHoy(ahoraMuestra).forEach((m) => {
+        db.prepare(
+            `INSERT OR REPLACE INTO pase_misiones (guildId, temporada, userId, dia, mision, progreso, completada)
+             VALUES (?, ?, 'disc-2', ?, ?, ?, 1)`,
+        ).run(G, temporadaActual, diaMuestra, m.id, m.meta);
+    });
+    db.prepare("UPDATE xp_users SET streak_dias = 4, streak_last_day = ? WHERE guildId = ? AND userId = 'disc-2'").run(
+        paseSistema.diaDe(ahoraMuestra),
+        G,
+    );
+    anadir("50-pendiente-en-espera", buildPendiente(G, "disc-2", { interaccion: contextoPendiente("disc-2"), ahora: ahoraMuestra }));
+    const encargosDisc2 = encargos.deLaSemana(G, "disc-2", ahoraMuestra);
+    db.prepare(
+        `UPDATE encargos SET completado_en = ?, reclamado_en = NULL
+         WHERE guildId = ? AND userId = 'disc-2' AND semana = ? AND slot = 0`,
+    ).run(ahoraMuestra, G, encargosDisc2.semana);
+    db.prepare("DELETE FROM pase_recompensas WHERE guildId = ? AND temporada = ? AND userId = 'disc-2'").run(G, temporadaActual);
+    anadir("51-pendiente-sin-cobrar", buildPendiente(G, "disc-2", { interaccion: contextoPendiente("disc-2"), ahora: ahoraMuestra }));
+    guildSettings.setSetting(G, "pase.activo", false);
+    xp.setConfig(G, "streak_enabled", "0");
+    guildSettings.setCommandAcl(G, "trabajar", { enabled: false });
+    anadir("52-pendiente-desactivado", buildPendiente(G, "disc-1", { interaccion: contextoPendiente("disc-1"), ahora: ahoraMuestra }));
+    guildSettings.setSetting(G, "pase.activo", true);
+    xp.setConfig(G, "streak_enabled", "1");
+    guildSettings.setCommandAcl(G, "trabajar", { enabled: true, allowedChannels: [], allowedRoles: [] });
 
     const salidaHtml = [];
     for (const [nombre, payload] of muestras) {

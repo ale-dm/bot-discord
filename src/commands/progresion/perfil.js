@@ -1,8 +1,4 @@
-// /perfil [usuario] [seccion]: todo lo tuyo (o de otra persona, que también se ve entero) en pestañas:
-// 👤 Perfil · 💰 Economía · 🎲 Juegos · 🏅 Logros · 🏆 Rankings (y 🍿 Plex, desde 👤 Perfil: una fila de botones no
-// admite una sexta pestaña). Sustituye a /nivel, /logros y /banco.
-// Las acciones (ingresar, sacar, transferir) solo salen en tu propio perfil. Los ids llevan
-// quién mira (owner, posición [2]) y de quién es el perfil (target). Las pantallas están en src/paneles.
+// /perfil [usuario] [seccion]: todo lo tuyo (o de otra persona) en pestañas; acciones solo en tu perfil.
 const { SlashCommandBuilder, MessageFlags } = require("discord.js");
 const xp = require("../../systems/xpSystem");
 const perfil = require("../../paneles/perfil");
@@ -19,6 +15,7 @@ const { actualizar, responderInicial, responderPrivado, conEfimeroV2 } = require
 const { esMensajePrivado } = require("../../discord/respuestas");
 const { pantallaAviso } = require("../../paneles/perfil/pantallaV2");
 const { buildAjustes } = require("../../paneles/perfil/ajustes");
+const { buildPendiente } = require("../../paneles/perfil/pendiente");
 const { traducirAntiguo, preferencia } = require("../../perfil/perfilAntiguo");
 const { pantallaPase } = require("../../paneles/pase");
 const guildSettings = require("../../systems/guildSettings");
@@ -63,24 +60,23 @@ async function pantalla(interaction, seccion, ownerId, targetId, extra = {}) {
             return perfil.buildPlex(guild, ownerId, targetId);
         case "pase":
             return pantallaPase(guild.id, ownerId);
+        case "pendiente":
+            return buildPendiente(guild.id, ownerId, { interaccion: interaction });
         default:
             return perfil.buildPerfil(guild, ownerId, targetId, extra.aviso || null);
     }
 }
-/** La pestaña 🎲 Juegos abre el casino en un mensaje nuevo privado (#1005): el perfil sigue en su mensaje. */
 async function abrirCasino(interaction, userId) {
     const extra = { flags: MessageFlags.Ephemeral, withResponse: true };
     const respuesta = await responderPortada(interaction, "reply", { userId, guildId: interaction.guildId, extra });
     const id = respuesta?.resource?.message?.id || respuesta?.interaction?.responseMessageId || respuesta?.id;
     if (id) perfilPrivado.marcar(id);
 }
-/** Un botón o menú antiguo de reclamar logros: responde que ya se cobran solos y no paga nada. */
 async function avisarLogroCobrado(interaction, userId, filtro) {
     const aviso = "✅ Los premios de los logros ya se cobran solos al conseguirlos.";
     await actualizar(interaction, () => perfil.buildLogros(interaction.guildId, userId, userId, 0, false, filtro, aviso));
 }
 
-/** Botones de ⭐ Vitrina (abrir privada, cambiar de página, vaciar y buscar). true si lo atendió. */
 async function atenderVitrina(interaction, accion, parts, userId, targetId) {
     if (!["vitrina", "vitrinapag", "vitrinavaciar", "vitrinabuscar"].includes(accion)) return false;
     if (String(targetId) !== String(userId)) {
@@ -123,8 +119,10 @@ async function abrirPerfil(interaction, { targetId = null, conId = null, seccion
     }
     const target = targetId || interaction.user.id;
     const esAjustes = seccion === "ajustes";
-    if (esAjustes && String(target) !== String(interaction.user.id)) {
-        await interaction.reply(avisoRapido("⛔ Solo puedes ver y cambiar tus propios ajustes."));
+    const esPendiente = seccion === "pendiente";
+    if ((esAjustes || esPendiente) && String(target) !== String(interaction.user.id)) {
+        const aviso = esAjustes ? "⛔ Solo puedes ver y cambiar tus propios ajustes." : "⛔ Solo puedes ver tu propio pendiente.";
+        await interaction.reply(avisoRapido(aviso));
         return;
     }
     const esPase = seccion === "pase";
@@ -139,11 +137,12 @@ async function abrirPerfil(interaction, { targetId = null, conId = null, seccion
             return;
         }
     }
-    if (!esAjustes && !esPase && conId && String(conId) === String(target)) {
+    if (!esAjustes && !esPase && !esPendiente && conId && String(conId) === String(target)) {
         await interaction.reply(avisoRapido("⚖️ Elige a otra persona distinta para comparar dos perfiles."));
         return;
     }
     const construir = async () => {
+        if (esPendiente) return buildPendiente(interaction.guild.id, interaction.user.id, { interaccion: interaction });
         xp.ensureGuildDefaults(interaction.guild.id);
         require("../../systems/casinoTransactions").registrarUsuario(interaction.user.id, interaction.user.username, interaction.user.tag);
         if (esAjustes) return buildAjustes(interaction.guild.id, interaction.user.id);
@@ -151,11 +150,10 @@ async function abrirPerfil(interaction, { targetId = null, conId = null, seccion
         if (conId) return compararPanel.buildComparar(interaction.guild, interaction.user.id, target, conId);
         return pantalla(interaction, seccion, interaction.user.id, target, { privado: privado || esAjustes || esPase });
     };
-    await responderInicial(interaction, construir, { privado: privado || esAjustes || esPase });
+    await responderInicial(interaction, construir, { privado: privado || esAjustes || esPase || esPendiente });
 }
 
 module.exports = {
-    // Menú contextual «Ver perfil» (#990): clic derecho o mantener pulsado en una persona.
     contextMenus: [crearMenuVerPerfil(abrirPerfil)],
     abrirPerfil,
     componentHandlers: [
@@ -206,6 +204,7 @@ module.exports = {
                     { name: "🍿 Plex", value: "plex" },
                     { name: "⚙️ Mis ajustes", value: "ajustes" },
                     { name: "🛡️ Pase", value: "pase" },
+                    { name: "📌 Pendiente", value: "pendiente" },
                 )
                 .setRequired(false),
         ),
@@ -225,7 +224,6 @@ module.exports = {
             await interaction.reply(avisoRapido("Solo disponible en servidores."));
             return;
         }
-        // Quién abrió el panel: en los ids nuevos va en [2]; en los antiguos, la metadata del mensaje.
         const parts = id.split("_");
         const antiguo = traducirAntiguo(id, userId);
         const ownerId = antiguo
@@ -258,7 +256,6 @@ module.exports = {
             return;
         }
         if (await preferencia(interaction, accion, parts, userId, targetId)) return;
-        // perfil_reclamartodo_{o}_{t}_{filtro}: botón antiguo; el premio ya se cobró solo al conseguirlo.
         if (accion === "reclamartodo") return avisarLogroCobrado(interaction, userId, parts[4]);
         // perfil_logros_{o}_{t}_{página}_{secretos}[_{filtro}] · perfil_rank_{o}_{t}_{tipo}_{página} · perfil_plex_{o}_{t}
         const extra =
@@ -297,6 +294,9 @@ module.exports = {
                 const acl = guildSettings.isCommandAllowed(interaction, "pase");
                 if (!acl.ok) return interaction.reply(avisoRapido(acl.message || "⛔ Acción no permitida aquí."));
                 return responderPrivado(interaction, () => pantallaPase(interaction.guildId, userId));
+            }
+            if (opcion === "pendiente") {
+                return responderPrivado(interaction, () => buildPendiente(interaction.guildId, userId, { interaccion: interaction }));
             }
             return interaction.reply(avisoRapido("❌ Esa opción ya no existe."));
         }

@@ -141,6 +141,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-144](#t-144-probar-en-discord-el-pase-y-las-invitaciones-dentro-de-perfil-1073) | Probar en Discord el pase y las invitaciones dentro de `/perfil` (#1073) | 🟡 Media |
 | [T-145](#t-145-probar-en-discord-el-ranking-xp-del-mes-de-perfil-996) | Probar en Discord el ranking XP del mes de `/perfil` (#996) | 🟡 Media |
 | [T-146](#t-146-probar-en-discord-ocultar-la-economía-en-los-rankings-de-dinero-997) | Probar en Discord ocultar la economía en los rankings de dinero (#997) | 🟡 Media |
+| [T-147](#t-147-probar-en-discord-pendiente-en-perfil-999) | Probar en Discord 📌 Pendiente en `/perfil` (#999) | 🟡 Media |
 
 ---
 
@@ -1976,3 +1977,10 @@ actualizar el `.env` de Portainer.
 
 - [ ] En `/perfil` → ⚙️ Mis ajustes activa **🙈 Ocultar mi economía**: el texto dice que saca de los rankings de dinero y el botón de 💰 Economía también lo indica. En `/perfil` → 🏆 Rankings, **💰 Riqueza**, **🏦 Patrimonio neto** y **💎 TTCL** dejas de salir ante otra persona y no queda un hueco en la numeración; el «👤 Tu puesto» de los demás tampoco te cuenta. Tu propio «👤 Tu puesto» sale marcado «🙈 oculto para los demás»: en el mensaje público sin cifras y en uno privado (`/perfil privado:sí` o abierto en privado) con cifras. En `/cripto` → 📈 Mercado pasa lo mismo en **👥 Quién tiene más** y **🏆 Quién gana más**; si todos los del ranking ocultan su economía, la lista vacía lo explica. Al desactivar el ajuste vuelves a salir y los puestos vuelven a su sitio; pulsarlo dos veces seguidas no rompe la pantalla.
 - [ ] Quien ya tenía la economía oculta antes del cambio sigue sin salir. El premio semanal **💰 El más rico** se sigue llevando y anunciando igual aunque oculte su economía, y el ranking del casino no cambia.
+
+## T-147 Probar en Discord 📌 Pendiente en `/perfil` (#999)
+
+- [ ] En tu `/perfil`, el desplegable **Más** trae **📌 Pendiente** (además de 🛡️ Pase y ⚙️ Mis ajustes); en el perfil de otra persona no sale. Al elegirlo en un perfil público se abre un mensaje nuevo privado sin tocar el público; pulsarlo dos veces seguidas abre dos privados y no rompe nada. `/perfil seccion:pendiente` entra directo en privado; `/perfil usuario:otro seccion:pendiente` avisa en privado de que es solo tuyo y nadie ve el pendiente de otra persona.
+- [ ] La pantalla enseña solo 💼 `/trabajar`, 📋 encargos de la semana, 🧩 misiones del pase y 🔥 racha, sin imágenes ni botones para cobrar. Cada línea coincide con lo que dicen `/trabajar`, los encargos y el pase: dice «disponible» o cuándo vuelve (con la hora relativa), marca los encargos completados sin cobrar y las recompensas del pase pendientes, y avisa si la racha aún no cuenta hoy. Con todo en espera (trabajar en cooldown, encargos y misiones hechos, racha ya contada) las cuatro líneas lo dicen sin «disponible».
+- [ ] Abrirla (por el menú o con `/perfil seccion:pendiente`) con el trabajo en cooldown no gasta el cooldown, no cobra ni paga saldo, y no crea filas ni avanza encargos, misiones, racha ni recompensas; con un usuario nuevo, sin datos o con datos de semanas o días anteriores sale igual y sin errores.
+- [ ] Con el pase desactivado en `/paneladmin` → 🛡️ Pase, la racha desactivada en Niveles, o las claves `pase` y `trabajar` desactivadas o restringidas a otro canal/rol en Config Global → 🔐 Comandos, esas líneas no salen; en el canal o rol permitido sí.

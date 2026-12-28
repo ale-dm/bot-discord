@@ -78,7 +78,8 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   `/presentacion`, `/cumpleaños` y `/favoritos`, también en `developer`; prueba manual T-143) y #1073 (🛡️ Pase
   en Más e invitaciones en 💰 Economía, con `/pase` e `/invitaciones` fuera, en `developer`; prueba manual T-144).
   **Paquete 2 terminado en `developer`; del paquete 3 están hechos #996 (📆 XP del mes en 🏆 Rankings, prueba manual
-  T-145) y #997 (ocultar la economía te saca de los rankings de dinero, prueba manual T-146); solo falta #684 (tarjeta).**
+  T-145) y #997 (ocultar la economía te saca de los rankings de dinero, prueba manual T-146); solo falta #684 (tarjeta).
+  Del paquete 5 está hecho #999 (📌 Pendiente en `/perfil`, prueba manual T-147); falta #692.**
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
   bot por nivel (`src/systems/ventajas.js`). Los roles de administración ya solo dan acceso a canales.
 - **Releases por versión**: desde #835 cada PR `developer → main` es una release con versión `vX.Y.Z` en `package.json`,
@@ -132,8 +133,9 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
    en `developer` #998 (⚙️ Mis ajustes con avisos y privacidad, incluido el desplegable Más y la desaparición de
    `/avisos`; prueba manual T-142), #1072 (presentación, cumpleaños y equipos favoritos; T-143) y #1073 (🛡️ Pase e
    invitaciones; T-144). Del paquete 3 están hechos #996 (📆 XP del mes; prueba manual T-145) y #997 (ocultar la
-   economía te saca de los rankings de dinero; prueba manual T-146); solo falta #684 (tarjeta). Después: el resto de
-   imágenes (#1074, #1075, #1077), personalizar y el día a día (#692, #999) y marcas y comparaciones (#995, #994, #694).
+   economía te saca de los rankings de dinero; prueba manual T-146); solo falta #684 (tarjeta). Del paquete 5 está
+   hecho #999 (📌 Pendiente en `/perfil`; prueba manual T-147); falta #692. Después: el resto de imágenes (#1074,
+   #1075, #1077), personalizar y el día a día (#692) y marcas y comparaciones (#995, #994, #694).
 
 ## 3. IA híbrida: Gemini + OpenCode de fondo
 
@@ -185,7 +187,7 @@ etiqueta `feature-idea`; las decisiones pendientes de la sección 4 (roles y rec
 respuesta.
 
 A 2026-12-28 quedan 48 issues abiertas (cerrada ya la épica de `/casino`, #1004): la épica #1076 de `/perfil` (6
-paquetes y una sola versión al final; agrupa #684, #692, #694, #994-#999 y #1070-#1077), el bot de pruebas
+paquetes y una sola versión al final; agrupa #684, #692, #694, #994-#998 y #1070-#1077), el bot de pruebas
 (#1013, aparcado), las de la conversación en `/voz` (#718, #720, #721, #723 y #726, más #664 con la decisión ya tomada;
 #719 cerrada como no planificada), sonidos (#646, #649, #655, #657 y #751), Duende y `/voz` (#654, #675-#682, #703,
 #704, #707 y #709), #667, #696 y el bug #881. El paquete de la conversación en `/voz` (#713-#717) está hecho en

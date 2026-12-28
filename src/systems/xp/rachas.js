@@ -1,7 +1,7 @@
 // Rachas diarias (días seguidos ganando XP, en hora de Madrid): el bonus de XP que dan y a quién hay que avisar de que
 // está a punto de perderla o la ha perdido. Los DM los manda el adaptador de Discord (src/discord/envios/rachas, #472).
 const db = require("../../core/db");
-const { getConfig, ensureUser } = require("./config");
+const { getConfig, getConfigSinCrear, ensureUser } = require("./config");
 const { sumarDias } = require("../../core/zonaMadrid");
 const diaria = require("./diaria");
 
@@ -27,7 +27,7 @@ function madridYesterdayStr(date = new Date()) {
 
 /** ¿Le queda un día de gracia este mes (#346)? `dia` es el día («AAAA-MM-DD») en que se mira; el mes cuenta como natural. */
 function graciaDisponible(guildId, user, dia) {
-    const limite = Number(getConfig(guildId, "streak_grace_per_month") || 0);
+    const limite = Number(getConfigSinCrear(guildId, "streak_grace_per_month") || 0);
     if (!(limite > 0)) return false;
     const usados = user.streak_gracia_mes === dia.slice(0, 7) ? user.streak_gracia_usados || 0 : 0;
     return usados < limite;
@@ -46,8 +46,8 @@ function gastarGracia(guildId, userId, user, dia) {
 }
 
 /** ¿Se mantiene la racha de `user` al volver hoy? Sí si jugó ayer o si faltó solo anteayer y le queda un día de gracia. */
-function continuaRacha(guildId, user, hoy) {
-    if (user.streak_last_day === madridYesterdayStr()) return "ayer";
+function continuaRacha(guildId, user, hoy, ayer = madridYesterdayStr()) {
+    if (user.streak_last_day === ayer) return "ayer";
     const conGracia = user.streak_last_day === sumarDias(hoy, -2) && (user.streak_dias || 0) > 0 && graciaDisponible(guildId, user, hoy);
     return conGracia ? "gracia" : null;
 }
@@ -74,13 +74,31 @@ function streakBonusPct(guildId, streakDias) {
     return Math.min(Math.max(0, cap), Math.max(0, streakDias * perDay));
 }
 
-function getEffectiveStreak(guildId, userId) {
-    const user = ensureUser(guildId, userId);
-    const today = madridDateStr();
-    const yesterday = madridYesterdayStr();
-    if (user.streak_last_day === today || user.streak_last_day === yesterday) return user.streak_dias || 0;
+function rachaVigente(guildId, user, hoy, ayer) {
+    if (user.streak_last_day === hoy || user.streak_last_day === ayer) return user.streak_dias || 0;
     // Faltó solo anteayer y le queda un día de gracia: la racha sigue viva si hoy gana XP.
-    return continuaRacha(guildId, user, today) ? user.streak_dias || 0 : 0;
+    return continuaRacha(guildId, user, hoy, ayer) ? user.streak_dias || 0 : 0;
+}
+
+function getEffectiveStreak(guildId, userId, ahora = Date.now()) {
+    const user = ensureUser(guildId, userId);
+    const today = madridDateStr(new Date(ahora));
+    const yesterday = madridYesterdayStr(new Date(ahora));
+    return rachaVigente(guildId, user, today, yesterday);
+}
+
+/** Estado de la racha diaria de XP sin crear la fila de la persona (para /perfil → 📌 Pendiente). */
+function estadoRacha(guildId, userId, ahora = Date.now()) {
+    const habilitada = getConfigSinCrear(guildId, "streak_enabled") !== "0";
+    const hoy = madridDateStr(new Date(ahora));
+    const ayer = madridYesterdayStr(new Date(ahora));
+    const user = db
+        .prepare(
+            "SELECT streak_dias, streak_last_day, streak_gracia_mes, streak_gracia_usados FROM xp_users WHERE guildId = ? AND userId = ?",
+        )
+        .get(String(guildId), String(userId));
+    if (!user) return { habilitada, dias: 0, hoyCuenta: false };
+    return { habilitada, dias: rachaVigente(guildId, user, hoy, ayer), hoyCuenta: user.streak_last_day === hoy };
 }
 
 /** A quién toca avisar de que va a perder la racha: llevaba 2+ días seguidos y ayer aún no ganó XP (racha viva). */
@@ -132,6 +150,7 @@ module.exports = {
     updateStreak,
     streakBonusPct,
     getEffectiveStreak,
+    estadoRacha,
     avisosRachaPeligro,
     avisosRachaPerdida,
     limpiarDiaria,
