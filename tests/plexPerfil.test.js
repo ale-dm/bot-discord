@@ -157,7 +157,6 @@ describe("🏅 Logros: filtro (F-PX-02e)", () => {
 
     test("con 🍿 Plex elegido sale otro menú con todo lo de Plex; fuera de Plex, no", async () => {
         const p = await menu("perfil_logrosfiltro_disc-1_disc-1_0", ["cat-plex"]);
-        expect(tituloV2(p)).toBe("🏅 Tus logros · 🍿 Plex");
         expect(elegido(menuDe(p, "perfil_logrosfiltro_disc-1_disc-1_0"))).toBe("cat-plex");
         const dePlex = menuDe(p, "perfil_logrosfiltro_disc-1_disc-1_0_plex");
         expect(valores(dePlex)).toEqual(["cat-plex", "trofeos", "dif-facil", "dif-normal", "dif-gordo"]);
@@ -184,7 +183,6 @@ describe("🏅 Logros: filtro (F-PX-02e)", () => {
     test("elegir un filtro: solo esos, el título lo dice, y los botones lo conservan", async () => {
         // Desde el menú de dentro de 🍿 Plex (su "_plex" sobra al leerlo).
         const p = await menu("perfil_logrosfiltro_disc-1_disc-1_0_plex", ["trofeos"]);
-        expect(tituloV2(p)).toBe("🏅 Tus logros · 🏆 Solo trofeos de Plex");
         expect(textoV2(p)).toMatch(/Breaking Bad/);
         expect(textoV2(p)).not.toMatch(/\(social|Se apagan las luces/);
         expect(ids(p)).toEqual(
@@ -204,7 +202,6 @@ describe("🏅 Logros: filtro (F-PX-02e)", () => {
             expect.arrayContaining(["perfil_logrosfiltro_disc-1_disc-1_1", "perfil_logrosfiltro_disc-1_disc-1_1_plex"]),
         );
         const facil = await menu("perfil_logrosfiltro_disc-1_disc-1_1_plex", ["dif-facil"]);
-        expect(tituloV2(facil)).toBe("🏅 Tus logros · 🍿 Plex: 🟢 Fácil");
         expect(ids(facil)).toContain("perfil_logros_disc-1_disc-1_0_0_dif-facil");
     });
 
@@ -217,9 +214,9 @@ describe("🏅 Logros: filtro (F-PX-02e)", () => {
         expect(lineas.every((l) => l.includes("🟢 Fácil"))).toBe(true);
         const pagina2 = await boton("perfil_logros_disc-1_disc-1_1_0_dif-facil");
         expect(campoV2(pagina2, "Página")).toMatch(/^2\//);
-        expect(tituloV2(pagina2)).toMatch(/🟢 Fácil/);
+        expect(textoV2(pagina2)).toContain("Completados");
         const todos = await boton("perfil_logros_disc-1_disc-1_0_0_tab");
-        expect(tituloV2(todos)).toBe("🏅 Tus logros");
+        expect(textoV2(todos)).toContain("Completados");
         // Un filtro que no existe (un id viejo o inventado) es "todos".
         expect(tituloV2(perfilPanel.buildLogros(G, "disc-1", "disc-1", 0, false, "cat-nada"))).toBe("🏅 Tus logros");
     });
@@ -228,10 +225,8 @@ describe("🏅 Logros: filtro (F-PX-02e)", () => {
         const antes = require("../src/systems/dinero").cuenta("disc-1").efectivo;
         const p = await menu("perfil_reclamar_disc-1_disc-1_cat-plex", ["plex_pelis_1"]);
         expect(textoV2(p)).toMatch(/se cobran solos/);
-        expect(tituloV2(p)).toBe("🏅 Tus logros · 🍿 Plex");
         const todo = await boton("perfil_reclamartodo_disc-1_disc-1_cat-plex");
         expect(textoV2(todo)).toMatch(/se cobran solos/);
-        expect(tituloV2(todo)).toBe("🏅 Tus logros · 🍿 Plex");
         expect(require("../src/systems/dinero").cuenta("disc-1").efectivo).toBe(antes);
     });
 
@@ -264,7 +259,6 @@ describe("🍿 Plex en /perfil (F-PX-09)", () => {
     test("horas, series terminadas, idiomas y lo que le falta poco", async () => {
         const p = await boton("perfil_plex_disc-1_disc-1");
         const campos = camposV2(p);
-        expect(tituloV2(p)).toBe("🍿 Tu Plex");
         expect(campos["⏱️ Visto"]).toBe("**16 h** · 12 películas · 4 episodios de 2 series");
         expect(campos["📺 Series terminadas"]).toBe("**1**");
         // 8 de 16 en inglés con subtítulos en castellano (VOSE); el resto, sin dato o en castellano.
@@ -278,12 +272,12 @@ describe("🍿 Plex en /perfil (F-PX-09)", () => {
         expect(ids(p)).toContain("perfil_logros_disc-1_disc-1_0_0_cat-plex");
         // El botón lleva a sus logros de Plex.
         const logros = await boton("perfil_logros_disc-1_disc-1_0_0_cat-plex");
-        expect(tituloV2(logros)).toBe("🏅 Tus logros · 🍿 Plex");
+        expect(textoV2(logros)).toContain("Breaking Bad");
     });
 
     test("el de otro se ve entero salvo si lo oculta; sin Plex, lo dice", async () => {
         const deAna = await boton("perfil_plex_disc-3_disc-1", "disc-3");
-        expect(tituloV2(deAna)).toBe("🍿 Plex");
+        expect(textoV2(deAna)).toContain("cuenta de Plex");
         expect(Object.keys(camposV2(deAna)).length).toBeGreaterThan(3);
         const deLuis = await boton("perfil_plex_disc-1_disc-2");
         expect(textoV2(deLuis)).toContain("<@disc-2> ha ocultado sus logros de Plex. 🙈");
@@ -299,7 +293,7 @@ describe("🍿 Plex en /perfil (F-PX-09)", () => {
             options: { getUser: () => null, getString: () => "plex" },
             reply,
         });
-        expect(tituloV2(reply.mock.calls[0][0])).toBe("🍿 Tu Plex");
+        expect(textoV2(reply.mock.calls[0][0])).toContain("cuenta de Plex");
         expect(
             perfilCmd.data
                 .toJSON()
@@ -350,7 +344,6 @@ describe("🍿 Plex en /perfil (F-PX-09)", () => {
 describe("🏆 Rankings → 🍿 Plex (F-PX-10)", () => {
     test("está en el menú de rankings", async () => {
         const p = await menu("perfil_ranksel_disc-1_disc-1", ["plex"]);
-        expect(tituloV2(p)).toBe("🍿 Rankings de Plex");
         const opciones = selectsV2(p)[0].options;
         expect(opciones.find((o) => o.default).value).toBe("plex");
     });

@@ -10,6 +10,7 @@ const {
     guardarImagenEnCache,
     payloadConImagenNueva,
     payloadConAdjuntoReutilizado,
+    aplicarTituloConImagen,
 } = require("./imagenBase");
 const { prepararCabecera } = require("./imagenCabecera");
 const { prepararTarjeta } = require("./imagenTarjeta");
@@ -72,7 +73,7 @@ async function prepararImagen(interaction, payload, { animada = false } = {}) {
                   ? "cabecera"
                   : "imagen");
         return {
-            payload: resultado.payload,
+            payload: aplicarTituloConImagen(resultado.payload, meta),
             conImagen: true,
             fallback: meta.sinImagen || null,
             info: {

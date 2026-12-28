@@ -16,7 +16,7 @@ const { buildPendiente } = require("../src/paneles/perfil/pendiente");
 const perfilCmd = require("../src/commands/progresion/perfil");
 const { FLAG_V2 } = require("../src/paneles/v2");
 const { contarLimites } = require("./helpers/limitesV2");
-const { texto, titulo, ids, filas, selects, botones } = require("./helpers/v2");
+const { texto, ids, filas, selects, botones } = require("./helpers/v2");
 
 const G = "g-perfil-pendiente";
 const U = "u";
@@ -167,7 +167,6 @@ test("📌 Pendiente sale en el desplegable Más solo en tu perfil, se abre en p
     expect(i.update).not.toHaveBeenCalled();
     expect(i.deferReply).toHaveBeenCalledWith({ flags: MessageFlags.Ephemeral, withResponse: true });
     const payload = comprobar(i.editReply.mock.calls.at(-1)[0], "pendiente privado");
-    expect(titulo(payload)).toBe("📌 Pendiente");
     expect(texto(payload)).toContain("/trabajar");
     const menu = selects(payload).find((s) => s.custom_id === `perfil_mas_${U}_${U}`);
     expect(menu.options.find((o) => o.value === "pendiente").default).toBe(true);
@@ -228,7 +227,6 @@ test("/perfil seccion:pendiente entra directo, siempre en privado, y nadie ve el
     expect(payload.flags & MessageFlags.Ephemeral).toBe(MessageFlags.Ephemeral);
     expect(payload.withResponse).toBe(true);
     expect(perfilPrivado.esDePerfilPrivado(id)).toBe(true);
-    expect(titulo(payload)).toBe("📌 Pendiente");
     expect(
         perfilCmd.data
             .toJSON()

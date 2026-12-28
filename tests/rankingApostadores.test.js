@@ -3,7 +3,7 @@
 const db = require("../src/core/db");
 const ranking = require("../src/systems/apuestas/ranking");
 const perfil = require("../src/commands/progresion/perfil");
-const { texto: textoV2, titulo: tituloV2, selects: selectsV2 } = require("./helpers/v2");
+const { texto: textoV2, selects: selectsV2 } = require("./helpers/v2");
 
 const dia = (n) => new Date(Date.UTC(2026, 8, n, 18)).toISOString();
 let partidos = 0;
@@ -93,7 +93,6 @@ test("/perfil → 🏆 Rankings → ⚽ Apostadores", async () => {
     await perfil.handleSelect(null, i);
     expect(i.reply).not.toHaveBeenCalled();
     const payload = i.update.mock.calls[0][0];
-    expect(tituloV2(payload)).toBe("⚽ Ranking de apostadores");
     const lineas = textoV2(payload)
         .split("\n")
         .filter((l) => /^(🥇|🥈|🥉)/.test(l));

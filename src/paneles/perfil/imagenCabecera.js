@@ -13,16 +13,10 @@ const {
     obtenerMiembro,
 } = require("./imagenBase");
 
-/** Deja el título de la pantalla en texto limpio para la cabecera («## 🏅 Tus logros` → `Tus logros`). */
-function tituloDeCabecera(valor) {
-    const limpio = String(valor ?? "")
-        .replace(/^#+\s*/, "")
-        .replace(/\*\*/g, "")
-        .replace(/`/g, "")
-        .replace(/<@!?\d+>/g, "")
-        .replace(/\s+/g, " ")
-        .trim();
-    return limpio || "Perfil";
+async function miembroDe(interaction, usuarioId) {
+    const miembro = await obtenerMiembro(interaction.guild, usuarioId);
+    if (miembro) return miembro;
+    return String(usuarioId) === String(interaction.user?.id) && interaction.member ? interaction.member : null;
 }
 
 function nombreVisible(member, usuarioId) {
@@ -33,34 +27,42 @@ function urlAvatar(member) {
     return member?.user?.displayAvatarURL?.({ size: 128, extension: "png" }) || null;
 }
 
-async function miembroDe(interaction, usuarioId) {
-    const miembro = await obtenerMiembro(interaction.guild, usuarioId);
-    if (miembro) return miembro;
-    return String(usuarioId) === String(interaction.user?.id) && interaction.member ? interaction.member : null;
+/** Si el perfil es de otra persona, el título de la cabecera dice de quién es. */
+function tituloConDueno(titulo, interaction, usuarioId, nombre) {
+    const esAjeno = Boolean(interaction.user?.id) && String(interaction.user.id) !== String(usuarioId);
+    if (!esAjeno || titulo.includes(nombre)) return titulo;
+    return `${titulo} · de ${nombre}`;
+}
+
+function nombreCabecera(baseDatos, avatar) {
+    return nombreDeImagen("perfil-cabecera", { ...baseDatos, avatar: Boolean(avatar) }, "png");
 }
 
 async function prepararCabecera(interaction, payload, meta) {
     const usuarioId = meta.usuarioId || interaction.user?.id;
     const member = await miembroDe(interaction, usuarioId);
-    const titulo = tituloDeCabecera(meta.titulo);
     const nombre = nombreVisible(member, usuarioId);
+    const titulo = tituloConDueno(meta.titulo || "Perfil", interaction, usuarioId, nombre);
     const avatarUrl = urlAvatar(member);
     const colorNombre = colorHexDe(member);
-    const nombreArchivo = nombreDeImagen("perfil-cabecera", { titulo, nombre, avatarUrl, colorNombre }, "png");
-    const existente = adjuntoEnMensaje(interaction.message, nombreArchivo);
+    const baseDatos = { titulo, nombre, avatarUrl, colorNombre };
+    const nombreBuena = nombreCabecera(baseDatos, avatarUrl);
+    const existente = adjuntoEnMensaje(interaction.message, nombreBuena);
     if (existente) {
         return {
-            payload: payloadConAdjuntoReutilizado(payload, nombreArchivo, existente),
-            nombre: nombreArchivo,
+            payload: payloadConAdjuntoReutilizado(payload, nombreBuena, existente),
+            nombre: nombreBuena,
             bytes: 0,
             reutilizada: true,
         };
     }
-    let png = leerImagenDeCache(nombreArchivo);
+    const avatar = avatarUrl ? await cargarAvatar(avatarUrl) : null;
+    const sinAvatarConUrl = Boolean(avatarUrl && !avatar);
+    const nombreArchivo = sinAvatarConUrl ? nombreCabecera(baseDatos, false) : nombreBuena;
+    let png = sinAvatarConUrl ? null : leerImagenDeCache(nombreArchivo);
     if (!png) {
-        const avatar = avatarUrl ? await cargarAvatar(avatarUrl) : null;
         png = await dibujo.renderizarCabecera({ titulo, nombre, avatar }, colorNombre ? { colorNombre } : {});
-        guardarImagenEnCache(nombreArchivo, png);
+        if (!sinAvatarConUrl) guardarImagenEnCache(nombreArchivo, png);
     }
     return {
         payload: payloadConImagenNueva(payload, png, nombreArchivo),
@@ -70,4 +72,4 @@ async function prepararCabecera(interaction, payload, meta) {
     };
 }
 
-module.exports = { tituloDeCabecera, prepararCabecera };
+module.exports = { prepararCabecera, tituloConDueno };

@@ -247,7 +247,7 @@ test("guardar la presentación desde Mis ajustes repinta Mis ajustes con el avis
     const repintado = payloadEditado(privado);
     expect(texto(repintado)).toContain("💬 **Presentación:** después");
     expect(texto(repintado)).toContain("Presentación guardada");
-    expect(texto(repintado)).toContain("Mis ajustes");
+    expect(texto(repintado)).toContain("Toca el desplegable");
     expect(presentaciones.obtener(U)).toBe("después");
 
     // Otra persona no puede enviar el modal de Mis ajustes ni cambiar la presentación.

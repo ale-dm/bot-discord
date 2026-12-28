@@ -8,7 +8,7 @@ const dinero = require("../src/systems/dinero");
 const perfil = require("../src/commands/progresion/perfil");
 const dineroBotones = require("../src/perfil/dinero");
 const { FLAG_V2 } = require("../src/paneles/v2");
-const { texto: textoV2, ids: idsV2, filas: filasV2, botones: botonesV2, titulo: tituloV2 } = require("./helpers/v2");
+const { texto: textoV2, ids: idsV2, filas: filasV2, botones: botonesV2 } = require("./helpers/v2");
 
 const G = "guild-p6";
 const guild = {
@@ -98,7 +98,7 @@ test("rankings: uno por pantalla con un menú, y el de nivel con páginas", asyn
         const i = interaccion({ customId: "perfil_ranksel_yo_yo", values: [tipo] });
         await perfil.handleSelect(null, i);
         const payload = i.update.mock.calls[0][0];
-        expect(tituloV2(payload)).toBeTruthy();
+        expect(textoV2(payload)).toBeTruthy();
         sinRepetidos(payload);
     }
     const riqueza = interaccion({ customId: "perfil_ranksel_yo_yo", values: ["riqueza"] });
@@ -149,8 +149,8 @@ describe("ninguna pantalla de logros o rankings repite un customId", () => {
     });
 
     test("los ids de las pestañas de mensajes ya enviados (sin _tab) siguen funcionando", async () => {
-        expect(tituloV2(await pulsar("perfil_logros_yo_yo_0_0"))).toMatch(/logros/i);
-        expect(tituloV2(await pulsar("perfil_rank_yo_yo_nivel_0"))).toBeTruthy();
+        expect(textoV2(await pulsar("perfil_logros_yo_yo_0_0"))).toContain("Completados");
+        expect(textoV2(await pulsar("perfil_rank_yo_yo_nivel_0"))).toContain("Página 1");
     });
 });
 
@@ -158,14 +158,12 @@ test("los botones de mensajes antiguos (/nivel, /logros, /perfil anterior) lleva
     for (const [id, esperado] of [
         ["nivel_profile_yo_yo", /Racha/],
         ["nivel_eco_yo_yo", /Economía/],
-        ["perfil_top_yo_0", /Clasificación/],
-        ["logros_page_1", /logros/i],
+        ["perfil_top_yo_0", /Página 1/],
+        ["logros_page_1", /Completados/],
     ]) {
         const i = interaccion({ customId: id });
         await perfil.handleButton(null, i);
-        const payload = i.update.mock.calls[0][0];
-        const texto = id === "nivel_profile_yo_yo" ? textoV2(payload) : tituloV2(payload);
-        expect(texto).toMatch(esperado);
+        expect(textoV2(i.update.mock.calls[0][0])).toMatch(esperado);
     }
 });
 

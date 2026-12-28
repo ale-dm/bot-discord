@@ -2,7 +2,7 @@
 // imágenes del panel (#1074, #1075, #1077): nombre derivado de los datos, cachés acotadas, descarga del avatar con
 // límite y adjunto que se conserva en las ediciones si la imagen no cambia.
 const crypto = require("crypto");
-const { AttachmentBuilder, ContainerBuilder, MediaGalleryBuilder, MediaGalleryItemBuilder } = require("discord.js");
+const { AttachmentBuilder, ContainerBuilder, MediaGalleryBuilder, MediaGalleryItemBuilder, TextDisplayBuilder } = require("discord.js");
 const { adjuntoDe } = require("../../discord/envios/salasComun");
 
 const META = Symbol.for("elduende.perfilImagen");
@@ -108,9 +108,20 @@ async function descargarAvatar(url) {
 /** Bytes del avatar (Buffer PNG) con caché acotada; si tarda más de 1,5 s o falla, null y se dibuja la inicial. */
 async function cargarAvatar(url) {
     if (!url) return null;
-    if (avatares.has(url)) return leerCache(avatares, url);
-    const promesa = descargarAvatar(url).catch(() => null);
-    return guardarCache(avatares, url, promesa, MAX_AVATARES);
+    if (avatares.has(url)) return await leerCache(avatares, url);
+    // Solo se guarda el avatar descargado: un fallo o un tiempo agotado no deja a la persona sin avatar hasta reiniciar.
+    const promesa = descargarAvatar(url)
+        .catch(() => null)
+        .then((buffer) => {
+            if (!buffer) {
+                if (avatares.get(url) === promesa) avatares.delete(url);
+                return null;
+            }
+            guardarCache(avatares, url, buffer, MAX_AVATARES);
+            return buffer;
+        });
+    guardarCache(avatares, url, promesa, MAX_AVATARES);
+    return promesa;
 }
 
 function clonarComponente(componente) {
@@ -154,6 +165,35 @@ function adjuntoEnMensaje(message, nombre) {
     return ref && ref.id && ref.filename === nombre ? ref : null;
 }
 
+function esTitulo(componente, titulo) {
+    if (!titulo) return false;
+    const dato = typeof componente?.toJSON === "function" ? componente.toJSON() : componente;
+    if (!dato || typeof dato !== "object") return false;
+    if (dato.type === 10) return dato.content === titulo;
+    if (dato.type === 9) return (dato.components || []).some((hijo) => hijo?.type === 10 && hijo.content === titulo);
+    return false;
+}
+
+/** Con la imagen ya puesta, quita el título de texto (para no repetirlo) y deja solo lo que la cabecera no enseña. */
+function aplicarTituloConImagen(payload, meta) {
+    if (!meta?.ocultarTitulo) return payload;
+    const caja = payload?.components?.[0];
+    if (!caja || typeof caja.toJSON !== "function") return payload;
+    let componentes = caja.toJSON().components || [];
+    const indice = componentes.findIndex((c) => esTitulo(c, meta.tituloPayload));
+    if (indice >= 0) caja.spliceComponents(indice, 1);
+    if (meta.extraTitulo) {
+        componentes = caja.toJSON().components || [];
+        const galeria = componentes.findIndex((c) => c.type === 12);
+        const extra = String(meta.extraTitulo)
+            .split("\n")
+            .map((linea) => `-# ${linea}`)
+            .join("\n");
+        caja.spliceComponents(galeria >= 0 ? galeria + 1 : 0, 0, new TextDisplayBuilder().setContent(extra));
+    }
+    return payload;
+}
+
 async function obtenerMiembro(guild, userId) {
     const cache = guild?.members?.cache;
     const enCache = cache?.get?.(userId);
@@ -181,5 +221,6 @@ module.exports = {
     payloadConImagenNueva,
     payloadConAdjuntoReutilizado,
     adjuntoEnMensaje,
+    aplicarTituloConImagen,
     obtenerMiembro,
 };

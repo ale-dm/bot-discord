@@ -17,11 +17,15 @@ const log = createLogger("PerfilImagen");
 const LIMITE_ANIMACION_MS = 2000;
 const ANCHO_ANIMADA = 700;
 
-async function datosConAvatar(dibujoDatos) {
-    const avatarUrl = dibujoDatos.avatarUrl || null;
-    const avatar = avatarUrl ? await cargarAvatar(avatarUrl) : null;
+function datosParaDibujar(dibujoDatos, avatar) {
     const { avatarUrl: _url, ...resto } = dibujoDatos;
     return { ...resto, avatar };
+}
+
+function nombreTarjeta(dibujoDatos, { animada = false, avatar = false } = {}) {
+    const prefijo = animada ? "perfil-tarjeta-animada" : "perfil-tarjeta";
+    const hash = { tipo: "tarjeta", ...dibujoDatos, avatar: Boolean(avatar) };
+    return nombreDeImagen(prefijo, hash, animada ? "gif" : "png");
 }
 
 function resultadoReuso(payload, nombre, adjunto, animada) {
@@ -44,45 +48,50 @@ function resultadoNuevo(payload, buffer, nombre, animada) {
     };
 }
 
-async function tarjetaEstatica(interaction, payload, dibujoDatos, nombre, datosPrevios = null) {
-    const existente = adjuntoEnMensaje(interaction.message, nombre);
-    if (existente) return resultadoReuso(payload, nombre, existente, false);
-    let png = leerImagenDeCache(nombre);
+async function tarjetaEstatica(payload, dibujoDatos, { avatar, nombre, sinAvatarConUrl }) {
+    let png = sinAvatarConUrl ? null : leerImagenDeCache(nombre);
     if (!png) {
-        const datos = datosPrevios || (await datosConAvatar(dibujoDatos));
-        png = await dibujo.renderizarTarjeta(datos);
-        guardarImagenEnCache(nombre, png);
+        png = await dibujo.renderizarTarjeta(datosParaDibujar(dibujoDatos, avatar));
+        if (!sinAvatarConUrl) guardarImagenEnCache(nombre, png);
     }
     return resultadoNuevo(payload, png, nombre, false);
 }
 
-async function tarjetaAnimada(interaction, payload, dibujoDatos, nombreEstatico, nombreAnimado) {
-    const existente = adjuntoEnMensaje(interaction.message, nombreAnimado);
-    if (existente) return resultadoReuso(payload, nombreAnimado, existente, true);
-    const gifEnCache = leerImagenDeCache(nombreAnimado);
-    if (gifEnCache) return resultadoNuevo(payload, gifEnCache, nombreAnimado, true);
-    const datos = await datosConAvatar(dibujoDatos);
+async function tarjetaAnimada(interaction, payload, dibujoDatos, opciones) {
+    const { avatar, nombre, nombreEstatico, sinAvatarConUrl } = opciones;
+    const gifEnCache = sinAvatarConUrl ? null : leerImagenDeCache(nombre);
+    if (gifEnCache) return resultadoNuevo(payload, gifEnCache, nombre, true);
+    const datos = datosParaDibujar(dibujoDatos, avatar);
     try {
         const gif = await conLimite(
             dibujo.generarGifTarjeta(datos, { bucle: false, ancho: ANCHO_ANIMADA }),
             LIMITE_ANIMACION_MS,
             "La animación de la tarjeta ha tardado demasiado",
         );
-        guardarImagenEnCache(nombreAnimado, gif);
-        return resultadoNuevo(payload, gif, nombreAnimado, true);
+        if (!sinAvatarConUrl) guardarImagenEnCache(nombre, gif);
+        return resultadoNuevo(payload, gif, nombre, true);
     } catch (e) {
         log.warn(`No se pudo animar la tarjeta; sale fija: ${e.message}`);
-        return tarjetaEstatica(interaction, payload, dibujoDatos, nombreEstatico, datos);
+        const existente = adjuntoEnMensaje(interaction.message, nombreEstatico);
+        if (existente) return resultadoReuso(payload, nombreEstatico, existente, false);
+        return tarjetaEstatica(payload, dibujoDatos, { avatar, nombre: nombreEstatico, sinAvatarConUrl });
     }
 }
 
 async function prepararTarjeta(interaction, payload, meta, { animada = false } = {}) {
     const dibujoDatos = meta.dibujo || {};
-    const hash = { tipo: "tarjeta", ...dibujoDatos };
-    const nombreEstatico = nombreDeImagen("perfil-tarjeta", hash, "png");
-    if (!animada) return tarjetaEstatica(interaction, payload, dibujoDatos, nombreEstatico);
-    const nombreAnimado = nombreDeImagen("perfil-tarjeta-animada", hash, "gif");
-    return tarjetaAnimada(interaction, payload, dibujoDatos, nombreEstatico, nombreAnimado);
+    const avatarUrl = dibujoDatos.avatarUrl || null;
+    const nombrePrevio = nombreTarjeta(dibujoDatos, { animada, avatar: Boolean(avatarUrl) });
+    const existente = adjuntoEnMensaje(interaction.message, nombrePrevio);
+    if (existente) return resultadoReuso(payload, nombrePrevio, existente, animada);
+    const avatar = avatarUrl ? await cargarAvatar(avatarUrl) : null;
+    const sinAvatarConUrl = Boolean(avatarUrl && !avatar);
+    const nombre = sinAvatarConUrl ? nombreTarjeta(dibujoDatos, { animada, avatar: false }) : nombrePrevio;
+    if (!animada) return tarjetaEstatica(payload, dibujoDatos, { avatar, nombre, sinAvatarConUrl });
+    const nombreEstatico = sinAvatarConUrl
+        ? nombreTarjeta(dibujoDatos, { animada: false, avatar: false })
+        : nombreTarjeta(dibujoDatos, { animada: false, avatar: Boolean(avatar) });
+    return tarjetaAnimada(interaction, payload, dibujoDatos, { avatar, nombre, nombreEstatico, sinAvatarConUrl });
 }
 
-module.exports = { LIMITE_ANIMACION_MS, ANCHO_ANIMADA, prepararTarjeta };
+module.exports = { LIMITE_ANIMACION_MS, ANCHO_ANIMADA, nombreTarjeta, prepararTarjeta };

@@ -469,6 +469,18 @@ async function generarMuestrasPaneles(outDir, opciones = {}) {
         );
     }
     xp.ensureGuildDefaults(G);
+    for (const [userId, xpTotal] of [
+        ["disc-1", 245000],
+        ["disc-2", 160000],
+    ]) {
+        const need = xp.getProfile(G, userId).xp_need;
+        db.prepare("UPDATE xp_users SET xp = ?, xp_total = ? WHERE guildId = ? AND userId = ?").run(
+            Math.floor(need / 2),
+            xpTotal,
+            G,
+            userId,
+        );
+    }
     dinero.asegurarCuenta("disc-largo");
     db.prepare(
         "INSERT OR REPLACE INTO xp_users (guildId, userId, xp, xp_total, nivel, voz_segundos, streak_dias, streak_max) VALUES (?, 'disc-largo', 0, 350, 3, 0, 0, 0)",

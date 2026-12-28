@@ -221,7 +221,7 @@ test("/perfil seccion:pase entra directo y en privado; con usuario:otro no; desa
     expect(payload.flags & MessageFlags.Ephemeral).toBe(MessageFlags.Ephemeral);
     expect(payload.withResponse).toBe(true);
     expect(perfilPrivado.esDePerfilPrivado(id)).toBe(true);
-    expect(texto(payload)).toContain("Pase de batalla");
+    expect(texto(payload)).toContain("Termina en");
     expect(campo(payload, "Cobrado")).toBe("Nada todavía.");
     expect(ids(payload)).toContain(`perfil_mas_${U}_${U}`);
 
@@ -262,7 +262,7 @@ test("el desplegable Más abre 🛡️ Pase en un mensaje nuevo privado, dos vec
     expect(publico.update).not.toHaveBeenCalled();
     expect(publico.deferReply).toHaveBeenCalledWith({ flags: MessageFlags.Ephemeral, withResponse: true });
     const payload = comprobar(publico.editReply.mock.calls.at(-1)[0], "pase privado");
-    expect(texto(payload)).toContain("Pase de batalla");
+    expect(texto(payload)).toContain("Termina en");
     const idEdit = await publico.editReply.mock.results[0].value;
     expect(perfilPrivado.esDePerfilPrivado(idEdit.id)).toBe(true);
 
@@ -423,7 +423,7 @@ test("💰 Economía con 📨 Invitaciones: solo en la tuya, se abre en privado,
     expect(publica.update).not.toHaveBeenCalled();
     expect(publica.deferReply).toHaveBeenCalledWith({ flags: MessageFlags.Ephemeral, withResponse: true });
     const abierta = comprobar(publica.editReply.mock.calls[0][0], "invitaciones privadas");
-    expect(titulo(abierta)).toBe("📨 Tus invitaciones");
+    expect(texto(abierta)).toContain("Invita con un enlace");
     expect(texto(abierta)).toContain("⏳ 1 pendientes");
     expect(texto(abierta)).toContain("inv-luis");
     expect(ids(abierta)).toContain(`perfil_eco_${U}_${U}`);
@@ -433,7 +433,7 @@ test("💰 Economía con 📨 Invitaciones: solo en la tuya, se abre en privado,
     await invitacionesBotones.handleButton(null, privada);
     expect(privada.deferReply).not.toHaveBeenCalled();
     expect(privada.deferUpdate).toHaveBeenCalledTimes(1);
-    expect(texto(payloadEditado(privada, "invitaciones en el mismo mensaje"))).toContain("Tus invitaciones");
+    expect(texto(payloadEditado(privada, "invitaciones en el mismo mensaje"))).toContain("Invita con un enlace");
 
     // Otra persona no puede pulsar el botón de tus invitaciones ni ver las tuyas.
     const intrusa = interaccion(`perfil_eco_invitaciones_${U}_${U}`, { user: { id: OTRO, username: "otro" } });

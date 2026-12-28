@@ -4,6 +4,7 @@
 const { ComponentType, SectionBuilder, ThumbnailBuilder } = require("discord.js");
 const { contenedor, separador, texto, v2, FLAG_V2 } = require("../v2Comun");
 const { marcarMeta } = require("./imagenBase");
+const { analizarTitulo } = require("./tituloCabecera");
 
 const MAX_CARACTERES = 4000;
 const MAX_COMPONENTES = 40;
@@ -100,7 +101,15 @@ function pantalla({
     }
     const payload = v2(caja, efimero);
     if (usuarioId && !sinCabecera) {
-        marcarMeta(payload, { tipo: "cabecera", usuarioId, titulo: tituloCabecera || titulo || "Perfil" });
+        const analisis = analizarTitulo(tituloCabecera || titulo || "Perfil");
+        marcarMeta(payload, {
+            tipo: "cabecera",
+            usuarioId,
+            titulo: analisis.titulo,
+            extraTitulo: analisis.extra,
+            ocultarTitulo: Boolean(titulo),
+            tituloPayload: titulo || null,
+        });
     }
     return payload;
 }

@@ -184,7 +184,6 @@ test("elegir 📆 XP del mes dos veces seguidas edita la misma vista sin romper"
         expect(i.editReply).toHaveBeenCalledTimes(1);
         const payload = i.editReply.mock.calls[0][0];
         expect(payload.flags & FLAG_V2).toBe(FLAG_V2);
-        expect(tituloV2(payload)).toBe("📆 XP del mes");
         expect(textoV2(payload)).toContain("🥇 <@u> — **+40** XP");
     }
 });

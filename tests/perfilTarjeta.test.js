@@ -53,6 +53,7 @@ function persona(g, userId, { nivel = 27, xpActual = 340, xpTotal = 12500, voz =
     xp.ensureGuildDefaults(g);
 }
 
+const avatarPng = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64");
 const children = (payload) => payload.components[0].toJSON().components || [];
 const galeria = (payload) => children(payload).find((c) => c.type === 12);
 const galeriaUrl = (payload) => galeria(payload)?.items?.[0]?.media?.url;
@@ -149,7 +150,7 @@ describe("👤 Perfil: tarjeta dibujada y sus respaldos (#684)", () => {
     test("al volver a la pestaña la tarjeta sale fija; repetir sin cambios reutiliza el adjunto ya subido", async () => {
         const u = nuevoId("fija");
         persona(G, u);
-        const g = guildDe(G, [miembro(u, "DuendeFijo")]);
+        const g = guildDe(G, [miembro(u, "DuendeFijo", null)]);
         const msg = { id: "m1", flags: FLAG_V2, interaction: { user: { id: u } }, components: [] };
         const i1 = interaccion({
             customId: `perfil_ver_${u}_${u}`,
@@ -348,5 +349,49 @@ describe("👤 Perfil: tarjeta dibujada y sus respaldos (#684)", () => {
         const fallbackAjeno = await metaAjena.sinImagen();
         expect(texto(fallbackAjeno)).not.toContain("💰 Dinero");
         expect(ids(fallbackAjeno)).toContain(`perfil_masdetalles_${otra}_${u}`);
+    });
+    test("si el avatar de la tarjeta falla una vez, la siguiente pulsación la dibuja con avatar y con otro nombre", async () => {
+        const u = nuevoId("avatar-tarjeta");
+        persona(G, u);
+        const g = guildDe(G, [miembro(u, "DuendeAvatar")]);
+        let llamadas = 0;
+        global.fetch = jest.fn(async () => {
+            llamadas++;
+            if (llamadas === 1) throw new Error("fallo puntual");
+            return { ok: true, arrayBuffer: async () => avatarPng };
+        });
+        try {
+            const espia = jest.spyOn(perfilDibujo, "renderizarTarjeta");
+            const msg = { id: "m-avt", flags: FLAG_V2, interaction: { user: { id: u } }, components: [] };
+            const i1 = interaccion({
+                customId: `perfil_ver_${u}_${u}`,
+                guild: g,
+                user: { id: u, username: "DuendeAvatar" },
+                message: msg,
+                deferUpdate: jest.fn(async () => {}),
+                editReply: jest.fn(async () => ({ id: "m-avt" })),
+            });
+            await perfilCmd.handleButton(null, i1);
+            const primera = i1.editReply.mock.calls[0][0];
+            expect(espia.mock.calls[0][0].avatar).toBeNull();
+            const nombreMalo = primera.files[0].name;
+            const i2 = interaccion({
+                customId: `perfil_ver_${u}_${u}`,
+                guild: g,
+                user: { id: u, username: "DuendeAvatar" },
+                message: { ...msg, attachments: [{ id: "att-mala", name: nombreMalo }] },
+                deferUpdate: jest.fn(async () => {}),
+                editReply: jest.fn(async () => ({ id: "m-avt" })),
+            });
+            await perfilCmd.handleButton(null, i2);
+            const segunda = i2.editReply.mock.calls[0][0];
+            expect(espia.mock.calls.at(-1)[0].avatar).toEqual(avatarPng);
+            expect(segunda.files[0].name).not.toBe(nombreMalo);
+            expect(galeriaUrl(segunda)).toBe(`attachment://${segunda.files[0].name}`);
+        } finally {
+            global.fetch = async () => {
+                throw new Error("fetch no permitido en tests");
+            };
+        }
     });
 });

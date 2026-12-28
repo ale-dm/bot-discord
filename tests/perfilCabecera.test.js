@@ -22,7 +22,7 @@ const { buildAjustes } = require("../src/paneles/perfil/ajustes");
 const { buildPendiente } = require("../src/paneles/perfil/pendiente");
 const { buildCumpleanos } = require("../src/paneles/perfil/cumple");
 const { buildEquipos, buildResultadosEquipos } = require("../src/paneles/perfil/equipos");
-const { pantallaAviso } = require("../src/paneles/perfil/pantallaV2");
+const { pantalla, pantallaAviso } = require("../src/paneles/perfil/pantallaV2");
 const avisosPanel = require("../src/paneles/avisos");
 const { pantallaPase } = require("../src/paneles/pase");
 const perfilCmd = require("../src/commands/progresion/perfil");
@@ -71,6 +71,11 @@ function persona(g, userId, { nivel = 27, xpActual = 340, xpTotal = 12500 } = {}
 const children = (payload) => payload.components[0].toJSON().components || [];
 const galeria = (payload) => children(payload).find((c) => c.type === 12);
 const galeriaUrl = (payload) => galeria(payload)?.items?.[0]?.media?.url;
+const textosDe = (payload) =>
+    children(payload)
+        .filter((c) => c.type === 10)
+        .map((c) => c.content);
+const tieneTituloTexto = (payload) => children(payload).some((c) => (c.type === 10 && c.content.startsWith("## ")) || c.type === 9);
 
 function interaccion(extra = {}) {
     const idResp = extra.idResp || nuevoId("resp");
@@ -154,6 +159,7 @@ describe("cabecera pequeña en todas las pantallas del panel (#684)", () => {
                 tipo: "cabecera",
                 usuario: expect.any(String),
             });
+            expect({ nombre, tituloAntes: tieneTituloTexto(payload) }).toEqual({ nombre, tituloAntes: true });
             const prep = await prepararImagen({ guild: g, user: { id: u }, member: { id: u }, message: null }, payload);
             expect({ nombre, conImagen: prep.conImagen }).toEqual({ nombre, conImagen: true });
             expect({ nombre, galeria: galeriaUrl(prep.payload) }).toEqual({
@@ -161,6 +167,7 @@ describe("cabecera pequeña en todas las pantallas del panel (#684)", () => {
                 galeria: expect.stringMatching(/^attachment:\/\/perfil-cabecera-[0-9a-f]{12}\.png$/),
             });
             expect(children(prep.payload)[0].type).toBe(12);
+            expect({ nombre, tituloConImagen: tieneTituloTexto(prep.payload) }).toEqual({ nombre, tituloConImagen: false });
         }
         const econ = await economia.buildEconomia({ viewerId: u, nombre: "Duende", guildId: G });
         expect(metaDe(econ)).toBeNull();
@@ -218,7 +225,9 @@ describe("cabecera pequeña en todas las pantallas del panel (#684)", () => {
     test("la misma cabecera en dos pulsaciones reutiliza el adjunto subido y un cambio de pestaña lo sustituye", async () => {
         const u = nuevoId("reuso");
         persona(G, u);
-        const g = guildDe(G, [miembro(u, "Duende")]);
+        const sinAvatar = miembro(u, "Duende");
+        sinAvatar.user.displayAvatarURL = () => null;
+        const g = guildDe(G, [sinAvatar]);
         const msg = { id: "m-reuso", flags: FLAG_V2, interaction: { user: { id: u } } };
         const i1 = interaccion({
             customId: `perfil_logros_${u}_${u}_0_0_tab`,
@@ -262,18 +271,23 @@ describe("cabecera pequeña en todas las pantallas del panel (#684)", () => {
         expect(galeriaUrl(tercera)).toBe(`attachment://${tercera.files[0].name}`);
     });
 
-    test("un avatar que no responde en 1,5 s no rompe la cabecera y no se vuelve a pedir en cada pulsación", async () => {
+    test("un avatar que no responde en 1,5 s no rompe la cabecera y un fallo no se cachea; el bueno sí", async () => {
         jest.useFakeTimers();
         limpiarCachesImagen();
-        global.fetch = jest.fn(() => new Promise(() => {}));
+        let llamadas = 0;
+        global.fetch = jest.fn(() => {
+            llamadas++;
+            if (llamadas === 1) return new Promise(() => {});
+            return Promise.resolve({ ok: true, arrayBuffer: async () => avatarPng });
+        });
         try {
             const pendiente = cargarAvatar("https://cdn.example/lento.png");
             const espera = expect(pendiente).resolves.toBeNull();
-            jest.advanceTimersByTime(1600);
+            await jest.advanceTimersByTimeAsync(1600);
             await espera;
-            const otraVez = cargarAvatar("https://cdn.example/lento.png");
-            await expect(otraVez).resolves.toBeNull();
-            expect(global.fetch).toHaveBeenCalledTimes(1);
+            await expect(cargarAvatar("https://cdn.example/lento.png")).resolves.toEqual(avatarPng);
+            await expect(cargarAvatar("https://cdn.example/lento.png")).resolves.toEqual(avatarPng);
+            expect(global.fetch).toHaveBeenCalledTimes(2);
         } finally {
             global.fetch = async () => {
                 throw new Error("fetch no permitido en tests");
@@ -305,7 +319,8 @@ describe("cabecera pequeña en todas las pantallas del panel (#684)", () => {
         expect(payload.attachments).toEqual([]);
         expect(payload.files[0].name).toMatch(/^perfil-cabecera-[0-9a-f]{12}\.png$/);
         expect(galeriaUrl(payload)).toBe(`attachment://${payload.files[0].name}`);
-        expect(texto(payload)).toContain("logros");
+        expect(tieneTituloTexto(payload)).toBe(false);
+        expect(texto(payload)).toContain("Completados");
     });
 
     test("Más detalles reúne lo que la tarjeta no enseña y «a tu ritmo» solo sale en tu perfil", async () => {
@@ -371,9 +386,149 @@ describe("cabecera pequeña en todas las pantallas del panel (#684)", () => {
         await perfilCmd.handleButton(null, i);
         expect(i.deferUpdate).toHaveBeenCalledTimes(1);
         const abierta = i.editReply.mock.calls[0][0];
-        expect(texto(abierta)).toContain("Más detalles");
+        expect(tieneTituloTexto(abierta)).toBe(false);
         expect(texto(abierta)).toContain("✨ XP total");
         expect(galeriaUrl(abierta)).toMatch(/^attachment:\/\/perfil-cabecera-/);
         expect(botones(abierta).map((b) => b.custom_id)).toEqual(expect.arrayContaining([`perfil_ver_${u}_${u}`]));
+    });
+    test("con imagen no se repite el título, pero no se pierde lo que la cabecera no enseña", async () => {
+        const u = nuevoId("titulos");
+        persona(G, u);
+        const otro = nuevoId("titulos-otro");
+        persona(G, otro);
+        const g = guildDe(G, [miembro(u, "Duende"), miembro(otro, "Otra")]);
+        const interaccionBase = { guild: g, user: { id: u }, member: { id: u }, message: null };
+        const casos = [
+            {
+                nombre: "segunda línea",
+                titulo: "## 🏅 Logros\n**Segunda línea que no se pierde**",
+                contiene: "Segunda línea que no se pierde",
+            },
+            {
+                nombre: "servidor largo",
+                titulo: `## 🏆 Clasificación · ${"Un servidor con un nombre larguísimo ".repeat(3)}`,
+                contiene: "Un servidor con un nombre larguísimo Un servidor",
+            },
+            {
+                nombre: "emoji con significado",
+                titulo: "## 🔥",
+                contiene: "🔥",
+            },
+            {
+                nombre: "texto que la fuente vacía",
+                titulo: "## 中文",
+                contiene: "中文",
+            },
+            { nombre: "mención", titulo: "## 📜 Movimientos de <@123456789012345678>", contiene: "de <@123456789012345678>" },
+        ];
+        for (const caso of casos) {
+            const payload = pantalla({ color: 0x5865f2, titulo: caso.titulo, bloques: ["cuerpo"], filas: [], usuarioId: u });
+            const prep = await prepararImagen(interaccionBase, payload);
+            expect({ caso: caso.nombre, conImagen: prep.conImagen }).toEqual({ caso: caso.nombre, conImagen: true });
+            expect({ caso: caso.nombre, titulo: tieneTituloTexto(prep.payload) }).toEqual({ caso: caso.nombre, titulo: false });
+            expect({ caso: caso.nombre, texto: textosDe(prep.payload).join("\n") }).toEqual({
+                caso: caso.nombre,
+                texto: expect.stringContaining(caso.contiene),
+            });
+        }
+
+        // Sin imagen (falla el dibujo) sí se queda el título de texto.
+        const espia = jest.spyOn(perfilDibujo, "renderizarCabecera").mockRejectedValue(new Error("sin resvg"));
+        const conTitulo = perfil.buildPlex(g, u, u);
+        const fallo = await prepararImagen(interaccionBase, conTitulo);
+        expect(fallo.conImagen).toBe(false);
+        expect(tieneTituloTexto(fallo.payload)).toBe(true);
+        expect(texto(fallo.payload)).toContain("Tu Plex");
+        espia.mockRestore();
+    });
+
+    test("la cabecera de un perfil ajeno dice de quién es", async () => {
+        const u = nuevoId("yo");
+        const otro = nuevoId("ajeno");
+        persona(G, u);
+        persona(G, otro);
+        const g = guildDe(G, [miembro(u, "Duende"), miembro(otro, "Otra")]);
+        const espia = jest.spyOn(perfilDibujo, "renderizarCabecera");
+        await prepararImagen({ guild: g, user: { id: u }, member: { id: u }, message: null }, perfil.buildLogros(G, u, otro));
+        const ajena = espia.mock.calls.at(-1)[0];
+        expect(ajena.titulo).toContain("de Otra");
+        expect(ajena.nombre).toBe("Otra");
+        await prepararImagen({ guild: g, user: { id: u }, member: { id: u }, message: null }, perfil.buildLogros(G, u, u));
+        const propia = espia.mock.calls.at(-1)[0];
+        expect(propia.titulo).not.toContain("de Duende");
+        expect(propia.titulo).toContain("Tus logros");
+    });
+
+    test("si el avatar falla una vez, la siguiente pulsación de la cabecera ya sale con él", async () => {
+        const u = nuevoId("avatares");
+        persona(G, u);
+        const g = guildDe(G, [miembro(u, "Duende")]);
+        let llamadas = 0;
+        global.fetch = jest.fn(async () => {
+            llamadas++;
+            if (llamadas === 1) throw new Error("fallo puntual");
+            return { ok: true, arrayBuffer: async () => avatarPng };
+        });
+        try {
+            const espia = jest.spyOn(perfilDibujo, "renderizarCabecera");
+            const i1 = interaccion({
+                customId: `perfil_logros_${u}_${u}_0_0_tab`,
+                guild: g,
+                user: { id: u, username: "Duende" },
+                message: { id: "m-av", flags: FLAG_V2, interaction: { user: { id: u } } },
+                deferUpdate: jest.fn(async () => {}),
+                editReply: jest.fn(async () => ({ id: "m-av" })),
+            });
+            await perfilCmd.handleButton(null, i1);
+            const primera = i1.editReply.mock.calls[0][0];
+            expect(espia.mock.calls[0][0].avatar).toBeNull();
+            const nombreMalo = primera.files[0].name;
+            const i2 = interaccion({
+                customId: `perfil_logros_${u}_${u}_0_0_tab`,
+                guild: g,
+                user: { id: u, username: "Duende" },
+                message: {
+                    id: "m-av",
+                    flags: FLAG_V2,
+                    interaction: { user: { id: u } },
+                    attachments: [{ id: "att-malo", name: nombreMalo }],
+                },
+                deferUpdate: jest.fn(async () => {}),
+                editReply: jest.fn(async () => ({ id: "m-av" })),
+            });
+            await perfilCmd.handleButton(null, i2);
+            const segunda = i2.editReply.mock.calls[0][0];
+            expect(espia.mock.calls.at(-1)[0].avatar).toEqual(avatarPng);
+            expect(segunda.files[0].name).not.toBe(nombreMalo);
+            expect(galeriaUrl(segunda)).toBe(`attachment://${segunda.files[0].name}`);
+        } finally {
+            global.fetch = async () => {
+                throw new Error("fetch no permitido en tests");
+            };
+        }
+    });
+    test("si falla la subida de la cabecera sale el título de texto", async () => {
+        const u = nuevoId("subida-cab");
+        persona(G, u);
+        const g = guildDe(G, [miembro(u, "Duende")]);
+        const editReply = jest
+            .fn()
+            .mockRejectedValueOnce(new Error("400 UNFURLED_MEDIA_ITEM_REFERENCED_ATTACHMENT_NOT_FOUND"))
+            .mockImplementationOnce(async () => ({ id: "m-ok" }));
+        const i = interaccion({
+            customId: `perfil_logros_${u}_${u}_0_0_tab`,
+            guild: g,
+            user: { id: u, username: "Duende" },
+            message: { id: "m-sub", flags: FLAG_V2, interaction: { user: { id: u } } },
+            deferUpdate: jest.fn(async () => {}),
+            editReply,
+        });
+        await perfilCmd.handleButton(null, i);
+        expect(editReply).toHaveBeenCalledTimes(2);
+        const fallback = editReply.mock.calls[1][0];
+        expect(fallback.files).toBeUndefined();
+        expect(fallback.attachments).toEqual([]);
+        expect(tieneTituloTexto(fallback)).toBe(true);
+        expect(texto(fallback)).toContain("Tus logros");
     });
 });
