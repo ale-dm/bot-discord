@@ -17,6 +17,13 @@ const {
 const { dibujarComparar, ANCHO: ANCHO_COMPARAR, ALTO: ALTO_COMPARAR } = require("./comparar");
 const { dibujarPlex, ANCHO: ANCHO_PLEX, ALTO: ALTO_PLEX, altoPlex } = require("./plex");
 const { dibujarVitrina, ANCHO: ANCHO_VITRINA, ALTO: ALTO_VITRINA } = require("./vitrina");
+const {
+    dibujarRecords,
+    ANCHO: ANCHO_RECORDS,
+    ALTO: ALTO_RECORDS,
+    ALTO_PARCIAL: ALTO_RECORDS_PARCIAL,
+    etiquetaFecha: etiquetaFechaRecords,
+} = require("./records");
 const { ANIMACIONES, DURACION_MS, PASO_MS, planDe } = require("./animaciones");
 const { generarGifDe, ANCHO_GIF } = require("./gif");
 const { ESTILO_SERIE, RANGOS, CLAVES, estiloRango, estiloDeClave } = require("./rangos");
@@ -40,6 +47,7 @@ module.exports = {
     dibujarComparar,
     dibujarPlex,
     dibujarVitrina,
+    dibujarRecords,
     // Dibujo a PNG (async)
     renderizarTarjeta: (datos) => asyncPng(dibujarTarjeta, datos),
     renderizarCabecera: (datos, opciones) => asyncPng(dibujarCabecera, datos, opciones),
@@ -52,6 +60,7 @@ module.exports = {
     renderizarComparar: (datos) => asyncPng(dibujarComparar, datos),
     renderizarPlex: (datos) => asyncPng(dibujarPlex, datos),
     renderizarVitrina: (datos) => asyncPng(dibujarVitrina, datos),
+    renderizarRecords: (datos) => asyncPng(dibujarRecords, datos),
     altoPlex,
     renderizarFotograma: (tipo, datos, tiempoMs) => {
         const def = ANIMACIONES[tipo];
@@ -78,6 +87,7 @@ module.exports = {
     ajustarTexto,
     recortarTexto,
     etiquetaDia,
+    etiquetaFechaRecords,
     // Tamaños
     TAMANOS: {
         tarjeta: { ancho: ANCHO_TARJETA, alto: ALTO_TARJETA },
@@ -91,5 +101,6 @@ module.exports = {
         comparar: { ancho: ANCHO_COMPARAR, alto: ALTO_COMPARAR },
         plex: { ancho: ANCHO_PLEX, alto: ALTO_PLEX },
         vitrina: { ancho: ANCHO_VITRINA, alto: ALTO_VITRINA },
+        records: { ancho: ANCHO_RECORDS, alto: ALTO_RECORDS, altoParcial: ALTO_RECORDS_PARCIAL },
     },
 };

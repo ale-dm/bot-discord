@@ -80,6 +80,8 @@ async function pantalla(interaction, seccion, ownerId, targetId, extra = {}) {
             return perfil.buildPlex(guild, ownerId, targetId);
         case "detalles":
             return perfil.buildDetalles(guild, ownerId, targetId);
+        case "records":
+            return perfil.buildRecords(guild, ownerId, targetId);
         case "pase":
             return pantallaPase(guild.id, ownerId, "resumen", { guild });
         case "pendiente":

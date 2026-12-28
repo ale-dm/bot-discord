@@ -74,6 +74,7 @@ function filaExtraPerfil(guild, ownerId, targetId, propio) {
             .setCustomId(`perfil_recompensas_${ownerId}_${targetId}`)
             .setLabel("🎭 Recompensas de nivel")
             .setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder().setCustomId(`perfil_records_${ownerId}_${targetId}`).setLabel("📊 Récords").setStyle(ButtonStyle.Secondary),
         new ButtonBuilder()
             .setCustomId(`perfil_masdetalles_${ownerId}_${targetId}`)
             .setLabel("📊 Más detalles")

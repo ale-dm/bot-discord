@@ -142,7 +142,8 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
    pase; T-149), #1075 (logros, economía y movimientos dibujados; T-150) y #1077 (recompensas, comparación, Plex y
    vitrina dibujados; T-151). El paquete 5 está terminado en `developer` con #999 (📌 Pendiente en `/perfil`; prueba
    manual T-147) y #692 (tarjeta con el color y el patrón de su rango y elección de un rango anterior; T-152).
-   Después: paquete 6, marcas y comparaciones (#995, #994, #694).
+   Del paquete 6 está hecho #995 (📊 Récords personales; prueba manual T-153); faltan #994 (comparar logros) y
+   #694 (flechas en los rankings).
 
 ## 3. IA híbrida: Gemini + OpenCode de fondo
 

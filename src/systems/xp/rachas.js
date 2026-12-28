@@ -4,6 +4,7 @@ const db = require("../../core/db");
 const { getConfig, getConfigSinCrear, ensureUser } = require("./config");
 const { sumarDias } = require("../../core/zonaMadrid");
 const diaria = require("./diaria");
+const records = require("./records");
 
 /** Desde cuántos días de racha se avisa de haberla perdido. */
 const RACHA_MINIMA_AVISO = 3;
@@ -64,6 +65,7 @@ function updateStreak(guildId, userId) {
     db.prepare(
         `UPDATE xp_users SET streak_dias = ?, streak_last_day = ?, streak_max = MAX(streak_max, ?) WHERE guildId = ? AND userId = ?`,
     ).run(newStreak, today, newStreak, guildId, userId);
+    if (newStreak > (Number(user.streak_max) || 0)) records.actualizarRacha(guildId, userId, newStreak, today);
     return { streakDias: newStreak, incremented: true };
 }
 

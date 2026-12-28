@@ -53,6 +53,14 @@ Opcional: en el stack, **GitOps updates** → Polling (p. ej. cada 5 min) despli
 Al arrancar se aplican solas las **migraciones** de BD pendientes (`src/core/migrations/`); en
 `docker logs` / `logs/app-log.txt` aparece cada una como `[Migraciones] Aplicada NNN_...`.
 
+### Récords personales de `/perfil` (migración 121, 2026-12-28)
+
+La migración `121_perfil_records` crea la tabla `perfil_records` para guardar los récords personales de #995 (mejor
+día de XP, mejor día en voz y mejor racha) fuera de los días que se limpian. Al aplicarse la rellena con lo que hay en
+`xp_diaria` (los días que conserve ese servidor), `xp_voz_diaria` y `xp_users.streak_max`; no pide nada más ni cambia
+variables de entorno. La racha antigua queda sin fecha (no se inventa) y, si había XP o voz de antes de los días
+guardados, la pantalla avisa desde cuándo cuentan los récords.
+
 ### Tarjeta de `/perfil` por rango (migración 120, 2026-12-28)
 
 La migración `120_perfil_tarjeta` crea la tabla `perfil_tarjeta` para guardar por servidor y persona el estilo de rango
