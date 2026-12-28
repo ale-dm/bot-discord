@@ -131,7 +131,9 @@ test("⚙️ Mis ajustes sale en V2 con los cuatro interruptores en un desplegab
         expect.arrayContaining([`perfil_color_${U}_${U}`, `perfil_ajustes_avisos_${U}_${U}`, `perfil_ajustes_resenas_${U}_${U}`]),
     );
     const mas = selects(p).find((s) => s.custom_id === `perfil_mas_${U}_${U}`);
-    expect(mas.options).toEqual([expect.objectContaining({ value: "ajustes", default: true })]);
+    expect(mas.options.map((o) => o.value)).toEqual(["pase", "ajustes"]);
+    expect(mas.options.find((o) => o.value === "ajustes").default).toBe(true);
+    expect(mas.options.find((o) => o.value === "pase").default).toBe(false);
     const pestanas = filas(p).find((f) => f.components.some((c) => c.custom_id === `perfil_ver_${U}_${U}`));
     expect(pestanas.components.map((b) => b.style)).toEqual([2, 2, 2, 2, 2]);
     // Los botones de domingo, niveles y color ya no salen en 👤 Perfil.

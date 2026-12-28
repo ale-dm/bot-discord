@@ -39,7 +39,7 @@ const SECCIONES = {
             ["perfil", "logros", "Logros", "🏅"],
             ["perfil", "rankings", "Rankings", "🏆"],
             ["perfil", "ajustes", "Mis ajustes", "⚙️"],
-            ["pase", "", "Pase", "🛡️"],
+            ["perfil", "pase", "Pase", "🛡️"],
         ],
         texto: [
             "Ganas XP escribiendo (una vez cada 15 s) y en voz (5 XP/min, sin mute y con alguien más en el canal). Al subir de nivel desbloqueas rangos y roles.",
@@ -53,7 +53,7 @@ const SECCIONES = {
             "🎫 **Tickets**: en el canal de soporte, 🎫 Abrir ticket (eliges la categoría y cuentas qué pasa) crea un hilo privado solo para ti y el staff. Lo cierras tú o el staff con 🔒 Cerrar ticket, y la conversación queda guardada. Uno abierto a la vez y una hora de espera tras cerrarlo.",
             "`/perfil` → ⚙️ Mis ajustes → ✏️ Presentación: una frase sobre ti (hasta 150) que sale en 👤 Perfil; vacía se borra. También con ✏️ Presentación en tu perfil.",
             "**Rankings**: nivel, riqueza, casino, logros, TTCL, 🍿 Plex (logros, Gordos, políglota y horas) y ⚽ apostadores (beneficio, acierto y racha), 🔥 rachas, 📅 la clasificación de esta semana, 🗓️ los ganadores de las últimas semanas y 🏦 patrimonio neto, en una pantalla con un menú. En tu 💰 Economía puedes ocultar tu dinero a los demás, y en 👤 Perfil activar un aviso del domingo si vas primero en la clasificación.",
-            "`/pase` — el pase de batalla de la temporada (15 días): cada cosa que haces (escribir, voz, casino, cripto, apuestas, tienda, completar un logro) da XP con un tope diario, y cada nivel da monedas y a veces un objeto, que se cobran solos al subir de nivel. Cada día hay 3 misiones que dan XP extra (y un bonus y una racha si haces las tres seguidas), también ganar retos suma, y puedes ver tus topes del día, tu posición y las temporadas pasadas. El último día de la temporada un aviso recuerda el cierre y que las recompensas se cobran solas.",
+            "`/perfil` → **Más** → 🛡️ Pase (solo en tu perfil y en privado) — el pase de batalla de la temporada (15 días): cada cosa que haces (escribir, voz, casino, cripto, apuestas, tienda, completar un logro) da XP con un tope diario, y cada nivel da monedas y a veces un objeto, que se cobran solos al subir de nivel. Cada día hay 3 misiones que dan XP extra (y un bonus y una racha si haces las tres seguidas), también ganar retos suma, y puedes ver tus topes del día, tu posición y las temporadas pasadas. El último día de la temporada un aviso recuerda el cierre y que las recompensas se cobran solas.",
         ],
     },
     plex: {
@@ -82,7 +82,7 @@ const SECCIONES = {
             "📋 **Encargos semanales** en `/perfil` → 💰 Economía: cada lunes, tres retos (fácil, medio y difícil) como ganar en el casino, acertar apuestas, trabajar o pasar rato en voz. Avanzan solos con lo que haces y se cobran solos al completarlos (de 100 a 500 🪙). Los que no completes caducan el domingo, sin penalización.",
             "`/prestamo proponer usuario cantidad interes dias` — 🤝 presta dinero de tu banco a otra persona (hasta el 25 % de tu banco, interés de 0 a 50 % y de 1 a 30 días); le llega por DM para aceptar o rechazar. Al vencer, el bot cobra solo (banco y luego efectivo) y lo que falte queda como deuda. `/prestamo ver` para pagar antes o ver los tuyos.",
             "`/subastas` — 🔨 la casa de subastas: subasta un objeto de tu inventario (precio de salida, incremento mínimo y 24 o 48 h) o puja con tu efectivo; si te superan, te lo devuelven al momento y te aviso por DM. Una puja en los 2 últimos minutos alarga el cierre. El ganador recibe el objeto y el vendedor el dinero menos un 5 %.",
-            "`/invitaciones` — 📨 cuando alguien entra con tu enlace de invitación y se queda (7 días y nivel 5), cobras 500 🪙, con premios extra a los 5, 10 y 25 invitados. Ves tus invitados, los pendientes y quién invita más.",
+            "`/perfil` → 💰 Economía → **📨 Invitaciones** — cuando alguien entra con tu enlace de invitación y se queda (7 días y nivel 5), cobras 500 🪙, con premios extra a los 5, 10 y 25 invitados. Ves tus invitados, los pendientes y quién invita más.",
             "`/loteria` — 🎟️ la lotería semanal: compra boletos de 4 números del 1 al 20 (al azar o eligiéndolos, con efectivo y un tope por persona). El domingo a las 21:00 se sortea: quien acierta los 4 se lleva el bote (a partes iguales si hay varios); si nadie acierta, se acumula. Al sortear se suma una parte del bote de impuestos.",
         ],
     },

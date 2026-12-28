@@ -278,7 +278,7 @@ async function buildRankings(guild, ownerId, targetId, tipo = "nivel", page = 0)
         );
     }
     filas.push(filaPestanasPerfil(ownerId, targetId, "rankings"));
-    if (ownerId === targetId) filas.push(filaMasPerfil(ownerId, targetId));
+    if (ownerId === targetId) filas.push(filaMasPerfil(ownerId, targetId, null, guild.id));
     return pantalla({
         color: datos.color,
         titulo: datos.titulo,

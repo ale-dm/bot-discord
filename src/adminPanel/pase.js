@@ -40,7 +40,7 @@ function buildPaseHome(guildId) {
         .setTitle("🛡️ Pase de batalla")
         .setColor(0x2ecc71)
         .setDescription(
-            `Estado: ${cfg.activo ? "🟢 **activo**" : "🔴 **desactivado** (nadie suma XP y /pase no responde)"}\n\n` +
+            `Estado: ${cfg.activo ? "🟢 **activo**" : "🔴 **desactivado** (nadie suma XP y su sección no sale en /perfil)"}\n\n` +
                 `**Topes diarios**\n${topes.join("\n")}\n\n` +
                 `**XP por nivel**: ${fmtNumero(cfg.xpBase)} el primero y ${fmtNumero(cfg.xpPaso)} más cada vez` +
                 `${cfg.xpBase !== XP_NIVEL_BASE || cfg.xpPaso !== XP_NIVEL_PASO ? ` (por defecto ${XP_NIVEL_BASE} y ${XP_NIVEL_PASO})` : ""}\n` +

@@ -133,65 +133,76 @@ function camposEconomia({ nombre, aviso, c, ganado, perdido, objetos, cartera, p
     };
 }
 
-// Las filas de botones: acciones de dinero (solo en la propia cuenta), movimientos, y el préstamo, los negocios y el límite
-// de pérdidas en su fila: la de acciones ya puede tener 5 botones.
-function filasEconomia({ viewerId, targetId, propio, c, prestamo }) {
+// Las filas de botones: acciones de dinero (solo en la propia cuenta), movimientos, 📨 Invitaciones y el préstamo; los
+// negocios y el límite de pérdidas en su fila: la de acciones ya puede tener 5 botones.
+function filaAccionesEconomia(c, movimientos) {
+    return new ActionRowBuilder().addComponents(
+        new ButtonBuilder()
+            .setCustomId("dinero_ingresar")
+            .setLabel("🏦 Ingresar")
+            .setStyle(ButtonStyle.Primary)
+            .setDisabled(c.efectivo <= 0),
+        new ButtonBuilder()
+            .setCustomId("dinero_sacar")
+            .setLabel("💵 Sacar")
+            .setStyle(ButtonStyle.Success)
+            .setDisabled(c.banco <= 0),
+        new ButtonBuilder()
+            .setCustomId("dinero_transferir")
+            .setLabel("💸 Transferir")
+            .setStyle(ButtonStyle.Secondary)
+            .setDisabled(c.efectivo <= 0),
+        movimientos,
+        // 📋 Encargos semanales (#523): tres retos por semana con recompensa.
+        new ButtonBuilder().setCustomId("encargos_ver").setLabel("📋 Encargos").setStyle(ButtonStyle.Primary),
+    );
+}
+
+/** 📨 Invitaciones (#1073) y, si hay préstamo, el botón para devolverlo: en la misma fila para no pasar de 5. */
+function filaExtraEconomia(viewerId, targetId, prestamo) {
+    const botones = [];
+    if (prestamo) {
+        botones.push(
+            new ButtonBuilder()
+                .setCustomId("dinero_prestamo_devolver")
+                .setLabel(`🧙 Devolver ${fmtNumero(prestamo.falta)} al Duende`)
+                .setStyle(ButtonStyle.Success),
+        );
+    }
+    botones.push(
+        new ButtonBuilder()
+            .setCustomId(`perfil_eco_invitaciones_${viewerId}_${targetId}`)
+            .setLabel("📨 Invitaciones")
+            .setStyle(ButtonStyle.Secondary),
+    );
+    return new ActionRowBuilder().addComponents(...botones);
+}
+
+function filaNegociosEconomia(viewerId) {
+    return new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId("dinero_negocios").setLabel("🏪 Negocios").setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder().setCustomId("dinero_limite").setLabel("🛡️ Límite de pérdidas").setStyle(ButtonStyle.Secondary),
+        // 🛡️ Seguro antirrobo (#526): comprar o renovar la protección contra /robar.
+        new ButtonBuilder().setCustomId("dinero_seguro").setLabel("🛡️ Seguro antirrobo").setStyle(ButtonStyle.Secondary),
+        // 📈 Depósito a plazo (#518): guardar dinero del banco con interés.
+        new ButtonBuilder().setCustomId("dinero_deposito").setLabel("📈 Depósito").setStyle(ButtonStyle.Secondary),
+        // 🙈 Ocultar mi economía a los demás (#377): el botón dice lo que hará.
+        new ButtonBuilder()
+            .setCustomId(`dinero_privada_${privacidad.oculta(viewerId) ? 0 : 1}`)
+            .setLabel(privacidad.oculta(viewerId) ? "👁️ Enseñar mi economía" : "🙈 Ocultar mi economía")
+            .setStyle(ButtonStyle.Secondary),
+    );
+}
+
+function filasEconomia({ viewerId, targetId, propio, c, prestamo, guildId = null }) {
     const movimientos = new ButtonBuilder()
         .setCustomId(`dinero_mov_todo_0_${targetId}`)
         .setLabel("📜 Movimientos")
         .setStyle(ButtonStyle.Secondary);
-    const acciones = propio
-        ? new ActionRowBuilder().addComponents(
-              new ButtonBuilder()
-                  .setCustomId("dinero_ingresar")
-                  .setLabel("🏦 Ingresar")
-                  .setStyle(ButtonStyle.Primary)
-                  .setDisabled(c.efectivo <= 0),
-              new ButtonBuilder()
-                  .setCustomId("dinero_sacar")
-                  .setLabel("💵 Sacar")
-                  .setStyle(ButtonStyle.Success)
-                  .setDisabled(c.banco <= 0),
-              new ButtonBuilder()
-                  .setCustomId("dinero_transferir")
-                  .setLabel("💸 Transferir")
-                  .setStyle(ButtonStyle.Secondary)
-                  .setDisabled(c.efectivo <= 0),
-              movimientos,
-              // 📋 Encargos semanales (#523): tres retos por semana con recompensa.
-              new ButtonBuilder().setCustomId("encargos_ver").setLabel("📋 Encargos").setStyle(ButtonStyle.Primary),
-          )
-        : new ActionRowBuilder().addComponents(movimientos);
-    const devolver =
-        propio && prestamo
-            ? [
-                  new ActionRowBuilder().addComponents(
-                      new ButtonBuilder()
-                          .setCustomId("dinero_prestamo_devolver")
-                          .setLabel(`🧙 Devolver ${fmtNumero(prestamo.falta)} al Duende`)
-                          .setStyle(ButtonStyle.Success),
-                  ),
-              ]
-            : [];
-    const negocios = propio
-        ? [
-              new ActionRowBuilder().addComponents(
-                  new ButtonBuilder().setCustomId("dinero_negocios").setLabel("🏪 Negocios").setStyle(ButtonStyle.Secondary),
-                  new ButtonBuilder().setCustomId("dinero_limite").setLabel("🛡️ Límite de pérdidas").setStyle(ButtonStyle.Secondary),
-                  // 🛡️ Seguro antirrobo (#526): comprar o renovar la protección contra /robar.
-                  new ButtonBuilder().setCustomId("dinero_seguro").setLabel("🛡️ Seguro antirrobo").setStyle(ButtonStyle.Secondary),
-                  // 📈 Depósito a plazo (#518): guardar dinero del banco con interés.
-                  new ButtonBuilder().setCustomId("dinero_deposito").setLabel("📈 Depósito").setStyle(ButtonStyle.Secondary),
-                  // 🙈 Ocultar mi economía a los demás (#377): el botón dice lo que hará.
-                  new ButtonBuilder()
-                      .setCustomId(`dinero_privada_${privacidad.oculta(viewerId) ? 0 : 1}`)
-                      .setLabel(privacidad.oculta(viewerId) ? "👁️ Enseñar mi economía" : "🙈 Ocultar mi economía")
-                      .setStyle(ButtonStyle.Secondary),
-              ),
-          ]
-        : [];
-    const filas = [acciones, ...devolver, ...negocios, filaPestanasPerfil(viewerId, targetId, "eco")];
-    if (propio) filas.push(filaMasPerfil(viewerId, targetId));
+    const acciones = propio ? filaAccionesEconomia(c, movimientos) : new ActionRowBuilder().addComponents(movimientos);
+    const extra = propio ? [filaExtraEconomia(viewerId, targetId, prestamo), filaNegociosEconomia(viewerId)] : [];
+    const filas = [acciones, ...extra, filaPestanasPerfil(viewerId, targetId, "eco")];
+    if (propio) filas.push(filaMasPerfil(viewerId, targetId, null, guildId));
     return filas;
 }
 
@@ -223,7 +234,7 @@ async function buildEconomia({ viewerId, targetId = viewerId, nombre, guildId = 
         color: 0xf1c40f,
         titulo: datos.titulo,
         bloques: datos.bloques,
-        filas: filasEconomia({ viewerId, targetId, propio, c, prestamo }),
+        filas: filasEconomia({ viewerId, targetId, propio, c, prestamo, guildId }),
     });
 }
 

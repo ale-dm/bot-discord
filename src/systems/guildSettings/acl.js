@@ -12,6 +12,8 @@ const ETIQUETAS_SALA = {
     carreras: { nombre: "Las carreras", pluralFemenino: true },
     torneo: { nombre: "El torneo", pluralFemenino: false },
     avisos: { nombre: "El panel de avisos", pluralFemenino: false },
+    pase: { nombre: "El pase de batalla", pluralFemenino: false },
+    invitaciones: { nombre: "Las invitaciones", pluralFemenino: true },
     presentacion: { nombre: "El editor de presentación", pluralFemenino: false },
     cumpleaños: { nombre: "El panel de cumpleaños", pluralFemenino: false },
     favoritos: { nombre: "El panel de equipos favoritos", pluralFemenino: false },

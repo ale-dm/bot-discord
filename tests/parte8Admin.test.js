@@ -137,7 +137,7 @@ test("sin ser admin no se puede usar", async () => {
     expect(i.update).not.toHaveBeenCalled();
 });
 
-test("quedan 33 comandos, sin los de admin sueltos, los antiguos de voz ni los de la épica #1076", () => {
+test("quedan 31 comandos, sin los de admin sueltos, los antiguos de voz ni los de la épica #1076", () => {
     const nombres = [];
     const walk = (d) =>
         fs.readdirSync(d, { withFileTypes: true }).forEach((e) => {
@@ -159,6 +159,8 @@ test("quedan 33 comandos, sin los de admin sueltos, los antiguos de voz ni los d
         "presentacion",
         "cumpleaños",
         "favoritos",
+        "pase",
+        "invitaciones",
     ])
         expect(nombres).not.toContain(viejo);
     expect(nombres.sort()).toEqual(
@@ -174,13 +176,11 @@ test("quedan 33 comandos, sin los de admin sueltos, los antiguos de voz ni los d
             "encuesta",
             "imagen",
             "imagenes",
-            "invitaciones",
             "javier",
             "casino",
             "loteria",
             "mensaje",
             "paneladmin",
-            "pase",
             "perfil",
             "plex",
             "ping",

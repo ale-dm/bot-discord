@@ -4,6 +4,7 @@ const db = require("../src/core/db");
 const dinero = require("../src/systems/dinero");
 const pase = require("../src/systems/pase/pase");
 const { pantallaPase } = require("../src/paneles/pase");
+const { texto, ids: idsV2, campo } = require("./helpers/v2");
 
 const G = "g-pase";
 const DIA = 86400 * 1000;
@@ -11,7 +12,7 @@ const ORIGEN = Date.UTC(2026, 9, 1);
 const HOY = ORIGEN + 3600 * 1000; // el primer día de la temporada 0, por la mañana: misiones 0 (mensajes, voz, casino)
 let n = 0;
 const nuevo = () => `pase-${++n}`;
-const idsDe = (p) => p.components.flatMap((f) => f.components.map((c) => c.data.custom_id));
+const idsDe = (p) => idsV2(p);
 
 beforeEach(() => {
     db.prepare("DELETE FROM pase_progreso WHERE guildId = ?").run(G);
@@ -98,19 +99,18 @@ describe("el panel", () => {
         const u = nuevo();
         const sin = pantallaPase(G, u, "resumen", { ahora: HOY + DIA * 5 });
         expect(idsDe(sin)).not.toContain("pase_reclamar");
-        expect(sin.embeds[0].data.fields.find((f) => f.name === "Cobrado").value).toBe("Nada todavía.");
+        expect(campo(sin, "Cobrado")).toBe("Nada todavía.");
         pase.registrar(G, u, "tienda", 1, HOY + DIA * 5);
         const cobrado = pantallaPase(G, u, "resumen", { ahora: HOY + DIA * 5 });
         expect(idsDe(cobrado)).not.toContain("pase_reclamar");
-        expect(cobrado.embeds[0].data.fields.find((f) => f.name === "Cobrado").value).toBe("1 nivel · 80 🪙");
+        expect(campo(cobrado, "Cobrado")).toBe("1 nivel · 80 🪙");
     });
 
     test("la vista de niveles enseña los 20 niveles y la de misiones, las 3 del día", () => {
         const u = nuevo();
         const niveles = pantallaPase(G, u, "niveles", { ahora: HOY });
-        const campos = niveles.embeds[0].data.fields.map((f) => f.value).join("\n");
-        expect((campos.match(/Nivel \d+/g) || []).length).toBe(20);
+        expect((texto(niveles).match(/Nivel \d+/g) || []).length).toBe(20);
         const misiones = pantallaPase(G, u, "misiones", { ahora: HOY });
-        expect((misiones.embeds[0].data.fields[0].value.match(/\/\d+/g) || []).length).toBe(3);
+        expect((texto(misiones).match(/\/\d+/g) || []).length).toBe(3);
     });
 });

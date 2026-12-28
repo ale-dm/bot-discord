@@ -76,7 +76,7 @@ async function buildPerfil(guild, ownerId, targetId, aviso = null) {
     if (propio) anadirBotonesPropios(extra, ownerId);
     // ⚖️ Comparar este perfil con otra persona (#683), siempre como quien abrió el panel.
     const filas = [extra, filaComparar(ownerId, targetId), filaPestanasPerfil(ownerId, targetId, "perfil")];
-    if (propio) filas.push(filaMasPerfil(ownerId, targetId));
+    if (propio) filas.push(filaMasPerfil(ownerId, targetId, null, guild.id));
     return pantalla({
         color: datos.color,
         titulo: datos.titulo,
@@ -175,7 +175,7 @@ function buildPlex(guild, ownerId, targetId) {
         );
     }
     filas.push(filaPestanasPerfil(ownerId, targetId, "perfil"));
-    if (propio) filas.push(filaMasPerfil(ownerId, targetId));
+    if (propio) filas.push(filaMasPerfil(ownerId, targetId, null, guild.id));
     return pantalla({
         color: 0xe5a00d,
         titulo: propio ? "## 🍿 Tu Plex" : "## 🍿 Plex",
@@ -187,7 +187,7 @@ function buildPlex(guild, ownerId, targetId) {
 function buildRecompensas(guild, ownerId, targetId) {
     const datos = datosRecompensas(guild);
     const filas = [filaPestanasPerfil(ownerId, targetId, "perfil")];
-    if (ownerId === targetId) filas.push(filaMasPerfil(ownerId, targetId));
+    if (ownerId === targetId) filas.push(filaMasPerfil(ownerId, targetId, null, guild.id));
     return pantalla({
         color: datos.color,
         titulo: datos.titulo,
