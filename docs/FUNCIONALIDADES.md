@@ -949,7 +949,7 @@ se devuelve la apuesta y la partida queda libre sin poder jugarla gratis. Pulsar
 puede tocar una partida ajena, una partida abandonada o caducada se liquida o no se puede jugar, y tras un reinicio se
 devuelve lo apostado. En PPT al mejor de 3 cada botón lleva el número de mano: un doble clic solo juega una mano y un
 botón de una mano ya jugada avisa sin tocar la serie ni el mensaje actual; los mensajes antiguos sin número siguen
-valiendo. Los textos
+valiendo una sola vez y solo en su propio mensaje. Los textos
 de las escenas miden 22 px o más en el lienzo de 700. Los duelos de PPT contra otra persona en ⚔️ Retos siguen sin
 enseñar la jugada hasta que han elegido los dos.
 

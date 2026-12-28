@@ -142,6 +142,10 @@ async function atenderBoton(interaction) {
         if (mano !== null && mano !== actual.manos.length + 1) {
             return interaction.reply(privado("⌛ Esa mano ya se jugó. Sigue con los botones del mensaje nuevo."));
         }
+        // Un botón antiguo (sin mano) vale una sola vez y solo para el mensaje de esta serie (#1061).
+        if (mano === null && !serie.reclamarBotonAntiguo(actual, interaction.message?.id ?? null)) {
+            return interaction.reply(privado("⌛ Esa mano ya se jugó. Sigue con los botones del mensaje nuevo."));
+        }
         return responder(interaction, "update", jugar(userId, jugada));
     }
 
@@ -158,7 +162,7 @@ async function atenderBoton(interaction) {
     registrarUsuario(userId, interaction.user.username, interaction.user.tag);
     const cobro = descontarApuesta(userId, apuesta, interaction.guildId, "ppt");
     if (!cobro.exito) return interaction.reply(privado(cobro.mensaje));
-    serie.iniciar(userId, interaction.guildId, apuesta, { negro: cobro.negro });
+    serie.iniciar(userId, interaction.guildId, apuesta, { negro: cobro.negro, mensajeId: interaction.message?.id ?? null });
     log.info(`PPT al mejor de 3 de ${userId}: apuesta ${apuesta}`);
     return responder(interaction, "update", jugar(userId, jugada));
 }

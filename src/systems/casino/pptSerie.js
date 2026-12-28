@@ -19,8 +19,8 @@ const VICTORIAS = 2;
 const series = new Map();
 
 /** Empieza una serie con la apuesta ya cobrada. Sustituye a la anterior de esa persona, que no puede estar en curso. */
-function iniciar(userId, guildId, apuesta, { negro = 0, ahora = Date.now() } = {}) {
-    const serie = { userId, guildId: guildId || null, apuesta, negro, manos: [], ultimaAccion: ahora };
+function iniciar(userId, guildId, apuesta, { negro = 0, ahora = Date.now(), mensajeId = null } = {}) {
+    const serie = { userId, guildId: guildId || null, apuesta, negro, manos: [], ultimaAccion: ahora, mensajeId, botonAntiguoUsado: false };
     series.set(userId, serie);
     activeGames.registrar(userId, JUEGO_ACTIVO, guildId, apuesta, negro);
     return serie;
@@ -28,6 +28,18 @@ function iniciar(userId, guildId, apuesta, { negro = 0, ahora = Date.now() } = {
 
 /** La serie en curso de alguien, o null. */
 const de = (userId) => series.get(userId) || null;
+
+/**
+ * Un botón antiguo (sin número de mano) solo vale una vez y desde el mensaje de su serie (#1061). Las series a medias
+ * sin `mensajeId` (de antes del arreglo) lo aceptan la primera vez y quedan ligadas al mensaje que pulsó.
+ */
+function reclamarBotonAntiguo(serie, mensajeId = null) {
+    if (serie.botonAntiguoUsado) return false;
+    if (serie.mensajeId && mensajeId && serie.mensajeId !== mensajeId) return false;
+    if (!serie.mensajeId && mensajeId) serie.mensajeId = mensajeId;
+    serie.botonAntiguoUsado = true;
+    return true;
+}
 
 /** Manos ganadas y perdidas. */
 function marcador(serie) {
@@ -105,6 +117,7 @@ module.exports = {
     iniciar,
     de,
     marcador,
+    reclamarBotonAntiguo,
     resultadoFinal,
     jugarMano,
     liquidar,
