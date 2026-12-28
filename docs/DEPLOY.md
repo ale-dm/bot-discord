@@ -53,6 +53,13 @@ Opcional: en el stack, **GitOps updates** → Polling (p. ej. cada 5 min) despli
 Al arrancar se aplican solas las **migraciones** de BD pendientes (`src/core/migrations/`); en
 `docker logs` / `logs/app-log.txt` aparece cada una como `[Migraciones] Aplicada NNN_...`.
 
+### Tarjeta de `/perfil` por rango (migración 120, 2026-12-28)
+
+La migración `120_perfil_tarjeta` crea la tabla `perfil_tarjeta` para guardar por servidor y persona el estilo de rango
+elegido para la tarjeta de 👤 Perfil (#692). Se aplica sola al arrancar el contenedor nuevo; no hay variables de entorno
+nuevas ni que reconstruir la imagen por dependencias. Los datos de la tabla son opcionales: sin fila, cada tarjeta usa
+el estilo automático de su rango actual.
+
 ### Tragaperras con GIF por tirada (sin migración, 2026-12-28)
 
 - El bot genera ahora un GIF de los carretes en cada tirada (#1040) con `omggif` y `gifenc`, que pasan de

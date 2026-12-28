@@ -12,6 +12,7 @@ const plexResumen = require("../../systems/plexResumen");
 const presentaciones = require("../../systems/presentaciones");
 const { filaPestanasPerfil, filaMasPerfil } = require("../pestanasPerfil");
 const { datosPerfil, datosRecompensas } = require("./embeds");
+const { datosDibujoTarjeta } = require("./estiloTarjeta");
 const { pantalla, textoCampos } = require("./pantallaV2");
 const { marcarMeta } = require("./imagenBase");
 const { metaPlex } = require("./imagenPlex");
@@ -113,18 +114,7 @@ function metaTarjeta(guild, ownerId, targetId, datos, aviso) {
     return {
         tipo: "tarjeta",
         usuarioId: targetId,
-        dibujo: {
-            nombre: datos.nombre,
-            rango: datos.rango,
-            nivel: datos.profile.nivel,
-            xp: datos.profile.xp,
-            xpNecesidad: datos.profile.xp_need,
-            puesto: datos.profile.rank,
-            vitrina: datos.vitrinaNombres,
-            xpDias: datos.evolucion.sinDatos ? [] : datos.evolucion.valores,
-            media: datos.evolucion.media,
-            avatarUrl: datos.avatarUrl,
-        },
+        dibujo: datosDibujoTarjeta(datos, datos.estilo),
         sinImagen: () => buildPerfil(guild, ownerId, targetId, aviso),
     };
 }

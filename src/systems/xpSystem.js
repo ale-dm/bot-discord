@@ -30,6 +30,7 @@ module.exports = {
     handleVoiceStateUpdate: actividad.handleVoiceStateUpdate,
     voiceTick: actividad.voiceTick,
     nivelDe: progreso.nivelDe,
+    datosTarjetaSinCrear: progreso.datosTarjetaSinCrear,
     getProfile: progreso.getProfile,
     getTop: progreso.getTop,
     getVozMes: progreso.getVozMes,

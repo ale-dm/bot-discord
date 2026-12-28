@@ -2,6 +2,8 @@
 // patrón propios, casos límite de texto/avatar/vitrina y las tres animaciones (planes y GIF real).
 const { GifReader } = require("omggif");
 const dib = require("../src/paneles/perfilDibujo");
+const { renderizarSvg } = require("../src/systems/casino/gif");
+const { FUENTES, FUENTE } = require("../src/systems/casino/dibujo");
 
 const BASE = {
     nombre: "DuendeDePrueba",
@@ -56,20 +58,54 @@ describe("dibujo de /perfil (#1070)", () => {
         for (const clave of dib.CLAVES) {
             const estilo = dib.RANGOS[clave];
             estilos.add(JSON.stringify([estilo.fondo, estilo.acento, estilo.patron]));
-            const svg = dib.dibujarTarjetaRango({ nombre: "DuendeDePrueba", rango: clave, nivel: 20, xp: 50, xpNecesidad: 100 });
+            const svg = dib.dibujarTarjeta({ ...BASE, rango: clave.toUpperCase(), estilo: clave, nivel: 20, xp: 50, xpNecesidad: 100 });
             expect(svg).toContain(estilo.acento);
+            expect(svg).toContain(estilo.fondo[0]);
+            expect(svg).toContain(estilo.fondo[1]);
             expect(svg).toMatch(/opacity="\.13"/);
+            // El nombre y el número de nivel van en blanco, como la maqueta.
+            expect(svg).toContain(`fill="#ffffff"`);
             expectLegible(svg);
         }
         expect(estilos.size).toBe(10);
-        const sinRango = dib.dibujarTarjetaRango({ nombre: "Ana", nivel: 1, xp: 10, xpNecesidad: 80 });
-        expect(sinRango).toContain("SIN RANGO");
-        expect(sinRango).not.toContain("rangoPatron");
-        const desconocido = dib.dibujarTarjetaRango({ nombre: "Ana", rango: "LEYENDA", nivel: 12 });
+        expect(dib.estiloDeClave("oro").clave).toBe("oro");
+        expect(dib.estiloDeClave("desconocido")).toBeNull();
+        const sinRango = dib.dibujarTarjeta({ nombre: "Ana", nivel: 1, xp: 10, xpNecesidad: 80 });
+        expect(sinRango).toContain("Sin rango");
+        expect(sinRango).not.toContain("tarjetaPatron");
+        expect(sinRango).toContain(dib.ESTILO_SERIE.acento);
+        const desconocido = dib.dibujarTarjeta({ nombre: "Ana", rango: "LEYENDA", nivel: 12 });
         expect(desconocido).toContain("LEYENDA");
+        expect(desconocido).toContain(dib.ESTILO_SERIE.acento);
         expect(dib.estiloRango("LEYENDA").clave).toBe(dib.ESTILO_SERIE.clave);
         expectLegible(sinRango);
         expectLegible(desconocido);
+    });
+
+    test("los rayos del Oro y todos los patrones cubren también la mitad de abajo (resvg no los recorta)", () => {
+        expect(dib.dibujarTarjeta({ ...BASE, rango: "ORO", estilo: "oro" })).toContain('stroke-width="4"');
+        const opcionesRender = { ancho: 700, fuentes: FUENTES, fuente: FUENTE };
+        const sinPatrones = (svg) =>
+            svg
+                .replace(/<path d="M92 92L[^>]*\/>/g, "")
+                .replace(/<g opacity="\.13"><rect width="700" height="415" fill="url\(#tarjetaPatron\)"\/><\/g>/g, "");
+        const difiereAbajo = (a, b) => {
+            for (let y = 220; y < 390; y++) {
+                for (let x = 24; x < 676; x++) {
+                    const i = (y * 700 + x) * 4;
+                    if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2]) return true;
+                }
+            }
+            return false;
+        };
+        for (const clave of dib.CLAVES) {
+            const svg = dib.dibujarTarjeta({ ...BASE, rango: dib.RANGOS[clave].nombre, estilo: clave });
+            const sinPatron = sinPatrones(svg);
+            expect(sinPatron).not.toBe(svg);
+            const conPix = renderizarSvg(svg, opcionesRender);
+            const sinPix = renderizarSvg(sinPatron, opcionesRender);
+            expect(difiereAbajo(conPix, sinPix)).toBe(true);
+        }
     });
 
     test("nombres largos, con emojis o caracteres fuera de la fuente quedan limpios y recortados", () => {

@@ -94,6 +94,13 @@ function estiloRango(titulo) {
     return RANGOS[normalizarTitulo(titulo)] || ESTILO_SERIE;
 }
 
+/** Estilo por su clave guardada (`bronce`, `oro`…); desconocida o vacía, `null`. */
+function estiloDeClave(clave) {
+    if (!clave) return null;
+    if (clave === ESTILO_SERIE.clave) return ESTILO_SERIE;
+    return RANGOS[String(clave).toUpperCase()] || null;
+}
+
 /** `<pattern>` del rango; `null` si no tiene (serie) o si es el de rayos del oro, que se dibuja aparte. */
 function defsPatron(estilo, id = "patron") {
     const patron = estilo.patron;
@@ -104,9 +111,7 @@ function defsPatron(estilo, id = "patron") {
     );
 }
 
-function rayosOro() {
-    const cx = 92;
-    const cy = 105;
+function rayosOro(cx, cy) {
     const radio = 900;
     const piezas = [];
     for (let i = 0; i < 24; i++) {
@@ -116,16 +121,18 @@ function rayosOro() {
         const y1 = (cy + radio * Math.sin(a1)).toFixed(2);
         const x2 = (cx + radio * Math.cos(a2)).toFixed(2);
         const y2 = (cy + radio * Math.sin(a2)).toFixed(2);
-        piezas.push(`<path d="M${cx} ${cy}L${x1} ${y1}L${x2} ${y2}Z" fill="#fff"/>`);
+        // Sin `<g opacity>`: resvg recorta mal los triángulos enormes dentro de un grupo con opacidad y solo
+        // pintaba las puntas de arriba. Cada rayo lleva su propio `fill-opacity` (no se solapan).
+        piezas.push(`<path d="M${cx} ${cy}L${x1} ${y1}L${x2} ${y2}Z" fill="#fff" fill-opacity=".13"/>`);
     }
-    return `<g opacity=".13">${piezas.join("")}</g>`;
+    return piezas.join("");
 }
 
 /** Capa de patrón (al 13 %) que va encima del degradado y recortada por la tarjeta. */
-function capaPatron(estilo, id = "patron") {
+function capaPatron(estilo, id = "patron", { ancho = 700, alto = 210, cx = 92, cy = 105 } = {}) {
     if (!estilo.patron) return "";
-    if (estilo.patron.tipo === "rayos") return rayosOro();
-    return `<g opacity=".13"><rect width="700" height="210" fill="url(#${id})"/></g>`;
+    if (estilo.patron.tipo === "rayos") return rayosOro(cx, cy);
+    return `<g opacity=".13"><rect width="${ancho}" height="${alto}" fill="url(#${id})"/></g>`;
 }
 
 module.exports = {
@@ -133,6 +140,7 @@ module.exports = {
     RANGOS,
     CLAVES,
     estiloRango,
+    estiloDeClave,
     defsPatron,
     capaPatron,
 };
