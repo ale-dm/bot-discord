@@ -16,6 +16,16 @@ function cambioEn(contexto, clave, userId, posicion) {
     return contexto ? contexto.cambio(clave, userId, posicion) : null;
 }
 
+/**
+ * Cambio de «Tu puesto»: compara la posición real en la lista completa actual (con el mismo desempate que la foto),
+ * no el puesto compartido que se enseña, para que los empates no inventen flechas.
+ */
+function cambioPuesto(contexto, clave, userId, posicionVisible) {
+    if (!contexto) return null;
+    if (typeof contexto.cambioPuesto === "function") return contexto.cambioPuesto(clave, userId);
+    return cambioEn(contexto, clave, userId, posicionVisible);
+}
+
 /** Añade la flecha al final de la primera línea de la entrada (o de la única), si tiene cambio. */
 function conCambio(texto, cambio) {
     const marca = flecha(cambio);
@@ -31,4 +41,4 @@ function filaPodio(item) {
     return fila;
 }
 
-module.exports = { flecha, cambioEn, conCambio, filaPodio };
+module.exports = { flecha, cambioEn, cambioPuesto, conCambio, filaPodio };

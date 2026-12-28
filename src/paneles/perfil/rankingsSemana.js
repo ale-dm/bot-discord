@@ -11,7 +11,7 @@ const { momentoMadrid, lunesDe, sumarDias, fechaMadridAMs, aFecha } = require(".
 const { fmtNumero } = require("../../core/formato");
 const { textoCampos } = require("./pantallaV2");
 const { resultadoLista } = require("./rankingsPodio");
-const { cambioEn, conCambio } = require("./rankingsCambios");
+const { cambioEn, cambioPuesto, conCambio } = require("./rankingsCambios");
 
 /** Cuándo se publica la próxima clasificación: el próximo lunes a la hora de publicación, en hora de Madrid (ms). */
 function proximaPublicacion(ahora = Date.now()) {
@@ -72,7 +72,7 @@ function datosXpMes(guildId, ahora = Date.now(), viewerId = null, presentes = nu
         if (mio) {
             extra = conCambio(
                 `👤 Tu puesto: **#${mio.puesto}** <@${viewerId}> — **+${fmtNumero(mio.xp)}** XP`,
-                cambioEn(contexto, "mes", viewerId, mio.puesto),
+                cambioPuesto(contexto, "mes", viewerId, mio.puesto),
             );
         }
     }
@@ -138,7 +138,7 @@ function datosPatrimonioNeto(viewerId = null, presentes = null, privado = false,
     if (viewerId && !top.some((f) => String(f.userId) === String(viewerId))) {
         const mio = patrimonioNeto.puesto(viewerId, presentes);
         if (mio) {
-            const cambio = privacidad.oculta(viewerId) ? null : cambioEn(contexto, "patrimonio", viewerId, mio.puesto);
+            const cambio = privacidad.oculta(viewerId) ? null : cambioPuesto(contexto, "patrimonio", viewerId, mio.puesto);
             extra = privacidad.oculta(viewerId)
                 ? lineaPatrimonioOculto(mio, privado)
                 : conCambio(lineaPatrimonio(mio, `👤 Tu puesto: **#${mio.puesto}**`), cambio);

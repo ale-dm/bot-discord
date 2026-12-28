@@ -405,6 +405,74 @@ describe("flechas en las pantallas de /perfil → 🏆 Rankings", () => {
         expect(filas[1].cambio).toEqual({ tipo: "baja", n: 1 });
     });
 
+    test("con empates y sin cambiar datos, la lista y «Tu puesto» de cada ranking salen con «=»", async () => {
+        const g = nuevoId("empate-todos");
+        const ids = Array.from({ length: 12 }, (_, i) => `${g}-${String(i).padStart(2, "0")}`);
+        const guild = guildDe(g, ids);
+        const presentes = new Set(ids);
+        const ahora = AHORA.getTime();
+        xp.ensureGuildDefaults(g);
+        const logro = achievements.CATALOG[0].id;
+        for (const id of ids) {
+            ponerBanco(id, 1000);
+            db.prepare("INSERT OR REPLACE INTO usuarios (id, nombre) VALUES (?, ?)").run(id, id);
+            db.prepare(
+                `INSERT OR REPLACE INTO xp_users (guildId, userId, xp, xp_total, nivel, voz_segundos, streak_dias, streak_max)
+                 VALUES (?, ?, 0, 500, 10, 3600, 1, 10)`,
+            ).run(g, id);
+            db.prepare("INSERT OR REPLACE INTO cripto_carteras (userId, cripto, cantidad) VALUES (?, 'TTCL', 10)").run(id);
+            for (let j = 0; j < 5; j++)
+                db.prepare(
+                    "INSERT INTO casino (userId, juego, fecha, apuesta, resultado, detalle) VALUES (?, 'ruleta', ?, 10, 10, '{}')",
+                ).run(id, new Date(ahora - j * 3600 * 1000).toISOString());
+            db.prepare(
+                "INSERT OR REPLACE INTO achievements_progress (guildId, userId, achievementId, progress, completedAt) VALUES (?, ?, ?, 1, ?)",
+            ).run(g, id, logro, ahora - 100000);
+            db.prepare(
+                "INSERT OR REPLACE INTO apuestas_resumen (user_id, beneficio, resueltas, ganadas, perdidas) VALUES (?, 100, 5, 4, 1)",
+            ).run(id);
+            db.prepare("INSERT OR REPLACE INTO xp_diaria (guildId, userId, dia, xp, mensajes) VALUES (?, ?, '2026-12-05', 100, 1)").run(
+                g,
+                id,
+            );
+            db.prepare("INSERT OR REPLACE INTO xp_voz_diaria (guildId, userId, dia, segundos) VALUES (?, ?, '2026-12-05', 3600)").run(
+                g,
+                id,
+            );
+        }
+        patrimonioNeto.olvidar();
+        expect(await rankingFotos.guardarFoto(guild, { ahora, semana: SEMANA })).toBe(true);
+        for (const clave of rankingFotos.CLAVES) {
+            expect({ clave, orden: rankingFotos.listaDe(g, clave, ahora, presentes) }).toEqual({ clave, orden: ids });
+        }
+
+        const viewer = ids[11];
+        for (const tipo of ["nivel", "voz", "riqueza", "casino", "logros", "ttcl", "apuestas", "rachas", "mes", "patrimonio"]) {
+            const payload = await vista(guild, viewer, tipo);
+            const texto = textoV2(payload);
+            expect({ tipo, flechas: texto.match(/▲|▼|🆕/g) || [] }).toEqual({ tipo, flechas: [] });
+            const podio = metaDe(payload).podio;
+            expect(podio).toHaveLength(tipo === "voz" ? 2 : 1);
+            for (const bloque of podio) {
+                expect(bloque.filas.map((f) => f.userId)).toEqual(ids.slice(0, 3));
+                expect(bloque.filas.map((f) => f.cambio)).toEqual(bloque.filas.map(() => ({ tipo: "igual" })));
+            }
+            if (tipo === "voz") {
+                const valores = Object.entries(camposV2(payload))
+                    .filter(([clave]) => clave.startsWith("📅 Este mes") || clave === "⏱️ De siempre")
+                    .map(([, valor]) => valor);
+                expect(valores).toHaveLength(2);
+                for (const valor of valores) {
+                    expect(valor).toMatch(/4\.[^\n]* =/);
+                    expect(valor).toMatch(/Tu puesto:[^\n]* =/);
+                }
+            } else {
+                expect(texto).toMatch(/4\.[^\n]* =/);
+                expect(texto).toMatch(/Tu puesto:[^\n]* =/);
+            }
+        }
+    });
+
     test("páginas del ranking de nivel: cada página lleva la flecha de su puesto real y «Tu puesto» la suya", async () => {
         const g = nuevoId("paginas");
         const ids = Array.from({ length: 12 }, (_, i) => `${g}-${String(i + 1).padStart(2, "0")}`);

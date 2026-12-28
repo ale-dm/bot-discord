@@ -121,14 +121,17 @@ async function guardarTodos(client, ahora) {
  * `cambio(clave, userId, posicion)` devuelve { tipo: "sube"|"baja"|"igual", n } o { tipo: "nuevo" }, o null si no
  * hay foto anterior (o es un ranking del mes y la foto anterior cae en otro mes).
  */
-function contextoCambios(guildId, ahora = Date.now()) {
-    const hoy = momentoMadrid(aMs(ahora)).dia;
+function contextoCambios(guildId, ahora = Date.now(), presentes = null) {
+    const instante = aMs(ahora);
+    const gid = String(guildId);
+    const hoy = momentoMadrid(instante).dia;
     const semana = sumarDias(lunesDe(hoy), -7);
     let fotos = null;
+    const listas = new Map();
     const cargar = () => {
         if (fotos) return fotos;
         fotos = new Map();
-        const filas = db.prepare("SELECT ranking, orden FROM ranking_fotos WHERE guildId = ? AND semana = ?").all(String(guildId), semana);
+        const filas = db.prepare("SELECT ranking, orden FROM ranking_fotos WHERE guildId = ? AND semana = ?").all(gid, semana);
         for (const fila of filas) {
             let orden = [];
             try {
@@ -154,7 +157,21 @@ function contextoCambios(guildId, ahora = Date.now()) {
         if (diferencia < 0) return { tipo: "baja", n: -diferencia };
         return { tipo: "igual" };
     }
-    return { semana, cambio };
+    /** Posición en la lista completa actual (mismo orden, filtros y desempate que la foto). */
+    function posicionActual(clave, userId) {
+        if (userId === null || userId === undefined) return null;
+        if (!listas.has(clave)) listas.set(clave, listaDe(gid, clave, instante, presentes));
+        const i = listas.get(clave).indexOf(String(userId));
+        return i >= 0 ? i + 1 : null;
+    }
+    /** Cambio de «Tu puesto» comparando la posición ordinal actual con la de la foto (no el puesto compartido). */
+    function cambioPuesto(clave, userId) {
+        if (!mapa(clave)) return null;
+        const actual = posicionActual(clave, userId);
+        if (!actual) return null;
+        return cambio(clave, userId, actual);
+    }
+    return { semana, cambio, cambioPuesto };
 }
 
 module.exports = { HORA, CLAVES, semanaDe, toca, listaDe, guardarFoto, guardarSiToca, contextoCambios };

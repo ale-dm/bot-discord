@@ -10,7 +10,7 @@ const ruleta = require("./casinoRuleta");
 const autoexclusion = require("./casinoAutoexclusion");
 const { buildHome } = require("./casinoPortada");
 const { resultadoLista } = require("./perfil/rankingsPodio");
-const { cambioEn, conCambio } = require("./perfil/rankingsCambios");
+const { cambioEn, cambioPuesto, conCambio } = require("./perfil/rankingsCambios");
 const pantallas = require("./casinoPantallas");
 
 /** Los datos y las líneas de las estadísticas del casino (los usa la pestaña 📊 Stats de Lo mío). */
@@ -83,14 +83,14 @@ function contenidoRankingCasino(viewerId = null, presentes = null, contexto = nu
         };
     });
     let extra = "";
-    if (viewerId) {
+    if (viewerId && !ranking.some((p) => String(p.userId) === String(viewerId))) {
         const mio = repo.puestoRanking(viewerId, presentes);
         const wr = mio ? ((mio.victorias / mio.partidas) * 100).toFixed(1) : "0.0";
         const sign = mio && mio.gananciaTotal >= 0 ? "+" : "";
-        if (mio && mio.puesto > ranking.length)
+        if (mio)
             extra = conCambio(
                 `👤 Tu puesto: **#${mio.puesto}** — ${sign}${mio.gananciaTotal.toLocaleString("es")} · WR ${wr}%`,
-                cambioEn(contexto, "casino", viewerId, mio.puesto),
+                cambioPuesto(contexto, "casino", viewerId, mio.puesto),
             );
     }
     return resultadoLista({

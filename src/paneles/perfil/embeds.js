@@ -8,7 +8,7 @@ const eventos = require("../../systems/eventos");
 const ventajas = require("../../systems/ventajas");
 const { fmtNumero } = require("../../core/formato");
 const { colorByLevel, progressBar, nombreDePerfil } = require("./basicos");
-const { cambioEn, conCambio } = require("./rankingsCambios");
+const { cambioEn, cambioPuesto, conCambio } = require("./rankingsCambios");
 const { estiloDeTarjeta } = require("./estiloTarjeta");
 const { asegurar } = require("../../systems/miembrosPresentes");
 
@@ -176,7 +176,7 @@ async function datosTop(guild, page = 0, viewerId = null, presentes = null, cont
         if (mio) {
             tuPuesto = conCambio(
                 `👤 Tu puesto: **#${mio.puesto}** · LVL ${mio.nivel} — ${mio.xp_total.toLocaleString("es")} XP`,
-                cambioEn(contexto, "nivel", viewerId, mio.puesto),
+                cambioPuesto(contexto, "nivel", viewerId, mio.puesto),
             );
         }
     }

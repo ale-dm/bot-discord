@@ -11,7 +11,7 @@ const { fmtNumero } = require("../../core/formato");
 const { MEDALLAS } = require("./basicos");
 const { textoCampos } = require("./pantallaV2");
 const { lineasLista, resultadoLista } = require("./rankingsPodio");
-const { cambioEn, conCambio, filaPodio } = require("./rankingsCambios");
+const { cambioEn, cambioPuesto, conCambio, filaPodio } = require("./rankingsCambios");
 
 /** Texto del dato de un apostador (sin medalla ni mención). */
 function textoApostador(c) {
@@ -37,7 +37,7 @@ function contenidoRankingApuestas(viewerId = null, presentes = null, contexto = 
     if (viewerId && !top.some((c) => String(c.userId) === String(viewerId))) {
         const mio = rankingApuestas.posicion(viewerId, { presentes });
         if (mio) {
-            const cambio = cambioEn(contexto, "apuestas", mio.userId, mio.puesto);
+            const cambio = cambioPuesto(contexto, "apuestas", mio.userId, mio.puesto);
             extra = conCambio(`👤 Tu puesto: **#${mio.puesto}** <@${mio.userId}> — ${textoApostador(mio)}`, cambio);
         }
     }
@@ -65,10 +65,10 @@ function campoRankingVoz(titulo, lista, viewerId, mio, { podio = false, contexto
     });
     const lineas = lineasLista(items, { desde: podio ? 3 : 0 });
     const extraMio =
-        mio && mio.puesto > lista.length
+        mio && !lista.some((v) => String(v.userId) === String(viewerId))
             ? conCambio(
                   `👤 Tu puesto: **#${mio.puesto}** <@${viewerId}> — **${duracion(mio.voz_segundos)}**`,
-                  cambioEn(contexto, clave, viewerId, mio.puesto),
+                  cambioPuesto(contexto, clave, viewerId, mio.puesto),
               )
             : "";
     const sinMas = podio && lista.length && !lineas ? "Sin más puestos." : "";
@@ -135,7 +135,7 @@ function contenidoRankingRachas(guildId, viewerId, presentes = null, contexto = 
     });
     const mio = viewerId && !top.some((r) => r.userId === viewerId) ? xp.puestoRacha(guildId, viewerId, presentes) : null;
     const extra = mio
-        ? conCambio(`Tu puesto: **#${mio.puesto}** (mejor racha ${mio.mejor})`, cambioEn(contexto, "rachas", viewerId, mio.puesto))
+        ? conCambio(`Tu puesto: **#${mio.puesto}** (mejor racha ${mio.mejor})`, cambioPuesto(contexto, "rachas", viewerId, mio.puesto))
         : "";
     return resultadoLista({
         color: 0xff6b35,
@@ -173,7 +173,7 @@ function contenidoRankingRiqueza(viewerId, presentes = null, privado = false, co
             } else {
                 extra = conCambio(
                     `👤 Tu puesto: **#${mio.puesto}** <@${mio.userId}> — ${cifras}`,
-                    cambioEn(contexto, "riqueza", mio.userId, mio.puesto),
+                    cambioPuesto(contexto, "riqueza", mio.userId, mio.puesto),
                 );
             }
         }
@@ -207,7 +207,7 @@ function contenidoRankingLogros(guild, viewerId, presentes = null, contexto = nu
         if (mio) {
             extra = conCambio(
                 `👤 Tu puesto: **#${mio.puesto}** <@${viewerId}> — **${mio.completed}** completados (${mio.claimed} reclamados)`,
-                cambioEn(contexto, "logros", viewerId, mio.puesto),
+                cambioPuesto(contexto, "logros", viewerId, mio.puesto),
             );
         }
     }
@@ -244,7 +244,7 @@ function contenidoRankingTtcl(viewerId, presentes = null, privado = false, conte
             } else {
                 extra = conCambio(
                     `👤 Tu puesto: **#${mio.puesto}** <@${viewerId}> — ${cifra}`,
-                    cambioEn(contexto, "ttcl", viewerId, mio.puesto),
+                    cambioPuesto(contexto, "ttcl", viewerId, mio.puesto),
                 );
             }
         }

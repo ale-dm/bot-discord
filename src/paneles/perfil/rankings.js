@@ -184,7 +184,7 @@ function pantallaRanking(guild, ownerId, targetId, datos, filas, sinPodio, const
 
 async function construirRankings(guild, ownerId, targetId, tipo, page, privado, presentes, sinPodio) {
     const ahora = Date.now();
-    const contexto = rankingFotos.contextoCambios(guild.id, ahora);
+    const contexto = rankingFotos.contextoCambios(guild.id, ahora, presentes);
     const fijo = contenidoRankingFijo(guild, tipo, ownerId, presentes, privado, contexto, ahora);
     let datos;
     let paginas = null;
