@@ -36,7 +36,7 @@ function verCarton(interaction, p) {
     if (!mio) return interaction.reply(efimero("🎫 No estás en esta sala."));
     const lista = (p.bolas || []).slice(0, bolasSalidas(p));
     return responderConEscena(interaction, "reply", {
-        crearPayload: () => mensajeCarton(p, mio, lista),
+        crearPayload: (conImagen) => mensajeCarton(p, mio, lista, { conImagen }),
         dibujar: () => bingoDibujo.renderizarCarton(vistaCarton(p, mio, lista)),
         nombre: NOMBRE_CARTON,
         log,

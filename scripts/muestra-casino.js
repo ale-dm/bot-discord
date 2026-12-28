@@ -1008,10 +1008,16 @@ function azarMuestra(semilla = 7) {
     };
 }
 
-function azarResolucion(primero = 0, resto = 0.99) {
-    const valores = [primero, ...Array(30).fill(resto)];
-    let k = 0;
-    return () => valores[k++] ?? resto;
+function azarAnimacionMuestra(semilla = 23) {
+    const azar = azarMuestra(semilla);
+    let primera = true;
+    return () => {
+        if (primera) {
+            primera = false;
+            return 0;
+        }
+        return azar();
+    };
 }
 
 async function payloadSalaBingo(p, cantadas = 0, ganadores = null) {
@@ -1033,17 +1039,17 @@ async function escenasBingo() {
     });
     await bingoCmd.run({}, abrir);
     const idAbierta = bingo.activa(gAbierta).id;
-    const { canal: canalAbierta, edits: editsAbierta } = canalMuestra();
+    const { canal: canalAbierta } = canalMuestra();
     const clientAbierta = clienteMuestra(canalAbierta, gAbierta);
     for (const u of [b2, b3]) {
         const i = interaccion(u, { customId: `bingo_entrar_${idAbierta}`, guildId: gAbierta, channelId: "c-bingo" });
         await bingoCmd.handleButton(clientAbierta, i);
     }
-    bingo.obtener(idAbierta); // se relee el estado real después de los cambios
+    const pAbierta = bingo.obtener(idAbierta);
     escenas.push({
         slug: "bingo-sala-abierta",
         nombre: "🎱 Bingo · sala abierta (3/6)",
-        payload: editsAbierta.at(-1),
+        payload: await payloadSalaBingo(pAbierta),
     });
 
     // Sala larga: 6 jugadores y bote grande.
@@ -1074,13 +1080,21 @@ async function escenasBingo() {
     const pJuego = bingo.obtener(partidaJuego.id); // estado real tras el canto
     const enJuego = editsJuego[Math.min(20, editsJuego.length - 2)];
     escenas.push({ slug: "bingo-en-juego", nombre: "🎱 Bingo · en juego (bola 20)", payload: enJuego });
-    escenas.push({ slug: "bingo-gana", nombre: "🎱 Bingo · terminada con ganador", payload: editsJuego.at(-1) });
+    const ganadoresJuego = bingo
+        .jugadores(pJuego.id)
+        .filter((j) => j.premio > 0)
+        .map((j) => ({ userId: j.userId, premio: j.premio }));
+    escenas.push({
+        slug: "bingo-gana",
+        nombre: "🎱 Bingo · terminada con ganador",
+        payload: await payloadSalaBingo(pJuego, pJuego.bola_ganadora, ganadoresJuego),
+    });
 
     // Cartón privado del primer jugador con las primeras bolas marcadas.
     const jugadorCarton = bingo.jugadores(pJuego.id)[0];
     const salidasCarton = (pJuego.bolas || []).slice(0, 12);
     const imagenCarton = await bingoDibujo.renderizarCarton(vistaCarton(pJuego, jugadorCarton, salidasCarton));
-    const carton = conImagen(mensajeCarton(pJuego, jugadorCarton, salidasCarton), imagenCarton, {
+    const carton = conImagen(mensajeCarton(pJuego, jugadorCarton, salidasCarton, { conImagen: true }), imagenCarton, {
         nombre: "bingo-carton.png",
     });
     escenas.push({ slug: "bingo-carton", nombre: "🎱 Bingo · cartón privado de Ana", payload: carton });
@@ -1091,14 +1105,14 @@ async function escenasBingo() {
     const c1 = usuario("mb-sola", "Sola", 1000);
     const partidaCancelada = bingo.abrir({ guildId: gCancelada, channelId: "c-bingo", userId: c1 }, { azar: azarMuestra(3) }).partida;
     bingo.guardarMensaje(partidaCancelada.id, "mb-msg-cancelada");
-    const { canal: canalCancelada, edits: editsCancelada } = canalMuestra();
+    const { canal: canalCancelada } = canalMuestra();
     const clientCancelada = clienteMuestra(canalCancelada, gCancelada);
     await enviosBingo.arrancar(clientCancelada, partidaCancelada.id, { pausaMs: 0, esperarCanto: true });
-    bingo.obtener(partidaCancelada.id); // cancelada y devuelta
+    const pCancelada = bingo.obtener(partidaCancelada.id);
     escenas.push({
         slug: "bingo-cancelada",
         nombre: "🎱 Bingo · cancelada (faltan jugadores)",
-        payload: editsCancelada[0],
+        payload: await payloadSalaBingo(pCancelada),
     });
     return escenas;
 }
@@ -1116,7 +1130,7 @@ async function correrCarreraMuestra({ guildId, maxApuesta = null, apuestas = [] 
     const imagenAbierta = await carreraDibujo.renderizarEscena(vistaEscena(conApuestas));
     const payloadConApuestas = conImagen(mensajeCarrera(conApuestas), imagenAbierta, { nombre: "carreras.png" });
     const antes = edits.length;
-    await enviosCarreras.revisar(client, conApuestas.empieza, { azar: azarResolucion(0, 0.99), pausaMs: 0 });
+    await enviosCarreras.revisar(client, conApuestas.empieza, { azar: azarAnimacionMuestra(23), pausaMs: 0 });
     const fresca = carreras.obtener(abierta.id); // estado real tras resolver
     const frames = edits.slice(antes);
     return {
@@ -1182,7 +1196,12 @@ const colorHex = (n) => (typeof n === "number" ? `#${n.toString(16).padStart(6, 
 const fecha = (ms) => new Date(ms * 1000).toLocaleString("es-ES", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
 function md(texto) {
-    let t = esc(texto)
+    const bloques = [];
+    let t = esc(texto).replace(/```\n?([\s\S]*?)\n?```/g, (_, codigo) => {
+        bloques.push(codigo.replace(/^\n+|\n+$/g, ""));
+        return `@@BLOQUE${bloques.length - 1}@@`;
+    });
+    t = t
         .replace(/&lt;t:(\d+)(?::[a-zA-Z])?&gt;/g, (_, s) => esc(fecha(Number(s))))
         .replace(/&lt;@!?(\d+)&gt;/g, '<span class="mention">@$1</span>')
         .replace(/&lt;#(\d+)&gt;/g, '<span class="mention">#canal</span>')
@@ -1195,7 +1214,7 @@ function md(texto) {
         .replace(/`([^`]+)`/g, "<code>$1</code>")
         .replace(/(^|[^\w])_([^_]+)_/g, "$1<em>$2</em>")
         .replace(/\n/g, "<br>");
-    return t;
+    return t.replace(/@@BLOQUE(\d+)@@/g, (_, i) => `<pre class="bloque">${bloques[Number(i)]}</pre>`);
 }
 
 function htmlBoton(b) {
@@ -1306,6 +1325,7 @@ h1 { font-size:15px; color:#949ba4; font-weight:600; margin:0 0 14px; }
 h2 { font-size:1.2rem; margin:0 0 4px; color:#f2f3f5; }
 h3 { font-size:1.05rem; margin:0 0 4px; color:#f2f3f5; }
 code { background:#1e1f22; padding:1px 4px; border-radius:4px; font-size:.9em; }
+.bloque { background:#1e1f22; color:#f2f3f5; padding:10px 12px; border-radius:6px; margin:0; white-space:pre; overflow-x:auto; font:13px/1.35 ui-monospace, Menlo, Consolas, monospace; }
 .subtext { font-size:12px; color:#949ba4; }
 .mention { background:#3c4270; color:#c9cdfb; border-radius:4px; padding:0 3px; }
 hr { border:0; border-top:1px solid #3f4147; margin:0; width:100%; }

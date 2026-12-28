@@ -102,18 +102,16 @@ function vistaCarton(p, jugador, salidas = []) {
 }
 
 /** El mensaje privado del cartón de un jugador (solo lo ve su dueño). */
-function mensajeCarton(p, jugador, salidas = []) {
+function mensajeCarton(p, jugador, salidas = [], opciones = {}) {
     const lista = Array.isArray(salidas) ? salidas : [];
     const marcadas = new Set(lista);
     const ultima = lista[lista.length - 1];
+    const resumen =
+        `💰 Bote **${fmtNumero(p.bote)}** 🪙 · ${ultima ? `última bola **${nombreBola(ultima)}**` : "todavía sin bolas"} · ` +
+        `${marcadas.size} marcadas`;
     const c = contenedor(COLOR);
     c.addTextDisplayComponents(texto(`## 🎫 Tu cartón · sala #${p.id}`));
-    c.addTextDisplayComponents(
-        texto(
-            `💰 Bote **${fmtNumero(p.bote)}** 🪙 · ${ultima ? `última bola **${nombreBola(ultima)}**` : "todavía sin bolas"} · ` +
-                `${marcadas.size} marcadas\n\n${cartonTexto(jugador.carton, marcadas)}`,
-        ),
-    );
+    c.addTextDisplayComponents(texto(opciones.conImagen ? resumen : `${resumen}\n\n${cartonTexto(jugador.carton, marcadas)}`));
     return v2(c, true);
 }
 

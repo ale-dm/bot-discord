@@ -31,10 +31,10 @@ async function editar(client, p, cantadas = 0, ganadores = null) {
     });
 }
 
-async function editarTexto(client, p, cantadas, conservarAdjunto) {
+async function editarTexto(client, p, cantadas, adjunto = null) {
     return editarSoloTexto(client, p, {
         crearPayload: crearPayload(p, cantadas),
-        conservarAdjunto,
+        adjunto,
         nombre: NOMBRE_IMAGEN,
         log,
         etiqueta: `el bingo ${p.id}`,
@@ -61,16 +61,22 @@ async function cerrar(client, id) {
 }
 
 /** Canta las bolas de una partida que acaba de empezar y la termina. */
-async function cantar(client, id, { pausaMs = PAUSA_MS, hayImagen = false } = {}) {
+async function cantar(client, id, { pausaMs = PAUSA_MS, estado = { imagen: false, adjunto: null } } = {}) {
     if (enJuego.has(id)) return;
     enJuego.add(id);
     try {
         const p = bingo.obtener(id);
-        let imagen = Boolean(hayImagen);
+        let actual = estado || { imagen: false, adjunto: null };
         for (let n = 1; n <= p.bola_ganadora; n++) {
             await esperar(pausaMs);
-            if (n % CADA_BOLAS === 0) imagen = await editar(client, p, n);
-            else await editarTexto(client, p, n, imagen);
+            if (n % CADA_BOLAS === 0) {
+                actual = await editar(client, p, n);
+            } else if (actual.imagen) {
+                const ok = actual.adjunto ? await editarTexto(client, p, n, actual.adjunto) : false;
+                if (!ok) actual = await editar(client, p, n);
+            } else {
+                await editarTexto(client, p, n, null);
+            }
         }
         await cerrar(client, id);
     } catch (e) {
@@ -84,9 +90,9 @@ async function cantar(client, id, { pausaMs = PAUSA_MS, hayImagen = false } = {}
 async function arrancar(client, id, opciones = {}) {
     const r = bingo.empezar(id, opciones);
     if (r.ok === false) return r;
-    const imagen = await editar(client, r.partida, 0);
+    const estado = await editar(client, r.partida, 0);
     if (!r.cancelada) {
-        const canto = cantar(client, id, { ...opciones, hayImagen: imagen });
+        const canto = cantar(client, id, { ...opciones, estado });
         if (opciones.esperarCanto) await canto;
     }
     return { ok: true, ...r };

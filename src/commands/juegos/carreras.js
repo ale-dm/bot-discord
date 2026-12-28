@@ -42,7 +42,7 @@ module.exports = {
             );
         }
         return responderConEscena(interaction, "reply", {
-            crearPayload: () => efimero(mensajeCarrera(c, null, null, { historial })),
+            crearPayload: (conImagen) => efimero(mensajeCarrera(c, null, null, { historial, conImagen })),
             dibujar: () => carreraDibujo.renderizarEscena(vistaEscena(c)),
             nombre: NOMBRE_IMAGEN,
             log,

@@ -19,10 +19,13 @@ async function canal(client, id) {
     return id ? client.channels.fetch(id).catch(() => null) : null;
 }
 
-async function editar(client, c, posiciones = null, ganadores = null) {
+async function editar(client, c, opciones = {}) {
+    const { posiciones = null, ganadores = null } = opciones;
+    const posicionesEscena = opciones.posicionesEscena === undefined ? posiciones : opciones.posicionesEscena;
+    const ganadorEscena = opciones.ganadorEscena ?? null;
     return editarConEscena(client, c, {
-        crearPayload: () => mensajeCarrera(c, posiciones, ganadores),
-        dibujar: () => carreraDibujo.renderizarEscena(vistaEscena(c, posiciones)),
+        crearPayload: (conImagen) => mensajeCarrera(c, posiciones, ganadores, { conImagen }),
+        dibujar: () => carreraDibujo.renderizarEscena(vistaEscena(c, posicionesEscena, { ganador: ganadorEscena })),
         nombre: NOMBRE_IMAGEN,
         log,
         etiqueta: `la carrera ${c.id}`,
@@ -38,7 +41,7 @@ async function abrirSiFalta(client, guildId, ahora, azar) {
     const ch = await canal(client, canalId);
     if (!ch?.send) return log.debug(`Sin canal de carreras en ${guildId}`);
     const m = await enviarConEscena(ch, {
-        crearPayload: () => mensajeCarrera(carrera),
+        crearPayload: (conImagen) => mensajeCarrera(carrera, null, null, { conImagen }),
         dibujar: () => carreraDibujo.renderizarEscena(vistaEscena(carrera)),
         nombre: NOMBRE_IMAGEN,
         log,
@@ -52,13 +55,19 @@ async function correr(client, id, { ahora, azar, animar, pausaMs = PAUSA_MS }) {
     const r = carreras.resolver(id, { azar, ahora });
     if (!r) return false;
     const c = r.carrera;
+    let ultimas = null;
     if (animar) {
         for (const posiciones of fotogramas(c.ganador, c.corredores.length, azar)) {
-            await editar(client, c, posiciones);
+            await editar(client, c, { posiciones });
+            ultimas = posiciones;
             await esperar(pausaMs);
         }
     }
-    await editar(client, c, null, r.ganadores);
+    await editar(client, c, {
+        ganadores: r.ganadores,
+        posicionesEscena: ultimas,
+        ganadorEscena: ultimas ? c.ganador : null,
+    });
     const g = c.corredores[c.ganador];
     const ch = await canal(client, c.channelId);
     const cobran = r.ganadores.length

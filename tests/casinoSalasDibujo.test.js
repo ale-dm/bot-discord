@@ -33,17 +33,89 @@ const usuario = (efectivo = 1000) => {
 const efectivo = (id) => dinero.cuenta(id).efectivo;
 const impuestoDe = (guildId, premio) => impuestos.calcularImpuesto(guildId, "casino", premio)?.impuesto || 0;
 
-function canalFalso() {
+function jsonPayload(payload) {
+    return JSON.parse(JSON.stringify(payload, (k, v) => (v && typeof v.toJSON === "function" ? v.toJSON() : v)));
+}
+
+function nombreDeAdjunto(payload) {
+    return payload.files?.[0]?.name || payload.files?.[0]?.attachment?.name || null;
+}
+
+function nombreDeGaleria(payload) {
+    const j = jsonPayload(payload);
+    let nombre = null;
+    const recorrer = (c) => {
+        if (!c || typeof c !== "object") return;
+        if (Array.isArray(c)) return c.forEach(recorrer);
+        if (c.type === 12) for (const item of c.items || []) if (typeof item?.media?.url === "string") nombre = item.media.url;
+        for (const h of Array.isArray(c.components) ? c.components : []) recorrer(h);
+    };
+    recorrer(j.components);
+    return nombre?.startsWith("attachment://") ? nombre.slice("attachment://".length) : null;
+}
+
+function mensajeFalso(adjunto, { attachmentId = false } = {}) {
+    if (!adjunto) return { id: "m-editado", components: [] };
+    const media = attachmentId
+        ? { url: `attachment://${adjunto.filename}`, attachment_id: adjunto.id }
+        : { url: `https://cdn.discordapp.com/attachments/987/${adjunto.id}/${adjunto.filename}` };
+    return {
+        id: "m-editado",
+        components: [{ type: 17, components: [{ type: 12, items: [{ media }] }] }],
+    };
+}
+
+/** Canal falso que valida como Discord las galerías V2: sin fichero nuevo exige `attachments: [{ id, filename }]`. */
+function canalFalso(opciones = {}) {
     const edits = [];
     const envios = [];
+    let adjunto = null;
+    let sinId = Boolean(opciones.sinIdPrimera);
+    let fallarTexto = Boolean(opciones.fallarPrimerTexto);
+    const devolver = () => {
+        if (sinId) {
+            sinId = false;
+            return { id: "m-editado", components: [] };
+        }
+        return mensajeFalso(adjunto, opciones);
+    };
     const canal = {
         send: jest.fn(async (payload) => {
             envios.push(payload);
+            const nombre = nombreDeAdjunto(payload);
+            if (nombre) adjunto = { id: String(100000 + ++n), filename: nombre };
             return { id: `m-${++n}` };
         }),
         messages: {
             edit: jest.fn(async (id, payload) => {
+                const nombre = nombreDeAdjunto(payload);
+                if (nombre) {
+                    adjunto = { id: String(100000 + ++n), filename: nombre };
+                    edits.push({ id, payload });
+                    return devolver();
+                }
+                const referenciado = nombreDeGaleria(payload);
+                if (referenciado) {
+                    if (fallarTexto) {
+                        fallarTexto = false;
+                        throw new Error("400 UNFURLED_MEDIA_ITEM_REFERENCED_ATTACHMENT_NOT_FOUND");
+                    }
+                    const lista = Array.isArray(payload.attachments) ? payload.attachments : [];
+                    const valido =
+                        Boolean(adjunto) &&
+                        lista.some(
+                            (a) =>
+                                a &&
+                                typeof a === "object" &&
+                                typeof a.id === "string" &&
+                                typeof a.filename === "string" &&
+                                a.filename === referenciado &&
+                                a.id === adjunto.id,
+                        );
+                    if (!valido) throw new Error("400 UNFURLED_MEDIA_ITEM_REFERENCED_ATTACHMENT_NOT_FOUND");
+                }
                 edits.push({ id, payload });
+                return devolver();
             }),
         },
     };
@@ -164,13 +236,15 @@ describe("bingo dibujado", () => {
         expect(ver1.flags & FLAG_V2).toBe(FLAG_V2);
         expect(ver1.flags & 64).toBe(64); // Ephemeral
         expect(ver1.files[0].name).toBe("bingo-carton.png");
-        expect(textosPayload(ver1)).toContain(cartonTexto(j1.carton));
+        expect(textosPayload(ver1)).not.toContain(cartonTexto(j1.carton));
+        expect(textosPayload(ver1)).not.toContain("[★]");
 
         const carton2 = interaccion(u2, { customId: `bingo_carton_${p.id}`, guildId: g });
         await bingoCmd.handleButton(client, carton2);
         const ver2 = carton2.reply.mock.calls[0][0];
-        expect(textosPayload(ver2)).toContain(cartonTexto(j2.carton));
+        expect(textosPayload(ver2)).not.toContain(cartonTexto(j2.carton));
         expect(textosPayload(ver2)).not.toContain(cartonTexto(j1.carton));
+        expect(ver2.files[0].name).toBe("bingo-carton.png");
 
         const cartonAjeno = interaccion(u3, { customId: `bingo_carton_${p.id}`, guildId: g });
         await bingoCmd.handleButton(client, cartonAjeno);
@@ -201,12 +275,36 @@ describe("bingo dibujado", () => {
                 expect(payload.attachments).toEqual([]);
             } else {
                 expect(payload.files).toBeUndefined();
-                expect(payload.attachments).toBeUndefined();
+                expect(payload.attachments).toEqual([{ id: expect.any(String), filename: "bingo.png" }]);
             }
         }
         const finalPayload = edits.at(-1).payload;
         expect(tienePng(finalPayload)).toBe(true);
         expect(textosPayload(finalPayload)).toContain("¡BINGO!");
+    });
+
+    test("si falla la edición de solo texto, vuelve a subir la imagen en vez de atascarse", async () => {
+        const { guildId: g, partida } = salaConJugadores();
+        const { canal, edits } = canalFalso({ fallarPrimerTexto: true });
+        const client = clienteFalso(canal, g);
+        await enviosBingo.arrancar(client, partida.id, { azar: fijo(0.37), pausaMs: 0, esperarCanto: true });
+        expect(edits[0].payload.files).toHaveLength(1);
+        expect(edits[1].payload.files).toHaveLength(1);
+        expect(edits[2].payload.files).toBeUndefined();
+        expect(edits[2].payload.attachments).toEqual([{ id: expect.any(String), filename: "bingo.png" }]);
+        expect(bingo.obtener(partida.id).estado).toBe("terminada");
+    });
+
+    test("si no se sabe el id del adjunto, vuelve a subir la imagen y toma el id del attachment_id", async () => {
+        const { guildId: g, partida } = salaConJugadores();
+        const { canal, edits } = canalFalso({ sinIdPrimera: true, attachmentId: true });
+        const client = clienteFalso(canal, g);
+        await enviosBingo.arrancar(client, partida.id, { azar: fijo(0.37), pausaMs: 0, esperarCanto: true });
+        expect(edits[0].payload.files).toHaveLength(1);
+        expect(edits[1].payload.files).toHaveLength(1);
+        expect(edits[2].payload.files).toBeUndefined();
+        expect(edits[2].payload.attachments).toEqual([{ id: expect.any(String), filename: "bingo.png" }]);
+        expect(bingo.obtener(partida.id).estado).toBe("terminada");
     });
 
     test("el canto mantiene el ritmo de PAUSA_MS (3 segundos) entre bolas", async () => {
@@ -232,6 +330,7 @@ describe("bingo dibujado", () => {
         const u2 = usuario(1000);
         guildSettings.setSetting(g, "bingo.entrada", 100);
         jest.spyOn(bingoDibujo, "renderizarSala").mockRejectedValue(new Error("sin dibujo"));
+        jest.spyOn(bingoDibujo, "renderizarCarton").mockRejectedValue(new Error("sin dibujo"));
         const abrir = interaccion(u1, { guildId: g, channelId: "c-bin", messageId: "m-fallo-bingo" });
         await bingoCmd.run({}, abrir);
         const publico = abrir.reply.mock.calls[0][0];
@@ -241,6 +340,14 @@ describe("bingo dibujado", () => {
         bingo.entrar(idSala, u2, { azar: fijo(0.41) });
         const { canal, edits, envios } = canalFalso();
         const client = clienteFalso(canal, g);
+        const cartonFallo = interaccion(u1, { customId: `bingo_carton_${idSala}`, guildId: g });
+        await bingoCmd.handleButton(client, cartonFallo);
+        const verCartonFallo = cartonFallo.reply.mock.calls[0][0];
+        expect(verCartonFallo.files).toBeUndefined();
+        expect(verCartonFallo.flags & FLAG_V2).toBe(FLAG_V2);
+        expect(textosPayload(verCartonFallo)).toContain("[★]");
+        const cartonU1 = bingo.jugadores(idSala).find((j) => j.userId === u1).carton;
+        expect(textosPayload(verCartonFallo)).toContain(cartonTexto(cartonU1));
         await enviosBingo.arrancar(client, idSala, { azar: fijo(0.37), pausaMs: 0, esperarCanto: true });
         const final = bingo.obtener(idSala);
         expect(final.estado).toBe("terminada");
@@ -375,6 +482,7 @@ describe("carreras dibujadas", () => {
         carreras.apostar(c.id, uPierde, 1, 100, c.empieza - 60000);
         const { canal, edits, envios } = canalFalso();
         const client = clienteFalso(canal, g);
+        const spyDibujo = jest.spyOn(carreraDibujo, "renderizarEscena");
         const azar = (() => {
             const valores = [0, ...Array(30).fill(0.99)];
             let k = 0;
@@ -390,6 +498,11 @@ describe("carreras dibujadas", () => {
         expect(vistaEscena(final).ganador).toBe(0);
         expect(edits.slice(0, 5).every(({ payload }) => tienePng(payload))).toBe(true);
         expect(edits.slice(0, 5).every(({ payload }) => !textosPayload(payload).includes("Ha ganado"))).toBe(true);
+        expect(edits.slice(0, 5).every(({ payload }) => !textosPayload(payload).includes("¡Ya corren!"))).toBe(true);
+        const vistas = spyDibujo.mock.calls.slice(0, 6).map(([vista]) => vista);
+        expect(vistas.slice(0, 5).every((v) => v.ganador === null)).toBe(true);
+        expect(vistas[5].ganador).toBe(final.ganador);
+        expect(vistas[5].posiciones).toEqual(frames.at(-1));
         const ultimo = edits.at(-1).payload;
         expect(tienePng(ultimo)).toBe(true);
         expect(textosPayload(ultimo)).toContain("Ha ganado");
@@ -420,6 +533,8 @@ describe("carreras dibujadas", () => {
         expect(final.estado).toBe("resuelta");
         expect(edits).toHaveLength(6);
         expect(edits.every(({ payload }) => (payload.flags & FLAG_V2) === FLAG_V2 && !payload.files)).toBe(true);
+        expect(textosPayload(edits[0].payload)).toContain("¡Ya corren!");
+        expect(textosPayload(edits[0].payload)).toContain("Relámpago");
         const premio = Math.floor(100 * final.corredores[final.ganador].cuota);
         expect(efectivo(uGana)).toBe(900 + premio - impuestoDe(g, premio));
         expect(envios.some((p) => /Carrera #\d+\*\*: gana/.test(p.content || ""))).toBe(true);
@@ -495,11 +610,34 @@ describe("escenas y límites", () => {
             cantadas: 6,
             total: 75,
         });
-        expect(sala).toContain("BINGO");
+        expect(sala).toContain("BINGO #7");
+        expect(sala).toContain("EN JUEGO · 6/75 bolas");
         expect(sala).toContain("N·38");
         expect(sala).toContain("2.000");
         expect(sala).not.toContain("★");
+        expect((sala.match(/fill="#f2b51d"/g) || []).length).toBe(6);
+        expect(sala).toContain(">75</text>");
         expectLegible(sala);
+        for (const [estado, textoEsperado] of [
+            ["esperando", "ESPERANDO JUGADORES"],
+            ["terminada", "¡BINGO!"],
+            ["cancelada", "CANCELADA"],
+        ]) {
+            const escena = bingoDibujo.dibujarSala({
+                estado,
+                bote: 200,
+                bolas: estado === "terminada" ? [4, 18] : [],
+                cantadas: 2,
+                total: 75,
+            });
+            expect(escena).toContain(textoEsperado);
+            expect(escena).toContain("B");
+            expect(escena).toContain("O");
+            expect(escena).toContain(">1</text>");
+            expect(escena).toContain(">75</text>");
+            expect(escena).not.toContain("★");
+            expectLegible(escena);
+        }
         const privado = bingoDibujo.dibujarCarton({ carton, marcadas: [carton[0][0], carton[1][0]], bolas: [38, 22], bote: 2000 });
         expect(privado).toContain("B");
         expect(privado).toContain("O");
@@ -511,6 +649,8 @@ describe("escenas y límites", () => {
         const pista = carreraDibujo.dibujarEscena(vistaEscena({ estado: "abierta", corredores, ganador: null }));
         for (const cab of corredores) expect(pista).toContain(cab.nombre);
         expect(pista).toContain("×");
+        expect(pista).toContain('<rect x="24" y="34" width="652" height="52"');
+        expect(pista).not.toContain('<rect x="0" y="34" width="652"');
         expectLegible(pista);
         const final = carreraDibujo.dibujarEscena(vistaEscena({ estado: "resuelta", corredores, ganador: 2 }));
         expect((final.match(/fill="#e3bd68"/g) || []).length).toBeGreaterThan((pista.match(/fill="#e3bd68"/g) || []).length);

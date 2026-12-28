@@ -133,7 +133,18 @@ describe("partida", () => {
     test("el canto edita el mensaje con cada bola y al final paga y lo anuncia", async () => {
         const p = jugando();
         bingo.guardarMensaje(p.id, "m-bin");
-        const canal = { send: jest.fn(async () => {}), messages: { edit: jest.fn(async () => {}) } };
+        const mensajeConFoto = {
+            components: [
+                {
+                    type: 17,
+                    components: [{ type: 12, items: [{ media: { url: "https://cdn.discordapp.com/attachments/1/att-bingo/bingo.png" } }] }],
+                },
+            ],
+        };
+        const canal = {
+            send: jest.fn(async () => {}),
+            messages: { edit: jest.fn(async (_id, payload) => (payload.files ? mensajeConFoto : {})) },
+        };
         const client = { channels: { fetch: jest.fn(async () => canal) } };
         await envios.cantar(client, p.id, { pausaMs: 0 });
         expect(canal.messages.edit).toHaveBeenCalledTimes(p.bola_ganadora + 1);

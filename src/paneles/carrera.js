@@ -59,9 +59,9 @@ function lineasCaballos(c) {
         .join("\n");
 }
 
-function descripcionCarrera(c, posiciones, ganadores) {
+function descripcionCarrera(c, posiciones, ganadores, conImagen) {
     const { maxApuesta } = carreras.ajustes(c.guildId);
-    if (posiciones) return `🏁 **¡Ya corren!**\n\n${pista(c, posiciones)}`;
+    if (posiciones) return conImagen ? null : `🏁 **¡Ya corren!**\n\n${pista(c, posiciones)}`;
     if (c.estado === "resuelta") {
         const g = c.corredores[c.ganador];
         const cobran = (ganadores || []).map((x) => `<@${x.userId}> · **${fmtNumero(x.premio)}** 🪙`).join("\n");
@@ -73,31 +73,36 @@ function descripcionCarrera(c, posiciones, ganadores) {
     );
 }
 
-function filasCaballos(c, abierta) {
+function filasCaballos(c) {
     const botones = c.corredores.map((cab, i) =>
-        boton(`carrera_apostar_${c.id}_${i}`, `${cab.nombre} ×${cuota(cab.cuota)}`, ButtonStyle.Primary, !abierta).setEmoji(cab.emoji),
+        boton(`carrera_apostar_${c.id}_${i}`, `${cab.nombre} ×${cuota(cab.cuota)}`, ButtonStyle.Primary).setEmoji(cab.emoji),
     );
     return [new ActionRowBuilder().addComponents(botones.slice(0, 3)), new ActionRowBuilder().addComponents(botones.slice(3))];
 }
 
 /** El mensaje de la carrera: abierta (con los botones de apostar), corriéndose (con `posiciones`) o resuelta. */
 function mensajeCarrera(c, posiciones = null, ganadores = null, opciones = {}) {
+    const { conImagen = false, historial = null } = opciones;
     const panel = contenedor(COLOR);
     panel.addTextDisplayComponents(texto(`## 🏇 Carrera #${c.id}`));
-    panel.addTextDisplayComponents(texto(descripcionCarrera(c, posiciones, ganadores)));
-    if (opciones.historial) {
+    const descripcion = descripcionCarrera(c, posiciones, ganadores, conImagen);
+    if (descripcion) panel.addTextDisplayComponents(texto(descripcion));
+    if (historial) {
         panel.addSeparatorComponents(separador());
-        panel.addTextDisplayComponents(texto(opciones.historial));
+        panel.addTextDisplayComponents(texto(historial));
     }
     const abierta = c.estado === "abierta" && !posiciones;
-    if (abierta) for (const fila of filasCaballos(c, true)) panel.addActionRowComponents(fila);
+    if (abierta) for (const fila of filasCaballos(c)) panel.addActionRowComponents(fila);
     return v2(panel);
 }
 
 /** Vista para la escena dibujada de la carrera (sin revelar el ganador durante la animación). */
-function vistaEscena(c, posiciones = null) {
+function vistaEscena(c, posiciones = null, opciones = {}) {
     const corredores = c.corredores.map((x) => ({ nombre: x.nombre, cuota: x.cuota }));
-    if (Array.isArray(posiciones)) return { corredores, posiciones, ganador: null, total: META };
+    if (Array.isArray(posiciones)) {
+        const ganador = Number.isInteger(opciones.ganador) && opciones.ganador >= 0 ? opciones.ganador : null;
+        return { corredores, posiciones, ganador, total: META };
+    }
     if (c.estado === "resuelta") {
         const finales = c.corredores.map((_, i) => (i === c.ganador ? META : 8 + ((i * 3 + 1) % 9)));
         return { corredores, posiciones: finales, ganador: c.ganador, total: META };
