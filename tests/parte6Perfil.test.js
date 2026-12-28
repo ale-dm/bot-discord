@@ -9,6 +9,8 @@ const perfil = require("../src/commands/progresion/perfil");
 const dineroBotones = require("../src/perfil/dinero");
 const { FLAG_V2 } = require("../src/paneles/v2");
 const { texto: textoV2, ids: idsV2, filas: filasV2, botones: botonesV2 } = require("./helpers/v2");
+const rankings = require("../src/paneles/perfil/rankings");
+const { metaDe } = require("../src/paneles/perfil/imagenBase");
 
 const G = "guild-p6";
 const guild = {
@@ -103,7 +105,8 @@ test("rankings: uno por pantalla con un menú, y el de nivel con páginas", asyn
     }
     const riqueza = interaccion({ customId: "perfil_ranksel_yo_yo", values: ["riqueza"] });
     await perfil.handleSelect(null, riqueza);
-    expect(textoV2(riqueza.update.mock.calls[0][0])).toMatch(/<@otra>.*5[.,]?020/);
+    const build = await rankings.buildRankings(guild, "yo", "yo", "riqueza");
+    expect(metaDe(build).podio[0].filas[0]).toEqual({ userId: "otra", valor: "5020" });
 });
 
 // Discord rechaza un mensaje con dos botones con el mismo customId (COMPONENT_CUSTOM_ID_DUPLICATED). Pasó en producción

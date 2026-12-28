@@ -22,6 +22,9 @@ const economia = require("../src/paneles/economia");
 const mercadoPanel = require("../src/paneles/cripto/mercado");
 const { FLAG_V2 } = require("../src/paneles/v2");
 const { texto: textoV2, selects: selectsV2 } = require("./helpers/v2");
+const { metaDe } = require("../src/paneles/perfil/imagenBase");
+
+const podioDe = (payload) => metaDe(payload)?.podio?.[0]?.filas.map((f) => f.userId) || [];
 
 let n = 0;
 const nuevo = (prefijo) => `${prefijo}-${++n}`;
@@ -89,15 +92,19 @@ describe("rankings de dinero de /perfil", () => {
         privacidad.fijar("h-rico", true);
         privacidad.fijar("r03", true);
 
-        const ajeno = textoV2(await rankings.buildRankings(gid, "r12", "r12", "riqueza"));
+        const ajenoPayload = await rankings.buildRankings(gid, "r12", "r12", "riqueza");
+        const ajeno = textoV2(ajenoPayload);
         expect(ajeno).not.toContain("<@h-rico>");
         expect(ajeno).not.toContain("<@r03>");
-        expect(ajeno).toContain("🥇 <@r01>");
+        expect(podioDe(ajenoPayload)).toEqual(["r01", "r02", "r04"]);
+        expect(ajeno).toContain("**4.** <@r05>");
         expect(ajeno).toContain("**10.** <@r11>");
         expect(ajeno).toContain("👤 Tu puesto: **#11** <@r12>");
         expect(ajeno).toContain("Quien oculta su economía no sale en el ranking.");
 
-        const publico = textoV2(await rankings.buildRankings(gid, "h-rico", "h-rico", "riqueza"));
+        const publicoPayload = await rankings.buildRankings(gid, "h-rico", "h-rico", "riqueza");
+        const publico = textoV2(publicoPayload);
+        expect(podioDe(publicoPayload)).toEqual(["r01", "r02", "r04"]);
         expect(publico).not.toContain("🥇 <@h-rico>");
         expect(publico).toContain("👤 Tu puesto: **#1** <@h-rico> — 🙈 oculto para los demás");
         expect(publico).not.toContain("200.000");
@@ -107,8 +114,9 @@ describe("rankings de dinero de /perfil", () => {
         expect(privado).toContain("💵 200.000 · 🏦 0");
 
         privacidad.fijar("h-rico", false);
-        const vuelve = textoV2(await rankings.buildRankings(gid, "h-rico", "h-rico", "riqueza"));
-        expect(vuelve).toContain("🥇 <@h-rico>");
+        const vuelvePayload = await rankings.buildRankings(gid, "h-rico", "h-rico", "riqueza");
+        expect(podioDe(vuelvePayload)).toEqual(["h-rico", "r01", "r02"]);
+        expect(textoV2(vuelvePayload)).toContain("**4.** <@r04>");
         const ajenoVuelve = textoV2(await rankings.buildRankings(gid, "r12", "r12", "riqueza"));
         expect(ajenoVuelve).toContain("👤 Tu puesto: **#12** <@r12>");
     });
@@ -122,14 +130,18 @@ describe("rankings de dinero de /perfil", () => {
         privacidad.fijar("p03", true);
         patrimonioNeto.olvidar();
 
-        const ajeno = textoV2(await rankings.buildRankings(gid, "p12", "p12", "patrimonio"));
+        const ajenoPayload = await rankings.buildRankings(gid, "p12", "p12", "patrimonio");
+        const ajeno = textoV2(ajenoPayload);
         expect(ajeno).not.toContain("<@h-pat>");
         expect(ajeno).not.toContain("<@p03>");
-        expect(ajeno).toContain("🥇 <@p01>");
+        expect(podioDe(ajenoPayload)).toEqual(["p01", "p02", "p04"]);
+        expect(ajeno).toContain("**4.** <@p05>");
         expect(ajeno).toContain("**10.** <@p11>");
         expect(ajeno).toContain("👤 Tu puesto: **#11** <@p12>");
 
-        const publico = textoV2(await rankings.buildRankings(gid, "h-pat", "h-pat", "patrimonio"));
+        const publicoPayload = await rankings.buildRankings(gid, "h-pat", "h-pat", "patrimonio");
+        const publico = textoV2(publicoPayload);
+        expect(podioDe(publicoPayload)).toEqual(["p01", "p02", "p04"]);
         expect(publico).not.toContain("🥇 <@h-pat>");
         expect(publico).toContain("👤 Tu puesto: **#1** <@h-pat> — 🙈 oculto para los demás");
         expect(publico).not.toContain("300.000");
@@ -139,8 +151,8 @@ describe("rankings de dinero de /perfil", () => {
         expect(privado).toContain("💵 0 · 🏦 300.000");
 
         privacidad.fijar("h-pat", false);
-        const vuelve = textoV2(await rankings.buildRankings(gid, "h-pat", "h-pat", "patrimonio"));
-        expect(vuelve).toContain("🥇 <@h-pat>");
+        const vuelvePayload = await rankings.buildRankings(gid, "h-pat", "h-pat", "patrimonio");
+        expect(podioDe(vuelvePayload)).toEqual(["h-pat", "p01", "p02"]);
     });
 
     test("💎 TTCL: oculta sin huecos, su puesto marcado y vuelve al enseñarla", async () => {
@@ -151,14 +163,18 @@ describe("rankings de dinero de /perfil", () => {
         privacidad.fijar("h-ttcl", true);
         privacidad.fijar("t03", true);
 
-        const ajeno = textoV2(await rankings.buildRankings(gid, "t12", "t12", "ttcl"));
+        const ajenoPayload = await rankings.buildRankings(gid, "t12", "t12", "ttcl");
+        const ajeno = textoV2(ajenoPayload);
         expect(ajeno).not.toContain("<@h-ttcl>");
         expect(ajeno).not.toContain("<@t03>");
-        expect(ajeno).toContain("1. <@t01>");
+        expect(podioDe(ajenoPayload)).toEqual(["t01", "t02", "t04"]);
+        expect(ajeno).toContain("4. <@t05>");
         expect(ajeno).toContain("10. <@t11>");
         expect(ajeno).toContain("👤 Tu puesto: **#11** <@t12>");
 
-        const publico = textoV2(await rankings.buildRankings(gid, "h-ttcl", "h-ttcl", "ttcl"));
+        const publicoPayload = await rankings.buildRankings(gid, "h-ttcl", "h-ttcl", "ttcl");
+        const publico = textoV2(publicoPayload);
+        expect(podioDe(publicoPayload)).toEqual(["t01", "t02", "t04"]);
         expect(publico).not.toContain("1. <@h-ttcl>");
         expect(publico).toContain("👤 Tu puesto: **#1** <@h-ttcl> — 🙈 oculto para los demás");
         expect(publico).not.toContain("5000.00");
@@ -167,8 +183,9 @@ describe("rankings de dinero de /perfil", () => {
         expect(privado).toContain("👤 Tu puesto: **#1** <@h-ttcl> — 🙈 oculto para los demás — **5000.00** TTCL");
 
         privacidad.fijar("h-ttcl", false);
-        const vuelve = textoV2(await rankings.buildRankings(gid, "h-ttcl", "h-ttcl", "ttcl"));
-        expect(vuelve).toContain("1. <@h-ttcl>");
+        const vuelvePayload = await rankings.buildRankings(gid, "h-ttcl", "h-ttcl", "ttcl");
+        expect(podioDe(vuelvePayload)).toEqual(["h-ttcl", "t01", "t02"]);
+        expect(textoV2(vuelvePayload)).toContain("4. <@t04>");
     });
 
     test("si todos los que hay en el ranking ocultan su economía, la lista vacía se explica y su puesto sigue saliendo", async () => {
@@ -196,9 +213,9 @@ describe("rankings de dinero de /perfil", () => {
         poner("visible", 1000);
         db.prepare("INSERT INTO economia_privada (userId) VALUES ('viejo-oculto')").run();
 
-        const texto = textoV2(await rankings.buildRankings(gid, "visible", "visible", "riqueza"));
-        expect(texto).toContain("<@visible>");
-        expect(texto).not.toContain("<@viejo-oculto>");
+        const payload = await rankings.buildRankings(gid, "visible", "visible", "riqueza");
+        expect(podioDe(payload)).toEqual(["visible"]);
+        expect(JSON.stringify(payload)).not.toContain("viejo-oculto");
     });
 });
 
@@ -351,8 +368,8 @@ describe("texto del ajuste y /perfil privado", () => {
         const visible = await alternar();
         expect(privacidad.oculta("u")).toBe(false);
         expect(visible).toContain("Tu economía vuelve a verse en tu perfil, en Economía y en los rankings de dinero.");
-        const listaVisible = textoV2(await rankings.buildRankings(guildObj, "u", "u", "riqueza"));
-        expect(listaVisible).toContain("🥇 <@u>");
+        const visiblePayload = await rankings.buildRankings(guildObj, "u", "u", "riqueza");
+        expect(podioDe(visiblePayload)).toEqual(["u", "otro"]);
     });
 
     test("/perfil distingue el mensaje público del privado o abierto desde /perfil privado:sí", async () => {

@@ -8,6 +8,9 @@ const { ajustes } = require("../systems/pase/ajustes");
 const { fmtNumero } = require("../core/formato");
 const { filaPestanasPerfil, filaMasPerfil } = require("./pestanasPerfil");
 const { pantalla, textoCampos } = require("./perfil/pantallaV2");
+const { metaCaminoPase } = require("./perfil/imagenPase");
+const { metaPodio } = require("./perfil/imagenPodio");
+const { bloquesPodio } = require("./perfil/rankingsPodio");
 
 const COLOR = 0x2ecc71;
 const COLOR_HISTORIAL = 0x9b59b6;
@@ -44,6 +47,27 @@ function filasVistas(actual) {
         new ActionRowBuilder().addComponents(VISTAS.slice(0, 5).map(boton)),
         new ActionRowBuilder().addComponents(VISTAS.slice(5).map(boton)),
     ];
+}
+
+/** Los campos comunes del resumen: próxima recompensa, cobrado y racha. */
+function camposResumen(e) {
+    const siguiente = e.nivel < pase.NIVEL_MAX ? e.recompensas[e.nivel] : null;
+    const cobradas = e.recompensas.filter((r) => r.cobrada);
+    return textoCampos([
+        {
+            name: "Próxima recompensa",
+            value: siguiente ? `Nivel ${siguiente.nivel}: ${fmtNumero(siguiente.monedas)} 🪙` : "Ya están todas.",
+            inline: true,
+        },
+        {
+            name: "Cobrado",
+            value: cobradas.length
+                ? `${cobradas.length} ${cobradas.length === 1 ? "nivel" : "niveles"} · ${fmtNumero(cobradas.reduce((t, r) => t + r.monedas, 0))} 🪙`
+                : "Nada todavía.",
+            inline: true,
+        },
+        { name: "🔥 Racha", value: `${e.racha.dias} ${e.racha.dias === 1 ? "día" : "días"} con las tres misiones`, inline: true },
+    ]);
 }
 
 /** Texto de los campos de Niveles: las recompensas de los niveles 1 a 20. */
@@ -88,13 +112,23 @@ function textoPosicion(p, limite) {
     return `📍 Tu posición: **#${p.puesto}** · ${fmtNumero(p.xp)} XP. Te faltan **${fmtNumero(p.faltan)}** XP para entrar en el top ${limite}.`;
 }
 
-function bloquesTop(guildId, userId, ahora) {
-    const top = pase.top(guildId, 10, ahora);
-    const lineas = top.length
-        ? top.map((t, i) => `${i + 1}. <@${t.userId}> · nivel **${t.nivel}** (${fmtNumero(t.xp)} XP)`).join("\n")
-        : "Todavía nadie tiene XP de pase.";
+function itemsTopPase(guildId, ahora) {
+    return pase.top(guildId, 10, ahora).map((t) => ({
+        userId: t.userId,
+        valor: `nivel ${t.nivel}`,
+        texto: `<@${t.userId}> · nivel **${t.nivel}** (${fmtNumero(t.xp)} XP)`,
+    }));
+}
+
+function bloquesTop(guildId, userId, ahora, { conPodio = false, items = itemsTopPase(guildId, ahora) } = {}) {
+    const desde = conPodio ? 3 : 0;
+    const lineasTop = items
+        .slice(desde)
+        .map((it, i) => `${desde + i + 1}. ${it.texto}`)
+        .join("\n");
+    const lineas = lineasTop || (conPodio ? "" : items.length ? "" : "Todavía nadie tiene XP de pase.");
     const posicion = textoPosicion(pase.posicionDe(guildId, userId, 10, ahora), 10);
-    return [lineas, posicion].filter(Boolean);
+    return { bloques: [lineas, posicion].filter(Boolean), items };
 }
 
 function bloquesTopes(guildId, userId, ahora) {
@@ -108,29 +142,35 @@ function bloquesTopes(guildId, userId, ahora) {
     ];
 }
 
-function bloquesResumen(e, ahora) {
-    const siguiente = e.nivel < pase.NIVEL_MAX ? e.recompensas[e.nivel] : null;
-    const cobradas = e.recompensas.filter((r) => r.cobrada);
+function bloquesResumen(e, ahora, conImagen = false) {
+    if (conImagen) {
+        const xp = `${fmtNumero(e.xp)}${e.xpSiguiente ? ` / ${fmtNumero(e.xpSiguiente)}` : ""} XP del pase`;
+        return [`**Nivel ${e.nivel}** · ${xp}`, camposResumen(e)];
+    }
     const bar = e.xpSiguiente ? barra(e.xp - e.xpNivelActual, e.xpSiguiente - e.xpNivelActual) : "██████████";
     return [
         `Termina en ${dias(e.fin - ahora)}`,
         `**Nivel ${e.nivel}** de ${pase.NIVEL_MAX}\n\`${bar}\` ${fmtNumero(e.xp)}${e.xpSiguiente ? ` / ${fmtNumero(e.xpSiguiente)} XP` : " XP (nivel máximo)"}`,
-        textoCampos([
-            {
-                name: "Próxima recompensa",
-                value: siguiente ? `Nivel ${siguiente.nivel}: ${fmtNumero(siguiente.monedas)} 🪙` : "Ya están todas.",
-                inline: true,
-            },
-            {
-                name: "Cobrado",
-                value: cobradas.length
-                    ? `${cobradas.length} ${cobradas.length === 1 ? "nivel" : "niveles"} · ${fmtNumero(cobradas.reduce((t, r) => t + r.monedas, 0))} 🪙`
-                    : "Nada todavía.",
-                inline: true,
-            },
-            { name: "🔥 Racha", value: `${e.racha.dias} ${e.racha.dias === 1 ? "día" : "días"} con las tres misiones`, inline: true },
-        ]),
+        camposResumen(e),
     ];
+}
+
+/** Datos del camino dibujado: bloque de diez niveles que contiene el nivel actual, con su estado. */
+function datosCaminoPase(e, ahora) {
+    const inicio = e.nivel <= 10 ? 1 : 11;
+    const niveles = Array.from({ length: 10 }, (_, i) => {
+        const r = e.recompensas[inicio - 1 + i];
+        const etiqueta = r ? `${fmtNumero(r.monedas)}${r.objeto ? " + objeto" : ""}` : "";
+        const estado = r?.cobrada ? "cobrado" : r?.alcanzada ? "alcanzado" : "por_alcanzar";
+        return { etiqueta, estado };
+    });
+    return {
+        titulo: `TEMPORADA ${e.temporada + 1}`,
+        restante: `quedan ${dias(Math.max(0, e.fin - ahora))}`,
+        actual: e.nivel,
+        inicio,
+        niveles,
+    };
 }
 
 /** El resumen de una temporada pasada (#300): quién participó, el top, el nivel más alto y lo cobrado. */
@@ -176,16 +216,27 @@ function datosHistorial(guildId, temporada, ahora) {
     };
 }
 
-function datosVista(guildId, userId, vista, ahora, e, temporada) {
+function datosVista(guildId, userId, vista, ahora, e, temporada, { conImagen = false } = {}) {
     if (vista === "niveles") return { color: COLOR, titulo: `## 📜 Niveles · temporada ${e.temporada + 1}`, bloques: bloquesNiveles(e) };
     if (vista === "misiones") return { color: COLOR, titulo: "## 🧩 Misiones de hoy", bloques: bloquesMisiones(e) };
-    if (vista === "top") return { color: COLOR, titulo: "## 🏆 Top del pase", bloques: bloquesTop(guildId, userId, ahora) };
+    if (vista === "top") {
+        const items = itemsTopPase(guildId, ahora);
+        const hayPodio = conImagen && items.length > 0;
+        const top = bloquesTop(guildId, userId, ahora, { conPodio: hayPodio, items });
+        return {
+            color: COLOR,
+            titulo: "## 🏆 Top del pase",
+            bloques: top.bloques,
+            podio: hayPodio ? bloquesPodio("TOP DEL PASE", top.items) : null,
+        };
+    }
     if (vista === "topes") return { color: COLOR, titulo: "## 📊 Topes de hoy", bloques: bloquesTopes(guildId, userId, ahora) };
     if (vista === "historial") return datosHistorial(guildId, temporada, ahora);
     return {
         color: COLOR,
         titulo: `## 🛡️ Pase de batalla · temporada ${e.temporada + 1}`,
-        bloques: bloquesResumen(e, ahora),
+        bloques: bloquesResumen(e, ahora, conImagen),
+        camino: datosCaminoPase(e, ahora),
     };
 }
 
@@ -193,7 +244,12 @@ function datosVista(guildId, userId, vista, ahora, e, temporada) {
  * La pantalla de una vista: "resumen", "niveles", "misiones", "top", "topes" o "historial". `aviso`: resultado de la última acción;
  * `temporada`: la temporada pasada que se enseña en el historial.
  */
-function pantallaPase(guildId, userId, vista = "resumen", { aviso = null, ahora = Date.now(), temporada = null } = {}) {
+function pantallaPase(
+    guildId,
+    userId,
+    vista = "resumen",
+    { aviso = null, ahora = Date.now(), temporada = null, guild = null, sinDibujo = false } = {},
+) {
     if (!ajustes(guildId).activo) {
         return pantalla({
             color: 0x95a5a6,
@@ -203,10 +259,23 @@ function pantallaPase(guildId, userId, vista = "resumen", { aviso = null, ahora 
         });
     }
     const e = pase.estado(guildId, userId, ahora);
-    const datos = datosVista(guildId, userId, vista, ahora, e, temporada);
+    const conImagen = !sinDibujo && (vista === "resumen" || vista === "top");
+    const datos = datosVista(guildId, userId, vista, ahora, e, temporada, { conImagen });
+    const sinImagen = () => pantallaPase(guildId, userId, vista, { aviso, ahora, temporada, guild, sinDibujo: true });
+    let imagen = null;
+    if (!sinDibujo && vista === "resumen") imagen = metaCaminoPase({ datos: datos.camino, sinImagen });
+    if (!sinDibujo && vista === "top" && datos.podio) imagen = metaPodio({ guild, bloques: datos.podio, sinImagen });
     const filas = [...filasVistas(vista), ...(datos.menu ? [datos.menu] : []), filaPestanasPerfil(userId, userId, null)];
     filas.push(filaMasPerfil(userId, userId, "pase", guildId));
-    return pantalla({ color: datos.color, titulo: datos.titulo, aviso, bloques: datos.bloques, pie: PIE, filas, usuarioId: userId });
+    return pantalla({
+        color: datos.color,
+        titulo: datos.titulo,
+        aviso,
+        bloques: datos.bloques,
+        pie: PIE,
+        filas,
+        ...(imagen ? { imagen } : { usuarioId: userId }),
+    });
 }
 
 module.exports = { pantallaPase, textoTemporadaPasada };

@@ -16,6 +16,8 @@ const repoCasino = require("../src/repositorios/casino");
 const casinoPanel = require("../src/paneles/casino");
 const mercado = require("../src/systems/cripto/mercado");
 const { texto: textoV2, ids: idsV2, campo: campoV2 } = require("./helpers/v2");
+const { metaDe } = require("../src/paneles/perfil/imagenBase");
+const podioDe = (payload) => metaDe(payload)?.podio?.[0]?.filas || [];
 
 const miembro = (id) => ({ id, user: { id, username: id, globalName: id, bot: false, displayAvatarURL: () => null } });
 function guildCon(id, ids, extra = {}) {
@@ -112,8 +114,9 @@ describe("saber quién está en el servidor (#991)", () => {
         ).run(g, "ido", 7000, g, "p01", 600, g, "p02", 500, g, "p03", 400, g, "p04", 300, g, "p05", 200, g, "p06", 100);
         const vista = await rankings.buildRankings(guild, "p06", "p06", "nivel", 0);
         const d = textoV2(vista);
-        expect(d).toContain("**ido**");
+        expect(podioDe(vista)[0].userId).toBe("ido");
         expect(d).toContain("p06");
+        expect(d).not.toContain("**ido**");
         expect(guild.members.fetch).toHaveBeenCalledTimes(1);
         expect(guild.members.fetch).toHaveBeenCalledWith(expect.objectContaining({ time: expect.any(Number) }));
     });
@@ -130,7 +133,12 @@ describe("rankings de /perfil y ficha (#991)", () => {
         const p0 = await rankings.buildRankings(guild, "p12", "p12", "nivel", 0);
         const d0 = textoV2(p0);
         expect(d0).not.toContain("**ido**");
-        expect(d0).toContain("🥇 **p01**");
+        expect(podioDe(p0)).toEqual([
+            { userId: "p01", valor: "1000 XP" },
+            { userId: "p02", valor: "990 XP" },
+            { userId: "p03", valor: "980 XP" },
+        ]);
+        expect(d0).toContain("`4.` **p04**");
         expect(d0).toContain("`10.` **p10**");
         expect(d0).toContain("👤 Tu puesto: **#12**");
         expect(textoV2(p0)).toContain("Página 1");
@@ -160,8 +168,8 @@ describe("rankings de /perfil y ficha (#991)", () => {
         expect(db.prepare("SELECT xp_total FROM xp_users WHERE guildId = ? AND userId = 'ido'").get(g).xp_total).toBe(5000);
         const vuelve = guildCon(g, [...presentesIds, "ido"]);
         const pVuelve = await rankings.buildRankings(vuelve, "p12", "p12", "nivel", 0);
-        expect(textoV2(pVuelve)).toContain("🥇 **ido**");
-        expect(textoV2(pVuelve)).toMatch(/5[.,]?000 XP/);
+        expect(podioDe(pVuelve)[0]).toEqual({ userId: "ido", valor: "5000 XP" });
+        expect(textoV2(pVuelve)).not.toContain("**ido**");
         expect(textoV2(pVuelve)).toContain("👤 Tu puesto: **#13**");
     });
 

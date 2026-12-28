@@ -18,15 +18,20 @@ module.exports = {
         // Botón antiguo de mensajes ya enviados: las recompensas se cobran solas al subir de nivel (#961).
         if (id === "pase_reclamar") {
             return actualizar(interaction, () =>
-                pantallaPase(guildId, userId, "resumen", { aviso: "🎁 Las recompensas del pase ya se cobran solas al subir de nivel." }),
+                pantallaPase(guildId, userId, "resumen", {
+                    aviso: "🎁 Las recompensas del pase ya se cobran solas al subir de nivel.",
+                    guild: interaction.guild,
+                }),
             );
         }
         // 🕰️ La temporada pasada que se elige en el menú del historial.
         if (id === "pase_historial_sel") {
-            return actualizar(interaction, () => pantallaPase(guildId, userId, "historial", { temporada: interaction.values?.[0] }));
+            return actualizar(interaction, () =>
+                pantallaPase(guildId, userId, "historial", { temporada: interaction.values?.[0], guild: interaction.guild }),
+            );
         }
         const vista = /^pase_vista_(resumen|niveles|misiones|top|topes|historial)$/.exec(id)?.[1];
-        if (vista) return actualizar(interaction, () => pantallaPase(guildId, userId, vista));
+        if (vista) return actualizar(interaction, () => pantallaPase(guildId, userId, vista, { guild: interaction.guild }));
         return interaction.reply(avisoRapido("❌ Esa vista ya no existe."));
     },
 };

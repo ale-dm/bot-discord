@@ -13,6 +13,7 @@ const ligaPanel = require("../src/paneles/liga");
 const combinadaPanel = require("../src/paneles/combinada");
 const juegos = require("../src/commands/juegos/juegos");
 const rankings = require("../src/paneles/perfil/rankings");
+const { metaDe } = require("../src/paneles/perfil/imagenBase");
 const banco = require("../src/perfil/dinero");
 const retosSistema = require("../src/systems/retos");
 const botonesRetos = require("../src/juegos/retos/retos");
@@ -351,5 +352,5 @@ test("el ranking de casino de /perfil sale en V2 y sin quien ya no está en el s
     comprobarV2(payload, "ranking casino", {});
     expect(titulo(payload)).toBe("🏆 Ranking del Casino");
     expect(texto(payload)).not.toContain("Ido Casino");
-    expect(texto(payload)).toContain("Sigue Casino");
+    expect(metaDe(payload).podio[0].filas).toEqual([{ userId: "sigue", valor: "+500" }]);
 });

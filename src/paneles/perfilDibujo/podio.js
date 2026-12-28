@@ -1,5 +1,6 @@
-// Podio del top de XP semanal/mensual (#1074/#1070), como docs/planificacion/diseno/perfil/animaciones.html:
-// tres columnas con las barras creciendo de abajo arriba (3.º, después 2.º y por último 1.º).
+// Podio del top de XP semanal/mensual y de los rankings de /perfil (#1074/#1070), como
+// docs/planificacion/diseno/perfil/animaciones.html: tres columnas con las barras creciendo de abajo arriba
+// (3.º, después 2.º y por último 1.º). Si recibe `bloques`, pinta varios podios apilados (🎙️ Voz).
 const { formatoNumero, rect, texto } = require("../../systems/casino/dibujo");
 const { AVATAR, DORADO, TEXTO, avatar, crearLienzoPerfil, progresoEntre } = require("./comun");
 const { ajustarTexto, limpiarTexto } = require("./texto");
@@ -46,55 +47,92 @@ const COLUMNAS = [
     },
 ];
 
-function persona(datos, puesto) {
-    const clave = puesto === 1 ? "primero" : puesto === 2 ? "segundo" : "tercero";
-    const valor = datos[clave] || {};
-    const nombre = ajustarTexto(valor.nombre, { maxAncho: 140, max: 22, min: 22, porDefecto: "—" });
+/** Normaliza el modelo antiguo ({titulo, primero, segundo, tercero}) y el nuevo ({bloques:[{titulo, filas}]}). */
+function bloquesDe(datos = {}) {
+    if (Array.isArray(datos.bloques) && datos.bloques.length) {
+        return datos.bloques.map((b) => ({
+            titulo: b.titulo,
+            filas: Array.isArray(b.filas) ? b.filas : [b.primero, b.segundo, b.tercero],
+        }));
+    }
+    return [{ titulo: datos.titulo, filas: [datos.primero, datos.segundo, datos.tercero] }];
+}
+
+function altoPodio(datos = {}) {
+    return ALTO * bloquesDe(datos).length;
+}
+
+function persona(fila) {
+    const vacia = !fila || typeof fila !== "object";
+    const existe =
+        !vacia &&
+        (fila.nombre !== undefined || fila.userId !== undefined || fila.valor !== undefined || fila.xp !== undefined || fila.avatar);
+    if (!existe) return null;
+    const nombre = ajustarTexto(fila.nombre, { maxAncho: 140, max: 22, min: 22, porDefecto: "—" });
+    const valorTexto =
+        fila.valor !== undefined && fila.valor !== null
+            ? ajustarTexto(fila.valor, { maxAncho: 200, max: 23, min: 23 }).texto
+            : `${formatoNumero(Math.max(0, Number(fila.xp) || 0))} XP`;
     return {
         nombre: nombre.texto,
-        inicial: limpiarTexto(valor.nombre),
-        xp: Math.max(0, Number(valor.xp) || 0),
-        imagen: valor.avatar || null,
+        inicial: limpiarTexto(fila.nombre),
+        valor: valorTexto,
+        imagen: fila.avatar || fila.imagen || null,
     };
 }
 
-function columna(col, datos, u) {
-    const p = persona(datos, col.puesto);
+function columna(col, fila, u, offset, bloque) {
+    const p = persona(fila);
+    if (!p) return "";
     const factor = progresoEntre(u, col.inicio, col.fin);
     const alto = col.alto * factor;
-    const barra = alto > 0 ? rect({ x: col.barX, y: BASE_Y - alto, ancho: 130, alto, radio: 8, fill: col.color }) : "";
+    const baseY = BASE_Y + offset;
+    const barra = alto > 0 ? rect({ x: col.barX, y: baseY - alto, ancho: 130, alto, radio: 8, fill: col.color }) : "";
     const numero =
-        factor >= 1 ? texto({ x: col.x, y: col.numeroY, texto: String(col.puesto), tamano: 36, color: "#160a26", ancla: "middle" }) : "";
-    const xp = texto({ x: col.x, y: 328, texto: `${formatoNumero(p.xp)} XP`, tamano: 23, color: TEXTO, peso: 400 });
+        factor >= 1
+            ? texto({ x: col.x, y: col.numeroY + offset, texto: String(col.puesto), tamano: 36, color: "#160a26", ancla: "middle" })
+            : "";
+    const valorXp = texto({ x: col.x, y: 328 + offset, texto: p.valor, tamano: 23, color: TEXTO, peso: 400 });
     return (
         barra +
         avatar({
             cx: col.x,
-            cy: col.cy,
+            cy: col.cy + offset,
             radio: 32,
             grosor: 4,
             color: AVATAR,
             anillo: col.color,
             nombre: p.inicial,
             imagen: p.imagen,
-            id: `podioAvatar${col.puesto}`,
+            id: `podioAvatar${bloque}${col.puesto}`,
         }) +
-        texto({ x: col.x, y: col.nombreY, texto: p.nombre, tamano: 22, color: TEXTO, ancla: "middle" }) +
+        texto({ x: col.x, y: col.nombreY + offset, texto: p.nombre, tamano: 22, color: TEXTO, ancla: "middle" }) +
         numero +
-        xp
+        valorXp
     );
 }
 
+function bloquePodio({ titulo, filas }, u, offset, indice) {
+    const ajustado = ajustarTexto(titulo, { maxAncho: 620, max: 30, min: 22, porDefecto: "XP DEL MES" });
+    const separador = indice > 0 ? `<line x1="36" y1="${offset}" x2="664" y2="${offset}" stroke="#ffffff22" stroke-width="2"/>` : "";
+    return (
+        separador +
+        texto({ x: 350, y: 52 + offset, texto: ajustado.texto, tamano: ajustado.tamano, color: DORADO, ancla: "middle" }) +
+        COLUMNAS.map((col) => {
+            const fila = col.puesto === 1 ? filas[0] : col.puesto === 2 ? filas[1] : filas[2];
+            return columna(col, fila, u, offset, indice);
+        }).join("")
+    );
+}
+
+/** SVG del podio (uno o varios apilados); `opciones.tiempoMs` (0..5000) anima las barras como en la maqueta. */
 function dibujarPodio(datos = {}, opciones = {}) {
-    const lienzo = crearLienzoPerfil({ ancho: ANCHO, alto: ALTO });
+    const bloques = bloquesDe(datos);
+    const lienzo = crearLienzoPerfil({ ancho: ANCHO, alto: ALTO * bloques.length });
     if (opciones.soloFondo) return lienzo.svg();
     const u = opciones.tiempoMs === undefined ? 1 : Math.max(0, Math.min(1, opciones.tiempoMs / 5000));
-    const titulo = ajustarTexto(datos.titulo, { maxAncho: 620, max: 30, min: 22, porDefecto: "XP DEL MES" });
-    lienzo.agregar(
-        texto({ x: 350, y: 52, texto: titulo.texto, tamano: titulo.tamano, color: DORADO, ancla: "middle" }),
-        COLUMNAS.map((col) => columna(col, datos, u)).join(""),
-    );
+    lienzo.agregar(...bloques.map((bloque, i) => bloquePodio(bloque, u, i * ALTO, i)));
     return lienzo.svg();
 }
 
-module.exports = { ANCHO, ALTO, COLUMNAS, dibujarPodio };
+module.exports = { ANCHO, ALTO, COLUMNAS, bloquesDe, altoPodio, dibujarPodio };

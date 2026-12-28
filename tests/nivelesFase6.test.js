@@ -11,6 +11,7 @@ const { handleMessageXp, handleReactionXp } = require("../src/systems/xp/activid
 const { runLogrosPendientesJob } = require("../src/discord/envios/logros");
 const rankings = require("../src/paneles/perfil/rankings");
 const { texto: textoV2 } = require("./helpers/v2");
+const { metaDe } = require("../src/paneles/perfil/imagenBase");
 const avisosDm = require("../src/systems/avisosDm");
 const rachasEnvios = require("../src/discord/envios/rachas");
 const xpEnvios = require("../src/discord/envios/xp");
@@ -136,7 +137,8 @@ describe("mejor racha y ranking de rachas (#339)", () => {
         const guild = servidor(g);
         const vista = await rankings.buildRankings(guild, "u10", "u10", "rachas");
         const d = textoV2(vista);
-        expect(d).toContain("<@u0>");
+        expect(metaDe(vista).podio[0].filas.map((f) => f.userId)).toEqual(["u0", "u1", "u2"]);
+        expect(d).toContain("**4.** <@u3>");
         expect(d).toContain("Tu puesto: **#11**");
     });
 });

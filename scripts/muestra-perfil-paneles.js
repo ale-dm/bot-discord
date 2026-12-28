@@ -672,6 +672,56 @@ async function generarMuestrasPaneles(outDir, opciones = {}) {
         ahoraMuestra,
     );
 
+    // Escenarios pequeños para los casos límite de podio y pase de #1074 (otros servidores para no mezclar).
+    const GUILD_LARGO = `${G}-largo`;
+    const GUILD_DOS = `${G}-dos`;
+    const GUILD_VACIO = `${G}-vacio`;
+    const guildLargo = {
+        id: GUILD_LARGO,
+        name: "Bosque de los nombres largos",
+        memberCount: 1,
+        members: { cache: new Map([["disc-largo", miembros.get("disc-largo")]]), fetch: jestFetch(miembros) },
+        roles: { cache: new Map() },
+        iconURL: () => "https://cdn.example/icono.png",
+    };
+    const guildDos = {
+        id: GUILD_DOS,
+        name: "Dos duendes",
+        memberCount: 2,
+        members: {
+            cache: new Map([
+                ["disc-1", miembros.get("disc-1")],
+                ["disc-2", miembros.get("disc-2")],
+            ]),
+            fetch: jestFetch(miembros),
+        },
+        roles: { cache: new Map() },
+        iconURL: () => "https://cdn.example/icono.png",
+    };
+    const guildVacio = {
+        id: GUILD_VACIO,
+        name: "Servidor vacío",
+        memberCount: 0,
+        members: { cache: new Map(), fetch: async () => null },
+        roles: { cache: new Map() },
+        iconURL: () => "https://cdn.example/icono.png",
+    };
+    for (const [gid, filas] of [
+        [GUILD_LARGO, [["disc-largo", 350, 3]]],
+        [
+            GUILD_DOS,
+            [
+                ["disc-1", 5000, 10],
+                ["disc-2", 3200, 8],
+            ],
+        ],
+    ]) {
+        for (const [userId, xpTotal, nivel] of filas)
+            db.prepare(
+                "INSERT OR REPLACE INTO xp_users (guildId, userId, xp, xp_total, nivel, voz_segundos, streak_dias, streak_max) VALUES (?, ?, 0, ?, ?, 0, 0, 0)",
+            ).run(gid, userId, xpTotal, nivel);
+    }
+
     const muestras = [];
     const anadir = (nombre, payload) => muestras.push([nombre, payload]);
     anadir("01-perfil-propio", await perfil.buildPerfil(guild, "disc-1", "disc-1", null, { tarjeta: true }));
@@ -737,10 +787,11 @@ async function generarMuestrasPaneles(outDir, opciones = {}) {
     anadir("39-equipos-sin-equipos", buildEquipos("disc-2"));
     anadir("40-equipos-resultados", buildResultadosEquipos("disc-1", "real", ["Real Madrid", "Real Sociedad"]));
     anadir("41-equipos-sin-resultados", buildResultadosEquipos("disc-1", "equipo inventado", []));
-    anadir("42-pase-resumen", pantallaPase(G, "disc-1", "resumen", { ahora: ahoraMuestra }));
+    anadir("42-pase-resumen", pantallaPase(G, "disc-1", "resumen", { ahora: ahoraMuestra, guild }));
+    anadir("42b-pase-sin-datos", pantallaPase(G, "disc-sin-pase", "resumen", { ahora: ahoraMuestra, guild }));
     anadir("43-pase-niveles", pantallaPase(G, "disc-1", "niveles", { ahora: ahoraMuestra }));
     anadir("44-pase-misiones", pantallaPase(G, "disc-1", "misiones", { ahora: ahoraMuestra }));
-    anadir("45-pase-top", pantallaPase(G, "disc-1", "top", { ahora: ahoraMuestra }));
+    anadir("45-pase-top", pantallaPase(G, "disc-1", "top", { ahora: ahoraMuestra, guild }));
     anadir("46-pase-topes", pantallaPase(G, "disc-1", "topes", { ahora: ahoraMuestra }));
     anadir("47-pase-historial", pantallaPase(G, "disc-1", "historial", { ahora: ahoraMuestra }));
     anadir("48-invitaciones", pantallaInvitaciones(G, "disc-1"));
@@ -750,6 +801,9 @@ async function generarMuestrasPaneles(outDir, opciones = {}) {
         "55-perfil-propio-nombre-largo-sin-avatar",
         await perfil.buildPerfil(guild, "disc-largo", "disc-largo", null, { tarjeta: true }),
     );
+    anadir("56-ranking-nivel-podio-una-persona", await rankings.buildRankings(guildLargo, "disc-largo", "disc-largo", "nivel"));
+    anadir("57-ranking-nivel-podio-dos-personas", await rankings.buildRankings(guildDos, "disc-1", "disc-1", "nivel"));
+    anadir("58-ranking-nivel-sin-datos", await rankings.buildRankings(guildVacio, "nadie", "nadie", "nivel"));
 
     const contextoPendiente = (userId) => ({
         guildId: G,

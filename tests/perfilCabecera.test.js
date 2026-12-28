@@ -152,19 +152,40 @@ describe("cabecera pequeña en todas las pantallas del panel (#684)", () => {
         privacidad.fijar(otro, true);
         const g = guildDe(G, [miembro(u, "Duende"), miembro(otro, "Otra")]);
         const lista = await pantallasConCabecera(g, u, otro);
+        const propias = new Set([
+            "pase resumen",
+            "ranking nivel",
+            "ranking voz",
+            "ranking riqueza",
+            "ranking rachas",
+            "ranking semana",
+            "ranking patrimonio",
+        ]);
         for (const [nombre, payload] of lista) {
             const meta = metaDe(payload);
-            expect({ nombre, tipo: meta?.tipo, usuario: meta?.usuarioId }).toEqual({
-                nombre,
-                tipo: "cabecera",
-                usuario: expect.any(String),
-            });
+            if (propias.has(nombre)) {
+                expect({ nombre, tipo: meta?.tipo, usuario: meta?.usuarioId }).toEqual({
+                    nombre,
+                    tipo: "imagen",
+                    usuario: undefined,
+                });
+            } else {
+                expect({ nombre, tipo: meta?.tipo, usuario: meta?.usuarioId }).toEqual({
+                    nombre,
+                    tipo: "cabecera",
+                    usuario: expect.any(String),
+                });
+            }
             expect({ nombre, tituloAntes: tieneTituloTexto(payload) }).toEqual({ nombre, tituloAntes: true });
             const prep = await prepararImagen({ guild: g, user: { id: u }, member: { id: u }, message: null }, payload);
             expect({ nombre, conImagen: prep.conImagen }).toEqual({ nombre, conImagen: true });
             expect({ nombre, galeria: galeriaUrl(prep.payload) }).toEqual({
                 nombre,
-                galeria: expect.stringMatching(/^attachment:\/\/perfil-cabecera-[0-9a-f]{12}\.png$/),
+                galeria: expect.stringMatching(
+                    propias.has(nombre)
+                        ? /^attachment:\/\/perfil-(podio|pase)-[0-9a-f]{12}\.png$/
+                        : /^attachment:\/\/perfil-cabecera-[0-9a-f]{12}\.png$/,
+                ),
             });
             expect(children(prep.payload)[0].type).toBe(12);
             expect({ nombre, tituloConImagen: tieneTituloTexto(prep.payload) }).toEqual({ nombre, tituloConImagen: false });
@@ -455,7 +476,6 @@ describe("cabecera pequeña en todas las pantallas del panel (#684)", () => {
             perfil.buildPlex(g, u, otro),
             perfil.buildRecompensas(g, u, otro),
             await perfil.buildDetalles(g, u, otro),
-            await perfil.buildRankings(g, u, otro, "nivel"),
             economia.buildMovimientos(u, otro),
             compararPanel.pantallaElegir(u, otro),
         ];

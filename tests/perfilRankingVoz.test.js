@@ -4,6 +4,7 @@ const db = require("../src/core/db");
 const rankings = require("../src/paneles/perfil/rankings");
 const xp = require("../src/systems/xpSystem");
 const { texto: textoV2, titulo: tituloV2, campos: camposV2, listaCampos } = require("./helpers/v2");
+const { metaDe } = require("../src/paneles/perfil/imagenBase");
 
 let n = 0;
 const nuevoGuild = () => `pr-voz-${++n}`;
@@ -39,11 +40,19 @@ test("🎙️ Voz está en el menú de rankings y muestra el top del mes y de si
     const c = campos(data);
     const mesKey = nombreDeCampo(data, "📅 Este mes");
     expect(mesKey).toBe("📅 Este mes (desde el 05/12)");
-    expect(c[mesKey]).toContain("🥇 <@pr-v01> — **5 h 30 min**");
+    expect(c[mesKey]).toContain("**4.** <@pr-v04> — **4 h**");
     expect(c[mesKey]).toContain("**10.** <@pr-v10> — **1 h**");
     expect(c[mesKey]).not.toContain("pr-v12");
-    expect(c["⏱️ De siempre"]).toContain("🥇 <@pr-v01> — **11 h**");
+    expect(c["⏱️ De siempre"]).toContain("**4.** <@pr-v04> — **8 h**");
     expect(c["⏱️ De siempre"]).toContain("**10.** <@pr-v10> — **2 h**");
+    const podio = metaDe(data).podio;
+    expect(podio.map((b) => b.titulo)).toEqual(["VOZ · ESTE MES (DESDE EL 05/12)", "VOZ · DE SIEMPRE"]);
+    expect(podio[0].filas).toEqual([
+        { userId: "pr-v01", valor: "5 h 30 min" },
+        { userId: "pr-v02", valor: "5 h" },
+        { userId: "pr-v03", valor: "4 h 30 min" },
+    ]);
+    expect(podio[1].filas.map((f) => f.userId)).toEqual(["pr-v01", "pr-v02", "pr-v03"]);
     expect(Object.values(campos(data)).some((v) => v.includes("Tu puesto"))).toBe(false);
     expect(xp.getTopVoz(g, 10).map((v) => v.userId)).toEqual(Array.from({ length: 10 }, (_, i) => `pr-v${String(i + 1).padStart(2, "0")}`));
     expect(xp.getTopVozMes(g, 10)[0]).toEqual({ userId: "pr-v01", voz_segundos: 5.5 * 3600 });

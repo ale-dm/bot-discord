@@ -1,6 +1,6 @@
-// Envío de las pantallas de /perfil con su imagen dibujada (#684): prepara la tarjeta o la cabecera (o reutiliza el
-// adjunto ya subido si no cambia), mide dibujo y envío en ms y KB, y si falla el dibujo o la subida manda el
-// respaldo sin imagen. Lo usan respuestaV2, dinero y color para no repetir la lógica en cada pantalla.
+// Envío de las pantallas de /perfil con su imagen dibujada (#684/#1074): prepara la tarjeta, la cabecera o una
+// escena (podio, camino del pase...), reutiliza el adjunto ya subido si no cambia, mide dibujo y envío en ms y KB,
+// y si falla el dibujo o la subida manda el respaldo sin imagen. Lo usan respuestaV2, dinero y color.
 const { createLogger } = require("../../core/logger");
 const {
     metaDe,
@@ -8,6 +8,7 @@ const {
     adjuntoEnMensaje,
     leerImagenDeCache,
     guardarImagenEnCache,
+    conLimite,
     payloadConImagenNueva,
     payloadConAdjuntoReutilizado,
     aplicarTituloConImagen,
@@ -29,25 +30,89 @@ function infoBase(meta, msDibujo, fallo = false) {
     };
 }
 
-/** Imagen genérica de un panel: nombre por datos, caché y reutilización; la dibuja `meta.dibujar()`. */
-async function prepararGenerica(interaction, payload, meta) {
-    const extension = meta.extension || "png";
-    const nombre = nombreDeImagen(meta.prefijo || "perfil-imagen", meta.datos || {}, extension);
+function nombreEscena(meta, datos, animada) {
+    const extension = animada ? "gif" : meta.extension || "png";
+    const prefijo = animada ? meta.prefijoAnimada || `${meta.prefijo || "perfil-imagen"}-animada` : meta.prefijo || "perfil-imagen";
+    return nombreDeImagen(prefijo, datos || {}, extension);
+}
+
+function reuso(payload, nombre, adjunto, animada = false) {
+    return {
+        payload: payloadConAdjuntoReutilizado(payload, nombre, adjunto),
+        nombre,
+        bytes: 0,
+        reutilizada: true,
+        ...(animada ? { animada: true } : {}),
+    };
+}
+
+function nueva(payload, buffer, nombre, animada = false) {
+    return {
+        payload: payloadConImagenNueva(payload, buffer, nombre),
+        nombre,
+        bytes: buffer.length,
+        reutilizada: false,
+        ...(animada ? { animada: true } : {}),
+    };
+}
+
+async function escenaAnimada(interaction, payload, meta, prep, datos) {
+    const nombre = nombreEscena(meta, datos, true);
     const existente = adjuntoEnMensaje(interaction.message, nombre);
-    if (existente) {
-        return { payload: payloadConAdjuntoReutilizado(payload, nombre, existente), nombre, bytes: 0, reutilizada: true };
+    if (existente) return reuso(payload, nombre, existente, true);
+    const puedeCache = prep.cachear !== false && meta.cache !== false;
+    let gif = puedeCache ? leerImagenDeCache(nombre) : null;
+    if (!gif) {
+        try {
+            gif = await conLimite(meta.gif(prep.dibujo), meta.limiteAnimacionMs || 2000, "La animación ha tardado demasiado");
+            if (puedeCache) guardarImagenEnCache(nombre, gif);
+        } catch (e) {
+            log.warn(`No se pudo animar ${meta.etiqueta || "la imagen"}; sale fija: ${e.message}`);
+            return null;
+        }
     }
-    let buffer = meta.cache === false ? null : leerImagenDeCache(nombre);
+    return nueva(payload, gif, nombre, true);
+}
+
+async function escenaFija(interaction, payload, meta, prep, datos) {
+    const nombre = nombreEscena(meta, datos, false);
+    const existente = adjuntoEnMensaje(interaction.message, nombre);
+    if (existente) return reuso(payload, nombre, existente);
+    const puedeCache = prep.cachear !== false && meta.cache !== false;
+    let buffer = puedeCache ? leerImagenDeCache(nombre) : null;
     if (!buffer) {
-        buffer = await meta.dibujar();
-        if (meta.cache !== false) guardarImagenEnCache(nombre, buffer);
+        buffer = await meta.png(prep.dibujo);
+        if (puedeCache) guardarImagenEnCache(nombre, buffer);
     }
-    return { payload: payloadConImagenNueva(payload, buffer, nombre), nombre, bytes: buffer.length, reutilizada: false };
+    return nueva(payload, buffer, nombre);
+}
+
+/**
+ * Imagen genérica de un panel (#1074): nombre por datos, caché y reutilización; la dibuja `meta.png(dibujo)` (y
+ * `meta.gif(dibujo)` si se pide animada). `meta.preparar(interaction)` resuelve apodos/avatares y devuelve los
+ * datos del nombre, los del dibujo y si se puede guardar en caché; `meta.datos` permite reutilizar sin resolver.
+ */
+async function prepararGenerica(interaction, payload, meta, { animada = false } = {}) {
+    const quiereAnimada = Boolean(animada && typeof meta.gif === "function");
+    if (meta.datos) {
+        const nombre = nombreEscena(meta, meta.datos, quiereAnimada);
+        const existente = adjuntoEnMensaje(interaction.message, nombre);
+        if (existente) return reuso(payload, nombre, existente, quiereAnimada);
+    }
+    const prep = meta.preparar
+        ? await meta.preparar(interaction)
+        : { datos: meta.datos || {}, dibujo: meta.dibujo || null, cachear: meta.cache !== false };
+    const datos = prep.datos || {};
+    if (quiereAnimada) {
+        const animadaRes = await escenaAnimada(interaction, payload, meta, prep, datos);
+        if (animadaRes) return animadaRes;
+    }
+    return escenaFija(interaction, payload, meta, prep, datos);
 }
 
 function prepararPorTipo(interaction, payload, meta, animada) {
     if (meta.tipo === "tarjeta") return prepararTarjeta(interaction, payload, meta, { animada });
-    if (meta.tipo === "imagen") return prepararGenerica(interaction, payload, meta);
+    if (meta.tipo === "imagen") return prepararGenerica(interaction, payload, meta, { animada });
     return prepararCabecera(interaction, payload, meta);
 }
 
@@ -98,9 +163,9 @@ async function prepararImagen(interaction, payload, { animada = false } = {}) {
 function registrarEnvio(info, msEnvio, conImagen) {
     if (!info) return;
     const kb = info.bytes ? Math.round(info.bytes / 1024) : 0;
-    const reuso = info.reutilizada ? " (adjunto reutilizado)" : "";
+    const adjunto = info.reutilizada ? " (adjunto reutilizado)" : "";
     const sinImagen = conImagen ? "" : " (sin imagen)";
-    log.info(`${info.etiqueta}: dibujo ${info.msDibujo} ms · envío ${msEnvio} ms · ${kb} KB${reuso}${sinImagen}`);
+    log.info(`${info.etiqueta}: dibujo ${info.msDibujo} ms · envío ${msEnvio} ms · ${kb} KB${adjunto}${sinImagen}`);
 }
 
 /**

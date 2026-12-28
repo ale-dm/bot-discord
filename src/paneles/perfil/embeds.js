@@ -140,31 +140,48 @@ async function datosPerfil(guild, userId, opcionesLogros = {}, propio = false) {
     };
 }
 
+/** Una línea del top de nivel: medalla en el podio (1-3) y número en el resto. */
+function lineaTopNivel(guild, r, pos) {
+    const medal = pos <= 3 ? ["🥇", "🥈", "🥉"][pos - 1] : `\`${pos}.\``;
+    const member = guild.members?.cache?.get?.(r.userId);
+    const title = xp.titleForLevel(guild.id, r.nivel);
+    const rankStr = title?.title ? ` ${title.emoji || ""} ${title.title}` : "";
+    return `${medal} **${nombreDePerfil(member, r.userId)}** · LVL ${r.nivel}${rankStr} — ${r.xp_total.toLocaleString("es")} XP`;
+}
+
 /** Los datos del top de nivel paginado: cabecera con el icono del servidor, líneas y pie con la página. */
 async function datosTop(guild, page = 0, viewerId = null, presentes = null) {
     const pageSize = 10;
     const rows = xp.getTop(guild.id, pageSize, page * pageSize, presentes);
-    const MEDALS = ["🥇", "🥈", "🥉"];
-
-    const lines = [];
-    for (let i = 0; i < rows.length; i++) {
-        const r = rows[i];
-        const pos = page * pageSize + i + 1;
-        const medal = pos <= 3 ? MEDALS[pos - 1] : `\`${pos}.\``;
-        const member = guild.members?.cache?.get?.(r.userId);
-        const name = member?.user?.username || r.userId;
-        const title = xp.titleForLevel(guild.id, r.nivel);
-        const rankStr = title?.title ? ` ${title.emoji || ""} ${title.title}` : "";
-        lines.push(`${medal} **${name}** · LVL ${r.nivel}${rankStr} — ${r.xp_total.toLocaleString()} XP`);
-    }
+    const items = rows.map((r) => ({
+        userId: r.userId,
+        valor: `${r.xp_total.toLocaleString("es")} XP`,
+        texto: `**${nombreDePerfil(guild.members?.cache?.get?.(r.userId), r.userId)}** · LVL ${r.nivel} — ${r.xp_total.toLocaleString("es")} XP`,
+    }));
+    let tuPuesto = "";
     if (viewerId && !rows.some((r) => String(r.userId) === String(viewerId))) {
         const mio = xp.puestoNivel(guild.id, viewerId, presentes);
-        if (mio) lines.push("", `👤 Tu puesto: **#${mio.puesto}** · LVL ${mio.nivel} — ${mio.xp_total.toLocaleString()} XP`);
+        if (mio) tuPuesto = `👤 Tu puesto: **#${mio.puesto}** · LVL ${mio.nivel} — ${mio.xp_total.toLocaleString("es")} XP`;
     }
+    const lineas = rows.map((r, i) => lineaTopNivel(guild, r, page * pageSize + i + 1)).join("\n");
+    const cuerpo = [lineas || "Aún no hay datos de nivel.", tuPuesto].filter(Boolean).join("\n\n");
+    const resto =
+        page === 0 && rows.length > 3
+            ? rows
+                  .slice(3)
+                  .map((r, i) => lineaTopNivel(guild, r, 4 + i))
+                  .join("\n")
+            : "";
     return {
         color: 0xf1c40f,
         titulo: `## 🏆 Clasificación · ${guild.name}`,
-        cuerpo: lines.length ? lines.join("\n") : "Aún no hay datos de nivel.",
+        cuerpo,
+        cuerpoPodio: page === 0 ? [resto, tuPuesto].filter(Boolean).join("\n\n") : cuerpo,
+        extraTitulo: guild.name,
+        podio:
+            page === 0 && items.length
+                ? { bloques: [{ titulo: "CLASIFICACIÓN", filas: items.slice(0, 3).map((it) => ({ userId: it.userId, valor: it.valor })) }] }
+                : null,
         pie: `-# Página ${page + 1}`,
         miniatura: guild.iconURL?.({ size: 128, extension: "png" }) || null,
     };

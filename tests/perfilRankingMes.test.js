@@ -5,6 +5,7 @@ const rankings = require("../src/paneles/perfil/rankings");
 const xp = require("../src/systems/xpSystem");
 const perfilCmd = require("../src/commands/progresion/perfil");
 const { FLAG_V2 } = require("../src/paneles/v2");
+const { metaDe } = require("../src/paneles/perfil/imagenBase");
 const { texto: textoV2, titulo: tituloV2, selects: selectsV2 } = require("./helpers/v2");
 
 let n = 0;
@@ -47,7 +48,7 @@ function interaccionMenu(customId, userId, guild, values) {
 }
 
 beforeEach(() => {
-    jest.useFakeTimers({ now: new Date("2026-12-16T12:00:00Z") });
+    jest.useFakeTimers({ now: new Date("2026-12-16T12:00:00Z"), doNotFake: ["setImmediate"] });
 });
 afterEach(() => {
     jest.useRealTimers();
@@ -76,8 +77,10 @@ test("📆 XP del mes está en el menú junto a 📅 Esta semana y suma la XP de
     const payload = await vista(sinFiltro(g), "u1");
     expect(tituloV2(payload)).toBe("📆 XP del mes");
     const texto = textoV2(payload);
-    expect(texto).toContain("🥇 <@u2> — **+200** XP");
-    expect(texto).toContain("🥈 <@u1> — **+150** XP");
+    expect(metaDe(payload).podio[0].filas).toEqual([
+        { userId: "u2", valor: "+200 XP" },
+        { userId: "u1", valor: "+150 XP" },
+    ]);
     expect(texto).not.toContain("<@u3>");
     expect(texto).not.toContain("999");
     expect(texto).not.toContain("500");
@@ -100,7 +103,7 @@ test("el día 1 (hora de Madrid) empieza de cero y no arrastra la XP del mes ant
     expect(xp.getTopXpMes(g, 10, Date.now())).toEqual([{ userId: "u", xp: 10 }]);
     const payload = await vista(sinFiltro(g), "u");
     expect(tituloV2(payload)).toBe("📆 XP del mes");
-    expect(textoV2(payload)).toContain("🥇 <@u> — **+10** XP");
+    expect(metaDe(payload).podio[0].filas).toEqual([{ userId: "u", valor: "+10 XP" }]);
     expect(textoV2(payload)).not.toContain("999");
     expect(textoV2(payload)).not.toContain("otro");
 });
@@ -151,7 +154,11 @@ test("oculta a quien ya no está, rellena el top sin huecos y enseña tu puesto"
     const payload = await vista(guild, "u12");
     const texto = textoV2(payload);
     expect(texto).not.toContain("<@ido>");
-    expect(texto).toContain("🥇 <@u01> — **+1200** XP");
+    expect(metaDe(payload).podio[0].filas).toEqual([
+        { userId: "u01", valor: "+1200 XP" },
+        { userId: "u02", valor: "+1100 XP" },
+        { userId: "u03", valor: "+1000 XP" },
+    ]);
     expect(texto).toContain("**10.** <@u10> — **+300** XP");
     expect(texto).not.toContain("<@u11>");
     expect(texto).toContain("👤 Tu puesto: **#12** <@u12> — **+100** XP");
@@ -167,9 +174,9 @@ test("«Tu puesto» mirando el perfil de otra persona es el de quien mira", asyn
     expect(mirandoOtro).toContain("👤 Tu puesto: **#12** <@u12> — **+100** XP");
     expect(mirandoOtro).not.toContain("**#1**");
 
-    const otroMira = textoV2(await vista(guild, "u01", "u12"));
-    expect(otroMira).toContain("🥇 <@u01> — **+1200** XP");
-    expect(otroMira).not.toContain("Tu puesto");
+    const otroPayload = await vista(guild, "u01", "u12");
+    expect(metaDe(otroPayload).podio[0].filas[0]).toEqual({ userId: "u01", valor: "+1200 XP" });
+    expect(textoV2(otroPayload)).not.toContain("Tu puesto");
 });
 
 test("elegir 📆 XP del mes dos veces seguidas edita la misma vista sin romper", async () => {
@@ -184,6 +191,6 @@ test("elegir 📆 XP del mes dos veces seguidas edita la misma vista sin romper"
         expect(i.editReply).toHaveBeenCalledTimes(1);
         const payload = i.editReply.mock.calls[0][0];
         expect(payload.flags & FLAG_V2).toBe(FLAG_V2);
-        expect(textoV2(payload)).toContain("🥇 <@u> — **+40** XP");
+        expect(payload.files[0].name).toMatch(/^perfil-podio-animada-[0-9a-f]{12}\.gif$/);
     }
 });

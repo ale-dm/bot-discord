@@ -48,16 +48,14 @@ const historialReciente = (userId) =>
 
 const ranking = (limite = 10, presentes = null) => {
     const sql = `
-        SELECT c.userId AS _userId, u.nombre, COUNT(c.id) AS partidas, SUM(c.resultado) AS gananciaTotal,
+        SELECT c.userId AS userId, u.nombre, COUNT(c.id) AS partidas, SUM(c.resultado) AS gananciaTotal,
                COUNT(CASE WHEN c.resultado > 0 THEN 1 END) AS victorias
         FROM casino c
         JOIN usuarios u ON c.userId = u.id
         GROUP BY c.userId, u.nombre HAVING partidas >= 5
         ORDER BY gananciaTotal DESC`;
-    if (!presentes) return db.prepare(sql.replace("c.userId AS _userId, ", "") + " LIMIT ?").all(limite);
-    return filtrar(db.prepare(sql).all(), presentes, "_userId")
-        .slice(0, limite)
-        .map(({ _userId, ...fila }) => fila);
+    if (!presentes) return db.prepare(`${sql} LIMIT ?`).all(limite);
+    return filtrar(db.prepare(sql).all(), presentes, "userId").slice(0, limite);
 };
 
 /** El puesto de alguien en el ranking del casino si llega al mínimo de partidas, o null (#693). */
