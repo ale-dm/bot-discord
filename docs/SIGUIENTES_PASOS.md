@@ -72,9 +72,10 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   `/avisos`, `/presentacion`, `/cumpleaños`, `/favoritos` y `/invitaciones` (pasan a `/perfil`: ⚙️ Mis ajustes,
   💰 Economía y el desplegable **Más**). El paquete 1 empieza por #1070 (muestra de las imágenes dibujadas con datos
   inventados, pendiente del visto bueno del usuario; no toca todavía `/perfil`) y #1071 (todas las pantallas en Components
-  V2, hecho en `developer`; quedan sus pruebas manuales, T-141). Del paquete 2 ya está hecho #998 (⚙️ Mis ajustes,
-  el desplegable **Más**, la vista previa del color y la desaparición de `/avisos`, también en `developer`; prueba
-  manual T-142); faltan #1072 (presentación, cumpleaños y equipos favoritos dentro de Mis ajustes) y #1073 (🛡️ Pase
+  V2, hecho en `developer`; quedan sus pruebas manuales, T-141). Del paquete 2 ya están hechos #998 (⚙️ Mis ajustes,
+  el desplegable **Más**, la vista previa del color y la desaparición de `/avisos`, en `developer`; prueba manual
+  T-142) y #1072 (presentación, cumpleaños y equipos favoritos dentro de Mis ajustes, y la desaparición de
+  `/presentacion`, `/cumpleaños` y `/favoritos`, también en `developer`; prueba manual T-143); queda #1073 (🛡️ Pase
   en Más e invitaciones en 💰 Economía).
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
   bot por nivel (`src/systems/ventajas.js`). Los roles de administración ya solo dan acceso a canales.

@@ -2,6 +2,28 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-28 (⚙️ /perfil: presentación, cumpleaños y equipos en Mis ajustes, #1072)
+
+- **📋 Presentación, 🎂 Cumpleaños y ⭐ Equipos favoritos en ⚙️ Mis ajustes**: los tres botones salen en su propia
+  fila antes de las pestañas y el resumen enseña la presentación, la fecha guardada y cuántos equipos sigues. La
+  presentación abre el formulario de siempre (vacío la borra) y sigue saliendo en 👤 Perfil; el botón ✏️ Presentación
+  de 👤 Perfil y `presentacion_editar_*` / `presentacion_modal` ya publicados siguen funcionando. El cumpleaños muestra
+  el tuyo (o que no hay), lo guarda con un formulario de día y mes, deja borrarlo y enseña los próximos cinco del
+  servidor; un día o mes que no es número y una fecha imposible se rechazan con un mensaje claro y el 29 de febrero
+  vale, sin cambiar los anuncios. Equipos favoritos lista tus equipos y sus próximos partidos, busca por nombre en un
+  formulario y elige de una lista de hasta 25 resultados (sin resultados lo dice), sigue hasta 10 sin duplicar y deja
+  de seguir con un desplegable.
+- **Desaparecen `/presentacion`, `/cumpleaños` y `/favoritos`**: sus botones y formularios viven ahora en
+  `src/perfil/presentacion.js`, `cumple.js` y `equipos.js`, y conservan sus claves ACL `presentacion`, `cumpleaños`
+  y `favoritos` (también en los mensajes ya publicados y en la opción ✏️ Presentación de 👤 Perfil); los avisos ya no
+  nombran los comandos quitados y apuntan a `/perfil` → ⚙️ Mis ajustes. `/ayuda` y el panel de ACL recogen el sitio
+  nuevo, y el test vigía `tests/comandosQuitados.test.js` añade los tres nombres. Los equipos siguen siendo globales
+  por cuenta y el cumpleaños por servidor; sin migración.
+- Tests nuevos y ampliados en `tests/perfilAjustesPersonales.test.js`, `presentacion.test.js`, `cumpleanos.test.js`,
+  `equiposFavoritos.test.js`, `parte8Admin.test.js` y `comandosQuitados.test.js` (quedan 33 comandos). Muestras
+  actualizadas en `scripts/muestra-perfil-paneles.js`.
+- Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (401 suites, 4938 tests).
+
 ## 2026-12-28 (⚙️ /perfil: Mis ajustes con avisos y privacidad, #998)
 
 - **⚙️ Mis ajustes dentro de `/perfil`**: en tu propio perfil aparece debajo de las pestañas el desplegable **Más**

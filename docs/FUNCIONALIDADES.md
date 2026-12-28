@@ -528,7 +528,7 @@ y Plex, respetando en cada columna la economía y los logros de Plex que esa per
 | 🏅 Logros | Ver [Logros](#5-logros) |
 | 🏆 Rankings | Uno a la vez, con un menú: 📈 Nivel (con páginas) · 🎙️ Voz (horas del mes y de siempre) · 💰 Riqueza (efectivo + banco) · 🎰 Casino · 🏅 Logros · 💎 TTCL · 🍿 Plex · ⭐ Valoraciones · ⚽ Apostadores · 🔥 Rachas · 📅 Esta semana · 🗓️ Semanas · 🏦 Patrimonio neto. En todos, si participas y no sales en la lista visible, aparece al final «👤 Tu puesto» con tu posición y tu dato (en Plex, Valoraciones y Voz, al final del bloque en el que participas). Quien ya no está en el servidor no sale en los rankings actuales ni ocupa puesto (tampoco en la ficha 🏆 Ranking ni en ⚖️ Comparar, donde sale «Sin puesto»); si vuelve, reaparece con lo que tenía. Si no se puede saber quién está (miembros sin cargar, fallo, tardanza o respuesta parcial de Discord), no se filtra a nadie. El resto de rankings (casino, Plex y sus herramientas, cripto, apuestas, liga, invitaciones y sonidos) hacen lo mismo; el histórico 🗓️ Semanas conserva a sus ganadores |
 
-**⚙️ Mis ajustes** (#998): en tu propio perfil, debajo de las pestañas, hay un desplegable **Más** (solo sale en tu perfil; lo que abre lo ves solo tú): **⚙️ Mis ajustes** se abre siempre en privado y `/perfil seccion:ajustes` entra directo, también en privado. Reúne en un solo desplegable los interruptores de 🔔 aviso del domingo, 📢 anunciar mis niveles, 🙈 ocultar mi economía y 🍿 ocultar mis logros de Plex (los dos últimos siguen también en 💰 Economía y 🏅 Logros, y se reflejan en ambos sitios), el botón **🔔 Avisos por DM** con todos los tipos de DM y 🌙 no molestar (sustituye al antiguo comando `/avisos`, que desapareció; conserva su clave de permisos `avisos` para canal y rol, también en botones y menús ya publicados), **🎨 Color de nombre** (desde el nivel 50; elige el color, dibuja una vista previa de tu nombre y solo lo aplica al pulsar ✅ Confirmar, aunque si falla el dibujo se puede confirmar igualmente) y un enlace a la **⭐ privacidad de las reseñas de Plex**, que sigue viviendo en `/plex` → ⭐ Reseñas. Los menús y botones de colores ya publicados siguen funcionando, y nadie ve ni cambia los ajustes de otra persona, tampoco con `/perfil usuario:`. 
+**⚙️ Mis ajustes** (#998/#1072): en tu propio perfil, debajo de las pestañas, hay un desplegable **Más** (solo sale en tu perfil; lo que abre lo ves solo tú): **⚙️ Mis ajustes** se abre siempre en privado y `/perfil seccion:ajustes` entra directo, también en privado. Reúne en un solo desplegable los interruptores de 🔔 aviso del domingo, 📢 anunciar mis niveles, 🙈 ocultar mi economía y 🍿 ocultar mis logros de Plex (los dos últimos siguen también en 💰 Economía y 🏅 Logros, y se reflejan en ambos sitios), el botón **🔔 Avisos por DM** con todos los tipos de DM y 🌙 no molestar (sustituye al antiguo comando `/avisos`, que desapareció; conserva su clave de permisos `avisos` para canal y rol, también en botones y menús ya publicados), **🎨 Color de nombre** (desde el nivel 50; elige el color, dibuja una vista previa de tu nombre y solo lo aplica al pulsar ✅ Confirmar, aunque si falla el dibujo se puede confirmar igualmente), **✏️ Presentación** (el formulario de siempre, hasta 150 caracteres; vacío la borra; sigue saliendo en 👤 Perfil y el botón ✏️ Presentación y el modal ya publicados siguen funcionando), **🎂 Cumpleaños** (ver el tuyo, guardarlo con día y mes en un formulario, borrarlo y ver los próximos cinco; es por servidor, conserva su clave `cumpleaños` y los anuncios no cambian) y **⭐ Equipos favoritos** (tus equipos y sus próximos partidos con cuotas, buscar por nombre escribiendo y elegir de una lista de hasta 25 resultados, seguir hasta 10 sin duplicar y dejar de seguir; conserva su clave `favoritos`), y un enlace a la **⭐ privacidad de las reseñas de Plex**, que sigue viviendo en `/plex` → ⭐ Reseñas. Los comandos `/presentacion`, `/cumpleaños` y `/favoritos` desaparecieron. Los menús y botones de colores ya publicados siguen funcionando, y nadie ve ni cambia los ajustes de otra persona, tampoco con `/perfil usuario:`. 
 
 **📅 Resumen mensual**: el día 1 de cada mes, desde las 10:00, llega por DM un resumen privado de la actividad del mes
 anterior (todos los mensajes de personas en canales no ignorados, XP, voz y logros conseguidos). Solo a quien tuvo
@@ -1081,13 +1081,14 @@ sin canal de resultados no se publica).
 y cuánto ganarías (uno solo con todos tus partidos de esa media hora, y una sola vez por apuesta). Se activa o
 desactiva y se cambian los minutos en `/paneladmin` → ⚽ Apuestas → ⏰ Recordatorio.
 
-**⭐ Equipos favoritos (`/favoritos`)**: sigue hasta **10 equipos** con `seguir equipo:…`, déjalos con `dejar equipo:…`
-y consulta los que tienes y sus próximos partidos con `lista`. Es global para tu cuenta, como las apuestas. El catálogo
-sale de los partidos que ya ha sincronizado el bot (las siete competiciones de ⚽ Apuestas), así que no gasta créditos
-de la Odds API. Cuando aparezca un partido de un equipo que sigues, te llega **un DM** (o varios si hay muchos partidos)
-con la competición, la hora (`<t:…:f>` y `<t:…:R>`) y las cuotas 1X2; se avisa una sola vez por partido y el aviso se
-apaga en `/perfil` → ⚙️ Mis ajustes (⭐ Equipos favoritos). El aviso sale al **actualizarse las cuotas** (al abrir ⚽ Apuestas, la quiniela o retos, y con las
-apuestas en directo); no hay una consulta periódica propia para no gastar créditos de la Odds API.
+**⭐ Equipos favoritos** (en `/perfil` → ⚙️ Mis ajustes → ⭐ Equipos favoritos): sigue hasta **10 equipos** buscando
+por nombre y eligiendo de la lista de resultados, consulta los que tienes con sus próximos partidos y cuotas, y deja de
+seguir con el desplegable. Es global para tu cuenta, como las apuestas. El catálogo sale de los partidos que ya ha
+sincronizado el bot (las siete competiciones de ⚽ Apuestas), así que no gasta créditos de la Odds API. Cuando aparezca un
+partido de un equipo que sigues, te llega **un DM** (o varios si hay muchos partidos) con la competición, la hora
+(`<t:…:f>` y `<t:…:R>`) y las cuotas 1X2; se avisa una sola vez por partido y el aviso se apaga en 🔔 Avisos por DM. El
+aviso sale al **actualizarse las cuotas** (al abrir ⚽ Apuestas, la quiniela o retos, y con las apuestas en directo); no
+hay una consulta periódica propia para no gastar créditos de la Odds API. El antiguo `/favoritos` desapareció.
 
 La API solo da resultados de los **últimos 3 días**: un partido (o una quiniela con partidos) que empezó hace
 más y sigue sin resultado se marca como caducado y **se devuelve lo apostado** (con aviso por DM).
@@ -1343,16 +1344,13 @@ Duende se gestionan desde `/duende` → 🎭 Personalidad (solo admins).
 | `/ping` | Latencia del bot y de la API de Discord |
 | `/javier` | Contesta "Eres un mierdas." |
 | `/autoroles` | 🎭 El menú de roles del servidor: pulsa para ponerte o quitarte uno (✅ los que tienes). En un grupo exclusivo (por ejemplo, colores) solo se puede tener uno. Respeta la jerarquía del bot y el modo mantenimiento; la lista la configura un admin (ver [Administración](#12-administración)) |
-| `/favoritos` | ⭐ `seguir equipo:…`, `dejar equipo:…` y `lista`: hasta 10 equipos por persona, con sus próximos partidos y cuotas. Aviso por DM cuando aparece un partido suyo, apagable en `/perfil` → ⚙️ Mis ajustes (ver [Apuestas](#9-apuestas-deportivas-y-quinielas)) |
 | `/encuesta` | 📊 Pregunta con 2 a 5 opciones, un botón por opción, recuento en vivo y un voto por persona (se puede cambiar). Dura 24 h por defecto (1 a 168) o hasta que la cierra quien la creó. Solo se ve el recuento |
 | `/elecciones` | 🗳️ `estado`, `inscribirse`, `retirarse` y `programa` de las [elecciones a la presidencia](#️-elecciones-a-la-presidencia) |
 | `/presidente` | 👑 Los poderes de quien gana las elecciones durante su mandato; `estado` lo ve cualquiera (ver [elecciones](#️-elecciones-a-la-presidencia)) |
 | `/sorteos` | 🎁 Los sorteos activos del servidor, con su premio y cuándo terminan. Se entra o se sale con el botón del mensaje del sorteo; los crea un admin (ver [Administración](#12-administración)) |
 | `/calendario` | 📅 Lo que hay programado en el servidor: cine, cumpleaños, partidos, quinielas y eventos de los admins, por semanas o por meses, con el detalle de cada uno. Privado. Los eventos y los recordatorios se configuran en `/paneladmin` → ⚙️ Config Global → 📅 Calendario |
 | `/recordar` | ⏰ `nuevo cuando texto` («18:30», «mañana 09:00», «en 45 min»; hoy o mañana, hasta 24 h; texto de hasta 200 caracteres) y `lista` (con botón de borrar). Hasta 10 pendientes; el DM llega a su hora y, con los DMs cerrados, se pierde |
-| `/cumpleaños` | 🎂 `fecha dia mes`, `ver` (los próximos 5) y `borrar`. El bot felicita en el canal elegido desde las 09:00 (Madrid); el 29 de febrero se celebra el 28 los años no bisiestos |
 | `/sugerencia` | 💡 Formulario → idea en el canal del buzón con su número y 👍/👎 (un voto, cambiable); hasta 3 al día por persona. Un admin la acepta o descarta (con motivo) en ⚙️ Config Global → 📣 Comunidad y el autor lo recibe por DM |
-| `/presentacion` | 💬 Una frase sobre ti (hasta 150 caracteres) que sale en 👤 Perfil de `/perfil` cuando otra persona lo abre. Se abre con formulario; enviarlo vacío la borra |
 | Bienvenida | 👋 Al entrar alguien (no bots), mensaje en el canal elegido con `{usuario}` y `{miembros}` + cómo empezar (`/perfil`, `/ayuda`). Canal y texto en 📣 Comunidad |
 | 🎫 Tickets | Soporte privado con el staff (#537). En el canal de tickets, el panel público tiene **🎫 Abrir ticket**: un formulario con la categoría (las que ponga el admin; «General» por defecto) y qué necesitas (5 a 1.000 caracteres). Se crea un **hilo privado** (no se puede invitar a nadie más) con el autor dentro y una mención al rol de staff. **🔒 Cerrar ticket** lo pueden usar el autor y el staff (rol de staff, admins o quien gestiona hilos), siempre con confirmación; si lo cierra el autor, se avisa al staff. Al cerrarlo, la conversación va en un **.txt** (hasta 1 MB; si no cabe, se recorta y lo dice) al canal de transcripciones con quién lo abrió, quién lo cerró y cuándo, y el hilo queda bloqueado y archivado. **Uno abierto por persona** y **una hora de espera** tras cerrarlo. Si alguien borra el hilo a mano, el ticket se da por perdido y no bloquea. Se configura en ⚙️ Config Global → 📣 Comunidad → 🎫 Tickets |
 | 🔔 Avisarme | Las respuestas de cooldown de `/trabajar` y `/robar` traen el botón: un DM cuando acaba (una sola vez; sobrevive a un reinicio) |
@@ -1758,10 +1756,8 @@ contenedor: `docker exec -it duende-bot npm run plex:check`.
 | `/bola8` | [IA y multimedia](#3-ia-y-multimedia) |
 | `/calendario` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/cripto` | [Cripto](#10-criptomonedas) |
-| `/cumpleaños` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/recordar` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/encuesta` | [Utilidades](#14-utilidades-y-comandos-varios) |
-| `/favoritos` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/invitaciones` | [Economía](#7-economía-banco-tienda-e-inventario) |
 | `/prestamo` | [Economía](#7-economía-banco-tienda-e-inventario) |
 | `/subastas` | [Economía](#7-economía-banco-tienda-e-inventario) |
@@ -1781,7 +1777,6 @@ contenedor: `docker exec -it duende-bot npm run plex:check`.
 | Menú contextual «Ver perfil» | [Perfil](#6-perfil) |
 | `/ping` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/plex` | [Plex y Seerr](#11-plex-y-seerr) |
-| `/presentacion` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/robar` | [Economía](#7-economía-banco-tienda-e-inventario) |
 | `/sonidos` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/sorteos` | [Utilidades](#14-utilidades-y-comandos-varios) |

@@ -2,7 +2,7 @@
 // botón de editar solo está en el perfil propio; y el texto sale escapado para que una mención no avise a nadie.
 const db = require("../src/core/db");
 const presentaciones = require("../src/systems/presentaciones");
-const presentacion = require("../src/commands/general/presentacion");
+const presentacion = require("../src/perfil/presentacion");
 const perfilPanel = require("../src/paneles/perfil");
 const { ids: idsV2, campo: campoV2 } = require("./helpers/v2");
 
@@ -51,12 +51,12 @@ describe("el formulario", () => {
         showModal: jest.fn(async () => {}),
     });
 
-    test("/presentacion abre un formulario de 150 caracteres con lo que ya había", async () => {
+    test("el formulario es de 150 caracteres y trae lo que ya había", () => {
         presentaciones.guardar("f1", "mi frase");
-        const i = interaccion("f1");
-        await presentacion.run({}, i);
-        const campo = i.showModal.mock.calls[0][0].components[0].components[0].data;
+        const modal = presentacion.formulario("f1").toJSON();
+        const campo = modal.components[0].components[0];
         expect(campo).toMatchObject({ custom_id: "texto", max_length: 150, required: false, value: "mi frase" });
+        expect(modal.custom_id).toBe("presentacion_modal");
     });
 
     test("al enviarlo guarda; vacío, borra; demasiado largo, avisa del límite", async () => {

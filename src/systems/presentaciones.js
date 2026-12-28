@@ -1,5 +1,5 @@
 // 💬 Presentación personal (#430): una frase sobre uno mismo que sale en 👤 Perfil de /perfil para quien abre el perfil.
-// Se escribe con /presentacion (o con ✏️ Editar en el perfil propio); un texto vacío la borra.
+// Se escribe en /perfil → ⚙️ Mis ajustes (o con ✏️ Presentación en el perfil propio); un texto vacío la borra.
 const db = require("../core/db");
 
 const MAX_PRESENTACION = 150;

@@ -96,7 +96,10 @@ function seguir(userId, texto, ahora = Date.now()) {
     if (ya) return { ok: false, motivo: `❌ Ya sigues a **${elegido.equipo}**.` };
     const n = db.prepare("SELECT COUNT(*) AS n FROM equipos_favoritos WHERE userId = ?").get(String(userId)).n;
     if (n >= MAX_EQUIPOS) {
-        return { ok: false, motivo: `❌ Ya sigues a ${MAX_EQUIPOS} equipos, el máximo. Deja alguno con \`/favoritos dejar\`.` };
+        return {
+            ok: false,
+            motivo: `❌ Ya sigues a ${MAX_EQUIPOS} equipos, el máximo. Deja alguno en \`/perfil\` → ⚙️ Mis ajustes → ⭐ Equipos favoritos.`,
+        };
     }
     db.prepare("INSERT INTO equipos_favoritos (userId, equipo_key, equipo, creado_en) VALUES (?, ?, ?, ?)").run(
         String(userId),
@@ -142,7 +145,7 @@ function mensajeAviso(partidos) {
     return (
         "⭐ **Hay partido de tus equipos favoritos:**\n\n" +
         partidos.map(lineaPartido).join("\n\n") +
-        "\n\nApuesta en /casino → ⚽ Apuestas. Gestiona tus equipos en /favoritos."
+        "\n\nApuesta en /casino → ⚽ Apuestas. Gestiona tus equipos en /perfil → ⚙️ Mis ajustes → ⭐ Equipos favoritos."
     );
 }
 

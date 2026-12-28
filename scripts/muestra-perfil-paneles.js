@@ -235,6 +235,69 @@ h2{font-size:13px;color:#949ba4;font-weight:400;margin:0 0 10px}
 </style></head><body><div class="msg"><h2>${esc(nombre)}</h2>${lineas.join("")}</div></body></html>`;
 }
 
+function esModal(payload) {
+    return Boolean(payload && payload.custom_id && payload.title && !payload.components?.some((c) => c.type === 17));
+}
+
+function camposModal(payload) {
+    const j = json(payload);
+    return {
+        titulo: j.title || "",
+        campos: (j.components || [])
+            .flatMap((r) => r.components || [])
+            .filter((c) => c.type === 4)
+            .map((c) => ({ label: c.label || c.custom_id, value: c.value || "", placeholder: c.placeholder || "" })),
+    };
+}
+
+function htmlModal(payload, nombre) {
+    const { titulo, campos } = camposModal(payload);
+    const inputs = campos
+        .map(
+            (c) =>
+                `<label style="display:flex;flex-direction:column;gap:5px;color:#b5bac1;font-size:13px;margin-bottom:14px">` +
+                `<span>${esc(c.label)}</span><input disabled value="${esc(c.value || c.placeholder || "")}" ` +
+                `placeholder="${esc(c.placeholder)}" style="background:#1e1f22;border:1px solid #111214;border-radius:4px;padding:9px;color:#f2f3f5">` +
+                `</label>`,
+        )
+        .join("");
+    return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${esc(nombre)}</title><style>
+body{background:#313338;font-family:system-ui,sans-serif;margin:0;padding:24px;color:#dbdee1}
+h2{font-size:13px;color:#949ba4;font-weight:400;margin:0 0 12px}
+.modal{max-width:480px;background:#313338;border:1px solid #1e1f22;border-radius:8px;padding:20px;box-shadow:0 8px 24px #0008}
+.titulo{font-weight:700;font-size:18px;color:#f2f3f5;margin-bottom:16px}
+.pie{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+.b{background:#4e5058;color:#fff;border-radius:4px;padding:7px 14px;font-size:13px}
+.b.primary{background:#5865f2}
+</style></head><body><h2>${esc(nombre)}</h2><div class="modal"><div class="titulo">${esc(titulo)}</div>${inputs}<div class="pie"><span class="b">Cancelar</span><span class="b primary">Enviar</span></div></div></body></html>`;
+}
+
+function svgModal(payload) {
+    const { titulo, campos } = camposModal(payload);
+    const alto = 74 + 74 + campos.length * 62 + 56;
+    const piezas = [
+        `<rect width="520" height="${alto}" fill="#313338"/>`,
+        `<rect x="14" y="14" width="492" height="${alto - 28}" rx="8" fill="#313338" stroke="#1e1f22"/>`,
+        `<text x="32" y="48" font-family="Outfit, sans-serif" font-size="18" font-weight="700" fill="#f2f3f5">${esc(sinEmoji(titulo))}</text>`,
+    ];
+    let y = 72;
+    for (const c of campos) {
+        piezas.push(
+            `<text x="32" y="${y + 12}" font-family="Outfit, sans-serif" font-size="13" fill="#b5bac1">${esc(sinEmoji(c.label))}</text>`,
+            `<rect x="32" y="${y + 20}" width="452" height="32" rx="4" fill="#1e1f22" stroke="#111214"/>`,
+            `<text x="42" y="${y + 41}" font-family="Outfit, sans-serif" font-size="13" fill="#dbdee1">${esc(c.value || c.placeholder || "")}</text>`,
+        );
+        y += 62;
+    }
+    piezas.push(
+        `<rect x="330" y="${alto - 58}" width="76" height="28" rx="4" fill="#4e5058"/>`,
+        `<text x="368" y="${alto - 39}" text-anchor="middle" font-family="Outfit, sans-serif" font-size="12" fill="#fff">Cancelar</text>`,
+        `<rect x="414" y="${alto - 58}" width="70" height="28" rx="4" fill="#5865f2"/>`,
+        `<text x="449" y="${alto - 39}" text-anchor="middle" font-family="Outfit, sans-serif" font-size="12" fill="#fff">Enviar</text>`,
+    );
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="520" height="${alto}" viewBox="0 0 520 ${alto}">${piezas.join("")}</svg>`;
+}
+
 async function generarMuestrasPaneles(outDir) {
     const { renderAsync } = require("@resvg/resvg-js");
     const db = require("../src/core/db");
@@ -245,6 +308,12 @@ async function generarMuestrasPaneles(outDir) {
     const plexTrofeos = require("../src/systems/plexTrofeos");
     const vitrina = require("../src/systems/logros/vitrina");
     const presentaciones = require("../src/systems/presentaciones");
+    const cumpleanos = require("../src/systems/cumpleanos");
+    const favoritos = require("../src/systems/apuestas/favoritos");
+    const { formulario: formularioPresentacion } = require("../src/perfil/presentacion");
+    const { formulario: formularioCumple } = require("../src/perfil/cumple");
+    const { buildCumpleanos } = require("../src/paneles/perfil/cumple");
+    const { buildEquipos, buildResultadosEquipos } = require("../src/paneles/perfil/equipos");
     const limite = require("../src/systems/limitePerdidas");
     const negocios = require("../src/systems/negocios");
     const seguro = require("../src/systems/seguroAntirrobo");
@@ -356,6 +425,39 @@ async function generarMuestrasPaneles(outDir) {
         );
     }
     presentaciones.guardar("disc-1", "Vengo por el casino y me quedo por los sonidos ✨");
+    cumpleanos.guardar("disc-1", G, 29, 2);
+    cumpleanos.guardar("disc-2", G, 14, 10);
+    cumpleanos.guardar("disc-3", G, 1, 1);
+    const partidosMuestra = [
+        {
+            match_id: "muestra-1",
+            home_team: "Betis",
+            away_team: "Sevilla",
+            start_time: new Date(Date.now() + 2 * 86400000).toISOString(),
+            deporte: "laliga",
+            cuota_home: 2.1,
+            cuota_draw: 3.3,
+            cuota_away: 3.4,
+        },
+        {
+            match_id: "muestra-2",
+            home_team: "Real Madrid",
+            away_team: "Getafe",
+            start_time: new Date(Date.now() + 3 * 86400000).toISOString(),
+            deporte: "laliga",
+            cuota_home: 1.35,
+            cuota_draw: 4.8,
+            cuota_away: 7.5,
+        },
+    ];
+    const insertarPartido = db.prepare(
+        `INSERT OR REPLACE INTO apuestas_partidos
+         (match_id, home_team, away_team, start_time, estado, deporte, cuota_home, cuota_draw, cuota_away)
+         VALUES (@match_id, @home_team, @away_team, @start_time, 'abierto', @deporte, @cuota_home, @cuota_draw, @cuota_away)`,
+    );
+    for (const p of partidosMuestra) insertarPartido.run(p);
+    favoritos.seguir("disc-1", "Betis");
+    favoritos.seguir("disc-1", "Real Madrid");
     const insertarLogro = db.prepare(
         "INSERT OR REPLACE INTO achievements_progress (guildId, userId, achievementId, progress, completedAt, importado) VALUES (?, ?, ?, 10, ?, ?)",
     );
@@ -449,10 +551,41 @@ async function generarMuestrasPaneles(outDir) {
     fs.writeFileSync(path.join(outDir, "color-vista-previa-rojo.png"), previaColor);
     anadir("32-color-vista-previa", colorPanel.construirPrevia("disc-1", "disc-1", "Rojo", previaColor));
     anadir("33-color-vista-previa-sin-imagen", colorPanel.construirPrevia("disc-1", "disc-1", "Azul", null));
+    anadir("34-presentacion-modal", formularioPresentacion("disc-1"));
+    anadir("35-cumpleanos", buildCumpleanos(G, "disc-1"));
+    anadir("36-cumpleanos-sin-fecha", buildCumpleanos(G, "disc-5"));
+    anadir("37-cumpleanos-modal", formularioCumple("disc-1", "disc-1", { dia: 29, mes: 2 }));
+    anadir("38-equipos", buildEquipos("disc-1"));
+    anadir("39-equipos-sin-equipos", buildEquipos("disc-2"));
+    anadir("40-equipos-resultados", buildResultadosEquipos("disc-1", "real", ["Real Madrid", "Real Sociedad"]));
+    anadir("41-equipos-sin-resultados", buildResultadosEquipos("disc-1", "equipo inventado", []));
 
     const salidaHtml = [];
     for (const [nombre, payload] of muestras) {
         if (!payload) continue;
+        if (esModal(payload)) {
+            const png = Buffer.from(
+                (
+                    await renderAsync(svgModal(payload), {
+                        font: {
+                            fontFiles: [
+                                path.join(__dirname, "../assets/fonts/Outfit-Regular.ttf"),
+                                path.join(__dirname, "../assets/fonts/Outfit-Bold.ttf"),
+                                "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+                                "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+                            ],
+                            loadSystemFonts: false,
+                            defaultFontFamily: "Outfit",
+                        },
+                    })
+                ).asPng(),
+            );
+            const pngPath = path.join(outDir, `${nombre}.png`);
+            fs.writeFileSync(pngPath, png);
+            fs.writeFileSync(path.join(outDir, `${nombre}.html`), htmlModal(payload, nombre));
+            salidaHtml.push(pngPath);
+            continue;
+        }
         const svg = svgDe(payload);
         const png = Buffer.from(
             (

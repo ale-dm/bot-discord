@@ -312,7 +312,7 @@ function buildAclPanel(guildId) {
     const embed = new EmbedBuilder()
         .setTitle("🔐 ACL de comandos y salas")
         .setDescription(
-            "Habilita o restringe comandos y salas por canal y rol (escribe la clave: casino, avisos, bingo, poker, carreras, torneo…; «avisos» es el panel de avisos por DM dentro de ⚙️ Mis ajustes de /perfil).\n\n" +
+            "Habilita o restringe comandos y salas por canal y rol (escribe la clave: casino, avisos, presentacion, cumpleaños, favoritos, bingo, poker, carreras, torneo…; avisos, presentacion, cumpleaños y favoritos son partes de ⚙️ Mis ajustes de /perfil).\n\n" +
                 lines.join("\n"),
         )
         .setColor(0xe74c3c)

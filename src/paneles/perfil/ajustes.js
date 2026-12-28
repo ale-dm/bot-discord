@@ -1,14 +1,16 @@
-// ⚙️ Mis ajustes (#998): dentro de /perfil, junta los avisos por DM y el no molestar, el aviso del domingo,
-// anunciar los niveles, ocultar la economía y los logros de Plex, el color de nombre y un enlace a la privacidad
-// de las reseñas de Plex. Solo se ve y se cambia lo propio; la pantalla se abre siempre en privado.
-// Para añadir algo nuevo (p. ej. #1072: presentación, cumpleaños y equipos favoritos), mete su botón o fila en
-// las filas antes de las pestañas (5 botones por fila y 40 componentes como máximo) y su manejo en
-// src/perfil/ajustes.js.
+// ⚙️ Mis ajustes (#998/#1072): dentro de /perfil, junta los avisos por DM y el no molestar, el aviso del domingo,
+// anunciar los niveles, ocultar la economía y los logros de Plex, el color de nombre, la presentación, el cumpleaños,
+// los equipos favoritos y un enlace a la privacidad de las reseñas de Plex. Solo se ve y se cambia lo propio; la
+// pantalla se abre siempre en privado. Para añadir algo nuevo, mete su botón o fila antes de las pestañas (5 botones
+// por fila y 40 componentes como máximo) y su manejo en src/perfil/.
 const { ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder } = require("discord.js");
 const avisosDm = require("../../systems/avisosDm");
 const avisoDomingo = require("../../systems/clasificacion/avisoDomingo");
 const privacidad = require("../../systems/privacidadEconomia");
 const plexTrofeos = require("../../systems/plexTrofeos");
+const presentaciones = require("../../systems/presentaciones");
+const cumpleanos = require("../../systems/cumpleanos");
+const favoritos = require("../../systems/apuestas/favoritos");
 const xp = require("../../systems/xpSystem");
 const { filaPestanasPerfil, filaMasPerfil } = require("../pestanasPerfil");
 const { botonColor } = require("./color");
@@ -67,17 +69,41 @@ function filaBotonesAjustes(userId) {
     );
 }
 
+/** La fila de lo personal: presentación, cumpleaños y equipos favoritos. */
+function filaAjustesPersonales(userId) {
+    return new ActionRowBuilder().addComponents(
+        new ButtonBuilder()
+            .setCustomId(`perfil_ajustes_presentacion_${userId}_${userId}`)
+            .setLabel("✏️ Presentación")
+            .setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder()
+            .setCustomId(`perfil_ajustes_cumple_${userId}_${userId}`)
+            .setLabel("🎂 Cumpleaños")
+            .setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder()
+            .setCustomId(`perfil_ajustes_equipos_${userId}_${userId}`)
+            .setLabel("⭐ Equipos favoritos")
+            .setStyle(ButtonStyle.Secondary),
+    );
+}
+
 /** Texto con el resumen de lo que hay ahora mismo. */
 function resumen(guildId, userId) {
     const e = avisosDm.estado(userId);
     const activos = e.tipos.filter((t) => t.activo).length;
     const avisos = e.noMolestar ? "🌙 no molestar activado" : `${activos} de ${e.tipos.length} encendidos`;
+    const presentacion = presentaciones.obtener(userId);
+    const cumple = cumpleanos.de(userId, guildId);
+    const equipos = favoritos.seguidos(userId).length;
     return [
         `🔔 **Avisos por DM:** ${avisos}`,
         `🔔 **Aviso del domingo:** ${siNo(avisoDomingo.activo(guildId, userId))}`,
         `📢 **Anunciar mis niveles:** ${siNo(!xp.anunciosOff(guildId, userId))}`,
         `🙈 **Ocultar mi economía:** ${siNo(privacidad.oculta(userId))}`,
         `🍿 **Ocultar mis logros de Plex:** ${siNo(plexTrofeos.oculto(guildId, userId))}`,
+        `💬 **Presentación:** ${presentacion ? presentaciones.escapar(presentacion) : "sin presentación"}`,
+        `🎂 **Cumpleaños:** ${cumple ? cumpleanos.textoFecha(cumple.dia, cumple.mes) : "sin guardar"}`,
+        `⭐ **Equipos favoritos:** ${equipos ? `${equipos} de ${favoritos.MAX_EQUIPOS}` : "ninguno"}`,
     ].join("\n");
 }
 
@@ -91,6 +117,7 @@ function buildAjustes(guildId, userId, aviso = null) {
         filas: [
             selectorAjustes(guildId, userId),
             filaBotonesAjustes(userId),
+            filaAjustesPersonales(userId),
             filaPestanasPerfil(userId, userId, null),
             filaMasPerfil(userId, userId, "ajustes"),
         ],
