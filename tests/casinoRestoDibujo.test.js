@@ -423,7 +423,8 @@ describe("rasca dibujado", () => {
         const u = jugador(1000);
         const i = interaccion(u, { options: { getInteger: (n) => (n === "apuesta" ? 100 : null) } });
         await rascaJuego.run(null, i);
-        const p = i.reply.mock.calls[0][0];
+        expect(i.deferReply).toHaveBeenCalledTimes(1);
+        const p = i.editReply.mock.calls[0][0];
         expect(p.flags & FLAG_V2).toBe(FLAG_V2);
         expect(p.attachments).toEqual([]);
         expect(p.files[0].name).toBe("rasca.png");
@@ -438,7 +439,7 @@ describe("rasca dibujado", () => {
         const v = jugador(1000);
         const j = interaccion(v, { options: { getInteger: (n) => (n === "apuesta" ? 100 : null) } });
         await rascaJuego.run(null, j);
-        const q = j.reply.mock.calls[0][0];
+        const q = j.editReply.mock.calls[0][0];
         expect(q.files[0].name).toBe("rasca.png");
         expect(texto(q)).toMatch(/Sin premio/);
         expect(saldo(v)).toBe(900);
@@ -451,8 +452,8 @@ describe("rasca dibujado", () => {
         jest.spyOn(rascaDibujo, "renderizarEscena").mockRejectedValueOnce(new Error("resvg ha fallado"));
         const i = interaccion(u, { options: { getInteger: (n) => (n === "apuesta" ? 100 : null) } });
         await rascaJuego.run(null, i);
-        expect(i.reply).toHaveBeenCalledTimes(1);
-        const p = i.reply.mock.calls[0][0];
+        expect(i.editReply).toHaveBeenCalledTimes(1);
+        const p = i.editReply.mock.calls[0][0];
         expect(p.files).toBeUndefined();
         expect(texto(p)).toMatch(/Cereza/);
         expect(saldo(u)).toBe(1100);
@@ -462,15 +463,15 @@ describe("rasca dibujado", () => {
         azarFijo(0.75);
         const v = jugador(1000);
         let llamadas = 0;
-        const reply = jest.fn(async (payload) => {
+        const editReply = jest.fn(async (payload) => {
             llamadas++;
             if (llamadas === 1 && payload.files) throw new Error("Discord no acepta el adjunto");
         });
-        await rascaJuego.run(null, interaccion(v, { reply, options: { getInteger: () => 100 } }));
-        expect(reply).toHaveBeenCalledTimes(2);
-        expect(reply.mock.calls[0][0].files).toHaveLength(1);
-        expect(reply.mock.calls[1][0].files).toBeUndefined();
-        expect(texto(reply.mock.calls[1][0])).toMatch(/Cereza/);
+        await rascaJuego.run(null, interaccion(v, { editReply, options: { getInteger: () => 100 } }));
+        expect(editReply).toHaveBeenCalledTimes(2);
+        expect(editReply.mock.calls[0][0].files).toHaveLength(1);
+        expect(editReply.mock.calls[1][0].files).toBeUndefined();
+        expect(texto(editReply.mock.calls[1][0])).toMatch(/Cereza/);
         expect(saldo(v)).toBe(1100);
         expect(filasCasino(v, "rasca")).toHaveLength(1);
 
@@ -480,7 +481,10 @@ describe("rasca dibujado", () => {
         const caido = jest.fn(async () => {
             throw new Error("Discord no responde");
         });
-        await expect(rascaJuego.run(null, interaccion(w, { reply: caido, options: { getInteger: () => 100 } }))).resolves.toBeUndefined();
+        await expect(
+            rascaJuego.run(null, interaccion(w, { editReply: caido, options: { getInteger: () => 100 } })),
+        ).resolves.toBeUndefined();
+        expect(caido).toHaveBeenCalledTimes(2);
         expect(saldo(w)).toBe(1100);
         expect(filasCasino(w, "rasca")).toHaveLength(1);
     });
@@ -553,7 +557,8 @@ describe("piedra, papel o tijera dibujado", () => {
     test("una mano con su escena paga y registra una sola vez", async () => {
         const u = jugador(1000);
         const i = await correrPpt(u, "piedra", 0.7);
-        const p = i.reply.mock.calls[0][0];
+        expect(i.deferReply).toHaveBeenCalledTimes(1);
+        const p = i.editReply.mock.calls[0][0];
         expect(p.flags & FLAG_V2).toBe(FLAG_V2);
         expect(p.attachments).toEqual([]);
         expect(p.files[0].name).toBe("ppt.png");
@@ -566,14 +571,14 @@ describe("piedra, papel o tijera dibujado", () => {
         jest.restoreAllMocks();
         const v = jugador(1000);
         const perder = await correrPpt(v, "piedra", 0.4);
-        expect(texto(perder.reply.mock.calls[0][0])).toMatch(/Perdiste/);
+        expect(texto(perder.editReply.mock.calls[0][0])).toMatch(/Perdiste/);
         expect(saldo(v)).toBe(900);
         expect(filasCasino(v, "ppt")).toHaveLength(1);
 
         jest.restoreAllMocks();
         const w = jugador(1000);
         const empate = await correrPpt(w, "piedra", 0.1);
-        expect(texto(empate.reply.mock.calls[0][0])).toMatch(/Empate/);
+        expect(texto(empate.editReply.mock.calls[0][0])).toMatch(/Empate/);
         expect(saldo(w)).toBe(1000);
     });
 
@@ -581,9 +586,9 @@ describe("piedra, papel o tijera dibujado", () => {
         const u = jugador(1000);
         jest.spyOn(pptDibujo, "renderizarEscena").mockRejectedValueOnce(new Error("resvg ha fallado"));
         const i = await correrPpt(u, "piedra", 0.7);
-        expect(i.reply).toHaveBeenCalledTimes(1);
-        expect(i.reply.mock.calls[0][0].files).toBeUndefined();
-        expect(texto(i.reply.mock.calls[0][0])).toMatch(/¡Ganaste!/);
+        expect(i.editReply).toHaveBeenCalledTimes(1);
+        expect(i.editReply.mock.calls[0][0].files).toBeUndefined();
+        expect(texto(i.editReply.mock.calls[0][0])).toMatch(/¡Ganaste!/);
         expect(saldo(u)).toBe(1100);
         expect(filasCasino(u, "ppt")).toHaveLength(1);
 
@@ -591,14 +596,14 @@ describe("piedra, papel o tijera dibujado", () => {
         const v = jugador(1000);
         azarFijo(0.7, 0);
         let llamadas = 0;
-        const reply = jest.fn(async (payload) => {
+        const editReply = jest.fn(async (payload) => {
             llamadas++;
             if (llamadas === 1 && payload.files) throw new Error("Discord no acepta el adjunto");
         });
-        await pptJuego.run(null, interaccion(v, { reply, options: { getString: () => "piedra", getInteger: () => 100 } }));
-        expect(reply).toHaveBeenCalledTimes(2);
-        expect(reply.mock.calls[0][0].files).toHaveLength(1);
-        expect(reply.mock.calls[1][0].files).toBeUndefined();
+        await pptJuego.run(null, interaccion(v, { editReply, options: { getString: () => "piedra", getInteger: () => 100 } }));
+        expect(editReply).toHaveBeenCalledTimes(2);
+        expect(editReply.mock.calls[0][0].files).toHaveLength(1);
+        expect(editReply.mock.calls[1][0].files).toBeUndefined();
         expect(saldo(v)).toBe(1100);
         expect(filasCasino(v, "ppt")).toHaveLength(1);
 
@@ -609,8 +614,9 @@ describe("piedra, papel o tijera dibujado", () => {
             throw new Error("Discord no responde");
         });
         await expect(
-            pptJuego.run(null, interaccion(w, { reply: caido, options: { getString: () => "piedra", getInteger: () => 100 } })),
+            pptJuego.run(null, interaccion(w, { editReply: caido, options: { getString: () => "piedra", getInteger: () => 100 } })),
         ).resolves.toBeUndefined();
+        expect(caido).toHaveBeenCalledTimes(2);
         expect(saldo(w)).toBe(1100);
         expect(filasCasino(w, "ppt")).toHaveLength(1);
     });

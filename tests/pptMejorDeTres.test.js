@@ -79,7 +79,7 @@ describe("una serie completa", () => {
         expect(enCurso(u)).toEqual([{ apuesta: 100 }]);
         expect(tituloV2(ultimo(i1))).toBe("✂️ PPT al mejor de 3 · mano 2");
         expect(textoV2(ultimo(i1))).toContain("Marcador:** tú 1 – 0 Duende");
-        expect(ids(ultimo(i1))).toEqual(["casino_ppt3_sig_piedra", "casino_ppt3_sig_papel", "casino_ppt3_sig_tijera"]);
+        expect(ids(ultimo(i1))).toEqual(["casino_ppt3_sig_2_piedra", "casino_ppt3_sig_2_papel", "casino_ppt3_sig_2_tijera"]);
         expect(partidasPpt(u)).toEqual([]); // hasta el final no se registra nada
 
         const i2 = await pulsar(boton(u, "casino_ppt3_sig_piedra"));

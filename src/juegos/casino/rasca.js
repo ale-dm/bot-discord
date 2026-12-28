@@ -4,12 +4,15 @@ const { registrarUsuario } = require("../../systems/casinoTransactions");
 const rasca = require("../../systems/casino/rasca");
 const casino = require("../../paneles/casino");
 const { createLogger } = require("../../core/logger");
-const { responderConEscena } = require("./respuesta");
+const { responderConEscena, diferirInicio } = require("./respuesta");
 const dibujo = require("./rascaDibujo");
 const { lineaFrase } = require("./frases");
 
 const log = createLogger("Rasca");
 const NOMBRE_IMAGEN = "rasca.png";
+// Una partida a la vez por jugador: un doble clic no cobra dos cartones ni pisa el mensaje.
+const enCurso = new Set();
+const EN_CURSO = "⏳ Ya tienes un rasca en curso. Espera a que termine.";
 
 // El cartón en tres filas, para que se lea como un rasca de verdad.
 function tablero(carton) {
@@ -43,31 +46,41 @@ module.exports = {
         interaction = interaccionV2(interaction);
         const userId = interaction.user.id;
         const apuesta = interaction.options.getInteger("apuesta");
-
-        registrarUsuario(userId, interaction.user.username, interaction.user.tag);
-
-        const partida = rasca.jugar(userId, interaction.guildId, apuesta);
-        if (!partida.exito) {
-            await interaction.reply({ content: partida.mensaje, flags: MessageFlags.Ephemeral });
+        if (enCurso.has(userId)) {
+            await interaction.reply({ content: EN_CURSO, flags: MessageFlags.Ephemeral });
             return;
         }
+        enCurso.add(userId);
+        try {
+            registrarUsuario(userId, interaction.user.username, interaction.user.tag);
 
-        const vista = {
-            carton: partida.carton,
-            resultado: partida.resultado,
-            apuesta: partida.apuesta,
-            gananciaTotal: partida.gananciaTotal,
-            neto: partida.neto,
-        };
-        await responderConEscena(interaction, "reply", {
-            payload: {
-                embeds: [embed(partida)],
-                components: [casino.filaFinJuego("rasca", apuesta, { userId })],
-            },
-            dibujar: async () => dibujo.renderizarEscena(vista),
-            nombre: NOMBRE_IMAGEN,
-            log,
-            etiqueta: "el rasca y gana",
-        });
+            const partida = rasca.jugar(userId, interaction.guildId, apuesta);
+            if (!partida.exito) {
+                await interaction.reply({ content: partida.mensaje, flags: MessageFlags.Ephemeral });
+                return;
+            }
+
+            const vista = {
+                carton: partida.carton,
+                resultado: partida.resultado,
+                apuesta: partida.apuesta,
+                gananciaTotal: partida.gananciaTotal,
+                neto: partida.neto,
+            };
+            // Se difiere antes de dibujar para responder dentro de los 3 s de Discord.
+            const diferido = await diferirInicio(interaction, { log, etiqueta: "el rasca y gana" });
+            await responderConEscena(interaction, diferido ? "editReply" : "reply", {
+                payload: {
+                    embeds: [embed(partida)],
+                    components: [casino.filaFinJuego("rasca", apuesta, { userId })],
+                },
+                dibujar: async () => dibujo.renderizarEscena(vista),
+                nombre: NOMBRE_IMAGEN,
+                log,
+                etiqueta: "el rasca y gana",
+            });
+        } finally {
+            enCurso.delete(userId);
+        }
     },
 };

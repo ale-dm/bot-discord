@@ -2,6 +2,22 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-28 (🎰 doble clic en el casino y manos de PPT al mejor de 3, #1045, #1048)
+
+- **Doble clic en rasca y PPT de una mano (#1045)**: cada jugador tiene un turno propio mientras dura su partida; la
+  segunda pulsación avisa en privado de que ya hay una partida en curso y no cobra ni juega otra. La respuesta se
+  difiere antes de dibujar para responder dentro de los 3 s de Discord, y el turno se suelta al terminar o si falla
+  Discord, así que se puede volver a jugar después de ver el resultado. Revisados el resto de botones que juegan: el
+  doble o nada retira la oferta antes de cobrar, tragaperras y ruleta ya tenían su turno, y blackjack, adivinar y PPT
+  al mejor de 3 ya encolan y comprueban la partida en curso.
+- **PPT al mejor de 3 con la mano en el botón (#1048)**: el customId es `casino_ppt3_sig_{mano}_{jugada}`; pulsar dos
+  veces la misma mano solo la juega una vez y un botón de una mano ya jugada responde en privado sin tocar el
+  mensaje actual ni jugar otra. Los ids antiguos `casino_ppt3_sig_{jugada}` de mensajes que ya estaban en curso
+  siguen valiendo para no dejar la serie bloqueada.
+- Tests: `tests/casinoDobleClic.test.js` (falla antes del arreglo) y ajustes en `casinoRestoDibujo`, `parte2Juegos` y
+  `pptMejorDeTres`.
+- Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (389 suites, 4841 tests).
+
 ## 2026-12-28 (🃏 seguro del blackjack y respuesta inicial, #1044, #1046)
 
 - **Seguro del blackjack (#1044)**: al pagar el seguro se apunta en la partida activa con su parte de dinero negro y se

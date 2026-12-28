@@ -935,10 +935,14 @@ adelantarla en el texto, la imagen ni el nombre del adjunto), y distingue ganar,
 cartón de 3×3 con las tres casillas ganadoras resaltadas y el premio o la pérdida; PPT dibuja las dos manos, el aro
 del ganador, el resultado y el marcador al mejor de 3; doble o nada dibuja la moneda y el resultado (cara o cruz).
 Si falla el dibujo o la subida o Discord no responde, se cobra y paga igual una sola vez y se responde con texto; al
-editar se limpia el adjunto anterior. Al empezar blackjack o adivinar la respuesta se difiere para llegar dentro de
-los 3 s aunque el dibujo tarde y, si falla la respuesta inicial, se devuelve la apuesta y la partida queda libre sin
-poder jugarla gratis. Pulsar dos veces seguidas no cobra dos veces, otra persona no puede tocar una partida ajena, una
-partida abandonada o caducada se liquida o no se puede jugar, y tras un reinicio se devuelve lo apostado. Los textos
+editar se limpia el adjunto anterior. Al empezar blackjack, adivinar, rasca o el PPT de una mano la respuesta se
+difiere para llegar dentro de los 3 s aunque el dibujo tarde y, si falla la respuesta inicial de blackjack o adivinar,
+se devuelve la apuesta y la partida queda libre sin poder jugarla gratis. Pulsar dos veces seguidas no cobra dos veces
+(en rasca y PPT de una mano la segunda pulsación avisa en privado de que ya hay una partida en curso), otra persona no
+puede tocar una partida ajena, una partida abandonada o caducada se liquida o no se puede jugar, y tras un reinicio se
+devuelve lo apostado. En PPT al mejor de 3 cada botón lleva el número de mano: un doble clic solo juega una mano y un
+botón de una mano ya jugada avisa sin tocar la serie ni el mensaje actual; los mensajes antiguos sin número siguen
+valiendo. Los textos
 de las escenas miden 22 px o más en el lienzo de 700. Los duelos de PPT contra otra persona en ⚔️ Retos siguen sin
 enseñar la jugada hasta que han elegido los dos.
 
