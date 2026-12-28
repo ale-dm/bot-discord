@@ -125,6 +125,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-128](#t-128-probar-en-discord-póker-y-torneo-dibujados-1019) | Probar en Discord póker y torneo dibujados (#1019) | 🟡 Media |
 | [T-129](#t-129-probar-en-discord-devoluciones-de-retos-y-entradas-bloqueadas-1043-1047) | Probar en Discord devoluciones de retos y entradas bloqueadas (#1043, #1047) | 🟡 Media |
 | [T-130](#t-130-probar-en-discord-el-seguro-del-blackjack-y-la-respuesta-inicial-1044-1046) | Probar en Discord el seguro del blackjack y la respuesta inicial (#1044, #1046) | 🟡 Media |
+| [T-131](#t-131-probar-en-discord-el-doble-clic-en-rasca-ppt-y-ppt-al-mejor-de-3-1045-1048) | Probar en Discord el doble clic en rasca, PPT y PPT al mejor de 3 (#1045, #1048) | 🟡 Media |
 
 ---
 
@@ -1865,3 +1866,8 @@ actualizar el `.env` de Portainer.
 
 - [ ] En blackjack, con un as visible y sin blackjack del crupier, pagar el seguro y terminar la mano: el seguro se pierde una sola vez aunque se pulse dos veces y, si se reinicia el bot con la mano en curso, solo se devuelve la apuesta base (100), no el seguro ya perdido. Si el reinicio pilla el seguro cobrado sin liquidar, se devuelven apuesta y seguro como se pagaron, incluida la parte de dinero negro.
 - [ ] Apostar en blackjack y en adivinar: el mensaje aparece aunque el dibujo tarde (la interacción se confirma en menos de 3 s y luego se edita) y los avisos privados (Consejo, Ayuda, errores de saldo o partida en curso) siguen saliendo solo para quien pulsa. Si Discord falla al mostrar el reparto o la ronda 1, la apuesta vuelve al bolsillo (al negro lo que se pagó con negro), no queda partida bloqueada y se puede empezar otra sin cobros dobles.
+
+## T-131 Probar en Discord el doble clic en rasca, PPT y PPT al mejor de 3 (#1045, #1048)
+
+- [ ] Pulsar dos veces seguidas muy rápido **🔄 Repetir** o el botón de jugar de rasca y de PPT de una mano: solo se descuenta una apuesta y sale un único resultado; la segunda pulsación avisa en privado de que ya hay una partida en curso. Después de ver el resultado, pulsar de nuevo **🔄 Repetir** vuelve a jugar y cobra una sola vez. Si se pulsa desde otra cuenta, avisa de que solo puede quien usó el comando.
+- [ ] En PPT al mejor de 3, en una serie 1–0, pulsar dos veces seguidas la misma jugada: solo se juega la mano 2 (aunque se pierda y quede 1–1), la serie sigue viva con los botones de la mano 3 y el mensaje del resultado no se sustituye por un aviso. Pulsar un botón antiguo de una mano ya jugada avisa en privado y no gasta la mano actual; un mensaje de una serie anterior sin número de mano sigue pudiendo terminar la serie.

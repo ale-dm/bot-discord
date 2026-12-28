@@ -71,7 +71,8 @@ test("PPT desde el panel: importe, jugada y la fila común al acabar", async () 
         "casino_play_ppt_100_tijera",
     ]);
     const jugada = await pulsar(u, "casino_play_ppt_100_piedra");
-    const resultado = jugada.update.mock.calls[0][0];
+    expect(jugada.update).not.toHaveBeenCalled();
+    const resultado = jugada.editReply.mock.calls[0][0];
     expect(idsFila(resultado)).toEqual(["casino_play_ppt_100", "casino_pick_ppt", "casino_stats_ppt", "casino_home"]);
     expect(db.prepare("SELECT COUNT(*) AS n FROM casino WHERE userId = ? AND juego = 'ppt'").get(u).n).toBe(1);
 });
