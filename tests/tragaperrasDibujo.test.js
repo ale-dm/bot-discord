@@ -9,6 +9,7 @@ const dinero = require("../src/systems/dinero");
 const guildSettings = require("../src/systems/guildSettings");
 const activeGames = require("../src/systems/activeGames");
 const tragaperras = require("../src/juegos/casino/tragaperras");
+const juegos = require("../src/commands/juegos/juegos");
 const dibujo = require("../src/juegos/casino/tragaperrasDibujo");
 const imagen = require("../src/juegos/casino/tragaperrasImagen");
 const respuesta = require("../src/juegos/casino/respuesta");
@@ -61,6 +62,23 @@ function boton(userId, customId, extra = {}) {
         user: { id: userId, username: userId, tag: `${userId}#0` },
         values: extra.values || [],
         message: extra.sinDueno ? {} : { interaction: { user: { id: dueno } } },
+        reply: jest.fn(async () => {}),
+        followUp: jest.fn(async () => {}),
+        update: jest.fn(async () => {}),
+        deferUpdate: extra.deferUpdate || jest.fn(async () => {}),
+        editReply: extra.editReply || editorFalso(),
+        deferReply: extra.deferReply || jest.fn(async () => {}),
+    };
+}
+
+function botonPanel(userId, customId, extra = {}) {
+    return {
+        customId,
+        guildId: G,
+        guild: { id: G },
+        user: { id: userId, username: userId, tag: `${userId}#0` },
+        values: extra.values || [],
+        message: { interaction: { user: { id: userId } } },
         reply: jest.fn(async () => {}),
         followUp: jest.fn(async () => {}),
         update: jest.fn(async () => {}),
@@ -622,6 +640,99 @@ describe("fallos de imagen, subida y Discord", () => {
         expect(payload.attachments).toEqual([]);
         // La portada trae su cabecera nueva, no la imagen del resultado anterior.
         expect(payload.files.map((f) => f.name)).toEqual(["casino-portada.png"]);
+    });
+});
+
+describe("tragaperras desde el panel del casino, Repetir y comando (#1057)", () => {
+    test("el botón del panel conserva el GIF del resultado sin volver a subirlo", async () => {
+        const u = jugador(1000);
+        forzarCarretes("🔔", "🔔", "🔔");
+        const i = botonPanel(u, "casino_play_tragaperras_100");
+        await juegos.handleButton(null, i);
+        const envios = llamadas(i);
+        expect(envios).toHaveLength(2);
+        const [giro, resultado] = envios;
+        expect(tieneGif(giro)).toBe(true);
+        expect(resultado.files).toBeUndefined();
+        const adjunto = i.editReply.adjunto();
+        expect(adjunto.filename).toBe("tragaperras.gif");
+        expect(resultado.attachments).toEqual([{ id: adjunto.id, filename: "tragaperras.gif" }]);
+        expect(galeriaUrl(resultado)).toBe("attachment://tragaperras.gif");
+        expect(titulo(resultado)).toBe("🎊 ¡TRIPLE!");
+        expect(texto(resultado)).toContain("+700 monedas");
+        expect(saldo(u)).toBe(1665);
+        expect(filasCasino(u)).toHaveLength(1);
+    });
+
+    test("Repetir conserva el GIF del resultado sin volver a subirlo", async () => {
+        const u = jugador(1000);
+        forzarCarretes("🔔", "🔔", "🔔");
+        const i = botonPanel(u, "tragaperras_repetir_100");
+        await tragaperras.handleButton(null, i);
+        const envios = llamadas(i);
+        expect(envios).toHaveLength(2);
+        const [giro, resultado] = envios;
+        expect(tieneGif(giro)).toBe(true);
+        expect(resultado.files).toBeUndefined();
+        const adjunto = i.editReply.adjunto();
+        expect(resultado.attachments).toEqual([{ id: adjunto.id, filename: "tragaperras.gif" }]);
+        expect(galeriaUrl(resultado)).toBe("attachment://tragaperras.gif");
+        expect(titulo(resultado)).toBe("🎊 ¡TRIPLE!");
+        expect(saldo(u)).toBe(1665);
+        expect(filasCasino(u)).toHaveLength(1);
+    });
+
+    test("si falla la edición del texto con el adjunto, el PNG de respaldo sigue saliendo", async () => {
+        const u = jugador(1000);
+        forzarCarretes("🔔", "🔔", "🔔");
+        const editor = editorFalso();
+        const real = editor.getMockImplementation();
+        const conFallo = jest.fn(async (payload) => {
+            if (!payload.files) throw new Error("400 UNFURLED_MEDIA_ITEM_REFERENCED_ATTACHMENT_NOT_FOUND");
+            return real(payload);
+        });
+        const i = botonPanel(u, "casino_play_tragaperras_100", { editReply: conFallo });
+        await juegos.handleButton(null, i);
+        const envios = llamadas(i);
+        expect(envios).toHaveLength(3);
+        expect(tieneGif(envios[0])).toBe(true);
+        expect(envios[1].files).toBeUndefined();
+        expect(envios[1].attachments).toEqual([{ id: expect.any(String), filename: "tragaperras.gif" }]);
+        expect(tienePng(envios[2])).toBe(true);
+        expect(envios[2].files[0].name).toBe("tragaperras.png");
+        expect(titulo(envios[2])).toBe("🎊 ¡TRIPLE!");
+        expect(saldo(u)).toBe(1665);
+        expect(filasCasino(u)).toHaveLength(1);
+    });
+
+    test("pulsar dos veces seguidas el botón del panel no cobra dos apuestas ni pisa el giro", async () => {
+        const u = jugador(1000);
+        forzarCarretes("🍒", "🍋", "🍊");
+        jest.spyOn(imagen, "generarGifGiro").mockResolvedValue(Buffer.from("GIF89a"));
+        const espera = promesaDiferida();
+        esperarGiroSpy.mockReturnValueOnce(espera.promesa);
+        const primero = botonPanel(u, "casino_play_tragaperras_100");
+        const partida = juegos.handleButton(null, primero);
+        await esperarHasta(() => primero.editReply.mock.calls.length > 0);
+        const segundo = botonPanel(u, "casino_play_tragaperras_100");
+        await juegos.handleButton(null, segundo);
+        expect(segundo.reply).toHaveBeenCalledWith(
+            expect.objectContaining({ content: expect.stringMatching(/Ya tienes una tragaperras en curso/) }),
+        );
+        expect(segundo.deferUpdate).not.toHaveBeenCalled();
+        expect(saldo(u)).toBe(900);
+        espera.resolver();
+        await partida;
+        expect(saldo(u)).toBe(900);
+        expect(filasCasino(u)).toHaveLength(1);
+    });
+
+    test("las demás pantallas del panel siguen sin arrastrar la imagen anterior", async () => {
+        const u = jugador(1000);
+        const i = botonPanel(u, "casino_pick_tragaperras");
+        await juegos.handleButton(null, i);
+        const payload = i.update.mock.calls[0][0];
+        expect(payload.attachments).toEqual([]);
     });
 });
 

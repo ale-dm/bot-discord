@@ -1899,3 +1899,8 @@ actualizar el `.env` de Portainer.
 ## T-135 Probar en Discord una carrera con muchos ganadores (#1050)
 
 - [ ] En una carrera con más de 65 ganadores (o forzando el azar en pruebas), el mensaje final de la carrera muestra la lista de quién cobra recortada con «…y N más» y cabe sin error de Discord; el anuncio del canal también cabe en un solo mensaje con «…y N más», sin perderse ni cortarse con error 40005.
+
+## T-136 Probar en Discord la tragaperras lanzada desde el panel, Repetir y el comando (#1057)
+
+- [ ] En `/casino` → 🎰 Tragaperras, tirar desde los botones de importe del panel y desde **🔄 Repetir** del resultado: el mensaje conserva el mismo GIF del giro (sin volver a subirlo ni saltar al PNG de respaldo) y el último fotograma coincide con el premio, el neto y el bote del texto. Lo mismo tirando con `/casino` indicando la apuesta.
+- [ ] Si Discord rechaza la edición que conserva el adjunto, el resultado sigue saliendo con el PNG de respaldo y se cobra y paga una sola vez. Pulsar dos veces seguidas el botón de importe del panel solo cobra una apuesta. Al cambiar a otra pantalla del casino (**◀ Casino** o **🎲 Otra apuesta**) no queda el GIF anterior.

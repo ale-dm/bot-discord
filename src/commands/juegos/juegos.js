@@ -273,7 +273,8 @@ function makeFakeInteraction(interaction, optionsMap) {
     let replied = false;
     const opcion = (name) => (optionsMap[name] !== undefined ? optionsMap[name] : null);
     const esAviso = (p) => Boolean(p.flags) && !(p.flags & FLAG_V2) && !p.embeds?.length;
-    const editarV2 = (payload) => (payload && payload.flags & FLAG_V2 ? edicionV2(payload) : payload);
+    // Conserva los adjuntos solo si el payload ya los pide (la referencia `{ id, filename }` de conservar un GIF).
+    const editarV2 = (payload) => (payload && payload.flags & FLAG_V2 ? edicionV2(payload, { conservarAdjuntos: true }) : payload);
     return {
         ...interaction,
         options: { getInteger: opcion, getString: opcion, getBoolean: opcion },

@@ -2,6 +2,19 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-28 (🎰 tragaperras: GIF del resultado desde el panel, #1057)
+
+- **La tragaperras conserva el GIF del resultado también lanzada desde el panel**: al tirar con los botones de importe
+  (`casino_play_tragaperras_*`) y con **🔄 Repetir**, el mensaje edita solo texto y botones con el adjunto que ya
+  subió, sin volver a subirlo ni caer al PNG de respaldo. La interacción falsa del panel (`makeFakeInteraction` en
+  `src/commands/juegos/juegos.js`) pasa ahora por `edicionV2` con `conservarAdjuntos`, que respeta la referencia
+  `{ id, filename }` solo cuando quien llama la pide; el resto de pantallas sigue mandando `attachments: []`. Si
+  Discord rechaza la edición, se sigue usando el PNG final.
+- Tests: nuevos casos en `tests/tragaperrasDibujo.test.js` por el camino real del panel, «Repetir», fallo de la
+  edición con respaldo PNG, doble pulsación desde el panel y cambio de pantalla sin arrastrar la imagen (el del panel
+  falla antes del arreglo).
+- Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (392 suites, 4868 tests).
+
 ## 2026-12-28 (🎰 respuestas a tiempo y carreras con muchos ganadores, #1049, #1050)
 
 - **Apuestas, quiniela, póker, bingo y portada difieren antes de trabajar (#1049)**: la lista de apuestas (comando y
