@@ -27,13 +27,6 @@ function urlAvatar(member) {
     return member?.user?.displayAvatarURL?.({ size: 128, extension: "png" }) || null;
 }
 
-/** Si el perfil es de otra persona, el título de la cabecera dice de quién es. */
-function tituloConDueno(titulo, interaction, usuarioId, nombre) {
-    const esAjeno = Boolean(interaction.user?.id) && String(interaction.user.id) !== String(usuarioId);
-    if (!esAjeno || titulo.includes(nombre)) return titulo;
-    return `${titulo} · de ${nombre}`;
-}
-
 function nombreCabecera(baseDatos, avatar) {
     return nombreDeImagen("perfil-cabecera", { ...baseDatos, avatar: Boolean(avatar) }, "png");
 }
@@ -42,7 +35,7 @@ async function prepararCabecera(interaction, payload, meta) {
     const usuarioId = meta.usuarioId || interaction.user?.id;
     const member = await miembroDe(interaction, usuarioId);
     const nombre = nombreVisible(member, usuarioId);
-    const titulo = tituloConDueno(meta.titulo || "Perfil", interaction, usuarioId, nombre);
+    const titulo = meta.titulo || "Perfil";
     const avatarUrl = urlAvatar(member);
     const colorNombre = colorHexDe(member);
     const baseDatos = { titulo, nombre, avatarUrl, colorNombre };
@@ -72,4 +65,4 @@ async function prepararCabecera(interaction, payload, meta) {
     };
 }
 
-module.exports = { prepararCabecera, tituloConDueno };
+module.exports = { prepararCabecera };

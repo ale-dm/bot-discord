@@ -675,7 +675,7 @@ async function generarMuestrasPaneles(outDir, opciones = {}) {
     const muestras = [];
     const anadir = (nombre, payload) => muestras.push([nombre, payload]);
     anadir("01-perfil-propio", await perfil.buildPerfil(guild, "disc-1", "disc-1", null, { tarjeta: true }));
-    anadir("02-perfil-ajeno", await perfil.buildPerfil(guild, "disc-2", "disc-1", null, { tarjeta: true }));
+    anadir("02-perfil-ajeno", await perfil.buildPerfil(guild, "disc-1", "disc-2", null, { tarjeta: true }));
     anadir("01b-perfil-respaldo-sin-imagen", await perfil.buildPerfil(guild, "disc-1", "disc-1"));
     anadir("03-economia-propia", await economia.buildEconomia({ viewerId: "disc-1", nombre: "DuendeDePrueba", guildId: G }));
     anadir(
@@ -745,7 +745,7 @@ async function generarMuestrasPaneles(outDir, opciones = {}) {
     anadir("47-pase-historial", pantallaPase(G, "disc-1", "historial", { ahora: ahoraMuestra }));
     anadir("48-invitaciones", pantallaInvitaciones(G, "disc-1"));
     anadir("53-mas-detalles-propio", await perfil.buildDetalles(guild, "disc-1", "disc-1"));
-    anadir("54-mas-detalles-ajeno", await perfil.buildDetalles(guild, "disc-2", "disc-1"));
+    anadir("54-mas-detalles-ajeno", await perfil.buildDetalles(guild, "disc-1", "disc-2"));
     anadir(
         "55-perfil-propio-nombre-largo-sin-avatar",
         await perfil.buildPerfil(guild, "disc-largo", "disc-largo", null, { tarjeta: true }),

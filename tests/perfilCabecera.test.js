@@ -442,19 +442,33 @@ describe("cabecera pequeña en todas las pantallas del panel (#684)", () => {
         espia.mockRestore();
     });
 
-    test("la cabecera de un perfil ajeno dice de quién es", async () => {
+    test("la cabecera de un perfil ajeno enseña en la segunda línea la persona del perfil, no quien pulsa", async () => {
         const u = nuevoId("yo");
         const otro = nuevoId("ajeno");
         persona(G, u);
         persona(G, otro);
         const g = guildDe(G, [miembro(u, "Duende"), miembro(otro, "Otra")]);
         const espia = jest.spyOn(perfilDibujo, "renderizarCabecera");
-        await prepararImagen({ guild: g, user: { id: u }, member: { id: u }, message: null }, perfil.buildLogros(G, u, otro));
-        const ajena = espia.mock.calls.at(-1)[0];
-        expect(ajena.titulo).toContain("de Otra");
-        expect(ajena.nombre).toBe("Otra");
-        await prepararImagen({ guild: g, user: { id: u }, member: { id: u }, message: null }, perfil.buildLogros(G, u, u));
+        const ctx = { guild: g, user: { id: u }, member: { id: u }, message: null };
+        const ajenas = [
+            perfil.buildLogros(G, u, otro),
+            perfil.buildPlex(g, u, otro),
+            perfil.buildRecompensas(g, u, otro),
+            await perfil.buildDetalles(g, u, otro),
+            await perfil.buildRankings(g, u, otro, "nivel"),
+            economia.buildMovimientos(u, otro),
+            compararPanel.pantallaElegir(u, otro),
+        ];
+        limpiarCachesImagen();
+        for (const payload of ajenas) {
+            await prepararImagen(ctx, payload);
+            const llamada = espia.mock.calls.at(-1)[0];
+            expect(llamada.nombre).toBe("Otra");
+            expect(llamada.titulo).not.toContain("de Otra");
+        }
+        await prepararImagen(ctx, perfil.buildLogros(G, u, u));
         const propia = espia.mock.calls.at(-1)[0];
+        expect(propia.nombre).toBe("Duende");
         expect(propia.titulo).not.toContain("de Duende");
         expect(propia.titulo).toContain("Tus logros");
     });

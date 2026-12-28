@@ -185,3 +185,14 @@ test("la vista previa dibuja el nombre con el color elegido sobre la base de per
     expect(Buffer.isBuffer(png)).toBe(true);
     expect(png.slice(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
 });
+
+test("la vista previa del color no repite el título cuando hay imagen y sí lo deja sin imagen", async () => {
+    const png = await colorPanel.dibujarPrevia({ nombre: "Ana", color: "Rojo" });
+    const conImagen = colorPanel.construirPrevia("ana", "ana", "Rojo", png);
+    const sinImagen = colorPanel.construirPrevia("ana", "ana", "Rojo", null);
+    expect(textoV2(conImagen)).not.toContain("## 🎨 Color de nombre");
+    expect(textoV2(conImagen)).toContain("Así se verá tu nombre con");
+    expect(conImagen.files).toHaveLength(1);
+    expect(textoV2(sinImagen)).toContain("## 🎨 Color de nombre");
+    expect(sinImagen.files).toBeUndefined();
+});

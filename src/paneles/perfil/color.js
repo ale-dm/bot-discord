@@ -8,6 +8,7 @@ const { conImagen } = require("../v2");
 const { enviarConImagen } = require("./imagen");
 const { responderPrivado } = require("../../perfil/respuestaV2");
 const { pantalla } = require("./pantallaV2");
+const { aplicarTituloConImagen } = require("./imagenBase");
 const dibujo = require("../perfilDibujo");
 const { createLogger } = require("../../core/logger");
 
@@ -16,6 +17,7 @@ const SIN_COLOR = "quitar";
 const COLOR = 0x9b59b6;
 const COLOR_ERROR = 0xe74c3c;
 const ARCHIVO = "color-vista-previa.png";
+const TITULO = "## 🎨 Color de nombre";
 
 const nivelNecesario = (guildId) => ventajas.nivelMinimo(guildId, "color");
 const avisoRapido = (content) => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
@@ -37,7 +39,7 @@ function pantallaMenu({ guildId, userId, ownerId = userId, targetId = userId }) 
     const texto = tiene ? "🎨 Elige el color de tu nombre." : `🔒 El color propio se desbloquea en el nivel ${nivelNecesario(guildId)}.`;
     return pantalla({
         color: tiene ? COLOR : COLOR_ERROR,
-        titulo: "## 🎨 Color de nombre",
+        titulo: TITULO,
         bloques: [texto],
         filas: [new ActionRowBuilder().addComponents(menu)],
         usuarioId: userId,
@@ -66,7 +68,7 @@ function construirPrevia(ownerId, targetId, color, png = null) {
         : `No he podido dibujar la vista previa, pero puedes poner tu nombre de **${color}** igualmente. Pulsa ✅ Confirmar.`;
     const payload = pantalla({
         color: COLOR,
-        titulo: "## 🎨 Color de nombre",
+        titulo: TITULO,
         bloques: [texto],
         filas: [
             new ActionRowBuilder().addComponents(
@@ -81,7 +83,9 @@ function construirPrevia(ownerId, targetId, color, png = null) {
             ),
         ],
     });
-    return png ? conImagen(payload, png, { nombre: ARCHIVO }) : payload;
+    if (!png) return payload;
+    const conFoto = conImagen(payload, png, { nombre: ARCHIVO });
+    return aplicarTituloConImagen(conFoto, { ocultarTitulo: true, tituloPayload: TITULO });
 }
 
 /** Acepta la interacción antes de dibujar (o sin dibujar) y devuelve el método de respuesta a usar. */
@@ -119,7 +123,7 @@ function esPropia(interaction, ownerId, targetId) {
 }
 
 function pantallaResultado(color, texto, userId) {
-    return pantalla({ color, titulo: "## 🎨 Color de nombre", bloques: [texto], usuarioId: userId });
+    return pantalla({ color, titulo: TITULO, bloques: [texto], usuarioId: userId });
 }
 
 async function quitarAhora(interaction, metodo) {
