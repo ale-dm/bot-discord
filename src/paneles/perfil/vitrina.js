@@ -12,6 +12,7 @@ const {
     MessageFlags,
 } = require("discord.js");
 const vitrina = require("../../systems/logros/vitrina");
+const { actualizar } = require("../../perfil/respuestaV2");
 const { tokenBusqueda } = require("./logros");
 
 const POR_PAGINA = 25;
@@ -152,7 +153,8 @@ async function seleccionar(interaction) {
     }
     const r = vitrina.fijar(interaction.guildId, targetId, resultado);
     if (!r.ok) return interaction.reply({ content: `❌ ${r.msg}`, flags: MessageFlags.Ephemeral });
-    return interaction.update(
+    return actualizar(
+        interaction,
         pantalla(interaction.guildId, ownerId, targetId, { page: safePage, busqueda, aviso: "✅ Vitrina guardada." }),
     );
 }

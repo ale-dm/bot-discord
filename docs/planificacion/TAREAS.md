@@ -126,6 +126,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-129](#t-129-probar-en-discord-devoluciones-de-retos-y-entradas-bloqueadas-1043-1047) | Probar en Discord devoluciones de retos y entradas bloqueadas (#1043, #1047) | 🟡 Media |
 | [T-130](#t-130-probar-en-discord-el-seguro-del-blackjack-y-la-respuesta-inicial-1044-1046) | Probar en Discord el seguro del blackjack y la respuesta inicial (#1044, #1046) | 🟡 Media |
 | [T-131](#t-131-probar-en-discord-el-doble-clic-en-rasca-ppt-y-ppt-al-mejor-de-3-1045-1048) | Probar en Discord el doble clic en rasca, PPT y PPT al mejor de 3 (#1045, #1048) | 🟡 Media |
+| [T-132](#t-132-probar-en-discord--perfil-desde-la-portada-del-casino-1041) | Probar en Discord ◄ Perfil desde la portada del casino (#1041) | 🟡 Media |
 
 ---
 
@@ -1871,3 +1872,9 @@ actualizar el `.env` de Portainer.
 
 - [ ] Pulsar dos veces seguidas muy rápido **🔄 Repetir** o el botón de jugar de rasca y de PPT de una mano: solo se descuenta una apuesta y sale un único resultado; la segunda pulsación avisa en privado de que ya hay una partida en curso. Después de ver el resultado, pulsar de nuevo **🔄 Repetir** vuelve a jugar y cobra una sola vez. Si se pulsa desde otra cuenta, avisa de que solo puede quien usó el comando.
 - [ ] En PPT al mejor de 3, en una serie 1–0, pulsar dos veces seguidas la misma jugada: solo se juega la mano 2 (aunque se pierda y quede 1–1), la serie sigue viva con los botones de la mano 3 y el mensaje del resultado no se sustituye por un aviso. Pulsar un botón antiguo de una mano ya jugada avisa en privado y no gasta la mano actual; un mensaje de una serie anterior sin número de mano sigue pudiendo terminar la serie.
+
+## T-132 Probar en Discord ◄ Perfil desde la portada del casino (#1041)
+
+- [ ] En `/casino` (o `/perfil` → 🎲 Juegos), pulsar **◄ Perfil** en la portada en Components V2: se abre tu perfil en un mensaje nuevo privado (sin el error «Hubo un error al procesar esta acción» ni el 50035 en los logs) y sus pestañas, vitrina, logros y rankings funcionan dentro de ese privado, también tras pulsarlo dos veces seguidas.
+- [ ] En una portada pública de `/casino`, otra persona que pulse **◄ Perfil** recibe solo el aviso privado de que solo puede usar los botones quien abrió el panel, sin ver el perfil ajeno.
+- [ ] Desde un mensaje V2 (o un botón antiguo en un mensaje V2), las pestañas, la vitrina y los botones antiguos de `/perfil` abren su pantalla en privado sin intentar editar el mensaje V2.
