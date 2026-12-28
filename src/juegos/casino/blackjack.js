@@ -34,7 +34,8 @@ const { partidasBJ, terminarPartida, cobrarExtra, responderNatural, encolar } = 
 const { botonSeparar, botonSplit } = require("./blackjackSplit");
 const dibujoMesa = require("./blackjackDibujo");
 const { responderConMesa } = require("./blackjackRespuesta");
-const { diferirInicio } = require("./respuesta");
+const { responderInicio } = require("./respuesta");
+const { avisoPrivado } = require("../../discord/respuestas");
 const { lineaFrase } = require("./frases");
 
 const log = createLogger("Blackjack");
@@ -58,9 +59,27 @@ function limpiarAbandonadas() {
 
 // La respuesta inicial no llegó a Discord: se devuelve lo cobrado y la partida deja de existir (no se puede jugar gratis).
 function cancelarInicio(userId, state) {
-    if (partidasBJ[userId] !== state) return;
+    if (partidasBJ[userId] !== state) return false;
     delete partidasBJ[userId];
     activeGames.reembolsar(userId, "blackjack", "cuya respuesta falló al empezar");
+    return true;
+}
+
+/** La primera pantalla de la mano: seguro, natural o mesa normal. */
+function mostrarInicio(interaction, state, metodo) {
+    // Con un as visible, el seguro se decide antes de mirar si el crupier tiene blackjack.
+    if (state.seguroPendiente) {
+        return responderConMesa(interaction, metodo, {
+            payload: { embeds: [embedSeguro(state)], components: [filaSeguro(state)] },
+            vista: dibujoMesa.vistaSeguro(state),
+        });
+    }
+    const natural = bj.naturales(state);
+    if (natural) return responderNatural(interaction, state, natural, { metodo });
+    return responderConMesa(interaction, metodo, {
+        payload: { embeds: [embedJugando(state)], components: filasJuego(state) },
+        vista: dibujoMesa.vistaJugando(state),
+    });
 }
 
 // --- Dinero ---
@@ -247,25 +266,14 @@ async function iniciarPartida(interaction) {
     partidasBJ[userId] = state;
 
     // Se difiere antes de dibujar para responder dentro de los 3 s de Discord aunque el dibujo tarde.
-    const diferido = await diferirInicio(interaction, { log, etiqueta: "blackjack" });
-    const metodo = diferido ? "editReply" : "reply";
-    let enviado;
-    // Con un as visible, el seguro se decide antes de mirar si el crupier tiene blackjack.
-    if (state.seguroPendiente) {
-        enviado = await responderConMesa(interaction, metodo, {
-            payload: { embeds: [embedSeguro(state)], components: [filaSeguro(state)] },
-            vista: dibujoMesa.vistaSeguro(state),
-        });
-    } else {
-        const natural = bj.naturales(state);
-        enviado = natural
-            ? await responderNatural(interaction, state, natural, { metodo })
-            : await responderConMesa(interaction, metodo, {
-                  payload: { embeds: [embedJugando(state)], components: filasJuego(state) },
-                  vista: dibujoMesa.vistaJugando(state),
-              });
-    }
-    if (!enviado) cancelarInicio(userId, state);
+    const inicio = await responderInicio(interaction, { log, etiqueta: "blackjack" }, (metodo) =>
+        mostrarInicio(interaction, state, metodo),
+    );
+    if (inicio.ok) return;
+    const devuelto = cancelarInicio(userId, state);
+    if (!inicio.diferido) return;
+    const aviso = devuelto ? "❌ No se pudo mostrar la partida; se ha devuelto la apuesta." : "❌ No se pudo mostrar la partida.";
+    await avisoPrivado(interaction, aviso, { diferido: true, metodo: "deferReply", log });
 }
 
 async function atenderBoton(interaction) {

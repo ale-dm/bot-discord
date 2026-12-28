@@ -143,22 +143,71 @@ async function diferir(interaction, metodo, opciones, { log: logger, etiqueta = 
     }
 }
 
+// Marca una interacción cuyo diferido es una edición del panel (deferUpdate o la interacción falsa del panel): borrarlo
+// eliminaría el mensaje del jugador.
+const DIFERIDO_UPDATE = Symbol.for("elduende.diferidoUpdate");
+
+/** Marca una interacción cuyo defer es en realidad un deferUpdate para que nunca se borre su mensaje. */
+function marcarDiferidoUpdate(interaction) {
+    if (!interaction || typeof interaction !== "object") return interaction;
+    try {
+        Object.defineProperty(interaction, DIFERIDO_UPDATE, { value: true, configurable: true });
+    } catch {
+        // Interacción no extensible: se queda sin la marca.
+    }
+    return interaction;
+}
+
+function esDiferidoUpdate(interaction, metodo) {
+    return metodo === "deferUpdate" || Boolean(interaction && interaction[DIFERIDO_UPDATE]);
+}
+
 /**
  * Responde en privado aunque la interacción ya se haya diferido: con deferUpdate va como followUp efímero; con
  * deferReply se borra la respuesta diferida y se manda el aviso efímero. Sin diferir, es un reply privado normal.
+ * Si Discord tampoco responde al borrar o al avisar, lo registra y no rompe (#1059).
  */
 async function avisoPrivado(interaction, payload, { diferido = false, metodo = "deferReply", log: logger } = {}) {
     const privado = conEfimero(payload);
-    if (!diferido) return interaction.reply(privado);
-    if (metodo === "deferReply" && typeof interaction.deleteReply === "function") {
+    if (!diferido) {
+        try {
+            return await interaction.reply(privado);
+        } catch (e) {
+            logger?.debug?.(`No se pudo avisar en privado: ${e.message}`);
+            return null;
+        }
+    }
+    if (!esDiferidoUpdate(interaction, metodo) && typeof interaction.deleteReply === "function") {
         try {
             await interaction.deleteReply();
         } catch (e) {
             logger?.warn?.(`No se pudo borrar la respuesta diferida: ${e.message}`);
         }
     }
-    if (typeof interaction.followUp === "function") return interaction.followUp(privado);
-    return interaction.editReply(privado);
+    if (typeof interaction.followUp === "function") {
+        try {
+            return await interaction.followUp(privado);
+        } catch (e) {
+            logger?.warn?.(`No se pudo avisar en privado: ${e.message}`);
+            return null;
+        }
+    }
+    try {
+        return await interaction.editReply(privado);
+    } catch (e) {
+        logger?.warn?.(`No se pudo editar la respuesta diferida: ${e.message}`);
+        return null;
+    }
 }
 
-module.exports = { efimero, publico, conEfimero, sinEfimero, diferir, avisoPrivado, protegerPerfilPrivado, replySafe };
+module.exports = {
+    efimero,
+    publico,
+    conEfimero,
+    sinEfimero,
+    diferir,
+    avisoPrivado,
+    marcarDiferidoUpdate,
+    protegerPerfilPrivado,
+    replySafe,
+};

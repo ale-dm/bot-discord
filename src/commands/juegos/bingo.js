@@ -7,7 +7,7 @@ const envios = require("../../discord/envios/bingo");
 const { mensajeSala, mensajeCarton, vistaSala, vistaCarton } = require("../../paneles/bingo");
 const bingoDibujo = require("../../paneles/bingoDibujo");
 const { editarConEscena, responderConEscena } = require("../../discord/envios/salasComun");
-const { efimero, publico, replySafe, diferir, sinEfimero } = require("../../discord/respuestas");
+const { efimero, publico, diferir, sinEfimero, avisoPrivado } = require("../../discord/respuestas");
 const { createLogger } = require("../../core/logger");
 
 const log = createLogger("Bingo");
@@ -36,32 +36,43 @@ async function verCarton(interaction, p) {
     const mio = bingo.jugadores(p.id).find((j) => j.userId === interaction.user.id);
     if (!mio) return interaction.reply(efimero("🎫 No estás en esta sala."));
     const lista = (p.bolas || []).slice(0, bolasSalidas(p));
-    const diferido = await diferir(
-        interaction,
-        "deferReply",
-        { flags: MessageFlags.Ephemeral },
-        {
+    let diferido = false;
+    try {
+        diferido = await diferir(
+            interaction,
+            "deferReply",
+            { flags: MessageFlags.Ephemeral },
+            {
+                log,
+                etiqueta: `el cartón del bingo ${p.id}`,
+            },
+        );
+        return await responderConEscena(interaction, diferido ? "editReply" : "reply", {
+            crearPayload: (conImagen) => {
+                const payload = mensajeCarton(p, mio, lista, { conImagen });
+                return diferido ? sinEfimero(payload) : payload;
+            },
+            dibujar: () => bingoDibujo.renderizarCarton(vistaCarton(p, mio, lista)),
+            nombre: NOMBRE_CARTON,
             log,
             etiqueta: `el cartón del bingo ${p.id}`,
-        },
-    );
-    return responderConEscena(interaction, diferido ? "editReply" : "reply", {
-        crearPayload: (conImagen) => {
-            const payload = mensajeCarton(p, mio, lista, { conImagen });
-            return diferido ? sinEfimero(payload) : payload;
-        },
-        dibujar: () => bingoDibujo.renderizarCarton(vistaCarton(p, mio, lista)),
-        nombre: NOMBRE_CARTON,
-        log,
-        etiqueta: `el cartón del bingo ${p.id}`,
-    });
+        });
+    } catch (e) {
+        log.warn(`No se pudo mostrar el cartón del bingo ${p.id}: ${e.message}`);
+        return avisoPrivado(interaction, efimero("❌ No se pudo mostrar tu cartón."), {
+            diferido,
+            metodo: "deferReply",
+            log,
+        });
+    }
 }
 
 /** Publica la sala en el canal; si Discord falla, la cancela y devuelve la entrada. */
 async function publicarSala(interaction, r) {
     const partida = r.partida;
+    let diferido = false;
     try {
-        const diferido = await diferir(interaction, "deferReply", publico({}), {
+        diferido = await diferir(interaction, "deferReply", publico({}), {
             log,
             etiqueta: `la sala de bingo ${partida.id}`,
         });
@@ -78,7 +89,11 @@ async function publicarSala(interaction, r) {
         const p = bingo.obtener(partida.id);
         if (p && p.estado === "esperando") bingo.cancelar(p, Date.now());
         log.warn(`No se pudo publicar la sala de bingo ${partida.id}: ${e.message}`);
-        await replySafe(interaction, efimero("❌ No se pudo publicar la sala; no se ha cobrado la entrada."));
+        await avisoPrivado(interaction, efimero("❌ No se pudo publicar la sala; no se ha cobrado la entrada."), {
+            diferido,
+            metodo: "deferReply",
+            log,
+        });
     }
 }
 
@@ -89,27 +104,37 @@ module.exports = {
         if (!interaction.guildId) return interaction.reply(efimero("Esto solo funciona en un servidor."));
         const actual = bingo.activa(interaction.guildId);
         if (actual) {
-            const diferido = await diferir(
-                interaction,
-                "deferReply",
-                { flags: MessageFlags.Ephemeral },
-                {
+            let diferido = false;
+            try {
+                diferido = await diferir(
+                    interaction,
+                    "deferReply",
+                    { flags: MessageFlags.Ephemeral },
+                    {
+                        log,
+                        etiqueta: `la sala de bingo ${actual.id}`,
+                    },
+                );
+                return await responderConEscena(interaction, diferido ? "editReply" : "reply", {
+                    crearPayload: () => {
+                        const payload = efimero(
+                            mensajeSala(actual, 0, null, { aviso: `🎱 Ya hay una sala abierta en <#${actual.channelId}>.` }),
+                        );
+                        return diferido ? sinEfimero(payload) : payload;
+                    },
+                    dibujar: () => bingoDibujo.renderizarSala(vistaSala(actual, 0)),
+                    nombre: NOMBRE_IMAGEN,
                     log,
                     etiqueta: `la sala de bingo ${actual.id}`,
-                },
-            );
-            return responderConEscena(interaction, diferido ? "editReply" : "reply", {
-                crearPayload: () => {
-                    const payload = efimero(
-                        mensajeSala(actual, 0, null, { aviso: `🎱 Ya hay una sala abierta en <#${actual.channelId}>.` }),
-                    );
-                    return diferido ? sinEfimero(payload) : payload;
-                },
-                dibujar: () => bingoDibujo.renderizarSala(vistaSala(actual, 0)),
-                nombre: NOMBRE_IMAGEN,
-                log,
-                etiqueta: `la sala de bingo ${actual.id}`,
-            });
+                });
+            } catch (e) {
+                log.warn(`No se pudo mostrar la sala de bingo ${actual.id}: ${e.message}`);
+                return avisoPrivado(interaction, efimero("❌ No se pudo mostrar la sala."), {
+                    diferido,
+                    metodo: "deferReply",
+                    log,
+                });
+            }
         }
         const r = bingo.abrir({ guildId: interaction.guildId, channelId: interaction.channelId, userId: interaction.user.id });
         if (!r.ok) return interaction.reply(efimero(`❌ ${r.motivo}`));
@@ -132,18 +157,28 @@ module.exports = {
             await interaction.reply(efimero("🎟️ ¡Dentro! Mira tu cartón con 🎫 Mi cartón."));
             return repintar(client, r.partida);
         }
-        const diferido = await diferir(
-            interaction,
-            "deferReply",
-            { flags: MessageFlags.Ephemeral },
-            {
+        let diferido = false;
+        try {
+            diferido = await diferir(
+                interaction,
+                "deferReply",
+                { flags: MessageFlags.Ephemeral },
+                {
+                    log,
+                    etiqueta: `empezar el bingo ${p.id}`,
+                },
+            );
+            const r = await envios.arrancar(client, p.id, { porId: interaction.user.id });
+            const respuesta = r.ok === false ? `❌ ${r.motivo}` : "▶️ ¡Empieza el canto!";
+            if (diferido) return await interaction.editReply(respuesta);
+            return await interaction.reply(efimero(respuesta));
+        } catch (e) {
+            log.warn(`No se pudo empezar el bingo ${p.id}: ${e.message}`);
+            return avisoPrivado(interaction, efimero("❌ No se pudo empezar la sala."), {
+                diferido,
+                metodo: "deferReply",
                 log,
-                etiqueta: `empezar el bingo ${p.id}`,
-            },
-        );
-        const r = await envios.arrancar(client, p.id, { porId: interaction.user.id });
-        const respuesta = r.ok === false ? `❌ ${r.motivo}` : "▶️ ¡Empieza el canto!";
-        if (diferido) return interaction.editReply(respuesta);
-        return interaction.reply(efimero(respuesta));
+            });
+        }
     },
 };
