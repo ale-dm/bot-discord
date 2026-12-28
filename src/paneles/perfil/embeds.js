@@ -187,16 +187,30 @@ async function datosTop(guild, page = 0, viewerId = null, presentes = null) {
     };
 }
 
-/** Los datos de 🎭 Recompensas de nivel: roles de rango y permisos desbloqueables. */
-function datosRecompensas(guild) {
+/** El campo de rangos de nivel (`xp_level_titles`) con el rango actual marcado; coincide con la escalera dibujada. */
+function campoRangos(titulos, nivel, propio) {
+    if (!titulos.length) return { name: "🪜 Rangos de nivel", value: "Este servidor no tiene rangos configurados." };
+    let actual = null;
+    for (const t of titulos) if (t.nivel <= nivel) actual = t;
+    const quien = propio ? "Tu" : "Su";
+    const resumen = actual
+        ? `${quien} rango actual: **${actual.title || "Sin rango"}** (LVL ${nivel})`
+        : `${quien} nivel actual: **LVL ${nivel}** (sin rango todavía)`;
+    const lineas = titulos.map((t) => `LVL ${t.nivel} · ${t.title || "Sin rango"}${actual && t.nivel === actual.nivel ? " · ← aquí" : ""}`);
+    return { name: "🪜 Rangos de nivel", value: [resumen, ...lineas].join("\n") };
+}
+
+/** Los datos de 🎭 Recompensas de nivel: rangos del servidor, roles y permisos desbloqueables. */
+function datosRecompensas(guild, { nivel = 0, propio = true } = {}) {
     const rewards = xp.getRewards(guild.id);
+    const titulos = xp.getTitles(guild.id);
     const rankLines = [];
     const permLines = [];
     for (const r of rewards) {
         if (r.descripcion) permLines.push(`${r.emoji || "🔓"} **LVL ${r.nivel}** · <@&${r.roleId}> — ${r.descripcion}`);
         else rankLines.push(`🎖️ **LVL ${r.nivel}** · <@&${r.roleId}>`);
     }
-    const campos = [];
+    const campos = [campoRangos(titulos, nivel, propio)];
     if (rankLines.length) campos.push({ name: "🏅 Roles de rango", value: rankLines.join("\n") });
     if (permLines.length) campos.push({ name: "🔑 Permisos desbloqueables", value: permLines.join("\n") });
     if (!rankLines.length && !permLines.length) campos.push({ name: "Sin recompensas", value: "No hay roles configurados aún." });
@@ -205,6 +219,7 @@ function datosRecompensas(guild) {
         titulo: "## 🎭 Recompensas de niveles",
         descripcion: "Al alcanzar cada nivel el bot te otorga los roles automáticamente.",
         campos,
+        titulos,
     };
 }
 

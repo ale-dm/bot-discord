@@ -11,11 +11,12 @@ const plexResumen = require("../../systems/plexResumen");
 const { fmtNumero } = require("../../core/formato");
 const { asegurar } = require("../../systems/miembrosPresentes");
 const { pantalla } = require("./pantallaV2");
+const { metaComparar } = require("./imagenComparar");
 
 const horas = (segundos) => (Number(segundos || 0) / 3600).toLocaleString("es", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
-/** El nombre visible de un miembro, escapado para markdown (Discord no convierte <@id> en nombres de campo). */
-async function nombreVisible(guild, userId) {
+/** El nombre visible de un miembro: bruto para la imagen y escapado para markdown (Discord no convierte <@id>). */
+async function datosNombre(guild, userId) {
     let member = guild?.members?.cache?.get?.(userId) || null;
     if (!member && typeof guild?.members?.fetch === "function") member = await guild.members.fetch(userId).catch(() => null);
     let nombre = member?.displayName || member?.user?.globalName || member?.user?.username || member?.user?.tag;
@@ -23,7 +24,12 @@ async function nombreVisible(guild, userId) {
         const usuario = await guild.client.users.fetch(userId).catch(() => null);
         nombre = usuario?.globalName || usuario?.username;
     }
-    return escapeMarkdown(String(nombre || userId)).slice(0, 256);
+    const bruto = String(nombre || userId).slice(0, 256);
+    return { bruto, escapado: escapeMarkdown(bruto).slice(0, 256), member };
+}
+
+async function nombreVisible(guild, userId) {
+    return (await datosNombre(guild, userId)).escapado;
 }
 
 /** La voz total y la del mes; si el registro del mes empezó a mitad, dice desde qué día, como en la ficha. */
@@ -41,6 +47,7 @@ function resumenVisible(guildId, viewerId, targetId, presentes = null) {
     const opciones = plexTrofeos.opcionesPerfil(guildId, targetId, propio);
     const logros = achievements.getSummary(guildId, targetId, opciones);
     const vozMes = xp.getVozMes(guildId, targetId);
+    const xpMes = xp.puestoXpMes(guildId, targetId, undefined, presentes)?.xp || 0;
     const economia = privacidad.puedeVer(viewerId, targetId) ? dinero.cuenta(targetId) : null;
 
     let plex = null;
@@ -55,7 +62,7 @@ function resumenVisible(guildId, viewerId, targetId, presentes = null) {
             total: lista.length,
         };
     }
-    return { perfil, logros, vozMes, economia, plex };
+    return { perfil, logros, vozMes, economia, plex, xpMes };
 }
 
 function textoEconomia(economia) {
@@ -77,6 +84,7 @@ function lineasPersona(r) {
     return [
         `**Nivel ${p.nivel}**${titulo} · 🏆 ${p.rank ? `#${p.rank}` : "sin puesto"}`,
         `✨ **${fmtNumero(p.xp_total)} XP** · ${fmtNumero(p.xp)}/${fmtNumero(p.xp_need)} para el siguiente`,
+        `📆 XP del mes: **${fmtNumero(r.xpMes)}**`,
         lineaVoz(p, r.vozMes),
         `🏅 **${r.logros.completed}/${r.logros.total}** logros (${r.logros.completionPct} %)`,
         `💰 Economía: ${textoEconomia(r.economia)}`,
@@ -116,18 +124,42 @@ function pantallaElegir(ownerId, targetId) {
     });
 }
 
+function datosImagenComparar(datos, r) {
+    const avatarUrl = datos.member?.user?.displayAvatarURL?.({ size: 128, extension: "png" }) || null;
+    return {
+        nombre: datos.bruto,
+        nivel: r.perfil.nivel,
+        xpMes: r.xpMes,
+        logros: r.logros.completed,
+        racha: r.perfil.streak,
+        voz: r.perfil.voz_segundos,
+        avatarUrl,
+    };
+}
+
 /** ⚖️ Perfil de `aId` frente a `bId`, con lo que cada uno deja ver a `viewerId` (#683). */
-async function buildComparar(guild, viewerId, aId, bId) {
-    const [nombreA, nombreB, presentes] = await Promise.all([nombreVisible(guild, aId), nombreVisible(guild, bId), asegurar(guild)]);
+async function buildComparar(guild, viewerId, aId, bId, { sinDibujo = false } = {}) {
+    const [datosA, datosB, presentes] = await Promise.all([datosNombre(guild, aId), datosNombre(guild, bId), asegurar(guild)]);
     const a = resumenVisible(guild.id, viewerId, aId, presentes);
     const b = resumenVisible(guild.id, viewerId, bId, presentes);
+    const sinImagen = () => buildComparar(guild, viewerId, aId, bId, { sinDibujo: true });
+    const imagen = sinDibujo
+        ? null
+        : metaComparar({
+              guild,
+              aId,
+              bId,
+              a: datosImagenComparar(datosA, a),
+              b: datosImagenComparar(datosB, b),
+              sinImagen,
+          });
     return pantalla({
         color: 0x1abc9c,
         titulo: "## ⚖️ Perfiles lado a lado",
-        bloques: [`### 👤 ${nombreA}\n${lineasPersona(a)}`, `### 👤 ${nombreB}\n${lineasPersona(b)}`],
+        bloques: [`### 👤 ${datosA.escapado}\n${lineasPersona(a)}`, `### 👤 ${datosB.escapado}\n${lineasPersona(b)}`],
         pie: "-# Cada columna respeta lo que esa persona haya ocultado.",
         filas: [botonComparar(viewerId, aId)],
-        usuarioId: aId,
+        ...(imagen ? { imagen } : { usuarioId: aId }),
     });
 }
 
@@ -139,4 +171,5 @@ module.exports = {
     textoEconomia,
     textoPlex,
     nombreVisible,
+    datosNombre,
 };

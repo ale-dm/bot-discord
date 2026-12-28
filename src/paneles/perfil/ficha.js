@@ -1,6 +1,7 @@
 // Pestañas 👤 Perfil, 🍿 Plex y 🎭 Recompensas: lo que se ve de cada persona (ficha, idiomas, lo que le falta poco).
 
 const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
+const xp = require("../../systems/xpSystem");
 const dinero = require("../../systems/dinero");
 const privacidad = require("../../systems/privacidadEconomia");
 const premiosSemanales = require("../../systems/clasificacion/historial");
@@ -13,6 +14,8 @@ const { filaPestanasPerfil, filaMasPerfil } = require("../pestanasPerfil");
 const { datosPerfil, datosRecompensas } = require("./embeds");
 const { pantalla, textoCampos } = require("./pantallaV2");
 const { marcarMeta } = require("./imagenBase");
+const { metaPlex } = require("./imagenPlex");
+const { metaRecompensas } = require("./imagenRecompensas");
 
 /** La fila con el botón para comparar este perfil con otra persona (#683). */
 function filaComparar(ownerId, targetId) {
@@ -193,12 +196,42 @@ function lineasCasi(r) {
 
 const recortar = (texto) => (texto.length > 1024 ? `${texto.slice(0, 1021)}…` : texto);
 
+function bloquesPlex(r, targetId) {
+    const s = r.stats;
+    const rol = r.siguienteRol ? ` · el rol <@&${r.siguienteRol.roleId}> a los ${r.siguienteRol.umbral}` : "";
+    return [
+        `<@${targetId}> · cuenta de Plex **${r.plexUsername || "?"}**`,
+        textoCampos([
+            {
+                name: "⏱️ Visto",
+                value: `**${s.horas.toLocaleString("es")} h** · ${s.peliculas.toLocaleString("es")} películas · ${s.episodios.toLocaleString("es")} episodios de ${s.series.toLocaleString("es")} series`,
+                inline: false,
+            },
+            {
+                name: "📺 Series terminadas",
+                value: `**${r.terminadas}**${r.animeTerminadas ? ` (🎌 ${r.animeTerminadas} de anime)` : ""}`,
+                inline: true,
+            },
+            { name: "🏅 Logros de Plex", value: `**${r.logros.completados}**/${r.logros.total}`, inline: true },
+            { name: "🎰 Gordos del Plex", value: `**${r.gordos}**${rol}`, inline: true },
+            {
+                name: "🔥 Récords",
+                value: `${s.maratonHoras} h en un día · ${s.atracon} episodios de una serie en un día · ${s.noches} noches de madrugada`,
+                inline: false,
+            },
+            { name: "🗣️ Idiomas", value: recortar(lineasIdiomas(r.idiomas)), inline: false },
+            { name: "🎯 Te falta poco", value: recortar(lineasCasi(r)), inline: false },
+        ]),
+    ];
+}
+
 /** 🍿 Plex: horas, series terminadas, idiomas, 🎰 Gordos y lo que le falta poco. Se entra desde 👤 Perfil. */
-function buildPlex(guild, ownerId, targetId) {
+function buildPlex(guild, ownerId, targetId, { sinDibujo = false } = {}) {
     const propio = ownerId === targetId;
     const filas = [];
     const r = !propio && plexTrofeos.oculto(guild.id, targetId) ? "oculto" : plexResumen.resumen(guild.id, targetId);
     const bloques = [];
+    let imagen = null;
     if (r === "oculto") {
         bloques.push(`<@${targetId}> ha ocultado sus logros de Plex. 🙈`);
     } else if (!r) {
@@ -206,32 +239,7 @@ function buildPlex(guild, ownerId, targetId) {
             `${propio ? "No tienes" : `<@${targetId}> no tiene`} la cuenta de Plex vinculada. La vincula un admin en /paneladmin → Plex.`,
         );
     } else {
-        const s = r.stats;
-        const rol = r.siguienteRol ? ` · el rol <@&${r.siguienteRol.roleId}> a los ${r.siguienteRol.umbral}` : "";
-        bloques.push(`<@${targetId}> · cuenta de Plex **${r.plexUsername || "?"}**`);
-        bloques.push(
-            textoCampos([
-                {
-                    name: "⏱️ Visto",
-                    value: `**${s.horas.toLocaleString("es")} h** · ${s.peliculas.toLocaleString("es")} películas · ${s.episodios.toLocaleString("es")} episodios de ${s.series.toLocaleString("es")} series`,
-                    inline: false,
-                },
-                {
-                    name: "📺 Series terminadas",
-                    value: `**${r.terminadas}**${r.animeTerminadas ? ` (🎌 ${r.animeTerminadas} de anime)` : ""}`,
-                    inline: true,
-                },
-                { name: "🏅 Logros de Plex", value: `**${r.logros.completados}**/${r.logros.total}`, inline: true },
-                { name: "🎰 Gordos del Plex", value: `**${r.gordos}**${rol}`, inline: true },
-                {
-                    name: "🔥 Récords",
-                    value: `${s.maratonHoras} h en un día · ${s.atracon} episodios de una serie en un día · ${s.noches} noches de madrugada`,
-                    inline: false,
-                },
-                { name: "🗣️ Idiomas", value: recortar(lineasIdiomas(r.idiomas)), inline: false },
-                { name: "🎯 Te falta poco", value: recortar(lineasCasi(r)), inline: false },
-            ]),
-        );
+        bloques.push(...bloquesPlex(r, targetId));
         filas.push(
             new ActionRowBuilder().addComponents(
                 new ButtonBuilder()
@@ -240,6 +248,15 @@ function buildPlex(guild, ownerId, targetId) {
                     .setStyle(ButtonStyle.Secondary),
             ),
         );
+        const slides = r.stats;
+        const datos = {
+            horas: slides.horas,
+            peliculas: slides.peliculas,
+            series: slides.series,
+            idiomas: (r.idiomas?.lista || []).map((x) => ({ audio: x.audio, nombre: x.nombre, pct: x.pct })),
+        };
+        const sinImagen = () => buildPlex(guild, ownerId, targetId, { sinDibujo: true });
+        if (!sinDibujo) imagen = metaPlex({ guild, targetId, datos, propio, sinImagen });
     }
     filas.push(filaPestanasPerfil(ownerId, targetId, "perfil"));
     if (propio) filas.push(filaMasPerfil(ownerId, targetId, null, guild.id));
@@ -248,20 +265,26 @@ function buildPlex(guild, ownerId, targetId) {
         titulo: propio ? "## 🍿 Tu Plex" : "## 🍿 Plex",
         bloques,
         filas,
-        usuarioId: targetId,
+        ...(imagen ? { imagen } : { usuarioId: targetId }),
     });
 }
 
-function buildRecompensas(guild, ownerId, targetId) {
-    const datos = datosRecompensas(guild);
+function buildRecompensas(guild, ownerId, targetId, { sinDibujo = false } = {}) {
+    const propio = ownerId === targetId;
+    const nivel = xp.nivelDe(guild.id, targetId);
+    const datos = datosRecompensas(guild, { nivel, propio });
     const filas = [filaPestanasPerfil(ownerId, targetId, "perfil")];
-    if (ownerId === targetId) filas.push(filaMasPerfil(ownerId, targetId, null, guild.id));
+    if (propio) filas.push(filaMasPerfil(ownerId, targetId, null, guild.id));
+    const sinImagen = () => buildRecompensas(guild, ownerId, targetId, { sinDibujo: true });
+    const imagen = sinDibujo
+        ? null
+        : metaRecompensas({ guild, targetId, nombre: String(targetId), nivel, rangos: datos.titulos, propio, sinImagen });
     return pantalla({
         color: datos.color,
         titulo: datos.titulo,
         bloques: [datos.descripcion, textoCampos(datos.campos)],
         filas,
-        usuarioId: targetId,
+        ...(imagen ? { imagen } : { usuarioId: targetId }),
     });
 }
 

@@ -9,7 +9,8 @@ const perfilPanel = require("../src/paneles/perfil");
 const vitrinaPanel = require("../src/paneles/perfil/vitrina");
 const perfilCmd = require("../src/commands/progresion/perfil");
 const { FLAG_V2 } = require("../src/paneles/v2");
-const { texto: textoV2, campo: campoV2, ids: idsV2, selects: selectsV2, filas: filasV2 } = require("./helpers/v2");
+const { codificarPendiente } = require("../src/paneles/perfil/vitrinaCodigo");
+const { texto: textoV2, campo: campoV2, ids: idsV2, selects: selectsV2, filas: filasV2, botones: botonesV2 } = require("./helpers/v2");
 
 let n = 0;
 const nuevoGuild = () => `pr-vitrina-${++n}`;
@@ -107,11 +108,11 @@ test("en 🏅 Logros propios aparece ⭐ Mi vitrina y el menú solo ofrece logro
     expect(new Set(ids(payload)).size).toBe(ids(payload).length);
 });
 
-test("seleccionar guarda y se cambia; intentar pasar de 3 no toca la vitrina; vaciar la deja vacía", async () => {
+test("elegir en el menú no guarda: enseña la vista previa; Guardar guarda y Cancelar descarta", async () => {
     const g = nuevoGuild();
     const extra = achievements.CATALOG.find((a) => !a.hidden && !["primer_mensaje", "charlatan_100", "veterano_1000"].includes(a.id)).id;
     completar(g, "u", ["primer_mensaje", "charlatan_100", "veterano_1000", extra]);
-    const update = jest.fn(async () => {});
+    const update = jest.fn(async () => ({}));
     await perfilCmd.handleSelect(null, {
         customId: "perfil_vitrinasel_u_u_0",
         user: { id: "u" },
@@ -121,12 +122,34 @@ test("seleccionar guarda y se cambia; intentar pasar de 3 no toca la vitrina; va
         update,
         reply: jest.fn(),
     });
-    expect(vitrina.obtener(g, "u")).toEqual(["primer_mensaje", "charlatan_100"]);
-    expect(textoV2(update.mock.calls[0][0])).toContain("Vitrina guardada");
-    expect(textoV2(update.mock.calls[0][0])).toContain(nombre("primer_mensaje"));
+    expect(vitrina.obtener(g, "u")).toEqual([]);
+    const previa = update.mock.calls[0][0];
+    expect(textoV2(previa)).toContain("sin guardar");
+    expect(textoV2(previa)).toContain("✅ Guardar");
+    expect(textoV2(previa)).toContain(nombre("primer_mensaje"));
+    expect(textoV2(previa)).not.toContain("Vitrina guardada");
+    expect(botonesV2(previa).map((b) => b.label)).toEqual(expect.arrayContaining(["✅ Guardar", "Cancelar"]));
 
-    // Cambiar por otro.
-    const update2 = jest.fn(async () => {});
+    const guardar = botonesV2(previa).find((b) => b.label === "✅ Guardar");
+    const editReply = jest.fn(async () => ({}));
+    await perfilCmd.handleButton(null, {
+        customId: guardar.custom_id,
+        user: { id: "u" },
+        guild: guild(g),
+        guildId: g,
+        deferUpdate: jest.fn(async () => {}),
+        editReply,
+        reply: jest.fn(),
+        update: jest.fn(),
+    });
+    expect(vitrina.obtener(g, "u")).toEqual(["primer_mensaje", "charlatan_100"]);
+    const guardada = editReply.mock.calls[0][0];
+    expect(textoV2(guardada)).toContain("Vitrina guardada");
+    expect(textoV2(guardada)).toContain(nombre("primer_mensaje"));
+    expect(botonesV2(guardada).some((b) => b.label === "✅ Guardar")).toBe(false);
+
+    // Cambiar por otro deja otra previa sin tocar lo guardado; Cancelar vuelve a lo guardado.
+    const update2 = jest.fn(async () => ({}));
     await perfilCmd.handleSelect(null, {
         customId: "perfil_vitrinasel_u_u_0",
         user: { id: "u" },
@@ -136,7 +159,24 @@ test("seleccionar guarda y se cambia; intentar pasar de 3 no toca la vitrina; va
         update: update2,
         reply: jest.fn(),
     });
-    expect(vitrina.obtener(g, "u")).toEqual(["veterano_1000"]);
+    expect(vitrina.obtener(g, "u")).toEqual(["primer_mensaje", "charlatan_100"]);
+    const previa2 = update2.mock.calls[0][0];
+    expect(textoV2(previa2)).toContain(nombre("veterano_1000"));
+    const cancelar = botonesV2(previa2).find((b) => b.label === "Cancelar");
+    const editCancelar = jest.fn(async () => ({}));
+    await perfilCmd.handleButton(null, {
+        customId: cancelar.custom_id,
+        user: { id: "u" },
+        guild: guild(g),
+        guildId: g,
+        deferUpdate: jest.fn(async () => {}),
+        editReply: editCancelar,
+        reply: jest.fn(),
+        update: jest.fn(),
+    });
+    expect(vitrina.obtener(g, "u")).toEqual(["primer_mensaje", "charlatan_100"]);
+    expect(textoV2(editCancelar.mock.calls[0][0])).toContain("En tu vitrina:");
+    expect(textoV2(editCancelar.mock.calls[0][0])).not.toContain("sin guardar");
 
     // Cuatro valores (o uno de más): rechaza sin cambiar lo guardado.
     const reply = jest.fn(async () => {});
@@ -149,9 +189,9 @@ test("seleccionar guarda y se cambia; intentar pasar de 3 no toca la vitrina; va
         update: jest.fn(),
         reply,
     });
-    expect(vitrina.obtener(g, "u")).toEqual(["veterano_1000"]);
+    expect(vitrina.obtener(g, "u")).toEqual(["primer_mensaje", "charlatan_100"]);
 
-    const updateVaciar = jest.fn(async () => {});
+    const updateVaciar = jest.fn(async () => ({}));
     await perfilCmd.handleButton(null, {
         customId: "perfil_vitrinavaciar_u_u",
         user: { id: "u" },
@@ -163,6 +203,223 @@ test("seleccionar guarda y se cambia; intentar pasar de 3 no toca la vitrina; va
     expect(vitrina.obtener(g, "u")).toEqual([]);
     expect(textoV2(updateVaciar.mock.calls[0][0])).toContain("Vitrina vacía");
     expect(campoV2(await perfilPanel.buildPerfil(guild(g), "u", "u"), "⭐ Vitrina")).toBeUndefined();
+});
+
+test("sin cambios pendientes no salen los botones Guardar ni Cancelar", async () => {
+    const g = nuevoGuild();
+    completar(g, "u", ["primer_mensaje", "charlatan_100"]);
+    vitrina.fijar(g, "u", ["primer_mensaje"]);
+    const update = jest.fn(async () => ({}));
+    await perfilCmd.handleSelect(null, {
+        customId: "perfil_vitrinasel_u_u_0",
+        user: { id: "u" },
+        guild: guild(g),
+        guildId: g,
+        values: ["primer_mensaje"],
+        update,
+        reply: jest.fn(),
+    });
+    const payload = update.mock.calls[0][0];
+    expect(textoV2(payload)).not.toContain("sin guardar");
+    expect(textoV2(payload)).toContain("En tu vitrina:");
+    expect(botonesV2(payload).some((b) => b.label === "✅ Guardar" || b.label === "Cancelar")).toBe(false);
+    expect(vitrina.obtener(g, "u")).toEqual(["primer_mensaje"]);
+});
+
+test("la selección pendiente viaja en el customId (cabe en 100), se guarda al pulsar Guardar y no se rompe al pulsar dos veces", async () => {
+    const g = nuevoGuild();
+    const u = "1234567890123456789";
+    const otro = "9876543210987654321";
+    completar(g, u, ["primer_mensaje", "charlatan_100", "veterano_1000"]);
+    const update = jest.fn(async () => ({}));
+    await perfilCmd.handleSelect(null, {
+        customId: `perfil_vitrinasel_${u}_${u}_0_q-charlatan`,
+        user: { id: u },
+        guild: guild(g),
+        guildId: g,
+        values: ["charlatan_100"],
+        update,
+        reply: jest.fn(),
+    });
+    const previa = update.mock.calls[0][0];
+    expect(textoV2(previa)).toContain("Buscando: «charlatan»");
+    expect(textoV2(previa)).toContain("sin guardar");
+    for (const id of idsV2(previa)) expect(id.length).toBeLessThanOrEqual(100);
+    const guardar = botonesV2(previa).find((b) => b.label === "✅ Guardar");
+    const cancelar = botonesV2(previa).find((b) => b.label === "Cancelar");
+    expect(guardar.custom_id.length).toBeLessThanOrEqual(100);
+    expect(cancelar.custom_id).toContain("_q-charlatan");
+
+    const editCancelar = jest.fn(async () => ({}));
+    await perfilCmd.handleButton(null, {
+        customId: cancelar.custom_id,
+        user: { id: u },
+        guild: guild(g),
+        guildId: g,
+        deferUpdate: jest.fn(async () => {}),
+        editReply: editCancelar,
+        reply: jest.fn(),
+        update: jest.fn(),
+    });
+    expect(vitrina.obtener(g, u)).toEqual([]);
+    expect(textoV2(editCancelar.mock.calls[0][0])).toContain("Buscando: «charlatan»");
+    expect(textoV2(editCancelar.mock.calls[0][0])).not.toContain("sin guardar");
+
+    const pulsar = async () => {
+        const editReply = jest.fn(async () => ({}));
+        await perfilCmd.handleButton(null, {
+            customId: guardar.custom_id,
+            user: { id: u },
+            guild: guild(g),
+            guildId: g,
+            deferUpdate: jest.fn(async () => {}),
+            editReply,
+            reply: jest.fn(),
+            update: jest.fn(),
+        });
+        return editReply.mock.calls[0][0];
+    };
+    const p1 = await pulsar();
+    const p2 = await pulsar();
+    expect(vitrina.obtener(g, u)).toEqual(["charlatan_100"]);
+    expect(textoV2(p1)).toContain("Vitrina guardada");
+    expect(textoV2(p1)).toContain("Buscando: «charlatan»");
+    expect(textoV2(p2)).toContain("Vitrina guardada");
+
+    // Otra persona no puede usar Guardar ni Cancelar ni el menú pendiente.
+    for (const customId of [guardar.custom_id, cancelar.custom_id, `perfil_vtr_${u}_s_0_${codificarPendiente(["primer_mensaje"])}`]) {
+        const reply = jest.fn(async () => ({}));
+        const i = {
+            customId,
+            user: { id: otro },
+            guild: guild(g),
+            guildId: g,
+            values: ["primer_mensaje"],
+            reply,
+            deferUpdate: jest.fn(),
+            editReply: jest.fn(),
+            update: jest.fn(),
+        };
+        if (customId.startsWith("perfil_vtr_") && customId.split("_")[3] === "s") await perfilCmd.handleSelect(null, i);
+        else await perfilCmd.handleButton(null, i);
+        expect(reply.mock.calls[0][0].content).toMatch(/^⛔/);
+    }
+    expect(vitrina.obtener(g, u)).toEqual(["charlatan_100"]);
+});
+
+test("los customId de la vitrina pendiente caben con tres logros y una búsqueda de 30 caracteres", async () => {
+    const g = nuevoGuild();
+    const u = "1234567890123456789";
+    completar(g, u, ["primer_mensaje", "charlatan_100", "veterano_1000"]);
+    const token = "a".repeat(30);
+    const update = jest.fn(async () => ({}));
+    await perfilCmd.handleSelect(null, {
+        customId: `perfil_vitrinasel_${u}_${u}_0_q-${token}`,
+        user: { id: u },
+        guild: guild(g),
+        guildId: g,
+        values: ["primer_mensaje", "charlatan_100", "veterano_1000"],
+        update,
+        reply: jest.fn(),
+    });
+    const previa = update.mock.calls[0][0];
+    for (const id of idsV2(previa)) expect(id.length).toBeLessThanOrEqual(100);
+    const guardar = botonesV2(previa).find((b) => b.label === "✅ Guardar");
+    const editReply = jest.fn(async () => ({}));
+    await perfilCmd.handleButton(null, {
+        customId: guardar.custom_id,
+        user: { id: u },
+        guild: guild(g),
+        guildId: g,
+        deferUpdate: jest.fn(async () => {}),
+        editReply,
+        reply: jest.fn(),
+        update: jest.fn(),
+    });
+    expect(vitrina.obtener(g, u)).toEqual(["primer_mensaje", "charlatan_100", "veterano_1000"]);
+    expect(textoV2(editReply.mock.calls[0][0])).toContain("Vitrina guardada");
+});
+
+test("Guardar vuelve a validar que los logros son suyos y visibles", async () => {
+    const g = nuevoGuild();
+    completar(g, "u", ["primer_mensaje"]);
+    completar(g, "otro", ["charlatan_100"]);
+    const reply = jest.fn(async () => ({}));
+    await perfilCmd.handleButton(null, {
+        customId: `perfil_vtr_u_g_0_${codificarPendiente(["charlatan_100"])}`,
+        user: { id: "u" },
+        guild: guild(g),
+        guildId: g,
+        deferUpdate: jest.fn(),
+        editReply: jest.fn(),
+        reply,
+        update: jest.fn(),
+    });
+    expect(reply.mock.calls[0][0].content).toMatch(/^❌/);
+    expect(vitrina.obtener(g, "u")).toEqual([]);
+
+    await perfilCmd.handleButton(null, {
+        customId: `perfil_vtr_u_g_0_${codificarPendiente(["no_existe"])}`,
+        user: { id: "u" },
+        guild: guild(g),
+        guildId: g,
+        deferUpdate: jest.fn(),
+        editReply: jest.fn(),
+        reply: jest.fn(),
+        update: jest.fn(),
+    });
+    expect(vitrina.obtener(g, "u")).toEqual([]);
+});
+
+test("la página y la búsqueda se respetan al navegar, guardar y cancelar una selección pendiente", async () => {
+    const g = nuevoGuild();
+    const muchos = achievements.CATALOG.slice(0, 30).map((a) => a.id);
+    completar(g, "u", muchos);
+    const update = jest.fn(async () => ({}));
+    await perfilCmd.handleSelect(null, {
+        customId: "perfil_vitrinasel_u_u_1",
+        user: { id: "u" },
+        guild: guild(g),
+        guildId: g,
+        values: [muchos[27]],
+        update,
+        reply: jest.fn(),
+    });
+    const pagina1 = update.mock.calls[0][0];
+    expect(textoV2(pagina1)).toContain("Página 2/2");
+    expect(textoV2(pagina1)).toContain("sin guardar");
+    expect(idsV2(pagina1).some((id) => id.startsWith("perfil_vtr_u_s_1_"))).toBe(true);
+    const irPagina0 = botonesV2(pagina1).find((b) => b.custom_id.startsWith("perfil_vtr_u_p_0_"));
+    const editPagina = jest.fn(async () => ({}));
+    await perfilCmd.handleButton(null, {
+        customId: irPagina0.custom_id,
+        user: { id: "u" },
+        guild: guild(g),
+        guildId: g,
+        deferUpdate: jest.fn(async () => {}),
+        editReply: editPagina,
+        reply: jest.fn(),
+        update: jest.fn(),
+    });
+    const pagina0 = editPagina.mock.calls[0][0];
+    expect(vitrina.obtener(g, "u")).toEqual([]);
+    expect(textoV2(pagina0)).toContain("Página 1/2");
+    expect(textoV2(pagina0)).toContain("sin guardar");
+    const guardar = botonesV2(pagina0).find((b) => b.label === "✅ Guardar");
+    expect(guardar.custom_id).toContain("_g_0_");
+    const editReply = jest.fn(async () => ({}));
+    await perfilCmd.handleButton(null, {
+        customId: guardar.custom_id,
+        user: { id: "u" },
+        guild: guild(g),
+        guildId: g,
+        deferUpdate: jest.fn(async () => {}),
+        editReply,
+        reply: jest.fn(),
+        update: jest.fn(),
+    });
+    expect(vitrina.obtener(g, "u")).toEqual([muchos[27]]);
+    expect(textoV2(editReply.mock.calls[0][0])).toContain("Página 1/2");
 });
 
 test("la búsqueda de la vitrina filtra por nombre sin tildes y se puede volver a la lista", async () => {

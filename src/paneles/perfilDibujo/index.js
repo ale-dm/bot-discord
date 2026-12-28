@@ -9,6 +9,15 @@ const { dibujarCaminoPase, ANCHO: ANCHO_PASE, ALTO: ALTO_PASE } = require("./cam
 const { dibujarEconomia, ANCHO: ANCHO_ECONOMIA, ALTO: ALTO_ECONOMIA } = require("./economia");
 const { dibujarLogros, ANCHO: ANCHO_LOGROS, ALTO: ALTO_LOGROS } = require("./logros");
 const { dibujarMovimientos, ANCHO: ANCHO_MOVIMIENTOS, ALTO: ALTO_MOVIMIENTOS, etiquetaDia } = require("./movimientos");
+const {
+    dibujarRecompensas,
+    ANCHO: ANCHO_RECOMPENSAS,
+    ALTO: ALTO_RECOMPENSAS,
+    ALTO_DOS_FILAS: ALTO_RECOMPENSAS_DOS_FILAS,
+} = require("./recompensas");
+const { dibujarComparar, ANCHO: ANCHO_COMPARAR, ALTO: ALTO_COMPARAR } = require("./comparar");
+const { dibujarPlex, ANCHO: ANCHO_PLEX, ALTO: ALTO_PLEX, altoPlex } = require("./plex");
+const { dibujarVitrina, ANCHO: ANCHO_VITRINA, ALTO: ALTO_VITRINA } = require("./vitrina");
 const { ANIMACIONES, DURACION_MS, PASO_MS, planDe } = require("./animaciones");
 const { generarGifDe, ANCHO_GIF } = require("./gif");
 const { ESTILO_SERIE, RANGOS, CLAVES, estiloRango } = require("./rangos");
@@ -29,6 +38,10 @@ module.exports = {
     dibujarEconomia,
     dibujarLogros,
     dibujarMovimientos,
+    dibujarRecompensas,
+    dibujarComparar,
+    dibujarPlex,
+    dibujarVitrina,
     // Dibujo a PNG (async)
     renderizarTarjeta: (datos) => asyncPng(dibujarTarjeta, datos),
     renderizarCabecera: (datos, opciones) => asyncPng(dibujarCabecera, datos, opciones),
@@ -38,6 +51,11 @@ module.exports = {
     renderizarEconomia: (datos) => asyncPng(dibujarEconomia, datos),
     renderizarLogros: (datos) => asyncPng(dibujarLogros, datos),
     renderizarMovimientos: (datos) => asyncPng(dibujarMovimientos, datos),
+    renderizarRecompensas: (datos) => asyncPng(dibujarRecompensas, datos),
+    renderizarComparar: (datos) => asyncPng(dibujarComparar, datos),
+    renderizarPlex: (datos) => asyncPng(dibujarPlex, datos),
+    renderizarVitrina: (datos) => asyncPng(dibujarVitrina, datos),
+    altoPlex,
     renderizarFotograma: (tipo, datos, tiempoMs) => {
         const def = ANIMACIONES[tipo];
         if (!def) throw new Error(`Animación desconocida: ${tipo}`);
@@ -72,5 +90,9 @@ module.exports = {
         economia: { ancho: ANCHO_ECONOMIA, alto: ALTO_ECONOMIA },
         logros: { ancho: ANCHO_LOGROS, alto: ALTO_LOGROS },
         movimientos: { ancho: ANCHO_MOVIMIENTOS, alto: ALTO_MOVIMIENTOS },
+        recompensas: { ancho: ANCHO_RECOMPENSAS, alto: ALTO_RECOMPENSAS, altoDosFilas: ALTO_RECOMPENSAS_DOS_FILAS },
+        comparar: { ancho: ANCHO_COMPARAR, alto: ALTO_COMPARAR },
+        plex: { ancho: ANCHO_PLEX, alto: ALTO_PLEX },
+        vitrina: { ancho: ANCHO_VITRINA, alto: ALTO_VITRINA },
     },
 };

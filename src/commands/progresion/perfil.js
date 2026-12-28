@@ -22,7 +22,8 @@ const { buildPendiente } = require("../../paneles/perfil/pendiente");
 const { traducirAntiguo, preferencia } = require("../../perfil/perfilAntiguo");
 const { pantallaPase } = require("../../paneles/pase");
 const { atenderMas } = require("../../perfil/mas");
-const { atenderVitrina } = require("../../perfil/vitrinaBotones");
+const { atenderVitrina, atenderVitrinaPendiente } = require("../../perfil/vitrinaBotones");
+const { decodificarPendiente } = require("../../paneles/perfil/vitrinaCodigo");
 const guildSettings = require("../../systems/guildSettings");
 const avisoRapido = (content) => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
 /** Página, secretos o filtro de un botón de logros; tipo y página de uno de rankings. */
@@ -231,6 +232,10 @@ module.exports = {
             await actualizar(interaction, () => pantalla(interaction, antiguo.seccion, userId, antiguo.target, antiguo.extra));
             return;
         }
+        if (parts[1] === "vtr") {
+            await atenderVitrinaPendiente(interaction, parts, userId);
+            return;
+        }
 
         const [, accion, , targetId] = parts;
         if (accion === "logrospagina") {
@@ -268,7 +273,7 @@ module.exports = {
             return;
         }
         if (id.startsWith("perfil_colorsel_")) return colorNombre.elegir(interaction);
-        if (id.startsWith("perfil_vitrinasel_")) return vitrinaPanel.seleccionar(interaction);
+        if (id.startsWith("perfil_vitrinasel_") || id.startsWith("perfil_vtr_")) return vitrinaPanel.seleccionar(interaction);
         if (await atenderMas(interaction, parts, userId)) return;
         if (id.startsWith("perfil_ranksel_")) {
             await actualizar(interaction, () => pantalla(interaction, "rankings", userId, parts[3], { tipo: interaction.values[0] }), {
@@ -288,7 +293,9 @@ module.exports = {
                     await interaction.reply(avisoRapido("⛔ Solo puedes editar tu propia vitrina."));
                     return;
                 }
-                await responderPrivado(interaction, () => vitrinaPanel.pantalla(interaction.guildId, userId, parts[3], { page: 0 }));
+                await responderPrivado(interaction, () =>
+                    vitrinaPanel.pantalla(interaction.guildId, userId, parts[3], { page: 0, guild: interaction.guild }),
+                );
                 return;
             }
             await actualizar(interaction, () =>
@@ -347,7 +354,16 @@ module.exports = {
                 await interaction.reply(avisoRapido("❌ Escribe un nombre para buscar un logro."));
                 return;
             }
-            await actualizar(interaction, () => vitrinaPanel.pantalla(interaction.guildId, userId, parts[3], { busqueda: texto }));
+            const codigo = parts[4];
+            const dec = codigo !== undefined ? decodificarPendiente(interaction.guildId, codigo) : null;
+            await actualizar(interaction, () =>
+                vitrinaPanel.pantalla(interaction.guildId, userId, parts[3], {
+                    busqueda: texto,
+                    pendiente: dec && dec.hay && !dec.invalidos ? dec.ids : null,
+                    aviso: dec?.invalidos ? "⚠️ No se pudo recuperar parte de la selección sin guardar; vuelve a marcar los logros." : null,
+                    guild: interaction.guild,
+                }),
+            );
             return;
         }
         if (interaction.customId.startsWith("perfil_modalbuscarlogros_")) {
