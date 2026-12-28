@@ -147,6 +147,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-151](#t-151-probar-en-discord-recompensas-comparación-plex-y-vitrina-dibujados-1077) | Probar en Discord recompensas, comparación, Plex y vitrina dibujados (#1077) | 🟡 Media |
 | [T-152](#t-152-probar-en-discord-la-tarjeta-según-el-rango-692) | Probar en Discord la tarjeta según el rango (#692) | 🟡 Media |
 | [T-153](#t-153-probar-en-discord-los-récords-personales-de-perfil-995) | Probar en Discord los récords personales de `/perfil` (#995) | 🟡 Media |
+| [T-154](#t-154-probar-en-discord-comparar-logros-en-perfil-994) | Probar en Discord comparar logros en `/perfil` (#994) | 🟡 Media |
 
 ---
 
@@ -2030,3 +2031,9 @@ actualizar el `.env` de Portainer.
 - [ ] En `/perfil` → 👤 Perfil aparece el botón **📊 Récords**. Pulsarlo enseña la imagen con título RÉCORDS y los tres bloques MEJOR DÍA (XP · fecha), MÁS VOZ (horas · fecha) y MEJOR RACHA (días · fecha) con tu apodo del servidor; si una marca no tiene fecha (racha antigua) sale sin fecha, sin inventar ninguna. Si falla el dibujo o la subida sale la pantalla en texto con los mismos datos, y pulsar dos veces seguidas reutiliza el adjunto sin duplicarlo.
 - [ ] En el perfil de otra persona el botón también está y se abre su pantalla, con «Su/Sus» donde toque y su apodo del servidor (nombres largos o con emojis no rompen); no lo puede usar quien no abrió el panel. Sin ningún dato dice que todavía no hay récords; si el historial es parcial avisa desde cuándo cuentan (por fuente si las fechas no coinciden).
 - [ ] Tras desplegar (migración 121), los récords rellenados con el historial existente se ven; al batir un día de XP o de voz o una racha se sustituye la marca (si igual o peor no cambia) y dejar pasar los días / limpiar los antiguos no lo pierde; cortar y retomar una sesión de voz tampoco. Al batir un récord no llega ningún aviso.
+
+## T-154 Probar en Discord comparar logros en `/perfil` (#994)
+
+- [ ] En `/perfil` → ⚖️ Comparar (o `/perfil con:@otra`) aparece el botón **🏅 Logros que no comparten**; al pulsarlo se abre la pantalla con la cabecera pequeña y dos listas (**Solo tiene A** y **Solo tiene B**) con 5 logros por página y ◀ ▶; cambiar de lista vuelve a la página 1 y **⚖️ Volver a la comparación** regresa a la comparación. Las listas coinciden con 🏅 Logros de cada persona (mismo criterio de conseguido y categorías desactivadas).
+- [ ] Si eres una de las dos personas, en la lista de lo que solo tiene la otra cada logro lleva **⏳ Tu progreso**; si no eres ninguna de las dos, no sale tu progreso y lo avisa. Si no hay diferencias, lo dice; comparar a alguien consigo mismo o con una persona sin datos no rompe. No salen logros de Plex ocultos ni secretos que quien mira no tenga (ni su nombre, descripción ni recuento). Pulsar dos veces seguidas no falla, un botón viejo o una página fuera de rango cae en una válida y otra persona no puede pulsarlos.
+- [ ] Listas largas con nombres largos no pasan de 40 componentes ni 4.000 caracteres; las muestras están en `/var/tmp/dev/muestras-994/`.

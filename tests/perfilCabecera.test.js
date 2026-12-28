@@ -16,6 +16,7 @@ const depositoPanel = require("../src/paneles/deposito");
 const invitacionesPanel = require("../src/paneles/invitaciones");
 const vitrinaPanel = require("../src/paneles/perfil/vitrina");
 const compararPanel = require("../src/paneles/perfil/comparar");
+const compararLogrosPanel = require("../src/paneles/perfil/compararLogros");
 const rankings = require("../src/paneles/perfil/rankings");
 const colorPanel = require("../src/paneles/perfil/color");
 const { buildAjustes } = require("../src/paneles/perfil/ajustes");
@@ -114,6 +115,7 @@ async function pantallasConCabecera(g, u, otro) {
         ["vitrina", vitrinaPanel.pantalla(G, u, u)],
         ["comparar", await compararPanel.buildComparar(g, u, u, otro)],
         ["elegir comparación", compararPanel.pantallaElegir(u, u)],
+        ["comparar logros", await compararLogrosPanel.buildCompararLogros(g, u, u, otro, "a", 0)],
         ["plex", perfil.buildPlex(g, u, u)],
         ["plex ajeno", perfil.buildPlex(g, u, otro)],
         ["recompensas", perfil.buildRecompensas(g, u, u)],

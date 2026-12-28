@@ -69,7 +69,7 @@ test("compara nivel, XP, logros y horas de las dos personas", async () => {
     expect(b).toContain("**900 XP**");
     expect(b).toContain("**1,0 h** en voz");
     expect(a).toMatch(/💰 Economía: 💵 12\.000 · 🏦 30\.000/);
-    expect(ids(payload)).toEqual(["perfil_comparar_mirando_ana"]);
+    expect(ids(payload)).toEqual(["perfil_comparar_mirando_ana", "perfil_clogros_mirando_ana_luis_a_0"]);
 });
 
 test("cada columna oculta la economía y los logros de Plex ajenos, también al comparar entre dos personas ocultas", async () => {

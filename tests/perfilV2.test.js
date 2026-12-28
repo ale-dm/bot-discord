@@ -13,6 +13,7 @@ const perfil = require("../src/paneles/perfil");
 const perfilCmd = require("../src/commands/progresion/perfil");
 const economia = require("../src/paneles/economia");
 const compararPanel = require("../src/paneles/perfil/comparar");
+const compararLogrosPanel = require("../src/paneles/perfil/compararLogros");
 const vitrinaPanel = require("../src/paneles/perfil/vitrina");
 const encargosPanel = require("../src/paneles/encargos");
 const limitePanel = require("../src/paneles/limitePerdidas");
@@ -106,6 +107,7 @@ test("todas las pantallas de /perfil salen en V2, sin embeds ni content y con al
         ["vitrina", vitrinaPanel.pantalla(G, "u", "u")],
         ["comparar", await compararPanel.buildComparar(g, "u", "u", "otro")],
         ["elegir comparación", compararPanel.pantallaElegir("u", "u")],
+        ["comparar logros", await compararLogrosPanel.buildCompararLogros(g, "u", "u", "otro", "a", 0)],
         ["plex", perfil.buildPlex(g, "u", "u")],
         ["recompensas", perfil.buildRecompensas(g, "u", "u")],
         ["encargos", encargosPanel.pantallaEncargos(G, "u")],

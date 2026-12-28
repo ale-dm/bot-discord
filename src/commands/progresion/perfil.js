@@ -8,6 +8,7 @@ const xp = require("../../systems/xpSystem");
 const perfil = require("../../paneles/perfil");
 const logrosPanel = require("../../paneles/perfil/logros");
 const compararPanel = require("../../paneles/perfil/comparar");
+const { atenderCompararLogros } = require("../../perfil/compararLogros");
 const vitrinaPanel = require("../../paneles/perfil/vitrina");
 const economia = require("../../paneles/economia");
 const colorNombre = require("../../paneles/perfil/color");
@@ -257,6 +258,7 @@ module.exports = {
             await responderPrivado(interaction, () => compararPanel.pantallaElegir(userId, targetId), { marcar: false });
             return;
         }
+        if (await atenderCompararLogros(interaction, accion, parts, userId, targetId)) return;
         if (accion === "masdetalles") {
             await actualizar(interaction, () => pantalla(interaction, "detalles", userId, targetId));
             return;
