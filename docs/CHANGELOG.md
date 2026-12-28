@@ -2,6 +2,17 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-28 (✂️ PPT al mejor de 3: un botón antiguo no juega dos manos, #1061)
+
+- **En un mensaje antiguo de PPT al mejor de 3, pulsar dos veces seguidas juega una sola mano**: el botón sin número de
+  mano (`casino_ppt3_sig_{jugada}`) solo vale la primera vez y solo en el mensaje de su serie; la segunda pulsación
+  avisa en privado sin tocar la serie ni el mensaje actual. Un botón antiguo pulsado mucho después, o desde el mensaje
+  de otra serie, tampoco juega ni pisa la serie en curso. La serie no queda bloqueada: se termina con los botones
+  nuevos del mensaje editado, y las series a medias de antes del arreglo aceptan el botón antiguo una vez.
+- Tests: nuevo `tests/pptSerieBotonAntiguo.test.js` (6 tests, 4 fallan antes del arreglo); `pptMejorDeTres` usa los
+  botones con número de mano al encadenar manos.
+- Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (396 suites, 4903 tests).
+
 ## 2026-12-28 (🃏 blackjack natural: si falla la respuesta se ve el resultado, #1060)
 
 - **Un blackjack natural enseña el resultado aunque falle la mesa**: si el envío con imagen falla se reintenta solo

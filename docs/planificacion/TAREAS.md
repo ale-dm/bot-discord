@@ -134,6 +134,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-137](#t-137-probar-en-discord-el-límite-de-pérdidas-y-los-retos-1058) | Probar en Discord el límite de pérdidas y los retos (#1058) | 🟡 Media |
 | [T-138](#t-138-probar-en-discord-que-no-queda-pensando-al-fallar-tras-diferir-1059) | Probar en Discord que no queda «pensando…» al fallar tras diferir (#1059) | 🟡 Media |
 | [T-139](#t-139-probar-en-discord-un-blackjack-natural-si-falla-la-respuesta-1060) | Probar en Discord un blackjack natural si falla la respuesta (#1060) | 🟡 Media |
+| [T-140](#t-140-probar-en-discord-que-un-botón-antiguo-de-ppt-al-mejor-de-3-no-juega-dos-manos-1061) | Probar en Discord que un botón antiguo de PPT al mejor de 3 no juega dos manos (#1061) | 🟢 Baja |
 
 ---
 
@@ -1924,3 +1925,8 @@ actualizar el `.env` de Portainer.
 
 - [ ] Repartir un blackjack natural desde `/blackjack` y desde los botones de importe de `/casino` (por ejemplo sin permiso de adjuntar o forzando que falle la edición): si falla la mesa, se reintenta solo con texto o sale un aviso privado que dice cómo ha quedado la mano y lo ganado; el «pensando…» no queda colgado, el panel del jugador no se borra y la apuesta no se devuelve ni se paga dos veces.
 - [ ] Con el crupier enseñando un as, decidir el seguro y provocar su blackjack natural: si falla la edición, el aviso privado explica la mano y el seguro, y pulsar dos veces seguidas el seguro no cobra ni paga dos veces. Si Discord tampoco responde al aviso, la partida no rompe y el saldo queda una sola vez.
+
+## T-140 Probar en Discord que un botón antiguo de PPT al mejor de 3 no juega dos manos (#1061)
+
+- [ ] Si queda en algún canal un mensaje de una serie al mejor de 3 anterior a #1048 (con los botones viejos sin número de mano), pulsar dos veces seguidas el mismo botón: solo juega una mano, la segunda avisa en privado sin tocar la serie ni el mensaje y la serie se puede terminar con los botones nuevos del mensaje editado.
+- [ ] Pulsar mucho después un botón antiguo de ese mensaje, cuando la serie va por otra mano o ya es de otra serie: avisa en privado, no juega ni cobra y la serie actual sigue viva. Otra persona no puede pulsarlo. Si ya no queda ningún mensaje anterior a #1048 en ningún canal, se puede dar por no aplicable.

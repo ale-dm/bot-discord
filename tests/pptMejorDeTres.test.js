@@ -123,8 +123,8 @@ describe("una serie completa", () => {
         const empate = jugador();
         duendeSaca("tijera", "papel", "piedra"); // gana, pierde, empata
         await pulsar(boton(empate, "casino_ppt3_ini_100_piedra"));
-        await pulsar(boton(empate, "casino_ppt3_sig_piedra"));
-        const fin = ultimo(await pulsar(boton(empate, "casino_ppt3_sig_piedra")));
+        await pulsar(boton(empate, "casino_ppt3_sig_2_piedra"));
+        const fin = ultimo(await pulsar(boton(empate, "casino_ppt3_sig_3_piedra")));
         expect(tituloV2(fin)).toBe("🤝 Serie empatada");
         expect(textoV2(fin)).toContain("Recuperas tu apuesta");
         expect(saldo(empate)).toBe(1000);
@@ -133,8 +133,8 @@ describe("una serie completa", () => {
         const tres = jugador();
         duendeSaca("tijera", "papel", "tijera"); // gana, pierde, gana
         await pulsar(boton(tres, "casino_ppt3_ini_200_piedra"));
-        await pulsar(boton(tres, "casino_ppt3_sig_piedra"));
-        const ganada = ultimo(await pulsar(boton(tres, "casino_ppt3_sig_piedra")));
+        await pulsar(boton(tres, "casino_ppt3_sig_2_piedra"));
+        const ganada = ultimo(await pulsar(boton(tres, "casino_ppt3_sig_3_piedra")));
         expect(tituloV2(ganada)).toBe("🎉 ¡Ganaste la serie!");
         expect(saldo(tres)).toBe(1200);
     });
