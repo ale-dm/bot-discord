@@ -49,7 +49,8 @@ function aceptarContraoferta(retoId, userId) {
     try {
         db.transaction(() => {
             if (diferencia > 0) {
-                const bloqueo = motivoBloqueo(reto.creador, nueva);
+                // La cantidad original ya está retenida y apuntada: al límite de pérdidas solo suma la diferencia (#1058).
+                const bloqueo = motivoBloqueo(reto.creador, diferencia);
                 if (bloqueo) throw new SinBloqueo(bloqueo);
                 if (!dinero.cobrar(reto.creador, diferencia)) throw new SinEfectivo("creador");
                 dinero.apuntar(reto.creador, "retos", `Reto: ${descripcion(reto)} (contraoferta, más)`, -diferencia);

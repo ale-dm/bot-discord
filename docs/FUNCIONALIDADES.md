@@ -596,7 +596,7 @@ es único para todo el bot (no es por servidor).
 | 💵 Sacar | Pasa dinero del banco al efectivo |
 | 💸 Transferir | Eliges a quién (selector de personas) y la cantidad; va de tu efectivo al suyo |
 | 📜 Movimientos | Tu historial con páginas y un filtro por tipo: casino, apuestas, tienda, cripto, banco, transferencias, logros, diario, trabajo, objetos, impuesto, robos, admin |
-| 🛡️ Límite de pérdidas | Un tope **que te pones tú** de lo que pierdes (netas, casino y apuestas) por día o por semana, en hora de Madrid. Con el tope alcanzado, o si una apuesta lo pasaría, el casino (juegos, salas, torneos y retos) y las apuestas no te dejan jugar ni pagar hasta el periodo siguiente; lo que ya estaba en juego se puede terminar y cobrar. Bajarlo vale al momento; **subirlo o quitarlo tarda 24 h**. Migración 061 |
+| 🛡️ Límite de pérdidas | Un tope **que te pones tú** de lo que pierdes (netas, casino, apuestas y retos) por día o por semana, en hora de Madrid. Con el tope alcanzado, o si una apuesta lo pasaría, el casino (juegos, salas, torneos y retos) y las apuestas no te dejan jugar ni pagar hasta el periodo siguiente; lo que ya estaba en juego se puede terminar y cobrar. Bajarlo vale al momento; **subirlo o quitarlo tarda 24 h**. Migración 061 |
 | 🛡️ Seguro antirrobo | Prima de **2.000 🪙** por **24 h** (configurable en el panel): mientras está activo, los robos contra ti fallan el 60 % de las veces y, si aciertan, se llevan **la mitad**. Renovar extiende desde el vencimiento, con 1 h de cooldown y un tope de 7 días por delante. Cobra del dinero gastable (🥷 negro primero y luego 💵 efectivo). Migración 072 |
 | 📈 Depósito | Guarda dinero del **banco** a 7, 30 o 90 días: paga un 1 %, 3 % o 6 % al vencer (configurable). Al vencer vuelve solo al banco con el interés y llega un DM; cancelarlo antes devuelve el principal y pierde el interés. Un depósito activo por persona. Migración 073 |
 
@@ -1091,7 +1091,9 @@ más y sigue sin resultado se marca como caducado y **se devuelve lo apostado** 
 `/casino` → ⚔️ Retos: apostar contra otras personas. Todos funcionan igual: a cada uno se le cobra del 💵 efectivo
 al entrar, el dinero queda guardado hasta que el reto se resuelve y entonces se paga o se devuelve. **El bot no se
 queda nada**: el ganador se lleva lo de todos. Entre 10 y 100.000 por persona. Tipo `retos` en Movimientos. Entrar
-respeta la autoexclusión y el límite de pérdidas del casino; lo que ya está en juego se puede terminar y cobrar. Las
+respeta la autoexclusión y el límite de pérdidas del casino: lo retenido en retos cuenta como pérdida hasta que se cobra o se devuelve,
+lo ganado y lo devuelto compensan, y una contraoferta que sube la cantidad solo suma la diferencia; lo que ya está en juego se puede
+terminar y cobrar. Las
 devoluciones vuelven enteras al efectivo, sin impuesto de ingreso ni bote, y no pagan deuda con el Duende.
 
 | Tipo | Cómo es |

@@ -2,6 +2,22 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-28 (🛡️ el límite de pérdidas cuenta los retos, #1058)
+
+- **Lo perdido en retos cuenta para el límite de pérdidas**: `perdidasDelPeriodo` suma también el tipo `retos` del
+  historial (la entrada retenida en negativo y el premio o la devolución en positivo; el impuesto va como `impuesto` y
+  no compensa), así que con un límite de 100 tras perder un reto de 100 no se puede crear ni aceptar otro, y lo
+  devuelto o ganado compensa. Los retos en juego cuentan como retenidos hasta que se cobran o devuelven; lo que ya
+  estaba en juego se puede terminar y cobrar. El texto del panel de límites y de `/ayuda` y
+  `docs/FUNCIONALIDADES.md` lo dicen igual.
+- **Subir una contraoferta solo suma la diferencia**: `aceptarContraoferta` comprueba el límite sobre la diferencia
+  cuando la cantidad original ya está retenida, no sobre la cantidad nueva entera (#1058). El resto de comprobaciones
+  de retos (crear, aceptar, revancha, doblar) ya miraban solo lo que se cobra en ese momento.
+- Tests: nuevos `tests/limitePerdidasRetos.test.js` (fallan antes del arreglo): pérdida y ganancia en retos, límite
+  para crear y aceptar, contraoferta que sube dentro y fuera del límite, doble clic en aceptar y en la contraoferta,
+  reto en juego que termina y cobra, y reto cancelado, rechazado o caducado que devuelve y libera el límite.
+- Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (393 suites, 4877 tests).
+
 ## 2026-12-28 (🎰 tragaperras: GIF del resultado desde el panel, #1057)
 
 - **La tragaperras conserva el GIF del resultado también lanzada desde el panel**: al tirar con los botones de importe

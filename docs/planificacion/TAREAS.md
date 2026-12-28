@@ -131,6 +131,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-133](#t-133-probar-en-discord-la-tragaperras-con-gif-por-tirada-1040) | Probar en Discord la tragaperras con GIF por tirada (#1040) | 🟡 Media |
 | [T-134](#t-134-probar-en-discord-que-apuestas-póker-bingo-y-la-portada-responden-a-tiempo-1049) | Probar en Discord que apuestas, póker, bingo y la portada responden a tiempo (#1049) | 🟡 Media |
 | [T-135](#t-135-probar-en-discord-una-carrera-con-muchos-ganadores-1050) | Probar en Discord una carrera con muchos ganadores (#1050) | 🟡 Media |
+| [T-137](#t-137-probar-en-discord-el-límite-de-pérdidas-y-los-retos-1058) | Probar en Discord el límite de pérdidas y los retos (#1058) | 🟡 Media |
 
 ---
 
@@ -1904,3 +1905,9 @@ actualizar el `.env` de Portainer.
 
 - [ ] En `/casino` → 🎰 Tragaperras, tirar desde los botones de importe del panel y desde **🔄 Repetir** del resultado: el mensaje conserva el mismo GIF del giro (sin volver a subirlo ni saltar al PNG de respaldo) y el último fotograma coincide con el premio, el neto y el bote del texto. Lo mismo tirando con `/casino` indicando la apuesta.
 - [ ] Si Discord rechaza la edición que conserva el adjunto, el resultado sigue saliendo con el PNG de respaldo y se cobra y paga una sola vez. Pulsar dos veces seguidas el botón de importe del panel solo cobra una apuesta. Al cambiar a otra pantalla del casino (**◀ Casino** o **🎲 Otra apuesta**) no queda el GIF anterior.
+
+## T-137 Probar en Discord el límite de pérdidas y los retos (#1058)
+
+- [ ] En `/perfil` → 💰 Economía → 🛡️ Límite de pérdidas, pon 100 🪙 por día y pierde un reto de 100 🪙 contra otra cuenta: el panel enseña **100** perdidos y crear o aceptar otro reto avisa del límite sin cobrar nada. Pulsar dos veces seguidas crear o aceptar no cobra ni cuenta dos veces.
+- [ ] Gana otro reto de 100 🪙 (o anula o deja caducar uno retenido): lo ganado o devuelto compensa y el límite vuelve a dejar jugar. Un reto en curso empezado antes de alcanzar el límite se puede terminar y cobrar aunque el límite ya esté alcanzado.
+- [ ] Con el límite en 200 🪙, crea un reto de 100 🪙, pide el rival una contraoferta de 150 🪙 y acéptala: se cobra solo la diferencia y entra; si la contraoferta sube a 300 🪙, avisa del límite y el reto sigue pendiente sin cobrar.

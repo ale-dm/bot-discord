@@ -36,7 +36,7 @@ function buildLimite(userId, aviso = null) {
         .setColor(0x3498db)
         .setDescription(
             (aviso ? `${aviso}\n\n` : "") +
-                "Pon tú mismo un tope de lo que pierdes en el 🎰 casino y las ⚽ apuestas (pérdidas netas: lo perdido menos lo ganado), " +
+                "Pon tú mismo un tope de lo que pierdes en el 🎰 casino, las ⚽ apuestas y los ⚔️ retos (pérdidas netas: lo perdido menos lo ganado), " +
                 "por día o por semana, en hora de Madrid. Al alcanzarlo no podrás apostar hasta que empiece el periodo siguiente, " +
                 "y una apuesta que lo pasaría tampoco se acepta.\n\n" +
                 "**Bajarlo** vale al momento. **Subirlo o quitarlo** tarda **24 horas**, para que no lo quites en mitad de una mala racha.",
