@@ -49,6 +49,18 @@ async function responderConEscena(interaction, metodo, { payload, dibujar, nombr
     return responderConImagen(interaction, metodo, { payload, imagen, nombre, log, etiqueta });
 }
 
+/** Difiere la respuesta inicial dentro de los 3 s de Discord (ante un dibujo lento). Devuelve si se difirió. */
+async function diferirInicio(interaction, { log, etiqueta = "la partida" } = {}) {
+    if (!interaction || typeof interaction.deferReply !== "function") return false;
+    try {
+        await interaction.deferReply();
+        return true;
+    } catch (e) {
+        log?.warn(`No se pudo diferir la respuesta de ${etiqueta}: ${e.message}`);
+        return false;
+    }
+}
+
 /** Combina los flags de `extra` con los del payload (V2) sin perder el de Components V2. */
 function conExtra(payload, extra) {
     const salida = { ...payload, ...extra };
@@ -90,4 +102,4 @@ async function responderPortada(interaction, metodo, { userId, guildId = null, e
     }
 }
 
-module.exports = { enviar, responderConImagen, responderConEscena, responderPortada };
+module.exports = { enviar, responderConImagen, responderConEscena, responderPortada, diferirInicio };

@@ -903,8 +903,11 @@ En `/casino` → 🃏 Salas, **Abrir mesa** pide las fichas en un formulario (de
 puntos, tú abajo, la carta oculta boca abajo y los palos dibujados; se ven reparto, pedir, plantarse, seguro, doblar,
 separar (dos manos, con la que se juega marcada en dorado), rendirse, blackjack natural, ganar, perder, empate, pasarse
 y manos largas (también largas y separadas) sin que se corten las cartas. La apuesta, el saldo y el resultado siguen
-también en texto; si falla el dibujo o la subida de la imagen, la partida sigue con texto y se cobra y paga igual. La
-base de dibujo (lienzo, colores, fuente, render y cartas) se comparte con las demás mesas que llegarán.
+también en texto; si falla el dibujo o la subida de la imagen, la partida sigue con texto y se cobra y paga igual. El
+seguro queda apuntado como dinero en juego: si el bot se reinicia antes de liquidarlo se devuelven apuesta y seguro
+como se pagaron, y si ya se liquidó no se devuelve otra vez. La respuesta inicial se difiere para llegar dentro de los
+3 s aunque el dibujo tarde y, si falla, la apuesta se devuelve y la partida queda libre. La base de dibujo (lienzo,
+colores, fuente, render y cartas) se comparte con las demás mesas que llegarán.
 
 **🎡 Ruleta con la rueda dibujada (#1007):** al apostar se ve la rueda europea dibujada girando (un GIF por número,
 sin bucle) y se para en el número que ha salido; después sale el resultado dibujado con el número, su color y paridad,
@@ -932,10 +935,12 @@ adelantarla en el texto, la imagen ni el nombre del adjunto), y distingue ganar,
 cartón de 3×3 con las tres casillas ganadoras resaltadas y el premio o la pérdida; PPT dibuja las dos manos, el aro
 del ganador, el resultado y el marcador al mejor de 3; doble o nada dibuja la moneda y el resultado (cara o cruz).
 Si falla el dibujo o la subida o Discord no responde, se cobra y paga igual una sola vez y se responde con texto; al
-editar se limpia el adjunto anterior. Pulsar dos veces seguidas no cobra dos veces, otra persona no puede tocar una
-partida ajena, una partida abandonada o caducada se liquida o no se puede jugar, y tras un reinicio se devuelve lo
-apostado. Los textos de las escenas miden 22 px o más en el lienzo de 700. Los duelos de PPT contra otra persona en
-⚔️ Retos siguen sin enseñar la jugada hasta que han elegido los dos.
+editar se limpia el adjunto anterior. Al empezar blackjack o adivinar la respuesta se difiere para llegar dentro de
+los 3 s aunque el dibujo tarde y, si falla la respuesta inicial, se devuelve la apuesta y la partida queda libre sin
+poder jugarla gratis. Pulsar dos veces seguidas no cobra dos veces, otra persona no puede tocar una partida ajena, una
+partida abandonada o caducada se liquida o no se puede jugar, y tras un reinicio se devuelve lo apostado. Los textos
+de las escenas miden 22 px o más en el lienzo de 700. Los duelos de PPT contra otra persona en ⚔️ Retos siguen sin
+enseñar la jugada hasta que han elegido los dos.
 
 | Juego | Cómo es | Pagos |
 |---|---|---|
