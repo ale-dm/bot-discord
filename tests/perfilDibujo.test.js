@@ -1,0 +1,147 @@
+// 🖼️ Dibujo de /perfil (#1070): tarjeta grande sin dinero, cabecera, diez tarjetas por rango con color y
+// patrón propios, casos límite de texto/avatar/vitrina y las tres animaciones (planes y GIF real).
+const { GifReader } = require("omggif");
+const dib = require("../src/paneles/perfilDibujo");
+
+const BASE = {
+    nombre: "DuendeDePrueba",
+    subtitulo: "Guardián del bosque",
+    nivel: 27,
+    xp: 1340,
+    xpNecesidad: 2000,
+    puesto: 4,
+    vitrina: ["Madrugador", "Racha de 30", "Cinéfilo"],
+    xpDias: [10, 40, 25, 70, 55, 90],
+    media: 48,
+};
+
+const PASE = {
+    titulo: "TEMPORADA 3",
+    restante: "quedan 12d 5h",
+    actual: 4,
+    niveles: ["100", "200", "300", "400", "500 + objeto", "600", "700", "800", "900", "1000 + objeto"],
+};
+
+function expectLegible(svg) {
+    const tamanos = [...svg.matchAll(/<text[^>]*font-size="([\d.]+)"/g)].map((m) => Number(m[1]));
+    expect(tamanos.length).toBeGreaterThan(0);
+    expect(Math.min(...tamanos)).toBeGreaterThanOrEqual(22);
+    expect(svg).not.toMatch(/<text[^>]*opacity=/);
+    expect(svg).not.toMatch(/[\u{1F000}-\u{1FAFF}]/u);
+}
+
+describe("dibujo de /perfil (#1070)", () => {
+    test("la tarjeta grande no dibuja dinero ni lo que el usuario pueda ocultar, y se lee en móvil", () => {
+        const svg = dib.dibujarTarjeta({
+            ...BASE,
+            efectivo: 987654,
+            banco: 123123,
+            dinero: 456456,
+            oculto: 777777,
+        });
+        expect(svg).toContain("DuendeDePrueba");
+        expect(svg).toContain("1.340 / 2.000 XP");
+        expect(svg).toContain("puesto #4");
+        expect(svg).not.toContain("987654");
+        expect(svg).not.toContain("123.123");
+        expect(svg).not.toContain("456.456");
+        expect(svg).not.toContain("777.777");
+        expect(svg).not.toMatch(/efectivo|banco|dinero|oculto/i);
+        expectLegible(svg);
+    });
+
+    test("las diez tarjetas de rango tienen color y patrón propios; sin rango o desconocido no falla", () => {
+        expect(dib.CLAVES).toHaveLength(10);
+        const estilos = new Set();
+        for (const clave of dib.CLAVES) {
+            const estilo = dib.RANGOS[clave];
+            estilos.add(JSON.stringify([estilo.fondo, estilo.acento, estilo.patron]));
+            const svg = dib.dibujarTarjetaRango({ nombre: "DuendeDePrueba", rango: clave, nivel: 20, xp: 50, xpNecesidad: 100 });
+            expect(svg).toContain(estilo.acento);
+            expect(svg).toMatch(/opacity="\.13"/);
+            expectLegible(svg);
+        }
+        expect(estilos.size).toBe(10);
+        const sinRango = dib.dibujarTarjetaRango({ nombre: "Ana", nivel: 1, xp: 10, xpNecesidad: 80 });
+        expect(sinRango).toContain("SIN RANGO");
+        expect(sinRango).not.toContain("rangoPatron");
+        const desconocido = dib.dibujarTarjetaRango({ nombre: "Ana", rango: "LEYENDA", nivel: 12 });
+        expect(desconocido).toContain("LEYENDA");
+        expect(dib.estiloRango("LEYENDA").clave).toBe(dib.ESTILO_SERIE.clave);
+        expectLegible(sinRango);
+        expectLegible(desconocido);
+    });
+
+    test("nombres largos, con emojis o caracteres fuera de la fuente quedan limpios y recortados", () => {
+        expect(dib.limpiarTexto("🐉 María 🔥 del Bosque ✨ 中文 ★★★")).toBe("María del Bosque");
+        expect(dib.inicialDe("👤")).toBe("?");
+        const emoji = dib.dibujarTarjeta({
+            ...BASE,
+            nombre: "🐉 María 🔥 del Bosque ✨ 中文 ★★★",
+            subtitulo: "🎮 Jugando 🕹️ y cosas ✨",
+            vitrina: ["🏅 Madrugador", "🔥 Racha de 30", "💎 Leyenda ★"],
+        });
+        expect(emoji).toContain(`>María del Bosque</text>`);
+        expect(emoji).toContain(`>Jugando y cosas</text>`);
+        expect(emoji).toContain(`>Leyenda</text>`);
+        expect(emoji).not.toMatch(/[\u{1F000}-\u{1FAFF}]|中文|★/u);
+        expectLegible(emoji);
+        const largo = dib.dibujarTarjeta({
+            ...BASE,
+            nombre: "Un nombre de usuario larguísimo que no cabe ni de lejos en la tarjeta del perfil",
+        });
+        expect(largo).toContain("…");
+        expect(largo).not.toContain("en la tarjeta del perfil");
+        expectLegible(largo);
+    });
+
+    test("sin avatar se dibuja la inicial y la vitrina vacía se anuncia sin romper la tarjeta", () => {
+        const sinAvatar = dib.dibujarTarjeta({ ...BASE, nombre: "Ana", avatar: null });
+        expect(sinAvatar).toContain(`>A</text>`);
+        expectLegible(sinAvatar);
+        const vacia = dib.dibujarTarjeta({ ...BASE, vitrina: [] });
+        expect(vacia).toContain("Sin logros en la vitrina");
+        expectLegible(vacia);
+        const cabecera = dib.dibujarCabecera({ titulo: "💰 Economía", nombre: "👤 Ana" });
+        expect(cabecera).toContain(">Economía</text>");
+        expect(cabecera).toContain(">Ana</text>");
+        expectLegible(cabecera);
+    });
+
+    test("las tres animaciones siguen los tiempos de la maqueta y el GIF del pase se genera en bucle", async () => {
+        const esperado = { tarjeta: 1700, podio: 1900, pase: 2100 };
+        for (const tipo of Object.keys(esperado)) {
+            const plan = dib.planDe(tipo);
+            expect(plan[0].t).toBe(0);
+            expect(plan.at(-1).t).toBe(esperado[tipo]);
+            expect(plan.reduce((total, f) => total + f.delay, 0)).toBe(5000);
+        }
+        const inicioTarjeta = dib.dibujarTarjeta(BASE, { tiempoMs: 0 });
+        const finalTarjeta = dib.dibujarTarjeta(BASE, { tiempoMs: 1700 });
+        expect(finalTarjeta).toContain(`width="268"`);
+        expect(inicioTarjeta).not.toContain(`width="268"`);
+        expect(inicioTarjeta).not.toBe(finalTarjeta);
+        const podio = {
+            titulo: "XP DEL MES",
+            primero: { nombre: "Gnomo", xp: 12480 },
+            segundo: { nombre: "Trasgo", xp: 8920 },
+            tercero: { nombre: "Hada", xp: 7310 },
+        };
+        expect(dib.dibujarPodio(podio, { tiempoMs: 0 })).not.toContain(`height="110"`);
+        expect(dib.dibujarPodio(podio, { tiempoMs: 1900 })).toContain(`height="110"`);
+        expect(dib.dibujarCaminoPase(PASE, { tiempoMs: 0 })).not.toContain("stroke-dasharray");
+        expect(dib.dibujarCaminoPase(PASE, { tiempoMs: 2100 })).toContain(`stroke-dashoffset="0.00"`);
+
+        const gif = await dib.generarGifDe("pase", PASE, { ancho: 350 });
+        expect(gif.slice(0, 6).toString()).toBe("GIF89a");
+        const lector = new GifReader(gif);
+        expect(lector.width).toBe(350);
+        expect(lector.height).toBe(160);
+        expect(lector.loopCount()).toBe(0);
+        expect(gif.includes(Buffer.from("NETSCAPE2.0"))).toBe(true);
+        expect(lector.numFrames()).toBeGreaterThan(3);
+        let total = 0;
+        for (let i = 0; i < lector.numFrames(); i++) total += lector.frameInfo(i).delay;
+        expect(total * 10).toBe(5000);
+    });
+});

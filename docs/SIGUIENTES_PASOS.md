@@ -67,6 +67,11 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   contextual «Ver perfil» (#990), la vista 🕒 Últimos conseguidos en 🏅 Logros (#993) y los rankings sin quien ya no
   está en el servidor (#991). Salió en la v2.1.0 (las tres penúltimas, en `developer`, pendientes de la próxima
   release).
+- **Épica #1076: `/perfil`, todo lo tuyo en un comando y con imágenes.** Se hará en 6 paquetes y **una sola versión
+  al final**; mientras dure, un arreglo urgente de producción saldría como hotfix desde `main`. Quita `/pase`,
+  `/avisos`, `/presentacion`, `/cumpleaños`, `/favoritos` y `/invitaciones` (pasan a `/perfil`: ⚙️ Mis ajustes,
+  💰 Economía y el desplegable **Más**). El paquete 1 empieza por #1070 (muestra de las imágenes dibujadas con datos
+  inventados, pendiente del visto bueno del usuario; no toca todavía `/perfil`) y #1071 (todo en Components V2).
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
   bot por nivel (`src/systems/ventajas.js`). Los roles de administración ya solo dan acceso a canales.
 - **Releases por versión**: desde #835 cada PR `developer → main` es una release con versión `vX.Y.Z` en `package.json`,
@@ -83,7 +88,7 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   `117_voz_frases`, la `118_voz_diccionario` y la `119_casino_acl`); la siguiente libre es la `120`; se mira siempre en
   `src/core/migrations`.
 - **Agentes**: Claude orquesta desde T3 Code y DeepSeek (`programador`) hace las tareas; se empieza con `/tarea <issue>`. Ver [AGENTS.md](../AGENTS.md).
-- `npm run check` (lint y formato con Bun, con los límites de `eslint.config.js`, y Jest): 4.638 tests. Con la máquina cargada fallan a veces
+- `npm run check` (lint y formato con Bun, con los límites de `eslint.config.js`, y Jest): 4.908 tests. Con la máquina cargada fallan a veces
   los de rendimiento y los que lanzan otro proceso (`plex:check`); pasan al repetirlos.
 
 ## 2. Lo primero, en este orden
@@ -112,6 +117,13 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
    retos y Lo mío (#1011, #1012), y el 5, las salas dibujadas (#1018, #1019). Faltan sus pruebas manuales (T-117 a
    T-128). El bot de pruebas (#1013) está **aparcado** y no bloquea. El porqué, en
    [el diseño](planificacion/diseno/casino.md).
+
+6. **Épica #1076 de `/perfil`, en 6 paquetes y con una sola versión al final**: mientras dure, un arreglo urgente de
+   producción saldría como hotfix desde `main`. Empieza por el paquete 1: #1070 (muestra de la tarjeta, cabeceras,
+   tarjetas por rango y las tres animaciones, pendiente de aprobar por el usuario; ya deja las maquetas en el repo) y
+   #1071 (todo en Components V2). Después: un solo comando (#998, #1072, #1073), rankings y tarjeta (#996, #997,
+   #684), el resto de imágenes (#1074, #1075, #1077), personalizar y el día a día (#692, #999) y marcas y
+   comparaciones (#995, #994, #694).
 
 ## 3. IA híbrida: Gemini + OpenCode de fondo
 
@@ -162,11 +174,13 @@ El [plan de las issues](planificacion/PLAN_ISSUES.md) está **terminado**; despu
 etiqueta `feature-idea`; las decisiones pendientes de la sección 4 (roles y recompensa del pase de batalla) siguen sin
 respuesta.
 
-A 2026-12-28, tras cerrar #1019, quedan 41 issues abiertas (cerrada ya la épica de `/casino`, #1004): el bot de pruebas (#1013, aparcado), las de la conversación en `/voz` (#718, #720, #721, #723 y #726, más #664 con la
-decisión ya tomada; #719 cerrada como no planificada), sonidos (#646, #649, #655, #657 y #751), `/perfil` (#684, #691,
-#692 y #694), Duende y `/voz` (#654, #675-#682, #703, #704, #707 y #709), #667, #696 y el bug #881. El paquete de la
-conversación en `/voz` (#713-#717) está hecho en `developer`, pendiente de publicar y probar en Discord. Siguen
-abiertas las ventajas por nivel #802 (bienvenida hablada), #803 (distintivo en rankings) y #805 (trato del Duende).
+A 2026-12-28 quedan 48 issues abiertas (cerrada ya la épica de `/casino`, #1004): la épica #1076 de `/perfil` (6
+paquetes y una sola versión al final; agrupa #684, #691, #692, #694, #994-#999 y #1070-#1077), el bot de pruebas
+(#1013, aparcado), las de la conversación en `/voz` (#718, #720, #721, #723 y #726, más #664 con la decisión ya tomada;
+#719 cerrada como no planificada), sonidos (#646, #649, #655, #657 y #751), Duende y `/voz` (#654, #675-#682, #703,
+#704, #707 y #709), #667, #696 y el bug #881. El paquete de la conversación en `/voz` (#713-#717) está hecho en
+`developer`, pendiente de publicar y probar en Discord. Siguen abiertas las ventajas por nivel #802 (bienvenida
+hablada), #803 (distintivo en rankings) y #805 (trato del Duende).
 
 ## 6. Mapa de lo nuevo
 

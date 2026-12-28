@@ -2,6 +2,23 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-28 (🖼️ /perfil: muestras dibujadas de la tarjeta, cabeceras y rangos, #1070)
+
+- **Dibujo nuevo para `/perfil` en `src/paneles/perfilDibujo/`** sin conectar nada aún a `/perfil`: tarjeta grande
+  de 👤 Perfil (sin dinero ni datos que se puedan ocultar), cabecera pequeña de las demás pantallas, diez tarjetas
+  por rango de serie (Bronce, Hierro, Plata, Oro, Platino, Diamante, Master, Grandmaster, Perro y Mamut) con color y
+  patrón propios (sin rango o con un rango desconocido cae al estilo de serie), y las tres animaciones de la maqueta
+  (tarjeta, podio y camino del pase) en GIF a 600 px de ancho, con el render async de `src/systems/casino/dibujo.js`
+  y la paleta/recorte de `src/systems/casino/gif.js`, cediendo el event loop entre fotogramas.
+- **Texto:** los nombres se limpian de emojis y caracteres que Outfit no pinta (no salen cuadrados ni huecos) y los
+  largos se recortan con `…`; sin avatar queda la inicial y la vitrina vacía se anuncia en la tarjeta. El script
+  `scripts/muestra-perfil.js` saca todas las muestras y casos límite con datos inventados a una carpeta fuera del repo.
+- Maquetas aprobadas copiadas tal cual a `docs/planificacion/diseno/perfil/` (sin formato: van en `.prettierignore`).
+  `docs/SIGUIENTES_PASOS.md` recoge la épica #1076 (`/perfil`, 6 paquetes, una sola versión al final; mientras dure,
+  un arreglo urgente saldría como hotfix desde `main`).
+- Tests: nuevo `tests/perfilDibujo.test.js` (5 tests). Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2`
+  en verde (397 suites, 4908 tests).
+
 ## 2026-12-28 (✂️ PPT al mejor de 3: un botón antiguo no juega dos manos, #1061)
 
 - **En un mensaje antiguo de PPT al mejor de 3, pulsar dos veces seguidas juega una sola mano**: el botón sin número de
