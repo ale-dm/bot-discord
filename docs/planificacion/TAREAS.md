@@ -1819,6 +1819,12 @@ actualizar el `.env` de Portainer.
 - [ ] Si falla el dibujo o la subida (probar desconectando permisos de adjuntos si se puede), la partida se cobra y paga igual una sola vez y el texto sale sin imagen; al pasar a otra pantalla desde el resultado no queda la imagen anterior. En móvil todas las escenas se leen y ninguna mano o fila queda descentrada.
 - [ ] Pulsar dos veces seguidas con el dibujo lento (o un botón repetido) no cobra ni paga dos veces; otra persona no puede tocar una partida o serie ajena; una partida abandonada o caducada se liquida o dice que ya no está; tras un reinicio del bot se devuelve lo apostado. En ⚔️ Retos, un duelo de PPT no enseña la jugada de ninguna de las dos hasta que han elegido las dos.
 
+## T-124 Probar en Discord la portada y las pantallas nuevas del casino (#1010)
+
+- [ ] `/casino` → 🎰 Juegos enseña la cabecera dibujada, el efectivo y una línea por juego (tragaperras con su bote, blackjack, ruleta, adivinar, piedra-papel-tijera y rasca) con su botón **Jugar**, y las pestañas debajo. En fin de semana de casino o con la autoexclusión activa, la portada lo avisa. En móvil se ve entera.
+- [ ] **📊** lleva a las estadísticas y desde ahí a historial, ranking, jackpots y autoexclusión, todo en texto ordenado y sin arrastrar la imagen de la pantalla anterior. El selector de importes de cada juego usa su color.
+- [ ] Las frases del Duende salen solo al acabar la partida y con jackpot o 1.000 monedas o más de diferencia neta; nunca durante el giro ni en rondas intermedias. Los botones de mensajes antiguos siguen funcionando.
+
 ## T-125 Probar en Discord las apuestas y la quiniela con el panel nuevo (#1011)
 
 - [ ] En `/casino` → ⚽ Apuestas la lista sale en V2, con cuatro partidos por página, cada uno en su bloque con la hora y las cuotas de siempre y el botón verde **Apostar** al lado; debajo están las competiciones, **Quiniela**, **Liga**, **Combinada** y las pestañas. Con una jornada larga y nombres largos se navega por páginas sin cortarse ni salir errores de Discord, y si la API de cuotas no responde o no hay partidos sale un aviso privado V2 sin romper el panel.
