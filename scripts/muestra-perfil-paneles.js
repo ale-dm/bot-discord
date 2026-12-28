@@ -524,6 +524,21 @@ async function generarMuestrasPaneles(outDir, opciones = {}) {
             i % 2 ? "tienda" : "casino",
         );
     }
+    // 📈 Evolución del dinero de #1075 para las muestras de 💰 Economía y 📜 Movimientos: 30 días de disc-1,
+    // 3 días de disc-2 (pocos días) y un caso a cero y negativo.
+    const { madridDateStr } = require("../src/systems/xp/rachas");
+    const { sumarDias } = require("../src/core/zonaMadrid");
+    const hoyMuestra = madridDateStr(new Date());
+    const filaPatrimonio = db.prepare("INSERT OR REPLACE INTO patrimonio_diario (userId, dia, total) VALUES (?, ?, ?)");
+    for (let i = 0; i < 30; i++) {
+        const dia = sumarDias(hoyMuestra, -(29 - i));
+        filaPatrimonio.run("disc-1", dia, 50000 + i * 400 - [0, 2500, 600, 1200][i % 4]);
+    }
+    for (let i = 0; i < 3; i++) filaPatrimonio.run("disc-2", sumarDias(hoyMuestra, -(2 - i)), 30000 + i * 150);
+    dinero.asegurarCuenta("disc-cero");
+    db.prepare("UPDATE banco SET enMano = 0, saldo = 0, negro = 0 WHERE userId = 'disc-cero'").run();
+    filaPatrimonio.run("disc-cero", sumarDias(hoyMuestra, -1), 100);
+    filaPatrimonio.run("disc-cero", hoyMuestra, -200);
     presentaciones.guardar("disc-1", "Vengo por el casino y me quedo por los sonidos ✨");
     cumpleanos.guardar("disc-1", G, 29, 2);
     cumpleanos.guardar("disc-2", G, 14, 10);
@@ -734,6 +749,9 @@ async function generarMuestrasPaneles(outDir, opciones = {}) {
     );
     anadir("05-economia-oculta", await economia.buildEconomia({ viewerId: "disc-1", targetId: "disc-3", nombre: "Hada", guildId: G }));
     anadir("06-movimientos", economia.buildMovimientos("disc-1", "disc-1", "todo", 0));
+    anadir("06b-movimientos-pocos-dias", economia.buildMovimientos("disc-2", "disc-2", "todo", 0));
+    anadir("06c-movimientos-cero-negativo", economia.buildMovimientos("disc-cero", "disc-cero", "todo", 0));
+    anadir("03b-economia-cero", await economia.buildEconomia({ viewerId: "disc-cero", nombre: "Cero", guildId: G }));
     anadir("07-transferir", economia.buildElegirDestinatario("disc-1"));
     anadir("08-logros", perfil.buildLogros(G, "disc-1", "disc-1"));
     anadir("09-logros-plex", perfil.buildLogros(G, "disc-1", "disc-1", 0, false, "cat-plex"));

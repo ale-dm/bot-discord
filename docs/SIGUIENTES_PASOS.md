@@ -79,9 +79,9 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   en Más e invitaciones en 💰 Economía, con `/pase` e `/invitaciones` fuera, en `developer`; prueba manual T-144).
   **Paquete 2 terminado en `developer`; paquete 3 terminado con #996 (📆 XP del mes en 🏆 Rankings, prueba manual T-145),
   #997 (ocultar la economía te saca de los rankings de dinero, prueba manual T-146) y #684 (tarjeta de 👤 Perfil y
-  cabecera pequeña en todas las pantallas del panel, prueba manual T-148). Del paquete 4 está hecho #1074 (podio de
-  🏆 Rankings y camino del pase, prueba manual T-149); del paquete 5, #999 (📌 Pendiente en `/perfil`, prueba manual
-  T-147); falta #692.**
+  cabecera pequeña en todas las pantallas del panel, prueba manual T-148). Del paquete 4 están hechos #1074 (podio de
+  🏆 Rankings y camino del pase, prueba manual T-149) y #1075 (logros, economía y movimientos dibujados, prueba manual
+  T-150); falta #1077. Del paquete 5, #999 (📌 Pendiente en `/perfil`, prueba manual T-147); falta #692.**
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
   bot por nivel (`src/systems/ventajas.js`). Los roles de administración ya solo dan acceso a canales.
 - **Releases por versión**: desde #835 cada PR `developer → main` es una release con versión `vX.Y.Z` en `package.json`,
@@ -98,7 +98,7 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   `117_voz_frases`, la `118_voz_diccionario` y la `119_casino_acl`); la siguiente libre es la `120`; se mira siempre en
   `src/core/migrations`.
 - **Agentes**: Claude orquesta desde T3 Code y DeepSeek (`programador`) hace las tareas; se empieza con `/tarea <issue>`. Ver [AGENTS.md](../AGENTS.md).
-- `npm run check` (lint y formato con Bun, con los límites de `eslint.config.js`, y Jest): 5.005 tests. Con la máquina cargada fallan a veces
+- `npm run check` (lint y formato con Bun, con los límites de `eslint.config.js`, y Jest): 5.019 tests. Con la máquina cargada fallan a veces
   los de rendimiento y los que lanzan otro proceso (`plex:check`); pasan al repetirlos.
 
 ## 2. Lo primero, en este orden
@@ -136,9 +136,10 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
    `/avisos`; prueba manual T-142), #1072 (presentación, cumpleaños y equipos favoritos; T-143) y #1073 (🛡️ Pase e
    invitaciones; T-144). Del paquete 3 están hechos #996 (📆 XP del mes; prueba manual T-145), #997 (ocultar la
    economía te saca de los rankings de dinero; prueba manual T-146) y #684 (tarjeta de 👤 Perfil y cabeceras del
-   panel; prueba manual T-148). Del paquete 5 está hecho #999 (📌 Pendiente en `/perfil`; prueba manual T-147);
-   falta #692. Después: el resto de imágenes (#1074, #1075, #1077), personalizar y el día a día (#692) y marcas y
-   comparaciones (#995, #994, #694).
+   panel; prueba manual T-148). Del paquete 4 están hechos #1074 (podio de 🏆 Rankings y camino del pase; T-149) y
+   #1075 (logros, economía y movimientos dibujados; T-150); falta #1077. Del paquete 5 está hecho #999 (📌 Pendiente
+   en `/perfil`; prueba manual T-147); falta #692. Después: el resto de imágenes (#1077), personalizar y el día a día
+   (#692) y marcas y comparaciones (#995, #994, #694).
 
 ## 3. IA híbrida: Gemini + OpenCode de fondo
 

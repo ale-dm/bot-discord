@@ -336,6 +336,101 @@ async function main() {
     }
     fs.writeFileSync(path.join(outDir, "medidas-1074.json"), JSON.stringify(medidas1074, null, 2), "utf8");
 
+    // 📊 Casos límite y medidas de las imágenes de #1075 (economía, logros y movimientos).
+    const { madridDateStr } = require("../src/systems/xp/rachas");
+    const { sumarDias } = require("../src/core/zonaMadrid");
+    const hoyMuestra = madridDateStr(new Date());
+    const fechasMov = Array.from({ length: 30 }, (_, i) => sumarDias(hoyMuestra, -(29 - i)));
+    const valoresMov = [
+        42000, 42600, 42500, 43400, 43200, 44600, 44100, 43900, 45700, 46400, 45900, 46800, 45000, 45500, 46200, 47600, 48300, 47800, 49200,
+        48700, 49600, 49300, 50900, 51400, 50700, 52100, 52800, 53700, 54900, 60400,
+    ].slice(0, 30);
+    const economiaDatos = { nombre: "DuendeDePrueba", efectivo: 12300, banco: 48200, negocios: 25000, cripto: 9500 };
+    const logrosDatos = {
+        completados: 41,
+        total: 96,
+        items: [
+            { nombre: "Madrugador", completado: true },
+            { nombre: "Cinéfilo", completado: true },
+            { nombre: "Racha de 30", completado: true },
+            { nombre: "Tahúr", progreso: 70, objetivo: 100 },
+            { nombre: "Charlatán", progreso: 45, objetivo: 100 },
+            { nombre: "???", secreto: true },
+        ],
+    };
+    const movimientosDatos = {
+        puntos: fechasMov.map((dia, i) => ({ dia, total: valoresMov[i] })),
+        neto: valoresMov.at(-1) - valoresMov[0],
+    };
+    const movimientosPocos = {
+        puntos: fechasMov.slice(-3).map((dia, i) => ({ dia, total: [50000, 50600, 51200][i] })),
+        neto: 1200,
+    };
+    const movimientosCero = {
+        puntos: fechasMov.slice(-2).map((dia) => ({ dia, total: 0 })),
+        neto: 0,
+    };
+    const movimientosNeg = {
+        puntos: fechasMov.slice(-3).map((dia, i) => ({ dia, total: [100, -150, -500][i] })),
+        neto: -600,
+    };
+    const logrosMuchos = {
+        completados: 1234,
+        total: 9999,
+        items: [
+            { nombre: "Un logro con un nombre larguísimo que no cabe ni de lejos ✨ 中文", completado: true },
+            { nombre: "🎯 Otro nombre muy largo para la medalla pendiente", progreso: 70, objetivo: 100 },
+            { nombre: "🐉 Emojis por todas partes 🔥", completado: true },
+            { nombre: "???", secreto: true },
+            { nombre: "Exceso al 150 %", progreso: 150, objetivo: 100 },
+            { nombre: "Sin objetivo", progreso: 10, objetivo: 0 },
+        ],
+    };
+    const limites1075 = [
+        ["economia-grafico.png", () => dib.renderizarEconomia(economiaDatos), "economia"],
+        [
+            "economia-caso-cero.png",
+            () => dib.renderizarEconomia({ nombre: "Cero", efectivo: 0, banco: 0, negocios: 0, cripto: 0 }),
+            "economia",
+        ],
+        [
+            "economia-caso-negativo.png",
+            () => dib.renderizarEconomia({ nombre: "Negativo", efectivo: -500, banco: -100, negocios: -20, cripto: -30 }),
+            "economia",
+        ],
+        [
+            "economia-nombre-largo.png",
+            () =>
+                dib.renderizarEconomia({
+                    ...economiaDatos,
+                    nombre: "Un nombre larguísimo con emojis 🐉✨ y 中文 que no cabe en el gráfico",
+                }),
+            "economia",
+        ],
+        ["logros-medallas.png", () => dib.renderizarLogros(logrosDatos), "logros"],
+        ["logros-caso-muchos-nombres-largos.png", () => dib.renderizarLogros(logrosMuchos), "logros"],
+        ["movimientos-linea.png", () => dib.renderizarMovimientos(movimientosDatos), "movimientos"],
+        ["movimientos-pocos-dias.png", () => dib.renderizarMovimientos(movimientosPocos), "movimientos"],
+        ["movimientos-caso-cero.png", () => dib.renderizarMovimientos(movimientosCero), "movimientos"],
+        ["movimientos-caso-negativo.png", () => dib.renderizarMovimientos(movimientosNeg), "movimientos"],
+    ];
+    const medidas1075 = [];
+    for (const [nombreArchivo, tarea, tipo] of limites1075) {
+        const { resultado: png, ms, maxBloqueoMs } = await medir(tarea);
+        fs.writeFileSync(path.join(outDir, nombreArchivo), png);
+        medidas1075.push({
+            nombre: nombreArchivo.replace(/\.png$/, ""),
+            tipo,
+            archivo: nombreArchivo,
+            ms: Math.round(ms),
+            bytes: png.length,
+            kb: Number((png.length / 1024).toFixed(1)),
+            maxBloqueoMs,
+        });
+        console.log(`${nombreArchivo}: ${Math.round(ms)} ms, ${(png.length / 1024).toFixed(1)} KB`);
+    }
+    fs.writeFileSync(path.join(outDir, "medidas-1075.json"), JSON.stringify(medidas1075, null, 2), "utf8");
+
     const paneles = await generarMuestrasPaneles(outDir, { avatar });
     console.log(`Muestras de pantallas de /perfil (${paneles.length} PNG + HTML) en ${outDir}`);
     console.log(`Muestras guardadas en ${outDir}`);

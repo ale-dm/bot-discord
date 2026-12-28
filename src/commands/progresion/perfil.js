@@ -53,6 +53,7 @@ async function pantalla(interaction, seccion, ownerId, targetId, extra = {}) {
                 targetId,
                 nombre: await nombreDe(interaction, targetId),
                 guildId: guild.id,
+                guild,
                 aviso: extra.aviso || null,
             });
         case "juegos":

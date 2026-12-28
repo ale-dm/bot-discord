@@ -193,7 +193,7 @@ describe("👤 Perfil: tarjeta dibujada y sus respaldos (#684)", () => {
         persona(G, u);
         const g = guildDe(G, [miembro(u, "DuendeTab")]);
         const i = interaccion({
-            customId: `perfil_logros_${u}_${u}_0_0_tab`,
+            customId: `perfil_plex_${u}_${u}`,
             guild: g,
             user: { id: u, username: "DuendeTab" },
             message: {
@@ -410,7 +410,7 @@ describe("👤 Perfil: tarjeta dibujada y sus respaldos (#684)", () => {
         expect(texto(respaldo)).not.toContain("usuario_real");
         const prep1 = await prepararImagen(ctx, p1);
         const espia = jest.spyOn(perfilDibujo, "renderizarCabecera");
-        await prepararImagen(ctx, perfil.buildLogros(G, u, u));
+        await prepararImagen(ctx, perfil.buildPlex(g, u, u));
         expect(espia.mock.calls.at(-1)[0].nombre).toBe("Apodo");
         m.displayName = "ApodoNuevo";
         const p2 = await perfil.buildPerfil(g, u, u, null, { tarjeta: true });
