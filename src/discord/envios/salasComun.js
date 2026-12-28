@@ -170,6 +170,8 @@ async function responderConEscena(interaction, metodo, { crearPayload, dibujar, 
 
 module.exports = {
     conGaleria,
+    cuerpoConAdjunto,
+    adjuntoDe,
     editarConEscena,
     editarSoloTexto,
     enviarConEscena,

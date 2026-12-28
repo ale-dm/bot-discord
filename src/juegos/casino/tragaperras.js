@@ -68,6 +68,51 @@ async function mostrarResultado(interaction, datos, userId) {
     await respuesta.responderConImagen(interaction, "editReply", { payload: { ...payload, components: [] }, ...opciones });
 }
 
+// GIF por tirada (#1040): el giro frena en los carretes que ya se han liquidado y el último fotograma es el
+// resultado; al acabar la animación solo se editan texto y botones conservando el adjunto. Si algo falla, se
+// continúa como antes (GIF genérico y PNG final, o solo texto).
+async function mostrarGiroYResultado(interaction, datos, userId, boteAntes) {
+    const giro = await imagen.generarGifGiro({
+        carretes: datos.carretes,
+        tipo: datos.resultado.tipo,
+        multiplicador: datos.resultado.multiplicador,
+        apuesta: datos.apuesta,
+        neto: datos.resultado.ganancia - datos.apuesta,
+        boteAntes,
+        bote: datos.jackpot,
+    });
+    if (!giro) {
+        await mostrarGiro(interaction, datos.apuesta);
+        await mostrarResultado(interaction, datos, userId);
+        return;
+    }
+    const envio = await respuesta.responderConImagenDetalle(interaction, "editReply", {
+        payload: vista.payloadGiro(datos.apuesta),
+        imagen: giro,
+        nombre: imagen.NOMBRE_GIF,
+        log,
+        etiqueta: "tragaperras",
+    });
+    await imagen.esperarGiro(imagen.DURACION_GIF_MS);
+    if (envio.conImagen && envio.mensaje) {
+        const adjunto = respuesta.adjuntoDe(envio.mensaje, imagen.NOMBRE_GIF);
+        if (adjunto) {
+            const saldoFinal = obtenerSaldo(userId);
+            const payload = vista.payloadResultado({ ...datos, saldoFinal, userId });
+            const ok = await respuesta.editarSoloTextoConAdjunto(interaction, "editReply", {
+                payload,
+                adjunto,
+                nombre: imagen.NOMBRE_GIF,
+                log,
+                etiqueta: "tragaperras",
+            });
+            if (ok) return;
+            log.warn("No se pudo conservar el GIF del resultado; se reenvía el resultado dibujado");
+        }
+    }
+    await mostrarResultado(interaction, datos, userId);
+}
+
 async function jugar(interaction, apuesta, userId, username, yaDiferido = false, turnoYaTomado = false) {
     interaction = interaccionV2(interaction);
     if (!turnoYaTomado && !tomarTurno(userId)) {
@@ -92,10 +137,13 @@ async function jugar(interaction, apuesta, userId, username, yaDiferido = false,
         activeGames.registrar(userId, "tragaperras", interaction.guildId, apuesta, descuento.negro || 0);
         if (!yaDiferido) await diferir(interaction, "deferReply");
 
-        await mostrarGiro(interaction, apuesta);
+        // Se liquida ANTES de animar (#1040): lo dibujado es el premio ya cobrado (con RTP y jackpot) y un
+        // reinicio a media animación no devuelve además lo apostado. El bote del giro es el de antes.
+        const boteAntes = obtenerJackpot();
         const { carretes, resultado, nuevoJackpot } = liquidarGiro(userId, interaction.guildId, username, apuesta);
         activeGames.cerrar(userId, "tragaperras");
-        await mostrarResultado(interaction, { carretes, resultado, apuesta, jackpot: nuevoJackpot, usuario: username }, userId);
+        const datos = { carretes, resultado, apuesta, jackpot: nuevoJackpot, usuario: username };
+        await mostrarGiroYResultado(interaction, datos, userId, boteAntes);
     } finally {
         soltarTurno(userId);
     }

@@ -159,7 +159,8 @@ function copiarPropiedades(payload, cambios) {
 function marcarEdicion(salida) {
     salida.content = null;
     salida.embeds = [];
-    salida.attachments = [];
+    // Si el payload conserva a propósito un adjunto ya subido (lista `{ id, filename }`), no se vacía.
+    salida.attachments = Array.isArray(salida.attachments) ? [...salida.attachments] : [];
     return salida;
 }
 

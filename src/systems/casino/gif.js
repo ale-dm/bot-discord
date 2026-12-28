@@ -1,14 +1,22 @@
-// Utilidades comunes para preparar los GIF de las mesas del casino (#1007, #1008): renderiza la escena con resvg,
-// construye una paleta sin bandas para el degradado del fondo (colores propios del resto de la escena) y codifica
-// fotogramas recortados a lo que cambia, con transparencia sobre el fotograma anterior.
-const { Resvg } = require("@resvg/resvg-js");
+// Utilidades comunes para preparar los GIF de las mesas del casino (#1007, #1008, #1040): renderiza la escena con
+// resvg (en sync para scripts y en async para no bloquear el bot), construye una paleta sin bandas para el degradado
+// del fondo (colores propios del resto de la escena) y codifica fotogramas recortados a lo que cambia, con
+// transparencia sobre el fotograma anterior.
+const { Resvg, renderAsync } = require("@resvg/resvg-js");
 const { quantize } = require("gifenc");
 
+const OPCIONES_RENDER = ({ ancho, fuentes, fuente }) => ({
+    fitTo: { mode: "width", value: ancho },
+    font: { fontFiles: fuentes, loadSystemFonts: false, defaultFontFamily: fuente },
+});
+
 function renderizarSvg(svg, { ancho, fuentes, fuente }) {
-    const imagen = new Resvg(svg, {
-        fitTo: { mode: "width", value: ancho },
-        font: { fontFiles: fuentes, loadSystemFonts: false, defaultFontFamily: fuente },
-    }).render();
+    return new Resvg(svg, OPCIONES_RENDER({ ancho, fuentes, fuente })).render().pixels;
+}
+
+/** Igual que `renderizarSvg`, pero con resvg en async para no bloquear el event loop del bot. */
+async function renderizarSvgAsync(svg, { ancho, fuentes, fuente }) {
+    const imagen = await renderAsync(svg, OPCIONES_RENDER({ ancho, fuentes, fuente }));
     return imagen.pixels;
 }
 
@@ -32,11 +40,11 @@ function rampaFondo(pixFondo, cantidad) {
     return Array.from({ length: cantidad }, (_, i) => todos[Math.round((i * (todos.length - 1)) / (cantidad - 1))]);
 }
 
-/** Colores del resto de la escena quitando los píxeles del fondo. */
-function coloresResto(pixFull, pixFondo, cantidad) {
-    const resto = new Uint8Array(pixFull.length);
+/** Colores del resto de la escena quitando los píxeles del fondo; `paso` toma uno de cada N píxeles. */
+function coloresResto(pixFull, pixFondo, cantidad, paso = 1) {
+    const resto = new Uint8Array(Math.ceil(pixFull.length / (4 * paso)) * 4);
     let j = 0;
-    for (let i = 0; i < pixFull.length; i += 4) {
+    for (let i = 0; i < pixFull.length; i += 4 * paso) {
         if (
             pixFull[i] === pixFondo[i] &&
             pixFull[i + 1] === pixFondo[i + 1] &&
@@ -52,10 +60,15 @@ function coloresResto(pixFull, pixFondo, cantidad) {
     return quantize(resto.subarray(0, j), cantidad, { format: "rgb565" });
 }
 
-function construirPaleta(pixFull, pixFondo, { coloresFondo = 64, coloresResto: maxResto = 62, coloresFijos = [] } = {}) {
+function construirPaleta(
+    pixFull,
+    pixFondo,
+    { coloresFondo = 64, coloresResto: maxResto = 62, coloresFijos = [], pasoResto = 1, rampa = null } = {},
+) {
     const colores = [];
     const vistos = new Set();
-    for (const c of [...rampaFondo(pixFondo, coloresFondo), ...coloresFijos, ...coloresResto(pixFull, pixFondo, maxResto)]) {
+    const tonosFondo = rampa || rampaFondo(pixFondo, coloresFondo);
+    for (const c of [...tonosFondo, ...coloresFijos, ...coloresResto(pixFull, pixFondo, maxResto, pasoResto)]) {
         const key = ((c[0] || 0) << 16) | ((c[1] || 0) << 8) | (c[2] || 0);
         if (!vistos.has(key)) {
             vistos.add(key);
@@ -74,7 +87,8 @@ function construirPaleta(pixFull, pixFondo, { coloresFondo = 64, coloresResto: m
 }
 
 function crearMapeador(colores) {
-    const cache = new Uint16Array(1 << 24).fill(65535);
+    // 0 = sin calcular en la caché; se guarda el índice + 1 para no rellenar los 16 M de entradas al crearla.
+    const cache = new Uint16Array(1 << 24);
     const masCercano = (r, g, b) => {
         let indice = 0;
         let menor = Infinity;
@@ -99,11 +113,11 @@ function crearMapeador(colores) {
             const b = pixels[i + 2];
             const key = (r << 16) | (g << 8) | b;
             let indice = cache[key];
-            if (indice === 65535) {
-                indice = masCercano(r, g, b);
+            if (indice === 0) {
+                indice = masCercano(r, g, b) + 1;
                 cache[key] = indice;
             }
-            salida[j] = indice;
+            salida[j] = indice - 1;
         }
         return salida;
     };
@@ -140,6 +154,7 @@ function fotogramaRecortado(actual, previo, transparente, ancho, alto) {
 
 module.exports = {
     renderizarSvg,
+    renderizarSvgAsync,
     coloresUnicos,
     rampaFondo,
     coloresResto,

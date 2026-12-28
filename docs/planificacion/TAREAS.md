@@ -128,6 +128,8 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-131](#t-131-probar-en-discord-el-doble-clic-en-rasca-ppt-y-ppt-al-mejor-de-3-1045-1048) | Probar en Discord el doble clic en rasca, PPT y PPT al mejor de 3 (#1045, #1048) | 🟡 Media |
 | [T-132](#t-132-probar-en-discord--perfil-desde-la-portada-del-casino-1041) | Probar en Discord ◄ Perfil desde la portada del casino (#1041) | 🟡 Media |
 
+| [T-133](#t-133-probar-en-discord-la-tragaperras-con-gif-por-tirada-1040) | Probar en Discord la tragaperras con GIF por tirada (#1040) | 🟡 Media |
+
 ---
 
 ## T-02 Desplegar y probar en Discord
@@ -1814,7 +1816,7 @@ actualizar el `.env` de Portainer.
 - [ ] En `/casino` → 🎰 Juegos → 🎰 Tragaperras, el selector de importes sale en morado con el **Bote** debajo; al tirar se ve el GIF de los carretes girando y, al parar, la escena dibujada con el resultado: premio grande y con color (sin premio, doble que recupera, doble, triple y jackpot) y la apuesta con el neto.
 - [ ] Mientras gira no se ve el resultado, ni el premio, ni el saldo, ni botones; al acabar salen el resultado dibujado, el texto con saldo y apuesta, los botones de siempre y el desplegable de la tirada automática. Probarlo en móvil: los ocho símbolos se distinguen y el premio se lee.
 - [ ] La tirada automática sigue haciendo sus ediciones cada tres tiradas y al final (una imagen como mucho en cada una: GIF mientras dura y resumen dibujado al acabar); ⏹️ Parar corta la serie igual que antes. El panel de 🏆 Jackpots enseña el bote actual y la última lista, y la ayuda (botón de mensajes antiguos) sale con la tabla de símbolos dibujada.
-- [ ] Pulsar dos veces Repetir o tirar dos veces seguidas no cobra dos apuestas; otra persona no puede pulsar los botones; si se cae Discord a mitad, se cobra y paga igual una sola vez; si se reinicia el bot entre el giro y el resultado, se devuelve lo apostado al arrancar (comprobado en los registros). Al pasar a otra pantalla desde el resultado no queda la imagen anterior.
+- [ ] Pulsar dos veces Repetir o tirar dos veces seguidas no cobra dos apuestas; otra persona no puede pulsar los botones; si se cae Discord a mitad, se cobra y paga igual una sola vez; si se reinicia el bot antes de liquidar se devuelve lo apostado (a media animación ya está cobrada y pagada, ver T-133). Al pasar a otra pantalla desde el resultado no queda la imagen anterior.
 
 ## T-123 Probar en Discord adivinar, rasca, PPT y doble o nada dibujados (#1009)
 
@@ -1878,3 +1880,9 @@ actualizar el `.env` de Portainer.
 - [ ] En `/casino` (o `/perfil` → 🎲 Juegos), pulsar **◄ Perfil** en la portada en Components V2: se abre tu perfil en un mensaje nuevo privado (sin el error «Hubo un error al procesar esta acción» ni el 50035 en los logs) y sus pestañas, vitrina, logros y rankings funcionan dentro de ese privado, también tras pulsarlo dos veces seguidas.
 - [ ] En una portada pública de `/casino`, otra persona que pulse **◄ Perfil** recibe solo el aviso privado de que solo puede usar los botones quien abrió el panel, sin ver el perfil ajeno.
 - [ ] Desde un mensaje V2 (o un botón antiguo en un mensaje V2), las pestañas, la vitrina y los botones antiguos de `/perfil` abren su pantalla en privado sin intentar editar el mensaje V2.
+
+## T-133 Probar en Discord la tragaperras con GIF por tirada (#1040)
+
+- [ ] En `/casino` → 🎰 Tragaperras, al tirar los carretes giran y frenan de uno en uno en los símbolos que han salido de verdad (sin quedarse congelados en otros ni cambiar después de un segundo); el último fotograma del GIF es el resultado con el premio, el neto y el bote actualizado, y las esquinas de los carretes se ven redondeadas mientras giran. Repetir hasta ver sin premio, doble, triple y jackpot (o forzar con el azar en pruebas): el premio dibujado coincide con el texto y el saldo cobrado, incluido el RTP y el jackpot; durante el giro el bote dibujado es el de antes.
+- [ ] Mientras gira no se ve nada del resultado en el texto, el saldo ni los botones; al acabar la animación aparecen el texto con saldo y apuesta, los botones y el desplegable, editando el mensaje sin volver a subir un PNG (el GIF sigue siendo el mismo adjunto). En móvil se distinguen los ocho símbolos y se lee el premio.
+- [ ] Si falla generar el GIF (por ejemplo con permisos de adjuntos o la BD en una prueba local), la tirada sigue con el GIF genérico y el PNG final (o solo texto) y se cobra y paga una sola vez. Pulsar dos veces seguidas Repetir o tirar no cobra dos veces; otra persona no puede tocar los botones; si Discord no responde o falla la subida, se cobra y paga igual una vez; si se reinicia a media animación, la tirada ya está cobrada y pagada y no se devuelve además lo apostado. La tirada automática sigue con el GIF genérico, ahora en bucle, con sus ediciones cada tres tiradas, el resumen final y ⏹️ Parar.

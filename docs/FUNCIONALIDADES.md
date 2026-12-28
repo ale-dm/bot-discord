@@ -920,16 +920,21 @@ docena, número exacto por rangos y desplegable, calle), el importe y los últim
 Repetir dos veces o durante el giro no lanza dos tiradas, y si el bot se reinicia entre el giro y el resultado se
 devuelve lo apostado al arrancar.
 
-**🎰 Tragaperras con carretes dibujados (#1008):** al tirar se ven los carretes dibujados (fondo morado, bote arriba
-y tres carretes con un símbolo central grande y los de al lado tenues) girando en un GIF y después el resultado
-dibujado con el premio destacado y su color (sin premio, doble que recupera, doble, triple o jackpot) y la apuesta con
-el neto. Los ocho símbolos se dibujan y se distinguen en móvil; mientras gira no se ve el resultado, ni el premio, ni
-el saldo, ni botones. Si falta el GIF, falla el dibujo o la subida o Discord no responde, se responde con texto y se
-cobra y paga igual una sola vez. La tirada automática mantiene sus ediciones de siempre (una cada tres tiradas y la
-final), cada una con una imagen como mucho (GIF mientras dura y resumen dibujado al acabar) y ⏹️ Parar la corta igual.
-El selector de importes (morado y con el bote), el panel de jackpots (con el bote actual) y la ayuda (con la tabla de
-símbolos dibujada) tienen el aspecto nuevo; pulsar dos veces no cobra dos veces, otra persona no puede tocar los
-botones y si el bot se reinicia a mitad se devuelve lo apostado al arrancar.
+**🎰 Tragaperras con carretes dibujados (#1008, #1040):** al tirar se ven los carretes dibujados (fondo morado, bote
+arriba y tres carretes con un símbolo central grande y los de al lado tenues) girando en un GIF que frena de uno en
+uno en los símbolos que han salido de verdad, con las esquinas redondeadas; el último fotograma del GIF es la escena
+del resultado con el premio destacado y su color (sin premio, doble que recupera, doble, triple o jackpot), la
+apuesta con el neto y el bote ya actualizado. La tirada se liquida antes de animar, así que el premio dibujado es el
+cobrado (con RTP y jackpot); durante el giro el bote dibujado es el de antes y no se ve el resultado, ni el premio, ni
+el saldo, ni botones, y al acabar la animación se editan solo texto y botones conservando el GIF sin volver a subirlo.
+Los ocho símbolos se dibujan y se distinguen en móvil. Si falla generar el GIF se sigue como antes (GIF genérico y PNG
+final, o solo texto) y si falla el dibujo, la subida o Discord no responde, se cobra y paga igual una sola vez. La
+tirada automática mantiene sus ediciones de siempre (una cada tres tiradas y la final), cada una con una imagen como
+mucho (GIF genérico en bucle mientras dura y resumen dibujado al acabar) y ⏹️ Parar la corta igual. El selector de
+importes (morado y con el bote), el panel de jackpots (con el bote actual) y la ayuda (con la tabla de símbolos
+dibujada) tienen el aspecto nuevo; pulsar dos veces no cobra dos veces, otra persona no puede tocar los botones y si
+el bot se reinicia antes de liquidar se devuelve lo apostado (a media animación la tirada ya está cobrada y pagada y
+no se devuelve además).
 
 **🃏 Adivinar, rasca, PPT y doble o nada dibujados (#1009):** las cuatro partidas que faltaban enseñan su escena
 dibujada. Adivinar muestra la barra de las cuatro rondas, las cartas descubiertas y la siguiente boca abajo (sin
