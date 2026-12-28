@@ -1,11 +1,10 @@
 // /perfil [usuario] [seccion]: todo lo tuyo (o de otra persona, que también se ve entero) en pestañas:
 // 👤 Perfil · 💰 Economía · 🎲 Juegos · 🏅 Logros · 🏆 Rankings (y 🍿 Plex, desde 👤 Perfil: una fila de botones no
 // admite una sexta pestaña). Sustituye a /nivel, /logros y /banco.
-// Las acciones (ingresar, sacar, transferir, reclamar logros) solo salen en tu propio perfil. Los ids llevan
+// Las acciones (ingresar, sacar, transferir) solo salen en tu propio perfil. Los ids llevan
 // quién mira (owner, posición [2]) y de quién es el perfil (target). Las pantallas están en src/paneles.
 const { SlashCommandBuilder, MessageFlags } = require("discord.js");
 const xp = require("../../systems/xpSystem");
-const achievements = require("../../systems/achievementsSystem");
 const perfil = require("../../paneles/perfil");
 const logrosPanel = require("../../paneles/perfil/logros");
 const compararPanel = require("../../paneles/perfil/comparar");
@@ -13,6 +12,9 @@ const vitrinaPanel = require("../../paneles/perfil/vitrina");
 const vitrinaSistema = require("../../systems/logros/vitrina");
 const economia = require("../../paneles/economia");
 const colorNombre = require("../../paneles/perfil/color");
+const perfilPrivado = require("../../systems/perfilPrivado");
+const { crearMenuVerPerfil } = require("../../perfil/menuVerPerfil");
+const { responderPortada } = require("../../juegos/casino/respuesta");
 
 async function nombreDe(interaction, userId) {
     if (userId === interaction.user.id) return interaction.user.username;
@@ -65,11 +67,21 @@ function traducirAntiguo(id, userId) {
     return null;
 }
 
-/** Reclama todos los logros pendientes y repinta la pantalla en el mismo filtro. */
-async function reclamarTodos(interaction, userId, filtro) {
-    const r = achievements.claimAll(interaction.guildId, userId);
+/** La pestaña 🎲 Juegos abre el casino en un mensaje nuevo privado (#1005): el perfil sigue en su embed. */
+async function abrirCasino(interaction, userId) {
+    const extra = { flags: MessageFlags.Ephemeral, withResponse: true };
+    const respuesta = await responderPortada(interaction, "reply", { userId, guildId: interaction.guildId, extra });
+    const id = respuesta?.resource?.message?.id || respuesta?.interaction?.responseMessageId;
+    if (id) perfilPrivado.marcar(id);
+}
+
+/** Un botón o menú antiguo de reclamar logros: responde que ya se cobran solos y no paga nada. */
+async function avisarLogroCobrado(interaction, userId, filtro) {
     const payload = perfil.buildLogros(interaction.guildId, userId, userId, 0, false, filtro);
-    await interaction.update({ ...payload, content: r.ok ? `✅ Reclamaste ${r.count} logros por ${r.reward} 🪙.` : `❌ ${r.msg}` });
+    await interaction.update({
+        ...payload,
+        content: "✅ Los premios de los logros ya se cobran solos al conseguirlos.",
+    });
 }
 
 /** Botones de ⭐ Vitrina (abrir privada, cambiar de página, vaciar y buscar). true si lo atendió. */
@@ -138,7 +150,37 @@ async function preferencia(interaction, accion, parts, userId, targetId) {
     return false;
 }
 
+/** Responde con el perfil o la comparación. Lo usa el comando y, en privado, el menú contextual (#990). */
+async function abrirPerfil(interaction, { targetId = null, conId = null, seccion = "perfil", privado = false } = {}) {
+    if (!interaction.guild) {
+        await interaction.reply({ content: "Este comando solo funciona en servidores.", flags: MessageFlags.Ephemeral });
+        return;
+    }
+    const target = targetId || interaction.user.id;
+    xp.ensureGuildDefaults(interaction.guild.id);
+    require("../../systems/casinoTransactions").registrarUsuario(interaction.user.id, interaction.user.username, interaction.user.tag);
+    const flags = privado ? { flags: MessageFlags.Ephemeral } : {};
+    let payload;
+    if (conId) {
+        if (String(conId) === String(target)) {
+            await interaction.reply({
+                content: "⚖️ Elige a otra persona distinta para comparar dos perfiles.",
+                flags: MessageFlags.Ephemeral,
+            });
+            return;
+        }
+        payload = await compararPanel.buildComparar(interaction.guild, interaction.user.id, target, conId);
+    }
+    if (!payload) payload = await pantalla(interaction, seccion, interaction.user.id, target);
+    const respuesta = await interaction.reply({ ...payload, ...flags, ...(privado ? { withResponse: true } : {}) });
+    const id = respuesta?.resource?.message?.id || respuesta?.interaction?.responseMessageId;
+    if (privado && id) perfilPrivado.marcar(id);
+}
+
 module.exports = {
+    // Menú contextual «Ver perfil» (#990): clic derecho o mantener pulsado en una persona.
+    contextMenus: [crearMenuVerPerfil(abrirPerfil)],
+    abrirPerfil,
     componentHandlers: [
         { types: ["button"], prefixes: ["perfil_", "nivel_", "logros_"], method: "handleButton", acl: "perfil" },
         {
@@ -165,6 +207,7 @@ module.exports = {
         .setDescription("Tu perfil (o el de otra persona): nivel, economía, juegos, logros y rankings")
         .addUserOption((o) => o.setName("usuario").setDescription("De quién (por defecto, el tuyo)").setRequired(false))
         .addUserOption((o) => o.setName("con").setDescription("Otra persona para comparar los dos perfiles lado a lado").setRequired(false))
+        .addBooleanOption((o) => o.setName("privado").setDescription("Verlo solo tú (no se publica en el canal)").setRequired(false))
         .addStringOption((o) =>
             o
                 .setName("seccion")
@@ -180,27 +223,11 @@ module.exports = {
         ),
 
     async run(client, interaction) {
-        if (!interaction.guild) {
-            await interaction.reply({ content: "Este comando solo funciona en servidores.", flags: MessageFlags.Ephemeral });
-            return;
-        }
-        xp.ensureGuildDefaults(interaction.guild.id);
-        require("../../systems/casinoTransactions").registrarUsuario(interaction.user.id, interaction.user.username, interaction.user.tag);
         const target = interaction.options.getUser("usuario") || interaction.user;
         const con = interaction.options.getUser("con");
-        if (con) {
-            if (String(con.id) === String(target.id)) {
-                await interaction.reply({
-                    content: "⚖️ Elige a otra persona distinta para comparar dos perfiles.",
-                    flags: MessageFlags.Ephemeral,
-                });
-                return;
-            }
-            await interaction.reply(await compararPanel.buildComparar(interaction.guild, interaction.user.id, target.id, con.id));
-            return;
-        }
+        const privado = Boolean(interaction.options?.getBoolean?.("privado"));
         const seccion = interaction.options.getString("seccion") || "perfil";
-        await interaction.reply(await pantalla(interaction, seccion, interaction.user.id, target.id));
+        await abrirPerfil(interaction, { targetId: target.id, conId: con?.id || null, seccion, privado });
     },
 
     async handleButton(client, interaction) {
@@ -218,6 +245,10 @@ module.exports = {
             : parts[2];
         if (ownerId && ownerId !== userId) {
             await interaction.reply({ content: "⛔ Solo quien abrió el panel puede usar estos botones.", flags: MessageFlags.Ephemeral });
+            return;
+        }
+        if (antiguo?.seccion === "juegos" || (!antiguo && parts[1] === "juegos")) {
+            await abrirCasino(interaction, userId);
             return;
         }
         if (antiguo) {
@@ -241,8 +272,8 @@ module.exports = {
             return;
         }
         if (await preferencia(interaction, accion, parts, userId, targetId)) return;
-        // perfil_reclamartodo_{o}_{t}_{filtro}: el filtro se mantiene (los mensajes de antes no lo llevan).
-        if (accion === "reclamartodo") return reclamarTodos(interaction, userId, parts[4]);
+        // perfil_reclamartodo_{o}_{t}_{filtro}: botón antiguo; el premio ya se cobró solo al conseguirlo.
+        if (accion === "reclamartodo") return avisarLogroCobrado(interaction, userId, parts[4]);
         // perfil_logros_{o}_{t}_{página}_{secretos}[_{filtro}] · perfil_rank_{o}_{t}_{tipo}_{página} · perfil_plex_{o}_{t}
         const extra =
             accion === "logros"
@@ -300,18 +331,9 @@ module.exports = {
             );
             return;
         }
-        // Reclamar un logro (perfil_reclamar_{o}_{t}_{filtro}, o logros_reclamar de mensajes antiguos): solo el tuyo.
-        // La opción "__todos__" del menú cobra todos los pendientes de una vez.
-        if (interaction.values[0] === "__todos__") return reclamarTodos(interaction, userId, parts[4]);
-        const r = achievements.claimAchievement(interaction.guildId, userId, interaction.values[0]);
+        // perfil_reclamar_{o}_{t}_{filtro}, o logros_reclamar de mensajes antiguos: el premio ya se cobró solo.
         const filtro = id.startsWith("perfil_reclamar_") ? parts[4] : undefined;
-        const payload = perfil.buildLogros(interaction.guildId, userId, userId, 0, false, filtro);
-        const pct = achievements.porcentajeImportacion(interaction.guildId);
-        const deImportacion = r.importado && pct < 100 ? ` (📼 de la importación de Plex: el ${pct} % de las monedas)` : "";
-        await interaction.update({
-            ...payload,
-            content: r.ok ? `✅ Reclamaste **${r.achievement.name}** y ganaste **${r.reward} 🪙**${deImportacion}.` : `❌ ${r.msg}`,
-        });
+        return avisarLogroCobrado(interaction, userId, filtro);
     },
 
     // perfil_compararsel_{o}_{t}: el menú de usuario que elige a la otra persona para comparar (#683).

@@ -2,6 +2,914 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-28 (🃏 póker y 🏆 torneo dibujados, #1019)
+
+- **Póker en Components V2 con la mesa dibujada**: la mesa pública lleva el tapete, las cartas comunitarias (con
+  huecos punteados para las que faltan), el bote, los asientos con nombre y fichas, el turno resaltado en verde y, al
+  terminar la mano, el ganador resaltado y el resultado; con 6 jugadores y nombres largos los asientos se leen en
+  móvil (700×420, textos de 22 px o más y nombres recortados). Las cartas de cada uno siguen siendo privadas: el
+  mensaje público nunca las enseña antes del final y **🃏 Mis cartas** responde en privado con las dos cartas dibujadas
+  (`poker-cartas.png`). Con imagen no se repiten en texto las cartas ni los asientos; si falla el dibujo o la subida,
+  la mano sigue con el texto completo y se paga igual.
+- **Torneo en Components V2 con el podio dibujado**: el mensaje público y la vista privada de 🃏 Salas llevan el podio
+  de los tres primeros con nombre y, en inscripción y en directo, lo que le tocaría a cada puesto con el bote actual
+  (misma regla 50/30/20 y redondeo que paga), con los tres escalones numerados aunque no tengan nadie y sin
+  guiones; al terminar se pinta el reparto real y
+  se paga como siempre. La línea de horario con fecha y marcas relativas de Discord va siempre en el texto, haya imagen
+  o no, y mientras se juega solo se redibuja si ha cambiado la clasificación o la fase (firma por torneo). Si falla el
+  dibujo o Discord, el torneo se resuelve y paga igual.
+- **Mensajes antiguos en embed**: las mesas y torneos publicados antes del cambio se siguen editando (botones, cron,
+  reparto y cierre) y pasan a V2 sin dejar content, embeds ni adjuntos viejos, reutilizando `discord/envios/salasComun.js`.
+  Las reglas, cobros, liquidación y DM no cambian. Los nombres de las escenas salen de la tabla `usuarios` (se
+  registran al abrir mesa, sentarse e inscribirse).
+- **Nombres y primera publicación**: si una persona no tiene nombre en `usuarios` (mesas o torneos anteriores) la
+  escena pinta «Jugador» en vez de su id; la primera publicación de mesa y torneo pasa el `conImagen` para no repetir
+  en texto lo que ya está en la imagen.
+- **Muestras y tests**: `scripts/muestra-casino.js` añade mesa esperando, mesa recién abierta, antes del flop, flop,
+  turn, river, final con ganador, retirada, mesa cerrada, cartas privadas y 6 jugadores con nombres largos de póker;
+  torneo recién publicado, abierto, en directo con 6 jugadores, terminado con reparto y cancelado. `tests/casinoPokerTorneoDibujo.test.js` cubre escenas
+  legibles, privacidad de las cartas antes del final, fallo del dibujo y de Discord, mensajes antiguos desde botones y
+  cron, doble clic y permisos, repintado solo si cambia el torneo y límites V2. `docs/FUNCIONALIDADES.md`,
+  `TAREAS.md` (T-128) y `SIGUIENTES_PASOS.md` al día.
+- Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (383 suites, 4811 tests).
+
+## 2026-12-28 (🎱 bingo y 🏇 carreras dibujados, #1018)
+
+- **Bingo en Components V2 con escena dibujada**: el mensaje público lleva a la izquierda el tablero de los 75
+  números (B-I-N-G-O) con los ya cantados marcados en dorado, y a la derecha última bola, anteriores y bote, sin el
+  cartón de nadie y legible en móvil; el cartón de 5×5 solo lo ve su dueño con **🎫 Mi cartón** en privado. Las salas
+  muestran su estado (esperando, en juego, terminada o cancelada) y, si falla el dibujo o la subida del adjunto, se
+  juega, se paga y se anuncia igual.
+- **El canto del bingo mantiene su ritmo de 3 segundos** (`PAUSA_MS`): el texto se edita en cada bola y la escena
+  pública se redibuja cada 5 bolas y al acabar; entre medias se edita solo el texto conservando el adjunto, listando
+  su `{ id, filename }` en `attachments` (el id sale del `attachment_id` de la galería o de su URL de CDN). Si no se
+  sabe el id o Discord rechaza la edición, se vuelve a subir la imagen. Con imagen, la pista y el cartón en texto no
+  se duplican: solo salen si falla el dibujo o la subida.
+- **Carreras en Components V2 con la pista dibujada**: los seis caballos con sus cuotas y lo apostado, los botones de
+  apuesta en el mensaje abierto, 5 fotogramas animados con las posiciones y, al resolverse, las posiciones del último
+  fotograma con el ganador en la meta y su carril resaltado en dorado y quién cobra. El ganador no se destaca durante
+  la animación, los nombres no quedan tapados por los caballos y el carril empieza en x=24 hasta 676. Las reglas,
+  cobros y anuncios no cambian.
+- **Mensajes antiguos en embed**: las salas y mensajes publicados antes del cambio se siguen editando y pasan a V2 al
+  pulsar sus botones o al editarlos el cron/canto (con `edicionV2`: `content: null`, `embeds: []`, `attachments: []` y
+  el flag V2), también si la escena se sube con imagen nueva.
+- **Piezas comunes para las salas**: `discord/envios/salasComun.js` centraliza publicar/editar con escena, el respaldo
+  sin imagen, la edición solo de texto conservando adjuntos y la limpieza de embeds antiguos; queda reutilizable para
+  póker y torneo (#1019). Las escenas nuevas están en `paneles/bingoDibujo.js` y `paneles/carreraDibujo.js`, sobre la
+  base de dibujo de `systems/casino/dibujo.js`, y los paneles usan `paneles/v2Comun.js`.
+- **Muestras y tests**: `scripts/muestra-casino.js` añade sala abierta, sala larga de 6 jugadores, en juego, ganada,
+  cartón privado y cancelada de bingo; carrera abierta, con apuestas, en juego (con posiciones variadas), resuelta
+  ganando, perdiendo y con muchos ganadores; relee el estado real tras cada cambio y pinta bien los bloques de código
+  del HTML. `tests/casinoSalasDibujo.test.js` cubre el cartón privado, el tablero público, el redibujado cada 5 bolas,
+  la edición de solo texto con el adjunto validado como Discord, los repliegues a resubir, el ritmo de 3 segundos,
+  fallos de dibujo/subida/Discord, doble clic, permisos, mensajes antiguos en embed y los límites de V2.
+  `docs/FUNCIONALIDADES.md`, `TAREAS.md` (T-127) y `SIGUIENTES_PASOS.md` al día.
+- Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (382 suites, 4793 tests).
+
+## 2026-12-27 (🧹 lint y formato con Bun, #1027)
+
+- **`npm run lint`, `lint:fix`, `format`, `format:check` y `check` usan Bun** (`bun lint --no-script` / `bun fmt --no-script`):
+  leen `eslint.config.js` y `.prettierrc.json` sin cambiar reglas ni formato. `npm run check` encadena esos dos pasos
+  con Jest, que sigue en Node; el bot sigue en Node y la imagen de producción no instala Bun (`devDependencies`).
+- **`bun` fijado a `1.5.0`** en `devDependencies`: la CI y cualquier `npm ci` usan la misma versión, sin instalaciones
+  globales. Con `bun lint --doctor`, las 70 reglas corren de forma nativa y ninguna necesita JavaScript.
+- **`eslint` y `prettier` se quedan de momento** instalados por si hay que volver atrás; su retirada a partir del
+  2027-01-10 queda apuntada como deuda técnica (DT-30). `@eslint/js` y `globals` se quedan porque los carga
+  `eslint.config.js`.
+- **Comprobado a mano**: un fichero con `var`, `==` y `require("discord.js")` desde `src/systems/` hace fallar
+  `npm run lint` con los mismos 3 errores que ESLint, y uno mal formateado hace fallar `npm run format:check`;
+  `npm run format` deja los 1.240 ficheros sin cambios. `CONTRIBUTING.md`, `AGENTS.md`, `README.md`, las skills y
+  `SIGUIENTES_PASOS.md` al día.
+- Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (381 suites, 4776 tests).
+
+## 2026-12-27 (⚔️ retos y «Lo mío» con el panel ordenado, #1012)
+
+- **Pestaña ⚔️ Retos y mensaje público de cada reto en V2 sin imagen**: la pestaña lleva tu efectivo y banco, los grupos
+  **TE TOCA A TI**, **ESPERANDO RESPUESTA**, **EN JUEGO** y **ÚLTIMOS**, y cada reto en su bloque con el botón **Ver** al
+  lado que abre su mensaje; con más de dos retos por grupo salen dos y «…y N más» (los separadores solo se ponen si
+  caben en los 40 componentes). El mensaje público (partido, duelo o porra) mantiene su color por estado: las menciones
+  al rival van dentro del texto con `allowedMentions` (solo suena el rival; en un reto abierto no suena nadie) y la
+  porra abierta enseña cada opción con su botón al lado. Los retos creados antes del cambio se aceptan, resuelven y
+  cancelan editando el mensaje viejo por `channelId`/`messageId` (vacía `content`/`embeds`, manda `attachments: []` y
+  pone el flag V2); el cron, la liquidación y el panel admin también editan así.
+- **📋 Lo mío en V2**: cabecera con el resumen de Casino, Apuestas y Retos y la cartera; cada partido, quiniela,
+  combinada, sistema o alerta en juego va en su bloque con su botón al lado (**Cancelar**, **Ver** o **💸 Retirar**),
+  hasta cinco bloques y «…y N más» (los menús de cancelar y cash-out siguen para el resto); las resueltas van por
+  grupos y la pantalla de **📊 Stats** pasa también a V2 nativo. Se mantienen los customId y menús antiguos, que al
+  pulsarlos convierten el mensaje viejo.
+- **Edición de mensajes antiguos**: todo `update`/`editReply` que manda V2 desde casino, apuestas y retos usa
+  `edicionV2` y vacía `content`, `embeds` y `attachments` (Discord lo exige al pasar un embed a Components V2); en las
+  ediciones con imagen se conserva el adjunto nuevo. Incluye listado, ficha, quiniela, exchange, combinada, liga,
+  Retos (pasos, mano de blackjack, porra), Lo mío, Repetir, autoexclusión y portada. Un test recorre esos botones,
+  selects y modales con un mensaje viejo en embed.
+- **Retos y Lo mío completos**: en cada grupo de Retos, los que no caben con su botón `Ver` salen en su propio bloque
+  de líneas compactas dentro del grupo (con su enlace `#id` al mensaje y «…y N más» solo si aún quedan sin listar),
+  repartiendo el hueco entre grupos; en Lo mío las jugadas que no caben con botón salen en líneas compactas mientras
+  quepan en los 4.000 caracteres. Los nombres largos se recortan antes de montar negritas o enlaces para no dejar
+  markdown a medias.
+- **Limpieza del adaptador**: las piezas V2 comunes pasan a `paneles/v2Comun.js` (antes `apuestasV2.js`), se retira el
+  export `COLOR_V2` sin uso y se dejan de usar `aV2`/`interaccionV2` en lo ya convertido (apuestas, Repetir, Retos,
+  Lo mío, Stats, `/casino` y la vuelta de Sacar del banco). Se quitan `filasPartido` (solo lo usaban tests) y
+  `embedApuestaRegistrada`. El adaptador `paneles/v2.js` (`aV2`, `interaccionV2`, `conImagen`) sigue siendo necesario
+  en las partidas dibujadas de `juegos/casino/*`, porque sus vistas de texto aún se construyen como embed y se
+  convierten al responder.
+- **Muestras y tests**: `scripts/muestra-casino.js` añade la pestaña de Retos (vacía, llena y larga), bloqueos, pasos,
+  mano de blackjack, cara a cara, los mensajes públicos de reto en todos sus estados (partido, duelo, ganado, perdido,
+  cancelado, blackjack, porra abierta/cerrada/resuelta/devuelta y largo), Lo mío con aviso y con muchas jugadas
+  largas, y Repetir; `tests/casinoRetosYMioV2.test.js` cubre retos antiguos, menciones, límites, vacíos, botones de
+  jugadas, líneas compactas y doble clic, y `tests/casinoEdicionV2.test.js` comprueba la edición de mensajes antiguos
+  en todos esos módulos (también con imagen). Las muestras releen cada reto de la BD después de cada cambio de estado.
+  `docs/FUNCIONALIDADES.md`, `TAREAS.md` (T-126) y `SIGUIENTES_PASOS.md` al día.
+- Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (381 suites, 4776 tests).
+
+## 2026-12-27 (⚽ apuestas y quiniela con el panel ordenado, #1011)
+
+- **Lista de partidos en V2 sin imagen**: un contenedor verde con una sección por partido (nombre, hora y cuotas de
+  siempre) y su botón verde **Apostar** al lado; cuatro partidos por página con paginación, las siete competiciones,
+  **Quiniela**, **Liga**, **Combinada** y las pestañas. Si la API de cuotas no responde o no hay partidos sale un aviso
+  privado en V2. Ya no se piden escudos a Internet.
+- **Ficha del partido y confirmación**: secciones con su texto y su fila de botones justo debajo: **Resultado** (1/X/2 y
+  margen), **Marcador exacto** (con Exchange), **Goles**, **Ambos marcan**, **Doble oportunidad** (con su leyenda) y, al
+  final, **Alerta de cuota** y **Sumar a mi combinada**; los grupos sin cuotas no salen. Un partido ya empezado sale
+  con «apuestas cerradas» y todo desactivado; la apuesta registrada sale en V2 con su efectivo. La liga de pronósticos
+  pasa también a V2 nativo.
+- **Combinada, sistemas y exchange en V2**: cada pata lleva su **Quitar** al lado, el resumen de cuota y premio y las
+  acciones del boleto abajo; la confirmación de sistema también. En exchange, el libro va por resultados, las
+  confirmaciones de publicar/cruzar y **Mis órdenes** salen en V2 con el menú de cancelar junto a tus órdenes; una
+  confirmación ya pulsada no se puede volver a cobrar (doble clic).
+- **Quiniela en V2**: sin jornada sale el aviso con **Crear quiniela** solo para admin; la abierta separa los partidos
+  y enseña tus pronósticos con ✅/❌ y tus aciertos; cerrada por tiempo lo avisa y desactiva **Apostar**. El editor
+  de 10 partidos entra en los límites de Discord, los botones **1/X/2** y **Anterior/Siguiente** llevan el índice del
+  partido para que un doble clic no rellene el siguiente, un partido bloqueado desactiva 1/X/2 y la sesión sigue
+  siendo solo de quien la abrió. La confirmación de quiniela registrada y cancelar salen en V2.
+- **Muestras**: `scripts/muestra-casino.js` añade la lista (páginas, vacía, API caída y nombres largos), ficha abierta,
+  cerrada y larga, apuesta registrada, combinada vacía/con patas/larga, exchange (libro, confirmaciones, mis órdenes
+  llenas y vacías), quiniela (sin jornada, abierta, con apuesta, cerrada, editor, editor con pronósticos, editor largo,
+  registrada) y liga; HTML y PNG a una carpeta temporal fuera del repositorio.
+- **Tests y documentación**: nuevo `tests/apuestasPanelV2.test.js` (estados vacíos/cerrados/largos, límites de 40
+  componentes y 4.000 caracteres, cuotas/importes/horas, doble pulsación, panel ajeno, mensajes antiguos y API caída) y
+  ajustes en los tests de listado, ficha, combinada y exchange; `docs/FUNCIONALIDADES.md` y
+  `docs/planificacion/TAREAS.md` (T-121 en la tabla y T-125 nueva). Sin migraciones.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (379 suites, 4749 tests).
+
+## 2026-12-27 (🎰 portada y pantallas nuevas del casino, #1010)
+
+- **Portada limpia de `/casino`**: cabecera dibujada de El Casino del Duende (`portadaDibujo.js`, PNG 700×230 al vuelo),
+  efectivo y una sección por juego con su botón verde **Jugar** (tragaperras con su bote, blackjack, ruleta, adivinar,
+  piedra-papel-tijera y rasca y gana), con las pestañas siempre abajo. Sigue avisando del 🎉 fin de semana del casino y
+  de la 🔒 autoexclusión. Si no se puede dibujar o subir la cabecera, se reintenta sin imagen y la portada sale igual.
+  Las estadísticas y las últimas jugadas ya no están ahí: se abren desde **📊**.
+- **Stats, historial, ranking, jackpots y autoexclusión en texto ordenado** (Components V2): 📊 lleva a las
+  estadísticas del casino y desde ellas a historial (15 partidas), ranking (con medallas, separadores y tu puesto),
+  jackpots y autoexclusión; el selector de importes de cada juego, el de PPT y los pasos de la ruleta también. Cada
+  juego usa el color de su escena (tragaperras morado, blackjack verde, ruleta rojo, adivinar azul, PPT verde azulado y
+  rasca dorado) y las cifras van con separador de miles (`formatoNumero`). Todo cabe en 40 componentes y 4.000
+  caracteres con el fin de semana, la autoexclusión y nombres largos. Los botones antiguos y los mensajes ya enviados
+  siguen funcionando; al cambiar a otra pantalla se manda `attachments: []` y la cabecera nueva sustituye a la imagen
+  vieja.
+- **Frases fijas del Duende sin IA** (`juegos/casino/frases.js`): salen al acabar la partida en tragaperras (también
+  la serie automática y el jackpot), blackjack (natural, mano, split, pasarse y rendirse), ruleta, adivinar, rasca, PPT
+  (mano y mejor de 3) y doble o nada, solo con un jackpot o 1.000 monedas o más de diferencia neta, y siempre en el
+  resultado final (no en el giro ni en rondas intermedias).
+- **Muestras**: `scripts/muestra-casino.js` añade la portada normal y con avisos, selectores de importes y jugada de
+  PPT, stats llenas/por juego/vacías, historial y ranking llenos y vacíos, jackpots vacío, autoexclusión (elegir,
+  confirmar y activada) y los finales con frase; se sacaron sus HTML y capturas PNG a 390 px en una carpeta temporal.
+- **Tests y documentación**: `tests/casinoPortada.test.js` (portada, 📊, límites con avisos y nombres largos, colores por
+  juego, botones antiguos, cabecera que falla al dibujar o subir, frases y umbral) y ajustes en los tests de panel,
+  V2, autoexclusión y dibujos; `docs/FUNCIONALIDADES.md` y `docs/planificacion/TAREAS.md` (T-124). Sin migraciones.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (378 suites, 4728 tests).
+
+## 2026-12-27 (🃏 adivinar, rasca, PPT y doble o nada dibujados, #1009)
+
+- **Adivinar de `/casino` con la escena dibujada**: barra de las cuatro rondas (color, mayor/menor, dentro/fuera,
+  palo), las cartas descubiertas con las del blackjack y la siguiente boca abajo, sin filtrar en el texto, la imagen
+  ni el nombre del adjunto (`adivinar.png`). Ganar (dorado), perder (rojo), retirarse (verde) y cada ronda se
+  distinguen de un vistazo; el retiro deja tapada la carta que no llegó a jugarse. Si falla el dibujo o la subida, se
+  cobra y paga una sola vez y se responde con texto; al editar se manda `attachments: []` también sin imagen. Una
+  pulsación doble con el dibujo asíncrono no paga dos veces, otra persona no puede tocar la partida, la abandonada se
+  liquida y tras un reinicio se devuelve lo apostado.
+- **Rasca y gana dibujado**: el cartón de 3×3 con los símbolos de la tragaperras dibujados y las tres casillas
+  ganadoras resaltadas en verde; a la izquierda el título, el premio (`TRES UVAS`, `×8`, neto, con las cifras en
+  plural y separador de miles en todas las escenas) o la pérdida
+  (`SIN PREMIO`, `-apuesta`). Si falla el dibujo, la subida o Discord, se cobra y paga igual una sola vez con su
+  texto.
+- **Piedra, papel o tijera dibujado**: en la mano suelta y en la serie al mejor de 3 se ven las dos manos
+  (piedra, papel y tijera dibujados), el aro verde del ganador, el resultado grande (ganar, perder o empatar) y el
+  marcador; en la serie el subtítulo dice la mano o «FINAL». Pulsar dos veces al empezar o al cerrar la serie no
+  cobra dos veces, otra persona no puede tocarla, la abandonada se devuelve y si falla el dibujo o la subida o
+  Discord se liquida igual una sola vez. Se reutiliza la cola por jugador (`cola.js`) y el envío con respaldo
+  (`respuesta.js`), ahora con `responderConEscena`.
+- **Doble o nada dibujado**: la moneda con cara o cruz y el resultado grande (verde al ganar, rojo al perder) con el
+  nombre fijo `doble-o-nada.png`; un doble clic no la juega dos veces, una oferta caducada o de otra persona no se
+  puede usar, y si falla el dibujo o la subida o Discord se cobra y paga igual una sola vez.
+- **Muestras**: `scripts/muestra-casino.js` añade todas las rondas de adivinar (ganar, perder, retirarse y apuesta
+  larga), rasca con premio, diamante y sin premio, PPT en mano suelta y serie (ganar, perder y empatar) y doble o
+  nada (cara, cruz y cifras largas), con su PNG y su HTML.
+- **Tests y documentación**: `tests/casinoRestoDibujo.test.js` (escenas legibles a 320 px sin textos por debajo de
+  22 px, lo tapado sin filtrar, fallos de dibujo/subida/Discord, doble pulsación, otra persona, abandonadas y
+  reinicio) y `docs/FUNCIONALIDADES.md` y `docs/planificacion/TAREAS.md` (T-123). Sin migraciones.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (377 suites, 4705 tests).
+
+## 2026-12-27 (🎰 tragaperras con carretes dibujados, #1008)
+
+- **La tragaperras de `/casino` enseña los carretes dibujados en vez de emojis**: fondo morado con marco dorado, el
+  bote arriba y tres carretes con el símbolo central grande y a plena opacidad y los de al lado tenues, como
+  `docs/planificacion/diseno/casino/tragaperras.png`. Los ocho símbolos se dibujan (cereza, limón, naranja, uvas,
+  campana, diamante, estrella y siete) para que se distingan en móvil y sin depender de los emojis de resvg. Abajo
+  va el premio grande y con su color propio: sin premio, doble que recupera, doble con ganancia, triple y jackpot,
+  y la apuesta con el neto.
+- **Girando y luego resultado**: el giro enseña un GIF de 600×360 sin bucle (`assets/tragaperras/girando.gif`, 22
+  fotogramas: 1,76 s de giro y 0,25 s de pausa, 208 KB) preparado con `scripts/generar-tragaperras-gif.js`, que
+  reutiliza las utilidades de `scripts/gif-utils.js` sacadas del generador de la ruleta. La paleta reserva el
+  degradado morado (64 tonos, sin bandas) y todos los colores de los símbolos con sus versiones tenues (las opacidades
+  del giro y del resultado), para que el diamante siga azul y la campana o el limón no salgan anaranjados; la cabecera
+  del giro dice «TRAGAPERRAS» porque aún no enseña la cifra del bote. Mientras gira solo se ve la apuesta y el GIF,
+  sin resultado, premio, saldo ni botones; al parar se dibuja el PNG del resultado al vuelo y se enseña con el texto y
+  los botones de siempre. Se difiere la
+  interacción antes de leer la imagen o esperar, la apuesta se registra en `activeGames` (se devuelve si el bot se
+  reinicia a mitad), pulsar dos veces no cobra dos apuestas ni lanza dos giros y otra persona no puede usar los
+  botones. Si falta el GIF, falla el dibujo o la subida, o Discord no responde, se responde igual con texto (con
+  `attachments: []` al editar también sin imagen) y se cobra y paga una sola vez.
+- **Tirada automática con una imagen por edición de siempre**: las mismas ediciones (una cada tres tiradas y la
+  final), la de progreso con el GIF de giro y la final con un PNG dibujado del resumen; ⏹️ Parar sigue cortando al
+  momento sin pasar por cola. El selector de importes de la tragaperras (bote) pasa a morado y dice «Bote», el panel
+  de 🏆 Jackpots enseña el bote actual y la ayuda lleva una imagen dibujada con los ocho símbolos, sus multiplicadores
+  y el pie a 22 px en dos líneas.
+- **Muestras**: `scripts/muestra-casino.js` añade el giro, sin premio, doble que recupera, doble, triple, jackpot,
+  automática en marcha y su resumen, bote, jackpots y ayuda, con sus HTML y PNG/GIF.
+- **Tests y documentación**: `tests/tragaperrasDibujo.test.js` (símbolos y premios, GIF y paleta, resultado legible,
+  fallos de imagen/subida/Discord, doble pulsación, otra persona, reinicio, respuesta diferida y automática con sus
+  imágenes y parada) y ajustes en `tragaperrasRamasCobertura`; `docs/FUNCIONALIDADES.md` y
+  `docs/planificacion/TAREAS.md` (T-122). Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2`
+  en verde (376 suites, 4684 tests).
+
+## 2026-12-27 (🎡 ruleta con la rueda dibujada, #1007)
+
+- **La ruleta de `/casino` enseña la rueda dibujada girando y se para en el número que ha salido**: un GIF por
+  número (37, sin bucle, 600×360) en `assets/ruleta/`, preparado con `scripts/generar-ruleta-gifs.js` desde la misma
+  escena (`src/juegos/casino/ruletaDibujo.js`): 38 fotogramas de 3,48 s con saltos de 25° como mucho (más 0,3 s de
+  parada antes del resultado), paleta propia con 64 tonos del degradado del tapete para que el fondo no se vea a
+  bandas y coincida con el PNG, y fotogramas intermedios recortados a la rueda y con transparencia sobre el anterior
+  (16,05 MB en total, el mayor 445 KB). Usa `gifenc` y `omggif` como dependencias de desarrollo (la imagen Docker no
+  las necesita; los GIF entran con el `COPY . .`). Después del giro se enseña el resultado dibujado (PNG al vuelo con
+  `renderAsync`): número grande, color y paridad, lo ganado o perdido, la apuesta y los últimos números, como
+  `docs/planificacion/diseno/casino/ruleta.png`.
+- **Nada del resultado antes de parar**: mientras gira el panel lleva color neutro, texto solo de la apuesta, sin
+  botones, el adjunto se llama `ruleta.gif` (sin número) y no aparecen el resultado ni el saldo; al terminar salen el
+  número, el neto, el saldo antes/ahora y el botón Repetir. Si falta el GIF, falla el dibujo o falla la subida de la
+  imagen, se repite solo con texto, se paga igual y una sola vez, y al editar se manda `attachments: []` también en el
+  respaldo sin imagen. Se difiere la interacción antes de leer la imagen para caber en los 3 s de Discord.
+- **Doble clic y reinicio**: una tirada a la vez por jugador (Repetir dos veces o durante el giro se rechaza sin
+  cobrar dos apuestas), otra persona no puede tocar el botón y la apuesta se registra en `activeGames` para devolverla
+  si el bot se reinicia entre el giro y el resultado; si se cae Discord, se liquida igual. La elección de apuesta
+  (color, docena, número, calle), el importe y los últimos números pasan al rojo y pie nuevos de la ruleta.
+- **Base común reutilizable**: `src/juegos/casino/cola.js` (cola por jugador) y `src/juegos/casino/respuesta.js`
+  (envío con imagen y respaldo sin adjunto) salen de blackjack y los usan ya las dos mesas; las reglas puras de la
+  ruleta (rueda, colores, pagos) pasan a `src/systems/casino/ruletaNumeros.js` para dibujar sin abrir la BD.
+- **Muestras**: `scripts/muestra-casino.js` añade la elección de apuesta (tipo, docena, rango y desplegable de número,
+  calle y montos), el giro (GIF y PNG del fotograma final), ganar, perder, el 0 y el 36, además de sus HTML.
+- **Tests y documentación**: `tests/ruletaDibujo.test.js` (37 números, GIF y peso, resultado legible, fallos de
+  imagen/subida/Discord, doble pulsación, reinicio y respuesta diferida) y ajustes en `tests/ruletaCobertura.test.js`;
+  `docs/FUNCIONALIDADES.md`, `docs/planificacion/TAREAS.md` (T-121) y `docs/SIGUIENTES_PASOS.md`. Sin migraciones.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (375 suites, 4662 tests).
+
+## 2026-12-27 (🃏 mesa de blackjack dibujada, #1006)
+
+- **Cada jugada de blackjack de `/casino` enseña la mesa dibujada**: crupier arriba con sus puntos y la carta oculta boca
+  abajo, tú abajo, palos como trazos y la fuente Outfit; colores, proporciones y disposición de
+  `docs/planificacion/diseno/casino/blackjack.png`. Se dibujan reparto, pedir, plantarse, seguro, doblar, separar (dos
+  manos apiladas y centradas a todo el ancho, con la que se juega marcada en dorado), rendirse, blackjack natural,
+  ganar, perder, empate, pasarse y manos largas (también largas y separadas) sin que se corten las cartas. Los estados
+  y resultados salen en el centro en una pastilla grande de 32 px (dorada, roja o crema según el resultado) y el split
+  que no encaja en los cuatro casos dice qué ha pasado sin cambiar el título ni los cobros. La imagen se envía como
+  galería V2 con un adjunto nuevo y `attachments: []` al editar; se renderiza con `renderAsync` para no frenar el
+  event loop.
+- **Base de dibujo separada** para las demás mesas: `src/systems/casino/dibujo.js` (lienzo, colores, fuente y render a
+  PNG con resvg) y `dibujoCartas.js` (cartas y palos); la mesa de blackjack está en
+  `src/juegos/casino/blackjackDibujo.js`.
+- **Saldo y cifras siempre en texto**: apuesta y saldo actual salen en el mensaje además de la imagen, también en
+  seguro, split y resultados. Si falla el dibujo o la subida de la imagen, la partida sigue y se responde solo con
+  texto (con `attachments: []` al editar para no dejar la mesa anterior); el cobro o pago queda igual y una sola vez.
+  Las pulsaciones de un mismo jugador se encolan para que dos clics seguidos no cobren dos veces ni una imagen vieja
+  pise a la nueva; otro jugador no puede tocar una partida ajena.
+- **Muestras**: `scripts/muestra-casino.js` genera en una carpeta temporal (fuera del repo) el PNG de la escena y el
+  HTML del panel V2 de todas las situaciones de blackjack, sacados del código real con BD en memoria y sin Discord.
+- **Tests y documentación**: `tests/blackjackDibujo.test.js` (imagen, límites de manos largas, fallos de dibujo/subida/
+  Discord, doble clic, otra persona y partidas caducadas o recuperadas); `docs/FUNCIONALIDADES.md` y
+  `docs/planificacion/TAREAS.md` (T-120). Sin migraciones.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (4651 tests).
+
+## 2026-12-27 (🖼️ enseñar cómo queda antes de mergear)
+
+- **Sin cambios en el bot**: las skills `tarea` y `panel-discord` piden imágenes sacadas del código real de todo cambio
+  que se ve en Discord, y enseñarlas antes de mergear.
+- Sin migraciones. Solo documentación: `npm run check` no se ha pasado en local.
+
+## 2026-12-27 (🃏 salas dentro de `/casino`, #1016)
+
+- **Bingo, póker, carreras y torneo pasan a la pestaña 🃏 Salas de `/casino`** y desaparecen `/bingo`, `/poker`,
+  `/carreras` y `/torneo` del registro de comandos; sus módulos siguen en `src/commands/juegos/` sin `data`, con su
+  lógica y sus botones. Las pestañas quedan: 🎰 Juegos · 🃏 Salas · ⚽ Apuestas · ⚔️ Retos · 📋 Lo mío. Tercer y último
+  paso del paquete 1 de la épica #1004.
+- **🃏 Salas** (nuevo `src/paneles/casinoSalas.js`, en Components V2 y siguiendo `texto-salas.png`): una sección por sala
+  con su estado real y su botón (Bingo: «Abrir sala» o «Entrar»; Póker: «Abrir mesa» o «Ver mesa»; Carreras: «Apostar»;
+  Torneo: «Ver»), separadas por líneas y las pestañas debajo. Bingo abre la sala pública en el canal o enseña la que ya
+  hay; Póker abre un formulario de fichas (1.000 a 10.000; 2.000 por defecto) y publica la mesa en el canal, y con una
+  mesa abierta «Ver mesa» responde en privado con el enlace al mensaje sin abrir el formulario; Carreras y Torneo
+  enseñan en privado la carrera y el torneo actuales con sus botones. Los mensajes de las salas conservan su embed y los
+  botones de salas ya abiertas usan la regla de su sala.
+- **Permisos por sala**: `bingo`, `poker`, `carreras` y `torneo` conservan su clave de ACL; abrir desde `/casino` exige
+  cumplir la de `casino` y la de la sala (canal, rol y apagado) y el panel 🔐 ACL admite escribirla aunque ya no sea
+  comando. Los bloqueos de sala (también en sus botones públicos) usan la etiqueta de la sala («El bingo…») y ya no
+  nombran comandos borrados.
+- **Bingo y póker publican en el canal aunque el panel venga de `/perfil` privado** (con `publico`/`RESPUESTA_PUBLICA`);
+  si Discord falla al publicar, se cancela la sala o se cierra la mesa y se devuelve el dinero. Pulsar dos veces no abre
+  dos salas ni cobra dos veces, y otra persona no puede usar el panel.
+- **📋 Lo mío** junta Mis jugadas y Stats: la fila de vistas añade 📊 Stats (con las manos, victorias y fichas de póker) y
+  los botones antiguos `juegos_jugadas`/`juegos_stats`, `misapuestas_*`, `casino_*`, la opción `seccion` y los botones de
+  `/ayuda` siguen llevando a su pantalla. Textos de `/ayuda` y del panel admin (`economiaExtra.js`) actualizados.
+- **Muestras**: `scripts/muestra-casino.js` genera en una carpeta temporal (fuera del repo) HTML y PNG de Salas, el
+  formulario de fichas, las respuestas de cada botón, Lo mío y las pantallas principales de #1005, a partir de los
+  payloads reales con BD en memoria y sin Discord ni APIs.
+- **Documentación y pruebas**: `docs/FUNCIONALIDADES.md`, `docs/planificacion/TAREAS.md` (T-119 nueva),
+  `docs/SIGUIENTES_PASOS.md`. Tests nuevos en `tests/casinoSalas.test.js` (Salas en V2, estados, aperturas, privacidad,
+  ACL, fallos, doble clic y Lo mío con póker) y ajustes en `parte3MisJugadas`, `parte4Juegos`, `parte8Admin`,
+  `parte9Ayuda`, `soloComandos` y `cancelarApuesta`. Sin migraciones.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (4638 tests).
+
+## 2026-12-27 (🎰 `/casino` en Components V2, #1005)
+
+- **Todas las pantallas de `/casino` pasan a Components V2** en un contenedor, con las mismas opciones y textos: casino
+  (resumen, stats, historial, ranking, selectores de apuesta y ruleta, jackpots, autoexclusión), apuestas (listado,
+  partido, confirmación, combinada, sistemas, exchange, liga), quiniela (vista, editor y formularios), retos (pestaña,
+  pasos y bloqueos), mis jugadas (en juego, resueltas, cancelar, cash-out, repetir) y stats. Las partidas (tragaperras,
+  blackjack, ruleta, adivinar, PPT y mejor de 3, rasca, doble o nada) editan el mensaje en V2, también en animaciones,
+  respuestas diferidas y errores que antes sustituían el panel por texto suelto. Segundo paso de la épica #1004.
+- **Adaptador común** `src/paneles/v2.js`: convierte `{ content, embeds, components }` a V2 sin perder botones ni
+  selects, recorta por líneas enteras y conservando el pie si no cabe (40 componentes y 4.000 caracteres contando
+  etiquetas) y envuelve las interacciones de los juegos y paneles para que ninguna edición vuelva a embed o a `content`;
+  en las ediciones (`update`/`editReply`) manda `content: null`, `embeds: []` y `attachments: []` para que Discord acepte
+  pasar un mensaje antiguo en embed a V2, y `efimero()` conserva los flags que ya llevaba el payload. Los `customId` no
+  cambian y los botones/selects/modales de mensajes antiguos en embed siguen funcionando y convierten el mensaje. Los
+  pasos de retos y la vuelta de «Sacar del banco» al casino también van envueltos; los mensajes públicos de retos y
+  Economía/tienda/cripto siguen en embed.
+- **`/perfil` → 🎲 Juegos** abre `/casino` en un mensaje nuevo privado (también el botón antiguo `perfil_casino_*`);
+  el perfil sigue en embed. El ranking 🎰 Casino de `/perfil` sigue en embed, con el mismo filtro de quien ya no está en
+  el servidor. Los mensajes públicos de retos y sus DM no cambian de formato.
+- **Documentación y pruebas**: `docs/FUNCIONALIDADES.md`, `docs/planificacion/TAREAS.md` (T-118 nueva),
+  `docs/SIGUIENTES_PASOS.md`. Tests nuevos en `tests/casinoV2.test.js` (pantallas V2, límites con datos llenos, botón,
+  select y modal antiguos, errores dentro del panel y ranking de casino de `/perfil` en embed) y ajustes en los tests
+  de casino, apuestas, quiniela, retos, mis jugadas, perfil y ayudas. Sin migraciones.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (4619 tests).
+
+## 2026-12-27 (🎨 muestras de `/casino` y salas dibujadas, #1004)
+
+- **Sin cambios en el bot**: muestras del aspecto nuevo en `docs/planificacion/diseno/casino/`, y las salas entran en la
+  épica (#1018 bingo y carreras, #1019 póker y torneo).
+- Sin migraciones. Solo documentación: `npm run check` no se ha pasado en local.
+
+## 2026-12-27 (🎰 `/juegos` pasa a `/casino`, #1015)
+
+- **`/casino` sustituye a `/juegos`**: mismo contenido, misma opción `seccion` (🎰 Casino · ⚽ Apuestas · ⚔️ Retos · 📋 Mis
+  jugadas · 📊 Stats) y mismo aspecto; `/juegos` desaparece del registro de comandos. Primer paso de la épica #1004.
+- **Permisos migrados (migración `119_casino_acl`)**: las reglas de canal, rol y apagado de `command_acl` sobre `juegos`
+  pasan a `casino` sin perder ninguna. Si un servidor ya tenía regla de `casino`, se juntan de forma restrictiva: apagado
+  si cualquiera lo estaba, y solo los canales y roles que permitían ambas; si no queda ninguno, queda apagado. El uso
+  anterior de `juegos` en `comandos_uso` se suma al de `casino`.
+- **Botones antiguos**: los `customId` no cambian (`juegos_*` y `casino_*`), y todos los `componentHandlers` de
+  `src/juegos/`, `src/paneles/misJugadas.js` y el comando piden el ACL de `casino`, así que los mensajes enviados antes
+  siguen funcionando. Los botones antiguos del `/ayuda` (`ayuda_abrir_juegos_*`) también abren `/casino`.
+- **Textos**: `/ayuda` y sus botones, pies de DM y avisos de apuestas, quiniela, favoritos y retos, `src/discord/mensajes/`
+  y el panel admin (🎉 Eventos) hablan de `/casino`; `docs/FUNCIONALIDADES.md`, `README.md`, `docs/DEPLOY.md`,
+  `docs/planificacion/TAREAS.md` (T-117 nueva) y `docs/SIGUIENTES_PASOS.md` al día.
+- **Tests**: `tests/migracion119CasinoAcl.test.js` (reglas con y sin filas `casino` previas, conflictos, uso migrado, ACL
+  aplicada al comando y a los botones, módulos con `acl: "casino"`) y ajustes en `parte4Juegos`, `parte8Admin`,
+  `parte9Ayuda`, `equiposFavoritos` y `combinadaApuestaCobertura`. Migración `119_casino_acl`.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (4610 tests).
+
+## 2026-12-27 (🎰 plan de `/casino`, #1004)
+
+- **Planificado, sin cambios en el bot**: épica #1004 (un solo comando `/casino` con aspecto nuevo; tareas #1005 a
+  #1013, #1015 y #1016) y diseño en `docs/planificacion/diseno/casino.md`; `docs/SIGUIENTES_PASOS.md` al día.
+- Sin migraciones. Solo documentación: `npm run check` no se ha pasado en local.
+
+## 2026-12-27 (Rankings: fuera quien ya no está en el servidor, #991)
+
+- **Los rankings actuales no enseñan a quien ya no está en el servidor** (y no borran sus datos: si vuelve, reaparece con lo que tenía): los de `/perfil` (nivel, voz, riqueza, casino, logros, TTCL, Plex, valoraciones, apuestas, rachas, esta semana y patrimonio neto), la ficha 🏆 Ranking y ⚖️ Comparar, el ranking del casino, Plex y sus herramientas del Duende, el mercado de TTCL, la liga de pronósticos, invitaciones y sonidos. Las posiciones, las páginas y «👤 Tu puesto» no dejan huecos; el histórico 🗓️ Semanas se queda igual.
+- **No filtra si no se puede saber quién está**: si el caché de miembros no está completo y la petición falla, tarda, viene parcial o falta el intent `GuildMembers`, el ranking no quita a nadie. Se pide como mucho una vez por servidor (no una por fila) y con tope de tiempo (`src/systems/miembrosPresentes.js`).
+- **La clasificación semanal con premios no premia a quien se ha ido**: el premio pasa al siguiente que sí está (también la liga de pronósticos al liquidar), y sigue sin repetirse ni tras reiniciar. El aviso del domingo y las vistas previas del panel admin usan el mismo filtro.
+- **📚 Documentación y pruebas**: `docs/FUNCIONALIDADES.md`, `docs/planificacion/TAREAS.md` (T-116 nueva), `docs/SIGUIENTES_PASOS.md`. Tests nuevos en `tests/rankingsPresentes.test.js` y `tests/rankingsPresentesOtros.test.js` (caché incompleto, sin intent, fallo, timeout y respuesta parcial; primero del ranking ido; vueltas; todos idos; posiciones/páginas/puesto/ficha/comparación; semanal dos veces y tras reiniciar; Plex, herramientas, invitaciones, sonidos y liga). Sin migraciones.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (4604 tests).
+
+## 2026-12-27 (🏅 `/perfil` Logros: 🕒 Últimos conseguidos, #993)
+
+- **Nueva vista en 🏅 Logros**: la opción **🕒 Últimos conseguidos** del menú de filtros enseña solo los logros
+  conseguidos, del más reciente al más antiguo, cada uno con su fecha (DD/MM/AAAA, hora de Madrid), con páginas y
+  conservando el filtro en los botones y en 🔢 Ir a página (`src/paneles/perfil/logros.js`).
+- **Un logro sin fecha válida** queda al final con «sin fecha» sin romper la lista; los de la importación de Plex
+  llevan **📼** como en el resto de 🏅 Logros y salen también los trofeos de Plex si cuentan. Respeta los logros de
+  Plex ocultos, las categorías desactivadas por ajuste y el perfil privado.
+- **📚 Documentación y pruebas**: `docs/FUNCIONALIDADES.md`, `docs/planificacion/TAREAS.md` (T-115 nueva) y
+  `docs/SIGUIENTES_PASOS.md`. Tests nuevos en `tests/perfilLogrosRecientes.test.js` (orden, fechas, páginas, sin
+  fecha, sin logros, Plex oculto, trofeos, importación, categorías desactivadas, doble pulsación y privado) y ajuste
+  de la lista de filtros en `tests/plexPerfil.test.js`. Sin migraciones.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (4586 tests).
+
+## 2026-12-27 (👤 menú contextual «Ver perfil», #990)
+
+- **Clic derecho en una persona** (o mantener pulsado en el móvil) → Apps → **Ver perfil**: abre su perfil en privado,
+  solo para quien lo pide, con las mismas pestañas y botones que `/perfil privado:sí` y respetando la economía y los
+  logros de Plex que esa persona haya ocultado (`src/perfil/menuVerPerfil.js`, `src/discord/menusContextuales.js`).
+  Sobre un bot avisa en privado de que los bots no tienen perfil; sobre uno mismo abre tu propio perfil con tus
+  acciones; si la persona ya no está en el servidor o no tiene datos, abre su perfil igualmente.
+- **Mismos permisos que `/perfil`**: el menú contextual comparte su ACL (canal, roles y comando desactivado) y el modo
+  mantenimiento; se registra como comando de usuario en `src/discord/registerCommands.js`, así que hay que volver a
+  registrar los comandos en Discord. El panel admin lo cuenta con los comandos cargados y el uso se apunta en `/perfil`.
+- **📚 Documentación y pruebas**: `/ayuda`, `docs/FUNCIONALIDADES.md`, `docs/planificacion/TAREAS.md` (T-114 nueva),
+  `docs/DEPLOY.md` y `docs/SIGUIENTES_PASOS.md`. Tests nuevos en `tests/perfilMenuContextual.test.js` (registro, perfil
+  ajeno en privado con sus pestañas, economía y Plex ocultos, bot, uno mismo, alguien que ya no está, dos veces
+  seguidas y ACL/mantenimiento). Sin migraciones.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (4579 tests).
+
+## 2026-12-27 (👤 `/perfil` en privado con `privado:sí`, #992)
+
+- **Nueva opción `privado`**: `/perfil privado:sí` responde solo a quien lo pide (también con `usuario:` y `con:`); sin
+  la opción todo sigue en público como antes. La preferencia no se recuerda: se elige cada vez.
+- **Todo lo abierto desde ahí sigue en privado, y solo eso**: el id del mensaje del perfil privado se guarda en
+  `config` (`systems/perfilPrivado.js`), así que sus botones, selects y formularios —a cualquier profundidad:
+  pestañas, comparar, color, vitrina, presentación, Economía y el árbol de 🎲 Juegos (apuestas, partidos, casino, retos,
+  mis jugadas, stats)— heredan el efímero en `reply`, `deferReply` y `followUp` aunque el handler contestara con un
+  mensaje nuevo, y cada mensaje nuevo queda marcado también para lo que se abra desde él. Los ids sobreviven a
+  reinicios del bot y caducan a los 7 días. Los demás paneles efímeros (`/duende`, `/plex`, admin...) no cambian; los
+  mensajes públicos o antiguos tampoco.
+- **Lo público por naturaleza sigue en el canal** con `publico(...)` (`discord/respuestas.js`): los retos y revanchas,
+  hablar al Duende (formulario 💬 Hablar), las sesiones de cine, las mesas de póker y las salas de bingo, y publicar
+  los paneles de `/voz` y `/sonidos`.
+- **Reutilizable para #990**: `/perfil` expone `abrirPerfil(interaction, { targetId, conId, seccion, privado })` para
+  abrir el perfil en privado desde el menú contextual.
+- **📚 Documentación y pruebas**: `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md` y
+  `docs/planificacion/TAREAS.md` (T-113 nueva). Tests nuevos en `tests/perfilPrivado.test.js` (privado y público,
+  comparación, respeto a lo oculto, mensaje marcado persistido, `reply`/`deferReply`/`followUp` heredados y `publico()`,
+  partida de casino y apuestas desde un mensaje efímero, doble pulsación) y
+  `tests/perfilPrivadoPanelesPublicos.test.js` (un panel efímero que no viene del perfil no cambia: Duende Hablar y
+  sesión de cine; y dentro del perfil privado esos públicos siguen saliendo al canal). Sin migraciones.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (4571 tests).
+
+## 2026-12-27 (⏳ aviso antes del tope de duración de la conversación de `/voz`, #717)
+
+- **Aviso cuando quedan 2 minutos**: la conversación de `/voz` (gratis por turnos o en directo) publica en el canal de
+  texto un aviso cuando quedan 2 minutos para el tope de duración (30 min en la gratis, o `DUENDE_LIVE_MAX_DURATION_MS`
+  en la directo), con el mismo `avisarEnCanal` sin menciones que el resto de avisos. Sale una sola vez por conversación
+  y es solo texto: el bot no habla encima de la conversación. Si se cuelga antes de que queden esos 2 minutos, el aviso
+  no sale (tampoco el fantasma de una conversación anterior al colgar y abrir otra); si el tope configurado es de 2
+  minutos o menos, no se avisa. El corte tras 5 min sin hablar no cambia (`systems/escucharVoz.js`,
+  `services/duende/liveVoz/captura.js`, `systems/conversacionVoz.js`).
+- **📚 Documentación y pruebas**: `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md` (paquete #713-#717 hecho en
+  `developer`, pendiente de publicar y probar en Discord) y `docs/planificacion/TAREAS.md` (T-112 nueva). Tests nuevos
+  en `tests/vozAvisoLimite.test.js`, `tests/conversacionGratis.test.js` y `tests/liveVoz.test.js` (aviso a los 2 min en
+  ambos modos, colgar antes, colgar y abrir otra y tope de 2 min o menos). Sin migraciones.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (4563 tests).
+
+## 2026-12-27 (🎭 elegir personalidad al empezar la conversación de `/voz`, #716)
+
+- **Personalidad por conversación**: los formularios de **💬 Conversación** (gratis por turnos y en directo) incluyen un
+  desplegable opcional **Personalidad** con las existentes (como mucho 25, límite de Discord; vacío = la del canal). Si
+  la elegida se borra entre abrir y enviar el formulario, cae a la del canal sin error. La elección vale solo para esa
+  conversación: no cambia la personalidad del canal ni la del chat escrito.
+- **Se aplica en los dos modos**: la gratis pasa la personalidad a las instrucciones del chat y, si tiene voz propia
+  (`/duende` → 🎭 Personalidad → 🗣️ Voz), la voz hablada usa sus ajustes; la en directo usa sus instrucciones en Gemini
+  Live. El aviso público (y la respuesta privada) de inicio añade `🎭 Personalidad: …` solo si se eligió una.
+- **📚 Documentación y pruebas**: `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md` y
+  `docs/planificacion/TAREAS.md` (T-111 nueva). Tests nuevos en `tests/conversacionPersonalidad.test.js`,
+  `tests/conversacionGratis.test.js`, `tests/liveVoz.test.js` y `tests/vozDuendeTope.test.js` (formulario y límite de
+  25, sin elegir, personalidad borrada, aviso público, voz de la personalidad y que no cambia la del canal). Sin
+  migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (4556 tests).
+
+## 2026-12-27 (📢 avisos públicos de inicio y fin de la conversación de `/voz`, #714)
+
+- **Aviso público al empezar**: la conversación de `/voz` (gratis por turnos o en directo) publica en el canal de texto
+  desde el que se pide un aviso de que el bot está escuchando; en la gratis dice a quién escucha. Los nombres van
+  saneados y se envían con `allowedMentions: { parse: [] }` para no mencionar ni notificar a nadie. Si la conversación
+  no llega a empezar, no se avisa (`systems/conversacionVoz.js`, `systems/escucharVoz.js`, `paneles/voz/conversacion.js`).
+- **Aviso público al acabar**: se publica un solo aviso de fin con el motivo, sea cual sea (📞 Colgar, pedido por voz,
+  5 min sin hablar, tope de 30 min, fallo o conexión caída), en ambos modos y sin duplicarlo con la respuesta privada.
+  Colgar dos veces o enviar el formulario dos veces seguidas no duplica los avisos. Si no se puede escribir en el
+  canal, se registra y la conversación sigue funcionando.
+- **📚 Documentación y pruebas**: `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md` y `docs/planificacion/TAREAS.md`
+  (T-110 nueva). Tests nuevos y actualizados en `tests/conversacionGratis.test.js`, `tests/conversacionCobertura.test.js`,
+  `tests/escucharCobertura.test.js` y `tests/liveVoz.test.js` (avisos de inicio y fin, nombre saneado sin menciones,
+  doble envío, colgar dos veces, inicio fallido sin aviso y canal sin permiso de escritura). Sin migraciones.
+  `npm run check` en verde (4545 tests).
+
+## 2026-12-27 (🔴 colgar la conversación de `/voz` solo quien la abrió o un admin, #715)
+
+- **Permiso para colgar**: en la conversación de `/voz` (gratis por turnos o en directo), el botón **📞 Colgar** solo lo
+  puede usar quien la abrió o un admin (`systems/conversacionVoz.js`, `puedeColgar`); a los demás se les avisa en privado
+  de que solo puede colgarla quien la abrió o un admin y la conversación sigue. Si la conversación no tiene `abiertaPor`
+  conocido (solo puede pasar con un estado antiguo o incompleto), solo la cuelga un admin.
+- **Otras vías con la misma regla**: pedir que cuelgue hablando con `colgar_llamada` (en directo, siempre que quien
+  habla sea quien la abrió o un admin; en tertulia no se colgaba porque no se sabe quién habla) y `salir_del_canal`
+  («vete», en la gratis) aplican la misma regla. En la conversación gratis se mantiene la excepción de siempre: la
+  persona a la que escucha puede pedir por voz que se cuelgue aunque no la haya abierto; elegir a quién escucha en otros
+  casos no da derecho a colgarla. Los cortes automáticos (5 y 30 min, inactividad, conexión caída) no cambian.
+- **📚 Documentación y pruebas**: `docs/FUNCIONALIDADES.md` y `docs/planificacion/TAREAS.md` (T-109 nueva). Tests nuevos
+  en `tests/conversacionCobertura.test.js`, `tests/herramientasVozDuende.test.js` y `tests/liveVoz.test.js`: otra persona,
+  admin, pulsar 📞 Colgar dos veces, conversación sin `abiertaPor`, persona escuchada frente a otra, `colgar_llamada`
+  y tertulia. Sin migraciones. `npm run check` en verde (4537 tests).
+
+## 2026-12-27 (💬 conversación gratis por turnos y un solo botón en `/voz`, #713)
+
+- **Un solo botón 💬 Conversación en `/voz`**: desaparecen **👂 Escuchar** y **👂 Escuchar a…**; lo que hacían se integra en
+  el botón único. Su formulario permite escuchar a quien pulsa (vacío) o a otra persona de su mismo canal, con las
+  mismas reglas que antes. La conversación gratis es por turnos: Vosk local + chat del Duende (OpenCode si está
+  configurado, si no Gemini) + Edge TTS; se ve claro en el panel y en los avisos que es por turnos. Tras cada respuesta
+  se re-arma para la siguiente frase y corta tras **5 minutos sin hablar** y a los **30 minutos** como máximo, sin tope
+  diario. No llama a Gemini Live ni recarga Gemini.
+- **Dos modos con el mismo botón**: el estado común de la conversación activa vive en `systems/conversacionVoz.js`
+  (modo gratis o directo, canal, quién la abrió y ocupación `conversacion` para los dos). Si `DUENDE_LIVE_MODEL` no
+  está desactivado, el botón usa la conversación en directo con Gemini Live conservando su código, opciones (modo,
+  «solo con» y tertulia), avisos y resumen. Con la conversación activa el botón pasa a **📞 Colgar** en ambos modos.
+- **Colgar y fallos**: colgar cancela la escucha pendiente (`AbortSignal` en `stt.js`), corta la voz que esté sonando
+  (`detenerVoz` en `services/duende/voz.js`) y no vuelve a escuchar si se cuelga a mitad de una respuesta; libera la
+  ocupación y, si la conexión era propia (sin estancia de `/voz` ni guardia), sale del canal. Una transcripción vacía
+  (una tos, un ruido o sin modelo de Vosk) avisa la primera vez y vuelve a escuchar sin renovar los 5 min; el
+  abandono de la escucha llega con su motivo desde `stt.js` (`tiempo`, `conexion`, `error`, `duplicada`, `otro-canal`):
+  solo el plazo corta con «5 min sin hablar» o «30 min», y un fallo de escucha vuelve a escuchar si la conexión sigue
+  viva con un límite de 3 fallos seguidos (sin bucle), sin anunciar «5 min sin hablar». Si el chat falla o no responde,
+  termina y libera; si Edge TTS falla y la respuesta sale por texto, la conversación sigue. Siguen valiendo los
+  permisos de comando `voz` y los avisos de guardia, lectura, sonido, otra conversación u otro canal.
+- **Herramientas del Duende en la conversación gratis**: las voces usadas en la conversación gratis llevan su
+  `guildId` (por `interaction.guild` si no viene el plano) y la marca de que son de su propia sesión, para que
+  `salir_del_canal` («vete») salga y cuelgue la conversación, y `venir_al_canal` y `poner_sonido` sigan funcionando con
+  su propia conexión. La excepción solo vale para esa sesión gratis: otras personas, el chat, `/voz` (Entrar/Elegir/
+  Salir/Guardia), las lecturas de `/voz` y Decir, `/sonidos` y la conversación en directo siguen bloqueados o sin
+  tocar la conversación; la respuesta hablada del Duende va directa por `services/tts.js` y no choca con `ttsRevision`.
+- **Paneles antiguos**: los botones y formularios ya publicados (`voz_escuchar`, `voz_escuchar_otro`,
+  `voz_modal_escuchar`, `voz_conversacion` y `voz_modal_conversacion`) siguen atendidos: los dos primeros inician la
+  conversación gratis por turnos y los de conversación usan el flujo unificado. Se conserva quién abre la conversación
+  para #715; quedan pendientes #715, #714, #716 y #717 del paquete.
+- **📚 Documentación y pruebas manuales**: `/ayuda`, `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md` (paquete
+  #713, #715, #714, #716 y #717), `docs/planificacion/TAREAS.md` (T-98 actualizada y T-108 nueva), skill `voz-sonidos`
+  y su mapa. Tests nuevos/actualizados: `tests/conversacionGratis.test.js` (botón único, persona elegida, dos veces
+  seguidas, otra persona y permisos, colgar a mitad de respuesta, cortes de 5 y 30 min, sin Vosk, chat y TTS, ocupado
+  o sin canal/permisos, transcripción vacía que re-arma sin renovar el plazo, fallo de escucha que re-arma con tope de
+  fallos y sin «5 min sin hablar», y `/voz` bloqueada durante la sesión), `tests/conversacionCobertura.test.js`,
+  `tests/escucharCobertura.test.js`, `tests/escucharAbandono.test.js`, `tests/vozPanel.test.js`,
+  `tests/vozGuardia.test.js`, `tests/liveVoz.test.js`, `tests/vozDuende.test.js` («vete» de punta a punta),
+  `tests/vozDuendeTope.test.js`, `tests/herramientasVozDuende.test.js`, `tests/herramientasSonidosDuende.test.js`,
+  `tests/sonidos.test.js`, `tests/presencia.test.js` y `tests/sttCobertura.test.js`. Sin migración.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde.
+
+## 2026-12-27 (📝 siguientes pasos al día y decisiones en las issues)
+
+- **`SIGUIENTES_PASOS.md` al día**: estado real a 2026-12-27: última release v2.2.0 (2026-12-25) y producción sin
+  actualizar desde el 2026-12-18 (falta «Pull and redeploy» en Portainer, relacionado con #881); próxima release v3.0.0
+  aún sin sacar; siguiente paquete #713, #715 y #714; migraciones hasta la 118 y siguiente libre la 119; `/voz` completo
+  en `developer` pendiente de publicar y de las pruebas manuales T-93 a T-107; 39 issues abiertas y mapa de ficheros al día.
+- **Decisiones del 2026-12-27 anotadas en las issues**: conversación gratis por turnos en `/voz` (Vosk + OpenCode + Edge
+  TTS, dentro de 💬 Conversación y fusionando 👂 Escuchar, sin tope diario, corte por inactividad y a los 30 min, sin
+  recargar Gemini; #713, #664, #714, #715), permisos de `/voz` para abrirla (#719 cerrada como no planificada), color de
+  `/perfil` por nivel sin tienda (#692), distintivo en todos los rankings incluidos semanales y Plex (#803), TikTok
+  además de YouTube (#751), bajar la voz del Duende con los sonidos (#726) y primero #655 con #646 abierta en P3; las
+  dependencias de las issues de `/conversación` apuntan a #713.
+- Solo documentación e issues: sin cambios de código ni migración. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2`
+  en verde: 4.487 tests.
+
+## 2026-12-27 (🔊 sonido del panel delante de la frase en `/voz`, #711)
+
+- **Sonido antes de la frase**: el formulario de ✍️ Decir y 🎧 Probar añade un quinto campo opcional, **Sonido antes**,
+  donde se escribe el nombre de un sonido del panel (sin distinguir mayúsculas ni tildes). Si no existe, es ambiguo o
+  quien lo pide no tiene los roles del sonido, avisa en privado y no lee nada. El silencio y los roles se comprueban al
+  pedirlo y otra vez antes de sonar; si entretanto se borra o deja de estar permitido, o si el fichero falla, la frase
+  se lee sola.
+- **En la misma mezcla y sin contar uso**: el sonido suena seguido de la frase dentro de la cola de lecturas, sin que
+  otra lectura se cuele en medio; ⏭️ Saltar corta los dos y ⏹️ Parar de `/sonidos` no corta ninguno. No suma en «Más
+  usados», no da XP ni cuenta como dos usos, y el efecto de la lectura se aplica solo a la voz, no al sonido.
+- **Viaja con la lectura**: se conserva en 🎧 Probar (la vista privada dice qué sonido irá delante; no se mezcla en el
+  audio de la prueba) y 🔁 Repetir (también distingue la misma frase con otro sonido). 💾 Guardar como sonido guarda
+  solo la voz, y ⭐ Frases y el 🗣️ Decir de `/sonidos` van sin sonido. `systems/ttsRevision.js` separa las revisiones
+  de canal/silencio de la cola y `systems/vozSonidoDelante.js` resuelve y suena el sonido delantero.
+- **📚 Documentación y pruebas manuales**: `/ayuda`, `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md` (la épica
+  #966 y `/voz` quedan completos en `developer`, pendientes de publicar y probar en Discord), `docs/planificacion/TAREAS.md`
+  (T-107) y el mapa de `voz-sonidos`. Tests nuevos: `tests/vozSonidoDelante.test.js` (modal y nombre con mayúsculas y
+  tildes, inexistente/ambiguo/sin rol, Probar, sonido y frase seguidos sin uso ni XP y con el efecto solo en la voz,
+  saltar durante el sonido, fichero que falla, sonido borrado o sin rol antes de sonar, dos lecturas seguidas, Probar,
+  Repetir y Guardar). Migraciones: ninguna. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde: 361 suites y 4487 tests.
+
+## 2026-12-27 (🎚️ efectos en las lecturas de `/voz`, #710)
+
+- **Efecto por lectura en ✍️ Decir y 🎧 Probar**: el formulario añade un desplegable **Efecto** con **Sin efecto** por
+  defecto y cuatro opciones (**🤖 Robot**, **🪞 Eco**, **🐿️ Ardilla** y **🐻 Grave**), un solo componente para dejar
+  sitio al sonido delante de la frase de #711. Sin efecto el audio es exactamente el de antes; un valor manipulado se
+  ignora sin romper la lectura.
+- **Filtros compartidos con sonidos**: los nuevos filtros `robot` y `eco` (y el alias `ardilla` del de `agudo`) viven
+  en `systems/sonidos/fuente.js`; `aplicarEfecto` aplica el filtro a un WAV en memoria por tuberías, sin tocar disco.
+  El eco alarga el audio y su `factorDuracion` amplía el tope de reproducción para no cortarlo.
+- **El efecto viaja con la lectura**: se guarda en la cola (`tts.encolar` y `📋 Cola`), en `vozUltima`, `vozPrueba` y
+  `vozSonido`; suena con su filtro en la mezcla sin gastar el 🎚️ Efecto de `/sonidos`. Se conserva en 🎧 Probar (el
+  audio privado ya sale con el efecto y ▶ Soltar lo mantiene), 🔁 Repetir (también distingue la misma frase con otro
+  efecto) y 💾 Guardar como sonido (el archivo guardado o propuesto ya lleva el efecto). ⭐ Frases y el 🗣️ Decir de
+  `/sonidos` siguen sin efecto. Si falla ffmpeg se avisa a quien la pidió, la cola sigue y en Probar/Guardar se puede
+  reintentar sin escribir temporales.
+- **📚 Documentación y pruebas manuales**: `/ayuda`, `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md`,
+  `docs/planificacion/TAREAS.md` (T-106) y el mapa de `voz-sonidos`. Tests nuevos: `tests/vozEfectos.test.js` (modal
+  y opciones, sin efecto y valor manipulado, filtros reales de ffmpeg y audio intacto sin efecto, dos lecturas con
+  efectos distintos, fallo de ffmpeg en cola/Probar/Guardar, eco que alarga el tope, Probar, Repetir y Guardar con
+  efecto). `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde: 360 suites y 4476 tests.
+
+## 2026-12-27 (🗣️ diccionario de pronunciación por servidor, #708)
+
+- **Diccionario por servidor**: nuevo panel en `/paneladmin` → ⚙️ Config Global → 🤖 Duende → **🗣️ Pronunciación** para
+  añadir, cambiar y quitar pares «se escribe → se pronuncia», con tope de 50 entradas (hasta 50 y 100 caracteres),
+  validación de vacíos, largos y duplicados sin distinguir mayúsculas ni espacios, y todo apuntado en 🧾 Auditoría
+  (`duende.diccionario.add/edit/remove`). Solo lo edita un admin del panel; sus pantallas y avisos no permiten menciones.
+  Tabla `voz_diccionario` (migración `118_voz_diccionario`).
+- **Solo cambia lo que se oye**: la sustitución es por palabra entera, sin distinguir mayúsculas, sin encadenar
+  reemplazos, sin interpretar lo escrito como expresión regular y sin tocar menciones u otros tokens de Discord; el
+  resultado nunca pasa del límite de caracteres del texto original. Se aplica en la cola de `/voz` y 🗣️ Decir
+  (`systems/tts.js`), en 🎧 Probar, en 💾 Guardar como sonido y en el Duende por voz; 📋 Cola, frases guardadas, avisos y
+  el resto de textos visibles siguen con el texto original. Sin entradas, la voz es idéntica a la de antes.
+- **📚 Documentación y pruebas manuales**: `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md`, `docs/DEPLOY.md`
+  (migración 118), `docs/planificacion/TAREAS.md` (T-105) y los mapas de `voz-sonidos` y `admin-panel`. Tests:
+  `tests/vozDiccionario.test.js` (migración, sustitución, tildes, especiales, no encadenar, menciones, tope de salida,
+  duplicados y límites, cola /voz y Decir, Probar, Guardar como sonido, panel admin con auditoría y sin admin) y
+  `tests/vozDiccionarioDuende.test.js` (Duende por voz con y sin entradas). Migración `118_voz_diccionario`.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde: 359 suites y 4461 tests.
+
+## 2026-12-27 (⭐ frases guardadas y 💾 guardar una lectura como sonido en /voz, #705, #706)
+
+- **⭐ Frases en `/voz`**: nuevo botón en el panel que abre en privado tus frases guardadas, con **➕ Guardar frase**,
+  **▶️ Lanzar** y **🗑️ Borrar**. Cada persona tiene hasta 10 frases con nombre por servidor en la tabla `voz_frases`
+  (migración `117_voz_frases`); el nombre no se repite sin distinguir mayúsculas y guardar dos veces seguidas no crea
+  otra fila. Lanzar aplica las reglas de ✍️ Decir (canal, silencio, guardia y conversación) con la voz guardada de la
+  persona o la del servidor. Nadie ve, lanza ni borra las frases de otra persona, y un id manipulado avisa sin tocar
+  nada.
+- **💾 Guardar como sonido**: la confirmación de ✍️ Decir y la de **▶ Soltar** de 🎧 Probar traen el botón, que pide el
+  nombre en un formulario. Un admin lo guarda directamente en `/sonidos` (`sonidos.insertar`); el resto lo propone por
+  la vía de #637 (`propuestas.proponerDatos`), con sus mismos topes de nombre, tamaño de 1 MB y propuestas pendientes.
+  La lectura pendiente vive en memoria 10 minutos con la clave en el `customId`, solo para quien la lanzó; caducada,
+  tras reiniciar o con un valor manipulado avisa en privado. Si falla la síntesis no guarda nada y deja reintentar; no
+  se escriben ficheros temporales.
+- **Permiso y uso**: ⭐ Frases, sus formularios y 💾 Guardar como sonido usan el permiso de comando `voz` y cada acción
+  suma en el uso de los comandos. El panel coloca ⭐ Frases en la fila de 🛡️ Guardia y ⚙️ Mi voz.
+- **📚 Documentación y pruebas manuales**: `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md`, `docs/DEPLOY.md`
+  (migración 117), `/ayuda`, `docs/planificacion/TAREAS.md` (T-103 y T-104) y el mapa de la skill `voz-sonidos`. Tests:
+  `tests/vozFrases.test.js` (guardar, duplicado y doble envío, tope de 10, validaciones, privacidad, menú, borrar,
+  lanzar con voz guardada o del servidor y reglas de Decir, ids manipulados, permiso y uso), `tests/vozGuardarSonido.test.js`
+  (dueño, caducidad y reinicio, admin guarda, propuesta con #637, nombre y tamaño, síntesis fallida, propuestas llenas,
+  nombre repetido, botón tras ✍️ Decir y tras ▶ Soltar, permiso y uso), `tests/vozComando.test.js`,
+  `tests/vozPanel.test.js` y `tests/vozProbar.test.js`. Migración `117_voz_frases`.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde: 357 suites y 4440 tests.
+
+## 2026-12-27 (🎧 probar una frase en privado en /voz, #702)
+
+- **🎧 Probar en `/voz`**: nuevo botón junto a ✍️ Decir que abre el mismo formulario (texto hasta 500, voz guardada
+  o elegida y velocidad). Genera el audio y lo manda adjunto en un mensaje privado V2 con **▶ Soltar en el canal**;
+  no suena ni entra en la cola hasta confirmar.
+- **Confirmar con las reglas de Decir**: al pulsar ▶ Soltar se aplican en ese momento las reglas de una lectura nueva
+  (canal, silencio, guardia y conversación). La prueba es solo para su autor, vive en memoria 10 minutos con la clave
+  en el `customId`, confirmar dos veces no la lee dos veces y, si se rechaza el envío, se puede volver a intentar. La
+  privada no cuenta como última lectura de 🔁 Repetir hasta que se suelta.
+- **Límites y limpieza**: una generación a la vez por persona, 5 s de espera entre pruebas y como máximo 30 pendientes;
+  el audio privado no deja ficheros temporales y la lectura encolada borra su WAV como siempre. Si falla la generación,
+  avisa en privado y deja reintentar. Usa el permiso `voz` y suma en el uso de comandos.
+- **📚 Documentación y pruebas manuales**: `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md`, `/ayuda`,
+  `docs/planificacion/TAREAS.md` (T-102) y el mapa de la skill `voz-sonidos`. Tests: `tests/vozProbar.test.js`
+  (formulario, permiso y uso, vista privada sin encolar ni contar para Repetir, fallo de generación, concurrencia y
+  enfriamiento, confirmar dos veces, otra persona, caducada y tras reinicio, silencio, conversación, sin canal y
+  guardia al confirmar con reintento, y última lectura al soltar), `tests/vozPanel.test.js`, `tests/vozRepetir.test.js`
+  y `tests/vozGuardia.test.js`. Sin migración.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde: 355 suites y 4421 tests.
+
+## 2026-12-27 (🔁 repetir la última lectura de /voz, #663)
+
+- **🔁 Repetir en `/voz`**: botón público que vuelve a encolar la última lectura hecha desde `/voz` en ese servidor con el
+  mismo texto, voz y velocidad (también tono y volumen). La última lectura se guarda solo en memoria con caducidad de
+  10 minutos (`src/systems/vozUltima.js`); un reinicio la olvida. Solo la registran las lecturas de origen `tts`, no el
+  🗣️ Decir de `/sonidos`.
+- **Quién y cómo**: la puede pulsar cualquiera que esté en el canal de voz del bot (o, si no está conectado, en el canal
+  donde sonaría una lectura nueva, con las reglas de siempre). La lectura queda a nombre de quien pulsa para saltarla en
+  📋 Cola. No se encola otra igual si la misma ya está esperando o sonando (misma frase, voz y ajustes). Sin nada que
+  repetir o caducado, fuera del canal del bot, en silencio, con guardia en otro canal o durante una conversación en
+  directo, avisa en privado.
+- **Permiso y uso**: usa el permiso de comando `voz`, se atiende desde `src/paneles/voz/repetir.js` y apunta cada
+  pulsación en el uso de comandos. El panel coloca 🔁 Repetir junto a ✍️ Decir, 📋 Cola y 🎵 Sonidos (4 botones en la
+  fila, con sitio para las siguientes acciones).
+- **📚 Documentación y pruebas manuales**: `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md`, `/ayuda`,
+  `docs/planificacion/TAREAS.md` (T-101) y el mapa de la skill `voz-sonidos`. Tests: `tests/vozRepetir.test.js` (panel y
+  permiso, repetir con voz y velocidad, cola, uso, caducidad, doble pulsación, voz distinta, fuera del canal, guardia,
+  silencio, conversación y reinicio), `tests/ttsCola.test.js` (solo las lecturas de `/voz` guardan la última),
+  `tests/vozPanel.test.js` y `tests/vozGuardia.test.js`. Sin migración.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde: 354 suites y 4410 tests.
+
+## 2026-12-27 (⚙️ Mi voz: voz favorita por persona en /voz, #698)
+
+- **⚙️ Mi voz en el panel `/voz`**: nuevo botón que abre en privado un formulario para guardar tu voz favorita de Edge
+  en este servidor o quitar la guardada y volver a la del servidor. La voz se guarda por persona y servidor en la tabla
+  `voz_favorita` (migración `116_voz_favorita`); guardar dos veces seguidas actualiza la misma fila, quitar sin tener
+  ninguna avisa sin error y un valor manipulado no cambia nada. Una voz guardada que ya no exista en el catálogo de Edge
+  se ignora y cae a la del servidor.
+- **✍️ Decir usa la voz guardada**: el formulario marca la voz guardada si existe (o «La de siempre» si no), y la voz
+  elegida en el formulario manda sobre la guardada, que a su vez manda sobre la del servidor. Solo se guarda la voz, no
+  la velocidad; el 🗣️ Decir de `/sonidos` no cambia.
+- **🔑 Permiso y uso**: ⚙️ Mi voz usa el permiso de comando `voz` y apunta cada acción en el uso de comandos, como el
+  resto del panel. El panel público suma un botón en la fila de 🛡️ Guardia sin pasar los límites de Discord.
+- **📚 Documentación y pruebas manuales**: `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md`, `docs/DEPLOY.md`
+  (migración 116), `/ayuda` y `docs/planificacion/TAREAS.md` (T-100). Tests: `tests/vozComando.test.js` (guardar dos
+  veces, quitar con y sin voz, otra persona, valor manipulado, orden elegida > guardada > servidor y voz desaparecida),
+  `tests/vozPanel.test.js` y `tests/vozGuardia.test.js`. Migración `116_voz_favorita`.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde: 353 suites y 4399 tests.
+
+## 2026-12-27 (🎚️ velocidad en cada lectura de /voz, #699)
+
+- **🎚️ Velocidad en ✍️ Decir**: el formulario del panel `/voz` trae un selector opcional de velocidad: **La de siempre**
+  (la global del servidor) o −30 %, −10 %, normal, +10 %, +30 % y +50 % (dentro de los límites de Edge). La elegida
+  viaja con esa lectura en la cola compartida (`voz.velocidad`), sin cambiar la global ni la de las demás lecturas; sin
+  indicarla o con un valor manipulado fuera de las opciones se usa la de siempre. El 🗣️ Decir de `/sonidos` no cambia.
+- **🔁 Respaldo Gemini**: si Edge falla, Gemini sigue leyendo con su voz equivalente y sin aplicar la velocidad (como ya
+  pasaba con el tono y el volumen).
+- **📚 Documentación y pruebas manuales**: `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md` y
+  `docs/planificacion/TAREAS.md` (T-99).
+- Tests: `tests/vozComando.test.js` (selector y opciones, velocidad elegida y 0 % frente a la global, valor manipulado,
+  la global no cambia), `tests/ttsCola.test.js` (dos lecturas seguidas con velocidades distintas) y
+  `tests/geminiTts.test.js` (el respaldo Gemini ignora la velocidad). Sin migración.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde: 353 suites y 4392 tests.
+
+## 2026-12-27 (👂 escuchar y 💬 conversación desde el panel /voz, #971)
+
+- **👂 Escuchar en el panel `/voz`**: botón **👂 Escuchar** que te escucha en tu canal de voz de una pulsación y **👂 Escuchar a…** que abre un formulario privado con un selector de personas del servidor; solo vale alguien del mismo canal, y avisa en privado si no estás en ninguno, si la persona está en otro canal o sin voz. Mantiene el comportamiento de la antigua `/escuchar` (Vosk local, respuestas por voz, re-escucha tras contestar, aviso si no entiende, «vete» cierra la escucha sin re-armar y respaldo por texto si la voz falla). Pulsar **👂 Escuchar** dos veces seguidas no deja dos escuchas; con el bot de guardia, leyendo por `/voz`, con un sonido o en una conversación en directo, o en otro canal, avisa en privado sin escuchar. La sesión se libera si caduca el tiempo, si la conexión se destruye (p. ej. 🔌 Salir), si la presencia está en otro canal, si el STT falla antes de transcribir o si la IA responde con error; un aviso viejo de una escucha abandonada no libera una sesión más nueva y no quedan listeners duplicados. Usa el permiso `voz` en botón y formulario y apunta cada acción en el uso de comandos.
+- **💬 Conversación en el panel `/voz`**: botón que solo sale si la conversación en directo está activada (`DUENDE_LIVE_MODEL` no desactivado); con ella apagada no sale ni se gasta saldo, y un botón de un panel viejo tampoco la arranca. Abre un formulario con lo que tenía `/conversación`: modo (por defecto solo si dices «Duende»; o siempre), «solo con» una persona (opcional) y tertulia (todo el canal a la vez; no se combina con «con»). Si ya hay una conversación en directo en el servidor, el botón pasa a **📞 Colgar** y la cuelga; al empezar y al terminar avisa y repinta los paneles. No empieza si está de guardia, leyendo por `/voz` o con un sonido en marcha. Respuestas privadas efímeras. Cierra #712 (con la conversación apagada, el panel ofrece Escuchar).
+- **🧹 `/escuchar` y `/conversación` desaparecen**: se borran `src/commands/voz/escuchar.js` y `src/commands/voz/conversacion.js` (quedan 41 comandos, sin botones propios en mensajes publicados que atender). La lógica de escucha vive en `src/systems/escucharVoz.js` y los botones/formularios en `src/paneles/voz/escuchar.js` y `src/paneles/voz/conversacion.js`. Hay que volver a registrar los comandos en Discord al desplegar.
+- **📚 Textos y `/ayuda`**: la sección Voz de `/ayuda` ya no tiene la línea vieja de `/voz [canal]` ni `/escuchar`; describe **👂 Escuchar** y **💬 Conversación** dentro de `/voz`. Los avisos de `conectarVoz` y `liveVoz` ya no mandan a `/conversación`, sino a 📞 Colgar en `/voz`. Documentación actualizada (`docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md`, `docs/DEPLOY.md`, `docs/planificacion/IA-GEMINI-OPENCODE.md`, `docs/planificacion/TAREAS.md` con T-98) y la skill `voz-sonidos` revisada.
+- Tests: `tests/escucharCobertura.test.js` (escucha a ti o a otra persona, doble pulsación, permisos `voz` y uso, guardia/lectura/sonido/conversación/otro canal, bucle, «vete», abandono sin liberar una sesión nueva, errores de STT y de la IA), `tests/escucharAbandono.test.js` (Escuchar → Salir → Escuchar con el STT real), `tests/sttCobertura.test.js` (abandono por conexión destruida, timeout, canal distinto y fallo antes del callback, sin listeners duplicados) y `tests/conversacionCobertura.test.js` (formulario, colgar, opciones, tertulia con «con», Live desactivado también en un botón viejo, permiso y uso, fallos y aviso de fin), más `tests/vozPanel.test.js`, `tests/vozGuardia.test.js`, `tests/tertuliaVoz.test.js`, `tests/parte8Admin.test.js` y `tests/vozComando.test.js`. Sin migración. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde: 353 suites y 4.387 tests.
+
+## 2026-12-27 (🛡️ guardia desde el panel /voz, #970)
+
+- **🛡️ Guardia en el panel `/voz`**: nuevo botón **🛡️ Guardia** (en su propia fila, dejando sitio para las próximas
+  acciones del panel). La respuesta es siempre privada: sin guardia la pone en tu canal si estás en uno y, si no, abre
+  un formulario de solo canales de voz; con una guardia puesta abre un menú privado con el estado y botones para
+  **🛡️ Mover a mi canal** (si estás en otro), **📍 Elegir canal** o **🚪 Dejar la guardia**. Mantiene las reglas de
+  siempre: ventaja de nivel 20, solo quien la puso o un admin la mueve o deja (aunque ya no tenga el nivel), permisos
+  `Connect`/`Speak`, canal lleno, y no la pone si hay una lectura, un sonido o una conversación en marcha. Pulsar dos
+  veces seguidas o mover al mismo canal no reconecta; si Discord no responde, avisa en privado y no guarda la guardia.
+- **🔄 Guardia anterior y reinicio**: las guardias que ya estaban en `guardia_voz` siguen igual, se ven en el estado del
+  panel `/voz` y vuelven a su canal al arrancar. El botón 🛡️ Guardia de `/duende` se mantiene y los botones de mensajes
+  ya publicados siguen respondiendo.
+- **🧹 `/guardia` desaparece**: se borra `src/commands/voz/guardia.js`; poner, mover y dejar la guardia se hace desde `/voz`
+  o `/duende`. Todos los textos que mandaban a `/guardia` (`/ayuda`, `presencia.js`, documentación de usuario y pruebas
+  manuales) se actualizan.
+- **🔑 Permiso y uso**: botones y formulario de la guardia usan el permiso de comando `voz` (también el bloqueo por
+  mantenimiento) y cada acción suma en el uso de comandos.
+- **📚 Documentación**: `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md`, `docs/planificacion/TAREAS.md` (T-12,
+  T-97 que sustituye a T-74) y la skill `voz-sonidos`.
+- Tests: `tests/vozGuardia.test.js` (poner, formulario, menú privado, mover y dejar, reglas de nivel y admin, doble
+  pulsación, sin canal, lectura/conversación, Discord sin responder, ACL `voz`, uso, guardia anterior y reinicio,
+  `/ayuda` sin `/guardia`), `tests/vozPanel.test.js` y `tests/parte8Admin.test.js` (43 comandos); se retira
+  `tests/guardiaComando.test.js`. Sin migración. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde:
+  352 suites y 4.365 tests.
+
+## 2026-12-26 (🔌 conectar desde el panel /voz, #969)
+
+- **🔌 El panel `/voz` conecta el bot**: enseña en qué canal está y hasta qué hora de Discord (o que está de guardia o no
+  está en ningún canal) y trae **🔌 Entrar** (al canal de quien pulsa, 30 minutos, de una pulsación), **📍 Elegir**
+  (formulario con canal de voz y duración: 15, 30, 60, 120 o 240 minutos; 4 horas desde el nivel 12 con la ventaja),
+  **+30 min**, **+2 h** (se suman a lo que quede) y **🔌 Salir**, con respuestas y avisos en privado. Se mantienen las
+  reglas de siempre: guardia, permisos `Connect`/`Speak`, canal lleno, mantenimiento, duración por nivel y una sola
+  conexión; con guardia el panel ni la cambia ni la cierra y responde con el aviso de guardia. Pulsar Entrar o Salir dos
+  veces seguidas no da error, otra persona puede pulsar en el mismo panel público y durante una lectura, un sonido o una
+  `/conversación` no se corta nada que no se cortara antes.
+- **🔀 El panel se repinta solo**: `src/paneles/voz/repintado.js`, como el del panel de sonidos, escucha los cambios de
+  presencia (venga de donde venga: panel, «Que venga el bot», Duende, guardia, caducidad o expulsión) y agrupa ráfagas, y
+  repinta todos los paneles guardados al arrancar para no dejar un estado viejo tras reiniciar. Si un mensaje ya no existe,
+  olvida ese panel.
+- **🔑 Permisos y uso**: todo el panel usa el permiso de comando `voz`; `conectarVoz.bloqueo` ya no mira el antiguo
+  `conectar` y los botones `conectar_*` de mensajes antiguos y del aviso de salida se atienden desde `/voz` con el mismo
+  permiso. Cada acción del panel suma en el uso de comandos.
+- **🧹 `/conectar` desaparece**: se borra `src/commands/voz/conectar.js` y se quita su opción de sonido al entrar. El aviso
+  de salida con **+2 h** sigue llegando al canal donde se pidió y los botones antiguos siguen funcionando. Todos los textos
+  que mandaban a `/conectar` (`/ayuda`, avisos de los sonidos, herramientas del Duende, `/sonidos`, panel admin y la
+  ventaja «Duración en voz») pasan a `/voz`; las claves internas como la ventaja `conectar` no cambian.
+- **📚 Documentación**: README, `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md`, `docs/planificacion/TAREAS.md`
+  (T-44, T-47, T-95 y T-96) y la skill `voz-sonidos`.
+- Tests: `tests/conectar.test.js` (panel, Entrar/Elegir, ventaja de 4 horas, canal lleno y sin permisos, +30/+2 h, Salir,
+  doble pulsación, otra persona, lectura/sonido/conversación, aviso de salida, botones antiguos y ACL `voz`),
+  `tests/vozRepintado.test.js` (arranque, cambios de presencia, ráfagas y paneles borrados), `tests/guardia.test.js`,
+  `tests/vozPanel.test.js`, `tests/vozComando.test.js` y los de sonidos, ventajas y herramientas adaptados. Sin migración.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde: 352 suites y 4.356 tests.
+
+## 2026-12-26 (🎙️ panel /voz: decir, cola y saltar, #965)
+
+- **🎙️ Nuevo panel `/voz`**: nace en `src/paneles/voz/` en **Components V2** y sustituye a `/tts`, que desaparece
+  (`src/commands/voz/voz.js`; se borró `src/commands/voz/tts.js`). Es público en el canal, muestra **✍️ Decir**,
+  **📋 Cola** y **🎵 Sonidos** (esta última publica el panel de `/sonidos`, que sigue aparte) y no enseña cuántas
+  lecturas hay en cola. Un panel por canal en la tabla propia `panel_voz` (migración 115): al publicar otro se borra el
+  anterior. Deja hueco para estado/conexión (#969), guardia (#970) y escuchar/conversación (#971), sin botones muertos.
+- **✍️ Decir**: formulario con texto de hasta 500 caracteres y las voces de Edge; sin elegir voz usa la global del
+  servidor (con su velocidad, tono y volumen). Encola la lectura con `origen: "tts"` en la cola compartida
+  (`src/systems/tts.js`): suena mezclada con los sonidos, ⏹️ Parar de `/sonidos` no la corta, respeta silencio y no
+  corta una `/conversación`. Sin estar en un canal de voz avisa en privado; si falla la voz o la conexión, también.
+  El 🗣️ Decir de `/sonidos` no cambia (200 caracteres, o 400 con la ventaja de nivel 25).
+- **📋 Cola y ⏭️ Saltar**: la cola se ve en privado, también vacía, con autor y principio de cada texto limpios de
+  menciones y markdown; con muchas lecturas se limita para no pasar los límites de Discord. Cada lectura lleva **⏭️
+  Saltar** con su id: pasa a la siguiente sin cortar sonidos ni conversación, solo puede quien la pidió o un admin
+  (se comprueba al pulsar) y pulsar dos veces seguidas no salta dos lecturas. Cierra #700 y #701.
+- **Permisos y uso**: un solo permiso por comando, `voz`, aplicado con `acl` en los botones y en los modales (el router
+  cubre ambos), y **🎵 Sonidos** comprueba además el ACL de `/sonidos` antes de publicar su panel (si no, contesta en
+  privado sin publicar nada). Cada acción del panel se apunta en el uso de comandos. El panel responde tras reiniciar
+  (sin estado en memoria). Los avisos que mandaban a `/tts` pasan a `/voz` (`/ayuda`, conversación, conexión y
+  comentarios), y `/ayuda`, `docs/FUNCIONALIDADES.md` y `docs/SIGUIENTES_PASOS.md` describen el panel.
+- **📚 Documentación y migración**: `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md`,
+  `docs/planificacion/TAREAS.md` (T-95 y T-93/T-94 adaptadas), `docs/DEPLOY.md` (migración 115) y README.
+- Tests: `tests/vozPanel.test.js` (panel V2, registro y sustitución por canal, cola vacía y límites), `tests/vozComando.test.js`
+  (definición y ACL, uso de comandos, reinicio, Decir con voz global/elegida/fallo/sin canal, Cola, Saltar con
+  permiso y doble pulsación, botón Sonidos), `tests/migracion115PanelVoz.test.js` y `tests/ttsCola.test.js` (saltar no
+  corta conversación ni sonido). `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde: 351 suites y 4.347 tests.
+
+## 2026-12-26 (🗣️ Decir comparte la cola de lecturas de /tts, #964)
+
+- **🗣️ Decir en cola**: cada frase del botón 🗣️ Decir de `/sonidos` se pone en la misma cola de lecturas que `/tts`
+  (`src/systems/tts.js`), con `origen: "decir"` y el nombre visible de quien la pide como autor. Ya no sustituye a la
+  frase anterior de la misma persona: dos frases seguidas suenan una detrás de otra, en orden.
+- **Máximo, XP y uso**: sigue cortando la frase al máximo de caracteres de su nivel (`ventajas.valor(..., "frase")`),
+  sin dar XP ni contar como uso de un sonido; si la ventaja configurada supera los 500 de `/tts`, Decir conserva su
+  máximo.
+- **Canal, silencio y avisos**: conserva las reglas de canal de los sonidos, también con la presencia de `/conectar` o
+  guardia (aunque no se esté en ningún canal o se pida desde otro), y las reaplica al salir de la cola. Respeta el
+  horario de silencio y los sonidos apagados; el aviso de `/conversación` sirve para `/tts` y Decir; quien usa Decir
+  sigue recibiendo en privado el aviso de fallos (voz, canal, permisos) y se anuncia en «Sonando ahora» al empezar.
+- **⏹️ Parar**: `sonidos.parar` ahora también cancela las lecturas pedidas desde Decir, tanto la que se está generando
+  o sonando como las pendientes, sin tocar las de `/tts` y sin dejar la cola atascada; pulsar dos veces no rompe nada.
+- **📚 Documentación**: `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md` y `docs/planificacion/TAREAS.md` (T-94).
+- Tests: `tests/sonidoDecir.test.js` (cola, orden, máximo y máximo configurado >500, autor, presencia de `/conectar`
+  sin canal y en otro canal, revalidación en la cola, silencio, conversación, fallo de voz, sin XP ni uso) y
+  `tests/ttsCola.test.js` (⏹️ Parar con Decir generándose y `/tts` detrás, pendientes y dos pulsaciones). Sin migración.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde: 349 suites y 4324 tests.
+
+## 2026-12-26 (🗣️ /tts en una sola cola mezclada con los sonidos, #963)
+
+- **🗣️ Una sola cola por servidor**: las lecturas de `/tts` salen de `src/commands/voz/tts.js` y viven en
+  `src/systems/tts.js`. Suenan de una en una por la mezcla de sonidos (`systems/sonidos/reproduccion.js`), con la misma
+  conexión y el mismo reproductor: un sonido y una lectura suenan a la vez se pida antes el que sea, y entre frase y
+  frase el bot no sale y vuelve a entrar. El volumen general de los sonidos también les afecta.
+- **🧾 Lecturas con identidad**: cada lectura tiene id, autor, texto, estado y origen (guardado para 🗣️ Decir y el panel
+  de `/tts` de #964/#965). Se puede parar una lectura sola sin cortar los sonidos ni las demás; máximo 500 caracteres;
+  respeta el horario de silencio y los sonidos apagados; durante una `/conversación` avisa en privado y no la corta.
+- **🔁 Fallos y cola**: dos `/tts` casi a la vez comparten una conexión; una lectura nueva justo al acabar la cola no se
+  corta; más de 5 sonidos a la vez ya no expulsan una lectura; si falla la síntesis o la conexión se avisa solo a quien
+  la pidió y la cola de los demás sigue; pedir desde un canal donde no se le oiría se rechaza sin tocar la cola.
+- **⏹️ Parar de `/sonidos`**: quita los sonidos sin cortar la lectura de `/tts` que esté sonando ni las pendientes; la
+  cola sigue y no se queda atascada. La épica #964 podrá parar solo por origen.
+- **🔌 `/conectar` y «vete»**: esperan también entre frases, mientras la cola de `/tts` sigue ocupada.
+- **📚 Documentación**: `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md`, `docs/planificacion/TAREAS.md` (T-93) y el
+  mapa de la skill `voz-sonidos`.
+- Tests: `tests/ttsCola.test.js` (mezcla con sonidos, cola, retención entre frases, fallos, silencio, conversación,
+  parada individual y ⏹️ Parar) y `tests/ttsCobertura.test.js` (comando). Sin migración.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde.
+
+## 2026-12-26 (💰 premios de logros, encargos y pase que se cobran solos, #961)
+
+- **💰 Cobro automático**: al completar un logro, terminar un encargo semanal o alcanzar un nivel del pase, el premio se
+  cobra solo en ese momento, una sola vez, con los mismos impuestos y el mismo porcentaje para los logros de Plex de la
+  importación que al reclamar a mano. Si el pago falla, el premio queda completo y sin marcar como cobrado. Los premios
+  del pase que son objetos se entregan solos al inventario.
+- **🏅 Logros**: el anuncio de logros desbloqueados dice que la recompensa ya se cobró; en `/perfil` → 🏅 Logros se ve
+  «Cobrados» y desaparece el menú de reclamar (los botones y selects antiguos responden que ya se cobra solo y no pagan).
+  También se cobran solos los trofeos de Plex y lo que sale al importar el historial.
+- **📋 Encargos semanales**: la pantalla ya no tiene botones de cobrar, enseña «✅ cobrado» y el botón antiguo no paga.
+  Solo se cobran solos los encargos de la semana en curso; los de semanas pasadas no se tocan.
+- **🛡️ Pase de batalla**: `/pase` no trae botón de reclamar, enseña «Cobrado» y los niveles alcanzados se cobran al subir
+  (también el nivel 1 al empezar la temporada); el botón antiguo no paga. Los avisos de subida y de cierre dicen que las
+  recompensas ya se cobran solas. No se paga lo de temporadas cerradas ni el pase de un servidor con el pase apagado.
+- **🕰️ Pago atrasado**: al arrancar la versión nueva se paga una vez lo que quedó sin cobrar: logros completados, encargos
+  de la semana en curso y niveles de la temporada actual del pase activo. Es idempotente y seguro si el bot se reinicia a
+  medias: lo cobrado queda marcado y no se repite. Sin migración nueva (usa las marcas que ya existían).
+- **🧰 Simulacro de solo lectura**: `scripts/premios-pendientes.js` abre la BD por `DB_PATH` (o `--bd`) en solo lectura y
+  calcula con la misma lógica que el pago real cuánto se pagaría: total, desglose por logros/encargos/pase, personas,
+  impuestos, los que más reciben y objetos que se entregarían (`--json` para JSON). Entra en la imagen Docker; en
+  `docs/DEPLOY.md` está el comando para ejecutarlo antes de actualizar el contenedor.
+- **🔕 Sin avisos nuevos**: no se añade DM, resumen ni opción en `/avisos`; el cobro ocurre igualmente. Los mensajes que ya
+  existían se cambian para no invitar a reclamar.
+- **💰 Cadena de logros por dinero**: no hay logros de ingresos de dinero, así que el cobro automático no dispara otros.
+- **📚 Documentación**: `docs/FUNCIONALIDADES.md`, `docs/DEPLOY.md`, `docs/planificacion/TAREAS.md` (T-92), `/ayuda` y el
+  formulario del % de importación del panel de Plex.
+- Tests: `tests/premiosAutomaticos.test.js` (cobro automático, idempotencia, fallos de pago sin marca, pago atrasado,
+  reinicio a medias, simulacro de solo lectura) y los de logros, encargos, pase y paneles adaptados. Sin migración.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde: 348 suites y 4315 tests.
+
+## 2026-12-25 (🧊 límites a los tests en la máquina de producción)
+
+- **🧪 Agentes**: en el servidor de producción `npm run check` pasa a `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` y
+  se prohíbe `npx jest --coverage` (llenó la swap y bloqueó el bot 26 min el 2026-12-25; #881). La cobertura, en la CI o
+  en otra máquina. Cambia `AGENTS.md`, la skill `estandar-tests` y el rol del `programador`.
+- Sin migración. No se ha pasado `npm run check` en la máquina de producción durante la investigación de #881; lo valida la CI.
+
+## 2026-12-25 (alertas de Dependabot: axios, Flask, glob y minimatch)
+
+- **📦 axios**: rango de `package.json` a `^1.22.0` y lockfile a 1.23.0; cierra las alertas alta y media y `msedge-tts` comparte la copia.
+- **🧪 glob y minimatch**: `overrides` acotados solo a las ramas de Jest (`@jest/reporters`, `jest-config`, `jest-runtime` y `test-exclude`), nunca globales. `glob` pasa a 14.0.6 y `minimatch` a 11.0.13 (el mismo que ya usa `@typescript-eslint`); el `minimatch` 3.1.5 de ESLint queda intacto.
+- **🐍 Flask**: `vosk/requirements.txt` a 3.1.3. Comprobado en un venv temporal (`/tmp/opencode/vosk-venv`) que instala junto a `vosk==0.3.45` y que `import flask` funciona.
+- **✅ Verificado**: `npm ci` desde limpio; `npm ls axios glob minimatch --all` sin versiones vulnerables ni `invalid`; `npm run check -- --maxWorkers=2` en verde (347 suites y 4308 tests); pasada reducida con `--coverage` (`--runInBand`, 2 suites y 4 tests) con informe con datos (274 ficheros en `coverage-final.json`). Sin migración.
+
 ## 2026-12-25 (skill `tarea`: quién programa y qué hacer con lo grande)
 
 - `tarea` empieza diciendo que el trabajo se encarga al `programador`: Claude no edita ficheros, tampoco en cambios pequeños.

@@ -5,6 +5,8 @@ const retos = require("../src/systems/retos");
 const bloqueos = require("../src/systems/retos/bloqueos");
 const paneles = require("../src/paneles/retos");
 const botones = require("../src/juegos/retos/retos");
+const { texto: textoV2, ids: idsV2 } = require("./helpers/v2");
+const { FLAG_V2 } = require("../src/paneles/v2");
 
 let n = 0;
 const par = () => {
@@ -12,8 +14,8 @@ const par = () => {
     return [`neg-a${n}`, `neg-b${n}`];
 };
 const efectivo = (id) => dinero.efectivo(id);
-const idsDe = (payload) => payload.components.flatMap((f) => (f.toJSON ? f.toJSON() : f).components.map((c) => c.custom_id));
-const texto = (reto) => paneles.mensajeReto(reto).embeds[0].toJSON().description;
+const idsDe = (payload) => idsV2(payload);
+const texto = (reto) => textoV2(paneles.mensajeReto(reto));
 const duelo = (extra = {}) => {
     const [a, b] = par();
     return { a, b, reto: retos.crearDuelo({ creador: a, rival: b, juego: "ppt", cantidad: 100, ...extra }).reto };
@@ -153,7 +155,7 @@ describe("contraoferta de cantidad (#442)", () => {
             fields: { getStringSelectValues: () => ["200"], getTextInputValue: () => "" },
         });
         await botones.handleModal(null, envia);
-        expect(envia.update.mock.calls[0][0].embeds[0].toJSON().description).toContain("propone **200**");
+        expect(textoV2(envia.update.mock.calls[0][0])).toContain("propone **200**");
 
         const otraVez = interaccion(`retos_contra_${reto.id}`, b);
         await botones.handleButton(null, otraVez);
@@ -161,7 +163,7 @@ describe("contraoferta de cantidad (#442)", () => {
 
         const acepta = interaccion(`retos_acepcontra_${reto.id}`, a);
         await botones.handleButton(null, acepta);
-        expect(acepta.update.mock.calls[0][0].embeds[0].toJSON().description).toContain("**400**");
+        expect(textoV2(acepta.update.mock.calls[0][0])).toContain("**400**");
         expect(retos.obtener(reto.id).estado).toBe("en_juego");
     });
 });
@@ -240,14 +242,14 @@ describe("bloquear retos (#450)", () => {
         const abre = interaccion("retos_bloqueos", a);
         await botones.handleButton(null, abre);
         const vista = abre.update.mock.calls[0][0];
-        expect(vista.embeds[0].toJSON().description).toContain(`1. <@${b}>`);
+        expect(textoV2(vista)).toContain(`1. <@${b}>`);
         expect(idsDe(vista)).toEqual([`retos_desbloquear_${b}`, "juegos_retos"]);
 
         const quita = interaccion(`retos_desbloquear_${b}`, a);
         await botones.handleButton(null, quita);
-        expect(quita.update.mock.calls[0][0].embeds[0].toJSON().description).toContain("Desbloqueado");
+        expect(textoV2(quita.update.mock.calls[0][0])).toContain("Desbloqueado");
         expect(retos.listarBloqueos(a)).toEqual([]);
-        expect(paneles.buildBloqueos(a).embeds[0].toJSON().description).toContain("No tienes a nadie bloqueado");
+        expect(textoV2(paneles.buildBloqueos(a))).toContain("No tienes a nadie bloqueado");
     });
 });
 
@@ -310,18 +312,19 @@ describe("cara a cara (#437)", () => {
         expect(idsDe(paneles.buildRetos(a))).toContain("retos_caraacara");
         const abre = interaccion("retos_caraacara", a);
         await botones.handleButton(null, abre);
-        expect(abre.reply.mock.calls[0][0].flags).toBeDefined();
+        expect(abre.reply.mock.calls[0][0].flags & FLAG_V2).toBe(FLAG_V2);
         expect(idsDe(abre.reply.mock.calls[0][0])).toEqual(["retos_cara_sel"]);
 
         const elige = interaccion("retos_cara_sel", a, { values: [b], users: { first: () => ({ id: b, bot: false }) } });
         await botones.handleSelect(null, elige);
         const vista = elige.update.mock.calls[0][0];
-        const d = vista.embeds[0].toJSON().description;
+        const d = textoV2(vista);
         expect(d).toContain(`<@${a}> **2** – **1** <@${b}> (3 retos resueltos)`);
         expect(d).toContain("**+100** 🪙");
         expect(d).toContain("**Últimos 3**");
         expect(d).toContain("devueltos no cuentan");
-        expect(vista.content).toBe("");
+        expect(vista.content).toBeNull();
+        expect(vista.flags & FLAG_V2).toBe(FLAG_V2);
 
         const contigo = interaccion("retos_cara_sel", a, { values: [a], users: { first: () => ({ id: a }) } });
         await botones.handleSelect(null, contigo);
@@ -334,6 +337,6 @@ describe("cara a cara (#437)", () => {
     test("sin retos entre los dos, lo dice", () => {
         const [a, b] = par();
         const v = paneles.vistaCaraACara(a, b, retos.caraACara(a, b));
-        expect(v.embeds[0].toJSON().description).toContain("Todavía no habéis resuelto ningún reto");
+        expect(textoV2(v)).toContain("Todavía no habéis resuelto ningún reto");
     });
 });

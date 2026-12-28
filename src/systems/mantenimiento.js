@@ -1,6 +1,6 @@
-// 🛠️ Modo mantenimiento (#425): con `mantenimiento.activo` el bot solo atiende a los admins (comandos, botones, selectores y
-// formularios, también los de mensajes ya publicados). Los demás reciben `mantenimiento.mensaje`. Las tareas programadas no
-// pasan por aquí: siguen corriendo.
+// 🛠️ Modo mantenimiento (#425): con `mantenimiento.activo` el bot solo atiende a los admins (comandos, menús
+// contextuales, botones, selectores y formularios, también los de mensajes ya publicados). Los demás reciben
+// `mantenimiento.mensaje`. Las tareas programadas no pasan por aquí: siguen corriendo.
 const guildSettings = require("./guildSettings");
 const { esAdmin } = require("../core/permisos");
 

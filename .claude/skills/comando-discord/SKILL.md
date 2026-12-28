@@ -30,7 +30,7 @@ module.exports = {
 4. Nada de crear tablas: migración nueva (carga `migracion-sqlite`).
 5. Ciclo de la interacción: responde o haz `deferReply` en menos de 3 s; tras un `defer` usa `editReply`; no respondas dos veces; para respuestas privadas usa `MessageFlags.Ephemeral`.
 6. Rutas con `core/paths.js`, logs con `createLogger("Módulo")`, permisos con `core/permisos.js`.
-7. Límite de ESLint: 60 líneas por función y 400 por fichero. Si no cabe, parte en `systems/` o `paneles/`.
+7. Límite del lint (`eslint.config.js`, lo aplica `bun lint`): 60 líneas por función y 400 por fichero. Si no cabe, parte en `systems/` o `paneles/`.
 
 ## Lista obligatoria al añadir, renombrar o borrar un comando
 

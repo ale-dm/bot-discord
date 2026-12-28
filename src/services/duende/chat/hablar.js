@@ -1,6 +1,7 @@
 // Hablar con el Duende: del mensaje al prompt, a Gemini y a la respuesta (texto, GIF o voz).
 
 const guildSettings = require("../../../systems/guildSettings");
+const { publico } = require("../../../discord/respuestas");
 const { GEMINI_MODEL, DUENDE_DAILY_LIMIT, DUENDE_LOG_FULL_PROMPT } = require("../../../systems/duende/config");
 const { conversationHistory, guardarDiferido } = require("../../../systems/duende/memoria");
 const { registrarRespuesta } = require("../../../systems/duende/respuestas");
@@ -78,7 +79,7 @@ function registrarPrompt(parts, activeModel) {
 /** Contexto que reciben las herramientas del Duende; las propuestas solo existen donde hay botones (no en la voz). */
 function contextoDeHerramientas(interaction, channelId) {
     return {
-        guildId: interaction.guildId || null,
+        guildId: interaction.guildId || interaction.guild?.id || null,
         userId: interaction.user.id,
         member: interaction.member || null,
         guild: interaction.guild || null,
@@ -87,6 +88,8 @@ function contextoDeHerramientas(interaction, channelId) {
         // 🧙 Lo que el Duende proponga (un reto, una apuesta, un préstamo: F-DU-03) sale después con botones.
         // Por voz (/escuchar) no hay dónde pulsarlos: ahí no se ofrecen esas herramientas.
         ...(interaction?.silentTextReply ? {} : { propuestas: [], imagenes: [] }),
+        // La conversación gratis por turnos puede salir/entrar del canal o poner sonidos sin chocar con su propia ocupación.
+        ...(interaction?.conversacionGratis ? { conversacionGratis: true } : {}),
     };
 }
 
@@ -187,7 +190,7 @@ async function hablar(client, interaction) {
     // Solo las respuestas pedidas (mención, nombre o comando) gastan el cupo personal (#661).
     const cuentaPersonal = interaction.dirigido !== false;
     try {
-        await interaction.deferReply({});
+        await interaction.deferReply(publico({}));
         const guildCfg = interaction.guildId ? guildSettings.getSettings(interaction.guildId).duende : null;
         const { configuredModel, historyLimit, temperature, allowedChannel } = leerConfiguracion(guildCfg);
         // TALK

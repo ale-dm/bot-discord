@@ -1,4 +1,4 @@
-// 🔊 El registro de quién ocupa el audio de un servidor (#499): cada consumidor se apunta, y /conectar mira la espera.
+// 🔊 El registro de quién ocupa el audio de un servidor (#499): cada consumidor se apunta, y /voz mira la espera.
 const ocupacion = require("../src/systems/ocupacion");
 
 test("un ocupante se apunta, dice si el servidor está ocupado y se puede quitar", () => {

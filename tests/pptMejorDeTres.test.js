@@ -8,6 +8,7 @@ const serieSistema = require("../src/systems/casino/pptSerie");
 const ppt = require("../src/juegos/casino/ppt");
 const pptSerie = require("../src/juegos/casino/pptSerie");
 const casino = require("../src/paneles/casino");
+const { titulo: tituloV2, texto: textoV2, ids: idsV2 } = require("./helpers/v2");
 
 let n = 0;
 const jugador = (efectivo = 1000) => {
@@ -44,7 +45,7 @@ const pulsar = async (i) => {
     return i;
 };
 const ultimo = (i) => i.update.mock.calls.at(-1)[0];
-const ids = (payload) => payload.components.flatMap((f) => f.toJSON().components.map((c) => c.custom_id));
+const ids = (payload) => idsV2(payload);
 const partidasPpt = (id) => db.prepare("SELECT resultado, detalle FROM casino WHERE userId = ? AND juego = 'ppt'").all(id);
 const enCurso = (id) => db.prepare("SELECT apuesta FROM casino_partidas_activas WHERE userId = ?").all(id);
 
@@ -76,15 +77,15 @@ describe("una serie completa", () => {
         const i1 = await pulsar(boton(u, "casino_ppt3_ini_100_piedra"));
         expect(saldo(u)).toBe(900);
         expect(enCurso(u)).toEqual([{ apuesta: 100 }]);
-        expect(ultimo(i1).embeds[0].toJSON().title).toBe("✂️ PPT al mejor de 3 · mano 2");
-        expect(ultimo(i1).embeds[0].toJSON().description).toContain("Marcador:** tú 1 – 0 Duende");
+        expect(tituloV2(ultimo(i1))).toBe("✂️ PPT al mejor de 3 · mano 2");
+        expect(textoV2(ultimo(i1))).toContain("Marcador:** tú 1 – 0 Duende");
         expect(ids(ultimo(i1))).toEqual(["casino_ppt3_sig_piedra", "casino_ppt3_sig_papel", "casino_ppt3_sig_tijera"]);
         expect(partidasPpt(u)).toEqual([]); // hasta el final no se registra nada
 
         const i2 = await pulsar(boton(u, "casino_ppt3_sig_piedra"));
         const fin = ultimo(i2);
-        expect(fin.embeds[0].toJSON().title).toBe("🎉 ¡Ganaste la serie!");
-        expect(fin.embeds[0].toJSON().description).toContain("Ganaste **100** monedas");
+        expect(tituloV2(fin)).toBe("🎉 ¡Ganaste la serie!");
+        expect(textoV2(fin)).toContain("Ganaste **100** monedas");
         expect(saldo(u)).toBe(1100);
         expect(enCurso(u)).toEqual([]);
         expect(serieSistema.de(u)).toBeNull();
@@ -112,8 +113,8 @@ describe("una serie completa", () => {
         duendeSaca("papel", "papel");
         await pulsar(boton(u, "casino_ppt3_ini_100_piedra"));
         const fin = ultimo(await pulsar(boton(u, "casino_ppt3_sig_piedra")));
-        expect(fin.embeds[0].toJSON().title).toBe("💀 Perdiste la serie");
-        expect(fin.embeds[0].toJSON().description).toContain("Perdiste **100** monedas");
+        expect(tituloV2(fin)).toBe("💀 Perdiste la serie");
+        expect(textoV2(fin)).toContain("Perdiste **100** monedas");
         expect(saldo(u)).toBe(900);
         expect(partidasPpt(u).map((p) => p.resultado)).toEqual([-100]);
     });
@@ -124,8 +125,8 @@ describe("una serie completa", () => {
         await pulsar(boton(empate, "casino_ppt3_ini_100_piedra"));
         await pulsar(boton(empate, "casino_ppt3_sig_piedra"));
         const fin = ultimo(await pulsar(boton(empate, "casino_ppt3_sig_piedra")));
-        expect(fin.embeds[0].toJSON().title).toBe("🤝 Serie empatada");
-        expect(fin.embeds[0].toJSON().description).toContain("Recuperas tu apuesta");
+        expect(tituloV2(fin)).toBe("🤝 Serie empatada");
+        expect(textoV2(fin)).toContain("Recuperas tu apuesta");
         expect(saldo(empate)).toBe(1000);
         expect(partidasPpt(empate).map((p) => p.resultado)).toEqual([0]);
 
@@ -134,7 +135,7 @@ describe("una serie completa", () => {
         await pulsar(boton(tres, "casino_ppt3_ini_200_piedra"));
         await pulsar(boton(tres, "casino_ppt3_sig_piedra"));
         const ganada = ultimo(await pulsar(boton(tres, "casino_ppt3_sig_piedra")));
-        expect(ganada.embeds[0].toJSON().title).toBe("🎉 ¡Ganaste la serie!");
+        expect(tituloV2(ganada)).toBe("🎉 ¡Ganaste la serie!");
         expect(saldo(tres)).toBe(1200);
     });
 
@@ -167,7 +168,7 @@ describe("antes y durante la serie", () => {
         const ajeno = await pulsar(boton(u, "casino_ppt3_sig_piedra", { dueno: "otra-persona" }));
         expect(ajeno.reply.mock.calls[0][0].content).toMatch(/Solo quien usó el comando/);
         const sinSerie = await pulsar(boton(jugador(), "casino_ppt3_sig_piedra"));
-        expect(ultimo(sinSerie).content).toMatch(/ya no está en curso/);
+        expect(textoV2(ultimo(sinSerie))).toMatch(/ya no está en curso/);
         const invalida = await pulsar(boton(jugador(), "casino_ppt3_ini_100_lagarto"));
         expect(invalida.reply.mock.calls[0][0].content).toMatch(/no es válida/);
     });

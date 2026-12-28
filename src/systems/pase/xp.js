@@ -4,6 +4,7 @@ const db = require("../../core/db");
 const { createLogger } = require("../../core/logger");
 const { curvaDe } = require("./ajustes");
 const { nivelDe } = require("./niveles");
+const { cobrarNiveles } = require("./recompensas");
 
 const log = createLogger("Pase");
 
@@ -22,6 +23,14 @@ function sumarXp(guildId, temporada, userId, xp) {
     ).run(guildId, temporada, userId, xp);
     const curva = curvaDe(guildId);
     const [anterior, nivel] = [nivelDe(antes, curva), nivelDe(antes + xp, curva)];
+    // 🎁 El nivel conseguido se cobra solo (también el nivel 1 al empezar la temporada), sin marcar nada si el pago falla.
+    if (nivel > anterior || antes === 0) {
+        try {
+            cobrarNiveles(guildId, temporada, userId, nivel);
+        } catch (e) {
+            log.warn(`No se pudo cobrar el nivel ${nivel} del pase a ${userId} en ${guildId}: ${e.message}`);
+        }
+    }
     if (nivel <= anterior) return;
     for (const fn of oyentes) {
         try {

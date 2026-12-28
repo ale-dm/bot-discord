@@ -2,6 +2,7 @@
 // systems/casino y systems/casinoTransactions; aquí solo las consultas, tal cual (#473). `sql` y `params` son el filtro por juego
 // que arma el panel (nunca texto escrito por quien juega).
 const db = require("../core/db");
+const { filtrar, dentro, contarMayores } = require("../systems/miembrosPresentes");
 
 const resumenJugador = (userId, sql, params) =>
     db
@@ -45,22 +46,23 @@ const historialReciente = (userId) =>
         )
         .all(userId);
 
-const ranking = () =>
-    db
-        .prepare(
-            `
-        SELECT u.nombre, COUNT(c.id) AS partidas, SUM(c.resultado) AS gananciaTotal,
+const ranking = (limite = 10, presentes = null) => {
+    const sql = `
+        SELECT c.userId AS _userId, u.nombre, COUNT(c.id) AS partidas, SUM(c.resultado) AS gananciaTotal,
                COUNT(CASE WHEN c.resultado > 0 THEN 1 END) AS victorias
         FROM casino c
         JOIN usuarios u ON c.userId = u.id
         GROUP BY c.userId, u.nombre HAVING partidas >= 5
-        ORDER BY gananciaTotal DESC LIMIT 10
-    `,
-        )
-        .all();
+        ORDER BY gananciaTotal DESC`;
+    if (!presentes) return db.prepare(sql.replace("c.userId AS _userId, ", "") + " LIMIT ?").all(limite);
+    return filtrar(db.prepare(sql).all(), presentes, "_userId")
+        .slice(0, limite)
+        .map(({ _userId, ...fila }) => fila);
+};
 
 /** El puesto de alguien en el ranking del casino si llega al mínimo de partidas, o null (#693). */
-const puestoRanking = (userId) => {
+const puestoRanking = (userId, presentes = null) => {
+    if (!dentro(presentes, userId)) return null;
     const mio = db
         .prepare(
             `SELECT COUNT(c.id) AS partidas, SUM(c.resultado) AS gananciaTotal,
@@ -69,13 +71,20 @@ const puestoRanking = (userId) => {
         )
         .get(String(userId));
     if (!mio) return null;
-    const delante = db
-        .prepare(
-            `SELECT COUNT(*) AS n FROM (
-                SELECT SUM(resultado) AS total FROM casino GROUP BY userId HAVING COUNT(id) >= 5
-             ) WHERE total > ?`,
-        )
-        .get(mio.gananciaTotal).n;
+    const delante = presentes
+        ? contarMayores(
+              db.prepare("SELECT userId, SUM(resultado) AS total FROM casino GROUP BY userId HAVING COUNT(id) >= 5").all(),
+              presentes,
+              "total",
+              mio.gananciaTotal,
+          )
+        : db
+              .prepare(
+                  `SELECT COUNT(*) AS n FROM (
+                      SELECT SUM(resultado) AS total FROM casino GROUP BY userId HAVING COUNT(id) >= 5
+                   ) WHERE total > ?`,
+              )
+              .get(mio.gananciaTotal).n;
     return { ...mio, puesto: delante + 1 };
 };
 
@@ -117,3 +126,14 @@ const totalesCasino = (userId) =>
         .get(userId);
 
 module.exports.totalesCasino = totalesCasino;
+
+/** Mapa userId → nombre de la tabla `usuarios` para las escenas de las salas (sin nombre si no lo tiene). */
+const nombresDe = (ids) => {
+    const lista = [...new Set((Array.isArray(ids) ? ids : []).map(String))];
+    if (!lista.length) return new Map();
+    const marcas = lista.map(() => "?").join(", ");
+    const filas = db.prepare(`SELECT id, nombre FROM usuarios WHERE id IN (${marcas})`).all(...lista);
+    return new Map(filas.filter((f) => f.nombre).map((f) => [String(f.id), String(f.nombre)]));
+};
+
+module.exports.nombresDe = nombresDe;

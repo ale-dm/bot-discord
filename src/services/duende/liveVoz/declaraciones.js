@@ -48,8 +48,9 @@ function construirDeclaracionesHerramientas(guildId, channelId) {
 // En la llamada puede hablar más de una persona (no solo quien pidió /conversación) — antes de
 // cada turno se avisa de quién habla ahora mismo (ver empezarConversacion), así que aquí solo se
 // deja la instrucción general de qué hacer con eso.
-function construirInstruccionesSistema(channelId, { tertulia = false } = {}) {
-    const persona = perfiles.obtenerPersonalidad(perfiles.personalidadDeCanal(channelId));
+function construirInstruccionesSistema(channelId, { tertulia = false, personalidadId = null } = {}) {
+    const pedida = personalidadId ? perfiles.obtenerPersonalidad(personalidadId) : null;
+    const persona = pedida || perfiles.obtenerPersonalidad(perfiles.personalidadDeCanal(channelId));
     const base = persona ? persona.systemInstructions : perfiles.instruccionDefault;
     const quien = tertulia
         ? "En la llamada hablan varias personas a la vez y no sé quién dice cada cosa: contesta al grupo, sin dirigirte a nadie en concreto salvo que te nombren. "

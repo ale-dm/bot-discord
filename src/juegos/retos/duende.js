@@ -8,6 +8,7 @@ const prestamos = require("../../systems/prestamos");
 const avisosDm = require("../../systems/avisosDm");
 const paneles = require("../../paneles/retos");
 const propuestas = require("../../paneles/duendeEconomia");
+const { edicionV2 } = require("../../paneles/v2Comun");
 const { createLogger } = require("../../core/logger");
 const { fmtNumero } = require("../../core/formato");
 
@@ -60,7 +61,7 @@ module.exports = {
         });
         if (!r.ok) return i.reply(privado(r.mensaje));
         log.info(`${i.user.tag} acepta el reto ${r.reto.id} contra el Duende (${p.tipo}, ${p.cantidad})`);
-        return i.update(paneles.mensajeReto(r.reto));
+        return i.update(edicionV2(paneles.mensajeReto(r.reto)));
     },
 
     revisarPrestamos,

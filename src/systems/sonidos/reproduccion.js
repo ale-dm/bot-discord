@@ -1,5 +1,5 @@
 // 🔊 La reproducción de un servidor (#743): una conexión, un reproductor y una mezcla a la que se van sumando sonidos. Se abre
-// con el primero y se cierra cuando acaba el último. Si el bot no estaba con /conectar, entra al abrirla y sale al cerrarla.
+// con el primero y se cierra cuando acaba el último. Si el bot no estaba con /voz, entra al abrirla y sale al cerrarla.
 const {
     joinVoiceChannel,
     createAudioPlayer,
@@ -13,7 +13,7 @@ const { createLogger } = require("../../core/logger");
 const { conErrorVigilado, cifradoListo, esperarCifrado } = require("../../core/conexionVoz");
 const presencia = require("../presencia");
 const guildSettings = require("../guildSettings");
-const { Mezcla } = require("./mezcla");
+const { Mezcla, TRAMAS_DE_CORTESIA } = require("./mezcla");
 const { crearFuente, factorDuracion } = require("./fuente");
 const efectos = require("./efectos");
 
@@ -25,6 +25,7 @@ const PASO_VOLUMEN = 0.1;
 // Un archivo de 1 MB suena como mucho un par de minutos; el tope solo está por si el reproductor se atasca.
 const TIEMPO_MAX_MS = 4 * 60 * 1000;
 const FALLO = { ok: false, motivo: "No pude reproducirlo. Vuelve a intentarlo." };
+const FALLO_CONEXION = { ok: false, motivo: "No pude conectarme al canal de voz." };
 
 const abiertas = new Map(); // guildId -> sesión
 const PORCENTAJE_MIN = Math.round(VOLUMEN_MIN * 100);
@@ -39,9 +40,11 @@ function porcentajeGuardado(guildId) {
 
 /** ¿Suena algo en el servidor? */
 const hay = (guildId) => abiertas.has(String(guildId));
+/** ¿Está sonando algún sonido (no una lectura de /voz) en el servidor? */
+const haySonidos = (guildId) => Boolean(abiertas.get(String(guildId))?.voces.some((v) => v.tipo !== "lectura"));
 /** ¿Está sonando ese sonido? */
 const sonandoEste = (guildId, sonidoId) => Boolean(abiertas.get(String(guildId))?.voces.some((v) => v.sonidoId === sonidoId));
-/** El canal al que entró para sonar (null si no suena nada o si usa la conexión de /conectar). */
+/** El canal al que entró para sonar (null si no suena nada o si usa la conexión de /voz). */
 const canalTemporal = (guildId) => {
     const sesion = abiertas.get(String(guildId));
     return sesion?.temporal ? sesion.canalId : null;
@@ -68,17 +71,18 @@ function acabarVoz(sesion, voz, resultado) {
 }
 
 /** Cierra la reproducción: acaba todas las voces y, si entró solo para sonar, se sale del canal. */
-function cerrar(sesion, { error = null, parada = false } = {}) {
+function cerrar(sesion, { error = null, parada = false, motivo = null } = {}) {
     if (sesion.cerrada) return;
     sesion.cerrada = true;
     if (abiertas.get(sesion.id) === sesion) abiertas.delete(sesion.id);
     if (error) log.warn(`No se pudo reproducir en ${sesion.id}: ${error.message}`);
+    sesion.retenciones.clear();
     for (const voz of [...sesion.voces]) {
-        acabarVoz(sesion, voz, error ? FALLO : { ok: true, ...(parada && !voz.oida && { parado: true }) });
+        acabarVoz(sesion, voz, error ? motivo || FALLO : { ok: true, ...(parada && !voz.oida && { parado: true }) });
     }
     sesion.limpiar?.();
     sesion.mezcla.destroy();
-    // Si entretanto /conectar se ha quedado con la conexión, no se corta.
+    // Si entretanto /voz se ha quedado con la conexión, no se corta.
     if (sesion.temporal && presencia.actual(sesion.id)?.conexion !== sesion.conexion) {
         try {
             sesion.conexion?.destroy();
@@ -108,7 +112,7 @@ async function arrancar(sesion, canal, deps) {
         if (sesion.cerrada) return void (sesion.temporal && sesion.conexion?.destroy());
         conectarReproductor(sesion, deps);
     } catch (e) {
-        cerrar(sesion, { error: e });
+        cerrar(sesion, { error: e, motivo: FALLO_CONEXION });
     }
 }
 
@@ -131,8 +135,19 @@ function conectarReproductor(sesion, deps) {
 }
 
 function crearSesion(id, canal, presente, deps) {
-    const sesion = { id, canalId: canal?.id ?? null, temporal: !presente, conexion: presente?.conexion ?? null, voces: [] };
-    sesion.mezcla = new Mezcla({ alVaciar: () => cerrar(sesion) });
+    const sesion = {
+        id,
+        canalId: canal?.id ?? null,
+        temporal: !presente,
+        conexion: presente?.conexion ?? null,
+        voces: [],
+        retenciones: new Set(),
+    };
+    sesion.mezcla = new Mezcla({
+        alVaciar: () => {
+            if (!sesion.retenciones.size) cerrar(sesion);
+        },
+    });
     sesion.mezcla.fijarVolumenGeneral(volumenGeneral(id));
     sesion.mezcla.on("error", (error) => cerrar(sesion, { error }));
     abiertas.set(id, sesion);
@@ -140,16 +155,21 @@ function crearSesion(id, canal, presente, deps) {
 }
 
 /**
- * Suma un sonido a lo que esté sonando (o abre la reproducción). Se resuelve cuando deja de sonar. Si ya sonaba ese mismo,
- * empieza de cero; con MAX_A_LA_VEZ sonando, se quita el más antiguo. `deps.alEmpezar` se llama cuando empieza a oírse.
+ * Suma un sonido o una lectura a lo que esté sonando (o abre la reproducción). Se resuelve cuando deja de sonar. Si ya
+ * sonaba ese mismo, empieza de cero; con MAX_A_LA_VEZ sonidos, se quita el sonido más antiguo. Las lecturas (`tipo:
+ * "lectura"`) no cuentan para ese tope ni se quitan por acumular sonidos.
  */
-function sumar(guildId, { canal, presente, sonidoId, ruta, volumen, efecto = null, usuarioEfecto = null }, deps = {}) {
+function sumar(
+    guildId,
+    { canal, presente, sonidoId, ruta, volumen, efecto = null, usuarioEfecto = null, tipo = "sonido", origen = null },
+    deps = {},
+) {
     const id = String(guildId);
     const nueva = !abiertas.has(id);
     const sesion = abiertas.get(id) || crearSesion(id, canal, presente, deps);
     const entroAlCanal = nueva && Boolean(sesion.temporal);
     return new Promise((resolve) => {
-        const voz = { sonidoId, volumen, resolve, oida: false, efecto, usuarioEfecto };
+        const voz = { sonidoId, volumen, resolve, oida: false, efecto, usuarioEfecto, tipo, origen };
         voz.sonando = () => {
             if (voz.oida) return;
             voz.oida = true;
@@ -168,23 +188,80 @@ function sumar(guildId, { canal, presente, sonidoId, ruta, volumen, efecto = nul
         voz.tope = setTimeout(
             () => {
                 acabarVoz(sesion, voz, { ok: true });
-                if (!sesion.voces.length) cerrar(sesion);
+                if (!sesion.voces.length && !sesion.retenciones.size) cerrar(sesion);
             },
             TIEMPO_MAX_MS * factorDuracion(efecto),
         );
         sesion.voces.push(voz);
         sesion.mezcla.anadir(voz);
-        if (sesion.voces.length > MAX_A_LA_VEZ) acabarVoz(sesion, sesion.voces[0], { ok: true });
+        if (tipo !== "lectura") {
+            const sonidos = sesion.voces.filter((v) => v.tipo !== "lectura");
+            if (sonidos.length > MAX_A_LA_VEZ) acabarVoz(sesion, sonidos[0], { ok: true });
+        }
         if (nueva) arrancar(sesion, canal, deps);
     });
 }
 
-/** Corta todo lo que suena. @returns {boolean} si había algo que parar */
-function parar(guildId) {
+/** Suelta una retención: si no quedan voces ni retenciones y la mezcla ya está vacía, cierra. */
+function soltarRetencion(sesion, ficha) {
+    if (!sesion.retenciones.delete(ficha)) return;
+    if (!sesion.retenciones.size && !sesion.voces.length && sesion.mezcla.tramasVacias >= TRAMAS_DE_CORTESIA) {
+        cerrar(sesion);
+    }
+}
+
+/**
+ * Mantiene abierta la reproducción del servidor aunque no haya voces ahora mismo (p. ej. mientras se genera la siguiente
+ * lectura de /voz). Si no hay sesión abierta, devuelve una retención inactiva. Hay que llamar a `soltar()` al terminar.
+ */
+function retener(guildId) {
+    const sesion = abiertas.get(String(guildId));
+    if (!sesion || sesion.cerrada) return { activa: false, soltar() {} };
+    const ficha = {};
+    sesion.retenciones.add(ficha);
+    let suelta = false;
+    return {
+        get activa() {
+            return !suelta && !sesion.cerrada;
+        },
+        soltar() {
+            if (suelta) return;
+            suelta = true;
+            soltarRetencion(sesion, ficha);
+        },
+    };
+}
+
+/** Quita una sola voz por su `sonidoId` (sin cortar las demás). @returns {boolean} si había alguna */
+function quitar(guildId, sonidoId) {
     const sesion = abiertas.get(String(guildId));
     if (!sesion) return false;
-    cerrar(sesion, { parada: true });
+    const voces = sesion.voces.filter((v) => v.sonidoId === sonidoId);
+    if (!voces.length) return false;
+    for (const voz of voces) acabarVoz(sesion, voz, { ok: true, parado: true });
     return true;
+}
+
+/**
+ * Corta las voces indicadas (sin tocar una conversación en directo). Sin filtro, los sonidos y lo pedido desde el panel,
+ * pero no las lecturas de /voz (#963). Con `tipo`/`origen` se filtra (p. ej. #964 parará solo lo pedido desde Decir).
+ * @returns {boolean} si había algo que parar
+ */
+function parar(guildId, { tipo = null, origen = null } = {}) {
+    const sesion = abiertas.get(String(guildId));
+    if (!sesion) return false;
+    const filtrar = tipo || origen ? (v) => (!tipo || v.tipo === tipo) && (!origen || v.origen === origen) : (v) => v.tipo !== "lectura";
+    const voces = sesion.voces.filter(filtrar);
+    if (!voces.length) return false;
+    for (const voz of voces) acabarVoz(sesion, voz, { ok: true, ...(!voz.oida && { parado: true }) });
+    if (!sesion.voces.length && !sesion.retenciones.size) cerrar(sesion, { parada: true });
+    return true;
+}
+
+/** Solo para tests: cierra todas las sesiones y limpia los temporizadores. */
+function _reiniciar() {
+    for (const sesion of [...abiertas.values()]) cerrar(sesion, { parada: true });
+    abiertas.clear();
 }
 
 module.exports = {
@@ -193,10 +270,14 @@ module.exports = {
     VOLUMEN_MAX,
     PASO_VOLUMEN,
     hay,
+    haySonidos,
     sonandoEste,
     canalTemporal,
     volumenGeneral,
     cambiarVolumenGeneral,
     sumar,
+    retener,
+    quitar,
     parar,
+    _reiniciar,
 };

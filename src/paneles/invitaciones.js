@@ -6,9 +6,9 @@ const { fmtNumero } = require("../core/formato");
 
 const ESTADO = { pendiente: "⏳", madurada: "✅", invalida: "🚫", salio: "🚪" };
 
-function pantallaInvitaciones(guildId, userId) {
+function pantallaInvitaciones(guildId, userId, presentes = null) {
     const r = invitaciones.resumen(guildId, userId);
-    const top = invitaciones.ranking(guildId);
+    const top = invitaciones.ranking(guildId, 10, presentes);
     const ultimos = r.filas.slice(0, 10).map((f) => `${ESTADO[f.estado]} <@${f.invitadoId}>${f.motivo ? ` (${f.motivo})` : ""}`);
     const hitos = invitaciones.HITOS.map((h) => `${h.invitados} (${fmtNumero(h.premio)})`).join(", ");
     const embed = new EmbedBuilder()

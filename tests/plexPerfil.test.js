@@ -125,6 +125,7 @@ describe("🏅 Logros: filtro (F-PX-02e)", () => {
         expect(valores(menuDe(p, "perfil_logrosfiltro_disc-1_disc-1_0"))).toEqual([
             "todos",
             "cerca",
+            "recientes",
             "cat-social",
             "cat-xp",
             "cat-racha",
@@ -208,13 +209,15 @@ describe("🏅 Logros: filtro (F-PX-02e)", () => {
         expect(perfilPanel.buildLogros(G, "disc-1", "disc-1", 0, false, "cat-nada").embeds[0].data.title).toBe("🏅 Tus logros");
     });
 
-    test("reclamar con un filtro puesto vuelve al mismo filtro", async () => {
+    test("el select y el botón antiguos de reclamar no pagan y vuelven al mismo filtro", async () => {
+        const antes = require("../src/systems/dinero").cuenta("disc-1").efectivo;
         const p = await menu("perfil_reclamar_disc-1_disc-1_cat-plex", ["plex_pelis_1"]);
-        expect(p.content).toMatch(/^✅ Reclamaste \*\*Se apagan las luces\*\* y ganaste \*\*100 🪙\*\*\.$/);
+        expect(p.content).toMatch(/se cobran solos/);
         expect(p.embeds[0].data.title).toBe("🏅 Tus logros · 🍿 Plex");
         const todo = await boton("perfil_reclamartodo_disc-1_disc-1_cat-plex");
-        expect(todo.content).toMatch(/^✅ Reclamaste \d+ logros/);
+        expect(todo.content).toMatch(/se cobran solos/);
         expect(todo.embeds[0].data.title).toBe("🏅 Tus logros · 🍿 Plex");
+        expect(require("../src/systems/dinero").cuenta("disc-1").efectivo).toBe(antes);
     });
 
     test("sin filtro, los ids de siempre (los mensajes de antes siguen funcionando)", () => {

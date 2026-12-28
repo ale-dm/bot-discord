@@ -1,5 +1,5 @@
 // 🎲 Modo caos (#754): con el ajuste `sonidos.caos` encendido, el bot suelta un sonido al azar cada 5–15 minutos si ya
-// está en un canal de voz (presencia de /conectar o guardia) y hay al menos una persona. Nunca entra al canal por esto,
+// está en un canal de voz (presencia de /voz o guardia) y hay al menos una persona. Nunca entra al canal por esto,
 // elige solo sonidos sin roles restringidos, no suena encima de otro sonido ni gasta efecto, uso, XP o premios, y para
 // sus temporizadores si se apaga el ajuste o se acaba la presencia.
 const guildSettings = require("../guildSettings");

@@ -36,7 +36,7 @@ const client = new Client({
 
 // Los logros que se calculan sin el servidor a mano (casino, cripto) lo buscan aquí para anunciarse.
 require("./systems/achievementsSystem").setClient(client);
-// 🔔 Los sonidos ligados a eventos (#326) los toca el reproductor de sonidos en la presencia de /conectar.
+// 🔔 Los sonidos ligados a eventos (#326) los toca el reproductor de sonidos en la presencia de /voz.
 // 🛡️ Subir de nivel en el pase se anuncia en el canal que elija un admin (#344).
 require("./systems/pase/pase").alSubirDeNivel((subida) => require("./systems/pase/avisos").anunciarNivel(client, subida));
 // 🏦 El impuesto de patrimonio pregunta aquí qué roles tiene alguien para eximirle (#397).
@@ -58,6 +58,8 @@ const activeGames = require("./systems/activeGames");
 const bienvenida = require("./systems/bienvenida");
 const mantenimiento = require("./systems/mantenimiento");
 const { createComponentRouter } = require("./core/componentRouter");
+const { menusDe, atenderMenuContextual } = require("./discord/menusContextuales");
+const { replySafe, protegerPerfilPrivado } = require("./discord/respuestas");
 // Mensajes de texto y filtros: src/core/mensajes.js
 const { registrarMensajes } = require("./core/mensajes");
 const { programarTareas } = require("./app/tareas");
@@ -67,8 +69,9 @@ const { ROOT, COMMANDS_DIR, JUEGOS_DIR, PERFIL_DIR, PANELES_DIR } = require("./c
 
 const { getAllJsFiles } = require("./core/cargarModulos");
 
-// Cargar slash commands y los componentes (botones, selects, modales) que declara cada módulo
+// Cargar slash commands, menús contextuales y los componentes (botones, selects, modales) que declara cada módulo
 client.slashCommands = new Collection();
+client.contextMenus = new Collection();
 const componentRouter = createComponentRouter();
 try {
     const slashCommandsFiles = getAllJsFiles(COMMANDS_DIR);
@@ -79,12 +82,13 @@ try {
             if (slash && slash.data && slash.data.name) {
                 client.slashCommands.set(slash.data.name, slash);
             }
+            for (const menu of menusDe(slash)) client.contextMenus.set(menu.data.name, menu);
             componentRouter.register(slash, path.relative(ROOT, file));
         } catch (e) {
             log.error(`No se pudo cargar el módulo ${path.relative(ROOT, file)}:`, e);
         }
     }
-    // Los juegos, las apuestas, el dinero y los paneles no son comandos (se entra por /juegos y /perfil), pero sus
+    // Los juegos, las apuestas, el dinero y los paneles no son comandos (se entra por /casino y /perfil), pero sus
     // botones sí se atienden. Los paneles solo tienen componentes cuando el panel los atiende (ver misJugadas).
     for (const file of [...getAllJsFiles(JUEGOS_DIR), ...getAllJsFiles(PERFIL_DIR), ...getAllJsFiles(PANELES_DIR)]) {
         try {
@@ -93,7 +97,7 @@ try {
             log.error(`No se pudo cargar el módulo ${path.relative(ROOT, file)}:`, e);
         }
     }
-    log.info(`Cargados ${client.slashCommands.size} comandos y ${componentRouter.size} rutas de componentes.`);
+    log.info(`Cargados ${client.slashCommands.size} comandos, ${client.contextMenus.size} menús y ${componentRouter.size} rutas.`);
 } catch (err) {
     log.error("Error cargando los comandos:", err);
 }
@@ -118,9 +122,10 @@ require("./systems/duende/perfiles").importarJsonSiExiste();
 const reembolsadas = activeGames.reembolsarPendientes();
 if (reembolsadas > 0) log.info(`${reembolsadas} partidas de casino interrumpidas por el reinicio reembolsadas.`);
 
-// Conecta el repintado del panel de sonidos nuevo y restaura los que quedaron en MyInstants.
+// Conecta el repintado de los paneles nuevos de sonidos y de voz, y restaura los de MyInstants.
 function conectarPanelesSonidos(cliente) {
     require("./panelSonidos/repintado").conectar(cliente);
+    require("./paneles/voz/repintado").conectar(cliente);
     require("./panelSonidos/myinstants")
         .restaurar(cliente)
         .catch((e) => log.warn(`No pude restaurar los paneles nuevos de MyInstants: ${e.message}`));
@@ -227,17 +232,6 @@ client.rest.on("rateLimited", (info) =>
     ),
 );
 
-// Responde sin romper si la interacción ya caducó o ya se respondió; lo registra en debug.
-async function replySafe(interaction, payload) {
-    try {
-        if (!interaction.isRepliable()) return;
-        if (interaction.deferred || interaction.replied) await interaction.followUp(payload);
-        else await interaction.reply(payload);
-    } catch (e) {
-        log.debug(`No se pudo responder a la interacción ${interaction.id}: ${e.message}`);
-    }
-}
-
 // Con el modo mantenimiento activo, quien no es admin recibe el mensaje y no se sigue procesando su interacción.
 async function frenarPorMantenimiento(interaction) {
     const mensaje = mantenimiento.mensajeSiBloquea(interaction);
@@ -249,7 +243,7 @@ async function frenarPorMantenimiento(interaction) {
     return true;
 }
 
-// Autocompletado de las opciones de un comando (/conectar sonido): lo responde el propio comando, sin ACL ni registro.
+// Autocompletado de las opciones de un comando: lo responde el propio comando, sin ACL ni registro.
 async function responderAutocompletado(interaction) {
     try {
         await client.slashCommands.get(interaction.commandName)?.autocomplete?.(client, interaction);
@@ -258,26 +252,27 @@ async function responderAutocompletado(interaction) {
     }
 }
 
+// ACL de un comando: si no se permite, avisa en privado y devuelve true.
+async function denyByAcl(interaction, commandName, logger, what) {
+    const acl = guildSettings.isCommandAllowed(interaction, commandName);
+    if (acl.ok) return false;
+    logger.info(`${what} denegado por ACL de /${commandName} · ${whoWhere(interaction)} · ${acl.message || ""}`);
+    await replySafe(interaction, { content: acl.message || "⛔ Acción no permitida aquí.", flags: MessageFlags.Ephemeral });
+    return true;
+}
+
 // Manejo de interacciones (slash commands)
 client.on("interactionCreate", async (interaction) => {
-    const denyByAcl = async (commandName, logger, what) => {
-        const acl = guildSettings.isCommandAllowed(interaction, commandName);
-        if (acl.ok) return false;
-        logger.info(`${what} denegado por ACL de /${commandName} · ${whoWhere(interaction)} · ${acl.message || ""}`);
-        await replySafe(interaction, { content: acl.message || "⛔ Acción no permitida aquí.", flags: MessageFlags.Ephemeral });
-        return true;
-    };
-
     if (!interaction.isAutocomplete?.() && (await frenarPorMantenimiento(interaction))) return; // modo mantenimiento
     // ─── Botones, selects y formularios ───────────────────────────────────
     const route = componentRouter.match(interaction);
     if (route) {
         const what = `${componentKind(interaction)} ${interaction.customId}`;
-        if (route.acl && (await denyByAcl(route.acl, compLog, what))) return;
+        if (route.acl && (await denyByAcl(interaction, route.acl, compLog, what))) return;
         const t0 = Date.now();
         const medida = performance.now();
         try {
-            await route.mod[route.method](client, interaction);
+            await route.mod[route.method](client, protegerPerfilPrivado(interaction));
             compLog.info(`${what}${describeComponentInput(interaction)} · ${whoWhere(interaction)} · ${Date.now() - t0} ms`);
         } catch (e) {
             compLog.error(`${what} falló (${route.source}.${route.method}) · ${whoWhere(interaction)} · ${Date.now() - t0} ms`, e);
@@ -289,6 +284,12 @@ client.on("interactionCreate", async (interaction) => {
 
     if (interaction.isAutocomplete?.()) return responderAutocompletado(interaction);
 
+    // ─── Menús contextuales (clic derecho / mantener pulsado → Apps) ──────
+    if (interaction.isContextMenuCommand?.()) {
+        await atenderMenuContextual(client, interaction);
+        return;
+    }
+
     if (!interaction.isChatInputCommand()) {
         if (interaction.customId)
             compLog.warn(`Sin ruta para ${componentKind(interaction)} ${interaction.customId} · ${whoWhere(interaction)}`);
@@ -297,7 +298,7 @@ client.on("interactionCreate", async (interaction) => {
 
     // ─── Slash commands ───────────────────────────────────────────────────
     const commandText = describeCommand(interaction);
-    if (await denyByAcl(interaction.commandName, cmdLog, commandText)) return;
+    if (await denyByAcl(interaction, interaction.commandName, cmdLog, commandText)) return;
     const slashCommand = client.slashCommands.get(interaction.commandName);
     if (!slashCommand) {
         cmdLog.warn(`Comando desconocido ${commandText} (¿registrado en Discord pero sin módulo?) · ${whoWhere(interaction)}`);

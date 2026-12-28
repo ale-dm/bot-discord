@@ -5,6 +5,8 @@ const achievements = require("../src/systems/achievementsSystem");
 const economia = require("../src/paneles/economia");
 const perfil = require("../src/commands/progresion/perfil");
 const juegos = require("../src/commands/juegos/juegos");
+const { FLAG_V2 } = require("../src/paneles/v2");
+const { titulo, campo: campoV2 } = require("./helpers/v2");
 
 const G = "guild-parte1";
 const guild = { id: G, members: { cache: new Map() } };
@@ -41,7 +43,7 @@ describe("economía del perfil", () => {
     });
 });
 
-describe("reclamar logros con un menú (E-07)", () => {
+describe("logros: sin menú de reclamar y botones antiguos sin pago (#961)", () => {
     const [primero, segundo] = achievements.getCatalog(G);
     beforeAll(() => {
         const completar = db.prepare(
@@ -61,29 +63,41 @@ describe("reclamar logros con un menú (E-07)", () => {
         ...extra,
     });
 
-    test("el panel trae un menú con los logros pendientes, y al elegir uno se cobra", async () => {
+    test("el panel no trae menú de reclamar y enseña lo cobrado", async () => {
         // Desde la parte 6, en /perfil → 🏅 Logros.
         const ver = interaccion({ options: { getUser: () => null, getString: () => "logros" } });
         await perfil.run(null, ver);
-        const menu = ver.reply.mock.calls[0][0].components[1].components[0];
-        expect(menu.data.custom_id).toBe("perfil_reclamar_logrero_logrero");
-        expect(menu.options.map((o) => o.data.value)).toEqual(["__todos__", primero.id, segundo.id]);
-
-        const elegir = interaccion({ customId: "perfil_reclamar_logrero_logrero", values: [primero.id] });
-        await perfil.handleSelect(null, elegir);
-        expect(elegir.update.mock.calls[0][0].content).toMatch(/Reclamaste/);
-        const reward = achievements.rewardCoinsFor(primero, G);
-        const impuesto = Math.floor(reward * 0.05); // 5% de impuesto por defecto sobre los logros
-        expect(db.prepare("SELECT enMano AS saldo FROM banco WHERE userId = 'logrero'").get().saldo).toBe(reward - impuesto);
-        // Ya solo queda el segundo en el menú.
-        const quedan = elegir.update.mock.calls[0][0].components[1].components[0].options.map((o) => o.data.value);
-        expect(quedan).toEqual(["__todos__", segundo.id]);
+        const payload = ver.reply.mock.calls[0][0];
+        const ids = payload.components.flatMap((f) => f.toJSON().components.map((c) => c.custom_id));
+        expect(ids.some((id) => id.startsWith("perfil_reclamar_"))).toBe(false);
+        expect(payload.embeds[0].data.fields.find((f) => f.name === "Cobrados").value).toBe("0");
     });
 
-    test("el menú antiguo (logros_reclamar, de mensajes de antes) sigue reclamando", async () => {
-        const i = interaccion({ customId: "logros_reclamar", values: [segundo.id] });
-        await perfil.handleSelect(null, i);
-        expect(i.update.mock.calls[0][0].content).toMatch(/Reclamaste/);
+    test("los select antiguos (perfil_reclamar y logros_reclamar) no pagan y responden que ya se cobran solos", async () => {
+        const antes = db.prepare("SELECT enMano FROM banco WHERE userId = 'logrero'").get().enMano;
+        for (const [customId, values] of [
+            ["perfil_reclamar_logrero_logrero", [primero.id]],
+            ["logros_reclamar", [segundo.id]],
+        ]) {
+            const i = interaccion({ customId, values });
+            await perfil.handleSelect(null, i);
+            expect(i.update.mock.calls[0][0].content).toBe("✅ Los premios de los logros ya se cobran solos al conseguirlos.");
+        }
+        expect(db.prepare("SELECT enMano FROM banco WHERE userId = 'logrero'").get().enMano).toBe(antes);
+        expect(
+            db
+                .prepare(
+                    "SELECT COUNT(*) AS n FROM achievements_progress WHERE guildId = ? AND userId = 'logrero' AND claimedAt IS NOT NULL",
+                )
+                .get(G).n,
+        ).toBe(0);
+    });
+
+    test("el botón antiguo de reclamar todo tampoco paga", async () => {
+        const i = interaccion({ customId: "perfil_reclamartodo_logrero_logrero" });
+        await perfil.handleButton(null, i);
+        expect(i.update.mock.calls[0][0].content).toBe("✅ Los premios de los logros ya se cobran solos al conseguirlos.");
+        expect(db.prepare("SELECT enMano FROM banco WHERE userId = 'logrero'").get().enMano).toBe(0);
     });
 });
 
@@ -102,9 +116,10 @@ test("las estadísticas de apuestas no cuentan las pendientes como perdidas (E-0
     // Desde la parte 4, en /juegos → 📊 Stats (junto con las del casino).
     const i = { user: { id: "apostador", username: "apostador" }, options: { getString: () => "stats" }, reply: jest.fn(async () => {}) };
     await juegos.run(null, i);
-    const embed = i.reply.mock.calls[0][0].embeds[0];
-    expect(embed.data.title).toBe("📊 Estadísticas de apostador");
-    const partidos = campo(embed, "Apuestas a partidos");
+    const payload = i.reply.mock.calls[0][0];
+    expect(payload.flags).toBe(FLAG_V2);
+    expect(titulo(payload)).toBe("📊 Estadísticas de apostador");
+    const partidos = campoV2(payload, "⚽ Apuestas a partidos");
     expect(partidos).toMatch(/\*\*100\*\* apostado en las resueltas → \*\*200\*\* cobrado \(\+100\)/);
     expect(partidos).toMatch(/\*\*500\*\* en juego/);
 });

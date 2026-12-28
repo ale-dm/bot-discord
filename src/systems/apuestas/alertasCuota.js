@@ -92,7 +92,7 @@ function mensajeAviso(a) {
     const unix = Math.floor(Date.parse(a.start_time) / 1000);
     return (
         `🔔 **Tu alerta de cuota**: ${a.textoEleccion} en **${a.home_team} vs ${a.away_team}** ya está a **${a.actual}** ` +
-        `(querías que ${DIRECCIONES[a.direccion].texto} **${a.objetivo}**).\nEl partido empieza <t:${unix}:R>. Apuesta en /juegos → ⚽ Apuestas.`
+        `(querías que ${DIRECCIONES[a.direccion].texto} **${a.objetivo}**).\nEl partido empieza <t:${unix}:R>. Apuesta en /casino → ⚽ Apuestas.`
     );
 }
 

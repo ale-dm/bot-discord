@@ -10,6 +10,7 @@ const cas = require("../src/systems/casinoTransactions");
 const pagoFalla = jest.spyOn(cas, "procesarGanancia");
 const perdidaFalla = jest.spyOn(cas, "procesarPerdida");
 const ppt = require("../src/juegos/casino/ppt");
+const { titulo: tituloV2, texto: textoV2, botones: botonesV2 } = require("./helpers/v2");
 
 let n = 0;
 let azar = null;
@@ -23,6 +24,7 @@ const jugador = (efectivo = 1000) => {
 const saldo = (id) => dinero.efectivo(id);
 /** Fija las siguientes llamadas a Math.random (0 → piedra/primera frase, 0.4 → papel, 0.7 → tijera). */
 function azarFijo(...valores) {
+    if (azar) azar.mockRestore();
     azar = jest.spyOn(Math, "random");
     valores.forEach((v) => azar.mockReturnValueOnce(v));
     return azar;
@@ -42,7 +44,7 @@ async function jugar(userId, jugada, cantidad) {
 }
 const ultimaPartida = (id) =>
     db.prepare("SELECT resultado, detalle FROM casino WHERE userId = ? AND juego = 'ppt' ORDER BY rowid DESC LIMIT 1").get(id);
-const descripcion = (p) => p.embeds[0].data.description;
+const descripcion = (p) => textoV2(p);
 
 afterEach(() => {
     azar?.mockRestore();
@@ -58,7 +60,7 @@ describe("resultado de cada partida", () => {
         const u = jugador(1000);
         azarFijo(DUENDE[duende], 0);
         const p = await jugar(u, usuario, 100);
-        expect(p.embeds[0].data.title).toBe("🎉 ¡Ganaste!");
+        expect(tituloV2(p)).toBe("🎉 ¡Ganaste!");
         expect(descripcion(p)).toMatch(/Ganaste \*\*100\*\* monedas/);
         expect(ultimaPartida(u)).toMatchObject({ resultado: 100 });
         expect(JSON.parse(ultimaPartida(u).detalle)).toMatchObject({ jugadaUsuario: usuario, jugadaDuende: duende });
@@ -76,7 +78,7 @@ describe("resultado de cada partida", () => {
         const u = jugador(1000);
         azarFijo(DUENDE.papel, 0);
         const p = await jugar(u, "piedra", 100);
-        expect(p.embeds[0].data.title).toBe("💀 Perdiste");
+        expect(tituloV2(p)).toBe("💀 Perdiste");
         expect(descripcion(p)).toMatch(/Perdiste \*\*100\*\* monedas/);
         expect(saldo(u)).toBe(900);
         expect(ultimaPartida(u).resultado).toBe(-100);
@@ -86,7 +88,7 @@ describe("resultado de cada partida", () => {
         const u = jugador(1000);
         azarFijo(DUENDE.piedra, 0);
         const p = await jugar(u, "piedra", 100);
-        expect(p.embeds[0].data.title).toBe("🤝 Empate");
+        expect(tituloV2(p)).toBe("🤝 Empate");
         expect(descripcion(p)).toMatch(/Recuperas tu apuesta/);
         expect(saldo(u)).toBe(1000);
         expect(ultimaPartida(u).resultado).toBe(0);
@@ -96,7 +98,7 @@ describe("resultado de cada partida", () => {
         const u = jugador(1000);
         azarFijo(DUENDE.piedra, 0);
         const p = await jugar(u, "papel", 100);
-        expect(p.components[0].components[0].data.custom_id).toBe("casino_play_ppt_100");
+        expect(botonesV2(p)[0].custom_id).toBe("casino_play_ppt_100");
     });
 });
 
@@ -127,7 +129,7 @@ describe("apuestas no válidas", () => {
         const todo = jugador(100);
         azarFijo(DUENDE.papel, 0);
         const p = await jugar(todo, "piedra", 100);
-        expect(p.embeds[0].data.title).toBe("💀 Perdiste");
+        expect(tituloV2(p)).toBe("💀 Perdiste");
         expect(saldo(todo)).toBe(0);
     });
 });

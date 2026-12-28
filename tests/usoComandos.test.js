@@ -31,7 +31,7 @@ test("cuenta por servidor, día de Madrid y comando, con los fallos aparte", () 
     uso.registrar(G, "tts", false, AHORA);
     // 23:30 del viernes en UTC ya es sábado en Madrid.
     uso.registrar(G, "tts", true, Date.parse("2026-10-23T22:30:00.000Z"));
-    uso.registrar(G, "conectar", true, AHORA - DIA);
+    uso.registrar(G, "voz", true, AHORA - DIA);
     uso.registrar("otro", "tts", true, AHORA);
     uso.registrar(null, "ayuda", true, AHORA);
 
@@ -52,14 +52,14 @@ test("contar no rompe el comando si falla la BD", () => {
 test("el resumen de comandos trae el top y los que nadie usó en el periodo", () => {
     uso.registrar(G, "tts", true, AHORA);
     uso.registrar(G, "tts", false, AHORA);
-    uso.registrar(G, "conectar", true, AHORA);
+    uso.registrar(G, "voz", true, AHORA);
     uso.registrar(G, "robar", true, AHORA - 30 * DIA);
     const p = estadisticas.periodo(G, "comandos", 7, AHORA);
-    expect(p.ranking.map((c) => c.comando)).toEqual(["tts", "conectar"]);
+    expect(p.ranking.map((c) => c.comando)).toEqual(["tts", "voz"]);
     expect(p.resumen.total).toBe(3);
-    const texto = textoResumen(p, ["tts", "conectar", "robar", "banco"]);
+    const texto = textoResumen(p, ["tts", "voz", "robar", "banco"]);
     expect(texto).toContain("1. `/tts` · 2 (1 con error)");
-    expect(texto).toContain("2. `/conectar` · 1");
+    expect(texto).toContain("2. `/voz` · 1");
     expect(texto).toContain("**Sin usar (2):** `/banco` `/robar`");
     // Las demás métricas no llevan ranking.
     expect(textoResumen(estadisticas.periodo(G, "mensajes", 7, AHORA))).not.toContain("Más usados");

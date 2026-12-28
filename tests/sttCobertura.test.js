@@ -21,6 +21,7 @@ jest.mock("@discordjs/voice", () => mockVoice);
 jest.mock("prism-media", () => ({ opus: { Decoder: jest.fn(() => new (require("stream").PassThrough)()) } }));
 
 const { listenAndTranscribe } = require("../src/services/stt");
+const presencia = require("../src/systems/presencia");
 
 const CANAL = "canal-voz";
 const GUILD = "g-stt";
@@ -108,8 +109,9 @@ describe("transcripción de una intervención", () => {
     test("une al bot al canal, graba a quien habla y entrega el texto con su perfil", async () => {
         const { guilds } = clienteCon({ u1: { user: { id: "u1", tag: "Ana#1" }, displayName: "Ana" } });
         const cb = jest.fn();
+        const alAbandonar = jest.fn();
         const espera = esperarCallback(cb);
-        await listenAndTranscribe({ guilds }, GUILD, CANAL, "u1", cb);
+        await listenAndTranscribe({ guilds }, GUILD, CANAL, "u1", cb, { alAbandonar });
         hablar(conn, "u1");
         const args = await espera;
         expect(mockVoice.joinVoiceChannel).toHaveBeenCalledWith(expect.objectContaining({ channelId: CANAL, guildId: GUILD }));
@@ -121,6 +123,7 @@ describe("transcripción de una intervención", () => {
             expect.anything(),
             expect.objectContaining({ timeout: 30000 }),
         );
+        expect(alAbandonar).not.toHaveBeenCalled();
     });
 
     test("si ya hay conexión de voz en el servidor la reutiliza sin unirse de nuevo", async () => {
@@ -219,41 +222,49 @@ describe("a quién se escucha", () => {
         expect(conn.receiver.subscribe).not.toHaveBeenCalled();
     });
 
-    test("una segunda grabación de la misma persona mientras la primera sigue abierta no se duplica", async () => {
+    test("una segunda grabación de la misma persona mientras la primera sigue abierta no se duplica y avisa del abandono", async () => {
         const { guilds } = clienteCon({ u1: { user: { id: "u1" } } });
-        await listenAndTranscribe({ guilds }, GUILD, CANAL, "u1", jest.fn());
+        const alAbandonar = jest.fn();
+        await listenAndTranscribe({ guilds }, GUILD, CANAL, "u1", jest.fn(), { alAbandonar });
         conn.receiver._recordingUsers = { u1: true };
         conn.receiver.speaking.emit("start", "u1");
         expect(conn.receiver.subscribe).not.toHaveBeenCalled();
+        expect(alAbandonar).toHaveBeenCalledWith("duplicada");
+        expect(conn.receiver.speaking.listenerCount("start")).toBe(0);
     });
 
-    test("pasado el plazo sin que hable nadie, deja de escuchar", async () => {
+    test("pasado el plazo sin que hable nadie, deja de escuchar y avisa del abandono", async () => {
         const { guilds } = clienteCon({ u1: { user: { id: "u1" } } });
+        const alAbandonar = jest.fn();
         const quitoEscucha = new Promise((resolve) =>
             conn.receiver.speaking.once("removeListener", (evento) => {
                 if (evento === "start") resolve();
             }),
         );
-        await listenAndTranscribe({ guilds }, GUILD, CANAL, "u1", jest.fn(), { timeoutMs: 20 });
+        await listenAndTranscribe({ guilds }, GUILD, CANAL, "u1", jest.fn(), { timeoutMs: 20, alAbandonar });
         await quitoEscucha;
+        expect(alAbandonar).toHaveBeenCalledWith("tiempo");
         conn.receiver.speaking.emit("start", "u1");
         expect(conn.receiver.subscribe).not.toHaveBeenCalled();
     });
 
-    test("si se destruye la conexión de voz, deja de escuchar sin esperar al plazo", async () => {
+    test("si se destruye la conexión de voz, deja de escuchar sin esperar al plazo y avisa del abandono", async () => {
         const eventos = new EventEmitter();
         conn.once = eventos.once.bind(eventos);
         conn.removeListener = eventos.removeListener.bind(eventos);
         conn.emit = eventos.emit.bind(eventos);
         const { guilds } = clienteCon({ u1: { user: { id: "u1" } } });
+        const alAbandonar = jest.fn();
         const quitoEscucha = new Promise((resolve) =>
             conn.receiver.speaking.once("removeListener", (evento) => {
                 if (evento === "start") resolve();
             }),
         );
-        await listenAndTranscribe({ guilds }, GUILD, CANAL, "u1", jest.fn(), { timeoutMs: 60000 });
+        await listenAndTranscribe({ guilds }, GUILD, CANAL, "u1", jest.fn(), { timeoutMs: 60000, alAbandonar });
         conn.emit("destroyed");
         await quitoEscucha;
+        expect(alAbandonar).toHaveBeenCalledWith("conexion");
+        expect(conn.receiver.speaking.listenerCount("start")).toBe(0);
         conn.receiver.speaking.emit("start", "u1");
         expect(conn.receiver.subscribe).not.toHaveBeenCalled();
     });
@@ -266,6 +277,56 @@ describe("a quién se escucha", () => {
         hablar(conn, "u1");
         await espera;
         conn.receiver.speaking.emit("start", "u1");
+        expect(conn.receiver.subscribe).toHaveBeenCalledTimes(1);
+    });
+
+    test("si la presencia está en otro canal, avisa del abandono y no deja ninguna escucha", async () => {
+        jest.spyOn(presencia, "actual").mockReturnValue({ canalId: "otro-canal", canalNombre: "Otro" });
+        const { guilds } = clienteCon({ u1: { user: { id: "u1" } } });
+        const cb = jest.fn();
+        const alAbandonar = jest.fn();
+        await listenAndTranscribe({ guilds }, GUILD, CANAL, "u1", cb, { alAbandonar });
+        expect(alAbandonar).toHaveBeenCalledWith("otro-canal");
+        expect(cb).not.toHaveBeenCalled();
+        expect(mockVoice.joinVoiceChannel).not.toHaveBeenCalled();
+        expect(conn.receiver.speaking.listenerCount("start")).toBe(0);
+    });
+
+    test("si la grabación falla antes del callback, avisa del abandono y no deja la escucha colgada", async () => {
+        const { guilds } = clienteCon({ u1: { user: { id: "u1" } } });
+        const cb = jest.fn();
+        const alAbandonar = jest.fn();
+        await listenAndTranscribe({ guilds }, GUILD, CANAL, "u1", cb, { alAbandonar });
+        const statReal = fs.statSync;
+        jest.spyOn(fs, "statSync").mockImplementation((file, ...args) => {
+            if (String(file).endsWith(".pcm")) throw new Error("sin espacio");
+            return statReal.call(fs, file, ...args);
+        });
+        hablar(conn, "u1");
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        expect(cb).not.toHaveBeenCalled();
+        expect(alAbandonar).toHaveBeenCalledWith("error");
+    });
+
+    test("una escucha anterior abandonada no deja listeners duplicados al volver a escuchar", async () => {
+        const { guilds } = clienteCon({ u1: { user: { id: "u1" } } });
+        const alAbandonar = jest.fn();
+        const quitoEscucha = new Promise((resolve) =>
+            conn.receiver.speaking.once("removeListener", (evento) => {
+                if (evento === "start") resolve();
+            }),
+        );
+        await listenAndTranscribe({ guilds }, GUILD, CANAL, "u1", jest.fn(), { timeoutMs: 20, alAbandonar });
+        await quitoEscucha;
+        expect(alAbandonar).toHaveBeenCalledTimes(1);
+        expect(conn.receiver.speaking.listenerCount("start")).toBe(0);
+
+        const cb = jest.fn();
+        const espera = esperarCallback(cb);
+        await listenAndTranscribe({ guilds }, GUILD, CANAL, "u1", cb, { timeoutMs: 1000 });
+        expect(conn.receiver.speaking.listenerCount("start")).toBe(1);
+        hablar(conn, "u1");
+        await espera;
         expect(conn.receiver.subscribe).toHaveBeenCalledTimes(1);
     });
 });

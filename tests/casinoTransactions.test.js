@@ -13,6 +13,8 @@ function nuevoUsuario(saldo = 1000) {
     db.prepare("INSERT INTO banco (userId, saldo, enMano) VALUES (?, 0, ?)").run(id, saldo);
     return id;
 }
+guildSettings.setSetting(GUILD, "logros.enabled", false);
+guildSettings.setSetting(GUILD, "pase.activo", false);
 const saldo = (id) => db.prepare("SELECT enMano AS saldo FROM banco WHERE userId = ?").get(id).saldo;
 
 afterEach(() => {

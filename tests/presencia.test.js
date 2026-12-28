@@ -1,9 +1,10 @@
-// 🔌 /conectar (presencia del bot en un canal de voz, 30 minutos): entra y se queda, se sale sola al caducar, sustituye a la
+// 🔌 /voz (presencia del bot en un canal de voz, 30 minutos): entra y se queda, se sale sola al caducar, sustituye a la
 // anterior, no se corta una conversación con el Duende, un sonido ni un /tts en marcha, y pide permisos. Discord y la voz no
 // se llaman.
 const { EventEmitter } = require("events");
 const presencia = require("../src/systems/presencia");
 const ocupacion = require("../src/systems/ocupacion");
+const conversacionVoz = require("../src/systems/conversacionVoz");
 
 const G = "g-presencia";
 // Lo que dirían los consumidores de audio: se pone a `true` para simular que están ocupados (#499).
@@ -30,6 +31,7 @@ const deps = (c = conexion()) => ({ unirse: jest.fn(() => c), esperarListo: asyn
 
 beforeEach(() => {
     presencia.desconectar(G);
+    conversacionVoz._reiniciar();
     for (const nombre of Object.keys(ocupado)) delete ocupado[nombre];
 });
 afterEach(() => {
@@ -81,6 +83,21 @@ test("con una conversación con el Duende en marcha, no entra", async () => {
     const r = await presencia.conectar(canal("c1"), { deps: d });
     expect(r.ok).toBe(false);
     expect(r.motivo).toMatch(/conversación de voz/);
+    expect(d.unirse).not.toHaveBeenCalled();
+});
+
+test("la conversación gratis por turnos propia sí puede crear la presencia; una directa no", async () => {
+    ocupado.conversacion = true;
+    conversacionVoz.registrar(G, { modo: "gratis", canalId: "c1" });
+    const propia = await presencia.conectar(canal("c1"), { deps: deps(), permitirConversacionPropia: true });
+    expect(propia).toMatchObject({ ok: true, canal: "Canal c1" });
+    presencia.desconectar(G);
+
+    conversacionVoz.registrar(G, { modo: "directo", canalId: "c1" });
+    const d = deps();
+    const directa = await presencia.conectar(canal("c1"), { deps: d, permitirConversacionPropia: true });
+    expect(directa.ok).toBe(false);
+    expect(directa.motivo).toMatch(/conversación de voz/);
     expect(d.unirse).not.toHaveBeenCalled();
 });
 
@@ -153,7 +170,7 @@ describe("no se corta un sonido a mitad", () => {
         expect(c.destroy).toHaveBeenCalled();
     });
 
-    test("/conectar no sustituye la presencia mientras suena un sonido", async () => {
+    test("/voz no sustituye la presencia mientras suena un sonido", async () => {
         const c = conexion();
         ocupado.sonidos = true;
         const r = await presencia.conectar(canal("c2"), { deps: deps(c) });
@@ -195,7 +212,7 @@ test("renovar sin presencia lo dice", () => {
     expect(presencia.renovar(G, 60).ok).toBe(false);
 });
 
-test("esDePresencia solo reconoce la conexión que puso /conectar", async () => {
+test("esDePresencia solo reconoce la conexión que puso /voz", async () => {
     const c = conexion();
     await presencia.conectar(canal("c1"), { deps: deps(c) });
     expect(presencia.esDePresencia(G, c)).toBe(true);
@@ -205,9 +222,9 @@ test("esDePresencia solo reconoce la conexión que puso /conectar", async () => 
 
 test("al caducar espera mientras un /tts está hablando", async () => {
     jest.useFakeTimers();
-    ocupado.tts = true;
     const c = conexion();
     await presencia.conectar(canal("c1"), { minutos: 15, deps: deps(c) });
+    ocupado.tts = true;
     jest.advanceTimersByTime(15 * 60 * 1000);
     expect(c.destroy).not.toHaveBeenCalled();
     ocupado.tts = false;

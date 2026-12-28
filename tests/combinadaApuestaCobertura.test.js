@@ -6,6 +6,8 @@ const db = require("../src/core/db");
 const dinero = require("../src/systems/dinero");
 const combinadas = require("../src/systems/apuestas/combinadas");
 const combinada = require("../src/juegos/apuestas/combinada");
+const { FLAG_V2 } = require("../src/paneles/v2");
+const { texto: textoV2, titulo: tituloV2 } = require("./helpers/v2");
 
 const FUTURO = "2099-01-01T20:00:00.000Z";
 const PASADO = "2000-01-01T20:00:00.000Z";
@@ -42,7 +44,7 @@ function interaccion(userId, extra = {}) {
         ...extra,
     };
 }
-const descripcion = (payload) => payload.embeds[0].data.description;
+const descripcion = (payload) => textoV2(payload);
 
 describe("abrir el boleto", () => {
     test("sin partidas, abre el boleto en privado y explica cómo sumar", async () => {
@@ -50,7 +52,7 @@ describe("abrir el boleto", () => {
         const i = interaccion(u);
         await combinada.handleAbrir(null, i);
         const payload = i.reply.mock.calls[0][0];
-        expect(payload.flags).toBe(MessageFlags.Ephemeral);
+        expect(payload.flags).toBe(FLAG_V2 | MessageFlags.Ephemeral);
         expect(descripcion(payload)).toMatch(/Todavía no has sumado ningún partido/);
     });
 });
@@ -62,7 +64,7 @@ describe("sumar una pata desde un partido", () => {
         const i = interaccion(u, { customId: `combinada_sumar_${a}`, values: ["home"] });
         await combinada.handleSumar(null, i);
         const payload = i.reply.mock.calls[0][0];
-        expect(payload.flags).toBe(MessageFlags.Ephemeral);
+        expect(payload.flags).toBe(FLAG_V2 | MessageFlags.Ephemeral);
         expect(descripcion(payload)).toMatch(/✅/);
         expect(descripcion(payload)).toMatch(/cuota 2/);
         expect(combinadas.borrador(u)).toHaveLength(1);
@@ -84,7 +86,7 @@ describe("sumar una pata desde un partido", () => {
         const i = interaccion(u, { customId: `combinada_sumar_${empezado}`, values: ["home"] });
         await combinada.handleSumar(null, i);
         const payload = i.reply.mock.calls[0][0];
-        expect(payload.flags).toBe(MessageFlags.Ephemeral);
+        expect(payload.flags).toBe(FLAG_V2 | MessageFlags.Ephemeral);
         expect(descripcion(payload)).toMatch(/❌ Ese partido ya ha empezado/);
         expect(combinadas.borrador(u)).toHaveLength(0);
     });
@@ -97,7 +99,7 @@ describe("botones del boleto", () => {
         const i = interaccion(u, { customId: "combinada_ver" });
         await combinada.handleButton(null, i);
         expect(i.update).toHaveBeenCalledTimes(1);
-        expect(i.update.mock.calls[0][0].embeds[0].data.title).toBe("🧩 Tu combinada");
+        expect(tituloV2(i.update.mock.calls[0][0])).toBe("🧩 Tu combinada");
     });
 
     test("Vaciar borra todas las patas y avisa", async () => {
@@ -180,10 +182,10 @@ describe("el formulario de importe", () => {
         const i = formulario(u, "100");
         await combinada.handleModal(null, i);
         const payload = i.reply.mock.calls[0][0];
-        expect(payload.flags).toBe(MessageFlags.Ephemeral);
-        expect(payload.embeds[0].data.title).toBe("✅ ¡Combinada registrada!");
-        expect(payload.embeds[0].data.description).toMatch(/Cuota total:\*\* `6`/);
-        expect(payload.embeds[0].data.description).toMatch(/Si aciertas todos:\*\* `600`/);
+        expect(payload.flags).toBe(FLAG_V2 | MessageFlags.Ephemeral);
+        expect(tituloV2(payload)).toBe("✅ ¡Combinada registrada!");
+        expect(descripcion(payload)).toMatch(/Cuota total:\*\* `6`/);
+        expect(descripcion(payload)).toMatch(/Si aciertas todos:\*\* `600`/);
         expect(saldo(u)).toBe(900);
         expect(boletos(u)).toEqual([{ cantidad: 100, cuota: 6, estado: "abierta" }]);
         expect(combinadas.borrador(u)).toHaveLength(0);
@@ -195,7 +197,7 @@ describe("el formulario de importe", () => {
         const i = formulario(u, "100");
         await combinada.handleModal(null, i);
         const payload = i.reply.mock.calls[0][0];
-        expect(payload.flags).toBe(MessageFlags.Ephemeral);
+        expect(payload.flags).toBe(FLAG_V2 | MessageFlags.Ephemeral);
         expect(descripcion(payload)).toMatch(/al menos \*\*2\*\* partidos/);
         expect(boletos(u)).toHaveLength(0);
     });
@@ -223,7 +225,7 @@ describe("el formulario de importe", () => {
         combinadas.sumar(u, partido(), "draw");
         const i = formulario(u, String(combinadas.MIN_APUESTA));
         await combinada.handleModal(null, i);
-        expect(i.reply.mock.calls[0][0].embeds[0].data.title).toBe("✅ ¡Combinada registrada!");
+        expect(tituloV2(i.reply.mock.calls[0][0])).toBe("✅ ¡Combinada registrada!");
         expect(saldo(u)).toBe(1000 - combinadas.MIN_APUESTA);
     });
 
@@ -244,5 +246,5 @@ test("los manejadores declaran sus rutas y cada método existe", () => {
     const metodos = combinada.componentHandlers.map((h) => h.method);
     expect(metodos).toEqual(["handleAbrir", "handleButton", "handleSumar", "handleModal"]);
     for (const m of metodos) expect(typeof combinada[m]).toBe("function");
-    expect(combinada.componentHandlers[0]).toMatchObject({ ids: ["combinada_abrir"], acl: "juegos" });
+    expect(combinada.componentHandlers[0]).toMatchObject({ ids: ["combinada_abrir"], acl: "casino" });
 });

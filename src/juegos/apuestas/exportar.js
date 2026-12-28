@@ -26,6 +26,6 @@ async function handleButton(client, interaction) {
 }
 
 module.exports = {
-    componentHandlers: [{ types: ["button"], prefixes: ["misapuestas_exportar_"], method: "handleButton", acl: "juegos" }],
+    componentHandlers: [{ types: ["button"], prefixes: ["misapuestas_exportar_"], method: "handleButton", acl: "casino" }],
     handleButton,
 };

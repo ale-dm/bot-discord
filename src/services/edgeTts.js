@@ -10,7 +10,7 @@ const prism = require("prism-media");
 const EDGE_TTS_VOICE = process.env.EDGE_TTS_VOICE || "es-ES-AlvaroNeural";
 const EDGE_TTS_TIMEOUT_MS = Number(process.env.EDGE_TTS_TIMEOUT_MS || 20000);
 
-// Las voces que se pueden elegir en /tts y en los paneles. Las multilingües leen bien el español y otros idiomas (el
+// Las voces que se pueden elegir en /voz y en los paneles. Las multilingües leen bien el español y otros idiomas (el
 // catalán, por ejemplo), pero Edge las corta alguna vez (sobre todo Andrew): por eso se reintenta hasta 3 veces antes de pasar a Gemini.
 const VOCES_EDGE = [
     { id: "es-ES-AlvaroNeural", nombre: "Álvaro", detalle: "España · hombre" },

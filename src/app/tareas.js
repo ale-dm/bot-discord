@@ -363,6 +363,8 @@ function programarMantenimiento(client) {
 }
 
 function programarTareas(client) {
+    // 💰 Lo que quedó sin cobrar de logros, encargos y pase antes de que se cobraran solos (#961), una vez al arrancar.
+    runJob("Premios atrasados (arranque)", () => require("../systems/premios/cobros").pagarPendientes());
     programarBasicas(client);
     programarNovedadesPlex(client);
     programarClasificacionSemanal(client);

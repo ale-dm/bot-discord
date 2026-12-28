@@ -1,7 +1,9 @@
 // Botones de la quiniela: refrescar, crear, apostar, elegir pronósticos, navegar, cancelar y confirmar.
 
-const { EmbedBuilder, ModalBuilder, MessageFlags } = require("discord.js");
+const { ModalBuilder, MessageFlags } = require("discord.js");
 const { filasImporte } = require("../../../paneles/importes");
+const { efimero } = require("../../../discord/respuestas");
+const { contenedor, edicionV2, texto, v2 } = require("../../../paneles/v2Comun");
 const servicio = require("./servicio");
 const { DEPORTES } = require("../../../services/oddsApi");
 const { esAdmin } = require("../../../core/permisos");
@@ -23,8 +25,7 @@ const {
     guardarBorrador,
     descartarSesion,
     refrescarEditor,
-    renderQuinielaEditorEmbed,
-    renderQuinielaEditorRows,
+    renderQuinielaEditor,
 } = require("./editor");
 const vista = require("./vista");
 
@@ -66,9 +67,7 @@ async function botonApostar(client, interaction, customId, userId) {
     sesionesQuiniela.set(getSesionKey(userId, quinielaId), sesion);
 
     const deporte = DEPORTES[quiniela.deporte] || DEPORTES.laliga;
-    const embed = renderQuinielaEditorEmbed(quiniela, deporte, partidos, sesion);
-    const rows = renderQuinielaEditorRows(quinielaId, sesion, partidos.length);
-    await interaction.reply({ embeds: [embed], components: rows, flags: MessageFlags.Ephemeral });
+    await interaction.reply(efimero(renderQuinielaEditor(quiniela, deporte, partidos, sesion)));
 }
 
 // Sesión y quiniela abierta de quien pulsa, o null si ya no valen (ya se ha avisado).
@@ -92,6 +91,11 @@ async function botonPick(client, interaction, customId, userId) {
     const abierta = await sesionYQuinielaAbierta(interaction, userId, quinielaId);
     if (!abierta) return;
     const { sesion, quiniela } = abierta;
+    // Los botones nuevos llevan el índice desde el que se pulsaron: un doble clic desde el mismo mensaje no rellena el siguiente.
+    if (parts[4] !== undefined && Number(parts[4]) !== sesion.currentIndex) {
+        const partidos = obtenerPartidosQuiniela(quinielaId);
+        return refrescarEditor(interaction, quiniela, quinielaId, partidos, sesion);
+    }
 
     const partidos = obtenerPartidosQuiniela(quinielaId);
     const actual = partidos[sesion.currentIndex];
@@ -118,10 +122,15 @@ async function botonPick(client, interaction, customId, userId) {
 
 // Ir al partido anterior o siguiente, o quitar el pronóstico del partido actual.
 async function botonNavegar(client, interaction, customId, userId) {
-    const quinielaId = parseInt(customId.split("_")[2], 10);
+    const partes = customId.split("_");
+    const quinielaId = parseInt(partes[2], 10);
     const abierta = await sesionYQuinielaAbierta(interaction, userId, quinielaId);
     if (!abierta) return;
     const { sesion, quiniela } = abierta;
+    if (/^\d+$/.test(partes[3] ?? "") && Number(partes[3]) !== sesion.currentIndex) {
+        const partidos = obtenerPartidosQuiniela(quinielaId);
+        return refrescarEditor(interaction, quiniela, quinielaId, partidos, sesion);
+    }
 
     const partidos = obtenerPartidosQuiniela(quinielaId);
     if (customId.startsWith("quiniela_prev_")) sesion.currentIndex = Math.max(0, sesion.currentIndex - 1);
@@ -139,15 +148,11 @@ async function botonNavegar(client, interaction, customId, userId) {
 async function botonCancelar(client, interaction, customId, userId) {
     const quinielaId = parseInt(customId.replace("quiniela_cancelar_", ""), 10);
     descartarSesion(userId, quinielaId);
-    await interaction.update({
-        embeds: [
-            new EmbedBuilder()
-                .setTitle("❌ Apuesta cancelada")
-                .setDescription("Se canceló tu sesión de quiniela. Puedes empezar de nuevo cuando quieras.")
-                .setColor(0xe74c3c),
-        ],
-        components: [],
-    });
+    const c = contenedor(0xe74c3c);
+    c.addTextDisplayComponents(
+        texto("## ❌ Apuesta cancelada\n\nSe canceló tu sesión de quiniela. Puedes empezar de nuevo cuando quieras."),
+    );
+    await interaction.update(edicionV2(v2(c)));
 }
 
 // 🎯 Rellenar favoritos (#366): los partidos sin pronóstico se rellenan con el favorito según la cuota; los que ya elegiste no cambian

@@ -1,19 +1,20 @@
-// 🔌 Presencia de /conectar: el bot entra a un canal de voz y se queda el tiempo que elija quien lo pide (30 min por
-// defecto). Es el dueño de esa conexión: los demás consumidores de voz (/tts, el Duende por voz, la conversación en
+// 🔌 Presencia de /voz: el bot entra a un canal de voz y se queda el tiempo que elija quien lo pide (30 min por
+// defecto). Es el dueño de esa conexión: los demás consumidores de voz (/voz, el Duende por voz, la conversación en
 // directo, /sonidos) la reutilizan en su canal o se niegan, y nunca la destruyen (#499). Si empieza una conversación de
-// voz con el Duende, esta se retira (la conversación manda). La salida automática espera a que acabe un sonido, un /tts
+// voz con el Duende, esta se retira (la conversación manda). La salida automática espera a que acabe un sonido, un /voz
 // que esté hablando o una conversación en marcha.
-// 🛡️ Guardia (#553): la misma presencia, pero con `guardia: { porUserId, desde }` y sin salida automática. /conectar no
+// 🛡️ Guardia (#553): la misma presencia, pero con `guardia: { porUserId, desde }` y sin salida automática. /voz no
 // la sustituye, ni la renueva, ni la cierra; solo otra guardia la sustituye. El registro persistido vive en
 // systems/guardia.js, que pasa `alTerminar` para borrarlo cuando la presencia se acaba.
 const { joinVoiceChannel, entersState, VoiceConnectionStatus } = require("@discordjs/voice");
 const { createLogger } = require("../core/logger");
 const ocupacion = require("./ocupacion");
+const conversacionVoz = require("./conversacionVoz");
 const { conErrorVigilado } = require("../core/conexionVoz");
 
 const log = createLogger("Presencia");
 const MINUTOS = 30;
-// Lo que se puede elegir con /conectar (en minutos). Las 4 horas son ventaja desde el nivel 12 (#797).
+// Lo que se puede elegir en /voz (en minutos). Las 4 horas son ventaja desde el nivel 12 (#797).
 const DURACIONES = [15, 30, 60, 120, 240];
 // Tras un corte (me mueven o hay un fallo de red), cuánto se espera a que la conexión se recupere sola.
 const RECONEXION_MS = 5 * 1000;
@@ -31,14 +32,14 @@ function actual(guildId) {
     return presencias.get(String(guildId)) || null;
 }
 
-/** ¿Es esta conexión la que puso /conectar? Quien no sea el dueño no la destruye. */
+/** ¿Es esta conexión la que puso /voz? Quien no sea el dueño no la destruye. */
 function esDePresencia(guildId, conexion) {
     return !!conexion && presencias.get(String(guildId))?.conexion === conexion;
 }
 
-/** El aviso de que el bot está de guardia (para quien intenta usar /conectar mientras dura). */
+/** El aviso de que el bot está de guardia (para quien intenta usar /voz mientras dura). */
 function avisoGuardia(p) {
-    return `🛡️ Estoy de guardia en **${p.canalNombre}**. Solo quien la puso o un admin puede quitarla, desde el panel de /duende.`;
+    return `🛡️ Estoy de guardia en **${p.canalNombre}**. Solo quien la puso o un admin puede quitarla, desde el panel de /voz o /duende.`;
 }
 
 const listaMiembros = (miembros) => {
@@ -121,7 +122,7 @@ function programarSalida(guildId, p, ms) {
     if (p.guardia) return; // La guardia no caduca.
     p.timer = setTimeout(() => {
         if (presencias.get(String(guildId)) !== p) return;
-        // No se corta nada en curso: ni una conversación, ni un sonido a mitad, ni un /tts que está hablando.
+        // No se corta nada en curso: ni una conversación, ni un sonido a mitad, ni un /voz que está hablando.
         const espera = ocupacion.esperaPendiente(guildId);
         if (espera) return programarSalida(guildId, p, espera);
         // #651: con gente en el canal, el bot se queda y vuelve a mirar más tarde; sale cuando se queda vacío.
@@ -197,12 +198,15 @@ function puedeEntrarLleno(permisos) {
 }
 
 // Lo que impide entrar ahora mismo (o null si se puede).
-function motivoNoEntra(canal, guardia) {
+function motivoNoEntra(canal, guardia, permitirConversacionPropia = false) {
     const guildId = canal.guild.id;
     const previa = presencias.get(String(guildId));
     if (previa?.guardia && !guardia) return avisoGuardia(previa);
-    if (ocupacion.ocupado(guildId, "conversacion")) return "Ahora mismo hay una conversación de voz con el Duende en el servidor.";
+    const enConversacion = ocupacion.ocupado(guildId, "conversacion");
+    if (enConversacion && !(permitirConversacionPropia && conversacionVoz.esGratis(guildId)))
+        return "Ahora mismo hay una conversación de voz con el Duende en el servidor.";
     if (ocupacion.ocupado(guildId, "sonidos")) return "Ahora mismo suena un sonido en el servidor. Prueba en un momento.";
+    if (ocupacion.ocupado(guildId, "tts")) return "Ahora mismo estoy hablando por /voz. Prueba en un momento.";
     const permisos = canal.permissionsFor(canal.guild.members.me);
     if (!permisos || !permisos.has("Connect") || !permisos.has("Speak"))
         return "Me faltan permisos para entrar a ese canal o hablar en él.";
@@ -216,9 +220,12 @@ function motivoNoEntra(canal, guardia) {
  * `alAvisar` cuando faltan unos minutos para salir (#650).
  * @returns {Promise<{ ok: boolean, motivo?: string, expira?: number|null, canal?: string }>}
  */
-async function conectar(canal, { minutos = MINUTOS, guardia = null, alTerminar = null, alAvisar = null, deps = {} } = {}) {
+async function conectar(
+    canal,
+    { minutos = MINUTOS, guardia = null, alTerminar = null, alAvisar = null, deps = {}, permitirConversacionPropia = false } = {},
+) {
     const guildId = canal.guild.id;
-    const motivo = motivoNoEntra(canal, guardia);
+    const motivo = motivoNoEntra(canal, guardia, permitirConversacionPropia);
     if (motivo) return { ok: false, motivo };
     desconectar(guildId);
     const conexion = conErrorVigilado(

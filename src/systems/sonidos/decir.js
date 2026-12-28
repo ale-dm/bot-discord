@@ -1,46 +1,56 @@
-// 🗣️ TTS desde el panel de sonidos (#753): la frase se genera con la voz del bot y se suma a la mezcla como un sonido más.
-const fs = require("fs");
-const os = require("os");
-const path = require("path");
-const { createLogger } = require("../../core/logger");
-const tts = require("../../services/tts");
+// 🗣️ TTS desde el panel de sonidos (#753, #964): la frase entra en la misma cola de lecturas que /voz y suena mezclada
+// con los sonidos, con su máximo de caracteres por nivel y sin contar como uso ni dar XP.
+const tts = require("../tts");
 const vozAjustes = require("../duende/vozAjustes");
-const sonidos = require("../sonidos");
 const ventajas = require("../ventajas");
 
-const log = createLogger("Sonidos");
 const MAX_FRASE = 200;
-let contador = 0;
 
 /** Los caracteres que puede decir esa persona (#798). */
 const maximoDe = (guildId, userId) => ventajas.valor(guildId, userId, "frase", MAX_FRASE);
 
+/** Conserva los avisos de Decir (sin el prefijo de la cola de /voz, que ya lo pone el panel). */
+function motivoDe(resultado) {
+    if (!resultado || resultado.ok) return resultado;
+    const motivo = String(resultado.motivo ?? "");
+    if (motivo.includes("generar el audio")) return { ...resultado, motivo: "No pude generar la voz. Vuelve a intentarlo." };
+    if (motivo.includes("reproducir el audio")) return { ...resultado, motivo: "No pude reproducirlo. Vuelve a intentarlo." };
+    if (motivo.includes("canal de voz para usar"))
+        return { ...resultado, motivo: "Entra en un canal de voz, o pide al bot que se quede con /voz." };
+    if (motivo.includes("No tengo permisos")) return { ...resultado, motivo: "Me faltan permisos para entrar a ese canal o hablar en él." };
+    return { ...resultado, motivo: motivo.replace(/^❌\s*/, "") };
+}
+
 /**
- * Dice la frase en el canal (mismas reglas que un sonido: canal, horario de silencio, ⏹️ Parar). Una frase nueva de la misma
- * persona sustituye a la suya anterior si aún sonaba. `deps` es para los tests.
- * @returns {Promise<{ ok: boolean, motivo?: string }>} se resuelve cuando termina de decirla
+ * Dice la frase en el canal por la cola compartida con /voz (canal, horario de silencio, ⏹️ Parar y autor visible).
+ * Se resuelve cuando termina de decirla. `deps` es para los tests.
+ * @returns {Promise<{ ok: boolean, motivo?: string }>}
  */
-async function decir(guildId, canal, { texto, voz, userId }, deps = {}) {
+async function decir(guildId, canal, { texto, voz, userId, autor }, deps = {}) {
+    const maximo = maximoDe(guildId, userId);
     const frase = String(texto ?? "")
         .trim()
-        .slice(0, maximoDe(guildId, userId));
+        .slice(0, maximo);
     if (!frase) return { ok: false, motivo: "Escribe algo para decir." };
     const ajustes = vozAjustes.vozGlobal(guildId);
-    let audio;
-    try {
-        const opciones = { voice: voz || ajustes.voz, velocidad: ajustes.velocidad, tono: ajustes.tono, volumen: ajustes.volumen };
-        audio = await (deps.sintetizar || tts.synthesizeSpeech)(frase, opciones);
-    } catch (e) {
-        log.warn(`No se pudo generar la voz de una frase en ${guildId}: ${e.message}`);
-        return { ok: false, motivo: "No pude generar la voz. Vuelve a intentarlo." };
-    }
-    const ruta = path.join(os.tmpdir(), `duende-frase-${process.pid}-${++contador}.wav`);
-    fs.writeFileSync(ruta, audio);
-    try {
-        return await (deps.reproducirArchivo || sonidos.reproducirArchivo)(guildId, canal, { sonidoId: `frase:${userId}`, ruta }, deps);
-    } finally {
-        fs.rmSync(ruta, { force: true });
-    }
+    const vozElegida = { voz: voz || ajustes.voz, velocidad: ajustes.velocidad, tono: ajustes.tono, volumen: ajustes.volumen };
+    return new Promise((resolve) => {
+        const r = tts.encolar(
+            guildId,
+            {
+                texto: frase,
+                voz: vozElegida,
+                usuarioId: userId,
+                autor: autor || "",
+                canal,
+                origen: "decir",
+                limite: maximo,
+                alTerminar: (resultado) => resolve(motivoDe(resultado)),
+            },
+            deps,
+        );
+        if (!r.ok) resolve(motivoDe(r));
+    });
 }
 
 module.exports = { MAX_FRASE, maximoDe, decir };

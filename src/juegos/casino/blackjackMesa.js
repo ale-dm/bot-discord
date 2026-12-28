@@ -1,9 +1,13 @@
-// Lo común de la mesa de blackjack: las partidas en curso, cerrar una, cobrar una apuesta extra (doblar, separar) y liquidar un
-// blackjack natural. Lo usan juegos/casino/blackjack y juegos/casino/blackjackSplit.
+// Lo común de la mesa de blackjack: las partidas en curso, cerrar una, cobrar una apuesta extra (doblar, separar),
+// liquidar un blackjack natural y encolar las interacciones de cada jugador para que no se pisen.
+// Lo usan juegos/casino/blackjack y juegos/casino/blackjackSplit.
 const { MessageFlags } = require("discord.js");
 const activeGames = require("../../systems/activeGames");
 const { cobrarExtraBJ, cobrarNatural } = require("../../systems/blackjackCobros");
 const { ERROR_RESULTADO, embedNatural, filaFin } = require("./blackjackVista");
+const dibujoMesa = require("./blackjackDibujo");
+const { responderConMesa } = require("./blackjackRespuesta");
+const { encolar } = require("./cola");
 
 // Partidas en curso: userId -> estado. El dinero apostado se registra además en
 // activeGames para poder devolverlo si el bot se reinicia a mitad de partida.
@@ -38,8 +42,12 @@ async function responderNatural(interaction, state, tipo, { editar = false, nota
         await interaction.reply({ content: ERROR_RESULTADO, flags: MessageFlags.Ephemeral });
         return;
     }
-    await interaction[editar ? "update" : "reply"]({ embeds: [embed], components: [filaFin(state)] });
+    // Se cierra antes de dibujar y responder: otra pulsación seguida ya encuentra la partida terminada.
     terminarPartida(userId);
+    await responderConMesa(interaction, editar ? "update" : "reply", {
+        payload: { embeds: [embed], components: [filaFin(state)] },
+        vista: dibujoMesa.vistaNatural(state, tipo),
+    });
 }
 
-module.exports = { partidasBJ, terminarPartida, cobrarExtra, responderNatural };
+module.exports = { partidasBJ, terminarPartida, cobrarExtra, responderNatural, encolar };

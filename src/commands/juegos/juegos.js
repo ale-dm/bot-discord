@@ -1,55 +1,101 @@
-// /juegos: todo lo que es apostar monedas, en pestañas: 🎰 Casino · ⚽ Apuestas · ⚔️ Retos · 📋 Mis jugadas ·
-// 📊 Stats. Sustituye a /blackjack, /ruleta, /tragaperras, /adivinar, /ppt, /apuestas, /quiniela y /misapuestas: su
-// lógica sigue en src/juegos (sin comando), y aquí se reparten los botones del casino (casino_*) y las
-// pestañas (juegos_*). Los paneles están en src/paneles.
+// /casino: todo lo que es apostar monedas, en pestañas: 🎰 Juegos · 🃏 Salas · ⚽ Apuestas · ⚔️ Retos · 📋 Lo mío. Sustituye a
+// /juegos y a los antiguos comandos de casino y salas: su lógica sigue en src/juegos y en los módulos de salas de esta
+// carpeta (sin `data`), y aquí se reparten los botones del casino (casino_*), las pestañas (juegos_*) y las salas
+// (juegos_sala_*). Los paneles están en src/paneles.
 const { SlashCommandBuilder, MessageFlags } = require("discord.js");
 const casino = require("../../paneles/casino");
+const casinoSalas = require("../../paneles/casinoSalas");
+const { modalAbrirMesa } = require("../../paneles/poker");
+const mesas = require("../../systems/poker/mesas");
 const { buildMisJugadas } = require("../../paneles/misJugadas");
 const { buildStatsJuegos } = require("../../paneles/juegos");
 const { buildRetos } = require("../../paneles/retos");
 const apuestas = require("../../juegos/apuestas/apuestas");
+const bingo = require("./bingo");
+const carreras = require("./carreras");
+const torneo = require("./torneo");
+const guildSettings = require("../../systems/guildSettings");
+const mantenimiento = require("../../systems/mantenimiento");
+const { efimero } = require("../../discord/respuestas");
+const { FLAG_V2, edicionV2 } = require("../../paneles/v2Comun");
+const { responderPortada } = require("../../juegos/casino/respuesta");
+const { asegurar } = require("../../systems/miembrosPresentes");
+
+// Cómo se abre cada sala desde 🃏 Salas y el texto que sale si su regla ACL la bloquea (sin nombrar un comando que ya no existe).
+const SALAS = {
+    bingo: { etiqueta: "El bingo", abrir: (client, base) => bingo.run(client, base) },
+    poker: { etiqueta: "El póker", abrir: (_client, base, interaction) => abrirPoker(base, interaction) },
+    carreras: { etiqueta: "Las carreras", abrir: (client, base) => carreras.run(client, base) },
+    torneo: { etiqueta: "El torneo", abrir: (client, base) => torneo.run(client, base) },
+};
+
+/** Con una mesa ya abierta, «Ver mesa» responde en privado con su enlace; si no, abre el formulario de fichas. */
+function abrirPoker(base, interaction) {
+    const mesa = mesas.activa(base.guildId);
+    if (!mesa) return interaction.showModal(modalAbrirMesa());
+    const donde = `<#${mesa.channelId}>`;
+    const enlace = mesa.messageId ? `: https://discord.com/channels/${mesa.guildId}/${mesa.channelId}/${mesa.messageId}` : ".";
+    return base.reply(efimero(`🃏 La mesa de póker está abierta en ${donde}${enlace}`));
+}
+
+// Opciones antiguas de `seccion` que siguen llevando a su pestaña (o a Stats de Lo mío).
+const SECCIONES = {
+    casino: "juegos",
+    juegos: "juegos",
+    salas: "salas",
+    apuestas: "apuestas",
+    retos: "retos",
+    jugadas: "lomio",
+    lomio: "lomio",
+    stats: "stats",
+};
 
 module.exports = {
     componentHandlers: [
-        { types: ["button"], prefixes: ["casino_", "juegos_"], method: "handleButton", acl: "juegos" },
-        { types: ["stringSelect"], ids: ["casino_ruleta_numero_sel", "casino_ruleta_calle_sel"], method: "handleSelect", acl: "juegos" },
+        { types: ["button"], prefixes: ["casino_", "juegos_"], method: "handleButton", acl: "casino" },
+        { types: ["stringSelect"], ids: ["casino_ruleta_numero_sel", "casino_ruleta_calle_sel"], method: "handleSelect", acl: "casino" },
     ],
     data: new SlashCommandBuilder()
-        .setName("juegos")
-        .setDescription("Casino, apuestas deportivas, quiniela y retos: juega, mira tus jugadas y tus estadísticas")
+        .setName("casino")
+        .setDescription("Casino, salas, apuestas deportivas, quiniela y retos: juega, mira tus jugadas y tus estadísticas")
         .addStringOption((o) =>
             o
                 .setName("seccion")
                 .setDescription("Por dónde empezar")
                 .addChoices(
-                    { name: "🎰 Casino", value: "casino" },
+                    { name: "🎰 Juegos", value: "juegos" },
+                    { name: "🃏 Salas", value: "salas" },
                     { name: "⚽ Apuestas", value: "apuestas" },
                     { name: "⚔️ Retos", value: "retos" },
-                    { name: "📋 Mis jugadas", value: "jugadas" },
-                    { name: "📊 Stats", value: "stats" },
+                    { name: "📋 Lo mío", value: "lomio" },
                 )
                 .setRequired(false),
         ),
 
     async run(client, interaction) {
         const userId = interaction.user.id;
-        const seccion = interaction.options.getString("seccion") || "casino";
+        const seccion = SECCIONES[interaction.options.getString("seccion") || "juegos"] || "juegos";
         if (seccion === "apuestas") {
             await apuestas.run(client, interaction, 1, "laliga");
             return;
         }
+        if (seccion === "juegos") {
+            await responderPortada(interaction, "reply", { userId, guildId: interaction.guildId });
+            return;
+        }
         const payload =
-            seccion === "jugadas"
-                ? buildMisJugadas(userId, "activas")
-                : seccion === "stats"
-                  ? buildStatsJuegos(userId, interaction.user.username)
-                  : seccion === "retos"
-                    ? buildRetos(userId)
-                    : casino.buildHome(userId, interaction.guildId);
+            seccion === "salas"
+                ? casinoSalas.buildSalas(interaction.guildId)
+                : seccion === "lomio"
+                  ? buildMisJugadas(userId, "activas")
+                  : seccion === "stats"
+                    ? buildStatsJuegos(userId, interaction.user.username)
+                    : buildRetos(userId);
         await interaction.reply(payload);
     },
 
     async handleButton(client, interaction) {
+        const base = interaction;
         // Solo quien abrió el panel (por la metadata del mensaje).
         const ownerId = interaction.message.interaction?.user?.id || interaction.message.interactionMetadata?.user?.id;
         if (ownerId && ownerId !== interaction.user.id) {
@@ -58,24 +104,36 @@ module.exports = {
         }
         const id = interaction.customId;
         if (id === "juegos_casino") {
-            await interaction.update(casino.buildHome(interaction.user.id, interaction.guildId));
+            await responderPortada(interaction, "update", {
+                userId: interaction.user.id,
+                guildId: interaction.guildId,
+                extra: { content: null, embeds: [], attachments: [] },
+            });
             return;
         }
-        if (id === "juegos_jugadas") {
-            await interaction.update(buildMisJugadas(interaction.user.id, "activas"));
+        if (id === "juegos_salas") {
+            await interaction.update(edicionV2(casinoSalas.buildSalas(interaction.guildId)));
+            return;
+        }
+        if (id === "juegos_jugadas" || id === "juegos_lomio") {
+            await interaction.update(edicionV2(buildMisJugadas(interaction.user.id, "activas")));
             return;
         }
         if (id === "juegos_stats") {
-            await interaction.update(buildStatsJuegos(interaction.user.id, interaction.user.username));
+            await interaction.update(edicionV2(buildStatsJuegos(interaction.user.id, interaction.user.username)));
             return;
         }
         if (id === "juegos_retos") {
-            await interaction.update(buildRetos(interaction.user.id));
+            await interaction.update(edicionV2(buildRetos(interaction.user.id)));
             return;
         }
         // juegos_apuestas_{competición}: la lista de partidos de esa competición.
         if (id.startsWith("juegos_apuestas_")) {
             await apuestas.run(client, interaction, 1, id.replace("juegos_apuestas_", "") || "laliga");
+            return;
+        }
+        if (id.startsWith("juegos_sala_")) {
+            await abrirSala(client, base, interaction, id.slice("juegos_sala_".length));
             return;
         }
         await botonCasino(client, interaction);
@@ -85,17 +143,15 @@ module.exports = {
     async handleSelect(client, interaction) {
         const n = Number(interaction.values[0]);
         const tipo = interaction.customId === "casino_ruleta_calle_sel" ? "calle" : "numero";
-        await interaction.update(casino.buildPickMontoRuleta(interaction.user.id, tipo, n));
+        await interaction.update(edicionV2(casino.buildPickMontoRuleta(interaction.user.id, tipo, n)));
     },
 };
 
 // Pantallas del casino que no juegan (sin tocar dinero): customId → panel.
 const PANTALLAS_CASINO = {
-    casino_home: (i) => casino.buildHome(i.user.id, i.guildId),
-    casino_refresh: (i) => casino.buildHome(i.user.id, i.guildId),
     casino_stats: (i) => casino.buildStats(i.user.id, i.user.username),
     casino_historial: (i) => casino.buildHistorial(i.user.id),
-    casino_ranking: () => casino.buildRanking(),
+    casino_ranking: async (i) => casino.buildRanking(i.user.id, await asegurar(i.guild)),
     // Botones de mensajes antiguos: cada juego pasa por su selector de importes.
     casino_tragaperras: (i) => casino.buildPickApuesta(i.user.id, "tragaperras"),
     casino_blackjack: (i) => casino.buildPickApuesta(i.user.id, "blackjack"),
@@ -151,13 +207,21 @@ async function botonCasino(client, interaction) {
     const id = interaction.customId;
     const userId = interaction.user.id;
 
+    if (id === "casino_home" || id === "casino_refresh") {
+        await responderPortada(interaction, "update", {
+            userId,
+            guildId: interaction.guildId,
+            extra: { content: null, embeds: [], attachments: [] },
+        });
+        return;
+    }
     if (PANTALLAS_CASINO[id]) {
-        await interaction.update(PANTALLAS_CASINO[id](interaction));
+        await interaction.update(edicionV2(await PANTALLAS_CASINO[id](interaction)));
         return;
     }
     const ruta = RUTAS_CASINO.find((r) => (r.id ? r.id === id : id.startsWith(r.prefijo)));
     if (ruta) {
-        await interaction.update(ruta.panel(interaction, ruta.prefijo ? id.slice(ruta.prefijo.length) : ""));
+        await interaction.update(edicionV2(ruta.panel(interaction, ruta.prefijo ? id.slice(ruta.prefijo.length) : "")));
         return;
     }
 
@@ -166,12 +230,38 @@ async function botonCasino(client, interaction) {
         const apuesta = parseInt(apuestaTxt);
         // En ppt, con el importe elegido falta la jugada.
         if (juego === "ppt" && !resto.length) {
-            await interaction.update(casino.buildPickJugadaPpt(userId, apuesta));
+            await interaction.update(edicionV2(casino.buildPickJugadaPpt(userId, apuesta)));
             return;
         }
         const def = JUEGOS[juego];
         if (def) await require(def.modulo).run(client, makeFakeInteraction(interaction, def.opciones(apuesta, resto)));
     }
+}
+
+// Abre una sala desde 🃏 Salas: comprueba el mantenimiento y la regla de `casino` y la de la sala (canal, rol y apagado).
+async function abrirSala(client, base, interaction, sala) {
+    const def = SALAS[sala];
+    if (!def) return;
+    if (!base.guildId) {
+        await base.reply(efimero("Esto solo funciona en un servidor."));
+        return;
+    }
+    const bloqueo = mantenimiento.mensajeSiBloquea(base);
+    if (bloqueo) {
+        await base.reply(efimero(bloqueo));
+        return;
+    }
+    for (const [regla, etiqueta] of [
+        ["casino", null],
+        [sala, def.etiqueta],
+    ]) {
+        const acl = guildSettings.isCommandAllowed(base, regla, etiqueta);
+        if (!acl.ok) {
+            await base.reply(efimero(acl.message || "⛔ Acción no permitida aquí."));
+            return;
+        }
+    }
+    await def.abrir(client, base, interaction);
 }
 
 // Adapta reply/deferReply a update/deferUpdate para que los juegos editen el mensaje del panel en
@@ -182,7 +272,8 @@ async function botonCasino(client, interaction) {
 function makeFakeInteraction(interaction, optionsMap) {
     let replied = false;
     const opcion = (name) => (optionsMap[name] !== undefined ? optionsMap[name] : null);
-    const esAviso = (p) => Boolean(p.flags) && !p.embeds?.length;
+    const esAviso = (p) => Boolean(p.flags) && !(p.flags & FLAG_V2) && !p.embeds?.length;
+    const editarV2 = (payload) => (payload && payload.flags & FLAG_V2 ? edicionV2(payload) : payload);
     return {
         ...interaction,
         options: { getInteger: opcion, getString: opcion, getBoolean: opcion },
@@ -193,12 +284,13 @@ function makeFakeInteraction(interaction, optionsMap) {
             }
             if (!replied) {
                 replied = true;
+                if (payload.flags & FLAG_V2) return interaction.update(editarV2(payload));
                 const { flags: _flags, ...edicion } = payload;
                 return interaction.update(edicion);
             }
             return interaction.followUp({ ...payload, flags: MessageFlags.Ephemeral });
         },
-        editReply: async (payload) => interaction.editReply(payload),
+        editReply: async (payload) => interaction.editReply(editarV2(payload)),
         deferReply: async () => interaction.deferUpdate(),
         followUp: async (payload) => interaction.followUp(payload),
     };

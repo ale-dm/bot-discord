@@ -1,4 +1,4 @@
-// 🔊 Config Global → 🤖 Duende → voz global del Duende y de /tts: 🔊 Voz (formulario con voz, velocidad, tono y volumen)
+// 🔊 Config Global → 🤖 Duende → voz global del Duende y de /voz: 🔊 Voz (formulario con voz, velocidad, tono y volumen)
 // y ▶️ Escuchar (una muestra con lo guardado). Cada personalidad puede cambiarla en /duende → 🎭 Personalidad.
 const { MessageFlags } = require("discord.js");
 const vozAjustes = require("../../systems/duende/vozAjustes");
@@ -7,7 +7,7 @@ const { modalConCampos, opcionElegida } = require("../common");
 const { guardarAuditado } = require("./guardar");
 const { buildDuendePanel } = require("./vistas");
 
-// 🔊 La voz global del Duende y de /tts (systems/duende/vozAjustes.js).
+// 🔊 La voz global del Duende y de /voz (systems/duende/vozAjustes.js).
 async function accionDuendeVoz(interaction, id, guildId) {
     await interaction.showModal(
         modalConCampos("paneladmin_cfg_duende_voz_modal", "Voz del Duende", vozAjustes.camposFormulario(vozAjustes.vozGlobal(guildId))),

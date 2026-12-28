@@ -19,6 +19,7 @@ const { simpleModal, modalConCampos } = require("../common");
 const { paginaDeLista, filaPaginas, paginaDeId } = require("../../paneles/menuPaginado");
 const { log, buildPlexHome, buildPlexTrofeos, buildRolesGordos, buildDiagnosticoIdiomas, buildRankingSemanal } = require("./vistas");
 const resenas = require("./resenas");
+const { asegurar } = require("../../systems/miembrosPresentes");
 
 async function accionHome(interaction, id, guildId) {
     await interaction.update(buildPlexHome(guildId));
@@ -26,7 +27,7 @@ async function accionHome(interaction, id, guildId) {
 }
 
 async function accionRanking(interaction, id, guildId) {
-    await interaction.reply(buildRankingSemanal(guildId));
+    await interaction.reply(buildRankingSemanal(guildId, await asegurar(interaction.guild)));
     return true;
 }
 

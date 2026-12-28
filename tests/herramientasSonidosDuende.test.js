@@ -187,6 +187,17 @@ describe("permisos, silencio y canal de voz", () => {
         expect(anunciar).not.toHaveBeenCalled();
     });
 
+    test("en la conversación gratis por turnos pide reproducir en su propia conexión; fuera de ella no", async () => {
+        const escayola = sonido(1, "Escayola");
+        const propia = crearDeps({ lista: [escayola] });
+        await h.poner_sonido({ nombre: "Escayola" }, { ...ctx(), conversacionGratis: true }, propia.d);
+        expect(propia.reproducir.mock.calls[0][3]).toEqual(expect.objectContaining({ conversacionPropia: true }));
+
+        const normal = crearDeps({ lista: [escayola] });
+        await h.poner_sonido({ nombre: "Escayola" }, ctx(), normal.d);
+        expect(normal.reproducir.mock.calls[0][3].conversacionPropia).toBeUndefined();
+    });
+
     test("en la tertulia no adivina quién habla y no pone sonidos", async () => {
         const escayola = sonido(1, "Escayola");
         const { d, reproducir } = crearDeps({ lista: [escayola] });

@@ -6,6 +6,7 @@ const misapuestas = require("../src/paneles/misJugadas");
 const juegos = require("../src/commands/juegos/juegos");
 const quiniela = require("../src/juegos/apuestas/quiniela");
 const apuestas = require("../src/juegos/apuestas/apuestas");
+const { texto, ids } = require("./helpers/v2");
 
 const futuro = (h) => new Date(Date.now() + h * 3600 * 1000).toISOString();
 const pasado = (h) => new Date(Date.now() - h * 3600 * 1000).toISOString();
@@ -50,8 +51,6 @@ const interaccion = (extra = {}) => ({
     update: jest.fn(async () => {}),
     ...extra,
 });
-const texto = (payload) => JSON.stringify(payload.embeds.map((e) => e.data));
-const ids = (payload) => payload.components.flatMap((r) => r.components.map((b) => b.data.custom_id));
 
 test("el detalle de una quiniela marca aciertos solo en los partidos jugados", () => {
     const d = jugadas.detalleQuiniela(qAbierta, "12X1");
@@ -67,19 +66,21 @@ test("/quiniela, si ya has apostado, enseña tus pronósticos y el botón de Mis
     expect(texto(payload)).toMatch(/1✅ 2❌ X⏳ 1⏳/);
     expect(ids(payload).slice(0, 3)).toEqual(["misapuestas_activas_ana", "quiniela_refrescar_laliga", "apuestas_pagina_laliga_1"]);
     // Y debajo, las pestañas de /juegos.
-    expect(ids(payload).slice(3)).toEqual(["juegos_casino", "juegos_apuestas_laliga", "juegos_retos", "juegos_jugadas", "juegos_stats"]);
+    expect(ids(payload).slice(3)).toEqual(["juegos_casino", "juegos_salas", "juegos_apuestas_laliga", "juegos_retos", "juegos_jugadas"]);
 
     const otro = interaccion({ user: { id: "luis" } });
     await quiniela.run(null, otro);
     expect(ids(otro.reply.mock.calls[0][0])[0]).toBe(`quiniela_apostar_${qAbierta}`);
 });
 
-test("Mis jugadas junta partidos y quinielas, y los botones editan el mensaje (E-13)", async () => {
+test("/casino seccion:jugadas abre Lo mío y sus botones editan el mensaje (E-13)", async () => {
     const i = interaccion({ options: { getString: () => "jugadas" } });
     await juegos.run(null, i);
     const enJuego = i.reply.mock.calls[0][0];
     expect(texto(enJuego)).toMatch(/Celta/);
     expect(texto(enJuego)).toMatch(/Jornada 40/);
+    // 📊 Stats está en la misma pestaña 📋 Lo mío.
+    expect(ids(enJuego)).toContain("misapuestas_stats_ana");
 
     const stats = interaccion({ customId: "misapuestas_stats_ana" });
     await misapuestas.handleButton(null, stats);

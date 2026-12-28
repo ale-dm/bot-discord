@@ -1,4 +1,4 @@
-// Voz del bot (/tts y las respuestas habladas del Duende) con Gemini TTS. Devuelve un WAV listo para reproducir.
+// Voz del bot (/voz y las respuestas habladas del Duende) con Gemini TTS. Devuelve un WAV listo para reproducir.
 //
 // Modelos: GEMINI_TTS_MODEL (por defecto gemini-3.8-flash-lite-tts, el más barato) y, si ese falla, los de GEMINI_TTS_FALLBACK_MODELS, en
 // orden. El último que ha funcionado se prueba primero la siguiente vez.

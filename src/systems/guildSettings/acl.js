@@ -4,6 +4,14 @@ const db = require("../../core/db");
 const { createLogger } = require("../../core/logger");
 
 const log = createLogger("Ajustes");
+// Las salas ya no son comandos, pero sus botones siguen usando su clave ACL: si el aviso sale sin etiqueta
+// (p. ej. al pulsar un botón público), que no nombre un comando que ya no existe.
+const ETIQUETAS_SALA = {
+    bingo: { nombre: "El bingo", pluralFemenino: false },
+    poker: { nombre: "El póker", pluralFemenino: false },
+    carreras: { nombre: "Las carreras", pluralFemenino: true },
+    torneo: { nombre: "El torneo", pluralFemenino: false },
+};
 function parseCsvIds(raw) {
     if (!raw) return [];
     return String(raw)
@@ -72,22 +80,40 @@ function listCommandAcl(guildId) {
     }));
 }
 
-function isCommandAllowed(interaction, commandName) {
+function isCommandAllowed(interaction, commandName, etiqueta = null) {
     if (!interaction?.guildId || !commandName) return { ok: true };
     const acl = getCommandAcl(interaction.guildId, commandName);
+    const sala = ETIQUETAS_SALA[commandName];
+    const nombreSala = etiqueta || sala?.nombre;
+    const pluralFemenino = Boolean(sala?.pluralFemenino) && (!etiqueta || etiqueta === sala.nombre);
     if (!acl.enabled) {
-        return { ok: false, message: `⛔ El comando /${commandName} está deshabilitado en este servidor.` };
+        const sujeto = nombreSala || `El comando /${commandName}`;
+        return {
+            ok: false,
+            message: pluralFemenino
+                ? `⛔ ${sujeto} están deshabilitadas en este servidor.`
+                : `⛔ ${sujeto} está deshabilitado en este servidor.`,
+        };
     }
 
+    const nombre = nombreSala || `/${commandName}`;
     if (acl.allowedChannels.length > 0 && !acl.allowedChannels.includes(interaction.channelId)) {
-        return { ok: false, message: `⛔ /${commandName} no está permitido en este canal.` };
+        return {
+            ok: false,
+            message: pluralFemenino ? `⛔ ${nombre} no están permitidas en este canal.` : `⛔ ${nombre} no está permitido en este canal.`,
+        };
     }
 
     if (acl.allowedRoles.length > 0) {
         const memberRoles = interaction.member?.roles?.cache ? [...interaction.member.roles.cache.keys()] : [];
         const hasAllowedRole = memberRoles.some((roleId) => acl.allowedRoles.includes(roleId));
         if (!hasAllowedRole) {
-            return { ok: false, message: `⛔ /${commandName} requiere uno de los roles permitidos.` };
+            return {
+                ok: false,
+                message: pluralFemenino
+                    ? `⛔ ${nombre} requieren uno de los roles permitidos.`
+                    : `⛔ ${nombre} requiere uno de los roles permitidos.`,
+            };
         }
     }
 

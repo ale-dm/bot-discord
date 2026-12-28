@@ -4,6 +4,7 @@
 const db = require("../src/core/db");
 const guildSettings = require("../src/systems/guildSettings");
 const adivinar = require("../src/juegos/casino/adivinar");
+const { texto: textoV2, titulo: tituloV2 } = require("./helpers/v2");
 
 const G = "g-adivinar-rondas";
 guildSettings.setSetting(G, "casino.global_cooldown_sec", 0);
@@ -30,8 +31,8 @@ function interaccion(userId, { customId = null, apuesta = 100 } = {}) {
         isButton: () => true,
     };
 }
-const textoDe = (embed) => JSON.stringify(embed.data ?? embed);
-const ultimoEmbed = (mock) => mock.mock.calls.at(-1)[0].embeds[0];
+const textoDe = (payload) => textoV2(payload);
+const ultimoEmbed = (mock) => mock.mock.calls.at(-1)[0];
 
 beforeEach(() => {
     jest.spyOn(Math, "random").mockReturnValue(0.999999);
@@ -137,7 +138,7 @@ describe("el resto de caminos", () => {
         i.options.getInteger = () => null;
         await adivinar.run(null, i);
         expect(i.reply).toHaveBeenCalledTimes(1);
-        expect(i.reply.mock.calls[0][0].embeds[0].data.title).toContain("Elige tu apuesta");
+        expect(tituloV2(i.reply.mock.calls[0][0])).toContain("Elige tu apuesta");
         const boton = await pulsar(u, "adivinar_color_rojo");
         expect(boton.reply.mock.calls[0][0].content).toContain("No tienes una partida activa");
     });

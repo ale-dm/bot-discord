@@ -2,6 +2,7 @@
 const db = require("../../core/db");
 const { normalizar } = require("../plexFichas");
 const { normalizarFila } = require("./guardar");
+const { filtrar, dentro } = require("../miembrosPresentes");
 
 const JOIN_PREF = "LEFT JOIN plex_preferencias p ON p.guildId = r.guildId AND p.userId = r.userId";
 const PUBLICAS = "r.oculto = 0 AND COALESCE(p.ocultar_resenas, 0) = 0";
@@ -72,19 +73,23 @@ function ultimas(guildId, { limite = 10 } = {}) {
 }
 
 /** Quién más reseñas escribe (sin contar a quien las oculta). */
-function rankingValoradores(guildId, { limite = 5 } = {}) {
-    return db
-        .prepare(
-            `SELECT r.userId, COUNT(*) AS n FROM plex_resenas r ${JOIN_PREF}
+function rankingValoradores(guildId, { limite = 5, presentes = null } = {}) {
+    const sql = `SELECT r.userId, COUNT(*) AS n FROM plex_resenas r ${JOIN_PREF}
              WHERE r.guildId = ? AND ${PUBLICAS}
-             GROUP BY r.userId ORDER BY n DESC, r.userId ASC LIMIT ?`,
-        )
-        .all(guildId, limite);
+             GROUP BY r.userId ORDER BY n DESC, r.userId ASC`;
+    if (!presentes) return db.prepare(`${sql} LIMIT ?`).all(guildId, limite);
+    return filtrar(db.prepare(sql).all(guildId), presentes).slice(0, limite);
 }
 
 /** El puesto de alguien en «Quién más valora» y cuántas reseñas públicas tiene, o null (#693). */
-function puestoValorador(guildId, userId) {
+function puestoValorador(guildId, userId, presentes = null) {
     const uid = String(userId);
+    if (!dentro(presentes, uid)) return null;
+    if (presentes) {
+        const filas = rankingValoradores(guildId, { limite: Number.MAX_SAFE_INTEGER, presentes });
+        const i = filas.findIndex((f) => String(f.userId) === uid);
+        return i < 0 ? null : { userId: uid, puesto: i + 1, n: filas[i].n };
+    }
     const mio = db
         .prepare(`SELECT COUNT(*) AS n FROM plex_resenas r ${JOIN_PREF} WHERE r.guildId = ? AND r.userId = ? AND ${PUBLICAS}`)
         .get(guildId, uid);
@@ -101,10 +106,16 @@ function puestoValorador(guildId, userId) {
 }
 
 /** El puesto de alguien en «Más generoso» o «Más crítico», con el mínimo de votos, o null (#693). */
-function puestoGenerosidad(guildId, userId, { orden = "DESC", minVotos = 3 } = {}) {
+function puestoGenerosidad(guildId, userId, { orden = "DESC", minVotos = 3, presentes = null } = {}) {
     const uid = String(userId);
-    const cmp = orden === "ASC" ? "<" : ">";
+    if (!dentro(presentes, uid)) return null;
     const minimo = Math.max(1, Number(minVotos) || 1);
+    if (presentes) {
+        const filas = generosidad(guildId, { orden, minVotos: minimo, limite: Number.MAX_SAFE_INTEGER, presentes });
+        const i = filas.findIndex((f) => String(f.userId) === uid);
+        return i < 0 ? null : { userId: uid, puesto: i + 1, media: filas[i].media, n: filas[i].n };
+    }
+    const cmp = orden === "ASC" ? "<" : ">";
     const mio = db
         .prepare(
             `SELECT r.userId, ROUND(AVG(r.nota) / 2, 1) AS media, COUNT(*) AS n
@@ -148,17 +159,16 @@ function titulosLlamados(guildId, texto) {
 }
 
 /** Quién da la media más alta (`orden` DESC, 😇 generoso) o la más baja (ASC, 😈 crítico), con un mínimo de reseñas. */
-function generosidad(guildId, { orden = "DESC", minVotos = 3, limite = 5 } = {}) {
+function generosidad(guildId, { orden = "DESC", minVotos = 3, limite = 5, presentes = null } = {}) {
     const sentido = orden === "ASC" ? "ASC" : "DESC";
-    return db
-        .prepare(
-            `SELECT r.userId, ROUND(AVG(r.nota) / 2, 1) AS media, COUNT(*) AS n
+    const sql = `SELECT r.userId, ROUND(AVG(r.nota) / 2, 1) AS media, COUNT(*) AS n
              FROM plex_resenas r ${JOIN_PREF}
              WHERE r.guildId = ? AND ${PUBLICAS}
              GROUP BY r.userId HAVING COUNT(*) >= ?
-             ORDER BY media ${sentido}, n DESC, r.userId ASC LIMIT ?`,
-        )
-        .all(guildId, Math.max(1, Number(minVotos) || 1), limite);
+             ORDER BY media ${sentido}, n DESC, r.userId ASC`;
+    const minimo = Math.max(1, Number(minVotos) || 1);
+    if (!presentes) return db.prepare(`${sql} LIMIT ?`).all(guildId, minimo, limite);
+    return filtrar(db.prepare(sql).all(guildId, minimo), presentes).slice(0, limite);
 }
 
 /** La media (0–5) y los votos de todas las reseñas públicas del servidor: lo oculto de cada uno no cuenta (📊 Mi cine). */

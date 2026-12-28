@@ -1,8 +1,9 @@
 // 🧩 Combinadas (#1): los botones y formularios del boleto. El boleto se arma en un mensaje efímero (solo lo ve quien lo
 // arma): ⚽ Apuestas → 🧩 Combinada lo abre, y 🧩 Sumar a mi combinada (en un partido) añade una pata.
-const { EmbedBuilder, ModalBuilder, MessageFlags } = require("discord.js");
+const { ModalBuilder } = require("discord.js");
 const combinadas = require("../../systems/apuestas/combinadas");
 const { pantallaCombinada } = require("../../paneles/combinada");
+const { contenedor, edicionV2, texto, v2 } = require("../../paneles/v2Comun");
 const { efimero } = require("../../discord/respuestas");
 const { filasImporte, importeElegido } = require("../../paneles/importes");
 const sistemas = require("../../systems/apuestas/sistemas");
@@ -13,14 +14,16 @@ async function botonSistema(interaction, id, userId) {
     const patas = combinadas.borrador(userId);
     if (id === "combinada_sistema") {
         if (!sistemas.tamanosPara(patas.length).length)
-            return interaction.update(pantallaCombinada(userId, "🎛️ Un sistema necesita 3, 4 o 5 partidos en el boleto."));
+            return interaction.update(edicionV2(pantallaCombinada(userId, "🎛️ Un sistema necesita 3, 4 o 5 partidos en el boleto.")));
         return interaction.showModal(formularioSistema(patas.length));
     }
     const [, , k, cantidad] = id.split("_");
     const r = sistemas.apostar(interaction.guildId, userId, Number(k), Number(cantidad));
-    if (!r.ok) return interaction.update(pantallaCombinada(userId, r.mensaje));
+    if (!r.ok) return interaction.update(edicionV2(pantallaCombinada(userId, r.mensaje)));
     return interaction.update(
-        pantallaCombinada(userId, `✅ Sistema ${r.k} de ${r.m} registrado: ${r.combinaciones} combinaciones, ${r.coste} 🪙. ¡Suerte!`),
+        edicionV2(
+            pantallaCombinada(userId, `✅ Sistema ${r.k} de ${r.m} registrado: ${r.combinaciones} combinaciones, ${r.coste} 🪙. ¡Suerte!`),
+        ),
     );
 }
 
@@ -48,10 +51,10 @@ function modalSistema(interaction) {
 
 module.exports = {
     componentHandlers: [
-        { types: ["button"], ids: ["combinada_abrir"], method: "handleAbrir", acl: "juegos" },
-        { types: ["button"], prefixes: ["combinada_"], method: "handleButton", acl: "juegos" },
-        { types: ["stringSelect"], prefixes: ["combinada_sumar_"], method: "handleSumar", acl: "juegos" },
-        { types: ["modal"], prefixes: ["combinada_modal_"], method: "handleModal", acl: "juegos" },
+        { types: ["button"], ids: ["combinada_abrir"], method: "handleAbrir", acl: "casino" },
+        { types: ["button"], prefixes: ["combinada_"], method: "handleButton", acl: "casino" },
+        { types: ["stringSelect"], prefixes: ["combinada_sumar_"], method: "handleSumar", acl: "casino" },
+        { types: ["modal"], prefixes: ["combinada_modal_"], method: "handleModal", acl: "casino" },
     ],
 
     /** 🧩 Combinada, desde el panel de Apuestas: abre el boleto (efímero). */
@@ -68,16 +71,16 @@ module.exports = {
     async handleButton(client, interaction) {
         const id = interaction.customId;
         const userId = interaction.user.id;
-        if (id === "combinada_ver") return interaction.update(pantallaCombinada(userId));
+        if (id === "combinada_ver") return interaction.update(edicionV2(pantallaCombinada(userId)));
         if (id === "combinada_sistema" || id.startsWith("combinada_sistemaok_")) return botonSistema(interaction, id, userId);
         if (id === "combinada_vaciar") {
             combinadas.vaciar(userId);
-            return interaction.update(pantallaCombinada(userId, "🗑️ Boleto vaciado."));
+            return interaction.update(edicionV2(pantallaCombinada(userId, "🗑️ Boleto vaciado.")));
         }
         if (id.startsWith("combinada_quitar_")) {
             const quitada = combinadas.quitar(userId, id.replace("combinada_quitar_", ""));
             return interaction.update(
-                pantallaCombinada(userId, quitada ? "✖ Partido quitado." : "Ese partido ya no está en tu combinada."),
+                edicionV2(pantallaCombinada(userId, quitada ? "✖ Partido quitado." : "Ese partido ya no está en tu combinada.")),
             );
         }
         if (id === "combinada_apostar") {
@@ -101,13 +104,14 @@ module.exports = {
         const cantidad = importeElegido(interaction.fields);
         const r = combinadas.apostar(interaction.guildId, userId, cantidad);
         if (!r.ok) return interaction.reply(efimero(pantallaCombinada(userId, r.mensaje)));
-        const embed = new EmbedBuilder()
-            .setTitle("✅ ¡Combinada registrada!")
-            .setDescription(
-                `**Importe:** \`${cantidad}\` monedas · **Cuota total:** \`${r.cuota}\`\n` +
+        const c = contenedor(0x27ae60);
+        c.addTextDisplayComponents(
+            texto(
+                "## ✅ ¡Combinada registrada!\n\n" +
+                    `**Importe:** \`${cantidad}\` monedas · **Cuota total:** \`${r.cuota}\`\n` +
                     `**Si aciertas todos:** \`${r.premio}\` monedas.\n\nSe liquida a medida que se juegan sus partidos. ¡Suerte!`,
-            )
-            .setColor(0x27ae60);
-        return interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
+            ),
+        );
+        return interaction.reply(efimero(v2(c)));
     },
 };

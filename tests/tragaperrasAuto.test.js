@@ -7,6 +7,7 @@ const casinoTx = require("../src/systems/casinoTransactions");
 const autoexclusion = require("../src/systems/casinoAutoexclusion");
 const sistema = require("../src/systems/casino/tragaperras");
 const tragaperras = require("../src/juegos/casino/tragaperras");
+const { titulo, texto, filas, selects } = require("./helpers/v2");
 
 const G = "g-tragaperras-auto";
 const EFIMERO = 64;
@@ -169,11 +170,11 @@ describe("el mensaje y sus botones", () => {
         const u = jugador();
         const i = interaccion("", u, { options: { getInteger: () => 50 }, deferReply: jest.fn(async () => {}) });
         await tragaperras.run(null, i);
-        const filas = ultimo(i).components;
-        expect(filas).toHaveLength(2);
-        const menu = filas[1].components[0];
-        expect(menu.data.custom_id).toBe("tragaperras_auto_50");
-        expect(menu.options.map((o) => [o.data.label, o.data.value])).toEqual([
+        const filasV2 = filas(ultimo(i));
+        expect(filasV2).toHaveLength(2);
+        const menu = selects(ultimo(i))[0];
+        expect(menu.custom_id).toBe("tragaperras_auto_50");
+        expect(menu.options.map((o) => [o.label, o.value])).toEqual([
             ["🔁 Auto x10", "10"],
             ["🔁 Auto x25", "25"],
             ["🔁 Auto x50", "50"],
@@ -187,21 +188,21 @@ describe("el mensaje y sus botones", () => {
         expect(i.deferUpdate).toHaveBeenCalled();
         expect(filasTP(u)).toHaveLength(10);
         const final = ultimo(i);
-        expect(final.embeds[0].data.title).toBe("🎰 Tirada automática - Resumen");
-        expect(final.embeds[0].data.description).toMatch(/\*\*Tiradas:\*\* 10 de 10 \(50 monedas cada una\)/);
-        expect(final.embeds[0].data.description).toMatch(/\*\*Apostado:\*\* 500 monedas/);
-        expect(final.embeds[0].data.description).toMatch(/✅ Serie completa|JACKPOT/);
-        expect(final.components).toHaveLength(2); // los botones de siempre y el desplegable para otra serie
-        expect(final.components[1].components[0].data.custom_id).toBe("tragaperras_auto_50");
+        expect(titulo(final)).toBe("🎰 Tirada automática - Resumen");
+        expect(texto(final)).toMatch(/\*\*Tiradas:\*\* 10 de 10 \(50 monedas cada una\)/);
+        expect(texto(final)).toMatch(/\*\*Apostado:\*\* 500 monedas/);
+        expect(texto(final)).toMatch(/✅ Serie completa|JACKPOT/);
+        expect(filas(final)).toHaveLength(2); // los botones de siempre y el desplegable para otra serie
+        expect(filas(final)[1].components[0].custom_id).toBe("tragaperras_auto_50");
     });
 
     test("mientras dura, el mensaje enseña el progreso con un botón para parar", async () => {
         const u = jugador();
         const i = interaccion("tragaperras_auto_20", u, { values: ["10"] });
         await tragaperras.handleButton(null, i);
-        const enCurso = embeds(i).filter((p) => p.embeds[0].data.title === "🎰 Tirada automática en marcha…");
+        const enCurso = embeds(i).filter((p) => titulo(p) === "🎰 Tirada automática en marcha…");
         expect(enCurso.length).toBeGreaterThan(0);
-        expect(enCurso[0].components[0].components[0].data.custom_id).toBe("tragaperras_parar");
+        expect(filas(enCurso[0])[0].components[0].custom_id).toBe("tragaperras_parar");
     });
 
     test("si la primera tirada no se puede cobrar, avisa en privado y no toca el mensaje", async () => {
@@ -218,7 +219,7 @@ describe("el mensaje y sus botones", () => {
         const u = jugador(120);
         const i = interaccion("tragaperras_auto_50", u, { values: ["25"] });
         await tragaperras.handleButton(null, i);
-        expect(ultimo(i).embeds[0].data.description).toMatch(/⚠️ La serie se cortó: .*No te llega el efectivo/);
+        expect(texto(ultimo(i))).toMatch(/⚠️ La serie se cortó: .*No te llega el efectivo/);
     });
 
     test("⏹️ Parar detiene la serie en curso; quien no tiene serie solo recibe el acuse", async () => {
@@ -272,8 +273,8 @@ describe("el mensaje y sus botones", () => {
         jest.spyOn(Math, "random").mockReturnValue(0.99999); // el último símbolo en cada carrete: 7️⃣ 7️⃣ 7️⃣
         const i = interaccion("tragaperras_auto_50", u, { values: ["10"] });
         await tragaperras.handleButton(null, i);
-        expect(ultimo(i).embeds[0].data.description).toMatch(/Tiradas:\*\* 1 de 10/);
-        expect(ultimo(i).embeds[0].data.description).toMatch(/🏆 ¡JACKPOT!/);
+        expect(texto(ultimo(i))).toMatch(/Tiradas:\*\* 1 de 10/);
+        expect(texto(ultimo(i))).toMatch(/🏆 ¡JACKPOT!/);
         expect(casinoTx.obtenerSaldo(u)).toBeGreaterThan(10000);
     });
 });

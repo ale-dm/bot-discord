@@ -64,15 +64,17 @@ describe("progreso y cobro", () => {
         expect(encargos.registrar(G, U, "categoria_inventada", 5, MIERCOLES)).toBe(0);
     });
 
-    test("se cobra una sola vez, solo completado y con el impuesto de ingresos", () => {
+    test("se cobra solo una vez al completarlo y con el impuesto de ingresos", () => {
         const e = unaDeSusCategorias();
         expect(encargos.reclamar(G, U, e.slot, MIERCOLES).motivo).toMatch(/no lo has completado/);
+        const antes = dinero.efectivo(U);
         encargos.registrar(G, U, e.categoria, e.meta, MIERCOLES);
-        expect(encargos.reclamar(G, U, e.slot, MIERCOLES).ok).toBe(true);
-        expect(encargos.reclamar(G, U, e.slot, MIERCOLES).motivo).toMatch(/Ya cobraste/);
         const impuesto = impuestos.calcularImpuesto(G, "premio", e.recompensa)?.impuesto || 0;
-        expect(dinero.cuenta(U).efectivo).toBe(1000 + e.recompensa - impuesto);
+        expect(dinero.efectivo(U)).toBe(antes + e.recompensa - impuesto);
+        expect(deCategoria(e.categoria)).toMatchObject({ completado_en: MIERCOLES, reclamado_en: MIERCOLES });
         expect(dinero.movimientos(U, { tipo: "premio" }).filas[0].cantidad).toBe(e.recompensa);
+        expect(encargos.reclamar(G, U, e.slot, MIERCOLES).motivo).toMatch(/Ya cobraste/);
+        expect(dinero.efectivo(U)).toBe(antes + e.recompensa - impuesto);
     });
 
     test("lo que no se completa caduca con la semana: la siguiente empieza de cero y no se cobra lo de antes", () => {
@@ -104,24 +106,20 @@ describe("enganches", () => {
 });
 
 describe("pantalla", () => {
-    test("enseña los tres con su barra y solo deja cobrar el completado", () => {
+    test("enseña los tres con su barra, sin botones de cobrar y con el completado ya cobrado", () => {
         const e = unaDeSusCategorias(Date.now());
         encargos.registrar(G, U, e.categoria, e.meta);
         const p = pantallaEncargos(G, U);
         expect(p.embeds[0].toJSON().fields).toHaveLength(3);
         const botones = p.components[0].toJSON().components;
-        expect(botones.map((b) => [b.custom_id, Boolean(b.disabled)])).toEqual(
-            expect.arrayContaining([
-                [`encargos_cobrar_${e.slot}`, false],
-                [`perfil_eco_${U}_${U}`, false],
-            ]),
-        );
-        expect(botones.filter((b) => b.disabled)).toHaveLength(2);
+        expect(botones.map((b) => [b.custom_id, Boolean(b.disabled)])).toEqual([[`perfil_eco_${U}_${U}`, false]]);
+        expect(p.embeds[0].toJSON().fields.find((f) => f.value.includes("✅ cobrado"))).toBeTruthy();
     });
 
-    test("el botón de cobrar paga y repinta; en el panel de otro no deja tocar nada", async () => {
+    test("el botón antiguo de cobrar no paga y repinta; en el panel de otro no deja tocar nada", async () => {
         const e = unaDeSusCategorias(Date.now());
         encargos.registrar(G, U, e.categoria, e.meta);
+        const antes = dinero.efectivo(U);
         const i = (userId) => ({
             customId: `encargos_cobrar_${e.slot}`,
             guildId: G,
@@ -135,6 +133,7 @@ describe("pantalla", () => {
         expect(ajeno.reply.mock.calls[0][0].content).toMatch(/no es tuyo/);
         const propio = i(U);
         await encargosBotones.handleButton({}, propio);
-        expect(propio.update.mock.calls[0][0].embeds[0].toJSON().description).toMatch(/¡Cobrado!/);
+        expect(propio.update.mock.calls[0][0].embeds[0].toJSON().description).toMatch(/se cobran solos/);
+        expect(dinero.efectivo(U)).toBe(antes);
     });
 });

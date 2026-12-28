@@ -6,6 +6,7 @@ const guildSettings = require("../src/systems/guildSettings");
 const liga = require("../src/systems/apuestas/liga");
 const { pantallaLiga } = require("../src/paneles/liga");
 const boton = require("../src/juegos/apuestas/apuestas");
+const { titulo: tituloV2, texto: textoV2, campo: campoV2, botones: botonesV2, selects: selectsV2 } = require("./helpers/v2");
 
 const G = "g-liga";
 const CANAL = "c-liga";
@@ -107,24 +108,21 @@ test("sin canal no se publica ni se paga nada", async () => {
 
 test("el panel muestra la clasificación, tu posición y los premios", () => {
     const p = pantallaLiga(G, "marta", OCT_2026);
-    const embed = p.embeds[0].data;
-    expect(embed.title).toBe("🏅 Liga de pronósticos · 2026-27");
-    expect(embed.description).toMatch(/\*\*5000\*\* 🪙 · \*\*2500\*\* 🪙 · \*\*1000\*\* 🪙/);
-    const campo = (nombre) => embed.fields.find((f) => f.name === nombre).value;
-    expect(campo("📊 Clasificación")).toMatch(/1\. <@luis> · \*\*4\*\* puntos/);
-    expect(campo("📍 Tu posición")).toBe("2.º con **4** puntos");
-    expect(campo("🏆 Temporadas anteriores")).toBe("Ninguna todavía.");
+    expect(tituloV2(p)).toBe("🏅 Liga de pronósticos · 2026-27");
+    expect(textoV2(p)).toMatch(/\*\*5000\*\* 🪙 · \*\*2500\*\* 🪙 · \*\*1000\*\* 🪙/);
+    expect(campoV2(p, "📊 Clasificación")).toMatch(/1\. <@luis> · \*\*4\*\* puntos/);
+    expect(campoV2(p, "📍 Tu posición")).toBe("2.º con **4** puntos");
+    expect(campoV2(p, "🏆 Temporadas anteriores")).toBe("Ninguna todavía.");
     // El menú de competición (#380) y, debajo, volver a ⚽ Apuestas.
-    expect(p.components[0].components[0].data.custom_id).toBe("liga_competicion");
-    expect(p.components.at(-1).components[0].data.custom_id).toBe("apuestas_pagina_laliga_1");
+    expect(selectsV2(p)[0].custom_id).toBe("liga_competicion");
+    expect(botonesV2(p).at(-1).custom_id).toBe("apuestas_pagina_laliga_1");
 });
 
 test("el panel enseña los campeones de las temporadas anteriores", () => {
     db.prepare("INSERT INTO liga_temporadas (guildId, temporada, campeones, liquidada_en) VALUES ('g-panel', '2025-26', ?, 1)").run(
         JSON.stringify([{ userId: "ana", puntos: 9, quinielas: 1, premio: 5000 }]),
     );
-    const campo = pantallaLiga("g-panel", "nadie", OCT_2026).embeds[0].data.fields.find((f) => f.name === "🏆 Temporadas anteriores");
-    expect(campo.value).toBe("**2025-26** · 🥇 <@ana> (9 pts)");
+    expect(campoV2(pantallaLiga("g-panel", "nadie", OCT_2026), "🏆 Temporadas anteriores")).toBe("**2025-26** · 🥇 <@ana> (9 pts)");
     db.prepare("DELETE FROM liga_temporadas WHERE guildId = 'g-panel'").run();
 });
 
@@ -138,5 +136,5 @@ test("el botón 🏅 Liga actualiza el mensaje con la pantalla de la liga", asyn
             payload = p;
         },
     });
-    expect(payload.embeds[0].data.title).toMatch(/Liga de pronósticos/);
+    expect(tituloV2(payload)).toMatch(/Liga de pronósticos/);
 });

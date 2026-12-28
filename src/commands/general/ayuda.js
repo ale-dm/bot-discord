@@ -26,11 +26,8 @@ const SECCIONES = {
         emoji: "🎙️",
         titulo: "Voz",
         texto: [
-            "`/tts texto [voz]` — el bot entra en tu canal de voz y lo lee en voz alta.",
-            "`/escuchar [usuario]` — el Duende escucha lo que dices en voz y te contesta hablando; sigue la conversación mientras hables.",
-            "`/sonidos` — el panel de sonidos del servidor: 20 por página, selector de categoría, aleatorio, MyInstants y ⚙️ Opciones (Mi entrada, Favoritos, Escuchar, Decir, YouTube y Proponer archivo). Pulsas uno y el bot lo reproduce en tu canal de voz o en el de `/conectar` (varios pueden sonar a la vez). Los sube un admin en `/paneladmin` → 🔊 Sonidos.",
-            "`/conectar [canal]` — el bot se queda **30 minutos** en un canal de voz, para que `/sonidos` suene al momento sin entrar y salir. Sin canal, usa el tuyo; si ya está conectado, lo desconecta. Con `sonido` toca uno al entrar.",
-            "`/guardia poner [canal]` y `/guardia quitar` — 🛡️ la guardia del Duende (ventaja de nivel 20): se queda en tu canal de voz o en el que elijas sin límite de tiempo hasta que la quites. Mismas reglas que 🛡️ Guardia en `/duende`; sin canal, usa el tuyo, y si no estás en ninguno te lo dice.",
+            "`/voz` — el panel público de voz del canal en Components V2: enseña dónde está el bot y hasta cuándo, y permite **🔌 Entrar** a tu canal 30 minutos, **📍 Elegir** canal y duración (4 horas desde el nivel 12), **+30 min**, **+2 h** y **🔌 Salir**. **✍️ Decir** abre un formulario para leer en voz alta (texto de hasta 500 caracteres, voz, velocidad, efecto —sin efecto por defecto, robot, eco, ardilla o voz grave— y un sonido del panel opcional que suena justo antes escribiendo su nombre, sin distinguir mayúsculas ni tildes; respeta los roles del sonido y no cuenta como uso ni XP; si no existe, es ambiguo o no puedes usarlo avisa en privado sin leer nada; por defecto tu voz guardada o, si no, la del servidor), **🎧 Probar** abre el mismo formulario y te manda la frase en privado con su audio (con el efecto elegido y diciendo qué sonido irá delante si lo hay) y **▶ Soltar en el canal** (no suena ni se encola hasta confirmar; es solo para ti, caduca a los 10 minutos y al soltarla aplica las reglas de una lectura nueva; la prueba no cuenta como última lectura de 🔁 Repetir hasta soltarla; tanto al enviar ✍️ Decir como al soltar la prueba sale **💾 Guardar como sonido** para guardar esa lectura (con su efecto si lo tiene) en `/sonidos` con un nombre, directamente si eres admin o como propuesta si no, con los mismos topes de nombre, tamaño y propuestas), **⭐ Frases** guarda en privado hasta 10 frases con nombre por persona y servidor y las lanza sin escribirlas (solo las ves, lanzas y borras tú; al lanzarlas se aplican las reglas de ✍️ Decir y suena tu voz guardada o la del servidor, sin efecto), **🔁 Repetir** vuelve a encolar la última lectura de `/voz` del servidor con su mismo texto, voz, velocidad, efecto y sonido delantero durante 10 minutos (la puede pulsar cualquiera en el canal del bot; queda a nombre de quien pulsa y no se duplica si ya está en cola), **⚙️ Mi voz** guarda en privado tu voz favorita para ✍️ Decir o la quita para volver a la del servidor, **📋 Cola** enseña en privado las lecturas en espera (autor y principio de cada texto) y deja saltar una lectura concreta (quien la pidió o un admin), **🎵 Sonidos** publica el panel de `/sonidos`, **💬 Conversación** habla contigo por turnos y gratis (Vosk local + Duende + voz; por defecto te escucha a ti, o eliges a otra persona de tu canal en el formulario; corta tras 5 min sin hablar y a los 30 min como máximo; si `DUENDE_LIVE_MODEL` está activado usa la conversación en directo con modo, «solo con» y tertulia) y se cuelga con el mismo botón, que pasa a **📞 Colgar**; y **🛡️ Guardia** la pone en tu canal o en uno elegido (ventaja de nivel 20; misma regla que en `/duende`, en privado) y, si ya está puesta, deja moverla o dejarla.",
+            "`/sonidos` — el panel de sonidos del servidor: 20 por página, selector de categoría, aleatorio, MyInstants y ⚙️ Opciones (Mi entrada, Favoritos, Escuchar, Decir, YouTube y Proponer archivo). Pulsas uno y el bot lo reproduce en tu canal de voz o en el donde esté conectado desde `/voz` (varios pueden sonar a la vez). Los sube un admin en `/paneladmin` → 🔊 Sonidos.",
         ],
     },
     progresion: {
@@ -46,8 +43,8 @@ const SECCIONES = {
         texto: [
             "Ganas XP escribiendo (una vez cada 15 s) y en voz (5 XP/min, sin mute y con alguien más en el canal). Al subir de nivel desbloqueas rangos y roles.",
             "**Racha diaria**: cada día seguido ganando XP suma +2 % de XP (hasta +50 %). Te aviso por DM si está en peligro o si la pierdes, y se guarda tu mejor racha (🏆 Rankings → 🔥 Rachas).",
-            "`/perfil [usuario] [seccion]` — todo lo tuyo (o de otra persona) en pestañas: 👤 Perfil (nivel, progreso, rango, racha y recompensas de nivel) · 💰 Economía · 🎲 Juegos · 🏅 Logros · 🏆 Rankings. Con Plex vinculado, 👤 Perfil → 🍿 Plex: tus horas, en qué idiomas lo ves y lo que te falta poco.",
-            `**Logros**: ${CATALOG.length}, con recompensa en monedas; en 🏅 Logros se ven (también los secretos), se filtran por categoría o dificultad y se reclaman uno a uno o todos. Los de 🍿 Plex (horas vistas, películas, series, anime, maratones...) cuentan lo que ves si tienes la cuenta de Plex vinculada; además hay **trofeos** por terminar cada temporada, serie o saga, por géneros, directores y décadas, y los que crean los admins (algunos con fechas, como eventos), con lo raros que son; **por idioma**: en inglés, VOSE o castellano, y el anime doblado o en japonés con subtítulos; y **sociales**: la misma película que otro el mismo día, verlo en cuanto llega a Plex o ser el primero en ver un estreno. Cada uno tiene dificultad: 🟢 Fácil, 🟡 Normal o 🎰 Gordo del Plex (con rol al llegar a 1, 5 y 10, si los admins lo ponen). Lo que sale al importar tu historial da menos monedas. Con 🍿 Ocultar mis logros de Plex no se anuncian ni los ven los demás. Los domingos te aviso por DM si tienes logros sin reclamar.`,
+            "`/perfil [usuario] [seccion]` — todo lo tuyo (o de otra persona) en pestañas: 👤 Perfil (nivel, progreso, rango, racha y recompensas de nivel) · 💰 Economía · 🎲 Juegos · 🏅 Logros · 🏆 Rankings. Con Plex vinculado, 👤 Perfil → 🍿 Plex: tus horas, en qué idiomas lo ves y lo que te falta poco. También con clic derecho (o mantener pulsado en el móvil) en una persona → Apps → **Ver perfil**: abre su perfil en privado con las mismas pestañas (sobre un bot avisa de que los bots no tienen perfil) y vale el mismo permiso que `/perfil`.",
+            `**Logros**: ${CATALOG.length}, con recompensa en monedas; en 🏅 Logros se ven (también los secretos), se filtran por categoría o dificultad, y su premio se cobra solo al conseguirlos. Los de 🍿 Plex (horas vistas, películas, series, anime, maratones...) cuentan lo que ves si tienes la cuenta de Plex vinculada; además hay **trofeos** por terminar cada temporada, serie o saga, por géneros, directores y décadas, y los que crean los admins (algunos con fechas, como eventos), con lo raros que son; **por idioma**: en inglés, VOSE o castellano, y el anime doblado o en japonés con subtítulos; y **sociales**: la misma película que otro el mismo día, verlo en cuanto llega a Plex o ser el primero en ver un estreno. Cada uno tiene dificultad: 🟢 Fácil, 🟡 Normal o 🎰 Gordo del Plex (con rol al llegar a 1, 5 y 10, si los admins lo ponen). Lo que sale al importar tu historial da menos monedas. Con 🍿 Ocultar mis logros de Plex no se anuncian ni los ven los demás.`,
             "`/avisos` — elige qué DM te manda el bot (racha, partidos, Wrapped, retos, cooldowns...) o apágalos todos con 🌙 no molestar. Las alertas de administración no se pueden apagar.",
             '`/recordar nuevo cuando texto` te deja un aviso por DM a una hora ("18:30", "mañana 09:00", "en 45 min"; hasta 24 h) y `/recordar lista` los enseña y los borra.',
             "`/cumpleaños fecha dia mes` guarda tu cumpleaños (sin año) para que el bot te felicite en su canal; `ver` enseña los próximos cinco y `borrar` quita el tuyo.",
@@ -55,7 +52,7 @@ const SECCIONES = {
             "🎫 **Tickets**: en el canal de soporte, 🎫 Abrir ticket (eliges la categoría y cuentas qué pasa) crea un hilo privado solo para ti y el staff. Lo cierras tú o el staff con 🔒 Cerrar ticket, y la conversación queda guardada. Uno abierto a la vez y una hora de espera tras cerrarlo.",
             "`/presentacion` — una frase sobre ti (hasta 150 caracteres) que sale en 👤 Perfil cuando otra persona abre tu perfil. Enviarla vacía la borra; también se edita con ✏️ Presentación en tu propio perfil.",
             "**Rankings**: nivel, riqueza, casino, logros, TTCL, 🍿 Plex (logros, Gordos, políglota y horas) y ⚽ apostadores (beneficio, acierto y racha), 🔥 rachas, 📅 la clasificación de esta semana, 🗓️ los ganadores de las últimas semanas y 🏦 patrimonio neto, en una pantalla con un menú. En tu 💰 Economía puedes ocultar tu dinero a los demás, y en 👤 Perfil activar un aviso del domingo si vas primero en la clasificación.",
-            "`/pase` — el pase de batalla de la temporada (15 días): cada cosa que haces (escribir, voz, casino, cripto, apuestas, tienda, completar un logro) da XP con un tope diario, y cada nivel da monedas, que se cobran a mano en el propio `/pase`. Cada día hay 3 misiones que dan XP extra (y un bonus y una racha si haces las tres seguidas), también ganar retos suma, y puedes ver tus topes del día, tu posición y las temporadas pasadas. Te aviso el último día si te quedan niveles por cobrar.",
+            "`/pase` — el pase de batalla de la temporada (15 días): cada cosa que haces (escribir, voz, casino, cripto, apuestas, tienda, completar un logro) da XP con un tope diario, y cada nivel da monedas y a veces un objeto, que se cobran solos al subir de nivel. Cada día hay 3 misiones que dan XP extra (y un bonus y una racha si haces las tres seguidas), también ganar retos suma, y puedes ver tus topes del día, tu posición y las temporadas pasadas. El último día de la temporada un aviso recuerda el cierre y que las recompensas se cobran solas.",
         ],
     },
     plex: {
@@ -81,7 +78,7 @@ const SECCIONES = {
             "Empiezas con **1.000 monedas** en 💵 efectivo. Se juega y se compra con el **efectivo**; el 🏦 **banco** es el sitio seguro (hay que sacar el dinero para gastarlo).",
             "`/perfil` → 💰 Economía: 🏦 Ingresar · 💵 Sacar · 💸 Transferir · 📜 Movimientos (con filtro y exportar a CSV) · 🛡️ Límite de pérdidas (un tope que te pones tú en el casino y las apuestas), más lo ganado en el casino y tu cartera cripto. En el casino, la tienda y la cripto también hay un botón 💵 Sacar del banco.",
             "`/tienda` — un panel con pestañas: 🛒 Catálogo (compra con los botones, filtra por categoría y rareza, o busca por nombre), 🎒 Inventario (tus objetos, con un botón para usarlos: los de rol te dan un rol, los consumibles un efecto) y 🧾 Mis compras. También 🏷️ Mercado (vende y compra objetos entre jugadores), 🎁 Gestionar en el inventario (regalar, vender a la tienda), ⭐ lista de deseos con aviso por DM y 🎟️ Canjear códigos.",
-            "📋 **Encargos semanales** en `/perfil` → 💰 Economía: cada lunes, tres retos (fácil, medio y difícil) como ganar en el casino, acertar apuestas, trabajar o pasar rato en voz. Avanzan solos con lo que haces y se cobran con un botón (de 100 a 500 🪙). Los que no completes caducan el domingo, sin penalización.",
+            "📋 **Encargos semanales** en `/perfil` → 💰 Economía: cada lunes, tres retos (fácil, medio y difícil) como ganar en el casino, acertar apuestas, trabajar o pasar rato en voz. Avanzan solos con lo que haces y se cobran solos al completarlos (de 100 a 500 🪙). Los que no completes caducan el domingo, sin penalización.",
             "`/prestamo proponer usuario cantidad interes dias` — 🤝 presta dinero de tu banco a otra persona (hasta el 25 % de tu banco, interés de 0 a 50 % y de 1 a 30 días); le llega por DM para aceptar o rechazar. Al vencer, el bot cobra solo (banco y luego efectivo) y lo que falte queda como deuda. `/prestamo ver` para pagar antes o ver los tuyos.",
             "`/subastas` — 🔨 la casa de subastas: subasta un objeto de tu inventario (precio de salida, incremento mínimo y 24 o 48 h) o puja con tu efectivo; si te superan, te lo devuelven al momento y te aviso por DM. Una puja en los 2 últimos minutos alarga el cierre. El ganador recibe el objeto y el vendedor el dinero menos un 5 %.",
             "`/invitaciones` — 📨 cuando alguien entra con tu enlace de invitación y se queda (7 días y nivel 5), cobras 500 🪙, con premios extra a los 5, 10 y 25 invitados. Ves tus invitados, los pendientes y quién invita más.",
@@ -93,19 +90,19 @@ const SECCIONES = {
         emoji: "🎰",
         titulo: "Casino",
         abrir: [
-            ["juegos", "casino", "Casino", "🎰"],
-            ["juegos", "stats", "Stats", "📊"],
+            ["casino", "juegos", "Juegos", "🎰"],
+            ["casino", "salas", "Salas", "🃏"],
+            ["casino", "lomio", "Lo mío", "📋"],
         ],
         texto: [
-            "`/poker abrir [compra]` — 🃏 una mesa de Texas hold'em entre jugadores (de 2 a 6, ciegas 50/100): te sientas comprando fichas con efectivo (1.000 a 10.000) y al levantarte las cobras. 45 segundos por turno; tres tiempos agotados seguidos te dejan sentado fuera. `/poker estadisticas` para tus manos jugadas y ganadas.",
-            "`/bingo` — 🎱 abre una sala de bingo en el canal (de 2 a 6 jugadores, con la entrada del servidor, que forma el bote). Cada uno recibe un cartón de 5×5; el bot canta una bola cada 3 segundos y marca solo, y gana quien complete el cartón entero (el bote se reparte si son varios). Si no entra nadie más en 2 minutos, se devuelve la entrada.",
-            "`/carreras` — 🏇 carreras de caballos cada 15 minutos en el canal de carreras: apuesta a un caballo antes de la salida (una apuesta por carrera); cada uno tiene su cuota fija según sus probabilidades y, si gana el tuyo, cobras lo apostado × la cuota.",
-            "`/torneo` — 🏆 el torneo de casino del servidor, cuando un admin organiza uno: te inscribes pagando la entrada (forma el bote) y gana quien más gane en neto en el juego del torneo durante su horario. Premios del bote: 50 % al primero, 30 % al segundo y 20 % al tercero; si no se apuntan al menos 2, se devuelve todo.",
-            "`/juegos` — todo lo que es apostar monedas, en pestañas: 🎰 Casino · ⚽ Apuestas · ⚔️ Retos · 📋 Mis jugadas · 📊 Stats.",
+            "`/casino` — todo lo que es apostar monedas, en cinco pestañas: 🎰 Juegos · 🃏 Salas · ⚽ Apuestas · ⚔️ Retos · 📋 Lo mío.",
+            "**🃏 Salas** (`/casino` → 🃏 Salas): **🎱 Bingo** abre una sala en el canal (de 2 a 6 jugadores, con la entrada del servidor, que forma el bote; cada uno recibe un cartón de 5×5, el bot canta una bola cada 3 segundos y marca solo, y gana quien complete el cartón entero; si no entra nadie más en 2 minutos, se devuelve la entrada). **🃏 Póker** pide en un formulario las fichas con las que te sientas (de 1.000 a 10.000; 2.000 si no se tocan) y abre una mesa de Texas hold'em en el canal (de 2 a 6, ciegas 50/100): al levantarte cobras las fichas, 45 segundos por turno y tus cartas se ven en privado. **🏇 Carreras** enseña en privado la carrera abierta para apostar a un caballo antes de la salida (cuota fija; una apuesta por carrera) y las últimas. **🏆 Torneo** enseña el torneo de casino en marcha, con su botón de inscribirse (la inscripción forma el bote y se reparte 50 % / 30 % / 20 %).",
+            "Cada sala conserva su permiso por canal y rol (`bingo`, `poker`, `carreras` y `torneo`) además del de `casino`; si una sala está apagada o restringida, no se abre desde otro canal y sus botones tampoco funcionan ahí.",
             "**Juegos**: blackjack (×2, blackjack ×2,5; con seguro, rendirse y 💡 consejo), tragaperras con jackpot (y tirada automática), ruleta (×2 · docenas ×3 · número ×36), adivinar la carta (hasta ×20), rasca y gana (×2 a ×50) y piedra, papel o tijera (×2).",
             "**Ruleta**: también a **calle** (3 números de una fila del tapete, ×12). **Piedra, papel o tijera** se puede jugar **al mejor de 3** (misma apuesta, gana quien llegue a 2 manos). Tras ganar, 🎲 **Doble o nada**: te juegas la ganancia a cara o cruz (solo una vez por victoria).",
             "🔒 **Autoexclusión**: desde el resumen del casino puedes bloquearte el casino 1 día, 1 semana o 1 mes; no se puede levantar antes de tiempo. Los admins pueden poner un tope de apuesta y un cooldown propios a cada juego.",
             "Eliges juego e importe con botones; al acabar: 🔄 Repetir · 🎲 Otra apuesta · 📊 Stats · ◀ Casino.",
+            "📋 **Lo mío** junta tus jugadas y tus estadísticas: ⏳ En juego, 📋 Resueltas y 📊 Stats (casino, apuestas, retos y póker) en la misma pestaña.",
             "Una partida sin tocar 15 min se da por perdida; si el bot se reinicia a mitad, se te devuelve lo apostado.",
         ],
     },
@@ -114,15 +111,15 @@ const SECCIONES = {
         emoji: "⚽",
         titulo: "Apuestas deportivas y retos",
         abrir: [
-            ["juegos", "apuestas", "Apuestas", "⚽"],
-            ["juegos", "retos", "Retos", "⚔️"],
-            ["juegos", "jugadas", "Mis jugadas", "📋"],
+            ["casino", "apuestas", "Apuestas", "⚽"],
+            ["casino", "retos", "Retos", "⚔️"],
+            ["casino", "lomio", "Lo mío", "📋"],
         ],
         texto: [
-            "Partidos reales de LaLiga, Premier y Champions con cuotas reales: `/juegos` → ⚽ Apuestas. También al **🎯 marcador exacto**: si lo aciertas, ×8 lo apostado.",
+            "Partidos reales de LaLiga, Premier y Champions con cuotas reales: `/casino` → ⚽ Apuestas. También al **🎯 marcador exacto**: si lo aciertas, ×8 lo apostado.",
             "**Quiniela** de la jornada (botón 🧾): el 90 % del bote se reparte entre quien más acierte (mínimo la mitad de aciertos; si nadie llega, se devuelve lo apostado). Puedes rellenar los favoritos con un botón, y lo que eliges se guarda como borrador. En la 🏅 Liga hay una clasificación por competición.",
-            "**⚔️ Retos** (`/juegos` → ⚔️): apuesta contra otra persona a un partido («a que gana el Betis»; el otro va con lo contrario), un duelo de piedra-papel-tijera, dados o blackjack, o una **porra** con opciones que resuelve un admin. El dinero se guarda hasta que se resuelve y el ganador se lo lleva todo; si nadie acepta en 24 h, se devuelve. Los duelos pueden ser **abiertos** (lo acepta el primero), **al mejor de 3**, se pueden **rendir** y, en blackjack, **doblar**, y al acabar puedes pedir la **🔁 revancha**; el rival puede hacer una **💬 contraoferta** de cantidad, y puedes **🚫 bloquear** a quien te reta o ver tu **🆚 cara a cara** con alguien. Te aviso por DM cuando te toca jugar y cuando un reto está a punto de caducar. Las porras pueden cerrarse solas a una hora.",
-            "**Mis jugadas** (`/juegos` → 📋): lo que tienes en juego (cuánto, lo que podrías cobrar y tu beneficio del mes), con tus pronósticos de la quiniela, tus 🧩 combinadas y los aciertos que llevas, y lo ya resuelto. Una apuesta a un partido que aún no ha empezado se puede ↩️ cancelar, con un 10 % de comisión (una combinada, sin comisión). Ahí mismo: 🔁 repetir tu última apuesta, 📤 exportarlas a CSV y tus 🔔 alertas de cuota (el botón 🔔 está en la ficha de cada partido).",
+            "**⚔️ Retos** (`/casino` → ⚔️): apuesta contra otra persona a un partido («a que gana el Betis»; el otro va con lo contrario), un duelo de piedra-papel-tijera, dados o blackjack, o una **porra** con opciones que resuelve un admin. El dinero se guarda hasta que se resuelve y el ganador se lo lleva todo; si nadie acepta en 24 h, se devuelve. Los duelos pueden ser **abiertos** (lo acepta el primero), **al mejor de 3**, se pueden **rendir** y, en blackjack, **doblar**, y al acabar puedes pedir la **🔁 revancha**; el rival puede hacer una **💬 contraoferta** de cantidad, y puedes **🚫 bloquear** a quien te reta o ver tu **🆚 cara a cara** con alguien. Te aviso por DM cuando te toca jugar y cuando un reto está a punto de caducar. Las porras pueden cerrarse solas a una hora.",
+            "**Lo mío** (`/casino` → 📋): lo que tienes en juego (cuánto, lo que podrías cobrar y tu beneficio del mes), con tus pronósticos de la quiniela, tus 🧩 combinadas y los aciertos que llevas, y lo ya resuelto. Una apuesta a un partido que aún no ha empezado se puede ↩️ cancelar, con un 10 % de comisión (una combinada, sin comisión). Ahí mismo: 🔁 repetir tu última apuesta, 📤 exportarlas a CSV, 📊 Stats (casino, apuestas, retos y póker) y tus 🔔 alertas de cuota (el botón 🔔 está en la ficha de cada partido).",
             "`/favoritos` — sigue hasta 10 equipos (`seguir`, `dejar` y `lista`) y te aviso por DM cuando aparece un partido suyo, con la hora y las cuotas 1X2. Ese aviso se apaga en `/avisos`.",
             "Se pagan solas cada hora cuando acaban los partidos, y te aviso por DM si ganas.",
         ],
@@ -252,6 +249,9 @@ function embedSeccion(id) {
         .setColor(0x00b894);
 }
 
+// Secciones antiguas de /casino (antes de #1016): casino → Juegos; jugadas y stats → Lo mío.
+const SECCIONES_ANTIGUAS = { casino: "juegos", jugadas: "lomio", stats: "lomio" };
+
 const MIN_BUSQUEDA = 2;
 const MAX_RESULTADOS = 8;
 const MAX_LINEA = 280;
@@ -360,9 +360,13 @@ module.exports = {
 
     async handleButton(client, interaction) {
         if (interaction.customId.startsWith("ayuda_abrir_")) {
-            const [cmd, sec] = interaction.customId.slice("ayuda_abrir_".length).split("_");
+            const [cmdRaw, sec] = interaction.customId.slice("ayuda_abrir_".length).split("_");
+            // Botones de la ayuda enviados antes de que /juegos pasara a llamarse /casino (#1015) o de la
+            // reorganización de pestañas (#1016): siguen abriendo la pantalla que les corresponde.
+            const cmd = cmdRaw === "juegos" ? "casino" : cmdRaw;
+            const secVisible = cmd === "casino" ? SECCIONES_ANTIGUAS[sec] || sec : sec;
             const permitido = Object.values(SECCIONES).some(
-                (s) => (!s.soloAdmin || esAdmin(interaction)) && s.abrir?.some(([c, x]) => c === cmd && x === sec),
+                (s) => (!s.soloAdmin || esAdmin(interaction)) && s.abrir?.some(([c, x]) => c === cmd && x === secVisible),
             );
             if (permitido) await abrirPanel(client, interaction, cmd, sec);
             else await interaction.reply({ content: "Ese panel no está disponible.", flags: MessageFlags.Ephemeral });

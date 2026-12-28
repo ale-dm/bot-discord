@@ -3,6 +3,7 @@
 const db = require("../src/core/db");
 const jugadas = require("../src/systems/apuestas/misJugadas");
 const { buildMisJugadas } = require("../src/paneles/misJugadas");
+const { texto: textoV2 } = require("./helpers/v2");
 
 // 15 de octubre de 2026, mediodía.
 const AHORA = Date.UTC(2026, 9, 15, 12);
@@ -81,8 +82,7 @@ describe("📋 Mis jugadas → ⏳ En juego enseña la cartera", () => {
     afterEach(() => jest.restoreAllMocks());
 
     test("con apuestas", () => {
-        const embed = buildMisJugadas("ana", "activas").embeds[0].data;
-        expect(embed.description).toBe(
+        expect(textoV2(buildMisJugadas("ana", "activas"))).toContain(
             "💰 En juego: **260** 🪙 (2 partidos y 1 quiniela)\n" +
                 "🏆 Posible premio: **400** 🪙 si aciertas tus partidos (sin la quiniela, que depende del bote)\n" +
                 "📅 Beneficio de octubre: **+100** 🪙 en 5 apuestas resueltas",
@@ -90,8 +90,9 @@ describe("📋 Mis jugadas → ⏳ En juego enseña la cartera", () => {
     });
 
     test("sin nada apostado", () => {
-        const embed = buildMisJugadas("nadie", "activas").embeds[0].data;
-        expect(embed.description).toBe("💰 En juego: **0** 🪙\n📅 Beneficio de octubre: nada resuelto todavía");
+        expect(textoV2(buildMisJugadas("nadie", "activas"))).toContain(
+            "💰 En juego: **0** 🪙\n📅 Beneficio de octubre: nada resuelto todavía",
+        );
     });
 });
 

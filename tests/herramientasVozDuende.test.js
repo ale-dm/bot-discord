@@ -1,9 +1,10 @@
-// #674: el Duende entra y sale del canal de voz pidiéndolo («ven al canal» y «vete»). Mismas reglas que /conectar,
+// #674: el Duende entra y sale del canal de voz pidiéndolo («ven al canal» y «vete»). Mismas reglas que /voz,
 // sin tocar guardias ni conversaciones/sonidos/tts en marcha, y cerrando limpio la conexión temporal de /escuchar.
 const db = require("../src/core/db");
 const guildSettings = require("../src/systems/guildSettings");
 const presencia = require("../src/systems/presencia");
 const conectarVoz = require("../src/systems/conectarVoz");
+const conversacionVoz = require("../src/systems/conversacionVoz");
 const { DUENDE_VOZ_TOOL_DECLARATIONS, DUENDE_VOZ_EXECUTORS: h } = require("../src/services/duende/herramientas/voz");
 const { DUENDE_TOOL_EXECUTORS } = require("../src/services/duende/herramientas");
 const { construirDeclaracionesHerramientas } = require("../src/services/duende/liveVoz/declaraciones");
@@ -49,12 +50,16 @@ function crearDeps({ estado = null, ocupado = {}, conexion = null, entrar } = {}
 }
 
 beforeEach(() => {
+    conversacionVoz._reiniciar();
     db.prepare("DELETE FROM command_acl WHERE guildId = ?").run(G);
     db.prepare("DELETE FROM guild_settings WHERE guildId = ?").run(G);
     guildSettings.invalidarAjustes(G);
 });
 
-afterEach(() => jest.restoreAllMocks());
+afterEach(() => {
+    conversacionVoz._reiniciar();
+    jest.restoreAllMocks();
+});
 
 describe("declaración y vías", () => {
     test("las dos herramientas están declaradas para chat y voz, avisan de las citas y de «vete» en broma", () => {
@@ -82,13 +87,21 @@ describe("«ven al canal» (venir_al_canal)", () => {
         expect(entrar).not.toHaveBeenCalled();
     });
 
-    test("entra al canal de quien lo pide con los 30 minutos de /conectar y su aviso de salida", async () => {
+    test("entra al canal de quien lo pide con los 30 minutos de /voz y su aviso de salida", async () => {
         const { d, entrar, avisarDeSalida } = crearDeps();
         const c = ctx();
         const r = await h.venir_al_canal({}, c, d);
         expect(r).toEqual({ ok: true, canal: "Sala", minutos: 30 });
         expect(entrar).toHaveBeenCalledWith(canal, expect.objectContaining({ minutos: 30, alAvisar: expect.any(Function) }));
         expect(avisarDeSalida).toHaveBeenCalledWith(c.channel);
+        expect(entrar.mock.calls[0][1].permitirConversacionPropia).toBe(false);
+    });
+
+    test("en la conversación gratis por turnos pide entrar permitiendo su propia ocupación", async () => {
+        const { d, entrar } = crearDeps();
+        const r = await h.venir_al_canal({}, { ...ctx(), conversacionGratis: true }, d);
+        expect(r).toEqual({ ok: true, canal: "Sala", minutos: 30 });
+        expect(entrar).toHaveBeenCalledWith(canal, expect.objectContaining({ permitirConversacionPropia: true }));
     });
 
     test("si ya está en ese canal no vuelve a entrar", async () => {
@@ -123,8 +136,8 @@ describe("«ven al canal» (venir_al_canal)", () => {
         expect(entrar).not.toHaveBeenCalled();
     });
 
-    test("respeta el ACL de /conectar", async () => {
-        guildSettings.setCommandAcl(G, "conectar", { enabled: false });
+    test("respeta el ACL de /voz", async () => {
+        guildSettings.setCommandAcl(G, "voz", { enabled: false });
         const { d, entrar } = crearDeps();
         const r = await h.venir_al_canal({}, ctx(), d);
         expect(r.error).toMatch(/deshabilitado/);
@@ -154,7 +167,7 @@ describe("«vete» (salir_del_canal)", () => {
         expect(c.vozDesconectada).toBeUndefined();
     });
 
-    test("saca la presencia normal de /conectar aunque la pusiera otra persona, como haría /conectar", async () => {
+    test("saca la presencia normal de /voz aunque la pusiera otra persona, como haría /voz", async () => {
         const { d, api } = crearDeps({ estado: { canalId: "v1", canalNombre: "Sala" } });
         const c = ctx();
         const r = await h.salir_del_canal({}, c, d);
@@ -188,8 +201,61 @@ describe("«vete» (salir_del_canal)", () => {
         expect(c.vozDesconectada).toBe(true);
     });
 
-    test("si el ACL de /conectar lo bloquea, no saca al bot", async () => {
-        guildSettings.setCommandAcl(G, "conectar", { enabled: true, allowedRoles: ["rol-vip"] });
+    test("en la conversación gratis por turnos «vete» sale y la cuelga sin chocar con su propia ocupación", async () => {
+        conversacionVoz.registrar(G, { modo: "gratis", canalId: "v1", abiertaPor: "u1", escuchaA: "u1" });
+        const { d, api } = crearDeps({ estado: { canalId: "v1", canalNombre: "Sala" }, ocupado: { conversacion: true } });
+        const c = ctx({ conversacionGratis: true });
+        const r = await h.salir_del_canal({}, c, d);
+        expect(r).toEqual({ ok: true, canal: "Sala" });
+        expect(api.desconectar).toHaveBeenCalledWith(G);
+        expect(c.vozDesconectada).toBe(true);
+    });
+
+    test("en la conversación gratis, la persona a la que escucha puede pedir por voz que cuelgue aunque no la abriera", async () => {
+        conversacionVoz.registrar(G, { modo: "gratis", canalId: "v1", abiertaPor: "otra", escuchaA: "u1" });
+        const { d, api } = crearDeps({ estado: { canalId: "v1", canalNombre: "Sala" }, ocupado: { conversacion: true } });
+        const c = ctx({ conversacionGratis: true });
+        const r = await h.salir_del_canal({}, c, d);
+        expect(r).toEqual({ ok: true, canal: "Sala" });
+        expect(api.desconectar).toHaveBeenCalledWith(G);
+        expect(c.vozDesconectada).toBe(true);
+    });
+
+    test("en la conversación gratis, otra persona que no la abrió ni es a quien escucha no puede colgarla", async () => {
+        conversacionVoz.registrar(G, { modo: "gratis", canalId: "v1", abiertaPor: "ana", escuchaA: "bea" });
+        const { d, api } = crearDeps({ estado: { canalId: "v1", canalNombre: "Sala" }, ocupado: { conversacion: true } });
+        const c = ctx({ conversacionGratis: true });
+        const r = await h.salir_del_canal({}, c, d);
+        expect(r.error).toMatch(/Solo quien abrió la conversación o un admin/);
+        expect(api.desconectar).not.toHaveBeenCalled();
+        expect(c.vozDesconectada).toBeUndefined();
+    });
+
+    test("en la conversación gratis, un admin puede colgarla pidiendo «vete» aunque no la abriera", async () => {
+        conversacionVoz.registrar(G, { modo: "gratis", canalId: "v1", abiertaPor: "ana", escuchaA: "bea" });
+        const { d, api } = crearDeps({ estado: { canalId: "v1", canalNombre: "Sala" }, ocupado: { conversacion: true } });
+        const admin = ctx({
+            conversacionGratis: true,
+            member: miembro({ permissions: { has: (p) => p === "Administrator" } }),
+        });
+        const r = await h.salir_del_canal({}, admin, d);
+        expect(r).toEqual({ ok: true, canal: "Sala" });
+        expect(api.desconectar).toHaveBeenCalledWith(G);
+        expect(admin.vozDesconectada).toBe(true);
+    });
+
+    test("la flag de conversación gratis no abre salir a una conversación en directo", async () => {
+        conversacionVoz.registrar(G, { modo: "directo", canalId: "v1" });
+        const { d, api } = crearDeps({ estado: { canalId: "v1", canalNombre: "Sala" }, ocupado: { conversacion: true } });
+        const c = ctx({ conversacionGratis: true });
+        const r = await h.salir_del_canal({}, c, d);
+        expect(r.error).toMatch(/conversación de voz en marcha/);
+        expect(api.desconectar).not.toHaveBeenCalled();
+        expect(c.vozDesconectada).toBeUndefined();
+    });
+
+    test("si el ACL de /voz lo bloquea, no saca al bot", async () => {
+        guildSettings.setCommandAcl(G, "voz", { enabled: true, allowedRoles: ["rol-vip"] });
         const { d, api, getConnection } = crearDeps({ estado: { canalId: "v1", canalNombre: "Sala" } });
         const r = await h.salir_del_canal({}, ctx(), d);
         expect(r.error).toMatch(/roles permitidos/);

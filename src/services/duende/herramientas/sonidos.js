@@ -163,7 +163,9 @@ function reproducirSonido(d, ctx, member, sonido, canal) {
         };
         let pendiente;
         try {
-            pendiente = Promise.resolve(d.sonidos.reproducir(ctx.guildId, canal, sonido, { userId: ctx.userId, alEmpezar: anunciar }));
+            const opciones = { userId: ctx.userId, alEmpezar: anunciar };
+            if (ctx.conversacionGratis) opciones.conversacionPropia = true;
+            pendiente = Promise.resolve(d.sonidos.reproducir(ctx.guildId, canal, sonido, opciones));
         } catch (e) {
             responder({ error: `No pude reproducir el sonido: ${e.message}` });
             return;
@@ -204,7 +206,7 @@ const DUENDE_SONIDOS_EXECUTORS = {
         if (!elegido.sonido) return respuestaNoEncontrado(nombre, elegido.usables || []);
         const canal = member?.voice?.channel ?? null;
         if (!canal && !d.presencia.actual(ctx.guildId)) {
-            return { error: "Entra en un canal de voz, o pide al bot que se quede con /conectar." };
+            return { error: "Entra en un canal de voz, o pide al bot que se quede con /voz." };
         }
         return reproducirSonido(d, ctx, member, elegido.sonido, canal);
     },

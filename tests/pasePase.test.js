@@ -11,6 +11,7 @@ const ORIGEN = Date.UTC(2026, 9, 1);
 const HOY = ORIGEN + 3600 * 1000; // el primer día de la temporada 0, por la mañana: misiones 0 (mensajes, voz, casino)
 let n = 0;
 const nuevo = () => `pase-${++n}`;
+const idsDe = (p) => p.components.flatMap((f) => f.components.map((c) => c.data.custom_id));
 
 beforeEach(() => {
     db.prepare("DELETE FROM pase_progreso WHERE guildId = ?").run(G);
@@ -55,22 +56,21 @@ test("completar una misión del día da su XP, una sola vez", () => {
     expect(pase.estado(G, u, HOY).xp).toBe(50 + 2 + pase.MISION_XP);
 });
 
-test("el nivel 1 se puede cobrar desde el principio; reclamar paga en efectivo y una sola vez", () => {
+test("los niveles se cobran solos al alcanzarlos, en efectivo y una sola vez", () => {
     const u = nuevo();
     dinero.pagar(u, 0);
     const antes = dinero.efectivo(u);
-    expect(pase.estado(G, u, HOY).pendientes.map((r) => r.nivel)).toEqual([1]);
 
-    pase.registrar(G, u, "tienda", 1, HOY); // 8 XP
-    pase.registrar(G, u, "casino", 40, HOY); // hasta 260 XP (tope)
+    pase.registrar(G, u, "tienda", 1, HOY); // 8 XP: nivel 1 alcanzado, se cobra solo
+    expect(dinero.efectivo(u)).toBe(antes + 80);
+    pase.registrar(G, u, "casino", 40, HOY); // nivel 2 (con la misión del día)
     const e = pase.estado(G, u, HOY);
     expect(e.nivel).toBe(2);
-    expect(e.pendientes.map((r) => r.nivel)).toEqual([1, 2]);
-
-    const r = pase.reclamar(G, u, HOY);
-    expect(r).toEqual({ ok: true, monedas: 80 + 120, niveles: [1, 2] });
+    expect(e.pendientes).toEqual([]);
     expect(dinero.efectivo(u)).toBe(antes + 200);
     expect(pase.reclamar(G, u, HOY)).toEqual({ ok: false, monedas: 0, niveles: [] });
+    expect(dinero.efectivo(u)).toBe(antes + 200);
+    expect(db.prepare("SELECT SUM(cantidad) AS total FROM historial WHERE userId = ? AND tipo = 'pase'").get(u).total).toBe(200);
 });
 
 test("los eventos globales (apuestas, cripto) cuentan en cada servidor donde la persona tiene XP", () => {
@@ -94,14 +94,15 @@ test("el top ordena por XP de la temporada actual", () => {
 });
 
 describe("el panel", () => {
-    test("el resumen tiene el botón de reclamar apagado si no hay nada, y encendido si hay algo", () => {
+    test("el resumen enseña lo cobrado y no trae botón de reclamar", () => {
         const u = nuevo();
-        const apagado = pantallaPase(G, u, "resumen", { ahora: HOY + DIA * 5 }); // el nivel 1 está alcanzado y sin cobrar
-        expect(apagado.components[0].components[0].data.custom_id).toBe("pase_reclamar");
-        expect(apagado.components[0].components[0].data.disabled).toBeFalsy();
-        pase.reclamar(G, u, HOY + DIA * 5);
+        const sin = pantallaPase(G, u, "resumen", { ahora: HOY + DIA * 5 });
+        expect(idsDe(sin)).not.toContain("pase_reclamar");
+        expect(sin.embeds[0].data.fields.find((f) => f.name === "Cobrado").value).toBe("Nada todavía.");
+        pase.registrar(G, u, "tienda", 1, HOY + DIA * 5);
         const cobrado = pantallaPase(G, u, "resumen", { ahora: HOY + DIA * 5 });
-        expect(cobrado.components[0].components[0].data.disabled).toBe(true);
+        expect(idsDe(cobrado)).not.toContain("pase_reclamar");
+        expect(cobrado.embeds[0].data.fields.find((f) => f.name === "Cobrado").value).toBe("1 nivel · 80 🪙");
     });
 
     test("la vista de niveles enseña los 20 niveles y la de misiones, las 3 del día", () => {

@@ -23,11 +23,11 @@ const log = createLogger("Duende").child("VozEnVivo");
 
 async function conectarVoz(interaction, voiceChannel) {
     const guildId = interaction.guildId;
-    // Si /conectar me ha puesto en otro canal, no me muevo: la conversación no puede empezar aquí (#499).
+    // Si /voz me ha puesto en otro canal, no me muevo: la conversación no puede empezar aquí (#499).
     const presente = presencia.actual(guildId);
     if (presente && presente.canalId !== voiceChannel.id) {
-        const err = new Error(`Estoy en ${presente.canalNombre} por /conectar`);
-        err.aviso = `Ahora mismo estoy en **${presente.canalNombre}** por /conectar. Entra ahí, o pide que me salga con /conectar.`;
+        const err = new Error(`Estoy en ${presente.canalNombre} por /voz`);
+        err.aviso = `Ahora mismo estoy en **${presente.canalNombre}** por /voz. Entra ahí, o pide que me salga con /voz.`;
         throw err;
     }
     let connection = presente ? presente.conexion : getVoiceConnection(guildId);

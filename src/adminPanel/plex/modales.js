@@ -29,7 +29,7 @@ async function modalImportacion(interaction) {
     await interaction.reply({
         content:
             `✅ Lo desbloqueado en la primera importación de Plex da ahora el **${pct} %** de las monedas (antes, el ${antes} %). ` +
-            "Cuenta al reclamarlo: también para lo que ya está desbloqueado y sin reclamar.",
+            "Cuenta al cobrarlo: también para lo que ya está desbloqueado.",
         flags: MessageFlags.Ephemeral,
     });
     return true;

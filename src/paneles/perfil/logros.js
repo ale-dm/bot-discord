@@ -1,4 +1,4 @@
-// Pestaña 🏅 Logros: la barra de cada logro, las categorías y filtros, la lista paginada y el menú de reclamar.
+// Pestaña 🏅 Logros: la barra de cada logro, las categorías y filtros, y la lista paginada (los premios se cobran solos).
 
 const {
     EmbedBuilder,
@@ -16,7 +16,6 @@ const plexLinks = require("../../systems/plexLinks");
 const plexTrofeos = require("../../systems/plexTrofeos");
 const plexIdiomas = require("../../systems/plexIdiomas");
 const { filaPestanasPerfil } = require("../pestanasPerfil");
-const { MAX_OPCIONES } = require("../menuPaginado");
 
 function barraLogro(progress, target) {
     const ratio = target > 0 ? Math.max(0, Math.min(1, progress / target)) : 0;
@@ -42,6 +41,7 @@ const FILTROS_LOGROS = {
         label: "🎯 A punto de conseguir",
         cumple: (a) => !a.completed && a.progress > 0 && a.target > 0 && a.progress < a.target,
     },
+    recientes: { label: "🕒 Últimos conseguidos", cumple: (a) => Boolean(a.completed) },
     ...Object.fromEntries(
         Object.entries(CATEGORIAS).map(([c, label]) => [
             `cat-${c}`,
@@ -113,7 +113,7 @@ function menusFiltroLogros(ownerId, targetId, filtro, includeHidden, todos) {
     const buscando = esBusqueda(filtro);
     const categoria = enPlex ? "cat-plex" : buscando ? "buscar" : filtro;
     const opciones = Object.entries(FILTROS_LOGROS)
-        .filter(([k, f]) => k === categoria || k === "todos" || k === "cerca" || categorias.has(f.categoria))
+        .filter(([k, f]) => k === categoria || k === "todos" || k === "cerca" || k === "recientes" || categorias.has(f.categoria))
         .map(([value, f]) => ({
             label: f.label,
             value,
@@ -158,33 +158,55 @@ function menusFiltroLogros(ownerId, targetId, filtro, includeHidden, todos) {
     return filas;
 }
 
-/** Los logros que pasan el filtro o la búsqueda por nombre; en «cerca», los más avanzados primero (#665, #688). */
+/** La fecha de un logro conseguido en ms (para ordenar y enseñar), o -Infinity si no tiene una válida. */
+const fechaMs = (valor) => {
+    const n = Number(valor);
+    return valor != null && Number.isFinite(n) ? n : -Infinity;
+};
+
+/** La fecha de un logro conseguido en español (DD/MM/AAAA, hora de Madrid), o «sin fecha» si no tiene una válida. */
+function fechaLogro(valor) {
+    const ms = fechaMs(valor);
+    if (!Number.isFinite(ms)) return "sin fecha";
+    return new Date(ms).toLocaleDateString("es-ES", { timeZone: "Europe/Madrid" });
+}
+
+/** La marca de un logro desbloqueado en la importación de Plex (excepto con el 100 %). */
+const marcaImportado = (a, pctImportacion) => (a.importado && pctImportacion < 100 ? ` · 📼 de la importación (${pctImportacion} %)` : "");
+
+/** Los logros que pasan el filtro o la búsqueda por nombre; en «cerca», los más avanzados primero (#665, #688);
+ * en «recientes», del más reciente al más antiguo (#993). */
 function listaFiltrada(todos, filtro) {
     if (esBusqueda(filtro)) {
         const texto = textoDeBusqueda(filtro);
         return todos.filter((a) => !(a.hidden && !a.completed) && normalizarBusqueda(a.name).includes(texto));
     }
     const lista = todos.filter(FILTROS_LOGROS[filtro].cumple);
-    if (filtro !== "cerca") return lista;
-    return lista.sort((a, b) => {
-        const ra = a.target > 0 ? a.progress / a.target : 0;
-        const rb = b.target > 0 ? b.progress / b.target : 0;
-        return rb - ra || a.target - a.progress - (b.target - b.progress);
-    });
+    if (filtro === "cerca") {
+        return lista.sort((a, b) => {
+            const ra = a.target > 0 ? a.progress / a.target : 0;
+            const rb = b.target > 0 ? b.progress / b.target : 0;
+            return rb - ra || a.target - a.progress - (b.target - b.progress);
+        });
+    }
+    if (filtro === "recientes") return lista.sort((a, b) => fechaMs(b.completedAt) - fechaMs(a.completedAt));
+    return lista;
 }
 
-/** Una línea por logro de la página: estado, nombre, categoría, descripción, barra, rareza e importación. */
-function lineasLogros(slice, { includeHidden, pctImportacion, porcentajes }) {
+/** Una línea por logro de la página: estado, nombre, categoría, descripción, barra, rareza e importación.
+ * En «recientes», con la fecha en que se consiguió. */
+function lineasLogros(slice, { includeHidden, pctImportacion, porcentajes, filtro }) {
     return slice
         .map((a) => {
             if (a.hidden && !a.completed && !includeHidden) return "❓ **Logro secreto**";
-            const status = a.completed ? (a.claimable ? "🎁" : "✅") : "⏳";
+            const status = a.completed ? "✅" : "⏳";
             const p = Math.min(a.progress, a.target);
             const rareza = ` · 🏆 ${plexTrofeos.textoRareza(porcentajes.get(a.id))}`;
             const dificultad = a.dificultad ? ` · ${plexIdiomas.textoDificultad(a.dificultad)}` : "";
-            // Desbloqueado con lo antiguo (la primera importación de Plex): da menos monedas.
-            const importado = a.claimable && a.importado && pctImportacion < 100 ? ` · 📼 de la importación (${pctImportacion} %)` : "";
-            return `${status} **${a.name}** (${a.category}${dificultad})\n${a.desc}\n${barraLogro(p, a.target)}${rareza}${importado}\n`;
+            // Desbloqueado con lo antiguo (la primera importación de Plex): dio menos monedas al cobrarse.
+            const importado = a.completed ? marcaImportado(a, pctImportacion) : "";
+            const fecha = filtro === "recientes" ? ` · 📅 ${fechaLogro(a.completedAt)}` : "";
+            return `${status} **${a.name}** (${a.category}${dificultad}${fecha})\n${a.desc}\n${barraLogro(p, a.target)}${rareza}${importado}\n`;
         })
         .join("\n");
 }
@@ -264,7 +286,7 @@ function buildLogros(guildId, ownerId, targetId, page = 0, includeHidden = false
     const slice = list.slice(start, start + pageSize);
 
     const desc = slice.length
-        ? lineasLogros(slice, { includeHidden, pctImportacion, porcentajes })
+        ? lineasLogros(slice, { includeHidden, pctImportacion, porcentajes, filtro })
         : buscando
           ? "No hay logros que coincidan con la búsqueda."
           : filtro === "todos"
@@ -276,7 +298,7 @@ function buildLogros(guildId, ownerId, targetId, page = 0, includeHidden = false
         .setDescription(desc)
         .addFields(
             { name: "Completados", value: `${summary.completed}/${summary.total} (${summary.completionPct}%)`, inline: true },
-            { name: "Pendientes de reclamar", value: String(summary.claimable), inline: true },
+            { name: "Cobrados", value: String(summary.claimed), inline: true },
             { name: "Página", value: `${safePage + 1}/${maxPage + 1}`, inline: true },
         )
         .setColor(0xf1c40f)
@@ -289,43 +311,9 @@ function buildLogros(guildId, ownerId, targetId, page = 0, includeHidden = false
     if (propio && plexLinks.getLinkByDiscordId(guildId, userId)) row.addComponents(botonPlexOculto(ownerId, targetId, plexOculto));
 
     const components = [row];
-    const menu = propio ? menuReclamar(guildId, ownerId, targetId, filtro) : null;
-    if (menu) components.push(menu);
     components.push(...menusFiltroLogros(ownerId, targetId, filtro, includeHidden, todos));
     components.push(filaPestanasPerfil(ownerId, targetId, "logros"));
     return { content: "", embeds: [embed], components };
-}
-
-function menuReclamar(guildId, ownerId, targetId, filtro = "todos") {
-    const userId = targetId;
-    const pendientes = achievements.listUserAchievements(guildId, userId, { includeHidden: true }).filter((a) => a.claimable);
-    if (!pendientes.length) return null;
-    const conImportacion = achievements.porcentajeImportacion(guildId) < 100;
-    // La pantalla ya usa las 5 filas que permite Discord, así que no hay sitio para ◀ / ▶: con más de 25 se avisa en el
-    // propio menú, y 🎁 Reclamar todo (primera opción) cobra también los que no caben.
-    const visibles = MAX_OPCIONES - 1;
-    const placeholder =
-        pendientes.length > visibles
-            ? `🎁 Reclamar un logro (${visibles} de ${pendientes.length}; el resto con 🎁 Reclamar todo)`
-            : `🎁 Reclamar un logro (${pendientes.length} pendiente${pendientes.length === 1 ? "" : "s"})`;
-    return new ActionRowBuilder().addComponents(
-        new StringSelectMenuBuilder()
-            .setCustomId(`perfil_reclamar_${ownerId}_${targetId}${sufijoFiltro(filtro)}`)
-            .setPlaceholder(placeholder)
-            .addOptions(
-                {
-                    label: "🎁 Reclamar todo",
-                    description: `Cobra los ${pendientes.length} pendientes`,
-                    value: "__todos__",
-                },
-                ...pendientes.slice(0, visibles).map((a) => ({
-                    label: a.name.slice(0, 100),
-                    description: `+${achievements.rewardCoinsFor(a, guildId).toLocaleString("es")} 🪙${a.importado && conImportacion ? " (📼 de la importación)" : ""}`,
-                    value: a.id,
-                    emoji: a.emoji || undefined,
-                })),
-            ),
-    );
 }
 
 /** Formulario para buscar logros por nombre (#688). */
@@ -364,7 +352,6 @@ module.exports = {
     tokenBusqueda,
     menusFiltroLogros,
     buildLogros,
-    menuReclamar,
     modalPaginaLogros,
     modalBuscarLogros,
 };

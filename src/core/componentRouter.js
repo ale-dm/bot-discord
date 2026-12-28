@@ -3,7 +3,7 @@
 //
 //   componentHandlers: [
 //       { types: ["button"], prefixes: ["tienda_"], method: "handleButton", acl: "tienda" },
-//       { types: ["stringSelect"], ids: ["casino_ruleta_numero_sel"], method: "handleSelect", acl: "juegos" },
+//       { types: ["stringSelect"], ids: ["casino_ruleta_numero_sel"], method: "handleSelect", acl: "casino" },
 //   ]
 //
 // types:    button | stringSelect | userSelect | roleSelect | channelSelect | modal

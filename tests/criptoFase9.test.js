@@ -26,6 +26,8 @@ const pool = (monedas, ttcl) => db.prepare("UPDATE cripto_pool SET monedas = ?, 
 
 beforeEach(() => {
     pool(1_000_000, 10_000); // precio 100
+    guildSettings.setSetting(G, "logros.enabled", false);
+    guildSettings.setSetting(G, "pase.activo", false);
     guildSettings.setManySettings(G, {
         "cripto.fee_sell_pct": 2,
         "cripto.fee_buy_pct": 1,

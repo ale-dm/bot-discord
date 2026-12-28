@@ -12,6 +12,7 @@ const { createLogger } = require("../../core/logger");
 const tts = require("../tts");
 const vozAjustes = require("../../systems/duende/vozAjustes");
 const presencia = require("../../systems/presencia");
+const vozDiccionario = require("../../systems/vozDiccionario");
 const { conErrorVigilado } = require("../../core/conexionVoz");
 
 const voiceLog = createLogger("Duende").child("Voz");
@@ -27,6 +28,20 @@ const voiceIdleTimers = new Map(); // guildId -> Timeout
 // promesa de tryVoiceReply, que /escuchar espera, no se resolvería nunca).
 const VOICE_PLAYBACK_MAX_MS = Number(process.env.DUENDE_VOICE_PLAYBACK_MAX_MS || 2 * 60 * 1000);
 const reproductorActivo = new Map(); // guildId -> AudioPlayer sonando
+
+/** Corta la respuesta por voz que esté sonando en el servidor (al colgar la conversación). */
+function detenerVoz(guildId) {
+    const player = reproductorActivo.get(guildId) || reproductorActivo.get(String(guildId));
+    if (!player) return false;
+    reproductorActivo.delete(guildId);
+    reproductorActivo.delete(String(guildId));
+    try {
+        player.stop(true);
+    } catch (e) {
+        voiceLog.debug(`No se pudo cortar la voz: ${e.message}`);
+    }
+    return true;
+}
 
 /** `voz`: { voz, velocidad, tono, volumen } (systems/duende/vozAjustes.js) o solo el nombre de una voz. */
 async function getTtsAudioStream(text, voz) {
@@ -124,8 +139,9 @@ async function audioDeRespuesta(respuesta, guild, voz = vozAjustes.vozGlobal(gui
         log("Nada que decir en voz alta tras limpiar el texto.");
         return null;
     }
+    const hablado = vozDiccionario.aplicar(guild?.id, textoHablado, MAX_CARACTERES_VOZ);
     try {
-        const audioStream = await getTtsAudioStream(textoHablado, voz);
+        const audioStream = await getTtsAudioStream(hablado, voz);
         log("Audio TTS generado con voz:", typeof voz === "string" ? voz : vozAjustes.describir(voz));
         return audioStream;
     } catch (err) {
@@ -135,14 +151,14 @@ async function audioDeRespuesta(respuesta, guild, voz = vozAjustes.vozGlobal(gui
 }
 
 /**
- * Si /conectar me ha puesto en un canal: su conexión, si es este canal; null si es otro (no me muevo). `undefined` si no
+ * Si /voz me ha puesto en un canal: su conexión, si es este canal; null si es otro (no me muevo). `undefined` si no
  * hay presencia y hay que seguir con la conexión normal.
  */
 function conexionDePresencia(guild, voiceChannel) {
     const presente = presencia.actual(guild.id);
     if (!presente) return undefined;
     if (presente.canalId === voiceChannel.id) return presente.conexion;
-    voiceLog.info(`Hay una presencia de /conectar en ${presente.canalNombre}; no me muevo a ${voiceChannel.name}`);
+    voiceLog.info(`Hay una presencia de /voz en ${presente.canalNombre}; no me muevo a ${voiceChannel.name}`);
     return null;
 }
 
@@ -153,7 +169,7 @@ function conexionDePresencia(guild, voiceChannel) {
 async function conectarAlCanal(guild, voiceChannel) {
     let connection = null;
     try {
-        // Si /conectar me ha puesto en un canal, uso esa conexión o no me muevo (#499).
+        // Si /voz me ha puesto en un canal, uso esa conexión o no me muevo (#499).
         const dePresencia = conexionDePresencia(guild, voiceChannel);
         if (dePresencia !== undefined) return dePresencia;
         const existing = getVoiceConnection(guild.id);
@@ -217,7 +233,7 @@ function programarSalidaPorInactividad(connection, guild) {
     if (prev) clearTimeout(prev);
     const timer = setTimeout(() => {
         voiceIdleTimers.delete(guild.id);
-        // La conexión de /conectar no es mía: su presencia decide cuándo sale (#499).
+        // La conexión de /voz no es mía: su presencia decide cuándo sale (#499).
         if (presencia.esDePresencia(guild.id, connection)) return;
         try {
             connection.destroy();
@@ -280,20 +296,22 @@ async function reproducirRespuesta(connection, audioStream, guild) {
 
 async function tryVoiceReply(client, interaction, respuesta) {
     let connection = null;
+    const cancelado = () => Boolean(interaction?.cancelado?.());
     try {
+        if (cancelado()) return false;
         const guild = await guildDeLaInteraccion(client, interaction);
         if (!guild) return false;
 
         const voiceChannel = await canalDeQuienHabla(guild, interaction);
         if (!voiceChannel || !toca(interaction) || !puedeHablarEn(voiceChannel, guild)) return false;
 
-        // La voz global del servidor, con lo que cambie la personalidad del canal (#396).
-        const vozDelCanal = vozAjustes.vozPara(guild.id, interaction.channelId);
+        // La voz global del servidor, con lo que cambie la personalidad del canal o la elegida para esta conversación (#396, #716).
+        const vozDelCanal = vozAjustes.vozPara(guild.id, interaction.channelId, interaction.personalidadId);
         const audioStream = await audioDeRespuesta(respuesta, guild, vozDelCanal);
-        if (!audioStream) return false;
+        if (!audioStream || cancelado()) return false;
 
         connection = await conectarAlCanal(guild, voiceChannel);
-        if (!connection) return false;
+        if (!connection || cancelado()) return false;
 
         if (!(await reproducirRespuesta(connection, audioStream, guild))) return false;
         voiceLog.info(`Respuesta por voz reproducida en ${voiceChannel.name} (${guild.name}) para ${interaction.user.tag}`);
@@ -310,4 +328,4 @@ async function tryVoiceReply(client, interaction, respuesta) {
     }
 }
 
-module.exports = { tryVoiceReply, textoParaVoz };
+module.exports = { tryVoiceReply, textoParaVoz, detenerVoz };

@@ -6,9 +6,10 @@ const db = require("../src/core/db");
 const dinero = require("../src/systems/dinero");
 const retos = require("../src/systems/retos");
 const paneles = require("../src/paneles/retos");
+const { texto: textoV2 } = require("./helpers/v2");
 const botones = require("../src/juegos/retos/retos");
 
-const descripcion = (reto) => paneles.mensajeReto(reto).embeds[0].toJSON().description;
+const descripcion = (reto) => textoV2(paneles.mensajeReto(reto));
 let n = 0;
 const par = () => [`prov-a-${++n}`, `prov-b-${n}`];
 
@@ -107,7 +108,7 @@ describe("el formulario", () => {
         };
         await botones.handleModal(null, i);
         const mensaje = publicados.at(-1);
-        expect(mensaje.embeds[0].toJSON().description).toContain("«a ver si te atreves»");
+        expect(textoV2(mensaje)).toContain("«a ver si te atreves»");
     });
 
     test("con una mención masiva, el formulario responde con el error y no publica nada", async () => {

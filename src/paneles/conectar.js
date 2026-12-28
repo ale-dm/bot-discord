@@ -1,4 +1,4 @@
-// 🔌 Los botones y el aviso de /conectar (#643, #650, #652): la respuesta del comando usa los botones de estancia y
+// 🔌 Los botones y el aviso de /voz (#643, #650, #652): la respuesta del comando usa los botones de estancia y
 // sonidos; el aviso de salida solo lleva el botón +2 h.
 const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
 const { createLogger } = require("../core/logger");
@@ -24,7 +24,7 @@ function avisoSalida({ canalNombre, minutos = 5 }) {
     };
 }
 
-/** El aviso de salida (#650) se manda al canal donde se pidió /conectar (o se pulsó el botón); si falla, queda en el log. */
+/** El aviso de salida (#650) se manda al canal donde se pidió /voz (o se pulsó el botón); si falla, queda en el log. */
 function avisarDeSalida(canal) {
     if (!canal?.send) return null;
     return (datos) =>

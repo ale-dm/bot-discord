@@ -20,8 +20,13 @@ const { conectarVoz, conectarSalida, conectarGemini, saludar } = require("./live
 const { escucharHablantes, programarLimites } = require("./liveVoz/captura");
 const { LIVE_MODEL, LIVE_VOICE } = require("./liveVoz/constantes");
 const { publicar: publicarResumen } = require("./liveVoz/resumen");
+const conversacionVoz = require("../../systems/conversacionVoz");
+const perfiles = require("../../systems/duende/perfiles");
 
-async function empezarConversacion(interaction, { onTerminada, soloSiLeLlaman = true, soloEscuchaA = null, tertulia = false } = {}) {
+async function empezarConversacion(
+    interaction,
+    { onTerminada, soloSiLeLlaman = true, soloEscuchaA = null, tertulia = false, personalidadId = null } = {},
+) {
     const comprobacion = comprobarInicio(interaction, { tertulia, soloEscuchaA });
     if (comprobacion.error) return { ok: false, error: comprobacion.error };
     const { voiceChannel } = comprobacion;
@@ -39,13 +44,22 @@ async function empezarConversacion(interaction, { onTerminada, soloSiLeLlaman = 
         ...(tertulia && { tertulia: true }),
     };
     const declaraciones = construirDeclaracionesHerramientas(guildId, channelId);
-    const systemInstruction = construirInstruccionesSistema(channelId, { tertulia });
+    const personalidad = personalidadId ? perfiles.obtenerPersonalidad(personalidadId) : null;
+    const systemInstruction = construirInstruccionesSistema(channelId, { tertulia, personalidadId: personalidad?.id || null });
 
     const sesion = crearSesion({ onTerminada, soloSiLeLlaman, soloEscuchaA, tertulia });
     sesion.toolContext = toolContext;
+    sesion.textChannel = interaction.channel || null;
     // Al terminar, un resumen en el canal de texto desde el que se pidió (#395; sin transcripciones, nada).
     sesion.resumir = (transcripcion) => void publicarResumen(interaction.client, channelId, transcripcion);
     sesiones.set(guildId, sesion);
+    conversacionVoz.registrar(guildId, {
+        modo: "directo",
+        canalId: voiceChannel.id,
+        abiertaPor: interaction.user?.id ?? null,
+        abiertaPorNombre: interaction.user?.username ?? null,
+        canalTextoId: channelId,
+    });
 
     try {
         sesion.connection = await conectarVoz(interaction, voiceChannel);
@@ -55,9 +69,10 @@ async function empezarConversacion(interaction, { onTerminada, soloSiLeLlaman = 
         saludar(sesion.liveSession);
         escucharHablantes(interaction, sesion);
         programarLimites(sesion, guildId);
-        return { ok: true, voiceChannel };
+        return { ok: true, voiceChannel, personalidad };
     } catch (err) {
         sesiones.delete(guildId);
+        conversacionVoz.cerrar(guildId);
         limpiarSesion(sesion);
         log.warn(`No se pudo empezar la conversación en directo: ${err.stack || err.message}`);
         return { ok: false, error: err.aviso ?? "No se pudo conectar. Inténtalo otra vez en un momento." };

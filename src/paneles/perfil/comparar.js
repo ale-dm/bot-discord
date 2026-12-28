@@ -9,6 +9,7 @@ const plexLinks = require("../../systems/plexLinks");
 const plexTrofeos = require("../../systems/plexTrofeos");
 const plexResumen = require("../../systems/plexResumen");
 const { fmtNumero } = require("../../core/formato");
+const { asegurar } = require("../../systems/miembrosPresentes");
 
 const horas = (segundos) => (Number(segundos || 0) / 3600).toLocaleString("es", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
@@ -33,9 +34,9 @@ function lineaVoz(perfil, vozMes) {
 }
 
 /** Lo que el perfil de `targetId` puede enseñar a `viewerId` (#683). */
-function resumenVisible(guildId, viewerId, targetId) {
+function resumenVisible(guildId, viewerId, targetId, presentes = null) {
     const propio = String(viewerId) === String(targetId);
-    const perfil = xp.getProfile(guildId, targetId);
+    const perfil = xp.getProfile(guildId, targetId, presentes);
     const opciones = plexTrofeos.opcionesPerfil(guildId, targetId, propio);
     const logros = achievements.getSummary(guildId, targetId, opciones);
     const vozMes = xp.getVozMes(guildId, targetId);
@@ -73,7 +74,7 @@ function lineasPersona(r) {
     const titulo = p.title?.title ? ` · ${p.title.emoji || ""} ${p.title.title}` : "";
     const racha = p.streak >= 2 ? `🔥 ${p.streak} días` : "sin racha";
     return [
-        `**Nivel ${p.nivel}**${titulo} · 🏆 #${p.rank}`,
+        `**Nivel ${p.nivel}**${titulo} · 🏆 ${p.rank ? `#${p.rank}` : "sin puesto"}`,
         `✨ **${fmtNumero(p.xp_total)} XP** · ${fmtNumero(p.xp)}/${fmtNumero(p.xp_need)} para el siguiente`,
         lineaVoz(p, r.vozMes),
         `🏅 **${r.logros.completed}/${r.logros.total}** logros (${r.logros.completionPct} %)`,
@@ -105,9 +106,9 @@ function menuElegir(ownerId, targetId) {
 
 /** ⚖️ Perfil de `aId` frente a `bId`, con lo que cada uno deja ver a `viewerId` (#683). */
 async function buildComparar(guild, viewerId, aId, bId) {
-    const [nombreA, nombreB] = await Promise.all([nombreVisible(guild, aId), nombreVisible(guild, bId)]);
-    const a = resumenVisible(guild.id, viewerId, aId);
-    const b = resumenVisible(guild.id, viewerId, bId);
+    const [nombreA, nombreB, presentes] = await Promise.all([nombreVisible(guild, aId), nombreVisible(guild, bId), asegurar(guild)]);
+    const a = resumenVisible(guild.id, viewerId, aId, presentes);
+    const b = resumenVisible(guild.id, viewerId, bId, presentes);
     const embed = new EmbedBuilder()
         .setTitle("⚖️ Perfiles lado a lado")
         .setColor(0x1abc9c)

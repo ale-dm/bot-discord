@@ -8,12 +8,15 @@ const { AudioPlayerStatus, getVoiceConnection } = require("@discordjs/voice");
 const db = require("../core/db");
 const { createLogger } = require("../core/logger");
 const guildSettings = require("./guildSettings");
+const conversacionVoz = require("./conversacionVoz");
 const ajustes = require("./sonidos/ajustes");
 const { MAX_BYTES, descargar } = require("./sonidos/descarga");
 const { carpetaRaiz } = require("./sonidos/carpeta");
 const { avisar } = require("./sonidos/cambios");
 const { silencioAhora, avisoSilencio } = require("./sonidos/silencio");
+const { motivoNoSePuede } = require("./sonidos/reglas");
 const reproduccion = require("./sonidos/reproduccion");
+const { pararLecturas } = require("./sonidos/pararTts");
 const efectos = require("./sonidos/efectos");
 const usos = require("./sonidos/usos");
 
@@ -194,22 +197,9 @@ const reservados = new Set(); // sonidos cuyo archivo se está cambiando
 const presencia = require("./presencia");
 const ocupacion = require("./ocupacion");
 
-/** ¿Suena ahora mismo algún sonido en el servidor? (lo mira /conectar para no cortarlo). */
-const sonando = (guildId) => reproduccion.hay(guildId);
+/** ¿Suena ahora mismo algún sonido en el servidor? (lo mira /voz para no cortarlo). */
+const sonando = (guildId) => reproduccion.haySonidos(guildId);
 ocupacion.registrar("sonidos", sonando, ocupacion.REINTENTO_CORTO_MS);
-
-/** El motivo por el que no se puede tocar ahora en el canal (o con la presencia), o null si se puede. `presente`: la presencia de /conectar. */
-function motivoNoSePuede(id, canal, presente, deps) {
-    if (presente) return null;
-    if (!canal) return "Entra en un canal de voz, o pide al bot que se quede con /conectar.";
-    const sonandoEn = reproduccion.canalTemporal(id);
-    if (sonandoEn) return sonandoEn === canal.id ? null : "Estoy tocando sonidos en otro canal de voz.";
-    if (deps.getConnection ? deps.getConnection(id) : getVoiceConnection(id)) return "Estoy en otra conversación de voz en este servidor.";
-    const permisos = canal.permissionsFor(canal.guild.members.me);
-    if (!permisos || !permisos.has("Connect") || !permisos.has("Speak"))
-        return "Me faltan permisos para entrar a ese canal o hablar en él.";
-    return null;
-}
 
 /** Los ajustes de silencio del servidor, como { apagado, desde, hasta } (`deps.silencio` los sustituye en los tests). */
 function silencioDe(id, deps) {
@@ -219,7 +209,7 @@ function silencioDe(id, deps) {
 }
 
 /**
- * Suena un archivo en el canal: horario de silencio (#330), por la presencia de /conectar o entrando al canal de quien lo pide
+ * Suena un archivo en el canal: horario de silencio (#330), por la presencia de /voz o entrando al canal de quien lo pide
  * (`canal`), y con lo que ya esté sonando (#743), salvo con `deps.soloSiLibre`. `sonidoId` identifica la voz: otra con el
  * mismo la sustituye.
  * @returns {Promise<{ ok: boolean, motivo?: string, parado?: boolean }>} se resuelve cuando termina
@@ -229,7 +219,15 @@ async function reproducirArchivo(guildId, canal, { sonidoId, ruta, volumen = 1 }
     const silencio = silencioAhora(silencioDe(id, deps), deps.ahora);
     if (silencio.silencio) return { ok: false, motivo: avisoSilencio(silencio) };
     if (deps.soloSiLibre && sonando(id)) return { ok: false, motivo: "Ya está sonando otro sonido en el servidor. Espera a que acabe." };
-    const presente = deps.presencia !== undefined ? deps.presencia : presencia.actual(id);
+    let presente = deps.presencia !== undefined ? deps.presencia : presencia.actual(id);
+    // La conversación gratis por turnos puede poner sonidos con su propia conexión (como antes 👂 Escuchar).
+    if (!presente && deps.conversacionPropia && canal && conversacionVoz.esGratis(id)) {
+        const info = conversacionVoz.obtener(id);
+        const conexion = (deps.getConnection || getVoiceConnection)(id);
+        if (conexion && info?.canalId && String(info.canalId) === String(canal.id)) {
+            presente = { conexion, canalId: info.canalId };
+        }
+    }
     const motivo = motivoNoSePuede(id, canal, presente, deps);
     if (motivo) return { ok: false, motivo };
     // El efecto es solo para lo que lanza la propia persona; los sonidos automáticos no lo aplican ni lo gastan.
@@ -254,6 +252,14 @@ async function reproducir(guildId, canal, sonido, deps = {}) {
     return r;
 }
 
+/** ⏹️ Parar de /sonidos: los sonidos y las lecturas de 🗣️ Decir, también las pendientes; nunca las de /voz. */
+function parar(guildId, opciones = {}) {
+    const sonidosParados = reproduccion.parar(guildId, opciones);
+    const soloDecir = (!opciones.tipo || opciones.tipo === "lectura") && (!opciones.origen || opciones.origen === "decir");
+    const decirParado = soloDecir && pararLecturas(guildId, "decir");
+    return sonidosParados || decirParado;
+}
+
 /** Un reproductor de mentira para los tests (emite "idle" cuando se le pide tocar). */
 class ReproductorFalso extends EventEmitter {
     play() {
@@ -264,6 +270,7 @@ class ReproductorFalso extends EventEmitter {
 module.exports = {
     sonando,
 
+    NOMBRE_MAX,
     validarNombre,
     validarArchivo,
     descargar,
@@ -279,7 +286,7 @@ module.exports = {
     borrarPorNombre,
     reproducir,
     reproducirArchivo,
-    parar: reproduccion.parar,
+    parar,
     volumenGeneral: reproduccion.volumenGeneral,
     cambiarVolumenGeneral: reproduccion.cambiarVolumenGeneral,
     PASO_VOLUMEN: reproduccion.PASO_VOLUMEN,

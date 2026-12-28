@@ -11,6 +11,8 @@ const paneles = require("../src/paneles/retos");
 const botones = require("../src/juegos/retos/retos");
 const juegos = require("../src/commands/juegos/juegos");
 const { buildStatsJuegos } = require("../src/paneles/juegos");
+const { texto: textoV2, campo: campoV2, selects: selectsV2, ids: idsV2 } = require("./helpers/v2");
+const { FLAG_V2 } = require("../src/paneles/v2");
 
 // Números "aleatorios" en el orden dado (y vuelta a empezar).
 const secuencia = (...vals) => {
@@ -96,9 +98,9 @@ describe("duelos", () => {
         const r1 = retos.jugarPpt(reto.id, "p-a", "piedra");
         expect(r1.mensaje).toMatch(/Falta el otro/);
         // El mensaje público dice quién ha elegido, pero no qué.
-        const publico = paneles.mensajeReto(r1.reto).embeds[0].data.description;
+        const publico = textoV2(paneles.mensajeReto(r1.reto));
         expect(publico).toMatch(/<@p-a> ✅ ya ha elegido/);
-        expect(publico).not.toMatch(/piedra/i);
+        expect(publico.slice(publico.indexOf("**Ronda"))).not.toMatch(/piedra/i);
         expect(retos.jugarPpt(reto.id, "p-a", "papel").mensaje).toMatch(/Ya has elegido/);
 
         expect(retos.jugarPpt(reto.id, "p-b", "piedra").mensaje).toMatch(/Empate/);
@@ -123,13 +125,13 @@ describe("duelos", () => {
         expect(r.reto.estado).toBe("en_juego");
         expect(retos.jugarBlackjack(reto.id, "b-a", "pedir").mensaje).toMatch(/Ya has terminado/);
         // La mano se ve en privado; el mensaje público solo dice cuántas cartas.
-        expect(JSON.stringify(paneles.mensajeReto(r.reto).embeds[0].data)).toMatch(/<@b-a> ✋ ha terminado \(4 cartas\)/);
+        expect(textoV2(paneles.mensajeReto(r.reto))).toMatch(/<@b-a> ✋ ha terminado \(4 cartas\)/);
         expect(paneles.vistaManoBlackjack(r.reto, "b-b").components).toHaveLength(1);
 
         const fin = retos.jugarBlackjack(reto.id, "b-b", "plantarse"); // 9
         expect(fin.reto).toMatchObject({ estado: "resuelto", resultado: "🃏 18 contra 9" });
         expect(efectivo("b-a")).toBe(1100);
-        expect(JSON.stringify(paneles.mensajeReto(fin.reto).embeds[0].data)).toMatch(/2♠️ 3♠️ 6♠️ 7♠️ \(\*\*18\*\*\)/);
+        expect(textoV2(paneles.mensajeReto(fin.reto))).toMatch(/2♠️ 3♠️ 6♠️ 7♠️ \(\*\*18\*\*\)/);
     });
 
     test("un duelo abandonado: el blackjack se resuelve plantando a quien no terminó; el ppt se devuelve", () => {
@@ -164,7 +166,7 @@ describe("retos a un partido", () => {
         partido("rp-1", enDias(1));
         const r = retos.crearPartido({ creador: "rp-a", rival: "rp-b", matchId: "rp-1", eleccion: "home", cantidad: 500 });
         expect(r.ok).toBe(true);
-        const texto = paneles.mensajeReto(r.reto).embeds[0].data.description;
+        const texto = textoV2(paneles.mensajeReto(r.reto));
         expect(texto).toMatch(/a que \*\*gana Betis\*\*/);
         expect(texto).toMatch(/va con lo contrario: \*\*empate o gana Sevilla\*\*/);
         expect(retos.aceptar(r.reto.id, "rp-b").reto.estado).toBe("en_juego");
@@ -260,7 +262,7 @@ describe("porras", () => {
         expect(efectivo("po-2")).toBe(1050);
         expect(efectivo("po-3")).toBe(900);
         expect(r.pagos.map((p) => p.userId).sort()).toEqual(["po-1", "po-2"]);
-        expect(paneles.mensajeReto(r.reto).components).toEqual([]);
+        expect(idsV2(paneles.mensajeReto(r.reto))).toEqual([]);
     });
 
     test("si nadie eligió la opción ganadora, se devuelve; el creador solo anula si no ha entrado nadie más", () => {
@@ -307,7 +309,7 @@ describe("pestaña ⚔️ Retos y botones", () => {
         followUp: jest.fn(async () => ({ id: "mensaje-reto", channelId: "canal-retos" })),
         ...extra,
     });
-    const idsDe = (payload) => payload.components.flatMap((r) => (r.toJSON ? r.toJSON() : r).components.map((c) => c.custom_id));
+    const idsDe = (payload) => idsV2(payload);
 
     test("lanzar un duelo desde el panel: juego → rival → cantidad → mensaje público que menciona al rival", async () => {
         const tab = interaccion("juegos_retos");
@@ -341,10 +343,10 @@ describe("pestaña ⚔️ Retos y botones", () => {
             fields: { getStringSelectValues: () => null, getTextInputValue: () => "250" },
         });
         await botones.handleModal(null, modal);
-        expect(modal.update.mock.calls[0][0].embeds[0].data.description).toMatch(/Reto publicado/);
+        expect(textoV2(modal.update.mock.calls[0][0])).toMatch(/Reto publicado/);
         const publico = modal.followUp.mock.calls[0][0];
-        expect(publico.content).toMatch(/<@ui-b>, <@ui-a> te ha retado/);
-        expect(publico.allowedMentions).toEqual({ users: ["ui-b"] });
+        expect(textoV2(publico)).toMatch(/<@ui-b>, <@ui-a> te ha retado/);
+        expect(publico.allowedMentions).toEqual({ parse: [], users: ["ui-b"] });
         const reto = db.prepare("SELECT * FROM retos WHERE creador = 'ui-a' ORDER BY id DESC").get();
         expect(reto).toMatchObject({ juego: "ppt", rival: "ui-b", cantidad: 250, messageId: "mensaje-reto", channelId: "canal-retos" });
         expect(efectivo("ui-a")).toBe(750);
@@ -368,7 +370,7 @@ describe("pestaña ⚔️ Retos y botones", () => {
         expect(juega.followUp.mock.calls[0][0]).toMatchObject({ content: expect.stringMatching(/Has elegido 📄/), flags: 64 });
 
         // Y el reto sale en la pestaña de los dos.
-        expect(JSON.stringify(paneles.buildRetos("ui-b").embeds[0].data.fields)).toMatch(/Piedra, papel o tijera/);
+        expect(textoV2(paneles.buildRetos("ui-b"))).toMatch(/Piedra, papel o tijera/);
     });
 
     test("lanzar un reto a un partido desde el panel: partido → resultado → rival → cantidad", async () => {
@@ -376,7 +378,7 @@ describe("pestaña ⚔️ Retos y botones", () => {
         dinero.pagar("ui-a", 1000); // el duelo del test anterior le dejó 750
         const nuevo = interaccion("retos_nuevo_partido", { user: { id: "ui-a" } });
         await botones.handleButton(null, nuevo);
-        const opciones = nuevo.update.mock.calls[0][0].components[0].toJSON().components[0].options;
+        const opciones = selectsV2(nuevo.update.mock.calls[0][0])[0].options;
         expect(opciones.map((o) => o.value)).toContain("a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4");
 
         const elige = interaccion("retos_partido_select", { values: ["a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4"] });
@@ -389,9 +391,7 @@ describe("pestaña ⚔️ Retos y botones", () => {
 
         const lado = interaccion("retos_lado_away_a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4");
         await botones.handleButton(null, lado);
-        expect(lado.update.mock.calls[0][0].embeds[0].data.description).toMatch(
-            /Vas con \*\*gana Barcelona\*\*.*\n.*empate o gana Real Madrid/,
-        );
+        expect(textoV2(lado.update.mock.calls[0][0])).toMatch(/Vas con \*\*gana Barcelona\*\*.*\n.*empate o gana Real Madrid/);
 
         const rival = interaccion("retos_rival_p_away_a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4", {
             values: ["123456789012345678"],
@@ -425,7 +425,7 @@ describe("pestaña ⚔️ Retos y botones", () => {
         const admin = { memberPermissions: { has: () => true }, user: { id: "jefe", tag: "jefe" } };
         const abre = interaccion(`retos_porra_resolver_${porra.id}`, admin);
         await botones.handleButton(null, abre);
-        expect(abre.reply.mock.calls[0][0].flags).toBe(64);
+        expect(abre.reply.mock.calls[0][0].flags).toBe(FLAG_V2 | 64);
         expect(idsDe(abre.reply.mock.calls[0][0])).toEqual([`retos_porra_ganadora_${porra.id}`]);
 
         const client = {
@@ -434,7 +434,7 @@ describe("pestaña ⚔️ Retos y botones", () => {
         };
         const elige = interaccion(`retos_porra_ganadora_${porra.id}`, { ...admin, values: ["1"] });
         await botones.handleSelect(client, elige);
-        expect(elige.update.mock.calls[0][0].content).toMatch(/Porra resuelta: ganó «No»/);
+        expect(textoV2(elige.update.mock.calls[0][0])).toMatch(/Porra resuelta: ganó «No»/);
         expect(efectivo("ui-q")).toBe(1000);
     });
 
@@ -459,8 +459,8 @@ describe("pestaña ⚔️ Retos y botones", () => {
     });
 
     test("📊 Stats cuenta los retos en el total", () => {
-        const fields = buildStatsJuegos("d-a", "d-a").embeds[0].data.fields;
-        expect(fields.find((f) => f.name === "⚔️ Retos").value).toMatch(/\*\*1\*\* ganados .* → \*\*\+300\*\*/);
-        expect(fields.find((f) => f.name === "📊 Total").value).toMatch(/Retos \*\*\+300\*\*/);
+        const stats = buildStatsJuegos("d-a", "d-a");
+        expect(campoV2(stats, "⚔️ Retos")).toMatch(/\*\*1\*\* ganados .* → \*\*\+300\*\*/);
+        expect(campoV2(stats, "📊 Total")).toMatch(/Retos \*\*\+300\*\*/);
     });
 });

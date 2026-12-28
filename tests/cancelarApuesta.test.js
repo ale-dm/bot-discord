@@ -6,6 +6,7 @@ const cancelar = require("../src/systems/apuestas/cancelar");
 const apuestas = require("../src/juegos/apuestas/apuestas");
 const misapuestas = require("../src/paneles/misJugadas");
 const { buildMisJugadas } = require("../src/paneles/misJugadas");
+const { texto: textoV2, selects: selectsV2 } = require("./helpers/v2");
 
 const futuro = (h) => new Date(Date.now() + h * 3600 * 1000).toISOString();
 const pasado = (h) => new Date(Date.now() - h * 3600 * 1000).toISOString();
@@ -26,12 +27,8 @@ const interaccion = (extra = {}) => ({
     isButton: () => true,
     ...extra,
 });
-const filas = (payload) => payload.components.map((r) => (r.toJSON ? r.toJSON() : r));
-const ids = (payload) => filas(payload).flatMap((r) => r.components.map((c) => c.custom_id));
-const menuCancelar = (payload) =>
-    filas(payload)
-        .flatMap((r) => r.components)
-        .find((c) => c.custom_id === "misapuestas_cancelarsel_ana");
+const ids = (payload) => require("./helpers/v2").ids(payload);
+const menuCancelar = (payload) => selectsV2(payload).find((c) => c.custom_id === "misapuestas_cancelarsel_ana");
 
 async function apostar(matchId, cantidad) {
     const i = interaccion({
@@ -58,7 +55,7 @@ test("apostar, cancelar desde Mis jugadas y recuperar lo apostado menos la comis
     const panel = buildMisJugadas("ana", "activas");
     const menu = menuCancelar(panel);
     expect(menu.options.map((o) => o.description)).toEqual(["Celta · 100 🪙 → te devuelvo 90 🪙", "Betis · 15 🪙 → te devuelvo 13 🪙"]);
-    expect(ids(panel).at(-1)).toBe("juegos_stats");
+    expect(ids(panel).at(-1)).toBe("juegos_jugadas");
     // 📋 Resueltas no.
     expect(menuCancelar(buildMisJugadas("ana", "historial"))).toBeUndefined();
 
@@ -66,15 +63,13 @@ test("apostar, cancelar desde Mis jugadas y recuperar lo apostado menos la comis
     const elegir = interaccion({ customId: "misapuestas_cancelarsel_ana", values: [String(id)] });
     await misapuestas.handleSelect(null, elegir);
     const confirmar = elegir.update.mock.calls[0][0];
-    expect(confirmar.embeds[0].data.description).toMatch(
-        /Te devuelvo \*\*90\*\* 🪙 al efectivo: lo apostado menos \*\*10\*\* 🪙 de comisión/,
-    );
+    expect(textoV2(confirmar)).toMatch(/Te devuelvo \*\*90\*\* 🪙 al efectivo: lo apostado menos \*\*10\*\* 🪙 de comisión/);
     expect(ids(confirmar)).toEqual([`misapuestas_cancelarok_${id}_ana`, "misapuestas_activas_ana"]);
 
     const ok = interaccion({ customId: `misapuestas_cancelarok_${id}_ana` });
     await misapuestas.handleButton(null, ok);
     const tras = ok.update.mock.calls[0][0];
-    expect(tras.content).toMatch(/Apuesta cancelada: \*\*Celta vs Alavés\*\*\. Te he devuelto \*\*90\*\*/);
+    expect(textoV2(tras)).toMatch(/Apuesta cancelada: \*\*Celta vs Alavés\*\*\. Te he devuelto \*\*90\*\*/);
     expect(dinero.efectivo("ana")).toBe(1000 - 15 - 10);
     expect(db.prepare("SELECT COUNT(*) AS n FROM apuestas_usuario WHERE id = ?").get(id).n).toBe(0);
     expect(dinero.movimientos("ana", { tipo: "apuestas", limite: 1 }).filas[0]).toMatchObject({
@@ -87,7 +82,7 @@ test("apostar, cancelar desde Mis jugadas y recuperar lo apostado menos la comis
     // Pulsar otra vez el mismo botón (o un doble clic) no devuelve nada más.
     const otraVez = interaccion({ customId: `misapuestas_cancelarok_${id}_ana` });
     await misapuestas.handleButton(null, otraVez);
-    expect(otraVez.update.mock.calls[0][0].content).toMatch(/ya no se puede cancelar/);
+    expect(textoV2(otraVez.update.mock.calls[0][0])).toMatch(/ya no se puede cancelar/);
     expect(dinero.efectivo("ana")).toBe(1000 - 15 - 10);
 });
 

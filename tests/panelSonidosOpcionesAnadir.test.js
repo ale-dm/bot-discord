@@ -100,7 +100,12 @@ describe("Decir y Proponer en V2 (#860)", () => {
         });
         await formularios.decir(i, { frases: { decir }, sonando: { anunciar } });
         expect(i.deferUpdate).toHaveBeenCalled();
-        expect(decir).toHaveBeenCalledWith(G, { id: "voz-1" }, { texto, voz: "es-ES-AlvaroNeural", userId: "u1" }, expect.any(Object));
+        expect(decir).toHaveBeenCalledWith(
+            G,
+            { id: "voz-1" },
+            { texto, voz: "es-ES-AlvaroNeural", userId: "u1", autor: "Ana" },
+            expect.any(Object),
+        );
         expect(anunciar).toHaveBeenCalledWith({
             guildId: G,
             sonidoId: null,

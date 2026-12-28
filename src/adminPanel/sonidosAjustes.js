@@ -11,6 +11,7 @@ const caos = require("../systems/sonidos/caos");
 const adminAudit = require("../systems/adminAudit");
 const guildSettings = require("../systems/guildSettings");
 const { createLogger } = require("../core/logger");
+const { asegurar } = require("../systems/miembrosPresentes");
 const { modalConCampos, rolesElegidos, SI_NO_NUMERICO } = require("./common");
 
 const log = createLogger("PanelAdmin").child("Sonidos");
@@ -186,7 +187,7 @@ function buildEventos(guildId) {
         .setTitle("🔔 Sonidos de eventos")
         .setColor(0x9b59b6)
         .setDescription(
-            "Un evento hace sonar su sonido solo si el bot está en un canal de voz por /conectar y no suena otro sonido.\n\n" +
+            "Un evento hace sonar su sonido solo si el bot está en un canal de voz por /voz y no suena otro sonido.\n\n" +
                 Object.entries(eventos.EVENTOS)
                     .map(([evento, etiqueta]) => `${etiqueta}: ${tienen.has(evento) ? `🔊 **${tienen.get(evento)}**` : "sin sonido"}`)
                     .join("\n") +
@@ -221,8 +222,11 @@ function buildEventos(guildId) {
 }
 
 /** Los sonidos más usados del servidor. */
-function buildRanking(guildId) {
-    const embed = new EmbedBuilder().setTitle("📊 Sonidos más usados").setColor(0x3498db).setDescription(ajustes.textoRanking(guildId, 15));
+function buildRanking(guildId, presentes = null) {
+    const embed = new EmbedBuilder()
+        .setTitle("📊 Sonidos más usados")
+        .setColor(0x3498db)
+        .setDescription(ajustes.textoRanking(guildId, 15, presentes));
     return { content: "", embeds: [embed], components: [filaVolver()] };
 }
 
@@ -255,7 +259,7 @@ async function handleAjustesButton(interaction, buildHome, buildElegirEvento) {
         });
     }
     if (id === "paneladmin_sonidos_eventos") return interaction.update(buildEventos(guildId));
-    if (id === "paneladmin_sonidos_ranking") return interaction.update(buildRanking(guildId));
+    if (id === "paneladmin_sonidos_ranking") return interaction.update(buildRanking(guildId, await asegurar(interaction.guild)));
     const quitar = /^paneladmin_sonidos_evento_quitar_(\w+)$/.exec(id);
     if (quitar) {
         if (eventos.quitar(guildId, quitar[1])) log.info(`${interaction.user.tag} quitó el sonido del evento ${quitar[1]} en ${guildId}`);

@@ -34,7 +34,7 @@ jest.mock("../src/services/tts", () => ({
 }));
 
 const voiceMock = require("@discordjs/voice");
-const { tryVoiceReply } = require("../src/services/duende/voz");
+const { tryVoiceReply, detenerVoz } = require("../src/services/duende/voz");
 
 function conexion() {
     return {
@@ -90,6 +90,15 @@ describe("tope de reproducción", () => {
         expect(ok).toBe(true);
         expect(mockReproductores[0].stop).not.toHaveBeenCalled();
     });
+
+    test("detenerVoz corta la respuesta que está sonando y la deja terminar", async () => {
+        const promesa = tryVoiceReply({ guilds: {} }, interaccion(), "Hola, qué tal");
+        await new Promise((r) => setTimeout(r, 5));
+        expect(detenerVoz("g1")).toBe(true);
+        await expect(promesa).resolves.toBe(true);
+        expect(mockReproductores[0].stop).toHaveBeenCalledWith(true);
+        expect(detenerVoz("g1")).toBe(false);
+    });
 });
 
 describe("respuestas solapadas en el mismo servidor", () => {
@@ -105,5 +114,42 @@ describe("respuestas solapadas en el mismo servidor", () => {
         expect(mockReproductores).toHaveLength(2);
         expect(mockReproductores[0].stop).toHaveBeenCalledWith(true);
         expect(mockReproductores[1].play).toHaveBeenCalled();
+    });
+});
+
+describe("voz de la personalidad elegida en la conversación (#716)", () => {
+    const db = require("../src/core/db");
+    const perfiles = require("../src/systems/duende/perfiles");
+    const ttsService = require("../src/services/tts");
+    const limpiar = () => {
+        db.prepare("DELETE FROM duende_canales WHERE channel_id = ?").run("c-personalidad-716");
+        db.prepare("DELETE FROM duende_personalidades WHERE id IN (?, ?)").run("716-canal", "716-elegida");
+    };
+
+    beforeEach(limpiar);
+    afterEach(limpiar);
+
+    test("si se elige una personalidad habla con su voz; sin elegir, con la del canal", async () => {
+        perfiles.guardarPersonalidad({ id: "716-canal", title: "Canal", systemInstructions: "x" });
+        perfiles.guardarPersonalidad({ id: "716-elegida", title: "Elegida", systemInstructions: "x" });
+        perfiles.asignarPersonalidadCanal("c-personalidad-716", "716-canal");
+        perfiles.fijarAjustesVoz("716-canal", { voz: "es-ES-ElviraNeural" });
+        perfiles.fijarAjustesVoz("716-elegida", { voz: "es-MX-JorgeNeural", velocidad: 20 });
+        ttsService.getTtsAudioStream.mockClear();
+        const base = { ...interaccion(), channelId: "c-personalidad-716" };
+
+        const okCanal = await tryVoiceReply({ guilds: {} }, base, "Hola del canal");
+        expect(okCanal).toBe(true);
+        expect(ttsService.getTtsAudioStream).toHaveBeenLastCalledWith(
+            "Hola del canal",
+            expect.objectContaining({ voice: "es-ES-ElviraNeural" }),
+        );
+
+        const okElegida = await tryVoiceReply({ guilds: {} }, { ...base, personalidadId: "716-elegida" }, "Hola pirata");
+        expect(okElegida).toBe(true);
+        expect(ttsService.getTtsAudioStream).toHaveBeenLastCalledWith(
+            "Hola pirata",
+            expect.objectContaining({ voice: "es-MX-JorgeNeural", velocidad: 20 }),
+        );
     });
 });

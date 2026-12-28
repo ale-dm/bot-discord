@@ -1,10 +1,12 @@
 // 💸 Lo que se ve del cash-out en 📋 Mis jugadas (#529): el menú con lo que se puede retirar ahora y su valor, y la pantalla de
 // confirmar con el valor bloqueado 60 segundos. Los botones los atiende paneles/misJugadas; las reglas, systems/apuestas/cashout.
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder } = require("discord.js");
+const { ActionRowBuilder, ButtonStyle, StringSelectMenuBuilder } = require("discord.js");
 const cashout = require("../systems/apuestas/cashout");
 const mercados = require("../systems/apuestas/mercados");
 const { paginaDeLista } = require("./menuPaginado");
+const { boton, contenedor, fila, texto, v2 } = require("./v2Comun");
 
+const COLOR_CASHOUT = 0x2ecc71;
 const monedas = (n) => `${Number(n).toLocaleString("es")} 🪙`;
 
 function opcion(o) {
@@ -43,23 +45,27 @@ function buildConfirmarCashout(userId, o, aviso = "") {
         o.tipo === "c"
             ? `🧩 Combinada de **${o.combinada.patas}** partidos · ${monedas(o.combinada.cantidad)} @${o.combinada.cuota}`
             : `**${o.apuesta.home_team}** vs **${o.apuesta.away_team}**\n🎯 ${mercados.textoEleccion(o.apuesta)} · ${monedas(o.apuesta.cantidad)} @${o.apuesta.cuota}`;
-    const embed = new EmbedBuilder()
-        .setTitle("💸 ¿Retirar ahora?")
-        .setDescription(
-            (aviso ? `${aviso}\n\n` : "") +
+    const c = contenedor(COLOR_CASHOUT);
+    c.addTextDisplayComponents(
+        texto(
+            `## 💸 ¿Retirar ahora?\n\n` +
+                (aviso ? `${aviso}\n\n` : "") +
                 `${que}\n\nTe doy **${monedas(o.valor)}** al efectivo y la apuesta deja de contar. El valor sale de las cuotas de ` +
                 `ahora menos un ${cashout.MARGEN_PCT} % de margen y está bloqueado hasta <t:${Math.floor(o.expira / 1000)}:T>. Si ` +
                 `la cuota se mueve más de un ${cashout.MOVIMIENTO_MAX_PCT} %, se recalcula.`,
-        )
-        .setColor(0x2ecc71);
-    const fila = new ActionRowBuilder().addComponents(
-        new ButtonBuilder()
-            .setCustomId(`misapuestas_cashok_${o.token}_${userId}`)
-            .setLabel(`💸 Sí, retirar por ${o.valor.toLocaleString("es")}`.slice(0, 80))
-            .setStyle(ButtonStyle.Success),
-        new ButtonBuilder().setCustomId(`misapuestas_activas_${userId}`).setLabel("◀ No, volver").setStyle(ButtonStyle.Secondary),
+        ),
     );
-    return { content: "", embeds: [embed], components: [fila] };
+    c.addActionRowComponents(
+        fila(
+            boton(
+                `misapuestas_cashok_${o.token}_${userId}`,
+                `💸 Sí, retirar por ${o.valor.toLocaleString("es")}`.slice(0, 80),
+                ButtonStyle.Success,
+            ),
+            boton(`misapuestas_activas_${userId}`, "◀ No, volver"),
+        ),
+    );
+    return v2(c);
 }
 
 module.exports = { filasCashout, buildConfirmarCashout };

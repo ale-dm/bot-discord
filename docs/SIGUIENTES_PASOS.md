@@ -1,7 +1,7 @@
 # Siguientes pasos
 
 Para quien coja el proyecto ahora: dónde está, qué comprobar primero y qué decisiones quedan abiertas. Actualizado el
-2026-12-23. Si algo de aquí ya está hecho, borrarlo (y apuntarlo en el [CHANGELOG](CHANGELOG.md)).
+2026-12-28. Si algo de aquí ya está hecho, borrarlo (y apuntarlo en el [CHANGELOG](CHANGELOG.md)).
 
 Para entender el proyecto en general: [README](../README.md) (puesta en marcha y convenciones),
 [FUNCIONALIDADES](FUNCIONALIDADES.md) (qué hace el bot), [DEPLOY](DEPLOY.md) (cómo se despliega) y las ideas, que son
@@ -13,32 +13,105 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   MyInstants, ⚙️ Opciones, Mi entrada, Favoritos y Escuchar en privado. El panel clásico se retiró en #856 (partes
   #891 y #892). `src/panelSonidos/` es una excepción a las convenciones de `src/paneles/` (ver [AGENTS.md](../AGENTS.md)
   y la referencia de Components V2 de la skill `panel-discord`).
+- **Panel `/voz`** (#699, #965, #969, #970, #971, `src/paneles/voz/`): público en Components V2 con el **estado** de la estancia en voz
+  (en qué canal y hasta cuándo, de guardia o fuera), **🔌 Entrar** (al canal de quien pulsa, 30 minutos), **📍 Elegir**
+  (formulario con canal y duración, con la ventaja de 4 horas del nivel 12), **+30 min**, **+2 h** y **🔌 Salir**, además de
+  **✍️ Decir** (formulario de hasta 500 caracteres, voz y velocidad opcional para esa lectura; sin elegir, tu voz
+  guardada o, si no, la del servidor), **⚙️ Mi voz** en privado (guarda o quita tu voz favorita por servidor) y
+  **📋 Cola** en privado (autor y
+  principio de cada texto, con **⏭️ Saltar** sobre una lectura concreta para quien la pidió o un admin), **🎵 Sonidos**
+  (publica `/sonidos`, que sigue aparte) y **🛡️ Guardia** (en privado: la pone en tu canal o en uno elegido y, si ya está
+  puesta, deja moverla o dejarla con las reglas de siempre). Sustituye a `/tts`, `/conectar` y `/guardia` y guarda un
+  panel por canal en `panel_voz`
+  (migración 115) y la voz favorita por persona y servidor en `voz_favorita` (migración 116). Un solo permiso por
+  comando, `voz`, para botones y modales, y cada acción se apunta en el uso de
+  comandos; los botones `conectar_*` antiguos y el aviso de salida siguen funcionando. El panel se repinta solo al cambiar
+  la presencia y al arrancar (`paneles/voz/repintado.js`). Comparte con 🗣️ Decir una sola cola por servidor en
+  `src/systems/tts.js` (#963, #964) que suena mezclada con los sonidos: cada lectura guarda id, autor, texto, estado y
+  origen `tts`; ⏹️ Parar de `/sonidos` no las corta y no cortan una conversación. Con #971/`/escuchar` y `/conversación`
+  desaparecieron como comandos; con #713 el panel trae un solo botón **💬 Conversación** (y **📞 Colgar** con la
+  conversación activa): gratis y por turnos con Vosk local + chat del Duende + Edge TTS (corta tras 5 min sin hablar y
+  a los 30 min como máximo, sin tope diario; el formulario permite elegir a otra persona del canal, lo que antes era
+  👂 Escuchar a…), y solo si `DUENDE_LIVE_MODEL` no está desactivado usa la conversación en directo con Gemini Live
+  (modo, «solo con», tertulia). **👂 Escuchar** y **👂 Escuchar a…** ya no salen del panel, pero los botones de paneles
+  antiguos siguen atendidos. Con #699 ✍️ Decir elige la velocidad de cada lectura dentro de los límites de Edge y el respaldo Gemini
+  no la aplica; con #698 ⚙️ Mi voz guarda tu voz favorita y ✍️ Decir la usa si no eliges otra, con lo que la fase 1 de
+  la épica #966 queda completa. La fase 2 empieza con #663: **🔁 Repetir** vuelve a encolar la última lectura de `/voz`
+  del servidor (mismo texto, voz y velocidad) durante 10 minutos desde `src/systems/vozUltima.js`, en memoria, a nombre
+  de quien pulsa y sin duplicarla si ya está en la cola o sonando. Sigue #702: **🎧 Probar** abre el mismo formulario que
+  ✍️ Decir y manda el audio en privado con **▶ Soltar en el canal** para escucharlo antes sin sonar ni encolar; la prueba
+  caduca a los 10 minutos, es solo para su autor, no cuenta para 🔁 Repetir hasta soltarla y al confirmar aplica las
+  reglas de una lectura nueva. Sigue #705: **⭐ Frases** abre en privado hasta 10 frases con nombre por persona y
+  servidor (`voz_frases`, migración 117) para guardar, lanzar y borrar solo las propias, con las reglas de ✍️ Decir y
+  la voz guardada o la del servidor. Sigue #706: tras ✍️ Decir o ▶ Soltar, **💾 Guardar como sonido** guarda esa
+  lectura en `/sonidos` (un admin directamente; el resto la propone con las reglas de #637), solo para su dueño y
+  con el pendiente en memoria 10 minutos. Sigue #708: **🗣️ Pronunciación** en Config Global → 🤖 Duende edita el
+  diccionario por servidor de pares «se escribe → se pronuncia» (`voz_diccionario`, migración 118); se aplica por
+  palabra entera a `/voz`, 🗣️ Decir, 🎧 Probar, 💾 Guardar como sonido y el Duende por voz, sin cambiar lo que se ve.
+  Sigue #710: **✍️ Decir** y **🎧 Probar** eligen un efecto para la lectura (**Sin efecto** por defecto, 🤖 Robot,
+  🪞 Eco, 🐿️ Ardilla o 🐻 Grave) con los filtros ffmpeg compartidos de `sonidos/fuente.js`; el efecto viaja con la
+  lectura (dos lecturas seguidas con efectos distintos suenan cada una con el suyo), se conserva en 🎧 Probar,
+  🔁 Repetir y 💾 Guardar como sonido, y ⭐ Frases y el 🗣️ Decir de `/sonidos` van sin efecto. Sigue #711, que cierra
+  la épica #966: **✍️ Decir** y **🎧 Probar** admiten un **sonido del panel delante** de la frase escribiendo su
+  nombre (sin distinguir mayúsculas ni tildes); respeta los roles del sonido y no se salta el silencio, no cuenta como
+  uso ni XP, no lleva el efecto, suena seguido de la frase en la misma mezcla (⏭️ Saltar corta los dos y ⏹️ Parar de
+  `/sonidos` no lo corta) y si se borra, se quita el rol o falla el fichero antes de sonar, la frase se lee sola.
+  Viaja con la lectura en 🎧 Probar (la vista privada dice qué sonido irá delante) y 🔁 Repetir; 💾 Guardar como
+  sonido guarda solo la voz y ⭐ Frases y el 🗣️ Decir de `/sonidos` van sin sonido. **Con esto el paquete de la
+  conversación en `/voz` (#713-#717) está hecho en `developer`: queda publicarlo en la próxima release (v3.0.0) y
+  hacer las pruebas manuales en Discord (T-93 a T-112).**
 - `/perfil` ha recibido un bloque de mejoras desde la v2.0.0: tu puesto al final de los rankings (#693), horas en voz
   del mes y su ranking (#686, #695), resumen mensual de actividad por DM (#697, con los arreglos #907 y #909), navegar
   y buscar logros (#665, #688), rareza de cada logro (#689), estimación de días para subir de nivel (#687), comparar dos
-  perfiles (#683), gráfica de XP de 30 días (#685) y vitrina de 3 logros (#690). Salió en la v2.1.0.
+  perfiles (#683), gráfica de XP de 30 días (#685), vitrina de 3 logros (#690), `/perfil privado:sí` (#992), el menú
+  contextual «Ver perfil» (#990), la vista 🕒 Últimos conseguidos en 🏅 Logros (#993) y los rankings sin quien ya no
+  está en el servidor (#991). Salió en la v2.1.0 (las tres penúltimas, en `developer`, pendientes de la próxima
+  release).
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
   bot por nivel (`src/systems/ventajas.js`). Los roles de administración ya solo dan acceso a canales.
 - **Releases por versión**: desde #835 cada PR `developer → main` es una release con versión `vX.Y.Z` en `package.json`,
-  tag y GitHub Release automáticos al mergear. La última publicada es **v2.1.1** (2026-12-23: solo agentes y documentación); la v2.1.0 es del 2026-12-16.
+  tag y GitHub Release automáticos al mergear. La última publicada es **v2.2.0** (2026-12-25: opciones de sonidos,
+  control del Duende y devoluciones al dinero negro; #933, #852-#854, #668-#674); la v2.1.1 es del 2026-12-23 y la v2.1.0
+  del 2026-12-16. En `developer` hay desde entonces #959-#983, sobre todo `/voz`; la próxima release será **v3.0.0**
+  (por los cambios incompatibles de `/voz`), **aún sin sacar** porque el usuario quiere meter antes más issues.
   Producción corre `main` y se despliega con «Pull and redeploy» en Portainer (o construyendo la imagen y recreando el
-  contenedor con el fichero del stack).
-- Migraciones: la última en `main` y `developer` es `112_perfil_vitrina`. La v2.1.0 trae la `110_xp_voz_diaria`, la
-  `111_resumen_mensual` y la `112_perfil_vitrina`, ya aplicadas en producción (corre la v2.1.0; la v2.1.1 no cambia el bot). La siguiente libre es la `113`; se mira
-  siempre en `src/core/migrations`.
+  contenedor con el fichero del stack). **Producción lleva en marcha desde el 2026-12-18 y todavía no tiene la
+  v2.2.0**: falta «Pull and redeploy» en Portainer (relacionado con #881).
+- Migraciones: la última en `main` es `114_devoluciones_negro` y en `developer` la `119_casino_acl` (la v2.1.0 trajo la
+  `110_xp_voz_diaria`, la `111_resumen_mensual` y la `112_perfil_vitrina`; la v2.2.0 trajo la `113_sonido_salida` y la
+  `114_devoluciones_negro`; desde ella, en `developer` han entrado la `115_panel_voz`, la `116_voz_favorita`, la
+  `117_voz_frases`, la `118_voz_diccionario` y la `119_casino_acl`); la siguiente libre es la `120`; se mira siempre en
+  `src/core/migrations`.
 - **Agentes**: Claude orquesta desde T3 Code y DeepSeek (`programador`) hace las tareas; se empieza con `/tarea <issue>`. Ver [AGENTS.md](../AGENTS.md).
-- `npm run check` (ESLint con límites de tamaño, Prettier y Jest): 4.073 tests. Con la máquina cargada fallan a veces
+- `npm run check` (lint y formato con Bun, con los límites de `eslint.config.js`, y Jest): 4.638 tests. Con la máquina cargada fallan a veces
   los de rendimiento y los que lanzan otro proceso (`plex:check`); pasan al repetirlos.
 
 ## 2. Lo primero, en este orden
 
-1. **Pruebas en Discord**: repasar las tareas manuales de [TAREAS](planificacion/TAREAS.md), en especial el panel de
-   sonidos V2 (T-57 a T-61) y las mejoras de `/perfil` (T-62 a T-72), además de las pruebas pendientes de los cambios
-   que entren en la release.
-2. **#881**: investigar las pausas de hasta 13 s del event loop y las interacciones perdidas.
-3. **Limpieza del panel antiguo**: eliminar la tabla `sonido_paneles` con una migración nueva (la 105 no se borra: ya está
+1. **Desplegar y probar en Discord**: producción no tiene la v2.2.0; falta «Pull and redeploy» en Portainer (relacionado
+   con #881). Después, repasar las tareas manuales pendientes de [TAREAS](planificacion/TAREAS.md), en especial `/voz`
+   (T-93 a T-112), el panel de sonidos V2 (T-57 a T-61) y las mejoras de `/perfil` (T-62 a T-72, T-113 y T-114), además de las pruebas
+   pendientes de los cambios que entren en la release.
+2. **Paquete de la conversación en `/voz` (#713-#717) hecho en `developer`, pendiente de publicar y probar en
+   Discord**: #713 metió la conversación gratis por turnos (Vosk + OpenCode + Edge TTS) dentro del botón **💬
+   Conversación** y fundió **👂 Escuchar** con ella en un solo botón; #715 permite colgarla desde el panel (quien la
+   abrió o un admin); #714 avisa públicamente en el canal al empezar y al acabar; #716 deja elegir la personalidad del
+   Duende al empezar (sin elegir, la del canal) y #717 avisa por texto cuando quedan 2 minutos para el tope de
+   duración. No se recarga Gemini; la conversación de pago no vuelve. Sin tope diario: corta tras un rato sin hablar
+   (5 min) y a los 30 minutos. Valen los permisos por rol y canal de todo `/voz` (#719 cerrada como no planificada).
+   Queda publicarlo en la próxima release (v3.0.0) y hacer sus pruebas manuales (T-108 a T-112).
+3. **#881**: investigar las pausas de hasta 13 s del event loop y las interacciones perdidas.
+4. **Limpieza del panel antiguo**: eliminar la tabla `sonido_paneles` con una migración nueva (la 105 no se borra: ya está
    aplicada) y quitar el retiro temporal `src/app/panelesSonidosAntiguos.js` (deuda DT-29 en
    [DEUDA_TECNICA](planificacion/DEUDA_TECNICA.md)).
+
+5. **`/casino`, un solo comando de juegos con aspecto nuevo** ([#1004](https://github.com/ale-dm/bot-discord/issues/1004),
+   tareas #1005-#1012 y #1015-#1019): sustituye a `/juegos`, `/bingo`, `/poker`, `/carreras` y `/torneo`. La épica está
+   completa y sale en la v3.0.0: el paquete 1 es el comando y el panel nuevos (#1015, #1005, #1016); el 2, la muestra
+   del dibujo con el blackjack (#1006); el 3, las demás partidas dibujadas y la portada (#1007-#1010); el 4, apuestas,
+   retos y Lo mío (#1011, #1012), y el 5, las salas dibujadas (#1018, #1019). Faltan sus pruebas manuales (T-117 a
+   T-128). El bot de pruebas (#1013) está **aparcado** y no bloquea. El porqué, en
+   [el diseño](planificacion/diseno/casino.md).
 
 ## 3. IA híbrida: Gemini + OpenCode de fondo
 
@@ -48,9 +121,16 @@ La migración completa a OpenCode **queda descartada** (2026-12-12). El plan, lo
 - En producción el chat y los embeddings van por **OpenCode** (`OPENCODE_CHAT=1`, `OPENCODE_EMBEDDINGS=1`), igual que
   las tareas de fondo (`OPENCODE_FONDO=1`); Gemini queda de respaldo. La voz usa Edge TTS.
 - **Gemini está sin saldo** (error 402): `/imagen` y el respaldo no funcionan hasta recargar en AI Studio.
-- `/conversación` está apagado (`DUENDE_LIVE_MODEL=desactivado`).
+- La conversación en directo de pago está apagada (`DUENDE_LIVE_MODEL=desactivado`): su código se conserva, pero el
+  botón **💬 Conversación** de `/voz` usa el modo gratis por turnos. Decidido el 2026-12-27: no se recarga Gemini para
+  esto; la conversación es la gratis de #713 (Vosk + OpenCode + Edge TTS, por turnos), dentro de **💬 Conversación** y
+  con **👂 Escuchar** fusionado en ese mismo botón (si `DUENDE_LIVE_MODEL` está activado, el botón usa el directo).
+  Sin tope diario: corta tras un rato sin hablar (5 min) y a los 30 min. Valen los permisos por rol y canal de todo
+  `/voz`; no habrá ajuste propio (#719 cerrada como no planificada).
 
-## 4. Decisiones pendientes
+## 4. Decisiones pendientes y tomadas
+
+### Pendientes
 
 Ninguna de estas se ha implementado; cada una necesita una respuesta antes de tocar código.
 
@@ -58,15 +138,35 @@ Ninguna de estas se ha implementado; cada una necesita una respuesta antes de to
   los permisos del servidor los decide el servidor. Si se quieren, se harían uno a uno y con confirmación explícita.
 - **Recompensa del pase**: ahora son monedas (80…2.500, más un bonus de 2.000 al final). Se podría cambiar a TTCL.
 
+### Tomadas el 2026-12-27
+
+- **Comandos y aspecto de los juegos** (#1004): un solo `/casino` para todo lo de jugar, en panel V2 y con las partidas
+  dibujadas. Detalle en [el diseño](planificacion/diseno/casino.md).
+- **Conversación en `/voz`** (#713, #664, #714, #715, #716, #717): vuelve solo la versión gratis por turnos (Vosk +
+  OpenCode + Edge TTS), dentro de **💬 Conversación**; **👂 Escuchar** se funde con ella en un solo botón. Sin tope
+  diario; corta tras un rato sin hablar (5 min) y a los 30 minutos. No se recarga Gemini ni vuelve la de pago. Quién
+  puede abrirla: valen los permisos por rol y canal de todo `/voz`; #719 cerrada como no planificada. El paquete
+  #713, #715, #714, #716 y #717 está hecho en `developer`, pendiente de publicar (v3.0.0) y probar en Discord (T-108 a
+  T-112).
+- **Color de `/perfil`** (#692): se desbloquea solo por nivel, uno nuevo cada 10 niveles; sin compra en la tienda.
+- **Distintivo en rankings** (#803): el emoji sale en todos los rankings, incluidos los semanales y los de Plex.
+- **Crear sonidos desde webs** (#751): además de YouTube, de momento solo TikTok.
+- **Sonidos en la conversación** (#726): la voz del Duende se baja mientras suena el sonido.
+- **Recortar audio o importar de Discord** (#646, #655): primero #655; #646 sigue abierta con prioridad baja (etiqueta
+  P3).
+
 ## 5. Ideas abiertas y plan
 
 El [plan de las issues](planificacion/PLAN_ISSUES.md) está **terminado**; después se han abierto issues nuevas de sonidos,
-`/conectar`, el chat, `/perfil`, `/tts` y `/conversación` (#638 en adelante). Cada idea nueva se añade como issue con la
+`/voz`, el chat, `/perfil` y la conversación en directo (#638 en adelante). Cada idea nueva se añade como issue con la
 etiqueta `feature-idea`; las decisiones pendientes de la sección 4 (roles y recompensa del pase de batalla) siguen sin
 respuesta.
 
-Siguen abiertas las ventajas por nivel #802 (bienvenida hablada), #803 (distintivo en rankings) y #805 (trato del
-Duende).
+A 2026-12-28, tras cerrar #1019, quedan 41 issues abiertas (cerrada ya la épica de `/casino`, #1004): el bot de pruebas (#1013, aparcado), las de la conversación en `/voz` (#718, #720, #721, #723 y #726, más #664 con la
+decisión ya tomada; #719 cerrada como no planificada), sonidos (#646, #649, #655, #657 y #751), `/perfil` (#684, #691,
+#692 y #694), Duende y `/voz` (#654, #675-#682, #703, #704, #707 y #709), #667, #696 y el bug #881. El paquete de la
+conversación en `/voz` (#713-#717) está hecho en `developer`, pendiente de publicar y probar en Discord. Siguen
+abiertas las ventajas por nivel #802 (bienvenida hablada), #803 (distintivo en rankings) y #805 (trato del Duende).
 
 ## 6. Mapa de lo nuevo
 
@@ -76,9 +176,11 @@ Duende).
 | `src/systems/plexWrapped.js` | Wrapped mensual privado: un DM por persona (día 1, desde las 10:00 de Madrid) |
 | `src/panelSonidos/` | Panel de `/sonidos` en Components V2: `panel.js`, `v2.js`, `enrutador.js`, `myinstants.js`, `opciones/` (menú, Mi entrada, Favoritos, Escuchar, YouTube, Decir, Proponer) y `antiguos.js` para los botones clásicos |
 | `src/app/panelesSonidosAntiguos.js` | Retiro temporal al arrancar de los paneles clásicos registrados en `sonido_paneles` |
-| `src/systems/sonidos.js`, `src/systems/presencia.js` | Guardar y reproducir sonidos; la presencia de `/conectar` (15, 30, 60, 120 o 240 min) |
-| `src/systems/ocupacion.js` | Quién ocupa el audio de un servidor: `/conectar` es el dueño y los demás reutilizan su conexión |
-| `src/commands/voz/sonidos.js`, `src/commands/voz/conectar.js` | `/sonidos` (publica el panel V2) y `/conectar` |
+| `src/systems/sonidos.js`, `src/systems/presencia.js` | Guardar y reproducir sonidos; la presencia de `/voz` (15, 30, 60, 120 o 240 min) |
+| `src/paneles/voz/`, `src/systems/vozPanel.js` | Panel `/voz` en Components V2: `panel.js` (estado y botones), `publicar.js`, `conexion.js` (🔌 Entrar, 📍 Elegir, +30/+2 h y Salir), `conversacion.js` (el único botón 💬 Conversación / 📞 Colgar: gratis por turnos o en directo según `DUENDE_LIVE_MODEL`), `escuchar.js` (botones y formulario antiguos de 👂 Escuchar y 👂 Escuchar a… atendidos por compatibilidad), `repintado.js` (repintado por presencia y al arrancar), `formularios.js` (✍️ Decir), `cola.js` (📋 Cola y ⏭️ Saltar), `repetir.js` (🔁 Repetir), `probar.js` (🎧 Probar), `frases.js` (⭐ Frases, tabla `voz_frases`), `guardarSonido.js` (💾 Guardar como sonido), `miVoz.js` (⚙️ Mi voz) y `acciones.js`; el registro de un panel por canal (tabla `panel_voz`) vive en `systems/vozPanel.js` |
+| `src/systems/tts.js`, `ttsRevision.js`, `vozSonidoDelante.js`, `vozUltima.js`, `vozPrueba.js`, `vozFrases.js`, `vozEfectos.js`, `vozFavorita.js`, `vozDiccionario.js` | Cola de lecturas de `/voz` y 🗣️ Decir (#963), mezclada con los sonidos; id, autor, texto, estado y origen por lectura; revisiones de canal/silencio y sonido del panel delante (#711); repetir, probar, frases, efectos, voz favorita y diccionario |
+| `src/systems/ocupacion.js` | Quién ocupa el audio de un servidor: la presencia de `/voz` es la dueña y los demás reutilizan su conexión |
+| `src/commands/voz/sonidos.js`, `src/commands/voz/voz.js` | `/sonidos` (publica el panel V2) y `/voz` (panel de voz, incluye los botones `conectar_*` antiguos). `src/systems/escucharVoz.js` tiene el bucle de la conversación gratis por turnos (Vosk, chat del Duende y voz) y `src/systems/conversacionVoz.js` el estado común de la conversación activa (modo, quién la abrió y ocupación) para los dos modos |
 | `src/adminPanel/sonidos.js` | `/paneladmin` → 🔊 Sonidos: subir (modal con archivo) y borrar |
 | `src/systems/xp/vozDiaria.js` | Segundos en voz por persona y día (`xp_voz_diaria`) para las horas del mes y el ranking de voz |
 | `src/systems/logros/porcentajes.js` | Porcentaje de miembros con actividad (o vinculados a Plex) que tiene cada logro |
@@ -90,7 +192,7 @@ Duende).
 | `src/systems/duende/recuerdosAuto.js` | Recuerdos automáticos del Duende (las admins deciden por DM) |
 | `src/systems/retos/` | Retos separados por tipo (crear, duelos, porras, partidos, cobros, persistencia y revisión). `systems/retos.js` es la fachada |
 | `src/services/duende/chat/`, `src/paneles/duendeAcciones.js` | El flujo de «hablar» del Duende y las acciones de su panel. `commands/duende/duende.js` es la fachada del comando |
-| `src/services/duende/liveVoz/` | Voz en directo: constantes, sesión, declaraciones de herramientas, conexión con Gemini y captura (la tertulia) |
+| `src/services/duende/liveVoz/` | Voz en directo: constantes, sesión, declaraciones de herramientas, conexión con Gemini y captura (la tertulia); registra la conversación activa en `systems/conversacionVoz.js` |
 | `src/systems/guildSettings/` | Ajustes: la lista (`definicion.js`), los valores, el acceso con caché, los permisos de comandos y los límites |
 | `src/juegos/apuestas/quiniela/`, `src/systems/apuestas/liquidacion/` | Editor y botones de la quiniela; la liquidación en partes (caducidad, partidos, quinielas, orquesta y anuncios) |
 | `src/paneles/perfil/` | Pantallas de `/perfil`: básicos, embeds (ficha, «A tu ritmo» y top), logros (filtros, búsqueda, página y rareza), ficha, rankings (puestos propios y voz), rankings semanales y color |
@@ -105,7 +207,7 @@ Al partir un fichero, la fachada conserva los nombres que ya usaba el resto del 
 
 ## 7. Recetas
 
-- **Una migración nueva**: el siguiente número libre (hoy el `113`; compruébalo siempre en la carpeta) en `src/core/migrations`, con `up(db)`. Nunca editar
+- **Una migración nueva**: el siguiente número libre (hoy el `119`; compruébalo siempre en la carpeta) en `src/core/migrations`, con `up(db)`. Nunca editar
   una que ya se haya aplicado en producción. En `tests/plexImportacion.test.js` el número de migraciones se cuenta solo
   (`runMigrations(bd)`), así que no hay que tocarlo.
 - **Un comando nuevo**: el módulo en `src/commands/…`, con `data` y `run`, y su nombre en la lista de
@@ -118,9 +220,9 @@ Al partir un fichero, la fachada conserva los nombres que ya usaba el resto del 
 
 ## 8. Convenciones (resumen)
 
-- `npm run check` antes de abrir la PR (ESLint, Prettier y Jest).
+- `npm run check` antes de abrir la PR (lint y formato con Bun y Jest).
 - Merges: los PRs de una feature a `developer` se hacen con squash, como dice [CONTRIBUTING](../CONTRIBUTING.md); de `developer` a `main`, con merge commit.
-- ESLint limita el tamaño en `src/` a 60 líneas por función y 400 por fichero, que es la meta de la puntuación (el catálogo de logros queda fuera por ser datos). No se sube el límite para pasar un fichero: se parte.
+- El lint (`eslint.config.js`, con `bun lint`) limita el tamaño en `src/` a 60 líneas por función y 400 por fichero, que es la meta de la puntuación (el catálogo de logros queda fuera por ser datos). No se sube el límite para pasar un fichero: se parte.
 - Cada cambio, en el [CHANGELOG](CHANGELOG.md) y, si cambia lo que ve la gente, en
   [FUNCIONALIDADES](FUNCIONALIDADES.md); lo que haya que probar a mano, en [TAREAS](planificacion/TAREAS.md); las
   migraciones, en [DEPLOY](DEPLOY.md).

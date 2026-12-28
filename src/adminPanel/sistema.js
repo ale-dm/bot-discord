@@ -75,7 +75,11 @@ function camposServidor(client, dbOk, dbUsers, logs) {
     return [
         { name: "Uptime", value: fmtMs(process.uptime() * 1000), inline: true },
         { name: "Memoria RSS", value: `${(process.memoryUsage().rss / (1024 * 1024)).toFixed(1)} MB`, inline: true },
-        { name: "Comandos cargados", value: String(client.slashCommands?.size || 0), inline: true },
+        {
+            name: "Comandos cargados",
+            value: String((client.slashCommands?.size || 0) + (client.contextMenus?.size || 0)),
+            inline: true,
+        },
         { name: "DB", value: dbOk, inline: true },
         { name: "Usuarios banco", value: String(dbUsers), inline: true },
         { name: "Guilds conectadas", value: String(client.guilds?.cache?.size || 0), inline: true },
@@ -240,7 +244,7 @@ async function probarGemini(interaction) {
     return true;
 }
 
-// Genera una frase con la voz global del servidor (Edge y, si falla, Gemini, como /tts y el Duende) y la adjunta para oírla.
+// Genera una frase con la voz global del servidor (Edge y, si falla, Gemini, como /voz y el Duende) y la adjunta para oírla.
 async function probarVoz(interaction) {
     const { enviarMuestra } = require("../services/vozMuestra");
     const vozAjustes = require("../systems/duende/vozAjustes");

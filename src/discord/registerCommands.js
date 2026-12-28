@@ -4,12 +4,13 @@ require("dotenv").config(); // Cargar el archivo .env
 const { createLogger, flushLogs } = require("../core/logger");
 const { ROOT, COMMANDS_DIR } = require("../core/paths");
 const { getAllJsFiles } = require("../core/cargarModulos");
+const { menusDe } = require("./menusContextuales");
 
 const log = createLogger("Registro de comandos");
 
 const guildCommands = [];
 
-// Registra en Discord todos los slash commands de src/commands (se ejecuta antes de arrancar el bot).
+// Registra en Discord todos los slash commands y menús contextuales de src/commands (se ejecuta antes de arrancar el bot).
 const slashCommandsFiles = getAllJsFiles(COMMANDS_DIR);
 
 for (const file of slashCommandsFiles) {
@@ -28,8 +29,13 @@ for (const file of slashCommandsFiles) {
         } else {
             log.error(`El comando en ${rel} no tiene nombre definido. ${JSON.stringify(data)}`);
         }
-    } else if (slash && Object.keys(slash).length > 0) {
+    } else if (slash && Object.keys(slash).length > 0 && !menusDe(slash).length && !slash.componentHandlers?.length) {
         log.warn(`${rel} no exporta un comando (sin "data"): se ignora`);
+    }
+    for (const menu of menusDe(slash)) {
+        const data = menu.data.toJSON();
+        if (data && data.name) guildCommands.push(data);
+        else log.error(`El menú contextual de ${rel} no tiene nombre definido. ${JSON.stringify(data)}`);
     }
 }
 log.info(`${guildCommands.length} comandos: ${guildCommands.map((c) => c && c.name).join(", ")}`);

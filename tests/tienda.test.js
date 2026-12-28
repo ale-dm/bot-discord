@@ -5,6 +5,9 @@ const comando = require("../src/commands/economia/tienda");
 const impuestos = require("../src/systems/impuestos");
 
 const G = "guild-tienda";
+const guildSettings = require("../src/systems/guildSettings");
+guildSettings.setSetting(G, "logros.enabled", false);
+guildSettings.setSetting(G, "pase.activo", false);
 const CFG = { enabled: true, buy_cooldown_sec: 0, daily_limit: 0 };
 
 db.prepare("INSERT INTO objeto (id, nombre, descripcion, tipo, unico) VALUES (50, 'Espada', 'afilada', 'arma', 0)").run();

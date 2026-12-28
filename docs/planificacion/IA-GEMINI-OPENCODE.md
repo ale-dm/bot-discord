@@ -2,7 +2,7 @@
 
 > **Estado:** decisión tomada el **2026-12-12**. La migración completa a OpenCode queda **descartada**.
 > **Objetivo:** seguir con Gemini (modelos baratos) y usar **OpenCode Go** solo para tareas de fondo,
-> como complemento y red de seguridad. El chat, las herramientas, `/imagen`, `/tts` y `/conversación`
+> como complemento y red de seguridad. El chat, las herramientas, `/imagen`, `/tts` y la conversación en directo
 > siguen en Gemini.
 > **Después de esta decisión:** el chat, `/resumen` y los embeddings también pueden ir por OpenCode (`OPENCODE_CHAT=1`,
 > `OPENCODE_EMBEDDINGS=1`) y así están en producción, con Gemini de respaldo en el chat. Las secciones 1, 6 y 7 son la
@@ -18,7 +18,7 @@
 | Trofeos de Plex, espontáneos, recuerdos, `/trabajar` | **OpenCode Go** (si `OPENCODE_FONDO=1`) | Son llamadas de un turno, sin tools; descargan Gemini y no se caen si Gemini falla |
 | `/imagen` | **Gemini** | Ya funciona; el modelo se actualiza a uno barato |
 | `/tts` y respuestas habladas | **Gemini** | Ya funciona; se usa el modelo Lite, más barato |
-| `/conversación` (Live) | **Gemini** | No hay sustituto barato directo; se queda como está |
+| Conversación en directo (Live) | **Gemini** | No hay sustituto barato directo; se queda como está |
 | Embeddings de notas | **Gemini** | Sin uso real hoy; no compensa duplicar |
 
 **No se migra.** La migración completa costaba 5-7 días, obligaba a cambiar 54 ficheros y a decidir
@@ -79,11 +79,11 @@ DUENDE_EMBEDDING_MODEL=gemini-embedding-001
 | `/trabajar` | `src/systems/duende/trabajo.js` | Una frase corta, sin tools |
 
 Con `OPENCODE_CHAT=1` van también el **chat principal** (con sus 30 herramientas), `/resumen` y el resumen
-de `/conversación`: todo lo que pasa por `generarConGemini`. Con `OPENCODE_EMBEDDINGS=1`, los **embeddings** de
+de la conversación en directo: todo lo que pasa por `generarConGemini`. Con `OPENCODE_EMBEDDINGS=1`, los **embeddings** de
 las notas. Probado en vivo con Go: `hy4-flash` y `gpt-6-luna` llaman bien a las herramientas, leen imágenes y los
 embeddings (`text-embedding-3-small`, 256 dimensiones) se cobran de la cuota de Go.
 
-Siguen en Gemini porque Go no los tiene: `/imagen`, la voz (TTS) y `/conversación` en directo (Live).
+Siguen en Gemini porque Go no los tiene: `/imagen`, la voz (TTS) y la conversación en directo (Live).
 
 ### 3.2 Cómo funciona
 
@@ -174,7 +174,7 @@ Con el histórico real antes de los 402 (24-sep a 26-oct, 33 días): 121 respues
 - No se migra el chat a OpenCode: la personalidad, las tools y el contexto están en Gemini.
 - No se usa Go para el chat principal: su política está pensada para agentes de código.
 - No se duplican embeddings ni memoria semántica.
-- No se toca `/conversación`; se queda en Gemini.
+- No se toca la conversación en directo; se queda en Gemini.
 - No se hace un LLM local: el servidor no tiene GPU y 7,5 GB de RAM.
 
 ---

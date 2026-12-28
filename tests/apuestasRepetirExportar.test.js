@@ -7,6 +7,7 @@ const exportar = require("../src/systems/apuestas/exportar");
 const repetir = require("../src/juegos/apuestas/repetir");
 const exportarBoton = require("../src/juegos/apuestas/exportar");
 const { buildMisJugadas } = require("../src/paneles/misJugadas");
+const { titulo: tituloV2, texto: textoV2, selects: selectsV2, ids: idsV2 } = require("./helpers/v2");
 
 const HORA = 3600_000;
 const futuro = (h) => new Date(Date.now() + h * HORA).toISOString();
@@ -60,7 +61,7 @@ const interaccion = (customId, userId, extra = {}) => ({
     reply: jest.fn(async () => {}),
     ...extra,
 });
-const ids = (payload) => payload.components.flatMap((f) => f.components.map((c) => c.data.custom_id));
+const ids = (payload) => idsV2(payload);
 
 describe("repetir la última apuesta (#349)", () => {
     test("el botón está en Mis jugadas, y sin apuestas dice que no hay nada que repetir", async () => {
@@ -70,7 +71,7 @@ describe("repetir la última apuesta (#349)", () => {
         );
         const i = interaccion(`misapuestas_repetir_${u}`, u);
         await repetir.handleButton(null, i);
-        expect(i.update.mock.calls[0][0].content).toBe("🔁 Todavía no tienes ninguna apuesta a un partido que repetir.");
+        expect(textoV2(i.update.mock.calls[0][0])).toContain("🔁 Todavía no tienes ninguna apuesta a un partido que repetir.");
     });
 
     test("propone los partidos abiertos con esa elección y cuota actual, sin el partido ya apostado ni los empezados", async () => {
@@ -82,12 +83,12 @@ describe("repetir la última apuesta (#349)", () => {
         const empezado = partido({ start_time: new Date(Date.now() - 60_000).toISOString() });
         const i = interaccion(`misapuestas_repetir_${u}`, u);
         await repetir.handleButton(null, i);
-        const menu = i.update.mock.calls[0][0].components[0].components[0];
-        expect(menu.data.custom_id).toBe(`misapuestas_repetirsel_${u}`);
-        const valores = menu.options.map((o) => o.data.value);
+        const menu = selectsV2(i.update.mock.calls[0][0])[0];
+        expect(menu.custom_id).toBe(`misapuestas_repetirsel_${u}`);
+        const valores = menu.options.map((o) => o.value);
         expect(valores).toContain(libre.match_id);
         for (const fuera of [viejo, sinCuota, empezado]) expect(valores).not.toContain(fuera.match_id);
-        const opcion = menu.options.find((o) => o.data.value === libre.match_id).data;
+        const opcion = menu.options.find((o) => o.value === libre.match_id);
         expect(opcion.description).toMatch(/Sevilla · cuota 5$/);
     });
 
@@ -98,9 +99,9 @@ describe("repetir la última apuesta (#349)", () => {
         const sel = interaccion(`misapuestas_repetirsel_${u}`, u, { values: [nuevo.match_id] });
         await repetir.handleSelect(null, sel);
         const pantalla = sel.update.mock.calls[0][0];
-        expect(pantalla.embeds[0].data.title).toBe("🔁 ¿Repetir la apuesta?");
-        expect(pantalla.embeds[0].data.description).toMatch(/Betis · \*\*150\*\* 🪙 @2.4/);
-        expect(pantalla.embeds[0].data.description).toMatch(/cobras \*\*360\*\*/);
+        expect(tituloV2(pantalla)).toBe("🔁 ¿Repetir la apuesta?");
+        expect(textoV2(pantalla)).toMatch(/Betis · \*\*150\*\* 🪙 @2.4/);
+        expect(textoV2(pantalla)).toMatch(/cobras \*\*360\*\*/);
         expect(ids(pantalla)).toEqual([`misapuestas_repetirok_${u}_${nuevo.match_id}`, `misapuestas_repetir_${u}`]);
         expect(dinero.efectivo(u)).toBe(1000);
         expect(db.prepare("SELECT COUNT(*) AS n FROM apuestas_usuario WHERE user_id = ? AND match_id = ?").get(u, nuevo.match_id).n).toBe(
@@ -120,12 +121,12 @@ describe("repetir la última apuesta (#349)", () => {
         expect(fila).toEqual({ eleccion: "mas", cantidad: 100, cuota: 1.95, linea: 3.5 });
         expect(dinero.efectivo(u)).toBe(900);
         const respuesta = ok.update.mock.calls[0][0];
-        expect(respuesta.embeds[0].data.title).toBe("✅ ¡Apuesta registrada!");
-        expect(respuesta.embeds[0].data.description).toMatch(/Más de 3,5 goles/);
+        expect(tituloV2(respuesta)).toBe("✅ ¡Apuesta registrada!");
+        expect(textoV2(respuesta)).toMatch(/Más de 3,5 goles/);
         // Ya la tiene: repetir otra vez en el mismo partido avisa y no cobra.
         const otra = interaccion(`misapuestas_repetirok_${u}_${nuevo.match_id}`, u);
         await repetir.handleButton(null, otra);
-        expect(otra.reply.mock.calls[0][0].embeds[0].data.title).toBe("❌ Ya has apostado");
+        expect(tituloV2(otra.reply.mock.calls[0][0])).toBe("❌ Ya has apostado");
         expect(dinero.efectivo(u)).toBe(900);
     });
 
@@ -135,14 +136,14 @@ describe("repetir la última apuesta (#349)", () => {
         const empezado = partido({ start_time: new Date(Date.now() - 60_000).toISOString() });
         const i = interaccion(`misapuestas_repetirok_${u}_${empezado.match_id}`, u);
         await repetir.handleButton(null, i);
-        expect(i.reply.mock.calls[0][0].embeds[0].data.title).toBe("⏱️ Apuestas cerradas");
+        expect(tituloV2(i.reply.mock.calls[0][0])).toBe("⏱️ Apuestas cerradas");
 
         const pobre = persona(20);
         apuesta(pobre, partido().match_id, "home", 100, 1.5);
         const nuevo = partido();
         const sin = interaccion(`misapuestas_repetirok_${pobre}_${nuevo.match_id}`, pobre);
         await repetir.handleButton(null, sin);
-        expect(sin.reply.mock.calls[0][0].embeds[0].data.title).toBe("❌ No te llega el efectivo");
+        expect(tituloV2(sin.reply.mock.calls[0][0])).toBe("❌ No te llega el efectivo");
         expect(dinero.efectivo(pobre)).toBe(20);
     });
 
@@ -157,9 +158,9 @@ describe("repetir la última apuesta (#349)", () => {
         const nuevo = partido();
         const i = interaccion(`misapuestas_repetirok_${u}_${nuevo.match_id}`, u);
         await repetir.handleButton(null, i);
-        const aviso = i.reply.mock.calls[0][0].embeds[0].data;
-        expect(aviso.title).toBe("🚦 Límite de apuestas");
-        expect(aviso.description).toMatch(/tope diario es de \*\*100\*\*/);
+        const aviso = i.reply.mock.calls[0][0];
+        expect(tituloV2(aviso)).toBe("🚦 Límite de apuestas");
+        expect(textoV2(aviso)).toMatch(/tope diario es de \*\*100\*\*/);
         expect(dinero.efectivo(u)).toBe(1000);
     });
 
@@ -172,7 +173,7 @@ describe("repetir la última apuesta (#349)", () => {
         const sinCuota = partido({ cuota_home: null });
         const sel = interaccion(`misapuestas_repetirsel_${u}`, u, { values: [sinCuota.match_id] });
         await repetir.handleSelect(null, sel);
-        expect(sel.update.mock.calls[0][0].content).toMatch(/Ese partido ya no está disponible/);
+        expect(textoV2(sel.update.mock.calls[0][0])).toMatch(/Ese partido ya no está disponible/);
         expect(jugadas.ultimaApuestaAPartido("nadie")).toBeNull();
     });
 });

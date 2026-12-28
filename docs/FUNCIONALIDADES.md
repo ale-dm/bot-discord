@@ -39,10 +39,10 @@ El Duende es un bot de Discord para un grupo de amigos (un único servidor). Com
 - **Integración con Plex** (vía Tautulli) y **Seerr** para consultar y pedir películas/series.
 - **Panel de administración** para configurarlo todo desde Discord.
 
-Casi todo se hace desde **ocho paneles** con pestañas y botones, enlazados entre sí: `/perfil` (perfil, economía,
-juegos, logros y rankings), `/juegos` (casino, apuestas, retos, mis jugadas y stats), `/tienda` (catálogo, inventario y
+Casi todo se hace desde **nueve paneles** con pestañas y botones, enlazados entre sí: `/perfil` (perfil, economía,
+juegos, logros y rankings), `/casino` (casino, apuestas, retos, mis jugadas y stats), `/tienda` (catálogo, inventario y
 compras), `/cripto`, `/duende` (hablar, recuerdos, personalidad y guardia), `/plex` (sesión de cine, recomendaciones, Wrapped y
-perfil de Plex), `/sonidos` y, para admins, `/paneladmin`. `/ayuda` explica cada parte y tiene botones para abrirlas.
+perfil de Plex), `/sonidos`, `/voz` y, para admins, `/paneladmin`. `/ayuda` explica cada parte y tiene botones para abrirlas.
 
 **Público o privado:** de momento los paneles y las partidas son **públicos** (los ve todo el canal), pero solo quien
 los abrió puede pulsar sus botones. Se quedan en privado los avisos de error, `/paneladmin`, lo que el Duende recuerda
@@ -110,7 +110,7 @@ El Duende lee todos los mensajes de texto (no los que empiezan por `/`) y decide
   los partials que ya estaban activos, sin permisos ni cambios en el portal de Discord.
 - **No notifica roles ni a todos**: las respuestas que escribe la IA (chat, trozos, GIF, avisos y respaldo por texto de
   la voz, `/trabajar`, mensajes espontáneos) solo pueden mencionar a **personas**: `@everyone`, `@here` y las menciones
-  a roles se ven en el texto pero no notifican. `/resumen`, el resumen de `/conversación`, los recuerdos automáticos y
+  a roles se ven en el texto pero no notifican. `/resumen`, el resumen de la conversación en directo, los recuerdos automáticos y
   las propuestas mantienen su límite estricto (sin menciones). Las menciones a personas y los nombres convertidos en
   menciones siguen funcionando igual.
 - **Contexto del mensaje citado** (#672): si le hablas respondiendo a un mensaje del chat (con la función «responder» de
@@ -136,10 +136,16 @@ El Duende lee todos los mensajes de texto (no los que empiezan por `/`) y decide
 - **Voz**: si quien le habla está en un canal de voz, a veces (10 %, `DUENDE_VOICE_REPLY_PROB`) entra y
   dice la respuesta en voz alta (Edge TTS; Gemini de respaldo). Se queda conectado 5 min por si sigue la charla. En voz dice los nombres
   (no las menciones), sin enlaces, emojis del servidor ni formato, y como mucho 200 caracteres. En una charla de voz
-  (`/escuchar`), si no puede hablar (el TTS falla, no hay conexión...), contesta por texto en el canal ("🗣️ …").
+  (💬 Conversación de `/voz`), si no puede hablar (el TTS falla, no hay conexión...), contesta por texto en el canal ("🗣️ …").
+- **Diccionario de pronunciación** (`/paneladmin` → Config Global → 🤖 Duende → 🗣️ **Pronunciación**): hasta 50 pares
+  «se escribe → se pronuncia» por servidor (tabla `voz_diccionario`, migración 118; todo queda en Auditoría). Solo un
+  admin lo edita y lo que se oye cambia por palabra entera, sin distinguir mayúsculas, sin encadenar reemplazos ni
+  interpretar lo escrito como expresión regular; las menciones de Discord no se tocan. Se aplica a `/voz`, 🗣️ Decir,
+  🎧 Probar, 💾 Guardar como sonido y el Duende por voz, sin cambiar lo que se ve en la cola, las frases o los avisos;
+  sin entradas, todo suena igual que antes y el resultado nunca pasa del límite de caracteres del texto original.
 - **🔊 Cómo suena** (voz, velocidad, tono y volumen; voces de Edge: Álvaro, Elvira y Ximena de España, Jorge y Dalia de
   México, y Andrew y Ava multilingües): hay una **voz global** por servidor en `/paneladmin` → Config Global → 🤖 Duende →
-  **🔊 Voz** (la usan el Duende y `/tts`), y cada personalidad puede cambiar cualquiera de los cuatro ajustes en `/duende`
+  **🔊 Voz** (la usan el Duende y `/voz`), y cada personalidad puede cambiar cualquiera de los cuatro ajustes en `/duende`
   → 🎭 Personalidad → **🗣️ Voz** (solo admins; «Como el global» hereda). **▶️ Escuchar**, en los dos sitios, manda una
   muestra con lo guardado. Velocidad de -50 % a +100 %, tono de -30 % a +30 % y volumen de -50 % a +50 %. Si Edge falla y
   responde Gemini, suena con su voz más parecida y sin velocidad, tono ni volumen. Edge gratuito no tiene estilos ni
@@ -162,8 +168,8 @@ nunca permiten mirar datos de otro (el usuario sale del contexto de Discord, no 
 | Plex (Tautulli) | Qué ha visto alguien · qué se ve ahora · horas vistas · última conexión · novedades · comparar a dos personas · top del servidor · buscar en Plex · ranking de quién más ve · bibliotecas · día/hora de más actividad · **trofeos de Plex** (los de alguien, quién tiene el de una serie, saga o director —"¿quién ha terminado Breaking Bad?"— o quién tiene más; sin los de quien los oculta) | Solo en canales permitidos para Plex |
 | Seerr | Buscar contenido · **pedir** película/serie (también "en nombre de" otra persona) · ver peticiones recientes | Solo en canales permitidos para Seerr |
 | 🧙 Economía | **Proponer** un reto a piedra, papel o tijera, una apuesta a un partido o un préstamo a quien le habla (ver [El Duende en la economía](#-el-duende-en-la-economía-f-du-03)) | En el chat de texto (no por voz) |
-| 🔊 Sonidos | **Poner** un sonido del panel (`/sonidos`), p. ej. «pon Escayola»: nombre aproximado (mayúsculas, tildes y erratas leves), coincidencia exacta gana, con varios parecidos pregunta cuál y si no hay ninguno lo dice. Solo sonidos que quien habla puede usar; mismos roles, silencio, presencia/guardia, contador, historial y XP que el botón del panel | En el chat y por voz (`/escuchar`); en `/conversación` usa a quien habla en cada turno (en tertulia no sabe quién habla) y respeta la regla del panel si la llamada ocupa la voz |
-| 🔌 Voz | **Entrar** al canal de voz de quien habla («ven al canal») y **salir** («vete» del canal): mismas reglas que `/conectar` y su botón «Que venga el bot» (30 min con aviso de salida, ACL/roles, mantenimiento, permisos, canal lleno); nunca toca una guardia ni una conversación, sonido o `/tts` en marcha, y un «vete» en broma no dispara nada | En el chat y por voz (`/escuchar`); en `/conversación` no toca la llamada en directo (para colgar está `colgar_llamada`) |
+| 🔊 Sonidos | **Poner** un sonido del panel (`/sonidos`), p. ej. «pon Escayola»: nombre aproximado (mayúsculas, tildes y erratas leves), coincidencia exacta gana, con varios parecidos pregunta cuál y si no hay ninguno lo dice. Solo sonidos que quien habla puede usar; mismos roles, silencio, presencia/guardia, contador, historial y XP que el botón del panel | En el chat y por voz (💬 Conversación de `/voz`); en la conversación en directo usa a quien habla en cada turno (en tertulia no sabe quién habla) y respeta la regla del panel si la llamada ocupa la voz |
+| 🔌 Voz | **Entrar** al canal de voz de quien habla («ven al canal») y **salir** («vete» del canal): mismas reglas que el panel `/voz` y su botón «Que venga el bot» (30 min con aviso de salida, ACL/roles de `voz`, mantenimiento, permisos, canal lleno); nunca toca una guardia ni una conversación, sonido o `/voz` en marcha, y un «vete» en broma no dispara nada | En el chat y por voz (💬 Conversación de `/voz`); en la conversación en directo no toca la llamada (para colgar está `colgar_llamada`); en la gratis, «vete» solo la cuelga si quien lo pide es quien la abrió, un admin o la persona a la que escucha |
 
 - Pedir contenido en Seerr está limitado a 5 peticiones diarias por persona (`seerr.daily_request_limit`), más los pedidos
   extra de la ventaja de nivel (hasta +3), y solo con un resultado de una búsqueda reciente en ese canal (el modelo no puede
@@ -188,29 +194,32 @@ nunca permiten mirar datos de otro (el usuario sale del contexto de Discord, no 
 para callar al Duende en ese canal o despertarlo antes de tiempo (#668). Sin la opción `silencio` abre el panel de
 siempre.
 
-### 🛡️ Guardia (`/guardia` y `/duende` → 🛡️ Guardia, #553, #933)
+### 🛡️ Guardia (`/voz` → 🛡️ Guardia y `/duende` → 🛡️ Guardia, #553, #933, #970)
 
-El botón **🛡️ Guardia** del panel de `/duende` hace que el bot entre al canal de voz en el que estás y **se quede
-indefinidamente**, sin temporizador. Es una ventaja del **nivel 20** (#797): sin ese nivel responde que se desbloquea ahí
-(una guardia que ya estuviera puesta no se quita y se sigue pudiendo dejar o mover). Si no estás en ningún canal de voz, se
-abre un formulario para elegirlo (solo canales de voz); si lo cierras sin elegir, no se conecta. Si le faltan permisos de
-Conectar o Hablar, lo dice en el panel.
+El botón **🛡️ Guardia** del panel de `/duende` y el del panel público de `/voz` hacen que el bot entre al canal de voz en
+el que estás y **se quede indefinidamente**, sin temporizador. Es una ventaja del **nivel 20** (#797): sin ese nivel
+responde que se desbloquea ahí (una guardia que ya estuviera puesta no se quita y se sigue pudiendo dejar o mover). Si no
+estás en ningún canal de voz, se abre un formulario para elegirlo (solo canales de voz); si lo cierras sin elegir, no se
+conecta. Si le faltan permisos de Conectar o Hablar, lo dice en privado.
 
-- **`/guardia poner [canal]`** y **`/guardia quitar`** hacen lo mismo desde un comando, con las mismas reglas y respuesta
-  privada: `poner` sin canal usa el de quien lo pide (si no está en ninguno, se lo dice y no entra) y `quitar` deja la
-  guardia y sale del canal. El botón de `/duende` se mantiene.
+- **🛡️ Guardia del panel `/voz`** (#970): la respuesta es siempre privada. Sin guardia la pone en tu canal si estás en uno;
+  si no, abre el formulario para elegir canal. Si ya hay una guardia, abre un menú privado con cuándo y quién la puso y
+  botones para **🛡️ Mover a mi canal** (si estás en otro), **📍 Elegir canal** o **🚪 Dejar la guardia**. Solo quien la
+  puso y los admins pueden moverla o dejarla; el resto recibe el aviso en privado. Usa el permiso de comando `voz` en
+  botones y formulario, y cada acción suma en el uso de comandos.
+- **`/guardia` ya no existe** (#970): poner, mover o dejar la guardia se hace desde 🛡️ Guardia en `/voz` o `/duende`.
+  El botón de `/duende` se mantiene igual que antes, privado y con sus botones deshabilitados para quien no puede.
+- Usa la misma conexión que la estancia de `/voz`, así que `/sonidos`, `/voz` y el Duende por voz suenan ahí. Si había una
+  presencia de `/voz`, la guardia la sustituye.
+- Mientras dura, las acciones de conexión del panel `/voz` no la sustituyen, ni la renuevan, ni la cierran: avisan de que
+  el bot está de guardia. La 💬 Conversación no empieza («estoy de guardia y ahora mismo no puedo hablar») y la guardia sigue.
+- **🚪 Dejar la guardia** se sale en el momento, solo para quien la puso o un admin, también sin tener ya
+  el nivel 20. El bot lo comprueba también al pulsar.
+- Sobrevive a los reinicios: al arrancar vuelve al mismo canal y el panel `/voz` lo enseña. Si el canal ya no existe o
+  faltan permisos, se descarta (queda en el log). Si Discord echa al bot del canal o la conexión se cierra, la guardia se
+  da por terminada.
 
-- Usa la misma conexión que `/conectar`, así que `/sonidos`, `/tts` y el Duende por voz suenan ahí. Si había una presencia
-  de `/conectar`, la guardia la sustituye.
-- Mientras dura, `/conectar` no la sustituye, ni la renueva, ni la cierra: avisa de que el bot está de guardia. `/conversación`
-  no empieza («estoy de guardia y ahora mismo no puedo hablar») y la guardia sigue.
-- El panel enseña en qué canal está, quién la puso y desde cuándo. **🚪 Dejar la guardia** se sale en el momento. Solo
-  quien la puso y los admins pueden dejarla o moverla a otro canal (pulsando 🛡️ Guardia desde el canal nuevo); el resto ve
-  los botones deshabilitados, y el bot lo comprueba también al pulsar.
-- Sobrevive a los reinicios: al arrancar vuelve al mismo canal. Si el canal ya no existe o faltan permisos, se descarta
-  (queda en el log). Si Discord echa al bot del canal o la conexión se cierra, la guardia se da por terminada.
-
-Migración 076: `guardia_voz`. Tests: `tests/guardia.test.js`, `tests/guardiaPanel.test.js`, `tests/guardiaComando.test.js`.
+Migración 076: `guardia_voz`. Tests: `tests/guardia.test.js`, `tests/guardiaPanel.test.js`, `tests/vozGuardia.test.js`.
 
 ---
 
@@ -236,9 +245,7 @@ Migración 035: `duende_recuerdos_propuestos`. Tests: `tests/recuerdosAuto.test.
 | `/imagen descripcion* [imagen1..5] [estilo]` | Genera una imagen con IA (Gemini), o edita/combina hasta 5 imágenes adjuntas. Estilos: realista, óleo, lápiz, anime, pixel art, cyberpunk, fantasía épica, caricatura. Reintenta si la API está saturada; timeout de 2 min; cooldown de 45 s por usuario y 10 imágenes al día por persona (`IMAGE_GEN_DAILY_LIMIT`) y 15 en total (`IMAGE_GEN_DAILY_LIMIT_GLOBAL`). Trae un botón 🔁 Otra versión (15 min, solo quien la pidió) y cada imagen se apunta en el historial. |
 | `/imagenes` | Tus últimas 10 imágenes generadas con `/imagen` (a un admin, las del servidor), con el enlace al mensaje. Privado |
 | `/resumen [mensajes]` | El Duende resume lo hablado en el canal (1 a 200 mensajes, 50 por defecto), con el tono de la personalidad, sin menciones ni enlaces. Privado y cuenta para tu cuota de respuestas |
-| `/tts texto* [voz]` | El bot entra en tu canal de voz y lee el texto (Edge TTS, gratis; Gemini TTS solo si Edge falla). Voces: Álvaro, Elvira, Ximena, Jorge, Dalia, Andrew y Ava; sin elegir, la voz global del servidor, con su velocidad, tono y volumen (ver «🔊 Cómo suena» en El Duende). Los textos se ponen en cola por servidor. |
-| `/escuchar [usuario]` | El bot escucha a un usuario en el canal de voz, transcribe lo que dice (Vosk, local) y le responde **por voz** como el Duende, encadenando turnos mientras la conversación siga activa. |
-| `/conversación [modo] [con] [tertulia]` | Conversación de voz **en directo** con el Duende (Gemini Live API): audio bidireccional real, sin esperar a que termines de hablar. Por defecto le puede hablar **cualquiera del canal** — por turnos (uno habla y acaba, luego otro), y antes de cada turno sabe quién es quien habla —, pero con mucha gente eso se puede volver un caos: `con @persona` hace que solo escuche a esa persona, como antes. Por defecto (`modo: mención`) solo contesta si dices "Duende" al hablar; `modo: siempre` hace que conteste a todo. Dile que cuelgue, o vuelve a usar `/conversación`, para terminarla; se corta sola tras unos minutos sin que nadie hable o a los 30 min de duración. Conoce el perfil de quien le habla y puede consultar el de cualquier otra persona (lo mismo que sabe el Duende por texto). Al terminar, publica en el canal de texto un resumen de lo hablado. Funcionalidad aparte de `/escuchar`, que sigue igual. **`tertulia: sí`** (#16) cambia el modo: escucha a **todo el canal a la vez**, sin turnos (las voces se mezclan en un solo flujo, y el Duende contesta al grupo, sin saber quién dice cada cosa). No se combina con `con`. Es opt-in y sin probar con voz real todavía. |
+| `/voz` | Panel público de voz en el canal, en Components V2: enseña dónde está el bot y hasta cuándo (o que está de guardia o no está en ningún canal) y permite **🔌 Entrar** (al canal de quien pulsa, 30 minutos), **📍 Elegir** (formulario con canal de voz y duración: 15, 30, 60, 120 o 240 minutos; 4 horas desde el nivel 12), **+30 min**, **+2 h** (se suman a lo que quede) y **🔌 Salir**, con respuestas privadas; los botones `conectar_*` de mensajes antiguos y el aviso de salida con **+2 h** siguen funcionando. **✍️ Decir** abre un formulario con el texto (hasta 500 caracteres), la voz (las de Edge: Álvaro, Elvira, Ximena, Jorge, Dalia, Andrew y Ava; **La de siempre** usa tu voz guardada o, si no tienes, la global del servidor con su velocidad, tono y volumen, ver «🔊 Cómo suena» en El Duende; si eliges una concreta, manda sobre la guardada), la velocidad de esa lectura (opcional: **La de siempre**, la del servidor, o −30 %, −10 %, normal, +10 %, +30 % y +50 %; viaja con la lectura en la cola y no cambia la global) el efecto (opcional; **Sin efecto** por defecto, **🤖 Robot**, **🪞 Eco**, **🐿️ Ardilla** o **🐻 Grave**; se aplica con ffmpeg con los filtros compartidos de sonidos, viaja con la lectura y se conserva en 🎧 Probar, 🔁 Repetir y 💾 Guardar como sonido; sin efecto el audio es el de siempre) y un **sonido antes** opcional escribiendo su nombre (sin distinguir mayúsculas ni tildes; respeta los roles del sonido, no se salta el silencio, no cuenta como uso ni XP y no lleva el efecto; si no existe, es ambiguo o no tienes permiso, avisa en privado y no lee nada; si se borra o deja de estar permitido antes de sonar, se lee la frase sola; suena seguido de la frase en la misma mezcla, ⏭️ Saltar corta los dos y ⏹️ Parar de `/sonidos` no lo corta); la lectura entra en la cola compartida con 🗣️ Decir y suena mezclada con los sonidos (Edge TTS gratis; Gemini TTS solo si Edge falla, sin aplicar velocidad, tono ni volumen). **🎧 Probar** abre el mismo formulario que ✍️ Decir y manda la frase en un mensaje privado en Components V2 con el audio adjunto (ya con el efecto elegido) y **▶ Soltar en el canal**: no suena ni se encola hasta confirmar, la prueba es solo para su autor y vive en memoria 10 minutos (la clave va en el `customId`), confirmar dos veces no la lee dos veces, si se rechaza al confirmar se puede reintentar y al soltarla se aplican en ese momento las reglas de ✍️ Decir (canal, silencio, guardia y conversación); si la lectura lleva sonido delantero, la vista privada dice cuál irá delante y al soltarla viaja con ella (sin mezclarlo en el audio de la prueba); la privada no cuenta como última lectura de 🔁 Repetir hasta que se suelta. Tiene una generación a la vez por persona, 5 s de espera entre pruebas y como máximo 30 pendientes; el audio privado no deja ficheros temporales. La confirmación de ✍️ Decir y la de **▶ Soltar** traen **💾 Guardar como sonido**, que pide el nombre y guarda esa lectura en `/sonidos`: un admin lo guarda directamente y el resto lo propone con las mismas reglas de nombre, tamaño de 1 MB y propuestas de #637; guarda solo la voz (con su efecto), sin el sonido delantero; es solo para quien lanzó la lectura, caduca a los 10 minutos y no deja ficheros temporales. **🔁 Repetir** vuelve a encolar la última lectura hecha desde `/voz` en este servidor (mismo texto, voz, velocidad, efecto y sonido delantero) durante 10 minutos; la puede pulsar cualquiera que esté en el canal de voz del bot (o, si no está conectado, en el canal donde sonaría una lectura nueva), queda a nombre de quien pulsa para poder saltarla en **📋 Cola**, no se encola dos veces si la misma ya está sonando o esperando y, sin nada que repetir o caducado, fuera del canal del bot, en silencio, con guardia en otro canal o con una conversación en directo, avisa en privado. **📋 Cola** enseña en privado las lecturas en espera (autor y principio de cada texto) con **⏭️ Saltar** en cada una (solo quien la pidió o un admin, comprobado al pulsar). **⭐ Frases** abre en privado tus frases guardadas (hasta 10 con nombre por persona y servidor; solo las ves, lanzas y borras tú; lanzar aplica las reglas de ✍️ Decir con tu voz guardada o la del servidor, sin efecto). **🎵 Sonidos** publica el panel de `/sonidos`, que sigue aparte y respeta también el permiso de ese comando (si no se permite, avisa en privado sin publicarlo). **💬 Conversación** es el único botón de conversación (desaparecen **👂 Escuchar** y **👂 Escuchar a…**; los botones de paneles antiguos ya publicados siguen funcionando): abre un formulario donde se elige a quién escucha, vacío para ti o una persona de tu mismo canal, y la personalidad del Duende solo para esa conversación (las existentes, como mucho 25; sin elegir o si se borra antes de enviar, la del canal; no cambia la del canal ni la del chat escrito; el aviso público de inicio la nombra si se eligió y en la gratis la voz hablada usa los ajustes de voz de esa personalidad si los tiene), y habla **gratis y por turnos** con el Duende (Vosk local + chat del Duende, OpenCode si está activado o Gemini si no + Edge TTS). Transcribe lo que dice la persona y el Duende contesta por voz; tras cada respuesta se re-arma para la siguiente frase y, si pides «vete», sale y termina. Corta tras 5 minutos sin hablar y a los 30 minutos como máximo, sin tope diario; una transcripción vacía (una tos o un ruido) o un fallo de escucha vuelven a escuchar sin renovar los 5 min ni anunciar que se agotó el plazo, y si el TTS falla, contesta por texto en el canal. Las herramientas de voz del Duende (poner un sonido, entrar o salir del canal) funcionan en su propia sesión; `/voz` y las lecturas externas siguen bloqueadas mientras dura. No llama a Gemini Live ni recarga Gemini. No empieza si está de guardia, leyendo, con un sonido o con otra conversación en marcha, ni en un canal distinto al de `/voz`; enviar el formulario dos veces seguidas no deja dos conversaciones. Solo si `DUENDE_LIVE_MODEL` no está desactivado el mismo botón usa la conversación **en directo** con Gemini Live: formulario con la personalidad (opcional), el modo (por defecto solo contesta si dices «Duende»; o siempre), «solo con» una persona y tertulia (todo el canal a la vez, sin turnos; no se combina con «con»), se corta por inactividad y a los 30 min, al terminar publica un resumen y se cuelga con **📞 Colgar**. Con cualquiera de los dos modos, mientras hay conversación activa el botón pasa a **📞 Colgar** y la cuelga solo quien la abrió o un admin; a los demás les avisa en privado de quién puede colgarla. Pedir que cuelgue hablando («cuelga», «vete») aplica la misma regla, con la excepción de la conversación gratis: la persona a la que escucha puede pedir por voz que cuelgue. El panel dice si es por turnos o en directo. Al empezar (gratis o en directo) publica en el canal de texto desde el que se pide un aviso de que el bot está escuchando (en la gratis, a quién escucha) y al acabar publica otro con el motivo, sea cual sea (colgar, pedido por voz, 5 min sin hablar, tope de 30 min, fallo o conexión caída); los nombres van saneados y no mencionan ni notifican a nadie, hay un solo aviso de fin por conversación y, si no se puede escribir en el canal, la conversación sigue funcionando. Cuando quedan 2 minutos para el tope de duración (30 min, o el configurado en directo), publica también un aviso por texto, sin hablar encima de la conversación ni mencionar a nadie, una sola vez por conversación; si se cuelga antes no sale y con un tope de 2 minutos o menos no se avisa. **🛡️ Guardia** abre en privado la guardia del Duende: la pone en tu canal (o abre un formulario para elegir canal) con la ventaja de nivel 20 y, si ya está puesta, deja moverla a tu canal, elegir otro o dejarla con las mismas reglas que en `/duende` (solo quien la puso o un admin). **⚙️ Mi voz** abre en privado un formulario para guardar tu voz favorita de ✍️ Decir en este servidor o quitarla y volver a la del servidor; una voz guardada que ya no exista en el catálogo cae a la del servidor. Hay **un panel por canal** (el nuevo sustituye y borra el anterior, registrado en `panel_voz`), se repinta solo al cambiar la presencia y al arrancar, y todo el panel usa el permiso de comando `voz`; cada acción suma en el uso de comandos. El diccionario de pronunciación del servidor (Config Global → 🤖 Duende → 🗣️ Pronunciación, #708) cambia solo lo que se oye en ✍️ Decir, 🎧 Probar, 💾 Guardar como sonido y 🔁 Repetir, sin cambiar el texto que se ve. Las lecturas siguen las reglas de los sonidos: una sola cola por servidor, de una en una y mezcladas con los sonidos por la misma conexión y reproductor, respetan horario de silencio, volumen general y conexión de `/voz`, no las corta ⏹️ Parar de `/sonidos` y no cortan una conversación en directo; un fallo de voz o conexión avisa solo a quien la pidió. |
 | `/bola8 pregunta*` | Respuesta al azar de la bola 8 mágica. |
 
 ---
@@ -314,7 +321,7 @@ Se ve en `/perfil` → 👤 Perfil: nivel, XP, progreso, rango, racha, puesto en
 ## 5. Logros
 
 129 logros fijos en 7 categorías que se completan solos al hacer cosas, más los [trofeos de Plex](#trofeos-de-plex)
-que se van creando; la recompensa en monedas se reclama a mano. Los de Plex (fijos y trofeos) tienen
+que se van creando; la recompensa en monedas se cobra sola al conseguirlos. Los de Plex (fijos y trofeos) tienen
 [dificultad](#dificultad-de-los-logros-de-plex).
 
 | Categoría | Logros (objetivo → recompensa) |
@@ -340,11 +347,11 @@ pausas. Los días van en hora de Madrid (una sesión cuenta entera en el día en
 el historial entero: lo que sale de golpe se anuncia en un solo mensaje por persona.
 
 **Primera importación** (`systems/plexImportacion`): lo que se desbloquea mientras se le calcula a alguien lo antiguo
-da solo una parte de las monedas al reclamarlo: el **50 %** por defecto (`plex.importacion_pct`, de 0 a 100, en Panel
-admin → Plex → 🏆 Trofeos → 🪙 % de la importación; vale al reclamar, también para lo ya desbloqueado). La importación
+da solo una parte de las monedas al cobrarse: el **50 %** por defecto (`plex.importacion_pct`, de 0 a 100, en Panel
+admin → Plex → 🏆 Trofeos → 🪙 % de la importación; cuenta al cobrarlo, también para lo que ya está desbloqueado). La importación
 de cada vinculado empieza con su primer cálculo y termina cuando ya no queda nada antiguo por revisar (las fichas del
 servidor y los idiomas de lo que ha visto), como mucho a los 7 días. Quien se vincula más tarde tiene la suya, y
-vincularse con otra cuenta de Plex empieza otra. En 🏅 Logros y en el menú de reclamar se ve "📼 de la importación"
+vincularse con otra cuenta de Plex empieza otra. En 🏅 Logros se ve "📼 de la importación"
 (salvo al 100 %). Se multiplica además por `logros.reward_multiplier`.
 
 ### Trofeos de Plex
@@ -389,7 +396,7 @@ vuelven a mirar cada 3 días por si hay episodios nuevos). Lo que alguien ha vis
   `anime-series 5`, `anime-episodios 300`, `anime-completas 3`, y por idioma `idioma-episodios:<versión> N`,
   `idioma-peliculas:<versión> N` e `idioma-series:<versión> N` (versiones: `ingles`, `vose`, `ingles-sin-subs`,
   `castellano`, `anime-castellano`, `anime-jap-sub-es`, `anime-ingles`, `anime-jap-sub-en`, `anime-jap-sin-subs`). Se
-  calcula al crearlo; 🗑️ Borrar trofeo lo quita (lo ya reclamado no se devuelve).
+  calcula al crearlo; 🗑️ Borrar trofeo lo quita (lo ya cobrado no se devuelve).
 - **Con fechas** (eventos de temporada): cualquier condición puede llevar `desde:AAAA-MM-DD` y `hasta:AAAA-MM-DD`
   (días en hora de Madrid, incluidos) y solo cuenta lo que se empezó a ver entre esas fechas:
   `genero:Terror 5 desde:2026-10-01 hasta:2026-10-31` (Halloween), `genero:Familia 3 desde:2026-12-20 hasta:2027-01-06`
@@ -471,13 +478,16 @@ elija el admin. Panel admin → Plex → 🏆 Trofeos cuenta los creados de cada
 consigue: "🎉 @alguien desbloqueó logros: 🏅 …". El canal se elige en Config Global → Logros; en este servidor es el
 mismo que el de las subidas de nivel (`874776941000020018`, lo pone la migración 014). Sin canal, no se anuncia.
 
-Se ven y se reclaman en `/perfil` → 🏅 Logros (antes era `/logros`): lista con páginas y progreso, botón 🔢 Ir a página
+Se ven en `/perfil` → 🏅 Logros (antes era `/logros`): lista con páginas y progreso, botón 🔢 Ir a página
 para saltar a cualquier página y 👁️ Ver secretos, un menú para **filtrar** por categoría —con la vista 🎯 A punto de
-conseguir con los logros en marcha de todas las categorías, de los más cerca a los menos— (🍿 Plex solo sale a quien
+conseguir con los logros en marcha de todas las categorías, de los más cerca a los menos, y la vista 🕒 Últimos
+conseguidos con los completados del más reciente al más antiguo, cada uno con su fecha (los de la importación de Plex
+con 📼 y su fecha de importación), también con páginas— (🍿 Plex solo sale a quien
 tiene logros de Plex; con 🍿 Plex elegido, otro menú con todo lo de Plex: todos, 🏆 solo los trofeos o una dificultad),
-la opción del menú 🔎 **Buscar por nombre** que ignora tildes y mayúsculas y oculta los secretos sin conseguir, y un menú 🎁
-para reclamar uno u 🎁 Reclamar todo como primera opción (se queda en el filtro). En el perfil de
-otra persona se ven sus logros, sin reclamar. **A quien no tiene Plex vinculado no le salen los logros de Plex que no
+y la opción del menú 🔎 **Buscar por nombre** que ignora tildes y mayúsculas y oculta los secretos sin conseguir. Los premios
+en monedas se cobran solos al conseguir cada logro (con su impuesto de ingreso; los de la importación de Plex con su %)
+y no hay menú de reclamar: los botones antiguos de mensajes ya enviados responden que ya se cobra solo y no pagan. En el perfil de
+otra persona se ven sus logros. **A quien no tiene Plex vinculado no le salen los logros de Plex que no
 tiene** (ni cuentan en su total de logros, en el perfil ni para el Duende); los que ya consiguió, sí. El ranking de
 logros está en 🏆 Rankings.
 
@@ -491,8 +501,18 @@ Solo se pueden elegir logros completados y el cambio se guarda al momento. Se en
 ## 6. Perfil
 
 `/perfil [usuario] [seccion]` junta todo lo de una persona en pestañas, que salen siempre en la última fila (la
-actual, resaltada). Sustituye a `/nivel`, `/logros` y `/banco`. Con **`con:@otra`** (o desde el botón **⚖️ Comparar con
-otra persona** de 👤 Perfil) enseña los dos perfiles lado a lado, con el nombre visible de cada miembro en su columna:
+actual, resaltada). Sustituye a `/nivel`, `/logros` y `/banco`. Con **`privado:sí`** la respuesta se ve solo quien lo
+pide (no se publica en el canal) y todo lo que se abre desde ahí (pestañas, economía, juegos, apuestas, casino, Plex,
+comparar, color, vitrina, presentación...) también queda en privado, aunque se reinicie el bot; sin la opción, todo
+sigue en público igual que antes. Lo que es público por naturaleza (retos y revanchas, sesiones de cine, hablar al
+Duende, mesas de póker o bingo, publicar un panel compartido) sigue saliendo al canal, y los demás paneles efímeros
+(como `/duende` o `/plex`) no cambian. La preferencia no se recuerda: se elige cada vez. También se abre con **clic
+derecho (o mantener pulsado en el móvil) en una persona → Apps → Ver perfil** (#990): abre su perfil en privado con las
+mismas pestañas, respetando la economía y los logros de Plex que esa persona haya ocultado, y le valen las mismas
+restricciones que a `/perfil` (ACL, canales, roles, comando desactivado y modo mantenimiento). Sobre un bot responde en
+privado que los bots no tienen perfil. Con **`con:@otra`** (o desde
+el botón **⚖️ Comparar con otra persona** de 👤 Perfil) enseña los dos perfiles lado a lado, con el nombre visible de
+cada miembro en su columna:
 nivel, XP, puesto, voz (total y del mes, con «desde el DD/MM» si el registro del mes es parcial), logros, racha, economía
 y Plex, respetando en cada columna la economía y los logros de Plex que esa persona haya ocultado a quien mira:
 
@@ -500,9 +520,9 @@ y Plex, respetando en cada columna la economía y los logros de Plex que esa per
 |---|---|
 | 👤 Perfil | Nivel, XP, rango, racha, ranking, horas de voz (totales y del mes, con «desde el DD/MM» si el mes se empezó a contar a medias), logros X/Y, dinero y próxima recompensa; gráfica **📈 XP · últimos 30 días** en barras con total y media (por días con datos si el historial de `xp_diaria` es parcial, con «Pocos días de datos: desde el DD/MM (N de 30 días)»); **⭐ Vitrina** con los logros elegidos (a otras personas sin los de Plex ocultos); solo en tu propio perfil, estimación de días para subir de nivel ⏳ A tu ritmo (según la XP de los últimos 7 días; sin actividad reciente no da fecha), con los botones 🎭 Recompensas de nivel y 🍿 Plex (si tiene Plex vinculado) |
 | 💰 Economía | Efectivo, banco y total, lo ganado y perdido en el casino, la cartera cripto valorada y los objetos. En tu perfil, con 🏦 Ingresar · 💵 Sacar · 💸 Transferir · 📜 Movimientos (ver [Dinero](#7-economía-banco-tienda-e-inventario)) |
-| 🎲 Juegos | Abre `/juegos` (casino, apuestas, retos, mis jugadas y stats) |
+| 🎲 Juegos | Abre `/casino` en un mensaje nuevo privado (casino, apuestas, retos, mis jugadas y stats) |
 | 🏅 Logros | Ver [Logros](#5-logros) |
-| 🏆 Rankings | Uno a la vez, con un menú: 📈 Nivel (con páginas) · 🎙️ Voz (horas del mes y de siempre) · 💰 Riqueza (efectivo + banco) · 🎰 Casino · 🏅 Logros · 💎 TTCL · 🍿 Plex · ⭐ Valoraciones · ⚽ Apostadores · 🔥 Rachas · 📅 Esta semana · 🗓️ Semanas · 🏦 Patrimonio neto. En todos, si participas y no sales en la lista visible, aparece al final «👤 Tu puesto» con tu posición y tu dato (en Plex, Valoraciones y Voz, al final del bloque en el que participas) |
+| 🏆 Rankings | Uno a la vez, con un menú: 📈 Nivel (con páginas) · 🎙️ Voz (horas del mes y de siempre) · 💰 Riqueza (efectivo + banco) · 🎰 Casino · 🏅 Logros · 💎 TTCL · 🍿 Plex · ⭐ Valoraciones · ⚽ Apostadores · 🔥 Rachas · 📅 Esta semana · 🗓️ Semanas · 🏦 Patrimonio neto. En todos, si participas y no sales en la lista visible, aparece al final «👤 Tu puesto» con tu posición y tu dato (en Plex, Valoraciones y Voz, al final del bloque en el que participas). Quien ya no está en el servidor no sale en los rankings actuales ni ocupa puesto (tampoco en la ficha 🏆 Ranking ni en ⚖️ Comparar, donde sale «Sin puesto»); si vuelve, reaparece con lo que tenía. Si no se puede saber quién está (miembros sin cargar, fallo, tardanza o respuesta parcial de Discord), no se filtra a nadie. El resto de rankings (casino, Plex y sus herramientas, cripto, apuestas, liga, invitaciones y sonidos) hacen lo mismo; el histórico 🗓️ Semanas conserva a sus ganadores |
 
 **📅 Resumen mensual**: el día 1 de cada mes, desde las 10:00, llega por DM un resumen privado de la actividad del mes
 anterior (todos los mensajes de personas en canales no ignorados, XP, voz y logros conseguidos). Solo a quien tuvo
@@ -519,8 +539,8 @@ versión si todo lo visto es en una) y los logros de Plex más avanzados ("13 pe
 Con un botón a 🏅 Logros filtrado por Plex. La de quien oculta sus logros de Plex no la ven los demás.
 
 **🍿 Rankings de Plex**: los 5 primeros en logros de Plex, 🎰 Gordos del Plex, políglota (logros de idioma) y horas
-(este mes, desde el día 1 en hora de Madrid, y de siempre). Solo los vinculados; quien oculta sus logros de Plex no
-sale en los de logros.
+(este mes, desde el día 1 en hora de Madrid, y de siempre). Solo los vinculados que siguen en el servidor; quien oculta
+sus logros de Plex no sale en los de logros. El ranking semanal de Plex tampoco corona ni menciona a quien se ha ido.
 
 **Reseñas de series**: cuando terminas una temporada te llega el DM «Has terminado la temporada N de X», y cuando terminas la serie entera, otro «Has terminado X». Solo cuenta lo que ves desde que el admin activa los avisos, y un episodio suelto no genera ninguno. Con la misma nota de media estrella y las mismas opiniones y topes que las películas.
 
@@ -543,7 +563,7 @@ Stats), con su % de acierto y su mejor racha de partidos ganados seguidos (estos
 falta 5 apuestas resueltas para salir; a igualdad de beneficio, va antes quien acierta más.
 
 **El perfil de otra persona se ve entero** (economía y movimientos incluidos), pero las acciones (ingresar, sacar,
-transferir, reclamar) solo salen en el tuyo, y todos los botones llevan a su perfil, no al tuyo. Los botones de un
+Las acciones (ingresar, sacar, transferir) solo salen en el tuyo, y todos los botones llevan a su perfil, no al tuyo. Los botones de un
 perfil solo los puede usar quien lo abrió.
 
 ---
@@ -682,7 +702,7 @@ una categoría no tiene a nadie (nadie ha ganado XP o nadie ha ganado apostando)
 → ⚙️ Config Global → 🏆 Semanal: el canal (sin canal, ni se publica ni se paga nada), el premio general y el de cada categoría y quién ganaría si fuera
 ahora.
 
-Cada publicación guarda los ganadores: **🏆 Rankings → 🗓️ Semanas** enseña las últimas 8 y **📅 Esta semana** la carrera en curso (XP desde el último corte y cuándo se publica la próxima). Tu perfil cuenta los premios semanales que has ganado. Con el botón **🔔 Aviso del domingo** de 👤 Perfil, si vas primero en alguna categoría, el domingo a las 20:00 te llega un DM con lo que cobrarías.
+No premia a quien ya no está en el servidor: el premio pasa al siguiente que sí está (en las cuatro categorías). La **🏅 Liga de pronósticos** al liquidar la temporada también da los premios a quien sigue en el servidor. Cada publicación guarda los ganadores: **🏆 Rankings → 🗓️ Semanas** enseña las últimas 8 (con los ganadores de entonces aunque se hayan ido) y **📅 Esta semana** la carrera en curso (sin quien no está; XP desde el último corte y cuándo se publica la próxima). Tu perfil cuenta los premios semanales que has ganado. Con el botón **🔔 Aviso del domingo** de 👤 Perfil, si vas primero en alguna categoría, el domingo a las 20:00 te llega un DM con lo que cobrarías (solo si sigues en el servidor).
 
 ---
 
@@ -700,7 +720,7 @@ Cada publicación guarda los ganadores: **🏆 Rankings → 🗓️ Semanas** en
 
 ### 📋 Encargos semanales (#523)
 
-En `/perfil` → 💰 Economía → **📋 Encargos**, cada lunes te tocan **tres retos** de la semana: uno fácil (100 🪙), uno medio (250 🪙) y uno difícil (500 🪙), distintos entre sí y siempre los mismos para ti durante esa semana. Salen de acciones positivas, nunca de gastar dinero: ganar en el casino (solo cuenta lo ganado), acertar apuestas deportivas, robar con éxito, trabajar con éxito, escribir mensajes, pasar minutos en voz, jugar retos y completar logros. El progreso avanza solo con lo que haces de verdad (también con el pase de batalla apagado) y la recompensa se cobra con **🎁 Cobrar** al completarlo, una sola vez (paga el impuesto de ingresos, como cualquier premio). Lo que no completes caduca el domingo a medianoche, sin penalización.
+En `/perfil` → 💰 Economía → **📋 Encargos**, cada lunes te tocan **tres retos** de la semana: uno fácil (100 🪙), uno medio (250 🪙) y uno difícil (500 🪙), distintos entre sí y siempre los mismos para ti durante esa semana. Salen de acciones positivas, nunca de gastar dinero: ganar en el casino (solo cuenta lo ganado), acertar apuestas deportivas, robar con éxito, trabajar con éxito, escribir mensajes, pasar minutos en voz, jugar retos y completar logros. El progreso avanza solo con lo que haces de verdad (también con el pase de batalla apagado) y la recompensa se cobra sola al completarlo, una sola vez (paga el impuesto de ingresos, como cualquier premio); la pantalla lo marca como ✅ cobrado y los botones antiguos ya no pagan. Lo que no completes caduca el domingo a medianoche, sin penalización.
 
 ### 📨 Recompensa por invitar (#522)
 
@@ -769,7 +789,7 @@ en voz", "Juega 5 partidas de casino", "Haz 2 operaciones de cripto", "Ten 1 apu
 **🔥 racha** (+100 XP a los 3 días y +250 a los 7, una vez por racha).
 
 Hay **20 niveles**. Subir de nivel desbloquea una recompensa en **monedas** (de 80 🪙 en el nivel 1 a 2.500 🪙 en el 20, más un
-bonus final de 2.000 🪙). Se cobra con **🎁 Reclamar**, una sola vez por nivel, en efectivo. El **🏆 Top** ordena por XP y, si no estás entre los 10, enseña tu puesto y lo que te falta. **📊 Topes** muestra lo usado hoy en cada categoría y **🕰️ Historial** el resumen de las temporadas ya cerradas. El último día de la temporada, un DM avisa de los niveles sin cobrar (no se cobran solos). Un admin ajusta todo en `/paneladmin` → 🛡️ Pase: activar, topes, XP por nivel, canal de anuncios de subida de nivel y objetos que dan algunos niveles (además de las monedas).
+bonus final de 2.000 🪙) y, en los niveles que un admin configure, un objeto. Se cobra sola al alcanzar cada nivel, una sola vez, en efectivo (y el objeto va al inventario); la pantalla de `/pase` no trae botón de reclamar y muestra lo cobrado, y los botones antiguos ya no pagan. El **🏆 Top** ordena por XP y, si no estás entre los 10, enseña tu puesto y lo que te falta. **📊 Topes** muestra lo usado hoy en cada categoría y **🕰️ Historial** el resumen de las temporadas ya cerradas. El último día de la temporada, un DM avisa del cierre si queda algún nivel sin cobrar (las recompensas se cobran solas al alcanzarlas). Un admin ajusta todo en `/paneladmin` → 🛡️ Pase: activar, topes, XP por nivel, canal de anuncios de subida de nivel y objetos que dan algunos niveles (además de las monedas).
 
 **Decisión:** el diseño ([docs/planificacion/diseno/pase-de-batalla-s1.md](planificacion/diseno/pase-de-batalla-s1.md))
 incluía roles de Discord como recompensa (expulsar, mover o silenciar en voz, renombrar a otros, subir emojis). **No se
@@ -779,11 +799,62 @@ conceden**: los permisos de moderación no los decide un juego. Las recompensas 
 
 ## 8. Casino
 
-Todo lo que es apostar monedas (casino, apuestas deportivas, quiniela y retos entre jugadores) está en
-**`/juegos [seccion]`**, en cinco pestañas que salen siempre en la última fila: **🎰 Casino · ⚽ Apuestas ·
-⚔️ Retos · 📋 Mis jugadas · 📊 Stats**.
+Todo lo que es apostar monedas (casino, salas, apuestas deportivas, quiniela y retos entre jugadores) está en
+**`/casino [seccion]`**, en cinco pestañas que salen siempre en la última fila: **🎰 Juegos · 🃏 Salas ·
+⚽ Apuestas · ⚔️ Retos · 📋 Lo mío**.
 Sustituye a los comandos `/blackjack`, `/ruleta`, `/tragaperras`, `/adivinar`, `/ppt`, `/apuestas`,
-`/quiniela` y `/misapuestas`, que ya no existen. El botón 🎰 Casino de `/perfil` abre la pestaña Casino.
+`/quiniela`, `/misapuestas`, `/bingo`, `/poker`, `/carreras` y `/torneo`, que ya no existen, y al antiguo `/juegos`
+(renombrado a `/casino`, issue #1015). El botón 🎲 Juegos de `/perfil` abre el casino en un mensaje nuevo privado
+(el perfil sigue en su embed).
+Todas las pantallas de `/casino` (juegos, salas, apuestas, quiniela, retos y Lo mío, incluidas las partidas y sus
+avisos) usan **Components V2** en un contenedor, con los mismos textos y opciones; los botones y selects de mensajes
+antiguos en embed siguen funcionando y convierten el mensaje al pulsarlos (issue #1005). Las pantallas de apuestas y
+quiniela usan el panel ordenado de texto, sin imagen (issue #1011): la lista de partidos va en páginas de 4 con una
+sección y su botón **Apostar** al lado de cada partido, la ficha agrupa cuotas y mercados con sus botones debajo, la
+combinada lleva **Quitar** junto a cada pata, el exchange pone el menú de cancelar junto a tus órdenes y la quiniela
+separa cada partido y deja los botones **1 / X / 2** bajo el partido seleccionado (llevan su índice para que un doble
+clic no rellene el siguiente). La pestaña ⚔️ Retos y 📋 Lo mío también usan texto ordenado sin imagen (issue #1012):
+cada reto y cada jugada en juego van en su bloque con su botón al lado (en Retos **Ver**, que abre el mensaje; en Lo
+mío **Cancelar**, **Ver** o **💸 Retirar**), y el mensaje público de un reto lleva la mención al rival en el texto con
+`allowedMentions` solo para quien tiene que enterarse. Los mensajes de las salas (bingo, póker, carreras y torneo)
+van en Components V2 con su escena dibujada (bingo y carreras desde #1018; póker y torneo desde #1019), y los
+mensajes antiguos en embed pasan a V2 al editarlos.
+
+### 🃏 Salas
+
+La pestaña **🃏 Salas** (issue #1016) enseña una sección por sala con su estado real y su botón a la derecha:
+
+- **🎱 Bingo** (`Abrir sala`, o `Entrar` si ya hay una) abre una sala pública en el canal donde estás, o enseña la que
+  ya hay.
+- **🃏 Póker** (`Abrir mesa`; con una mesa abierta pasa a **Ver mesa**, que responde en privado con el enlace al mensaje
+  sin abrir el formulario) pide las fichas en un formulario (de 1.000 a 10.000; **2.000 si no se toca**) y abre la mesa
+  pública en el canal.
+- **🏇 Carreras** (`Apostar`) enseña en privado la carrera abierta, para apostar a un caballo, y las últimas.
+- **🏆 Torneo** (`Ver`) enseña en privado el torneo en marcha, con su botón de inscribirse.
+
+Bingo y póker publican su mensaje en el canal aunque el panel de `/casino` se haya abierto en privado desde `/perfil`.
+Cada sala conserva su regla de permisos por canal, rol y apagado en `/paneladmin` → ⚙️ Config Global → 🔐 ACL con su
+clave (`bingo`, `poker`, `carreras` y `torneo`): abrirla desde `/casino` exige cumplir la regla de `casino` y la de la
+sala, y los botones de los mensajes públicos ya abiertos siguen usando la de su sala. Si Discord falla al publicar la
+sala o la mesa, se devuelve el dinero.
+
+### 🎰 Juegos
+
+La pestaña **🎰 Juegos** (issue #1010) tiene una portada limpia: la cabecera dibujada de El Casino del Duende, el
+efectivo, una línea por juego con su botón **Jugar** (tragaperras, blackjack, ruleta, adivinar, piedra-papel-tijera y
+rasca y gana) y las pestañas abajo. Sigue avisando arriba del **🎉 fin de semana del casino** y de la **🔒
+autoexclusión**. La cabecera se dibuja al vuelo; si falla el dibujo o la subida, la portada sale igualmente sin imagen.
+
+Las estadísticas del resumen y las últimas jugadas ya no están en la portada: se abren desde **📊**, que lleva a las
+estadísticas del casino y desde ahí a **📜 Historial** (últimas 15 partidas), **🏆 Ranking**, **🏆 Jackpots** y **🔒
+Autoexclusión**. El selector de importes, las stats, el historial, el ranking, los jackpots, la autoexclusión y los
+pasos de la ruleta y de PPT van en texto ordenado de Components V2, cada juego con el color de su escena
+(tragaperras morado, blackjack verde, ruleta rojo, adivinar azul, PPT verde azulado y rasca dorado).
+
+Al acabar una partida contra la casa (tragaperras, blackjack, ruleta, adivinar, rasca, PPT y doble o nada) puede
+salir una frase fija del Duende, sin IA, **solo** si el premio o la pérdida es grande: un jackpot o 1.000 monedas o
+más de diferencia neta. La frase se añade al resultado final, nunca antes de conocerlo. Los botones de mensajes
+antiguos siguen funcionando y llevan a las pantallas nuevas.
 
 ### Reglas comunes
 
@@ -796,61 +867,99 @@ Sustituye a los comandos `/blackjack`, `/ruleta`, `/tragaperras`, `/adivinar`, `
   sábado y el domingo (hora de Madrid) el premio neto de esos cinco juegos sube (al 150 % por defecto), encima de su
   RTP. Mientras dura, la pantalla de 🎰 Casino lo dice arriba.
 - **Tope y cooldown por juego** (#460, #461): `/paneladmin` → ⚙️ Config Global → 🎰 Casino → 🎯 Tope por juego y ⏱️ Cooldown por juego. Un juego sin ajuste propio usa el general; el cupo diario cuenta todos los juegos juntos.
-- **🔒 Autoexclusión** (#463): desde el resumen del casino, 1 día, 1 semana o 1 mes. Ningún juego cobra apuestas (tampoco doblar o separar) mientras dure, no se puede levantar antes (ni un admin), y al acabar el casino vuelve solo.
+- **🔒 Autoexclusión** (#463): desde la portada del casino, 1 día, 1 semana o 1 mes. Ningún juego cobra apuestas (tampoco doblar o separar) mientras dure, no se puede levantar antes (ni un admin), y al acabar el casino vuelve solo.
 - **🎲 Doble o nada** (#462): tras una victoria, un botón con la ganancia como importe, a una tirada de 50 %. Perder descuenta solo esa ganancia; ganar la duplica. Se registra como una partida distinta, se usa una sola vez por victoria y no se encadena. Caduca a los 10 minutos o al empezar otra partida.
 - **Partidas a medias**: no puedes tener dos partidas del mismo juego a la vez. Una partida sin tocar
   15 minutos se da por perdida. Si el bot se reinicia a mitad de partida, **se devuelve lo apostado**.
 - Todo queda registrado en el historial y cuenta para los logros de casino.
-- **Cómo se juega**: en 🎰 Casino eliges juego y después importe (50 · 100 · 500 · 1.000 · 5.000; los que no te
+- **Cómo se juega**: en 🎰 Juegos eliges juego y después importe (50 · 100 · 500 · 1.000 · 5.000; los que no te
   alcanzan salen desactivados). Todas las partidas acaban con la misma fila: 🔄 Repetir (misma apuesta; en
   ppt vuelve a pedir la jugada) · 🎲 Otra apuesta · 📊 Stats de ese juego · ◀ Casino. Si no se puede cobrar la
   apuesta (saldo, límite diario, espera), el aviso sale aparte y el panel sigue ahí.
-- La pantalla de Casino tiene también 🏆 Ranking, 📜 Historial (últimas 15 partidas) y 📊 Mis stats del casino.
+- La pantalla de Juegos tiene su portada con los juegos y, tras **📊**, las stats del casino, 🏆 Ranking, 📜 Historial
+  y 🔒 Autoexclusión (además de 🏆 Jackpots).
 - Los botones de un panel solo los puede usar quien lo abrió. Las reglas de canales y roles (ACL) se ponen
-  sobre `juegos`.
+  sobre `casino` y, además, cada sala tiene la suya (`bingo`, `poker`, `carreras` y `torneo`).
 
 ### 🏆 Torneos de casino (#525)
 
-Un admin organiza un torneo en `/paneladmin` → ⚙️ Config Global → 🛡️ Economía → 🎟️ Más economía → **🏆 Crear torneo**: el canal donde se publica, el juego (uno del casino o todos), la inscripción, cuándo empieza y cuánto dura (de 1 a 72 horas). El bot publica el mensaje del torneo con **🎟️ Inscribirme**: la inscripción se paga con efectivo y forma el bote (la casa no pone nada). Mientras se juega, cuenta la **ganancia neta** (premios menos apuestas) de las partidas de ese juego dentro del horario del torneo, y la clasificación se actualiza sola en el mensaje. Al terminar, el bote se reparte **50 % / 30 % / 20 %** entre los tres primeros: si hay empate, se suman los premios de esas posiciones y se reparten a partes iguales, y las siguientes plazas se corren (con menos de tres jugadores, los porcentajes se reparten en proporción). Si al empezar hay menos de 2 inscritos, o un admin lo cancela antes, se devuelve la inscripción a todos. Hay uno a la vez por servidor; `/torneo` enseña el actual.
+Un admin organiza un torneo en `/paneladmin` → ⚙️ Config Global → 🛡️ Economía → 🎟️ Más economía → **🏆 Crear torneo**: el canal donde se publica, el juego (uno del casino o todos), la inscripción, cuándo empieza y cuánto dura (de 1 a 72 horas). El bot publica el mensaje del torneo con **🎟️ Inscribirme**: la inscripción se paga con efectivo y forma el bote (la casa no pone nada). Mientras se juega, cuenta la **ganancia neta** (premios menos apuestas) de las partidas de ese juego dentro del horario del torneo, y la clasificación se actualiza sola en el mensaje. Al terminar, el bote se reparte **50 % / 30 % / 20 %** entre los tres primeros: si hay empate, se suman los premios de esas posiciones y se reparten a partes iguales, y las siguientes plazas se corren (con menos de tres jugadores, los porcentajes se reparten en proporción). Si al empezar hay menos de 2 inscritos, o un admin lo cancela antes, se devuelve la inscripción a todos. Hay uno a la vez por servidor. El mensaje público va en Components V2 con el podio dibujado de los tres primeros (nombre y, en inscripción y en directo, el premio previsto con el bote actual según el reparto 50/30/20; al terminar, la ganancia neta y el premio real), la clasificación en texto para el resto y la línea de horario con fecha y marcas relativas siempre en el texto; mientras se juega solo se redibuja si ha cambiado la clasificación. `/casino` → 🃏 Salas → **Torneo** enseña el actual en privado con la misma escena. Los torneos abiertos antes del cambio se siguen editando y pasan a V2; si falla el dibujo o Discord se resuelve y paga igual.
 
 ### 🏇 Carreras con cuotas (#535)
 
-Si un admin elige el canal de carreras (⚙️ Config Global → 🛡️ Economía → 🎟️ Más economía → 🏇 Carreras), cada **15 minutos** se corre una carrera de **6 caballos** en ese canal. Cada caballo tiene su **cuota fija**, calculada con su probabilidad de ganar y un 10 % de margen para la casa. Con los botones del mensaje apuestas a uno (una apuesta por carrera, de 10 🪙 al tope del servidor, 1.000 por defecto); se paga como en el casino (primero el dinero negro) y respeta la autoexclusión y el límite de pérdidas. Dos minutos antes de la salida hay un aviso; a la hora, el ganador lo decide el bot con esas probabilidades, la carrera se anima en el mensaje y quien acertó cobra lo apostado × la cuota. `/carreras` enseña la próxima carrera y quién ganó las últimas.
+Si un admin elige el canal de carreras (⚙️ Config Global → 🛡️ Economía → 🎟️ Más economía → 🏇 Carreras), cada **15 minutos** se corre una carrera de **6 caballos** en ese canal. Cada caballo tiene su **cuota fija**, calculada con su probabilidad de ganar y un 10 % de margen para la casa. Con los botones del mensaje apuestas a uno (una apuesta por carrera, de 10 🪙 al tope del servidor, 1.000 por defecto); se paga como en el casino (primero el dinero negro) y respeta la autoexclusión y el límite de pérdidas. Dos minutos antes de la salida hay un aviso; a la hora, el ganador lo decide el bot con esas probabilidades, la carrera se anima en el mensaje y quien acertó cobra lo apostado × la cuota. El mensaje de la carrera va en Components V2 con la pista dibujada: los seis caballos con sus cuotas, la animación por fotogramas y, al resolverse, las posiciones del último fotograma con el ganador en la meta y su carril resaltado en dorado (sin duplicar la pista en texto cuando hay imagen); si falla el dibujo o Discord, se juega y se paga igual. `/casino` → 🃏 Salas → **Carreras** enseña la próxima carrera y quién ganó las últimas. Las carreras abiertas antes del cambio se siguen editando y pasan a V2 al correr.
 
 ### 🎱 Bingo de sala (#528)
 
-`/bingo` abre una sala en el canal y quien la abre entra el primero. Los demás entran con **🎟️ Entrar**, pagando la entrada fija del servidor (100 🪙 por defecto; la cambia un admin en ⚙️ Config Global → 🛡️ Economía → 🎟️ Más economía), que forma el bote. Caben de 2 a 6 jugadores. Empieza cuando quien la abrió pulsa **▶️ Empezar ya** (con al menos 2), cuando se llena o a los 2 minutos; si para entonces no hay 2 jugadores, se devuelve la entrada. Cada jugador recibe un **cartón de 5×5** (columnas B, I, N, G y O, con el centro libre) que ve con **🎫 Mi cartón**. El bot canta una bola cada 3 segundos y marca solo: gana quien completa el **cartón entero** y se lleva el bote (si lo completan varios con la misma bola, se reparte). Se pueden jugar 10 partidas al día y respeta la autoexclusión del casino.
+En `/casino` → 🃏 Salas, **Bingo** abre una sala en el canal y quien la abre entra el primero. Los demás entran con **🎟️ Entrar**, pagando la entrada fija del servidor (100 🪙 por defecto; la cambia un admin en ⚙️ Config Global → 🛡️ Economía → 🎟️ Más economía), que forma el bote. Caben de 2 a 6 jugadores. Empieza cuando quien la abrió pulsa **▶️ Empezar ya** (con al menos 2), cuando se llena o a los 2 minutos; si para entonces no hay 2 jugadores, se devuelve la entrada. Cada jugador recibe un **cartón de 5×5** (columnas B, I, N, G y O, con el centro libre) que ve con **🎫 Mi cartón**. El mensaje público va en Components V2 con su escena dibujada: el tablero de los 75 números (B-I-N-G-O) con los ya cantados marcados, última bola, anteriores y bote, sin el cartón de nadie; la escena privada del cartón solo la ve su dueño. El bot canta una bola cada 3 segundos y marca solo: el texto se actualiza con cada bola y la imagen cada 5 bolas y al acabar (entre medias se conserva el adjunto); con imagen no se duplica en texto el cartón, y si falla el dibujo o Discord se juega y se paga igual. Gana quien completa el **cartón entero** y se lleva el bote (si lo completan varios con la misma bola, se reparte). Se pueden jugar 10 partidas al día y respeta la autoexclusión del casino; las salas abiertas antes del cambio pasan a V2 al editarlas.
 
 ### 🃏 Póker Texas hold'em (#531)
 
-`/poker abrir [compra]` abre una mesa pública en el canal (una por servidor) y te sienta. Es entre jugadores, sin bots: de **2 a 6**, con **ciegas fijas de 50/100** y sin comisión para la casa. Te sientas con **🪑 Sentarse** comprando de 1.000 a 10.000 fichas con efectivo y, entre manos, con **🚪 Levantarse** cobras las que tengas: el dinero solo entra y sale ahí. Quien abrió la mesa reparte la primera mano con **▶️ Repartir** (o se reparte sola a los 2 minutos si ya hay 2); después, las manos siguen solas mientras haya 2 con fichas. En tu turno: **🏳️ Retirarse**, **✋ Pasar** o **📞 Igualar**, **⬆️ Subir** (con el total en un formulario) y **🔥 All-in**; tus cartas las ves en privado con **🃏 Mis cartas**. Con los all-in se hacen botes laterales y en el showdown gana la mejor mano de 5 cartas entre las 7 (las tuyas y las 5 de la mesa). Tienes **45 segundos** por turno: si se agotan, pasas si puedes y si no te retiras, y tres veces seguidas te dejan sentado fuera hasta que pulses 🔙 Volver a jugar. Si la mesa no se llena en 2 minutos, o pasan 10 sin jugar, se cierra devolviendo las fichas; si el bot se reinicia a media mano, se devuelven las fichas de antes de esa mano. `/poker estadisticas` enseña tus manos jugadas y ganadas.
+En `/casino` → 🃏 Salas, **Abrir mesa** pide las fichas en un formulario (de 1.000 a 10.000; 2.000 si no se toca) y abre una mesa pública en el canal (una por servidor), donde te sienta. Es entre jugadores, sin bots: de **2 a 6**, con **ciegas fijas de 50/100** y sin comisión para la casa. Te sientas con **🪑 Sentarse** comprando de 1.000 a 10.000 fichas con efectivo y, entre manos, con **🚪 Levantarse** cobras las que tengas: el dinero solo entra y sale ahí. Quien abrió la mesa reparte la primera mano con **▶️ Repartir** (o se reparte sola a los 2 minutos si ya hay 2); después, las manos siguen solas mientras haya 2 con fichas. En tu turno: **🏳️ Retirarse**, **✋ Pasar** o **📞 Igualar**, **⬆️ Subir** (con el total en un formulario) y **🔥 All-in**; tus cartas las ves en privado con **🃏 Mis cartas**. Con los all-in se hacen botes laterales y en el showdown gana la mejor mano de 5 cartas entre las 7 (las tuyas y las 5 de la mesa). Tienes **45 segundos** por turno: si se agotan, pasas si puedes y si no te retiras, y tres veces seguidas te dejan sentado fuera hasta que pulses 🔙 Volver a jugar. Si la mesa no se llena en 2 minutos, o pasan 10 sin jugar, se cierra devolviendo las fichas; si el bot se reinicia a media mano, se devuelven las fichas de antes de esa mano. Tus manos jugadas y ganadas salen en `/casino` → 📋 Lo mío → 📊 Stats. El mensaje de la mesa va en Components V2 con la mesa dibujada: las cartas comunitarias, el bote, los asientos con nombre y fichas, el turno resaltado y el ganador al terminar; las cartas de cada uno solo se ven en privado con **🃏 Mis cartas** y nunca salen en el mensaje público antes del final de la mano. Con imagen no se repiten en texto las cartas ni los asientos; si falla el dibujo o Discord la mano sigue y se paga igual. Las mesas abiertas antes del cambio pasan a V2 al editarlas.
 
 ### Juegos
+
+**🃏 Blackjack con la mesa dibujada (#1006):** cada jugada enseña una imagen de la mesa con el crupier arriba y sus
+puntos, tú abajo, la carta oculta boca abajo y los palos dibujados; se ven reparto, pedir, plantarse, seguro, doblar,
+separar (dos manos, con la que se juega marcada en dorado), rendirse, blackjack natural, ganar, perder, empate, pasarse
+y manos largas (también largas y separadas) sin que se corten las cartas. La apuesta, el saldo y el resultado siguen
+también en texto; si falla el dibujo o la subida de la imagen, la partida sigue con texto y se cobra y paga igual. La
+base de dibujo (lienzo, colores, fuente, render y cartas) se comparte con las demás mesas que llegarán.
+
+**🎡 Ruleta con la rueda dibujada (#1007):** al apostar se ve la rueda europea dibujada girando (un GIF por número,
+sin bucle) y se para en el número que ha salido; después sale el resultado dibujado con el número, su color y paridad,
+lo ganado o perdido, la apuesta y los últimos números, y en el texto el saldo antes, ahora y el neto. Mientras gira no
+se ve el número, ni el resultado, ni el saldo, ni hay botones; si falta el GIF o falla la subida o el dibujo del
+resultado, se responde solo con texto y se paga igual una sola vez. La elección de apuesta (color, par/impar, mitad,
+docena, número exacto por rangos y desplegable, calle), el importe y los últimos números usan el aspecto nuevo; pulsar
+Repetir dos veces o durante el giro no lanza dos tiradas, y si el bot se reinicia entre el giro y el resultado se
+devuelve lo apostado al arrancar.
+
+**🎰 Tragaperras con carretes dibujados (#1008):** al tirar se ven los carretes dibujados (fondo morado, bote arriba
+y tres carretes con un símbolo central grande y los de al lado tenues) girando en un GIF y después el resultado
+dibujado con el premio destacado y su color (sin premio, doble que recupera, doble, triple o jackpot) y la apuesta con
+el neto. Los ocho símbolos se dibujan y se distinguen en móvil; mientras gira no se ve el resultado, ni el premio, ni
+el saldo, ni botones. Si falta el GIF, falla el dibujo o la subida o Discord no responde, se responde con texto y se
+cobra y paga igual una sola vez. La tirada automática mantiene sus ediciones de siempre (una cada tres tiradas y la
+final), cada una con una imagen como mucho (GIF mientras dura y resumen dibujado al acabar) y ⏹️ Parar la corta igual.
+El selector de importes (morado y con el bote), el panel de jackpots (con el bote actual) y la ayuda (con la tabla de
+símbolos dibujada) tienen el aspecto nuevo; pulsar dos veces no cobra dos veces, otra persona no puede tocar los
+botones y si el bot se reinicia a mitad se devuelve lo apostado al arrancar.
+
+**🃏 Adivinar, rasca, PPT y doble o nada dibujados (#1009):** las cuatro partidas que faltaban enseñan su escena
+dibujada. Adivinar muestra la barra de las cuatro rondas, las cartas descubiertas y la siguiente boca abajo (sin
+adelantarla en el texto, la imagen ni el nombre del adjunto), y distingue ganar, perder y retirarse; rasca dibuja el
+cartón de 3×3 con las tres casillas ganadoras resaltadas y el premio o la pérdida; PPT dibuja las dos manos, el aro
+del ganador, el resultado y el marcador al mejor de 3; doble o nada dibuja la moneda y el resultado (cara o cruz).
+Si falla el dibujo o la subida o Discord no responde, se cobra y paga igual una sola vez y se responde con texto; al
+editar se limpia el adjunto anterior. Pulsar dos veces seguidas no cobra dos veces, otra persona no puede tocar una
+partida ajena, una partida abandonada o caducada se liquida o no se puede jugar, y tras un reinicio se devuelve lo
+apostado. Los textos de las escenas miden 22 px o más en el lienzo de 700. Los duelos de PPT contra otra persona en
+⚔️ Retos siguen sin enseñar la jugada hasta que han elegido los dos.
 
 | Juego | Cómo es | Pagos |
 |---|---|---|
 | 🃏 Blackjack | Contra el crupier con 4 barajas: pedir, plantarse, doblar y separar (split, con regla especial para ases). El crupier pide hasta 17 y comprueba su blackjack al repartir. Con un **as visible** se ofrece un **🛡️ seguro** (la mitad de la apuesta, paga 2 a 1 si el crupier tiene blackjack); en la primera decisión se puede **🏳️ rendir** (recuperas la mitad) y **💡 Consejo** te dice, solo a ti, qué haría la estrategia básica. | Victoria ×2 · Blackjack natural ×2,5 · Empate: recuperas la apuesta |
-| 🎰 Tragaperras | 3 carretes con jackpot progresivo (el 10 % de cada apuesta va al bote; empieza en 10.000). Con el desplegable **🔁 Auto x10 / x25 / x50** se hacen varias tiradas seguidas con la misma apuesta (cada una respeta saldo, cupo, cooldown y topes), con ⏹️ Parar, hasta que salga el jackpot, y un resumen al final. | 3 iguales: 🍒×2 🍋×3 🍊×4 🍇×5 🔔×8 💎×15 ⭐×25 · 3×7️⃣ = JACKPOT · 2 iguales: valor/3 (mín. ×1) |
-| 🎡 Ruleta | Ruleta europea (0–36): primero el tipo de apuesta (color, par/impar, mitad, docena o número exacto, con un formulario) y después el importe. | Rojo/negro, par/impar, bajo/alto ×2 · Docenas ×3 · **Calle** (3 números de una fila del tapete: 1-2-3, 4-5-6…) ×12 · Número exacto ×36 |
-| 🔮 Adivinar | "Ride the bus": 4 rondas — color, mayor/menor, dentro/fuera, palo. Te puedes retirar desde la ronda 3. | Acumulado ×2 → ×3 → ×4 → **×20** si aciertas las 4 |
-| ✂️ Piedra, papel o tijera | Contra el Duende: importe y después jugada. | Victoria ×2 · Empate: recuperas la apuesta. **Al mejor de 3** (#457): misma apuesta, fija, cobrada una vez; gana quien llega a 2 manos o lleva más tras la tercera (empate: recuperas); una serie sin responder 15 min se cierra y se devuelve |
-| 🎟️ Rasca y gana (#521) | Cartón de 3×3 al instante: ganas si salen tres símbolos iguales. | Tres iguales: 🍒×2 🍋×3 🍊×5 🍇×8 🔔×15 💎×30 ⭐×50 |
+| 🎰 Tragaperras | 3 carretes dibujados con jackpot progresivo (el 10 % de cada apuesta va al bote; empieza en 10.000): GIF girando y resultado dibujado con el premio destacado. Con el desplegable **🔁 Auto x10 / x25 / x50** se hacen varias tiradas seguidas con la misma apuesta (cada una respeta saldo, cupo, cooldown y topes), con ⏹️ Parar, hasta que salga el jackpot, y un resumen dibujado al final. | 3 iguales: 🍒×2 🍋×3 🍊×4 🍇×5 🔔×8 💎×15 ⭐×25 · 3×7️⃣ = JACKPOT · 2 iguales: valor/3 (mín. ×1) |
+| 🎡 Ruleta | Ruleta europea (0–36): primero el tipo de apuesta (color, par/impar, mitad, docena, número exacto o calle) y después el importe; al apostar gira la rueda dibujada y se para en el número que salió. | Rojo/negro, par/impar, bajo/alto ×2 · Docenas ×3 · **Calle** (3 números de una fila del tapete: 1-2-3, 4-5-6…) ×12 · Número exacto ×36 |
+| 🔮 Adivinar | "Ride the bus": 4 rondas — color, mayor/menor, dentro/fuera, palo, con la escena dibujada de las cartas. Te puedes retirar desde la ronda 3. | Acumulado ×2 → ×3 → ×4 → **×20** si aciertas las 4 |
+| ✂️ Piedra, papel o tijera | Contra el Duende: importe y después jugada; las dos manos y el marcador se dibujan. | Victoria ×2 · Empate: recuperas la apuesta. **Al mejor de 3** (#457): misma apuesta, fija, cobrada una vez; gana quien llega a 2 manos o lleva más tras la tercera (empate: recuperas); una serie sin responder 15 min se cierra y se devuelve |
+| 🎟️ Rasca y gana (#521) | Cartón de 3×3 dibujado al instante: ganas si salen tres símbolos iguales. | Tres iguales: 🍒×2 🍋×3 🍊×5 🍇×8 🔔×15 💎×30 ⭐×50 |
 
 ---
 
 ## 9. Apuestas deportivas y quinielas
 
 Usa cuotas y resultados reales de **The Odds API** para LaLiga, Premier League, Champions League, Mundial, Eurocopa, Copa del Rey y Europa League. Todo está en
-`/juegos`:
+`/casino`:
 
 | Pestaña | Qué hace |
 |---|---|
-| ⚽ Apuestas | Próximos partidos de la competición elegida (botones para cambiar entre las siete competiciones; con las de torneo, solo salen cuando hay partidos en la API) con sus cuotas (1/X/2) y escudos. Eliges partido y resultado y apuestas (10–1.000), o 🎯 **Marcador exacto**: pones los goles de cada equipo y, si aciertas, cobras **×8** lo apostado (premio fijo: la API no da cuota para el marcador; se puede apostar a varios marcadores distintos del mismo partido). No se puede repetir la misma apuesta, y un partido que ya ha empezado no admite apuestas aunque se pulse un botón de un mensaje antiguo (salvo con las apuestas en directo, ver abajo). Las cuotas se reutilizan 30 min para no gastar créditos de la API. Botón 🧾 Quiniela de esa competición. |
-| 🧾 Quiniela (desde Apuestas o Mis jugadas) | Quiniela de la jornada: pronósticos 1/X/2 para 10 partidos (**🎯 Rellenar favoritos** pone la cuota más baja en los que no has elegido; lo que eliges se guarda como **📝 borrador** y sobrevive a un reinicio hasta que apuestas o cancelas). Un admin la crea con un botón; se bloquea 15 min antes del primer partido (también se rechaza un formulario enviado después). Si ya has apostado, enseña tus pronósticos con ✅/❌ en cada partido jugado y los aciertos que llevas. |
+| ⚽ Apuestas | Próximos partidos de la competición elegida en páginas de 4 (botones para cambiar entre las siete competiciones; con las de torneo, solo salen cuando hay partidos en la API) con sus cuotas (1/X/2) y un botón **Apostar** al lado de cada partido. Eliges partido y resultado y apuestas (10–1.000), o 🎯 **Marcador exacto**: pones los goles de cada equipo y, si aciertas, cobras **×8** lo apostado (premio fijo: la API no da cuota para el marcador; se puede apostar a varios marcadores distintos del mismo partido). No se puede repetir la misma apuesta, y un partido que ya ha empezado no admite apuestas aunque se pulse un botón de un mensaje antiguo (salvo con las apuestas en directo, ver abajo); su ficha sale con «apuestas cerradas» y los botones desactivados. Las cuotas se reutilizan 30 min para no gastar créditos de la API. Botón 🧾 Quiniela de esa competición. |
+| 🧾 Quiniela (desde Apuestas) | Quiniela de la jornada: pronósticos 1/X/2 para 10 partidos (**🎯 Rellenar favoritos** pone la cuota más baja en los que no has elegido; lo que eliges se guarda como **📝 borrador** y sobrevive a un reinicio hasta que apuestas o cancelas). Un admin la crea con un botón; se bloquea 15 min antes del primer partido (también se rechaza un formulario enviado después), y entonces la vista lo avisa y desactiva **Apostar quiniela**. Si ya has apostado, enseña tus pronósticos con ✅/❌ en cada partido jugado y los aciertos que llevas. |
 | 🏅 Liga (desde Apuestas) | Liga de pronósticos de la temporada: cada acierto de una quiniela cerrada suma 1 punto. Clasificación con los puntos y las quinielas jugadas, tu posición y los campeones anteriores. La temporada va de julio a junio. |
-| 📋 Mis jugadas | Partidos y quinielas juntos: ⏳ En juego (arriba, tu cartera: 💰 lo que tienes en juego, 🏆 lo máximo que puedes cobrar de tus partidos —en cada partido, el mejor resultado posible: solo uno de 1/X/2 puede salir, pero un 🎯 marcador exacto se cobra a la vez que el resultado que implica (el 2-1 y «gana el local»); la quiniela no suma porque depende del bote— y 📅 el beneficio de lo resuelto este mes, en hora de Madrid; debajo, cada apuesta, con tus pronósticos de la quiniela, los aciertos que llevas y tus últimas partidas del casino) y 📋 Resueltas (ganada con su premio, perdida, reembolsada o devuelta). Después de apostar salen 📋 Mis jugadas y ⚽ Más partidos / 🧾 Ver la quiniela. En ⏳ En juego, el menú ↩️ **Cancelar una apuesta** devuelve al efectivo lo apostado a un partido que aún no ha empezado, menos un **10 % de comisión** (mínimo 1 🪙), después de confirmarlo; la apuesta desaparece (en Movimientos quedan la apuesta y la devolución). El mismo menú cancela una **🧩 combinada** (devuelta entera, sin comisión, mientras ningún partido haya empezado: queda como «cancelada») y quita una **🔔 alerta de cuota**. El menú **💸 Retirar ya** (cash-out, #529) ofrece cobrar ahora una apuesta o una combinada que siguen en juego (también en directo): vale lo apostado × la cuota con la que apostaste ÷ la cuota de ahora, menos un **8 %** de margen (tope de 1.000.000). Solo sale si hay cuota actual reciente (no con el mercado suspendido, ni el marcador exacto, ni una combinada con alguna pata fallada; en una combinada, las patas ya acertadas cuentan con cuota 1). El valor se bloquea **60 segundos**; si la cuota se mueve más de un 10 % antes de confirmar, se recalcula. Se cobra una sola vez al efectivo, la apuesta deja de liquidarse y en 📋 Resueltas sale «💸 Retirada (+N)». Cada apuesta pendiente enseña «apostado a 1.8 · ahora 2 ↑» (↓ / =) mientras el partido no ha empezado. **🔁 Repetir última** propone tu última apuesta a un partido (misma elección e importe) en el que elijas, a la cuota de ahora, y solo cobra al confirmar; **📤 CSV** te envía en privado todas tus apuestas (partidos, combinadas y quinielas). |
+| 📋 Lo mío | En V2 sin imagen, junta Mis jugadas y Stats. La cabecera lleva el resumen de **🎰 Casino · ⚽ Apuestas · ⚔️ Retos** y tu cartera; cada partido, quiniela, combinada, sistema o alerta en juego sale en su bloque con su botón al lado (**Cancelar**, **Ver** o **💸 Retirar**), hasta cinco bloques y el resto en líneas compactas y «…y N más» (los menús de cancelar y cash-out siguen para el resto). En ⏳ En juego: partidos y quinielas juntos, con tu cartera (💰 lo que tienes en juego, 🏆 lo máximo que puedes cobrar de tus partidos —en cada partido, el mejor resultado posible: solo uno de 1/X/2 puede salir, pero un 🎯 marcador exacto se cobra a la vez que el resultado que implica (el 2-1 y «gana el local»); la quiniela no suma porque depende del bote— y 📅 el beneficio de lo resuelto este mes, en hora de Madrid; cada apuesta, con tus pronósticos de la quiniela, los aciertos que llevas y tus últimas partidas del casino) y 📋 Resueltas (ganada con su premio, perdida, reembolsada o devuelta). Después de apostar salen 📋 Mis jugadas y ⚽ Más partidos / 🧾 Ver la quiniela. **↩️ Cancelar** devuelve al efectivo lo apostado a un partido que aún no ha empezado, menos un **10 % de comisión** (mínimo 1 🪙), después de confirmarlo; la apuesta desaparece (en Movimientos quedan la apuesta y la devolución). También cancela una **🧩 combinada** (devuelta entera, sin comisión, mientras ningún partido haya empezado: queda como «cancelada») y quita una **🔔 alerta de cuota**; los menús antiguos siguen funcionando. **💸 Retirar** (cash-out, #529) ofrece cobrar ahora una apuesta o una combinada que siguen en juego (también en directo): vale lo apostado × la cuota con la que apostaste ÷ la cuota de ahora, menos un **8 %** de margen (tope de 1.000.000). Solo sale si hay cuota actual reciente (no con el mercado suspendido, ni el marcador exacto, ni una combinada con alguna pata fallada; en una combinada, las patas ya acertadas cuentan con cuota 1). El valor se bloquea **60 segundos**; si la cuota se mueve más de un 10 % antes de confirmar, se recalcula. Se cobra una sola vez al efectivo, la apuesta deja de liquidarse y en 📋 Resueltas sale «💸 Retirada (+N)». Cada apuesta pendiente enseña «apostado a 1.8 · ahora 2 ↑» (↓ / =) mientras el partido no ha empezado. **🔁 Repetir última** propone tu última apuesta a un partido (misma elección e importe) en el que elijas, a la cuota de ahora, y solo cobra al confirmar; **📤 CSV** te envía en privado todas tus apuestas (partidos, combinadas y quinielas). En **📊 Stats** (también en V2): casino (resumen y por juego), apuestas a partidos y quinielas, retos, póker (manos jugadas, ganadas y fichas) y el beneficio total. Una quiniela devuelta cuenta como recuperada. |
 | ⚔️ Retos | Apuestas contra otras personas (ver [Retos entre jugadores](#retos-entre-jugadores)). |
-| 📊 Stats | Casino (resumen y por juego), apuestas a partidos y quinielas, retos, y el beneficio total. Una quiniela devuelta cuenta como recuperada. |
 
 Los admins pueden forzar la liquidación y crear la quiniela desde `/paneladmin` → ⚽ Apuestas.
 
@@ -963,7 +1072,7 @@ más y sigue sin resultado se marca como caducado y **se devuelve lo apostado** 
 
 ### Retos entre jugadores
 
-`/juegos` → ⚔️ Retos: apostar contra otras personas. Todos funcionan igual: a cada uno se le cobra del 💵 efectivo
+`/casino` → ⚔️ Retos: apostar contra otras personas. Todos funcionan igual: a cada uno se le cobra del 💵 efectivo
 al entrar, el dinero queda guardado hasta que el reto se resuelve y entonces se paga o se devuelve. **El bot no se
 queda nada**: el ganador se lleva lo de todos. Entre 10 y 100.000 por persona. Tipo `retos` en Movimientos.
 
@@ -983,8 +1092,11 @@ queda nada**: el ganador se lleva lo de todos. Entre 10 y 100.000 por persona. T
   papel o tijera se devuelve. Una porra que nadie resuelve en **30 días** se devuelve.
 - Lo que se resuelve o devuelve solo (liquidación, plazos) se avisa por DM, y los retos a partidos resueltos salen
   también en el canal de resultados.
-- La pestaña ⚔️ Retos enseña los retos que te han lanzado, los que esperan respuesta, lo que está en juego y los
-  últimos cerrados (con lo que ganaste o perdiste), cada uno con un enlace a su mensaje.
+- La pestaña ⚔️ Retos (en V2, sin imagen) enseña los retos que te han lanzado, los que esperan respuesta, lo que está
+  en juego y los últimos cerrados (con lo que ganaste o perdiste), cada uno en su bloque con el botón **Ver** al lado
+  que abre su mensaje; si hay muchos se muestran dos por grupo con botón y el resto en líneas compactas con su enlace
+  `#id` al mensaje. El mensaje público de cada reto también es V2 y se edita por su canal e id; las menciones al rival
+  van en el texto y solo suena el rival.
 - **Más formas de jugar** (fase 4): un duelo puede ser **🌐 abierto** (lo acepta el primero que pulse, #438), **al mejor de 3** (#436: el bote se paga una vez al final; un empate no suma y tres seguidos devuelven el reto), se puede **🏳️ rendir** (#446: el rival cobra todo) y en el blackjack **✖️2 doblar** con las dos primeras cartas (#444). El rival puede hacer una **💬 contraoferta** de cantidad (#442, una por reto; quien retó la acepta o cancela y se ajusta lo cobrado). **🚫 Bloquear** a quien te reta (#450, en un sentido; devuelve los pendientes entre los dos; se quita en ⚔️ Retos → 🚫 Bloqueos) y **🆚 Cara a cara** (#437: victorias de cada uno, beneficio neto y los últimos 5). Las porras aceptan un cierre automático («2h», «1d», #448).
 - **DM de retos** (#452, #439): cuando el otro ya ha jugado en un duelo, un DM con el enlace (uno por persona y partida); y un recordatorio al rival a mitad del plazo de un reto pendiente. Respetan `/avisos`.
 - **🔁 Revancha** (#318): un duelo resuelto entre dos personas ofrece el botón una sola vez; lo pulsa cualquiera de los dos y propone al otro el mismo duelo (juego, cantidad y serie). Hace falta efectivo en los dos; no hay revancha contra el Duende ni de un reto a un partido.
@@ -1128,7 +1240,7 @@ Panel con botones, todo en mensajes efímeros. Cada cambio queda en la **auditor
 | 🛒 Catálogo | Los objetos, con si están a la venta, precio y stock · ➕ **Crear** (nombre, descripción, tipo —rol, consumible o coleccionable—, efecto `monedas:N`/`mensaje:texto` o rol, imagen) · ✏️ **Editar** un campo (nombre, descripcion, tipo, efecto, rol, imagen, categoria, rareza, unico) · 🗑️ **Eliminar** (si nadie lo tiene y no está a la venta) · 🏷️ **A la venta** (precio y stock; si ya lo estaba, los cambia) · ❌ **Quitar de la venta** |
 | 🩺 Sistema | Diagnóstico: uptime, memoria, comandos, servidores, BD, errores y avisos desde el arranque, último error, consumo de Gemini, créditos que quedan de la Odds API, alertas y ajustes de Duende/cripto/logros/tienda · **nivel de log** en caliente (menú) · 💎 **TTCL**: precio, circulación, registro de precios y holders · 🔔 **Alertas** (ver abajo; con la vista previa del 📊 resumen semanal) · 🤖 **Probar IA**: con OpenCode activo, le pide una respuesta corta (no gasta Gemini); si no, prueba el modelo de Gemini del Duende (si existe y si usa las herramientas) · 🔊 **Probar voz**: genera una frase con la voz del bot (Edge o Gemini), dice con qué motor y la adjunta para oírla (o explica qué le pasó a cada modelo) · 💾 **Copias**: las copias de la BD con su tamaño, si existe la de hoy y **Hacer copia ahora** (pide confirmación si va a sustituir la de hoy) · 🕒 **Tareas**: la última ejecución de cada tarea programada (cuándo, cuánto tardó, OK o error, «sin ejecutar»), lanzarla a mano con confirmación y 📄 exportar el registro · ✉️ **Mensajes**: los `/mensaje` programados, con cancelación · muestra si el 🛠️ mantenimiento está activo |
 | 📈 Niveles / XP | **Config**: XP por mensaje/voz, cooldown, fórmula de niveles, multiplicador global, canal de anuncios, racha (bonus, tope y días de gracia), tope diario de XP, XP por reacción, vista previa de la curva · **Recompensas**: roles por nivel y qué desbloquea cada uno (📝 Descripción, se muestra en `/perfil`) · **Usuarios**: ver perfil, ± XP, multiplicador de coste individual, reset de XP (con confirmación) · **Ignorados**: canales sin XP, roles sin XP y multiplicador de XP por canal · **🎁 Ventajas**: escalones de cada ventaja por nivel, editables o con vuelta a los valores por defecto (con auditoría) |
-| ⚙️ Config Global | **🤖 Duende**: modelo (al cambiarlo se prueba en el momento y dice si funciona), temperatura, historial, canal permitido, **🕐 Tono** (más borde de madrugada y canales formales), **🔊 Voz** (voz, velocidad, tono y volumen globales del Duende y de `/tts`), **▶️ Escuchar** (una muestra) y **🎯 Prob. por canal** (#670: probabilidad de contestar sin que le hablen por canal, 0-100 % o quitar el ajuste, con la lista de canales ajustados); **Modelo** enseña el de OpenCode cuando es quien responde, **🏷️ Apodos** y **🧠 Perfiles** (ficha completa de cada persona —Discord ID, username, nombre, apodos, descripción, notas y cuánto de todo eso recibe el Duende— y edición de todos los campos en un formulario; borrar notas o el perfil entero) · **📈 Cripto**: comisiones, límites y cooldowns · **🎰 Casino**: apuesta mín./máx., cooldown, cupo diario, RTP por juego · **🛒 Tienda**: activar, cooldown, cupo diario, canal de avisos · **🛠️ Modo mantenimiento**: con él activo, solo los admins usan comandos, botones y formularios; los demás ven el mensaje que configures (✏️), y las tareas programadas siguen · **🏆 Semanal**: canal y premio de la [clasificación semanal](#-clasificación-semanal-con-premios-f-ec-03), y quién ganaría si fuera ahora · **🎉 Eventos**: ⚡ happy hour de XP (activa, multiplicador y horas) y 🎰 fin de semana del casino (activo y % de los premios), y si están en marcha · **🏛️ Impuestos**: reglas de impuesto sobre ingresos o compras (ver [Economía](#7-economía-banco-tienda-e-inventario)) — añadir, activar/desactivar y quitar reglas, y ver el bote acumulado · **🔐 Comandos**: activar/desactivar comandos y restringirlos por canal o rol · **🏅 Logros**: activar, canal de avisos, multiplicador de recompensas, categorías desactivadas · **🛡️ Economía**: el seguro antirrobo (prima, duración, cooldown y tope) y el depósito a plazo (mínimo, máximo e interés de 7, 30 y 90 días) · **🎭 Autoroles**: los roles del menú de `/autoroles`, con etiqueta, emoji y grupo exclusivo · **🎁 Sorteos**: crear sorteos de dinero u objeto con ganadores, duración y requisitos (rol o nivel), y cancelarlos · **📣 Comunidad**: canales de cumpleaños, bienvenida y buzón de sugerencias, revisión de sugerencias y **🎫 Tickets** (canal de tickets, rol de staff, canal de transcripciones, categorías, los abiertos y 📤 publicar el panel público, avisando de los permisos que le faltan al bot) · **⏳ Roles temporales** (#543): dar un rol a alguien de 1 a 365 días (7 por defecto) con aviso por DM opcional; el bot lo quita solo al vencer (también lo que venció con el bot apagado, al arrancar). La lista enseña persona, rol, quién lo dio y cuándo vence; desde ella se renueva (desde el vencimiento, o desde ahora si ya venció, con tope de 365 días) o se quita antes de tiempo con confirmación. Varios roles temporales por persona, cada uno por su lado. No deja dar roles de integraciones, @everyone ni roles por encima del bot; si se borra el rol, sus asignaciones se cancelan. Todo queda en 🧾 Auditoría (familia ⏳ Roles temporales) · **📊 Estadísticas** (#538): una gráfica día a día de 💬 mensajes, ⭐ XP, 💰 economía neta, ⚽ dinero apostado, 🎬 horas de Plex o ⌨️ comandos usados, de los últimos 7, 30 o 90 días, con el total, la media diaria, el mejor día y la variación respecto al periodo anterior. Se cambia de métrica en el desplegable y de rango con los botones. Cada combinación se guarda 5 minutos (🔄 Actualizar se habilita al caducar). Mensajes y XP se cuentan desde la versión que trae esta pantalla (la XP arranca con las dos últimas semanas); economía y apuestas son del historial de todo el bot. En ⌨️ Comandos, además, el top 10 del periodo (con cuántos dieron error) y los comandos que nadie usó: cada comando ejecutado se apunta por servidor y día (los denegados por permisos no cuentan), y al primer arranque se importa lo que aún quedaba en los logs. Solo admins; se apunta en la auditoría quién lo abre · **⚠️ Moderación** (#542): rol de staff y canal de log, caducidad de los strikes (90 días por defecto) y umbrales (3 aviso serio, 5 silenciar 24 h, 7 expulsión y 10 ban, de menor a mayor), quién tiene strikes vigentes, y 🔎 consultar el historial de alguien (🟠 vigente, ⚪ caducado, ✖️ retirado) para retirar uno o limpiarlos todos con confirmación. El staff avisa con `/avisar usuario motivo` (quien tenga Moderar miembros, los admins o el rol de staff): al avisado le llega un DM con el motivo, se apunta en el canal de log y, al cruzar un umbral, los admins de las alertas reciben un DM con la medida sugerida. **El bot nunca sanciona solo** y los avisos no se publican en el canal general. Todo queda en 🧾 Auditoría (familia ⚠️ Moderación) · **📅 Calendario** (#540): canal fijo de los recordatorios y cuántos minutos antes avisan (60 por defecto; 0 los apaga), qué competiciones de apuestas salen (LaLiga por defecto) y los eventos propios (➕ título y fecha en hora de Madrid; se borran desde el desplegable). Todo el mundo lo ve con `/calendario`: por semanas o por meses, con ◀ ▶, agrupado por día y con la hora en la zona de cada uno; junta sesiones de cine (con enlace al mensaje), cumpleaños, partidos, el cierre de las quinielas abiertas y los eventos propios, y el desplegable enseña el detalle de uno. Cada recordatorio sale una sola vez, también tras un reinicio; los cumpleaños no se recuerdan (ya tienen felicitación) · **🗳️ Elecciones**: abrir unas elecciones a la presidencia, cerrar ya la fase en curso, cancelarlas o destituir al presidente (con confirmación), volver a publicar el panel y los ajustes: canal, rol y categoría del presidente, duración de cada fase, antigüedad para participar, canales y minutos de silencio máximos, espera por persona, reelección y reinicio automático (ver [Elecciones](#️-elecciones-a-la-presidencia)). Todo queda en 🧾 Auditoría (familia 🗳️ Elecciones) · **🎁 Diario**: activar, base, monedas por día de racha y tope (con ejemplos de cuánto da cada racha) |
+| ⚙️ Config Global | **🤖 Duende**: modelo (al cambiarlo se prueba en el momento y dice si funciona), temperatura, historial, canal permitido, **🕐 Tono** (más borde de madrugada y canales formales), **🔊 Voz** (voz, velocidad, tono y volumen globales del Duende y de `/voz`), **▶️ Escuchar** (una muestra) y **🎯 Prob. por canal** (#670: probabilidad de contestar sin que le hablen por canal, 0-100 % o quitar el ajuste, con la lista de canales ajustados); **🗣️ Pronunciación** (diccionario de pronunciación por servidor para la voz, con auditoría); **Modelo** enseña el de OpenCode cuando es quien responde, **🏷️ Apodos** y **🧠 Perfiles** (ficha completa de cada persona —Discord ID, username, nombre, apodos, descripción, notas y cuánto de todo eso recibe el Duende— y edición de todos los campos en un formulario; borrar notas o el perfil entero) · **📈 Cripto**: comisiones, límites y cooldowns · **🎰 Casino**: apuesta mín./máx., cooldown, cupo diario, RTP por juego · **🛒 Tienda**: activar, cooldown, cupo diario, canal de avisos · **🛠️ Modo mantenimiento**: con él activo, solo los admins usan comandos, botones y formularios; los demás ven el mensaje que configures (✏️), y las tareas programadas siguen · **🏆 Semanal**: canal y premio de la [clasificación semanal](#-clasificación-semanal-con-premios-f-ec-03), y quién ganaría si fuera ahora · **🎉 Eventos**: ⚡ happy hour de XP (activa, multiplicador y horas) y 🎰 fin de semana del casino (activo y % de los premios), y si están en marcha · **🏛️ Impuestos**: reglas de impuesto sobre ingresos o compras (ver [Economía](#7-economía-banco-tienda-e-inventario)) — añadir, activar/desactivar y quitar reglas, y ver el bote acumulado · **🔐 Comandos**: activar/desactivar comandos y restringirlos por canal o rol · **🏅 Logros**: activar, canal de avisos, multiplicador de recompensas, categorías desactivadas · **🛡️ Economía**: el seguro antirrobo (prima, duración, cooldown y tope) y el depósito a plazo (mínimo, máximo e interés de 7, 30 y 90 días) · **🎭 Autoroles**: los roles del menú de `/autoroles`, con etiqueta, emoji y grupo exclusivo · **🎁 Sorteos**: crear sorteos de dinero u objeto con ganadores, duración y requisitos (rol o nivel), y cancelarlos · **📣 Comunidad**: canales de cumpleaños, bienvenida y buzón de sugerencias, revisión de sugerencias y **🎫 Tickets** (canal de tickets, rol de staff, canal de transcripciones, categorías, los abiertos y 📤 publicar el panel público, avisando de los permisos que le faltan al bot) · **⏳ Roles temporales** (#543): dar un rol a alguien de 1 a 365 días (7 por defecto) con aviso por DM opcional; el bot lo quita solo al vencer (también lo que venció con el bot apagado, al arrancar). La lista enseña persona, rol, quién lo dio y cuándo vence; desde ella se renueva (desde el vencimiento, o desde ahora si ya venció, con tope de 365 días) o se quita antes de tiempo con confirmación. Varios roles temporales por persona, cada uno por su lado. No deja dar roles de integraciones, @everyone ni roles por encima del bot; si se borra el rol, sus asignaciones se cancelan. Todo queda en 🧾 Auditoría (familia ⏳ Roles temporales) · **📊 Estadísticas** (#538): una gráfica día a día de 💬 mensajes, ⭐ XP, 💰 economía neta, ⚽ dinero apostado, 🎬 horas de Plex o ⌨️ comandos usados, de los últimos 7, 30 o 90 días, con el total, la media diaria, el mejor día y la variación respecto al periodo anterior. Se cambia de métrica en el desplegable y de rango con los botones. Cada combinación se guarda 5 minutos (🔄 Actualizar se habilita al caducar). Mensajes y XP se cuentan desde la versión que trae esta pantalla (la XP arranca con las dos últimas semanas); economía y apuestas son del historial de todo el bot. En ⌨️ Comandos, además, el top 10 del periodo (con cuántos dieron error) y los comandos que nadie usó: cada comando ejecutado se apunta por servidor y día (los denegados por permisos no cuentan), y al primer arranque se importa lo que aún quedaba en los logs. Solo admins; se apunta en la auditoría quién lo abre · **⚠️ Moderación** (#542): rol de staff y canal de log, caducidad de los strikes (90 días por defecto) y umbrales (3 aviso serio, 5 silenciar 24 h, 7 expulsión y 10 ban, de menor a mayor), quién tiene strikes vigentes, y 🔎 consultar el historial de alguien (🟠 vigente, ⚪ caducado, ✖️ retirado) para retirar uno o limpiarlos todos con confirmación. El staff avisa con `/avisar usuario motivo` (quien tenga Moderar miembros, los admins o el rol de staff): al avisado le llega un DM con el motivo, se apunta en el canal de log y, al cruzar un umbral, los admins de las alertas reciben un DM con la medida sugerida. **El bot nunca sanciona solo** y los avisos no se publican en el canal general. Todo queda en 🧾 Auditoría (familia ⚠️ Moderación) · **📅 Calendario** (#540): canal fijo de los recordatorios y cuántos minutos antes avisan (60 por defecto; 0 los apaga), qué competiciones de apuestas salen (LaLiga por defecto) y los eventos propios (➕ título y fecha en hora de Madrid; se borran desde el desplegable). Todo el mundo lo ve con `/calendario`: por semanas o por meses, con ◀ ▶, agrupado por día y con la hora en la zona de cada uno; junta sesiones de cine (con enlace al mensaje), cumpleaños, partidos, el cierre de las quinielas abiertas y los eventos propios, y el desplegable enseña el detalle de uno. Cada recordatorio sale una sola vez, también tras un reinicio; los cumpleaños no se recuerdan (ya tienen felicitación) · **🗳️ Elecciones**: abrir unas elecciones a la presidencia, cerrar ya la fase en curso, cancelarlas o destituir al presidente (con confirmación), volver a publicar el panel y los ajustes: canal, rol y categoría del presidente, duración de cada fase, antigüedad para participar, canales y minutos de silencio máximos, espera por persona, reelección y reinicio automático (ver [Elecciones](#️-elecciones-a-la-presidencia)). Todo queda en 🧾 Auditoría (familia 🗳️ Elecciones) · **🎁 Diario**: activar, base, monedas por día de racha y tope (con ejemplos de cuánto da cada racha) |
 | 🧾 Auditoría | Registro paginado de acciones de administración (las últimas 100), con un menú para ver solo una familia (banco, ajustes, alertas, logs, mensajes, Duende...). Los cambios de ajustes guardan el valor anterior y el nuevo de lo que cambió; abrir el historial global, buscar un usuario o abrir una ficha de perfil del Duende deja una fila `consulta.*` (quién y el ID, no el contenido) |
 | 🎬 Plex | Vincular cuentas de Plex, canales permitidos para las herramientas de Plex, canal de novedades, 📼 Sincronizar historial (y fichas e idiomas), 📣 Ranking semanal (vista previa, canal y publicar ahora). 🏆 Trofeos: fichas e idiomas pendientes, 🎌 bibliotecas de anime, trofeos creados por tipo y dificultad, crear y borrar trofeos de admin (también con fechas), 🪙 % de la importación (y cuántos vinculados están importando), 🎰 Roles de Gordos, 🔍 Idiomas (diagnóstico) y ⭐ Reseñas (activar avisos, tope diario, mínimo de votos, canal del 📣 feed de reseñas, contadores y borrar una reseña, también oculta, con confirmación) |
 | 🍿 Seerr | Canales permitidos para pedir contenido · 🔔 avisar (o no) cuando llega lo pedido |
@@ -1178,7 +1290,7 @@ Duende se gestionan desde `/duende` → 🎭 Personalidad (solo admins).
 
 | Cuándo | Qué |
 |---|---|
-| Al arrancar | Registra los slash commands · crea índices de BD · **devuelve lo apostado en partidas interrumpidas** · asigna roles de nivel que falten · prueba el modelo de Gemini (si no existe o no usa herramientas, se cambia solo por uno de respaldo que funcione; alerta en los dos casos) · manda las alertas del arranque |
+| Al arrancar | Registra los slash commands · crea índices de BD · **devuelve lo apostado en partidas interrumpidas** · **paga una vez los premios de logros, encargos y pase que quedaron sin cobrar** · asigna roles de nivel que falten · prueba el modelo de Gemini (si no existe o no usa herramientas, se cambia solo por uno de respaldo que funcione; alerta en los dos casos) · manda las alertas del arranque |
 | Cada minuto | XP de voz |
 | Cada 5 minutos | Liquida como perdidas las partidas de casino abandonadas (>15 min) · ⏰ recordatorio por DM de los partidos que empiezan pronto · ⚔️ retos colgados: devuelve los que nadie aceptó a tiempo y las porras de más de 30 días, y cierra los duelos abandonados (>15 min) · 🧙 cobra los préstamos del Duende vencidos (efectivo y luego banco) y avisa por DM |
 | Cada 10 minutos | Registra el precio de $TTCL |
@@ -1201,7 +1313,7 @@ Duende se gestionan desde `/duende` → 🎭 Personalidad (solo admins).
 
 | Comando | Qué hace |
 |---|---|
-| `/ayuda` | Guía de los comandos principales, con botones por sección; en cada sección, botones que abren sus paneles (`/perfil`, `/tienda`, `/juegos`, `/cripto`, `/duende`, `/plex`, `/sonidos` y, a admins, `/paneladmin`) respetando los permisos de cada comando |
+| `/ayuda` | Guía de los comandos principales, con botones por sección; en cada sección, botones que abren sus paneles (`/perfil`, `/tienda`, `/casino`, `/cripto`, `/duende`, `/plex`, `/sonidos` y, a admins, `/paneladmin`) respetando los permisos de cada comando |
 | `/ping` | Latencia del bot y de la API de Discord |
 | `/javier` | Contesta "Eres un mierdas." |
 | `/avisos` | 🔔 Un interruptor por cada tipo de DM del bot (racha, partidos, equipos favoritos, apuestas cobradas, Wrapped, resumen mensual, Plex, Seerr, robos, eventos de TTCL, préstamos, retos, cooldowns, sugerencias, programas de las elecciones, premios de la lotería, subastas, préstamos entre jugadores, invitaciones) y 🌙 no molestar. Global (todos los servidores). Las alertas de administración no se pueden apagar |
@@ -1279,10 +1391,10 @@ Migración 033: `cine_sesiones` y `cine_asistentes`. Tests: `tests/sesionCine.te
 pestaña de `/perfil`), 📡 **Ahora** (qué se está viendo, en privado), 🗓️ **Estrenos** (los de la semana según Seerr, con 📥), 🏆 **Campeones** (las últimas 10 semanas del ranking semanal y las victorias de cada uno) y 📥 **Mis pedidos** (tus peticiones pendientes de Seerr, que puedes cancelar). Si un admin rechaza una petición tuya, te avisa el bot. El panel te dice si tu cuenta de Plex está vinculada. Es privado: solo lo ves tú (las sesiones de
 cine sí se publican en el canal, para que la gente se apunte).
 
-### 🔊 /sonidos y 🔌 /conectar
+### 🔊 /sonidos y 🔌 conectar desde /voz
 
 `/sonidos` muestra un **panel público** de sonidos en Components V2, con un botón por sonido. Quien pulsa uno hace que el bot
-lo toque en un canal de voz: si el bot **ya está en un canal** (con `/conectar`), suena ahí; si no, **entra al canal de quien
+lo toque en un canal de voz: si el bot **ya está en un canal** (desde `/voz`), suena ahí; si no, **entra al canal de quien
 pulsa, lo toca y se sale**. No entra si hay una conversación de voz con el Duende en marcha. **Varios sonidos suenan a la
 vez** (hasta 5; el sexto quita el más antiguo), sin cola ni espera entre pulsaciones, como en el panel de Discord. Pulsar uno
 que ya suena **lo empieza de cero**. De **20 en 20** por página (4 filas de 5), sin tope de sonidos y sin reducir la página
@@ -1309,8 +1421,8 @@ propio del panel.
   **📺 YouTube** y **📁 Proponer archivo**). Con selector de categoría son 33 componentes y 31 sin categorías (34 y 32 si se ve
   🤖 Que venga el bot); **↩️ Volver** regresa al menú y limpia el adjunto que hubiera en el mensaje.
 - **🤖 Que venga el bot** (#653): cuando el menú lo enseña, al pulsarlo el bot entra en tu canal de voz (si estaba en otro por
-  `/conectar`, se mueve) con las mismas reglas y 30 minutos por defecto: permisos `Connect` y `Speak`, canal lleno, ACL/roles y
-  mantenimiento de `/conectar`, aviso de salida al canal de texto con **+2 h** y repintado del menú con el estado nuevo. El
+  la estancia de `/voz`, se mueve) con las mismas reglas y 30 minutos por defecto: permisos `Connect` y `Speak`, canal lleno, ACL/roles y
+  mantenimiento de `/voz`, aviso de salida al canal de texto con **+2 h** y repintado del menú con el estado nuevo. El
   handler lo vuelve a comprobar al pulsar, corta la doble pulsación, no toca una guardia y, si no puede entrar, lo dice sin
   perder la conexión anterior.
 - **🔍 Buscar sonido** (#853) abre un formulario de hasta 40 caracteres y enseña hasta 15 coincidencias en filas de 5 como
@@ -1324,8 +1436,11 @@ propio del panel.
   con todas las comprobaciones al pulsar (roles, horario de silencio, «Sonando ahora» y XP); si el sonido se borró, lo dice.
   Lo que necesita rehacerse, como 🗣️ Decir o una vista previa de YouTube, sale en la lista sin botón. Los nombres se limpian
   de menciones y markdown; **↩️ Volver** regresa a ⚙️ Opciones.
-- **🗣️ Decir** abre una frase de hasta 200 caracteres con la voz que elijas, que suena junto a los sonidos y sale en «Sonando
-  ahora» sin dar XP; una frase nueva tuya sustituye a la anterior. **📺 YouTube** pide enlace, desde, hasta y nombre (como
+- **🗣️ Decir** abre una frase de hasta 200 caracteres con la voz que elijas, que entra en la misma cola de lecturas que
+  `/voz` y suena mezclada con los sonidos y sale en «Sonando ahora» sin dar XP ni contar como uso (sin efecto ni sonido
+  delantero); las frases de la misma persona se encolan y suenan en orden (ya no se sustituyen). Sigue las reglas de un sonido (también con la presencia de
+  `/voz` o guardia), respeta el horario de silencio y ⏹️ Parar corta también las frases de Decir. **📺 YouTube** pide
+  enlace, desde, hasta y nombre (como
   mucho 20 s, nivelado); se escucha en privado en una vista previa V2 con el audio adjunto y se puede **▶ soltar en el canal**
   sin guardarlo ni dar XP, guardarlo (admins o ventaja `sin_aprobacion`) o proponerlo. **📁 Proponer archivo** manda un sonido
   a revisión.
@@ -1346,7 +1461,7 @@ privado sin cambiarlo. Se guarda por servidor y se conserva al reiniciar el bot.
 memoria y caduca a los 10 minutos; se consume cuando el sonido **empieza a sonar**, así que si falla antes (horario de
 silencio, roles, sin canal u ocupado) se conserva. Lo aplican los lanzamientos de la propia persona (panel, favoritos,
 historial, búsqueda, aleatorio, MyInstants y vista previa de YouTube); no lo aplican ni lo gastan los sonidos automáticos
-(entrada, salida, eventos, `/conectar` con sonido) ni 👂 Escuchar en privado. Los filtros de ffmpeg (con la duración de la
+(entrada, salida, eventos) ni 👂 Escuchar en privado. Los filtros de ffmpeg (con la duración de la
 cámara lenta compensada en el tope) viven en `src/systems/sonidos/fuente.js` sin modificar el archivo guardado.
 
 **🔎 MyInstants** cambia el panel público por la vista de resultados en el mismo mensaje, con borde naranja y título
@@ -1370,7 +1485,7 @@ a roles en `/paneladmin` → 🔊 Sonidos → 🌐 De fuera.
 **🎁 Ventajas por nivel** (se ven en `/perfil` y sus escalones se cambian en `/paneladmin` → Niveles → 🎁 Ventajas):
 respuestas del Duende al día (25 en el 10, 40 en el 20, 60 en el 30); propuestas pendientes (10 en el 10); 60 y 80
 favoritos (15 y 35); guardar sonidos sin aprobación (20); frases de 400 caracteres en «Decir» (25); **4 horas en
-`/conectar`** (12) y **Guardia del Duende** (20); interés del banco +10/+20/+30 % (12, 20 y 30); descuento de tienda del 5
+`/voz`** (12) y **Guardia del Duende** (20); interés del banco +10/+20/+30 % (12, 20 y 30); descuento de tienda del 5
 y 10 % (12 y 25); apuesta máxima del casino +25 y +50 % (16 y 30); 20 y 40 % menos de espera en `/trabajar` (8 y 20); seguro
 antirrobo 25 % más barato (16); 1, 2 o 3 pedidos extra al día en Plex/Seerr (8, 16 y 25); una o dos oportunidades extra en
 sorteos y lotería (20 y 30); convocar sesión de cine (20); hasta 25 recuerdos guardados del Duende y más espacio en el
@@ -1386,48 +1501,49 @@ sonando con las reglas del panel nuevo y `sonido_publicar` publica el panel nuev
 antiguo avisa en privado «Este panel es antiguo. Abre /sonidos de nuevo.».
 
 El panel es público: lo que cambia uno lo ven todos. Hay **un panel por canal** (al lanzar `/sonidos` se borra el anterior) y
-se **actualiza solo** cuando se sube, renombra o borra un sonido, o cambian su categoría o sus roles. ⏹️ Parar corta todo lo
-que suena; lo pueden usar los admins y quien esté en el canal de voz del bot. No corta un `/tts` ni una conversación. Un
+se **actualiza solo** cuando se sube, renombra o borra un sonido, o cambian su categoría o sus roles. ⏹️ Parar corta los
+sonidos y las frases de 🗣️ Decir (también las pendientes); lo pueden usar los admins y quien esté en el canal de voz del
+bot. No corta una lectura de `/voz` ni una conversación. Un
 sonido con 🔒 solo lo pueden usar los roles que le puso el admin. En el **horario de silencio** (o con los sonidos apagados)
 no suena nada y se avisa.
 
-La respuesta de `/conectar` trae **+30 min**, **+2 h** (se suman a lo que quede), **🔌 Salir** y **🔊 Sonidos** (publica el
-panel en el canal). Cinco minutos antes de que caduque la estancia, si hay gente en el canal de voz, el bot avisa en el
-canal donde se pidió `/conectar` con un botón **+2 h**; es un solo aviso por caducidad y no sale en modo guardia ni con el
-canal vacío (#650).
+El panel `/voz` enseña **dónde está el bot y hasta cuándo** (en un canal con hora de Discord, de guardia o que no está en
+ningún canal) y permite moverlo sin salir del panel: **🔌 Entrar** lo lleva al canal de quien pulsa **30 minutos**, **📍
+Elegir** abre un formulario con canal de voz y duración (15, 30, 60 o 120 minutos, y **4 horas desde el nivel 12**, ventaja
+#797), **+30 min** y **+2 h** se suman a lo que quede, y **🔌 Salir** lo saca; las respuestas y avisos llegan en privado. Se
+mantienen las reglas de siempre: permisos `Connect` y `Speak`, canal lleno (salvo `MoveMembers`/Administrator), ACL/roles y
+mantenimiento de `voz`, duración por nivel y una sola conexión por servidor. Si Discord lo echa, se olvida. No se sale a
+mitad de un sonido, una lectura o una conversación con el Duende: espera a que acaben o lo avisa. Si al caducar queda
+**gente** en el canal (los bots no cuentan), el bot se queda y vuelve a mirar cada minuto; sale cuando el canal se queda
+vacío, y también sobrevive a que se borre el canal o lo expulsen (#651). Si el bot está **de guardia** (`/voz` → 🛡️
+Guardia o `/duende` → 🛡️ Guardia), el panel no la sustituye, ni la renueva, ni la cierra: avisa de que está de guardia.
 
-`/conectar` hace que el bot **entre a un canal de voz y se quede 30 minutos**, para que `/sonidos` suene sin entrar y salir
-cada vez. Elige el canal con la opción *canal* (por defecto, el tuyo). Las duraciones son 15, 30, 60 y 120 minutos, y
-**4 horas desde el nivel 12** (ventaja #797). Sin canal, si ya está conectado, se sale. Si Discord lo echa, se olvida. No se
-sale a mitad de un sonido ni de una conversación con el Duende: espera a que acaben. Si al caducar queda **gente** en el
-canal (los bots no cuentan), el bot se queda y vuelve a mirar cada minuto; sale cuando el canal se queda vacío, y también
-sobrevive a que se borre el canal o lo expulsen (#651). No sustituye a la conexión mientras suena algo. Una sola conexión
-por servidor. Si el bot está **de guardia** (`/duende` → 🛡️ Guardia), `/conectar` no hace nada y lo avisa: ni la
-sustituye, ni la renueva, ni la cierra.
+Cinco minutos antes de que caduque la estancia, si hay gente en el canal de voz, el bot avisa en el canal donde se pidió
+con un botón **+2 h**; es un solo aviso por caducidad y no sale en modo guardia ni con el canal vacío (#650). El aviso y
+los botones `conectar_*` de mensajes antiguos siguen funcionando.
 
 **Los sonidos los sube y los borra un admin en `/paneladmin` → 🔊 Sonidos**: un formulario con el nombre (hasta 32 caracteres,
 único en el servidor) y el archivo (mp3, ogg o wav, hasta 1 MB). Borrar es elegirlo en un menú. **✏️ Editar** permite
 renombrar, cambiar el archivo, el **🔉 volumen** (25 a 200 %), la **🏷️ categoría** y los **👥 roles**. Además: **🌙 Horario**
 (silencio de HH:MM a HH:MM en hora de Madrid, y un interruptor de apagado), **🔔 Eventos** (un sonido para «logro desbloqueado»
 y otro para «apuesta ganada grande», desde 1.000 🪙, con un mínimo de minutos entre dos) y **📊 Más usados**. Los eventos solo
-suenan si el bot está en un canal por `/conectar`.
+suenan si el bot está en un canal por `/voz`.
 
 **🎲 Modo caos** (#754): en `/paneladmin` → 🔊 Sonidos, un botón (solo admin) lo enciende o lo apaga; por defecto está
-apagado y no aparece en `/sonidos` ni en ⚙️ Opciones. Encendido, si el bot ya está en un canal de voz (`/conectar` o
+apagado y no aparece en `/sonidos` ni en ⚙️ Opciones. Encendido, si el bot ya está en un canal de voz (`/voz` o
 guardia) y hay al menos una persona, suelta un sonido al azar cada 5–15 minutos. Nunca entra al canal por esto, elige solo
 sonidos sin roles restringidos, respeta el horario de silencio y los sonidos apagados, no suena encima de otro sonido y no
 cuenta como uso ni gasta efecto, XP o premios. Si el bot sale del canal deja de sonar y vuelve cuando haya presencia otra
 vez sin reactivar el ajuste; los temporizadores se rearman tras un reinicio con la presencia.
 
-`/conectar sonido:<nombre>` toca ese sonido una vez, al entrar.
 
 **🚪 Sonido de entrada** (#636): en `/sonidos` → ⚙️ Opciones → 🚪 Mi entrada, cada uno elige el suyo (o lo quita). Suena un
-segundo después de entrar (o de moverse) al canal en el que **ya está el bot** (`/conectar` o guardia); el bot no entra por
+segundo después de entrar (o de moverse) al canal en el que **ya está el bot** (`/voz` o guardia); el bot no entra por
 esto. Como mucho uno cada 5 minutos por persona, con el horario de silencio, los roles del sonido, y
 sin contar para «Más usados». Migración 102.
 
 **🚪 Sonido de salida** (#854): en `/sonidos` → ⚙️ Opciones → 🚪 Mi salida, cada uno elige el suyo (o lo quita). Suena en el
-canal del bot cuando la persona se va del canal en el que **ya está el bot** (`/conectar` o guardia), también al cambiarse a
+canal del bot cuando la persona se va del canal en el que **ya está el bot** (`/voz` o guardia), también al cambiarse a
 otro canal; el bot no entra por esto y no suena al silenciarse ni ensordecerse. Discord no distingue una salida voluntaria
 de una expulsión o una caída de red en el evento de voz, así que suena en cualquier salida de ese canal. Como mucho uno
 cada 5 minutos por persona, con el horario de silencio, los roles del sonido, y sin contar para «Más usados». Migración
@@ -1493,7 +1609,7 @@ donde se guardan; por defecto, `data/sonidos`. Migraciones 037 (`sonidos`) y 060
 | `TTS_PROVIDER` | `auto` | `auto`: Edge TTS (gratis) y, si falla, Gemini TTS (gasta saldo). `edge`: solo Edge. `gemini`: solo Gemini |
 | `EDGE_TTS_VOICE` | `es-ES-AlvaroNeural` | Voz de Edge cuando la pedida no tiene equivalente (también se acepta cualquier `xx-XX-…Neural` en `DUENDE_TTS_VOICE`) |
 | `EDGE_TTS_TIMEOUT_MS` | 20000 | Tiempo máximo para que Edge devuelva el audio |
-| `DUENDE_TTS_VOICE` | `Charon` | Voz por defecto de `/tts` y del Duende si no se ha elegido una en 🔊 Voz (nombre de Gemini o de Edge) |
+| `DUENDE_TTS_VOICE` | `Charon` | Voz por defecto de `/voz` y del Duende si no se ha elegido una en 🔊 Voz (nombre de Gemini o de Edge) |
 | `GEMINI_TTS_MODEL` | `gemini-3.8-flash-lite-tts` (respaldo `gemini-3.8-flash-tts`) | Modelo de TTS. Los 3.x van por la Interactions API; los 2.x, por `generateContent` |
 | `GEMINI_TTS_FALLBACK_MODELS` | `gemini-3.8-flash-lite-tts` | Modelos que se prueban si el primero falla (siempre se prueba también el de por defecto) |
 | `GEMINI_TTS_STYLE` | (vacío) | Tono para los modelos 3.x ("natural, en español de España"...) |
@@ -1510,7 +1626,7 @@ donde se guardan; por defecto, `data/sonidos`. Migraciones 037 (`sonidos`) y 060
 | `OPENCODE_MODEL` | `hy4-flash` | Modelo de las tareas de fondo |
 | `OPENCODE_TIMEOUT_MS` | 15000 | Timeout de cada llamada de fondo; si se pasa, la tarea va a Gemini |
 | `OPENCODE_SESSION` | `el-duende-fondo` | Cabecera `x-opencode-session` (obligatoria en Go) |
-| `OPENCODE_CHAT` | 0 | `1` = el chat (con herramientas), `/resumen` y el resumen de `/conversación` van por OpenCode; si falla antes de usar una herramienta, responde Gemini |
+| `OPENCODE_CHAT` | 0 | `1` = el chat (con herramientas), `/resumen` y el resumen de la conversación en directo van por OpenCode; si falla antes de usar una herramienta, responde Gemini |
 | `OPENCODE_CHAT_MODEL` | (el de `OPENCODE_MODEL`) | Modelo de OpenCode para el chat |
 | `OPENCODE_REASONING` | `none` | `reasoning_effort` que se manda a OpenCode; vacío = no se manda |
 | `OPENCODE_MAX_RONDAS` | 2 | Vueltas con herramientas en OpenCode antes de obligar a contestar |
@@ -1524,14 +1640,14 @@ donde se guardan; por defecto, `data/sonidos`. Migraciones 037 (`sonidos`) y 060
 | `STT_ENABLED` | 1 | `0` = no arrancar Vosk en Docker |
 | `LOCAL_STT_URL` | `http://127.0.0.1:5001/transcribe` | Servidor Vosk |
 | `VOSK_MODEL_PATH` | modelo español pequeño | Modelo |
-| `STT_LISTEN_TIMEOUT_MS`, `STT_ONLY_USER_ID`, `STT_FIXED_USER_ID` | | Ajustes de `/escuchar` (el detalle de STT sale con `LOG_LEVEL=debug`; `STT_VERBBOSE` ya no se usa) |
+| `STT_LISTEN_TIMEOUT_MS`, `STT_ONLY_USER_ID`, `STT_FIXED_USER_ID` | | Ajustes de la conversación por turnos (💬 Conversación de `/voz`; el detalle de STT sale con `LOG_LEVEL=debug`; `STT_VERBBOSE` ya no se usa) |
 
-### Voz en directo (Gemini Live, `/conversación`)
+### Voz en directo (Gemini Live, 💬 Conversación del panel `/voz`)
 
 | Variable | Por defecto | Qué controla |
 |---|---|---|
-| `DUENDE_LIVE_MODEL` | `gemini-3.8-live` | Modelo de audio bidireccional en tiempo real (no confundir con `GEMINI_TTS_MODEL`, que es por lotes). `desactivado` (o `0`/`off`) apaga `/conversación`, que lo dice en vez de intentar conectar |
-| `DUENDE_LIVE_VOICE` | `DUENDE_TTS_VOICE` o `Charon` | Voz de `/conversación` |
+| `DUENDE_LIVE_MODEL` | `gemini-3.8-live` | Modelo de audio bidireccional en tiempo real (no confundir con `GEMINI_TTS_MODEL`, que es por lotes). Si no está `desactivado` (o `0`/`off`), el botón 💬 Conversación usa la conversación en directo en lugar de la gratis por turnos; con `desactivado` usa siempre la gratis y no se gasta saldo de Gemini Live |
+| `DUENDE_LIVE_VOICE` | `DUENDE_TTS_VOICE` o `Charon` | Voz de la conversación en directo |
 | `DUENDE_LIVE_IDLE_DISCONNECT_MS` | 300000 (5 min) | Corta la conversación tras este tiempo sin que nadie hable — se cobra mientras la conexión esté abierta, no solo al hablar |
 | `DUENDE_LIVE_MAX_DURATION_MS` | 1800000 (30 min) | Tope duro de duración, haya actividad o no |
 
@@ -1557,7 +1673,7 @@ donde se guardan; por defecto, `data/sonidos`. Migraciones 037 (`sonidos`) y 060
 | `ROBAR_COOLDOWN_SEC`, `ROBAR_MIN_VICTIMA`, `ROBAR_PROB_EXITO` | 7200, 150, 0.65 | `/robar`: espera, dinero mínimo de la víctima y probabilidad |
 | `ROBAR_BASE_MIN` / `ROBAR_BASE_MAX` / `ROBAR_BONUS_NIVEL` | 50 / 150 / 2 | `/robar`: botín base y extra por nivel |
 | `ROBAR_MULTA_MIN` / `ROBAR_MULTA_MAX` | 30 / 80 | `/robar`: multa si sale mal |
-| `DUENDE_VOICE_ACTIVE_WINDOW_MS` / `DUENDE_VOICE_PLAYBACK_MAX_MS` | 60000 / 120000 | Cuánto sigue atento `/escuchar` y tope de una respuesta hablada |
+| `DUENDE_VOICE_PLAYBACK_MAX_MS` | 120000 | Tope de una respuesta hablada del Duende; la conversación por turnos corta tras 5 min sin hablar y a los 30 min como máximo (fijo, sin variable) |
 | `DUENDE_EMBEDDING_MODEL` | `gemini-embedding-001` | Vectores de las notas cuando no van por OpenCode |
 | `XP_SLOWED_USER_ID`, `XP_SLOWED_USER_COST_MULTIPLIER` | | Obsoletas: solo siembran el multiplicador de un usuario la primera vez |
 
@@ -1592,7 +1708,8 @@ registradas en la tabla `schema_migrations`). Los usuarios se dan de alta solos 
 crearles cuenta, historial, inventario o partidas.
 
 **Tests**: `npm test` (Jest) usa una BD en memoria y carpetas temporales; nunca toca los datos reales.
-`npm run check` pasa además ESLint y Prettier.
+`npm run check` pasa además el lint y el formato con Bun (`bun lint` / `bun fmt`, que leen `eslint.config.js` y
+`.prettierrc.json`).
 
 **Comprobar Plex contra el Tautulli de verdad**: `npm run plex:check` (`scripts/plex-check.js`, solo lee y no toca
 la BD). Coge la URL y la clave de Tautulli de la BD (`--bd ruta`, por defecto `data/banco.db`; con varios servidores,
@@ -1616,35 +1733,28 @@ contenedor: `docker exec -it duende-bot npm run plex:check`.
 | `/ayuda` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/bola8` | [IA y multimedia](#3-ia-y-multimedia) |
 | `/calendario` | [Utilidades](#14-utilidades-y-comandos-varios) |
-| `/conectar` | [Utilidades](#14-utilidades-y-comandos-varios) |
-| `/conversación` | [IA y multimedia](#3-ia-y-multimedia) |
 | `/cripto` | [Cripto](#10-criptomonedas) |
 | `/cumpleaños` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/recordar` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/encuesta` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/favoritos` | [Utilidades](#14-utilidades-y-comandos-varios) |
-| `/poker` | [Casino](#8-casino) |
 | `/invitaciones` | [Economía](#7-economía-banco-tienda-e-inventario) |
-| `/bingo` | [Casino](#8-casino) |
-| `/carreras` | [Casino](#8-casino) |
-| `/torneo` | [Casino](#8-casino) |
 | `/prestamo` | [Economía](#7-economía-banco-tienda-e-inventario) |
 | `/subastas` | [Economía](#7-economía-banco-tienda-e-inventario) |
 | `/loteria` | [Economía](#7-economía-banco-tienda-e-inventario) |
 | `/elecciones` | [Utilidades](#️-elecciones-a-la-presidencia) |
 | `/presidente` | [Utilidades](#️-elecciones-a-la-presidencia) |
 | `/duende` | [El Duende](#2-el-duende-ia-conversacional) |
-| `/guardia` | [El Duende](#2-el-duende-ia-conversacional) |
-| `/escuchar` | [IA y multimedia](#3-ia-y-multimedia) |
 | `/imagen` | [IA y multimedia](#3-ia-y-multimedia) |
 | `/imagenes` | [IA y multimedia](#3-ia-y-multimedia) |
 | `/resumen` | [IA y multimedia](#3-ia-y-multimedia) |
-| `/juegos` | [Casino](#8-casino) · [Apuestas](#9-apuestas-deportivas-y-quinielas) · [Retos](#retos-entre-jugadores) |
+| `/casino` | [Casino](#8-casino) · [Apuestas](#9-apuestas-deportivas-y-quinielas) · [Retos](#retos-entre-jugadores) |
 | `/javier` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/mensaje` 🔒 | [Administración](#12-administración) |
 | `/paneladmin` 🔒 | [Administración](#12-administración) |
 | `/pase` | [Economía](#7-economía-banco-tienda-e-inventario) |
 | `/perfil` | [Perfil](#6-perfil) |
+| Menú contextual «Ver perfil» | [Perfil](#6-perfil) |
 | `/ping` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/plex` | [Plex y Seerr](#11-plex-y-seerr) |
 | `/presentacion` | [Utilidades](#14-utilidades-y-comandos-varios) |
@@ -1654,4 +1764,4 @@ contenedor: `docker exec -it duende-bot npm run plex:check`.
 | `/sugerencia` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/tienda` | [Economía](#7-economía-banco-tienda-e-inventario) |
 | `/trabajar` | [Economía](#7-economía-banco-tienda-e-inventario) |
-| `/tts` | [IA y multimedia](#3-ia-y-multimedia) |
+| `/voz` | [IA y multimedia](#3-ia-y-multimedia) |

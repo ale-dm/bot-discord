@@ -6,6 +6,10 @@ const mercado = require("../src/systems/cripto/mercado");
 const impuestos = require("../src/systems/impuestos");
 
 const G = "guild-cripto-sin-impuesto";
+// Estos tests miran solo el movimiento del dinero de cripto: sin premios automáticos de logros ni pase.
+const guildSettings = require("../src/systems/guildSettings");
+guildSettings.setSetting(G, "logros.enabled", false);
+guildSettings.setSetting(G, "pase.activo", false);
 let n = 0;
 function vendedor(ttcl) {
     const id = `sinimp-${++n}`;

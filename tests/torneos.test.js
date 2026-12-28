@@ -8,6 +8,7 @@ const envios = require("../src/discord/envios/torneos");
 const torneoCmd = require("../src/commands/juegos/torneo");
 const paneladmin = require("../src/commands/admin/paneladmin");
 const { mensajeTorneo } = require("../src/paneles/torneo");
+const { botones } = require("./helpers/v2");
 
 const G = "g-torneo";
 const AHORA = 1_800_000_000_000;
@@ -154,7 +155,7 @@ describe("Discord", () => {
         expect(i.reply.mock.calls[0][0].content).toMatch(/Inscrito/);
         torneos.inscribir(t.id, "tor-luis", AHORA);
         torneos.avanzar(t.id, t.empieza);
-        const boton = mensajeTorneo(torneos.obtener(t.id)).components[0].toJSON().components[0];
+        const boton = botones(mensajeTorneo(torneos.obtener(t.id)))[0];
         expect(boton).toMatchObject({ custom_id: `torneo_inscribir_${t.id}`, disabled: true });
     });
 

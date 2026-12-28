@@ -5,6 +5,7 @@ const dinero = require("../src/systems/dinero");
 const retos = require("../src/systems/retos");
 const paneles = require("../src/paneles/retos");
 const botones = require("../src/juegos/retos/retos");
+const { ids: idsV2, texto: textoV2 } = require("./helpers/v2");
 
 let n = 0;
 /** Dos personas nuevas con el efectivo inicial (1.000). */
@@ -27,8 +28,8 @@ const enJuego = (juego, extra = {}) => {
     const r = retos.aceptar(d.reto.id, d.b);
     return { ...d, reto: r.reto };
 };
-const texto = (reto) => paneles.mensajeReto(reto).embeds[0].toJSON().description;
-const idsDe = (payload) => payload.components.flatMap((f) => (f.toJSON ? f.toJSON() : f).components.map((c) => c.custom_id));
+const texto = (reto) => textoV2(paneles.mensajeReto(reto));
+const idsDe = (payload) => idsV2(payload);
 
 afterEach(() => retos.__test.setRng(null));
 
@@ -82,7 +83,7 @@ describe("rendirse (#446)", () => {
             reply: jest.fn(async () => {}),
         };
         await botones.handleButton(null, i);
-        expect(i.update.mock.calls[0][0].embeds[0].toJSON().description).toContain(`<@${b}> se ha rendido`);
+        expect(textoV2(i.update.mock.calls[0][0])).toContain(`<@${b}> se ha rendido`);
         expect(efectivo(a)).toBe(1100);
 
         const otro = { customId: `retos_rendirse_${reto.id}`, user: { id: a }, update: jest.fn(), reply: jest.fn(async () => {}) };
@@ -201,7 +202,7 @@ describe("duelo abierto (#438)", () => {
         const [a] = par();
         const { reto } = retos.crearDuelo({ creador: a, abierto: true, juego: "dados", cantidad: 100 });
         const m = paneles.mensajeReto(reto);
-        expect(m.embeds[0].toJSON().description).toContain("cualquiera");
+        expect(textoV2(m)).toContain("cualquiera");
         expect(idsDe(m)).toEqual([`retos_aceptar_${reto.id}`, `retos_cancelar_${reto.id}`]);
         expect(retos.rechazar(reto.id, "alguien").mensaje).toMatch(/no es para ti/);
         expect(retos.cancelar(reto.id, a).reto.estado).toBe("devuelto");
@@ -255,7 +256,8 @@ describe("duelo abierto (#438)", () => {
         };
         await botones.handleModal(null, envia);
         expect(publicados[0].content).toBeUndefined();
-        expect(publicados[0].allowedMentions).toEqual({ users: [] });
+        expect(publicados[0].allowedMentions).toEqual({ parse: [], users: [] });
+        expect(textoV2(publicados[0])).toContain("reto");
         const creado = db.prepare("SELECT id, rival FROM retos WHERE creador = ? ORDER BY id DESC LIMIT 1").get(a);
         expect(creado.rival).toBeNull();
         expect(retos.aceptar(creado.id, b).ok).toBe(true);

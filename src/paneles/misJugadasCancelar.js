@@ -1,13 +1,15 @@
 // 🧩 Lo que se ve al cancelar desde 📋 Mis jugadas: el menú con las apuestas a partidos (F-AP-05), las combinadas (#296) y las alertas de
 // cuota (#345) que se pueden quitar, y las pantallas de confirmar. Los botones los atiende paneles/misJugadas; las reglas, systems/apuestas.
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder } = require("discord.js");
+const { ActionRowBuilder, ButtonStyle, StringSelectMenuBuilder } = require("discord.js");
 const cancelar = require("../systems/apuestas/cancelar");
 const cancelarCombinada = require("../systems/apuestas/cancelarCombinada");
 const alertasCuota = require("../systems/apuestas/alertasCuota");
 const mercados = require("../systems/apuestas/mercados");
 const { paginaDeLista, filaPaginas } = require("./menuPaginado");
+const { boton, contenedor, fila, texto, v2 } = require("./v2Comun");
 
 const eleccionTexto = (a) => mercados.textoEleccion(a);
+const COLOR_CANCELAR = 0xe67e22;
 
 /** La opción del menú de cancelar de una apuesta suelta (valor = su id), una combinada (valor = «c» y su id) o una alerta (valor = «n» y su id). */
 function opcionCancelar(a) {
@@ -55,47 +57,44 @@ function filasCancelar(userId, pagina = 0) {
 /** ¿Seguro? Antes de cancelar una apuesta: qué se devuelve y cuánto se queda de comisión. */
 function buildConfirmarCancelar(userId, a) {
     const unix = Math.floor(Date.parse(a.start_time) / 1000);
-    const embed = new EmbedBuilder()
-        .setTitle("↩️ ¿Cancelar esta apuesta?")
-        .setDescription(
-            `**${a.home_team}** vs **${a.away_team}** · empieza <t:${unix}:R>
-` +
-                `🎯 ${eleccionTexto(a)} · ${a.cantidad.toLocaleString("es")} 🪙 @${a.cuota}
-
-` +
+    const c = contenedor(COLOR_CANCELAR);
+    c.addTextDisplayComponents(
+        texto(
+            `## ↩️ ¿Cancelar esta apuesta?\n\n` +
+                `**${a.home_team}** vs **${a.away_team}** · empieza <t:${unix}:R>\n` +
+                `🎯 ${eleccionTexto(a)} · ${a.cantidad.toLocaleString("es")} 🪙 @${a.cuota}\n\n` +
                 `Te devuelvo **${a.devolucion.toLocaleString("es")}** 🪙 al efectivo: lo apostado menos **${a.comision.toLocaleString("es")}** 🪙 ` +
                 `de comisión (el ${cancelar.COMISION_PCT} %).`,
-        )
-        .setColor(0xe67e22);
-    const fila = new ActionRowBuilder().addComponents(
-        new ButtonBuilder()
-            .setCustomId(`misapuestas_cancelarok_${a.id}_${userId}`)
-            .setLabel("↩️ Sí, cancélala")
-            .setStyle(ButtonStyle.Danger),
-        new ButtonBuilder().setCustomId(`misapuestas_activas_${userId}`).setLabel("◀ No, volver").setStyle(ButtonStyle.Secondary),
+        ),
     );
-    return { content: "", embeds: [embed], components: [fila] };
+    c.addActionRowComponents(
+        fila(
+            boton(`misapuestas_cancelarok_${a.id}_${userId}`, "↩️ Sí, cancélala", ButtonStyle.Danger),
+            boton(`misapuestas_activas_${userId}`, "◀ No, volver"),
+        ),
+    );
+    return v2(c);
 }
 
 /** ¿Seguro? Antes de cancelar una combinada: cada partido y que se devuelve entera, sin comisión. */
-function buildConfirmarCancelarCombinada(userId, c) {
-    const unix = Math.floor(Date.parse(c.primerInicio) / 1000);
-    const embed = new EmbedBuilder()
-        .setTitle("↩️ ¿Cancelar esta combinada?")
-        .setDescription(
-            `**${c.patas.length} partidos** · ${c.cantidad.toLocaleString("es")} 🪙 @${c.cuota} · el primero empieza <t:${unix}:R>\n` +
-                `${c.patas.map((p) => `• ${p.home_team} vs ${p.away_team} · ${eleccionTexto(p)}`).join("\n")}\n\n` +
-                `Te devuelvo la apuesta **entera**: **${c.cantidad.toLocaleString("es")}** 🪙 al efectivo, sin comisión.`,
-        )
-        .setColor(0xe67e22);
-    const fila = new ActionRowBuilder().addComponents(
-        new ButtonBuilder()
-            .setCustomId(`misapuestas_cancelarokc_${c.id}_${userId}`)
-            .setLabel("↩️ Sí, cancélala")
-            .setStyle(ButtonStyle.Danger),
-        new ButtonBuilder().setCustomId(`misapuestas_activas_${userId}`).setLabel("◀ No, volver").setStyle(ButtonStyle.Secondary),
+function buildConfirmarCancelarCombinada(userId, c0) {
+    const unix = Math.floor(Date.parse(c0.primerInicio) / 1000);
+    const c = contenedor(COLOR_CANCELAR);
+    c.addTextDisplayComponents(
+        texto(
+            `## ↩️ ¿Cancelar esta combinada?\n\n` +
+                `**${c0.patas.length} partidos** · ${c0.cantidad.toLocaleString("es")} 🪙 @${c0.cuota} · el primero empieza <t:${unix}:R>\n` +
+                `${c0.patas.map((p) => `• ${p.home_team} vs ${p.away_team} · ${eleccionTexto(p)}`).join("\n")}\n\n` +
+                `Te devuelvo la apuesta **entera**: **${c0.cantidad.toLocaleString("es")}** 🪙 al efectivo, sin comisión.`,
+        ),
     );
-    return { content: "", embeds: [embed], components: [fila] };
+    c.addActionRowComponents(
+        fila(
+            boton(`misapuestas_cancelarokc_${c0.id}_${userId}`, "↩️ Sí, cancélala", ButtonStyle.Danger),
+            boton(`misapuestas_activas_${userId}`, "◀ No, volver"),
+        ),
+    );
+    return v2(c);
 }
 
 module.exports = { filasCancelar, buildConfirmarCancelar, buildConfirmarCancelarCombinada };

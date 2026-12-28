@@ -6,6 +6,7 @@
 // acierto y la racha, solo de las apuestas a partidos (una quiniela no se gana o se pierde entera).
 const db = require("../../core/db");
 const { estadisticas, estadisticasVacias, estadisticasDeTodos } = require("./misJugadas");
+const { filtrar, dentro } = require("../miembrosPresentes");
 
 /** Apuestas resueltas (partidos y quinielas) que hacen falta para salir en el ranking. */
 const MIN_RESUELTAS = 5;
@@ -83,32 +84,54 @@ function asegurarResumen() {
  * solo se calcula para los que se devuelven, porque no influye en el orden. Antes, una consulta por apostador: 1,4 s.
  * @returns {{ userId: string, beneficio: number, resueltas: number, ganadas: number, perdidas: number, acierto: number|null, racha: number }[]}
  */
-function ranking({ limite = 10, minimo = MIN_RESUELTAS } = {}) {
+function ranking({ limite = 10, minimo = MIN_RESUELTAS, presentes = null } = {}) {
     asegurarResumen();
-    return db
-        .prepare(
-            `SELECT user_id AS userId, beneficio, resueltas, ganadas, perdidas FROM apuestas_resumen
+    const sql = `SELECT user_id AS userId, beneficio, resueltas, ganadas, perdidas FROM apuestas_resumen
              WHERE resueltas >= ?
              ORDER BY beneficio DESC,
                 CASE WHEN ganadas + perdidas > 0 THEN ganadas * 1.0 / (ganadas + perdidas) ELSE -1 END DESC,
-                user_id ASC
-             LIMIT ?`,
-        )
-        .all(minimo, limite)
-        .map((f) => {
-            const decididas = f.ganadas + f.perdidas;
-            return {
-                ...f,
-                acierto: decididas ? (f.ganadas / decididas) * 100 : null,
-                racha: mejorRacha(f.userId),
-            };
-        });
+                user_id ASC`;
+    const filas = presentes
+        ? filtrar(db.prepare(sql).all(minimo), presentes).slice(0, limite)
+        : db.prepare(`${sql} LIMIT ?`).all(minimo, limite);
+    return filas.map((f) => {
+        const decididas = f.ganadas + f.perdidas;
+        return {
+            ...f,
+            acierto: decididas ? (f.ganadas / decididas) * 100 : null,
+            racha: mejorRacha(f.userId),
+        };
+    });
 }
 
 /** El puesto de alguien en el ranking de apostadores, si llega al mínimo de resueltas, o null (#693). */
-function posicion(userId, { minimo = MIN_RESUELTAS } = {}) {
+function posicion(userId, { minimo = MIN_RESUELTAS, presentes = null } = {}) {
     asegurarResumen();
     const uid = String(userId);
+    if (!dentro(presentes, uid)) return null;
+    const aciertoSql = "CASE WHEN ganadas + perdidas > 0 THEN ganadas * 1.0 / (ganadas + perdidas) ELSE -1 END";
+    if (presentes) {
+        const filas = filtrar(
+            db
+                .prepare(
+                    `SELECT user_id AS userId, beneficio, resueltas, ganadas, perdidas, ${aciertoSql} AS _acierto
+                     FROM apuestas_resumen WHERE resueltas >= ?
+                     ORDER BY beneficio DESC, ${aciertoSql} DESC, user_id ASC`,
+                )
+                .all(minimo),
+            presentes,
+        );
+        const i = filas.findIndex((f) => String(f.userId) === uid);
+        if (i < 0) return null;
+        const { _acierto, ...mio } = filas[i];
+        const decididas = mio.ganadas + mio.perdidas;
+        return {
+            ...mio,
+            acierto: decididas ? (mio.ganadas / decididas) * 100 : null,
+            racha: mejorRacha(mio.userId),
+            puesto: i + 1,
+        };
+    }
     const mio = db
         .prepare(
             `SELECT user_id AS userId, beneficio, resueltas, ganadas, perdidas FROM apuestas_resumen
@@ -116,7 +139,6 @@ function posicion(userId, { minimo = MIN_RESUELTAS } = {}) {
         )
         .get(uid, minimo);
     if (!mio) return null;
-    const aciertoSql = "CASE WHEN ganadas + perdidas > 0 THEN ganadas * 1.0 / (ganadas + perdidas) ELSE -1 END";
     const miAcierto = db.prepare(`SELECT ${aciertoSql} AS a FROM apuestas_resumen WHERE user_id = ?`).get(uid).a;
     const delante = db
         .prepare(

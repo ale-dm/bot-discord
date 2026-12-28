@@ -4,6 +4,7 @@ const { Mezclador } = require("../mezclador");
 const { createLogger } = require("../../../core/logger");
 const presencia = require("../../../systems/presencia");
 const ocupacion = require("../../../systems/ocupacion");
+const conversacionVoz = require("../../../systems/conversacionVoz");
 
 const log = createLogger("Duende").child("VozEnVivo");
 
@@ -13,11 +14,11 @@ const sesiones = new Map();
 function hayConversacionActiva(guildId) {
     return sesiones.has(guildId);
 }
-ocupacion.registrar("conversacion", hayConversacionActiva, ocupacion.REINTENTO_LARGO_MS);
 
 function limpiarSesion(sesion) {
     clearInterval(sesion.idleCheckInterval);
     clearTimeout(sesion.maxDurationTimer);
+    clearTimeout(sesion.avisoTimer);
     clearInterval(sesion.mezcladorTimer);
     clearTimeout(sesion.finTurnoTimer);
     try {
@@ -43,7 +44,7 @@ function limpiarSesion(sesion) {
     } catch (e) {
         log.debug(`Error cerrando la sesión de Gemini Live: ${e.message}`);
     }
-    // La conexión de /conectar no es de la conversación: no se cierra aquí (#499).
+    // La conexión de /voz no es de la conversación: no se cierra aquí (#499).
     if (!presencia.esDePresencia(sesion.connection?.joinConfig?.guildId, sesion.connection)) {
         try {
             sesion.connection?.destroy();
@@ -58,6 +59,7 @@ function pararConversacion(guildId, motivo) {
     const sesion = sesiones.get(guildId);
     if (!sesion) return false;
     sesiones.delete(guildId);
+    if (conversacionVoz.obtener(guildId)?.modo === "directo") conversacionVoz.cerrar(guildId);
     // Las transcripciones solo viven aquí: se sueltan de la sesión antes de limpiarla y solo sirven para el resumen (#395).
     const transcripcion = sesion.transcripcion;
     sesion.transcripcion = null;
@@ -77,12 +79,20 @@ function comprobarInicio(interaction, { tertulia, soloEscuchaA }) {
         return { error: "La tertulia escucha a todo el canal: no se puede combinar con «con»." };
     }
     if (sesiones.has(interaction.guildId)) {
-        return { error: "Ya hay una conversación en directo en este servidor. Usa `/conversación` otra vez para terminarla." };
+        return { error: "Ya hay una conversación en directo en este servidor. Pulsa 📞 Colgar en /voz para terminarla." };
+    }
+    if (conversacionVoz.hayConversacionActiva(interaction.guildId)) {
+        return { error: "Ya hay una conversación en este servidor. Pulsa 📞 Colgar en /voz para terminarla." };
     }
     // 🛡️ De guardia (#553): la conversación no empieza y la guardia sigue como estaba.
     const presente = presencia.actual(interaction.guildId);
     if (presente?.guardia) {
         return { error: `🛡️ Estoy de guardia en **${presente.canalNombre}** y ahora mismo no puedo hablar.` };
+    }
+    // No se pisa una lectura ni un sonido en marcha: esperan a que terminen y se avisa.
+    if (ocupacion.ocupado(interaction.guildId, "tts")) return { error: "Ahora mismo estoy leyendo por /voz. Espera a que termine." };
+    if (ocupacion.ocupado(interaction.guildId, "sonidos")) {
+        return { error: "Ahora mismo suena un sonido en el servidor. Espera a que termine." };
     }
 
     const voiceChannel = interaction.member?.voice?.channel;

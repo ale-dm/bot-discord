@@ -46,10 +46,10 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-36](#t-36-probar-la-ia-híbrida-gemini--opencode-de-fondo) | Probar la IA híbrida: Gemini + OpenCode de fondo | 🔴 Alta |
 | [T-37](#t-37-probar-en-discord-el-sonido-de-entrada) | Probar en Discord el sonido de entrada | 🟡 Media |
 | [T-39](#t-39-probar-en-discord-los-sonidos-a-la-vez) | Probar en Discord los sonidos a la vez | 🟡 Media |
-| [T-44](#t-44-probar-en-discord-los-botones-de-conectar) | Probar en Discord los botones de /conectar | 🟡 Media |
+| [T-44](#t-44-probar-en-discord-los-botones-de-conectar) | Probar en Discord los botones de conectar del panel /voz | 🟡 Media |
 | [T-45](#t-45-probar-en-discord-la-xp-por-sonidos) | Probar en Discord la XP por sonidos | 🟡 Media |
 | [T-46](#t-46-probar-en-discord-el-color-de-nombre--en-perfil) | Probar en Discord el color de nombre (🎨 en /perfil) | 🟡 Media |
-| [T-47](#t-47-probar-en-discord-conectar-aviso-gente-y-ventajas-650-651-797) | Probar en Discord /conectar: aviso, gente y ventajas (#650, #651, #797) | 🟡 Media |
+| [T-47](#t-47-probar-en-discord-conectar-aviso-gente-y-ventajas-650-651-797) | Probar en Discord conectar desde /voz: aviso, gente y ventajas (#650, #651, #797) | 🟡 Media |
 | [T-48](#t-48-probar-en-discord-las-ventajas-por-nivel-y-el-panel-admin) | Probar en Discord las ventajas por nivel y el panel admin | 🟡 Media |
 | [T-49](#t-49-probar-en-discord-escuchar-en-privado-757) | Probar en Discord escuchar en privado (#757) | 🟡 Media |
 | [T-56](#t-56-probar-en-discord-el-volumen-general-guardado-857) | Probar en Discord el volumen general guardado (#857) | 🟡 Media |
@@ -70,7 +70,6 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-71](#t-71-probar-en-discord-la-gráfica-de-xp-de-30-días-en-perfil-685) | Probar en Discord la gráfica de XP de 30 días en /perfil (#685) | 🟡 Media |
 | [T-72](#t-72-probar-en-discord-la-vitrina-de-logros-de-perfil-690) | Probar en Discord la vitrina de logros de /perfil (#690) | 🟡 Media |
 | [T-73](#t-73-probar-en-discord-el-límite-de-memoria-y-la-espera-de-los-sonidos-881) | Probar en Discord el límite de memoria y la espera de los sonidos (#881) | 🟡 Media |
-| [T-74](#t-74-probar-en-discord-guardia-poner-y-quitar-933) | Probar en Discord `/guardia poner` y `/guardia quitar` (#933) | 🟡 Media |
 | [T-75](#t-75-probar-en-discord-el-volumen-exacto-en--opciones-852) | Probar en Discord el volumen exacto en ⚙️ Opciones (#852) | 🟡 Media |
 | [T-76](#t-76-probar-en-discord--buscar-sonido-en--opciones-853) | Probar en Discord 🔍 Buscar sonido en ⚙️ Opciones (#853) | 🟡 Media |
 | [T-77](#t-77-probar-en-discord-el-sonido-de-salida-854) | Probar en Discord el sonido de salida (#854) | 🟡 Media |
@@ -88,6 +87,42 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-89](#t-89-probar-en-discord-la-probabilidad-del-duende-por-canal-670) | Probar en Discord la probabilidad del Duende por canal (#670) | 🟡 Media |
 | [T-90](#t-90-probar-en-discord-borrar-una-respuesta-del-duende-con--669) | Probar en Discord borrar una respuesta del Duende con 👎 (#669) | 🟡 Media |
 | [T-91](#t-91-probar-en-discord-que-las-devoluciones-vuelven-al-dinero-negro) | Probar en Discord que las devoluciones vuelven al dinero negro | 🟡 Media |
+| [T-92](#t-92-probar-en-discord-los-premios-automáticos-de-logros-encargos-y-pase-961) | Probar en Discord los premios automáticos de logros, encargos y pase (#961) | 🟡 Media |
+| [T-93](#t-93-probar-en-discord-tts-en-una-cola-mezclada-con-los-sonidos-963) | Probar en Discord `/voz` en una cola mezclada con los sonidos (#963) | 🟡 Media |
+| [T-94](#t-94-probar-en-discord-decir-en-la-cola-de-lecturas-964) | Probar en Discord 🗣️ Decir en la cola de lecturas (#964) | 🟡 Media |
+| [T-95](#t-95-probar-en-discord-el-panel-voz-965) | Probar en Discord el panel `/voz` (#965) | 🟡 Media |
+| [T-96](#t-96-probar-en-discord-conectar-desde-el-panel-voz-969) | Probar en Discord conectar desde el panel `/voz` (#969) | 🟡 Media |
+| [T-97](#t-97-probar-en-discord-la-guardia-desde-el-panel-voz-970) | Probar en Discord la guardia desde el panel `/voz` (#970) | 🟡 Media |
+| [T-98](#t-98-probar-en-discord-escuchar-y-conversación-desde-el-panel-voz-971) | Probar en Discord escuchar y conversación desde el panel `/voz` (#971) | 🟡 Media |
+| [T-99](#t-99-probar-en-discord-la-velocidad-en-cada-lectura-de-voz-699) | Probar en Discord la velocidad en cada lectura de `/voz` (#699) | 🟡 Media |
+| [T-100](#t-100-probar-en-discord-mi-voz-favorita-698) | Probar en Discord ⚙️ Mi voz y la voz favorita (#698) | 🟡 Media |
+| [T-101](#t-101-probar-en-discord-repetir-una-lectura-de-voz-663) | Probar en Discord 🔁 Repetir una lectura de `/voz` (#663) | 🟡 Media |
+| [T-102](#t-102-probar-en-discord--probar-una-frase-en-privado-702) | Probar en Discord 🎧 Probar una frase en privado (#702) | 🟡 Media |
+| [T-103](#t-103-probar-en-discord--frases-guardadas-en-voz-705) | Probar en Discord ⭐ Frases guardadas en `/voz` (#705) | 🟡 Media |
+| [T-104](#t-104-probar-en-discord--guardar-una-lectura-de-voz-como-sonido-706) | Probar en Discord 💾 Guardar una lectura de `/voz` como sonido (#706) | 🟡 Media |
+| [T-106](#t-106-probar-en-discord-los-efectos-en-las-lecturas-de-voz-710) | Probar en Discord 🎚️ Efectos en las lecturas de `/voz` (#710) | 🟡 Media |
+| [T-107](#t-107-probar-en-discord-el-sonido-delante-de-la-frase-en-voz-711) | Probar en Discord el sonido delante de la frase en `/voz` (#711) | 🟡 Media |
+| [T-108](#t-108-probar-en-discord-la-conversación-gratis-por-turnos-en-voz-713) | Probar en Discord la conversación gratis por turnos en `/voz` (#713) | 🟡 Media |
+| [T-109](#t-109-probar-en-discord-quién-puede-colgar-la-conversación-de-voz-715) | Probar en Discord quién puede colgar la conversación de `/voz` (#715) | 🟡 Media |
+| [T-110](#t-110-probar-en-discord-los-avisos-públicos-de-la-conversación-de-voz-714) | Probar en Discord los avisos públicos de la conversación de `/voz` (#714) | 🟡 Media |
+| [T-111](#t-111-probar-en-discord-elegir-personalidad-al-empezar-la-conversación-de-voz-716) | Probar en Discord elegir personalidad al empezar la conversación de `/voz` (#716) | 🟡 Media |
+| [T-112](#t-112-probar-en-discord-el-aviso-antes-del-tope-de-duración-de-la-conversación-de-voz-717) | Probar en Discord el aviso antes del tope de duración de la conversación de `/voz` (#717) | 🟡 Media |
+| [T-113](#t-113-probar-en-discord-el-perfil-privado-992) | Probar en Discord el perfil privado (#992) | 🟡 Media |
+| [T-114](#t-114-probar-en-discord-el-menú-contextual-ver-perfil-990) | Probar en Discord el menú contextual «Ver perfil» (#990) | 🟡 Media |
+| [T-115](#t-115-probar-en-discord--últimos-conseguidos-en--logros-993) | Probar en Discord 🕒 Últimos conseguidos en 🏅 Logros (#993) | 🟡 Media |
+| [T-116](#t-116-probar-en-discord-rankings-sin-quien-ya-no-está-en-el-servidor-991) | Probar en Discord rankings sin quien ya no está en el servidor (#991) | 🟡 Media |
+| [T-117](#t-117-probar-en-discord-juegos-pasa-a-casino-1015) | Probar en Discord `/juegos` pasa a `/casino` (#1015) | 🟡 Media |
+| [T-118](#t-118-probar-en-discord-casino-en-components-v2-1005) | Probar en Discord `/casino` en Components V2 (#1005) | 🟡 Media |
+| [T-119](#t-119-probar-en-discord-salas-dentro-de-casino-1016) | Probar en Discord salas dentro de `/casino` (#1016) | 🟡 Media |
+| [T-120](#t-120-probar-en-discord-el-blackjack-con-la-mesa-dibujada-1006) | Probar en Discord el blackjack con la mesa dibujada (#1006) | 🟡 Media |
+| [T-121](#t-121-probar-en-discord-la-ruleta-con-la-rueda-dibujada-1007) | Probar en Discord la ruleta con la rueda dibujada (#1007) | 🟡 Media |
+| [T-122](#t-122-probar-en-discord-la-tragaperras-con-carretes-dibujados-1008) | Probar en Discord la tragaperras con carretes dibujados (#1008) | 🟡 Media |
+| [T-123](#t-123-probar-en-discord-adivinar-rasca-ppt-y-doble-o-nada-dibujados-1009) | Probar en Discord adivinar, rasca, PPT y doble o nada dibujados (#1009) | 🟡 Media |
+| [T-124](#t-124-probar-en-discord-la-portada-y-las-pantallas-nuevas-del-casino-1010) | Probar en Discord la portada y las pantallas nuevas del casino (#1010) | 🟡 Media |
+| [T-125](#t-125-probar-en-discord-las-apuestas-y-la-quiniela-con-el-panel-nuevo-1011) | Probar en Discord las apuestas y la quiniela con el panel nuevo (#1011) | 🟡 Media |
+| [T-126](#t-126-probar-en-discord-retos-y-lo-mío-con-el-panel-nuevo-1012) | Probar en Discord retos y Lo mío con el panel nuevo (#1012) | 🟡 Media |
+| [T-127](#t-127-probar-en-discord-bingo-y-carreras-dibujados-1018) | Probar en Discord bingo y carreras dibujados (#1018) | 🟡 Media |
+| [T-128](#t-128-probar-en-discord-póker-y-torneo-dibujados-1019) | Probar en Discord póker y torneo dibujados (#1019) | 🟡 Media |
 
 ---
 
@@ -427,13 +462,13 @@ apuestas...). Solo se ha probado con tests y arranques sin conexión a Discord. 
 - [x] Quitar `GEMINI_TTS_MODEL` de las variables del stack si vale `gemini-2.5-flash-preview-tts`.
 - [x] `/paneladmin` → 🩺 Sistema → 🔊 Probar voz: que diga "✅ Voz generada con **gemini-3.8-flash-tts**" y que el
       audio adjunto se oiga bien. Si sale ❌, pasarme el mensaje entero (dice qué le pasó a cada modelo).
-- [x] `/tts hola` en un canal de voz: se oye.
+- [x] En `/voz`, ✍️ Decir «hola» en un canal de voz: se oye.
 - [x] `/escuchar`, decir algo y que el Duende conteste por voz (y, si no puede, por texto con "🗣️").
 - [x] Con el nivel de log en `debug`, el paso a paso: `[TTS] Audio sintetizado con …` y `[Duende:Voz] Reproducción
       iniciada`.
 
 **Arreglos tras desplegar (2026-10-02)**
-- [x] Reconstruir la imagen (pasa a Node 22) y, en un canal de voz, `/tts hola`, `/escuchar` y que el Duende conteste
+- [x] Reconstruir la imagen (pasa a Node 22) y, en un canal de voz, ✍️ Decir «hola» en `/voz`, `/escuchar` y que el Duende conteste
       por voz: ya no debe salir "Error al unirse al canal de voz: AbortError".
 - [x] `/perfil` → 🏅 Logros: ▶ a la página 2, ◀ de vuelta, 👁️ Ver secretos y 🙈 Ocultar secretos. 🏆 Rankings →
       ⏭️ y ⏮️ en el de nivel. `/tienda inventario` con más de 5 objetos: ➡️ y ⬅️. Ninguno debe dar error.
@@ -444,7 +479,7 @@ apuestas...). Solo se ha probado con tests y arranques sin conexión a Discord. 
 - [x] `/cripto`: comprar y vender algo y ver un gráfico (el comando se ha partido en paneles); vender el 100 %
       con doble clic rápido: solo debe venderse una vez.
 - [x] `/tienda historial` (🧾 Mis compras): solo compras de la tienda.
-- [x] `/escuchar` y `/tts` en un canal de voz: que transcriba (el audio ahora se decodifica con `opusscript`).
+- [x] `/escuchar` y ✍️ Decir de `/voz` en un canal de voz: que transcriba (el audio ahora se decodifica con `opusscript`).
 - [x] `/paneladmin`: Duende → Apodos, Duende → 🧠 Perfiles (ver la ficha de alguien, cambiar nombre, descripción
       y notas con "Editar todo", y que el Duende lo use; vincular un perfil sin vincular poniéndole el Discord ID),
       Niveles → las cuatro pantallas, buscar un rol en Recompensas (pasar de página) y Recompensas → Descripción.
@@ -482,20 +517,20 @@ Son cambios sin cambio de comportamiento previsto (#278, #279, #280 y #286), la 
 resumen (#285). Los tests cubren la lógica, no lo que se ve en Discord. Conviene probar esto tras el release a `main`.
 
 **Voz y Duende**
-- [ ] `/escuchar` y `/conversación` siguen uniendo al bot al canal, respondiendo y saliendo.
-- [ ] `/tts` reproduce en el canal.
+- [ ] 👂 Escuchar y 💬 Conversación de `/voz` siguen uniendo al bot al canal, respondiendo y saliendo.
+- [ ] ✍️ Decir de `/voz` reproduce en el canal.
 - [ ] `/imagen` genera la imagen. Si la API tarda, el aviso dice el plazo.
 - [ ] `/duende` → 💬 Hablar responde, con GIF cuando toca. Su panel abre sus pantallas (acciones, modales y recuerdos).
 - [ ] `/ia` ya no aparece en la lista de comandos.
 
 **Casino y apuestas**
 - [ ] Ruleta, tragaperras, adivinar, ppt y blackjack: cada juego arranca, cobra y paga igual que antes.
-- [ ] `/juegos` → apuestas: apostar a un partido, ver el listado, la ficha y la confirmación.
+- [ ] `/casino` → apuestas: apostar a un partido, ver el listado, la ficha y la confirmación.
 - [ ] La liquidación (`/pagarapuestas`) reparte premios y, después, `/perfil` → 🏆 Rankings → ⚽ Apostadores muestra el resultado nuevo.
 
 **Perfil, pase, tienda, retos y Plex**
 - [ ] `/perfil`: logros, rankings y ficha se ven igual.
-- [ ] `/pase`: cada vista (resumen, niveles, misiones y top) y reclamar.
+- [ ] `/pase`: cada vista (resumen, niveles, misiones, top e historial) y los niveles alcanzados se cobran solos (sin botón de reclamar).
 - [ ] `/tienda`: catálogo, inventario (con Usar) y compras.
 - [ ] Retos: crear, aceptar y ver el mensaje público.
 - [ ] `/plex`: pantallas de cine, para ti, Wrapped y perfil.
@@ -555,12 +590,11 @@ Lo que cambia en cada fase, para probarlo a mano antes de cerrar sus issues. Ord
 - [x] Pulsar un sonido con otro sonando: «en cola, puesto N»; suenan en orden y, con 5 esperando, el sexto se rechaza.
 - [x] `/paneladmin` → 🔊 Sonidos → ✏️ Editar: 🔉 volumen (un sonido a 200 % suena más fuerte), 🏷️ categoría y 👥 roles (el botón sale con 🔒 y quien no tiene el rol recibe el aviso).
 - [x] 🌙 Horario: con un tramo que incluya la hora actual no suena nada y avisa; con 📴 apagado también. Fuera del tramo vuelve a sonar.
-- [x] 🔔 Eventos: con `/conectar` puesto, desbloquear un logro hace sonar su sonido; una segunda vez dentro del intervalo, no.
-- [x] `/conectar sonido:` autocompleta los nombres y lo toca una vez al entrar.
+- [x] 🔔 Eventos: con `/voz` conectado, desbloquear un logro hace sonar su sonido; una segunda vez dentro del intervalo, no.
 - [x] 📊 Más usados (en `/sonidos` y en el panel admin) lista los sonidos por veces sonadas.
 
 **Fase 3: juego responsable, blackjack, tragaperras y revancha (#318, #319, #333, #337, #343, #354)**
-- [x] `/perfil` → 💰 Economía → 🛡️ Límite de pérdidas: poner 100 por día; tras perder 100 en el casino, `/juegos` no deja apostar y lo explica; las apuestas deportivas tampoco. Bajarlo vale ya; subirlo dice que tarda 24 h.
+- [x] `/perfil` → 💰 Economía → 🛡️ Límite de pérdidas: poner 100 por día; tras perder 100 en el casino, `/casino` no deja apostar y lo explica; las apuestas deportivas tampoco. Bajarlo vale ya; subirlo dice que tarda 24 h.
 - [x] Blackjack con un as visible: sale «¿Seguro?»; con seguro y blackjack del crupier no pierdes nada; sin blackjack pierdes el seguro y sigues. Se paga la mitad de la apuesta.
 - [x] Blackjack: 🏳️ Rendirse recupera la mitad en la primera decisión y desaparece después de pedir carta; 💡 Consejo responde solo a ti.
 - [x] Tragaperras: el desplegable 🔁 Auto x10 hace 10 tiradas y un solo resumen; ⏹️ Parar la corta; con cooldown global puesto, se corta y lo dice.
@@ -642,7 +676,7 @@ Issue #530. Se prueba con los partidos que ya haya sincronizados el bot; no hace
 
 - [ ] `/favoritos seguir equipo:Betis` confirma el equipo y, si tiene un partido próximo, lo menciona. Repetirlo dice que ya lo sigues.
 - [ ] `/favoritos lista` enseña el equipo y sus próximos partidos con la hora y las cuotas 1X2.
-- [ ] En el siguiente refresco de cuotas (`[APUESTAS]`/log de la Odds API, o `/juegos` → ⚽ Apuestas para forzarlo), llega **un DM** con los partidos nuevos del equipo (o varios si hay muchos), sin repetirse en el siguiente refresco.
+- [ ] En el siguiente refresco de cuotas (`[APUESTAS]`/log de la Odds API, o `/casino` → ⚽ Apuestas para forzarlo), llega **un DM** con los partidos nuevos del equipo (o varios si hay muchos), sin repetirse en el siguiente refresco.
 - [ ] `/avisos` → ⭐ **Equipos favoritos** → apagarlo. Con otro partido nuevo (o borrando su fila de `equipos_favoritos_avisos` en una BD de pruebas) no llega el DM.
 - [ ] `/favoritos dejar equipo:Betis` lo quita y `/favoritos lista` vuelve a explicar cómo empezar.
 
@@ -692,13 +726,13 @@ Issue #541. Con un canal de pruebas y, si se quiere, un rol y un nivel concretos
 
 Issue #553. Con un canal de voz de pruebas y dos cuentas (una sin permisos de admin).
 
-- [ ] Desde un canal de voz, `/duende` → 🛡️ Guardia: el bot entra a tu canal y el panel enseña «De guardia» con el canal, quién la puso y desde cuándo.
-- [ ] Sin estar en voz, pulsar 🛡️ Guardia: se abre el formulario con solo canales de voz; cerrarlo sin elegir no conecta; elegir uno conecta ahí.
-- [ ] En un canal sin permiso de Hablar para el bot: el panel avisa de que faltan permisos y no entra.
-- [ ] Con la guardia puesta, `/sonidos` y `/tts` suenan en ese canal; `/conectar` (con y sin canal o minutos) avisa de que está de guardia y no la toca; `/conversación` responde que está de guardia y la guardia sigue.
+- [ ] Desde un canal de voz, `/duende` → 🛡️ Guardia y `/voz` → 🛡️ Guardia: el bot entra a tu canal y el panel de `/duende` enseña «De guardia» con el canal, quién la puso y desde cuándo; en `/voz` la respuesta es privada y el estado enseña «de guardia en…».
+- [ ] Sin estar en voz, pulsar 🛡️ Guardia en `/duende` o en `/voz`: se abre el formulario con solo canales de voz; cerrarlo sin elegir no conecta; elegir uno conecta ahí.
+- [ ] En un canal sin permiso de Hablar para el bot: avisa en privado de que faltan permisos y no entra.
+- [ ] Con la guardia puesta, `/sonidos` y `/voz` suenan en ese canal; las acciones de conexión del panel `/voz` (Entrar, Elegir, +30/+2 h y Salir) avisan de que está de guardia y no la tocan; 💬 Conversación responde que está de guardia y 👂 Escuchar avisa sin escuchar; la guardia sigue.
 - [ ] Con la otra cuenta, `/duende`: los botones 🛡️ Guardia y 🚪 Dejar la guardia salen deshabilitados.
 - [ ] Esperar más de 2 horas: el bot sigue en el canal.
-- [ ] Reiniciar el contenedor: el bot vuelve al mismo canal (y en el log, `Guardias al arrancar: 1 recuperadas`).
+- [ ] Reiniciar el contenedor: el bot vuelve al mismo canal (y en el log, `Guardias al arrancar: 1 recuperadas`) y el panel `/voz` lo enseña.
 - [ ] Borrar el canal (o quitar el permiso de Conectar) y reiniciar: no entra y el log avisa de que descarta la guardia.
 - [ ] Desconectar al bot a mano desde Discord: la guardia se acaba y al reiniciar no vuelve.
 - [ ] 🚪 Dejar la guardia (quien la puso o un admin): se sale al momento y al reiniciar no vuelve.
@@ -826,7 +860,7 @@ Issue #540. Con alguna sesión de cine, un cumpleaños guardado y partidos sincr
 
 Issue #529. Con apuestas a partidos con cuotas recién actualizadas (abrir la lista de partidos las refresca).
 
-- [ ] /juegos → 📋 Mis jugadas → ⏳ En juego: sale el menú 💸 Retirar ya con el valor de cada apuesta.
+- [ ] /casino → 📋 Mis jugadas → ⏳ En juego: sale el menú 💸 Retirar ya con el valor de cada apuesta.
 - [ ] Elegir una: la confirmación enseña el valor y hasta qué hora vale. Confirmar: llega al efectivo y en Movimientos sale «Cash-out: …».
 - [ ] Esperar más de 60 s y confirmar: dice que caducó y enseña el valor nuevo.
 - [ ] La apuesta retirada ya no sale en ⏳ En juego y en 📋 Resueltas sale «💸 Retirada (+N)». Al liquidar el partido no se paga otra vez.
@@ -916,7 +950,7 @@ Issue #523.
 
 - [ ] `/perfil` → 💰 Economía → 📋 Encargos enseña tres encargos (fácil, medio y difícil) con su barra y cuándo caducan.
 - [ ] Haz lo que pide uno (por ejemplo, `/trabajar` o escribir mensajes): la barra avanza.
-- [ ] Al completarlo, 🎁 Cobrar se activa, paga la recompensa una sola vez y queda «✅ cobrado».
+- [ ] Al completarlo, la recompensa se cobra sola (sin botón), suma el efectivo con su impuesto y queda «✅ cobrado»; la pantalla no trae botones de cobrar y un botón antiguo de mensaje ya enviado no paga otra vez.
 - [ ] Con el pase de batalla apagado, los encargos siguen avanzando.
 
 ## T-31 Probar en Discord los torneos de casino
@@ -975,7 +1009,7 @@ actualizar el `.env` de Portainer.
 - [ ] `GEMINI_MODEL=gemini-2.5-flash-lite`; hablar con el Duende y comprobar que responde y usa una tool real
       (`consultar_saldo`).
 - [ ] `IMAGE_GEN_MODEL=gemini-3.1-flash-lite-image`; `/imagen` con y sin imagen de referencia.
-- [ ] `GEMINI_TTS_MODEL=gemini-3.8-flash-lite-tts`; `/tts` en un canal de voz.
+- [ ] `GEMINI_TTS_MODEL=gemini-3.8-flash-lite-tts`; ✍️ Decir en `/voz` en un canal de voz.
 - [ ] `OPENCODE_FONDO=1` + `OPENCODE_API_KEY`; dejar el cron de trofeos y comprobar que los nombres salen.
 - [ ] Forzar un fallo de OpenCode (clave mala): la tarea vuelve a Gemini y no se pierde.
 - [ ] `/trabajar` con OpenCode: que `hy4-flash` conteste en español y bien; si no, probar `mimo-v2.6-flash`.
@@ -989,7 +1023,7 @@ actualizar el `.env` de Portainer.
 ## T-37 Probar en Discord el sonido de entrada
 
 - [ ] `/sonidos` → ⚙️ Opciones → 🚪 Mi entrada: elegir uno y quitarlo.
-- [ ] Con `/conectar` en un canal, entrar en él: suena tu sonido. Silenciarte no lo repite.
+- [ ] Con `/voz` conectado en un canal, entrar en él: suena tu sonido. Silenciarte no lo repite.
 - [ ] Salir y volver a entrar enseguida: no suena (5 minutos).
 - [ ] Entrar a otro canal distinto del bot: no suena.
 
@@ -999,11 +1033,11 @@ actualizar el `.env` de Portainer.
 - [ ] Pulsar seis largos: suenan como mucho cinco.
 - [ ] ⏹️ Parar los corta todos.
 - [ ] Pulsar uno largo que ya suena: vuelve a empezar y no se oye dos veces.
-- [ ] Sin `/conectar`, el bot sale del canal poco después de acabar el último.
+- [ ] Sin `/voz` conectado, el bot sale del canal poco después de acabar el último.
 
-## T-44 Probar en Discord los botones de /conectar
+## T-44 Probar en Discord los botones de conectar del panel /voz
 
-- [ ] La respuesta trae +30 min, +2 h, Salir y 🔊 Sonidos.
+- [ ] En un panel `/voz` publicado antes de #969 o en un mensaje antiguo con `conectar_*`, +30 min, +2 h y Salir siguen respondiendo y respetan el permiso `voz`.
 - [ ] +30 min alarga sobre lo que quedaba; Salir saca al bot; con guardia no cambian nada.
 - [ ] 🔊 Sonidos publica el panel y quita el anterior del canal.
 
@@ -1019,14 +1053,14 @@ actualizar el `.env` de Portainer.
 - [ ] Sin el nivel 50 dice desde cuál se desbloquea.
 - [ ] Con el nivel, el nombre cambia de color; elegir otro quita el anterior y «Quitar mi color» lo retira.
 
-## T-47 Probar en Discord /conectar: aviso, gente y ventajas (#650, #651, #797)
+## T-47 Probar en Discord conectar desde /voz: aviso, gente y ventajas (#650, #651, #797)
 
-- [ ] Con el bot en un canal, 5 minutos antes de caducar avisa en el canal donde se pidió `/conectar` con el botón **+2 h**; el botón alarga la estancia y no se repite el mismo aviso.
+- [ ] Con el bot en un canal (pedido desde el panel `/voz`), 5 minutos antes de caducar avisa en el canal donde se pidió con el botón **+2 h**; el botón alarga la estancia y no se repite el mismo aviso.
 - [ ] Con el canal vacío no avisa y sale al caducar.
 - [ ] Con una persona en el canal al caducar, el bot no sale; sale solo cuando el canal se queda vacío.
 - [ ] Con solo bots en el canal, sale al caducar.
 - [ ] En modo guardia no avisa ni caduca.
-- [ ] Sin el nivel 12, `/conectar minutos:240` dice que es una ventaja desde el nivel 12; con el nivel 12, conecta 4 horas.
+- [ ] Sin el nivel 12, 📍 Elegir → 4 horas dice que es una ventaja desde el nivel 12; con el nivel 12, conecta 4 horas.
 - [ ] Sin el nivel 20, `/duende` → 🛡️ Guardia dice que es una ventaja del nivel 20; con el nivel 20, funciona y una guardia ya existente se puede dejar.
 
 ## T-48 Probar en Discord las ventajas por nivel y el panel admin
@@ -1151,7 +1185,7 @@ actualizar el `.env` de Portainer.
 ## T-61 Probar en Discord /sonidos como panel nuevo y los paneles anteriores (#891)
 
 - [ ] Un miembro no administrador ve y ejecuta `/sonidos`; responde el panel nuevo V2 (sin errores de componentes) y no queda otro comando de sonidos.
-- [ ] El botón «🔊 Sonidos» de `/conectar` (también el de un mensaje de `/conectar` viejo) publica el panel nuevo en ese canal.
+- [ ] El botón «🔊 Sonidos» del panel `/voz` (también el de un mensaje viejo) publica el panel nuevo en ese canal.
 - [ ] Un botón de un panel anterior (`sonido_fila`, `sonido_menu`, `sonido_pagina_…`, `sonido_vol_…`, etc.) o un modal
       `sonido_modal_*` responde en privado «Este panel es antiguo. Abre /sonidos de nuevo.» y nunca «la interacción ha fallado».
 - [ ] `sonido_play_<id>` de un panel anterior suena con las reglas del panel nuevo (roles, silencio, mezcla y XP); si el
@@ -1184,7 +1218,8 @@ actualizar el `.env` de Portainer.
       las categorías, ordenados de más cerca a menos; no salen completados ni los que tienen progreso cero.
 - [ ] El botón 🔢 Ir a página abre un formulario; escribir un número de página (1 en adelante) lleva a esa página conservando
       los secretos y el filtro. Un número 0 o texto que no sea número avisa en privado sin cambiar la pantalla.
-- [ ] El menú para reclamar mantiene 🎁 Reclamar todo como primera opción y cobra de una vez todos los pendientes.
+- [ ] En `/perfil` → 🏅 Logros no hay menú de reclamar (el premio se cobra solo al conseguir el logro) y el campo «Cobrados» cuadra con los completados.
+- [ ] Un botón o menú antiguo de reclamar de un mensaje ya enviado responde que ya se cobra solo y no cambia el saldo.
 - [ ] La fila de botones de Logros no supera los 5 botones (con secretos, ir a página y los de Plex).
 
 ## T-65 Probar en Discord la búsqueda de logros por nombre (#688)
@@ -1192,7 +1227,7 @@ actualizar el `.env` de Portainer.
 - [ ] En `/perfil` → 🏅 Logros, el menú «Qué logros ver» tiene 🔎 Buscar por nombre…; al elegirlo se abre un formulario y
       al enviar un nombre (por ejemplo «charlatan» o «CHARLATÁN») salen solo los logros que coinciden, ignorando tildes y
       mayúsculas.
-- [ ] La búsqueda se mantiene al pasar página, al ir a página y al reclamar; los secretos sin conseguir no aparecen aunque se
+- [ ] La búsqueda se mantiene al pasar página, al ir a página y con el filtro; los secretos sin conseguir no aparecen aunque se
       pidan los secretos a la vista.
 - [ ] Una búsqueda vacía o sin sentido avisa en privado sin cambiar la pantalla.
 
@@ -1275,23 +1310,9 @@ actualizar el `.env` de Portainer.
       `MemorySwap: 1073741824` (sin swap), y el bot arranca normal.
 - [ ] En `/sonidos`, pulsar un sonido con el bot sin estar en ese canal (entra él): en `docker logs` / `logs/app-log.txt`
       sale `Sonido pulsado: N ms hasta el primer audio (entró al canal)`, sin nombres de personas.
-- [ ] Pulsar otro con el bot ya conectado (en el mismo canal o con `/conectar`): sale
+- [ ] Pulsar otro con el bot ya conectado (en el mismo canal o con `/voz`): sale
       `Sonido pulsado: N ms hasta el primer audio (ya estaba conectado)`.
 - [ ] Lo mismo al pulsar un sonido en 🔎 MyInstants, en ⚙️ Opciones → ⭐ Favoritos o en ▶ Probar del panel admin.
-
-## T-74 Probar en Discord `/guardia poner` y `/guardia quitar` (#933)
-
-Issue #933. Con un canal de voz de pruebas y dos cuentas (una con nivel 20 y otra sin él, y un admin).
-
-- [ ] `/guardia poner` desde un canal de voz: entra a ese canal, la respuesta es privada y al reiniciar el contenedor vuelve ahí.
-- [ ] `/guardia poner canal:<otro>`: entra al canal elegido aunque estés en otro; sin canal y sin estar en voz, dice que
-      entres o elijas uno y no conecta.
-- [ ] Sin nivel 20: dice que es una ventaja del nivel 20 y no conecta; `poner` dos veces seguidas en el mismo canal dice
-      «Ya estoy de guardia» y no reconecta.
-- [ ] Con la guardia puesta, otra persona no admin no la puede mover ni quitar (`Solo quien puso la guardia...`); quien la
-      puso o un admin sí; `quitar` dos veces seguidas la segunda dice que no hay guardia.
-- [ ] En `/ayuda` → 🎙️ Voz aparece `/guardia` y en `/paneladmin` → ⚙️ Config Global → 🔐 Comandos se puede restringir.
-- [ ] El botón 🛡️ Guardia de `/duende` sigue funcionando igual que antes.
 
 ## T-75 Probar en Discord el volumen exacto en ⚙️ Opciones (#852)
 
@@ -1320,7 +1341,7 @@ Issue #933. Con un canal de voz de pruebas y dos cuentas (una con nivel 20 y otr
 - [ ] En `/sonidos` → ⚙️ Opciones aparece **🚪 Mi salida** y abre en el mismo mensaje privado V2 azul el sonido actual (o
       «ninguno»), el selector paginado de los sonidos usables por roles y **Quitar**; elegir uno lo guarda y quitarlo lo
       borra.
-- [ ] Con el bot en un canal (por `/conectar` o guardia) y un sonido de salida elegido, al salir del canal suena en ese
+- [ ] Con el bot en un canal (por `/voz` o guardia) y un sonido de salida elegido, al salir del canal suena en ese
       canal; al cambiarse a otro canal suena también en el que se deja. No suena si el bot no está en el canal que se deja,
       ni al silenciarse o ensordecerse, ni entra el bot en ningún canal por ello.
 - [ ] Respeta el horario de silencio y los roles del sonido; dos salidas seguidas de la misma persona no repiten el sonido
@@ -1353,7 +1374,7 @@ Issue #933. Con un canal de voz de pruebas y dos cuentas (una con nivel 20 y otr
 - [ ] Si el lanzamiento falla antes de sonar (silencio, rol que falta, sin canal de voz u otro sonido sonando con el bot
       ocupado), el efecto sigue activo para el siguiente intento; caduca a los 10 minutos.
 - [ ] El efecto de una persona no afecta a los sonidos de otra; los sonidos automáticos (entrada, salida, eventos y
-      `/conectar` con sonido) ni 👂 Escuchar en privado lo gastan ni lo aplican.
+      `/voz` con sonido) ni 👂 Escuchar en privado lo gastan ni lo aplican.
 - [ ] Relanzar el mismo sonido desde ⭐ Favoritos, 🕘 Historial, 🔍 Buscar o MyInstants aplica el efecto igual que el panel;
       el aspecto y los límites de Components V2 siguen bien en móvil y escritorio.
 
@@ -1361,14 +1382,14 @@ Issue #933. Con un canal de voz de pruebas y dos cuentas (una con nivel 20 y otr
 
 - [ ] En `/paneladmin` → 🔊 Sonidos aparece **🎲 Caos: desactivado** y la línea del modo caos; al pulsarlo queda activado, lo
       dice en el panel y la auditoría apunta `sonidos.caos`. No hay botón de modo caos en `/sonidos` ni en ⚙️ Opciones.
-- [ ] Con el modo caos apagado, el bot en un canal por `/conectar` (o guardia) con gente no suena solo aunque pasen 15
+- [ ] Con el modo caos apagado, el bot en un canal por `/voz` (o guardia) con gente no suena solo aunque pasen 15
       minutos. Encendido, con alguien en el canal, suena un sonido al azar entre 5 y 15 minutos; con el canal vacío o solo
       bots no suena y al entrar alguien vuelve a programarse.
 - [ ] Con solo sonidos con roles restringidos no suena; con el horario de silencio o los sonidos apagados tampoco. Uno que
       suena no se superpone a otro que ya esté sonando, no suma en «Más usados» ni en el historial, no da XP ni premios y no
       gasta el 🎚️ efecto de nadie.
-- [ ] Si el bot sale del canal (caduca `/conectar` o se quita la guardia), deja de sonar y vuelve a sonar cuando se le pone
-      otra presencia con gente sin reactivar el ajuste. Al renovar `/conectar` o mover el bot de canal no se duplica el
+- [ ] Si el bot sale del canal (caduca `/voz` o se quita la guardia), deja de sonar y vuelve a sonar cuando se le pone
+      otra presencia con gente sin reactivar el ajuste. Al renovar `/voz` o mover el bot de canal no se duplica el
       sonido. Tras reiniciar el bot con la guardia puesta, el ajuste sigue y vuelve a sonar.
 
 ## T-81 Probar en Discord 🤖 Que venga el bot en ⚙️ Opciones (#653)
@@ -1377,8 +1398,8 @@ Issue #933. Con un canal de voz de pruebas y dos cuentas (una con nivel 20 y otr
       tu canal, ni con una guardia activa. Estando en otro canal de voz (o con el bot desconectado) aparece en la sección
       «Sonido» y el menú suma un componente (34 con categorías y 32 sin ellas).
 - [ ] Al pulsarlo, el bot entra en tu canal y el menú se repinta con «Canal: **tu canal**» y sin el botón. Si estaba en otro
-      canal por `/conectar`, se mueve al tuyo. Pulsarlo dos veces seguidas no crea dos conexiones y avisa mientras entra.
-- [ ] Con la guardia activa no la mueve y avisa. Con `/conectar` vetado para tu rol o con el modo mantenimiento para no
+      canal por `/voz`, se mueve al tuyo. Pulsarlo dos veces seguidas no crea dos conexiones y avisa mientras entra.
+- [ ] Con la guardia activa no la mueve y avisa. Con `/voz` vetado para tu rol o con el modo mantenimiento para no
       admins, avisa y no entra. Si faltan permisos `Connect`/`Speak` o el canal está lleno, lo dice y la conexión anterior
       sigue en pie.
 - [ ] Cinco minutos antes de caducar avisa en el canal de texto donde se pulsó (o donde está el panel) con el botón **+2 h**;
@@ -1417,12 +1438,12 @@ Issue #933. Con un canal de voz de pruebas y dos cuentas (una con nivel 20 y otr
       lo dice y no reproduce nada.
 - [ ] Con un sonido restringido a un rol que no tienes: lo dice y no suena; las sugerencias y opciones que da solo
       incluyen sonidos que puedes usar. Con el servidor en horario de silencio o con los sonidos apagados: avisa y no
-      suena. Sin estar en un canal de voz (y sin `/conectar` ni guardia): te dice que entres.
-- [ ] Con el bot en un canal por `/conectar` o guardia: no se mueve a tu canal aunque tú estés en otro, y suena
+      suena. Sin estar en un canal de voz (y sin `/voz` ni guardia): te dice que entres.
+- [ ] Con el bot en un canal por `/voz` o guardia: no se mueve a tu canal aunque tú estés en otro, y suena
       donde está él, como el botón del panel; si ya hay otra conversación de voz, lo dice sin cortarla.
 - [ ] Comprobar «Sonando ahora»/historial (con quién y cuándo), la reproducción en el panel/admin y la XP como si
-      hubiera sido pulsado en el panel; con un efecto activo se aplica al sonido pedido. Por `/escuchar`, decir
-      «duende, pon Escayola» funciona igual; por `/conversación` (si la llamada ocupa la voz) lo dice sin romperla.
+      hubiera sido pulsado en el panel; con un efecto activo se aplica al sonido pedido. Por 👂 Escuchar
+      (panel `/voz`), decir «duende, pon Escayola» funciona igual; por 💬 Conversación (si la llamada ocupa la voz) lo dice sin romperla.
 - [ ] Responder citando un mensaje que diga «pon Escayola» y preguntarle otra cosa al Duende: no pone el sonido por
       lo que diga la cita; el sonido solo lo pide la persona que habla ahora.
 
@@ -1431,17 +1452,17 @@ Issue #933. Con un canal de voz de pruebas y dos cuentas (una con nivel 20 y otr
 - [ ] En un canal de texto del Duende, estando en un canal de voz, escribir «duende, ven al canal»: entra a tu canal y
       contesta; repetir dos veces seguidas (la segunda no vuelve a entrar ni falla). Sin estar en ningún canal de voz: te
       dice que entres en uno y no se mueve.
-- [ ] Con `/conectar` deshabilitado o restringido a otro rol/canal: el Duende lo dice y no entra; con el modo mantenimiento
+- [ ] Con `/voz` deshabilitado o restringido a otro rol/canal: el Duende lo dice y no entra; con el modo mantenimiento
       activo pasa lo mismo. Con el bot ya conectado en tu mismo canal dice que ya está y no reconecta.
 - [ ] Con una guardia activa: «ven al canal» avisa de que está de guardia y no la mueve; «vete» tampoco la quita y explica
       que solo quien la puso o un admin puede quitarla.
-- [ ] Estando el bot en un canal por `/conectar`, decir «duende, vete» desde el chat lo saca y contesta; decirlo otra vez
+- [ ] Estando el bot en un canal por `/voz`, decir «duende, vete» desde el chat lo saca y contesta; decirlo otra vez
       avisa de que no está en ningún canal. Decir «vete a paseo» en broma no lo desconecta.
-- [ ] Con el bot en un canal por `/conectar`, reproducir un sonido y decir «vete»: avisa de que hay un sonido en marcha y no
-      lo corta. Con una conversación en directo o `/tts` en marcha, tampoco la corta.
-- [ ] Por `/escuchar`, decir «duende, vete» cierra la escucha sin errores ni volver a escuchar; si el bot estaba solo
-      escuchando (sin `/conectar`), sale del canal y la despedida llega por texto. Por `/conversación`, «vete» no saca al
-      bot de la llamada en directo (dice que use `colgar_llamada` o `/conversación`).
+- [ ] Con el bot en un canal por `/voz`, reproducir un sonido y decir «vete»: avisa de que hay un sonido en marcha y no
+      lo corta. Con una conversación en directo o `/voz` en marcha, tampoco la corta.
+- [ ] Por 👂 Escuchar, decir «duende, vete» cierra la escucha sin errores ni volver a escuchar; si el bot estaba solo
+      escuchando (sin `/voz`), sale del canal y la despedida llega por texto. Por 💬 Conversación, «vete» no saca al
+      bot de la llamada en directo (dice que use `colgar_llamada` o 📞 Colgar de `/voz`).
 - [ ] Responder citando un mensaje que diga «ven al canal» o «vete» y pedir otra cosa: no conecta ni desconecta por la cita.
 - [ ] En las respuestas del Duende que digan un canal o un rol no salen menciones `<@`/`<@&` (no notifican).
 
@@ -1450,9 +1471,9 @@ Issue #933. Con un canal de voz de pruebas y dos cuentas (una con nivel 20 y otr
 - [ ] En un canal de texto del Duende, pedirle que diga «@everyone y la mención de un rol» en su respuesta: se ve el texto
       pero no llega ninguna notificación ni ping al rol; si menciona a una persona conocida, a esa sí le suena.
 - [ ] Repetir con una respuesta partida en dos trozos (texto largo), con `/trabajar`, con un mensaje espontáneo del
-      Duende y con el respaldo por texto de `/escuchar` cuando falla la voz: en todos los casos solo suena la mención
+      Duende y con el respaldo por texto de 👂 Escuchar cuando falla la voz: en todos los casos solo suena la mención
       a persona.
-- [ ] `/resumen`, el resumen al terminar `/conversación` y las propuestas del Duende siguen saliendo sin notificar
+- [ ] `/resumen`, el resumen al terminar la conversación en directo y las propuestas del Duende siguen saliendo sin notificar
       menciones (ni de personas ni de roles); en `/resumen` el texto de `@everyone` o de un rol aparece como «todos»/
       «alguien».
 
@@ -1520,3 +1541,315 @@ Issue #933. Con un canal de voz de pruebas y dos cuentas (una con nivel 20 y otr
 - [ ] Con algo de dinero negro (de un robo), apostar a un partido una cantidad mayor y cancelarla desde 📋 Mis jugadas: el
       mensaje dice cuánto vuelve al 🥷 dinero negro y en 💰 Economía cuadran los dos saldos (menos la comisión del 10 %).
 - [ ] Lo mismo con una combinada: al cancelarla, los dos saldos quedan como estaban.
+
+## T-92 Probar en Discord los premios automáticos de logros, encargos y pase (#961)
+
+- [ ] Conseguir un logro nuevo: el anuncio dice que la recompensa ya está cobrada; en 💰 Movimientos hay el ingreso
+      🏅 Logros y su impuesto, y en `/perfil` → 🏅 Logros sale ✅ sin menú de reclamar. Pulsar un botón/menú antiguo de
+      reclamar de un mensaje ya enviado dice que se cobra solo y no mueve el saldo.
+- [ ] Completar un encargo semanal: se paga solo con su impuesto, la pantalla lo marca «✅ cobrado» y no tiene botones de
+      cobrar; el botón antiguo de cobrar no paga otra vez.
+- [ ] Subir un nivel del pase que da objeto: ingresan las monedas y el objeto aparece en el inventario, una sola vez;
+      `/pase` enseña 💰 Cobrado y no tiene botón de reclamar, y el botón antiguo no paga.
+- [ ] Con datos que quedaron sin cobrar de antes del despliegue: al arrancar se pagan una vez (logros, encargos de la
+      semana en curso y niveles de la temporada actual; nunca semanas o temporadas cerradas) y un reinicio no repite
+      nada. Antes de desplegar, `DB_PATH=/compose/duende-bot/data/banco.db node scripts/premios-pendientes.js` dio el
+      total sin escribir en la BD.
+
+## T-93 Probar en Discord la cola mezclada con los sonidos desde `/voz` (#963)
+
+- [ ] En un canal de voz, ✍️ Decir de `/voz` con un texto y, mientras habla, pulsar un sonido en `/sonidos`: se oyen
+      mezclados sin cortarse; repetir pidiendo el sonido primero y después ✍️ Decir: también se mezclan y comparten la
+      misma conexión.
+- [ ] Dos lecturas de ✍️ Decir casi seguidas: la respuesta del segundo envío dice la posición en la cola; suena una
+      detrás de otra sin que el bot salga y vuelva a entrar entre las frases. Una lectura que llega justo al terminar la
+      anterior suena entera.
+- [ ] Un texto de 500 caracteres justos suena; Discord no deja pasar más de 500. Con los sonidos en horario de silencio o
+      apagados, ✍️ Decir avisa en privado y no suena.
+- [ ] Con una 💬 Conversación en marcha, ✍️ Decir avisa en privado y la conversación sigue sin cortarse.
+- [ ] Con el bot tocando en un canal y alguien pide ✍️ Decir desde otro canal (o sin permisos), solo esa persona recibe
+      el aviso y lo que ya estaba en cola sigue sonando.
+- [ ] Pulsar ⏹️ Parar en `/sonidos` con un sonido y una lectura de `/voz` sonando: se para el sonido, la lectura sigue y
+      las lecturas pendientes de la cola también.
+- [ ] Con `/voz`, la salida automática y «vete» del Duende esperan también mientras hay lecturas pendientes entre
+      frases; con la cola vacía, salen con normalidad.
+
+## T-94 Probar en Discord 🗣️ Decir en la cola de lecturas (#964)
+
+- [ ] En un canal de voz, dos frases seguidas con 🗣️ Decir de la misma persona: suenan las dos en orden, sin cortar la
+      primera; cada una sale en «Sonando ahora» al empezar. Una frase más larga que el máximo de tu nivel se corta a ese
+      máximo, y no da XP ni suma usos del sonido.
+- [ ] Con los sonidos en horario de silencio o apagados, 🗣️ Decir avisa en privado y no suena.
+- [ ] Con una frase de Decir generándose y una lectura de `/voz` detrás, pulsar ⏹️ Parar en `/sonidos`: la de Decir no
+      suena y la de `/voz` suena entera; pulsar ⏹️ Parar otra vez no rompe nada. Con frases de Decir pendientes en la
+      cola, ⏹️ Parar también las quita sin cortar la lectura de `/voz` que esté sonando.
+- [ ] Si falla la voz de una frase de Decir, avisa en privado a quien la pidió y la frase siguiente de la cola (de Decir
+      o de `/voz`) sigue sonando.
+
+## T-95 Probar en Discord el panel `/voz` (#965)
+
+- [ ] `/voz` publica el panel en el canal para cualquiera; no enseña cuántas lecturas hay en cola. Volver a lanzarlo en
+      el mismo canal borra el panel anterior y deja solo el nuevo; en otro canal convive con el suyo. Reiniciar el bot y
+      pulsar sus botones: siguen respondiendo. Con `voz` deshabilitado o restringido por canal/rol en `/paneladmin`, los
+      botones y el formulario de Decir respetan ese mismo permiso; cada acción suma un uso de `/voz`.
+- [ ] **✍️ Decir** abre el formulario con texto de hasta 500 caracteres y la voz del servidor marcada. Sin elegir voz sale
+      con la global; con otra voz, con la elegida. Sin estar en un canal de voz avisa en privado y no suena. Si falla la
+      voz o la conexión, el aviso llega en privado a quien la pidió y la cola de los demás sigue.
+- [ ] **📋 Cola** se abre en privado, también vacía. Con lecturas enseña el autor y el principio de cada texto, sin
+      menciones que avisen. Con muchas lecturas no pasa los límites de Discord.
+- [ ] **⏭️ Saltar** sobre la lectura que está sonando pasa a la siguiente y no corta los sonidos ni una conversación en directo.
+      Quien la pidió puede saltarla; otra persona sin ser admin no puede y recibe el aviso en privado; un admin sí.
+      Pulsar ⏭️ Saltar dos veces seguidas no salta dos lecturas.
+- [ ] **🎵 Sonidos** publica el panel de `/sonidos` en el canal (que sigue teniendo su propio panel y ⏹️ Parar). ⏹️ Parar
+      de `/sonidos` con una lectura de `/voz` sonando no la corta.
+- [ ] `/ayuda` describe `/voz` y ninguno de los textos del bot manda ya a `/tts` ni a `/conectar`.
+
+## T-96 Probar en Discord conectar desde el panel `/voz` (#969)
+
+- [ ] `/voz` enseña «no estoy en ningún canal» o el canal y la hora de Discord hasta la que se queda (o «de guardia en…»). 🔌 Entrar en el canal de quien pulsa lo mete 30 minutos con una pulsación y la respuesta llega en privado; sin estar en un canal de voz avisa en privado; con canal lleno o sin permisos, también.
+- [ ] 📍 Elegir abre el formulario con canal de voz y duración (15, 30, 60, 120 y 240; la de 4 horas con candado si no se tiene el nivel 12) y conecta al canal y duración elegidos.
+- [ ] +30 min y +2 h se suman a lo que quede; sin estar conectado avisan en privado sin error. 🔌 Salir saca al bot; pulsar dos veces seguidas Entrar o Salir no da error. Otra persona puede pulsar en el mismo panel y el bot va a su canal.
+- [ ] Con una lectura de `/voz`, un sonido o una 💬 Conversación en marcha, Salir o cambiar de canal no los corta. Con la guardia activa, el panel no la cambia ni la cierra: avisa de que está de guardia.
+- [ ] El panel público se repinta al conectar, alargar, salir o caducar la estancia, venga de donde venga, y al reiniciar el bot no se queda con un estado viejo; si el mensaje del panel se borra, deja de intentarse.
+- [ ] El aviso de salida con **+2 h** sigue llegando al canal donde se pidió y los botones `conectar_*` antiguos siguen funcionando con el permiso `voz`. Cada acción del panel suma en el uso de `/voz`.
+- [ ] `/conectar` ya no aparece como comando en Discord y ninguno de los textos del bot (avisos, `/ayuda`, ventajas, herramientas del Duende y `/sonidos`) manda ya a `/conectar`.
+
+## T-97 Probar en Discord la guardia desde el panel `/voz` (#970)
+
+- [ ] Con un canal de voz de pruebas y dos cuentas (una con nivel 20 y otra sin él, y un admin): `/voz` → 🛡️ Guardia desde un canal de voz la pone en ese canal con respuesta privada y al reiniciar el contenedor vuelve ahí; el panel enseña «de guardia en…».
+- [ ] Sin estar en canal de voz, 🛡️ Guardia abre el formulario de solo canales de voz; cancelarlo no conecta y elegir uno conecta ahí.
+- [ ] Sin nivel 20 dice que es una ventaja del nivel 20 y no conecta; pulsar 🛡️ Guardia dos veces seguidas no reconecta.
+- [ ] Con la guardia puesta, 🛡️ Guardia abre en privado el menú con 🛡️ Mover a mi canal (si estás en otro), 📍 Elegir canal y 🚪 Dejar la guardia. Otra persona sin admin ni ser quien la puso recibe «Solo quien puso la guardia...» y no puede moverla ni quitarla; quien la puso o un admin sí. Moverla al mismo canal no reconecta y 🚪 Dejar dos veces seguidas no falla.
+- [ ] Con una lectura, un sonido o una 💬 Conversación en marcha, poner o mover la guardia avisa sin cortar nada; si Discord no responde al entrar, avisa en privado y no guarda la guardia.
+- [ ] Con `voz` deshabilitado o restringido en `/paneladmin`, los botones y el formulario de la guardia lo respetan; cada acción suma en el uso de `/voz`.
+- [ ] Con una guardia puesta antes de desplegar este cambio, el panel `/voz` la enseña tras reiniciar y sigue en su canal. `/guardia` ya no aparece como comando en Discord y ninguno de los textos del bot (avisos, `/ayuda`, ventajas, herramientas del Duende y docs) manda ya a `/guardia`. El botón 🛡️ Guardia de `/duende` sigue funcionando igual que antes.
+
+## T-98 Probar en Discord los botones antiguos y el modo en directo de `/voz` (#971, #713)
+
+- [ ] En un panel `/voz` publicado antes de #713 (o con un mensaje de prueba con los botones `voz_escuchar` y `voz_escuchar_otro`), pulsar **👂 Escuchar** o **👂 Escuchar a…** sigue funcionando y empieza la conversación gratis por turnos (lo que antiguamente era Escuchar); si el panel es nuevo, ya no aparecen esos dos botones: todo va en **💬 Conversación** (ver T-108).
+- [ ] Con `DUENDE_LIVE_MODEL` con un modelo Live, `/voz` enseña el único botón **💬 Conversación** y su formulario es el de la conversación en directo: modo (por defecto solo si dices «Duende»; o siempre), «solo con» una persona y tertulia; al empezar avisa en privado, une al bot y se cuelga pulsando **📞 Colgar** (el botón pasa a ese texto) o pidiéndolo. Tertulia con «con» se rechaza. Si falla Gemini o Discord, avisa del motivo sin romper nada.
+- [ ] Con `DUENDE_LIVE_MODEL=desactivado` el botón **💬 Conversación** existe igual y abre el formulario gratis por turnos; no se llama a Gemini Live. `/ayuda` describe **💬 Conversación** en `/voz` y ninguno de los textos del bot (avisos, ayuda, herramientas, ventajas y docs) manda ya a `/escuchar` ni a `/conversación`; los dos comandos han desaparecido de Discord (volver a registrarlos al desplegar).
+
+## T-99 Probar en Discord la velocidad en cada lectura de `/voz` (#699)
+
+- [ ] En un canal de voz, `/voz` → **✍️ Decir** enseña el selector **Velocidad** con «La de siempre» marcada (y dice la velocidad global del servidor si tiene una). Sin tocarlo, la lectura suena con la velocidad global de `/paneladmin` → Config Global → 🤖 Duende → 🔊 Voz.
+- [ ] Elegir -30 %, -10 %, normal, +10 %, +30 % o +50 % y enviar: el aviso en privado enseña la velocidad elegida (p. ej. «Álvaro · velocidad +30%»), suena con ella y en `/paneladmin` → Config Global → 🤖 Duende → 🔊 Voz la velocidad global no cambia.
+- [ ] Dos lecturas seguidas con velocidades distintas (una lenta y otra rápida): cada una suena a la suya; el 🗣️ Decir de `/sonidos` sigue con la velocidad global.
+- [ ] Con Edge TTS fallando (o `TTS_PROVIDER=gemini`), la lectura sale con Gemini con su voz equivalente y sin aplicar la velocidad, tono ni volumen.
+
+## T-100 Probar en Discord ⚙️ Mi voz y la voz favorita (#698)
+
+- [ ] `/voz` → **⚙️ Mi voz** abre en privado un formulario con «La del servidor (quitar mi voz)» marcada si no tenías voz guardada. Elegir Elvira y enviar dice en privado que tu voz guardada es Elvira; repetir eligiendo Jorge deja Jorge guardado (no da error ni duplica). Volver a abrir ⚙️ Mi voz marca Jorge.
+- [ ] Con Jorge guardado, **✍️ Decir** abre el formulario con Jorge marcado y dice que «La de siempre» es tu voz guardada; sin tocar la voz suena con Jorge. Elegir Elvira en ese formulario suena con Elvira y no cambia la guardada.
+- [ ] **⚙️ Mi voz** → «La del servidor (quitar mi voz)» quita la guardada y la siguiente lectura de ✍️ Decir suena con la voz global del servidor; volver a quitar sin tener ninguna avisa de que no tenías voz guardada. Otra persona abre ⚙️ Mi voz y ve la suya, no la tuya; guardar o quitar la suya no cambia la tuya.
+- [ ] Con `voz` deshabilitado o restringido en `/paneladmin`, ⚙️ Mi voz y su formulario lo respetan; cada acción suma en el uso de `/voz`. El 🗣️ Decir de `/sonidos` sigue con la voz global del servidor.
+
+## T-101 Probar en Discord 🔁 Repetir una lectura de `/voz` (#663)
+
+- [ ] En un canal de voz, `/voz` → **✍️ Decir** una frase con una voz y velocidad concretas; al terminar de sonar, pulsar **🔁 Repetir** en el panel público: vuelve a sonar la misma frase con la misma voz y velocidad y la respuesta llega en privado. En **📋 Cola** la lectura figura a nombre de quien pulsó y esa persona puede saltarla; otra persona sin admin no puede.
+- [ ] Pulsar **🔁 Repetir** dos veces seguidas mientras está sonando o en la cola no la encola dos veces (el segundo aviso en privado dice que ya está). Otra persona en el mismo canal del bot puede repetirla, pero sin estar en el canal del bot o sin estar en ningún canal avisa en privado sin encolar.
+- [ ] Sin ninguna lectura de `/voz` (por ejemplo, tras reiniciar el contenedor) o pasados 10 minutos, avisa en privado sin encolar. Con los sonidos apagados o en horario de silencio, con el bot de guardia en otro canal o con una 💬 Conversación en directo, avisa en privado como una lectura nueva sin cortar nada.
+- [ ] Con `voz` deshabilitado o restringido en `/paneladmin`, el botón lo respeta y cada pulsación suma en el uso de `/voz`.
+
+## T-102 Probar en Discord 🎧 Probar una frase en privado (#702)
+
+- [ ] En un canal de voz, `/voz` → **🎧 Probar** abre el mismo formulario que ✍️ Decir (texto, voz guardada marcada y velocidad). Al enviarlo llega en privado un mensaje en Components V2 con el audio adjunto y **▶ Soltar en el canal**; no suena en ningún canal ni aparece en **📋 Cola** ni en **🔁 Repetir** hasta pulsar ese botón.
+- [ ] Pulsar **▶ Soltar en el canal** encola la frase con la voz y velocidad elegidas y suena como una lectura de quien confirma; el mensaje privado se actualiza con el aviso y desaparece el botón. Pulsar dos veces seguidas o intentar confirmarla otra persona no la lee dos veces; pasados 10 minutos o tras reiniciar el contenedor avisa de que ya no está disponible.
+- [ ] Si el aviso se rechaza al confirmar (sin estar en un canal de voz, en silencio o con horario de silencio, con el bot de guardia en otro canal o con una 💬 Conversación en directo), llega el motivo en privado y, al corregirlo, el mismo botón se puede volver a pulsar y la suelta.
+- [ ] Si falla la generación del audio (por ejemplo, con Edge y Gemini caídos), avisa en privado sin encolar y deja volver a intentarlo. Dos envíos seguidos de la misma persona no generan a la vez y el enfriamiento de 5 s avisa en privado; otra persona no se ve afectada. No quedan ficheros temporales de audio.
+- [ ] Con `voz` deshabilitado o restringido en `/paneladmin`, el botón, el formulario y **▶ Soltar** lo respetan; cada acción suma en el uso de `/voz`.
+
+## T-103 Probar en Discord ⭐ Frases guardadas en `/voz` (#705)
+
+- [ ] En `/voz` → **⭐ Frases** llega en privado una pantalla V2 con tus frases (al principio, ninguna) y **➕ Guardar frase**. Guardar una con nombre y texto la añade a la lista; guardar otra con el mismo nombre (o enviar dos veces seguidas) avisa y no duplica; al llegar a 10, la siguiente avisa de que borres una. **🗑️ Borrar** quita la frase elegida.
+- [ ] Elegir una frase en el menú enseña **▶️ Lanzar** y **🗑️ Borrar**. Lanzarla en un canal de voz suena con tu voz guardada (o la del servidor si no tienes), aplica las reglas de ✍️ Decir (sin canal, en silencio, con horario de silencio, guardia en otro canal o conversación en directo avisa en privado sin encolar) y trae **💾 Guardar como sonido** en la respuesta.
+- [ ] Otra persona abre ⭐ Frases y no ve ni lanza ni borra las tuyas; con un id manipulado en un botón o en el menú avisa de que la frase ya no existe. Con `voz` deshabilitado o restringido en `/paneladmin`, todos los botones y el formulario lo respetan; cada acción suma en el uso de `/voz`.
+
+## T-104 Probar en Discord 💾 Guardar una lectura de `/voz` como sonido (#706)
+
+- [ ] Tras enviar **✍️ Decir** o tras pulsar **▶ Soltar en el canal** en **🎧 Probar**, la respuesta en privado trae **💾 Guardar como sonido**; al pulsarlo pide el nombre (hasta 32 caracteres). Como admin, al enviar el nombre el sonido aparece en `/sonidos` y suena con el texto y la voz de esa lectura; como miembro sin admin, queda en **📥 Propuestas** de `/paneladmin` → 🔊 Sonidos y se aprueba como cualquier otra.
+- [ ] Un nombre repetido, más de 1 MB de audio o las propuestas llenas avisan en privado sin guardar ni proponer, y el mismo botón se puede volver a intentar; si falla la síntesis (Edge y Gemini caídos), avisa y deja reintentar. Dos envíos seguidos no guardan dos sonidos.
+- [ ] El botón solo funciona para quien lanzó la lectura; otra persona, un token manipulado, pasados 10 minutos o tras reiniciar el contenedor avisa de que la lectura ya no está disponible. No quedan ficheros temporales de audio. Con `voz` deshabilitado o restringido en `/paneladmin`, el botón y el formulario lo respetan; cada acción suma en el uso de `/voz`.
+
+## T-105 Probar en Discord el diccionario de pronunciación (#708)
+
+- [ ] `/paneladmin` → ⚙️ Config Global → 🤖 Duende → **🗣️ Pronunciación** lista las entradas (al principio ninguna) y **➕ Añadir** abre un formulario con «Se escribe» y «Se pronuncia». Añadir un mote (p. ej. «Ana» → «Ana María») lo enseña en la lista y en 🧾 Auditoría (familia 🧙 Duende); repetirlo con mayúsculas o espacios avisa sin duplicar y, con 50 entradas, no deja añadir más.
+- [ ] **✏️ Cambiar** elige una entrada y abre el formulario con sus valores; guardar cambia lo que se pronuncia y queda en Auditoría. **🗑️ Quitar** elige una entrada, la borra y queda en Auditoría. Otra cuenta sin admin que tenga el mensaje antiguo no puede pulsar estos botones ni enviar sus formularios.
+- [ ] En un canal de voz, `/voz` → **✍️ Decir** una frase con el mote: suena con la pronunciación del diccionario y el aviso y **📋 Cola** siguen enseñando el texto original. Lo mismo con **🎧 Probar**, con **💾 Guardar como sonido** y con una respuesta del Duende que contenga ese nombre; la frase de una entrada que coincide dentro de otra palabra («Ana» en «banana») no se cambia.
+- [ ] Una entrada con tildes o caracteres especiales (p. ej. «José» o «C++») solo cambia la palabra entera, sin distinguir mayúsculas y sin efectos de expresión regular; una mención como `<@123>` no se altera aunque haya una entrada «123». Sin entradas, la voz suena exactamente como antes. El panel y sus avisos no hacen ping aunque una entrada tenga `@everyone`.
+
+## T-106 Probar en Discord 🎚️ Efectos en las lecturas de `/voz` (#710)
+
+- [ ] `/voz` → **✍️ Decir** y **🎧 Probar** enseñan el campo **Efecto**, con **Sin efecto** marcado por defecto y cuatro opciones: **🤖 Robot**, **🪞 Eco**, **🐿️ Ardilla** y **🐻 Grave**. Sin tocar el campo, la lectura suena exactamente como antes y el aviso no nombra efecto.
+- [ ] Elegir **🤖 Robot**, **🪞 Eco**, **🐿️ Ardilla** o **🐻 Grave** y enviar: la lectura suena con ese efecto (el eco se alarga y el resto conserva la duración), el aviso dice el efecto y la siguiente lectura sin efecto suena normal. Dos lecturas seguidas con efectos distintos suenan cada una con el suyo, sin pisarse ni quedarse con el efecto de la otra.
+- [ ] En **🎧 Probar**, el audio privado ya suena con el efecto elegido y, al pulsar **▶ Soltar en el canal**, la lectura suena con ese mismo efecto y **📋 Cola** no enseña nada raro. **🔁 Repetir** vuelve a sonar con el efecto de la última lectura; la misma frase y voz con otro efecto sí se puede volver a encolar. **💾 Guardar como sonido** guarda el audio ya con el efecto y al reproducirlo desde `/sonidos` se oye igual.
+- [ ] **⭐ Frases** y el **🗣️ Decir** de `/sonidos` siguen sonando sin efecto aunque antes se haya usado uno en `/voz`; el efecto de `/voz` no gasta ni cambia el **🎚️ Efecto** de ⚙️ Opciones de `/sonidos`.
+- [ ] Si falla ffmpeg al aplicar el efecto (por ejemplo con un audio corrupto o sin el binario), la lectura avisa en privado a quien la pidió y la cola sigue; en **🎧 Probar** deja reintentar en el momento, y en **💾 Guardar como sonido** no guarda ni propone y el mismo botón se puede volver a intentar. No quedan ficheros temporales ni se modifica el archivo original.
+- [ ] Un valor manipulado en el formulario (un efecto inventado o «sin-efecto» con basura) se ignora y suena sin efecto. El modal de ✍️ Decir y Probar tiene los cinco campos (texto, voz, velocidad, efecto y sonido; el de efecto ocupa un solo componente).
+
+## T-107 Probar en Discord el sonido delante de la frase en `/voz` (#711)
+
+- [ ] Con un sonido del panel (por ejemplo «Golpe») y un canal de voz, `/voz` → **✍️ Decir** enseña el quinto campo **Sonido antes** (opcional). Vacío: suena exactamente como antes y el aviso no nombra sonido. Con «golpe», «GOLPE» o sin tildes, el sonido suena justo antes de la frase, el aviso dice «sonido **Golpe** delante» y en `/sonidos` ese sonido **no** sube sus reproducciones ni en Más usados ni da XP.
+- [ ] Un nombre que no existe o ambiguo (dos sonidos que solo difieren en tildes o mayúsculas), o un sonido con roles que quien pide no tiene, avisa en privado y no lee ni encola nada. Con el rol adecuado sí lo lee.
+- [ ] El sonido y la frase suenan seguidos: con otra lectura en la cola no se cuela entre el sonido y la frase; ⏭️ Saltar durante el sonido corta los dos y no se oye la frase; ⏹️ Parar de `/sonidos` durante el sonido o la frase no corta ninguno de los dos. Con el efecto 🤖 Robot, la voz lleva el efecto y el sonido delantero no.
+- [ ] Si el sonido se borra o se le quita el rol a quien lo pidió entre que se encola y le toca sonar, la frase se lee sola. Si el fichero del sonido falla al reproducir, la frase se lee igual y solo queda en el registro. Dos lecturas seguidas con sonido suenan cada una con el suyo.
+- [ ] **🎧 Probar** con sonido dice en la vista privada qué sonido irá delante y al pulsar **▶ Soltar en el canal** viaja con la lectura. **🔁 Repetir** repite el sonido de la última lectura. **💾 Guardar como sonido** guarda solo la voz (con su efecto), sin el sonido delantero. **⭐ Frases** y el **🗣️ Decir** de `/sonidos` siguen sin sonido.
+- [ ] Con `voz` deshabilitado o restringido en `/paneladmin`, el formulario y el sonido delantero lo respetan; cada acción suma en el uso de `/voz`. El modal de ✍️ Decir y Probar tiene cinco campos y no más.
+
+## T-108 Probar en Discord la conversación gratis por turnos en `/voz` (#713)
+
+- [ ] Con `DUENDE_LIVE_MODEL=desactivado`, `/voz` tiene un solo botón **💬 Conversación** (nada de **👂 Escuchar** ni **👂 Escuchar a…**) y el panel dice que es gratis y por turnos. Pulsarlo abre un formulario privado **💬 Conversación por turnos** con `¿A quién escucho?`; vacío escucha a quien pulsa, y si eliges a otra persona de tu mismo canal escucha a esa. Si la persona está en otro canal o sin voz, o no estás en ningún canal de voz, avisa en privado sin escuchar.
+- [ ] En un canal de voz, con Vosk funcionando, al hablar el Duende contesta por voz y se vuelve a escuchar para la siguiente frase; el botón del panel pasa a **📞 Colgar** y la respuesta privada dice que es por turnos y cómo colgar. Repetir con **📞 Colgar** corta la escucha y la voz que esté sonando, deja de escuchar y el botón vuelve a **💬 Conversación**; sin estancia de `/voz` (🔌 Entrar), al colgar el bot sale del canal, y con la estancia de `/voz` la conexión sigue viva. «duende, vete» sale del canal y termina la conversación (la despedida sale por texto); pedir «pon un sonido» o «ven al canal» durante la conversación funciona sin chocar con ella, pero `/voz` (Salir, Entrar, Elegir, Guardia, Decir) sigue rechazando mientras dura.
+- [ ] Enviar el formulario o pulsar el botón dos veces seguidas no deja dos conversaciones: el segundo aviso dice que ya hay una en marcha. Otra persona con permiso tampoco la sustituye ni cambia quién la abrió. Con el bot de guardia, leyendo por `/voz`, con un sonido o en otra conversación en marcha, o en otro canal, avisa en privado sin escuchar; con `voz` deshabilitado o restringido en `/paneladmin`, el botón, el formulario y 📞 Colgar lo respetan y cada acción suma en el uso de `/voz`.
+- [ ] Tras 5 minutos sin hablar, la conversación se corta sola (no a los 60 s) y el panel vuelve a **💬 Conversación**; a los 30 minutos se corta igual aunque se siga hablando. Sin tope diario.
+- [ ] Sin modelo de Vosk (por ejemplo `STT_ENABLED=0` o Vosk caído), una tos o un ruido: avisa en el canal la primera vez de que no ha podido entender el audio y **vuelve a escuchar** (no corta la conversación ni renueva los 5 min sin hablar); los ruidos siguientes no repiten el aviso. Si la escucha falla al procesar el audio o por una grabación ya en curso, vuelve a escuchar mientras la conexión siga viva, sin decir «5 min sin hablar», y si se repite 3 veces seguidas se rinde; si la conexión se cerró, termina sin ese aviso. Si el chat no responde o falla, la conversación termina y se libera; si Edge TTS falla y la respuesta sale por texto en el canal («🗣️ …»), la conversación sigue y vuelve a escuchar.
+- [ ] Con `DUENDE_LIVE_MODEL` activado (un modelo Live), el mismo botón **💬 Conversación** usa la conversación en directo de T-98 y no la gratis; el panel dice que es en directo. Los botones de paneles antiguos (`voz_escuchar`, `voz_escuchar_otro`, `voz_modal_escuchar`, `voz_conversacion` y `voz_modal_conversacion`) siguen atendidos sin responder «panel antiguo».
+
+## T-109 Probar en Discord quién puede colgar la conversación de `/voz` (#715)
+
+- [ ] Con una conversación activa (gratis o en directo) abierta por Ana, otra persona sin admin pulsa **📞 Colgar** en el panel `/voz`: recibe un aviso en privado de que solo puede colgarla quien la abrió o un admin y la conversación sigue. Ana la cuelga con **📞 Colgar** y se termina; volver a pulsar el botón ya no da error.
+- [ ] Con la conversación activa abierta por Ana, una cuenta admin pulsa **📞 Colgar** y la cuelga aunque no la haya abierto.
+- [ ] En la conversación gratis abierta por Ana escuchando a Bea, Bea puede pedir por voz «duende, vete» y la conversación termina como antes; otra persona que no es Ana, Bea ni admin no puede colgarla pidiéndolo por voz, y Bea tampoco puede colgarla desde el panel si no es quien la abrió ni admin.
+- [ ] En la conversación en directo, **cuelga**/**vete** de otra persona distinta de quien la abrió (o un admin) no la cuelga y el Duende dice que solo puede colgarla quien la abrió o un admin; la de quien la abrió o un admin sí. En tertulia no se cuelga pidiéndolo por voz (solo con **📞 Colgar** de quien la abrió o un admin).
+- [ ] Los cortes automáticos siguen igual: 5 min sin hablar y 30 min de tope en la gratis, e inactividad y tope en la directo cuelgan sin pedir permiso.
+
+## T-110 Probar en Discord los avisos públicos de la conversación de `/voz` (#714)
+
+- [ ] Con `DUENDE_LIVE_MODEL=desactivado`, `/voz` → **💬 Conversación** en un canal de texto: al empezar aparece en el canal un aviso público de que el bot escucha a la persona elegida (o a quien pulsa), sin @menciones ni notificaciones (prueba también con un apodo con markdown o `@everyone`); quien pulsa sigue viendo su respuesta privada.
+- [ ] Al acabar la conversación gratis (con **📞 Colgar**, «duende, vete», 5 min sin hablar, tope de 30 min, fallo de chat/escucha o conexión caída) aparece una sola vez en el canal el aviso público con el motivo; colgar dos veces o enviar el formulario dos veces seguidas no duplica los avisos.
+- [ ] Con `DUENDE_LIVE_MODEL` activado, la conversación en directo también publica el aviso de inicio al empezar (con sus opciones y a quién escucha si se eligió «solo con») y uno solo de fin al colgar o al cortarse por inactividad, tope o fallo; si la conversación no llega a empezar (sin canal de voz, sin permisos o error al conectar), no publica ningún aviso.
+- [ ] En un canal de texto donde el bot no pueda escribir (sin permiso Enviar mensajes), la conversación empieza, responde y se puede colgar con normalidad: los avisos fallan en silencio y solo quedan en el registro.
+
+## T-111 Probar en Discord elegir personalidad al empezar la conversación de `/voz` (#716)
+
+- [ ] Con `DUENDE_LIVE_MODEL=desactivado`, `/voz` → **💬 Conversación** abre el formulario **💬 Conversación por turnos** con el campo opcional **Personalidad** (vacío = la del canal, «La del canal (por defecto)»). Sin tocarlo, la conversación usa la personalidad del canal (prueba con una personalidad puesta en `/duende` → 🎭 Personalidad) y los avisos no la nombran; eligiendo otra existente, el aviso público y la respuesta privada de inicio añaden **🎭 Personalidad: …**, el Duende habla con esa personalidad y la del canal no cambia (sigue en `/duende` → 🎭 Personalidad y en el chat escrito del canal).
+- [ ] En esa conversación gratis con una personalidad distinta a la del canal, si la personalidad elegida tiene voz propia en `/duende` → 🎭 Personalidad → 🗣️ Voz, la respuesta hablada suena con su voz (y velocidad, tono y volumen) y no con la del canal; sin voz propia usa la del canal/global como siempre.
+- [ ] Si se abre el formulario con una personalidad y se borra desde `/duende` antes de enviarlo, al enviar la conversación empieza con la personalidad del canal (u otra equivalente si no hay), sin dar error y sin nombrar la borrada, tanto en gratis como en directo.
+- [ ] Con `DUENDE_LIVE_MODEL` activado, el formulario **💬 Conversación en directo** tiene también la personalidad opcional (sin pasar de 5 campos); elegida, el Duende en directo responde con sus instrucciones, el aviso la nombra y la del canal no cambia.
+- [ ] Con más de 25 personalidades en la base, el desplegable ofrece como mucho 25 opciones (las primeras) y el modal sigue abriéndose en móvil y escritorio sin error de componentes; sin ninguna personalidad, el campo no aparece y la conversación usa la del canal.
+
+## T-112 Probar en Discord el aviso antes del tope de duración de la conversación de `/voz` (#717)
+
+- [ ] Con `DUENDE_LIVE_MODEL=desactivado`, `/voz` → **💬 Conversación** en un canal de texto: a los 28 minutos de empezar (cuando quedan 2 minutos de los 30) aparece en el canal un aviso público de que le quedan 2 minutos antes de cortarse por el tope de duración, sin @menciones ni notificaciones y sin que el bot hable encima de la conversación; a los 30 minutos llega el aviso de fin como siempre. El aviso sale una sola vez.
+- [ ] Colgar la conversación antes de que queden 2 minutos no deja ningún aviso de tiempo después; colgarla y abrir otra inmediatamente no hace que salga el aviso de la anterior (el nuevo sale, si llega, a sus propios 28 minutos).
+- [ ] El corte tras 5 minutos sin hablar sigue igual y no muestra el aviso de tiempo.
+- [ ] Con `DUENDE_LIVE_MODEL` activado y `DUENDE_LIVE_MAX_DURATION_MS` de más de 2 minutos (por ejemplo `180000`, 3 minutos), la conversación en directo avisa en el canal cuando quedan 2 minutos para su tope, una sola vez; con un tope de 2 minutos o menos no se avisa antes de cortar.
+
+## T-113 Probar en Discord el perfil privado (#992)
+
+- [ ] En un canal con otra cuenta mirando, `/perfil privado:sí`: la respuesta solo la ve quien lo pide. Sin la opción, la respuesta y las pestañas salen en el canal como siempre.
+- [ ] En el perfil privado, recorrer 👤 Perfil, 💰 Economía (ingresar/sacar/movimientos), 🎲 Juegos (abrir apuestas, un partido y apostar; abrir el casino y jugar una partida; retos, mis jugadas y stats), 🏅 Logros (filtros, páginas, búsqueda y vitrina), 🏆 Rankings, 🍿 Plex, ⚖️ Comparar, 🎨 Color y ✏️ Presentación: ninguna pantalla ni aviso se publica en el canal, y todas las pantallas nuevas solo las ve quien lo pide. Pulsar dos veces seguidas un botón no publica nada.
+- [ ] Con `privado:sí usuario:@otra con:@tercera` la comparación también es privada y sigue respetando lo que cada persona haya ocultado (economía y logros de Plex).
+- [ ] Los botones de un mensaje público antiguo de `/perfil`, `/nivel` o `/logros` siguen respondiendo en público o en su mensaje como antes.
+- [ ] Si desde el perfil privado se lanza un reto (🎲 Juegos → ⚔️ Retos), el panel sigue en privado, pero el mensaje del reto sí se publica en el canal porque lo tiene que ver el rival.
+- [ ] Fuera del perfil, los paneles efímeros de siempre no cambian: `/duende` → 💬 Hablar responde en el canal y `/plex` → 🎬 Sesión de cine publica la sesión en el canal. Los avisos personales del casino (por ejemplo una tragaperras sin saldo) siguen saliendo solo para quien juega cuando se abre desde un perfil privado.
+
+## T-114 Probar en Discord el menú contextual «Ver perfil» (#990)
+
+- [ ] Después de volver a registrar los comandos en Discord (`npm run commands` o al arrancar el contenedor), clic derecho (o mantener pulsado en el móvil) en una persona → Apps → **Ver perfil**: el perfil sale solo para quien lo pide, con las mismas pestañas y botones que `/perfil privado:sí`, y usarlo dos veces seguidas funciona las dos veces.
+- [ ] Sobre un bot: responde en privado que los bots no tienen perfil. Sobre ti: abre tu propio perfil con tus botones (presentación, avisos). Sobre alguien sin datos o que ya no está en el servidor: abre su perfil sin errores.
+- [ ] Si esa persona oculta su economía o sus logros de Plex, no se ven al abrir su perfil desde el menú (ni al entrar en 🏅 Logros).
+- [ ] Con `/perfil` desactivado o restringido por canal o rol en `/paneladmin`, o con el modo mantenimiento activo sin ser admin, el menú avisa en privado de que no se puede; un admin en mantenimiento sí puede abrirlo.
+
+## T-115 Probar en Discord 🕒 Últimos conseguidos en 🏅 Logros (#993)
+
+- [ ] `/perfil` → 🏅 Logros → menú de filtros → **🕒 Últimos conseguidos**: salen solo los logros conseguidos, del más reciente al más antiguo, cada uno con su fecha (DD/MM/AAAA). Con más de 6, ◀ ▶ y 🔢 Ir a página pasan de página conservando el filtro; pulsar la opción o pasar de página dos veces seguidas deja la misma vista.
+- [ ] Un logro de la importación de Plex sale con **📼** y la fecha de la importación; los trofeos de Plex creados también salen si cuentan en 🏅 Logros.
+- [ ] Viendo el perfil de otra persona que oculta sus logros de Plex no aparece ninguno de Plex; en el tuyo sí. Sin ningún logro conseguido dice que no hay logros con este filtro; con una categoría desactivada en Config Global → Logros, sus logros no salen.
+- [ ] Desde `/perfil privado:sí` (o «Ver perfil» del menú contextual) la vista sigue en privado y no se publica en el canal.
+
+## T-116 Probar en Discord rankings sin quien ya no está en el servidor (#991)
+
+- [ ] Con dos cuentas de prueba en el servidor (una sale y la otra mira), la cuenta que sale tenía el primer puesto en Nivel (y datos en otro ranking, p. ej. Riqueza o Casino): en `/perfil` → 🏆 Rankings ya no aparece en la lista ni ocupa hueco; la posición 1 pasa a la siguiente persona y las páginas y «👤 Tu puesto» de quien mira coinciden con la ficha 👤 Perfil (🏆 Ranking) y con ⚖️ Comparar. En la ficha de quien se fue, 🏆 Ranking dice «Sin puesto».
+- [ ] Si esa cuenta vuelve al servidor, reaparece en los rankings con su XP, dinero y rachas de antes (no se borró nada). Lo mismo en los rankings fuera de `/perfil`: Casino de `/casino`, Plex, TTCL/mercado de `/cripto`, ⚽ Apuestas y 🏅 Liga, invitaciones y sonidos; el histórico 🗓️ Semanas sigue enseñando a los ganadores de semanas pasadas aunque se hayan ido.
+- [ ] Con la persona que iba primera en una categoría de la clasificación semanal fuera del servidor, el lunes se publica la clasificación sin ella y el premio se cobra la siguiente persona que sí está; si se vuelve a publicar o se reinicia el bot esa semana no se repite el pago. El aviso del domingo y la vista previa de `/paneladmin` → 🏆 Semanal tampoco la nombran.
+- [ ] Si Discord no responde o el bot acaba de arrancar sin la lista de miembros completa, abrir 🏆 Rankings no tarda ni deja a nadie fuera: siguen saliendo todos los que estaban (se filtra en cuanto la lista esté completa). Con una categoría en la que se han ido todos (p. ej. todos los de Plex), sale vacía sin errores; si en la semana todos los candidatos se han ido, la clasificación semanal no da premio a nadie.
+
+## T-117 Probar en Discord `/juegos` pasa a `/casino` (#1015)
+
+- [ ] Tras desplegar (se vuelven a registrar los comandos al arrancar), `/casino` está en la lista y `/juegos` ya no aparece. `/casino` sin opción abre 🎰 Casino, y `seccion:` (Casino, Apuestas, Retos, Mis jugadas, Stats) abre cada pestaña con el mismo aspecto que tenía `/juegos`.
+- [ ] Antes de desplegar, dejar una regla de canal o rol (o el comando apagado) sobre `juegos` en `/paneladmin` → ⚙️ Config Global → 🔐 Comandos y otro servidor con reglas en `juegos` y en `casino`. Tras la migración 119, la regla sale en `/casino`, `/casino` y sus botones la respetan (fuera del canal o sin el rol avisan en privado) y en el servidor con las dos reglas no se abre nada que antes no se pudiera.
+- [ ] Un mensaje antiguo de `/juegos` (botones `juegos_*`) sigue cambiando de pestaña al pulsarlo, y un botón `casino_*` de una partida o panel antiguo sigue funcionando. Un botón antiguo del `/ayuda` (`ayuda_abrir_juegos_*`) también abre `/casino`.
+- [ ] `/ayuda` y sus botones de abrir hablan de `/casino`; los pies de DM y avisos de apuestas, quiniela, favoritos, retos y el panel admin (🎉 Eventos) dicen `/casino`. 📊 Estadísticas del servidor suma los usos anteriores de `juegos` en `casino`.
+
+## T-118 Probar en Discord `/casino` en Components V2 (#1005)
+
+- [ ] `/casino` abre en el canal un mensaje V2 (contenedor) con el mismo texto y botones que antes; se navega por 🎰 Casino (resumen, stats, historial, ranking, autoexclusión), ⚽ Apuestas (listado, partido, formularios y confirmación, quiniela, liga, combinada, exchange), ⚔️ Retos (pasos para lanzar un reto y bloqueos), 📋 Mis jugadas (en juego, resueltas, cancelar, cash-out, repetir) y 📊 Stats sin que ninguna pantalla se quede vacía ni falle al editar.
+- [ ] Una partida completa de cada juego (tragaperras con animación y serie automática, blackjack con seguro/separar, ruleta con animación, adivinar, PPT y su mejor de 3, rasca y doble o nada) acaba y se repite en V2; si falla un cobro o el resultado de una mano, el error se ve dentro del panel y no lo sustituye por un texto suelto.
+- [ ] Con historial, ranking y listas de apuestas muy llenos el mensaje sigue cabiendo en los límites de Discord (sin error de componentes ni de caracteres); los menús y botones siguen funcionando en páginas y opciones.
+- [ ] Un botón, select o modal de un mensaje antiguo en embed (de `/casino`, de una partida en curso, de Mis jugadas o de la quiniela) sigue funcionando y, al pulsarlo, el mensaje pasa a V2 sin romperse. Pulsar dos veces seguidas no repite cobros ni animaciones, y pulsar el panel de otra persona no lo toca.
+- [ ] La pestaña 🎲 Juegos de `/perfil` abre `/casino` en un mensaje nuevo privado (también desde un perfil privado y desde un botón antiguo); el perfil sigue en su embed. `/casino` sin pasar por `/perfil` sigue siendo público en el canal.
+- [ ] El ranking 🎰 Casino de `/perfil` sigue saliendo en embed, con el mismo aspecto, y no enseña a quien ya no está en el servidor; si vuelve, reaparece. Los avisos privados del casino (sin saldo, en curso, autoexclusión) siguen saliendo solo para quien juega.
+
+## T-119 Probar en Discord salas dentro de `/casino` (#1016)
+
+- [ ] Tras volver a registrar los comandos en Discord, `/bingo`, `/poker`, `/carreras` y `/torneo` ya no están en la lista; solo queda `/casino` para jugar (`/loteria` sigue aparte). `/casino` tiene las pestañas 🎰 Juegos · 🃏 Salas · ⚽ Apuestas · ⚔️ Retos · 📋 Lo mío; `seccion:` ofrece esas cinco y las antiguas siguen llevando a su pantalla.
+- [ ] 🃏 Salas enseña las cuatro secciones (Bingo, Póker, Carreras, Torneo) con su estado real, su botón a la derecha (Bingo: **Abrir sala** o **Entrar** si ya hay una; Póker: **Abrir mesa** o **Ver mesa** si ya hay una; Carreras: **Apostar**; Torneo: **Ver**) y líneas entre ellas, con las pestañas debajo. Sin salas abiertas dice «Ninguna sala abierta», «Ninguna mesa abierta», «No hay carreras abiertas» y «Ningún torneo en marcha»; con sala de bingo dice «Sala abierta · N/6 · bote X», con mesa de póker «Mesa abierta · N/6», con carrera «La próxima sale en N min» y con torneo «Juego · en curso» (o «inscripción abierta»).
+- [ ] **Bingo** (`Abrir sala`/`Entrar`) abre una sala pública en el canal y cobra la entrada; pulsarlo otra vez enseña la sala que ya hay sin abrir otra ni cobrar de nuevo. **Póker** (`Abrir mesa`) abre un formulario con las fichas (2.000 por defecto, de 1.000 a 10.000): enviarlo abre una mesa pública en el canal; un importe fuera de rango o sin efectivo avisa en privado y no deja mesa; enviarlo dos veces no abre dos mesas ni cobra dos veces. Con la mesa ya abierta el botón dice **Ver mesa** y responde en privado con el enlace al mensaje, sin formulario. **Carreras** (`Apostar`) enseña en privado la carrera abierta con sus botones para apostar y las últimas. **Torneo** (`Ver`) enseña en privado el torneo en marcha con su botón de inscribirse.
+- [ ] Abriendo `/casino` desde `/perfil privado:sí` → 🎲 Juegos → 🃏 Salas, **Bingo** y **Póker** publican su mensaje en el canal (no sale efímero ni queda marcado como privado), mientras que **Carreras** y **Torneo** responden en privado. Si cometes un error (sin efectivo, importe inválido, sala ya abierta), el aviso es solo para ti.
+- [ ] En `/paneladmin` → ⚙️ Config Global → 🔐 ACL, escribir la clave de una sala (`bingo`, `poker`, `carreras` o `torneo`) guarda su regla aunque su comando ya no exista y la lista la enseña. Una regla de canal o rol sobre `bingo` impide abrir la sala desde otro canal o sin el rol (avisa en privado y no cobra) y sus botones en el mensaje público tampoco funcionan fuera de la regla; dentro del canal y con el rol sí. Lo mismo con `casino` apagado o restringido: no se abre ninguna sala desde `/casino`.
+- [ ] Los mensajes públicos de salas abiertas antes del cambio siguen funcionando: entrar al bingo, sentarse/jugar al póker, apostar en carreras e inscribirse al torneo. Los botones antiguos de `/casino`, `/ayuda` (`ayuda_abrir_casino_casino`, `..._apuestas`, `..._retos`, `..._jugadas`, `..._stats` y `ayuda_abrir_juegos_*`) y `seccion:` antiguo siguen llevando a su sitio. 📋 Lo mío → 📊 Stats incluye las manos jugadas, ganadas y fichas de póker; y no queda ningún texto de ayuda o panel que pida usar `/bingo`, `/poker`, `/carreras` o `/torneo`.
+- [ ] Si Discord falla al publicar la sala de bingo o la mesa de póker (probar desconectando permisos de escritura en el canal), no queda la sala abierta ni el dinero cobrado.
+
+## T-120 Probar en Discord el blackjack con la mesa dibujada (#1006)
+
+- [ ] En `/casino` → 🎰 Juegos → 🃏 Blackjack, tras apostar, el mensaje enseña la mesa dibujada (crupier arriba con sus puntos y una carta boca abajo, tú abajo) y al pedir, plantarse, doblar, separar, rendirse, asegurar o terminar se sustituye por una imagen nueva, sin que quede la anterior pegada; el texto sigue enseñando cartas, apuesta, saldo y resultado.
+- [ ] Con un as visible del crupier sale **¿Seguro?** y la mesa lo dice; al pagar o no el seguro, la imagen cambia (y si el crupier tiene blackjack se ven sus cartas). Al separar se ven dos manos y la que se está jugando va marcada en dorado; al terminar cada mano se ve su resultado y al final el resumen con la imagen de las dos manos. Con una mano larga (varias cartas) y con dos manos largas separadas no se corta ni se sale ninguna carta.
+- [ ] El saldo y la apuesta del texto coinciden con lo cobrado y pagado (victoria, derrota, empate, blackjack natural, pasarse, doblar, separar, rendirse y seguro). Pulsar dos veces seguidas un botón (probar con Doblar o Separar) no cobra dos veces ni deja una imagen antigua; si otra persona pulsa un botón de la partida, solo ve el aviso de que no puede y la partida no cambia.
+- [ ] Si se deja una partida sin tocar más de 15 minutos se liquida como perdida y se puede empezar otra; tras un reinicio del bot se devuelve lo apostado en la partida a medias (comprobado en los registros). En móvil y escritorio la imagen de la mesa se ve completa y legible.
+
+## T-121 Probar en Discord la ruleta con la rueda dibujada (#1007)
+
+- [ ] En `/casino` → 🎰 Juegos → 🎡 Ruleta, la elección de tipo de apuesta (color, par/impar, mitad, docena, número exacto por rangos y desplegable y calle), el importe y los últimos números salen con el aspecto nuevo; cada tipo lleva a su pantalla de importe y desde ahí se juega.
+- [ ] Al apostar se ve la rueda dibujada girando y se para en el número que ha salido; mientras gira no se ve el número, ni el resultado, ni el saldo, ni botones. Al parar sale el resultado dibujado (número grande, color y paridad, lo ganado o perdido, la apuesta y los últimos números) y en el texto el saldo antes/ahora/neto y el botón Repetir.
+- [ ] Probarlo con varios números (el 0, un rojo y un negro) y en móvil: el número y el resultado se leen grandes y a plena opacidad. Apostar a número exacto, a calle y a docena cobra y paga como siempre.
+- [ ] Pulsar Repetir dos veces seguidas o durante el giro no cobra dos apuestas ni lanza dos tiradas; otra persona no puede pulsar los botones. Si se cae Discord a mitad del giro, el resultado se paga igual una sola vez; si se reinicia el bot entre el giro y el resultado, se devuelve lo apostado al arrancar (comprobado en los registros).
+
+## T-122 Probar en Discord la tragaperras con carretes dibujados (#1008)
+
+- [ ] En `/casino` → 🎰 Juegos → 🎰 Tragaperras, el selector de importes sale en morado con el **Bote** debajo; al tirar se ve el GIF de los carretes girando y, al parar, la escena dibujada con el resultado: premio grande y con color (sin premio, doble que recupera, doble, triple y jackpot) y la apuesta con el neto.
+- [ ] Mientras gira no se ve el resultado, ni el premio, ni el saldo, ni botones; al acabar salen el resultado dibujado, el texto con saldo y apuesta, los botones de siempre y el desplegable de la tirada automática. Probarlo en móvil: los ocho símbolos se distinguen y el premio se lee.
+- [ ] La tirada automática sigue haciendo sus ediciones cada tres tiradas y al final (una imagen como mucho en cada una: GIF mientras dura y resumen dibujado al acabar); ⏹️ Parar corta la serie igual que antes. El panel de 🏆 Jackpots enseña el bote actual y la última lista, y la ayuda (botón de mensajes antiguos) sale con la tabla de símbolos dibujada.
+- [ ] Pulsar dos veces Repetir o tirar dos veces seguidas no cobra dos apuestas; otra persona no puede pulsar los botones; si se cae Discord a mitad, se cobra y paga igual una sola vez; si se reinicia el bot entre el giro y el resultado, se devuelve lo apostado al arrancar (comprobado en los registros). Al pasar a otra pantalla desde el resultado no queda la imagen anterior.
+
+## T-123 Probar en Discord adivinar, rasca, PPT y doble o nada dibujados (#1009)
+
+- [ ] En `/casino` → 🎰 Juegos → 🔮 Adivinar se ve la barra de las cuatro rondas, la carta tapada y, tras cada acierto, las cartas descubiertas; la siguiente sigue boca abajo en la imagen y en el texto (no aparece su valor antes de tiempo). Ganar, perder y retirarse se distinguen de un vistazo; retirarse no enseña la carta pendiente.
+- [ ] En 🎟️ Rasca se ve el cartón de 3×3 con las tres casillas ganadoras en verde y el premio con su multiplicador y neto, o «SIN PREMIO» con lo perdido. En ✂️ PPT la mano suelta y la serie al mejor de 3 enseñan las dos manos, el aro verde de quien gana y el marcador; en la serie el subtítulo dice la mano o «FINAL». En 🎲 Doble o nada se ve la moneda con cara o cruz y el resultado en verde o rojo.
+- [ ] Si falla el dibujo o la subida (probar desconectando permisos de adjuntos si se puede), la partida se cobra y paga igual una sola vez y el texto sale sin imagen; al pasar a otra pantalla desde el resultado no queda la imagen anterior. En móvil todas las escenas se leen y ninguna mano o fila queda descentrada.
+- [ ] Pulsar dos veces seguidas con el dibujo lento (o un botón repetido) no cobra ni paga dos veces; otra persona no puede tocar una partida o serie ajena; una partida abandonada o caducada se liquida o dice que ya no está; tras un reinicio del bot se devuelve lo apostado. En ⚔️ Retos, un duelo de PPT no enseña la jugada de ninguna de las dos hasta que han elegido las dos.
+
+## T-124 Probar en Discord la portada y las pantallas nuevas del casino (#1010)
+
+- [ ] `/casino` → 🎰 Juegos enseña la cabecera dibujada, el efectivo y una línea por juego (tragaperras con su bote, blackjack, ruleta, adivinar, piedra-papel-tijera y rasca) con su botón **Jugar**, y las pestañas debajo. En fin de semana de casino o con la autoexclusión activa, la portada lo avisa. En móvil se ve entera.
+- [ ] **📊** lleva a las estadísticas y desde ahí a historial, ranking, jackpots y autoexclusión, todo en texto ordenado y sin arrastrar la imagen de la pantalla anterior. El selector de importes de cada juego usa su color.
+- [ ] Las frases del Duende salen solo al acabar la partida y con jackpot o 1.000 monedas o más de diferencia neta; nunca durante el giro ni en rondas intermedias. Los botones de mensajes antiguos siguen funcionando.
+
+## T-125 Probar en Discord las apuestas y la quiniela con el panel nuevo (#1011)
+
+- [ ] En `/casino` → ⚽ Apuestas la lista sale en V2, con cuatro partidos por página, cada uno en su bloque con la hora y las cuotas de siempre y el botón verde **Apostar** al lado; debajo están las competiciones, **Quiniela**, **Liga**, **Combinada** y las pestañas. Con una jornada larga y nombres largos se navega por páginas sin cortarse ni salir errores de Discord, y si la API de cuotas no responde o no hay partidos sale un aviso privado V2 sin romper el panel.
+- [ ] Pulsar **Apostar** en un partido (o el desplegable de un mensaje antiguo) abre la ficha en V2 sin imagen, con cuotas, probabilidades, marcador exacto, mercados y los botones agrupados; un partido ya empezado sale con «apuestas cerradas» y los botones desactivados. La confirmación tras apostar sale en V2 con el importe, la cuota y el efectivo de siempre; pulsar dos veces el formulario no cobra dos veces.
+- [ ] 🧩 Combinada (vacía, con patas y con cinco partidos largos) sale en V2 con su botón **Quitar** al lado de cada pata y **Apostar combinada** / **Sistema** / **Vaciar** / **Actualizar** abajo; otro usuario no puede tocar tu boleto y un doble envío del formulario no cobra dos veces.
+- [ ] 🔁 Exchange: el libro, las confirmaciones de **A favor** y **En contra** y **Mis órdenes** salen en V2 con los importes y la comisión de siempre; el menú de cancelar está junto a tus órdenes, un doble clic en **Publicar** o **Cruzar** no cobra dos veces y otro usuario no puede cancelar tus órdenes.
+- [ ] 🧾 Quiniela: sin jornada sale el aviso en V2 (con **Crear quiniela** solo para admin), la jornada abierta enseña sus partidos, el bote y tu quiniela con ✅/❌ si ya has apostado, y cerrada lo avisa y desactiva Apostar. El editor de 10 partidos (también con nombres largos) cabe en los límites; los botones 1/X/2 llevan el índice del partido, un doble clic no rellena el siguiente, un partido bloqueado desactiva 1/X/2 y otra persona no puede tocar tu sesión. Los botones y menús de mensajes antiguos de apuestas y quiniela siguen funcionando.
+
+## T-126 Probar en Discord retos y Lo mío con el panel nuevo (#1012)
+
+- [ ] En `/casino` → ⚔️ Retos la pestaña sale en V2 sin imagen: tu efectivo y banco, los grupos TE TOCA A TI, ESPERANDO RESPUESTA, EN JUEGO y ÚLTIMOS, cada reto en su bloque con el botón **Ver** al lado que abre su mensaje; con más de dos retos en un grupo salen dos con botón y el resto en líneas compactas dentro de su grupo con su enlace `#id` y «…y N más» solo si aún quedan sin listar (y con muchos retos largos no hay error de componentes ni de caracteres ni markdown partido).
+- [ ] El mensaje público de un reto (partido, duelo y porra) sale en V2 sin imagen con su color por estado y los botones debajo; al crear un reto con rival la mención va en el texto y suena el rival (no el creador ni nadie más), y en un reto abierto no suena nadie. Una porra abierta enseña cada opción con su botón al lado; cerrada o resuelta ya no ofrece los de las opciones.
+- [ ] Un reto creado antes del cambio (mensaje con embed) se puede aceptar, jugar y resolver, y cancelar: al pulsar sus botones o al editarlo el cron, la liquidación o el panel admin, el mensaje pasa a V2 y deja de tener embed y content. Pulsar dos veces no cobra ni paga dos veces; otra persona sin permiso no puede.
+- [ ] En `/casino` → 📋 Lo mío la cabecera enseña el resumen de Casino, Apuestas y Retos y la cartera, y cada partido, quiniela, combinada, sistema o alerta en juego sale en su bloque con su botón al lado (**Cancelar**, **Ver** o **💸 Retirar**); con muchas jugadas largas cabe en los límites, aparece «…y N más» y las que no caben con botón salen en líneas compactas; sin nada sale el aviso vacío. Cancelar, retirar (cash-out), **🔁 Repetir última**, **📤 CSV**, **📊 Stats**, **📋 Resueltas** y los selects y botones de mensajes antiguos siguen funcionando; el doble clic no devuelve dos veces y otra persona no puede.
+
+## T-127 Probar en Discord bingo y carreras dibujados (#1018)
+
+- [ ] En `/casino` → 🃏 Salas → **Bingo**, la sala pública sale en V2 con su escena: tablero de los 75 números (B-I-N-G-O) con los ya cantados marcados en dorado, última bola, anteriores y bote (sin cartón), la entrada, los jugadores y los botones **🎟️ Entrar**, **▶️ Empezar ya** y **🎫 Mi cartón**. Al entrar otra cuenta se actualiza la escena y el texto; **🎫 Mi cartón** responde en privado con el cartón dibujado de 5×5 y las bolas marcadas en dorado, y una cuenta que no está en la sala no lo ve. Pulsar **Entrar** dos veces no cobra dos veces y otra persona no puede pulsar **▶️ Empezar ya**.
+- [ ] Al empezar, el mensaje canta una bola cada 3 segundos: el texto cambia en cada bola y la imagen se redibuja cada 5 bolas y al acabar, conservando el adjunto entre medias sin resubirlo (la pista y el cartón en texto solo salen si falta la imagen). Al completar un cartón sale **¡BINGO!** con el ganador y cobra el bote una sola vez; una sala con un solo jugador se cancela a los 2 minutos y devuelve la entrada. Con 6 jugadores y un bote grande todo cabe y se lee en móvil.
+- [ ] Una sala de bingo abierta antes del cambio (mensaje con embed) sigue funcionando: al pulsar **Entrar** o al editarla el cron pasa a V2 sin dejar el embed ni el content antiguo. Si falla el dibujo o la subida de adjuntos (probar quitando permisos de adjuntar), la partida se juega, se paga y se anuncia igual.
+- [ ] En el canal de carreras, la carrera abierta sale en V2 con la pista de los seis caballos, sus cuotas, lo apostado y los seis botones que abren el formulario. Al apostar dos veces no cobra dos veces; con la carrera cerrada el botón avisa y no abre el formulario.
+- [ ] A la hora, la carrera se anima en 5 fotogramas con la pista y los caballos avanzando, la final conserva las posiciones del último fotograma con el ganador en la meta, se ve su carril resaltado en dorado y quién cobra; se paga una sola vez y se anuncia. Una carrera sin aciertos y otra con varios ganadores se leen bien. Una carrera antigua en embed pasa a V2 al correr, y si falla el dibujo o Discord se resuelve, paga y anuncia igual.
+
+## T-128 Probar en Discord póker y torneo dibujados (#1019)
+
+- [ ] En `/casino` → 🃏 Salas → **Abrir mesa**, la mesa pública sale en V2 con la escena dibujada: tapete, bote, asientos con nombre y fichas y cartas comunitarias (con huecos punteados para las que faltan). Entre manos dice «ESPERANDO JUGADORES» y los botones 🪑 Sentarse, ▶️ Repartir, 🔙 Volver a jugar y 🚪 Levantarse; con una mano cada asiento enseña sus cartas boca abajo, el turno en verde, y los botones Retirarse, Pasar/Igualar, Subir, All-in y **🃏 Mis cartas**. Al retirarse alguien se marca en gris, al acabar se resalta al ganador en verde y el texto anuncia quién gana (y las manos en el showdown). **🃏 Mis cartas** responde en privado con las dos cartas dibujadas y una cuenta que no está en la mano no ve nada; en el mensaje público no aparece ninguna carta de nadie antes del final. Con 6 jugadores y nombres largos se leen todos los asientos en móvil.
+- [ ] Una mesa abierta antes del cambio (mensaje con embed) sigue funcionando: al pulsar un botón o al editarla el reparto o el cron pasa a V2 sin content ni embeds antiguos. Pulsar dos veces seguidas un botón no juega dos veces; fuera de turno avisa y no cambia nada. Si falla el dibujo o la subida de adjuntos o Discord no responde, la mano sigue, se guardan las fichas y se paga igual.
+- [ ] Al crear un torneo o verlo desde 🃏 Salas, el mensaje sale en V2 con su podio dibujado (siempre los tres escalones con su número; tres primeros con nombre y, en inscripción y en directo, el reparto previsto con el bote actual; sin guiones), la línea de horario con fecha y marcas relativas siempre en el texto, la clasificación en texto y el botón 🎟️ Inscribirme. Mientras se juega se repinta solo si cambia la clasificación (no cada minuto igual); al terminar enseña el reparto real y paga los premios. Un mensaje de torneo anterior en embed pasa a V2 al editarlo el cron o al inscribirse. Pulsar dos veces inscribirse no cobra dos veces; si falla el dibujo o Discord, el torneo se cancela o termina y paga igual. Con 6 inscritos y nombres largos se lee todo en móvil.

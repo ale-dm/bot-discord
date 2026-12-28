@@ -17,7 +17,7 @@
 
 ## Interfaz (`src/juegos/apuestas/`)
 
-`apuestas.js` (entrada desde `/juegos`, prefijos `apuestas_`, `apuesta_*`, modal `apuestas_modal_`), `partido.js` (ficha, botones, modal y confirmación), `rechazo.js` (texto de cada `motivo`), `combinada.js`, `repetir.js`, `alertas.js`, `listado.js`, `exportar.js` y `quiniela/` (`servicio.js` es el caso de uso: los manejadores no consultan la BD).
+`apuestas.js` (entrada desde `/casino`, prefijos `apuestas_`, `apuesta_*`, modal `apuestas_modal_`), `partido.js` (ficha, botones, modal y confirmación), `rechazo.js` (texto de cada `motivo`), `combinada.js`, `repetir.js`, `alertas.js`, `listado.js`, `exportar.js` y `quiniela/` (`servicio.js` es el caso de uso: los manejadores no consultan la BD).
 
 ## Tablas
 

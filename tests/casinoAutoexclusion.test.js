@@ -8,6 +8,7 @@ const tx = require("../src/systems/casinoTransactions");
 const autoexclusion = require("../src/systems/casinoAutoexclusion");
 const juegos = require("../src/commands/juegos/juegos");
 const ppt = require("../src/juegos/casino/ppt");
+const { texto, ids: idsV2 } = require("./helpers/v2");
 
 const G = "g-autoexclusion";
 const T0 = Date.parse("2026-10-14T12:00:00Z");
@@ -27,6 +28,8 @@ beforeEach(() => {
     reloj = jest.spyOn(Date, "now").mockReturnValue(T0);
     guildSettings.setSetting(G, "casino.global_cooldown_sec", 0);
     guildSettings.setSetting(G, "casino.daily_limit", 0);
+    guildSettings.setSetting(G, "logros.enabled", false);
+    guildSettings.setSetting(G, "pase.activo", false);
 });
 afterEach(() => reloj.mockRestore());
 
@@ -128,16 +131,17 @@ describe("el panel del casino", () => {
         update: jest.fn(async () => {}),
         reply: jest.fn(async () => {}),
     });
-    const ids = (p) => p.components.flatMap((f) => f.toJSON().components.map((c) => c.custom_id));
+    const ids = (p) => idsV2(p);
     const pulsar = async (u, id) => {
         const i = boton(u, id);
         await juegos.handleButton(null, i);
         return i.update.mock.calls[0][0];
     };
 
-    test("el resumen del casino tiene el acceso 🔒 Autoexclusión, que ofrece los tres periodos", async () => {
+    test("la portada lleva a 📊 y desde ahí se abre 🔒 Autoexclusión, que ofrece los tres periodos", async () => {
         const u = jugador();
-        expect(ids(await pulsar(u, "casino_home"))).toContain("casino_autoex");
+        expect(ids(await pulsar(u, "casino_home"))).toContain("casino_stats");
+        expect(ids(await pulsar(u, "casino_stats"))).toContain("casino_autoex");
         const pantalla = await pulsar(u, "casino_autoex");
         expect(ids(pantalla)).toEqual(["casino_autoex_dia", "casino_autoex_semana", "casino_autoex_mes", "casino_home"]);
     });
@@ -149,7 +153,7 @@ describe("el panel del casino", () => {
         expect(autoexclusion.hastaDe(u)).toBeNull();
 
         const hecho = await pulsar(u, "casino_autoex_ok_semana");
-        expect(hecho.embeds[0].toJSON().description).toContain(`<t:${Math.floor((T0 + 7 * DIA) / 1000)}:F>`);
+        expect(texto(hecho)).toContain(`<t:${Math.floor((T0 + 7 * DIA) / 1000)}:F>`);
         expect(autoexclusion.hastaDe(u)).toBe(T0 + 7 * DIA);
     });
 
@@ -158,8 +162,8 @@ describe("el panel del casino", () => {
         autoexclusion.activar(u, "dia");
         const pantalla = await pulsar(u, "casino_autoex");
         expect(ids(pantalla)).toEqual(["casino_home"]);
-        expect(pantalla.embeds[0].toJSON().description).toContain("No se puede levantar antes");
-        expect((await pulsar(u, "casino_home")).embeds[0].toJSON().description).toContain("autoexcluido");
+        expect(texto(pantalla)).toContain("No se puede levantar antes");
+        expect(texto(await pulsar(u, "casino_home"))).toContain("autoexcluido");
         // Confirmar de nuevo (mensaje viejo) no cambia nada.
         await pulsar(u, "casino_autoex_ok_mes");
         expect(autoexclusion.hastaDe(u)).toBe(T0 + DIA);

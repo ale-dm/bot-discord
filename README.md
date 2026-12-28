@@ -19,19 +19,19 @@ Casi todo está en estos **paneles** con pestañas y botones, enlazados entre s�
 | Panel | Qué hay |
 |---|---|
 | `/perfil [usuario] [seccion]` | 👤 Perfil (nivel, racha, recompensas) · 💰 Economía (efectivo y banco, ingresar, sacar, transferir, movimientos, 🎁 recompensa diaria) · 🎲 Juegos · 🏅 Logros · 🏆 Rankings. El de otra persona se ve entero; los botones de acción, solo en el tuyo |
-| `/juegos [seccion]` | 🎰 Casino (blackjack, tragaperras, ruleta, adivinar, PPT) · ⚽ Apuestas (partidos y quiniela) · ⚔️ Retos (1 contra 1 a un partido, duelos y porras) · 📋 Mis jugadas · 📊 Stats |
+| `/casino [seccion]` | 🎰 Casino (blackjack, tragaperras, ruleta, adivinar, PPT) · ⚽ Apuestas (partidos y quiniela) · ⚔️ Retos (1 contra 1 a un partido, duelos y porras) · 📋 Mis jugadas · 📊 Stats |
 | `/tienda` | 🛒 Catálogo · 🎒 Inventario (con Usar) · 🧾 Mis compras. Sin subcomandos |
 | `/cripto` | 📈 Mercado (precio, gráfica, pool y eventos) · 🛒 Comprar · 💸 Vender (ambas con vista previa antes de confirmar) · 💼 Cartera · 🧾 Historial. Solo $TTCL |
 | `/duende` | 💬 Hablar · 🧠 Recuerdos · 🎭 Personalidad (las personalidades y los recuerdos de otros, solo admins) |
 | `/plex` | 🎬 Sesión de cine · 🎯 Para ti (recomendaciones) · 🎞️ Wrapped (tu resumen, privado) · 🏅 Mi Plex |
 | `/sonidos` | 🔊 El panel de sonidos del servidor en Components V2: 20 por página, categorías, MyInstants y ⚙️ Opciones (Mi entrada, Favoritos, Escuchar, Decir, YouTube y Proponer archivo); pulsa uno y el bot lo toca |
-| `/conectar` | 🔌 El bot entra a un canal de voz 30 minutos, para que `/sonidos` no entre y salga cada vez |
+| `/voz` | 🎙️ Panel de voz: dónde está el bot y hasta cuándo, 🔌 Entrar, 📍 Elegir canal y duración, +30 min, +2 h, Salir, ✍️ Decir, 📋 Cola y 🎵 Sonidos |
 | `/paneladmin` 🔒 | Banco, niveles, configuración, apuestas, catálogo, sistema, Plex, Seerr y auditoría |
 
 `/ayuda` explica cada parte y tiene botones que abren estos paneles. El dinero está en **efectivo** (con lo que se
 juega y se compra) o en el **banco** (seguro; hay que sacarlo para gastarlo). De momento los paneles son públicos
 (solo quien los abre puede pulsarlos); los avisos de error, `/paneladmin` y lo que el Duende recuerda, en privado.
-Aparte: `/avisos` (qué DM recibes), `/encuesta`, `/cumpleaños`, `/sugerencia`, `/recordar`, `/presentacion`, el Duende en el chat y por voz (`/imagen`, `/imagenes`, `/resumen`, `/tts`, `/escuchar`, `/conversación`), `/robar`, `/trabajar`, `/pase` (pase de batalla), `/bola8`, `/ping`, `/javier` y `/ayuda`. `/mensaje` es solo para admins.
+Aparte: `/avisos` (qué DM recibes), `/encuesta`, `/cumpleaños`, `/sugerencia`, `/recordar`, `/presentacion`, el Duende en el chat y por voz (`/imagen`, `/imagenes`, `/resumen`, `/voz`, `/escuchar`, `/conversación`), `/robar`, `/trabajar`, `/pase` (pase de batalla), `/bola8`, `/ping`, `/javier` y `/ayuda`. `/mensaje` es solo para admins.
 
 ## Puesta en marcha (desarrollo)
 
@@ -46,7 +46,7 @@ Otros comandos: `npm run start:bot` (sin voz) · `npm run start:vosk` (solo el s
 `npm run commands` (solo registrar los slash commands) · `npm run stt:test ruta.wav` · `npm run plex:check`
 (comprueba los logros de Plex contra el Tautulli de verdad, sin tocar la BD).
 
-Antes de subir cambios: `npm run check` (ESLint + Prettier + tests). `npm run lint:fix` y `npm run format`
+Antes de subir cambios: `npm run check` (lint y formato con Bun + tests). `npm run lint:fix` y `npm run format`
 corrigen lo automático; `npm run format:check` solo comprueba el formato. `main` y `developer` están
 protegidas: se trabaja en una rama (`feature/`, `fix/`, `refactor/`, `docs/`) y se mergea por PR (ver
 [CONTRIBUTING.md](CONTRIBUTING.md)).
@@ -76,19 +76,19 @@ el-duende/
 │   │   └── mensajes/         Construye los mensajes de esos envíos (puros)
 │   ├── commands/           Un fichero por slash command, agrupados por tema
 │   │   ├── duende/           /duende /imagen /imagenes /resumen /bola8 /javier
-│   │   ├── voz/              /tts /escuchar /conversación /sonidos /conectar
-│   │   ├── juegos/           /juegos (casino, apuestas, retos, mis jugadas y stats, en pestañas)
+│   │   ├── voz/              /voz /escuchar /conversación /sonidos
+│   │   ├── juegos/           /casino (casino, apuestas, retos, mis jugadas y stats, en pestañas)
 │   │   ├── economia/         /tienda (catálogo, inventario y compras) /cripto /robar /trabajar
 │   │   ├── plex/             /plex (sesiones de cine, recomendaciones, Wrapped y perfil de Plex)
 │   │   ├── progresion/       /perfil (perfil, economía, juegos, logros y rankings, en pestañas) /pase
 │   │   ├── admin/            /paneladmin (banco, niveles, config, apuestas, catálogo, sistema...) /mensaje
 │   │   └── general/          /ayuda /ping /avisos /encuesta /cumpleaños /sugerencia /recordar /presentacion
-│   ├── juegos/             Juegos del casino, apuestas y retos: no son comandos (se entra por /juegos), pero
+│   ├── juegos/             Juegos del casino, apuestas y retos: no son comandos (se entra por /casino), pero
 │   │                         sus botones se registran igual (casino/: blackjack, ruleta, tragaperras,
 │   │                         adivinar, ppt · apuestas/: partidos, quiniela, combinadas, mis jugadas · retos/).
 │   │                         Sus reglas están en systems/ y los datos en repositorios/
 │   ├── perfil/             Botones de dinero de /perfil (ingresar, sacar, transferir, movimientos)
-│   ├── paneles/            Mensajes de los paneles (embeds y botones) de /perfil, /juegos, /tienda, /cripto, /duende y /plex
+│   ├── paneles/            Mensajes de los paneles (embeds y botones) de /perfil, /casino, /tienda, /cripto, /duende y /plex
 │   ├── adminPanel/         Secciones de /paneladmin (banco, niveles, ajustes, apuestas, catálogo, sistema, Plex, Seerr, apodos y
 │   │                         perfiles del Duende, auditoría)
 │   ├── systems/            Lógica del bot que usan varios comandos

@@ -2,6 +2,7 @@ const guildSettings = require("../../systems/guildSettings");
 const adminAudit = require("../../systems/adminAudit");
 const { guardarAuditado } = require("./guardar");
 const duendeVoz = require("./duendeVoz");
+const duendeDiccionario = require("./duendeDiccionario");
 const probabilidadCanal = require("./probabilidadCanal");
 const { simpleModal, modalConCampos, SI_NO_NUMERICO } = require("../common");
 const { buildEconomiaPanel, abrirModalSeguro, abrirModalDeposito } = require("./economia");
@@ -295,7 +296,7 @@ async function accionTiendaEdit(interaction, id, guildId) {
 
 async function accionAclEdit(interaction, id, guildId) {
     const modal = modalConCampos("paneladmin_cfg_acl_modal", "ACL comando", [
-        { id: "command", label: "Comando (sin /)", value: "" },
+        { id: "command", label: "Comando o sala (sin /)", value: "" },
         { id: "enabled", label: "Comando habilitado", tipo: "radio", opciones: SI_NO_NUMERICO, valor: "1" },
         { id: "channels", label: "Canales permitidos (vacío = todos)", tipo: "canal", multiple: true, required: false },
         { id: "roles", label: "Roles permitidos (vacío = todos)", tipo: "rol", multiple: true, required: false },
@@ -354,6 +355,7 @@ const ACCIONES_BOTON = new Map([
     ["paneladmin_cfg_duende_channel", accionDuendeChannel],
     ["paneladmin_cfg_duende_tono", accionDuendeTono],
     ...duendeVoz.BOTONES,
+    ...duendeDiccionario.BOTONES,
     ...probabilidadCanal.BOTONES,
     ["paneladmin_cfg_duende_espontaneo", accionDuendeEspontaneo],
     ["paneladmin_cfg_cripto_market", accionCriptoMarket],
@@ -373,6 +375,7 @@ async function handleSettingsButton(interaction) {
     const guildId = interaction.guildId;
     const accion = ACCIONES_BOTON.get(id);
     if (accion) return accion(interaction, id, guildId);
+    if (await duendeDiccionario.handleButton(interaction)) return true;
     // Botones con id dinámico: cancelar un sorteo concreto (#541).
     if (id.startsWith("paneladmin_cfg_sorteos_cancel_")) {
         return accionSorteosCancelarUno(interaction, id, guildId, Number(id.replace("paneladmin_cfg_sorteos_cancel_", "")));

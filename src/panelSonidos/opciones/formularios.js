@@ -55,7 +55,7 @@ async function decir(interaction, deps = {}) {
     const r = await (deps.frases || frases).decir(
         interaction.guildId,
         interaction.member?.voice?.channel ?? null,
-        { texto, voz, userId: interaction.user.id },
+        { texto, voz, userId: interaction.user.id, autor: quienDe(interaction) },
         {
             alEmpezar: (info) => {
                 registrarEspera(interaction, info);
@@ -69,7 +69,9 @@ async function decir(interaction, deps = {}) {
         },
     );
     dejaDeSonar?.();
-    if (!r.ok) return interaction.followUp(efimero(`❌ ${r.motivo}`));
+    if (r.ok) return;
+    const motivo = String(r.motivo ?? "");
+    return interaction.followUp(efimero(/^[^\p{L}\p{N}\s]/u.test(motivo) ? motivo : `❌ ${motivo}`));
 }
 
 /** Formulario para proponer un sonido: nombre y archivo. */

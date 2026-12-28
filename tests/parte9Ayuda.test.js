@@ -6,6 +6,8 @@ const ayuda = require("../src/commands/general/ayuda");
 const juegos = require("../src/commands/juegos/juegos");
 const tienda = require("../src/commands/economia/tienda");
 const paneladmin = require("../src/commands/admin/paneladmin");
+const { FLAG_V2 } = require("../src/paneles/v2");
+const { ids: idsV2 } = require("./helpers/v2");
 
 const G = "guild-p9";
 db.prepare("INSERT INTO banco (userId, saldo, enMano) VALUES ('p9', 0, 1000)").run();
@@ -14,7 +16,7 @@ db.prepare("INSERT INTO tienda (id, objetoId, precio, stock) VALUES (90, 90, 50,
 
 const client = {
     slashCommands: new Map([
-        ["juegos", juegos],
+        ["casino", juegos],
         ["tienda", tienda],
         ["paneladmin", paneladmin],
     ]),
@@ -30,7 +32,7 @@ const interaccion = (customId, { admin = false } = {}) => ({
     reply: jest.fn(async () => {}),
     update: jest.fn(async () => {}),
 });
-const ids = (payload) => payload.components.flatMap((r) => r.components.map((b) => b.data.custom_id));
+const ids = (payload) => idsV2(payload);
 
 afterEach(() => jest.restoreAllMocks());
 
@@ -42,8 +44,8 @@ test("/ayuda es pública y cada sección trae los botones de sus paneles, sin id
     for (const [seccion, esperado] of [
         ["progresion", ["ayuda_abrir_perfil_perfil", "ayuda_abrir_perfil_logros", "ayuda_abrir_perfil_rankings"]],
         ["economia", ["ayuda_abrir_perfil_eco", "ayuda_abrir_tienda_catalogo"]],
-        ["casino", ["ayuda_abrir_juegos_casino", "ayuda_abrir_juegos_stats"]],
-        ["apuestas", ["ayuda_abrir_juegos_apuestas", "ayuda_abrir_juegos_retos", "ayuda_abrir_juegos_jugadas"]],
+        ["casino", ["ayuda_abrir_casino_juegos", "ayuda_abrir_casino_salas", "ayuda_abrir_casino_lomio"]],
+        ["apuestas", ["ayuda_abrir_casino_apuestas", "ayuda_abrir_casino_retos", "ayuda_abrir_casino_lomio"]],
         ["cripto", ["ayuda_abrir_cripto_"]],
     ]) {
         const b = interaccion(`ayuda_${seccion}`);
@@ -56,12 +58,28 @@ test("/ayuda es pública y cada sección trae los botones de sus paneles, sin id
 });
 
 test("abrir el casino desde la ayuda responde con un panel nuevo y público", async () => {
-    const i = interaccion("ayuda_abrir_juegos_casino");
+    const i = interaccion("ayuda_abrir_casino_juegos");
     await ayuda.handleButton(client, i);
     expect(i.update).not.toHaveBeenCalled();
     const payload = i.reply.mock.calls[0][0];
-    expect(payload.flags).toBeUndefined();
+    expect(payload.flags).toBe(FLAG_V2);
     expect(ids(payload)).toContain("casino_blackjack");
+});
+
+test("los botones antiguos de la ayuda de casino y salas siguen abriendo su pantalla", async () => {
+    for (const [id, titulo] of [
+        ["ayuda_abrir_casino_casino", undefined],
+        ["ayuda_abrir_juegos_casino", undefined],
+        ["ayuda_abrir_casino_salas", "🃏 Salas"],
+        ["ayuda_abrir_casino_jugadas", "📋 Lo mío"],
+        ["ayuda_abrir_casino_stats", "📊 Estadísticas de p9"],
+    ]) {
+        const i = interaccion(id);
+        await ayuda.handleButton(client, i);
+        const payload = i.reply.mock.calls[0][0];
+        expect(payload.flags).toBe(FLAG_V2);
+        expect(require("./helpers/v2").titulo(payload)).toBe(titulo);
+    }
 });
 
 test("abrir la tienda es pública y abre el panel de /tienda", async () => {
@@ -74,7 +92,7 @@ test("abrir la tienda es pública y abre el panel de /tienda", async () => {
 
 test("respeta los permisos de cada comando", async () => {
     jest.spyOn(guildSettings, "isCommandAllowed").mockReturnValue({ ok: false, message: "⛔ No aquí." });
-    const i = interaccion("ayuda_abrir_juegos_casino");
+    const i = interaccion("ayuda_abrir_casino_casino");
     await ayuda.handleButton(client, i);
     expect(i.reply).toHaveBeenCalledWith({ content: "⛔ No aquí.", flags: expect.any(Number) });
 });

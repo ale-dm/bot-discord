@@ -142,7 +142,7 @@ function mensajeAviso(partidos) {
     return (
         "⭐ **Hay partido de tus equipos favoritos:**\n\n" +
         partidos.map(lineaPartido).join("\n\n") +
-        "\n\nApuesta en /juegos → ⚽ Apuestas. Gestiona tus equipos en /favoritos."
+        "\n\nApuesta en /casino → ⚽ Apuestas. Gestiona tus equipos en /favoritos."
     );
 }
 

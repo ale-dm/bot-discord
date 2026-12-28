@@ -4,6 +4,8 @@ const db = require("../src/core/db");
 const guildSettings = require("../src/systems/guildSettings");
 const dinero = require("../src/systems/dinero");
 const quiniela = require("../src/juegos/apuestas/quiniela");
+const { FLAG_V2 } = require("../src/paneles/v2");
+const { titulo: tituloV2, texto: textoV2 } = require("./helpers/v2");
 
 jest.mock("../src/services/oddsApi", () => ({
     ...jest.requireActual("../src/services/oddsApi"),
@@ -98,7 +100,8 @@ describe("apostar", () => {
         const u = jugador();
         const i = await pulsar(u, `quiniela_apostar_${id}`);
         expect(i.reply).toHaveBeenCalledTimes(1);
-        expect(i.reply.mock.calls[0][0].embeds).toHaveLength(1);
+        expect(i.reply.mock.calls[0][0].flags & FLAG_V2).toBe(FLAG_V2);
+        expect(textoV2(i.reply.mock.calls[0][0])).toContain("Progreso:");
     });
 
     test("elegir pronósticos avanza el editor y se puede volver atrás, quitar y navegar", async () => {
@@ -128,7 +131,7 @@ describe("apostar", () => {
         const u = jugador();
         await pulsar(u, `quiniela_apostar_${id}`);
         const c = await pulsar(u, `quiniela_cancelar_${id}`);
-        expect(ultimo(c.update).embeds[0].data.title).toContain("cancelada");
+        expect(tituloV2(ultimo(c.update))).toContain("cancelada");
     });
 
     test("con todos los pronósticos, confirmar pide la cantidad en un formulario", async () => {
@@ -156,7 +159,7 @@ describe("apostar", () => {
             isFromMessage: () => false,
         };
         await quiniela.handleModal(null, modal);
-        expect(ultimo(modal.reply).content).toContain("Quiniela registrada");
+        expect(textoV2(ultimo(modal.reply))).toContain("Quiniela registrada");
         expect(dinero.efectivo(u)).toBe(saldoAntes - 200);
 
         const otra = interaccion(u, { customId: `quiniela_apostar_${id}` });

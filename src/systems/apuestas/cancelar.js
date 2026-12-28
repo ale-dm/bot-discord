@@ -1,6 +1,6 @@
 // Cancelar una apuesta a un partido (F-AP-05): mientras el partido no haya empezado, se devuelve lo apostado al sitio del
 // que salió (💵 efectivo o 🥷 dinero negro) menos una pequeña comisión (que desaparece). La apuesta se borra, así que no
-// cuenta en las estadísticas ni en el ranking; en el historial quedan la apuesta y la devolución. Se hace desde /juegos → 📋 Mis jugadas → ⏳ En juego.
+// cuenta en las estadísticas ni en el ranking; en el historial quedan la apuesta y la devolución. Se hace desde /casino → 📋 Mis jugadas → ⏳ En juego.
 const db = require("../../core/db");
 const dinero = require("../dinero");
 const { createLogger } = require("../../core/logger");

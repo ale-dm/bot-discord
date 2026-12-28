@@ -3,11 +3,14 @@ const db = require("../src/core/db");
 const guildSettings = require("../src/systems/guildSettings");
 const bj = require("../src/systems/blackjack");
 const blackjack = require("../src/juegos/casino/blackjack");
+const { titulo: tituloV2 } = require("./helpers/v2");
 
 const GUILD = "guild-bj";
 guildSettings.setSetting(GUILD, "casino.global_cooldown_sec", 0);
 guildSettings.setSetting(GUILD, "casino.daily_limit", 0);
 guildSettings.setSetting(GUILD, "casino.rtp_blackjack", 100);
+guildSettings.setSetting(GUILD, "logros.enabled", false);
+guildSettings.setSetting(GUILD, "pase.activo", false);
 
 const c = (value) => ({ value, suit: "♠️", display: String(value) });
 // Las cartas salen en el orden dado: jugador, jugador, crupier, crupier, y luego las que se pidan.
@@ -37,7 +40,7 @@ function interaccion(userId, extra = {}) {
     return i;
 }
 const boton = (userId, customId) => blackjack.handleButton(null, interaccion(userId, { customId }));
-const titulo = (i) => i.respuestas.at(-1).embeds?.[0]?.data.title;
+const titulo = (i) => tituloV2(i.respuestas.at(-1));
 
 test("doblar y ganar: cobra la segunda apuesta y paga el doble de las dos", async () => {
     const u = jugador();

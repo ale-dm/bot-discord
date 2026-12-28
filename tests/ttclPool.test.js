@@ -5,6 +5,9 @@ const dinero = require("../src/systems/dinero");
 const mercado = require("../src/systems/cripto/mercado");
 
 const G = "guild-ttcl-pool";
+const guildSettings = require("../src/systems/guildSettings");
+guildSettings.setSetting(G, "logros.enabled", false);
+guildSettings.setSetting(G, "pase.activo", false);
 let n = 0;
 function cliente(efectivo) {
     const id = `pool-${++n}`;

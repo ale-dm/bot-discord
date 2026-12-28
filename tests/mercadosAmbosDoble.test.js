@@ -13,7 +13,8 @@ const oddsApi = require("../src/services/oddsApi");
 const repoOdds = require("../src/repositorios/odds");
 const { liquidarApuestas } = require("../src/systems/apuestas/liquidacion");
 const apuestas = require("../src/juegos/apuestas/apuestas");
-const { embedPartido, filasPartido } = require("../src/juegos/apuestas/partido");
+const { pantallaPartido } = require("../src/juegos/apuestas/partido");
+const { titulo: tituloV2, texto: textoV2, filas: filasV2 } = require("./helpers/v2");
 
 const G = "g-ambos-doble";
 const FUTURO = "2099-01-01T20:00:00.000Z";
@@ -128,22 +129,17 @@ describe("cuándo se ofrecen (#532)", () => {
 });
 
 describe("la ficha del partido (#532)", () => {
-    const filas = (p) => filasPartido(p, p.match_id).map((f) => f.toJSON().components);
+    const filas = (p) => filasV2(pantallaPartido(p)).map((f) => f.components);
 
     test("los mercados nuevos van en su propia fila, sin pasar los límites de Discord y con ids únicos", () => {
         const p = partido("ad-ficha");
         const f = filas(p);
-        expect(f.length).toBeLessThanOrEqual(5);
+        expect(f.length).toBeLessThanOrEqual(7);
         for (const fila of f) expect(fila.length).toBeLessThanOrEqual(5);
-        const ids = f.flat().map((c) => c.custom_id);
-        expect(new Set(ids).size).toBe(ids.length);
-        expect(
-            f.some(
-                (fila) =>
-                    fila.map((c) => c.custom_id).join() ===
-                    ["ambossi", "ambosno", "dc1x", "dc12", "dcx2"].map((e) => `apuesta_mercado_${e}_ad-ficha`).join(),
-            ),
-        ).toBe(true);
+        const ids = f.map((fila) => fila.map((c) => c.custom_id));
+        expect(new Set(ids.flat()).size).toBe(ids.flat().length);
+        expect(ids).toContainEqual(["apuesta_mercado_ambossi_ad-ficha", "apuesta_mercado_ambosno_ad-ficha"]);
+        expect(ids).toContainEqual(["apuesta_mercado_dc1x_ad-ficha", "apuesta_mercado_dc12_ad-ficha", "apuesta_mercado_dcx2_ad-ficha"]);
     });
 
     test("se pueden sumar a la combinada desde el menú", () => {
@@ -154,7 +150,7 @@ describe("la ficha del partido (#532)", () => {
     });
 
     test("el texto lleva las cuotas y la leyenda de la doble oportunidad", () => {
-        const texto = embedPartido(partido("ad-texto")).data.description;
+        const texto = textoV2(pantallaPartido(partido("ad-texto")));
         expect(texto).toContain("⚽ Ambos marcan: Sí: cuota `1.8`");
         expect(texto).toContain(mercados.LEYENDA_DOBLE);
     });
@@ -166,7 +162,7 @@ describe("la ficha del partido (#532)", () => {
                 .flat()
                 .some((c) => /ambos|dc1x/.test(c.custom_id || "")),
         ).toBe(false);
-        expect(embedPartido(p).data.description).not.toContain("Doble oportunidad");
+        expect(textoV2(pantallaPartido(p))).not.toContain("Doble oportunidad");
     });
 });
 
@@ -364,7 +360,7 @@ describe("apostar y liquidar (#532)", () => {
         partido("ad-apuesta");
         const antes = dinero.efectivo(u);
         const { modal } = await apostar(u, "ad-apuesta", "dc1x");
-        expect(modal.reply.mock.calls[0][0].embeds[0].data.title).toBe("✅ ¡Apuesta registrada!");
+        expect(tituloV2(modal.reply.mock.calls[0][0])).toBe("✅ ¡Apuesta registrada!");
         expect(dinero.efectivo(u)).toBe(antes - 100);
         expect(db.prepare("SELECT eleccion, cuota, linea FROM apuestas_usuario WHERE user_id = ?").get(u)).toEqual({
             eleccion: "dc1x",

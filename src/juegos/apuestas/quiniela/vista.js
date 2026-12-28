@@ -1,86 +1,96 @@
-// Lo que se ve de la quiniela: la quiniela de una competición (o el aviso de que no hay, con el botón de crearla para admins).
-// Lo usan el comando (quiniela.js) y el botón Refrescar (quiniela/botones.js), así que no dependen uno del otro (#474).
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require("discord.js");
+// Lo que se ve de la quiniela (#1011) en Components V2: la quiniela de una competición (o el aviso de que no hay, con
+// el botón de crearla para admins), sus partidos como bloques claros y los botones de apostar. Lo usan el comando
+// (quiniela.js) y el botón Refrescar (quiniela/botones.js), así que no dependen uno del otro (#474).
+const { ButtonStyle, MessageFlags } = require("discord.js");
 const servicio = require("./servicio");
 const { DEPORTES } = require("../../../services/oddsApi");
 const { minimoAciertosQuiniela } = require("../../../systems/apuestas/liquidacion");
+const { cierreDeLaJornada } = require("../../../systems/apuestas/quinielaReglas");
 const { lineaQuiniela } = require("../../../paneles/misJugadas");
 const { filaPestanas } = require("../../../paneles/pestanasJuegos");
 const { esAdmin } = require("../../../core/permisos");
+const { COLOR_QUINIELA, boton, contenedor, edicionV2, fila, recortar, separador, texto, v2 } = require("../../../paneles/v2Comun");
+
+const TEXTO_PIE = "-# 1 = Local, X = Empate, 2 = Visitante";
 
 // La quiniela sin partido abierto: aviso (y botón de crearla, si es admin) con sus pestañas.
 function vistaSinQuiniela(interaction, deporte, deporteSeleccionado, isAdmin) {
-    const embed = new EmbedBuilder()
-        .setTitle(`🧾 Quiniela ${deporte.name}`)
-        .setDescription(
+    const c = contenedor(0x95a5a6);
+    c.addTextDisplayComponents(texto(`## 🧾 Quiniela ${deporte.name}`));
+    c.addSeparatorComponents(separador());
+    c.addTextDisplayComponents(
+        texto(
             "No hay quiniela activa para este deporte.\n\n" +
                 (isAdmin
                     ? "Como admin, puedes crear una jornada con los próximos 10 partidos."
                     : "Pide a un admin que cree la quiniela de la jornada."),
-        )
-        .setColor(0x95a5a6);
-
-    const components = [];
+        ),
+    );
+    c.addSeparatorComponents(separador());
     if (isAdmin) {
-        components.push(
-            new ActionRowBuilder().addComponents(
-                new ButtonBuilder()
-                    .setCustomId(`quiniela_crear_${deporteSeleccionado}`)
-                    .setLabel("🛠️ Crear quiniela")
-                    .setStyle(ButtonStyle.Primary),
-            ),
-        );
+        c.addActionRowComponents(fila(boton(`quiniela_crear_${deporteSeleccionado}`, "🛠️ Crear quiniela", ButtonStyle.Primary)));
     }
+    c.addActionRowComponents(filaPestanas(interaction.user.id, "apuestas"));
+    return v2(c);
+}
 
-    components.push(filaPestanas(interaction.user.id, "apuestas"));
-    return { embeds: [embed], components };
+function textoInfo(partidos, bote, tuya) {
+    const cerrada = Boolean(cierreDeLaJornada(partidos));
+    return (
+        (tuya ? "" : "Rellena la quiniela partido a partido con botones **1 / X / 2**.\n\n") +
+        `💰 Bote actual: **${bote}** monedas\n` +
+        `🏆 El 90 % se reparte entre quien más acierte, con **${minimoAciertosQuiniela(partidos.length)}** aciertos ` +
+        "como mínimo (si nadie llega, se devuelve lo apostado)." +
+        (cerrada ? "\n\n🔒 La quiniela ya está cerrada." : "")
+    );
+}
+
+function textoPartido(p, index, tuya) {
+    const base = `**${p.orden}. ${recortar(p.home_team, 50)} vs ${recortar(p.away_team, 50)}**`;
+    if (!tuya) return base;
+    const linea = tuya.detalle.lineas[index];
+    if (!linea) return base;
+    const marca = linea.acierto === null ? "⏳" : linea.acierto ? "✅" : "❌";
+    return `${base}\n-# tu pronóstico: ${linea.pick} ${marca}`;
+}
+
+function filaBotonesQuiniela(interaction, quiniela, tuya, deporteSeleccionado, cerrada) {
+    return fila(
+        tuya
+            ? boton(`misapuestas_activas_${interaction.user.id}`, "📋 Mis jugadas", ButtonStyle.Primary)
+            : boton(`quiniela_apostar_${quiniela.id}`, "🎟️ Apostar quiniela", ButtonStyle.Success, cerrada),
+        boton(`quiniela_refrescar_${deporteSeleccionado}`, "🔄 Refrescar"),
+        boton(`apuestas_pagina_${deporteSeleccionado}_1`, "⚽ Partidos"),
+    );
 }
 
 // La quiniela abierta: sus partidos, el bote, tu quiniela si ya has apostado y los botones de apostar.
 function vistaQuiniela(interaction, { quiniela, partidos, bote, tuya }, deporte, deporteSeleccionado) {
-    const listado = partidos.map((p) => `${p.orden}. ${p.home_team} vs ${p.away_team}`).join("\n");
-
-    // Si ya has apostado, tus pronósticos con ✅/❌ en los partidos jugados (antes solo se decía que ya
-    // habías apostado, y no había forma de volver a verlos).
-    const embed = new EmbedBuilder()
-        .setTitle(`🧾 ${quiniela.jornada} — ${deporte.name}`)
-        .setDescription(
-            (tuya ? "" : `Rellena la quiniela partido a partido con botones **1 / X / 2**.\n\n`) +
-                `💰 Bote actual: **${bote}** monedas\n` +
-                `🏆 El 90 % se reparte entre quien más acierte, con **${minimoAciertosQuiniela(partidos.length)}** aciertos ` +
-                `como mínimo (si nadie llega, se devuelve lo apostado).\n\n` +
-                `**Partidos:**\n${listado}`,
-        )
-        .setColor(0x2ecc71)
-        .setFooter({ text: "1 = Local, X = Empate, 2 = Visitante" });
+    const cerrada = Boolean(cierreDeLaJornada(partidos));
+    const c = contenedor(COLOR_QUINIELA);
+    c.addTextDisplayComponents(texto(`## 🧾 ${quiniela.jornada} — ${deporte.name}`));
+    c.addSeparatorComponents(separador());
+    c.addTextDisplayComponents(texto(textoInfo(partidos, bote, tuya)));
+    c.addSeparatorComponents(separador());
+    partidos.forEach((p, index) => {
+        if (index > 0) c.addSeparatorComponents(separador());
+        c.addTextDisplayComponents(texto(textoPartido(p, index, tuya)));
+    });
     if (tuya) {
-        embed.addFields({ name: `🎟️ Tu quiniela (${tuya.cantidad} 🪙)`, value: lineaQuiniela(tuya.detalle) });
+        c.addSeparatorComponents(separador());
+        c.addTextDisplayComponents(texto(`**🎟️ Tu quiniela (${tuya.cantidad} 🪙)**\n${lineaQuiniela(tuya.detalle)}`));
     }
-
-    const row = new ActionRowBuilder().addComponents(
-        tuya
-            ? new ButtonBuilder()
-                  .setCustomId(`misapuestas_activas_${interaction.user.id}`)
-                  .setLabel("📋 Mis jugadas")
-                  .setStyle(ButtonStyle.Primary)
-            : new ButtonBuilder()
-                  .setCustomId(`quiniela_apostar_${quiniela.id}`)
-                  .setLabel("🎟️ Apostar quiniela")
-                  .setStyle(ButtonStyle.Success),
-        new ButtonBuilder()
-            .setCustomId(`quiniela_refrescar_${deporteSeleccionado}`)
-            .setLabel("🔄 Refrescar")
-            .setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId(`apuestas_pagina_${deporteSeleccionado}_1`).setLabel("⚽ Partidos").setStyle(ButtonStyle.Secondary),
-    );
-
-    return { embeds: [embed], components: [row, filaPestanas(interaction.user.id, "apuestas")] };
+    c.addTextDisplayComponents(texto(TEXTO_PIE));
+    c.addActionRowComponents(filaBotonesQuiniela(interaction, quiniela, tuya, deporteSeleccionado, cerrada));
+    c.addActionRowComponents(filaPestanas(interaction.user.id, "apuestas"));
+    return v2(c);
 }
 
 /** Muestra la quiniela de una competición (la de `deporteForzado` si viene del botón Refrescar, que sustituye el mensaje). */
 async function mostrar(interaction, deporteForzado = null) {
     const deporteSeleccionado = deporteForzado || interaction.options?.getString?.("deporte") || "laliga";
-    const responder = (payload) => (deporteForzado && interaction.isButton?.() ? interaction.update(payload) : interaction.reply(payload));
+    const responder = (payload) =>
+        deporteForzado && interaction.isButton?.() ? interaction.update(edicionV2(payload)) : interaction.reply(payload);
     const deporte = DEPORTES[deporteSeleccionado];
 
     if (!deporte) {

@@ -1,4 +1,4 @@
-// 🔊 Sonidos en /paneladmin (subir con formulario y archivo, borrar con un menú) y /conectar (el canal que se elige, o el
+// 🔊 Sonidos en /paneladmin (subir con formulario y archivo, borrar con un menú) y /voz (el canal que se elige, o el
 // tuyo, y si ya está conectado se sale). Los formularios y los menús se simulan: no hay Discord.
 const fs = require("fs");
 const os = require("os");
@@ -8,7 +8,6 @@ const sonidos = require("../src/systems/sonidos");
 const presencia = require("../src/systems/presencia");
 const admin = require("../src/adminPanel/sonidos");
 const sonidosCmd = require("../src/commands/voz/sonidos");
-const conectar = require("../src/commands/voz/conectar");
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "admin-sonidos-"));
 process.env.SONIDOS_DIR = dir;
@@ -104,51 +103,6 @@ describe("el panel de admin", () => {
 describe("los comandos", () => {
     test("/sonidos ya no tiene opciones de admin: solo abre el panel", () => {
         expect(sonidosCmd.data.options).toHaveLength(0);
-    });
-
-    test("/conectar lleva la opción canal, solo de voz", () => {
-        const opcion = conectar.data.options.find((o) => o.name === "canal");
-        expect(opcion).toBeDefined();
-        expect(opcion.toJSON().channel_types).toEqual([2]); // GuildVoice
-    });
-
-    function interaccion({ canal = null, enVoz = null } = {}) {
-        return {
-            guildId: G,
-            user: { id: "ana" },
-            member: { voice: { channel: enVoz } },
-            options: { getChannel: () => canal, getString: () => null, getInteger: () => null },
-            reply: jest.fn(async () => {}),
-            deferReply: jest.fn(async () => {}),
-            editReply: jest.fn(async () => {}),
-        };
-    }
-
-    test("sin canal y sin estar en voz, lo pide", async () => {
-        const i = interaccion();
-        await conectar.run(null, i);
-        expect(i.reply.mock.calls[0][0].content).toMatch(/Entra a un canal de voz/);
-    });
-
-    test("con el canal elegido, entra y lo dice con la hora de salida", async () => {
-        const spy = jest.spyOn(presencia, "conectar").mockResolvedValue({ ok: true, canal: "General", expira: Date.now() + 30 * 60000 });
-        const elegido = { id: "c9", name: "General" };
-        const i = interaccion({ canal: elegido });
-        await conectar.run(null, i);
-        expect(spy).toHaveBeenCalledWith(elegido, { minutos: 30 });
-        expect(i.editReply.mock.calls[0][0].content).toMatch(/Conectado a \*\*General\*\*.*<t:\d+:t>/);
-        spy.mockRestore();
-    });
-
-    test("sin canal, si ya está conectado, se sale", async () => {
-        const spy = jest.spyOn(presencia, "actual").mockReturnValue({ canalNombre: "General" });
-        const des = jest.spyOn(presencia, "desconectar").mockReturnValue(true);
-        const i = interaccion();
-        await conectar.run(null, i);
-        expect(des).toHaveBeenCalledWith(G);
-        expect(i.reply.mock.calls[0][0].content).toMatch(/Me he salido/);
-        spy.mockRestore();
-        des.mockRestore();
     });
 });
 

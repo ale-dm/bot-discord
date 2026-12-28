@@ -1,6 +1,6 @@
 // 🛡️ Guardia del Duende (#553): el bot se queda en un canal de voz indefinidamente, sin temporizador, hasta que quien la
-// puso o un admin la deja. Es una presencia de systems/presencia.js con `guardia` (la misma conexión que /conectar, así
-// que /sonidos, /tts y el Duende por voz la reutilizan). Aquí está su registro persistido (tabla `guardia_voz`, migración
+// puso o un admin la deja. Es una presencia de systems/presencia.js con `guardia` (la misma conexión que /voz, así
+// que /sonidos, /voz y el Duende por voz la reutilizan). Aquí está su registro persistido (tabla `guardia_voz`, migración
 // 076), para volver a entrar al canal tras un reinicio, y quién puede quitarla.
 const db = require("../core/db");
 const presencia = require("./presencia");
@@ -51,7 +51,7 @@ function puedePoner(guildId, userId, esAdmin) {
 const avisoSoloQuienLaPuso = "⛔ Solo quien puso la guardia o un admin puede moverla o quitarla.";
 const avisoSinNivel = (guildId) => `🔒 La guardia es una ventaja del nivel ${nivel(guildId)}.`;
 
-/** Lo que impide poner o mover la guardia a esa persona, o null si puede (las mismas reglas en el panel y en /guardia). */
+/** Lo que impide poner o mover la guardia a esa persona, o null si puede (las mismas reglas en /voz y /duende). */
 function avisoParaPoner(guildId, userId, esAdmin) {
     if (!puedeGestionar(guildId, userId, esAdmin)) return avisoSoloQuienLaPuso;
     if (!puedePoner(guildId, userId, esAdmin)) return avisoSinNivel(guildId);
@@ -59,7 +59,7 @@ function avisoParaPoner(guildId, userId, esAdmin) {
 }
 
 /**
- * Pone la guardia en `canal` (sustituye a la presencia de /conectar o a la guardia que hubiera). Quién puede hacerlo lo
+ * Pone la guardia en `canal` (sustituye a la presencia de /voz o a la guardia que hubiera). Quién puede hacerlo lo
  * decide quien llama (puedeGestionar). `desde`: al recuperarla tras un reinicio, la fecha original.
  * @returns {Promise<{ ok: boolean, motivo?: string, canal?: string }>}
  */
@@ -89,7 +89,7 @@ function dejar(guildId, porUserId) {
 }
 
 /**
- * Pone o mueve la guardia con las comprobaciones de quien la pide (el panel y /guardia usan esto). Si ya está en ese
+ * Pone o mueve la guardia con las comprobaciones de quien la pide (los paneles /voz y /duende usan esto). Si ya está en ese
  * canal no vuelve a conectar. @returns {Promise<{ ok: boolean, ya?: boolean, canal?: string, aviso?: string, motivo?: string }>}
  */
 async function ponerSiPuede(canal, { porUserId, esAdmin = false, deps = {} } = {}) {
@@ -103,7 +103,7 @@ async function ponerSiPuede(canal, { porUserId, esAdmin = false, deps = {} } = {
 }
 
 /**
- * Quita la guardia con las comprobaciones de quien la pide (el panel y /guardia usan esto).
+ * Quita la guardia con las comprobaciones de quien la pide (los paneles /voz y /duende usan esto).
  * @returns {{ ok: boolean, sinGuardia?: boolean, aviso?: string }}
  */
 function quitarSiPuede(guildId, { porUserId, esAdmin = false } = {}) {

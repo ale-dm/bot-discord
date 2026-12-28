@@ -1,4 +1,4 @@
-// Cabos sueltos (revisión del 2026-10-08): /ayuda nombra /plex, /sonidos, /conectar y /pase; un logro completado da XP de
+// Cabos sueltos (revisión del 2026-10-08): /ayuda nombra /plex, /sonidos, /voz y /pase; un logro completado da XP de
 // pase (los de la importación de Plex, no); Mis jugadas y Stats cuentan las combinadas; y ⚽ Apuestas del panel admin
 // edita los premios de la liga.
 const db = require("../src/core/db");
@@ -13,9 +13,10 @@ const { buildApuestasHome, handleApuestasButton, handleApuestasModal } = require
 const G = "g-cabos-sueltos";
 let n = 0;
 
-test("/ayuda nombra /plex, /sonidos, /conectar y /pase", () => {
+test("/ayuda nombra /plex, /sonidos, /voz y /pase", () => {
     const texto = JSON.stringify(SECCIONES);
-    for (const cmd of ["/plex", "/sonidos", "/conectar", "/pase"]) expect(texto).toContain(cmd);
+    for (const cmd of ["/plex", "/sonidos", "/voz", "/pase"]) expect(texto).toContain(cmd);
+    expect(texto).not.toContain("/conectar");
 });
 
 describe("logros y pase de batalla", () => {

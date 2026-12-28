@@ -272,12 +272,20 @@ describe("trofeos", () => {
         expect(gemini.generateContentWithTimeout).toHaveBeenCalledTimes(1);
     });
 
-    test("en el perfil, los de cada título solo los ve quien los tiene; se reclaman como cualquier logro", () => {
+    test("en el perfil, los de cada título solo los ve quien los tiene; se cobran solos como cualquier logro", () => {
         const luis = achievements.listUserAchievements(G, "disc-9", { includeHidden: true }).map((a) => a.id);
         expect(luis).toContain("plext:temporada:bb:1");
         expect(luis).not.toContain("plext:serie:bb");
-        const r = achievements.claimAchievement(G, "disc-8", "plext:serie:bb");
-        expect(r).toMatchObject({ ok: true, reward: 300 }); // 250 + 10 por episodio
+        expect(achievements.claimAchievement(G, "disc-8", "plext:serie:bb")).toMatchObject({
+            ok: false,
+            msg: "Ese logro ya fue reclamado.",
+        });
+        const fila = require("../src/core/db")
+            .prepare(
+                "SELECT claimedAt FROM achievements_progress WHERE guildId = ? AND userId = 'disc-8' AND achievementId = 'plext:serie:bb'",
+            )
+            .get(G);
+        expect(fila.claimedAt).toEqual(expect.any(Number));
         const texto = perfilPanel.buildLogros(G, "disc-8", "disc-8", 0, false).embeds[0].data.description;
         expect(texto).toMatch(/🏆 (lo tiene|solo) el \d+ % del servidor/);
     });
@@ -454,6 +462,6 @@ describe("panel y preferencias", () => {
         await achievements.anunciarLogros(guild, "disc-8", muchos);
         const { content } = canal.send.mock.calls[0][0];
         expect(content.length).toBeLessThan(2000);
-        expect(content).toMatch(/\n…y \d+ más\nReclámalos/);
+        expect(content).toMatch(/\n…y \d+ más\nRecompensas ya cobradas en tu efectivo\.$/);
     });
 });

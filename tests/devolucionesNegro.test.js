@@ -22,6 +22,9 @@ const blackjackCobros = require("../src/systems/blackjackCobros");
 const { descontarApuesta, descontarExtra } = require("../src/systems/casinoTransactions");
 
 const G = "g-devoluciones";
+const guildSettings = require("../src/systems/guildSettings");
+guildSettings.setSetting(G, "logros.enabled", false);
+guildSettings.setSetting(G, "pase.activo", false);
 const FUTURO = "2099-01-01T20:00:00.000Z";
 let n = 0;
 

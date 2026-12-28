@@ -57,7 +57,7 @@ function mensaje(apuestas, minutos) {
             `   Apostaste **${a.cantidad.toLocaleString("es")}** 🪙 a **${eleccionTexto(a)}** · cuota ${Number(a.cuota).toLocaleString("es", { minimumFractionDigits: 2 })} → si aciertas, **${posible.toLocaleString("es")}** 🪙`
         );
     });
-    return `⏰ **En menos de ${minutos} minutos empieza${apuestas.length > 1 ? "n" : ""}:**\n${lineas.join("\n")}\n\nSíguelo en /juegos → 📋 Mis jugadas.`;
+    return `⏰ **En menos de ${minutos} minutos empieza${apuestas.length > 1 ? "n" : ""}:**\n${lineas.join("\n")}\n\nSíguelo en /casino → 📋 Mis jugadas.`;
 }
 
 /** Manda los recordatorios de partidos pendientes. @returns {Promise<number>} DMs enviados */
@@ -126,7 +126,7 @@ function mensajeQuiniela(q, borrador) {
     return (
         `🧾 **Te falta enviar la quiniela ${q.jornada}** (${deporte.name}): se cierra <t:${unix}:R> (<t:${unix}:t>).\n` +
         (borrador ? `📝 Tienes un borrador a medias: ${borrador.hechos} de ${borrador.total} pronósticos.\n` : "") +
-        "Envíala en /juegos → ⚽ Apuestas → 🧾 Quiniela."
+        "Envíala en /casino → ⚽ Apuestas → 🧾 Quiniela."
     );
 }
 

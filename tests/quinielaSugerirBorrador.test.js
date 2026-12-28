@@ -10,6 +10,7 @@ const liga = require("../src/systems/apuestas/liga");
 const quiniela = require("../src/juegos/apuestas/quiniela");
 const editor = require("../src/juegos/apuestas/quiniela/editor");
 const { pantallaLiga } = require("../src/paneles/liga");
+const { titulo: tituloV2, texto: textoV2, campo: campoV2, filas: filasV2, selects: selectsV2 } = require("./helpers/v2");
 
 jest.mock("../src/services/oddsApi", () => ({
     ...jest.requireActual("../src/services/oddsApi"),
@@ -56,7 +57,7 @@ const pulsar = async (userId, customId) => {
     await quiniela.handleButton(null, i);
     return i;
 };
-const cadena = (i) => /Cadena: `([^`]*)`/.exec(i.update.mock.calls.at(-1)[0].embeds[0].data.description)[1];
+const cadena = (i) => /Cadena: `([^`]*)`/.exec(textoV2(i.update.mock.calls.at(-1)[0]))[1];
 
 afterEach(() => {
     editor.sesionesQuiniela.clear();
@@ -105,7 +106,7 @@ describe("rellenar con los favoritos (#366)", () => {
         await pulsar(u, `quiniela_pick_${id}_2`); // el primero lo elige él: 2 (contra el favorito)
         const i = await pulsar(u, `quiniela_sugerir_${id}`);
         expect(cadena(i)).toBe("22X"); // el primero no cambia; el segundo y el tercero, con su favorito
-        expect(i.update.mock.calls.at(-1)[0].components[1].components.map((b) => b.data.custom_id)).toContain(`quiniela_sugerir_${id}`);
+        expect(filasV2(i.update.mock.calls.at(-1)[0])[1].components.map((b) => b.custom_id)).toContain(`quiniela_sugerir_${id}`);
         expect(borradores.cargar(u, id, 3)).toEqual(["2", "2", "X"]);
         const limpia = await pulsar(u, `quiniela_clear_${id}`); // «limpiar» quita el del partido actual (el segundo)
         expect(cadena(limpia)).toBe("2-X");
@@ -163,13 +164,13 @@ describe("borrador de la quiniela (#384)", () => {
         borradores.guardar(u, id, ["2", null, "1"]);
         const i = interaccion(u, `quiniela_apostar_${id}`);
         await quiniela.handleButton(null, i);
-        const embed = i.reply.mock.calls[0][0].embeds[0].data;
-        expect(embed.description).toMatch(/📝 Se ha recuperado tu borrador/);
-        expect(embed.description).toMatch(/Cadena: `2-1`/);
-        expect(embed.description).toMatch(/▶ 2\. L1 vs V1/); // empieza en el primer partido sin pronóstico
+        const embed = textoV2(i.reply.mock.calls[0][0]);
+        expect(embed).toMatch(/📝 Se ha recuperado tu borrador/);
+        expect(embed).toMatch(/Cadena: `2-1`/);
+        expect(embed).toMatch(/▶ 2\. L1 vs V1/); // empieza en el primer partido sin pronóstico
         // En cuanto elige algo, el aviso ya no sale.
         const siguiente = await pulsar(u, `quiniela_pick_${id}_X`);
-        expect(siguiente.update.mock.calls[0][0].embeds[0].data.description).not.toMatch(/recuperado/);
+        expect(textoV2(siguiente.update.mock.calls[0][0])).not.toMatch(/recuperado/);
     });
 
     test("hay un solo borrador por persona y quiniela; el nuevo sustituye al anterior, y sin pronósticos no queda ninguno", () => {
@@ -373,34 +374,32 @@ describe("liga por competición (#380)", () => {
         cerrada("champions", a, 3);
         cerrada("champions", b, 5);
         const general = pantallaLiga(G, a, OCT_2026);
-        const menu = general.components[0].components[0];
-        expect(menu.data.custom_id).toBe("liga_competicion");
-        expect(menu.options[0].data).toMatchObject({ value: "general", default: true });
-        expect(menu.options.map((o) => o.data.value)).toEqual(expect.arrayContaining(["laliga", "premier", "champions"]));
+        const menu = selectsV2(general)[0];
+        expect(menu.custom_id).toBe("liga_competicion");
+        expect(menu.options[0]).toMatchObject({ value: "general", default: true });
+        expect(menu.options.map((o) => o.value)).toEqual(expect.arrayContaining(["laliga", "premier", "champions"]));
 
         const champions = pantallaLiga(G, a, OCT_2026, "champions");
-        const embed = champions.embeds[0].data;
-        expect(embed.title).toBe("🏅 Liga de pronósticos · 2026-27 · Champions League 🏆");
-        expect(embed.description).toMatch(
+        expect(tituloV2(champions)).toBe("🏅 Liga de pronósticos · 2026-27 · Champions League 🏆");
+        expect(textoV2(champions)).toMatch(
             /Es solo informativo: los premios de fin de temporada se reparten con la clasificación \*\*general\*\*/,
         );
-        const campos = Object.fromEntries(embed.fields.map((f) => [f.name, f.value]));
-        expect(campos["📊 Clasificación"]).toMatch(new RegExp(`1\\. <@${b}> · \\*\\*5\\*\\* puntos`));
-        expect(campos["📍 Tu posición"]).toBe("2.º con **3** puntos");
-        expect(campos["🏆 Temporadas anteriores"]).toBeUndefined();
-        expect(champions.components[0].components[0].options.find((o) => o.data.default).data.value).toBe("champions");
-        expect(pantallaLiga(G, a, OCT_2026, "inventada").embeds[0].data.title).toBe(general.embeds[0].data.title);
+        expect(campoV2(champions, "📊 Clasificación")).toMatch(new RegExp(`1\\. <@${b}> · \\*\\*5\\*\\* puntos`));
+        expect(campoV2(champions, "📍 Tu posición")).toBe("2.º con **3** puntos");
+        expect(campoV2(champions, "🏆 Temporadas anteriores")).toBeUndefined();
+        expect(selectsV2(champions)[0].options.find((o) => o.default).value).toBe("champions");
+        expect(tituloV2(pantallaLiga(G, a, OCT_2026, "inventada"))).toBe(tituloV2(general));
     });
 
     test("una competición sin puntos lo dice, y el menú de /juegos la lleva a la liga de esa competición", async () => {
         const vacia = pantallaLiga(G, persona(), OCT_2026, "mundial");
-        expect(vacia.embeds[0].data.fields[0].value).toBe("Nadie ha sumado puntos en esta competición todavía.");
+        expect(campoV2(vacia, "📊 Clasificación")).toBe("Nadie ha sumado puntos en esta competición todavía.");
         const apuestasCmd = require("../src/juegos/apuestas/apuestas");
         const i = interaccion("x", "liga_competicion", { values: ["premier"] });
         await apuestasCmd.handleLiga(null, i);
-        expect(i.update.mock.calls[0][0].embeds[0].data.title).toMatch(/Premier League/);
+        expect(tituloV2(i.update.mock.calls[0][0])).toMatch(/Premier League/);
         const general = interaccion("x", "liga_competicion", { values: ["general"] });
         await apuestasCmd.handleLiga(null, general);
-        expect(general.update.mock.calls[0][0].embeds[0].data.title).not.toMatch(/Premier/);
+        expect(tituloV2(general.update.mock.calls[0][0])).not.toMatch(/Premier/);
     });
 });

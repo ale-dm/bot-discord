@@ -1,6 +1,6 @@
 // 🍿 Proteger la economía en la primera importación de Plex (F-PX-08). La primera vez que se calculan los logros de
 // Plex de alguien sale de golpe todo lo que ha visto en años: decenas de logros. Lo que se desbloquea mientras se le
-// calcula lo antiguo da solo una parte de las monedas al reclamarlo (plex.importacion_pct, por defecto el 50 %; se
+// calcula lo antiguo da solo una parte de las monedas al cobrarlo (plex.importacion_pct, por defecto el 50 %; se
 // cambia en Panel admin → Plex → 🏆 Trofeos).
 // "Lo antiguo" no se calcula de una vez: las fichas (series terminadas, sagas, directores) y los idiomas se piden poco a
 // poco en cada sincronización. Por eso la importación de cada uno dura desde su primer cálculo hasta que ya no queda
