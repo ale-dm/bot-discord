@@ -22,6 +22,20 @@ function efimero(payload) {
     return { ...datos, flags: flags | MessageFlags.Ephemeral };
 }
 
+function numeroFlags(flags) {
+    if (typeof flags === "number") return flags;
+    if (typeof flags === "bigint") return Number(flags);
+    if (typeof flags?.has === "function") return flags.has(MessageFlags.Ephemeral) ? MessageFlags.Ephemeral : 0;
+    return Number(flags?.bitfield) || 0;
+}
+
+/** Si el mensaje desde el que se pulsa solo lo ve quien lo pidió (efímero o abierto desde /perfil privado:sí). */
+function esMensajePrivado(interaction) {
+    const flags = interaction?.message?.flags;
+    if (flags !== undefined && flags !== null && (numeroFlags(flags) & MessageFlags.Ephemeral) === MessageFlags.Ephemeral) return true;
+    return perfilPrivado.esDePerfilPrivado(interaction?.message?.id);
+}
+
 // Marca de una respuesta que tiene que ser pública a propósito aunque salga de un perfil privado (charla del Duende,
 // sesión de cine, reto, mesa de juego, panel compartido...). Va como símbolo no enumerable: Discord no lo ve.
 const RESPUESTA_PUBLICA = Symbol.for("elduende.respuestaPublica");
@@ -202,6 +216,7 @@ async function avisoPrivado(interaction, payload, { diferido = false, metodo = "
 
 module.exports = {
     efimero,
+    esMensajePrivado,
     publico,
     conEfimero,
     sinEfimero,

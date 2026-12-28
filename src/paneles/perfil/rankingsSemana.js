@@ -6,6 +6,7 @@ const guildSettings = require("../../systems/guildSettings");
 const clasificacion = require("../../systems/clasificacionSemanal");
 const historial = require("../../systems/clasificacion/historial");
 const patrimonioNeto = require("../../systems/patrimonioNeto");
+const privacidad = require("../../systems/privacidadEconomia");
 const { momentoMadrid, lunesDe, sumarDias, fechaMadridAMs, aFecha } = require("../../core/zonaMadrid");
 const { fmtNumero } = require("../../core/formato");
 const { MEDALLAS } = require("./basicos");
@@ -82,19 +83,37 @@ function lineaPatrimonio(f, prefijo) {
     return `${prefijo} <@${f.userId}> — **${fmtNumero(f.total)}** 🪙\n   💵 ${fmtNumero(f.efectivo)} · 🏦 ${fmtNumero(f.banco)} · 🏪 ${fmtNumero(f.negocios)} · 💹 ${fmtNumero(f.cripto)}`;
 }
 
+/** Línea del puesto de quien oculta su economía: en público sin cifras; en privado, con el desglose (#997). */
+function lineaPatrimonioOculto(f, privado) {
+    const cabecera = `👤 Tu puesto: **#${f.puesto}** <@${f.userId}> — 🙈 oculto para los demás`;
+    if (!privado) return cabecera;
+    return (
+        `${cabecera} — **${fmtNumero(f.total)}** 🪙\n` +
+        `   💵 ${fmtNumero(f.efectivo)} · 🏦 ${fmtNumero(f.banco)} · 🏪 ${fmtNumero(f.negocios)} · 💹 ${fmtNumero(f.cripto)}`
+    );
+}
+
 /** 🏦 Patrimonio neto: efectivo + banco + negocios + cripto valorada. */
-function datosPatrimonioNeto(viewerId = null, presentes = null) {
+function datosPatrimonioNeto(viewerId = null, presentes = null, privado = false) {
     const top = patrimonioNeto.ranking(10, presentes);
     const lineas = top.map((f, i) => lineaPatrimonio(f, medalla(i)));
+    if (!lineas.length && privacidad.ocultos().size) lineas.push("Nadie muestra su economía todavía.");
     if (viewerId && !top.some((f) => String(f.userId) === String(viewerId))) {
         const mio = patrimonioNeto.puesto(viewerId, presentes);
-        if (mio) lineas.push("", lineaPatrimonio(mio, `👤 Tu puesto: **#${mio.puesto}**`));
+        if (mio) {
+            lineas.push(
+                "",
+                privacidad.oculta(viewerId)
+                    ? lineaPatrimonioOculto(mio, privado)
+                    : lineaPatrimonio(mio, `👤 Tu puesto: **#${mio.puesto}**`),
+            );
+        }
     }
     return {
         color: 0x16a085,
         titulo: "## 🏦 Patrimonio neto",
         cuerpo: lineas.join("\n") || "Nadie tiene patrimonio todavía.",
-        pie: "-# Efectivo + banco + negocios (lo pagado) + cripto valorada. El dinero negro no cuenta hasta blanquearse.",
+        pie: "-# Efectivo + banco + negocios (lo pagado) + cripto valorada. El dinero negro no cuenta hasta blanquearse. Quien oculta su economía no sale en el ranking.",
     };
 }
 

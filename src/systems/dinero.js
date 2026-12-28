@@ -9,6 +9,7 @@
 // los movimientos). Antes cada sistema hacía su propio UPDATE sobre el saldo del banco.
 const db = require("../core/db");
 const { createLogger } = require("../core/logger");
+const privacidad = require("./privacidadEconomia");
 const { filtrar, dentro, contarMayores } = require("./miembrosPresentes");
 
 const log = createLogger("Dinero");
@@ -274,11 +275,23 @@ function movimientos(userId, { tipo = null, limite = 10, offset = 0 } = {}) {
     return { total, filas };
 }
 
-/** Los más ricos, contando efectivo y banco (de entre la gente presente si se dice quiénes están). */
-function masRicos(limite = 10, presentes = null) {
+/**
+ * Los más ricos, contando efectivo y banco (de entre la gente presente si se dice quiénes están). Con `incluirOcultos: false`
+ * deja fuera a quien oculta su economía: es lo que usan los rankings; el premio semanal llama sin esa opción y los cuenta igual.
+ */
+function masRicos(limite = 10, presentes = null, { incluirOcultos = true } = {}) {
     const sql = "SELECT userId, enMano AS efectivo, saldo AS banco, enMano + saldo AS total FROM banco ORDER BY total DESC";
-    if (!presentes) return db.prepare(`${sql} LIMIT ?`).all(limite);
-    return filtrar(db.prepare(sql).all(), presentes).slice(0, limite);
+    let filas;
+    if (incluirOcultos && !presentes) filas = db.prepare(`${sql} LIMIT ?`).all(limite);
+    else {
+        filas = db.prepare(sql).all();
+        if (presentes) filas = filtrar(filas, presentes);
+        if (!incluirOcultos) {
+            const ocultos = privacidad.ocultos();
+            filas = filas.filter((r) => !ocultos.has(String(r.userId)));
+        }
+    }
+    return filas.slice(0, limite);
 }
 
 /** El puesto de alguien en el ranking de los más ricos (efectivo + banco), o null si no tiene dinero (#693). */
@@ -288,9 +301,12 @@ function puestoRico(userId, presentes = null) {
         .prepare("SELECT userId, enMano AS efectivo, saldo AS banco, enMano + saldo AS total FROM banco WHERE userId = ?")
         .get(String(userId));
     if (!fila || fila.total <= 0) return null;
-    const delante = presentes
-        ? contarMayores(db.prepare("SELECT userId, enMano + saldo AS total FROM banco").all(), presentes, "total", fila.total)
-        : db.prepare("SELECT COUNT(*) AS n FROM banco WHERE enMano + saldo > ?").get(fila.total).n;
+    const ocultos = privacidad.ocultos();
+    const filas = db
+        .prepare("SELECT userId, enMano + saldo AS total FROM banco")
+        .all()
+        .filter((f) => !ocultos.has(String(f.userId)));
+    const delante = presentes ? contarMayores(filas, presentes, "total", fila.total) : filas.filter((f) => f.total > fila.total).length;
     return { ...fila, puesto: delante + 1 };
 }
 

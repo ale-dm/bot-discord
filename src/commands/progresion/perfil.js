@@ -16,12 +16,12 @@ const perfilPrivado = require("../../systems/perfilPrivado");
 const { crearMenuVerPerfil } = require("../../perfil/menuVerPerfil");
 const { responderPortada } = require("../../juegos/casino/respuesta");
 const { actualizar, responderInicial, responderPrivado, conEfimeroV2 } = require("../../perfil/respuestaV2");
+const { esMensajePrivado } = require("../../discord/respuestas");
 const { pantallaAviso } = require("../../paneles/perfil/pantallaV2");
 const { buildAjustes } = require("../../paneles/perfil/ajustes");
 const { traducirAntiguo, preferencia } = require("../../perfil/perfilAntiguo");
 const { pantallaPase } = require("../../paneles/pase");
 const guildSettings = require("../../systems/guildSettings");
-
 const avisoRapido = (content) => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
 async function nombreDe(interaction, userId) {
     if (userId === interaction.user.id) return interaction.user.username;
@@ -53,8 +53,10 @@ async function pantalla(interaction, seccion, ownerId, targetId, extra = {}) {
                 extra.filtro,
                 extra.aviso || null,
             );
-        case "rankings":
-            return perfil.buildRankings(guild, ownerId, targetId, extra.tipo || "nivel", extra.page || 0);
+        case "rankings": {
+            const privado = extra.privado ?? esMensajePrivado(interaction);
+            return perfil.buildRankings(guild, ownerId, targetId, extra.tipo || "nivel", extra.page || 0, privado);
+        }
         case "recompensas":
             return perfil.buildRecompensas(guild, ownerId, targetId);
         case "plex":
@@ -65,7 +67,6 @@ async function pantalla(interaction, seccion, ownerId, targetId, extra = {}) {
             return perfil.buildPerfil(guild, ownerId, targetId, extra.aviso || null);
     }
 }
-
 /** La pestaña 🎲 Juegos abre el casino en un mensaje nuevo privado (#1005): el perfil sigue en su mensaje. */
 async function abrirCasino(interaction, userId) {
     const extra = { flags: MessageFlags.Ephemeral, withResponse: true };
@@ -73,7 +74,6 @@ async function abrirCasino(interaction, userId) {
     const id = respuesta?.resource?.message?.id || respuesta?.interaction?.responseMessageId || respuesta?.id;
     if (id) perfilPrivado.marcar(id);
 }
-
 /** Un botón o menú antiguo de reclamar logros: responde que ya se cobran solos y no paga nada. */
 async function avisarLogroCobrado(interaction, userId, filtro) {
     const aviso = "✅ Los premios de los logros ya se cobran solos al conseguirlos.";
@@ -149,7 +149,7 @@ async function abrirPerfil(interaction, { targetId = null, conId = null, seccion
         if (esAjustes) return buildAjustes(interaction.guild.id, interaction.user.id);
         if (esPase) return pantalla(interaction, "pase", interaction.user.id, interaction.user.id);
         if (conId) return compararPanel.buildComparar(interaction.guild, interaction.user.id, target, conId);
-        return pantalla(interaction, seccion, interaction.user.id, target);
+        return pantalla(interaction, seccion, interaction.user.id, target, { privado: privado || esAjustes || esPase });
     };
     await responderInicial(interaction, construir, { privado: privado || esAjustes || esPase });
 }

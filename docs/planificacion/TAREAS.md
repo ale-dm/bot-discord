@@ -140,6 +140,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-143](#t-143-probar-en-discord-presentación-cumpleaños-y-equipos-en-mis-ajustes-1072) | Probar en Discord presentación, cumpleaños y equipos en Mis ajustes (#1072) | 🟡 Media |
 | [T-144](#t-144-probar-en-discord-el-pase-y-las-invitaciones-dentro-de-perfil-1073) | Probar en Discord el pase y las invitaciones dentro de `/perfil` (#1073) | 🟡 Media |
 | [T-145](#t-145-probar-en-discord-el-ranking-xp-del-mes-de-perfil-996) | Probar en Discord el ranking XP del mes de `/perfil` (#996) | 🟡 Media |
+| [T-146](#t-146-probar-en-discord-ocultar-la-economía-en-los-rankings-de-dinero-997) | Probar en Discord ocultar la economía en los rankings de dinero (#997) | 🟡 Media |
 
 ---
 
@@ -1970,3 +1971,8 @@ actualizar el `.env` de Portainer.
 - [ ] En `/perfil` → 🏆 Rankings, el menú trae **📆 XP del mes** junto a 📅 Esta semana y caben las opciones. Sale el top 10 por la XP ganada cada día del mes en hora de Madrid, con «+N XP»; la cifra de cada uno coincide con la suma de su XP diaria del mes y el pie dice que el mes cuenta desde el día 1. El día 1 empieza de cero y no arrastra la XP del mes anterior.
 - [ ] Si participas y no sales en el top, aparece «👤 Tu puesto» con tu puesto y tu XP del mes; mirando el perfil de otra persona, «Tu puesto» es el de quien mira. Quien ya no está en el servidor no sale ni ocupa puesto (sin huecos) y si vuelve reaparece con lo que tenía. Si el historial de XP empezó a mitad de este mes, el título dice «(desde el DD/MM)»; si empezó el día 1 o antes, no. Sin nadie con XP en el mes se ve «Nadie ha ganado XP todavía este mes.»
 - [ ] Pulsarlo dos veces seguidas en el desplegable repinta la misma pantalla sin romper ni abrir otro mensaje; cambiar a otro ranking y volver a 📆 XP del mes funciona; en un perfil privado edita el mismo mensaje privado.
+
+## T-146 Probar en Discord ocultar la economía en los rankings de dinero (#997)
+
+- [ ] En `/perfil` → ⚙️ Mis ajustes activa **🙈 Ocultar mi economía**: el texto dice que saca de los rankings de dinero y el botón de 💰 Economía también lo indica. En `/perfil` → 🏆 Rankings, **💰 Riqueza**, **🏦 Patrimonio neto** y **💎 TTCL** dejas de salir ante otra persona y no queda un hueco en la numeración; el «👤 Tu puesto» de los demás tampoco te cuenta. Tu propio «👤 Tu puesto» sale marcado «🙈 oculto para los demás»: en el mensaje público sin cifras y en uno privado (`/perfil privado:sí` o abierto en privado) con cifras. En `/cripto` → 📈 Mercado pasa lo mismo en **👥 Quién tiene más** y **🏆 Quién gana más**; si todos los del ranking ocultan su economía, la lista vacía lo explica. Al desactivar el ajuste vuelves a salir y los puestos vuelven a su sitio; pulsarlo dos veces seguidas no rompe la pantalla.
+- [ ] Quien ya tenía la economía oculta antes del cambio sigue sin salir. El premio semanal **💰 El más rico** se sigue llevando y anunciando igual aunque oculte su economía, y el ranking del casino no cambia.

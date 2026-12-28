@@ -77,8 +77,8 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   T-142), #1072 (presentación, cumpleaños y equipos favoritos dentro de Mis ajustes, y la desaparición de
   `/presentacion`, `/cumpleaños` y `/favoritos`, también en `developer`; prueba manual T-143) y #1073 (🛡️ Pase
   en Más e invitaciones en 💰 Economía, con `/pase` e `/invitaciones` fuera, en `developer`; prueba manual T-144).
-  **Paquete 2 terminado en `developer`; del paquete 3 está hecho #996 (📆 XP del mes en 🏆 Rankings, prueba manual
-  T-145) y faltan #997 y #684.**
+  **Paquete 2 terminado en `developer`; del paquete 3 están hechos #996 (📆 XP del mes en 🏆 Rankings, prueba manual
+  T-145) y #997 (ocultar la economía te saca de los rankings de dinero, prueba manual T-146); solo falta #684 (tarjeta).**
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
   bot por nivel (`src/systems/ventajas.js`). Los roles de administración ya solo dan acceso a canales.
 - **Releases por versión**: desde #835 cada PR `developer → main` es una release con versión `vX.Y.Z` en `package.json`,
@@ -131,9 +131,9 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
    #1071 (todo en Components V2, hecho en `developer`; quedan sus pruebas manuales, T-141). Del paquete 2 están hechos
    en `developer` #998 (⚙️ Mis ajustes con avisos y privacidad, incluido el desplegable Más y la desaparición de
    `/avisos`; prueba manual T-142), #1072 (presentación, cumpleaños y equipos favoritos; T-143) y #1073 (🛡️ Pase e
-   invitaciones; T-144). Del paquete 3 está hecho #996 (📆 XP del mes; prueba manual T-145); faltan #997 (ocultar la
-   economía te saca de los rankings de dinero) y #684 (tarjeta). Después: el resto de imágenes (#1074, #1075, #1077),
-   personalizar y el día a día (#692, #999) y marcas y comparaciones (#995, #994, #694).
+   invitaciones; T-144). Del paquete 3 están hechos #996 (📆 XP del mes; prueba manual T-145) y #997 (ocultar la
+   economía te saca de los rankings de dinero; prueba manual T-146); solo falta #684 (tarjeta). Después: el resto de
+   imágenes (#1074, #1075, #1077), personalizar y el día a día (#692, #999) y marcas y comparaciones (#995, #994, #694).
 
 ## 3. IA híbrida: Gemini + OpenCode de fondo
 
