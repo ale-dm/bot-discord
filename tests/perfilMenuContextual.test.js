@@ -131,8 +131,9 @@ test("sobre uno mismo abre tu propio perfil en privado con tus acciones", async 
     expect(esEfimero(payload)).toBe(true);
     const ids = idsDe(payload);
     expect(ids).toContain(`presentacion_editar_${targetId}`);
-    expect(ids.some((id) => id.startsWith(`perfil_domingo_${targetId}_${targetId}_`))).toBe(true);
-    expect(ids.some((id) => id.startsWith(`perfil_anuncios_${targetId}_${targetId}_`))).toBe(true);
+    expect(ids).toContain(`perfil_mas_${targetId}_${targetId}`);
+    expect(ids.some((id) => id.startsWith(`perfil_domingo_${targetId}_${targetId}_`))).toBe(false);
+    expect(ids.some((id) => id.startsWith(`perfil_anuncios_${targetId}_${targetId}_`))).toBe(false);
 });
 
 test("alguien que ya no está en el servidor abre su perfil aunque no tenga datos", async () => {

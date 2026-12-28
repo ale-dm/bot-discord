@@ -11,7 +11,7 @@ const rankingApuestas = require("../../systems/apuestas/ranking");
 const mercado = require("../../systems/cripto/mercado");
 const { duracion } = require("../../systems/plexRankingSemanal");
 const { fmtNumero } = require("../../core/formato");
-const { filaPestanasPerfil } = require("../pestanasPerfil");
+const { filaPestanasPerfil, filaMasPerfil } = require("../pestanasPerfil");
 const { MEDALLAS } = require("./basicos");
 const { datosTop } = require("./embeds");
 const semana = require("./rankingsSemana");
@@ -278,6 +278,7 @@ async function buildRankings(guild, ownerId, targetId, tipo = "nivel", page = 0)
         );
     }
     filas.push(filaPestanasPerfil(ownerId, targetId, "rankings"));
+    if (ownerId === targetId) filas.push(filaMasPerfil(ownerId, targetId));
     return pantalla({
         color: datos.color,
         titulo: datos.titulo,

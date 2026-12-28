@@ -1,26 +1,15 @@
-// 🔔 Panel de /avisos (#431): un desplegable con todos los tipos de DM y un botón de «no molestar». Se pinta con el
-// estado de systems/avisosDm.js. Cada desplegable admite 25 tipos: los que sobran van en un segundo desplegable.
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder } = require("discord.js");
+// 🔔 Panel de avisos por DM (#431), ahora dentro de /perfil → ⚙️ Mis ajustes (#998): un desplegable con todos los
+// tipos de DM y un botón de «no molestar». Se pinta con el estado de systems/avisosDm.js. Cada desplegable admite 25
+// tipos: los que sobran van en un segundo desplegable. Los ids avisos_* de los mensajes ya publicados no cambian.
+const { ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder } = require("discord.js");
 const avisosDm = require("../systems/avisosDm");
+const { pantalla } = require("./perfil/pantallaV2");
 
 const MAX_OPCIONES = 25;
 
-function buildAvisos(userId) {
-    const e = avisosDm.estado(userId);
-    const lineas = e.tipos.map((t) => `${t.activo ? "🟢" : "⚪"} ${t.emoji} **${t.nombre}** — ${t.detalle}`);
-    const embed = new EmbedBuilder()
-        .setTitle("🔔 Tus avisos por DM")
-        .setColor(e.noMolestar ? 0x95a5a6 : 0x3498db)
-        .setDescription(
-            (e.noMolestar
-                ? "🌙 **No molestar está activado:** no te mando ningún aviso, aunque tengas los interruptores encendidos.\n\n"
-                : "") +
-                lineas.join("\n") +
-                "\n\nElige un aviso en el desplegable para encenderlo o apagarlo. Vale para todos los servidores. " +
-                "Las alertas de administración no se pueden apagar desde aquí.",
-        );
+function filasSelect(e) {
     // Un desplegable admite 25 opciones: a partir de ahí, los avisos siguen en otro.
-    const filasSelect = [];
+    const filas = [];
     for (let i = 0; i < e.tipos.length; i += MAX_OPCIONES) {
         const parte = e.tipos.slice(i, i + MAX_OPCIONES);
         const select = new StringSelectMenuBuilder()
@@ -34,16 +23,35 @@ function buildAvisos(userId) {
                     description: t.detalle.slice(0, 100),
                 })),
             );
-        filasSelect.push(new ActionRowBuilder().addComponents(select));
+        filas.push(new ActionRowBuilder().addComponents(select));
     }
-    const filaNm = new ActionRowBuilder().addComponents(
+    return filas;
+}
+
+function buildAvisos(userId, { aviso = null } = {}) {
+    const e = avisosDm.estado(userId);
+    const lineas = e.tipos.map((t) => `${t.activo ? "🟢" : "⚪"} ${t.emoji} **${t.nombre}** — ${t.detalle}`);
+    const bloques = [
+        e.noMolestar ? "🌙 **No molestar está activado:** no te mando ningún aviso, aunque tengas los interruptores encendidos." : null,
+        lineas.join("\n"),
+        "Elige un aviso en el desplegable para encenderlo o apagarlo. Vale para todos los servidores. " +
+            "Las alertas de administración no se pueden apagar desde aquí.",
+    ];
+    const filaBotones = new ActionRowBuilder().addComponents(
         new ButtonBuilder()
             .setCustomId("avisos_nm")
             .setLabel(e.noMolestar ? "Quitar no molestar" : "No molestar")
             .setEmoji("🌙")
             .setStyle(e.noMolestar ? ButtonStyle.Danger : ButtonStyle.Primary),
+        new ButtonBuilder().setCustomId(`perfil_ajustes_${userId}_${userId}`).setLabel("⚙️ Mis ajustes").setStyle(ButtonStyle.Secondary),
     );
-    return { embeds: [embed], components: [...filasSelect, filaNm] };
+    return pantalla({
+        color: e.noMolestar ? 0x95a5a6 : 0x3498db,
+        titulo: "## 🔔 Tus avisos por DM",
+        aviso,
+        bloques: bloques.filter(Boolean),
+        filas: [...filasSelect(e), filaBotones],
+    });
 }
 
 module.exports = { buildAvisos };

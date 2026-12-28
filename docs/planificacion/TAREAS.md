@@ -136,6 +136,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-139](#t-139-probar-en-discord-un-blackjack-natural-si-falla-la-respuesta-1060) | Probar en Discord un blackjack natural si falla la respuesta (#1060) | 🟡 Media |
 | [T-140](#t-140-probar-en-discord-que-un-botón-antiguo-de-ppt-al-mejor-de-3-no-juega-dos-manos-1061) | Probar en Discord que un botón antiguo de PPT al mejor de 3 no juega dos manos (#1061) | 🟢 Baja |
 | [T-141](#t-141-probar-en-discord-perfil-en-components-v2-1071) | Probar en Discord `/perfil` en Components V2 (#1071) | 🟡 Media |
+| [T-142](#t-142-probar-en-discord-mis-ajustes-en-perfil-998) | Probar en Discord ⚙️ Mis ajustes en `/perfil` (#998) | 🟡 Media |
 
 ---
 
@@ -635,7 +636,7 @@ Lo que cambia en cada fase, para probarlo a mano antes de cerrar sus issues. Ord
 - [x] Reaccionar al mensaje de otra persona: su XP sube (3 por defecto, una vez por minuto). Comprobar que el bot recibe reacciones en mensajes viejos.
 - [x] 🚫 Ignorados: poner un rol sin XP y un canal ×2; comprobar mensajes, reacciones y voz.
 - [x] `/perfil` → 👤 Perfil → 📢 Anunciar mis niveles: «no» y subir de nivel: no se anuncia pero se da el rol.
-- [x] Domingo 18:00: DM de logros sin reclamar, una vez por semana. `/avisos` tiene los tipos «Racha perdida» y «Logros sin reclamar».
+- [x] Domingo 18:00: DM de logros sin reclamar, una vez por semana. `/perfil` → ⚙️ Mis ajustes tiene los tipos «Racha perdida» y «Logros sin reclamar».
 
 **Fase 7: economía, tienda e impuestos (#302, #374, #379, #387, #392, #404, #409, #411, #412, #413, #415, #416)**
 - [x] `/tienda` → 🎒 Inventario → 🎁 Gestionar: regalar un objeto (comprobar que sale en Movimientos de los dos y que un candado no se puede), vender a la tienda y poner en el mercado; comprar desde 🏷️ Mercado con otra cuenta.
@@ -690,7 +691,7 @@ Issue #530. Se prueba con los partidos que ya haya sincronizados el bot; no hace
 - [ ] `/favoritos seguir equipo:Betis` confirma el equipo y, si tiene un partido próximo, lo menciona. Repetirlo dice que ya lo sigues.
 - [ ] `/favoritos lista` enseña el equipo y sus próximos partidos con la hora y las cuotas 1X2.
 - [ ] En el siguiente refresco de cuotas (`[APUESTAS]`/log de la Odds API, o `/casino` → ⚽ Apuestas para forzarlo), llega **un DM** con los partidos nuevos del equipo (o varios si hay muchos), sin repetirse en el siguiente refresco.
-- [ ] `/avisos` → ⭐ **Equipos favoritos** → apagarlo. Con otro partido nuevo (o borrando su fila de `equipos_favoritos_avisos` en una BD de pruebas) no llega el DM.
+- [ ] `/perfil` → ⚙️ Mis ajustes → 🔔 Avisos por DM → ⭐ **Equipos favoritos** → apagarlo. Con otro partido nuevo (o borrando su fila de `equipos_favoritos_avisos` en una BD de pruebas) no llega el DM.
 - [ ] `/favoritos dejar equipo:Betis` lo quita y `/favoritos lista` vuelve a explicar cómo empezar.
 
 ## T-08 Probar en Discord el seguro antirrobo
@@ -913,7 +914,7 @@ pon todas las fases a 0,01 días (unos 15 minutos) y en 🛡️ Límites la anti
 - [ ] Al cerrar la inscripción (o ⏭️ Cerrar fase ya) empiezan las primarias. Votar en 🔒 secreto no sale en el panel; en 📢 público sí («X → Y»). Cambiar el voto no suma otro.
 - [ ] Al cerrar las primarias se anuncia la clasificación y pasan 4.
 - [ ] Los finalistas escriben el programa con ✍️ (partido, eslogan, título y texto); dos no pueden usar el mismo partido. El partido y el eslogan salen en el panel y en la papeleta.
-- [ ] Al empezar las generales llega un DM con los programas, cada uno con su partido y su eslogan (no a quien lo apagó en /avisos).
+- [ ] Al empezar las generales llega un DM con los programas, cada uno con su partido y su eslogan (no a quien lo apagó en `/perfil` → ⚙️ Mis ajustes).
 - [ ] Al cerrar las generales se anuncia el presidente y recibe el rol.
 - [ ] /presidente mover, desconectar, silenciar 2 y ensordecer 2 a una cuenta normal funcionan; contra la admin o alguien con el rol de staff, los rechaza. Repetir sobre la misma persona pide esperar.
 - [ ] El silencio se quita solo a los 2 minutos.
@@ -1064,7 +1065,7 @@ actualizar el `.env` de Portainer.
 ## T-46 Probar en Discord el color de nombre (🎨 en /perfil)
 
 - [ ] Sin el nivel 50 dice desde cuál se desbloquea.
-- [ ] Con el nivel, el nombre cambia de color; elegir otro quita el anterior y «Quitar mi color» lo retira.
+- [ ] En `/perfil` → ⚙️ Mis ajustes → 🎨 Color de nombre, con el nivel, elegir un color dibuja la vista previa de tu nombre y no lo cambia hasta pulsar ✅ Confirmar; cancelar vuelve al menú; confirmar lo aplica y elegir otro quita el anterior; «Quitar mi color» lo retira. Los menús de colores ya publicados siguen funcionando.
 
 ## T-47 Probar en Discord conectar desde /voz: aviso, gente y ventajas (#650, #651, #797)
 
@@ -1257,7 +1258,7 @@ actualizar el `.env` de Portainer.
       anterior recibe un DM privado con mensajes, XP, voz y logros; nadie más lo ve y no se repite al volver a ejecutarlo.
 - [ ] El DM no llega a quien no tuvo actividad en el mes; un mes con mensajes/XP/voz/logros concretos cuadra con los números
       esperados.
-- [ ] En `/avisos` aparece 📅 **Resumen mensual** en el desplegable; apagado (o con no molestar), el DM no llega; encendido
+- [ ] En `/perfil` → ⚙️ Mis ajustes → 🔔 Avisos por DM aparece 📅 **Resumen mensual** en el desplegable; apagado (o con no molestar), el DM no llega; encendido
       otra vez, sí en el siguiente mes.
 - [ ] Varios mensajes seguidos de la misma persona en un canal normal cuentan todos en «Mensajes» (aunque el cooldown frene la
       XP); los de canales ignorados o de bots no cuentan. Si mensajes y voz empiezan a mitad del mes resumido, sale
@@ -1938,3 +1939,11 @@ actualizar el `.env` de Portainer.
 - [ ] `/perfil` (público y `privado:sí`): recorrer 👤 Perfil, 💰 Economía y sus subpantallas (Ingresar/Sacar/Transferir/Movimientos/Encargos/Límite de pérdidas/Negocios/Seguro/Depósito), 🎨 Color de nombre, 🏅 Logros (filtros, secretos, vitrina), 🏆 Rankings (todos los tipos y páginas), 🍿 Plex, 🎭 Recompensas y ⚖️ Comparar. Todas salen sin embed ni texto suelto antiguo; la navegación edita el mismo mensaje y no abre otro, salvo 🎲 Juegos (abre `/casino` aparte en privado). Pulsar dos veces seguidas una pestaña o un botón no rompe nada.
 - [ ] El menú «Ver perfil» sigue abriendo el perfil en un mensaje nuevo privado. Otra cuenta que pise un botón o menú de un panel ajeno recibe el aviso privado de que solo puede quien lo abrió, sin cambiar el mensaje; lo oculto (economía, logros de Plex) sigue oculto al mirar el perfil de otra persona.
 - [ ] Un mensaje antiguo de `/perfil`, `/nivel` o `/logros` con embed sigue funcionando al pulsar sus botones: se convierte a Components V2 y no falla. Con `@everyone` en la presentación o en un texto no llega ninguna mención. ◄ Perfil del casino y ◀ Economía de encargos y límite vuelven a su pantalla; con Plex sin cuenta o sin datos, o con datos a medias, las pantallas salen igual y sin «la aplicación no respondió».
+
+## T-142 Probar en Discord Mis ajustes en /perfil (#998)
+
+- [ ] En tu `/perfil`, debajo de las pestañas sale el desplegable **Más** con **⚙️ Mis ajustes**; en el perfil de otra persona y con `/perfil usuario:otro`, viendo el perfil ajeno, no sale. Al elegirlo en un perfil público se abre un mensaje nuevo privado con Mis ajustes sin tocar el mensaje público; pulsarlo dos veces seguidas abre dos privados y no rompe nada. `/perfil seccion:ajustes` entra directo y en privado; `/perfil usuario:otro seccion:ajustes` avisa en privado de que los ajustes son solo tuyos.
+- [ ] En Mis ajustes, el desplegable enciende y apaga los cuatro ajustes (🔔 aviso del domingo, 📢 anunciar mis niveles, 🙈 ocultar mi economía y 🍿 ocultar mis logros de Plex) y el texto y las etiquetas cambian al momento. Cambiar «ocultar mi economía» se refleja en el botón de 💰 Economía y girarlo desde 💰 Economía se refleja aquí; lo mismo con 🍿 ocultar los logros de Plex y el botón de 🏅 Logros. Los botones publicados de domingo y niveles de mensajes antiguos siguen funcionando y su estado se ve en Mis ajustes.
+- [ ] 🔔 Avisos por DM abre la pantalla de avisos con sus dos desplegables y 🌙 no molestar; encender/apagar un tipo o el no molestar se ve al momento y afecta al siguiente DM (con los DM cerrados, el envío no rompe y queda en el log). Los botones y menús `avisos_*` ya publicados (también en mensajes antiguos en embed) siguen funcionando y pasan a V2. Con `/avisos` desactivado o restringido a otro canal/rol en `/paneladmin` → ⚙️ Config Global → 🔐 Comandos, abrir los avisos desde Mis ajustes y pulsar sus botones sigue aplicando esa restricción (sin nombrar `/avisos`), y en el canal o rol permitido funciona. Ya no existe el comando `/avisos`.
+- [ ] 🎨 Color de nombre sigue exigiendo el nivel 50; con el nivel, al elegir un color se dibuja la vista previa de tu nombre (aunque el dibujo falle se puede confirmar igualmente), y el color no se cambia hasta pulsar ✅ Confirmar; cancelar vuelve al menú. El color nuevo se ve en tu nombre y elegir otro quita el anterior; los menús `perfil_colorsel_*` ya publicados llevan a la vista previa. Otra persona que pise tus botones de ajustes o de color recibe el aviso privado y no cambia nada.
+- [ ] ⭐ Privacidad de reseñas de Plex abre en privado la pantalla de reseñas que ya existe en `/plex` ⭐ Reseñas (allí sigue 🙈 Ocultar / 👁️ Enseñar, sin moverla). `/ayuda` y los DM o anuncios que antes nombraban `/avisos` apuntan a `/perfil` → ⚙️ Mis ajustes; en `/ayuda` la sección Niveles trae el botón para abrir Mis ajustes.

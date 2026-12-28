@@ -2,18 +2,15 @@
 
 const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
 const dinero = require("../../systems/dinero");
-const xp = require("../../systems/xpSystem");
 const privacidad = require("../../systems/privacidadEconomia");
 const premiosSemanales = require("../../systems/clasificacion/historial");
-const avisoDomingo = require("../../systems/clasificacion/avisoDomingo");
 const plexLinks = require("../../systems/plexLinks");
 const plexTrofeos = require("../../systems/plexTrofeos");
 const plexIdiomas = require("../../systems/plexIdiomas");
 const plexResumen = require("../../systems/plexResumen");
 const presentaciones = require("../../systems/presentaciones");
-const { filaPestanasPerfil } = require("../pestanasPerfil");
+const { filaPestanasPerfil, filaMasPerfil } = require("../pestanasPerfil");
 const { datosPerfil, datosRecompensas } = require("./embeds");
-const { filaColor } = require("./color");
 const { pantalla, textoCampos } = require("./pantallaV2");
 
 /** La fila con el botón para comparar este perfil con otra persona (#683). */
@@ -32,25 +29,10 @@ function botonPlex(guildId, ownerId, targetId, propio) {
     return new ButtonBuilder().setCustomId(`perfil_plex_${ownerId}_${targetId}`).setLabel("🍿 Plex").setStyle(ButtonStyle.Secondary);
 }
 
-/** ✏️ Editar la presentación y los avisos que solo salen en el perfil propio. */
-function anadirBotonesPropios(extra, guildId, ownerId, targetId) {
+/** ✏️ Editar la presentación, que solo sale en el perfil propio (los demás ajustes están en ⚙️ Mis ajustes). */
+function anadirBotonesPropios(extra, ownerId) {
     extra.addComponents(
         new ButtonBuilder().setCustomId(`presentacion_editar_${ownerId}`).setLabel("✏️ Presentación").setStyle(ButtonStyle.Secondary),
-    );
-    // 📢 No anunciar mis subidas de nivel en el canal (#373): el botón muestra el estado y lo cambia.
-    const avisame = avisoDomingo.activo(guildId, ownerId);
-    extra.addComponents(
-        new ButtonBuilder()
-            .setCustomId(`perfil_domingo_${ownerId}_${targetId}_${avisame ? 0 : 1}`)
-            .setLabel(avisame ? "🔔 Aviso del domingo: sí" : "🔔 Aviso del domingo: no")
-            .setStyle(ButtonStyle.Secondary),
-    );
-    const sinAnuncios = xp.anunciosOff(guildId, ownerId);
-    extra.addComponents(
-        new ButtonBuilder()
-            .setCustomId(`perfil_anuncios_${ownerId}_${targetId}_${sinAnuncios ? 0 : 1}`)
-            .setLabel(sinAnuncios ? "📢 Anunciar mis niveles: no" : "📢 Anunciar mis niveles: sí")
-            .setStyle(ButtonStyle.Secondary),
     );
 }
 
@@ -90,15 +72,11 @@ async function buildPerfil(guild, ownerId, targetId, aviso = null) {
     // 🍿 Plex: a quien tiene la cuenta vinculada (y, en el perfil de otro, si no la ha ocultado).
     const plex = botonPlex(guild.id, ownerId, targetId, propio);
     if (plex) extra.addComponents(plex);
-    // ✏️ Editar la presentación y los avisos: solo en el perfil propio.
-    if (propio) anadirBotonesPropios(extra, guild.id, ownerId, targetId);
+    // ✏️ Editar la presentación: solo en el perfil propio (los demás ajustes están en ⚙️ Mis ajustes).
+    if (propio) anadirBotonesPropios(extra, ownerId);
     // ⚖️ Comparar este perfil con otra persona (#683), siempre como quien abrió el panel.
-    const filas = [
-        extra,
-        ...(propio ? [filaColor(ownerId, targetId)] : []),
-        filaComparar(ownerId, targetId),
-        filaPestanasPerfil(ownerId, targetId, "perfil"),
-    ];
+    const filas = [extra, filaComparar(ownerId, targetId), filaPestanasPerfil(ownerId, targetId, "perfil")];
+    if (propio) filas.push(filaMasPerfil(ownerId, targetId));
     return pantalla({
         color: datos.color,
         titulo: datos.titulo,
@@ -197,6 +175,7 @@ function buildPlex(guild, ownerId, targetId) {
         );
     }
     filas.push(filaPestanasPerfil(ownerId, targetId, "perfil"));
+    if (propio) filas.push(filaMasPerfil(ownerId, targetId));
     return pantalla({
         color: 0xe5a00d,
         titulo: propio ? "## 🍿 Tu Plex" : "## 🍿 Plex",
@@ -207,11 +186,13 @@ function buildPlex(guild, ownerId, targetId) {
 
 function buildRecompensas(guild, ownerId, targetId) {
     const datos = datosRecompensas(guild);
+    const filas = [filaPestanasPerfil(ownerId, targetId, "perfil")];
+    if (ownerId === targetId) filas.push(filaMasPerfil(ownerId, targetId));
     return pantalla({
         color: datos.color,
         titulo: datos.titulo,
         bloques: [datos.descripcion, textoCampos(datos.campos)],
-        filas: [filaPestanasPerfil(ownerId, targetId, "perfil")],
+        filas,
     });
 }
 

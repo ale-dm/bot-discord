@@ -12,7 +12,7 @@ function embedDomingo(lista) {
                 .setTitle("🏆 ¡Vas primero esta semana!")
                 .setDescription(`${lineas.join("\n")}\n\nSi la semana acabara ahora, ganarías el lunes. ¡Aún tienes la tarde!`)
                 .setColor(0xf1c40f)
-                .setFooter({ text: "Puedes quitar este aviso en tu perfil o en /avisos" })
+                .setFooter({ text: "Puedes quitar este aviso en tu /perfil → ⚙️ Mis ajustes" })
                 .setTimestamp(),
         ],
     };

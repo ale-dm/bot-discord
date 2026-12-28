@@ -14,7 +14,7 @@ const {
 } = require("discord.js");
 const repo = require("../repositorios/dinero");
 const dinero = require("../systems/dinero");
-const { filaPestanasPerfil } = require("./pestanasPerfil");
+const { filaPestanasPerfil, filaMasPerfil } = require("./pestanasPerfil");
 const { fmtNumero } = require("../core/formato");
 const { filasImporte } = require("./importes");
 const patrimonio = require("../systems/patrimonio");
@@ -190,7 +190,9 @@ function filasEconomia({ viewerId, targetId, propio, c, prestamo }) {
               ),
           ]
         : [];
-    return [acciones, ...devolver, ...negocios, filaPestanasPerfil(viewerId, targetId, "eco")];
+    const filas = [acciones, ...devolver, ...negocios, filaPestanasPerfil(viewerId, targetId, "eco")];
+    if (propio) filas.push(filaMasPerfil(viewerId, targetId));
+    return filas;
 }
 
 /** Lo que ve otra persona si la economía está oculta (#377). */

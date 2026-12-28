@@ -402,7 +402,7 @@ vuelven a mirar cada 3 días por si hay episodios nuevos). Lo que alguien ha vis
   `genero:Terror 5 desde:2026-10-01 hasta:2026-10-31` (Halloween), `genero:Familia 3 desde:2026-12-20 hasta:2027-01-06`
   (Navidad), `horas 10 hasta:2026-12-24`. La descripción dice las fechas. Pasado el `hasta`, solo lo ve quien lo
   consiguió.
-- **🍿 Ocultar mis logros de Plex** (en tu 🏅 Logros, si tienes Plex vinculado): tus logros de Plex no se anuncian, los
+- **🍿 Ocultar mis logros de Plex** (en tu 🏅 Logros y en ⚙️ Mis ajustes, si tienes Plex vinculado): tus logros de Plex no se anuncian, los
   demás no los ven en tu perfil (ni tu pantalla 🍿 Plex), no sales en los rankings de logros de Plex, el Duende no los
   cuenta y no se te dan los roles de Gordos. En el ranking semanal y en los de horas sí sales (no son logros).
 - No hay trofeos por país: Tautulli no da el país de las películas.
@@ -502,7 +502,7 @@ Solo se pueden elegir logros completados y el cambio se guarda al momento. Se en
 
 `/perfil [usuario] [seccion]` junta todo lo de una persona en pestañas, que salen siempre en la última fila (la
 actual, resaltada). Sustituye a `/nivel`, `/logros` y `/banco`. Todas sus pantallas (Perfil, Economía y sus
-subpantallas, Logros, Vitrina, Comparar, Color, Plex, Recompensas, Rankings y los avisos) usan **Components V2**; la
+subpantallas, Logros, Vitrina, Comparar, Color, Plex, Recompensas, Rankings, Mis ajustes y los avisos) usan **Components V2**; la
 navegación edita el mismo mensaje (los mensajes antiguos en embed se convierten al pulsar) y solo **◄ Perfil** de la
 portada del casino abre el perfil en un mensaje nuevo privado. Las menciones del texto no avisan a nadie y las
 respuestas se difieren antes del trabajo lento. Con **`privado:sí`** la respuesta se ve solo quien lo
@@ -528,9 +528,11 @@ y Plex, respetando en cada columna la economía y los logros de Plex que esa per
 | 🏅 Logros | Ver [Logros](#5-logros) |
 | 🏆 Rankings | Uno a la vez, con un menú: 📈 Nivel (con páginas) · 🎙️ Voz (horas del mes y de siempre) · 💰 Riqueza (efectivo + banco) · 🎰 Casino · 🏅 Logros · 💎 TTCL · 🍿 Plex · ⭐ Valoraciones · ⚽ Apostadores · 🔥 Rachas · 📅 Esta semana · 🗓️ Semanas · 🏦 Patrimonio neto. En todos, si participas y no sales en la lista visible, aparece al final «👤 Tu puesto» con tu posición y tu dato (en Plex, Valoraciones y Voz, al final del bloque en el que participas). Quien ya no está en el servidor no sale en los rankings actuales ni ocupa puesto (tampoco en la ficha 🏆 Ranking ni en ⚖️ Comparar, donde sale «Sin puesto»); si vuelve, reaparece con lo que tenía. Si no se puede saber quién está (miembros sin cargar, fallo, tardanza o respuesta parcial de Discord), no se filtra a nadie. El resto de rankings (casino, Plex y sus herramientas, cripto, apuestas, liga, invitaciones y sonidos) hacen lo mismo; el histórico 🗓️ Semanas conserva a sus ganadores |
 
+**⚙️ Mis ajustes** (#998): en tu propio perfil, debajo de las pestañas, hay un desplegable **Más** (solo sale en tu perfil; lo que abre lo ves solo tú): **⚙️ Mis ajustes** se abre siempre en privado y `/perfil seccion:ajustes` entra directo, también en privado. Reúne en un solo desplegable los interruptores de 🔔 aviso del domingo, 📢 anunciar mis niveles, 🙈 ocultar mi economía y 🍿 ocultar mis logros de Plex (los dos últimos siguen también en 💰 Economía y 🏅 Logros, y se reflejan en ambos sitios), el botón **🔔 Avisos por DM** con todos los tipos de DM y 🌙 no molestar (sustituye al antiguo comando `/avisos`, que desapareció; conserva su clave de permisos `avisos` para canal y rol, también en botones y menús ya publicados), **🎨 Color de nombre** (desde el nivel 50; elige el color, dibuja una vista previa de tu nombre y solo lo aplica al pulsar ✅ Confirmar, aunque si falla el dibujo se puede confirmar igualmente) y un enlace a la **⭐ privacidad de las reseñas de Plex**, que sigue viviendo en `/plex` → ⭐ Reseñas. Los menús y botones de colores ya publicados siguen funcionando, y nadie ve ni cambia los ajustes de otra persona, tampoco con `/perfil usuario:`. 
+
 **📅 Resumen mensual**: el día 1 de cada mes, desde las 10:00, llega por DM un resumen privado de la actividad del mes
 anterior (todos los mensajes de personas en canales no ignorados, XP, voz y logros conseguidos). Solo a quien tuvo
-actividad y se puede apagar en `/avisos` → 📅 Resumen mensual. Si mensajes y voz empezaron a contarse a mitad y ese inicio
+actividad y se puede apagar en `/perfil` → ⚙️ Mis ajustes → 📅 Resumen mensual. Si mensajes y voz empezaron a contarse a mitad y ese inicio
 cae en el mes resumido (y no es el día 1), el DM añade «Mensajes y voz se cuentan desde el DD/MM»; el bloque «Este mes»
 del ranking de voz dice «desde el DD/MM» igual que 👤 Perfil. Los mensajes y las horas de voz se empiezan a contar con las
 migraciones 110 y 111.
@@ -706,21 +708,21 @@ una categoría no tiene a nadie (nadie ha ganado XP o nadie ha ganado apostando)
 → ⚙️ Config Global → 🏆 Semanal: el canal (sin canal, ni se publica ni se paga nada), el premio general y el de cada categoría y quién ganaría si fuera
 ahora.
 
-No premia a quien ya no está en el servidor: el premio pasa al siguiente que sí está (en las cuatro categorías). La **🏅 Liga de pronósticos** al liquidar la temporada también da los premios a quien sigue en el servidor. Cada publicación guarda los ganadores: **🏆 Rankings → 🗓️ Semanas** enseña las últimas 8 (con los ganadores de entonces aunque se hayan ido) y **📅 Esta semana** la carrera en curso (sin quien no está; XP desde el último corte y cuándo se publica la próxima). Tu perfil cuenta los premios semanales que has ganado. Con el botón **🔔 Aviso del domingo** de 👤 Perfil, si vas primero en alguna categoría, el domingo a las 20:00 te llega un DM con lo que cobrarías (solo si sigues en el servidor).
+No premia a quien ya no está en el servidor: el premio pasa al siguiente que sí está (en las cuatro categorías). La **🏅 Liga de pronósticos** al liquidar la temporada también da los premios a quien sigue en el servidor. Cada publicación guarda los ganadores: **🏆 Rankings → 🗓️ Semanas** enseña las últimas 8 (con los ganadores de entonces aunque se hayan ido) y **📅 Esta semana** la carrera en curso (sin quien no está; XP desde el último corte y cuándo se publica la próxima). Tu perfil cuenta los premios semanales que has ganado. Con el interruptor **🔔 Aviso del domingo** de `/perfil` → ⚙️ Mis ajustes, si vas primero en alguna categoría, el domingo a las 20:00 te llega un DM con lo que cobrarías (solo si sigues en el servidor).
 
 ---
 
 ### 🎟️ Lotería semanal (#524)
 
-`/loteria` abre el panel: el bote, cuándo es el sorteo, el precio, tus boletos y el último resultado. Cada boleto lleva **4 números distintos del 1 al 20** (🎲 al azar o ✍️ eligiéndolos) y se paga con **efectivo** (no con dinero negro), con un tope por persona y sorteo (100 🪙 y 10 boletos por defecto, en ⚙️ Config Global → 🛡️ Economía → 🎟️ Más economía). El sorteo es **cada domingo a las 21:00** (hora de Madrid): quien acierta los 4 números se lleva el bote; con varios acertantes se reparte a partes iguales y, si nadie acierta, el bote se acumula para la semana siguiente. Al sortear, si se vendió algún boleto, se suma el **10 % del bote de impuestos** (como mucho 100.000). El resultado se anuncia en el canal elegido y al ganador le llega un DM (se apaga en `/avisos`). Si el bot estaba apagado a la hora, el sorteo se celebra al arrancar y se anuncia como atrasado.
+`/loteria` abre el panel: el bote, cuándo es el sorteo, el precio, tus boletos y el último resultado. Cada boleto lleva **4 números distintos del 1 al 20** (🎲 al azar o ✍️ eligiéndolos) y se paga con **efectivo** (no con dinero negro), con un tope por persona y sorteo (100 🪙 y 10 boletos por defecto, en ⚙️ Config Global → 🛡️ Economía → 🎟️ Más economía). El sorteo es **cada domingo a las 21:00** (hora de Madrid): quien acierta los 4 números se lleva el bote; con varios acertantes se reparte a partes iguales y, si nadie acierta, el bote se acumula para la semana siguiente. Al sortear, si se vendió algún boleto, se suma el **10 % del bote de impuestos** (como mucho 100.000). El resultado se anuncia en el canal elegido y al ganador le llega un DM (se apaga en `/perfil` → ⚙️ Mis ajustes). Si el bot estaba apagado a la hora, el sorteo se celebra al arrancar y se anuncia como atrasado.
 
 ### 🔨 Casa de subastas (#519)
 
-`/subastas` complementa el 🏷️ Mercado a precio fijo. Con **➕ Subastar** eliges un objeto de tu inventario (los de protección contra robos no se pueden), el precio de salida, el incremento mínimo entre pujas y si dura **24 o 48 horas**; el objeto queda retenido mientras tanto. Puedes tener 5 subastas abiertas. Se puja con **efectivo** (no con el banco ni con dinero negro): el importe se retiene y, si alguien te supera, se te devuelve al momento con un DM. Una puja en los **2 últimos minutos** alarga el cierre 2 minutos (como mucho 30 en total). Al cerrar, el ganador recibe el objeto y el vendedor el dinero menos un **5 % de comisión** (mínimo 1), que va al bote de impuestos del servidor; sin pujas, el objeto vuelve al vendedor. Quien subasta puede cancelar mientras nadie haya pujado. Pestañas: 🔨 Abiertas, 🙋 Mis pujas (con si vas ganando) y 📦 Mis subastas. Los DM se apagan en `/avisos` → 🔨 Subastas.
+`/subastas` complementa el 🏷️ Mercado a precio fijo. Con **➕ Subastar** eliges un objeto de tu inventario (los de protección contra robos no se pueden), el precio de salida, el incremento mínimo entre pujas y si dura **24 o 48 horas**; el objeto queda retenido mientras tanto. Puedes tener 5 subastas abiertas. Se puja con **efectivo** (no con el banco ni con dinero negro): el importe se retiene y, si alguien te supera, se te devuelve al momento con un DM. Una puja en los **2 últimos minutos** alarga el cierre 2 minutos (como mucho 30 en total). Al cerrar, el ganador recibe el objeto y el vendedor el dinero menos un **5 % de comisión** (mínimo 1), que va al bote de impuestos del servidor; sin pujas, el objeto vuelve al vendedor. Quien subasta puede cancelar mientras nadie haya pujado. Pestañas: 🔨 Abiertas, 🙋 Mis pujas (con si vas ganando) y 📦 Mis subastas. Los DM se apagan en `/perfil` → ⚙️ Mis ajustes → 🔨 Subastas.
 
 ### 🤝 Préstamos entre jugadores (#520)
 
-`/prestamo proponer usuario cantidad interes dias` ofrece un préstamo a otra persona: el **interés** (total, de 0 a 50 %) y el **plazo** (de 1 a 30 días) los pones tú, y puedes prestar como mucho el **25 % de tu banco**. Le llega un DM con ✅ Aceptar y ❌ Rechazar; la propuesta caduca a las 24 horas. Al aceptar, el dinero pasa de tu banco al suyo. `/prestamo ver` enseña los préstamos dados y recibidos: quien debe puede pagar antes (todo o una parte, del efectivo) y quien propone puede cancelar mientras no se acepte; un préstamo aceptado no se cancela. Al vencer, el bot cobra solo, primero del banco y luego del efectivo, y lo lleva al banco de quien prestó; lo que no llegue queda como **deuda** y se sigue cobrando cada 10 minutos. Avisos por DM a los dos un día antes del vencimiento, al cobrar y si pasa a deuda (se apagan en `/avisos`). Cada persona puede tener 5 préstamos dados o propuestos y deber 3 a la vez.
+`/prestamo proponer usuario cantidad interes dias` ofrece un préstamo a otra persona: el **interés** (total, de 0 a 50 %) y el **plazo** (de 1 a 30 días) los pones tú, y puedes prestar como mucho el **25 % de tu banco**. Le llega un DM con ✅ Aceptar y ❌ Rechazar; la propuesta caduca a las 24 horas. Al aceptar, el dinero pasa de tu banco al suyo. `/prestamo ver` enseña los préstamos dados y recibidos: quien debe puede pagar antes (todo o una parte, del efectivo) y quien propone puede cancelar mientras no se acepte; un préstamo aceptado no se cancela. Al vencer, el bot cobra solo, primero del banco y luego del efectivo, y lo lleva al banco de quien prestó; lo que no llegue queda como **deuda** y se sigue cobrando cada 10 minutos. Avisos por DM a los dos un día antes del vencimiento, al cobrar y si pasa a deuda (se apagan en `/perfil` → ⚙️ Mis ajustes). Cada persona puede tener 5 préstamos dados o propuestos y deber 3 a la vez.
 
 ### 📋 Encargos semanales (#523)
 
@@ -728,7 +730,7 @@ En `/perfil` → 💰 Economía → **📋 Encargos**, cada lunes te tocan **tre
 
 ### 📨 Recompensa por invitar (#522)
 
-Cuando alguien entra al servidor con **un enlace de invitación tuyo** (el enlace propio del servidor no cuenta), el bot lo apunta. Si se queda **7 días** y llega al **nivel 5**, cobras **500 🪙**, con premios extra al llegar a 5 (2.500), 10 (5.000) y 25 (15.000) invitados; te llega un DM (se apaga en `/avisos`). Para que no se pueda farmear: cada persona cuenta una sola vez por servidor aunque salga y vuelva, no cuentan las cuentas de Discord de menos de 7 días, ni invitarse a uno mismo, ni las invitaciones cruzadas, ni más de 10 en 24 horas, y si tu invitado se va antes de cumplir, no se paga. `/invitaciones` enseña a quién has invitado (⏳ pendiente, ✅ madurado, 🚪 se fue o 🚫 no cuenta), lo que has cobrado, el próximo hito y quién invita más. Hace falta que el bot tenga el permiso **Gestionar servidor** para ver las invitaciones.
+Cuando alguien entra al servidor con **un enlace de invitación tuyo** (el enlace propio del servidor no cuenta), el bot lo apunta. Si se queda **7 días** y llega al **nivel 5**, cobras **500 🪙**, con premios extra al llegar a 5 (2.500), 10 (5.000) y 25 (15.000) invitados; te llega un DM (se apaga en `/perfil` → ⚙️ Mis ajustes). Para que no se pueda farmear: cada persona cuenta una sola vez por servidor aunque salga y vuelva, no cuentan las cuentas de Discord de menos de 7 días, ni invitarse a uno mismo, ni las invitaciones cruzadas, ni más de 10 en 24 horas, y si tu invitado se va antes de cumplir, no se paga. `/invitaciones` enseña a quién has invitado (⏳ pendiente, ✅ madurado, 🚪 se fue o 🚫 no cuenta), lo que has cobrado, el próximo hito y quién invita más. Hace falta que el bot tenga el permiso **Gestionar servidor** para ver las invitaciones.
 
 ### 🏦 Patrimonio (F-EC-10)
 
@@ -743,7 +745,7 @@ El impuesto va al **bote** del servidor donde se usó la economía por última v
 sumidero. Todo se configura en Panel admin → Config Global → 🏛️ Impuestos → 🏦 Patrimonio. El primer ciclo de cada
 persona solo marca su fecha, sin cobrar.
 
-En tu 💰 Economía ves el **próximo cobro** con una estimación (mismo cálculo que el ciclo real), un resumen de lo cobrado (interés, impuesto y neto, desde siempre y del último mes) y la evolución de tu dinero de los últimos 30 días. Un admin puede eximir del impuesto a unos **roles** (siguen cobrando el interés). **🙈 Ocultar mi economía** impide que los demás vean tu dinero y tus movimientos. 🏆 Rankings → **🏦 Patrimonio neto** suma efectivo, banco, negocios y cripto valorada.
+En tu 💰 Economía ves el **próximo cobro** con una estimación (mismo cálculo que el ciclo real), un resumen de lo cobrado (interés, impuesto y neto, desde siempre y del último mes) y la evolución de tu dinero de los últimos 30 días. Un admin puede eximir del impuesto a unos **roles** (siguen cobrando el interés). **🙈 Ocultar mi economía** (en 💰 Economía y en `/perfil` → ⚙️ Mis ajustes) impide que los demás vean tu dinero y tus movimientos. 🏆 Rankings → **🏦 Patrimonio neto** suma efectivo, banco, negocios y cripto valorada.
 
 **Tramos, meta y sueldos** (Panel admin → Config Global → Impuestos): 📊 una regla de ingreso puede tener **tramos** (cada parte del ingreso paga el porcentaje de su tramo); 🎯 una **meta del bote** reparte el bote entre quien ha ganado XP en la última semana al llegar a la cifra; 💼 un **sueldo diario por rol** de Discord se paga cada día a quien lo tenga (suma de roles, con impuesto).
 
@@ -1073,7 +1075,7 @@ cuotas de local y visitante más parecidas). Sale de los partidos ya guardados, 
 API; un día sin partidos no se publica nada. Se activa o quita en `/paneladmin` → ⚽ Apuestas → ⭐ (viene activado, pero
 sin canal de resultados no se publica).
 
-**🧾 Recordatorio de la quiniela**: unas horas antes de que se cierre (3 por defecto; `/paneladmin` → ⚽ Apuestas → ⏰ Recordatorio, 0 = no avisar), un DM a quien suele jugar quinielas y aún no ha enviado la de la jornada, con su borrador si lo tiene. Una vez por quiniela. **📊 Resumen semanal**: los lunes desde las 10:00, un DM con lo apostado, cobrado y el beneficio de la semana anterior y tu puesto en la 🏅 liga. **🔔 Alertas de cuota**: el botón 🔔 de la ficha de un partido te avisa por DM cuando una elección llega a la cuota que pongas (hasta 10 activas). Los tres se pueden apagar en `/avisos`.
+**🧾 Recordatorio de la quiniela**: unas horas antes de que se cierre (3 por defecto; `/paneladmin` → ⚽ Apuestas → ⏰ Recordatorio, 0 = no avisar), un DM a quien suele jugar quinielas y aún no ha enviado la de la jornada, con su borrador si lo tiene. Una vez por quiniela. **📊 Resumen semanal**: los lunes desde las 10:00, un DM con lo apostado, cobrado y el beneficio de la semana anterior y tu puesto en la 🏅 liga. **🔔 Alertas de cuota**: el botón 🔔 de la ficha de un partido te avisa por DM cuando una elección llega a la cuota que pongas (hasta 10 activas). Los tres se pueden apagar en `/perfil` → ⚙️ Mis ajustes.
 
 **⏰ Recordatorio**: 30 minutos antes de un partido al que has apostado te llega un DM con el partido, a qué apostaste
 y cuánto ganarías (uno solo con todos tus partidos de esa media hora, y una sola vez por apuesta). Se activa o
@@ -1084,7 +1086,7 @@ y consulta los que tienes y sus próximos partidos con `lista`. Es global para t
 sale de los partidos que ya ha sincronizado el bot (las siete competiciones de ⚽ Apuestas), así que no gasta créditos
 de la Odds API. Cuando aparezca un partido de un equipo que sigues, te llega **un DM** (o varios si hay muchos partidos)
 con la competición, la hora (`<t:…:f>` y `<t:…:R>`) y las cuotas 1X2; se avisa una sola vez por partido y el aviso se
-apaga en `/avisos` (⭐ Equipos favoritos). El aviso sale al **actualizarse las cuotas** (al abrir ⚽ Apuestas, la quiniela o retos, y con las
+apaga en `/perfil` → ⚙️ Mis ajustes (⭐ Equipos favoritos). El aviso sale al **actualizarse las cuotas** (al abrir ⚽ Apuestas, la quiniela o retos, y con las
 apuestas en directo); no hay una consulta periódica propia para no gastar créditos de la Odds API.
 
 La API solo da resultados de los **últimos 3 días**: un partido (o una quiniela con partidos) que empezó hace
@@ -1122,7 +1124,7 @@ devoluciones vuelven enteras al efectivo, sin impuesto de ingreso ni bote, y no 
   `#id` al mensaje. El mensaje público de cada reto también es V2 y se edita por su canal e id; las menciones al rival
   van en el texto y solo suena el rival.
 - **Más formas de jugar** (fase 4): un duelo puede ser **🌐 abierto** (lo acepta el primero que pulse, #438), **al mejor de 3** (#436: el bote se paga una vez al final; un empate no suma y tres seguidos devuelven el reto), se puede **🏳️ rendir** (#446: el rival cobra todo) y en el blackjack **✖️2 doblar** con las dos primeras cartas (#444). El rival puede hacer una **💬 contraoferta** de cantidad (#442, una por reto; quien retó la acepta o cancela y se ajusta lo cobrado). **🚫 Bloquear** a quien te reta (#450, en un sentido; devuelve los pendientes entre los dos; se quita en ⚔️ Retos → 🚫 Bloqueos) y **🆚 Cara a cara** (#437: victorias de cada uno, beneficio neto y los últimos 5). Las porras aceptan un cierre automático («2h», «1d», #448).
-- **DM de retos** (#452, #439): cuando el otro ya ha jugado en un duelo, un DM con el enlace (uno por persona y partida); y un recordatorio al rival a mitad del plazo de un reto pendiente. Respetan `/avisos`.
+- **DM de retos** (#452, #439): cuando el otro ya ha jugado en un duelo, un DM con el enlace (uno por persona y partida); y un recordatorio al rival a mitad del plazo de un reto pendiente. Respetan `/perfil` → ⚙️ Mis ajustes.
 - **🔁 Revancha** (#318): un duelo resuelto entre dos personas ofrece el botón una sola vez; lo pulsa cualquiera de los dos y propone al otro el mismo duelo (juego, cantidad y serie). Hace falta efectivo en los dos; no hay revancha contra el Duende ni de un reto a un partido.
 - Las partidas se guardan en la BD (no en memoria): un reinicio del bot no pierde ningún reto.
 - También se puede retar al Duende, desde su chat: ver el apartado siguiente.
@@ -1340,9 +1342,8 @@ Duende se gestionan desde `/duende` → 🎭 Personalidad (solo admins).
 | `/ayuda` | Guía de los comandos principales, con botones por sección; en cada sección, botones que abren sus paneles (`/perfil`, `/tienda`, `/casino`, `/cripto`, `/duende`, `/plex`, `/sonidos` y, a admins, `/paneladmin`) respetando los permisos de cada comando |
 | `/ping` | Latencia del bot y de la API de Discord |
 | `/javier` | Contesta "Eres un mierdas." |
-| `/avisos` | 🔔 Un interruptor por cada tipo de DM del bot (racha, partidos, equipos favoritos, apuestas cobradas, Wrapped, resumen mensual, Plex, Seerr, robos, eventos de TTCL, préstamos, retos, cooldowns, sugerencias, programas de las elecciones, premios de la lotería, subastas, préstamos entre jugadores, invitaciones) y 🌙 no molestar. Global (todos los servidores). Las alertas de administración no se pueden apagar |
 | `/autoroles` | 🎭 El menú de roles del servidor: pulsa para ponerte o quitarte uno (✅ los que tienes). En un grupo exclusivo (por ejemplo, colores) solo se puede tener uno. Respeta la jerarquía del bot y el modo mantenimiento; la lista la configura un admin (ver [Administración](#12-administración)) |
-| `/favoritos` | ⭐ `seguir equipo:…`, `dejar equipo:…` y `lista`: hasta 10 equipos por persona, con sus próximos partidos y cuotas. Aviso por DM cuando aparece un partido suyo, apagable en `/avisos` (ver [Apuestas](#9-apuestas-deportivas-y-quinielas)) |
+| `/favoritos` | ⭐ `seguir equipo:…`, `dejar equipo:…` y `lista`: hasta 10 equipos por persona, con sus próximos partidos y cuotas. Aviso por DM cuando aparece un partido suyo, apagable en `/perfil` → ⚙️ Mis ajustes (ver [Apuestas](#9-apuestas-deportivas-y-quinielas)) |
 | `/encuesta` | 📊 Pregunta con 2 a 5 opciones, un botón por opción, recuento en vivo y un voto por persona (se puede cambiar). Dura 24 h por defecto (1 a 168) o hasta que la cierra quien la creó. Solo se ve el recuento |
 | `/elecciones` | 🗳️ `estado`, `inscribirse`, `retirarse` y `programa` de las [elecciones a la presidencia](#️-elecciones-a-la-presidencia) |
 | `/presidente` | 👑 Los poderes de quien gana las elecciones durante su mandato; `estado` lo ve cualquiera (ver [elecciones](#️-elecciones-a-la-presidencia)) |
@@ -1373,7 +1374,7 @@ paréntesis, la de por defecto):
    hasta 4.000 caracteres). El partido y el eslogan salen en el panel, en la papeleta, en el programa que llega por DM y en los
    resultados. Quien no lo entrega sigue en la papeleta «sin programa».
 4. **🏛️ Generales** (7 días): al empezar, el programa de los finalistas **llega por DM** a todos los que pueden votar (se apaga
-   en `/avisos` → 🗳️ Elecciones) y se puede leer con 📜 Programas. Se vota igual que en las primarias. El más votado es el
+   en `/perfil` → ⚙️ Mis ajustes → 🗳️ Elecciones) y se puede leer con 📜 Programas. Se vota igual que en las primarias. El más votado es el
    presidente; si nadie vota, se cancelan.
 5. **👑 Mandato** (30 días): el ganador recibe el rol de presidente (si hay uno configurado) y puede usar `/presidente`:
    - `mover usuario canal`, `desconectar usuario`, `silenciar usuario minutos` y `ensordecer usuario minutos` en voz
@@ -1513,7 +1514,7 @@ favoritos (15 y 35); guardar sonidos sin aprobación (20); frases de 400 caracte
 y 10 % (12 y 25); apuesta máxima del casino +25 y +50 % (16 y 30); 20 y 40 % menos de espera en `/trabajar` (8 y 20); seguro
 antirrobo 25 % más barato (16); 1, 2 o 3 pedidos extra al día en Plex/Seerr (8, 16 y 25); una o dos oportunidades extra en
 sorteos y lotería (20 y 30); convocar sesión de cine (20); hasta 25 recuerdos guardados del Duende y más espacio en el
-prompt (12). En el nivel 50, **🎨 Color de nombre** (en tu `/perfil`) elige el color de tu nombre (12 colores). Nunca quitan
+prompt (12). En el nivel 50, **🎨 Color de nombre** (en `/perfil` → ⚙️ Mis ajustes) elige el color de tu nombre (12 colores). Nunca quitan
 nada de lo que ya había.
 
 **✨ XP:** lanzar un sonido (del panel o de MyInstants) da 15 XP, como mucho uno cada 5 s, si hay otra persona en tu canal de
@@ -1753,7 +1754,6 @@ contenedor: `docker exec -it duende-bot npm run plex:check`.
 |---|---|
 | `/autoroles` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/avisar` | [Administración](#12-administración) |
-| `/avisos` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/ayuda` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/bola8` | [IA y multimedia](#3-ia-y-multimedia) |
 | `/calendario` | [Utilidades](#14-utilidades-y-comandos-varios) |

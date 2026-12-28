@@ -37,10 +37,13 @@ function idsDelMensaje(message) {
     return ids;
 }
 
-/** Un mensaje V2 de otro panel (la portada del casino): no se edita con una pantalla de perfil. */
+// Paneles V2 ajenos a /perfil: si traen un botón hacia el perfil, no se editan con una pantalla suya.
+const PANELES_AJENOS = ["casino_", "plex_"];
+
+/** Un mensaje V2 de otro panel (la portada del casino, Plex...): no se edita con una pantalla de perfil. */
 function esDeOtroPanelV2(interaction) {
     if (!esMensajeV2(interaction)) return false;
-    return idsDelMensaje(interaction.message).some((id) => id.startsWith("casino_"));
+    return idsDelMensaje(interaction.message).some((id) => PANELES_AJENOS.some((prefijo) => id.startsWith(prefijo)));
 }
 
 /** Si la interacción se está atendiendo sobre un mensaje (botón, menú o modal abierto desde él). */
