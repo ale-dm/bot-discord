@@ -1,44 +1,20 @@
 // ⚙️ Botones, desplegable y enlaces de ⚙️ Mis ajustes (#998), dentro de /perfil. Solo se ve y se cambia lo propio;
 // si se pulsa desde un mensaje público, la pantalla se abre en un mensaje nuevo privado. Los avisos conservan su
 // clave ACL `avisos` (como las salas de /casino) y el enlace a la privacidad de las reseñas de Plex solo abre la
-// pantalla que ya existe. Las piezas de pantalla están en src/paneles/perfil/ajustes.js.
-const { MessageFlags } = require("discord.js");
+// pantalla que ya existe. La presentación, el cumpleaños y los equipos favoritos están en sus ficheros
+// (presentacion.js, cumple.js y equipos.js) con sus claves ACL. Las piezas de pantalla están en src/paneles/perfil/.
 const avisoDomingo = require("../systems/clasificacion/avisoDomingo");
 const privacidad = require("../systems/privacidadEconomia");
 const plexTrofeos = require("../systems/plexTrofeos");
 const xp = require("../systems/xpSystem");
 const guildSettings = require("../systems/guildSettings");
-const perfilPrivado = require("../systems/perfilPrivado");
 const { buildAjustes } = require("../paneles/perfil/ajustes");
 const { buildAvisos } = require("../paneles/avisos");
 const { pantallaResenas } = require("../paneles/plexResenas");
 const { efimero } = require("../discord/respuestas");
-const { actualizar, responderPrivado } = require("./respuestaV2");
+const { avisoRapido, esPropia, enPrivado } = require("./ajustesComun");
 
 const ETIQUETA_AVISOS = "El panel de avisos";
-const avisoRapido = (content) => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
-
-const esPropia = (interaction, ownerId, targetId) => ownerId === interaction.user.id && targetId === interaction.user.id;
-
-function numeroFlags(flags) {
-    if (typeof flags === "number") return flags;
-    if (typeof flags === "bigint") return Number(flags);
-    if (typeof flags?.has === "function") return flags.has(MessageFlags.Ephemeral) ? MessageFlags.Ephemeral : 0;
-    return Number(flags?.bitfield) || 0;
-}
-
-/** Si el mensaje desde el que se pulsa ya es privado (efímero o abierto desde un perfil privado). */
-function esMensajePrivado(interaction) {
-    const flags = interaction.message?.flags;
-    if (flags !== undefined && flags !== null && (numeroFlags(flags) & MessageFlags.Ephemeral) === MessageFlags.Ephemeral) return true;
-    return perfilPrivado.esDePerfilPrivado(interaction.message?.id);
-}
-
-/** Edita el mensaje si ya es privado; si no (un botón de un mensaje público), abre uno nuevo en privado. */
-function enPrivado(interaction, payloadThunk) {
-    if (esMensajePrivado(interaction)) return actualizar(interaction, payloadThunk);
-    return responderPrivado(interaction, payloadThunk);
-}
 
 function idsDeBoton(id) {
     const parts = id.split("_");
