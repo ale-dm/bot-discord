@@ -121,10 +121,10 @@ async function editarConEscena(client, destino, { crearPayload, dibujar, nombre 
     if (imagen) {
         const conFoto = conImagen(crearPayload(true), imagen, { nombre });
         const { ok, mensaje } = await editarPayload(client, destino, cuerpoEdicion(conFoto), { log, etiqueta });
-        if (ok) return { imagen: true, adjunto: adjuntoDe(mensaje, nombre) };
+        if (ok) return { ok: true, imagen: true, adjunto: adjuntoDe(mensaje, nombre) };
     }
-    await editarPayload(client, destino, cuerpoEdicion(crearPayload(false)), { log, etiqueta });
-    return { imagen: false, adjunto: null };
+    const { ok } = await editarPayload(client, destino, cuerpoEdicion(crearPayload(false)), { log, etiqueta });
+    return { ok, imagen: false, adjunto: null };
 }
 
 /** Edita solo el texto de una sala; con `adjunto`, referencia (sin resubir) la escena que ya tiene el mensaje. */

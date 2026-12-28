@@ -5,10 +5,13 @@
 // temporizadores se limpian al terminar la mano o cerrar la mesa.
 const mesas = require("../../systems/poker/mesas");
 const mano = require("../../systems/poker/mano");
-const { mensajeMesa, textoResultado } = require("../../paneles/poker");
+const { mensajeMesa, vistaMesa } = require("../../paneles/poker");
+const pokerDibujo = require("../../paneles/pokerDibujo");
 const { createLogger } = require("../../core/logger");
+const { editarConEscena } = require("./salasComun");
 
 const log = createLogger("Poker");
+const NOMBRE_IMAGEN = "poker.png";
 const TURNO_MS = 45 * 1000;
 const PAUSA_ENTRE_MANOS_MS = 6000;
 /** mesaId → { mano, timer, inicio: Map(userId → fichas al empezar), tiempos: Set(userId) } */
@@ -16,18 +19,23 @@ const enJuego = new Map();
 
 const opcionesPorDefecto = { turnoMs: TURNO_MS, pausaMs: PAUSA_ENTRE_MANOS_MS, rng: Math.random, seguir: true };
 
-async function editar(client, mesa, payload) {
-    if (!mesa.channelId || !mesa.messageId) return;
-    try {
-        const canal = await client.channels.fetch(mesa.channelId);
-        await canal.messages.edit(mesa.messageId, payload);
-    } catch (e) {
-        log.debug(`No se pudo editar la mesa ${mesa.id}: ${e.message}`);
-    }
+async function pintar(client, mesa, m, opciones = {}) {
+    return editarConEscena(client, mesa, {
+        crearPayload: (conImagen) => mensajeMesa(mesa, m, { ...opciones, conImagen }),
+        dibujar: () => pokerDibujo.renderizarMesa(vistaMesa(mesa, m)),
+        nombre: NOMBRE_IMAGEN,
+        log,
+        etiqueta: `la mesa de póker ${mesa.id}`,
+    });
 }
 
-const repintar = (client, mesaId, aviso = "") =>
-    editar(client, mesas.obtener(mesaId), mensajeMesa(mesas.obtener(mesaId), enJuego.get(Number(mesaId))?.mano, aviso));
+/** Repinta la mesa releyendo su estado y, si no se pasa `mano`, la mano en juego. */
+async function repintar(client, mesaId, opciones = {}) {
+    const mesa = mesas.obtener(mesaId);
+    if (!mesa) return null;
+    const m = opciones.mano !== undefined ? opciones.mano : enJuego.get(Number(mesaId))?.mano || null;
+    return pintar(client, mesa, m, opciones);
+}
 
 function limpiar(mesaId) {
     const r = enJuego.get(Number(mesaId));
@@ -50,7 +58,7 @@ async function finalizar(client, mesaId, opciones) {
             agotoTiempo: r.tiempos.has(j.userId),
         })),
     );
-    await repintar(client, mesaId, textoResultado(m));
+    await repintar(client, mesaId, { mano: m });
     if (!opciones.seguir) return;
     setTimeout(() => {
         if (mesas.jugadoresDeMano(mesaId).length >= mesas.MIN_JUGADORES)
@@ -120,7 +128,7 @@ function cartasDe(mesaId, userId) {
 async function cerrarMesa(client, mesaId, motivo) {
     limpiar(mesaId);
     const m = mesas.cerrar(mesaId, motivo);
-    if (m) await editar(client, m, mensajeMesa(m));
+    if (m) await pintar(client, m, null);
     return m;
 }
 

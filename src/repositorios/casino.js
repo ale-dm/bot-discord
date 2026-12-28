@@ -126,3 +126,14 @@ const totalesCasino = (userId) =>
         .get(userId);
 
 module.exports.totalesCasino = totalesCasino;
+
+/** Mapa userId → nombre de la tabla `usuarios` para las escenas de las salas (sin nombre si no lo tiene). */
+const nombresDe = (ids) => {
+    const lista = [...new Set((Array.isArray(ids) ? ids : []).map(String))];
+    if (!lista.length) return new Map();
+    const marcas = lista.map(() => "?").join(", ");
+    const filas = db.prepare(`SELECT id, nombre FROM usuarios WHERE id IN (${marcas})`).all(...lista);
+    return new Map(filas.filter((f) => f.nombre).map((f) => [String(f.id), String(f.nombre)]));
+};
+
+module.exports.nombresDe = nombresDe;

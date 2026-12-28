@@ -2,6 +2,37 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-28 (🃏 póker y 🏆 torneo dibujados, #1019)
+
+- **Póker en Components V2 con la mesa dibujada**: la mesa pública lleva el tapete, las cartas comunitarias (con
+  huecos punteados para las que faltan), el bote, los asientos con nombre y fichas, el turno resaltado en verde y, al
+  terminar la mano, el ganador resaltado y el resultado; con 6 jugadores y nombres largos los asientos se leen en
+  móvil (700×420, textos de 22 px o más y nombres recortados). Las cartas de cada uno siguen siendo privadas: el
+  mensaje público nunca las enseña antes del final y **🃏 Mis cartas** responde en privado con las dos cartas dibujadas
+  (`poker-cartas.png`). Con imagen no se repiten en texto las cartas ni los asientos; si falla el dibujo o la subida,
+  la mano sigue con el texto completo y se paga igual.
+- **Torneo en Components V2 con el podio dibujado**: el mensaje público y la vista privada de 🃏 Salas llevan el podio
+  de los tres primeros con nombre y, en inscripción y en directo, lo que le tocaría a cada puesto con el bote actual
+  (misma regla 50/30/20 y redondeo que paga), con los tres escalones numerados aunque no tengan nadie y sin
+  guiones; al terminar se pinta el reparto real y
+  se paga como siempre. La línea de horario con fecha y marcas relativas de Discord va siempre en el texto, haya imagen
+  o no, y mientras se juega solo se redibuja si ha cambiado la clasificación o la fase (firma por torneo). Si falla el
+  dibujo o Discord, el torneo se resuelve y paga igual.
+- **Mensajes antiguos en embed**: las mesas y torneos publicados antes del cambio se siguen editando (botones, cron,
+  reparto y cierre) y pasan a V2 sin dejar content, embeds ni adjuntos viejos, reutilizando `discord/envios/salasComun.js`.
+  Las reglas, cobros, liquidación y DM no cambian. Los nombres de las escenas salen de la tabla `usuarios` (se
+  registran al abrir mesa, sentarse e inscribirse).
+- **Nombres y primera publicación**: si una persona no tiene nombre en `usuarios` (mesas o torneos anteriores) la
+  escena pinta «Jugador» en vez de su id; la primera publicación de mesa y torneo pasa el `conImagen` para no repetir
+  en texto lo que ya está en la imagen.
+- **Muestras y tests**: `scripts/muestra-casino.js` añade mesa esperando, mesa recién abierta, antes del flop, flop,
+  turn, river, final con ganador, retirada, mesa cerrada, cartas privadas y 6 jugadores con nombres largos de póker;
+  torneo recién publicado, abierto, en directo con 6 jugadores, terminado con reparto y cancelado. `tests/casinoPokerTorneoDibujo.test.js` cubre escenas
+  legibles, privacidad de las cartas antes del final, fallo del dibujo y de Discord, mensajes antiguos desde botones y
+  cron, doble clic y permisos, repintado solo si cambia el torneo y límites V2. `docs/FUNCIONALIDADES.md`,
+  `TAREAS.md` (T-128) y `SIGUIENTES_PASOS.md` al día.
+- Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (383 suites, 4811 tests).
+
 ## 2026-12-28 (🎱 bingo y 🏇 carreras dibujados, #1018)
 
 - **Bingo en Components V2 con escena dibujada**: el mensaje público lleva a la izquierda el tablero de los 75

@@ -5,7 +5,10 @@
 const mesas = require("../../systems/poker/mesas");
 const mano = require("../../systems/poker/mano");
 const juego = require("../../discord/envios/poker");
-const { mensajeMesa, modalSentarse, modalSubir, cartas } = require("../../paneles/poker");
+const { mensajeMesa, mensajeCartas, vistaMesa, vistaPrivada, modalSentarse, modalSubir } = require("../../paneles/poker");
+const pokerDibujo = require("../../paneles/pokerDibujo");
+const { responderConEscena } = require("../../discord/envios/salasComun");
+const { registrarUsuario } = require("../../systems/casinoTransactions");
 const { fmtNumero } = require("../../core/formato");
 const { efimero, publico, replySafe } = require("../../discord/respuestas");
 const { createLogger } = require("../../core/logger");
@@ -14,8 +17,14 @@ const log = createLogger("Póker");
 
 const numero = (texto) => Number(String(texto ?? "").replace(/[.\s]/g, ""));
 
+function registrar(interaction) {
+    const u = interaction?.user;
+    if (u?.id) registrarUsuario(u.id, u.username || u.id, u.tag || u.username || "");
+}
+
 /** Abre la mesa con las fichas elegidas en el formulario; si Discord falla al publicarla, la cierra y devuelve el efectivo. */
 async function abrirMesa(interaction) {
+    registrar(interaction);
     const texto = interaction.fields.getTextInputValue("compra");
     const compra = String(texto ?? "").trim() ? numero(texto) : mesas.COMPRA_MIN * 2;
     const r = mesas.abrir({
@@ -26,7 +35,13 @@ async function abrirMesa(interaction) {
     });
     if (!r.ok) return interaction.reply(efimero(`❌ ${r.motivo}`));
     try {
-        await interaction.reply(publico(mensajeMesa(r.mesa)));
+        await responderConEscena(interaction, "reply", {
+            crearPayload: (conImagen) => publico(mensajeMesa(r.mesa, null, { conImagen })),
+            dibujar: () => pokerDibujo.renderizarMesa(vistaMesa(r.mesa)),
+            nombre: "poker.png",
+            log,
+            etiqueta: `la mesa de póker ${r.mesa.id}`,
+        });
         const m = await interaction.fetchReply();
         mesas.guardarMensaje(r.mesa.id, m.id);
     } catch (e) {
@@ -69,13 +84,21 @@ module.exports = {
 
     // poker_{acción}_{mesa}
     async handleButton(client, interaction) {
+        registrar(interaction);
         const [, accion, num] = interaction.customId.split("_");
         const id = Number(num);
         if (!mesas.obtener(id) || mesas.obtener(id).estado === "cerrada") return interaction.reply(efimero("Esta mesa ya está cerrada."));
         if (["sentarse", "empezar", "volver", "levantarse"].includes(accion)) return entreManos(client, interaction, accion, id);
         if (accion === "cartas") {
             const mias = juego.cartasDe(id, interaction.user.id);
-            return interaction.reply(efimero(mias ? `🃏 Tus cartas: ${cartas(mias)}` : "🃏 No estás en esta mano."));
+            if (!mias) return interaction.reply(efimero("🃏 No estás en esta mano."));
+            return responderConEscena(interaction, "reply", {
+                crearPayload: (conImagen) => mensajeCartas(id, mias, { conImagen }),
+                dibujar: () => pokerDibujo.renderizarPrivada(vistaPrivada(id, mias)),
+                nombre: "poker-cartas.png",
+                log,
+                etiqueta: `las cartas de la mesa ${id}`,
+            });
         }
         if (accion === "subir") {
             const m = juego.enJuego.get(id)?.mano;
@@ -95,6 +118,7 @@ module.exports = {
     },
 
     async handleModal(client, interaction) {
+        registrar(interaction);
         const [, , que, num] = interaction.customId.split("_");
         if (que === "abrir") return abrirMesa(interaction);
         const id = Number(num);

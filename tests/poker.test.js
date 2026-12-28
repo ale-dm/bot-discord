@@ -9,6 +9,7 @@ const mesas = require("../src/systems/poker/mesas");
 const juego = require("../src/discord/envios/poker");
 const pokerCmd = require("../src/commands/juegos/poker");
 const { mensajeMesa } = require("../src/paneles/poker");
+const { ids } = require("./helpers/v2");
 
 const PALO = { s: "♠️", h: "♥️", d: "♦️", c: "♣️" };
 const RANGO = { T: 10, J: 11, Q: 12, K: 13, A: 14 };
@@ -261,11 +262,7 @@ describe("mesas y dinero", () => {
             const total = mesas.asientos(m.id).reduce((s, a) => s + a.fichas, 0);
             expect(total).toBe(4000);
             expect(mesas.asiento(m.id, quien)).toMatchObject({ fichas: 1950, tiempos: 1 });
-            expect(
-                mensajeMesa(mesas.obtener(m.id))
-                    .components[0].toJSON()
-                    .components.map((b) => b.custom_id),
-            ).toContain(`poker_sentarse_${m.id}`);
+            expect(ids(mensajeMesa(mesas.obtener(m.id)))).toContain(`poker_sentarse_${m.id}`);
         } finally {
             jest.useRealTimers();
         }

@@ -21,7 +21,7 @@ const { handleSettingsModal } = require("../src/adminPanel/settings/modales");
 const { createComponentRouter } = require("../src/core/componentRouter");
 const { FLAG_V2 } = require("../src/paneles/v2");
 const { contarLimites } = require("./helpers/limitesV2");
-const { texto, titulo, ids } = require("./helpers/v2");
+const { texto, titulo, ids, botones } = require("./helpers/v2");
 
 let n = 0;
 const nuevoGuild = () => `g-salas-${++n}`;
@@ -189,9 +189,10 @@ test("Póker desde Salas pide las fichas (2.000 por defecto) y publica la mesa e
     const primera = enviar("3.000");
     await pokerCmd.handleModal(null, primera);
     const mensaje = primera.reply.mock.calls[0][0];
-    expect(mensaje.flags & FLAG_V2).toBe(0);
-    expect(mensaje.embeds).toHaveLength(1);
-    expect(mensaje.embeds[0].data.title).toMatch(/^🃏 Mesa de póker #/);
+    expect(mensaje.flags & FLAG_V2).toBe(FLAG_V2);
+    expect(mensaje.embeds).toBeUndefined();
+    expect(titulo(mensaje)).toMatch(/^🃏 Mesa de póker #/);
+    expect(mensaje.files[0].name).toBe("poker.png");
     const abierta = mesas.activa(g);
     expect(abierta).toMatchObject({ channelId: "c-pk" });
     expect(dinero.efectivo(u)).toBe(2000);
@@ -238,7 +239,7 @@ test("Póker desde Salas usa 2.000 si el campo de fichas llega vacío", async ()
     expect(dinero.efectivo(u)).toBe(3000);
 });
 
-test("Carreras responde en privado en V2 y Torneo sigue en embed", async () => {
+test("Carreras y Torneo responden en privado en V2 con su escena", async () => {
     const g = nuevoGuild();
     const u = nuevoUsuario("salas-ct");
     const salida = Math.floor(Date.now() / 900000) * 900000 + 900000;
@@ -257,8 +258,10 @@ test("Carreras responde en privado en V2 y Torneo sigue en embed", async () => {
     await juegos.handleButton(null, verTorneo);
     const msgTorneo = verTorneo.reply.mock.calls[0][0];
     expect(msgTorneo.flags & MessageFlags.Ephemeral).toBe(MessageFlags.Ephemeral);
-    expect(msgTorneo.embeds[0].data.title).toMatch(/^🏆 Torneo de casino #/);
-    expect(msgTorneo.components[0].toJSON().components[0].custom_id).toBe(`torneo_inscribir_${t.torneo.id}`);
+    expect(msgTorneo.flags & FLAG_V2).toBe(FLAG_V2);
+    expect(titulo(msgTorneo)).toMatch(/^🏆 Torneo de casino #/);
+    expect(msgTorneo.files[0].name).toBe("torneo.png");
+    expect(botones(msgTorneo)[0].custom_id).toBe(`torneo_inscribir_${t.torneo.id}`);
 });
 
 test("desde una sala sin dinero no se abre ni se cobra, y otra persona no puede usar el panel", async () => {
@@ -375,7 +378,9 @@ test("Bingo y póker publican su mensaje en el canal aunque el panel se haya abi
     await pokerCmd.handleModal(null, modal);
     const pokerPublico = replyPoker.mock.calls[0][0];
     expect(pokerPublico.flags & MessageFlags.Ephemeral).toBe(0);
-    expect(pokerPublico.embeds).toHaveLength(1);
+    expect(pokerPublico.flags & FLAG_V2).toBe(FLAG_V2);
+    expect(titulo(pokerPublico)).toMatch(/^🃏 Mesa de póker #/);
+    expect(pokerPublico.files[0].name).toBe("poker.png");
     expect(mesas.activa(g)).toMatchObject({ messageId: "msg-publico-poker" });
     expect(perfilPrivado.esDePerfilPrivado("msg-publico-poker")).toBe(false);
 });

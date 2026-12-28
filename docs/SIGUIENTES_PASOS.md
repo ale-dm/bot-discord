@@ -111,9 +111,9 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
    `/casino` en Components V2, #1005; y las salas dentro de `/casino`, #1016) ya está en `developer`; la mesa de
    blackjack dibujada (#1006), con la base de dibujo reutilizable para las demás partidas, la ruleta con la rueda
    dibujada (#1007), la tragaperras con carretes dibujados (#1008), las pantallas nuevas, el panel ordenado de
-   apuestas y quiniela (#1009-#1011), el de retos y Lo mío (#1012) y el bingo y las carreras dibujados (#1018),
-   también: el paquete 4 está completo y solo queda el póker y el torneo (#1019). El porqué, en
-   [el diseño](planificacion/diseno/casino.md).
+   apuestas y quiniela (#1009-#1011), el de retos y Lo mío (#1012), el bingo y las carreras dibujados (#1018) y el
+   póker y el torneo dibujados (#1019), también: el paquete 4 está completo y la épica solo espera la release y las
+   pruebas manuales. El porqué, en [el diseño](planificacion/diseno/casino.md).
 
 ## 3. IA híbrida: Gemini + OpenCode de fondo
 
@@ -164,7 +164,7 @@ El [plan de las issues](planificacion/PLAN_ISSUES.md) está **terminado**; despu
 etiqueta `feature-idea`; las decisiones pendientes de la sección 4 (roles y recompensa del pase de batalla) siguen sin
 respuesta.
 
-A 2026-12-27 hay 52 issues abiertas: la épica de `/casino` (#1004-#1013 y #1019), las de la conversación en `/voz` (#718, #720, #721, #723 y #726, más #664 con la
+A 2026-12-28, tras cerrar #1019, quedan 42 issues abiertas: la épica de `/casino` (#1004-#1013), las de la conversación en `/voz` (#718, #720, #721, #723 y #726, más #664 con la
 decisión ya tomada; #719 cerrada como no planificada), sonidos (#646, #649, #655, #657 y #751), `/perfil` (#684, #691,
 #692 y #694), Duende y `/voz` (#654, #675-#682, #703, #704, #707 y #709), #667, #696 y el bug #881. El paquete de la
 conversación en `/voz` (#713-#717) está hecho en `developer`, pendiente de publicar y probar en Discord. Siguen
