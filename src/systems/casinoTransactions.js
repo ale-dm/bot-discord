@@ -317,7 +317,8 @@ function descontarApuesta(userId, cantidad, guildId = null, juego = null) {
 /**
  * Cobra una apuesta adicional dentro de una partida ya empezada (doblar, separar...).
  * A diferencia de descontarApuesta, no aplica mínimo/máximo ni cooldown/cupo diario:
- * es parte de la misma jugada, no una jugada nueva. Solo exige saldo suficiente.
+ * es parte de la misma jugada, no una jugada nueva. Respeta la autoexclusión y el límite
+ * de pérdidas, y exige saldo suficiente.
  * @param {string} userId
  * @param {number} cantidad
  * @param {string|null} guildId
@@ -332,6 +333,11 @@ function descontarExtra(userId, cantidad, guildId = null) {
     }
     if (!Number.isFinite(cantidad) || cantidad <= 0) {
         resultado.mensaje = "❌ La cantidad debe ser mayor que cero.";
+        return resultado;
+    }
+    const tope = limitePerdidas.motivoDeBloqueo(userId, cantidad);
+    if (tope) {
+        resultado.mensaje = `🛑 ${tope}`;
         return resultado;
     }
     transaccionSegura(userId, () => {

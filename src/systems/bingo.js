@@ -9,6 +9,7 @@ const db = require("../core/db");
 const dinero = require("./dinero");
 const guildSettings = require("./guildSettings");
 const autoexclusion = require("./casinoAutoexclusion");
+const limitePerdidas = require("./limitePerdidas");
 const { momentoMadrid } = require("../core/zonaMadrid");
 const { fmtNumero } = require("../core/formato");
 
@@ -94,6 +95,8 @@ function entrar(partidaId, userId, { azar = Math.random, ahora = Date.now() } = 
         const dentro = jugadores(p.id);
         if (dentro.some((j) => j.userId === String(userId))) return error("Ya estás dentro.");
         if (dentro.length >= MAX_JUGADORES) return error(`La sala está llena (${MAX_JUGADORES} jugadores).`);
+        const tope = limitePerdidas.motivoDeBloqueo(userId, p.entrada, ahora);
+        if (tope) return error(String(tope).replace(/^❌\s*/, ""));
         const negro = dinero.negroDelCobro(userId, p.entrada);
         if (!dinero.cobrarCombinado(userId, p.entrada)) return error(`Te hacen falta **${fmtNumero(p.entrada)}** 🪙.`);
         dinero.apuntar(userId, "casino", `Bingo #${p.id}: entrada`, -p.entrada);

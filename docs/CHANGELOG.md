@@ -2,6 +2,19 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-28 (⚔️ devoluciones de retos y entradas del casino bloqueadas, #1043, #1047)
+
+- **Retos (#1043)**: devolver un reto (cancelar, rechazar, caducar, empate, abandono o contra el Duende) devuelve el
+  importe entero al efectivo, sin impuesto de ingreso ni bote. Los premios ganados siguen pagando el impuesto como
+  antes. Una devolución no es un ingreso: no cobra la deuda con el Duende, y como los retos cobran solo del efectivo
+  no hay parte de dinero negro que devolver. Cancelar dos veces no devuelve dos veces.
+- **Entradas del casino (#1047)**: con la autoexclusión activa o el límite de pérdidas alcanzado no se puede inscribir
+  ni pagar en torneos, entrar al bingo, sentarse al póker, doblar o separar en el casino (tampoco el doble o nada) ni
+  crear, aceptar o doblar en retos; torneos y retos comprueban las dos protecciones y bingo, póker y `descontarExtra`
+  el límite que les faltaba. Lo que ya estaba en juego se puede terminar y cobrar.
+- Tests: `tests/retosDevolucion.test.js` y `tests/entradasAutoexclusionLimite.test.js`.
+- Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (386 suites, 4828 tests).
+
 ## 2026-12-28 (🎡 ruleta y 🎰 tragaperras con detalle no JSON, #1039)
 
 - **Últimos números y jackpots aguantan filas antiguas**: `ultimosNumeros` y `ultimosJackpots` comprueban
