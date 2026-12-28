@@ -596,7 +596,7 @@ es único para todo el bot (no es por servidor).
 | 💵 Sacar | Pasa dinero del banco al efectivo |
 | 💸 Transferir | Eliges a quién (selector de personas) y la cantidad; va de tu efectivo al suyo |
 | 📜 Movimientos | Tu historial con páginas y un filtro por tipo: casino, apuestas, tienda, cripto, banco, transferencias, logros, diario, trabajo, objetos, impuesto, robos, admin |
-| 🛡️ Límite de pérdidas | Un tope **que te pones tú** de lo que pierdes (netas, casino y apuestas) por día o por semana, en hora de Madrid. Con el tope alcanzado, o si una apuesta lo pasaría, el casino y las apuestas no te dejan jugar hasta el periodo siguiente. Bajarlo vale al momento; **subirlo o quitarlo tarda 24 h**. Migración 061 |
+| 🛡️ Límite de pérdidas | Un tope **que te pones tú** de lo que pierdes (netas, casino, apuestas y retos) por día o por semana, en hora de Madrid. Con el tope alcanzado, o si una apuesta lo pasaría, el casino (juegos, salas, torneos y retos) y las apuestas no te dejan jugar ni pagar hasta el periodo siguiente; lo que ya estaba en juego se puede terminar y cobrar. Bajarlo vale al momento; **subirlo o quitarlo tarda 24 h**. Migración 061 |
 | 🛡️ Seguro antirrobo | Prima de **2.000 🪙** por **24 h** (configurable en el panel): mientras está activo, los robos contra ti fallan el 60 % de las veces y, si aciertan, se llevan **la mitad**. Renovar extiende desde el vencimiento, con 1 h de cooldown y un tope de 7 días por delante. Cobra del dinero gastable (🥷 negro primero y luego 💵 efectivo). Migración 072 |
 | 📈 Depósito | Guarda dinero del **banco** a 7, 30 o 90 días: paga un 1 %, 3 % o 6 % al vencer (configurable). Al vencer vuelve solo al banco con el interés y llega un DM; cancelarlo antes devuelve el principal y pierde el interés. Un depósito activo por persona. Migración 073 |
 
@@ -844,6 +844,8 @@ La pestaña **🎰 Juegos** (issue #1010) tiene una portada limpia: la cabecera 
 efectivo, una línea por juego con su botón **Jugar** (tragaperras, blackjack, ruleta, adivinar, piedra-papel-tijera y
 rasca y gana) y las pestañas abajo. Sigue avisando arriba del **🎉 fin de semana del casino** y de la **🔒
 autoexclusión**. La cabecera se dibuja al vuelo; si falla el dibujo o la subida, la portada sale igualmente sin imagen.
+El botón **◄ Perfil** de la portada abre tu perfil en un mensaje nuevo privado (solo lo puede usar quien abrió la
+portada), y cualquier otro botón de `/perfil` pulsado sobre un mensaje en Components V2 hace lo mismo en vez de fallar.
 
 Las estadísticas del resumen y las últimas jugadas ya no están en la portada: se abren desde **📊**, que lleva a las
 estadísticas del casino y desde ahí a **📜 Historial** (últimas 15 partidas), **🏆 Ranking**, **🏆 Jackpots** y **🔒
@@ -867,7 +869,7 @@ antiguos siguen funcionando y llevan a las pantallas nuevas.
   sábado y el domingo (hora de Madrid) el premio neto de esos cinco juegos sube (al 150 % por defecto), encima de su
   RTP. Mientras dura, la pantalla de 🎰 Casino lo dice arriba.
 - **Tope y cooldown por juego** (#460, #461): `/paneladmin` → ⚙️ Config Global → 🎰 Casino → 🎯 Tope por juego y ⏱️ Cooldown por juego. Un juego sin ajuste propio usa el general; el cupo diario cuenta todos los juegos juntos.
-- **🔒 Autoexclusión** (#463): desde la portada del casino, 1 día, 1 semana o 1 mes. Ningún juego cobra apuestas (tampoco doblar o separar) mientras dure, no se puede levantar antes (ni un admin), y al acabar el casino vuelve solo.
+- **🔒 Autoexclusión** (#463): desde la portada del casino, 1 día, 1 semana o 1 mes. Ningún juego cobra apuestas (tampoco doblar o separar, entrar en torneos, bingo o póker, ni apostar en retos) mientras dure, no se puede levantar antes (ni un admin), y al acabar el casino vuelve solo. Lo que ya estaba en juego se puede terminar y cobrar.
 - **🎲 Doble o nada** (#462): tras una victoria, un botón con la ganancia como importe, a una tirada de 50 %. Perder descuenta solo esa ganancia; ganar la duplica. Se registra como una partida distinta, se usa una sola vez por victoria y no se encadena. Caduca a los 10 minutos o al empezar otra partida.
 - **Partidas a medias**: no puedes tener dos partidas del mismo juego a la vez. Una partida sin tocar
   15 minutos se da por perdida. Si el bot se reinicia a mitad de partida, **se devuelve lo apostado**.
@@ -883,19 +885,19 @@ antiguos siguen funcionando y llevan a las pantallas nuevas.
 
 ### 🏆 Torneos de casino (#525)
 
-Un admin organiza un torneo en `/paneladmin` → ⚙️ Config Global → 🛡️ Economía → 🎟️ Más economía → **🏆 Crear torneo**: el canal donde se publica, el juego (uno del casino o todos), la inscripción, cuándo empieza y cuánto dura (de 1 a 72 horas). El bot publica el mensaje del torneo con **🎟️ Inscribirme**: la inscripción se paga con efectivo y forma el bote (la casa no pone nada). Mientras se juega, cuenta la **ganancia neta** (premios menos apuestas) de las partidas de ese juego dentro del horario del torneo, y la clasificación se actualiza sola en el mensaje. Al terminar, el bote se reparte **50 % / 30 % / 20 %** entre los tres primeros: si hay empate, se suman los premios de esas posiciones y se reparten a partes iguales, y las siguientes plazas se corren (con menos de tres jugadores, los porcentajes se reparten en proporción). Si al empezar hay menos de 2 inscritos, o un admin lo cancela antes, se devuelve la inscripción a todos. Hay uno a la vez por servidor. El mensaje público va en Components V2 con el podio dibujado de los tres primeros (nombre y, en inscripción y en directo, el premio previsto con el bote actual según el reparto 50/30/20; al terminar, la ganancia neta y el premio real), la clasificación en texto para el resto y la línea de horario con fecha y marcas relativas siempre en el texto; mientras se juega solo se redibuja si ha cambiado la clasificación. `/casino` → 🃏 Salas → **Torneo** enseña el actual en privado con la misma escena. Los torneos abiertos antes del cambio se siguen editando y pasan a V2; si falla el dibujo o Discord se resuelve y paga igual.
+Un admin organiza un torneo en `/paneladmin` → ⚙️ Config Global → 🛡️ Economía → 🎟️ Más economía → **🏆 Crear torneo**: el canal donde se publica, el juego (uno del casino o todos), la inscripción, cuándo empieza y cuánto dura (de 1 a 72 horas). El bot publica el mensaje del torneo con **🎟️ Inscribirme**: la inscripción se paga con efectivo y forma el bote (la casa no pone nada); no se puede inscribir autoexcluido ni sobre el límite de pérdidas, pero lo que ya está en juego se termina y cobra. Mientras se juega, cuenta la **ganancia neta** (premios menos apuestas) de las partidas de ese juego dentro del horario del torneo, y la clasificación se actualiza sola en el mensaje. Al terminar, el bote se reparte **50 % / 30 % / 20 %** entre los tres primeros: si hay empate, se suman los premios de esas posiciones y se reparten a partes iguales, y las siguientes plazas se corren (con menos de tres jugadores, los porcentajes se reparten en proporción). Si al empezar hay menos de 2 inscritos, o un admin lo cancela antes, se devuelve la inscripción a todos. Hay uno a la vez por servidor. El mensaje público va en Components V2 con el podio dibujado de los tres primeros (nombre y, en inscripción y en directo, el premio previsto con el bote actual según el reparto 50/30/20; al terminar, la ganancia neta y el premio real), la clasificación en texto para el resto y la línea de horario con fecha y marcas relativas siempre en el texto; mientras se juega solo se redibuja si ha cambiado la clasificación. `/casino` → 🃏 Salas → **Torneo** enseña el actual en privado con la misma escena. Los torneos abiertos antes del cambio se siguen editando y pasan a V2; si falla el dibujo o Discord se resuelve y paga igual.
 
 ### 🏇 Carreras con cuotas (#535)
 
-Si un admin elige el canal de carreras (⚙️ Config Global → 🛡️ Economía → 🎟️ Más economía → 🏇 Carreras), cada **15 minutos** se corre una carrera de **6 caballos** en ese canal. Cada caballo tiene su **cuota fija**, calculada con su probabilidad de ganar y un 10 % de margen para la casa. Con los botones del mensaje apuestas a uno (una apuesta por carrera, de 10 🪙 al tope del servidor, 1.000 por defecto); se paga como en el casino (primero el dinero negro) y respeta la autoexclusión y el límite de pérdidas. Dos minutos antes de la salida hay un aviso; a la hora, el ganador lo decide el bot con esas probabilidades, la carrera se anima en el mensaje y quien acertó cobra lo apostado × la cuota. El mensaje de la carrera va en Components V2 con la pista dibujada: los seis caballos con sus cuotas, la animación por fotogramas y, al resolverse, las posiciones del último fotograma con el ganador en la meta y su carril resaltado en dorado (sin duplicar la pista en texto cuando hay imagen); si falla el dibujo o Discord, se juega y se paga igual. `/casino` → 🃏 Salas → **Carreras** enseña la próxima carrera y quién ganó las últimas. Las carreras abiertas antes del cambio se siguen editando y pasan a V2 al correr.
+Si un admin elige el canal de carreras (⚙️ Config Global → 🛡️ Economía → 🎟️ Más economía → 🏇 Carreras), cada **15 minutos** se corre una carrera de **6 caballos** en ese canal. Cada caballo tiene su **cuota fija**, calculada con su probabilidad de ganar y un 10 % de margen para la casa. Con los botones del mensaje apuestas a uno (una apuesta por carrera, de 10 🪙 al tope del servidor, 1.000 por defecto); se paga como en el casino (primero el dinero negro) y respeta la autoexclusión y el límite de pérdidas. Dos minutos antes de la salida hay un aviso; a la hora, el ganador lo decide el bot con esas probabilidades, la carrera se anima en el mensaje y quien acertó cobra lo apostado × la cuota. El mensaje de la carrera va en Components V2 con la pista dibujada: los seis caballos con sus cuotas, la animación por fotogramas y, al resolverse, las posiciones del último fotograma con el ganador en la meta y su carril resaltado en dorado (sin duplicar la pista en texto cuando hay imagen); si falla el dibujo o Discord, se juega y se paga igual. `/casino` → 🃏 Salas → **Carreras** enseña la próxima carrera y quién ganó las últimas. Las carreras abiertas antes del cambio se siguen editando y pasan a V2 al correr. Si ganan muchas personas, la lista de quién cobra se recorta con «…y N más» en el mensaje y en el anuncio para no pasarse de los límites de Discord.
 
 ### 🎱 Bingo de sala (#528)
 
-En `/casino` → 🃏 Salas, **Bingo** abre una sala en el canal y quien la abre entra el primero. Los demás entran con **🎟️ Entrar**, pagando la entrada fija del servidor (100 🪙 por defecto; la cambia un admin en ⚙️ Config Global → 🛡️ Economía → 🎟️ Más economía), que forma el bote. Caben de 2 a 6 jugadores. Empieza cuando quien la abrió pulsa **▶️ Empezar ya** (con al menos 2), cuando se llena o a los 2 minutos; si para entonces no hay 2 jugadores, se devuelve la entrada. Cada jugador recibe un **cartón de 5×5** (columnas B, I, N, G y O, con el centro libre) que ve con **🎫 Mi cartón**. El mensaje público va en Components V2 con su escena dibujada: el tablero de los 75 números (B-I-N-G-O) con los ya cantados marcados, última bola, anteriores y bote, sin el cartón de nadie; la escena privada del cartón solo la ve su dueño. El bot canta una bola cada 3 segundos y marca solo: el texto se actualiza con cada bola y la imagen cada 5 bolas y al acabar (entre medias se conserva el adjunto); con imagen no se duplica en texto el cartón, y si falla el dibujo o Discord se juega y se paga igual. Gana quien completa el **cartón entero** y se lleva el bote (si lo completan varios con la misma bola, se reparte). Se pueden jugar 10 partidas al día y respeta la autoexclusión del casino; las salas abiertas antes del cambio pasan a V2 al editarlas.
+En `/casino` → 🃏 Salas, **Bingo** abre una sala en el canal y quien la abre entra el primero. Los demás entran con **🎟️ Entrar**, pagando la entrada fija del servidor (100 🪙 por defecto; la cambia un admin en ⚙️ Config Global → 🛡️ Economía → 🎟️ Más economía), que forma el bote. Caben de 2 a 6 jugadores. Empieza cuando quien la abrió pulsa **▶️ Empezar ya** (con al menos 2), cuando se llena o a los 2 minutos; si para entonces no hay 2 jugadores, se devuelve la entrada. Cada jugador recibe un **cartón de 5×5** (columnas B, I, N, G y O, con el centro libre) que ve con **🎫 Mi cartón**. El mensaje público va en Components V2 con su escena dibujada: el tablero de los 75 números (B-I-N-G-O) con los ya cantados marcados, última bola, anteriores y bote, sin el cartón de nadie; la escena privada del cartón solo la ve su dueño. El bot canta una bola cada 3 segundos y marca solo: el texto se actualiza con cada bola y la imagen cada 5 bolas y al acabar (entre medias se conserva el adjunto); con imagen no se duplica en texto el cartón, y si falla el dibujo o Discord se juega y se paga igual. Gana quien completa el **cartón entero** y se lleva el bote (si lo completan varios con la misma bola, se reparte). Se pueden jugar 10 partidas al día y respeta la autoexclusión y el límite de pérdidas del casino; las salas abiertas antes del cambio pasan a V2 al editarlas.
 
 ### 🃏 Póker Texas hold'em (#531)
 
-En `/casino` → 🃏 Salas, **Abrir mesa** pide las fichas en un formulario (de 1.000 a 10.000; 2.000 si no se toca) y abre una mesa pública en el canal (una por servidor), donde te sienta. Es entre jugadores, sin bots: de **2 a 6**, con **ciegas fijas de 50/100** y sin comisión para la casa. Te sientas con **🪑 Sentarse** comprando de 1.000 a 10.000 fichas con efectivo y, entre manos, con **🚪 Levantarse** cobras las que tengas: el dinero solo entra y sale ahí. Quien abrió la mesa reparte la primera mano con **▶️ Repartir** (o se reparte sola a los 2 minutos si ya hay 2); después, las manos siguen solas mientras haya 2 con fichas. En tu turno: **🏳️ Retirarse**, **✋ Pasar** o **📞 Igualar**, **⬆️ Subir** (con el total en un formulario) y **🔥 All-in**; tus cartas las ves en privado con **🃏 Mis cartas**. Con los all-in se hacen botes laterales y en el showdown gana la mejor mano de 5 cartas entre las 7 (las tuyas y las 5 de la mesa). Tienes **45 segundos** por turno: si se agotan, pasas si puedes y si no te retiras, y tres veces seguidas te dejan sentado fuera hasta que pulses 🔙 Volver a jugar. Si la mesa no se llena en 2 minutos, o pasan 10 sin jugar, se cierra devolviendo las fichas; si el bot se reinicia a media mano, se devuelven las fichas de antes de esa mano. Tus manos jugadas y ganadas salen en `/casino` → 📋 Lo mío → 📊 Stats. El mensaje de la mesa va en Components V2 con la mesa dibujada: las cartas comunitarias, el bote, los asientos con nombre y fichas, el turno resaltado y el ganador al terminar; las cartas de cada uno solo se ven en privado con **🃏 Mis cartas** y nunca salen en el mensaje público antes del final de la mano. Con imagen no se repiten en texto las cartas ni los asientos; si falla el dibujo o Discord la mano sigue y se paga igual. Las mesas abiertas antes del cambio pasan a V2 al editarlas.
+En `/casino` → 🃏 Salas, **Abrir mesa** pide las fichas en un formulario (de 1.000 a 10.000; 2.000 si no se toca) y abre una mesa pública en el canal (una por servidor), donde te sienta. Es entre jugadores, sin bots: de **2 a 6**, con **ciegas fijas de 50/100** y sin comisión para la casa. Te sientas con **🪑 Sentarse** comprando de 1.000 a 10.000 fichas con efectivo y, entre manos, con **🚪 Levantarse** cobras las que tengas: el dinero solo entra y sale ahí. Sentarse respeta la autoexclusión y el límite de pérdidas; lo que ya está en la mesa se puede terminar y cobrar. Quien abrió la mesa reparte la primera mano con **▶️ Repartir** (o se reparte sola a los 2 minutos si ya hay 2); después, las manos siguen solas mientras haya 2 con fichas. En tu turno: **🏳️ Retirarse**, **✋ Pasar** o **📞 Igualar**, **⬆️ Subir** (con el total en un formulario) y **🔥 All-in**; tus cartas las ves en privado con **🃏 Mis cartas**. Con los all-in se hacen botes laterales y en el showdown gana la mejor mano de 5 cartas entre las 7 (las tuyas y las 5 de la mesa). Tienes **45 segundos** por turno: si se agotan, pasas si puedes y si no te retiras, y tres veces seguidas te dejan sentado fuera hasta que pulses 🔙 Volver a jugar. Si la mesa no se llena en 2 minutos, o pasan 10 sin jugar, se cierra devolviendo las fichas; si el bot se reinicia a media mano, se devuelven las fichas de antes de esa mano. Tus manos jugadas y ganadas salen en `/casino` → 📋 Lo mío → 📊 Stats. El mensaje de la mesa va en Components V2 con la mesa dibujada: las cartas comunitarias, el bote, los asientos con nombre y fichas, el turno resaltado y el ganador al terminar; las cartas de cada uno solo se ven en privado con **🃏 Mis cartas** y nunca salen en el mensaje público antes del final de la mano. Con imagen no se repiten en texto las cartas ni los asientos; si falla el dibujo o Discord la mano sigue y se paga igual. Las mesas abiertas antes del cambio pasan a V2 al editarlas.
 
 ### Juegos
 
@@ -903,8 +905,11 @@ En `/casino` → 🃏 Salas, **Abrir mesa** pide las fichas en un formulario (de
 puntos, tú abajo, la carta oculta boca abajo y los palos dibujados; se ven reparto, pedir, plantarse, seguro, doblar,
 separar (dos manos, con la que se juega marcada en dorado), rendirse, blackjack natural, ganar, perder, empate, pasarse
 y manos largas (también largas y separadas) sin que se corten las cartas. La apuesta, el saldo y el resultado siguen
-también en texto; si falla el dibujo o la subida de la imagen, la partida sigue con texto y se cobra y paga igual. La
-base de dibujo (lienzo, colores, fuente, render y cartas) se comparte con las demás mesas que llegarán.
+también en texto; si falla el dibujo o la subida de la imagen, la partida sigue con texto y se cobra y paga igual. El
+seguro queda apuntado como dinero en juego: si el bot se reinicia antes de liquidarlo se devuelven apuesta y seguro
+como se pagaron, y si ya se liquidó no se devuelve otra vez. La respuesta inicial se difiere para llegar dentro de los
+3 s aunque el dibujo tarde y, si falla, la apuesta se devuelve y la partida queda libre. La base de dibujo (lienzo,
+colores, fuente, render y cartas) se comparte con las demás mesas que llegarán.
 
 **🎡 Ruleta con la rueda dibujada (#1007):** al apostar se ve la rueda europea dibujada girando (un GIF por número,
 sin bucle) y se para en el número que ha salido; después sale el resultado dibujado con el número, su color y paridad,
@@ -915,16 +920,21 @@ docena, número exacto por rangos y desplegable, calle), el importe y los últim
 Repetir dos veces o durante el giro no lanza dos tiradas, y si el bot se reinicia entre el giro y el resultado se
 devuelve lo apostado al arrancar.
 
-**🎰 Tragaperras con carretes dibujados (#1008):** al tirar se ven los carretes dibujados (fondo morado, bote arriba
-y tres carretes con un símbolo central grande y los de al lado tenues) girando en un GIF y después el resultado
-dibujado con el premio destacado y su color (sin premio, doble que recupera, doble, triple o jackpot) y la apuesta con
-el neto. Los ocho símbolos se dibujan y se distinguen en móvil; mientras gira no se ve el resultado, ni el premio, ni
-el saldo, ni botones. Si falta el GIF, falla el dibujo o la subida o Discord no responde, se responde con texto y se
-cobra y paga igual una sola vez. La tirada automática mantiene sus ediciones de siempre (una cada tres tiradas y la
-final), cada una con una imagen como mucho (GIF mientras dura y resumen dibujado al acabar) y ⏹️ Parar la corta igual.
-El selector de importes (morado y con el bote), el panel de jackpots (con el bote actual) y la ayuda (con la tabla de
-símbolos dibujada) tienen el aspecto nuevo; pulsar dos veces no cobra dos veces, otra persona no puede tocar los
-botones y si el bot se reinicia a mitad se devuelve lo apostado al arrancar.
+**🎰 Tragaperras con carretes dibujados (#1008, #1040):** al tirar se ven los carretes dibujados (fondo morado, bote
+arriba y tres carretes con un símbolo central grande y los de al lado tenues) girando en un GIF que frena de uno en
+uno en los símbolos que han salido de verdad, con las esquinas redondeadas; el último fotograma del GIF es la escena
+del resultado con el premio destacado y su color (sin premio, doble que recupera, doble, triple o jackpot), la
+apuesta con el neto y el bote ya actualizado. La tirada se liquida antes de animar, así que el premio dibujado es el
+cobrado (con RTP y jackpot); durante el giro el bote dibujado es el de antes y no se ve el resultado, ni el premio, ni
+el saldo, ni botones, y al acabar la animación se editan solo texto y botones conservando el GIF sin volver a subirlo.
+Los ocho símbolos se dibujan y se distinguen en móvil. Si falla generar el GIF se sigue como antes (GIF genérico y PNG
+final, o solo texto) y si falla el dibujo, la subida o Discord no responde, se cobra y paga igual una sola vez. La
+tirada automática mantiene sus ediciones de siempre (una cada tres tiradas y la final), cada una con una imagen como
+mucho (GIF genérico en bucle mientras dura y resumen dibujado al acabar) y ⏹️ Parar la corta igual. El selector de
+importes (morado y con el bote), el panel de jackpots (con el bote actual) y la ayuda (con la tabla de símbolos
+dibujada) tienen el aspecto nuevo; pulsar dos veces no cobra dos veces, otra persona no puede tocar los botones y si
+el bot se reinicia antes de liquidar se devuelve lo apostado (a media animación la tirada ya está cobrada y pagada y
+no se devuelve además).
 
 **🃏 Adivinar, rasca, PPT y doble o nada dibujados (#1009):** las cuatro partidas que faltaban enseñan su escena
 dibujada. Adivinar muestra la barra de las cuatro rondas, las cartas descubiertas y la siguiente boca abajo (sin
@@ -932,10 +942,16 @@ adelantarla en el texto, la imagen ni el nombre del adjunto), y distingue ganar,
 cartón de 3×3 con las tres casillas ganadoras resaltadas y el premio o la pérdida; PPT dibuja las dos manos, el aro
 del ganador, el resultado y el marcador al mejor de 3; doble o nada dibuja la moneda y el resultado (cara o cruz).
 Si falla el dibujo o la subida o Discord no responde, se cobra y paga igual una sola vez y se responde con texto; al
-editar se limpia el adjunto anterior. Pulsar dos veces seguidas no cobra dos veces, otra persona no puede tocar una
-partida ajena, una partida abandonada o caducada se liquida o no se puede jugar, y tras un reinicio se devuelve lo
-apostado. Los textos de las escenas miden 22 px o más en el lienzo de 700. Los duelos de PPT contra otra persona en
-⚔️ Retos siguen sin enseñar la jugada hasta que han elegido los dos.
+editar se limpia el adjunto anterior. Al empezar blackjack, adivinar, rasca o el PPT de una mano la respuesta se
+difiere para llegar dentro de los 3 s aunque el dibujo tarde y, si falla la respuesta inicial de blackjack o adivinar,
+se devuelve la apuesta y la partida queda libre sin poder jugarla gratis. Pulsar dos veces seguidas no cobra dos veces
+(en rasca y PPT de una mano la segunda pulsación avisa en privado de que ya hay una partida en curso), otra persona no
+puede tocar una partida ajena, una partida abandonada o caducada se liquida o no se puede jugar, y tras un reinicio se
+devuelve lo apostado. En PPT al mejor de 3 cada botón lleva el número de mano: un doble clic solo juega una mano y un
+botón de una mano ya jugada avisa sin tocar la serie ni el mensaje actual; los mensajes antiguos sin número siguen
+valiendo una sola vez y solo en su propio mensaje. Los textos
+de las escenas miden 22 px o más en el lienzo de 700. Los duelos de PPT contra otra persona en ⚔️ Retos siguen sin
+enseñar la jugada hasta que han elegido los dos.
 
 | Juego | Cómo es | Pagos |
 |---|---|---|
@@ -1074,7 +1090,11 @@ más y sigue sin resultado se marca como caducado y **se devuelve lo apostado** 
 
 `/casino` → ⚔️ Retos: apostar contra otras personas. Todos funcionan igual: a cada uno se le cobra del 💵 efectivo
 al entrar, el dinero queda guardado hasta que el reto se resuelve y entonces se paga o se devuelve. **El bot no se
-queda nada**: el ganador se lleva lo de todos. Entre 10 y 100.000 por persona. Tipo `retos` en Movimientos.
+queda nada**: el ganador se lleva lo de todos. Entre 10 y 100.000 por persona. Tipo `retos` en Movimientos. Entrar
+respeta la autoexclusión y el límite de pérdidas del casino: lo retenido en retos cuenta como pérdida hasta que se cobra o se devuelve,
+lo ganado y lo devuelto compensan, y una contraoferta que sube la cantidad solo suma la diferencia; lo que ya está en juego se puede
+terminar y cobrar. Las
+devoluciones vuelven enteras al efectivo, sin impuesto de ingreso ni bote, y no pagan deuda con el Duende.
 
 | Tipo | Cómo es |
 |---|---|

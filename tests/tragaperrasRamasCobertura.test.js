@@ -2,8 +2,10 @@
 // (dinero, RTP) están simuladas; los carretes se fuerzan con Math.random a partir de los pesos de cada símbolo, y el
 // tiempo de la animación se acorta para que la prueba no tarde.
 const db = require("../src/core/db");
+const { setTimeout: esperarMs } = require("node:timers/promises");
 const casinoTx = require("../src/systems/casinoTransactions");
 const tragaperras = require("../src/juegos/casino/tragaperras");
+const imagen = require("../src/juegos/casino/tragaperrasImagen");
 const { titulo: tituloV2, texto: textoV2, panel } = require("./helpers/v2");
 
 jest.mock("../src/systems/casinoTransactions", () => ({
@@ -49,6 +51,16 @@ function interaccion({ customId = "", apuesta = null, userId = "u-tragaperras", 
     };
 }
 
+async function esperarHasta(condicion) {
+    for (let k = 0; k < 400 && !condicion(); k++) await esperarMs(5);
+}
+
+function esperaDiferida() {
+    let resolver;
+    const promesa = new Promise((r) => (resolver = r));
+    return { promesa, resolver };
+}
+
 // El último mensaje de resultado que se ha editado en el mensaje (no el de la animación).
 const esAnimacion = (p) => (tituloV2(p) || "").includes("Girando") && textoV2(p).includes(TEXTO_ANIMACION);
 const ultimoResultado = (i) => {
@@ -62,6 +74,10 @@ beforeEach(() => {
         fn();
         return 0;
     });
+    // Sin dibujar imágenes: aquí se prueban las ramas del mensaje y de los cobros.
+    jest.spyOn(imagen, "generarGifGiro").mockResolvedValue(null);
+    jest.spyOn(imagen, "leerGifGiro").mockReturnValue(null);
+    jest.spyOn(imagen, "dibujarResultado").mockResolvedValue(null);
     randomSpy = jest.spyOn(Math, "random");
     db.prepare("DELETE FROM slots_jackpot").run();
     db.prepare("INSERT INTO slots_jackpot (id, cantidad) VALUES (1, 10000)").run();
@@ -241,12 +257,12 @@ describe("entrada al juego", () => {
     });
 
     test("si ya hay un giro en curso, se avisa al que lo pide y no se cobra otra vez", async () => {
-        let soltar;
         randomSpy.mockReturnValue(0.5);
+        const espera = esperaDiferida();
+        jest.spyOn(imagen, "esperarGiro").mockReturnValueOnce(espera.promesa);
         const primera = interaccion({ apuesta: 100 });
-        primera.editReply.mockImplementationOnce(() => new Promise((resolve) => (soltar = resolve)));
         const en_curso = tragaperras.run(null, primera);
-        await new Promise((r) => setImmediate(r));
+        await esperarHasta(() => primera.editReply.mock.calls.length > 0);
 
         const segunda = interaccion({ apuesta: 100 });
         await tragaperras.run(null, segunda);
@@ -255,24 +271,24 @@ describe("entrada al juego", () => {
         );
         expect(casinoTx.descontarApuesta).toHaveBeenCalledTimes(1);
 
-        soltar();
+        espera.resolver();
         await en_curso;
     });
 
     test("un botón que llega con un giro en curso se ignora en silencio", async () => {
-        let soltar;
         randomSpy.mockReturnValue(0.5);
+        const espera = esperaDiferida();
+        jest.spyOn(imagen, "esperarGiro").mockReturnValueOnce(espera.promesa);
         const primera = interaccion({ apuesta: 100 });
-        primera.editReply.mockImplementationOnce(() => new Promise((resolve) => (soltar = resolve)));
         const en_curso = tragaperras.run(null, primera);
-        await new Promise((r) => setImmediate(r));
+        await esperarHasta(() => primera.editReply.mock.calls.length > 0);
 
         const boton = interaccion();
         await tragaperras.jugar(boton, 100, "u-tragaperras", "ana", true);
         expect(boton.reply).not.toHaveBeenCalled();
         expect(boton.followUp).not.toHaveBeenCalled();
 
-        soltar();
+        espera.resolver();
         await en_curso;
     });
 });
@@ -294,12 +310,12 @@ describe("botones", () => {
     });
 
     test("repetir o jugar mientras se gira avisa y no gira", async () => {
-        let soltar;
         randomSpy.mockReturnValue(0.5);
+        const espera = esperaDiferida();
+        jest.spyOn(imagen, "esperarGiro").mockReturnValueOnce(espera.promesa);
         const primera = interaccion({ apuesta: 100 });
-        primera.editReply.mockImplementationOnce(() => new Promise((resolve) => (soltar = resolve)));
         const en_curso = tragaperras.run(null, primera);
-        await new Promise((r) => setImmediate(r));
+        await esperarHasta(() => primera.editReply.mock.calls.length > 0);
 
         for (const customId of ["tragaperras_repetir_100", "tragaperras_jugar_100"]) {
             const i = interaccion({ customId });
@@ -308,7 +324,7 @@ describe("botones", () => {
         }
         expect(casinoTx.descontarApuesta).toHaveBeenCalledTimes(1);
 
-        soltar();
+        espera.resolver();
         await en_curso;
     });
 

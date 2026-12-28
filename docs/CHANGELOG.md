@@ -2,6 +2,178 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-28 (✂️ PPT al mejor de 3: un botón antiguo no juega dos manos, #1061)
+
+- **En un mensaje antiguo de PPT al mejor de 3, pulsar dos veces seguidas juega una sola mano**: el botón sin número de
+  mano (`casino_ppt3_sig_{jugada}`) solo vale la primera vez y solo en el mensaje de su serie; la segunda pulsación
+  avisa en privado sin tocar la serie ni el mensaje actual. Un botón antiguo pulsado mucho después, o desde el mensaje
+  de otra serie, tampoco juega ni pisa la serie en curso. La serie no queda bloqueada: se termina con los botones
+  nuevos del mensaje editado, y las series a medias de antes del arreglo aceptan el botón antiguo una vez.
+- Tests: nuevo `tests/pptSerieBotonAntiguo.test.js` (6 tests, 4 fallan antes del arreglo); `pptMejorDeTres` usa los
+  botones con número de mano al encadenar manos.
+- Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (396 suites, 4903 tests).
+
+## 2026-12-28 (🃏 blackjack natural: si falla la respuesta se ve el resultado, #1060)
+
+- **Un blackjack natural enseña el resultado aunque falle la mesa**: si el envío con imagen falla se reintenta solo
+  con texto; si tampoco se puede enseñar, se avisa en privado con el resultado y lo cobrado (también tras decidir el
+  seguro, con su nota). La mano ya está liquidada y cerrada, así que no se devuelve la apuesta ni se paga o cobra dos
+  veces, y el panel del jugador no se borra. `responderNatural` usa `avisoPrivado`; el respaldo de `iniciarPartida`
+  sigue solo para las partidas sin resolver.
+- Tests: nuevo `tests/blackjackNaturalRespuesta.test.js` (6 tests, 3 fallan antes del arreglo): comando y panel falso
+  con reintento de texto y con aviso privado, Discord caído también en el aviso, natural tras el seguro y doble
+  pulsación del seguro.
+- Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (395 suites, 4897 tests).
+
+## 2026-12-28 (🛡️ respuestas diferidas sin «pensando…» colgado, #1059)
+
+- **Si falla lo que va después de diferir, no queda una respuesta colgada y el aviso es privado**: póker al publicar la
+  mesa, cartas y acciones, bingo al publicar la sala, mostrar la sala, ver el cartón o empezar, crear quiniela, la
+  lista de apuestas, la portada del casino y la respuesta inicial de blackjack y adivinar limpian su `deferReply` propio
+  antes de mandar el aviso efímero. Nunca se borra el panel del jugador: tras `deferUpdate` o en la interacción falsa
+  del panel (`makeFakeInteraction`, ahora marcada como diferido de panel) no se llama a `deleteReply`; `avisoPrivado`
+  tolera que Discord tampoco responda al borrar o al avisar (lo registra y sigue). `responderInicio` deja reutilizable
+  la respuesta inicial para #1060 y el dinero se devuelve una sola vez.
+- Tests: nuevo `tests/casinoDiferidoSinColgar.test.js` (14 tests, fallan antes del arreglo): póker y bingo desde
+  comando y panel, doble pulsación de Abrir mesa, blackjack y adivinar desde comando y panel falso, Discord caído al
+  borrar y avisar, crear quiniela, apuestas y portada.
+- Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (394 suites, 4891 tests).
+
+## 2026-12-28 (🛡️ el límite de pérdidas cuenta los retos, #1058)
+
+- **Lo perdido en retos cuenta para el límite de pérdidas**: `perdidasDelPeriodo` suma también el tipo `retos` del
+  historial (la entrada retenida en negativo y el premio o la devolución en positivo; el impuesto va como `impuesto` y
+  no compensa), así que con un límite de 100 tras perder un reto de 100 no se puede crear ni aceptar otro, y lo
+  devuelto o ganado compensa. Los retos en juego cuentan como retenidos hasta que se cobran o devuelven; lo que ya
+  estaba en juego se puede terminar y cobrar. El texto del panel de límites y de `/ayuda` y
+  `docs/FUNCIONALIDADES.md` lo dicen igual.
+- **Subir una contraoferta solo suma la diferencia**: `aceptarContraoferta` comprueba el límite sobre la diferencia
+  cuando la cantidad original ya está retenida, no sobre la cantidad nueva entera (#1058). El resto de comprobaciones
+  de retos (crear, aceptar, revancha, doblar) ya miraban solo lo que se cobra en ese momento.
+- Tests: nuevos `tests/limitePerdidasRetos.test.js` (fallan antes del arreglo): pérdida y ganancia en retos, límite
+  para crear y aceptar, contraoferta que sube dentro y fuera del límite, doble clic en aceptar y en la contraoferta,
+  reto en juego que termina y cobra, y reto cancelado, rechazado o caducado que devuelve y libera el límite.
+- Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (393 suites, 4877 tests).
+
+## 2026-12-28 (🎰 tragaperras: GIF del resultado desde el panel, #1057)
+
+- **La tragaperras conserva el GIF del resultado también lanzada desde el panel**: al tirar con los botones de importe
+  (`casino_play_tragaperras_*`) y con **🔄 Repetir**, el mensaje edita solo texto y botones con el adjunto que ya
+  subió, sin volver a subirlo ni caer al PNG de respaldo. La interacción falsa del panel (`makeFakeInteraction` en
+  `src/commands/juegos/juegos.js`) pasa ahora por `edicionV2` con `conservarAdjuntos`, que respeta la referencia
+  `{ id, filename }` solo cuando quien llama la pide; el resto de pantallas sigue mandando `attachments: []`. Si
+  Discord rechaza la edición, se sigue usando el PNG final.
+- Tests: nuevos casos en `tests/tragaperrasDibujo.test.js` por el camino real del panel, «Repetir», fallo de la
+  edición con respaldo PNG, doble pulsación desde el panel y cambio de pantalla sin arrastrar la imagen (el del panel
+  falla antes del arreglo).
+- Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (392 suites, 4868 tests).
+
+## 2026-12-28 (🎰 respuestas a tiempo y carreras con muchos ganadores, #1049, #1050)
+
+- **Apuestas, quiniela, póker, bingo y portada difieren antes de trabajar (#1049)**: la lista de apuestas (comando y
+  botones) y crear quiniela difieren antes de llamar a la Odds API; póker y bingo antes de actuar y dibujar (acciones,
+  subir, reparto, cartas privadas, cartón y empezar o publicar la sala); y la portada de `/casino` antes de dibujar la
+  cabecera, también al volver con ◄ Casino. Los avisos privados siguen siendo privados después de diferir (followUp
+  efímero tras `deferUpdate`, borrado de la respuesta diferida y aviso efímero tras `deferReply`), las respuestas
+  públicas abiertas desde un perfil privado siguen siendo públicas y un doble clic no actúa dos veces (turno del póker,
+  estado de la sala de bingo y cerrojo al crear la quiniela). Usa los ayudantes `diferir`, `avisoPrivado` y
+  `sinEfimero` de `src/discord/respuestas.js`.
+- **Carreras con muchos ganadores (#1050)**: la lista de quién cobra se recorta con «…y N más» para que el panel V2
+  quepa en los 4.000 caracteres y el anuncio en los 2.000, tanto con imagen como sin ella.
+- Tests: `tests/casinoDiferirAntes.test.js` y `tests/carrerasGanadores.test.js` (fallan antes del arreglo) y ajustes
+  en `casinoEdicionV2`, `casinoRestoDibujo`, `parte2Juegos` y `tragaperrasDibujo`.
+- Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (392 suites, 4863 tests).
+
+## 2026-12-28 (🎰 tragaperras: GIF por tirada que frena en el resultado, #1040)
+
+- **GIF por tirada en la tragaperras**: al tirar, los carretes giran y paran de uno en uno en los símbolos que han
+  salido de verdad, con las esquinas redondeadas; el último fotograma ya es la escena del resultado (premio, neto y
+  bote actualizado), sin quedarse congelado en símbolos falsos ni saltar un segundo después. La paleta fija y los
+  sprites se preparan una sola vez y cada tirada se codifica con omggif cediendo el event loop
+  (`src/systems/casino/gif.js`, `src/juegos/casino/tragaperrasGif.js`; las utilidades se mueven de
+  `scripts/gif-utils.js` a `src/systems/casino/gif.js`).
+- **Se liquida antes de animar**: el premio dibujado es el ya cobrado (incluido RTP y jackpot), el bote del giro es el
+  anterior y el final el actualizado; texto, saldo y botones no aparecen hasta que acaba la animación. Al acabar se
+  editan solo texto y botones conservando el adjunto (sin resubir), con el `attachments` `{ id, filename }` como en el
+  bingo; si no se puede conservar, se recurre al PNG final como antes.
+- **Respaldos y automática**: si falla generar el GIF se sigue como antes (GIF genérico y PNG final, o solo texto) y
+  se cobra y paga una sola vez; un reinicio a media animación no devuelve además lo apostado porque la tirada ya está
+  liquidada. La tirada automática sigue con el GIF genérico, que ahora va en bucle
+  (`assets/tragaperras/girando.gif`). `omggif` y `gifenc` pasan a dependencias de producción: hay que reconstruir la
+  imagen Docker.
+- **Muestras y tests**: `scripts/muestra-casino.js` guarda los GIF de sin premio, doble, triple y jackpot y una hoja
+  PNG con varios fotogramas; `tests/tragaperrasDibujo.test.js` comprueba carretes parando de uno en uno, último
+  fotograma = resultado, bote anterior durante el giro, esquinas redondeadas, conservación del adjunto, respaldo,
+  doble clic, otra persona, reinicio a media animación y fallos de Discord. `docs/FUNCIONALIDADES.md`, `DEPLOY.md` y
+  `TAREAS.md` (T-133) al día.
+- Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (390 suites, 4849 tests).
+
+## 2026-12-28 (◄ Perfil desde la portada del casino, #1041)
+
+- **◄ Perfil desde la portada V2 del casino**: si el mensaje pulsado es Components V2, los botones y menús de `/perfil`
+  ya no intentan editar ese mensaje con embeds (Discord lo rechazaba con 50035); abren el perfil o su pantalla en un
+  mensaje nuevo privado y lo marcan para que sus botones sigan en privado. Cubre el ◄ Perfil de la portada (pública o
+  privada), las pestañas, la vitrina, los menús, los modales y los botones antiguos de `/perfil`, `/nivel` y `/logros`;
+  los mensajes clásicos siguen editándose igual y solo quien abrió el panel puede usar sus botones.
+- Tests: `tests/perfilDesdeV2.test.js` (falla antes del arreglo).
+- Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (390 suites, 4846 tests).
+
+## 2026-12-28 (🎰 doble clic en el casino y manos de PPT al mejor de 3, #1045, #1048)
+
+- **Doble clic en rasca y PPT de una mano (#1045)**: cada jugador tiene un turno propio mientras dura su partida; la
+  segunda pulsación avisa en privado de que ya hay una partida en curso y no cobra ni juega otra. La respuesta se
+  difiere antes de dibujar para responder dentro de los 3 s de Discord, y el turno se suelta al terminar o si falla
+  Discord, así que se puede volver a jugar después de ver el resultado. Revisados el resto de botones que juegan: el
+  doble o nada retira la oferta antes de cobrar, tragaperras y ruleta ya tenían su turno, y blackjack, adivinar y PPT
+  al mejor de 3 ya encolan y comprueban la partida en curso.
+- **PPT al mejor de 3 con la mano en el botón (#1048)**: el customId es `casino_ppt3_sig_{mano}_{jugada}`; pulsar dos
+  veces la misma mano solo la juega una vez y un botón de una mano ya jugada responde en privado sin tocar el
+  mensaje actual ni jugar otra. Los ids antiguos `casino_ppt3_sig_{jugada}` de mensajes que ya estaban en curso
+  siguen valiendo para no dejar la serie bloqueada.
+- Tests: `tests/casinoDobleClic.test.js` (falla antes del arreglo) y ajustes en `casinoRestoDibujo`, `parte2Juegos` y
+  `pptMejorDeTres`.
+- Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (389 suites, 4841 tests).
+
+## 2026-12-28 (🃏 seguro del blackjack y respuesta inicial, #1044, #1046)
+
+- **Seguro del blackjack (#1044)**: al pagar el seguro se apunta en la partida activa con su parte de dinero negro y se
+  suma a `state.negro`, igual que doblar o separar. Si el bot se reinicia antes de liquidarlo se devuelven apuesta y
+  seguro como se pagaron; cuando el seguro ya está liquidado deja de contar como dinero en juego (no se devuelve otra
+  vez) y pulsarlo dos veces no cobra dos veces.
+- **Respuesta inicial de blackjack y adivinar (#1046)**: la interacción se difiere antes de dibujar para responder
+  dentro de los 3 s de Discord aunque el dibujo tarde, sin cambiar los avisos privados (siguen saliendo efímeros). Si
+  falla la respuesta inicial, se devuelve la apuesta como se pagó (incluida la parte de dinero negro), se libera la
+  partida en memoria y en `casino_partidas_activas`, y se puede empezar otra sin jugar gratis la fallida.
+- Tests: `tests/blackjackSeguroReinicio.test.js` y `tests/casinoRespuestaInicial.test.js`.
+- Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (388 suites, 4835 tests).
+
+## 2026-12-28 (⚔️ devoluciones de retos y entradas del casino bloqueadas, #1043, #1047)
+
+- **Retos (#1043)**: devolver un reto (cancelar, rechazar, caducar, empate, abandono o contra el Duende) devuelve el
+  importe entero al efectivo, sin impuesto de ingreso ni bote. Los premios ganados siguen pagando el impuesto como
+  antes. Una devolución no es un ingreso: no cobra la deuda con el Duende, y como los retos cobran solo del efectivo
+  no hay parte de dinero negro que devolver. Cancelar dos veces no devuelve dos veces.
+- **Entradas del casino (#1047)**: con la autoexclusión activa o el límite de pérdidas alcanzado no se puede inscribir
+  ni pagar en torneos, entrar al bingo, sentarse al póker, doblar o separar en el casino (tampoco el doble o nada) ni
+  crear, aceptar o doblar en retos; torneos y retos comprueban las dos protecciones y bingo, póker y `descontarExtra`
+  el límite que les faltaba. Lo que ya estaba en juego se puede terminar y cobrar.
+- Tests: `tests/retosDevolucion.test.js` y `tests/entradasAutoexclusionLimite.test.js`.
+- Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (386 suites, 4828 tests).
+
+## 2026-12-28 (🎡 ruleta y 🎰 tragaperras con detalle no JSON, #1039)
+
+- **Últimos números y jackpots aguantan filas antiguas**: `ultimosNumeros` y `ultimosJackpots` comprueban
+  `json_valid(detalle)` dentro de un `CASE` antes de hacer `json_extract`, así que una fila de `casino` con `detalle`
+  que no es JSON ya no rompe la consulta y se devuelven las demás tiradas; abrir 🎡 Ruleta en `/casino` dos veces
+  seguidas funciona con esos datos de antes.
+- **Cobro y pago a salvo**: en la ruleta, los últimos números se leen antes de `liquidarTirada` dentro de un
+  `try/catch` (así la imagen enseña las 6 tiradas anteriores y no la que acaba de salir) y un fallo al leerlos solo
+  deja el aviso en el log; la tirada se cobra y se paga igual.
+- Tests: `tests/casinoDetalleNoJson.test.js` cubre los dos selectores con filas de `detalle` no JSON, abrir el panel
+  dos veces, una tirada con `ultimosNumeros` fallando y que la imagen no repita el número recién salido.
+- Sin migraciones ni cambios en los datos guardados. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en
+  verde (384 suites, 4816 tests).
+
 ## 2026-12-28 (🃏 póker y 🏆 torneo dibujados, #1019)
 
 - **Póker en Components V2 con la mesa dibujada**: la mesa pública lleva el tapete, las cartas comunitarias (con

@@ -10,6 +10,7 @@ const { boton, contenedor, separador, texto, v2 } = require("./v2Comun");
 const COLOR = 0x3f8a3a;
 const META = 20;
 const FOTOGRAMAS = 5;
+const MAX_TEXTO = 4000;
 
 const ts = (ms, estilo = "R") => `<t:${Math.floor(ms / 1000)}:${estilo}>`;
 const cuota = (n) => String(n).replace(".", ",");
@@ -59,13 +60,36 @@ function lineasCaballos(c) {
         .join("\n");
 }
 
-function descripcionCarrera(c, posiciones, ganadores, conImagen) {
+/** Une una lista de textos dentro de `max` caracteres; si no caben todos, recorta con «…y N más». */
+function recortarLista(textos, max, sep = "\n") {
+    if (!textos.length) return "";
+    const cola = (n) => `…y ${n} más`;
+    let actual = "";
+    for (let i = 0; i < textos.length; i++) {
+        const resto = textos.length - i - 1;
+        const base = i === 0 ? textos[i] : `${actual}${sep}${textos[i]}`;
+        const candidato = resto > 0 ? `${base}${sep}${cola(resto)}` : base;
+        if (candidato.length <= max) {
+            actual = base;
+            continue;
+        }
+        if (i === 0) return cola(textos.length);
+        return `${actual}${sep}${cola(textos.length - i)}`;
+    }
+    return actual;
+}
+
+function descripcionCarrera(c, posiciones, ganadores, conImagen, maxTexto = MAX_TEXTO) {
     const { maxApuesta } = carreras.ajustes(c.guildId);
     if (posiciones) return conImagen ? null : `🏁 **¡Ya corren!**\n\n${pista(c, posiciones)}`;
     if (c.estado === "resuelta") {
         const g = c.corredores[c.ganador];
-        const cobran = (ganadores || []).map((x) => `<@${x.userId}> · **${fmtNumero(x.premio)}** 🪙`).join("\n");
-        return `🏆 **Ha ganado ${g.emoji} ${g.nombre}** (×${cuota(g.cuota)})\n\n${lineasCaballos(c)}${cobran ? `\n\n💰 Cobran:\n${cobran}` : ""}`;
+        const base = `🏆 **Ha ganado ${g.emoji} ${g.nombre}** (×${cuota(g.cuota)})\n\n${lineasCaballos(c)}`;
+        const lista = (ganadores || []).map((x) => `<@${x.userId}> · **${fmtNumero(x.premio)}** 🪙`);
+        if (!lista.length) return base;
+        const prefijo = "\n\n💰 Cobran:\n";
+        const hueco = Math.max(0, maxTexto - base.length - prefijo.length);
+        return `${base}${prefijo}${recortarLista(lista, hueco, "\n")}`;
     }
     return (
         `Sale ${ts(c.empieza, "t")} (${ts(c.empieza)}). Apuesta a un caballo (uno por carrera, de ${carreras.MIN_APUESTA} a ` +
@@ -84,8 +108,10 @@ function filasCaballos(c) {
 function mensajeCarrera(c, posiciones = null, ganadores = null, opciones = {}) {
     const { conImagen = false, historial = null } = opciones;
     const panel = contenedor(COLOR);
-    panel.addTextDisplayComponents(texto(`## 🏇 Carrera #${c.id}`));
-    const descripcion = descripcionCarrera(c, posiciones, ganadores, conImagen);
+    const titulo = `## 🏇 Carrera #${c.id}`;
+    panel.addTextDisplayComponents(texto(titulo));
+    const maxDescripcion = MAX_TEXTO - titulo.length - (historial ? historial.length : 0);
+    const descripcion = descripcionCarrera(c, posiciones, ganadores, conImagen, maxDescripcion);
     if (descripcion) panel.addTextDisplayComponents(texto(descripcion));
     if (historial) {
         panel.addSeparatorComponents(separador());
@@ -128,4 +154,4 @@ function modalApuesta(c, corredor) {
         );
 }
 
-module.exports = { mensajeCarrera, vistaEscena, modalApuesta, fotogramas, META, FOTOGRAMAS };
+module.exports = { mensajeCarrera, vistaEscena, modalApuesta, fotogramas, recortarLista, META, FOTOGRAMAS };

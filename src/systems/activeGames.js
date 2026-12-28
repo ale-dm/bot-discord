@@ -33,6 +33,13 @@ function sumarApuesta(userId, juego, extra, negro = 0) {
     );
 }
 
+/** Quita de lo apuntado una parte ya liquidada (p. ej. el seguro del blackjack). */
+function restarApuesta(userId, juego, cantidad, negro = 0) {
+    db.prepare(
+        "UPDATE casino_partidas_activas SET apuesta = MAX(0, apuesta - ?), negro = MAX(0, negro - ?) WHERE userId = ? AND juego = ?",
+    ).run(cantidad, negro, userId, juego);
+}
+
 function cerrar(userId, juego) {
     db.prepare("DELETE FROM casino_partidas_activas WHERE userId = ? AND juego = ?").run(userId, juego);
 }
@@ -67,11 +74,34 @@ function reembolsarPendientes() {
     }
 }
 
+/** Devuelve lo apostado en una partida concreta y la saca del registro (p. ej. si falla la respuesta inicial). */
+function reembolsar(userId, juego, motivo = "interrumpida por reinicio") {
+    const f = db
+        .prepare("SELECT userId, juego, apuesta, negro FROM casino_partidas_activas WHERE userId = ? AND juego = ?")
+        .get(userId, juego);
+    if (!f) return false;
+    const tx = db.transaction(() => {
+        dinero.devolver(f.userId, f.apuesta, f.negro);
+        dinero.apuntar(f.userId, "casino", `Reembolso: partida de ${f.juego} ${motivo}`, f.apuesta);
+        db.prepare("DELETE FROM casino_partidas_activas WHERE userId = ? AND juego = ?").run(f.userId, f.juego);
+    });
+    try {
+        tx();
+        log.info(`Reembolsadas ${f.apuesta} monedas a ${f.userId} (partida de ${f.juego} ${motivo})`);
+        return true;
+    } catch (e) {
+        log.error("Error reembolsando partida:", e);
+        return false;
+    }
+}
+
 module.exports = {
     ABANDON_MS,
     registrar,
     sumarApuesta,
+    restarApuesta,
     cerrar,
     estaAbandonada,
+    reembolsar,
     reembolsarPendientes,
 };

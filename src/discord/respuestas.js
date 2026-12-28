@@ -116,4 +116,98 @@ function protegerPerfilPrivado(interaction) {
     return interaction;
 }
 
-module.exports = { efimero, publico, conEfimero, protegerPerfilPrivado, replySafe };
+/** Quita el flag de efímero de un payload (para editReply tras un deferReply efímero). */
+function sinEfimero(payload) {
+    if (!payload || typeof payload !== "object" || payload.flags === undefined) return payload;
+    const flags = typeof payload.flags === "number" ? payload.flags : Number(payload.flags?.bitfield) || 0;
+    if (!(flags & MessageFlags.Ephemeral)) return payload;
+    const nuevos = flags & ~MessageFlags.Ephemeral;
+    if (!nuevos) {
+        const { flags: _flags, ...resto } = payload;
+        return resto;
+    }
+    return { ...payload, flags: nuevos };
+}
+
+/** Difiere la respuesta inicial si la interacción tiene los métodos necesarios. Devuelve si se difirió. */
+async function diferir(interaction, metodo, opciones, { log: logger, etiqueta = "la respuesta" } = {}) {
+    if (!interaction || typeof interaction[metodo] !== "function") return false;
+    if (metodo === "deferReply" && typeof interaction.editReply !== "function") return false;
+    try {
+        if (opciones === undefined) await interaction[metodo]();
+        else await interaction[metodo](opciones);
+        return true;
+    } catch (e) {
+        logger?.warn?.(`No se pudo diferir ${etiqueta}: ${e.message}`);
+        return false;
+    }
+}
+
+// Marca una interacción cuyo diferido es una edición del panel (deferUpdate o la interacción falsa del panel): borrarlo
+// eliminaría el mensaje del jugador.
+const DIFERIDO_UPDATE = Symbol.for("elduende.diferidoUpdate");
+
+/** Marca una interacción cuyo defer es en realidad un deferUpdate para que nunca se borre su mensaje. */
+function marcarDiferidoUpdate(interaction) {
+    if (!interaction || typeof interaction !== "object") return interaction;
+    try {
+        Object.defineProperty(interaction, DIFERIDO_UPDATE, { value: true, configurable: true });
+    } catch {
+        // Interacción no extensible: se queda sin la marca.
+    }
+    return interaction;
+}
+
+function esDiferidoUpdate(interaction, metodo) {
+    return metodo === "deferUpdate" || Boolean(interaction && interaction[DIFERIDO_UPDATE]);
+}
+
+/**
+ * Responde en privado aunque la interacción ya se haya diferido: con deferUpdate va como followUp efímero; con
+ * deferReply se borra la respuesta diferida y se manda el aviso efímero. Sin diferir, es un reply privado normal.
+ * Si Discord tampoco responde al borrar o al avisar, lo registra y no rompe (#1059).
+ */
+async function avisoPrivado(interaction, payload, { diferido = false, metodo = "deferReply", log: logger } = {}) {
+    const privado = conEfimero(payload);
+    if (!diferido) {
+        try {
+            return await interaction.reply(privado);
+        } catch (e) {
+            logger?.debug?.(`No se pudo avisar en privado: ${e.message}`);
+            return null;
+        }
+    }
+    if (!esDiferidoUpdate(interaction, metodo) && typeof interaction.deleteReply === "function") {
+        try {
+            await interaction.deleteReply();
+        } catch (e) {
+            logger?.warn?.(`No se pudo borrar la respuesta diferida: ${e.message}`);
+        }
+    }
+    if (typeof interaction.followUp === "function") {
+        try {
+            return await interaction.followUp(privado);
+        } catch (e) {
+            logger?.warn?.(`No se pudo avisar en privado: ${e.message}`);
+            return null;
+        }
+    }
+    try {
+        return await interaction.editReply(privado);
+    } catch (e) {
+        logger?.warn?.(`No se pudo editar la respuesta diferida: ${e.message}`);
+        return null;
+    }
+}
+
+module.exports = {
+    efimero,
+    publico,
+    conEfimero,
+    sinEfimero,
+    diferir,
+    avisoPrivado,
+    marcarDiferidoUpdate,
+    protegerPerfilPrivado,
+    replySafe,
+};

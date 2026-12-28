@@ -18,7 +18,8 @@ const { hayPartidaEnCurso } = require("./partidaEnCurso");
 const casino = require("../../paneles/casino");
 const { createLogger } = require("../../core/logger");
 const { encolar } = require("./cola");
-const { responderConEscena } = require("./respuesta");
+const { responderConEscena, responderInicio } = require("./respuesta");
+const { avisoPrivado } = require("../../discord/respuestas");
 const dibujoAdivinar = require("./adivinarDibujo");
 const { embedInicio, embedPerdida, embedRonda2, embedRonda3, embedRonda4, embedPalo, embedRetiro } = require("./adivinarVista");
 
@@ -47,6 +48,23 @@ function limpiarAbandonadas() {
     for (const [userId, partida] of partidas) {
         if (activeGames.estaAbandonada(partida.ultimaAccion)) abandonarPartida(userId, partida);
     }
+}
+
+// La primera respuesta no llegó a Discord: la partida desaparece y se devuelve la apuesta una sola vez.
+function cancelarInicio(userId, partida) {
+    if (partidas.get(userId) !== partida) return false;
+    partidas.delete(userId);
+    activeGames.reembolsar(userId, "adivinar", "cuya respuesta falló al empezar");
+    return true;
+}
+
+function respuestaInicio(partida) {
+    const embed = embedInicio(partida.apuesta);
+    const row = new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId("adivinar_color_rojo").setLabel("🔴 Rojo").setStyle(ButtonStyle.Danger),
+        new ButtonBuilder().setCustomId("adivinar_color_negro").setLabel("⚫ Negro").setStyle(ButtonStyle.Primary),
+    );
+    return { embeds: [embed], components: [row] };
 }
 
 // Con apuesta empieza directamente; sin ella, el selector de importes del casino.
@@ -82,12 +100,14 @@ async function iniciarPartida(interaction) {
     partidas.set(userId, partida);
     activeGames.registrar(userId, "adivinar", interaction.guildId, apuesta, resultado.negro);
 
-    const embed = embedInicio(apuesta);
-    const row = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("adivinar_color_rojo").setLabel("🔴 Rojo").setStyle(ButtonStyle.Danger),
-        new ButtonBuilder().setCustomId("adivinar_color_negro").setLabel("⚫ Negro").setStyle(ButtonStyle.Primary),
+    const inicio = await responderInicio(interaction, { log, etiqueta: "adivinar" }, (metodo) =>
+        responder(interaction, metodo, respuestaInicio(partida), vistaJugando(partida)),
     );
-    await responder(interaction, "reply", { embeds: [embed], components: [row] }, vistaJugando(partida));
+    if (inicio.ok) return;
+    const devuelto = cancelarInicio(userId, partida);
+    if (!inicio.diferido) return;
+    const aviso = devuelto ? "❌ No se pudo mostrar la partida; se ha devuelto la apuesta." : "❌ No se pudo mostrar la partida.";
+    await avisoPrivado(interaction, aviso, { diferido: true, metodo: "deferReply", log });
 }
 
 async function atenderBoton(interaction) {

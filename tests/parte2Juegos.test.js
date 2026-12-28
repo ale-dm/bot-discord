@@ -3,6 +3,8 @@
 const db = require("../src/core/db");
 const guildSettings = require("../src/systems/guildSettings");
 const juegos = require("../src/commands/juegos/juegos");
+const tragaperrasImagen = require("../src/juegos/casino/tragaperrasImagen");
+const ruletaImagen = require("../src/juegos/casino/ruletaImagen");
 const { titulo, texto, filas } = require("./helpers/v2");
 
 const G = "guild-parte2";
@@ -54,7 +56,7 @@ const idsFila = (payload) => idsFilaTodos(payload).filter((id) => !id.startsWith
 
 test("el casino tiene botón de PPT y adivinar pasa por el selector de importes", async () => {
     const u = jugador(1000);
-    const home = (await pulsar(u, "casino_home")).update.mock.calls[0][0];
+    const home = (await pulsar(u, "casino_home")).editReply.mock.calls[0][0];
     const json = JSON.parse(JSON.stringify(home, (k, v) => (v && typeof v.toJSON === "function" ? v.toJSON() : v)));
     const ids = json.components[0].components.filter((c) => c.type === 9).map((c) => c.accessory.custom_id);
     expect(ids).toEqual(expect.arrayContaining(["casino_pick_adivinar", "casino_pick_ppt"]));
@@ -71,7 +73,8 @@ test("PPT desde el panel: importe, jugada y la fila común al acabar", async () 
         "casino_play_ppt_100_tijera",
     ]);
     const jugada = await pulsar(u, "casino_play_ppt_100_piedra");
-    const resultado = jugada.update.mock.calls[0][0];
+    expect(jugada.update).not.toHaveBeenCalled();
+    const resultado = jugada.editReply.mock.calls[0][0];
     expect(idsFila(resultado)).toEqual(["casino_play_ppt_100", "casino_pick_ppt", "casino_stats_ppt", "casino_home"]);
     expect(db.prepare("SELECT COUNT(*) AS n FROM casino WHERE userId = ? AND juego = 'ppt'").get(u).n).toBe(1);
 });
@@ -87,7 +90,7 @@ test("adivinar: se elige el importe y perder en la ronda 1 cuenta como derrota",
     const esRoja = ["♥", "♦"].includes(baraja.at(-1).palo);
 
     const inicio = await pulsar(u, "casino_play_adivinar_200");
-    expect(titulo(inicio.update.mock.calls[0][0])).toMatch(/Ronda 1\/4/);
+    expect(titulo(inicio.editReply.mock.calls[0][0])).toMatch(/Ronda 1\/4/);
     expect(saldo(u)).toBe(800);
 
     const fallo = await pulsar(u, esRoja ? "adivinar_color_negro" : "adivinar_color_rojo");
@@ -148,8 +151,19 @@ test("las stats de un juego solo cuentan ese juego (la tragaperras incluye las a
 });
 
 describe("tragaperras y ruleta (con la animación en relojes simulados)", () => {
-    beforeEach(() => jest.useFakeTimers());
-    afterEach(() => jest.useRealTimers());
+    beforeEach(() => {
+        jest.useFakeTimers();
+        // Las imágenes no son lo que se prueba aquí: sin dibujarlas ni esperar la animación real.
+        jest.spyOn(tragaperrasImagen, "esperarGiro").mockResolvedValue();
+        jest.spyOn(ruletaImagen, "esperarGiro").mockResolvedValue();
+        jest.spyOn(tragaperrasImagen, "generarGifGiro").mockResolvedValue(null);
+        jest.spyOn(tragaperrasImagen, "dibujarResultado").mockResolvedValue(null);
+        jest.spyOn(ruletaImagen, "dibujarResultado").mockResolvedValue(null);
+    });
+    afterEach(() => {
+        jest.restoreAllMocks();
+        jest.useRealTimers();
+    });
     const jugarCon = async (userId, customId) => {
         const i = boton(userId, customId);
         const partida = juegos.handleButton(null, i);

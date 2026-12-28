@@ -9,6 +9,7 @@ const dinero = require("../src/systems/dinero");
 const guildSettings = require("../src/systems/guildSettings");
 const activeGames = require("../src/systems/activeGames");
 const tragaperras = require("../src/juegos/casino/tragaperras");
+const juegos = require("../src/commands/juegos/juegos");
 const dibujo = require("../src/juegos/casino/tragaperrasDibujo");
 const imagen = require("../src/juegos/casino/tragaperrasImagen");
 const respuesta = require("../src/juegos/casino/respuesta");
@@ -42,14 +43,14 @@ function forzarCarretes(a, b, c) {
     randomSpy.mockReturnValueOnce(azarPara(a)).mockReturnValueOnce(azarPara(b)).mockReturnValueOnce(azarPara(c));
 }
 
-function comando(userId, { apuesta = 100, editReply, deferReply } = {}) {
+function comando(userId, { apuesta = 100, editReply, deferReply, guildId = null } = {}) {
     return {
         user: { id: userId, username: userId, tag: `${userId}#0` },
-        guildId: null,
+        guildId,
         options: { getInteger: (nombre) => (nombre === "apuesta" ? apuesta : null) },
         reply: jest.fn(async () => {}),
         deferReply: deferReply || jest.fn(async () => {}),
-        editReply: editReply || jest.fn(async () => {}),
+        editReply: editReply || editorFalso(),
     };
 }
 
@@ -65,7 +66,25 @@ function boton(userId, customId, extra = {}) {
         followUp: jest.fn(async () => {}),
         update: jest.fn(async () => {}),
         deferUpdate: extra.deferUpdate || jest.fn(async () => {}),
-        editReply: extra.editReply || jest.fn(async () => {}),
+        editReply: extra.editReply || editorFalso(),
+        deferReply: extra.deferReply || jest.fn(async () => {}),
+    };
+}
+
+function botonPanel(userId, customId, extra = {}) {
+    return {
+        customId,
+        guildId: G,
+        guild: { id: G },
+        user: { id: userId, username: userId, tag: `${userId}#0` },
+        values: extra.values || [],
+        message: { interaction: { user: { id: userId } } },
+        reply: jest.fn(async () => {}),
+        followUp: jest.fn(async () => {}),
+        update: jest.fn(async () => {}),
+        deferUpdate: extra.deferUpdate || jest.fn(async () => {}),
+        editReply: extra.editReply || editorFalso(),
+        deferReply: extra.deferReply || jest.fn(async () => {}),
     };
 }
 
@@ -73,18 +92,92 @@ const llamadas = (i) => i.editReply.mock.calls.map((c) => c[0]);
 const tieneGif = (p) => Buffer.isBuffer(p.files?.[0]?.attachment) && p.files[0].attachment.slice(0, 6).toString() === "GIF89a";
 const tienePng = (p) => Buffer.isBuffer(p.files?.[0]?.attachment) && p.files[0].attachment[0] === 0x89;
 const galeria = (p) => children(p).find((c) => c.type === 12);
+const galeriaUrl = (p) => galeria(p)?.items?.[0]?.media?.url;
+
+function fotogramasGif(buf) {
+    const lector = new GifReader(buf);
+    const lienzo = new Uint8Array(lector.width * lector.height * 4);
+    const fotos = [];
+    for (let f = 0; f < lector.numFrames(); f++) {
+        lector.decodeAndBlitFrameRGBA(f, lienzo);
+        fotos.push(Uint8Array.from(lienzo));
+    }
+    return { ancho: lector.width, alto: lector.height, fotos };
+}
+
+function renderizarEscena(svg) {
+    return new Resvg(svg, {
+        fitTo: { mode: "width", value: 600 },
+        font: { fontFiles: FUENTES, loadSystemFonts: false, defaultFontFamily: FUENTE },
+    }).render().pixels;
+}
+
+function diferenciaPixeles(actual, esperado, ancho, caja = null) {
+    let suma = 0;
+    let malos = 0;
+    let canales = 0;
+    const x0 = caja ? caja.x : 0;
+    const y0 = caja ? caja.y : 0;
+    const x1 = caja ? caja.x + caja.w : ancho;
+    const y1 = caja ? caja.y + caja.h : actual.length / 4 / ancho;
+    for (let y = y0; y < y1; y++) {
+        for (let x = x0; x < x1; x++) {
+            const i = (y * ancho + x) * 4;
+            for (let k = 0; k < 3; k++) {
+                const d = Math.abs(actual[i + k] - esperado[i + k]);
+                suma += d;
+                if (d > 40) malos++;
+                canales++;
+            }
+        }
+    }
+    return { media: suma / canales, malos };
+}
+
+// Edición falsa como Discord: recuerda el adjunto subido y devuelve el mensaje con su `{ id, filename }`, y
+// rechaza una galería que referencia un adjunto sin conservarlo en `attachments`.
+function editorFalso() {
+    let adjunto = null;
+    let secuencia = 0;
+    const fn = jest.fn(async (payload) => {
+        const nombre = payload.files?.[0]?.name;
+        if (nombre) adjunto = { id: String(200000 + ++secuencia), filename: nombre };
+        else {
+            const url = galeriaUrl(payload);
+            if (url?.startsWith("attachment://")) {
+                const ref = (payload.attachments || [])[0];
+                const esperado = url.slice("attachment://".length);
+                if (!adjunto || !ref || ref.id !== adjunto.id || ref.filename !== esperado) {
+                    throw new Error("400 UNFURLED_MEDIA_ITEM_REFERENCED_ATTACHMENT_NOT_FOUND");
+                }
+            }
+        }
+        return {
+            id: "m-editado",
+            attachments: adjunto ? [{ id: adjunto.id, filename: adjunto.filename, name: adjunto.filename }] : [],
+            components: [],
+        };
+    });
+    fn.adjunto = () => adjunto;
+    return fn;
+}
+
+function promesaDiferida() {
+    let resolver;
+    const promesa = new Promise((r) => (resolver = r));
+    return { promesa, resolver };
+}
 
 async function jugar(i) {
-    const partida = tragaperras.run(null, i);
-    await jest.runAllTimersAsync();
-    await partida;
+    await tragaperras.run(null, i);
     return i;
 }
 
 async function esperarHasta(condicion) {
-    for (let k = 0; k < 50 && !condicion(); k++) await Promise.resolve();
+    for (let k = 0; k < 400 && !condicion(); k++) await new Promise((r) => setTimeout(r, 5));
 }
 
+let esperarGiroSpy;
 beforeEach(() => {
     guildSettings.setManySettings(G, {
         "casino.global_cooldown_sec": 0,
@@ -97,6 +190,7 @@ beforeEach(() => {
     db.prepare("DELETE FROM slots_jackpot").run();
     db.prepare("INSERT INTO slots_jackpot (id, cantidad) VALUES (1, 10000)").run();
     randomSpy = jest.spyOn(Math, "random");
+    esperarGiroSpy = jest.spyOn(imagen, "esperarGiro").mockResolvedValue();
 });
 
 afterEach(() => {
@@ -193,12 +287,13 @@ describe("los carretes y sus premios dibujados", () => {
         expect(svg).toContain("apuesta 500 · +3.500");
     });
 
-    test("el GIF de los carretes girando no tiene bucle, mide 600×360 y usa una paleta de fondo sin bandas", () => {
+    test("el GIF genérico de los carretes girando va en bucle, mide 600×360 y usa una paleta de fondo sin bandas", () => {
         const buf = fs.readFileSync(imagen.RUTA_GIF_GIRO);
         expect(buf.slice(0, 6).toString()).toBe("GIF89a");
         expect(buf.readUInt16LE(6)).toBe(600);
         expect(buf.readUInt16LE(8)).toBe(360);
-        expect(buf.includes(Buffer.from("NETSCAPE2.0"))).toBe(false);
+        expect(buf.includes(Buffer.from("NETSCAPE2.0"))).toBe(true);
+        expect(new GifReader(buf).loopCount()).toBe(0);
         expect(buf.length).toBeLessThan(1024 * 1024);
         const empacado = buf[10];
         expect(empacado & 0x80).toBeTruthy();
@@ -301,18 +396,83 @@ describe("los carretes y sus premios dibujados", () => {
 });
 
 describe("un giro de principio a fin", () => {
-    test("primero el GIF girando sin resultado y después el resultado dibujado; cobra y paga una sola vez", async () => {
-        jest.useFakeTimers();
+    test("los carretes del GIF paran de uno en uno y el último fotograma coincide con el resultado real", async () => {
+        const u = jugador(1000);
+        forzarCarretes("💎", "💎", "💎");
+        const i = await jugar(comando(u, { apuesta: 100 }));
+        const giro = llamadas(i)[0];
+        expect(tieneGif(giro)).toBe(true);
+        const { ancho, alto, fotos } = fotogramasGif(giro.files[0].attachment);
+        expect(ancho).toBe(600);
+        expect(alto).toBe(360);
+        expect(fotos).toHaveLength(26);
+
+        const K = 600 / dibujo.ANCHO;
+        const RX = dibujo.REELES.map((r) => Math.round(r.x * K));
+        const RY = Math.round(dibujo.REEL_Y * K);
+        const RW = Math.round(dibujo.REEL_ANCHO * K);
+        const RH = Math.round(dibujo.REEL_ALTO * K);
+        const final = fotos.at(-1);
+        const cambiosEnCarrete = (foto, r) => {
+            let distintos = 0;
+            for (let y = RY; y < RY + RH; y++) {
+                for (let x = RX[r]; x < RX[r] + RW; x++) {
+                    const p = (y * ancho + x) * 4;
+                    if (foto[p] !== final[p] || foto[p + 1] !== final[p + 1] || foto[p + 2] !== final[p + 2]) distintos++;
+                }
+            }
+            return distintos;
+        };
+        // Carrete 1 para en el 13, el 2 en el 18 y el 3 en el 24; el 25 es ya todo el resultado.
+        expect(cambiosEnCarrete(fotos[12], 0)).toBeGreaterThan(0);
+        expect(cambiosEnCarrete(fotos[13], 0)).toBe(0);
+        expect(cambiosEnCarrete(fotos[13], 1)).toBeGreaterThan(0);
+        expect(cambiosEnCarrete(fotos[18], 0)).toBe(0);
+        expect(cambiosEnCarrete(fotos[18], 1)).toBe(0);
+        expect(cambiosEnCarrete(fotos[18], 2)).toBeGreaterThan(0);
+        expect([0, 1, 2].map((r) => cambiosEnCarrete(fotos[24], r))).toEqual([0, 0, 0]);
+
+        // El último fotograma es la escena del resultado (con el bote ya actualizado) y el del giro el bote de antes.
+        const esperadoFinal = renderizarEscena(
+            dibujo.dibujarEscena({
+                estado: "resultado",
+                carretes: ["💎", "💎", "💎"],
+                tipo: "triple",
+                multiplicador: "x15",
+                apuesta: 100,
+                neto: 1400,
+                bote: 10010,
+            }),
+        );
+        const difFinal = diferenciaPixeles(final, esperadoFinal, ancho);
+        expect(difFinal.media).toBeLessThan(1.5);
+        expect(difFinal.malos / (ancho * alto * 3)).toBeLessThan(0.001);
+        const cabecera = { x: 0, y: 0, w: ancho, h: RY };
+        const giroAntes = renderizarEscena(dibujo.dibujarEscena({ estado: "giro", fase: 2, bote: 10000 }));
+        const giroDespues = renderizarEscena(dibujo.dibujarEscena({ estado: "giro", fase: 2, bote: 10010 }));
+        expect(diferenciaPixeles(fotos[0], giroAntes, ancho, cabecera).media).toBeLessThan(1.5);
+        expect(diferenciaPixeles(fotos[0], giroDespues, ancho, cabecera).media).toBeGreaterThan(1.5);
+
+        // Esquinas de los carretes redondeadas también mientras giran (no se pinta la tarjeta fuera del redondeo).
+        const esquina = (RY * ancho + RX[0]) * 4;
+        const tarjeta = [253, 251, 245];
+        const distanciaTarjeta =
+            Math.abs(fotos[5][esquina] - tarjeta[0]) +
+            Math.abs(fotos[5][esquina + 1] - tarjeta[1]) +
+            Math.abs(fotos[5][esquina + 2] - tarjeta[2]);
+        expect(distanciaTarjeta).toBeGreaterThan(100);
+    });
+
+    test("primero el GIF por tirada girando sin resultado y después el resultado editando solo texto y botones; cobra y paga una sola vez", async () => {
         const u = jugador(1000);
         forzarCarretes("🔔", "🔔", "🔔");
         const i = comando(u, { apuesta: 100 });
-        const partida = tragaperras.run(null, i);
-        await jest.runAllTimersAsync();
-        await partida;
+        await jugar(i);
 
         expect(i.deferReply).toHaveBeenCalled();
         expect(llamadas(i)).toHaveLength(2);
         const [giro, resultado] = llamadas(i);
+        expect(esperarGiroSpy).toHaveBeenCalledWith(imagen.DURACION_GIF_MS);
         expect(giro.flags & FLAG_V2).toBe(FLAG_V2);
         expect(giro.attachments).toEqual([]);
         expect(giro.files[0].name).toBe("tragaperras.gif");
@@ -321,12 +481,14 @@ describe("un giro de principio a fin", () => {
         expect(titulo(giro)).toBe("🎰 Tragaperras — Girando...");
         expect(texto(giro)).toMatch(/Tu apuesta:\*\* 100/);
         expect(texto(giro)).not.toMatch(/Saldo|Resultado|Jackpot|Bote|TRIPLE|SIN PREMIO|\+\d/);
+        expect(filas(giro)).toHaveLength(0);
 
+        const adjunto = i.editReply.adjunto();
+        expect(adjunto.filename).toBe("tragaperras.gif");
         expect(resultado.flags & FLAG_V2).toBe(FLAG_V2);
-        expect(resultado.attachments).toEqual([]);
-        expect(resultado.files[0].name).toBe("tragaperras.png");
-        expect(tienePng(resultado)).toBe(true);
-        expect(galeria(resultado).items[0].media.url).toBe("attachment://tragaperras.png");
+        expect(resultado.files).toBeUndefined();
+        expect(resultado.attachments).toEqual([{ id: adjunto.id, filename: "tragaperras.gif" }]);
+        expect(galeria(resultado).items[0].media.url).toBe("attachment://tragaperras.gif");
         expect(titulo(resultado)).toBe("🎊 ¡TRIPLE!");
         expect(texto(resultado)).toContain("+700 monedas");
         expect(texto(resultado)).toMatch(/Saldo:\*\* 1\.?700 monedas/);
@@ -337,7 +499,6 @@ describe("un giro de principio a fin", () => {
     });
 
     test("la animación gira con Math.random sin resultado: un doble recupera la apuesta", async () => {
-        jest.useFakeTimers();
         const u = jugador(1000);
         forzarCarretes("🍒", "🍒", "🍋");
         const i = await jugar(comando(u, { apuesta: 100 }));
@@ -346,13 +507,62 @@ describe("un giro de principio a fin", () => {
         expect(saldo(u)).toBe(1000);
         expect(filasCasino(u)[0].resultado).toBe(0);
     });
+
+    test("con RTP configurado el último fotograma dibuja el neto ya ajustado, igual que el texto y el saldo", async () => {
+        guildSettings.setManySettings(G, {
+            "casino.global_cooldown_sec": 0,
+            "casino.daily_limit": 0,
+            "casino.max_bet": 100000,
+            "casino.rtp_tragaperras": 50,
+        });
+        const u = jugador(1000);
+        forzarCarretes("🔔", "🔔", "🔔");
+        const i = await jugar(comando(u, { apuesta: 100, guildId: G }));
+        const giro = llamadas(i)[0];
+        const { ancho, fotos } = fotogramasGif(giro.files[0].attachment);
+        const esperado = renderizarEscena(
+            dibujo.dibujarEscena({
+                estado: "resultado",
+                carretes: ["🔔", "🔔", "🔔"],
+                tipo: "triple",
+                multiplicador: "x8",
+                apuesta: 100,
+                neto: 350,
+                bote: 10010,
+            }),
+        );
+        const dif = diferenciaPixeles(fotos.at(-1), esperado, ancho);
+        expect(dif.media).toBeLessThan(1.5);
+        expect(dif.malos / (ancho * 360 * 3)).toBeLessThan(0.001);
+        const resultado = llamadas(i).at(-1);
+        expect(texto(resultado)).toContain("+350 monedas");
+        // El servidor G cobra el 5 % de impuesto sobre la ganancia neta (350 → 17): 1.000 - 100 + 450 - 17 = 1.333.
+        expect(texto(resultado)).toMatch(/Saldo:\*\* 1\.?333 monedas/);
+        expect(saldo(u)).toBe(1333);
+    });
 });
 
 describe("fallos de imagen, subida y Discord", () => {
-    test("si falta el GIF y falla el dibujo del resultado, se responde sin imagen y se cobra y paga una vez", async () => {
-        jest.useFakeTimers();
+    test("si falla generar el GIF se sigue como antes: GIF genérico y PNG final", async () => {
         const u = jugador(1000);
         forzarCarretes("🍒", "🍋", "🍊");
+        jest.spyOn(imagen, "generarGifGiro").mockResolvedValueOnce(null);
+        const i = await jugar(comando(u, { apuesta: 100 }));
+        expect(llamadas(i)).toHaveLength(2);
+        const [giro, resultado] = llamadas(i);
+        expect(giro.files[0].name).toBe("tragaperras.gif");
+        expect(tieneGif(giro)).toBe(true);
+        expect(resultado.files[0].name).toBe("tragaperras.png");
+        expect(tienePng(resultado)).toBe(true);
+        expect(titulo(resultado)).toBe("😢 SIN PREMIO");
+        expect(saldo(u)).toBe(900);
+        expect(filasCasino(u)).toHaveLength(1);
+    });
+
+    test("si falta el GIF y falla el dibujo del resultado, se responde sin imagen y se cobra y paga una vez", async () => {
+        const u = jugador(1000);
+        forzarCarretes("🍒", "🍋", "🍊");
+        jest.spyOn(imagen, "generarGifGiro").mockResolvedValueOnce(null);
         jest.spyOn(imagen, "leerGifGiro").mockReturnValueOnce(null);
         jest.spyOn(dibujo, "renderizarResultado").mockRejectedValueOnce(new Error("resvg ha fallado"));
         const i = await jugar(comando(u, { apuesta: 100 }));
@@ -369,7 +579,6 @@ describe("fallos de imagen, subida y Discord", () => {
     });
 
     test("si falla la subida del GIF o del PNG, reintenta sin adjunto y no paga dos veces", async () => {
-        jest.useFakeTimers();
         const u = jugador(1000);
         forzarCarretes("🍒", "🍋", "🍊");
         const i = comando(u, { apuesta: 100 });
@@ -380,9 +589,11 @@ describe("fallos de imagen, subida y Discord", () => {
         const envios = llamadas(i);
         expect(envios).toHaveLength(4);
         expect(envios[0].files).toHaveLength(1);
+        expect(envios[0].files[0].name).toBe("tragaperras.gif");
         expect(envios[1].files).toBeUndefined();
         expect(envios[1].attachments).toEqual([]);
         expect(envios[2].files).toHaveLength(1);
+        expect(envios[2].files[0].name).toBe("tragaperras.png");
         expect(envios[3].files).toBeUndefined();
         expect(envios[3].attachments).toEqual([]);
         expect(titulo(envios[3])).toBe("😢 SIN PREMIO");
@@ -407,7 +618,6 @@ describe("fallos de imagen, subida y Discord", () => {
     });
 
     test("si Discord no responde ni al giro ni al resultado, se cobra y paga igual y una sola vez", async () => {
-        jest.useFakeTimers();
         const u = jugador(1000);
         forzarCarretes("💎", "💎", "💎");
         const i = comando(u, { apuesta: 100 });
@@ -424,18 +634,115 @@ describe("fallos de imagen, subida y Discord", () => {
         forzarCarretes("🍒", "🍋", "🍊");
         const i = boton(u, "casino_home");
         await juegos.handleButton(null, i);
-        expect(i.update).toHaveBeenCalled();
-        expect(i.update.mock.calls[0][0].attachments).toEqual([]);
+        expect(i.deferUpdate).toHaveBeenCalledTimes(1);
+        expect(i.editReply).toHaveBeenCalledTimes(1);
+        const payload = i.editReply.mock.calls[0][0];
+        expect(payload.attachments).toEqual([]);
         // La portada trae su cabecera nueva, no la imagen del resultado anterior.
-        expect(i.update.mock.calls[0][0].files.map((f) => f.name)).toEqual(["casino-portada.png"]);
+        expect(payload.files.map((f) => f.name)).toEqual(["casino-portada.png"]);
+    });
+});
+
+describe("tragaperras desde el panel del casino, Repetir y comando (#1057)", () => {
+    test("el botón del panel conserva el GIF del resultado sin volver a subirlo", async () => {
+        const u = jugador(1000);
+        forzarCarretes("🔔", "🔔", "🔔");
+        const i = botonPanel(u, "casino_play_tragaperras_100");
+        await juegos.handleButton(null, i);
+        const envios = llamadas(i);
+        expect(envios).toHaveLength(2);
+        const [giro, resultado] = envios;
+        expect(tieneGif(giro)).toBe(true);
+        expect(resultado.files).toBeUndefined();
+        const adjunto = i.editReply.adjunto();
+        expect(adjunto.filename).toBe("tragaperras.gif");
+        expect(resultado.attachments).toEqual([{ id: adjunto.id, filename: "tragaperras.gif" }]);
+        expect(galeriaUrl(resultado)).toBe("attachment://tragaperras.gif");
+        expect(titulo(resultado)).toBe("🎊 ¡TRIPLE!");
+        expect(texto(resultado)).toContain("+700 monedas");
+        expect(saldo(u)).toBe(1665);
+        expect(filasCasino(u)).toHaveLength(1);
+    });
+
+    test("Repetir conserva el GIF del resultado sin volver a subirlo", async () => {
+        const u = jugador(1000);
+        forzarCarretes("🔔", "🔔", "🔔");
+        const i = botonPanel(u, "tragaperras_repetir_100");
+        await tragaperras.handleButton(null, i);
+        const envios = llamadas(i);
+        expect(envios).toHaveLength(2);
+        const [giro, resultado] = envios;
+        expect(tieneGif(giro)).toBe(true);
+        expect(resultado.files).toBeUndefined();
+        const adjunto = i.editReply.adjunto();
+        expect(resultado.attachments).toEqual([{ id: adjunto.id, filename: "tragaperras.gif" }]);
+        expect(galeriaUrl(resultado)).toBe("attachment://tragaperras.gif");
+        expect(titulo(resultado)).toBe("🎊 ¡TRIPLE!");
+        expect(saldo(u)).toBe(1665);
+        expect(filasCasino(u)).toHaveLength(1);
+    });
+
+    test("si falla la edición del texto con el adjunto, el PNG de respaldo sigue saliendo", async () => {
+        const u = jugador(1000);
+        forzarCarretes("🔔", "🔔", "🔔");
+        const editor = editorFalso();
+        const real = editor.getMockImplementation();
+        const conFallo = jest.fn(async (payload) => {
+            if (!payload.files) throw new Error("400 UNFURLED_MEDIA_ITEM_REFERENCED_ATTACHMENT_NOT_FOUND");
+            return real(payload);
+        });
+        const i = botonPanel(u, "casino_play_tragaperras_100", { editReply: conFallo });
+        await juegos.handleButton(null, i);
+        const envios = llamadas(i);
+        expect(envios).toHaveLength(3);
+        expect(tieneGif(envios[0])).toBe(true);
+        expect(envios[1].files).toBeUndefined();
+        expect(envios[1].attachments).toEqual([{ id: expect.any(String), filename: "tragaperras.gif" }]);
+        expect(tienePng(envios[2])).toBe(true);
+        expect(envios[2].files[0].name).toBe("tragaperras.png");
+        expect(titulo(envios[2])).toBe("🎊 ¡TRIPLE!");
+        expect(saldo(u)).toBe(1665);
+        expect(filasCasino(u)).toHaveLength(1);
+    });
+
+    test("pulsar dos veces seguidas el botón del panel no cobra dos apuestas ni pisa el giro", async () => {
+        const u = jugador(1000);
+        forzarCarretes("🍒", "🍋", "🍊");
+        jest.spyOn(imagen, "generarGifGiro").mockResolvedValue(Buffer.from("GIF89a"));
+        const espera = promesaDiferida();
+        esperarGiroSpy.mockReturnValueOnce(espera.promesa);
+        const primero = botonPanel(u, "casino_play_tragaperras_100");
+        const partida = juegos.handleButton(null, primero);
+        await esperarHasta(() => primero.editReply.mock.calls.length > 0);
+        const segundo = botonPanel(u, "casino_play_tragaperras_100");
+        await juegos.handleButton(null, segundo);
+        expect(segundo.reply).toHaveBeenCalledWith(
+            expect.objectContaining({ content: expect.stringMatching(/Ya tienes una tragaperras en curso/) }),
+        );
+        expect(segundo.deferUpdate).not.toHaveBeenCalled();
+        expect(saldo(u)).toBe(900);
+        espera.resolver();
+        await partida;
+        expect(saldo(u)).toBe(900);
+        expect(filasCasino(u)).toHaveLength(1);
+    });
+
+    test("las demás pantallas del panel siguen sin arrastrar la imagen anterior", async () => {
+        const u = jugador(1000);
+        const i = botonPanel(u, "casino_pick_tragaperras");
+        await juegos.handleButton(null, i);
+        const payload = i.update.mock.calls[0][0];
+        expect(payload.attachments).toEqual([]);
     });
 });
 
 describe("doble pulsación, otra persona, reinicio y respuesta rápida", () => {
     test("pulsar dos veces Repetir no cobra dos apuestas ni lanza dos giros", async () => {
-        jest.useFakeTimers();
         const u = jugador(1000);
         forzarCarretes("🍒", "🍋", "🍊");
+        jest.spyOn(imagen, "generarGifGiro").mockResolvedValue(Buffer.from("GIF89a"));
+        const espera = promesaDiferida();
+        esperarGiroSpy.mockReturnValueOnce(espera.promesa);
         const primero = boton(u, "tragaperras_repetir_100");
         const partida = tragaperras.handleButton(null, primero);
         await esperarHasta(() => primero.editReply.mock.calls.length > 0);
@@ -446,16 +753,18 @@ describe("doble pulsación, otra persona, reinicio y respuesta rápida", () => {
         );
         expect(segundo.deferUpdate).not.toHaveBeenCalled();
         expect(saldo(u)).toBe(900);
-        await jest.runAllTimersAsync();
+        espera.resolver();
         await partida;
         expect(saldo(u)).toBe(900);
         expect(filasCasino(u)).toHaveLength(1);
     });
 
     test("pulsar dos veces el comando avisa al segundo sin cobrarle ni pisar el giro", async () => {
-        jest.useFakeTimers();
         const u = jugador(1000);
         forzarCarretes("🍒", "🍋", "🍊");
+        jest.spyOn(imagen, "generarGifGiro").mockResolvedValue(Buffer.from("GIF89a"));
+        const espera = promesaDiferida();
+        esperarGiroSpy.mockReturnValueOnce(espera.promesa);
         const primera = comando(u, { apuesta: 100 });
         const partida = tragaperras.run(null, primera);
         await esperarHasta(() => primera.editReply.mock.calls.length > 0);
@@ -465,7 +774,7 @@ describe("doble pulsación, otra persona, reinicio y respuesta rápida", () => {
             expect.objectContaining({ content: expect.stringMatching(/Ya tienes una tragaperras en curso/) }),
         );
         expect(saldo(u)).toBe(900);
-        await jest.runAllTimersAsync();
+        espera.resolver();
         await partida;
         expect(saldo(u)).toBe(900);
         expect(filasCasino(u)).toHaveLength(1);
@@ -483,37 +792,38 @@ describe("doble pulsación, otra persona, reinicio y respuesta rápida", () => {
         expect(filasCasino(u)).toHaveLength(0);
     });
 
-    test("un reinicio entre el giro y el resultado devuelve lo apostado al arrancar", async () => {
+    test("un reinicio a media animación no devuelve además lo apostado: ya está cobrado y pagado", async () => {
         const u = jugador(1000);
-        forzarCarretes("🍒", "🍋", "🍊");
-        jest.spyOn(imagen, "esperarGiro").mockReturnValue(new Promise(() => {}));
-        const i = comando(u, { apuesta: 100 });
-        tragaperras.run(null, i);
-        await esperarHasta(() => i.editReply.mock.calls.length > 0);
-        const pendiente = () => db.prepare("SELECT apuesta FROM casino_partidas_activas WHERE userId = ? AND juego = 'tragaperras'").get(u);
-        expect(pendiente()).toEqual({ apuesta: 100 });
-        expect(saldo(u)).toBe(900);
-        expect(activeGames.reembolsarPendientes()).toBe(1);
-        expect(saldo(u)).toBe(1000);
-        expect(pendiente()).toBeUndefined();
-    });
-
-    test("se difiere la respuesta antes de leer el GIF y de esperar al giro (dentro de los 3 s de Discord)", async () => {
-        jest.useFakeTimers();
-        const u = jugador(1000);
-        forzarCarretes("🍒", "🍋", "🍊");
-        const leer = jest.spyOn(imagen, "leerGifGiro");
+        forzarCarretes("💎", "💎", "💎");
+        const espera = promesaDiferida();
+        esperarGiroSpy.mockReturnValueOnce(espera.promesa);
         const i = comando(u, { apuesta: 100 });
         const partida = tragaperras.run(null, i);
         await esperarHasta(() => i.editReply.mock.calls.length > 0);
-        expect(i.deferReply).toHaveBeenCalledTimes(1);
-        expect(i.editReply).toHaveBeenCalledTimes(1);
-        expect(i.deferReply.mock.invocationCallOrder[0]).toBeLessThan(leer.mock.invocationCallOrder[0]);
-        expect(leer.mock.invocationCallOrder[0]).toBeLessThan(i.editReply.mock.invocationCallOrder[0]);
-        expect(titulo(i.editReply.mock.calls[0][0])).toBe("🎰 Tragaperras — Girando...");
-        await jest.runAllTimersAsync();
+        const pendiente = () => db.prepare("SELECT apuesta FROM casino_partidas_activas WHERE userId = ? AND juego = 'tragaperras'").get(u);
+        expect(pendiente()).toBeUndefined();
+        expect(saldo(u)).toBe(2400);
+        expect(activeGames.reembolsarPendientes()).toBe(0);
+        expect(saldo(u)).toBe(2400);
+        espera.resolver();
         await partida;
+        expect(filasCasino(u)).toHaveLength(1);
+        expect(saldo(u)).toBe(2400);
+    });
+
+    test("se difiere la respuesta antes de generar el GIF y de esperar al giro (dentro de los 3 s de Discord)", async () => {
+        const u = jugador(1000);
+        forzarCarretes("🍒", "🍋", "🍊");
+        const generar = jest.spyOn(imagen, "generarGifGiro");
+        const i = comando(u, { apuesta: 100 });
+        await jugar(i);
+        expect(i.deferReply).toHaveBeenCalledTimes(1);
         expect(i.editReply).toHaveBeenCalledTimes(2);
+        const orden = (fn, n = 0) => fn.mock.invocationCallOrder[n];
+        expect(orden(i.deferReply)).toBeLessThan(orden(generar));
+        expect(orden(generar)).toBeLessThan(orden(i.editReply));
+        expect(orden(i.editReply)).toBeLessThan(orden(esperarGiroSpy));
+        expect(titulo(i.editReply.mock.calls[0][0])).toBe("🎰 Tragaperras — Girando...");
     });
 
     test("la tirada automática usa una imagen por cada edición de siempre y se puede parar", async () => {

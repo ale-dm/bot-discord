@@ -3,6 +3,8 @@
 //   node scripts/muestra-casino.js /ruta/temporal/fuera-del-repo
 const fs = require("fs");
 const path = require("path");
+const zlib = require("zlib");
+const { GifReader } = require("omggif");
 
 const outDir = process.argv[2] && path.resolve(process.argv[2]);
 if (!outDir) {
@@ -2134,6 +2136,102 @@ function escenaRepetir() {
     };
 }
 
+const TABLA_CRC = (() => {
+    const tabla = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+        let c = n;
+        for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+        tabla[n] = c >>> 0;
+    }
+    return tabla;
+})();
+
+function crc32(buf) {
+    let c = 0xffffffff;
+    for (const b of buf) c = TABLA_CRC[(c ^ b) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+}
+
+function bloquePng(tipo, datos) {
+    const largo = Buffer.alloc(4);
+    largo.writeUInt32BE(datos.length);
+    const nombre = Buffer.from(tipo, "ascii");
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(crc32(Buffer.concat([nombre, datos])));
+    return Buffer.concat([largo, nombre, datos, crc]);
+}
+
+/** PNG RGBA (sin librerías) para la hoja de fotogramas de la muestra. */
+function pngDesdeRgba(pixeles, ancho, alto) {
+    const fila = ancho * 4 + 1;
+    const crudo = Buffer.alloc(fila * alto);
+    const fuente = Buffer.from(pixeles.buffer, pixeles.byteOffset, pixeles.length);
+    for (let y = 0; y < alto; y++) {
+        crudo[y * fila] = 0;
+        fuente.copy(crudo, y * fila + 1, y * ancho * 4, (y + 1) * ancho * 4);
+    }
+    const ihdr = Buffer.alloc(13);
+    ihdr.writeUInt32BE(ancho, 0);
+    ihdr.writeUInt32BE(alto, 4);
+    ihdr[8] = 8;
+    ihdr[9] = 6;
+    return Buffer.concat([
+        Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+        bloquePng("IHDR", ihdr),
+        bloquePng("IDAT", zlib.deflateSync(crudo, { level: 9 })),
+        bloquePng("IEND", Buffer.alloc(0)),
+    ]);
+}
+
+function fotogramasDeGif(buf) {
+    const lector = new GifReader(buf);
+    const lienzo = new Uint8Array(lector.width * lector.height * 4);
+    const fotos = [];
+    for (let f = 0; f < lector.numFrames(); f++) {
+        lector.decodeAndBlitFrameRGBA(f, lienzo);
+        fotos.push(Uint8Array.from(lienzo));
+    }
+    return { ancho: lector.width, alto: lector.height, fotos };
+}
+
+function hojaFotogramas(gif, indices) {
+    const { ancho, alto, fotos } = fotogramasDeGif(gif);
+    const separacion = 12;
+    const columnas = 2;
+    const filas = Math.ceil(indices.length / columnas);
+    const W = columnas * ancho + (columnas + 1) * separacion;
+    const H = filas * alto + (filas + 1) * separacion;
+    const lienzo = new Uint8Array(W * H * 4);
+    for (let i = 0; i < lienzo.length; i += 4) lienzo.set([30, 31, 34, 255], i);
+    indices.forEach((numero, n) => {
+        const foto = fotos[Math.min(numero, fotos.length - 1)];
+        const dx = separacion + (n % columnas) * (ancho + separacion);
+        const dy = separacion + Math.floor(n / columnas) * (alto + separacion);
+        for (let y = 0; y < alto; y++) {
+            lienzo.set(foto.subarray(y * ancho * 4, (y + 1) * ancho * 4), ((dy + y) * W + dx) * 4);
+        }
+    });
+    return pngDesdeRgba(lienzo, W, H);
+}
+
+function guardarMuestrasTragaperras(casos) {
+    let gifTriple = null;
+    for (const [slug, payload] of casos) {
+        const archivo = (payload.files || []).find((f) => String(f.name || "").endsWith(".gif"));
+        if (!archivo) continue;
+        const gif = Buffer.from(archivo.attachment);
+        const ruta = path.join(outDir, `tragaperras-${slug}.gif`);
+        fs.writeFileSync(ruta, gif);
+        console.log(`tragaperras-${slug}.gif: ${ruta}`);
+        if (slug === "triple") gifTriple = gif;
+    }
+    if (gifTriple) {
+        const ruta = path.join(outDir, "tragaperras-fotogramas.png");
+        fs.writeFileSync(ruta, hojaFotogramas(gifTriple, [0, 6, 13, 18, 24, 25]));
+        console.log(`tragaperras-fotogramas.png: ${ruta}`);
+    }
+}
+
 async function main() {
     // Las pantallas vacías se sacan con la base recién creada, antes de llenar los datos de Ana.
     const escenasVacias = [
@@ -2494,6 +2592,12 @@ async function main() {
         }
         console.log(`${escena.slug}: ${base}.html${salidas.length ? ` y ${salidas.join(" y ")}` : ""}`);
     }
+    guardarMuestrasTragaperras([
+        ["sin-premio", tpSinPremio.giro],
+        ["doble", tpDoble.giro],
+        ["triple", tpTriple.giro],
+        ["jackpot", tpJackpot.giro],
+    ]);
 }
 
 main().catch((e) => {

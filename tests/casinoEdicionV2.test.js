@@ -90,9 +90,9 @@ function vieja(userId, customId, extra = {}) {
 
 const cliente = { channels: { fetch: jest.fn(async () => null) }, users: { fetch: async () => null } };
 
-function comprobarEdicion(i, nombre) {
-    expect({ nombre, llamada: i.update.mock.calls.length }).toEqual({ nombre, llamada: 1 });
-    const payload = i.update.mock.calls[0][0];
+function comprobarEdicion(i, nombre, metodo = "update") {
+    expect({ nombre, llamada: i[metodo].mock.calls.length }).toEqual({ nombre, llamada: 1 });
+    const payload = i[metodo].mock.calls[0][0];
     expect({ nombre, flags: payload.flags & FLAG_V2 }).toEqual({ nombre, flags: FLAG_V2 });
     expect({ nombre, content: payload.content }).toEqual({ nombre, content: null });
     expect({ nombre, embeds: payload.embeds }).toEqual({ nombre, embeds: [] });
@@ -106,7 +106,8 @@ describe("editar mensajes antiguos en embed desde casino, apuestas y retos", () 
     test("apuestas: paginación, Mis jugadas y liga", async () => {
         const pag = vieja(u, "apuestas_pagina_laliga_1");
         await apuestas.handleButton(null, pag);
-        comprobarEdicion(pag, "paginar apuestas");
+        expect(pag.deferUpdate).toHaveBeenCalledTimes(1);
+        comprobarEdicion(pag, "paginar apuestas", "editReply");
 
         const mis = vieja(u, "ver_mis_apuestas");
         await apuestas.handleButton(null, mis);
@@ -205,11 +206,8 @@ describe("editar mensajes antiguos en embed desde casino, apuestas y retos", () 
 
         const portada = vieja(u, "casino_home");
         await juegos.handleButton(null, portada);
-        const payload = portada.update.mock.calls[0][0];
-        expect(payload.flags & FLAG_V2).toBe(FLAG_V2);
-        expect(payload.content).toBeNull();
-        expect(payload.embeds).toEqual([]);
-        expect(payload.attachments).toEqual([]);
+        expect(portada.deferUpdate).toHaveBeenCalledTimes(1);
+        comprobarEdicion(portada, "portada del casino", "editReply");
     });
 });
 

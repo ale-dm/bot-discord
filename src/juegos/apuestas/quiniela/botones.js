@@ -2,8 +2,9 @@
 
 const { ModalBuilder, MessageFlags } = require("discord.js");
 const { filasImporte } = require("../../../paneles/importes");
-const { efimero } = require("../../../discord/respuestas");
+const { efimero, diferir, avisoPrivado } = require("../../../discord/respuestas");
 const { contenedor, edicionV2, texto, v2 } = require("../../../paneles/v2Comun");
+const { createLogger } = require("../../../core/logger");
 const servicio = require("./servicio");
 const { DEPORTES } = require("../../../services/oddsApi");
 const { esAdmin } = require("../../../core/permisos");
@@ -37,14 +38,43 @@ async function botonRefrescar(client, interaction, customId) {
     await vista.mostrar(interaction, deporteSeleccionado);
 }
 
+const creando = new Set();
+const log = createLogger("Quiniela");
+
 async function botonCrear(client, interaction, customId) {
     const isAdmin = esAdmin(interaction);
     if (!isAdmin) {
         await interaction.reply({ content: "❌ Solo administradores pueden crear quinielas.", flags: MessageFlags.Ephemeral });
         return;
     }
-    const r = await crearQuiniela(customId.replace("quiniela_crear_", ""), interaction.user.id);
-    await interaction.reply({ content: r.mensaje, flags: MessageFlags.Ephemeral });
+    const deporte = customId.replace("quiniela_crear_", "");
+    if (creando.has(deporte)) {
+        await interaction.reply({ content: "⏳ Ya se está creando la quiniela de esta competición.", flags: MessageFlags.Ephemeral });
+        return;
+    }
+    creando.add(deporte);
+    let diferido = false;
+    let resultado = null;
+    try {
+        diferido = await diferir(
+            interaction,
+            "deferReply",
+            { flags: MessageFlags.Ephemeral },
+            { log, etiqueta: "la creación de la quiniela" },
+        );
+        resultado = await crearQuiniela(deporte, interaction.user.id);
+        if (diferido) await interaction.editReply(resultado.mensaje);
+        else await interaction.reply({ content: resultado.mensaje, flags: MessageFlags.Ephemeral });
+    } catch (e) {
+        log.warn(`No se pudo crear la quiniela de ${deporte}: ${e.message}`);
+        await avisoPrivado(interaction, resultado?.mensaje || "❌ No se pudo crear la quiniela.", {
+            diferido,
+            metodo: "deferReply",
+            log,
+        });
+    } finally {
+        creando.delete(deporte);
+    }
 }
 
 async function botonApostar(client, interaction, customId, userId) {

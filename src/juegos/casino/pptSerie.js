@@ -1,6 +1,8 @@
 // ✂️ Piedra, papel o tijera al mejor de tres contra el Duende (#457): botones casino_ppt3_ini_{apuesta}_{jugada} (empieza la serie
-// con la primera mano: cobra la apuesta una sola vez) y casino_ppt3_sig_{jugada} (las manos siguientes). Las reglas y el cobro
-// están en systems/casino/pptSerie; aquí solo se piden las jugadas y se pintan los mensajes.
+// con la primera mano: cobra la apuesta una sola vez) y casino_ppt3_sig_{mano}_{jugada} (las manos siguientes; la mano va en el
+// id para que un doble clic no juegue otra, #1048). Se aceptan también los ids antiguos casino_ppt3_sig_{jugada} de mensajes que
+// ya estaban en curso. Las reglas y el cobro están en systems/casino/pptSerie; aquí solo se piden las jugadas y se pintan los
+// mensajes.
 const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require("discord.js");
 const { interaccionV2 } = require("../../paneles/v2");
 const { registrarUsuario, descontarApuesta, obtenerSaldo } = require("../../systems/casinoTransactions");
@@ -38,10 +40,11 @@ function mensajeEnCurso(s) {
             `${lineasManos(s).join("\n")}\n\n**Marcador:** tú ${ganadas} – ${perdidas} Duende · apuesta **${s.apuesta.toLocaleString("es")}** 🪙 (fija)\n¿Qué sacas?`,
         )
         .setFooter({ text: "El Duende Casino • Gana quien llegue a 2 manos, o quien lleve más tras la tercera" });
+    const mano = s.manos.length + 1;
     const fila = new ActionRowBuilder().addComponents(
         Object.keys(OPCIONES).map((j) =>
             new ButtonBuilder()
-                .setCustomId(`casino_ppt3_sig_${j}`)
+                .setCustomId(`casino_ppt3_sig_${mano}_${j}`)
                 .setLabel(`${EMOJI[j]} ${j[0].toUpperCase()}${j.slice(1)}`)
                 .setStyle(ButtonStyle.Primary),
         ),
@@ -113,16 +116,35 @@ async function responder(interaction, metodo, resultado) {
     });
 }
 
+/** De casino_ppt3_sig_{jugada} (antiguo) o casino_ppt3_sig_{mano}_{jugada} saca la mano (o null) y la jugada. */
+function parsearSig(id) {
+    const resto = id.slice("casino_ppt3_sig_".length);
+    const partes = resto.split("_");
+    if (partes.length < 2) return { mano: null, jugada: resto };
+    return { mano: parseInt(partes[0], 10), jugada: partes.slice(1).join("_") };
+}
+
 async function atenderBoton(interaction) {
     const id = interaction.customId;
     const userId = interaction.user.id;
     if (id.startsWith("casino_ppt3_sig_")) {
-        const jugada = id.slice("casino_ppt3_sig_".length);
-        if (!serie.de(userId) || !OPCIONES[jugada]) {
+        const { mano, jugada } = parsearSig(id);
+        const actual = serie.de(userId);
+        if (!actual || !OPCIONES[jugada]) {
+            // Un botón antiguo (sin mano) sigue respondiendo como antes; uno con mano caducada no toca el mensaje actual.
+            if (mano !== null) return interaction.reply(privado("⌛ Esta serie ya no está en curso."));
             return responder(interaction, "update", {
                 payload: { content: "⌛ Esta serie ya no está en curso.", embeds: [], components: [] },
                 vista: null,
             });
+        }
+        // La mano que toca es la siguiente a las jugadas: un botón de una mano anterior no juega ni pisa la serie.
+        if (mano !== null && mano !== actual.manos.length + 1) {
+            return interaction.reply(privado("⌛ Esa mano ya se jugó. Sigue con los botones del mensaje nuevo."));
+        }
+        // Un botón antiguo (sin mano) vale una sola vez y solo para el mensaje de esta serie (#1061).
+        if (mano === null && !serie.reclamarBotonAntiguo(actual, interaction.message?.id ?? null)) {
+            return interaction.reply(privado("⌛ Esa mano ya se jugó. Sigue con los botones del mensaje nuevo."));
         }
         return responder(interaction, "update", jugar(userId, jugada));
     }
@@ -140,7 +162,7 @@ async function atenderBoton(interaction) {
     registrarUsuario(userId, interaction.user.username, interaction.user.tag);
     const cobro = descontarApuesta(userId, apuesta, interaction.guildId, "ppt");
     if (!cobro.exito) return interaction.reply(privado(cobro.mensaje));
-    serie.iniciar(userId, interaction.guildId, apuesta, { negro: cobro.negro });
+    serie.iniciar(userId, interaction.guildId, apuesta, { negro: cobro.negro, mensajeId: interaction.message?.id ?? null });
     log.info(`PPT al mejor de 3 de ${userId}: apuesta ${apuesta}`);
     return responder(interaction, "update", jugar(userId, jugada));
 }

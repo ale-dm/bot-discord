@@ -123,6 +123,18 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-126](#t-126-probar-en-discord-retos-y-lo-mío-con-el-panel-nuevo-1012) | Probar en Discord retos y Lo mío con el panel nuevo (#1012) | 🟡 Media |
 | [T-127](#t-127-probar-en-discord-bingo-y-carreras-dibujados-1018) | Probar en Discord bingo y carreras dibujados (#1018) | 🟡 Media |
 | [T-128](#t-128-probar-en-discord-póker-y-torneo-dibujados-1019) | Probar en Discord póker y torneo dibujados (#1019) | 🟡 Media |
+| [T-129](#t-129-probar-en-discord-devoluciones-de-retos-y-entradas-bloqueadas-1043-1047) | Probar en Discord devoluciones de retos y entradas bloqueadas (#1043, #1047) | 🟡 Media |
+| [T-130](#t-130-probar-en-discord-el-seguro-del-blackjack-y-la-respuesta-inicial-1044-1046) | Probar en Discord el seguro del blackjack y la respuesta inicial (#1044, #1046) | 🟡 Media |
+| [T-131](#t-131-probar-en-discord-el-doble-clic-en-rasca-ppt-y-ppt-al-mejor-de-3-1045-1048) | Probar en Discord el doble clic en rasca, PPT y PPT al mejor de 3 (#1045, #1048) | 🟡 Media |
+| [T-132](#t-132-probar-en-discord--perfil-desde-la-portada-del-casino-1041) | Probar en Discord ◄ Perfil desde la portada del casino (#1041) | 🟡 Media |
+
+| [T-133](#t-133-probar-en-discord-la-tragaperras-con-gif-por-tirada-1040) | Probar en Discord la tragaperras con GIF por tirada (#1040) | 🟡 Media |
+| [T-134](#t-134-probar-en-discord-que-apuestas-póker-bingo-y-la-portada-responden-a-tiempo-1049) | Probar en Discord que apuestas, póker, bingo y la portada responden a tiempo (#1049) | 🟡 Media |
+| [T-135](#t-135-probar-en-discord-una-carrera-con-muchos-ganadores-1050) | Probar en Discord una carrera con muchos ganadores (#1050) | 🟡 Media |
+| [T-137](#t-137-probar-en-discord-el-límite-de-pérdidas-y-los-retos-1058) | Probar en Discord el límite de pérdidas y los retos (#1058) | 🟡 Media |
+| [T-138](#t-138-probar-en-discord-que-no-queda-pensando-al-fallar-tras-diferir-1059) | Probar en Discord que no queda «pensando…» al fallar tras diferir (#1059) | 🟡 Media |
+| [T-139](#t-139-probar-en-discord-un-blackjack-natural-si-falla-la-respuesta-1060) | Probar en Discord un blackjack natural si falla la respuesta (#1060) | 🟡 Media |
+| [T-140](#t-140-probar-en-discord-que-un-botón-antiguo-de-ppt-al-mejor-de-3-no-juega-dos-manos-1061) | Probar en Discord que un botón antiguo de PPT al mejor de 3 no juega dos manos (#1061) | 🟢 Baja |
 
 ---
 
@@ -1810,7 +1822,7 @@ actualizar el `.env` de Portainer.
 - [ ] En `/casino` → 🎰 Juegos → 🎰 Tragaperras, el selector de importes sale en morado con el **Bote** debajo; al tirar se ve el GIF de los carretes girando y, al parar, la escena dibujada con el resultado: premio grande y con color (sin premio, doble que recupera, doble, triple y jackpot) y la apuesta con el neto.
 - [ ] Mientras gira no se ve el resultado, ni el premio, ni el saldo, ni botones; al acabar salen el resultado dibujado, el texto con saldo y apuesta, los botones de siempre y el desplegable de la tirada automática. Probarlo en móvil: los ocho símbolos se distinguen y el premio se lee.
 - [ ] La tirada automática sigue haciendo sus ediciones cada tres tiradas y al final (una imagen como mucho en cada una: GIF mientras dura y resumen dibujado al acabar); ⏹️ Parar corta la serie igual que antes. El panel de 🏆 Jackpots enseña el bote actual y la última lista, y la ayuda (botón de mensajes antiguos) sale con la tabla de símbolos dibujada.
-- [ ] Pulsar dos veces Repetir o tirar dos veces seguidas no cobra dos apuestas; otra persona no puede pulsar los botones; si se cae Discord a mitad, se cobra y paga igual una sola vez; si se reinicia el bot entre el giro y el resultado, se devuelve lo apostado al arrancar (comprobado en los registros). Al pasar a otra pantalla desde el resultado no queda la imagen anterior.
+- [ ] Pulsar dos veces Repetir o tirar dos veces seguidas no cobra dos apuestas; otra persona no puede pulsar los botones; si se cae Discord a mitad, se cobra y paga igual una sola vez; si se reinicia el bot antes de liquidar se devuelve lo apostado (a media animación ya está cobrada y pagada, ver T-133). Al pasar a otra pantalla desde el resultado no queda la imagen anterior.
 
 ## T-123 Probar en Discord adivinar, rasca, PPT y doble o nada dibujados (#1009)
 
@@ -1853,3 +1865,68 @@ actualizar el `.env` de Portainer.
 - [ ] En `/casino` → 🃏 Salas → **Abrir mesa**, la mesa pública sale en V2 con la escena dibujada: tapete, bote, asientos con nombre y fichas y cartas comunitarias (con huecos punteados para las que faltan). Entre manos dice «ESPERANDO JUGADORES» y los botones 🪑 Sentarse, ▶️ Repartir, 🔙 Volver a jugar y 🚪 Levantarse; con una mano cada asiento enseña sus cartas boca abajo, el turno en verde, y los botones Retirarse, Pasar/Igualar, Subir, All-in y **🃏 Mis cartas**. Al retirarse alguien se marca en gris, al acabar se resalta al ganador en verde y el texto anuncia quién gana (y las manos en el showdown). **🃏 Mis cartas** responde en privado con las dos cartas dibujadas y una cuenta que no está en la mano no ve nada; en el mensaje público no aparece ninguna carta de nadie antes del final. Con 6 jugadores y nombres largos se leen todos los asientos en móvil.
 - [ ] Una mesa abierta antes del cambio (mensaje con embed) sigue funcionando: al pulsar un botón o al editarla el reparto o el cron pasa a V2 sin content ni embeds antiguos. Pulsar dos veces seguidas un botón no juega dos veces; fuera de turno avisa y no cambia nada. Si falla el dibujo o la subida de adjuntos o Discord no responde, la mano sigue, se guardan las fichas y se paga igual.
 - [ ] Al crear un torneo o verlo desde 🃏 Salas, el mensaje sale en V2 con su podio dibujado (siempre los tres escalones con su número; tres primeros con nombre y, en inscripción y en directo, el reparto previsto con el bote actual; sin guiones), la línea de horario con fecha y marcas relativas siempre en el texto, la clasificación en texto y el botón 🎟️ Inscribirme. Mientras se juega se repinta solo si cambia la clasificación (no cada minuto igual); al terminar enseña el reparto real y paga los premios. Un mensaje de torneo anterior en embed pasa a V2 al editarlo el cron o al inscribirse. Pulsar dos veces inscribirse no cobra dos veces; si falla el dibujo o Discord, el torneo se cancela o termina y paga igual. Con 6 inscritos y nombres largos se lee todo en móvil.
+
+## T-129 Probar en Discord devoluciones de retos y entradas bloqueadas (#1043, #1047)
+
+- [ ] Con una regla de impuesto de ingreso activa (5 % por defecto), crear un reto de 100 🪙 en un servidor, cancelarlo y comprobar que vuelven los 100 enteros al efectivo, sin movimiento de impuesto ni suma al bote; ganar otro reto sigue pagando el premio menos el 5 % como antes. Pulsar cancelar dos veces no devuelve dos veces.
+- [ ] Con la autoexclusión activa, pulsar 🎟️ Inscribirme en un torneo: avisa de la autoexclusión y no cobra ni apunta a nadie; no se puede entrar en un bingo ni crear o aceptar un reto. Con el límite de pérdidas alcanzado, además de lo anterior no deja sentarse al póker ni doblar en blackjack o doble o nada; lo que ya estaba en juego (un torneo en curso, una mano o un reto) se puede terminar y cobrar.
+
+## T-130 Probar en Discord el seguro del blackjack y la respuesta inicial (#1044, #1046)
+
+- [ ] En blackjack, con un as visible y sin blackjack del crupier, pagar el seguro y terminar la mano: el seguro se pierde una sola vez aunque se pulse dos veces y, si se reinicia el bot con la mano en curso, solo se devuelve la apuesta base (100), no el seguro ya perdido. Si el reinicio pilla el seguro cobrado sin liquidar, se devuelven apuesta y seguro como se pagaron, incluida la parte de dinero negro.
+- [ ] Apostar en blackjack y en adivinar: el mensaje aparece aunque el dibujo tarde (la interacción se confirma en menos de 3 s y luego se edita) y los avisos privados (Consejo, Ayuda, errores de saldo o partida en curso) siguen saliendo solo para quien pulsa. Si Discord falla al mostrar el reparto o la ronda 1, la apuesta vuelve al bolsillo (al negro lo que se pagó con negro), no queda partida bloqueada y se puede empezar otra sin cobros dobles.
+
+## T-131 Probar en Discord el doble clic en rasca, PPT y PPT al mejor de 3 (#1045, #1048)
+
+- [ ] Pulsar dos veces seguidas muy rápido **🔄 Repetir** o el botón de jugar de rasca y de PPT de una mano: solo se descuenta una apuesta y sale un único resultado; la segunda pulsación avisa en privado de que ya hay una partida en curso. Después de ver el resultado, pulsar de nuevo **🔄 Repetir** vuelve a jugar y cobra una sola vez. Si se pulsa desde otra cuenta, avisa de que solo puede quien usó el comando.
+- [ ] En PPT al mejor de 3, en una serie 1–0, pulsar dos veces seguidas la misma jugada: solo se juega la mano 2 (aunque se pierda y quede 1–1), la serie sigue viva con los botones de la mano 3 y el mensaje del resultado no se sustituye por un aviso. Pulsar un botón antiguo de una mano ya jugada avisa en privado y no gasta la mano actual; un mensaje de una serie anterior sin número de mano sigue pudiendo terminar la serie.
+
+## T-132 Probar en Discord ◄ Perfil desde la portada del casino (#1041)
+
+- [ ] En `/casino` (o `/perfil` → 🎲 Juegos), pulsar **◄ Perfil** en la portada en Components V2: se abre tu perfil en un mensaje nuevo privado (sin el error «Hubo un error al procesar esta acción» ni el 50035 en los logs) y sus pestañas, vitrina, logros y rankings funcionan dentro de ese privado, también tras pulsarlo dos veces seguidas.
+- [ ] En una portada pública de `/casino`, otra persona que pulse **◄ Perfil** recibe solo el aviso privado de que solo puede usar los botones quien abrió el panel, sin ver el perfil ajeno.
+- [ ] Desde un mensaje V2 (o un botón antiguo en un mensaje V2), las pestañas, la vitrina y los botones antiguos de `/perfil` abren su pantalla en privado sin intentar editar el mensaje V2.
+
+## T-133 Probar en Discord la tragaperras con GIF por tirada (#1040)
+
+- [ ] En `/casino` → 🎰 Tragaperras, al tirar los carretes giran y frenan de uno en uno en los símbolos que han salido de verdad (sin quedarse congelados en otros ni cambiar después de un segundo); el último fotograma del GIF es el resultado con el premio, el neto y el bote actualizado, y las esquinas de los carretes se ven redondeadas mientras giran. Repetir hasta ver sin premio, doble, triple y jackpot (o forzar con el azar en pruebas): el premio dibujado coincide con el texto y el saldo cobrado, incluido el RTP y el jackpot; durante el giro el bote dibujado es el de antes.
+- [ ] Mientras gira no se ve nada del resultado en el texto, el saldo ni los botones; al acabar la animación aparecen el texto con saldo y apuesta, los botones y el desplegable, editando el mensaje sin volver a subir un PNG (el GIF sigue siendo el mismo adjunto). En móvil se distinguen los ocho símbolos y se lee el premio.
+- [ ] Si falla generar el GIF (por ejemplo con permisos de adjuntos o la BD en una prueba local), la tirada sigue con el GIF genérico y el PNG final (o solo texto) y se cobra y paga una sola vez. Pulsar dos veces seguidas Repetir o tirar no cobra dos veces; otra persona no puede tocar los botones; si Discord no responde o falla la subida, se cobra y paga igual una vez; si se reinicia a media animación, la tirada ya está cobrada y pagada y no se devuelve además lo apostado. La tirada automática sigue con el GIF genérico, ahora en bucle, con sus ediciones cada tres tiradas, el resumen final y ⏹️ Parar.
+
+## T-134 Probar en Discord que apuestas, póker, bingo y la portada responden a tiempo (#1049)
+
+- [ ] En `/casino` → ⚽ Apuestas, con la caché fría o la Odds API lenta, la interacción se confirma antes de 3 s (sin «la aplicación no respondió») y la lista aparece después; si la API de cuotas no responde, el aviso privado de error sale solo para ti y no sustituye el panel. Pulsar dos veces seguidas un botón de página o competición no rompe nada.
+- [ ] En una mesa de póker, pulsar Pasar/Igualar, Retirarse, All-in o enviar Subir: la acción se aplica una sola vez y el mensaje se repinta después, también si el dibujo tarda; pulsar dos veces seguidas no juega dos veces y fuera de turno avisa en privado. **🃏 Mis cartas** sale en privado aunque el dibujo tarde, y una mano empezada desde el botón Repartir responde a tiempo.
+- [ ] En una sala de bingo, pulsar **▶️ Empezar ya** mientras el dibujo tarda confirma en menos de 3 s y luego edita el mensaje; pulsar dos veces no inicia dos cantos y el cartón privado (**🎫 Mi cartón**) sale en privado aunque el dibujo tarde.
+- [ ] `/casino` y el botón **◄ Casino** muestran la portada aunque la cabecera tarde en dibujarse, sin error de interacción; desde `/perfil` → 🎲 Juegos sigue saliendo en privado. Pulsar dos veces el botón de crear quiniela no crea dos ni llama dos veces a la API.
+
+## T-135 Probar en Discord una carrera con muchos ganadores (#1050)
+
+- [ ] En una carrera con más de 65 ganadores (o forzando el azar en pruebas), el mensaje final de la carrera muestra la lista de quién cobra recortada con «…y N más» y cabe sin error de Discord; el anuncio del canal también cabe en un solo mensaje con «…y N más», sin perderse ni cortarse con error 40005.
+
+## T-136 Probar en Discord la tragaperras lanzada desde el panel, Repetir y el comando (#1057)
+
+- [ ] En `/casino` → 🎰 Tragaperras, tirar desde los botones de importe del panel y desde **🔄 Repetir** del resultado: el mensaje conserva el mismo GIF del giro (sin volver a subirlo ni saltar al PNG de respaldo) y el último fotograma coincide con el premio, el neto y el bote del texto. Lo mismo tirando con `/casino` indicando la apuesta.
+- [ ] Si Discord rechaza la edición que conserva el adjunto, el resultado sigue saliendo con el PNG de respaldo y se cobra y paga una sola vez. Pulsar dos veces seguidas el botón de importe del panel solo cobra una apuesta. Al cambiar a otra pantalla del casino (**◀ Casino** o **🎲 Otra apuesta**) no queda el GIF anterior.
+
+## T-137 Probar en Discord el límite de pérdidas y los retos (#1058)
+
+- [ ] En `/perfil` → 💰 Economía → 🛡️ Límite de pérdidas, pon 100 🪙 por día y pierde un reto de 100 🪙 contra otra cuenta: el panel enseña **100** perdidos y crear o aceptar otro reto avisa del límite sin cobrar nada. Pulsar dos veces seguidas crear o aceptar no cobra ni cuenta dos veces.
+- [ ] Gana otro reto de 100 🪙 (o anula o deja caducar uno retenido): lo ganado o devuelto compensa y el límite vuelve a dejar jugar. Un reto en curso empezado antes de alcanzar el límite se puede terminar y cobrar aunque el límite ya esté alcanzado.
+- [ ] Con el límite en 200 🪙, crea un reto de 100 🪙, pide el rival una contraoferta de 150 🪙 y acéptala: se cobra solo la diferencia y entra; si la contraoferta sube a 300 🪙, avisa del límite y el reto sigue pendiente sin cobrar.
+
+## T-138 Probar en Discord que no queda «pensando…» al fallar tras diferir (#1059)
+
+- [ ] Si falla publicar la mesa de póker o la sala de bingo (por ejemplo sin permiso de adjuntar o forzando el fallo), no queda el mensaje «pensando…» público: el aviso de error sale solo para quien lo hizo y el efectivo o la entrada vuelven una sola vez. Pulsar dos veces seguidas **Abrir mesa** no cobra ni devuelve dos veces.
+- [ ] Jugar blackjack o adivinar desde los botones del panel: si falla la primera respuesta, el panel del jugador sigue donde estaba (no se borra), el aviso es privado y la apuesta vuelve una sola vez. Lo mismo al crear una quiniela o cambiar de página en apuestas.
+- [ ] Si Discord tampoco responde al borrar ni al avisar, la partida no rompe y la devolución sigue siendo una sola.
+
+## T-139 Probar en Discord un blackjack natural si falla la respuesta (#1060)
+
+- [ ] Repartir un blackjack natural desde `/blackjack` y desde los botones de importe de `/casino` (por ejemplo sin permiso de adjuntar o forzando que falle la edición): si falla la mesa, se reintenta solo con texto o sale un aviso privado que dice cómo ha quedado la mano y lo ganado; el «pensando…» no queda colgado, el panel del jugador no se borra y la apuesta no se devuelve ni se paga dos veces.
+- [ ] Con el crupier enseñando un as, decidir el seguro y provocar su blackjack natural: si falla la edición, el aviso privado explica la mano y el seguro, y pulsar dos veces seguidas el seguro no cobra ni paga dos veces. Si Discord tampoco responde al aviso, la partida no rompe y el saldo queda una sola vez.
+
+## T-140 Probar en Discord que un botón antiguo de PPT al mejor de 3 no juega dos manos (#1061)
+
+- [ ] Si queda en algún canal un mensaje de una serie al mejor de 3 anterior a #1048 (con los botones viejos sin número de mano), pulsar dos veces seguidas el mismo botón: solo juega una mano, la segunda avisa en privado sin tocar la serie ni el mensaje y la serie se puede terminar con los botones nuevos del mensaje editado.
+- [ ] Pulsar mucho después un botón antiguo de ese mensaje, cuando la serie va por otra mano o ya es de otra serie: avisa en privado, no juega ni cobra y la serie actual sigue viva. Otra persona no puede pulsarlo. Si ya no queda ningún mensaje anterior a #1048 en ningún canal, se puede dar por no aplicable.

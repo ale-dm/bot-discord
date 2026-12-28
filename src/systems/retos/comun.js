@@ -2,6 +2,8 @@
 // se describe un reto, si alguien participa y el azar (inyectable en los tests con setRng).
 const { JUEGOS, PPT, DUENDE } = require("./constantes");
 const { partidoDe } = require("./persistencia");
+const autoexclusion = require("../casinoAutoexclusion");
+const limitePerdidas = require("../limitePerdidas");
 
 let fuente = Math.random;
 const azar = () => fuente();
@@ -10,6 +12,13 @@ const fijarAzar = (fn) => {
 };
 
 class SinEfectivo extends Error {}
+class SinBloqueo extends Error {}
+
+/** Motivo por el que no puede apostar ahora (autoexclusión o límite de pérdidas), o null. */
+function motivoBloqueo(userId, cantidad, ahora = Date.now()) {
+    const bloqueo = autoexclusion.mensajeBloqueo(userId, ahora) || limitePerdidas.motivoDeBloqueo(userId, cantidad, ahora);
+    return bloqueo ? String(bloqueo).replace(/^❌\s*/, "") : null;
+}
 
 const error = (mensaje) => ({ ok: false, mensaje });
 const corto = (texto, max) => (texto.length > max ? `${texto.slice(0, max - 1)}…` : texto);
@@ -30,4 +39,4 @@ const esParticipante = (reto, userId) => reto.participantes.some((p) => p.userId
 /** Una jugada de piedra-papel-tijera al azar (la del Duende). */
 const jugadaAlAzar = () => Object.keys(PPT)[Math.min(2, Math.floor(azar() * 3))];
 
-module.exports = { SinEfectivo, error, descripcion, esParticipante, jugadaAlAzar, azar, fijarAzar };
+module.exports = { SinEfectivo, SinBloqueo, motivoBloqueo, error, descripcion, esParticipante, jugadaAlAzar, azar, fijarAzar };

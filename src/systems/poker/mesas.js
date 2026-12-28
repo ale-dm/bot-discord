@@ -6,6 +6,7 @@
 const db = require("../../core/db");
 const dinero = require("../dinero");
 const autoexclusion = require("../casinoAutoexclusion");
+const limitePerdidas = require("../limitePerdidas");
 const { fmtNumero } = require("../../core/formato");
 
 const CIEGAS = { sb: 50, bb: 100 };
@@ -37,6 +38,8 @@ function sentarse(mesaId, userId, compra, ahora = Date.now()) {
     if (!Number.isInteger(compra) || compra < COMPRA_MIN || compra > COMPRA_MAX) {
         return error(`Te sientas con de ${fmtNumero(COMPRA_MIN)} a ${fmtNumero(COMPRA_MAX)} fichas (ciegas de ${CIEGAS.sb}/${CIEGAS.bb}).`);
     }
+    const tope = limitePerdidas.motivoDeBloqueo(userId, compra, ahora);
+    if (tope) return error(String(tope).replace(/^❌\s*/, ""));
     return db.transaction(() => {
         const m = obtener(mesaId);
         if (!m || m.estado === "cerrada") return error("Esta mesa ya está cerrada.");

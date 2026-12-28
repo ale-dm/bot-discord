@@ -7,6 +7,7 @@ const casinoTx = require("../src/systems/casinoTransactions");
 const autoexclusion = require("../src/systems/casinoAutoexclusion");
 const sistema = require("../src/systems/casino/tragaperras");
 const tragaperras = require("../src/juegos/casino/tragaperras");
+const imagen = require("../src/juegos/casino/tragaperrasImagen");
 const { titulo, texto, filas, selects } = require("./helpers/v2");
 
 const G = "g-tragaperras-auto";
@@ -164,6 +165,10 @@ describe("el mensaje y sus botones", () => {
             fn();
             return 0;
         });
+        // Estas pruebas miran el mensaje y los botones, no las imágenes: evitan dibujar y generar GIF.
+        jest.spyOn(imagen, "generarGifGiro").mockResolvedValue(null);
+        jest.spyOn(imagen, "dibujarResultado").mockResolvedValue(Buffer.from([0x89, 0x50, 0x4e, 0x47]));
+        jest.spyOn(imagen, "dibujarResumen").mockResolvedValue(Buffer.from([0x89, 0x50, 0x4e, 0x47]));
     });
 
     test("el resultado de una tirada lleva el desplegable «Auto x10 / x25 / x50»", async () => {

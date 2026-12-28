@@ -59,9 +59,14 @@ function cobrarRendicion(userId, state, devuelto) {
     return procesarGanancia(userId, "blackjack", state.apuesta, devuelto, "Blackjack: rendido (recupera la mitad)", detalle, state.negro);
 }
 
-/** Cobra el seguro (#333): lo que cuesta, que se descuenta del efectivo como doblar o separar. Devuelve { exito, mensaje }. */
+/** Cobra el seguro (#333) como dinero en juego; devuelve { exito, negro } o el error del cobro. */
 function cobrarSeguro(userId, guildId, state) {
-    return descontarExtra(userId, bj.costeSeguro(state), guildId);
+    const coste = bj.costeSeguro(state);
+    const resultado = descontarExtra(userId, coste, guildId);
+    if (!resultado.exito) return resultado;
+    activeGames.sumarApuesta(userId, "blackjack", coste, resultado.negro);
+    state.negro = (state.negro || 0) + (resultado.negro || 0);
+    return { exito: true, negro: resultado.negro };
 }
 
 /** Partida abandonada (más de 15 min sin tocar): lo que hay en juego se pierde. */

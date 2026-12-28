@@ -4,7 +4,7 @@
 const db = require("../../core/db");
 const dinero = require("../dinero");
 const { createLogger } = require("../../core/logger");
-const { error, SinEfectivo, descripcion } = require("./comun");
+const { error, SinEfectivo, SinBloqueo, motivoBloqueo, descripcion } = require("./comun");
 const { obtener } = require("./persistencia");
 const { unir } = require("./cobros");
 const { validarCantidad } = require("./crear");
@@ -49,6 +49,9 @@ function aceptarContraoferta(retoId, userId) {
     try {
         db.transaction(() => {
             if (diferencia > 0) {
+                // La cantidad original ya está retenida y apuntada: al límite de pérdidas solo suma la diferencia (#1058).
+                const bloqueo = motivoBloqueo(reto.creador, diferencia);
+                if (bloqueo) throw new SinBloqueo(bloqueo);
                 if (!dinero.cobrar(reto.creador, diferencia)) throw new SinEfectivo("creador");
                 dinero.apuntar(reto.creador, "retos", `Reto: ${descripcion(reto)} (contraoferta, más)`, -diferencia);
             } else if (diferencia < 0) {
@@ -67,6 +70,7 @@ function aceptarContraoferta(retoId, userId) {
             empezar(actual);
         })();
     } catch (e) {
+        if (e instanceof SinBloqueo) return error(`❌ ${e.message}`);
         if (e instanceof SinEfectivo && e.message === "creador") {
             return error(
                 `❌ No te llega el efectivo para la nueva cantidad (${nueva.toLocaleString("es")} 🪙). Saca dinero del banco o cancela el reto.`,
