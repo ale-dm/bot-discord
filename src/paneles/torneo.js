@@ -52,11 +52,11 @@ function horarioDe(t) {
 
 function descripcionTorneo(t, conImagen) {
     const premios = torneos.REPARTO.map((p, n) => `${MEDALLA[n]} ${p} %`).join(" · ");
-    const base =
+    const bote = conImagen ? "" : ` · 💰 Bote **${fmtNumero(t.bote)}** 🪙`;
+    return (
         `🎰 Juego: **${nombreJuego(t.juego)}** · gana quien más gane en neto (premios menos apuestas) durante el torneo.\n` +
-        `🎟️ Inscripción **${fmtNumero(t.inscripcion)}** 🪙 · ${premios}`;
-    if (conImagen) return base;
-    return `${base.replace(` · ${premios}`, "")} · 💰 Bote **${fmtNumero(t.bote)}** 🪙 · ${premios}\n⏰ ${horarioDe(t)}`;
+        `🎟️ Inscripción **${fmtNumero(t.inscripcion)}** 🪙${bote} · ${premios}\n⏰ ${horarioDe(t)}`
+    );
 }
 
 /** El mensaje del torneo, según su estado, con su escena dibujada si `conImagen`. */
@@ -95,14 +95,21 @@ function textoAnuncio(r) {
     return `🏁 **Ha terminado el torneo de casino #${t.id}.**\n${ganadores}`;
 }
 
+/** Lo que le tocaría a cada fila con el bote actual, con el mismo reparto y redondeo que paga los premios. */
+function premiosPrevistos(filas, bote) {
+    if (!filas.length) return [];
+    const tabla = filas.map((f, i) => ({ userId: f.userId, neto: filas.length - i }));
+    return torneos.repartir(tabla, bote).map((r) => r.premio);
+}
+
 /** Los tres primeros puestos para el podio, según el estado del torneo. */
 function filasPodio(t, nombres) {
-    const conNombre = (f) => nombres.get(String(f.userId)) || String(f.userId);
+    if (t.estado === "cancelado") return [];
+    const conNombre = (f) => nombres.get(String(f.userId)) || "Jugador";
     if (t.estado === "inscripcion") {
-        return torneos
-            .inscritos(t.id)
-            .slice(0, 3)
-            .map((f, n) => ({ userId: f.userId, nombre: conNombre(f), puesto: n + 1, neto: null, premio: null }));
+        const filas = torneos.inscritos(t.id).slice(0, 3);
+        const premios = premiosPrevistos(filas, t.bote);
+        return filas.map((f, n) => ({ userId: f.userId, nombre: conNombre(f), puesto: n + 1, neto: null, premio: premios[n] }));
     }
     if (t.estado === "terminado") {
         return torneos
@@ -111,11 +118,9 @@ function filasPodio(t, nombres) {
             .slice(0, 3)
             .map((f, n) => ({ userId: f.userId, nombre: conNombre(f), puesto: n + 1, neto: f.neto, premio: f.premio }));
     }
-    if (t.estado === "cancelado") return [];
-    return torneos
-        .clasificacion(t, Date.now())
-        .slice(0, 3)
-        .map((f, n) => ({ userId: f.userId, nombre: conNombre(f), puesto: n + 1, neto: f.neto, premio: null }));
+    const filas = torneos.clasificacion(t, Date.now()).slice(0, 3);
+    const premios = premiosPrevistos(filas, t.bote);
+    return filas.map((f, n) => ({ userId: f.userId, nombre: conNombre(f), puesto: n + 1, neto: f.neto, premio: premios[n] }));
 }
 
 function subtituloTorneo(t) {

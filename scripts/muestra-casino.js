@@ -101,6 +101,7 @@ const bingoDibujo = require("../src/paneles/bingoDibujo");
 const carreraDibujo = require("../src/paneles/carreraDibujo");
 const { conImagen } = require("../src/paneles/v2");
 const enviosPoker = require("../src/discord/envios/poker");
+const enviosTorneos = require("../src/discord/envios/torneos");
 const pokerDibujo = require("../src/paneles/pokerDibujo");
 const { mensajeTorneo, vistaTorneo } = require("../src/paneles/torneo");
 const torneoDibujo = require("../src/paneles/torneoDibujo");
@@ -1221,8 +1222,29 @@ async function jugarHastaCalle(client, mesaId, rng) {
     return escenas;
 }
 
+async function escenaMesaRecienAbierta() {
+    const g = "g-muestra-poker-recien-abierta";
+    const u = usuario("mp-recien-abierta", "Ana", 5000);
+    const i = interaccion(u, {
+        guildId: g,
+        channelId: "c-poker",
+        customId: "poker_modal_abrir",
+        fields: { getTextInputValue: () => "2500" },
+    });
+    await pokerCmd.handleModal(null, i);
+    const mesa = mesas.activa(g);
+    if (!mesa) throw new Error("No se abrió la mesa de muestra");
+    return i.payloads.at(-1);
+}
+
 async function escenasPoker() {
     const escenas = [];
+
+    escenas.push({
+        slug: "poker-mesa-recien-abierta",
+        nombre: "🃏 Póker · mesa recién abierta (primera publicación)",
+        payload: await escenaMesaRecienAbierta(),
+    });
 
     const gEspera = "g-muestra-poker-espera";
     const espera = await crearMesaMuestra({
@@ -1383,8 +1405,29 @@ function ponerResultadoCasino(userId, resultado, ms, juego = "ruleta") {
     );
 }
 
+async function escenaTorneoRecienPublicado() {
+    const g = "g-muestra-torneo-recien-publicado";
+    const t = torneos.crear(
+        { guildId: g, porId: "admin", juego: "tragaperras", inscripcion: 150, empiezaEnMin: 15, horas: 2, channelId: "c-torneo" },
+        AHORA,
+    ).torneo;
+    const { canal, envios } = canalMuestra();
+    canal.id = "c-torneo";
+    const client = clienteMuestra(canal, g);
+    await enviosTorneos.publicar(client, t);
+    const actual = torneos.obtener(t.id);
+    if (!actual?.messageId) throw new Error("No se guardó el mensaje del torneo de muestra");
+    return envios.at(-1);
+}
+
 async function escenasTorneo() {
     const escenas = [];
+
+    escenas.push({
+        slug: "torneo-recien-publicado",
+        nombre: "🏆 Torneo · recién publicado (primera publicación)",
+        payload: await escenaTorneoRecienPublicado(),
+    });
 
     const gAbierto = "g-muestra-torneo-abierto";
     const ts = torneos.crear(

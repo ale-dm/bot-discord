@@ -19,7 +19,7 @@ const { mensajeTorneo, vistaTorneo } = require("../src/paneles/torneo");
 const { conImagen, FLAG_V2 } = require("../src/paneles/v2");
 const { MessageFlags } = require("discord.js");
 const { contarLimites } = require("./helpers/limitesV2");
-const { titulo, botones, ids } = require("./helpers/v2");
+const { texto, titulo, botones, ids } = require("./helpers/v2");
 
 let n = 0;
 const nuevaGuild = () => `g-dib-${++n}`;
@@ -87,6 +87,7 @@ function canalFalso({ fallarEdicion = false } = {}) {
     const envios = [];
     let adjunto = null;
     const canal = {
+        id: "c-falso",
         send: jest.fn(async (payload) => {
             envios.push(payload);
             const nombre = nombreDeAdjunto(payload);
@@ -163,6 +164,7 @@ function expectLegible(svg) {
 
 const fijo = (v) => () => v;
 const carta = (rango, palo, textoCarta) => ({ rango, palo, texto: textoCarta });
+const pngFalso = () => Buffer.from([0x89, 0x50, 0x4e, 0x47]);
 
 function mesaConJugadores(guildId, nombres, compra = 2000, extra = {}) {
     const idsUsuarios = nombres.map((nombre) => usuario(nombre, 5000));
@@ -189,6 +191,9 @@ beforeEach(() => {
     db.prepare("DELETE FROM poker_stats").run();
     db.prepare("DELETE FROM torneo_inscritos").run();
     db.prepare("DELETE FROM torneos").run();
+    jest.spyOn(pokerDibujo, "renderizarMesa").mockResolvedValue(pngFalso());
+    jest.spyOn(pokerDibujo, "renderizarPrivada").mockResolvedValue(pngFalso());
+    jest.spyOn(torneoDibujo, "renderizarEscena").mockResolvedValue(pngFalso());
 });
 
 afterEach(() => {
@@ -283,7 +288,7 @@ describe("escenas de póker", () => {
         const { mesaId } = mesaConJugadores(g, ["Ana", "Luis"]);
         const { canal, edits } = canalFalso();
         const client = clienteFalso(canal, g);
-        const spy = jest.spyOn(pokerDibujo, "renderizarMesa");
+        const spy = pokerDibujo.renderizarMesa;
         await juego.iniciarMano(client, mesaId, { rng: fijo(0), seguir: false, turnoMs: 600000 });
         const m = juego.enJuego.get(Number(mesaId)).mano;
         const privadas = m.jugadores.flatMap((j) => j.cartas.map((c) => c.texto));
@@ -340,7 +345,7 @@ describe("escenas de póker", () => {
             mesaId,
             ids: [u1, u2],
         } = mesaConJugadores(g, ["Ana", "Luis"]);
-        jest.spyOn(pokerDibujo, "renderizarMesa").mockRejectedValue(new Error("sin dibujo"));
+        pokerDibujo.renderizarMesa.mockRejectedValue(new Error("sin dibujo"));
         const { canal, edits } = canalFalso();
         const client = clienteFalso(canal, g);
         const rng = fijo(0);
@@ -373,7 +378,7 @@ describe("escenas de póker", () => {
         const { mesaId } = mesaConJugadores(g, ["Ana", "Luis"]);
         const { canal, edits } = canalFalso();
         const client = clienteFalso(canal, g);
-        const spy = jest.spyOn(pokerDibujo, "renderizarMesa");
+        const spy = pokerDibujo.renderizarMesa;
         await juego.iniciarMano(client, mesaId, { rng: fijo(0), seguir: false, turnoMs: 600000 });
         await jugarManoCompleta(client, mesaId, fijo(0));
         const finalEdit = edits.at(-1).payload;
@@ -554,7 +559,7 @@ describe("torneo dibujado", () => {
         torneos.guardarMensaje(t.id, "c-tor", "m-tor-old");
         const { canal, edits } = canalFalso();
         const client = clienteFalso(canal, g);
-        const spyDibujo = jest.spyOn(torneoDibujo, "renderizarEscena");
+        const spyDibujo = torneoDibujo.renderizarEscena;
         await enviosTorneos.revisar(client, ahora);
         expect(torneos.obtener(t.id).estado).toBe("en_curso");
         expect(edits).toHaveLength(1);
@@ -565,6 +570,7 @@ describe("torneo dibujado", () => {
         expect(spyDibujo).toHaveBeenCalledTimes(1);
         const vista = spyDibujo.mock.calls[0][0];
         expect(vista.filas.map((f) => f.nombre)).toEqual(["Ana", "Luis", "Marta"]);
+        expect(vista.filas.map((f) => f.premio)).toEqual([300, 180, 120]);
         expect(vista.titulo).toBe("TORNEO DE RULETA");
         const limits = contarLimites(mensajeTorneo(torneos.obtener(t.id), { conImagen: true }));
         expect(limits.componentes).toBeLessThanOrEqual(40);
@@ -590,6 +596,141 @@ describe("torneo dibujado", () => {
         expect(spyDibujo.mock.calls[1][0].filas[0].nombre).toBe("Leo");
         expect(ids(edits[1].payload).filter((x, i, arr) => arr.indexOf(x) !== i)).toEqual([]);
         expect(textosPayload(edits[1].payload)).not.toContain("Bote **");
+        expect(textosPayload(edits[1].payload)).toContain("⏰");
+    });
+
+    test("el podio prevé el reparto con el bote actual y no pinta guiones en inscripción, directo ni cancelado", async () => {
+        const ahora = Date.now();
+        const g = nuevaGuild();
+        const t = torneos.crear(
+            { guildId: g, porId: "admin", juego: "ruleta", inscripcion: 100, empiezaEnMin: 10, horas: 1, channelId: "c-tor" },
+            ahora,
+        ).torneo;
+        ["Ana", "Luis", "Marta"].forEach((nombre) => torneos.inscribir(t.id, usuario(nombre, 1000), ahora));
+        const abierto = vistaTorneo(torneos.obtener(t.id));
+        expect(abierto.filas.map((f) => f.premio)).toEqual([150, 90, 60]);
+        expect(abierto.filas.every((f) => f.neto === null)).toBe(true);
+        const svgAbierto = torneoDibujo.dibujarEscena(abierto);
+        for (const premio of ["150", "90", "60"]) expect(svgAbierto).toContain(`>${premio}</text>`);
+        expect(svgAbierto).not.toContain("—");
+
+        const g2 = nuevaGuild();
+        const t2 = torneos.crear(
+            { guildId: g2, porId: "admin", juego: "ruleta", inscripcion: 100, empiezaEnMin: 10, horas: 1, channelId: "c-tor" },
+            ahora - 20 * 60000,
+        ).torneo;
+        ["Ana", "Luis", "Marta", "Leo", "Eva", "Pablo"].forEach((nombre, i) => {
+            const id = usuario(nombre, 1000);
+            torneos.inscribir(t2.id, id, ahora - 15 * 60000);
+            db.prepare("INSERT INTO casino (userId, juego, fecha, apuesta, resultado, detalle) VALUES (?, 'ruleta', ?, 100, ?, '{}')").run(
+                id,
+                new Date(ahora - 5 * 60000).toISOString(),
+                600 - i * 100,
+            );
+        });
+        torneos.avanzar(t2.id, t2.empieza);
+        const directo = vistaTorneo(torneos.obtener(t2.id));
+        expect(directo.filas.map((f) => f.premio)).toEqual([300, 180, 120]);
+        const svgDirecto = torneoDibujo.dibujarEscena(directo);
+        expect(svgDirecto).toContain(">300</text>");
+        expect(svgDirecto).toContain(">180</text>");
+        expect(svgDirecto).toContain(">120</text>");
+        expect(svgDirecto).not.toContain("—");
+
+        const g3 = nuevaGuild();
+        const t3 = torneos.crear(
+            { guildId: g3, porId: "admin", juego: "ruleta", inscripcion: 100, empiezaEnMin: 1, horas: 1, channelId: "c-tor" },
+            ahora - 5 * 60000,
+        ).torneo;
+        torneos.inscribir(t3.id, usuario("Sola", 1000), ahora - 5 * 60000);
+        torneos.avanzar(t3.id, t3.empieza);
+        const cancelado = vistaTorneo(torneos.obtener(t3.id));
+        expect(cancelado.filas).toEqual([]);
+        const svgCancelado = torneoDibujo.dibujarEscena(cancelado);
+        expect(svgCancelado).not.toContain("—");
+        expect(svgCancelado).not.toContain('fill="#f2c22d"');
+        expect(svgCancelado).toContain("cancelado");
+
+        // Con dos inscritos el reparto previsto usa la misma proporción que el pago real (50/30).
+        const g4 = nuevaGuild();
+        const t4 = torneos.crear(
+            { guildId: g4, porId: "admin", juego: "ruleta", inscripcion: 100, empiezaEnMin: 10, horas: 1, channelId: "c-tor" },
+            ahora,
+        ).torneo;
+        ["Ana", "Luis"].forEach((nombre) => torneos.inscribir(t4.id, usuario(nombre, 1000), ahora));
+        expect(vistaTorneo(torneos.obtener(t4.id)).filas.map((f) => f.premio)).toEqual([125, 75]);
+    });
+
+    test("el horario con fecha y marcas relativas va siempre en el texto, con imagen o sin ella", () => {
+        const g = nuevaGuild();
+        const t = torneos.crear(
+            { guildId: g, porId: "admin", juego: "ruleta", inscripcion: 100, empiezaEnMin: 10, horas: 1, channelId: "c-tor" },
+            Date.now(),
+        ).torneo;
+        for (const conImagen of [true, false]) {
+            const cuerpo = texto(mensajeTorneo(torneos.obtener(t.id), { conImagen }));
+            expect(cuerpo).toContain("⏰");
+            expect(cuerpo).toMatch(/<t:\d+:f>/);
+            expect(cuerpo).toMatch(/<t:\d+:[Rr]>/);
+        }
+    });
+
+    test("la primera publicación de mesa y torneo usa el texto de respaldo correcto sin duplicar la imagen", async () => {
+        const g = nuevaGuild();
+        const ana = usuario("Ana", 5000);
+        const i = interaccion(ana, {
+            customId: "poker_modal_abrir",
+            guildId: g,
+            channelId: "c-poker",
+            fields: { getTextInputValue: () => "2000" },
+        });
+        await pokerCmd.handleModal(null, i);
+        const publico = i.reply.mock.calls[0][0];
+        expect(publico.flags & FLAG_V2).toBe(FLAG_V2);
+        expect(tienePng(publico)).toBe(true);
+        expect(texto(publico)).not.toContain(`<@${ana}>`);
+        expect(texto(publico)).not.toContain("2.000 fichas");
+        expect(mesas.activa(g)).toMatchObject({ channelId: "c-poker" });
+
+        const g2 = nuevaGuild();
+        const t = torneos.crear(
+            { guildId: g2, porId: "admin", juego: "ruleta", inscripcion: 100, empiezaEnMin: 10, horas: 1, channelId: "c-tor" },
+            Date.now(),
+        ).torneo;
+        const { canal, envios } = canalFalso();
+        canal.id = "c-tor";
+        const client = clienteFalso(canal, g2);
+        await enviosTorneos.publicar(client, t);
+        const envio = envios.at(-1);
+        expect(envio.flags & FLAG_V2).toBe(FLAG_V2);
+        expect(tienePng(envio)).toBe(true);
+        expect(texto(envio)).toContain("⏰");
+        expect(texto(envio)).not.toContain("💰 Bote **");
+        expect(torneos.obtener(t.id).messageId).toBeTruthy();
+    });
+
+    test("sin nombre en usuarios se pinta «Jugador» en vez del id numérico", () => {
+        const id = "700000000000000001";
+        dinero.asegurarCuenta(id);
+        db.prepare("UPDATE banco SET enMano = ? WHERE userId = ?").run(5000, id);
+        const mesa = mesas.abrir({ guildId: nuevaGuild(), channelId: "c-poker", userId: id, compra: 2000 }).mesa;
+        const vista = vistaMesa(mesa);
+        expect(vista.asientos[0].nombre).toBe("Jugador");
+        const svg = pokerDibujo.dibujarMesa(vista);
+        expect(svg).toContain(">Jugador</text>");
+        expect(svg).not.toContain(id);
+
+        const g = nuevaGuild();
+        const t = torneos.crear(
+            { guildId: g, porId: "admin", juego: "ruleta", inscripcion: 100, empiezaEnMin: 10, horas: 1, channelId: "c-tor" },
+            Date.now(),
+        ).torneo;
+        torneos.inscribir(t.id, id);
+        const vistaTorneoNombre = vistaTorneo(torneos.obtener(t.id));
+        expect(vistaTorneoNombre.filas[0].nombre).toBe("Jugador");
+        const svgTorneo = torneoDibujo.dibujarEscena(vistaTorneoNombre);
+        expect(svgTorneo).toContain(">Jugador</text>");
+        expect(svgTorneo).not.toContain(id);
     });
 
     test("si falla el dibujo del torneo, se pinta el texto con bote y horario y se paga igual", async () => {
@@ -609,7 +750,7 @@ describe("torneo dibujado", () => {
             );
         });
         torneos.guardarMensaje(t.id, "c-tor", "m-tor");
-        jest.spyOn(torneoDibujo, "renderizarEscena").mockRejectedValue(new Error("sin dibujo"));
+        torneoDibujo.renderizarEscena.mockRejectedValue(new Error("sin dibujo"));
         const { canal, edits, envios } = canalFalso();
         const client = clienteFalso(canal, g);
         await enviosTorneos.revisar(client, t.empieza);

@@ -46,7 +46,7 @@ async function publicar(client, t) {
     const canal = await canalDe(client, t);
     if (!canal?.send) return { ok: false, motivo: "No encuentro el canal del torneo o no puedo escribir en él." };
     const m = await enviarConEscena(canal, {
-        crearPayload: () => mensajeTorneo(t),
+        crearPayload: (conImagen) => mensajeTorneo(t, { conImagen }),
         dibujar: () => torneoDibujo.renderizarEscena(vistaTorneo(t)),
         nombre: NOMBRE_IMAGEN,
         log,

@@ -118,7 +118,7 @@ function vistaMesa(mesa, m = null) {
     const asientos = lista.slice(0, mesas.MAX_JUGADORES).map((a) => {
         const j = enMano.get(String(a.userId));
         return {
-            nombre: nombres.get(String(a.userId)) || String(a.userId),
+            nombre: nombres.get(String(a.userId)) || "Jugador",
             fichas: j ? j.fichas : a.fichas,
             enMano: Boolean(j),
             turno: turnoId !== null && String(turnoId) === String(a.userId),

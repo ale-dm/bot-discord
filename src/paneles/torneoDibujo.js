@@ -30,17 +30,17 @@ function tamanoTitulo(titulo) {
 function barraPodio(puesto, fila) {
     const barra = BARRAS[puesto];
     const centroX = barra.x + barra.ancho / 2;
-    const nombre = fila?.nombre ? recortar(fila.nombre, 160, 22) : "—";
-    const neto = fila && fila.neto !== null && fila.neto !== undefined ? formatoNeto(fila.neto) : "—";
-    const colorNeto =
-        fila && fila.neto !== null && fila.neto !== undefined ? (fila.neto < 0 ? COLORES.PERDIDA : COLORES.GANANCIA) : COLORES.TEXTO;
-    const premio = fila && fila.premio > 0 ? formatoNumero(fila.premio) : "—";
+    const nombre = recortar(fila.nombre, 160, 22);
+    const tieneNeto = fila.neto !== null && fila.neto !== undefined;
+    const neto = tieneNeto ? formatoNeto(fila.neto) : "";
+    const colorNeto = tieneNeto ? (fila.neto < 0 ? COLORES.PERDIDA : COLORES.GANANCIA) : COLORES.TEXTO;
+    const premio = fila.premio > 0 ? formatoNumero(fila.premio) : "";
     return (
         rect({ x: barra.x, y: barra.y, ancho: barra.ancho, alto: barra.alto, radio: 8, fill: barra.fill }) +
         texto({ x: centroX, y: barra.y + 50, texto: String(puesto), tamano: 44, color: TINTA }) +
         texto({ x: centroX, y: barra.y - 38, texto: nombre, tamano: 22, color: COLORES.TEXTO }) +
-        texto({ x: centroX, y: barra.y - 12, texto: neto, tamano: 22, color: colorNeto }) +
-        texto({ x: centroX, y: 372, texto: premio, tamano: 22, color: COLORES.DORADO })
+        (tieneNeto ? texto({ x: centroX, y: barra.y - 12, texto: neto, tamano: 22, color: colorNeto }) : "") +
+        (premio ? texto({ x: centroX, y: 372, texto: premio, tamano: 22, color: COLORES.DORADO }) : "")
     );
 }
 
@@ -57,6 +57,7 @@ function dibujarEscena(vista = {}) {
         radio: 18,
         borde: BORDE,
     });
+    const podio = ORDEN.filter((puesto) => puesto <= filas.length).map((puesto) => barraPodio(puesto, filas[puesto - 1]));
     lienzo.agregar(
         texto({
             x: 350,
@@ -67,7 +68,7 @@ function dibujarEscena(vista = {}) {
             espaciado: 3,
         }),
         texto({ x: 350, y: 87, texto: recortar(subtitulo, 660, 22), tamano: 22, color: COLORES.TEXTO }),
-        ORDEN.map((puesto) => barraPodio(puesto, filas[puesto - 1])).join(""),
+        podio.join(""),
     );
     return lienzo.svg();
 }

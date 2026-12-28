@@ -36,7 +36,7 @@ async function abrirMesa(interaction) {
     if (!r.ok) return interaction.reply(efimero(`❌ ${r.motivo}`));
     try {
         await responderConEscena(interaction, "reply", {
-            crearPayload: () => publico(mensajeMesa(r.mesa)),
+            crearPayload: (conImagen) => publico(mensajeMesa(r.mesa, null, { conImagen })),
             dibujar: () => pokerDibujo.renderizarMesa(vistaMesa(r.mesa)),
             nombre: "poker.png",
             log,
