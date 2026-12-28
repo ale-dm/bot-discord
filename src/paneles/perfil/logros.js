@@ -14,7 +14,7 @@ const { porcentajesLogros } = require("../../systems/logros/porcentajes");
 const plexLinks = require("../../systems/plexLinks");
 const plexTrofeos = require("../../systems/plexTrofeos");
 const plexIdiomas = require("../../systems/plexIdiomas");
-const { filaPestanasPerfil } = require("../pestanasPerfil");
+const { filaPestanasPerfil, filaMasPerfil } = require("../pestanasPerfil");
 const { pantalla, textoCampos } = require("./pantallaV2");
 
 function barraLogro(progress, target) {
@@ -310,6 +310,7 @@ function buildLogros(guildId, ownerId, targetId, page = 0, includeHidden = false
         ...menusFiltroLogros(ownerId, targetId, filtro, includeHidden, todos),
         filaPestanasPerfil(ownerId, targetId, "logros"),
     ];
+    if (propio) filas.push(filaMasPerfil(ownerId, targetId));
     return pantalla({
         color: 0xf1c40f,
         titulo: `## ${tituloLogros(propio, filtro)}`,

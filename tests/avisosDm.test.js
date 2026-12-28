@@ -4,8 +4,11 @@ const fs = require("fs");
 const path = require("path");
 const db = require("../src/core/db");
 const avisosDm = require("../src/systems/avisosDm");
-const avisosCmd = require("../src/commands/general/avisos");
+const avisosBotones = require("../src/perfil/avisos");
 const { buildAvisos } = require("../src/paneles/avisos");
+const { FLAG_V2 } = require("../src/paneles/v2");
+const { contarLimites } = require("./helpers/limitesV2");
+const { texto, ids: idsV2, selects: selectsV2, filas: filasV2 } = require("./helpers/v2");
 const rachas = require("../src/systems/xp/rachas");
 const rachasEnvios = require("../src/discord/envios/rachas");
 
@@ -124,21 +127,24 @@ describe("todos los tipos están registrados y se usan", () => {
     });
 });
 
-describe("el panel /avisos", () => {
-    const ids = (p) => p.components.flatMap((f) => f.toJSON().components.map((c) => c.custom_id));
+describe("el panel de avisos dentro de ⚙️ Mis ajustes", () => {
     const interaccion = (customId) => ({ customId, user: { id: U }, update: jest.fn(async () => {}), reply: jest.fn(async () => {}) });
 
-    test("muestra los avisos en un desplegable y no molestar, sin pasarse de filas", () => {
+    test("muestra los avisos en un desplegable V2 y no molestar, sin pasarse de límites", () => {
         avisosDm.fijar(U, "robo", false);
         const p = buildAvisos(U);
-        expect(ids(p)).toEqual(["avisos_sel", "avisos_sel_2", "avisos_nm"]);
-        const filas = p.components.map((f) => f.toJSON().components);
-        expect(filas[0][0].options).toHaveLength(25);
-        expect([...filas[0][0].options, ...filas[1][0].options].map((o) => o.value)).toEqual(avisosDm.TIPOS.map((t) => t.id));
-        expect(p.components.every((f) => f.components.length <= 5)).toBe(true);
-        expect(p.components.length).toBeLessThanOrEqual(5);
-        expect(p.embeds[0].toJSON().description).toContain("⚪ 🥷 **Robos**");
-        expect(p.embeds[0].toJSON().description).toContain("🟢 🎞️ **Wrapped mensual**");
+        expect(p.flags & FLAG_V2).toBe(FLAG_V2);
+        expect(idsV2(p)).toEqual(["avisos_sel", "avisos_sel_2", "avisos_nm", `perfil_ajustes_${U}_${U}`]);
+        const selects = selectsV2(p);
+        expect(selects[0].options).toHaveLength(25);
+        expect([...selects[0].options, ...selects[1].options].map((o) => o.value)).toEqual(avisosDm.TIPOS.map((t) => t.id));
+        expect(filasV2(p).every((f) => f.components.length <= 5)).toBe(true);
+        const cuenta = contarLimites(p);
+        expect(cuenta.componentes).toBeLessThanOrEqual(40);
+        expect(cuenta.caracteres).toBeLessThanOrEqual(4000);
+        expect(cuenta.caracteresEtiquetas).toBeLessThanOrEqual(4000);
+        expect(texto(p)).toContain("⚪ 🥷 **Robos**");
+        expect(texto(p)).toContain("🟢 🎞️ **Wrapped mensual**");
     });
 
     test("elegir un aviso en el desplegable lo cambia y repinta", async () => {
@@ -149,41 +155,74 @@ describe("el panel /avisos", () => {
             update: jest.fn(async () => {}),
             reply: jest.fn(async () => {}),
         };
-        await avisosCmd.handleSelect({}, i);
+        await avisosBotones.handleSelect({}, i);
         expect(avisosDm.activo(U, "wrapped")).toBe(false);
-        await avisosCmd.handleSelect({}, i);
+        await avisosBotones.handleSelect({}, i);
         expect(avisosDm.activo(U, "wrapped")).toBe(true);
         expect(i.update).toHaveBeenCalledTimes(2);
+        expect(i.update.mock.calls[0][0].flags & FLAG_V2).toBe(FLAG_V2);
     });
 
-    test("pulsar un botón cambia la preferencia y repinta; surte efecto en el siguiente envío", async () => {
+    test("los botones publicados avisos_t_ siguen funcionando y avisan del que ya no existe", async () => {
         const i = interaccion("avisos_t_wrapped");
-        await avisosCmd.handleButton({}, i);
+        await avisosBotones.handleButton({}, i);
         expect(avisosDm.activo(U, "wrapped")).toBe(false);
         expect(i.update).toHaveBeenCalledTimes(1);
-        await avisosCmd.handleButton({}, interaccion("avisos_t_wrapped"));
+        await avisosBotones.handleButton({}, interaccion("avisos_t_wrapped"));
         expect(avisosDm.activo(U, "wrapped")).toBe(true);
+
+        const malo = interaccion("avisos_t_inventado");
+        await avisosBotones.handleButton({}, malo);
+        expect(malo.reply).toHaveBeenCalledTimes(1);
+        expect(malo.update).not.toHaveBeenCalled();
+        expect(db.prepare("SELECT COUNT(*) AS n FROM preferencias_dm WHERE tipo = 'inventado'").get().n).toBe(0);
+    });
+
+    test("un mensaje antiguo en embed se convierte a V2 al pulsar", async () => {
+        const i = {
+            customId: "avisos_nm",
+            user: { id: U },
+            message: { id: "viejo-avisos", embeds: [{ data: { title: "Viejo" } }] },
+            reply: jest.fn(async () => {}),
+            update: jest.fn(async () => {}),
+        };
+        await avisosBotones.handleButton({}, i);
+        expect(avisosDm.noMolestar(U)).toBe(true);
+        const payload = i.update.mock.calls[0][0];
+        expect(payload.flags & FLAG_V2).toBe(FLAG_V2);
+        expect(payload.content).toBeNull();
+        expect(payload.embeds).toEqual([]);
+        expect(payload.attachments).toEqual([]);
     });
 
     test("no molestar se activa y se quita, y el panel lo dice", async () => {
-        await avisosCmd.handleButton({}, interaccion("avisos_nm"));
+        await avisosBotones.handleButton({}, interaccion("avisos_nm"));
         expect(avisosDm.noMolestar(U)).toBe(true);
-        expect(buildAvisos(U).embeds[0].toJSON().description).toContain("No molestar está activado");
-        await avisosCmd.handleButton({}, interaccion("avisos_nm"));
+        expect(texto(buildAvisos(U))).toContain("No molestar está activado");
+        await avisosBotones.handleButton({}, interaccion("avisos_nm"));
         expect(avisosDm.noMolestar(U)).toBe(false);
+        expect(texto(buildAvisos(U))).not.toContain("No molestar está activado");
     });
 
-    test("un tipo que ya no existe responde con un error y no escribe nada", async () => {
-        const i = interaccion("avisos_t_inventado");
-        await avisosCmd.handleButton({}, i);
-        expect(i.reply).toHaveBeenCalledTimes(1);
-        expect(db.prepare("SELECT COUNT(*) AS n FROM preferencias_dm").get().n).toBe(0);
-    });
-
-    test("/avisos responde con el panel en privado", async () => {
-        const i = { user: { id: U }, reply: jest.fn(async () => {}) };
-        await avisosCmd.run({}, i);
-        expect(i.reply.mock.calls[0][0].embeds).toHaveLength(1);
-        expect(i.reply.mock.calls[0][0].flags).toBeDefined();
+    test("el perfil abre los avisos en privado y conserva la clave ACL de /avisos", async () => {
+        process.env.DB_PATH = ":memory:";
+        const { createComponentRouter } = require("../src/core/componentRouter");
+        const router = createComponentRouter();
+        router.register(avisosBotones, "avisos");
+        const tipo = (t, customId) => {
+            const is = (x) => () => x === t;
+            return {
+                customId,
+                isButton: is("button"),
+                isStringSelectMenu: is("stringSelect"),
+                isUserSelectMenu: is("userSelect"),
+                isRoleSelectMenu: is("roleSelect"),
+                isChannelSelectMenu: is("channelSelect"),
+                isModalSubmit: is("modal"),
+            };
+        };
+        const ruta = router.match(tipo("stringSelect", "avisos_sel"));
+        expect(ruta).toMatchObject({ mod: avisosBotones, method: "handleSelect", acl: "avisos" });
+        expect(router.match(tipo("button", "avisos_nm"))).toMatchObject({ mod: avisosBotones, acl: "avisos" });
     });
 });

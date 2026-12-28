@@ -12,6 +12,7 @@ function dibujarCabecera(datos = {}, opciones = {}) {
     if (opciones.soloFondo) return lienzo.svg();
     const titulo = ajustarTexto(datos.titulo, { maxAncho: 540, max: 36, min: 22, porDefecto: "Perfil" });
     const nombre = ajustarTexto(datos.nombre, { maxAncho: 540, max: 22, min: 22, porDefecto: "Sin nombre" });
+    const colorNombre = opciones.colorNombre || TEXTO;
     lienzo.agregar(
         avatar({
             cx: 66,
@@ -23,7 +24,7 @@ function dibujarCabecera(datos = {}, opciones = {}) {
             imagen: datos.avatar,
         }),
         texto({ x: 118, y: 58, texto: titulo.texto, tamano: titulo.tamano, color: DORADO, ancla: "start" }),
-        texto({ x: 118, y: 90, texto: nombre.texto, tamano: 22, color: TEXTO, peso: 400, ancla: "start" }),
+        texto({ x: 118, y: 90, texto: nombre.texto, tamano: 22, color: colorNombre, peso: 400, ancla: "start" }),
     );
     return lienzo.svg();
 }

@@ -2,6 +2,30 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-28 (⚙️ /perfil: Mis ajustes con avisos y privacidad, #998)
+
+- **⚙️ Mis ajustes dentro de `/perfil`**: en tu propio perfil aparece debajo de las pestañas el desplegable **Más**
+  (solo en tu perfil; las pantallas ajenas no lo llevan), y elegir **⚙️ Mis ajustes** abre siempre un mensaje privado
+  nuevo sin tocar el perfil público. `/perfil seccion:ajustes` entra directo y en privado; con `/perfil usuario:otro
+  seccion:ajustes` avisa en privado de que los ajustes son solo tuyos. La pantalla reúne en un solo desplegable los
+  interruptores de 🔔 aviso del domingo, 📢 anunciar mis niveles, 🙈 ocultar mi economía y 🍿 ocultar mis logros de
+  Plex; los botones de domingo, niveles y 🎨 color de nombre salen de 👤 Perfil, y ocultar economía y Plex siguen
+  también en 💰 Economía y 🏅 Logros, reflejándose en ambos sitios. Los botones ya publicados de domingo, niveles,
+  colores y avisos siguen funcionando.
+- **`/avisos` desaparece**: sus botones y menús (`avisos_*`) se mueven a `src/perfil/avisos.js` y el panel pasa a V2
+  dentro de Mis ajustes, con su clave ACL `avisos` conservada para canal y rol (también en los mensajes ya
+  publicados; el aviso ya no nombra `/avisos`). Los textos del bot que lo mencionaban (`/ayuda`, DM y anuncios)
+  apuntan ahora a `/perfil` → ⚙️ Mis ajustes. La privacidad de las reseñas de Plex se enlaza sin moverla.
+- **🎨 Color de nombre con vista previa**: al elegir un color se dibuja una vista previa con la base de
+  `perfilDibujo` (responde a Discord antes de dibujar; si falla el dibujo o la subida se puede confirmar sin imagen) y
+  solo se aplica al pulsar ✅ Confirmar; Cancelar vuelve al menú. Sigue exigiendo el nivel 50 y los menús ya
+  publicados llevan a la vista previa. `respuestaV2` reconoce también los paneles V2 de Plex como ajenos.
+- Se añade el test vigía `tests/comandosQuitados.test.js`: ningún texto de `src/` debe nombrar los comandos quitados
+  por la épica #1076 (ahora `avisos`; las tareas siguientes solo añaden su nombre a la lista). Tests nuevos:
+  `tests/perfilAjustes.test.js` (11) y ampliado `tests/avisosDm.test.js`; `scripts/muestra-perfil-paneles.js` añade
+  las muestras de Mis ajustes, avisos, vista previa del color y el Perfil sin los botones que se van.
+- Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (400 suites, 4935 tests).
+
 ## 2026-12-28 (🧩 /perfil: todas las pantallas en Components V2, #1071)
 
 - **Todas las pantallas de `/perfil` pasan a Components V2** en un contenedor con su color, sin embeds ni `content`:

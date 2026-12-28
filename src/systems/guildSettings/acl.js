@@ -4,13 +4,14 @@ const db = require("../../core/db");
 const { createLogger } = require("../../core/logger");
 
 const log = createLogger("Ajustes");
-// Las salas ya no son comandos, pero sus botones siguen usando su clave ACL: si el aviso sale sin etiqueta
-// (p. ej. al pulsar un botón público), que no nombre un comando que ya no existe.
+// Las salas y los avisos por DM ya no son comandos, pero sus botones siguen usando su clave ACL: si el aviso sale
+// sin etiqueta (p. ej. al pulsar un botón público), que no nombre un comando que ya no existe.
 const ETIQUETAS_SALA = {
     bingo: { nombre: "El bingo", pluralFemenino: false },
     poker: { nombre: "El póker", pluralFemenino: false },
     carreras: { nombre: "Las carreras", pluralFemenino: true },
     torneo: { nombre: "El torneo", pluralFemenino: false },
+    avisos: { nombre: "El panel de avisos", pluralFemenino: false },
 };
 function parseCsvIds(raw) {
     if (!raw) return [];

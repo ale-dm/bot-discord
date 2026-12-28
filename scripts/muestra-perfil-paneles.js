@@ -114,6 +114,9 @@ function elementosDe(payload) {
     return { color: contenedor.accent_color, elementos };
 }
 
+/** Si un desplegable tiene pocas opciones, se enseñan también en la muestra (para ver qué ofrece). */
+const opcionesVisibles = (c) => (Array.isArray(c.options) && c.options.length <= 5 ? c.options : []);
+
 function altoElementos(elementos) {
     let y = PAD;
     for (const el of elementos) {
@@ -123,7 +126,10 @@ function altoElementos(elementos) {
         else if (el.tipo === "botones") {
             const filas = Math.max(1, Math.ceil(el.botones.reduce((s, b) => s + anchoBoton(b.label) + 8, 0) / (ANCHO - PAD * 2)));
             y += filas * 42 + 6;
-        } else y += 48;
+        } else {
+            const extra = el.controles.reduce((max, c) => Math.max(max, opcionesVisibles(c).length), 0);
+            y += 48 + extra * 20;
+        }
     }
     return y + PAD - 8;
 }
@@ -182,6 +188,12 @@ function svgDe(payload) {
                     `<text x="${PAD + 20}" y="${y + 23}" font-family="${fuente}" font-size="13" fill="#b5bac1">${esc(etiqueta)}${opciones.length ? `  (${opciones.length} opciones)` : ""}</text>`,
                 );
                 y += 42;
+                for (const opcion of opcionesVisibles(c)) {
+                    piezas.push(
+                        `<text x="${PAD + 26}" y="${y + 12}" font-family="${fuente}" font-size="12.5" fill="#dbdee1">${esc(sinEmoji(opcion.label))}</text>`,
+                    );
+                    y += 20;
+                }
             }
             y += 6;
         }
@@ -206,10 +218,12 @@ function htmlDe(payload, nombre) {
             lineas.push(`<div style="margin-top:6px">${bs}</div>`);
         } else {
             const cs = el.controles
-                .map(
-                    (c) =>
-                        `<div style="background:#1e1f22;border:1px solid #3f4147;border-radius:6px;padding:8px 10px;margin-top:4px;color:#b5bac1;font-size:13px">${esc(c.placeholder || "Menú")}${c.options ? ` (${c.options.length} opciones)` : ""}</div>`,
-                )
+                .map((c) => {
+                    const ops = opcionesVisibles(c)
+                        .map((o) => `<div style="color:#dbdee1;padding:2px 0">▸ ${esc(o.label)}</div>`)
+                        .join("");
+                    return `<div style="background:#1e1f22;border:1px solid #3f4147;border-radius:6px;padding:8px 10px;margin-top:4px;color:#b5bac1;font-size:13px">${esc(c.placeholder || "Menú")}${c.options ? ` (${c.options.length} opciones)` : ""}${ops}</div>`;
+                })
                 .join("");
             lineas.push(`<div>${cs}</div>`);
         }
@@ -241,6 +255,8 @@ async function generarMuestrasPaneles(outDir) {
     const comparar = require("../src/paneles/perfil/comparar");
     const vitrinaPanel = require("../src/paneles/perfil/vitrina");
     const colorPanel = require("../src/paneles/perfil/color");
+    const { buildAjustes } = require("../src/paneles/perfil/ajustes");
+    const { buildAvisos } = require("../src/paneles/avisos");
     const rankings = require("../src/paneles/perfil/rankings");
     const encargosPanel = require("../src/paneles/encargos");
     const limitePanel = require("../src/paneles/limitePerdidas");
@@ -427,6 +443,12 @@ async function generarMuestrasPaneles(outDir) {
     await colorPanel.abrir({ guildId: G, user: { id: "disc-4" }, reply: async (p) => (colorSin = p) }, "disc-4", "disc-4");
     anadir("28-color", colorCon);
     anadir("29-color-sin-nivel", colorSin);
+    anadir("30-mis-ajustes", buildAjustes(G, "disc-1"));
+    anadir("31-avisos-dm", buildAvisos("disc-1"));
+    const previaColor = await colorPanel.dibujarPrevia({ nombre: "DuendeDePrueba", color: "Rojo" });
+    fs.writeFileSync(path.join(outDir, "color-vista-previa-rojo.png"), previaColor);
+    anadir("32-color-vista-previa", colorPanel.construirPrevia("disc-1", "disc-1", "Rojo", previaColor));
+    anadir("33-color-vista-previa-sin-imagen", colorPanel.construirPrevia("disc-1", "disc-1", "Azul", null));
 
     const salidaHtml = [];
     for (const [nombre, payload] of muestras) {

@@ -25,7 +25,7 @@ module.exports = {
     dibujarCaminoPase,
     // Dibujo a PNG (async)
     renderizarTarjeta: (datos) => asyncPng(dibujarTarjeta, datos),
-    renderizarCabecera: (datos) => asyncPng(dibujarCabecera, datos),
+    renderizarCabecera: (datos, opciones) => asyncPng(dibujarCabecera, datos, opciones),
     renderizarTarjetaRango: (datos) => asyncPng(dibujarTarjetaRango, datos),
     renderizarPodio: (datos) => asyncPng(dibujarPodio, datos),
     renderizarCaminoPase: (datos) => asyncPng(dibujarCaminoPase, datos),

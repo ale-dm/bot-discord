@@ -132,7 +132,7 @@ function mensaje(r) {
         `✨ XP ganada: **${fmtNumero(r.xp)}**\n` +
         `🎙️ Voz: **${horas} h**\n` +
         `🏅 Logros conseguidos: **${fmtNumero(r.logros)}**${aviso}\n\n` +
-        "Es un resumen privado; puedes apagarlo en /avisos."
+        "Es un resumen privado; puedes apagarlo en /perfil → ⚙️ Mis ajustes."
     );
 }
 

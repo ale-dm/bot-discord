@@ -27,7 +27,7 @@ function buildFavoritos(userId) {
             "Todavía no sigues a ningún equipo.\n\n" +
                 "Empieza con `/favoritos seguir equipo:Betis` (puedes seguir hasta " +
                 `${favoritos.MAX_EQUIPOS}). Te avisaré por DM cuando aparezca un partido suyo, con la hora y las cuotas ` +
-                "1X2. Puedes apagar ese aviso en `/avisos`.",
+                "1X2. Puedes apagar ese aviso en `/perfil` → ⚙️ Mis ajustes.",
         );
         return { embeds: [embed] };
     }
@@ -35,7 +35,7 @@ function buildFavoritos(userId) {
     const partidos = favoritos.proximos(userId, { limite: MAX_PARTIDOS });
     embed.setDescription(
         `Sigues a **${equipos.length}** de ${favoritos.MAX_EQUIPOS} equipos. Cuando aparezca un partido suyo te llega un ` +
-            "DM con la hora y las cuotas; se apaga en `/avisos`.",
+            "DM con la hora y las cuotas; se apaga en `/perfil` → ⚙️ Mis ajustes.",
     );
     embed.addFields({
         name: `⭐ Equipos (${equipos.length}/${favoritos.MAX_EQUIPOS})`,

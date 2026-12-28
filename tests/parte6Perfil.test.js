@@ -33,7 +33,7 @@ const interaccion = (extra = {}) => ({
     ...extra,
 });
 const ids = (payload) => idsV2(payload);
-const pestanas = (payload) => filasV2(payload).at(-1).components;
+const pestanas = (payload) => filasV2(payload).find((f) => f.components.some((c) => c.custom_id?.startsWith("perfil_ver_"))).components;
 const sinRepetidos = (payload) => {
     const lista = ids(payload);
     expect(lista.filter((id, n) => lista.indexOf(id) !== n)).toEqual([]);
