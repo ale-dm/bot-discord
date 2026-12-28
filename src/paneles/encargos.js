@@ -39,6 +39,7 @@ function pantallaEncargos(guildId, userId, aviso = "") {
             textoCampos(campos),
         ],
         filas: [fila],
+        usuarioId: userId,
     });
 }
 

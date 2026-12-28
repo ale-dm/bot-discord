@@ -82,8 +82,8 @@ function filaNuevo(cfg, userId) {
 function buildDeposito(userId, guildId, aviso = null) {
     const cfg = depositos.config(guildId);
     const e = depositos.estado(userId);
-    if (e) return pantalla({ ...datosActivo(e, cfg, aviso), filas: [filaActiva(e)] });
-    return pantalla({ ...datosNuevo(cfg, userId, aviso), filas: [filaNuevo(cfg, userId)] });
+    if (e) return pantalla({ ...datosActivo(e, cfg, aviso), filas: [filaActiva(e)], usuarioId: userId });
+    return pantalla({ ...datosNuevo(cfg, userId, aviso), filas: [filaNuevo(cfg, userId)], usuarioId: userId });
 }
 
 /** Confirmación antes de cancelar: enseña lo que se pierde de interés. */
@@ -103,6 +103,7 @@ function buildConfirmar(userId, guildId) {
                 `(${cfg.pct[e.dias]} %). El depósito acabaría el <t:${Math.floor(e.vencimiento / 1000)}:f>.`,
         ],
         filas: [row],
+        usuarioId: userId,
     });
 }
 

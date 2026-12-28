@@ -12,6 +12,7 @@ const presentaciones = require("../../systems/presentaciones");
 const { filaPestanasPerfil, filaMasPerfil } = require("../pestanasPerfil");
 const { datosPerfil, datosRecompensas } = require("./embeds");
 const { pantalla, textoCampos } = require("./pantallaV2");
+const { marcarMeta } = require("./imagenBase");
 
 /** La fila con el botón para comparar este perfil con otra persona (#683). */
 function filaComparar(ownerId, targetId) {
@@ -36,15 +37,13 @@ function anadirBotonesPropios(extra, ownerId) {
     );
 }
 
-/** 👤 Perfil: la ficha de nivel con el dinero, y los botones de las recompensas de nivel y de 🍿 Plex. */
-async function buildPerfil(guild, ownerId, targetId, aviso = null) {
-    const propio = ownerId === targetId;
-    const datos = await datosPerfil(guild, targetId, plexTrofeos.opcionesPerfil(guild.id, targetId, propio), propio);
-    const campos = [...datos.campos];
+/** Los campos que no van en la tarjeta: dinero (si se puede ver), premios semanales y presentación. */
+function camposExtraPerfil(ownerId, targetId) {
+    const extra = [];
     // 🙈 Quien oculta su economía (#377) no enseña su dinero a los demás.
     if (privacidad.puedeVer(ownerId, targetId)) {
         const c = dinero.cuenta(targetId);
-        campos.push({
+        extra.push({
             name: "💰 Dinero",
             value: `💵 ${c.efectivo.toLocaleString("es")} · 🏦 ${c.banco.toLocaleString("es")}`,
             inline: true,
@@ -53,7 +52,7 @@ async function buildPerfil(guild, ownerId, targetId, aviso = null) {
     // 🏆 Los premios de la clasificación semanal que ha ganado (#355).
     const premios = premiosSemanales.premiosDe(targetId);
     if (premios.total > 0) {
-        campos.push({
+        extra.push({
             name: "🏆 Premios semanales",
             value: `**${premios.total}** (último: <t:${Math.floor(new Date(premios.ultimo).getTime() / 1000)}:D>)`,
             inline: true,
@@ -61,12 +60,19 @@ async function buildPerfil(guild, ownerId, targetId, aviso = null) {
     }
     // 💬 La presentación que cada uno escribe con /presentacion (#430).
     const presentacion = presentaciones.obtener(targetId);
-    if (presentacion) campos.push({ name: "💬 Presentación", value: presentaciones.escapar(presentacion), inline: false });
+    if (presentacion) extra.push({ name: "💬 Presentación", value: presentaciones.escapar(presentacion), inline: false });
+    return extra;
+}
 
+function filaExtraPerfil(guild, ownerId, targetId, propio) {
     const extra = new ActionRowBuilder().addComponents(
         new ButtonBuilder()
             .setCustomId(`perfil_recompensas_${ownerId}_${targetId}`)
             .setLabel("🎭 Recompensas de nivel")
+            .setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder()
+            .setCustomId(`perfil_masdetalles_${ownerId}_${targetId}`)
+            .setLabel("📊 Más detalles")
             .setStyle(ButtonStyle.Secondary),
     );
     // 🍿 Plex: a quien tiene la cuenta vinculada (y, en el perfil de otro, si no la ha ocultado).
@@ -74,9 +80,70 @@ async function buildPerfil(guild, ownerId, targetId, aviso = null) {
     if (plex) extra.addComponents(plex);
     // ✏️ Editar la presentación: solo en el perfil propio (los demás ajustes están en ⚙️ Mis ajustes).
     if (propio) anadirBotonesPropios(extra, ownerId);
+    return extra;
+}
+
+function filasPerfil(guild, ownerId, targetId, propio) {
     // ⚖️ Comparar este perfil con otra persona (#683), siempre como quien abrió el panel.
-    const filas = [extra, filaComparar(ownerId, targetId), filaPestanasPerfil(ownerId, targetId, "perfil")];
+    const filas = [filaExtraPerfil(guild, ownerId, targetId, propio), filaComparar(ownerId, targetId)];
+    filas.push(filaPestanasPerfil(ownerId, targetId, "perfil"));
     if (propio) filas.push(filaMasPerfil(ownerId, targetId, null, guild.id));
+    return filas;
+}
+
+function porNombre(campos, nombre) {
+    return campos.find((c) => c.name === nombre) || null;
+}
+
+function camposTarjeta(datos, extraCampos) {
+    const dineroCampo = porNombre(extraCampos, "💰 Dinero");
+    return [
+        porNombre(datos.campos, "🔥 Racha"),
+        porNombre(datos.campos, "🎙️ Voz"),
+        dineroCampo ? { ...dineroCampo, inline: false } : null,
+        porNombre(datos.campos, "🎯 Próxima recompensa"),
+        porNombre(extraCampos, "💬 Presentación"),
+    ].filter(Boolean);
+}
+
+function metaTarjeta(guild, ownerId, targetId, datos, aviso) {
+    return {
+        tipo: "tarjeta",
+        usuarioId: targetId,
+        dibujo: {
+            nombre: datos.nombre,
+            rango: datos.rango,
+            nivel: datos.profile.nivel,
+            xp: datos.profile.xp,
+            xpNecesidad: datos.profile.xp_need,
+            puesto: datos.profile.rank,
+            vitrina: datos.vitrinaNombres,
+            xpDias: datos.evolucion.sinDatos ? [] : datos.evolucion.valores,
+            media: datos.evolucion.media,
+            avatarUrl: datos.avatarUrl,
+        },
+        sinImagen: () => buildPerfil(guild, ownerId, targetId, aviso),
+    };
+}
+
+function pantallaTarjeta(guild, ownerId, targetId, datos, extraCampos, filas, aviso) {
+    const payload = pantalla({
+        color: datos.color,
+        aviso,
+        bloques: [textoCampos(camposTarjeta(datos, extraCampos))],
+        filas,
+    });
+    return marcarMeta(payload, metaTarjeta(guild, ownerId, targetId, datos, aviso));
+}
+
+/** 👤 Perfil: la tarjeta dibujada con la gráfica de XP (#684). Sin `tarjeta`, el texto completo de respaldo. */
+async function buildPerfil(guild, ownerId, targetId, aviso = null, opciones = {}) {
+    const propio = ownerId === targetId;
+    const datos = await datosPerfil(guild, targetId, plexTrofeos.opcionesPerfil(guild.id, targetId, propio), propio);
+    const extraCampos = camposExtraPerfil(ownerId, targetId);
+    const filas = filasPerfil(guild, ownerId, targetId, propio);
+    if (opciones.tarjeta) return pantallaTarjeta(guild, ownerId, targetId, datos, extraCampos, filas, aviso);
+    const campos = [...datos.campos, ...extraCampos];
     return pantalla({
         color: datos.color,
         titulo: datos.titulo,
@@ -181,6 +248,7 @@ function buildPlex(guild, ownerId, targetId) {
         titulo: propio ? "## 🍿 Tu Plex" : "## 🍿 Plex",
         bloques,
         filas,
+        usuarioId: targetId,
     });
 }
 
@@ -193,7 +261,16 @@ function buildRecompensas(guild, ownerId, targetId) {
         titulo: datos.titulo,
         bloques: [datos.descripcion, textoCampos(datos.campos)],
         filas,
+        usuarioId: targetId,
     });
 }
 
-module.exports = { buildPerfil, lineasIdiomas, lineasCasi, recortar, buildPlex, buildRecompensas };
+module.exports = {
+    buildPerfil,
+    lineasIdiomas,
+    lineasCasi,
+    recortar,
+    buildPlex,
+    buildRecompensas,
+    camposExtraPerfil,
+};

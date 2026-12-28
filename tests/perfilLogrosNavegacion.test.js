@@ -4,7 +4,7 @@ const db = require("../src/core/db");
 const perfilPanel = require("../src/paneles/perfil");
 const logrosPanel = require("../src/paneles/perfil/logros");
 const perfilCmd = require("../src/commands/progresion/perfil");
-const { texto: textoV2, titulo: tituloV2, campo: campoV2, ids: idsV2, selects: selectsV2, filas: filasV2 } = require("./helpers/v2");
+const { texto: textoV2, campo: campoV2, ids: idsV2, selects: selectsV2, filas: filasV2 } = require("./helpers/v2");
 
 let n = 0;
 const nuevoGuild = () => `pr-logros-${++n}`;
@@ -40,7 +40,6 @@ describe("🏅 Logros: a punto de conseguir y saltar de página (#665)", () => {
             reply: jest.fn(),
         });
         const payload = update.mock.calls[0][0];
-        expect(tituloV2(payload)).toBe("🏅 Tus logros · 🎯 A punto de conseguir");
         const desc = textoV2(payload);
         for (const nombre of ["Aprendiz", "Charlatán", "Veterano"]) expect(desc).toContain(nombre);
         expect(desc).not.toContain("Hola Mundo");

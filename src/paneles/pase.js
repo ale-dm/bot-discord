@@ -195,13 +195,18 @@ function datosVista(guildId, userId, vista, ahora, e, temporada) {
  */
 function pantallaPase(guildId, userId, vista = "resumen", { aviso = null, ahora = Date.now(), temporada = null } = {}) {
     if (!ajustes(guildId).activo) {
-        return pantalla({ color: 0x95a5a6, bloques: ["🛡️ El pase de batalla está desactivado en este servidor."] });
+        return pantalla({
+            color: 0x95a5a6,
+            bloques: ["🛡️ El pase de batalla está desactivado en este servidor."],
+            usuarioId: userId,
+            tituloCabecera: "Pase de batalla",
+        });
     }
     const e = pase.estado(guildId, userId, ahora);
     const datos = datosVista(guildId, userId, vista, ahora, e, temporada);
     const filas = [...filasVistas(vista), ...(datos.menu ? [datos.menu] : []), filaPestanasPerfil(userId, userId, null)];
     filas.push(filaMasPerfil(userId, userId, "pase", guildId));
-    return pantalla({ color: datos.color, titulo: datos.titulo, aviso, bloques: datos.bloques, pie: PIE, filas });
+    return pantalla({ color: datos.color, titulo: datos.titulo, aviso, bloques: datos.bloques, pie: PIE, filas, usuarioId: userId });
 }
 
 module.exports = { pantallaPase, textoTemporadaPasada };

@@ -112,6 +112,7 @@ function pantallaElegir(ownerId, targetId) {
         titulo: "## ⚖️ Comparar perfiles",
         bloques: ["⚖️ ¿Con quién quieres comparar ese perfil?"],
         filas: [menuElegir(ownerId, targetId)],
+        usuarioId: targetId,
     });
 }
 
@@ -126,6 +127,7 @@ async function buildComparar(guild, viewerId, aId, bId) {
         bloques: [`### 👤 ${nombreA}\n${lineasPersona(a)}`, `### 👤 ${nombreB}\n${lineasPersona(b)}`],
         pie: "-# Cada columna respeta lo que esa persona haya ocultado.",
         filas: [botonComparar(viewerId, aId)],
+        usuarioId: aId,
     });
 }
 

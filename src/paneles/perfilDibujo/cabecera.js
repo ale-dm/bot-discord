@@ -3,6 +3,7 @@
 const { texto } = require("../../systems/casino/dibujo");
 const { DORADO, TEXTO, avatar, crearLienzoPerfil } = require("./comun");
 const { ajustarTexto } = require("./texto");
+const { tituloAjustado } = require("../perfil/tituloCabecera");
 
 const ANCHO = 700;
 const ALTO = 120;
@@ -10,7 +11,7 @@ const ALTO = 120;
 function dibujarCabecera(datos = {}, opciones = {}) {
     const lienzo = crearLienzoPerfil({ ancho: ANCHO, alto: ALTO });
     if (opciones.soloFondo) return lienzo.svg();
-    const titulo = ajustarTexto(datos.titulo, { maxAncho: 540, max: 36, min: 22, porDefecto: "Perfil" });
+    const titulo = tituloAjustado(datos.titulo);
     const nombre = ajustarTexto(datos.nombre, { maxAncho: 540, max: 22, min: 22, porDefecto: "Sin nombre" });
     const colorNombre = opciones.colorNombre || TEXTO;
     lienzo.agregar(

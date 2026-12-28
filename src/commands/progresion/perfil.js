@@ -14,7 +14,7 @@ const colorNombre = require("../../paneles/perfil/color");
 const perfilPrivado = require("../../systems/perfilPrivado");
 const { crearMenuVerPerfil } = require("../../perfil/menuVerPerfil");
 const { responderPortada } = require("../../juegos/casino/respuesta");
-const { actualizar, responderInicial, responderPrivado, conEfimeroV2 } = require("../../perfil/respuestaV2");
+const { actualizar, responderInicial, responderPrivado } = require("../../perfil/respuestaV2");
 const { esMensajePrivado } = require("../../discord/respuestas");
 const { pantallaAviso } = require("../../paneles/perfil/pantallaV2");
 const { buildAjustes } = require("../../paneles/perfil/ajustes");
@@ -63,12 +63,14 @@ async function pantalla(interaction, seccion, ownerId, targetId, extra = {}) {
             return perfil.buildRecompensas(guild, ownerId, targetId);
         case "plex":
             return perfil.buildPlex(guild, ownerId, targetId);
+        case "detalles":
+            return perfil.buildDetalles(guild, ownerId, targetId);
         case "pase":
             return pantallaPase(guild.id, ownerId);
         case "pendiente":
             return buildPendiente(guild.id, ownerId, { interaccion: interaction });
         default:
-            return perfil.buildPerfil(guild, ownerId, targetId, extra.aviso || null);
+            return perfil.buildPerfil(guild, ownerId, targetId, extra.aviso || null, { tarjeta: true });
     }
 }
 /** La pestaña 🎲 Juegos abre el casino en un mensaje nuevo privado (#1005): el perfil sigue en su mensaje. */
@@ -227,7 +229,11 @@ module.exports = {
         if (accion === "colorcance") return colorNombre.cancelar(interaction);
         if (await atenderVitrina(interaction, accion, parts, userId, targetId)) return;
         if (accion === "comparar") {
-            await interaction.reply(conEfimeroV2(compararPanel.pantallaElegir(userId, targetId)));
+            await responderPrivado(interaction, () => compararPanel.pantallaElegir(userId, targetId), { marcar: false });
+            return;
+        }
+        if (accion === "masdetalles") {
+            await actualizar(interaction, () => pantalla(interaction, "detalles", userId, targetId));
             return;
         }
         if (await preferencia(interaction, accion, parts, userId, targetId)) return;

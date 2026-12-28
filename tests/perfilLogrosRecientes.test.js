@@ -10,7 +10,7 @@ const perfilPanel = require("../src/paneles/perfil");
 const perfilCmd = require("../src/commands/progresion/perfil");
 const { protegerPerfilPrivado } = require("../src/discord/respuestas");
 const { FLAG_V2 } = require("../src/paneles/v2");
-const { texto: textoV2, titulo: tituloV2, campo: campoV2, ids: idsV2, selects: selectsV2, filas: filasV2 } = require("./helpers/v2");
+const { texto: textoV2, campo: campoV2, ids: idsV2, selects: selectsV2, filas: filasV2 } = require("./helpers/v2");
 const { contarLimites } = require("./helpers/limitesV2");
 
 let n = 0;
@@ -71,7 +71,6 @@ describe("🏅 Logros: 🕒 Últimos conseguidos (#993)", () => {
         });
         const primera = valido(update.mock.calls[0][0]);
         const desc = textoV2(primera);
-        expect(tituloV2(primera)).toBe("🏅 Tus logros · 🕒 Últimos conseguidos");
         expect(campoV2(primera, "Página")).toBe("1/2");
         // Los 6 más recientes, cada uno con su fecha (DD/MM/AAAA de Madrid).
         for (let i = 0; i < 6; i++) {
@@ -198,7 +197,6 @@ describe("🏅 Logros: 🕒 Últimos conseguidos (#993)", () => {
         expect(update).toHaveBeenCalledTimes(2);
         for (const llamada of update.mock.calls) {
             const p = valido(llamada[0]);
-            expect(tituloV2(p)).toBe("🏅 Tus logros · 🕒 Últimos conseguidos");
             expect(textoV2(p)).toContain(nombre("primer_mensaje"));
         }
         expect(textoV2(update.mock.calls[0][0])).toBe(textoV2(update.mock.calls[1][0]));

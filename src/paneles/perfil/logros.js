@@ -317,6 +317,7 @@ function buildLogros(guildId, ownerId, targetId, page = 0, includeHidden = false
         aviso,
         bloques: [textoCampos(campos), desc],
         filas,
+        usuarioId: targetId,
     });
 }
 

@@ -5,7 +5,7 @@ const dinero = require("../src/systems/dinero");
 const perfilPrivado = require("../src/systems/perfilPrivado");
 const perfilCmd = require("../src/commands/progresion/perfil");
 const { FLAG_V2 } = require("../src/paneles/v2");
-const { texto, titulo } = require("./helpers/v2");
+const { texto } = require("./helpers/v2");
 
 const G = "g-perfil-v2";
 const guild = { id: G, name: "Servidor", members: { cache: new Map(), fetch: async () => null }, iconURL: () => null };
@@ -69,7 +69,8 @@ test("pulsar ◄ Perfil sobre la portada V2 del casino abre el perfil en un mens
     expect(payload).not.toHaveProperty("embeds");
     expect(payload).not.toHaveProperty("content");
     expect(payload.allowedMentions).toEqual({ parse: [] });
-    expect(texto(payload)).toContain("Nivel");
+    expect(texto(payload)).toContain("Racha");
+    expect(JSON.stringify(payload)).toContain("attachment://perfil-tarjeta-animada-");
     expect(perfilPrivado.esDePerfilPrivado(idResp)).toBe(true);
 });
 
@@ -96,7 +97,7 @@ test("pulsar ◄ Perfil dos veces seguidas no edita la portada del casino y sus 
     await perfilCmd.handleButton(null, tab);
     expect(tab.reply).not.toHaveBeenCalled();
     expect(tab.deferUpdate).toHaveBeenCalledTimes(1);
-    expect(titulo(tab.editReply.mock.calls[0][0])).toMatch(/logros/i);
+    expect(texto(tab.editReply.mock.calls[0][0])).toContain("Completados");
 });
 
 test("otra persona no puede usar el botón ◄ Perfil de una portada ajena", async () => {
@@ -168,7 +169,7 @@ test("el menú de rankings y la vitrina sobre una pantalla V2 editan el mismo me
     const payloadRango = rango.editReply.mock.calls[0][0];
     expect(payloadRango.flags & FLAG_V2).toBe(FLAG_V2);
     expect(payloadRango.attachments).toEqual([]);
-    expect(texto(payloadRango)).toContain("Clasificación");
+    expect(texto(payloadRango)).toContain("Página 1");
 
     const vitrina = interaccion(`perfil_vitrinasel_${u}_${u}_0`, u, { values: [] });
     await perfilCmd.handleSelect(null, vitrina);

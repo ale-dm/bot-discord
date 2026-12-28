@@ -69,7 +69,7 @@ function buildEquipos(userId, { aviso = null } = {}) {
         filas.push(new ActionRowBuilder().addComponents(menu));
     }
     filas.push(filaVolver(userId));
-    return pantalla({ color: COLOR, titulo: "## ⭐ Tus equipos favoritos", aviso, bloques, filas });
+    return pantalla({ color: COLOR, titulo: "## ⭐ Tus equipos favoritos", aviso, bloques, filas, usuarioId: userId });
 }
 
 /** La lista de resultados de una búsqueda por nombre; sin resultados, lo dice y deja volver a buscar. */
@@ -99,7 +99,7 @@ function buildResultadosEquipos(userId, texto, nombres, { aviso = null } = {}) {
                 .setStyle(ButtonStyle.Secondary),
         ),
     );
-    return pantalla({ color: COLOR, titulo: "## ⭐ Buscar equipo", aviso, bloques, filas });
+    return pantalla({ color: COLOR, titulo: "## ⭐ Buscar equipo", aviso, bloques, filas, usuarioId: userId });
 }
 
 module.exports = { COLOR, buildEquipos, buildResultadosEquipos, lineaPartido };

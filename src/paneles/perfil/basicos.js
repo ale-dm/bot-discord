@@ -16,6 +16,11 @@ function progressBar(current, needed, size = 14) {
     return "█".repeat(filled) + "░".repeat(Math.max(0, size - filled));
 }
 
+/** El nombre visible de una persona en /perfil: el apodo del servidor y los mismos respaldos en tarjeta y cabecera. */
+function nombreDePerfil(member, userId) {
+    return member?.displayName || member?.user?.username || member?.user?.tag || String(userId);
+}
+
 // `opcionesLogros`: qué logros de Plex cuentan en el resumen (plexTrofeos.opcionesPerfil).
 
-module.exports = { MEDALLAS, colorByLevel, progressBar };
+module.exports = { MEDALLAS, colorByLevel, progressBar, nombreDePerfil };

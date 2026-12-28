@@ -162,7 +162,7 @@ test("/perfil seccion:ajustes entra directo y siempre en privado", async () => {
     expect(payload.flags & MessageFlags.Ephemeral).toBe(MessageFlags.Ephemeral);
     expect(payload.withResponse).toBe(true);
     expect(perfilPrivado.esDePerfilPrivado(id)).toBe(true);
-    expect(texto(payload)).toContain("Mis ajustes");
+    expect(texto(payload)).toContain("Toca el desplegable");
 });
 
 test("con /perfil usuario:otro seccion:ajustes no se ven ni se cambian los ajustes ajenos", async () => {
@@ -200,7 +200,7 @@ test("el desplegable Más solo sale en tu perfil y abre Mis ajustes en un mensaj
     expect(i.deferReply).toHaveBeenCalledWith({ flags: MessageFlags.Ephemeral, withResponse: true });
     const payload = payloadEditado(i, false);
     expect(payload.flags & MessageFlags.Ephemeral).toBe(0);
-    expect(texto(payload)).toContain("Mis ajustes");
+    expect(texto(payload)).toContain("Toca el desplegable");
     // Pulsarlo dos veces seguidas abre dos mensajes privados distintos y no toca el perfil público.
     const otra = interaccion(`perfil_mas_${U}_${U}`, { values: ["ajustes"], message: mensajePublico() });
     await perfilCmd.handleSelect(null, otra);
@@ -290,7 +290,7 @@ test("los avisos por DM y el no molestar se abren desde Mis ajustes y vuelven a 
     await ajustes.handleButton(null, i);
     expect(i.deferUpdate).toHaveBeenCalledTimes(1);
     const panel = payloadEditado(i);
-    expect(texto(panel)).toContain("Tus avisos por DM");
+    expect(texto(panel)).toContain("Elige un aviso en el desplegable");
     expect(ids(panel)).toContain(`perfil_ajustes_${U}_${U}`);
     const nm = interaccion("avisos_nm", { message: { id: "privado-avisos", flags: FLAG_V2 | MessageFlags.Ephemeral } });
     await avisosBotones.handleButton(null, nm);
@@ -299,7 +299,7 @@ test("los avisos por DM y el no molestar se abren desde Mis ajustes y vuelven a 
         message: { id: "privado-avisos", flags: FLAG_V2 | MessageFlags.Ephemeral, interaction: { user: { id: U } } },
     });
     await ajustes.handleButton(null, volver);
-    expect(texto(payloadEditado(volver))).toContain("Mis ajustes");
+    expect(texto(payloadEditado(volver))).toContain("Toca el desplegable");
     expect(texto(buildAjustes(G, U))).toContain("no molestar activado");
 });
 
@@ -322,7 +322,7 @@ test("los avisos conservan su clave ACL de canal y rol al abrirse desde Mis ajus
     const bien = interaccion(`perfil_ajustes_avisos_${U}_${U}`);
     await ajustes.handleButton(null, bien);
     expect(bien.deferUpdate).toHaveBeenCalledTimes(1);
-    expect(texto(payloadEditado(bien))).toContain("Tus avisos por DM");
+    expect(texto(payloadEditado(bien))).toContain("Elige un aviso en el desplegable");
 });
 
 test("el enlace a la privacidad de las reseñas de Plex abre la pantalla que ya existe, en privado", async () => {
@@ -366,8 +366,9 @@ test("el color de nombre se abre desde Mis ajustes y sigue exigiendo el nivel", 
     db.prepare("INSERT OR REPLACE INTO xp_users (guildId, userId, nivel) VALUES (?, ?, 49)").run(G, U);
     const sin = interaccion(`perfil_color_${U}_${U}`);
     await perfilCmd.handleButton(null, sin);
-    expect(sin.reply.mock.calls[0][0].flags & MessageFlags.Ephemeral).toBe(MessageFlags.Ephemeral);
-    expect(texto(sin.reply.mock.calls[0][0])).toContain("nivel 50");
+    expect(sin.deferReply.mock.calls[0][0].flags & MessageFlags.Ephemeral).toBe(MessageFlags.Ephemeral);
+    expect(sin.reply).not.toHaveBeenCalled();
+    expect(texto(sin.editReply.mock.calls.at(-1)[0])).toContain("nivel 50");
     // El menú publicado (perfil_colorsel_*) sigue funcionando y exige el nivel.
     const menu = interaccion(`perfil_colorsel_${U}_${U}`, { values: ["Rojo"], deferUpdate: jest.fn(async () => {}) });
     await perfilCmd.handleSelect(null, menu);

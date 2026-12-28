@@ -114,6 +114,7 @@ function pantallaVitrina(guildId, ownerId, targetId, { page = 0, busqueda = "", 
         bloques: [textoVitrina(propios, elegidos, filtrados, busqueda, aviso)],
         pie: `-# Página ${safePage + 1}/${maxPage + 1} · ${filtrados.length} logros`,
         filas,
+        usuarioId: targetId,
     });
 }
 

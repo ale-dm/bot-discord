@@ -1,10 +1,11 @@
 // Respuestas de los botones y menús de /perfil en Components V2: la navegación edita el mismo mensaje (también los
 // mensajes antiguos en embed) y solo un botón de otro panel V2 (la portada del casino) abre el perfil en uno nuevo
-// privado. Todas las ediciones pasan por `edicionV2` (attachments vacío) y difieren antes del trabajo lento.
+// privado. Todas las ediciones pasan por `edicionV2` (adjuntos del payload o vacío) y difieren antes del trabajo lento.
 const { MessageFlags } = require("discord.js");
 const perfilPrivado = require("../systems/perfilPrivado");
 const { FLAG_V2 } = require("../paneles/v2");
 const { edicionV2 } = require("../paneles/v2Comun");
+const { enviarConImagen } = require("../paneles/perfil/imagen");
 
 const V2 = MessageFlags.IsComponentsV2;
 const numeroFlags = (flags) => {
@@ -79,19 +80,31 @@ function payloadV2(payload) {
     return { ...payload, flags: numeroFlags(payload?.flags) | FLAG_V2 };
 }
 
+/** Cuerpo de una edición V2: conserva la lista `attachments` del payload (vacía o con el adjunto reutilizado). */
+function cuerpoEdicion(payload) {
+    return edicionV2(payloadV2(payload), { conservarAdjuntos: true });
+}
+
 /** Responde en un mensaje nuevo privado V2 (difiere antes de construir) y marca su id en el árbol privado. */
 async function responderPrivado(interaction, payloadOThunk, { marcar = true } = {}) {
     if (typeof interaction.deferReply === "function" && typeof interaction.editReply === "function") {
         const diferido = await interaction.deferReply({ flags: MessageFlags.Ephemeral, withResponse: true });
         const payload = payloadV2(await resolver(payloadOThunk));
-        const editado = await interaction.editReply(payload);
+        const editado = await enviarConImagen(interaction, "editReply", payload, {
+            animada: true,
+            cuerpo: (p) => payloadV2(p),
+        });
         const id = await idDeRespuesta(editado ?? diferido, interaction);
         if (marcar && id) perfilPrivado.marcar(id);
         return editado ?? diferido;
     }
-    const payload = await resolver(payloadOThunk);
-    const datos = { ...payloadV2(payload), flags: numeroFlags(payload?.flags) | FLAG_V2 | MessageFlags.Ephemeral, withResponse: true };
-    const respuesta = await interaction.reply(datos);
+    const payload = payloadV2(await resolver(payloadOThunk));
+    const cuerpo = (p) => ({
+        ...payloadV2(p),
+        flags: numeroFlags(p?.flags) | FLAG_V2 | MessageFlags.Ephemeral,
+        withResponse: true,
+    });
+    const respuesta = await enviarConImagen(interaction, "reply", payload, { animada: true, cuerpo });
     const id = await idDeRespuesta(respuesta, interaction);
     if (marcar && id) perfilPrivado.marcar(id);
     return respuesta;
@@ -101,11 +114,11 @@ async function responderPrivado(interaction, payloadOThunk, { marcar = true } = 
 async function editarMismo(interaction, payloadOThunk) {
     if (typeof interaction.deferUpdate === "function" && typeof interaction.editReply === "function") {
         await interaction.deferUpdate();
-        const payload = await resolver(payloadOThunk);
-        return interaction.editReply(edicionV2(payloadV2(payload)));
+        const payload = payloadV2(await resolver(payloadOThunk));
+        return enviarConImagen(interaction, "editReply", payload, { cuerpo: cuerpoEdicion });
     }
-    const payload = await resolver(payloadOThunk);
-    return interaction.update(edicionV2(payloadV2(payload)));
+    const payload = payloadV2(await resolver(payloadOThunk));
+    return enviarConImagen(interaction, "update", payload, { cuerpo: cuerpoEdicion });
 }
 
 /** Edita el mensaje actual; si es un V2 de otro panel (casino), abre el perfil en un mensaje nuevo privado. */
@@ -119,18 +132,22 @@ async function responderInicial(interaction, payloadOThunk, { privado = false, m
     if (typeof interaction.deferReply === "function" && typeof interaction.editReply === "function") {
         const opciones = privado ? { flags: MessageFlags.Ephemeral, withResponse: true } : undefined;
         const diferido = await (opciones ? interaction.deferReply(opciones) : interaction.deferReply());
-        const editado = await interaction.editReply(payloadV2(await resolver(payloadOThunk)));
+        const payload = payloadV2(await resolver(payloadOThunk));
+        const editado = await enviarConImagen(interaction, "editReply", payload, {
+            animada: true,
+            cuerpo: (p) => payloadV2(p),
+        });
         const id = await idDeRespuesta(editado ?? diferido, interaction);
         if (marcar && id) perfilPrivado.marcar(id);
         return editado ?? diferido;
     }
-    const datosBase = payloadV2(await resolver(payloadOThunk));
-    const datos = {
-        ...datosBase,
-        flags: numeroFlags(datosBase.flags) | (privado ? MessageFlags.Ephemeral : 0),
+    const payload = payloadV2(await resolver(payloadOThunk));
+    const cuerpo = (p) => ({
+        ...payloadV2(p),
+        flags: numeroFlags(p?.flags) | FLAG_V2 | (privado ? MessageFlags.Ephemeral : 0),
         ...(privado ? { withResponse: true } : {}),
-    };
-    const respuesta = await interaction.reply(datos);
+    });
+    const respuesta = await enviarConImagen(interaction, "reply", payload, { animada: true, cuerpo });
     const id = await idDeRespuesta(respuesta, interaction);
     if (marcar && id) perfilPrivado.marcar(id);
     return respuesta;

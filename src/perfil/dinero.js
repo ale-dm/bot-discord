@@ -15,6 +15,7 @@ const guildSettings = require("../systems/guildSettings");
 const panelCasino = require("../paneles/casino");
 const { edicionV2 } = require("../paneles/v2Comun");
 const { esV2 } = require("../paneles/v2");
+const { enviarConImagen } = require("../paneles/perfil/imagen");
 const panelTienda = require("../paneles/tienda");
 const panelCripto = require("../paneles/cripto");
 const panelNegocios = require("../paneles/negocios");
@@ -35,15 +36,17 @@ const avisoRapido = (content) => ({ content, flags: MessageFlags.Ephemeral, allo
 const economiaPropia = (interaction, aviso = null) =>
     economia.buildEconomia({ viewerId: interaction.user.id, nombre: interaction.user.username, guildId: interaction.guildId, aviso });
 
-/** Edita el mensaje actual (V2 con attachments vacío; los payloads clásicos de casino/cripto/tienda como estaban). */
+/** Edita el mensaje actual (V2 conservando solo los adjuntos del payload; los clásicos de casino/cripto/tienda igual). */
 async function editar(interaction, payloadOThunk) {
     const construir = typeof payloadOThunk === "function" ? payloadOThunk : () => payloadOThunk;
-    const cuerpo = (payload) => (esV2(payload) ? edicionV2(payload) : payload);
+    const cuerpo = (payload) => (esV2(payload) ? edicionV2(payload, { conservarAdjuntos: true }) : payload);
     if (typeof interaction.deferUpdate === "function" && typeof interaction.editReply === "function") {
         await interaction.deferUpdate();
-        return interaction.editReply(cuerpo(await construir()));
+        const payload = await construir();
+        return enviarConImagen(interaction, "editReply", payload, { cuerpo });
     }
-    return interaction.update(cuerpo(await construir()));
+    const payload = await construir();
+    return enviarConImagen(interaction, "update", payload, { cuerpo });
 }
 
 /** Responde en el mensaje si viene de uno; si no, abre un mensaje privado V2. */

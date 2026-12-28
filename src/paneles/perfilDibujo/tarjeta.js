@@ -36,8 +36,7 @@ function encabezado(datos) {
 }
 
 function subtitulo(datos) {
-    const textoLimpio = limpiarTexto(datos.subtitulo ?? datos.presentacion);
-    if (!textoLimpio) return "";
+    const textoLimpio = limpiarTexto(datos.rango ?? datos.subtitulo) || "Sin rango";
     const ajustado = ajustarTexto(textoLimpio, { maxAncho: 400, max: 22, min: 22 });
     return texto({ x: 172, y: 104, texto: ajustado.texto, tamano: 22, color: DORADO, peso: 400, ancla: "start" });
 }
@@ -82,23 +81,29 @@ function pastillas(vitrina) {
 function barrasGrafica(valores, u, media) {
     const barras = normalizarBarras(valores);
     const maximo = Math.max(...barras, 1);
-    const piezas = barras.map((valor, i) => {
-        const final = valor > 0 ? Math.max(4, (GRAFICA.altoMax * valor) / maximo) : 0;
-        const inicio = 0.06 + i * 0.006;
-        const factor = progresoEntre(u, inicio, inicio + 0.1);
-        const alto = final * factor;
-        if (alto <= 0) return "";
-        const opacidad = i === barras.length - 1 ? 1 : 0.65;
-        return rect({
-            x: GRAFICA.x + i * GRAFICA.paso,
-            y: GRAFICA.yBase - alto,
-            ancho: GRAFICA.ancho,
-            alto,
-            radio: 4,
-            fill: DORADO,
-            opacidad,
-        });
-    });
+    const sinXp = !barras.some((valor) => valor > 0);
+    const piezas = sinXp
+        ? []
+        : barras.map((valor, i) => {
+              const final = valor > 0 ? Math.max(4, (GRAFICA.altoMax * valor) / maximo) : 0;
+              const inicio = 0.06 + i * 0.006;
+              const factor = progresoEntre(u, inicio, inicio + 0.1);
+              const alto = final * factor;
+              if (alto <= 0) return "";
+              const opacidad = i === barras.length - 1 ? 1 : 0.65;
+              return rect({
+                  x: GRAFICA.x + i * GRAFICA.paso,
+                  y: GRAFICA.yBase - alto,
+                  ancho: GRAFICA.ancho,
+                  alto,
+                  radio: 4,
+                  fill: DORADO,
+                  opacidad,
+              });
+          });
+    const mensaje = sinXp
+        ? texto({ x: 350, y: 362, texto: "Sin XP estos 30 días", tamano: 24, color: APAGADO, peso: 400, ancla: "middle" })
+        : "";
     return (
         texto({ x: 36, y: 298, texto: "XP · ÚLTIMOS 30 DÍAS", tamano: 22, color: APAGADO, ancla: "start" }) +
         texto({
@@ -110,6 +115,7 @@ function barrasGrafica(valores, u, media) {
             peso: 400,
             ancla: "end",
         }) +
+        mensaje +
         piezas.join("")
     );
 }

@@ -63,6 +63,7 @@ function buildLimite(userId, aviso = null) {
             textoCampos(campos),
         ],
         filas: [fila],
+        usuarioId: userId,
     });
 }
 

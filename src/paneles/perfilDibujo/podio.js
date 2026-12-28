@@ -63,7 +63,8 @@ function columna(col, datos, u) {
     const factor = progresoEntre(u, col.inicio, col.fin);
     const alto = col.alto * factor;
     const barra = alto > 0 ? rect({ x: col.barX, y: BASE_Y - alto, ancho: 130, alto, radio: 8, fill: col.color }) : "";
-    const numero = texto({ x: col.x, y: col.numeroY, texto: String(col.puesto), tamano: 36, color: "#160a26", ancla: "middle" });
+    const numero =
+        factor >= 1 ? texto({ x: col.x, y: col.numeroY, texto: String(col.puesto), tamano: 36, color: "#160a26", ancla: "middle" }) : "";
     const xp = texto({ x: col.x, y: 328, texto: `${formatoNumero(p.xp)} XP`, tamano: 23, color: TEXTO, peso: 400 });
     return (
         barra +

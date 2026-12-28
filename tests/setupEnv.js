@@ -11,3 +11,7 @@ process.env.DATA_DIR = path.join(os.tmpdir(), "el-duende-test-data");
 process.env.LOG_CONSOLE_LEVEL = "off";
 // Los tests no cargan el .env real, igual que en CI: ni secretos ni servicios reales.
 jest.mock("dotenv", () => ({ config: () => ({ parsed: {} }), configDotenv: () => ({ parsed: {} }), parse: () => ({}) }));
+// Sin red real en tests: un fetch sin mock falla al momento (los avatares se dibujan con la inicial).
+global.fetch = async () => {
+    throw new Error("fetch no permitido en tests");
+};

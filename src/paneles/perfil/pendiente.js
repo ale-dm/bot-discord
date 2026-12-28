@@ -72,6 +72,7 @@ function buildPendiente(guildId, userId, { interaccion = null, ahora = Date.now(
         ],
         pie: "-# Solo informa: abrir esto no cobra ni consume nada.",
         filas: [filaPestanasPerfil(userId, userId, null), filaMasPerfil(userId, userId, "pendiente", guildId)],
+        usuarioId: userId,
     });
 }
 

@@ -5,7 +5,8 @@
 
 const { buildLogros } = require("./perfil/logros");
 const { buildPerfil, buildPlex, buildRecompensas } = require("./perfil/ficha");
+const { buildDetalles } = require("./perfil/detalles");
 const { buildRankings } = require("./perfil/rankings");
 const { buildComparar } = require("./perfil/comparar");
 
-module.exports = { buildPerfil, buildRecompensas, buildLogros, buildRankings, buildPlex, buildComparar };
+module.exports = { buildPerfil, buildRecompensas, buildLogros, buildRankings, buildPlex, buildComparar, buildDetalles };

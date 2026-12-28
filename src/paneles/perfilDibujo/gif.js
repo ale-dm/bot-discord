@@ -74,7 +74,9 @@ async function generarGifDe(tipo, datos = {}, opciones = {}) {
     const plan = planDe(tipo);
     const prep = await prepararPaleta({ dibujar: def.dibujar, datos, plan, ancho, alto });
     const buf = Buffer.alloc(MAX_BYTES);
-    const gif = new GifWriter(buf, ancho, alto, { palette: prep.paleta.hex, loop: 0 });
+    // Sin `loop` no se escribe el bloque NETSCAPE2.0: el GIF se ve una sola vez y se queda en el último fotograma.
+    const ajustesGif = { palette: prep.paleta.hex, ...(opciones.bucle === false ? {} : { loop: 0 }) };
+    const gif = new GifWriter(buf, ancho, alto, ajustesGif);
     let ultimo = null;
     let escrito = null;
     let pendienteMs = 0;

@@ -3,6 +3,8 @@
 // los límites de Discord (40 componentes y 4.000 caracteres contando etiquetas).
 const { ComponentType, SectionBuilder, ThumbnailBuilder } = require("discord.js");
 const { contenedor, separador, texto, v2, FLAG_V2 } = require("../v2Comun");
+const { marcarMeta } = require("./imagenBase");
+const { analizarTitulo } = require("./tituloCabecera");
 
 const MAX_CARACTERES = 4000;
 const MAX_COMPONENTES = 40;
@@ -55,6 +57,8 @@ function recortarTextoLargo(valor, max) {
  * - `pie`: línea final pequeña (`-# ...`).
  * - `filas`: ActionRowBuilder con botones o menús, al final.
  * - `efimero`: para respuestas nuevas privadas (no para editar un mensaje).
+ * - `usuarioId`: si se pasa, la pantalla lleva la cabecera pequeña dibujada de esa persona (#684).
+ * - `sinCabecera`: la pantalla no lleva cabecera (p. ej. 💰 Economía, que va aparte).
  */
 function pantalla({
     color = 0x5865f2,
@@ -65,6 +69,9 @@ function pantalla({
     miniatura = null,
     filas = [],
     efimero = false,
+    usuarioId = null,
+    sinCabecera = false,
+    tituloCabecera = null,
 } = {}) {
     const caja = contenedor(color);
     const partes = [aviso, ...(Array.isArray(bloques) ? bloques : [bloques])].filter(Boolean);
@@ -92,7 +99,19 @@ function pantalla({
         error.codigo = "V2_LIMITE_COMPONENTES";
         throw error;
     }
-    return v2(caja, efimero);
+    const payload = v2(caja, efimero);
+    if (usuarioId && !sinCabecera) {
+        const analisis = analizarTitulo(tituloCabecera || titulo || "Perfil");
+        marcarMeta(payload, {
+            tipo: "cabecera",
+            usuarioId,
+            titulo: analisis.titulo,
+            extraTitulo: analisis.extra,
+            ocultarTitulo: Boolean(titulo),
+            tituloPayload: titulo || null,
+        });
+    }
+    return payload;
 }
 
 /** Un aviso V2 de una sola línea: para respuestas privadas nuevas o para repintar una pantalla sin contenido. */
