@@ -8,6 +8,7 @@ const roles = require("./xp/roles");
 const progreso = require("./xp/progreso");
 const actividad = require("./xp/actividad");
 const evolucion = require("./xp/evolucion");
+const rankingMes = require("./xp/rankingMes");
 
 module.exports = {
     ensureGuildDefaults: config.ensureGuildDefaults,
@@ -38,6 +39,9 @@ module.exports = {
     puestoVoz: progreso.puestoVoz,
     getTopVozMes: progreso.getTopVozMes,
     puestoVozMes: progreso.puestoVozMes,
+    getXpMesActual: rankingMes.getXpMesActual,
+    getTopXpMes: rankingMes.getTopXpMes,
+    puestoXpMes: rankingMes.puestoXpMes,
     getLevelHistory: progreso.getLevelHistory,
     addXp: progreso.addXp,
     adjustUserXp: progreso.adjustUserXp,

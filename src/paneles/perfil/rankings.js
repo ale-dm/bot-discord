@@ -30,6 +30,7 @@ const RANKINGS = {
     apuestas: "⚽ Apostadores",
     rachas: "🔥 Rachas",
     semana: "📅 Esta semana",
+    mes: "📆 XP del mes",
     semanas: "🗓️ Semanas",
     patrimonio: "🏦 Patrimonio neto",
 };
@@ -240,6 +241,7 @@ function contenidoRankingFijo(guild, tipo, viewerId, presentes = null) {
     if (tipo === "apuestas") return contenidoRankingApuestas(viewerId, presentes);
     if (tipo === "rachas") return contenidoRankingRachas(guild.id, viewerId, presentes);
     if (tipo === "semana") return semana.datosEstaSemana(guild.id, Date.now(), viewerId, presentes);
+    if (tipo === "mes") return semana.datosXpMes(guild.id, Date.now(), viewerId, presentes);
     if (tipo === "semanas") return semana.datosSemanas(guild.id);
     if (tipo === "patrimonio") return semana.datosPatrimonioNeto(viewerId, presentes);
     return null;
