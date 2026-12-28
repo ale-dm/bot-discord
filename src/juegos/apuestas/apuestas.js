@@ -47,10 +47,10 @@ module.exports = {
         // Se difiere antes de pedir los partidos a la Odds API (puede tardar hasta 15 s) para responder dentro de los 3 s.
         const porBoton = Boolean(deporteForzado && interaction.isButton?.());
         const metodo = porBoton ? "deferUpdate" : "deferReply";
-        const diferido =
-            typeof interaction.editReply === "function"
-                ? await diferir(interaction, metodo, undefined, { log, etiqueta: "la lista de apuestas" })
-                : false;
+        let diferido = false;
+        if (typeof interaction.editReply === "function") {
+            diferido = await diferir(interaction, metodo, undefined, { log, etiqueta: "la lista de apuestas" });
+        }
         const avisar = (payload) => avisoPrivado(interaction, payload, { diferido, metodo, log });
 
         // 1. Obtener partidos y cuotas de la API. Si no hay, ya se ha avisado en privado.
@@ -73,9 +73,14 @@ module.exports = {
         });
 
         const edicion = porBoton ? edicionV2(payload) : payload;
-        if (diferido) await interaction.editReply(edicion);
-        else if (porBoton) await interaction.update(edicion);
-        else await interaction.reply(payload);
+        try {
+            if (diferido) await interaction.editReply(edicion);
+            else if (porBoton) await interaction.update(edicion);
+            else await interaction.reply(payload);
+        } catch (e) {
+            log.warn(`No se pudo mostrar la lista de apuestas: ${e.message}`);
+            await avisar("❌ No se pudo mostrar la lista de apuestas.");
+        }
     },
 
     // Handler para el select menu

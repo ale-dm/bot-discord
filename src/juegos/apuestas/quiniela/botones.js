@@ -2,8 +2,9 @@
 
 const { ModalBuilder, MessageFlags } = require("discord.js");
 const { filasImporte } = require("../../../paneles/importes");
-const { efimero, diferir } = require("../../../discord/respuestas");
+const { efimero, diferir, avisoPrivado } = require("../../../discord/respuestas");
 const { contenedor, edicionV2, texto, v2 } = require("../../../paneles/v2Comun");
+const { createLogger } = require("../../../core/logger");
 const servicio = require("./servicio");
 const { DEPORTES } = require("../../../services/oddsApi");
 const { esAdmin } = require("../../../core/permisos");
@@ -38,6 +39,7 @@ async function botonRefrescar(client, interaction, customId) {
 }
 
 const creando = new Set();
+const log = createLogger("Quiniela");
 
 async function botonCrear(client, interaction, customId) {
     const isAdmin = esAdmin(interaction);
@@ -51,16 +53,25 @@ async function botonCrear(client, interaction, customId) {
         return;
     }
     creando.add(deporte);
+    let diferido = false;
+    let resultado = null;
     try {
-        const diferido = await diferir(
+        diferido = await diferir(
             interaction,
             "deferReply",
             { flags: MessageFlags.Ephemeral },
-            { etiqueta: "la creación de la quiniela" },
+            { log, etiqueta: "la creación de la quiniela" },
         );
-        const r = await crearQuiniela(deporte, interaction.user.id);
-        if (diferido) await interaction.editReply(r.mensaje);
-        else await interaction.reply({ content: r.mensaje, flags: MessageFlags.Ephemeral });
+        resultado = await crearQuiniela(deporte, interaction.user.id);
+        if (diferido) await interaction.editReply(resultado.mensaje);
+        else await interaction.reply({ content: resultado.mensaje, flags: MessageFlags.Ephemeral });
+    } catch (e) {
+        log.warn(`No se pudo crear la quiniela de ${deporte}: ${e.message}`);
+        await avisoPrivado(interaction, resultado?.mensaje || "❌ No se pudo crear la quiniela.", {
+            diferido,
+            metodo: "deferReply",
+            log,
+        });
     } finally {
         creando.delete(deporte);
     }

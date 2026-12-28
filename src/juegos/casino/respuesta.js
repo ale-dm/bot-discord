@@ -3,6 +3,7 @@
 const { FLAG_V2, aV2, conImagen, esV2 } = require("../../paneles/v2");
 const { edicionV2 } = require("../../paneles/v2Comun");
 const { conGaleria, cuerpoConAdjunto, adjuntoDe } = require("../../discord/envios/salasComun");
+const { avisoPrivado } = require("../../discord/respuestas");
 const { createLogger } = require("../../core/logger");
 
 const logCasino = createLogger("Casino");
@@ -113,6 +114,22 @@ async function diferirInicio(interaction, { log, etiqueta = "la partida" } = {})
     }
 }
 
+/**
+ * Primera respuesta de una partida: difiere antes de dibujar y envía con `mostrar(metodo)`. Devuelve si se mostró,
+ * para que quien llama devuelva la apuesta o avise en privado reutilizando `avisoPrivado` (#1059, #1060).
+ */
+async function responderInicio(interaction, { log, etiqueta = "la partida" } = {}, mostrar) {
+    const diferido = await diferirInicio(interaction, { log, etiqueta });
+    const metodo = diferido ? "editReply" : "reply";
+    try {
+        const resultado = await mostrar(metodo);
+        return { ok: resultado !== false && resultado !== null, diferido, metodo };
+    } catch (e) {
+        log?.warn(`No se pudo responder al jugador de ${etiqueta}: ${e.message}`);
+        return { ok: false, diferido, metodo };
+    }
+}
+
 /** Combina los flags de `extra` con los del payload (V2) sin perder el de Components V2. */
 function conExtra(payload, extra) {
     const salida = { ...payload, ...extra };
@@ -189,6 +206,13 @@ async function responderPortada(interaction, metodo, { userId, guildId = null, e
         return (await interaction[accion](preparar(sinImagen))) ?? true;
     } catch (e) {
         logCasino.warn(`No se pudo enviar la portada del casino sin cabecera: ${e.message}`);
+        if (diferido) {
+            await avisoPrivado(interaction, "❌ No se pudo mostrar la portada del casino.", {
+                diferido: true,
+                metodo: metodo === "update" ? "deferUpdate" : "deferReply",
+                log: logCasino,
+            });
+        }
         return null;
     }
 }
@@ -202,4 +226,5 @@ module.exports = {
     responderConEscena,
     responderPortada,
     diferirInicio,
+    responderInicio,
 };

@@ -132,6 +132,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-134](#t-134-probar-en-discord-que-apuestas-póker-bingo-y-la-portada-responden-a-tiempo-1049) | Probar en Discord que apuestas, póker, bingo y la portada responden a tiempo (#1049) | 🟡 Media |
 | [T-135](#t-135-probar-en-discord-una-carrera-con-muchos-ganadores-1050) | Probar en Discord una carrera con muchos ganadores (#1050) | 🟡 Media |
 | [T-137](#t-137-probar-en-discord-el-límite-de-pérdidas-y-los-retos-1058) | Probar en Discord el límite de pérdidas y los retos (#1058) | 🟡 Media |
+| [T-138](#t-138-probar-en-discord-que-no-queda-pensando-al-fallar-tras-diferir-1059) | Probar en Discord que no queda «pensando…» al fallar tras diferir (#1059) | 🟡 Media |
 
 ---
 
@@ -1911,3 +1912,9 @@ actualizar el `.env` de Portainer.
 - [ ] En `/perfil` → 💰 Economía → 🛡️ Límite de pérdidas, pon 100 🪙 por día y pierde un reto de 100 🪙 contra otra cuenta: el panel enseña **100** perdidos y crear o aceptar otro reto avisa del límite sin cobrar nada. Pulsar dos veces seguidas crear o aceptar no cobra ni cuenta dos veces.
 - [ ] Gana otro reto de 100 🪙 (o anula o deja caducar uno retenido): lo ganado o devuelto compensa y el límite vuelve a dejar jugar. Un reto en curso empezado antes de alcanzar el límite se puede terminar y cobrar aunque el límite ya esté alcanzado.
 - [ ] Con el límite en 200 🪙, crea un reto de 100 🪙, pide el rival una contraoferta de 150 🪙 y acéptala: se cobra solo la diferencia y entra; si la contraoferta sube a 300 🪙, avisa del límite y el reto sigue pendiente sin cobrar.
+
+## T-138 Probar en Discord que no queda «pensando…» al fallar tras diferir (#1059)
+
+- [ ] Si falla publicar la mesa de póker o la sala de bingo (por ejemplo sin permiso de adjuntar o forzando el fallo), no queda el mensaje «pensando…» público: el aviso de error sale solo para quien lo hizo y el efectivo o la entrada vuelven una sola vez. Pulsar dos veces seguidas **Abrir mesa** no cobra ni devuelve dos veces.
+- [ ] Jugar blackjack o adivinar desde los botones del panel: si falla la primera respuesta, el panel del jugador sigue donde estaba (no se borra), el aviso es privado y la apuesta vuelve una sola vez. Lo mismo al crear una quiniela o cambiar de página en apuestas.
+- [ ] Si Discord tampoco responde al borrar ni al avisar, la partida no rompe y la devolución sigue siendo una sola.

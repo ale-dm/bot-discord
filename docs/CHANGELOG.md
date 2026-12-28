@@ -2,6 +2,20 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-28 (🛡️ respuestas diferidas sin «pensando…» colgado, #1059)
+
+- **Si falla lo que va después de diferir, no queda una respuesta colgada y el aviso es privado**: póker al publicar la
+  mesa, cartas y acciones, bingo al publicar la sala, mostrar la sala, ver el cartón o empezar, crear quiniela, la
+  lista de apuestas, la portada del casino y la respuesta inicial de blackjack y adivinar limpian su `deferReply` propio
+  antes de mandar el aviso efímero. Nunca se borra el panel del jugador: tras `deferUpdate` o en la interacción falsa
+  del panel (`makeFakeInteraction`, ahora marcada como diferido de panel) no se llama a `deleteReply`; `avisoPrivado`
+  tolera que Discord tampoco responda al borrar o al avisar (lo registra y sigue). `responderInicio` deja reutilizable
+  la respuesta inicial para #1060 y el dinero se devuelve una sola vez.
+- Tests: nuevo `tests/casinoDiferidoSinColgar.test.js` (14 tests, fallan antes del arreglo): póker y bingo desde
+  comando y panel, doble pulsación de Abrir mesa, blackjack y adivinar desde comando y panel falso, Discord caído al
+  borrar y avisar, crear quiniela, apuestas y portada.
+- Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (394 suites, 4891 tests).
+
 ## 2026-12-28 (🛡️ el límite de pérdidas cuenta los retos, #1058)
 
 - **Lo perdido en retos cuenta para el límite de pérdidas**: `perdidasDelPeriodo` suma también el tipo `retos` del

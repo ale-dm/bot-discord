@@ -16,7 +16,7 @@ const carreras = require("./carreras");
 const torneo = require("./torneo");
 const guildSettings = require("../../systems/guildSettings");
 const mantenimiento = require("../../systems/mantenimiento");
-const { efimero } = require("../../discord/respuestas");
+const { efimero, marcarDiferidoUpdate } = require("../../discord/respuestas");
 const { FLAG_V2, edicionV2 } = require("../../paneles/v2Comun");
 const { responderPortada } = require("../../juegos/casino/respuesta");
 const { asegurar } = require("../../systems/miembrosPresentes");
@@ -275,7 +275,7 @@ function makeFakeInteraction(interaction, optionsMap) {
     const esAviso = (p) => Boolean(p.flags) && !(p.flags & FLAG_V2) && !p.embeds?.length;
     // Conserva los adjuntos solo si el payload ya los pide (la referencia `{ id, filename }` de conservar un GIF).
     const editarV2 = (payload) => (payload && payload.flags & FLAG_V2 ? edicionV2(payload, { conservarAdjuntos: true }) : payload);
-    return {
+    const fake = {
         ...interaction,
         options: { getInteger: opcion, getString: opcion, getBoolean: opcion },
         reply: async (payload) => {
@@ -295,4 +295,6 @@ function makeFakeInteraction(interaction, optionsMap) {
         deferReply: async () => interaction.deferUpdate(),
         followUp: async (payload) => interaction.followUp(payload),
     };
+    // Su deferReply es un deferUpdate: borrar el diferido borraría el panel del jugador.
+    return marcarDiferidoUpdate(fake);
 }
