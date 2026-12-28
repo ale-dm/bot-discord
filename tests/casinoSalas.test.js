@@ -142,17 +142,18 @@ test("Bingo desde Salas abre la sala en el canal, la cobra una vez y pulsar dos 
     primero.fetchReply.mockResolvedValueOnce({ id: "msg-sala-1" });
     await juegos.handleButton(null, primero);
     const enviado = primero.reply.mock.calls[0][0];
-    expect(enviado.flags & FLAG_V2).toBe(0);
-    expect(enviado.embeds).toHaveLength(1);
-    expect(enviado.embeds[0].data.title).toMatch(/^🎱 Bingo #/);
+    expect(enviado.flags & FLAG_V2).toBe(FLAG_V2);
+    expect(titulo(enviado)).toMatch(/^🎱 Bingo #/);
+    expect(enviado.files).toHaveLength(1);
     const abierta = bingo.activa(g);
     expect(abierta).toMatchObject({ channelId: "c-bin", messageId: "msg-sala-1" });
     expect(dinero.efectivo(u)).toBe(900);
 
     const segundo = interaccion({ customId: "juegos_sala_bingo", guildId: g, channelId: "c-otro", userId: u });
     await juegos.handleButton(null, segundo);
-    expect(segundo.reply.mock.calls[0][0].flags & MessageFlags.Ephemeral).toBe(MessageFlags.Ephemeral);
-    expect(segundo.reply.mock.calls[0][0].content).toMatch(/Ya hay una sala abierta/);
+    const repetida = segundo.reply.mock.calls[0][0];
+    expect(repetida.flags & MessageFlags.Ephemeral).toBe(MessageFlags.Ephemeral);
+    expect(texto(repetida)).toMatch(/Ya hay una sala abierta/);
     expect(bingo.activa(g).id).toBe(abierta.id);
     expect(dinero.efectivo(u)).toBe(900);
 
@@ -237,7 +238,7 @@ test("Póker desde Salas usa 2.000 si el campo de fichas llega vacío", async ()
     expect(dinero.efectivo(u)).toBe(3000);
 });
 
-test("Carreras y Torneo desde Salas responden en privado con su mensaje actual en embed", async () => {
+test("Carreras responde en privado en V2 y Torneo sigue en embed", async () => {
     const g = nuevoGuild();
     const u = nuevoUsuario("salas-ct");
     const salida = Math.floor(Date.now() / 900000) * 900000 + 900000;
@@ -246,8 +247,9 @@ test("Carreras y Torneo desde Salas responden en privado con su mensaje actual e
     await juegos.handleButton(null, verCarrera);
     const msgCarrera = verCarrera.reply.mock.calls[0][0];
     expect(msgCarrera.flags & MessageFlags.Ephemeral).toBe(MessageFlags.Ephemeral);
-    expect(msgCarrera.flags & FLAG_V2).toBe(0);
-    expect(msgCarrera.embeds[0].data.title).toBe(`🏇 Carrera #${carrera.id}`);
+    expect(msgCarrera.flags & FLAG_V2).toBe(FLAG_V2);
+    expect(titulo(msgCarrera)).toBe(`🏇 Carrera #${carrera.id}`);
+    expect(msgCarrera.files).toHaveLength(1);
 
     const t = torneos.crear({ guildId: g, porId: "admin", juego: "tragaperras", inscripcion: 100, empiezaEnMin: 10, horas: 1 });
     expect(t.ok).toBe(true);
@@ -351,7 +353,8 @@ test("Bingo y póker publican su mensaje en el canal aunque el panel se haya abi
     await juegos.handleButton(null, clicBingo);
     const bingoPublico = replyBingo.mock.calls[0][0];
     expect(bingoPublico.flags & MessageFlags.Ephemeral).toBe(0);
-    expect(bingoPublico.embeds).toHaveLength(1);
+    expect(bingoPublico.flags & FLAG_V2).toBe(FLAG_V2);
+    expect(titulo(bingoPublico)).toMatch(/^🎱 Bingo #/);
     expect(bingo.activa(g)).toMatchObject({ messageId: "msg-publico-bingo" });
     expect(perfilPrivado.esDePerfilPrivado("msg-publico-bingo")).toBe(false);
 

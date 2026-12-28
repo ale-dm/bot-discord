@@ -2,6 +2,39 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-28 (🎱 bingo y 🏇 carreras dibujados, #1018)
+
+- **Bingo en Components V2 con escena dibujada**: el mensaje público lleva a la izquierda el tablero de los 75
+  números (B-I-N-G-O) con los ya cantados marcados en dorado, y a la derecha última bola, anteriores y bote, sin el
+  cartón de nadie y legible en móvil; el cartón de 5×5 solo lo ve su dueño con **🎫 Mi cartón** en privado. Las salas
+  muestran su estado (esperando, en juego, terminada o cancelada) y, si falla el dibujo o la subida del adjunto, se
+  juega, se paga y se anuncia igual.
+- **El canto del bingo mantiene su ritmo de 3 segundos** (`PAUSA_MS`): el texto se edita en cada bola y la escena
+  pública se redibuja cada 5 bolas y al acabar; entre medias se edita solo el texto conservando el adjunto, listando
+  su `{ id, filename }` en `attachments` (el id sale del `attachment_id` de la galería o de su URL de CDN). Si no se
+  sabe el id o Discord rechaza la edición, se vuelve a subir la imagen. Con imagen, la pista y el cartón en texto no
+  se duplican: solo salen si falla el dibujo o la subida.
+- **Carreras en Components V2 con la pista dibujada**: los seis caballos con sus cuotas y lo apostado, los botones de
+  apuesta en el mensaje abierto, 5 fotogramas animados con las posiciones y, al resolverse, las posiciones del último
+  fotograma con el ganador en la meta y su carril resaltado en dorado y quién cobra. El ganador no se destaca durante
+  la animación, los nombres no quedan tapados por los caballos y el carril empieza en x=24 hasta 676. Las reglas,
+  cobros y anuncios no cambian.
+- **Mensajes antiguos en embed**: las salas y mensajes publicados antes del cambio se siguen editando y pasan a V2 al
+  pulsar sus botones o al editarlos el cron/canto (con `edicionV2`: `content: null`, `embeds: []`, `attachments: []` y
+  el flag V2), también si la escena se sube con imagen nueva.
+- **Piezas comunes para las salas**: `discord/envios/salasComun.js` centraliza publicar/editar con escena, el respaldo
+  sin imagen, la edición solo de texto conservando adjuntos y la limpieza de embeds antiguos; queda reutilizable para
+  póker y torneo (#1019). Las escenas nuevas están en `paneles/bingoDibujo.js` y `paneles/carreraDibujo.js`, sobre la
+  base de dibujo de `systems/casino/dibujo.js`, y los paneles usan `paneles/v2Comun.js`.
+- **Muestras y tests**: `scripts/muestra-casino.js` añade sala abierta, sala larga de 6 jugadores, en juego, ganada,
+  cartón privado y cancelada de bingo; carrera abierta, con apuestas, en juego (con posiciones variadas), resuelta
+  ganando, perdiendo y con muchos ganadores; relee el estado real tras cada cambio y pinta bien los bloques de código
+  del HTML. `tests/casinoSalasDibujo.test.js` cubre el cartón privado, el tablero público, el redibujado cada 5 bolas,
+  la edición de solo texto con el adjunto validado como Discord, los repliegues a resubir, el ritmo de 3 segundos,
+  fallos de dibujo/subida/Discord, doble clic, permisos, mensajes antiguos en embed y los límites de V2.
+  `docs/FUNCIONALIDADES.md`, `TAREAS.md` (T-127) y `SIGUIENTES_PASOS.md` al día.
+- Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (382 suites, 4793 tests).
+
 ## 2026-12-27 (🧹 lint y formato con Bun, #1027)
 
 - **`npm run lint`, `lint:fix`, `format`, `format:check` y `check` usan Bun** (`bun lint --no-script` / `bun fmt --no-script`):
