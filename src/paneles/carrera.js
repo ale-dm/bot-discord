@@ -1,19 +1,13 @@
-// 🏇 El mensaje de una carrera (#535): los 6 caballos con su cuota y lo apostado a cada uno, un botón por caballo para
-// apostar, los fotogramas de la carrera (la pista con cada caballo avanzando) y el resultado con quién ha cobrado. También el
-// formulario de la apuesta. Solo construye mensajes; las reglas están en systems/carreras.js.
-const {
-    EmbedBuilder,
-    ActionRowBuilder,
-    ButtonBuilder,
-    ButtonStyle,
-    ModalBuilder,
-    TextInputBuilder,
-    TextInputStyle,
-} = require("discord.js");
+// 🏇 El mensaje de una carrera (#535, dibujado en #1018): los 6 caballos con su cuota y lo apostado a cada uno, un
+// botón por caballo para apostar, los fotogramas de la carrera (la pista con cada caballo avanzando) y el resultado
+// con quién ha cobrado. También el formulario de la apuesta. Solo construye mensajes; las reglas están en
+// systems/carreras.js.
+const { ActionRowBuilder, ButtonStyle, ModalBuilder, TextInputBuilder, TextInputStyle } = require("discord.js");
 const carreras = require("../systems/carreras");
 const { fmtNumero } = require("../core/formato");
+const { boton, contenedor, separador, texto, v2 } = require("./v2Comun");
 
-const COLOR = 0x27ae60;
+const COLOR = 0x3f8a3a;
 const META = 20;
 const FOTOGRAMAS = 5;
 
@@ -65,37 +59,50 @@ function lineasCaballos(c) {
         .join("\n");
 }
 
-/** El mensaje de la carrera: abierta (con los botones de apostar), corriéndose (con `posiciones`) o resuelta. */
-function mensajeCarrera(c, posiciones = null, ganadores = null) {
+function descripcionCarrera(c, posiciones, ganadores) {
     const { maxApuesta } = carreras.ajustes(c.guildId);
-    const embed = new EmbedBuilder().setColor(COLOR).setTitle(`🏇 Carrera #${c.id}`);
-    if (posiciones) {
-        embed.setDescription(`🏁 **¡Ya corren!**\n\n${pista(c, posiciones)}`);
-    } else if (c.estado === "resuelta") {
+    if (posiciones) return `🏁 **¡Ya corren!**\n\n${pista(c, posiciones)}`;
+    if (c.estado === "resuelta") {
         const g = c.corredores[c.ganador];
         const cobran = (ganadores || []).map((x) => `<@${x.userId}> · **${fmtNumero(x.premio)}** 🪙`).join("\n");
-        embed.setDescription(
-            `🏆 **Ha ganado ${g.emoji} ${g.nombre}** (×${cuota(g.cuota)})\n\n${lineasCaballos(c)}${cobran ? `\n\n💰 Cobran:\n${cobran}` : ""}`,
-        );
-    } else {
-        embed.setDescription(
-            `Sale ${ts(c.empieza, "t")} (${ts(c.empieza)}). Apuesta a un caballo (uno por carrera, de ${carreras.MIN_APUESTA} a ` +
-                `${fmtNumero(maxApuesta)} 🪙): si gana, cobras lo apostado × su cuota.\n\n${lineasCaballos(c)}`,
-        );
+        return `🏆 **Ha ganado ${g.emoji} ${g.nombre}** (×${cuota(g.cuota)})\n\n${lineasCaballos(c)}${cobran ? `\n\n💰 Cobran:\n${cobran}` : ""}`;
+    }
+    return (
+        `Sale ${ts(c.empieza, "t")} (${ts(c.empieza)}). Apuesta a un caballo (uno por carrera, de ${carreras.MIN_APUESTA} a ` +
+        `${fmtNumero(maxApuesta)} 🪙): si gana, cobras lo apostado × su cuota.\n\n${lineasCaballos(c)}`
+    );
+}
+
+function filasCaballos(c, abierta) {
+    const botones = c.corredores.map((cab, i) =>
+        boton(`carrera_apostar_${c.id}_${i}`, `${cab.nombre} ×${cuota(cab.cuota)}`, ButtonStyle.Primary, !abierta).setEmoji(cab.emoji),
+    );
+    return [new ActionRowBuilder().addComponents(botones.slice(0, 3)), new ActionRowBuilder().addComponents(botones.slice(3))];
+}
+
+/** El mensaje de la carrera: abierta (con los botones de apostar), corriéndose (con `posiciones`) o resuelta. */
+function mensajeCarrera(c, posiciones = null, ganadores = null, opciones = {}) {
+    const panel = contenedor(COLOR);
+    panel.addTextDisplayComponents(texto(`## 🏇 Carrera #${c.id}`));
+    panel.addTextDisplayComponents(texto(descripcionCarrera(c, posiciones, ganadores)));
+    if (opciones.historial) {
+        panel.addSeparatorComponents(separador());
+        panel.addTextDisplayComponents(texto(opciones.historial));
     }
     const abierta = c.estado === "abierta" && !posiciones;
-    const botones = c.corredores.map((cab, i) =>
-        new ButtonBuilder()
-            .setCustomId(`carrera_apostar_${c.id}_${i}`)
-            .setLabel(`${cab.nombre} ×${cuota(cab.cuota)}`)
-            .setEmoji(cab.emoji)
-            .setStyle(ButtonStyle.Primary)
-            .setDisabled(!abierta),
-    );
-    const components = abierta
-        ? [new ActionRowBuilder().addComponents(botones.slice(0, 3)), new ActionRowBuilder().addComponents(botones.slice(3))]
-        : [];
-    return { content: "", embeds: [embed], components, allowedMentions: { parse: [] } };
+    if (abierta) for (const fila of filasCaballos(c, true)) panel.addActionRowComponents(fila);
+    return v2(panel);
+}
+
+/** Vista para la escena dibujada de la carrera (sin revelar el ganador durante la animación). */
+function vistaEscena(c, posiciones = null) {
+    const corredores = c.corredores.map((x) => ({ nombre: x.nombre, cuota: x.cuota }));
+    if (Array.isArray(posiciones)) return { corredores, posiciones, ganador: null, total: META };
+    if (c.estado === "resuelta") {
+        const finales = c.corredores.map((_, i) => (i === c.ganador ? META : 8 + ((i * 3 + 1) % 9)));
+        return { corredores, posiciones: finales, ganador: c.ganador, total: META };
+    }
+    return { corredores, posiciones: c.corredores.map(() => 0), ganador: null, total: META };
 }
 
 /** El formulario de apostar a un caballo. */
@@ -116,4 +123,4 @@ function modalApuesta(c, corredor) {
         );
 }
 
-module.exports = { mensajeCarrera, modalApuesta, fotogramas, META, FOTOGRAMAS };
+module.exports = { mensajeCarrera, vistaEscena, modalApuesta, fotogramas, META, FOTOGRAMAS };

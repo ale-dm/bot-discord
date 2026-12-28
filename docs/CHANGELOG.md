@@ -2,6 +2,33 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-28 (🎱 bingo y 🏇 carreras dibujados, #1018)
+
+- **Bingo en Components V2 con escena dibujada**: el mensaje público enseña las bolas y el bote (sin cartón); el
+  cartón de 5×5 con las bolas marcadas en dorado solo lo ve su dueño con **🎫 Mi cartón** en privado. Las salas
+  muestran su estado (esperando, en juego, terminada o cancelada) y, si falla el dibujo o la subida del adjunto, se
+  juega, se paga y se anuncia igual.
+- **El canto del bingo mantiene su ritmo de 3 segundos** (`PAUSA_MS`): el texto se edita en cada bola y la escena
+  pública se redibuja cada 5 bolas y al acabar; entre medias se conserva el adjunto anterior sin resubirlo.
+- **Carreras en Components V2 con la pista dibujada**: los seis caballos con sus cuotas y lo apostado, los botones de
+  apuesta en el mensaje abierto, 5 fotogramas animados con las posiciones y, al resolverse, el carril del ganador
+  resaltado en dorado y quién cobra. El ganador no se destaca durante la animación y las reglas, cobros y anuncios no
+  cambian.
+- **Mensajes antiguos en embed**: las salas y mensajes publicados antes del cambio se siguen editando y pasan a V2 al
+  pulsar sus botones o al editarlos el cron/canto (con `edicionV2`: `content: null`, `embeds: []`, `attachments: []` y
+  el flag V2), también si la escena se sube con imagen nueva.
+- **Piezas comunes para las salas**: `discord/envios/salasComun.js` centraliza publicar/editar con escena, el respaldo
+  sin imagen, la edición solo de texto conservando adjuntos y la limpieza de embeds antiguos; queda reutilizable para
+  póker y torneo (#1019). Las escenas nuevas están en `paneles/bingoDibujo.js` y `paneles/carreraDibujo.js`, sobre la
+  base de dibujo de `systems/casino/dibujo.js`, y los paneles usan `paneles/v2Comun.js`.
+- **Muestras y tests**: `scripts/muestra-casino.js` añade sala abierta, sala larga de 6 jugadores, en juego, ganada,
+  cartón privado y cancelada de bingo; carrera abierta, con apuestas, en juego, resuelta ganando, perdiendo y con
+  muchos ganadores; además actualiza las muestras de abrir bingo y carreras. `tests/casinoSalasDibujo.test.js` cubre
+  el cartón privado, el redibujado cada 5 bolas, el ritmo de 3 segundos, fallos de dibujo/subida/Discord, doble clic,
+  permisos, mensajes antiguos en embed y los límites de V2. `docs/FUNCIONALIDADES.md`, `TAREAS.md` (T-127) y
+  `SIGUIENTES_PASOS.md` al día.
+- Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (382 suites, 4791 tests).
+
 ## 2026-12-27 (🧹 lint y formato con Bun, #1027)
 
 - **`npm run lint`, `lint:fix`, `format`, `format:check` y `check` usan Bun** (`bun lint --no-script` / `bun fmt --no-script`):

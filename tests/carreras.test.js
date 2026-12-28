@@ -11,6 +11,8 @@ const carreras = require("../src/systems/carreras");
 const envios = require("../src/discord/envios/carreras");
 const carrerasCmd = require("../src/commands/juegos/carreras");
 const { mensajeCarrera, fotogramas, META } = require("../src/paneles/carrera");
+const { FLAG_V2 } = require("../src/paneles/v2");
+const { botones, texto } = require("./helpers/v2");
 
 const G = "g-carreras";
 // 12:05 UTC: la siguiente salida es a las 12:15.
@@ -115,7 +117,10 @@ describe("Discord", () => {
         guildSettings.setSetting(G, "carreras.canal", "c-car");
         await envios.revisar(client, AHORA);
         expect(carreras.abierta(G)).toMatchObject({ messageId: "m-car", empieza: SALIDA });
-        expect(canal.send.mock.calls[0][0].components).toHaveLength(2);
+        const enviado = canal.send.mock.calls[0][0];
+        expect(enviado.flags & FLAG_V2).toBe(FLAG_V2);
+        expect(texto(enviado)).toMatch(/^## 🏇 Carrera #\d+/m);
+        expect(botones(enviado)).toHaveLength(6);
     });
 
     test("avisa 2 minutos antes una vez y, a la hora, anima la carrera con 5 fotogramas y anuncia el ganador", async () => {
@@ -157,6 +162,6 @@ describe("Discord", () => {
         await carrerasCmd.handleModal({}, i);
         expect(i.reply.mock.calls[0][0].content).toMatch(/Apuesta hecha: \*\*100\*\*/);
         carreras.resolver(c.id, { azar: fijo(0), ahora: c.empieza });
-        expect(mensajeCarrera(carreras.obtener(c.id)).components).toEqual([]);
+        expect(botones(mensajeCarrera(carreras.obtener(c.id)))).toEqual([]);
     });
 });

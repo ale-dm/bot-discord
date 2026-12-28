@@ -1,48 +1,66 @@
-// 🎱 Bingo de sala (#528): abre una sala en el canal (o enseña la que ya hay) y atiende los botones de la sala:
-// entrar pagando la entrada, empezar ya (quien la abrió) y ver tu cartón en privado. Se entra desde /casino → 🃏 Salas.
-// Reglas en systems/bingo.js, mensaje en paneles/bingo.js y canto en discord/envios/bingo.js.
+// 🎱 Bingo de sala (#528, dibujado en #1018): abre una sala en el canal (o enseña la que ya hay) y atiende los
+// botones de la sala: entrar pagando la entrada, empezar ya (quien la abrió) y ver tu cartón en privado. Se entra
+// desde /casino → 🃏 Salas. Reglas en systems/bingo.js, mensaje en paneles/bingo.js y canto en discord/envios/bingo.js.
 const bingo = require("../../systems/bingo");
 const envios = require("../../discord/envios/bingo");
-const { mensajeSala, cartonTexto } = require("../../paneles/bingo");
+const { mensajeSala, mensajeCarton, vistaSala, vistaCarton } = require("../../paneles/bingo");
+const bingoDibujo = require("../../paneles/bingoDibujo");
+const { editarConEscena, responderConEscena } = require("../../discord/envios/salasComun");
 const { efimero, publico, replySafe } = require("../../discord/respuestas");
 const { createLogger } = require("../../core/logger");
 
 const log = createLogger("Bingo");
+const NOMBRE_IMAGEN = "bingo.png";
+const NOMBRE_CARTON = "bingo-carton.png";
 
-async function repintar(interaction, p) {
+async function repintar(client, p) {
     if (!p.messageId) return;
-    try {
-        const canal = await interaction.client.channels.fetch(p.channelId);
-        await canal.messages.edit(p.messageId, mensajeSala(p));
-    } catch {
-        // si el mensaje ya no está, la sala sigue igual
-    }
+    await editarConEscena(client, p, {
+        crearPayload: () => mensajeSala(p),
+        dibujar: () => bingoDibujo.renderizarSala(vistaSala(p, 0)),
+        nombre: NOMBRE_IMAGEN,
+        log,
+        etiqueta: `el bingo ${p.id}`,
+    });
+}
+
+/** Cuántas bolas han salido ya; mientras se juega se calculan con el tiempo (una cada 3 segundos desde que empezó). */
+function bolasSalidas(p) {
+    if (p.estado === "terminada") return p.bola_ganadora;
+    if (p.estado !== "jugando") return 0;
+    return Math.min(p.bola_ganadora, Math.floor((Date.now() - p.empezada) / 3000));
 }
 
 function verCarton(interaction, p) {
     const mio = bingo.jugadores(p.id).find((j) => j.userId === interaction.user.id);
     if (!mio) return interaction.reply(efimero("🎫 No estás en esta sala."));
-    // Mientras se juega, las bolas que ya han salido se calculan con el tiempo (sale una cada 3 segundos desde que empezó).
-    const salidas =
-        p.estado === "terminada"
-            ? p.bola_ganadora
-            : p.estado === "jugando"
-              ? Math.min(p.bola_ganadora, Math.floor((Date.now() - p.empezada) / 3000))
-              : 0;
-    const marcadas = new Set((p.bolas || []).slice(0, salidas));
-    return interaction.reply(efimero(`🎫 Tu cartón de la sala #${p.id}\n${cartonTexto(mio.carton, marcadas)}`));
+    const lista = (p.bolas || []).slice(0, bolasSalidas(p));
+    return responderConEscena(interaction, "reply", {
+        crearPayload: () => mensajeCarton(p, mio, lista),
+        dibujar: () => bingoDibujo.renderizarCarton(vistaCarton(p, mio, lista)),
+        nombre: NOMBRE_CARTON,
+        log,
+        etiqueta: `el cartón del bingo ${p.id}`,
+    });
 }
 
 /** Publica la sala en el canal; si Discord falla, la cancela y devuelve la entrada. */
 async function publicarSala(interaction, r) {
+    const partida = r.partida;
     try {
-        await interaction.reply(publico(mensajeSala(r.partida)));
+        await responderConEscena(interaction, "reply", {
+            crearPayload: () => publico(mensajeSala(partida)),
+            dibujar: () => bingoDibujo.renderizarSala(vistaSala(partida, 0)),
+            nombre: NOMBRE_IMAGEN,
+            log,
+            etiqueta: `la sala de bingo ${partida.id}`,
+        });
         const m = await interaction.fetchReply();
-        bingo.guardarMensaje(r.partida.id, m.id);
+        bingo.guardarMensaje(partida.id, m.id);
     } catch (e) {
-        const p = bingo.obtener(r.partida.id);
+        const p = bingo.obtener(partida.id);
         if (p && p.estado === "esperando") bingo.cancelar(p, Date.now());
-        log.warn(`No se pudo publicar la sala de bingo ${r.partida.id}: ${e.message}`);
+        log.warn(`No se pudo publicar la sala de bingo ${partida.id}: ${e.message}`);
         await replySafe(interaction, efimero("❌ No se pudo publicar la sala; no se ha cobrado la entrada."));
     }
 }
@@ -53,8 +71,16 @@ module.exports = {
     async run(client, interaction) {
         if (!interaction.guildId) return interaction.reply(efimero("Esto solo funciona en un servidor."));
         const actual = bingo.activa(interaction.guildId);
-        if (actual)
-            return interaction.reply(efimero({ ...mensajeSala(actual), content: `🎱 Ya hay una sala abierta en <#${actual.channelId}>.` }));
+        if (actual) {
+            return responderConEscena(interaction, "reply", {
+                crearPayload: () =>
+                    efimero(mensajeSala(actual, 0, null, { aviso: `🎱 Ya hay una sala abierta en <#${actual.channelId}>.` })),
+                dibujar: () => bingoDibujo.renderizarSala(vistaSala(actual, 0)),
+                nombre: NOMBRE_IMAGEN,
+                log,
+                etiqueta: `la sala de bingo ${actual.id}`,
+            });
+        }
         const r = bingo.abrir({ guildId: interaction.guildId, channelId: interaction.channelId, userId: interaction.user.id });
         if (!r.ok) return interaction.reply(efimero(`❌ ${r.motivo}`));
         return publicarSala(interaction, r);
@@ -74,7 +100,7 @@ module.exports = {
                 return envios.arrancar(client, p.id);
             }
             await interaction.reply(efimero("🎟️ ¡Dentro! Mira tu cartón con 🎫 Mi cartón."));
-            return repintar(interaction, r.partida);
+            return repintar(client, r.partida);
         }
         const r = await envios.arrancar(client, p.id, { porId: interaction.user.id });
         if (r.ok === false) return interaction.reply(efimero(`❌ ${r.motivo}`));

@@ -1,11 +1,13 @@
-// 🎱 El mensaje de una sala de bingo (#528): quién está dentro, la entrada y el bote mientras se espera; la última bola y las
-// cantadas mientras se juega; y quién ha cantado bingo al final. También el cartón de cada jugador con lo ya marcado. Solo
-// construye mensajes; las reglas están en systems/bingo.js.
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
+// 🎱 El mensaje de una sala de bingo (#528, dibujado en #1018): quién está dentro, la entrada y el bote mientras se
+// espera; la última bola y las cantadas mientras se juega; y quién ha cantado bingo al final. También el cartón de
+// cada jugador con lo ya marcado, en Components V2 y con su escena. Solo construye mensajes; las reglas están en
+// systems/bingo.js.
+const { ButtonStyle } = require("discord.js");
 const bingo = require("../systems/bingo");
 const { fmtNumero } = require("../core/formato");
+const { boton, contenedor, fila, texto, v2 } = require("./v2Comun");
 
-const COLOR = 0xe84393;
+const COLOR = 0x1f7a8c;
 const ts = (ms, estilo = "R") => `<t:${Math.floor(ms / 1000)}:${estilo}>`;
 
 /** «B-7», «N-42»… */
@@ -26,9 +28,6 @@ function cartonTexto(carton, cantadas = new Set()) {
     );
     return `\`\`\`\n${cabecera}\n${filas.join("\n")}\n\`\`\``;
 }
-
-const boton = (id, etiqueta, estilo = ButtonStyle.Secondary, desactivado = false) =>
-    new ButtonBuilder().setCustomId(id).setLabel(etiqueta).setStyle(estilo).setDisabled(desactivado);
 
 function descripcion(p, cantadas, ganadores) {
     const lista = bingo.jugadores(p.id);
@@ -59,25 +58,70 @@ function descripcion(p, cantadas, ganadores) {
     return `✖️ Sala cancelada: hacían falta al menos ${bingo.MIN_JUGADORES} jugadores. Se ha devuelto la entrada.`;
 }
 
-/** El mensaje de la sala. `cantadas`: cuántas bolas han salido ya (mientras se juega). */
-function mensajeSala(p, cantadas = 0, ganadores = null) {
-    const embed = new EmbedBuilder()
-        .setTitle(`🎱 Bingo #${p.id}`)
-        .setColor(COLOR)
-        .setDescription(descripcion(p, cantadas, ganadores));
-    const filas = [];
+function botonesSala(p) {
     if (p.estado === "esperando") {
-        filas.push(
-            new ActionRowBuilder().addComponents(
-                boton(`bingo_entrar_${p.id}`, `🎟️ Entrar (${fmtNumero(p.entrada)} 🪙)`, ButtonStyle.Success),
-                boton(`bingo_empezar_${p.id}`, "▶️ Empezar ya", ButtonStyle.Primary),
-                boton(`bingo_carton_${p.id}`, "🎫 Mi cartón"),
-            ),
+        return fila(
+            boton(`bingo_entrar_${p.id}`, `🎟️ Entrar (${fmtNumero(p.entrada)} 🪙)`, ButtonStyle.Success),
+            boton(`bingo_empezar_${p.id}`, "▶️ Empezar ya", ButtonStyle.Primary),
+            boton(`bingo_carton_${p.id}`, "🎫 Mi cartón"),
         );
-    } else if (p.estado === "jugando") {
-        filas.push(new ActionRowBuilder().addComponents(boton(`bingo_carton_${p.id}`, "🎫 Mi cartón")));
     }
-    return { content: "", embeds: [embed], components: filas, allowedMentions: { parse: [] } };
+    if (p.estado === "jugando") return fila(boton(`bingo_carton_${p.id}`, "🎫 Mi cartón"));
+    return null;
 }
 
-module.exports = { mensajeSala, cartonTexto, nombreBola };
+/** El mensaje de la sala. `cantadas`: cuántas bolas han salido ya (mientras se juega). */
+function mensajeSala(p, cantadas = 0, ganadores = null, opciones = {}) {
+    const c = contenedor(COLOR);
+    c.addTextDisplayComponents(texto(`## 🎱 Bingo #${p.id}`));
+    if (opciones.aviso) c.addTextDisplayComponents(texto(opciones.aviso));
+    c.addTextDisplayComponents(texto(descripcion(p, cantadas, ganadores)));
+    const filaBotones = botonesSala(p);
+    if (filaBotones) c.addActionRowComponents(filaBotones);
+    return v2(c);
+}
+
+/** Vista para la escena pública: las bolas cantadas (sin cartón) y el bote. */
+function vistaSala(p, cantadas = 0) {
+    const salidas = Array.isArray(p.bolas) ? p.bolas.slice(0, Math.max(0, cantadas)) : [];
+    return {
+        tipo: "sala",
+        sala: p.id,
+        estado: p.estado,
+        bote: p.bote,
+        bolas: salidas,
+        cantadas: salidas.length,
+        total: bingo.BOLAS,
+    };
+}
+
+/** Vista para el cartón privado de un jugador. */
+function vistaCarton(p, jugador, salidas = []) {
+    const lista = Array.isArray(salidas) ? salidas : [];
+    return { tipo: "carton", carton: jugador.carton, marcadas: lista, bolas: lista, bote: p.bote };
+}
+
+/** El mensaje privado del cartón de un jugador (solo lo ve su dueño). */
+function mensajeCarton(p, jugador, salidas = []) {
+    const lista = Array.isArray(salidas) ? salidas : [];
+    const marcadas = new Set(lista);
+    const ultima = lista[lista.length - 1];
+    const c = contenedor(COLOR);
+    c.addTextDisplayComponents(texto(`## 🎫 Tu cartón · sala #${p.id}`));
+    c.addTextDisplayComponents(
+        texto(
+            `💰 Bote **${fmtNumero(p.bote)}** 🪙 · ${ultima ? `última bola **${nombreBola(ultima)}**` : "todavía sin bolas"} · ` +
+                `${marcadas.size} marcadas\n\n${cartonTexto(jugador.carton, marcadas)}`,
+        ),
+    );
+    return v2(c, true);
+}
+
+module.exports = {
+    mensajeSala,
+    mensajeCarton,
+    vistaSala,
+    vistaCarton,
+    cartonTexto,
+    nombreBola,
+};

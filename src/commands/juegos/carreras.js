@@ -1,11 +1,16 @@
-// 🏇 Carreras (#535): la carrera abierta del servidor en privado, para apostar, y las últimas carreras. Se entra desde
-// /casino → 🃏 Salas. Los botones del mensaje público abren el formulario de la apuesta. Reglas en systems/carreras.js,
-// mensaje en paneles/carrera.js.
+// 🏇 Carreras (#535, dibujadas en #1018): la carrera abierta del servidor en privado, para apostar, y las últimas
+// carreras. Se entra desde /casino → 🃏 Salas. Los botones del mensaje público abren el formulario de la apuesta.
+// Reglas en systems/carreras.js, mensaje en paneles/carrera.js.
 const carreras = require("../../systems/carreras");
-const { mensajeCarrera, modalApuesta } = require("../../paneles/carrera");
+const { mensajeCarrera, vistaEscena, modalApuesta } = require("../../paneles/carrera");
+const carreraDibujo = require("../../paneles/carreraDibujo");
+const { responderConEscena } = require("../../discord/envios/salasComun");
 const { fmtNumero } = require("../../core/formato");
 const { efimero } = require("../../discord/respuestas");
+const { createLogger } = require("../../core/logger");
 
+const log = createLogger("Carreras");
+const NOMBRE_IMAGEN = "carreras.png";
 const numero = (texto) => Number(String(texto ?? "").replace(/[.\s]/g, ""));
 
 /** Las últimas carreras: quién ganó cada una. */
@@ -36,7 +41,13 @@ module.exports = {
                 ),
             );
         }
-        return interaction.reply(efimero({ ...mensajeCarrera(c), content: historial }));
+        return responderConEscena(interaction, "reply", {
+            crearPayload: () => efimero(mensajeCarrera(c, null, null, { historial })),
+            dibujar: () => carreraDibujo.renderizarEscena(vistaEscena(c)),
+            nombre: NOMBRE_IMAGEN,
+            log,
+            etiqueta: `la carrera ${c.id}`,
+        });
     },
 
     // carrera_apostar_{id}_{caballo}: abre el formulario.

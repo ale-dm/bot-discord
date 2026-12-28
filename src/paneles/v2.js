@@ -257,14 +257,13 @@ function interaccionV2(interaction) {
 /** Añade una imagen a un payload (clásico o V2) dentro del contenedor: galería antes de los botones y adjunto nuevo. */
 function conImagen(payload, png, { nombre = "imagen.png" } = {}) {
     const base = esV2(payload) || tieneContenedor(payload?.components) ? sanearV2(payload) : aV2(payload);
+    const archivos = { files: [new AttachmentBuilder(png, { name: nombre })], attachments: [] };
     const contenedor = base?.components?.[0];
-    if (!contenedor || typeof contenedor.spliceComponents !== "function") {
-        return { ...base, files: [new AttachmentBuilder(png, { name: nombre })], attachments: [] };
-    }
+    if (!contenedor || typeof contenedor.spliceComponents !== "function") return copiarPropiedades(base, archivos);
     const galeria = new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(`attachment://${nombre}`));
     const indice = contenedor.components.findIndex((c) => datoDe(c)?.type === ComponentType.ActionRow);
     contenedor.spliceComponents(indice < 0 ? contenedor.components.length : indice, 0, galeria);
-    return { ...base, files: [new AttachmentBuilder(png, { name: nombre })], attachments: [] };
+    return copiarPropiedades(base, archivos);
 }
 
 module.exports = { FLAG_V2, aV2, esV2, interaccionV2, conImagen };

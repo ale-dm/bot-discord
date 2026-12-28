@@ -92,6 +92,14 @@ const pptSerieSistema = require("../src/systems/casino/pptSerie");
 const dobleJuego = require("../src/juegos/casino/dobleONada");
 const dobleSistema = require("../src/systems/casino/dobleONada");
 const { FUENTES, FUENTE } = require("../src/systems/casino/dibujo");
+const bingoCmd = require("../src/commands/juegos/bingo");
+const enviosBingo = require("../src/discord/envios/bingo");
+const enviosCarreras = require("../src/discord/envios/carreras");
+const { mensajeSala, mensajeCarton, vistaSala, vistaCarton } = require("../src/paneles/bingo");
+const { mensajeCarrera, vistaEscena } = require("../src/paneles/carrera");
+const bingoDibujo = require("../src/paneles/bingoDibujo");
+const carreraDibujo = require("../src/paneles/carreraDibujo");
+const { conImagen } = require("../src/paneles/v2");
 
 const AHORA = Date.now();
 const MIN = 60 * 1000;
@@ -968,6 +976,199 @@ async function correrDoble(slug, { ganancia = 500, azar = 0.2, juego = "ppt" } =
     }
 }
 
+// ─── Muestras de bingo y carreras dibujados (#1018) ──────────────────────────
+let contadorMuestra = 0;
+
+function canalMuestra() {
+    const edits = [];
+    const envios = [];
+    const canal = {
+        send: async (payload) => {
+            envios.push(payload);
+            return { id: `m-muestra-${++contadorMuestra}` };
+        },
+        messages: {
+            edit: async (_id, payload) => {
+                edits.push(payload);
+            },
+        },
+    };
+    return { canal, edits, envios };
+}
+
+function clienteMuestra(canal, guildId) {
+    return { channels: { fetch: async () => canal }, guilds: { cache: new Map([[guildId, {}]]) } };
+}
+
+function azarMuestra(semilla = 7) {
+    let s = semilla;
+    return () => {
+        s = (s * 16807) % 2147483647;
+        return (s - 1) / 2147483646;
+    };
+}
+
+function azarResolucion(primero = 0, resto = 0.99) {
+    const valores = [primero, ...Array(30).fill(resto)];
+    let k = 0;
+    return () => valores[k++] ?? resto;
+}
+
+async function payloadSalaBingo(p, cantadas = 0, ganadores = null) {
+    const imagen = await bingoDibujo.renderizarSala(vistaSala(p, cantadas));
+    return conImagen(mensajeSala(p, cantadas, ganadores), imagen, { nombre: "bingo.png" });
+}
+
+async function escenasBingo() {
+    const escenas = [];
+
+    // Sala abierta con tres jugadores.
+    const gAbierta = "g-muestra-bingo-abierta";
+    guildSettings.setSetting(gAbierta, "bingo.entrada", 200);
+    const [b1, b2, b3] = [usuario("mb-ana", "Ana", 1000), usuario("mb-luis", "Luis", 1000), usuario("mb-eva", "Eva", 1000)];
+    const abrir = interaccion(b1, {
+        guildId: gAbierta,
+        channelId: "c-bingo",
+        fetchReply: async () => ({ id: "mb-msg-abierta" }),
+    });
+    await bingoCmd.run({}, abrir);
+    const idAbierta = bingo.activa(gAbierta).id;
+    const { canal: canalAbierta, edits: editsAbierta } = canalMuestra();
+    const clientAbierta = clienteMuestra(canalAbierta, gAbierta);
+    for (const u of [b2, b3]) {
+        const i = interaccion(u, { customId: `bingo_entrar_${idAbierta}`, guildId: gAbierta, channelId: "c-bingo" });
+        await bingoCmd.handleButton(clientAbierta, i);
+    }
+    bingo.obtener(idAbierta); // se relee el estado real después de los cambios
+    escenas.push({
+        slug: "bingo-sala-abierta",
+        nombre: "🎱 Bingo · sala abierta (3/6)",
+        payload: editsAbierta.at(-1),
+    });
+
+    // Sala larga: 6 jugadores y bote grande.
+    const gLarga = "g-muestra-bingo-larga";
+    guildSettings.setSetting(gLarga, "bingo.entrada", 50000);
+    const largos = Array.from({ length: bingo.MAX_JUGADORES }, (_, i) => usuario(`mb-largo-${i}`, `Jugador ${i}`, 100000));
+    const azarLarga = azarMuestra(17);
+    const partidaLarga = bingo.abrir({ guildId: gLarga, channelId: "c-bingo", userId: largos[0] }, { azar: azarLarga }).partida;
+    for (const u of largos.slice(1)) bingo.entrar(partidaLarga.id, u, { azar: azarLarga });
+    const pLarga = bingo.obtener(partidaLarga.id);
+    escenas.push({
+        slug: "bingo-sala-larga",
+        nombre: "🎱 Bingo · sala larga (6/6 y bote grande)",
+        payload: await payloadSalaBingo(pLarga),
+    });
+
+    // Partida cantada: en juego (bola 20) y terminada.
+    const gJuego = "g-muestra-bingo-juego";
+    guildSettings.setSetting(gJuego, "bingo.entrada", 100);
+    const [j1, j2] = [usuario("mb-j1", "Ana", 1000), usuario("mb-j2", "Luis", 1000)];
+    const azarCartones = azarMuestra(5);
+    const partidaJuego = bingo.abrir({ guildId: gJuego, channelId: "c-bingo", userId: j1 }, { azar: azarCartones }).partida;
+    bingo.entrar(partidaJuego.id, j2, { azar: azarCartones });
+    bingo.guardarMensaje(partidaJuego.id, "mb-msg-juego");
+    const { canal: canalJuego, edits: editsJuego } = canalMuestra();
+    const clientJuego = clienteMuestra(canalJuego, gJuego);
+    await enviosBingo.arrancar(clientJuego, partidaJuego.id, { pausaMs: 0, esperarCanto: true, azar: azarMuestra(9) });
+    const pJuego = bingo.obtener(partidaJuego.id); // estado real tras el canto
+    const enJuego = editsJuego[Math.min(20, editsJuego.length - 2)];
+    escenas.push({ slug: "bingo-en-juego", nombre: "🎱 Bingo · en juego (bola 20)", payload: enJuego });
+    escenas.push({ slug: "bingo-gana", nombre: "🎱 Bingo · terminada con ganador", payload: editsJuego.at(-1) });
+
+    // Cartón privado del primer jugador con las primeras bolas marcadas.
+    const jugadorCarton = bingo.jugadores(pJuego.id)[0];
+    const salidasCarton = (pJuego.bolas || []).slice(0, 12);
+    const imagenCarton = await bingoDibujo.renderizarCarton(vistaCarton(pJuego, jugadorCarton, salidasCarton));
+    const carton = conImagen(mensajeCarton(pJuego, jugadorCarton, salidasCarton), imagenCarton, {
+        nombre: "bingo-carton.png",
+    });
+    escenas.push({ slug: "bingo-carton", nombre: "🎱 Bingo · cartón privado de Ana", payload: carton });
+
+    // Sala cancelada por quedarse con un solo jugador.
+    const gCancelada = "g-muestra-bingo-cancelada";
+    guildSettings.setSetting(gCancelada, "bingo.entrada", 100);
+    const c1 = usuario("mb-sola", "Sola", 1000);
+    const partidaCancelada = bingo.abrir({ guildId: gCancelada, channelId: "c-bingo", userId: c1 }, { azar: azarMuestra(3) }).partida;
+    bingo.guardarMensaje(partidaCancelada.id, "mb-msg-cancelada");
+    const { canal: canalCancelada, edits: editsCancelada } = canalMuestra();
+    const clientCancelada = clienteMuestra(canalCancelada, gCancelada);
+    await enviosBingo.arrancar(clientCancelada, partidaCancelada.id, { pausaMs: 0, esperarCanto: true });
+    bingo.obtener(partidaCancelada.id); // cancelada y devuelta
+    escenas.push({
+        slug: "bingo-cancelada",
+        nombre: "🎱 Bingo · cancelada (faltan jugadores)",
+        payload: editsCancelada[0],
+    });
+    return escenas;
+}
+
+async function correrCarreraMuestra({ guildId, maxApuesta = null, apuestas = [] }) {
+    guildSettings.setSetting(guildId, "carreras.canal", "c-carreras");
+    if (maxApuesta) guildSettings.setSetting(guildId, "carreras.max_apuesta", maxApuesta);
+    const { canal, edits, envios } = canalMuestra();
+    const client = clienteMuestra(canal, guildId);
+    await enviosCarreras.revisar(client, AHORA, { azar: () => 0.99 });
+    const abierta = carreras.abierta(guildId);
+    const payloadAbierta = envios.at(-1);
+    for (const a of apuestas) carreras.apostar(abierta.id, a.userId, a.corredor, a.cantidad, AHORA);
+    const conApuestas = carreras.obtener(abierta.id); // se relee después de apostar
+    const imagenAbierta = await carreraDibujo.renderizarEscena(vistaEscena(conApuestas));
+    const payloadConApuestas = conImagen(mensajeCarrera(conApuestas), imagenAbierta, { nombre: "carreras.png" });
+    const antes = edits.length;
+    await enviosCarreras.revisar(client, conApuestas.empieza, { azar: azarResolucion(0, 0.99), pausaMs: 0 });
+    const fresca = carreras.obtener(abierta.id); // estado real tras resolver
+    const frames = edits.slice(antes);
+    return {
+        abierta: payloadAbierta,
+        conApuestas: payloadConApuestas,
+        enJuego: frames[2],
+        resuelta: frames.at(-1),
+        estado: fresca,
+    };
+}
+
+async function escenasCarreras() {
+    const gGana = "g-muestra-carrera-gana";
+    const uGana = usuario("mc-gana", "Ana", 5000);
+    const uPierde = usuario("mc-pierde", "Luis", 5000);
+    const gana = await correrCarreraMuestra({
+        guildId: gGana,
+        apuestas: [
+            { userId: uGana, corredor: 0, cantidad: 200 },
+            { userId: uPierde, corredor: 1, cantidad: 100 },
+        ],
+    });
+
+    const gPierde = "g-muestra-carrera-pierde";
+    const uSinAcierto = usuario("mc-sin-acierto", "Eva", 5000);
+    const pierde = await correrCarreraMuestra({
+        guildId: gPierde,
+        apuestas: [{ userId: uSinAcierto, corredor: 1, cantidad: 100 }],
+    });
+
+    const gMuchos = "g-muestra-carrera-muchos";
+    const muchos = Array.from({ length: 6 }, (_, i) => usuario(`mc-muchos-${i}`, `Jugador ${i}`, 200000));
+    const many = await correrCarreraMuestra({
+        guildId: gMuchos,
+        maxApuesta: 100000,
+        apuestas: muchos.map((u, i) => ({
+            userId: u,
+            corredor: i === 5 ? 1 : 0,
+            cantidad: 50000 - i * 5000,
+        })),
+    });
+
+    return [
+        { slug: "carreras-abierta", nombre: "🏇 Carreras · abierta con las cuotas", payload: gana.abierta },
+        { slug: "carreras-abierta-apuestas", nombre: "🏇 Carreras · abierta con apuestas", payload: gana.conApuestas },
+        { slug: "carreras-en-juego", nombre: "🏇 Carreras · en juego (fotograma 3)", payload: gana.enJuego },
+        { slug: "carreras-resuelta-gana", nombre: "🏇 Carreras · resuelta con ganador que cobra", payload: gana.resuelta },
+        { slug: "carreras-resuelta-pierde", nombre: "🏇 Carreras · resuelta sin aciertos", payload: pierde.resuelta },
+        { slug: "carreras-resuelta-muchos", nombre: "🏇 Carreras · resuelta con muchos ganadores", payload: many.resuelta },
+    ];
+}
+
 // ─── HTML que imita a Discord ─────────────────────────────────────────────────
 const COLOR_BOTON = { 1: "#5865f2", 2: "#4e5058", 3: "#248046", 4: "#da373c", 5: "#4e5058" };
 const esc = (t) =>
@@ -1704,6 +1905,7 @@ async function main() {
     const retosMuestras = prepararRetosMuestras();
     const lomioLargo = escenaLomioLargo();
     const repetirEscenas = escenaRepetir();
+    const escenasSalas = [...(await escenasBingo()), ...(await escenasCarreras())];
     const escenas = [
         { slug: "salas-vacio", nombre: "🃏 Salas · sin salas abiertas", payload: buildSalas("g-sin-salas") },
         { slug: "salas-llenas", nombre: "🃏 Salas · con bingo, póker, carrera y torneo", payload: pintarSalasConDatos() },
@@ -1717,6 +1919,7 @@ async function main() {
         },
         { slug: "boton-carreras", nombre: "🏇 Salas → Carreras · carrera en privado", payload: await escenaBotonCarreras() },
         { slug: "boton-torneo", nombre: "🏆 Salas → Torneo · torneo en privado", payload: await escenaBotonTorneo() },
+        ...escenasSalas,
         { slug: "lomio-vacio", nombre: "📋 Lo mío · sin jugadas", payload: buildMisJugadas("u-lomio-vacio", "activas") },
         { slug: "lomio-lleno", nombre: "📋 Lo mío · en juego con datos", payload: buildMisJugadas("ana", "activas") },
         { slug: "lomio-resueltas", nombre: "📋 Lo mío · resueltas con datos", payload: buildMisJugadas("ana", "historial") },

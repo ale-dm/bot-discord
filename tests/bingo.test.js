@@ -9,6 +9,7 @@ const bingo = require("../src/systems/bingo");
 const envios = require("../src/discord/envios/bingo");
 const bingoCmd = require("../src/commands/juegos/bingo");
 const { mensajeSala, cartonTexto } = require("../src/paneles/bingo");
+const { ids } = require("./helpers/v2");
 
 const G = "g-bingo";
 const AHORA = 1_800_000_000_000;
@@ -169,11 +170,7 @@ describe("pantallas", () => {
         await bingoCmd.run({}, i);
         const p = bingo.activa(G);
         expect(p.messageId).toBe("m-1");
-        expect(
-            mensajeSala(p)
-                .components[0].toJSON()
-                .components.map((b) => b.custom_id),
-        ).toEqual([`bingo_entrar_${p.id}`, `bingo_empezar_${p.id}`, `bingo_carton_${p.id}`]);
+        expect(ids(mensajeSala(p))).toEqual([`bingo_entrar_${p.id}`, `bingo_empezar_${p.id}`, `bingo_carton_${p.id}`]);
         const ajeno = { customId: `bingo_carton_${p.id}`, user: { id: "bin-luis" }, reply: jest.fn(async () => {}) };
         await bingoCmd.handleButton({}, ajeno);
         expect(ajeno.reply.mock.calls[0][0].content).toMatch(/No estás en esta sala/);

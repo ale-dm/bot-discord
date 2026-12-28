@@ -1,14 +1,17 @@
-// 🏇 Las carreras en Discord (#535): en cada servidor con canal de carreras, abrir y publicar la siguiente, avisar 2 minutos
-// antes de la salida y, al llegar la hora, resolverla (el ganador y los pagos quedan guardados antes de animar nada), animarla
-// editando el mensaje cada 3 segundos y anunciar quién gana. Una carrera que pilló el bot apagado se resuelve al arrancar,
-// sin animación. Cron cada minuto.
+// 🏇 Las carreras en Discord (#535, dibujadas en #1018): en cada servidor con canal de carreras, abrir y publicar la
+// siguiente, avisar 2 minutos antes de la salida y, al llegar la hora, resolverla (el ganador y los pagos quedan
+// guardados antes de animar nada), animarla editando el mensaje cada 3 segundos y anunciar quién gana. Una carrera
+// que pilló el bot apagado se resuelve al arrancar, sin animación. Cron cada minuto.
 const carreras = require("../../systems/carreras");
-const { mensajeCarrera, fotogramas } = require("../../paneles/carrera");
+const { mensajeCarrera, vistaEscena, fotogramas } = require("../../paneles/carrera");
+const carreraDibujo = require("../../paneles/carreraDibujo");
+const { editarConEscena, enviarConEscena } = require("./salasComun");
 const { fmtNumero } = require("../../core/formato");
 const { createLogger } = require("../../core/logger");
 
 const log = createLogger("Carreras");
 const PAUSA_MS = 3000;
+const NOMBRE_IMAGEN = "carreras.png";
 
 const esperar = (ms) => (ms > 0 ? new Promise((r) => setTimeout(r, ms)) : Promise.resolve());
 
@@ -16,10 +19,14 @@ async function canal(client, id) {
     return id ? client.channels.fetch(id).catch(() => null) : null;
 }
 
-async function editar(client, c, payload) {
-    const ch = await canal(client, c.channelId);
-    if (!ch || !c.messageId) return;
-    await ch.messages.edit(c.messageId, payload).catch((e) => log.debug(`No se pudo editar la carrera ${c.id}: ${e.message}`));
+async function editar(client, c, posiciones = null, ganadores = null) {
+    return editarConEscena(client, c, {
+        crearPayload: () => mensajeCarrera(c, posiciones, ganadores),
+        dibujar: () => carreraDibujo.renderizarEscena(vistaEscena(c, posiciones)),
+        nombre: NOMBRE_IMAGEN,
+        log,
+        etiqueta: `la carrera ${c.id}`,
+    });
 }
 
 /** Publica la carrera abierta del servidor si es nueva. */
@@ -30,22 +37,28 @@ async function abrirSiFalta(client, guildId, ahora, azar) {
     if (!nueva) return;
     const ch = await canal(client, canalId);
     if (!ch?.send) return log.debug(`Sin canal de carreras en ${guildId}`);
-    const m = await ch.send(mensajeCarrera(carrera));
+    const m = await enviarConEscena(ch, {
+        crearPayload: () => mensajeCarrera(carrera),
+        dibujar: () => carreraDibujo.renderizarEscena(vistaEscena(carrera)),
+        nombre: NOMBRE_IMAGEN,
+        log,
+        etiqueta: `la carrera ${carrera.id}`,
+    });
     carreras.guardarMensaje(carrera.id, m.id);
 }
 
 /** Resuelve, anima (si se pide) y anuncia una carrera vencida. */
-async function correr(client, id, { ahora, azar, animar, pausaMs }) {
+async function correr(client, id, { ahora, azar, animar, pausaMs = PAUSA_MS }) {
     const r = carreras.resolver(id, { azar, ahora });
     if (!r) return false;
     const c = r.carrera;
     if (animar) {
         for (const posiciones of fotogramas(c.ganador, c.corredores.length, azar)) {
-            await editar(client, c, mensajeCarrera(c, posiciones));
+            await editar(client, c, posiciones);
             await esperar(pausaMs);
         }
     }
-    await editar(client, c, mensajeCarrera(c, null, r.ganadores));
+    await editar(client, c, null, r.ganadores);
     const g = c.corredores[c.ganador];
     const ch = await canal(client, c.channelId);
     const cobran = r.ganadores.length
