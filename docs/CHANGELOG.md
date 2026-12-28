@@ -2,6 +2,18 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-28 (🃏 blackjack natural: si falla la respuesta se ve el resultado, #1060)
+
+- **Un blackjack natural enseña el resultado aunque falle la mesa**: si el envío con imagen falla se reintenta solo
+  con texto; si tampoco se puede enseñar, se avisa en privado con el resultado y lo cobrado (también tras decidir el
+  seguro, con su nota). La mano ya está liquidada y cerrada, así que no se devuelve la apuesta ni se paga o cobra dos
+  veces, y el panel del jugador no se borra. `responderNatural` usa `avisoPrivado`; el respaldo de `iniciarPartida`
+  sigue solo para las partidas sin resolver.
+- Tests: nuevo `tests/blackjackNaturalRespuesta.test.js` (6 tests, 3 fallan antes del arreglo): comando y panel falso
+  con reintento de texto y con aviso privado, Discord caído también en el aviso, natural tras el seguro y doble
+  pulsación del seguro.
+- Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (395 suites, 4897 tests).
+
 ## 2026-12-28 (🛡️ respuestas diferidas sin «pensando…» colgado, #1059)
 
 - **Si falla lo que va después de diferir, no queda una respuesta colgada y el aviso es privado**: póker al publicar la

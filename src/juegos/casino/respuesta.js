@@ -122,7 +122,7 @@ async function responderInicio(interaction, { log, etiqueta = "la partida" } = {
     const diferido = await diferirInicio(interaction, { log, etiqueta });
     const metodo = diferido ? "editReply" : "reply";
     try {
-        const resultado = await mostrar(metodo);
+        const resultado = await mostrar(metodo, { diferido, metodo });
         return { ok: resultado !== false && resultado !== null, diferido, metodo };
     } catch (e) {
         log?.warn(`No se pudo responder al jugador de ${etiqueta}: ${e.message}`);
