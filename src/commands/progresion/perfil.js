@@ -15,7 +15,7 @@ const colorNombre = require("../../paneles/perfil/color");
 const perfilPrivado = require("../../systems/perfilPrivado");
 const { crearMenuVerPerfil } = require("../../perfil/menuVerPerfil");
 const { responderPortada } = require("../../juegos/casino/respuesta");
-
+const { actualizar } = require("../../perfil/respuestaV2");
 async function nombreDe(interaction, userId) {
     if (userId === interaction.user.id) return interaction.user.username;
     const member = interaction.guild?.members?.cache?.get(userId) || (await interaction.guild?.members?.fetch?.(userId).catch(() => null));
@@ -78,7 +78,7 @@ async function abrirCasino(interaction, userId) {
 /** Un botón o menú antiguo de reclamar logros: responde que ya se cobran solos y no paga nada. */
 async function avisarLogroCobrado(interaction, userId, filtro) {
     const payload = perfil.buildLogros(interaction.guildId, userId, userId, 0, false, filtro);
-    await interaction.update({
+    await actualizar(interaction, {
         ...payload,
         content: "✅ Los premios de los logros ya se cobran solos al conseguirlos.",
     });
@@ -100,7 +100,8 @@ async function atenderVitrina(interaction, accion, parts, userId, targetId) {
         return true;
     }
     if (accion === "vitrinapag") {
-        await interaction.update(
+        await actualizar(
+            interaction,
             vitrinaPanel.pantalla(interaction.guildId, userId, targetId, {
                 page: Math.max(0, parseInt(parts[4], 10) || 0),
                 busqueda: vitrinaPanel.textoDeToken(parts[5]),
@@ -110,7 +111,7 @@ async function atenderVitrina(interaction, accion, parts, userId, targetId) {
     }
     if (accion === "vitrinavaciar") {
         vitrinaSistema.fijar(interaction.guildId, userId, []);
-        await interaction.update(vitrinaPanel.pantalla(interaction.guildId, userId, targetId, { aviso: "🧹 Vitrina vacía." }));
+        await actualizar(interaction, vitrinaPanel.pantalla(interaction.guildId, userId, targetId, { aviso: "🧹 Vitrina vacía." }));
         return true;
     }
     if (accion === "vitrinabuscar") {
@@ -119,7 +120,6 @@ async function atenderVitrina(interaction, accion, parts, userId, targetId) {
     }
     return false;
 }
-
 /** Los botones que cambian una preferencia personal (ocultar los logros de Plex, no anunciar los niveles). true si la atendió. */
 async function preferencia(interaction, accion, parts, userId, targetId) {
     // perfil_plexoculto_{o}_{t}_{1|0}: ocultar (1) o enseñar (0) tus logros de Plex.
@@ -127,7 +127,7 @@ async function preferencia(interaction, accion, parts, userId, targetId) {
         const ocultar = parts[4] === "1";
         require("../../systems/plexTrofeos").setOculto(interaction.guildId, userId, ocultar);
         const payload = perfil.buildLogros(interaction.guildId, userId, userId);
-        await interaction.update({
+        await actualizar(interaction, {
             ...payload,
             content: ocultar
                 ? "🙈 Tus logros de Plex ya no se anuncian ni los ven los demás en tu perfil."
@@ -138,13 +138,13 @@ async function preferencia(interaction, accion, parts, userId, targetId) {
     // perfil_domingo_{o}_{t}_{1|0}: activar (1) o quitar (0) el aviso del domingo si vas primero en la clasificación semanal.
     if (accion === "domingo") {
         require("../../systems/clasificacion/avisoDomingo").fijar(interaction.guildId, userId, parts[4] === "1");
-        await interaction.update(await pantalla(interaction, "perfil", userId, targetId));
+        await actualizar(interaction, await pantalla(interaction, "perfil", userId, targetId));
         return true;
     }
     // perfil_anuncios_{o}_{t}_{1|0}: dejar de anunciar (1) o volver a anunciar (0) tus subidas de nivel en el canal.
     if (accion === "anuncios") {
         xp.setAnunciosOff(interaction.guildId, userId, parts[4] === "1");
-        await interaction.update(await pantalla(interaction, "perfil", userId, targetId));
+        await actualizar(interaction, await pantalla(interaction, "perfil", userId, targetId));
         return true;
     }
     return false;
@@ -252,7 +252,7 @@ module.exports = {
             return;
         }
         if (antiguo) {
-            await interaction.update(await pantalla(interaction, antiguo.seccion, userId, antiguo.target, antiguo.extra));
+            await actualizar(interaction, await pantalla(interaction, antiguo.seccion, userId, antiguo.target, antiguo.extra));
             return;
         }
 
@@ -286,7 +286,7 @@ module.exports = {
                   ? { tipo: parts[4], page: Math.max(0, parseInt(parts[5], 10) || 0) }
                   : {};
         const seccion = { ver: "perfil", rank: "rankings" }[accion] || accion;
-        await interaction.update(await pantalla(interaction, seccion, userId, targetId, extra));
+        await actualizar(interaction, await pantalla(interaction, seccion, userId, targetId, extra));
     },
 
     async handleSelect(client, interaction) {
@@ -301,7 +301,7 @@ module.exports = {
         if (id.startsWith("perfil_colorsel_")) return colorNombre.elegir(interaction);
         if (id.startsWith("perfil_vitrinasel_")) return vitrinaPanel.seleccionar(interaction);
         if (id.startsWith("perfil_ranksel_")) {
-            await interaction.update(await pantalla(interaction, "rankings", userId, parts[3], { tipo: interaction.values[0] }));
+            await actualizar(interaction, await pantalla(interaction, "rankings", userId, parts[3], { tipo: interaction.values[0] }));
             return;
         }
         // perfil_logrosfiltro_{o}_{t}_{secretos}[_plex]: qué logros ver (vuelve a la página 1). "_plex" es el menú de
@@ -322,7 +322,8 @@ module.exports = {
                 });
                 return;
             }
-            await interaction.update(
+            await actualizar(
+                interaction,
                 await pantalla(interaction, "logros", userId, parts[3], {
                     page: 0,
                     secretos: parts[4] === "1",
@@ -351,10 +352,10 @@ module.exports = {
         const targetId = parts[3];
         const otroId = interaction.values?.[0];
         if (!otroId || String(otroId) === String(targetId)) {
-            await interaction.update({ content: "⚖️ Elige a otra persona distinta para comparar.", embeds: [], components: [] });
+            await actualizar(interaction, { content: "⚖️ Elige a otra persona distinta para comparar.", embeds: [], components: [] });
             return;
         }
-        await interaction.update(await compararPanel.buildComparar(interaction.guild, userId, targetId, otroId));
+        await actualizar(interaction, await compararPanel.buildComparar(interaction.guild, userId, targetId, otroId));
     },
 
     // perfil_modalpagina_{o}_{t}_{secretos}[_{filtro}] (#665) y perfil_modalbuscarlogros_{o}_{t}_{secretos} (#688).
@@ -376,7 +377,7 @@ module.exports = {
                 await interaction.reply({ content: "❌ Escribe un nombre para buscar un logro.", flags: MessageFlags.Ephemeral });
                 return;
             }
-            await interaction.update(vitrinaPanel.pantalla(interaction.guildId, userId, parts[3], { busqueda: texto }));
+            await actualizar(interaction, vitrinaPanel.pantalla(interaction.guildId, userId, parts[3], { busqueda: texto }));
             return;
         }
         if (interaction.customId.startsWith("perfil_modalbuscarlogros_")) {
@@ -385,7 +386,7 @@ module.exports = {
                 await interaction.reply({ content: "❌ Escribe un nombre para buscar un logro.", flags: MessageFlags.Ephemeral });
                 return;
             }
-            await interaction.update(perfil.buildLogros(interaction.guildId, userId, parts[3], 0, secretos, `q-${token}`));
+            await actualizar(interaction, perfil.buildLogros(interaction.guildId, userId, parts[3], 0, secretos, `q-${token}`));
             return;
         }
         const texto = interaction.fields.getTextInputValue("pagina").trim();
@@ -394,6 +395,6 @@ module.exports = {
             await interaction.reply({ content: "❌ Escribe un número de página (1 o más).", flags: MessageFlags.Ephemeral });
             return;
         }
-        await interaction.update(perfil.buildLogros(interaction.guildId, userId, parts[3], pagina - 1, secretos, parts[5] || "todos"));
+        await actualizar(interaction, perfil.buildLogros(interaction.guildId, userId, parts[3], pagina - 1, secretos, parts[5] || "todos"));
     },
 };

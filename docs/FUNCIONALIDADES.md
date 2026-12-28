@@ -844,6 +844,8 @@ La pestaña **🎰 Juegos** (issue #1010) tiene una portada limpia: la cabecera 
 efectivo, una línea por juego con su botón **Jugar** (tragaperras, blackjack, ruleta, adivinar, piedra-papel-tijera y
 rasca y gana) y las pestañas abajo. Sigue avisando arriba del **🎉 fin de semana del casino** y de la **🔒
 autoexclusión**. La cabecera se dibuja al vuelo; si falla el dibujo o la subida, la portada sale igualmente sin imagen.
+El botón **◄ Perfil** de la portada abre tu perfil en un mensaje nuevo privado (solo lo puede usar quien abrió la
+portada), y cualquier otro botón de `/perfil` pulsado sobre un mensaje en Components V2 hace lo mismo en vez de fallar.
 
 Las estadísticas del resumen y las últimas jugadas ya no están en la portada: se abren desde **📊**, que lleva a las
 estadísticas del casino y desde ahí a **📜 Historial** (últimas 15 partidas), **🏆 Ranking**, **🏆 Jackpots** y **🔒

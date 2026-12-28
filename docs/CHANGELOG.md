@@ -2,6 +2,16 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-28 (◄ Perfil desde la portada del casino, #1041)
+
+- **◄ Perfil desde la portada V2 del casino**: si el mensaje pulsado es Components V2, los botones y menús de `/perfil`
+  ya no intentan editar ese mensaje con embeds (Discord lo rechazaba con 50035); abren el perfil o su pantalla en un
+  mensaje nuevo privado y lo marcan para que sus botones sigan en privado. Cubre el ◄ Perfil de la portada (pública o
+  privada), las pestañas, la vitrina, los menús, los modales y los botones antiguos de `/perfil`, `/nivel` y `/logros`;
+  los mensajes clásicos siguen editándose igual y solo quien abrió el panel puede usar sus botones.
+- Tests: `tests/perfilDesdeV2.test.js` (falla antes del arreglo).
+- Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (390 suites, 4846 tests).
+
 ## 2026-12-28 (🎰 doble clic en el casino y manos de PPT al mejor de 3, #1045, #1048)
 
 - **Doble clic en rasca y PPT de una mano (#1045)**: cada jugador tiene un turno propio mientras dura su partida; la
