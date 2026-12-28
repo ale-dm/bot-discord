@@ -112,7 +112,7 @@ function nivelDe(guildId, userId) {
 }
 
 /** Nivel, XP, XP que falta y puesto para dibujar la tarjeta sin crear la fila de la persona (#692). */
-function datosTarjetaSinCrear(guildId, userId) {
+function datosTarjetaSinCrear(guildId, userId, presentes = null) {
     ensureGuildDefaults(guildId);
     const fila = db
         .prepare("SELECT xp, nivel, xp_total FROM xp_users WHERE guildId = ? AND userId = ?")
@@ -122,10 +122,15 @@ function datosTarjetaSinCrear(guildId, userId) {
     const need = xpForNextLevel(nivel, guildId, userId);
     let rank = null;
     if (fila) {
-        rank =
-            db
-                .prepare("SELECT COUNT(*) + 1 AS pos FROM xp_users WHERE guildId = ? AND xp_total > ?")
-                .get(String(guildId), Number(fila.xp_total) || 0)?.pos || 1;
+        if (presentes) {
+            const filas = db.prepare("SELECT userId, xp_total FROM xp_users WHERE guildId = ?").all(String(guildId));
+            rank = dentro(presentes, userId) ? contarMayores(filas, presentes, "xp_total", Number(fila.xp_total) || 0) + 1 : null;
+        } else {
+            rank =
+                db
+                    .prepare("SELECT COUNT(*) + 1 AS pos FROM xp_users WHERE guildId = ? AND xp_total > ?")
+                    .get(String(guildId), Number(fila.xp_total) || 0)?.pos || 1;
+        }
     }
     return { nivel, xp, xp_need: need, rank };
 }

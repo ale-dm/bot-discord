@@ -203,7 +203,7 @@ function dibujarTarjeta(datos = {}, opciones = {}) {
     const patron = capaPatron(estilo, "tarjetaPatron", { ancho: ANCHO, alto: ALTO, cx: 92, cy: 92 });
     lienzo.agregar(
         patron ? `<g clip-path="url(#tarjetaClip)">${patron}</g>` : "",
-        rect({ x: 9, y: 9, ancho: ANCHO - 18, alto: ALTO - 18, radio: 13, fill: "none", stroke: estilo.acento, grosor: 2, opacidad: 0.6 }),
+        rect({ x: 9, y: 9, ancho: ANCHO - 18, alto: ALTO - 18, radio: 13, fill: "none", stroke: estilo.acento, grosor: 4 }),
     );
     if (opciones.soloFondo) return lienzo.svg();
     const u = opciones.tiempoMs === undefined ? 1 : Math.max(0, Math.min(1, opciones.tiempoMs / 5000));

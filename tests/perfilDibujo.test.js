@@ -2,6 +2,8 @@
 // patrón propios, casos límite de texto/avatar/vitrina y las tres animaciones (planes y GIF real).
 const { GifReader } = require("omggif");
 const dib = require("../src/paneles/perfilDibujo");
+const { renderizarSvg } = require("../src/systems/casino/gif");
+const { FUENTES, FUENTE } = require("../src/systems/casino/dibujo");
 
 const BASE = {
     nombre: "DuendeDePrueba",
@@ -78,6 +80,32 @@ describe("dibujo de /perfil (#1070)", () => {
         expect(dib.estiloRango("LEYENDA").clave).toBe(dib.ESTILO_SERIE.clave);
         expectLegible(sinRango);
         expectLegible(desconocido);
+    });
+
+    test("los rayos del Oro y todos los patrones cubren también la mitad de abajo (resvg no los recorta)", () => {
+        expect(dib.dibujarTarjeta({ ...BASE, rango: "ORO", estilo: "oro" })).toContain('stroke-width="4"');
+        const opcionesRender = { ancho: 700, fuentes: FUENTES, fuente: FUENTE };
+        const sinPatrones = (svg) =>
+            svg
+                .replace(/<path d="M92 92L[^>]*\/>/g, "")
+                .replace(/<g opacity="\.13"><rect width="700" height="415" fill="url\(#tarjetaPatron\)"\/><\/g>/g, "");
+        const difiereAbajo = (a, b) => {
+            for (let y = 220; y < 390; y++) {
+                for (let x = 24; x < 676; x++) {
+                    const i = (y * 700 + x) * 4;
+                    if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2]) return true;
+                }
+            }
+            return false;
+        };
+        for (const clave of dib.CLAVES) {
+            const svg = dib.dibujarTarjeta({ ...BASE, rango: dib.RANGOS[clave].nombre, estilo: clave });
+            const sinPatron = sinPatrones(svg);
+            expect(sinPatron).not.toBe(svg);
+            const conPix = renderizarSvg(svg, opcionesRender);
+            const sinPix = renderizarSvg(sinPatron, opcionesRender);
+            expect(difiereAbajo(conPix, sinPix)).toBe(true);
+        }
     });
 
     test("nombres largos, con emojis o caracteres fuera de la fuente quedan limpios y recortados", () => {

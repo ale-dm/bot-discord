@@ -340,6 +340,24 @@ describe("tarjeta de /perfil según el rango (#692)", () => {
         expect(meta.sinImagen).toEqual(expect.any(Function));
     });
 
+    test("la vista previa cuenta solo miembros presentes como la tarjeta real", async () => {
+        const g = guildDe(G, [miembro(U, "DuendePresente")]);
+        db.prepare("INSERT OR REPLACE INTO xp_users (guildId, userId, xp, xp_total, nivel) VALUES (?, 'fantasma', 0, 999999, 50)").run(G);
+        const espia = jest.spyOn(perfilDibujo, "renderizarTarjeta");
+        const png = await tarjetaPanel.dibujarPrevia({
+            guild: g,
+            guildId: G,
+            userId: U,
+            clave: "oro",
+            member: miembro(U, "DuendePresente"),
+        });
+        expect(Buffer.isBuffer(png)).toBe(true);
+        expect(espia.mock.calls.at(-1)[0].puesto).toBe(1);
+        expect(perfilDibujo.dibujarTarjeta({ ...espia.mock.calls.at(-1)[0], avatar: null })).toContain("puesto #1");
+        const real = await perfil.buildPerfil(g, U, U, null, { tarjeta: true });
+        expect(metaDe(real).dibujo.puesto).toBe(1);
+    });
+
     test("la vista previa no crea la fila de XP de alguien que no la tiene", async () => {
         const sin = "sin-fila-xp";
         const g = guildDe(G, [miembro(sin, "Nuevo")]);

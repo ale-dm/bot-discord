@@ -121,9 +121,11 @@ function rayosOro(cx, cy) {
         const y1 = (cy + radio * Math.sin(a1)).toFixed(2);
         const x2 = (cx + radio * Math.cos(a2)).toFixed(2);
         const y2 = (cy + radio * Math.sin(a2)).toFixed(2);
-        piezas.push(`<path d="M${cx} ${cy}L${x1} ${y1}L${x2} ${y2}Z" fill="#fff"/>`);
+        // Sin `<g opacity>`: resvg recorta mal los triángulos enormes dentro de un grupo con opacidad y solo
+        // pintaba las puntas de arriba. Cada rayo lleva su propio `fill-opacity` (no se solapan).
+        piezas.push(`<path d="M${cx} ${cy}L${x1} ${y1}L${x2} ${y2}Z" fill="#fff" fill-opacity=".13"/>`);
     }
-    return `<g opacity=".13">${piezas.join("")}</g>`;
+    return piezas.join("");
 }
 
 /** Capa de patrón (al 13 %) que va encima del degradado y recortada por la tarjeta. */

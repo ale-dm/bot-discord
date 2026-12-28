@@ -3,6 +3,7 @@
 const { ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder, MessageFlags } = require("discord.js");
 const xp = require("../../systems/xpSystem");
 const vitrina = require("../../systems/logros/vitrina");
+const { asegurar } = require("../../systems/miembrosPresentes");
 const perfilTarjeta = require("../../systems/perfilTarjeta");
 const { createLogger } = require("../../core/logger");
 const { edicionV2 } = require("../v2Comun");
@@ -95,7 +96,8 @@ async function dibujarPrevia({ guild = null, guildId = guild?.id, userId, clave,
     const estado = estadoTarjeta(guildId, userId);
     const estilo = estiloParaPrevia(guildId, estado.nivel, estado.rango, clave);
     if (!estilo) return null;
-    const perfil = xp.datosTarjetaSinCrear(guildId, userId);
+    const presentes = guild ? await asegurar(guild) : null;
+    const perfil = xp.datosTarjetaSinCrear(guildId, userId, presentes);
     const miembro = (guild ? await obtenerMiembro(guild, userId) : null) || member;
     const nombre = nombreDePerfil(miembro, userId);
     const avatarUrl = miembro?.user?.displayAvatarURL?.({ size: 256, extension: "png" }) || null;
