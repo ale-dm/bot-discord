@@ -81,8 +81,9 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   #997 (ocultar la economía te saca de los rankings de dinero, prueba manual T-146) y #684 (tarjeta de 👤 Perfil y
   cabecera pequeña en todas las pantallas del panel, prueba manual T-148). **Paquete 4 terminado en `developer` con
   #1074 (podio de 🏆 Rankings y camino del pase, prueba manual T-149), #1075 (logros, economía y movimientos dibujados,
-  prueba manual T-150) y #1077 (recompensas, comparación, Plex y vitrina dibujados, prueba manual T-151). Del paquete 5
-  está hecho #999 (📌 Pendiente en `/perfil`, prueba manual T-147); falta #692.**
+  prueba manual T-150) y #1077 (recompensas, comparación, Plex y vitrina dibujados, prueba manual T-151). **Paquete 5
+  terminado en `developer` con #999 (📌 Pendiente en `/perfil`, prueba manual T-147) y #692 (tarjeta con el color y
+  el patrón de su rango y elección de un rango anterior, prueba manual T-152).**
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
   bot por nivel (`src/systems/ventajas.js`). Los roles de administración ya solo dan acceso a canales.
 - **Releases por versión**: desde #835 cada PR `developer → main` es una release con versión `vX.Y.Z` en `package.json`,
@@ -93,13 +94,13 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   Producción corre `main` y se despliega con «Pull and redeploy» en Portainer (o construyendo la imagen y recreando el
   contenedor con el fichero del stack). **Producción lleva en marcha desde el 2026-12-18 y todavía no tiene la
   v2.2.0**: falta «Pull and redeploy» en Portainer (relacionado con #881).
-- Migraciones: la última en `main` es `114_devoluciones_negro` y en `developer` la `119_casino_acl` (la v2.1.0 trajo la
+- Migraciones: la última en `main` es `114_devoluciones_negro` y en `developer` la `120_perfil_tarjeta` (la v2.1.0 trajo la
   `110_xp_voz_diaria`, la `111_resumen_mensual` y la `112_perfil_vitrina`; la v2.2.0 trajo la `113_sonido_salida` y la
   `114_devoluciones_negro`; desde ella, en `developer` han entrado la `115_panel_voz`, la `116_voz_favorita`, la
-  `117_voz_frases`, la `118_voz_diccionario` y la `119_casino_acl`); la siguiente libre es la `120`; se mira siempre en
-  `src/core/migrations`.
+  `117_voz_frases`, la `118_voz_diccionario`, la `119_casino_acl` y la `120_perfil_tarjeta`); la siguiente libre es la
+  `121`; se mira siempre en `src/core/migrations`.
 - **Agentes**: Claude orquesta desde T3 Code y DeepSeek (`programador`) hace las tareas; se empieza con `/tarea <issue>`. Ver [AGENTS.md](../AGENTS.md).
-- `npm run check` (lint y formato con Bun, con los límites de `eslint.config.js`, y Jest): 5.020 tests. Con la máquina cargada fallan a veces
+- `npm run check` (lint y formato con Bun, con los límites de `eslint.config.js`, y Jest): 5.053 tests. Con la máquina cargada fallan a veces
   los de rendimiento y los que lanzan otro proceso (`plex:check`); pasan al repetirlos.
 
 ## 2. Lo primero, en este orden
@@ -139,8 +140,9 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
    economía te saca de los rankings de dinero; prueba manual T-146) y #684 (tarjeta de 👤 Perfil y cabeceras del
    panel; prueba manual T-148). El paquete 4 está terminado en `developer` con #1074 (podio de 🏆 Rankings y camino del
    pase; T-149), #1075 (logros, economía y movimientos dibujados; T-150) y #1077 (recompensas, comparación, Plex y
-   vitrina dibujados; T-151). Del paquete 5 está hecho #999 (📌 Pendiente en `/perfil`; prueba manual T-147); falta
-   #692. Después: marcas y comparaciones (#995, #994, #694).
+   vitrina dibujados; T-151). El paquete 5 está terminado en `developer` con #999 (📌 Pendiente en `/perfil`; prueba
+   manual T-147) y #692 (tarjeta con el color y el patrón de su rango y elección de un rango anterior; T-152).
+   Después: paquete 6, marcas y comparaciones (#995, #994, #694).
 
 ## 3. IA híbrida: Gemini + OpenCode de fondo
 
@@ -177,7 +179,7 @@ Ninguna de estas se ha implementado; cada una necesita una respuesta antes de to
   puede abrirla: valen los permisos por rol y canal de todo `/voz`; #719 cerrada como no planificada. El paquete
   #713, #715, #714, #716 y #717 está hecho en `developer`, pendiente de publicar (v3.0.0) y probar en Discord (T-108 a
   T-112).
-- **Color de `/perfil`** (#692): se desbloquea solo por nivel, uno nuevo cada 10 niveles; sin compra en la tienda.
+- **Tarjeta de `/perfil` por rango** (#692): cada rango de la serie tiene su color y su patrón; se puede elegir el de un rango anterior en ⚙️ Mis ajustes, solo por nivel y sin compra en la tienda.
 - **Distintivo en rankings** (#803): el emoji sale en todos los rankings, incluidos los semanales y los de Plex.
 - **Crear sonidos desde webs** (#751): además de YouTube, de momento solo TikTok.
 - **Sonidos en la conversación** (#726): la voz del Duende se baja mientras suena el sonido.
@@ -191,8 +193,8 @@ El [plan de las issues](planificacion/PLAN_ISSUES.md) está **terminado**; despu
 etiqueta `feature-idea`; las decisiones pendientes de la sección 4 (roles y recompensa del pase de batalla) siguen sin
 respuesta.
 
-A 2026-12-28 quedan 48 issues abiertas (cerrada ya la épica de `/casino`, #1004): la épica #1076 de `/perfil` (6
-paquetes y una sola versión al final; agrupa #692, #694, #994-#998 y #1070-#1077), el bot de pruebas
+A 2026-12-28 quedan 47 issues abiertas (cerrada ya la épica de `/casino`, #1004): la épica #1076 de `/perfil` (6
+paquetes y una sola versión al final; agrupa #694, #994-#998 y #1070-#1077), el bot de pruebas
 (#1013, aparcado), las de la conversación en `/voz` (#718, #720, #721, #723 y #726, más #664 con la decisión ya tomada;
 #719 cerrada como no planificada), sonidos (#646, #649, #655, #657 y #751), Duende y `/voz` (#654, #675-#682, #703,
 #704, #707 y #709), #667, #696 y el bug #881. El paquete de la conversación en `/voz` (#713-#717) está hecho en
@@ -239,7 +241,7 @@ Al partir un fichero, la fachada conserva los nombres que ya usaba el resto del 
 
 ## 7. Recetas
 
-- **Una migración nueva**: el siguiente número libre (hoy el `119`; compruébalo siempre en la carpeta) en `src/core/migrations`, con `up(db)`. Nunca editar
+- **Una migración nueva**: el siguiente número libre (hoy el `121`; compruébalo siempre en la carpeta) en `src/core/migrations`, con `up(db)`. Nunca editar
   una que ya se haya aplicado en producción. En `tests/plexImportacion.test.js` el número de migraciones se cuenta solo
   (`runMigrations(bd)`), así que no hay que tocarlo.
 - **Un comando nuevo**: el módulo en `src/commands/…`, con `data` y `run`, y su nombre en la lista de

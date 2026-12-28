@@ -389,6 +389,7 @@ async function generarMuestrasPaneles(outDir, opciones = {}) {
     const comparar = require("../src/paneles/perfil/comparar");
     const vitrinaPanel = require("../src/paneles/perfil/vitrina");
     const colorPanel = require("../src/paneles/perfil/color");
+    const tarjetaPanel = require("../src/paneles/perfil/tarjeta");
     const { buildAjustes } = require("../src/paneles/perfil/ajustes");
     const { buildPendiente } = require("../src/paneles/perfil/pendiente");
     const { buildAvisos } = require("../src/paneles/avisos");
@@ -837,6 +838,31 @@ async function generarMuestrasPaneles(outDir, opciones = {}) {
         }),
     );
     anadir("65-vitrina-sin-guardar-vacia", vitrinaPanel.pantalla(G, "disc-1", "disc-1", { guild, pendiente: [] }));
+
+    // 🖼️ Estilo de la tarjeta según el rango (#692): menú, vista previa y sin rangos anteriores.
+    miembros.set("disc-sin-rangos", {
+        id: "disc-sin-rangos",
+        displayName: "Duende sin rango",
+        user: {
+            id: "disc-sin-rangos",
+            username: "DuendeSinRango",
+            globalName: "Duende sin rango",
+            bot: false,
+            displayAvatarURL: () => null,
+        },
+        roles: { cache: new Map() },
+    });
+    anadir("66-tarjeta-menu", tarjetaPanel.pantallaMenu({ guildId: G, userId: "disc-1" }));
+    const previaTarjeta = await tarjetaPanel.dibujarPrevia({
+        guild,
+        guildId: G,
+        userId: "disc-1",
+        clave: "oro",
+        member: miembros.get("disc-1"),
+    });
+    fs.writeFileSync(path.join(outDir, "tarjeta-vista-previa-oro.png"), previaTarjeta);
+    anadir("67-tarjeta-vista-previa", tarjetaPanel.construirPrevia("disc-1", "disc-1", "oro", previaTarjeta));
+    anadir("68-tarjeta-sin-anteriores", tarjetaPanel.pantallaMenu({ guildId: G, userId: "disc-sin-rangos" }));
 
     const contextoPendiente = (userId) => ({
         guildId: G,

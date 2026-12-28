@@ -14,6 +14,8 @@ const favoritos = require("../../systems/apuestas/favoritos");
 const xp = require("../../systems/xpSystem");
 const { filaPestanasPerfil, filaMasPerfil } = require("../pestanasPerfil");
 const { botonColor } = require("./color");
+const { botonTarjeta } = require("./tarjeta");
+const { resumenTarjeta } = require("./estiloTarjeta");
 const { pantalla } = require("./pantallaV2");
 
 const COLOR = 0x5865f2;
@@ -54,10 +56,11 @@ function selectorAjustes(guildId, userId) {
     return new ActionRowBuilder().addComponents(menu);
 }
 
-/** La fila de botones: color de nombre, avisos por DM y privacidad de las reseñas de Plex. */
+/** La fila de botones: color de nombre, tarjeta, avisos por DM y privacidad de las reseñas de Plex. */
 function filaBotonesAjustes(userId) {
     return new ActionRowBuilder().addComponents(
         botonColor(userId, userId),
+        botonTarjeta(userId, userId),
         new ButtonBuilder()
             .setCustomId(`perfil_ajustes_avisos_${userId}_${userId}`)
             .setLabel("🔔 Avisos por DM")
@@ -101,6 +104,7 @@ function resumen(guildId, userId) {
         `📢 **Anunciar mis niveles:** ${siNo(!xp.anunciosOff(guildId, userId))}`,
         `🙈 **Ocultar mi economía:** ${siNo(privacidad.oculta(userId))}`,
         `🍿 **Ocultar mis logros de Plex:** ${siNo(plexTrofeos.oculto(guildId, userId))}`,
+        `🖼️ **Tarjeta:** ${resumenTarjeta(guildId, userId)}`,
         `💬 **Presentación:** ${presentacion ? presentaciones.escapar(presentacion) : "sin presentación"}`,
         `🎂 **Cumpleaños:** ${cumple ? cumpleanos.textoFecha(cumple.dia, cumple.mes) : "sin guardar"}`,
         `⭐ **Equipos favoritos:** ${equipos ? `${equipos} de ${favoritos.MAX_EQUIPOS}` : "ninguno"}`,

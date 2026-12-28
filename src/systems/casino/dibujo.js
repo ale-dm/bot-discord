@@ -41,11 +41,24 @@ function esc(valor) {
         .replace(/"/g, "&quot;");
 }
 
-/** Texto SVG con la fuente Outfit. `ancla`: start, middle o end. */
-function texto({ x, y, texto: contenido, tamano = 14, peso = 700, color = COLORES.TEXTO, ancla = "middle", espaciado = 0, opacidad = 1 }) {
+/** Texto SVG con la fuente Outfit. `ancla`: start, middle o end. `trazo`: contorno opcional detrás del relleno. */
+function texto({
+    x,
+    y,
+    texto: contenido,
+    tamano = 14,
+    peso = 700,
+    color = COLORES.TEXTO,
+    ancla = "middle",
+    espaciado = 0,
+    opacidad = 1,
+    trazo = null,
+    grosorTrazo = 2,
+}) {
     const tracking = espaciado ? ` letter-spacing="${espaciado}"` : "";
     const op = opacidad !== 1 ? ` opacity="${opacidad}"` : "";
-    return `<text x="${x}" y="${y}" text-anchor="${ancla}" font-family="${FUENTE}" font-weight="${peso}" font-size="${tamano}" fill="${color}"${tracking}${op}>${esc(contenido)}</text>`;
+    const borde = trazo ? ` stroke="${trazo}" stroke-width="${grosorTrazo}" paint-order="stroke" stroke-linejoin="round"` : "";
+    return `<text x="${x}" y="${y}" text-anchor="${ancla}" font-family="${FUENTE}" font-weight="${peso}" font-size="${tamano}" fill="${color}"${borde}${tracking}${op}>${esc(contenido)}</text>`;
 }
 
 /** Número con separador de miles siempre (también en cuatro cifras: 1.000, 9.975), como en las escenas. */

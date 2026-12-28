@@ -33,7 +33,8 @@ const BARRAS_MUESTRA = [
     70.2, 58.5, 39, 50.7, 62.4, 74.1, 68.64,
 ];
 const CABECERAS = ["Juegos", "Logros", "Rankings", "Pase", "Mis ajustes", "Pendiente", "Movimientos", "Recompensas", "Comparar"];
-const RANGOS_MUESTRA = [
+const ESTILOS_RANGO_MUESTRA = [
+    ["sin-rango", "SIN RANGO", 1],
     ["bronce", "BRONCE", 5],
     ["hierro", "HIERRO", 8],
     ["plata", "PLATA", 13],
@@ -181,25 +182,56 @@ async function main() {
     }
     await crearHoja("hoja-cabeceras", imagenesCabecera, { ancho: 700, alto: 120 });
 
-    const imagenesRango = [];
-    async function guardarRango(slug, datos) {
-        const png = await dib.renderizarTarjetaRango(datos);
-        fs.writeFileSync(path.join(outDir, `rango-${slug}.png`), png);
-        imagenesRango.push(png);
+    // 🖼️ Tarjeta grande por rango (#692): los once estilos, un caso de nombre largo sin avatar y la animación con
+    // cada patrón (para comprobar que sigue saliendo dentro del límite de 2 s).
+    const medidas692 = [];
+    for (const [clave, rango, nivel] of ESTILOS_RANGO_MUESTRA) {
+        const datos = tarjetaBase(avatar, { rango, estilo: clave, nivel, xp: 250, xpNecesidad: 380 });
+        const { resultado: png, ms, maxBloqueoMs } = await medir(() => dib.renderizarTarjeta(datos));
+        const archivo = `tarjeta-estilo-${clave}.png`;
+        fs.writeFileSync(path.join(outDir, archivo), png);
+        medidas692.push({
+            nombre: `tarjeta-estilo-${clave}`,
+            archivo,
+            ms: Math.round(ms),
+            bytes: png.length,
+            kb: Number((png.length / 1024).toFixed(1)),
+            maxBloqueoMs,
+        });
+        console.log(`${archivo}: ${Math.round(ms)} ms, ${(png.length / 1024).toFixed(1)} KB`);
     }
-    for (const [slug, rango, nivel] of RANGOS_MUESTRA) {
-        await guardarRango(slug, { nombre: "DuendeDePrueba", rango, nivel, xp: 250, xpNecesidad: 380, avatar });
+    const pngLargoSinAvatar = await dib.renderizarTarjeta(
+        tarjetaBase(null, {
+            nombre: "Un nombre de usuario larguísimo con emojis 🐉✨ y 中文 que no cabe en la tarjeta",
+            rango: "DIAMANTE",
+            estilo: "diamante",
+            nivel: 33,
+        }),
+    );
+    fs.writeFileSync(path.join(outDir, "tarjeta-estilo-nombre-largo-sin-avatar.png"), pngLargoSinAvatar);
+    for (const [clave, rango, nivel] of ESTILOS_RANGO_MUESTRA) {
+        const datos = tarjetaBase(avatar, { rango, estilo: clave, nivel, xp: 250, xpNecesidad: 380 });
+        const { resultado: gif, ms, maxBloqueoMs } = await medir(() => dib.generarGifTarjeta(datos, { bucle: false, ancho: 700 }));
+        const archivo = `animacion-tarjeta-${clave}.gif`;
+        fs.writeFileSync(path.join(outDir, archivo), gif);
+        const lector = new GifReader(gif);
+        medidas692.push({
+            nombre: `animacion-tarjeta-${clave}`,
+            archivo,
+            ms: Math.round(ms),
+            bytes: gif.length,
+            kb: Number((gif.length / 1024).toFixed(1)),
+            maxBloqueoMs,
+            ancho: lector.width,
+            alto: lector.height,
+            fotogramas: lector.numFrames(),
+        });
+        console.log(
+            `${archivo}: ${Math.round(ms)} ms, ${(gif.length / 1024).toFixed(1)} KB, ` +
+                `${lector.width}×${lector.height}, ${lector.numFrames()} fotogramas, bloqueo máx ${maxBloqueoMs} ms`,
+        );
     }
-    await guardarRango("sin-rango", { nombre: "DuendeDePrueba", rango: "SIN RANGO", nivel: 1, xp: 250, xpNecesidad: 380 });
-    await guardarRango("desconocido", { nombre: "DuendeDePrueba", rango: "LEYENDA", nivel: 12, xp: 250, xpNecesidad: 380 });
-    await guardarRango("limite-nombre-emojis", {
-        nombre: "🐉 Un nombre larguísimo con emojis 🔥 中文",
-        rango: "MASTER",
-        nivel: 43,
-        progreso: 0.66,
-        avatar,
-    });
-    await crearHoja("hoja-rangos", imagenesRango, { ancho: 700, alto: 210 });
+    fs.writeFileSync(path.join(outDir, "medidas-692.json"), JSON.stringify(medidas692, null, 2), "utf8");
 
     const datosPorTipo = { tarjeta: base, podio: datosPodio(avatar), pase: datosPase() };
     const medidas = [];

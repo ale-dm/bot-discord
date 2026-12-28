@@ -56,17 +56,25 @@ describe("dibujo de /perfil (#1070)", () => {
         for (const clave of dib.CLAVES) {
             const estilo = dib.RANGOS[clave];
             estilos.add(JSON.stringify([estilo.fondo, estilo.acento, estilo.patron]));
-            const svg = dib.dibujarTarjetaRango({ nombre: "DuendeDePrueba", rango: clave, nivel: 20, xp: 50, xpNecesidad: 100 });
+            const svg = dib.dibujarTarjeta({ ...BASE, rango: clave.toUpperCase(), estilo: clave, nivel: 20, xp: 50, xpNecesidad: 100 });
             expect(svg).toContain(estilo.acento);
+            expect(svg).toContain(estilo.fondo[0]);
+            expect(svg).toContain(estilo.fondo[1]);
             expect(svg).toMatch(/opacity="\.13"/);
+            // El nombre y el número de nivel van en blanco, como la maqueta.
+            expect(svg).toContain(`fill="#ffffff"`);
             expectLegible(svg);
         }
         expect(estilos.size).toBe(10);
-        const sinRango = dib.dibujarTarjetaRango({ nombre: "Ana", nivel: 1, xp: 10, xpNecesidad: 80 });
-        expect(sinRango).toContain("SIN RANGO");
-        expect(sinRango).not.toContain("rangoPatron");
-        const desconocido = dib.dibujarTarjetaRango({ nombre: "Ana", rango: "LEYENDA", nivel: 12 });
+        expect(dib.estiloDeClave("oro").clave).toBe("oro");
+        expect(dib.estiloDeClave("desconocido")).toBeNull();
+        const sinRango = dib.dibujarTarjeta({ nombre: "Ana", nivel: 1, xp: 10, xpNecesidad: 80 });
+        expect(sinRango).toContain("Sin rango");
+        expect(sinRango).not.toContain("tarjetaPatron");
+        expect(sinRango).toContain(dib.ESTILO_SERIE.acento);
+        const desconocido = dib.dibujarTarjeta({ nombre: "Ana", rango: "LEYENDA", nivel: 12 });
         expect(desconocido).toContain("LEYENDA");
+        expect(desconocido).toContain(dib.ESTILO_SERIE.acento);
         expect(dib.estiloRango("LEYENDA").clave).toBe(dib.ESTILO_SERIE.clave);
         expectLegible(sinRango);
         expectLegible(desconocido);

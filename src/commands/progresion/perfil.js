@@ -11,6 +11,7 @@ const compararPanel = require("../../paneles/perfil/comparar");
 const vitrinaPanel = require("../../paneles/perfil/vitrina");
 const economia = require("../../paneles/economia");
 const colorNombre = require("../../paneles/perfil/color");
+const tarjetaNombre = require("../../paneles/perfil/tarjeta");
 const perfilPrivado = require("../../systems/perfilPrivado");
 const { crearMenuVerPerfil } = require("../../perfil/menuVerPerfil");
 const { responderPortada } = require("../../juegos/casino/respuesta");
@@ -155,6 +156,7 @@ module.exports = {
                 "perfil_reclamar_",
                 "perfil_logrosfiltro_",
                 "perfil_colorsel_",
+                "perfil_tarjetasel_",
                 "perfil_vitrinasel_",
                 "perfil_mas_",
                 "perfil_ajustesel_",
@@ -245,6 +247,9 @@ module.exports = {
         if (accion === "color") return colorNombre.abrir(interaction, userId, targetId);
         if (accion === "colorok") return colorNombre.confirmar(interaction);
         if (accion === "colorcance") return colorNombre.cancelar(interaction);
+        if (accion === "tarjeta") return tarjetaNombre.abrir(interaction, userId, targetId);
+        if (accion === "tarjetaok") return tarjetaNombre.confirmar(interaction);
+        if (accion === "tarjetacance") return tarjetaNombre.cancelar(interaction);
         if (await atenderVitrina(interaction, accion, parts, userId, targetId)) return;
         if (accion === "comparar") {
             await responderPrivado(interaction, () => compararPanel.pantallaElegir(userId, targetId), { marcar: false });
@@ -273,6 +278,7 @@ module.exports = {
             return;
         }
         if (id.startsWith("perfil_colorsel_")) return colorNombre.elegir(interaction);
+        if (id.startsWith("perfil_tarjetasel_")) return tarjetaNombre.elegir(interaction);
         if (id.startsWith("perfil_vitrinasel_") || id.startsWith("perfil_vtr_")) return vitrinaPanel.seleccionar(interaction);
         if (await atenderMas(interaction, parts, userId)) return;
         if (id.startsWith("perfil_ranksel_")) {

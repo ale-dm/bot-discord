@@ -8,6 +8,7 @@ const eventos = require("../../systems/eventos");
 const ventajas = require("../../systems/ventajas");
 const { fmtNumero } = require("../../core/formato");
 const { colorByLevel, progressBar, nombreDePerfil } = require("./basicos");
+const { estiloDeTarjeta } = require("./estiloTarjeta");
 const { asegurar } = require("../../systems/miembrosPresentes");
 
 /** ⏳ A tu ritmo: días que faltan para el siguiente nivel según la XP de los últimos 7 días (#687). */
@@ -98,6 +99,7 @@ async function datosPerfil(guild, userId, opcionesLogros = {}, propio = false) {
     const nextReward = rewards.find((r) => r.nivel > profile.nivel);
     const summary = achievements.getSummary(guild.id, userId, opcionesLogros);
     const currentTitle = profile.title || { title: "SIN RANGO", emoji: "▫️" };
+    const estilo = estiloDeTarjeta(guild.id, userId, profile.nivel, currentTitle.title || "");
     const xpPct = profile.xp_need > 0 ? Math.floor((profile.xp / profile.xp_need) * 100) : 0;
     const history = xp.getLevelHistory(guild.id, userId, 4);
     const historyText = history.length
@@ -133,6 +135,7 @@ async function datosPerfil(guild, userId, opcionesLogros = {}, propio = false) {
         nombre,
         avatarUrl,
         rango: currentTitle.title || "Sin rango",
+        estilo: estilo.clave,
         profile,
         summary,
         evolucion,
