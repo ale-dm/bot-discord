@@ -1,6 +1,7 @@
-// 🏆 Rankings: 📅 Esta semana (#368), 🗓️ Semanas (#360) y 🏦 Patrimonio neto (#401). Devuelven los datos de texto
-// que monta rankings.js; las reglas están en systems/clasificacionSemanal, systems/clasificacion/historial y
+// 🏆 Rankings: 📅 Esta semana (#368), 📆 XP del mes (#996), 🗓️ Semanas (#360) y 🏦 Patrimonio neto (#401). Devuelven
+// los datos de texto que monta rankings.js; las reglas están en systems/xp, systems/clasificacionSemanal y
 // systems/patrimonioNeto.
+const xp = require("../../systems/xpSystem");
 const guildSettings = require("../../systems/guildSettings");
 const clasificacion = require("../../systems/clasificacionSemanal");
 const historial = require("../../systems/clasificacion/historial");
@@ -38,6 +39,24 @@ function datosEstaSemana(guildId, ahora = Date.now(), viewerId = null, presentes
         color: 0x3498db,
         titulo: "## 📅 Esta semana",
         cuerpo: `${descripcion || "Nadie ha ganado XP desde el último corte."}\n\n**⏳ Próxima clasificación**\n${pie}`,
+    };
+}
+
+/** 📆 XP del mes (#996): top 10 de la XP ganada en el mes en curso, con el puesto de quien mira. */
+function datosXpMes(guildId, ahora = Date.now(), viewerId = null, presentes = null) {
+    const top = xp.getTopXpMes(guildId, 10, ahora, presentes);
+    const { dia, desde } = xp.getXpMesActual(guildId, ahora);
+    const parcial = Boolean(desde && desde.startsWith(dia.slice(0, 7)) && !desde.endsWith("-01"));
+    let descripcion = top.map((r, i) => `${medalla(i)} <@${r.userId}> — **+${fmtNumero(r.xp)}** XP`).join("\n");
+    if (viewerId && !top.some((r) => String(r.userId) === String(viewerId))) {
+        const mio = xp.puestoXpMes(guildId, viewerId, ahora, presentes);
+        if (mio) descripcion += `\n\n👤 Tu puesto: **#${mio.puesto}** <@${viewerId}> — **+${fmtNumero(mio.xp)}** XP`;
+    }
+    return {
+        color: 0x9b59b6,
+        titulo: `## 📆 XP del mes${parcial ? ` (desde el ${desde.slice(8, 10)}/${desde.slice(5, 7)})` : ""}`,
+        cuerpo: descripcion || "Nadie ha ganado XP todavía este mes.",
+        pie: "-# XP ganada cada día del mes · el mes cuenta desde el día 1 (hora de Madrid)",
     };
 }
 
@@ -79,4 +98,4 @@ function datosPatrimonioNeto(viewerId = null, presentes = null) {
     };
 }
 
-module.exports = { proximaPublicacion, datosEstaSemana, datosSemanas, datosPatrimonioNeto };
+module.exports = { proximaPublicacion, datosEstaSemana, datosXpMes, datosSemanas, datosPatrimonioNeto };
