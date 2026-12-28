@@ -15,6 +15,7 @@ const seguro = require("../src/systems/seguroAntirrobo");
 const guildSettings = require("../src/systems/guildSettings");
 const { robar, textoAvisoVictima } = require("../src/systems/robar");
 const panel = require("../src/paneles/seguroAntirrobo");
+const { texto: textoV2, titulo: tituloV2, campo: campoV2, botones: botonesV2 } = require("./helpers/v2");
 const { handleSettingsButton } = require("../src/adminPanel/settings/botones");
 const { handleSettingsModal } = require("../src/adminPanel/settings/modales");
 
@@ -184,10 +185,9 @@ describe("pantalla del seguro en /perfil", () => {
     test("sin seguro enseña el precio, la duración y el botón de comprar", () => {
         conEfectivo("u-panel", 5000);
         const payload = panel.buildSeguro("u-panel", G);
-        const embed = payload.embeds[0].toJSON();
-        expect(embed.title).toBe("🛡️ Seguro antirrobo");
-        expect(embed.fields.find((f) => f.name === "Estado").value).toBe("Sin seguro");
-        const boton = payload.components[0].toJSON().components.find((c) => c.custom_id === "dinero_seguro_comprar");
+        expect(tituloV2(payload)).toBe("🛡️ Seguro antirrobo");
+        expect(campoV2(payload, "Estado")).toBe("Sin seguro");
+        const boton = botonesV2(payload).find((c) => c.custom_id === "dinero_seguro_comprar");
         expect(boton.label).toBe("🛡️ Comprar seguro");
         expect(boton.disabled).toBe(false);
     });
@@ -196,19 +196,15 @@ describe("pantalla del seguro en /perfil", () => {
         conEfectivo("u-panel-activo", 5000);
         seguro.comprar("u-panel-activo", G);
         const payload = panel.buildSeguro("u-panel-activo", G, "✅ Seguro activo.");
-        const embed = payload.embeds[0].toJSON();
-        expect(embed.description).toContain("✅ Seguro activo.");
-        expect(embed.fields.find((f) => f.name === "Estado").value).toContain("Activo hasta");
-        const boton = payload.components[0].toJSON().components.find((c) => c.custom_id === "dinero_seguro_comprar");
+        expect(textoV2(payload)).toContain("✅ Seguro activo.");
+        expect(campoV2(payload, "Estado")).toContain("Activo hasta");
+        const boton = botonesV2(payload).find((c) => c.custom_id === "dinero_seguro_comprar");
         expect(boton.label).toBe("🔁 Renovar seguro");
     });
 
     test("sin dinero gastable el botón de comprar sale desactivado", () => {
         conEfectivo("u-panel-pobre", 0);
-        const boton = panel
-            .buildSeguro("u-panel-pobre", G)
-            .components[0].toJSON()
-            .components.find((c) => c.custom_id === "dinero_seguro_comprar");
+        const boton = botonesV2(panel.buildSeguro("u-panel-pobre", G)).find((c) => c.custom_id === "dinero_seguro_comprar");
         expect(boton.disabled).toBe(true);
     });
 });

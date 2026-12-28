@@ -1,8 +1,10 @@
-// Respuestas de los botones y menús de /perfil cuando el mensaje pulsado es Components V2 (portada del casino,
-// #1041): Discord no deja editar un mensaje V2 con embeds ni content, así que el perfil se abre en uno nuevo privado
-// y marcado como parte del árbol privado (igual que la pestaña 🎲 Juegos abre el casino en abrirCasino).
+// Respuestas de los botones y menús de /perfil en Components V2: la navegación edita el mismo mensaje (también los
+// mensajes antiguos en embed) y solo un botón de otro panel V2 (la portada del casino) abre el perfil en uno nuevo
+// privado. Todas las ediciones pasan por `edicionV2` (attachments vacío) y difieren antes del trabajo lento.
 const { MessageFlags } = require("discord.js");
 const perfilPrivado = require("../systems/perfilPrivado");
+const { FLAG_V2 } = require("../paneles/v2");
+const { edicionV2 } = require("../paneles/v2Comun");
 
 const V2 = MessageFlags.IsComponentsV2;
 const numeroFlags = (flags) => {
@@ -19,21 +21,130 @@ function esMensajeV2(interaction) {
     return (numeroFlags(flags) & V2) === V2;
 }
 
-/** Responde en un mensaje nuevo privado y marca su id para que lo que se abra desde él siga en privado. */
-async function responderPrivado(interaction, payload) {
-    const datos = typeof payload === "string" ? { content: payload } : { ...(payload || {}) };
-    datos.flags = numeroFlags(datos.flags) | MessageFlags.Ephemeral;
-    datos.withResponse = true;
+const datoDe = (componente) => (componente && typeof componente.toJSON === "function" ? componente.toJSON() : componente);
+
+/** Todos los customId de un mensaje (recorriendo filas, contenedores y accesorios). */
+function idsDelMensaje(message) {
+    const ids = [];
+    const visitar = (componente) => {
+        const dato = datoDe(componente);
+        if (!dato || typeof dato !== "object") return;
+        if (typeof dato.custom_id === "string") ids.push(dato.custom_id);
+        for (const hijo of Array.isArray(dato.components) ? dato.components : []) visitar(hijo);
+        if (dato.accessory) visitar(dato.accessory);
+    };
+    for (const componente of Array.isArray(message?.components) ? message.components : []) visitar(componente);
+    return ids;
+}
+
+/** Un mensaje V2 de otro panel (la portada del casino): no se edita con una pantalla de perfil. */
+function esDeOtroPanelV2(interaction) {
+    if (!esMensajeV2(interaction)) return false;
+    return idsDelMensaje(interaction.message).some((id) => id.startsWith("casino_"));
+}
+
+/** Si la interacción se está atendiendo sobre un mensaje (botón, menú o modal abierto desde él). */
+function esDeMensaje(interaction) {
+    if (typeof interaction?.isFromMessage === "function") {
+        try {
+            return interaction.isFromMessage();
+        } catch {
+            // Sigue con la otra pista.
+        }
+    }
+    return Boolean(interaction?.message) || typeof interaction?.reply !== "function";
+}
+
+async function idDeRespuesta(resultado, interaction) {
+    const directo = resultado?.resource?.message?.id || resultado?.interaction?.responseMessageId || resultado?.id;
+    if (directo) return directo;
+    if (typeof interaction.fetchReply === "function") {
+        try {
+            return (await interaction.fetchReply())?.id || null;
+        } catch {
+            return null;
+        }
+    }
+    return null;
+}
+
+async function resolver(payloadOThunk) {
+    return typeof payloadOThunk === "function" ? await payloadOThunk() : await payloadOThunk;
+}
+
+function payloadV2(payload) {
+    return { ...payload, flags: numeroFlags(payload?.flags) | FLAG_V2 };
+}
+
+/** Responde en un mensaje nuevo privado V2 (difiere antes de construir) y marca su id en el árbol privado. */
+async function responderPrivado(interaction, payloadOThunk, { marcar = true } = {}) {
+    if (typeof interaction.deferReply === "function" && typeof interaction.editReply === "function") {
+        const diferido = await interaction.deferReply({ flags: MessageFlags.Ephemeral, withResponse: true });
+        const payload = payloadV2(await resolver(payloadOThunk));
+        const editado = await interaction.editReply(payload);
+        const id = await idDeRespuesta(editado ?? diferido, interaction);
+        if (marcar && id) perfilPrivado.marcar(id);
+        return editado ?? diferido;
+    }
+    const payload = await resolver(payloadOThunk);
+    const datos = { ...payloadV2(payload), flags: numeroFlags(payload?.flags) | FLAG_V2 | MessageFlags.Ephemeral, withResponse: true };
     const respuesta = await interaction.reply(datos);
-    const id = respuesta?.resource?.message?.id || respuesta?.interaction?.responseMessageId;
-    if (id) perfilPrivado.marcar(id);
+    const id = await idDeRespuesta(respuesta, interaction);
+    if (marcar && id) perfilPrivado.marcar(id);
     return respuesta;
 }
 
-/** Edita el mensaje actual; si es V2, abre el perfil en un mensaje nuevo privado sin intentar editarlo. */
-async function actualizar(interaction, payload) {
-    if (esMensajeV2(interaction)) return responderPrivado(interaction, payload);
-    return interaction.update(payload);
+/** Edita el mensaje pulsado en Components V2 (difiriendo antes de construir la pantalla). */
+async function editarMismo(interaction, payloadOThunk) {
+    if (typeof interaction.deferUpdate === "function" && typeof interaction.editReply === "function") {
+        await interaction.deferUpdate();
+        const payload = await resolver(payloadOThunk);
+        return interaction.editReply(edicionV2(payloadV2(payload)));
+    }
+    const payload = await resolver(payloadOThunk);
+    return interaction.update(edicionV2(payloadV2(payload)));
 }
 
-module.exports = { esMensajeV2, responderPrivado, actualizar };
+/** Edita el mensaje actual; si es un V2 de otro panel (casino), abre el perfil en un mensaje nuevo privado. */
+async function actualizar(interaction, payloadOThunk) {
+    if (esDeOtroPanelV2(interaction)) return responderPrivado(interaction, payloadOThunk);
+    return editarMismo(interaction, payloadOThunk);
+}
+
+/** Respuesta inicial (comando o menú contextual): difiere antes de construir y respeta el privado si toca. */
+async function responderInicial(interaction, payloadOThunk, { privado = false, marcar = privado } = {}) {
+    if (typeof interaction.deferReply === "function" && typeof interaction.editReply === "function") {
+        const opciones = privado ? { flags: MessageFlags.Ephemeral, withResponse: true } : undefined;
+        const diferido = await (opciones ? interaction.deferReply(opciones) : interaction.deferReply());
+        const editado = await interaction.editReply(payloadV2(await resolver(payloadOThunk)));
+        const id = await idDeRespuesta(editado ?? diferido, interaction);
+        if (marcar && id) perfilPrivado.marcar(id);
+        return editado ?? diferido;
+    }
+    const datosBase = payloadV2(await resolver(payloadOThunk));
+    const datos = {
+        ...datosBase,
+        flags: numeroFlags(datosBase.flags) | (privado ? MessageFlags.Ephemeral : 0),
+        ...(privado ? { withResponse: true } : {}),
+    };
+    const respuesta = await interaction.reply(datos);
+    const id = await idDeRespuesta(respuesta, interaction);
+    if (marcar && id) perfilPrivado.marcar(id);
+    return respuesta;
+}
+
+/** Marca un payload V2 como efímero para responderlo directamente en un mensaje nuevo. */
+function conEfimeroV2(payload) {
+    return { ...payloadV2(payload), flags: numeroFlags(payload?.flags) | FLAG_V2 | MessageFlags.Ephemeral };
+}
+
+module.exports = {
+    esMensajeV2,
+    esDeMensaje,
+    esDeOtroPanelV2,
+    responderPrivado,
+    responderInicial,
+    editarMismo,
+    actualizar,
+    conEfimeroV2,
+};

@@ -66,6 +66,27 @@ function embedRankingCasino(viewerId = null, presentes = null) {
         .setTimestamp();
 }
 
+/** El mismo ranking del casino en texto, para la pantalla V2 de 🏆 Rankings de /perfil. */
+function contenidoRankingCasino(viewerId = null, presentes = null) {
+    const ranking = repo.ranking(10, presentes);
+    const medals = ["🥇", "🥈", "🥉"];
+    const lines = ranking.length
+        ? ranking.map((p, i) => lineaRankingCasino(p, medals[i] || `**${i + 1}.**`))
+        : ["_No hay suficientes datos todavía (mín. 5 partidas)._"];
+    if (viewerId) {
+        const mio = repo.puestoRanking(viewerId, presentes);
+        const wr = mio ? ((mio.victorias / mio.partidas) * 100).toFixed(1) : "0.0";
+        const sign = mio && mio.gananciaTotal >= 0 ? "+" : "";
+        if (mio && mio.puesto > ranking.length)
+            lines.push("", `👤 Tu puesto: **#${mio.puesto}** — ${sign}${mio.gananciaTotal.toLocaleString("es")} · WR ${wr}%`);
+    }
+    return {
+        color: 0xffd700,
+        titulo: "## 🏆 Ranking del Casino",
+        cuerpo: "*Top 10 por ganancia neta — mín. 5 partidas*\n\n" + lines.join("\n"),
+    };
+}
+
 /**
  * Fila común al acabar una partida: 🔄 Repetir (misma apuesta) · 🎲 Otra apuesta · 📊 Stats del juego · ◀ Casino.
  * `repetir` es el customId de "Repetir" cuando no basta con casino_play_{juego}_{apuesta} (la ruleta añade el
@@ -107,6 +128,7 @@ module.exports = {
     getUserStats,
     datosStatsCasino,
     embedRankingCasino,
+    contenidoRankingCasino,
     filaFinJuego,
 
     buildHome,

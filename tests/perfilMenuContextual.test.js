@@ -10,6 +10,7 @@ const guildSettings = require("../src/systems/guildSettings");
 const perfilPrivado = require("../src/systems/perfilPrivado");
 const perfilCmd = require("../src/commands/progresion/perfil");
 const { menusDe, atenderMenuContextual } = require("../src/discord/menusContextuales");
+const { ids: idsV2, campo: campoV2, texto: textoV2 } = require("./helpers/v2");
 
 let n = 0;
 const nuevaId = (prefijo) => `${prefijo}-${++n}`;
@@ -20,7 +21,7 @@ const nuevoGuild = () => {
 
 const cliente = { contextMenus: new Map([["Ver perfil", menusDe(perfilCmd)[0]]]) };
 const esEfimero = (payload) => Boolean(payload?.flags & MessageFlags.Ephemeral);
-const idsDe = (payload) => payload.components.flatMap((r) => r.toJSON().components.map((c) => c.custom_id));
+const idsDe = (payload) => idsV2(payload);
 
 const menuInteraccion = (guild, extra = {}) => {
     const id = nuevaId("msg-menu");
@@ -65,7 +66,7 @@ test("desde el menú de otra persona se abre su perfil en privado con las pesta�
     await atenderMenuContextual(cliente, i);
     const payload = i.reply.mock.calls[0][0];
     expect(esEfimero(payload)).toBe(true);
-    expect(payload.embeds[0].data.fields.some((f) => f.name === "💰 Dinero" && f.value.includes("321"))).toBe(true);
+    expect(campoV2(payload, "💰 Dinero")).toContain("321");
     expect(idsDe(payload)).toEqual(
         expect.arrayContaining([
             `perfil_ver_yo_${targetId}`,
@@ -92,7 +93,7 @@ test("respeta la economía y los logros de Plex que la otra persona oculta", asy
     const i = menuInteraccion(g, { targetUser: { id: targetId, username: "oculta", tag: "oculta", bot: false }, targetId });
     await atenderMenuContextual(cliente, i);
     const payload = i.reply.mock.calls[0][0];
-    expect(payload.embeds[0].data.fields.some((f) => f.name === "💰 Dinero")).toBe(false);
+    expect(campoV2(payload, "💰 Dinero")).toBeUndefined();
     expect(idsDe(payload).some((id) => id.startsWith(`perfil_plex_yo_${targetId}`))).toBe(false);
 
     const update = jest.fn(async () => {});
@@ -148,7 +149,7 @@ test("alguien que ya no está en el servidor abre su perfil aunque no tenga dato
     await atenderMenuContextual(cliente, i);
     const payload = i.reply.mock.calls[0][0];
     expect(esEfimero(payload)).toBe(true);
-    expect(payload.embeds[0].data.author.name).toContain(targetId);
+    expect(textoV2(payload)).toContain(targetId);
     expect(i.followUp).not.toHaveBeenCalled();
 });
 
@@ -204,5 +205,5 @@ test("los permisos de /perfil limitan el menú: desactivado, canal, roles y mant
         memberPermissions: { has: () => true },
     });
     await atenderMenuContextual(cliente, admin);
-    expect(admin.reply.mock.calls[0][0].embeds).toBeTruthy();
+    expect(idsDe(admin.reply.mock.calls[0][0])).toContain("perfil_ver_yo_ana");
 });

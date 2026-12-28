@@ -10,6 +10,17 @@ const plexRankings = require("../src/systems/plexRankings");
 const plexResumen = require("../src/systems/plexResumen");
 const perfilPanel = require("../src/paneles/perfil");
 const perfilCmd = require("../src/commands/progresion/perfil");
+const { FLAG_V2 } = require("../src/paneles/v2");
+const {
+    texto: textoV2,
+    titulo: tituloV2,
+    campo: campoV2,
+    campos: camposV2,
+    ids: idsV2,
+    selects: selectsV2,
+    filas: filasV2,
+} = require("./helpers/v2");
+const { contarLimites } = require("./helpers/limitesV2");
 
 const G = nuevoGuild("guild-perfil");
 const guild = {
@@ -23,26 +34,26 @@ const guild = {
 
 /** Lo que se manda a Discord es válido: como mucho 5 filas de 5, ids únicos y de 100 caracteres. */
 function valido(payload) {
-    const ids = [];
-    expect(payload.components.length).toBeLessThanOrEqual(5);
-    for (const fila of payload.components) {
-        const json = fila.toJSON();
-        expect(json.components.length).toBeLessThanOrEqual(5);
-        for (const c of json.components) {
-            if (c.custom_id) ids.push(c.custom_id);
-            expect((c.custom_id || "").length).toBeLessThanOrEqual(100);
-            expect((c.options || []).length).toBeLessThanOrEqual(25);
-        }
+    expect(payload.flags & FLAG_V2).toBe(FLAG_V2);
+    if ("embeds" in payload) {
+        expect(payload.content).toBeNull();
+        expect(payload.embeds).toEqual([]);
+        expect(payload.attachments).toEqual([]);
+    } else {
+        expect(payload).not.toHaveProperty("content");
     }
-    expect(new Set(ids).size).toBe(ids.length);
-    for (const e of payload.embeds || []) {
-        const d = e.toJSON();
-        expect((d.description || "").length).toBeLessThanOrEqual(4096);
-        for (const f of d.fields || []) expect(f.value.length).toBeLessThanOrEqual(1024);
-    }
+    const cuenta = contarLimites(payload);
+    expect(cuenta.componentes).toBeLessThanOrEqual(40);
+    expect(cuenta.caracteres).toBeLessThanOrEqual(4000);
+    expect(cuenta.caracteresEtiquetas).toBeLessThanOrEqual(4000);
+    const lista = idsV2(payload);
+    expect(new Set(lista).size).toBe(lista.length);
+    for (const id of lista) expect(id.length).toBeLessThanOrEqual(100);
+    for (const fila of filasV2(payload)) expect(fila.components.length).toBeLessThanOrEqual(5);
+    for (const sel of selectsV2(payload)) expect(sel.options.length).toBeLessThanOrEqual(25);
     return payload;
 }
-const ids = (payload) => payload.components.flatMap((f) => f.toJSON().components.map((c) => c.custom_id));
+const ids = (payload) => idsV2(payload);
 const boton = async (customId, user = "disc-1") => {
     const update = jest.fn(async () => {});
     await perfilCmd.handleButton(null, { customId, user: { id: user }, guild, guildId: G, update, reply: jest.fn() });
@@ -89,10 +100,10 @@ beforeAll(async () => {
 describe("🏅 Logros: los de Plex solo a quien lo tiene vinculado (F-PX-02e)", () => {
     test("sin Plex vinculado no se ven los 87 fijos de Plex ni cuentan en el total", () => {
         const p = valido(perfilPanel.buildLogros(G, "disc-3", "disc-3", 0, true));
-        expect(p.embeds[0].data.description).not.toMatch(/\(plex/);
+        expect(textoV2(p)).not.toMatch(/\(plex/);
         // Los secretos sin conseguir tampoco cuentan en el total (como siempre).
         const total = achievements.CATALOG.filter((a) => a.category !== "plex" && !a.hidden).length;
-        expect(p.embeds[0].data.fields[0].value).toBe(`1/${total} (${Math.round(100 / total)}%)`);
+        expect(campoV2(p, "Completados")).toBe(`1/${total} (${Math.round(100 / total)}%)`);
         // En su perfil (👤) y para el Duende, igual.
         expect(achievements.getSummary(G, "disc-3", plexTrofeos.opcionesPerfil(G, "disc-3", true)).total).toBe(total);
         const { DUENDE_TOOL_EXECUTORS } = require("../src/services/duende/herramientas");
@@ -116,7 +127,7 @@ describe("🏅 Logros: los de Plex solo a quien lo tiene vinculado (F-PX-02e)", 
 
 describe("🏅 Logros: filtro (F-PX-02e)", () => {
     // Los menús del filtro: el de las categorías y, dentro de 🍿 Plex, el de lo de Plex.
-    const menuDe = (payload, customId) => payload.components.map((f) => f.toJSON().components[0]).find((c) => c.custom_id === customId);
+    const menuDe = (payload, customId) => selectsV2(payload).find((c) => c.custom_id === customId);
     const valores = (m) => m.options.map((o) => o.value);
     const elegido = (m) => m.options.find((o) => o.default)?.value;
 
@@ -146,7 +157,7 @@ describe("🏅 Logros: filtro (F-PX-02e)", () => {
 
     test("con 🍿 Plex elegido sale otro menú con todo lo de Plex; fuera de Plex, no", async () => {
         const p = await menu("perfil_logrosfiltro_disc-1_disc-1_0", ["cat-plex"]);
-        expect(p.embeds[0].data.title).toBe("🏅 Tus logros · 🍿 Plex");
+        expect(tituloV2(p)).toBe("🏅 Tus logros · 🍿 Plex");
         expect(elegido(menuDe(p, "perfil_logrosfiltro_disc-1_disc-1_0"))).toBe("cat-plex");
         const dePlex = menuDe(p, "perfil_logrosfiltro_disc-1_disc-1_0_plex");
         expect(valores(dePlex)).toEqual(["cat-plex", "trofeos", "dif-facil", "dif-normal", "dif-gordo"]);
@@ -159,7 +170,9 @@ describe("🏅 Logros: filtro (F-PX-02e)", () => {
         ]);
         expect(elegido(dePlex)).toBe("cat-plex");
         // Todos los de Plex, y solo esos.
-        const lineas = p.embeds[0].data.description.split("\n").filter((l) => /^(✅|🎁|⏳)/.test(l));
+        const lineas = textoV2(p)
+            .split("\n")
+            .filter((l) => /^(✅|🎁|⏳)/.test(l));
         expect(lineas.length).toBeGreaterThan(0);
         expect(lineas.every((l) => l.includes("(plex"))).toBe(true);
         // Otra categoría: el de dentro de Plex se va.
@@ -171,9 +184,9 @@ describe("🏅 Logros: filtro (F-PX-02e)", () => {
     test("elegir un filtro: solo esos, el título lo dice, y los botones lo conservan", async () => {
         // Desde el menú de dentro de 🍿 Plex (su "_plex" sobra al leerlo).
         const p = await menu("perfil_logrosfiltro_disc-1_disc-1_0_plex", ["trofeos"]);
-        expect(p.embeds[0].data.title).toBe("🏅 Tus logros · 🏆 Solo trofeos de Plex");
-        expect(p.embeds[0].data.description).toMatch(/Breaking Bad/);
-        expect(p.embeds[0].data.description).not.toMatch(/\(social|Se apagan las luces/);
+        expect(tituloV2(p)).toBe("🏅 Tus logros · 🏆 Solo trofeos de Plex");
+        expect(textoV2(p)).toMatch(/Breaking Bad/);
+        expect(textoV2(p)).not.toMatch(/\(social|Se apagan las luces/);
         expect(ids(p)).toEqual(
             expect.arrayContaining([
                 "perfil_logros_disc-1_disc-1_-1_0_trofeos",
@@ -191,32 +204,34 @@ describe("🏅 Logros: filtro (F-PX-02e)", () => {
             expect.arrayContaining(["perfil_logrosfiltro_disc-1_disc-1_1", "perfil_logrosfiltro_disc-1_disc-1_1_plex"]),
         );
         const facil = await menu("perfil_logrosfiltro_disc-1_disc-1_1_plex", ["dif-facil"]);
-        expect(facil.embeds[0].data.title).toBe("🏅 Tus logros · 🍿 Plex: 🟢 Fácil");
+        expect(tituloV2(facil)).toBe("🏅 Tus logros · 🍿 Plex: 🟢 Fácil");
         expect(ids(facil)).toContain("perfil_logros_disc-1_disc-1_0_0_dif-facil");
     });
 
     test("pasar página y ver secretos con un filtro puesto; la pestaña 🏅 Logros lo quita", async () => {
         const facil = await menu("perfil_logrosfiltro_disc-1_disc-1_0", ["dif-facil"]);
-        const lineas = facil.embeds[0].data.description.split("\n").filter((l) => /^(✅|🎁|⏳)/.test(l));
+        const lineas = textoV2(facil)
+            .split("\n")
+            .filter((l) => /^(✅|🎁|⏳)/.test(l));
         expect(lineas.length).toBeGreaterThan(0);
         expect(lineas.every((l) => l.includes("🟢 Fácil"))).toBe(true);
         const pagina2 = await boton("perfil_logros_disc-1_disc-1_1_0_dif-facil");
-        expect(pagina2.embeds[0].data.fields.find((f) => f.name === "Página").value).toMatch(/^2\//);
-        expect(pagina2.embeds[0].data.title).toMatch(/🟢 Fácil/);
+        expect(campoV2(pagina2, "Página")).toMatch(/^2\//);
+        expect(tituloV2(pagina2)).toMatch(/🟢 Fácil/);
         const todos = await boton("perfil_logros_disc-1_disc-1_0_0_tab");
-        expect(todos.embeds[0].data.title).toBe("🏅 Tus logros");
+        expect(tituloV2(todos)).toBe("🏅 Tus logros");
         // Un filtro que no existe (un id viejo o inventado) es "todos".
-        expect(perfilPanel.buildLogros(G, "disc-1", "disc-1", 0, false, "cat-nada").embeds[0].data.title).toBe("🏅 Tus logros");
+        expect(tituloV2(perfilPanel.buildLogros(G, "disc-1", "disc-1", 0, false, "cat-nada"))).toBe("🏅 Tus logros");
     });
 
     test("el select y el botón antiguos de reclamar no pagan y vuelven al mismo filtro", async () => {
         const antes = require("../src/systems/dinero").cuenta("disc-1").efectivo;
         const p = await menu("perfil_reclamar_disc-1_disc-1_cat-plex", ["plex_pelis_1"]);
-        expect(p.content).toMatch(/se cobran solos/);
-        expect(p.embeds[0].data.title).toBe("🏅 Tus logros · 🍿 Plex");
+        expect(textoV2(p)).toMatch(/se cobran solos/);
+        expect(tituloV2(p)).toBe("🏅 Tus logros · 🍿 Plex");
         const todo = await boton("perfil_reclamartodo_disc-1_disc-1_cat-plex");
-        expect(todo.content).toMatch(/se cobran solos/);
-        expect(todo.embeds[0].data.title).toBe("🏅 Tus logros · 🍿 Plex");
+        expect(textoV2(todo)).toMatch(/se cobran solos/);
+        expect(tituloV2(todo)).toBe("🏅 Tus logros · 🍿 Plex");
         expect(require("../src/systems/dinero").cuenta("disc-1").efectivo).toBe(antes);
     });
 
@@ -248,8 +263,8 @@ describe("🍿 Plex en /perfil (F-PX-09)", () => {
 
     test("horas, series terminadas, idiomas y lo que le falta poco", async () => {
         const p = await boton("perfil_plex_disc-1_disc-1");
-        const campos = Object.fromEntries(p.embeds[0].data.fields.map((f) => [f.name, f.value]));
-        expect(p.embeds[0].data.title).toBe("🍿 Tu Plex");
+        const campos = camposV2(p);
+        expect(tituloV2(p)).toBe("🍿 Tu Plex");
         expect(campos["⏱️ Visto"]).toBe("**16 h** · 12 películas · 4 episodios de 2 series");
         expect(campos["📺 Series terminadas"]).toBe("**1**");
         // 8 de 16 en inglés con subtítulos en castellano (VOSE); el resto, sin dato o en castellano.
@@ -263,19 +278,17 @@ describe("🍿 Plex en /perfil (F-PX-09)", () => {
         expect(ids(p)).toContain("perfil_logros_disc-1_disc-1_0_0_cat-plex");
         // El botón lleva a sus logros de Plex.
         const logros = await boton("perfil_logros_disc-1_disc-1_0_0_cat-plex");
-        expect(logros.embeds[0].data.title).toBe("🏅 Tus logros · 🍿 Plex");
+        expect(tituloV2(logros)).toBe("🏅 Tus logros · 🍿 Plex");
     });
 
     test("el de otro se ve entero salvo si lo oculta; sin Plex, lo dice", async () => {
         const deAna = await boton("perfil_plex_disc-3_disc-1", "disc-3");
-        expect(deAna.embeds[0].data.title).toBe("🍿 Plex");
-        expect(deAna.embeds[0].data.fields.length).toBeGreaterThan(3);
+        expect(tituloV2(deAna)).toBe("🍿 Plex");
+        expect(Object.keys(camposV2(deAna)).length).toBeGreaterThan(3);
         const deLuis = await boton("perfil_plex_disc-1_disc-2");
-        expect(deLuis.embeds[0].data.description).toBe("<@disc-2> ha ocultado sus logros de Plex. 🙈");
-        expect(perfilPanel.buildPlex(guild, "disc-2", "disc-2").embeds[0].data.fields.length).toBeGreaterThan(3);
-        expect(perfilPanel.buildPlex(guild, "disc-3", "disc-3").embeds[0].data.description).toMatch(
-            /^No tienes la cuenta de Plex vinculada/,
-        );
+        expect(textoV2(deLuis)).toContain("<@disc-2> ha ocultado sus logros de Plex. 🙈");
+        expect(Object.keys(camposV2(perfilPanel.buildPlex(guild, "disc-2", "disc-2"))).length).toBeGreaterThan(3);
+        expect(textoV2(perfilPanel.buildPlex(guild, "disc-3", "disc-3"))).toMatch(/No tienes la cuenta de Plex vinculada/);
     });
 
     test("/perfil seccion:🍿 Plex la abre directamente", async () => {
@@ -286,7 +299,7 @@ describe("🍿 Plex en /perfil (F-PX-09)", () => {
             options: { getUser: () => null, getString: () => "plex" },
             reply,
         });
-        expect(reply.mock.calls[0][0].embeds[0].data.title).toBe("🍿 Tu Plex");
+        expect(tituloV2(reply.mock.calls[0][0])).toBe("🍿 Tu Plex");
         expect(
             perfilCmd.data
                 .toJSON()
@@ -337,8 +350,8 @@ describe("🍿 Plex en /perfil (F-PX-09)", () => {
 describe("🏆 Rankings → 🍿 Plex (F-PX-10)", () => {
     test("está en el menú de rankings", async () => {
         const p = await menu("perfil_ranksel_disc-1_disc-1", ["plex"]);
-        expect(p.embeds[0].data.title).toBe("🍿 Rankings de Plex");
-        const opciones = p.components[0].toJSON().components[0].options;
+        expect(tituloV2(p)).toBe("🍿 Rankings de Plex");
+        const opciones = selectsV2(p)[0].options;
         expect(opciones.find((o) => o.default).value).toBe("plex");
     });
 
@@ -380,7 +393,7 @@ describe("🏆 Rankings → 🍿 Plex (F-PX-10)", () => {
         expect(r.poliglota).toEqual([{ discordUserId: "disc-1", n: 4 }]);
         expect(r.gordos).toEqual([{ discordUserId: "disc-1", n: 2 }]);
         const p = await boton("perfil_rank_disc-1_disc-1_plex_0");
-        const campos = Object.fromEntries(p.embeds[0].data.fields.map((f) => [f.name, f.value]));
+        const campos = camposV2(p);
         expect(campos["🏆 Más logros de Plex"]).toMatch(/^🥇 <@disc-1> — \*\*\d+\*\*$/);
         expect(campos["🎰 Más Gordos del Plex"]).toBe("🥇 <@disc-1> — **2**");
         expect(campos["🗣️ Más políglota"]).toBe("🥇 <@disc-1> — **4 de idioma**");
@@ -388,12 +401,12 @@ describe("🏆 Rankings → 🍿 Plex (F-PX-10)", () => {
         // Este mes (el de hoy), nadie: todo lo de la prueba es de mayo de 2026.
         const mes = Object.keys(campos).find((k) => k.startsWith("⏱️ Más horas en "));
         expect(campos[mes]).toBe("Nadie todavía.");
-        expect(p.embeds[0].data.footer.text).toMatch(/Quien oculta sus logros de Plex no sale en los de logros/);
+        expect(textoV2(p)).toMatch(/Quien oculta sus logros de Plex no sale en los de logros/);
     });
 
     test("sin nadie vinculado, lo dice", async () => {
         const p = await perfilPanel.buildRankings({ ...guild, id: nuevoGuild("vacio") }, "a", "a", "plex");
-        expect(p.embeds[0].data.description).toBe("Nadie tiene la cuenta de Plex vinculada todavía.");
+        expect(textoV2(p)).toContain("Nadie tiene la cuenta de Plex vinculada todavía.");
         expect(plexRankings.rankings(nuevoGuild("vacio"))).toBeNull();
     });
 });

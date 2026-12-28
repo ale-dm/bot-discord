@@ -3,11 +3,12 @@
 const db = require("../src/core/db");
 const xp = require("../src/systems/xpSystem");
 const perfilPanel = require("../src/paneles/perfil");
+const { campo: campoV2 } = require("./helpers/v2");
 
 let n = 0;
 const nuevoGuild = () => `pr-ritmo-${++n}`;
 const guild = (id) => ({ id, name: "Servidor", members: { cache: new Map(), fetch: async () => null }, iconURL: () => null });
-const campoRitmo = (embed) => embed.embeds[0].data.fields.find((f) => f.name === "⏳ A tu ritmo").value;
+const campoRitmo = (payload) => campoV2(payload, "⏳ A tu ritmo");
 
 beforeEach(() => {
     jest.useFakeTimers({ now: new Date("2026-12-16T12:00:00Z") });
@@ -31,7 +32,7 @@ test("estima los días según la XP de los últimos 7 días y deja, al menos, un
 
     // «A tu ritmo» solo se enseña en el perfil propio, no cuando lo mira otra persona.
     const ajeno = await perfilPanel.buildPerfil(guild(g), "otro", "u");
-    expect(ajeno.embeds[0].data.fields.some((f) => f.name === "⏳ A tu ritmo")).toBe(false);
+    expect(campoV2(ajeno, "⏳ A tu ritmo")).toBeUndefined();
 
     db.prepare("UPDATE xp_users SET xp = ? WHERE guildId = ? AND userId = 'u'").run(need - 10, g);
     expect(campoRitmo(await perfilPanel.buildPerfil(guild(g), "u", "u"))).toMatch(/^≈ 1 día /);

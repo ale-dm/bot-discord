@@ -53,10 +53,38 @@ function titulo(payload) {
     return m?.[1];
 }
 
-function campo(payload, nombre) {
-    const escapado = String(nombre).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const m = new RegExp(`\\*\\*${escapado}\\*\\*\\n([\\s\\S]*?)(?=\\n\\n\\*\\*|\\n\\n-#|$)`).exec(texto(payload));
-    return m?.[1];
+/** Los campos de texto con formato `**Nombre**\nvalor` o `**Nombre** valor · **Otro** valor`. */
+function listaCampos(payload) {
+    const lineas = texto(payload).split("\n");
+    const salida = [];
+    for (let i = 0; i < lineas.length; i++) {
+        const linea = lineas[i];
+        if (/^\*\*[^*]+\*\*$/.test(linea)) {
+            const name = linea.slice(2, -2);
+            const vals = [];
+            let j = i + 1;
+            while (j < lineas.length && lineas[j].trim() !== "" && !/^\*\*[^*]+\*\*$/.test(lineas[j]) && !lineas[j].startsWith("-# ")) {
+                vals.push(lineas[j]);
+                j++;
+            }
+            salida.push({ name, value: vals.join("\n") });
+            i = j - 1;
+            continue;
+        }
+        if (/^\*\*[^*]+\*\* /.test(linea)) {
+            for (const parte of linea.split(/\s·\s(?=\*\*[^*]+\*\* )/)) {
+                const m = /^\*\*([^*]+)\*\* (.*)$/.exec(parte);
+                if (m) salida.push({ name: m[1], value: m[2] });
+            }
+        }
+    }
+    return salida;
 }
 
-module.exports = { json, panel, texto, children, filas, botones, selects, ids, titulo, campo };
+const campos = (payload) => Object.fromEntries(listaCampos(payload).map((c) => [c.name, c.value]));
+
+function campo(payload, nombre) {
+    return campos(payload)[nombre];
+}
+
+module.exports = { json, panel, texto, children, filas, botones, selects, ids, titulo, campo, listaCampos, campos };

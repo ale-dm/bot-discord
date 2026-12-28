@@ -1,6 +1,6 @@
 // ⚖️ Comparar dos perfiles lado a lado: nivel, XP, voz, logros, economía y Plex. Cada columna respeta lo que esa
 // persona haya ocultado a quien mira (economía y logros de Plex), sea quien sea quien compara.
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, UserSelectMenuBuilder, escapeMarkdown } = require("discord.js");
+const { ActionRowBuilder, ButtonBuilder, ButtonStyle, UserSelectMenuBuilder, escapeMarkdown } = require("discord.js");
 const xp = require("../../systems/xpSystem");
 const dinero = require("../../systems/dinero");
 const privacidad = require("../../systems/privacidadEconomia");
@@ -10,6 +10,7 @@ const plexTrofeos = require("../../systems/plexTrofeos");
 const plexResumen = require("../../systems/plexResumen");
 const { fmtNumero } = require("../../core/formato");
 const { asegurar } = require("../../systems/miembrosPresentes");
+const { pantalla } = require("./pantallaV2");
 
 const horas = (segundos) => (Number(segundos || 0) / 3600).toLocaleString("es", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
@@ -104,21 +105,36 @@ function menuElegir(ownerId, targetId) {
     );
 }
 
+/** La pantalla para elegir a la otra persona con la que comparar (privada, la pide el botón Comparar). */
+function pantallaElegir(ownerId, targetId) {
+    return pantalla({
+        color: 0x1abc9c,
+        titulo: "## ⚖️ Comparar perfiles",
+        bloques: ["⚖️ ¿Con quién quieres comparar ese perfil?"],
+        filas: [menuElegir(ownerId, targetId)],
+    });
+}
+
 /** ⚖️ Perfil de `aId` frente a `bId`, con lo que cada uno deja ver a `viewerId` (#683). */
 async function buildComparar(guild, viewerId, aId, bId) {
     const [nombreA, nombreB, presentes] = await Promise.all([nombreVisible(guild, aId), nombreVisible(guild, bId), asegurar(guild)]);
     const a = resumenVisible(guild.id, viewerId, aId, presentes);
     const b = resumenVisible(guild.id, viewerId, bId, presentes);
-    const embed = new EmbedBuilder()
-        .setTitle("⚖️ Perfiles lado a lado")
-        .setColor(0x1abc9c)
-        .setFooter({ text: "Cada columna respeta lo que esa persona haya ocultado." })
-        .addFields(
-            { name: `👤 ${nombreA}`, value: lineasPersona(a), inline: true },
-            { name: `👤 ${nombreB}`, value: lineasPersona(b), inline: true },
-        )
-        .setTimestamp();
-    return { content: "", embeds: [embed], components: [botonComparar(viewerId, aId)] };
+    return pantalla({
+        color: 0x1abc9c,
+        titulo: "## ⚖️ Perfiles lado a lado",
+        bloques: [`### 👤 ${nombreA}\n${lineasPersona(a)}`, `### 👤 ${nombreB}\n${lineasPersona(b)}`],
+        pie: "-# Cada columna respeta lo que esa persona haya ocultado.",
+        filas: [botonComparar(viewerId, aId)],
+    });
 }
 
-module.exports = { buildComparar, menuElegir, resumenVisible, textoEconomia, textoPlex, nombreVisible };
+module.exports = {
+    buildComparar,
+    menuElegir,
+    pantallaElegir,
+    resumenVisible,
+    textoEconomia,
+    textoPlex,
+    nombreVisible,
+};

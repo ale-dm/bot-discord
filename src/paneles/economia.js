@@ -5,7 +5,6 @@
 // También el botón "💵 Sacar del banco" que ponen el casino, la tienda y la cripto cuando no te llega el
 // efectivo. Los datos, en systems/dinero; los botones dinero_* los atiende src/perfil/dinero.
 const {
-    EmbedBuilder,
     ActionRowBuilder,
     ButtonBuilder,
     ButtonStyle,
@@ -21,6 +20,7 @@ const { filasImporte } = require("./importes");
 const patrimonio = require("../systems/patrimonio");
 const patrimonioDiario = require("../systems/patrimonioDiario");
 const privacidad = require("../systems/privacidadEconomia");
+const { pantalla, textoCampos } = require("./perfil/pantallaV2");
 
 const POR_PAGINA = 10;
 const signo = (n) => `${n > 0 ? "+" : ""}${fmtNumero(n)}`;
@@ -89,33 +89,22 @@ function camposPatrimonio(targetId, propio) {
     return campos;
 }
 
-function embedEconomia({ nombre, aviso, c, ganado, perdido, objetos, cartera, prestamo, propio = false, targetId = null }) {
-    const embed = new EmbedBuilder()
-        .setTitle(`💰 Economía · ${nombre}`)
-        .setDescription(
-            (aviso ? `${aviso}\n\n` : "") +
-                "💵 El **efectivo** es lo que se gasta: casino, apuestas, tienda, cripto y transferencias. " +
-                "🏦 El **banco** es el sitio seguro: ahí no se gasta, hay que sacarlo antes. " +
-                "🥷 El **dinero negro** es lo robado con `/robar`: se gasta igual en tienda/casino/apuestas, " +
-                "pero no se puede meter en el banco ni cuenta como patrimonio hasta blanquearse.",
-        )
-        .addFields(
-            { name: "💵 Efectivo", value: `**${fmtNumero(c.efectivo)}** 🪙`, inline: true },
-            { name: "🏦 Banco", value: `**${fmtNumero(c.banco)}** 🪙`, inline: true },
-            { name: "💰 Total", value: `**${fmtNumero(c.total)}** 🪙`, inline: true },
-            { name: "🥷 Dinero negro", value: `**${fmtNumero(c.negro)}** 🪙`, inline: true },
-            { name: "📈 Ganado en casino", value: `+${fmtNumero(ganado)}`, inline: true },
-            { name: "📉 Perdido en casino", value: `-${fmtNumero(perdido)}`, inline: true },
-            { name: "🎒 Objetos", value: fmtNumero(objetos), inline: true },
-        )
-        .setColor(0xf1c40f)
-        .setTimestamp();
-    if (targetId) embed.addFields(...camposPatrimonio(targetId, propio));
+function camposEconomia({ nombre, aviso, c, ganado, perdido, objetos, cartera, prestamo, propio = false, targetId = null }) {
+    const campos = [
+        { name: "💵 Efectivo", value: `**${fmtNumero(c.efectivo)}** 🪙`, inline: true },
+        { name: "🏦 Banco", value: `**${fmtNumero(c.banco)}** 🪙`, inline: true },
+        { name: "💰 Total", value: `**${fmtNumero(c.total)}** 🪙`, inline: true },
+        { name: "🥷 Dinero negro", value: `**${fmtNumero(c.negro)}** 🪙`, inline: true },
+        { name: "📈 Ganado en casino", value: `+${fmtNumero(ganado)}`, inline: true },
+        { name: "📉 Perdido en casino", value: `-${fmtNumero(perdido)}`, inline: true },
+        { name: "🎒 Objetos", value: fmtNumero(objetos), inline: true },
+    ];
+    if (targetId) campos.push(...camposPatrimonio(targetId, propio));
     if (cartera.lineas.length) {
         const lineas = cartera.lineas.map(
             (l) => `${l.info?.emoji || "💰"} **${l.cantidad.toFixed(4)} ${l.cripto}** ≈ ${fmtNumero(Math.floor(l.valor))} 🪙`,
         );
-        embed.addFields({
+        campos.push({
             name: "💹 Cartera cripto",
             value: `${lineas.join("\n")}\nTotal ≈ **${fmtNumero(Math.floor(cartera.total))}** 🪙`,
         });
@@ -123,7 +112,7 @@ function embedEconomia({ nombre, aviso, c, ganado, perdido, objetos, cartera, pr
     // 🧙 Préstamo del Duende (F-DU-03), si tiene uno sin devolver.
     if (prestamo) {
         const vence = Math.floor(prestamo.vence_en / 1000);
-        embed.addFields({
+        campos.push({
             name: "🧙 Préstamo del Duende",
             value:
                 prestamo.estado === "deuda"
@@ -131,7 +120,17 @@ function embedEconomia({ nombre, aviso, c, ganado, perdido, objetos, cartera, pr
                     : `Devuelve **${fmtNumero(prestamo.falta)}** 🪙 antes del <t:${vence}:f> (<t:${vence}:R>). Si no, se cobra solo.`,
         });
     }
-    return embed;
+    return {
+        titulo: `## 💰 Economía · ${nombre}`,
+        bloques: [
+            aviso,
+            "💵 El **efectivo** es lo que se gasta: casino, apuestas, tienda, cripto y transferencias. " +
+                "🏦 El **banco** es el sitio seguro: ahí no se gasta, hay que sacarlo antes. " +
+                "🥷 El **dinero negro** es lo robado con `/robar`: se gasta igual en tienda/casino/apuestas, " +
+                "pero no se puede meter en el banco ni cuenta como patrimonio hasta blanquearse.",
+            textoCampos(campos),
+        ],
+    };
 }
 
 // Las filas de botones: acciones de dinero (solo en la propia cuenta), movimientos, y el préstamo, los negocios y el límite
@@ -196,11 +195,12 @@ function filasEconomia({ viewerId, targetId, propio, c, prestamo }) {
 
 /** Lo que ve otra persona si la economía está oculta (#377). */
 function pantallaOculta(viewerId, targetId, nombre) {
-    const embed = new EmbedBuilder()
-        .setTitle(`💰 Economía · ${nombre}`)
-        .setDescription(`<@${targetId}> ha ocultado su economía. 🙈`)
-        .setColor(0x95a5a6);
-    return { content: "", embeds: [embed], components: [filaPestanasPerfil(viewerId, targetId, "eco")] };
+    return pantalla({
+        color: 0x95a5a6,
+        titulo: `## 💰 Economía · ${nombre}`,
+        bloques: [`<@${targetId}> ha ocultado su economía. 🙈`],
+        filas: [filaPestanasPerfil(viewerId, targetId, "eco")],
+    });
 }
 
 /**
@@ -216,9 +216,13 @@ async function buildEconomia({ viewerId, targetId = viewerId, nombre, guildId = 
     const objetos = repo.objetosEnInventario(targetId);
     const prestamo = require("../systems/prestamos").abierto(targetId);
 
-    const embed = embedEconomia({ nombre, aviso, c, ganado, perdido, objetos, cartera, prestamo, propio, targetId });
-    const components = filasEconomia({ viewerId, targetId, propio, c, prestamo });
-    return { content: "", embeds: [embed], components };
+    const datos = camposEconomia({ nombre, aviso, c, ganado, perdido, objetos, cartera, prestamo, propio, targetId });
+    return pantalla({
+        color: 0xf1c40f,
+        titulo: datos.titulo,
+        bloques: datos.bloques,
+        filas: filasEconomia({ viewerId, targetId, propio, c, prestamo }),
+    });
 }
 
 /** Historial de movimientos de `targetId` con filtro por tipo (`todo` = sin filtro) y páginas. */
@@ -231,11 +235,6 @@ function buildMovimientos(viewerId, targetId, tipo = "todo", pagina = 0) {
         const icono = (dinero.TIPOS[m.tipo] || "📦").split(" ")[0];
         return `${icono} \`${cuando}\` ${m.descripcion} · **${signo(m.cantidad)}**`;
     });
-    const embed = new EmbedBuilder()
-        .setTitle(`📜 Movimientos${filtro ? ` · ${dinero.TIPOS[filtro]}` : ""}${viewerId === targetId ? "" : ` de <@${targetId}>`}`)
-        .setDescription(lineas.join("\n").slice(0, 4000) || "No hay movimientos.")
-        .setFooter({ text: `Página ${pagina + 1} de ${paginas} · ${total} movimientos` })
-        .setColor(0x95a5a6);
     // Discord admite 25 opciones por selector: "todo" + los tipos, sin el cajón "otro" (sus movimientos salen en Todo). Los
     // que no caben en el primero van en un segundo selector («Más tipos»), con el sufijo _2 en el id.
     const opciones = [["todo", "📋 Todo"], ...Object.entries(dinero.TIPOS).filter(([clave]) => clave !== "otro")].map(([value, label]) => ({
@@ -246,10 +245,12 @@ function buildMovimientos(viewerId, targetId, tipo = "todo", pagina = 0) {
     const selectores = [];
     for (let i = 0; i < opciones.length; i += 25) {
         selectores.push(
-            new StringSelectMenuBuilder()
-                .setCustomId(`dinero_filtro_${targetId}${i ? "_2" : ""}`)
-                .setPlaceholder(i ? "Más tipos" : "Filtrar por tipo")
-                .addOptions(opciones.slice(i, i + 25)),
+            new ActionRowBuilder().addComponents(
+                new StringSelectMenuBuilder()
+                    .setCustomId(`dinero_filtro_${targetId}${i ? "_2" : ""}`)
+                    .setPlaceholder(i ? "Más tipos" : "Filtrar por tipo")
+                    .addOptions(opciones.slice(i, i + 25)),
+            ),
         );
     }
     const nav = new ActionRowBuilder().addComponents(
@@ -271,7 +272,13 @@ function buildMovimientos(viewerId, targetId, tipo = "todo", pagina = 0) {
             new ButtonBuilder().setCustomId(`dinero_exportar_${tipo}`).setLabel("📤 Exportar").setStyle(ButtonStyle.Secondary),
         );
     }
-    return { content: "", embeds: [embed], components: [...selectores.map((s) => new ActionRowBuilder().addComponents(s)), nav] };
+    return pantalla({
+        color: 0x95a5a6,
+        titulo: `## 📜 Movimientos${filtro ? ` · ${dinero.TIPOS[filtro]}` : ""}${viewerId === targetId ? "" : ` de <@${targetId}>`}`,
+        bloques: [lineas.join("\n") || "No hay movimientos."],
+        pie: `-# Página ${pagina + 1} de ${paginas} · ${total} movimientos`,
+        filas: [...selectores, nav],
+    });
 }
 
 /** Líneas del ranking de riqueza (efectivo + banco), para la pestaña Rankings. */
@@ -286,14 +293,11 @@ function lineasRicos(limite = 10, presentes = null) {
 }
 
 function buildElegirDestinatario(viewerId) {
-    const embed = new EmbedBuilder()
-        .setTitle("💸 Transferir")
-        .setDescription("¿A quién? Se transfiere de tu 💵 efectivo al suyo.")
-        .setColor(0x3498db);
-    return {
-        content: "",
-        embeds: [embed],
-        components: [
+    return pantalla({
+        color: 0x3498db,
+        titulo: "## 💸 Transferir",
+        bloques: ["¿A quién? Se transfiere de tu 💵 efectivo al suyo."],
+        filas: [
             new ActionRowBuilder().addComponents(
                 new UserSelectMenuBuilder()
                     .setCustomId("dinero_transferir_a")
@@ -303,7 +307,7 @@ function buildElegirDestinatario(viewerId) {
             ),
             new ActionRowBuilder().addComponents(botonVolver(viewerId, viewerId)),
         ],
-    };
+    });
 }
 
 /** Formulario de una cantidad (ingresar, sacar o transferir). */

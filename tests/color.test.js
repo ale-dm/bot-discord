@@ -2,6 +2,7 @@
 const db = require("../src/core/db");
 const perfilCmd = require("../src/commands/progresion/perfil");
 const { ponerColor, quitarColor } = require("../src/discord/envios/colores");
+const { texto: textoV2, selects: selectsV2 } = require("./helpers/v2");
 
 const G = "guild-color";
 
@@ -57,13 +58,13 @@ const interaccion = (customId, extra = {}) => {
     const { member, guild } = persona();
     return { customId, guild, guildId: G, member, user: { id: "ana" }, reply: jest.fn(async () => {}), ...extra };
 };
-const opciones = (i) => i.reply.mock.calls[0][0].components[0].components[0].options.map((o) => o.data.value);
+const opciones = (i) => selectsV2(i.reply.mock.calls[0][0])[0].options.map((o) => o.value);
 
 test("el botón abre el menú en privado; sin el nivel 50 solo deja quitar", async () => {
     conNivel(49);
     const sin = interaccion("perfil_color_ana_ana");
     await perfilCmd.handleButton({}, sin);
-    expect(sin.reply.mock.calls[0][0].content).toMatch(/nivel 50/);
+    expect(textoV2(sin.reply.mock.calls[0][0])).toMatch(/nivel 50/);
     expect(opciones(sin)).toEqual(["quitar"]);
 
     conNivel(50);

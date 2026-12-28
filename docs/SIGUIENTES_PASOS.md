@@ -71,7 +71,8 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   al final**; mientras dure, un arreglo urgente de producción saldría como hotfix desde `main`. Quita `/pase`,
   `/avisos`, `/presentacion`, `/cumpleaños`, `/favoritos` y `/invitaciones` (pasan a `/perfil`: ⚙️ Mis ajustes,
   💰 Economía y el desplegable **Más**). El paquete 1 empieza por #1070 (muestra de las imágenes dibujadas con datos
-  inventados, pendiente del visto bueno del usuario; no toca todavía `/perfil`) y #1071 (todo en Components V2).
+  inventados, pendiente del visto bueno del usuario; no toca todavía `/perfil`) y #1071 (todas las pantallas en Components
+  V2, hecho en `developer`; quedan sus pruebas manuales, T-141).
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
   bot por nivel (`src/systems/ventajas.js`). Los roles de administración ya solo dan acceso a canales.
 - **Releases por versión**: desde #835 cada PR `developer → main` es una release con versión `vX.Y.Z` en `package.json`,
@@ -121,7 +122,8 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
 6. **Épica #1076 de `/perfil`, en 6 paquetes y con una sola versión al final**: mientras dure, un arreglo urgente de
    producción saldría como hotfix desde `main`. Empieza por el paquete 1: #1070 (muestra de la tarjeta, cabeceras,
    tarjetas por rango y las tres animaciones, pendiente de aprobar por el usuario; ya deja las maquetas en el repo) y
-   #1071 (todo en Components V2). Después: un solo comando (#998, #1072, #1073), rankings y tarjeta (#996, #997,
+   #1071 (todo en Components V2, hecho en `developer`; quedan sus pruebas manuales, T-141). Después: un solo comando
+   (#998, #1072, #1073), rankings y tarjeta (#996, #997,
    #684), el resto de imágenes (#1074, #1075, #1077), personalizar y el día a día (#692, #999) y marcas y
    comparaciones (#995, #994, #694).
 
@@ -175,7 +177,7 @@ etiqueta `feature-idea`; las decisiones pendientes de la sección 4 (roles y rec
 respuesta.
 
 A 2026-12-28 quedan 48 issues abiertas (cerrada ya la épica de `/casino`, #1004): la épica #1076 de `/perfil` (6
-paquetes y una sola versión al final; agrupa #684, #691, #692, #694, #994-#999 y #1070-#1077), el bot de pruebas
+paquetes y una sola versión al final; agrupa #684, #692, #694, #994-#999 y #1070-#1077), el bot de pruebas
 (#1013, aparcado), las de la conversación en `/voz` (#718, #720, #721, #723 y #726, más #664 con la decisión ya tomada;
 #719 cerrada como no planificada), sonidos (#646, #649, #655, #657 y #751), Duende y `/voz` (#654, #675-#682, #703,
 #704, #707 y #709), #667, #696 y el bug #881. El paquete de la conversación en `/voz` (#713-#717) está hecho en
@@ -187,6 +189,7 @@ hablada), #803 (distintivo en rankings) y #805 (trato del Duende).
 | Fichero | Qué hace |
 |---|---|
 | `src/commands/plex/plex.js`, `src/paneles/plex.js` | `/plex` con botones: cine, para ti, Wrapped y perfil |
+| `src/paneles/perfil/pantallaV2.js`, `src/perfil/respuestaV2.js` | Base de las pantallas de `/perfil` en Components V2: contenedor con límites, avisos y edición del mismo mensaje (#1071) |
 | `src/systems/plexWrapped.js` | Wrapped mensual privado: un DM por persona (día 1, desde las 10:00 de Madrid) |
 | `src/panelSonidos/` | Panel de `/sonidos` en Components V2: `panel.js`, `v2.js`, `enrutador.js`, `myinstants.js`, `opciones/` (menú, Mi entrada, Favoritos, Escuchar, YouTube, Decir, Proponer) y `antiguos.js` para los botones clásicos |
 | `src/app/panelesSonidosAntiguos.js` | Retiro temporal al arrancar de los paneles clásicos registrados en `sonido_paneles` |

@@ -1,0 +1,460 @@
+// 📸 Muestras de las pantallas de /perfil en Components V2 (#1071), sacadas de los payloads reales que devuelve el
+// código con datos inventados (BD en memoria, sin Discord). Genera un PNG que se puede abrir y un HTML autocontenido
+// por pantalla/estado. Lo llama `scripts/muestra-perfil.js <carpeta-temporal-fuera-del-repo>`.
+const fs = require("fs");
+const path = require("path");
+
+const ANCHO = 780;
+const PAD = 28;
+const COLORES_BOTON = { 1: "#5865f2", 2: "#4e5058", 3: "#248046", 4: "#da373c", 5: "#4e5058" };
+
+const esc = (v) =>
+    String(v ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+const dato = (c) => (c && typeof c.toJSON === "function" ? c.toJSON() : c);
+const json = (payload) => JSON.parse(JSON.stringify(payload || {}, (k, v) => (v && typeof v.toJSON === "function" ? v.toJSON() : v)));
+const hex = (n) => `#${(Number(n) || 0x5865f2).toString(16).padStart(6, "0").slice(-6)}`;
+
+function recolectar(componentes, salida = { textos: [], filas: [], miniaturas: [] }) {
+    for (const crudo of componentes || []) {
+        const c = dato(crudo);
+        if (!c || typeof c !== "object") continue;
+        if (c.type === 17) recolectar(c.components, salida);
+        else if (c.type === 10) salida.textos.push(c.content || "");
+        else if (c.type === 9) {
+            recolectar(c.components, salida);
+            if (c.accessory?.type === 11 && c.accessory.media?.url) salida.miniaturas.push(c.accessory.media.url);
+            else if (c.accessory) salida.filas.push([c.accessory]);
+        } else if (c.type === 1) salida.filas.push(c.components || []);
+        else if (c.type === 14) salida.textos.push(" ");
+        else if (c.type === 12) {
+            const url = c.items?.[0]?.media?.url;
+            if (url) salida.miniaturas.push(url);
+        }
+    }
+    return salida;
+}
+
+const sinEmoji = (valor) =>
+    String(valor ?? "")
+        .replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, "")
+        .replace(/\s+/g, " ")
+        .trim();
+
+function limpiarLinea(linea) {
+    return sinEmoji(
+        linea
+            .replace(/^#### /, "")
+            .replace(/^### /, "")
+            .replace(/^## /, "")
+            .replace(/^-# /, "")
+            .replace(/\*\*/g, "")
+            .replace(/`/g, "")
+            .replace(/<t:(\d+):[a-zA-Z]>/g, (_, s) => new Date(Number(s) * 1000).toLocaleString("es-ES")),
+    );
+}
+
+function partir(texto, max) {
+    const salida = [];
+    for (const linea of String(texto || "").split("\n")) {
+        if (linea.length <= max) {
+            salida.push(linea);
+            continue;
+        }
+        let resto = linea;
+        while (resto.length > max) {
+            let corte = resto.lastIndexOf(" ", max);
+            if (corte < max * 0.4) corte = max;
+            salida.push(resto.slice(0, corte).trimEnd());
+            resto = resto.slice(corte).trimStart();
+        }
+        if (resto) salida.push(resto);
+    }
+    return salida;
+}
+
+function anchoBoton(label) {
+    return Math.max(46, Math.min(360, String(label || "").length * 7.2 + 26));
+}
+
+function elementosDe(payload) {
+    const j = json(payload);
+    const contenedor = (j.components || []).find((c) => c.type === 17) || {};
+    const { textos, filas, miniaturas } = recolectar([contenedor]);
+    const elementos = [];
+    if (miniaturas.length) elementos.push({ tipo: "miniatura", url: miniaturas[0] });
+    for (const t of textos) {
+        for (const linea of String(t).split("\n")) {
+            if (!linea.trim()) {
+                elementos.push({ tipo: "hueco", alto: 9 });
+                continue;
+            }
+            const crudo = /^## /.test(linea);
+            const sub = /^### /.test(linea);
+            const pie = /^-# /.test(linea);
+            const limpio = limpiarLinea(linea);
+            for (const trozo of partir(limpio, pie ? 105 : 84)) {
+                elementos.push({
+                    tipo: "texto",
+                    texto: trozo,
+                    tamano: crudo ? 22 : sub ? 17 : pie ? 11.5 : 14,
+                    color: pie ? "#949ba4" : "#dbdee1",
+                });
+            }
+        }
+    }
+    for (const fila of filas) {
+        if (!fila?.length) continue;
+        if (fila.every((c) => c.type === 2)) elementos.push({ tipo: "botones", botones: fila });
+        else elementos.push({ tipo: "selects", controles: fila });
+    }
+    return { color: contenedor.accent_color, elementos };
+}
+
+function altoElementos(elementos) {
+    let y = PAD;
+    for (const el of elementos) {
+        if (el.tipo === "hueco") y += el.alto;
+        else if (el.tipo === "texto") y += Math.round(el.tamano * 1.42);
+        else if (el.tipo === "miniatura") y += 62;
+        else if (el.tipo === "botones") {
+            const filas = Math.max(1, Math.ceil(el.botones.reduce((s, b) => s + anchoBoton(b.label) + 8, 0) / (ANCHO - PAD * 2)));
+            y += filas * 42 + 6;
+        } else y += 48;
+    }
+    return y + PAD - 8;
+}
+
+function svgDe(payload) {
+    const { color, elementos } = elementosDe(payload);
+    const alto = altoElementos(elementos);
+    const borde = hex(color);
+    const piezas = [
+        `<rect width="${ANCHO}" height="${alto}" fill="#313338"/>`,
+        `<rect x="10" y="10" width="${ANCHO - 20}" height="${alto - 20}" rx="10" fill="#2b2d31" stroke="#1e1f22"/>`,
+        `<rect x="10" y="10" width="5" height="${alto - 20}" rx="2.5" fill="${borde}"/>`,
+    ];
+    let y = PAD;
+    let miniaturaPintada = false;
+    const fuente = "Outfit, sans-serif";
+    for (const el of elementos) {
+        if (el.tipo === "hueco") y += el.alto;
+        else if (el.tipo === "texto") {
+            piezas.push(
+                `<text x="${PAD + 8}" y="${y + el.tamano}" font-family="${fuente}" font-size="${el.tamano}" fill="${el.color}" font-weight="${el.tamano > 15 ? 700 : 400}">${esc(el.texto)}</text>`,
+            );
+            y += Math.round(el.tamano * 1.42);
+        } else if (el.tipo === "miniatura") {
+            if (!miniaturaPintada) {
+                piezas.push(
+                    `<circle cx="${ANCHO - PAD - 28}" cy="${PAD + 26}" r="28" fill="#4e5058" stroke="#e3bd68" stroke-width="2"/>`,
+                    `<text x="${ANCHO - PAD - 28}" y="${PAD + 33}" text-anchor="middle" font-family="${fuente}" font-size="22" fill="#f4ecd8" font-weight="700">👤</text>`,
+                );
+                miniaturaPintada = true;
+            }
+            y += 18;
+        } else if (el.tipo === "botones") {
+            let x = PAD + 8;
+            let fila = 0;
+            for (const b of el.botones) {
+                const ancho = anchoBoton(b.label);
+                if (x + ancho > ANCHO - PAD && x > PAD + 8) {
+                    x = PAD + 8;
+                    fila++;
+                }
+                const fondo = COLORES_BOTON[b.style] || "#4e5058";
+                piezas.push(
+                    `<rect x="${x}" y="${y + fila * 42}" width="${ancho}" height="34" rx="6" fill="${fondo}"${b.disabled ? ' opacity="0.5"' : ""}/>`,
+                    `<text x="${x + ancho / 2}" y="${y + fila * 42 + 22}" text-anchor="middle" font-family="${fuente}" font-size="13" fill="#ffffff" font-weight="700">${esc(sinEmoji(b.label).slice(0, 40))}</text>`,
+                );
+                x += ancho + 8;
+            }
+            y += (fila + 1) * 42 + 6;
+        } else {
+            for (const c of el.controles) {
+                const opciones = c.options ? c.options.map((o) => o.label) : [];
+                const etiqueta = sinEmoji(c.placeholder || (c.type === 5 ? "Elige una persona" : "Menú"));
+                piezas.push(
+                    `<rect x="${PAD + 8}" y="${y}" width="${ANCHO - PAD * 2 - 16}" height="36" rx="6" fill="#1e1f22" stroke="#3f4147"/>`,
+                    `<text x="${PAD + 20}" y="${y + 23}" font-family="${fuente}" font-size="13" fill="#b5bac1">${esc(etiqueta)}${opciones.length ? `  (${opciones.length} opciones)` : ""}</text>`,
+                );
+                y += 42;
+            }
+            y += 6;
+        }
+    }
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${ANCHO}" height="${alto}" viewBox="0 0 ${ANCHO} ${alto}">${piezas.join("")}</svg>`;
+}
+
+function htmlDe(payload, nombre) {
+    const { color, elementos } = elementosDe(payload);
+    const lineas = [];
+    for (const el of elementos) {
+        if (el.tipo === "texto") lineas.push(`<div style="font-size:${el.tamano}px;color:${el.color}">${esc(el.texto)}</div>`);
+        else if (el.tipo === "hueco") lineas.push('<div style="height:8px"></div>');
+        else if (el.tipo === "miniatura") lineas.push("<div style='font-size:12px;color:#949ba4'>[miniatura/avatar]</div>");
+        else if (el.tipo === "botones") {
+            const bs = el.botones
+                .map(
+                    (b) =>
+                        `<span style="display:inline-block;background:${COLORES_BOTON[b.style] || "#4e5058"};color:#fff;border-radius:6px;padding:6px 12px;margin:2px;font-size:13px;opacity:${b.disabled ? 0.5 : 1}">${esc(b.label || "")}</span>`,
+                )
+                .join("");
+            lineas.push(`<div style="margin-top:6px">${bs}</div>`);
+        } else {
+            const cs = el.controles
+                .map(
+                    (c) =>
+                        `<div style="background:#1e1f22;border:1px solid #3f4147;border-radius:6px;padding:8px 10px;margin-top:4px;color:#b5bac1;font-size:13px">${esc(c.placeholder || "Menú")}${c.options ? ` (${c.options.length} opciones)` : ""}</div>`,
+                )
+                .join("");
+            lineas.push(`<div>${cs}</div>`);
+        }
+    }
+    return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${esc(nombre)}</title><style>
+body{background:#313338;font-family:system-ui,sans-serif;margin:0;padding:24px}
+.msg{max-width:620px;background:#2b2d31;border-left:4px solid ${hex(color)};border-radius:8px;padding:18px 20px;color:#dbdee1;line-height:1.4}
+h2{font-size:13px;color:#949ba4;font-weight:400;margin:0 0 10px}
+</style></head><body><div class="msg"><h2>${esc(nombre)}</h2>${lineas.join("")}</div></body></html>`;
+}
+
+async function generarMuestrasPaneles(outDir) {
+    const { renderAsync } = require("@resvg/resvg-js");
+    const db = require("../src/core/db");
+    const dinero = require("../src/systems/dinero");
+    const xp = require("../src/systems/xpSystem");
+    const achievements = require("../src/systems/achievementsSystem");
+    const guildSettings = require("../src/systems/guildSettings");
+    const plexTrofeos = require("../src/systems/plexTrofeos");
+    const vitrina = require("../src/systems/logros/vitrina");
+    const presentaciones = require("../src/systems/presentaciones");
+    const limite = require("../src/systems/limitePerdidas");
+    const negocios = require("../src/systems/negocios");
+    const seguro = require("../src/systems/seguroAntirrobo");
+    const depositos = require("../src/systems/depositos");
+    const privacidad = require("../src/systems/privacidadEconomia");
+    const perfil = require("../src/paneles/perfil");
+    const economia = require("../src/paneles/economia");
+    const comparar = require("../src/paneles/perfil/comparar");
+    const vitrinaPanel = require("../src/paneles/perfil/vitrina");
+    const colorPanel = require("../src/paneles/perfil/color");
+    const rankings = require("../src/paneles/perfil/rankings");
+    const encargosPanel = require("../src/paneles/encargos");
+    const limitePanel = require("../src/paneles/limitePerdidas");
+    const negociosPanel = require("../src/paneles/negocios");
+    const seguroPanel = require("../src/paneles/seguroAntirrobo");
+    const depositoPanel = require("../src/paneles/deposito");
+    const ayudaPlex = require("../tests/ayudaPlex");
+
+    const G = ayudaPlex.nuevoGuild("muestra-perfil");
+    const nombres = ["DuendeDePrueba", "Gnomo", "Hada", "Elfo", "Orco", "Trasgo", "Mago", "Sirena", "Titán", "Nube", "Rayo", "Olmo"];
+    const miembros = new Map();
+    const listaMiembros = nombres.map((nombre, i) => {
+        const id = `disc-${i + 1}`;
+        const m = {
+            id,
+            displayName: nombre,
+            user: { id, username: nombre, globalName: nombre, bot: false, displayAvatarURL: () => "https://cdn.example/avatar.png" },
+            roles: { add: async () => {} },
+        };
+        miembros.set(id, m);
+        return m;
+    });
+    const guild = {
+        id: G,
+        name: "Bosque Encantado",
+        memberCount: listaMiembros.length,
+        members: { cache: miembros, fetch: jestFetch(miembros) },
+        roles: { cache: new Map() },
+        channels: { cache: new Map(), fetch: async () => null },
+        iconURL: () => "https://cdn.example/icono.png",
+    };
+    function jestFetch(cache) {
+        return async (id) => cache.get(id) || null;
+    }
+    guildSettings.setSetting(G, "logros.enabled", true);
+    guildSettings.setSetting(G, "plex.importacion_pct", 50);
+
+    const cuentas = [4000, 12000, 8000, 2000, 6500, 3000, 900, 15000, 2500, 7000, 1000, 500];
+    for (let i = 0; i < listaMiembros.length; i++) {
+        const m = listaMiembros[i];
+        dinero.asegurarCuenta(m.id);
+        db.prepare("UPDATE banco SET enMano = ?, saldo = ?, negro = ? WHERE userId = ?").run(
+            cuentas[i] * 2,
+            cuentas[i] * 5,
+            i === 0 ? 750 : 0,
+            m.id,
+        );
+        db.prepare(
+            `INSERT OR REPLACE INTO xp_users (guildId, userId, xp, xp_total, nivel, voz_segundos, streak_dias, streak_max)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        ).run(G, m.id, 340 + i * 20, 12500 - i * 950, Math.max(1, 27 - i * 2), 86400 * (i + 1), i === 0 ? 12 : i, 20 - i);
+        db.prepare("INSERT INTO xp_level_history (guildId, userId, nivel, createdAt) VALUES (?, ?, ?, ?)").run(
+            G,
+            m.id,
+            Math.max(1, 27 - i * 2),
+            Date.now() - i * 86400000,
+        );
+    }
+    xp.ensureGuildDefaults(G);
+    const hoy = new Date();
+    const dia = db.prepare("INSERT OR REPLACE INTO xp_diaria (guildId, userId, dia, xp, mensajes) VALUES (?, ?, ?, ?, 5)");
+    for (let i = 0; i < 30; i++) {
+        const fecha = new Date(hoy.getTime() - i * 86400000).toISOString().slice(0, 10);
+        dia.run(G, "disc-1", fecha, 40 + ((i * 37) % 180));
+    }
+    const mes = hoy.toISOString().slice(0, 7);
+    db.prepare("INSERT OR REPLACE INTO xp_voz_diaria (guildId, userId, dia, segundos) VALUES (?, 'disc-1', ?, 12600)").run(G, `${mes}-02`);
+    for (let i = 0; i < 10; i++)
+        db.prepare(
+            "INSERT INTO xp_users (guildId, userId, xp, xp_total, nivel) VALUES (?, ?, 0, ?, ?) ON CONFLICT(guildId, userId) DO UPDATE SET xp_total = excluded.xp_total, nivel = excluded.nivel",
+        ).run(G, `top-${i + 1}`, 5000 - i * 300, 20 - i);
+    for (let i = 0; i < 10; i++) {
+        const m = { id: `top-${i + 1}`, displayName: `Jugador ${i + 1}`, user: { id: `top-${i + 1}`, username: `Jugador${i + 1}` } };
+        miembros.set(m.id, m);
+        db.prepare("INSERT INTO usuarios (id, nombre) VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET nombre = excluded.nombre").run(
+            m.id,
+            m.displayName,
+        );
+        dinero.asegurarCuenta(m.id);
+        db.prepare("UPDATE banco SET enMano = ?, saldo = ? WHERE userId = ?").run(100 + i, 8000 - i * 400, m.id);
+    }
+    for (let i = 0; i < 8; i++) {
+        for (let j = 0; j < 5; j++) {
+            db.prepare("INSERT INTO casino (userId, juego, fecha, apuesta, resultado, detalle) VALUES (?, 'ruleta', ?, 100, ?, '{}')").run(
+                `top-${i + 1}`,
+                new Date(Date.now() - j * 3600000).toISOString(),
+                50 + i * 10,
+            );
+        }
+    }
+    for (let i = 0; i < 12; i++) {
+        db.prepare("INSERT INTO historial (userId, fecha, descripcion, cantidad, tipo) VALUES ('disc-1', ?, ?, ?, ?)").run(
+            new Date(Date.now() - i * 3600000).toISOString(),
+            i % 2 ? `Compra en tienda: objeto de prueba ${i}` : `Ruleta: ${i % 3 ? "ganaste" : "perdiste"} ${i * 10}`,
+            i % 2 ? -i * 10 : i * 10,
+            i % 2 ? "tienda" : "casino",
+        );
+    }
+    presentaciones.guardar("disc-1", "Vengo por el casino y me quedo por los sonidos ✨");
+    const insertarLogro = db.prepare(
+        "INSERT OR REPLACE INTO achievements_progress (guildId, userId, achievementId, progress, completedAt, importado) VALUES (?, ?, ?, 10, ?, ?)",
+    );
+    const catalogo = achievements.CATALOG;
+    for (let i = 0; i < 30; i++) insertarLogro.run(G, "disc-1", catalogo[i].id, Date.now() - i * 1000, i === 0 ? 1 : 0);
+    for (let i = 0; i < 12; i++) insertarLogro.run(G, `top-${(i % 10) + 1}`, catalogo[i].id, Date.now() - i * 1000, 0);
+    vitrina.fijar(G, "disc-1", [catalogo[0].id, catalogo[1].id, catalogo[2].id]);
+    const catPlex = catalogo.find((a) => a.category === "plex");
+    if (catPlex) insertarLogro.run(G, "disc-1", catPlex.id, Date.now() - 5000, 0);
+    ayudaPlex.vincular(G, 1, 2, 3);
+    ayudaPlex.bibliotecaCompleta(G);
+    for (let i = 0; i < 6; i++) {
+        ayudaPlex.peli(G, `p${i}`, `Película de prueba ${i}`, 2000 + i);
+        ayudaPlex.verPeli(G, 1, `p${i}`, `Película de prueba ${i}`, 2000 + i, {
+            audio: i < 3 ? "en" : "es",
+            subs: i < 3 ? "es" : "no",
+        });
+    }
+    ayudaPlex.serie(G, "dark", "Dark", { 1: [1, 2, 3, 4, 5] });
+    ayudaPlex.verEps(G, 1, "dark", "Dark", [[1, 1]], { audio: "en", subs: "es" });
+    plexTrofeos.setOculto(G, "disc-2", true);
+    db.prepare("UPDATE xp_users SET nivel = 50 WHERE guildId = ? AND userId = 'disc-5'").run(G);
+
+    limite.fijar("disc-1", 500, "dia");
+    limite.fijar("disc-1", 900, "dia");
+    negocios.comprar("disc-1", G, "lavanderia");
+    seguro.comprar("disc-1", G);
+    depositos.crear("disc-1", G, 5000, 30);
+    const encargos = require("../src/systems/encargos");
+    const deSemana = encargos.deLaSemana(G, "disc-1");
+    if (deSemana.encargos[0]) encargos.registrar(G, "disc-1", deSemana.encargos[0].categoria, 2);
+    db.prepare(
+        "INSERT INTO apuestas_resumen (user_id, beneficio, resueltas, ganadas, perdidas) VALUES ('top-1', 1200, 8, 6, 2), ('top-2', 400, 6, 3, 3), ('top-3', -150, 5, 1, 4)",
+    ).run();
+    db.prepare("INSERT OR REPLACE INTO cripto_carteras (userId, cripto, cantidad) VALUES ('disc-1', 'TTCL', 12.5)").run();
+    db.prepare(
+        "INSERT INTO clasificacion_historial (guildId, semana, categoria, userId, valor) VALUES (?, '2026-12-14', 'rico', 'disc-1', 1), (?, '2026-12-07', 'activo', 'disc-2', 1)",
+    ).run(G, G);
+    db.prepare(
+        "INSERT INTO plex_resenas (guildId, userId, clave, tipo, titulo, nota, texto, spoilers, me_gusta, oculto, creado_en, actualizado_en) VALUES (?, 'disc-1', 'dark|2020', 'tv', 'Dark', 5, 'Muy buena', 0, 0, 0, ?, ?)",
+    ).run(G, Date.now(), Date.now());
+    privacidad.fijar("disc-3", true);
+
+    const muestras = [];
+    const anadir = (nombre, payload) => muestras.push([nombre, payload]);
+    anadir("01-perfil-propio", await perfil.buildPerfil(guild, "disc-1", "disc-1"));
+    anadir("02-perfil-ajeno", await perfil.buildPerfil(guild, "disc-2", "disc-1"));
+    anadir("03-economia-propia", await economia.buildEconomia({ viewerId: "disc-1", nombre: "DuendeDePrueba", guildId: G }));
+    anadir(
+        "04-economia-ajena",
+        await economia.buildEconomia({ viewerId: "disc-2", targetId: "disc-1", nombre: "DuendeDePrueba", guildId: G }),
+    );
+    anadir("05-economia-oculta", await economia.buildEconomia({ viewerId: "disc-1", targetId: "disc-3", nombre: "Hada", guildId: G }));
+    anadir("06-movimientos", economia.buildMovimientos("disc-1", "disc-1", "todo", 0));
+    anadir("07-transferir", economia.buildElegirDestinatario("disc-1"));
+    anadir("08-logros", perfil.buildLogros(G, "disc-1", "disc-1"));
+    anadir("09-logros-plex", perfil.buildLogros(G, "disc-1", "disc-1", 0, false, "cat-plex"));
+    anadir("10-logros-secretos", perfil.buildLogros(G, "disc-1", "disc-1", 0, true));
+    anadir(
+        "11-logros-aviso",
+        perfil.buildLogros(G, "disc-1", "disc-1", 0, false, "todos", "✅ Los premios de los logros ya se cobran solos al conseguirlos."),
+    );
+    anadir("12-vitrina", vitrinaPanel.pantalla(G, "disc-1", "disc-1"));
+    anadir("13-comparar", await comparar.buildComparar(guild, "disc-1", "disc-1", "disc-2"));
+    anadir("14-comparar-elegir", comparar.pantallaElegir("disc-1", "disc-1"));
+    anadir("15-plex", perfil.buildPlex(guild, "disc-1", "disc-1"));
+    anadir("16-plex-otro", perfil.buildPlex(guild, "disc-1", "disc-2"));
+    anadir("17-plex-oculto", perfil.buildPlex(guild, "disc-1", "disc-2"));
+    anadir("18-recompensas", perfil.buildRecompensas(guild, "disc-1", "disc-1"));
+    for (const tipo of Object.keys(rankings.RANKINGS)) {
+        anadir(`19-ranking-${tipo}`, await rankings.buildRankings(guild, "disc-1", "disc-1", tipo, 0));
+    }
+    anadir("20-encargos", encargosPanel.pantallaEncargos(G, "disc-1"));
+    anadir("21-limite", limitePanel.buildLimite("disc-1"));
+    anadir("22-limite-sin", limitePanel.buildLimite("disc-2"));
+    anadir("23-negocios", negociosPanel.buildNegocios("disc-1"));
+    anadir("24-seguro", seguroPanel.buildSeguro("disc-1", G));
+    anadir("25-deposito", depositoPanel.buildDeposito("disc-2", G));
+    anadir("26-deposito-activo", depositoPanel.buildDeposito("disc-1", G));
+    anadir("27-deposito-confirmar", depositoPanel.buildConfirmar("disc-1", G));
+
+    let colorCon = null;
+    let colorSin = null;
+    await colorPanel.abrir({ guildId: G, user: { id: "disc-5" }, reply: async (p) => (colorCon = p) }, "disc-5", "disc-5");
+    await colorPanel.abrir({ guildId: G, user: { id: "disc-4" }, reply: async (p) => (colorSin = p) }, "disc-4", "disc-4");
+    anadir("28-color", colorCon);
+    anadir("29-color-sin-nivel", colorSin);
+
+    const salidaHtml = [];
+    for (const [nombre, payload] of muestras) {
+        if (!payload) continue;
+        const svg = svgDe(payload);
+        const png = Buffer.from(
+            (
+                await renderAsync(svg, {
+                    font: {
+                        fontFiles: [
+                            path.join(__dirname, "../assets/fonts/Outfit-Regular.ttf"),
+                            path.join(__dirname, "../assets/fonts/Outfit-Bold.ttf"),
+                            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+                            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+                        ],
+                        loadSystemFonts: false,
+                        defaultFontFamily: "Outfit",
+                    },
+                })
+            ).asPng(),
+        );
+        const pngPath = path.join(outDir, `${nombre}.png`);
+        const htmlPath = path.join(outDir, `${nombre}.html`);
+        fs.writeFileSync(pngPath, png);
+        fs.writeFileSync(htmlPath, htmlDe(payload, nombre));
+        salidaHtml.push(pngPath);
+    }
+    return salidaHtml;
+}
+
+module.exports = { generarMuestrasPaneles, svgDe, htmlDe };

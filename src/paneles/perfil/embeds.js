@@ -1,6 +1,6 @@
-// Embeds de perfil: la ficha de nivel de la pestaña 👤, la lista del top y el de recompensas de nivel.
+// Datos de las pantallas de perfil: la ficha de nivel (👤 Perfil), el top de nivel y las recompensas de nivel.
+// Devuelven los textos y campos ya listos para montar el contenedor V2 en ficha.js o rankings.js.
 
-const { EmbedBuilder } = require("discord.js");
 const xp = require("../../systems/xpSystem");
 const achievements = require("../../systems/achievementsSystem");
 const vitrina = require("../../systems/logros/vitrina");
@@ -64,7 +64,8 @@ function textoVoz(guildId, userId, profile) {
     return `${horas(profile.voz_segundos || 0)} h · ${horas(mes.segundosDelMes)} h este mes${aviso}`;
 }
 
-async function buildProfileEmbed(guild, userId, opcionesLogros = {}, propio = false) {
+/** Los datos de la ficha de 👤 Perfil: cabecera con avatar, descripción de la barra de XP y campos. */
+async function datosPerfil(guild, userId, opcionesLogros = {}, propio = false) {
     const presentes = await asegurar(guild);
     const profile = xp.getProfile(guild.id, userId, presentes);
     const member = guild.members.cache.get(userId) || (await guild.members.fetch(userId).catch(() => null));
@@ -100,28 +101,26 @@ async function buildProfileEmbed(guild, userId, opcionesLogros = {}, propio = fa
     ];
     if (propio) campos.push(campoRitmo(guild.id, userId));
 
-    const embed = new EmbedBuilder()
-        .setAuthor({ name: username, iconURL: avatarUrl || undefined })
-        .setTitle(`${currentTitle.emoji || "▫️"} ${currentTitle.title || "SIN RANGO"} · Nivel ${profile.nivel}`)
-        .setDescription(
-            `\`${progressBar(profile.xp, profile.xp_need)}\` **${profile.xp} / ${profile.xp_need} XP** (${xpPct}%)` +
-                // ⚡ Happy hour de XP en marcha (F-EC-02)
-                (eventos.lineaXp(guild.id) ? `\n${eventos.lineaXp(guild.id)}` : ""),
-        )
-        .addFields(...campos)
-        .setColor(bannerColor || colorByLevel(profile.nivel))
-        .setTimestamp();
-
     const vitrinaVisible = campoVitrina(guild.id, userId, propio);
-    if (vitrinaVisible) embed.addFields(vitrinaVisible);
-    embed.addFields(campoEvolucionXp(guild.id, userId));
-    embed.addFields(campoVentajas(guild.id, userId));
-    if (avatarUrl) embed.setThumbnail(avatarUrl);
+    if (vitrinaVisible) campos.push(vitrinaVisible);
+    campos.push(campoEvolucionXp(guild.id, userId));
+    campos.push(campoVentajas(guild.id, userId));
 
-    return embed;
+    const descripcion =
+        `\`${progressBar(profile.xp, profile.xp_need)}\` **${profile.xp} / ${profile.xp_need} XP** (${xpPct}%)` +
+        (eventos.lineaXp(guild.id) ? `\n${eventos.lineaXp(guild.id)}` : "");
+
+    return {
+        color: bannerColor || colorByLevel(profile.nivel),
+        titulo: `## ${currentTitle.emoji || "▫️"} ${currentTitle.title || "SIN RANGO"} · Nivel ${profile.nivel}\n**${username}**`,
+        miniatura: avatarUrl,
+        descripcion,
+        campos,
+    };
 }
 
-async function buildTopEmbed(guild, page = 0, viewerId = null, presentes = null) {
+/** Los datos del top de nivel paginado: cabecera con el icono del servidor, líneas y pie con la página. */
+async function datosTop(guild, page = 0, viewerId = null, presentes = null) {
     const pageSize = 10;
     const rows = xp.getTop(guild.id, pageSize, page * pageSize, presentes);
     const MEDALS = ["🥇", "🥈", "🥉"];
@@ -141,48 +140,43 @@ async function buildTopEmbed(guild, page = 0, viewerId = null, presentes = null)
         const mio = xp.puestoNivel(guild.id, viewerId, presentes);
         if (mio) lines.push("", `👤 Tu puesto: **#${mio.puesto}** · LVL ${mio.nivel} — ${mio.xp_total.toLocaleString()} XP`);
     }
-
-    const embed = new EmbedBuilder()
-        .setTitle("🏆 Clasificación · " + guild.name)
-        .setDescription(lines.length ? lines.join("\n") : "Aún no hay datos de nivel.")
-        .setColor(0xf1c40f)
-        .setFooter({ text: `Página ${page + 1}` })
-        .setTimestamp();
-
-    const iconUrl = guild.iconURL({ size: 128, extension: "png" });
-    if (iconUrl) embed.setThumbnail(iconUrl);
-
-    return embed;
+    return {
+        color: 0xf1c40f,
+        titulo: `## 🏆 Clasificación · ${guild.name}`,
+        cuerpo: lines.length ? lines.join("\n") : "Aún no hay datos de nivel.",
+        pie: `-# Página ${page + 1}`,
+        miniatura: guild.iconURL?.({ size: 128, extension: "png" }) || null,
+    };
 }
 
-function buildRewardsEmbed(guild) {
-    const guildId = guild.id;
-    const rewards = xp.getRewards(guildId);
-
+/** Los datos de 🎭 Recompensas de nivel: roles de rango y permisos desbloqueables. */
+function datosRecompensas(guild) {
+    const rewards = xp.getRewards(guild.id);
     const rankLines = [];
     const permLines = [];
-
     for (const r of rewards) {
-        // Los roles con descripción son permisos que se desbloquean; el resto, rangos.
-        if (r.descripcion) {
-            permLines.push(`${r.emoji || "🔓"} **LVL ${r.nivel}** · <@&${r.roleId}> — ${r.descripcion}`);
-        } else {
-            rankLines.push(`🎖️ **LVL ${r.nivel}** · <@&${r.roleId}>`);
-        }
+        if (r.descripcion) permLines.push(`${r.emoji || "🔓"} **LVL ${r.nivel}** · <@&${r.roleId}> — ${r.descripcion}`);
+        else rankLines.push(`🎖️ **LVL ${r.nivel}** · <@&${r.roleId}>`);
     }
-
-    const embed = new EmbedBuilder()
-        .setTitle("🎭 Recompensas de niveles")
-        .setDescription("Al alcanzar cada nivel el bot te otorga los roles automáticamente.")
-        .setColor(0x9b59b6)
-        .setTimestamp();
-
-    if (rankLines.length) embed.addFields({ name: "🏅 Roles de rango", value: rankLines.join("\n"), inline: false });
-    if (permLines.length) embed.addFields({ name: "🔑 Permisos desbloqueables", value: permLines.join("\n"), inline: false });
-    if (!rankLines.length && !permLines.length)
-        embed.addFields({ name: "Sin recompensas", value: "No hay roles configurados aún.", inline: false });
-
-    return embed;
+    const campos = [];
+    if (rankLines.length) campos.push({ name: "🏅 Roles de rango", value: rankLines.join("\n") });
+    if (permLines.length) campos.push({ name: "🔑 Permisos desbloqueables", value: permLines.join("\n") });
+    if (!rankLines.length && !permLines.length) campos.push({ name: "Sin recompensas", value: "No hay roles configurados aún." });
+    return {
+        color: 0x9b59b6,
+        titulo: "## 🎭 Recompensas de niveles",
+        descripcion: "Al alcanzar cada nivel el bot te otorga los roles automáticamente.",
+        campos,
+    };
 }
 
-module.exports = { buildProfileEmbed, buildTopEmbed, buildRewardsEmbed };
+module.exports = {
+    campoRitmo,
+    campoVitrina,
+    campoEvolucionXp,
+    campoVentajas,
+    textoVoz,
+    datosPerfil,
+    datosTop,
+    datosRecompensas,
+};

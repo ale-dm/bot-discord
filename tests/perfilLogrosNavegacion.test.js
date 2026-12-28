@@ -4,6 +4,7 @@ const db = require("../src/core/db");
 const perfilPanel = require("../src/paneles/perfil");
 const logrosPanel = require("../src/paneles/perfil/logros");
 const perfilCmd = require("../src/commands/progresion/perfil");
+const { texto: textoV2, titulo: tituloV2, campo: campoV2, ids: idsV2, selects: selectsV2, filas: filasV2 } = require("./helpers/v2");
 
 let n = 0;
 const nuevoGuild = () => `pr-logros-${++n}`;
@@ -24,10 +25,7 @@ describe("🏅 Logros: a punto de conseguir y saltar de página (#665)", () => {
     test("el filtro 🎯 A punto de conseguir sale en el menú y ordena por cercanía de todas las categorías", async () => {
         const g = nuevoGuild();
         prepapar(g);
-        const menu = perfilPanel
-            .buildLogros(g, "u", "u")
-            .components.map((f) => f.toJSON().components[0])
-            .find((c) => c.custom_id === `perfil_logrosfiltro_u_u_0`);
+        const menu = selectsV2(perfilPanel.buildLogros(g, "u", "u")).find((c) => c.custom_id === `perfil_logrosfiltro_u_u_0`);
         expect(menu.options.map((o) => o.value)).toContain("cerca");
         expect(menu.options.find((o) => o.value === "cerca").label).toBe("🎯 A punto de conseguir");
 
@@ -41,9 +39,9 @@ describe("🏅 Logros: a punto de conseguir y saltar de página (#665)", () => {
             update,
             reply: jest.fn(),
         });
-        const data = update.mock.calls[0][0].embeds[0].data;
-        expect(data.title).toBe("🏅 Tus logros · 🎯 A punto de conseguir");
-        const desc = data.description;
+        const payload = update.mock.calls[0][0];
+        expect(tituloV2(payload)).toBe("🏅 Tus logros · 🎯 A punto de conseguir");
+        const desc = textoV2(payload);
         for (const nombre of ["Aprendiz", "Charlatán", "Veterano"]) expect(desc).toContain(nombre);
         expect(desc).not.toContain("Hola Mundo");
         expect(desc.indexOf("Aprendiz")).toBeLessThan(desc.indexOf("Golpe de Suerte"));
@@ -55,10 +53,10 @@ describe("🏅 Logros: a punto de conseguir y saltar de página (#665)", () => {
         const g = nuevoGuild();
         prepapar(g);
         const inicial = perfilPanel.buildLogros(g, "u", "u");
-        const ids = inicial.components.flatMap((f) => f.toJSON().components.map((c) => c.custom_id));
+        const ids = idsV2(inicial);
         expect(new Set(ids).size).toBe(ids.length);
         expect(ids).toContain("perfil_logrospagina_u_u_0");
-        expect(inicial.components[0].toJSON().components.length).toBeLessThanOrEqual(5);
+        expect(filasV2(inicial).every((f) => f.components.length <= 5)).toBe(true);
 
         const showModal = jest.fn(async () => {});
         await perfilCmd.handleButton(null, {
@@ -83,7 +81,7 @@ describe("🏅 Logros: a punto de conseguir y saltar de página (#665)", () => {
             update,
             reply: jest.fn(),
         });
-        const pagina = update.mock.calls[0][0].embeds[0].data.fields.find((f) => f.name === "Página").value;
+        const pagina = campoV2(update.mock.calls[0][0], "Página");
         expect(pagina).toMatch(/^2\//);
     });
 
@@ -91,7 +89,7 @@ describe("🏅 Logros: a punto de conseguir y saltar de página (#665)", () => {
         const g = nuevoGuild();
         prepapar(g);
         const payload = perfilPanel.buildLogros(g, "u", "u");
-        const ids = payload.components.flatMap((f) => f.toJSON().components.map((c) => c.custom_id));
+        const ids = idsV2(payload);
         expect(ids.some((id) => id.startsWith("perfil_reclamar_"))).toBe(false);
         const update = jest.fn(async () => {});
         await perfilCmd.handleSelect(null, {
@@ -103,7 +101,7 @@ describe("🏅 Logros: a punto de conseguir y saltar de página (#665)", () => {
             update,
             reply: jest.fn(),
         });
-        expect(update.mock.calls[0][0].content).toBe("✅ Los premios de los logros ya se cobran solos al conseguirlos.");
+        expect(textoV2(update.mock.calls[0][0])).toContain("✅ Los premios de los logros ya se cobran solos al conseguirlos.");
         const fila = db
             .prepare("SELECT claimedAt FROM achievements_progress WHERE guildId = ? AND userId = 'u' AND achievementId = 'primer_mensaje'")
             .get(g);

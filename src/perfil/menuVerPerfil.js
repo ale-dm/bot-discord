@@ -12,11 +12,19 @@ function crearMenuVerPerfil(abrirPerfil) {
         async run(client, interaction) {
             const target = interaction.targetUser || (interaction.targetId ? { id: interaction.targetId } : null);
             if (!target) {
-                await interaction.reply({ content: "🤖 No encuentro a esa persona.", flags: MessageFlags.Ephemeral });
+                await interaction.reply({
+                    content: "🤖 No encuentro a esa persona.",
+                    flags: MessageFlags.Ephemeral,
+                    allowedMentions: { parse: [] },
+                });
                 return;
             }
             if (target.bot) {
-                await interaction.reply({ content: "🤖 Los bots no tienen perfil.", flags: MessageFlags.Ephemeral });
+                await interaction.reply({
+                    content: "🤖 Los bots no tienen perfil.",
+                    flags: MessageFlags.Ephemeral,
+                    allowedMentions: { parse: [] },
+                });
                 return;
             }
             await abrirPerfil(interaction, { targetId: target.id, seccion: "perfil", privado: true });

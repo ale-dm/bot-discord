@@ -3,6 +3,7 @@
 const db = require("../src/core/db");
 const ranking = require("../src/systems/apuestas/ranking");
 const perfil = require("../src/commands/progresion/perfil");
+const { texto: textoV2, titulo: tituloV2, selects: selectsV2 } = require("./helpers/v2");
 
 const dia = (n) => new Date(Date.UTC(2026, 8, n, 18)).toISOString();
 let partidos = 0;
@@ -92,14 +93,15 @@ test("/perfil → 🏆 Rankings → ⚽ Apostadores", async () => {
     await perfil.handleSelect(null, i);
     expect(i.reply).not.toHaveBeenCalled();
     const payload = i.update.mock.calls[0][0];
-    const embed = payload.embeds[0].data;
-    expect(embed.title).toBe("⚽ Ranking de apostadores");
-    const lineas = embed.description.split("\n");
+    expect(tituloV2(payload)).toBe("⚽ Ranking de apostadores");
+    const lineas = textoV2(payload)
+        .split("\n")
+        .filter((l) => /^(🥇|🥈|🥉)/.test(l));
     expect(lineas).toHaveLength(3);
     expect(lineas[0]).toBe("🥇 <@ana> — **+250** 🪙 · 66,7 % de acierto · 🔥 3 seguidas");
     expect(lineas[1]).toBe("🥈 <@marta> — **+250** 🪙 · 50 % de acierto");
     expect(lineas[2]).toBe("🥉 <@luis> — **-100** 🪙 · 0 % de acierto");
     // El menú tiene la opción, marcada.
-    const menu = payload.components[0].toJSON().components[0];
+    const menu = selectsV2(payload)[0];
     expect(menu.options.find((o) => o.value === "apuestas")).toMatchObject({ label: "⚽ Apostadores", default: true });
 });

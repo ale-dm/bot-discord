@@ -135,6 +135,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-138](#t-138-probar-en-discord-que-no-queda-pensando-al-fallar-tras-diferir-1059) | Probar en Discord que no queda «pensando…» al fallar tras diferir (#1059) | 🟡 Media |
 | [T-139](#t-139-probar-en-discord-un-blackjack-natural-si-falla-la-respuesta-1060) | Probar en Discord un blackjack natural si falla la respuesta (#1060) | 🟡 Media |
 | [T-140](#t-140-probar-en-discord-que-un-botón-antiguo-de-ppt-al-mejor-de-3-no-juega-dos-manos-1061) | Probar en Discord que un botón antiguo de PPT al mejor de 3 no juega dos manos (#1061) | 🟢 Baja |
+| [T-141](#t-141-probar-en-discord-perfil-en-components-v2-1071) | Probar en Discord `/perfil` en Components V2 (#1071) | 🟡 Media |
 
 ---
 
@@ -1885,7 +1886,7 @@ actualizar el `.env` de Portainer.
 
 - [ ] En `/casino` (o `/perfil` → 🎲 Juegos), pulsar **◄ Perfil** en la portada en Components V2: se abre tu perfil en un mensaje nuevo privado (sin el error «Hubo un error al procesar esta acción» ni el 50035 en los logs) y sus pestañas, vitrina, logros y rankings funcionan dentro de ese privado, también tras pulsarlo dos veces seguidas.
 - [ ] En una portada pública de `/casino`, otra persona que pulse **◄ Perfil** recibe solo el aviso privado de que solo puede usar los botones quien abrió el panel, sin ver el perfil ajeno.
-- [ ] Desde un mensaje V2 (o un botón antiguo en un mensaje V2), las pestañas, la vitrina y los botones antiguos de `/perfil` abren su pantalla en privado sin intentar editar el mensaje V2.
+- [ ] Desde un mensaje antiguo en embed, las pestañas, la vitrina y los botones antiguos de `/perfil` siguen funcionando y se convierten a V2; sobre las pantallas V2 de `/perfil` editan el mismo mensaje.
 
 ## T-133 Probar en Discord la tragaperras con GIF por tirada (#1040)
 
@@ -1930,3 +1931,10 @@ actualizar el `.env` de Portainer.
 
 - [ ] Si queda en algún canal un mensaje de una serie al mejor de 3 anterior a #1048 (con los botones viejos sin número de mano), pulsar dos veces seguidas el mismo botón: solo juega una mano, la segunda avisa en privado sin tocar la serie ni el mensaje y la serie se puede terminar con los botones nuevos del mensaje editado.
 - [ ] Pulsar mucho después un botón antiguo de ese mensaje, cuando la serie va por otra mano o ya es de otra serie: avisa en privado, no juega ni cobra y la serie actual sigue viva. Otra persona no puede pulsarlo. Si ya no queda ningún mensaje anterior a #1048 en ningún canal, se puede dar por no aplicable.
+
+
+## T-141 Probar en Discord /perfil en Components V2 (#1071)
+
+- [ ] `/perfil` (público y `privado:sí`): recorrer 👤 Perfil, 💰 Economía y sus subpantallas (Ingresar/Sacar/Transferir/Movimientos/Encargos/Límite de pérdidas/Negocios/Seguro/Depósito), 🎨 Color de nombre, 🏅 Logros (filtros, secretos, vitrina), 🏆 Rankings (todos los tipos y páginas), 🍿 Plex, 🎭 Recompensas y ⚖️ Comparar. Todas salen sin embed ni texto suelto antiguo; la navegación edita el mismo mensaje y no abre otro, salvo 🎲 Juegos (abre `/casino` aparte en privado). Pulsar dos veces seguidas una pestaña o un botón no rompe nada.
+- [ ] El menú «Ver perfil» sigue abriendo el perfil en un mensaje nuevo privado. Otra cuenta que pise un botón o menú de un panel ajeno recibe el aviso privado de que solo puede quien lo abrió, sin cambiar el mensaje; lo oculto (economía, logros de Plex) sigue oculto al mirar el perfil de otra persona.
+- [ ] Un mensaje antiguo de `/perfil`, `/nivel` o `/logros` con embed sigue funcionando al pulsar sus botones: se convierte a Components V2 y no falla. Con `@everyone` en la presentación o en un texto no llega ninguna mención. ◄ Perfil del casino y ◀ Economía de encargos y límite vuelven a su pantalla; con Plex sin cuenta o sin datos, o con datos a medias, las pantallas salen igual y sin «la aplicación no respondió».

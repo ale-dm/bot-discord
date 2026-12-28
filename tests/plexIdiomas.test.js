@@ -15,6 +15,7 @@ const plexHistorial = require("../src/systems/plexHistorial");
 const plexIdiomas = require("../src/systems/plexIdiomas");
 const plexTrofeos = require("../src/systems/plexTrofeos");
 const perfilPanel = require("../src/paneles/perfil");
+const { texto: textoV2, campo: campoV2 } = require("./helpers/v2");
 const { buildPlexTrofeos, handlePlexModal } = require("../src/adminPanel/plex");
 
 let n = 0;
@@ -463,28 +464,28 @@ describe("dificultad de los trofeos automáticos y en las pantallas", () => {
         plexLinks.setLink(g, "disc-1", "1", "uno");
         verPeli(g, 1, "x", "X", null, null);
         await calcular(g);
-        const e = perfilPanel.buildLogros(g, "disc-1", "disc-1").embeds[0].data;
-        expect(e.description).toMatch(/\*\*Se apagan las luces\*\* \(plex · 🟢 Fácil\)/);
+        const e = perfilPanel.buildLogros(g, "disc-1", "disc-1");
+        expect(textoV2(e)).toMatch(/\*\*Se apagan las luces\*\* \(plex · 🟢 Fácil\)/);
         // Fuera de 🍿 Plex (todos o una categoría que no es Plex), sin recuento.
-        expect(e.fields.some((f) => f.name === "🍿 Plex por dificultad")).toBe(false);
-        const casino = perfilPanel.buildLogros(g, "disc-1", "disc-1", 0, false, "cat-casino").embeds[0].data;
-        expect(casino.fields.some((f) => f.name === "🍿 Plex por dificultad")).toBe(false);
+        expect(campoV2(e, "🍿 Plex por dificultad")).toBeUndefined();
+        const casino = perfilPanel.buildLogros(g, "disc-1", "disc-1", 0, false, "cat-casino");
+        expect(campoV2(casino, "🍿 Plex por dificultad")).toBeUndefined();
         // Dentro: de cada dificultad, los que tiene de los que hay (los secretos sin conseguir no cuentan).
         const hay = (d) => achievements.CATALOG.filter((a) => a.category === "plex" && a.dificultad === d && !a.hidden).length;
         const recuento = `🟢 Fácil: **1**/${hay("facil")} · 🟡 Normal: **0**/${hay("normal")} · 🎰 Gordo del Plex: **0**/${hay("gordo")}`;
         for (const filtro of ["cat-plex", "trofeos", "dif-facil", "dif-gordo"]) {
-            const p = perfilPanel.buildLogros(g, "disc-1", "disc-1", 0, false, filtro).embeds[0].data;
-            expect(p.fields.find((f) => f.name === "🍿 Plex por dificultad").value).toBe(recuento);
+            const p = perfilPanel.buildLogros(g, "disc-1", "disc-1", 0, false, filtro);
+            expect(campoV2(p, "🍿 Plex por dificultad")).toBe(recuento);
         }
         // Con los secretos a la vista, el recuento es el mismo.
-        const conSecretos = perfilPanel.buildLogros(g, "disc-1", "disc-1", 0, true, "cat-plex").embeds[0].data;
-        expect(conSecretos.fields.find((f) => f.name === "🍿 Plex por dificultad").value).toBe(recuento);
+        const conSecretos = perfilPanel.buildLogros(g, "disc-1", "disc-1", 0, true, "cat-plex");
+        expect(campoV2(conSecretos, "🍿 Plex por dificultad")).toBe(recuento);
         // Los logros que no son de Plex, sin dificultad; y quien no tiene ninguno de Plex, sin recuento.
         await achievements.applyEvents(g, "disc-2", [{ event: "message_count", value: 1 }]);
-        const otro = perfilPanel.buildLogros(g, "disc-2", "disc-2").embeds[0].data;
-        expect(otro.description).toMatch(/\*\*Hola Mundo\*\* \(social\)/);
-        const otroPlex = perfilPanel.buildLogros(g, "disc-2", "disc-2", 0, false, "cat-plex").embeds[0].data;
-        expect(otroPlex.fields.some((f) => f.name === "🍿 Plex por dificultad")).toBe(false);
+        const otro = perfilPanel.buildLogros(g, "disc-2", "disc-2");
+        expect(textoV2(otro)).toMatch(/\*\*Hola Mundo\*\* \(social\)/);
+        const otroPlex = perfilPanel.buildLogros(g, "disc-2", "disc-2", 0, false, "cat-plex");
+        expect(campoV2(otroPlex, "🍿 Plex por dificultad")).toBeUndefined();
     });
 
     test("el anuncio lleva la dificultad; el Gordo del Plex, con 🎰", async () => {

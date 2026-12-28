@@ -8,7 +8,7 @@ guildSettings.setSetting("g-p5", "pase.activo", false);
 const banco = require("../src/perfil/dinero"); // botones dinero_* (antes el comando /banco)
 const perfil = require("../src/commands/progresion/perfil");
 const casino = require("../src/paneles/casino");
-const { titulo: tituloV2, filas: filasV2, ids: idsV2 } = require("./helpers/v2");
+const { titulo: tituloV2, filas: filasV2, ids: idsV2, texto: textoV2, campo: campoV2 } = require("./helpers/v2");
 
 let n = 0;
 function persona({ efectivo = 0, enBanco = 0 } = {}) {
@@ -84,20 +84,19 @@ describe("💰 Economía de /perfil (antes /banco)", () => {
     });
     const modal = (userId, customId, cantidad) =>
         interaccion(userId, { customId, fields: { getStringSelectValues: () => null, getTextInputValue: () => String(cantidad) } });
-    const campos = (payload) => Object.fromEntries(payload.embeds[0].data.fields.map((f) => [f.name, f.value]));
-    const num = (texto) => Number(texto.replace(/[^\d]/g, ""));
+    const num = (texto) => Number(String(texto).replace(/[^\d]/g, ""));
 
     test("enseña efectivo, banco y total, e ingresar actualiza el panel", async () => {
         const u = persona({ efectivo: 1000, enBanco: 200 });
         // /perfil seccion:eco (antes /banco).
         const i = interaccion(u, { options: { getUser: () => null, getString: () => "eco" } });
         await perfil.run(null, i);
-        const c = campos(i.reply.mock.calls[0][0]);
-        expect([num(c["💵 Efectivo"]), num(c["🏦 Banco"]), num(c["💰 Total"])]).toEqual([1000, 200, 1200]);
+        const p = i.reply.mock.calls[0][0];
+        expect([num(campoV2(p, "💵 Efectivo")), num(campoV2(p, "🏦 Banco")), num(campoV2(p, "💰 Total"))]).toEqual([1000, 200, 1200]);
 
         const ingreso = modal(u, "dinero_modal_ingresar", 600);
         await banco.handleModal(null, ingreso);
-        expect(num(campos(ingreso.update.mock.calls[0][0])["🏦 Banco"])).toBe(800);
+        expect(num(campoV2(ingreso.update.mock.calls[0][0], "🏦 Banco"))).toBe(800);
     });
 
     test("💵 Sacar del banco desde el casino vuelve a pintar el selector de importes", async () => {
@@ -138,7 +137,7 @@ describe("💰 Economía de /perfil (antes /banco)", () => {
         tx.procesarPerdida(u, "ruleta", 50, "Ruleta: perdiste 50", {});
         const filtro = interaccion(u, { customId: `dinero_filtro_${u}`, values: ["casino"] });
         await banco.handleSelect(null, filtro);
-        const texto = filtro.update.mock.calls[0][0].embeds[0].data.description;
+        const texto = textoV2(filtro.update.mock.calls[0][0]);
         expect(texto).toMatch(/Ruleta: perdiste 50/);
         expect(texto).not.toMatch(/Ingreso/);
 

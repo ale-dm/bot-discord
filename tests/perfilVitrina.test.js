@@ -8,12 +8,14 @@ const vitrina = require("../src/systems/logros/vitrina");
 const perfilPanel = require("../src/paneles/perfil");
 const vitrinaPanel = require("../src/paneles/perfil/vitrina");
 const perfilCmd = require("../src/commands/progresion/perfil");
+const { FLAG_V2 } = require("../src/paneles/v2");
+const { texto: textoV2, campo: campoV2, ids: idsV2, selects: selectsV2, filas: filasV2 } = require("./helpers/v2");
 
 let n = 0;
 const nuevoGuild = () => `pr-vitrina-${++n}`;
 const guild = (id) => ({ id, name: "Servidor", members: { cache: new Map(), fetch: async () => null }, iconURL: () => null });
 const nombre = (id) => achievements.CATALOG.find((a) => a.id === id).name;
-const ids = (payload) => payload.components.flatMap((f) => f.toJSON().components.map((c) => c.custom_id));
+const ids = (payload) => idsV2(payload);
 
 function completar(g, userId, idsCompletados) {
     const ins = db.prepare(
@@ -55,22 +57,21 @@ test("la vitrina sale en el perfil propio y ajeno, sin enseñar los logros de Pl
     vitrina.fijar(g, "u", ["primer_mensaje", "charlatan_100", "plex_horas_10"]);
     plexTrofeos.setOculto(g, "u", true);
 
-    const campo = async (viewer, target) =>
-        (await perfilPanel.buildPerfil(guild(g), viewer, target)).embeds[0].data.fields.find((f) => f.name === "⭐ Vitrina");
+    const campo = async (viewer, target) => campoV2(await perfilPanel.buildPerfil(guild(g), viewer, target), "⭐ Vitrina");
     const propia = await campo("u", "u");
-    expect(propia.value).toContain(nombre("primer_mensaje"));
-    expect(propia.value).toContain(nombre("charlatan_100"));
-    expect(propia.value).toContain(nombre("plex_horas_10"));
+    expect(propia).toContain(nombre("primer_mensaje"));
+    expect(propia).toContain(nombre("charlatan_100"));
+    expect(propia).toContain(nombre("plex_horas_10"));
 
     const ajena = await campo("otro", "u");
-    expect(ajena.value).toContain(nombre("primer_mensaje"));
-    expect(ajena.value).toContain(nombre("charlatan_100"));
-    expect(ajena.value).not.toContain(nombre("plex_horas_10"));
+    expect(ajena).toContain(nombre("primer_mensaje"));
+    expect(ajena).toContain(nombre("charlatan_100"));
+    expect(ajena).not.toContain(nombre("plex_horas_10"));
 
     // Si solo enseñaba el de Plex oculto, a otra persona no le queda vitrina (ni pista de que existe).
     vitrina.fijar(g, "u", ["plex_horas_10"]);
     expect(await campo("otro", "u")).toBeUndefined();
-    expect((await campo("u", "u")).value).toContain(nombre("plex_horas_10"));
+    expect(await campo("u", "u")).toContain(nombre("plex_horas_10"));
 });
 
 test("en 🏅 Logros propios aparece ⭐ Mi vitrina y el menú solo ofrece logros conseguidos", async () => {
@@ -79,13 +80,9 @@ test("en 🏅 Logros propios aparece ⭐ Mi vitrina y el menú solo ofrece logro
     db.prepare(
         "INSERT INTO achievements_progress (guildId, userId, achievementId, progress, completedAt) VALUES (?, 'u', 'xp_1000', 5, NULL)",
     ).run(g);
-    const opciones = (payload) =>
-        payload.components.map((f) => f.toJSON().components[0]).find((c) => c.custom_id === "perfil_logrosfiltro_u_u_0").options;
+    const opciones = (payload) => selectsV2(payload).find((c) => c.custom_id === "perfil_logrosfiltro_u_u_0").options;
     expect(opciones(perfilPanel.buildLogros(g, "u", "u")).map((o) => o.value)).toContain("vitrina");
-    const ajenas = perfilPanel
-        .buildLogros(g, "otro", "u")
-        .components.map((f) => f.toJSON().components[0])
-        .find((c) => c.custom_id === "perfil_logrosfiltro_otro_u_0");
+    const ajenas = selectsV2(perfilPanel.buildLogros(g, "otro", "u")).find((c) => c.custom_id === "perfil_logrosfiltro_otro_u_0");
     expect(ajenas.options.map((o) => o.value)).not.toContain("vitrina");
 
     const reply = jest.fn(async () => {});
@@ -99,14 +96,14 @@ test("en 🏅 Logros propios aparece ⭐ Mi vitrina y el menú solo ofrece logro
         update: jest.fn(),
     });
     const payload = reply.mock.calls[0][0];
-    const menu = payload.components[0].toJSON().components[0];
+    const menu = selectsV2(payload)[0];
     expect(menu.custom_id).toBe("perfil_vitrinasel_u_u_0");
     expect(menu.min_values).toBe(0);
     expect(menu.max_values).toBe(3);
     const valores = menu.options.map((o) => o.value);
     expect(valores).toEqual(expect.arrayContaining(["primer_mensaje", "charlatan_100", "veterano_1000"]));
     expect(valores).not.toContain("xp_1000");
-    expect(payload.components.length).toBeLessThanOrEqual(5);
+    expect(filasV2(payload).length).toBeLessThanOrEqual(5);
     expect(new Set(ids(payload)).size).toBe(ids(payload).length);
 });
 
@@ -125,8 +122,8 @@ test("seleccionar guarda y se cambia; intentar pasar de 3 no toca la vitrina; va
         reply: jest.fn(),
     });
     expect(vitrina.obtener(g, "u")).toEqual(["primer_mensaje", "charlatan_100"]);
-    expect(update.mock.calls[0][0].embeds[0].data.description).toContain("Vitrina guardada");
-    expect(update.mock.calls[0][0].embeds[0].data.description).toContain(nombre("primer_mensaje"));
+    expect(textoV2(update.mock.calls[0][0])).toContain("Vitrina guardada");
+    expect(textoV2(update.mock.calls[0][0])).toContain(nombre("primer_mensaje"));
 
     // Cambiar por otro.
     const update2 = jest.fn(async () => {});
@@ -164,8 +161,8 @@ test("seleccionar guarda y se cambia; intentar pasar de 3 no toca la vitrina; va
         update: updateVaciar,
     });
     expect(vitrina.obtener(g, "u")).toEqual([]);
-    expect(updateVaciar.mock.calls[0][0].embeds[0].data.description).toContain("Vitrina vacía");
-    expect((await perfilPanel.buildPerfil(guild(g), "u", "u")).embeds[0].data.fields.some((f) => f.name === "⭐ Vitrina")).toBe(false);
+    expect(textoV2(updateVaciar.mock.calls[0][0])).toContain("Vitrina vacía");
+    expect(campoV2(await perfilPanel.buildPerfil(guild(g), "u", "u"), "⭐ Vitrina")).toBeUndefined();
 });
 
 test("la búsqueda de la vitrina filtra por nombre sin tildes y se puede volver a la lista", async () => {
@@ -192,7 +189,7 @@ test("la búsqueda de la vitrina filtra por nombre sin tildes y se puede volver 
         update,
         reply: jest.fn(),
     });
-    const menu = update.mock.calls[0][0].components[0].toJSON().components[0];
+    const menu = selectsV2(update.mock.calls[0][0])[0];
     expect(menu.options.map((o) => o.value)).toEqual(["charlatan_100"]);
     expect(menu.custom_id).toContain("_q-charlatan");
 
@@ -205,7 +202,7 @@ test("la búsqueda de la vitrina filtra por nombre sin tildes y se puede volver 
         reply: jest.fn(),
         update: update2,
     });
-    expect(update2.mock.calls[0][0].components[0].toJSON().components[0].options.map((o) => o.value)).toEqual(["charlatan_100"]);
+    expect(selectsV2(update2.mock.calls[0][0])[0].options.map((o) => o.value)).toEqual(["charlatan_100"]);
 
     const replyVacio = jest.fn(async () => {});
     await perfilCmd.handleModal(null, {
@@ -222,15 +219,15 @@ test("la búsqueda de la vitrina filtra por nombre sin tildes y se puede volver 
 test("el desplegable de la vitrina no deja marcar más opciones de las que enseña la página", () => {
     const g = nuevoGuild();
     completar(g, "u", ["primer_mensaje"]);
-    expect(vitrinaPanel.pantalla(g, "u", "u").components[0].toJSON().components[0].max_values).toBe(1);
+    expect(selectsV2(vitrinaPanel.pantalla(g, "u", "u"))[0].max_values).toBe(1);
 
     completar(g, "u", ["charlatan_100"]);
-    expect(vitrinaPanel.pantalla(g, "u", "u").components[0].toJSON().components[0].max_values).toBe(2);
+    expect(selectsV2(vitrinaPanel.pantalla(g, "u", "u"))[0].max_values).toBe(2);
 
     completar(g, "u", ["veterano_1000"]);
-    expect(vitrinaPanel.pantalla(g, "u", "u").components[0].toJSON().components[0].max_values).toBe(3);
+    expect(selectsV2(vitrinaPanel.pantalla(g, "u", "u"))[0].max_values).toBe(3);
 
-    const busqueda = vitrinaPanel.pantalla(g, "u", "u", { busqueda: "hola" }).components[0].toJSON().components[0];
+    const busqueda = selectsV2(vitrinaPanel.pantalla(g, "u", "u", { busqueda: "hola" }))[0];
     expect(busqueda.options.map((o) => o.value)).toEqual(["primer_mensaje"]);
     expect(busqueda.max_values).toBe(1);
 });
@@ -238,10 +235,7 @@ test("el desplegable de la vitrina no deja marcar más opciones de las que ense�
 test("⭐ Mi vitrina se puede abrir dos veces seguidas desde Logros, también tras cerrar la pantalla privada", async () => {
     const g = nuevoGuild();
     completar(g, "u", ["primer_mensaje"]);
-    const filtro = perfilPanel
-        .buildLogros(g, "u", "u")
-        .components.map((f) => f.toJSON().components[0])
-        .find((c) => c.custom_id === "perfil_logrosfiltro_u_u_0");
+    const filtro = selectsV2(perfilPanel.buildLogros(g, "u", "u")).find((c) => c.custom_id === "perfil_logrosfiltro_u_u_0");
     expect(filtro.options.find((o) => o.value === "vitrina").default).toBeFalsy();
 
     for (let intento = 0; intento < 2; intento++) {
@@ -259,8 +253,9 @@ test("⭐ Mi vitrina se puede abrir dos veces seguidas desde Logros, también tr
         });
         expect(reply).toHaveBeenCalledTimes(1);
         const payload = reply.mock.calls[0][0];
-        expect(payload.flags).toBe(64);
-        const menu = payload.components[0].toJSON().components[0];
+        expect(payload.flags & 64).toBe(64);
+        expect(payload.flags & FLAG_V2).toBe(FLAG_V2);
+        const menu = selectsV2(payload)[0];
         expect(menu.custom_id).toBe("perfil_vitrinasel_u_u_0");
         expect(menu.max_values).toBe(1);
     }
@@ -275,10 +270,10 @@ test("la lista se pagina si hay más de 25 logros conseguidos y solo quien abre 
     );
     const p1 = vitrinaPanel.pantalla(g, "u", "u");
     expect(vitrinaPanel.filtrar(g, "u", "").length).toBeGreaterThanOrEqual(30);
-    expect(p1.components[0].toJSON().components[0].options).toHaveLength(25);
+    expect(selectsV2(p1)[0].options).toHaveLength(25);
     expect(ids(p1)).toContain("perfil_vitrinapag_u_u_1");
     const p2 = vitrinaPanel.pantalla(g, "u", "u", { page: 1 });
-    expect(p2.components[0].toJSON().components[0].options.length).toBeGreaterThanOrEqual(5);
+    expect(selectsV2(p2)[0].options.length).toBeGreaterThanOrEqual(5);
 
     const reply = jest.fn(async () => {});
     await perfilCmd.handleButton(null, {
