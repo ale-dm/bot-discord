@@ -7,7 +7,7 @@ const vitrina = require("../../systems/logros/vitrina");
 const eventos = require("../../systems/eventos");
 const ventajas = require("../../systems/ventajas");
 const { fmtNumero } = require("../../core/formato");
-const { colorByLevel, progressBar } = require("./basicos");
+const { colorByLevel, progressBar, nombreDePerfil } = require("./basicos");
 const { asegurar } = require("../../systems/miembrosPresentes");
 
 /** ⏳ A tu ritmo: días que faltan para el siguiente nivel según la XP de los últimos 7 días (#687). */
@@ -90,7 +90,7 @@ async function datosPerfil(guild, userId, opcionesLogros = {}, propio = false) {
     const presentes = await asegurar(guild);
     const profile = xp.getProfile(guild.id, userId, presentes);
     const member = guild.members.cache.get(userId) || (await guild.members.fetch(userId).catch(() => null));
-    const username = member?.user?.username || member?.user?.tag || `<@${userId}>`;
+    const nombre = nombreDePerfil(member, userId);
     const avatarUrl = member?.user?.displayAvatarURL({ size: 256, extension: "png" }) || null;
     const bannerColor = member?.user?.accentColor || null;
 
@@ -126,11 +126,11 @@ async function datosPerfil(guild, userId, opcionesLogros = {}, propio = false) {
 
     return {
         color: bannerColor || colorByLevel(profile.nivel),
-        titulo: `## ${currentTitle.emoji || "▫️"} ${currentTitle.title || "SIN RANGO"} · Nivel ${profile.nivel}\n**${username}**`,
+        titulo: `## ${currentTitle.emoji || "▫️"} ${currentTitle.title || "SIN RANGO"} · Nivel ${profile.nivel}\n**${nombre}**`,
         miniatura: avatarUrl,
         descripcion,
         campos,
-        username,
+        nombre,
         avatarUrl,
         rango: currentTitle.title || "Sin rango",
         profile,

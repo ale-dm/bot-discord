@@ -15,6 +15,7 @@ const guildSettings = require("../src/systems/guildSettings");
 const perfilCmd = require("../src/commands/progresion/perfil");
 const perfil = require("../src/paneles/perfil");
 const perfilDibujo = require("../src/paneles/perfilDibujo");
+const { prepararImagen } = require("../src/paneles/perfil/imagen");
 const { metaDe, limpiarCachesImagen, conLimite } = require("../src/paneles/perfil/imagenBase");
 const { FLAG_V2 } = require("../src/paneles/v2");
 const { texto, ids, botones } = require("./helpers/v2");
@@ -393,5 +394,30 @@ describe("👤 Perfil: tarjeta dibujada y sus respaldos (#684)", () => {
                 throw new Error("fetch no permitido en tests");
             };
         }
+    });
+    test("la tarjeta, el respaldo y la cabecera usan el apodo del servidor, y si cambia la imagen se redibuja", async () => {
+        const u = nuevoId("apodo");
+        persona(G, u);
+        const m = miembro(u, "Apodo");
+        m.user.username = "usuario_real";
+        const g = guildDe(G, [m]);
+        const ctx = { guild: g, user: { id: u }, member: m, message: null };
+        const p1 = await perfil.buildPerfil(g, u, u, null, { tarjeta: true });
+        const meta1 = metaDe(p1);
+        expect(meta1.dibujo.nombre).toBe("Apodo");
+        const respaldo = await meta1.sinImagen();
+        expect(texto(respaldo)).toContain("**Apodo**");
+        expect(texto(respaldo)).not.toContain("usuario_real");
+        const prep1 = await prepararImagen(ctx, p1);
+        const espia = jest.spyOn(perfilDibujo, "renderizarCabecera");
+        await prepararImagen(ctx, perfil.buildLogros(G, u, u));
+        expect(espia.mock.calls.at(-1)[0].nombre).toBe("Apodo");
+        m.displayName = "ApodoNuevo";
+        const p2 = await perfil.buildPerfil(g, u, u, null, { tarjeta: true });
+        expect(metaDe(p2).dibujo.nombre).toBe("ApodoNuevo");
+        const prep2 = await prepararImagen(ctx, p2);
+        expect(prep1.conImagen).toBe(true);
+        expect(prep2.conImagen).toBe(true);
+        expect(prep2.info.nombre).not.toBe(prep1.info.nombre);
     });
 });

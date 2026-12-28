@@ -152,6 +152,17 @@ describe("dibujo de /perfil (#1070)", () => {
         expect(final).toContain(`>3</text>`);
     });
 
+    test("sin XP en los últimos 30 días (o sin historial) la gráfica de la tarjeta lo dice, también en el último fotograma", () => {
+        const datos = { ...BASE, xpDias: [], media: 0 };
+        const fija = dib.dibujarTarjeta(datos);
+        expect(fija).toContain("Sin XP estos 30 días");
+        expectLegible(fija);
+        const final = dib.dibujarTarjeta(datos, { tiempoMs: dib.planDe("tarjeta").at(-1).t });
+        expect(final).toBe(fija);
+        expect(dib.dibujarTarjeta({ ...BASE, xpDias: Array(30).fill(0) })).toContain("Sin XP estos 30 días");
+        expect(dib.dibujarTarjeta(BASE)).not.toContain("Sin XP estos 30 días");
+    });
+
     test("las tres animaciones siguen los tiempos de la maqueta y el GIF del pase se genera en bucle", async () => {
         const esperado = { tarjeta: 1700, podio: 1900, pase: 2100 };
         for (const tipo of Object.keys(esperado)) {

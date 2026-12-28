@@ -2,6 +2,7 @@
 // con el color de nombre si la persona lo tiene elegido. Si el avatar falla o tarda, se dibuja con la inicial.
 const dibujo = require("../perfilDibujo");
 const { colorHexDe } = require("../../discord/envios/colores");
+const { nombreDePerfil } = require("./basicos");
 const {
     nombreDeImagen,
     cargarAvatar,
@@ -19,10 +20,6 @@ async function miembroDe(interaction, usuarioId) {
     return String(usuarioId) === String(interaction.user?.id) && interaction.member ? interaction.member : null;
 }
 
-function nombreVisible(member, usuarioId) {
-    return member?.displayName || member?.user?.username || member?.user?.tag || String(usuarioId);
-}
-
 function urlAvatar(member) {
     return member?.user?.displayAvatarURL?.({ size: 128, extension: "png" }) || null;
 }
@@ -34,7 +31,7 @@ function nombreCabecera(baseDatos, avatar) {
 async function prepararCabecera(interaction, payload, meta) {
     const usuarioId = meta.usuarioId || interaction.user?.id;
     const member = await miembroDe(interaction, usuarioId);
-    const nombre = nombreVisible(member, usuarioId);
+    const nombre = nombreDePerfil(member, usuarioId);
     const titulo = meta.titulo || "Perfil";
     const avatarUrl = urlAvatar(member);
     const colorNombre = colorHexDe(member);

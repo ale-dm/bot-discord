@@ -111,7 +111,7 @@ function metaTarjeta(guild, ownerId, targetId, datos, aviso) {
         tipo: "tarjeta",
         usuarioId: targetId,
         dibujo: {
-            nombre: datos.username,
+            nombre: datos.nombre,
             rango: datos.rango,
             nivel: datos.profile.nivel,
             xp: datos.profile.xp,
