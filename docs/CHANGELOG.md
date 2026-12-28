@@ -2,6 +2,22 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-28 (🎰 respuestas a tiempo y carreras con muchos ganadores, #1049, #1050)
+
+- **Apuestas, quiniela, póker, bingo y portada difieren antes de trabajar (#1049)**: la lista de apuestas (comando y
+  botones) y crear quiniela difieren antes de llamar a la Odds API; póker y bingo antes de actuar y dibujar (acciones,
+  subir, reparto, cartas privadas, cartón y empezar o publicar la sala); y la portada de `/casino` antes de dibujar la
+  cabecera, también al volver con ◄ Casino. Los avisos privados siguen siendo privados después de diferir (followUp
+  efímero tras `deferUpdate`, borrado de la respuesta diferida y aviso efímero tras `deferReply`), las respuestas
+  públicas abiertas desde un perfil privado siguen siendo públicas y un doble clic no actúa dos veces (turno del póker,
+  estado de la sala de bingo y cerrojo al crear la quiniela). Usa los ayudantes `diferir`, `avisoPrivado` y
+  `sinEfimero` de `src/discord/respuestas.js`.
+- **Carreras con muchos ganadores (#1050)**: la lista de quién cobra se recorta con «…y N más» para que el panel V2
+  quepa en los 4.000 caracteres y el anuncio en los 2.000, tanto con imagen como sin ella.
+- Tests: `tests/casinoDiferirAntes.test.js` y `tests/carrerasGanadores.test.js` (fallan antes del arreglo) y ajustes
+  en `casinoEdicionV2`, `casinoRestoDibujo`, `parte2Juegos` y `tragaperrasDibujo`.
+- Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (392 suites, 4863 tests).
+
 ## 2026-12-28 (🎰 tragaperras: GIF por tirada que frena en el resultado, #1040)
 
 - **GIF por tirada en la tragaperras**: al tirar, los carretes giran y paran de uno en uno en los símbolos que han

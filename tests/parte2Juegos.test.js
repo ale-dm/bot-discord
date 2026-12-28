@@ -56,7 +56,7 @@ const idsFila = (payload) => idsFilaTodos(payload).filter((id) => !id.startsWith
 
 test("el casino tiene botón de PPT y adivinar pasa por el selector de importes", async () => {
     const u = jugador(1000);
-    const home = (await pulsar(u, "casino_home")).update.mock.calls[0][0];
+    const home = (await pulsar(u, "casino_home")).editReply.mock.calls[0][0];
     const json = JSON.parse(JSON.stringify(home, (k, v) => (v && typeof v.toJSON === "function" ? v.toJSON() : v)));
     const ids = json.components[0].components.filter((c) => c.type === 9).map((c) => c.accessory.custom_id);
     expect(ids).toEqual(expect.arrayContaining(["casino_pick_adivinar", "casino_pick_ppt"]));

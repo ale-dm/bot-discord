@@ -10,7 +10,8 @@ const pokerDibujo = require("../../paneles/pokerDibujo");
 const { responderConEscena } = require("../../discord/envios/salasComun");
 const { registrarUsuario } = require("../../systems/casinoTransactions");
 const { fmtNumero } = require("../../core/formato");
-const { efimero, publico, replySafe } = require("../../discord/respuestas");
+const { MessageFlags } = require("discord.js");
+const { efimero, publico, replySafe, diferir, avisoPrivado, sinEfimero } = require("../../discord/respuestas");
 const { createLogger } = require("../../core/logger");
 
 const log = createLogger("Póker");
@@ -34,8 +35,12 @@ async function abrirMesa(interaction) {
         compra,
     });
     if (!r.ok) return interaction.reply(efimero(`❌ ${r.motivo}`));
+    const diferido = await diferir(interaction, "deferReply", publico({}), {
+        log,
+        etiqueta: `la mesa de póker ${r.mesa.id}`,
+    });
     try {
-        await responderConEscena(interaction, "reply", {
+        await responderConEscena(interaction, diferido ? "editReply" : "reply", {
             crearPayload: (conImagen) => publico(mensajeMesa(r.mesa, null, { conImagen })),
             dibujar: () => pokerDibujo.renderizarMesa(vistaMesa(r.mesa)),
             nombre: "poker.png",
@@ -71,8 +76,20 @@ async function entreManos(client, interaction, accion, id) {
     const m = mesas.obtener(id);
     if (!mesas.asiento(id, userId)) return interaction.reply(efimero("❌ Siéntate primero."));
     if (m.manos === 0 && m.abierta_por !== userId) return interaction.reply(efimero("▶️ La primera mano la reparte quien abrió la mesa."));
-    if (!(await juego.iniciarMano(client, id)))
-        return interaction.reply(efimero(`❌ Hacen falta ${mesas.MIN_JUGADORES} jugadores con fichas (o ya hay una mano en juego).`));
+    const faltan = `❌ Hacen falta ${mesas.MIN_JUGADORES} jugadores con fichas (o ya hay una mano en juego).`;
+    if (juego.enJuego.has(Number(id)) || mesas.jugadoresDeMano(id).length < mesas.MIN_JUGADORES) return interaction.reply(efimero(faltan));
+    const diferido = await diferir(
+        interaction,
+        "deferReply",
+        { flags: MessageFlags.Ephemeral },
+        {
+            log,
+            etiqueta: `la mano de póker ${id}`,
+        },
+    );
+    const ok = await juego.iniciarMano(client, id);
+    if (diferido) return interaction.editReply(ok ? "🃏 ¡Cartas!" : faltan);
+    if (!ok) return interaction.reply(efimero(faltan));
     return interaction.reply(efimero("🃏 ¡Cartas!"));
 }
 
@@ -92,29 +109,40 @@ module.exports = {
         if (accion === "cartas") {
             const mias = juego.cartasDe(id, interaction.user.id);
             if (!mias) return interaction.reply(efimero("🃏 No estás en esta mano."));
-            return responderConEscena(interaction, "reply", {
-                crearPayload: (conImagen) => mensajeCartas(id, mias, { conImagen }),
+            const diferido = await diferir(
+                interaction,
+                "deferReply",
+                { flags: MessageFlags.Ephemeral },
+                {
+                    log,
+                    etiqueta: `las cartas de la mesa ${id}`,
+                },
+            );
+            return responderConEscena(interaction, diferido ? "editReply" : "reply", {
+                crearPayload: (conImagen) => {
+                    const payload = mensajeCartas(id, mias, { conImagen });
+                    return diferido ? sinEfimero(payload) : payload;
+                },
                 dibujar: () => pokerDibujo.renderizarPrivada(vistaPrivada(id, mias)),
                 nombre: "poker-cartas.png",
                 log,
                 etiqueta: `las cartas de la mesa ${id}`,
             });
         }
+        const m = juego.enJuego.get(id)?.mano;
+        const a = m && mano.acciones(m);
         if (accion === "subir") {
-            const m = juego.enJuego.get(id)?.mano;
-            const a = m && mano.acciones(m);
             if (!a || a.userId !== interaction.user.id) return interaction.reply(efimero("⏳ No es tu turno."));
             return interaction.showModal(modalSubir(id, a));
         }
+        if (!a) return interaction.reply(efimero("❌ No hay ninguna mano en juego en esta mesa."));
+        if (String(a.userId) !== String(interaction.user.id)) return interaction.reply(efimero("❌ No es tu turno."));
         // El botón de en medio es «Pasar» o «Igualar» según lo que haya en la mesa en este momento.
-        let tipo = accion;
-        if (accion === "igualar") {
-            const m = juego.enJuego.get(id)?.mano;
-            tipo = m && mano.acciones(m)?.pasar ? "pasar" : "igualar";
-        }
+        const tipo = accion === "igualar" ? (a.pasar ? "pasar" : "igualar") : accion;
+        const diferido = await diferir(interaction, "deferUpdate", undefined, { log, etiqueta: `la acción de póker ${id}` });
         const r = await juego.actuar(client, id, interaction.user.id, { tipo });
-        if (!r.ok) return interaction.reply(efimero(`❌ ${r.motivo}`));
-        return interaction.deferUpdate();
+        if (!r.ok) return avisoPrivado(interaction, efimero(`❌ ${r.motivo}`), { diferido, metodo: "deferUpdate", log });
+        if (!diferido) return interaction.deferUpdate();
     },
 
     async handleModal(client, interaction) {
@@ -128,11 +156,16 @@ module.exports = {
             await interaction.reply(efimero("🪑 ¡Sentado! Jugarás desde la próxima mano."));
             return juego.repintar(client, id);
         }
+        const m = juego.enJuego.get(id)?.mano;
+        const a = m && mano.acciones(m);
+        if (!a) return interaction.reply(efimero("❌ No hay ninguna mano en juego en esta mesa."));
+        if (String(a.userId) !== String(interaction.user.id)) return interaction.reply(efimero("❌ No es tu turno."));
+        const diferido = await diferir(interaction, "deferUpdate", undefined, { log, etiqueta: `la subida de póker ${id}` });
         const r = await juego.actuar(client, id, interaction.user.id, {
             tipo: "subir",
             total: numero(interaction.fields.getTextInputValue("total")),
         });
-        if (!r.ok) return interaction.reply(efimero(`❌ ${r.motivo}`));
-        return interaction.deferUpdate();
+        if (!r.ok) return avisoPrivado(interaction, efimero(`❌ ${r.motivo}`), { diferido, metodo: "deferUpdate", log });
+        if (!diferido) return interaction.deferUpdate();
     },
 };

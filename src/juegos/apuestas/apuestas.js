@@ -12,6 +12,9 @@ const { edicionV2, pantallaError } = require("../../paneles/v2Comun");
 const { importeElegido } = require("../../paneles/importes");
 const { textoRechazo } = require("./rechazo");
 const { asegurar } = require("../../systems/miembrosPresentes");
+const { diferir, avisoPrivado } = require("../../discord/respuestas");
+
+const log = { warn: (mensaje) => logError(mensaje) };
 
 module.exports = {
     componentHandlers: [
@@ -41,12 +44,21 @@ module.exports = {
 
         logInfo(`[APUESTAS] Usuario consultando ${deporte.name}, página ${page}`);
 
-        // 1. Obtener partidos y cuotas de la API. Si no hay, ya se ha avisado.
-        if (!(await hayPartidosEnLaApi(interaction, deporteSeleccionado, deporte))) return;
+        // Se difiere antes de pedir los partidos a la Odds API (puede tardar hasta 15 s) para responder dentro de los 3 s.
+        const porBoton = Boolean(deporteForzado && interaction.isButton?.());
+        const metodo = porBoton ? "deferUpdate" : "deferReply";
+        const diferido =
+            typeof interaction.editReply === "function"
+                ? await diferir(interaction, metodo, undefined, { log, etiqueta: "la lista de apuestas" })
+                : false;
+        const avisar = (payload) => avisoPrivado(interaction, payload, { diferido, metodo, log });
+
+        // 1. Obtener partidos y cuotas de la API. Si no hay, ya se ha avisado en privado.
+        if (!(await hayPartidosEnLaApi(interaction, deporteSeleccionado, deporte, avisar))) return;
 
         const { partidos, offset, totalPartidos } = partidosDePagina(deporteSeleccionado, page);
         if (partidos.length === 0) {
-            await interaction.reply(pantallaListadoVacia(interaction, deporte, "No hay partidos disponibles para apostar ahora mismo."));
+            await avisar(pantallaListadoVacia(interaction, deporte, "No hay partidos disponibles para apostar ahora mismo."));
             return;
         }
 
@@ -60,7 +72,9 @@ module.exports = {
             totalPartidos,
         });
 
-        if (deporteForzado && interaction.isButton?.()) await interaction.update(edicionV2(payload));
+        const edicion = porBoton ? edicionV2(payload) : payload;
+        if (diferido) await interaction.editReply(edicion);
+        else if (porBoton) await interaction.update(edicion);
         else await interaction.reply(payload);
     },
 
@@ -202,21 +216,19 @@ function avisarRechazo(interaction, rechazo, cantidad) {
     return avisoError(interaction, titulo, descripcion);
 }
 
-// Pide a la API los partidos y cuotas del deporte. False si no hay ninguno o falla (ya se ha avisado).
-async function hayPartidosEnLaApi(interaction, deporteSeleccionado, deporte) {
+// Pide a la API los partidos y cuotas del deporte. False si no hay ninguno o falla (ya se ha avisado en privado).
+async function hayPartidosEnLaApi(interaction, deporteSeleccionado, deporte, avisar) {
     try {
         const data = await sincronizarPartidos(deporteSeleccionado);
         logInfo(`[APUESTAS] API devolvió ${data.length || 0} partidos para ${deporte.name}`);
         if (!Array.isArray(data) || data.length === 0) {
-            await interaction.reply(
-                pantallaListadoVacia(interaction, deporte, `❌ No hay partidos disponibles para ${deporte.name} ahora mismo.`),
-            );
+            await avisar(pantallaListadoVacia(interaction, deporte, `❌ No hay partidos disponibles para ${deporte.name} ahora mismo.`));
             return false;
         }
         return true;
     } catch (e) {
         logError(`[APUESTAS] Error consultando la Odds API para ${deporte.name}:`, e);
-        await interaction.reply(pantallaListadoVacia(interaction, deporte, "❌ No se pudo obtener la información de la API."));
+        await avisar(pantallaListadoVacia(interaction, deporte, "❌ No se pudo obtener la información de la API."));
         return false;
     }
 }

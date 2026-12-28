@@ -2,7 +2,7 @@
 
 const { ModalBuilder, MessageFlags } = require("discord.js");
 const { filasImporte } = require("../../../paneles/importes");
-const { efimero } = require("../../../discord/respuestas");
+const { efimero, diferir } = require("../../../discord/respuestas");
 const { contenedor, edicionV2, texto, v2 } = require("../../../paneles/v2Comun");
 const servicio = require("./servicio");
 const { DEPORTES } = require("../../../services/oddsApi");
@@ -37,14 +37,33 @@ async function botonRefrescar(client, interaction, customId) {
     await vista.mostrar(interaction, deporteSeleccionado);
 }
 
+const creando = new Set();
+
 async function botonCrear(client, interaction, customId) {
     const isAdmin = esAdmin(interaction);
     if (!isAdmin) {
         await interaction.reply({ content: "❌ Solo administradores pueden crear quinielas.", flags: MessageFlags.Ephemeral });
         return;
     }
-    const r = await crearQuiniela(customId.replace("quiniela_crear_", ""), interaction.user.id);
-    await interaction.reply({ content: r.mensaje, flags: MessageFlags.Ephemeral });
+    const deporte = customId.replace("quiniela_crear_", "");
+    if (creando.has(deporte)) {
+        await interaction.reply({ content: "⏳ Ya se está creando la quiniela de esta competición.", flags: MessageFlags.Ephemeral });
+        return;
+    }
+    creando.add(deporte);
+    try {
+        const diferido = await diferir(
+            interaction,
+            "deferReply",
+            { flags: MessageFlags.Ephemeral },
+            { etiqueta: "la creación de la quiniela" },
+        );
+        const r = await crearQuiniela(deporte, interaction.user.id);
+        if (diferido) await interaction.editReply(r.mensaje);
+        else await interaction.reply({ content: r.mensaje, flags: MessageFlags.Ephemeral });
+    } finally {
+        creando.delete(deporte);
+    }
 }
 
 async function botonApostar(client, interaction, customId, userId) {

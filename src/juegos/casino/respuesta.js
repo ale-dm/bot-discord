@@ -122,12 +122,51 @@ function conExtra(payload, extra) {
     return salida;
 }
 
+/** Opciones de `extra` sin las que solo valen para una respuesta directa (ya van en el diferido). */
+function sinOpcionesDeRespuesta(extra) {
+    if (!extra) return {};
+    const { flags: _flags, withResponse: _withResponse, fetchReply: _fetchReply, ephemeral: _ephemeral, ...resto } = extra;
+    return resto;
+}
+
+/** Difiere la portada antes de dibujar la cabecera. Devuelve si se difirió. */
+async function diferirPortada(interaction, metodo, extra) {
+    if (metodo === "reply") {
+        if (!interaction || typeof interaction.deferReply !== "function" || typeof interaction.editReply !== "function") return false;
+        const opciones = {};
+        if (extra?.flags !== undefined) opciones.flags = extra.flags;
+        if (extra?.withResponse !== undefined) opciones.withResponse = extra.withResponse;
+        try {
+            if (Object.keys(opciones).length) await interaction.deferReply(opciones);
+            else await interaction.deferReply();
+            return true;
+        } catch (e) {
+            logCasino.warn(`No se pudo diferir la portada del casino: ${e.message}`);
+            return false;
+        }
+    }
+    if (metodo === "update") {
+        if (!interaction || typeof interaction.deferUpdate !== "function" || typeof interaction.editReply !== "function") return false;
+        try {
+            await interaction.deferUpdate();
+            return true;
+        } catch (e) {
+            logCasino.warn(`No se pudo diferir la portada del casino: ${e.message}`);
+            return false;
+        }
+    }
+    return false;
+}
+
 /**
- * Envía la portada de /casino con su cabecera dibujada. Si no se puede dibujar o subir la imagen, repite sin ella;
- * la pantalla nunca deja de salir por culpa de la cabecera (#1010).
+ * Envía la portada de /casino con su cabecera dibujada. Difiere antes de dibujar; si no se puede dibujar o subir la
+ * imagen, repite sin ella. La pantalla nunca deja de salir por culpa de la cabecera (#1010, #1049).
  */
 async function responderPortada(interaction, metodo, { userId, guildId = null, extra = {} } = {}) {
     const { buildHome } = require("../../paneles/casino");
+    const diferido = await diferirPortada(interaction, metodo, extra);
+    const accion = diferido ? "editReply" : metodo;
+    const extraPayload = diferido && metodo === "reply" ? sinOpcionesDeRespuesta(extra) : extra;
     let payload = null;
     try {
         payload = await buildHome(userId, guildId);
@@ -135,19 +174,19 @@ async function responderPortada(interaction, metodo, { userId, guildId = null, e
         logCasino.warn(`No se pudo preparar la portada del casino: ${e.message}`);
     }
     const preparar = (datos) => {
-        const salida = conExtra(datos, extra);
-        return METODOS_EDICION.has(metodo) && (Number(salida.flags) & FLAG_V2) === FLAG_V2 ? edicionV2(salida) : salida;
+        const salida = conExtra(datos, extraPayload);
+        return METODOS_EDICION.has(accion) && (Number(salida.flags) & FLAG_V2) === FLAG_V2 ? edicionV2(salida) : salida;
     };
     if (payload) {
         try {
-            return (await interaction[metodo](preparar(payload))) ?? true;
+            return (await interaction[accion](preparar(payload))) ?? true;
         } catch (e) {
             logCasino.warn(`No se pudo subir la cabecera de la portada: ${e.message}`);
         }
     }
     try {
         const sinImagen = await buildHome(userId, guildId, { cabecera: false });
-        return (await interaction[metodo](preparar(sinImagen))) ?? true;
+        return (await interaction[accion](preparar(sinImagen))) ?? true;
     } catch (e) {
         logCasino.warn(`No se pudo enviar la portada del casino sin cabecera: ${e.message}`);
         return null;
