@@ -129,6 +129,8 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-132](#t-132-probar-en-discord--perfil-desde-la-portada-del-casino-1041) | Probar en Discord ◄ Perfil desde la portada del casino (#1041) | 🟡 Media |
 
 | [T-133](#t-133-probar-en-discord-la-tragaperras-con-gif-por-tirada-1040) | Probar en Discord la tragaperras con GIF por tirada (#1040) | 🟡 Media |
+| [T-134](#t-134-probar-en-discord-que-apuestas-póker-bingo-y-la-portada-responden-a-tiempo-1049) | Probar en Discord que apuestas, póker, bingo y la portada responden a tiempo (#1049) | 🟡 Media |
+| [T-135](#t-135-probar-en-discord-una-carrera-con-muchos-ganadores-1050) | Probar en Discord una carrera con muchos ganadores (#1050) | 🟡 Media |
 
 ---
 
@@ -1886,3 +1888,14 @@ actualizar el `.env` de Portainer.
 - [ ] En `/casino` → 🎰 Tragaperras, al tirar los carretes giran y frenan de uno en uno en los símbolos que han salido de verdad (sin quedarse congelados en otros ni cambiar después de un segundo); el último fotograma del GIF es el resultado con el premio, el neto y el bote actualizado, y las esquinas de los carretes se ven redondeadas mientras giran. Repetir hasta ver sin premio, doble, triple y jackpot (o forzar con el azar en pruebas): el premio dibujado coincide con el texto y el saldo cobrado, incluido el RTP y el jackpot; durante el giro el bote dibujado es el de antes.
 - [ ] Mientras gira no se ve nada del resultado en el texto, el saldo ni los botones; al acabar la animación aparecen el texto con saldo y apuesta, los botones y el desplegable, editando el mensaje sin volver a subir un PNG (el GIF sigue siendo el mismo adjunto). En móvil se distinguen los ocho símbolos y se lee el premio.
 - [ ] Si falla generar el GIF (por ejemplo con permisos de adjuntos o la BD en una prueba local), la tirada sigue con el GIF genérico y el PNG final (o solo texto) y se cobra y paga una sola vez. Pulsar dos veces seguidas Repetir o tirar no cobra dos veces; otra persona no puede tocar los botones; si Discord no responde o falla la subida, se cobra y paga igual una vez; si se reinicia a media animación, la tirada ya está cobrada y pagada y no se devuelve además lo apostado. La tirada automática sigue con el GIF genérico, ahora en bucle, con sus ediciones cada tres tiradas, el resumen final y ⏹️ Parar.
+
+## T-134 Probar en Discord que apuestas, póker, bingo y la portada responden a tiempo (#1049)
+
+- [ ] En `/casino` → ⚽ Apuestas, con la caché fría o la Odds API lenta, la interacción se confirma antes de 3 s (sin «la aplicación no respondió») y la lista aparece después; si la API de cuotas no responde, el aviso privado de error sale solo para ti y no sustituye el panel. Pulsar dos veces seguidas un botón de página o competición no rompe nada.
+- [ ] En una mesa de póker, pulsar Pasar/Igualar, Retirarse, All-in o enviar Subir: la acción se aplica una sola vez y el mensaje se repinta después, también si el dibujo tarda; pulsar dos veces seguidas no juega dos veces y fuera de turno avisa en privado. **🃏 Mis cartas** sale en privado aunque el dibujo tarde, y una mano empezada desde el botón Repartir responde a tiempo.
+- [ ] En una sala de bingo, pulsar **▶️ Empezar ya** mientras el dibujo tarda confirma en menos de 3 s y luego edita el mensaje; pulsar dos veces no inicia dos cantos y el cartón privado (**🎫 Mi cartón**) sale en privado aunque el dibujo tarde.
+- [ ] `/casino` y el botón **◄ Casino** muestran la portada aunque la cabecera tarde en dibujarse, sin error de interacción; desde `/perfil` → 🎲 Juegos sigue saliendo en privado. Pulsar dos veces el botón de crear quiniela no crea dos ni llama dos veces a la API.
+
+## T-135 Probar en Discord una carrera con muchos ganadores (#1050)
+
+- [ ] En una carrera con más de 65 ganadores (o forzando el azar en pruebas), el mensaje final de la carrera muestra la lista de quién cobra recortada con «…y N más» y cabe sin error de Discord; el anuncio del canal también cabe en un solo mensaje con «…y N más», sin perderse ni cortarse con error 40005.

@@ -867,9 +867,11 @@ describe("al cambiar a otra pantalla no queda la imagen vieja", () => {
         const u = jugador(1000);
         const i = interaccion(u, { customId: "casino_home" });
         await juegos.handleButton(null, i);
-        expect(i.update).toHaveBeenCalledTimes(1);
-        expect(i.update.mock.calls[0][0].attachments).toEqual([]);
-        expect(i.update.mock.calls[0][0].files.map((f) => f.name)).toEqual(["casino-portada.png"]);
+        expect(i.deferUpdate).toHaveBeenCalledTimes(1);
+        expect(i.editReply).toHaveBeenCalledTimes(1);
+        const payload = i.editReply.mock.calls[0][0];
+        expect(payload.attachments).toEqual([]);
+        expect(payload.files.map((f) => f.name)).toEqual(["casino-portada.png"]);
     });
 
     test("cambiar desde el resultado a otra pantalla sin imagen no manda ficheros", async () => {

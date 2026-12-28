@@ -616,10 +616,12 @@ describe("fallos de imagen, subida y Discord", () => {
         forzarCarretes("🍒", "🍋", "🍊");
         const i = boton(u, "casino_home");
         await juegos.handleButton(null, i);
-        expect(i.update).toHaveBeenCalled();
-        expect(i.update.mock.calls[0][0].attachments).toEqual([]);
+        expect(i.deferUpdate).toHaveBeenCalledTimes(1);
+        expect(i.editReply).toHaveBeenCalledTimes(1);
+        const payload = i.editReply.mock.calls[0][0];
+        expect(payload.attachments).toEqual([]);
         // La portada trae su cabecera nueva, no la imagen del resultado anterior.
-        expect(i.update.mock.calls[0][0].files.map((f) => f.name)).toEqual(["casino-portada.png"]);
+        expect(payload.files.map((f) => f.name)).toEqual(["casino-portada.png"]);
     });
 });
 

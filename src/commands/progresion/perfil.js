@@ -71,7 +71,7 @@ function traducirAntiguo(id, userId) {
 async function abrirCasino(interaction, userId) {
     const extra = { flags: MessageFlags.Ephemeral, withResponse: true };
     const respuesta = await responderPortada(interaction, "reply", { userId, guildId: interaction.guildId, extra });
-    const id = respuesta?.resource?.message?.id || respuesta?.interaction?.responseMessageId;
+    const id = respuesta?.resource?.message?.id || respuesta?.interaction?.responseMessageId || respuesta?.id;
     if (id) perfilPrivado.marcar(id);
 }
 

@@ -3,7 +3,7 @@
 // guardados antes de animar nada), animarla editando el mensaje cada 3 segundos y anunciar quién gana. Una carrera
 // que pilló el bot apagado se resuelve al arrancar, sin animación. Cron cada minuto.
 const carreras = require("../../systems/carreras");
-const { mensajeCarrera, vistaEscena, fotogramas } = require("../../paneles/carrera");
+const { mensajeCarrera, vistaEscena, fotogramas, recortarLista } = require("../../paneles/carrera");
 const carreraDibujo = require("../../paneles/carreraDibujo");
 const { editarConEscena, enviarConEscena } = require("./salasComun");
 const { fmtNumero } = require("../../core/formato");
@@ -70,14 +70,17 @@ async function correr(client, id, { ahora, azar, animar, pausaMs = PAUSA_MS }) {
     });
     const g = c.corredores[c.ganador];
     const ch = await canal(client, c.channelId);
-    const cobran = r.ganadores.length
-        ? r.ganadores.map((x) => `<@${x.userId}> **${fmtNumero(x.premio)}** 🪙`).join(" · ")
-        : r.apostado
-          ? "nadie acertó"
-          : "nadie apostó";
+    const prefijo = `🏁 **Carrera #${c.id}**: gana ${g.emoji} **${g.nombre}** (×${String(g.cuota).replace(".", ",")}). `;
+    let cobran;
+    if (r.ganadores.length) {
+        const lista = r.ganadores.map((x) => `<@${x.userId}> **${fmtNumero(x.premio)}** 🪙`);
+        cobran = recortarLista(lista, Math.max(0, 2000 - prefijo.length - 1), " · ");
+    } else {
+        cobran = r.apostado ? "nadie acertó" : "nadie apostó";
+    }
     await ch
         ?.send?.({
-            content: `🏁 **Carrera #${c.id}**: gana ${g.emoji} **${g.nombre}** (×${String(g.cuota).replace(".", ",")}). ${cobran}.`,
+            content: `${prefijo}${cobran}.`,
             allowedMentions: { parse: [] },
         })
         .catch(() => {});
