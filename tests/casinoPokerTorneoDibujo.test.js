@@ -648,8 +648,27 @@ describe("torneo dibujado", () => {
         expect(cancelado.filas).toEqual([]);
         const svgCancelado = torneoDibujo.dibujarEscena(cancelado);
         expect(svgCancelado).not.toContain("—");
-        expect(svgCancelado).not.toContain('fill="#f2c22d"');
+        expect(svgCancelado).toContain('fill="#f2c22d"');
+        expect(svgCancelado).toContain('fill="#c9ced3"');
+        expect(svgCancelado).toContain('fill="#cd8a4f"');
+        for (const numero of ["1", "2", "3"]) expect(svgCancelado).toContain(`>${numero}</text>`);
         expect(svgCancelado).toContain("cancelado");
+
+        // Un torneo recién publicado, sin inscritos, también enseña los tres escalones con su número y nada más.
+        const g0 = nuevaGuild();
+        const t0 = torneos.crear(
+            { guildId: g0, porId: "admin", juego: "ruleta", inscripcion: 100, empiezaEnMin: 10, horas: 1, channelId: "c-tor" },
+            ahora,
+        ).torneo;
+        const recien = vistaTorneo(torneos.obtener(t0.id));
+        expect(recien.filas).toEqual([]);
+        const svgRecien = torneoDibujo.dibujarEscena(recien);
+        expect(svgRecien).toContain('fill="#f2c22d"');
+        expect(svgRecien).toContain('fill="#c9ced3"');
+        expect(svgRecien).toContain('fill="#cd8a4f"');
+        for (const numero of ["1", "2", "3"]) expect(svgRecien).toContain(`>${numero}</text>`);
+        expect(svgRecien).not.toContain("—");
+        expect(svgRecien).not.toContain("Jugador");
 
         // Con dos inscritos el reparto previsto usa la misma proporción que el pago real (50/30).
         const g4 = nuevaGuild();

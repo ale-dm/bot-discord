@@ -13,7 +13,8 @@ Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanza
   la mano sigue con el texto completo y se paga igual.
 - **Torneo en Components V2 con el podio dibujado**: el mensaje público y la vista privada de 🃏 Salas llevan el podio
   de los tres primeros con nombre y, en inscripción y en directo, lo que le tocaría a cada puesto con el bote actual
-  (misma regla 50/30/20 y redondeo que paga), sin guiones ni podio cancelado; al terminar se pinta el reparto real y
+  (misma regla 50/30/20 y redondeo que paga), con los tres escalones numerados aunque no tengan nadie y sin
+  guiones; al terminar se pinta el reparto real y
   se paga como siempre. La línea de horario con fecha y marcas relativas de Discord va siempre en el texto, haya imagen
   o no, y mientras se juega solo se redibuja si ha cambiado la clasificación o la fase (firma por torneo). Si falla el
   dibujo o Discord, el torneo se resuelve y paga igual.
@@ -30,7 +31,7 @@ Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanza
   legibles, privacidad de las cartas antes del final, fallo del dibujo y de Discord, mensajes antiguos desde botones y
   cron, doble clic y permisos, repintado solo si cambia el torneo y límites V2. `docs/FUNCIONALIDADES.md`,
   `TAREAS.md` (T-128) y `SIGUIENTES_PASOS.md` al día.
-- Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (383 suites, 4807 tests).
+- Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (383 suites, 4811 tests).
 
 ## 2026-12-28 (🎱 bingo y 🏇 carreras dibujados, #1018)
 
