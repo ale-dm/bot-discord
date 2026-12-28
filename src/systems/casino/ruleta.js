@@ -34,9 +34,13 @@ function liquidarTirada(userId, guildId, { apuesta, tipo, valor, numero }) {
  * @returns {{ n: number, color: "rojo" | "negro" | "verde" }[]}
  */
 function ultimosNumeros(limite = 10) {
+    // json_extract falla en toda la consulta si una fila tiene detalle no JSON; json_valid dentro de CASE evita que se
+    // evalúe sobre ella (SQLite no garantiza el orden de evaluación de un AND).
     return db
         .prepare(
-            "SELECT json_extract(detalle, '$.n') AS n FROM casino WHERE juego = 'ruleta' AND json_extract(detalle, '$.n') IS NOT NULL ORDER BY id DESC LIMIT ?",
+            `SELECT CASE WHEN json_valid(detalle) THEN json_extract(detalle, '$.n') END AS n FROM casino
+             WHERE juego = 'ruleta' AND CASE WHEN json_valid(detalle) THEN json_extract(detalle, '$.n') END IS NOT NULL
+             ORDER BY id DESC LIMIT ?`,
         )
         .all(limite)
         .map((f) => ({ n: Number(f.n), color: infoNum(Number(f.n)).colorNombre }));

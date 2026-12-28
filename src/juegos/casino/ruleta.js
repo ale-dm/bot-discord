@@ -46,7 +46,6 @@ async function mostrarGiro(interaction, apuesta, apDescCorta, numeroSalido) {
 // Con la rueda parada se liquida una sola vez y se enseña el resultado (o el error, sin anunciarlo).
 async function mostrarResultado(interaction, userId, { apuesta, tipo, valor, numeroSalido, apDescCorta }) {
     const saldoAntes = obtenerSaldo(userId);
-    const ultimos = ultimosNumeros(6);
     const { exito, gananciaNet } = liquidarTirada(userId, interaction.guildId, { apuesta, tipo, valor, numero: numeroSalido });
     if (!exito) {
         activeGames.cerrar(userId, "ruleta");
@@ -61,6 +60,13 @@ async function mostrarResultado(interaction, userId, { apuesta, tipo, valor, num
     }
     const saldoDespues = obtenerSaldo(userId);
     activeGames.cerrar(userId, "ruleta");
+    // La lectura de los últimos números es solo para el dibujo: si falla, la tirada ya está pagada y se enseña igual.
+    let ultimos = [];
+    try {
+        ultimos = ultimosNumeros(6);
+    } catch (e) {
+        log.warn(`No se pudieron leer los últimos números (${userId}): ${e.message}`);
+    }
     const payload = vista.payloadResultado(numeroSalido, {
         apuesta,
         tipo,

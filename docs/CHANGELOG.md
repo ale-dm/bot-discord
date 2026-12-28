@@ -2,6 +2,19 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-28 (🎡 ruleta y 🎰 tragaperras con detalle no JSON, #1039)
+
+- **Últimos números y jackpots aguantan filas antiguas**: `ultimosNumeros` y `ultimosJackpots` comprueban
+  `json_valid(detalle)` dentro de un `CASE` antes de hacer `json_extract`, así que una fila de `casino` con `detalle`
+  que no es JSON ya no rompe la consulta y se devuelven las demás tiradas; abrir 🎡 Ruleta en `/casino` dos veces
+  seguidas funciona con esos datos de antes.
+- **Cobro y pago a salvo**: en la ruleta, los últimos números se leen después de `liquidarTirada` y un fallo al
+  leerlos solo deja el aviso en el log; la tirada se cobra y se paga igual.
+- Tests: `tests/casinoDetalleNoJson.test.js` cubre los dos selectores con filas de `detalle` no JSON, abrir el panel
+  dos veces y una tirada con `ultimosNumeros` fallando.
+- Sin migraciones ni cambios en los datos guardados. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en
+  verde (384 suites, 4815 tests).
+
 ## 2026-12-28 (🃏 póker y 🏆 torneo dibujados, #1019)
 
 - **Póker en Components V2 con la mesa dibujada**: la mesa pública lleva el tapete, las cartas comunitarias (con
