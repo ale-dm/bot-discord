@@ -184,6 +184,18 @@ function embedNatural(tipo, state, cobro) {
         .setColor(COLOR.pierde);
 }
 
+/** Resumen en texto de un natural ya liquidado, para cuando no se puede enseñar la mesa (#1060). */
+function textoNatural(tipo, state, cobro, nota = "") {
+    const resultado =
+        tipo === "empate_blackjack"
+            ? `Empate de blackjacks: recuperas tu apuesta (\`${cobro}\` monedas).`
+            : tipo === "blackjack"
+              ? `¡Blackjack natural! Has ganado \`${cobro}\` monedas.`
+              : `El crupier tiene blackjack: pierdes la apuesta (\`${state.apuesta}\` monedas).`;
+    const seguro = nota ? `\n🛡️ ${nota}` : "";
+    return `🃏 No se pudo mostrar la mesa, pero la mano ya está resuelta. ${resultado}${seguro}`;
+}
+
 // Texto de cada mano en el resumen de un split.
 function textoManoSplit(mano, botVal) {
     if (mano.resultado === "pasada") return "❌ Se pasó";
@@ -254,6 +266,7 @@ module.exports = {
     filaSeguro,
     embedSiguienteMano,
     embedNatural,
+    textoNatural,
     embedResumenSplit,
     tituloResultadoSplit,
     centroResultadoSplit,

@@ -66,7 +66,7 @@ function cancelarInicio(userId, state) {
 }
 
 /** La primera pantalla de la mano: seguro, natural o mesa normal. */
-function mostrarInicio(interaction, state, metodo) {
+function mostrarInicio(interaction, state, metodo, { diferido = false } = {}) {
     // Con un as visible, el seguro se decide antes de mirar si el crupier tiene blackjack.
     if (state.seguroPendiente) {
         return responderConMesa(interaction, metodo, {
@@ -75,7 +75,7 @@ function mostrarInicio(interaction, state, metodo) {
         });
     }
     const natural = bj.naturales(state);
-    if (natural) return responderNatural(interaction, state, natural, { metodo });
+    if (natural) return responderNatural(interaction, state, natural, { metodo, diferido });
     return responderConMesa(interaction, metodo, {
         payload: { embeds: [embedJugando(state)], components: filasJuego(state) },
         vista: dibujoMesa.vistaJugando(state),
@@ -266,8 +266,8 @@ async function iniciarPartida(interaction) {
     partidasBJ[userId] = state;
 
     // Se difiere antes de dibujar para responder dentro de los 3 s de Discord aunque el dibujo tarde.
-    const inicio = await responderInicio(interaction, { log, etiqueta: "blackjack" }, (metodo) =>
-        mostrarInicio(interaction, state, metodo),
+    const inicio = await responderInicio(interaction, { log, etiqueta: "blackjack" }, (metodo, info) =>
+        mostrarInicio(interaction, state, metodo, info),
     );
     if (inicio.ok) return;
     const devuelto = cancelarInicio(userId, state);

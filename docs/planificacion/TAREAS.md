@@ -133,6 +133,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-135](#t-135-probar-en-discord-una-carrera-con-muchos-ganadores-1050) | Probar en Discord una carrera con muchos ganadores (#1050) | 🟡 Media |
 | [T-137](#t-137-probar-en-discord-el-límite-de-pérdidas-y-los-retos-1058) | Probar en Discord el límite de pérdidas y los retos (#1058) | 🟡 Media |
 | [T-138](#t-138-probar-en-discord-que-no-queda-pensando-al-fallar-tras-diferir-1059) | Probar en Discord que no queda «pensando…» al fallar tras diferir (#1059) | 🟡 Media |
+| [T-139](#t-139-probar-en-discord-un-blackjack-natural-si-falla-la-respuesta-1060) | Probar en Discord un blackjack natural si falla la respuesta (#1060) | 🟡 Media |
 
 ---
 
@@ -1918,3 +1919,8 @@ actualizar el `.env` de Portainer.
 - [ ] Si falla publicar la mesa de póker o la sala de bingo (por ejemplo sin permiso de adjuntar o forzando el fallo), no queda el mensaje «pensando…» público: el aviso de error sale solo para quien lo hizo y el efectivo o la entrada vuelven una sola vez. Pulsar dos veces seguidas **Abrir mesa** no cobra ni devuelve dos veces.
 - [ ] Jugar blackjack o adivinar desde los botones del panel: si falla la primera respuesta, el panel del jugador sigue donde estaba (no se borra), el aviso es privado y la apuesta vuelve una sola vez. Lo mismo al crear una quiniela o cambiar de página en apuestas.
 - [ ] Si Discord tampoco responde al borrar ni al avisar, la partida no rompe y la devolución sigue siendo una sola.
+
+## T-139 Probar en Discord un blackjack natural si falla la respuesta (#1060)
+
+- [ ] Repartir un blackjack natural desde `/blackjack` y desde los botones de importe de `/casino` (por ejemplo sin permiso de adjuntar o forzando que falle la edición): si falla la mesa, se reintenta solo con texto o sale un aviso privado que dice cómo ha quedado la mano y lo ganado; el «pensando…» no queda colgado, el panel del jugador no se borra y la apuesta no se devuelve ni se paga dos veces.
+- [ ] Con el crupier enseñando un as, decidir el seguro y provocar su blackjack natural: si falla la edición, el aviso privado explica la mano y el seguro, y pulsar dos veces seguidas el seguro no cobra ni paga dos veces. Si Discord tampoco responde al aviso, la partida no rompe y el saldo queda una sola vez.
