@@ -494,6 +494,17 @@ async function generarMuestrasPaneles(outDir, opciones = {}) {
     }
     const mes = hoy.toISOString().slice(0, 7);
     db.prepare("INSERT OR REPLACE INTO xp_voz_diaria (guildId, userId, dia, segundos) VALUES (?, 'disc-1', ?, 12600)").run(G, `${mes}-02`);
+    // 📊 Récords personales de #995 para las muestras de 📊 Récords.
+    const insRecord = db.prepare(
+        "INSERT OR REPLACE INTO perfil_records (guildId, userId, tipo, valor, dia, desde) VALUES (?, ?, ?, ?, ?, ?)",
+    );
+    insRecord.run(G, "disc-1", "xp", 1240, "2026-12-03", null);
+    insRecord.run(G, "disc-1", "voz", 34200, "2026-10-18", null);
+    insRecord.run(G, "disc-1", "racha", 34, null, null);
+    insRecord.run(G, "disc-2", "xp", 800, "2026-12-03", "2026-10-28");
+    insRecord.run(G, "disc-2", "voz", 7200, "2026-12-01", "2026-11-05");
+    insRecord.run(G, "disc-2", "racha", 12, null, null);
+    insRecord.run(G, "disc-largo", "xp", 99999, "2026-12-03", null);
     for (let i = 0; i < 10; i++)
         db.prepare(
             "INSERT INTO xp_users (guildId, userId, xp, xp_total, nivel) VALUES (?, ?, 0, ?, ?) ON CONFLICT(guildId, userId) DO UPDATE SET xp_total = excluded.xp_total, nivel = excluded.nivel",
@@ -863,6 +874,11 @@ async function generarMuestrasPaneles(outDir, opciones = {}) {
     fs.writeFileSync(path.join(outDir, "tarjeta-vista-previa-oro.png"), previaTarjeta);
     anadir("67-tarjeta-vista-previa", tarjetaPanel.construirPrevia("disc-1", "disc-1", "oro", previaTarjeta));
     anadir("68-tarjeta-sin-anteriores", tarjetaPanel.pantallaMenu({ guildId: G, userId: "disc-sin-rangos" }));
+    // 📊 Récords personales de #995: propio, ajeno con historial parcial, sin datos y ajeno con nombre largo.
+    anadir("69-records-propio", await perfil.buildRecords(guild, "disc-1", "disc-1"));
+    anadir("70-records-ajeno-parcial", await perfil.buildRecords(guild, "disc-1", "disc-2"));
+    anadir("71-records-sin-datos", await perfil.buildRecords(guild, "disc-5", "disc-5"));
+    anadir("72-records-ajeno-nombre-largo", await perfil.buildRecords(guild, "disc-1", "disc-largo"));
 
     const contextoPendiente = (userId) => ({
         guildId: G,

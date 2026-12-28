@@ -609,6 +609,59 @@ async function main() {
     }
     fs.writeFileSync(path.join(outDir, "medidas-1077.json"), JSON.stringify(medidas1077, null, 2), "utf8");
 
+    // 📊 Casos y medidas de los récords personales de #995 (completos, sin fechas, sin datos, parciales y ajenos).
+    const recordsCompletos = {
+        nombre: "DuendeDePrueba",
+        propio: true,
+        xp: { valor: 1240, dia: "2026-12-03", desde: null },
+        voz: { segundos: 34200, dia: "2026-10-18", desde: null },
+        racha: { dias: 34, dia: "2026-08-12", desde: null },
+    };
+    const recordsSinFechas = {
+        nombre: "DuendeDePrueba",
+        propio: true,
+        xp: { valor: 500, dia: null, desde: null },
+        voz: { segundos: 3600, dia: null, desde: null },
+        racha: { dias: 12, dia: null, desde: null },
+    };
+    const recordsSinDatos = { nombre: "Duende sin récords", propio: true };
+    const recordsParcial = {
+        nombre: "DuendeDePrueba",
+        propio: true,
+        xp: { valor: 900, dia: "2026-12-03", desde: "2026-10-28" },
+        voz: { segundos: 7200, dia: "2026-12-01", desde: "2026-11-05" },
+        racha: { dias: 9, dia: "2026-12-02", desde: null },
+    };
+    const recordsAjeno = {
+        nombre: "Un nombre larguísimo con emojis 🐉✨ y 中文",
+        propio: false,
+        xp: { valor: 123456, dia: "2026-12-03", desde: "2026-10-28" },
+        voz: { segundos: 98760, dia: "2026-10-18", desde: null },
+        racha: { dias: 7, dia: null, desde: null },
+    };
+    const limites995 = [
+        ["records-completos.png", () => dib.renderizarRecords(recordsCompletos)],
+        ["records-sin-fechas.png", () => dib.renderizarRecords(recordsSinFechas)],
+        ["records-sin-datos.png", () => dib.renderizarRecords(recordsSinDatos)],
+        ["records-parcial.png", () => dib.renderizarRecords(recordsParcial)],
+        ["records-ajeno-nombre-largo.png", () => dib.renderizarRecords(recordsAjeno)],
+    ];
+    const medidas995 = [];
+    for (const [nombreArchivo, tarea] of limites995) {
+        const { resultado: png, ms, maxBloqueoMs } = await medir(tarea);
+        fs.writeFileSync(path.join(outDir, nombreArchivo), png);
+        medidas995.push({
+            nombre: nombreArchivo.replace(/\.png$/, ""),
+            archivo: nombreArchivo,
+            ms: Math.round(ms),
+            bytes: png.length,
+            kb: Number((png.length / 1024).toFixed(1)),
+            maxBloqueoMs,
+        });
+        console.log(`${nombreArchivo}: ${Math.round(ms)} ms, ${(png.length / 1024).toFixed(1)} KB`);
+    }
+    fs.writeFileSync(path.join(outDir, "medidas-995.json"), JSON.stringify(medidas995, null, 2), "utf8");
+
     const paneles = await generarMuestrasPaneles(outDir, { avatar });
     console.log(`Muestras de pantallas de /perfil (${paneles.length} PNG + HTML) en ${outDir}`);
     console.log(`Muestras guardadas en ${outDir}`);

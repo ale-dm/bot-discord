@@ -2,6 +2,7 @@
 // suma el acumulado `xp_users.voz_segundos` (systems/xp/actividad). El pasado no se puede recuperar.
 const db = require("../../core/db");
 const { madridDateStr } = require("./rachas");
+const records = require("./records");
 
 /** Los segundos en voz de un día («AAAA-MM-DD»). */
 function segundosDeHoy(guildId, userId, dia) {
@@ -19,7 +20,9 @@ function sumarHoy(guildId, userId, segundos, ahora = Date.now()) {
         `INSERT INTO xp_voz_diaria (guildId, userId, dia, segundos) VALUES (?, ?, ?, ?)
          ON CONFLICT(guildId, userId, dia) DO UPDATE SET segundos = segundos + excluded.segundos`,
     ).run(guildId, String(userId), dia, Math.floor(segundos));
-    return segundosDeHoy(guildId, userId, dia);
+    const total = segundosDeHoy(guildId, userId, dia);
+    records.actualizarVoz(guildId, userId, dia, total);
+    return total;
 }
 
 /** Los segundos en voz de alguien en el mes de un día («AAAA-MM-DD», hora de Madrid). */
