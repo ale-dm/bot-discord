@@ -53,6 +53,13 @@ Opcional: en el stack, **GitOps updates** → Polling (p. ej. cada 5 min) despli
 Al arrancar se aplican solas las **migraciones** de BD pendientes (`src/core/migrations/`); en
 `docker logs` / `logs/app-log.txt` aparece cada una como `[Migraciones] Aplicada NNN_...`.
 
+### Tragaperras con GIF por tirada (sin migración, 2026-12-28)
+
+- El bot genera ahora un GIF de los carretes en cada tirada (#1040) con `omggif` y `gifenc`, que pasan de
+  `devDependencies` a `dependencies` en `package.json` y el lock. La imagen Docker anterior se construyó con
+  `npm install --omit=dev` y no los tiene: **hay que reconstruir la imagen** (Portainer → **Pull and redeploy**;
+  `docker restart` sigue con la imagen vieja). No hay migración ni variables de entorno nuevas.
+
 ### Premios automáticos de logros, encargos y pase (sin migración, 2026-12-26)
 
 Desde #961 los premios de logros, encargos semanales y niveles del pase se cobran solos al conseguirlos. Al arrancar

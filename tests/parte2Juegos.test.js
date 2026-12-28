@@ -3,6 +3,8 @@
 const db = require("../src/core/db");
 const guildSettings = require("../src/systems/guildSettings");
 const juegos = require("../src/commands/juegos/juegos");
+const tragaperrasImagen = require("../src/juegos/casino/tragaperrasImagen");
+const ruletaImagen = require("../src/juegos/casino/ruletaImagen");
 const { titulo, texto, filas } = require("./helpers/v2");
 
 const G = "guild-parte2";
@@ -149,8 +151,19 @@ test("las stats de un juego solo cuentan ese juego (la tragaperras incluye las a
 });
 
 describe("tragaperras y ruleta (con la animación en relojes simulados)", () => {
-    beforeEach(() => jest.useFakeTimers());
-    afterEach(() => jest.useRealTimers());
+    beforeEach(() => {
+        jest.useFakeTimers();
+        // Las imágenes no son lo que se prueba aquí: sin dibujarlas ni esperar la animación real.
+        jest.spyOn(tragaperrasImagen, "esperarGiro").mockResolvedValue();
+        jest.spyOn(ruletaImagen, "esperarGiro").mockResolvedValue();
+        jest.spyOn(tragaperrasImagen, "generarGifGiro").mockResolvedValue(null);
+        jest.spyOn(tragaperrasImagen, "dibujarResultado").mockResolvedValue(null);
+        jest.spyOn(ruletaImagen, "dibujarResultado").mockResolvedValue(null);
+    });
+    afterEach(() => {
+        jest.restoreAllMocks();
+        jest.useRealTimers();
+    });
     const jugarCon = async (userId, customId) => {
         const i = boton(userId, customId);
         const partida = juegos.handleButton(null, i);

@@ -2,7 +2,7 @@
 // La escena sale de src/juegos/casino/ruletaDibujo.js; se codifican a 600×360 con omggif y paleta propia
 // (degradado del tapete sin bandas + colores de la rueda), y cada fotograma intermedio solo codifica la zona
 // de la rueda que ha cambiado, con transparencia sobre el anterior para no disparar el peso.
-// gifenc y omggif son dependencias de desarrollo: la imagen Docker solo usa los GIF de assets/ruleta. Uso:
+// gifenc y omggif son dependencias de producción (las usa el bot para los GIF de la tragaperras, #1040). Uso:
 //   node scripts/generar-ruleta-gifs.js
 const fs = require("fs");
 const path = require("path");
@@ -10,7 +10,7 @@ const { GifWriter } = require("omggif");
 const { ASSETS_DIR } = require("../src/core/paths");
 const { FUENTES, FUENTE } = require("../src/systems/casino/dibujo");
 const dibujo = require("../src/juegos/casino/ruletaDibujo");
-const utils = require("./gif-utils");
+const utils = require("../src/systems/casino/gif");
 
 const SALIDA = path.join(ASSETS_DIR, "ruleta");
 const ANCHO = 600;

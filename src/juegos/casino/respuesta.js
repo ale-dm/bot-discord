@@ -2,19 +2,50 @@
 // con el texto. Al editar siempre manda un `attachments: []` nuevo para que no quede la imagen anterior.
 const { FLAG_V2, aV2, conImagen, esV2 } = require("../../paneles/v2");
 const { edicionV2 } = require("../../paneles/v2Comun");
+const { conGaleria, cuerpoConAdjunto, adjuntoDe } = require("../../discord/envios/salasComun");
 const { createLogger } = require("../../core/logger");
 
 const logCasino = createLogger("Casino");
 const METODOS_EDICION = new Set(["update", "editReply"]);
 
+function cuerpoEdicion(metodo, payload) {
+    return METODOS_EDICION.has(metodo) ? edicionV2(esV2(payload) ? payload : aV2(payload)) : payload;
+}
+
 async function enviar(interaction, metodo, payload, { log, etiqueta = "la partida" } = {}) {
-    const yaV2 = esV2(payload);
-    const cuerpo = METODOS_EDICION.has(metodo) ? edicionV2(yaV2 ? payload : aV2(payload)) : payload;
     try {
-        return (await interaction[metodo](cuerpo)) ?? true;
+        return (await interaction[metodo](cuerpoEdicion(metodo, payload))) ?? true;
     } catch (e) {
         log?.warn(`No se pudo responder al jugador de ${etiqueta}: ${e.message}`);
         return null;
+    }
+}
+
+/**
+ * Como `responderConImagen`, pero devuelve `{ ok, conImagen, mensaje }`: el mensaje de Discord sirve para
+ * conservar el adjunto en ediciones posteriores sin volver a subirlo.
+ */
+async function responderConImagenDetalle(
+    interaction,
+    metodo,
+    { payload, imagen = null, nombre = "imagen.png", log, etiqueta = "la partida" } = {},
+) {
+    if (imagen) {
+        try {
+            const conFoto = conImagen(payload, imagen, { nombre });
+            const cuerpo = METODOS_EDICION.has(metodo) ? edicionV2(conFoto) : conFoto;
+            const mensaje = await interaction[metodo](cuerpo);
+            return { ok: true, conImagen: true, mensaje: mensaje ?? true };
+        } catch (e) {
+            log?.warn(`No se pudo enviar la imagen de ${etiqueta}: ${e.message}`);
+        }
+    }
+    try {
+        const mensaje = await interaction[metodo](cuerpoEdicion(metodo, payload));
+        return { ok: true, conImagen: false, mensaje: mensaje ?? true };
+    } catch (e) {
+        log?.warn(`No se pudo responder al jugador de ${etiqueta}: ${e.message}`);
+        return { ok: false, conImagen: false, mensaje: null };
     }
 }
 
@@ -34,6 +65,27 @@ async function responderConImagen(
         }
     }
     return enviar(interaction, metodo, payload, { log, etiqueta });
+}
+
+/**
+ * Edita solo el texto y los botones del mensaje conservando su adjunto ya subido: lo referencia con su `id` y
+ * `filename` en `attachments` y en la galería, sin mandar `files` (#1040).
+ */
+async function editarSoloTextoConAdjunto(
+    interaction,
+    metodo,
+    { payload, adjunto, nombre = "imagen.png", log, etiqueta = "la partida" } = {},
+) {
+    if (!adjunto?.id) return null;
+    try {
+        const base = esV2(payload) ? payload : aV2(payload);
+        conGaleria(base, nombre);
+        const cuerpo = cuerpoConAdjunto(base, { id: adjunto.id, filename: adjunto.filename || nombre });
+        return (await interaction[metodo](cuerpo)) ?? true;
+    } catch (e) {
+        log?.warn(`No se pudo editar el texto con el adjunto de ${etiqueta}: ${e.message}`);
+        return null;
+    }
 }
 
 /** Dibuja la escena (si falla, se sigue sin imagen) y la envía con `payload`, con el respaldo sin adjunto de siempre. */
@@ -102,4 +154,13 @@ async function responderPortada(interaction, metodo, { userId, guildId = null, e
     }
 }
 
-module.exports = { enviar, responderConImagen, responderConEscena, responderPortada, diferirInicio };
+module.exports = {
+    enviar,
+    responderConImagen,
+    responderConImagenDetalle,
+    editarSoloTextoConAdjunto,
+    adjuntoDe,
+    responderConEscena,
+    responderPortada,
+    diferirInicio,
+};

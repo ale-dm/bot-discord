@@ -2,6 +2,30 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-28 (🎰 tragaperras: GIF por tirada que frena en el resultado, #1040)
+
+- **GIF por tirada en la tragaperras**: al tirar, los carretes giran y paran de uno en uno en los símbolos que han
+  salido de verdad, con las esquinas redondeadas; el último fotograma ya es la escena del resultado (premio, neto y
+  bote actualizado), sin quedarse congelado en símbolos falsos ni saltar un segundo después. La paleta fija y los
+  sprites se preparan una sola vez y cada tirada se codifica con omggif cediendo el event loop
+  (`src/systems/casino/gif.js`, `src/juegos/casino/tragaperrasGif.js`; las utilidades se mueven de
+  `scripts/gif-utils.js` a `src/systems/casino/gif.js`).
+- **Se liquida antes de animar**: el premio dibujado es el ya cobrado (incluido RTP y jackpot), el bote del giro es el
+  anterior y el final el actualizado; texto, saldo y botones no aparecen hasta que acaba la animación. Al acabar se
+  editan solo texto y botones conservando el adjunto (sin resubir), con el `attachments` `{ id, filename }` como en el
+  bingo; si no se puede conservar, se recurre al PNG final como antes.
+- **Respaldos y automática**: si falla generar el GIF se sigue como antes (GIF genérico y PNG final, o solo texto) y
+  se cobra y paga una sola vez; un reinicio a media animación no devuelve además lo apostado porque la tirada ya está
+  liquidada. La tirada automática sigue con el GIF genérico, que ahora va en bucle
+  (`assets/tragaperras/girando.gif`). `omggif` y `gifenc` pasan a dependencias de producción: hay que reconstruir la
+  imagen Docker.
+- **Muestras y tests**: `scripts/muestra-casino.js` guarda los GIF de sin premio, doble, triple y jackpot y una hoja
+  PNG con varios fotogramas; `tests/tragaperrasDibujo.test.js` comprueba carretes parando de uno en uno, último
+  fotograma = resultado, bote anterior durante el giro, esquinas redondeadas, conservación del adjunto, respaldo,
+  doble clic, otra persona, reinicio a media animación y fallos de Discord. `docs/FUNCIONALIDADES.md`, `DEPLOY.md` y
+  `TAREAS.md` (T-133) al día.
+- Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (390 suites, 4849 tests).
+
 ## 2026-12-28 (◄ Perfil desde la portada del casino, #1041)
 
 - **◄ Perfil desde la portada V2 del casino**: si el mensaje pulsado es Components V2, los botones y menús de `/perfil`
