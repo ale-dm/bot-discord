@@ -87,7 +87,7 @@ test("adivinar: se elige el importe y perder en la ronda 1 cuenta como derrota",
     const esRoja = ["♥", "♦"].includes(baraja.at(-1).palo);
 
     const inicio = await pulsar(u, "casino_play_adivinar_200");
-    expect(titulo(inicio.update.mock.calls[0][0])).toMatch(/Ronda 1\/4/);
+    expect(titulo(inicio.editReply.mock.calls[0][0])).toMatch(/Ronda 1\/4/);
     expect(saldo(u)).toBe(800);
 
     const fallo = await pulsar(u, esRoja ? "adivinar_color_negro" : "adivinar_color_rojo");

@@ -124,6 +124,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-127](#t-127-probar-en-discord-bingo-y-carreras-dibujados-1018) | Probar en Discord bingo y carreras dibujados (#1018) | 🟡 Media |
 | [T-128](#t-128-probar-en-discord-póker-y-torneo-dibujados-1019) | Probar en Discord póker y torneo dibujados (#1019) | 🟡 Media |
 | [T-129](#t-129-probar-en-discord-devoluciones-de-retos-y-entradas-bloqueadas-1043-1047) | Probar en Discord devoluciones de retos y entradas bloqueadas (#1043, #1047) | 🟡 Media |
+| [T-130](#t-130-probar-en-discord-el-seguro-del-blackjack-y-la-respuesta-inicial-1044-1046) | Probar en Discord el seguro del blackjack y la respuesta inicial (#1044, #1046) | 🟡 Media |
 
 ---
 
@@ -1859,3 +1860,8 @@ actualizar el `.env` de Portainer.
 
 - [ ] Con una regla de impuesto de ingreso activa (5 % por defecto), crear un reto de 100 🪙 en un servidor, cancelarlo y comprobar que vuelven los 100 enteros al efectivo, sin movimiento de impuesto ni suma al bote; ganar otro reto sigue pagando el premio menos el 5 % como antes. Pulsar cancelar dos veces no devuelve dos veces.
 - [ ] Con la autoexclusión activa, pulsar 🎟️ Inscribirme en un torneo: avisa de la autoexclusión y no cobra ni apunta a nadie; no se puede entrar en un bingo ni crear o aceptar un reto. Con el límite de pérdidas alcanzado, además de lo anterior no deja sentarse al póker ni doblar en blackjack o doble o nada; lo que ya estaba en juego (un torneo en curso, una mano o un reto) se puede terminar y cobrar.
+
+## T-130 Probar en Discord el seguro del blackjack y la respuesta inicial (#1044, #1046)
+
+- [ ] En blackjack, con un as visible y sin blackjack del crupier, pagar el seguro y terminar la mano: el seguro se pierde una sola vez aunque se pulse dos veces y, si se reinicia el bot con la mano en curso, solo se devuelve la apuesta base (100), no el seguro ya perdido. Si el reinicio pilla el seguro cobrado sin liquidar, se devuelven apuesta y seguro como se pagaron, incluida la parte de dinero negro.
+- [ ] Apostar en blackjack y en adivinar: el mensaje aparece aunque el dibujo tarde (la interacción se confirma en menos de 3 s y luego se edita) y los avisos privados (Consejo, Ayuda, errores de saldo o partida en curso) siguen saliendo solo para quien pulsa. Si Discord falla al mostrar el reparto o la ronda 1, la apuesta vuelve al bolsillo (al negro lo que se pagó con negro), no queda partida bloqueada y se puede empezar otra sin cobros dobles.

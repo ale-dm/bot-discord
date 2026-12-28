@@ -111,7 +111,7 @@ describe("adivinar dibujado", () => {
         const u = jugador(1000);
         const inicio = interaccion(u, { options: { getInteger: (n) => (n === "apuesta" ? 100 : null) } });
         await adivinar.run(null, inicio);
-        const v1 = inicio.reply.mock.calls[0][0];
+        const v1 = inicio.editReply.mock.calls[0][0];
         expect(v1.flags & FLAG_V2).toBe(FLAG_V2);
         expect(v1.attachments).toEqual([]);
         expect(v1.files[0].name).toBe("adivinar.png");

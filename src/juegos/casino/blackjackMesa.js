@@ -31,7 +31,7 @@ async function cobrarExtra(interaction, state) {
 
 // Blackjack natural al repartir (o al decidir el seguro): se liquida y se responde en el acto. `editar`: se responde sobre el
 // mensaje de la partida (un botón) en vez de con uno nuevo; `nota` es lo que se añade (el seguro).
-async function responderNatural(interaction, state, tipo, { editar = false, nota = "" } = {}) {
+async function responderNatural(interaction, state, tipo, { editar = false, nota = "", metodo } = {}) {
     const userId = interaction.user.id;
     const { exito, cobro } = cobrarNatural(userId, interaction.guildId, state, tipo);
     const embed = embedNatural(tipo, state, cobro);
@@ -39,12 +39,12 @@ async function responderNatural(interaction, state, tipo, { editar = false, nota
     // Si el cobro falla, la partida termina igual: si no, el jugador queda bloqueado con una mano en memoria.
     if (!exito) {
         terminarPartida(userId);
-        await interaction.reply({ content: ERROR_RESULTADO, flags: MessageFlags.Ephemeral });
-        return;
+        if (metodo === "editReply") return interaction.editReply({ content: ERROR_RESULTADO });
+        return interaction.reply({ content: ERROR_RESULTADO, flags: MessageFlags.Ephemeral });
     }
     // Se cierra antes de dibujar y responder: otra pulsación seguida ya encuentra la partida terminada.
     terminarPartida(userId);
-    await responderConMesa(interaction, editar ? "update" : "reply", {
+    return responderConMesa(interaction, metodo || (editar ? "update" : "reply"), {
         payload: { embeds: [embed], components: [filaFin(state)] },
         vista: dibujoMesa.vistaNatural(state, tipo),
     });

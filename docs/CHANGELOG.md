@@ -2,6 +2,19 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-28 (🃏 seguro del blackjack y respuesta inicial, #1044, #1046)
+
+- **Seguro del blackjack (#1044)**: al pagar el seguro se apunta en la partida activa con su parte de dinero negro y se
+  suma a `state.negro`, igual que doblar o separar. Si el bot se reinicia antes de liquidarlo se devuelven apuesta y
+  seguro como se pagaron; cuando el seguro ya está liquidado deja de contar como dinero en juego (no se devuelve otra
+  vez) y pulsarlo dos veces no cobra dos veces.
+- **Respuesta inicial de blackjack y adivinar (#1046)**: la interacción se difiere antes de dibujar para responder
+  dentro de los 3 s de Discord aunque el dibujo tarde, sin cambiar los avisos privados (siguen saliendo efímeros). Si
+  falla la respuesta inicial, se devuelve la apuesta como se pagó (incluida la parte de dinero negro), se libera la
+  partida en memoria y en `casino_partidas_activas`, y se puede empezar otra sin jugar gratis la fallida.
+- Tests: `tests/blackjackSeguroReinicio.test.js` y `tests/casinoRespuestaInicial.test.js`.
+- Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (388 suites, 4835 tests).
+
 ## 2026-12-28 (⚔️ devoluciones de retos y entradas del casino bloqueadas, #1043, #1047)
 
 - **Retos (#1043)**: devolver un reto (cancelar, rechazar, caducar, empate, abandono o contra el Duende) devuelve el

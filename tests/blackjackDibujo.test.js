@@ -298,7 +298,7 @@ describe("fallos del dibujo, de la subida y de Discord", () => {
         expect(ultima(otra).files).toHaveLength(1);
     });
 
-    test("si falla la respuesta del reparto, el cobro queda una sola vez y la partida se puede seguir", async () => {
+    test("si falla la respuesta del reparto, se devuelve la apuesta y la partida queda libre", async () => {
         const u = jugador(1000);
         conBaraja([10, 9, 10, 7]);
         const caido = jest.fn(async () => {
@@ -307,9 +307,16 @@ describe("fallos del dibujo, de la subida y de Discord", () => {
         const inicio = interaccion(u, { reply: caido });
         await expect(blackjack.run(null, inicio)).resolves.toBeUndefined();
         expect(caido).toHaveBeenCalledTimes(2);
+        expect(saldo(u)).toBe(1000);
+        expect(partidasBJ[u]).toBeUndefined();
+        expect(activeGames.reembolsarPendientes()).toBe(0);
+        // La partida fallida no se puede jugar y se puede empezar otra.
+        const vieja = await pulsar(u, "bj_stand");
+        expect(vieja.update).not.toHaveBeenCalled();
+        conBaraja([10, 8, 10, 7]);
+        const otra = await empezar(u);
+        expect(texto(ultima(otra))).toMatch(/Tus cartas/);
         expect(saldo(u)).toBe(900);
-        const fin = await pulsar(u, "bj_stand");
-        expect(texto(ultima(fin))).toMatch(/¡Ganaste!/);
     });
 });
 

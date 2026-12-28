@@ -18,7 +18,7 @@ const { hayPartidaEnCurso } = require("./partidaEnCurso");
 const casino = require("../../paneles/casino");
 const { createLogger } = require("../../core/logger");
 const { encolar } = require("./cola");
-const { responderConEscena } = require("./respuesta");
+const { responderConEscena, diferirInicio } = require("./respuesta");
 const dibujoAdivinar = require("./adivinarDibujo");
 const { embedInicio, embedPerdida, embedRonda2, embedRonda3, embedRonda4, embedPalo, embedRetiro } = require("./adivinarVista");
 
@@ -87,7 +87,17 @@ async function iniciarPartida(interaction) {
         new ButtonBuilder().setCustomId("adivinar_color_rojo").setLabel("🔴 Rojo").setStyle(ButtonStyle.Danger),
         new ButtonBuilder().setCustomId("adivinar_color_negro").setLabel("⚫ Negro").setStyle(ButtonStyle.Primary),
     );
-    await responder(interaction, "reply", { embeds: [embed], components: [row] }, vistaJugando(partida));
+    const diferido = await diferirInicio(interaction, { log, etiqueta: "adivinar" });
+    const enviado = await responder(
+        interaction,
+        diferido ? "editReply" : "reply",
+        { embeds: [embed], components: [row] },
+        vistaJugando(partida),
+    );
+    if (!enviado && partidas.get(userId) === partida) {
+        partidas.delete(userId);
+        activeGames.reembolsar(userId, "adivinar", "cuya respuesta falló al empezar");
+    }
 }
 
 async function atenderBoton(interaction) {
