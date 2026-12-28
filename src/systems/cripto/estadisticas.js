@@ -2,6 +2,7 @@
 // Sin nada de Discord. Los precios y las ganancias salen de las mismas fuentes que la gráfica y la 💼 Cartera.
 const db = require("../../core/db");
 const mercado = require("./mercado");
+const privacidad = require("../privacidadEconomia");
 const { gananciaRealizadaDeFilas } = require("./ganancias");
 const { filtrar } = require("../miembrosPresentes");
 
@@ -84,7 +85,9 @@ function rankingGanancias(limite = 5, presentes = null) {
         const sinVender = Math.round(gananciaSinVender(userId, precio).ganancia);
         ranking.push({ userId, total: realizada + sinVender, realizada, sinVender });
     }
+    const ocultos = privacidad.ocultos();
     return filtrar(ranking, presentes)
+        .filter((r) => !ocultos.has(String(r.userId)))
         .sort((a, b) => b.total - a.total || a.userId.localeCompare(b.userId))
         .slice(0, limite);
 }

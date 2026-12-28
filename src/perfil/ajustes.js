@@ -39,8 +39,8 @@ function alternarAjuste(guildId, userId, valor) {
         const oculta = privacidad.oculta(userId);
         privacidad.fijar(userId, !oculta);
         return oculta
-            ? "👁️ Tu economía vuelve a verse en tu perfil y en Economía."
-            : "🙈 Tu economía queda oculta en tu perfil y en Economía.";
+            ? "👁️ Tu economía vuelve a verse en tu perfil, en Economía y en los rankings de dinero."
+            : "🙈 Tu economía queda oculta en tu perfil, en Economía y en los rankings de dinero.";
     }
     if (valor === "plex") {
         const oculto = plexTrofeos.oculto(guildId, userId);

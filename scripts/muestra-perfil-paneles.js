@@ -117,6 +117,10 @@ function elementosDe(payload) {
 /** Si un desplegable tiene pocas opciones, se enseñan también en la muestra (para ver qué ofrece). */
 const opcionesVisibles = (c) => (Array.isArray(c.options) && c.options.length <= 5 ? c.options : []);
 
+function altoOpciones(c) {
+    return opcionesVisibles(c).reduce((s, o) => s + 20 + (o.description ? 13 : 0), 0);
+}
+
 function altoElementos(elementos) {
     let y = PAD;
     for (const el of elementos) {
@@ -127,8 +131,8 @@ function altoElementos(elementos) {
             const filas = Math.max(1, Math.ceil(el.botones.reduce((s, b) => s + anchoBoton(b.label) + 8, 0) / (ANCHO - PAD * 2)));
             y += filas * 42 + 6;
         } else {
-            const extra = el.controles.reduce((max, c) => Math.max(max, opcionesVisibles(c).length), 0);
-            y += 48 + extra * 20;
+            const extra = el.controles.reduce((max, c) => Math.max(max, altoOpciones(c)), 0);
+            y += 48 + extra;
         }
     }
     return y + PAD - 8;
@@ -193,6 +197,12 @@ function svgDe(payload) {
                         `<text x="${PAD + 26}" y="${y + 12}" font-family="${fuente}" font-size="12.5" fill="#dbdee1">${esc(sinEmoji(opcion.label))}</text>`,
                     );
                     y += 20;
+                    if (opcion.description) {
+                        piezas.push(
+                            `<text x="${PAD + 36}" y="${y + 9}" font-family="${fuente}" font-size="11.5" fill="#949ba4">${esc(opcion.description.slice(0, 110))}</text>`,
+                        );
+                        y += 13;
+                    }
                 }
             }
             y += 6;
@@ -220,7 +230,14 @@ function htmlDe(payload, nombre) {
             const cs = el.controles
                 .map((c) => {
                     const ops = opcionesVisibles(c)
-                        .map((o) => `<div style="color:#dbdee1;padding:2px 0">▸ ${esc(o.label)}</div>`)
+                        .map(
+                            (o) =>
+                                `<div style="color:#dbdee1;padding:2px 0">▸ ${esc(o.label)}` +
+                                (o.description
+                                    ? `<div style="color:#949ba4;font-size:11.5px;margin-left:14px">${esc(o.description)}</div>`
+                                    : "") +
+                                `</div>`,
+                        )
                         .join("");
                     return `<div style="background:#1e1f22;border:1px solid #3f4147;border-radius:6px;padding:8px 10px;margin-top:4px;color:#b5bac1;font-size:13px">${esc(c.placeholder || "Menú")}${c.options ? ` (${c.options.length} opciones)` : ""}${ops}</div>`;
                 })
@@ -607,6 +624,8 @@ async function generarMuestrasPaneles(outDir) {
     for (const tipo of Object.keys(rankings.RANKINGS)) {
         anadir(`19-ranking-${tipo}`, await rankings.buildRankings(guild, "disc-1", "disc-1", tipo, 0));
     }
+    anadir("19b-ranking-riqueza-oculto", await rankings.buildRankings(guild, "disc-3", "disc-3", "riqueza", 0));
+    anadir("19c-ranking-riqueza-oculto-privado", await rankings.buildRankings(guild, "disc-3", "disc-3", "riqueza", 0, true));
     anadir("20-encargos", encargosPanel.pantallaEncargos(G, "disc-1"));
     anadir("21-limite", limitePanel.buildLimite("disc-1"));
     anadir("22-limite-sin", limitePanel.buildLimite("disc-2"));
@@ -623,6 +642,10 @@ async function generarMuestrasPaneles(outDir) {
     anadir("28-color", colorCon);
     anadir("29-color-sin-nivel", colorSin);
     anadir("30-mis-ajustes", buildAjustes(G, "disc-1"));
+    anadir(
+        "30b-mis-ajustes-aviso",
+        buildAjustes(G, "disc-1", "🙈 Tu economía queda oculta en tu perfil, en Economía y en los rankings de dinero."),
+    );
     anadir("31-avisos-dm", buildAvisos("disc-1"));
     const previaColor = await colorPanel.dibujarPrevia({ nombre: "DuendeDePrueba", color: "Rojo" });
     fs.writeFileSync(path.join(outDir, "color-vista-previa-rojo.png"), previaColor);

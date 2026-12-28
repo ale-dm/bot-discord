@@ -5,6 +5,7 @@ const { logWarn } = require("../../core/logger");
 const mercado = require("../../systems/cripto/mercado");
 const paneles = require("../../paneles/cripto");
 const { asegurar } = require("../../systems/miembrosPresentes");
+const { esMensajePrivado } = require("../../discord/respuestas");
 
 // ─── HELPER DE RESPUESTA ─────────────────────────────────────────────────────
 
@@ -21,6 +22,17 @@ async function safeUpdate(interaction, payload) {
     }
 }
 
+/** El mercado en el mensaje actual: sabe si es privado para enseñar o no las cifras de quien oculta su economía. */
+function abrirMercado(interaction, userId, guildId, dias) {
+    return paneles.pantallaMercado(guildId, dias, null, interaction.guild || null, userId, esMensajePrivado(interaction));
+}
+
+/** Una pestaña de /cripto; si es la del mercado, mira quién está en el servidor. */
+async function abrirPestana(interaction, nombre, userId, guildId) {
+    const presentes = nombre === "mercado" ? await asegurar(interaction.guild) : null;
+    return paneles.pestana(nombre, userId, guildId, presentes, esMensajePrivado(interaction));
+}
+
 // ─── MÓDULO PRINCIPAL ─────────────────────────────────────────────────────────
 
 module.exports = {
@@ -32,7 +44,7 @@ module.exports = {
 
     async run(client, interaction) {
         await interaction.deferReply();
-        await interaction.editReply(await paneles.pantallaMercado(interaction.guildId, 7, null, interaction.guild || null));
+        await interaction.editReply(await abrirMercado(interaction, interaction.user?.id || null, interaction.guildId, 7));
     },
 
     async handleInteraction(client, interaction) {
@@ -42,9 +54,7 @@ module.exports = {
 
         // ── Pestañas
         if (id.startsWith("cripto_tab_")) {
-            const nombre = id.replace("cripto_tab_", "");
-            const presentes = nombre === "mercado" ? await asegurar(interaction.guild) : null;
-            return safeUpdate(interaction, await paneles.pestana(nombre, userId, guildId, presentes));
+            return safeUpdate(interaction, await abrirPestana(interaction, id.replace("cripto_tab_", ""), userId, guildId));
         }
 
         // ── Mercado: los últimos eventos de precio
@@ -52,10 +62,8 @@ module.exports = {
 
         // ── Mercado: rango de la gráfica (cripto_rango_DIAS)
         if (id.startsWith("cripto_rango_")) {
-            return safeUpdate(
-                interaction,
-                await paneles.pantallaMercado(guildId, Number(id.replace("cripto_rango_", "")), null, interaction.guild || null),
-            );
+            const dias = Number(id.replace("cripto_rango_", ""));
+            return safeUpdate(interaction, await abrirMercado(interaction, userId, guildId, dias));
         }
 
         // ── Comprar: otra cantidad (modal)

@@ -43,7 +43,7 @@ function selectorAjustes(guildId, userId) {
             {
                 label: `🙈 Ocultar mi economía: ${siNo(economiaOculta)}`,
                 value: "economia",
-                description: "Los demás no verán tu dinero en tu perfil ni en Economía",
+                description: "Los demás no verán tu dinero en tu perfil, en Economía ni en los rankings de dinero",
             },
             {
                 label: `🍿 Ocultar mis logros de Plex: ${siNo(plexOculto)}`,

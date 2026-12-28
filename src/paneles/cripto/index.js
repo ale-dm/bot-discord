@@ -6,10 +6,10 @@ const cartera = require("./cartera");
 const historial = require("./historial");
 
 /** La pantalla completa de una pestaña. */
-async function pestana(nombre, userId, guildId, presentes = null) {
+async function pestana(nombre, userId, guildId, presentes = null, privado = false) {
     switch (nombre) {
         case "mercado":
-            return mercado.pantallaMercado(guildId, 7, presentes);
+            return mercado.pantallaMercado(guildId, 7, presentes, null, userId, privado);
         case "comprar":
             return operar.pantallaComprar(userId, guildId);
         case "vender":
@@ -19,7 +19,7 @@ async function pestana(nombre, userId, guildId, presentes = null) {
         case "historial":
             return historial.pantallaHistorial(userId, 0);
         default:
-            return mercado.pantallaMercado(guildId, 7, presentes);
+            return mercado.pantallaMercado(guildId, 7, presentes, null, userId, privado);
     }
 }
 

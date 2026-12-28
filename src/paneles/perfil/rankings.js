@@ -9,6 +9,7 @@ const plexResenas = require("../../systems/plexResenas");
 const guildSettings = require("../../systems/guildSettings");
 const rankingApuestas = require("../../systems/apuestas/ranking");
 const mercado = require("../../systems/cripto/mercado");
+const privacidad = require("../../systems/privacidadEconomia");
 const { duracion } = require("../../systems/plexRankingSemanal");
 const { fmtNumero } = require("../../core/formato");
 const { filaPestanasPerfil, filaMasPerfil } = require("../pestanasPerfil");
@@ -191,16 +192,30 @@ function contenidoRankingValoraciones(guildId, viewerId = null, presentes = null
     };
 }
 
-/** 💰 Los más ricos, con el puesto de quien mira al final si no sale en el top (#693). */
-function contenidoRankingRiqueza(viewerId, presentes = null) {
+/** 💰 Los más ricos, con el puesto de quien mira al final si no sale en el top (#693) o si oculta su economía (#997). */
+function contenidoRankingRiqueza(viewerId, presentes = null, privado = false) {
     const { lineasRicos } = require("../economia");
-    let cuerpo = lineasRicos(10, presentes).join("\n") || "No hay datos todavía.";
-    if (viewerId && !dinero.masRicos(10, presentes).some((r) => String(r.userId) === String(viewerId))) {
+    const top = dinero.masRicos(10, presentes, { incluirOcultos: false });
+    let cuerpo =
+        lineasRicos(10, presentes).join("\n") ||
+        (privacidad.ocultos().size ? "Nadie muestra su economía todavía." : "No hay datos todavía.");
+    if (viewerId && !top.some((r) => String(r.userId) === String(viewerId))) {
         const mio = dinero.puestoRico(viewerId, presentes);
-        if (mio)
-            cuerpo += `\n\n👤 Tu puesto: **#${mio.puesto}** <@${mio.userId}> — **${fmtNumero(mio.total)}** 🪙 (💵 ${fmtNumero(mio.efectivo)} · 🏦 ${fmtNumero(mio.banco)})`;
+        if (mio) {
+            const cifras = `**${fmtNumero(mio.total)}** 🪙 (💵 ${fmtNumero(mio.efectivo)} · 🏦 ${fmtNumero(mio.banco)})`;
+            if (privacidad.oculta(viewerId)) {
+                cuerpo += `\n\n👤 Tu puesto: **#${mio.puesto}** <@${mio.userId}> — 🙈 oculto para los demás${privado ? ` — ${cifras}` : ""}`;
+            } else {
+                cuerpo += `\n\n👤 Tu puesto: **#${mio.puesto}** <@${mio.userId}> — ${cifras}`;
+            }
+        }
     }
-    return { color: 0xf1c40f, titulo: "## 💰 Los más ricos", cuerpo, pie: "-# Efectivo + banco" };
+    return {
+        color: 0xf1c40f,
+        titulo: "## 💰 Los más ricos",
+        cuerpo,
+        pie: "-# Efectivo + banco · Quien oculta su economía no sale en el ranking.",
+    };
 }
 
 /** 🏅 Top logros, con el puesto de quien mira al final si no sale en el top (#693). */
@@ -217,25 +232,33 @@ function contenidoRankingLogros(guild, viewerId, presentes = null) {
     return { color: 0xf39c12, titulo: "## 🏅 Top logros", cuerpo };
 }
 
-/** 📈 Quién tiene más $TTCL, con el puesto de quien mira al final si no sale en el top (#693). */
-function contenidoRankingTtcl(viewerId, presentes = null) {
+/** 📈 Quién tiene más $TTCL, con el puesto de quien mira al final si no sale en el top (#693) o si oculta su economía (#997). */
+function contenidoRankingTtcl(viewerId, presentes = null, privado = false) {
     const top = mercado.topTenedoresTtcl(10, presentes);
     let cuerpo =
-        top.map((t, i) => `${i + 1}. <@${t.userId}> — **${t.cantidad.toFixed(2)}** TTCL`).join("\n") || "Nadie tiene $TTCL todavía.";
+        top.map((t, i) => `${i + 1}. <@${t.userId}> — **${t.cantidad.toFixed(2)}** TTCL`).join("\n") ||
+        (privacidad.ocultos().size ? "Nadie muestra su economía todavía." : "Nadie tiene $TTCL todavía.");
     if (viewerId && !top.some((t) => String(t.userId) === String(viewerId))) {
         const mio = mercado.puestoTtcl(viewerId, presentes);
-        if (mio) cuerpo += `\n\n👤 Tu puesto: **#${mio.puesto}** <@${viewerId}> — **${mio.cantidad.toFixed(2)}** TTCL`;
+        if (mio) {
+            const cifra = `**${mio.cantidad.toFixed(2)}** TTCL`;
+            if (privacidad.oculta(viewerId)) {
+                cuerpo += `\n\n👤 Tu puesto: **#${mio.puesto}** <@${viewerId}> — 🙈 oculto para los demás${privado ? ` — ${cifra}` : ""}`;
+            } else {
+                cuerpo += `\n\n👤 Tu puesto: **#${mio.puesto}** <@${viewerId}> — ${cifra}`;
+            }
+        }
     }
-    return { color: 0x9b59b6, titulo: "## 📈 Quién tiene más $TTCL", cuerpo };
+    return { color: 0x9b59b6, titulo: "## 📈 Quién tiene más $TTCL", cuerpo, pie: "-# Quien oculta su economía no sale en el ranking." };
 }
 
 /** El contenido de los rankings que no van con páginas (todos menos el de nivel), o null si el tipo es el de nivel. */
-function contenidoRankingFijo(guild, tipo, viewerId, presentes = null) {
+function contenidoRankingFijo(guild, tipo, viewerId, presentes = null, privado = false) {
     if (tipo === "voz") return contenidoRankingVoz(guild.id, viewerId, presentes);
-    if (tipo === "riqueza") return contenidoRankingRiqueza(viewerId, presentes);
+    if (tipo === "riqueza") return contenidoRankingRiqueza(viewerId, presentes, privado);
     if (tipo === "casino") return require("../casino").contenidoRankingCasino(viewerId, presentes);
     if (tipo === "logros") return contenidoRankingLogros(guild, viewerId, presentes);
-    if (tipo === "ttcl") return contenidoRankingTtcl(viewerId, presentes);
+    if (tipo === "ttcl") return contenidoRankingTtcl(viewerId, presentes, privado);
     if (tipo === "plex") return contenidoRankingPlex(guild.id, viewerId, presentes);
     if (tipo === "valoraciones") return contenidoRankingValoraciones(guild.id, viewerId, presentes);
     if (tipo === "apuestas") return contenidoRankingApuestas(viewerId, presentes);
@@ -243,14 +266,14 @@ function contenidoRankingFijo(guild, tipo, viewerId, presentes = null) {
     if (tipo === "semana") return semana.datosEstaSemana(guild.id, Date.now(), viewerId, presentes);
     if (tipo === "mes") return semana.datosXpMes(guild.id, Date.now(), viewerId, presentes);
     if (tipo === "semanas") return semana.datosSemanas(guild.id);
-    if (tipo === "patrimonio") return semana.datosPatrimonioNeto(viewerId, presentes);
+    if (tipo === "patrimonio") return semana.datosPatrimonioNeto(viewerId, presentes, privado);
     return null;
 }
 
-/** 🏆 Rankings: uno a la vez, elegido en el menú (el de nivel, con páginas). */
-async function buildRankings(guild, ownerId, targetId, tipo = "nivel", page = 0) {
+/** 🏆 Rankings: uno a la vez, elegido en el menú (el de nivel, con páginas). `privado`: si el mensaje solo lo ve quien mira. */
+async function buildRankings(guild, ownerId, targetId, tipo = "nivel", page = 0, privado = false) {
     const presentes = await asegurar(guild);
-    const fijo = contenidoRankingFijo(guild, tipo, ownerId, presentes);
+    const fijo = contenidoRankingFijo(guild, tipo, ownerId, presentes, privado);
     let datos;
     let paginas = null;
     if (fijo) datos = fijo;

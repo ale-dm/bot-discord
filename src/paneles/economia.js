@@ -189,7 +189,7 @@ function filaNegociosEconomia(viewerId) {
         // 🙈 Ocultar mi economía a los demás (#377): el botón dice lo que hará.
         new ButtonBuilder()
             .setCustomId(`dinero_privada_${privacidad.oculta(viewerId) ? 0 : 1}`)
-            .setLabel(privacidad.oculta(viewerId) ? "👁️ Enseñar mi economía" : "🙈 Ocultar mi economía")
+            .setLabel(privacidad.oculta(viewerId) ? "👁️ Enseñar mi economía y rankings" : "🙈 Ocultar mi economía y rankings")
             .setStyle(ButtonStyle.Secondary),
     );
 }
@@ -294,11 +294,11 @@ function buildMovimientos(viewerId, targetId, tipo = "todo", pagina = 0) {
     });
 }
 
-/** Líneas del ranking de riqueza (efectivo + banco), para la pestaña Rankings. */
+/** Líneas del ranking de riqueza (efectivo + banco), para la pestaña Rankings; sin quien oculta su economía (#997). */
 function lineasRicos(limite = 10, presentes = null) {
     const medallas = ["🥇", "🥈", "🥉"];
     return dinero
-        .masRicos(limite, presentes)
+        .masRicos(limite, presentes, { incluirOcultos: false })
         .map(
             (r, i) =>
                 `${medallas[i] || `**${i + 1}.**`} <@${r.userId}> — **${fmtNumero(r.total)}** 🪙 (💵 ${fmtNumero(r.efectivo)} · 🏦 ${fmtNumero(r.banco)})`,
