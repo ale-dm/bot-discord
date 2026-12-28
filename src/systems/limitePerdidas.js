@@ -1,11 +1,12 @@
-// 🛡️ Límite de pérdidas personal (#319): cada persona puede ponerse, voluntariamente, un tope de lo que pierde en el casino y las
-// apuestas por día o por semana (hora de Madrid). Con el tope alcanzado, o si una apuesta lo pasaría, no se le deja apostar hasta
-// que empiece el periodo siguiente. Bajar el límite vale al momento; subirlo, cambiar a un periodo más holgado o quitarlo tarda 24 h
-// (para no quitárselo en mitad de una mala racha).
+// 🛡️ Límite de pérdidas personal (#319): cada persona puede ponerse, voluntariamente, un tope de lo que pierde en el casino, las
+// apuestas y los retos por día o por semana (hora de Madrid). Con el tope alcanzado, o si una apuesta lo pasaría, no se le deja
+// apostar hasta que empiece el periodo siguiente. Bajar el límite vale al momento; subirlo, cambiar a un periodo más holgado o
+// quitarlo tarda 24 h (para no quitárselo en mitad de una mala racha).
 //
-// Las pérdidas son netas del periodo: lo apuntado en el historial como 🎰 casino (el resultado de cada partida) y ⚽ apuestas (cada
-// apuesta en negativo al hacerla y cada premio o devolución en positivo), así que una apuesta sin resolver cuenta como perdida
-// hasta que se cobra.
+// Las pérdidas son netas del periodo: lo apuntado en el historial como 🎰 casino (el resultado de cada partida), ⚽ apuestas (cada
+// apuesta en negativo al hacerla y cada premio o devolución en positivo) y ⚔️ retos (cada entrada retenida en negativo y cada
+// premio o devolución en positivo; el impuesto va como 🏛️ impuesto y no compensa), así que lo retenido sin resolver cuenta como
+// perdido hasta que se cobra o se devuelve. #1058.
 const db = require("../core/db");
 const { momentoMadrid, lunesDe } = require("../core/zonaMadrid");
 const { fmtNumero } = require("../core/formato");
@@ -17,13 +18,13 @@ const LIMITE_MAX = 1_000_000_000;
 /** Lo que cabe en una semana con ese límite: sirve para saber si un cambio baja el límite (vale ya) o lo sube (espera 24 h). */
 const capacidadSemanal = (limite, periodo) => (periodo === "dia" ? limite * 7 : limite);
 
-/** Lo que ha perdido en el periodo en curso (casino y apuestas, neto): 0 si va ganando. */
+/** Lo que ha perdido en el periodo en curso (casino, apuestas y retos, neto): 0 si va ganando. */
 function perdidasDelPeriodo(userId, periodo, ahora = Date.now()) {
     const hoy = momentoMadrid(ahora).dia;
     const desde = periodo === "semana" ? lunesDe(hoy) : hoy;
     // Un margen de nueve días en SQL (las fechas son texto ISO en UTC) y el periodo exacto, en hora de Madrid.
     const neto = db
-        .prepare("SELECT fecha, cantidad FROM historial WHERE userId = ? AND tipo IN ('casino', 'apuestas') AND fecha >= ?")
+        .prepare("SELECT fecha, cantidad FROM historial WHERE userId = ? AND tipo IN ('casino', 'apuestas', 'retos') AND fecha >= ?")
         .all(String(userId), new Date(ahora - 9 * 86400 * 1000).toISOString())
         .filter((f) => momentoMadrid(new Date(f.fecha)).dia >= desde)
         .reduce((total, f) => total + f.cantidad, 0);
