@@ -15,7 +15,9 @@ async function atenderVitrina(interaction, accion, parts, userId, targetId) {
     }
     if (accion === "vitrina") {
         const page = Math.max(0, parseInt(parts[4], 10) || 0);
-        await responderPrivado(interaction, () => vitrinaPanel.pantalla(interaction.guildId, userId, targetId, { page }));
+        await responderPrivado(interaction, () =>
+            vitrinaPanel.pantalla(interaction.guildId, userId, targetId, { page, guild: interaction.guild }),
+        );
         return true;
     }
     if (accion === "vitrinapag") {
@@ -23,6 +25,7 @@ async function atenderVitrina(interaction, accion, parts, userId, targetId) {
             vitrinaPanel.pantalla(interaction.guildId, userId, targetId, {
                 page: Math.max(0, parseInt(parts[4], 10) || 0),
                 busqueda: vitrinaPanel.textoDeToken(parts[5]),
+                guild: interaction.guild,
             }),
         );
         return true;
@@ -30,7 +33,10 @@ async function atenderVitrina(interaction, accion, parts, userId, targetId) {
     if (accion === "vitrinavaciar") {
         await actualizar(interaction, () => {
             vitrinaSistema.fijar(interaction.guildId, userId, []);
-            return vitrinaPanel.pantalla(interaction.guildId, userId, targetId, { aviso: "🧹 Vitrina vacía." });
+            return vitrinaPanel.pantalla(interaction.guildId, userId, targetId, {
+                aviso: "🧹 Vitrina vacía.",
+                guild: interaction.guild,
+            });
         });
         return true;
     }

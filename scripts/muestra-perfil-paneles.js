@@ -823,6 +823,12 @@ async function generarMuestrasPaneles(outDir, opciones = {}) {
     anadir("56-ranking-nivel-podio-una-persona", await rankings.buildRankings(guildLargo, "disc-largo", "disc-largo", "nivel"));
     anadir("57-ranking-nivel-podio-dos-personas", await rankings.buildRankings(guildDos, "disc-1", "disc-1", "nivel"));
     anadir("58-ranking-nivel-sin-datos", await rankings.buildRankings(guildVacio, "nadie", "nadie", "nivel"));
+    // 🖼️ Pantallas propias y ajenas y casos límite de las imágenes de #1077.
+    anadir("59-recompensas-ajena", perfil.buildRecompensas(guild, "disc-1", "disc-2"));
+    anadir("60-comparar-con-oculta", await comparar.buildComparar(guild, "disc-1", "disc-3", "disc-5"));
+    anadir("61-vitrina-vacia", vitrinaPanel.pantalla(G, "disc-2", "disc-2", { guild }));
+    anadir("62-plex-sin-vinculo", perfil.buildPlex(guild, "disc-4", "disc-4"));
+    anadir("63-plex-ajeno-visible", perfil.buildPlex(guild, "disc-2", "disc-1"));
 
     const contextoPendiente = (userId) => ({
         guildId: G,

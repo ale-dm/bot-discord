@@ -434,6 +434,149 @@ async function main() {
     }
     fs.writeFileSync(path.join(outDir, "medidas-1075.json"), JSON.stringify(medidas1075, null, 2), "utf8");
 
+    // 📊 Casos límite y medidas de las imágenes de #1077 (recompensas, comparar, Plex y vista previa de vitrina).
+    const rangos1077 = [
+        [2, "BRONCE"],
+        [10, "PLATA"],
+        [15, "ORO"],
+        [20, "PLATINO"],
+        [30, "DIAMANTE"],
+        [40, "MASTER"],
+        [50, "GRANDMASTER"],
+        [60, "PERRO"],
+        [70, "MAMUT"],
+    ];
+    const rangosBase = rangos1077.map(([nivel, title]) => ({ nivel, title }));
+    const rangosMuchos = Array.from({ length: 12 }, (_, i) => ({
+        nivel: 2 + i * 6,
+        title: i % 2 ? `RANGO ${i + 1}` : `RANGO LARGO ${i + 1}`,
+    }));
+    const compararDatos = {
+        a: { nombre: "DuendeDePrueba", avatar, nivel: 27, xpMes: 6870, logros: 41, racha: 12, voz: 214 * 3600 },
+        b: { nombre: "Gnomo", avatar: null, nivel: 31, xpMes: 12480, logros: 38, racha: 4, voz: 160 * 3600 },
+    };
+    const plexDatos = {
+        nombre: "DuendeDePrueba",
+        horas: 642,
+        peliculas: 118,
+        series: 37,
+        propio: true,
+        idiomas: [
+            { audio: "es", nombre: "Castellano", pct: 55 },
+            { audio: "en", nombre: "Inglés", pct: 30 },
+            { audio: "ja", nombre: "Japonés", pct: 15 },
+        ],
+    };
+    const plexCinco = {
+        nombre: "Un nombre larguísimo con emojis 🐉✨ y 中文",
+        horas: 12345,
+        peliculas: 9876,
+        series: 543,
+        propio: false,
+        idiomas: [
+            { audio: "es", nombre: "Castellano", pct: 40 },
+            { audio: "lat", nombre: "Latino", pct: 10 },
+            { audio: "en", nombre: "Inglés", pct: 30 },
+            { audio: "ja", nombre: "Japonés", pct: 15 },
+            { audio: "otro", nombre: "Otros", pct: 5 },
+        ],
+    };
+    const vitrinaDatos = {
+        nombre: "DuendeDePrueba",
+        colorNombre: "#ff6fb5",
+        colorTexto: "Rosa",
+        vitrina: ["Madrugador", "Cinéfilo"],
+        avatar,
+    };
+    const limites1077 = [
+        [
+            "recompensas-escalera.png",
+            () => dib.renderizarRecompensas({ nombre: "DuendeDePrueba", nivel: 27, propio: true, rangos: rangosBase, avatar }),
+            "recompensas",
+        ],
+        [
+            "recompensas-escalera-ajena.png",
+            () => dib.renderizarRecompensas({ nombre: "Gnomo", nivel: 12, propio: false, rangos: rangosBase }),
+            "recompensas",
+        ],
+        [
+            "recompensas-caso-un-rango.png",
+            () => dib.renderizarRecompensas({ nombre: "Duende", nivel: 5, rangos: [{ nivel: 5, title: "ÚNICO RANGO" }], avatar }),
+            "recompensas",
+        ],
+        ["recompensas-caso-sin-rangos.png", () => dib.renderizarRecompensas({ nombre: "Duende", nivel: 0, rangos: [] }), "recompensas"],
+        [
+            "recompensas-caso-muchos-rangos.png",
+            () => dib.renderizarRecompensas({ nombre: "DuendeDePrueba", nivel: 32, rangos: rangosMuchos, avatar }),
+            "recompensas",
+        ],
+        [
+            "recompensas-nombre-largo-sin-avatar.png",
+            () => dib.renderizarRecompensas({ nombre: "Un nombre larguísimo con emojis 🐉✨ y 中文", nivel: 20, rangos: rangosBase }),
+            "recompensas",
+        ],
+        ["comparar-dos-personas.png", () => dib.renderizarComparar(compararDatos), "comparar"],
+        [
+            "comparar-caso-sin-avatares.png",
+            () =>
+                dib.renderizarComparar({
+                    a: { nombre: "Un nombre larguísimo con emojis 🐉✨ y 中文", nivel: 5, xpMes: 0, logros: 0, racha: 0, voz: 0 },
+                    b: { nombre: "Otro nombre también bastante largo", nivel: 5, xpMes: 0, logros: 0, racha: 0, voz: 0 },
+                }),
+            "comparar",
+        ],
+        [
+            "comparar-caso-cifras-grandes.png",
+            () =>
+                dib.renderizarComparar({
+                    a: { ...compararDatos.a, nivel: 129, xpMes: 12345678, logros: 1234, voz: 98765 * 3600 },
+                    b: compararDatos.b,
+                }),
+            "comparar",
+        ],
+        ["plex-resumen.png", () => dib.renderizarPlex(plexDatos), "plex"],
+        ["plex-resumen-ajeno.png", () => dib.renderizarPlex({ ...plexDatos, nombre: "Gnomo", propio: false }), "plex"],
+        [
+            "plex-caso-sin-idiomas.png",
+            () => dib.renderizarPlex({ nombre: "Duende", horas: 0, peliculas: 0, series: 0, idiomas: [], propio: true }),
+            "plex",
+        ],
+        ["plex-caso-cinco-idiomas.png", () => dib.renderizarPlex(plexCinco), "plex"],
+        ["vitrina-vista-previa.png", () => dib.renderizarVitrina(vitrinaDatos), "vitrina"],
+        [
+            "vitrina-caso-vacia.png",
+            () => dib.renderizarVitrina({ nombre: "DuendeDePrueba", colorNombre: null, colorTexto: "sin color", vitrina: [], avatar }),
+            "vitrina",
+        ],
+        [
+            "vitrina-caso-nombres-largos.png",
+            () =>
+                dib.renderizarVitrina({
+                    nombre: "Un nombre larguísimo con emojis 🐉✨ y 中文",
+                    colorNombre: "#ff6fb5",
+                    colorTexto: "Rosa",
+                    vitrina: ["Un logro con un nombre larguísimo ✨", "Otro logro todavía más largo 中文", "Racha de 30"],
+                }),
+            "vitrina",
+        ],
+    ];
+    const medidas1077 = [];
+    for (const [nombreArchivo, tarea, tipo] of limites1077) {
+        const { resultado: png, ms, maxBloqueoMs } = await medir(tarea);
+        fs.writeFileSync(path.join(outDir, nombreArchivo), png);
+        medidas1077.push({
+            nombre: nombreArchivo.replace(/\.png$/, ""),
+            tipo,
+            archivo: nombreArchivo,
+            ms: Math.round(ms),
+            bytes: png.length,
+            kb: Number((png.length / 1024).toFixed(1)),
+            maxBloqueoMs,
+        });
+        console.log(`${nombreArchivo}: ${Math.round(ms)} ms, ${(png.length / 1024).toFixed(1)} KB`);
+    }
+    fs.writeFileSync(path.join(outDir, "medidas-1077.json"), JSON.stringify(medidas1077, null, 2), "utf8");
+
     const paneles = await generarMuestrasPaneles(outDir, { avatar });
     console.log(`Muestras de pantallas de /perfil (${paneles.length} PNG + HTML) en ${outDir}`);
     console.log(`Muestras guardadas en ${outDir}`);

@@ -288,7 +288,9 @@ module.exports = {
                     await interaction.reply(avisoRapido("⛔ Solo puedes editar tu propia vitrina."));
                     return;
                 }
-                await responderPrivado(interaction, () => vitrinaPanel.pantalla(interaction.guildId, userId, parts[3], { page: 0 }));
+                await responderPrivado(interaction, () =>
+                    vitrinaPanel.pantalla(interaction.guildId, userId, parts[3], { page: 0, guild: interaction.guild }),
+                );
                 return;
             }
             await actualizar(interaction, () =>
@@ -347,7 +349,9 @@ module.exports = {
                 await interaction.reply(avisoRapido("❌ Escribe un nombre para buscar un logro."));
                 return;
             }
-            await actualizar(interaction, () => vitrinaPanel.pantalla(interaction.guildId, userId, parts[3], { busqueda: texto }));
+            await actualizar(interaction, () =>
+                vitrinaPanel.pantalla(interaction.guildId, userId, parts[3], { busqueda: texto, guild: interaction.guild }),
+            );
             return;
         }
         if (interaction.customId.startsWith("perfil_modalbuscarlogros_")) {

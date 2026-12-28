@@ -137,22 +137,24 @@ function clonarPayload(payload) {
     return copia;
 }
 
-function agregarGaleria(payload, nombre) {
+function agregarGaleria(payload, nombre, descripcion = null) {
     const caja = payload?.components?.[0];
     if (!caja || typeof caja.spliceComponents !== "function") return payload;
-    const galeria = new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(`attachment://${nombre}`));
+    const item = new MediaGalleryItemBuilder().setURL(`attachment://${nombre}`);
+    if (descripcion) item.setDescription(String(descripcion).slice(0, 1024));
+    const galeria = new MediaGalleryBuilder().addItems(item);
     caja.spliceComponents(0, 0, galeria);
     return payload;
 }
 
-function payloadConImagenNueva(payload, buffer, nombre) {
-    const copia = agregarGaleria(clonarPayload(payload), nombre);
+function payloadConImagenNueva(payload, buffer, nombre, descripcion = null) {
+    const copia = agregarGaleria(clonarPayload(payload), nombre, descripcion);
     delete copia[META];
     return { ...copia, files: [new AttachmentBuilder(buffer, { name: nombre })], attachments: [] };
 }
 
-function payloadConAdjuntoReutilizado(payload, nombre, adjunto) {
-    const copia = agregarGaleria(clonarPayload(payload), nombre);
+function payloadConAdjuntoReutilizado(payload, nombre, adjunto, descripcion = null) {
+    const copia = agregarGaleria(clonarPayload(payload), nombre, descripcion);
     delete copia[META];
     const { files: _files, ...resto } = copia;
     return { ...resto, attachments: [{ id: String(adjunto.id), filename: String(adjunto.filename || nombre) }] };

@@ -36,9 +36,9 @@ function nombreEscena(meta, datos, animada) {
     return nombreDeImagen(prefijo, datos || {}, extension);
 }
 
-function reuso(payload, nombre, adjunto, animada = false) {
+function reuso(payload, nombre, adjunto, animada = false, descripcion = null) {
     return {
-        payload: payloadConAdjuntoReutilizado(payload, nombre, adjunto),
+        payload: payloadConAdjuntoReutilizado(payload, nombre, adjunto, descripcion),
         nombre,
         bytes: 0,
         reutilizada: true,
@@ -46,9 +46,9 @@ function reuso(payload, nombre, adjunto, animada = false) {
     };
 }
 
-function nueva(payload, buffer, nombre, animada = false) {
+function nueva(payload, buffer, nombre, animada = false, descripcion = null) {
     return {
-        payload: payloadConImagenNueva(payload, buffer, nombre),
+        payload: payloadConImagenNueva(payload, buffer, nombre, descripcion),
         nombre,
         bytes: buffer.length,
         reutilizada: false,
@@ -56,10 +56,17 @@ function nueva(payload, buffer, nombre, animada = false) {
     };
 }
 
+function descripcionDe(meta, datos) {
+    const valor = meta?.descripcion;
+    if (typeof valor === "function") return valor(datos);
+    return valor ? String(valor) : null;
+}
+
 async function escenaAnimada(interaction, payload, meta, prep, datos) {
     const nombre = nombreEscena(meta, datos, true);
+    const descripcion = descripcionDe(meta, datos);
     const existente = adjuntoEnMensaje(interaction.message, nombre);
-    if (existente) return reuso(payload, nombre, existente, true);
+    if (existente) return reuso(payload, nombre, existente, true, descripcion);
     const puedeCache = prep.cachear !== false && meta.cache !== false;
     let gif = puedeCache ? leerImagenDeCache(nombre) : null;
     if (!gif) {
@@ -71,20 +78,21 @@ async function escenaAnimada(interaction, payload, meta, prep, datos) {
             return null;
         }
     }
-    return nueva(payload, gif, nombre, true);
+    return nueva(payload, gif, nombre, true, descripcion);
 }
 
 async function escenaFija(interaction, payload, meta, prep, datos) {
     const nombre = nombreEscena(meta, datos, false);
+    const descripcion = descripcionDe(meta, datos);
     const existente = adjuntoEnMensaje(interaction.message, nombre);
-    if (existente) return reuso(payload, nombre, existente);
+    if (existente) return reuso(payload, nombre, existente, false, descripcion);
     const puedeCache = prep.cachear !== false && meta.cache !== false;
     let buffer = puedeCache ? leerImagenDeCache(nombre) : null;
     if (!buffer) {
         buffer = await meta.png(prep.dibujo);
         if (puedeCache) guardarImagenEnCache(nombre, buffer);
     }
-    return nueva(payload, buffer, nombre);
+    return nueva(payload, buffer, nombre, false, descripcion);
 }
 
 /**
@@ -97,7 +105,7 @@ async function prepararGenerica(interaction, payload, meta, { animada = false } 
     if (meta.datos) {
         const nombre = nombreEscena(meta, meta.datos, quiereAnimada);
         const existente = adjuntoEnMensaje(interaction.message, nombre);
-        if (existente) return reuso(payload, nombre, existente, quiereAnimada);
+        if (existente) return reuso(payload, nombre, existente, quiereAnimada, descripcionDe(meta, meta.datos));
     }
     const prep = meta.preparar
         ? await meta.preparar(interaction)

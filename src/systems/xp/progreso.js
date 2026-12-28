@@ -104,6 +104,13 @@ async function registrarSubida(guild, guildId, userId, oldLevel, nivel) {
     log.info(`${userId} sube a nivel ${nivel} (desde ${oldLevel}) en ${guild.name}`);
 }
 
+/** El nivel de XP de alguien sin crear su fila (0 si no tiene fila todavía). */
+function nivelDe(guildId, userId) {
+    ensureGuildDefaults(guildId);
+    const fila = db.prepare("SELECT nivel FROM xp_users WHERE guildId = ? AND userId = ?").get(String(guildId), String(userId));
+    return fila ? Math.max(0, Number(fila.nivel) || 0) : 0;
+}
+
 function getProfile(guildId, userId, presentes = null) {
     ensureGuildDefaults(guildId);
     const user = ensureUser(guildId, userId);
@@ -336,6 +343,7 @@ function resetUser(guildId, userId) {
 
 module.exports = {
     addXp,
+    nivelDe,
     getProfile,
     getTop,
     getVozMes,

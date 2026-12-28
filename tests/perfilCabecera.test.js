@@ -162,6 +162,9 @@ describe("cabecera pequeña en todas las pantallas del panel (#684)", () => {
             "ranking patrimonio",
             "logros",
             "logros ajenos",
+            "vitrina",
+            "comparar",
+            "recompensas",
         ]);
         for (const [nombre, payload] of lista) {
             const meta = metaDe(payload);
@@ -185,7 +188,7 @@ describe("cabecera pequeña en todas las pantallas del panel (#684)", () => {
                 nombre,
                 galeria: expect.stringMatching(
                     propias.has(nombre)
-                        ? /^attachment:\/\/perfil-(podio|pase|logros)-[0-9a-f]{12}\.png$/
+                        ? /^attachment:\/\/perfil-(podio|pase|logros|recompensas|comparar|vitrina)-[0-9a-f]{12}\.png$/
                         : /^attachment:\/\/perfil-cabecera-[0-9a-f]{12}\.png$/,
                 ),
             });
@@ -475,7 +478,6 @@ describe("cabecera pequeña en todas las pantallas del panel (#684)", () => {
         const ctx = { guild: g, user: { id: u }, member: { id: u }, message: null };
         const ajenas = [
             perfil.buildPlex(g, u, otro),
-            perfil.buildRecompensas(g, u, otro),
             await perfil.buildDetalles(g, u, otro),
             economia.buildMovimientos(u, otro),
             compararPanel.pantallaElegir(u, otro),

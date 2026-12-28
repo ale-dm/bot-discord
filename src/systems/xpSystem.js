@@ -29,6 +29,7 @@ module.exports = {
     handleMessageXp: actividad.handleMessageXp,
     handleVoiceStateUpdate: actividad.handleVoiceStateUpdate,
     voiceTick: actividad.voiceTick,
+    nivelDe: progreso.nivelDe,
     getProfile: progreso.getProfile,
     getTop: progreso.getTop,
     getVozMes: progreso.getVozMes,

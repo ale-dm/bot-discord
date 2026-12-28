@@ -14,6 +14,7 @@ const vitrina = require("../../systems/logros/vitrina");
 const { actualizar } = require("../../perfil/respuestaV2");
 const { tokenBusqueda } = require("./logros");
 const { pantalla } = require("./pantallaV2");
+const { metaVitrina } = require("./imagenVitrina");
 
 const POR_PAGINA = 25;
 const MAX = vitrina.MAX;
@@ -75,8 +76,26 @@ function textoVitrina(propios, elegidos, filtrados, busqueda, aviso) {
     return partes.join("\n\n");
 }
 
+function filaMenuVitrina(ownerId, targetId, safePage, sufijo, slice, elegidos) {
+    if (!slice.length) return null;
+    const menu = new StringSelectMenuBuilder()
+        .setCustomId(`perfil_vitrinasel_${ownerId}_${targetId}_${safePage}${sufijo}`)
+        .setPlaceholder(`Elige hasta ${MAX} logros (${elegidos.length}/${MAX})`)
+        .setMinValues(0)
+        .setMaxValues(Math.min(MAX, slice.length))
+        .addOptions(
+            slice.map((a) => ({
+                label: a.name.slice(0, 100),
+                description: (a.desc || "").slice(0, 100) || undefined,
+                value: a.id,
+                default: elegidos.includes(a.id),
+            })),
+        );
+    return new ActionRowBuilder().addComponents(menu);
+}
+
 /** La pantalla privada de la vitrina de `targetId`, en la página y búsqueda dadas. */
-function pantallaVitrina(guildId, ownerId, targetId, { page = 0, busqueda = "", aviso = null } = {}) {
+function pantallaVitrina(guildId, ownerId, targetId, { page = 0, busqueda = "", aviso = null, sinDibujo = false, guild = null } = {}) {
     const propios = vitrina.elegibles(guildId, targetId);
     const idsValidos = new Set(propios.map((a) => a.id));
     const elegidos = vitrina.obtener(guildId, targetId).filter((id) => idsValidos.has(id));
@@ -84,22 +103,8 @@ function pantallaVitrina(guildId, ownerId, targetId, { page = 0, busqueda = "", 
     const { maxPage, safePage, slice } = pagina(filtrados, page);
     const sufijo = sufijoBusqueda(busqueda);
     const filas = [];
-    if (slice.length) {
-        const menu = new StringSelectMenuBuilder()
-            .setCustomId(`perfil_vitrinasel_${ownerId}_${targetId}_${safePage}${sufijo}`)
-            .setPlaceholder(`Elige hasta ${MAX} logros (${elegidos.length}/${MAX})`)
-            .setMinValues(0)
-            .setMaxValues(Math.min(MAX, slice.length))
-            .addOptions(
-                slice.map((a) => ({
-                    label: a.name.slice(0, 100),
-                    description: (a.desc || "").slice(0, 100) || undefined,
-                    value: a.id,
-                    default: elegidos.includes(a.id),
-                })),
-            );
-        filas.push(new ActionRowBuilder().addComponents(menu));
-    }
+    const menu = filaMenuVitrina(ownerId, targetId, safePage, sufijo, slice, elegidos);
+    if (menu) filas.push(menu);
     const nav = new ActionRowBuilder().addComponents(
         boton(`perfil_vitrinapag_${ownerId}_${targetId}_${safePage - 1}${sufijo}`, "◀", ButtonStyle.Secondary, safePage <= 0),
         boton(`perfil_vitrinapag_${ownerId}_${targetId}_${safePage + 1}${sufijo}`, "▶", ButtonStyle.Secondary, safePage >= maxPage),
@@ -108,13 +113,16 @@ function pantallaVitrina(guildId, ownerId, targetId, { page = 0, busqueda = "", 
         boton(`perfil_ver_${ownerId}_${targetId}`, "👤 Perfil"),
     );
     filas.push(nav);
+    const nombresElegidos = vitrina.visibles(guildId, targetId, String(ownerId) === String(targetId)).map((a) => a.name);
+    const sinImagen = () => pantallaVitrina(guildId, ownerId, targetId, { page: safePage, busqueda, aviso, sinDibujo: true, guild });
+    const imagen = sinDibujo ? null : metaVitrina({ guild, targetId, vitrina: nombresElegidos, sinImagen });
     return pantalla({
         color: 0xf1c40f,
         titulo: "## ⭐ Vitrina de logros",
         bloques: [textoVitrina(propios, elegidos, filtrados, busqueda, aviso)],
         pie: `-# Página ${safePage + 1}/${maxPage + 1} · ${filtrados.length} logros`,
         filas,
-        usuarioId: targetId,
+        ...(imagen ? { imagen } : { usuarioId: targetId }),
     });
 }
 
@@ -155,7 +163,12 @@ async function seleccionar(interaction) {
     const r = vitrina.fijar(interaction.guildId, targetId, resultado);
     if (!r.ok) return interaction.reply(avisoRapido(`❌ ${r.msg}`));
     return actualizar(interaction, () =>
-        pantallaVitrina(interaction.guildId, ownerId, targetId, { page: safePage, busqueda, aviso: "✅ Vitrina guardada." }),
+        pantallaVitrina(interaction.guildId, ownerId, targetId, {
+            page: safePage,
+            busqueda,
+            aviso: "✅ Vitrina guardada.",
+            guild: interaction.guild,
+        }),
     );
 }
 
@@ -165,6 +178,7 @@ module.exports = {
     sufijoBusqueda,
     filtrar,
     pagina,
+    filaMenuVitrina,
     pantalla: pantallaVitrina,
     modalBuscar,
     seleccionar,
