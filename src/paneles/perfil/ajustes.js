@@ -121,6 +121,7 @@ function buildAjustes(guildId, userId, aviso = null) {
             filaPestanasPerfil(userId, userId, null),
             filaMasPerfil(userId, userId, "ajustes", guildId),
         ],
+        usuarioId: userId,
     });
 }
 

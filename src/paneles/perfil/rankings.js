@@ -311,6 +311,7 @@ async function buildRankings(guild, ownerId, targetId, tipo = "nivel", page = 0,
         bloques: [datos.cuerpo || datos.descripcion].filter(Boolean),
         pie: datos.pie || null,
         filas,
+        usuarioId: targetId,
     });
 }
 

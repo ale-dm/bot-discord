@@ -366,8 +366,9 @@ test("el color de nombre se abre desde Mis ajustes y sigue exigiendo el nivel", 
     db.prepare("INSERT OR REPLACE INTO xp_users (guildId, userId, nivel) VALUES (?, ?, 49)").run(G, U);
     const sin = interaccion(`perfil_color_${U}_${U}`);
     await perfilCmd.handleButton(null, sin);
-    expect(sin.reply.mock.calls[0][0].flags & MessageFlags.Ephemeral).toBe(MessageFlags.Ephemeral);
-    expect(texto(sin.reply.mock.calls[0][0])).toContain("nivel 50");
+    expect(sin.deferReply.mock.calls[0][0].flags & MessageFlags.Ephemeral).toBe(MessageFlags.Ephemeral);
+    expect(sin.reply).not.toHaveBeenCalled();
+    expect(texto(sin.editReply.mock.calls.at(-1)[0])).toContain("nivel 50");
     // El menú publicado (perfil_colorsel_*) sigue funcionando y exige el nivel.
     const menu = interaccion(`perfil_colorsel_${U}_${U}`, { values: ["Rojo"], deferUpdate: jest.fn(async () => {}) });
     await perfilCmd.handleSelect(null, menu);

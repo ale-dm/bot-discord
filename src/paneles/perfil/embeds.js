@@ -33,8 +33,8 @@ function campoVitrina(guildId, userId, propio) {
 }
 
 /** 📈 La XP de los últimos 30 días en barras, con el aviso de desde cuándo hay datos si son pocos (#685). */
-function campoEvolucionXp(guildId, userId) {
-    const e = xp.evolucionXp(guildId, userId);
+function campoEvolucionXp(guildId, userId, evolucion = null) {
+    const e = evolucion || xp.evolucionXp(guildId, userId);
     if (e.sinDatos) return { name: "📈 XP · últimos 30 días", value: "Todavía sin historial de XP diaria.", inline: false };
     const lineas = [`\`${e.barras}\``];
     lineas.push(e.total > 0 ? `Total **${fmtNumero(e.total)}** XP · media **${fmtNumero(e.media)}** XP/día` : "Sin XP en estos 30 días.");
@@ -64,6 +64,27 @@ function textoVoz(guildId, userId, profile) {
     return `${horas(profile.voz_segundos || 0)} h · ${horas(mes.segundosDelMes)} h este mes${aviso}`;
 }
 
+/** Los campos de la ficha de nivel (menos vitrina, evolución y ventajas, que se añaden después). */
+function camposBasePerfil(guildId, userId, { profile, summary, nextReward, streakText, historyText, propio }) {
+    const campos = [
+        { name: "🏆 Ranking", value: profile.rank ? `#${profile.rank}` : "Sin puesto", inline: true },
+        { name: "✨ XP total", value: `${profile.xp_total}`, inline: true },
+        { name: "🎙️ Voz", value: textoVoz(guildId, userId, profile), inline: true },
+        { name: "🏅 Logros", value: `${summary.completed}/${summary.total} (${summary.completionPct}%)`, inline: true },
+        { name: "🔥 Racha", value: streakText, inline: true },
+        {
+            name: "🎯 Próxima recompensa",
+            value: nextReward
+                ? `LVL ${nextReward.nivel} · <@&${nextReward.roleId}>${nextReward.descripcion ? ` — ${nextReward.descripcion}` : ""}`
+                : "Sin recompensa siguiente",
+            inline: false,
+        },
+        { name: "🕒 Últimos hitos", value: historyText, inline: false },
+    ];
+    if (propio) campos.push(campoRitmo(guildId, userId));
+    return campos;
+}
+
 /** Los datos de la ficha de 👤 Perfil: cabecera con avatar, descripción de la barra de XP y campos. */
 async function datosPerfil(guild, userId, opcionesLogros = {}, propio = false) {
     const presentes = await asegurar(guild);
@@ -84,26 +105,19 @@ async function datosPerfil(guild, userId, opcionesLogros = {}, propio = false) {
         : "Sin subidas registradas aún";
     const streakText = profile.streak >= 2 ? `🔥 ${profile.streak} días (+${profile.streakBonusPct.toFixed(0)}% XP)` : "Sin racha activa";
 
-    const campos = [
-        { name: "🏆 Ranking", value: profile.rank ? `#${profile.rank}` : "Sin puesto", inline: true },
-        { name: "✨ XP total", value: `${profile.xp_total}`, inline: true },
-        { name: "🎙️ Voz", value: textoVoz(guild.id, userId, profile), inline: true },
-        { name: "🏅 Logros", value: `${summary.completed}/${summary.total} (${summary.completionPct}%)`, inline: true },
-        { name: "🔥 Racha", value: streakText, inline: true },
-        {
-            name: "🎯 Próxima recompensa",
-            value: nextReward
-                ? `LVL ${nextReward.nivel} · <@&${nextReward.roleId}>${nextReward.descripcion ? ` — ${nextReward.descripcion}` : ""}`
-                : "Sin recompensa siguiente",
-            inline: false,
-        },
-        { name: "🕒 Últimos hitos", value: historyText, inline: false },
-    ];
-    if (propio) campos.push(campoRitmo(guild.id, userId));
-
+    const vitrinaLista = vitrina.visibles(guild.id, userId, propio);
+    const evolucion = xp.evolucionXp(guild.id, userId);
+    const campos = camposBasePerfil(guild.id, userId, {
+        profile,
+        summary,
+        nextReward,
+        streakText,
+        historyText,
+        propio,
+    });
     const vitrinaVisible = campoVitrina(guild.id, userId, propio);
     if (vitrinaVisible) campos.push(vitrinaVisible);
-    campos.push(campoEvolucionXp(guild.id, userId));
+    campos.push(campoEvolucionXp(guild.id, userId, evolucion));
     campos.push(campoVentajas(guild.id, userId));
 
     const descripcion =
@@ -116,6 +130,13 @@ async function datosPerfil(guild, userId, opcionesLogros = {}, propio = false) {
         miniatura: avatarUrl,
         descripcion,
         campos,
+        username,
+        avatarUrl,
+        rango: currentTitle.title || "Sin rango",
+        profile,
+        summary,
+        evolucion,
+        vitrinaNombres: vitrinaLista.map((a) => a.name),
     };
 }
 

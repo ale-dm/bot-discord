@@ -36,8 +36,7 @@ function encabezado(datos) {
 }
 
 function subtitulo(datos) {
-    const textoLimpio = limpiarTexto(datos.subtitulo ?? datos.presentacion);
-    if (!textoLimpio) return "";
+    const textoLimpio = limpiarTexto(datos.rango ?? datos.subtitulo) || "Sin rango";
     const ajustado = ajustarTexto(textoLimpio, { maxAncho: 400, max: 22, min: 22 });
     return texto({ x: 172, y: 104, texto: ajustado.texto, tamano: 22, color: DORADO, peso: 400, ancla: "start" });
 }

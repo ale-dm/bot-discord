@@ -69,7 +69,8 @@ test("pulsar ◄ Perfil sobre la portada V2 del casino abre el perfil en un mens
     expect(payload).not.toHaveProperty("embeds");
     expect(payload).not.toHaveProperty("content");
     expect(payload.allowedMentions).toEqual({ parse: [] });
-    expect(texto(payload)).toContain("Nivel");
+    expect(texto(payload)).toContain("Racha");
+    expect(JSON.stringify(payload)).toContain("attachment://perfil-tarjeta-animada-");
     expect(perfilPrivado.esDePerfilPrivado(idResp)).toBe(true);
 });
 

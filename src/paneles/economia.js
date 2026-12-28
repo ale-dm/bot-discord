@@ -291,6 +291,7 @@ function buildMovimientos(viewerId, targetId, tipo = "todo", pagina = 0) {
         bloques: [lineas.join("\n") || "No hay movimientos."],
         pie: `-# Página ${pagina + 1} de ${paginas} · ${total} movimientos`,
         filas: [...selectores, nav],
+        usuarioId: targetId,
     });
 }
 
@@ -320,6 +321,7 @@ function buildElegirDestinatario(viewerId) {
             ),
             new ActionRowBuilder().addComponents(botonVolver(viewerId, viewerId)),
         ],
+        usuarioId: viewerId,
     });
 }
 

@@ -82,6 +82,7 @@ function buildNegocios(userId, aviso = null) {
             textoCampos(campos),
         ],
         filas: [new ActionRowBuilder().addComponents(menu), new ActionRowBuilder().addComponents(depositar, volver)],
+        usuarioId: userId,
     });
 }
 

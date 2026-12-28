@@ -150,7 +150,8 @@ test("alguien que ya no está en el servidor abre su perfil aunque no tenga dato
     await atenderMenuContextual(cliente, i);
     const payload = i.reply.mock.calls[0][0];
     expect(esEfimero(payload)).toBe(true);
-    expect(textoV2(payload)).toContain(targetId);
+    expect(textoV2(payload)).toContain("Sin recompensa siguiente");
+    expect(JSON.stringify(payload)).toContain("attachment://perfil-tarjeta-animada-");
     expect(i.followUp).not.toHaveBeenCalled();
 });
 

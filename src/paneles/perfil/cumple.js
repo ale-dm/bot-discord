@@ -56,6 +56,7 @@ function buildCumpleanos(guildId, userId, aviso = null) {
         aviso,
         bloques: [resumenPropio(actual), "Es por servidor: puedes guardar una fecha distinta en cada uno.", bloqueProximos(guildId)],
         filas: filas(userId, actual),
+        usuarioId: userId,
     });
 }
 

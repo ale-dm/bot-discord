@@ -42,6 +42,7 @@ function buildSeguro(userId, guildId, aviso = null) {
             textoCampos(campos),
         ],
         filas: [row],
+        usuarioId: userId,
     });
 }
 

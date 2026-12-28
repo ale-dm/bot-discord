@@ -43,6 +43,7 @@ function pantallaInvitaciones(guildId, userId, presentes = null) {
         titulo: "## 📨 Tus invitaciones",
         bloques: [descripcion, textoCampos(campos)],
         filas: [filaVolver(userId)],
+        usuarioId: userId,
     });
 }
 

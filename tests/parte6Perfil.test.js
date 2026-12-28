@@ -155,15 +155,17 @@ describe("ninguna pantalla de logros o rankings repite un customId", () => {
 });
 
 test("los botones de mensajes antiguos (/nivel, /logros, /perfil anterior) llevan a su pestaña", async () => {
-    for (const [id, titulo] of [
-        ["nivel_profile_yo_yo", /Nivel/],
+    for (const [id, esperado] of [
+        ["nivel_profile_yo_yo", /Racha/],
         ["nivel_eco_yo_yo", /Economía/],
         ["perfil_top_yo_0", /Clasificación/],
         ["logros_page_1", /logros/i],
     ]) {
         const i = interaccion({ customId: id });
         await perfil.handleButton(null, i);
-        expect(tituloV2(i.update.mock.calls[0][0])).toMatch(titulo);
+        const payload = i.update.mock.calls[0][0];
+        const texto = id === "nivel_profile_yo_yo" ? textoV2(payload) : tituloV2(payload);
+        expect(texto).toMatch(esperado);
     }
 });
 

@@ -51,6 +51,7 @@ function buildAvisos(userId, { aviso = null } = {}) {
         aviso,
         bloques: bloques.filter(Boolean),
         filas: [...filasSelect(e), filaBotones],
+        usuarioId: userId,
     });
 }
 

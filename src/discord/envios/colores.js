@@ -52,4 +52,18 @@ async function ponerColor(member, nombre) {
     return rol;
 }
 
-module.exports = { COLORES, PREFIJO, ponerColor, quitarColor };
+/** El hex del color de nombre elegido por `member` (rol «🎨 Rojo»), o null si no tiene. */
+function colorHexDe(member) {
+    const roles = member?.roles?.cache;
+    const lista = roles && typeof roles.values === "function" ? [...roles.values()] : [];
+    for (const rol of lista) {
+        if (!rol?.name || !rol.name.startsWith(PREFIJO)) continue;
+        const nombre = rol.name.slice(PREFIJO.length);
+        if (Object.prototype.hasOwnProperty.call(COLORES, nombre)) {
+            return `#${COLORES[nombre].toString(16).padStart(6, "0")}`;
+        }
+    }
+    return null;
+}
+
+module.exports = { COLORES, PREFIJO, ponerColor, quitarColor, colorHexDe };

@@ -3,6 +3,8 @@
 // por pantalla/estado. Lo llama `scripts/muestra-perfil.js <carpeta-temporal-fuera-del-repo>`.
 const fs = require("fs");
 const path = require("path");
+const { prepararImagen } = require("../src/paneles/perfil/imagen");
+const { metaDe } = require("../src/paneles/perfil/imagenBase");
 
 const ANCHO = 780;
 const PAD = 28;
@@ -17,6 +19,27 @@ const esc = (v) =>
 const dato = (c) => (c && typeof c.toJSON === "function" ? c.toJSON() : c);
 const json = (payload) => JSON.parse(JSON.stringify(payload || {}, (k, v) => (v && typeof v.toJSON === "function" ? v.toJSON() : v)));
 const hex = (n) => `#${(Number(n) || 0x5865f2).toString(16).padStart(6, "0").slice(-6)}`;
+
+function archivosDe(payload) {
+    const mapa = new Map();
+    for (const f of payload?.files || []) {
+        if (f?.name && Buffer.isBuffer(f.attachment)) mapa.set(f.name, f.attachment);
+    }
+    return mapa;
+}
+
+function dimensionesPng(buf) {
+    if (buf && buf.length >= 24 && buf[0] === 0x89 && buf[1] === 0x50) {
+        return { ancho: buf.readUInt32BE(16), alto: buf.readUInt32BE(20) };
+    }
+    return { ancho: 700, alto: 120 };
+}
+
+function imagenDeUrl(url, archivos) {
+    if (!url || !url.startsWith("attachment://")) return null;
+    const nombre = decodeURIComponent(url.slice("attachment://".length).split(/[?#]/)[0]);
+    return archivos.get(nombre) || null;
+}
 
 function recolectar(componentes, salida = { textos: [], filas: [], miniaturas: [] }) {
     for (const crudo of componentes || []) {
@@ -84,8 +107,18 @@ function elementosDe(payload) {
     const j = json(payload);
     const contenedor = (j.components || []).find((c) => c.type === 17) || {};
     const { textos, filas, miniaturas } = recolectar([contenedor]);
+    const archivos = archivosDe(payload);
     const elementos = [];
-    if (miniaturas.length) elementos.push({ tipo: "miniatura", url: miniaturas[0] });
+    if (miniaturas.length) {
+        const buffer = imagenDeUrl(miniaturas[0], archivos);
+        if (buffer) {
+            const { ancho, alto } = dimensionesPng(buffer);
+            const altoPintado = Math.round(((ANCHO - PAD * 2) * alto) / ancho);
+            elementos.push({ tipo: "imagen", buffer, alto: altoPintado });
+        } else {
+            elementos.push({ tipo: "miniatura", url: miniaturas[0] });
+        }
+    }
     for (const t of textos) {
         for (const linea of String(t).split("\n")) {
             if (!linea.trim()) {
@@ -126,6 +159,7 @@ function altoElementos(elementos) {
     for (const el of elementos) {
         if (el.tipo === "hueco") y += el.alto;
         else if (el.tipo === "texto") y += Math.round(el.tamano * 1.42);
+        else if (el.tipo === "imagen") y += el.alto + 12;
         else if (el.tipo === "miniatura") y += 62;
         else if (el.tipo === "botones") {
             const filas = Math.max(1, Math.ceil(el.botones.reduce((s, b) => s + anchoBoton(b.label) + 8, 0) / (ANCHO - PAD * 2)));
@@ -157,6 +191,13 @@ function svgDe(payload) {
                 `<text x="${PAD + 8}" y="${y + el.tamano}" font-family="${fuente}" font-size="${el.tamano}" fill="${el.color}" font-weight="${el.tamano > 15 ? 700 : 400}">${esc(el.texto)}</text>`,
             );
             y += Math.round(el.tamano * 1.42);
+        } else if (el.tipo === "imagen") {
+            const ancho = ANCHO - PAD * 2;
+            piezas.push(
+                `<image x="${PAD}" y="${y}" width="${ancho}" height="${el.alto}" preserveAspectRatio="xMidYMid meet" ` +
+                    `href="data:image/png;base64,${el.buffer.toString("base64")}"/>`,
+            );
+            y += el.alto + 12;
         } else if (el.tipo === "miniatura") {
             if (!miniaturaPintada) {
                 piezas.push(
@@ -217,6 +258,10 @@ function htmlDe(payload, nombre) {
     for (const el of elementos) {
         if (el.tipo === "texto") lineas.push(`<div style="font-size:${el.tamano}px;color:${el.color}">${esc(el.texto)}</div>`);
         else if (el.tipo === "hueco") lineas.push('<div style="height:8px"></div>');
+        else if (el.tipo === "imagen")
+            lineas.push(
+                `<img src="data:image/png;base64,${el.buffer.toString("base64")}" style="width:100%;border-radius:8px;display:block;margin:4px 0 8px">`,
+            );
         else if (el.tipo === "miniatura") lineas.push("<div style='font-size:12px;color:#949ba4'>[miniatura/avatar]</div>");
         else if (el.tipo === "botones") {
             const bs = el.botones
@@ -315,7 +360,10 @@ function svgModal(payload) {
     return `<svg xmlns="http://www.w3.org/2000/svg" width="520" height="${alto}" viewBox="0 0 520 ${alto}">${piezas.join("")}</svg>`;
 }
 
-async function generarMuestrasPaneles(outDir) {
+async function generarMuestrasPaneles(outDir, opciones = {}) {
+    const avatarMuestra = opciones.avatar || null;
+    const fetchPrevio = global.fetch;
+    if (avatarMuestra) global.fetch = async () => ({ ok: true, arrayBuffer: async () => avatarMuestra });
     const { renderAsync } = require("@resvg/resvg-js");
     const db = require("../src/core/db");
     const dinero = require("../src/systems/dinero");
@@ -375,12 +423,24 @@ async function generarMuestrasPaneles(outDir) {
     const guild = {
         id: G,
         name: "Bosque Encantado",
-        memberCount: listaMiembros.length,
+        memberCount: listaMiembros.length + 1,
         members: { cache: miembros, fetch: jestFetch(miembros) },
         roles: { cache: new Map() },
         channels: { cache: new Map(), fetch: async () => null },
         iconURL: () => "https://cdn.example/icono.png",
     };
+    miembros.set("disc-largo", {
+        id: "disc-largo",
+        displayName: "Un nombre larguísimo con emojis 🐉✨ y 中文",
+        user: {
+            id: "disc-largo",
+            username: "UnNombreLarguísimo🐉✨中文SinAvatar",
+            globalName: "UnNombreLarguísimo🐉✨中文SinAvatar",
+            bot: false,
+            displayAvatarURL: () => null,
+        },
+        roles: { cache: new Map() },
+    });
     function jestFetch(cache) {
         return async (id) => cache.get(id) || null;
     }
@@ -409,6 +469,10 @@ async function generarMuestrasPaneles(outDir) {
         );
     }
     xp.ensureGuildDefaults(G);
+    dinero.asegurarCuenta("disc-largo");
+    db.prepare(
+        "INSERT OR REPLACE INTO xp_users (guildId, userId, xp, xp_total, nivel, voz_segundos, streak_dias, streak_max) VALUES (?, 'disc-largo', 0, 350, 3, 0, 0, 0)",
+    ).run(G);
     const hoy = new Date();
     const dia = db.prepare("INSERT OR REPLACE INTO xp_diaria (guildId, userId, dia, xp, mensajes) VALUES (?, ?, ?, ?, 5)");
     for (let i = 0; i < 30; i++) {
@@ -598,8 +662,9 @@ async function generarMuestrasPaneles(outDir) {
 
     const muestras = [];
     const anadir = (nombre, payload) => muestras.push([nombre, payload]);
-    anadir("01-perfil-propio", await perfil.buildPerfil(guild, "disc-1", "disc-1"));
-    anadir("02-perfil-ajeno", await perfil.buildPerfil(guild, "disc-2", "disc-1"));
+    anadir("01-perfil-propio", await perfil.buildPerfil(guild, "disc-1", "disc-1", null, { tarjeta: true }));
+    anadir("02-perfil-ajeno", await perfil.buildPerfil(guild, "disc-2", "disc-1", null, { tarjeta: true }));
+    anadir("01b-perfil-respaldo-sin-imagen", await perfil.buildPerfil(guild, "disc-1", "disc-1"));
     anadir("03-economia-propia", await economia.buildEconomia({ viewerId: "disc-1", nombre: "DuendeDePrueba", guildId: G }));
     anadir(
         "04-economia-ajena",
@@ -667,6 +732,12 @@ async function generarMuestrasPaneles(outDir) {
     anadir("46-pase-topes", pantallaPase(G, "disc-1", "topes", { ahora: ahoraMuestra }));
     anadir("47-pase-historial", pantallaPase(G, "disc-1", "historial", { ahora: ahoraMuestra }));
     anadir("48-invitaciones", pantallaInvitaciones(G, "disc-1"));
+    anadir("53-mas-detalles-propio", await perfil.buildDetalles(guild, "disc-1", "disc-1"));
+    anadir("54-mas-detalles-ajeno", await perfil.buildDetalles(guild, "disc-2", "disc-1"));
+    anadir(
+        "55-perfil-propio-nombre-largo-sin-avatar",
+        await perfil.buildPerfil(guild, "disc-largo", "disc-largo", null, { tarjeta: true }),
+    );
 
     const contextoPendiente = (userId) => ({
         guildId: G,
@@ -705,6 +776,14 @@ async function generarMuestrasPaneles(outDir) {
     xp.setConfig(G, "streak_enabled", "1");
     guildSettings.setCommandAcl(G, "trabajar", { enabled: true, allowedChannels: [], allowedRoles: [] });
 
+    const interaccionMuestra = { guild, user: { id: "disc-1" }, member: miembros.get("disc-1"), message: null };
+    for (const muestra of muestras) {
+        const payload = muestra[1];
+        if (!payload || !metaDe(payload)) continue;
+        const prep = await prepararImagen(interaccionMuestra, payload, { animada: false });
+        if (prep.conImagen) muestra[1] = prep.payload;
+        else if (prep.fallback) muestra[1] = await prep.fallback();
+    }
     const salidaHtml = [];
     for (const [nombre, payload] of muestras) {
         if (!payload) continue;
@@ -754,6 +833,7 @@ async function generarMuestrasPaneles(outDir) {
         fs.writeFileSync(htmlPath, htmlDe(payload, nombre));
         salidaHtml.push(pngPath);
     }
+    if (avatarMuestra) global.fetch = fetchPrevio;
     return salidaHtml;
 }
 

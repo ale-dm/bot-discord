@@ -45,7 +45,7 @@ async function preferencia(interaction, accion, parts, userId, targetId) {
     if (accion === "domingo") {
         await actualizar(interaction, () => {
             require("../systems/clasificacion/avisoDomingo").fijar(interaction.guildId, userId, parts[4] === "1");
-            return perfil.buildPerfil(interaction.guild, userId, targetId);
+            return perfil.buildPerfil(interaction.guild, userId, targetId, null, { tarjeta: true });
         });
         return true;
     }
@@ -53,7 +53,7 @@ async function preferencia(interaction, accion, parts, userId, targetId) {
     if (accion === "anuncios") {
         await actualizar(interaction, () => {
             xp.setAnunciosOff(interaction.guildId, userId, parts[4] === "1");
-            return perfil.buildPerfil(interaction.guild, userId, targetId);
+            return perfil.buildPerfil(interaction.guild, userId, targetId, null, { tarjeta: true });
         });
         return true;
     }

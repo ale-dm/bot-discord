@@ -46,9 +46,9 @@ const RANGOS_MUESTRA = [
     ["mamut", "MAMUT", 73],
 ];
 const ANIMACIONES = [
-    ["tarjeta", "animacion-tarjeta", 1700],
-    ["podio", "animacion-podio", 1900],
-    ["pase", "animacion-pase", 2100],
+    ["tarjeta", "animacion-tarjeta", 1700, { bucle: false, ancho: 700 }],
+    ["podio", "animacion-podio", 1900, {}],
+    ["pase", "animacion-pase", 2100, {}],
 ];
 
 function avatarSvg() {
@@ -68,7 +68,7 @@ function avatarSvg() {
 function tarjetaBase(avatar, extra = {}) {
     return {
         nombre: "DuendeDePrueba",
-        subtitulo: "Guardián del bosque",
+        rango: "PLATINO",
         nivel: 27,
         xp: 1340,
         xpNecesidad: 2000,
@@ -152,14 +152,14 @@ async function main() {
         "tarjeta-limite-nombre-largo",
         tarjetaBase(avatar, {
             nombre: "Un nombre de usuario larguísimo que no cabe ni de lejos en la tarjeta del perfil",
-            subtitulo: "Una presentación también bastante larga para probar que se recorta sin salirse",
+            rango: "UN RANGO TAMBIÉN BASTANTE LARGO PARA RECORTAR SIN SALIRSE",
         }),
     );
     await guardarTarjeta(
         "tarjeta-limite-emojis",
         tarjetaBase(avatar, {
             nombre: "🐉 María 🔥 del Bosque ✨ 中文 ★★★",
-            subtitulo: "🎮 Jugando 🕹️ y cosas ✨",
+            rango: "🎮 Rango con emojis 🕹️ ✨",
             vitrina: ["🏅 Madrugador", "🔥 Racha de 30", "💎 Leyenda ★"],
         }),
     );
@@ -198,9 +198,9 @@ async function main() {
 
     const datosPorTipo = { tarjeta: base, podio: datosPodio(avatar), pase: datosPase() };
     const medidas = [];
-    for (const [tipo, nombreArchivo, finMs] of ANIMACIONES) {
+    for (const [tipo, nombreArchivo, finMs, opcionesGif] of ANIMACIONES) {
         const datos = datosPorTipo[tipo];
-        const { resultado: gif, ms, maxBloqueoMs } = await medir(() => dib.generarGifDe(tipo, datos));
+        const { resultado: gif, ms, maxBloqueoMs } = await medir(() => dib.generarGifDe(tipo, datos, opcionesGif));
         const ruta = path.join(outDir, `${nombreArchivo}.gif`);
         fs.writeFileSync(ruta, gif);
         const lector = new GifReader(gif);
@@ -234,7 +234,27 @@ async function main() {
         );
     }
     fs.writeFileSync(path.join(outDir, "medidas.json"), JSON.stringify(medidas, null, 2), "utf8");
-    const paneles = await generarMuestrasPaneles(outDir);
+    const medidas684 = [];
+    for (const [nombre, tarea] of [
+        ["tarjeta-fija", () => dib.renderizarTarjeta(base)],
+        ["tarjeta-animada", () => dib.generarGifTarjeta(base, { bucle: false, ancho: 700 })],
+        ["cabecera", () => dib.renderizarCabecera({ titulo: "Logros", nombre: "DuendeDePrueba", avatar })],
+    ]) {
+        const { resultado: buffer, ms, maxBloqueoMs } = await medir(tarea);
+        const nombreArchivo = nombre === "cabecera" ? "medida-cabecera.png" : `${nombre}.${nombre === "tarjeta-animada" ? "gif" : "png"}`;
+        if (nombre !== "tarjeta-animada") fs.writeFileSync(path.join(outDir, nombreArchivo), buffer);
+        medidas684.push({
+            nombre,
+            ms: Math.round(ms),
+            bytes: buffer.length,
+            kb: Number((buffer.length / 1024).toFixed(1)),
+            maxBloqueoMs,
+            archivo: nombre === "tarjeta-animada" ? "animacion-tarjeta.gif" : nombreArchivo,
+        });
+        console.log(`${nombre}: ${Math.round(ms)} ms, ${(buffer.length / 1024).toFixed(1)} KB, bloqueo máx ${maxBloqueoMs} ms`);
+    }
+    fs.writeFileSync(path.join(outDir, "medidas-684.json"), JSON.stringify(medidas684, null, 2), "utf8");
+    const paneles = await generarMuestrasPaneles(outDir, { avatar });
     console.log(`Muestras de pantallas de /perfil (${paneles.length} PNG + HTML) en ${outDir}`);
     console.log(`Muestras guardadas en ${outDir}`);
 }

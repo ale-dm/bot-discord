@@ -3,9 +3,10 @@
 const { ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder, MessageFlags, escapeMarkdown } = require("discord.js");
 const { COLORES, ponerColor, quitarColor } = require("../../discord/envios/colores");
 const ventajas = require("../../systems/ventajas");
-const { conEfimero } = require("../../discord/respuestas");
 const { edicionV2 } = require("../v2Comun");
 const { conImagen } = require("../v2");
+const { enviarConImagen } = require("./imagen");
+const { responderPrivado } = require("../../perfil/respuestaV2");
 const { pantalla } = require("./pantallaV2");
 const dibujo = require("../perfilDibujo");
 const { createLogger } = require("../../core/logger");
@@ -39,12 +40,17 @@ function pantallaMenu({ guildId, userId, ownerId = userId, targetId = userId }) 
         titulo: "## 🎨 Color de nombre",
         bloques: [texto],
         filas: [new ActionRowBuilder().addComponents(menu)],
+        usuarioId: userId,
     });
 }
 
 /** El botón: un menú privado con los colores. Sin el nivel, solo deja quitar el que se tuviera. */
 function abrir(interaction, ownerId, targetId) {
-    return interaction.reply(conEfimero(pantallaMenu({ guildId: interaction.guildId, userId: interaction.user.id, ownerId, targetId })));
+    return responderPrivado(
+        interaction,
+        () => pantallaMenu({ guildId: interaction.guildId, userId: interaction.user.id, ownerId, targetId }),
+        { marcar: false },
+    );
 }
 
 /** Dibuja la vista previa del nombre con el color elegido (PNG con la base de perfilDibujo). */
@@ -92,9 +98,8 @@ async function diferir(interaction) {
 }
 
 async function responder(interaction, metodo, payload) {
-    const cuerpo = edicionV2(payload);
-    if (metodo === "editReply") return interaction.editReply(cuerpo);
-    return interaction.update(cuerpo);
+    const cuerpo = (p) => edicionV2(p, { conservarAdjuntos: true });
+    return enviarConImagen(interaction, metodo, payload, { cuerpo });
 }
 
 /** Envía la vista previa; si Discord rechaza el adjunto, la manda sin imagen. */
@@ -113,20 +118,20 @@ function esPropia(interaction, ownerId, targetId) {
     return ownerId === interaction.user.id && targetId === interaction.user.id;
 }
 
-function pantallaResultado(color, texto) {
-    return pantalla({ color, titulo: "## 🎨 Color de nombre", bloques: [texto] });
+function pantallaResultado(color, texto, userId) {
+    return pantalla({ color, titulo: "## 🎨 Color de nombre", bloques: [texto], usuarioId: userId });
 }
 
 async function quitarAhora(interaction, metodo) {
     try {
         const aviso = (await quitarColor(interaction.member)) ? "🎨 Color quitado." : "No tenías ningún color.";
-        return responder(interaction, metodo, pantallaResultado(COLOR, aviso));
+        return responder(interaction, metodo, pantallaResultado(COLOR, aviso, interaction.user.id));
     } catch (e) {
         log.warn(`No pude quitar el color a ${interaction.user.id} en ${interaction.guildId}: ${e.message}`);
         return responder(
             interaction,
             metodo,
-            pantallaResultado(COLOR_ERROR, "❌ No pude cambiar el color: me falta permiso para gestionar ese rol."),
+            pantallaResultado(COLOR_ERROR, "❌ No pude cambiar el color: me falta permiso para gestionar ese rol.", interaction.user.id),
         );
     }
 }
@@ -175,13 +180,17 @@ async function confirmar(interaction) {
     if (elegido === SIN_COLOR) return quitarAhora(interaction, metodo);
     try {
         await ponerColor(interaction.member, elegido);
-        return responder(interaction, metodo, pantallaResultado(COLOR, `🎨 Tu nombre ahora es **${escapeMarkdown(elegido)}**.`));
+        return responder(
+            interaction,
+            metodo,
+            pantallaResultado(COLOR, `🎨 Tu nombre ahora es **${escapeMarkdown(elegido)}**.`, interaction.user.id),
+        );
     } catch (e) {
         log.warn(`No pude poner el color a ${interaction.user.id} en ${interaction.guildId}: ${e.message}`);
         return responder(
             interaction,
             metodo,
-            pantallaResultado(COLOR_ERROR, "❌ No pude cambiar el color: me falta permiso para gestionar ese rol."),
+            pantallaResultado(COLOR_ERROR, "❌ No pude cambiar el color: me falta permiso para gestionar ese rol.", interaction.user.id),
         );
     }
 }

@@ -108,6 +108,50 @@ describe("dibujo de /perfil (#1070)", () => {
         expectLegible(cabecera);
     });
 
+    test("debajo del nombre va el rango (no la presentación) y sin rango lo dice", () => {
+        const svg = dib.dibujarTarjeta({ ...BASE, rango: "DIAMANTE", presentacion: "SECRETO QUE NO SE PINTA" });
+        expect(svg).toContain(`>DIAMANTE</text>`);
+        expect(svg).not.toContain("SECRETO");
+        expect(svg).not.toContain("Guardián del bosque");
+        const sinRango = dib.dibujarTarjeta({ nombre: "Ana" });
+        expect(sinRango).toContain("Sin rango");
+        expectLegible(sinRango);
+    });
+
+    test("el GIF de una sola vez no tiene bucle y su último fotograma es la imagen fija", async () => {
+        const plan = dib.planDe("tarjeta");
+        const final = dib.dibujarTarjeta(BASE, { tiempoMs: plan.at(-1).t });
+        expect(final).toBe(dib.dibujarTarjeta(BASE));
+        const gif = await dib.generarGifTarjeta(BASE, { bucle: false, ancho: 700 });
+        expect(gif.slice(0, 6).toString()).toBe("GIF89a");
+        expect(gif.includes(Buffer.from("NETSCAPE2.0"))).toBe(false);
+        const lector = new GifReader(gif);
+        expect(lector.loopCount()).toBe(null);
+        expect(lector.width).toBe(700);
+        expect(lector.numFrames()).toBeGreaterThan(2);
+    });
+
+    test("en el podio el número de cada puesto aparece cuando su barra ya ha subido", () => {
+        const podio = {
+            titulo: "XP DEL MES",
+            primero: { nombre: "Gnomo", xp: 12480 },
+            segundo: { nombre: "Trasgo", xp: 8920 },
+            tercero: { nombre: "Hada", xp: 7310 },
+        };
+        const inicio = dib.dibujarPodio(podio, { tiempoMs: 0 });
+        expect(inicio).not.toContain(`>1</text>`);
+        expect(inicio).not.toContain(`>2</text>`);
+        expect(inicio).not.toContain(`>3</text>`);
+        const medio = dib.dibujarPodio(podio, { tiempoMs: 800 });
+        expect(medio).toContain(`>3</text>`);
+        expect(medio).not.toContain(`>2</text>`);
+        expect(medio).not.toContain(`>1</text>`);
+        const final = dib.dibujarPodio(podio, { tiempoMs: 1900 });
+        expect(final).toContain(`>1</text>`);
+        expect(final).toContain(`>2</text>`);
+        expect(final).toContain(`>3</text>`);
+    });
+
     test("las tres animaciones siguen los tiempos de la maqueta y el GIF del pase se genera en bucle", async () => {
         const esperado = { tarjeta: 1700, podio: 1900, pase: 2100 };
         for (const tipo of Object.keys(esperado)) {
