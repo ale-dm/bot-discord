@@ -55,9 +55,16 @@ function v2(contenedorFinal, efimero = false) {
     };
 }
 
-/** Copia un payload V2 listo para editar un mensaje: vacía el contenido y los embeds que pudiera tener el mensaje viejo. */
-function edicionV2(payload) {
-    return { ...payload, content: null, embeds: [], attachments: [] };
+/**
+ * Copia un payload V2 listo para editar un mensaje: vacía el contenido y los embeds que pudiera tener el mensaje viejo.
+ * Por defecto también los adjuntos; con `conservarAdjuntos`, respeta la lista `{ id, filename }` que pida quien llama.
+ */
+function edicionV2(payload, { conservarAdjuntos = false } = {}) {
+    const attachments =
+        conservarAdjuntos && Array.isArray(payload.attachments)
+            ? payload.attachments.map((a) => (a && typeof a === "object" ? { ...a } : a))
+            : [];
+    return { ...payload, content: null, embeds: [], attachments };
 }
 
 /** El aviso de error en V2, con el mismo texto de título y descripción que antes. */
