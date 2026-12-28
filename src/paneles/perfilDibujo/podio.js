@@ -73,12 +73,41 @@ function persona(fila) {
         fila.valor !== undefined && fila.valor !== null
             ? ajustarTexto(fila.valor, { maxAncho: 200, max: 23, min: 23 }).texto
             : `${formatoNumero(Math.max(0, Number(fila.xp) || 0))} XP`;
+    const cambio = fila.cambio && typeof fila.cambio === "object" ? fila.cambio : null;
     return {
         nombre: nombre.texto,
         inicial: limpiarTexto(fila.nombre),
         valor: valorTexto,
         imagen: fila.avatar || fila.imagen || null,
+        cambio,
     };
+}
+
+/** Flecha de cambio junto al avatar: triángulo para subir/bajar, «=» o «NUEVO» (resvg no pinta los emojis). */
+function marcaCambio(col, cambio, factor, offset) {
+    if (!cambio || factor < 1) return "";
+    const x = col.x + 42;
+    const y = col.cy + offset;
+    if (cambio.tipo === "sube" || cambio.tipo === "baja") {
+        const n = Math.abs(Number(cambio.n) || 0);
+        if (!n) return "";
+        const color = cambio.tipo === "sube" ? "#2ecc71" : "#e74c3c";
+        const triangulo =
+            cambio.tipo === "sube"
+                ? `${x},${y - 8} ${x - 8},${y + 6} ${x + 8},${y + 6}`
+                : `${x},${y + 8} ${x - 8},${y - 6} ${x + 8},${y - 6}`;
+        return (
+            `<polygon points="${triangulo}" fill="${color}"/>` +
+            texto({ x: x + 13, y: y + 6, texto: String(n), tamano: 18, color, ancla: "start" })
+        );
+    }
+    if (cambio.tipo === "igual") {
+        return texto({ x, y: y + 8, texto: "=", tamano: 22, color: "#b7a9cc", ancla: "middle" });
+    }
+    if (cambio.tipo === "nuevo") {
+        return texto({ x: x - 2, y: y + 5, texto: "NUEVO", tamano: 14, color: DORADO, ancla: "start" });
+    }
+    return "";
 }
 
 function columna(col, fila, u, offset, bloque) {
@@ -108,6 +137,7 @@ function columna(col, fila, u, offset, bloque) {
         }) +
         texto({ x: col.x, y: col.nombreY + offset, texto: p.nombre, tamano: 22, color: TEXTO, ancla: "middle" }) +
         numero +
+        marcaCambio(col, p.cambio, factor, offset) +
         valorXp
     );
 }

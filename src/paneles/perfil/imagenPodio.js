@@ -26,6 +26,7 @@ function datosEsperados(guild, bloques) {
                 return {
                     userId: String(f.userId),
                     valor: f.valor,
+                    ...(f.cambio ? { cambio: f.cambio } : {}),
                     nombre: member ? nombreDePerfil(member, f.userId) : String(f.userId),
                     avatarUrl,
                     avatar: Boolean(avatarUrl),
@@ -50,7 +51,7 @@ async function prepararBloques(interaction, bloques) {
         bloques.map(async (bloque) => {
             const filas = await Promise.all(
                 bloque.filas.map(async (fila) => {
-                    const resuelta = await resolverFila({ guild, userId: fila.userId, valor: fila.valor });
+                    const resuelta = await resolverFila({ ...fila, guild });
                     if (resuelta.falloAvatar) falloAvatar = true;
                     return resuelta;
                 }),
@@ -86,6 +87,7 @@ function metaPodio({ guild = null, bloques, sinImagen, extraTitulo = null }) {
                         filas: b.filas.map((f) => ({
                             userId: String(f.userId),
                             valor: f.valor,
+                            ...(f.cambio ? { cambio: f.cambio } : {}),
                             nombre: f.nombre,
                             avatarUrl: f.avatarUrl || null,
                             avatar: Boolean(f.avatar),
@@ -95,7 +97,12 @@ function metaPodio({ guild = null, bloques, sinImagen, extraTitulo = null }) {
                 dibujo: {
                     bloques: resueltos.map((b) => ({
                         titulo: b.titulo,
-                        filas: b.filas.map((f) => ({ nombre: f.nombre, valor: f.valor, avatar: f.avatar })),
+                        filas: b.filas.map((f) => ({
+                            nombre: f.nombre,
+                            valor: f.valor,
+                            avatar: f.avatar,
+                            ...(f.cambio ? { cambio: f.cambio } : {}),
+                        })),
                     })),
                 },
                 cachear: !falloAvatar,

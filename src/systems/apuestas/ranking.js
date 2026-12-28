@@ -84,7 +84,7 @@ function asegurarResumen() {
  * solo se calcula para los que se devuelven, porque no influye en el orden. Antes, una consulta por apostador: 1,4 s.
  * @returns {{ userId: string, beneficio: number, resueltas: number, ganadas: number, perdidas: number, acierto: number|null, racha: number }[]}
  */
-function ranking({ limite = 10, minimo = MIN_RESUELTAS, presentes = null } = {}) {
+function ranking({ limite = 10, minimo = MIN_RESUELTAS, presentes = null, soloIds = false } = {}) {
     asegurarResumen();
     const sql = `SELECT user_id AS userId, beneficio, resueltas, ganadas, perdidas FROM apuestas_resumen
              WHERE resueltas >= ?
@@ -94,6 +94,7 @@ function ranking({ limite = 10, minimo = MIN_RESUELTAS, presentes = null } = {})
     const filas = presentes
         ? filtrar(db.prepare(sql).all(minimo), presentes).slice(0, limite)
         : db.prepare(`${sql} LIMIT ?`).all(minimo, limite);
+    if (soloIds) return filas.map((f) => ({ userId: f.userId }));
     return filas.map((f) => {
         const decididas = f.ganadas + f.perdidas;
         return {

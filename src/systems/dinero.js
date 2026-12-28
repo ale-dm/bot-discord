@@ -280,7 +280,7 @@ function movimientos(userId, { tipo = null, limite = 10, offset = 0 } = {}) {
  * deja fuera a quien oculta su economía: es lo que usan los rankings; el premio semanal llama sin esa opción y los cuenta igual.
  */
 function masRicos(limite = 10, presentes = null, { incluirOcultos = true } = {}) {
-    const sql = "SELECT userId, enMano AS efectivo, saldo AS banco, enMano + saldo AS total FROM banco ORDER BY total DESC";
+    const sql = "SELECT userId, enMano AS efectivo, saldo AS banco, enMano + saldo AS total FROM banco ORDER BY total DESC, userId ASC";
     let filas;
     if (incluirOcultos && !presentes) filas = db.prepare(`${sql} LIMIT ?`).all(limite);
     else {

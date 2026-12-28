@@ -148,6 +148,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-152](#t-152-probar-en-discord-la-tarjeta-según-el-rango-692) | Probar en Discord la tarjeta según el rango (#692) | 🟡 Media |
 | [T-153](#t-153-probar-en-discord-los-récords-personales-de-perfil-995) | Probar en Discord los récords personales de `/perfil` (#995) | 🟡 Media |
 | [T-154](#t-154-probar-en-discord-comparar-logros-en-perfil-994) | Probar en Discord comparar logros en `/perfil` (#994) | 🟡 Media |
+| [T-155](#t-155-probar-en-discord-las-flechas-de-los-rankings-de-perfil-694) | Probar en Discord las flechas de los rankings de `/perfil` (#694) | 🟡 Media |
 
 ---
 
@@ -2037,3 +2038,9 @@ actualizar el `.env` de Portainer.
 - [ ] En `/perfil` → ⚖️ Comparar (o `/perfil con:@otra`) aparece el botón **🏅 Logros que no comparten**; al pulsarlo se abre la pantalla con la cabecera pequeña y dos listas (**Solo tiene A** y **Solo tiene B**) con 5 logros por página y ◀ ▶; cambiar de lista vuelve a la página 1 y **⚖️ Volver a la comparación** regresa a la comparación. Las listas coinciden con 🏅 Logros de cada persona (mismo criterio de conseguido y categorías desactivadas).
 - [ ] Si eres una de las dos personas, en la lista de lo que solo tiene la otra cada logro lleva **⏳ Tu progreso**; si no eres ninguna de las dos, no sale tu progreso y lo avisa. Si no hay diferencias, lo dice; comparar a alguien consigo mismo o con una persona sin datos no rompe. No salen logros de Plex ocultos ni secretos que quien mira no tenga (ni su nombre, descripción ni recuento). Pulsar dos veces seguidas no falla, un botón viejo o una página fuera de rango cae en una válida y otra persona no puede pulsarlos.
 - [ ] Listas largas con nombres largos no pasan de 40 componentes ni 4.000 caracteres; las muestras están en `/var/tmp/dev/muestras-994/`.
+
+## T-155 Probar en Discord las flechas de los rankings de `/perfil` (#694)
+
+- [ ] En `/perfil` → 🏆 Rankings, cada puesto visible (podio y lista desde el 4.º, también «👤 Tu puesto») lleva **▲N**, **▼N**, **=** o **🆕** con lo que ha subido o bajado desde la semana anterior; no llevan flechas 🍿 Plex, ⭐ Valoraciones, 📅 Esta semana ni 🗓️ Semanas, y 🎙️ Voz las lleva en sus dos bloques. El podio las dibuja (triángulo, «=» o NUEVO, sin emojis) y el texto de respaldo dice lo mismo; si cambian los cambios, el adjunto y el GIF se redibujan.
+- [ ] La primera semana (sin foto anterior) no hay flechas; 📆 XP del mes y 🎙️ Voz del mes no llevan flechas la primera semana del mes. Los empates mantienen el orden entre la foto y la pantalla, también en «Tu puesto», y una semana sin foto no inventa cambios.
+- [ ] Tras el lunes a las 10:00 (hora de Madrid) hay una sola foto por semana aunque el bot se reinicie; si se arranca más tarde esa semana se toma igual y no bloquea al bot ni pide miembros uno a uno. Quien entra sale con 🆕; quien se va u oculta su economía después de la foto no aparece; con la economía oculta no se delatan puestos ajenos y el propio puesto sale marcado como oculto; con 0, 1 o 2 personas y en páginas no rompe. Muestras en `/var/tmp/dev/muestras-694/`.

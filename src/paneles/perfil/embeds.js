@@ -8,6 +8,7 @@ const eventos = require("../../systems/eventos");
 const ventajas = require("../../systems/ventajas");
 const { fmtNumero } = require("../../core/formato");
 const { colorByLevel, progressBar, nombreDePerfil } = require("./basicos");
+const { cambioEn, cambioPuesto, conCambio } = require("./rankingsCambios");
 const { estiloDeTarjeta } = require("./estiloTarjeta");
 const { asegurar } = require("../../systems/miembrosPresentes");
 
@@ -144,35 +145,48 @@ async function datosPerfil(guild, userId, opcionesLogros = {}, propio = false) {
 }
 
 /** Una línea del top de nivel: medalla en el podio (1-3) y número en el resto. */
-function lineaTopNivel(guild, r, pos) {
+function lineaTopNivel(guild, r, pos, cambio = null) {
     const medal = pos <= 3 ? ["🥇", "🥈", "🥉"][pos - 1] : `\`${pos}.\``;
     const member = guild.members?.cache?.get?.(r.userId);
     const title = xp.titleForLevel(guild.id, r.nivel);
     const rankStr = title?.title ? ` ${title.emoji || ""} ${title.title}` : "";
-    return `${medal} **${nombreDePerfil(member, r.userId)}** · LVL ${r.nivel}${rankStr} — ${r.xp_total.toLocaleString("es")} XP`;
+    return conCambio(
+        `${medal} **${nombreDePerfil(member, r.userId)}** · LVL ${r.nivel}${rankStr} — ${r.xp_total.toLocaleString("es")} XP`,
+        cambio,
+    );
 }
 
 /** Los datos del top de nivel paginado: cabecera con el icono del servidor, líneas y pie con la página. */
-async function datosTop(guild, page = 0, viewerId = null, presentes = null) {
+async function datosTop(guild, page = 0, viewerId = null, presentes = null, contexto = null) {
     const pageSize = 10;
     const rows = xp.getTop(guild.id, pageSize, page * pageSize, presentes);
-    const items = rows.map((r) => ({
+    const cambios = rows.map((r, i) => cambioEn(contexto, "nivel", r.userId, page * pageSize + i + 1));
+    const items = rows.map((r, i) => ({
         userId: r.userId,
         valor: `${r.xp_total.toLocaleString("es")} XP`,
-        texto: `**${nombreDePerfil(guild.members?.cache?.get?.(r.userId), r.userId)}** · LVL ${r.nivel} — ${r.xp_total.toLocaleString("es")} XP`,
+        texto: conCambio(
+            `**${nombreDePerfil(guild.members?.cache?.get?.(r.userId), r.userId)}** · LVL ${r.nivel} — ${r.xp_total.toLocaleString("es")} XP`,
+            cambios[i],
+        ),
+        ...(cambios[i] ? { cambio: cambios[i] } : {}),
     }));
     let tuPuesto = "";
     if (viewerId && !rows.some((r) => String(r.userId) === String(viewerId))) {
         const mio = xp.puestoNivel(guild.id, viewerId, presentes);
-        if (mio) tuPuesto = `👤 Tu puesto: **#${mio.puesto}** · LVL ${mio.nivel} — ${mio.xp_total.toLocaleString("es")} XP`;
+        if (mio) {
+            tuPuesto = conCambio(
+                `👤 Tu puesto: **#${mio.puesto}** · LVL ${mio.nivel} — ${mio.xp_total.toLocaleString("es")} XP`,
+                cambioPuesto(contexto, "nivel", viewerId, mio.puesto),
+            );
+        }
     }
-    const lineas = rows.map((r, i) => lineaTopNivel(guild, r, page * pageSize + i + 1)).join("\n");
+    const lineas = rows.map((r, i) => lineaTopNivel(guild, r, page * pageSize + i + 1, cambios[i])).join("\n");
     const cuerpo = [lineas || "Aún no hay datos de nivel.", tuPuesto].filter(Boolean).join("\n\n");
     const resto =
         page === 0 && rows.length > 3
             ? rows
                   .slice(3)
-                  .map((r, i) => lineaTopNivel(guild, r, 4 + i))
+                  .map((r, i) => lineaTopNivel(guild, r, 4 + i, cambios[i + 3]))
                   .join("\n")
             : "";
     return {
@@ -183,7 +197,18 @@ async function datosTop(guild, page = 0, viewerId = null, presentes = null) {
         extraTitulo: guild.name,
         podio:
             page === 0 && items.length
-                ? { bloques: [{ titulo: "CLASIFICACIÓN", filas: items.slice(0, 3).map((it) => ({ userId: it.userId, valor: it.valor })) }] }
+                ? {
+                      bloques: [
+                          {
+                              titulo: "CLASIFICACIÓN",
+                              filas: items.slice(0, 3).map((it) => ({
+                                  userId: it.userId,
+                                  valor: it.valor,
+                                  ...(it.cambio ? { cambio: it.cambio } : {}),
+                              })),
+                          },
+                      ],
+                  }
                 : null,
         pie: `-# Página ${page + 1}`,
         miniatura: guild.iconURL?.({ size: 128, extension: "png" }) || null,

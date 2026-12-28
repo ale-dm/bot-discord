@@ -63,7 +63,7 @@ function recolectar(componentes, salida = { textos: [], filas: [], miniaturas: [
 
 const sinEmoji = (valor) =>
     String(valor ?? "")
-        .replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, "")
+        .replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, (c) => (c === "🆕" ? c : ""))
         .replace(/\s+/g, " ")
         .trim();
 
@@ -396,6 +396,7 @@ async function generarMuestrasPaneles(outDir, opciones = {}) {
     const { buildPendiente } = require("../src/paneles/perfil/pendiente");
     const { buildAvisos } = require("../src/paneles/avisos");
     const rankings = require("../src/paneles/perfil/rankings");
+    const rankingFotos = require("../src/systems/rankingFotos");
     const encargosPanel = require("../src/paneles/encargos");
     const limitePanel = require("../src/paneles/limitePerdidas");
     const negociosPanel = require("../src/paneles/negocios");
@@ -496,6 +497,19 @@ async function generarMuestrasPaneles(outDir, opciones = {}) {
     }
     const mes = hoy.toISOString().slice(0, 7);
     db.prepare("INSERT OR REPLACE INTO xp_voz_diaria (guildId, userId, dia, segundos) VALUES (?, 'disc-1', ?, 12600)").run(G, `${mes}-02`);
+    for (let j = 2; j <= 6; j++) {
+        db.prepare("INSERT OR REPLACE INTO xp_voz_diaria (guildId, userId, dia, segundos) VALUES (?, ?, ?, ?)").run(
+            G,
+            `disc-${j}`,
+            `${mes}-02`,
+            12600 - j * 1400,
+        );
+        for (let i = 0; i < 10; i++) {
+            const fecha = new Date(hoy.getTime() - (i + j) * 86400000).toISOString().slice(0, 10);
+            const enMes = fecha.startsWith(mes) ? fecha : `${mes}-${String(1 + ((i + j) % 20)).padStart(2, "0")}`;
+            dia.run(G, `disc-${j}`, enMes, 180 - j * 15 + i * 3);
+        }
+    }
     // 📊 Récords personales de #995 para las muestras de 📊 Récords.
     const insRecord = db.prepare(
         "INSERT OR REPLACE INTO perfil_records (guildId, userId, tipo, valor, dia, desde) VALUES (?, ?, ?, ?, ?, ?)",
@@ -817,6 +831,27 @@ async function generarMuestrasPaneles(outDir, opciones = {}) {
     anadir("16-plex-otro", perfil.buildPlex(guild, "disc-1", "disc-2"));
     anadir("17-plex-oculto", perfil.buildPlex(guild, "disc-1", "disc-2"));
     anadir("18-recompensas", perfil.buildRecompensas(guild, "disc-1", "disc-1"));
+    // 🏆 Flechas (#694): la pantalla sin foto anterior y luego todas con la foto de la semana pasada (▲ ▼ = 🆕).
+    anadir("19a-ranking-sin-foto-anterior", await rankings.buildRankings(guild, "disc-1", "disc-1", "nivel", 0));
+    const ahoraFlechas = new Date();
+    const semanaFlechas = rankingFotos.semanaDe(ahoraFlechas.getTime() - 7 * 86400000);
+    const presentesFlechas = new Set(miembros.keys());
+    const insertarFotoFlechas = db.prepare(
+        "INSERT OR REPLACE INTO ranking_fotos (guildId, semana, ranking, orden, creada) VALUES (?, ?, ?, ?, ?)",
+    );
+    const ordenViejoFlechas = (actual) => {
+        if (actual.length <= 1) return [...actual];
+        const orden = [...actual];
+        if (orden.length >= 3) [orden[0], orden[2]] = [orden[2], orden[0]];
+        else [orden[0], orden[1]] = [orden[1], orden[0]];
+        if (orden.length > 4) [orden[3], orden[4]] = [orden[4], orden[3]];
+        const corte = Math.min(orden.length - 1, 9);
+        return orden.filter((_, i) => i !== corte);
+    };
+    for (const clave of rankingFotos.CLAVES) {
+        const actual = rankingFotos.listaDe(G, clave, ahoraFlechas.getTime(), presentesFlechas);
+        insertarFotoFlechas.run(G, semanaFlechas, clave, JSON.stringify(ordenViejoFlechas(actual)), ahoraFlechas.getTime());
+    }
     for (const tipo of Object.keys(rankings.RANKINGS)) {
         anadir(`19-ranking-${tipo}`, await rankings.buildRankings(guild, "disc-1", "disc-1", tipo, 0));
     }
@@ -994,6 +1029,7 @@ async function generarMuestrasPaneles(outDir, opciones = {}) {
                                 path.join(__dirname, "../assets/fonts/Outfit-Bold.ttf"),
                                 "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
                                 "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+                                "/usr/share/fonts/opentype/unifont/unifont_upper.otf",
                             ],
                             loadSystemFonts: false,
                             defaultFontFamily: "Outfit",
@@ -1017,6 +1053,7 @@ async function generarMuestrasPaneles(outDir, opciones = {}) {
                             path.join(__dirname, "../assets/fonts/Outfit-Bold.ttf"),
                             "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
                             "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+                            "/usr/share/fonts/opentype/unifont/unifont_upper.otf",
                         ],
                         loadSystemFonts: false,
                         defaultFontFamily: "Outfit",

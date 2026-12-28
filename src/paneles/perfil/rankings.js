@@ -21,6 +21,7 @@ const {
 const { metaPodio } = require("./imagenPodio");
 const { asegurar } = require("../../systems/miembrosPresentes");
 const { pantalla, textoCampos } = require("./pantallaV2");
+const rankingFotos = require("../../systems/rankingFotos");
 
 const RANKINGS = {
     nivel: "📈 Nivel",
@@ -121,20 +122,20 @@ function contenidoRankingValoraciones(guildId, viewerId = null, presentes = null
 }
 
 /** El contenido de los rankings que no van con páginas (todos menos el de nivel), o null si el tipo es el de nivel. */
-function contenidoRankingFijo(guild, tipo, viewerId, presentes = null, privado = false) {
-    if (tipo === "voz") return contenidoRankingVoz(guild.id, viewerId, presentes);
-    if (tipo === "riqueza") return contenidoRankingRiqueza(viewerId, presentes, privado);
-    if (tipo === "casino") return require("../casino").contenidoRankingCasino(viewerId, presentes);
-    if (tipo === "logros") return contenidoRankingLogros(guild, viewerId, presentes);
-    if (tipo === "ttcl") return contenidoRankingTtcl(viewerId, presentes, privado);
+function contenidoRankingFijo(guild, tipo, viewerId, presentes = null, privado = false, contexto = null, ahora = Date.now()) {
+    if (tipo === "voz") return contenidoRankingVoz(guild.id, viewerId, presentes, contexto);
+    if (tipo === "riqueza") return contenidoRankingRiqueza(viewerId, presentes, privado, contexto);
+    if (tipo === "casino") return require("../casino").contenidoRankingCasino(viewerId, presentes, contexto);
+    if (tipo === "logros") return contenidoRankingLogros(guild, viewerId, presentes, contexto);
+    if (tipo === "ttcl") return contenidoRankingTtcl(viewerId, presentes, privado, contexto);
     if (tipo === "plex") return contenidoRankingPlex(guild.id, viewerId, presentes);
     if (tipo === "valoraciones") return contenidoRankingValoraciones(guild.id, viewerId, presentes);
-    if (tipo === "apuestas") return contenidoRankingApuestas(viewerId, presentes);
-    if (tipo === "rachas") return contenidoRankingRachas(guild.id, viewerId, presentes);
-    if (tipo === "semana") return semana.datosEstaSemana(guild.id, Date.now(), viewerId, presentes);
-    if (tipo === "mes") return semana.datosXpMes(guild.id, Date.now(), viewerId, presentes);
+    if (tipo === "apuestas") return contenidoRankingApuestas(viewerId, presentes, contexto);
+    if (tipo === "rachas") return contenidoRankingRachas(guild.id, viewerId, presentes, contexto);
+    if (tipo === "semana") return semana.datosEstaSemana(guild.id, ahora, viewerId, presentes);
+    if (tipo === "mes") return semana.datosXpMes(guild.id, ahora, viewerId, presentes, contexto);
     if (tipo === "semanas") return semana.datosSemanas(guild.id);
-    if (tipo === "patrimonio") return semana.datosPatrimonioNeto(viewerId, presentes, privado);
+    if (tipo === "patrimonio") return semana.datosPatrimonioNeto(viewerId, presentes, privado, contexto);
     return null;
 }
 
@@ -182,12 +183,14 @@ function pantallaRanking(guild, ownerId, targetId, datos, filas, sinPodio, const
 }
 
 async function construirRankings(guild, ownerId, targetId, tipo, page, privado, presentes, sinPodio) {
-    const fijo = contenidoRankingFijo(guild, tipo, ownerId, presentes, privado);
+    const ahora = Date.now();
+    const contexto = rankingFotos.contextoCambios(guild.id, ahora, presentes);
+    const fijo = contenidoRankingFijo(guild, tipo, ownerId, presentes, privado, contexto, ahora);
     let datos;
     let paginas = null;
     if (fijo) datos = fijo;
     else {
-        datos = await datosTop(guild, page, ownerId, presentes);
+        datos = await datosTop(guild, page, ownerId, presentes, contexto);
         paginas = {
             page,
             anterior: page > 0,
