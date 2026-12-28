@@ -9,6 +9,7 @@ const casino = require("../src/paneles/casino");
 const ultimosReal = ruletaSys.ultimosNumeros;
 jest.spyOn(ruletaSys, "ultimosNumeros");
 const ruletaJuego = require("../src/juegos/casino/ruleta");
+const ruletaImagen = require("../src/juegos/casino/ruletaImagen");
 const { texto: textoV2 } = require("./helpers/v2");
 
 let n = 0;
@@ -118,5 +119,33 @@ describe("#1039 un fallo al leer los últimos números no impide pagar", () => {
         expect(conFallo.saldo).toBeGreaterThan(1000);
         expect(conFallo.i.editReply).toHaveBeenCalled();
         expect(ruletaSys.ultimosNumeros).toHaveBeenCalledTimes(2);
+    });
+
+    test("la imagen del resultado pinta las tiradas anteriores y no el número que acaba de salir", async () => {
+        const dibujar = jest.spyOn(ruletaImagen, "dibujarResultado").mockResolvedValue(null);
+        const random = jest.spyOn(Math, "random").mockReturnValue((36 + 0.5) / 37); // sale el 36
+        const u = jugador(1000);
+        filaConDetalle("ruleta", JSON.stringify({ n: 4, tipo: "numero", valor: "4" }), u);
+        const i = {
+            user: { id: u, username: u, tag: `${u}#0` },
+            guildId: "g-detalle",
+            options: {
+                getInteger: (nombre) => (nombre === "apuesta" ? 100 : nombre === "numero" ? 36 : null),
+                getString: () => null,
+            },
+            reply: jest.fn(async () => {}),
+            deferReply: jest.fn(async () => {}),
+            editReply: jest.fn(async () => {}),
+        };
+        const partida = ruletaJuego.run(null, i);
+        await jest.runAllTimersAsync();
+        await partida;
+        random.mockRestore();
+
+        const vista = dibujar.mock.calls[0][0];
+        dibujar.mockRestore();
+        expect(vista.numero).toBe(36);
+        expect(vista.ultimos).toContainEqual({ n: 4, color: ruletaSys.infoNum(4).colorNombre });
+        expect(vista.ultimos.some((x) => x.n === 36)).toBe(false);
     });
 });

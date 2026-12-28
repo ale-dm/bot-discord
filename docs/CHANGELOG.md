@@ -8,12 +8,13 @@ Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanza
   `json_valid(detalle)` dentro de un `CASE` antes de hacer `json_extract`, así que una fila de `casino` con `detalle`
   que no es JSON ya no rompe la consulta y se devuelven las demás tiradas; abrir 🎡 Ruleta en `/casino` dos veces
   seguidas funciona con esos datos de antes.
-- **Cobro y pago a salvo**: en la ruleta, los últimos números se leen después de `liquidarTirada` y un fallo al
-  leerlos solo deja el aviso en el log; la tirada se cobra y se paga igual.
+- **Cobro y pago a salvo**: en la ruleta, los últimos números se leen antes de `liquidarTirada` dentro de un
+  `try/catch` (así la imagen enseña las 6 tiradas anteriores y no la que acaba de salir) y un fallo al leerlos solo
+  deja el aviso en el log; la tirada se cobra y se paga igual.
 - Tests: `tests/casinoDetalleNoJson.test.js` cubre los dos selectores con filas de `detalle` no JSON, abrir el panel
-  dos veces y una tirada con `ultimosNumeros` fallando.
+  dos veces, una tirada con `ultimosNumeros` fallando y que la imagen no repita el número recién salido.
 - Sin migraciones ni cambios en los datos guardados. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en
-  verde (384 suites, 4815 tests).
+  verde (384 suites, 4816 tests).
 
 ## 2026-12-28 (🃏 póker y 🏆 torneo dibujados, #1019)
 
