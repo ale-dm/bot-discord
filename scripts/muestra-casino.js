@@ -46,7 +46,7 @@ oddsApi.sincronizarPartidos = async () => {
 
 const casino = require("../src/paneles/casino");
 const { buildSalas } = require("../src/paneles/casinoSalas");
-const { modalAbrirMesa } = require("../src/paneles/poker");
+const { modalAbrirMesa, mensajeMesa, vistaMesa, mensajeCartas, vistaPrivada } = require("../src/paneles/poker");
 const { buildMisJugadas } = require("../src/paneles/misJugadas");
 const { buildStatsJuegos } = require("../src/paneles/juegos");
 const {
@@ -100,6 +100,11 @@ const { mensajeCarrera, vistaEscena } = require("../src/paneles/carrera");
 const bingoDibujo = require("../src/paneles/bingoDibujo");
 const carreraDibujo = require("../src/paneles/carreraDibujo");
 const { conImagen } = require("../src/paneles/v2");
+const enviosPoker = require("../src/discord/envios/poker");
+const pokerDibujo = require("../src/paneles/pokerDibujo");
+const { mensajeTorneo, vistaTorneo } = require("../src/paneles/torneo");
+const torneoDibujo = require("../src/paneles/torneoDibujo");
+const manoPoker = require("../src/systems/poker/mano");
 
 const AHORA = Date.now();
 const MIN = 60 * 1000;
@@ -1183,6 +1188,277 @@ async function escenasCarreras() {
     ];
 }
 
+// ─── Muestras de póker y torneo dibujados (#1019) ───────────────────────────
+async function crearMesaMuestra({ guildId, nombres, compras, channelId = "c-poker" }) {
+    const ids = nombres.map((nombre, i) => usuario(`mp-${guildId}-${i}`, nombre, 50000));
+    const r = mesas.abrir({ guildId, channelId, userId: ids[0], compra: compras[0] });
+    for (let i = 1; i < ids.length; i++) mesas.sentarse(r.mesa.id, ids[i], compras[i]);
+    mesas.guardarMensaje(r.mesa.id, `m-${guildId}`);
+    return { mesaId: r.mesa.id, ids };
+}
+
+async function payloadPoker(mesa, m = null) {
+    const png = await pokerDibujo.renderizarMesa(vistaMesa(mesa, m));
+    return conImagen(mensajeMesa(mesa, m, { conImagen: true }), png, { nombre: "poker.png" });
+}
+
+const NOMBRE_CALLE = { preflop: "antes del flop", flop: "flop", turn: "turn", river: "river" };
+
+async function jugarHastaCalle(client, mesaId, rng) {
+    const opciones = { rng, seguir: false, turnoMs: 600000 };
+    const escenas = [];
+    for (let paso = 0; paso < 60; paso++) {
+        const r = enviosPoker.enJuego.get(Number(mesaId));
+        if (!r || r.mano.fin) break;
+        if (r.mano.calle !== "preflop" && !escenas.some((e) => e.calle === r.mano.calle)) {
+            escenas.push({ calle: r.mano.calle, payload: await payloadPoker(mesas.obtener(mesaId), r.mano) });
+            if (r.mano.calle === "river") break;
+        }
+        const a = manoPoker.acciones(r.mano);
+        if (!a) break;
+        await enviosPoker.actuar(client, mesaId, a.userId, { tipo: a.pasar ? "pasar" : "igualar" }, opciones);
+    }
+    return escenas;
+}
+
+async function escenasPoker() {
+    const escenas = [];
+
+    const gEspera = "g-muestra-poker-espera";
+    const espera = await crearMesaMuestra({
+        guildId: gEspera,
+        nombres: ["Ana", "Luis", "Marta", "Leo"],
+        compras: [3000, 2500, 1500, 4000],
+    });
+    escenas.push({
+        slug: "poker-mesa-esperando",
+        nombre: "🃏 Póker · mesa esperando (4 jugadores)",
+        payload: await payloadPoker(mesas.obtener(espera.mesaId)),
+    });
+
+    // Mano con semilla fija: antes del flop, flop, turn y river (después se suelta el temporizador).
+    const gCalles = "g-muestra-poker-calles";
+    const calles = await crearMesaMuestra({
+        guildId: gCalles,
+        nombres: ["Ana", "Luis", "Marta"],
+        compras: [3000, 3000, 3000],
+    });
+    const { canal: canalCalles } = canalMuestra();
+    const clientCalles = clienteMuestra(canalCalles, gCalles);
+    const rngCalles = azarMuestra(11);
+    await enviosPoker.iniciarMano(clientCalles, calles.mesaId, { rng: rngCalles, seguir: false, turnoMs: 600000 });
+    const preflop = enviosPoker.enJuego.get(Number(calles.mesaId));
+    const payloadPreflop = await payloadPoker(mesas.obtener(calles.mesaId), preflop?.mano || null);
+    escenas.push({ slug: "poker-preflop", nombre: "🃏 Póker · antes del flop (turno marcado)", payload: payloadPreflop });
+    const callesVistas = await jugarHastaCalle(clientCalles, calles.mesaId, rngCalles);
+    enviosPoker.limpiar(calles.mesaId);
+    for (const vista of callesVistas) {
+        escenas.push({ slug: `poker-${vista.calle}`, nombre: `🃏 Póker · ${NOMBRE_CALLE[vista.calle]}`, payload: vista.payload });
+    }
+
+    // Mano jugada hasta el final (se relee el estado real tras cada acción y el final que pinta el envío).
+    const gFinal = "g-muestra-poker-final";
+    const final = await crearMesaMuestra({
+        guildId: gFinal,
+        nombres: ["Ana", "Luis", "Marta"],
+        compras: [3000, 3000, 3000],
+    });
+    const { canal: canalFinal, edits: editsFinal } = canalMuestra();
+    const clientFinal = clienteMuestra(canalFinal, gFinal);
+    const rngFinal = azarMuestra(7);
+    await enviosPoker.iniciarMano(clientFinal, final.mesaId, { rng: rngFinal, seguir: false, turnoMs: 600000 });
+    for (let paso = 0; paso < 80; paso++) {
+        const r = enviosPoker.enJuego.get(Number(final.mesaId));
+        if (!r || r.mano.fin) break;
+        const a = manoPoker.acciones(r.mano);
+        await enviosPoker.actuar(
+            clientFinal,
+            final.mesaId,
+            a.userId,
+            { tipo: a.pasar ? "pasar" : "igualar" },
+            {
+                rng: rngFinal,
+                seguir: false,
+                turnoMs: 600000,
+            },
+        );
+    }
+    escenas.push({ slug: "poker-final-ganador", nombre: "🃏 Póker · final de la mano con ganador", payload: editsFinal.at(-1) });
+
+    // Retirada de un jugador a media mano.
+    const gRetirada = "g-muestra-poker-retirada";
+    const retirada = await crearMesaMuestra({
+        guildId: gRetirada,
+        nombres: ["Ana", "Luis", "Marta"],
+        compras: [3000, 3000, 3000],
+    });
+    const { canal: canalRetirada } = canalMuestra();
+    const clientRetirada = clienteMuestra(canalRetirada, gRetirada);
+    const rngRetirada = azarMuestra(23);
+    await enviosPoker.iniciarMano(clientRetirada, retirada.mesaId, { rng: rngRetirada, seguir: false, turnoMs: 600000 });
+    const turnoRetirada = manoPoker.acciones(enviosPoker.enJuego.get(Number(retirada.mesaId)).mano);
+    await enviosPoker.actuar(
+        clientRetirada,
+        retirada.mesaId,
+        turnoRetirada.userId,
+        { tipo: "retirarse" },
+        {
+            rng: rngRetirada,
+            seguir: false,
+            turnoMs: 600000,
+        },
+    );
+    const manoRetirada = enviosPoker.enJuego.get(Number(retirada.mesaId))?.mano || null;
+    enviosPoker.limpiar(retirada.mesaId);
+    escenas.push({
+        slug: "poker-retirada",
+        nombre: "🃏 Póker · un jugador se retira",
+        payload: await payloadPoker(mesas.obtener(retirada.mesaId), manoRetirada),
+    });
+
+    // Mesa cerrada por no llenarse.
+    const gCerrada = "g-muestra-poker-cerrada";
+    const cerrada = await crearMesaMuestra({ guildId: gCerrada, nombres: ["Ana", "Luis"], compras: [2000, 2000] });
+    const { canal: canalCerrada, edits: editsCerrada } = canalMuestra();
+    const clientCerrada = clienteMuestra(canalCerrada, gCerrada);
+    await enviosPoker.cerrarMesa(clientCerrada, cerrada.mesaId, "no se llenó la mesa");
+    escenas.push({
+        slug: "poker-cancelada",
+        nombre: "🃏 Póker · mesa cerrada (fichas devueltas)",
+        payload: editsCerrada.at(-1),
+    });
+
+    // Seis jugadores con nombres largos a media mano.
+    const gLarga = "g-muestra-poker-larga";
+    const larga = await crearMesaMuestra({
+        guildId: gLarga,
+        nombres: ["Alejandro Magno", "María de los Ángeles", "Bartolomé el Breve", "Guadalupe", "Maximiliano", "Lucía"],
+        compras: [6000, 6000, 6000, 6000, 6000, 6000],
+    });
+    const { canal: canalLarga } = canalMuestra();
+    const clientLarga = clienteMuestra(canalLarga, gLarga);
+    const rngLarga = azarMuestra(31);
+    await enviosPoker.iniciarMano(clientLarga, larga.mesaId, { rng: rngLarga, seguir: false, turnoMs: 600000 });
+    const manoLarga = enviosPoker.enJuego.get(Number(larga.mesaId))?.mano || null;
+    enviosPoker.limpiar(larga.mesaId);
+    escenas.push({
+        slug: "poker-6-jugadores-largos",
+        nombre: "🃏 Póker · 6 jugadores con nombres largos",
+        payload: await payloadPoker(mesas.obtener(larga.mesaId), manoLarga),
+    });
+
+    // Cartas privadas de un jugador (solo las ve su dueño).
+    const gPrivada = "g-muestra-poker-privada";
+    const privada = await crearMesaMuestra({ guildId: gPrivada, nombres: ["Ana", "Luis"], compras: [2000, 2000] });
+    const { canal: canalPrivada } = canalMuestra();
+    const clientPrivada = clienteMuestra(canalPrivada, gPrivada);
+    const rngPrivada = azarMuestra(41);
+    await enviosPoker.iniciarMano(clientPrivada, privada.mesaId, { rng: rngPrivada, seguir: false, turnoMs: 600000 });
+    const cartasPrivadas = enviosPoker.cartasDe(privada.mesaId, privada.ids[0]) || [];
+    enviosPoker.limpiar(privada.mesaId);
+    const pngPrivada = await pokerDibujo.renderizarPrivada(vistaPrivada(privada.mesaId, cartasPrivadas));
+    escenas.push({
+        slug: "poker-cartas-privadas",
+        nombre: "🃏 Póker · cartas privadas de Ana",
+        payload: conImagen(mensajeCartas(privada.mesaId, cartasPrivadas, { conImagen: true }), pngPrivada, {
+            nombre: "poker-cartas.png",
+        }),
+    });
+
+    return escenas;
+}
+
+async function payloadTorneo(t) {
+    const actual = torneos.obtener(t.id) || t;
+    const png = await torneoDibujo.renderizarEscena(vistaTorneo(actual));
+    return conImagen(mensajeTorneo(actual, { conImagen: true }), png, { nombre: "torneo.png" });
+}
+
+function ponerResultadoCasino(userId, resultado, ms, juego = "ruleta") {
+    db.prepare("INSERT INTO casino (userId, juego, fecha, apuesta, resultado, detalle) VALUES (?, ?, ?, 100, ?, '{}')").run(
+        userId,
+        juego,
+        new Date(ms).toISOString(),
+        resultado,
+    );
+}
+
+async function escenasTorneo() {
+    const escenas = [];
+
+    const gAbierto = "g-muestra-torneo-abierto";
+    const ts = torneos.crear(
+        { guildId: gAbierto, porId: "admin", juego: "ruleta", inscripcion: 100, empiezaEnMin: 10, horas: 1, channelId: "c-torneo" },
+        AHORA,
+    ).torneo;
+    ["Ana", "Luis", "Marta", "Leo"].forEach((nombre, i) => {
+        const id = usuario(`mt-abierto-${i}`, nombre, 1000);
+        torneos.inscribir(ts.id, id, AHORA);
+    });
+    escenas.push({
+        slug: "torneo-abierto",
+        nombre: "🏆 Torneo · inscripción abierta (4 inscritos)",
+        payload: await payloadTorneo(ts),
+    });
+
+    const gDirecto = "g-muestra-torneo-directo";
+    const inicioDirecto = AHORA - 20 * MIN;
+    const td = torneos.crear(
+        { guildId: gDirecto, porId: "admin", juego: "tragaperras", inscripcion: 100, empiezaEnMin: 10, horas: 1, channelId: "c-torneo" },
+        inicioDirecto,
+    ).torneo;
+    const nombresDirecto = ["Ana", "Luis", "Marta", "Leo", "Eva", "Maximiliano Alejandro"];
+    const resultadosDirecto = [1200, 850, 600, 150, -200, -500];
+    nombresDirecto.forEach((nombre, i) => {
+        const id = usuario(`mt-directo-${i}`, nombre, 1000);
+        torneos.inscribir(td.id, id, inicioDirecto + MIN);
+        ponerResultadoCasino(id, resultadosDirecto[i], AHORA - 5 * MIN, td.juego);
+    });
+    torneos.avanzar(td.id, td.empieza);
+    escenas.push({
+        slug: "torneo-en-directo",
+        nombre: "🏆 Torneo · en directo (6 jugadores, nombre largo)",
+        payload: await payloadTorneo(td),
+    });
+
+    const gTerminado = "g-muestra-torneo-terminado";
+    const inicioTerminado = AHORA - 2 * HORA;
+    const tt = torneos.crear(
+        { guildId: gTerminado, porId: "admin", juego: "ruleta", inscripcion: 100, empiezaEnMin: 10, horas: 1, channelId: "c-torneo" },
+        inicioTerminado,
+    ).torneo;
+    const nombresTerminado = ["Ana", "Luis", "Marta", "Leo", "Eva", "Pablo"];
+    const resultadosTerminado = [900, 500, 200, -100, -300, -500];
+    nombresTerminado.forEach((nombre, i) => {
+        const id = usuario(`mt-terminado-${i}`, nombre, 1000);
+        torneos.inscribir(tt.id, id, inicioTerminado + MIN);
+        ponerResultadoCasino(id, resultadosTerminado[i], tt.empieza + 20 * MIN);
+    });
+    torneos.avanzar(tt.id, tt.empieza);
+    torneos.avanzar(tt.id, tt.termina);
+    escenas.push({
+        slug: "torneo-terminado",
+        nombre: "🏆 Torneo · terminado con reparto (6 jugadores)",
+        payload: await payloadTorneo(tt),
+    });
+
+    const gCancelado = "g-muestra-torneo-cancelado";
+    const tc = torneos.crear(
+        { guildId: gCancelado, porId: "admin", juego: "blackjack", inscripcion: 100, empiezaEnMin: 1, horas: 1, channelId: "c-torneo" },
+        AHORA - 5 * MIN,
+    ).torneo;
+    const uno = usuario("mt-cancelado-0", "Ana", 1000);
+    torneos.inscribir(tc.id, uno, AHORA - 5 * MIN);
+    torneos.avanzar(tc.id, tc.empieza);
+    escenas.push({
+        slug: "torneo-cancelado",
+        nombre: "🏆 Torneo · cancelado por falta de inscritos",
+        payload: await payloadTorneo(tc),
+    });
+
+    return escenas;
+}
+
 // ─── HTML que imita a Discord ─────────────────────────────────────────────────
 const COLOR_BOTON = { 1: "#5865f2", 2: "#4e5058", 3: "#248046", 4: "#da373c", 5: "#4e5058" };
 const esc = (t) =>
@@ -1926,6 +2202,7 @@ async function main() {
     const lomioLargo = escenaLomioLargo();
     const repetirEscenas = escenaRepetir();
     const escenasSalas = [...(await escenasBingo()), ...(await escenasCarreras())];
+    const escenasPokerTorneo = [...(await escenasPoker()), ...(await escenasTorneo())];
     const escenas = [
         { slug: "salas-vacio", nombre: "🃏 Salas · sin salas abiertas", payload: buildSalas("g-sin-salas") },
         { slug: "salas-llenas", nombre: "🃏 Salas · con bingo, póker, carrera y torneo", payload: pintarSalasConDatos() },
@@ -1940,6 +2217,7 @@ async function main() {
         { slug: "boton-carreras", nombre: "🏇 Salas → Carreras · carrera en privado", payload: await escenaBotonCarreras() },
         { slug: "boton-torneo", nombre: "🏆 Salas → Torneo · torneo en privado", payload: await escenaBotonTorneo() },
         ...escenasSalas,
+        ...escenasPokerTorneo,
         { slug: "lomio-vacio", nombre: "📋 Lo mío · sin jugadas", payload: buildMisJugadas("u-lomio-vacio", "activas") },
         { slug: "lomio-lleno", nombre: "📋 Lo mío · en juego con datos", payload: buildMisJugadas("ana", "activas") },
         { slug: "lomio-resueltas", nombre: "📋 Lo mío · resueltas con datos", payload: buildMisJugadas("ana", "historial") },

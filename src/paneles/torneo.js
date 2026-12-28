@@ -1,9 +1,12 @@
-// 🏆 El mensaje público de un torneo de casino (#525): juego, inscripción, bote, horario y quién se ha apuntado, la
-// clasificación en directo mientras se juega y el resultado con los premios al terminar, con el botón de inscribirse.
-// También el anuncio de cada cambio de fase. Solo construye mensajes; las reglas están en systems/torneos.js.
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
+// 🏆 El mensaje público de un torneo de casino (#525, dibujado en #1019): juego, inscripción, bote y horario, la
+// clasificación en directo y el resultado con los premios al terminar, en Components V2 con el podio dibujado, y el
+// botón de inscribirse. También el anuncio de cada cambio de fase y la vista para la escena. Solo construye mensajes;
+// las reglas están en systems/torneos.js.
+const { ButtonStyle } = require("discord.js");
 const torneos = require("../systems/torneos");
+const repo = require("../repositorios/casino");
 const { fmtNumero } = require("../core/formato");
+const { boton, contenedor, fila, texto, v2 } = require("./v2Comun");
 
 const COLOR = 0xd4ac0d;
 const MAX_LINEAS = 10;
@@ -13,6 +16,7 @@ const MEDALLA = ["🥇", "🥈", "🥉"];
 const ts = (ms, estilo = "R") => `<t:${Math.floor(ms / 1000)}:${estilo}>`;
 const nombreJuego = (juego) => (juego === "todos" ? "todos los juegos del casino" : juego);
 const signo = (n) => `${n > 0 ? "+" : ""}${fmtNumero(n)}`;
+const hora = (ms) => new Date(ms).toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit" });
 
 function lineas(t) {
     if (t.estado === "inscripcion") {
@@ -40,35 +44,41 @@ function lineas(t) {
     return tabla.map((f, n) => `${MEDALLA[n] || `${n + 1}.`} <@${f.userId}> · ${signo(f.neto)}`).join("\n") || "Nadie.";
 }
 
-/** El mensaje del torneo, según su estado. */
-function mensajeTorneo(t) {
+function horarioDe(t) {
+    if (t.estado === "inscripcion") return `Empieza ${ts(t.empieza, "f")} (${ts(t.empieza)}) y dura hasta ${ts(t.termina, "f")}`;
+    if (t.estado === "en_curso") return `Acaba ${ts(t.termina, "f")} (${ts(t.termina)})`;
+    return `Jugado del ${ts(t.empieza, "f")} al ${ts(t.termina, "f")}`;
+}
+
+function descripcionTorneo(t, conImagen) {
     const premios = torneos.REPARTO.map((p, n) => `${MEDALLA[n]} ${p} %`).join(" · ");
-    const horario =
-        t.estado === "inscripcion"
-            ? `Empieza ${ts(t.empieza, "f")} (${ts(t.empieza)}) y dura hasta ${ts(t.termina, "f")}`
-            : t.estado === "en_curso"
-              ? `Acaba ${ts(t.termina, "f")} (${ts(t.termina)})`
-              : `Jugado del ${ts(t.empieza, "f")} al ${ts(t.termina, "f")}`;
-    const embed = new EmbedBuilder()
-        .setTitle(`🏆 Torneo de casino #${t.id} · ${ESTADO[t.estado]}`)
-        .setColor(COLOR)
-        .setDescription(
-            `🎰 Juego: **${nombreJuego(t.juego)}** · gana quien más gane en neto (premios menos apuestas) durante el torneo.\n` +
-                `🎟️ Inscripción **${fmtNumero(t.inscripcion)}** 🪙 · 💰 Bote **${fmtNumero(t.bote)}** 🪙 · ${premios}\n⏰ ${horario}`,
-        )
-        .addFields({
-            name: t.estado === "inscripcion" ? `Inscritos (${torneos.inscritos(t.id).length})` : "Clasificación",
-            value: lineas(t),
-        })
-        .setFooter({ text: "Solo cuentan las partidas jugadas dentro del horario del torneo." });
-    const fila = new ActionRowBuilder().addComponents(
-        new ButtonBuilder()
-            .setCustomId(`torneo_inscribir_${t.id}`)
-            .setLabel(`🎟️ Inscribirme (${fmtNumero(t.inscripcion)} 🪙)`)
-            .setStyle(ButtonStyle.Success)
-            .setDisabled(t.estado !== "inscripcion"),
+    const base =
+        `🎰 Juego: **${nombreJuego(t.juego)}** · gana quien más gane en neto (premios menos apuestas) durante el torneo.\n` +
+        `🎟️ Inscripción **${fmtNumero(t.inscripcion)}** 🪙 · ${premios}`;
+    if (conImagen) return base;
+    return `${base.replace(` · ${premios}`, "")} · 💰 Bote **${fmtNumero(t.bote)}** 🪙 · ${premios}\n⏰ ${horarioDe(t)}`;
+}
+
+/** El mensaje del torneo, según su estado, con su escena dibujada si `conImagen`. */
+function mensajeTorneo(t, opciones = {}) {
+    const { conImagen = false } = opciones || {};
+    const panel = contenedor(COLOR);
+    panel.addTextDisplayComponents(texto(`## 🏆 Torneo de casino #${t.id} · ${ESTADO[t.estado]}`));
+    panel.addTextDisplayComponents(texto(descripcionTorneo(t, conImagen)));
+    const rotulo = t.estado === "inscripcion" ? `Inscritos (${torneos.inscritos(t.id).length})` : "Clasificación";
+    panel.addTextDisplayComponents(texto(`**${rotulo}**\n${lineas(t)}`));
+    panel.addTextDisplayComponents(texto("-# Solo cuentan las partidas jugadas dentro del horario del torneo."));
+    panel.addActionRowComponents(
+        fila(
+            boton(
+                `torneo_inscribir_${t.id}`,
+                `🎟️ Inscribirme (${fmtNumero(t.inscripcion)} 🪙)`,
+                ButtonStyle.Success,
+                t.estado !== "inscripcion",
+            ),
+        ),
     );
-    return { content: "", embeds: [embed], components: [fila], allowedMentions: { parse: [] } };
+    return v2(panel);
 }
 
 /** El anuncio de un cambio de fase (lo que devuelve torneos.avanzar). */
@@ -85,4 +95,48 @@ function textoAnuncio(r) {
     return `🏁 **Ha terminado el torneo de casino #${t.id}.**\n${ganadores}`;
 }
 
-module.exports = { mensajeTorneo, textoAnuncio };
+/** Los tres primeros puestos para el podio, según el estado del torneo. */
+function filasPodio(t, nombres) {
+    const conNombre = (f) => nombres.get(String(f.userId)) || String(f.userId);
+    if (t.estado === "inscripcion") {
+        return torneos
+            .inscritos(t.id)
+            .slice(0, 3)
+            .map((f, n) => ({ userId: f.userId, nombre: conNombre(f), puesto: n + 1, neto: null, premio: null }));
+    }
+    if (t.estado === "terminado") {
+        return torneos
+            .inscritos(t.id)
+            .sort((a, b) => a.puesto - b.puesto)
+            .slice(0, 3)
+            .map((f, n) => ({ userId: f.userId, nombre: conNombre(f), puesto: n + 1, neto: f.neto, premio: f.premio }));
+    }
+    if (t.estado === "cancelado") return [];
+    return torneos
+        .clasificacion(t, Date.now())
+        .slice(0, 3)
+        .map((f, n) => ({ userId: f.userId, nombre: conNombre(f), puesto: n + 1, neto: f.neto, premio: null }));
+}
+
+function subtituloTorneo(t) {
+    const bote = `bote ${fmtNumero(t.bote)}`;
+    if (t.estado === "inscripcion") return `${bote} · empieza a las ${hora(t.empieza)} · ${torneos.inscritos(t.id).length} inscritos`;
+    if (t.estado === "en_curso") return `${bote} · acaba a las ${hora(t.termina)}`;
+    if (t.estado === "terminado") return `${bote} · terminado`;
+    return "cancelado · se devolvió la inscripción";
+}
+
+/** La vista normalizada para la escena dibujada del torneo. */
+function vistaTorneo(t) {
+    const filas = filasPodio(t, repo.nombresDe(torneos.inscritos(t.id).map((i) => i.userId)));
+    const nombre = t.juego === "todos" ? "todos los juegos" : nombreJuego(t.juego);
+    return {
+        titulo: `TORNEO DE ${String(nombre).toUpperCase()}`,
+        subtitulo: subtituloTorneo(t),
+        estado: t.estado,
+        bote: t.bote,
+        filas,
+    };
+}
+
+module.exports = { mensajeTorneo, textoAnuncio, vistaTorneo, nombreJuego };

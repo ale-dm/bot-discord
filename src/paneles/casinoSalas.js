@@ -1,6 +1,7 @@
 // 🃏 Pestaña «Salas» de /casino: bingo, póker, carreras y torneo, cada uno con su estado real y su botón.
 // Sigue la muestra docs/planificacion/diseno/casino/texto-salas.png (#1016). Los mensajes de las salas
-// (paneles/bingo, carrera, poker y torneo) siguen en embed; aquí solo se decide a dónde lleva cada botón.
+// (paneles/bingo, carrera, poker y torneo) van en Components V2 con su escena dibujada; aquí solo se decide a dónde
+// lleva cada botón.
 const {
     ButtonBuilder,
     ButtonStyle,

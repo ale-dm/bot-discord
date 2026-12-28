@@ -5,7 +5,7 @@ const ANCHO_CARTA = 92;
 const ALTO_CARTA = 128;
 
 function paloDe(carta) {
-    const suit = String(carta?.suit ?? "");
+    const suit = String(carta?.suit ?? carta?.palo ?? "");
     if (suit.includes("♥") || suit.includes("heart")) return "corazon";
     if (suit.includes("♦") || suit.includes("diamond")) return "diamante";
     if (suit.includes("♣") || suit.includes("club")) return "trebol";
@@ -15,6 +15,13 @@ function paloDe(carta) {
 function rangoDe(carta) {
     const crudo = String(carta?.display ?? "").replace(/[^A-Za-z0-9]/g, "");
     if (/^(?:10|[2-9]|[AJQK])$/.test(crudo)) return crudo;
+    // Las cartas del póker traen `rango` (2..14) y `texto`; las del blackjack, `value` y `display`.
+    const rango = Number(carta?.rango);
+    if (rango === 14) return "A";
+    if (rango === 13) return "K";
+    if (rango === 12) return "Q";
+    if (rango === 11) return "J";
+    if (rango >= 2 && rango <= 10) return String(rango);
     const valor = Number(carta?.value);
     if (valor === 11) return "A";
     if (valor >= 2 && valor <= 10) return String(valor);
