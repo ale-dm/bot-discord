@@ -7,6 +7,7 @@ guildSettings.setSetting("g-p5", "logros.enabled", false);
 guildSettings.setSetting("g-p5", "pase.activo", false);
 const banco = require("../src/perfil/dinero"); // botones dinero_* (antes el comando /banco)
 const perfil = require("../src/commands/progresion/perfil");
+const negocios = require("../src/systems/negocios");
 const casino = require("../src/paneles/casino");
 const { titulo: tituloV2, filas: filasV2, ids: idsV2, texto: textoV2, campo: campoV2 } = require("./helpers/v2");
 
@@ -129,6 +130,29 @@ describe("💰 Economía de /perfil (antes /banco)", () => {
         expect(dinero.efectivo(destino)).toBe(150);
         const mov = dinero.movimientos(u, { tipo: "transferencia" }).filas[0];
         expect(mov).toMatchObject({ descripcion: `Transferencia a nombre-${destino}`, cantidad: -150 });
+    });
+
+    test("el menú de negocios compra, mejora y vende de verdad en la BD", async () => {
+        const u = persona({ enBanco: 100000 });
+        const elegir = (accion) => interaccion(u, { customId: "dinero_negocio_elegir", values: [`${accion}_lavanderia`] });
+
+        const comprar = elegir("comprar");
+        await banco.handleSelect(null, comprar);
+        expect(negocios.estado(u).negocios).toMatchObject([{ tipo: "lavanderia", nivel: 1, pagado: 15000 }]);
+        expect(dinero.banco(u)).toBe(85000);
+        expect(textoV2(comprar.update.mock.calls[0][0])).toMatch(/Has comprado/);
+
+        const mejorar = elegir("mejorar");
+        await banco.handleSelect(null, mejorar);
+        expect(negocios.estado(u).negocios).toMatchObject([{ tipo: "lavanderia", nivel: 2, pagado: 30000 }]);
+        expect(dinero.banco(u)).toBe(70000);
+        expect(textoV2(mejorar.update.mock.calls[0][0])).toMatch(/nivel \*\*2\*\*/);
+
+        const vender = elegir("vender");
+        await banco.handleSelect(null, vender);
+        expect(negocios.estado(u).negocios).toEqual([]);
+        expect(dinero.banco(u)).toBe(85000);
+        expect(textoV2(vender.update.mock.calls[0][0])).toMatch(/Has vendido/);
     });
 
     test("Movimientos se filtran por tipo, y solo quien abrió el panel usa sus botones", async () => {

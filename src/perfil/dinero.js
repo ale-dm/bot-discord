@@ -189,7 +189,7 @@ async function cancelarDeposito(interaction) {
     let aviso;
     if (r.ok) {
         aviso = `✅ Depósito cancelado: vuelven **${r.deposito.importe.toLocaleString("es")}** 🪙 al banco, sin intereses.`;
-        log.info(`${interaction.user.tag} canceló su depósito de ${r.deposito.importe} a ${r.deposito.dias} días`);
+        log.info(`${interaction.user.tag}: canceló su depósito de ${r.deposito.importe} a ${r.deposito.dias} días`);
     } else if (r.motivo === "vencido") {
         aviso = "⏳ El depósito ya ha vencido: vuelve solo al banco con el interés.";
     } else {
@@ -208,7 +208,7 @@ function abrirDepositoModal(interaction, cantidad) {
     if (r.ok) {
         const d = r.deposito;
         aviso = `✅ Depósito abierto: **${d.importe.toLocaleString("es")}** 🪙 a ${d.dias} días; al vencer vuelven **${(d.importe + d.interes).toLocaleString("es")}** 🪙.`;
-        log.info(`${interaction.user.tag} abrió un depósito de ${d.importe} a ${d.dias} días`);
+        log.info(`${interaction.user.tag}: abrió un depósito de ${d.importe} a ${d.dias} días`);
     } else if (r.motivo === "activo") {
         aviso = "❌ Ya tienes un depósito activo: cancélalo o espera a que venza.";
     } else if (r.motivo === "plazo") {
@@ -313,8 +313,8 @@ module.exports = {
                     accion === "comprar"
                         ? negocios.comprar(userId, interaction.guildId, tipo)
                         : accion === "mejorar"
-                          ? negocios.mejorar(userId, interaction.guildId, tipo)
-                          : negocios.vender(userId, interaction.guildId, tipo);
+                          ? negocios.mejorar(userId, tipo)
+                          : negocios.vender(userId, tipo);
                 return panelNegocios.buildNegocios(userId, r.mensaje);
             });
         }
