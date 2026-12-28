@@ -21,6 +21,7 @@ const PESTANAS = [
 /** Las entradas del desplegable Más (solo en tu propio perfil). */
 const MAS_OPCIONES = [
     { value: "pase", label: "🛡️ Pase" },
+    { value: "pendiente", label: "📌 Pendiente" },
     { value: "ajustes", label: "⚙️ Mis ajustes" },
 ];
 

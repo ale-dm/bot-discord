@@ -161,7 +161,7 @@ test("el desplegable Más trae 🛡️ Pase solo en tu perfil y desaparece con e
     ];
     for (const [nombre, payload] of propias) {
         comprobar(payload, nombre);
-        expect({ nombre, opciones: opcionesMas(payload) }).toEqual({ nombre, opciones: ["pase", "ajustes"] });
+        expect({ nombre, opciones: opcionesMas(payload) }).toEqual({ nombre, opciones: ["pase", "pendiente", "ajustes"] });
         expect(filas(payload).length).toBeLessThanOrEqual(5);
     }
     for (const [nombre, payload] of [
@@ -185,7 +185,7 @@ test("el desplegable Más trae 🛡️ Pase solo en tu perfil y desaparece con e
         ["ajustes", buildAjustes(G, U)],
     ]) {
         comprobar(payload, `${nombre} sin pase`);
-        expect({ nombre, opciones: opcionesMas(payload) }).toEqual({ nombre, opciones: ["ajustes"] });
+        expect({ nombre, opciones: opcionesMas(payload) }).toEqual({ nombre, opciones: ["pendiente", "ajustes"] });
     }
 });
 

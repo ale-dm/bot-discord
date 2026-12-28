@@ -76,6 +76,12 @@ function getConfig(guildId, key) {
     return sentencia(`SELECT valor FROM xp_config WHERE guildId = ? AND clave = ?`).get(guildId, key)?.valor;
 }
 
+/** Lee una clave de XP sin crear filas de configuración (para consultas que no deben escribir). */
+function getConfigSinCrear(guildId, key) {
+    const row = sentencia(`SELECT valor FROM xp_config WHERE guildId = ? AND clave = ?`).get(guildId, key);
+    return row ? row.valor : DEFAULT_CONFIG[key];
+}
+
 /** { cooldownSec, base, bonusMax } de la XP por mensaje de un servidor, guardado hasta el siguiente setConfig. */
 function getConfigMensajes(guildId) {
     const guardada = configMensajes.get(guildId);
@@ -297,6 +303,7 @@ function getTitles(guildId) {
 module.exports = {
     ensureGuildDefaults,
     getConfig,
+    getConfigSinCrear,
     getConfigMensajes,
     getAllConfig,
     setConfig,

@@ -61,6 +61,7 @@ module.exports = {
     getTopRachas: progreso.getTopRachas,
     puestoRacha: progreso.puestoRacha,
     getEffectiveStreak: rachas.getEffectiveStreak,
+    estadoRacha: rachas.estadoRacha,
     streakBonusPct: rachas.streakBonusPct,
     evolucionXp: evolucion.evolucionXp,
     primerDiaXp: evolucion.primerDia,

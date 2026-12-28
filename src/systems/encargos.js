@@ -90,6 +90,21 @@ function deLaSemana(guildId, userId, ahora = Date.now()) {
     return { semana, fin: finDeSemana(semana), encargos: filas };
 }
 
+/** Como deLaSemana, pero sin escribir: si aún no los tiene, devuelve los que le tocarían con progreso 0. */
+function deLaSemanaSinEscribir(guildId, userId, ahora = Date.now()) {
+    const semana = semanaDe(ahora);
+    const filas = db
+        .prepare("SELECT * FROM encargos WHERE guildId = ? AND userId = ? AND semana = ? ORDER BY slot")
+        .all(String(guildId), String(userId), semana)
+        .map(leer);
+    const porSlot = new Map(filas.map((f) => [Number(f.slot), f]));
+    for (const e of elegir(userId, semana)) {
+        if (!porSlot.has(e.slot)) porSlot.set(e.slot, leer({ ...e, progreso: 0, completado_en: null, reclamado_en: null }));
+    }
+    const encargos = [...porSlot.values()].sort((a, b) => Number(a.slot) - Number(b.slot));
+    return { semana, fin: finDeSemana(semana), encargos };
+}
+
 /**
  * Suma `cantidad` a los encargos de esa categoría que siguen sin completar esta semana, sin pasar de la meta. Lo llama el
  * registro de actividad del pase con cada evento. @returns {number} cuántos encargos se han completado ahora
@@ -177,6 +192,7 @@ module.exports = {
     finDeSemana,
     elegir,
     deLaSemana,
+    deLaSemanaSinEscribir,
     registrar,
     registrarSeguro,
     registrarEnTodos,
