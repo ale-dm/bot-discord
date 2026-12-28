@@ -371,6 +371,7 @@ async function generarMuestrasPaneles(outDir, opciones = {}) {
     const achievements = require("../src/systems/achievementsSystem");
     const guildSettings = require("../src/systems/guildSettings");
     const plexTrofeos = require("../src/systems/plexTrofeos");
+    const plexLinks = require("../src/systems/plexLinks");
     const vitrina = require("../src/systems/logros/vitrina");
     const presentaciones = require("../src/systems/presentaciones");
     const cumpleanos = require("../src/systems/cumpleanos");
@@ -387,6 +388,7 @@ async function generarMuestrasPaneles(outDir, opciones = {}) {
     const perfil = require("../src/paneles/perfil");
     const economia = require("../src/paneles/economia");
     const comparar = require("../src/paneles/perfil/comparar");
+    const compararLogros = require("../src/paneles/perfil/compararLogros");
     const vitrinaPanel = require("../src/paneles/perfil/vitrina");
     const colorPanel = require("../src/paneles/perfil/color");
     const tarjetaPanel = require("../src/paneles/perfil/tarjeta");
@@ -749,6 +751,41 @@ async function generarMuestrasPaneles(outDir, opciones = {}) {
             ).run(gid, userId, xpTotal, nivel);
     }
 
+    // 🏅 Logros que no comparten (#994): un servidor propio para las listas, la paginación, secretos, Plex oculto,
+    // sin diferencias y nombre largo.
+    const GUILD_LOGROS = `${G}-logros`;
+    const guildLogros = { ...guild, id: GUILD_LOGROS, name: "Bosque de los logros" };
+    guildSettings.setSetting(GUILD_LOGROS, "logros.enabled", true);
+    const insLogro = db.prepare(
+        "INSERT OR REPLACE INTO achievements_progress (guildId, userId, achievementId, progress, completedAt) VALUES (?, ?, ?, ?, ?)",
+    );
+    const visiblesLogro = catalogo.filter((a) => a.category !== "plex" && !a.hidden);
+    const loteA = visiblesLogro.slice(0, 12);
+    const loteB = visiblesLogro.slice(12, 24);
+    for (const a of loteA) insLogro.run(GUILD_LOGROS, "disc-1", a.id, a.target || 1, ahoraMuestra - 5000);
+    for (const a of loteB) insLogro.run(GUILD_LOGROS, "disc-2", a.id, a.target || 1, ahoraMuestra - 4000);
+    if (loteB[0]) insLogro.run(GUILD_LOGROS, "disc-1", loteB[0].id, Math.max(1, Math.floor((loteB[0].target || 100) * 0.4)), null);
+    const plexLinkLogros = catalogo.find((a) => a.category === "plex" && !a.hidden);
+    const secretoLogros = catalogo.find((a) => a.hidden && a.category !== "plex");
+    plexLinks.setLink(GUILD_LOGROS, "disc-2", "t-2", "luis");
+    plexTrofeos.setOculto(GUILD_LOGROS, "disc-2", true);
+    if (secretoLogros) insLogro.run(GUILD_LOGROS, "disc-2", secretoLogros.id, 1, ahoraMuestra - 3000);
+    if (plexLinkLogros) insLogro.run(GUILD_LOGROS, "disc-2", plexLinkLogros.id, plexLinkLogros.target || 1, ahoraMuestra - 2000);
+    // Con secretos y Plex oculto de verdad: el otro solo tiene Charlatán visible; el secreto y el Plex no deben salir.
+    insLogro.run(GUILD_LOGROS, "disc-3", "primer_mensaje", 1, ahoraMuestra - 1000);
+    insLogro.run(GUILD_LOGROS, "disc-4", "charlatan_100", 100, ahoraMuestra - 1000);
+    insLogro.run(GUILD_LOGROS, "disc-3", "charlatan_100", 40, null);
+    plexLinks.setLink(GUILD_LOGROS, "disc-4", "t-4", "elfo");
+    plexTrofeos.setOculto(GUILD_LOGROS, "disc-4", true);
+    if (secretoLogros) insLogro.run(GUILD_LOGROS, "disc-4", secretoLogros.id, 1, ahoraMuestra - 1000);
+    if (plexLinkLogros) insLogro.run(GUILD_LOGROS, "disc-4", plexLinkLogros.id, plexLinkLogros.target || 1, ahoraMuestra - 1000);
+    // Sin diferencias: los dos con el mismo logro.
+    insLogro.run(GUILD_LOGROS, "disc-5", "primer_mensaje", 1, ahoraMuestra - 1000);
+    insLogro.run(GUILD_LOGROS, "disc-6", "primer_mensaje", 1, ahoraMuestra - 1000);
+    // Nombre largo: disc-largo tiene logros que disc-5 no.
+    insLogro.run(GUILD_LOGROS, "disc-largo", "veterano_1000", 1000, ahoraMuestra - 1000);
+    insLogro.run(GUILD_LOGROS, "disc-largo", "xp_1000", 1000, ahoraMuestra - 1000);
+
     const muestras = [];
     const anadir = (nombre, payload) => muestras.push([nombre, payload]);
     anadir("01-perfil-propio", await perfil.buildPerfil(guild, "disc-1", "disc-1", null, { tarjeta: true }));
@@ -879,6 +916,25 @@ async function generarMuestrasPaneles(outDir, opciones = {}) {
     anadir("70-records-ajeno-parcial", await perfil.buildRecords(guild, "disc-1", "disc-2"));
     anadir("71-records-sin-datos", await perfil.buildRecords(guild, "disc-5", "disc-5"));
     anadir("72-records-ajeno-nombre-largo", await perfil.buildRecords(guild, "disc-1", "disc-largo"));
+    // 🏅 Logros que no comparten (#994): dos listas con paginación, secretos y Plex oculto, sin diferencias y nombre largo.
+    anadir("73-comparar-logros-solo-a", await compararLogros.buildCompararLogros(guildLogros, "disc-1", "disc-1", "disc-2", "a", 0));
+    anadir(
+        "74-comparar-logros-solo-a-pagina-2",
+        await compararLogros.buildCompararLogros(guildLogros, "disc-1", "disc-1", "disc-2", "a", 1),
+    );
+    anadir("75-comparar-logros-solo-b", await compararLogros.buildCompararLogros(guildLogros, "disc-1", "disc-1", "disc-2", "b", 0));
+    anadir(
+        "76-comparar-logros-secretos-plex-oculto",
+        await compararLogros.buildCompararLogros(guildLogros, "disc-3", "disc-3", "disc-4", "b", 0),
+    );
+    anadir(
+        "77-comparar-logros-sin-diferencias",
+        await compararLogros.buildCompararLogros(guildLogros, "disc-5", "disc-5", "disc-6", "a", 0),
+    );
+    anadir(
+        "78-comparar-logros-nombre-largo",
+        await compararLogros.buildCompararLogros(guildLogros, "disc-largo", "disc-largo", "disc-5", "a", 0),
+    );
 
     const contextoPendiente = (userId) => ({
         guildId: G,

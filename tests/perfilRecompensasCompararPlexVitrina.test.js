@@ -418,7 +418,7 @@ describe("⚖️ Comparar: las dos personas dibujadas", () => {
         expect(texto(respaldo)).toContain("Perfiles lado a lado");
         expect(texto(respaldo)).toContain("Ana");
         expect(texto(respaldo)).toContain("Luis");
-        expect(ids(respaldo)).toEqual([`perfil_comparar_mira_${ana}`]);
+        expect(ids(respaldo)).toEqual([`perfil_comparar_mira_${ana}`, `perfil_clogros_mira_${ana}_${luis}_a_0`]);
     });
 });
 

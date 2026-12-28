@@ -93,11 +93,15 @@ function lineasPersona(r) {
     ].join("\n");
 }
 
-function botonComparar(ownerId, targetId) {
+function filaBotonesComparar(ownerId, aId, bId) {
     return new ActionRowBuilder().addComponents(
         new ButtonBuilder()
-            .setCustomId(`perfil_comparar_${ownerId}_${targetId}`)
+            .setCustomId(`perfil_comparar_${ownerId}_${aId}`)
             .setLabel("⚖️ Comparar con otra persona")
+            .setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder()
+            .setCustomId(`perfil_clogros_${ownerId}_${aId}_${bId}_a_0`)
+            .setLabel("🏅 Logros que no comparten")
             .setStyle(ButtonStyle.Secondary),
     );
 }
@@ -158,7 +162,7 @@ async function buildComparar(guild, viewerId, aId, bId, { sinDibujo = false } = 
         titulo: "## ⚖️ Perfiles lado a lado",
         bloques: [`### 👤 ${datosA.escapado}\n${lineasPersona(a)}`, `### 👤 ${datosB.escapado}\n${lineasPersona(b)}`],
         pie: "-# Cada columna respeta lo que esa persona haya ocultado.",
-        filas: [botonComparar(viewerId, aId)],
+        filas: [filaBotonesComparar(viewerId, aId, bId)],
         ...(imagen ? { imagen } : { usuarioId: aId }),
     });
 }
