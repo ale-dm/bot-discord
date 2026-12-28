@@ -497,10 +497,14 @@ logros está en 🏆 Rankings.
 
 **⭐ Vitrina de logros**: en tu 🏅 Logros, la opción **⭐ Mi vitrina** del menú de filtros abre una pantalla privada para
 elegir hasta **3 logros conseguidos** (lista paginada, búsqueda por nombre sin tildes y 🧹 Vaciar para dejarla vacía).
-Solo se pueden elegir logros completados y el cambio se guarda al momento. Encima lleva la **vista previa dibujada**
-(#1077) con el avatar, el apodo del servidor con su color de nombre, el color de nombre elegido y la vitrina que se
-verá en `/perfil` (o «Vitrina: vacía»), que se actualiza al cambiar los logros y cae al texto si falla el dibujo o la
-subida. Se enseñan en `/perfil` → 👤 Perfil en el campo
+Solo se pueden elegir logros completados. **Elegir en el desplegable no guarda**: repinta la pantalla con la **vista
+previa** (imagen y texto) de la selección marcada como «sin guardar» y muestra **✅ Guardar** y **Cancelar**; sin
+cambios pendientes no salen esos botones. Cancelar vuelve a lo guardado sin cambiar nada y 🧹 Vaciar sigue vaciando al
+momento; Guardar comprueba otra vez que los logros son tuyos y visibles y los guarda (pulsarlo dos veces no rompe nada).
+La selección pendiente viaja en el customId en un código corto (sobrevive a un reinicio, sin migración), respeta la
+página y la búsqueda, y los menús de mensajes ya publicados también enseñan la vista previa. La vista previa dibujada
+(#1077) lleva el avatar, el apodo del servidor con su color de nombre, el color de nombre elegido y la vitrina elegida
+(o «Vitrina: vacía»), y cae al texto si falla el dibujo o la subida. Se enseñan en `/perfil` → 👤 Perfil en el campo
 **⭐ Vitrina**; a otras personas no se les muestran los logros de Plex que quien los consiguió haya ocultado.
 
 ---

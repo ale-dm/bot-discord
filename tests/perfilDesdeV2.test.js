@@ -177,5 +177,5 @@ test("el menú de rankings y la vitrina sobre una pantalla V2 editan el mismo me
     expect(vitrina.deferUpdate).toHaveBeenCalledTimes(1);
     const payloadVitrina = vitrina.editReply.mock.calls[0][0];
     expect(payloadVitrina.flags & FLAG_V2).toBe(FLAG_V2);
-    expect(texto(payloadVitrina)).toContain("Vitrina guardada");
+    expect(texto(payloadVitrina)).toContain("Aún no has conseguido logros");
 });

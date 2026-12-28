@@ -17,7 +17,7 @@ const dibujo = require("../src/paneles/perfilDibujo");
 const { prepararImagen, enviarConImagen } = require("../src/paneles/perfil/imagen");
 const { metaDe, limpiarCachesImagen } = require("../src/paneles/perfil/imagenBase");
 const { FLAG_V2 } = require("../src/paneles/v2");
-const { texto, ids } = require("./helpers/v2");
+const { texto, ids, botones: botonesV2 } = require("./helpers/v2");
 const ayudaPlex = require("./ayudaPlex");
 
 const avatarPng = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64");
@@ -652,15 +652,34 @@ describe("⭐ Vitrina: vista previa dibujada", () => {
             editReply: update,
         });
         await perfilCmd.handleSelect(null, select);
-        const payload = update.mock.calls[0][0];
-        expect(texto(payload)).toContain("Vitrina guardada");
-        expect(texto(payload)).toContain(nombreLogro(logros[0]));
-        expect(galeria(payload)).toBeDefined();
-        expect(galeria(payload).items[0].media.url).not.toBe(`attachment://${p1.info.nombre}`);
+        const previa = update.mock.calls[0][0];
+        expect(vitrina.obtener(g, u)).toEqual([]);
+        expect(texto(previa)).toContain("sin guardar");
+        expect(texto(previa)).toContain(nombreLogro(logros[0]));
+        expect(galeria(previa)).toBeDefined();
+        expect(galeria(previa).items[0].media.url).not.toBe(`attachment://${p1.info.nombre}`);
+
+        const guardar = botonesV2(previa).find((b) => b.label === "✅ Guardar");
+        const updateGuardar = jest.fn(async () => ({ id: "msg" }));
+        const botonGuardar = interaccion({
+            guild,
+            guildId: g,
+            user: { id: u, username: "u" },
+            customId: guardar.custom_id,
+            deferUpdate: jest.fn(async () => {}),
+            editReply: updateGuardar,
+        });
+        await perfilCmd.handleButton(null, botonGuardar);
+        const guardada = updateGuardar.mock.calls[0][0];
+        expect(vitrina.obtener(g, u)).toEqual([logros[0], logros[1], logros[2]]);
+        expect(texto(guardada)).toContain("Vitrina guardada");
+        expect(texto(guardada)).toContain(nombreLogro(logros[0]));
+        expect(galeria(guardada)).toBeDefined();
 
         // Con la misma vitrina en el mismo mensaje se reutiliza el adjunto.
-        const nombre = payload.files[0].name;
+        const nombre = guardada.files[0].name;
         const espia = jest.spyOn(dibujo, "renderizarVitrina");
+        const update2 = jest.fn(async () => ({ id: "msg" }));
         const segunda = interaccion({
             guild,
             guildId: g,
@@ -674,10 +693,10 @@ describe("⭐ Vitrina: vista previa dibujada", () => {
                 attachments: [{ id: "att-vit", name: nombre }],
             },
             deferUpdate: jest.fn(async () => {}),
-            editReply: update,
+            editReply: update2,
         });
         await perfilCmd.handleSelect(null, segunda);
-        const payload2 = update.mock.calls[1][0];
+        const payload2 = update2.mock.calls[0][0];
         expect(espia).not.toHaveBeenCalled();
         expect(payload2.attachments).toEqual([{ id: "att-vit", filename: nombre }]);
     });

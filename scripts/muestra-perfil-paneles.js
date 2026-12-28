@@ -829,6 +829,14 @@ async function generarMuestrasPaneles(outDir, opciones = {}) {
     anadir("61-vitrina-vacia", vitrinaPanel.pantalla(G, "disc-2", "disc-2", { guild }));
     anadir("62-plex-sin-vinculo", perfil.buildPlex(guild, "disc-4", "disc-4"));
     anadir("63-plex-ajeno-visible", perfil.buildPlex(guild, "disc-2", "disc-1"));
+    anadir(
+        "64-vitrina-sin-guardar",
+        vitrinaPanel.pantalla(G, "disc-1", "disc-1", {
+            guild,
+            pendiente: [catalogo[0].id, catalogo[2].id, catalogo[4].id],
+        }),
+    );
+    anadir("65-vitrina-sin-guardar-vacia", vitrinaPanel.pantalla(G, "disc-1", "disc-1", { guild, pendiente: [] }));
 
     const contextoPendiente = (userId) => ({
         guildId: G,

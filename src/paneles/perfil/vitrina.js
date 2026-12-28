@@ -1,5 +1,6 @@
 // ⭐ Vitrina de logros (#690): elegir hasta 3 logros conseguidos en una pantalla privada y enseñarlos en /perfil.
-// La pantalla se abre desde 🏅 Logros, con lista paginada, búsqueda por nombre y botón para vaciarla.
+// La pantalla se abre desde 🏅 Logros, con lista paginada, búsqueda por nombre y botón para vaciarla. Elegir en el
+// menú deja una selección pendiente con vista previa: solo ✅ Guardar la confirma; Cancelar vuelve a lo guardado.
 const {
     ActionRowBuilder,
     ButtonBuilder,
@@ -10,14 +11,17 @@ const {
     TextInputStyle,
     MessageFlags,
 } = require("discord.js");
+const achievements = require("../../systems/achievementsSystem");
 const vitrina = require("../../systems/logros/vitrina");
 const { actualizar } = require("../../perfil/respuestaV2");
 const { tokenBusqueda } = require("./logros");
 const { pantalla } = require("./pantallaV2");
 const { metaVitrina } = require("./imagenVitrina");
+const { codificarPendiente, decodificarPendiente } = require("./vitrinaCodigo");
 
 const POR_PAGINA = 25;
 const MAX = vitrina.MAX;
+const PREFIJO_PENDIENTE = "perfil_vtr_";
 
 const avisoRapido = (content) => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
 
@@ -57,29 +61,47 @@ function boton(customId, label, style = ButtonStyle.Secondary, disabled = false)
     return new ButtonBuilder().setCustomId(customId).setLabel(label).setStyle(style).setDisabled(disabled);
 }
 
-function textoVitrina(propios, elegidos, filtrados, busqueda, aviso) {
+function igualesVitrina(a, b) {
+    return a.length === b.length && a.every((id, i) => id === b[i]);
+}
+
+function nombreLogro(porId, guildId, id) {
+    return porId.get(id)?.name || achievements.getById(id, guildId)?.name || "Logro no disponible";
+}
+
+function textoVitrina({ propios, guardados, mostrados, filtrados, busqueda, aviso, pendienteActivo, guildId }) {
     const porId = new Map(propios.map((a) => [a.id, a]));
+    const nombresDe = (ids) => ids.map((id) => `**${nombreLogro(porId, guildId, id)}**`);
     const partes = [];
     if (aviso) partes.push(aviso);
     if (!propios.length) {
         partes.push("Aún no has conseguido logros. Cuando consigas alguno, podrás enseñarlo aquí.");
-    } else {
-        partes.push(
-            `Marca hasta **${MAX} logros conseguidos** para enseñarlos en tu /perfil. ` + "Los de Plex ocultos no se enseñan a los demás.",
-        );
-        const nombres = elegidos.map((id) => `**${porId.get(id)?.name || id}**`);
-        partes.push(nombres.length ? `En tu vitrina: ${nombres.join(" · ")}` : "Tu vitrina está vacía.");
-        if (busqueda)
-            partes.push(`🔎 Buscando: «${busqueda}» (${filtrados.length} ${filtrados.length === 1 ? "resultado" : "resultados"})`);
-        if (!filtrados.length) partes.push("No hay logros que coincidan con la búsqueda.");
+        return partes.join("\n\n");
     }
+    partes.push(
+        `Marca hasta **${MAX} logros conseguidos** para enseñarlos en tu /perfil. Elige en la lista y pulsa **✅ Guardar** para confirmar. Los de Plex ocultos no se enseñan a los demás.`,
+    );
+    const ids = pendienteActivo ? mostrados : guardados;
+    const nombres = nombresDe(ids);
+    if (pendienteActivo) {
+        partes.push("⏳ **Cambios sin guardar.** Pulsa **✅ Guardar** para confirmar o **Cancelar** para volver a lo guardado.");
+        partes.push(nombres.length ? `En tu vitrina (sin guardar): ${nombres.join(" · ")}` : "En tu vitrina (sin guardar): vacía.");
+    } else {
+        partes.push(nombres.length ? `En tu vitrina: ${nombres.join(" · ")}` : "Tu vitrina está vacía.");
+    }
+    if (busqueda) partes.push(`🔎 Buscando: «${busqueda}» (${filtrados.length} ${filtrados.length === 1 ? "resultado" : "resultados"})`);
+    if (!filtrados.length) partes.push("No hay logros que coincidan con la búsqueda.");
     return partes.join("\n\n");
 }
 
-function filaMenuVitrina(ownerId, targetId, safePage, sufijo, slice, elegidos) {
+function idPendiente(ownerId, accion, page, codigo, sufijo = "") {
+    return `${PREFIJO_PENDIENTE}${ownerId}_${accion}_${page}_${codigo}${sufijo}`;
+}
+
+function filaMenuVitrina(customId, slice, elegidos) {
     if (!slice.length) return null;
     const menu = new StringSelectMenuBuilder()
-        .setCustomId(`perfil_vitrinasel_${ownerId}_${targetId}_${safePage}${sufijo}`)
+        .setCustomId(customId)
         .setPlaceholder(`Elige hasta ${MAX} logros (${elegidos.length}/${MAX})`)
         .setMinValues(0)
         .setMaxValues(Math.min(MAX, slice.length))
@@ -94,32 +116,90 @@ function filaMenuVitrina(ownerId, targetId, safePage, sufijo, slice, elegidos) {
     return new ActionRowBuilder().addComponents(menu);
 }
 
-/** La pantalla privada de la vitrina de `targetId`, en la página y búsqueda dadas. */
-function pantallaVitrina(guildId, ownerId, targetId, { page = 0, busqueda = "", aviso = null, sinDibujo = false, guild = null } = {}) {
+function filaPendiente(ownerId, safePage, sufijo, codigo) {
+    return new ActionRowBuilder().addComponents(
+        boton(idPendiente(ownerId, "g", safePage, codigo, sufijo), "✅ Guardar", ButtonStyle.Success),
+        boton(`${PREFIJO_PENDIENTE}${ownerId}_c_${safePage}${sufijo}`, "Cancelar"),
+    );
+}
+
+function filaNavVitrina({ ownerId, targetId, safePage, maxPage, sufijo, codigo, pendienteActivo, vaciarDisabled }) {
+    const idPagina = (paginaDestino) =>
+        pendienteActivo
+            ? idPendiente(ownerId, "p", paginaDestino, codigo, sufijo)
+            : `perfil_vitrinapag_${ownerId}_${targetId}_${paginaDestino}${sufijo}`;
+    const idBuscar = pendienteActivo ? idPendiente(ownerId, "b", safePage, codigo, sufijo) : `perfil_vitrinabuscar_${ownerId}_${targetId}`;
+    return new ActionRowBuilder().addComponents(
+        boton(idPagina(safePage - 1), "◀", ButtonStyle.Secondary, safePage <= 0),
+        boton(idPagina(safePage + 1), "▶", ButtonStyle.Secondary, safePage >= maxPage),
+        boton(idBuscar, "🔎 Buscar"),
+        boton(`perfil_vitrinavaciar_${ownerId}_${targetId}`, "🧹 Vaciar", ButtonStyle.Danger, vaciarDisabled),
+        boton(`perfil_ver_${ownerId}_${targetId}`, "👤 Perfil"),
+    );
+}
+
+function estadoVitrina(guildId, targetId, page, busqueda, pendiente) {
     const propios = vitrina.elegibles(guildId, targetId);
     const idsValidos = new Set(propios.map((a) => a.id));
-    const elegidos = vitrina.obtener(guildId, targetId).filter((id) => idsValidos.has(id));
+    const guardados = vitrina.obtener(guildId, targetId).filter((id) => idsValidos.has(id));
+    const pendienteActivo = Array.isArray(pendiente) && !igualesVitrina(pendiente, guardados);
+    const mostrados = pendienteActivo ? pendiente : guardados;
     const filtrados = filtrar(guildId, targetId, busqueda);
     const { maxPage, safePage, slice } = pagina(filtrados, page);
     const sufijo = sufijoBusqueda(busqueda);
-    const filas = [];
-    const menu = filaMenuVitrina(ownerId, targetId, safePage, sufijo, slice, elegidos);
-    if (menu) filas.push(menu);
-    const nav = new ActionRowBuilder().addComponents(
-        boton(`perfil_vitrinapag_${ownerId}_${targetId}_${safePage - 1}${sufijo}`, "◀", ButtonStyle.Secondary, safePage <= 0),
-        boton(`perfil_vitrinapag_${ownerId}_${targetId}_${safePage + 1}${sufijo}`, "▶", ButtonStyle.Secondary, safePage >= maxPage),
-        boton(`perfil_vitrinabuscar_${ownerId}_${targetId}`, "🔎 Buscar"),
-        boton(`perfil_vitrinavaciar_${ownerId}_${targetId}`, "🧹 Vaciar", ButtonStyle.Danger, !elegidos.length),
-        boton(`perfil_ver_${ownerId}_${targetId}`, "👤 Perfil"),
+    const codigo = pendienteActivo ? codificarPendiente(mostrados) : null;
+    return { propios, guardados, pendienteActivo, mostrados, filtrados, maxPage, safePage, slice, sufijo, codigo };
+}
+
+/** La pantalla privada de la vitrina de `targetId`, en la página y búsqueda dadas; `pendiente` es una selección sin guardar. */
+function pantallaVitrina(
+    guildId,
+    ownerId,
+    targetId,
+    { page = 0, busqueda = "", aviso = null, sinDibujo = false, guild = null, pendiente = null } = {},
+) {
+    const { propios, guardados, pendienteActivo, mostrados, filtrados, maxPage, safePage, slice, sufijo, codigo } = estadoVitrina(
+        guildId,
+        targetId,
+        page,
+        busqueda,
+        pendiente,
     );
-    filas.push(nav);
-    const nombresElegidos = vitrina.visibles(guildId, targetId, String(ownerId) === String(targetId)).map((a) => a.name);
-    const sinImagen = () => pantallaVitrina(guildId, ownerId, targetId, { page: safePage, busqueda, aviso, sinDibujo: true, guild });
-    const imagen = sinDibujo ? null : metaVitrina({ guild, targetId, vitrina: nombresElegidos, sinImagen });
+    const menuId = pendienteActivo
+        ? idPendiente(ownerId, "s", safePage, codigo, sufijo)
+        : `perfil_vitrinasel_${ownerId}_${targetId}_${safePage}${sufijo}`;
+    const filas = [];
+    const menu = filaMenuVitrina(menuId, slice, mostrados);
+    if (menu) filas.push(menu);
+    if (pendienteActivo) filas.push(filaPendiente(ownerId, safePage, sufijo, codigo));
+    filas.push(
+        filaNavVitrina({
+            ownerId,
+            targetId,
+            safePage,
+            maxPage,
+            sufijo,
+            codigo,
+            pendienteActivo,
+            vaciarDisabled: !guardados.length,
+        }),
+    );
+    const porId = new Map(propios.map((a) => [a.id, a]));
+    const nombresMostrados = mostrados.map((id) => nombreLogro(porId, guildId, id));
+    const sinImagen = () =>
+        pantallaVitrina(guildId, ownerId, targetId, {
+            page: safePage,
+            busqueda,
+            aviso,
+            sinDibujo: true,
+            guild,
+            pendiente: pendienteActivo ? mostrados : null,
+        });
+    const imagen = sinDibujo ? null : metaVitrina({ guild, targetId, vitrina: nombresMostrados, sinImagen });
     return pantalla({
         color: 0xf1c40f,
         titulo: "## ⭐ Vitrina de logros",
-        bloques: [textoVitrina(propios, elegidos, filtrados, busqueda, aviso)],
+        bloques: [textoVitrina({ propios, guardados, mostrados, filtrados, busqueda, aviso, pendienteActivo, guildId })],
         pie: `-# Página ${safePage + 1}/${maxPage + 1} · ${filtrados.length} logros`,
         filas,
         ...(imagen ? { imagen } : { usuarioId: targetId }),
@@ -127,31 +207,53 @@ function pantallaVitrina(guildId, ownerId, targetId, { page = 0, busqueda = "", 
 }
 
 /** El formulario para buscar un logro por nombre dentro de la vitrina. */
-function modalBuscar(ownerId, targetId) {
+function modalBuscar(ownerId, targetId, codigo = null) {
     const input = new TextInputBuilder()
         .setCustomId("texto")
         .setLabel("Nombre del logro")
         .setStyle(TextInputStyle.Short)
         .setRequired(true)
         .setMaxLength(40);
+    const customId = codigo ? `perfil_vitrinamodal_${ownerId}_${targetId}_${codigo}` : `perfil_vitrinamodal_${ownerId}_${targetId}`;
     return new ModalBuilder()
-        .setCustomId(`perfil_vitrinamodal_${ownerId}_${targetId}`)
+        .setCustomId(customId)
         .setTitle("Buscar logros para la vitrina")
         .addComponents(new ActionRowBuilder().addComponents(input));
 }
 
-/** Guarda lo marcado en el desplegable de la página actual, conservando lo elegido en otras páginas. */
-async function seleccionar(interaction) {
+function leerSeleccion(interaction) {
     const parts = interaction.customId.split("_");
-    const [ownerId, targetId] = [parts[2], parts[3]];
+    if (parts[1] === "vtr") {
+        const dec = decodificarPendiente(interaction.guildId, parts[5]);
+        return {
+            ownerId: parts[2],
+            targetId: parts[2],
+            page: Math.max(0, parseInt(parts[4], 10) || 0),
+            busqueda: textoDeToken(parts[6]),
+            base: dec.hay ? dec.ids : null,
+            aviso: dec.invalidos ? "⚠️ No se pudo recuperar parte de la selección sin guardar; vuelve a marcar los logros." : null,
+        };
+    }
+    return {
+        ownerId: parts[2],
+        targetId: parts[3],
+        page: Math.max(0, parseInt(parts[4], 10) || 0),
+        busqueda: textoDeToken(parts[5]),
+        base: null,
+        aviso: null,
+    };
+}
+
+/** Elegir en el desplegable solo deja una selección pendiente; no guarda hasta pulsar ✅ Guardar. */
+async function seleccionar(interaction) {
+    const { ownerId, targetId, page, busqueda, base, aviso } = leerSeleccion(interaction);
     if (ownerId !== interaction.user.id || targetId !== interaction.user.id) {
         return interaction.reply(avisoRapido("⛔ Solo puedes editar tu propia vitrina."));
     }
-    const page = Math.max(0, parseInt(parts[4], 10) || 0);
-    const busqueda = textoDeToken(parts[5]);
     const propios = vitrina.elegibles(interaction.guildId, targetId);
     const idsValidos = new Set(propios.map((a) => a.id));
-    const actuales = vitrina.obtener(interaction.guildId, targetId).filter((id) => idsValidos.has(id));
+    const guardados = vitrina.obtener(interaction.guildId, targetId).filter((id) => idsValidos.has(id));
+    const actuales = base !== null ? base : guardados;
     const { safePage, slice } = pagina(filtrar(interaction.guildId, targetId, busqueda), page);
     const idsPagina = new Set(slice.map((a) => a.id));
     const marcados = (interaction.values || []).map(String);
@@ -160,13 +262,13 @@ async function seleccionar(interaction) {
     if (resultado.length > MAX) {
         return interaction.reply(avisoRapido(`❌ Puedes enseñar como mucho ${MAX} logros. Quita alguno antes de añadir otro.`));
     }
-    const r = vitrina.fijar(interaction.guildId, targetId, resultado);
-    if (!r.ok) return interaction.reply(avisoRapido(`❌ ${r.msg}`));
+    const pendiente = igualesVitrina(resultado, guardados) ? null : resultado;
     return actualizar(interaction, () =>
         pantallaVitrina(interaction.guildId, ownerId, targetId, {
             page: safePage,
             busqueda,
-            aviso: "✅ Vitrina guardada.",
+            pendiente,
+            aviso: pendiente ? aviso : null,
             guild: interaction.guild,
         }),
     );
