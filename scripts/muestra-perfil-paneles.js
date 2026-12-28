@@ -751,6 +751,7 @@ async function generarMuestrasPaneles(outDir, opciones = {}) {
     anadir("06-movimientos", economia.buildMovimientos("disc-1", "disc-1", "todo", 0));
     anadir("06b-movimientos-pocos-dias", economia.buildMovimientos("disc-2", "disc-2", "todo", 0));
     anadir("06c-movimientos-cero-negativo", economia.buildMovimientos("disc-cero", "disc-cero", "todo", 0));
+    anadir("06d-movimientos-ajenos", economia.buildMovimientos("disc-2", "disc-1", "todo", 0));
     anadir("03b-economia-cero", await economia.buildEconomia({ viewerId: "disc-cero", nombre: "Cero", guildId: G }));
     anadir("07-transferir", economia.buildElegirDestinatario("disc-1"));
     anadir("08-logros", perfil.buildLogros(G, "disc-1", "disc-1"));

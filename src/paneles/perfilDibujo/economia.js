@@ -85,9 +85,10 @@ function dibujarEconomia(datos = {}, opciones = {}) {
     const total = totalDe(valores);
     const textoTotal = fmtNumero(total);
     const nombre = ajustarTexto(datos.nombre, { maxAncho: 300, max: 26, min: 18, porDefecto: "Sin nombre" });
+    const titulo = datos.propio === false ? "SU PATRIMONIO" : "TU PATRIMONIO";
     const pista = `<circle cx="${CENTRO.x}" cy="${CENTRO.y}" r="${CENTRO.radio}" fill="none" stroke="#ffffff1a" stroke-width="${CENTRO.grosor}"/>`;
     lienzo.agregar(
-        texto({ x: 36, y: 52, texto: "TU PATRIMONIO", tamano: 30, color: DORADO, ancla: "start" }),
+        texto({ x: 36, y: 52, texto: titulo, tamano: 30, color: DORADO, ancla: "start" }),
         texto({ x: 664, y: 52, texto: nombre.texto, tamano: nombre.tamano, color: TEXTO, peso: 400, ancla: "end" }),
         pista,
         arcos(valores, totalPositivoDe(valores)),

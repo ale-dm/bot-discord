@@ -388,6 +388,7 @@ async function main() {
     };
     const limites1075 = [
         ["economia-grafico.png", () => dib.renderizarEconomia(economiaDatos), "economia"],
+        ["economia-grafico-ajeno.png", () => dib.renderizarEconomia({ ...economiaDatos, propio: false }), "economia"],
         [
             "economia-caso-cero.png",
             () => dib.renderizarEconomia({ nombre: "Cero", efectivo: 0, banco: 0, negocios: 0, cripto: 0 }),
@@ -410,6 +411,8 @@ async function main() {
         ["logros-medallas.png", () => dib.renderizarLogros(logrosDatos), "logros"],
         ["logros-caso-muchos-nombres-largos.png", () => dib.renderizarLogros(logrosMuchos), "logros"],
         ["movimientos-linea.png", () => dib.renderizarMovimientos(movimientosDatos), "movimientos"],
+        ["movimientos-linea-ajena.png", () => dib.renderizarMovimientos({ ...movimientosDatos, propio: false }), "movimientos"],
+        ["movimientos-sin-linea-ajena.png", () => dib.renderizarMovimientos({ puntos: [], propio: false }), "movimientos"],
         ["movimientos-pocos-dias.png", () => dib.renderizarMovimientos(movimientosPocos), "movimientos"],
         ["movimientos-caso-cero.png", () => dib.renderizarMovimientos(movimientosCero), "movimientos"],
         ["movimientos-caso-negativo.png", () => dib.renderizarMovimientos(movimientosNeg), "movimientos"],

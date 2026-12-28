@@ -40,6 +40,10 @@ function etiquetaDia(dia) {
     return `${Number(m[3])} ${MESES[Number(m[2]) - 1] || ""}`.trim();
 }
 
+function tituloDe(datos) {
+    return datos.propio === false ? "SU DINERO · 30 DÍAS" : "TU DINERO · 30 DÍAS";
+}
+
 function textoNeto(neto) {
     const n = Math.round(Number(neto) || 0);
     return `${n > 0 ? "+" : ""}${fmtNumero(n)}`;
@@ -76,9 +80,10 @@ function dibujarMovimientos(datos = {}, opciones = {}) {
     const lienzo = crearLienzoPerfil({ ancho: ANCHO, alto: ALTO });
     if (opciones.soloFondo) return lienzo.svg();
     const puntos = puntosDe(datos);
+    const tituloBase = tituloDe(datos);
     if (!puntos.length) {
         lienzo.agregar(
-            texto({ x: 36, y: 52, texto: "TU DINERO · 30 DÍAS", tamano: 30, color: DORADO, ancla: "start" }),
+            texto({ x: 36, y: 52, texto: tituloBase, tamano: 30, color: DORADO, ancla: "start" }),
             texto({ x: 350, y: 190, texto: "Sin historial de dinero todavía", tamano: 24, color: APAGADO, peso: 400 }),
         );
         return lienzo.svg();
@@ -99,7 +104,7 @@ function dibujarMovimientos(datos = {}, opciones = {}) {
             : `<circle cx="${coords[0].x.toFixed(2)}" cy="${coords[0].y.toFixed(2)}" r="6" fill="${DORADO}"/>`;
     const textoDelNeto = textoNeto(neto);
     const tamanoNeto = Math.min(30, Math.max(16, Math.floor(280 / (Math.max(1, textoDelNeto.length) * 0.56))));
-    const titulo = ajustarTexto("TU DINERO · 30 DÍAS", { maxAncho: 380, max: 30, min: 22 });
+    const titulo = ajustarTexto(tituloBase, { maxAncho: 380, max: 30, min: 22 });
     const izquierda = etiquetaDia(puntos[0].dia);
     const derecha = etiquetaDia(puntos[n - 1].dia);
     const fechas =

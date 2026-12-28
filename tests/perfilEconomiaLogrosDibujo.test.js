@@ -631,3 +631,51 @@ describe("📜 Movimientos: línea del dinero en 30 días (#1075)", () => {
         expect(galeriaUrl(p2)).toBe(`attachment://${nombre}`);
     });
 });
+
+test("al mirar a otra persona las imágenes dicen SU y no comparten el adjunto con las propias", async () => {
+    const g = nuevoId("g-ajeno");
+    const u = nuevoId("u-ajeno");
+    const guild = guildDe(g, [miembro(u, "Duende Ajeno")]);
+    cuenta(g, u, { efectivo: 1200, banco: 3400 });
+    dinero.asegurarCuenta(u);
+    const hoy = madridDateStr(new Date());
+    filaDiaria.run(u, sumarDias(hoy, -1), 100);
+    filaDiaria.run(u, hoy, 300);
+
+    const propia = await economia.buildEconomia({ viewerId: u, nombre: "usuario_real", guildId: g, guild });
+    const ajena = await economia.buildEconomia({ viewerId: "mira", targetId: u, nombre: "usuario_real", guildId: g, guild });
+    expect(metaDe(propia).datos.propio).toBe(true);
+    expect(metaDe(ajena).datos.propio).toBe(false);
+    const svgPropia = perfilDibujo.dibujarEconomia((await metaDe(propia).preparar(interaccion({ guild }))).dibujo);
+    const svgAjena = perfilDibujo.dibujarEconomia((await metaDe(ajena).preparar(interaccion({ guild }))).dibujo);
+    expect(svgPropia).toContain("TU PATRIMONIO");
+    expect(svgPropia).not.toContain("SU PATRIMONIO");
+    expect(svgAjena).toContain("SU PATRIMONIO");
+    expect(svgAjena).not.toContain("TU PATRIMONIO");
+    const prepPropia = await prepararImagen(interaccion({ guild }), propia);
+    const prepAjena = await prepararImagen(interaccion({ guild }), ajena);
+    expect(prepPropia.payload.files[0].name).toMatch(/^perfil-economia-/);
+    expect(prepAjena.payload.files[0].name).toMatch(/^perfil-economia-/);
+    expect(prepAjena.payload.files[0].name).not.toBe(prepPropia.payload.files[0].name);
+
+    const movPropia = economia.buildMovimientos(u, u);
+    const movAjena = economia.buildMovimientos("mira", u);
+    expect(metaDe(movPropia).datos.propio).toBe(true);
+    expect(metaDe(movAjena).datos.propio).toBe(false);
+    expect(texto(movPropia)).toContain("Tu dinero");
+    expect(texto(movAjena)).toContain("Su dinero");
+    const movSvgPropia = perfilDibujo.dibujarMovimientos(metaDe(movPropia).datos);
+    const movSvgAjena = perfilDibujo.dibujarMovimientos(metaDe(movAjena).datos);
+    expect(movSvgPropia).toContain("TU DINERO · 30 DÍAS");
+    expect(movSvgPropia).not.toContain("SU DINERO · 30 DÍAS");
+    expect(movSvgAjena).toContain("SU DINERO · 30 DÍAS");
+    expect(movSvgAjena).not.toContain("TU DINERO · 30 DÍAS");
+    const movPrepPropia = await prepararImagen(interaccion({ guild }), movPropia);
+    const movPrepAjena = await prepararImagen(interaccion({ guild }), movAjena);
+    expect(movPrepPropia.payload.files[0].name).toMatch(/^perfil-movimientos-/);
+    expect(movPrepAjena.payload.files[0].name).toMatch(/^perfil-movimientos-/);
+    expect(movPrepAjena.payload.files[0].name).not.toBe(movPrepPropia.payload.files[0].name);
+
+    expect(perfilDibujo.dibujarMovimientos({ puntos: [], propio: true })).toContain("TU DINERO · 30 DÍAS");
+    expect(perfilDibujo.dibujarMovimientos({ puntos: [], propio: false })).toContain("SU DINERO · 30 DÍAS");
+});

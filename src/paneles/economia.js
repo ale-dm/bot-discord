@@ -166,6 +166,7 @@ async function buildEconomia({ viewerId, targetId = viewerId, nombre, guildId = 
               datos: { efectivo: c.efectivo, banco: c.banco, negocios, cripto },
               targetId,
               nombre: nombreImagen,
+              propio,
               sinImagen,
           });
     return pantalla({
@@ -256,7 +257,7 @@ function buildMovimientos(viewerId, targetId, tipo = "todo", pagina = 0, { sinDi
     const imagen =
         !sinDibujo && evolucion
             ? metaMovimientos({
-                  datos: { puntos: evolucion.puntos, neto: evolucion.neto },
+                  datos: { puntos: evolucion.puntos, neto: evolucion.neto, propio: viewerId === targetId },
                   extraTitulo: `📜 ${titulo}`,
                   sinImagen: () => buildMovimientos(viewerId, targetId, tipo, pagina, { sinDibujo: true }),
               })
