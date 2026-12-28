@@ -12,6 +12,7 @@ const { DUENDE_PLEX_EXECUTORS } = require("../src/services/duende/herramientas/p
 const tautulliClient = require("../src/services/tautulliClient");
 const invitaciones = require("../src/systems/invitaciones");
 const { pantallaInvitaciones } = require("../src/paneles/invitaciones");
+const { texto: textoV2 } = require("./helpers/v2");
 const usos = require("../src/systems/sonidos/usos");
 const ajustesSonidos = require("../src/systems/sonidos/ajustes");
 const liga = require("../src/systems/apuestas/liga");
@@ -124,10 +125,9 @@ describe("invitaciones, sonidos y liga (#991)", () => {
         const pres = new Set(["inv-ana"]);
         expect(invitaciones.ranking(g, 10, pres)).toEqual([{ userId: "inv-ana", invitados: 2 }]);
         expect(invitaciones.ranking(g, 10)).toHaveLength(2);
-        const p = pantallaInvitaciones(g, "inv-ana", pres).embeds[0].toJSON();
-        const top = p.fields.find((f) => f.name === "🏆 Los que más invitan").value;
-        expect(top).toContain("<@inv-ana>");
-        expect(top).not.toContain("inv-ido");
+        const t = textoV2(pantallaInvitaciones(g, "inv-ana", pres));
+        expect(t).toContain("<@inv-ana>");
+        expect(t).not.toContain("inv-ido");
     });
 
     test("el ranking de sonidos no enseña a quien se ha ido ni le atribuye el favorito", () => {

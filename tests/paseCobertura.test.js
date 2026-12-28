@@ -5,10 +5,11 @@ const db = require("../src/core/db");
 const dinero = require("../src/systems/dinero");
 const guildSettings = require("../src/systems/guildSettings");
 const pase = require("../src/systems/pase/pase");
-const paseCmd = require("../src/commands/progresion/pase");
+const paseCmd = require("../src/perfil/pase");
+const v2 = require("./helpers/v2");
 
 const G = "g-pase";
-const EFIMERO = 64; // MessageFlags.Ephemeral
+const { FLAG_V2 } = require("../src/paneles/v2");
 
 beforeEach(() => {
     db.prepare("DELETE FROM pase_progreso").run();
@@ -34,31 +35,31 @@ function interaccion(customId, userId = "ana") {
 
 const numeroTemporada = () => pase.temporadaDe().numero + 1;
 
-describe("definición y /pase", () => {
-    test("el comando es pase y sus botones cuelgan del prefijo pase_", () => {
-        expect(paseCmd.data.name).toBe("pase");
+describe("definición y botones del pase", () => {
+    test("los botones cuelgan de src/perfil/pase con el prefijo pase_ y la clave ACL pase, sin comando /pase", () => {
         expect(paseCmd.componentHandlers).toEqual([expect.objectContaining({ prefixes: ["pase_"], method: "handleButton", acl: "pase" })]);
+        expect(require("fs").existsSync(require("path").join(__dirname, "../src/commands/progresion/pase.js"))).toBe(false);
     });
 
-    test("/pase responde en privado con el resumen de la temporada actual", async () => {
+    test("pase_vista_resumen sale en V2 con el resumen de la temporada actual", async () => {
         fijarXp("ana", 300);
-        const i = interaccion(null);
-        await paseCmd.run({}, i);
-        const payload = i.reply.mock.calls[0][0];
-        expect(payload.flags).toBe(EFIMERO);
-        expect(payload.embeds[0].data.title).toBe(`🛡️ Pase de batalla · temporada ${numeroTemporada()}`);
-        expect(payload.embeds[0].data.description).toMatch(/\*\*Nivel 2\*\* de 20/);
-        const cobrado = payload.embeds[0].data.fields.find((f) => f.name === "Cobrado");
-        expect(cobrado.value).toBe("Nada todavía.");
-        expect(payload.embeds[0].data.fields.some((f) => f.name === "Por reclamar")).toBe(false);
+        const i = interaccion("pase_vista_resumen");
+        await paseCmd.handleButton({}, i);
+        const payload = i.update.mock.calls[0][0];
+        expect(payload.flags & FLAG_V2).toBe(FLAG_V2);
+        expect(payload.embeds).toEqual([]);
+        expect(v2.titulo(payload)).toBe(`🛡️ Pase de batalla · temporada ${numeroTemporada()}`);
+        expect(v2.texto(payload)).toMatch(/\*\*Nivel 2\*\* de 20/);
+        expect(v2.campo(payload, "Cobrado")).toBe("Nada todavía.");
+        expect(v2.campos(payload)).not.toHaveProperty("Por reclamar");
     });
 
     test("un usuario sin XP ve el nivel 1 y nada cobrado", async () => {
-        const i = interaccion(null, "nuevo");
-        await paseCmd.run({}, i);
-        const embed = i.reply.mock.calls[0][0].embeds[0].data;
-        expect(embed.description).toMatch(/\*\*Nivel 1\*\* de 20/);
-        expect(embed.fields.find((f) => f.name === "Cobrado").value).toBe("Nada todavía.");
+        const i = interaccion("pase_vista_resumen", "nuevo");
+        await paseCmd.handleButton({}, i);
+        const payload = i.update.mock.calls[0][0];
+        expect(v2.texto(payload)).toMatch(/\*\*Nivel 1\*\* de 20/);
+        expect(v2.campo(payload, "Cobrado")).toBe("Nada todavía.");
     });
 });
 
@@ -88,11 +89,12 @@ describe("🎁 Cobro automático y botón antiguo", () => {
         const i = interaccion("pase_reclamar");
         await paseCmd.handleButton({}, i);
         expect(dinero.efectivo("ana")).toBe(antes);
-        expect(i.update.mock.calls[0][0].embeds[0].data.description).toContain("se cobran solas");
+        expect(v2.texto(i.update.mock.calls[0][0])).toContain("se cobran solas");
         expect(db.prepare("SELECT COUNT(*) AS n FROM pase_recompensas WHERE userId = 'ana'").get().n).toBe(0);
         const otra = interaccion("pase_reclamar");
         await paseCmd.handleButton({}, otra);
         expect(dinero.efectivo("ana")).toBe(antes);
+        expect(db.prepare("SELECT COUNT(*) AS n FROM pase_recompensas WHERE userId = 'ana'").get().n).toBe(0);
     });
 
     test("el panel nuevo no trae botón de reclamar y enseña lo cobrado", async () => {
@@ -100,9 +102,8 @@ describe("🎁 Cobro automático y botón antiguo", () => {
         const i = interaccion("pase_vista_resumen", "auto-panel");
         await paseCmd.handleButton({}, i);
         const payload = i.update.mock.calls[0][0];
-        const ids = payload.components.flatMap((f) => f.components.map((b) => b.data.custom_id));
-        expect(ids).not.toContain("pase_reclamar");
-        expect(payload.embeds[0].data.fields.find((f) => f.name === "Cobrado").value).toBe(`1 nivel · ${pase.RECOMPENSA[0]} 🪙`);
+        expect(v2.ids(payload)).not.toContain("pase_reclamar");
+        expect(v2.campo(payload, "Cobrado")).toBe(`1 nivel · ${pase.RECOMPENSA[0]} 🪙`);
     });
 });
 
@@ -110,44 +111,41 @@ describe("vistas del pase", () => {
     test("pase_vista_niveles muestra los 20 niveles en dos columnas", async () => {
         const i = interaccion("pase_vista_niveles");
         await paseCmd.handleButton({}, i);
-        const embed = i.update.mock.calls[0][0].embeds[0].data;
-        expect(embed.title).toBe(`📜 Niveles · temporada ${numeroTemporada()}`);
-        expect(embed.fields[0].name).toBe("Niveles 1–10");
-        expect(embed.fields[1].name).toBe("Niveles 11–20");
-        expect(embed.fields[1].value).toContain("Nivel 20");
-        expect(embed.fields[0].value).toContain("🎁 **Nivel 1** · 80 🪙");
+        const payload = i.update.mock.calls[0][0];
+        expect(v2.titulo(payload)).toBe(`📜 Niveles · temporada ${numeroTemporada()}`);
+        const c = v2.campos(payload);
+        expect(c["Niveles 1–10"]).toContain("🎁 **Nivel 1** · 80 🪙");
+        expect(c["Niveles 11–20"]).toContain("Nivel 20");
     });
 
     test("en la vista de niveles, un nivel cobrado se marca con ✅ y uno sin alcanzar con 🔒", async () => {
         pase.registrar(G, "ana", "tienda", 1);
         const i = interaccion("pase_vista_niveles");
         await paseCmd.handleButton({}, i);
-        const valor = i.update.mock.calls[0][0].embeds[0].data.fields[0].value;
-        expect(valor).toContain("✅ **Nivel 1**");
-        const valorAltos = i.update.mock.calls[0][0].embeds[0].data.fields[1].value;
-        expect(valorAltos).toContain("🔒 **Nivel 11**");
+        const c = v2.campos(i.update.mock.calls[0][0]);
+        expect(c["Niveles 1–10"]).toContain("✅ **Nivel 1**");
+        expect(c["Niveles 11–20"]).toContain("🔒 **Nivel 11**");
     });
 
     test("pase_vista_misiones muestra las misiones de hoy con su progreso", async () => {
         const i = interaccion("pase_vista_misiones");
         await paseCmd.handleButton({}, i);
-        const embed = i.update.mock.calls[0][0].embeds[0].data;
-        expect(embed.title).toBe("🧩 Misiones de hoy");
-        expect(embed.description).toContain("Son 3 al día");
-        expect(embed.fields[0].value.split("\n\n")).toHaveLength(3);
-        expect(embed.fields[0].value).toMatch(/0\/\d+/);
+        const payload = i.update.mock.calls[0][0];
+        expect(v2.titulo(payload)).toBe("🧩 Misiones de hoy");
+        expect(v2.texto(payload)).toContain("Son 3 al día");
+        expect((v2.texto(payload).match(/0\/\d+/g) || []).length).toBe(3);
     });
 
     test("pase_vista_top ordena por XP y, sin nadie con XP, lo dice", async () => {
         const vacio = interaccion("pase_vista_top");
         await paseCmd.handleButton({}, vacio);
-        expect(vacio.update.mock.calls[0][0].embeds[0].data.description).toContain("Todavía nadie tiene XP de pase.");
+        expect(v2.texto(vacio.update.mock.calls[0][0])).toContain("Todavía nadie tiene XP de pase.");
 
         fijarXp("bajo", 100);
         fijarXp("alto", 900);
         const i = interaccion("pase_vista_top");
         await paseCmd.handleButton({}, i);
-        const desc = i.update.mock.calls[0][0].embeds[0].data.description;
+        const desc = v2.texto(i.update.mock.calls[0][0]);
         expect(desc.indexOf("<@alto>")).toBeLessThan(desc.indexOf("<@bajo>"));
         expect(desc).toMatch(/1\. <@alto> · nivel \*\*3\*\*/);
     });
@@ -155,14 +153,13 @@ describe("vistas del pase", () => {
     test("pase_vista_resumen vuelve al resumen", async () => {
         const i = interaccion("pase_vista_resumen");
         await paseCmd.handleButton({}, i);
-        expect(i.update.mock.calls[0][0].embeds[0].data.title).toBe(`🛡️ Pase de batalla · temporada ${numeroTemporada()}`);
+        expect(v2.titulo(i.update.mock.calls[0][0])).toBe(`🛡️ Pase de batalla · temporada ${numeroTemporada()}`);
     });
 
-    test("un id de botón que no existe no hace nada", async () => {
+    test("un id de botón que no existe avisa en privado y no edita el mensaje", async () => {
         const i = interaccion("pase_vista_raro");
-        const r = await paseCmd.handleButton({}, i);
-        expect(r).toBeUndefined();
+        await paseCmd.handleButton({}, i);
         expect(i.update).not.toHaveBeenCalled();
-        expect(i.reply).not.toHaveBeenCalled();
+        expect(i.reply.mock.calls[0][0].content).toMatch(/ya no existe/);
     });
 });

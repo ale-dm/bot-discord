@@ -13,10 +13,10 @@ const { buildApuestasHome, handleApuestasButton, handleApuestasModal } = require
 const G = "g-cabos-sueltos";
 let n = 0;
 
-test("/ayuda nombra /plex, /sonidos, /voz y /pase", () => {
+test("/ayuda nombra /plex, /sonidos y /voz, y ya no /pase ni /invitaciones", () => {
     const texto = JSON.stringify(SECCIONES);
-    for (const cmd of ["/plex", "/sonidos", "/voz", "/pase"]) expect(texto).toContain(cmd);
-    expect(texto).not.toContain("/conectar");
+    for (const cmd of ["/plex", "/sonidos", "/voz"]) expect(texto).toContain(cmd);
+    for (const viejo of ["/conectar", "/pase", "/invitaciones"]) expect(texto).not.toContain(viejo);
 });
 
 describe("logros y pase de batalla", () => {

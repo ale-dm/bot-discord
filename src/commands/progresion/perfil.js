@@ -19,6 +19,8 @@ const { actualizar, responderInicial, responderPrivado, conEfimeroV2 } = require
 const { pantallaAviso } = require("../../paneles/perfil/pantallaV2");
 const { buildAjustes } = require("../../paneles/perfil/ajustes");
 const { traducirAntiguo, preferencia } = require("../../perfil/perfilAntiguo");
+const { pantallaPase } = require("../../paneles/pase");
+const guildSettings = require("../../systems/guildSettings");
 
 const avisoRapido = (content) => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
 async function nombreDe(interaction, userId) {
@@ -57,6 +59,8 @@ async function pantalla(interaction, seccion, ownerId, targetId, extra = {}) {
             return perfil.buildRecompensas(guild, ownerId, targetId);
         case "plex":
             return perfil.buildPlex(guild, ownerId, targetId);
+        case "pase":
+            return pantallaPase(guild.id, ownerId);
         default:
             return perfil.buildPerfil(guild, ownerId, targetId, extra.aviso || null);
     }
@@ -123,7 +127,19 @@ async function abrirPerfil(interaction, { targetId = null, conId = null, seccion
         await interaction.reply(avisoRapido("⛔ Solo puedes ver y cambiar tus propios ajustes."));
         return;
     }
-    if (!esAjustes && conId && String(conId) === String(target)) {
+    const esPase = seccion === "pase";
+    if (esPase && String(target) !== String(interaction.user.id)) {
+        await interaction.reply(avisoRapido("⛔ Solo puedes ver tu propio pase."));
+        return;
+    }
+    if (esPase) {
+        const acl = guildSettings.isCommandAllowed(interaction, "pase");
+        if (!acl.ok) {
+            await interaction.reply(avisoRapido(acl.message || "⛔ Acción no permitida aquí."));
+            return;
+        }
+    }
+    if (!esAjustes && !esPase && conId && String(conId) === String(target)) {
         await interaction.reply(avisoRapido("⚖️ Elige a otra persona distinta para comparar dos perfiles."));
         return;
     }
@@ -131,10 +147,11 @@ async function abrirPerfil(interaction, { targetId = null, conId = null, seccion
         xp.ensureGuildDefaults(interaction.guild.id);
         require("../../systems/casinoTransactions").registrarUsuario(interaction.user.id, interaction.user.username, interaction.user.tag);
         if (esAjustes) return buildAjustes(interaction.guild.id, interaction.user.id);
+        if (esPase) return pantalla(interaction, "pase", interaction.user.id, interaction.user.id);
         if (conId) return compararPanel.buildComparar(interaction.guild, interaction.user.id, target, conId);
         return pantalla(interaction, seccion, interaction.user.id, target);
     };
-    await responderInicial(interaction, construir, { privado: privado || esAjustes });
+    await responderInicial(interaction, construir, { privado: privado || esAjustes || esPase });
 }
 
 module.exports = {
@@ -188,6 +205,7 @@ module.exports = {
                     { name: "🏆 Rankings", value: "rankings" },
                     { name: "🍿 Plex", value: "plex" },
                     { name: "⚙️ Mis ajustes", value: "ajustes" },
+                    { name: "🛡️ Pase", value: "pase" },
                 )
                 .setRequired(false),
         ),
@@ -268,11 +286,17 @@ module.exports = {
         }
         if (id.startsWith("perfil_colorsel_")) return colorNombre.elegir(interaction);
         if (id.startsWith("perfil_vitrinasel_")) return vitrinaPanel.seleccionar(interaction);
-        // Desplegable Más (solo en tu perfil): lo que abre se ve solo quien pulsa. #1073 añadirá aquí «pase».
+        // Desplegable Más (solo en tu perfil): lo que abre se ve solo quien pulsa.
         if (id.startsWith("perfil_mas_")) {
-            if (parts[3] !== userId) return interaction.reply(avisoRapido("⛔ Solo puedes ver y cambiar tus propios ajustes."));
-            if (interaction.values?.[0] === "ajustes") {
+            if (parts[3] !== userId) return interaction.reply(avisoRapido("⛔ Esto solo está en tu propio perfil."));
+            const opcion = interaction.values?.[0];
+            if (opcion === "ajustes") {
                 return responderPrivado(interaction, () => buildAjustes(interaction.guildId, userId));
+            }
+            if (opcion === "pase") {
+                const acl = guildSettings.isCommandAllowed(interaction, "pase");
+                if (!acl.ok) return interaction.reply(avisoRapido(acl.message || "⛔ Acción no permitida aquí."));
+                return responderPrivado(interaction, () => pantallaPase(interaction.guildId, userId));
             }
             return interaction.reply(avisoRapido("❌ Esa opción ya no existe."));
         }

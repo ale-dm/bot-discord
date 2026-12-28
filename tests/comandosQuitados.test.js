@@ -4,7 +4,7 @@
 const fs = require("fs");
 const path = require("path");
 
-const QUITADOS = ["avisos", "presentacion", "cumpleaños", "favoritos"];
+const QUITADOS = ["avisos", "presentacion", "cumpleaños", "favoritos", "pase", "invitaciones"];
 
 /** Saca los textos de los literales de cadena (sin comentarios ni código) de un fichero JS. */
 function literalesDeCodigo(codigo) {

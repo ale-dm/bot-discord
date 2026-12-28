@@ -13,7 +13,8 @@ const avisos = require("../src/systems/pase/avisos");
 const constantes = require("../src/systems/pase/constantes");
 const retos = require("../src/systems/retos");
 const { pantallaPase } = require("../src/paneles/pase");
-const paseCmd = require("../src/commands/progresion/pase");
+const paseCmd = require("../src/perfil/pase");
+const v2 = require("./helpers/v2");
 const admin = require("../src/adminPanel/pase");
 
 const DIA = 86400 * 1000;
@@ -23,7 +24,7 @@ const dia = (k) => HOY + k * DIA;
 let n = 0;
 const G = () => `g-pase5-${++n}`;
 const persona = () => `p5-${++n}`;
-const descripcion = (p) => p.embeds[0].data.description;
+const descripcion = (p) => v2.texto(p);
 
 function cliente(guilds = []) {
     const enviados = [];
@@ -65,8 +66,8 @@ describe("topes de hoy (#331)", () => {
 
     test("los botones de vistas caben (5 + 1), el de topes está y no hay botón de reclamar", () => {
         const p = pantallaPase(G(), persona(), "resumen", { ahora: HOY });
-        const ids = p.components.flatMap((f) => f.components.map((b) => b.data.custom_id));
-        expect(ids).toEqual([
+        const ids = v2.ids(p);
+        expect(ids.filter((id) => id.startsWith("pase_vista_"))).toEqual([
             "pase_vista_resumen",
             "pase_vista_niveles",
             "pase_vista_misiones",
@@ -174,10 +175,10 @@ describe("día perfecto (#334)", () => {
     test("la vista de misiones enseña el día perfecto y la racha", () => {
         const g = G();
         const u = persona();
-        const antes = pantallaPase(g, u, "misiones", { ahora: HOY }).embeds[0].data.fields.find((f) => f.name === "Día perfecto").value;
+        const antes = v2.campos(pantallaPase(g, u, "misiones", { ahora: HOY }))["Día perfecto"];
         expect(antes).toMatch(/⬜ \*\*Día perfecto\*\* \(las tres misiones\): \+100 XP/);
         completarDia(g, u, HOY);
-        const despues = pantallaPase(g, u, "misiones", { ahora: HOY }).embeds[0].data.fields.find((f) => f.name === "Día perfecto").value;
+        const despues = v2.campos(pantallaPase(g, u, "misiones", { ahora: HOY }))["Día perfecto"];
         expect(despues).toMatch(/✅ \*\*Día perfecto\*\*/);
         expect(despues).toMatch(/Racha:\*\* 1 día seguidos/);
     });
@@ -235,8 +236,7 @@ describe("racha de días perfectos (#335)", () => {
         const g = G();
         const u = persona();
         completarDia(g, u, HOY);
-        const campo = pantallaPase(g, u, "resumen", { ahora: HOY }).embeds[0].data.fields.find((f) => f.name === "🔥 Racha");
-        expect(campo.value).toBe("1 día con las tres misiones");
+        expect(v2.campo(pantallaPase(g, u, "resumen", { ahora: HOY }), "🔥 Racha")).toBe("1 día con las tres misiones");
     });
 });
 
@@ -330,12 +330,11 @@ describe("historial de temporadas (#300)", () => {
         const g = G();
         const [u1] = temporadaCerrada(g);
         const p = pantallaPase(g, persona(), "historial", { ahora: dia(16) });
-        expect(p.embeds[0].data.title).toBe("🕰️ Temporada 1");
+        expect(v2.titulo(p)).toBe("🕰️ Temporada 1");
         expect(descripcion(p)).toMatch(/2\*\* participantes/);
         expect(descripcion(p)).toContain(`<@${u1}>`);
-        const menu = p.components.at(-1).components[0];
-        expect(menu.data.custom_id).toBe("pase_historial_sel");
-        expect(menu.options.map((o) => o.data.value)).toEqual(["0"]);
+        const menu = v2.selects(p).find((s) => s.custom_id === "pase_historial_sel");
+        expect(menu.options.map((o) => o.value)).toEqual(["0"]);
     });
 
     test("el menú del historial lleva a la temporada elegida", async () => {
@@ -344,7 +343,7 @@ describe("historial de temporadas (#300)", () => {
         historial.guardarResumen(g, 0); // el reloj del comando es el de verdad: se guarda el resumen a mano
         const i = { customId: "pase_historial_sel", guildId: g, user: { id: "x" }, values: ["0"], update: jest.fn(async () => {}) };
         await paseCmd.handleButton(null, i);
-        expect(i.update.mock.calls[0][0].embeds[0].data.title).toBe("🕰️ Temporada 1");
+        expect(v2.titulo(i.update.mock.calls[0][0])).toBe("🕰️ Temporada 1");
     });
 });
 
@@ -421,17 +420,16 @@ describe("ajustes de admin (#353)", () => {
         expect(pase.top(g, 5, HOY)[0].nivel).toBe(2);
     });
 
-    test("con el pase desactivado, registrar no suma y /pase no responde con datos", async () => {
+    test("con el pase desactivado, registrar no suma y la pantalla lo dice sin datos", () => {
         const g = G();
         const u = persona();
         guildSettings.setSetting(g, "pase.activo", false);
         expect(pase.registrar(g, u, "casino", 5, HOY)).toBe(0);
         expect(xp(g, u)).toBe(0);
         const p = pantallaPase(g, u);
-        expect(p).toEqual({ content: "🛡️ El pase de batalla está desactivado en este servidor.", embeds: [], components: [] });
-        const i = { guildId: g, user: { id: u }, reply: jest.fn(async () => {}) };
-        await paseCmd.run(null, i);
-        expect(i.reply.mock.calls[0][0].content).toMatch(/desactivado/);
+        expect(p.flags & 64).toBe(0);
+        expect(v2.texto(p)).toMatch(/El pase de batalla está desactivado/);
+        expect(v2.texto(p)).not.toContain("Nivel");
     });
 
     describe("el panel", () => {
@@ -604,13 +602,11 @@ describe("objetos por nivel (#364)", () => {
         const id = objeto("Escudo");
         const nombre = db.prepare("SELECT nombre FROM objeto WHERE id = ?").get(id).nombre;
         guildSettings.setSetting(g, "pase.objetos", JSON.stringify({ 1: id }));
-        const campos = pantallaPase(g, u, "niveles", { ahora: HOY })
-            .embeds[0].data.fields.map((f) => f.value)
-            .join("\n");
-        expect(campos).toContain(`🎁 **Nivel 1** · 80 🪙 + 🎒 ${nombre}`);
+        const c = v2.campos(pantallaPase(g, u, "niveles", { ahora: HOY }));
+        expect([c["Niveles 1–10"], c["Niveles 11–20"]].join("\n")).toContain(`🎁 **Nivel 1** · 80 🪙 + 🎒 ${nombre}`);
         const i = { customId: "pase_reclamar", guildId: g, user: { id: u }, update: jest.fn(async () => {}) };
         await paseCmd.handleButton(null, i);
-        expect(i.update.mock.calls[0][0].embeds[0].data.description).toContain("se cobran solas");
+        expect(v2.texto(i.update.mock.calls[0][0])).toContain("se cobran solas");
         expect(enInventario(u, id)).toBe(0);
         expect(db.prepare("SELECT COUNT(*) AS n FROM pase_recompensas WHERE userId = ?").get(u).n).toBe(0);
         pase.registrar(g, u, "tienda", 1, HOY);

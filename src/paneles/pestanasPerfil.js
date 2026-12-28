@@ -5,9 +5,10 @@
 // página 1 de logros, 🙈 Ocultar secretos, ⏮️ a la página 1 del ranking) y Discord rechazaba el mensaje
 // (COMPONENT_CUSTOM_ID_DUPLICATED). El "_tab" sobra al leer el id: se ignora.
 // El desplegable **Más** va debajo de las pestañas solo en tu propio perfil: lo que se abre desde él lo ve solo
-// quien pulsa (⚙️ Mis ajustes; #1073 añadirá 🛡️ Pase y #999 📌 Pendiente). Para añadir una entrada, añádela a
-// MAS_OPCIONES y atiende su valor en handleSelect de src/commands/progresion/perfil.js.
+// quien pulsa (⚙️ Mis ajustes; #1073 añade 🛡️ Pase, que no sale con el pase desactivado; #999 📌 Pendiente). Para
+// añadir una entrada, añádela a MAS_OPCIONES y atiende su valor en handleSelect de src/commands/progresion/perfil.js.
 const { ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder } = require("discord.js");
+const { ajustes: ajustesPase } = require("../systems/pase/ajustes");
 
 const PESTANAS = [
     { id: "perfil", label: "👤 Perfil", customId: (o, t) => `perfil_ver_${o}_${t}` },
@@ -18,7 +19,10 @@ const PESTANAS = [
 ];
 
 /** Las entradas del desplegable Más (solo en tu propio perfil). */
-const MAS_OPCIONES = [{ value: "ajustes", label: "⚙️ Mis ajustes" }];
+const MAS_OPCIONES = [
+    { value: "pase", label: "🛡️ Pase" },
+    { value: "ajustes", label: "⚙️ Mis ajustes" },
+];
 
 function filaPestanasPerfil(ownerId, targetId, actual) {
     return new ActionRowBuilder().addComponents(
@@ -32,11 +36,13 @@ function filaPestanasPerfil(ownerId, targetId, actual) {
 }
 
 /** Desplegable **Más** bajo las pestañas (solo en tu propio perfil). `actual` resalta la pantalla abierta. */
-function filaMasPerfil(ownerId, targetId, actual = null) {
+function filaMasPerfil(ownerId, targetId, actual = null, guildId = null) {
+    const paseActivo = guildId == null || ajustesPase(guildId).activo;
+    const opciones = MAS_OPCIONES.filter((o) => o.value !== "pase" || paseActivo);
     const menu = new StringSelectMenuBuilder()
         .setCustomId(`perfil_mas_${ownerId}_${targetId}`)
         .setPlaceholder("Más")
-        .addOptions(MAS_OPCIONES.map((o) => ({ ...o, default: o.value === actual })));
+        .addOptions(opciones.map((o) => ({ ...o, default: o.value === actual })));
     return new ActionRowBuilder().addComponents(menu);
 }
 

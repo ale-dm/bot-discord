@@ -310,7 +310,7 @@ function buildLogros(guildId, ownerId, targetId, page = 0, includeHidden = false
         ...menusFiltroLogros(ownerId, targetId, filtro, includeHidden, todos),
         filaPestanasPerfil(ownerId, targetId, "logros"),
     ];
-    if (propio) filas.push(filaMasPerfil(ownerId, targetId));
+    if (propio) filas.push(filaMasPerfil(ownerId, targetId, null, guildId));
     return pantalla({
         color: 0xf1c40f,
         titulo: `## ${tituloLogros(propio, filtro)}`,

@@ -1,11 +1,18 @@
-// 🛡️ Pase de batalla (#36): el panel de /pase (solo lo ves tú): resumen, niveles, misiones, top, topes de hoy (#331) e historial de temporadas
-// (#300).
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder } = require("discord.js");
+// 🛡️ Pase de batalla (#36/#1073): sección de /perfil en Components V2 (solo lo ves tú): resumen, niveles, misiones, top,
+// topes de hoy (#331) e historial de temporadas (#300). El dibujo llegará en #1074.
+const { ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder } = require("discord.js");
 const pase = require("../systems/pase/pase");
 const historial = require("../systems/pase/historial");
 const { ETIQUETAS, MISION_XP, BONUS_DIA_PERFECTO, RACHA_HITOS } = require("../systems/pase/constantes");
 const { ajustes } = require("../systems/pase/ajustes");
 const { fmtNumero } = require("../core/formato");
+const { filaPestanasPerfil, filaMasPerfil } = require("./pestanasPerfil");
+const { pantalla, textoCampos } = require("./perfil/pantallaV2");
+
+const COLOR = 0x2ecc71;
+const COLOR_HISTORIAL = 0x9b59b6;
+const PIE =
+    "Lo que ves solo lo ves tú. Las recompensas son monedas (🪙) y objetos, no permisos de Discord; se cobran solas al subir de nivel.";
 
 const barra = (parte, total) => {
     const llenos = Math.round(10 * Math.min(1, total ? parte / total : 0));
@@ -39,18 +46,17 @@ function filasVistas(actual) {
     ];
 }
 
-/** Vista Niveles: las recompensas de los niveles 1 a 20 (✅ cobrada, 🎁 alcanzada, 🔒 por alcanzar), con el objeto si el nivel lo da (#364). */
-function embedNiveles(e, avisoTxt) {
+/** Texto de los campos de Niveles: las recompensas de los niveles 1 a 20. */
+function bloquesNiveles(e) {
     const linea = (r) =>
         `${r.cobrada ? "✅" : r.alcanzada ? "🎁" : "🔒"} **Nivel ${r.nivel}** · ${fmtNumero(r.monedas)} 🪙${r.objeto ? ` + 🎒 ${r.objeto.nombre}` : ""}`;
-    return new EmbedBuilder()
-        .setColor(0x2ecc71)
-        .setTitle(`📜 Niveles · temporada ${e.temporada + 1}`)
-        .setDescription(`${avisoTxt}Cada nivel alcanzado se cobra solo en tu efectivo.`)
-        .addFields(
-            { name: "Niveles 1–10", value: e.recompensas.slice(0, 10).map(linea).join("\n"), inline: true },
-            { name: "Niveles 11–20", value: e.recompensas.slice(10).map(linea).join("\n"), inline: true },
-        );
+    return [
+        "Cada nivel alcanzado se cobra solo en tu efectivo.",
+        textoCampos([
+            { name: "Niveles 1–10", value: e.recompensas.slice(0, 10).map(linea).join("\n") },
+            { name: "Niveles 11–20", value: e.recompensas.slice(10).map(linea).join("\n") },
+        ]),
+    ];
 }
 
 /** La línea del día perfecto (#334) y la racha (#335) de las misiones y del resumen. */
@@ -62,21 +68,17 @@ function textoDiaPerfecto(e) {
     );
 }
 
-/** Vista Misiones: las de hoy, con su barra de progreso y el día perfecto. */
-function embedMisiones(e, avisoTxt) {
-    return new EmbedBuilder()
-        .setColor(0x2ecc71)
-        .setTitle("🧩 Misiones de hoy")
-        .setDescription(`${avisoTxt}Son 3 al día. Cada una completada da **${MISION_XP}** XP de pase.`)
-        .addFields(
-            {
-                name: "Hoy",
-                value: e.misiones
-                    .map((m) => `${m.completada ? "✅" : "⬜"} ${m.nombre}\n\`${barra(m.progreso, m.meta)}\` ${m.progreso}/${m.meta}`)
-                    .join("\n\n"),
-            },
+function bloquesMisiones(e) {
+    const hoy = e.misiones
+        .map((m) => `${m.completada ? "✅" : "⬜"} ${m.nombre}\n\`${barra(m.progreso, m.meta)}\` ${m.progreso}/${m.meta}`)
+        .join("\n\n");
+    return [
+        `Son 3 al día. Cada una completada da **${MISION_XP}** XP de pase.`,
+        textoCampos([
+            { name: "Hoy", value: hoy },
             { name: "Día perfecto", value: textoDiaPerfecto(e) },
-        );
+        ]),
+    ];
 }
 
 /** Tu posición en el top (#332), si no estás entre los que salen: el puesto y lo que falta para entrar. */
@@ -86,47 +88,34 @@ function textoPosicion(p, limite) {
     return `📍 Tu posición: **#${p.puesto}** · ${fmtNumero(p.xp)} XP. Te faltan **${fmtNumero(p.faltan)}** XP para entrar en el top ${limite}.`;
 }
 
-/** Vista Top: los 10 con más XP de pase en el servidor, y tu puesto si no estás entre ellos. */
-function embedTop(guildId, userId, avisoTxt, ahora) {
+function bloquesTop(guildId, userId, ahora) {
     const top = pase.top(guildId, 10, ahora);
     const lineas = top.length
         ? top.map((t, i) => `${i + 1}. <@${t.userId}> · nivel **${t.nivel}** (${fmtNumero(t.xp)} XP)`).join("\n")
         : "Todavía nadie tiene XP de pase.";
     const posicion = textoPosicion(pase.posicionDe(guildId, userId, 10, ahora), 10);
-    return new EmbedBuilder()
-        .setColor(0x2ecc71)
-        .setTitle("🏆 Top del pase")
-        .setDescription(`${avisoTxt}${lineas}${posicion ? `\n\n${posicion}` : ""}`);
+    return [lineas, posicion].filter(Boolean);
 }
 
-/** Vista Topes (#331): cuánta XP de pase llevas hoy en cada categoría y cuánto te queda hasta su tope diario. */
-function embedTopes(guildId, userId, avisoTxt, ahora) {
+function bloquesTopes(guildId, userId, ahora) {
     const lineas = pase.topesDeHoy(guildId, userId, ahora).map((t) => {
         const resto = t.tope - t.usado;
         return `${t.lleno ? "🔴" : "🟢"} ${ETIQUETAS[t.categoria]}: **${fmtNumero(t.usado)} / ${fmtNumero(t.tope)}** XP${t.lleno ? " · tope alcanzado" : ` · quedan ${fmtNumero(resto)}`}`;
     });
-    return new EmbedBuilder()
-        .setColor(0x2ecc71)
-        .setTitle("📊 Topes de hoy")
-        .setDescription(
-            `${avisoTxt}La XP de pase de cada categoría tiene un tope diario (se reinicia a medianoche, hora de Madrid). Las misiones y el día perfecto van aparte.\n\n${lineas.join("\n")}`,
-        );
+    return [
+        "La XP de pase de cada categoría tiene un tope diario (se reinicia a medianoche, hora de Madrid). Las misiones y el día perfecto van aparte.",
+        lineas.join("\n"),
+    ];
 }
 
-/** Vista Resumen: el nivel con su barra de XP, la próxima recompensa, lo ya cobrado y la racha. */
-function embedResumen(e, avisoTxt, ahora) {
+function bloquesResumen(e, ahora) {
     const siguiente = e.nivel < pase.NIVEL_MAX ? e.recompensas[e.nivel] : null;
     const cobradas = e.recompensas.filter((r) => r.cobrada);
-    const subtitulo = `Termina en ${dias(e.fin - ahora)}`;
     const bar = e.xpSiguiente ? barra(e.xp - e.xpNivelActual, e.xpSiguiente - e.xpNivelActual) : "██████████";
-    return new EmbedBuilder()
-        .setColor(0x2ecc71)
-        .setTitle(`🛡️ Pase de batalla · temporada ${e.temporada + 1}`)
-        .setDescription(
-            `${avisoTxt}${subtitulo}\n\n**Nivel ${e.nivel}** de ${pase.NIVEL_MAX}\n\`${bar}\` ${fmtNumero(e.xp)}` +
-                (e.xpSiguiente ? ` / ${fmtNumero(e.xpSiguiente)} XP` : " XP (nivel máximo)"),
-        )
-        .addFields(
+    return [
+        `Termina en ${dias(e.fin - ahora)}`,
+        `**Nivel ${e.nivel}** de ${pase.NIVEL_MAX}\n\`${bar}\` ${fmtNumero(e.xp)}${e.xpSiguiente ? ` / ${fmtNumero(e.xpSiguiente)} XP` : " XP (nivel máximo)"}`,
+        textoCampos([
             {
                 name: "Próxima recompensa",
                 value: siguiente ? `Nivel ${siguiente.nivel}: ${fmtNumero(siguiente.monedas)} 🪙` : "Ya están todas.",
@@ -140,7 +129,8 @@ function embedResumen(e, avisoTxt, ahora) {
                 inline: true,
             },
             { name: "🔥 Racha", value: `${e.racha.dias} ${e.racha.dias === 1 ? "día" : "días"} con las tres misiones`, inline: true },
-        );
+        ]),
+    ];
 }
 
 /** El resumen de una temporada pasada (#300): quién participó, el top, el nivel más alto y lo cobrado. */
@@ -156,16 +146,18 @@ function textoTemporadaPasada(r) {
 }
 
 /** Vista Historial (#300): las temporadas ya cerradas y, con el menú, el resumen de la que elijas (por defecto, la última). */
-function pantallaHistorial(guildId, avisoTxt, temporada, ahora) {
+function datosHistorial(guildId, temporada, ahora) {
     historial.cerrarPasadas(ahora); // por si una temporada acaba de cerrarse y el cron aún no la ha guardado
     const pasadas = historial.temporadasPasadas(guildId);
-    const embed = new EmbedBuilder().setColor(0x9b59b6).setTitle("🕰️ Historial de temporadas");
     if (!pasadas.length) {
-        embed.setDescription(`${avisoTxt}Todavía no ha acabado ninguna temporada.`);
-        return { embed, menu: null };
+        return {
+            color: COLOR_HISTORIAL,
+            titulo: "## 🕰️ Historial de temporadas",
+            bloques: ["Todavía no ha acabado ninguna temporada."],
+            menu: null,
+        };
     }
     const elegida = pasadas.find((p) => p.temporada === Number(temporada)) || pasadas[0];
-    embed.setTitle(`🕰️ Temporada ${elegida.temporada + 1}`).setDescription(`${avisoTxt}${textoTemporadaPasada(elegida)}`);
     const menu = new StringSelectMenuBuilder()
         .setCustomId("pase_historial_sel")
         .setPlaceholder("Otra temporada")
@@ -176,36 +168,40 @@ function pantallaHistorial(guildId, avisoTxt, temporada, ahora) {
                 default: p.temporada === elegida.temporada,
             })),
         );
-    return { embed, menu: new ActionRowBuilder().addComponents(menu) };
+    return {
+        color: COLOR_HISTORIAL,
+        titulo: `## 🕰️ Temporada ${elegida.temporada + 1}`,
+        bloques: [textoTemporadaPasada(elegida)],
+        menu: new ActionRowBuilder().addComponents(menu),
+    };
 }
 
-/** La pantalla de /pase con el pase desactivado (#353): sin datos. */
-const pantallaDesactivada = () => ({
-    content: "🛡️ El pase de batalla está desactivado en este servidor.",
-    embeds: [],
-    components: [],
-});
+function datosVista(guildId, userId, vista, ahora, e, temporada) {
+    if (vista === "niveles") return { color: COLOR, titulo: `## 📜 Niveles · temporada ${e.temporada + 1}`, bloques: bloquesNiveles(e) };
+    if (vista === "misiones") return { color: COLOR, titulo: "## 🧩 Misiones de hoy", bloques: bloquesMisiones(e) };
+    if (vista === "top") return { color: COLOR, titulo: "## 🏆 Top del pase", bloques: bloquesTop(guildId, userId, ahora) };
+    if (vista === "topes") return { color: COLOR, titulo: "## 📊 Topes de hoy", bloques: bloquesTopes(guildId, userId, ahora) };
+    if (vista === "historial") return datosHistorial(guildId, temporada, ahora);
+    return {
+        color: COLOR,
+        titulo: `## 🛡️ Pase de batalla · temporada ${e.temporada + 1}`,
+        bloques: bloquesResumen(e, ahora),
+    };
+}
 
 /**
  * La pantalla de una vista: "resumen", "niveles", "misiones", "top", "topes" o "historial". `aviso`: resultado de la última acción;
  * `temporada`: la temporada pasada que se enseña en el historial.
  */
 function pantallaPase(guildId, userId, vista = "resumen", { aviso = null, ahora = Date.now(), temporada = null } = {}) {
-    if (!ajustes(guildId).activo) return pantallaDesactivada();
+    if (!ajustes(guildId).activo) {
+        return pantalla({ color: 0x95a5a6, bloques: ["🛡️ El pase de batalla está desactivado en este servidor."] });
+    }
     const e = pase.estado(guildId, userId, ahora);
-    const avisoTxt = aviso ? `${aviso}\n\n` : "";
-    let embed;
-    let menu = null;
-    if (vista === "niveles") embed = embedNiveles(e, avisoTxt);
-    else if (vista === "misiones") embed = embedMisiones(e, avisoTxt);
-    else if (vista === "top") embed = embedTop(guildId, userId, avisoTxt, ahora);
-    else if (vista === "topes") embed = embedTopes(guildId, userId, avisoTxt, ahora);
-    else if (vista === "historial") ({ embed, menu } = pantallaHistorial(guildId, avisoTxt, temporada, ahora));
-    else embed = embedResumen(e, avisoTxt, ahora);
-    embed.setFooter({
-        text: "Lo que ves solo lo ves tú. Las recompensas son monedas (🪙) y objetos, no permisos de Discord; se cobran solas al subir de nivel.",
-    });
-    return { content: "", embeds: [embed], components: [...filasVistas(vista), ...(menu ? [menu] : [])] };
+    const datos = datosVista(guildId, userId, vista, ahora, e, temporada);
+    const filas = [...filasVistas(vista), ...(datos.menu ? [datos.menu] : []), filaPestanasPerfil(userId, userId, null)];
+    filas.push(filaMasPerfil(userId, userId, "pase", guildId));
+    return pantalla({ color: datos.color, titulo: datos.titulo, aviso, bloques: datos.bloques, pie: PIE, filas });
 }
 
 module.exports = { pantallaPase, textoTemporadaPasada };

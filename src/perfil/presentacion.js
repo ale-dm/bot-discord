@@ -2,11 +2,14 @@
 // Conserva los ids ya publicados (`presentacion_editar_*` y `presentacion_modal`) y la clave ACL `presentacion`.
 const { ActionRowBuilder, ModalBuilder, TextInputBuilder, TextInputStyle, MessageFlags } = require("discord.js");
 const presentaciones = require("../systems/presentaciones");
+const { buildAjustes } = require("../paneles/perfil/ajustes");
 const { efimero } = require("../discord/respuestas");
+const { enPrivado } = require("./ajustesComun");
 
+const PREFIJO_MODAL_AJUSTES = "perfil_ajustes_presentacionmodal_";
 const avisoRapido = (content) => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
 
-function formulario(userId) {
+function crearFormulario(userId, customId) {
     const actual = presentaciones.obtener(userId);
     const texto = new TextInputBuilder()
         .setCustomId("texto")
@@ -17,9 +20,21 @@ function formulario(userId) {
         .setRequired(false);
     if (actual) texto.setValue(actual);
     return new ModalBuilder()
-        .setCustomId("presentacion_modal")
+        .setCustomId(customId)
         .setTitle("💬 Tu presentación")
         .addComponents(new ActionRowBuilder().addComponents(texto));
+}
+
+function formulario(userId) {
+    return crearFormulario(userId, "presentacion_modal");
+}
+
+function formularioAjustes(ownerId, targetId) {
+    return crearFormulario(ownerId, `${PREFIJO_MODAL_AJUSTES}${ownerId}_${targetId}`);
+}
+
+function avisoGuardado(r) {
+    return r.texto ? `✅ Presentación guardada: «${presentaciones.escapar(r.texto)}»` : "🗑️ Presentación borrada.";
 }
 
 function esPropia(interaction) {
@@ -31,6 +46,7 @@ module.exports = {
     formulario,
     componentHandlers: [
         { types: ["modal"], prefixes: ["presentacion_modal"], method: "handleModal", acl: "presentacion" },
+        { types: ["modal"], prefixes: [PREFIJO_MODAL_AJUSTES], method: "handleModalAjustes", acl: "presentacion" },
         { types: ["button"], prefixes: ["presentacion_editar_"], method: "handleButton", acl: "presentacion" },
         { types: ["button"], prefixes: ["perfil_ajustes_presentacion_"], method: "handleAjustes", acl: "presentacion" },
     ],
@@ -45,14 +61,23 @@ module.exports = {
     // perfil_ajustes_presentacion_{owner}_{target}: el botón de ⚙️ Mis ajustes.
     async handleAjustes(client, interaction) {
         if (!esPropia(interaction)) return interaction.reply(avisoRapido("⛔ Solo puedes editar tu propia presentación."));
-        return interaction.showModal(formulario(interaction.user.id));
+        const parts = interaction.customId.split("_");
+        return interaction.showModal(formularioAjustes(parts[3], parts[4]));
     },
 
+    // Modal ya publicado: sigue contestando con la confirmación sin tocar el mensaje (p. ej. 👤 Perfil público).
     async handleModal(client, interaction) {
         const r = presentaciones.guardar(interaction.user.id, interaction.fields.getTextInputValue("texto"));
         if (!r.ok) return interaction.reply(efimero(r.mensaje));
-        return interaction.reply(
-            efimero(r.texto ? `✅ Presentación guardada: «${presentaciones.escapar(r.texto)}»` : "🗑️ Presentación borrada."),
-        );
+        return interaction.reply(efimero(avisoGuardado(r)));
+    },
+
+    // Modal de ⚙️ Mis ajustes: guarda y repinta Mis ajustes (en privado) con el aviso.
+    async handleModalAjustes(client, interaction) {
+        if (!esPropia(interaction)) return interaction.reply(avisoRapido("⛔ Solo puedes editar tu propia presentación."));
+        if (!interaction.guildId) return interaction.reply(avisoRapido("Este ajuste solo funciona en servidores."));
+        const r = presentaciones.guardar(interaction.user.id, interaction.fields.getTextInputValue("texto"));
+        if (!r.ok) return interaction.reply(efimero(r.mensaje));
+        return enPrivado(interaction, () => buildAjustes(interaction.guildId, interaction.user.id, avisoGuardado(r)));
     },
 };

@@ -333,6 +333,12 @@ async function generarMuestrasPaneles(outDir) {
     const seguroPanel = require("../src/paneles/seguroAntirrobo");
     const depositoPanel = require("../src/paneles/deposito");
     const ayudaPlex = require("../tests/ayudaPlex");
+    const paseSistema = require("../src/systems/pase/pase");
+    const { misionesDeHoy } = require("../src/systems/pase/misiones");
+    const historialPase = require("../src/systems/pase/historial");
+    const { pantallaPase } = require("../src/paneles/pase");
+    const invitacionesSistema = require("../src/systems/invitaciones");
+    const { pantallaInvitaciones } = require("../src/paneles/invitaciones");
 
     const G = ayudaPlex.nuevoGuild("muestra-perfil");
     const nombres = ["DuendeDePrueba", "Gnomo", "Hada", "Elfo", "Orco", "Trasgo", "Mago", "Sirena", "Titán", "Nube", "Rayo", "Olmo"];
@@ -501,6 +507,77 @@ async function generarMuestrasPaneles(outDir) {
     ).run(G, Date.now(), Date.now());
     privacidad.fijar("disc-3", true);
 
+    // 🛡️ Datos inventados del pase (temporada actual y una cerrada) y de las invitaciones para sus pantallas.
+    const ahoraMuestra = Date.now();
+    const temporadaActual = paseSistema.temporadaDe(ahoraMuestra).numero;
+    for (const [id, xp] of [
+        ["disc-1", 430],
+        ["disc-2", 260],
+        ["disc-3", 120],
+        ["top-1", 900],
+    ]) {
+        db.prepare("INSERT OR REPLACE INTO pase_progreso (guildId, temporada, userId, xp) VALUES (?, ?, ?, ?)").run(
+            G,
+            temporadaActual,
+            id,
+            xp,
+        );
+    }
+    for (const [userId, nivel] of [
+        ["disc-1", 1],
+        ["disc-1", 2],
+        ["disc-2", 1],
+    ]) {
+        db.prepare("INSERT OR REPLACE INTO pase_recompensas (guildId, temporada, userId, nivel, cobrado_en) VALUES (?, ?, ?, ?, ?)").run(
+            G,
+            temporadaActual,
+            userId,
+            nivel,
+            ahoraMuestra,
+        );
+    }
+    const diaMuestra = paseSistema.diaDe(ahoraMuestra);
+    misionesDeHoy(ahoraMuestra).forEach((m, i) => {
+        db.prepare(
+            "INSERT OR REPLACE INTO pase_misiones (guildId, temporada, userId, dia, mision, progreso, completada) VALUES (?, ?, 'disc-1', ?, ?, ?, ?)",
+        ).run(G, temporadaActual, diaMuestra, m.id, i === 0 ? Math.min(12, m.meta) : i === 1 ? m.meta : 0, i === 1 ? 1 : 0);
+    });
+    const pasada = temporadaActual - 1;
+    if (pasada >= 0) {
+        for (const [id, xp] of [
+            ["disc-1", 2000],
+            ["disc-2", 300],
+            ["disc-3", 50],
+        ]) {
+            db.prepare("INSERT OR IGNORE INTO pase_progreso (guildId, temporada, userId, xp) VALUES (?, ?, ?, ?)").run(G, pasada, id, xp);
+        }
+        for (const nivel of [1, 2, 3]) {
+            db.prepare(
+                "INSERT OR IGNORE INTO pase_recompensas (guildId, temporada, userId, nivel, cobrado_en) VALUES (?, ?, 'disc-1', ?, ?)",
+            ).run(G, pasada, nivel, ahoraMuestra);
+        }
+        historialPase.guardarResumen(G, pasada, ahoraMuestra);
+    }
+    const DIA = 24 * 3600 * 1000;
+    const invitar = (invitadoId, invitadorId, codigo, entro) =>
+        invitacionesSistema.registrar({ guildId: G, invitadoId, invitadorId, codigo, cuentaCreada: ahoraMuestra - 400 * DIA }, entro);
+    for (const [invitado, invitador, offset] of [
+        ["inv-disc-1a", "disc-1", 30],
+        ["inv-disc-1b", "disc-1", 25],
+        ["inv-disc-2a", "disc-2", 28],
+        ["inv-disc-2b", "disc-2", 22],
+        ["inv-disc-2c", "disc-2", 16],
+    ]) {
+        invitar(invitado, invitador, "muestra", ahoraMuestra - offset * DIA);
+        invitacionesSistema.madurar({ guildId: G, invitadoId: invitado, esMiembro: true, nivel: 6 }, ahoraMuestra);
+    }
+    invitar("inv-pendiente-1", "disc-1", "muestra", ahoraMuestra - 2 * DIA);
+    invitar("inv-pendiente-2", "disc-1", "muestra", ahoraMuestra - 5 * DIA);
+    invitacionesSistema.registrar(
+        { guildId: G, invitadoId: "inv-invalida", invitadorId: "disc-1", codigo: "muestra", cuentaCreada: ahoraMuestra },
+        ahoraMuestra,
+    );
+
     const muestras = [];
     const anadir = (nombre, payload) => muestras.push([nombre, payload]);
     anadir("01-perfil-propio", await perfil.buildPerfil(guild, "disc-1", "disc-1"));
@@ -559,6 +636,13 @@ async function generarMuestrasPaneles(outDir) {
     anadir("39-equipos-sin-equipos", buildEquipos("disc-2"));
     anadir("40-equipos-resultados", buildResultadosEquipos("disc-1", "real", ["Real Madrid", "Real Sociedad"]));
     anadir("41-equipos-sin-resultados", buildResultadosEquipos("disc-1", "equipo inventado", []));
+    anadir("42-pase-resumen", pantallaPase(G, "disc-1", "resumen", { ahora: ahoraMuestra }));
+    anadir("43-pase-niveles", pantallaPase(G, "disc-1", "niveles", { ahora: ahoraMuestra }));
+    anadir("44-pase-misiones", pantallaPase(G, "disc-1", "misiones", { ahora: ahoraMuestra }));
+    anadir("45-pase-top", pantallaPase(G, "disc-1", "top", { ahora: ahoraMuestra }));
+    anadir("46-pase-topes", pantallaPase(G, "disc-1", "topes", { ahora: ahoraMuestra }));
+    anadir("47-pase-historial", pantallaPase(G, "disc-1", "historial", { ahora: ahoraMuestra }));
+    anadir("48-invitaciones", pantallaInvitaciones(G, "disc-1"));
 
     const salidaHtml = [];
     for (const [nombre, payload] of muestras) {

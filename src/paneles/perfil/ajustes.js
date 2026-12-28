@@ -119,7 +119,7 @@ function buildAjustes(guildId, userId, aviso = null) {
             filaBotonesAjustes(userId),
             filaAjustesPersonales(userId),
             filaPestanasPerfil(userId, userId, null),
-            filaMasPerfil(userId, userId, "ajustes"),
+            filaMasPerfil(userId, userId, "ajustes", guildId),
         ],
     });
 }

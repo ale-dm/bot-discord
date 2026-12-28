@@ -70,6 +70,12 @@ const mensajePrivado = (userId = U) => ({
     interaction: { user: { id: userId } },
     components: [],
 });
+const mensajePublico = (userId = U) => ({
+    id: nuevoId("publico"),
+    flags: FLAG_V2,
+    interaction: { user: { id: userId } },
+    components: [],
+});
 
 function interaccion(customId, extra = {}) {
     return {
@@ -176,7 +182,7 @@ test("✏️ Presentación se abre desde Mis ajustes y por el botón ya publicad
     await presentacion.handleAjustes(null, desdeAjustes);
     expect(desdeAjustes.showModal).toHaveBeenCalledTimes(1);
     const modal = desdeAjustes.showModal.mock.calls[0][0].toJSON();
-    expect(modal.custom_id).toBe("presentacion_modal");
+    expect(modal.custom_id).toBe(`perfil_ajustes_presentacionmodal_${U}_${U}`);
     expect(modal.components[0].components[0]).toMatchObject({ custom_id: "texto", value: "mi frase", max_length: 150 });
 
     const publicado = interaccion(`presentacion_editar_${U}`);
@@ -217,6 +223,7 @@ test("la presentación conserva su clave ACL en botones y modal ya publicados y 
     for (const [tipo, customId] of [
         ["button", `perfil_ajustes_presentacion_${U}_${U}`],
         ["button", `presentacion_editar_${U}`],
+        ["modal", `perfil_ajustes_presentacionmodal_${U}_${U}`],
         ["modal", "presentacion_modal"],
     ]) {
         expect(router.match(idsRouter(customId, tipo))).toMatchObject({ acl: "presentacion" });
@@ -226,6 +233,45 @@ test("la presentación conserva su clave ACL en botones y modal ya publicados y 
     expect(aviso.ok).toBe(false);
     expect(aviso.message).toContain("El editor de presentación está deshabilitado");
     expect(aviso.message).not.toContain("/presentacion");
+});
+
+test("guardar la presentación desde Mis ajustes repinta Mis ajustes con el aviso; desde el perfil público no se sobrescribe", async () => {
+    presentaciones.guardar(U, "antes");
+    const privado = interaccion(`perfil_ajustes_presentacionmodal_${U}_${U}`, {
+        fields: { getTextInputValue: () => "después" },
+        message: mensajePrivado(),
+    });
+    await presentacion.handleModalAjustes(null, privado);
+    expect(privado.reply).not.toHaveBeenCalled();
+    expect(privado.deferUpdate).toHaveBeenCalledTimes(1);
+    const repintado = payloadEditado(privado);
+    expect(texto(repintado)).toContain("💬 **Presentación:** después");
+    expect(texto(repintado)).toContain("Presentación guardada");
+    expect(texto(repintado)).toContain("Mis ajustes");
+    expect(presentaciones.obtener(U)).toBe("después");
+
+    // Otra persona no puede enviar el modal de Mis ajustes ni cambiar la presentación.
+    const ajena = interaccion(`perfil_ajustes_presentacionmodal_${U}_${U}`, {
+        user: { id: "otro", username: "otro" },
+        fields: { getTextInputValue: () => "intrusa" },
+    });
+    await presentacion.handleModalAjustes(null, ajena);
+    expect(presentaciones.obtener(U)).toBe("después");
+    expect(ajena.reply.mock.calls[0][0].flags & MessageFlags.Ephemeral).toBe(MessageFlags.Ephemeral);
+
+    // El modal ya publicado desde 👤 Perfil (público) contesta en privado sin tocar el mensaje con Mis ajustes.
+    const publico = interaccion("presentacion_modal", {
+        fields: { getTextInputValue: () => "otra frase" },
+        message: mensajePublico(),
+    });
+    await presentacion.handleModal(null, publico);
+    expect(publico.reply.mock.calls[0][0].content).toMatch(/guardada/);
+    expect(publico.reply.mock.calls[0][0].flags & MessageFlags.Ephemeral).toBe(MessageFlags.Ephemeral);
+    expect(publico.update).not.toHaveBeenCalled();
+    expect(publico.deferUpdate).not.toHaveBeenCalled();
+    expect(publico.editReply).not.toHaveBeenCalled();
+    expect(presentaciones.obtener(U)).toBe("otra frase");
+    expect(texto(comprobar(await perfil.buildPerfil(guild, U, U), "perfil con presentación"))).toContain("otra frase");
 });
 
 test("🎂 Cumpleaños: sin fecha guardada, guardar con formulario, validar y ver los próximos cinco", async () => {

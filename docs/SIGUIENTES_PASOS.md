@@ -74,9 +74,10 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   inventados, pendiente del visto bueno del usuario; no toca todavía `/perfil`) y #1071 (todas las pantallas en Components
   V2, hecho en `developer`; quedan sus pruebas manuales, T-141). Del paquete 2 ya están hechos #998 (⚙️ Mis ajustes,
   el desplegable **Más**, la vista previa del color y la desaparición de `/avisos`, en `developer`; prueba manual
-  T-142) y #1072 (presentación, cumpleaños y equipos favoritos dentro de Mis ajustes, y la desaparición de
-  `/presentacion`, `/cumpleaños` y `/favoritos`, también en `developer`; prueba manual T-143); queda #1073 (🛡️ Pase
-  en Más e invitaciones en 💰 Economía).
+  T-142), #1072 (presentación, cumpleaños y equipos favoritos dentro de Mis ajustes, y la desaparición de
+  `/presentacion`, `/cumpleaños` y `/favoritos`, también en `developer`; prueba manual T-143) y #1073 (🛡️ Pase
+  en Más e invitaciones en 💰 Economía, con `/pase` e `/invitaciones` fuera, en `developer`; prueba manual T-144).
+  **Paquete 2 terminado en `developer`; sigue el paquete 3 (#996, #997 y #684).**
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
   bot por nivel (`src/systems/ventajas.js`). Los roles de administración ya solo dan acceso a canales.
 - **Releases por versión**: desde #835 cada PR `developer → main` es una release con versión `vX.Y.Z` en `package.json`,
@@ -207,7 +208,7 @@ hablada), #803 (distintivo en rankings) y #805 (trato del Duende).
 | `src/systems/xp/vozDiaria.js` | Segundos en voz por persona y día (`xp_voz_diaria`) para las horas del mes y el ranking de voz |
 | `src/systems/logros/porcentajes.js` | Porcentaje de miembros con actividad (o vinculados a Plex) que tiene cada logro |
 | `src/systems/resumenMensual.js` | Resumen mensual privado: mensajes, XP, voz y logros del mes anterior |
-| `src/systems/pase/pase.js`, `src/paneles/pase.js`, `src/commands/progresion/pase.js` | Pase de batalla; `/pase` |
+| `src/systems/pase/pase.js`, `src/paneles/pase.js`, `src/perfil/pase.js` | Pase de batalla dentro de `/perfil` |
 | `src/systems/achievementsSystem.js` | Cada logro completado da XP de pase (no los de la importación de Plex) |
 | `src/systems/apuestas/misJugadas.js`, `src/paneles/misJugadas.js` | Combinadas en 📋 Mis jugadas y en las estadísticas |
 | `src/adminPanel/apuestas.js` | `/paneladmin` → ⚽ Apuestas, incluidos los premios de la liga |

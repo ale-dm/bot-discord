@@ -523,12 +523,16 @@ y Plex, respetando en cada columna la economía y los logros de Plex que esa per
 | Pestaña | Qué hay |
 |---|---|
 | 👤 Perfil | Nivel, XP, rango, racha, ranking, horas de voz (totales y del mes, con «desde el DD/MM» si el mes se empezó a contar a medias), logros X/Y, dinero y próxima recompensa; gráfica **📈 XP · últimos 30 días** en barras con total y media (por días con datos si el historial de `xp_diaria` es parcial, con «Pocos días de datos: desde el DD/MM (N de 30 días)»); **⭐ Vitrina** con los logros elegidos (a otras personas sin los de Plex ocultos); solo en tu propio perfil, estimación de días para subir de nivel ⏳ A tu ritmo (según la XP de los últimos 7 días; sin actividad reciente no da fecha), con los botones 🎭 Recompensas de nivel y 🍿 Plex (si tiene Plex vinculado) |
-| 💰 Economía | Efectivo, banco y total, lo ganado y perdido en el casino, la cartera cripto valorada y los objetos. En tu perfil, con 🏦 Ingresar · 💵 Sacar · 💸 Transferir · 📜 Movimientos (ver [Dinero](#7-economía-banco-tienda-e-inventario)) |
+| 💰 Economía | Efectivo, banco y total, lo ganado y perdido en el casino, la cartera cripto valorada y los objetos. En tu perfil, con 🏦 Ingresar · 💵 Sacar · 💸 Transferir · 📜 Movimientos · 📋 Encargos y **📨 Invitaciones** (en privado; ver [Dinero](#7-economía-banco-tienda-e-inventario)) |
 | 🎲 Juegos | Abre `/casino` en un mensaje nuevo privado (casino, apuestas, retos, mis jugadas y stats) |
 | 🏅 Logros | Ver [Logros](#5-logros) |
 | 🏆 Rankings | Uno a la vez, con un menú: 📈 Nivel (con páginas) · 🎙️ Voz (horas del mes y de siempre) · 💰 Riqueza (efectivo + banco) · 🎰 Casino · 🏅 Logros · 💎 TTCL · 🍿 Plex · ⭐ Valoraciones · ⚽ Apostadores · 🔥 Rachas · 📅 Esta semana · 🗓️ Semanas · 🏦 Patrimonio neto. En todos, si participas y no sales en la lista visible, aparece al final «👤 Tu puesto» con tu posición y tu dato (en Plex, Valoraciones y Voz, al final del bloque en el que participas). Quien ya no está en el servidor no sale en los rankings actuales ni ocupa puesto (tampoco en la ficha 🏆 Ranking ni en ⚖️ Comparar, donde sale «Sin puesto»); si vuelve, reaparece con lo que tenía. Si no se puede saber quién está (miembros sin cargar, fallo, tardanza o respuesta parcial de Discord), no se filtra a nadie. El resto de rankings (casino, Plex y sus herramientas, cripto, apuestas, liga, invitaciones y sonidos) hacen lo mismo; el histórico 🗓️ Semanas conserva a sus ganadores |
 
-**⚙️ Mis ajustes** (#998/#1072): en tu propio perfil, debajo de las pestañas, hay un desplegable **Más** (solo sale en tu perfil; lo que abre lo ves solo tú): **⚙️ Mis ajustes** se abre siempre en privado y `/perfil seccion:ajustes` entra directo, también en privado. Reúne en un solo desplegable los interruptores de 🔔 aviso del domingo, 📢 anunciar mis niveles, 🙈 ocultar mi economía y 🍿 ocultar mis logros de Plex (los dos últimos siguen también en 💰 Economía y 🏅 Logros, y se reflejan en ambos sitios), el botón **🔔 Avisos por DM** con todos los tipos de DM y 🌙 no molestar (sustituye al antiguo comando `/avisos`, que desapareció; conserva su clave de permisos `avisos` para canal y rol, también en botones y menús ya publicados), **🎨 Color de nombre** (desde el nivel 50; elige el color, dibuja una vista previa de tu nombre y solo lo aplica al pulsar ✅ Confirmar, aunque si falla el dibujo se puede confirmar igualmente), **✏️ Presentación** (el formulario de siempre, hasta 150 caracteres; vacío la borra; sigue saliendo en 👤 Perfil y el botón ✏️ Presentación y el modal ya publicados siguen funcionando), **🎂 Cumpleaños** (ver el tuyo, guardarlo con día y mes en un formulario, borrarlo y ver los próximos cinco; es por servidor, conserva su clave `cumpleaños` y los anuncios no cambian) y **⭐ Equipos favoritos** (tus equipos y sus próximos partidos con cuotas, buscar por nombre escribiendo y elegir de una lista de hasta 25 resultados, seguir hasta 10 sin duplicar y dejar de seguir; conserva su clave `favoritos`), y un enlace a la **⭐ privacidad de las reseñas de Plex**, que sigue viviendo en `/plex` → ⭐ Reseñas. Los comandos `/presentacion`, `/cumpleaños` y `/favoritos` desaparecieron. Los menús y botones de colores ya publicados siguen funcionando, y nadie ve ni cambia los ajustes de otra persona, tampoco con `/perfil usuario:`. 
+**⚙️ Mis ajustes** (#998/#1072): en tu propio perfil, debajo de las pestañas, hay un desplegable **Más** (solo sale en tu perfil; lo que abre lo ves solo tú): **⚙️ Mis ajustes** se abre siempre en privado y `/perfil seccion:ajustes` entra directo, también en privado. Reúne en un solo desplegable los interruptores de 🔔 aviso del domingo, 📢 anunciar mis niveles, 🙈 ocultar mi economía y 🍿 ocultar mis logros de Plex (los dos últimos siguen también en 💰 Economía y 🏅 Logros, y se reflejan en ambos sitios), el botón **🔔 Avisos por DM** con todos los tipos de DM y 🌙 no molestar (sustituye al antiguo comando `/avisos`, que desapareció; conserva su clave de permisos `avisos` para canal y rol, también en botones y menús ya publicados), **🎨 Color de nombre** (desde el nivel 50; elige el color, dibuja una vista previa de tu nombre y solo lo aplica al pulsar ✅ Confirmar, aunque si falla el dibujo se puede confirmar igualmente), **✏️ Presentación** (el formulario de siempre, hasta 150 caracteres; vacío la borra; sigue saliendo en 👤 Perfil y el botón ✏️ Presentación y el modal ya publicados siguen funcionando; al guardar desde Mis ajustes se repinta Mis ajustes en privado con el aviso, y desde 👤 Perfil público no se sobrescribe el mensaje), **🎂 Cumpleaños** (ver el tuyo, guardarlo con día y mes en un formulario, borrarlo y ver los próximos cinco; es por servidor, conserva su clave `cumpleaños` y los anuncios no cambian) y **⭐ Equipos favoritos** (tus equipos y sus próximos partidos con cuotas, buscar por nombre escribiendo y elegir de una lista de hasta 25 resultados, seguir hasta 10 sin duplicar y dejar de seguir; conserva su clave `favoritos`), y un enlace a la **⭐ privacidad de las reseñas de Plex**, que sigue viviendo en `/plex` → ⭐ Reseñas. Los comandos `/presentacion`, `/cumpleaños` y `/favoritos` desaparecieron. Los menús y botones de colores ya publicados siguen funcionando, y nadie ve ni cambia los ajustes de otra persona, tampoco con `/perfil usuario:`. 
+
+**🛡️ Pase** (#1073): en el desplegable **Más** de tu perfil (solo en el tuyo y en privado) hay **🛡️ Pase**, que conserva sus seis vistas (resumen, niveles, misiones, top, topes e historial) y el menú de temporadas pasadas; con el pase desactivado en `/paneladmin` la opción desaparece de todas las pantallas y los botones ya publicados muestran el aviso. `/perfil seccion:pase` entra directo y en privado; con `/perfil usuario:otro seccion:pase` avisa de que el pase es solo tuyo, y nadie ve el pase de otra persona. El comando `/pase` desapareció; los botones y menús `pase_*` ya publicados (también en mensajes antiguos en embed) siguen funcionando, se convierten a Components V2 y conservan su clave de permisos `pase` para canal y rol.
+
+**📨 Invitaciones** (#1073): en tu 💰 Economía hay un botón **📨 Invitaciones** que abre en privado la pantalla de invitados (solo en tu propia economía; en la ajena o si la economía está oculta a los demás no sale). Conserva su clave de permisos `invitaciones` para canal y rol, y el comando `/invitaciones` desapareció.
 
 **📅 Resumen mensual**: el día 1 de cada mes, desde las 10:00, llega por DM un resumen privado de la actividad del mes
 anterior (todos los mensajes de personas en canales no ignorados, XP, voz y logros conseguidos). Solo a quien tuvo
@@ -730,7 +734,7 @@ En `/perfil` → 💰 Economía → **📋 Encargos**, cada lunes te tocan **tre
 
 ### 📨 Recompensa por invitar (#522)
 
-Cuando alguien entra al servidor con **un enlace de invitación tuyo** (el enlace propio del servidor no cuenta), el bot lo apunta. Si se queda **7 días** y llega al **nivel 5**, cobras **500 🪙**, con premios extra al llegar a 5 (2.500), 10 (5.000) y 25 (15.000) invitados; te llega un DM (se apaga en `/perfil` → ⚙️ Mis ajustes). Para que no se pueda farmear: cada persona cuenta una sola vez por servidor aunque salga y vuelva, no cuentan las cuentas de Discord de menos de 7 días, ni invitarse a uno mismo, ni las invitaciones cruzadas, ni más de 10 en 24 horas, y si tu invitado se va antes de cumplir, no se paga. `/invitaciones` enseña a quién has invitado (⏳ pendiente, ✅ madurado, 🚪 se fue o 🚫 no cuenta), lo que has cobrado, el próximo hito y quién invita más. Hace falta que el bot tenga el permiso **Gestionar servidor** para ver las invitaciones.
+Cuando alguien entra al servidor con **un enlace de invitación tuyo** (el enlace propio del servidor no cuenta), el bot lo apunta. Si se queda **7 días** y llega al **nivel 5**, cobras **500 🪙**, con premios extra al llegar a 5 (2.500), 10 (5.000) y 25 (15.000) invitados; te llega un DM (se apaga en `/perfil` → ⚙️ Mis ajustes). Para que no se pueda farmear: cada persona cuenta una sola vez por servidor aunque salga y vuelva, no cuentan las cuentas de Discord de menos de 7 días, ni invitarse a uno mismo, ni las invitaciones cruzadas, ni más de 10 en 24 horas, y si tu invitado se va antes de cumplir, no se paga. `/perfil` → 💰 Economía → **📨 Invitaciones** (se abre en privado) enseña a quién has invitado (⏳ pendiente, ✅ madurado, 🚪 se fue o 🚫 no cuenta), lo que has cobrado, el próximo hito y quién invita más. Hace falta que el bot tenga el permiso **Gestionar servidor** para ver las invitaciones.
 
 ### 🏦 Patrimonio (F-EC-10)
 
@@ -775,7 +779,7 @@ Se gestionan desde **/perfil → 💰 Economía → 🏪 Negocios**. Se compran 
 
 ### 🛡️ Pase de batalla (#36)
 
-`/pase` (solo lo ves tú) muestra tu pase de la temporada: **temporadas de 15 días** (empiezan el 1 de octubre de 2026 y
+`/perfil` → **Más** → 🛡️ Pase (o `/perfil seccion:pase`; solo lo ves tú, en privado) muestra tu pase de la temporada: **temporadas de 15 días** (empiezan el 1 de octubre de 2026 y
 se suceden solas). Cada cosa que haces da XP de pase, con topes diarios:
 
 | Qué | XP | Tope diario |
@@ -795,13 +799,13 @@ en voz", "Juega 5 partidas de casino", "Haz 2 operaciones de cripto", "Ten 1 apu
 **🔥 racha** (+100 XP a los 3 días y +250 a los 7, una vez por racha).
 
 Hay **20 niveles**. Subir de nivel desbloquea una recompensa en **monedas** (de 80 🪙 en el nivel 1 a 2.500 🪙 en el 20, más un
-bonus final de 2.000 🪙) y, en los niveles que un admin configure, un objeto. Se cobra sola al alcanzar cada nivel, una sola vez, en efectivo (y el objeto va al inventario); la pantalla de `/pase` no trae botón de reclamar y muestra lo cobrado, y los botones antiguos ya no pagan. El **🏆 Top** ordena por XP y, si no estás entre los 10, enseña tu puesto y lo que te falta. **📊 Topes** muestra lo usado hoy en cada categoría y **🕰️ Historial** el resumen de las temporadas ya cerradas. El último día de la temporada, un DM avisa del cierre si queda algún nivel sin cobrar (las recompensas se cobran solas al alcanzarlas). Un admin ajusta todo en `/paneladmin` → 🛡️ Pase: activar, topes, XP por nivel, canal de anuncios de subida de nivel y objetos que dan algunos niveles (además de las monedas).
+bonus final de 2.000 🪙) y, en los niveles que un admin configure, un objeto. Se cobra sola al alcanzar cada nivel, una sola vez, en efectivo (y el objeto va al inventario); la pantalla del pase no trae botón de reclamar y muestra lo cobrado, y los botones antiguos ya no pagan. El **🏆 Top** ordena por XP y, si no estás entre los 10, enseña tu puesto y lo que te falta. **📊 Topes** muestra lo usado hoy en cada categoría y **🕰️ Historial** el resumen de las temporadas ya cerradas. El último día de la temporada, un DM avisa del cierre si queda algún nivel sin cobrar (las recompensas se cobran solas al alcanzarlas). Un admin ajusta todo en `/paneladmin` → 🛡️ Pase: activar, topes, XP por nivel, canal de anuncios de subida de nivel y objetos que dan algunos niveles (además de las monedas).
 
 **Decisión:** el diseño ([docs/planificacion/diseno/pase-de-batalla-s1.md](planificacion/diseno/pase-de-batalla-s1.md))
 incluía roles de Discord como recompensa (expulsar, mover o silenciar en voz, renombrar a otros, subir emojis). **No se
 conceden**: los permisos de moderación no los decide un juego. Las recompensas son monedas. Cada logro completado da
 **20 XP** de pase (tope de 120 al día); los que salen al importar el historial de Plex no dan XP. Migraciones 036 y 063. Tests:
-`tests/pasePase.test.js`, `tests/paseFase5.test.js` y `tests/cabosSueltos.test.js`.
+`tests/pasePase.test.js`, `tests/paseFase5.test.js`, `tests/perfilPaseInvitaciones.test.js` y `tests/cabosSueltos.test.js`.
 
 ## 8. Casino
 
@@ -1758,7 +1762,6 @@ contenedor: `docker exec -it duende-bot npm run plex:check`.
 | `/cripto` | [Cripto](#10-criptomonedas) |
 | `/recordar` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/encuesta` | [Utilidades](#14-utilidades-y-comandos-varios) |
-| `/invitaciones` | [Economía](#7-economía-banco-tienda-e-inventario) |
 | `/prestamo` | [Economía](#7-economía-banco-tienda-e-inventario) |
 | `/subastas` | [Economía](#7-economía-banco-tienda-e-inventario) |
 | `/loteria` | [Economía](#7-economía-banco-tienda-e-inventario) |
@@ -1772,7 +1775,6 @@ contenedor: `docker exec -it duende-bot npm run plex:check`.
 | `/javier` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/mensaje` 🔒 | [Administración](#12-administración) |
 | `/paneladmin` 🔒 | [Administración](#12-administración) |
-| `/pase` | [Economía](#7-economía-banco-tienda-e-inventario) |
 | `/perfil` | [Perfil](#6-perfil) |
 | Menú contextual «Ver perfil» | [Perfil](#6-perfil) |
 | `/ping` | [Utilidades](#14-utilidades-y-comandos-varios) |

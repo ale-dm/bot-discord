@@ -8,6 +8,7 @@ const avisosDm = require("../src/systems/avisosDm");
 const invitaciones = require("../src/systems/invitaciones");
 const envios = require("../src/discord/envios/invitaciones");
 const { pantallaInvitaciones } = require("../src/paneles/invitaciones");
+const { texto } = require("./helpers/v2");
 
 const G = "g-invit";
 const AHORA = 1_800_000_000_000;
@@ -155,8 +156,9 @@ describe("Discord", () => {
     test("la pantalla resume los invitados y el ranking", () => {
         entra("inv-luis");
         entra("inv-x", "inv-ana", AHORA, AHORA);
-        const e = pantallaInvitaciones(G, "inv-ana").embeds[0].toJSON();
-        expect(e.fields[0].value).toMatch(/⏳ 1 pendientes .* 🚫 1 no cuentan/);
-        expect(e.fields[1].value).toContain("🚫 <@inv-x> (cuenta nueva)");
+        const t = texto(pantallaInvitaciones(G, "inv-ana"));
+        expect(t).toMatch(/⏳ 1 pendientes .* 🚫 1 no cuentan/);
+        expect(t).toContain("🚫 <@inv-x> (cuenta nueva)");
+        expect(t).toContain("📨 Tus invitaciones");
     });
 });
