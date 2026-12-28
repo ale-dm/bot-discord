@@ -1,11 +1,14 @@
-// /perfil [usuario] [seccion]: todo lo tuyo (o de otra persona) en pestañas; acciones solo en tu perfil.
+// /perfil [usuario] [seccion]: todo lo tuyo (o de otra persona, que también se ve entero) en pestañas:
+// 👤 Perfil · 💰 Economía · 🎲 Juegos · 🏅 Logros · 🏆 Rankings (y 🍿 Plex, desde 👤 Perfil: una fila de botones no
+// admite una sexta pestaña), más el desplegable Más (solo en tu perfil: ajustes, pase y pendiente). Sustituye a
+// /nivel, /logros y /banco. Las acciones (ingresar, sacar, transferir) solo salen en tu propio perfil. Los ids llevan
+// quién mira (owner, posición [2]) y de quién es el perfil (target). Las pantallas están en src/paneles.
 const { SlashCommandBuilder, MessageFlags } = require("discord.js");
 const xp = require("../../systems/xpSystem");
 const perfil = require("../../paneles/perfil");
 const logrosPanel = require("../../paneles/perfil/logros");
 const compararPanel = require("../../paneles/perfil/comparar");
 const vitrinaPanel = require("../../paneles/perfil/vitrina");
-const vitrinaSistema = require("../../systems/logros/vitrina");
 const economia = require("../../paneles/economia");
 const colorNombre = require("../../paneles/perfil/color");
 const perfilPrivado = require("../../systems/perfilPrivado");
@@ -18,6 +21,8 @@ const { buildAjustes } = require("../../paneles/perfil/ajustes");
 const { buildPendiente } = require("../../paneles/perfil/pendiente");
 const { traducirAntiguo, preferencia } = require("../../perfil/perfilAntiguo");
 const { pantallaPase } = require("../../paneles/pase");
+const { atenderMas } = require("../../perfil/mas");
+const { atenderVitrina } = require("../../perfil/vitrinaBotones");
 const guildSettings = require("../../systems/guildSettings");
 const avisoRapido = (content) => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
 async function nombreDe(interaction, userId) {
@@ -66,49 +71,17 @@ async function pantalla(interaction, seccion, ownerId, targetId, extra = {}) {
             return perfil.buildPerfil(guild, ownerId, targetId, extra.aviso || null);
     }
 }
+/** La pestaña 🎲 Juegos abre el casino en un mensaje nuevo privado (#1005): el perfil sigue en su mensaje. */
 async function abrirCasino(interaction, userId) {
     const extra = { flags: MessageFlags.Ephemeral, withResponse: true };
     const respuesta = await responderPortada(interaction, "reply", { userId, guildId: interaction.guildId, extra });
     const id = respuesta?.resource?.message?.id || respuesta?.interaction?.responseMessageId || respuesta?.id;
     if (id) perfilPrivado.marcar(id);
 }
+/** Un botón o menú antiguo de reclamar logros: responde que ya se cobran solos y no paga nada. */
 async function avisarLogroCobrado(interaction, userId, filtro) {
     const aviso = "✅ Los premios de los logros ya se cobran solos al conseguirlos.";
     await actualizar(interaction, () => perfil.buildLogros(interaction.guildId, userId, userId, 0, false, filtro, aviso));
-}
-
-async function atenderVitrina(interaction, accion, parts, userId, targetId) {
-    if (!["vitrina", "vitrinapag", "vitrinavaciar", "vitrinabuscar"].includes(accion)) return false;
-    if (String(targetId) !== String(userId)) {
-        await interaction.reply(avisoRapido("⛔ Solo puedes editar tu propia vitrina."));
-        return true;
-    }
-    if (accion === "vitrina") {
-        const page = Math.max(0, parseInt(parts[4], 10) || 0);
-        await responderPrivado(interaction, () => vitrinaPanel.pantalla(interaction.guildId, userId, targetId, { page }));
-        return true;
-    }
-    if (accion === "vitrinapag") {
-        await actualizar(interaction, () =>
-            vitrinaPanel.pantalla(interaction.guildId, userId, targetId, {
-                page: Math.max(0, parseInt(parts[4], 10) || 0),
-                busqueda: vitrinaPanel.textoDeToken(parts[5]),
-            }),
-        );
-        return true;
-    }
-    if (accion === "vitrinavaciar") {
-        await actualizar(interaction, () => {
-            vitrinaSistema.fijar(interaction.guildId, userId, []);
-            return vitrinaPanel.pantalla(interaction.guildId, userId, targetId, { aviso: "🧹 Vitrina vacía." });
-        });
-        return true;
-    }
-    if (accion === "vitrinabuscar") {
-        await interaction.showModal(vitrinaPanel.modalBuscar(userId, targetId));
-        return true;
-    }
-    return false;
 }
 
 /** Responde con el perfil o la comparación. Lo usa el comando y, en privado, el menú contextual (#990). */
@@ -154,6 +127,7 @@ async function abrirPerfil(interaction, { targetId = null, conId = null, seccion
 }
 
 module.exports = {
+    // Menú contextual «Ver perfil» (#990): clic derecho o mantener pulsado en una persona.
     contextMenus: [crearMenuVerPerfil(abrirPerfil)],
     abrirPerfil,
     componentHandlers: [
@@ -224,6 +198,7 @@ module.exports = {
             await interaction.reply(avisoRapido("Solo disponible en servidores."));
             return;
         }
+        // Quién abrió el panel: en los ids nuevos va en [2]; en los antiguos, la metadata del mensaje.
         const parts = id.split("_");
         const antiguo = traducirAntiguo(id, userId);
         const ownerId = antiguo
@@ -256,6 +231,7 @@ module.exports = {
             return;
         }
         if (await preferencia(interaction, accion, parts, userId, targetId)) return;
+        // perfil_reclamartodo_{o}_{t}_{filtro}: botón antiguo; el premio ya se cobró solo al conseguirlo.
         if (accion === "reclamartodo") return avisarLogroCobrado(interaction, userId, parts[4]);
         // perfil_logros_{o}_{t}_{página}_{secretos}[_{filtro}] · perfil_rank_{o}_{t}_{tipo}_{página} · perfil_plex_{o}_{t}
         const extra =
@@ -283,23 +259,7 @@ module.exports = {
         }
         if (id.startsWith("perfil_colorsel_")) return colorNombre.elegir(interaction);
         if (id.startsWith("perfil_vitrinasel_")) return vitrinaPanel.seleccionar(interaction);
-        // Desplegable Más (solo en tu perfil): lo que abre se ve solo quien pulsa.
-        if (id.startsWith("perfil_mas_")) {
-            if (parts[3] !== userId) return interaction.reply(avisoRapido("⛔ Esto solo está en tu propio perfil."));
-            const opcion = interaction.values?.[0];
-            if (opcion === "ajustes") {
-                return responderPrivado(interaction, () => buildAjustes(interaction.guildId, userId));
-            }
-            if (opcion === "pase") {
-                const acl = guildSettings.isCommandAllowed(interaction, "pase");
-                if (!acl.ok) return interaction.reply(avisoRapido(acl.message || "⛔ Acción no permitida aquí."));
-                return responderPrivado(interaction, () => pantallaPase(interaction.guildId, userId));
-            }
-            if (opcion === "pendiente") {
-                return responderPrivado(interaction, () => buildPendiente(interaction.guildId, userId, { interaccion: interaction }));
-            }
-            return interaction.reply(avisoRapido("❌ Esa opción ya no existe."));
-        }
+        if (await atenderMas(interaction, parts, userId)) return;
         if (id.startsWith("perfil_ranksel_")) {
             await actualizar(interaction, () => pantalla(interaction, "rankings", userId, parts[3], { tipo: interaction.values[0] }));
             return;
