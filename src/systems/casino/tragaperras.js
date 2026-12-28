@@ -225,10 +225,15 @@ async function jugarSerie({ userId, guildId, username, apuesta, tiradas }, deps 
  * @returns {{ userId: string, fecha: string, cantidad: number }[]} vacío si nadie lo ha ganado todavía
  */
 function ultimosJackpots(limite = 10) {
+    // json_valid dentro de CASE: una fila con detalle no JSON no debe romper la consulta (SQLite no garantiza el orden
+    // de evaluación de un AND).
     return db
         .prepare(
-            `SELECT userId, fecha, COALESCE(json_extract(detalle, '$.jackpot'), apuesta + resultado) AS cantidad FROM casino
-             WHERE juego IN ('tragaperras', 'slots') AND json_extract(detalle, '$.tipo') = 'JACKPOT' ORDER BY id DESC LIMIT ?`,
+            `SELECT userId, fecha, CASE WHEN json_valid(detalle) THEN COALESCE(json_extract(detalle, '$.jackpot'), apuesta + resultado) END AS cantidad
+             FROM casino
+             WHERE juego IN ('tragaperras', 'slots')
+               AND CASE WHEN json_valid(detalle) THEN json_extract(detalle, '$.tipo') END = 'JACKPOT'
+             ORDER BY id DESC LIMIT ?`,
         )
         .all(limite)
         .map((f) => ({ userId: f.userId, fecha: f.fecha, cantidad: Number(f.cantidad) }));
