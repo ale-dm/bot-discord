@@ -221,7 +221,8 @@ test("/perfil seccion:pase entra directo y en privado; con usuario:otro no; desa
     expect(payload.flags & MessageFlags.Ephemeral).toBe(MessageFlags.Ephemeral);
     expect(payload.withResponse).toBe(true);
     expect(perfilPrivado.esDePerfilPrivado(id)).toBe(true);
-    expect(texto(payload)).toContain("Termina en");
+    expect(texto(payload)).toContain("XP del pase");
+    expect(payload.files?.[0]?.name).toMatch(/^perfil-pase-animada-[0-9a-f]{12}\.gif$/);
     expect(campo(payload, "Cobrado")).toBe("Nada todavía.");
     expect(ids(payload)).toContain(`perfil_mas_${U}_${U}`);
 
@@ -262,7 +263,8 @@ test("el desplegable Más abre 🛡️ Pase en un mensaje nuevo privado, dos vec
     expect(publico.update).not.toHaveBeenCalled();
     expect(publico.deferReply).toHaveBeenCalledWith({ flags: MessageFlags.Ephemeral, withResponse: true });
     const payload = comprobar(publico.editReply.mock.calls.at(-1)[0], "pase privado");
-    expect(texto(payload)).toContain("Termina en");
+    expect(texto(payload)).toContain("XP del pase");
+    expect(payload.files?.[0]?.name).toMatch(/^perfil-pase-animada-[0-9a-f]{12}\.gif$/);
     const idEdit = await publico.editReply.mock.results[0].value;
     expect(perfilPrivado.esDePerfilPrivado(idEdit.id)).toBe(true);
 

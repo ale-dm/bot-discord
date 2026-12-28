@@ -9,6 +9,7 @@ const dobleONada = require("../systems/casino/dobleONada");
 const ruleta = require("./casinoRuleta");
 const autoexclusion = require("./casinoAutoexclusion");
 const { buildHome } = require("./casinoPortada");
+const { resultadoLista } = require("./perfil/rankingsPodio");
 const pantallas = require("./casinoPantallas");
 
 /** Los datos y las líneas de las estadísticas del casino (los usa la pestaña 📊 Stats de Lo mío). */
@@ -69,22 +70,32 @@ function embedRankingCasino(viewerId = null, presentes = null) {
 /** El mismo ranking del casino en texto, para la pantalla V2 de 🏆 Rankings de /perfil. */
 function contenidoRankingCasino(viewerId = null, presentes = null) {
     const ranking = repo.ranking(10, presentes);
-    const medals = ["🥇", "🥈", "🥉"];
-    const lines = ranking.length
-        ? ranking.map((p, i) => lineaRankingCasino(p, medals[i] || `**${i + 1}.**`))
-        : ["_No hay suficientes datos todavía (mín. 5 partidas)._"];
+    const items = ranking.map((p) => {
+        const sign = p.gananciaTotal >= 0 ? "+" : "";
+        const wr = p.partidas > 0 ? ((p.victorias / p.partidas) * 100).toFixed(1) : "0.0";
+        return {
+            userId: p.userId,
+            valor: `${sign}${p.gananciaTotal.toLocaleString("es")}`,
+            texto: `**${p.nombre}** — ${sign}${p.gananciaTotal.toLocaleString("es")} · WR ${wr}%`,
+        };
+    });
+    let extra = "";
     if (viewerId) {
         const mio = repo.puestoRanking(viewerId, presentes);
         const wr = mio ? ((mio.victorias / mio.partidas) * 100).toFixed(1) : "0.0";
         const sign = mio && mio.gananciaTotal >= 0 ? "+" : "";
         if (mio && mio.puesto > ranking.length)
-            lines.push("", `👤 Tu puesto: **#${mio.puesto}** — ${sign}${mio.gananciaTotal.toLocaleString("es")} · WR ${wr}%`);
+            extra = `👤 Tu puesto: **#${mio.puesto}** — ${sign}${mio.gananciaTotal.toLocaleString("es")} · WR ${wr}%`;
     }
-    return {
+    return resultadoLista({
         color: 0xffd700,
         titulo: "## 🏆 Ranking del Casino",
-        cuerpo: "*Top 10 por ganancia neta — mín. 5 partidas*\n\n" + lines.join("\n"),
-    };
+        tituloPodio: "RANKING DEL CASINO",
+        encabezado: "*Top 10 por ganancia neta — mín. 5 partidas*",
+        items,
+        vacio: "_No hay suficientes datos todavía (mín. 5 partidas)._",
+        extra,
+    });
 }
 
 /**

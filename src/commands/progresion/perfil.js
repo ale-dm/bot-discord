@@ -25,6 +25,18 @@ const { atenderMas } = require("../../perfil/mas");
 const { atenderVitrina } = require("../../perfil/vitrinaBotones");
 const guildSettings = require("../../systems/guildSettings");
 const avisoRapido = (content) => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
+/** Página, secretos o filtro de un botón de logros; tipo y página de uno de rankings. */
+function extraDeBoton(accion, parts) {
+    if (accion === "logros") {
+        return {
+            page: Math.max(0, parseInt(parts[4], 10) || 0),
+            secretos: parts[5] === "1",
+            filtro: parts[6] && parts[6] !== "tab" ? parts[6] : "todos",
+        };
+    }
+    if (accion === "rank") return { tipo: parts[4], page: Math.max(0, parseInt(parts[5], 10) || 0) };
+    return {};
+}
 async function nombreDe(interaction, userId) {
     if (userId === interaction.user.id) return interaction.user.username;
     const member = interaction.guild?.members?.cache?.get(userId) || (await interaction.guild?.members?.fetch?.(userId).catch(() => null));
@@ -66,7 +78,7 @@ async function pantalla(interaction, seccion, ownerId, targetId, extra = {}) {
         case "detalles":
             return perfil.buildDetalles(guild, ownerId, targetId);
         case "pase":
-            return pantallaPase(guild.id, ownerId);
+            return pantallaPase(guild.id, ownerId, "resumen", { guild });
         case "pendiente":
             return buildPendiente(guild.id, ownerId, { interaccion: interaction });
         default:
@@ -240,18 +252,9 @@ module.exports = {
         // perfil_reclamartodo_{o}_{t}_{filtro}: botón antiguo; el premio ya se cobró solo al conseguirlo.
         if (accion === "reclamartodo") return avisarLogroCobrado(interaction, userId, parts[4]);
         // perfil_logros_{o}_{t}_{página}_{secretos}[_{filtro}] · perfil_rank_{o}_{t}_{tipo}_{página} · perfil_plex_{o}_{t}
-        const extra =
-            accion === "logros"
-                ? {
-                      page: Math.max(0, parseInt(parts[4], 10) || 0),
-                      secretos: parts[5] === "1",
-                      filtro: parts[6] && parts[6] !== "tab" ? parts[6] : "todos",
-                  }
-                : accion === "rank"
-                  ? { tipo: parts[4], page: Math.max(0, parseInt(parts[5], 10) || 0) }
-                  : {};
+        const extra = extraDeBoton(accion, parts);
         const seccion = { ver: "perfil", rank: "rankings" }[accion] || accion;
-        await actualizar(interaction, () => pantalla(interaction, seccion, userId, targetId, extra));
+        await actualizar(interaction, () => pantalla(interaction, seccion, userId, targetId, extra), { animada: seccion === "rankings" });
     },
 
     async handleSelect(client, interaction) {
@@ -267,7 +270,9 @@ module.exports = {
         if (id.startsWith("perfil_vitrinasel_")) return vitrinaPanel.seleccionar(interaction);
         if (await atenderMas(interaction, parts, userId)) return;
         if (id.startsWith("perfil_ranksel_")) {
-            await actualizar(interaction, () => pantalla(interaction, "rankings", userId, parts[3], { tipo: interaction.values[0] }));
+            await actualizar(interaction, () => pantalla(interaction, "rankings", userId, parts[3], { tipo: interaction.values[0] }), {
+                animada: true,
+            });
             return;
         }
         // perfil_logrosfiltro_{o}_{t}_{secretos}[_plex]: qué logros ver (vuelve a la página 1). "_plex" es el menú de

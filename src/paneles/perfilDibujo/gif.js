@@ -3,7 +3,7 @@
 const { GifWriter } = require("omggif");
 const utils = require("../../systems/casino/gif");
 const base = require("../../systems/casino/dibujo");
-const { ANIMACIONES, planDe } = require("./animaciones");
+const { ANIMACIONES, planDe, altoDe } = require("./animaciones");
 
 const ANCHO_GIF = 600;
 const MAX_BYTES = 4 * 1024 * 1024;
@@ -70,7 +70,7 @@ function delayCs(ms) {
 async function generarGifDe(tipo, datos = {}, opciones = {}) {
     const def = ANIMACIONES[tipo];
     if (!def) throw new Error(`Animación desconocida: ${tipo}`);
-    const { ancho, alto } = tamanoGif(def.alto, opciones.ancho || ANCHO_GIF);
+    const { ancho, alto } = tamanoGif(altoDe(tipo, datos), opciones.ancho || ANCHO_GIF);
     const plan = planDe(tipo);
     const prep = await prepararPaleta({ dibujar: def.dibujar, datos, plan, ancho, alto });
     const buf = Buffer.alloc(MAX_BYTES);

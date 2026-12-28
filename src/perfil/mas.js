@@ -27,7 +27,7 @@ async function atenderMas(interaction, parts, userId) {
             await interaction.reply(avisoRapido(acl.message || "⛔ Acción no permitida aquí."));
             return true;
         }
-        await responderPrivado(interaction, () => pantallaPase(interaction.guildId, userId));
+        await responderPrivado(interaction, () => pantallaPase(interaction.guildId, userId, "resumen", { guild: interaction.guild }));
         return true;
     }
     if (opcion === "pendiente") {

@@ -111,20 +111,20 @@ async function responderPrivado(interaction, payloadOThunk, { marcar = true } = 
 }
 
 /** Edita el mensaje pulsado en Components V2 (difiriendo antes de construir la pantalla). */
-async function editarMismo(interaction, payloadOThunk) {
+async function editarMismo(interaction, payloadOThunk, { animada = false } = {}) {
     if (typeof interaction.deferUpdate === "function" && typeof interaction.editReply === "function") {
         await interaction.deferUpdate();
         const payload = payloadV2(await resolver(payloadOThunk));
-        return enviarConImagen(interaction, "editReply", payload, { cuerpo: cuerpoEdicion });
+        return enviarConImagen(interaction, "editReply", payload, { animada, cuerpo: cuerpoEdicion });
     }
     const payload = payloadV2(await resolver(payloadOThunk));
-    return enviarConImagen(interaction, "update", payload, { cuerpo: cuerpoEdicion });
+    return enviarConImagen(interaction, "update", payload, { animada, cuerpo: cuerpoEdicion });
 }
 
 /** Edita el mensaje actual; si es un V2 de otro panel (casino), abre el perfil en un mensaje nuevo privado. */
-async function actualizar(interaction, payloadOThunk) {
+async function actualizar(interaction, payloadOThunk, opciones = {}) {
     if (esDeOtroPanelV2(interaction)) return responderPrivado(interaction, payloadOThunk);
-    return editarMismo(interaction, payloadOThunk);
+    return editarMismo(interaction, payloadOThunk, opciones);
 }
 
 /** Respuesta inicial (comando o menú contextual): difiere antes de construir y respeta el privado si toca. */

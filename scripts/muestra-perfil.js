@@ -47,8 +47,8 @@ const RANGOS_MUESTRA = [
 ];
 const ANIMACIONES = [
     ["tarjeta", "animacion-tarjeta", 1700, { bucle: false, ancho: 700 }],
-    ["podio", "animacion-podio", 1900, {}],
-    ["pase", "animacion-pase", 2100, {}],
+    ["podio", "animacion-podio", 1900, { bucle: false, ancho: 700 }],
+    ["pase", "animacion-pase", 2100, { bucle: false, ancho: 700 }],
 ];
 
 function avatarSvg() {
@@ -91,11 +91,16 @@ function datosPodio(avatar) {
 }
 
 function datosPase() {
+    const etiquetas = ["100", "200", "300", "400", "500 + objeto", "600", "700", "800", "900", "1000 + objeto"];
     return {
         titulo: "TEMPORADA 3",
         restante: "quedan 12d 5h",
         actual: 4,
-        niveles: ["100", "200", "300", "400", "500 + objeto", "600", "700", "800", "900", "1000 + objeto"],
+        inicio: 1,
+        niveles: etiquetas.map((etiqueta, i) => ({
+            etiqueta,
+            estado: i < 3 ? "cobrado" : i === 3 ? "alcanzado" : "por_alcanzar",
+        })),
     };
 }
 
@@ -254,6 +259,83 @@ async function main() {
         console.log(`${nombre}: ${Math.round(ms)} ms, ${(buffer.length / 1024).toFixed(1)} KB, bloqueo máx ${maxBloqueoMs} ms`);
     }
     fs.writeFileSync(path.join(outDir, "medidas-684.json"), JSON.stringify(medidas684, null, 2), "utf8");
+
+    // 📊 Casos límite y medidas de las imágenes de #1074 (podio y camino del pase).
+    const podioUno = { titulo: "SOLO UNA PERSONA", primero: { nombre: "Duende", valor: "1.200 XP", avatar } };
+    const podioDos = {
+        titulo: "DOS PERSONAS",
+        primero: { nombre: "Duende", valor: "1.200 XP", avatar },
+        segundo: { nombre: "Trasgo", valor: "800 XP" },
+    };
+    const podioLargo = {
+        titulo: "NOMBRES LARGOS",
+        primero: { nombre: "Un nombre larguísimo con emojis 🐉✨ y 中文 que no cabe", valor: "12.480 XP" },
+        segundo: { nombre: "Otro nombre bastante largo para el podio", valor: "8.920 XP" },
+        tercero: { nombre: "Hada", valor: "7.310 XP" },
+    };
+    const podioVoz = {
+        bloques: [
+            { titulo: "VOZ · ESTE MES", filas: [podioDos.primero, podioDos.segundo] },
+            { titulo: "VOZ · DE SIEMPRE", filas: [podioDos.primero, { nombre: "Hada", valor: "4 h", avatar }] },
+        ],
+    };
+    const paseSinXp = {
+        titulo: "TEMPORADA 6",
+        restante: "quedan 15d 0h",
+        actual: 1,
+        inicio: 1,
+        niveles: datosPase().niveles.map((n, i) => ({ ...n, estado: i === 0 ? "alcanzado" : "por_alcanzar" })),
+    };
+    const paseNivel14 = {
+        titulo: "TEMPORADA 6",
+        restante: "quedan 3d 2h",
+        actual: 14,
+        inicio: 11,
+        niveles: datosPase().niveles.map((n, i) => ({ ...n, estado: i < 3 ? "cobrado" : i === 3 ? "alcanzado" : "por_alcanzar" })),
+    };
+    const limites1074 = [
+        ["podio-caso-1-persona.png", () => dib.renderizarPodio(podioUno)],
+        ["podio-caso-2-personas.png", () => dib.renderizarPodio(podioDos)],
+        ["podio-caso-nombre-largo.png", () => dib.renderizarPodio(podioLargo)],
+        ["podio-caso-dos-bloques.png", () => dib.renderizarPodio(podioVoz)],
+        ["pase-caso-sin-xp.png", () => dib.renderizarCaminoPase(paseSinXp)],
+        ["pase-caso-nivel-14.png", () => dib.renderizarCaminoPase(paseNivel14)],
+    ];
+    const medidas1074 = [];
+    for (const [nombreArchivo, tarea] of limites1074) {
+        const { resultado: png, ms, maxBloqueoMs } = await medir(tarea);
+        fs.writeFileSync(path.join(outDir, nombreArchivo), png);
+        medidas1074.push({
+            nombre: nombreArchivo.replace(/\.png$/, ""),
+            archivo: nombreArchivo,
+            ms: Math.round(ms),
+            bytes: png.length,
+            kb: Number((png.length / 1024).toFixed(1)),
+            maxBloqueoMs,
+        });
+        console.log(`${nombreArchivo}: ${Math.round(ms)} ms, ${(png.length / 1024).toFixed(1)} KB`);
+    }
+    for (const [nombre, tarea, extension] of [
+        ["podio-fijo", () => dib.renderizarPodio(datosPodio(avatar)), "png"],
+        ["podio-animado", () => dib.generarGifPodio(datosPodio(avatar), { bucle: false, ancho: 700 }), "gif"],
+        ["pase-fijo", () => dib.renderizarCaminoPase(datosPase()), "png"],
+        ["pase-animado", () => dib.generarGifPase(datosPase(), { bucle: false, ancho: 700 }), "gif"],
+    ]) {
+        const { resultado: buf, ms, maxBloqueoMs } = await medir(tarea);
+        const archivo = `${nombre}.${extension}`;
+        fs.writeFileSync(path.join(outDir, archivo), buf);
+        medidas1074.push({
+            nombre,
+            archivo,
+            ms: Math.round(ms),
+            bytes: buf.length,
+            kb: Number((buf.length / 1024).toFixed(1)),
+            maxBloqueoMs,
+        });
+        console.log(`${archivo}: ${Math.round(ms)} ms, ${(buf.length / 1024).toFixed(1)} KB`);
+    }
+    fs.writeFileSync(path.join(outDir, "medidas-1074.json"), JSON.stringify(medidas1074, null, 2), "utf8");
+
     const paneles = await generarMuestrasPaneles(outDir, { avatar });
     console.log(`Muestras de pantallas de /perfil (${paneles.length} PNG + HTML) en ${outDir}`);
     console.log(`Muestras guardadas en ${outDir}`);

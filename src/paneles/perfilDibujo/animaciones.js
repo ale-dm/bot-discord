@@ -2,7 +2,7 @@
 // docs/planificacion/diseno/perfil/animaciones.html (5 s en bucle; los primeros 2 s se mueven y el resto
 // aguanta el estado final). Los planes no dependen de los datos para poder probarlos y reutilizarlos.
 const { dibujarTarjeta } = require("./tarjeta");
-const { dibujarPodio } = require("./podio");
+const { dibujarPodio, altoPodio } = require("./podio");
 const { dibujarCaminoPase } = require("./caminoPase");
 
 const DURACION_MS = 5000;
@@ -10,7 +10,7 @@ const PASO_MS = 100;
 
 const ANIMACIONES = {
     tarjeta: { dibujar: dibujarTarjeta, alto: 415, finMs: 1700 },
-    podio: { dibujar: dibujarPodio, alto: 350, finMs: 1900 },
+    podio: { dibujar: dibujarPodio, alto: altoPodio, finMs: 1900 },
     pase: { dibujar: dibujarCaminoPase, alto: 320, finMs: 2100 },
 };
 
@@ -35,4 +35,10 @@ function definicionDe(tipo) {
     return animacion;
 }
 
-module.exports = { DURACION_MS, PASO_MS, ANIMACIONES, planFotogramas, planDe, definicionDe };
+function altoDe(tipo, datos) {
+    const animacion = ANIMACIONES[tipo];
+    if (!animacion) throw new Error(`Animación desconocida: ${tipo}`);
+    return typeof animacion.alto === "function" ? animacion.alto(datos) : animacion.alto;
+}
+
+module.exports = { DURACION_MS, PASO_MS, ANIMACIONES, planFotogramas, planDe, definicionDe, altoDe };

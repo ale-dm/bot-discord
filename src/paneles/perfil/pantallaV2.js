@@ -58,6 +58,7 @@ function recortarTextoLargo(valor, max) {
  * - `filas`: ActionRowBuilder con botones o menús, al final.
  * - `efimero`: para respuestas nuevas privadas (no para editar un mensaje).
  * - `usuarioId`: si se pasa, la pantalla lleva la cabecera pequeña dibujada de esa persona (#684).
+ * - `imagen`: meta de una imagen propia de la pantalla (podio, camino del pase... #1074); sustituye a la cabecera.
  * - `sinCabecera`: la pantalla no lleva cabecera (p. ej. 💰 Economía, que va aparte).
  */
 function pantalla({
@@ -70,6 +71,7 @@ function pantalla({
     filas = [],
     efimero = false,
     usuarioId = null,
+    imagen = null,
     sinCabecera = false,
     tituloCabecera = null,
 } = {}) {
@@ -100,7 +102,9 @@ function pantalla({
         throw error;
     }
     const payload = v2(caja, efimero);
-    if (usuarioId && !sinCabecera) {
+    if (imagen) {
+        marcarMeta(payload, { ...imagen, ocultarTitulo: Boolean(titulo), tituloPayload: titulo || null });
+    } else if (usuarioId && !sinCabecera) {
         const analisis = analizarTitulo(tituloCabecera || titulo || "Perfil");
         marcarMeta(payload, {
             tipo: "cabecera",

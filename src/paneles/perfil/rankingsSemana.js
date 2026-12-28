@@ -9,10 +9,8 @@ const patrimonioNeto = require("../../systems/patrimonioNeto");
 const privacidad = require("../../systems/privacidadEconomia");
 const { momentoMadrid, lunesDe, sumarDias, fechaMadridAMs, aFecha } = require("../../core/zonaMadrid");
 const { fmtNumero } = require("../../core/formato");
-const { MEDALLAS } = require("./basicos");
 const { textoCampos } = require("./pantallaV2");
-
-const medalla = (i) => MEDALLAS[i] || `**${i + 1}.**`;
+const { resultadoLista } = require("./rankingsPodio");
 
 /** Cuándo se publica la próxima clasificación: el próximo lunes a la hora de publicación, en hora de Madrid (ms). */
 function proximaPublicacion(ahora = Date.now()) {
@@ -28,19 +26,28 @@ function datosEstaSemana(guildId, ahora = Date.now(), viewerId = null, presentes
     const cfg = guildSettings.getSettings(guildId).clasificacion;
     const lista = clasificacion.ranking(guildId, 10, presentes).filter((r) => r.xp > 0);
     const proxima = Math.floor(proximaPublicacion(ahora) / 1000);
-    let descripcion = lista.map((r, i) => `${medalla(i)} <@${r.userId}> — **+${fmtNumero(r.xp)}** XP`).join("\n");
+    const items = lista.map((r) => ({
+        userId: r.userId,
+        valor: `+${fmtNumero(r.xp)} XP`,
+        texto: `<@${r.userId}> — **+${fmtNumero(r.xp)}** XP`,
+    }));
+    let extra = "";
     if (viewerId && !lista.some((r) => String(r.userId) === String(viewerId))) {
         const mio = clasificacion.puestoEstaSemana(guildId, viewerId, presentes);
-        if (mio) descripcion += `\n\n👤 Tu puesto: **#${mio.puesto}** — **+${fmtNumero(mio.xp)}** XP`;
+        if (mio) extra = `👤 Tu puesto: **#${mio.puesto}** — **+${fmtNumero(mio.xp)}** XP`;
     }
     const pie = cfg.canal
         ? `Se publica la clasificación <t:${proxima}:F> (<t:${proxima}:R>).`
         : "⚠️ Sin canal de clasificación no hay cortes: esta lista cuenta la XP desde que se instaló el bot, y no se publica nada.";
-    return {
+    return resultadoLista({
         color: 0x3498db,
         titulo: "## 📅 Esta semana",
-        cuerpo: `${descripcion || "Nadie ha ganado XP desde el último corte."}\n\n**⏳ Próxima clasificación**\n${pie}`,
-    };
+        tituloPodio: "ESTA SEMANA",
+        items,
+        vacio: "Nadie ha ganado XP desde el último corte.",
+        extra,
+        cola: `**⏳ Próxima clasificación**\n${pie}`,
+    });
 }
 
 /** 📆 XP del mes (#996): top 10 de la XP ganada en el mes en curso, con el puesto de quien mira. */
@@ -48,17 +55,26 @@ function datosXpMes(guildId, ahora = Date.now(), viewerId = null, presentes = nu
     const top = xp.getTopXpMes(guildId, 10, ahora, presentes);
     const { dia, desde } = xp.getXpMesActual(guildId, ahora);
     const parcial = Boolean(desde && desde.startsWith(dia.slice(0, 7)) && !desde.endsWith("-01"));
-    let descripcion = top.map((r, i) => `${medalla(i)} <@${r.userId}> — **+${fmtNumero(r.xp)}** XP`).join("\n");
+    const desdeTexto = parcial ? ` (desde el ${desde.slice(8, 10)}/${desde.slice(5, 7)})` : "";
+    const items = top.map((r) => ({
+        userId: r.userId,
+        valor: `+${fmtNumero(r.xp)} XP`,
+        texto: `<@${r.userId}> — **+${fmtNumero(r.xp)}** XP`,
+    }));
+    let extra = "";
     if (viewerId && !top.some((r) => String(r.userId) === String(viewerId))) {
         const mio = xp.puestoXpMes(guildId, viewerId, ahora, presentes);
-        if (mio) descripcion += `\n\n👤 Tu puesto: **#${mio.puesto}** <@${viewerId}> — **+${fmtNumero(mio.xp)}** XP`;
+        if (mio) extra = `👤 Tu puesto: **#${mio.puesto}** <@${viewerId}> — **+${fmtNumero(mio.xp)}** XP`;
     }
-    return {
+    return resultadoLista({
         color: 0x9b59b6,
-        titulo: `## 📆 XP del mes${parcial ? ` (desde el ${desde.slice(8, 10)}/${desde.slice(5, 7)})` : ""}`,
-        cuerpo: descripcion || "Nadie ha ganado XP todavía este mes.",
+        titulo: `## 📆 XP del mes${desdeTexto}`,
+        tituloPodio: `XP DEL MES${desdeTexto.toUpperCase()}`,
+        items,
+        vacio: "Nadie ha ganado XP todavía este mes.",
+        extra,
         pie: "-# XP ganada cada día del mes · el mes cuenta desde el día 1 (hora de Madrid)",
-    };
+    });
 }
 
 /** 🗓️ Semanas: los ganadores de las últimas 8 semanas, la más reciente primero. */
@@ -96,25 +112,29 @@ function lineaPatrimonioOculto(f, privado) {
 /** 🏦 Patrimonio neto: efectivo + banco + negocios + cripto valorada. */
 function datosPatrimonioNeto(viewerId = null, presentes = null, privado = false) {
     const top = patrimonioNeto.ranking(10, presentes);
-    const lineas = top.map((f, i) => lineaPatrimonio(f, medalla(i)));
-    if (!lineas.length && privacidad.ocultos().size) lineas.push("Nadie muestra su economía todavía.");
+    const items = top.map((f) => ({
+        userId: f.userId,
+        valor: fmtNumero(f.total),
+        texto: `<@${f.userId}> — **${fmtNumero(f.total)}** 🪙\n   💵 ${fmtNumero(f.efectivo)} · 🏦 ${fmtNumero(f.banco)} · 🏪 ${fmtNumero(f.negocios)} · 💹 ${fmtNumero(f.cripto)}`,
+    }));
+    let extra = "";
     if (viewerId && !top.some((f) => String(f.userId) === String(viewerId))) {
         const mio = patrimonioNeto.puesto(viewerId, presentes);
         if (mio) {
-            lineas.push(
-                "",
-                privacidad.oculta(viewerId)
-                    ? lineaPatrimonioOculto(mio, privado)
-                    : lineaPatrimonio(mio, `👤 Tu puesto: **#${mio.puesto}**`),
-            );
+            extra = privacidad.oculta(viewerId)
+                ? lineaPatrimonioOculto(mio, privado)
+                : lineaPatrimonio(mio, `👤 Tu puesto: **#${mio.puesto}**`);
         }
     }
-    return {
+    return resultadoLista({
         color: 0x16a085,
         titulo: "## 🏦 Patrimonio neto",
-        cuerpo: lineas.join("\n") || "Nadie tiene patrimonio todavía.",
+        tituloPodio: "PATRIMONIO NETO",
+        items,
+        vacio: privacidad.ocultos().size ? "Nadie muestra su economía todavía." : "Nadie tiene patrimonio todavía.",
+        extra,
         pie: "-# Efectivo + banco + negocios (lo pagado) + cripto valorada. El dinero negro no cuenta hasta blanquearse. Quien oculta su economía no sale en el ranking.",
-    };
+    });
 }
 
 module.exports = { proximaPublicacion, datosEstaSemana, datosXpMes, datosSemanas, datosPatrimonioNeto };
