@@ -11,7 +11,7 @@ const juegos = require("../src/commands/juegos/juegos");
 const apuestas = require("../src/juegos/apuestas/apuestas");
 const { protegerPerfilPrivado, publico } = require("../src/discord/respuestas");
 const { FLAG_V2 } = require("../src/paneles/v2");
-const { texto } = require("./helpers/v2");
+const { texto, campo: campoV2 } = require("./helpers/v2");
 
 const G = "g-priv";
 const guild = {
@@ -61,7 +61,7 @@ test("con privado:sí el perfil y la comparación se responden en privado y el m
     const publicoI = interaccion({ options: { getUser: () => null, getString: () => null, getBoolean: () => null } });
     publicoI.reply.mockResolvedValue({ resource: { message: { id: idPublico } } });
     await perfilCmd.run(null, publicoI);
-    expect(publicoI.reply.mock.calls[0][0].flags).toBeUndefined();
+    expect(publicoI.reply.mock.calls[0][0].flags & FLAG_V2).toBe(FLAG_V2);
     expect(publicoI.reply.mock.calls[0][0].withResponse).toBeUndefined();
     expect(perfilPrivado.esDePerfilPrivado(idPublico)).toBe(false);
 
@@ -87,7 +87,7 @@ test("abrirPerfil reutilizable en privado respeta lo que oculta la otra persona"
     await perfilCmd.abrirPerfil(i, { targetId: "oculta", privado: true });
     const payload = i.reply.mock.calls[0][0];
     expect(esEfimero(payload)).toBe(true);
-    expect(payload.embeds[0].data.fields.some((f) => f.name === "💰 Dinero")).toBe(false);
+    expect(campoV2(payload, "💰 Dinero")).toBeUndefined();
     expect(perfilPrivado.esDePerfilPrivado(id)).toBe(true);
 });
 

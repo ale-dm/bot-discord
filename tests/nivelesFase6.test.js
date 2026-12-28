@@ -10,6 +10,7 @@ const { ensureUser } = require("../src/systems/xp/config");
 const { handleMessageXp, handleReactionXp } = require("../src/systems/xp/actividad");
 const { runLogrosPendientesJob } = require("../src/discord/envios/logros");
 const rankings = require("../src/paneles/perfil/rankings");
+const { texto: textoV2 } = require("./helpers/v2");
 const avisosDm = require("../src/systems/avisosDm");
 const rachasEnvios = require("../src/discord/envios/rachas");
 const xpEnvios = require("../src/discord/envios/xp");
@@ -134,7 +135,7 @@ describe("mejor racha y ranking de rachas (#339)", () => {
         for (let i = 0; i < 11; i++) fijarRacha(g, `u${i}`, 20 - i, "2026-10-10");
         const guild = servidor(g);
         const vista = await rankings.buildRankings(guild, "u10", "u10", "rachas");
-        const d = vista.embeds[0].data.description;
+        const d = textoV2(vista);
         expect(d).toContain("<@u0>");
         expect(d).toContain("Tu puesto: **#11**");
     });

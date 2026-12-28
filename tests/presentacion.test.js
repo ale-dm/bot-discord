@@ -4,6 +4,7 @@ const db = require("../src/core/db");
 const presentaciones = require("../src/systems/presentaciones");
 const presentacion = require("../src/commands/general/presentacion");
 const perfilPanel = require("../src/paneles/perfil");
+const { ids: idsV2, campo: campoV2 } = require("./helpers/v2");
 
 const G = "guild-presentacion";
 const guild = {
@@ -14,8 +15,7 @@ const guild = {
     roles: { cache: new Map() },
     iconURL: () => null,
 };
-const ids = (payload) => payload.components.flatMap((f) => f.toJSON().components.map((c) => c.custom_id));
-const campos = (payload) => payload.embeds[0].toJSON().fields || [];
+const ids = (payload) => idsV2(payload);
 
 beforeEach(() => db.prepare("DELETE FROM presentaciones").run());
 
@@ -94,7 +94,7 @@ describe("en el perfil", () => {
     test("otra persona ve la presentación, y el botón de editar solo sale en el perfil propio", async () => {
         presentaciones.guardar("ana", "Betis y cine de terror");
         const ajeno = await perfilPanel.buildPerfil(guild, "luis", "ana");
-        expect(campos(ajeno).find((f) => f.name === "💬 Presentación").value).toBe("Betis y cine de terror");
+        expect(campoV2(ajeno, "💬 Presentación")).toBe("Betis y cine de terror");
         expect(ids(ajeno)).not.toContain("presentacion_editar_luis");
         expect(ids(ajeno).some((id) => id.startsWith("presentacion_editar_"))).toBe(false);
 
@@ -104,13 +104,13 @@ describe("en el perfil", () => {
 
     test("sin presentación, no sale el campo", async () => {
         const p = await perfilPanel.buildPerfil(guild, "luis", "sin-frase");
-        expect(campos(p).some((f) => f.name === "💬 Presentación")).toBe(false);
+        expect(campoV2(p, "💬 Presentación")).toBeUndefined();
     });
 
     test("una mención no avisa a nadie: sale escapada", async () => {
         presentaciones.guardar("ana", "hola @everyone y @here <@123>");
         const p = await perfilPanel.buildPerfil(guild, "luis", "ana");
-        const valor = campos(p).find((f) => f.name === "💬 Presentación").value;
+        const valor = campoV2(p, "💬 Presentación");
         expect(valor).not.toContain("@everyone");
         expect(valor).not.toContain("@here");
         expect(valor).not.toContain("<@123>");

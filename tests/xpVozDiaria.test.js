@@ -5,6 +5,7 @@ const { handleVoiceStateUpdate } = require("../src/systems/xp/actividad");
 const vozDiaria = require("../src/systems/xp/vozDiaria");
 const xp = require("../src/systems/xpSystem");
 const perfilPanel = require("../src/paneles/perfil");
+const { campo: campoV2 } = require("./helpers/v2");
 
 let n = 0;
 const nuevoGuild = () => `pr-voz-dia-${++n}`;
@@ -65,7 +66,7 @@ test("la ficha muestra el total y lo del mes, con «desde el» si el mes empezó
     vozDiaria.sumarHoy(g, "u", Math.round(2.1 * 3600), Date.parse("2026-12-16T12:00:00Z"));
 
     const embed = await perfilPanel.buildPerfil(guild(g), "u", "u");
-    const voz = embed.embeds[0].data.fields.find((f) => f.name === "🎙️ Voz").value;
+    const voz = campoV2(embed, "🎙️ Voz");
     expect(voz).toBe("12,3 h · 2,1 h este mes (desde el 16/12)");
 });
 
@@ -75,6 +76,6 @@ test("si el mes se cuenta desde el día 1 no se añade el aviso de desde cuándo
     vozDiaria.sumarHoy(g, "u", 900, Date.parse("2026-12-16T10:00:00Z"));
 
     const embed = await perfilPanel.buildPerfil(guild(g), "u", "u");
-    const voz = embed.embeds[0].data.fields.find((f) => f.name === "🎙️ Voz").value;
+    const voz = campoV2(embed, "🎙️ Voz");
     expect(voz).toBe("0,0 h · 1,3 h este mes");
 });

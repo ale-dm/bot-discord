@@ -9,6 +9,7 @@ const quinielaReglas = require("../src/systems/apuestas/quinielaReglas");
 const panel = require("../src/paneles/limitePerdidas");
 const economia = require("../src/paneles/economia");
 const handlers = require("../src/perfil/dinero");
+const { texto: textoV2, titulo: tituloV2, campos: camposV2, ids: idsV2, botones: botonesV2 } = require("./helpers/v2");
 
 const HORA = 3600_000;
 // Miércoles 14 de octubre de 2026, 12:00 en Madrid (10:00 UTC, horario de verano).
@@ -194,13 +195,10 @@ describe("la pantalla de /perfil → 💰 Economía → 🛡️ Límite de pérd
         ...extra,
     });
     const campos = (limiteTexto, periodo) => ({ getTextInputValue: () => limiteTexto, getRadioGroup: () => periodo });
-    const botones = (payload) => payload.components[0].components.map((b) => b.data);
+    const botones = (payload) => botonesV2(payload);
 
     test("la pestaña Economía tiene el botón, solo en tu propio perfil", () => {
-        const todos = (viewerId, targetId, propio) =>
-            economia
-                .buildEconomia({ viewerId, targetId, nombre: "ana" })
-                .then((p) => p.components.flatMap((f) => f.components.map((b) => b.data.custom_id)));
+        const todos = (viewerId, targetId, propio) => economia.buildEconomia({ viewerId, targetId, nombre: "ana" }).then((p) => idsV2(p));
         return Promise.all([todos("a", "a", true), todos("a", "b", false)]).then(([mio, ajeno]) => {
             expect(mio).toContain("dinero_limite");
             expect(ajeno).not.toContain("dinero_limite");
@@ -210,7 +208,7 @@ describe("la pantalla de /perfil → 💰 Economía → 🛡️ Límite de pérd
     test("sin límite: lo dice y no hay nada que quitar; con límite enseña lo perdido y lo pendiente", () => {
         const u = nuevo();
         const vacio = panel.buildLimite(u);
-        expect(vacio.embeds[0].data.fields).toEqual([{ name: "Tu límite", value: "Sin límite", inline: true }]);
+        expect(camposV2(vacio)["Tu límite"]).toBe("Sin límite");
         expect(botones(vacio).map((b) => [b.custom_id, !!b.disabled])).toEqual([
             ["dinero_limite_editar", false],
             ["dinero_limite_quitar", true],
@@ -219,11 +217,10 @@ describe("la pantalla de /perfil → 💰 Economía → 🛡️ Límite de pérd
         limite.fijar(u, 500, "dia");
         apunta(u, "casino", -120, Date.now());
         limite.fijar(u, 900, "dia");
-        const con = panel.buildLimite(u).embeds[0].data.fields;
-        expect(con.map((f) => f.name)).toEqual(["Tu límite", "Perdido por día", "⏳ Cambio pendiente"]);
-        expect(con[0].value).toBe("**500** 🪙 por día");
-        expect(con[1].value).toBe("**120** 🪙");
-        expect(con[2].value).toMatch(/Pasará a \*\*900\*\* 🪙 por día <t:\d+:R>/);
+        const con = camposV2(panel.buildLimite(u));
+        expect(con["Tu límite"]).toBe("**500** 🪙 por día");
+        expect(con["Perdido por día"]).toBe("**120** 🪙");
+        expect(con["⏳ Cambio pendiente"]).toMatch(/Pasará a \*\*900\*\* 🪙 por día <t:\d+:R>/);
     });
 
     test("el botón abre la pantalla y ✏️ el formulario con lo que ya hay", async () => {
@@ -231,7 +228,7 @@ describe("la pantalla de /perfil → 💰 Economía → 🛡️ Límite de pérd
         limite.fijar(u, 700, "semana");
         const abre = interaccion(u, "dinero_limite");
         await handlers.handleButton(null, abre);
-        expect(abre.update.mock.calls[0][0].embeds[0].data.title).toBe("🛡️ Límite de pérdidas");
+        expect(tituloV2(abre.update.mock.calls[0][0])).toBe("🛡️ Límite de pérdidas");
         const edita = interaccion(u, "dinero_limite_editar");
         await handlers.handleButton(null, edita);
         const modal = edita.showModal.mock.calls[0][0].toJSON();
@@ -244,32 +241,28 @@ describe("la pantalla de /perfil → 💰 Economía → 🛡️ Límite de pérd
         const u = nuevo();
         const pone = interaccion(u, "dinero_modal_limite", { fields: campos("1.000", "dia") });
         await handlers.handleModal(null, pone);
-        expect(pone.update.mock.calls[0][0].embeds[0].data.description).toMatch(
-            /^✅ Límite de pérdidas: \*\*1000\*\* 🪙 por día\. Ya está en marcha\./,
-        );
+        expect(textoV2(pone.update.mock.calls[0][0])).toMatch(/✅ Límite de pérdidas: \*\*1000\*\* 🪙 por día\. Ya está en marcha\./);
         expect(limite.estado(u).limite).toBe(1000);
 
         const sube = interaccion(u, "dinero_modal_limite", { fields: campos("5000", "dia") });
         await handlers.handleModal(null, sube);
-        expect(sube.update.mock.calls[0][0].embeds[0].data.description).toMatch(
-            /^⏳ Subir el límite a \*\*5000\*\* 🪙 por día tarda 24 horas/,
-        );
+        expect(textoV2(sube.update.mock.calls[0][0])).toMatch(/⏳ Subir el límite a \*\*5000\*\* 🪙 por día tarda 24 horas/);
         expect(limite.estado(u).limite).toBe(1000);
 
         const mal = interaccion(u, "dinero_modal_limite", { fields: campos("mucho", "dia") });
         await handlers.handleModal(null, mal);
-        expect(mal.update.mock.calls[0][0].embeds[0].data.description).toMatch(/^❌ El límite es un número entero/);
+        expect(textoV2(mal.update.mock.calls[0][0])).toMatch(/❌ El límite es un número entero/);
     });
 
     test("🗑️ Quitar avisa de las 24 horas, y sin límite lo dice", async () => {
         const u = nuevo();
         const sin = interaccion(u, "dinero_limite_quitar");
         await handlers.handleButton(null, sin);
-        expect(sin.update.mock.calls[0][0].embeds[0].data.description).toMatch(/^❌ No tienes ningún límite/);
+        expect(textoV2(sin.update.mock.calls[0][0])).toMatch(/❌ No tienes ningún límite/);
         limite.fijar(u, 100, "dia");
         const quita = interaccion(u, "dinero_limite_quitar");
         await handlers.handleButton(null, quita);
-        expect(quita.update.mock.calls[0][0].embeds[0].data.description).toMatch(/^⏳ El límite se quitará dentro de 24 horas/);
+        expect(textoV2(quita.update.mock.calls[0][0])).toMatch(/⏳ El límite se quitará dentro de 24 horas/);
         expect(limite.estado(u).pendiente.limite).toBe(0);
         const botonQuitar = botones(quita.update.mock.calls[0][0]).find((b) => b.custom_id === "dinero_limite_quitar");
         expect(botonQuitar.disabled).toBe(true);

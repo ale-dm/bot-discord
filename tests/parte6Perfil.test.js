@@ -8,7 +8,7 @@ const dinero = require("../src/systems/dinero");
 const perfil = require("../src/commands/progresion/perfil");
 const dineroBotones = require("../src/perfil/dinero");
 const { FLAG_V2 } = require("../src/paneles/v2");
-const { texto: textoV2 } = require("./helpers/v2");
+const { texto: textoV2, ids: idsV2, filas: filasV2, botones: botonesV2, titulo: tituloV2 } = require("./helpers/v2");
 
 const G = "guild-p6";
 const guild = {
@@ -32,9 +32,8 @@ const interaccion = (extra = {}) => ({
     showModal: jest.fn(async () => {}),
     ...extra,
 });
-const ids = (payload) => payload.components.flatMap((r) => (r.toJSON ? r.toJSON() : r).components.map((c) => c.custom_id));
-const pestanas = (payload) =>
-    (payload.components.at(-1).toJSON ? payload.components.at(-1).toJSON() : payload.components.at(-1)).components;
+const ids = (payload) => idsV2(payload);
+const pestanas = (payload) => filasV2(payload).at(-1).components;
 const sinRepetidos = (payload) => {
     const lista = ids(payload);
     expect(lista.filter((id, n) => lista.indexOf(id) !== n)).toEqual([]);
@@ -75,8 +74,7 @@ test("en tu Economía hay acciones; en la de otra persona se ve todo pero sin ac
     expect(ids(propia)).toEqual(expect.arrayContaining(["dinero_ingresar", "dinero_sacar", "dinero_transferir", "dinero_mov_todo_0_yo"]));
 
     const ajena = await abrir("eco", { id: "otra" });
-    const campos = Object.fromEntries(ajena.embeds[0].data.fields.map((f) => [f.name, f.value]));
-    expect(campos["🏦 Banco"]).toMatch(/5[.,]?000/);
+    expect(textoV2(ajena)).toMatch(/🏦 Banco\*\*.*5[.,]?000/);
     expect(ids(ajena)).not.toContain("dinero_ingresar");
     // Todas las pestañas llevan a su perfil, no al tuyo (E-11).
     expect(pestanas(ajena).every((b) => b.custom_id.includes("_yo_otra"))).toBe(true);
@@ -85,7 +83,7 @@ test("en tu Economía hay acciones; en la de otra persona se ve todo pero sin ac
     const mov = interaccion({ customId: "dinero_mov_todo_0_otra" });
     await dineroBotones.handleButton(null, mov);
     const payload = mov.update.mock.calls[0][0];
-    expect(payload.embeds[0].data.description).toMatch(/Compra en tienda: Espada/);
+    expect(textoV2(payload)).toMatch(/Compra en tienda: Espada/);
     expect(ids(payload)).toContain("perfil_eco_yo_otra");
 });
 
@@ -100,12 +98,12 @@ test("rankings: uno por pantalla con un menú, y el de nivel con páginas", asyn
         const i = interaccion({ customId: "perfil_ranksel_yo_yo", values: [tipo] });
         await perfil.handleSelect(null, i);
         const payload = i.update.mock.calls[0][0];
-        expect(payload.embeds[0].data.title).toBeTruthy();
+        expect(tituloV2(payload)).toBeTruthy();
         sinRepetidos(payload);
     }
     const riqueza = interaccion({ customId: "perfil_ranksel_yo_yo", values: ["riqueza"] });
     await perfil.handleSelect(null, riqueza);
-    expect(riqueza.update.mock.calls[0][0].embeds[0].data.description).toMatch(/<@otra>.*5[.,]?020/);
+    expect(textoV2(riqueza.update.mock.calls[0][0])).toMatch(/<@otra>.*5[.,]?020/);
 });
 
 // Discord rechaza un mensaje con dos botones con el mismo customId (COMPONENT_CUSTOM_ID_DUPLICATED). Pasó en producción
@@ -124,9 +122,7 @@ describe("ninguna pantalla de logros o rankings repite un customId", () => {
         vistos.add(customId);
         const payload = await pulsar(customId);
         sinRepetidos(payload);
-        const botones = payload.components
-            .flatMap((r) => (r.toJSON ? r.toJSON() : r).components)
-            .filter((c) => c.type === 2 && !c.disabled && /^perfil_(logros|rank)_/.test(c.custom_id));
+        const botones = botonesV2(payload).filter((c) => c.type === 2 && !c.disabled && /^perfil_(logros|rank)_/.test(c.custom_id));
         for (const b of botones) await recorrer(b.custom_id, vistos);
         return vistos;
     }
@@ -153,8 +149,8 @@ describe("ninguna pantalla de logros o rankings repite un customId", () => {
     });
 
     test("los ids de las pestañas de mensajes ya enviados (sin _tab) siguen funcionando", async () => {
-        expect((await pulsar("perfil_logros_yo_yo_0_0")).embeds[0].data.title).toMatch(/logros/i);
-        expect((await pulsar("perfil_rank_yo_yo_nivel_0")).embeds[0].data.title).toBeTruthy();
+        expect(tituloV2(await pulsar("perfil_logros_yo_yo_0_0"))).toMatch(/logros/i);
+        expect(tituloV2(await pulsar("perfil_rank_yo_yo_nivel_0"))).toBeTruthy();
     });
 });
 
@@ -167,7 +163,7 @@ test("los botones de mensajes antiguos (/nivel, /logros, /perfil anterior) lleva
     ]) {
         const i = interaccion({ customId: id });
         await perfil.handleButton(null, i);
-        expect(i.update.mock.calls[0][0].embeds[0].data.title).toMatch(titulo);
+        expect(tituloV2(i.update.mock.calls[0][0])).toMatch(titulo);
     }
 });
 

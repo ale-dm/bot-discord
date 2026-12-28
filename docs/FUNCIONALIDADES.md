@@ -501,7 +501,11 @@ Solo se pueden elegir logros completados y el cambio se guarda al momento. Se en
 ## 6. Perfil
 
 `/perfil [usuario] [seccion]` junta todo lo de una persona en pestañas, que salen siempre en la última fila (la
-actual, resaltada). Sustituye a `/nivel`, `/logros` y `/banco`. Con **`privado:sí`** la respuesta se ve solo quien lo
+actual, resaltada). Sustituye a `/nivel`, `/logros` y `/banco`. Todas sus pantallas (Perfil, Economía y sus
+subpantallas, Logros, Vitrina, Comparar, Color, Plex, Recompensas, Rankings y los avisos) usan **Components V2**; la
+navegación edita el mismo mensaje (los mensajes antiguos en embed se convierten al pulsar) y solo **◄ Perfil** de la
+portada del casino abre el perfil en un mensaje nuevo privado. Las menciones del texto no avisan a nadie y las
+respuestas se difieren antes del trabajo lento. Con **`privado:sí`** la respuesta se ve solo quien lo
 pide (no se publica en el canal) y todo lo que se abre desde ahí (pestañas, economía, juegos, apuestas, casino, Plex,
 comparar, color, vitrina, presentación...) también queda en privado, aunque se reinicie el bot; sin la opción, todo
 sigue en público igual que antes. Lo que es público por naturaleza (retos y revanchas, sesiones de cine, hablar al
@@ -805,7 +809,7 @@ Todo lo que es apostar monedas (casino, salas, apuestas deportivas, quiniela y r
 Sustituye a los comandos `/blackjack`, `/ruleta`, `/tragaperras`, `/adivinar`, `/ppt`, `/apuestas`,
 `/quiniela`, `/misapuestas`, `/bingo`, `/poker`, `/carreras` y `/torneo`, que ya no existen, y al antiguo `/juegos`
 (renombrado a `/casino`, issue #1015). El botón 🎲 Juegos de `/perfil` abre el casino en un mensaje nuevo privado
-(el perfil sigue en su embed).
+(el perfil está en Components V2 y se edita en su mensaje).
 Todas las pantallas de `/casino` (juegos, salas, apuestas, quiniela, retos y Lo mío, incluidas las partidas y sus
 avisos) usan **Components V2** en un contenedor, con los mismos textos y opciones; los botones y selects de mensajes
 antiguos en embed siguen funcionando y convierten el mensaje al pulsarlos (issue #1005). Las pantallas de apuestas y
@@ -845,7 +849,7 @@ efectivo, una línea por juego con su botón **Jugar** (tragaperras, blackjack, 
 rasca y gana) y las pestañas abajo. Sigue avisando arriba del **🎉 fin de semana del casino** y de la **🔒
 autoexclusión**. La cabecera se dibuja al vuelo; si falla el dibujo o la subida, la portada sale igualmente sin imagen.
 El botón **◄ Perfil** de la portada abre tu perfil en un mensaje nuevo privado (solo lo puede usar quien abrió la
-portada), y cualquier otro botón de `/perfil` pulsado sobre un mensaje en Components V2 hace lo mismo en vez de fallar.
+portada); el resto de botones de `/perfil` sobre sus propias pantallas en Components V2 editan ese mismo mensaje.
 
 Las estadísticas del resumen y las últimas jugadas ya no están en la portada: se abren desde **📊**, que lleva a las
 estadísticas del casino y desde ahí a **📜 Historial** (últimas 15 partidas), **🏆 Ranking**, **🏆 Jackpots** y **🔒

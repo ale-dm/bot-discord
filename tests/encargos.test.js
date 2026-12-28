@@ -10,6 +10,7 @@ const pase = require("../src/systems/pase/pase");
 const casinoTx = require("../src/systems/casinoTransactions");
 const encargosBotones = require("../src/perfil/encargos");
 const { pantallaEncargos } = require("../src/paneles/encargos");
+const { texto: textoV2, campos: camposV2, botones: botonesV2 } = require("./helpers/v2");
 
 const G = "g-encargos";
 const U = "enc-ana";
@@ -110,10 +111,10 @@ describe("pantalla", () => {
         const e = unaDeSusCategorias(Date.now());
         encargos.registrar(G, U, e.categoria, e.meta);
         const p = pantallaEncargos(G, U);
-        expect(p.embeds[0].toJSON().fields).toHaveLength(3);
-        const botones = p.components[0].toJSON().components;
+        expect(Object.keys(camposV2(p))).toHaveLength(3);
+        const botones = botonesV2(p);
         expect(botones.map((b) => [b.custom_id, Boolean(b.disabled)])).toEqual([[`perfil_eco_${U}_${U}`, false]]);
-        expect(p.embeds[0].toJSON().fields.find((f) => f.value.includes("✅ cobrado"))).toBeTruthy();
+        expect(Object.values(camposV2(p)).some((v) => v.includes("✅ cobrado"))).toBeTruthy();
     });
 
     test("el botón antiguo de cobrar no paga y repinta; en el panel de otro no deja tocar nada", async () => {
@@ -133,7 +134,7 @@ describe("pantalla", () => {
         expect(ajeno.reply.mock.calls[0][0].content).toMatch(/no es tuyo/);
         const propio = i(U);
         await encargosBotones.handleButton({}, propio);
-        expect(propio.update.mock.calls[0][0].embeds[0].toJSON().description).toMatch(/se cobran solos/);
+        expect(textoV2(propio.update.mock.calls[0][0])).toMatch(/se cobran solos/);
         expect(dinero.efectivo(U)).toBe(antes);
     });
 });

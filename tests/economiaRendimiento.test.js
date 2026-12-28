@@ -10,6 +10,7 @@ const mercado = require("../src/systems/cripto/mercado");
 const economia = require("../src/paneles/economia");
 const { procesarGanancia, procesarPerdida, descontarApuesta } = require("../src/systems/casinoTransactions");
 const migracion = require("../src/core/migrations/048_casino_resumen");
+const { texto: textoV2 } = require("./helpers/v2");
 
 const G = "g-eco-rend";
 let n = 0;
@@ -145,7 +146,7 @@ describe("valoración de la cartera en caché (#487)", () => {
 
     test("tras comprar o vender, el panel muestra la valoración nueva", async () => {
         const u = jugador();
-        const texto = async () => JSON.stringify((await pintar(u)).embeds[0].toJSON());
+        const texto = async () => textoV2(await pintar(u));
         expect(await texto()).not.toContain("Cartera cripto");
 
         const compra = await mercado.ejecutarCompra(G, u, "TTCL", 10000);
@@ -166,7 +167,7 @@ describe("valoración de la cartera en caché (#487)", () => {
         const u = jugador();
         valorar.mockRejectedValueOnce(new Error("sin precios"));
         const sinValorar = await pintar(u);
-        expect(sinValorar.embeds[0].toJSON().fields.some((f) => f.name.includes("Cartera"))).toBe(false);
+        expect(textoV2(sinValorar)).not.toContain("Cartera cripto");
         await pintar(u);
         expect(valorar).toHaveBeenCalledTimes(2);
     });

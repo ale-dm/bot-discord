@@ -11,6 +11,7 @@ const dinero = require("../src/systems/dinero");
 const perfilPanel = require("../src/paneles/perfil");
 const perfilCmd = require("../src/commands/progresion/perfil");
 const { buildPlexTrofeos, handlePlexButton, handlePlexModal } = require("../src/adminPanel/plex");
+const { texto: textoV2, ids: idsV2 } = require("./helpers/v2");
 
 const logro = (g, u, id) => achievements.listUserAchievements(g, `disc-${u}`, { includeHidden: true }).find((a) => a.id === id);
 const fila = (g, u) => db.prepare("SELECT inicio, fin FROM plex_importacion WHERE guildId = ? AND userId = ?").get(g, `disc-${u}`);
@@ -47,8 +48,8 @@ describe("la importación de cada uno", () => {
 
     test("en /perfil → 🏅 Logros se ve que es de la importación y ya no hay menú de reclamar", () => {
         const p = perfilPanel.buildLogros(g, "disc-1", "disc-1", 0, false, "cat-plex");
-        expect(p.embeds[0].data.description).toMatch(/\*\*Se apagan las luces\*\*[\s\S]*· 📼 de la importación \(50 %\)/);
-        const ids = p.components.flatMap((f) => f.components.map((c) => c.data.custom_id));
+        expect(textoV2(p)).toMatch(/\*\*Se apagan las luces\*\*[\s\S]*· 📼 de la importación \(50 %\)/);
+        const ids = idsV2(p);
         expect(ids.some((id) => id.startsWith("perfil_reclamar_"))).toBe(false);
     });
 
@@ -62,7 +63,7 @@ describe("la importación de cada uno", () => {
             guildId: g,
             update,
         });
-        expect(update.mock.calls[0][0].content).toBe("✅ Los premios de los logros ya se cobran solos al conseguirlos.");
+        expect(textoV2(update.mock.calls[0][0])).toContain("✅ Los premios de los logros ya se cobran solos al conseguirlos.");
         expect(dinero.cuenta("disc-1").efectivo).toBe(antes);
         expect(achievements.claimAchievement(g, "disc-1", "plex_pelis_1")).toMatchObject({ ok: false, msg: "Ese logro ya fue reclamado." });
     });
@@ -271,8 +272,8 @@ describe("Panel admin → Plex → 🏆 Trofeos → 🪙 % de la importación", 
         verPeli(g2, 1, "p", "P", 2001);
         await plexHistorial.actualizarLogros(g2);
         const p = perfilPanel.buildLogros(g2, "disc-1", "disc-1");
-        expect(p.embeds[0].data.description).not.toMatch(/importación/);
-        const ids = p.components.flatMap((f) => f.components.map((c) => c.data.custom_id));
+        expect(textoV2(p)).not.toMatch(/importación/);
+        const ids = idsV2(p);
         expect(ids.some((id) => id.startsWith("perfil_reclamar_"))).toBe(false);
     });
 });

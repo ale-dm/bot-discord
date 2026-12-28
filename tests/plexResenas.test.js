@@ -131,14 +131,20 @@ describe("media, rankings y privacidad", () => {
     });
 
     test("⭐ Valoraciones tiene sus cuatro bloques y aplica el mínimo de votos del servidor", () => {
-        const { embedRankingValoraciones } = require("../src/paneles/perfil/rankings");
-        const embed = embedRankingValoraciones(G).toJSON();
-        expect(embed.fields.map((f) => f.name)).toEqual(["🏆 Mejor valoradas", "✍️ Quién más valora", "😇 Más generoso", "😈 Más crítico"]);
+        const { contenidoRankingValoraciones } = require("../src/paneles/perfil/rankings");
+        const cuerpo = contenidoRankingValoraciones(G).cuerpo;
+        const bloques = cuerpo.split("\n\n");
+        expect(bloques.map((b) => b.split("\n")[0])).toEqual([
+            "**🏆 Mejor valoradas**",
+            "**✍️ Quién más valora**",
+            "**😇 Más generoso**",
+            "**😈 Más crítico**",
+        ]);
         // Con el mínimo por defecto (3 votos) nadie tiene reseñas suficientes para medias, pero sí sale quién más valora.
-        expect(embed.fields[0].value).toBe("Nadie todavía.");
-        expect(embed.fields[1].value).toContain("<@u1>");
-        expect(embed.fields[2].value).toBe("Nadie todavía.");
-        expect(embed.fields[3].value).toBe("Nadie todavía.");
+        expect(bloques[0]).toBe("**🏆 Mejor valoradas**\nNadie todavía.");
+        expect(bloques[1]).toContain("<@u1>");
+        expect(bloques[2]).toBe("**😇 Más generoso**\nNadie todavía.");
+        expect(bloques[3]).toBe("**😈 Más crítico**\nNadie todavía.");
     });
 });
 

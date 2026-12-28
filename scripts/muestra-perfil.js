@@ -26,6 +26,7 @@ fs.mkdirSync(process.env.DATA_DIR, { recursive: true });
 
 const { renderizarPng } = require("../src/systems/casino/dibujo");
 const dib = require("../src/paneles/perfilDibujo");
+const { generarMuestrasPaneles } = require("./muestra-perfil-paneles");
 
 const BARRAS_MUESTRA = [
     23.4, 42.9, 15.6, 54.6, 70.2, 35.1, 7.8, 46.8, 58.5, 31.2, 27.3, 62.4, 74.1, 39, 50.7, 19.5, 66.3, 78, 42.9, 54.6, 35.1, 23.4, 46.8,
@@ -233,6 +234,8 @@ async function main() {
         );
     }
     fs.writeFileSync(path.join(outDir, "medidas.json"), JSON.stringify(medidas, null, 2), "utf8");
+    const paneles = await generarMuestrasPaneles(outDir);
+    console.log(`Muestras de pantallas de /perfil (${paneles.length} PNG + HTML) en ${outDir}`);
     console.log(`Muestras guardadas en ${outDir}`);
 }
 

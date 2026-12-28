@@ -57,15 +57,15 @@ describe("rankings de Plex (#991)", () => {
         expect(plexRankings.puestosDe(g, "disc-1", Date.now(), pres).horasSiempre).toEqual({ puesto: 1, n: 3600 });
         expect(plexRankings.puestosDe(g, "disc-2", Date.now(), pres)).toEqual({});
 
-        const { embedRankingPlex } = require("../src/paneles/perfil/rankings");
-        const embed = embedRankingPlex(g, "disc-1", pres).toJSON();
-        expect(JSON.stringify(embed)).not.toContain("disc-2");
-        expect(JSON.stringify(embed)).toContain("<@disc-1>");
+        const { contenidoRankingPlex } = require("../src/paneles/perfil/rankings");
+        const cuerpo = contenidoRankingPlex(g, "disc-1", pres).cuerpo;
+        expect(cuerpo).not.toContain("disc-2");
+        expect(cuerpo).toContain("<@disc-1>");
 
         const todosIdos = plexRankings.rankings(g, Date.now(), new Set(["otro"]));
         expect(todosIdos).toMatchObject({ logros: [], gordos: [], poliglota: [], horasMes: [], horasSiempre: [] });
-        const vacio = embedRankingPlex(g, "disc-1", new Set(["otro"])).toJSON();
-        expect(vacio.fields.every((f) => f.value === "Nadie todavía.")).toBe(true);
+        const vacio = contenidoRankingPlex(g, "disc-1", new Set(["otro"])).cuerpo;
+        expect(vacio.match(/Nadie todavía\./g)).toHaveLength(5);
         expect(plexRankings.rankings(g)).not.toBeNull(); // sin filtro, como antes
     });
 
@@ -233,6 +233,6 @@ test("el histórico 🗓️ Semanas sigue enseñando a los ganadores pasados aun
     db.prepare(
         "INSERT INTO clasificacion_historial (guildId, semana, categoria, userId, valor) VALUES (?, '2026-10-05', 'rico', 'ido-historico', 1)",
     ).run(g);
-    const embed = semana.embedSemanas(g).toJSON();
-    expect(JSON.stringify(embed)).toContain("ido-historico");
+    const datos = semana.datosSemanas(g);
+    expect(JSON.stringify(datos)).toContain("ido-historico");
 });

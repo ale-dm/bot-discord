@@ -3,15 +3,17 @@
 const db = require("../src/core/db");
 const rankings = require("../src/paneles/perfil/rankings");
 const xp = require("../src/systems/xpSystem");
+const { texto: textoV2, titulo: tituloV2, campos: camposV2, listaCampos } = require("./helpers/v2");
 
 let n = 0;
 const nuevoGuild = () => `pr-voz-${++n}`;
 const guild = (id) => ({ id, name: "Servidor", members: { cache: new Map(), fetch: async () => null }, iconURL: () => null });
 const vista = async (g, viewer) => {
     const payload = await rankings.buildRankings(guild(g), viewer, viewer, "voz");
-    return payload.embeds[0].data;
+    return Object.assign(payload, { description: textoV2(payload), title: tituloV2(payload) });
 };
-const campos = (data) => Object.fromEntries(data.fields.map((f) => [f.name, f.value]));
+const campos = (payload) => camposV2(payload);
+const nombreDeCampo = (payload, prefijo) => listaCampos(payload).find((c) => c.name.startsWith(prefijo)).name;
 
 beforeEach(() => {
     jest.useFakeTimers({ now: new Date("2026-12-16T12:00:00Z") });
@@ -35,14 +37,14 @@ test("🎙️ Voz está en el menú de rankings y muestra el top del mes y de si
     const data = await vista(g, "pr-v01");
     expect(data.title).toBe("🎙️ Horas en voz");
     const c = campos(data);
-    const mesKey = data.fields.find((f) => f.name.startsWith("📅 Este mes")).name;
+    const mesKey = nombreDeCampo(data, "📅 Este mes");
     expect(mesKey).toBe("📅 Este mes (desde el 05/12)");
     expect(c[mesKey]).toContain("🥇 <@pr-v01> — **5 h 30 min**");
     expect(c[mesKey]).toContain("**10.** <@pr-v10> — **1 h**");
     expect(c[mesKey]).not.toContain("pr-v12");
     expect(c["⏱️ De siempre"]).toContain("🥇 <@pr-v01> — **11 h**");
     expect(c["⏱️ De siempre"]).toContain("**10.** <@pr-v10> — **2 h**");
-    expect(data.fields.some((f) => f.value.includes("Tu puesto"))).toBe(false);
+    expect(Object.values(campos(data)).some((v) => v.includes("Tu puesto"))).toBe(false);
     expect(xp.getTopVoz(g, 10).map((v) => v.userId)).toEqual(Array.from({ length: 10 }, (_, i) => `pr-v${String(i + 1).padStart(2, "0")}`));
     expect(xp.getTopVozMes(g, 10)[0]).toEqual({ userId: "pr-v01", voz_segundos: 5.5 * 3600 });
 });
@@ -60,18 +62,22 @@ test("si participas pero no estás en el top, tu puesto sale al final de cada bl
 
     const fuera = await vista(g, "pr-v11");
     const c = campos(fuera);
-    const mesKey = fuera.fields.find((f) => f.name.startsWith("📅 Este mes")).name;
+    const mesKey = nombreDeCampo(fuera, "📅 Este mes");
     expect(c[mesKey]).toContain("👤 Tu puesto: **#11** <@pr-v11> — **30 min**");
     expect(c["⏱️ De siempre"]).toContain("👤 Tu puesto: **#11** <@pr-v11> — **1 h**");
 
     const sinHoras = await vista(g, "pr-v12");
-    expect(sinHoras.fields.some((f) => f.value.includes("Tu puesto"))).toBe(false);
+    expect(Object.values(campos(sinHoras)).some((v) => v.includes("Tu puesto"))).toBe(false);
 });
 
 test("si los datos de voz del mes empiezan el día 1, el bloque no añade «desde el»", async () => {
     const g = nuevoGuild();
     db.prepare("INSERT INTO xp_voz_diaria (guildId, userId, dia, segundos) VALUES (?, 'u', '2026-12-01', 3600)").run(g);
     const data = await vista(g, "u");
-    expect(data.fields.map((f) => f.name)).toContain("📅 Este mes");
-    expect(data.fields.map((f) => f.name).some((n) => n.includes("desde el"))).toBe(false);
+    expect(listaCampos(data).map((f) => f.name)).toContain("📅 Este mes");
+    expect(
+        listaCampos(data)
+            .map((f) => f.name)
+            .some((n) => n.includes("desde el")),
+    ).toBe(false);
 });

@@ -10,6 +10,7 @@ const privacidad = require("../src/systems/privacidadEconomia");
 const perfilPanel = require("../src/paneles/perfil");
 const comparar = require("../src/paneles/perfil/comparar");
 const perfilCmd = require("../src/commands/progresion/perfil");
+const { texto: textoV2, ids: idsV2, selects: selectsV2 } = require("./helpers/v2");
 
 let n = 0;
 const nuevoGuild = () => `pr-comparar-${++n}`;
@@ -22,7 +23,14 @@ const guild = (id, members = {}) => ({
     },
     iconURL: () => null,
 });
-const ids = (payload) => payload.components.flatMap((f) => f.toJSON().components.map((c) => c.custom_id));
+const ids = (payload) => idsV2(payload);
+const personas = (payload) => {
+    const mapa = {};
+    const t = textoV2(payload);
+    const re = /### 👤 ([^\n]+)\n([\s\S]*?)(?=\n\n### 👤 |\n\n-#|$)/g;
+    for (const m of t.matchAll(re)) mapa[m[1]] = m[2].trim();
+    return mapa;
+};
 
 function persona(g, userId, { xp = 0, nivel = 1, voz = 0, efectivo = 0, banco = 0 } = {}) {
     dinero.asegurarCuenta(userId);
@@ -41,7 +49,7 @@ function xpSystemEnsure(g) {
     xp.ensureGuildDefaults(g);
 }
 
-const campo = (embed, userId) => embed.embeds[0].data.fields.find((f) => f.name === `👤 ${userId}`).value;
+const campo = (payload, userId) => personas(payload)[userId];
 const linea = (texto, nombre) => texto.split("\n").find((l) => l.startsWith(nombre));
 
 test("compara nivel, XP, logros y horas de las dos personas", async () => {
@@ -122,8 +130,8 @@ test("los nombres de campo usan el nombre visible del miembro escapado, no un <@
         },
     };
     const payload = await comparar.buildComparar(servidor, "mirando", "ana", "luis");
-    const nombres = payload.embeds[0].data.fields.map((f) => f.name);
-    expect(nombres).toEqual([`👤 ${escapeMarkdown("*Ana* [pro]")}`, `👤 ${escapeMarkdown("Luis_Dev")}`]);
+    const nombres = Object.keys(personas(payload));
+    expect(nombres).toEqual([escapeMarkdown("*Ana* [pro]"), escapeMarkdown("Luis_Dev")]);
     expect(nombres.join(" ")).not.toContain("<@");
     expect(nombres.join(" ")).not.toContain("ana_user");
     expect(servidor.members.fetch).toHaveBeenCalledWith("luis");
@@ -177,10 +185,7 @@ test("los botones de perfil abren el comparador y solo lo usa quien abrió el pa
     const boton = { customId: "perfil_comparar_ana_ana", user: { id: "ana" }, guildId: g, guild: guild(g), reply, update: jest.fn() };
     await perfilCmd.handleButton(null, boton);
     const menu = reply.mock.calls[0][0];
-    expect(menu.components[0].toJSON().components[0]).toMatchObject({
-        custom_id: "perfil_compararsel_ana_ana",
-        type: 5,
-    });
+    expect(selectsV2(menu)[0]).toMatchObject({ custom_id: "perfil_compararsel_ana_ana", type: 5 });
 
     const update = jest.fn(async () => {});
     await perfilCmd.handleUserSelect(null, {
@@ -192,7 +197,7 @@ test("los botones de perfil abren el comparador y solo lo usa quien abrió el pa
         update,
         reply: jest.fn(),
     });
-    expect(update.mock.calls[0][0].embeds[0].data.fields.map((f) => f.name)).toEqual(["👤 ana", "👤 luis"]);
+    expect(Object.keys(personas(update.mock.calls[0][0]))).toEqual(["ana", "luis"]);
 
     const replyAjeno = jest.fn(async () => {});
     await perfilCmd.handleUserSelect(null, {
@@ -223,7 +228,7 @@ test("/perfil con @otra persona responde la comparación y rechaza compararse co
     });
     const ok = interaccion({ id: "luis" });
     await perfilCmd.run(null, ok);
-    expect(ok.reply.mock.calls[0][0].embeds[0].data.fields.map((f) => f.name)).toEqual(["👤 ana", "👤 luis"]);
+    expect(Object.keys(personas(ok.reply.mock.calls[0][0]))).toEqual(["ana", "luis"]);
 
     const mismo = interaccion({ id: "ana" });
     await perfilCmd.run(null, mismo);

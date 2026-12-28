@@ -8,15 +8,16 @@ const plexRankings = require("../src/systems/plexRankings");
 const plexTrofeos = require("../src/systems/plexTrofeos");
 const guildSettings = require("../src/systems/guildSettings");
 const ayudaPlex = require("./ayudaPlex");
+const { texto: textoV2, campos: camposV2, campo: campoV2 } = require("./helpers/v2");
 
 let n = 0;
 const nuevoGuild = (prefijo = "pr-puesto") => `${prefijo}-${++n}`;
 const guild = (id) => ({ id, name: "Servidor", members: { cache: new Map(), fetch: async () => null }, iconURL: () => null });
 const vista = async (g, viewer, tipo, page = 0) => {
     const payload = await rankings.buildRankings(guild(g), viewer, viewer, tipo, page);
-    return payload.embeds[0].data;
+    return Object.assign(payload, { description: textoV2(payload) });
 };
-const campos = (data) => Object.fromEntries(data.fields.map((f) => [f.name, f.value]));
+const campos = (payload) => camposV2(payload);
 
 beforeEach(() => {
     db.pragma("foreign_keys = OFF");
@@ -171,9 +172,7 @@ describe("tu puesto en los rankings de /perfil (#693)", () => {
         const camposHoras = campos(horas);
         expect(camposHoras["⏱️ Más horas de siempre"]).toContain("👤 Tu puesto: **#6** — **1 min**");
         expect(camposHoras["🏆 Más logros de Plex"]).not.toContain("Tu puesto");
-        expect((await vista(g, "disc-1", "plex")).fields.find((f) => f.name === "⏱️ Más horas de siempre").value).not.toContain(
-            "Tu puesto",
-        );
+        expect(campoV2(await vista(g, "disc-1", "plex"), "⏱️ Más horas de siempre")).not.toContain("Tu puesto");
 
         const puestos = plexRankings.puestosDe(g, "disc-6");
         expect(puestos.logros).toBeUndefined();
@@ -197,8 +196,6 @@ describe("tu puesto en los rankings de /perfil (#693)", () => {
         expect(c["😇 Más generoso"]).toContain("👤 Tu puesto: **#6** <@pr-v06> — media 3,0");
         expect(c["😈 Más crítico"]).toContain("👤 Tu puesto: **#6** <@pr-v06> — media 3,0");
 
-        expect((await vista(g, "pr-v01", "valoraciones")).fields.find((f) => f.name === "✍️ Quién más valora").value).not.toContain(
-            "Tu puesto",
-        );
+        expect(campoV2(await vista(g, "pr-v01", "valoraciones"), "✍️ Quién más valora")).not.toContain("Tu puesto");
     });
 });

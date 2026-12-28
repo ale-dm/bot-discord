@@ -2,6 +2,28 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-28 (🧩 /perfil: todas las pantallas en Components V2, #1071)
+
+- **Todas las pantallas de `/perfil` pasan a Components V2** en un contenedor con su color, sin embeds ni `content`:
+  Perfil, Economía y sus subpantallas (Movimientos, Transferir, Encargos, Límite de pérdidas, Negocios, Seguro
+  antirrobo y Depósito), Logros, Vitrina, Comparar, Color, Plex, Recompensas y todos los Rankings. La base común es
+  `src/paneles/perfil/pantallaV2.js`: cabecera con miniatura/avatar, bloques de texto, avisos, pie, filas y recorte
+  a 4.000 caracteres contando etiquetas; se mantiene por debajo de 40 componentes y con `allowedMentions: { parse: [] }`.
+- **La navegación edita el mismo mensaje** (también los mensajes antiguos en embed, que se convierten a V2 al pulsar)
+  y solo **◄ Perfil** de la portada V2 del casino abre el perfil en un mensaje nuevo privado; **🎲 Juegos** sigue
+  abriendo `/casino` aparte y el menú «Ver perfil» sigue abriendo en privado. Se distingue de dónde viene la pulsación
+  en `src/perfil/respuestaV2.js`, que difiere antes del trabajo lento (`deferReply`/`deferUpdate`) y edita siempre con
+  `attachments: []`. Los avisos que iban en `content` (logros ya cobrados, ocultar Plex, compara contigo, color) pasan
+  a texto del panel.
+- **Se mantienen permisos, privacidad y compatibilidad**: solo quien abrió el panel puede pulsar sus botones, menús y
+  modales (también los de dinero y encargos), lo oculto sigue oculto al mirar a otra persona y los customIds
+  publicados no cambian. Los constructores compartidos que usan `/casino`, `/cripto`, la tienda y `/plex` no cambian
+  su salida.
+- Tests: nuevo `tests/perfilV2.test.js` (8 tests) y actualizados los tests de `/perfil`, economía, encargos, límite,
+  negocios, seguro, depósito, Plex y rankings a V2. `scripts/muestra-perfil.js` amplía las muestras con las 41
+  pantallas/estados de `/perfil` en PNG y HTML (`scripts/muestra-perfil-paneles.js`).
+- Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (398 suites, 4917 tests).
+
 ## 2026-12-28 (🖼️ /perfil: muestras dibujadas de la tarjeta, cabeceras y rangos, #1070)
 
 - **Dibujo nuevo para `/perfil` en `src/paneles/perfilDibujo/`** sin conectar nada aún a `/perfil`: tarjeta grande

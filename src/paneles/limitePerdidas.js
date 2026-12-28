@@ -2,7 +2,6 @@
 // en el periodo, el cambio pendiente (si subes o quitas el límite tarda 24 h) y los botones para ponerlo, cambiarlo o quitarlo.
 // Las reglas están en systems/limitePerdidas; los botones dinero_limite* los atiende src/perfil/dinero.
 const {
-    EmbedBuilder,
     ActionRowBuilder,
     ButtonBuilder,
     ButtonStyle,
@@ -14,6 +13,7 @@ const {
 } = require("discord.js");
 const limitePerdidas = require("../systems/limitePerdidas");
 const { fmtNumero } = require("../core/formato");
+const { pantalla, textoCampos } = require("./perfil/pantallaV2");
 
 const POR = { dia: "por día", semana: "por semana" };
 
@@ -31,25 +31,16 @@ function textoPendiente(pendiente) {
  */
 function buildLimite(userId, aviso = null) {
     const actual = limitePerdidas.estado(userId);
-    const embed = new EmbedBuilder()
-        .setTitle("🛡️ Límite de pérdidas")
-        .setColor(0x3498db)
-        .setDescription(
-            (aviso ? `${aviso}\n\n` : "") +
-                "Pon tú mismo un tope de lo que pierdes en el 🎰 casino, las ⚽ apuestas y los ⚔️ retos (pérdidas netas: lo perdido menos lo ganado), " +
-                "por día o por semana, en hora de Madrid. Al alcanzarlo no podrás apostar hasta que empiece el periodo siguiente, " +
-                "y una apuesta que lo pasaría tampoco se acepta.\n\n" +
-                "**Bajarlo** vale al momento. **Subirlo o quitarlo** tarda **24 horas**, para que no lo quites en mitad de una mala racha.",
-        );
+    const campos = [];
     if (actual) {
         const perdidas = limitePerdidas.perdidasDelPeriodo(userId, actual.periodo);
-        embed.addFields(
+        campos.push(
             { name: "Tu límite", value: `**${fmtNumero(actual.limite)}** 🪙 ${POR[actual.periodo]}`, inline: true },
             { name: `Perdido ${POR[actual.periodo]}`, value: `**${fmtNumero(perdidas)}** 🪙`, inline: true },
         );
-        if (actual.pendiente) embed.addFields({ name: "⏳ Cambio pendiente", value: textoPendiente(actual.pendiente) });
+        if (actual.pendiente) campos.push({ name: "⏳ Cambio pendiente", value: textoPendiente(actual.pendiente) });
     } else {
-        embed.addFields({ name: "Tu límite", value: "Sin límite", inline: true });
+        campos.push({ name: "Tu límite", value: "Sin límite", inline: true });
     }
     const fila = new ActionRowBuilder().addComponents(
         new ButtonBuilder().setCustomId("dinero_limite_editar").setLabel("✏️ Poner o cambiar").setStyle(ButtonStyle.Primary),
@@ -60,7 +51,19 @@ function buildLimite(userId, aviso = null) {
             .setDisabled(!actual || actual.pendiente?.limite === 0),
         new ButtonBuilder().setCustomId(`perfil_eco_${userId}_${userId}`).setLabel("◀ Economía").setStyle(ButtonStyle.Secondary),
     );
-    return { content: "", embeds: [embed], components: [fila] };
+    return pantalla({
+        color: 0x3498db,
+        titulo: "## 🛡️ Límite de pérdidas",
+        aviso,
+        bloques: [
+            "Pon tú mismo un tope de lo que pierdes en el 🎰 casino, las ⚽ apuestas y los ⚔️ retos (pérdidas netas: lo perdido menos lo ganado), " +
+                "por día o por semana, en hora de Madrid. Al alcanzarlo no podrás apostar hasta que empiece el periodo siguiente, " +
+                "y una apuesta que lo pasaría tampoco se acepta.\n\n" +
+                "**Bajarlo** vale al momento. **Subirlo o quitarlo** tarda **24 horas**, para que no lo quites en mitad de una mala racha.",
+            textoCampos(campos),
+        ],
+        filas: [fila],
+    });
 }
 
 /** El formulario: cuánto y por qué periodo (con lo que ya tiene puesto, si lo tiene). */

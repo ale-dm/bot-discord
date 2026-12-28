@@ -25,6 +25,7 @@ const plexFichas = require("../src/systems/plexFichas");
 const plexTrofeos = require("../src/systems/plexTrofeos");
 const { buildPlexTrofeos, handlePlexButton, handlePlexModal, handlePlexStringSelect } = require("../src/adminPanel/plex");
 const perfilPanel = require("../src/paneles/perfil");
+const { texto: textoV2, botones: botonesV2 } = require("./helpers/v2");
 const perfilCmd = require("../src/commands/progresion/perfil");
 
 const G = "guild-trofeos";
@@ -286,7 +287,7 @@ describe("trofeos", () => {
             )
             .get(G);
         expect(fila.claimedAt).toEqual(expect.any(Number));
-        const texto = perfilPanel.buildLogros(G, "disc-8", "disc-8", 0, false).embeds[0].data.description;
+        const texto = textoV2(perfilPanel.buildLogros(G, "disc-8", "disc-8", 0, false));
         expect(texto).toMatch(/🏆 (lo tiene|solo) el \d+ % del servidor/);
     });
 
@@ -425,22 +426,18 @@ describe("panel y preferencias", () => {
     test("ocultar tus logros de Plex: no se anuncian y los demás no los ven en tu perfil", async () => {
         // El botón solo sale a quien tiene Plex vinculado, en su propio perfil.
         const propio = perfilPanel.buildLogros(G, "disc-9", "disc-9");
-        const boton = propio.components[0].components.find((b) => b.data.custom_id.startsWith("perfil_plexoculto_"));
-        expect(boton.data).toMatchObject({ custom_id: "perfil_plexoculto_disc-9_disc-9_1", label: "🍿 Ocultar mis logros de Plex" });
-        expect(
-            perfilPanel
-                .buildLogros(G, "otro", "otro")
-                .components[0].components.some((b) => b.data.custom_id.startsWith("perfil_plexoculto_")),
-        ).toBe(false);
+        const boton = botonesV2(propio).find((b) => b.custom_id.startsWith("perfil_plexoculto_"));
+        expect(boton).toMatchObject({ custom_id: "perfil_plexoculto_disc-9_disc-9_1", label: "🍿 Ocultar mis logros de Plex" });
+        expect(botonesV2(perfilPanel.buildLogros(G, "otro", "otro")).some((b) => b.custom_id.startsWith("perfil_plexoculto_"))).toBe(false);
 
         const update = jest.fn(async () => {});
-        await perfilCmd.handleButton(null, { customId: boton.data.custom_id, user: { id: "disc-9" }, guild, guildId: G, update });
-        expect(update.mock.calls[0][0].content).toMatch(/^🙈/);
+        await perfilCmd.handleButton(null, { customId: boton.custom_id, user: { id: "disc-9" }, guild, guildId: G, update });
+        expect(textoV2(update.mock.calls[0][0])).toMatch(/🙈/);
         expect(plexTrofeos.oculto(G, "disc-9")).toBe(true);
 
-        const ajeno = perfilPanel.buildLogros(G, "disc-8", "disc-9", 0, true).embeds[0].data.description;
+        const ajeno = textoV2(perfilPanel.buildLogros(G, "disc-8", "disc-9", 0, true));
         expect(ajeno).not.toMatch(/\(plex/);
-        expect(perfilPanel.buildLogros(G, "disc-9", "disc-9", 0, true).embeds[0].data.description).toMatch(/\(plex · /);
+        expect(textoV2(perfilPanel.buildLogros(G, "disc-9", "disc-9", 0, true))).toMatch(/\(plex · /);
 
         // Luis ve 10 películas más de terror: el trofeo sale, pero no se anuncia.
         const antes = canal.send.mock.calls.length;

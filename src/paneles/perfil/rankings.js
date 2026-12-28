@@ -1,6 +1,6 @@
 // Pestaña 🏆 Rankings: nivel, riqueza, casino, logros, TTCL, Plex y apuestas en una pantalla.
 
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder } = require("discord.js");
+const { ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder } = require("discord.js");
 const xp = require("../../systems/xpSystem");
 const dinero = require("../../systems/dinero");
 const achievements = require("../../systems/achievementsSystem");
@@ -13,9 +13,10 @@ const { duracion } = require("../../systems/plexRankingSemanal");
 const { fmtNumero } = require("../../core/formato");
 const { filaPestanasPerfil } = require("../pestanasPerfil");
 const { MEDALLAS } = require("./basicos");
-const { buildTopEmbed } = require("./embeds");
+const { datosTop } = require("./embeds");
 const semana = require("./rankingsSemana");
 const { asegurar } = require("../../systems/miembrosPresentes");
+const { pantalla, textoCampos } = require("./pantallaV2");
 
 const RANKINGS = {
     nivel: "📈 Nivel",
@@ -33,13 +34,6 @@ const RANKINGS = {
     patrimonio: "🏦 Patrimonio neto",
 };
 
-/** Añade al final de la descripción «👤 Tu puesto: …» si hay texto (#693). */
-function conPuesto(embed, texto) {
-    if (!texto) return embed;
-    const previa = embed.data.description || "";
-    return embed.setDescription(`${previa ? `${previa}\n\n` : ""}👤 Tu puesto: ${texto}`);
-}
-
 /** Texto del dato de un apostador (sin medalla ni mención). */
 function textoApostador(c) {
     const signo = (n) => `${n >= 0 ? "+" : ""}${n.toLocaleString("es")}`;
@@ -49,21 +43,20 @@ function textoApostador(c) {
 }
 
 /** ⚽ Apostadores (F-AP-03): beneficio en apuestas, % de acierto en partidos y mejor racha de partidos ganados seguidos. */
-function embedRankingApuestas(viewerId = null, presentes = null) {
+function contenidoRankingApuestas(viewerId = null, presentes = null) {
     const top = rankingApuestas.ranking({ presentes });
     const lineas = top.map((c, i) => `${MEDALLAS[i] || `**${i + 1}.**`} <@${c.userId}> — ${textoApostador(c)}`);
-    const embed = new EmbedBuilder()
-        .setTitle("⚽ Ranking de apostadores")
-        .setDescription(lineas.join("\n") || `Nadie tiene todavía ${rankingApuestas.MIN_RESUELTAS} apuestas resueltas.`)
-        .setFooter({
-            text: `Beneficio de partidos y quinielas resueltos · acierto y racha, de los partidos · mín. ${rankingApuestas.MIN_RESUELTAS} apuestas resueltas`,
-        })
-        .setColor(0x3498db);
+    let cuerpo = lineas.join("\n") || `Nadie tiene todavía ${rankingApuestas.MIN_RESUELTAS} apuestas resueltas.`;
     if (viewerId && !top.some((c) => String(c.userId) === String(viewerId))) {
         const mio = rankingApuestas.posicion(viewerId, { presentes });
-        if (mio) conPuesto(embed, `**#${mio.puesto}** <@${mio.userId}> — ${textoApostador(mio)}`);
+        if (mio) cuerpo += `\n\n👤 Tu puesto: **#${mio.puesto}** <@${mio.userId}> — ${textoApostador(mio)}`;
     }
-    return embed;
+    return {
+        color: 0x3498db,
+        titulo: "## ⚽ Ranking de apostadores",
+        cuerpo,
+        pie: `-# Beneficio de partidos y quinielas resueltos · acierto y racha, de los partidos · mín. ${rankingApuestas.MIN_RESUELTAS} apuestas resueltas`,
+    };
 }
 
 /** Un campo del ranking de voz con el puesto de quien mira al final si no sale en el top (#695). */
@@ -72,11 +65,11 @@ function campoRankingVoz(titulo, lista, viewerId, mio) {
     if (mio && mio.puesto > lista.length) {
         lineas.push(`👤 Tu puesto: **#${mio.puesto}** <@${viewerId}> — **${duracion(mio.voz_segundos)}**`);
     }
-    return { name: titulo, value: lineas.join("\n") || "Nadie ha pasado todavía tiempo en voz.", inline: false };
+    return { name: titulo, value: lineas.join("\n") || "Nadie ha pasado todavía tiempo en voz." };
 }
 
 /** 🎙️ Ranking de horas en voz (#695): top de este mes y de siempre, con el puesto de quien mira al final. */
-function embedRankingVoz(guildId, viewerId = null, presentes = null) {
+function contenidoRankingVoz(guildId, viewerId = null, presentes = null) {
     const topMes = xp.getTopVozMes(guildId, 10, Date.now(), presentes);
     const topTotal = xp.getTopVoz(guildId, 10, presentes);
     const { dia, desde } = xp.getVozMesActual(guildId);
@@ -88,15 +81,19 @@ function embedRankingVoz(guildId, viewerId = null, presentes = null) {
             : null;
     const miTotal =
         viewerId && !topTotal.some((v) => String(v.userId) === String(viewerId)) ? xp.puestoVoz(guildId, viewerId, presentes) : null;
-    return new EmbedBuilder()
-        .setTitle("🎙️ Horas en voz")
-        .addFields(campoRankingVoz(tituloMes, topMes, viewerId, miMes), campoRankingVoz("⏱️ De siempre", topTotal, viewerId, miTotal))
-        .setFooter({ text: "Tiempo en canales de voz · el mes cuenta desde el día 1 (hora de Madrid)" })
-        .setColor(0x1abc9c);
+    return {
+        color: 0x1abc9c,
+        titulo: "## 🎙️ Horas en voz",
+        cuerpo: textoCampos([
+            campoRankingVoz(tituloMes, topMes, viewerId, miMes),
+            campoRankingVoz("⏱️ De siempre", topTotal, viewerId, miTotal),
+        ]),
+        pie: "-# Tiempo en canales de voz · el mes cuenta desde el día 1 (hora de Madrid)",
+    };
 }
 
 /** 🔥 Rachas (#339): las mejores rachas de siempre, con la racha actual de cada uno y el puesto de quien lo mira. */
-function embedRankingRachas(guildId, viewerId, presentes = null) {
+function contenidoRankingRachas(guildId, viewerId, presentes = null) {
     const top = xp.getTopRachas(guildId, 10, presentes);
     const lineas = top.map((r, i) => {
         const actual = r.actual > 0 ? `${r.actual} ${r.actual === 1 ? "día" : "días"}` : "sin racha";
@@ -104,11 +101,12 @@ function embedRankingRachas(guildId, viewerId, presentes = null) {
     });
     const mio = viewerId && !top.some((r) => r.userId === viewerId) ? xp.puestoRacha(guildId, viewerId, presentes) : null;
     const tuPuesto = mio ? `\n\nTu puesto: **#${mio.puesto}** (mejor racha ${mio.mejor})` : "";
-    return new EmbedBuilder()
-        .setTitle("🔥 Ranking de rachas")
-        .setDescription((lineas.join("\n") || "Nadie tiene todavía una racha.") + tuPuesto)
-        .setFooter({ text: "Ordenado por la mejor racha de días seguidos ganando XP" })
-        .setColor(0xff6b35);
+    return {
+        color: 0xff6b35,
+        titulo: "## 🔥 Ranking de rachas",
+        cuerpo: (lineas.join("\n") || "Nadie tiene todavía una racha.") + tuPuesto,
+        pie: "-# Ordenado por la mejor racha de días seguidos ganando XP",
+    };
 }
 
 const FORMATOS_PLEX = {
@@ -125,25 +123,27 @@ function campoRankingPlex(titulo, clave, lista, puestos) {
     const lineas = lista.map((x, i) => `${MEDALLAS[i]} <@${x.discordUserId}> — **${formato(x.n)}**`);
     const mio = puestos && puestos[clave];
     if (mio && mio.puesto > lista.length) lineas.push(`👤 Tu puesto: **#${mio.puesto}** — **${formato(mio.n)}**`);
-    return { name: titulo, value: lineas.join("\n") || "Nadie todavía.", inline: true };
+    return { name: titulo, value: lineas.join("\n") || "Nadie todavía." };
 }
 
 /** 🍿 Rankings de Plex: más logros, más 🎰 Gordos, más políglota y más horas (este mes y de siempre). */
-function embedRankingPlex(guildId, viewerId = null, presentes = null) {
-    const embed = new EmbedBuilder().setTitle("🍿 Rankings de Plex").setColor(0xe5a00d);
+function contenidoRankingPlex(guildId, viewerId = null, presentes = null) {
+    const base = { color: 0xe5a00d, titulo: "## 🍿 Rankings de Plex" };
     const ahora = Date.now();
     const r = plexRankings.rankings(guildId, ahora, presentes);
-    if (!r) return embed.setDescription("Nadie tiene la cuenta de Plex vinculada todavía.");
+    if (!r) return { ...base, cuerpo: "Nadie tiene la cuenta de Plex vinculada todavía." };
     const puestos = viewerId ? plexRankings.puestosDe(guildId, viewerId, ahora, presentes) : null;
-    return embed
-        .addFields(
+    return {
+        ...base,
+        cuerpo: textoCampos([
             campoRankingPlex("🏆 Más logros de Plex", "logros", r.logros, puestos),
             campoRankingPlex("🎰 Más Gordos del Plex", "gordos", r.gordos, puestos),
             campoRankingPlex("🗣️ Más políglota", "poliglota", r.poliglota, puestos),
             campoRankingPlex(`⏱️ Más horas en ${r.mes}`, "horasMes", r.horasMes, puestos),
             campoRankingPlex("⏱️ Más horas de siempre", "horasSiempre", r.horasSiempre, puestos),
-        )
-        .setFooter({ text: "Solo quien tiene Plex vinculado. Quien oculta sus logros de Plex no sale en los de logros." });
+        ]),
+        pie: "-# Solo quien tiene Plex vinculado. Quien oculta sus logros de Plex no sale en los de logros.",
+    };
 }
 
 /** Un campo de valoraciones con el puesto de quien mira al final si participa y no sale en la lista (#693). */
@@ -157,7 +157,7 @@ function campoValoracion(lista, formato, mio) {
  * ⭐ Valoraciones de Plex (#569): mejor valoradas (con el mínimo de votos del servidor), quién más valora y quién da la
  * media más alta (😇) y la más baja (😈). Solo reseñas públicas: quien las oculta no sale.
  */
-function embedRankingValoraciones(guildId, viewerId = null, presentes = null) {
+function contenidoRankingValoraciones(guildId, viewerId = null, presentes = null) {
     const minVotos = Number(guildSettings.getSettings(guildId).plex.resenas_min_votos) || 3;
     const numero = (n) => n.toLocaleString("es", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
     const generosos = plexResenas.generosidad(guildId, { orden: "DESC", minVotos, presentes });
@@ -174,103 +174,95 @@ function embedRankingValoraciones(guildId, viewerId = null, presentes = null) {
         valorador: (v) => `<@${v.userId}> — ${v.n} reseñas`,
         genero: (g) => `<@${g.userId}> — media ${numero(g.media)}`,
     };
-    return new EmbedBuilder()
-        .setTitle("⭐ Valoraciones de Plex")
-        .addFields(
+    return {
+        color: 0xe5a00d,
+        titulo: "## ⭐ Valoraciones de Plex",
+        cuerpo: textoCampos([
             { name: "🏆 Mejor valoradas", value: campoValoracion(plexResenas.mejores(guildId, { minVotos, limite: 5 }), formato.titulo) },
             {
                 name: "✍️ Quién más valora",
                 value: campoValoracion(plexResenas.rankingValoradores(guildId, { limite: 5, presentes }), formato.valorador, pos.valorador),
             },
-            { name: "😇 Más generoso", value: campoValoracion(generosos, formato.genero, pos.generoso), inline: true },
-            { name: "😈 Más crítico", value: campoValoracion(criticos, formato.genero, pos.critico), inline: true },
-        )
-        .setFooter({ text: `Solo reseñas públicas · mínimo ${minVotos} votos` })
-        .setColor(0xe5a00d);
+            { name: "😇 Más generoso", value: campoValoracion(generosos, formato.genero, pos.generoso) },
+            { name: "😈 Más crítico", value: campoValoracion(criticos, formato.genero, pos.critico) },
+        ]),
+        pie: `-# Solo reseñas públicas · mínimo ${minVotos} votos`,
+    };
 }
 
 /** 💰 Los más ricos, con el puesto de quien mira al final si no sale en el top (#693). */
-function embedRankingRiqueza(viewerId, presentes = null) {
+function contenidoRankingRiqueza(viewerId, presentes = null) {
     const { lineasRicos } = require("../economia");
-    const embed = new EmbedBuilder()
-        .setTitle("💰 Los más ricos")
-        .setDescription(lineasRicos(10, presentes).join("\n") || "No hay datos todavía.")
-        .setFooter({ text: "Efectivo + banco" })
-        .setColor(0xf1c40f);
+    let cuerpo = lineasRicos(10, presentes).join("\n") || "No hay datos todavía.";
     if (viewerId && !dinero.masRicos(10, presentes).some((r) => String(r.userId) === String(viewerId))) {
         const mio = dinero.puestoRico(viewerId, presentes);
         if (mio)
-            conPuesto(
-                embed,
-                `**#${mio.puesto}** <@${mio.userId}> — **${fmtNumero(mio.total)}** 🪙 (💵 ${fmtNumero(mio.efectivo)} · 🏦 ${fmtNumero(mio.banco)})`,
-            );
+            cuerpo += `\n\n👤 Tu puesto: **#${mio.puesto}** <@${mio.userId}> — **${fmtNumero(mio.total)}** 🪙 (💵 ${fmtNumero(mio.efectivo)} · 🏦 ${fmtNumero(mio.banco)})`;
     }
-    return embed;
+    return { color: 0xf1c40f, titulo: "## 💰 Los más ricos", cuerpo, pie: "-# Efectivo + banco" };
 }
 
 /** 🏅 Top logros, con el puesto de quien mira al final si no sale en el top (#693). */
-function embedRankingLogros(guild, viewerId, presentes = null) {
+function contenidoRankingLogros(guild, viewerId, presentes = null) {
     const top = achievements.getTopUsers(guild.id, 10, presentes);
-    const embed = new EmbedBuilder()
-        .setTitle("🏅 Top logros")
-        .setDescription(
-            top.map((u, i) => `${i + 1}. <@${u.userId}> — **${u.completed}** completados (${u.claimed} reclamados)`).join("\n") ||
-                "Sin datos todavía.",
-        )
-        .setColor(0xf39c12);
+    let cuerpo =
+        top.map((u, i) => `${i + 1}. <@${u.userId}> — **${u.completed}** completados (${u.claimed} reclamados)`).join("\n") ||
+        "Sin datos todavía.";
     if (viewerId && !top.some((u) => String(u.userId) === String(viewerId))) {
         const mio = achievements.getTopPosition(guild.id, viewerId, presentes);
-        if (mio) conPuesto(embed, `**#${mio.puesto}** <@${viewerId}> — **${mio.completed}** completados (${mio.claimed} reclamados)`);
+        if (mio)
+            cuerpo += `\n\n👤 Tu puesto: **#${mio.puesto}** <@${viewerId}> — **${mio.completed}** completados (${mio.claimed} reclamados)`;
     }
-    return embed;
+    return { color: 0xf39c12, titulo: "## 🏅 Top logros", cuerpo };
 }
 
 /** 📈 Quién tiene más $TTCL, con el puesto de quien mira al final si no sale en el top (#693). */
-function embedRankingTtcl(viewerId, presentes = null) {
+function contenidoRankingTtcl(viewerId, presentes = null) {
     const top = mercado.topTenedoresTtcl(10, presentes);
-    const embed = new EmbedBuilder()
-        .setTitle("📈 Quién tiene más $TTCL")
-        .setDescription(
-            top.map((t, i) => `${i + 1}. <@${t.userId}> — **${t.cantidad.toFixed(2)}** TTCL`).join("\n") || "Nadie tiene $TTCL todavía.",
-        )
-        .setColor(0x9b59b6);
+    let cuerpo =
+        top.map((t, i) => `${i + 1}. <@${t.userId}> — **${t.cantidad.toFixed(2)}** TTCL`).join("\n") || "Nadie tiene $TTCL todavía.";
     if (viewerId && !top.some((t) => String(t.userId) === String(viewerId))) {
         const mio = mercado.puestoTtcl(viewerId, presentes);
-        if (mio) conPuesto(embed, `**#${mio.puesto}** <@${viewerId}> — **${mio.cantidad.toFixed(2)}** TTCL`);
+        if (mio) cuerpo += `\n\n👤 Tu puesto: **#${mio.puesto}** <@${viewerId}> — **${mio.cantidad.toFixed(2)}** TTCL`;
     }
-    return embed;
+    return { color: 0x9b59b6, titulo: "## 📈 Quién tiene más $TTCL", cuerpo };
 }
 
-/** El embed de los rankings que no van con páginas (todos menos el de nivel), o null si el tipo es el de nivel. */
-function embedRankingFijo(guild, tipo, viewerId, presentes = null) {
-    if (tipo === "voz") return embedRankingVoz(guild.id, viewerId, presentes);
-    if (tipo === "riqueza") return embedRankingRiqueza(viewerId, presentes);
-    if (tipo === "casino") return require("../casino").embedRankingCasino(viewerId, presentes);
-    if (tipo === "logros") return embedRankingLogros(guild, viewerId, presentes);
-    if (tipo === "ttcl") return embedRankingTtcl(viewerId, presentes);
-    if (tipo === "plex") return embedRankingPlex(guild.id, viewerId, presentes);
-    if (tipo === "valoraciones") return embedRankingValoraciones(guild.id, viewerId, presentes);
-    if (tipo === "apuestas") return embedRankingApuestas(viewerId, presentes);
-    if (tipo === "rachas") return embedRankingRachas(guild.id, viewerId, presentes);
-    if (tipo === "semana") return semana.embedEstaSemana(guild.id, Date.now(), viewerId, presentes);
-    if (tipo === "semanas") return semana.embedSemanas(guild.id);
-    if (tipo === "patrimonio") return semana.embedPatrimonioNeto(viewerId, presentes);
+/** El contenido de los rankings que no van con páginas (todos menos el de nivel), o null si el tipo es el de nivel. */
+function contenidoRankingFijo(guild, tipo, viewerId, presentes = null) {
+    if (tipo === "voz") return contenidoRankingVoz(guild.id, viewerId, presentes);
+    if (tipo === "riqueza") return contenidoRankingRiqueza(viewerId, presentes);
+    if (tipo === "casino") return require("../casino").contenidoRankingCasino(viewerId, presentes);
+    if (tipo === "logros") return contenidoRankingLogros(guild, viewerId, presentes);
+    if (tipo === "ttcl") return contenidoRankingTtcl(viewerId, presentes);
+    if (tipo === "plex") return contenidoRankingPlex(guild.id, viewerId, presentes);
+    if (tipo === "valoraciones") return contenidoRankingValoraciones(guild.id, viewerId, presentes);
+    if (tipo === "apuestas") return contenidoRankingApuestas(viewerId, presentes);
+    if (tipo === "rachas") return contenidoRankingRachas(guild.id, viewerId, presentes);
+    if (tipo === "semana") return semana.datosEstaSemana(guild.id, Date.now(), viewerId, presentes);
+    if (tipo === "semanas") return semana.datosSemanas(guild.id);
+    if (tipo === "patrimonio") return semana.datosPatrimonioNeto(viewerId, presentes);
     return null;
 }
 
 /** 🏆 Rankings: uno a la vez, elegido en el menú (el de nivel, con páginas). */
 async function buildRankings(guild, ownerId, targetId, tipo = "nivel", page = 0) {
     const presentes = await asegurar(guild);
-    const fijo = embedRankingFijo(guild, tipo, ownerId, presentes);
-    const embed = fijo || (await buildTopEmbed(guild, page, ownerId, presentes));
-    const paginas = fijo ? null : { anterior: page > 0, siguiente: xp.getTop(guild.id, 10, (page + 1) * 10, presentes).length > 0 };
+    const fijo = contenidoRankingFijo(guild, tipo, ownerId, presentes);
+    let datos;
+    let paginas = null;
+    if (fijo) datos = fijo;
+    else {
+        datos = await datosTop(guild, page, ownerId, presentes);
+        paginas = { anterior: page > 0, siguiente: xp.getTop(guild.id, 10, (page + 1) * 10, presentes).length > 0 };
+    }
     const menu = new StringSelectMenuBuilder()
         .setCustomId(`perfil_ranksel_${ownerId}_${targetId}`)
         .setPlaceholder("Qué ranking")
         .addOptions(Object.entries(RANKINGS).map(([value, label]) => ({ label, value, default: value === tipo })));
-    const components = [new ActionRowBuilder().addComponents(menu)];
+    const filas = [new ActionRowBuilder().addComponents(menu)];
     if (paginas) {
-        components.push(
+        filas.push(
             new ActionRowBuilder().addComponents(
                 new ButtonBuilder()
                     .setCustomId(`perfil_rank_${ownerId}_${targetId}_nivel_${page - 1}`)
@@ -285,8 +277,21 @@ async function buildRankings(guild, ownerId, targetId, tipo = "nivel", page = 0)
             ),
         );
     }
-    components.push(filaPestanasPerfil(ownerId, targetId, "rankings"));
-    return { content: "", embeds: [embed], components };
+    filas.push(filaPestanasPerfil(ownerId, targetId, "rankings"));
+    return pantalla({
+        color: datos.color,
+        titulo: datos.titulo,
+        miniatura: datos.miniatura || null,
+        bloques: [datos.cuerpo || datos.descripcion].filter(Boolean),
+        pie: datos.pie || null,
+        filas,
+    });
 }
 
-module.exports = { RANKINGS, embedRankingApuestas, embedRankingPlex, embedRankingValoraciones, buildRankings };
+module.exports = {
+    RANKINGS,
+    contenidoRankingApuestas,
+    contenidoRankingPlex,
+    contenidoRankingValoraciones,
+    buildRankings,
+};

@@ -1,7 +1,6 @@
 // ⭐ Vitrina de logros (#690): elegir hasta 3 logros conseguidos en una pantalla privada y enseñarlos en /perfil.
 // La pantalla se abre desde 🏅 Logros, con lista paginada, búsqueda por nombre y botón para vaciarla.
 const {
-    EmbedBuilder,
     ActionRowBuilder,
     ButtonBuilder,
     ButtonStyle,
@@ -14,9 +13,12 @@ const {
 const vitrina = require("../../systems/logros/vitrina");
 const { actualizar } = require("../../perfil/respuestaV2");
 const { tokenBusqueda } = require("./logros");
+const { pantalla } = require("./pantallaV2");
 
 const POR_PAGINA = 25;
 const MAX = vitrina.MAX;
+
+const avisoRapido = (content) => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
 
 const normalizar = (texto) =>
     String(texto || "")
@@ -74,19 +76,14 @@ function textoVitrina(propios, elegidos, filtrados, busqueda, aviso) {
 }
 
 /** La pantalla privada de la vitrina de `targetId`, en la página y búsqueda dadas. */
-function pantalla(guildId, ownerId, targetId, { page = 0, busqueda = "", aviso = null } = {}) {
+function pantallaVitrina(guildId, ownerId, targetId, { page = 0, busqueda = "", aviso = null } = {}) {
     const propios = vitrina.elegibles(guildId, targetId);
     const idsValidos = new Set(propios.map((a) => a.id));
     const elegidos = vitrina.obtener(guildId, targetId).filter((id) => idsValidos.has(id));
     const filtrados = filtrar(guildId, targetId, busqueda);
     const { maxPage, safePage, slice } = pagina(filtrados, page);
-    const embed = new EmbedBuilder()
-        .setTitle("⭐ Vitrina de logros")
-        .setDescription(textoVitrina(propios, elegidos, filtrados, busqueda, aviso))
-        .setColor(0xf1c40f)
-        .setFooter({ text: `Página ${safePage + 1}/${maxPage + 1} · ${filtrados.length} logros` });
     const sufijo = sufijoBusqueda(busqueda);
-    const components = [];
+    const filas = [];
     if (slice.length) {
         const menu = new StringSelectMenuBuilder()
             .setCustomId(`perfil_vitrinasel_${ownerId}_${targetId}_${safePage}${sufijo}`)
@@ -101,7 +98,7 @@ function pantalla(guildId, ownerId, targetId, { page = 0, busqueda = "", aviso =
                     default: elegidos.includes(a.id),
                 })),
             );
-        components.push(new ActionRowBuilder().addComponents(menu));
+        filas.push(new ActionRowBuilder().addComponents(menu));
     }
     const nav = new ActionRowBuilder().addComponents(
         boton(`perfil_vitrinapag_${ownerId}_${targetId}_${safePage - 1}${sufijo}`, "◀", ButtonStyle.Secondary, safePage <= 0),
@@ -110,8 +107,14 @@ function pantalla(guildId, ownerId, targetId, { page = 0, busqueda = "", aviso =
         boton(`perfil_vitrinavaciar_${ownerId}_${targetId}`, "🧹 Vaciar", ButtonStyle.Danger, !elegidos.length),
         boton(`perfil_ver_${ownerId}_${targetId}`, "👤 Perfil"),
     );
-    components.push(nav);
-    return { content: "", embeds: [embed], components };
+    filas.push(nav);
+    return pantalla({
+        color: 0xf1c40f,
+        titulo: "## ⭐ Vitrina de logros",
+        bloques: [textoVitrina(propios, elegidos, filtrados, busqueda, aviso)],
+        pie: `-# Página ${safePage + 1}/${maxPage + 1} · ${filtrados.length} logros`,
+        filas,
+    });
 }
 
 /** El formulario para buscar un logro por nombre dentro de la vitrina. */
@@ -133,7 +136,7 @@ async function seleccionar(interaction) {
     const parts = interaction.customId.split("_");
     const [ownerId, targetId] = [parts[2], parts[3]];
     if (ownerId !== interaction.user.id || targetId !== interaction.user.id) {
-        return interaction.reply({ content: "⛔ Solo puedes editar tu propia vitrina.", flags: MessageFlags.Ephemeral });
+        return interaction.reply(avisoRapido("⛔ Solo puedes editar tu propia vitrina."));
     }
     const page = Math.max(0, parseInt(parts[4], 10) || 0);
     const busqueda = textoDeToken(parts[5]);
@@ -146,17 +149,22 @@ async function seleccionar(interaction) {
     const resultado = actuales.filter((id) => (idsPagina.has(id) ? marcados.includes(id) : true));
     for (const id of marcados) if (!resultado.includes(id)) resultado.push(id);
     if (resultado.length > MAX) {
-        return interaction.reply({
-            content: `❌ Puedes enseñar como mucho ${MAX} logros. Quita alguno antes de añadir otro.`,
-            flags: MessageFlags.Ephemeral,
-        });
+        return interaction.reply(avisoRapido(`❌ Puedes enseñar como mucho ${MAX} logros. Quita alguno antes de añadir otro.`));
     }
     const r = vitrina.fijar(interaction.guildId, targetId, resultado);
-    if (!r.ok) return interaction.reply({ content: `❌ ${r.msg}`, flags: MessageFlags.Ephemeral });
-    return actualizar(
-        interaction,
-        pantalla(interaction.guildId, ownerId, targetId, { page: safePage, busqueda, aviso: "✅ Vitrina guardada." }),
+    if (!r.ok) return interaction.reply(avisoRapido(`❌ ${r.msg}`));
+    return actualizar(interaction, () =>
+        pantallaVitrina(interaction.guildId, ownerId, targetId, { page: safePage, busqueda, aviso: "✅ Vitrina guardada." }),
     );
 }
 
-module.exports = { POR_PAGINA, textoDeToken, sufijoBusqueda, filtrar, pagina, pantalla, modalBuscar, seleccionar };
+module.exports = {
+    POR_PAGINA,
+    textoDeToken,
+    sufijoBusqueda,
+    filtrar,
+    pagina,
+    pantalla: pantallaVitrina,
+    modalBuscar,
+    seleccionar,
+};
