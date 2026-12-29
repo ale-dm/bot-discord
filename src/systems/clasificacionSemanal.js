@@ -21,10 +21,11 @@ const log = createLogger("Clasificación");
 
 const HORA = 10;
 
-const { momentoMadrid: momento, diaSemana, semanaAnterior } = require("../core/zonaMadrid");
+const { semanaAnterior } = require("../core/zonaMadrid");
 const { rangoSemana } = require("../core/fechas");
 const historial = require("./clasificacion/historial");
 const { filtrar, dentro, contarMayores, asegurar } = require("./miembrosPresentes");
+const { canalDeTexto, esLunesDesde, sinSolapar } = require("./publicacionSemanal");
 
 /** Las categorías, en el orden en que salen en el mensaje. */
 const CATEGORIAS = [
@@ -149,11 +150,8 @@ function mensaje(g, semana, premios) {
 async function publicar(guild, { semana = semanaAnterior() } = {}) {
     const cfg = guildSettings.getSettings(guild.id).clasificacion;
     if (!cfg.canal) return { ok: false, motivo: "No hay canal para la clasificación semanal.", semana };
-    const canal = guild.channels?.cache?.get(cfg.canal) || (await guild.channels?.fetch?.(cfg.canal).catch(() => null));
-    if (!canal?.isTextBased?.()) {
-        log.warn(`El canal de la clasificación semanal ${cfg.canal} no existe o no es de texto en ${guild.name || guild.id}`);
-        return { ok: false, motivo: `No encuentro el canal <#${cfg.canal}> (o no es de texto).`, semana };
-    }
+    const canal = await canalDeTexto(guild, cfg.canal, { log, aviso: "El canal de la clasificación semanal" });
+    if (!canal) return { ok: false, motivo: `No encuentro el canal <#${cfg.canal}> (o no es de texto).`, semana };
     const premios = Object.fromEntries(CATEGORIAS.map((c) => [c.id, premioDe(cfg, c.id)]));
     const presentes = await asegurar(guild);
     const g = ganadores(guild.id, semana, presentes);
@@ -184,17 +182,11 @@ async function publicar(guild, { semana = semanaAnterior() } = {}) {
     return { ok: true, ganadores: g, semana };
 }
 
-let enCurso = null;
-
 /** Cron (cada hora de los lunes) y arranque: si es lunes desde las 10:00 (Madrid) y en un servidor no se ha publicado la de esta semana. */
-function publicarSiToca(client, ahora = Date.now()) {
-    if (!enCurso) enCurso = publicarTodos(client, ahora).finally(() => (enCurso = null));
-    return enCurso;
-}
+const publicarSiToca = sinSolapar(publicarTodos);
 
 async function publicarTodos(client, ahora) {
-    const { dia, hora } = momento(ahora);
-    if (diaSemana(dia) !== 1 || hora < HORA) return 0;
+    if (!esLunesDesde(ahora, HORA)) return 0;
     const semana = semanaAnterior(ahora);
     let publicadas = 0;
     for (const guild of client.guilds.cache.values()) {

@@ -17,6 +17,7 @@ const MEDALLAS = ["🥇", "🥈", "🥉"];
 
 const { momentoMadrid: momento } = require("../../core/zonaMadrid");
 const { filtrar } = require("../miembrosPresentes");
+const { canalDeTexto, sinSolapar } = require("../publicacionSemanal");
 
 /** La temporada de un momento: "2026-27" desde el 1 de julio de 2026 hasta el 30 de junio de 2027. */
 function temporadaDe(ahora = Date.now()) {
@@ -97,11 +98,8 @@ function yaLiquidada(guildId, temporada) {
 async function liquidar(guild, temporada) {
     const cfg = guildSettings.getSettings(guild.id).clasificacion;
     if (!cfg.canal) return { ok: false, motivo: "No hay canal para la clasificación.", temporada };
-    const canal = guild.channels?.cache?.get(cfg.canal) || (await guild.channels?.fetch?.(cfg.canal).catch(() => null));
-    if (!canal?.isTextBased?.()) {
-        log.warn(`El canal de la clasificación ${cfg.canal} no existe o no es de texto en ${guild.name || guild.id}`);
-        return { ok: false, motivo: `No encuentro el canal <#${cfg.canal}> (o no es de texto).`, temporada };
-    }
+    const canal = await canalDeTexto(guild, cfg.canal, { log, aviso: "El canal de la clasificación" });
+    if (!canal) return { ok: false, motivo: `No encuentro el canal <#${cfg.canal}> (o no es de texto).`, temporada };
     const premios = premiosDe(guild.id);
     const { asegurar } = require("../miembrosPresentes");
     const presentes = await asegurar(guild);
@@ -124,16 +122,11 @@ async function liquidar(guild, temporada) {
     return { ok: true, temporada, campeones };
 }
 
-let enCurso = null;
-
 /**
  * Cron (cada hora) y arranque: cuando ya ha empezado la temporada nueva (1 de julio desde las 10:00, Madrid), liquida la
  * anterior en cada servidor que aún no la tenga.
  */
-function liquidarSiToca(client, ahora = Date.now()) {
-    if (!enCurso) enCurso = liquidarTodos(client, ahora).finally(() => (enCurso = null));
-    return enCurso;
-}
+const liquidarSiToca = sinSolapar(liquidarTodos);
 
 async function liquidarTodos(client, ahora) {
     const actual = temporadaDe(ahora);

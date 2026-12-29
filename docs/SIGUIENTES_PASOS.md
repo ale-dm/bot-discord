@@ -84,21 +84,6 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   prueba manual T-150) y #1077 (recompensas, comparación, Plex y vitrina dibujados, prueba manual T-151). **Paquete 5
   terminado en `developer` con #999 (📌 Pendiente en `/perfil`, prueba manual T-147) y #692 (tarjeta con el color y
   el patrón de su rango y elección de un rango anterior, prueba manual T-152).**
-- **Épica #1256: limpieza profunda de código y tests, en marcha.** Va por paquetes: fallos (hechos en `developer`
-  #1094, deuda al cobrar logros; #1095, voz en canales ignorados; y #1096, «desde hoy» sin voz registrada), tests
-  (fase terminada en `developer` con #1264, #1265 y #1266), rediseño de `/perfil` (hechos en `developer` #1257,
-  prueba manual T-158; #1148, la ficha por secciones y el barrido de luz, prueba manual T-159; #1258, Logros,
-  Vitrina y Comparar logros por bloques, prueba manual T-160; #1259, Rankings por bloques, prueba manual T-161;
-  #1260, 🛡️ Pase por secciones, prueba manual T-162; #1261, el menú Más en filas y secciones, prueba manual
-  T-163; #1262, las subpantallas de la ficha por secciones, prueba manual T-164; y #1263, las subpantallas de
-  Economía por bloques y filas, prueba manual T-165), código muerto (hecho en `developer` #1267, sistemas, servicios
-  y admin), ayudas comunes (hechos en `developer` #1269 y #1270, #1271 de helpers V2 en los tests, #1272 de la
-  lógica repetida de apuestas, #1273 de sonidos y voz, #1274 de casino y juegos, #1275 de perfil, pase y niveles,
-  #1276 de economía, tienda, cripto y cine, #1277 de Duende, Plex y pedidos y #1278 de paneles, envíos y admin);
-  quedan duplicados por área.
-  Con #1263 quedan hechas todas las pantallas de la épica #1076: solo faltan sus pruebas manuales y publicarla.
-  **Sin release hasta que el usuario la pida**; mientras dure, un arreglo urgente de producción saldría como hotfix
-  desde `main`.
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
   bot por nivel (`src/systems/ventajas.js`). Los roles de administración ya solo dan acceso a canales.
 - **Releases por versión**: desde #835 cada PR `developer → main` es una release con versión `vX.Y.Z` en `package.json`,
@@ -115,7 +100,7 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   `117_voz_frases`, la `118_voz_diccionario`, la `119_casino_acl` y la `120_perfil_tarjeta`); la siguiente libre es la
   `121`; se mira siempre en `src/core/migrations`.
 - **Agentes**: Claude orquesta desde T3 Code y DeepSeek (`programador`) hace las tareas; se empieza con `/tarea <issue>`. Ver [AGENTS.md](../AGENTS.md).
-- `npm run check` (lint y formato con Bun, con los límites de `eslint.config.js`, y Jest): 5.055 tests. Con la máquina cargada fallan a veces
+- `npm run check` (lint y formato con Bun, con los límites de `eslint.config.js`, y Jest): 5.283 tests. Con la máquina cargada fallan a veces
   los de rendimiento y los que lanzan otro proceso (`plex:check`); pasan al repetirlos.
 
 ## 2. Lo primero, en este orden
@@ -160,19 +145,6 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
    El paquete 6 está terminado en `developer` con #995 (📊 Récords personales; prueba manual T-153), #994 (comparar
    logros; prueba manual T-154) y #694 (flechas en los rankings; prueba manual T-155). La épica #1076 queda completa
    en `developer`, pendiente de publicar en una sola versión y de sus pruebas manuales.
-
-7. **Épica #1256, limpieza profunda de código y tests, en marcha**: por paquetes (fallos y tests terminados; el
-   rediseño de `/perfil` con #1257 (prueba manual T-158), #1148 (secciones de 👤 Perfil y barrido de luz, prueba
-   manual T-159), #1258 (Logros, Logros de Plex, Vitrina y Comparar logros, prueba manual T-160), #1259 (Rankings
-   por bloques, prueba manual T-161), #1260 (🛡️ Pase por secciones, prueba manual T-162), #1261 (el menú Más en
-   filas y secciones, prueba manual T-163), #1262 (las subpantallas de la ficha por secciones, prueba manual
-   T-164) y #1263 (las subpantallas de Economía por bloques y filas, prueba manual T-165); con esto están
-   hechas todas las pantallas de #1076; hechos #1267 del código muerto en sistemas, servicios y admin, #1268 en
-   paneles, comandos y juegos, #1269 de ayudas comunes de paneles y admin, #1270 de texto, fechas, enteros y barajado,
-   #1271 de helpers V2 en los tests, #1272 de la lógica repetida de apuestas, #1273 de sonidos y voz, #1274 de casino
-   y juegos, #1275 de perfil, pase y niveles, #1276 de economía, tienda, cripto y cine, #1277 de Duende, Plex y
-   pedidos y #1278 de paneles, envíos y admin; quedan duplicados por área),
-   sin release hasta que el usuario la pida. Detalle arriba.
 
 ## 3. IA híbrida: Gemini + OpenCode de fondo
 

@@ -3,21 +3,15 @@
 // juegos/apuestas/exportar. Usa las mismas consultas de 📋 Mis jugadas (sin el límite de filas), así que las cifras cuadran con 📊 Stats.
 const jugadas = require("./misJugadas");
 const mercados = require("./mercados");
+const { protegerFormula, celdaCsv } = require("../../core/csv");
 
 const CABECERA = ["tipo", "fecha", "partido o jornada", "eleccion", "cantidad", "cuota", "estado", "premio o devolucion"];
 const TODAS = 1_000_000_000; // las consultas de Mis jugadas piden un límite de filas: aquí no hay
 
-/** Un valor de texto de una celda; si empieza como una fórmula (=, +, -, @), se le pone una comilla delante para que una hoja de cálculo no la ejecute. */
-function textoSeguro(valor) {
-    const texto = String(valor ?? "");
-    return /^[=+\-@\t\r]/.test(texto) ? `'${texto}` : texto;
-}
-
+/** Un valor de texto de una celda; si empieza como una fórmula (=, +, -, @), se le pone una comilla delante. */
+const textoSeguro = (valor) => protegerFormula(String(valor ?? ""));
 /** Una celda CSV: entre comillas si lleva coma, comillas o salto de línea. */
-function celda(valor) {
-    const texto = String(valor ?? "");
-    return /[",\n\r]/.test(texto) ? `"${texto.replace(/"/g, '""')}"` : texto;
-}
+const celda = (valor) => celdaCsv(String(valor ?? ""));
 
 /** La fecha ISO tal cual (AAAA-MM-DDTHH:MM:SSZ), o vacía. */
 const fechaDe = (iso) => (iso ? new Date(iso).toISOString() : "");

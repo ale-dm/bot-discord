@@ -2,6 +2,7 @@
 // activo. Separador `;` (el que usa Excel en español) y UTF-8 con BOM para que se vean bien las tildes. Con más de TOPE_FILAS
 // movimientos se exportan los más recientes y se avisa.
 const dinero = require("./dinero");
+const { protegerFormula, celdaCsv } = require("../core/csv");
 
 const TOPE_FILAS = 5000;
 const BOM = "﻿";
@@ -16,11 +17,10 @@ const FECHA = new Intl.DateTimeFormat("sv-SE", {
     second: "2-digit",
 });
 
-/** Un campo de texto de CSV: entre comillas si hace falta, y con ' delante si empezara con = + - @ (para que Excel no lo tome por fórmula). */
+/** Un campo de texto de CSV: saltos a espacio, entre comillas si hace falta y con ' si empieza como fórmula. */
 function campo(texto) {
-    let t = String(texto ?? "").replace(/\r?\n/g, " ");
-    if (/^[=+\-@\t]/.test(t)) t = `'${t}`;
-    return /[;"]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+    const t = String(texto ?? "").replace(/\r?\n/g, " ");
+    return celdaCsv(protegerFormula(t, /^[=+\-@\t]/), ";", false);
 }
 
 /**

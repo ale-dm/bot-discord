@@ -6,7 +6,6 @@
 //   node scripts/generar-tragaperras-gif.js
 const fs = require("fs");
 const path = require("path");
-const { GifWriter } = require("omggif");
 const { ASSETS_DIR } = require("../src/core/paths");
 const { FUENTES, FUENTE } = require("../src/systems/casino/dibujo");
 const dibujo = require("../src/juegos/casino/tragaperrasDibujo");
@@ -24,28 +23,8 @@ const renderizar = (svg) => utils.renderizarSvg(svg, { ancho: ANCHO, fuentes: FU
 
 function codificarGif(paleta, mapear) {
     const frames = dibujo.planDeGiro();
-    const buf = Buffer.alloc(MAX_BYTES);
-    const gif = new GifWriter(buf, ANCHO, ALTO, { palette: paleta.hex, loop: 0 });
-    const delay = (fr) => Math.round(fr.delay / 10);
-    const primero = mapear(renderizar(dibujo.dibujarEscena({ estado: "giro", fase: frames[0].fase })));
-    gif.addFrame(0, 0, ANCHO, ALTO, primero, { delay: delay(frames[0]), disposal: 1 });
-    let previo = primero;
-    for (let i = 1; i < frames.length; i++) {
-        const fr = frames[i];
-        const actual = mapear(renderizar(dibujo.dibujarEscena({ estado: "giro", fase: fr.fase })));
-        if (i === frames.length - 1) {
-            gif.addFrame(0, 0, ANCHO, ALTO, actual, { delay: delay(fr), disposal: 1 });
-        } else {
-            const recorte = utils.fotogramaRecortado(actual, previo, paleta.transparente, ANCHO, ALTO);
-            gif.addFrame(recorte.x, recorte.y, recorte.w, recorte.h, recorte.sub, {
-                delay: delay(fr),
-                disposal: 1,
-                transparent: paleta.transparente,
-            });
-        }
-        previo = actual;
-    }
-    return Buffer.from(buf.subarray(0, gif.end()));
+    const dibujar = (fr) => renderizar(dibujo.dibujarEscena({ estado: "giro", fase: fr.fase }));
+    return utils.codificarFrames({ ancho: ANCHO, alto: ALTO, maxBytes: MAX_BYTES, paleta, mapear, frames, dibujar, bucle: true });
 }
 
 function main() {

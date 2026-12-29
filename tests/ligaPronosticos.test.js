@@ -106,6 +106,21 @@ test("sin canal no se publica ni se paga nada", async () => {
     expect(liga.campeonesAnteriores(G)).toEqual([]);
 });
 
+test("primero publica: si el canal falla no se paga ni se marca, y al reintentar paga una sola vez", async () => {
+    canal.send.mockRejectedValueOnce(new Error("Missing Permissions"));
+    const client = { guilds: { cache: new Map([[G, guild]]) } };
+    const despues = Date.UTC(2027, 6, 1, 9);
+    const luisAntes = dinero.efectivo("luis");
+    expect(await liga.liquidarSiToca(client, despues)).toBe(0);
+    expect(canal.send).toHaveBeenCalledTimes(1);
+    expect(dinero.efectivo("luis")).toBe(luisAntes);
+    expect(liga.campeonesAnteriores(G)).toEqual([]);
+    expect(await liga.liquidarSiToca(client, despues + 3600 * 1000)).toBe(1);
+    expect(canal.send).toHaveBeenCalledTimes(2);
+    expect(dinero.efectivo("luis")).toBeGreaterThan(luisAntes);
+    expect(liga.campeonesAnteriores(G)).toHaveLength(1);
+});
+
 test("el panel muestra la clasificación, tu posición y los premios", () => {
     const p = pantallaLiga(G, "marta", OCT_2026);
     expect(tituloV2(p)).toBe("🏅 Liga de pronósticos · 2026-27");

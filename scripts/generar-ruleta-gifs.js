@@ -6,7 +6,6 @@
 //   node scripts/generar-ruleta-gifs.js
 const fs = require("fs");
 const path = require("path");
-const { GifWriter } = require("omggif");
 const { ASSETS_DIR } = require("../src/core/paths");
 const { FUENTES, FUENTE } = require("../src/systems/casino/dibujo");
 const dibujo = require("../src/juegos/casino/ruletaDibujo");
@@ -23,28 +22,8 @@ const renderizar = (svg) => utils.renderizarSvg(svg, { ancho: ANCHO, fuentes: FU
 
 function codificarGif(numero, paleta, mapear) {
     const frames = dibujo.planDeGiro(numero);
-    const buf = Buffer.alloc(MAX_BYTES);
-    const gif = new GifWriter(buf, ANCHO, ALTO, { palette: paleta.hex });
-    const delay = (fr) => Math.round(fr.delay / 10);
-    const primero = mapear(renderizar(dibujo.dibujarEscena({ estado: frames[0].estado, numero, angulo: frames[0].angulo })));
-    gif.addFrame(0, 0, ANCHO, ALTO, primero, { delay: delay(frames[0]), disposal: 1 });
-    let previo = primero;
-    for (let i = 1; i < frames.length; i++) {
-        const fr = frames[i];
-        const actual = mapear(renderizar(dibujo.dibujarEscena({ estado: fr.estado, numero, angulo: fr.angulo })));
-        if (i === frames.length - 1) {
-            gif.addFrame(0, 0, ANCHO, ALTO, actual, { delay: delay(fr), disposal: 1 });
-        } else {
-            const recorte = utils.fotogramaRecortado(actual, previo, paleta.transparente, ANCHO, ALTO);
-            gif.addFrame(recorte.x, recorte.y, recorte.w, recorte.h, recorte.sub, {
-                delay: delay(fr),
-                disposal: 1,
-                transparent: paleta.transparente,
-            });
-        }
-        previo = actual;
-    }
-    return Buffer.from(buf.subarray(0, gif.end()));
+    const dibujar = (fr) => renderizar(dibujo.dibujarEscena({ estado: fr.estado, numero, angulo: fr.angulo }));
+    return utils.codificarFrames({ ancho: ANCHO, alto: ALTO, maxBytes: MAX_BYTES, paleta, mapear, frames, dibujar });
 }
 
 function main() {

@@ -4,6 +4,7 @@
 // transparencia sobre el fotograma anterior.
 const { Resvg, renderAsync } = require("@resvg/resvg-js");
 const { quantize } = require("gifenc");
+const { GifWriter } = require("omggif");
 
 const OPCIONES_RENDER = ({ ancho, fuentes, fuente }) => ({
     fitTo: { mode: "width", value: ancho },
@@ -152,6 +153,32 @@ function fotogramaRecortado(actual, previo, transparente, ancho, alto) {
     return { ...caja, sub };
 }
 
+/** Codifica los fotogramas de una animación con la paleta y el recorte de cambios en los intermedios. */
+function codificarFrames({ ancho, alto, maxBytes, paleta, mapear, frames, dibujar, bucle = false }) {
+    const buf = Buffer.alloc(maxBytes);
+    const gif = new GifWriter(buf, ancho, alto, { palette: paleta.hex, ...(bucle ? { loop: 0 } : {}) });
+    const delay = (fr) => Math.round(fr.delay / 10);
+    const primero = mapear(dibujar(frames[0]));
+    gif.addFrame(0, 0, ancho, alto, primero, { delay: delay(frames[0]), disposal: 1 });
+    let previo = primero;
+    for (let i = 1; i < frames.length; i++) {
+        const fr = frames[i];
+        const actual = mapear(dibujar(fr));
+        if (i === frames.length - 1) {
+            gif.addFrame(0, 0, ancho, alto, actual, { delay: delay(fr), disposal: 1 });
+        } else {
+            const recorte = fotogramaRecortado(actual, previo, paleta.transparente, ancho, alto);
+            gif.addFrame(recorte.x, recorte.y, recorte.w, recorte.h, recorte.sub, {
+                delay: delay(fr),
+                disposal: 1,
+                transparent: paleta.transparente,
+            });
+        }
+        previo = actual;
+    }
+    return Buffer.from(buf.subarray(0, gif.end()));
+}
+
 module.exports = {
     renderizarSvg,
     renderizarSvgAsync,
@@ -162,4 +189,5 @@ module.exports = {
     crearMapeador,
     cajaCambios,
     fotogramaRecortado,
+    codificarFrames,
 };

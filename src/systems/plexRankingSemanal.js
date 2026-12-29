@@ -21,8 +21,9 @@ const HORA = 10;
 const PUESTOS = 5;
 const MEDALLAS = ["🥇", "🥈", "🥉", "4️⃣", "5️⃣"];
 
-const { aFecha, sumarDias, diaSemana, semanaAnterior } = require("../core/zonaMadrid");
+const { aFecha, sumarDias, semanaAnterior } = require("../core/zonaMadrid");
 const { rangoSemana } = require("../core/fechas");
+const { canalDeTexto, esLunesDesde, sinSolapar } = require("./publicacionSemanal");
 
 /**
  * Quién ha visto más Plex esa semana, de más a menos (solo los vinculados que han visto algo): tiempo visto sin pausas
@@ -103,11 +104,8 @@ function mensaje(lista, semana) {
 async function publicar(guild, { semana = semanaAnterior() } = {}) {
     const canalId = guildSettings.getSettings(guild.id).plex.ranking_canal;
     if (!canalId) return { ok: false, motivo: "No hay canal para el ranking semanal.", semana };
-    const channel = guild.channels?.cache?.get(canalId) || (await guild.channels?.fetch?.(canalId).catch(() => null));
-    if (!channel || !channel.isTextBased?.()) {
-        log.warn(`Ranking semanal de Plex: el canal ${canalId} no existe o no es de texto en ${guild.name || guild.id}`);
-        return { ok: false, motivo: `No encuentro el canal <#${canalId}> (o no es de texto).`, semana };
-    }
+    const channel = await canalDeTexto(guild, canalId, { log, aviso: "Ranking semanal de Plex: el canal" });
+    if (!channel) return { ok: false, motivo: `No encuentro el canal <#${canalId}> (o no es de texto).`, semana };
     const presentes = await asegurar(guild);
     const lista = ranking(guild.id, semana, presentes);
     await channel.send(mensaje(lista, semana));
@@ -120,20 +118,14 @@ async function publicar(guild, { semana = semanaAnterior() } = {}) {
     return { ok: true, lista, semana };
 }
 
-let enCurso = null;
-
 /**
  * Cron (cada hora de los lunes) y arranque: si es lunes desde las 10:00 (Madrid) y en un servidor no se ha publicado
  * todavía el de la semana anterior, copia lo último del historial y lo publica. Nunca dos a la vez.
  */
-function enviarSiToca(client, ahora = Date.now()) {
-    if (!enCurso) enCurso = enviar(client, ahora).finally(() => (enCurso = null));
-    return enCurso;
-}
+const enviarSiToca = sinSolapar(enviar);
 
 async function enviar(client, ahora) {
-    const { dia, hora } = plexHistorial.momento(Math.floor(ahora / 1000));
-    if (diaSemana(dia) !== 1 || hora < HORA) return;
+    if (!esLunesDesde(ahora, HORA)) return;
     const semana = semanaAnterior(ahora);
     for (const guild of client.guilds.cache.values()) {
         const cfg = guildSettings.getSettings(guild.id).plex;

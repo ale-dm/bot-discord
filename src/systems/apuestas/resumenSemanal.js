@@ -3,7 +3,8 @@
 // cifras salen de ranking.beneficioEntre, la misma consulta de la clasificación semanal. Se manda una sola vez por persona y semana
 // (apuestas_resumen_semanal, migración 062), aunque el bot se reinicie. Se puede apagar en /avisos.
 const db = require("../../core/db");
-const { momentoMadrid, diaSemana, semanaAnterior } = require("../../core/zonaMadrid");
+const { semanaAnterior } = require("../../core/zonaMadrid");
+const { esLunesDesde } = require("../publicacionSemanal");
 const { fechaCorta } = require("../../core/fechas");
 const { fmtNumero } = require("../../core/formato");
 const { enviarAviso } = require("../avisosDm");
@@ -55,8 +56,7 @@ function marcar(userId, semana, ahora) {
  * @returns {Promise<number>} DMs enviados
  */
 async function enviarSiToca(client, ahora = Date.now()) {
-    const { dia, hora } = momentoMadrid(ahora);
-    if (diaSemana(dia) !== 1 || hora < HORA) return 0;
+    if (!esLunesDesde(ahora, HORA)) return 0;
     const semana = semanaAnterior(ahora);
     const cifras = beneficioEntre(semana.lunes, semana.domingo);
     if (!cifras.length) return 0;
