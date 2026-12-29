@@ -4,7 +4,7 @@ const db = require("../src/core/db");
 const presentaciones = require("../src/systems/presentaciones");
 const presentacion = require("../src/perfil/presentacion");
 const perfilPanel = require("../src/paneles/perfil");
-const { ids: idsV2, campo: campoV2 } = require("./helpers/v2");
+const { ids: idsV2, texto: textoV2 } = require("./helpers/v2");
 
 const G = "guild-presentacion";
 const guild = {
@@ -91,30 +91,35 @@ describe("el formulario", () => {
 });
 
 describe("en el perfil", () => {
-    test("otra persona ve la presentación, y el botón de editar solo sale en el perfil propio", async () => {
+    test("otra persona ve la presentación, y el botón de editar solo sale en el perfil propio en Sobre mí", async () => {
         presentaciones.guardar("ana", "Betis y cine de terror");
-        const ajeno = await perfilPanel.buildPerfil(guild, "luis", "ana");
-        expect(campoV2(ajeno, "💬 Presentación")).toBe("Betis y cine de terror");
+        const ajeno = await perfilPanel.buildPerfil(guild, "luis", "ana", null, { seccion: "sobremi" });
+        expect(textoV2(ajeno)).toContain("Betis y cine de terror");
         expect(ids(ajeno)).not.toContain("presentacion_editar_luis");
         expect(ids(ajeno).some((id) => id.startsWith("presentacion_editar_"))).toBe(false);
 
-        const propio = await perfilPanel.buildPerfil(guild, "ana", "ana");
-        expect(ids(propio)).toContain("presentacion_editar_ana");
+        const propio = await perfilPanel.buildPerfil(guild, "ana", "ana", null, { seccion: "sobremi" });
+        expect(ids(propio)).toContain("presentacion_editar_ana_sec_sobremi");
     });
 
-    test("sin presentación, no sale el campo", async () => {
-        const p = await perfilPanel.buildPerfil(guild, "luis", "sin-frase");
-        expect(campoV2(p, "💬 Presentación")).toBeUndefined();
+    test("sin presentación no se enseña en el perfil ajeno; en el propio queda Sin presentación con ✏️ Editar", async () => {
+        const ajeno = await perfilPanel.buildPerfil(guild, "luis", "sin-frase", null, { seccion: "sobremi" });
+        expect(textoV2(ajeno)).not.toContain("Sin presentación");
+        expect(ids(ajeno).some((id) => id.startsWith("presentacion_editar_"))).toBe(false);
+
+        const propio = await perfilPanel.buildPerfil(guild, "sin-frase", "sin-frase", null, { seccion: "sobremi" });
+        expect(textoV2(propio)).toContain("Sin presentación");
+        expect(ids(propio)).toContain("presentacion_editar_sin-frase_sec_sobremi");
     });
 
     test("una mención no avisa a nadie: sale escapada", async () => {
         presentaciones.guardar("ana", "hola @everyone y @here <@123>");
-        const p = await perfilPanel.buildPerfil(guild, "luis", "ana");
-        const valor = campoV2(p, "💬 Presentación");
+        const p = await perfilPanel.buildPerfil(guild, "luis", "ana", null, { seccion: "sobremi" });
+        const valor = textoV2(p);
         expect(valor).not.toContain("@everyone");
         expect(valor).not.toContain("@here");
         expect(valor).not.toContain("<@123>");
-        expect(valor.replace(/\u200b/g, "")).toBe("hola @everyone y @here <@123>");
+        expect(valor.replace(/\u200b/g, "")).toContain("hola @everyone y @here <@123>");
         expect(presentaciones.escapar("@everyone")).toBe("@\u200beveryone");
     });
 });

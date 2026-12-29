@@ -195,8 +195,8 @@ test("los botones de perfil abren el comparador y solo lo usa quien abrió el pa
     const g = nuevoGuild();
     persona(g, "ana", { efectivo: 10 });
     persona(g, "luis", { efectivo: 20 });
-    const perfil = await perfilPanel.buildPerfil(guild(g), "ana", "ana");
-    expect(ids(perfil)).toContain("perfil_comparar_ana_ana");
+    const perfil = await perfilPanel.buildPerfil(guild(g), "ana", "ana", null, { tarjeta: true, seccion: "progreso" });
+    expect(ids(perfil)).toContain("perfil_comparar_ana_ana_sec_progreso");
 
     const reply = jest.fn(async () => {});
     const boton = { customId: "perfil_comparar_ana_ana", user: { id: "ana" }, guildId: g, guild: guild(g), reply, update: jest.fn() };

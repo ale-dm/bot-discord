@@ -19,6 +19,7 @@ const { responderPortada } = require("../../juegos/casino/respuesta");
 const { actualizar, responderInicial, responderPrivado } = require("../../perfil/respuestaV2");
 const { esMensajePrivado } = require("../../discord/respuestas");
 const { pantallaAviso } = require("../../paneles/perfil/pantallaV2");
+const { origenDeId } = require("../../paneles/perfil/perfilSecciones");
 const { buildAjustes } = require("../../paneles/perfil/ajustes");
 const { buildPendiente } = require("../../paneles/perfil/pendiente");
 const { traducirAntiguo, preferencia } = require("../../perfil/perfilAntiguo");
@@ -28,11 +29,12 @@ const { atenderVitrina, atenderVitrinaPendiente } = require("../../perfil/vitrin
 const { decodificarPendiente } = require("../../paneles/perfil/vitrinaCodigo");
 const guildSettings = require("../../systems/guildSettings");
 const avisoRapido = (content) => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
-const { extraDeBoton, nombreDe } = require("../../perfil/perfilBotones");
+const { extraDeBoton, nombreDe, atenderSeccionEconomia, atenderSeccionPerfil } = require("../../perfil/perfilBotones");
 
 // La pantalla de una pestaña. `extra`: página, secretos, filtro o aviso (logros), o tipo y página (rankings).
 async function pantalla(interaction, seccion, ownerId, targetId, extra = {}) {
     const guild = interaction.guild;
+    const origen = extra.origen || null;
     switch (seccion) {
         case "eco":
             return economia.buildEconomia({
@@ -61,19 +63,22 @@ async function pantalla(interaction, seccion, ownerId, targetId, extra = {}) {
             return perfil.buildRankings(guild, ownerId, targetId, extra.tipo || "nivel", extra.page || 0, privado);
         }
         case "recompensas":
-            return perfil.buildRecompensas(guild, ownerId, targetId);
+            return perfil.buildRecompensas(guild, ownerId, targetId, { origen });
         case "plex":
-            return perfil.buildPlex(guild, ownerId, targetId);
+            return perfil.buildPlex(guild, ownerId, targetId, { origen });
         case "detalles":
-            return perfil.buildDetalles(guild, ownerId, targetId);
+            return perfil.buildDetalles(guild, ownerId, targetId, { origen });
         case "records":
-            return perfil.buildRecords(guild, ownerId, targetId);
+            return perfil.buildRecords(guild, ownerId, targetId, { origen });
         case "pase":
             return pantallaPase(guild.id, ownerId, "resumen", { guild });
         case "pendiente":
             return buildPendiente(guild.id, ownerId, { interaccion: interaction });
         default:
-            return perfil.buildPerfil(guild, ownerId, targetId, extra.aviso || null, { tarjeta: true });
+            return perfil.buildPerfil(guild, ownerId, targetId, extra.aviso || null, {
+                tarjeta: true,
+                seccion: extra.abierta || null,
+            });
     }
 }
 
@@ -82,12 +87,6 @@ async function atenderAntiguo(interaction, antiguo, userId) {
     await actualizar(interaction, () => pantalla(interaction, antiguo.seccion, userId, antiguo.target, antiguo.extra), {
         animada: antiguo.seccion === "eco",
     });
-}
-
-/** Abrir una sección de 💰 Economía o su portada (`perfil_ecosec_*`). */
-async function atenderSeccionEconomia(interaction, parts, userId, targetId) {
-    const seccion = parts[4] || null;
-    await actualizar(interaction, () => pantalla(interaction, "eco", userId, targetId, { seccion }));
 }
 
 /** La pestaña 🎲 Juegos abre el casino en un mensaje nuevo privado (#1005): el perfil sigue en su mensaje. */
@@ -235,7 +234,9 @@ module.exports = {
         if (antiguo) return atenderAntiguo(interaction, antiguo, userId);
         if (parts[1] === "vtr") return atenderVitrinaPendiente(interaction, parts, userId);
         const [, accion, , targetId] = parts;
-        if (accion === "ecosec") return atenderSeccionEconomia(interaction, parts, userId, targetId);
+        const origen = origenDeId(id);
+        if (accion === "ecosec") return atenderSeccionEconomia(interaction, parts, userId, targetId, pantalla);
+        if (accion === "psec") return atenderSeccionPerfil(interaction, parts, userId, targetId, pantalla);
         if (accion === "logrospagina") {
             await interaction.showModal(logrosPanel.modalPaginaLogros(userId, targetId, parts[4] === "1", parts[5] || "todos"));
             return;
@@ -248,19 +249,19 @@ module.exports = {
         if (accion === "tarjetacance") return tarjetaNombre.cancelar(interaction);
         if (await atenderVitrina(interaction, accion, parts, userId, targetId)) return;
         if (accion === "comparar") {
-            await responderPrivado(interaction, () => compararPanel.pantallaElegir(userId, targetId), { marcar: false });
+            await responderPrivado(interaction, () => compararPanel.pantallaElegir(userId, targetId, origen), { marcar: false });
             return;
         }
         if (await atenderCompararLogros(interaction, accion, parts, userId, targetId)) return;
         if (accion === "masdetalles") {
-            await actualizar(interaction, () => pantalla(interaction, "detalles", userId, targetId));
+            await actualizar(interaction, () => pantalla(interaction, "detalles", userId, targetId, { origen }));
             return;
         }
         if (await preferencia(interaction, accion, parts, userId, targetId)) return;
         // perfil_reclamartodo_{o}_{t}_{filtro}: botón antiguo; el premio ya se cobró solo al conseguirlo.
         if (accion === "reclamartodo") return avisarLogroCobrado(interaction, userId, parts[4]);
         // perfil_logros_{o}_{t}_{página}_{secretos}[_{filtro}] · perfil_rank_{o}_{t}_{tipo}_{página} · perfil_plex_{o}_{t}
-        const extra = extraDeBoton(accion, parts);
+        const extra = { ...extraDeBoton(accion, parts), origen };
         const seccion = { ver: "perfil", rank: "rankings" }[accion] || accion;
         await actualizar(interaction, () => pantalla(interaction, seccion, userId, targetId, extra), {
             animada: seccion === "rankings" || seccion === "eco",
@@ -331,13 +332,14 @@ module.exports = {
         }
         const targetId = parts[3];
         const otroId = interaction.values?.[0];
+        const origen = origenDeId(interaction.customId);
         if (!otroId || String(otroId) === String(targetId)) {
             await actualizar(interaction, () =>
                 pantallaAviso("⚖️ Elige a otra persona distinta para comparar.", { color: 0x1abc9c, efimero: false }),
             );
             return;
         }
-        await actualizar(interaction, () => compararPanel.buildComparar(interaction.guild, userId, targetId, otroId));
+        await actualizar(interaction, () => compararPanel.buildComparar(interaction.guild, userId, targetId, otroId, { origen }));
     },
 
     // perfil_modalpagina_{o}_{t}_{secretos}[_{filtro}] (#665) y perfil_modalbuscarlogros_{o}_{t}_{secretos} (#688).

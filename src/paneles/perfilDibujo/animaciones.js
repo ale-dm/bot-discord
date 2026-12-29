@@ -1,7 +1,7 @@
 // Animaciones de las imágenes de /perfil (#1070): planes de fotogramas con los mismos `keyTimes` de
 // docs/planificacion/diseno/perfil/animaciones.html (5 s en bucle; los primeros 2 s se mueven y el resto
 // aguanta el estado final). Los planes no dependen de los datos para poder probarlos y reutilizarlos.
-const { dibujarTarjeta } = require("./tarjeta");
+const { dibujarTarjeta, acentoDeDatos } = require("./tarjeta");
 const { dibujarPodio, altoPodio } = require("./podio");
 const { dibujarCaminoPase } = require("./caminoPase");
 const { dibujarEconomia, ALTO: ALTO_ECONOMIA } = require("./economia");
@@ -10,7 +10,19 @@ const DURACION_MS = 5000;
 const PASO_MS = 100;
 
 const ANIMACIONES = {
-    tarjeta: { dibujar: dibujarTarjeta, alto: 415, finMs: 1700 },
+    tarjeta: {
+        dibujar: dibujarTarjeta,
+        alto: 415,
+        finMs: 1500,
+        duracionMs: 2800,
+        pasoMs: 60,
+        paleta: (datos) => ({
+            coloresFondo: 64,
+            coloresResto: 58,
+            pasoResto: 4,
+            coloresFijos: [[255, 255, 255], acentoDeDatos(datos)],
+        }),
+    },
     podio: { dibujar: dibujarPodio, alto: altoPodio, finMs: 1900 },
     pase: { dibujar: dibujarCaminoPase, alto: 320, finMs: 2100 },
     economia: { dibujar: dibujarEconomia, alto: ALTO_ECONOMIA, finMs: 1500, duracionMs: 2800, pasoMs: 60 },

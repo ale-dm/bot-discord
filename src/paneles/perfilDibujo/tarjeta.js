@@ -11,9 +11,11 @@ const ALTO = 415;
 const BARRA = { x: 172, y: 122, ancho: 400, alto: 18 };
 const GRAFICA = { x: 36, yBase: 390, paso: 21, ancho: 15, altoMax: 78 };
 const MAX_BARRAS = 30;
+const BARRIDO_MS = 1500;
 const BLANCO = "#ffffff";
 const SECUNDARIO = "#f4ecd8";
 const TRAZO = "#00000066";
+const easeInOut = (p) => (p < 0.5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2);
 
 function luminancia(hex) {
     const n = parseInt(String(hex || "").replace("#", ""), 16);
@@ -48,6 +50,34 @@ function estiloDeDatos(datos) {
     const porClave = estiloDeClave(datos.estilo);
     if (porClave) return porClave;
     return estiloRango(limpiarTexto(datos.rango ?? datos.subtitulo).toUpperCase());
+}
+
+/** El color de acento del rango como [r, g, b], para fijar la paleta del GIF. */
+function acentoDeDatos(datos) {
+    const hex = String(estiloDeDatos(datos).acento || "").replace("#", "");
+    const n = parseInt(hex, 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+/** Franja de luz diagonal que cruza la tarjeta una sola vez (0..1500 ms); después, la tarjeta quieta. */
+function barridoLuz(estilo, tiempoMs) {
+    if (!(tiempoMs >= 0) || tiempoMs >= BARRIDO_MS) return { defs: "", svg: "" };
+    const defs =
+        `<linearGradient id="brilloBarrido" x1="0" y1="0" x2="1" y2="0">` +
+        `<stop offset="0" stop-color="#ffffff" stop-opacity="0"/>` +
+        `<stop offset="0.32" stop-color="#ffffff" stop-opacity="0.08"/>` +
+        `<stop offset="0.5" stop-color="#ffffff" stop-opacity="0.46"/>` +
+        `<stop offset="0.68" stop-color="#ffffff" stop-opacity="0.08"/>` +
+        `<stop offset="1" stop-color="#ffffff" stop-opacity="0"/>` +
+        `</linearGradient>`;
+    const p = easeInOut(Math.max(0, Math.min(1, tiempoMs / BARRIDO_MS)));
+    const x = -300 + p * (ANCHO + 640);
+    const svg =
+        `<g clip-path="url(#tarjetaClip)"><g transform="rotate(-18 350 207)">` +
+        `<rect x="${(x + 110).toFixed(1)}" y="-160" width="70" height="760" fill="${estilo.acento}" opacity="0.16"/>` +
+        `<rect x="${x.toFixed(1)}" y="-160" width="240" height="760" fill="url(#brilloBarrido)"/>` +
+        `</g></g>`;
+    return { defs, svg };
 }
 
 function normalizarBarras(valores) {
@@ -189,13 +219,17 @@ function barrasGrafica(valores, u, media, estilo) {
     );
 }
 
-/** SVG de la tarjeta grande; `opciones.tiempoMs` (0..5000) anima barra y barras como en la maqueta. */
+/**
+ * SVG de la tarjeta grande. La tarjeta va siempre completa y quieta; con `opciones.tiempoMs` (0..1500) se le
+ * añade encima el barrido de luz diagonal (una sola pasada), y desde 1500 ms es la tarjeta fija.
+ */
 function dibujarTarjeta(datos = {}, opciones = {}) {
     const estilo = estiloDeDatos(datos);
+    const barrido = opciones.soloFondo ? { defs: "", svg: "" } : barridoLuz(estilo, opciones.tiempoMs);
     const lienzo = crearLienzoPerfil({
         ancho: ANCHO,
         alto: ALTO,
-        defs: defsTarjeta(estilo),
+        defs: defsTarjeta(estilo) + barrido.defs,
         fondo: "url(#rangoFondo)",
         radio: 18,
         borde: null,
@@ -206,18 +240,18 @@ function dibujarTarjeta(datos = {}, opciones = {}) {
         rect({ x: 9, y: 9, ancho: ANCHO - 18, alto: ALTO - 18, radio: 13, fill: "none", stroke: estilo.acento, grosor: 4 }),
     );
     if (opciones.soloFondo) return lienzo.svg();
-    const u = opciones.tiempoMs === undefined ? 1 : Math.max(0, Math.min(1, opciones.tiempoMs / 5000));
     const barras = normalizarBarras(datos.xpDias);
     const media = Number.isFinite(Number(datos.media)) ? Number(datos.media) : Math.round(barras.reduce((a, b) => a + b, 0) / MAX_BARRAS);
     lienzo.agregar(
         encabezado(datos, estilo),
         subtitulo(datos, estilo),
-        barraXp(datos, u, estilo),
+        barraXp(datos, 1, estilo),
         textoTarjeta(estilo, { x: 36, y: 210, texto: "VITRINA", tamano: 22, color: SECUNDARIO, peso: 700, ancla: "start" }),
         pastillas(datos.vitrina, estilo),
-        barrasGrafica(datos.xpDias, u, media, estilo),
+        barrasGrafica(datos.xpDias, 1, media, estilo),
+        barrido.svg,
     );
     return lienzo.svg();
 }
 
-module.exports = { ANCHO, ALTO, BARRA, GRAFICA, dibujarTarjeta };
+module.exports = { ANCHO, ALTO, BARRA, GRAFICA, BARRIDO_MS, dibujarTarjeta, acentoDeDatos };

@@ -5,8 +5,10 @@ const presentaciones = require("../systems/presentaciones");
 const { buildAjustes } = require("../paneles/perfil/ajustes");
 const { efimero } = require("../discord/respuestas");
 const { enPrivado } = require("./ajustesComun");
+const { actualizar } = require("./respuestaV2");
 
 const PREFIJO_MODAL_AJUSTES = "perfil_ajustes_presentacionmodal_";
+const MODAL_SOBREMI = "presentacion_modal_sec_sobremi";
 const avisoRapido = (content) => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
 
 function crearFormulario(userId, customId) {
@@ -25,8 +27,8 @@ function crearFormulario(userId, customId) {
         .addComponents(new ActionRowBuilder().addComponents(texto));
 }
 
-function formulario(userId) {
-    return crearFormulario(userId, "presentacion_modal");
+function formulario(userId, origen = null) {
+    return crearFormulario(userId, origen === "sobremi" ? MODAL_SOBREMI : "presentacion_modal");
 }
 
 function formularioAjustes(ownerId, targetId) {
@@ -51,11 +53,13 @@ module.exports = {
         { types: ["button"], prefixes: ["perfil_ajustes_presentacion_"], method: "handleAjustes", acl: "presentacion" },
     ],
 
-    // presentacion_editar_{userId}: el ✏️ Presentación del perfil propio. Solo abre el formulario a su dueño.
+    // presentacion_editar_{userId}[_sec_sobremi]: el ✏️ Editar del perfil propio. Solo abre el formulario a su dueño.
     async handleButton(client, interaction) {
-        const dueno = interaction.customId.slice("presentacion_editar_".length);
+        const parts = interaction.customId.split("_");
+        const dueno = parts[2];
         if (dueno !== interaction.user.id) return interaction.reply(avisoRapido("⛔ Solo puedes editar tu propia presentación."));
-        return interaction.showModal(formulario(interaction.user.id));
+        const origen = parts[3] === "sec" && parts[4] === "sobremi" ? "sobremi" : null;
+        return interaction.showModal(formulario(interaction.user.id, origen));
     },
 
     // perfil_ajustes_presentacion_{owner}_{target}: el botón de ⚙️ Mis ajustes.
@@ -65,10 +69,20 @@ module.exports = {
         return interaction.showModal(formularioAjustes(parts[3], parts[4]));
     },
 
-    // Modal ya publicado: sigue contestando con la confirmación sin tocar el mensaje (p. ej. 👤 Perfil público).
+    // Modal ya publicado: sigue contestando con la confirmación sin tocar el mensaje; el abierto desde la sección
+    // «Sobre mí» repinta esa sección con el aviso (no la portada).
     async handleModal(client, interaction) {
         const r = presentaciones.guardar(interaction.user.id, interaction.fields.getTextInputValue("texto"));
         if (!r.ok) return interaction.reply(efimero(r.mensaje));
+        if (interaction.customId === MODAL_SOBREMI && interaction.guild && interaction.guildId) {
+            const perfil = require("../paneles/perfil/ficha");
+            return actualizar(interaction, () =>
+                perfil.buildPerfil(interaction.guild, interaction.user.id, interaction.user.id, avisoGuardado(r), {
+                    tarjeta: true,
+                    seccion: "sobremi",
+                }),
+            );
+        }
         return interaction.reply(efimero(avisoGuardado(r)));
     },
 

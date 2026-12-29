@@ -199,18 +199,20 @@ describe("dibujo de /perfil (#1070)", () => {
         expect(dib.dibujarTarjeta(BASE)).not.toContain("Sin XP estos 30 días");
     });
 
-    test("las tres animaciones siguen los tiempos de la maqueta y el GIF del pase se genera en bucle", async () => {
-        const esperado = { tarjeta: 1700, podio: 1900, pase: 2100 };
+    test("las animaciones siguen sus tiempos y el GIF del pase se genera en bucle", async () => {
+        const esperado = { tarjeta: 1500, podio: 1900, pase: 2100 };
+        const duracion = { tarjeta: 2800, podio: 5000, pase: 5000 };
         for (const tipo of Object.keys(esperado)) {
             const plan = dib.planDe(tipo);
             expect(plan[0].t).toBe(0);
             expect(plan.at(-1).t).toBe(esperado[tipo]);
-            expect(plan.reduce((total, f) => total + f.delay, 0)).toBe(5000);
+            expect(plan.reduce((total, f) => total + f.delay, 0)).toBe(duracion[tipo]);
         }
         const inicioTarjeta = dib.dibujarTarjeta(BASE, { tiempoMs: 0 });
-        const finalTarjeta = dib.dibujarTarjeta(BASE, { tiempoMs: 1700 });
-        expect(finalTarjeta).toContain(`width="268"`);
-        expect(inicioTarjeta).not.toContain(`width="268"`);
+        const finalTarjeta = dib.dibujarTarjeta(BASE, { tiempoMs: 1500 });
+        expect(finalTarjeta).toBe(dib.dibujarTarjeta(BASE));
+        expect(finalTarjeta).not.toContain("brilloBarrido");
+        expect(inicioTarjeta).toContain("brilloBarrido");
         expect(inicioTarjeta).not.toBe(finalTarjeta);
         const podio = {
             titulo: "XP DEL MES",

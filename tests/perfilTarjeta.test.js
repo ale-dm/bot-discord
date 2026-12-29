@@ -139,13 +139,13 @@ describe("👤 Perfil: tarjeta dibujada y sus respaldos (#684)", () => {
         expect(lector.loopCount()).toBe(null);
         expect(lector.width).toBe(700);
         const t = texto(payload);
-        expect(t).toContain("🔥 Racha");
-        expect(t).toContain("🎙️ Voz");
-        expect(t).toContain("💰 Dinero");
-        expect(t).toContain("🎯 Próxima recompensa");
-        expect(t).toContain("💬 Presentación");
+        expect(t).toContain("### 🗂️ Secciones");
+        expect(t).toContain("### 📈 Progreso");
+        expect(t).toContain("### 🙋 Sobre mí");
+        expect(t).toContain("🎙️ 24,0 h en voz");
+        expect(t).toContain("💵 2500 en mano · 🏦 4000 en el banco");
         expect(t).toContain("Vengo por el casino");
-        expect(t).not.toContain("## ");
+        expect(t).not.toMatch(/^## /m);
     });
 
     test("al volver a la pestaña la tarjeta sale fija; repetir sin cambios reutiliza el adjunto ya subido", async () => {
@@ -247,7 +247,9 @@ describe("👤 Perfil: tarjeta dibujada y sus respaldos (#684)", () => {
         expect(t).toContain("Todavía sin historial de XP diaria.");
         expect(t).toContain(nombreLogro);
         expect(t).toContain("Prueba de respaldo");
-        expect(botones(payload).map((b) => b.label)).toEqual(expect.arrayContaining(["📊 Más detalles", "🎭 Recompensas de nivel"]));
+        expect(botones(payload).map((b) => b.label)).toEqual(expect.arrayContaining(["Abrir ▸", "👤 Perfil", "💰 Economía"]));
+        expect(ids(payload)).toContain(`perfil_psec_${u}_${u}_progreso`);
+        expect(ids(payload)).toContain(`perfil_psec_${u}_${u}_sobremi`);
     });
 
     test("si falla la subida de la imagen se repite la pantalla sin imagen", async () => {
@@ -271,7 +273,8 @@ describe("👤 Perfil: tarjeta dibujada y sus respaldos (#684)", () => {
         expect(sinGaleria(fallback)).toBe(true);
         expect(texto(fallback)).toContain("DuendeSubida");
         expect(texto(fallback)).toContain("Nivel");
-        expect(texto(fallback)).toContain("🔥 Racha");
+        expect(texto(fallback)).toContain("🏆 Ranking");
+        expect(texto(fallback)).toContain("🎙️ Voz");
     });
 
     test("si la animación falla sale la imagen fija", async () => {
@@ -336,8 +339,9 @@ describe("👤 Perfil: tarjeta dibujada y sus respaldos (#684)", () => {
         expect(payload.files[0].name).toMatch(/^perfil-tarjeta-animada-[0-9a-f]{12}\.gif$/);
         expect(galeriaUrl(payload)).toBe(`attachment://${payload.files[0].name}`);
         const t = texto(payload);
-        expect(t).toContain("Sin racha activa");
-        expect(t).toContain("Sin recompensa siguiente");
+        expect(t).toContain("### 📈 Progreso");
+        expect(t).not.toContain("Sin racha activa");
+        expect(t).not.toContain("Sin recompensa siguiente");
     });
 
     test("la tarjeta no lleva dinero ni vitrina de Plex oculta para otros, y el rango va sin emoji", async () => {
@@ -366,7 +370,8 @@ describe("👤 Perfil: tarjeta dibujada y sus respaldos (#684)", () => {
         expect(JSON.stringify(metaAjena.dibujo)).not.toMatch(/efectivo|banco|dinero/i);
         const fallbackAjeno = await metaAjena.sinImagen();
         expect(texto(fallbackAjeno)).not.toContain("💰 Dinero");
-        expect(ids(fallbackAjeno)).toContain(`perfil_masdetalles_${otra}_${u}`);
+        expect(ids(fallbackAjeno)).toContain(`perfil_psec_${otra}_${u}_progreso`);
+        expect(ids(fallbackAjeno)).toContain(`perfil_psec_${otra}_${u}_sobremi`);
     });
     test("si el avatar de la tarjeta falla una vez, la siguiente pulsación la dibuja con avatar y con otro nombre", async () => {
         const u = nuevoId("avatar-tarjeta");

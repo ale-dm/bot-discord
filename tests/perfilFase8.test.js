@@ -20,7 +20,7 @@ const { embedDomingo } = require("../src/discord/mensajes/clasificacionDomingo")
 const dineroBotones = require("../src/perfil/dinero");
 const perfil = require("../src/commands/progresion/perfil");
 const adminClasificacion = require("../src/adminPanel/clasificacion");
-const { texto: textoV2, campo: campoV2, titulo: tituloV2, ids: idsV2 } = require("./helpers/v2");
+const { texto: textoV2, titulo: tituloV2, ids: idsV2 } = require("./helpers/v2");
 
 let n = 0;
 const nuevoServidor = () => `g-f8-${++n}`;
@@ -180,25 +180,31 @@ describe("economía oculta a los demás (#377)", () => {
         expect(privacidad.oculta(u)).toBe(false);
     });
 
-    test("la ficha de 👤 Perfil no enseña el dinero a otra persona, pero sí los premios semanales", async () => {
+    test("la ficha de 👤 Perfil no enseña el dinero ni los premios a otra persona con la economía oculta", async () => {
         const guild = { id: "g-f8-ficha", name: "S", members: { cache: new Map(), fetch: async () => null }, iconURL: () => null };
         const dueno = cuenta("f8-ficha", 5, 5);
-        const verCampo = async (viewer) => campoV2(await ficha.buildPerfil(guild, viewer, dueno), "💰 Dinero");
-        expect(await verCampo(dueno)).toBeTruthy();
-        expect(await verCampo("otro")).toBeTruthy();
+        const verTexto = async (viewer, target = dueno) =>
+            textoV2(await ficha.buildPerfil(guild, viewer, target, null, { tarjeta: true, seccion: "sobremi" }));
+        expect(await verTexto(dueno)).toContain("en mano");
+        expect(await verTexto("otro")).toContain("en mano");
         privacidad.fijar(dueno, true);
-        expect(await verCampo("otro")).toBeUndefined();
-        expect(await verCampo(dueno)).toBeTruthy();
+        expect(await verTexto("otro")).not.toContain("en mano");
+        expect(await verTexto("otro")).not.toContain("en el banco");
+        expect(await verTexto("otro")).not.toContain("Premios semanales");
+        expect(await verTexto(dueno)).toContain("en mano");
         db.prepare(
             "INSERT INTO historial (userId, fecha, descripcion, cantidad, tipo) VALUES (?, '2026-10-05T10:00:00.000Z', 'Clasificación semanal: el más rico', 500, 'premio')",
         ).run(dueno);
         db.prepare(
             "INSERT INTO historial (userId, fecha, descripcion, cantidad, tipo) VALUES (?, '2026-10-06T10:00:00.000Z', 'Meta comunitaria', 500, 'premio')",
         ).run(dueno);
-        expect(campoV2(await ficha.buildPerfil(guild, "otro", dueno), "🏆 Premios semanales")).toMatch(/^\*\*1\*\*/);
         expect(historial.premiosDe(dueno).total).toBe(1);
+        expect(await verTexto("otro")).not.toContain("Premios semanales");
+        expect(await verTexto(dueno)).toMatch(/Premios semanales[^\n]*\n[\s\S]*\*\*1\*\* en total/);
+        privacidad.fijar(dueno, false);
+        expect(await verTexto("otro")).toMatch(/Premios semanales[^\n]*\n[\s\S]*\*\*1\*\* en total/);
         expect(historial.premiosDe("nadie").total).toBe(0);
-        expect(campoV2(await ficha.buildPerfil(guild, "otro", "f8-sin-premios"), "🏆 Premios semanales")).toBeUndefined();
+        expect(await verTexto("otro", "f8-sin-premios")).not.toContain("Premios semanales");
     });
 });
 

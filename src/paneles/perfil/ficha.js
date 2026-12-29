@@ -14,38 +14,17 @@ const { filaPestanasPerfil, filaMasPerfil } = require("../pestanasPerfil");
 const { datosPerfil, datosRecompensas } = require("./embeds");
 const { datosDibujoTarjeta } = require("./estiloTarjeta");
 const { pantalla, textoCampos } = require("./pantallaV2");
+const { elementosPerfil, seccionAbierta, filaVolverSeccion } = require("./perfilSecciones");
 const { marcarMeta } = require("./imagenBase");
 const { metaPlex } = require("./imagenPlex");
 const { metaRecompensas } = require("./imagenRecompensas");
 
-/** La fila con el botón para comparar este perfil con otra persona (#683). */
-function filaComparar(ownerId, targetId) {
-    return new ActionRowBuilder().addComponents(
-        new ButtonBuilder()
-            .setCustomId(`perfil_comparar_${ownerId}_${targetId}`)
-            .setLabel("⚖️ Comparar con otra persona")
-            .setStyle(ButtonStyle.Secondary),
-    );
-}
-
-/** El botón de 🍿 Plex en la ficha: a quien lo tiene vinculado y, en el perfil de otro, si no lo ha ocultado. */
-function botonPlex(guildId, ownerId, targetId, propio) {
-    if (!plexLinks.getLinkByDiscordId(guildId, targetId) || (!propio && plexTrofeos.oculto(guildId, targetId))) return null;
-    return new ButtonBuilder().setCustomId(`perfil_plex_${ownerId}_${targetId}`).setLabel("🍿 Plex").setStyle(ButtonStyle.Secondary);
-}
-
-/** ✏️ Editar la presentación, que solo sale en el perfil propio (los demás ajustes están en ⚙️ Mis ajustes). */
-function anadirBotonesPropios(extra, ownerId) {
-    extra.addComponents(
-        new ButtonBuilder().setCustomId(`presentacion_editar_${ownerId}`).setLabel("✏️ Presentación").setStyle(ButtonStyle.Secondary),
-    );
-}
-
 /** Los campos que no van en la tarjeta: dinero (si se puede ver), premios semanales y presentación. */
 function camposExtraPerfil(ownerId, targetId) {
     const extra = [];
+    const puedeVer = privacidad.puedeVer(ownerId, targetId);
     // 🙈 Quien oculta su economía (#377) no enseña su dinero a los demás.
-    if (privacidad.puedeVer(ownerId, targetId)) {
+    if (puedeVer) {
         const c = dinero.cuenta(targetId);
         extra.push({
             name: "💰 Dinero",
@@ -53,8 +32,8 @@ function camposExtraPerfil(ownerId, targetId) {
             inline: true,
         });
     }
-    // 🏆 Los premios de la clasificación semanal que ha ganado (#355).
-    const premios = premiosSemanales.premiosDe(targetId);
+    // 🏆 Los premios de la clasificación semanal que ha ganado (#355); con la economía oculta no se delata nada.
+    const premios = puedeVer ? premiosSemanales.premiosDe(targetId) : { total: 0, ultimo: null };
     if (premios.total > 0) {
         extra.push({
             name: "🏆 Premios semanales",
@@ -68,84 +47,62 @@ function camposExtraPerfil(ownerId, targetId) {
     return extra;
 }
 
-function filaExtraPerfil(guild, ownerId, targetId, propio) {
-    const extra = new ActionRowBuilder().addComponents(
-        new ButtonBuilder()
-            .setCustomId(`perfil_recompensas_${ownerId}_${targetId}`)
-            .setLabel("🎭 Recompensas de nivel")
-            .setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId(`perfil_records_${ownerId}_${targetId}`).setLabel("📊 Récords").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder()
-            .setCustomId(`perfil_masdetalles_${ownerId}_${targetId}`)
-            .setLabel("📊 Más detalles")
-            .setStyle(ButtonStyle.Secondary),
-    );
-    // 🍿 Plex: a quien tiene la cuenta vinculada (y, en el perfil de otro, si no la ha ocultado).
-    const plex = botonPlex(guild.id, ownerId, targetId, propio);
-    if (plex) extra.addComponents(plex);
-    // ✏️ Editar la presentación: solo en el perfil propio (los demás ajustes están en ⚙️ Mis ajustes).
-    if (propio) anadirBotonesPropios(extra, ownerId);
-    return extra;
-}
-
 function filasPerfil(guild, ownerId, targetId, propio) {
-    // ⚖️ Comparar este perfil con otra persona (#683), siempre como quien abrió el panel.
-    const filas = [filaExtraPerfil(guild, ownerId, targetId, propio), filaComparar(ownerId, targetId)];
-    filas.push(filaPestanasPerfil(ownerId, targetId, "perfil"));
+    const filas = [filaPestanasPerfil(ownerId, targetId, "perfil")];
     if (propio) filas.push(filaMasPerfil(ownerId, targetId, null, guild.id));
     return filas;
 }
 
-function porNombre(campos, nombre) {
-    return campos.find((c) => c.name === nombre) || null;
+function datosSobreMi(ownerId, targetId) {
+    const puedeVer = privacidad.puedeVer(ownerId, targetId);
+    return {
+        cuenta: puedeVer ? dinero.cuenta(targetId) : null,
+        premios: puedeVer ? premiosSemanales.premiosDe(targetId) : null,
+        presentacion: presentaciones.obtener(targetId),
+    };
 }
 
-function camposTarjeta(datos, extraCampos) {
-    const dineroCampo = porNombre(extraCampos, "💰 Dinero");
-    return [
-        porNombre(datos.campos, "🔥 Racha"),
-        porNombre(datos.campos, "🎙️ Voz"),
-        dineroCampo ? { ...dineroCampo, inline: false } : null,
-        porNombre(datos.campos, "🎯 Próxima recompensa"),
-        porNombre(extraCampos, "💬 Presentación"),
-    ].filter(Boolean);
+function plexVisible(guild, ownerId, targetId, propio) {
+    if (!plexLinks.getLinkByDiscordId(guild.id, targetId)) return false;
+    return propio || !plexTrofeos.oculto(guild.id, targetId);
 }
 
-function metaTarjeta(guild, ownerId, targetId, datos, aviso) {
+function metaTarjeta(guild, ownerId, targetId, datos, aviso, seccion) {
     return {
         tipo: "tarjeta",
         usuarioId: targetId,
         dibujo: datosDibujoTarjeta(datos, datos.estilo),
-        sinImagen: () => buildPerfil(guild, ownerId, targetId, aviso),
+        sinImagen: () => buildPerfil(guild, ownerId, targetId, aviso, { seccion }),
     };
-}
-
-function pantallaTarjeta(guild, ownerId, targetId, datos, extraCampos, filas, aviso) {
-    const payload = pantalla({
-        color: datos.color,
-        aviso,
-        bloques: [textoCampos(camposTarjeta(datos, extraCampos))],
-        filas,
-    });
-    return marcarMeta(payload, metaTarjeta(guild, ownerId, targetId, datos, aviso));
 }
 
 /** 👤 Perfil: la tarjeta dibujada con la gráfica de XP (#684). Sin `tarjeta`, el texto completo de respaldo. */
 async function buildPerfil(guild, ownerId, targetId, aviso = null, opciones = {}) {
     const propio = ownerId === targetId;
+    const seccion = seccionAbierta(opciones.seccion);
     const datos = await datosPerfil(guild, targetId, plexTrofeos.opcionesPerfil(guild.id, targetId, propio), propio);
     const extraCampos = camposExtraPerfil(ownerId, targetId);
-    const filas = filasPerfil(guild, ownerId, targetId, propio);
-    if (opciones.tarjeta) return pantallaTarjeta(guild, ownerId, targetId, datos, extraCampos, filas, aviso);
-    const campos = [...datos.campos, ...extraCampos];
-    return pantalla({
-        color: datos.color,
-        titulo: datos.titulo,
-        miniatura: datos.miniatura,
+    const sobreMi = datosSobreMi(ownerId, targetId);
+    const elementos = elementosPerfil({
+        viewerId: ownerId,
+        targetId,
+        propio,
         aviso,
-        bloques: [datos.descripcion, textoCampos(campos)],
-        filas,
+        seccion,
+        sinDibujo: !opciones.tarjeta,
+        datos,
+        extraCampos,
+        nextReward: datos.nextReward,
+        vozMes: datos.vozMes,
+        cuenta: sobreMi.cuenta,
+        premios: sobreMi.premios,
+        presentacion: sobreMi.presentacion,
+        plexVisible: plexVisible(guild, ownerId, targetId, propio),
     });
+    const filas = filasPerfil(guild, ownerId, targetId, propio);
+    const payload = pantalla({ color: datos.color, elementos, filas });
+    if (!opciones.tarjeta) return payload;
+    return marcarMeta(payload, metaTarjeta(guild, ownerId, targetId, datos, aviso, seccion));
 }
 
 /** "🇬🇧 Inglés **55 %** (📝 VOSE 40 % · 🎧 sin subtítulos 10 %)": una línea por idioma del audio. */
@@ -217,7 +174,7 @@ function bloquesPlex(r, targetId) {
 }
 
 /** 🍿 Plex: horas, series terminadas, idiomas, 🎰 Gordos y lo que le falta poco. Se entra desde 👤 Perfil. */
-function buildPlex(guild, ownerId, targetId, { sinDibujo = false } = {}) {
+function buildPlex(guild, ownerId, targetId, { sinDibujo = false, origen = null } = {}) {
     const propio = ownerId === targetId;
     const filas = [];
     const r = !propio && plexTrofeos.oculto(guild.id, targetId) ? "oculto" : plexResumen.resumen(guild.id, targetId);
@@ -246,9 +203,11 @@ function buildPlex(guild, ownerId, targetId, { sinDibujo = false } = {}) {
             series: slides.series,
             idiomas: (r.idiomas?.lista || []).map((x) => ({ audio: x.audio, nombre: x.nombre, pct: x.pct })),
         };
-        const sinImagen = () => buildPlex(guild, ownerId, targetId, { sinDibujo: true });
+        const sinImagen = () => buildPlex(guild, ownerId, targetId, { sinDibujo: true, origen });
         if (!sinDibujo) imagen = metaPlex({ guild, targetId, datos, propio, sinImagen });
     }
+    const volver = filaVolverSeccion(ownerId, targetId, origen);
+    if (volver) filas.push(volver);
     filas.push(filaPestanasPerfil(ownerId, targetId, "perfil"));
     if (propio) filas.push(filaMasPerfil(ownerId, targetId, null, guild.id));
     return pantalla({
@@ -260,13 +219,16 @@ function buildPlex(guild, ownerId, targetId, { sinDibujo = false } = {}) {
     });
 }
 
-function buildRecompensas(guild, ownerId, targetId, { sinDibujo = false } = {}) {
+function buildRecompensas(guild, ownerId, targetId, { sinDibujo = false, origen = null } = {}) {
     const propio = ownerId === targetId;
     const nivel = xp.nivelDe(guild.id, targetId);
     const datos = datosRecompensas(guild, { nivel, propio });
-    const filas = [filaPestanasPerfil(ownerId, targetId, "perfil")];
+    const filas = [];
+    const volver = filaVolverSeccion(ownerId, targetId, origen);
+    if (volver) filas.push(volver);
+    filas.push(filaPestanasPerfil(ownerId, targetId, "perfil"));
     if (propio) filas.push(filaMasPerfil(ownerId, targetId, null, guild.id));
-    const sinImagen = () => buildRecompensas(guild, ownerId, targetId, { sinDibujo: true });
+    const sinImagen = () => buildRecompensas(guild, ownerId, targetId, { sinDibujo: true, origen });
     const imagen = sinDibujo
         ? null
         : metaRecompensas({ guild, targetId, nombre: String(targetId), nivel, rangos: datos.titulos, propio, sinImagen });

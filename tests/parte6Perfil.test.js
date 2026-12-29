@@ -177,7 +177,7 @@ describe("ninguna pantalla de logros o rankings repite un customId", () => {
 
 test("los botones de mensajes antiguos (/nivel, /logros, /perfil anterior) llevan a su pestaña", async () => {
     for (const [id, esperado] of [
-        ["nivel_profile_yo_yo", /Racha/],
+        ["nivel_profile_yo_yo", /Secciones/],
         ["nivel_eco_yo_yo", /Secciones/],
         ["perfil_top_yo_0", /Página 1/],
         ["logros_page_1", /Completados/],

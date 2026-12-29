@@ -7,6 +7,7 @@ const { filaPestanasPerfil, filaMasPerfil } = require("../pestanasPerfil");
 const { datosPerfil } = require("./embeds");
 const { camposExtraPerfil } = require("./ficha");
 const { pantalla, textoCampos } = require("./pantallaV2");
+const { filaVolverSeccion } = require("./perfilSecciones");
 
 const NOMBRES = ["✨ XP total", "🏅 Logros", "🎁 Ventajas en el bot", "🕒 Últimos hitos", "⏳ A tu ritmo", "📈 XP · últimos 30 días"];
 
@@ -18,13 +19,16 @@ function camposDetalles(datos, extraCampos) {
 }
 
 /** La pantalla 📊 Más detalles de `targetId`, vista por `ownerId`. */
-async function buildDetalles(guild, ownerId, targetId) {
+async function buildDetalles(guild, ownerId, targetId, { origen = null } = {}) {
     const propio = ownerId === targetId;
     const datos = await datosPerfil(guild, targetId, plexTrofeos.opcionesPerfil(guild.id, targetId, propio), propio);
     const extraCampos = camposExtraPerfil(ownerId, targetId);
     const evento = eventos.lineaXp(guild.id);
     const bloques = [evento, textoCampos(camposDetalles(datos, extraCampos))].filter(Boolean);
-    const filas = [filaPestanasPerfil(ownerId, targetId, "perfil")];
+    const filas = [];
+    const volver = filaVolverSeccion(ownerId, targetId, origen);
+    if (volver) filas.push(volver);
+    filas.push(filaPestanasPerfil(ownerId, targetId, "perfil"));
     if (propio) filas.push(filaMasPerfil(ownerId, targetId, null, guild.id));
     return pantalla({
         color: datos.color,

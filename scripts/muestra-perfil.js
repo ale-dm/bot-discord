@@ -232,6 +232,11 @@ async function main() {
                 `${lector.width}×${lector.height}, ${lector.numFrames()} fotogramas, bloqueo máx ${maxBloqueoMs} ms`,
         );
     }
+    for (const [clave, rango, nivel] of ESTILOS_RANGO_MUESTRA.filter(([c]) => ["platino", "oro"].includes(c))) {
+        const datos = tarjetaBase(avatar, { rango, estilo: clave, nivel, xp: 250, xpNecesidad: 380 });
+        const final = await dib.renderizarFotograma("tarjeta", datos, 1500);
+        fs.writeFileSync(path.join(outDir, `animacion-tarjeta-${clave}-final.png`), final);
+    }
     fs.writeFileSync(path.join(outDir, "medidas-692.json"), JSON.stringify(medidas692, null, 2), "utf8");
 
     const datosPorTipo = {
