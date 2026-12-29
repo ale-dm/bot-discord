@@ -29,9 +29,9 @@ test("el porcentaje usa como base los miembros con actividad y enseña la rareza
 
     const desc = textoV2(perfilPanel.buildLogros(g, "activo-1", "activo-1"));
     expect(desc).toContain("Hola Mundo");
-    expect(desc).toContain("🏆 lo tiene el 18 % del servidor");
-    expect(desc).toContain("🏆 lo tiene el 45 % del servidor");
-    expect(desc).toContain("🏆 nadie lo tiene todavía");
+    expect(desc).toContain("solo el 18 %");
+    expect(desc).toContain("solo el 45 %");
+    expect(desc).toContain("nadie lo tiene todavía");
 });
 
 test("sin miembros con actividad no revienta y los porcentajes salen vacíos", () => {
@@ -56,5 +56,5 @@ test("los logros de Plex usan la base de vinculados a Plex, no la de miembros co
     // 1 de 2 vinculados a Plex = 50 %, no 1 entre 12 miembros con actividad.
     expect(porcentajesLogros(g).get("plex_vose_eps_10")).toBe(50);
     const desc = textoV2(perfilPanel.buildLogros(g, "plex-1", "plex-1", 0, false, "cat-plex"));
-    expect(desc).toContain("🏆 lo tiene el 50 % del servidor");
+    expect(desc).toContain("solo el 50 %");
 });

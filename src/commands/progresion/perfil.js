@@ -29,7 +29,7 @@ const { atenderVitrina, atenderVitrinaPendiente } = require("../../perfil/vitrin
 const { decodificarPendiente } = require("../../paneles/perfil/vitrinaCodigo");
 const guildSettings = require("../../systems/guildSettings");
 const avisoRapido = (content) => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
-const { extraDeBoton, nombreDe, atenderSeccionEconomia, atenderSeccionPerfil } = require("../../perfil/perfilBotones");
+const { extraDeBoton, nombreDe, atenderInfo, atenderSeccionEconomia, atenderSeccionPerfil } = require("../../perfil/perfilBotones");
 
 // La pantalla de una pestaña. `extra`: página, secretos, filtro o aviso (logros), o tipo y página (rankings).
 async function pantalla(interaction, seccion, ownerId, targetId, extra = {}) {
@@ -237,6 +237,7 @@ module.exports = {
         const origen = origenDeId(id);
         if (accion === "ecosec") return atenderSeccionEconomia(interaction, parts, userId, targetId, pantalla);
         if (accion === "psec") return atenderSeccionPerfil(interaction, parts, userId, targetId, pantalla);
+        if (await atenderInfo(interaction, accion)) return;
         if (accion === "logrospagina") {
             await interaction.showModal(logrosPanel.modalPaginaLogros(userId, targetId, parts[4] === "1", parts[5] || "todos"));
             return;

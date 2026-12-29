@@ -11,15 +11,7 @@ const plexResumen = require("../src/systems/plexResumen");
 const perfilPanel = require("../src/paneles/perfil");
 const perfilCmd = require("../src/commands/progresion/perfil");
 const { FLAG_V2 } = require("../src/paneles/v2");
-const {
-    texto: textoV2,
-    titulo: tituloV2,
-    campo: campoV2,
-    campos: camposV2,
-    ids: idsV2,
-    selects: selectsV2,
-    filas: filasV2,
-} = require("./helpers/v2");
+const { texto: textoV2, titulo: tituloV2, campos: camposV2, ids: idsV2, selects: selectsV2, filas: filasV2 } = require("./helpers/v2");
 const { contarLimites } = require("./helpers/limitesV2");
 
 const G = nuevoGuild("guild-perfil");
@@ -100,10 +92,11 @@ beforeAll(async () => {
 describe("🏅 Logros: los de Plex solo a quien lo tiene vinculado (F-PX-02e)", () => {
     test("sin Plex vinculado no se ven los 87 fijos de Plex ni cuentan en el total", () => {
         const p = valido(perfilPanel.buildLogros(G, "disc-3", "disc-3", 0, true));
-        expect(textoV2(p)).not.toMatch(/\(plex/);
+        expect(textoV2(p)).not.toMatch(/ · plex · /);
         // Los secretos sin conseguir tampoco cuentan en el total (como siempre).
         const total = achievements.CATALOG.filter((a) => a.category !== "plex" && !a.hidden).length;
-        expect(campoV2(p, "Completados")).toBe(`1/${total} (${Math.round(100 / total)}%)`);
+        const respaldo = textoV2(perfilPanel.buildLogros(G, "disc-3", "disc-3", 0, true, "todos", null, { sinDibujo: true }));
+        expect(respaldo).toContain(`Completados** 1/${total} (${Math.round(100 / total)}%)`);
         // En su perfil (👤) y para el Duende, igual.
         expect(achievements.getSummary(G, "disc-3", plexTrofeos.opcionesPerfil(G, "disc-3", true)).total).toBe(total);
         const { DUENDE_TOOL_EXECUTORS } = require("../src/services/duende/herramientas");
@@ -171,9 +164,9 @@ describe("🏅 Logros: filtro (F-PX-02e)", () => {
         // Todos los de Plex, y solo esos.
         const lineas = textoV2(p)
             .split("\n")
-            .filter((l) => /^(✅|🎁|⏳)/.test(l));
+            .filter((l) => l.startsWith("-# **"));
         expect(lineas.length).toBeGreaterThan(0);
-        expect(lineas.every((l) => l.includes("(plex"))).toBe(true);
+        expect(lineas.every((l) => l.includes(" · plex · "))).toBe(true);
         // Otra categoría: el de dentro de Plex se va.
         const casino = await menu("perfil_logrosfiltro_disc-1_disc-1_0", ["cat-casino"]);
         expect(elegido(menuDe(casino, "perfil_logrosfiltro_disc-1_disc-1_0"))).toBe("cat-casino");
@@ -209,14 +202,14 @@ describe("🏅 Logros: filtro (F-PX-02e)", () => {
         const facil = await menu("perfil_logrosfiltro_disc-1_disc-1_0", ["dif-facil"]);
         const lineas = textoV2(facil)
             .split("\n")
-            .filter((l) => /^(✅|🎁|⏳)/.test(l));
+            .filter((l) => l.startsWith("-# **"));
         expect(lineas.length).toBeGreaterThan(0);
-        expect(lineas.every((l) => l.includes("🟢 Fácil"))).toBe(true);
+        expect(lineas.every((l) => l.includes(" · Fácil · "))).toBe(true);
         const pagina2 = await boton("perfil_logros_disc-1_disc-1_1_0_dif-facil");
-        expect(campoV2(pagina2, "Página")).toMatch(/^2\//);
-        expect(textoV2(pagina2)).toContain("Completados");
+        expect(textoV2(pagina2)).toContain("Página 2/");
+        expect(textoV2(pagina2)).toContain("Cobrados");
         const todos = await boton("perfil_logros_disc-1_disc-1_0_0_tab");
-        expect(textoV2(todos)).toContain("Completados");
+        expect(textoV2(todos)).toContain("Cobrados");
         // Un filtro que no existe (un id viejo o inventado) es "todos".
         expect(tituloV2(perfilPanel.buildLogros(G, "disc-1", "disc-1", 0, false, "cat-nada"))).toBe("🏅 Tus logros");
     });

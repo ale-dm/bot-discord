@@ -4,7 +4,7 @@ const db = require("../src/core/db");
 const perfilPanel = require("../src/paneles/perfil");
 const logrosPanel = require("../src/paneles/perfil/logros");
 const perfilCmd = require("../src/commands/progresion/perfil");
-const { texto: textoV2, campo: campoV2, ids: idsV2, selects: selectsV2, filas: filasV2 } = require("./helpers/v2");
+const { texto: textoV2, ids: idsV2, selects: selectsV2, filas: filasV2 } = require("./helpers/v2");
 
 let n = 0;
 const nuevoGuild = () => `pr-logros-${++n}`;
@@ -80,8 +80,7 @@ describe("🏅 Logros: a punto de conseguir y saltar de página (#665)", () => {
             update,
             reply: jest.fn(),
         });
-        const pagina = campoV2(update.mock.calls[0][0], "Página");
-        expect(pagina).toMatch(/^2\//);
+        expect(textoV2(update.mock.calls[0][0])).toMatch(/Página 2\//);
     });
 
     test("no hay menú de reclamar y el select antiguo no cobra los pendientes", async () => {

@@ -100,7 +100,7 @@ function filaBotonesComparar(ownerId, aId, bId, origen = null) {
             .setLabel("⚖️ Comparar con otra persona")
             .setStyle(ButtonStyle.Secondary),
         new ButtonBuilder()
-            .setCustomId(`perfil_clogros_${ownerId}_${aId}_${bId}_a_0`)
+            .setCustomId(conOrigen(`perfil_clogros_${ownerId}_${aId}_${bId}_a_0`, origen))
             .setLabel("🏅 Logros que no comparten")
             .setStyle(ButtonStyle.Secondary),
     );

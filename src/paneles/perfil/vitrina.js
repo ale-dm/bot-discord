@@ -15,6 +15,7 @@ const achievements = require("../../systems/achievementsSystem");
 const vitrina = require("../../systems/logros/vitrina");
 const { actualizar } = require("../../perfil/respuestaV2");
 const { tokenBusqueda } = require("./logros");
+const { texto: textoV2 } = require("../v2Comun");
 const { pantalla } = require("./pantallaV2");
 const { metaVitrina } = require("./imagenVitrina");
 const { codificarPendiente, decodificarPendiente } = require("./vitrinaCodigo");
@@ -22,6 +23,9 @@ const { codificarPendiente, decodificarPendiente } = require("./vitrinaCodigo");
 const POR_PAGINA = 25;
 const MAX = vitrina.MAX;
 const PREFIJO_PENDIENTE = "perfil_vtr_";
+const EXPLICACION =
+    `Marca hasta **${MAX} logros conseguidos** para enseñarlos en tu /perfil. Elige en la lista y pulsa ` +
+    "**✅ Guardar** para confirmar; **Cancelar** vuelve a lo guardado. Los de Plex ocultos no se enseñan a los demás.";
 
 const avisoRapido = (content) => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
 
@@ -69,29 +73,37 @@ function nombreLogro(porId, guildId, id) {
     return porId.get(id)?.name || achievements.getById(id, guildId)?.name || "Logro no disponible";
 }
 
-function textoVitrina({ propios, guardados, mostrados, filtrados, busqueda, aviso, pendienteActivo, guildId }) {
-    const porId = new Map(propios.map((a) => [a.id, a]));
-    const nombresDe = (ids) => ids.map((id) => `**${nombreLogro(porId, guildId, id)}**`);
-    const partes = [];
-    if (aviso) partes.push(aviso);
-    if (!propios.length) {
-        partes.push("Aún no has conseguido logros. Cuando consigas alguno, podrás enseñarlo aquí.");
-        return partes.join("\n\n");
-    }
-    partes.push(
-        `Marca hasta **${MAX} logros conseguidos** para enseñarlos en tu /perfil. Elige en la lista y pulsa **✅ Guardar** para confirmar. Los de Plex ocultos no se enseñan a los demás.`,
-    );
-    const ids = pendienteActivo ? mostrados : guardados;
-    const nombres = nombresDe(ids);
+function elementosVitrina({ propios, guardados, mostrados, filtrados, busqueda, aviso, pendienteActivo, guildId, sinDibujo, resumen }) {
+    const elementos = [];
+    if (aviso) elementos.push(textoV2(aviso));
     if (pendienteActivo) {
-        partes.push("⏳ **Cambios sin guardar.** Pulsa **✅ Guardar** para confirmar o **Cancelar** para volver a lo guardado.");
-        partes.push(nombres.length ? `En tu vitrina (sin guardar): ${nombres.join(" · ")}` : "En tu vitrina (sin guardar): vacía.");
-    } else {
-        partes.push(nombres.length ? `En tu vitrina: ${nombres.join(" · ")}` : "Tu vitrina está vacía.");
+        elementos.push(
+            textoV2("⏳ **Cambios sin guardar.** Pulsa **✅ Guardar** para confirmar o **Cancelar** para volver a lo guardado."),
+        );
     }
-    if (busqueda) partes.push(`🔎 Buscando: «${busqueda}» (${filtrados.length} ${filtrados.length === 1 ? "resultado" : "resultados"})`);
-    if (!filtrados.length) partes.push("No hay logros que coincidan con la búsqueda.");
-    return partes.join("\n\n");
+    elementos.push(textoV2(resumen));
+    if (!propios.length) {
+        elementos.push(textoV2("Aún no has conseguido logros. Cuando consigas alguno, podrás enseñarlo aquí."));
+        return elementos;
+    }
+    if (sinDibujo) {
+        const porId = new Map(propios.map((a) => [a.id, a]));
+        const ids = pendienteActivo ? mostrados : guardados;
+        const nombres = ids.map((id) => `**${nombreLogro(porId, guildId, id)}**`);
+        elementos.push(
+            textoV2(
+                nombres.length
+                    ? `En tu vitrina${pendienteActivo ? " (sin guardar)" : ""}: ${nombres.join(" · ")}`
+                    : pendienteActivo
+                      ? "En tu vitrina (sin guardar): vacía."
+                      : "Tu vitrina está vacía.",
+            ),
+        );
+    }
+    if (busqueda)
+        elementos.push(textoV2(`🔎 Buscando: «${busqueda}» (${filtrados.length} ${filtrados.length === 1 ? "resultado" : "resultados"})`));
+    if (!filtrados.length) elementos.push(textoV2("No hay logros que coincidan con la búsqueda."));
+    return elementos;
 }
 
 function idPendiente(ownerId, accion, page, codigo, sufijo = "") {
@@ -134,7 +146,13 @@ function filaNavVitrina({ ownerId, targetId, safePage, maxPage, sufijo, codigo, 
         boton(idPagina(safePage + 1), "▶", ButtonStyle.Secondary, safePage >= maxPage),
         boton(idBuscar, "🔎 Buscar"),
         boton(`perfil_vitrinavaciar_${ownerId}_${targetId}`, "🧹 Vaciar", ButtonStyle.Danger, vaciarDisabled),
+    );
+}
+
+function filaPerfilInfo(ownerId, targetId) {
+    return new ActionRowBuilder().addComponents(
         boton(`perfil_ver_${ownerId}_${targetId}`, "👤 Perfil"),
+        boton(`perfil_vitrinainfo_${ownerId}_${targetId}`, "ℹ️"),
     );
 }
 
@@ -151,6 +169,22 @@ function estadoVitrina(guildId, targetId, page, busqueda, pendiente) {
     return { propios, guardados, pendienteActivo, mostrados, filtrados, maxPage, safePage, slice, sufijo, codigo };
 }
 
+/** Filas de la vitrina: selector, Guardar/Cancelar si hay cambios, navegación, Perfil e ℹ️. */
+function filasVitrina(ownerId, targetId, { slice, mostrados, guardados, pendienteActivo, safePage, maxPage, sufijo, codigo }) {
+    const filas = [];
+    const menuId = pendienteActivo
+        ? idPendiente(ownerId, "s", safePage, codigo, sufijo)
+        : `perfil_vitrinasel_${ownerId}_${targetId}_${safePage}${sufijo}`;
+    const menu = filaMenuVitrina(menuId, slice, mostrados);
+    if (menu) filas.push(menu);
+    if (pendienteActivo) filas.push(filaPendiente(ownerId, safePage, sufijo, codigo));
+    filas.push(
+        filaNavVitrina({ ownerId, targetId, safePage, maxPage, sufijo, codigo, pendienteActivo, vaciarDisabled: !guardados.length }),
+    );
+    filas.push(filaPerfilInfo(ownerId, targetId));
+    return filas;
+}
+
 /** La pantalla privada de la vitrina de `targetId`, en la página y búsqueda dadas; `pendiente` es una selección sin guardar. */
 function pantallaVitrina(
     guildId,
@@ -165,25 +199,16 @@ function pantallaVitrina(
         busqueda,
         pendiente,
     );
-    const menuId = pendienteActivo
-        ? idPendiente(ownerId, "s", safePage, codigo, sufijo)
-        : `perfil_vitrinasel_${ownerId}_${targetId}_${safePage}${sufijo}`;
-    const filas = [];
-    const menu = filaMenuVitrina(menuId, slice, mostrados);
-    if (menu) filas.push(menu);
-    if (pendienteActivo) filas.push(filaPendiente(ownerId, safePage, sufijo, codigo));
-    filas.push(
-        filaNavVitrina({
-            ownerId,
-            targetId,
-            safePage,
-            maxPage,
-            sufijo,
-            codigo,
-            pendienteActivo,
-            vaciarDisabled: !guardados.length,
-        }),
-    );
+    const filas = filasVitrina(ownerId, targetId, {
+        slice,
+        mostrados,
+        guardados,
+        pendienteActivo,
+        safePage,
+        maxPage,
+        sufijo,
+        codigo,
+    });
     const porId = new Map(propios.map((a) => [a.id, a]));
     const nombresMostrados = mostrados.map((id) => nombreLogro(porId, guildId, id));
     const sinImagen = () =>
@@ -196,11 +221,23 @@ function pantallaVitrina(
             pendiente: pendienteActivo ? mostrados : null,
         });
     const imagen = sinDibujo ? null : metaVitrina({ guild, targetId, vitrina: nombresMostrados, sinImagen });
+    const resumen = `-# Página ${safePage + 1}/${maxPage + 1} · ${filtrados.length} logros`;
+    const elementos = elementosVitrina({
+        propios,
+        guardados,
+        mostrados,
+        filtrados,
+        busqueda,
+        aviso,
+        pendienteActivo,
+        guildId,
+        sinDibujo,
+        resumen,
+    });
     return pantalla({
         color: 0xf1c40f,
         titulo: "## ⭐ Vitrina de logros",
-        bloques: [textoVitrina({ propios, guardados, mostrados, filtrados, busqueda, aviso, pendienteActivo, guildId })],
-        pie: `-# Página ${safePage + 1}/${maxPage + 1} · ${filtrados.length} logros`,
+        elementos,
         filas,
         ...(imagen ? { imagen } : { usuarioId: targetId }),
     });
@@ -275,6 +312,7 @@ async function seleccionar(interaction) {
 }
 
 module.exports = {
+    EXPLICACION,
     POR_PAGINA,
     textoDeToken,
     sufijoBusqueda,

@@ -293,8 +293,9 @@ describe("🏅 Logros: medallas de la página (#1075)", () => {
         expect(meta.etiqueta).toBe("logros");
         expect(meta.datos.completados).toBe(2);
         expect(meta.datos.total).toBeGreaterThan(2);
-        expect(campo(payload, "Completados")).toBe(
-            `${meta.datos.completados}/${meta.datos.total} (${Math.round((2 / meta.datos.total) * 100)}%)`,
+        const respaldo = perfil.buildLogros(g, u, u, 0, false, "todos", null, { sinDibujo: true });
+        expect(texto(respaldo)).toContain(
+            `Completados** ${meta.datos.completados}/${meta.datos.total} (${Math.round((2 / meta.datos.total) * 100)}%)`,
         );
         const t = texto(payload);
         for (const item of meta.datos.items) {
@@ -395,7 +396,7 @@ describe("🏅 Logros: medallas de la página (#1075)", () => {
         const respaldo = await rota.fallback();
         expect(metaDe(respaldo).tipo).toBe("cabecera");
         expect(texto(respaldo)).toContain("## 🏅 Tus logros");
-        expect(campo(respaldo, "Completados")).toContain("/");
+        expect(texto(respaldo)).toContain("Completados** ");
         expect(JSON.stringify(respaldo)).not.toContain("perfil-logros");
 
         jest.restoreAllMocks();
