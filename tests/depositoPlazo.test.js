@@ -152,14 +152,12 @@ describe("pantalla de /perfil", () => {
 
 describe("aviso por DM al vencer", () => {
     function clienteFalso(envia = true) {
+        const send = jest.fn(async () => {
+            if (!envia) throw Object.assign(new Error("DMs cerrados"), { code: 50007 });
+        });
         return {
-            users: {
-                fetch: jest.fn(async () => ({
-                    send: jest.fn(async () => {
-                        if (!envia) throw Object.assign(new Error("DMs cerrados"), { code: 50007 });
-                    }),
-                })),
-            },
+            users: { fetch: jest.fn(async () => ({ send })) },
+            send,
         };
     }
 
@@ -171,7 +169,11 @@ describe("aviso por DM al vencer", () => {
         expect(pagados).toHaveLength(1);
         expect(dinero.banco("u-dm")).toBe(10100);
         expect(client.users.fetch).toHaveBeenCalledWith("u-dm");
-        expect(client.users.fetch.mock.results[0].value).toBeDefined();
+        expect(client.send).toHaveBeenCalledTimes(1);
+        const aviso = client.send.mock.calls[0][0].content;
+        expect(aviso).toContain("10.000");
+        expect(aviso).toContain("10.100");
+        expect(aviso).toContain("+100");
     });
 
     test("con los DM cerrados el dinero vuelve igual", async () => {

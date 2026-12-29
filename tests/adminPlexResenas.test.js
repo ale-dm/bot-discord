@@ -4,6 +4,7 @@
 const db = require("../src/core/db");
 const guildSettings = require("../src/systems/guildSettings");
 const adminAudit = require("../src/systems/adminAudit");
+const plexLinks = require("../src/systems/plexLinks");
 const pedidos = require("../src/systems/plexResenas/pedidos");
 const paneladmin = require("../src/commands/admin/paneladmin");
 const { buildResenasAdmin } = require("../src/adminPanel/plex/resenas");
@@ -103,7 +104,17 @@ describe("los avisos", () => {
     });
 
     test("desactivados no sale ningún DM pendiente, aunque haya películas vistas", async () => {
+        db.prepare("DELETE FROM plex_links WHERE guildId = ?").run(G);
+        db.prepare("DELETE FROM plex_reproducciones WHERE guildId = ?").run(G);
+        plexLinks.setLink(G, "ana", "tau-ana", "Ana");
+        db.prepare(
+            `INSERT INTO plex_reproducciones (guildId, id, tautulliUserId, tipo, rating_key, titulo, anio, inicio, segundos, porcentaje, visto)
+             VALUES (?, ?, ?, 'movie', ?, ?, ?, ?, ?, ?, 1)`,
+        ).run(G, 9001, "tau-ana", "rk-dune", "Dune", 2024, Math.floor(Date.now() / 1000) + 60, 7200, 100);
+
         await boton("paneladmin_plex_resenas_toggle");
+        expect(guildSettings.getSettings(G).plex.resenas_activo).toBe(true);
+        expect(pedidos.pendientes(G)).toHaveLength(1);
         await boton("paneladmin_plex_resenas_toggle");
         expect(guildSettings.getSettings(G).plex.resenas_activo).toBe(false);
         expect(pedidos.pendientes(G)).toEqual([]);

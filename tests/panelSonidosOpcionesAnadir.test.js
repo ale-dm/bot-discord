@@ -4,7 +4,8 @@ const { COLOR_AZUL } = require("../src/panelSonidos/constantes");
 const { FLAG_V2, SIN_MENCIONES } = require("../src/panelSonidos/v2");
 const formularios = require("../src/panelSonidos/opciones/formularios");
 const importar = require("../src/panelSonidos/opciones/importar");
-const premiar = require("../src/panelSonidos/premiar");
+const sonidosXp = require("../src/systems/sonidos/xp");
+const xpSystem = require("../src/systems/xpSystem");
 
 const G = "g-opciones-anadir";
 const PRIVADO = FLAG_V2 | MessageFlags.Ephemeral;
@@ -22,18 +23,22 @@ const botones = (payload) =>
 
 function interaccion(customId = "", extra = {}) {
     const permisos = extra.permisos ?? { has: (p) => Boolean(extra.admin && p === "Administrator") };
+    const guildId = extra.guildId === undefined ? G : extra.guildId;
+    const userId = extra.userId ?? "u1";
     return {
-        guildId: extra.guildId === undefined ? G : extra.guildId,
+        guildId,
         channelId: "c1",
         customId,
-        user: { id: extra.userId ?? "u1", username: "ana", globalName: extra.nombre ?? "Ana" },
+        user: { id: userId, username: "ana", globalName: extra.nombre ?? "Ana" },
         member: {
+            id: userId,
             displayName: extra.nombre ?? "Ana",
-            voice: { channel: extra.voz ? { id: extra.voz } : null },
+            // Dos personas en el canal (como para que un sonido dé XP de verdad si algún flujo lo intentara).
+            voice: { channel: extra.voz ? { id: extra.voz, members: { filter: () => ({ size: 2 }) } } : null },
             roles: { cache: new Set(), permissions: permisos },
         },
         memberPermissions: permisos,
-        guild: { members: { me: { voice: { channelId: null } } } },
+        guild: { id: guildId, members: { me: { voice: { channelId: null } } } },
         fields: {
             getTextInputValue: (id) => extra.campos?.[id] ?? "",
             getStringSelectValues: (id) => extra.selects?.[id] ?? [],
@@ -59,6 +64,7 @@ const impFake = (extra = {}) => ({
 
 beforeEach(() => {
     importar._reiniciar();
+    sonidosXp._reiniciar();
 });
 
 afterEach(() => {
@@ -85,7 +91,7 @@ describe("Decir y Proponer en V2 (#860)", () => {
     });
 
     test("Decir avisa en Sonando ahora al empezar y no da XP", async () => {
-        const espiaPremiar = jest.spyOn(premiar, "premiarSonido");
+        const espiaXp = jest.spyOn(xpSystem, "addXp").mockResolvedValue({});
         const fin = jest.fn();
         const anunciar = jest.fn(() => fin);
         const decir = jest.fn(async (guildId, canal, datos, deps) => {
@@ -102,7 +108,7 @@ describe("Decir y Proponer en V2 (#860)", () => {
         expect(i.deferUpdate).toHaveBeenCalled();
         expect(decir).toHaveBeenCalledWith(
             G,
-            { id: "voz-1" },
+            expect.objectContaining({ id: "voz-1" }),
             { texto, voz: "es-ES-AlvaroNeural", userId: "u1", autor: "Ana" },
             expect.any(Object),
         );
@@ -114,7 +120,7 @@ describe("Decir y Proponer en V2 (#860)", () => {
         });
         expect(fin).toHaveBeenCalled();
         expect(i.followUp).not.toHaveBeenCalled();
-        expect(espiaPremiar).not.toHaveBeenCalled();
+        expect(espiaXp).not.toHaveBeenCalled();
     });
 
     test("Decir dice el fallo en privado y sin mensaje se queda igual", async () => {
@@ -297,7 +303,7 @@ describe("botones snd_imp_* de la vista previa (#860)", () => {
     });
 
     test("Soltar en el canal suena, anuncia con Sonando ahora y no da XP", async () => {
-        const espiaPremiar = jest.spyOn(premiar, "premiarSonido");
+        const espiaXp = jest.spyOn(xpSystem, "addXp").mockResolvedValue({});
         const fin = jest.fn();
         const anunciar = jest.fn(() => fin);
         const imp = impFake({ obtener: () => p });
@@ -313,14 +319,14 @@ describe("botones snd_imp_* de la vista previa (#860)", () => {
         expect(i.deferUpdate).toHaveBeenCalled();
         expect(directo.soltarDatos).toHaveBeenCalledWith(
             G,
-            { id: "voz-1" },
+            expect.objectContaining({ id: "voz-1" }),
             { clave: "suelto:u1", datos: p.datos },
             expect.objectContaining({ alEmpezar: expect.any(Function) }),
         );
         expect(anunciar).toHaveBeenCalledWith({ guildId: G, sonidoId: "suelto:u1", nombre: "Clip", quien: "Ana" });
         expect(fin).toHaveBeenCalled();
         expect(i.followUp).not.toHaveBeenCalled();
-        expect(espiaPremiar).not.toHaveBeenCalled();
+        expect(espiaXp).not.toHaveBeenCalled();
     });
 
     test("Soltar sin permiso o si falla lo dice en privado", async () => {

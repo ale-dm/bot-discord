@@ -75,8 +75,72 @@ afterEach(() => {
 });
 
 test("al ejecutarse, cada tarea hace su trabajo sin errores", async () => {
-    for (const [, fn] of cron.schedule.mock.calls) await fn();
+    for (const [, fn] of cron.schedule.mock.calls) {
+        const antes = runJob.mock.calls.length;
+        await fn();
+        expect(runJob.mock.calls.length).toBeGreaterThan(antes); // cada tarea de cron lanza al menos un trabajo
+    }
     for (const [, fn] of runJob.mock.calls) await fn();
+    const nombres = runJob.mock.calls.map(([nombre]) => nombre);
+    expect(nombres).toEqual(
+        expect.arrayContaining([
+            "Aviso de rachas",
+            "Aviso de racha perdida",
+            "Recordatorio de logros sin reclamar",
+            "Novedades de Plex",
+            "Avisos de pedidos de Seerr",
+            "Avisos de pedidos rechazados de Seerr",
+            "Avisos de series seguidas",
+            "Avisos de quiero ver",
+            "Historial y logros de Plex",
+            "Reseñas de Plex",
+            "Ranking semanal de Plex",
+            "Clasificación semanal",
+            "Resumen semanal de apuestas",
+            "Foto semanal de rankings",
+            "Pase de batalla",
+            "Cuotas en directo",
+            "Recordatorios de cine",
+            "Liga de pronósticos",
+            "Resumen semanal para admins",
+            "Mensajes espontáneos del Duende",
+            "Partido destacado del día",
+            "Recordatorio de partidos",
+            "Órdenes de TTCL",
+            "Retos caducados",
+            "Préstamos del Duende",
+            "Negocios y blanqueo",
+            "Evento de TTCL",
+            "Mantenimiento de la tienda",
+            "Sueldos y meta del bote",
+            "Patrimonio diario",
+            "Aviso del domingo de la clasificación",
+            "Patrimonio",
+            "Recordatorios personales",
+            "Encuestas vencidas",
+            "Avisos de cooldown",
+            "Felicitaciones de cumpleaños",
+            "Liquidación de apuestas",
+            "Backup de la BD",
+            "Mensajes programados",
+            "Sorteos",
+            "Depósitos a plazo",
+            "Roles temporales",
+            "Elecciones",
+            "Castigos del presidente",
+            "Lotería",
+            "Subastas",
+            "Préstamos entre jugadores",
+            "Torneos de casino",
+            "Carreras",
+            "Bingo",
+            "Invitaciones",
+            "Póker",
+            "Recuerdos del Duende caducados",
+            "Plex Wrapped",
+            "Resumen mensual de actividad",
+        ]),
+    );
     expect(runJob.mock.calls.length).toBeGreaterThan(20);
 });
 

@@ -4,6 +4,7 @@
 const db = require("../src/core/db");
 const { setTimeout: esperarMs } = require("node:timers/promises");
 const casinoTx = require("../src/systems/casinoTransactions");
+const casino = require("../src/paneles/casino");
 const tragaperras = require("../src/juegos/casino/tragaperras");
 const imagen = require("../src/juegos/casino/tragaperrasImagen");
 const { titulo: tituloV2, texto: textoV2, panel } = require("./helpers/v2");
@@ -338,10 +339,13 @@ describe("botones", () => {
     });
 
     test("las estadísticas del casino se piden solo de la tragaperras", async () => {
+        const espia = jest.spyOn(casino, "buildStats");
         const i = interaccion({ customId: "tragaperras_stats" });
         await tragaperras.handleButton(null, i);
         expect(i.reply).toHaveBeenCalledTimes(1);
         expect(i.reply.mock.calls[0][0].flags).toBeDefined();
+        expect(espia).toHaveBeenCalledWith("u-tragaperras", "ana", "tragaperras");
+        expect(textoV2(i.reply.mock.calls[0][0])).toContain("Tragaperras");
     });
 
     test("un botón desconocido no hace nada", async () => {
