@@ -75,11 +75,6 @@ function pantallaResultados(guildId, miembro, consulta, deps = {}) {
     return { ...pantallaPrivada(COLOR_AZUL, ...hijos), attachments: [] };
 }
 
-/** Envía el modal para escribir la búsqueda. */
-function abrirModal(interaction) {
-    return interaction.showModal(modalBuscar());
-}
-
 /** Pulsa un resultado: reproduce ese sonido con las reglas de acciones.pedirSonido. */
 function pulsar(interaction, id, deps = {}) {
     const sonido = (deps.sonidos || sonidos).obtener(interaction.guildId, id);
@@ -108,7 +103,7 @@ async function enviarBusqueda(interaction, deps = {}) {
 function manejar(interaction, deps = {}) {
     if (!interaction.guildId) return caducado(interaction);
     const id = String(interaction.customId ?? "");
-    if (id === IDS.abrir) return abrirModal(interaction);
+    if (id === IDS.abrir) return interaction.showModal(modalBuscar());
     if (id.startsWith(IDS.play)) return pulsar(interaction, id.slice(IDS.play.length), deps);
     return caducado(interaction);
 }

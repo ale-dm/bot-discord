@@ -153,18 +153,9 @@ async function responderInicial(interaction, payloadOThunk, { privado = false, m
     return respuesta;
 }
 
-/** Marca un payload V2 como efímero para responderlo directamente en un mensaje nuevo. */
-function conEfimeroV2(payload) {
-    return { ...payloadV2(payload), flags: numeroFlags(payload?.flags) | FLAG_V2 | MessageFlags.Ephemeral };
-}
-
 module.exports = {
-    esMensajeV2,
     esDeMensaje,
-    esDeOtroPanelV2,
     responderPrivado,
     responderInicial,
-    editarMismo,
     actualizar,
-    conEfimeroV2,
 };

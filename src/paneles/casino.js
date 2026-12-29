@@ -1,7 +1,7 @@
 // Fachada del panel de casino de /perfil: estadísticas, historial, ranking y los selectores de apuesta de cada juego.
 // Las pantallas viven en casinoPortada, casinoPantallas, casinoRuleta y casinoAutoexclusion; aquí quedan las consultas
-// de datos, los embeds que usa el resto del bot (Lo mío y el ranking de /perfil) y la fila de fin de partida.
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
+// de datos, el ranking de /perfil y la fila de fin de partida.
+const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
 const repo = require("../repositorios/casino");
 const { EMOJI, NOMBRE } = require("./casinoComun");
 const { filtroJuego, getUserStats } = require("./casinoDatos");
@@ -41,34 +41,7 @@ function datosStatsCasino(userId, username, juego = null) {
     };
 }
 
-function lineaRankingCasino(p, prefijo) {
-    const wr = p.partidas > 0 ? ((p.victorias / p.partidas) * 100).toFixed(1) : "0.0";
-    const sign = p.gananciaTotal >= 0 ? "+" : "";
-    return `${prefijo} **${p.nombre}** — ${sign}${p.gananciaTotal.toLocaleString("es")} · WR ${wr}%`;
-}
-
-/** El embed del ranking del casino (lo usa también /perfil, que sigue en embed). */
-function embedRankingCasino(viewerId = null, presentes = null) {
-    const ranking = repo.ranking(10, presentes);
-    const medals = ["🥇", "🥈", "🥉"];
-    const lines = ranking.length
-        ? ranking.map((p, i) => lineaRankingCasino(p, medals[i] || `**${i + 1}.**`))
-        : ["_No hay suficientes datos todavía (mín. 5 partidas)._"];
-    if (viewerId) {
-        const mio = repo.puestoRanking(viewerId, presentes);
-        const wr = mio ? ((mio.victorias / mio.partidas) * 100).toFixed(1) : "0.0";
-        const sign = mio && mio.gananciaTotal >= 0 ? "+" : "";
-        if (mio && mio.puesto > ranking.length)
-            lines.push("", `👤 Tu puesto: **#${mio.puesto}** — ${sign}${mio.gananciaTotal.toLocaleString("es")} · WR ${wr}%`);
-    }
-    return new EmbedBuilder()
-        .setTitle("🏆 Ranking del Casino")
-        .setDescription("*Top 10 por ganancia neta — mín. 5 partidas*\n\n" + lines.join("\n"))
-        .setColor(0xffd700)
-        .setTimestamp();
-}
-
-/** El mismo ranking del casino en texto, para la pantalla V2 de 🏆 Rankings de /perfil (#1259). */
+/** El ranking del casino en texto, para la pantalla V2 de 🏆 Rankings de /perfil (#1259). */
 function contenidoRankingCasino(viewerId = null, presentes = null, contexto = null) {
     const ranking = repo.ranking(10, presentes);
     const items = ranking.map((p, i) => {
@@ -144,7 +117,6 @@ function filaFinJuego(juego, apuesta, { repetir, desactivada = false, userId = n
 module.exports = {
     getUserStats,
     datosStatsCasino,
-    embedRankingCasino,
     contenidoRankingCasino,
     filaFinJuego,
 

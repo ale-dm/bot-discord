@@ -247,9 +247,7 @@ function contenidoRankingTtcl(viewerId, presentes = null, privado = false, conte
 }
 
 module.exports = {
-    textoApostador,
     contenidoRankingApuestas,
-    campoRankingVoz,
     contenidoRankingVoz,
     contenidoRankingRachas,
     contenidoRankingRiqueza,

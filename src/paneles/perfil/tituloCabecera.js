@@ -62,4 +62,7 @@ function analizarTitulo(titulo) {
     };
 }
 
-module.exports = { OPCIONES, tituloAjustado, analizarTitulo };
+module.exports = {
+    tituloAjustado,
+    analizarTitulo,
+};

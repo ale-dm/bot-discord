@@ -238,11 +238,6 @@ function datosRecompensas(guild, { nivel = 0, propio = true } = {}) {
 }
 
 module.exports = {
-    campoRitmo,
-    campoVitrina,
-    campoEvolucionXp,
-    campoVentajas,
-    textoVoz,
     datosPerfil,
     datosTop,
     datosRecompensas,

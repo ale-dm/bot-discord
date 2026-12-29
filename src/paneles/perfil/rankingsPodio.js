@@ -1,6 +1,5 @@
 // Piezas comunes de las listas de 🏆 Rankings con podio (#1074/#1259): datos del podio a partir de la misma lista
-// (así la imagen y el texto enseñan a las mismas personas, también con la economía oculta) y el número de puesto.
-const posicion = (i) => `${i + 1}.`;
+// (así la imagen y el texto enseñan a las mismas personas, también con la economía oculta).
 
 /** Bloques del podio con los tres primeros de la lista (vacío si no hay nadie). */
 function bloquesPodio(titulo, items) {
@@ -33,4 +32,7 @@ function resultadoLista({ color, titulo, extraTitulo = null, tituloPodio, items,
     };
 }
 
-module.exports = { posicion, bloquesPodio, resultadoLista };
+module.exports = {
+    bloquesPodio,
+    resultadoLista,
+};

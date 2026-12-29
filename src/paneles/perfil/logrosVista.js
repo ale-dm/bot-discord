@@ -131,16 +131,11 @@ function filaAccionesLogros(ownerId, targetId, plexOculto) {
 module.exports = {
     EXPLICACION,
     nombreDificultad,
-    rarezaLogro,
     fechaMs,
-    fechaLogro,
-    marcaImportado,
     porcentajeProgreso,
-    lineaLogro,
     lineasLogros,
     elementoResumen,
     bloquePlexDificultad,
     filaPaginaLogros,
-    botonPlexOculto,
     filaAccionesLogros,
 };

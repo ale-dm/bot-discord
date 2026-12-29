@@ -162,4 +162,4 @@ async function buildCompararLogros(guild, viewerId, aId, bId, lista = "a", page 
     });
 }
 
-module.exports = { buildCompararLogros, diferencias, PAGE_SIZE };
+module.exports = { buildCompararLogros };

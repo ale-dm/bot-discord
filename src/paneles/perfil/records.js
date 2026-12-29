@@ -65,4 +65,7 @@ async function buildRecords(guild, ownerId, targetId, { sinDibujo = false, orige
     });
 }
 
-module.exports = { EXPLICACION, buildRecords, camposRecords };
+module.exports = {
+    EXPLICACION,
+    buildRecords,
+};

@@ -13,4 +13,4 @@ function enPrivado(interaction, payloadThunk) {
     return responderPrivado(interaction, payloadThunk);
 }
 
-module.exports = { avisoRapido, esPropia, esMensajePrivado, enPrivado };
+module.exports = { avisoRapido, esPropia, enPrivado };

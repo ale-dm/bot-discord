@@ -44,7 +44,6 @@ function comprobar(interaction, ownerId, targetId) {
 }
 
 module.exports = {
-    formulario,
     componentHandlers: [
         { types: ["button"], prefixes: [PREFIJO], method: "handleButton", acl: "favoritos" },
         { types: ["stringSelect"], prefixes: [PREFIJO], method: "handleSelect", acl: "favoritos" },

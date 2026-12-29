@@ -1,6 +1,4 @@
-// Piezas básicas de las pantallas de perfil: colores por nivel, la barra de progreso y las medallas.
-
-const MEDALLAS = ["🥇", "🥈", "🥉", "4️⃣", "5️⃣"];
+// Piezas básicas de las pantallas de perfil: colores por nivel y la barra de progreso.
 
 function colorByLevel(level) {
     if (level >= 60) return 0x8e44ad;
@@ -23,4 +21,8 @@ function nombreDePerfil(member, userId) {
 
 // `opcionesLogros`: qué logros de Plex cuentan en el resumen (plexTrofeos.opcionesPerfil).
 
-module.exports = { MEDALLAS, colorByLevel, progressBar, nombreDePerfil };
+module.exports = {
+    colorByLevel,
+    progressBar,
+    nombreDePerfil,
+};

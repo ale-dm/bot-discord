@@ -33,10 +33,6 @@ function recortar(valor, max = 100) {
     return s.length > max ? `${s.slice(0, max - 1)}…` : s;
 }
 
-/** El botón de 🖼️ Tarjeta para ⚙️ Mis ajustes. */
-const botonTarjeta = (ownerId, targetId) =>
-    new ButtonBuilder().setCustomId(`perfil_tarjeta_${ownerId}_${targetId}`).setLabel("🖼️ Tarjeta").setStyle(ButtonStyle.Secondary);
-
 function filaVolver(ownerId, targetId, origen = null) {
     return new ActionRowBuilder().addComponents(
         new ButtonBuilder()
@@ -268,11 +264,7 @@ async function cancelar(interaction) {
 }
 
 module.exports = {
-    COLOR,
     EXPLICACION,
-    TITULO,
-    AUTOMATICA,
-    botonTarjeta,
     pantallaMenu,
     dibujarPrevia,
     construirPrevia,

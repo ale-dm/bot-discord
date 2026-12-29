@@ -32,10 +32,6 @@ async function datosNombre(guild, userId) {
     return { bruto, escapado: escapeMarkdown(bruto).slice(0, 256), member };
 }
 
-async function nombreVisible(guild, userId) {
-    return (await datosNombre(guild, userId)).escapado;
-}
-
 /** La voz total y la del mes; si el registro del mes empezó a mitad, dice desde qué día, como en la ficha. */
 function lineaVoz(perfil, vozMes) {
     const aviso = avisoMesParcial(vozMes.dia, vozMes.desde);
@@ -202,11 +198,6 @@ async function buildComparar(guild, viewerId, aId, bId, { sinDibujo = false, ori
 
 module.exports = {
     buildComparar,
-    menuElegir,
     pantallaElegir,
-    resumenVisible,
-    textoEconomia,
-    textoPlex,
-    nombreVisible,
     datosNombre,
 };

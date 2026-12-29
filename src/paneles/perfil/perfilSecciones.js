@@ -212,14 +212,10 @@ function elementosPerfil(d) {
 }
 
 module.exports = {
-    SECCIONES,
-    ABIERTAS,
     seccionAbierta,
-    idSeccion,
     conOrigen,
     origenDeId,
     botonVolverSeccion,
     filaVolverSeccion,
-    presentacionLimpia,
     elementosPerfil,
 };

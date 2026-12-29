@@ -31,23 +31,17 @@ function abrirElegir(interaction, deps = {}) {
     return interaction.showModal(conexion.modalElegir(interaction.guildId, interaction.user?.id, deps));
 }
 
-const enviarDecir = (interaction, deps = {}) => decir(interaction, deps);
-const enviarProbar = (interaction, deps = {}) => probarVoz.enviarModal(interaction, deps);
-const confirmarPrueba = (interaction, token, deps = {}) => probarVoz.confirmar(interaction, token, deps);
-const repetirLectura = (interaction, deps = {}) => repetir(interaction, deps);
-const saltarLectura = (interaction, id, deps = {}) => saltar(interaction, id, deps);
-
 module.exports = {
     abrirDecir,
     abrirProbar,
     abrirCola,
     abrirSonidos,
     abrirElegir,
-    enviarDecir,
-    enviarProbar,
-    confirmarPrueba,
-    repetirLectura,
-    saltarLectura,
+    enviarDecir: decir,
+    enviarProbar: probarVoz.enviarModal,
+    confirmarPrueba: probarVoz.confirmar,
+    repetirLectura: repetir,
+    saltarLectura: saltar,
     entrar: conexion.entrar,
     enviarElegir: conexion.enviarElegir,
     alargar: conexion.alargar,

@@ -20,4 +20,4 @@ function metaCaminoPase({ datos, sinImagen }) {
     };
 }
 
-module.exports = { LIMITE_ANIMACION_MS, metaCaminoPase };
+module.exports = { metaCaminoPase };

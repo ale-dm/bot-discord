@@ -95,4 +95,7 @@ async function prepararTarjeta(interaction, payload, meta, { animada = false } =
     return tarjetaAnimada(interaction, payload, dibujoDatos, { avatar, nombre, nombreEstatico, sinAvatarConUrl });
 }
 
-module.exports = { LIMITE_ANIMACION_MS, ANCHO_ANIMADA, nombreTarjeta, prepararTarjeta };
+module.exports = {
+    nombreTarjeta,
+    prepararTarjeta,
+};

@@ -209,8 +209,6 @@ async function obtenerMiembro(guild, userId) {
 }
 
 module.exports = {
-    META,
-    LIMITE_AVATAR_MS,
     marcarMeta,
     metaDe,
     nombreDeImagen,
@@ -219,7 +217,6 @@ module.exports = {
     leerImagenDeCache,
     conLimite,
     cargarAvatar,
-    clonarPayload,
     payloadConImagenNueva,
     payloadConAdjuntoReutilizado,
     adjuntoEnMensaje,

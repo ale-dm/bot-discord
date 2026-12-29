@@ -204,4 +204,7 @@ async function enviarConImagen(interaction, metodo, payload, { animada = false, 
     }
 }
 
-module.exports = { prepararImagen, enviarConImagen, registrarEnvio, prepararGenerica };
+module.exports = {
+    prepararImagen,
+    enviarConImagen,
+};

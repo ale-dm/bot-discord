@@ -19,11 +19,6 @@ const AVISO_SIN_FRASE = "Esa frase ya no existe.";
 
 const sistemaDe = (deps) => deps.vozFrases || vozFrases;
 
-/** La voz «de siempre» de esa persona: su voz guardada o, si no, la del servidor. */
-function vozParaLanzar(guildId, userId, deps = {}) {
-    return vozDeSiempre(guildId, userId, deps);
-}
-
 /** Una línea de la lista con nombre y principio del texto, sin menciones ni markdown. */
 function lineaFrase(f, i) {
     const nombre = recortar(limpio(f.nombre), 40);
@@ -155,7 +150,7 @@ async function lanzar(interaction, id, deps = {}) {
     if (!frase) return interaction.reply(efimero(`❌ ${AVISO_SIN_FRASE}`));
     const sistema = deps.tts || tts;
     const aj = deps.vozAjustes || vozAjustes;
-    const voz = vozParaLanzar(guildId, interaction.user?.id, deps);
+    const voz = vozDeSiempre(guildId, interaction.user?.id, deps);
     const textoLimpio = String(frase.texto)
         .trim()
         .slice(0, sistema.MAX_TEXTO || tts.MAX_TEXTO);

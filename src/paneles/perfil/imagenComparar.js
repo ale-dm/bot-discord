@@ -81,4 +81,4 @@ function metaComparar({ guild = null, aId, bId, a = {}, b = {}, sinImagen }) {
     };
 }
 
-module.exports = { datosComparar, descripcionComparar, metaComparar };
+module.exports = { metaComparar };

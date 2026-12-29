@@ -43,11 +43,6 @@ const COLOR_PORTADA = 0x8e44ad;
 
 const colorJuego = (juego) => COLORES_JUEGO[juego] ?? COLOR_PORTADA;
 
-// El 💵 efectivo, con lo que se juega.
-function getSaldo(userId) {
-    return casinoTx.obtenerSaldo(userId);
-}
-
 // «💵 12.480 en efectivo», como en las muestras.
 function textoEfectivo(saldo) {
     return `💵 **${formatoNumero(saldo)}** en efectivo`;
@@ -88,7 +83,7 @@ module.exports = {
     COLORES_JUEGO,
     COLOR_PORTADA,
     colorJuego,
-    getSaldo,
+    getSaldo: casinoTx.obtenerSaldo,
     textoEfectivo,
     separador,
     filaSacar,

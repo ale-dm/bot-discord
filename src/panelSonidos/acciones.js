@@ -96,16 +96,13 @@ function elegirCategoria(interaction, valor) {
     return guardarYRepintar(interaction, fila, { pagina: 0, categoria, orden: fila.orden });
 }
 
-const abrirMyInstants = (interaction, deps = {}) => myinstants.abrir(interaction, deps);
-const abrirOpciones = (interaction, deps = {}) => menu.abrir(interaction, deps);
-
 module.exports = {
     pedirSonido,
     sonidoAlAzar,
     pararSonidos,
     cambiarPagina,
     elegirCategoria,
-    abrirMyInstants,
-    abrirOpciones,
+    abrirMyInstants: myinstants.abrir,
+    abrirOpciones: menu.abrir,
     panelAntiguo,
 };

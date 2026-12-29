@@ -8,7 +8,6 @@ const mercados = require("../systems/apuestas/mercados");
 const { paginaDeLista, filaPaginas } = require("./menuPaginado");
 const { boton, contenedor, fila, texto, v2 } = require("./v2Comun");
 
-const eleccionTexto = (a) => mercados.textoEleccion(a);
 const COLOR_CANCELAR = 0xe67e22;
 
 /** La opción del menú de cancelar de una apuesta suelta (valor = su id), una combinada (valor = «c» y su id) o una alerta (valor = «n» y su id). */
@@ -29,7 +28,7 @@ function opcionCancelar(a) {
     }
     return {
         label: `${a.home_team} vs ${a.away_team}`.slice(0, 100),
-        description: `${eleccionTexto(a)} · ${a.cantidad} 🪙 → te devuelvo ${a.devolucion} 🪙`.slice(0, 100),
+        description: `${mercados.textoEleccion(a)} · ${a.cantidad} 🪙 → te devuelvo ${a.devolucion} 🪙`.slice(0, 100),
         value: String(a.id),
     };
 }
@@ -62,7 +61,7 @@ function buildConfirmarCancelar(userId, a) {
         texto(
             `## ↩️ ¿Cancelar esta apuesta?\n\n` +
                 `**${a.home_team}** vs **${a.away_team}** · empieza <t:${unix}:R>\n` +
-                `🎯 ${eleccionTexto(a)} · ${a.cantidad.toLocaleString("es")} 🪙 @${a.cuota}\n\n` +
+                `🎯 ${mercados.textoEleccion(a)} · ${a.cantidad.toLocaleString("es")} 🪙 @${a.cuota}\n\n` +
                 `Te devuelvo **${a.devolucion.toLocaleString("es")}** 🪙 al efectivo: lo apostado menos **${a.comision.toLocaleString("es")}** 🪙 ` +
                 `de comisión (el ${cancelar.COMISION_PCT} %).`,
         ),
@@ -84,7 +83,7 @@ function buildConfirmarCancelarCombinada(userId, c0) {
         texto(
             `## ↩️ ¿Cancelar esta combinada?\n\n` +
                 `**${c0.patas.length} partidos** · ${c0.cantidad.toLocaleString("es")} 🪙 @${c0.cuota} · el primero empieza <t:${unix}:R>\n` +
-                `${c0.patas.map((p) => `• ${p.home_team} vs ${p.away_team} · ${eleccionTexto(p)}`).join("\n")}\n\n` +
+                `${c0.patas.map((p) => `• ${p.home_team} vs ${p.away_team} · ${mercados.textoEleccion(p)}`).join("\n")}\n\n` +
                 `Te devuelvo la apuesta **entera**: **${c0.cantidad.toLocaleString("es")}** 🪙 al efectivo, sin comisión.`,
         ),
     );

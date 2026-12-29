@@ -2,7 +2,7 @@
 // una miniatura o futura imagen), bloques de texto, aviso opcional, pie y filas de botones o menús. Deja todo dentro de
 // los límites de Discord (40 componentes y 4.000 caracteres contando etiquetas).
 const { ComponentType, SectionBuilder, ThumbnailBuilder } = require("discord.js");
-const { contenedor, separador, texto, v2, FLAG_V2 } = require("../v2Comun");
+const { contenedor, separador, texto, v2 } = require("../v2Comun");
 const { marcarMeta } = require("./imagenBase");
 const { analizarTitulo } = require("./tituloCabecera");
 
@@ -176,13 +176,6 @@ function textoCampos(campos) {
 }
 
 module.exports = {
-    FLAG_V2,
-    MAX_CARACTERES,
-    MAX_COMPONENTES,
-    COLOR_AVISO,
-    contarEtiquetas,
-    contarNodos,
-    recortarTextoLargo,
     pantalla,
     pantallaAviso,
     textoCampos,

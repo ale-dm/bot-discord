@@ -55,10 +55,6 @@ function filas(userId, actual, origen) {
 
 /** La pantalla de 🎂 Cumpleaños, siempre de la persona que la abre y en su servidor. */
 function buildCumpleanos(guildId, userId, aviso = null, opciones = {}) {
-    if (aviso && typeof aviso === "object") {
-        opciones = aviso;
-        aviso = opciones.aviso ?? null;
-    }
     const actual = cumpleanos.de(userId, guildId);
     const origen = opciones.origen || null;
     return pantalla({
@@ -71,4 +67,7 @@ function buildCumpleanos(guildId, userId, aviso = null, opciones = {}) {
     });
 }
 
-module.exports = { COLOR, EXPLICACION, buildCumpleanos };
+module.exports = {
+    EXPLICACION,
+    buildCumpleanos,
+};
