@@ -3,14 +3,11 @@ const { ButtonStyle, StringSelectMenuBuilder } = require("discord.js");
 const sonidos = require("../systems/sonidos");
 const ajustes = require("../systems/sonidos/ajustes");
 const sonando = require("../systems/sonidos/sonando");
-const efectos = require("../systems/sonidos/efectos");
 const presencia = require("../systems/presencia");
 const lista = require("./lista");
 const { COLOR_AZUL, COLOR_VERDE, NUEVO_MS, TODAS } = require("./constantes");
-const { FLAG_V2, SIN_MENCIONES, contenedor, texto, separador, fila, boton, recortar, escapeMarkdown, quitarMenciones } = require("./v2");
-
-const limpio = (valor) => escapeMarkdown(quitarMenciones(String(valor ?? "")));
-const sinMenciones = (valor) => quitarMenciones(String(valor ?? ""));
+const { FLAG_V2, SIN_MENCIONES, contenedor, texto, separador, fila, boton, recortar, quitarMenciones, limpio } = require("./v2");
+const { lineaSonido, textoEstado: textoSonando } = require("./estado");
 
 /** Icono de un sonido: 🔒 si tiene roles, 🆕 si es de las últimas 36 h y 🔊 si no. */
 const icono = (sonido, restringidos) => (restringidos.has(sonido.id) ? "🔒" : Date.now() - sonido.creado_en < NUEVO_MS ? "🆕" : "🔊");
@@ -22,24 +19,15 @@ function cabecera(guildId) {
     return `🔊 Sonidos\n${linea} · Volumen: **${volumen} %**`;
 }
 
-function lineaSonido(dato) {
-    const efecto = dato.efecto ? ` · 🎚️ ${limpio(efectos.etiqueta(dato.efecto))}` : "";
-    return `**${limpio(dato.nombre)}** · ${limpio(dato.quien)}${efecto}`;
-}
-
 function textoEstado(guildId) {
-    const activos = sonando.ahora(guildId);
-    if (activos.length) {
-        const visibles = activos.slice(0, 3).map((s) => lineaSonido(s));
-        if (activos.length > 3) visibles.push(`y ${activos.length - 3} más`);
-        return `**Sonando ahora**\n${visibles.join("\n")}`;
-    }
+    const estado = textoSonando(sonando.ahora(guildId));
+    if (estado) return estado;
     const ultimo = sonando.ultimo(guildId);
     return ultimo ? `**Último**\n${lineaSonido(ultimo)}` : null;
 }
 
 function opcionCategoria(valor, etiqueta, actual) {
-    return { label: recortar(sinMenciones(etiqueta), 100), value: valor, default: valor === actual };
+    return { label: recortar(quitarMenciones(etiqueta), 100), value: valor, default: valor === actual };
 }
 
 function selectorCategoria(guildId, categoria) {
@@ -65,7 +53,7 @@ function filasSonidos(guildId, items) {
     const botones = items.map((sonido) =>
         boton(
             `snd_play_${sonido.id}`,
-            `${icono(sonido, restringidos)} ${sinMenciones(sonido.nombre)}`,
+            `${icono(sonido, restringidos)} ${quitarMenciones(sonido.nombre)}`,
             activos.has(sonido.id) ? ButtonStyle.Primary : ButtonStyle.Secondary,
         ),
     );

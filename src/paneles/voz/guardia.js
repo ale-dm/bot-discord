@@ -1,23 +1,14 @@
 // 🛡️ Guardia desde el panel /voz (#970): ponerla en tu canal o en uno elegido, moverla o dejarla, siempre en privado.
 // Las reglas (ventaja de nivel 20, solo quien la puso o un admin) son las de systems/guardia.js, las mismas que /duende.
-const {
-    ActionRowBuilder,
-    ButtonBuilder,
-    ButtonStyle,
-    ChannelSelectMenuBuilder,
-    ChannelType,
-    LabelBuilder,
-    MessageFlags,
-    ModalBuilder,
-} = require("discord.js");
+const { ActionRowBuilder, ButtonBuilder, ButtonStyle, LabelBuilder, MessageFlags, ModalBuilder } = require("discord.js");
 const sistemaGuardia = require("../../systems/guardia");
 const conectarVoz = require("../../systems/conectarVoz");
 const { esAdmin } = require("../../core/permisos");
 const { efimero } = require("../../discord/respuestas");
+const { CAMPO_CANAL, selectorCanalVoz } = require("../selectorCanalVoz");
 const { IDS } = require("./constantes");
 const { limpio } = require("./comun");
 
-const CAMPO_CANAL = "canal";
 const NO_CANAL = "🛡️ Entra en un canal de voz o elige uno con 📍 Elegir canal.";
 const CANAL_INVALIDO = "❌ Elige un canal de voz del servidor para la guardia.";
 const SIN_GUARDIA = "Ahora mismo no estoy de guardia.";
@@ -37,13 +28,7 @@ function textoPuesta(r) {
 
 /** Formulario para elegir el canal de voz. */
 function modalGuardia() {
-    const canal = new ChannelSelectMenuBuilder()
-        .setCustomId(CAMPO_CANAL)
-        .setChannelTypes(ChannelType.GuildVoice)
-        .setMinValues(1)
-        .setMaxValues(1)
-        .setRequired(true)
-        .setPlaceholder("Elige un canal de voz");
+    const canal = selectorCanalVoz();
     return new ModalBuilder()
         .setCustomId(IDS.modalGuardia)
         .setTitle("🛡️ Guardia")

@@ -1,6 +1,7 @@
 // 🌙 Horario de silencio de los sonidos (#330): un tramo del día (hora de Madrid, como la sesión de cine) en el que /sonidos no
 // suena, y un interruptor para apagarlos del todo. El tramo puede cruzar la medianoche (22:00 a 08:00).
 const { momentoMadrid } = require("../../core/zonaMadrid");
+const guildSettings = require("../guildSettings");
 
 /** "08:00" → minutos desde la medianoche, o null si no es una hora HH:MM. */
 function parseHora(texto) {
@@ -39,4 +40,11 @@ function silencioAhora({ apagado, desde, hasta }, ahora = Date.now()) {
 
 const avisoSilencio = (r) => (r.hasta ? `🌙 Los sonidos están en silencio hasta las ${r.hasta}.` : "🌙 Los sonidos están apagados.");
 
-module.exports = { parseHora, validarHorario, silencioAhora, avisoSilencio };
+/** Los ajustes de silencio del servidor, como { apagado, desde, hasta } (`deps.silencio` los sustituye en los tests). */
+function silencioDe(guildId, deps = {}) {
+    if (deps.silencio) return deps.silencio;
+    const { apagado, silencio_desde: desde, silencio_hasta: hasta } = guildSettings.getSettings(guildId).sonidos;
+    return { apagado, desde, hasta };
+}
+
+module.exports = { parseHora, validarHorario, silencioAhora, avisoSilencio, silencioDe };

@@ -1,9 +1,7 @@
 // ⚙️ Voz favorita por persona y servidor (#698): tabla `voz_favorita` (migración 116). Solo se guarda una voz del
 // catálogo de Edge; una que ya no esté en VOCES_EDGE se ignora y se usa la del servidor.
 const db = require("../core/db");
-const { VOCES_EDGE } = require("../services/edgeTts");
-
-const vozValida = (voz) => (VOCES_EDGE.some((v) => v.id === voz) ? voz : null);
+const { vozValida } = require("../services/edgeTts");
 
 /** La voz guardada de alguien en un servidor, o null si no tiene o ya no existe en el catálogo. */
 function guardada(guildId, userId) {

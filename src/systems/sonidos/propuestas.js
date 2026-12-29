@@ -5,6 +5,7 @@ const path = require("path");
 const db = require("../../core/db");
 const sonidos = require("../sonidos");
 const { createLogger } = require("../../core/logger");
+const { altaConArchivo } = require("./alta");
 
 const ventajas = require("../ventajas");
 const log = createLogger("Sonidos");
@@ -51,21 +52,22 @@ async function proponer(guildId, { nombre, archivo, userId }) {
 function proponerDatos(guildId, { nombre, ext, datos, userId }) {
     const motivo = motivoNoCabe(guildId, userId, nombre);
     if (motivo) return { ok: false, motivo };
-    const { lastInsertRowid } = db
-        .prepare("INSERT INTO sonido_propuestas (guildId, userId, nombre, archivo, creado_en) VALUES (?, ?, ?, ?, ?)")
-        .run(String(guildId), String(userId), nombre, "pendiente", Date.now());
-    const fichero = `${lastInsertRowid}${ext}`;
-    try {
-        fs.mkdirSync(carpeta(guildId), { recursive: true });
-        fs.writeFileSync(path.join(carpeta(guildId), fichero), datos);
-    } catch (e) {
-        db.prepare("DELETE FROM sonido_propuestas WHERE id = ?").run(lastInsertRowid);
-        log.warn(`No se pudo guardar la propuesta ${nombre}: ${e.message}`);
-        return { ok: false, motivo: "No pude guardar el archivo." };
-    }
-    db.prepare("UPDATE sonido_propuestas SET archivo = ? WHERE id = ?").run(fichero, lastInsertRowid);
+    const alta = altaConArchivo({
+        carpeta: carpeta(guildId),
+        insertar: () =>
+            db
+                .prepare("INSERT INTO sonido_propuestas (guildId, userId, nombre, archivo, creado_en) VALUES (?, ?, ?, ?, ?)")
+                .run(String(guildId), String(userId), nombre, "pendiente", Date.now()).lastInsertRowid,
+        actualizar: (id, fichero) => db.prepare("UPDATE sonido_propuestas SET archivo = ? WHERE id = ?").run(fichero, id),
+        borrar: (id) => db.prepare("DELETE FROM sonido_propuestas WHERE id = ?").run(id),
+        ext,
+        datos,
+        log,
+        etiqueta: `la propuesta ${nombre}`,
+    });
+    if (!alta.ok) return alta;
     log.info(`Sonido «${nombre}» propuesto en ${guildId} por ${userId}`);
-    return { ok: true, propuesta: obtener(guildId, lastInsertRowid) };
+    return { ok: true, propuesta: obtener(guildId, alta.id) };
 }
 
 function quitar(propuesta) {

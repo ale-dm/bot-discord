@@ -151,7 +151,12 @@ describe("transcripción de una intervención", () => {
         const args = await espera;
         expect(args[0]).toBeNull();
         const fallidos = path.join(TMP, "logs", "stt_failed_wavs");
-        expect(fs.readdirSync(fallidos).some((f) => f.endsWith(".wav"))).toBe(true);
+        const wav = fs.readdirSync(fallidos).find((f) => f.endsWith(".wav"));
+        expect(wav).toBeTruthy();
+        const bytes = fs.readFileSync(path.join(fallidos, wav));
+        expect(bytes.toString("ascii", 0, 4)).toBe("RIFF");
+        expect(bytes.readUInt32LE(24)).toBe(16000);
+        expect(bytes.readUInt32LE(40)).toBe(bytes.length - 44);
     });
 
     test("si el servidor Vosk no está disponible, la transcripción es null sin lanzar", async () => {

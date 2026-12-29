@@ -3,10 +3,9 @@
 const { getVoiceConnection } = require("@discordjs/voice");
 const presencia = require("./presencia");
 const ocupacion = require("./ocupacion");
-const guildSettings = require("./guildSettings");
 const reproduccion = require("./sonidos/reproduccion");
 const { motivoNoSePuede } = require("./sonidos/reglas");
-const { silencioAhora, avisoSilencio } = require("./sonidos/silencio");
+const { silencioAhora, avisoSilencio, silencioDe } = require("./sonidos/silencio");
 
 const MAX_TEXTO = 500;
 
@@ -35,13 +34,6 @@ const textoLimpio = (texto, maximo = MAX_TEXTO) =>
         .trim()
         .slice(0, maximo);
 const limiteDe = (datos) => (Number.isInteger(datos.limite) && datos.limite > 0 ? datos.limite : MAX_TEXTO);
-
-/** El estado de los ajustes de silencio de los sonidos, o `deps.silencio` en los tests. */
-function silencioDe(guildId, deps) {
-    if (deps.silencio) return deps.silencio;
-    const { apagado, silencio_desde: desde, silencio_hasta: hasta } = guildSettings.getSettings(guildId).sonidos;
-    return { apagado, desde, hasta };
-}
 
 const enConversacion = (guildId, deps) =>
     deps.conversacion !== undefined ? Boolean(deps.conversacion) : ocupacion.ocupado(guildId, "conversacion");

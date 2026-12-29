@@ -361,6 +361,7 @@ function responder(interaction, texto) {
 }
 
 module.exports = {
+    filaVolver,
     botonesDeAjustes,
     resumenDeSonido,
     lineaSilencio,

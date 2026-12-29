@@ -64,6 +64,12 @@ function nombreVoz(voz) {
     return VOCES_EDGE.find((v) => v.id === id)?.nombre || id;
 }
 
+/** La voz si está en el catálogo de Edge, o null si no vale. */
+const vozValida = (voz) => (VOCES_EDGE.some((v) => v.id === voz) ? voz : null);
+
+/** El nombre de una voz del catálogo de Edge; el id tal cual si no es ninguna conocida. */
+const nombreVozCatalogo = (id) => VOCES_EDGE.find((v) => v.id === id)?.nombre || id;
+
 /** +20 → "+20%" (lo que espera el SSML). */
 const porcentaje = (n) => `${Number(n) >= 0 ? "+" : ""}${Math.round(Number(n) || 0)}%`;
 
@@ -143,4 +149,13 @@ async function synthesizeSpeech(text, { voice, velocidad = 0, tono = 0, volumen 
     throw ultimo;
 }
 
-module.exports = { synthesizeSpeech, vozEdge, vozGemini, nombreVoz, VOCES_EDGE, EDGE_TTS_VOICE };
+module.exports = {
+    synthesizeSpeech,
+    vozEdge,
+    vozGemini,
+    nombreVoz,
+    vozValida,
+    nombreVozCatalogo,
+    VOCES_EDGE,
+    EDGE_TTS_VOICE,
+};

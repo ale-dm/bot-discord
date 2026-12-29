@@ -10,6 +10,7 @@
 // está entre los respaldos: los 3.8 (por Interactions API) son el sustituto recomendado.
 const { Readable } = require("stream");
 const { createLogger } = require("../core/logger");
+const { cabeceraWav } = require("./wav");
 
 const log = createLogger("TTS");
 
@@ -35,23 +36,7 @@ const GEMINI_TTS_VOICE = /Neural$/.test(process.env.DUENDE_TTS_VOICE || "") ? "C
 let modeloQueFunciona = null;
 
 function pcmToWav(pcmBuffer, sampleRate = GEMINI_TTS_SAMPLE_RATE, channels = 1, bitDepth = 16) {
-    const byteRate = sampleRate * channels * (bitDepth / 8);
-    const blockAlign = channels * (bitDepth / 8);
-    const header = Buffer.alloc(44);
-    header.write("RIFF", 0);
-    header.writeUInt32LE(36 + pcmBuffer.length, 4);
-    header.write("WAVE", 8);
-    header.write("fmt ", 12);
-    header.writeUInt32LE(16, 16);
-    header.writeUInt16LE(1, 20);
-    header.writeUInt16LE(channels, 22);
-    header.writeUInt32LE(sampleRate, 24);
-    header.writeUInt32LE(byteRate, 28);
-    header.writeUInt16LE(blockAlign, 32);
-    header.writeUInt16LE(bitDepth, 34);
-    header.write("data", 36);
-    header.writeUInt32LE(pcmBuffer.length, 40);
-    return Buffer.concat([header, pcmBuffer]);
+    return Buffer.concat([cabeceraWav(pcmBuffer.length, { sampleRate, channels, bitDepth }), pcmBuffer]);
 }
 
 const usaInteractions = (modelo) => !/^gemini-[12]\./.test(modelo);

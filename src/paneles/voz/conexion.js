@@ -1,15 +1,15 @@
 // 🔌 Conectar, alargar y salir desde el panel /voz (#969): estado, entradas privadas, formulario de canal y duración.
 // Conserva las reglas de /voz (guardia, permisos, canal lleno, duración por nivel y aviso de salida).
-const { ChannelSelectMenuBuilder, ChannelType, LabelBuilder, MessageFlags, ModalBuilder, StringSelectMenuBuilder } = require("discord.js");
+const { LabelBuilder, MessageFlags, ModalBuilder, StringSelectMenuBuilder } = require("discord.js");
 const presencia = require("../../systems/presencia");
 const conectarVoz = require("../../systems/conectarVoz");
 const ventajas = require("../../systems/ventajas");
 const { avisarDeSalida, botones } = require("../conectar");
 const { efimero } = require("../../discord/respuestas");
 const { recortar } = require("../../panelSonidos/v2");
+const { CAMPO_CANAL, selectorCanalVoz } = require("../selectorCanalVoz");
 const { IDS } = require("./constantes");
 
-const CAMPO_CANAL = "canal";
 const CAMPO_DURACION = "duracion";
 const NO_CONECTADO = "🔌 Ya no estoy en ningún canal.";
 const AVISO_ENTRANDO = "🔌 Estoy entrando en un canal de voz. Espera un momento.";
@@ -83,13 +83,7 @@ function opcionesDuracion(guildId, userId, deps = {}) {
 
 /** Formulario 📍 Elegir: canal de voz del servidor y duración (con la ventaja por nivel). */
 function modalElegir(guildId, userId, deps = {}) {
-    const canal = new ChannelSelectMenuBuilder()
-        .setCustomId(CAMPO_CANAL)
-        .setChannelTypes(ChannelType.GuildVoice)
-        .setMinValues(1)
-        .setMaxValues(1)
-        .setRequired(true)
-        .setPlaceholder("Elige un canal de voz");
+    const canal = selectorCanalVoz();
     const duracion = new StringSelectMenuBuilder()
         .setCustomId(CAMPO_DURACION)
         .setRequired(true)

@@ -1,16 +1,9 @@
 // 🔊 La reproducción de un servidor (#743): una conexión, un reproductor y una mezcla a la que se van sumando sonidos. Se abre
 // con el primero y se cierra cuando acaba el último. Si el bot no estaba con /voz, entra al abrirla y sale al cerrarla.
-const {
-    joinVoiceChannel,
-    createAudioPlayer,
-    createAudioResource,
-    entersState,
-    AudioPlayerStatus,
-    VoiceConnectionStatus,
-    StreamType,
-} = require("@discordjs/voice");
+const { createAudioPlayer, createAudioResource, AudioPlayerStatus, VoiceConnectionStatus, StreamType } = require("@discordjs/voice");
 const { createLogger } = require("../../core/logger");
-const { conErrorVigilado, cifradoListo, esperarCifrado } = require("../../core/conexionVoz");
+const { cifradoListo, esperarCifrado } = require("../../core/conexionVoz");
+const { crearConexion, esperarConexion } = require("../entrarVoz");
 const presencia = require("../presencia");
 const guildSettings = require("../guildSettings");
 const { Mezcla, TRAMAS_DE_CORTESIA } = require("./mezcla");
@@ -96,15 +89,8 @@ function cerrar(sesion, { error = null, parada = false, motivo = null } = {}) {
 async function arrancar(sesion, canal, deps) {
     try {
         if (sesion.temporal) {
-            sesion.conexion = conErrorVigilado(
-                (deps.unirse || joinVoiceChannel)({
-                    channelId: canal.id,
-                    guildId: sesion.id,
-                    adapterCreator: canal.guild.voiceAdapterCreator,
-                    selfDeaf: true,
-                }),
-            );
-            await (deps.esperarListo || ((c) => entersState(c, VoiceConnectionStatus.Ready, 10 * 1000)))(sesion.conexion);
+            sesion.conexion = crearConexion(canal, sesion.id, deps);
+            await esperarConexion(sesion.conexion, deps);
         }
         // Sin esto, el principio de un sonido (o uno corto entero) no se oye al acabar de entrar.
         if (!cifradoListo(sesion.conexion)) await esperarCifrado(sesion.conexion);

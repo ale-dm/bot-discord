@@ -2,6 +2,7 @@
 // Solo las ve y las lanza su dueño; el nombre es único en esa lista sin distinguir mayúsculas.
 const db = require("../core/db");
 const { limpiarTexto } = require("../core/texto");
+const { idValido, claveDe } = require("./vozComun");
 
 const MAX_FRASES = 10;
 const NOMBRE_MAX = 32;
@@ -29,8 +30,8 @@ const listar = (guildId, userId) =>
         .all(String(guildId), String(userId));
 
 const obtener = (guildId, userId, id) => {
-    const numero = Number(id);
-    if (!Number.isInteger(numero) || numero <= 0) return null;
+    const numero = idValido(id);
+    if (!numero) return null;
     return (
         db
             .prepare("SELECT id, nombre, texto, creado_en FROM voz_frases WHERE guildId = ? AND userId = ? AND id = ?")
@@ -45,7 +46,7 @@ function guardar(guildId, userId, { nombre, texto } = {}) {
     const t = validarTexto(texto);
     if (!t.ok) return t;
     const frases = listar(guildId, userId);
-    if (frases.some((f) => f.nombre.toLocaleLowerCase("es") === n.nombre.toLocaleLowerCase("es"))) {
+    if (frases.some((f) => claveDe(f.nombre) === claveDe(n.nombre))) {
         return { ok: false, motivo: `Ya tienes una frase que se llama «${n.nombre}».` };
     }
     if (frases.length >= MAX_FRASES) {
@@ -59,8 +60,8 @@ function guardar(guildId, userId, { nombre, texto } = {}) {
 
 /** Borra una frase del dueño; devuelve si había una fila. */
 function borrar(guildId, userId, id) {
-    const numero = Number(id);
-    if (!Number.isInteger(numero) || numero <= 0) return false;
+    const numero = idValido(id);
+    if (!numero) return false;
     return (
         db.prepare("DELETE FROM voz_frases WHERE guildId = ? AND userId = ? AND id = ?").run(String(guildId), String(userId), numero)
             .changes > 0

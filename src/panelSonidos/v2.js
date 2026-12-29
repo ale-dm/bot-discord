@@ -29,6 +29,13 @@ function quitarMenciones(texto) {
         .replace(/(^|[^\w])@(everyone|here)\b/gi, "$1");
 }
 
+/** Texto seguro para pintar: quita menciones y escapa markdown. */
+const limpio = (valor) => escapeMarkdown(quitarMenciones(String(valor ?? "")));
+
+/** Nombre visible de quien pulsa: su nombre en el servidor, el global o el usuario; `respaldo` si no hay ninguno. */
+const quienDe = (interaction, respaldo = "alguien") =>
+    interaction.member?.displayName || interaction.user?.globalName || interaction.user?.username || respaldo;
+
 /** Un contenedor V2 con color de acento y sus hijos (texto, separador, fila, sección o fichero). */
 function contenedor(color, ...hijos) {
     const c = new ContainerBuilder().setAccentColor(color);
@@ -62,6 +69,8 @@ module.exports = {
     recortar,
     escapeMarkdown,
     quitarMenciones,
+    limpio,
+    quienDe,
     contenedor,
     privadoV2,
     texto,

@@ -11,6 +11,7 @@ const { createLogger } = require("../core/logger");
 const presencia = require("../systems/presencia");
 const { LOGS_DIR } = require("../core/paths");
 const { conErrorVigilado } = require("../core/conexionVoz");
+const { cabeceraWav } = require("./wav");
 
 const log = createLogger("STT");
 
@@ -22,20 +23,11 @@ const FAILED_WAVS_DIR = path.join(LOGS_DIR, "stt_failed_wavs");
 // Añade una cabecera WAV (RIFF) a un fichero PCM 16-bit mono, en streaming.
 async function pcmToWav(pcmPath, wavPath, opts = { channels: 1, sampleRate: 16000, bytesPerSample: 2 }) {
     const dataSize = fs.statSync(pcmPath).size;
-    const header = Buffer.alloc(44);
-    header.write("RIFF", 0);
-    header.writeUInt32LE(36 + dataSize, 4);
-    header.write("WAVE", 8);
-    header.write("fmt ", 12);
-    header.writeUInt32LE(16, 16);
-    header.writeUInt16LE(1, 20);
-    header.writeUInt16LE(opts.channels, 22);
-    header.writeUInt32LE(opts.sampleRate, 24);
-    header.writeUInt32LE(opts.sampleRate * opts.channels * opts.bytesPerSample, 28);
-    header.writeUInt16LE(opts.channels * opts.bytesPerSample, 32);
-    header.writeUInt16LE(opts.bytesPerSample * 8, 34);
-    header.write("data", 36);
-    header.writeUInt32LE(dataSize, 40);
+    const header = cabeceraWav(dataSize, {
+        sampleRate: opts.sampleRate,
+        channels: opts.channels,
+        bitDepth: opts.bytesPerSample * 8,
+    });
 
     return new Promise((resolve, reject) => {
         const rs = fs.createReadStream(pcmPath);

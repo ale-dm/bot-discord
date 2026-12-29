@@ -1,12 +1,8 @@
 // 🔁 Última lectura hecha desde /voz (#663): en memoria, con texto, voz y efecto, para poder repetirla sin volver a escribirla.
 const vozEfectos = require("./vozEfectos");
-
-const CADUCIDAD_MS = 10 * 60 * 1000;
+const { CADUCIDAD_MS, copiarVoz, copiarSonido } = require("./vozPendientes");
 
 const ultimas = new Map(); // guildId -> { texto, voz, efecto, sonido, guardada }
-
-const copiarVoz = (voz) => (voz && typeof voz === "object" ? { ...voz } : voz);
-const copiarSonido = (sonido) => (sonido?.id ? { id: sonido.id, nombre: String(sonido.nombre ?? "") } : null);
 
 /** Guarda la última lectura del servidor con el momento actual. */
 function guardar(guildId, { texto, voz, efecto, sonido } = {}, ahora = Date.now()) {
