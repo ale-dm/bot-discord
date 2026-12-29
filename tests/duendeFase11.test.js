@@ -560,6 +560,13 @@ describe("resumen de la conversación en directo (#395)", () => {
         expect(send).toHaveBeenCalledTimes(1);
     });
 
+    test("el resumen limpia menciones, canales, @everyone y enlaces como el de /resumen", async () => {
+        const sesion = {};
+        liveResumen.acumular(sesion, "usuario", "Hemos hablado de ir al cine el viernes y de la quiniela de la jornada.");
+        const deps = { generar: jest.fn(async () => "Hablaron con <@123> en <#456> y avisaron a @everyone https://x.com") };
+        expect(await liveResumen.resumir(sesion.transcripcion, deps)).toBe("Hablaron con alguien en un canal y avisaron a todos [enlace]");
+    });
+
     test("al terminar la sesión se suelta el texto y se pide el resumen", () => {
         const sesionModulo = require("../src/services/duende/liveVoz/sesion");
         const sesion = sesionModulo.crearSesion({ onTerminada: jest.fn(), soloSiLeLlaman: false, tertulia: false });

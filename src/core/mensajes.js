@@ -13,6 +13,7 @@ const { registrarReacciones: registrarReaccionesDuende } = require("../systems/d
 const { DUENDE_TEXT_REPLY_PROB, DUENDE_ACTIVE_TEXT_REPLY_PROB, DUENDE_ACTIVE_WINDOW_MS } = require("../systems/duende/config");
 const notaDeVoz = require("../services/notaDeVoz");
 const { MAX_IMAGENES, descargarImagenes, leerCita } = require("./mensajeCitado");
+const { MENCIONES_DUENDE, conMencionesSeguras } = require("./menciones");
 
 const msgLog = createLogger("Mensajes");
 
@@ -126,16 +127,6 @@ async function reaccionarBajoEsfuerzo(message) {
     }
 }
 
-// Las salidas del Duende solo pueden mencionar a personas: nunca roles, @everyone ni @here.
-const TIPOS_MENCION = ["users"];
-
-/** Si el payload no trae ya un allowedMentions más estricto, le pone el del Duende (solo personas). */
-function conMencionesSeguras(payload) {
-    if (typeof payload === "string") return { content: payload, allowedMentions: { parse: TIPOS_MENCION } };
-    if (!payload || typeof payload !== "object" || payload.allowedMentions) return payload;
-    return { ...payload, allowedMentions: { parse: TIPOS_MENCION } };
-}
-
 /**
  * Envía al canal del mensaje. Con `citar`, sale como respuesta a ese mensaje sin volver a notificar a su autor
  * (`repliedUser: false`) y conservando las menciones a personas del texto (nunca roles ni everyone). Si la cita
@@ -146,7 +137,7 @@ async function enviarAlMensaje(message, payload, { citar = false } = {}) {
     if (!citar) return message.channel.send(conMencionesSeguras(datos));
     const conCita = {
         ...datos,
-        allowedMentions: { parse: TIPOS_MENCION, ...(datos.allowedMentions || {}), repliedUser: false },
+        allowedMentions: { ...MENCIONES_DUENDE, ...(datos.allowedMentions || {}), repliedUser: false },
         reply: { messageReference: message.id, failIfNotExists: false },
     };
     try {
