@@ -12,6 +12,7 @@ const { fmtNumero } = require("../../core/formato");
 const { textoCampos } = require("./pantallaV2");
 const { resultadoLista } = require("./rankingsPodio");
 const { cambioEn, cambioPuesto, conCambio } = require("./rankingsCambios");
+const { avisoMesParcial } = require("./vozFormato");
 
 /** Cuándo se publica la próxima clasificación: el próximo lunes a la hora de publicación, en hora de Madrid (ms). */
 function proximaPublicacion(ahora = Date.now()) {
@@ -55,8 +56,7 @@ function datosEstaSemana(guildId, ahora = Date.now(), viewerId = null, presentes
 function datosXpMes(guildId, ahora = Date.now(), viewerId = null, presentes = null, contexto = null) {
     const top = xp.getTopXpMes(guildId, 10, ahora, presentes);
     const { dia, desde } = xp.getXpMesActual(guildId, ahora);
-    const parcial = Boolean(desde && desde.startsWith(dia.slice(0, 7)) && !desde.endsWith("-01"));
-    const desdeTexto = parcial ? ` (desde el ${desde.slice(8, 10)}/${desde.slice(5, 7)})` : "";
+    const desdeTexto = avisoMesParcial(dia, desde);
     const items = top.map((r, i) => {
         const cambio = cambioEn(contexto, "mes", r.userId, i + 1);
         return {

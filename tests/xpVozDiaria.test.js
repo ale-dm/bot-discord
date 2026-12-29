@@ -79,3 +79,25 @@ test("si el mes se cuenta desde el día 1 no se añade el aviso de desde cuándo
     const voz = campoV2(embed, "🎙️ Voz");
     expect(voz).toBe("0,0 h · 1,3 h este mes");
 });
+
+test("sin voz registrada en el servidor no sale «desde el», ni en el perfil propio ni en el ajeno", async () => {
+    const g = nuevoGuild();
+    const propio = await perfilPanel.buildPerfil(guild(g), "u", "u");
+    expect(campoV2(propio, "🎙️ Voz")).toBe("0,0 h · 0,0 h este mes");
+    expect(JSON.stringify(propio)).not.toContain("desde el");
+
+    const ajeno = await perfilPanel.buildPerfil(guild(g), "mirando", "u");
+    expect(campoV2(ajeno, "🎙️ Voz")).toBe("0,0 h · 0,0 h este mes");
+    expect(JSON.stringify(ajeno)).not.toContain("desde el");
+});
+
+test("una persona sin voz en un servidor con voz parcial mantiene el aviso del servidor, también en el perfil ajeno", async () => {
+    const g = nuevoGuild();
+    vozDiaria.sumarHoy(g, "otra", 3600, Date.parse("2026-12-05T12:00:00Z"));
+
+    const propio = await perfilPanel.buildPerfil(guild(g), "u", "u");
+    expect(campoV2(propio, "🎙️ Voz")).toBe("0,0 h · 0,0 h este mes (desde el 05/12)");
+
+    const ajeno = await perfilPanel.buildPerfil(guild(g), "mirando", "u");
+    expect(campoV2(ajeno, "🎙️ Voz")).toBe("0,0 h · 0,0 h este mes (desde el 05/12)");
+});

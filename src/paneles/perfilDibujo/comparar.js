@@ -5,6 +5,7 @@ const { fmtNumero } = require("../../core/formato");
 const { rect, texto } = require("../../systems/casino/dibujo");
 const { APAGADO, AVATAR, DORADO, TEXTO, avatar, crearLienzoPerfil } = require("./comun");
 const { ajustarTexto } = require("./texto");
+const { horasVoz } = require("../perfil/vozFormato");
 
 const ANCHO = 700;
 const ALTO = 545;
@@ -23,9 +24,7 @@ function entero(valor) {
     return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0;
 }
 
-function horasTexto(segundos) {
-    return (entero(segundos) / 3600).toLocaleString("es", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-}
+const horasTexto = horasVoz;
 
 function personaDe(datos, clave) {
     const p = datos[clave] || {};

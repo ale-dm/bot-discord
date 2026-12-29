@@ -2,6 +2,13 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-29 (🎙️ /perfil: sin voz registrada no dice «desde hoy», #1096)
+
+- **Aviso de mes parcial**: `textoVoz` de la ficha ya no usa `mes.desde || mes.dia`, que con `desde = null` marcaba el mes como parcial con la fecha de hoy: en un servidor sin voz registrada salía «0,0 h · 0,0 h este mes (desde el 16/12)» y ahora sale «0,0 h · 0,0 h este mes». Con el mes parcial de verdad y voz registrada, el aviso sigue saliendo igual en 👤 Perfil (propio y ajeno), ⚖️ Comparar, 🏆 Rankings → 🎙️ Voz y 📆 XP del mes.
+- **Unificado en un sitio**: nuevo `src/paneles/perfil/vozFormato.js` con `horasVoz`, `unDecimal` y `avisoMesParcial`; lo usan `embeds.js`, `comparar.js`, `rankings.js`, `imagenComparar.js`, `rankingsContenido.js`, `rankingsSemana.js`, `imagenRecords.js`, `perfilDibujo/comparar.js` y `perfilDibujo/records.js`, conservando cada texto tal cual.
+- **Pruebas y documentación**: nuevos casos en `tests/xpVozDiaria.test.js` (sin voz registrada en el perfil propio y ajeno; persona sin voz en un servidor con voz parcial), `tests/perfilComparar.test.js` y `tests/perfilRankingVoz.test.js`, y título del ranking del mes vacío en `tests/perfilRankingMes.test.js`. Actualizados `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md` y `docs/planificacion/TAREAS.md` (T-156 para #1095 y T-157 para #1096).
+- Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2`: en verde (415 suites, 5101 tests).
+
 ## 2026-12-29 (🔇 XP de voz: los canales ignorados no suman segundos, #1095)
 
 - **Canales ignorados o con multiplicador 0**: estar, salir o moverse desde uno ya no suma segundos de voz en `xp_users.voz_segundos` ni en `xp_voz_diaria`, y entrar no empieza a contar. Al pasar de un canal normal a uno ignorado se abona solo el tramo del normal; de ignorado a normal se empieza a contar desde ese momento. Quitar el canal de ignorados o cambiar el multiplicador con gente dentro surte efecto en el siguiente tick o cambio de estado. Los segundos ya sumados no se corrigen.

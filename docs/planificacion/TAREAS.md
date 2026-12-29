@@ -149,6 +149,8 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-153](#t-153-probar-en-discord-los-récords-personales-de-perfil-995) | Probar en Discord los récords personales de `/perfil` (#995) | 🟡 Media |
 | [T-154](#t-154-probar-en-discord-comparar-logros-en-perfil-994) | Probar en Discord comparar logros en `/perfil` (#994) | 🟡 Media |
 | [T-155](#t-155-probar-en-discord-las-flechas-de-los-rankings-de-perfil-694) | Probar en Discord las flechas de los rankings de `/perfil` (#694) | 🟡 Media |
+| [T-156](#t-156-probar-en-discord-que-los-canales-ignorados-no-suman-voz-1095) | Probar en Discord que los canales ignorados no suman voz (#1095) | 🟡 Media |
+| [T-157](#t-157-probar-en-discord-perfil-sin-voz-registrada-1096) | Probar en Discord `/perfil` sin voz registrada (#1096) | 🟡 Media |
 
 ---
 
@@ -2044,3 +2046,12 @@ actualizar el `.env` de Portainer.
 - [ ] En `/perfil` → 🏆 Rankings, cada puesto visible (podio y lista desde el 4.º, también «👤 Tu puesto») lleva **▲N**, **▼N**, **=** o **🆕** con lo que ha subido o bajado desde la semana anterior; no llevan flechas 🍿 Plex, ⭐ Valoraciones, 📅 Esta semana ni 🗓️ Semanas, y 🎙️ Voz las lleva en sus dos bloques. El podio las dibuja (triángulo, «=» o NUEVO, sin emojis) y el texto de respaldo dice lo mismo; si cambian los cambios, el adjunto y el GIF se redibujan.
 - [ ] La primera semana (sin foto anterior) no hay flechas; 📆 XP del mes y 🎙️ Voz del mes no llevan flechas la primera semana del mes. Los empates mantienen el orden entre la foto y la pantalla, también en «Tu puesto», y una semana sin foto no inventa cambios.
 - [ ] Tras el lunes a las 10:00 (hora de Madrid) hay una sola foto por semana aunque el bot se reinicie; si se arranca más tarde esa semana se toma igual y no bloquea al bot ni pide miembros uno a uno. Quien entra sale con 🆕; quien se va u oculta su economía después de la foto no aparece; con la economía oculta no se delatan puestos ajenos y el propio puesto sale marcado como oculto; con 0, 1 o 2 personas y en páginas no rompe. Muestras en `/var/tmp/dev/muestras-694/`.
+
+## T-156 Probar en Discord que los canales ignorados no suman voz (#1095)
+
+- [ ] En un canal de voz normal con gente dentro, anota sus horas en `/perfil` → 🎙️ Voz y en 🏆 Rankings → 🎙️ Voz; añade ese canal a los canales ignorados (o ponle multiplicador ×0) en `/paneladmin` y espera un tick o mueve a alguien: mientras está ignorado, los segundos de voz de la gente no suben ni en el total ni en el del mes. Quítalo de ignorados (o súbele el multiplicador) con la misma gente dentro y vuelve a contar en el siguiente tick. Pasar de un canal normal a uno ignorado solo abona el tramo del normal, y salir de un ignorado no suma nada.
+
+## T-157 Probar en Discord `/perfil` sin voz registrada (#1096)
+
+- [ ] En un servidor donde nadie haya estado todavía en un canal de voz (sin filas en `xp_voz_diaria`), el campo 🎙️ Voz de `/perfil` dice «0,0 h · 0,0 h este mes» sin «(desde el DD/MM)», tanto en tu perfil como al abrir el de otra persona; tampoco aparece «desde el» en ⚖️ Comparar ni en 🏆 Rankings → 🎙️ Voz.
+- [ ] En un servidor con voz registrada desde mitad de mes, «(desde el DD/MM)» sigue saliendo en 👤 Perfil (propio y ajeno), ⚖️ Comparar y 🏆 Rankings → 🎙️ Voz; si el registro empieza el día 1 o antes, no sale. En 📆 XP del mes sigue saliendo si el historial de XP empieza a mitad de mes.

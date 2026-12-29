@@ -12,8 +12,9 @@ const { fmtNumero } = require("../../core/formato");
 const { asegurar } = require("../../systems/miembrosPresentes");
 const { pantalla } = require("./pantallaV2");
 const { metaComparar } = require("./imagenComparar");
+const { horasVoz, avisoMesParcial } = require("./vozFormato");
 
-const horas = (segundos) => (Number(segundos || 0) / 3600).toLocaleString("es", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const horas = horasVoz;
 
 /** El nombre visible de un miembro: bruto para la imagen y escapado para markdown (Discord no convierte <@id>). */
 async function datosNombre(guild, userId) {
@@ -34,9 +35,7 @@ async function nombreVisible(guild, userId) {
 
 /** La voz total y la del mes; si el registro del mes empezó a mitad, dice desde qué día, como en la ficha. */
 function lineaVoz(perfil, vozMes) {
-    const desde = vozMes.desde;
-    const parcial = Boolean(desde) && desde.startsWith(vozMes.dia.slice(0, 7)) && !desde.endsWith("-01");
-    const aviso = parcial ? ` (desde el ${desde.slice(8, 10)}/${desde.slice(5, 7)})` : "";
+    const aviso = avisoMesParcial(vozMes.dia, vozMes.desde);
     return `🎙️ **${horas(perfil.voz_segundos)} h** en voz · ${horas(vozMes.segundosDelMes)} h este mes${aviso}`;
 }
 

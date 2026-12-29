@@ -8,6 +8,7 @@ const guildSettings = require("../../systems/guildSettings");
 const { duracion } = require("../../systems/plexRankingSemanal");
 const { filaPestanasPerfil, filaMasPerfil } = require("../pestanasPerfil");
 const { MEDALLAS } = require("./basicos");
+const { unDecimal } = require("./vozFormato");
 const { datosTop } = require("./embeds");
 const semana = require("./rankingsSemana");
 const {
@@ -90,7 +91,7 @@ function campoValoracion(lista, formato, mio) {
  */
 function contenidoRankingValoraciones(guildId, viewerId = null, presentes = null) {
     const minVotos = Number(guildSettings.getSettings(guildId).plex.resenas_min_votos) || 3;
-    const numero = (n) => n.toLocaleString("es", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    const numero = unDecimal;
     const generosos = plexResenas.generosidad(guildId, { orden: "DESC", minVotos, presentes });
     const criticos = plexResenas.generosidad(guildId, { orden: "ASC", minVotos, presentes });
     const pos = viewerId

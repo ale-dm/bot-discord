@@ -4,6 +4,7 @@
 const { texto, formatoNumero } = require("../../systems/casino/dibujo");
 const { APAGADO, DORADO, TEXTO, crearLienzoPerfil } = require("./comun");
 const { ajustarTexto } = require("./texto");
+const { horasVoz } = require("../perfil/vozFormato");
 
 const ANCHO = 700;
 const ALTO = 320;
@@ -29,9 +30,7 @@ function etiquetaFecha(dia) {
 }
 
 /** Horas en voz con un decimal y coma, como en la maqueta («9,5»). */
-function horasTexto(segundos) {
-    return (entero(segundos) / 3600).toLocaleString("es", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-}
+const horasTexto = horasVoz;
 
 function tamanoValor(valor, maxAncho = 168) {
     const largo = Math.max(1, [...valor].length);

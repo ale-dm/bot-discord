@@ -3,6 +3,7 @@
 const { fmtNumero } = require("../../core/formato");
 const dibujo = require("../perfilDibujo");
 const { esperado, resolver } = require("./imagenPersonas");
+const { horasVoz } = require("./vozFormato");
 
 function entero(valor) {
     const n = Number(valor);
@@ -32,9 +33,7 @@ function datosComparar({ a = {}, b = {} } = {}) {
     };
 }
 
-function horasTexto(segundos) {
-    return (entero(segundos) / 3600).toLocaleString("es", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-}
+const horasTexto = horasVoz;
 
 function descripcionComparar(datos) {
     const { a, b } = datos;

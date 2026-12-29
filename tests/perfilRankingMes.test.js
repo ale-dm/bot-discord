@@ -133,6 +133,8 @@ test("sin nadie con XP en el mes se ve un texto claro y las filas de solo mensaj
 
     const vacio = await vista(sinFiltro(nuevoGuild()), "u");
     expect(textoV2(vacio)).toContain("Nadie ha ganado XP todavía este mes.");
+    expect(tituloV2(vacio)).toBe("📆 XP del mes");
+    expect(tituloV2(vacio)).not.toContain("desde el");
 });
 
 test("oculta a quien ya no está, rellena el top sin huecos y enseña tu puesto", async () => {
