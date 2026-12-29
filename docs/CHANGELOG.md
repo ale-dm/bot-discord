@@ -2,6 +2,14 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-29 (🧹 Limpieza: lógica repetida de perfil, pase y niveles, #1275)
+
+- **Niveles**: `xp/rankingMes` expone `getTopMes` y `puestoMes` con el SQL común de los rankings mensuales; `getTopXpMes`/`puestoXpMes` y `progreso.getTopVozMes`/`puestoVozMes` los usan conservando alias (`xp`, `voz_segundos`), `HAVING SUM(...) > 0`, desempate por `userId` y filtro de `presentes`.
+- **Pase y perfil**: `pase/avisos.sinCobrar` reutiliza `recompensas.nivelesPendientes` (niveles como número, tope `NIVEL_MAX` y ya cobrados fuera); `economiaCampos.avisoPocosDias` comparte el aviso de pocos días de `economia.js` (conserva el salto de línea inicial), `economiaCampos.lineasEvolucion` y `perfil/embeds.js` (`diasConDatos`/`totalDias`).
+- **Panel de recompensas**: `adminPanel/niveles/recompensas` comparte `nivelValido`, `idRolValido` y `guardarRecompensa` (guardado, auditoría con `auditar` y respuesta); se conservan los textos exactos (incluido «Datos inválidos.» en la búsqueda), `via: "search"`, los customId de los 5 modales y los ids de los selectores.
+- **Sin unificar**: el recorrido por `xp_users` de `encargos.js` y `pase.js` (#1181) y el resolver del objetivo de `duendeAcciones.js` (#1231) se quedan como estaban: sacar un helper costaría más líneas que las copias que ahorra, sin riesgo de que diverjan. El botón duplicado de comparar (#1217) ya no existe tras el rediseño de `/perfil`: solo queda «⚖️ Comparar con otra persona» en `comparar.js` y el «⚖️ Comparar» de la fila de Progreso es otra pieza.
+- **Pruebas y documentación**: casos nuevos en `tests/perfilRankingMes.test.js` (empates y `HAVING` en XP y voz, con el puesto), `tests/paseFase5.test.js` (tope de 20 y cobrados en el aviso), `tests/perfilEconomiaSecciones.test.js` (líneas de evolución con pocos días) y `tests/adminRecompensasPanel.test.js` (auditoría con y sin `via: "search"` y nivel inválido de la búsqueda); actualizado `docs/SIGUIENTES_PASOS.md` (épica #1256: #1275 hecho). Sin migraciones. Lint, formato y Jest equivalentes a `npm run check` con `npx` (esta máquina no tiene `bun`): en verde (430 suites, 5247 tests).
+
 ## 2026-12-29 (🧹 Limpieza: lógica repetida de casino y juegos, #1274)
 
 - **Casino y retos**: `systems/casinoBloqueo` reúne autoexclusión y límite de pérdidas en el orden de cada sitio (en bingo la autoexclusión va antes de la sala y el límite dentro de la transacción; en póker el límite sigue después de validar el importe); `retos/comun.errorDeCobro` traduce `SinBloqueo`/`SinEfectivo` conservando los textos propios de contraoferta y los avisos de carrera; `activeGames.devolverPartida` comparte devolución, apunte y borrado con `reembolsarPendientes` en una sola transacción; `casinoDatos.estadisticasCasino` consulta y calcula una vez estadísticas y por juego (cada pantalla conserva su formato); `casinoTransactions.registrar` comparte el alta de póker y torneos.

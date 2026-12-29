@@ -9,7 +9,7 @@ const dinero = require("../src/systems/dinero");
 const prestamos = require("../src/systems/prestamos");
 const privacidad = require("../src/systems/privacidadEconomia");
 const economia = require("../src/paneles/economia");
-const { EXPLICACION } = require("../src/paneles/economiaCampos");
+const { EXPLICACION, lineasEvolucion } = require("../src/paneles/economiaCampos");
 const perfilDibujo = require("../src/paneles/perfilDibujo");
 const perfilCmd = require("../src/commands/progresion/perfil");
 const perfilDinero = require("../src/perfil/dinero");
@@ -128,6 +128,18 @@ beforeEach(() => {
 afterEach(() => {
     jest.restoreAllMocks();
     jest.useRealTimers();
+});
+
+test("las líneas de evolución avisan de pocos días con dd/mm y los días, y no si está completo", () => {
+    expect(lineasEvolucion({ barras: "▁▃", desde: "2026-12-02", dias: 2, neto: 50, parcial: true })).toEqual([
+        "`▁▃`",
+        "Cambio neto (2 días): **+50** 🪙",
+        "⚠️ Pocos días de datos: desde el 02/12 (2 de 30 días).",
+    ]);
+    expect(lineasEvolucion({ barras: "▁", desde: null, dias: 1, neto: 0, parcial: false })).toEqual([
+        "`▁`",
+        "Cambio neto (1 día): **0** 🪙",
+    ]);
 });
 
 test("la portada y las cinco secciones caben en 40 componentes con préstamo y aviso", async () => {

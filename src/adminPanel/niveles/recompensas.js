@@ -10,8 +10,7 @@ const {
     MessageFlags,
 } = require("discord.js");
 const xp = require("../../systems/xpSystem");
-const adminAudit = require("../../systems/adminAudit");
-const { simpleModal, modalConCampos, rolElegido } = require("../common");
+const { simpleModal, modalConCampos, rolElegido, auditar } = require("../common");
 const { paginaDeLista } = require("../../paneles/menuPaginado");
 const { CacheLimitada } = require("../../core/cacheLimitada");
 
@@ -172,12 +171,33 @@ async function boton(interaction) {
     return false;
 }
 
-async function accionAddModal(interaction, id, guildId) {
+/** Valida el nivel de un modal y contesta con `mensaje` si no sirve; devuelve null en ese caso. */
+async function nivelValido(interaction, mensaje = "Nivel inválido.") {
     const nivel = parseInt(interaction.fields.getTextInputValue("nivel"), 10);
-    if (isNaN(nivel) || nivel < 1) {
-        await interaction.reply({ content: "Nivel inválido.", flags: MessageFlags.Ephemeral });
-        return true;
-    }
+    if (!isNaN(nivel) && nivel >= 1) return nivel;
+    await interaction.reply({ content: mensaje, flags: MessageFlags.Ephemeral });
+    return null;
+}
+
+/** Lee el rol de un modal y contesta con `mensaje` si no es una mención o un ID válido. */
+async function idRolValido(interaction, rawRole, mensaje) {
+    const roleId = String(rawRole || "").replace(/[<@&>\s]/g, "");
+    if (/^\d{17,20}$/.test(roleId)) return roleId;
+    await interaction.reply({ content: mensaje, flags: MessageFlags.Ephemeral });
+    return null;
+}
+
+/** Guarda la recompensa, la apunta en auditoría y contesta con el mismo texto de siempre. */
+async function guardarRecompensa(interaction, guildId, nivel, roleId, roleName = "", via = null) {
+    xp.setReward(guildId, nivel, roleId, roleName);
+    auditar(interaction, "xp.reward.set", { nivel, roleId, ...(via ? { via } : {}) });
+    await interaction.reply({ content: `✅ Recompensa guardada: LVL ${nivel} → <@&${roleId}>`, flags: MessageFlags.Ephemeral });
+    return true;
+}
+
+async function accionAddModal(interaction, id, guildId) {
+    const nivel = await nivelValido(interaction);
+    if (!nivel) return true;
     const row = new ActionRowBuilder().addComponents(
         new RoleSelectMenuBuilder()
             .setCustomId(`paneladmin_levels_reward_role_${nivel}`)
@@ -201,12 +221,7 @@ async function accionDescModal(interaction, id, guildId) {
         });
         return true;
     }
-    adminAudit.logAdminAction({
-        guildId,
-        actorId: interaction.user.id,
-        action: "xp.reward.description",
-        details: { nivel, roleId, emoji, descripcion },
-    });
+    auditar(interaction, "xp.reward.description", { nivel, roleId, emoji, descripcion });
     await interaction.reply({
         content: descripcion
             ? `✅ LVL ${nivel} · <@&${roleId}> — ${emoji || "🔓"} ${descripcion}`
@@ -217,27 +232,17 @@ async function accionDescModal(interaction, id, guildId) {
 }
 
 async function accionRemoveModal(interaction, id, guildId) {
-    const nivel = parseInt(interaction.fields.getTextInputValue("nivel"), 10);
+    const nivel = await nivelValido(interaction);
+    if (!nivel) return true;
     const rawRole = rolElegido(interaction.fields, "role_id");
-    if (isNaN(nivel) || nivel < 1) {
-        await interaction.reply({ content: "Nivel inválido.", flags: MessageFlags.Ephemeral });
-        return true;
-    }
-
     let roleId = null;
     if (rawRole) {
-        roleId = rawRole.replace(/[<@&>\s]/g, "");
-        if (!/^\d{17,20}$/.test(roleId)) {
-            await interaction.reply({
-                content: "Rol inválido. Usa mención o ID numérico, o déjalo vacío para quitar todos.",
-                flags: MessageFlags.Ephemeral,
-            });
-            return true;
-        }
+        roleId = await idRolValido(interaction, rawRole, "Rol inválido. Usa mención o ID numérico, o déjalo vacío para quitar todos.");
+        if (!roleId) return true;
     }
 
     xp.removeReward(guildId, nivel, roleId);
-    adminAudit.logAdminAction({ guildId, actorId: interaction.user.id, action: "xp.reward.remove", details: { nivel, roleId } });
+    auditar(interaction, "xp.reward.remove", { nivel, roleId });
     await interaction.reply({
         content: roleId ? `✅ Recompensa <@&${roleId}> quitada en LVL ${nivel}.` : `✅ Todas las recompensas de LVL ${nivel} quitadas.`,
         flags: MessageFlags.Ephemeral,
@@ -246,9 +251,10 @@ async function accionRemoveModal(interaction, id, guildId) {
 }
 
 async function accionSearchModal(interaction, id, guildId) {
-    const nivel = parseInt(interaction.fields.getTextInputValue("nivel"), 10);
+    const nivel = await nivelValido(interaction, "Datos inválidos.");
     const query = interaction.fields.getTextInputValue("query").trim().toLowerCase();
-    if (isNaN(nivel) || nivel < 1 || !query) {
+    if (!nivel) return true;
+    if (!query) {
         await interaction.reply({ content: "Datos inválidos.", flags: MessageFlags.Ephemeral });
         return true;
     }
@@ -264,18 +270,11 @@ async function accionSearchModal(interaction, id, guildId) {
 }
 
 async function accionAddManualModal(interaction, id, guildId) {
-    const nivel = parseInt(interaction.fields.getTextInputValue("nivel"), 10);
+    const nivel = await nivelValido(interaction);
+    if (!nivel) return true;
     const rawRole = rolElegido(interaction.fields, "role_id");
-    if (isNaN(nivel) || nivel < 1) {
-        await interaction.reply({ content: "Nivel inválido.", flags: MessageFlags.Ephemeral });
-        return true;
-    }
-
-    const roleId = rawRole.replace(/[<@&>\s]/g, "");
-    if (!/^\d{17,20}$/.test(roleId)) {
-        await interaction.reply({ content: "Rol inválido. Usa mención o ID numérico.", flags: MessageFlags.Ephemeral });
-        return true;
-    }
+    const roleId = await idRolValido(interaction, rawRole, "Rol inválido. Usa mención o ID numérico.");
+    if (!roleId) return true;
 
     const role = interaction.guild.roles.cache.get(roleId) || (await interaction.guild.roles.fetch(roleId).catch(() => null));
     if (!role) {
@@ -283,10 +282,7 @@ async function accionAddManualModal(interaction, id, guildId) {
         return true;
     }
 
-    xp.setReward(interaction.guildId, nivel, role.id, role.name || "");
-    adminAudit.logAdminAction({ guildId, actorId: interaction.user.id, action: "xp.reward.set", details: { nivel, roleId: role.id } });
-    await interaction.reply({ content: `✅ Recompensa guardada: LVL ${nivel} → <@&${role.id}>`, flags: MessageFlags.Ephemeral });
-    return true;
+    return guardarRecompensa(interaction, guildId, nivel, role.id, role.name || "");
 }
 
 const ACCIONES_RECOMPENSAS_MODAL = [
@@ -311,15 +307,7 @@ async function selectRol(interaction) {
     const nivel = parseInt(interaction.customId.replace("paneladmin_levels_reward_role_", ""), 10);
     const roleId = interaction.values[0];
     const role = interaction.guild.roles.cache.get(roleId);
-    xp.setReward(interaction.guildId, nivel, roleId, role?.name || "");
-    adminAudit.logAdminAction({
-        guildId: interaction.guildId,
-        actorId: interaction.user.id,
-        action: "xp.reward.set",
-        details: { nivel, roleId },
-    });
-    await interaction.reply({ content: `✅ Recompensa guardada: LVL ${nivel} → <@&${roleId}>`, flags: MessageFlags.Ephemeral });
-    return true;
+    return guardarRecompensa(interaction, interaction.guildId, nivel, roleId, role?.name || "");
 }
 
 async function selectTexto(interaction) {
@@ -327,15 +315,7 @@ async function selectTexto(interaction) {
     const nivel = parseInt(interaction.customId.replace("paneladmin_levels_reward_search_pick_", ""), 10);
     const roleId = interaction.values[0];
     const role = interaction.guild.roles.cache.get(roleId);
-    xp.setReward(interaction.guildId, nivel, roleId, role?.name || "");
-    adminAudit.logAdminAction({
-        guildId: interaction.guildId,
-        actorId: interaction.user.id,
-        action: "xp.reward.set",
-        details: { nivel, roleId, via: "search" },
-    });
-    await interaction.reply({ content: `✅ Recompensa guardada: LVL ${nivel} → <@&${roleId}>`, flags: MessageFlags.Ephemeral });
-    return true;
+    return guardarRecompensa(interaction, interaction.guildId, nivel, roleId, role?.name || "", "search");
 }
 
 module.exports = { boton, modal, selectRol, selectTexto };

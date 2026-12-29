@@ -10,6 +10,7 @@ const diaria = require("./diaria");
 const vozDiaria = require("./vozDiaria");
 const eventos = require("../eventos");
 const { filtrar, dentro, contarMayores } = require("../miembrosPresentes");
+const { getTopMes, puestoMes } = require("./rankingMes");
 
 const log = createLogger("XP");
 
@@ -240,44 +241,12 @@ function puestoVoz(guildId, userId, presentes = null) {
 
 /** 🎙️ Ranking de horas en voz del mes en curso (#695), por segundos de `xp_voz_diaria`. */
 function getTopVozMes(guildId, limit = 10, ahora = Date.now(), presentes = null) {
-    const dia = madridDateStr(new Date(ahora));
-    const mes = `${dia.slice(0, 7)}-%`;
-    const sql = `SELECT userId, SUM(segundos) AS voz_segundos FROM xp_voz_diaria
-             WHERE guildId = ? AND dia LIKE ? GROUP BY userId HAVING SUM(segundos) > 0
-             ORDER BY voz_segundos DESC, userId ASC`;
-    if (!presentes) return db.prepare(`${sql} LIMIT ?`).all(String(guildId), mes, limit);
-    return filtrar(db.prepare(sql).all(String(guildId), mes), presentes).slice(0, limit);
+    return getTopMes("xp_voz_diaria", "segundos", "voz_segundos", guildId, limit, ahora, presentes);
 }
 
 /** El puesto y los segundos en voz del mes en curso de alguien, o null si no tiene horas este mes (#695). */
 function puestoVozMes(guildId, userId, ahora = Date.now(), presentes = null) {
-    const dia = madridDateStr(new Date(ahora));
-    const mes = `${dia.slice(0, 7)}-%`;
-    if (!dentro(presentes, userId)) return null;
-    const fila = db
-        .prepare("SELECT COALESCE(SUM(segundos), 0) AS voz_segundos FROM xp_voz_diaria WHERE guildId = ? AND userId = ? AND dia LIKE ?")
-        .get(String(guildId), String(userId), mes);
-    if (!fila || fila.voz_segundos <= 0) return null;
-    let delante;
-    if (presentes) {
-        const filas = db
-            .prepare(
-                `SELECT userId, SUM(segundos) AS s FROM xp_voz_diaria
-                 WHERE guildId = ? AND dia LIKE ? GROUP BY userId HAVING SUM(segundos) > 0`,
-            )
-            .all(String(guildId), mes);
-        delante = contarMayores(filas, presentes, "s", fila.voz_segundos);
-    } else {
-        delante = db
-            .prepare(
-                `SELECT COUNT(*) AS n FROM (
-                    SELECT userId, SUM(segundos) AS s FROM xp_voz_diaria
-                    WHERE guildId = ? AND dia LIKE ? GROUP BY userId HAVING SUM(segundos) > 0
-                 ) WHERE s > ?`,
-            )
-            .get(String(guildId), mes, fila.voz_segundos).n;
-    }
-    return { puesto: delante + 1, voz_segundos: fila.voz_segundos };
+    return puestoMes("xp_voz_diaria", "segundos", "voz_segundos", guildId, userId, ahora, presentes);
 }
 
 /** 🔥 Ranking de rachas (#339): por mejor racha; cada fila lleva también la racha actual. */
