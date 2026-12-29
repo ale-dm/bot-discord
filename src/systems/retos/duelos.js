@@ -3,8 +3,8 @@
 const db = require("../../core/db");
 const bj = require("../blackjack");
 const { createLogger } = require("../../core/logger");
-const { MAX_RONDAS_PPT, MAX_EMPATES_SERIE, VICTORIAS_SERIE, PPT, DUENDE, SIN_EFECTIVO } = require("./constantes");
-const { error, SinEfectivo, SinBloqueo, motivoBloqueo, esParticipante, jugadaAlAzar, azar } = require("./comun");
+const { MAX_RONDAS_PPT, MAX_EMPATES_SERIE, VICTORIAS_SERIE, PPT, DUENDE } = require("./constantes");
+const { error, SinEfectivo, motivoBloqueo, esParticipante, jugadaAlAzar, azar, errorDeCobro } = require("./comun");
 const { obtener, guardarDatos, partidoDe } = require("./persistencia");
 const { unir, devolver, ganar, cobrarExtra } = require("./cobros");
 const { bloqueado } = require("./bloqueos");
@@ -111,8 +111,8 @@ function aceptar(retoId, userId) {
             empezar(actual);
         })();
     } catch (e) {
-        if (e instanceof SinBloqueo) return error(`❌ ${e.message}`);
-        if (e instanceof SinEfectivo) return error(SIN_EFECTIVO);
+        const r = errorDeCobro(e);
+        if (r) return r;
         if (e.message === "carrera") return error("Este reto ya no está pendiente.");
         throw e;
     }

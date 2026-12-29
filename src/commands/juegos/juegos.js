@@ -16,7 +16,7 @@ const carreras = require("./carreras");
 const torneo = require("./torneo");
 const guildSettings = require("../../systems/guildSettings");
 const mantenimiento = require("../../systems/mantenimiento");
-const { efimero, marcarDiferidoUpdate } = require("../../discord/respuestas");
+const { efimero, marcarDiferidoUpdate, duenoDelMensaje } = require("../../discord/respuestas");
 const { FLAG_V2, edicionV2 } = require("../../paneles/v2Comun");
 const { responderPortada } = require("../../juegos/casino/respuesta");
 const { asegurar } = require("../../systems/miembrosPresentes");
@@ -97,7 +97,7 @@ module.exports = {
     async handleButton(client, interaction) {
         const base = interaction;
         // Solo quien abrió el panel (por la metadata del mensaje).
-        const ownerId = interaction.message.interaction?.user?.id || interaction.message.interactionMetadata?.user?.id;
+        const ownerId = duenoDelMensaje(interaction);
         if (ownerId && ownerId !== interaction.user.id) {
             await interaction.reply({ content: "⛔ Solo quien usó el comando puede interactuar.", flags: MessageFlags.Ephemeral });
             return;

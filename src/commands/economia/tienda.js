@@ -11,7 +11,7 @@ const tienda = require("../../systems/tienda");
 const pase = require("../../systems/pase/pase");
 const paneles = require("../../paneles/tienda");
 const { createLogger } = require("../../core/logger");
-const { efimero: privado, responderAlOrigen } = require("../../discord/respuestas");
+const { efimero: privado, responderAlOrigen, duenoDelMensaje } = require("../../discord/respuestas");
 const { esAdmin } = require("../../core/permisos");
 const { CacheLimitada } = require("../../core/cacheLimitada");
 
@@ -232,7 +232,7 @@ module.exports = {
     async handleButton(client, interaction) {
         const id = interaction.customId;
         // Solo quien abrió el panel (el catálogo, el inventario y las compras son de cada uno).
-        const ownerId = interaction.message?.interaction?.user?.id || interaction.message?.interactionMetadata?.user?.id;
+        const ownerId = duenoDelMensaje(interaction);
         if (ownerId && ownerId !== interaction.user.id) {
             await interaction.reply(privado("⛔ Solo quien abrió la tienda puede usar estos botones."));
             return;

@@ -13,7 +13,7 @@ const { guardarAuditado } = require("./guardar");
 const { modalDuendeVoz } = require("./duendeVoz");
 const duendeDiccionario = require("./duendeDiccionario");
 const probabilidadCanal = require("./probabilidadCanal");
-const { buildDuendePanel, buildEventosPanel } = require("./vistas");
+const { JUEGOS_POR_CAMPO, buildDuendePanel, buildEventosPanel } = require("./vistas");
 const { guardarSeguro, guardarDeposito } = require("./economia");
 const { guardarAnadir, guardarQuitar } = require("./autoroles");
 const { guardarNuevo, guardarRequisitos } = require("./sorteos");
@@ -124,8 +124,6 @@ async function modalCasinoLimits(interaction, id, guildId) {
 }
 
 // Tope de apuesta y cooldown por juego (#460, #461): un número por juego; vacío o 0 = vale el general.
-const JUEGOS_POR_CAMPO = { bj: "blackjack", slots: "tragaperras", ruleta: "ruleta", ppt: "ppt", adivinar: "adivinar" };
-
 function valoresPorJuego(interaction, prefijo) {
     const valores = {};
     for (const [campo, juego] of Object.entries(JUEGOS_POR_CAMPO)) {

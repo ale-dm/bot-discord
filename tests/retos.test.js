@@ -413,6 +413,15 @@ describe("pestaña ⚔️ Retos y botones", () => {
         await botones.handleButton(null, i);
         expect(i.update).not.toHaveBeenCalled();
         expect(i.reply.mock.calls[0][0].content).toMatch(/Solo quien/);
+
+        // También cuando el dueño solo consta en la metadata del mensaje.
+        const otra = interaccion("retos_nuevo_duelo", {
+            user: { id: "intruso" },
+            message: { interactionMetadata: { user: { id: "ui-a" } } },
+        });
+        await botones.handleButton(null, otra);
+        expect(otra.update).not.toHaveBeenCalled();
+        expect(otra.reply).toHaveBeenCalledWith({ content: "⛔ Solo quien usó el comando puede interactuar.", flags: 64 });
     });
 
     test("resolver una porra desde su mensaje: solo admins, con un menú privado", async () => {

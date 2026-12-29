@@ -1,7 +1,6 @@
 // Porras: una pregunta con opciones en la que se entra con una cantidad, y un admin decide cuál gana.
 const db = require("../../core/db");
-const { error, SinEfectivo, SinBloqueo } = require("./comun");
-const { SIN_EFECTIVO } = require("./constantes");
+const { error, SinEfectivo, errorDeCobro } = require("./comun");
 const { obtener } = require("./persistencia");
 const { unir, devolver, ganar } = require("./cobros");
 
@@ -26,8 +25,8 @@ function entrarPorra(retoId, userId, indice) {
             db.prepare("UPDATE retos SET actualizado_en = ? WHERE id = ?").run(Date.now(), reto.id);
         })();
     } catch (e) {
-        if (e instanceof SinBloqueo) return error(`❌ ${e.message}`);
-        if (e instanceof SinEfectivo) return error(SIN_EFECTIVO);
+        const r = errorDeCobro(e);
+        if (r) return r;
         throw e;
     }
     return {

@@ -3,6 +3,7 @@ const db = require("../src/core/db");
 
 const guildSettings = require("../src/systems/guildSettings");
 const tx = require("../src/systems/casinoTransactions");
+const dinero = require("../src/systems/dinero");
 const activeGames = require("../src/systems/activeGames");
 
 const GUILD = "guild-test";
@@ -138,6 +139,34 @@ describe("activeGames (partidas interrumpidas por reinicio)", () => {
         expect(activeGames.reembolsarPendientes()).toBe(1);
         expect(saldo(u)).toBe(1000);
         expect(activeGames.reembolsarPendientes()).toBe(0);
+    });
+
+    test("reembolsarPendientes devuelve todo o nada: si falla una partida, no cambia nada", () => {
+        const u1 = nuevoUsuario(800);
+        const u2 = nuevoUsuario(700);
+        activeGames.registrar(u1, "blackjack", GUILD, 100);
+        activeGames.registrar(u2, "ruleta", GUILD, 200);
+        const original = dinero.apuntar;
+        let llamadas = 0;
+        const spy = jest.spyOn(dinero, "apuntar").mockImplementation((...args) => {
+            if (++llamadas === 2) throw new Error("fallo al apuntar");
+            return original.apply(dinero, args);
+        });
+        try {
+            expect(activeGames.reembolsarPendientes()).toBe(0);
+        } finally {
+            spy.mockRestore();
+        }
+        expect(saldo(u1)).toBe(800);
+        expect(saldo(u2)).toBe(700);
+        expect(db.prepare("SELECT COUNT(*) AS n FROM casino_partidas_activas WHERE userId IN (?, ?)").get(u1, u2).n).toBe(2);
+        expect(
+            db.prepare("SELECT COUNT(*) AS n FROM historial WHERE userId IN (?, ?) AND descripcion LIKE 'Reembolso:%'").get(u1, u2).n,
+        ).toBe(0);
+
+        expect(activeGames.reembolsarPendientes()).toBe(2);
+        expect(saldo(u1)).toBe(900);
+        expect(saldo(u2)).toBe(900);
     });
 
     test("una partida cerrada no se reembolsa", () => {

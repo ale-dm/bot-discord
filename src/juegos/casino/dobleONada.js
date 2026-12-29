@@ -10,7 +10,7 @@ const { NOMBRE } = require("../../paneles/casinoComun");
 const { createLogger } = require("../../core/logger");
 const { encolar } = require("./cola");
 const { responderConEscena } = require("./respuesta");
-const { efimero: privado } = require("../../discord/respuestas");
+const { efimero: privado, duenoDelMensaje } = require("../../discord/respuestas");
 const dibujo = require("./dobleDibujo");
 const { lineaFrase } = require("./frases");
 
@@ -97,7 +97,7 @@ module.exports = {
     async handleButton(client, interaction) {
         interaction = interaccionV2(interaction);
         const userId = interaction.user.id;
-        const dueno = interaction.message?.interaction?.user?.id || interaction.message?.interactionMetadata?.user?.id;
+        const dueno = duenoDelMensaje(interaction);
         if (dueno && dueno !== userId) return interaction.reply(privado("⛔ Solo quien usó el comando puede interactuar."));
         return encolar(userId, () => jugarDoble(interaction));
     },

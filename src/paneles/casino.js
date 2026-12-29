@@ -4,7 +4,7 @@
 const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
 const repo = require("../repositorios/casino");
 const { EMOJI, NOMBRE } = require("./casinoComun");
-const { filtroJuego, getUserStats } = require("./casinoDatos");
+const { getUserStats, estadisticasCasino } = require("./casinoDatos");
 const dobleONada = require("../systems/casino/dobleONada");
 const ruleta = require("./casinoRuleta");
 const autoexclusion = require("./casinoAutoexclusion");
@@ -15,12 +15,8 @@ const pantallas = require("./casinoPantallas");
 
 /** Los datos y las líneas de las estadísticas del casino (los usa la pestaña 📊 Stats de Lo mío). */
 function datosStatsCasino(userId, username, juego = null) {
-    const stats = getUserStats(userId, juego);
-    const f = filtroJuego(juego);
-    const winRate = stats.total > 0 ? ((stats.wins / stats.total) * 100).toFixed(1) : "0.0";
-    const roi = stats.apostado > 0 ? ((stats.ganancia / stats.apostado) * 100).toFixed(1) : "0.0";
-    const byGame = repo.porJuego(userId, f.sql, f.params);
-    const gameLines = byGame.map((r) => {
+    const { stats, winRate, roi, porJuego } = estadisticasCasino(userId, juego);
+    const gameLines = porJuego.map((r) => {
         const norm = r.juego === "slots" ? "tragaperras" : r.juego;
         const wr = r.p > 0 ? ((r.w / r.p) * 100).toFixed(0) : "0";
         const sign = r.g >= 0 ? "+" : "";

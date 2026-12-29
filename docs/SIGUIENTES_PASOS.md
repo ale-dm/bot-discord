@@ -93,7 +93,7 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   T-163; #1262, las subpantallas de la ficha por secciones, prueba manual T-164; y #1263, las subpantallas de
   Economía por bloques y filas, prueba manual T-165), código muerto (hecho en `developer` #1267, sistemas, servicios
   y admin), ayudas comunes (hechos en `developer` #1269 y #1270, #1271 de helpers V2 en los tests, #1272 de la
-  lógica repetida de apuestas y #1273 de sonidos y voz); quedan duplicados por área.
+  lógica repetida de apuestas, #1273 de sonidos y voz y #1274 de casino y juegos); quedan duplicados por área.
   Con #1263 quedan hechas todas las pantallas de la épica #1076: solo faltan sus pruebas manuales y publicarla.
   **Sin release hasta que el usuario la pida**; mientras dure, un arreglo urgente de producción saldría como hotfix
   desde `main`.
@@ -167,8 +167,8 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
    T-164) y #1263 (las subpantallas de Economía por bloques y filas, prueba manual T-165); con esto están
    hechas todas las pantallas de #1076; hechos #1267 del código muerto en sistemas, servicios y admin, #1268 en
    paneles, comandos y juegos, #1269 de ayudas comunes de paneles y admin, #1270 de texto, fechas, enteros y barajado,
-   #1271 de helpers V2 en los tests, #1272 de la lógica repetida de apuestas y #1273 de sonidos y voz; quedan duplicados
-   por área), sin release
+   #1271 de helpers V2 en los tests, #1272 de la lógica repetida de apuestas, #1273 de sonidos y voz y #1274 de casino
+   y juegos; quedan duplicados por área), sin release
    hasta que el usuario la pida. Detalle arriba.
 
 ## 3. IA híbrida: Gemini + OpenCode de fondo

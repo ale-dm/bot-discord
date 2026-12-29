@@ -7,16 +7,11 @@ const envios = require("../../discord/envios/torneos");
 const { mensajeTorneo, vistaTorneo } = require("../../paneles/torneo");
 const torneoDibujo = require("../../paneles/torneoDibujo");
 const { responderConEscena } = require("../../discord/envios/salasComun");
-const { registrarUsuario } = require("../../systems/casinoTransactions");
+const { registrar } = require("../../systems/casinoTransactions");
 const { efimero } = require("../../discord/respuestas");
 const { createLogger } = require("../../core/logger");
 
 const log = createLogger("Torneos");
-
-function registrar(interaction) {
-    const u = interaction?.user;
-    if (u?.id) registrarUsuario(u.id, u.username || u.id, u.tag || u.username || "");
-}
 
 module.exports = {
     componentHandlers: [{ types: ["button"], prefixes: ["torneo_"], method: "handleButton", acl: "torneo" }],

@@ -8,8 +8,7 @@
 const db = require("../core/db");
 const dinero = require("./dinero");
 const guildSettings = require("./guildSettings");
-const autoexclusion = require("./casinoAutoexclusion");
-const limitePerdidas = require("./limitePerdidas");
+const { motivoAutoexclusion, motivoLimite } = require("./casinoBloqueo");
 const { momentoMadrid } = require("../core/zonaMadrid");
 const { fmtNumero } = require("../core/formato");
 const { barajar } = require("../core/azar");
@@ -77,8 +76,8 @@ function partidasDeHoy(userId, ahora = Date.now()) {
 
 /** Entra en la sala pagando la entrada (como el casino: primero el dinero negro) y recibe su cartón. */
 function entrar(partidaId, userId, { azar = Math.random, ahora = Date.now() } = {}) {
-    const bloqueo = autoexclusion.mensajeBloqueo(userId, ahora);
-    if (bloqueo) return error(String(bloqueo).replace(/^❌\s*/, ""));
+    const bloqueo = motivoAutoexclusion(userId, ahora);
+    if (bloqueo) return error(bloqueo);
     if (partidasDeHoy(userId, ahora) >= CUPO_DIARIO) return error(`Ya has jugado ${CUPO_DIARIO} partidas de bingo hoy.`);
     return db.transaction(() => {
         const p = obtener(partidaId);
@@ -86,8 +85,8 @@ function entrar(partidaId, userId, { azar = Math.random, ahora = Date.now() } = 
         const dentro = jugadores(p.id);
         if (dentro.some((j) => j.userId === String(userId))) return error("Ya estás dentro.");
         if (dentro.length >= MAX_JUGADORES) return error(`La sala está llena (${MAX_JUGADORES} jugadores).`);
-        const tope = limitePerdidas.motivoDeBloqueo(userId, p.entrada, ahora);
-        if (tope) return error(String(tope).replace(/^❌\s*/, ""));
+        const tope = motivoLimite(userId, p.entrada, ahora);
+        if (tope) return error(tope);
         const negro = dinero.negroDelCobro(userId, p.entrada);
         if (!dinero.cobrarCombinado(userId, p.entrada)) return error(`Te hacen falta **${fmtNumero(p.entrada)}** 🪙.`);
         dinero.apuntar(userId, "casino", `Bingo #${p.id}: entrada`, -p.entrada);
