@@ -5,13 +5,17 @@ const { actualizar } = require("./respuestaV2");
 const logrosPanel = require("../paneles/perfil/logros");
 const vitrinaPanel = require("../paneles/perfil/vitrina");
 const rankingsPanel = require("../paneles/perfil/rankings");
+const pasePanel = require("../paneles/pase");
 const { seccionAbierta } = require("../paneles/perfil/perfilSecciones");
 
-/** ℹ️ de Logros, Vitrina y Rankings: explicación privada. Devuelve true si era uno de esos botones. */
+/** ℹ️ de Logros, Vitrina, Rankings y Pase: explicación privada. Devuelve true si era uno de esos botones. */
 async function atenderInfo(interaction, accion, parts = []) {
     let explicacion = { logrosinfo: logrosPanel.EXPLICACION, vitrinainfo: vitrinaPanel.EXPLICACION }[accion];
     if (!explicacion && accion === "rankinfo") {
         explicacion = rankingsPanel.explicacionRanking(parts[4], interaction.guildId);
+    }
+    if (!explicacion && accion === "paseinfo") {
+        explicacion = pasePanel.explicacionDe(parts[2]);
     }
     if (!explicacion) return false;
     await interaction.reply({ content: explicacion, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });

@@ -21,7 +21,7 @@ const invitacionesBotones = require("../src/perfil/invitaciones");
 const { createComponentRouter } = require("../src/core/componentRouter");
 const { FLAG_V2 } = require("../src/paneles/v2");
 const { contarLimites } = require("./helpers/limitesV2");
-const { texto, titulo, ids, filas, selects, campo } = require("./helpers/v2");
+const { texto, titulo, ids, filas, selects } = require("./helpers/v2");
 
 const G = "g-perfil-pase-inv";
 const U = "u";
@@ -221,9 +221,8 @@ test("/perfil seccion:pase entra directo y en privado; con usuario:otro no; desa
     expect(payload.flags & MessageFlags.Ephemeral).toBe(MessageFlags.Ephemeral);
     expect(payload.withResponse).toBe(true);
     expect(perfilPrivado.esDePerfilPrivado(id)).toBe(true);
-    expect(texto(payload)).toContain("XP del pase");
+    expect(texto(payload)).toContain("### 🎁 Cobrado\n-# Nada todavía.");
     expect(payload.files?.[0]?.name).toMatch(/^perfil-pase-animada-[0-9a-f]{12}\.gif$/);
-    expect(campo(payload, "Cobrado")).toBe("Nada todavía.");
     expect(ids(payload)).toContain(`perfil_mas_${U}_${U}`);
 
     const ajena = await correr({ usuario: OTRO });
@@ -263,7 +262,7 @@ test("el desplegable Más abre 🛡️ Pase en un mensaje nuevo privado, dos vec
     expect(publico.update).not.toHaveBeenCalled();
     expect(publico.deferReply).toHaveBeenCalledWith({ flags: MessageFlags.Ephemeral, withResponse: true });
     const payload = comprobar(publico.editReply.mock.calls.at(-1)[0], "pase privado");
-    expect(texto(payload)).toContain("XP del pase");
+    expect(texto(payload)).toContain("### 🎁 Cobrado");
     expect(payload.files?.[0]?.name).toMatch(/^perfil-pase-animada-[0-9a-f]{12}\.gif$/);
     const idEdit = await publico.editReply.mock.results[0].value;
     expect(perfilPrivado.esDePerfilPrivado(idEdit.id)).toBe(true);
@@ -317,7 +316,8 @@ test("las seis vistas del pase y el historial salen en V2, con sus botones y el 
     );
     for (const vista of ["resumen", "niveles", "misiones", "top", "topes", "historial"]) {
         const payload = comprobar(pantallaPase(G, U, vista), `vista ${vista}`);
-        expect(texto(payload)).toContain("Lo que ves solo lo ves tú");
+        expect(texto(payload)).not.toContain("Lo que ves solo lo ves tú");
+        expect(ids(payload)).toContain(`pase_info_${vista}`);
         expect(ids(payload)).toContain(`perfil_mas_${U}_${U}`);
         expect(filas(payload).length).toBeLessThanOrEqual(5);
         for (const boton of ["resumen", "niveles", "misiones", "top", "topes", "historial"]) {
@@ -325,7 +325,8 @@ test("las seis vistas del pase y el historial salen en V2, con sus botones y el 
         }
     }
     const historial = pantallaPase(G, U, "historial");
-    expect(titulo(historial)).toBe(`🕰️ Temporada ${numero}`);
+    expect(titulo(historial)).toBe("🕰️ Historial de temporadas");
+    expect(texto(historial)).toContain(`### 📜 Temporada ${numero}`);
     expect(selects(historial).some((s) => s.custom_id === "pase_historial_sel")).toBe(true);
 });
 

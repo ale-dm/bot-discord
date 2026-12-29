@@ -179,10 +179,10 @@ describe("día perfecto (#334)", () => {
     test("la vista de misiones enseña el día perfecto y la racha", () => {
         const g = G();
         const u = persona();
-        const antes = v2.campos(pantallaPase(g, u, "misiones", { ahora: HOY }))["Día perfecto"];
-        expect(antes).toMatch(/⬜ \*\*Día perfecto\*\* \(las tres misiones\): \+100 XP/);
+        const antes = descripcion(pantallaPase(g, u, "misiones", { ahora: HOY }));
+        expect(antes).toMatch(/### 🏆 Día perfecto\n-# ⬜ \*\*Día perfecto\*\* \(las tres misiones\): \+100 XP/);
         completarDia(g, u, HOY);
-        const despues = v2.campos(pantallaPase(g, u, "misiones", { ahora: HOY }))["Día perfecto"];
+        const despues = descripcion(pantallaPase(g, u, "misiones", { ahora: HOY }));
         expect(despues).toMatch(/✅ \*\*Día perfecto\*\*/);
         expect(despues).toMatch(/Racha:\*\* 1 día seguidos/);
     });
@@ -240,7 +240,7 @@ describe("racha de días perfectos (#335)", () => {
         const g = G();
         const u = persona();
         completarDia(g, u, HOY);
-        expect(v2.campo(pantallaPase(g, u, "resumen", { ahora: HOY }), "🔥 Racha")).toBe("1 día con las tres misiones");
+        expect(descripcion(pantallaPase(g, u, "resumen", { ahora: HOY }))).toContain("### 🔥 Racha\n-# **1 día** con las tres misiones");
     });
 });
 
@@ -338,7 +338,8 @@ describe("historial de temporadas (#300)", () => {
         const g = G();
         const [u1] = temporadaCerrada(g);
         const p = pantallaPase(g, persona(), "historial", { ahora: dia(16) });
-        expect(v2.titulo(p)).toBe("🕰️ Temporada 1");
+        expect(v2.titulo(p)).toBe("🕰️ Historial de temporadas");
+        expect(descripcion(p)).toContain("### 📜 Temporada 1");
         expect(descripcion(p)).toMatch(/2\*\* participantes/);
         expect(descripcion(p)).toContain(`<@${u1}>`);
         const menu = v2.selects(p).find((s) => s.custom_id === "pase_historial_sel");
@@ -351,7 +352,8 @@ describe("historial de temporadas (#300)", () => {
         historial.guardarResumen(g, 0); // el reloj del comando es el de verdad: se guarda el resumen a mano
         const i = { customId: "pase_historial_sel", guildId: g, user: { id: "x" }, values: ["0"], update: jest.fn(async () => {}) };
         await paseCmd.handleButton(null, i);
-        expect(v2.titulo(i.update.mock.calls[0][0])).toBe("🕰️ Temporada 1");
+        expect(v2.titulo(i.update.mock.calls[0][0])).toBe("🕰️ Historial de temporadas");
+        expect(descripcion(i.update.mock.calls[0][0])).toContain("### 📜 Temporada 1");
     });
 });
 
@@ -610,8 +612,7 @@ describe("objetos por nivel (#364)", () => {
         const id = objeto("Escudo");
         const nombre = db.prepare("SELECT nombre FROM objeto WHERE id = ?").get(id).nombre;
         guildSettings.setSetting(g, "pase.objetos", JSON.stringify({ 1: id }));
-        const c = v2.campos(pantallaPase(g, u, "niveles", { ahora: HOY }));
-        expect([c["Niveles 1–10"], c["Niveles 11–20"]].join("\n")).toContain(`🎁 **Nivel 1** · 80 🪙 + 🎒 ${nombre}`);
+        expect(descripcion(pantallaPase(g, u, "niveles", { ahora: HOY }))).toContain(`🎁 Nivel 1 · 80 🪙 + 🎒 ${nombre}`);
         const i = { customId: "pase_reclamar", guildId: g, user: { id: u }, update: jest.fn(async () => {}) };
         await paseCmd.handleButton(null, i);
         expect(v2.texto(i.update.mock.calls[0][0])).toContain("se cobran solas");
