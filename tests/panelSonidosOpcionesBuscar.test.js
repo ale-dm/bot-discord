@@ -15,21 +15,8 @@ const G = "g-op-buscar";
 const OTRO = "g-op-buscar-otro";
 const PRIVADO = FLAG_V2 | MessageFlags.Ephemeral;
 const EFIMERO = MessageFlags.Ephemeral;
-const json = (payload) => JSON.parse(JSON.stringify(payload, (k, v) => (v && typeof v.toJSON === "function" ? v.toJSON() : v)));
-const hijos = (payload) => json(payload).components[0].components;
-const textos = (payload) =>
-    hijos(payload)
-        .filter((c) => c.type === 10)
-        .map((c) => c.content);
-const botones = (payload) =>
-    hijos(payload)
-        .filter((c) => c.type === 1)
-        .flatMap((f) => f.components.filter((c) => c.type === 2));
-const headers = (payload) =>
-    hijos(payload)
-        .filter((c) => c.type === 1)
-        .map((f) => f.components.length);
-const ids = (payload) => botones(payload).map((b) => b.custom_id);
+const { json, filas, textosDirectos, botonesDirectos, idsDirectos } = require("./helpers/v2");
+const headers = (payload) => filas(payload).map((f) => f.components.length);
 
 function nuevo(nombre, { categoria = null, guildId = G } = {}) {
     const id = db
@@ -71,7 +58,7 @@ function esperarV2(payload, componentes) {
     expect(payload).not.toHaveProperty("content");
     expect(payload).not.toHaveProperty("embeds");
     expect(json(payload).components[0]).toMatchObject({ type: ComponentType.Container, accent_color: COLOR_AZUL });
-    const todos = ids(payload);
+    const todos = idsDirectos(payload);
     expect(new Set(todos).size).toBe(todos.length);
     expect(todos.every((id) => id.length <= 100)).toBe(true);
     expect(contarLimites(payload).componentes).toBe(componentes);
@@ -123,13 +110,13 @@ describe("búsqueda de sonidos en ⚙️ Opciones (#853)", () => {
 
         const p = buscar.pantallaResultados(G, miembro, "campana");
         esperarV2(p, 24);
-        expect(textos(p)[0]).toContain("Hay 17 coincidencias");
-        expect(textos(p)[0]).toContain("Afina la búsqueda");
-        const resultados = botones(p).filter((b) => b.custom_id.startsWith("snd_op_buscar_play_"));
+        expect(textosDirectos(p)[0]).toContain("Hay 17 coincidencias");
+        expect(textosDirectos(p)[0]).toContain("Afina la búsqueda");
+        const resultados = botonesDirectos(p).filter((b) => b.custom_id.startsWith("snd_op_buscar_play_"));
         expect(resultados).toHaveLength(15);
         expect(resultados.every((b) => b.label.startsWith("🔊 "))).toBe(true);
         expect(headers(p)).toEqual([5, 5, 5, 2]);
-        expect(ids(p)).toEqual(expect.arrayContaining(["snd_op_buscar", "snd_op_volver"]));
+        expect(idsDirectos(p)).toEqual(expect.arrayContaining(["snd_op_buscar", "snd_op_volver"]));
     });
 
     test("sin coincidencias lo dice y deja buscar otra vez y volver", () => {
@@ -138,9 +125,9 @@ describe("búsqueda de sonidos en ⚙️ Opciones (#853)", () => {
         const p = buscar.pantallaResultados(G, miembro, "zzz");
         esperarV2(p, 5);
         expect(p.attachments).toEqual([]);
-        expect(textos(p)[0]).toContain("No hay coincidencias");
-        expect(ids(p)).toEqual(["snd_op_buscar", "snd_op_volver"]);
-        expect(botones(p).find((b) => b.custom_id === "snd_op_volver").style).toBe(ButtonStyle.Primary);
+        expect(textosDirectos(p)[0]).toContain("No hay coincidencias");
+        expect(idsDirectos(p)).toEqual(["snd_op_buscar", "snd_op_volver"]);
+        expect(botonesDirectos(p).find((b) => b.custom_id === "snd_op_volver").style).toBe(ButtonStyle.Primary);
     });
 
     test("el peor caso con 15 nombres de 32 caracteres y consulta larga cumple los límites V2", () => {
@@ -164,8 +151,8 @@ describe("acciones de Buscar sonido (#853)", () => {
                 sonidos: { volumenGeneral: () => 1 },
             },
         );
-        expect(ids(menu)).toContain("snd_op_buscar");
-        expect(botones(menu).find((b) => b.custom_id === "snd_op_buscar").label).toBe("🔍 Buscar sonido");
+        expect(idsDirectos(menu)).toContain("snd_op_buscar");
+        expect(botonesDirectos(menu).find((b) => b.custom_id === "snd_op_buscar").label).toBe("🔍 Buscar sonido");
 
         const i = interaccion("snd_op_buscar");
         await enrutador.manejar({}, i);
@@ -188,14 +175,14 @@ describe("acciones de Buscar sonido (#853)", () => {
         expect(payload.attachments).toEqual([]);
         expect(payload).not.toHaveProperty("content");
         expect(payload).not.toHaveProperty("embeds");
-        expect(textos(payload)[0]).toContain("ESCÁYOLA");
-        expect(ids(payload)).toEqual(expect.arrayContaining([`snd_op_buscar_play_${escayola}`, "snd_op_buscar", "snd_op_volver"]));
-        expect(ids(payload)).not.toContain("snd_play_1");
+        expect(textosDirectos(payload)[0]).toContain("ESCÁYOLA");
+        expect(idsDirectos(payload)).toEqual(expect.arrayContaining([`snd_op_buscar_play_${escayola}`, "snd_op_buscar", "snd_op_volver"]));
+        expect(idsDirectos(payload)).not.toContain("snd_play_1");
 
         const otra = interaccion("snd_modal_buscar", { campos: { consulta: "nada" } });
         await enrutador.manejar({}, otra);
-        expect(textos(otra.editReply.mock.calls[0][0])[0]).toContain("No hay coincidencias");
-        expect(ids(otra.editReply.mock.calls[0][0])).toContain("snd_op_buscar");
+        expect(textosDirectos(otra.editReply.mock.calls[0][0])[0]).toContain("No hay coincidencias");
+        expect(idsDirectos(otra.editReply.mock.calls[0][0])).toContain("snd_op_buscar");
     });
 
     test("pulsar un resultado desde la pantalla privada suena sin depender del panel registrado", async () => {

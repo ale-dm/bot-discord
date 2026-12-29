@@ -10,16 +10,7 @@ const xpSystem = require("../src/systems/xpSystem");
 const G = "g-opciones-anadir";
 const PRIVADO = FLAG_V2 | MessageFlags.Ephemeral;
 const EFIMERO = MessageFlags.Ephemeral;
-const json = (payload) => JSON.parse(JSON.stringify(payload, (k, v) => (v && typeof v.toJSON === "function" ? v.toJSON() : v)));
-const hijos = (payload) => json(payload).components[0].components;
-const textos = (payload) =>
-    hijos(payload)
-        .filter((c) => c.type === 10)
-        .map((c) => c.content);
-const botones = (payload) =>
-    hijos(payload)
-        .filter((c) => c.type === 1)
-        .flatMap((f) => f.components.filter((c) => c.type === 2));
+const { json, children, textosDirectos, botonesDirectos } = require("./helpers/v2");
 
 function interaccion(customId = "", extra = {}) {
     const permisos = extra.permisos ?? { has: (p) => Boolean(extra.admin && p === "Administrator") };
@@ -218,12 +209,12 @@ describe("YouTube y vista previa en V2 (#860)", () => {
         expect(payload).not.toHaveProperty("content");
         expect(payload).not.toHaveProperty("embeds");
         expect(json(payload).components[0]).toMatchObject({ type: ComponentType.Container, accent_color: COLOR_AZUL });
-        expect(hijos(payload).map((c) => c.type)).toEqual([ComponentType.TextDisplay, ComponentType.File, ComponentType.ActionRow]);
-        expect(hijos(payload)[1]).toEqual({ type: 13, file: { url: "attachment://Mi-sonido.mp3" } });
+        expect(children(payload).map((c) => c.type)).toEqual([ComponentType.TextDisplay, ComponentType.File, ComponentType.ActionRow]);
+        expect(children(payload)[1]).toEqual({ type: 13, file: { url: "attachment://Mi-sonido.mp3" } });
         expect(payload.files).toHaveLength(1);
         expect(payload.files[0].name).toBe("Mi-sonido.mp3");
-        expect(textos(payload)[0]).toContain("👂 **Mi sonido** · escúchalo antes de añadirlo.");
-        const fila = botones(payload);
+        expect(textosDirectos(payload)[0]).toContain("👂 **Mi sonido** · escúchalo antes de añadirlo.");
+        const fila = botonesDirectos(payload);
         expect(fila.map((b) => b.custom_id)).toEqual(["snd_imp_play_tok", "snd_imp_ok_tok", "snd_imp_no_tok"]);
         expect(fila.map((b) => b.label)).toEqual(["▶ Soltar en el canal", "📥 Proponer", "Descartar"]);
         expect(payload.components.length).toBe(1);
@@ -239,13 +230,13 @@ describe("YouTube y vista previa en V2 (#860)", () => {
             const i = interaccion("snd_modal_yt");
             const p = importar.vistaPrevia(i, nombre, Buffer.from("x"), { importar: imp, ventajas: { tiene: () => false } });
             expect(p.files[0].name).toBe(archivoEsperado);
-            const componenteFile = hijos(p).find((c) => c.type === ComponentType.File);
+            const componenteFile = children(p).find((c) => c.type === ComponentType.File);
             expect(componenteFile).toEqual({
                 type: 13,
                 file: { url: `attachment://${archivoEsperado}` },
             });
             expect(componenteFile.file.url).toBe(`attachment://${p.files[0].name}`);
-            expect(textos(p)[0]).toContain(`👂 **${nombre}**`);
+            expect(textosDirectos(p)[0]).toContain(`👂 **${nombre}**`);
         }
     });
 
@@ -253,19 +244,19 @@ describe("YouTube y vista previa en V2 (#860)", () => {
         const imp = impFake({ preparar: jest.fn(() => "t2") });
         const admin = interaccion("snd_modal_yt", { admin: true });
         const p1 = importar.vistaPrevia(admin, "Clip", Buffer.from("x"), { importar: imp });
-        expect(botones(p1).find((b) => b.custom_id === "snd_imp_ok_t2").label).toBe("💾 Guardar");
+        expect(botonesDirectos(p1).find((b) => b.custom_id === "snd_imp_ok_t2").label).toBe("💾 Guardar");
         const ventaja = interaccion("snd_modal_yt");
         const p2 = importar.vistaPrevia(ventaja, "Clip", Buffer.from("x"), {
             importar: imp,
             ventajas: { tiene: () => true },
         });
-        expect(botones(p2).find((b) => b.custom_id === "snd_imp_ok_t2").label).toBe("💾 Guardar");
+        expect(botonesDirectos(p2).find((b) => b.custom_id === "snd_imp_ok_t2").label).toBe("💾 Guardar");
         const normal = interaccion("snd_modal_yt");
         const p3 = importar.vistaPrevia(normal, "Clip", Buffer.from("x"), {
             importar: imp,
             ventajas: { tiene: () => false },
         });
-        expect(botones(p3).find((b) => b.custom_id === "snd_imp_ok_t2").label).toBe("📥 Proponer");
+        expect(botonesDirectos(p3).find((b) => b.custom_id === "snd_imp_ok_t2").label).toBe("📥 Proponer");
     });
 
     test("YouTube no permite dos descargas a la vez de la misma persona", async () => {
@@ -367,7 +358,7 @@ describe("botones snd_imp_* de la vista previa (#860)", () => {
             expect(payload).not.toHaveProperty("embeds");
             expect(payload.attachments).toEqual([]);
             expect(contarComponentes(payload)).toBe(2);
-            expect(textos(payload)[0]).toBe(
+            expect(textosDirectos(payload)[0]).toBe(
                 adminEsperado ? "✅ **Clip** añadido al panel." : "📥 **Clip** enviado. Cuando un admin lo revise, te aviso por DM.",
             );
         }
@@ -386,7 +377,7 @@ describe("botones snd_imp_* de la vista previa (#860)", () => {
         expect(payload.flags).toBe(PRIVADO);
         expect(payload).not.toHaveProperty("content");
         expect(payload.attachments).toEqual([]);
-        expect(textos(payload)[0]).toBe("Descartado.");
+        expect(textosDirectos(payload)[0]).toBe("Descartado.");
     });
 });
 

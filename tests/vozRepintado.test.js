@@ -24,10 +24,7 @@ const deps = () => {
     c.destroy = jest.fn(() => c.emit("destroyed"));
     return { unirse: jest.fn(() => c), esperarListo: async () => {} };
 };
-const textos = (payload) =>
-    JSON.parse(JSON.stringify(payload, (k, v) => (v && typeof v.toJSON === "function" ? v.toJSON() : v)))
-        .components[0].components.filter((c) => c.type === 10)
-        .map((c) => c.content);
+const { textosDirectos } = require("./helpers/v2");
 
 function cliente() {
     const ediciones = [];
@@ -64,12 +61,12 @@ test("al arrancar repinta todos los paneles guardados con el estado actual", asy
     await jest.advanceTimersByTimeAsync(0);
     expect(ediciones.map((e) => e.mensajeId).sort()).toEqual(["m1", "m2"]);
     expect(ediciones.every((e) => e.payload.flags === FLAG_V2)).toBe(true);
-    expect(textos(ediciones[0].payload).join("\n")).toContain("no estoy en ningún canal");
+    expect(textosDirectos(ediciones[0].payload).join("\n")).toContain("no estoy en ningún canal");
 
     await presencia.conectar(canalVoz("v1"), { deps: deps() });
     await jest.advanceTimersByTimeAsync(1000);
     const trasArranque = ediciones.at(-1);
-    expect(textos(trasArranque.payload).join("\n")).toContain("Estoy en **Sala v1**");
+    expect(textosDirectos(trasArranque.payload).join("\n")).toContain("Estoy en **Sala v1**");
 });
 
 test("cambiar la presencia repinta todos los paneles del servidor y solo los suyos", async () => {
@@ -84,19 +81,19 @@ test("cambiar la presencia repinta todos los paneles del servidor y solo los suy
     await presencia.conectar(canalVoz("v1"), { deps: deps() });
     await jest.advanceTimersByTimeAsync(0);
     expect(ediciones.map((e) => e.mensajeId).sort()).toEqual(["m1", "m2"]);
-    expect(ediciones.every((e) => textos(e.payload).join("\n").includes("**Sala v1**"))).toBe(true);
+    expect(ediciones.every((e) => textosDirectos(e.payload).join("\n").includes("**Sala v1**"))).toBe(true);
 
     ediciones.length = 0;
     presencia.renovar(G, 60);
     await jest.advanceTimersByTimeAsync(1000);
     expect(ediciones.map((e) => e.mensajeId).sort()).toEqual(["m1", "m2"]);
-    expect(ediciones.every((e) => textos(e.payload).join("\n").includes("hasta"))).toBe(true);
+    expect(ediciones.every((e) => textosDirectos(e.payload).join("\n").includes("hasta"))).toBe(true);
 
     ediciones.length = 0;
     presencia.desconectar(G);
     await jest.advanceTimersByTimeAsync(1000);
     expect(ediciones.map((e) => e.mensajeId).sort()).toEqual(["m1", "m2"]);
-    expect(ediciones.every((e) => textos(e.payload).join("\n").includes("no estoy en ningún canal"))).toBe(true);
+    expect(ediciones.every((e) => textosDirectos(e.payload).join("\n").includes("no estoy en ningún canal"))).toBe(true);
 });
 
 test("las ráfagas de cambios se agrupan como en el panel de sonidos", async () => {
@@ -116,7 +113,7 @@ test("las ráfagas de cambios se agrupan como en el panel de sonidos", async () 
     expect(ediciones).toHaveLength(1);
     await jest.advanceTimersByTimeAsync(1);
     expect(ediciones).toHaveLength(2);
-    expect(textos(ediciones[1].payload).join("\n")).toContain("no estoy en ningún canal");
+    expect(textosDirectos(ediciones[1].payload).join("\n")).toContain("no estoy en ningún canal");
 });
 
 test("olvida el panel cuyo mensaje o canal ya no existe, y no pierde los demás", async () => {

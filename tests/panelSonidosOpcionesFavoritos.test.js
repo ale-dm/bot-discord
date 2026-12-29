@@ -18,22 +18,7 @@ const { contarLimites } = require("./helpers/limitesV2");
 const G = "g-op-favoritos";
 const PRIVADO = FLAG_V2 | MessageFlags.Ephemeral;
 const EFIMERO = MessageFlags.Ephemeral;
-const json = (payload) => JSON.parse(JSON.stringify(payload, (k, v) => (v && typeof v.toJSON === "function" ? v.toJSON() : v)));
-const hijos = (payload) => json(payload).components[0].components;
-const textos = (payload) =>
-    hijos(payload)
-        .filter((c) => c.type === 10)
-        .map((c) => c.content);
-const controles = (payload) =>
-    hijos(payload)
-        .filter((c) => c.type === 1)
-        .flatMap((f) => f.components.filter((c) => c.type === 2 || c.type === 3));
-const ids = (payload) => controles(payload).map((c) => c.custom_id);
-const botones = (payload) =>
-    hijos(payload)
-        .filter((c) => c.type === 1)
-        .flatMap((f) => f.components.filter((c) => c.type === 2));
-const selects = (payload) => controles(payload).filter((c) => c.type === 3);
+const { json, textosDirectos, botonesDirectos, selects, idsDirectos } = require("./helpers/v2");
 
 function interaccion(customId = "", extra = {}) {
     const userId = extra.userId ?? "u1";
@@ -74,7 +59,7 @@ function esperarV2(payload, componentes) {
     expect(payload).not.toHaveProperty("content");
     expect(payload).not.toHaveProperty("embeds");
     expect(json(payload).components[0]).toMatchObject({ type: ComponentType.Container, accent_color: COLOR_AZUL });
-    const todos = ids(payload);
+    const todos = idsDirectos(payload);
     expect(new Set(todos).size).toBe(todos.length);
     expect(todos.every((id) => id.length <= 100)).toBe(true);
     if (componentes !== undefined) expect(contarLimites(payload).componentes).toBe(componentes);
@@ -110,10 +95,10 @@ describe("vista de Favoritos en V2 (#861)", () => {
     test("sin favoritos es un V2 privado de 6 componentes con Añadir y Volver", () => {
         const p = opcionesFavoritos.pantallaFavoritos(G, "u1");
         esperarV2(p, 6);
-        expect(textos(p)[0]).toContain("Todavía no tienes favoritos");
-        expect(ids(p)).toEqual(["snd_op_fav_anadir", "snd_op_volver"]);
-        expect(ids(p)).not.toContain("snd_op_fav_quitar");
-        expect(ids(p)).not.toContain("snd_op_fav_llevar");
+        expect(textosDirectos(p)[0]).toContain("Todavía no tienes favoritos");
+        expect(idsDirectos(p)).toEqual(["snd_op_fav_anadir", "snd_op_volver"]);
+        expect(idsDirectos(p)).not.toContain("snd_op_fav_quitar");
+        expect(idsDirectos(p)).not.toContain("snd_op_fav_llevar");
     });
 
     test("con 40 favoritos y uno de MyInstants pagina de 15 en 15 en 27 componentes y cumple límites", () => {
@@ -122,18 +107,20 @@ describe("vista de Favoritos en V2 (#861)", () => {
         deFuera("u1", "a1.mp3", "Fuera");
         const p = opcionesFavoritos.pantallaFavoritos(G, "u1");
         esperarV2(p, 27);
-        expect(botones(p).filter((b) => b.custom_id.startsWith("snd_op_fav_play_"))).toHaveLength(15);
-        expect(ids(p)).toEqual(expect.arrayContaining(["snd_op_fav_anadir", "snd_op_fav_quitar", "snd_op_fav_llevar", "snd_op_fav_p_1"]));
+        expect(botonesDirectos(p).filter((b) => b.custom_id.startsWith("snd_op_fav_play_"))).toHaveLength(15);
+        expect(idsDirectos(p)).toEqual(
+            expect.arrayContaining(["snd_op_fav_anadir", "snd_op_fav_quitar", "snd_op_fav_llevar", "snd_op_fav_p_1"]),
+        );
 
         const p1 = opcionesFavoritos.pantallaFavoritos(G, "u1", { pagina: 1 });
         esperarV2(p1, 27);
-        expect(ids(p1)).toContain("snd_op_fav_p_2");
-        expect(botones(p1).filter((b) => b.custom_id.startsWith("snd_op_fav_play_"))).toHaveLength(15);
+        expect(idsDirectos(p1)).toContain("snd_op_fav_p_2");
+        expect(botonesDirectos(p1).filter((b) => b.custom_id.startsWith("snd_op_fav_play_"))).toHaveLength(15);
         const p2 = opcionesFavoritos.pantallaFavoritos(G, "u1", { pagina: 2 });
         esperarV2(p2, 23);
-        expect(botones(p2).filter((b) => b.custom_id.startsWith("snd_op_fav_play_"))).toHaveLength(10);
-        expect(ids(p2)).toContain("snd_op_fav_mi|a1.mp3");
-        expect(ids(p2)).toContain("snd_op_fav_p_0");
+        expect(botonesDirectos(p2).filter((b) => b.custom_id.startsWith("snd_op_fav_play_"))).toHaveLength(10);
+        expect(idsDirectos(p2)).toContain("snd_op_fav_mi|a1.mp3");
+        expect(idsDirectos(p2)).toContain("snd_op_fav_p_0");
     });
 
     test("los selectores paginan de 25 en 25, usan Volver a la lista y cumplen límites", async () => {
@@ -145,7 +132,7 @@ describe("vista de Favoritos en V2 (#861)", () => {
         expect(selects(payload)[0].custom_id).toBe("snd_op_fav_anadir_sel");
         expect(selects(payload)[0].options).toHaveLength(25);
         expect(selects(payload)[0].options.every((o) => o.label.length <= 100)).toBe(true);
-        expect(ids(payload)).toEqual(
+        expect(idsDirectos(payload)).toEqual(
             expect.arrayContaining(["snd_op_fav_pa_-1", "snd_op_fav_pa_info", "snd_op_fav_pa_1", "snd_op_fav_p_0"]),
         );
 
@@ -163,7 +150,9 @@ describe("vista de Favoritos en V2 (#861)", () => {
         esperarV2(pq, 10);
         expect(selects(pq)[0].custom_id).toBe("snd_op_fav_quitar_sel");
         expect(selects(pq)[0].options).toHaveLength(25);
-        expect(ids(pq)).toEqual(expect.arrayContaining(["snd_op_fav_pq_-1", "snd_op_fav_pq_info", "snd_op_fav_pq_1", "snd_op_fav_p_0"]));
+        expect(idsDirectos(pq)).toEqual(
+            expect.arrayContaining(["snd_op_fav_pq_-1", "snd_op_fav_pq_info", "snd_op_fav_pq_1", "snd_op_fav_p_0"]),
+        );
 
         const llevar = interaccion("snd_op_fav_llevar");
         await enrutador.manejar({}, llevar);
@@ -181,14 +170,14 @@ describe("vista de Favoritos en V2 (#861)", () => {
         expect(favoritosSistema.listar(G, "u1").map((f) => f.id)).toEqual([creados[0], creados[1]]);
         const payload = anadir.update.mock.calls[0][0];
         esperarV2(payload);
-        expect(textos(payload)[0]).toContain("➕ Añadidos: 2.");
+        expect(textosDirectos(payload)[0]).toContain("➕ Añadidos: 2.");
 
         favoritosSistema.anadir(G, "u1", creados.slice(0, 40));
         favoritosSistema.anadir(G, "u2", [creados[0]]);
         const tope = interaccion("snd_op_fav_anadir_sel", { values: [String(creados[40])] });
         await enrutador.manejar({}, tope);
         expect(favoritosSistema.listar(G, "u1")).toHaveLength(40);
-        expect(textos(tope.update.mock.calls[0][0])[0]).toContain("➕ Añadidos: 0.");
+        expect(textosDirectos(tope.update.mock.calls[0][0])[0]).toContain("➕ Añadidos: 0.");
 
         // u1 quita un favorito de u2 por valor: no le toca nada a u2.
         const ajeno = interaccion("snd_op_fav_quitar_sel", { values: [`s:${creados[0]}`], userId: "u1" });
@@ -199,7 +188,7 @@ describe("vista de Favoritos en V2 (#861)", () => {
         await enrutador.manejar({}, pagina);
         const p1 = pagina.update.mock.calls[0][0];
         esperarV2(p1);
-        expect(botones(p1).filter((b) => b.custom_id.startsWith("snd_op_fav_play_"))).toHaveLength(15);
+        expect(botonesDirectos(p1).filter((b) => b.custom_id.startsWith("snd_op_fav_play_"))).toHaveLength(15);
     });
 
     test("Volver desde un selector (snd_op_fav_p_0) regresa a la lista de favoritos", async () => {
@@ -209,8 +198,8 @@ describe("vista de Favoritos en V2 (#861)", () => {
         await enrutador.manejar({}, volver);
         const payload = volver.update.mock.calls[0][0];
         esperarV2(payload);
-        expect(textos(payload)[0]).toContain("Tus favoritos");
-        expect(ids(payload)).toContain(`snd_op_fav_play_${id}`);
+        expect(textosDirectos(payload)[0]).toContain("Tus favoritos");
+        expect(idsDirectos(payload)).toContain(`snd_op_fav_play_${id}`);
     });
 });
 
@@ -311,7 +300,7 @@ describe("acciones de Favoritos en V2 (#861)", () => {
             type: 13,
             file: { url: `attachment://${nombreArchivo}` },
         });
-        expect(ids(payload)).toEqual(["snd_imp_play_tok", "snd_imp_ok_tok", "snd_imp_no_tok"]);
+        expect(idsDirectos(payload)).toEqual(["snd_imp_play_tok", "snd_imp_ok_tok", "snd_imp_no_tok"]);
     });
 
     test("Llevar al panel con favorito caducado o preparación fallida no rompe", async () => {

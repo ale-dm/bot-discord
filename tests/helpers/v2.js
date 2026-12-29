@@ -21,7 +21,14 @@ function panel(payload) {
 
 const texto = (payload) => panel(payload).texto;
 const children = (payload) => panel(payload).hijos;
+const textosDirectos = (payload) =>
+    children(payload)
+        .filter((c) => c && c.type === 10)
+        .map((c) => c.content);
 const filas = (payload) => panel(payload).filas;
+const controles = (payload) => filas(payload).flatMap((f) => f.components.filter((c) => c.type === 2 || c.type === 3));
+const botonesDirectos = (payload) => filas(payload).flatMap((f) => f.components.filter((c) => c.type === 2));
+const idsDirectos = (payload) => controles(payload).map((c) => c.custom_id);
 function botones(payload) {
     const { hijos } = panel(payload);
     const lista = [];
@@ -87,4 +94,21 @@ function campo(payload, nombre) {
     return campos(payload)[nombre];
 }
 
-module.exports = { json, panel, texto, children, filas, botones, selects, ids, titulo, campo, listaCampos, campos };
+module.exports = {
+    json,
+    panel,
+    texto,
+    children,
+    textosDirectos,
+    filas,
+    controles,
+    botonesDirectos,
+    botones,
+    selects,
+    idsDirectos,
+    ids,
+    titulo,
+    campo,
+    listaCampos,
+    campos,
+};

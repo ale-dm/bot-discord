@@ -16,22 +16,7 @@ const G = "g-op-escuchar";
 const OTRO = "g-op-escuchar-otro";
 const PRIVADO = FLAG_V2 | MessageFlags.Ephemeral;
 const EFIMERO = MessageFlags.Ephemeral;
-const json = (payload) => JSON.parse(JSON.stringify(payload, (k, v) => (v && typeof v.toJSON === "function" ? v.toJSON() : v)));
-const hijos = (payload) => json(payload).components[0].components;
-const textos = (payload) =>
-    hijos(payload)
-        .filter((c) => c.type === 10)
-        .map((c) => c.content);
-const controles = (payload) =>
-    hijos(payload)
-        .filter((c) => c.type === 1)
-        .flatMap((f) => f.components.filter((c) => c.type === 2 || c.type === 3));
-const ids = (payload) => controles(payload).map((c) => c.custom_id);
-const botones = (payload) =>
-    hijos(payload)
-        .filter((c) => c.type === 1)
-        .flatMap((f) => f.components.filter((c) => c.type === 2));
-const selects = (payload) => controles(payload).filter((c) => c.type === 3);
+const { json, children, textosDirectos, botonesDirectos, selects, idsDirectos } = require("./helpers/v2");
 
 function interaccion(customId = "", extra = {}) {
     const userId = extra.userId ?? "u1";
@@ -70,7 +55,7 @@ function esperarV2(payload) {
     expect(payload).not.toHaveProperty("content");
     expect(payload).not.toHaveProperty("embeds");
     expect(json(payload).components[0]).toMatchObject({ type: 17, accent_color: COLOR_AZUL });
-    const todos = ids(payload);
+    const todos = idsDirectos(payload);
     expect(new Set(todos).size).toBe(todos.length);
     expect(todos.every((id) => id.length <= 100)).toBe(true);
 }
@@ -99,9 +84,9 @@ describe("vista de Escuchar en privado en V2 (#861)", () => {
         esperarV2(p);
         expect(contarLimites(p).componentes).toBe(4);
         expect(p.attachments).toEqual([]);
-        expect(textos(p)[0]).toContain("👂 **Escuchar en privado**");
-        expect(textos(p)[0]).toContain("Todavía no hay sonidos para escuchar.");
-        expect(ids(p)).toEqual(["snd_op_volver"]);
+        expect(textosDirectos(p)[0]).toContain("👂 **Escuchar en privado**");
+        expect(textosDirectos(p)[0]).toContain("Todavía no hay sonidos para escuchar.");
+        expect(idsDirectos(p)).toEqual(["snd_op_volver"]);
     });
 
     test("el selector pagina de 25 en 25, cumple límites con nombres de 80 y tiene ids únicos", async () => {
@@ -118,7 +103,7 @@ describe("vista de Escuchar en privado en V2 (#861)", () => {
         expect(selector.custom_id).toBe("snd_op_oir_select");
         expect(selector.options).toHaveLength(25);
         expect(selector.options.every((o) => o.label.length <= 100)).toBe(true);
-        expect(ids(payload)).toEqual(expect.arrayContaining(["snd_op_oir_p_-1", "snd_op_oir_p_info", "snd_op_oir_p_1"]));
+        expect(idsDirectos(payload)).toEqual(expect.arrayContaining(["snd_op_oir_p_-1", "snd_op_oir_p_info", "snd_op_oir_p_1"]));
 
         const pagina = interaccion("snd_op_oir_p_1");
         await enrutador.manejar({}, pagina);
@@ -138,11 +123,11 @@ describe("audio de Escuchar en privado en V2 (#861)", () => {
         await enrutador.manejar({}, i);
         const payload = i.update.mock.calls[0][0];
         esperarV2(payload);
-        expect(textos(payload)[0]).toBe("👂 **Audio prueba**");
+        expect(textosDirectos(payload)[0]).toBe("👂 **Audio prueba**");
         expect(payload.files).toHaveLength(1);
         expect(payload.files[0].name).toBe("Audio-prueba.mp3");
         expect(payload.attachments).toEqual([]);
-        const componentes = hijos(payload);
+        const componentes = children(payload);
         expect(componentes.find((c) => c.type === 13)).toEqual({
             type: 13,
             file: { url: "attachment://Audio-prueba.mp3" },
@@ -174,13 +159,13 @@ describe("audio de Escuchar en privado en V2 (#861)", () => {
             const payload = i.update.mock.calls[0][0];
             esperarV2(payload);
             expect(payload.files[0].name).toBe(archivoEsperado);
-            const componenteFile = hijos(payload).find((c) => c.type === 13);
+            const componenteFile = children(payload).find((c) => c.type === 13);
             expect(componenteFile).toEqual({
                 type: 13,
                 file: { url: `attachment://${archivoEsperado}` },
             });
             expect(componenteFile.file.url).toBe(`attachment://${payload.files[0].name}`);
-            expect(textos(payload)[0]).toBe(`👂 **${nombre}**`);
+            expect(textosDirectos(payload)[0]).toBe(`👂 **${nombre}**`);
         }
     });
 
@@ -246,8 +231,8 @@ describe("audio de Escuchar en privado en V2 (#861)", () => {
             expect(p.attachments).toEqual([]);
             expect(p.files).toBeUndefined();
             expect(contarLimites(p).componentes).toBe(4);
-            expect(textos(p)[0]).toContain("🔒 Ese sonido ya no existe o no lo puedes usar.");
-            expect(botones(p)[0].custom_id).toBe("snd_op_volver");
+            expect(textosDirectos(p)[0]).toContain("🔒 Ese sonido ya no existe o no lo puedes usar.");
+            expect(botonesDirectos(p)[0].custom_id).toBe("snd_op_volver");
         }
     });
 
@@ -259,7 +244,7 @@ describe("audio de Escuchar en privado en V2 (#861)", () => {
         esperarV2(payload);
         expect(payload.attachments).toEqual([]);
         expect(payload.files).toBeUndefined();
-        expect(textos(payload)[0]).toBe("❌ No pude adjuntar ese sonido.");
+        expect(textosDirectos(payload)[0]).toBe("❌ No pude adjuntar ese sonido.");
 
         for (const [customId, extra] of [
             ["snd_op_oir_inventado", {}],

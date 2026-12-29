@@ -21,17 +21,7 @@ const G = "g-op-historial";
 const OTRO = "g-op-historial-otro";
 const PRIVADO = FLAG_V2 | MessageFlags.Ephemeral;
 const EFIMERO = MessageFlags.Ephemeral;
-const json = (payload) => JSON.parse(JSON.stringify(payload, (k, v) => (v && typeof v.toJSON === "function" ? v.toJSON() : v)));
-const hijos = (payload) => json(payload).components[0].components;
-const textos = (payload) =>
-    hijos(payload)
-        .filter((c) => c.type === 10)
-        .map((c) => c.content);
-const botones = (payload) =>
-    hijos(payload)
-        .filter((c) => c.type === 1)
-        .flatMap((f) => f.components.filter((c) => c.type === 2));
-const ids = (payload) => botones(payload).map((b) => b.custom_id);
+const { json, children, textosDirectos, botonesDirectos, idsDirectos } = require("./helpers/v2");
 
 function interaccion(customId = "", extra = {}) {
     const userId = extra.userId ?? "u1";
@@ -73,7 +63,7 @@ function esperarV2(payload) {
     expect(payload).not.toHaveProperty("content");
     expect(payload).not.toHaveProperty("embeds");
     expect(json(payload).components[0]).toMatchObject({ type: ComponentType.Container, accent_color: COLOR_AZUL });
-    const todos = ids(payload);
+    const todos = idsDirectos(payload);
     expect(new Set(todos).size).toBe(todos.length);
     expect(todos.every((id) => id.length <= 100)).toBe(true);
     expect(contarLimites(payload).componentes).toBeLessThanOrEqual(40);
@@ -135,10 +125,10 @@ describe("pantalla de 🕘 Historial (#758)", () => {
         const p = historial.pantallaHistorial(G);
         esperarV2(p);
         expect(p.attachments).toEqual([]);
-        expect(textos(p).join("\n")).toContain("Todavía no ha sonado ningún sonido");
-        expect(ids(p)).toEqual(["snd_op_volver"]);
-        expect(botones(p)[0].style).toBe(ButtonStyle.Primary);
-        expect(botones(p)[0].label).toBe("↩️ Volver");
+        expect(textosDirectos(p).join("\n")).toContain("Todavía no ha sonado ningún sonido");
+        expect(idsDirectos(p)).toEqual(["snd_op_volver"]);
+        expect(botonesDirectos(p)[0].style).toBe(ButtonStyle.Primary);
+        expect(botonesDirectos(p)[0].label).toBe("↩️ Volver");
     });
 
     test("cada entrada enseña nombre, quién y cuándo; servidor y MyInstants llevan botón y Decir o YouTube no", () => {
@@ -149,7 +139,7 @@ describe("pantalla de 🕘 Historial (#758)", () => {
         sonando.anunciar({ guildId: G, sonidoId: "suelto:u1", nombre: "De YouTube", quien: "Carla" })();
         const p = historial.pantallaHistorial(G);
         esperarV2(p);
-        const cuerpo = textos(p)[1];
+        const cuerpo = textosDirectos(p)[1];
         expect(cuerpo).toContain("De YouTube");
         expect(cuerpo).toContain("Carla");
         expect(cuerpo).toContain("Bruh");
@@ -161,8 +151,8 @@ describe("pantalla de 🕘 Historial (#758)", () => {
         expect(cuerpo).toContain("\\*Gong\\*");
 
         const relanzables = sonando.historial(G).filter((e) => historial.tipoDe(e.sonidoId));
-        expect(ids(p)).toEqual([`snd_op_hist_p_${relanzables[0].clave}`, `snd_op_hist_p_${relanzables[1].clave}`, "snd_op_volver"]);
-        expect(botones(p).map((b) => b.label)).toEqual(["🔊 Bruh", "🔊 \\*Gong\\*", "↩️ Volver"]);
+        expect(idsDirectos(p)).toEqual([`snd_op_hist_p_${relanzables[0].clave}`, `snd_op_hist_p_${relanzables[1].clave}`, "snd_op_volver"]);
+        expect(botonesDirectos(p).map((b) => b.label)).toEqual(["🔊 Bruh", "🔊 \\*Gong\\*", "↩️ Volver"]);
     });
 
     test("el peor caso con 10 lanzables y nombres largos cumple los límites V2", () => {
@@ -176,10 +166,10 @@ describe("pantalla de 🕘 Historial (#758)", () => {
         }
         const p = historial.pantallaHistorial(G);
         esperarV2(p);
-        expect(botones(p).filter((b) => b.custom_id.startsWith("snd_op_hist_p_"))).toHaveLength(10);
-        const filas = hijos(p).filter((c) => c.type === 1);
+        expect(botonesDirectos(p).filter((b) => b.custom_id.startsWith("snd_op_hist_p_"))).toHaveLength(10);
+        const filas = children(p).filter((c) => c.type === 1);
         expect(filas.every((f) => f.components.length <= 5)).toBe(true);
-        expect(botones(p).every((b) => b.label.length <= 80)).toBe(true);
+        expect(botonesDirectos(p).every((b) => b.label.length <= 80)).toBe(true);
     });
 });
 
@@ -190,16 +180,16 @@ describe("acciones de 🕘 Historial (#758)", () => {
             { vista: {} },
             { ajustes: { categorias: () => [] }, presencia: { actual: () => null }, sonidos: { volumenGeneral: () => 1 } },
         );
-        expect(ids(menu)).toContain("snd_op_hist");
-        expect(botones(menu).find((b) => b.custom_id === "snd_op_hist").label).toBe("🕘 Historial");
+        expect(idsDirectos(menu)).toContain("snd_op_hist");
+        expect(botonesDirectos(menu).find((b) => b.custom_id === "snd_op_hist").label).toBe("🕘 Historial");
 
         sonando.anunciar({ guildId: G, sonidoId: 1, nombre: "Uno", quien: "Ana" })();
         const i = interaccion("snd_op_hist");
         await enrutador.manejar({}, i);
         const p = i.update.mock.calls[0][0];
         esperarV2(p);
-        expect(textos(p)[0]).toContain("Historial");
-        expect(ids(p)).toContain("snd_op_volver");
+        expect(textosDirectos(p)[0]).toContain("Historial");
+        expect(idsDirectos(p)).toContain("snd_op_volver");
     });
 
     test("relanzar un sonido del servidor desde la pantalla privada suena con las reglas de pulsar", async () => {
