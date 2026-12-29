@@ -9,6 +9,7 @@
 const db = require("../core/db");
 const dinero = require("./dinero");
 const { fmtNumero } = require("../core/formato");
+const { enteroEnRango } = require("../core/numeros");
 
 const DIA_MS = 24 * 3600 * 1000;
 const INTERES_MAX = 50;
@@ -22,7 +23,6 @@ const AVISO_MS = DIA_MS;
 const ABIERTOS = "('activo', 'deuda')";
 
 const error = (motivo) => ({ ok: false, motivo });
-const entero = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
 
 const leer = (p) => (p ? { ...p, falta: p.total - p.pagado } : null);
 const obtener = (id) => leer(db.prepare("SELECT * FROM prestamos_jugadores WHERE id = ?").get(Number(id)));
@@ -36,8 +36,8 @@ const cuenta = (campo, userId, estados) =>
 /** Por qué no se puede prestar esto, o null. Se comprueba al proponer y otra vez al aceptar. */
 function motivoNoPrestar({ prestamista, prestatario, cantidad, interes, dias }, { aceptando = false } = {}) {
     if (String(prestamista) === String(prestatario)) return "No puedes prestarte dinero a ti mismo.";
-    if (!entero(interes, 0, INTERES_MAX)) return `El interés va de 0 a ${INTERES_MAX} %.`;
-    if (!entero(dias, 1, PLAZO_MAX)) return `El plazo va de 1 a ${PLAZO_MAX} días.`;
+    if (!enteroEnRango(interes, 0, INTERES_MAX)) return `El interés va de 0 a ${INTERES_MAX} %.`;
+    if (!enteroEnRango(dias, 1, PLAZO_MAX)) return `El plazo va de 1 a ${PLAZO_MAX} días.`;
     const errorCantidad = dinero.validarCantidad(cantidad);
     if (errorCantidad) return errorCantidad;
     const tope = Math.floor((dinero.cuenta(prestamista).banco * PCT_BANCO) / 100);
@@ -124,7 +124,7 @@ function pagar(id, userId, cantidad = null, ahora = Date.now()) {
         if (!p || !["activo", "deuda"].includes(p.estado)) return error("Ese préstamo ya no está abierto.");
         if (p.prestatario !== String(userId)) return error("Ese préstamo no lo debes tú.");
         const importe = cantidad === null ? p.falta : cantidad;
-        if (!entero(importe, 1, p.falta)) return error(`Puedes pagar de 1 a ${fmtNumero(p.falta)} 🪙.`);
+        if (!enteroEnRango(importe, 1, p.falta)) return error(`Puedes pagar de 1 a ${fmtNumero(p.falta)} 🪙.`);
         if (!dinero.cobrar(userId, importe)) return error("No te llega el efectivo. Saca del banco primero.");
         registrarCobro(p, importe, ahora, "del efectivo");
         return { ok: true, prestamo: obtener(p.id), pagado: importe };

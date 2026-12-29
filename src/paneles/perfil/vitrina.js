@@ -6,6 +6,7 @@ const achievements = require("../../systems/achievementsSystem");
 const vitrina = require("../../systems/logros/vitrina");
 const { actualizar } = require("../../perfil/respuestaV2");
 const { avisoRapido } = require("../../discord/respuestas");
+const { normalizarTexto } = require("../../core/texto");
 const { tokenBusqueda } = require("./logros");
 const { boton, texto: textoV2 } = require("../v2Comun");
 const { paginaDeLista } = require("../menuPaginado");
@@ -20,11 +21,7 @@ const EXPLICACION =
     `Marca hasta **${MAX} logros conseguidos** para enseñarlos en tu /perfil. Elige en la lista y pulsa ` +
     "**✅ Guardar** para confirmar; **Cancelar** vuelve a lo guardado. Los de Plex ocultos no se enseñan a los demás.";
 
-const normalizar = (texto) =>
-    String(texto || "")
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .toLowerCase();
+const normalizar = (texto) => normalizarTexto(texto);
 
 /** El texto de búsqueda de un trozo de customId `q-...`, o "". */
 function textoDeToken(part) {

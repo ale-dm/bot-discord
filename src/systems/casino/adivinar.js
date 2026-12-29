@@ -2,9 +2,10 @@
 // cobro de cada final (perder, acertar el palo, retirarse o abandonar). juegos/casino/adivinar lleva las rondas,
 // los botones y los mensajes.
 const { procesarGanancia, procesarPerdida, applyRtp } = require("../casinoTransactions");
+const { barajar } = require("../../core/azar");
 
-// Baraja de 52 cartas mezclada (Fisher-Yates con Math.random)
-function crearBaraja() {
+// Baraja de 52 cartas mezclada (Fisher-Yates con el azar dado, Math.random por defecto)
+function crearBaraja(rng = Math.random) {
     const palos = ["♠", "♣", "♥", "♦"];
     const valores = [2, 3, 4, 5, 6, 7, 8, 9, 10, "J", "Q", "K", "A"];
     const baraja = [];
@@ -13,12 +14,7 @@ function crearBaraja() {
             baraja.push({ palo, valor });
         }
     }
-    // Mezclar baraja
-    for (let i = baraja.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [baraja[i], baraja[j]] = [baraja[j], baraja[i]];
-    }
-    return baraja;
+    return barajar(baraja, rng);
 }
 
 // Utilidad para comparar valores de cartas

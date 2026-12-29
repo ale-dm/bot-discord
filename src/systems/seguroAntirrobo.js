@@ -7,6 +7,7 @@ const dinero = require("./dinero");
 const guildSettings = require("./guildSettings");
 const ventajas = require("./ventajas");
 const { createLogger } = require("../core/logger");
+const { enteroEnRangoODefecto } = require("../core/numeros");
 
 const log = createLogger("Seguro");
 const HORA_MS = 60 * 60 * 1000;
@@ -16,19 +17,14 @@ const DEFECTOS = { precio: 2000, horas: 24, cooldownHoras: 1, topeDias: 7 };
 const PROB_FALLO = 0.6;
 const REDUCCION = 0.5;
 
-function entero(valor, defecto, min, max) {
-    const n = Number(valor);
-    return Number.isInteger(n) && n >= min && n <= max ? n : defecto;
-}
-
 /** Precio, duración, cooldown y tope del servidor, con los valores por defecto de la issue. */
 function config(guildId) {
     const e = (guildId && guildSettings.getSettings(guildId).economia) || {};
     return {
-        precio: entero(e.seguro_precio, DEFECTOS.precio, 1, 1_000_000),
-        horas: entero(e.seguro_horas, DEFECTOS.horas, 1, 24 * 30),
-        cooldownMs: entero(e.seguro_cooldown_h, DEFECTOS.cooldownHoras, 0, 24 * 30) * HORA_MS,
-        topeMs: entero(e.seguro_tope_dias, DEFECTOS.topeDias, 1, 365) * DIA_MS,
+        precio: enteroEnRangoODefecto(e.seguro_precio, DEFECTOS.precio, 1, 1_000_000),
+        horas: enteroEnRangoODefecto(e.seguro_horas, DEFECTOS.horas, 1, 24 * 30),
+        cooldownMs: enteroEnRangoODefecto(e.seguro_cooldown_h, DEFECTOS.cooldownHoras, 0, 24 * 30) * HORA_MS,
+        topeMs: enteroEnRangoODefecto(e.seguro_tope_dias, DEFECTOS.topeDias, 1, 365) * DIA_MS,
     };
 }
 

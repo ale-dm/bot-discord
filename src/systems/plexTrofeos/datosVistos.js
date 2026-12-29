@@ -4,6 +4,7 @@ const db = require("../../core/db");
 const plexFichas = require("../plexFichas");
 const plexIdiomas = require("../plexIdiomas");
 const { slug, canonico, normalizar, clavePelicula } = require("./base");
+const { momentoMadrid } = require("../../core/zonaMadrid");
 
 // ─── Lo que ha visto cada uno ────────────────────────────────────────────────
 /** Lo que es igual para todos en una evaluación: las fichas, qué es anime, directores y sagas de la biblioteca. */
@@ -191,11 +192,10 @@ function mejorRacha(guildId, tautulliUserId, desde = 0, hasta = Number.MAX_SAFE_
 
 /** Los días (AAAA-MM-DD, hora de Madrid) en los que alguien vio algo en Plex, con repetidos y sin ordenar. */
 function diasVistos(guildId, tautulliUserId, desde = 0, hasta = Number.MAX_SAFE_INTEGER) {
-    const { momento } = require("../plexHistorial");
     return db
         .prepare("SELECT inicio FROM plex_reproducciones WHERE guildId = ? AND tautulliUserId = ? AND inicio >= ? AND inicio < ?")
         .all(guildId, String(tautulliUserId), desde, hasta)
-        .map((f) => momento(f.inicio).dia);
+        .map((f) => momentoMadrid(f.inicio * 1000).dia);
 }
 
 /** Horas, películas y episodios distintos vistos entre dos fechas (unix, s): para los trofeos de admin con fechas. */

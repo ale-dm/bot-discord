@@ -12,6 +12,7 @@ const autoexclusion = require("./casinoAutoexclusion");
 const limitePerdidas = require("./limitePerdidas");
 const { momentoMadrid } = require("../core/zonaMadrid");
 const { fmtNumero } = require("../core/formato");
+const { barajar } = require("../core/azar");
 
 const MIN_JUGADORES = 2;
 const MAX_JUGADORES = 6;
@@ -24,16 +25,6 @@ const LIBRE = 0;
 const error = (motivo) => ({ ok: false, motivo });
 
 const entrada = (guildId) => Math.max(1, Number(guildSettings.getSettings(guildId).bingo.entrada) || 100);
-
-/** Baraja una lista con el azar dado (Fisher-Yates). */
-function barajar(lista, azar) {
-    const x = [...lista];
-    for (let i = x.length - 1; i > 0; i--) {
-        const j = Math.floor(azar() * (i + 1));
-        [x[i], x[j]] = [x[j], x[i]];
-    }
-    return x;
-}
 
 /** Un cartón de 5×5 por columnas (cartón[columna][fila]), con el centro libre (0). */
 function carton(azar = Math.random) {

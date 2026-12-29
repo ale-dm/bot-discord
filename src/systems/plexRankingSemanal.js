@@ -20,9 +20,9 @@ const { filtrar, asegurar } = require("./miembrosPresentes");
 const HORA = 10;
 const PUESTOS = 5;
 const MEDALLAS = ["🥇", "🥈", "🥉", "4️⃣", "5️⃣"];
-const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 
 const { aFecha, sumarDias, diaSemana, semanaAnterior } = require("../core/zonaMadrid");
+const { rangoSemana } = require("../core/fechas");
 
 /**
  * Quién ha visto más Plex esa semana, de más a menos (solo los vinculados que han visto algo): tiempo visto sin pausas
@@ -70,14 +70,6 @@ function duracion(segundos) {
     return min ? `${h} h ${min} min` : `${h} h`;
 }
 
-function fechas({ lunes, domingo }) {
-    const f = (dia) => {
-        const d = aFecha(dia);
-        return `${d.getUTCDate()} de ${MESES[d.getUTCMonth()]}`;
-    };
-    return `del ${f(lunes)} al ${f(domingo)}`;
-}
-
 function vistos({ episodios, peliculas }) {
     const partes = [];
     if (episodios) partes.push(`${episodios} episodio${episodios === 1 ? "" : "s"}`);
@@ -87,7 +79,7 @@ function vistos({ episodios, peliculas }) {
 
 /** El mensaje del ranking: el primero, mencionado (solo a él le llega el aviso), y la lista de los 5 primeros. */
 function mensaje(lista, semana) {
-    const cabecera = `🍿 **Ranking semanal de Plex** · ${fechas(semana)}`;
+    const cabecera = `🍿 **Ranking semanal de Plex** · ${rangoSemana(semana)}`;
     if (!lista.length) {
         return { content: `${cabecera}\n\nEsta semana nadie ha visto nada en Plex. 😴`, allowedMentions: { parse: [] } };
     }

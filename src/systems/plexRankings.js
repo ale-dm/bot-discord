@@ -7,9 +7,9 @@ const plexTrofeos = require("./plexTrofeos");
 const plexHistorial = require("./plexHistorial");
 const achievements = require("./achievementsSystem");
 const { filtrar } = require("./miembrosPresentes");
+const { MESES } = require("../core/fechas");
 
 const PUESTOS = 5;
-const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 
 const deIdioma = (a) => String(a.event || "").startsWith("plex_idioma_") || a.trofeo === "idioma";
 

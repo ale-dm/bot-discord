@@ -4,6 +4,7 @@ const { CATALOG } = require("../../systems/achievementsSystem");
 const log = require("../../core/logger").createLogger("ayuda");
 const { esAdmin } = require("../../core/permisos");
 const { recortar } = require("../../core/formato");
+const { normalizarTexto } = require("../../core/texto");
 
 // Guía del bot dentro de Discord. El contenido sigue a docs/FUNCIONALIDADES.md: si se
 // añade o cambia un comando, actualizar las dos cosas.
@@ -259,11 +260,7 @@ const MAX_RESULTADOS = 8;
 const MAX_LINEA = 280;
 
 /** Sin tildes ni mayúsculas, para que «tienda», «Tienda» y «ECONOMÍA»/«economia» se encuentren. */
-const normalizar = (t) =>
-    String(t || "")
-        .normalize("NFD")
-        .replace(/[̀-ͯ]/g, "")
-        .toLowerCase();
+const normalizar = (t) => normalizarTexto(t);
 
 /**
  * Las líneas de la guía que mencionan `termino`, sin tildes ni mayúsculas, solo de las secciones que ve quien pregunta

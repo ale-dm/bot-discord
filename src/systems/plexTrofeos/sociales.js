@@ -5,6 +5,7 @@ const { PREFIJO, MAX_NOMBRES_IA, LOTE_IA, EVENTOS_FICHAS, normalizar, clavePelic
 const { cacheCatalogo, trofeos, contexto, datosUsuario, estadisticasEntre, candidatos } = require("./candidatos");
 const { rangoDe, parsearCondicion, evaluarCondicion } = require("./condiciones");
 const { renombrar, crear } = require("./nombres");
+const { momentoMadrid } = require("../../core/zonaMadrid");
 
 /** Contadores fijos del catálogo (achievementsSystem, categoría plex) de los trofeos sociales. */
 const EVENTOS_SOCIALES = { compartidas: "plex_cine_compartido", sinSpoilers: "plex_sin_spoilers", primero: "plex_primero" };
@@ -22,7 +23,6 @@ const ESTRENO_S = 7 * 24 * 3600;
  * @returns {Map<string, { compartidas: number, sinSpoilers: number, primero: number }>} discordUserId → cuentas
  */
 function sociales(guildId, links, ctx) {
-    const { momento } = require("../plexHistorial");
     const porTautulli = new Map(links.map((l) => [String(l.tautulliUserId), l.discordUserId]));
     const cuentas = new Map(links.map((l) => [l.discordUserId, { compartidas: 0, sinSpoilers: new Set(), primero: 0 }]));
     if (!links.length) return new Map();
@@ -43,7 +43,7 @@ function sociales(guildId, links, ctx) {
             cosa = `p|${ficha ? clavePelicula(ficha.titulo, ficha.anio) : clavePelicula(f.titulo, f.anio)}`;
             alta = ficha?.alta || null;
             if (u) {
-                const k = `${momento(f.inicio).dia}|${cosa}`;
+                const k = `${momentoMadrid(f.inicio * 1000).dia}|${cosa}`;
                 if (!pelisPorDia.has(k)) pelisPorDia.set(k, new Set());
                 pelisPorDia.get(k).add(u);
             }

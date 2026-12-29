@@ -20,9 +20,9 @@ const { fmtNumero } = require("../core/formato");
 const log = createLogger("Clasificación");
 
 const HORA = 10;
-const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 
-const { momentoMadrid: momento, aFecha, diaSemana, semanaAnterior } = require("../core/zonaMadrid");
+const { momentoMadrid: momento, diaSemana, semanaAnterior } = require("../core/zonaMadrid");
+const { rangoSemana } = require("../core/fechas");
 const historial = require("./clasificacion/historial");
 const { filtrar, dentro, contarMayores, asegurar } = require("./miembrosPresentes");
 
@@ -109,11 +109,6 @@ function ganadores(guildId, semana, presentes = null) {
     };
 }
 
-function fechas({ lunes, domingo }) {
-    const f = (dia) => `${aFecha(dia).getUTCDate()} de ${MESES[aFecha(dia).getUTCMonth()]}`;
-    return `del ${f(lunes)} al ${f(domingo)}`;
-}
-
 /** El texto del dato de cada ganador, para el mensaje. */
 const DETALLE = {
     rico: (x) => `${fmtNumero(x.total)} 🪙 entre efectivo y banco`,
@@ -133,7 +128,7 @@ function mensaje(g, semana, premios) {
         (c) =>
             `${c.emoji} **${c.nombre}**: <@${g[c.id].userId}> (${DETALLE[c.id](g[c.id])})${distintos ? ` · **${fmtNumero(de(c.id))}** 🪙` : ""}`,
     );
-    const cabecera = `🏆 **Clasificación semanal** · ${fechas(semana)}`;
+    const cabecera = `🏆 **Clasificación semanal** · ${rangoSemana(semana)}`;
     if (!lineas.length) return { content: `${cabecera}\n\nEsta semana no hay a quién premiar. 😴`, allowedMentions: { parse: [] } };
     const premiados = [
         ...new Set(

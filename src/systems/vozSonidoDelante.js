@@ -5,17 +5,12 @@ const presencia = require("./presencia");
 const ajustes = require("./sonidos/ajustes");
 const reproduccion = require("./sonidos/reproduccion");
 const { createLogger } = require("../core/logger");
+const { normalizarTexto } = require("../core/texto");
 
 const log = createLogger("TTS");
 
 /** Texto comparable: sin mayúsculas, tildes ni espacios de más. */
-const normalizar = (texto) =>
-    String(texto ?? "")
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .toLocaleLowerCase("es")
-        .replace(/\s+/g, " ")
-        .trim();
+const normalizar = (texto) => normalizarTexto(texto, { espacios: true, locale: true });
 
 const sistemaDe = (deps) => deps.sonidos || require("./sonidos");
 const ajustesDe = (deps) => deps.ajustes || ajustes;

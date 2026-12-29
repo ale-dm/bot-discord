@@ -1,6 +1,7 @@
 // 💬 Presentación personal (#430): una frase sobre uno mismo que sale en 👤 Perfil de /perfil para quien abre el perfil.
 // Se escribe en /perfil → ⚙️ Mis ajustes (o con ✏️ Presentación en el perfil propio); un texto vacío la borra.
 const db = require("../core/db");
+const { validarTexto: validarTextoComun } = require("../core/texto");
 
 const MAX_PRESENTACION = 150;
 
@@ -15,15 +16,14 @@ function obtener(userId) {
  * @returns {{ ok: true, texto: string | null } | { ok: false, mensaje: string }} `texto` null = borrada
  */
 function guardar(userId, escrito) {
-    const texto = String(escrito ?? "")
-        .replace(/\s+/g, " ")
-        .trim();
-    if (texto.length > MAX_PRESENTACION) {
+    const v = validarTextoComun(escrito, { max: MAX_PRESENTACION });
+    if (!v.ok) {
         return {
             ok: false,
-            mensaje: `❌ La presentación puede tener como mucho ${MAX_PRESENTACION} caracteres (has puesto ${texto.length}).`,
+            mensaje: `❌ La presentación puede tener como mucho ${MAX_PRESENTACION} caracteres (has puesto ${v.texto.length}).`,
         };
     }
+    const texto = v.texto;
     if (!texto) {
         db.prepare("DELETE FROM presentaciones WHERE userId = ?").run(String(userId));
         return { ok: true, texto: null };

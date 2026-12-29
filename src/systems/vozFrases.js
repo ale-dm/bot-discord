@@ -1,19 +1,15 @@
 // ⭐ Frases guardadas de /voz (#705): hasta 10 por persona y servidor, en la tabla `voz_frases` (migración 117).
 // Solo las ve y las lanza su dueño; el nombre es único en esa lista sin distinguir mayúsculas.
 const db = require("../core/db");
+const { limpiarTexto } = require("../core/texto");
 
 const MAX_FRASES = 10;
 const NOMBRE_MAX = 32;
 const MAX_TEXTO = 500;
 
-const normalizarNombre = (texto) =>
-    String(texto ?? "")
-        .trim()
-        .replace(/\s+/g, " ");
-
 /** El nombre limpio, o un motivo si no sirve. */
 function validarNombre(texto) {
-    const nombre = normalizarNombre(texto);
+    const nombre = limpiarTexto(texto);
     if (!nombre) return { ok: false, motivo: "El nombre no puede estar vacío." };
     if (nombre.length > NOMBRE_MAX) return { ok: false, motivo: `El nombre puede tener como mucho ${NOMBRE_MAX} caracteres.` };
     return { ok: true, nombre };

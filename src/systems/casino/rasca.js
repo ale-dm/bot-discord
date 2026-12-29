@@ -1,6 +1,7 @@
 // Reglas del rasca y gana: la tabla de premios (multiplicador y peso), el cartón de 3×3 y el cobro de la partida.
 // juegos/casino/rasca pinta el cartón y el resultado en Discord.
 const { descontarApuesta, procesarGanancia, procesarPerdida, applyRtp, obtenerSaldo } = require("../casinoTransactions");
+const { barajar } = require("../../core/azar");
 
 // Premios por multiplicador de la apuesta. Los pesos suman 100000 y el RTP base es 90,5 %
 // (Σ peso × multiplicador / 100000). El RTP del servidor (`casino.rtp_rasca`) escala el premio neto.
@@ -21,16 +22,6 @@ const CELDAS = FILAS * COLUMNAS;
 
 // Los símbolos que pueden rellenar el cartón son los de los premios, para que el dibujo sea coherente.
 const SIMBOLOS = PREMIOS.map((premio) => premio.simbolo);
-
-// Fisher-Yates con el `rng` inyectable (en los tests se fija).
-function barajar(lista, rng) {
-    const copia = [...lista];
-    for (let i = copia.length - 1; i > 0; i--) {
-        const j = Math.min(i, Math.floor(rng() * (i + 1)));
-        [copia[i], copia[j]] = [copia[j], copia[i]];
-    }
-    return copia;
-}
 
 /** Elige el premio del cartón (null si no toca nada). */
 function elegirResultado(rng = Math.random) {

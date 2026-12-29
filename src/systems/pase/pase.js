@@ -23,12 +23,12 @@ const { xpParaNivel, nivelDe } = require("./niveles");
 const { sumarXp, alSubirDeNivel } = require("./xp");
 const { misionesDeHoy, avanzarMision } = require("./misiones");
 const { rachaDe } = require("./rachas");
+const { momentoMadrid } = require("../../core/zonaMadrid");
 const { objetosPorNivel, cobrarNiveles } = require("./recompensas");
 
 const log = createLogger("Pase");
 
-const formatoDia = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit" });
-const diaDe = (ms) => formatoDia.format(new Date(ms));
+const diaDe = (ms) => momentoMadrid(ms).dia;
 
 /** Número de la temporada en ese momento, y sus fechas (inicio y fin en ms, UTC). */
 function temporadaDe(ahora = Date.now()) {

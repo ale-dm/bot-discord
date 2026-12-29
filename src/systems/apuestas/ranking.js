@@ -7,6 +7,7 @@
 const db = require("../../core/db");
 const { estadisticas, estadisticasVacias, estadisticasDeTodos } = require("./misJugadas");
 const { filtrar, dentro } = require("../miembrosPresentes");
+const { momentoMadrid } = require("../../core/zonaMadrid");
 
 /** Apuestas resueltas (partidos y quinielas) que hacen falta para salir en el ranking. */
 const MIN_RESUELTAS = 5;
@@ -159,8 +160,7 @@ function posicion(userId, { minimo = MIN_RESUELTAS, presentes = null } = {}) {
     };
 }
 
-const formatoDia = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit" });
-const diaDe = (fecha) => formatoDia.format(new Date(fecha));
+const diaDe = (fecha) => momentoMadrid(fecha).dia;
 
 /**
  * El beneficio de cada uno en lo resuelto entre dos días (AAAA-MM-DD, hora de Madrid, ambos incluidos): partidos por el día

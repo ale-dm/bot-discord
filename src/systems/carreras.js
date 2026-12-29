@@ -10,6 +10,7 @@ const guildSettings = require("./guildSettings");
 const autoexclusion = require("./casinoAutoexclusion");
 const limitePerdidas = require("./limitePerdidas");
 const { fmtNumero } = require("../core/formato");
+const { barajar } = require("../core/azar");
 
 const CABALLOS = [
     { nombre: "Relámpago", emoji: "🐎" },
@@ -38,11 +39,7 @@ const cuotaDe = (probabilidad) => Math.max(1.1, Math.floor(((1 - MARGEN) / proba
 
 /** Los 6 corredores con los pesos repartidos al azar y su cuota. */
 function corredores(azar = Math.random) {
-    const pesos = [...PESOS];
-    for (let i = pesos.length - 1; i > 0; i--) {
-        const j = Math.floor(azar() * (i + 1));
-        [pesos[i], pesos[j]] = [pesos[j], pesos[i]];
-    }
+    const pesos = barajar(PESOS, azar);
     const total = pesos.reduce((s, p) => s + p, 0);
     return CABALLOS.map((c, n) => ({ ...c, peso: pesos[n], cuota: cuotaDe(pesos[n] / total) }));
 }
