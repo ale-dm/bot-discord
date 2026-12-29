@@ -8,6 +8,7 @@ const { enviarAviso } = require("../avisosDm");
 const { createLogger } = require("../../core/logger");
 const { cuotaDeEleccion, partidoPorMatch } = require("./apostar");
 const mercados = require("./mercados");
+const { sinEmpezar } = require("./directo");
 
 const log = createLogger("Apuestas");
 
@@ -19,15 +20,12 @@ const DIRECCIONES = {
     arriba: { texto: "llegue o suba a", cumple: (actual, objetivo) => actual >= objetivo },
     abajo: { texto: "llegue o baje a", cumple: (actual, objetivo) => actual <= objetivo },
 };
-const ELECCIONES_1X2 = ["home", "draw", "away"];
-
-const esEleccion = (eleccion) => ELECCIONES_1X2.includes(eleccion) || mercados.esMercado(eleccion);
-const sinEmpezar = (partido, ahora) => partido?.estado === "abierto" && Date.parse(partido.start_time) > ahora;
+const esEleccion = (eleccion) => mercados.ELECCIONES_1X2.includes(eleccion) || mercados.esMercado(eleccion);
 const redondear = (n) => Math.round(n * 100) / 100;
 
 /** Las elecciones de un partido a las que se puede poner una alerta (con cuota), con su cuota de ahora. */
 function eleccionesConCuota(partido) {
-    return [...ELECCIONES_1X2, ...mercados.MERCADOS]
+    return [...mercados.ELECCIONES_1X2, ...mercados.MERCADOS]
         .map((eleccion) => ({ eleccion, cuota: cuotaDeEleccion(eleccion, partido) }))
         .filter((e) => e.cuota >= 1);
 }

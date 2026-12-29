@@ -150,6 +150,16 @@ describe("recordatorio antes del partido", () => {
         guildSettings.setSetting(G, "apuestas.recordatorio", true);
         expect(await enviarRecordatorios(client)).toBe(1);
     });
+
+    test("usa el primer servidor activo y respeta el mínimo de 5 minutos", async () => {
+        const G2 = "guild-avisos-2";
+        guildSettings.setSetting(G, "apuestas.recordatorio", false);
+        guildSettings.setManySettings(G2, { "apuestas.recordatorio": true, "apuestas.recordatorio_min": 1 });
+        partido("cerca-5", -3 / 60); // empieza en 3 min: entra con el mínimo de 5
+        apuesta("clamp", "cerca-5", "home", 10);
+        expect(await enviarRecordatorios(clienteFalso({ guilds: [G, G2] }))).toBe(1);
+        guildSettings.setSetting(G, "apuestas.recordatorio", true);
+    });
 });
 
 describe("/paneladmin → ⚽ Apuestas", () => {

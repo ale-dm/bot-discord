@@ -34,8 +34,7 @@ function ultimaApuestaAPartido(userId) {
  * si no se sabe: el marcador exacto no tiene cuota (premio fijo) o la API no la dio.
  */
 function cuotaActual(a) {
-    if (SIGNO[a.eleccion]) return { home: a.cuota_home, draw: a.cuota_draw, away: a.cuota_away }[a.eleccion] ?? null;
-    return mercados.esMercado(a.eleccion) ? mercados.cuotaDe(a, a.eleccion) : null;
+    return mercados.cuotaGuardada(a, a.eleccion) ?? null;
 }
 
 /**
@@ -258,10 +257,11 @@ function estadisticasCombinadas(userId) {
              FROM combinadas WHERE user_id = ?`,
         )
         .get(String(userId));
-    return Object.fromEntries(Object.entries(r).map(([k, v]) => [k, Number(v || 0)]));
+    return limpiar(r);
 }
 
 module.exports = {
+    REEMBOLSADA,
     partidosDe,
     ultimaApuestaAPartido,
     cuotaActual,

@@ -15,12 +15,8 @@ function yaApostadoApuesta(userId, matchId, eleccion) {
 }
 
 function cuotaDeEleccion(eleccion, match) {
-    if (eleccion === "home") return match.cuota_home;
-    if (eleccion === "draw") return match.cuota_draw;
-    if (eleccion === "away") return match.cuota_away;
     if (marcadorExacto.marcadorDe(eleccion)) return marcadorExacto.PREMIO;
-    if (mercados.esMercado(eleccion)) return mercados.cuotaDe(match, eleccion);
-    return null;
+    return mercados.cuotaGuardada(match, eleccion);
 }
 
 // Descuenta el saldo y registra la apuesta, todo o nada (antes eran dos escrituras sueltas: si fallaba la segunda,

@@ -7,6 +7,9 @@ const DURACION_MS = 2 * 60 * 60 * 1000; // lo mismo que la liquidación espera a
 
 const directoActivo = () => process.env.ODDS_DIRECTO === "1";
 
+/** ¿El partido está abierto y aún no ha empezado? Siempre cierra al empezar, aunque ODDS_DIRECTO=1. */
+const sinEmpezar = (partido, ahora = Date.now()) => partido?.estado === "abierto" && Date.parse(partido.start_time) > ahora;
+
 /** ¿Se puede apostar a este partido ahora? Mismo criterio para las apuestas simples y las combinadas. */
 function abiertoParaApostar(partido, ahora = Date.now()) {
     if (!partido || partido.estado !== "abierto") return false;
@@ -26,4 +29,4 @@ function enJuegoDesde(ahora = Date.now()) {
     return new Date(ahora - DURACION_MS).toISOString();
 }
 
-module.exports = { DURACION_MS, directoActivo, abiertoParaApostar, inicioListado, enJuegoDesde };
+module.exports = { DURACION_MS, directoActivo, sinEmpezar, abiertoParaApostar, inicioListado, enJuegoDesde };

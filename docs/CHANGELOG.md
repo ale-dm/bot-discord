@@ -2,6 +2,12 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-29 (🧹 Limpieza: lógica repetida de apuestas, #1272)
+
+- **Cuota y partido abierto**: `mercados` reúne `COLUMNA_1X2`, `ELECCIONES_1X2`, `cuotaGuardada` y `cuotas1X2` para la decisión 1X2/mercado/marcador exacto de `apostar`, `combinadas`, `misJugadas`, `cashout`, el panel del exchange y las alertas; `directo.sinEmpezar` unifica el partido abierto y sin empezar de alertas de cuota, cancelar combinada, exchange, alertas y favoritos, y sigue cerrando al empezar aunque `ODDS_DIRECTO=1` (`cashout` mantiene su comprobación de solo estado). `sistemas` usa `combinadas.cuotaTotal` en vez de repetir el redondeo.
+- **Quiniela, combinadas y recordatorios**: `misJugadas` exporta `REEMBOLSADA` para el `beneficioEntre` del ranking, usa `limpiar` en `estadisticasCombinadas` y `combinadas` reutiliza `SIN_EFECTIVO` de `quinielaReglas`; `recordatorios` hace un solo barrido del primer servidor activo para minutos y horas de quiniela (mismos topes 5–1440 y 0–72); el ranking comparte `ACIERTO_SQL` y `aciertoDe` sin redondear. Las listas de columnas de `apuestas_partidos` (#1196) se dejan como estaban: son proyecciones distintas y unificarlas cambiaría las filas de cada consulta.
+- **Pruebas y documentación**: nuevo `tests/apuestasComunes.test.js` (partido abierto/empezado con `ODDS_DIRECTO=1`, `cashout` en directo, cuota 1X2/mercado/marcador exacto desde cada módulo, desempate por acierto y quiniela devuelta) y casos nuevos en `tests/combinadas.test.js` y `tests/avisosApuestas.test.js` (`SIN_EFECTIVO` y primer servidor activo con el mínimo de 5 minutos); actualizado `docs/SIGUIENTES_PASOS.md` (épica #1256: #1272 hecho). Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2`: en verde (429 suites, 5223 tests).
+
 ## 2026-12-29 (🧪 Tests: helpers V2 compartidos, #1271)
 
 - **Un solo lector V2 en los tests**: 19 tests de `panelSonidos` y `voz` usan `json`, `children`/`filas`, `textosDirectos`, `botonesDirectos`, `selects`, `controles` e `idsDirectos` de `tests/helpers/v2.js` en vez de sus copias locales; también `tests/vozRepintado.test.js`, que tenía su propio `textos` con el `json` en línea. Sin cambios en lo que leen: las aserciones de orden, recuento y negativas siguen igual.

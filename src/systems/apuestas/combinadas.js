@@ -9,13 +9,13 @@ const limites = require("./limites");
 const mercados = require("./mercados");
 const directo = require("./directo");
 const { COLUMNAS_PARTIDO } = require("./apostar");
+const { SIN_EFECTIVO } = require("./quinielaReglas");
 const { logInfo } = require("../../core/logger");
 
 const MIN_PATAS = 2;
 const MAX_PATAS = 5;
 const MIN_APUESTA = Number(process.env.MIN_BET_AMOUNT || 10);
 const MAX_APUESTA = Number(process.env.MAX_BET_AMOUNT || 1000);
-const ELECCIONES_1X2 = ["home", "draw", "away"];
 
 /** Cuota total de un boleto: el producto de las cuotas de las patas, con dos decimales. */
 function cuotaTotal(cuotas) {
@@ -26,15 +26,8 @@ const premioDe = (cantidad, cuota) => Math.round(cantidad * cuota);
 /** La cuota de una elección en un partido abierto, o null si no se puede apostar a ella ahora. */
 function cuotaDeEleccion(partido, eleccion) {
     if (!directo.abiertoParaApostar(partido)) return null;
-    if (ELECCIONES_1X2.includes(eleccion)) {
-        const cuota = { home: partido.cuota_home, draw: partido.cuota_draw, away: partido.cuota_away }[eleccion];
-        return cuota && cuota >= 1 ? cuota : null;
-    }
-    if (mercados.esMercado(eleccion)) {
-        const cuota = mercados.cuotaDe(partido, eleccion);
-        return cuota && cuota >= 1 ? cuota : null;
-    }
-    return null;
+    const cuota = mercados.cuotaGuardada(partido, eleccion);
+    return cuota && cuota >= 1 ? cuota : null;
 }
 
 const nombreDeEleccion = (partido, eleccion) =>
@@ -109,8 +102,7 @@ function apostar(guildId, userId, cantidad) {
             };
         }
     }
-    if (dinero.saldoGastable(userId) < cantidad)
-        return { ok: false, mensaje: "❌ No te llega el efectivo. Saca dinero del banco (💵 Sacar)." };
+    if (dinero.saldoGastable(userId) < cantidad) return { ok: false, mensaje: SIN_EFECTIVO };
     const limite = limites.comprobar(guildId, userId, cantidad);
     if (limite) return { ok: false, mensaje: `🚦 ${limite}` };
 
@@ -130,7 +122,7 @@ function apostar(guildId, userId, cantidad) {
         vaciar(userId);
         return lastInsertRowid;
     })();
-    if (id === null) return { ok: false, mensaje: "❌ No te llega el efectivo. Saca dinero del banco (💵 Sacar)." };
+    if (id === null) return { ok: false, mensaje: SIN_EFECTIVO };
     logInfo(`[Combinadas] ${userId} apostó ${cantidad} a una combinada de ${patas.length} partidos (cuota ${cuota}, premio ${premio})`);
     return { ok: true, mensaje: "✅ Combinada registrada.", id, cuota, premio };
 }
