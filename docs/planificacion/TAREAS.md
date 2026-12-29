@@ -151,6 +151,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-155](#t-155-probar-en-discord-las-flechas-de-los-rankings-de-perfil-694) | Probar en Discord las flechas de los rankings de `/perfil` (#694) | 🟡 Media |
 | [T-156](#t-156-probar-en-discord-que-los-canales-ignorados-no-suman-voz-1095) | Probar en Discord que los canales ignorados no suman voz (#1095) | 🟡 Media |
 | [T-157](#t-157-probar-en-discord-perfil-sin-voz-registrada-1096) | Probar en Discord `/perfil` sin voz registrada (#1096) | 🟡 Media |
+| [T-158](#t-158-probar-en-discord-economía-por-secciones-y-donut-animado-1257) | Probar en Discord economía por secciones y donut animado (#1257) | 🟡 Media |
 
 ---
 
@@ -2055,3 +2056,11 @@ actualizar el `.env` de Portainer.
 
 - [ ] En un servidor donde nadie haya estado todavía en un canal de voz (sin filas en `xp_voz_diaria`), el campo 🎙️ Voz de `/perfil` dice «0,0 h · 0,0 h este mes» sin «(desde el DD/MM)», tanto en tu perfil como al abrir el de otra persona; tampoco aparece «desde el» en ⚖️ Comparar ni en 🏆 Rankings → 🎙️ Voz.
 - [ ] En un servidor con voz registrada desde mitad de mes, «(desde el DD/MM)» sigue saliendo en 👤 Perfil (propio y ajeno), ⚖️ Comparar y 🏆 Rankings → 🎙️ Voz; si el registro empieza el día 1 o antes, no sale. En 📆 XP del mes sigue saliendo si el historial de XP empieza a mitad de mes.
+
+
+## T-158 Probar en Discord economía por secciones y donut animado (#1257)
+
+- [ ] En `/perfil` → 💰 Economía sale la portada con el donut del patrimonio, el aviso de la última acción si lo hay, **🗂️ Secciones** y las cinco filas (💸 Mover y guardar, 🎯 Retos y ajustes, 🛡️ Seguridad y ahorro, 📈 Evolución y patrimonio, 🧾 Fuera del gráfico), el préstamo del Duende con **🧙 Devolver** si lo hay, y las pestañas y **Más**. Al entrar el anillo se llena y las cifras suben una sola vez (GIF sin bucle) y al terminar se lee como la imagen fija; si se tarda más de 2 s o falla, sale fija. Al abrir o cerrar secciones, tras una acción y al volver de otra pantalla, la imagen sale fija.
+- [ ] Cada **Abrir ▸** abre su sección en el mismo mensaje con **◀ Secciones**, las filas de acciones o datos, el préstamo fijo si lo hay y las pestañas; **◀ Secciones** vuelve a la portada. Tras Ingresar, Sacar, Transferir, Ocultar/Enseñar o Devolver el préstamo se repinta **la sección donde estabas**, no la portada. Pulsar dos veces seguidas una sección no duplica adjuntos ni cambia el resultado.
+- [ ] Las acciones siguen funcionando (Ingresar, Sacar, Transferir, Encargos, Invitaciones en privado, Negocios, Límite de pérdidas, Seguro antirrobo, Depósito, Ocultar/Enseñar, Movimientos, ℹ️ privado con la explicación de efectivo, banco y dinero negro) y los datos de siempre están: efectivo, banco, total y patrimonio neto (sin imagen, en texto; con imagen no se repiten), dinero negro, casino, objetos, cartera cripto, patrimonio, próximo cobro y últimos 30 días. Lo vacío no se enseña (dinero negro, cartera, próximo cobro y 30 días).
+- [ ] Al mirar la economía de otra persona solo salen **Evolución y patrimonio** (con Movimientos) y **Fuera del gráfico**, sin acciones ni Más; un `customId` manipulado no abre secciones de acciones ni enseña datos ajenos. Con su economía oculta se ve el aviso de siempre sin cifras ni secciones. Los botones de mensajes antiguos, los `◀ Economía` de encargos/límite/negocios/seguro/depósito y las pestañas siguen funcionando.

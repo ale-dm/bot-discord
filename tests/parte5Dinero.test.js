@@ -9,6 +9,7 @@ const banco = require("../src/perfil/dinero"); // botones dinero_* (antes el com
 const perfil = require("../src/commands/progresion/perfil");
 const negocios = require("../src/systems/negocios");
 const casino = require("../src/paneles/casino");
+const economia = require("../src/paneles/economia");
 const { titulo: tituloV2, filas: filasV2, ids: idsV2, texto: textoV2, campo: campoV2 } = require("./helpers/v2");
 
 let n = 0;
@@ -89,15 +90,19 @@ describe("💰 Economía de /perfil (antes /banco)", () => {
 
     test("enseña efectivo, banco y total, e ingresar actualiza el panel", async () => {
         const u = persona({ efectivo: 1000, enBanco: 200 });
-        // /perfil seccion:eco (antes /banco).
+        // Sin imagen sale el texto con las cifras que pinta el donut; /perfil seccion:eco (antes /banco).
+        const respaldo = await economia.buildEconomia({ viewerId: u, nombre: u, guildId: "g-p5", sinDibujo: true });
+        expect([num(campoV2(respaldo, "💵 Efectivo")), num(campoV2(respaldo, "🏦 Banco")), num(campoV2(respaldo, "💰 Total"))]).toEqual([
+            1000, 200, 1200,
+        ]);
         const i = interaccion(u, { options: { getUser: () => null, getString: () => "eco" } });
         await perfil.run(null, i);
-        const p = i.reply.mock.calls[0][0];
-        expect([num(campoV2(p, "💵 Efectivo")), num(campoV2(p, "🏦 Banco")), num(campoV2(p, "💰 Total"))]).toEqual([1000, 200, 1200]);
+        expect(textoV2(i.reply.mock.calls[0][0])).toContain("Secciones");
 
         const ingreso = modal(u, "dinero_modal_ingresar", 600);
         await banco.handleModal(null, ingreso);
-        expect(num(campoV2(ingreso.update.mock.calls[0][0], "🏦 Banco"))).toBe(800);
+        expect(dinero.banco(u)).toBe(800);
+        expect(textoV2(ingreso.update.mock.calls[0][0])).toContain("Secciones");
     });
 
     test("💵 Sacar del banco desde el casino vuelve a pintar el selector de importes", async () => {

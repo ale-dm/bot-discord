@@ -17,6 +17,8 @@ const SEGMENTOS = [
 ];
 const FILAS_Y = [103, 155, 207, 259];
 const CIRCUNFERENCIA = 2 * Math.PI * CENTRO.radio;
+const ANIMACION_MS = 1500;
+const easeOut = (p) => 1 - (1 - p) ** 3;
 
 function numero(valor) {
     const n = Number(valor);
@@ -77,11 +79,16 @@ function tamanoTotal(textoTotal) {
     return Math.min(30, Math.max(14, Math.floor(124 / (largo * 0.62))));
 }
 
-/** SVG del gráfico del patrimonio; `opciones.soloFondo` deja solo el lienzo para las animaciones. */
+/** SVG del gráfico del patrimonio; `opciones.soloFondo` deja solo el lienzo y `tiempoMs` anima el anillo y las cifras. */
 function dibujarEconomia(datos = {}, opciones = {}) {
     const lienzo = crearLienzoPerfil({ ancho: ANCHO, alto: ALTO });
     if (opciones.soloFondo) return lienzo.svg();
-    const valores = valoresDe(datos);
+    const base = valoresDe(datos);
+    const progreso = opciones.tiempoMs === undefined ? 1 : easeOut(Math.max(0, Math.min(1, opciones.tiempoMs / ANIMACION_MS)));
+    const valores =
+        progreso === 1
+            ? base
+            : Object.fromEntries(Object.entries(base).map(([clave, valor]) => [clave, Math.floor(valor * progreso) || 0]));
     const total = totalDe(valores);
     const textoTotal = fmtNumero(total);
     const nombre = ajustarTexto(datos.nombre, { maxAncho: 300, max: 26, min: 18, porDefecto: "Sin nombre" });
@@ -106,4 +113,4 @@ function dibujarEconomia(datos = {}, opciones = {}) {
     return lienzo.svg();
 }
 
-module.exports = { ANCHO, ALTO, CENTRO, SEGMENTOS, valoresDe, totalDe, totalPositivoDe, dibujarEconomia };
+module.exports = { ANCHO, ALTO, CENTRO, SEGMENTOS, ANIMACION_MS, valoresDe, totalDe, totalPositivoDe, dibujarEconomia };

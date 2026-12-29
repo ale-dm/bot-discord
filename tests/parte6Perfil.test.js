@@ -6,6 +6,7 @@ const path = require("path");
 const db = require("../src/core/db");
 const dinero = require("../src/systems/dinero");
 const perfil = require("../src/commands/progresion/perfil");
+const economia = require("../src/paneles/economia");
 const dineroBotones = require("../src/perfil/dinero");
 const { FLAG_V2 } = require("../src/paneles/v2");
 const { texto: textoV2, ids: idsV2, filas: filasV2, botones: botonesV2 } = require("./helpers/v2");
@@ -73,11 +74,28 @@ test("las cinco pestañas, con la actual resaltada, en todas las pantallas", asy
 
 test("en tu Economía hay acciones; en la de otra persona se ve todo pero sin acciones (D1)", async () => {
     const propia = await abrir("eco");
-    expect(ids(propia)).toEqual(expect.arrayContaining(["dinero_ingresar", "dinero_sacar", "dinero_transferir", "dinero_mov_todo_0_yo"]));
+    expect(ids(propia)).toEqual(
+        expect.arrayContaining([
+            "perfil_ecosec_yo_yo_mover",
+            "perfil_ecosec_yo_yo_retos",
+            "perfil_ecosec_yo_yo_seguridad",
+            "perfil_ecosec_yo_yo_evolucion",
+            "perfil_ecosec_yo_yo_fuera",
+        ]),
+    );
+    expect(textoV2(propia)).toContain("### 🗂️ Secciones");
+    const mover = await economia.buildEconomia({ viewerId: "yo", nombre: "yo", guildId: G, seccion: "mover" });
+    expect(ids(mover)).toEqual(
+        expect.arrayContaining(["dinero_ingresar_sec_mover", "dinero_sacar_sec_mover", "dinero_transferir_sec_mover"]),
+    );
+    const evolucion = await economia.buildEconomia({ viewerId: "yo", nombre: "yo", guildId: G, seccion: "evolucion" });
+    expect(ids(evolucion)).toContain("dinero_mov_todo_0_yo");
 
     const ajena = await abrir("eco", { id: "otra" });
-    expect(textoV2(ajena)).toMatch(/🏦 Banco\*\*.*5[.,]?000/);
+    expect(textoV2(ajena)).toContain("### 🗂️ Secciones");
+    expect(ids(ajena)).toEqual(expect.arrayContaining(["perfil_ecosec_yo_otra_evolucion", "perfil_ecosec_yo_otra_fuera"]));
     expect(ids(ajena)).not.toContain("dinero_ingresar");
+    expect(ids(ajena).some((id) => id.startsWith("dinero_ingresar"))).toBe(false);
     // Todas las pestañas llevan a su perfil, no al tuyo (E-11).
     expect(pestanas(ajena).every((b) => b.custom_id.includes("_yo_otra"))).toBe(true);
 
@@ -160,7 +178,7 @@ describe("ninguna pantalla de logros o rankings repite un customId", () => {
 test("los botones de mensajes antiguos (/nivel, /logros, /perfil anterior) llevan a su pestaña", async () => {
     for (const [id, esperado] of [
         ["nivel_profile_yo_yo", /Racha/],
-        ["nivel_eco_yo_yo", /Patrimonio neto/],
+        ["nivel_eco_yo_yo", /Secciones/],
         ["perfil_top_yo_0", /Página 1/],
         ["logros_page_1", /Completados/],
     ]) {

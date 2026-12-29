@@ -335,7 +335,7 @@ describe("texto del ajuste y /perfil privado", () => {
 
         const sel = selectsV2(buildAjustes(g, "u")).find((s) => s.custom_id === "perfil_ajustesel_u_u");
         expect(sel.options.find((o) => o.value === "economia").description).toContain("rankings de dinero");
-        const eco = await economia.buildEconomia({ viewerId: "u", nombre: "u", guildId: g });
+        const eco = await economia.buildEconomia({ viewerId: "u", nombre: "u", guildId: g, seccion: "seguridad" });
         expect(JSON.stringify(eco.components)).toContain("Ocultar mi economía y rankings");
 
         const alternar = async () => {
@@ -362,7 +362,7 @@ describe("texto del ajuste y /perfil privado", () => {
         const listaOculta = textoV2(await rankings.buildRankings(guildObj, "u", "u", "riqueza"));
         expect(listaOculta).not.toContain("🥇 <@u>");
         expect(listaOculta).toContain("👤 Tu puesto: **#1** <@u> — 🙈 oculto para los demás");
-        const ecoOculta = await economia.buildEconomia({ viewerId: "u", nombre: "u", guildId: g });
+        const ecoOculta = await economia.buildEconomia({ viewerId: "u", nombre: "u", guildId: g, seccion: "seguridad" });
         expect(JSON.stringify(ecoOculta.components)).toContain("Enseñar mi economía y rankings");
 
         const visible = await alternar();

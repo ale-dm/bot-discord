@@ -157,7 +157,7 @@ test("los botones de perfil de mensajes antiguos en embed se convierten al edita
     expect(payload.content).toBeNull();
     expect(payload.embeds).toEqual([]);
     expect(payload.attachments).toEqual([]);
-    expect(texto(payload)).toContain("Patrimonio neto");
+    expect(texto(payload)).toContain("Secciones");
 });
 
 test("el menú de rankings y la vitrina sobre una pantalla V2 editan el mismo mensaje", async () => {

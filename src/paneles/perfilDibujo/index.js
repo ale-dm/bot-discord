@@ -33,6 +33,7 @@ const asyncPng = (dibujar, datos, opciones) => renderizarPng(dibujar(datos, opci
 const generarGifTarjeta = (datos, opciones) => generarGifDe("tarjeta", datos, opciones);
 const generarGifPodio = (datos, opciones) => generarGifDe("podio", datos, opciones);
 const generarGifPase = (datos, opciones) => generarGifDe("pase", datos, opciones);
+const generarGifEconomia = (datos, opciones) => generarGifDe("economia", datos, opciones);
 
 module.exports = {
     // Dibujo a SVG
@@ -72,6 +73,7 @@ module.exports = {
     generarGifTarjeta,
     generarGifPodio,
     generarGifPase,
+    generarGifEconomia,
     DURACION_MS,
     PASO_MS,
     ANCHO_GIF,

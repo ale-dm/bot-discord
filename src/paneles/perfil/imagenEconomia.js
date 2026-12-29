@@ -4,6 +4,8 @@ const dibujo = require("../perfilDibujo");
 const { nombreDePerfil } = require("./basicos");
 const { obtenerMiembro } = require("./imagenBase");
 
+const LIMITE_ANIMACION_MS = 2000;
+
 function entero(valor) {
     const n = Number(valor);
     return Number.isFinite(n) ? Math.floor(n) : 0;
@@ -37,6 +39,7 @@ function metaEconomia({ datos, targetId = null, nombre = "Sin nombre", propio = 
         tipo: "imagen",
         etiqueta: "patrimonio",
         prefijo: "perfil-economia",
+        prefijoAnimada: "perfil-economia-animada",
         datos: base,
         targetId,
         nombre,
@@ -48,8 +51,10 @@ function metaEconomia({ datos, targetId = null, nombre = "Sin nombre", propio = 
             return { datos: resueltos, dibujo: resueltos, cachear: true };
         },
         png: (dibujoDatos) => dibujo.renderizarEconomia(dibujoDatos),
+        gif: (dibujoDatos) => dibujo.generarGifEconomia(dibujoDatos, { bucle: false, ancho: 700 }),
+        limiteAnimacionMs: LIMITE_ANIMACION_MS,
         sinImagen,
     };
 }
 
-module.exports = { datosEconomia, metaEconomia };
+module.exports = { LIMITE_ANIMACION_MS, datosEconomia, metaEconomia };

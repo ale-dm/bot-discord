@@ -381,6 +381,7 @@ async function generarMuestrasPaneles(outDir, opciones = {}) {
     const { buildCumpleanos } = require("../src/paneles/perfil/cumple");
     const { buildEquipos, buildResultadosEquipos } = require("../src/paneles/perfil/equipos");
     const limite = require("../src/systems/limitePerdidas");
+    const prestamos = require("../src/systems/prestamos");
     const negocios = require("../src/systems/negocios");
     const seguro = require("../src/systems/seguroAntirrobo");
     const depositos = require("../src/systems/depositos");
@@ -805,7 +806,30 @@ async function generarMuestrasPaneles(outDir, opciones = {}) {
     anadir("01-perfil-propio", await perfil.buildPerfil(guild, "disc-1", "disc-1", null, { tarjeta: true }));
     anadir("02-perfil-ajeno", await perfil.buildPerfil(guild, "disc-1", "disc-2", null, { tarjeta: true }));
     anadir("01b-perfil-respaldo-sin-imagen", await perfil.buildPerfil(guild, "disc-1", "disc-1"));
-    anadir("03-economia-propia", await economia.buildEconomia({ viewerId: "disc-1", nombre: "DuendeDePrueba", guildId: G }));
+    prestamos.aceptar("disc-1", 1000, G);
+    const avisoEconomia = "🏦 Has ingresado **2.000** 🪙.";
+    anadir(
+        "03-economia-propia",
+        await economia.buildEconomia({ viewerId: "disc-1", nombre: "DuendeDePrueba", guildId: G, aviso: avisoEconomia }),
+    );
+    for (const [seccion, nombre] of [
+        ["mover", "03c-economia-mover"],
+        ["retos", "03d-economia-retos"],
+        ["seguridad", "03e-economia-seguridad"],
+        ["evolucion", "03f-economia-evolucion"],
+        ["fuera", "03g-economia-fuera"],
+    ]) {
+        anadir(
+            nombre,
+            await economia.buildEconomia({
+                viewerId: "disc-1",
+                nombre: "DuendeDePrueba",
+                guildId: G,
+                aviso: avisoEconomia,
+                seccion,
+            }),
+        );
+    }
     anadir(
         "04-economia-ajena",
         await economia.buildEconomia({ viewerId: "disc-2", targetId: "disc-1", nombre: "DuendeDePrueba", guildId: G }),

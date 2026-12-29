@@ -28,23 +28,7 @@ const { atenderVitrina, atenderVitrinaPendiente } = require("../../perfil/vitrin
 const { decodificarPendiente } = require("../../paneles/perfil/vitrinaCodigo");
 const guildSettings = require("../../systems/guildSettings");
 const avisoRapido = (content) => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
-/** Página, secretos o filtro de un botón de logros; tipo y página de uno de rankings. */
-function extraDeBoton(accion, parts) {
-    if (accion === "logros") {
-        return {
-            page: Math.max(0, parseInt(parts[4], 10) || 0),
-            secretos: parts[5] === "1",
-            filtro: parts[6] && parts[6] !== "tab" ? parts[6] : "todos",
-        };
-    }
-    if (accion === "rank") return { tipo: parts[4], page: Math.max(0, parseInt(parts[5], 10) || 0) };
-    return {};
-}
-async function nombreDe(interaction, userId) {
-    if (userId === interaction.user.id) return interaction.user.username;
-    const member = interaction.guild?.members?.cache?.get(userId) || (await interaction.guild?.members?.fetch?.(userId).catch(() => null));
-    return member?.user?.username || (await interaction.client?.users?.fetch?.(userId).catch(() => null))?.username || userId;
-}
+const { extraDeBoton, nombreDe } = require("../../perfil/perfilBotones");
 
 // La pantalla de una pestaña. `extra`: página, secretos, filtro o aviso (logros), o tipo y página (rankings).
 async function pantalla(interaction, seccion, ownerId, targetId, extra = {}) {
@@ -58,6 +42,7 @@ async function pantalla(interaction, seccion, ownerId, targetId, extra = {}) {
                 guildId: guild.id,
                 guild,
                 aviso: extra.aviso || null,
+                seccion: extra.seccion || null,
             });
         case "juegos":
             return require("../../paneles/casino").buildHome(ownerId, guild.id);
@@ -91,6 +76,20 @@ async function pantalla(interaction, seccion, ownerId, targetId, extra = {}) {
             return perfil.buildPerfil(guild, ownerId, targetId, extra.aviso || null, { tarjeta: true });
     }
 }
+
+/** La vuelta desde un botón antiguo (mensaje de /nivel, /logros o /perfil anterior). */
+async function atenderAntiguo(interaction, antiguo, userId) {
+    await actualizar(interaction, () => pantalla(interaction, antiguo.seccion, userId, antiguo.target, antiguo.extra), {
+        animada: antiguo.seccion === "eco",
+    });
+}
+
+/** Abrir una sección de 💰 Economía o su portada (`perfil_ecosec_*`). */
+async function atenderSeccionEconomia(interaction, parts, userId, targetId) {
+    const seccion = parts[4] || null;
+    await actualizar(interaction, () => pantalla(interaction, "eco", userId, targetId, { seccion }));
+}
+
 /** La pestaña 🎲 Juegos abre el casino en un mensaje nuevo privado (#1005): el perfil sigue en su mensaje. */
 async function abrirCasino(interaction, userId) {
     const extra = { flags: MessageFlags.Ephemeral, withResponse: true };
@@ -233,16 +232,10 @@ module.exports = {
             await abrirCasino(interaction, userId);
             return;
         }
-        if (antiguo) {
-            await actualizar(interaction, () => pantalla(interaction, antiguo.seccion, userId, antiguo.target, antiguo.extra));
-            return;
-        }
-        if (parts[1] === "vtr") {
-            await atenderVitrinaPendiente(interaction, parts, userId);
-            return;
-        }
-
+        if (antiguo) return atenderAntiguo(interaction, antiguo, userId);
+        if (parts[1] === "vtr") return atenderVitrinaPendiente(interaction, parts, userId);
         const [, accion, , targetId] = parts;
+        if (accion === "ecosec") return atenderSeccionEconomia(interaction, parts, userId, targetId);
         if (accion === "logrospagina") {
             await interaction.showModal(logrosPanel.modalPaginaLogros(userId, targetId, parts[4] === "1", parts[5] || "todos"));
             return;
@@ -269,7 +262,9 @@ module.exports = {
         // perfil_logros_{o}_{t}_{página}_{secretos}[_{filtro}] · perfil_rank_{o}_{t}_{tipo}_{página} · perfil_plex_{o}_{t}
         const extra = extraDeBoton(accion, parts);
         const seccion = { ver: "perfil", rank: "rankings" }[accion] || accion;
-        await actualizar(interaction, () => pantalla(interaction, seccion, userId, targetId, extra), { animada: seccion === "rankings" });
+        await actualizar(interaction, () => pantalla(interaction, seccion, userId, targetId, extra), {
+            animada: seccion === "rankings" || seccion === "eco",
+        });
     },
 
     async handleSelect(client, interaction) {

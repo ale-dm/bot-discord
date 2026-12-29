@@ -104,12 +104,23 @@ describe("💰 Economía: donut del patrimonio (#1075)", () => {
             total: 95000,
         });
         const t = texto(payload);
-        expect(campo(payload, "💵 Efectivo")).toContain(fmtNumero(12300));
-        expect(campo(payload, "🏦 Banco")).toContain(fmtNumero(48200));
-        expect(campo(payload, "💰 Total")).toContain(fmtNumero(60500));
-        const neto = campo(payload, "🏦 Patrimonio neto");
+        expect(t).toContain("### 🗂️ Secciones");
+        // Con imagen no se repiten las cifras que pinta el donut; sin imagen salen en el texto.
+        const respaldo = await economia.buildEconomia({ viewerId: u, nombre: "usuario_real", guildId: g, guild, sinDibujo: true });
+        expect(campo(respaldo, "💵 Efectivo")).toContain(fmtNumero(12300));
+        expect(campo(respaldo, "🏦 Banco")).toContain(fmtNumero(48200));
+        expect(campo(respaldo, "💰 Total")).toContain(fmtNumero(60500));
+        const neto = campo(respaldo, "🏦 Patrimonio neto");
         for (const cifra of [95000, 48200, 12300, 25000, 9500]) expect(neto).toContain(fmtNumero(cifra));
-        expect(t).toContain("Cartera cripto");
+        const fuera = await economia.buildEconomia({
+            viewerId: u,
+            nombre: "usuario_real",
+            guildId: g,
+            guild,
+            sinDibujo: true,
+            seccion: "fuera",
+        });
+        expect(texto(fuera)).toContain("Cartera cripto");
 
         const ctx = interaccion({ guild });
         const prep = await meta.preparar(ctx);
@@ -125,7 +136,7 @@ describe("💰 Economía: donut del patrimonio (#1075)", () => {
         expect(svg).toContain("Negocios");
         expect(svg).toContain("Cripto");
 
-        const primera = await prepararImagen(ctx, payload, { animada: true });
+        const primera = await prepararImagen(ctx, payload);
         expect(primera.conImagen).toBe(true);
         expect(primera.payload.files[0].name).toMatch(/^perfil-economia-[0-9a-f]{12}\.png$/);
         expect(primera.payload.files[0].attachment.slice(0, 8)).toEqual(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
@@ -184,7 +195,9 @@ describe("💰 Economía: donut del patrimonio (#1075)", () => {
         expect(JSON.stringify(ajena)).not.toContain("perfil-economia");
         const propia = await economia.buildEconomia({ viewerId: duena, nombre: "Oculta", guildId: g });
         expect(metaDe(propia).tipo).toBe("imagen");
-        expect(texto(propia)).toContain(fmtNumero(7777));
+        expect(metaDe(propia).datos.efectivo).toBe(7777);
+        const propiaTexto = await economia.buildEconomia({ viewerId: duena, nombre: "Oculta", guildId: g, sinDibujo: true });
+        expect(texto(propiaTexto)).toContain(fmtNumero(7777));
     });
 
     test("si falla el dibujo o la subida sale la Economía completa en texto y sin imagen", async () => {

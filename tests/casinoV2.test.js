@@ -326,7 +326,7 @@ test("la vuelta de Sacar del banco a Economía sale en V2", async () => {
     await banco.handleModal(null, i);
     const payload = i.update.mock.calls[0][0];
     comprobarV2(payload, "vuelta a Economía", { edicion: true });
-    expect(texto(payload)).toContain("Patrimonio neto");
+    expect(texto(payload)).toContain("Secciones");
 });
 
 test("el ranking de casino de /perfil sale en V2 y sin quien ya no está en el servidor", async () => {

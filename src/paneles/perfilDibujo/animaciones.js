@@ -4,6 +4,7 @@
 const { dibujarTarjeta } = require("./tarjeta");
 const { dibujarPodio, altoPodio } = require("./podio");
 const { dibujarCaminoPase } = require("./caminoPase");
+const { dibujarEconomia, ALTO: ALTO_ECONOMIA } = require("./economia");
 
 const DURACION_MS = 5000;
 const PASO_MS = 100;
@@ -12,6 +13,7 @@ const ANIMACIONES = {
     tarjeta: { dibujar: dibujarTarjeta, alto: 415, finMs: 1700 },
     podio: { dibujar: dibujarPodio, alto: altoPodio, finMs: 1900 },
     pase: { dibujar: dibujarCaminoPase, alto: 320, finMs: 2100 },
+    economia: { dibujar: dibujarEconomia, alto: ALTO_ECONOMIA, finMs: 1500, duracionMs: 2800, pasoMs: 60 },
 };
 
 function planFotogramas(finMs, pasoMs = PASO_MS, duracionMs = DURACION_MS) {
@@ -26,7 +28,7 @@ function planFotogramas(finMs, pasoMs = PASO_MS, duracionMs = DURACION_MS) {
 function planDe(tipo) {
     const animacion = ANIMACIONES[tipo];
     if (!animacion) throw new Error(`Animación desconocida: ${tipo}`);
-    return planFotogramas(animacion.finMs);
+    return planFotogramas(animacion.finMs, animacion.pasoMs || PASO_MS, animacion.duracionMs || DURACION_MS);
 }
 
 function definicionDe(tipo) {
