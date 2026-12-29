@@ -64,10 +64,6 @@ test("📆 XP del mes está en el menú junto a 📅 Esta semana y suma la XP de
     insertar(g, "u3", "2026-12-03", 0, 10);
     insertar(g, "u3", "2026-11-15", 500);
 
-    const suma = db
-        .prepare("SELECT COALESCE(SUM(xp), 0) AS xp FROM xp_diaria WHERE guildId = ? AND userId = 'u1' AND dia LIKE '2026-12-%'")
-        .get(g).xp;
-    expect(suma).toBe(150);
     expect(xp.getTopXpMes(g, 10, Date.now())).toEqual([
         { userId: "u2", xp: 200 },
         { userId: "u1", xp: 150 },

@@ -2,6 +2,12 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-29 (🧹 Tests: quitar aserciones y casos que no protegen nada, #1264)
+
+- **Tests limpiados** (fase de tests de la épica #1256): quitados los tests y aserciones sin cobertura real de `tests/adminBancoPanel.test.js` (búsqueda por tag que repetía el camino de ID), `tests/combinadaPanel.test.js` (importe no válido que salía por boleto vacío; ya cubierto en `tests/combinadaApuestaCobertura.test.js`), `tests/duendeFase11.test.js` (aserción sobre el `lastInsertRowid` del helper), `tests/perfilRankingMes.test.js` (suma SQL sobre el propio fixture), `tests/panelesCripto.test.js` (`toBeDefined()` sobre una promesa), `tests/blackjackSeguroRendirseConsejo.test.js` (aserción sobre un array de `.map()`), `tests/duendeComandoCobertura.test.js` (identidad de reexportaciones de la fachada), `tests/repositorios.test.js` (`usuariosDelBanco() >= 0`) y `tests/duendeEnviarCobertura.test.js` (cuatro `resolves.toBeUndefined()` que solo pasaban por el `try/catch` externo o que repetía el test siguiente). Quitados también los imports que quedaron sin uso.
+- **Documentación**: actualizado `docs/SIGUIENTES_PASOS.md` (tests de la épica #1256 empezados con #1264; quedan #1265 y #1266).
+- Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2`: en verde (415 suites, 5094 tests).
+
 ## 2026-12-29 (🎙️ /perfil: sin voz registrada no dice «desde hoy», #1096)
 
 - **Aviso de mes parcial**: `textoVoz` de la ficha ya no usa `mes.desde || mes.dia`, que con `desde = null` marcaba el mes como parcial con la fecha de hoy: en un servidor sin voz registrada salía «0,0 h · 0,0 h este mes (desde el 16/12)» y ahora sale «0,0 h · 0,0 h este mes». Con el mes parcial de verdad y voz registrada, el aviso sigue saliendo igual en 👤 Perfil (propio y ajeno), ⚖️ Comparar, 🏆 Rankings → 🎙️ Voz y 📆 XP del mes.

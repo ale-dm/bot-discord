@@ -511,7 +511,6 @@ describe("recuerdos propuestos: editar y caducar (#386, #390)", () => {
     });
 
     test("avisarAdmins apunta el mensaje del DM de cada admin", async () => {
-        const id = propuesta();
         const dm = { id: "dm-777", channelId: "dm-canal" };
         const client = { users: { fetch: async () => ({ send: async () => dm }) } };
         await recuerdosEnvios.analizar(client, G, { id: "x", nombre: "X" }, ["t"], {
@@ -521,7 +520,6 @@ describe("recuerdos propuestos: editar y caducar (#386, #390)", () => {
             mensajeId: "dm-777",
             canalId: "dm-canal",
         });
-        expect(id).toBeTruthy();
     });
 });
 

@@ -240,13 +240,6 @@ describe("enviarRespuestaTexto", () => {
         });
     });
 
-    test("si el GIF no sale ni por seguimiento ni por el canal, no lanza", async () => {
-        const i = interaccion();
-        i.followUp.mockRejectedValueOnce(new Error("x"));
-        i.channel.send.mockRejectedValueOnce(new Error("Missing Access"));
-        await expect(enviar.enviarRespuestaTexto(i, { sendText: "hola", gifUrl: "https://gif/c.gif" })).resolves.toBeUndefined();
-    });
-
     test("si el texto no sale, avisa con un seguimiento y no manda el GIF", async () => {
         const i = interaccion();
         i.editReply.mockRejectedValueOnce(new Error("Unknown Message"));
@@ -266,7 +259,7 @@ describe("enviarRespuestaTexto", () => {
         expect(i.followUp).not.toHaveBeenCalled();
     });
 
-    test("si tampoco sale el aviso, lo intenta en el canal y, si falla, no lanza", async () => {
+    test("si tampoco sale el aviso, lo intenta en el canal", async () => {
         const i = interaccion();
         i.editReply.mockRejectedValueOnce(new Error("Unknown Message"));
         i.followUp.mockRejectedValueOnce(new Error("Unknown interaction"));
@@ -275,18 +268,6 @@ describe("enviarRespuestaTexto", () => {
             content: expect.stringContaining("No he podido enviar la respuesta principal"),
             allowedMentions: { parse: ["users"] },
         });
-
-        const j = interaccion();
-        j.editReply.mockRejectedValueOnce(new Error("Unknown Message"));
-        j.followUp.mockRejectedValueOnce(new Error("x"));
-        j.channel.send.mockRejectedValueOnce(new Error("Missing Access"));
-        await expect(enviar.enviarRespuestaTexto(j, { sendText: "corto", gifUrl: null })).resolves.toBeUndefined();
-    });
-
-    test("sin seguimiento ni canal donde avisar, no lanza", async () => {
-        const i = interaccion({ followUp: undefined, channel: undefined });
-        i.editReply.mockRejectedValueOnce(new Error("Unknown Message"));
-        await expect(enviar.enviarRespuestaTexto(i, { sendText: "corto", gifUrl: null })).resolves.toBeUndefined();
     });
 
     test("con la respuesta en voz silenciosa no edita ni manda nada por texto", async () => {
@@ -362,26 +343,12 @@ describe("responderPorVoz", () => {
         expect(i.channel.send).not.toHaveBeenCalled();
     });
 
-    test("en voz silenciosa, si la voz no sale y no hay canal, no pasa nada", async () => {
-        tryVoiceReply.mockResolvedValueOnce(false);
-        const i = interaccion({ silentTextReply: true, channel: undefined });
-        await expect(enviar.responderPorVoz(client, i, "hola", "hola")).resolves.toBeUndefined();
-    });
-
     test("fuera de voz silenciosa lanza la voz sin esperarla y no escribe en el canal", async () => {
         tryVoiceReply.mockResolvedValueOnce(false);
         const i = interaccion();
         await enviar.responderPorVoz(client, i, "hola", "hola");
         expect(tryVoiceReply).toHaveBeenCalledTimes(1);
         expect(i.channel.send).not.toHaveBeenCalled();
-    });
-
-    test("si la voz lanza un error, no se propaga", async () => {
-        tryVoiceReply.mockImplementationOnce(() => {
-            throw new Error("sin conexión de voz");
-        });
-        const i = interaccion();
-        await expect(enviar.responderPorVoz(client, i, "hola", "hola")).resolves.toBeUndefined();
     });
 
     test("si la voz silenciosa rechaza, el error se registra sin mandar el texto", async () => {

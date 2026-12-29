@@ -1,10 +1,7 @@
-// /duende (fachada del comando): el panel que se abre con /duende, las rutas de sus botones (recuerdo_auto_ y
-// duendepanel_), y que las acciones del panel (src/paneles/duendeAcciones.js) se reexportan tal cual. El chat real
-// (services/duende/chat) y los recuerdos automáticos se sustituyen por espías; la BD es la de los tests.
+// /duende (fachada del comando): el panel que se abre con /duende y las rutas de sus botones (recuerdo_auto_ y
+// duendepanel_). Los recuerdos automáticos se sustituyen por espías; la BD es la de los tests.
 const recuerdosAuto = require("../src/systems/duende/recuerdosAuto");
 const perfiles = require("../src/systems/duende/perfiles");
-const acciones = require("../src/paneles/duendeAcciones");
-const chat = require("../src/services/duende/chat/hablar");
 const duende = require("../src/commands/duende/duende");
 
 const EFIMERO = 64;
@@ -42,14 +39,6 @@ describe("definición del comando", () => {
             ["userSelect", "duendepanel_", "handleUserSelect"],
             ["modal", "duendepanel_", "handleModal"],
         ]);
-    });
-
-    test("el chat y las acciones del panel se reexportan desde el propio comando", () => {
-        expect(duende.hablar).toBe(chat.hablar);
-        expect(duende.handleButton).toBe(acciones.handleButton);
-        expect(duende.handleSelect).toBe(acciones.handleSelect);
-        expect(duende.handleUserSelect).toBe(acciones.handleUserSelect);
-        expect(duende.handleModal).toBe(acciones.handleModal);
     });
 });
 

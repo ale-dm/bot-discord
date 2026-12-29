@@ -85,8 +85,9 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   terminado en `developer` con #999 (📌 Pendiente en `/perfil`, prueba manual T-147) y #692 (tarjeta con el color y
   el patrón de su rango y elección de un rango anterior, prueba manual T-152).**
 - **Épica #1256: limpieza profunda de código y tests, en marcha.** Va por paquetes: fallos (hechos en `developer`
-  #1094, deuda al cobrar logros; #1095, voz en canales ignorados; y #1096, «desde hoy» sin voz registrada; siguen los
-  tests de la épica), tests, rediseño de `/perfil` (épica #1076), código muerto, ayudas comunes y duplicados por área.
+  #1094, deuda al cobrar logros; #1095, voz en canales ignorados; y #1096, «desde hoy» sin voz registrada), tests
+  (empezados con #1264; quedan #1265 y #1266), rediseño de `/perfil` (épica #1076), código muerto, ayudas comunes y
+  duplicados por área.
   **Sin release hasta que el usuario la pida**; mientras dure, un arreglo urgente de producción saldría como hotfix
   desde `main`.
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
