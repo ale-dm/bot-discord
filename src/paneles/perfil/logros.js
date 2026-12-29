@@ -12,7 +12,7 @@ const { texto: textoV2 } = require("../v2Comun");
 const { paginaDeLista } = require("../menuPaginado");
 const { pantalla } = require("./pantallaV2");
 const { metaLogros } = require("./imagenLogros");
-const { modalBuscarLogros, modalPaginaLogros } = require("./logrosModales");
+const { modalBuscarLogros, modalPaginaLogros, sufijoFiltro } = require("./logrosModales");
 const {
     EXPLICACION,
     fechaMs,
@@ -66,9 +66,6 @@ const FILTROS_LOGROS = {
         ]),
     ),
 };
-
-/** El filtro al final de los ids ("_cat-plex"); sin filtro ("todos"), los ids de siempre. */
-const sufijoFiltro = (filtro) => (filtro && filtro !== "todos" ? `_${filtro}` : "");
 
 /** La búsqueda como texto comparable: solo letras, números y espacios simples. */
 const normalizarBusqueda = (texto) =>

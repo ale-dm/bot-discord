@@ -2,13 +2,9 @@
 // y cinco cifras comparadas (nivel, XP del mes, logros, racha y horas en voz). No pinta economía ni Plex.
 const { fmtNumero } = require("../../core/formato");
 const dibujo = require("../perfilDibujo");
+const { enteroPositivo: entero } = require("./imagenBase");
 const { esperado, resolver } = require("./imagenPersonas");
 const { horasVoz } = require("./vozFormato");
-
-function entero(valor) {
-    const n = Number(valor);
-    return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0;
-}
 
 function normalizarPersona(persona, nombreRespaldo) {
     const p = persona || {};

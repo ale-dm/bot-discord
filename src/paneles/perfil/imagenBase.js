@@ -4,14 +4,39 @@
 const crypto = require("crypto");
 const { AttachmentBuilder, ContainerBuilder, MediaGalleryBuilder, MediaGalleryItemBuilder, TextDisplayBuilder } = require("discord.js");
 const { adjuntoDe } = require("../../discord/envios/salasComun");
+const { datoDe } = require("../v2Comun");
 
 const META = Symbol.for("elduende.perfilImagen");
 const LIMITE_AVATAR_MS = 1500;
+const LIMITE_ANIMACION_MS = 2000;
 const MAX_AVATARES = 64;
 const MAX_IMAGENES = 32;
 
 const avatares = new Map();
 const imagenes = new Map();
+
+/** Miembro de `usuarioId` en el servidor; si no se encuentra y es quien pulsa, su miembro de la interacción. */
+async function miembroDe(interaction, usuarioId) {
+    const miembro = await obtenerMiembro(interaction?.guild, usuarioId);
+    if (miembro) return miembro;
+    return String(usuarioId) === String(interaction?.user?.id) && interaction?.member ? interaction.member : null;
+}
+
+/** URL del avatar del miembro en PNG (`tamano` px, 128 por defecto; null si no hay miembro). */
+function urlAvatar(member, tamano = 128) {
+    return member?.user?.displayAvatarURL?.({ size: tamano, extension: "png" }) || null;
+}
+
+/** Entero truncado (admite negativos, como el patrimonio); 0 si no es un número finito. */
+function entero(valor) {
+    const n = Number(valor);
+    return Number.isFinite(n) ? Math.floor(n) : 0;
+}
+
+/** Entero no negativo (recuentos de logros): 0 si no es un número finito o es negativo. */
+function enteroPositivo(valor) {
+    return Math.max(0, entero(valor));
+}
 
 /** Marca un payload con lo que necesita para poner su imagen (no se serializa: es un Symbol). */
 function marcarMeta(payload, meta) {
@@ -125,7 +150,7 @@ async function cargarAvatar(url) {
 }
 
 function clonarComponente(componente) {
-    const dato = componente && typeof componente.toJSON === "function" ? componente.toJSON() : componente;
+    const dato = datoDe(componente);
     if (dato && dato.type === 17) return new ContainerBuilder(dato);
     return componente;
 }
@@ -169,7 +194,7 @@ function adjuntoEnMensaje(message, nombre) {
 
 function esTitulo(componente, titulo) {
     if (!titulo) return false;
-    const dato = typeof componente?.toJSON === "function" ? componente.toJSON() : componente;
+    const dato = datoDe(componente);
     if (!dato || typeof dato !== "object") return false;
     if (dato.type === 10) return dato.content === titulo;
     if (dato.type === 9) return (dato.components || []).some((hijo) => hijo?.type === 10 && hijo.content === titulo);
@@ -209,6 +234,11 @@ async function obtenerMiembro(guild, userId) {
 }
 
 module.exports = {
+    LIMITE_ANIMACION_MS,
+    miembroDe,
+    urlAvatar,
+    entero,
+    enteroPositivo,
     marcarMeta,
     metaDe,
     nombreDeImagen,

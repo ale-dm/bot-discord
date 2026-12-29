@@ -5,6 +5,7 @@
 const { ChannelType } = require("discord.js");
 const { poderes, presidencia: repoP, ajustes: reglasAjustes } = require("../../systems/elecciones");
 const moderacion = require("../../systems/moderacion");
+const { apuntarEnLog } = require("./moderacion");
 const adminAudit = require("../../systems/adminAudit");
 const { rolAsignable } = require("../rolesAutoroles");
 const { createLogger } = require("../../core/logger");
@@ -28,13 +29,6 @@ function datosMiembro(member, guildId) {
     };
 }
 
-async function logModeracion(guild, texto) {
-    const canalId = moderacion.ajustes(guild.id).canalLog;
-    if (!canalId) return;
-    const canal = await guild.channels.fetch(canalId).catch(() => null);
-    await canal?.send?.({ content: texto, allowedMentions: { parse: [] } }).catch((e) => log.debug(`Log no enviado: ${e.message}`));
-}
-
 /** Apunta la acción (espera, auditoría y canal de log). */
 async function apuntar(ctx, accion, objetivoId, texto) {
     poderes.registrar(ctx.eleccion, accion, objetivoId, ctx.ahora);
@@ -44,7 +38,7 @@ async function apuntar(ctx, accion, objetivoId, texto) {
         action: `elecciones.presidente_${accion}`,
         details: { eleccionId: ctx.eleccion.id, objetivoId: objetivoId || null },
     });
-    await logModeracion(ctx.guild, `👑 Presidente <@${ctx.eleccion.presidenteId}>: ${texto}`);
+    await apuntarEnLog(ctx.guild, `👑 Presidente <@${ctx.eleccion.presidenteId}>: ${texto}`);
 }
 
 /**

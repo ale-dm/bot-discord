@@ -7,13 +7,11 @@ const subastas = require("../../systems/subastas");
 const { inventarioDe } = require("../../systems/objetos");
 const envios = require("../../discord/envios/subastas");
 const { pantallaSubastas, pantallaSubasta, pantallaElegirObjeto, modalPuja, modalCrear } = require("../../paneles/subastas");
-const { fmtNumero } = require("../../core/formato");
+const { fmtNumero, parsearNumero } = require("../../core/formato");
 const { efimero } = require("../../discord/respuestas");
 
-const numero = (texto) => Number(String(texto ?? "").replace(/[.\s]/g, ""));
-
 async function pujar(interaction, subastaId) {
-    const r = subastas.pujar(subastaId, interaction.user.id, numero(interaction.fields.getTextInputValue("cantidad")));
+    const r = subastas.pujar(subastaId, interaction.user.id, parsearNumero(interaction.fields.getTextInputValue("cantidad")));
     if (!r.ok) return interaction.update(pantallaSubasta(interaction.user.id, subastaId, `❌ ${r.motivo}`));
     const aviso = `💰 ¡Pujado! Vas ganando con **${fmtNumero(subastas.pujaMayor(subastaId).cantidad)}** 🪙.${r.prorrogada ? " ⏰ El cierre se ha alargado 2 minutos." : ""}`;
     await interaction.update(pantallaSubasta(interaction.user.id, subastaId, aviso));
@@ -26,9 +24,9 @@ function crear(interaction, objetoId) {
         guildId: interaction.guildId,
         userId: interaction.user.id,
         objetoId,
-        precio: numero(campo("precio")),
-        incremento: numero(campo("incremento")),
-        horas: numero(campo("horas")),
+        precio: parsearNumero(campo("precio")),
+        incremento: parsearNumero(campo("incremento")),
+        horas: parsearNumero(campo("horas")),
     });
     if (!r.ok) return interaction.update(pantallaSubastas(interaction.user.id, "mias", 0, `❌ ${r.motivo}`));
     return interaction.update(

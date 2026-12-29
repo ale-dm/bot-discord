@@ -1,14 +1,23 @@
 // Escena dibujada de la mesa de póker (#1019): el tapete con las cartas comunitarias, el bote, los asientos con su
 // nombre y fichas, de quién es el turno y quién gana, y la vista privada de las dos cartas de un jugador. Sigue la
 // muestra docs/planificacion/diseno/casino/poker.svg y reutiliza las cartas de systems/casino/dibujoCartas.
-const { COLORES, crearLienzo, defsFieltro, formatoNumero, rect, renderizarPng, texto } = require("../systems/casino/dibujo");
+const {
+    BORDE,
+    COLORES,
+    crearLienzo,
+    defsFieltro,
+    formatoNumero,
+    recortar,
+    renderizarPng,
+    rect,
+    texto,
+} = require("../systems/casino/dibujo");
 const { ALTO_CARTA, ANCHO_CARTA, dibujarCarta } = require("../systems/casino/dibujoCartas");
 
 const ANCHO = 700;
 const ALTO = 420;
 const ALTO_PRIVADA = 300;
 const FONDO = { centro: "#17804f", borde: "#082d1d" };
-const BORDE = { margen: 10, radio: 14, color: COLORES.DORADO, grosor: 2, opacidad: 0.7 };
 const MESA = { cx: 350, cy: 210, rx: 270, ry: 140 };
 const PILL = { ancho: 190, alto: 64, radio: 32 };
 const CARTA_MESA = { ancho: 62, alto: (62 * ALTO_CARTA) / ANCHO_CARTA, paso: 70, inicio: 179, y: 150 };
@@ -19,13 +28,6 @@ const COLOR_TURNO = "#7dffa8";
 const COLOR_GANADOR = "#7dffa8";
 const COLOR_RETIRADO = "#6b7280";
 const COLOR_ALLIN = "#ff8a8a";
-
-/** Recorta un texto para que quepa en `ancho` píxeles con el tamaño de fuente dado. */
-function recortar(valor, ancho, tamano) {
-    const s = String(valor ?? "");
-    const maximos = Math.max(1, Math.floor(ancho / (tamano * 0.58)));
-    return s.length > maximos ? `${s.slice(0, maximos - 1)}…` : s;
-}
 
 /** Posiciones de los asientos según cuántos haya: hasta 4 en dos columnas, 5 o 6 en tres. */
 function posicionesAsientos(n) {

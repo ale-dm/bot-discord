@@ -1,11 +1,22 @@
 // Escena dibujada del torneo de casino (#1019): el podio de los tres primeros con su nombre, su ganancia neta y el
 // premio, y el bote y la hora en el subtítulo. Sigue la muestra docs/planificacion/diseno/casino/torneo.svg.
-const { COLORES, crearLienzo, formatoNeto, formatoNumero, renderizarPng, rect, texto } = require("../systems/casino/dibujo");
+const {
+    BORDE,
+    COLORES,
+    crearLienzo,
+    defsFieltro,
+    formatoNeto,
+    formatoNumero,
+    recortar,
+    renderizarPng,
+    rect,
+    tamanoJusto,
+    texto,
+} = require("../systems/casino/dibujo");
 
 const ANCHO = 700;
 const ALTO = 420;
 const FONDO = { centro: "#8a6a1f", borde: "#2c2005" };
-const BORDE = { margen: 10, radio: 14, color: COLORES.DORADO, grosor: 2, opacidad: 0.7 };
 const BARRAS = {
     1: { x: 275, y: 160, ancho: 150, alto: 180, fill: "#f2c22d" },
     2: { x: 110, y: 220, ancho: 150, alto: 120, fill: "#c9ced3" },
@@ -13,19 +24,6 @@ const BARRAS = {
 };
 const ORDEN = [2, 1, 3];
 const TINTA = "#161a1d";
-
-/** Recorta un texto para que quepa en `ancho` píxeles con el tamaño de fuente dado. */
-function recortar(valor, ancho, tamano) {
-    const s = String(valor ?? "");
-    const maximos = Math.max(1, Math.floor(ancho / (tamano * 0.58)));
-    return s.length > maximos ? `${s.slice(0, maximos - 1)}…` : s;
-}
-
-/** Tamaño justo del título en mayúsculas para que no se salga del lienzo. */
-function tamanoTitulo(titulo) {
-    const largo = String(titulo || "").length;
-    return Math.max(22, Math.min(30, Math.floor(640 / (Math.max(1, largo) * 0.68))));
-}
 
 function barraPodio(puesto, fila) {
     const barra = BARRAS[puesto];
@@ -55,7 +53,7 @@ function dibujarEscena(vista = {}) {
     const lienzo = crearLienzo({
         ancho: ANCHO,
         alto: ALTO,
-        defs: `<radialGradient id="fondo" cy=".45" r=".75"><stop offset="0" stop-color="${FONDO.centro}"/><stop offset="1" stop-color="${FONDO.borde}"/></radialGradient>`,
+        defs: defsFieltro("fondo", FONDO),
         fondo: "url(#fondo)",
         radio: 18,
         borde: BORDE,
@@ -66,7 +64,7 @@ function dibujarEscena(vista = {}) {
             x: 350,
             y: 55,
             texto: titulo,
-            tamano: tamanoTitulo(titulo),
+            tamano: tamanoJusto(titulo, { max: 30, ancho: 640, factor: 0.68 }),
             color: COLORES.TEXTO,
             espaciado: 3,
         }),

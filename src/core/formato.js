@@ -13,4 +13,7 @@ function recortar(valor, max = 100) {
     return `${s.slice(0, max - 1)}…`;
 }
 
-module.exports = { fmtNumero, ts, recortar };
+/** Número escrito a mano: quita puntos y espacios («1.234» -> 1234); no admite coma decimal. */
+const parsearNumero = (texto) => Number(String(texto ?? "").replace(/[.\s]/g, ""));
+
+module.exports = { fmtNumero, ts, recortar, parsearNumero };

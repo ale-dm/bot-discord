@@ -2,12 +2,8 @@
 // perfil puede enseñar su Plex (vinculado y no oculto a quien mira); si el dibujo falla sale el texto.
 const { fmtNumero } = require("../../core/formato");
 const dibujo = require("../perfilDibujo");
+const { enteroPositivo: entero } = require("./imagenBase");
 const { esperado, nombreResuelto } = require("./imagenPersonas");
-
-function entero(valor) {
-    const n = Number(valor);
-    return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0;
-}
 
 function normalizarIdiomas(idiomas) {
     return (Array.isArray(idiomas) ? idiomas : []).slice(0, 6).map((x) => ({

@@ -12,6 +12,7 @@ const {
     payloadConImagenNueva,
     payloadConAdjuntoReutilizado,
     aplicarTituloConImagen,
+    LIMITE_ANIMACION_MS,
 } = require("./imagenBase");
 const { prepararCabecera } = require("./imagenCabecera");
 const { prepararTarjeta } = require("./imagenTarjeta");
@@ -71,7 +72,11 @@ async function escenaAnimada(interaction, payload, meta, prep, datos) {
     let gif = puedeCache ? leerImagenDeCache(nombre) : null;
     if (!gif) {
         try {
-            gif = await conLimite(meta.gif(prep.dibujo), meta.limiteAnimacionMs || 2000, "La animación ha tardado demasiado");
+            gif = await conLimite(
+                meta.gif(prep.dibujo),
+                meta.limiteAnimacionMs || LIMITE_ANIMACION_MS,
+                "La animación ha tardado demasiado",
+            );
             if (puedeCache) guardarImagenEnCache(nombre, gif);
         } catch (e) {
             log.warn(`No se pudo animar ${meta.etiqueta || "la imagen"}; sale fija: ${e.message}`);

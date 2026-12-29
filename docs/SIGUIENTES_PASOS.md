@@ -94,7 +94,8 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   Economía por bloques y filas, prueba manual T-165), código muerto (hecho en `developer` #1267, sistemas, servicios
   y admin), ayudas comunes (hechos en `developer` #1269 y #1270, #1271 de helpers V2 en los tests, #1272 de la
   lógica repetida de apuestas, #1273 de sonidos y voz, #1274 de casino y juegos, #1275 de perfil, pase y niveles,
-  #1276 de economía, tienda, cripto y cine y #1277 de Duende, Plex y pedidos); quedan duplicados por área.
+  #1276 de economía, tienda, cripto y cine, #1277 de Duende, Plex y pedidos y #1278 de paneles, envíos y admin);
+  quedan duplicados por área.
   Con #1263 quedan hechas todas las pantallas de la épica #1076: solo faltan sus pruebas manuales y publicarla.
   **Sin release hasta que el usuario la pida**; mientras dure, un arreglo urgente de producción saldría como hotfix
   desde `main`.
@@ -169,8 +170,8 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
    hechas todas las pantallas de #1076; hechos #1267 del código muerto en sistemas, servicios y admin, #1268 en
    paneles, comandos y juegos, #1269 de ayudas comunes de paneles y admin, #1270 de texto, fechas, enteros y barajado,
    #1271 de helpers V2 en los tests, #1272 de la lógica repetida de apuestas, #1273 de sonidos y voz, #1274 de casino
-   y juegos, #1275 de perfil, pase y niveles, #1276 de economía, tienda, cripto y cine y #1277 de Duende, Plex y
-   pedidos; quedan duplicados por área),
+   y juegos, #1275 de perfil, pase y niveles, #1276 de economía, tienda, cripto y cine, #1277 de Duende, Plex y
+   pedidos y #1278 de paneles, envíos y admin; quedan duplicados por área),
    sin release hasta que el usuario la pida. Detalle arriba.
 
 ## 3. IA híbrida: Gemini + OpenCode de fondo

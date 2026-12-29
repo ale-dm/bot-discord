@@ -8,26 +8,15 @@ const {
     ComponentType,
     MediaGalleryBuilder,
     MediaGalleryItemBuilder,
-    MessageFlags,
     TextDisplayBuilder,
 } = require("discord.js");
+const { FLAG_V2, contarEtiquetas, contarNodos, datoDe, numeroFlags } = require("./v2Comun");
 
-const FLAG_V2 = MessageFlags.IsComponentsV2;
 const MAX_CARACTERES = 4000;
 const MAX_COMPONENTES = 40;
 const RESPUESTA_PUBLICA = Symbol.for("elduende.respuestaPublica");
 
 const esV2 = (payload) => Boolean(payload && (numeroFlags(payload.flags) & FLAG_V2) === FLAG_V2);
-
-function numeroFlags(flags) {
-    if (typeof flags === "number") return flags;
-    if (typeof flags === "bigint") return Number(flags);
-    return Number(flags?.bitfield) || 0;
-}
-
-function datoDe(componente) {
-    return componente && typeof componente.toJSON === "function" ? componente.toJSON() : componente;
-}
 
 function colorDe(embed) {
     const dato = datoDe(embed);
@@ -84,34 +73,6 @@ function normalizarFilas(components) {
         }
     }
     return filas;
-}
-
-/** Cuenta las etiquetas de botones y opciones (cuentan para el límite de caracteres de V2). */
-function contarEtiquetas(componentes) {
-    let total = 0;
-    const visitar = (dato) => {
-        if (!dato || typeof dato !== "object") return;
-        if (dato.type === ComponentType.Button) total += String(dato.label ?? "").length;
-        for (const opcion of Array.isArray(dato.options) ? dato.options : []) {
-            total += String(opcion?.label ?? "").length;
-        }
-        for (const hijo of Array.isArray(dato.components) ? dato.components : []) visitar(hijo);
-        if (dato.accessory) visitar(dato.accessory);
-    };
-    for (const componente of componentes) visitar(datoDe(componente));
-    return total;
-}
-
-function contarNodos(componentes) {
-    let total = 0;
-    const visitar = (dato) => {
-        if (!dato || typeof dato !== "object") return;
-        if (typeof dato.type === "number") total++;
-        for (const hijo of Array.isArray(dato.components) ? dato.components : []) visitar(hijo);
-        if (dato.accessory) visitar(dato.accessory);
-    };
-    for (const componente of Array.isArray(componentes) ? componentes : [componentes]) visitar(datoDe(componente));
-    return total;
 }
 
 const ES_PIE = (linea) => linea.startsWith("-# ");

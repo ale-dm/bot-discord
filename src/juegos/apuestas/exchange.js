@@ -5,6 +5,7 @@ const exchange = require("../../systems/apuestas/exchange");
 const { vistaLibro, formulario, confirmarPublicar, confirmarCasar, vistaMias, idConfirmar } = require("../../paneles/exchange");
 const { efimero } = require("../../discord/respuestas");
 const { edicionV2 } = require("../../paneles/v2Comun");
+const { parsearNumero } = require("../../core/formato");
 
 const CONFIRMAR = /^exchange_ok(pub|cas)_(.+)_(home|draw|away)_(\d+)_(\d+)$/;
 
@@ -85,7 +86,7 @@ module.exports = {
         if (!p) return sinPartido(interaction);
         const eleccion = interaction.fields.getStringSelectValues("eleccion", false)?.[0];
         const cuota = exchange.cuotaValida(interaction.fields.getTextInputValue("cuota"));
-        const cantidad = Number(String(interaction.fields.getTextInputValue("cantidad")).replace(/[.\s]/g, ""));
+        const cantidad = parsearNumero(interaction.fields.getTextInputValue("cantidad"));
         if (!exchange.ELECCIONES.includes(eleccion)) return privado(interaction, vistaLibro(p, "❌ Elige un resultado."));
         if (!cuota) return privado(interaction, vistaLibro(p, `❌ La cuota va de ${exchange.MIN_CUOTA} a ${exchange.MAX_CUOTA}.`));
         if (!exchange.cantidadValida(cantidad))

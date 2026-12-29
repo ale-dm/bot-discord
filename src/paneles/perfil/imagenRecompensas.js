@@ -2,11 +2,7 @@
 // de la persona del perfil y su avatar sobre el rango en el que está. Si el dibujo falla sale el texto.
 const dibujo = require("../perfilDibujo");
 const { esperado, resolver } = require("./imagenPersonas");
-
-function entero(valor, minimo = 0) {
-    const n = Number(valor);
-    return Number.isFinite(n) ? Math.max(minimo, Math.floor(n)) : minimo;
-}
+const { enteroPositivo: entero } = require("./imagenBase");
 
 function normalizarRangos(rangos) {
     return (Array.isArray(rangos) ? rangos : [])

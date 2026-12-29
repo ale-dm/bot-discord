@@ -13,6 +13,7 @@ const { texto, recortar } = require("./v2Comun");
 const { bloque } = require("./perfil/secciones");
 const { metaCaminoPase } = require("./perfil/imagenPase");
 const { metaPodio } = require("./perfil/imagenPodio");
+const { progressBar } = require("./perfil/basicos");
 const { bloquesPodio } = require("./perfil/rankingsPodio");
 
 const COLOR = 0x2ecc71;
@@ -23,10 +24,6 @@ const TOPES_INFO =
     "La XP de pase de cada categoría tiene un tope diario (se reinicia a medianoche, hora de Madrid). Las misiones y el día perfecto van aparte.";
 const EXPLICACION = PIE;
 
-const barra = (parte, total) => {
-    const llenos = Math.round(10 * Math.min(1, total ? parte / total : 0));
-    return `${"█".repeat(llenos)}${"░".repeat(10 - llenos)}`;
-};
 const dias = (ms) => {
     const d = Math.floor(ms / (86400 * 1000));
     const h = Math.floor((ms % (86400 * 1000)) / 3600000);
@@ -73,7 +70,7 @@ const lineaRacha = (racha) => `**${racha.dias} ${racha.dias === 1 ? "día" : "d�
 function elementosResumen(e, ahora, conImagen) {
     const elementos = [];
     if (!conImagen) {
-        const bar = e.xpSiguiente ? barra(e.xp - e.xpNivelActual, e.xpSiguiente - e.xpNivelActual) : "██████████";
+        const bar = e.xpSiguiente ? progressBar(e.xp - e.xpNivelActual, e.xpSiguiente - e.xpNivelActual, 10) : "██████████";
         const siguiente = e.nivel < pase.NIVEL_MAX ? e.recompensas[e.nivel] : null;
         elementos.push(texto(`Termina en ${dias(e.fin - ahora)}`));
         elementos.push(

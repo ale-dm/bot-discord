@@ -1,6 +1,6 @@
 // Formato común de mensajes (src/core/formato.js): números con separador de miles, marcas de tiempo de Discord y recorte
 // de textos con «…» cuando no caben.
-const { fmtNumero, ts, recortar } = require("../src/core/formato");
+const { fmtNumero, ts, recortar, parsearNumero } = require("../src/core/formato");
 
 describe("ts: marcas de tiempo de Discord", () => {
     test("por defecto salen en relativo y aceptan otro estilo", () => {
@@ -42,4 +42,19 @@ describe("recortar: recorte con «…»", () => {
 test("fmtNumero sigue formateando en español", () => {
     expect(fmtNumero(12345)).toBe("12.345");
     expect(fmtNumero(null)).toBe("0");
+});
+
+describe("parsearNumero: números escritos a mano", () => {
+    test("quita puntos y espacios de miles y acepta texto normal o nulo", () => {
+        expect(parsearNumero("1.234")).toBe(1234);
+        expect(parsearNumero(" 12 345 ")).toBe(12345);
+        expect(parsearNumero("0")).toBe(0);
+        expect(parsearNumero(null)).toBe(0);
+        expect(parsearNumero(undefined)).toBe(0);
+    });
+
+    test("no admite coma decimal y deja NaN si no es un número", () => {
+        expect(parsearNumero("12,5")).toBeNaN();
+        expect(parsearNumero("hola")).toBeNaN();
+    });
 });

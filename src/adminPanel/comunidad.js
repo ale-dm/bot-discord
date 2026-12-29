@@ -6,7 +6,7 @@ const guildSettings = require("../systems/guildSettings");
 const sugerencias = require("../systems/sugerencias");
 const bienvenida = require("../systems/bienvenida");
 const { repintar, avisarResultado } = require("../paneles/sugerencia");
-const { modalConCampos, simpleModal, canalElegido, auditar } = require("./common");
+const { modalConCampos, simpleModal, canalElegido, auditar, filaNavegacion } = require("./common");
 const { recortar: corto } = require("../core/formato");
 const { responderAlOrigen } = require("../discord/respuestas");
 const { createLogger } = require("../core/logger");
@@ -14,13 +14,6 @@ const { createLogger } = require("../core/logger");
 const log = createLogger("PanelAdmin");
 
 const canalTexto = (id) => (id ? `<#${id}>` : "Sin canal: no se publica nada");
-
-function filaNavegacion() {
-    return new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("paneladmin_com_home").setLabel("📣 Comunidad").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId("paneladmin_cfg_home").setLabel("⚙️ Config Global").setStyle(ButtonStyle.Secondary),
-    );
-}
 
 function buildComunidadHome(guildId, aviso = "") {
     const cfg = guildSettings.getSettings(guildId);
