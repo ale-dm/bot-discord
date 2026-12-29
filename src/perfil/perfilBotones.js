@@ -11,6 +11,12 @@ const equiposPanel = require("../paneles/perfil/equipos");
 const cumplePanel = require("../paneles/perfil/cumple");
 const tarjetaPanel = require("../paneles/perfil/tarjeta");
 const recordsPanel = require("../paneles/perfil/records");
+const negociosPanel = require("../paneles/negocios");
+const seguroPanel = require("../paneles/seguroAntirrobo");
+const depositoPanel = require("../paneles/deposito");
+const limitePanel = require("../paneles/limitePerdidas");
+const encargosPanel = require("../paneles/encargos");
+const invitacionesPanel = require("../paneles/invitaciones");
 const { seccionAbierta } = require("../paneles/perfil/perfilSecciones");
 
 const EXPLICACIONES = {
@@ -21,6 +27,12 @@ const EXPLICACIONES = {
     equiposinfo: equiposPanel.EXPLICACION,
     cumpleinfo: cumplePanel.EXPLICACION,
     tarjetainfo: tarjetaPanel.EXPLICACION,
+    negociosinfo: negociosPanel.EXPLICACION,
+    seguroinfo: seguroPanel.EXPLICACION,
+    depositoinfo: depositoPanel.EXPLICACION,
+    limiteinfo: limitePanel.EXPLICACION,
+    encargosinfo: encargosPanel.EXPLICACION,
+    invitacionesinfo: invitacionesPanel.EXPLICACION,
 };
 
 /** ℹ️ de Logros, Vitrina, Rankings, Pase, Avisos, Equipos, Cumpleaños y Tarjeta: explicación privada. */

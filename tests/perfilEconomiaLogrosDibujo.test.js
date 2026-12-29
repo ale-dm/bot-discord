@@ -471,9 +471,14 @@ describe("📜 Movimientos: línea del dinero en 30 días (#1075)", () => {
         expect(meta.datos.puntos).toHaveLength(30);
         expect(meta.datos.neto).toBe(290);
         const t = texto(payload);
-        expect(t).toContain("Tu dinero · últimos 30 días");
-        expect(t).toContain("Cambio neto (30 días): **+290** 🪙");
-        expect(t).not.toContain("Pocos días de datos");
+        expect(t).not.toContain("Tu dinero · últimos 30 días");
+        expect(t).not.toContain("Cambio neto (30 días)");
+        expect(t).toContain("Página 1 de 1 · 1 movimientos");
+        expect(t).toContain("Ruleta · **+50**");
+        const respaldo = texto(economia.buildMovimientos(u, u, "todo", 0, { sinDibujo: true }));
+        expect(respaldo).toContain("Tu dinero · últimos 30 días");
+        expect(respaldo).toContain("Cambio neto (30 días): **+290** 🪙");
+        expect(respaldo).not.toContain("Pocos días de datos");
         const svg = perfilDibujo.dibujarMovimientos(meta.datos);
         expect(svg).toContain("TU DINERO · 30 DÍAS");
         expect(svg).toContain("+290");
@@ -522,8 +527,10 @@ describe("📜 Movimientos: línea del dinero en 30 días (#1075)", () => {
         const metaPocos = metaDe(pocos);
         expect(metaPocos.tipo).toBe("imagen");
         const tPocos = texto(pocos);
-        expect(tPocos).toContain(`Pocos días de datos: desde el ${diaCorto(desde)} (3 de 30 días).`);
-        expect(tPocos).toContain("Cambio neto (3 días): **+20** 🪙");
+        expect(tPocos).not.toContain("Pocos días de datos");
+        const respaldoPocos = texto(economia.buildMovimientos(u, u, "todo", 0, { sinDibujo: true }));
+        expect(respaldoPocos).toContain(`Pocos días de datos: desde el ${diaCorto(desde)} (3 de 30 días).`);
+        expect(respaldoPocos).toContain("Cambio neto (3 días): **+20** 🪙");
         const svgPocos = perfilDibujo.dibujarMovimientos(metaPocos.datos);
         expect(svgPocos).toContain(`desde el ${perfilDibujo.etiquetaDia(desde)} (3 de 30 días)`);
         expect(svgPocos).toContain("+20");
@@ -533,7 +540,8 @@ describe("📜 Movimientos: línea del dinero en 30 días (#1075)", () => {
         filaDiaria.run(v, hoy, 0);
         const cero = economia.buildMovimientos(v, v);
         expect(metaDe(cero).tipo).toBe("imagen");
-        expect(texto(cero)).toContain("Cambio neto (2 días): **0** 🪙");
+        expect(texto(cero)).not.toContain("Cambio neto");
+        expect(texto(economia.buildMovimientos(v, v, "todo", 0, { sinDibujo: true }))).toContain("Cambio neto (2 días): **0** 🪙");
         const svgCero = perfilDibujo.dibujarMovimientos(metaDe(cero).datos);
         expect(svgCero).not.toMatch(/NaN|Infinity|undefined/);
         expect(svgCero).toContain(">0<");
@@ -545,7 +553,8 @@ describe("📜 Movimientos: línea del dinero en 30 días (#1075)", () => {
         filaDiaria.run(neg, hoy, -200);
         const negativo = economia.buildMovimientos(neg, neg);
         expect(metaDe(negativo).tipo).toBe("imagen");
-        expect(texto(negativo)).toContain("Cambio neto (3 días): **-300** 🪙");
+        expect(texto(negativo)).not.toContain("Cambio neto");
+        expect(texto(economia.buildMovimientos(neg, neg, "todo", 0, { sinDibujo: true }))).toContain("Cambio neto (3 días): **-300** 🪙");
         const svgNeg = perfilDibujo.dibujarMovimientos(metaDe(negativo).datos);
         expect(svgNeg).not.toMatch(/NaN|Infinity|undefined/);
         expect(svgNeg).toContain("-300");
@@ -581,7 +590,7 @@ describe("📜 Movimientos: línea del dinero en 30 días (#1075)", () => {
         expect(texto(ajena)).not.toContain(fmtNumero(999));
         const propia = economia.buildMovimientos(oculta, oculta);
         expect(metaDe(propia).tipo).toBe("imagen");
-        expect(texto(propia)).toContain("+899");
+        expect(metaDe(propia).datos.neto).toBe(899);
     });
 
     test("si falla la subida de Movimientos sale la pantalla en texto con su cabecera", async () => {
@@ -676,8 +685,8 @@ test("al mirar a otra persona las imágenes dicen SU y no comparten el adjunto c
     const movAjena = economia.buildMovimientos("mira", u);
     expect(metaDe(movPropia).datos.propio).toBe(true);
     expect(metaDe(movAjena).datos.propio).toBe(false);
-    expect(texto(movPropia)).toContain("Tu dinero");
-    expect(texto(movAjena)).toContain("Su dinero");
+    expect(texto(economia.buildMovimientos(u, u, "todo", 0, { sinDibujo: true }))).toContain("Tu dinero");
+    expect(texto(economia.buildMovimientos("mira", u, "todo", 0, { sinDibujo: true }))).toContain("Su dinero");
     const movSvgPropia = perfilDibujo.dibujarMovimientos(metaDe(movPropia).datos);
     const movSvgAjena = perfilDibujo.dibujarMovimientos(metaDe(movAjena).datos);
     expect(movSvgPropia).toContain("TU DINERO · 30 DÍAS");

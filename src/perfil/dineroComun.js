@@ -2,6 +2,7 @@
 // economía (con su sección abierta) y separar el sufijo `_sec_<sección>` que llevan las acciones por secciones.
 const { MessageFlags } = require("discord.js");
 const economia = require("../paneles/economia");
+const { ABIERTAS } = require("../paneles/economiaSecciones");
 const { edicionV2 } = require("../paneles/v2Comun");
 const { esV2 } = require("../paneles/v2");
 const { enviarConImagen } = require("../paneles/perfil/imagen");
@@ -58,6 +59,15 @@ function partirSeccion(valor) {
     return m ? { base: m[1], seccion: m[2] } : { base: valor, seccion: null };
 }
 
+/** El customId sin el sufijo `_sec_<sección>`, si lo lleva. */
+const baseDe = (valor) => partirSeccion(valor).base;
+
+/** La sección de Economía que viaja en el customId (`_sec_<sección>`), o null si no hay o no es válida. */
+const origenDe = (valor) => {
+    const { seccion } = partirSeccion(valor);
+    return ABIERTAS.includes(seccion) ? seccion : null;
+};
+
 /** La sección cuando el sufijo llega como «volver» de Sacar del banco (`sec_mover`). */
 const seccionDeVolver = (volver) => (typeof volver === "string" && volver.startsWith("sec_") ? volver.slice(4) : null);
 
@@ -70,5 +80,7 @@ module.exports = {
     ownerDe,
     conSeccion,
     partirSeccion,
+    baseDe,
+    origenDe,
     seccionDeVolver,
 };
