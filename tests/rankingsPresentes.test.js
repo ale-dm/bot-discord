@@ -138,8 +138,8 @@ describe("rankings de /perfil y ficha (#991)", () => {
             { userId: "p02", valor: "990 XP" },
             { userId: "p03", valor: "980 XP" },
         ]);
-        expect(d0).toContain("`4.` **p04**");
-        expect(d0).toContain("`10.` **p10**");
+        expect(d0).toContain("4. **p04**");
+        expect(d0).toContain("10. **p10**");
         expect(d0).toContain("👤 Tu puesto: **#12**");
         expect(textoV2(p0)).toContain("Página 1");
         const botones0 = idsV2(p0);
@@ -147,8 +147,8 @@ describe("rankings de /perfil y ficha (#991)", () => {
 
         const p1 = await rankings.buildRankings(guild, "p12", "p12", "nivel", 1);
         const d1 = textoV2(p1);
-        expect(d1).toContain("`11.` **p11**");
-        expect(d1).toContain("`12.` **p12**");
+        expect(d1).toContain("11. **p11**");
+        expect(d1).toContain("12. **p12**");
         expect(d1).not.toContain("**ido**");
         expect(d1).not.toContain("Tu puesto");
         const botones1 = idsV2(p1);

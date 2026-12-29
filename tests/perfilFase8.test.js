@@ -278,8 +278,8 @@ describe("clasificación semanal: constante, premios por categoría e histórico
             );
         }
         const e = semana.datosSemanas(g);
-        expect(e.cuerpo.split("\n\n")).toHaveLength(8);
-        expect(semana.datosSemanas(nuevoServidor()).cuerpo).toMatch(/Todavía no hay semanas/);
+        expect(e.bloques).toHaveLength(8);
+        expect(semana.datosSemanas(nuevoServidor()).vacio).toMatch(/Todavía no hay semanas/);
     });
 });
 
@@ -292,11 +292,11 @@ describe("esta semana (#368)", () => {
         expect(lista[0]).toEqual({ userId: "b", xp: 800 });
         expect(clasificacion.ganadores(g, SEMANA).activo).toEqual(lista[0]);
         const e = semana.datosEstaSemana(g, Date.parse("2026-10-14T12:00:00Z"));
-        expect(e.cuerpo).toMatch(/^🥇 <@b> — \*\*\+800\*\* XP/);
-        expect(e.cuerpo).toMatch(/Sin canal/);
+        expect(e.items[0].linea).toMatch(/^<@b> — \*\*\+800\*\* XP/);
+        expect(e.aviso).toMatch(/Sin canal/);
         guildSettings.setSetting(g, "clasificacion.canal", "x");
         const con = semana.datosEstaSemana(g, Date.parse("2026-10-14T12:00:00Z"));
-        expect(con.cuerpo).toMatch(/<t:\d+:F>/);
+        expect(con.nota).toMatch(/<t:\d+:F>/);
     });
 
     test("la próxima publicación es el próximo lunes a las 10:00 de Madrid (hoy mismo si es lunes antes de las 10)", () => {

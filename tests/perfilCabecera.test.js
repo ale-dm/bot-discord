@@ -160,7 +160,6 @@ describe("cabecera pequeña en todas las pantallas del panel (#684)", () => {
             "ranking voz",
             "ranking riqueza",
             "ranking rachas",
-            "ranking semana",
             "ranking patrimonio",
             "logros",
             "logros ajenos",

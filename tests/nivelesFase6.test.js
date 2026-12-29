@@ -138,7 +138,7 @@ describe("mejor racha y ranking de rachas (#339)", () => {
         const vista = await rankings.buildRankings(guild, "u10", "u10", "rachas");
         const d = textoV2(vista);
         expect(metaDe(vista).podio[0].filas.map((f) => f.userId)).toEqual(["u0", "u1", "u2"]);
-        expect(d).toContain("**4.** <@u3>");
+        expect(d).toContain("4. <@u3>");
         expect(d).toContain("Tu puesto: **#11**");
     });
 });

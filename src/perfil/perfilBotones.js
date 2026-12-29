@@ -4,11 +4,15 @@ const { MessageFlags } = require("discord.js");
 const { actualizar } = require("./respuestaV2");
 const logrosPanel = require("../paneles/perfil/logros");
 const vitrinaPanel = require("../paneles/perfil/vitrina");
+const rankingsPanel = require("../paneles/perfil/rankings");
 const { seccionAbierta } = require("../paneles/perfil/perfilSecciones");
 
-/** ℹ️ de Logros y Vitrina: explicación privada. Devuelve true si era uno de esos botones. */
-async function atenderInfo(interaction, accion) {
-    const explicacion = { logrosinfo: logrosPanel.EXPLICACION, vitrinainfo: vitrinaPanel.EXPLICACION }[accion];
+/** ℹ️ de Logros, Vitrina y Rankings: explicación privada. Devuelve true si era uno de esos botones. */
+async function atenderInfo(interaction, accion, parts = []) {
+    let explicacion = { logrosinfo: logrosPanel.EXPLICACION, vitrinainfo: vitrinaPanel.EXPLICACION }[accion];
+    if (!explicacion && accion === "rankinfo") {
+        explicacion = rankingsPanel.explicacionRanking(parts[4], interaction.guildId);
+    }
     if (!explicacion) return false;
     await interaction.reply({ content: explicacion, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
     return true;

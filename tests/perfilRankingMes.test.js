@@ -157,7 +157,7 @@ test("oculta a quien ya no está, rellena el top sin huecos y enseña tu puesto"
         { userId: "u02", valor: "+1100 XP" },
         { userId: "u03", valor: "+1000 XP" },
     ]);
-    expect(texto).toContain("**10.** <@u10> — **+300** XP");
+    expect(texto).toContain("10. <@u10> — **+300** XP");
     expect(texto).not.toContain("<@u11>");
     expect(texto).toContain("👤 Tu puesto: **#12** <@u12> — **+100** XP");
 });

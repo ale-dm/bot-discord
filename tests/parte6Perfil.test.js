@@ -118,7 +118,7 @@ test("rankings: uno por pantalla con un menú, y el de nivel con páginas", asyn
         const i = interaccion({ customId: "perfil_ranksel_yo_yo", values: [tipo] });
         await perfil.handleSelect(null, i);
         const payload = i.update.mock.calls[0][0];
-        expect(textoV2(payload)).toBeTruthy();
+        expect(payload.components?.length).toBeGreaterThan(0);
         sinRepetidos(payload);
     }
     const riqueza = interaccion({ customId: "perfil_ranksel_yo_yo", values: ["riqueza"] });

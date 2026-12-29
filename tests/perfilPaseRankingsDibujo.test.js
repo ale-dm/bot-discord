@@ -100,7 +100,7 @@ test("los rankings de una sola lista llevan podio con los tres primeros y el tex
     expect(meta.usuarioId).toBeUndefined();
     expect(meta.podio[0].filas.map((f) => f.userId)).toEqual(["p1", "p2", "p3"]);
     const texto = JSON.stringify(payload);
-    expect(texto).toContain("`4.` **Jugador 4**");
+    expect(texto).toContain("4. **Jugador 4**");
     expect(texto).not.toContain("🥇");
     // En los de varias listas o sin podio se queda la cabecera pequeña.
     for (const tipo of ["plex", "valoraciones", "semanas"]) {
@@ -132,11 +132,11 @@ test("el podio respeta la economía oculta (#997) y la lista sin ocultar coincid
     expect(meta.podio[0].filas.map((f) => f.userId)).toEqual(["r1", "r2", "r3"]);
     const texto = JSON.stringify(payload);
     expect(texto).not.toContain("<@oculta>");
-    expect(texto).toContain("**4.** <@r4>");
-    expect(texto).toContain("**5.** <@r5>");
+    expect(texto).toContain("4. <@r4>");
+    expect(texto).toContain("5. <@r5>");
     // El respaldo sin imagen trae la lista completa con las mismas personas visibles.
     const respaldo = JSON.stringify(await meta.sinImagen());
-    expect(respaldo).toContain("**5.** <@r5>");
+    expect(respaldo).toContain("5. <@r5>");
     expect(respaldo).not.toContain("<@oculta>");
     expect(meta.datos.bloques[0].filas.map((f) => f.userId)).toEqual(["r1", "r2", "r3"]);
 });
@@ -273,7 +273,7 @@ test("si la animación del podio tarda más de 2 s sale la imagen fija; si falla
     const rota = await prepararImagen(interaccion({ guild }), payload, { animada: false });
     expect(rota.conImagen).toBe(false);
     const respaldo = await rota.fallback();
-    expect(JSON.stringify(respaldo)).toContain("🥇");
+    expect(JSON.stringify(respaldo)).toContain("1. **Duende 1**");
     expect(metaDe(respaldo).tipo).toBe("cabecera");
 });
 
@@ -332,7 +332,7 @@ test("si falla la subida de la imagen sale la pantalla de respaldo con la lista 
     expect(imágenesEnPayload(respaldo).galeria).toBeUndefined();
     const texto = JSON.stringify(respaldo);
     expect(texto).toContain("Clasificación");
-    expect(texto).toContain("🥇");
+    expect(texto).toContain("1. **Duende 1**");
     expect(texto).toContain("Duende 1");
     expect(metaDe(respaldo).tipo).toBe("cabecera");
 });

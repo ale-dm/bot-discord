@@ -1,5 +1,5 @@
 // 🏆 Rankings: 📅 Esta semana (#368), 📆 XP del mes (#996), 🗓️ Semanas (#360) y 🏦 Patrimonio neto (#401). Devuelven
-// los datos de texto que monta rankings.js; las reglas están en systems/xp, systems/clasificacionSemanal y
+// los datos que monta rankings.js; las reglas están en systems/xp, systems/clasificacionSemanal y
 // systems/patrimonioNeto.
 const xp = require("../../systems/xpSystem");
 const guildSettings = require("../../systems/guildSettings");
@@ -9,7 +9,6 @@ const patrimonioNeto = require("../../systems/patrimonioNeto");
 const privacidad = require("../../systems/privacidadEconomia");
 const { momentoMadrid, lunesDe, sumarDias, fechaMadridAMs, aFecha } = require("../../core/zonaMadrid");
 const { fmtNumero } = require("../../core/formato");
-const { textoCampos } = require("./pantallaV2");
 const { resultadoLista } = require("./rankingsPodio");
 const { cambioEn, cambioPuesto, conCambio } = require("./rankingsCambios");
 const { avisoMesParcial } = require("./vozFormato");
@@ -23,7 +22,7 @@ function proximaPublicacion(ahora = Date.now()) {
     return fechaMadridAMs(`${d}/${m}/${a} ${clasificacion.HORA}:00`);
 }
 
-/** 📅 Esta semana: el top 10 por XP ganada desde el último corte, con la fecha de la próxima publicación. */
+/** 📅 Esta semana (#1259): el top 10 por XP ganada desde el último corte, en filas, con el aviso si no hay canal. */
 function datosEstaSemana(guildId, ahora = Date.now(), viewerId = null, presentes = null) {
     const cfg = guildSettings.getSettings(guildId).clasificacion;
     const lista = clasificacion.ranking(guildId, 10, presentes).filter((r) => r.xp > 0);
@@ -31,25 +30,25 @@ function datosEstaSemana(guildId, ahora = Date.now(), viewerId = null, presentes
     const items = lista.map((r) => ({
         userId: r.userId,
         valor: `+${fmtNumero(r.xp)} XP`,
-        texto: `<@${r.userId}> — **+${fmtNumero(r.xp)}** XP`,
+        linea: `<@${r.userId}> — **+${fmtNumero(r.xp)}** XP`,
     }));
     let extra = "";
     if (viewerId && !lista.some((r) => String(r.userId) === String(viewerId))) {
         const mio = clasificacion.puestoEstaSemana(guildId, viewerId, presentes);
         if (mio) extra = `👤 Tu puesto: **#${mio.puesto}** — **+${fmtNumero(mio.xp)}** XP`;
     }
-    const pie = cfg.canal
-        ? `Se publica la clasificación <t:${proxima}:F> (<t:${proxima}:R>).`
-        : "⚠️ Sin canal de clasificación no hay cortes: esta lista cuenta la XP desde que se instaló el bot, y no se publica nada.";
-    return resultadoLista({
+    return {
+        vista: "semana",
         color: 0x3498db,
         titulo: "## 📅 Esta semana",
-        tituloPodio: "ESTA SEMANA",
         items,
         vacio: "Nadie ha ganado XP desde el último corte.",
         extra,
-        cola: `**⏳ Próxima clasificación**\n${pie}`,
-    });
+        aviso: cfg.canal
+            ? null
+            : "⚠️ **Sin canal de clasificación configurado** no hay cortes: esta lista cuenta la XP desde que se instaló el bot, y no se publica nada.",
+        nota: cfg.canal ? `-# ⏳ Próxima clasificación: se publica <t:${proxima}:F> (<t:${proxima}:R>).` : null,
+    };
 }
 
 /** 📆 XP del mes (#996): top 10 de la XP ganada en el mes en curso, con el puesto de quien mira. */
@@ -62,7 +61,7 @@ function datosXpMes(guildId, ahora = Date.now(), viewerId = null, presentes = nu
         return {
             userId: r.userId,
             valor: `+${fmtNumero(r.xp)} XP`,
-            texto: conCambio(`<@${r.userId}> — **+${fmtNumero(r.xp)}** XP`, cambio),
+            linea: conCambio(`<@${r.userId}> — **+${fmtNumero(r.xp)}** XP`, cambio),
             ...(cambio ? { cambio } : {}),
         };
     });
@@ -83,26 +82,27 @@ function datosXpMes(guildId, ahora = Date.now(), viewerId = null, presentes = nu
         items,
         vacio: "Nadie ha ganado XP todavía este mes.",
         extra,
-        pie: "-# XP ganada cada día del mes · el mes cuenta desde el día 1 (hora de Madrid)",
     });
 }
 
-/** 🗓️ Semanas: los ganadores de las últimas 8 semanas, la más reciente primero. */
+/** 🗓️ Semanas: los ganadores de las últimas 8 semanas, la más reciente primero, un bloque por semana. */
 function datosSemanas(guildId) {
     const semanas = historial.ultimasSemanas(guildId, 8);
     if (!semanas.length) {
         return {
+            vista: "bloques",
             color: 0xf1c40f,
             titulo: "## 🗓️ Ganadores de las últimas semanas",
-            cuerpo: "Todavía no hay semanas guardadas: se guardan desde la próxima clasificación.",
+            bloques: [],
+            vacio: "Todavía no hay semanas guardadas: se guardan desde la próxima clasificación.",
         };
     }
-    const campos = semanas.map((s) => {
+    const bloques = semanas.map((s) => {
         const lineas = clasificacion.CATEGORIAS.filter((c) => s.ganadores[c.id]).map((c) => `${c.emoji} <@${s.ganadores[c.id].userId}>`);
         const fecha = aFecha(s.semana).toLocaleDateString("es-ES", { day: "numeric", month: "long", timeZone: "UTC" });
-        return { name: `Semana del ${fecha}`, value: lineas.join(" · ") || "—" };
+        return { titulo: `Semana del ${fecha}`, lineas: [lineas.join(" · ") || "—"] };
     });
-    return { color: 0xf1c40f, titulo: "## 🗓️ Ganadores de las últimas semanas", cuerpo: textoCampos(campos) };
+    return { vista: "bloques", color: 0xf1c40f, titulo: "## 🗓️ Ganadores de las últimas semanas", bloques };
 }
 
 function lineaPatrimonio(f, prefijo) {
@@ -127,10 +127,8 @@ function datosPatrimonioNeto(viewerId = null, presentes = null, privado = false,
         return {
             userId: f.userId,
             valor: fmtNumero(f.total),
-            texto: conCambio(
-                `<@${f.userId}> — **${fmtNumero(f.total)}** 🪙\n   💵 ${fmtNumero(f.efectivo)} · 🏦 ${fmtNumero(f.banco)} · 🏪 ${fmtNumero(f.negocios)} · 💹 ${fmtNumero(f.cripto)}`,
-                cambio,
-            ),
+            linea: conCambio(`<@${f.userId}> — **${fmtNumero(f.total)}** 🪙`, cambio),
+            detalle: `💵 ${fmtNumero(f.efectivo)} · 🏦 ${fmtNumero(f.banco)} · 🏪 ${fmtNumero(f.negocios)} · 💹 ${fmtNumero(f.cripto)}`,
             ...(cambio ? { cambio } : {}),
         };
     });
@@ -151,7 +149,6 @@ function datosPatrimonioNeto(viewerId = null, presentes = null, privado = false,
         items,
         vacio: privacidad.ocultos().size ? "Nadie muestra su economía todavía." : "Nadie tiene patrimonio todavía.",
         extra,
-        pie: "-# Efectivo + banco + negocios (lo pagado) + cripto valorada. El dinero negro no cuenta hasta blanquearse. Quien oculta su economía no sale en el ranking.",
     });
 }
 
