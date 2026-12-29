@@ -3,7 +3,7 @@
 // obligatorios (inactividad y tope de duración) — todo sin tocar audio ni sockets reales.
 process.env.GOOGLE_API_KEY = "clave-de-prueba";
 process.env.DUENDE_LIVE_IDLE_DISCONNECT_MS = "1000";
-process.env.DUENDE_LIVE_MAX_DURATION_MS = "5000";
+process.env.DUENDE_LIVE_MAX_DURATION_MS = "20000";
 
 const { EventEmitter } = require("events");
 const mockConnection = () => ({
@@ -70,7 +70,12 @@ jest.mock("../src/services/geminiClient", () => ({
 
 const liveVoz = require("../src/services/duende/liveVoz");
 const conversacionVoz = require("../src/systems/conversacionVoz");
-const { DUENDE_TOOL_EXECUTORS } = require("../src/services/duende/herramientas");
+const {
+    DUENDE_CORE_TOOL_DECLARATIONS,
+    DUENDE_PLEX_TOOL_DECLARATIONS,
+    DUENDE_TOOL_EXECUTORS,
+} = require("../src/services/duende/herramientas");
+const tautulliClient = require("../src/services/tautulliClient");
 
 const G = "guild-live";
 
@@ -149,30 +154,42 @@ test("parar limpia la conexión, la sesión de Gemini y avisa con el motivo", as
 });
 
 test("se corta sola tras el tiempo de inactividad configurado", async () => {
-    await liveVoz.empezarConversacion(interaccionEnVoz());
+    const onTerminada = jest.fn();
+    await liveVoz.empezarConversacion(interaccionEnVoz(), { onTerminada });
     expect(liveVoz.hayConversacionActiva(G)).toBe(true);
 
-    jest.advanceTimersByTime(20_000); // pasa de sobra el umbral + el intervalo de comprobación
+    jest.advanceTimersByTime(14_000); // antes de la primera comprobación (cada 15 s) y del tope (20 s)
+    expect(liveVoz.hayConversacionActiva(G)).toBe(true);
+    jest.advanceTimersByTime(1_000); // a los 15 s la inactividad (1 s) ya supera el umbral
     expect(liveVoz.hayConversacionActiva(G)).toBe(false);
+    expect(onTerminada).toHaveBeenCalledWith(expect.stringMatching(/sin actividad/));
 });
 
 test("se corta sola al llegar al tope de duración, aunque haya actividad", async () => {
-    await liveVoz.empezarConversacion(interaccionEnVoz());
-    // "Actividad" cada 500ms, por debajo del umbral de inactividad (1000ms) para siempre.
-    for (let t = 0; t < 10; t++) {
+    const onTerminada = jest.fn();
+    await liveVoz.empezarConversacion(interaccionEnVoz(), { onTerminada });
+    // Actividad cada 500ms (mensajes de Gemini), por debajo del umbral de inactividad (1000ms) para siempre.
+    for (let t = 0; t < 45; t++) {
         jest.advanceTimersByTime(500);
+        mockLiveCallbacks.onmessage({});
         if (!liveVoz.hayConversacionActiva(G)) break;
     }
     expect(liveVoz.hayConversacionActiva(G)).toBe(false);
+    expect(onTerminada).toHaveBeenCalledWith(expect.stringMatching(/tope de .* duración/));
 });
 
 test("con un tope de duración de 2 min o menos no avisa en el canal antes de cortar (#717)", async () => {
     const i = interaccionEnVoz();
     const onTerminada = jest.fn();
     await liveVoz.empezarConversacion(i, { onTerminada });
-    jest.advanceTimersByTime(5000);
+    for (let t = 0; t < 45; t++) {
+        jest.advanceTimersByTime(500);
+        mockLiveCallbacks.onmessage({});
+        if (!liveVoz.hayConversacionActiva(G)) break;
+    }
     expect(liveVoz.hayConversacionActiva(G)).toBe(false);
     expect(onTerminada).toHaveBeenCalledTimes(1);
+    expect(onTerminada).toHaveBeenCalledWith(expect.stringMatching(/duración/));
     expect(i.channel.send).not.toHaveBeenCalled();
 });
 
@@ -331,10 +348,34 @@ test("una herramienta desconocida no rompe la respuesta", async () => {
     expect(functionResponses[0].response).toEqual({ error: "Herramienta desconocida." });
 });
 
+test("un nombre del prototipo se trata como herramienta desconocida", async () => {
+    await liveVoz.responderLlamadasHerramientas(
+        mockLiveSession,
+        { functionCalls: [{ id: "proto", name: "constructor", args: {} }] },
+        { guildId: G, userId: "u-live" },
+    );
+    const { functionResponses } = mockLiveSession.sendToolResponse.mock.calls.at(-1)[0];
+    expect(functionResponses[0].response).toEqual({ error: "Herramienta desconocida." });
+});
+
 test("las declaraciones de herramientas incluyen las básicas siempre, y colgar_llamada (solo tiene sentido en la llamada)", () => {
     const declaraciones = liveVoz.construirDeclaracionesHerramientas(G, "canal-texto");
     expect(declaraciones.some((d) => d.name === "consultar_saldo")).toBe(true);
     expect(declaraciones.some((d) => d.name === "colgar_llamada")).toBe(true);
+    expect(declaraciones.findIndex((d) => d.name === "colgar_llamada")).toBe(DUENDE_CORE_TOOL_DECLARATIONS.length);
+});
+
+test("Plex solo se declara en los canales permitidos", () => {
+    const GA = "guild-live-canal-permitido";
+    tautulliClient.addAllowedChannel(GA, "canal-ok", "ok");
+    try {
+        const dentro = liveVoz.construirDeclaracionesHerramientas(GA, "canal-ok").map((d) => d.name);
+        const fuera = liveVoz.construirDeclaracionesHerramientas(GA, "otro").map((d) => d.name);
+        expect(dentro).toContain(DUENDE_PLEX_TOOL_DECLARATIONS[0].name);
+        expect(fuera).not.toContain(DUENDE_PLEX_TOOL_DECLARATIONS[0].name);
+    } finally {
+        tautulliClient.clearAllowedChannels(GA);
+    }
 });
 
 test("las instrucciones de sistema recuerdan usar las herramientas sea cual sea la personalidad", () => {

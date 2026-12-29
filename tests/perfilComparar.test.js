@@ -10,6 +10,8 @@ const privacidad = require("../src/systems/privacidadEconomia");
 const perfilPanel = require("../src/paneles/perfil");
 const comparar = require("../src/paneles/perfil/comparar");
 const perfilCmd = require("../src/commands/progresion/perfil");
+const { metaDe } = require("../src/paneles/perfil/imagenBase");
+const { texto: textoV2, ids: idsV2, selects: selectsV2 } = require("./helpers/v2");
 
 let n = 0;
 const nuevoGuild = () => `pr-comparar-${++n}`;
@@ -22,7 +24,21 @@ const guild = (id, members = {}) => ({
     },
     iconURL: () => null,
 });
-const ids = (payload) => payload.components.flatMap((f) => f.toJSON().components.map((c) => c.custom_id));
+const ids = (payload) => idsV2(payload);
+const personas = (payload) => {
+    const mapa = {};
+    const t = textoV2(payload);
+    for (const parte of t.split(/^### 👤 /m).slice(1)) {
+        const [nombre, ...resto] = parte.split("\n");
+        const lineas = [];
+        for (const linea of resto) {
+            if (linea.startsWith("-# Cada columna") || linea === "## ⚖️ Perfiles lado a lado") break;
+            lineas.push(linea.replace(/^-# /, ""));
+        }
+        mapa[nombre] = lineas.join("\n").trim();
+    }
+    return mapa;
+};
 
 function persona(g, userId, { xp = 0, nivel = 1, voz = 0, efectivo = 0, banco = 0 } = {}) {
     dinero.asegurarCuenta(userId);
@@ -41,8 +57,12 @@ function xpSystemEnsure(g) {
     xp.ensureGuildDefaults(g);
 }
 
-const campo = (embed, userId) => embed.embeds[0].data.fields.find((f) => f.name === `👤 ${userId}`).value;
-const linea = (texto, nombre) => texto.split("\n").find((l) => l.startsWith(nombre));
+const campo = (payload, userId) => personas(payload)[userId];
+const linea = (texto, nombre) =>
+    texto
+        .split("\n")
+        .map((l) => l.replace(/^-# /, ""))
+        .find((l) => l.startsWith(nombre));
 
 test("compara nivel, XP, logros y horas de las dos personas", async () => {
     const g = nuevoGuild();
@@ -53,15 +73,21 @@ test("compara nivel, XP, logros y horas de las dos personas", async () => {
     const payload = await comparar.buildComparar(guild(g), "mirando", "ana", "luis");
     const a = campo(payload, "ana");
     const b = campo(payload, "luis");
-    expect(a).toContain("**Nivel 3**");
-    expect(a).toContain("**450 XP**");
-    expect(a).toContain("**2,0 h** en voz");
-    expect(a).toContain("**1/");
-    expect(b).toContain("**Nivel 5**");
-    expect(b).toContain("**900 XP**");
-    expect(b).toContain("**1,0 h** en voz");
+    expect(a).toContain("BRONCE · #2");
+    expect(a).toContain("**450 XP** · 450 / ");
+    expect(a).toContain("h este mes (desde el 10/12)");
     expect(a).toMatch(/💰 Economía: 💵 12\.000 · 🏦 30\.000/);
-    expect(ids(payload)).toEqual(["perfil_comparar_mirando_ana"]);
+    expect(a).toContain("🍿 Plex: Sin cuenta vinculada");
+    expect(b).toContain("**900 XP**");
+    expect(a).not.toContain("Nivel 3");
+    expect(a).not.toContain("XP del mes");
+    expect(a).not.toContain("logros");
+    expect(a).not.toContain("Racha");
+    const completa = campo(await metaDe(payload).sinImagen(), "ana");
+    expect(completa).toContain("**Nivel 3**");
+    expect(completa).toContain("**2,0 h** en voz");
+    expect(completa).toContain("logros");
+    expect(ids(payload)).toEqual(["perfil_comparar_mirando_ana", "perfil_clogros_mirando_ana_luis_a_0"]);
 });
 
 test("cada columna oculta la economía y los logros de Plex ajenos, también al comparar entre dos personas ocultas", async () => {
@@ -122,8 +148,8 @@ test("los nombres de campo usan el nombre visible del miembro escapado, no un <@
         },
     };
     const payload = await comparar.buildComparar(servidor, "mirando", "ana", "luis");
-    const nombres = payload.embeds[0].data.fields.map((f) => f.name);
-    expect(nombres).toEqual([`👤 ${escapeMarkdown("*Ana* [pro]")}`, `👤 ${escapeMarkdown("Luis_Dev")}`]);
+    const nombres = Object.keys(personas(payload));
+    expect(nombres).toEqual([escapeMarkdown("*Ana* [pro]"), escapeMarkdown("Luis_Dev")]);
     expect(nombres.join(" ")).not.toContain("<@");
     expect(nombres.join(" ")).not.toContain("ana_user");
     expect(servidor.members.fetch).toHaveBeenCalledWith("luis");
@@ -153,6 +179,23 @@ test("las horas de voz del mes dicen «desde el DD/MM» si el registro del mes e
         db.prepare("INSERT INTO xp_voz_diaria (guildId, userId, dia, segundos) VALUES (?, 'ana', '2026-11-20', 3600)").run(g3);
         const anterior = campo(await comparar.buildComparar(guild(g3), "mirando", "ana", "otra"), "ana");
         expect(linea(anterior, "🎙️")).not.toContain("desde el");
+
+        persona(g, "sinvoz", { voz: 0 });
+        const sinVoz = campo(await comparar.buildComparar(guild(g), "mirando", "sinvoz", "ana"), "sinvoz");
+        expect(linea(sinVoz, "🎙️")).toContain("0,0 h este mes (desde el 02/12)");
+    } finally {
+        jest.useRealTimers();
+    }
+});
+
+test("sin voz registrada en el servidor la comparación no dice «desde el»", async () => {
+    jest.useFakeTimers({ now: new Date("2026-12-16T12:00:00Z") });
+    try {
+        const g = nuevoGuild();
+        persona(g, "ana", { voz: 0 });
+        persona(g, "luis", { voz: 7200 });
+        const payload = await comparar.buildComparar(guild(g), "mirando", "ana", "luis");
+        expect(JSON.stringify(payload)).not.toContain("desde el");
     } finally {
         jest.useRealTimers();
     }
@@ -170,17 +213,14 @@ test("los botones de perfil abren el comparador y solo lo usa quien abrió el pa
     const g = nuevoGuild();
     persona(g, "ana", { efectivo: 10 });
     persona(g, "luis", { efectivo: 20 });
-    const perfil = await perfilPanel.buildPerfil(guild(g), "ana", "ana");
-    expect(ids(perfil)).toContain("perfil_comparar_ana_ana");
+    const perfil = await perfilPanel.buildPerfil(guild(g), "ana", "ana", null, { tarjeta: true, seccion: "progreso" });
+    expect(ids(perfil)).toContain("perfil_comparar_ana_ana_sec_progreso");
 
     const reply = jest.fn(async () => {});
     const boton = { customId: "perfil_comparar_ana_ana", user: { id: "ana" }, guildId: g, guild: guild(g), reply, update: jest.fn() };
     await perfilCmd.handleButton(null, boton);
     const menu = reply.mock.calls[0][0];
-    expect(menu.components[0].toJSON().components[0]).toMatchObject({
-        custom_id: "perfil_compararsel_ana_ana",
-        type: 5,
-    });
+    expect(selectsV2(menu)[0]).toMatchObject({ custom_id: "perfil_compararsel_ana_ana", type: 5 });
 
     const update = jest.fn(async () => {});
     await perfilCmd.handleUserSelect(null, {
@@ -192,7 +232,7 @@ test("los botones de perfil abren el comparador y solo lo usa quien abrió el pa
         update,
         reply: jest.fn(),
     });
-    expect(update.mock.calls[0][0].embeds[0].data.fields.map((f) => f.name)).toEqual(["👤 ana", "👤 luis"]);
+    expect(Object.keys(personas(update.mock.calls[0][0]))).toEqual(["ana", "luis"]);
 
     const replyAjeno = jest.fn(async () => {});
     await perfilCmd.handleUserSelect(null, {
@@ -223,7 +263,7 @@ test("/perfil con @otra persona responde la comparación y rechaza compararse co
     });
     const ok = interaccion({ id: "luis" });
     await perfilCmd.run(null, ok);
-    expect(ok.reply.mock.calls[0][0].embeds[0].data.fields.map((f) => f.name)).toEqual(["👤 ana", "👤 luis"]);
+    expect(Object.keys(personas(ok.reply.mock.calls[0][0]))).toEqual(["ana", "luis"]);
 
     const mismo = interaccion({ id: "ana" });
     await perfilCmd.run(null, mismo);

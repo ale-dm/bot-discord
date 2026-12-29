@@ -239,8 +239,7 @@ describe("consejo (#343)", () => {
     test("responde solo a quien lo pulsa, con la jugada de la estrategia básica, sin tocar la partida ni el saldo", async () => {
         const u = jugador();
         conBaraja([10, 6, 10, 7, 2]); // 16 contra un 10
-        const inicio = await empezar(u);
-        const antes = botones(inicio).map((b) => b.disabled);
+        await empezar(u);
         const i = await pulsar(u, "bj_tip");
         expect(ultima(i)).toEqual({
             content: "💡 La estrategia básica dice: **pedir carta**. Tienes 16 y el crupier enseña un 10.",
@@ -250,7 +249,6 @@ describe("consejo (#343)", () => {
         expect(saldo(u)).toBe(900);
         // La partida sigue igual: se puede pedir como antes.
         expect(titulo(await pulsar(u, "bj_hit"))).toBe("🃏 Blackjack");
-        expect(antes).toBeDefined();
     });
 
     test("el botón está en la mano, y sin partida propia no hace nada", async () => {

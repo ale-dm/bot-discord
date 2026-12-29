@@ -2,6 +2,7 @@
 // primer punto: bank.*, settings.*...). El filtro viaja en el customId de los botones, así que ◀ ▶ y 🔄 lo conservan.
 const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder } = require("discord.js");
 const adminAudit = require("../systems/adminAudit");
+const { paginaDeLista } = require("../paneles/menuPaginado");
 
 const FAMILIAS = {
     bank: "🏦 Banco",
@@ -34,10 +35,10 @@ function buildAuditPayload(guildId, page = 0, pageSize = 10, familia = null) {
     const fam = FAMILIAS[familia] ? familia : null;
     // 100 es lo máximo que devuelve adminAudit.listRecent (también con filtro).
     const rows = adminAudit.listRecent(guildId, 100, fam);
-    const maxPage = Math.max(0, Math.ceil(rows.length / pageSize) - 1);
-    const safePage = Math.max(0, Math.min(maxPage, Number(page) || 0));
-    const start = safePage * pageSize;
-    const pageRows = rows.slice(start, start + pageSize);
+    const pag = paginaDeLista(rows, page, { tamano: pageSize });
+    const maxPage = pag.paginas - 1;
+    const safePage = pag.pagina;
+    const pageRows = pag.items;
 
     const desc = pageRows.length
         ? pageRows

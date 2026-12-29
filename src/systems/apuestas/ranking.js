@@ -5,11 +5,16 @@
 // El beneficio es el mismo que el de 📊 Stats (partidos y quinielas ya resueltos, ver misJugadas.estadisticas); el
 // acierto y la racha, solo de las apuestas a partidos (una quiniela no se gana o se pierde entera).
 const db = require("../../core/db");
-const { estadisticas, estadisticasVacias, estadisticasDeTodos } = require("./misJugadas");
+const { estadisticas, estadisticasVacias, estadisticasDeTodos, REEMBOLSADA } = require("./misJugadas");
 const { filtrar, dentro } = require("../miembrosPresentes");
+const { momentoMadrid } = require("../../core/zonaMadrid");
 
 /** Apuestas resueltas (partidos y quinielas) que hacen falta para salir en el ranking. */
 const MIN_RESUELTAS = 5;
+/** Desempate en SQL: más % de acierto; -1 si no hay partidos resueltos (van detrás). */
+const ACIERTO_SQL = "CASE WHEN ganadas + perdidas > 0 THEN ganadas * 1.0 / (ganadas + perdidas) ELSE -1 END";
+/** El % de acierto de los partidos decididos, sin redondear; null si no hay ninguno. */
+const aciertoDe = (ganadas, perdidas) => (ganadas + perdidas ? (ganadas / (ganadas + perdidas)) * 100 : null);
 
 /** Cuántas apuestas a partidos ganó seguidas como mucho, por orden de partido. */
 function mejorRacha(userId) {
@@ -38,7 +43,7 @@ function calcular(userId, { partidos: p, quinielas: q }) {
         resueltas: decididas + (q.total - q.pendientes),
         ganadas: p.ganadas,
         perdidas: p.perdidas,
-        acierto: decididas ? (p.ganadas / decididas) * 100 : null,
+        acierto: aciertoDe(p.ganadas, p.perdidas),
     };
 }
 
@@ -84,24 +89,20 @@ function asegurarResumen() {
  * solo se calcula para los que se devuelven, porque no influye en el orden. Antes, una consulta por apostador: 1,4 s.
  * @returns {{ userId: string, beneficio: number, resueltas: number, ganadas: number, perdidas: number, acierto: number|null, racha: number }[]}
  */
-function ranking({ limite = 10, minimo = MIN_RESUELTAS, presentes = null } = {}) {
+function ranking({ limite = 10, minimo = MIN_RESUELTAS, presentes = null, soloIds = false } = {}) {
     asegurarResumen();
     const sql = `SELECT user_id AS userId, beneficio, resueltas, ganadas, perdidas FROM apuestas_resumen
              WHERE resueltas >= ?
-             ORDER BY beneficio DESC,
-                CASE WHEN ganadas + perdidas > 0 THEN ganadas * 1.0 / (ganadas + perdidas) ELSE -1 END DESC,
-                user_id ASC`;
+             ORDER BY beneficio DESC, ${ACIERTO_SQL} DESC, user_id ASC`;
     const filas = presentes
         ? filtrar(db.prepare(sql).all(minimo), presentes).slice(0, limite)
         : db.prepare(`${sql} LIMIT ?`).all(minimo, limite);
-    return filas.map((f) => {
-        const decididas = f.ganadas + f.perdidas;
-        return {
-            ...f,
-            acierto: decididas ? (f.ganadas / decididas) * 100 : null,
-            racha: mejorRacha(f.userId),
-        };
-    });
+    if (soloIds) return filas.map((f) => ({ userId: f.userId }));
+    return filas.map((f) => ({
+        ...f,
+        acierto: aciertoDe(f.ganadas, f.perdidas),
+        racha: mejorRacha(f.userId),
+    }));
 }
 
 /** El puesto de alguien en el ranking de apostadores, si llega al mínimo de resueltas, o null (#693). */
@@ -109,14 +110,13 @@ function posicion(userId, { minimo = MIN_RESUELTAS, presentes = null } = {}) {
     asegurarResumen();
     const uid = String(userId);
     if (!dentro(presentes, uid)) return null;
-    const aciertoSql = "CASE WHEN ganadas + perdidas > 0 THEN ganadas * 1.0 / (ganadas + perdidas) ELSE -1 END";
     if (presentes) {
         const filas = filtrar(
             db
                 .prepare(
-                    `SELECT user_id AS userId, beneficio, resueltas, ganadas, perdidas, ${aciertoSql} AS _acierto
+                    `SELECT user_id AS userId, beneficio, resueltas, ganadas, perdidas, ${ACIERTO_SQL} AS _acierto
                      FROM apuestas_resumen WHERE resueltas >= ?
-                     ORDER BY beneficio DESC, ${aciertoSql} DESC, user_id ASC`,
+                     ORDER BY beneficio DESC, ${ACIERTO_SQL} DESC, user_id ASC`,
                 )
                 .all(minimo),
             presentes,
@@ -124,10 +124,9 @@ function posicion(userId, { minimo = MIN_RESUELTAS, presentes = null } = {}) {
         const i = filas.findIndex((f) => String(f.userId) === uid);
         if (i < 0) return null;
         const { _acierto, ...mio } = filas[i];
-        const decididas = mio.ganadas + mio.perdidas;
         return {
             ...mio,
-            acierto: decididas ? (mio.ganadas / decididas) * 100 : null,
+            acierto: aciertoDe(mio.ganadas, mio.perdidas),
             racha: mejorRacha(mio.userId),
             puesto: i + 1,
         };
@@ -139,27 +138,25 @@ function posicion(userId, { minimo = MIN_RESUELTAS, presentes = null } = {}) {
         )
         .get(uid, minimo);
     if (!mio) return null;
-    const miAcierto = db.prepare(`SELECT ${aciertoSql} AS a FROM apuestas_resumen WHERE user_id = ?`).get(uid).a;
+    const miAcierto = db.prepare(`SELECT ${ACIERTO_SQL} AS a FROM apuestas_resumen WHERE user_id = ?`).get(uid).a;
     const delante = db
         .prepare(
             `SELECT COUNT(*) AS n FROM apuestas_resumen
              WHERE resueltas >= ?
                AND (beneficio > ?
-                 OR (beneficio = ? AND (${aciertoSql}) > ?)
-                 OR (beneficio = ? AND (${aciertoSql}) = ? AND user_id < ?))`,
+                 OR (beneficio = ? AND (${ACIERTO_SQL}) > ?)
+                 OR (beneficio = ? AND (${ACIERTO_SQL}) = ? AND user_id < ?))`,
         )
         .get(minimo, mio.beneficio, mio.beneficio, miAcierto, mio.beneficio, miAcierto, uid).n;
-    const decididas = mio.ganadas + mio.perdidas;
     return {
         ...mio,
-        acierto: decididas ? (mio.ganadas / decididas) * 100 : null,
+        acierto: aciertoDe(mio.ganadas, mio.perdidas),
         racha: mejorRacha(mio.userId),
         puesto: delante + 1,
     };
 }
 
-const formatoDia = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit" });
-const diaDe = (fecha) => formatoDia.format(new Date(fecha));
+const diaDe = (fecha) => momentoMadrid(fecha).dia;
 
 /**
  * El beneficio de cada uno en lo resuelto entre dos días (AAAA-MM-DD, hora de Madrid, ambos incluidos): partidos por el día
@@ -182,8 +179,7 @@ function beneficioEntre(desde, hasta) {
         .filter(enRango);
     const quinielas = db
         .prepare(
-            `SELECT qa.user_id, qa.cantidad, qa.premio, q.cerrada_en AS fecha,
-                (q.estado = 'caducada' OR NOT EXISTS (SELECT 1 FROM quiniela_apuestas x WHERE x.quiniela_id = q.id AND x.premio > 0)) AS devuelta
+            `SELECT qa.user_id, qa.cantidad, qa.premio, q.cerrada_en AS fecha, ${REEMBOLSADA} AS devuelta
              FROM quiniela_apuestas qa JOIN quinielas q ON q.id = qa.quiniela_id
              WHERE q.estado != 'abierta' AND q.cerrada_en >= ? AND q.cerrada_en < ?`,
         )

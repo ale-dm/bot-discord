@@ -218,15 +218,9 @@ function payloadApuestaRegistrada(apuesta) {
     return v2(c);
 }
 
-// La confirmación de una apuesta cobrada en V2.
-async function confirmarApuesta(interaction, apuesta) {
-    await interaction.reply(payloadApuestaRegistrada(apuesta));
-}
-
 module.exports = {
     pantallaPartido,
     textosProbabilidad,
     modalApuesta,
     payloadApuestaRegistrada,
-    confirmarApuesta,
 };

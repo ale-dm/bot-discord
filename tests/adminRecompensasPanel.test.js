@@ -235,7 +235,27 @@ describe("añadir recompensa por ID", () => {
     });
 });
 
+describe("auditoría de recompensas", () => {
+    test("guardar desde el selector o la búsqueda apunta el nivel, el rol y el origen", async () => {
+        const db = require("../src/core/db");
+        const antes = db.prepare("SELECT COALESCE(MAX(id), 0) AS id FROM admin_audit WHERE guildId = ?").get(G).id;
+        await selectRol(interaccion({ customId: "paneladmin_levels_reward_role_14", values: [ROL_A] }));
+        await selectTexto(interaccion({ customId: "paneladmin_levels_reward_search_pick_16", values: [ROL_B] }));
+        const filas = db.prepare("SELECT action, details FROM admin_audit WHERE guildId = ? AND id > ? ORDER BY id").all(G, antes);
+        expect(filas.map((f) => [f.action, JSON.parse(f.details)])).toEqual([
+            ["xp.reward.set", { nivel: 14, roleId: ROL_A }],
+            ["xp.reward.set", { nivel: 16, roleId: ROL_B, via: "search" }],
+        ]);
+    });
+});
+
 describe("buscar rol por nombre", () => {
+    test("un nivel inválido dice «Datos inválidos.» y no «Nivel inválido.»", async () => {
+        const i = interaccion({ customId: "paneladmin_levels_reward_search_modal", fields: campos({ nivel: "abc", query: "moder" }) });
+        await modal(i);
+        expect(ultimo(i.reply).content).toBe("Datos inválidos.");
+    });
+
     test("datos inválidos (sin texto o nivel) se rechazan", async () => {
         const i = interaccion({ customId: "paneladmin_levels_reward_search_modal", fields: campos({ nivel: "5", query: "  " }) });
         await modal(i);

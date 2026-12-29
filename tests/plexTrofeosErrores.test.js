@@ -81,6 +81,7 @@ describe("panel", () => {
     });
 
     test("si el cálculo del trofeo nuevo falla, solo se avisa en el log (la respuesta ya se dio)", async () => {
+        const warn = jest.spyOn(require("../src/adminPanel/plex/vistas").log, "warn").mockImplementation(() => {});
         jest.spyOn(plexHistorial, "actualizarLogros").mockRejectedValueOnce(new Error("disco lleno"));
         const g = nuevoGuild();
         const campos = { nombre: "X", condicion: "horas 1", recompensa: "1", descripcion: "" };
@@ -93,8 +94,9 @@ describe("panel", () => {
             reply: jest.fn(async () => {}),
         };
         await handlePlexModal(i);
-        await new Promise((r) => setTimeout(r, 20));
+        await new Promise((r) => setImmediate(r));
         expect(i.reply.mock.calls[0][0].content).toMatch(/^✅/);
+        expect(warn).toHaveBeenCalledWith("No se pudo calcular el trofeo nuevo: disco lleno");
     });
 
     test("un menú o un botón que no es de los trofeos no se toca", async () => {

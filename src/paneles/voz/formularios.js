@@ -1,18 +1,17 @@
 // 📝 Formulario ✍️ Decir del panel /voz (#965, #699) y envío a la cola compartida con origen `tts`.
 const { LabelBuilder, MessageFlags, ModalBuilder, StringSelectMenuBuilder, TextInputBuilder, TextInputStyle } = require("discord.js");
-const { VOCES_EDGE, vozEdge } = require("../../services/edgeTts");
+const { VOCES_EDGE, vozEdge, nombreVozCatalogo } = require("../../services/edgeTts");
 const vozAjustes = require("../../systems/duende/vozAjustes");
 const vozFavorita = require("../../systems/vozFavorita");
 const vozEfectos = require("../../systems/vozEfectos");
 const vozSonidoDelante = require("../../systems/vozSonidoDelante");
 const sonidos = require("../../systems/sonidos");
 const tts = require("../../systems/tts");
-const { createLogger } = require("../../core/logger");
 const { IDS } = require("./constantes");
-const { limpio, quienDe } = require("./comun");
+const { limpio } = require("./comun");
 const { filaGuardar, prepararLectura } = require("./guardarSonido");
+const { avisoPosterior, encolarLectura } = require("./encolar");
 
-const log = createLogger("Voz");
 const CAMPO_VOZ = "voz";
 const VOZ_DEFECTO = "de-siempre";
 const CAMPO_VELOCIDAD = "velocidad";
@@ -20,7 +19,6 @@ const VELOCIDAD_DEFECTO = "de-siempre";
 const CAMPO_EFECTO = "efecto";
 const EFECTO_DEFECTO = vozEfectos.SIN_EFECTO;
 const CAMPO_SONIDO = "sonido";
-const nombreDe = (id) => VOCES_EDGE.find((v) => v.id === id)?.nombre || id;
 // Velocidades que ofrece el formulario: pocas y dentro de VELOCIDADES (límites de Edge).
 const VELOCIDADES_DECIR = [
     { valor: -30, etiqueta: "Más lenta (-30%)" },
@@ -55,7 +53,7 @@ function opcionesVoz(guildId, userId, deps = {}) {
     const global = aj.vozGlobal(guildId);
     const guardada = (deps.vozFavorita || vozFavorita).guardada(guildId, userId);
     const deSiempre = aEdge(guardada || global.voz);
-    const description = guardada ? `Tu voz guardada: ${nombreDe(deSiempre)}` : `La del servidor: ${nombreDe(deSiempre)}`;
+    const description = guardada ? `Tu voz guardada: ${nombreVozCatalogo(deSiempre)}` : `La del servidor: ${nombreVozCatalogo(deSiempre)}`;
     return [
         { label: "La de siempre", value: VOZ_DEFECTO, description, default: !guardada },
         ...VOCES_EDGE.map((v) => ({ label: `${v.nombre} — ${v.detalle}`, value: v.id, default: v.id === guardada })),
@@ -178,25 +176,8 @@ async function decir(interaction, deps = {}) {
     if (!elegido.ok) return interaction.reply({ content: elegido.motivo, flags: MessageFlags.Ephemeral });
     const sonido = elegido.sonido;
     let respondida = null;
-    const avisar = (content) =>
-        Promise.resolve(respondida)
-            .then(() => interaction.followUp({ content, flags: MessageFlags.Ephemeral }))
-            .catch((e) => log.warn(`No pude avisar de una lectura de /voz en ${guildId}: ${e.message}`));
-    const r = sistema.encolar(
-        guildId,
-        {
-            texto,
-            voz,
-            ...(efecto && { efecto }),
-            ...(sonido && { sonido, miembro: interaction.member }),
-            usuarioId: interaction.user?.id,
-            autor: quienDe(interaction),
-            canal: interaction.member?.voice?.channel ?? null,
-            origen: "tts",
-            avisar,
-        },
-        deps.ttsDeps || {},
-    );
+    const avisar = avisoPosterior(interaction, () => respondida, "una lectura de /voz");
+    const r = encolarLectura(interaction, sistema, deps, { texto, voz, efecto, sonido, avisar });
     if (!r.ok) {
         await interaction.reply({ content: r.motivo, flags: MessageFlags.Ephemeral });
         return;

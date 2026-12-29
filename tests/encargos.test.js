@@ -10,6 +10,7 @@ const pase = require("../src/systems/pase/pase");
 const casinoTx = require("../src/systems/casinoTransactions");
 const encargosBotones = require("../src/perfil/encargos");
 const { pantallaEncargos } = require("../src/paneles/encargos");
+const { texto: textoV2, botones: botonesV2 } = require("./helpers/v2");
 
 const G = "g-encargos";
 const U = "enc-ana";
@@ -39,14 +40,16 @@ describe("asignación", () => {
         expect(new Set(lista.map((e) => e.categoria)).size).toBe(3);
     });
 
-    test("son siempre los mismos para la misma persona y semana, y cambian con la semana", () => {
-        expect(encargos.elegir(U, "2026-10-26")).toEqual(encargos.elegir(U, "2026-10-26"));
-        const semanas = ["2026-10-26", "2026-11-02", "2026-11-09", "2026-11-16"].map((s) =>
+    test("son siempre los mismos para la misma persona y semana, y cambian con la persona y la semana", () => {
+        const nombres = (userId, semana) =>
             encargos
-                .elegir(U, s)
+                .elegir(userId, semana)
                 .map((e) => e.encargo)
-                .join(),
-        );
+                .join();
+        expect(nombres(U, "2026-10-26")).toBe(nombres(U, "2026-10-26"));
+        expect(nombres("enc-bruno", "2026-10-26")).toBe(nombres("enc-bruno", "2026-10-26"));
+        expect(nombres("enc-bruno", "2026-10-26")).not.toBe(nombres(U, "2026-10-26"));
+        const semanas = ["2026-10-26", "2026-11-02", "2026-11-09", "2026-11-16"].map((s) => nombres(U, s));
         expect(new Set(semanas).size).toBeGreaterThan(1);
     });
 
@@ -106,14 +109,23 @@ describe("enganches", () => {
 });
 
 describe("pantalla", () => {
-    test("enseña los tres con su barra, sin botones de cobrar y con el completado ya cobrado", () => {
+    test("enseña los tres por bloques, con dificultad, premio y progreso, sin botones de cobrar y con el completado ya cobrado", () => {
         const e = unaDeSusCategorias(Date.now());
         encargos.registrar(G, U, e.categoria, e.meta);
         const p = pantallaEncargos(G, U);
-        expect(p.embeds[0].toJSON().fields).toHaveLength(3);
-        const botones = p.components[0].toJSON().components;
-        expect(botones.map((b) => [b.custom_id, Boolean(b.disabled)])).toEqual([[`perfil_eco_${U}_${U}`, false]]);
-        expect(p.embeds[0].toJSON().fields.find((f) => f.value.includes("✅ cobrado"))).toBeTruthy();
+        const t = textoV2(p);
+        expect(t).toContain("### 🟢 Fácil · ");
+        expect(t).toContain("### 🟡 Media · ");
+        expect(t).toContain("### 🔴 Difícil · ");
+        expect(t).toContain("✅ cobrado");
+        expect(t).toContain("⏳ en marcha");
+        expect(t).toContain("Caducan ");
+        expect(t).not.toContain("Invita");
+        const botones = botonesV2(p);
+        expect(botones.map((b) => [b.custom_id, Boolean(b.disabled)])).toEqual([
+            [`perfil_ecosec_${U}_${U}_retos`, false],
+            [`perfil_encargosinfo_${U}_${U}`, false],
+        ]);
     });
 
     test("el botón antiguo de cobrar no paga y repinta; en el panel de otro no deja tocar nada", async () => {
@@ -133,7 +145,7 @@ describe("pantalla", () => {
         expect(ajeno.reply.mock.calls[0][0].content).toMatch(/no es tuyo/);
         const propio = i(U);
         await encargosBotones.handleButton({}, propio);
-        expect(propio.update.mock.calls[0][0].embeds[0].toJSON().description).toMatch(/se cobran solos/);
+        expect(textoV2(propio.update.mock.calls[0][0])).toMatch(/se cobran solos/);
         expect(dinero.efectivo(U)).toBe(antes);
     });
 });

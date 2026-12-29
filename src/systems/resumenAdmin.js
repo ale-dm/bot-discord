@@ -18,31 +18,35 @@ const DIAS = 7;
 const DIA_MS = 86400 * 1000;
 const CLAVE = "resumen_admin_semana";
 
+/** Agrupa las líneas que `extraer` da una clave (null para descartar): la lista de más a menos y el total. */
+function agrupar(lineas, principioPerdido, campo, extraer) {
+    const grupos = new Map();
+    for (const linea of lineas) {
+        const clave = extraer(linea);
+        if (clave === null) continue;
+        grupos.set(clave, (grupos.get(clave) || 0) + 1);
+    }
+    const lista = [...grupos.entries()].map(([valor, veces]) => ({ [campo]: valor, veces })).sort((a, b) => b.veces - a.veces);
+    return { total: lista.reduce((s, e) => s + e.veces, 0), lista, principioPerdido };
+}
+
 /** Errores de la semana agrupados: [{ texto, veces }] de más a menos, y el total. */
 function errores(desde, dir) {
     const { lineas, principioPerdido } = lineasDesde("error", desde, dir);
-    const grupos = new Map();
-    for (const linea of lineas) {
+    return agrupar(lineas, principioPerdido, "texto", (linea) => {
         const m = /^\S+ ERROR (?:\[([^\]]+)\] )?(.*)$/.exec(linea);
-        if (!m) continue;
-        const texto = `${m[1] ? `[${m[1]}] ` : ""}${m[2]}`.replace(/\d+/g, "#").slice(0, 120);
-        grupos.set(texto, (grupos.get(texto) || 0) + 1);
-    }
-    const lista = [...grupos.entries()].map(([texto, veces]) => ({ texto, veces })).sort((a, b) => b.veces - a.veces);
-    return { total: lista.reduce((s, e) => s + e.veces, 0), lista, principioPerdido };
+        if (!m) return null;
+        return `${m[1] ? `[${m[1]}] ` : ""}${m[2]}`.replace(/\d+/g, "#").slice(0, 120);
+    });
 }
 
 /** Comandos que terminaron bien esta semana: [{ comando, veces }] de más a menos. */
 function comandos(desde, dir) {
     const { lineas, principioPerdido } = lineasDesde("app", desde, dir);
-    const cuenta = new Map();
-    for (const linea of lineas) {
+    return agrupar(lineas, principioPerdido, "comando", (linea) => {
         const m = /^\S+ INFO {2}\[Comando\] \/(\S+)/.exec(linea);
-        if (!m || linea.includes("denegado por ACL")) continue;
-        cuenta.set(m[1], (cuenta.get(m[1]) || 0) + 1);
-    }
-    const lista = [...cuenta.entries()].map(([comando, veces]) => ({ comando, veces })).sort((a, b) => b.veces - a.veces);
-    return { total: lista.reduce((s, c) => s + c.veces, 0), lista, principioPerdido };
+        return !m || linea.includes("denegado por ACL") ? null : m[1];
+    });
 }
 
 // Contadores de Gemini en el último resumen enviado (en memoria, como los propios contadores).

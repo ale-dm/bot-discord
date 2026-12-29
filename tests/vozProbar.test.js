@@ -19,16 +19,7 @@ const { contarLimites } = require("./helpers/limitesV2");
 const G = "g-voz-probar";
 const EFIMERO = MessageFlags.Ephemeral;
 const PRIVADO = FLAG_V2 | EFIMERO;
-const json = (payload) => JSON.parse(JSON.stringify(payload, (k, v) => (v && typeof v.toJSON === "function" ? v.toJSON() : v)));
-const hijos = (payload) => json(payload).components[0].components;
-const textos = (payload) =>
-    hijos(payload)
-        .filter((c) => c.type === 10)
-        .map((c) => c.content);
-const botones = (payload) =>
-    hijos(payload)
-        .filter((c) => c.type === 1)
-        .flatMap((f) => f.components.filter((c) => c.type === 2));
+const { json, children, textosDirectos, botonesDirectos } = require("./helpers/v2");
 const VOZ = { voz: "es-ES-ElviraNeural", velocidad: 0, tono: 0, volumen: 0 };
 
 const canalVoz = (id = "v1") => ({
@@ -81,7 +72,7 @@ const usosVoz = () =>
         )
         .get(G);
 
-const tokenDe = (payload) => botones(payload)[0].custom_id.slice(IDS.probarSoltar.length);
+const tokenDe = (payload) => botonesDirectos(payload)[0].custom_id.slice(IDS.probarSoltar.length);
 const sembrar = (texto = "Hola", userId = "u1", ahora = 1000) => vozPrueba.preparar(G, userId, { texto, voz: VOZ }, ahora);
 
 beforeEach(() => {
@@ -168,15 +159,15 @@ describe("🎧 Probar en el panel /voz (#702)", () => {
         expect(payload).not.toHaveProperty("embeds");
         expect(payload.attachments).toEqual([]);
         expect(json(payload).components[0]).toMatchObject({ type: 17, accent_color: 0x3498db });
-        expect(hijos(payload).map((c) => c.type)).toEqual([10, 13, 1]);
-        expect(hijos(payload)[1]).toEqual({ type: 13, file: { url: `attachment://${probar.ARCHIVO}` } });
+        expect(children(payload).map((c) => c.type)).toEqual([10, 13, 1]);
+        expect(children(payload)[1]).toEqual({ type: 13, file: { url: `attachment://${probar.ARCHIVO}` } });
         expect(payload.files).toHaveLength(1);
         expect(payload.files[0].name).toBe(probar.ARCHIVO);
-        expect(textos(payload)[0]).toContain("Prueba en privado");
-        expect(textos(payload)[0]).toContain("Hola");
-        expect(textos(payload)[0]).not.toContain("<@123>");
-        expect(textos(payload)[0]).toContain("Elvira");
-        expect(botones(payload)).toEqual([
+        expect(textosDirectos(payload)[0]).toContain("Prueba en privado");
+        expect(textosDirectos(payload)[0]).toContain("Hola");
+        expect(textosDirectos(payload)[0]).not.toContain("<@123>");
+        expect(textosDirectos(payload)[0]).toContain("Elvira");
+        expect(botonesDirectos(payload)).toEqual([
             expect.objectContaining({ custom_id: expect.stringMatching(/^voz_probar_soltar_/), label: "▶ Soltar en el canal" }),
         ]);
         expect(contarLimites(payload).componentes).toBe(5);
@@ -273,8 +264,8 @@ describe("▶ Soltar la prueba en el canal (#702)", () => {
         const payload = i.update.mock.calls[0][0];
         expect(payload.flags).toBe(PRIVADO);
         expect(payload.attachments).toEqual([]);
-        expect(textos(payload)[0]).toBe("🔊 Soltada en el canal con voz **Elvira**.");
-        expect(botones(payload)).toEqual([
+        expect(textosDirectos(payload)[0]).toBe("🔊 Soltada en el canal con voz **Elvira**.");
+        expect(botonesDirectos(payload)).toEqual([
             expect.objectContaining({ custom_id: expect.stringMatching(/^voz_guardar_sonido_/), label: "💾 Guardar como sonido" }),
         ]);
         expect(vozPrueba.obtener(token, { guildId: G, userId: "u1", ahora: 1000 })).toBeNull();
@@ -290,7 +281,7 @@ describe("▶ Soltar la prueba en el canal (#702)", () => {
         const sistema = fakeTts({ ok: true, id: 8, posicion: 2, arranca: false });
         const i = interaccion({ customId: `${IDS.probarSoltar}${token}`, canal: canalVoz("v1") });
         await probar.confirmar(i, token, { tts: sistema, ahora: 1000 });
-        expect(textos(i.update.mock.calls[0][0])[0]).toBe("🔁 Añadida a la cola (posición 2) — voz: **Elvira**");
+        expect(textosDirectos(i.update.mock.calls[0][0])[0]).toBe("🔁 Añadida a la cola (posición 2) — voz: **Elvira**");
     });
 
     test("caducada o tras reiniciar avisa en privado sin encolar", async () => {

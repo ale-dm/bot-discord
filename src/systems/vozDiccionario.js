@@ -2,17 +2,13 @@
 // `voz_diccionario` (migración 118). La sustitución es por palabra entera, sin distinguir mayúsculas, sin encadenar
 // reemplazos y sin interpretar lo escrito como expresión regular. Solo cambia lo que se oye.
 const db = require("../core/db");
+const { limpiarTexto } = require("../core/texto");
+const { idValido, claveDe } = require("./vozComun");
 
 const MAX_ENTRADAS = 50;
 const MAX_ESCRITO = 50;
 const MAX_PRONUNCIADO = 100;
 const MAX_SALIDA = 500;
-
-const normalizar = (texto) =>
-    String(texto ?? "")
-        .trim()
-        .replace(/\s+/g, " ");
-const claveDe = (texto) => normalizar(texto).toLocaleLowerCase("es");
 
 /** ¿Es letra, número o guion bajo? Marca los límites de una palabra entera. */
 const esDePalabra = (caracter) => /[\p{L}\p{N}_]/u.test(caracter || "");
@@ -26,8 +22,8 @@ const listar = (guildId) =>
         .all(String(guildId));
 
 const obtener = (guildId, id) => {
-    const numero = Number(id);
-    if (!Number.isInteger(numero) || numero <= 0) return null;
+    const numero = idValido(id);
+    if (!numero) return null;
     return (
         db
             .prepare("SELECT id, escrito, pronunciado, creado_en FROM voz_diccionario WHERE guildId = ? AND id = ?")
@@ -43,8 +39,8 @@ const duplicada = (guildId, clave, exceptoId = null) =>
 
 /** Valida el par escrito/pronunciado y lo devuelve normalizado. */
 function validar({ escrito, pronunciado } = {}) {
-    const e = normalizar(escrito);
-    const p = normalizar(pronunciado);
+    const e = limpiarTexto(escrito);
+    const p = limpiarTexto(pronunciado);
     if (!e) return { ok: false, motivo: "Escribe qué se dice (la palabra o el mote)." };
     if (!p) return { ok: false, motivo: "Escribe cómo se pronuncia." };
     if (e.length > MAX_ESCRITO) return { ok: false, motivo: `Lo que se escribe puede tener como mucho ${MAX_ESCRITO} caracteres.` };
@@ -83,8 +79,8 @@ function cambiar(guildId, id, datos = {}) {
 
 /** Quita una entrada; devuelve si existía. */
 function borrar(guildId, id) {
-    const numero = Number(id);
-    if (!Number.isInteger(numero) || numero <= 0) return false;
+    const numero = idValido(id);
+    if (!numero) return false;
     return db.prepare("DELETE FROM voz_diccionario WHERE guildId = ? AND id = ?").run(String(guildId), numero).changes > 0;
 }
 

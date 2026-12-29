@@ -2,16 +2,7 @@
 
 const { Type: SchemaType } = require("@google/genai");
 const perfiles = require("../../../systems/duende/perfiles");
-const tautulliClient = require("../../tautulliClient");
-const seerrClient = require("../../seerrClient");
-const {
-    DUENDE_CORE_TOOL_DECLARATIONS,
-    DUENDE_PLEX_TOOL_DECLARATIONS,
-    DUENDE_SEERR_TOOL_DECLARATIONS,
-    DUENDE_SONIDOS_TOOL_DECLARATIONS,
-    DUENDE_VOZ_TOOL_DECLARATIONS,
-    DUENDE_TOOL_EXECUTORS,
-} = require("../herramientas");
+const { declaracionesHerramientas, ejecutarLlamadasHerramientas } = require("../herramientasComun");
 const { createLogger } = require("../../../core/logger");
 
 const log = createLogger("Duende").child("VozEnVivo");
@@ -30,17 +21,7 @@ const DUENDE_LIVE_TOOL_DECLARATIONS = [
 // qué Plex/Seerr se permite según el canal de TEXTO desde donde se pide /conversación (el de voz
 // no tiene lista de permitidos propia), más las propias de la llamada (colgar).
 function construirDeclaracionesHerramientas(guildId, channelId) {
-    const hasChannelCtx = guildId && channelId;
-    const plexAllowed = hasChannelCtx && tautulliClient.isChannelAllowed(guildId, channelId);
-    const seerrAllowed = hasChannelCtx && seerrClient.isChannelAllowed(guildId, channelId);
-    return [
-        ...DUENDE_CORE_TOOL_DECLARATIONS,
-        ...DUENDE_LIVE_TOOL_DECLARATIONS,
-        ...(plexAllowed ? DUENDE_PLEX_TOOL_DECLARATIONS : []),
-        ...(seerrAllowed ? DUENDE_SEERR_TOOL_DECLARATIONS : []),
-        ...(DUENDE_SONIDOS_TOOL_DECLARATIONS || []),
-        ...(DUENDE_VOZ_TOOL_DECLARATIONS || []),
-    ];
+    return declaracionesHerramientas({ guildId, channelId }, { trasCore: DUENDE_LIVE_TOOL_DECLARATIONS });
 }
 
 // A diferencia del chat de texto (duende.js), la sesión de Gemini Live solo acepta un
@@ -66,20 +47,10 @@ function construirInstruccionesSistema(channelId, { tertulia = false, personalid
 
 /** Ejecuta las llamadas a herramientas que pide Gemini Live y le manda el resultado. Exportada para poder probarla sin un socket real. */
 async function responderLlamadasHerramientas(liveSession, toolCall, toolContext) {
-    const functionResponses = await Promise.all(
-        (toolCall.functionCalls || []).map(async (fc) => {
-            let result;
-            try {
-                const executor = DUENDE_TOOL_EXECUTORS[fc.name];
-                result = executor ? await executor(fc.args, toolContext) : { error: "Herramienta desconocida." };
-            } catch (err) {
-                log.warn(`Error ejecutando herramienta ${fc.name}: ` + (err && err.message));
-                result = { error: "No se pudo obtener el dato." };
-            }
-            log.info(`Herramienta usada en voz en directo: ${fc.name}(${JSON.stringify(fc.args || {})}) -> ${JSON.stringify(result)}`);
-            return { id: fc.id, name: fc.name, response: result };
-        }),
-    );
+    const functionResponses = await ejecutarLlamadasHerramientas(toolCall.functionCalls || [], toolContext, {
+        etiqueta: " en voz en directo",
+        logger: log,
+    });
     liveSession.sendToolResponse({ functionResponses });
 }
 

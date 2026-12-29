@@ -3,7 +3,7 @@
 
 const { invalidarAjustes, getSettings, setSetting, setManySettings, cambiosDeAjustes } = require("./guildSettings/acceso");
 const { parseCsvIds, getCommandAcl, setCommandAcl, listCommandAcl, isCommandAllowed } = require("./guildSettings/acl");
-const { checkAndConsumeLimit } = require("./guildSettings/limites");
+const { estadoLimite, checkAndConsumeLimit } = require("./guildSettings/limites");
 
 module.exports = {
     parseCsvIds,
@@ -18,5 +18,6 @@ module.exports = {
     setCommandAcl,
     listCommandAcl,
     isCommandAllowed,
+    estadoLimite,
     checkAndConsumeLimit,
 };

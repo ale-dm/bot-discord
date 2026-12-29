@@ -1,12 +1,12 @@
 // Pantallas del casino en texto ordenado (#1010): stats, historial, ranking, selector de importes, jackpots y la
 // elección de jugada de PPT. Todas devuelven un contenedor V2 con el color de su juego o sección.
-const { ActionRowBuilder, ButtonBuilder, ButtonStyle, ContainerBuilder, TextDisplayBuilder } = require("discord.js");
+const { ActionRowBuilder, ButtonStyle, ContainerBuilder, TextDisplayBuilder } = require("discord.js");
 const { formatoNumero } = require("../systems/casino/dibujo");
 const repo = require("../repositorios/casino");
 const { ultimosJackpots, obtenerJackpot } = require("../systems/casino/tragaperras");
 const { EMOJI, NOMBRE, backBtn, colorJuego, filaMontos, filaSacar, getSaldo, separador, textoEfectivo } = require("./casinoComun");
-const { filtroJuego, getUserStats } = require("./casinoDatos");
-const { v2 } = require("./v2Comun");
+const { estadisticasCasino } = require("./casinoDatos");
+const { boton, v2 } = require("./v2Comun");
 
 const COLOR_STATS = 0x3498db;
 const COLOR_HISTORIAL = 0x7f8c8d;
@@ -15,10 +15,6 @@ const MEDALLAS = ["🥇", "🥈", "🥉"];
 
 const texto = (contenido) => new TextDisplayBuilder().setContent(contenido);
 const separadorV2 = separador;
-
-function boton(customId, label, style = ButtonStyle.Secondary, disabled = false) {
-    return new ButtonBuilder().setCustomId(customId).setLabel(label).setStyle(style).setDisabled(disabled);
-}
 
 // ─── Stats ───────────────────────────────────────────────────────────────────
 function lineasResumen(stats, winRate, roi) {
@@ -32,9 +28,8 @@ function lineasResumen(stats, winRate, roi) {
     ].join("\n");
 }
 
-function lineasPorJuego(userId, juego) {
-    const f = filtroJuego(juego);
-    return repo.porJuego(userId, f.sql, f.params).map((r) => {
+function lineasPorJuego(porJuego) {
+    return porJuego.map((r) => {
         const norm = r.juego === "slots" ? "tragaperras" : r.juego;
         const wr = r.p > 0 ? ((r.w / r.p) * 100).toFixed(0) : "0";
         const signo = r.g >= 0 ? "+" : "";
@@ -44,10 +39,8 @@ function lineasPorJuego(userId, juego) {
 
 /** Estadísticas del casino; con `juego`, solo de ese juego (lo usa el botón 📊 al acabar una partida). */
 function buildStats(userId, username, juego = null) {
-    const stats = getUserStats(userId, juego);
-    const winRate = stats.total > 0 ? ((stats.wins / stats.total) * 100).toFixed(1) : "0.0";
-    const roi = stats.apostado > 0 ? ((stats.ganancia / stats.apostado) * 100).toFixed(1) : "0.0";
-    const lineas = lineasPorJuego(userId, juego);
+    const { stats, winRate, roi, porJuego } = estadisticasCasino(userId, juego);
+    const lineas = lineasPorJuego(porJuego);
     const titulo = juego ? `## 📊 ${EMOJI[juego] || "🎲"} ${NOMBRE[juego] || juego} · ${username}` : `## 📊 Estadísticas de ${username}`;
     const contenedor = new ContainerBuilder().setAccentColor(juego ? colorJuego(juego) : COLOR_STATS);
     contenedor.addTextDisplayComponents(texto(titulo));

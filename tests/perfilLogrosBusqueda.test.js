@@ -5,6 +5,7 @@ const achievements = require("../src/systems/achievementsSystem");
 const perfilPanel = require("../src/paneles/perfil");
 const logrosPanel = require("../src/paneles/perfil/logros");
 const perfilCmd = require("../src/commands/progresion/perfil");
+const { texto: textoV2, titulo: tituloV2, ids: idsV2, selects: selectsV2 } = require("./helpers/v2");
 
 let n = 0;
 const nuevoGuild = () => `pr-busca-${++n}`;
@@ -36,10 +37,7 @@ describe("🏅 Logros: buscar por nombre (#688)", () => {
     test("el menú de filtro ofrece Buscar por nombre y abre el formulario", async () => {
         const g = nuevoGuild();
         preparar(g);
-        const menu = perfilPanel
-            .buildLogros(g, "u", "u")
-            .components.map((f) => f.toJSON().components[0])
-            .find((c) => c.custom_id === "perfil_logrosfiltro_u_u_0");
+        const menu = selectsV2(perfilPanel.buildLogros(g, "u", "u")).find((c) => c.custom_id === "perfil_logrosfiltro_u_u_0");
         expect(menu.options.at(-1)).toMatchObject({ label: "🔎 Buscar por nombre…", value: "buscar" });
 
         const showModal = jest.fn(async () => {});
@@ -65,18 +63,17 @@ describe("🏅 Logros: buscar por nombre (#688)", () => {
         const g = nuevoGuild();
         preparar(g);
         const payload = await buscar(g, " CHARLATÁN ");
-        const data = payload.embeds[0].data;
-        expect(data.title).toBe("🏅 Tus logros · 🔎 «charlatan»");
-        expect(data.description).toContain("Charlatán");
-        expect(data.description).not.toContain("Aprendiz");
-        expect(data.description).not.toContain("Hola Mundo");
-        const ids = payload.components.flatMap((f) => f.toJSON().components.map((c) => c.custom_id));
+        expect(tituloV2(payload)).toBe("🏅 Tus logros · 🔎 «charlatan»");
+        expect(textoV2(payload)).toContain("Charlatán");
+        expect(textoV2(payload)).not.toContain("Aprendiz");
+        expect(textoV2(payload)).not.toContain("Hola Mundo");
+        const ids = idsV2(payload);
         expect(ids).toContain("perfil_logros_u_u_1_0_q-charlatan");
         expect(ids).toContain("perfil_logrospagina_u_u_0_q-charlatan");
 
         const frase = await buscar(g, "GOLPE   de suerte");
-        expect(frase.embeds[0].data.title).toBe("🏅 Tus logros · 🔎 «golpe de suerte»");
-        expect(frase.embeds[0].data.description).toContain("Golpe de Suerte");
+        expect(tituloV2(frase)).toBe("🏅 Tus logros · 🔎 «golpe de suerte»");
+        expect(textoV2(frase)).toContain("Golpe de Suerte");
     });
 
     test("los secretos sin conseguir no aparecen, ni siquiera con los secretos a la vista", async () => {
@@ -84,16 +81,16 @@ describe("🏅 Logros: buscar por nombre (#688)", () => {
         preparar(g);
         const secreto = achievements.CATALOG.find((a) => a.hidden);
         const texto = secreto.name.split(/\s+/)[0];
-        const data = (await buscar(g, texto, true)).embeds[0].data;
-        expect(data.description).toBe("No hay logros que coincidan con la búsqueda.");
-        expect(data.description).not.toContain(secreto.name);
+        const payload = await buscar(g, texto, true);
+        expect(textoV2(payload)).toContain("No hay logros que coincidan con la búsqueda.");
+        expect(textoV2(payload)).not.toContain(secreto.name);
     });
 
     test("se puede buscar dos veces seguidas y la opción no queda marcada por defecto", async () => {
         const g = nuevoGuild();
         preparar(g);
         const primera = await buscar(g, "charlatan");
-        const menu = primera.components.map((f) => f.toJSON().components[0]).find((c) => c.custom_id === "perfil_logrosfiltro_u_u_0");
+        const menu = selectsV2(primera).find((c) => c.custom_id === "perfil_logrosfiltro_u_u_0");
         const opcion = menu.options.find((o) => o.value === "buscar");
         expect(opcion.default).toBeFalsy();
 
@@ -110,17 +107,14 @@ describe("🏅 Logros: buscar por nombre (#688)", () => {
         });
         expect(showModal).toHaveBeenCalledTimes(1);
         const segunda = await buscar(g, "aprendiz");
-        expect(segunda.embeds[0].data.description).toContain("Aprendiz");
-        expect(segunda.embeds[0].data.description).not.toContain("Charlatán");
+        expect(textoV2(segunda)).toContain("Aprendiz");
+        expect(textoV2(segunda)).not.toContain("Charlatán");
     });
 
     test("si se cancela el formulario de búsqueda se puede volver a abrir desde el menú", async () => {
         const g = nuevoGuild();
         preparar(g);
-        const menu = perfilPanel
-            .buildLogros(g, "u", "u")
-            .components.map((f) => f.toJSON().components[0])
-            .find((c) => c.custom_id === "perfil_logrosfiltro_u_u_0");
+        const menu = selectsV2(perfilPanel.buildLogros(g, "u", "u")).find((c) => c.custom_id === "perfil_logrosfiltro_u_u_0");
         expect(menu.options.find((o) => o.value === "buscar").default).toBeFalsy();
 
         for (let intento = 0; intento < 2; intento++) {

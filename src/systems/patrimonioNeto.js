@@ -3,6 +3,7 @@
 // TTCL una vez y se calcula todo en una consulta; el resultado se guarda un minuto (el ranking se repinta en cada pulsación).
 const db = require("../core/db");
 const mercado = require("./cripto/mercado");
+const privacidad = require("./privacidadEconomia");
 const { CacheLimitada } = require("../core/cacheLimitada");
 const { filtrar, dentro, contarMayores } = require("./miembrosPresentes");
 
@@ -27,9 +28,15 @@ function todos() {
     return filas;
 }
 
+/** Las filas sin quien oculta su economía (la caché guarda a todos para que ocultar o enseñar se note al momento). */
+function sinOcultos(filas) {
+    const ocultos = privacidad.ocultos();
+    return filas.filter((f) => !ocultos.has(String(f.userId)));
+}
+
 /** El top de patrimonio neto: [{ userId, efectivo, banco, negocios, cripto, total }]. */
 function ranking(limite = 10, presentes = null) {
-    return filtrar(todos(), presentes).slice(0, limite);
+    return filtrar(sinOcultos(todos()), presentes).slice(0, limite);
 }
 
 /** El puesto de alguien en el patrimonio neto y su desglose, o null si no tiene patrimonio (#693). */
@@ -38,21 +45,8 @@ function puesto(userId, presentes = null) {
     const filas = todos();
     const mia = filas.find((f) => String(f.userId) === String(userId));
     if (!mia) return null;
-    let delante;
-    if (presentes) delante = contarMayores(filas, presentes, "total", mia.total);
-    else {
-        const precio = mercado.getTtclPrecio();
-        delante = db
-            .prepare(
-                `SELECT COUNT(*) AS n FROM (
-                    SELECT b.enMano + b.saldo
-                        + COALESCE((SELECT SUM(pagado) FROM negocios_usuario n WHERE n.userId = b.userId), 0)
-                        + CAST(COALESCE((SELECT SUM(cantidad) FROM cripto_carteras c WHERE c.userId = b.userId AND c.cripto = 'TTCL' AND c.cantidad > 0), 0) * ? AS INTEGER) AS total
-                    FROM banco b
-                 ) WHERE total > ?`,
-            )
-            .get(precio, mia.total).n;
-    }
+    const visibles = sinOcultos(filas);
+    const delante = presentes ? contarMayores(visibles, presentes, "total", mia.total) : visibles.filter((f) => f.total > mia.total).length;
     return { ...mia, puesto: delante + 1 };
 }
 

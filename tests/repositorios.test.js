@@ -94,12 +94,10 @@ describe("apuestas y sistema", () => {
     test("las consultas sin datos devuelven vacío, no fallan", () => {
         expect(apuestas.quinielaAbierta(999999)).toBeUndefined();
         expect(apuestas.ultimaQuinielaAbierta("laliga")).toBeUndefined();
-        expect(apuestas.yaApostoQuiniela(999999, "x")).toBe(false);
         expect(apuestas.boteQuiniela(999999)).toBe(0);
         expect(apuestas.pendientesPorDeporte()).toEqual([]);
         expect(apuestas.quinielasAbiertas()).toEqual([]);
         expect(apuestas.partidosCaducadosDesde("2026-01-01")).toBe(0);
-        expect(sistema.usuariosDelBanco()).toBeGreaterThanOrEqual(0);
         expect(sistema.ultimoPrecioTtcl()).toMatchObject({ precio: expect.any(Number) });
         expect(sistema.tenedoresDeTtcl()).toBe(0);
     });

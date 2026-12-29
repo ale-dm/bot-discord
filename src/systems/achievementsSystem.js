@@ -295,17 +295,8 @@ function claimAchievement(guildId, userId, achievementId) {
         if (marca.changes !== 1) return { ok: false, msg: "Ese logro ya fue reclamado." };
 
         if (reward > 0) {
-            // Al 💵 efectivo (systems/dinero); crea la cuenta si no la tenía.
-            const dinero = require("./dinero");
-            dinero.pagar(userId, reward);
-            dinero.apuntar(userId, "logro", `Recompensa logro: ${ach.name}`, reward);
-            const impuestos = require("./impuestos");
-            const resultado = impuestos.calcularImpuesto(guildId, "logro", reward);
-            if (resultado) {
-                dinero.cobrar(userId, resultado.impuesto);
-                dinero.apuntar(userId, "impuesto", `Impuesto sobre ${dinero.TIPOS.logro}`, -resultado.impuesto);
-                if (resultado.destino === "bote") impuestos.sumarBote(guildId, resultado.impuesto);
-            }
+            // Al 💵 efectivo (systems/dinero), con impuesto y descontando la deuda con el Duende; crea la cuenta si no la tenía.
+            require("./dinero").pagarConImpuesto(userId, guildId, "logro", `Recompensa logro: ${ach.name}`, reward);
         }
         return { ok: true, reward, achievement: ach, importado: Boolean(row.importado) };
     })();
@@ -344,6 +335,11 @@ function getTopPosition(guildId, userId, presentes = null) {
     return rankingLogros.getTopPosition(getCatalog(guildId), guildId, userId, presentes);
 }
 
+/** Todos los del ranking de logros completados, sin tope, para la foto semanal de los rankings (#694). */
+function getRankingCompleto(guildId, presentes = null) {
+    return rankingLogros.getTodos(getCatalog(guildId), guildId, presentes);
+}
+
 module.exports = {
     CATALOG,
     setClient,
@@ -361,4 +357,5 @@ module.exports = {
     getById,
     getTopUsers,
     getTopPosition,
+    getRankingCompleto,
 };

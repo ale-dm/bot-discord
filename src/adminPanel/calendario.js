@@ -4,19 +4,14 @@
 const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder } = require("discord.js");
 const calendario = require("../systems/calendario");
 const guildSettings = require("../systems/guildSettings");
-const adminAudit = require("../systems/adminAudit");
 const { DEPORTES } = require("../services/oddsApi");
 const { paginaDeLista } = require("../paneles/menuPaginado");
-const { modalConCampos, canalElegido } = require("./common");
+const { modalConCampos, canalElegido, auditar } = require("./common");
+const { ts, recortar: corto } = require("../core/formato");
 
 const PREFIJO = "paneladmin_cal_";
 const COLOR = 0x16a085;
 const MINUTOS_MAX = 10080;
-
-const ts = (ms) => `<t:${Math.floor(ms / 1000)}:f>`;
-const corto = (t, n) => (String(t).length > n ? `${String(t).slice(0, n - 1)}…` : String(t));
-const auditar = (interaction, action, details) =>
-    adminAudit.logAdminAction({ guildId: interaction.guildId, actorId: interaction.user.id, action, details });
 
 function buildHome(guildId, aviso = "") {
     const a = calendario.ajustes(guildId);
@@ -44,7 +39,7 @@ function buildHome(guildId, aviso = "") {
                 value: manuales.length
                     ? manuales
                           .slice(0, 10)
-                          .map((e) => `**#${e.id}** · ${ts(e.inicio)} · ${corto(e.titulo, 80)}`)
+                          .map((e) => `**#${e.id}** · ${ts(e.inicio, "f")} · ${corto(e.titulo, 80)}`)
                           .join("\n")
                     : "Ninguno.",
             },
@@ -104,7 +99,7 @@ async function guardarNuevo(interaction) {
         porId: interaction.user.id,
     });
     if (r.ok) auditar(interaction, "calendario.crear", { id: r.id, inicio: r.inicio });
-    await interaction.update(buildHome(interaction.guildId, r.ok ? `✅ Evento #${r.id} el ${ts(r.inicio)}.` : `❌ ${r.motivo}`));
+    await interaction.update(buildHome(interaction.guildId, r.ok ? `✅ Evento #${r.id} el ${ts(r.inicio, "f")}.` : `❌ ${r.motivo}`));
 }
 
 async function guardarAjustes(interaction) {

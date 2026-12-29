@@ -3,7 +3,7 @@
 const fs = require("fs");
 const path = require("path");
 const db = require("../src/core/db");
-const { paginaDeLista, filaPaginas, paginaDeId, MAX_OPCIONES } = require("../src/paneles/menuPaginado");
+const { paginaDeLista, paginaValida, filaPaginas, paginaDeId, MAX_OPCIONES } = require("../src/paneles/menuPaginado");
 const { handleSonidosButton } = require("../src/adminPanel/sonidos");
 
 const G = "g-menu-paginado";
@@ -36,6 +36,25 @@ describe("paginaDeLista y filaPaginas", () => {
         expect(paginaDeId("x_", "x_3")).toBe(3);
         expect(paginaDeId("x_", "x_info")).toBeNull();
         expect(paginaDeId("x_", "y_3")).toBeNull();
+    });
+
+    test("admite otro tamaño de página y numeración desde 0 o desde 1", () => {
+        const lista = [1, 2, 3, 4, 5, 6, 7];
+        const p0 = paginaDeLista(lista, 1, { tamano: 3 });
+        expect(p0).toMatchObject({ items: [4, 5, 6], pagina: 1, paginas: 3, total: 7 });
+        const p1 = paginaDeLista(lista, 3, { tamano: 3, base: 1 });
+        expect(p1).toMatchObject({ items: [7], pagina: 3, paginas: 3 });
+        expect(paginaDeLista(lista, 0, { tamano: 3, base: 1 }).pagina).toBe(1);
+        expect(paginaDeLista(lista, 99, { tamano: 3, base: 1 }).pagina).toBe(3);
+    });
+
+    test("lista vacía, un solo elemento y paginaValida en ambas bases", () => {
+        expect(paginaDeLista([], 4, { tamano: 5 })).toMatchObject({ items: [], pagina: 0, paginas: 1 });
+        expect(paginaDeLista([1], 2, { tamano: 5, base: 1 })).toMatchObject({ items: [1], pagina: 1, paginas: 1 });
+        expect(paginaValida(-2, 3)).toBe(0);
+        expect(paginaValida(9, 3)).toBe(2);
+        expect(paginaValida(0, 3, 1)).toBe(1);
+        expect(paginaValida(9, 3, 1)).toBe(3);
     });
 });
 

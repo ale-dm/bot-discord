@@ -27,6 +27,9 @@ const { buildPlexHome, buildPlexTrofeos } = require("../src/adminPanel/plex");
 const paneladmin = require("../src/commands/admin/paneladmin");
 const perfilCmd = require("../src/commands/progresion/perfil");
 const perfilPanel = require("../src/paneles/perfil");
+const { FLAG_V2 } = require("../src/paneles/v2");
+const { contarLimites } = require("./helpers/limitesV2");
+const { texto: textoV2, ids: idsV2, filas: filasV2, selects: selectsV2, botones: botonesV2 } = require("./helpers/v2");
 
 const G = "guild-paneles-plex";
 const canal = { name: "logros", isTextBased: () => true, send: jest.fn(async () => {}) };
@@ -68,6 +71,23 @@ const formulario = async (customId, campos) => {
 
 /** Lo que se manda a Discord pasa la validación de discord.js, sin ids repetidos ni más de 5 filas / 5 botones. */
 function valido(payload) {
+    if (payload.flags & FLAG_V2) {
+        if ("embeds" in payload) {
+            expect(payload.content).toBeNull();
+            expect(payload.embeds).toEqual([]);
+            expect(payload.attachments).toEqual([]);
+        }
+        const cuenta = contarLimites(payload);
+        expect(cuenta.componentes).toBeLessThanOrEqual(40);
+        expect(cuenta.caracteres).toBeLessThanOrEqual(4000);
+        expect(cuenta.caracteresEtiquetas).toBeLessThanOrEqual(4000);
+        const lista = idsV2(payload);
+        expect(new Set(lista).size).toBe(lista.length);
+        for (const id of lista) expect(id.length).toBeLessThanOrEqual(100);
+        for (const fila of filasV2(payload)) expect(fila.components.length).toBeLessThanOrEqual(5);
+        for (const sel of selectsV2(payload)) expect(sel.options.length).toBeLessThanOrEqual(25);
+        return payload;
+    }
     const filas = payload.components || [];
     expect(filas.length).toBeLessThanOrEqual(5);
     const ids = [];
@@ -274,10 +294,10 @@ describe("/perfil → 🏅 Logros", () => {
     test("los trofeos se ven en /perfil → 🏅 Logros con su rareza y sin menú de reclamar", () => {
         const payload = perfilPanel.buildLogros(G, "disc-1", "disc-1");
         valido(payload);
-        const ids = payload.components.flatMap((f) => f.toJSON().components.map((c) => c.custom_id));
+        const ids = idsV2(payload);
         expect(ids.some((id) => id.startsWith("perfil_reclamar_"))).toBe(false);
-        expect(payload.embeds[0].data.description).toMatch(/🏆 (solo el|lo tiene el) \d+ %/);
-        expect(payload.embeds[0].data.description).toMatch(/Serie de 2 episodios|Termina/);
+        expect(textoV2(payload)).toMatch(/(solo el \d+ %|nadie lo tiene todavía)/);
+        expect(textoV2(payload)).toMatch(/Serie de 2 episodios|Termina/);
     });
 
     test("el select antiguo de reclamar un trofeo no vuelve a pagar y avisa de que ya se cobra solo", async () => {
@@ -289,7 +309,7 @@ describe("/perfil → 🏅 Logros", () => {
             guildId: G,
             update,
         });
-        expect(update.mock.calls[0][0].content).toBe("✅ Los premios de los logros ya se cobran solos al conseguirlos.");
+        expect(textoV2(update.mock.calls[0][0])).toContain("✅ Los premios de los logros ya se cobran solos al conseguirlos.");
         expect(achievements.claimAchievement(G, "disc-1", "plext:serie:serie")).toMatchObject({
             ok: false,
             msg: "Ese logro ya fue reclamado.",
@@ -321,18 +341,20 @@ describe("/perfil → 🏅 Logros", () => {
         await pulsar(1);
         expect(plexTrofeos.oculto(G, "disc-1")).toBe(true);
         valido(update.mock.calls[0][0]);
-        const boton = update.mock.calls[0][0].components[0].components.find((b) => b.data.custom_id.startsWith("perfil_plexoculto_"));
-        expect(boton.data).toMatchObject({ custom_id: "perfil_plexoculto_disc-1_disc-1_0", label: "🍿 Enseñar mis logros de Plex" });
+        const boton = botonesV2(update.mock.calls[0][0]).find((b) => b.custom_id.startsWith("perfil_plexoculto_"));
+        expect(boton).toMatchObject({ custom_id: "perfil_plexoculto_disc-1_disc-1_0", label: "🍿 Enseñar mis logros de Plex" });
         // Los demás ven su perfil sin Plex, también en el resumen.
         const ajeno = perfilPanel.buildLogros(G, "disc-2", "disc-1", 0, true);
-        expect(ajeno.embeds[0].data.description).not.toMatch(/\(plex/);
+        expect(textoV2(ajeno)).not.toMatch(/ · plex · /);
         const ajenoPlex = perfilPanel.buildLogros(G, "disc-2", "disc-1", 0, true, "cat-plex");
-        expect(ajenoPlex.embeds[0].data.fields.some((f) => f.name === "🍿 Plex por dificultad")).toBe(false);
+        expect(textoV2(ajenoPlex)).not.toContain("### 🍿 Plex por dificultad");
         const total = achievements.getSummary(G, "disc-1").total;
-        expect(ajeno.embeds[0].data.fields[0].value).not.toMatch(new RegExp(`/${total} `));
+        const respaldoAjeno = textoV2(perfilPanel.buildLogros(G, "disc-2", "disc-1", 0, true, "todos", null, { sinDibujo: true }));
+        expect(respaldoAjeno).toContain("Completados** ");
+        expect(respaldoAjeno).not.toMatch(new RegExp(`/${total} `));
         await pulsar(0);
         expect(plexTrofeos.oculto(G, "disc-1")).toBe(false);
-        expect(update.mock.calls[1][0].content).toMatch(/^🍿 Tus logros de Plex vuelven/);
+        expect(textoV2(update.mock.calls[1][0])).toMatch(/🍿 Tus logros de Plex vuelven/);
     });
 
     test("las páginas siguen funcionando con muchos trofeos (6 por página, sin ids repetidos)", () => {
@@ -348,7 +370,7 @@ describe("/perfil → 🏅 Logros", () => {
         const lista = achievements.listUserAchievements(G, "disc-1");
         const paginas = Math.ceil(lista.length / 6);
         for (let p = 0; p < paginas; p++) valido(perfilPanel.buildLogros(G, "disc-1", "disc-1", p, p % 2 === 0));
-        expect(perfilPanel.buildLogros(G, "disc-1", "disc-1", paginas - 1).embeds[0].data.fields[2].value).toBe(`${paginas}/${paginas}`);
+        expect(textoV2(perfilPanel.buildLogros(G, "disc-1", "disc-1", paginas - 1))).toContain(`Página ${paginas}/${paginas}`);
     });
 });
 

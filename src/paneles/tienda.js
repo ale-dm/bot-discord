@@ -7,6 +7,7 @@ const dinero = require("../systems/dinero");
 const objetos = require("../systems/objetos");
 const tienda = require("../systems/tienda");
 const deseos = require("../systems/tiendaDeseos");
+const { paginaDeLista } = require("./menuPaginado");
 
 const ITEMS_POR_PAGINA = 4; // una fila con un botón de compra por objeto
 const HISTORIAL_POR_PAGINA = 5;
@@ -147,12 +148,10 @@ function filaCompras(pageItems) {
 
 /** Una página del catálogo (ya filtrado): embed con los objetos, un botón de compra por cada uno y los filtros. */
 function buildTiendaPage(items, pagina, isAdmin, filtros = {}) {
-    const totalPaginas = Math.max(1, Math.ceil(items.length / ITEMS_POR_PAGINA));
-    if (pagina < 1) pagina = 1;
-    if (pagina > totalPaginas) pagina = totalPaginas;
-
-    const inicio = (pagina - 1) * ITEMS_POR_PAGINA;
-    const pageItems = items.slice(inicio, inicio + ITEMS_POR_PAGINA);
+    const pag = paginaDeLista(items, pagina, { tamano: ITEMS_POR_PAGINA, base: 1 });
+    pagina = pag.pagina;
+    const totalPaginas = pag.paginas;
+    const pageItems = pag.items;
     const hayFiltros = Boolean(filtros.categoria || filtros.rareza || filtros.busqueda);
 
     const embed = new EmbedBuilder()
@@ -253,11 +252,10 @@ function buildHistorialCompras(historial, pagina) {
             .setColor(0x95a5a6);
         return { content: "", embeds: [vacio], components: [filaPestanasTienda("compras")] };
     }
-    const totalPaginas = Math.ceil(historial.length / HISTORIAL_POR_PAGINA);
-    if (pagina < 1) pagina = 1;
-    if (pagina > totalPaginas) pagina = totalPaginas;
-    const inicio = (pagina - 1) * HISTORIAL_POR_PAGINA;
-    const filas = historial.slice(inicio, inicio + HISTORIAL_POR_PAGINA);
+    const pag = paginaDeLista(historial, pagina, { tamano: HISTORIAL_POR_PAGINA, base: 1 });
+    pagina = pag.pagina;
+    const totalPaginas = pag.paginas;
+    const filas = pag.items;
     const totalGastado = filas.reduce((acc, h) => acc - h.cantidad, 0);
 
     const embed = new EmbedBuilder()
@@ -316,9 +314,10 @@ function buildInventario(userId, pagina = 1, aviso = null, filtros = {}) {
     const lista = objetos
         .inventarioDe(userId, { categoria: filtros.categoria, rareza: filtros.rareza })
         .filter((o) => !busqueda || o.nombre.toLowerCase().includes(busqueda));
-    const totalPaginas = Math.max(1, Math.ceil(lista.length / INVENTARIO_POR_PAGINA));
-    pagina = Math.min(Math.max(1, pagina), totalPaginas);
-    const pagItems = lista.slice((pagina - 1) * INVENTARIO_POR_PAGINA, pagina * INVENTARIO_POR_PAGINA);
+    const pag = paginaDeLista(lista, pagina, { tamano: INVENTARIO_POR_PAGINA, base: 1 });
+    pagina = pag.pagina;
+    const totalPaginas = pag.paginas;
+    const pagItems = pag.items;
 
     const hayFiltros = Boolean(filtros.categoria || filtros.rareza || filtros.busqueda);
     const embed = new EmbedBuilder()

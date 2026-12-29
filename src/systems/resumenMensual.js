@@ -2,26 +2,11 @@
 // actividad el mes anterior recibe un mensaje privado con sus mensajes, XP, voz y logros del mes. Es privado y se
 // puede apagar en /avisos. Se manda una sola vez por persona y mes (resumen_mensual_enviados, migración 111).
 const db = require("../core/db");
-const { momentoMadrid, fechaMadridAMs, sumarDias } = require("../core/zonaMadrid");
+const { momentoMadrid, sumarDias, inicioDiaMadrid } = require("../core/zonaMadrid");
+const { mesAnterior } = require("../core/fechas");
 const { fmtNumero } = require("../core/formato");
 
 const HORA = 10;
-const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
-
-/** El mes anterior al de `ahora` (hora de Madrid): { mes: "2026-09", inicio, fin, etiqueta }. */
-function mesAnterior(ahora = Date.now()) {
-    const { anio, mes } = momentoMadrid(ahora);
-    const py = mes === 1 ? anio - 1 : anio;
-    const pm = mes === 1 ? 12 : mes - 1;
-    const clave = `${py}-${String(pm).padStart(2, "0")}`;
-    const ultimo = new Date(Date.UTC(py, pm, 0)).getUTCDate();
-    return {
-        mes: clave,
-        inicio: `${clave}-01`,
-        fin: `${clave}-${String(ultimo).padStart(2, "0")}`,
-        etiqueta: `${MESES[pm - 1]} de ${py}`,
-    };
-}
 
 /** Si toca enviar el resumen (día 1 desde las 10:00 de Madrid), devuelve el mes anterior; si no, null. */
 function mesSiToca(ahora = Date.now()) {
@@ -30,10 +15,8 @@ function mesSiToca(ahora = Date.now()) {
     return mesAnterior(ahora);
 }
 
-const aMs = (dia) => fechaMadridAMs(`${dia.slice(8, 10)}/${dia.slice(5, 7)}/${dia.slice(0, 4)} 00:00`);
-
 function rangoMs(mes) {
-    return { inicioMs: aMs(mes.inicio), finMs: aMs(sumarDias(mes.fin, 1)) };
+    return { inicioMs: inicioDiaMadrid(mes.inicio), finMs: inicioDiaMadrid(sumarDias(mes.fin, 1)) };
 }
 
 /** El primer día de todo el historial con mensajes o voz en el servidor, o null si no hay (#909). */
@@ -132,7 +115,7 @@ function mensaje(r) {
         `✨ XP ganada: **${fmtNumero(r.xp)}**\n` +
         `🎙️ Voz: **${horas} h**\n` +
         `🏅 Logros conseguidos: **${fmtNumero(r.logros)}**${aviso}\n\n` +
-        "Es un resumen privado; puedes apagarlo en /avisos."
+        "Es un resumen privado; puedes apagarlo en /perfil → ⚙️ Mis ajustes."
     );
 }
 

@@ -19,6 +19,7 @@ const plexAvisos = require("../systems/plexAvisos");
 const plexHistorial = require("../systems/plexHistorial");
 const plexRankingSemanal = require("../systems/plexRankingSemanal");
 const clasificacionSemanal = require("../systems/clasificacionSemanal");
+const rankingFotos = require("../systems/rankingFotos");
 const resumenApuestas = require("../systems/apuestas/resumenSemanal");
 const recordatorioLogros = require("../discord/envios/logros");
 const ordenesCripto = require("../systems/cripto/ordenes");
@@ -139,6 +140,16 @@ function programarClasificacionSemanal(client) {
         noOverlap: true,
     });
     runJob("Resumen semanal de apuestas (arranque)", () => resumenApuestas.enviarSiToca(client));
+}
+
+function programarRankingFotos(client) {
+    // 🏆 Foto semanal de todos los puestos de los rankings (#694): los lunes desde las 10:00 (hora de Madrid), una sola
+    // vez por semana aunque el bot se reinicie, y al arrancar (si estaba apagado, la toma esa misma semana).
+    cron.schedule("0 * * * 1", () => runJob("Foto semanal de rankings", () => rankingFotos.guardarSiToca(client)), {
+        timezone: "Europe/Madrid",
+        noOverlap: true,
+    });
+    runJob("Foto semanal de rankings (arranque)", () => rankingFotos.guardarSiToca(client));
 }
 
 function programarPase(client) {
@@ -368,6 +379,7 @@ function programarTareas(client) {
     programarBasicas(client);
     programarNovedadesPlex(client);
     programarClasificacionSemanal(client);
+    programarRankingFotos(client);
     programarCuotasEnDirecto(client);
     programarMensual(client);
     programarCine(client);

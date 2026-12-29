@@ -55,7 +55,7 @@ function crearDeps({ lista = [], accesos = {}, presencia = null, reproducir } = 
 
 beforeEach(() => {
     db.prepare("DELETE FROM sonidos WHERE guildId = ?").run(G);
-    guildSettings.setSetting(G, "sonidos.apagado", false);
+    guildSettings.setManySettings(G, { "sonidos.apagado": false, "sonidos.silencio_desde": "", "sonidos.silencio_hasta": "" });
 });
 
 afterEach(() => jest.restoreAllMocks());
@@ -152,12 +152,21 @@ describe("permisos, silencio y canal de voz", () => {
         expect(reproducir).not.toHaveBeenCalled();
     });
 
-    test("respeta el horario de silencio del servidor al reproducir", async () => {
+    test("respeta el interruptor de sonidos apagados del servidor al reproducir", async () => {
         db.prepare("INSERT INTO sonidos (guildId, nombre, archivo, creado_por, creado_en) VALUES (?, 'Silencio', '1.mp3', 'a', 0)").run(G);
         guildSettings.setSetting(G, "sonidos.apagado", true);
         // Sin dobles: el ejecutor real pasa por systems/sonidos y comprueba el silencio antes de tocar voz.
         const r = await DUENDE_TOOL_EXECUTORS.poner_sonido({ nombre: "Silencio" }, ctx());
-        expect(r.error).toMatch(/apagados/);
+        expect(r.error).toBe("🌙 Los sonidos están apagados.");
+    });
+
+    test("respeta el horario de silencio del servidor al reproducir", async () => {
+        db.prepare("INSERT INTO sonidos (guildId, nombre, archivo, creado_por, creado_en) VALUES (?, 'Silencio', '1.mp3', 'a', 0)").run(G);
+        guildSettings.setManySettings(G, { "sonidos.silencio_desde": "00:00", "sonidos.silencio_hasta": "08:00" });
+        jest.spyOn(Date, "now").mockReturnValue(Date.UTC(2026, 0, 15, 0, 30)); // 01:30 en Madrid
+        // Sin dobles: el ejecutor real pasa por systems/sonidos y comprueba el silencio antes de tocar voz.
+        const r = await DUENDE_TOOL_EXECUTORS.poner_sonido({ nombre: "Silencio" }, ctx());
+        expect(r.error).toBe("🌙 Los sonidos están en silencio hasta las 08:00.");
     });
 
     test("si quien lo pide no está en un canal de voz, se lo dice y no reproduce", async () => {

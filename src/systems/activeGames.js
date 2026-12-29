@@ -48,6 +48,13 @@ function estaAbandonada(ultimaAccionTs) {
     return Date.now() - Number(ultimaAccionTs || 0) > ABANDON_MS;
 }
 
+/** Devuelve lo apostado de una fila de partida activa, lo apunta y la borra del registro. Va dentro de una transacción. */
+function devolverPartida(f, motivo = "interrumpida por reinicio") {
+    dinero.devolver(f.userId, f.apuesta, f.negro);
+    dinero.apuntar(f.userId, "casino", `Reembolso: partida de ${f.juego} ${motivo}`, f.apuesta);
+    db.prepare("DELETE FROM casino_partidas_activas WHERE userId = ? AND juego = ?").run(f.userId, f.juego);
+}
+
 /**
  * Devuelve lo apostado en todas las partidas registradas. Pensado para llamarse al
  * arrancar, antes de aceptar interacciones: en ese momento cualquier fila que quede
@@ -58,11 +65,7 @@ function reembolsarPendientes() {
     const filas = db.prepare("SELECT userId, juego, guildId, apuesta, creada_en, negro FROM casino_partidas_activas").all();
     if (!filas.length) return 0;
     const tx = db.transaction(() => {
-        for (const f of filas) {
-            dinero.devolver(f.userId, f.apuesta, f.negro);
-            dinero.apuntar(f.userId, "casino", `Reembolso: partida de ${f.juego} interrumpida por reinicio`, f.apuesta);
-            db.prepare("DELETE FROM casino_partidas_activas WHERE userId = ? AND juego = ?").run(f.userId, f.juego);
-        }
+        for (const f of filas) devolverPartida(f);
     });
     try {
         tx();
@@ -80,11 +83,7 @@ function reembolsar(userId, juego, motivo = "interrumpida por reinicio") {
         .prepare("SELECT userId, juego, apuesta, negro FROM casino_partidas_activas WHERE userId = ? AND juego = ?")
         .get(userId, juego);
     if (!f) return false;
-    const tx = db.transaction(() => {
-        dinero.devolver(f.userId, f.apuesta, f.negro);
-        dinero.apuntar(f.userId, "casino", `Reembolso: partida de ${f.juego} ${motivo}`, f.apuesta);
-        db.prepare("DELETE FROM casino_partidas_activas WHERE userId = ? AND juego = ?").run(f.userId, f.juego);
-    });
+    const tx = db.transaction(() => devolverPartida(f, motivo));
     try {
         tx();
         log.info(`Reembolsadas ${f.apuesta} monedas a ${f.userId} (partida de ${f.juego} ${motivo})`);

@@ -89,10 +89,7 @@ async function reportar(client, interaction, clave) {
     const titulo = t.resenas[0]?.titulo || clave;
     const lineas = t.resenas.slice(0, 5).map((r) => `<@${r.userId}>: ${r.texto || "(sin texto)"}`);
     const contenido = `🚩 **Reseña reportada**\n**${titulo}**\n\n${lineas.join("\n")}\n\nLa ha reportado <@${user.id}>.`;
-    const ids = String(guildSettings.getSettings(guildId).alertas.admin_ids || "")
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean);
+    const ids = guildSettings.parseCsvIds(guildSettings.getSettings(guildId).alertas.admin_ids);
     if (!ids.length) return interaction.editReply({ content: "⚠️ No hay admins configurados para recibir el reporte." });
     let enviados = 0;
     for (const id of ids) if (await avisosDm.sendDm(client, id, { content: contenido, allowedMentions: { parse: [] } })) enviados++;

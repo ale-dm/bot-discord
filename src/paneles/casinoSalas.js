@@ -2,16 +2,8 @@
 // Sigue la muestra docs/planificacion/diseno/casino/texto-salas.png (#1016). Los mensajes de las salas
 // (paneles/bingo, carrera, poker y torneo) van en Components V2 con su escena dibujada; aquí solo se decide a dónde
 // lleva cada botón.
-const {
-    ButtonBuilder,
-    ButtonStyle,
-    ContainerBuilder,
-    SectionBuilder,
-    SeparatorBuilder,
-    SeparatorSpacingSize,
-    TextDisplayBuilder,
-} = require("discord.js");
-const { v2 } = require("./v2Comun");
+const { ButtonBuilder, ButtonStyle, ContainerBuilder, SectionBuilder, TextDisplayBuilder } = require("discord.js");
+const { separador, v2 } = require("./v2Comun");
 const { filaPestanas } = require("./pestanasJuegos");
 const { fmtNumero } = require("../core/formato");
 const bingo = require("../systems/bingo");
@@ -65,10 +57,6 @@ function seccion(emoji, nombre, estado, accesorio) {
 
 function botonSala(id, etiqueta) {
     return new ButtonBuilder().setCustomId(`juegos_sala_${id}`).setLabel(etiqueta).setStyle(ButtonStyle.Success);
-}
-
-function separador() {
-    return new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small);
 }
 
 /** El panel de Salas con el estado real de cada una. */

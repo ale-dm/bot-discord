@@ -1,7 +1,7 @@
 const { EmbedBuilder, MessageFlags } = require("discord.js");
 const { interaccionV2 } = require("../../paneles/v2");
 const { registrarUsuario, descontarApuesta, obtenerSaldo } = require("../../systems/casinoTransactions");
-const { jugadaDuende, resolverJugada, liquidarJugada } = require("../../systems/casino/ppt");
+const { jugadaDuende, resolverJugada, liquidarJugada, EMOJI } = require("../../systems/casino/ppt");
 const casino = require("../../paneles/casino");
 const { createLogger } = require("../../core/logger");
 const { responderConEscena, diferirInicio } = require("./respuesta");
@@ -13,12 +13,6 @@ const NOMBRE_IMAGEN = "ppt.png";
 // Una partida a la vez por jugador: un doble clic no cobra dos manos ni pisa el mensaje.
 const enCurso = new Set();
 const EN_CURSO = "⏳ Ya tienes una partida de PPT en curso. Espera a que termine.";
-
-const EMOJI = {
-    piedra: "🪨",
-    papel: "📄",
-    tijera: "✂️",
-};
 
 // Lo que se ve del resultado: el color, el título y lo que se ganó o se perdió. La frase del Duende solo sale si el
 // premio o la pérdida es grande (ver ./frases).

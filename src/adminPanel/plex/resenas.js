@@ -13,6 +13,7 @@ const {
     StringSelectMenuBuilder,
 } = require("discord.js");
 const plexResenas = require("../../systems/plexResenas");
+const { recortar: recorte } = require("../../core/formato");
 const pedidos = require("../../systems/plexResenas/pedidos");
 const guildSettings = require("../../systems/guildSettings");
 const adminAudit = require("../../systems/adminAudit");
@@ -42,7 +43,6 @@ function pendiente(token) {
 }
 
 const numero = (n) => n.toLocaleString("es", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const recorte = (t, n) => (String(t).length > n ? `${String(t).slice(0, n - 1)}…` : String(t));
 
 /** La pantalla: los avisos, los dos ajustes de los rankings y el aviso, con los contadores que cuadran con la BD. */
 function buildResenasAdmin(guildId) {

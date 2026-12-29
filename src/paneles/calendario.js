@@ -5,14 +5,12 @@ const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelect
 const calendario = require("../systems/calendario");
 const { momentoMadrid } = require("../core/zonaMadrid");
 const { paginaDeLista } = require("./menuPaginado");
+const { ts, recortar: corto } = require("../core/formato");
+const { MESES } = require("../core/fechas");
 
 const COLOR = 0x16a085;
 const MAX_DESCRIPCION = 3800;
 const DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
-const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
-
-const ts = (ms, estilo) => `<t:${Math.floor(ms / 1000)}:${estilo}>`;
-const corto = (t, n) => (String(t).length > n ? `${String(t).slice(0, n - 1)}…` : String(t));
 
 /** «sábado 25/10» de un instante, en hora de Madrid. */
 function cabeceraDia(ms) {

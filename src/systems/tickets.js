@@ -5,6 +5,7 @@
 const db = require("../core/db");
 const guildSettings = require("./guildSettings");
 const { createLogger } = require("../core/logger");
+const { limpiarTexto, validarTexto: validarTextoComun } = require("../core/texto");
 
 const log = createLogger("Tickets");
 
@@ -52,7 +53,7 @@ function normalizarCategorias(texto) {
     const vistas = new Set();
     const categorias = [];
     for (const trozo of String(texto ?? "").split(/[\n,]/)) {
-        const c = trozo.replace(/\s+/g, " ").trim();
+        const c = limpiarTexto(trozo);
         if (!c || vistas.has(c.toLowerCase())) continue;
         if (c.length > MAX_CATEGORIA)
             return error(`❌ «${c.slice(0, 20)}…» es muy larga: cada categoría, ${MAX_CATEGORIA} caracteres como mucho.`);
@@ -125,13 +126,10 @@ function comprobarApertura(guildId, userId, ahora = Date.now()) {
 
 /** El asunto limpio (espacios repetidos fuera) o el error de longitud. */
 function validarAsunto(texto) {
-    const t = String(texto ?? "")
-        .replace(/[ \t]+/g, " ")
-        .replace(/\n{3,}/g, "\n\n")
-        .trim();
-    if (t.length < MIN_ASUNTO) return error(`❌ Cuéntanos un poco más: al menos ${MIN_ASUNTO} caracteres.`);
-    if (t.length > MAX_ASUNTO) return error(`❌ Como mucho ${MAX_ASUNTO} caracteres (has puesto ${t.length}).`);
-    return { ok: true, texto: t };
+    const v = validarTextoComun(texto, { min: MIN_ASUNTO, max: MAX_ASUNTO, parrafos: true });
+    if (!v.ok && v.texto.length < MIN_ASUNTO) return error(`❌ Cuéntanos un poco más: al menos ${MIN_ASUNTO} caracteres.`);
+    if (!v.ok) return error(`❌ Como mucho ${MAX_ASUNTO} caracteres (has puesto ${v.texto.length}).`);
+    return { ok: true, texto: v.texto };
 }
 
 /**

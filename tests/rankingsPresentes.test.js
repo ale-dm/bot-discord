@@ -15,7 +15,9 @@ const comparar = require("../src/paneles/perfil/comparar");
 const repoCasino = require("../src/repositorios/casino");
 const casinoPanel = require("../src/paneles/casino");
 const mercado = require("../src/systems/cripto/mercado");
-const { texto: textoV2 } = require("./helpers/v2");
+const { texto: textoV2, ids: idsV2, campo: campoV2 } = require("./helpers/v2");
+const { metaDe } = require("../src/paneles/perfil/imagenBase");
+const podioDe = (payload) => metaDe(payload)?.podio?.[0]?.filas || [];
 
 const miembro = (id) => ({ id, user: { id, username: id, globalName: id, bot: false, displayAvatarURL: () => null } });
 function guildCon(id, ids, extra = {}) {
@@ -111,9 +113,10 @@ describe("saber quién está en el servidor (#991)", () => {
             "INSERT INTO xp_users (guildId, userId, xp_total) VALUES (?, ?, ?), (?, ?, ?), (?, ?, ?), (?, ?, ?), (?, ?, ?), (?, ?, ?), (?, ?, ?)",
         ).run(g, "ido", 7000, g, "p01", 600, g, "p02", 500, g, "p03", 400, g, "p04", 300, g, "p05", 200, g, "p06", 100);
         const vista = await rankings.buildRankings(guild, "p06", "p06", "nivel", 0);
-        const d = vista.embeds[0].data.description;
-        expect(d).toContain("ido");
+        const d = textoV2(vista);
+        expect(podioDe(vista)[0].userId).toBe("ido");
         expect(d).toContain("p06");
+        expect(d).not.toContain("**ido**");
         expect(guild.members.fetch).toHaveBeenCalledTimes(1);
         expect(guild.members.fetch).toHaveBeenCalledWith(expect.objectContaining({ time: expect.any(Number) }));
     });
@@ -128,42 +131,46 @@ describe("rankings de /perfil y ficha (#991)", () => {
         const guild = guildCon(g, presentesIds);
 
         const p0 = await rankings.buildRankings(guild, "p12", "p12", "nivel", 0);
-        const d0 = p0.embeds[0].data.description;
-        expect(d0).not.toContain("ido");
-        expect(d0).toContain("🥇 **p01**");
-        expect(d0).toContain("`10.` **p10**");
+        const d0 = textoV2(p0);
+        expect(d0).not.toContain("**ido**");
+        expect(podioDe(p0)).toEqual([
+            { userId: "p01", valor: "1000 XP" },
+            { userId: "p02", valor: "990 XP" },
+            { userId: "p03", valor: "980 XP" },
+        ]);
+        expect(d0).toContain("4. **p04**");
+        expect(d0).toContain("10. **p10**");
         expect(d0).toContain("👤 Tu puesto: **#12**");
-        expect(p0.embeds[0].data.footer.text).toBe("Página 1");
-        const botones0 = p0.components.flatMap((r) => (r.toJSON ? r.toJSON() : r).components).map((c) => c.custom_id);
+        expect(textoV2(p0)).toContain("Página 1");
+        const botones0 = idsV2(p0);
         expect(botones0).toContain(`perfil_rank_p12_p12_nivel_1`);
 
         const p1 = await rankings.buildRankings(guild, "p12", "p12", "nivel", 1);
-        const d1 = p1.embeds[0].data.description;
-        expect(d1).toContain("`11.` **p11**");
-        expect(d1).toContain("`12.` **p12**");
-        expect(d1).not.toContain("ido");
+        const d1 = textoV2(p1);
+        expect(d1).toContain("11. **p11**");
+        expect(d1).toContain("12. **p12**");
+        expect(d1).not.toContain("**ido**");
         expect(d1).not.toContain("Tu puesto");
-        const botones1 = p1.components.flatMap((r) => (r.toJSON ? r.toJSON() : r).components).map((c) => c.custom_id);
+        const botones1 = idsV2(p1);
         expect(botones1.find((c) => c.endsWith("_nivel_0")).includes("p12")).toBe(true);
         expect(botones1.find((c) => c.endsWith("_nivel_2")).includes("p12")).toBe(true);
 
         const pFicha = await ficha.buildPerfil(guild, "p12", "p12");
-        expect(pFicha.embeds[0].data.fields.find((f) => f.name === "🏆 Ranking").value).toBe("#12");
+        expect(campoV2(pFicha, "🏆 Ranking")).toBe("#12");
         const pIdo = await ficha.buildPerfil(guild, "p12", "ido");
-        expect(pIdo.embeds[0].data.fields.find((f) => f.name === "🏆 Ranking").value).toBe("Sin puesto");
+        expect(campoV2(pIdo, "🏆 Ranking")).toBe("Sin puesto");
 
-        const comparacion = await comparar.buildComparar(guild, "p12", "p01", "p12");
-        const campos = Object.fromEntries(comparacion.embeds[0].data.fields.map((f) => [f.name, f.value]));
-        expect(campos["👤 p12"]).toContain("🏆 #12");
-        expect(campos["👤 p01"]).toContain("🏆 #1");
+        const comparacion = textoV2(await comparar.buildComparar(guild, "p12", "p01", "p12"));
+        expect(comparacion).toMatch(/### 👤 p12\n[\s\S]*?· #12/);
+        expect(comparacion).toMatch(/### 👤 p01\n[\s\S]*?· #1/);
 
         // Sus datos siguen en la BD y, si vuelve, reaparece con lo que tenía.
         expect(db.prepare("SELECT xp_total FROM xp_users WHERE guildId = ? AND userId = 'ido'").get(g).xp_total).toBe(5000);
         const vuelve = guildCon(g, [...presentesIds, "ido"]);
         const pVuelve = await rankings.buildRankings(vuelve, "p12", "p12", "nivel", 0);
-        expect(pVuelve.embeds[0].data.description).toContain("🥇 **ido**");
-        expect(pVuelve.embeds[0].data.description).toMatch(/5[.,]?000 XP/);
-        expect(pVuelve.embeds[0].data.description).toContain("👤 Tu puesto: **#13**");
+        expect(podioDe(pVuelve)[0]).toEqual({ userId: "ido", valor: "5000 XP" });
+        expect(textoV2(pVuelve)).not.toContain("**ido**");
+        expect(textoV2(pVuelve)).toContain("👤 Tu puesto: **#13**");
     });
 
     test("voz, rachas y esta semana ocultan al que se ha ido y calculan el puesto sin huecos", async () => {
@@ -196,10 +203,10 @@ describe("rankings de /perfil y ficha (#991)", () => {
         expect(clasificacion.puestoEstaSemana(g, "ido", pres)).toBeNull();
 
         const voz = await rankings.buildRankings(guild, "v12", "v12", "voz");
-        expect(JSON.stringify(voz)).not.toContain("ido");
+        expect(JSON.stringify(voz)).not.toContain("<@ido>");
         const semana = await rankings.buildRankings(guild, "v12", "v12", "semana");
-        const d = semana.embeds[0].data.description;
-        expect(d).not.toContain("ido");
+        const d = textoV2(semana);
+        expect(d).not.toContain("<@ido>");
         expect(d).toContain("👤 Tu puesto: **#12**");
     });
 
@@ -216,9 +223,9 @@ describe("rankings de /perfil y ficha (#991)", () => {
         expect(clasificacion.ranking(g, 10, pres)).toEqual([]);
         const guild = guildCon(g, ["nadie"]);
         const vista = await rankings.buildRankings(guild, "nadie", "nadie", "nivel");
-        expect(vista.embeds[0].data.description).toBe("Aún no hay datos de nivel.");
+        expect(textoV2(vista)).toContain("Aún no hay datos de nivel.");
         const riqueza = await rankings.buildRankings(guild, "nadie", "nadie", "riqueza");
-        expect(riqueza.embeds[0].data.description).toBe("No hay datos todavía.");
+        expect(textoV2(riqueza)).toContain("No hay datos todavía.");
     });
 
     test("riqueza y TTCL (globales) filtran por quién está en el servidor del panel y mantienen tu puesto", async () => {
@@ -242,15 +249,15 @@ describe("rankings de /perfil y ficha (#991)", () => {
         expect(mercado.puestoTtcl("r12", pres)).toEqual({ puesto: 12, cantidad: 89 });
 
         const riq = await rankings.buildRankings(guild, "r12", "r12", "riqueza");
-        expect(riq.embeds[0].data.description).not.toContain("ido-rico");
-        expect(riq.embeds[0].data.description).toContain("👤 Tu puesto: **#12** <@r12>");
+        expect(textoV2(riq)).not.toContain("ido-rico");
+        expect(textoV2(riq)).toContain("👤 Tu puesto: **#12** <@r12>");
         const ttcl = await rankings.buildRankings(guild, "r12", "r12", "ttcl");
-        expect(ttcl.embeds[0].data.description).not.toContain("ido-ttcl");
-        expect(ttcl.embeds[0].data.description).toContain("👤 Tu puesto: **#12** <@r12>");
+        expect(textoV2(ttcl)).not.toContain("ido-ttcl");
+        expect(textoV2(ttcl)).toContain("👤 Tu puesto: **#12** <@r12>");
 
         const pat = await rankings.buildRankings(guild, "r12", "r12", "patrimonio");
-        expect(pat.embeds[0].data.description).not.toContain("ido-rico");
-        expect(pat.embeds[0].data.description).toContain("👤 Tu puesto: **#12** <@r12>");
+        expect(textoV2(pat)).not.toContain("ido-rico");
+        expect(textoV2(pat)).toContain("👤 Tu puesto: **#12** <@r12>");
         expect(patrimonioNeto.puesto("ido-rico", pres)).toBeNull();
     });
 

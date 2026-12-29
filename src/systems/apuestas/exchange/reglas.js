@@ -4,6 +4,7 @@
 // que puede gastar más lo que ya tiene retenido en el exchange.
 const db = require("../../../core/db");
 const dinero = require("../../dinero");
+const { sinEmpezar } = require("../directo");
 
 const ELECCIONES = ["home", "draw", "away"];
 const COMISION_PCT = 2;
@@ -37,8 +38,7 @@ const cantidadValida = (n) => Number.isInteger(n) && n >= MIN_CANTIDAD;
 /** El partido si está abierto y no ha empezado; si no, null. */
 function partidoAbierto(matchId, ahora = Date.now()) {
     const p = db.prepare("SELECT * FROM apuestas_partidos WHERE match_id = ?").get(String(matchId));
-    if (!p || p.estado !== "abierto" || Date.parse(p.start_time) <= ahora) return null;
-    return p;
+    return sinEmpezar(p, ahora) ? p : null;
 }
 
 /** Lo que tiene retenido alguien en el exchange (en un partido, si se da). */

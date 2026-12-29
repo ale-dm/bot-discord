@@ -20,9 +20,6 @@ const ultimaQuinielaAbierta = (deporte) =>
         )
         .get(deporte);
 
-const yaApostoQuiniela = (quinielaId, userId) =>
-    Boolean(db.prepare(`SELECT 1 FROM quiniela_apuestas WHERE quiniela_id = ? AND user_id = ?`).get(quinielaId, userId));
-
 const boteQuiniela = (quinielaId) =>
     db.prepare(`SELECT COALESCE(SUM(cantidad), 0) AS total FROM quiniela_apuestas WHERE quiniela_id = ?`).get(quinielaId)?.total || 0;
 
@@ -50,7 +47,6 @@ const partidosCaducadosDesde = (iso) =>
 module.exports = {
     quinielaAbierta,
     ultimaQuinielaAbierta,
-    yaApostoQuiniela,
     boteQuiniela,
     pendientesPorDeporte,
     quinielasAbiertas,

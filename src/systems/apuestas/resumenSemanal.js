@@ -3,7 +3,9 @@
 // cifras salen de ranking.beneficioEntre, la misma consulta de la clasificación semanal. Se manda una sola vez por persona y semana
 // (apuestas_resumen_semanal, migración 062), aunque el bot se reinicie. Se puede apagar en /avisos.
 const db = require("../../core/db");
-const { momentoMadrid, diaSemana, semanaAnterior, aFecha } = require("../../core/zonaMadrid");
+const { semanaAnterior } = require("../../core/zonaMadrid");
+const { esLunesDesde } = require("../publicacionSemanal");
+const { fechaCorta } = require("../../core/fechas");
 const { fmtNumero } = require("../../core/formato");
 const { enviarAviso } = require("../avisosDm");
 const { createLogger } = require("../../core/logger");
@@ -13,13 +15,7 @@ const liga = require("./liga");
 const log = createLogger("Apuestas");
 
 const HORA = 10;
-const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 const signo = (n) => `${n > 0 ? "+" : ""}${fmtNumero(n)}`;
-
-const fechaCorta = (dia) => `${aFecha(dia).getUTCDate()} de ${MESES[aFecha(dia).getUTCMonth()]}`;
-
-/** Quién tiene apuestas resueltas en esa semana, con sus cifras: [{ userId, beneficio, resueltas, apostado, cobrado }]. */
-const cifrasDeLaSemana = (semana) => beneficioEntre(semana.lunes, semana.domingo);
 
 /** El mensaje de una persona: sus cifras de la semana y su puesto en la liga de la temporada (si ha sumado puntos). */
 function mensaje(cifras, semana, puesto) {
@@ -60,10 +56,9 @@ function marcar(userId, semana, ahora) {
  * @returns {Promise<number>} DMs enviados
  */
 async function enviarSiToca(client, ahora = Date.now()) {
-    const { dia, hora } = momentoMadrid(ahora);
-    if (diaSemana(dia) !== 1 || hora < HORA) return 0;
+    if (!esLunesDesde(ahora, HORA)) return 0;
     const semana = semanaAnterior(ahora);
-    const cifras = cifrasDeLaSemana(semana);
+    const cifras = beneficioEntre(semana.lunes, semana.domingo);
     if (!cifras.length) return 0;
     const posiciones = posicionesLiga(ahora);
     let enviados = 0;
@@ -76,4 +71,4 @@ async function enviarSiToca(client, ahora = Date.now()) {
     return enviados;
 }
 
-module.exports = { HORA, cifrasDeLaSemana, mensaje, enviarSiToca };
+module.exports = { HORA, mensaje, enviarSiToca };

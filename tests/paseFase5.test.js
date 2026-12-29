@@ -1,6 +1,10 @@
 // 🛡️ Pase de batalla, fase 5: topes de hoy (#331), posición en el top (#332), día perfecto (#334), racha (#335), misiones de tienda y de logro
 // (#338), historial de temporadas (#300), aviso de recompensas sin cobrar (#348), anuncio de nivel (#344), ajustes de admin (#353), XP por
 // retos ganados (#359) y objetos por nivel (#364). BD en memoria; el reloj se pasa a mano (`ahora`).
+const mockLog = { debug: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn() };
+mockLog.child = () => mockLog;
+jest.mock("../src/core/logger", () => ({ createLogger: () => mockLog }));
+
 const db = require("../src/core/db");
 const dinero = require("../src/systems/dinero");
 const guildSettings = require("../src/systems/guildSettings");
@@ -13,7 +17,8 @@ const avisos = require("../src/systems/pase/avisos");
 const constantes = require("../src/systems/pase/constantes");
 const retos = require("../src/systems/retos");
 const { pantallaPase } = require("../src/paneles/pase");
-const paseCmd = require("../src/commands/progresion/pase");
+const paseCmd = require("../src/perfil/pase");
+const v2 = require("./helpers/v2");
 const admin = require("../src/adminPanel/pase");
 
 const DIA = 86400 * 1000;
@@ -23,7 +28,7 @@ const dia = (k) => HOY + k * DIA;
 let n = 0;
 const G = () => `g-pase5-${++n}`;
 const persona = () => `p5-${++n}`;
-const descripcion = (p) => p.embeds[0].data.description;
+const descripcion = (p) => v2.texto(p);
 
 function cliente(guilds = []) {
     const enviados = [];
@@ -65,8 +70,8 @@ describe("topes de hoy (#331)", () => {
 
     test("los botones de vistas caben (5 + 1), el de topes está y no hay botón de reclamar", () => {
         const p = pantallaPase(G(), persona(), "resumen", { ahora: HOY });
-        const ids = p.components.flatMap((f) => f.components.map((b) => b.data.custom_id));
-        expect(ids).toEqual([
+        const ids = v2.ids(p);
+        expect(ids.filter((id) => id.startsWith("pase_vista_"))).toEqual([
             "pase_vista_resumen",
             "pase_vista_niveles",
             "pase_vista_misiones",
@@ -174,10 +179,10 @@ describe("día perfecto (#334)", () => {
     test("la vista de misiones enseña el día perfecto y la racha", () => {
         const g = G();
         const u = persona();
-        const antes = pantallaPase(g, u, "misiones", { ahora: HOY }).embeds[0].data.fields.find((f) => f.name === "Día perfecto").value;
-        expect(antes).toMatch(/⬜ \*\*Día perfecto\*\* \(las tres misiones\): \+100 XP/);
+        const antes = descripcion(pantallaPase(g, u, "misiones", { ahora: HOY }));
+        expect(antes).toMatch(/### 🏆 Día perfecto\n-# ⬜ \*\*Día perfecto\*\* \(las tres misiones\): \+100 XP/);
         completarDia(g, u, HOY);
-        const despues = pantallaPase(g, u, "misiones", { ahora: HOY }).embeds[0].data.fields.find((f) => f.name === "Día perfecto").value;
+        const despues = descripcion(pantallaPase(g, u, "misiones", { ahora: HOY }));
         expect(despues).toMatch(/✅ \*\*Día perfecto\*\*/);
         expect(despues).toMatch(/Racha:\*\* 1 día seguidos/);
     });
@@ -235,8 +240,7 @@ describe("racha de días perfectos (#335)", () => {
         const g = G();
         const u = persona();
         completarDia(g, u, HOY);
-        const campo = pantallaPase(g, u, "resumen", { ahora: HOY }).embeds[0].data.fields.find((f) => f.name === "🔥 Racha");
-        expect(campo.value).toBe("1 día con las tres misiones");
+        expect(descripcion(pantallaPase(g, u, "resumen", { ahora: HOY }))).toContain("### 🔥 Racha\n-# **1 día** con las tres misiones");
     });
 });
 
@@ -275,11 +279,15 @@ describe("anuncio al subir de nivel (#344)", () => {
         const sin = canal();
         expect(await avisos.anunciarNivel(cliente([servidor(g, sin)]), { guildId: g, userId: "ana", temporada: 0, nivel: 2 })).toBe(false);
         expect(sin.send).not.toHaveBeenCalled();
+        mockLog.warn.mockClear();
         guildSettings.setSetting(g, "pase.canal_nivel", "no-existe");
         expect(await avisos.anunciarNivel(cliente([servidor(g)]), { guildId: g, userId: "ana", temporada: 0, nivel: 2 })).toBe(false);
+        expect(mockLog.warn).toHaveBeenCalledWith(`El canal del pase no-existe no existe o no es de texto en ${g}`);
+        mockLog.warn.mockClear();
         const roto = { ...canal(), send: jest.fn(async () => Promise.reject(new Error("sin permisos"))) };
         guildSettings.setSetting(g, "pase.canal_nivel", "c1");
         expect(await avisos.anunciarNivel(cliente([servidor(g, roto)]), { guildId: g, userId: "ana", temporada: 0, nivel: 2 })).toBe(false);
+        expect(mockLog.warn).toHaveBeenCalledWith(`No se pudo anunciar el nivel 2 de ana en ${g}: sin permisos`);
         // El resto del pase sigue funcionando.
         expect(() => pase.registrarSeguro(g, persona(), "casino", 40, HOY)).not.toThrow();
     });
@@ -330,12 +338,12 @@ describe("historial de temporadas (#300)", () => {
         const g = G();
         const [u1] = temporadaCerrada(g);
         const p = pantallaPase(g, persona(), "historial", { ahora: dia(16) });
-        expect(p.embeds[0].data.title).toBe("🕰️ Temporada 1");
+        expect(v2.titulo(p)).toBe("🕰️ Historial de temporadas");
+        expect(descripcion(p)).toContain("### 📜 Temporada 1");
         expect(descripcion(p)).toMatch(/2\*\* participantes/);
         expect(descripcion(p)).toContain(`<@${u1}>`);
-        const menu = p.components.at(-1).components[0];
-        expect(menu.data.custom_id).toBe("pase_historial_sel");
-        expect(menu.options.map((o) => o.data.value)).toEqual(["0"]);
+        const menu = v2.selects(p).find((s) => s.custom_id === "pase_historial_sel");
+        expect(menu.options.map((o) => o.value)).toEqual(["0"]);
     });
 
     test("el menú del historial lleva a la temporada elegida", async () => {
@@ -344,7 +352,8 @@ describe("historial de temporadas (#300)", () => {
         historial.guardarResumen(g, 0); // el reloj del comando es el de verdad: se guarda el resumen a mano
         const i = { customId: "pase_historial_sel", guildId: g, user: { id: "x" }, values: ["0"], update: jest.fn(async () => {}) };
         await paseCmd.handleButton(null, i);
-        expect(i.update.mock.calls[0][0].embeds[0].data.title).toBe("🕰️ Temporada 1");
+        expect(v2.titulo(i.update.mock.calls[0][0])).toBe("🕰️ Historial de temporadas");
+        expect(descripcion(i.update.mock.calls[0][0])).toContain("### 📜 Temporada 1");
     });
 });
 
@@ -366,6 +375,17 @@ describe("aviso de recompensas sin cobrar (#348)", () => {
         const otra = cliente([{ id: g, name: "Mi servidor" }]);
         await avisos.avisarSinCobrar(otra, fin0 - 6 * 3600 * 1000);
         expect(otra.enviados.filter(([id]) => id === u)).toEqual([]);
+    });
+
+    test("cuenta los niveles pendientes hasta el tope de 20 y sin repetir los ya cobrados", () => {
+        const g = G();
+        const u = persona();
+        db.prepare("INSERT INTO pase_progreso (guildId, temporada, userId, xp) VALUES (?, 0, ?, 9999999)").run(g, u);
+        db.prepare(
+            "INSERT INTO pase_recompensas (guildId, temporada, userId, nivel, cobrado_en) VALUES (?, 0, ?, 1, 0), (?, 0, ?, 20, 0)",
+        ).run(g, u, g, u);
+        const pend = avisos.sinCobrar(0).find((c) => c.guildId === g && c.userId === u);
+        expect(pend.niveles).toEqual(Array.from({ length: 18 }, (_, i) => i + 2));
     });
 
     test("quien ya lo ha cobrado todo, no; y respeta /avisos y el pase desactivado", async () => {
@@ -421,17 +441,16 @@ describe("ajustes de admin (#353)", () => {
         expect(pase.top(g, 5, HOY)[0].nivel).toBe(2);
     });
 
-    test("con el pase desactivado, registrar no suma y /pase no responde con datos", async () => {
+    test("con el pase desactivado, registrar no suma y la pantalla lo dice sin datos", () => {
         const g = G();
         const u = persona();
         guildSettings.setSetting(g, "pase.activo", false);
         expect(pase.registrar(g, u, "casino", 5, HOY)).toBe(0);
         expect(xp(g, u)).toBe(0);
         const p = pantallaPase(g, u);
-        expect(p).toEqual({ content: "🛡️ El pase de batalla está desactivado en este servidor.", embeds: [], components: [] });
-        const i = { guildId: g, user: { id: u }, reply: jest.fn(async () => {}) };
-        await paseCmd.run(null, i);
-        expect(i.reply.mock.calls[0][0].content).toMatch(/desactivado/);
+        expect(p.flags & 64).toBe(0);
+        expect(v2.texto(p)).toMatch(/El pase de batalla está desactivado/);
+        expect(v2.texto(p)).not.toContain("Nivel");
     });
 
     describe("el panel", () => {
@@ -604,13 +623,10 @@ describe("objetos por nivel (#364)", () => {
         const id = objeto("Escudo");
         const nombre = db.prepare("SELECT nombre FROM objeto WHERE id = ?").get(id).nombre;
         guildSettings.setSetting(g, "pase.objetos", JSON.stringify({ 1: id }));
-        const campos = pantallaPase(g, u, "niveles", { ahora: HOY })
-            .embeds[0].data.fields.map((f) => f.value)
-            .join("\n");
-        expect(campos).toContain(`🎁 **Nivel 1** · 80 🪙 + 🎒 ${nombre}`);
+        expect(descripcion(pantallaPase(g, u, "niveles", { ahora: HOY }))).toContain(`🎁 Nivel 1 · 80 🪙 + 🎒 ${nombre}`);
         const i = { customId: "pase_reclamar", guildId: g, user: { id: u }, update: jest.fn(async () => {}) };
         await paseCmd.handleButton(null, i);
-        expect(i.update.mock.calls[0][0].embeds[0].data.description).toContain("se cobran solas");
+        expect(v2.texto(i.update.mock.calls[0][0])).toContain("se cobran solas");
         expect(enInventario(u, id)).toBe(0);
         expect(db.prepare("SELECT COUNT(*) AS n FROM pase_recompensas WHERE userId = ?").get(u).n).toBe(0);
         pase.registrar(g, u, "tienda", 1, HOY);

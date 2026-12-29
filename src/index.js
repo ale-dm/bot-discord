@@ -134,8 +134,6 @@ function conectarPanelesSonidos(cliente) {
 // Evento cuando el bot está listo
 // "clientReady" (antes "ready", que discord.js 14 marca como obsoleto y quita en la 15).
 client.once("clientReady", async () => {
-    const guilds = [...client.guilds.cache.values()].map((g) => `${g.name} (${g.id})`).join(", ");
-    log.info(`Conectado como ${client.user.tag} · ${client.guilds.cache.size} servidor(es): ${guilds}`);
     // Única línea de consola al arrancar; el detalle va a logs/app-log.txt.
     const n = client.guilds.cache.size;
     log.info(`Conectado como ${client.user.tag} · ${n} servidor${n === 1 ? "" : "es"} · ${client.slashCommands.size} comandos`);

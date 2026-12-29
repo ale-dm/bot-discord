@@ -5,7 +5,7 @@
 const { ButtonStyle } = require("discord.js");
 const torneos = require("../systems/torneos");
 const repo = require("../repositorios/casino");
-const { fmtNumero } = require("../core/formato");
+const { fmtNumero, ts } = require("../core/formato");
 const { boton, contenedor, fila, texto, v2 } = require("./v2Comun");
 
 const COLOR = 0xd4ac0d;
@@ -13,7 +13,6 @@ const MAX_LINEAS = 10;
 const ESTADO = { inscripcion: "📝 Inscripción abierta", en_curso: "🎰 En juego", terminado: "🏁 Terminado", cancelado: "✖️ Cancelado" };
 const MEDALLA = ["🥇", "🥈", "🥉"];
 
-const ts = (ms, estilo = "R") => `<t:${Math.floor(ms / 1000)}:${estilo}>`;
 const nombreJuego = (juego) => (juego === "todos" ? "todos los juegos del casino" : juego);
 const signo = (n) => `${n > 0 ? "+" : ""}${fmtNumero(n)}`;
 const hora = (ms) => new Date(ms).toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit" });

@@ -8,7 +8,7 @@ const { mensajeSala, vistaSala } = require("../../paneles/bingo");
 const bingoDibujo = require("../../paneles/bingoDibujo");
 const { fmtNumero } = require("../../core/formato");
 const { createLogger } = require("../../core/logger");
-const { editarConEscena, editarSoloTexto } = require("./salasComun");
+const { editarConEscena, editarSoloTexto, esperar } = require("./salasComun");
 
 const log = createLogger("Bingo");
 const PAUSA_MS = 3000;
@@ -16,8 +16,6 @@ const CADA_BOLAS = 5;
 const NOMBRE_IMAGEN = "bingo.png";
 /** Las partidas que se están cantando ahora en este proceso (para no confundirlas con huérfanas). */
 const enJuego = new Set();
-
-const esperar = (ms) => (ms > 0 ? new Promise((r) => setTimeout(r, ms)) : Promise.resolve());
 
 const crearPayload = (p, cantadas, ganadores) => () => mensajeSala(p, cantadas, ganadores);
 

@@ -2,7 +2,6 @@
 // se lo propuso, y es aquí, al aceptar, cuando se mueve el dinero. Un reto aceptado convierte la propuesta en el mensaje
 // del reto (se juega y se repinta como cualquier otro: juegos/retos/retos); un préstamo, en su resumen.
 // También el cron de los préstamos vencidos (revisarPrestamos), que avisa por DM de lo cobrado y de lo que se debe.
-const { MessageFlags } = require("discord.js");
 const retos = require("../../systems/retos");
 const prestamos = require("../../systems/prestamos");
 const avisosDm = require("../../systems/avisosDm");
@@ -10,11 +9,10 @@ const paneles = require("../../paneles/retos");
 const propuestas = require("../../paneles/duendeEconomia");
 const { edicionV2 } = require("../../paneles/v2Comun");
 const { createLogger } = require("../../core/logger");
+const { efimero: privado } = require("../../discord/respuestas");
 const { fmtNumero } = require("../../core/formato");
 
 const log = createLogger("Duende");
-
-const privado = (content) => ({ content, flags: MessageFlags.Ephemeral });
 
 /** Cron: cobra los préstamos vencidos y avisa a cada uno por DM (best-effort). */
 async function revisarPrestamos(client) {

@@ -20,6 +20,7 @@ const { embedDomingo } = require("../src/discord/mensajes/clasificacionDomingo")
 const dineroBotones = require("../src/perfil/dinero");
 const perfil = require("../src/commands/progresion/perfil");
 const adminClasificacion = require("../src/adminPanel/clasificacion");
+const { texto: textoV2, titulo: tituloV2, ids: idsV2 } = require("./helpers/v2");
 
 let n = 0;
 const nuevoServidor = () => `g-f8-${++n}`;
@@ -75,13 +76,23 @@ describe("patrimonio: previsión y resumen (#347, #350)", () => {
 
     test("💰 Economía lo enseña: próximo cobro solo en la propia, y 'sin cobros' si no hay", async () => {
         const u = cuenta("f8-eco", 100, 100);
-        const propio = await economia.buildEconomia({ viewerId: u, nombre: "yo", guildId: "g" });
-        const nombres = propio.embeds[0].data.fields.map((f) => f.name);
-        expect(nombres).toEqual(expect.arrayContaining(["🏦 Patrimonio", "⏳ Próximo cobro de patrimonio", "📈 Últimos 30 días"]));
-        expect(propio.embeds[0].data.fields.find((f) => f.name === "🏦 Patrimonio").value).toBe("Sin cobros de patrimonio todavía");
-        expect(propio.embeds[0].data.fields.find((f) => f.name.startsWith("⏳")).value).toMatch(/próximo chequeo/);
-        const ajeno = await economia.buildEconomia({ viewerId: "otra-persona", targetId: u, nombre: "u", guildId: "g" });
-        expect(ajeno.embeds[0].data.fields.some((f) => f.name.startsWith("⏳"))).toBe(false);
+        const propio = await economia.buildEconomia({ viewerId: u, nombre: "yo", guildId: "g", seccion: "evolucion" });
+        expect(textoV2(propio)).toContain("### 🏦 Patrimonio");
+        expect(textoV2(propio)).toContain("Sin cobros de patrimonio todavía");
+        // Lo vacío no se enseña: sin fecha de próximo ciclo ni historial de 30 días no salen esas líneas.
+        expect(textoV2(propio)).not.toContain("⏳ Próximo cobro de patrimonio");
+        expect(textoV2(propio)).not.toContain("📈 Últimos 30 días");
+        db.prepare("INSERT INTO patrimonio_usuario (userId, ultimo_ciclo) VALUES (?, ?)").run(u, Date.now());
+        const conFecha = await economia.buildEconomia({ viewerId: u, nombre: "yo", guildId: "g", seccion: "evolucion" });
+        expect(textoV2(conFecha)).toContain("⏳ Próximo cobro de patrimonio");
+        const ajeno = await economia.buildEconomia({
+            viewerId: "otra-persona",
+            targetId: u,
+            nombre: "u",
+            guildId: "g",
+            seccion: "evolucion",
+        });
+        expect(textoV2(ajeno)).not.toContain("⏳ Próximo cobro de patrimonio");
     });
 });
 
@@ -126,11 +137,11 @@ describe("economía oculta a los demás (#377)", () => {
         const dueno = cuenta("f8-priv", 777, 0);
         privacidad.fijar(dueno, true);
         const ajeno = await economia.buildEconomia({ viewerId: "curioso", targetId: dueno, nombre: "dueño", guildId: "g" });
-        expect(ajeno.embeds[0].data.description).toMatch(/ha ocultado su economía/);
-        expect(ajeno.embeds[0].data.fields).toBeUndefined();
-        const propio = await economia.buildEconomia({ viewerId: dueno, nombre: "yo", guildId: "g" });
-        expect(propio.embeds[0].data.fields.some((f) => f.name === "💵 Efectivo")).toBe(true);
-        expect(propio.components.flatMap((r) => r.components.map((c) => c.data.custom_id))).toContain("dinero_privada_0");
+        expect(textoV2(ajeno)).toMatch(/ha ocultado su economía/);
+        expect(textoV2(ajeno)).not.toContain("**💵 Efectivo**");
+        const propio = await economia.buildEconomia({ viewerId: dueno, nombre: "yo", guildId: "g", sinDibujo: true, seccion: "seguridad" });
+        expect(textoV2(propio)).toContain("**💵 Efectivo**");
+        expect(idsV2(propio).some((id) => id.startsWith("dinero_privada_0_sec_"))).toBe(true);
 
         const i = {
             customId: `dinero_mov_todo_0_${dueno}`,
@@ -169,30 +180,31 @@ describe("economía oculta a los demás (#377)", () => {
         expect(privacidad.oculta(u)).toBe(false);
     });
 
-    test("la ficha de 👤 Perfil no enseña el dinero a otra persona, pero sí los premios semanales", async () => {
+    test("la ficha de 👤 Perfil no enseña el dinero ni los premios a otra persona con la economía oculta", async () => {
         const guild = { id: "g-f8-ficha", name: "S", members: { cache: new Map(), fetch: async () => null }, iconURL: () => null };
         const dueno = cuenta("f8-ficha", 5, 5);
-        const verCampos = async (viewer) => (await ficha.buildPerfil(guild, viewer, dueno)).embeds[0].data.fields?.map((f) => f.name) ?? [];
-        expect(await verCampos(dueno)).toContain("💰 Dinero");
-        expect(await verCampos("otro")).toContain("💰 Dinero");
+        const verTexto = async (viewer, target = dueno) =>
+            textoV2(await ficha.buildPerfil(guild, viewer, target, null, { tarjeta: true, seccion: "sobremi" }));
+        expect(await verTexto(dueno)).toContain("en mano");
+        expect(await verTexto("otro")).toContain("en mano");
         privacidad.fijar(dueno, true);
-        expect(await verCampos("otro")).not.toContain("💰 Dinero");
-        expect(await verCampos(dueno)).toContain("💰 Dinero");
+        expect(await verTexto("otro")).not.toContain("en mano");
+        expect(await verTexto("otro")).not.toContain("en el banco");
+        expect(await verTexto("otro")).not.toContain("Premios semanales");
+        expect(await verTexto(dueno)).toContain("en mano");
         db.prepare(
             "INSERT INTO historial (userId, fecha, descripcion, cantidad, tipo) VALUES (?, '2026-10-05T10:00:00.000Z', 'Clasificación semanal: el más rico', 500, 'premio')",
         ).run(dueno);
         db.prepare(
             "INSERT INTO historial (userId, fecha, descripcion, cantidad, tipo) VALUES (?, '2026-10-06T10:00:00.000Z', 'Meta comunitaria', 500, 'premio')",
         ).run(dueno);
-        const campos = (await ficha.buildPerfil(guild, "otro", dueno)).embeds[0].data.fields;
-        expect(campos.find((f) => f.name === "🏆 Premios semanales").value).toMatch(/^\*\*1\*\*/);
         expect(historial.premiosDe(dueno).total).toBe(1);
+        expect(await verTexto("otro")).not.toContain("Premios semanales");
+        expect(await verTexto(dueno)).toMatch(/Premios semanales[^\n]*\n[\s\S]*\*\*1\*\* en total/);
+        privacidad.fijar(dueno, false);
+        expect(await verTexto("otro")).toMatch(/Premios semanales[^\n]*\n[\s\S]*\*\*1\*\* en total/);
         expect(historial.premiosDe("nadie").total).toBe(0);
-        expect(
-            (await ficha.buildPerfil(guild, "otro", "f8-sin-premios")).embeds[0].data.fields?.some(
-                (f) => f.name === "🏆 Premios semanales",
-            ) ?? false,
-        ).toBe(false);
+        expect(await verTexto("otro", "f8-sin-premios")).not.toContain("Premios semanales");
     });
 });
 
@@ -265,9 +277,9 @@ describe("clasificación semanal: constante, premios por categoría e histórico
                 lunes,
             );
         }
-        const e = semana.embedSemanas(g);
-        expect(e.data.fields).toHaveLength(8);
-        expect(semana.embedSemanas(nuevoServidor()).data.description).toMatch(/Todavía no hay semanas/);
+        const e = semana.datosSemanas(g);
+        expect(e.bloques).toHaveLength(8);
+        expect(semana.datosSemanas(nuevoServidor()).vacio).toMatch(/Todavía no hay semanas/);
     });
 });
 
@@ -279,12 +291,12 @@ describe("esta semana (#368)", () => {
         const lista = clasificacion.ranking(g, 10);
         expect(lista[0]).toEqual({ userId: "b", xp: 800 });
         expect(clasificacion.ganadores(g, SEMANA).activo).toEqual(lista[0]);
-        const e = semana.embedEstaSemana(g, Date.parse("2026-10-14T12:00:00Z"));
-        expect(e.data.description).toMatch(/^🥇 <@b> — \*\*\+800\*\* XP/);
-        expect(e.data.fields[0].value).toMatch(/Sin canal/);
+        const e = semana.datosEstaSemana(g, Date.parse("2026-10-14T12:00:00Z"));
+        expect(e.items[0].linea).toMatch(/^<@b> — \*\*\+800\*\* XP/);
+        expect(e.aviso).toMatch(/Sin canal/);
         guildSettings.setSetting(g, "clasificacion.canal", "x");
-        const con = semana.embedEstaSemana(g, Date.parse("2026-10-14T12:00:00Z"));
-        expect(con.data.fields[0].value).toMatch(/<t:\d+:F>/);
+        const con = semana.datosEstaSemana(g, Date.parse("2026-10-14T12:00:00Z"));
+        expect(con.nota).toMatch(/<t:\d+:F>/);
     });
 
     test("la próxima publicación es el próximo lunes a las 10:00 de Madrid (hoy mismo si es lunes antes de las 10)", () => {
@@ -299,7 +311,7 @@ describe("esta semana (#368)", () => {
         for (const tipo of ["semana", "semanas", "patrimonio"]) {
             expect(Object.keys(rankings.RANKINGS)).toContain(tipo);
             const p = await rankings.buildRankings(g, "u", "u", tipo);
-            expect(p.embeds[0].data.title).toBeTruthy();
+            expect(tituloV2(p)).toBeTruthy();
         }
     });
 });

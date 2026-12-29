@@ -5,6 +5,7 @@ const db = require("../core/db");
 const dinero = require("./dinero");
 const ventajas = require("./ventajas");
 const { createLogger } = require("../core/logger");
+const { barajar } = require("../core/azar");
 
 const log = createLogger("Sorteos");
 const MAX_GANADORES = 5;
@@ -127,11 +128,10 @@ function cancelar(id, ahora = Date.now()) {
 
 /** Elige `n` ganadores al azar de `elegibles` (sin repetir), con más peso si `pesoDe` lo indica (#808). */
 function elegirGanadores(elegibles, n, rng = Math.random, pesoDe = null) {
-    const copia = [...elegibles];
-    const pesos = pesoDe ? copia.map((id) => Math.max(1, Number(pesoDe(id)) || 1)) : null;
+    const pesos = pesoDe ? elegibles.map((id) => Math.max(1, Number(pesoDe(id)) || 1)) : null;
     if (pesos && pesos.some((p) => p > 1)) {
         const salen = [];
-        const restantes = copia.map((id, i) => ({ id, peso: pesos[i] }));
+        const restantes = elegibles.map((id, i) => ({ id, peso: pesos[i] }));
         while (salen.length < Math.max(0, n) && restantes.length) {
             const total = restantes.reduce((s, r) => s + r.peso, 0);
             let punto = rng() * total;
@@ -144,11 +144,7 @@ function elegirGanadores(elegibles, n, rng = Math.random, pesoDe = null) {
         }
         return salen;
     }
-    for (let i = copia.length - 1; i > 0; i--) {
-        const j = Math.floor(rng() * (i + 1));
-        [copia[i], copia[j]] = [copia[j], copia[i]];
-    }
-    return copia.slice(0, Math.max(0, n));
+    return barajar(elegibles, rng).slice(0, Math.max(0, n));
 }
 
 /**

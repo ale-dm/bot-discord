@@ -95,6 +95,21 @@ const cantidadDe = (args) => Math.floor(Number(args?.cantidad));
 
 const sinNegritas = (texto) => String(texto).replace(/\*\*/g, "");
 
+async function miembroDe(ctx) {
+    if (ctx.member) return ctx.member;
+    const miembros = ctx.guild?.members;
+    const enCache = miembros?.cache?.get?.(ctx.userId);
+    if (enCache) return enCache;
+    if (typeof miembros?.fetch === "function") {
+        try {
+            return await miembros.fetch(ctx.userId);
+        } catch {
+            return null;
+        }
+    }
+    return null;
+}
+
 module.exports = {
     periodoADias,
     formatFecha,
@@ -105,4 +120,5 @@ module.exports = {
     proponer,
     cantidadDe,
     sinNegritas,
+    miembroDe,
 };

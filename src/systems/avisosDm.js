@@ -22,7 +22,7 @@ const TIPOS = [
         id: "equipo_favorito",
         emoji: "⭐",
         nombre: "Equipos favoritos",
-        detalle: "Cuando aparece un partido de un equipo que sigues en /favoritos",
+        detalle: "Cuando aparece un partido de un equipo que sigues en /perfil → ⚙️ Mis ajustes",
     },
     { id: "apuesta_cobrada", emoji: "🏆", nombre: "Apuesta cobrada", detalle: "Cuando ganas o te devuelven una apuesta" },
     {

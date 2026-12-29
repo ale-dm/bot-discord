@@ -32,8 +32,6 @@ function combinaciones(m, k) {
     return res;
 }
 
-const cuotaDe = (cuotas) => Math.round(cuotas.reduce((p, c) => p * c, 1) * 100) / 100;
-
 /**
  * Lo que costaría y podría pagar un sistema con esas patas: combinaciones, coste, premio si aciertan todas y cuántas patas
  * pueden fallar sin perderlo todo. null si el tamaño no vale para ese número de patas.
@@ -41,7 +39,7 @@ const cuotaDe = (cuotas) => Math.round(cuotas.reduce((p, c) => p * c, 1) * 100) 
 function presupuesto(cuotas, k, cantidad) {
     const m = cuotas.length;
     if (!tamanosPara(m).includes(k)) return null;
-    const combos = combinaciones(m, k).map((idx) => cuotaDe(idx.map((i) => cuotas[i])));
+    const combos = combinaciones(m, k).map((idx) => combinadas.cuotaTotal(idx.map((i) => cuotas[i])));
     return {
         k,
         m,
@@ -96,7 +94,8 @@ function apostar(guildId, userId, k, cantidad) {
         );
         patas.forEach((x, i) => pata.run(lastInsertRowid, i, x.matchId, x.eleccion, x.cuota, x.linea));
         const combo = db.prepare("INSERT INTO sistema_combinaciones (sistema_id, indices, cuota) VALUES (?, ?, ?)");
-        for (const idx of combinaciones(p.m, p.k)) combo.run(lastInsertRowid, idx.join(","), cuotaDe(idx.map((i) => patas[i].cuota)));
+        for (const idx of combinaciones(p.m, p.k))
+            combo.run(lastInsertRowid, idx.join(","), combinadas.cuotaTotal(idx.map((i) => patas[i].cuota)));
         dinero.apuntar(userId, "apuestas", `Sistema ${p.k} de ${p.m} (${p.combinaciones} combinaciones de ${cantidad})`, -p.coste);
         combinadas.vaciar(userId);
         return Number(lastInsertRowid);

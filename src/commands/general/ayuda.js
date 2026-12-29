@@ -3,6 +3,8 @@ const guildSettings = require("../../systems/guildSettings");
 const { CATALOG } = require("../../systems/achievementsSystem");
 const log = require("../../core/logger").createLogger("ayuda");
 const { esAdmin } = require("../../core/permisos");
+const { recortar } = require("../../core/formato");
+const { normalizarTexto } = require("../../core/texto");
 
 // Guía del bot dentro de Discord. El contenido sigue a docs/FUNCIONALIDADES.md: si se
 // añade o cambia un comando, actualizar las dos cosas.
@@ -38,21 +40,22 @@ const SECCIONES = {
             ["perfil", "perfil", "Perfil", "👤"],
             ["perfil", "logros", "Logros", "🏅"],
             ["perfil", "rankings", "Rankings", "🏆"],
-            ["pase", "", "Pase", "🛡️"],
+            ["perfil", "ajustes", "Mis ajustes", "⚙️"],
+            ["perfil", "pase", "Pase", "🛡️"],
         ],
         texto: [
             "Ganas XP escribiendo (una vez cada 15 s) y en voz (5 XP/min, sin mute y con alguien más en el canal). Al subir de nivel desbloqueas rangos y roles.",
             "**Racha diaria**: cada día seguido ganando XP suma +2 % de XP (hasta +50 %). Te aviso por DM si está en peligro o si la pierdes, y se guarda tu mejor racha (🏆 Rankings → 🔥 Rachas).",
-            "`/perfil [usuario] [seccion]` — todo lo tuyo (o de otra persona) en pestañas: 👤 Perfil (nivel, progreso, rango, racha y recompensas de nivel) · 💰 Economía · 🎲 Juegos · 🏅 Logros · 🏆 Rankings. Con Plex vinculado, 👤 Perfil → 🍿 Plex: tus horas, en qué idiomas lo ves y lo que te falta poco. También con clic derecho (o mantener pulsado en el móvil) en una persona → Apps → **Ver perfil**: abre su perfil en privado con las mismas pestañas (sobre un bot avisa de que los bots no tienen perfil) y vale el mismo permiso que `/perfil`.",
-            `**Logros**: ${CATALOG.length}, con recompensa en monedas; en 🏅 Logros se ven (también los secretos), se filtran por categoría o dificultad, y su premio se cobra solo al conseguirlos. Los de 🍿 Plex (horas vistas, películas, series, anime, maratones...) cuentan lo que ves si tienes la cuenta de Plex vinculada; además hay **trofeos** por terminar cada temporada, serie o saga, por géneros, directores y décadas, y los que crean los admins (algunos con fechas, como eventos), con lo raros que son; **por idioma**: en inglés, VOSE o castellano, y el anime doblado o en japonés con subtítulos; y **sociales**: la misma película que otro el mismo día, verlo en cuanto llega a Plex o ser el primero en ver un estreno. Cada uno tiene dificultad: 🟢 Fácil, 🟡 Normal o 🎰 Gordo del Plex (con rol al llegar a 1, 5 y 10, si los admins lo ponen). Lo que sale al importar tu historial da menos monedas. Con 🍿 Ocultar mis logros de Plex no se anuncian ni los ven los demás.`,
-            "`/avisos` — elige qué DM te manda el bot (racha, partidos, Wrapped, retos, cooldowns...) o apágalos todos con 🌙 no molestar. Las alertas de administración no se pueden apagar.",
+            "`/perfil [usuario] [seccion]` — todo lo tuyo (o de otra persona) en pestañas: 👤 Perfil (nivel, progreso, rango, racha y recompensas de nivel) · 💰 Economía · 🎲 Juegos · 🏅 Logros · 🏆 Rankings. Con Plex vinculado, 👤 Perfil → 🍿 Plex: tus horas, en qué idiomas lo ves y lo que te falta poco. También con clic derecho (o mantener pulsado en el móvil) en una persona → Apps → **Ver perfil**: abre su perfil en privado con las mismas pestañas (sobre un bot avisa de que los bots no tienen perfil) y vale el mismo permiso que `/perfil`. En **Más** de tu perfil: 🛡️ Pase, 📌 Pendiente y ⚙️ Mis ajustes.",
+            `**Logros**: ${CATALOG.length}, con recompensa en monedas; en 🏅 Logros se ven (también los secretos), se filtran por categoría o dificultad, y su premio se cobra solo al conseguirlos. Los de 🍿 Plex (horas, películas, series, anime...) cuentan lo que ves si tienes la cuenta de Plex vinculada; además hay **trofeos** por temporada, serie o saga, géneros, directores y décadas, y los que crean los admins (algunos con fechas), con lo raros que son; **por idioma**: inglés, VOSE, castellano y anime doblado o en japonés con subtítulos; y **sociales**: la misma película que otro el mismo día, verlo al llegar a Plex o ser el primero en un estreno. Cada uno tiene dificultad: 🟢 Fácil, 🟡 Normal o 🎰 Gordo del Plex (rol al llegar a 1, 5 y 10 si lo ponen los admins); lo importado da menos monedas. Con 🍿 Ocultar mis logros de Plex no se anuncian ni los ven los demás.`,
+            "`/perfil` → ⚙️ Mis ajustes — elige qué avisos te manda el bot por DM o apágalos todos con 🌙 no molestar. Las alertas de administración no se pueden apagar.",
             '`/recordar nuevo cuando texto` te deja un aviso por DM a una hora ("18:30", "mañana 09:00", "en 45 min"; hasta 24 h) y `/recordar lista` los enseña y los borra.',
-            "`/cumpleaños fecha dia mes` guarda tu cumpleaños (sin año) para que el bot te felicite en su canal; `ver` enseña los próximos cinco y `borrar` quita el tuyo.",
+            "`/perfil` → ⚙️ Mis ajustes → 🎂 Cumpleaños: guarda tu cumpleaños (sin año; por servidor), ve los próximos cinco y bórralo; el bot te felicita en su canal.",
             "`/encuesta pregunta opcion1 opcion2 [..opcion5] [horas]` — una encuesta con un botón por opción y el recuento en vivo (se cierra a las 24 h, o cuando la cierra quien la creó). `/sugerencia` — envía una idea al buzón del servidor, con 👍 y 👎; un admin la acepta o la descarta y te avisa por DM.",
             "🎫 **Tickets**: en el canal de soporte, 🎫 Abrir ticket (eliges la categoría y cuentas qué pasa) crea un hilo privado solo para ti y el staff. Lo cierras tú o el staff con 🔒 Cerrar ticket, y la conversación queda guardada. Uno abierto a la vez y una hora de espera tras cerrarlo.",
-            "`/presentacion` — una frase sobre ti (hasta 150 caracteres) que sale en 👤 Perfil cuando otra persona abre tu perfil. Enviarla vacía la borra; también se edita con ✏️ Presentación en tu propio perfil.",
-            "**Rankings**: nivel, riqueza, casino, logros, TTCL, 🍿 Plex (logros, Gordos, políglota y horas) y ⚽ apostadores (beneficio, acierto y racha), 🔥 rachas, 📅 la clasificación de esta semana, 🗓️ los ganadores de las últimas semanas y 🏦 patrimonio neto, en una pantalla con un menú. En tu 💰 Economía puedes ocultar tu dinero a los demás, y en 👤 Perfil activar un aviso del domingo si vas primero en la clasificación.",
-            "`/pase` — el pase de batalla de la temporada (15 días): cada cosa que haces (escribir, voz, casino, cripto, apuestas, tienda, completar un logro) da XP con un tope diario, y cada nivel da monedas y a veces un objeto, que se cobran solos al subir de nivel. Cada día hay 3 misiones que dan XP extra (y un bonus y una racha si haces las tres seguidas), también ganar retos suma, y puedes ver tus topes del día, tu posición y las temporadas pasadas. El último día de la temporada un aviso recuerda el cierre y que las recompensas se cobran solas.",
+            "`/perfil` → ⚙️ Mis ajustes → ✏️ Presentación: una frase sobre ti (hasta 150) que sale en 👤 Perfil; vacía se borra. También con ✏️ Presentación en tu perfil.",
+            "**Rankings**: nivel, riqueza, casino, logros, TTCL, 🍿 Plex (logros, Gordos, políglota y horas) y ⚽ apostadores (beneficio, acierto y racha), 🔥 rachas, 📅 la clasificación de esta semana, 🗓️ ganadores de las últimas semanas y 🏦 patrimonio neto, con un menú. En 💰 Economía puedes ocultar tu dinero: los demás no lo verán ni en tu perfil ni en los rankings de dinero. En 👤 Perfil, aviso del domingo si vas primero en la clasificación.",
+            "`/perfil` → **Más** → 🛡️ Pase (solo en tu perfil y en privado) — el pase de batalla de la temporada (15 días): cada cosa que haces (escribir, voz, casino, cripto, apuestas, tienda, completar un logro) da XP con un tope diario, y cada nivel da monedas y a veces un objeto, que se cobran solos al subir de nivel. Cada día hay 3 misiones que dan XP extra (y un bonus y una racha si haces las tres seguidas), también ganar retos suma, y puedes ver tus topes del día, tu posición y las temporadas pasadas. El último día de la temporada un aviso recuerda el cierre y que las recompensas se cobran solas.",
         ],
     },
     plex: {
@@ -81,7 +84,7 @@ const SECCIONES = {
             "📋 **Encargos semanales** en `/perfil` → 💰 Economía: cada lunes, tres retos (fácil, medio y difícil) como ganar en el casino, acertar apuestas, trabajar o pasar rato en voz. Avanzan solos con lo que haces y se cobran solos al completarlos (de 100 a 500 🪙). Los que no completes caducan el domingo, sin penalización.",
             "`/prestamo proponer usuario cantidad interes dias` — 🤝 presta dinero de tu banco a otra persona (hasta el 25 % de tu banco, interés de 0 a 50 % y de 1 a 30 días); le llega por DM para aceptar o rechazar. Al vencer, el bot cobra solo (banco y luego efectivo) y lo que falte queda como deuda. `/prestamo ver` para pagar antes o ver los tuyos.",
             "`/subastas` — 🔨 la casa de subastas: subasta un objeto de tu inventario (precio de salida, incremento mínimo y 24 o 48 h) o puja con tu efectivo; si te superan, te lo devuelven al momento y te aviso por DM. Una puja en los 2 últimos minutos alarga el cierre. El ganador recibe el objeto y el vendedor el dinero menos un 5 %.",
-            "`/invitaciones` — 📨 cuando alguien entra con tu enlace de invitación y se queda (7 días y nivel 5), cobras 500 🪙, con premios extra a los 5, 10 y 25 invitados. Ves tus invitados, los pendientes y quién invita más.",
+            "`/perfil` → 💰 Economía → **📨 Invitaciones** — cuando alguien entra con tu enlace de invitación y se queda (7 días y nivel 5), cobras 500 🪙, con premios extra a los 5, 10 y 25 invitados. Ves tus invitados, los pendientes y quién invita más.",
             "`/loteria` — 🎟️ la lotería semanal: compra boletos de 4 números del 1 al 20 (al azar o eligiéndolos, con efectivo y un tope por persona). El domingo a las 21:00 se sortea: quien acierta los 4 se lleva el bote (a partes iguales si hay varios); si nadie acierta, se acumula. Al sortear se suma una parte del bote de impuestos.",
         ],
     },
@@ -120,7 +123,7 @@ const SECCIONES = {
             "**Quiniela** de la jornada (botón 🧾): el 90 % del bote se reparte entre quien más acierte (mínimo la mitad de aciertos; si nadie llega, se devuelve lo apostado). Puedes rellenar los favoritos con un botón, y lo que eliges se guarda como borrador. En la 🏅 Liga hay una clasificación por competición.",
             "**⚔️ Retos** (`/casino` → ⚔️): apuesta contra otra persona a un partido («a que gana el Betis»; el otro va con lo contrario), un duelo de piedra-papel-tijera, dados o blackjack, o una **porra** con opciones que resuelve un admin. El dinero se guarda hasta que se resuelve y el ganador se lo lleva todo; si nadie acepta en 24 h, se devuelve. Los duelos pueden ser **abiertos** (lo acepta el primero), **al mejor de 3**, se pueden **rendir** y, en blackjack, **doblar**, y al acabar puedes pedir la **🔁 revancha**; el rival puede hacer una **💬 contraoferta** de cantidad, y puedes **🚫 bloquear** a quien te reta o ver tu **🆚 cara a cara** con alguien. Te aviso por DM cuando te toca jugar y cuando un reto está a punto de caducar. Las porras pueden cerrarse solas a una hora.",
             "**Lo mío** (`/casino` → 📋): lo que tienes en juego (cuánto, lo que podrías cobrar y tu beneficio del mes), con tus pronósticos de la quiniela, tus 🧩 combinadas y los aciertos que llevas, y lo ya resuelto. Una apuesta a un partido que aún no ha empezado se puede ↩️ cancelar, con un 10 % de comisión (una combinada, sin comisión). Ahí mismo: 🔁 repetir tu última apuesta, 📤 exportarlas a CSV, 📊 Stats (casino, apuestas, retos y póker) y tus 🔔 alertas de cuota (el botón 🔔 está en la ficha de cada partido).",
-            "`/favoritos` — sigue hasta 10 equipos (`seguir`, `dejar` y `lista`) y te aviso por DM cuando aparece un partido suyo, con la hora y las cuotas 1X2. Ese aviso se apaga en `/avisos`.",
+            "`/perfil` → ⚙️ Mis ajustes → ⭐ Equipos favoritos — sigue hasta 10 equipos y te aviso por DM cuando aparece un partido suyo, con la hora y las cuotas 1X2. Ese aviso se apaga en 🔔 Avisos por DM.",
             "Se pagan solas cada hora cuando acaban los partidos, y te aviso por DM si ganas.",
         ],
     },
@@ -257,13 +260,7 @@ const MAX_RESULTADOS = 8;
 const MAX_LINEA = 280;
 
 /** Sin tildes ni mayúsculas, para que «tienda», «Tienda» y «ECONOMÍA»/«economia» se encuentren. */
-const normalizar = (t) =>
-    String(t || "")
-        .normalize("NFD")
-        .replace(/[̀-ͯ]/g, "")
-        .toLowerCase();
-
-const recortar = (t, n) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
+const normalizar = (t) => normalizarTexto(t);
 
 /**
  * Las líneas de la guía que mencionan `termino`, sin tildes ni mayúsculas, solo de las secciones que ve quien pregunta

@@ -15,6 +15,18 @@ function getUserStats(userId, juego = null) {
     return repo.resumenJugador(userId, f.sql, f.params) || { total: 0, apostado: 0, ganancia: 0, mejor: 0, wins: 0, losses: 0 };
 }
 
+/** Las estadísticas del casino ya consultadas y calculadas (cada pantalla decide cómo darles formato). */
+function estadisticasCasino(userId, juego = null) {
+    const stats = getUserStats(userId, juego);
+    const f = filtroJuego(juego);
+    return {
+        stats,
+        winRate: stats.total > 0 ? ((stats.wins / stats.total) * 100).toFixed(1) : "0.0",
+        roi: stats.apostado > 0 ? ((stats.ganancia / stats.apostado) * 100).toFixed(1) : "0.0",
+        porJuego: repo.porJuego(userId, f.sql, f.params),
+    };
+}
+
 function getFavoriteGame(userId) {
     const row = repo.juegoFavorito(userId);
     if (!row) return null;
@@ -26,4 +38,4 @@ function getLastGames(userId, n = 5) {
     return repo.ultimasPartidas(userId, n);
 }
 
-module.exports = { filtroJuego, getUserStats, getFavoriteGame, getLastGames };
+module.exports = { filtroJuego, getUserStats, estadisticasCasino, getFavoriteGame, getLastGames };

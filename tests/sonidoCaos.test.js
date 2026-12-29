@@ -18,8 +18,8 @@ function nuevo(nombre) {
     return sonidos.obtener(G, id);
 }
 
-function relojFalso() {
-    let ahora = Date.UTC(2026, 0, 15, 12, 0); // mediodía de Madrid
+function relojFalso(inicio = Date.UTC(2026, 0, 15, 12, 0)) {
+    let ahora = inicio; // por defecto, mediodía de Madrid
     let seq = 0;
     const pendientes = new Map();
     const setTimeoutFalso = (fn, ms) => {
@@ -286,21 +286,32 @@ test("respeta el horario de silencio y el interruptor de sonidos apagados", asyn
     const sonido = nuevo("Risa");
     activarCaos();
     guildSettings.setManySettings(G, { "sonidos.silencio_desde": "00:00", "sonidos.silencio_hasta": "08:00" });
-    const { p, reloj } = conectarCaos({ sonidosPort: portSonidos(null), azar: () => 0 });
-    // 13:00 en Madrid (enero): fuera del silencio.
-    p.conectar(G, presenciaDe(canal()));
-    await reloj.avanzar(caos.MIN_MS);
-    expect(reloj.pendientes()).toBe(1);
+    const sumar = jest.spyOn(reproduccion, "sumar").mockResolvedValue({ ok: true });
+    // El reloj real está a las 13:00 en Madrid (fuera del silencio) y el del modo caos a la 01:00 (dentro).
+    jest.spyOn(Date, "now").mockReturnValue(Date.UTC(2026, 0, 15, 12, 0));
+    const resultados = [];
+    const port = {
+        listar: (g) => sonidos.listar(g),
+        reproducir: async (g, c, s, deps) => {
+            const r = await sonidos.reproducir(g, c, s, deps);
+            resultados.push(r);
+            return r;
+        },
+    };
+    const callado = conectarCaos({ sonidosPort: port, azar: () => 0, reloj: relojFalso(Date.UTC(2026, 0, 15, 0, 0)) });
+    callado.p.conectar(G, presenciaDe(canal()));
+    await callado.reloj.avanzar(caos.MIN_MS);
+    expect(sumar).not.toHaveBeenCalled();
+    expect(resultados[0]).toEqual({ ok: false, motivo: "🌙 Los sonidos están en silencio hasta las 08:00." });
+    expect(callado.reloj.pendientes()).toBe(1);
 
     caos._reiniciar();
     guildSettings.setSetting(G, "sonidos.apagado", true);
-    const port = {
-        listar: (g) => sonidos.listar(g),
-        reproducir: (g, c, s, deps) => sonidos.reproducir(g, c, s, { ...deps, ahora: Date.UTC(2026, 0, 15, 12, 0) }),
-    };
     const apagado = conectarCaos({ sonidosPort: port, azar: () => 0 });
     apagado.p.conectar(G, presenciaDe(canal()));
     await apagado.reloj.avanzar(caos.MIN_MS);
+    expect(sumar).not.toHaveBeenCalled();
+    expect(resultados.at(-1)).toEqual({ ok: false, motivo: "🌙 Los sonidos están apagados." });
     expect(sonidos.obtener(G, sonido.id).reproducciones).toBe(0);
     expect(apagado.reloj.pendientes()).toBe(1);
 });

@@ -6,11 +6,10 @@ const economia = require("../src/paneles/economia");
 const perfil = require("../src/commands/progresion/perfil");
 const juegos = require("../src/commands/juegos/juegos");
 const { FLAG_V2 } = require("../src/paneles/v2");
-const { titulo, campo: campoV2 } = require("./helpers/v2");
+const { titulo, campo: campoV2, texto: textoV2, ids: idsV2 } = require("./helpers/v2");
 
 const G = "guild-parte1";
 const guild = { id: G, members: { cache: new Map() } };
-const campo = (embed, nombre) => embed.data.fields.find((f) => f.name.includes(nombre))?.value;
 
 describe("economía del perfil", () => {
     beforeAll(() => {
@@ -28,18 +27,15 @@ describe("economía del perfil", () => {
 
     test("ganado y perdido salen solo del casino (E-05)", async () => {
         // Desde la parte 6, en /perfil → 💰 Economía.
-        const embed = (await economia.buildEconomia({ viewerId: "eco", nombre: "eco", guildId: guild.id })).embeds[0];
-        expect(campo(embed, "Ganado en casino")).toBe("+150");
-        expect(campo(embed, "Perdido en casino")).toBe("-100");
+        const p = await economia.buildEconomia({ viewerId: "eco", nombre: "eco", guildId: guild.id, seccion: "fuera" });
+        expect(textoV2(p)).toContain("Ganado **+150** 🪙 · perdido **-100** 🪙");
     });
 
     test("la cartera valora TTCL al precio del pool (E-12)", async () => {
-        const cartera = campo(
-            (await economia.buildEconomia({ viewerId: "eco", nombre: "eco", guildId: guild.id })).embeds[0],
-            "Cartera cripto",
-        );
-        expect(cartera).toMatch(/2\.0000 TTCL\*\* ≈ 200 🪙/); // 2 TTCL × 100 del pool inicial
-        expect(cartera).toMatch(/Total ≈ \*\*200\*\*/);
+        const p = await economia.buildEconomia({ viewerId: "eco", nombre: "eco", guildId: guild.id, seccion: "fuera", sinDibujo: true });
+        const t = textoV2(p);
+        expect(t).toMatch(/2\.0000 TTCL\*\* ≈ 200 🪙/); // 2 TTCL × 100 del pool inicial
+        expect(t).toMatch(/Total ≈ \*\*200\*\*/);
     });
 });
 
@@ -68,9 +64,9 @@ describe("logros: sin menú de reclamar y botones antiguos sin pago (#961)", () 
         const ver = interaccion({ options: { getUser: () => null, getString: () => "logros" } });
         await perfil.run(null, ver);
         const payload = ver.reply.mock.calls[0][0];
-        const ids = payload.components.flatMap((f) => f.toJSON().components.map((c) => c.custom_id));
+        const ids = idsV2(payload);
         expect(ids.some((id) => id.startsWith("perfil_reclamar_"))).toBe(false);
-        expect(payload.embeds[0].data.fields.find((f) => f.name === "Cobrados").value).toBe("0");
+        expect(textoV2(payload)).toContain("Cobrados **0**");
     });
 
     test("los select antiguos (perfil_reclamar y logros_reclamar) no pagan y responden que ya se cobran solos", async () => {
@@ -81,7 +77,7 @@ describe("logros: sin menú de reclamar y botones antiguos sin pago (#961)", () 
         ]) {
             const i = interaccion({ customId, values });
             await perfil.handleSelect(null, i);
-            expect(i.update.mock.calls[0][0].content).toBe("✅ Los premios de los logros ya se cobran solos al conseguirlos.");
+            expect(textoV2(i.update.mock.calls[0][0])).toContain("✅ Los premios de los logros ya se cobran solos al conseguirlos.");
         }
         expect(db.prepare("SELECT enMano FROM banco WHERE userId = 'logrero'").get().enMano).toBe(antes);
         expect(
@@ -96,7 +92,7 @@ describe("logros: sin menú de reclamar y botones antiguos sin pago (#961)", () 
     test("el botón antiguo de reclamar todo tampoco paga", async () => {
         const i = interaccion({ customId: "perfil_reclamartodo_logrero_logrero" });
         await perfil.handleButton(null, i);
-        expect(i.update.mock.calls[0][0].content).toBe("✅ Los premios de los logros ya se cobran solos al conseguirlos.");
+        expect(textoV2(i.update.mock.calls[0][0])).toContain("✅ Los premios de los logros ya se cobran solos al conseguirlos.");
         expect(db.prepare("SELECT enMano FROM banco WHERE userId = 'logrero'").get().enMano).toBe(0);
     });
 });

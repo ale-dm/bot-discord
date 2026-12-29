@@ -6,7 +6,7 @@ const db = require("../core/db");
 const guildSettings = require("./guildSettings");
 const cumpleanos = require("./cumpleanos");
 const { DEPORTES } = require("../services/oddsApi");
-const { fechaMadridAMs, momentoMadrid, sumarDias, lunesDe } = require("../core/zonaMadrid");
+const { fechaMadridAMs, inicioDiaMadrid, momentoMadrid, sumarDias, lunesDe } = require("../core/zonaMadrid");
 
 const TITULO_MIN = 3;
 const TITULO_MAX = 100;
@@ -32,7 +32,7 @@ const competicionesDe = (texto) => [
 ];
 
 /** Un día «AAAA-MM-DD» de Madrid a las 00:00, en ms. */
-const inicioDelDia = (dia) => fechaMadridAMs(`${dia.slice(8, 10)}/${dia.slice(5, 7)}/${dia.slice(0, 4)}`);
+const inicioDelDia = inicioDiaMadrid;
 
 /** La semana (de lunes a lunes, Madrid) desplazada `offset` semanas desde la de `ahora`. */
 function rangoSemana(ahora = Date.now(), offset = 0) {

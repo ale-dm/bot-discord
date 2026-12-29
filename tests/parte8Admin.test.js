@@ -137,7 +137,7 @@ test("sin ser admin no se puede usar", async () => {
     expect(i.update).not.toHaveBeenCalled();
 });
 
-test("quedan 37 comandos, sin los de admin sueltos ni los antiguos de voz", () => {
+test("quedan 31 comandos, sin los de admin sueltos, los antiguos de voz ni los de la épica #1076", () => {
     const nombres = [];
     const walk = (d) =>
         fs.readdirSync(d, { withFileTypes: true }).forEach((e) => {
@@ -146,35 +146,44 @@ test("quedan 37 comandos, sin los de admin sueltos ni los antiguos de voz", () =
             else if (e.name.endsWith(".js") && require(p).data) nombres.push(require(p).data.name);
         });
     walk(path.join(__dirname, "../src/commands"));
-    for (const viejo of ["panel", "pagarapuestas", "objeto", "diagnostico", "ttcl-diagnostico", "guardia", "escuchar", "conversación"])
+    for (const viejo of [
+        "panel",
+        "pagarapuestas",
+        "objeto",
+        "diagnostico",
+        "ttcl-diagnostico",
+        "guardia",
+        "escuchar",
+        "conversación",
+        "avisos",
+        "presentacion",
+        "cumpleaños",
+        "favoritos",
+        "pase",
+        "invitaciones",
+    ])
         expect(nombres).not.toContain(viejo);
     expect(nombres.sort()).toEqual(
         [
             "autoroles",
             "avisar",
-            "avisos",
             "ayuda",
             "bola8",
             "calendario",
             "cripto",
-            "cumpleaños",
             "duende",
             "elecciones",
             "encuesta",
-            "favoritos",
             "imagen",
             "imagenes",
-            "invitaciones",
             "javier",
             "casino",
             "loteria",
             "mensaje",
             "paneladmin",
-            "pase",
             "perfil",
             "plex",
             "ping",
-            "presentacion",
             "presidente",
             "prestamo",
             "recordar",

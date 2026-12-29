@@ -2,6 +2,7 @@
 // Sin nada de Discord. Los precios y las ganancias salen de las mismas fuentes que la gráfica y la 💼 Cartera.
 const db = require("../../core/db");
 const mercado = require("./mercado");
+const privacidad = require("../privacidadEconomia");
 const { gananciaRealizadaDeFilas } = require("./ganancias");
 const { filtrar } = require("../miembrosPresentes");
 
@@ -57,7 +58,7 @@ function resumenPeriodo(dias, ahora = Date.now()) {
  * medio de sus compras. Es la cuenta de la 💼 Cartera, y el ranking usa esta misma función para que las cifras coincidan.
  */
 function gananciaSinVender(userId, precio = mercado.getTtclPrecio()) {
-    const tenencia = mercado.getUserCarteras(userId).find((r) => r.cripto === mercado.TTCL.simbolo)?.cantidad || 0;
+    const tenencia = mercado.tenenciaTtcl(userId);
     const costeMedio = mercado.costeMedioTtcl(userId);
     const valor = tenencia * precio;
     return { tenencia, costeMedio, valor, ganancia: valor - tenencia * costeMedio };
@@ -84,7 +85,9 @@ function rankingGanancias(limite = 5, presentes = null) {
         const sinVender = Math.round(gananciaSinVender(userId, precio).ganancia);
         ranking.push({ userId, total: realizada + sinVender, realizada, sinVender });
     }
+    const ocultos = privacidad.ocultos();
     return filtrar(ranking, presentes)
+        .filter((r) => !ocultos.has(String(r.userId)))
         .sort((a, b) => b.total - a.total || a.userId.localeCompare(b.userId))
         .slice(0, limite);
 }

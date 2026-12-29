@@ -4,9 +4,8 @@
 //   puede hacerla (el rival, los dos del duelo, un admin...) en systems/retos.js.
 // Al lanzar un reto, el panel vuelve a la pestaña ⚔️ Retos y el reto se publica en un mensaje nuevo, mencionando al
 // rival. Ese mensaje se edita cuando el reto cambia, también desde el cron (revisarRetos) y la liquidación.
-const { MessageFlags } = require("discord.js");
 const { edicionV2 } = require("../../paneles/v2Comun");
-const { publico } = require("../../discord/respuestas");
+const { efimero: privado, duenoDelMensaje } = require("../../discord/respuestas");
 const retos = require("../../systems/retos");
 const dinero = require("../../systems/dinero");
 const paneles = require("../../paneles/retos");
@@ -14,13 +13,13 @@ const { importeElegido } = require("../../paneles/importes");
 const { avisarGanadores } = require("../../discord/envios/apuestas");
 const { avisarTurno, enviarRecordatorios } = require("./avisos");
 const { botonRevancha } = require("./revancha");
+const { publicarReto } = require("./publicar");
 const { DEPORTES, sincronizarPartidos } = require("../../services/oddsApi");
 const { createLogger } = require("../../core/logger");
 const { esAdmin } = require("../../core/permisos");
 
 const log = createLogger("Retos");
 
-const privado = (content) => ({ content, flags: MessageFlags.Ephemeral });
 // El número de reto va siempre al final del customId.
 const retoDe = (customId) => Number(customId.split("_").at(-1));
 const leerCantidad = (i) => importeElegido(i.fields);
@@ -56,7 +55,7 @@ const PASOS_PANEL = [
 ];
 
 async function soloDueno(i) {
-    const dueno = i.message?.interaction?.user?.id || i.message?.interactionMetadata?.user?.id;
+    const dueno = duenoDelMensaje(i);
     if (dueno && dueno !== i.user.id) {
         await i.reply(privado("⛔ Solo quien usó el comando puede interactuar."));
         return false;
@@ -94,15 +93,12 @@ async function revisarRetos(client) {
 }
 
 // Publica un reto recién creado: el panel vuelve a ⚔️ Retos y el reto sale en un mensaje nuevo.
-async function publicar(i, reto, rivalId = null) {
-    await i.update(edicionV2(paneles.buildRetos(i.user.id, "✅ Reto publicado.")));
-    const mensaje = await i.followUp(
-        publico({
-            ...paneles.mensajeReto(reto, { mencion: rivalId ? `<@${rivalId}>, <@${i.user.id}> te ha retado.` : null }),
-            allowedMentions: { parse: [], users: rivalId ? [rivalId] : [] },
-        }),
-    );
-    if (mensaje?.id) retos.guardarMensaje(reto.id, mensaje.channelId || i.channelId, mensaje.id);
+function publicar(i, reto, rivalId = null) {
+    return publicarReto(i, reto, {
+        previo: paneles.buildRetos(i.user.id, "✅ Reto publicado."),
+        mencion: rivalId ? `<@${rivalId}>, <@${i.user.id}> te ha retado.` : null,
+        usuarios: rivalId ? [rivalId] : [],
+    });
 }
 
 async function abrirNuevoPartido(i) {

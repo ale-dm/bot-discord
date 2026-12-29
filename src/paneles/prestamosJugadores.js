@@ -4,7 +4,6 @@
 const {
     EmbedBuilder,
     ActionRowBuilder,
-    ButtonBuilder,
     ButtonStyle,
     StringSelectMenuBuilder,
     ModalBuilder,
@@ -12,8 +11,9 @@ const {
     TextInputStyle,
 } = require("discord.js");
 const prestamos = require("../systems/prestamosJugadores");
-const { fmtNumero } = require("../core/formato");
+const { fmtNumero, ts } = require("../core/formato");
 const { paginaDeLista, filaPaginas } = require("./menuPaginado");
+const { boton } = require("./v2Comun");
 
 const COLOR = 0x16a085;
 const ESTADO = {
@@ -25,9 +25,6 @@ const ESTADO = {
     cancelado: "✖️ cancelado",
     caducado: "⌛ caducado",
 };
-
-const ts = (ms, estilo = "R") => `<t:${Math.floor(ms / 1000)}:${estilo}>`;
-const boton = (id, etiqueta, estilo = ButtonStyle.Secondary) => new ButtonBuilder().setCustomId(id).setLabel(etiqueta).setStyle(estilo);
 
 /** «#3 · 1.000 🪙 al 10 % · 🟢 activo · vence en 3 días» desde el punto de vista de `userId`. */
 function linea(p, userId) {

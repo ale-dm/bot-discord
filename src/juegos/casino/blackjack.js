@@ -35,7 +35,7 @@ const { botonSeparar, botonSplit } = require("./blackjackSplit");
 const dibujoMesa = require("./blackjackDibujo");
 const { responderConMesa } = require("./blackjackRespuesta");
 const { responderInicio } = require("./respuesta");
-const { avisoPrivado } = require("../../discord/respuestas");
+const { avisoPrivado, duenoDelMensaje } = require("../../discord/respuestas");
 const { lineaFrase } = require("./frases");
 
 const log = createLogger("Blackjack");
@@ -311,11 +311,6 @@ async function atenderBoton(interaction) {
         return responderFinal(interaction, state, bj.plantarse(state), { accion: "plantarse", titulo: "🃏 Blackjack - Resultado" });
     }
     if (id === "bj_hit_split" || id === "bj_stand_split") return botonSplit(interaction, state, userId, id);
-}
-
-/** Mensaje de un botón sobre una partida que es de otra persona (si el mensaje lleva su dueño). */
-function duenoDelMensaje(interaction) {
-    return interaction.message?.interaction?.user?.id || interaction.message?.interactionMetadata?.user?.id || null;
 }
 
 module.exports = {

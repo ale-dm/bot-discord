@@ -3,7 +3,7 @@
 // persona. La gestión (objetos, precios, stock) está en /paneladmin → 🛒 Catálogo, y la configuración (activa, límites,
 // canal de avisos) en /paneladmin → Config Global → Tienda. Los datos y el cobro están en systems/tienda y los mensajes
 // en paneles/tienda.
-const { SlashCommandBuilder, MessageFlags, ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder } = require("discord.js");
+const { SlashCommandBuilder, ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder } = require("discord.js");
 const repo = require("../../repositorios/dinero");
 const guildSettings = require("../../systems/guildSettings");
 const achievements = require("../../systems/achievementsSystem");
@@ -11,6 +11,7 @@ const tienda = require("../../systems/tienda");
 const pase = require("../../systems/pase/pase");
 const paneles = require("../../paneles/tienda");
 const { createLogger } = require("../../core/logger");
+const { efimero: privado, responderAlOrigen, duenoDelMensaje } = require("../../discord/respuestas");
 const { esAdmin } = require("../../core/permisos");
 const { CacheLimitada } = require("../../core/cacheLimitada");
 
@@ -19,7 +20,6 @@ const log = createLogger("Tienda");
 const purchaseLocks = new Map();
 // Filtros del panel de cada persona (categoría, rareza y búsqueda). En memoria: si el bot se reinicia, se quitan.
 const filtrosPorUsuario = new CacheLimitada({ max: 5000 });
-const privado = (payload) => ({ ...(typeof payload === "string" ? { content: payload } : payload), flags: MessageFlags.Ephemeral });
 const sustituir = (content) => ({ content, embeds: [], components: [] });
 
 const filtrosDe = (userId) => filtrosPorUsuario.get(String(userId)) || {};
@@ -232,7 +232,7 @@ module.exports = {
     async handleButton(client, interaction) {
         const id = interaction.customId;
         // Solo quien abrió el panel (el catálogo, el inventario y las compras son de cada uno).
-        const ownerId = interaction.message?.interaction?.user?.id || interaction.message?.interactionMetadata?.user?.id;
+        const ownerId = duenoDelMensaje(interaction);
         if (ownerId && ownerId !== interaction.user.id) {
             await interaction.reply(privado("⛔ Solo quien abrió la tienda puede usar estos botones."));
             return;
@@ -274,7 +274,6 @@ module.exports = {
         const texto = interaction.fields.getTextInputValue("busqueda").trim().slice(0, 40);
         fijarFiltros(interaction.user.id, { busqueda: texto || null });
         const payload = vistaDePestana(interaction, tab);
-        if (interaction.isFromMessage?.()) return interaction.update(payload);
-        return interaction.reply({ ...payload, flags: MessageFlags.Ephemeral });
+        return responderAlOrigen(interaction, payload);
     },
 };

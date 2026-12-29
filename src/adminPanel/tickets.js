@@ -6,7 +6,8 @@ const tickets = require("../systems/tickets");
 const adminAudit = require("../systems/adminAudit");
 const envios = require("../discord/envios/tickets");
 const { panelPublico } = require("../paneles/tickets");
-const { modalConCampos, simpleModal, canalElegido, rolElegido } = require("./common");
+const { modalConCampos, simpleModal, canalElegido, rolElegido, filaNavegacion } = require("./common");
+const { responderAlOrigen } = require("../discord/respuestas");
 const { guardarAuditado } = require("./settings/guardar");
 
 const COLOR = 0x3498db;
@@ -49,17 +50,8 @@ function buildTicketsPanel(guildId, aviso = "") {
             .setStyle(ButtonStyle.Success)
             .setDisabled(!cfg.lista),
     );
-    const nav = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("paneladmin_com_home").setLabel("📣 Comunidad").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId("paneladmin_cfg_home").setLabel("⚙️ Config Global").setStyle(ButtonStyle.Secondary),
-    );
+    const nav = filaNavegacion();
     return { content: "", embeds: [embed], components: [acciones, nav], allowedMentions: { parse: [] } };
-}
-
-/** Tras guardar: repinta la pantalla si el formulario salió de ella, o la manda aparte. */
-async function responder(interaction, payload) {
-    if (interaction.isFromMessage?.()) await interaction.update(payload);
-    else await interaction.reply({ ...payload, flags: MessageFlags.Ephemeral });
 }
 
 /** Lo que le falta al bot con la configuración actual, como aviso (vacío si todo está bien). */
@@ -149,7 +141,7 @@ async function guardarConfiguracion(interaction) {
     });
     const cfg = tickets.configuracion(guildId);
     const permisos = await avisoPermisos(interaction.guild, cfg);
-    await responder(interaction, buildTicketsPanel(guildId, `✅ Guardado.${permisos ? `\n${permisos}` : ""}`));
+    await responderAlOrigen(interaction, buildTicketsPanel(guildId, `✅ Guardado.${permisos ? `\n${permisos}` : ""}`));
 }
 
 async function guardarCategorias(interaction) {
@@ -159,7 +151,7 @@ async function guardarCategorias(interaction) {
         return;
     }
     guardarAuditado(interaction.guildId, interaction.user.id, "tickets.categorias", { "tickets.categorias": r.categorias.join("\n") });
-    await responder(interaction, buildTicketsPanel(interaction.guildId, `✅ Categorías: ${r.categorias.join(" · ")}.`));
+    await responderAlOrigen(interaction, buildTicketsPanel(interaction.guildId, `✅ Categorías: ${r.categorias.join(" · ")}.`));
 }
 
 async function handleTicketsModal(interaction) {

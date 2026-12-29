@@ -83,8 +83,8 @@ describe("resultado", () => {
         const impuesto = -db
             .prepare("SELECT COALESCE(SUM(cantidad), 0) AS n FROM historial WHERE userId = 'u-trab' AND tipo = 'impuesto'")
             .get().n;
-        expect(impuesto).toBeGreaterThanOrEqual(0);
-        expect(dinero.efectivo("u-trab")).toBe(antes + 40 - impuesto);
+        expect(impuesto).toBe(2); // 5 % de 40
+        expect(dinero.efectivo("u-trab")).toBe(antes + 38);
         expect(i.editReply.mock.calls[0][0].content).not.toMatch(/impuesto/i);
     });
 

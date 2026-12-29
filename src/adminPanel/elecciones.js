@@ -1,12 +1,15 @@
 // ⚙️ Config Global → 🗳️ Elecciones: abrir unas elecciones a la presidencia, cerrar ya la fase en curso, cancelarlas (o
 // destituir al presidente) y los ajustes: canal del panel, rol y categoría del presidente, duraciones, límites de sus poderes,
 // reelección y reinicio automático. Lo destructivo pide confirmación y todo se audita (familia `elecciones`).
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags, ChannelType } = require("discord.js");
+const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType } = require("discord.js");
 const { ajustes: reglas, repo, fases } = require("../systems/elecciones");
 const envios = require("../discord/envios/elecciones");
 const adminAudit = require("../systems/adminAudit");
 const { guardarAuditado } = require("./settings/guardar");
 const { modalConCampos, SI_NO, canalElegido, rolElegido } = require("./common");
+const { ts } = require("../core/formato");
+const { boton: botonComun } = require("../paneles/v2Comun");
+const { responderAlOrigen } = require("../discord/respuestas");
 
 const PREFIJO = "paneladmin_elec_";
 const COLOR = 0x9b59b6;
@@ -19,9 +22,8 @@ const CONFIRMAR = {
     },
 };
 
-const ts = (ms) => `<t:${Math.floor(ms / 1000)}:R>`;
 const boton = (id, etiqueta, estilo = ButtonStyle.Secondary, desactivado = false) =>
-    new ButtonBuilder().setCustomId(`${PREFIJO}${id}`).setLabel(etiqueta).setStyle(estilo).setDisabled(desactivado);
+    botonComun(`${PREFIJO}${id}`, etiqueta, estilo, desactivado);
 
 function textoEleccion(eleccion) {
     if (!eleccion) return "No hay elecciones en marcha.";
@@ -146,10 +148,7 @@ function modalReglas(a) {
     ]);
 }
 
-const pintar = (interaction, payload) =>
-    interaction.isFromMessage?.() === false
-        ? interaction.reply({ ...payload, flags: MessageFlags.Ephemeral })
-        : interaction.update(payload);
+const pintar = (interaction, payload) => responderAlOrigen(interaction, payload, { estricto: true });
 
 /** Las acciones sobre la elección en marcha, ya confirmadas. Pueden tardar (anuncios, DM): primero se reconoce el botón. */
 async function ejecutar(interaction, accion) {

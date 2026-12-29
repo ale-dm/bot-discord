@@ -1,16 +1,14 @@
 // 🔄 Repintado del panel /voz (#969): escucha los cambios de presencia y edita los paneles registrados.
 const { createLogger } = require("../../core/logger");
+const { crearRepintado } = require("../repintadoComun");
 const presencia = require("../../systems/presencia");
 const registro = require("../../systems/vozPanel");
 const { pantallaPanel } = require("./panel");
 
 const log = createLogger("Voz");
-const ESPERA_MS = 1000;
 const DESAPARECIDO = new Set([10003, 10008]);
 
-let cliente = null;
 let dejarEscuchar = null;
-const estados = new Map(); // guildId -> { editado, temporizador }
 
 /** Repinta un panel registrado con el estado actual de la presencia. @returns {Promise<boolean>} */
 async function pintarFila(client, guildId, fila) {
@@ -40,56 +38,26 @@ async function actualizarTodos(client) {
     for (const fila of registro.todos()) await pintarFila(client, fila.guildId, fila);
 }
 
-function lanzar(id) {
-    const estado = estados.get(id);
-    if (!estado || !cliente) return;
-    estado.editado = Date.now();
-    actualizar(cliente, id).catch((e) => log.warn(`No pude actualizar los paneles de voz de ${id}: ${e.message}`));
-}
-
-/** Primero pinta ya; las ráfagas dentro del segundo siguiente se agrupan en un único pintado final. */
-function programar(guildId) {
-    if (!cliente) return;
-    const id = String(guildId);
-    let estado = estados.get(id);
-    if (!estado) {
-        estado = { editado: -Infinity, temporizador: null };
-        estados.set(id, estado);
-    }
-    const espera = estado.editado + ESPERA_MS - Date.now();
-    if (espera <= 0) {
-        if (estado.temporizador) {
-            clearTimeout(estado.temporizador);
-            estado.temporizador = null;
-        }
-        lanzar(id);
-        return;
-    }
-    if (estado.temporizador) return;
-    estado.temporizador = setTimeout(() => {
-        estado.temporizador = null;
-        lanzar(id);
-    }, espera);
-    estado.temporizador.unref?.();
-}
+// Primero pinta ya; las ráfagas dentro del segundo siguiente se agrupan en un único pintado final.
+const { programar, fijarCliente, reiniciar } = crearRepintado({
+    actualizar,
+    log,
+    textoError: (id, e) => `No pude actualizar los paneles de voz de ${id}: ${e.message}`,
+});
 
 /** Se llama al arrancar: escucha cambios de presencia y pinta una vez todos los paneles guardados. */
 function conectar(client) {
     if (dejarEscuchar) dejarEscuchar();
-    cliente = client;
+    fijarCliente(client);
     dejarEscuchar = presencia.alCambiar((guildId) => programar(guildId));
     actualizarTodos(client).catch((e) => log.warn(`No pude repintar los paneles de voz al arrancar: ${e.message}`));
 }
 
 /** Solo para tests. */
 function _reiniciar() {
-    for (const estado of estados.values()) {
-        if (estado.temporizador) clearTimeout(estado.temporizador);
-    }
-    estados.clear();
+    reiniciar();
     if (dejarEscuchar) dejarEscuchar();
     dejarEscuchar = null;
-    cliente = null;
 }
 
 module.exports = { conectar, actualizar, actualizarTodos, _reiniciar };

@@ -1,16 +1,14 @@
 // 🔊 El panel público nuevo en Components V2 (#858): función pura que devuelve el payload del panel.
-const { ButtonStyle, StringSelectMenuBuilder } = require("discord.js");
+const { ButtonStyle } = require("discord.js");
 const sonidos = require("../systems/sonidos");
 const ajustes = require("../systems/sonidos/ajustes");
 const sonando = require("../systems/sonidos/sonando");
-const efectos = require("../systems/sonidos/efectos");
 const presencia = require("../systems/presencia");
 const lista = require("./lista");
-const { COLOR_AZUL, COLOR_VERDE, NUEVO_MS, TODAS, PANEL_ANTIGUO, ORDENES, ordenValido } = require("./constantes");
-const { FLAG_V2, SIN_MENCIONES, contenedor, texto, separador, fila, boton, recortar, escapeMarkdown, quitarMenciones } = require("./v2");
-
-const limpio = (valor) => escapeMarkdown(quitarMenciones(String(valor ?? "")));
-const sinMenciones = (valor) => quitarMenciones(String(valor ?? ""));
+const { COLOR_AZUL, COLOR_VERDE, NUEVO_MS } = require("./constantes");
+const { FLAG_V2, SIN_MENCIONES, contenedor, texto, separador, fila, boton, quitarMenciones, limpio } = require("./v2");
+const { selectorCategoria } = require("./categorias");
+const { lineaSonido, textoEstado: textoSonando } = require("./estado");
 
 /** Icono de un sonido: 🔒 si tiene roles, 🆕 si es de las últimas 36 h y 🔊 si no. */
 const icono = (sonido, restringidos) => (restringidos.has(sonido.id) ? "🔒" : Date.now() - sonido.creado_en < NUEVO_MS ? "🆕" : "🔊");
@@ -22,40 +20,11 @@ function cabecera(guildId) {
     return `🔊 Sonidos\n${linea} · Volumen: **${volumen} %**`;
 }
 
-function lineaSonido(dato) {
-    const efecto = dato.efecto ? ` · 🎚️ ${limpio(efectos.etiqueta(dato.efecto))}` : "";
-    return `**${limpio(dato.nombre)}** · ${limpio(dato.quien)}${efecto}`;
-}
-
 function textoEstado(guildId) {
-    const activos = sonando.ahora(guildId);
-    if (activos.length) {
-        const visibles = activos.slice(0, 3).map((s) => lineaSonido(s));
-        if (activos.length > 3) visibles.push(`y ${activos.length - 3} más`);
-        return `**Sonando ahora**\n${visibles.join("\n")}`;
-    }
+    const estado = textoSonando(sonando.ahora(guildId));
+    if (estado) return estado;
     const ultimo = sonando.ultimo(guildId);
     return ultimo ? `**Último**\n${lineaSonido(ultimo)}` : null;
-}
-
-function opcionCategoria(valor, etiqueta, actual) {
-    return { label: recortar(sinMenciones(etiqueta), 100), value: valor, default: valor === actual };
-}
-
-function selectorCategoria(guildId, categoria) {
-    const existentes = ajustes.categorias(guildId);
-    if (!existentes.length) return null;
-    const actual = categoria === "" ? TODAS : categoria;
-    const opciones = [
-        opcionCategoria(TODAS, "Todas", actual),
-        ...existentes.slice(0, 23).map((c) => opcionCategoria(c, c, actual)),
-        opcionCategoria(ajustes.SIN_CATEGORIA, ajustes.SIN_CATEGORIA, actual),
-    ];
-    const selector = new StringSelectMenuBuilder()
-        .setCustomId("snd_cat")
-        .setPlaceholder("Categoría")
-        .addOptions(...opciones);
-    return fila(selector);
 }
 
 function filasSonidos(guildId, items) {
@@ -65,7 +34,7 @@ function filasSonidos(guildId, items) {
     const botones = items.map((sonido) =>
         boton(
             `snd_play_${sonido.id}`,
-            `${icono(sonido, restringidos)} ${sinMenciones(sonido.nombre)}`,
+            `${icono(sonido, restringidos)} ${quitarMenciones(sonido.nombre)}`,
             activos.has(sonido.id) ? ButtonStyle.Primary : ButtonStyle.Secondary,
         ),
     );
@@ -102,7 +71,7 @@ function pantallaPanel(guildId, vista = {}) {
     const datos = lista.preparar(guildId, vista);
     const estado = textoEstado(guildId);
     const color = sonando.ahora(guildId).length ? COLOR_VERDE : COLOR_AZUL;
-    const selector = selectorCategoria(guildId, datos.vista.categoria);
+    const selector = selectorCategoria(ajustes.categorias(guildId), datos.vista.categoria, "snd_cat");
     const filas = filasSonidos(guildId, datos.items);
     const hijos = [texto(cabecera(guildId))];
     if (estado) hijos.push(texto(estado));
@@ -118,4 +87,4 @@ function pantallaPanel(guildId, vista = {}) {
     };
 }
 
-module.exports = { pantallaPanel, PANEL_ANTIGUO, ORDENES, ordenValido };
+module.exports = { pantallaPanel };

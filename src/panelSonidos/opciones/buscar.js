@@ -6,6 +6,7 @@ const { COLOR_AZUL } = require("../constantes");
 const { FLAG_V2, boton, fila, quitarMenciones, recortar, separador, texto } = require("../v2");
 const { caducado, limpio, pantallaPrivada, usables } = require("./comun");
 const acciones = require("../acciones");
+const { normalizarTexto } = require("../../core/texto");
 
 const IDS = {
     abrir: "snd_op_buscar",
@@ -17,13 +18,7 @@ const MAX_RESULTADOS = 15;
 const MAX_CONSULTA = 40;
 
 /** Texto comparable: sin mayúsculas ni acentos y sin espacios en los extremos. */
-function normalizar(valor) {
-    return String(valor ?? "")
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .toLocaleLowerCase("es")
-        .trim();
-}
+const normalizar = (valor) => normalizarTexto(valor, { locale: true }).trim();
 
 /** Coincidencias usables (roles) por nombre o categoría; devuelve total y como mucho 15. */
 function buscar(guildId, miembro, consulta, deps = {}) {
@@ -75,11 +70,6 @@ function pantallaResultados(guildId, miembro, consulta, deps = {}) {
     return { ...pantallaPrivada(COLOR_AZUL, ...hijos), attachments: [] };
 }
 
-/** Envía el modal para escribir la búsqueda. */
-function abrirModal(interaction) {
-    return interaction.showModal(modalBuscar());
-}
-
 /** Pulsa un resultado: reproduce ese sonido con las reglas de acciones.pedirSonido. */
 function pulsar(interaction, id, deps = {}) {
     const sonido = (deps.sonidos || sonidos).obtener(interaction.guildId, id);
@@ -108,7 +98,7 @@ async function enviarBusqueda(interaction, deps = {}) {
 function manejar(interaction, deps = {}) {
     if (!interaction.guildId) return caducado(interaction);
     const id = String(interaction.customId ?? "");
-    if (id === IDS.abrir) return abrirModal(interaction);
+    if (id === IDS.abrir) return interaction.showModal(modalBuscar());
     if (id.startsWith(IDS.play)) return pulsar(interaction, id.slice(IDS.play.length), deps);
     return caducado(interaction);
 }

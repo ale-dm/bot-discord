@@ -2,10 +2,7 @@
 // (systems/resumenAdmin) y la importación del uso de comandos (systems/usoComandos).
 const fs = require("fs");
 const path = require("path");
-const { getLogStats } = require("./logger");
-
-// Los mismos que usa el logger para rotar (core/logger): más allá del último, lo antiguo se borra.
-const LOG_MAX_FILES = Math.max(1, Number(process.env.LOG_MAX_FILES || 5));
+const { getLogStats, LOG_MAX_FILES } = require("./logger");
 
 /**
  * Las líneas de un log (app o error, con sus rotados) escritas desde `desde` (ms). `principioPerdido`: ya se han borrado

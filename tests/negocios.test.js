@@ -179,7 +179,8 @@ describe("ingreso diario", () => {
 
 describe("panel 🏪 Negocios", () => {
     const paneles = require("../src/paneles/negocios");
-    const valoresMenu = (payload) => payload.components[0].toJSON().components[0].options.map((o) => o.value);
+    const { selects: selectsV2, botones: botonesV2 } = require("./helpers/v2");
+    const valoresMenu = (payload) => selectsV2(payload)[0].options.map((o) => o.value);
 
     test("el menú ofrece vender los que ya tienes y comprar el resto", () => {
         const u = nuevo({ banco: 15000 });
@@ -192,7 +193,7 @@ describe("panel 🏪 Negocios", () => {
 
     test("depositar está desactivado sin negocios o sin dinero negro", () => {
         const u = nuevo({ banco: 15000, negro: 500 });
-        const boton = (payload) => payload.components[1].toJSON().components[0];
+        const boton = (payload) => botonesV2(payload).find((b) => b.custom_id === "dinero_negocio_depositar");
         expect(boton(paneles.buildNegocios(u)).disabled).toBe(true);
         negocios.comprar(u, G, "lavanderia", T0);
         expect(boton(paneles.buildNegocios(u)).disabled).toBe(false);

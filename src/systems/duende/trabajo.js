@@ -45,6 +45,22 @@ async function generarTexto(channelId, user, { exito, cantidad }) {
     return generarTextoFondo(parts, { maxTokens: 400, thinkingBudget: 0 });
 }
 
+function cooldownDe(guildId, userId) {
+    const reduction = guildId ? ventajas.valor(guildId, userId, "trabajar", 0) : 0;
+    return Math.max(1, Math.round((COOLDOWN_SEC * (100 - reduction)) / 100));
+}
+
+/** Si se puede usar /trabajar ahora y cuándo vuelve, sin consumir el cooldown ni escribir nada. */
+function estado(guildId, userId, ahora = Date.now()) {
+    const cooldownSec = cooldownDe(guildId, userId);
+    const limite = guildSettings.estadoLimite(guildId, "trabajar", String(userId), { cooldownSec, now: ahora });
+    if (!limite.ok && limite.reason === "cooldown") {
+        return { disponible: false, retrySeconds: limite.retrySeconds, disponibleEn: ahora + limite.retrySeconds * 1000 };
+    }
+    if (!limite.ok) return { disponible: false, retrySeconds: 0, disponibleEn: null, motivo: limite.reason };
+    return { disponible: true, retrySeconds: 0, disponibleEn: ahora };
+}
+
 /**
  * @returns {Promise<
  *   { ok: true, exito: boolean, cantidad: number, texto: string } |
@@ -52,8 +68,7 @@ async function generarTexto(channelId, user, { exito, cantidad }) {
  * >}
  */
 async function trabajar(guildId, user, channelId) {
-    const reduction = guildId ? ventajas.valor(guildId, user.id, "trabajar", 0) : 0;
-    const cooldownSec = Math.max(1, Math.round((COOLDOWN_SEC * (100 - reduction)) / 100));
+    const cooldownSec = cooldownDe(guildId, user.id);
     const limite = guildSettings.checkAndConsumeLimit(guildId, "trabajar", String(user.id), { cooldownSec });
     if (!limite.ok) return limite;
 
@@ -77,4 +92,4 @@ async function trabajar(guildId, user, channelId) {
     return { ok: true, exito, cantidad, texto };
 }
 
-module.exports = { trabajar, COOLDOWN_SEC, BASE_MIN, BASE_MAX, BONUS_POR_NIVEL, PROB_FALLO };
+module.exports = { trabajar, estado, COOLDOWN_SEC, BASE_MIN, BASE_MAX, BONUS_POR_NIVEL, PROB_FALLO };

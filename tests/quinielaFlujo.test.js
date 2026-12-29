@@ -4,8 +4,10 @@ const db = require("../src/core/db");
 const guildSettings = require("../src/systems/guildSettings");
 const dinero = require("../src/systems/dinero");
 const quiniela = require("../src/juegos/apuestas/quiniela");
+const editor = require("../src/juegos/apuestas/quiniela/editor");
+const borradores = require("../src/systems/apuestas/borradorQuiniela");
 const { FLAG_V2 } = require("../src/paneles/v2");
-const { titulo: tituloV2, texto: textoV2 } = require("./helpers/v2");
+const { titulo: tituloV2, texto: textoV2, ids: idsV2 } = require("./helpers/v2");
 
 jest.mock("../src/services/oddsApi", () => ({
     ...jest.requireActual("../src/services/oddsApi"),
@@ -108,12 +110,39 @@ describe("apostar", () => {
         const id = await crearJornada();
         const u = jugador();
         await pulsar(u, `quiniela_apostar_${id}`);
+        const cadena = (i) => /Cadena: `([^`]*)`/.exec(textoV2(i.update.mock.calls.at(-1)[0]))[1];
+        const seleccionado = (i) => Number(/\*\*Seleccionado:\*\* (\d+)\./.exec(textoV2(i.update.mock.calls.at(-1)[0]))[1]);
+
         const pick = await pulsar(u, `quiniela_pick_${id}_1`);
+        expect(cadena(pick)).toBe("1-----");
+        expect(seleccionado(pick)).toBe(2);
+        expect(editor.obtenerSesion(u, id)).toMatchObject({ currentIndex: 1, pronosticos: ["1", null, null, null, null, null] });
+        expect(borradores.cargar(u, id, 6)).toEqual(["1", null, null, null, null, null]);
+
         const prev = await pulsar(u, `quiniela_prev_${id}`);
-        const next = await pulsar(u, `quiniela_next_${id}`);
+        expect(cadena(prev)).toBe("1-----");
+        expect(seleccionado(prev)).toBe(1);
+        expect(editor.obtenerSesion(u, id)).toMatchObject({ currentIndex: 0, pronosticos: ["1", null, null, null, null, null] });
+
         const clear = await pulsar(u, `quiniela_clear_${id}`);
+        expect(cadena(clear)).toBe("------");
+        expect(seleccionado(clear)).toBe(1);
+        expect(editor.obtenerSesion(u, id)).toMatchObject({ currentIndex: 0, pronosticos: [null, null, null, null, null, null] });
+        expect(borradores.cargar(u, id, 6)).toBeNull();
+
+        const next = await pulsar(u, `quiniela_next_${id}`);
+        expect(cadena(next)).toBe("------");
+        expect(seleccionado(next)).toBe(2);
+        expect(editor.obtenerSesion(u, id)).toMatchObject({ currentIndex: 1 });
+
+        const pickX = await pulsar(u, `quiniela_pick_${id}_X`);
+        expect(cadena(pickX)).toBe("-X----");
+        expect(seleccionado(pickX)).toBe(3);
+        expect(editor.obtenerSesion(u, id)).toMatchObject({ currentIndex: 2, pronosticos: [null, "X", null, null, null, null] });
+        expect(borradores.cargar(u, id, 6)).toEqual([null, "X", null, null, null, null]);
+
         // Cada paso repinta el editor una vez.
-        for (const i of [pick, prev, next, clear]) expect(i.update).toHaveBeenCalledTimes(1);
+        for (const i of [pick, prev, clear, next, pickX]) expect(i.update).toHaveBeenCalledTimes(1);
     });
 
     test("un pronóstico no válido o sin sesión avisa", async () => {
@@ -190,9 +219,15 @@ describe("apostar", () => {
 
 describe("ver la quiniela", () => {
     test("refrescar desde el botón vuelve a mostrar la jornada", async () => {
-        await crearJornada();
+        const id = await crearJornada();
+        const jornada = db.prepare("SELECT jornada FROM quinielas WHERE id = ?").get(id).jornada;
         const u = jugador();
         const i = await pulsar(u, "quiniela_refrescar_laliga");
-        expect(i.reply.mock.calls.length + i.update.mock.calls.length).toBeGreaterThanOrEqual(1);
+        expect(i.reply).not.toHaveBeenCalled();
+        expect(i.update).toHaveBeenCalledTimes(1);
+        const payload = ultimo(i.update);
+        expect(tituloV2(payload)).toBe(`🧾 ${jornada} — LaLiga 🇪🇸`);
+        expect(textoV2(payload)).toContain("💰 Bote actual:");
+        expect(idsV2(payload)).toEqual(expect.arrayContaining([`quiniela_apostar_${id}`, "quiniela_refrescar_laliga"]));
     });
 });

@@ -4,6 +4,7 @@
 const db = require("../../core/db");
 const { sumarDias } = require("../../core/zonaMadrid");
 const estadisticas = require("../estadisticas");
+const records = require("./records");
 
 const DIAS_CONSERVADOS = 62;
 
@@ -31,7 +32,9 @@ function sumar(guildId, userId, dia, xp) {
     ).run(String(guildId), String(userId), dia, xp);
     // 📊 La XP del servidor por día, que no se borra a los dos meses (#538).
     if (xp) estadisticas.contar(guildId, "xp", xp);
-    return xpDeHoy(guildId, userId, dia);
+    const total = xpDeHoy(guildId, userId, dia);
+    if (xp > 0) records.actualizarXp(guildId, userId, dia, total);
+    return total;
 }
 
 /** Suma mensajes al día en una sola escritura (para el resumen mensual, #697/#907). */

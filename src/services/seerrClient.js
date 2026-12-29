@@ -1,22 +1,13 @@
 const axios = require("axios");
-const { canalesPermitidos } = require("../repositorios/canalesPermitidos");
+const { controlCanalesPermitidos } = require("../repositorios/canalesPermitidos");
 const guildSettings = require("../systems/guildSettings");
 const { createLogger, registerSecret } = require("../core/logger");
 const log = createLogger("Seerr");
 
 // Lista vacía = sin restricción. En cuanto se añade un canal, la lista pasa a ser
 // una allowlist: solo esos canales pueden pedir/buscar contenido en Seerr.
-const canales = canalesPermitidos("seerr");
-const getAllowedChannels = canales.todos;
-const addAllowedChannel = (guildId, channelId, channelName) => void canales.agregar(guildId, channelId, channelName);
-const removeAllowedChannel = (guildId, channelId) => void canales.quitar(guildId, channelId);
-const clearAllowedChannels = (guildId) => void canales.vaciar(guildId);
-
-function isChannelAllowed(guildId, channelId) {
-    const rows = getAllowedChannels(guildId);
-    if (!rows.length) return true;
-    return rows.some((r) => r.channelId === channelId);
-}
+const { getAllowedChannels, addAllowedChannel, removeAllowedChannel, clearAllowedChannels, isChannelAllowed } =
+    controlCanalesPermitidos("seerr");
 
 function getConfig(guildId) {
     const cfg = guildId ? guildSettings.getSettings(guildId).seerr : null;

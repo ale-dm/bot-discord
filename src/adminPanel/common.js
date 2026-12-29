@@ -1,6 +1,8 @@
 const {
     ModalBuilder,
     ActionRowBuilder,
+    ButtonBuilder,
+    ButtonStyle,
     TextInputBuilder,
     TextInputStyle,
     LabelBuilder,
@@ -14,8 +16,21 @@ const {
 
 const { createLogger } = require("../core/logger");
 const { esAdmin } = require("../core/permisos");
+const adminAudit = require("../systems/adminAudit");
 
 const log = createLogger("PanelAdmin");
+
+/** Apunta una acción de admin en `admin_audit` con el objeto exacto de siempre. */
+const auditar = (interaction, action, details) =>
+    adminAudit.logAdminAction({ guildId: interaction.guildId, actorId: interaction.user?.id, action, details });
+
+/** La fila de navegación común de Comunidad y Config Global. */
+function filaNavegacion() {
+    return new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId("paneladmin_com_home").setLabel("📣 Comunidad").setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder().setCustomId("paneladmin_cfg_home").setLabel("⚙️ Config Global").setStyle(ButtonStyle.Secondary),
+    );
+}
 
 function isAdmin(interaction) {
     const ok = esAdmin(interaction);
@@ -170,8 +185,16 @@ function rolElegido(fields, id) {
     return rolesElegidos(fields, id)[0] ?? "";
 }
 
+/** Una acción de botón que solo vuelve a pintar un panel (`build(guildId)`). */
+const vista = (build) => async (interaction, id, guildId) => {
+    await interaction.update(build(guildId));
+    return true;
+};
+
 module.exports = {
     isAdmin,
+    filaNavegacion,
+    auditar,
     simpleModal,
     modalConCampos,
     campoSelector,
@@ -184,4 +207,5 @@ module.exports = {
     usuariosElegidos,
     usuarioElegido,
     opcionElegida,
+    vista,
 };

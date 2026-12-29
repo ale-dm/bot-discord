@@ -11,16 +11,7 @@ const { MessageFlags } = require("discord.js");
 
 const G = "g-opciones-acciones";
 const PRIVADO = FLAG_V2 | MessageFlags.Ephemeral;
-const json = (payload) => JSON.parse(JSON.stringify(payload, (k, v) => (v && typeof v.toJSON === "function" ? v.toJSON() : v)));
-const hijos = (payload) => json(payload).components[0].components;
-const textos = (payload) =>
-    hijos(payload)
-        .filter((c) => c.type === 10)
-        .map((c) => c.content);
-const botones = (payload) =>
-    hijos(payload)
-        .filter((c) => c.type === 1)
-        .flatMap((f) => f.components.filter((c) => c.type === 2 || c.type === 3));
+const { textosDirectos, controles } = require("./helpers/v2");
 
 function interaccion(customId = "", extra = {}) {
     const permisos = extra.permisos ?? { has: (p) => Boolean(extra.admin && p === "Administrator") };
@@ -86,21 +77,21 @@ describe("acciones de ⚙️ Opciones en V2 (#860)", () => {
         expect(payload.flags).toBe(PRIVADO);
         expect(payload).not.toHaveProperty("content");
         expect(payload).not.toHaveProperty("embeds");
-        expect(textos(payload)[0]).toContain("Orden: **más usados primero**");
+        expect(textosDirectos(payload)[0]).toContain("Orden: **más usados primero**");
     });
 
     test("sin permiso de volumen el aviso aparece dentro del menú; con admin o en su canal no", async () => {
         const fuera = interaccion("snd_op", { voz: "otro", canalBot: "voz" });
         await menu.abrir(fuera, depsBase());
-        expect(textos(fuera.reply.mock.calls[0][0])[0]).toContain(control.AVISO_VOLUMEN);
+        expect(textosDirectos(fuera.reply.mock.calls[0][0])[0]).toContain(control.AVISO_VOLUMEN);
 
         const admin = interaccion("snd_op", { admin: true });
         await menu.abrir(admin, depsBase());
-        expect(textos(admin.reply.mock.calls[0][0])[0]).not.toContain(control.AVISO_VOLUMEN);
+        expect(textosDirectos(admin.reply.mock.calls[0][0])[0]).not.toContain(control.AVISO_VOLUMEN);
 
         const dentro = interaccion("snd_op", { voz: "voz", canalBot: "voz" });
         await menu.abrir(dentro, depsBase());
-        expect(textos(dentro.reply.mock.calls[0][0])[0]).not.toContain(control.AVISO_VOLUMEN);
+        expect(textosDirectos(dentro.reply.mock.calls[0][0])[0]).not.toContain(control.AVISO_VOLUMEN);
     });
 
     test("el botón de orden recorre nombre → uso → fecha conservando categoría y página 0", async () => {
@@ -112,10 +103,10 @@ describe("acciones de ⚙️ Opciones en V2 (#860)", () => {
             expect(registro.delCanal("c1")).toMatchObject({ pagina: 0, categoria: "", orden: esperado });
             const payload = i.update.mock.calls[0][0];
             expect(payload.flags).toBe(PRIVADO);
-            expect(textos(payload)[0]).toContain(
+            expect(textosDirectos(payload)[0]).toContain(
                 `Orden: **${{ usados: "más usados primero", fecha: "más nuevos primero", nombre: "por nombre" }[esperado]}**`,
             );
-            const boton = botones(payload).find((b) => b.custom_id === "snd_op_orden");
+            const boton = controles(payload).find((b) => b.custom_id === "snd_op_orden");
             expect(boton.label).toBe(
                 {
                     usados: "Pasar a por fecha",
@@ -139,9 +130,9 @@ describe("acciones de ⚙️ Opciones en V2 (#860)", () => {
         await menu.manejar({}, i, deps);
         expect(registro.delCanal("c1")).toMatchObject({ pagina: 0, categoria: "memes", orden: "usados" });
         const payload = i.update.mock.calls[0][0];
-        expect(textos(payload)[0]).toContain("Categoría: **memes**");
+        expect(textosDirectos(payload)[0]).toContain("Categoría: **memes**");
         expect(
-            botones(payload)
+            controles(payload)
                 .find((b) => b.custom_id === "snd_op_cat")
                 .options.find((o) => o.value === "memes").default,
         ).toBe(true);
@@ -169,12 +160,14 @@ describe("acciones de ⚙️ Opciones en V2 (#860)", () => {
         await menu.manejar({}, i, deps);
         expect(deps.repintado.repintarCanal).not.toHaveBeenCalled();
         expect(registro.delCanal("c1")).toMatchObject({ pagina: 1, orden: "nombre", modo: "myinstants" });
-        expect(textos(i.update.mock.calls[0][0])[0]).toContain("Alguien está buscando en MyInstants; prueba en un momento.");
+        expect(textosDirectos(i.update.mock.calls[0][0])[0]).toContain("Alguien está buscando en MyInstants; prueba en un momento.");
 
         const categoria = interaccion("snd_op_cat", { admin: true, values: ["memes"] });
         await menu.manejar({}, categoria, deps);
         expect(deps.repintado.repintarCanal).not.toHaveBeenCalled();
-        expect(textos(categoria.update.mock.calls[0][0])[0]).toContain("Alguien está buscando en MyInstants; prueba en un momento.");
+        expect(textosDirectos(categoria.update.mock.calls[0][0])[0]).toContain(
+            "Alguien está buscando en MyInstants; prueba en un momento.",
+        );
     });
 
     test("orden y categoría con el panel inexistente lo dicen y no repintan ni recrean la fila", async () => {
@@ -184,13 +177,13 @@ describe("acciones de ⚙️ Opciones en V2 (#860)", () => {
         await menu.manejar({}, orden, deps);
         expect(deps.repintado.repintarCanal).not.toHaveBeenCalled();
         expect(registro.delCanal("c1")).toBeNull();
-        expect(textos(orden.update.mock.calls[0][0])[0]).toContain("El panel de /sonidos de este canal ya no está");
+        expect(textosDirectos(orden.update.mock.calls[0][0])[0]).toContain("El panel de /sonidos de este canal ya no está");
 
         const categoria = interaccion("snd_op_cat", { admin: true, values: ["memes"] });
         await menu.manejar({}, categoria, deps);
         expect(deps.repintado.repintarCanal).not.toHaveBeenCalled();
         expect(registro.delCanal("c1")).toBeNull();
-        expect(textos(categoria.update.mock.calls[0][0])[0]).toContain("El panel de /sonidos de este canal ya no está");
+        expect(textosDirectos(categoria.update.mock.calls[0][0])[0]).toContain("El panel de /sonidos de este canal ya no está");
     });
 
     test("el volumen cambia al momento, repinta el panel normal y actualiza la barra", async () => {
@@ -199,12 +192,12 @@ describe("acciones de ⚙️ Opciones en V2 (#860)", () => {
         await menu.manejar({}, subir, deps);
         expect(deps.sonidos.cambiarVolumenGeneral).toHaveBeenCalledWith(G, 0.1);
         expect(deps.repintado.repintarCanal).toHaveBeenCalledWith({}, G, "c1");
-        expect(textos(subir.update.mock.calls[0][0])[0]).toContain("Volumen: 🔊 ▓▓▓▓▓▓░░░░ 110 %");
+        expect(textosDirectos(subir.update.mock.calls[0][0])[0]).toContain("Volumen: 🔊 ▓▓▓▓▓▓░░░░ 110 %");
 
         const bajar = interaccion("snd_op_vol_bajar", { voz: "voz", canalBot: "voz" });
         await menu.manejar({}, bajar, deps);
         expect(deps.sonidos.cambiarVolumenGeneral).toHaveBeenCalledWith(G, -0.1);
-        expect(textos(bajar.update.mock.calls[0][0])[0]).toContain("Volumen: 🔊 ▓▓▓▓▓░░░░░ 100 %");
+        expect(textosDirectos(bajar.update.mock.calls[0][0])[0]).toContain("Volumen: 🔊 ▓▓▓▓▓░░░░░ 100 %");
     });
 
     test("el volumen sin permiso avisa dentro del menú y no cambia nada", async () => {
@@ -213,7 +206,7 @@ describe("acciones de ⚙️ Opciones en V2 (#860)", () => {
         await menu.manejar({}, i, deps);
         expect(deps.sonidos.cambiarVolumenGeneral).not.toHaveBeenCalled();
         expect(deps.repintado.repintarCanal).not.toHaveBeenCalled();
-        expect(textos(i.update.mock.calls[0][0])[0]).toContain(control.AVISO_VOLUMEN);
+        expect(textosDirectos(i.update.mock.calls[0][0])[0]).toContain(control.AVISO_VOLUMEN);
     });
 
     test("el volumen respeta los topes 25–200 % del sistema", async () => {
@@ -227,13 +220,13 @@ describe("acciones de ⚙️ Opciones en V2 (#860)", () => {
         const subir = interaccion("snd_op_vol_subir", { guildId: OTRO, admin: true, channelId: "c2" });
         await menu.manejar({}, subir, deps);
         expect(Math.round(sonidos.volumenGeneral(OTRO) * 100)).toBe(200);
-        expect(textos(subir.update.mock.calls[0][0])[0]).toContain("200 %");
+        expect(textosDirectos(subir.update.mock.calls[0][0])[0]).toContain("200 %");
 
         guildSettings.setSetting(OTRO, "sonidos.volumen_general", 25);
         const bajar = interaccion("snd_op_vol_bajar", { guildId: OTRO, admin: true, channelId: "c2" });
         await menu.manejar({}, bajar, deps);
         expect(Math.round(sonidos.volumenGeneral(OTRO) * 100)).toBe(25);
-        expect(textos(bajar.update.mock.calls[0][0])[0]).toContain("25 %");
+        expect(textosDirectos(bajar.update.mock.calls[0][0])[0]).toContain("25 %");
     });
 
     test("el volumen en MyInstants o con el panel inexistente no llama a repintarCanal", async () => {
@@ -243,7 +236,7 @@ describe("acciones de ⚙️ Opciones en V2 (#860)", () => {
         await menu.manejar({}, enMi, deps);
         expect(deps.sonidos.cambiarVolumenGeneral).toHaveBeenCalledWith(G, 0.1);
         expect(deps.repintado.repintarCanal).not.toHaveBeenCalled();
-        expect(textos(enMi.update.mock.calls[0][0])[0]).toContain("110 %");
+        expect(textosDirectos(enMi.update.mock.calls[0][0])[0]).toContain("110 %");
 
         registro.olvidar("c1");
         const sinPanel = interaccion("snd_op_vol_bajar", { admin: true });
@@ -259,15 +252,15 @@ describe("acciones de ⚙️ Opciones en V2 (#860)", () => {
         const ranking = top.update.mock.calls[0][0];
         expect(ranking.flags).toBe(PRIVADO);
         expect(ranking).not.toHaveProperty("content");
-        expect(textos(ranking)[0]).toBe("🏆 **Más usados**");
+        expect(textosDirectos(ranking)[0]).toBe("🏆 **Más usados**");
 
         const volver = interaccion("snd_op_volver", { admin: true });
         await menu.manejar({}, volver, deps);
         const payload = volver.update.mock.calls[0][0];
         expect(payload.flags).toBe(PRIVADO);
         expect(payload.attachments).toEqual([]);
-        expect(textos(payload)[0]).toContain("Orden: **más nuevos primero**");
-        expect(botones(payload).find((b) => b.custom_id === "snd_op_orden").label).toBe("Pasar a por nombre");
+        expect(textosDirectos(payload)[0]).toContain("Orden: **más nuevos primero**");
+        expect(controles(payload).find((b) => b.custom_id === "snd_op_orden").label).toBe("Pasar a por nombre");
     });
 
     test("los botones de Añadir abren sus modales con ids propios", async () => {
@@ -290,6 +283,6 @@ describe("acciones de ⚙️ Opciones en V2 (#860)", () => {
         const i = interaccion("snd_op_orden", { admin: true });
         await enrutador.manejar({}, i, depsBase());
         expect(i.update.mock.calls[0][0].flags).toBe(PRIVADO);
-        expect(textos(i.update.mock.calls[0][0])[0]).toContain("El panel de /sonidos de este canal ya no está");
+        expect(textosDirectos(i.update.mock.calls[0][0])[0]).toContain("El panel de /sonidos de este canal ya no está");
     });
 });

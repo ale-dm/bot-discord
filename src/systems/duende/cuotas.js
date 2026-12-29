@@ -2,7 +2,7 @@
 // «chat:global», «chat:{persona}» o «imagen:{persona}». Un límite de 0 (o menos) apaga ese tope y no cuenta nada.
 const db = require("../../core/db");
 const { madridDateStr } = require("../xp/rachas");
-const { fechaMadridAMs, sumarDias } = require("../../core/zonaMadrid");
+const { inicioDiaMadrid, sumarDias } = require("../../core/zonaMadrid");
 
 const diaActual = (ahora = Date.now()) => madridDateStr(new Date(ahora));
 
@@ -12,8 +12,7 @@ const usadas = (clave, ahora = Date.now()) =>
 
 /** Cuándo se reinician los contadores: la próxima medianoche de Madrid, en segundos Unix (para <t:…:R>). */
 function reinicio(ahora = Date.now()) {
-    const [a, m, d] = sumarDias(diaActual(ahora), 1).split("-");
-    return Math.floor(fechaMadridAMs(`${d}/${m}/${a} 00:00`) / 1000);
+    return Math.floor(inicioDiaMadrid(sumarDias(diaActual(ahora), 1)) / 1000);
 }
 
 /**

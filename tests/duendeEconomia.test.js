@@ -200,12 +200,11 @@ describe("🧙 préstamos del Duende", () => {
         prestamos.aceptar("pr-c", 1000, G); // 2.000 de efectivo
         dinero.ingresar("pr-c", 1500); // 500 de efectivo; debe 1.100
         const panel = await economia.buildEconomia({ viewerId: "pr-c", nombre: "pr-c", guildId: G });
-        const campo = panel.embeds[0].data.fields.find((f) => f.name === "🧙 Préstamo del Duende");
-        expect(campo.value).toMatch(/^Devuelve \*\*1\.?100\*\* 🪙 antes del <t:\d+:f>/);
+        expect(textoV2(panel)).toMatch(/### 🧙 Préstamo del Duende\n-# Devuelve \*\*1\.?100\*\* 🪙 antes del <t:\d+:f>/);
         expect(ids(panel)).toContain("dinero_prestamo_devolver");
         // Quien mira la Economía de otro ve el préstamo, pero sin el botón.
         const ajeno = await economia.buildEconomia({ viewerId: "otro", targetId: "pr-c", nombre: "pr-c", guildId: G });
-        expect(ajeno.embeds[0].data.fields.some((f) => f.name === "🧙 Préstamo del Duende")).toBe(true);
+        expect(textoV2(ajeno)).toContain("### 🧙 Préstamo del Duende");
         expect(ids(ajeno)).not.toContain("dinero_prestamo_devolver");
 
         const pulsar = async () => {
@@ -224,9 +223,7 @@ describe("🧙 préstamos del Duende", () => {
         expect(sinEfectivo.reply.mock.calls[0][0].content).toMatch(/te faltan \*\*600\*\* 🪙 de efectivo/);
         dinero.sacar("pr-c", 1500);
         const devuelto = await pulsar();
-        expect(devuelto.update.mock.calls[0][0].embeds[0].data.description).toMatch(
-            /^🧙 Has devuelto el préstamo del Duende: \*\*1\.?100\*\* 🪙\./,
-        );
+        expect(textoV2(devuelto.update.mock.calls[0][0])).toMatch(/🧙 Has devuelto el préstamo del Duende: \*\*1\.?100\*\* 🪙\./);
         expect(prestamos.abierto("pr-c")).toBeNull();
         expect(efectivo("pr-c")).toBe(900);
         expect(historial("pr-c").at(-1)).toEqual({ descripcion: "Devolución del préstamo del Duende", cantidad: -1100, tipo: "prestamo" });

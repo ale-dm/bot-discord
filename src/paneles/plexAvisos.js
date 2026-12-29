@@ -3,9 +3,9 @@
 const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder } = require("discord.js");
 const plexAvisos = require("../systems/plexAvisos");
 const plexLinks = require("../systems/plexLinks");
+const { recortar: cortar } = require("../core/formato");
 
 const ETIQUETA_TIPO = { movie: "Película", tv: "Serie" };
-const cortar = (t, n = 100) => (String(t).length > n ? `${String(t).slice(0, n - 1)}…` : String(t));
 
 const filaVolver = (...extra) =>
     new ActionRowBuilder().addComponents(

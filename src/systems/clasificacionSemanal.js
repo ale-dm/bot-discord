@@ -20,11 +20,12 @@ const { fmtNumero } = require("../core/formato");
 const log = createLogger("Clasificación");
 
 const HORA = 10;
-const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 
-const { momentoMadrid: momento, aFecha, diaSemana, semanaAnterior } = require("../core/zonaMadrid");
+const { semanaAnterior } = require("../core/zonaMadrid");
+const { rangoSemana } = require("../core/fechas");
 const historial = require("./clasificacion/historial");
 const { filtrar, dentro, contarMayores, asegurar } = require("./miembrosPresentes");
+const { canalDeTexto, esLunesDesde, sinSolapar } = require("./publicacionSemanal");
 
 /** Las categorías, en el orden en que salen en el mensaje. */
 const CATEGORIAS = [
@@ -109,11 +110,6 @@ function ganadores(guildId, semana, presentes = null) {
     };
 }
 
-function fechas({ lunes, domingo }) {
-    const f = (dia) => `${aFecha(dia).getUTCDate()} de ${MESES[aFecha(dia).getUTCMonth()]}`;
-    return `del ${f(lunes)} al ${f(domingo)}`;
-}
-
 /** El texto del dato de cada ganador, para el mensaje. */
 const DETALLE = {
     rico: (x) => `${fmtNumero(x.total)} 🪙 entre efectivo y banco`,
@@ -133,7 +129,7 @@ function mensaje(g, semana, premios) {
         (c) =>
             `${c.emoji} **${c.nombre}**: <@${g[c.id].userId}> (${DETALLE[c.id](g[c.id])})${distintos ? ` · **${fmtNumero(de(c.id))}** 🪙` : ""}`,
     );
-    const cabecera = `🏆 **Clasificación semanal** · ${fechas(semana)}`;
+    const cabecera = `🏆 **Clasificación semanal** · ${rangoSemana(semana)}`;
     if (!lineas.length) return { content: `${cabecera}\n\nEsta semana no hay a quién premiar. 😴`, allowedMentions: { parse: [] } };
     const premiados = [
         ...new Set(
@@ -154,11 +150,8 @@ function mensaje(g, semana, premios) {
 async function publicar(guild, { semana = semanaAnterior() } = {}) {
     const cfg = guildSettings.getSettings(guild.id).clasificacion;
     if (!cfg.canal) return { ok: false, motivo: "No hay canal para la clasificación semanal.", semana };
-    const canal = guild.channels?.cache?.get(cfg.canal) || (await guild.channels?.fetch?.(cfg.canal).catch(() => null));
-    if (!canal?.isTextBased?.()) {
-        log.warn(`El canal de la clasificación semanal ${cfg.canal} no existe o no es de texto en ${guild.name || guild.id}`);
-        return { ok: false, motivo: `No encuentro el canal <#${cfg.canal}> (o no es de texto).`, semana };
-    }
+    const canal = await canalDeTexto(guild, cfg.canal, { log, aviso: "El canal de la clasificación semanal" });
+    if (!canal) return { ok: false, motivo: `No encuentro el canal <#${cfg.canal}> (o no es de texto).`, semana };
     const premios = Object.fromEntries(CATEGORIAS.map((c) => [c.id, premioDe(cfg, c.id)]));
     const presentes = await asegurar(guild);
     const g = ganadores(guild.id, semana, presentes);
@@ -189,17 +182,11 @@ async function publicar(guild, { semana = semanaAnterior() } = {}) {
     return { ok: true, ganadores: g, semana };
 }
 
-let enCurso = null;
-
 /** Cron (cada hora de los lunes) y arranque: si es lunes desde las 10:00 (Madrid) y en un servidor no se ha publicado la de esta semana. */
-function publicarSiToca(client, ahora = Date.now()) {
-    if (!enCurso) enCurso = publicarTodos(client, ahora).finally(() => (enCurso = null));
-    return enCurso;
-}
+const publicarSiToca = sinSolapar(publicarTodos);
 
 async function publicarTodos(client, ahora) {
-    const { dia, hora } = momento(ahora);
-    if (diaSemana(dia) !== 1 || hora < HORA) return 0;
+    if (!esLunesDesde(ahora, HORA)) return 0;
     const semana = semanaAnterior(ahora);
     let publicadas = 0;
     for (const guild of client.guilds.cache.values()) {

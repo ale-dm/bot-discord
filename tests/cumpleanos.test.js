@@ -3,7 +3,6 @@
 const db = require("../src/core/db");
 const guildSettings = require("../src/systems/guildSettings");
 const cumpleanos = require("../src/systems/cumpleanos");
-const comando = require("../src/commands/general/cumpleanos");
 const { momentoMadrid } = require("../src/core/zonaMadrid");
 
 const G = "g-cumple";
@@ -169,53 +168,5 @@ describe("la felicitación automática", () => {
         expect(await cumpleanos.felicitarSiToca(c.client, diez("2028-02-28"))).toBe(0);
         expect(await cumpleanos.felicitarSiToca(c.client, diez("2028-02-29"))).toBe(1);
         expect(c.publicados).toHaveLength(2);
-    });
-});
-
-describe("/cumpleaños", () => {
-    const interaccion = (sub, valores = {}) => ({
-        guildId: G,
-        user: { id: "cmd-user" },
-        options: { getSubcommand: () => sub, getInteger: (n) => valores[n] },
-        reply: jest.fn(async () => {}),
-    });
-    const respuesta = (i) => i.reply.mock.calls[0][0];
-
-    test("fecha guarda día y mes y responde en privado; una fecha que no existe se rechaza", async () => {
-        const bien = interaccion("fecha", { dia: 14, mes: 10 });
-        await comando.run(null, bien);
-        expect(respuesta(bien).content).toContain("14 de octubre");
-        expect(respuesta(bien).flags).toBeDefined();
-        expect(cumpleanos.de("cmd-user", G)).toEqual({ dia: 14, mes: 10 });
-
-        const mal = interaccion("fecha", { dia: 30, mes: 2 });
-        await comando.run(null, mal);
-        expect(respuesta(mal).content).toMatch(/no es una fecha que exista/);
-        expect(cumpleanos.de("cmd-user", G)).toEqual({ dia: 14, mes: 10 }); // sigue la de antes
-    });
-
-    test("ver lista los próximos cinco sin mencionar a nadie, y borrar quita el propio", async () => {
-        const vacio = interaccion("ver");
-        await comando.run(null, vacio);
-        expect(respuesta(vacio).content).toMatch(/Nadie ha guardado/);
-
-        for (let i = 1; i <= 7; i++) cumpleanos.guardar(`v${i}`, G, i, 12);
-        const ver = interaccion("ver");
-        await comando.run(null, ver);
-        expect(respuesta(ver).content.split("\n")).toHaveLength(6); // título + 5
-        expect(respuesta(ver).allowedMentions).toEqual({ parse: [] });
-
-        cumpleanos.guardar("cmd-user", G, 1, 1);
-        const borrar = interaccion("borrar");
-        await comando.run(null, borrar);
-        expect(respuesta(borrar).content).toMatch(/borrado/);
-        const otra = interaccion("borrar");
-        await comando.run(null, otra);
-        expect(respuesta(otra).content).toMatch(/No tenías/);
-    });
-
-    test("tiene los subcomandos fecha, ver y borrar", () => {
-        expect(comando.data.toJSON().options.map((o) => o.name)).toEqual(["fecha", "ver", "borrar"]);
-        expect(comando.data.name).toBe("cumpleaños");
     });
 });

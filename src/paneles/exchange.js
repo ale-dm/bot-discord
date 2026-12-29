@@ -11,6 +11,7 @@ const {
     TextInputStyle,
 } = require("discord.js");
 const exchange = require("../systems/apuestas/exchange");
+const mercados = require("../systems/apuestas/mercados");
 const { paginaDeLista } = require("./menuPaginado");
 const { fmtNumero } = require("../core/formato");
 const { COLOR_EXCHANGE, boton, contenedor, fila, recortar, separador, texto, v2 } = require("./v2Comun");
@@ -29,7 +30,7 @@ const nombreEleccion = (p, e) => (e === "home" ? p.home_team : e === "away" ? p.
 
 function textoLibro(p) {
     const libro = exchange.libro(p.match_id);
-    const casa = { home: p.cuota_home, draw: p.cuota_draw, away: p.cuota_away };
+    const casa = mercados.cuotas1X2(p);
     return exchange.ELECCIONES.map((e) => {
         const niveles = libro[e].slice(0, MAX_NIVELES).map((n) => `\`${n.cuota}\` · ${fmtNumero(n.disponible)} 🪙`);
         return `**${nombreEleccion(p, e)}** (casa ${casa[e] ?? "—"})\n${niveles.join(" | ") || "_sin órdenes_"}`;

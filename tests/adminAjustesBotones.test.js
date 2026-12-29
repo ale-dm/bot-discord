@@ -41,6 +41,7 @@ function valoresDe(modal) {
 }
 
 test("cada botón de ajustes responde: cambia la vista, abre un formulario o avisa", async () => {
+    expect(ACCIONES_BOTON.size).toBeGreaterThanOrEqual(43);
     for (const id of ACCIONES_BOTON.keys()) {
         const i = interaccion(id);
         expect(await handleSettingsButton(i)).toBe(true);
@@ -51,6 +52,16 @@ test("cada botón de ajustes responde: cambia la vista, abre un formulario o avi
 
 test("un botón que no es de ajustes no lo atiende", async () => {
     expect(await handleSettingsButton(interaccion("paneladmin_otra_cosa"))).toBe(false);
+});
+
+test("los que solo pintan actualizan con su panel, también los de sorteos", async () => {
+    const home = interaccion("paneladmin_cfg_home");
+    expect(await handleSettingsButton(home)).toBe(true);
+    expect(home.update.mock.calls[0][0].embeds[0].data.title).toBe("⚙️ Configuración Global");
+
+    const sorteos = interaccion("paneladmin_cfg_sorteos");
+    expect(await handleSettingsButton(sorteos)).toBe(true);
+    expect(sorteos.update.mock.calls[0][0].embeds[0].data.title).toBe("🎁 Sorteos");
 });
 
 test("el formulario de límites del casino muestra los valores guardados", async () => {

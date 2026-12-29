@@ -4,7 +4,6 @@
 const {
     EmbedBuilder,
     ActionRowBuilder,
-    ButtonBuilder,
     ButtonStyle,
     StringSelectMenuBuilder,
     ModalBuilder,
@@ -12,18 +11,14 @@ const {
     TextInputStyle,
 } = require("discord.js");
 const subastas = require("../systems/subastas");
-const { fmtNumero } = require("../core/formato");
+const { fmtNumero, ts, recortar: recorte } = require("../core/formato");
 const { paginaDeLista, filaPaginas } = require("./menuPaginado");
+const { boton } = require("./v2Comun");
 
 const COLOR = 0xc0392b;
 const POR_PAGINA = 5;
 const VISTAS = { activas: "🔨 Abiertas", pujas: "🙋 Mis pujas", mias: "📦 Mis subastas" };
 const ESTADO = { abierta: "🟢 abierta", cerrada: "✅ vendida", desierta: "⚪ sin pujas", cancelada: "✖️ cancelada" };
-
-const ts = (ms, estilo = "R") => `<t:${Math.floor(ms / 1000)}:${estilo}>`;
-const recorte = (t, n) => (String(t || "").length > n ? `${String(t).slice(0, n - 1)}…` : String(t || ""));
-const boton = (id, etiqueta, estilo = ButtonStyle.Secondary, desactivado = false) =>
-    new ButtonBuilder().setCustomId(id).setLabel(etiqueta).setStyle(estilo).setDisabled(desactivado);
 
 function itemsDe(userId, vista) {
     if (vista === "pujas") return subastas.conPujasDe(userId);
@@ -46,9 +41,10 @@ function linea(s, vista) {
 function pantallaSubastas(userId, vista = "activas", pagina = 0, aviso = "") {
     const v = VISTAS[vista] ? vista : "activas";
     const items = itemsDe(userId, v);
-    const total = Math.max(1, Math.ceil(items.length / POR_PAGINA));
-    const p = Math.max(0, Math.min(total - 1, Number(pagina) || 0));
-    const trozo = items.slice(p * POR_PAGINA, (p + 1) * POR_PAGINA);
+    const pag = paginaDeLista(items, pagina, { tamano: POR_PAGINA });
+    const total = pag.paginas;
+    const p = pag.pagina;
+    const trozo = pag.items;
     const vacia = {
         activas: "No hay subastas abiertas. ¡Subasta algo con ➕ Subastar!",
         pujas: "No has pujado en ninguna subasta abierta.",

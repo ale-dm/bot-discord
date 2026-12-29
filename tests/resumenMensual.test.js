@@ -61,7 +61,8 @@ test("el resumen de una persona solo cuenta su mes y sus datos", () => {
     expect(texto).toContain("Voz: **1,0 h**");
     expect(texto).toContain("Logros conseguidos: **2**");
     expect(texto).toContain("Mensajes y voz se cuentan desde el 05/11");
-    expect(texto).toContain("/avisos");
+    expect(texto).toContain("/perfil");
+    expect(texto).toContain("Mis ajustes");
 });
 
 test("el aviso ignora días con solo XP y usa el primer día de mensajes y voz", () => {

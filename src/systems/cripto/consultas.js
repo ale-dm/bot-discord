@@ -1,5 +1,6 @@
 // Consultas de TTCL de una persona (historial, coste medio) y de la cartera de todos (quién tiene más). Solo leen: se re-exportan desde mercado.
 const db = require("../../core/db");
+const privacidad = require("../privacidadEconomia");
 const { filtrar, dentro, contarMayores } = require("../miembrosPresentes");
 
 /** Movimientos de TTCL de alguien, más recientes primero, paginados. */
@@ -25,11 +26,14 @@ function costeMedioTtcl(userId) {
     return r.unidades > 0 ? r.pagado / r.unidades : 0;
 }
 
-/** Quien más TTCL tiene en cartera (de entre la gente presente si se dice quiénes están). */
+/** Quien más TTCL tiene en cartera (de entre la gente presente si se dice quiénes están), sin quien oculta su economía. */
 function topTenedoresTtcl(limite = 5, presentes = null) {
-    const sql = "SELECT userId, cantidad FROM cripto_carteras WHERE cripto = 'TTCL' AND cantidad > 0 ORDER BY cantidad DESC";
-    if (!presentes) return db.prepare(`${sql} LIMIT ?`).all(limite);
-    return filtrar(db.prepare(sql).all(), presentes).slice(0, limite);
+    const sql = "SELECT userId, cantidad FROM cripto_carteras WHERE cripto = 'TTCL' AND cantidad > 0 ORDER BY cantidad DESC, userId ASC";
+    const ocultos = privacidad.ocultos();
+    let filas = db.prepare(sql).all();
+    if (presentes) filas = filtrar(filas, presentes);
+    filas = filas.filter((f) => !ocultos.has(String(f.userId)));
+    return filas.slice(0, limite);
 }
 
 /** El puesto de alguien en el ranking de TTCL y su cantidad, o null si no tiene (#693). */
@@ -39,14 +43,14 @@ function puestoTtcl(userId, presentes = null) {
         .prepare("SELECT cantidad FROM cripto_carteras WHERE cripto = 'TTCL' AND userId = ? AND cantidad > 0")
         .get(String(userId));
     if (!mio) return null;
+    const ocultos = privacidad.ocultos();
+    const filas = db
+        .prepare("SELECT userId, cantidad FROM cripto_carteras WHERE cripto = 'TTCL' AND cantidad > 0")
+        .all()
+        .filter((f) => !ocultos.has(String(f.userId)));
     const delante = presentes
-        ? contarMayores(
-              db.prepare("SELECT userId, cantidad FROM cripto_carteras WHERE cripto = 'TTCL' AND cantidad > 0").all(),
-              presentes,
-              "cantidad",
-              mio.cantidad,
-          )
-        : db.prepare("SELECT COUNT(*) AS n FROM cripto_carteras WHERE cripto = 'TTCL' AND cantidad > ?").get(mio.cantidad).n;
+        ? contarMayores(filas, presentes, "cantidad", mio.cantidad)
+        : filas.filter((f) => f.cantidad > mio.cantidad).length;
     return { puesto: delante + 1, cantidad: mio.cantidad };
 }
 

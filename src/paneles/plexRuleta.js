@@ -5,13 +5,13 @@ const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelect
 const plexRuleta = require("../systems/plexRuleta");
 const plexResenas = require("../systems/plexResenas");
 const plexAvisos = require("../systems/plexAvisos");
+const { recortar: recorte } = require("../core/formato");
 
 const COLOR = 0xe5a00d;
 const TODOS = "todos";
 const MAX_ID = 100;
 
 const num = (n) => String(n).replace(".", ",");
-const recorte = (t, n) => (String(t).length > n ? `${String(t).slice(0, n - 1)}…` : String(t));
 const veces = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 const duracionTexto = (min) => (min % 60 ? `${Math.floor(min / 60)} h ${min % 60}` : `${min / 60} h`);
 

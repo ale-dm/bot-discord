@@ -6,17 +6,13 @@ const { MessageFlags, AttachmentBuilder } = require("discord.js");
 const { csvDeMovimientos, TOPE_FILAS } = require("../systems/movimientosCsv");
 const dinero = require("../systems/dinero");
 const economia = require("../paneles/economia");
+const { EXPLICACION } = require("../paneles/economiaCampos");
 const { importeElegido } = require("../paneles/importes");
 const prestamos = require("../systems/prestamos");
 const privacidad = require("../systems/privacidadEconomia");
 const negocios = require("../systems/negocios");
-const tienda = require("../systems/tienda");
-const guildSettings = require("../systems/guildSettings");
-const panelCasino = require("../paneles/casino");
 const { edicionV2 } = require("../paneles/v2Comun");
-const { conEfimero } = require("../discord/respuestas");
-const panelTienda = require("../paneles/tienda");
-const panelCripto = require("../paneles/cripto");
+const { enviarConImagen } = require("../paneles/perfil/imagen");
 const panelNegocios = require("../paneles/negocios");
 const panelSeguro = require("../paneles/seguroAntirrobo");
 const seguroAntirrobo = require("../systems/seguroAntirrobo");
@@ -25,62 +21,74 @@ const depositos = require("../systems/depositos");
 const depositosEnvios = require("../discord/envios/depositos");
 const panelLimite = require("../paneles/limitePerdidas");
 const limitePerdidas = require("../systems/limitePerdidas");
+const { esDeMensaje, responderPrivado } = require("./respuestaV2");
+const { repintar } = require("./dineroVolver");
+const {
+    avisoRapido,
+    economiaPropia,
+    editar,
+    responderPanel,
+    avisoTrasDefer,
+    ownerDe,
+    conSeccion,
+    baseDe,
+    origenDe,
+    seccionDeVolver,
+} = require("./dineroComun");
 const { createLogger } = require("../core/logger");
 
 const log = createLogger("Dinero");
 
-const economiaPropia = (interaction, aviso = null) =>
-    economia.buildEconomia({ viewerId: interaction.user.id, nombre: interaction.user.username, guildId: interaction.guildId, aviso });
-
-// Pantallas a las que se vuelve después de "💵 Sacar del banco" (el customId del botón que las pinta).
-async function repintar(volver, interaction) {
-    const userId = interaction.user.id;
-    if (volver.startsWith("casino_pick_ruleta_")) {
-        const [tipo, valor] = volver.replace("casino_pick_ruleta_", "").split("_");
-        return panelCasino.buildPickMontoRuleta(userId, tipo, valor);
-    }
-    if (volver.startsWith("casino_pick_")) return panelCasino.buildPickApuesta(userId, volver.replace("casino_pick_", ""));
-    if (volver.startsWith("tienda_confirmar_")) {
-        const item = tienda.itemTienda(parseInt(volver.replace("tienda_confirmar_", ""), 10));
-        const cfg = guildSettings.getSettings(interaction.guildId).tienda;
-        if (item) return panelTienda.buildConfirmacion(item, tienda.saldoDe(userId), cfg, userId);
-    }
-    if (volver.startsWith("cripto_")) return panelCripto.repintar(volver, userId, interaction.guildId);
-    return economiaPropia(interaction);
-}
-
 async function devolverPrestamo(interaction) {
+    const seccion = origenDe(interaction.customId);
     const r = prestamos.devolver(interaction.user.id);
-    if (!r.ok) return interaction.reply({ content: r.mensaje, flags: MessageFlags.Ephemeral });
+    if (!r.ok) return interaction.reply(avisoRapido(r.mensaje));
     log.info(`${interaction.user.tag}: ${r.mensaje.replace(/\*/g, "")}`);
-    return interaction.update(await economiaPropia(interaction, r.mensaje));
+    return editar(interaction, () => economiaPropia(interaction, r.mensaje, seccion));
 }
 
 function abrirSacar(interaction) {
     const volver = interaction.customId.replace(/^dinero_sacar_?/, "");
+    const seccion = seccionDeVolver(volver);
+    const sufijo = seccion ? `sec_${seccion}` : volver;
     return interaction.showModal(
         economia.modalCantidad(
-            `dinero_modal_sacar${volver ? `_${volver}` : ""}`,
+            `dinero_modal_sacar${sufijo ? `_${sufijo}` : ""}`,
             "💵 Sacar del banco",
             dinero.cuenta(interaction.user.id).banco,
         ),
     );
 }
 
+function abrirIngresar(interaction) {
+    const customId = conSeccion("dinero_modal_ingresar", origenDe(interaction.customId));
+    return interaction.showModal(economia.modalCantidad(customId, "🏦 Ingresar en el banco", dinero.cuenta(interaction.user.id).efectivo));
+}
+
+function abrirTransferir(interaction) {
+    return editar(interaction, () => economia.buildElegirDestinatario(interaction.user.id, origenDe(interaction.customId)));
+}
+
 function movimientos(interaction) {
     const userId = interaction.user.id;
-    const [tipo, pagina, targetId = userId] = interaction.customId.replace("dinero_mov_", "").split("_");
+    const [tipo, pagina, targetId = userId] = baseDe(interaction.customId).replace("dinero_mov_", "").split("_");
     // Los movimientos de quien ha ocultado su economía no se enseñan a los demás (#377).
-    if (!privacidad.puedeVer(userId, targetId)) {
-        return interaction.reply({ content: "🙈 Esa persona ha ocultado su economía.", flags: MessageFlags.Ephemeral });
-    }
-    return interaction.update(economia.buildMovimientos(userId, targetId, tipo, Math.max(0, parseInt(pagina, 10) || 0)));
+    if (!privacidad.puedeVer(userId, targetId)) return interaction.reply(avisoRapido("🙈 Esa persona ha ocultado su economía."));
+    return editar(interaction, () =>
+        economia.buildMovimientos(userId, targetId, tipo, Math.max(0, parseInt(pagina, 10) || 0), {
+            origen: origenDe(interaction.customId),
+        }),
+    );
 }
 
 // 🙈 Ocultar (1) o enseñar (0) tu economía a los demás (#377).
 function ocultarEconomia(interaction) {
-    privacidad.fijar(interaction.user.id, interaction.customId === "dinero_privada_1");
-    return interaction.update(economiaPropia(interaction));
+    privacidad.fijar(interaction.user.id, baseDe(interaction.customId) === "dinero_privada_1");
+    return editar(interaction, () => economiaPropia(interaction, null, origenDe(interaction.customId)));
+}
+
+function mostrarInformacion(interaction) {
+    return interaction.reply(avisoRapido(EXPLICACION));
 }
 
 // 📤 Exporta tus movimientos (con el filtro activo) a un CSV que solo ves tú (#411).
@@ -92,14 +100,18 @@ function exportarMovimientos(interaction) {
         content: `📤 ${filas.toLocaleString("es")} movimientos.${aviso}`,
         files: [new AttachmentBuilder(Buffer.from(csv, "utf8"), { name: "movimientos.csv" })],
         flags: MessageFlags.Ephemeral,
+        allowedMentions: { parse: [] },
     });
 }
 
 // 🛡️ Límite de pérdidas (#319): quitarlo no es inmediato, así que se avisa de cuándo (la pantalla enseña lo pendiente).
 function quitarLimite(interaction) {
+    const origen = origenDe(interaction.customId);
     const r = limitePerdidas.quitar(interaction.user.id);
-    return interaction.update(
-        panelLimite.buildLimite(interaction.user.id, r.ok ? "⏳ El límite se quitará dentro de 24 horas." : `❌ ${r.motivo}`),
+    return editar(interaction, () =>
+        panelLimite.buildLimite(interaction.user.id, r.ok ? "⏳ El límite se quitará dentro de 24 horas." : `❌ ${r.motivo}`, {
+            origen,
+        }),
     );
 }
 
@@ -115,8 +127,8 @@ async function guardarLimite(interaction) {
     const aviso = r.ok ? panelLimite.avisoDeFijar(r, Number(limite), periodo) : `❌ ${r.motivo}`;
     if (r.ok)
         log.info(`${interaction.user.tag} puso su límite de pérdidas: ${limite} por ${periodo}${r.inmediato ? "" : " (pendiente 24 h)"}`);
-    const payload = panelLimite.buildLimite(userId, aviso);
-    return interaction.isFromMessage?.() ? interaction.update(payload) : interaction.reply({ ...payload, flags: MessageFlags.Ephemeral });
+    const origen = origenDe(interaction.customId);
+    return responderPanel(interaction, () => panelLimite.buildLimite(userId, aviso, { origen }));
 }
 
 // 🛡️ Seguro antirrobo (#526): comprar o renovar y repintar la pantalla con el resultado.
@@ -134,27 +146,34 @@ function comprarSeguro(interaction) {
     } else {
         aviso = `❌ No te llega el dinero gastable para la prima de **${r.cfg.precio.toLocaleString("es")}** 🪙.`;
     }
-    return interaction.update(panelSeguro.buildSeguro(interaction.user.id, interaction.guildId, aviso));
+    return editar(interaction, () =>
+        panelSeguro.buildSeguro(interaction.user.id, interaction.guildId, aviso, { origen: origenDe(interaction.customId) }),
+    );
 }
 
 // 📈 Depósito a plazo (#518): abre la pantalla, el formulario de importe, la confirmación y la cancelación.
 async function abrirDeposito(interaction, aviso = null) {
-    if (interaction.client) await depositosEnvios.procesarYAvisar(interaction.client);
-    return interaction.update(panelDeposito.buildDeposito(interaction.user.id, interaction.guildId, aviso));
+    const origen = origenDe(interaction.customId);
+    return editar(interaction, async () => {
+        if (interaction.client) await depositosEnvios.procesarYAvisar(interaction.client);
+        return panelDeposito.buildDeposito(interaction.user.id, interaction.guildId, aviso, { origen });
+    });
 }
 
 function abrirModalDeposito(interaction) {
-    const dias = Number(interaction.customId.replace("dinero_deposito_abrir_", ""));
-    return interaction.showModal(
-        economia.modalCantidad(`dinero_deposito_modal_${dias}`, `📈 Depósito a ${dias} días`, dinero.banco(interaction.user.id)),
-    );
+    const dias = Number(baseDe(interaction.customId).replace("dinero_deposito_abrir_", ""));
+    const customId = conSeccion(`dinero_deposito_modal_${dias}`, origenDe(interaction.customId));
+    return interaction.showModal(economia.modalCantidad(customId, `📈 Depósito a ${dias} días`, dinero.banco(interaction.user.id)));
 }
 
 function confirmarCancelarDeposito(interaction) {
-    return interaction.update(panelDeposito.buildConfirmar(interaction.user.id, interaction.guildId));
+    return editar(interaction, () =>
+        panelDeposito.buildConfirmar(interaction.user.id, interaction.guildId, { origen: origenDe(interaction.customId) }),
+    );
 }
 
 async function cancelarDeposito(interaction) {
+    const origen = origenDe(interaction.customId);
     const r = depositos.cancelar(interaction.user.id);
     let aviso;
     if (r.ok) {
@@ -165,12 +184,15 @@ async function cancelarDeposito(interaction) {
     } else {
         aviso = "❌ No tienes ningún depósito activo.";
     }
-    if (interaction.client) await depositosEnvios.procesarYAvisar(interaction.client);
-    return interaction.update(panelDeposito.buildDeposito(interaction.user.id, interaction.guildId, aviso));
+    return editar(interaction, async () => {
+        if (interaction.client) await depositosEnvios.procesarYAvisar(interaction.client);
+        return panelDeposito.buildDeposito(interaction.user.id, interaction.guildId, aviso, { origen });
+    });
 }
 
 function abrirDepositoModal(interaction, cantidad) {
-    const dias = Number(interaction.customId.replace("dinero_deposito_modal_", ""));
+    const origen = origenDe(interaction.customId);
+    const dias = Number(baseDe(interaction.customId).replace("dinero_deposito_modal_", ""));
     const r = depositos.crear(interaction.user.id, interaction.guildId, cantidad, dias);
     let aviso;
     if (r.ok) {
@@ -187,61 +209,96 @@ function abrirDepositoModal(interaction, cantidad) {
     } else {
         aviso = "❌ No tienes tanto dinero en el banco: el depósito sale del banco, no del efectivo.";
     }
-    return interaction.update(panelDeposito.buildDeposito(interaction.user.id, interaction.guildId, aviso));
+    return editar(interaction, () => panelDeposito.buildDeposito(interaction.user.id, interaction.guildId, aviso, { origen }));
+}
+
+// Transferencia: lo único lento es buscar el nombre de destino, así que primero se difiere la edición.
+async function transferirModal(interaction, userId, destinoId, cantidad, seccion = null) {
+    const desdeMensaje = esDeMensaje(interaction);
+    const diferible = desdeMensaje && typeof interaction.deferUpdate === "function" && typeof interaction.editReply === "function";
+    if (diferible) {
+        await interaction.deferUpdate();
+        const destino = await interaction.client.users.fetch(destinoId).catch(() => null);
+        const r = dinero.transferir(userId, destinoId, cantidad, { de: interaction.user.username, a: destino?.username || destinoId });
+        if (!r.ok) return avisoTrasDefer(interaction, r.mensaje);
+        log.info(`${interaction.user.tag}: ${r.mensaje.replace(/\*/g, "")}`);
+        const payload = await economiaPropia(interaction, r.mensaje, seccion);
+        return enviarConImagen(interaction, "editReply", payload, {
+            cuerpo: (p) => edicionV2(p, { conservarAdjuntos: true }),
+        });
+    }
+    const destino = await interaction.client.users.fetch(destinoId).catch(() => null);
+    const r = dinero.transferir(userId, destinoId, cantidad, { de: interaction.user.username, a: destino?.username || destinoId });
+    if (!r.ok) return interaction.reply(avisoRapido(r.mensaje));
+    log.info(`${interaction.user.tag}: ${r.mensaje.replace(/\*/g, "")}`);
+    return responderPanel(interaction, () => economiaPropia(interaction, r.mensaje, seccion));
 }
 
 // Los botones de dinero_*, en orden: el primero cuyo customId encaja se atiende. Cada caso llama a su caso de uso (systems/dinero,
 // prestamos, negocios) o pinta su pantalla (paneles/economia, negocios); aquí no hay reglas (#476).
+const baseEs = (esperado) => (id) => baseDe(id) === esperado;
+const baseEmpieza = (prefijo) => (id) => baseDe(id).startsWith(prefijo);
 const RUTAS_BOTON = [
-    ["dinero_panel", async (i) => i.update(await economiaPropia(i))],
+    [baseEs("dinero_panel"), async (i) => editar(i, () => economiaPropia(i))],
+    [baseEs("dinero_info"), mostrarInformacion],
     // 🛡️ Seguro antirrobo (#526).
-    ["dinero_seguro", async (i) => i.update(panelSeguro.buildSeguro(i.user.id, i.guildId))],
-    ["dinero_seguro_comprar", comprarSeguro],
+    [
+        baseEs("dinero_seguro"),
+        async (i) => editar(i, () => panelSeguro.buildSeguro(i.user.id, i.guildId, null, { origen: origenDe(i.customId) })),
+    ],
+    [baseEs("dinero_seguro_comprar"), comprarSeguro],
     // 📈 Depósito a plazo (#518).
-    ["dinero_deposito", abrirDeposito],
-    [(id) => id.startsWith("dinero_deposito_abrir_"), abrirModalDeposito],
-    ["dinero_deposito_cancelar", confirmarCancelarDeposito],
-    ["dinero_deposito_confirmar", cancelarDeposito],
+    [baseEs("dinero_deposito"), abrirDeposito],
+    [baseEmpieza("dinero_deposito_abrir_"), abrirModalDeposito],
+    [baseEs("dinero_deposito_cancelar"), confirmarCancelarDeposito],
+    [baseEs("dinero_deposito_confirmar"), cancelarDeposito],
     // 🧙 Devolver el préstamo del Duende (F-DU-03), todo lo que falta, del efectivo.
-    ["dinero_prestamo_devolver", devolverPrestamo],
-    ["dinero_transferir", async (i) => i.update(economia.buildElegirDestinatario(i.user.id))],
+    [baseEs("dinero_prestamo_devolver"), devolverPrestamo],
+    [baseEs("dinero_transferir"), abrirTransferir],
     // 🛡️ Límite de pérdidas personal (#319).
-    ["dinero_limite", async (i) => i.update(panelLimite.buildLimite(i.user.id))],
-    ["dinero_limite_editar", async (i) => i.showModal(panelLimite.modalLimite(i.user.id))],
-    ["dinero_limite_quitar", quitarLimite],
+    [baseEs("dinero_limite"), async (i) => editar(i, () => panelLimite.buildLimite(i.user.id, null, { origen: origenDe(i.customId) }))],
+    [baseEs("dinero_limite_editar"), async (i) => i.showModal(panelLimite.modalLimite(i.user.id, origenDe(i.customId)))],
+    [baseEs("dinero_limite_quitar"), quitarLimite],
     // 🏪 Negocios (F-EC-06d): comprar, vender y depositar dinero negro para limpiarlo.
-    ["dinero_negocios", async (i) => i.update(panelNegocios.buildNegocios(i.user.id))],
     [
-        "dinero_negocio_depositar",
-        async (i) =>
-            i.showModal(economia.modalCantidad("dinero_modal_depositar_negocio", "🧼 Depositar dinero negro", dinero.negro(i.user.id))),
+        baseEs("dinero_negocios"),
+        async (i) => editar(i, () => panelNegocios.buildNegocios(i.user.id, null, { origen: origenDe(i.customId) })),
     ],
     [
-        "dinero_ingresar",
-        async (i) =>
-            i.showModal(economia.modalCantidad("dinero_modal_ingresar", "🏦 Ingresar en el banco", dinero.cuenta(i.user.id).efectivo)),
+        baseEs("dinero_negocio_depositar"),
+        async (i) => {
+            const customId = conSeccion("dinero_modal_depositar_negocio", origenDe(i.customId));
+            return i.showModal(economia.modalCantidad(customId, "🧼 Depositar dinero negro", dinero.negro(i.user.id)));
+        },
     ],
+    [baseEs("dinero_ingresar"), abrirIngresar],
     // dinero_sacar (desde Economía) o dinero_sacar_{volver} (desde otra pantalla).
-    [(id) => id === "dinero_sacar" || id.startsWith("dinero_sacar_"), abrirSacar],
+    [(id) => baseDe(id) === "dinero_sacar" || baseDe(id).startsWith("dinero_sacar_"), abrirSacar],
     // dinero_mov_{tipo}_{pagina}[_{de quién}] (sin "de quién", los tuyos: mensajes de antes).
-    [(id) => id.startsWith("dinero_mov_"), movimientos],
-    [(id) => id.startsWith("dinero_exportar_"), exportarMovimientos],
-    [(id) => id === "dinero_privada_0" || id === "dinero_privada_1", ocultarEconomia],
-].map(([encaja, manejador]) => [typeof encaja === "string" ? (id) => id === encaja : encaja, manejador]);
+    [baseEmpieza("dinero_mov_"), movimientos],
+    [baseEmpieza("dinero_exportar_"), exportarMovimientos],
+    [(id) => /^dinero_privada_[01]$/.test(baseDe(id)), ocultarEconomia],
+];
 
 module.exports = {
     componentHandlers: [
         { types: ["button"], prefixes: ["dinero_"], method: "handleButton", acl: "perfil" },
         { types: ["stringSelect"], prefixes: ["dinero_filtro_", "dinero_negocio_"], method: "handleSelect", acl: "perfil" },
-        { types: ["userSelect"], ids: ["dinero_transferir_a"], method: "handleSelect", acl: "perfil" },
+        {
+            types: ["userSelect"],
+            ids: ["dinero_transferir_a"],
+            prefixes: ["dinero_transferir_a_sec_"],
+            method: "handleSelect",
+            acl: "perfil",
+        },
         { types: ["modal"], prefixes: ["dinero_modal_"], method: "handleModal", acl: "perfil" },
     ],
 
     async handleButton(client, interaction) {
         // Solo quien abrió el panel (el perfil, el casino, la tienda o la cripto de otro tampoco).
-        const ownerId = interaction.message?.interaction?.user?.id || interaction.message?.interactionMetadata?.user?.id;
+        const ownerId = ownerDe(interaction);
         if (ownerId && ownerId !== interaction.user.id) {
-            await interaction.reply({ content: "⛔ Solo quien abrió el panel puede usar estos botones.", flags: MessageFlags.Ephemeral });
+            await interaction.reply(avisoRapido("⛔ Solo quien abrió el panel puede usar estos botones."));
             return;
         }
         const ruta = RUTAS_BOTON.find(([encaja]) => encaja(interaction.customId));
@@ -249,73 +306,89 @@ module.exports = {
     },
 
     async handleSelect(client, interaction) {
+        const ownerId = ownerDe(interaction);
+        if (ownerId && ownerId !== interaction.user.id) {
+            await interaction.reply(avisoRapido("⛔ Solo quien abrió el panel puede usar estos botones."));
+            return;
+        }
         const userId = interaction.user.id;
-        if (interaction.customId === "dinero_negocio_elegir") {
+        const base = baseDe(interaction.customId);
+        const origen = origenDe(interaction.customId);
+        if (base === "dinero_negocio_elegir") {
             const [accion, tipo] = interaction.values[0].split("_");
-            const r =
-                accion === "comprar"
-                    ? negocios.comprar(userId, interaction.guildId, tipo)
-                    : accion === "mejorar"
-                      ? negocios.mejorar(userId, tipo)
-                      : negocios.vender(userId, tipo);
-            return interaction.update(panelNegocios.buildNegocios(userId, r.mensaje));
+            return editar(interaction, () => {
+                const r =
+                    accion === "comprar"
+                        ? negocios.comprar(userId, interaction.guildId, tipo)
+                        : accion === "mejorar"
+                          ? negocios.mejorar(userId, tipo)
+                          : negocios.vender(userId, tipo);
+                return panelNegocios.buildNegocios(userId, r.mensaje, { origen });
+            });
         }
         // dinero_filtro_{de quién}
-        if (interaction.customId.startsWith("dinero_filtro_")) {
-            const targetId = interaction.customId.replace("dinero_filtro_", "").replace(/_2$/, "") || userId;
-            if (!privacidad.puedeVer(userId, targetId)) {
-                return interaction.reply({ content: "🙈 Esa persona ha ocultado su economía.", flags: MessageFlags.Ephemeral });
-            }
-            return interaction.update(economia.buildMovimientos(userId, targetId, interaction.values[0], 0));
+        if (base.startsWith("dinero_filtro_")) {
+            const targetId = base.replace("dinero_filtro_", "").replace(/_2$/, "") || userId;
+            if (!privacidad.puedeVer(userId, targetId)) return interaction.reply(avisoRapido("🙈 Esa persona ha ocultado su economía."));
+            return editar(interaction, () => economia.buildMovimientos(userId, targetId, interaction.values[0], 0, { origen }));
         }
-        if (interaction.customId === "dinero_transferir_a") {
+        if (base === "dinero_transferir_a") {
             const destino = interaction.users?.first?.() || { id: interaction.values[0] };
-            if (destino.bot) return interaction.reply({ content: "❌ No se puede transferir a un bot.", flags: MessageFlags.Ephemeral });
-            if (destino.id === userId)
-                return interaction.reply({ content: "❌ No puedes transferirte a ti mismo.", flags: MessageFlags.Ephemeral });
-            return interaction.showModal(
-                economia.modalCantidad(`dinero_modal_transferir_${destino.id}`, "💸 Transferir efectivo", dinero.efectivo(userId)),
-            );
+            if (destino.bot) return interaction.reply(avisoRapido("❌ No se puede transferir a un bot."));
+            if (destino.id === userId) return interaction.reply(avisoRapido("❌ No puedes transferirte a ti mismo."));
+            const customId = conSeccion(`dinero_modal_transferir_${destino.id}`, origen);
+            return interaction.showModal(economia.modalCantidad(customId, "💸 Transferir efectivo", dinero.efectivo(userId)));
         }
     },
 
     async handleModal(client, interaction) {
+        const ownerId = ownerDe(interaction);
+        if (ownerId && ownerId !== interaction.user.id) {
+            await interaction.reply(avisoRapido("⛔ Solo quien abrió el panel puede usar estos botones."));
+            return;
+        }
         const userId = interaction.user.id;
         const id = interaction.customId;
-        if (id === "dinero_modal_limite") return guardarLimite(interaction);
+        const base = baseDe(id);
+        const origen = origenDe(id);
+        if (base === "dinero_modal_limite") return guardarLimite(interaction);
         const cantidad = importeElegido(interaction.fields);
+        if (base.startsWith("dinero_deposito_modal_")) return abrirDepositoModal(interaction, cantidad);
+        if (base === "dinero_modal_depositar_negocio") {
+            const r2 = negocios.depositar(userId, interaction.guildId, cantidad);
+            if (!r2.ok) return interaction.reply(avisoRapido(r2.mensaje));
+            return responderPanel(interaction, () => panelNegocios.buildNegocios(userId, r2.mensaje, { origen }));
+        }
+        if (base.startsWith("dinero_modal_transferir_")) {
+            return transferirModal(interaction, userId, base.replace("dinero_modal_transferir_", ""), cantidad, origen);
+        }
+        const esIngreso = base === "dinero_modal_ingresar";
         let r;
         let volver = null;
-        if (id.startsWith("dinero_deposito_modal_")) return abrirDepositoModal(interaction, cantidad);
-        if (id === "dinero_modal_depositar_negocio") {
-            const r2 = negocios.depositar(userId, interaction.guildId, cantidad);
-            if (!r2.ok) return interaction.reply({ content: r2.mensaje, flags: MessageFlags.Ephemeral });
-            const payload = panelNegocios.buildNegocios(userId, r2.mensaje);
-            return interaction.isFromMessage?.()
-                ? interaction.update(payload)
-                : interaction.reply({ ...payload, flags: MessageFlags.Ephemeral });
-        }
-        if (id === "dinero_modal_ingresar") r = dinero.ingresar(userId, cantidad);
+        if (esIngreso) r = dinero.ingresar(userId, cantidad);
         else if (id.startsWith("dinero_modal_sacar")) {
             r = dinero.sacar(userId, cantidad);
             volver = id.replace(/^dinero_modal_sacar_?/, "") || null;
-        } else if (id.startsWith("dinero_modal_transferir_")) {
-            const destinoId = id.replace("dinero_modal_transferir_", "");
-            const destino = await interaction.client.users.fetch(destinoId).catch(() => null);
-            r = dinero.transferir(userId, destinoId, cantidad, { de: interaction.user.username, a: destino?.username || destinoId });
         } else return;
 
-        if (!r.ok) return interaction.reply({ content: r.mensaje, flags: MessageFlags.Ephemeral });
+        if (!r.ok) return interaction.reply(avisoRapido(r.mensaje));
         log.info(`${interaction.user.tag}: ${r.mensaje.replace(/\*/g, "")}`);
-        // Se repinta la pantalla de la que venía el formulario: Economía, o la del casino/tienda/cripto.
-        const payload = volver ? await repintar(volver, interaction) : await economiaPropia(interaction, r.mensaje);
-        const esCasino = Boolean(volver?.startsWith("casino_pick_"));
-        if (interaction.isFromMessage?.()) {
-            if (esCasino) await interaction.update(edicionV2(payload));
-            else await interaction.update(payload);
-            if (volver) await interaction.followUp({ content: r.mensaje, flags: MessageFlags.Ephemeral });
+        // Se repinta la pantalla de la que venía el formulario: su sección de Economía, la portada o la de
+        // casino/tienda/cripto (Sacar del banco desde otra pantalla).
+        const seccionSacar = seccionDeVolver(volver);
+        const destino = seccionSacar ? null : volver;
+        const seccion = (esIngreso ? origen : null) || seccionSacar;
+        const payloadThunk = () =>
+            seccion
+                ? economiaPropia(interaction, r.mensaje, seccion)
+                : destino
+                  ? repintar(destino, interaction)
+                  : economiaPropia(interaction, r.mensaje);
+        if (esDeMensaje(interaction)) {
+            await editar(interaction, payloadThunk);
+            if (destino && typeof interaction.followUp === "function") await interaction.followUp(avisoRapido(r.mensaje));
         } else {
-            await interaction.reply(esCasino ? conEfimero(payload) : { ...payload, flags: MessageFlags.Ephemeral });
+            await responderPrivado(interaction, payloadThunk, { marcar: false });
         }
     },
 };

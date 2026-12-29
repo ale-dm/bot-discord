@@ -58,56 +58,64 @@ async function canalNovedades(guild) {
     return canal?.isTextBased?.() ? canal : null;
 }
 
-/** Comprueba las peticiones de Seerr de cada servidor y avisa de las que han llegado. @returns {Promise<number>} avisos */
-async function avisarDisponibles(client) {
+async function avisarPedidos(client, cfg) {
     let avisos = 0;
     for (const guild of client.guilds.cache.values()) {
         if (!guildSettings.getSettings(guild.id).seerr.avisar_disponible) continue;
         const { url, apiKey } = seerrClient.getConfig(guild.id);
         if (!url || !apiKey) continue;
         try {
-            const listos = (await seerrClient.getRequestsRaw(guild.id)).filter(
-                (p) => p.estadoCodigo === DISPONIBLE || p.estadoCodigo === PARCIAL,
-            );
+            const pendientes = (await seerrClient.getRequestsRaw(guild.id)).filter(cfg.filtro);
             const ya = avisadas(guild.id);
-            // Primera vez en este servidor: lo que ya estaba disponible no se avisa, solo se toma como base.
-            if (!ya.has(BASE)) {
-                marcar(guild.id, [BASE, ...listos.map((p) => p.id)]);
-                log.info(`Avisos de pedidos: base fijada en ${guild.name} (${listos.length} ya disponibles, sin avisar)`);
+            // Primera vez en este servidor: lo que ya estaba no se avisa, solo se toma como base.
+            if (!ya.has(cfg.base)) {
+                marcar(guild.id, [cfg.base, ...pendientes.map(cfg.idAviso)]);
+                log.info(`Avisos de ${cfg.clave}: base fijada en ${guild.name} (${pendientes.length} ya ${cfg.estadoBase}, sin avisar)`);
                 continue;
             }
-            const nuevos = listos.filter((p) => !ya.has(p.id));
-            if (!nuevos.length) continue;
+            const nuevas = pendientes.filter((p) => !ya.has(cfg.idAviso(p)));
+            if (!nuevas.length) continue;
             // Se marcan antes de avisar: un aviso que falla no se repite cada 30 minutos.
-            marcar(
-                guild.id,
-                nuevos.map((p) => p.id),
-            );
+            marcar(guild.id, nuevas.map(cfg.idAviso));
             const canal = await canalNovedades(guild);
-            for (const p of nuevos) {
+            for (const p of nuevas) {
                 const userId = await discordIdDe(guild.id, p);
                 if (!userId) {
-                    log.info(`Avisos de pedidos: la petición ${p.id} ya está, pero no sé de quién es en Discord`);
+                    cfg.sinUsuario?.(p);
                     continue;
                 }
                 const titulo = (await seerrClient.getMediaTitle(guild.id, p.mediaType, p.tmdbId)) || "lo que pediste";
-                const contenido = texto(userId, titulo, p.estadoCodigo);
+                const contenido = cfg.contenido(userId, titulo, p);
                 try {
                     if (canal) await canal.send({ content: contenido, allowedMentions: { users: [userId] } });
                     else if (!(await enviarAviso(client, userId, "pedido_seerr", { content: contenido }))) continue;
                     avisos++;
-                    log.info(
-                        `Avisos de pedidos: ${titulo} (petición ${p.id}) avisado a ${userId}${canal ? ` en #${canal.name}` : " por DM"}`,
-                    );
+                    cfg.alAvisar?.(p, titulo, userId, canal);
                 } catch (e) {
-                    log.warn(`No se pudo avisar de "${titulo}" a ${userId} en ${guild.name}: ${e.message}`);
+                    log.warn(`${cfg.errorEnvio}${titulo}" a ${userId} en ${guild.name}: ${e.message}`);
                 }
             }
         } catch (e) {
-            log.warn(`Error comprobando los pedidos de Seerr en ${guild.name}: ${e.message}`);
+            log.warn(`Error comprobando los ${cfg.clave} de Seerr en ${guild.name}: ${e.message}`);
         }
     }
     return avisos;
+}
+
+/** Comprueba las peticiones de Seerr de cada servidor y avisa de las que han llegado. @returns {Promise<number>} avisos */
+async function avisarDisponibles(client) {
+    return avisarPedidos(client, {
+        clave: "pedidos",
+        estadoBase: "disponibles",
+        base: BASE,
+        idAviso: (p) => p.id,
+        filtro: (p) => p.estadoCodigo === DISPONIBLE || p.estadoCodigo === PARCIAL,
+        contenido: (userId, titulo, p) => texto(userId, titulo, p.estadoCodigo),
+        sinUsuario: (p) => log.info(`Avisos de pedidos: la petición ${p.id} ya está, pero no sé de quién es en Discord`),
+        alAvisar: (p, titulo, userId, canal) =>
+            log.info(`Avisos de pedidos: ${titulo} (petición ${p.id}) avisado a ${userId}${canal ? ` en #${canal.name}` : " por DM"}`),
+        errorEnvio: `No se pudo avisar de "`,
+    });
 }
 
 function textoRechazo(userId, titulo) {
@@ -120,46 +128,15 @@ function textoRechazo(userId, titulo) {
  * @returns {Promise<number>} avisos enviados
  */
 async function avisarRechazados(client) {
-    let avisos = 0;
-    for (const guild of client.guilds.cache.values()) {
-        if (!guildSettings.getSettings(guild.id).seerr.avisar_disponible) continue;
-        const { url, apiKey } = seerrClient.getConfig(guild.id);
-        if (!url || !apiKey) continue;
-        try {
-            const rechazadas = (await seerrClient.getRequestsRaw(guild.id)).filter(
-                (p) => p.estadoPeticion === seerrClient.PETICION_RECHAZADA,
-            );
-            const ya = avisadas(guild.id);
-            if (!ya.has(BASE_RECHAZOS)) {
-                marcar(guild.id, [BASE_RECHAZOS, ...rechazadas.map((p) => -p.id)]);
-                log.info(`Avisos de rechazos: base fijada en ${guild.name} (${rechazadas.length} ya rechazadas, sin avisar)`);
-                continue;
-            }
-            const nuevas = rechazadas.filter((p) => !ya.has(-p.id));
-            if (!nuevas.length) continue;
-            marcar(
-                guild.id,
-                nuevas.map((p) => -p.id),
-            );
-            const canal = await canalNovedades(guild);
-            for (const p of nuevas) {
-                const userId = await discordIdDe(guild.id, p);
-                if (!userId) continue;
-                const titulo = (await seerrClient.getMediaTitle(guild.id, p.mediaType, p.tmdbId)) || "lo que pediste";
-                const contenido = textoRechazo(userId, titulo);
-                try {
-                    if (canal) await canal.send({ content: contenido, allowedMentions: { users: [userId] } });
-                    else if (!(await enviarAviso(client, userId, "pedido_seerr", { content: contenido }))) continue;
-                    avisos++;
-                } catch (e) {
-                    log.warn(`No se pudo avisar del rechazo de "${titulo}" a ${userId} en ${guild.name}: ${e.message}`);
-                }
-            }
-        } catch (e) {
-            log.warn(`Error comprobando los rechazos de Seerr en ${guild.name}: ${e.message}`);
-        }
-    }
-    return avisos;
+    return avisarPedidos(client, {
+        clave: "rechazos",
+        estadoBase: "rechazadas",
+        base: BASE_RECHAZOS,
+        idAviso: (p) => -p.id,
+        filtro: (p) => p.estadoPeticion === seerrClient.PETICION_RECHAZADA,
+        contenido: (userId, titulo) => textoRechazo(userId, titulo),
+        errorEnvio: `No se pudo avisar del rechazo de "`,
+    });
 }
 
 module.exports = { avisarDisponibles, avisarRechazados };

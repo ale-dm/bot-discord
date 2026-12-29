@@ -4,6 +4,7 @@ const { ButtonStyle } = require("discord.js");
 const sonidos = require("../../systems/sonidos");
 const sonando = require("../../systems/sonidos/sonando");
 const { efimero } = require("../../discord/respuestas");
+const { ts: cuandoDe } = require("../../core/formato");
 const { trozos } = require("../../paneles/filas");
 const { COLOR_AZUL } = require("../constantes");
 const { boton, fila, recortar, separador, texto } = require("../v2");
@@ -39,7 +40,6 @@ function tipoDe(sonidoId) {
 
 const nombreSeguro = (valor) => recortar(limpio(valor).replace(/@/g, "@\u200b").trim(), ANCHO_NOMBRE) || "Sonido";
 const quienSeguro = (valor) => recortar(limpio(valor).replace(/@/g, "@\u200b").trim(), ANCHO_QUIEN) || "alguien";
-const cuandoDe = (ms) => `<t:${Math.floor(Number(ms) / 1000)}:R>`;
 
 function linea(entrada, indice) {
     const nombre = nombreSeguro(entrada.nombre);

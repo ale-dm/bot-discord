@@ -8,15 +8,24 @@ const plexRankings = require("../src/systems/plexRankings");
 const plexTrofeos = require("../src/systems/plexTrofeos");
 const guildSettings = require("../src/systems/guildSettings");
 const ayudaPlex = require("./ayudaPlex");
+const { texto: textoV2 } = require("./helpers/v2");
+
+const bloqueDe = (payload, titulo) => {
+    const texto = textoV2(payload);
+    const inicio = texto.indexOf(`### ${titulo}\n`);
+    if (inicio < 0) return null;
+    const resto = texto.slice(inicio + `### ${titulo}\n`.length);
+    const siguiente = resto.search(/^### |^## /m);
+    return siguiente < 0 ? resto : resto.slice(0, siguiente);
+};
 
 let n = 0;
 const nuevoGuild = (prefijo = "pr-puesto") => `${prefijo}-${++n}`;
 const guild = (id) => ({ id, name: "Servidor", members: { cache: new Map(), fetch: async () => null }, iconURL: () => null });
 const vista = async (g, viewer, tipo, page = 0) => {
     const payload = await rankings.buildRankings(guild(g), viewer, viewer, tipo, page);
-    return payload.embeds[0].data;
+    return Object.assign(payload, { description: textoV2(payload) });
 };
-const campos = (data) => Object.fromEntries(data.fields.map((f) => [f.name, f.value]));
 
 beforeEach(() => {
     db.pragma("foreign_keys = OFF");
@@ -168,12 +177,9 @@ describe("tu puesto en los rankings de /perfil (#693)", () => {
         plexTrofeos.setOculto(g, "disc-6", true);
 
         const horas = await vista(g, "disc-6", "plex");
-        const camposHoras = campos(horas);
-        expect(camposHoras["⏱️ Más horas de siempre"]).toContain("👤 Tu puesto: **#6** — **1 min**");
-        expect(camposHoras["🏆 Más logros de Plex"]).not.toContain("Tu puesto");
-        expect((await vista(g, "disc-1", "plex")).fields.find((f) => f.name === "⏱️ Más horas de siempre").value).not.toContain(
-            "Tu puesto",
-        );
+        expect(bloqueDe(horas, "⏱️ Más horas de siempre")).toContain("👤 Tu puesto: **#6** — **1 min**");
+        expect(bloqueDe(horas, "🏆 Más logros de Plex")).not.toContain("Tu puesto");
+        expect(bloqueDe(await vista(g, "disc-1", "plex"), "⏱️ Más horas de siempre")).not.toContain("Tu puesto");
 
         const puestos = plexRankings.puestosDe(g, "disc-6");
         expect(puestos.logros).toBeUndefined();
@@ -192,13 +198,10 @@ describe("tu puesto en los rankings de /perfil (#693)", () => {
         notas.forEach((nota, i) => insertar.run(g, `pr-v${String(i + 1).padStart(2, "0")}`, "peli:peli|2024", nota));
 
         const data = await vista(g, "pr-v06", "valoraciones");
-        const c = campos(data);
-        expect(c["✍️ Quién más valora"]).toContain("👤 Tu puesto: **#6** <@pr-v06> — 1 reseñas");
-        expect(c["😇 Más generoso"]).toContain("👤 Tu puesto: **#6** <@pr-v06> — media 3,0");
-        expect(c["😈 Más crítico"]).toContain("👤 Tu puesto: **#6** <@pr-v06> — media 3,0");
+        expect(bloqueDe(data, "✍️ Quién más valora")).toContain("👤 Tu puesto: **#6** <@pr-v06> — 1 reseñas");
+        expect(bloqueDe(data, "😇 Más generoso")).toContain("👤 Tu puesto: **#6** <@pr-v06> — media 3,0");
+        expect(bloqueDe(data, "😈 Más crítico")).toContain("👤 Tu puesto: **#6** <@pr-v06> — media 3,0");
 
-        expect((await vista(g, "pr-v01", "valoraciones")).fields.find((f) => f.name === "✍️ Quién más valora").value).not.toContain(
-            "Tu puesto",
-        );
+        expect(bloqueDe(await vista(g, "pr-v01", "valoraciones"), "✍️ Quién más valora")).not.toContain("Tu puesto");
     });
 });

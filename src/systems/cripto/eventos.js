@@ -7,6 +7,7 @@ const { madridDateStr } = require("../xp/rachas");
 const guildSettings = require("../guildSettings");
 const mercado = require("./mercado");
 const avisosDm = require("../avisosDm");
+const { momentoMadrid } = require("../../core/zonaMadrid");
 
 const log = createLogger("Cripto");
 
@@ -15,16 +16,8 @@ const MINUTOS_DIA = 24 * 60;
 
 /** Minutos desde medianoche en hora de Madrid. */
 function minutoMadrid(fecha) {
-    const [h, m] = new Intl.DateTimeFormat("en-GB", {
-        timeZone: "Europe/Madrid",
-        hour: "2-digit",
-        minute: "2-digit",
-        hourCycle: "h23",
-    })
-        .format(fecha)
-        .split(":")
-        .map(Number);
-    return h * 60 + m;
+    const { hora, minuto } = momentoMadrid(fecha);
+    return hora * 60 + minuto;
 }
 
 function eventoDelDia(dia) {

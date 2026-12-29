@@ -1,30 +1,40 @@
 // /perfil [usuario] [seccion]: todo lo tuyo (o de otra persona, que también se ve entero) en pestañas:
 // 👤 Perfil · 💰 Economía · 🎲 Juegos · 🏅 Logros · 🏆 Rankings (y 🍿 Plex, desde 👤 Perfil: una fila de botones no
-// admite una sexta pestaña). Sustituye a /nivel, /logros y /banco.
-// Las acciones (ingresar, sacar, transferir) solo salen en tu propio perfil. Los ids llevan
+// admite una sexta pestaña), más el desplegable Más (solo en tu perfil: ajustes, pase y pendiente). Sustituye a
+// /nivel, /logros y /banco. Las acciones (ingresar, sacar, transferir) solo salen en tu propio perfil. Los ids llevan
 // quién mira (owner, posición [2]) y de quién es el perfil (target). Las pantallas están en src/paneles.
 const { SlashCommandBuilder, MessageFlags } = require("discord.js");
 const xp = require("../../systems/xpSystem");
 const perfil = require("../../paneles/perfil");
 const logrosPanel = require("../../paneles/perfil/logros");
 const compararPanel = require("../../paneles/perfil/comparar");
+const { atenderCompararLogros } = require("../../perfil/compararLogros");
 const vitrinaPanel = require("../../paneles/perfil/vitrina");
-const vitrinaSistema = require("../../systems/logros/vitrina");
 const economia = require("../../paneles/economia");
 const colorNombre = require("../../paneles/perfil/color");
+const tarjetaNombre = require("../../paneles/perfil/tarjeta");
 const perfilPrivado = require("../../systems/perfilPrivado");
 const { crearMenuVerPerfil } = require("../../perfil/menuVerPerfil");
 const { responderPortada } = require("../../juegos/casino/respuesta");
-const { actualizar } = require("../../perfil/respuestaV2");
-async function nombreDe(interaction, userId) {
-    if (userId === interaction.user.id) return interaction.user.username;
-    const member = interaction.guild?.members?.cache?.get(userId) || (await interaction.guild?.members?.fetch?.(userId).catch(() => null));
-    return member?.user?.username || (await interaction.client?.users?.fetch?.(userId).catch(() => null))?.username || userId;
-}
+const { actualizar, responderInicial, responderPrivado } = require("../../perfil/respuestaV2");
+const { esMensajePrivado, avisoRapido } = require("../../discord/respuestas");
+const { pantallaAviso } = require("../../paneles/perfil/pantallaV2");
+const { origenDeId } = require("../../paneles/perfil/perfilSecciones");
+const { origenDeId: origenDeSeccion } = require("../../paneles/perfil/secciones");
+const { buildAjustes } = require("../../paneles/perfil/ajustes");
+const { buildPendiente } = require("../../paneles/perfil/pendiente");
+const { traducirAntiguo, preferencia } = require("../../perfil/perfilAntiguo");
+const { pantallaPase } = require("../../paneles/pase");
+const { atenderMas } = require("../../perfil/mas");
+const { atenderVitrina, atenderVitrinaPendiente } = require("../../perfil/vitrinaBotones");
+const { decodificarPendiente } = require("../../paneles/perfil/vitrinaCodigo");
+const guildSettings = require("../../systems/guildSettings");
+const { extraDeBoton, nombreDe, atenderInfo, atenderSeccionEconomia, atenderSeccionPerfil } = require("../../perfil/perfilBotones");
 
-// La pantalla de una pestaña. `extra`: página, secretos y filtro (logros), o tipo y página (rankings).
+// La pantalla de una pestaña. `extra`: página, secretos, filtro o aviso (logros), o tipo y página (rankings).
 async function pantalla(interaction, seccion, ownerId, targetId, extra = {}) {
     const guild = interaction.guild;
+    const origen = extra.origen || null;
     switch (seccion) {
         case "eco":
             return economia.buildEconomia({
@@ -32,149 +42,106 @@ async function pantalla(interaction, seccion, ownerId, targetId, extra = {}) {
                 targetId,
                 nombre: await nombreDe(interaction, targetId),
                 guildId: guild.id,
+                guild,
+                aviso: extra.aviso || null,
+                seccion: extra.seccion || null,
             });
         case "juegos":
             return require("../../paneles/casino").buildHome(ownerId, guild.id);
         case "logros":
-            return perfil.buildLogros(guild.id, ownerId, targetId, extra.page || 0, Boolean(extra.secretos), extra.filtro);
-        case "rankings":
-            return perfil.buildRankings(guild, ownerId, targetId, extra.tipo || "nivel", extra.page || 0);
+            return perfil.buildLogros(
+                guild.id,
+                ownerId,
+                targetId,
+                extra.page || 0,
+                Boolean(extra.secretos),
+                extra.filtro,
+                extra.aviso || null,
+            );
+        case "rankings": {
+            const privado = extra.privado ?? esMensajePrivado(interaction);
+            return perfil.buildRankings(guild, ownerId, targetId, extra.tipo || "nivel", extra.page || 0, privado);
+        }
         case "recompensas":
-            return perfil.buildRecompensas(guild, ownerId, targetId);
+            return perfil.buildRecompensas(guild, ownerId, targetId, { origen });
         case "plex":
-            return perfil.buildPlex(guild, ownerId, targetId);
+            return perfil.buildPlex(guild, ownerId, targetId, { origen });
+        case "detalles":
+            return perfil.buildDetalles(guild, ownerId, targetId, { origen, seccion: extra.seccion || null });
+        case "records":
+            return perfil.buildRecords(guild, ownerId, targetId, { origen });
+        case "pase":
+            return pantallaPase(guild.id, ownerId, "resumen", { guild });
+        case "pendiente":
+            return buildPendiente(guild.id, ownerId, { interaccion: interaction });
         default:
-            return perfil.buildPerfil(guild, ownerId, targetId);
+            return perfil.buildPerfil(guild, ownerId, targetId, extra.aviso || null, {
+                tarjeta: true,
+                seccion: extra.abierta || null,
+            });
     }
 }
 
-// Botones de mensajes de antes (del /perfil anterior, de /nivel y de /logros): a su pestaña nueva.
-function traducirAntiguo(id, userId) {
-    const p = id.split("_");
-    if (id.startsWith("nivel_")) {
-        if (id.startsWith("nivel_top")) return { seccion: "rankings", target: userId };
-        if (id.startsWith("nivel_logros_")) return { seccion: "logros", target: p[3] || userId };
-        if (id.startsWith("nivel_eco_")) return { seccion: "eco", target: p[3] || userId };
-        if (id.startsWith("nivel_rewards_")) return { seccion: "recompensas", target: userId };
-        return { seccion: "perfil", target: p[3] || userId };
-    }
-    if (id.startsWith("logros_")) return { seccion: "logros", target: userId };
-    if (id.startsWith("perfil_profile_")) return { seccion: "perfil", target: p[3] || userId };
-    if (id.startsWith("perfil_casino_")) return { seccion: "juegos", target: userId };
-    if (id.startsWith("perfil_top")) return { seccion: "rankings", target: userId, extra: { tipo: "nivel", page: 0 } };
-    if (id.startsWith("perfil_recompensas_") && p.length === 3) return { seccion: "recompensas", target: p[2] };
-    if (id.startsWith("perfil_logros_") && p.length === 4) return { seccion: "logros", target: p[3] };
-    return null;
+/** La vuelta desde un botón antiguo (mensaje de /nivel, /logros o /perfil anterior). */
+async function atenderAntiguo(interaction, antiguo, userId) {
+    await actualizar(interaction, () => pantalla(interaction, antiguo.seccion, userId, antiguo.target, antiguo.extra), {
+        animada: antiguo.seccion === "eco",
+    });
 }
 
-/** La pestaña 🎲 Juegos abre el casino en un mensaje nuevo privado (#1005): el perfil sigue en su embed. */
+/** La pestaña 🎲 Juegos abre el casino en un mensaje nuevo privado (#1005): el perfil sigue en su mensaje. */
 async function abrirCasino(interaction, userId) {
     const extra = { flags: MessageFlags.Ephemeral, withResponse: true };
     const respuesta = await responderPortada(interaction, "reply", { userId, guildId: interaction.guildId, extra });
     const id = respuesta?.resource?.message?.id || respuesta?.interaction?.responseMessageId || respuesta?.id;
     if (id) perfilPrivado.marcar(id);
 }
-
 /** Un botón o menú antiguo de reclamar logros: responde que ya se cobran solos y no paga nada. */
 async function avisarLogroCobrado(interaction, userId, filtro) {
-    const payload = perfil.buildLogros(interaction.guildId, userId, userId, 0, false, filtro);
-    await actualizar(interaction, {
-        ...payload,
-        content: "✅ Los premios de los logros ya se cobran solos al conseguirlos.",
-    });
-}
-
-/** Botones de ⭐ Vitrina (abrir privada, cambiar de página, vaciar y buscar). true si lo atendió. */
-async function atenderVitrina(interaction, accion, parts, userId, targetId) {
-    if (!["vitrina", "vitrinapag", "vitrinavaciar", "vitrinabuscar"].includes(accion)) return false;
-    if (String(targetId) !== String(userId)) {
-        await interaction.reply({ content: "⛔ Solo puedes editar tu propia vitrina.", flags: MessageFlags.Ephemeral });
-        return true;
-    }
-    if (accion === "vitrina") {
-        const page = Math.max(0, parseInt(parts[4], 10) || 0);
-        await interaction.reply({
-            ...vitrinaPanel.pantalla(interaction.guildId, userId, targetId, { page }),
-            flags: MessageFlags.Ephemeral,
-        });
-        return true;
-    }
-    if (accion === "vitrinapag") {
-        await actualizar(
-            interaction,
-            vitrinaPanel.pantalla(interaction.guildId, userId, targetId, {
-                page: Math.max(0, parseInt(parts[4], 10) || 0),
-                busqueda: vitrinaPanel.textoDeToken(parts[5]),
-            }),
-        );
-        return true;
-    }
-    if (accion === "vitrinavaciar") {
-        vitrinaSistema.fijar(interaction.guildId, userId, []);
-        await actualizar(interaction, vitrinaPanel.pantalla(interaction.guildId, userId, targetId, { aviso: "🧹 Vitrina vacía." }));
-        return true;
-    }
-    if (accion === "vitrinabuscar") {
-        await interaction.showModal(vitrinaPanel.modalBuscar(userId, targetId));
-        return true;
-    }
-    return false;
-}
-/** Los botones que cambian una preferencia personal (ocultar los logros de Plex, no anunciar los niveles). true si la atendió. */
-async function preferencia(interaction, accion, parts, userId, targetId) {
-    // perfil_plexoculto_{o}_{t}_{1|0}: ocultar (1) o enseñar (0) tus logros de Plex.
-    if (accion === "plexoculto") {
-        const ocultar = parts[4] === "1";
-        require("../../systems/plexTrofeos").setOculto(interaction.guildId, userId, ocultar);
-        const payload = perfil.buildLogros(interaction.guildId, userId, userId);
-        await actualizar(interaction, {
-            ...payload,
-            content: ocultar
-                ? "🙈 Tus logros de Plex ya no se anuncian ni los ven los demás en tu perfil."
-                : "🍿 Tus logros de Plex vuelven a anunciarse y a verse en tu perfil.",
-        });
-        return true;
-    }
-    // perfil_domingo_{o}_{t}_{1|0}: activar (1) o quitar (0) el aviso del domingo si vas primero en la clasificación semanal.
-    if (accion === "domingo") {
-        require("../../systems/clasificacion/avisoDomingo").fijar(interaction.guildId, userId, parts[4] === "1");
-        await actualizar(interaction, await pantalla(interaction, "perfil", userId, targetId));
-        return true;
-    }
-    // perfil_anuncios_{o}_{t}_{1|0}: dejar de anunciar (1) o volver a anunciar (0) tus subidas de nivel en el canal.
-    if (accion === "anuncios") {
-        xp.setAnunciosOff(interaction.guildId, userId, parts[4] === "1");
-        await actualizar(interaction, await pantalla(interaction, "perfil", userId, targetId));
-        return true;
-    }
-    return false;
+    const aviso = "✅ Los premios de los logros ya se cobran solos al conseguirlos.";
+    await actualizar(interaction, () => perfil.buildLogros(interaction.guildId, userId, userId, 0, false, filtro, aviso));
 }
 
 /** Responde con el perfil o la comparación. Lo usa el comando y, en privado, el menú contextual (#990). */
 async function abrirPerfil(interaction, { targetId = null, conId = null, seccion = "perfil", privado = false } = {}) {
     if (!interaction.guild) {
-        await interaction.reply({ content: "Este comando solo funciona en servidores.", flags: MessageFlags.Ephemeral });
+        await interaction.reply(avisoRapido("Este comando solo funciona en servidores."));
         return;
     }
     const target = targetId || interaction.user.id;
-    xp.ensureGuildDefaults(interaction.guild.id);
-    require("../../systems/casinoTransactions").registrarUsuario(interaction.user.id, interaction.user.username, interaction.user.tag);
-    const flags = privado ? { flags: MessageFlags.Ephemeral } : {};
-    let payload;
-    if (conId) {
-        if (String(conId) === String(target)) {
-            await interaction.reply({
-                content: "⚖️ Elige a otra persona distinta para comparar dos perfiles.",
-                flags: MessageFlags.Ephemeral,
-            });
+    const esAjustes = seccion === "ajustes";
+    const esPendiente = seccion === "pendiente";
+    if ((esAjustes || esPendiente) && String(target) !== String(interaction.user.id)) {
+        const aviso = esAjustes ? "⛔ Solo puedes ver y cambiar tus propios ajustes." : "⛔ Solo puedes ver tu propio pendiente.";
+        await interaction.reply(avisoRapido(aviso));
+        return;
+    }
+    const esPase = seccion === "pase";
+    if (esPase && String(target) !== String(interaction.user.id)) {
+        await interaction.reply(avisoRapido("⛔ Solo puedes ver tu propio pase."));
+        return;
+    }
+    if (esPase) {
+        const acl = guildSettings.isCommandAllowed(interaction, "pase");
+        if (!acl.ok) {
+            await interaction.reply(avisoRapido(acl.message || "⛔ Acción no permitida aquí."));
             return;
         }
-        payload = await compararPanel.buildComparar(interaction.guild, interaction.user.id, target, conId);
     }
-    if (!payload) payload = await pantalla(interaction, seccion, interaction.user.id, target);
-    const respuesta = await interaction.reply({ ...payload, ...flags, ...(privado ? { withResponse: true } : {}) });
-    const id = respuesta?.resource?.message?.id || respuesta?.interaction?.responseMessageId;
-    if (privado && id) perfilPrivado.marcar(id);
+    if (!esAjustes && !esPase && !esPendiente && conId && String(conId) === String(target)) {
+        await interaction.reply(avisoRapido("⚖️ Elige a otra persona distinta para comparar dos perfiles."));
+        return;
+    }
+    const construir = async () => {
+        if (esPendiente) return buildPendiente(interaction.guild.id, interaction.user.id, { interaccion: interaction });
+        xp.ensureGuildDefaults(interaction.guild.id);
+        require("../../systems/casinoTransactions").registrarUsuario(interaction.user.id, interaction.user.username, interaction.user.tag);
+        if (esAjustes) return buildAjustes(interaction.guild.id, interaction.user.id);
+        if (esPase) return pantalla(interaction, "pase", interaction.user.id, interaction.user.id);
+        if (conId) return compararPanel.buildComparar(interaction.guild, interaction.user.id, target, conId);
+        return pantalla(interaction, seccion, interaction.user.id, target, { privado: privado || esAjustes || esPase });
+    };
+    await responderInicial(interaction, construir, { privado: privado || esAjustes || esPase || esPendiente });
 }
 
 module.exports = {
@@ -185,7 +152,17 @@ module.exports = {
         { types: ["button"], prefixes: ["perfil_", "nivel_", "logros_"], method: "handleButton", acl: "perfil" },
         {
             types: ["stringSelect"],
-            prefixes: ["perfil_ranksel_", "perfil_reclamar_", "perfil_logrosfiltro_", "perfil_colorsel_", "perfil_vitrinasel_", "logros_"],
+            prefixes: [
+                "perfil_ranksel_",
+                "perfil_reclamar_",
+                "perfil_logrosfiltro_",
+                "perfil_colorsel_",
+                "perfil_tarjetasel_",
+                "perfil_vitrinasel_",
+                "perfil_mas_",
+                "perfil_ajustesel_",
+                "logros_",
+            ],
             method: "handleSelect",
             acl: "perfil",
         },
@@ -218,6 +195,9 @@ module.exports = {
                     { name: "🏅 Logros", value: "logros" },
                     { name: "🏆 Rankings", value: "rankings" },
                     { name: "🍿 Plex", value: "plex" },
+                    { name: "⚙️ Mis ajustes", value: "ajustes" },
+                    { name: "🛡️ Pase", value: "pase" },
+                    { name: "📌 Pendiente", value: "pendiente" },
                 )
                 .setRequired(false),
         ),
@@ -234,7 +214,7 @@ module.exports = {
         const id = interaction.customId;
         const userId = interaction.user.id;
         if (!interaction.guild) {
-            await interaction.reply({ content: "Solo disponible en servidores.", flags: MessageFlags.Ephemeral });
+            await interaction.reply(avisoRapido("Solo disponible en servidores."));
             return;
         }
         // Quién abrió el panel: en los ids nuevos va en [2]; en los antiguos, la metadata del mensaje.
@@ -244,49 +224,50 @@ module.exports = {
             ? interaction.message?.interaction?.user?.id || interaction.message?.interactionMetadata?.user?.id || userId
             : parts[2];
         if (ownerId && ownerId !== userId) {
-            await interaction.reply({ content: "⛔ Solo quien abrió el panel puede usar estos botones.", flags: MessageFlags.Ephemeral });
+            await interaction.reply(avisoRapido("⛔ Solo quien abrió el panel puede usar estos botones."));
             return;
         }
         if (antiguo?.seccion === "juegos" || (!antiguo && parts[1] === "juegos")) {
             await abrirCasino(interaction, userId);
             return;
         }
-        if (antiguo) {
-            await actualizar(interaction, await pantalla(interaction, antiguo.seccion, userId, antiguo.target, antiguo.extra));
-            return;
-        }
-
+        if (antiguo) return atenderAntiguo(interaction, antiguo, userId);
+        if (parts[1] === "vtr") return atenderVitrinaPendiente(interaction, parts, userId);
         const [, accion, , targetId] = parts;
+        const origen = origenDeId(id);
+        if (accion === "ecosec") return atenderSeccionEconomia(interaction, parts, userId, targetId, pantalla);
+        if (accion === "psec") return atenderSeccionPerfil(interaction, parts, userId, targetId, pantalla);
+        if (await atenderInfo(interaction, accion, parts)) return;
         if (accion === "logrospagina") {
             await interaction.showModal(logrosPanel.modalPaginaLogros(userId, targetId, parts[4] === "1", parts[5] || "todos"));
             return;
         }
         if (accion === "color") return colorNombre.abrir(interaction, userId, targetId);
+        if (accion === "colorok") return colorNombre.confirmar(interaction);
+        if (accion === "colorcance") return colorNombre.cancelar(interaction);
+        if (accion === "tarjeta") return tarjetaNombre.abrir(interaction, userId, targetId, origenDeSeccion(id));
+        if (accion === "tarjetaok") return tarjetaNombre.confirmar(interaction);
+        if (accion === "tarjetacance") return tarjetaNombre.cancelar(interaction);
         if (await atenderVitrina(interaction, accion, parts, userId, targetId)) return;
         if (accion === "comparar") {
-            await interaction.reply({
-                content: "⚖️ ¿Con quién quieres comparar ese perfil?",
-                components: [compararPanel.menuElegir(userId, targetId)],
-                flags: MessageFlags.Ephemeral,
-            });
+            await responderPrivado(interaction, () => compararPanel.pantallaElegir(userId, targetId, origen), { marcar: false });
+            return;
+        }
+        if (await atenderCompararLogros(interaction, accion, parts, userId, targetId)) return;
+        if (accion === "masdetalles" || accion === "detsec") {
+            const seccion = accion === "detsec" ? parts[4] || null : null;
+            await actualizar(interaction, () => pantalla(interaction, "detalles", userId, targetId, { origen, seccion }));
             return;
         }
         if (await preferencia(interaction, accion, parts, userId, targetId)) return;
         // perfil_reclamartodo_{o}_{t}_{filtro}: botón antiguo; el premio ya se cobró solo al conseguirlo.
         if (accion === "reclamartodo") return avisarLogroCobrado(interaction, userId, parts[4]);
         // perfil_logros_{o}_{t}_{página}_{secretos}[_{filtro}] · perfil_rank_{o}_{t}_{tipo}_{página} · perfil_plex_{o}_{t}
-        const extra =
-            accion === "logros"
-                ? {
-                      page: Math.max(0, parseInt(parts[4], 10) || 0),
-                      secretos: parts[5] === "1",
-                      filtro: parts[6] && parts[6] !== "tab" ? parts[6] : "todos",
-                  }
-                : accion === "rank"
-                  ? { tipo: parts[4], page: Math.max(0, parseInt(parts[5], 10) || 0) }
-                  : {};
+        const extra = { ...extraDeBoton(accion, parts), origen };
         const seccion = { ver: "perfil", rank: "rankings" }[accion] || accion;
-        await actualizar(interaction, await pantalla(interaction, seccion, userId, targetId, extra));
+        await actualizar(interaction, () => pantalla(interaction, seccion, userId, targetId, extra), {
+            animada: seccion === "rankings" || seccion === "eco",
+        });
     },
 
     async handleSelect(client, interaction) {
@@ -295,13 +276,17 @@ module.exports = {
         const parts = id.split("_");
         const ownerId = id.startsWith("logros_") ? userId : parts[2];
         if (ownerId !== userId) {
-            await interaction.reply({ content: "⛔ Solo quien abrió el panel puede usar estos botones.", flags: MessageFlags.Ephemeral });
+            await interaction.reply(avisoRapido("⛔ Solo quien abrió el panel puede usar estos botones."));
             return;
         }
         if (id.startsWith("perfil_colorsel_")) return colorNombre.elegir(interaction);
-        if (id.startsWith("perfil_vitrinasel_")) return vitrinaPanel.seleccionar(interaction);
+        if (id.startsWith("perfil_tarjetasel_")) return tarjetaNombre.elegir(interaction);
+        if (id.startsWith("perfil_vitrinasel_") || id.startsWith("perfil_vtr_")) return vitrinaPanel.seleccionar(interaction);
+        if (await atenderMas(interaction, parts, userId)) return;
         if (id.startsWith("perfil_ranksel_")) {
-            await actualizar(interaction, await pantalla(interaction, "rankings", userId, parts[3], { tipo: interaction.values[0] }));
+            await actualizar(interaction, () => pantalla(interaction, "rankings", userId, parts[3], { tipo: interaction.values[0] }), {
+                animada: true,
+            });
             return;
         }
         // perfil_logrosfiltro_{o}_{t}_{secretos}[_plex]: qué logros ver (vuelve a la página 1). "_plex" es el menú de
@@ -313,18 +298,16 @@ module.exports = {
             }
             if (interaction.values[0] === "vitrina") {
                 if (parts[3] !== userId) {
-                    await interaction.reply({ content: "⛔ Solo puedes editar tu propia vitrina.", flags: MessageFlags.Ephemeral });
+                    await interaction.reply(avisoRapido("⛔ Solo puedes editar tu propia vitrina."));
                     return;
                 }
-                await interaction.reply({
-                    ...vitrinaPanel.pantalla(interaction.guildId, userId, parts[3], { page: 0 }),
-                    flags: MessageFlags.Ephemeral,
-                });
+                await responderPrivado(interaction, () =>
+                    vitrinaPanel.pantalla(interaction.guildId, userId, parts[3], { page: 0, guild: interaction.guild }),
+                );
                 return;
             }
-            await actualizar(
-                interaction,
-                await pantalla(interaction, "logros", userId, parts[3], {
+            await actualizar(interaction, () =>
+                pantalla(interaction, "logros", userId, parts[3], {
                     page: 0,
                     secretos: parts[4] === "1",
                     filtro: interaction.values[0],
@@ -342,20 +325,23 @@ module.exports = {
         const userId = interaction.user.id;
         const parts = interaction.customId.split("_");
         if (!interaction.guild) {
-            await interaction.reply({ content: "Solo disponible en servidores.", flags: MessageFlags.Ephemeral });
+            await interaction.reply(avisoRapido("Solo disponible en servidores."));
             return;
         }
         if (parts[2] !== userId) {
-            await interaction.reply({ content: "⛔ Solo quien abrió el panel puede usar estos botones.", flags: MessageFlags.Ephemeral });
+            await interaction.reply(avisoRapido("⛔ Solo quien abrió el panel puede usar estos botones."));
             return;
         }
         const targetId = parts[3];
         const otroId = interaction.values?.[0];
+        const origen = origenDeId(interaction.customId);
         if (!otroId || String(otroId) === String(targetId)) {
-            await actualizar(interaction, { content: "⚖️ Elige a otra persona distinta para comparar.", embeds: [], components: [] });
+            await actualizar(interaction, () =>
+                pantallaAviso("⚖️ Elige a otra persona distinta para comparar.", { color: 0x1abc9c, efimero: false }),
+            );
             return;
         }
-        await actualizar(interaction, await compararPanel.buildComparar(interaction.guild, userId, targetId, otroId));
+        await actualizar(interaction, () => compararPanel.buildComparar(interaction.guild, userId, targetId, otroId, { origen }));
     },
 
     // perfil_modalpagina_{o}_{t}_{secretos}[_{filtro}] (#665) y perfil_modalbuscarlogros_{o}_{t}_{secretos} (#688).
@@ -363,38 +349,49 @@ module.exports = {
         const userId = interaction.user.id;
         const parts = interaction.customId.split("_");
         if (parts[2] !== userId) {
-            await interaction.reply({ content: "⛔ Solo quien abrió el panel puede usar estos botones.", flags: MessageFlags.Ephemeral });
+            await interaction.reply(avisoRapido("⛔ Solo quien abrió el panel puede usar estos botones."));
             return;
         }
         const secretos = parts[4] === "1";
         if (interaction.customId.startsWith("perfil_vitrinamodal_")) {
             const texto = interaction.fields.getTextInputValue("texto").trim();
             if (parts[3] !== userId) {
-                await interaction.reply({ content: "⛔ Solo puedes editar tu propia vitrina.", flags: MessageFlags.Ephemeral });
+                await interaction.reply(avisoRapido("⛔ Solo puedes editar tu propia vitrina."));
                 return;
             }
             if (!logrosPanel.tokenBusqueda(texto)) {
-                await interaction.reply({ content: "❌ Escribe un nombre para buscar un logro.", flags: MessageFlags.Ephemeral });
+                await interaction.reply(avisoRapido("❌ Escribe un nombre para buscar un logro."));
                 return;
             }
-            await actualizar(interaction, vitrinaPanel.pantalla(interaction.guildId, userId, parts[3], { busqueda: texto }));
+            const codigo = parts[4];
+            const dec = codigo !== undefined ? decodificarPendiente(interaction.guildId, codigo) : null;
+            await actualizar(interaction, () =>
+                vitrinaPanel.pantalla(interaction.guildId, userId, parts[3], {
+                    busqueda: texto,
+                    pendiente: dec && dec.hay && !dec.invalidos ? dec.ids : null,
+                    aviso: dec?.invalidos ? "⚠️ No se pudo recuperar parte de la selección sin guardar; vuelve a marcar los logros." : null,
+                    guild: interaction.guild,
+                }),
+            );
             return;
         }
         if (interaction.customId.startsWith("perfil_modalbuscarlogros_")) {
             const token = logrosPanel.tokenBusqueda(interaction.fields.getTextInputValue("texto"));
             if (!token) {
-                await interaction.reply({ content: "❌ Escribe un nombre para buscar un logro.", flags: MessageFlags.Ephemeral });
+                await interaction.reply(avisoRapido("❌ Escribe un nombre para buscar un logro."));
                 return;
             }
-            await actualizar(interaction, perfil.buildLogros(interaction.guildId, userId, parts[3], 0, secretos, `q-${token}`));
+            await actualizar(interaction, () => perfil.buildLogros(interaction.guildId, userId, parts[3], 0, secretos, `q-${token}`));
             return;
         }
         const texto = interaction.fields.getTextInputValue("pagina").trim();
         const pagina = Number(texto);
         if (!/^\d+$/.test(texto) || pagina < 1) {
-            await interaction.reply({ content: "❌ Escribe un número de página (1 o más).", flags: MessageFlags.Ephemeral });
+            await interaction.reply(avisoRapido("❌ Escribe un número de página (1 o más)."));
             return;
         }
-        await actualizar(interaction, perfil.buildLogros(interaction.guildId, userId, parts[3], pagina - 1, secretos, parts[5] || "todos"));
+        await actualizar(interaction, () =>
+            perfil.buildLogros(interaction.guildId, userId, parts[3], pagina - 1, secretos, parts[5] || "todos"),
+        );
     },
 };

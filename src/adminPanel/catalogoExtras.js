@@ -1,18 +1,17 @@
 // Panel admin → 🛒 Catálogo, parte 2: 🏷️ ofertas temporales (#413), 💱 precios de la tienda (recompra y precio dinámico, #379 y #412)
 // y 🎟️ códigos canjeables (#409). Además avisa por DM a quien sigue un objeto cuando cambia (#404). Lo llama adminPanel/catalogo.
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require("discord.js");
+const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
 const repo = require("../repositorios/catalogo");
 const tienda = require("../systems/tienda");
 const deseos = require("../systems/tiendaDeseos");
 const codigos = require("../systems/codigos");
 const guildSettings = require("../systems/guildSettings");
-const adminAudit = require("../systems/adminAudit");
 const { enviarAviso } = require("../systems/avisosDm");
 const { embedDeseo } = require("../discord/mensajes/tiendaDeseos");
 const { fechaMadridAMs } = require("../core/zonaMadrid");
-const { simpleModal } = require("./common");
+const { simpleModal, auditar } = require("./common");
+const { efimero: privado } = require("../discord/respuestas");
 
-const privado = (content) => ({ content, flags: MessageFlags.Ephemeral });
 const campo = (interaction, id) => {
     try {
         return interaction.fields.getTextInputValue(id).trim();
@@ -106,10 +105,6 @@ async function boton(interaction) {
         return true;
     }
     return false;
-}
-
-function auditar(interaction, action, details) {
-    adminAudit.logAdminAction({ guildId: interaction.guildId, actorId: interaction.user.id, action, details });
 }
 
 async function guardarOferta(interaction) {

@@ -3,8 +3,8 @@
 const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
 const cine = require("../systems/cine");
 const votos = require("../systems/cine/votos");
-
-const corto = (texto, max) => (String(texto).length > max ? `${String(texto).slice(0, max - 1)}…` : String(texto));
+const { recortar: corto } = require("../core/formato");
+const { lineasSugerencias, filaPedir } = require("./sugerenciasComun");
 
 function pantallaSesion(id) {
     const s = cine.sesion(id);
@@ -61,24 +61,15 @@ function pantallaSugerencias(r) {
     }
     embed
         .setDescription(
-            r.sugerencias
-                .map(
-                    (s, i) =>
-                        `${i + 1}. **${s.titulo}**${s.anyo ? ` (${s.anyo})` : ""} · ${s.mediaType === "movie" ? "Película" : "Serie"}\n   Porque visteis ${s.porque.slice(0, 2).join(", ")}`,
-                )
-                .join("\n"),
+            lineasSugerencias(r.sugerencias, {
+                porque: "visteis",
+                tipoDe: (s) => (s.mediaType === "movie" ? "Película" : "Serie"),
+            }).join("\n"),
         )
         .setFooter({
             text: `Calculado con ${r.personas} ${r.personas === 1 ? "persona" : "personas"} con Plex vinculado. Quien no lo tiene queda fuera. 📥 lo pide en Seerr a tu nombre.`,
         });
-    const fila = new ActionRowBuilder().addComponents(
-        r.sugerencias.map((s) =>
-            new ButtonBuilder()
-                .setCustomId(`recomendar_pedir_${s.mediaType}_${s.tmdbId}`)
-                .setLabel(`📥 ${corto(s.titulo, 30)}`)
-                .setStyle(ButtonStyle.Success),
-        ),
-    );
+    const fila = filaPedir(r.sugerencias, (s) => `📥 ${corto(s.titulo, 30)}`);
     return { content: "", embeds: [embed], components: [fila] };
 }
 

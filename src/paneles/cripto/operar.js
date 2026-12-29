@@ -9,7 +9,6 @@ const {
     TextInputBuilder,
     TextInputStyle,
 } = require("discord.js");
-const guildSettings = require("../../systems/guildSettings");
 const mercado = require("../../systems/cripto/mercado");
 const dinero = require("../../systems/dinero");
 const { botonSacar } = require("../economia");
@@ -17,25 +16,6 @@ const { pantalla, fmtMonedas, avisoTexto } = require("./comun");
 
 const IMPORTES_COMPRA = [1000, 5000, 10000, 50000, 100000];
 const PORCENTAJES_VENTA = [25, 50, 100];
-
-function limitesCompra(guildId) {
-    const cfg = guildSettings.getSettings(guildId).cripto;
-    const min = Math.max(1, Number(cfg.min_buy || 1));
-    const max = Math.max(min, Number(cfg.max_buy || min));
-    return { min, max, fee: Number(cfg.fee_buy_pct || 0) };
-}
-
-function limitesVenta(guildId) {
-    const cfg = guildSettings.getSettings(guildId).cripto;
-    const min = Math.max(1, Number(cfg.min_sell || 1));
-    const max = Math.max(min, Number(cfg.max_sell || min));
-    return { min, max, fee: Number(cfg.fee_sell_pct || 0) };
-}
-
-/** Lo que tiene de TTCL alguien (0 si no tiene). */
-function tenenciaTtcl(userId) {
-    return mercado.getUserCarteras(userId).find((r) => r.cripto === mercado.TTCL.simbolo)?.cantidad || 0;
-}
 
 // ─── COMPRAR ──────────────────────────────────────────────────────────────────
 
@@ -55,8 +35,8 @@ function pantallaPausa(titulo, color, actual) {
 
 function pantallaComprar(userId, guildId, aviso = null) {
     if (mercado.mercadoPausado(guildId)) return pantallaPausa(`🛒 Comprar ${mercado.TTCL.emoji} $TTCL`, 0x95a5a6, "comprar");
-    const { min, max, fee } = limitesCompra(guildId);
-    const saldo = mercado.getUserSaldo(userId);
+    const { min, max, fee } = mercado.limitesCompra(guildId);
+    const saldo = dinero.efectivo(userId);
 
     const embed = new EmbedBuilder()
         .setTitle(`🛒 Comprar ${mercado.TTCL.emoji} $TTCL`)
@@ -87,9 +67,9 @@ function pantallaComprar(userId, guildId, aviso = null) {
 
 /** Vista previa de una compra: lo que pagas, lo que recibes y cómo se mueve el precio. Sin tocar nada. */
 function pantallaConfirmarCompra(userId, guildId, monedas) {
-    const { min, max, fee } = limitesCompra(guildId);
+    const { min, max, fee } = mercado.limitesCompra(guildId);
     const cot = mercado.cotizarCompra(monedas, fee);
-    const saldo = mercado.getUserSaldo(userId);
+    const saldo = dinero.efectivo(userId);
 
     let bloqueo = null;
     if (monedas < min || monedas > max) bloqueo = `La compra debe estar entre ${fmtMonedas(min)} y ${fmtMonedas(max)}.`;
@@ -147,8 +127,8 @@ function modalCompra() {
 
 function pantallaVender(userId, guildId, aviso = null) {
     if (mercado.mercadoPausado(guildId)) return pantallaPausa(`💸 Vender ${mercado.TTCL.emoji} $TTCL`, 0x95a5a6, "vender");
-    const { min, max, fee } = limitesVenta(guildId);
-    const tenencia = tenenciaTtcl(userId);
+    const { min, max, fee } = mercado.limitesVenta(guildId);
+    const tenencia = mercado.tenenciaTtcl(userId);
     const embed = new EmbedBuilder().setTitle(`💸 Vender ${mercado.TTCL.emoji} $TTCL`).setColor(0xe74c3c);
 
     if (!(tenencia > 0)) {
@@ -185,8 +165,8 @@ function pantallaVender(userId, guildId, aviso = null) {
 
 /** Vista previa de una venta: lo que recibes, la comisión y cómo se mueve el precio. Sin tocar nada. */
 function pantallaConfirmarVenta(userId, guildId, pct) {
-    const { min, max, fee } = limitesVenta(guildId);
-    const tenencia = tenenciaTtcl(userId);
+    const { min, max, fee } = mercado.limitesVenta(guildId);
+    const tenencia = mercado.tenenciaTtcl(userId);
     if (!(tenencia > 0)) return pantallaVender(userId, guildId, "No tienes $TTCL que vender.");
 
     const ttcl = tenencia * (pct / 100);

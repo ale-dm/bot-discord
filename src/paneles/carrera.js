@@ -4,7 +4,7 @@
 // systems/carreras.js.
 const { ActionRowBuilder, ButtonStyle, ModalBuilder, TextInputBuilder, TextInputStyle } = require("discord.js");
 const carreras = require("../systems/carreras");
-const { fmtNumero } = require("../core/formato");
+const { fmtNumero, ts } = require("../core/formato");
 const { boton, contenedor, separador, texto, v2 } = require("./v2Comun");
 
 const COLOR = 0x3f8a3a;
@@ -12,7 +12,6 @@ const META = 20;
 const FOTOGRAMAS = 5;
 const MAX_TEXTO = 4000;
 
-const ts = (ms, estilo = "R") => `<t:${Math.floor(ms / 1000)}:${estilo}>`;
 const cuota = (n) => String(n).replace(".", ",");
 
 /** Lo apostado a cada caballo (número de apuestas y monedas). */

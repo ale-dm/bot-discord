@@ -10,6 +10,7 @@ const { runMigrations } = require("../src/core/migrations");
 const db = require("../src/core/db");
 const dinero = require("../src/systems/dinero");
 const impuestos = require("../src/systems/impuestos");
+const tramos = require("../src/systems/impuestos/tramos");
 const guildSettings = require("../src/systems/guildSettings");
 const achievements = require("../src/systems/achievementsSystem");
 const encargos = require("../src/systems/encargos");
@@ -55,7 +56,7 @@ describe("cobro automático al conseguir el premio", () => {
         const [G, U] = [nuevo("g"), nuevo("u")];
         guildSettings.setSetting(G, "pase.activo", false);
         const antes = efectivo(U);
-        const fallo = jest.spyOn(dinero, "pagar").mockImplementationOnce(() => {
+        const fallo = jest.spyOn(dinero, "pagarConImpuesto").mockImplementationOnce(() => {
             throw new Error("sin efectivo");
         });
         const desbloqueados = await achievements.applyEvent(G, U, "message_count", 1);
@@ -124,7 +125,7 @@ describe("cobro automático al conseguir el premio", () => {
 
         const [G2, U2] = [nuevo("g"), nuevo("u")];
         const antes2 = efectivo(U2);
-        const fallo = jest.spyOn(dinero, "pagar").mockImplementationOnce(() => {
+        const fallo = jest.spyOn(dinero, "pagarSinImpuesto").mockImplementationOnce(() => {
             throw new Error("fallo");
         });
         pase.registrar(G2, U2, "tienda", 1, AHORA);
@@ -179,6 +180,15 @@ function crearAtrasados(ahora) {
 
 describe("pago atrasado y simulacro", () => {
     afterEach(() => jest.restoreAllMocks());
+
+    test("el plan de premios reparte los tramos igual que impuestos", () => {
+        const G = nuevo("g-tramos");
+        const regla = impuestos.anadirRegla(G, { base: "ingreso", tipoMovimiento: "logro", porcentaje: 10, destino: "bote" });
+        tramos.ponerTramo(G, regla.id, 1000, 50);
+        expect(impuestos.calcularImpuesto(G, "logro", 2000).impuesto).toBe(600);
+        const ctx = calculo.crearContexto(db, AHORA);
+        expect(calculo.impuestoDe(ctx, G, "logro", 2000)).toEqual({ impuesto: 600, destino: "bote" });
+    });
 
     test("el simulacro no escribe y el pago real da el mismo total, una sola vez e idempotente", () => {
         const d = crearAtrasados(AHORA);

@@ -4,36 +4,32 @@ const { COLOR_AZUL } = require("../src/panelSonidos/constantes");
 const { FLAG_V2, SIN_MENCIONES } = require("../src/panelSonidos/v2");
 const formularios = require("../src/panelSonidos/opciones/formularios");
 const importar = require("../src/panelSonidos/opciones/importar");
-const premiar = require("../src/panelSonidos/premiar");
+const sonidosXp = require("../src/systems/sonidos/xp");
+const xpSystem = require("../src/systems/xpSystem");
 
 const G = "g-opciones-anadir";
 const PRIVADO = FLAG_V2 | MessageFlags.Ephemeral;
 const EFIMERO = MessageFlags.Ephemeral;
-const json = (payload) => JSON.parse(JSON.stringify(payload, (k, v) => (v && typeof v.toJSON === "function" ? v.toJSON() : v)));
-const hijos = (payload) => json(payload).components[0].components;
-const textos = (payload) =>
-    hijos(payload)
-        .filter((c) => c.type === 10)
-        .map((c) => c.content);
-const botones = (payload) =>
-    hijos(payload)
-        .filter((c) => c.type === 1)
-        .flatMap((f) => f.components.filter((c) => c.type === 2));
+const { json, children, textosDirectos, botonesDirectos } = require("./helpers/v2");
 
 function interaccion(customId = "", extra = {}) {
     const permisos = extra.permisos ?? { has: (p) => Boolean(extra.admin && p === "Administrator") };
+    const guildId = extra.guildId === undefined ? G : extra.guildId;
+    const userId = extra.userId ?? "u1";
     return {
-        guildId: extra.guildId === undefined ? G : extra.guildId,
+        guildId,
         channelId: "c1",
         customId,
-        user: { id: extra.userId ?? "u1", username: "ana", globalName: extra.nombre ?? "Ana" },
+        user: { id: userId, username: "ana", globalName: extra.nombre ?? "Ana" },
         member: {
+            id: userId,
             displayName: extra.nombre ?? "Ana",
-            voice: { channel: extra.voz ? { id: extra.voz } : null },
+            // Dos personas en el canal (como para que un sonido dé XP de verdad si algún flujo lo intentara).
+            voice: { channel: extra.voz ? { id: extra.voz, members: { filter: () => ({ size: 2 }) } } : null },
             roles: { cache: new Set(), permissions: permisos },
         },
         memberPermissions: permisos,
-        guild: { members: { me: { voice: { channelId: null } } } },
+        guild: { id: guildId, members: { me: { voice: { channelId: null } } } },
         fields: {
             getTextInputValue: (id) => extra.campos?.[id] ?? "",
             getStringSelectValues: (id) => extra.selects?.[id] ?? [],
@@ -59,6 +55,7 @@ const impFake = (extra = {}) => ({
 
 beforeEach(() => {
     importar._reiniciar();
+    sonidosXp._reiniciar();
 });
 
 afterEach(() => {
@@ -85,7 +82,7 @@ describe("Decir y Proponer en V2 (#860)", () => {
     });
 
     test("Decir avisa en Sonando ahora al empezar y no da XP", async () => {
-        const espiaPremiar = jest.spyOn(premiar, "premiarSonido");
+        const espiaXp = jest.spyOn(xpSystem, "addXp").mockResolvedValue({});
         const fin = jest.fn();
         const anunciar = jest.fn(() => fin);
         const decir = jest.fn(async (guildId, canal, datos, deps) => {
@@ -102,7 +99,7 @@ describe("Decir y Proponer en V2 (#860)", () => {
         expect(i.deferUpdate).toHaveBeenCalled();
         expect(decir).toHaveBeenCalledWith(
             G,
-            { id: "voz-1" },
+            expect.objectContaining({ id: "voz-1" }),
             { texto, voz: "es-ES-AlvaroNeural", userId: "u1", autor: "Ana" },
             expect.any(Object),
         );
@@ -114,7 +111,7 @@ describe("Decir y Proponer en V2 (#860)", () => {
         });
         expect(fin).toHaveBeenCalled();
         expect(i.followUp).not.toHaveBeenCalled();
-        expect(espiaPremiar).not.toHaveBeenCalled();
+        expect(espiaXp).not.toHaveBeenCalled();
     });
 
     test("Decir dice el fallo en privado y sin mensaje se queda igual", async () => {
@@ -190,8 +187,7 @@ describe("YouTube y vista previa en V2 (#860)", () => {
             const i = interaccion("snd_modal_yt", { campos: { ...base, ...cambio } });
             await importar.enviarYoutube(i, { descargarTramo, importar: impFake() });
             expect(i.deferReply).toHaveBeenCalledWith({ flags: EFIMERO });
-            expect(i.editReply.mock.calls[0][0]).toContain("❌");
-            if (cambio.nombre === undefined) expect(i.editReply.mock.calls[0][0]).toBe(esperado);
+            expect(i.editReply.mock.calls[0][0]).toBe(esperado);
         }
         expect(descargarTramo).not.toHaveBeenCalled();
     });
@@ -213,12 +209,12 @@ describe("YouTube y vista previa en V2 (#860)", () => {
         expect(payload).not.toHaveProperty("content");
         expect(payload).not.toHaveProperty("embeds");
         expect(json(payload).components[0]).toMatchObject({ type: ComponentType.Container, accent_color: COLOR_AZUL });
-        expect(hijos(payload).map((c) => c.type)).toEqual([ComponentType.TextDisplay, ComponentType.File, ComponentType.ActionRow]);
-        expect(hijos(payload)[1]).toEqual({ type: 13, file: { url: "attachment://Mi-sonido.mp3" } });
+        expect(children(payload).map((c) => c.type)).toEqual([ComponentType.TextDisplay, ComponentType.File, ComponentType.ActionRow]);
+        expect(children(payload)[1]).toEqual({ type: 13, file: { url: "attachment://Mi-sonido.mp3" } });
         expect(payload.files).toHaveLength(1);
         expect(payload.files[0].name).toBe("Mi-sonido.mp3");
-        expect(textos(payload)[0]).toContain("👂 **Mi sonido** · escúchalo antes de añadirlo.");
-        const fila = botones(payload);
+        expect(textosDirectos(payload)[0]).toContain("👂 **Mi sonido** · escúchalo antes de añadirlo.");
+        const fila = botonesDirectos(payload);
         expect(fila.map((b) => b.custom_id)).toEqual(["snd_imp_play_tok", "snd_imp_ok_tok", "snd_imp_no_tok"]);
         expect(fila.map((b) => b.label)).toEqual(["▶ Soltar en el canal", "📥 Proponer", "Descartar"]);
         expect(payload.components.length).toBe(1);
@@ -234,13 +230,13 @@ describe("YouTube y vista previa en V2 (#860)", () => {
             const i = interaccion("snd_modal_yt");
             const p = importar.vistaPrevia(i, nombre, Buffer.from("x"), { importar: imp, ventajas: { tiene: () => false } });
             expect(p.files[0].name).toBe(archivoEsperado);
-            const componenteFile = hijos(p).find((c) => c.type === ComponentType.File);
+            const componenteFile = children(p).find((c) => c.type === ComponentType.File);
             expect(componenteFile).toEqual({
                 type: 13,
                 file: { url: `attachment://${archivoEsperado}` },
             });
             expect(componenteFile.file.url).toBe(`attachment://${p.files[0].name}`);
-            expect(textos(p)[0]).toContain(`👂 **${nombre}**`);
+            expect(textosDirectos(p)[0]).toContain(`👂 **${nombre}**`);
         }
     });
 
@@ -248,19 +244,19 @@ describe("YouTube y vista previa en V2 (#860)", () => {
         const imp = impFake({ preparar: jest.fn(() => "t2") });
         const admin = interaccion("snd_modal_yt", { admin: true });
         const p1 = importar.vistaPrevia(admin, "Clip", Buffer.from("x"), { importar: imp });
-        expect(botones(p1).find((b) => b.custom_id === "snd_imp_ok_t2").label).toBe("💾 Guardar");
+        expect(botonesDirectos(p1).find((b) => b.custom_id === "snd_imp_ok_t2").label).toBe("💾 Guardar");
         const ventaja = interaccion("snd_modal_yt");
         const p2 = importar.vistaPrevia(ventaja, "Clip", Buffer.from("x"), {
             importar: imp,
             ventajas: { tiene: () => true },
         });
-        expect(botones(p2).find((b) => b.custom_id === "snd_imp_ok_t2").label).toBe("💾 Guardar");
+        expect(botonesDirectos(p2).find((b) => b.custom_id === "snd_imp_ok_t2").label).toBe("💾 Guardar");
         const normal = interaccion("snd_modal_yt");
         const p3 = importar.vistaPrevia(normal, "Clip", Buffer.from("x"), {
             importar: imp,
             ventajas: { tiene: () => false },
         });
-        expect(botones(p3).find((b) => b.custom_id === "snd_imp_ok_t2").label).toBe("📥 Proponer");
+        expect(botonesDirectos(p3).find((b) => b.custom_id === "snd_imp_ok_t2").label).toBe("📥 Proponer");
     });
 
     test("YouTube no permite dos descargas a la vez de la misma persona", async () => {
@@ -297,7 +293,7 @@ describe("botones snd_imp_* de la vista previa (#860)", () => {
     });
 
     test("Soltar en el canal suena, anuncia con Sonando ahora y no da XP", async () => {
-        const espiaPremiar = jest.spyOn(premiar, "premiarSonido");
+        const espiaXp = jest.spyOn(xpSystem, "addXp").mockResolvedValue({});
         const fin = jest.fn();
         const anunciar = jest.fn(() => fin);
         const imp = impFake({ obtener: () => p });
@@ -313,14 +309,14 @@ describe("botones snd_imp_* de la vista previa (#860)", () => {
         expect(i.deferUpdate).toHaveBeenCalled();
         expect(directo.soltarDatos).toHaveBeenCalledWith(
             G,
-            { id: "voz-1" },
+            expect.objectContaining({ id: "voz-1" }),
             { clave: "suelto:u1", datos: p.datos },
             expect.objectContaining({ alEmpezar: expect.any(Function) }),
         );
         expect(anunciar).toHaveBeenCalledWith({ guildId: G, sonidoId: "suelto:u1", nombre: "Clip", quien: "Ana" });
         expect(fin).toHaveBeenCalled();
         expect(i.followUp).not.toHaveBeenCalled();
-        expect(espiaPremiar).not.toHaveBeenCalled();
+        expect(espiaXp).not.toHaveBeenCalled();
     });
 
     test("Soltar sin permiso o si falla lo dice en privado", async () => {
@@ -362,7 +358,7 @@ describe("botones snd_imp_* de la vista previa (#860)", () => {
             expect(payload).not.toHaveProperty("embeds");
             expect(payload.attachments).toEqual([]);
             expect(contarComponentes(payload)).toBe(2);
-            expect(textos(payload)[0]).toBe(
+            expect(textosDirectos(payload)[0]).toBe(
                 adminEsperado ? "✅ **Clip** añadido al panel." : "📥 **Clip** enviado. Cuando un admin lo revise, te aviso por DM.",
             );
         }
@@ -381,7 +377,7 @@ describe("botones snd_imp_* de la vista previa (#860)", () => {
         expect(payload.flags).toBe(PRIVADO);
         expect(payload).not.toHaveProperty("content");
         expect(payload.attachments).toEqual([]);
-        expect(textos(payload)[0]).toBe("Descartado.");
+        expect(textosDirectos(payload)[0]).toBe("Descartado.");
     });
 });
 

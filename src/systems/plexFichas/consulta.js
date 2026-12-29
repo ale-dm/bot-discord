@@ -2,14 +2,9 @@
 // servidor con sus listas leídas, y qué cuenta como anime. No llama a Tautulli.
 const db = require("../../core/db");
 const guildSettings = require("../guildSettings");
+const { normalizarTexto } = require("../../core/texto");
 
-const normalizar = (s) =>
-    String(s ?? "")
-        .normalize("NFD")
-        .replace(/[̀-ͯ]/g, "")
-        .toLowerCase()
-        .replace(/\s+/g, " ")
-        .trim();
+const normalizar = (s) => normalizarTexto(s, { espacios: true });
 /** La misma película aunque esté en dos bibliotecas (la normal y la 4K) o se haya vuelto a añadir con otra clave. */
 const clavePelicula = (titulo, anio) => `${normalizar(titulo)}|${Number(anio) || ""}`;
 const leerJson = (v, porDefecto) => {

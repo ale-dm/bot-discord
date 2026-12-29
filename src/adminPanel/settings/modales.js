@@ -1,5 +1,6 @@
 const { MessageFlags } = require("discord.js");
 const { canalElegido, canalesElegidos, rolesElegidos, opcionElegida } = require("../common");
+const { responderAlOrigen } = require("../../discord/respuestas");
 
 // Una hora (0-23) del desplegable; null si no es válida, para que el manejador lo diga.
 function horaElegida(fields, id) {
@@ -12,7 +13,7 @@ const { guardarAuditado } = require("./guardar");
 const { modalDuendeVoz } = require("./duendeVoz");
 const duendeDiccionario = require("./duendeDiccionario");
 const probabilidadCanal = require("./probabilidadCanal");
-const { buildDuendePanel, buildEventosPanel } = require("./vistas");
+const { JUEGOS_POR_CAMPO, buildDuendePanel, buildEventosPanel } = require("./vistas");
 const { guardarSeguro, guardarDeposito } = require("./economia");
 const { guardarAnadir, guardarQuitar } = require("./autoroles");
 const { guardarNuevo, guardarRequisitos } = require("./sorteos");
@@ -84,8 +85,7 @@ async function modalDuendeTono(interaction, id, guildId) {
         "duende.canales_formales": formales.join(","),
     };
     guardarAuditado(guildId, interaction.user.id, "settings.duende.tono", valores);
-    if (interaction.isFromMessage?.()) await interaction.update(buildDuendePanel(guildId));
-    else await interaction.reply({ content: "✅ Tono del Duende actualizado.", flags: MessageFlags.Ephemeral });
+    await responderAlOrigen(interaction, () => buildDuendePanel(guildId), { privado: "✅ Tono del Duende actualizado." });
     return true;
 }
 
@@ -124,8 +124,6 @@ async function modalCasinoLimits(interaction, id, guildId) {
 }
 
 // Tope de apuesta y cooldown por juego (#460, #461): un número por juego; vacío o 0 = vale el general.
-const JUEGOS_POR_CAMPO = { bj: "blackjack", slots: "tragaperras", ruleta: "ruleta", ppt: "ppt", adivinar: "adivinar" };
-
 function valoresPorJuego(interaction, prefijo) {
     const valores = {};
     for (const [campo, juego] of Object.entries(JUEGOS_POR_CAMPO)) {
@@ -253,8 +251,7 @@ async function modalEventosXp(interaction, id, guildId) {
         valores = { "eventos.casino_activo": interaction.fields.getRadioGroup("activo"), "eventos.casino_pct": pct };
     }
     guardarAuditado(guildId, interaction.user.id, "settings.eventos.update", valores);
-    if (interaction.isFromMessage?.()) await interaction.update(buildEventosPanel(guildId));
-    else await interaction.reply({ content: "✅ Eventos actualizados.", flags: MessageFlags.Ephemeral });
+    await responderAlOrigen(interaction, () => buildEventosPanel(guildId), { privado: "✅ Eventos actualizados." });
     return true;
 }
 

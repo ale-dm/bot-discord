@@ -53,6 +53,28 @@ Opcional: en el stack, **GitOps updates** → Polling (p. ej. cada 5 min) despli
 Al arrancar se aplican solas las **migraciones** de BD pendientes (`src/core/migrations/`); en
 `docker logs` / `logs/app-log.txt` aparece cada una como `[Migraciones] Aplicada NNN_...`.
 
+### Fotos semanales de los rankings de `/perfil` (migración 122, 2026-12-28)
+
+La migración `122_ranking_fotos` crea la tabla `ranking_fotos`, que guarda el orden de todos los puestos de cada
+ranking de `/perfil` una vez por semana (clave del lunes en hora de Madrid) para enseñar las flechas de subida y bajada
+(#694). La foto se toma los lunes desde las 10:00 o, si el bot estaba apagado, al arrancar esa misma semana; las
+semanas sin foto no inventan cambios. No hay variables de entorno nuevas ni comandos nuevos.
+
+### Récords personales de `/perfil` (migración 121, 2026-12-28)
+
+La migración `121_perfil_records` crea la tabla `perfil_records` para guardar los récords personales de #995 (mejor
+día de XP, mejor día en voz y mejor racha) fuera de los días que se limpian. Al aplicarse la rellena con lo que hay en
+`xp_diaria` (los días que conserve ese servidor), `xp_voz_diaria` y `xp_users.streak_max`; no pide nada más ni cambia
+variables de entorno. La racha antigua queda sin fecha (no se inventa) y, si había XP o voz de antes de los días
+guardados, la pantalla avisa desde cuándo cuentan los récords.
+
+### Tarjeta de `/perfil` por rango (migración 120, 2026-12-28)
+
+La migración `120_perfil_tarjeta` crea la tabla `perfil_tarjeta` para guardar por servidor y persona el estilo de rango
+elegido para la tarjeta de 👤 Perfil (#692). Se aplica sola al arrancar el contenedor nuevo; no hay variables de entorno
+nuevas ni que reconstruir la imagen por dependencias. Los datos de la tabla son opcionales: sin fila, cada tarjeta usa
+el estilo automático de su rango actual.
+
 ### Tragaperras con GIF por tirada (sin migración, 2026-12-28)
 
 - El bot genera ahora un GIF de los carretes en cada tirada (#1040) con `omggif` y `gifenc`, que pasan de

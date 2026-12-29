@@ -5,8 +5,7 @@
 // (un reinicio la cortó), se cierra devolviendo a cada uno las fichas que tenía al empezar la mano. Sin Discord.
 const db = require("../../core/db");
 const dinero = require("../dinero");
-const autoexclusion = require("../casinoAutoexclusion");
-const limitePerdidas = require("../limitePerdidas");
+const { motivoAutoexclusion, motivoLimite } = require("../casinoBloqueo");
 const { fmtNumero } = require("../../core/formato");
 
 const CIEGAS = { sb: 50, bb: 100 };
@@ -33,13 +32,13 @@ const activa = (guildId) =>
 
 /** Se sienta comprando `compra` fichas con efectivo. */
 function sentarse(mesaId, userId, compra, ahora = Date.now()) {
-    const bloqueo = autoexclusion.mensajeBloqueo(userId, ahora);
-    if (bloqueo) return error(String(bloqueo).replace(/^❌\s*/, ""));
+    const bloqueo = motivoAutoexclusion(userId, ahora);
+    if (bloqueo) return error(bloqueo);
     if (!Number.isInteger(compra) || compra < COMPRA_MIN || compra > COMPRA_MAX) {
         return error(`Te sientas con de ${fmtNumero(COMPRA_MIN)} a ${fmtNumero(COMPRA_MAX)} fichas (ciegas de ${CIEGAS.sb}/${CIEGAS.bb}).`);
     }
-    const tope = limitePerdidas.motivoDeBloqueo(userId, compra, ahora);
-    if (tope) return error(String(tope).replace(/^❌\s*/, ""));
+    const tope = motivoLimite(userId, compra, ahora);
+    if (tope) return error(tope);
     return db.transaction(() => {
         const m = obtener(mesaId);
         if (!m || m.estado === "cerrada") return error("Esta mesa ya está cerrada.");

@@ -1,12 +1,10 @@
 // 🔁 Repetir la última lectura de /voz (#663): vuelve a encolar la misma frase con la misma voz y velocidad,
 // como lectura de quien pulsa, sin duplicarla si ya está sonando o esperando en la cola.
-const { createLogger } = require("../../core/logger");
 const { efimero } = require("../../discord/respuestas");
 const tts = require("../../systems/tts");
 const vozUltima = require("../../systems/vozUltima");
-const { quienDe } = require("./comun");
+const { avisoPosterior, encolarLectura } = require("./encolar");
 
-const log = createLogger("Voz");
 const AVISO_SIN_LECTURA = "🔁 No hay ninguna lectura reciente de /voz que repetir.";
 const AVISO_YA_EN_COLA = "🔁 Esa lectura ya está sonando o en la cola.";
 const AVISO_REPITIENDO = "🔁 Repitiendo la última lectura...";
@@ -32,25 +30,14 @@ async function repetir(interaction, deps = {}) {
     if (!ultima) return interaction.reply(efimero(AVISO_SIN_LECTURA));
     if (yaEnCola(guildId, ultima, sistema)) return interaction.reply(efimero(AVISO_YA_EN_COLA));
     let respondida = null;
-    const avisar = (content) =>
-        Promise.resolve(respondida)
-            .then(() => interaction.followUp(efimero(content)))
-            .catch((e) => log.warn(`No pude avisar de una lectura repetida en ${guildId}: ${e.message}`));
-    const r = sistema.encolar(
-        guildId,
-        {
-            texto: ultima.texto,
-            voz: ultima.voz,
-            ...(ultima.efecto && { efecto: ultima.efecto }),
-            ...(ultima.sonido && { sonido: ultima.sonido, miembro: interaction.member }),
-            usuarioId: interaction.user?.id,
-            autor: quienDe(interaction),
-            canal: interaction.member?.voice?.channel ?? null,
-            origen: "tts",
-            avisar,
-        },
-        deps.ttsDeps || {},
-    );
+    const avisar = avisoPosterior(interaction, () => respondida, "una lectura repetida");
+    const r = encolarLectura(interaction, sistema, deps, {
+        texto: ultima.texto,
+        voz: ultima.voz,
+        efecto: ultima.efecto,
+        sonido: ultima.sonido,
+        avisar,
+    });
     if (!r.ok) return interaction.reply(efimero(r.motivo));
     const content = r.arranca ? AVISO_REPITIENDO : `🔁 Añadido a la cola (posición ${r.posicion})`;
     respondida = interaction.reply(efimero(content));

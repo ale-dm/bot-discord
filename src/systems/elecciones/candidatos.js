@@ -3,6 +3,7 @@
 // es un bot y cuándo entró en el servidor.
 const repo = require("./repositorio");
 const { ajustes, DIA_MS } = require("./ajustes");
+const { limpiarTexto } = require("../../core/texto");
 
 /** Lo que cabe en un desplegable de Discord: a partir de aquí no se admiten más inscripciones. */
 const MAX_CANDIDATOS = 25;
@@ -65,19 +66,14 @@ function retirarse(guildId, userId) {
     return { ok: true, eleccion };
 }
 
-const linea = (t) =>
-    String(t ?? "")
-        .replace(/\s+/g, " ")
-        .trim();
-
 /**
  * Limpia y valida un programa: partido de 2 a 40 caracteres, eslogan de 3 a 100, título de 3 a 100 y texto de 20 a 4000.
  * @returns {{ ok: true, partido: string, eslogan: string, titulo: string, texto: string } | { ok: false, mensaje: string }}
  */
 function validarPrograma({ partido, eslogan, titulo, texto }) {
-    const p = linea(partido);
-    const e = linea(eslogan);
-    const t = linea(titulo);
+    const p = limpiarTexto(partido);
+    const e = limpiarTexto(eslogan);
+    const t = limpiarTexto(titulo);
     const x = String(texto ?? "").trim();
     if (p.length < PARTIDO_MIN || p.length > PARTIDO_MAX)
         return error(`❌ El nombre del partido va de ${PARTIDO_MIN} a ${PARTIDO_MAX} caracteres.`);

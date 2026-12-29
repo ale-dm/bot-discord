@@ -8,6 +8,7 @@ const roles = require("./xp/roles");
 const progreso = require("./xp/progreso");
 const actividad = require("./xp/actividad");
 const evolucion = require("./xp/evolucion");
+const rankingMes = require("./xp/rankingMes");
 
 module.exports = {
     ensureGuildDefaults: config.ensureGuildDefaults,
@@ -28,6 +29,8 @@ module.exports = {
     handleMessageXp: actividad.handleMessageXp,
     handleVoiceStateUpdate: actividad.handleVoiceStateUpdate,
     voiceTick: actividad.voiceTick,
+    nivelDe: progreso.nivelDe,
+    datosTarjetaSinCrear: progreso.datosTarjetaSinCrear,
     getProfile: progreso.getProfile,
     getTop: progreso.getTop,
     getVozMes: progreso.getVozMes,
@@ -38,6 +41,9 @@ module.exports = {
     puestoVoz: progreso.puestoVoz,
     getTopVozMes: progreso.getTopVozMes,
     puestoVozMes: progreso.puestoVozMes,
+    getXpMesActual: rankingMes.getXpMesActual,
+    getTopXpMes: rankingMes.getTopXpMes,
+    puestoXpMes: rankingMes.puestoXpMes,
     getLevelHistory: progreso.getLevelHistory,
     addXp: progreso.addXp,
     adjustUserXp: progreso.adjustUserXp,
@@ -57,6 +63,7 @@ module.exports = {
     getTopRachas: progreso.getTopRachas,
     puestoRacha: progreso.puestoRacha,
     getEffectiveStreak: rachas.getEffectiveStreak,
+    estadoRacha: rachas.estadoRacha,
     streakBonusPct: rachas.streakBonusPct,
     evolucionXp: evolucion.evolucionXp,
     primerDiaXp: evolucion.primerDia,

@@ -50,7 +50,7 @@ function dmProgramas(eleccion, finalistas, nombreServidor, nombres) {
         content:
             `🏛️ **Empiezan las elecciones generales en ${nombreServidor}.** Estos son los programas de los candidatos. ` +
             `Vota en el canal de las elecciones antes del ${ts(eleccion.fase_fin, "f")}.\n` +
-            "-# Puedes dejar de recibir estos avisos con /avisos → 🗳️ Elecciones.",
+            "-# Puedes dejar de recibir estos avisos en /perfil → ⚙️ Mis ajustes → 🔔 Avisos por DM.",
         embeds: embedsProgramas(finalistas, nombres),
         allowedMentions: { parse: [] },
     };

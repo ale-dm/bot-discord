@@ -4,13 +4,14 @@ const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("
 const plexResenas = require("../systems/plexResenas");
 const guildSettings = require("../systems/guildSettings");
 const plexListas = require("../systems/plexListas");
+const { recortar: recorte } = require("../core/formato");
+const { paginaDeLista } = require("./menuPaginado");
 
 const COLOR = 0xe5a00d;
 const POR_PAGINA = 5;
 const VISTAS = ["mias", "ultimas", "mejores"];
 const TITULO_VISTA = { mias: "📝 Mis reseñas", ultimas: "🆕 Últimas", mejores: "🏆 Mejor valoradas" };
 
-const recorte = (t, n = 60) => (String(t || "").length > n ? `${String(t).slice(0, n - 1)}…` : String(t || ""));
 const num = (n) => String(n).replace(".", ",");
 const cabe = (prefijo, clave) => `${prefijo}${clave}`.length <= 100;
 
@@ -50,9 +51,10 @@ function filaVistas(vista, oculto) {
 function pantallaResenas(guildId, userId, vista = "mias", pagina = 0, aviso = "") {
     const v = VISTAS.includes(vista) ? vista : "mias";
     const items = itemsDe(guildId, userId, v);
-    const total = Math.max(1, Math.ceil(items.length / POR_PAGINA));
-    const p = Math.max(0, Math.min(total - 1, Number(pagina) || 0));
-    const trozo = items.slice(p * POR_PAGINA, (p + 1) * POR_PAGINA);
+    const pag = paginaDeLista(items, pagina, { tamano: POR_PAGINA });
+    const total = pag.paginas;
+    const p = pag.pagina;
+    const trozo = pag.items;
     const lineas = trozo.map((i) => linea(i, v));
     const embed = new EmbedBuilder()
         .setTitle(`⭐ Reseñas · ${TITULO_VISTA[v]}`)
@@ -154,11 +156,7 @@ function pantallaTitulo(guildId, userId, clave, aviso = "") {
 
 /** ¿Es uno de los admins de las alertas? (para dejarle borrar reseñas ajenas) */
 function esAdmin(guildId, userId) {
-    const ids = String(guildSettings.getSettings(guildId).alertas.admin_ids || "")
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean);
-    return ids.includes(String(userId));
+    return guildSettings.parseCsvIds(guildSettings.getSettings(guildId).alertas.admin_ids).includes(String(userId));
 }
 
 module.exports = { pantallaResenas, pantallaTitulo, esAdmin };

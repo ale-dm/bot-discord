@@ -4,11 +4,12 @@ const db = require("../src/core/db");
 const xp = require("../src/systems/xpSystem");
 const perfilPanel = require("../src/paneles/perfil");
 const { barras, evolucionXp } = require("../src/systems/xp/evolucion");
+const { campo: campoV2 } = require("./helpers/v2");
 
 let n = 0;
 const nuevoGuild = () => `pr-xp30-${++n}`;
 const guild = (id) => ({ id, name: "Servidor", members: { cache: new Map(), fetch: async () => null }, iconURL: () => null });
-const campo = (embed) => embed.embeds[0].data.fields.find((f) => f.name === "📈 XP · últimos 30 días").value;
+const campo = (payload) => campoV2(payload, "📈 XP · últimos 30 días");
 const dia = (g, u, fecha, valor) =>
     db.prepare("INSERT INTO xp_diaria (guildId, userId, dia, xp) VALUES (?, ?, ?, ?)").run(g, u, fecha, valor);
 

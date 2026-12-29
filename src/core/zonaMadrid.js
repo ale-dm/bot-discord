@@ -67,4 +67,20 @@ function fechaMadridAMs(texto) {
     return ok ? ms : null;
 }
 
-module.exports = { fechaMadridAMs, momentoMadrid, aFecha, sumarDias, diaSemana, lunesDe, semanaAnterior, desfaseMadrid };
+/** Milisegundos de las 00:00 de Madrid de un día «AAAA-MM-DD» (null si no es una fecha válida). */
+function inicioDiaMadrid(dia) {
+    const [anio, mes, d] = String(dia).split("-");
+    return fechaMadridAMs(`${d}/${mes}/${anio}`);
+}
+
+module.exports = {
+    fechaMadridAMs,
+    inicioDiaMadrid,
+    momentoMadrid,
+    aFecha,
+    sumarDias,
+    diaSemana,
+    lunesDe,
+    semanaAnterior,
+    desfaseMadrid,
+};

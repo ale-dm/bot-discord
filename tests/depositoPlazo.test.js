@@ -8,6 +8,7 @@ const panel = require("../src/paneles/deposito");
 const envios = require("../src/discord/envios/depositos");
 const { handleModal } = require("../src/perfil/dinero");
 const { handleSettingsModal } = require("../src/adminPanel/settings/modales");
+const { texto: textoV2, titulo: tituloV2, ids: idsV2, botones: botonesV2 } = require("./helpers/v2");
 
 const G = "g-deposito";
 const AHORA = Date.UTC(2026, 0, 1);
@@ -125,46 +126,54 @@ describe("pantalla de /perfil", () => {
     test("sin depósito enseña los tres plazos y sus intereses", () => {
         conBanco("u-panel", 5000);
         const payload = panel.buildDeposito("u-panel", G);
-        const ids = payload.components[0].toJSON().components.map((c) => c.custom_id);
-        expect(ids).toEqual(["dinero_deposito_abrir_7", "dinero_deposito_abrir_30", "dinero_deposito_abrir_90", "dinero_panel"]);
-        const labels = payload.components[0].toJSON().components.map((c) => c.label);
-        expect(labels[0]).toBe("7 días · 1 %");
-        expect(payload.embeds[0].toJSON().description).toContain("banco");
+        expect(idsV2(payload)).toEqual([
+            "dinero_deposito_abrir_7",
+            "dinero_deposito_abrir_30",
+            "dinero_deposito_abrir_90",
+            `perfil_ecosec_${"u-panel"}_${"u-panel"}_seguridad`,
+            `perfil_depositoinfo_${"u-panel"}_${"u-panel"}`,
+        ]);
+        expect(botonesV2(payload)[0].label).toBe("7 días · 1 %");
+        expect(textoV2(payload)).toContain("banco");
+        expect(textoV2(payload)).toContain("### 🪙 Límites");
     });
 
     test("con depósito activo enseña el importe, el interés y el botón de cancelar", () => {
         conBanco("u-panel-activo", 10000);
         depositos.crear("u-panel-activo", G, 10000, 7);
-        const embed = panel.buildDeposito("u-panel-activo", G).embeds[0].toJSON();
-        expect(embed.fields.find((f) => f.name === "Importe").value).toContain("10.000");
-        expect(embed.fields.find((f) => f.name === "Interés").value).toContain("100");
-        expect(embed.fields.find((f) => f.name === "Al vencer").value).toContain("10.100");
-        const ids = panel
-            .buildDeposito("u-panel-activo", G)
-            .components[0].toJSON()
-            .components.map((c) => c.custom_id);
-        expect(ids).toContain("dinero_deposito_cancelar");
+        const payload = panel.buildDeposito("u-panel-activo", G);
+        const t = textoV2(payload);
+        expect(t).toContain("### 📈 Depósito en curso");
+        expect(t).toContain("Importe: **10.000** 🪙 · interés: **+100** 🪙 (1 %) · al vencer: **10.100** 🪙");
+        expect(t).toContain("plazo: **7 días**");
+        expect(idsV2(payload)).toEqual(
+            expect.arrayContaining([
+                "dinero_deposito_cancelar",
+                `perfil_ecosec_${"u-panel-activo"}_${"u-panel-activo"}_seguridad`,
+                `perfil_depositoinfo_${"u-panel-activo"}_${"u-panel-activo"}`,
+            ]),
+        );
     });
 
     test("la confirmación de cancelar avisa de lo que se pierde", () => {
         conBanco("u-confirma", 10000);
         depositos.crear("u-confirma", G, 10000, 7);
-        const embed = panel.buildConfirmar("u-confirma", G).embeds[0].toJSON();
-        expect(embed.title).toContain("Cancelar");
-        expect(embed.description).toContain("pierdes **100**");
+        const payload = panel.buildConfirmar("u-confirma", G);
+        expect(tituloV2(payload)).toContain("Cancelar");
+        expect(textoV2(payload)).toContain("pierdes **100**");
+        expect(textoV2(payload)).toContain("vuelven **10.000** 🪙 al banco");
+        expect(idsV2(payload)).toEqual(expect.arrayContaining(["dinero_deposito_confirmar", "dinero_deposito"]));
     });
 });
 
 describe("aviso por DM al vencer", () => {
     function clienteFalso(envia = true) {
+        const send = jest.fn(async () => {
+            if (!envia) throw Object.assign(new Error("DMs cerrados"), { code: 50007 });
+        });
         return {
-            users: {
-                fetch: jest.fn(async () => ({
-                    send: jest.fn(async () => {
-                        if (!envia) throw Object.assign(new Error("DMs cerrados"), { code: 50007 });
-                    }),
-                })),
-            },
+            users: { fetch: jest.fn(async () => ({ send })) },
+            send,
         };
     }
 
@@ -176,7 +185,11 @@ describe("aviso por DM al vencer", () => {
         expect(pagados).toHaveLength(1);
         expect(dinero.banco("u-dm")).toBe(10100);
         expect(client.users.fetch).toHaveBeenCalledWith("u-dm");
-        expect(client.users.fetch.mock.results[0].value).toBeDefined();
+        expect(client.send).toHaveBeenCalledTimes(1);
+        const aviso = client.send.mock.calls[0][0].content;
+        expect(aviso).toContain("10.000");
+        expect(aviso).toContain("10.100");
+        expect(aviso).toContain("+100");
     });
 
     test("con los DM cerrados el dinero vuelve igual", async () => {
@@ -199,7 +212,7 @@ describe("formulario y panel admin", () => {
         };
         expect(await handleModal({}, i)).toBeUndefined();
         expect(depositos.estado("u-modal").importe).toBe(5000);
-        expect(i.update.mock.calls[0][0].embeds[0].toJSON().title).toBe("📈 Depósito a plazo");
+        expect(tituloV2(i.update.mock.calls[0][0])).toBe("📈 Depósito a plazo");
     });
 
     test("guarda los ajustes del depósito y los audita", async () => {

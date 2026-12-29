@@ -9,6 +9,8 @@ const sonando = require("../../../systems/sonidos/sonando");
 const xpSonidos = require("../../../systems/sonidos/xp");
 const { procesarResultadoXp } = require("../../../discord/envios/xp");
 const { createLogger } = require("../../../core/logger");
+const { normalizarTexto } = require("../../../core/texto");
+const { miembroDe } = require("./base");
 
 const log = createLogger("Duende");
 
@@ -36,13 +38,7 @@ const DUENDE_SONIDOS_TOOL_DECLARATIONS = [
 
 const REALES_SONIDOS = { sonidos, ajustes, presencia, sonando, xpSonidos, procesarResultadoXp };
 
-const normalizarNombre = (texto) =>
-    String(texto ?? "")
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .toLocaleLowerCase("es")
-        .replace(/[^a-z0-9]+/g, " ")
-        .trim();
+const normalizarNombre = (texto) => normalizarTexto(texto, { signos: true, locale: true });
 
 function distancia(a, b) {
     const prev = Array.from({ length: b.length + 1 }, (_, i) => i);
@@ -102,21 +98,6 @@ function respuestaNoEncontrado(consultaOriginal, usables) {
         error: `No hay ningún sonido parecido a «${consultaOriginal}».`,
         sugerencias: usables.slice(0, 5).map((s) => s.nombre),
     };
-}
-
-async function miembroDe(ctx) {
-    if (ctx.member) return ctx.member;
-    const miembros = ctx.guild?.members;
-    const enCache = miembros?.cache?.get?.(ctx.userId);
-    if (enCache) return enCache;
-    if (typeof miembros?.fetch === "function") {
-        try {
-            return await miembros.fetch(ctx.userId);
-        } catch {
-            return null;
-        }
-    }
-    return null;
 }
 
 function nombreQuien(ctx, member) {

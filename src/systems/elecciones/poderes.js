@@ -4,6 +4,7 @@
 const repo = require("./repositorio");
 const presidencia = require("./repositorioPresidencia");
 const { ajustes, MIN_MS } = require("./ajustes");
+const { limpiarTexto } = require("../../core/texto");
 
 const TIPOS_SANCION = { silencio: "🔇 silencio", sordera: "🙉 sordera" };
 const NOMBRE_MIN = 2;
@@ -81,9 +82,7 @@ function sancionar(eleccion, userId, tipo, minutos, ahora = Date.now()) {
 
 /** Limpia el nombre de un canal nuevo: de 2 a 50 caracteres, sin saltos de línea. */
 function validarNombreCanal(nombre) {
-    const n = String(nombre ?? "")
-        .replace(/\s+/g, " ")
-        .trim();
+    const n = limpiarTexto(nombre);
     if (n.length < NOMBRE_MIN || n.length > NOMBRE_MAX)
         return error(`❌ El nombre del canal va de ${NOMBRE_MIN} a ${NOMBRE_MAX} caracteres.`);
     return { ok: true, nombre: n };

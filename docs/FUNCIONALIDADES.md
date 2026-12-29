@@ -266,7 +266,7 @@ Migración 035: `duende_recuerdos_propuestos`. Tests: `tests/recuerdosAuto.test.
 - Cada persona puede tener un **multiplicador de coste** propio (subir de nivel le cuesta más o menos).
 - **⚡ Happy hour de XP** (F-EC-02): si un admin la activa (`/paneladmin` → ⚙️ Config Global → 🎉 Eventos), cada día
   de una hora a otra (hora de Madrid; de 20:00 a 22:00 por defecto, también puede pasar la medianoche) la XP se
-  multiplica (×2 por defecto). Mientras dura sale en `/perfil` → 👤 Perfil, debajo de la barra de XP.
+  multiplica (×2 por defecto). Mientras dura sale en `/perfil` → 👤 Perfil → **📊 Más detalles**.
 
 ### Niveles
 
@@ -313,8 +313,9 @@ por defecto volvían solos). Un servidor nuevo empieza con los rangos pero sin r
 - ⏱️ A las 17:00 avisa por DM a quien tenga racha de 2 días o más y aún no haya ganado XP ese día.
 - 💔 A las 00:30 avisa una sola vez a quien acaba de perder una racha de 3 días o más.
 
-Se ve en `/perfil` → 👤 Perfil: nivel, XP, progreso, rango, racha, puesto en el ranking, próxima recompensa y
-últimas subidas de nivel (antes era `/nivel`).
+Se ve en `/perfil` → 👤 Perfil: la tarjeta dibujada (nombre, rango, nivel, XP, puesto y vitrina) y, debajo, racha, voz,
+dinero, próxima recompensa y presentación; **📊 Más detalles** reúne XP total, logros, premios semanales, ventajas,
+últimos hitos, «a tu ritmo» (solo en tu perfil) y la evolución de XP de 30 días (antes era `/nivel`).
 
 ---
 
@@ -402,7 +403,7 @@ vuelven a mirar cada 3 días por si hay episodios nuevos). Lo que alguien ha vis
   `genero:Terror 5 desde:2026-10-01 hasta:2026-10-31` (Halloween), `genero:Familia 3 desde:2026-12-20 hasta:2027-01-06`
   (Navidad), `horas 10 hasta:2026-12-24`. La descripción dice las fechas. Pasado el `hasta`, solo lo ve quien lo
   consiguió.
-- **🍿 Ocultar mis logros de Plex** (en tu 🏅 Logros, si tienes Plex vinculado): tus logros de Plex no se anuncian, los
+- **🍿 Ocultar mis logros de Plex** (en tu 🏅 Logros y en ⚙️ Mis ajustes, si tienes Plex vinculado): tus logros de Plex no se anuncian, los
   demás no los ven en tu perfil (ni tu pantalla 🍿 Plex), no sales en los rankings de logros de Plex, el Duende no los
   cuenta y no se te dan los roles de Gordos. En el ranking semanal y en los de horas sí sales (no son logros).
 - No hay trofeos por país: Tautulli no da el país de las películas.
@@ -469,7 +470,7 @@ A quien oculta sus logros de Plex no se le dan. El bot necesita "Gestionar roles
 
 Cada logro de Plex (fijo o trofeo) es 🟢 **Fácil**, 🟡 **Normal** o 🎰 **Gordo del Plex** (los más difíciles). Se ve
 en `/perfil` → 🏅 Logros (junto a la categoría y, dentro del filtro 🍿 Plex, cuántos tienes de los que hay de cada
-dificultad: "🟢 Fácil: **3**/26") y en el anuncio. Los
+dificultad: «Fácil: **3**/26 · Normal: … · Gordo del Plex: …») y en el anuncio (allí con sus emojis 🟢 🟡 🎰). Los
 trofeos automáticos: temporada 🟢; serie, serie en un idioma, saga y director 🟡, y 🎰 si son largos (100 episodios o
 más, 8 películas de saga, 10 de un director); género 🟢 con 10 películas y 🟡 con 25; década 🟡. Los de admin, la que
 elija el admin. Panel admin → Plex → 🏆 Trofeos cuenta los creados de cada dificultad.
@@ -478,30 +479,49 @@ elija el admin. Panel admin → Plex → 🏆 Trofeos cuenta los creados de cada
 consigue: "🎉 @alguien desbloqueó logros: 🏅 …". El canal se elige en Config Global → Logros; en este servidor es el
 mismo que el de las subidas de nivel (`874776941000020018`, lo pone la migración 014). Sin canal, no se anuncia.
 
-Se ven en `/perfil` → 🏅 Logros (antes era `/logros`): lista con páginas y progreso, botón 🔢 Ir a página
-para saltar a cualquier página y 👁️ Ver secretos, un menú para **filtrar** por categoría —con la vista 🎯 A punto de
-conseguir con los logros en marcha de todas las categorías, de los más cerca a los menos, y la vista 🕒 Últimos
-conseguidos con los completados del más reciente al más antiguo, cada uno con su fecha (los de la importación de Plex
-con 📼 y su fecha de importación), también con páginas— (🍿 Plex solo sale a quien
-tiene logros de Plex; con 🍿 Plex elegido, otro menú con todo lo de Plex: todos, 🏆 solo los trofeos o una dificultad),
-y la opción del menú 🔎 **Buscar por nombre** que ignora tildes y mayúsculas y oculta los secretos sin conseguir. Los premios
-en monedas se cobran solos al conseguir cada logro (con su impuesto de ingreso; los de la importación de Plex con su %)
-y no hay menú de reclamar: los botones antiguos de mensajes ya enviados responden que ya se cobra solo y no pagan. En el perfil de
-otra persona se ven sus logros. **A quien no tiene Plex vinculado no le salen los logros de Plex que no
-tiene** (ni cuentan en su total de logros, en el perfil ni para el Duende); los que ya consiguió, sí. El ranking de
-logros está en 🏆 Rankings.
+Se ven en `/perfil` → 🏅 Logros (antes era `/logros`) en **bloques que no repiten lo que pinta la imagen** (#1258):
+arriba las **medallas dibujadas** de la página (#1075: las conseguidas con visto dorado, las pendientes con su aro y
+porcentaje y las secretas con «?» y «???», sin revelar secretos sin conseguir ni logros de Plex ocultos a otra
+persona); debajo, `Cobrados N · Página x/y` y una fila por logro con su **nombre en negrita**, descripción, categoría
+(con la dificultad en 🍿 Plex), rareza (`solo el 9 %` o `nadie lo tiene todavía`) e importación (`📼 importación 50 %`),
+sin barras ASCII ni «Completados»; con 🕒 Últimos conseguidos lleva además la fecha. Luego el desplegable **Qué logros
+ver** —categorías y las vistas 🎯 A punto de conseguir (los que están en marcha, de los más cerca a los menos) y 🕒
+Últimos conseguidos (del más reciente al más antiguo), con **⭐ Mi vitrina** en tu perfil y 🔎 **Buscar por nombre**
+(sin tildes ni mayúsculas y sin secretos sin conseguir)— y, con 🍿 Plex elegido, otro desplegable **Qué logros de Plex
+ver** (todos, 🏆 solo los trofeos o una dificultad) más el bloque `### 🍿 Plex por dificultad` (Fácil, Normal y Gordo
+del Plex con cuántos tienes de los que hay). Debajo, `◀ ▶ 👁️ Ver secretos · 🔢 Ir a página · 🍿 Ocultar/Ocultar mis
+logros de Plex · ℹ️` (el ℹ️ explica en privado la rareza, los secretos, ocultar Plex y la importación) y las pestañas
+y **Más**. Sin imagen (si falla el dibujo) salen también `Completados N/M (P %)` y el estado y progreso de cada logro
+en texto. Los premios en monedas se cobran solos al conseguir cada logro (con su impuesto de ingreso; los de la
+importación de Plex con su %) y no hay menú de reclamar: los botones antiguos de mensajes ya enviados responden que ya
+se cobra solo y no pagan. En el perfil de otra persona se ven sus logros. **A quien no tiene Plex vinculado no le
+salen los logros de Plex que no tiene** (ni cuentan en su total de logros, en el perfil ni para el Duende); los que ya
+consiguió, sí. El ranking de logros está en 🏆 Rankings.
 
 **⭐ Vitrina de logros**: en tu 🏅 Logros, la opción **⭐ Mi vitrina** del menú de filtros abre una pantalla privada para
 elegir hasta **3 logros conseguidos** (lista paginada, búsqueda por nombre sin tildes y 🧹 Vaciar para dejarla vacía).
-Solo se pueden elegir logros completados y el cambio se guarda al momento. Se enseñan en `/perfil` → 👤 Perfil en el campo
-**⭐ Vitrina**; a otras personas no se les muestran los logros de Plex que quien los consiguió haya ocultado.
+Solo se pueden elegir logros completados. La pantalla (#1258) lleva la **vista previa dibujada** arriba (#1077: avatar,
+apodo del servidor con su color de nombre, color elegido y vitrina, o «Vitrina: vacía»), `Página x/y · N logros`, el
+desplegable «Elige hasta 3 logros», `◀ ▶ 🔎 Buscar · 🧹 Vaciar` y `👤 Perfil · ℹ️` (el ℹ️ explica en privado las
+reglas); los nombres de la vista previa no se repiten en texto (sin imagen sí salen). **Elegir en el desplegable no
+guarda**: repinta la pantalla con el aviso **⏳ Cambios sin guardar** y muestra **✅ Guardar** y **Cancelar**; sin
+cambios pendientes no salen esos botones. Cancelar vuelve a lo guardado sin cambiar nada y 🧹 Vaciar sigue vaciando al
+momento; Guardar comprueba otra vez que los logros son tuyos y visibles y los guarda (pulsarlo dos veces no rompe nada).
+La selección pendiente viaja en el customId en un código corto (sobrevive a un reinicio, sin migración), respeta la
+página y la búsqueda, y los menús de mensajes ya publicados también enseñan la vista previa. Se enseñan en `/perfil` →
+👤 Perfil en el campo **⭐ Vitrina**; a otras personas no se les muestran los logros de Plex que quien los consiguió haya
+ocultado.
 
 ---
 
 ## 6. Perfil
 
 `/perfil [usuario] [seccion]` junta todo lo de una persona en pestañas, que salen siempre en la última fila (la
-actual, resaltada). Sustituye a `/nivel`, `/logros` y `/banco`. Con **`privado:sí`** la respuesta se ve solo quien lo
+actual, resaltada). Sustituye a `/nivel`, `/logros` y `/banco`. Todas sus pantallas (Perfil, Economía y sus
+subpantallas, Logros, Vitrina, Comparar, Color, Plex, Recompensas, Rankings, Mis ajustes y los avisos) usan **Components V2**; la
+navegación edita el mismo mensaje (los mensajes antiguos en embed se convierten al pulsar) y solo **◄ Perfil** de la
+portada del casino abre el perfil en un mensaje nuevo privado. Las menciones del texto no avisan a nadie y las
+respuestas se difieren antes del trabajo lento. Con **`privado:sí`** la respuesta se ve solo quien lo
 pide (no se publica en el canal) y todo lo que se abre desde ahí (pestañas, economía, juegos, apuestas, casino, Plex,
 comparar, color, vitrina, presentación...) también queda en privado, aunque se reinicie el bot; sin la opción, todo
 sigue en público igual que antes. Lo que es público por naturaleza (retos y revanchas, sesiones de cine, hablar al
@@ -513,30 +533,61 @@ restricciones que a `/perfil` (ACL, canales, roles, comando desactivado y modo m
 privado que los bots no tienen perfil. Con **`con:@otra`** (o desde
 el botón **⚖️ Comparar con otra persona** de 👤 Perfil) enseña los dos perfiles lado a lado, con el nombre visible de
 cada miembro en su columna:
-nivel, XP, puesto, voz (total y del mes, con «desde el DD/MM» si el registro del mes es parcial), logros, racha, economía
-y Plex, respetando en cada columna la economía y los logros de Plex que esa persona haya ocultado a quien mira:
+nivel, XP, puesto, voz (total y del mes, con «desde el DD/MM» si hay voz registrada y el registro del mes es parcial), logros, racha, economía
+y Plex, respetando en cada columna la economía y los logros de Plex que esa persona haya ocultado a quien mira. Encima se
+dibuja la comparación (#1077/#1262): las dos personas enfrentadas con sus avatares y apodos y cinco barras (Nivel, XP del mes,
+Logros, Racha y Horas en voz), sin economía ni Plex en la imagen ni en su descripción. Con imagen, cada bloque de persona
+lleva solo lo que la imagen no pinta (rango y puesto, XP total y lo que falta para el siguiente, voz del mes, economía y
+Plex), y sin imagen sale el texto completo de siempre. Los botones y selectores de comparar siguen funcionando igual y
+conservan el origen `_sec_<sección>`.
 
 | Pestaña | Qué hay |
 |---|---|
-| 👤 Perfil | Nivel, XP, rango, racha, ranking, horas de voz (totales y del mes, con «desde el DD/MM» si el mes se empezó a contar a medias), logros X/Y, dinero y próxima recompensa; gráfica **📈 XP · últimos 30 días** en barras con total y media (por días con datos si el historial de `xp_diaria` es parcial, con «Pocos días de datos: desde el DD/MM (N de 30 días)»); **⭐ Vitrina** con los logros elegidos (a otras personas sin los de Plex ocultos); solo en tu propio perfil, estimación de días para subir de nivel ⏳ A tu ritmo (según la XP de los últimos 7 días; sin actividad reciente no da fecha), con los botones 🎭 Recompensas de nivel y 🍿 Plex (si tiene Plex vinculado) |
-| 💰 Economía | Efectivo, banco y total, lo ganado y perdido en el casino, la cartera cripto valorada y los objetos. En tu perfil, con 🏦 Ingresar · 💵 Sacar · 💸 Transferir · 📜 Movimientos (ver [Dinero](#7-economía-banco-tienda-e-inventario)) |
+| 👤 Perfil | Portada corta por secciones que se abren (#1148). Encabezada por la **tarjeta dibujada** (#684/#692): avatar, nombre (el apodo del servidor, el mismo que en la cabecera y en el respaldo en texto), rango (el título de nivel, sin emoji; «Sin rango» si no hay), nivel, XP, puesto, **⭐ Vitrina** con los logros elegidos (a otras personas sin los de Plex ocultos) y la gráfica **📈 XP · últimos 30 días** con su media (si no hay XP en esos 30 días o no hay historial, en la gráfica pone «Sin XP estos 30 días»); el fondo, el patrón, el marco, el anillo del avatar y el acento de rango, barra, «NIVEL», vitrina y gráfica son los de su rango de nivel (o los del estilo elegido en ⚙️ Mis ajustes), con nombre y nivel en blanco, y sin rango o con un título propio desconocido usa el estilo de serie gris. Al abrir `/perfil` la tarjeta hace una sola vez un **barrido de luz** diagonal (~1,5 s en fotogramas de 60 ms y 1,3 s quieta; GIF sin bucle de 700 px, con el reflejo y la paleta del color de cada rango y último fotograma igual a la tarjeta fija); al abrir o cerrar secciones, al volver a la pestaña o al repintar sale fija, y si tarda más de 2 s o falla sale la fija; el GIF o adjunto de la animación anterior no se reutiliza. Debajo va el aviso de la última acción si lo hay, **🗂️ Secciones** («Elige qué parte de tu perfil quieres ver.» / «…de su perfil…») y dos filas con **Abrir ▸**: **📈 Progreso** (🎯 próxima recompensa con nivel, rol y niveles que faltan; 🎙️ horas en voz y 🔥 racha si la hay) y **🙋 Sobre mí** (💬 presentación recortada a una línea y 💵 efectivo y 🏦 banco si se puede ver), y las pestañas y **Más**. Cada sección se abre en el mismo mensaje con la tarjeta fija, el aviso, la cabecera con **◀ Secciones** y sus filas: en Progreso, 🎯 **Próxima recompensa** (rol, niveles que faltan y descripción) con **🎭 Rangos**, 🎙️ **Voz** (total, mes con «desde el DD/MM» si toca y racha) con **📊 Récords**, **📊 Más detalles** y **⚖️ Comparar**; en Sobre mí, la presentación entera con **✏️ Editar** (solo propio), **💵 Efectivo**, **🏦 Banco**, **🏆 Premios semanales** si los hay, **💰 Economía** con **💰 Ver** y **🍿 Plex** (si está vinculado y no oculto). Lo vacío no se enseña (ni «Sin racha activa» ni «Sin recompensa siguiente»), pero sin próxima recompensa queda 🎭 Rangos y, sin presentación en el perfil propio, «Sin presentación» con ✏️ Editar. Lo que ya pinta la tarjeta no se repite en texto; sin imagen sale todo el dato en texto de respaldo. En el perfil ajeno no hay ✏️ ni Más, ni dinero, premios ni 💰 Ver si oculta su economía (tampoco nada que lo delate), y Plex solo si está vinculado y no oculto; un `customId` manipulado no da datos ni acciones. Las subpantallas abiertas desde una sección (Rangos, Récords, Más detalles, Comparar y su elegir, Plex…) vuelven con **◀ Progreso** o **◀ Sobre mí** a esa sección; tras ✏️ Editar se repinta Sobre mí con el aviso (modal `presentacion_modal_sec_sobremi`), y el botón/modal antiguos siguen funcionando. **📊 Más detalles** (#1262) es una portada con **🗂️ Secciones** y tres filas con **Abrir ▸**: **📈 Progreso** (✨ XP total, 🏅 logros X/Y, 🏆 premios semanales si los hay y 📈 XP de los últimos 30 días con su total y aviso de pocos días), **🎁 Ventajas** (las activas y las del siguiente nivel en dos bloques) y **🕒 Hitos y ritmo** (🕒 últimos hitos, ⏳ a tu ritmo solo en tu perfil según la XP de los últimos 7 días, y el evento ⚡ de XP si está activo). Cada sección lleva **◀ Secciones** y conserva el origen `_sec_<sección>` al volver a 👤 Perfil. Los botones y mensajes publicados antes siguen funcionando. |
+| 💰 Economía | Portada corta con el **donut dibujado del patrimonio** (#1075/#1257): banco, efectivo, negocios (lo pagado) y cripto valorada, con el total en el centro y el apodo del servidor dentro; el anillo se llena y las cifras suben una sola vez al entrar (GIF sin bucle de ~1,5 s + 1,3 s quieto; al abrir o cerrar secciones y al repintar sale fijo, y si falla o tarda más de 2 s, fijo). Debajo, el aviso de la última acción si lo hay, el índice **🗂️ Secciones** con 💸 **Mover y guardar** (🏦 Ingresar · 💵 Sacar · 💸 Transferir), 🎯 **Retos y ajustes** (📋 Encargos · 📨 Invitaciones en privado · 🏪 Negocios), 🛡️ **Seguridad y ahorro** (🛡️ Límite de pérdidas · 🛡️ Seguro antirrobo · 📈 Depósito · 🙈/👁️ Ocultar/Enseñar mi economía y rankings), 📈 **Evolución y patrimonio** (📈 Últimos 30 días con 📜 Movimientos, 🏦 Patrimonio, ⏳ Próximo cobro) y 🧾 **Fuera del gráfico** (🥷 Dinero negro con ℹ️ privado, 🎰 Casino, 🎒 Objetos, 💹 Cartera cripto). Cada sección se abre en el mismo mensaje con sus filas (título, explicación y botón) y **◀ Secciones**; el **🧙 préstamo del Duende** queda fijo con 🧙 Devolver mientras lo haya. Lo vacío no se enseña (dinero negro, cartera, próximo cobro y 30 días); lo que pinta el donut no se repite en texto salvo que no haya imagen; sin imagen sale el texto con todas las cifras y acciones. En la economía ajena solo salen Evolución (con Movimientos) y Fuera del gráfico, sin acciones; oculta, como antes. Tras usar una acción que repinta la pantalla se vuelve a la sección donde se estaba, y las subpantallas conservan el origen `_sec_<sección>` (también tras paginar, filtrar, renovar, comprar o vender, confirmar o cancelar): negocios, encargos e invitaciones vuelven a Retos; límite, seguro y depósito a Seguridad; Movimientos a Evolución. Las subpantallas van por bloques y filas (#1263): **Movimientos** con la gráfica, `Página x de y · N movimientos`, la lista, los desplegables de tipo y `◀ ▶ ◀ Economía · 📤 Exportar` (lo que pinta la gráfica no se repite en texto; sin imagen sí); **Negocios** con `🏪 Tus negocios`, `📊 Tu dinero` y la capacidad de hoy en bloques, el desplegable de comprar o vender y `🧼 Depositar dinero negro · ◀ Economía · ℹ️`; **Seguro**, **Depósito** y **Límite de pérdidas** en bloques cortos con sus cantidades y botones (`🔁 Renovar seguro`, plazos de depósito, `✏️ Poner o cambiar` y `🗑️ Quitar`); **Depósito en curso** con importe, interés, vencimiento y `❌ Cancelar depósito`, y su confirmación con las cantidades a la vista; **Encargos** con un bloque por encargo (dificultad, premio y progreso); **Invitaciones** con Resumen, Recompensa, últimos invitados y quién más invita separados. Las explicaciones largas van en `ℹ️` privado. Los botones y `◀ Economía` publicados antes siguen funcionando; ver [Dinero](#7-economía-banco-tienda-e-inventario) |
 | 🎲 Juegos | Abre `/casino` en un mensaje nuevo privado (casino, apuestas, retos, mis jugadas y stats) |
-| 🏅 Logros | Ver [Logros](#5-logros) |
-| 🏆 Rankings | Uno a la vez, con un menú: 📈 Nivel (con páginas) · 🎙️ Voz (horas del mes y de siempre) · 💰 Riqueza (efectivo + banco) · 🎰 Casino · 🏅 Logros · 💎 TTCL · 🍿 Plex · ⭐ Valoraciones · ⚽ Apostadores · 🔥 Rachas · 📅 Esta semana · 🗓️ Semanas · 🏦 Patrimonio neto. En todos, si participas y no sales en la lista visible, aparece al final «👤 Tu puesto» con tu posición y tu dato (en Plex, Valoraciones y Voz, al final del bloque en el que participas). Quien ya no está en el servidor no sale en los rankings actuales ni ocupa puesto (tampoco en la ficha 🏆 Ranking ni en ⚖️ Comparar, donde sale «Sin puesto»); si vuelve, reaparece con lo que tenía. Si no se puede saber quién está (miembros sin cargar, fallo, tardanza o respuesta parcial de Discord), no se filtra a nadie. El resto de rankings (casino, Plex y sus herramientas, cripto, apuestas, liga, invitaciones y sonidos) hacen lo mismo; el histórico 🗓️ Semanas conserva a sus ganadores |
+| 🏅 Logros | Página de medallas dibujadas (#1075/#1258) y filas con nombre, descripción, categoría, rareza e importación, filtros, búsqueda, secretos, páginas e ℹ️ privado; ver [Logros](#5-logros) |
+| 🏆 Rankings | Uno a la vez, con un menú: 📈 Nivel (con páginas) · 🎙️ Voz (horas del mes y de siempre) · 💰 Riqueza (efectivo + banco) · 🎰 Casino · 🏅 Logros · 💎 TTCL · 🍿 Plex · ⭐ Valoraciones · ⚽ Apostadores · 🔥 Rachas · 📅 Esta semana · 📆 XP del mes (XP ganada cada día del mes en curso, desde el día 1 en hora de Madrid; si el historial empezó a mitad de mes lo dice con «desde el DD/MM») · 🗓️ Semanas · 🏦 Patrimonio neto. Cada pantalla va por bloques (#1259): los rankings con podio llevan la imagen arriba y, debajo, una fila por persona del 4.º al 10.º con su cifra, la flecha y el detalle en una segunda línea pequeña (nivel y rango, efectivo y banco, etc.), la página, el desplegable **Qué ranking** y `⏮️ ⏭️ ℹ️`; 🍿 Plex y ⭐ Valoraciones llevan un título `###` por ranking, separados, con «Nadie todavía.» donde no hay datos y sin soltar el título; 📅 Esta semana es un top 10 en filas con el aviso ⚠️ de canal sin configurar a la vista; 🗓️ Semanas va en un bloque por semana. Las reglas del pie se explican en privado al pulsar `ℹ️`. Sin imagen (si falla el dibujo), el podio sale en texto con los diez puestos. En todos, si participas y no sales en la lista visible, aparece al final «👤 Tu puesto» con tu posición y tu dato (en Plex, Valoraciones y Voz, al final del bloque en el que participas). Quien oculta su economía no sale en 💰 Riqueza, 🏦 Patrimonio neto ni 💎 TTCL (tampoco en /cripto) ni cuenta en el puesto de los demás; su propio «👤 Tu puesto» sale marcado «🙈 oculto para los demás» (en un mensaje público sin cifras; en privado, con ellas). Quien ya no está en el servidor no sale en los rankings actuales ni ocupa puesto (tampoco en la ficha 🏆 Ranking ni en ⚖️ Comparar, donde sale «Sin puesto»); si vuelve, reaparece con lo que tenía. Si no se puede saber quién está (miembros sin cargar, fallo, tardanza o respuesta parcial de Discord), no se filtra a nadie. El resto de rankings (casino, Plex y sus herramientas, cripto, apuestas, liga, invitaciones y sonidos) hacen lo mismo; el histórico 🗓️ Semanas conserva a sus ganadores |
+
+**🖼️ Tarjeta y cabeceras** (#684): la tarjeta de 👤 Perfil se dibuja en el bot con `src/paneles/perfilDibujo/` y se sube como imagen del contenedor V2; el nombre del adjunto sale de los datos, así que si la imagen no cambia entre dos pulsaciones se reutiliza la ya subida (sin volver a dibujarla ni mandarla) y al cambiar de pestaña se sustituye sin dejar adjuntos huérfanos. Todas las pantallas del panel sin dibujo propio llevan la **cabecera pequeña** dibujada (avatar, título y nombre; la segunda línea es siempre la persona del perfil que se mira, con el color de nombre elegido si lo tiene): subpestañas, subpantallas, Mis ajustes, avisos, cumpleaños, equipos, color, lista y búsqueda, Más, 📌 Pendiente, Más detalles, las vistas del pase sin dibujo, los rankings sin podio y las subpantallas de 💰 Economía; **💰 Economía** (principal) no la lleva, ni los formularios; Logros, Movimientos, 💰 Economía, Recompensas, Comparar, Plex y Vitrina llevan su dibujo propio (#1075, #1077). Con imagen, el título de texto no se repite (tampoco en la vista previa del color de nombre); si el título lleva segunda línea, una mención, el servidor o texto que la cabecera recorta o vacía, se conserva aparte. Si el avatar tarda más de 1,5 s o falla se dibuja la inicial; los fallos no se cachean y una imagen sin avatar no comparte nombre con la que sí lo lleva. Los nombres largos, con emojis o raros y los perfiles vacíos no rompen la tarjeta. La tarjeta y la cabecera usan el apodo del servidor (`member.displayName`, con los mismos respaldos), también en el respaldo sin imagen de 👤 Perfil; si cambia el apodo se redibuja. Toda respuesta se difiere antes de dibujar o descargar y el dibujo usa resvg en async; se registra con `createLogger` cuánto tarda el dibujo y el envío (ms y KB). La subida y reutilización de imágenes queda en `src/paneles/perfil/imagenBase.js` e `imagen.js` para el resto de imágenes del panel (#1074, #1075, #1077).
+
+**🖼️ Estilo de la tarjeta según el rango** (#692): los diez rangos de la serie (Bronce, Hierro, Plata, Oro, Platino, Diamante, Master, Grandmaster, Perro y Mamut) tienen degradado, acento y patrón propios (al 13 %, cubriendo todo el alto; los rayos del Oro, centrados en el avatar) en la tarjeta grande de 👤 Perfil; sin rango o con un título propio que no sea de la serie se usa el estilo de serie gris. El rango bajo el nombre sigue siendo el real: el estilo solo cambia colores y patrón, y los demás ven tu tarjeta con tu elección y tu apodo del servidor. En ⚙️ Mis ajustes, la fila **🖼️ Tarjeta** de 🎨 Perfil y lo personal enseña el estilo actual y abre un menú privado con una línea y el desplegable **Elige el estilo de tu tarjeta** con **Automática** y solo los rangos del servidor ya alcanzados, anteriores al actual y con diseño; **⚙️ Mis ajustes** vuelve a su sección e **ℹ️** explica en privado las reglas. Al elegir se dibuja la vista previa de la tarjeta grande real y se confirma con ✅ Confirmar o se cancela con ↩️ Cancelar (sin rangos anteriores se explica por qué en vez de un menú vacío; si falla el dibujo se puede confirmar sin imagen). La elección es por servidor y persona (tabla `perfil_tarjeta`, migración 120) y se valida al elegir, al confirmar y al dibujar: si bajas de nivel o el admin cambia los títulos y el rango ya no está alcanzado, se dibuja la automática sin borrar la elección; un menú antiguo con un rango no alcanzado se rechaza. Pedir un estilo o cambiar de rango redibuja la tarjeta (el nombre del adjunto incluye la clave del estilo) y el GIF de la tarjeta conserva el estilo y sigue dentro del límite de 2 s.
+
+**🖼️ Pase y rankings dibujados** (#1074/#1259): en 🏆 Rankings, los de una sola lista (📈 Nivel en la página 1, 🎙️ Voz con sus dos bloques, 💰 Riqueza, 🎰 Casino, 🏅 Logros, 💎 TTCL, ⚽ Apostadores, 🔥 Rachas, 📆 XP del mes y 🏦 Patrimonio neto) llevan un **podio dibujado** con los tres primeros (nombre con el apodo del servidor y su cifra; 3.º, 2.º y 1.º suben al elegir el ranking, GIF sin bucle que acaba igual que la imagen fija, y si la animación tarda o falla sale la fija). El texto sigue desde el 4.º puesto, con el detalle en una segunda línea pequeña, y «👤 Tu puesto» se mantiene; 🍿 Plex, ⭐ Valoraciones, 📅 Esta semana (top 10 en filas) y 🗓️ Semanas (un bloque por semana) siguen en texto con la cabecera pequeña, y sin imagen el podio sale en texto con los diez puestos. El podio sale de la misma lista que el texto, también con la economía oculta (#997): quien la oculta no aparece en el podio ni en el texto de 💰 Riqueza, 🏦 Patrimonio neto ni 💎 TTCL, y no deja huecos; con menos de tres personas solo se pintan las columnas que hay; si no hay datos, no hay podio y sale el texto con la cabecera. En 🛡️ Pase, la vista Resumen lleva el **camino del pase** dibujado con diez niveles (1-10 o 11-20 según el nivel) y su estado (cobrado en dorado, alcanzado, por alcanzar), animado una sola vez hasta tu nivel al entrar; la vista 🏆 Top usa el mismo podio (nivel de cada uno). Las imágenes usan el apodo del servidor y no pintan emojis; si falla el dibujo o la subida se ve la pantalla sin imagen con todos los datos en texto. Las piezas comunes (`imagen.js` con imágenes animadas y fijas, `imagenPodio.js`, `imagenPase.js` y `rankingsPodio.js`) quedan reutilizables para #1077.
+
+**🔺 Flechas en 🏆 Rankings** (#694): cada puesto visible de 📈 Nivel, 🎙️ Voz (los dos bloques), 💰 Riqueza, 🎰 Casino, 🏅 Logros, 💎 TTCL, ⚽ Apostadores, 🔥 Rachas, 📆 XP del mes y 🏦 Patrimonio neto dice cuánto ha subido o bajado desde la semana pasada: **▲N**, **▼N**, **=** o **🆕** si entra (también en el podio, dibujado con triángulos, «=» o NUEVO, y en «👤 Tu puesto»). No llevan flechas 🍿 Plex, ⭐ Valoraciones, 📅 Esta semana ni 🗓️ Semanas; 📆 XP del mes y 🎙️ Voz del mes no las llevan la primera semana del mes. La foto semanal de todos los puestos (tabla `ranking_fotos`, migración 122) se guarda una sola vez por semana (lunes desde las 10:00 de Madrid, o al arrancar esa misma semana si el bot estaba apagado) sin bloquear el bot ni pedir miembros uno a uno; sin foto anterior no hay flechas y una semana sin foto no inventa cambios. Quien oculta su economía queda fuera de la foto de riqueza, patrimonio y TTCL, y las flechas solo salen junto a quien ya aparece en el ranking, así que no delatan a nadie oculto.
+
+**🖼️ Logros, economía y movimientos dibujados** (#1075): en 💰 Economía el **gráfico del patrimonio** es la única imagen de la pestaña (donut de banco, efectivo, negocios y cripto, total en el centro y el apodo del servidor dentro; «TU PATRIMONIO» en tu perfil y «SU PATRIMONIO» en el de otra persona), con las mismas cifras que los campos del texto, también con valores a 0 o negativos. En 🏅 Logros se dibujan las medallas de la página (3×2): conseguidas con visto dorado, pendientes con su aro y porcentaje, y «?» en las secretas; usa la misma lista y resumen que el texto y no revela secretos sin conseguir ni logros de Plex ocultos. Desde #1258 la imagen va arriba y las filas no repiten estado ni progreso cuando hay imagen (sí sin ella). En 📜 Movimientos se dibuja la **línea de tu dinero en 30 días** con el cambio neto y las fechas; con pocos días el texto y la imagen dicen «desde el DD/MM», con 0 o negativos no se rompe, y con la economía oculta no se dibuja la línea ni se enseña nada del dinero ajeno; en el perfil de otra persona dicen «SU DINERO · 30 DÍAS» y «Su dinero» («TU…» en el tuyo), también sin historial, y no comparten adjunto con la propia. Las de Logros y Movimientos son estáticas (sin GIF); el donut de Economía se anima una sola vez al entrar (#1257, ver la fila de 💰 Economía). Usan el apodo del servidor en lo que pinta nombres; si no cambian se reutiliza el adjunto, y si falla el dibujo o la subida sale todo en texto (con la cabecera pequeña donde la haya). Piezas: `perfilDibujo/economia.js`, `logros.js` y `movimientos.js`, y `perfil/imagenEconomia.js`, `imagenLogros.js` e `imagenMovimientos.js`; `patrimonioDiario.evolucion` añade `desde`, `hasta`, `parcial` y `puntos`; `patrimonio.valorNegocios` se exporta.
+
+**🖼️ Recompensas, comparación, Plex y vitrina dibujados** (#1077/#1262): en 🎭 Recompensas, la **escalera de rangos** usa los títulos de `xp_level_titles` de cada servidor, con el nivel dentro de cada barra, el nombre debajo y el avatar de la persona sobre el rango en el que está (los futuros atenuados; dos filas de nombres si hay muchos); con imagen la escalera no se repite en texto y debajo queda `### 🔑 Roles y permisos` con los roles y permisos o «Sin recompensas · No hay roles configurados aún.»; sin imagen sale el texto completo con **🪜 Rangos de nivel** marcando el rango actual, y al mirar a otra persona dice «SU CAMINO DE RANGOS». En ⚖️ Comparar se dibujan las dos personas con **Nivel, XP del mes, Logros, Racha y Horas en voz**, sin economía ni Plex en la imagen ni en su descripción; con imagen el texto queda en un bloque por persona con rango y puesto, XP total y lo que falta, voz del mes, economía y Plex (sin repetir lo que pinta la imagen), y sin imagen sale el texto completo. En 🍿 Plex se dibujan horas, películas y series y la barra de idiomas con su leyenda («TU PLEX»/«SU PLEX»), sin carátulas; con imagen la cuenta, `### 📺 Series y logros`, `### 🔥 Récords` y `### 🎯 Te falta poco` van separados y no se repiten lo visto ni los porcentajes de idioma, solo el detalle de VOSE y sin subtítulos en letra pequeña; oculto y sin vínculo queda una línea, y sin imagen sale el texto completo. En ⭐ Vitrina se dibuja la vista previa de la tarjeta con avatar, apodo del servidor con su color de nombre, el color y la vitrina elegida. Las cuatro son estáticas, no pintan emojis, reutilizan el adjunto si no cambian y llevan descripción; si falla el dibujo o la subida sale la pantalla en texto. Piezas: `perfilDibujo/recompensas.js`, `comparar.js`, `plex.js` y `vitrina.js`; `perfil/imagenRecompensas.js`, `imagenComparar.js`, `imagenPlex.js`, `imagenVitrina.js` e `imagenPersonas.js`; `xp.nivelDe` y la descripción de cada galería en `imagenBase.js`.
+
+**📊 Récords personales** (#995/#1262): el botón **📊 Récords** de 👤 Perfil → 📈 Progreso (también en el perfil de otra persona, con los mismos permisos y comprobación de quién abrió el panel) abre las tres mejores marcas —**📈 Mejor día de XP**, **🎙️ Mejor día en voz** y **🔥 Mejor racha**— con su valor y la fecha del día en que se lograron, dibujadas en una imagen con el apodo del servidor y la maqueta aprobada (tres bloques MEJOR DÍA, MÁS VOZ y MEJOR RACHA), con **ℹ️** que explica en privado cómo se apuntan y las pestañas y **Más**. Con imagen las cifras no se repiten en texto (sin imagen sí salen) y el mensaje de vacío sale cuando toca; si falla el dibujo o la subida sale la pantalla en texto. Van en la tabla `perfil_records` (migración 121), separada de `xp_diaria` (que solo guarda 62 días) y de `xp_voz_diaria`, con lo que hay al migrar: mejor día de XP, mejor día de voz y `streak_max` (la racha antigua sale sin fecha, no se inventa). Un día o una racha mejor sustituye el récord y limpiar los días antiguos no lo pierde; cortar y retomar una sesión de voz tampoco. Si el historial empezó a contarse a medias (había XP o voz de antes), la pantalla y la imagen avisan desde cuándo cuentan («Tus/Sus récords… desde el DD mmm»), y no se anuncia nada al batir un récord. La imagen no pinta emojis y reutiliza el adjunto si no cambia; la propia y la ajena no lo comparten. Piezas: `src/systems/xp/records.js`, `perfilDibujo/records.js`, `perfil/imagenRecords.js` y `perfil/records.js`.
+
+**🏅 Logros que no comparten dos perfiles** (#994/#1258): en ⚖️ Comparar (y en `/perfil con:@otra`) el botón **🏅 Logros que no comparten** abre, en Components V2 con la cabecera pequeña de la persona del perfil, dos listas con páginas de 5 logros: **Solo tiene A** y **Solo tiene B**, con ◀ ▶ y **⚖️ Volver a la comparación**; la pantalla lleva `### Solo tiene X (N)`, la página, una fila por logro con título `nombre · categoría` (y la dificultad en 🍿 Plex), descripción y, si toca, **⏳ Tu progreso** en porcentaje en pequeño, y «Respeta lo que cada persona haya ocultado». Salen del mismo criterio de «conseguido» y de las mismas categorías activas que 🏅 Logros de cada persona; no revelan logros de Plex ocultos ni secretos que quien mira no tenga (ni nombre, ni descripción, ni recuento que los delate). Si quien mira es una de las dos personas, en los logros que le faltan sale su **⏳ Tu progreso**; si no es ninguna, no se muestra su progreso y lo avisa. Sin diferencias lo dice en una línea y deja el botón de volver, también al comparar a alguien consigo mismo o con una persona sin datos. Los botones conservan el origen `_sec_progreso` cuando se abre desde la sección Progreso. Piezas: `src/paneles/perfil/compararLogros.js`, los botones en `src/perfil/compararLogros.js` y el botón en `comparar.js`; los ids `perfil_clogros_*` y `perfil_compararver_*` se atienden desde `src/commands/progresion/perfil.js`.
+
+**⚙️ Mis ajustes** (#998/#1072/#1261): en tu propio perfil, debajo de las pestañas, hay un desplegable **Más** (solo sale en tu perfil; lo que abre lo ves solo tú): **⚙️ Mis ajustes** se abre siempre en privado y `/perfil seccion:ajustes` entra directo, también en privado. Es una portada con **🗂️ Secciones** («Elige qué ajuste quieres cambiar.») y dos filas con **Abrir ▸**: **🔔 Avisos y privacidad** (el desplegable de los cuatro interruptores: 🔔 aviso del domingo, 📢 anunciar mis niveles, 🙈 ocultar mi economía y 🍿 ocultar mis logros de Plex, con su estado en las opciones y sin repetir las etiquetas en la portada; los dos últimos siguen también en 💰 Economía y 🏅 Logros; la fila **🔔 Avisos por DM** con su resumen de encendidos o no molestar, y **⭐ Privacidad de las reseñas de Plex**) y **🎨 Perfil y lo personal** (cinco filas con su valor actual y su botón: **🎨 Color de nombre**, **🖼️ Tarjeta**, **✏️ Presentación**, **🎂 Cumpleaños** y **⭐ Equipos favoritos**). Dentro de cada sección hay **◀ Secciones** para volver a la portada, y las subpantallas vuelven a su sección con `_sec_<sección>`. **🔔 Avisos por DM** (conserva la clave `avisos` para canal y rol, también en botones y menús ya publicados; sustituye al antiguo `/avisos`, que desapareció) muestra `🔔 N de 31 encendidos`, una línea por aviso con estado y nombre (sin el detalle, que va en las opciones de los desplegables), los desplegables, `🌙 No molestar · ⚙️ Mis ajustes · ℹ️` (la explicación en privado), y los ids `avisos_*` antiguos siguen funcionando. **🎨 Color de nombre** (desde el nivel 50; una línea y el desplegable; dibuja una vista previa de tu nombre y solo lo aplica al pulsar ✅ Confirmar, aunque si falla el dibujo se puede confirmar igualmente; los menús ya publicados siguen funcionando). **✏️ Presentación** (el formulario de siempre, hasta 150 caracteres; vacío la borra; sigue saliendo en 👤 Perfil y el botón y modal ya publicados siguen funcionando; al guardar desde Mis ajustes se repinta 🎨 Perfil y lo personal con el aviso, y desde 👤 Perfil público no se sobrescribe). **🎂 Cumpleaños** (tu cumpleaños y los próximos cinco del servidor en bloques separados, con `📝 Cambiar · 🗑️ Borrar · ℹ️ · ⚙️ Mis ajustes`; guardar con día y mes en un formulario; es por servidor, conserva su clave `cumpleaños` y los anuncios no cambian). **⭐ Equipos favoritos** (tus equipos y sus próximos partidos en bloques separados, desplegable para dejar de seguir, `➕ Seguir equipo · ⚙️ Mis ajustes · ℹ️`; buscar por nombre escribiendo y elegir de una lista de hasta 25 resultados, seguir hasta 10 sin duplicar y dejar de seguir; conserva su clave `favoritos`). **🖼️ Tarjeta** y **🎨 Color** se describen en sus apartados. Los comandos `/presentacion`, `/cumpleaños` y `/favoritos` desaparecieron. Nadie ve ni cambia los ajustes de otra persona, tampoco con `/perfil usuario:`.
+
+**🛡️ Pase** (#1073/#1074): en el desplegable **Más** de tu perfil (solo en el tuyo y en privado) hay **🛡️ Pase**, que conserva sus seis vistas (resumen, niveles, misiones, top, topes e historial) y el menú de temporadas pasadas; el resumen lleva el camino del pase dibujado (niveles cobrados, alcanzados y por alcanzar, animado al entrar) y el top el mismo podio que los rankings; con el pase desactivado en `/paneladmin` la opción desaparece de todas las pantallas y los botones ya publicados muestran el aviso. `/perfil seccion:pase` entra directo y en privado; con `/perfil usuario:otro seccion:pase` avisa de que el pase es solo tuyo, y nadie ve el pase de otra persona. El comando `/pase` desapareció; los botones y menús `pase_*` ya publicados (también en mensajes antiguos en embed) siguen funcionando, se convierten a Components V2 y conservan su clave de permisos `pase` para canal y rol.
+
+**📌 Pendiente** (#999/#1261): en el desplegable **Más** de tu propio `/perfil` hay **📌 Pendiente**, que se abre siempre en privado y también entra directo con `/perfil seccion:pendiente` (con `/perfil usuario:otro seccion:pendiente` avisa de que es solo tuyo; nadie ve el pendiente de otra persona). Enseña, en Components V2 y sin botones para cobrar, un bloque por cosa con su estado en pequeño (**🎁 Completado sin cobrar** si lo hay, **💼 /trabajar**, **📋 Encargos de la semana**, **🧩 Misiones del pase** y **🔥 Racha**) y al final «Solo informa: abrir esto no cobra ni consume nada.». Resume lo que puedes hacer o cobrar ahora y cuándo vuelve lo demás: 💼 **/trabajar** (disponible o cuándo termina su espera, con el mismo cooldown y la misma ventaja que el comando), 📋 **Encargos de la semana** (cuántos llevas hechos, cuándo caducan y si hay alguno completado sin cobrar), 🧩 **Misiones del pase** (cuántas llevas hoy, cuándo salen las siguientes y si hay recompensas del pase sin cobrar) y 🔥 **Racha** de XP (días, si hoy ya cuenta o aún no, y cuándo vuelve a contar). Solo informa: abrir la pantalla no cobra, no consume cooldowns ni crea encargos, misiones, saldos ni filas; no sale lo que esté desactivado en el servidor (pase, racha) ni lo que no tengas permiso de usar por canal o rol (`trabajar`, `pase`). Lleva la cabecera pequeña dibujada (avatar, título y nombre) como el resto de pantallas del panel sin dibujo propio (#684).
+
+**📨 Invitaciones** (#1073/#1263): en tu 💰 Economía hay un botón **📨 Invitaciones** que abre en privado la pantalla de invitados (solo en tu propia economía; en la ajena o si la economía está oculta a los demás no sale), con Resumen, Recompensa, Tus últimos invitados y Los que más invitan en bloques separados, `◀ Economía · ℹ️` (la explicación en privado) y la vuelta a la sección de Economía donde estaba. Conserva su clave de permisos `invitaciones` para canal y rol, y el comando `/invitaciones` desapareció.
 
 **📅 Resumen mensual**: el día 1 de cada mes, desde las 10:00, llega por DM un resumen privado de la actividad del mes
 anterior (todos los mensajes de personas en canales no ignorados, XP, voz y logros conseguidos). Solo a quien tuvo
-actividad y se puede apagar en `/avisos` → 📅 Resumen mensual. Si mensajes y voz empezaron a contarse a mitad y ese inicio
+actividad y se puede apagar en `/perfil` → ⚙️ Mis ajustes → 📅 Resumen mensual. Si mensajes y voz empezaron a contarse a mitad y ese inicio
 cae en el mes resumido (y no es el día 1), el DM añade «Mensajes y voz se cuentan desde el DD/MM»; el bloque «Este mes»
 del ranking de voz dice «desde el DD/MM» igual que 👤 Perfil. Los mensajes y las horas de voz se empiezan a contar con las
 migraciones 110 y 111.
 
 **🍿 Plex** (desde 👤 Perfil, o `/perfil seccion:🍿 Plex`; no es una pestaña más porque una fila de botones de Discord
-admite cinco): horas, películas y episodios vistos; series terminadas (y cuántas de anime); logros de Plex X/Y; 🎰 Gordos
+admite cinco): encabezada por el **resumen dibujado** (#1077: horas, películas, series e idiomas, sin carátulas;
+«TU PLEX» en el propio y «SU PLEX» con el apodo en el ajeno); debajo, horas, películas y episodios vistos; series terminadas (y cuántas de anime); logros de Plex X/Y; 🎰 Gordos
 del Plex y a cuántos está el siguiente rol; récords (horas en un día, atracón, noches); en qué idiomas lo ve ("🇬🇧 Inglés
 55 % (📝 VOSE 40 %)") y **🎯 Te falta poco**: series a medias ("3 episodios para terminar *Dark* 📝 en VOSE", con la
 versión si todo lo visto es en una) y los logros de Plex más avanzados ("13 películas para **Socio del videoclub**").
-Con un botón a 🏅 Logros filtrado por Plex. La de quien oculta sus logros de Plex no la ven los demás.
+Con un botón a 🏅 Logros filtrado por Plex. La de quien oculta sus logros de Plex no la ven los demás y no dibuja nada
+(como la de quien no tiene la cuenta vinculada).
 
 **🍿 Rankings de Plex**: los 5 primeros en logros de Plex, 🎰 Gordos del Plex, políglota (logros de idioma) y horas
 (este mes, desde el día 1 en hora de Madrid, y de siempre). Solo los vinculados que siguen en el servidor; quien oculta
@@ -595,7 +646,7 @@ es único para todo el bot (no es por servidor).
 | 🏦 Ingresar | Pasa efectivo al banco (formulario con la cantidad; máx. 1.000.000 por operación) |
 | 💵 Sacar | Pasa dinero del banco al efectivo |
 | 💸 Transferir | Eliges a quién (selector de personas) y la cantidad; va de tu efectivo al suyo |
-| 📜 Movimientos | Tu historial con páginas y un filtro por tipo: casino, apuestas, tienda, cripto, banco, transferencias, logros, diario, trabajo, objetos, impuesto, robos, admin |
+| 📜 Movimientos | Tu historial con páginas y un filtro por tipo: casino, apuestas, tienda, cripto, banco, transferencias, logros, diario, trabajo, objetos, impuesto, robos, admin. Encima lleva la **línea dibujada de tu dinero en los últimos 30 días** con el cambio neto y las fechas; con pocos días el texto y la imagen dicen «desde el DD/MM» (#1075) |
 | 🛡️ Límite de pérdidas | Un tope **que te pones tú** de lo que pierdes (netas, casino, apuestas y retos) por día o por semana, en hora de Madrid. Con el tope alcanzado, o si una apuesta lo pasaría, el casino (juegos, salas, torneos y retos) y las apuestas no te dejan jugar ni pagar hasta el periodo siguiente; lo que ya estaba en juego se puede terminar y cobrar. Bajarlo vale al momento; **subirlo o quitarlo tarda 24 h**. Migración 061 |
 | 🛡️ Seguro antirrobo | Prima de **2.000 🪙** por **24 h** (configurable en el panel): mientras está activo, los robos contra ti fallan el 60 % de las veces y, si aciertan, se llevan **la mitad**. Renovar extiende desde el vencimiento, con 1 h de cooldown y un tope de 7 días por delante. Cobra del dinero gastable (🥷 negro primero y luego 💵 efectivo). Migración 072 |
 | 📈 Depósito | Guarda dinero del **banco** a 7, 30 o 90 días: paga un 1 %, 3 % o 6 % al vencer (configurable). Al vencer vuelve solo al banco con el interés y llega un DM; cancelarlo antes devuelve el principal y pierde el interés. Un depósito activo por persona. Migración 073 |
@@ -702,21 +753,21 @@ una categoría no tiene a nadie (nadie ha ganado XP o nadie ha ganado apostando)
 → ⚙️ Config Global → 🏆 Semanal: el canal (sin canal, ni se publica ni se paga nada), el premio general y el de cada categoría y quién ganaría si fuera
 ahora.
 
-No premia a quien ya no está en el servidor: el premio pasa al siguiente que sí está (en las cuatro categorías). La **🏅 Liga de pronósticos** al liquidar la temporada también da los premios a quien sigue en el servidor. Cada publicación guarda los ganadores: **🏆 Rankings → 🗓️ Semanas** enseña las últimas 8 (con los ganadores de entonces aunque se hayan ido) y **📅 Esta semana** la carrera en curso (sin quien no está; XP desde el último corte y cuándo se publica la próxima). Tu perfil cuenta los premios semanales que has ganado. Con el botón **🔔 Aviso del domingo** de 👤 Perfil, si vas primero en alguna categoría, el domingo a las 20:00 te llega un DM con lo que cobrarías (solo si sigues en el servidor).
+No premia a quien ya no está en el servidor: el premio pasa al siguiente que sí está (en las cuatro categorías). La **🏅 Liga de pronósticos** al liquidar la temporada también da los premios a quien sigue en el servidor. Cada publicación guarda los ganadores: **🏆 Rankings → 🗓️ Semanas** enseña las últimas 8 (con los ganadores de entonces aunque se hayan ido) y **📅 Esta semana** la carrera en curso (sin quien no está; XP desde el último corte y cuándo se publica la próxima). Tu perfil cuenta los premios semanales que has ganado. Con el interruptor **🔔 Aviso del domingo** de `/perfil` → ⚙️ Mis ajustes, si vas primero en alguna categoría, el domingo a las 20:00 te llega un DM con lo que cobrarías (solo si sigues en el servidor).
 
 ---
 
 ### 🎟️ Lotería semanal (#524)
 
-`/loteria` abre el panel: el bote, cuándo es el sorteo, el precio, tus boletos y el último resultado. Cada boleto lleva **4 números distintos del 1 al 20** (🎲 al azar o ✍️ eligiéndolos) y se paga con **efectivo** (no con dinero negro), con un tope por persona y sorteo (100 🪙 y 10 boletos por defecto, en ⚙️ Config Global → 🛡️ Economía → 🎟️ Más economía). El sorteo es **cada domingo a las 21:00** (hora de Madrid): quien acierta los 4 números se lleva el bote; con varios acertantes se reparte a partes iguales y, si nadie acierta, el bote se acumula para la semana siguiente. Al sortear, si se vendió algún boleto, se suma el **10 % del bote de impuestos** (como mucho 100.000). El resultado se anuncia en el canal elegido y al ganador le llega un DM (se apaga en `/avisos`). Si el bot estaba apagado a la hora, el sorteo se celebra al arrancar y se anuncia como atrasado.
+`/loteria` abre el panel: el bote, cuándo es el sorteo, el precio, tus boletos y el último resultado. Cada boleto lleva **4 números distintos del 1 al 20** (🎲 al azar o ✍️ eligiéndolos) y se paga con **efectivo** (no con dinero negro), con un tope por persona y sorteo (100 🪙 y 10 boletos por defecto, en ⚙️ Config Global → 🛡️ Economía → 🎟️ Más economía). El sorteo es **cada domingo a las 21:00** (hora de Madrid): quien acierta los 4 números se lleva el bote; con varios acertantes se reparte a partes iguales y, si nadie acierta, el bote se acumula para la semana siguiente. Al sortear, si se vendió algún boleto, se suma el **10 % del bote de impuestos** (como mucho 100.000). El resultado se anuncia en el canal elegido y al ganador le llega un DM (se apaga en `/perfil` → ⚙️ Mis ajustes). Si el bot estaba apagado a la hora, el sorteo se celebra al arrancar y se anuncia como atrasado.
 
 ### 🔨 Casa de subastas (#519)
 
-`/subastas` complementa el 🏷️ Mercado a precio fijo. Con **➕ Subastar** eliges un objeto de tu inventario (los de protección contra robos no se pueden), el precio de salida, el incremento mínimo entre pujas y si dura **24 o 48 horas**; el objeto queda retenido mientras tanto. Puedes tener 5 subastas abiertas. Se puja con **efectivo** (no con el banco ni con dinero negro): el importe se retiene y, si alguien te supera, se te devuelve al momento con un DM. Una puja en los **2 últimos minutos** alarga el cierre 2 minutos (como mucho 30 en total). Al cerrar, el ganador recibe el objeto y el vendedor el dinero menos un **5 % de comisión** (mínimo 1), que va al bote de impuestos del servidor; sin pujas, el objeto vuelve al vendedor. Quien subasta puede cancelar mientras nadie haya pujado. Pestañas: 🔨 Abiertas, 🙋 Mis pujas (con si vas ganando) y 📦 Mis subastas. Los DM se apagan en `/avisos` → 🔨 Subastas.
+`/subastas` complementa el 🏷️ Mercado a precio fijo. Con **➕ Subastar** eliges un objeto de tu inventario (los de protección contra robos no se pueden), el precio de salida, el incremento mínimo entre pujas y si dura **24 o 48 horas**; el objeto queda retenido mientras tanto. Puedes tener 5 subastas abiertas. Se puja con **efectivo** (no con el banco ni con dinero negro): el importe se retiene y, si alguien te supera, se te devuelve al momento con un DM. Una puja en los **2 últimos minutos** alarga el cierre 2 minutos (como mucho 30 en total). Al cerrar, el ganador recibe el objeto y el vendedor el dinero menos un **5 % de comisión** (mínimo 1), que va al bote de impuestos del servidor; sin pujas, el objeto vuelve al vendedor. Quien subasta puede cancelar mientras nadie haya pujado. Pestañas: 🔨 Abiertas, 🙋 Mis pujas (con si vas ganando) y 📦 Mis subastas. Los DM se apagan en `/perfil` → ⚙️ Mis ajustes → 🔨 Subastas.
 
 ### 🤝 Préstamos entre jugadores (#520)
 
-`/prestamo proponer usuario cantidad interes dias` ofrece un préstamo a otra persona: el **interés** (total, de 0 a 50 %) y el **plazo** (de 1 a 30 días) los pones tú, y puedes prestar como mucho el **25 % de tu banco**. Le llega un DM con ✅ Aceptar y ❌ Rechazar; la propuesta caduca a las 24 horas. Al aceptar, el dinero pasa de tu banco al suyo. `/prestamo ver` enseña los préstamos dados y recibidos: quien debe puede pagar antes (todo o una parte, del efectivo) y quien propone puede cancelar mientras no se acepte; un préstamo aceptado no se cancela. Al vencer, el bot cobra solo, primero del banco y luego del efectivo, y lo lleva al banco de quien prestó; lo que no llegue queda como **deuda** y se sigue cobrando cada 10 minutos. Avisos por DM a los dos un día antes del vencimiento, al cobrar y si pasa a deuda (se apagan en `/avisos`). Cada persona puede tener 5 préstamos dados o propuestos y deber 3 a la vez.
+`/prestamo proponer usuario cantidad interes dias` ofrece un préstamo a otra persona: el **interés** (total, de 0 a 50 %) y el **plazo** (de 1 a 30 días) los pones tú, y puedes prestar como mucho el **25 % de tu banco**. Le llega un DM con ✅ Aceptar y ❌ Rechazar; la propuesta caduca a las 24 horas. Al aceptar, el dinero pasa de tu banco al suyo. `/prestamo ver` enseña los préstamos dados y recibidos: quien debe puede pagar antes (todo o una parte, del efectivo) y quien propone puede cancelar mientras no se acepte; un préstamo aceptado no se cancela. Al vencer, el bot cobra solo, primero del banco y luego del efectivo, y lo lleva al banco de quien prestó; lo que no llegue queda como **deuda** y se sigue cobrando cada 10 minutos. Avisos por DM a los dos un día antes del vencimiento, al cobrar y si pasa a deuda (se apagan en `/perfil` → ⚙️ Mis ajustes). Cada persona puede tener 5 préstamos dados o propuestos y deber 3 a la vez.
 
 ### 📋 Encargos semanales (#523)
 
@@ -724,7 +775,7 @@ En `/perfil` → 💰 Economía → **📋 Encargos**, cada lunes te tocan **tre
 
 ### 📨 Recompensa por invitar (#522)
 
-Cuando alguien entra al servidor con **un enlace de invitación tuyo** (el enlace propio del servidor no cuenta), el bot lo apunta. Si se queda **7 días** y llega al **nivel 5**, cobras **500 🪙**, con premios extra al llegar a 5 (2.500), 10 (5.000) y 25 (15.000) invitados; te llega un DM (se apaga en `/avisos`). Para que no se pueda farmear: cada persona cuenta una sola vez por servidor aunque salga y vuelva, no cuentan las cuentas de Discord de menos de 7 días, ni invitarse a uno mismo, ni las invitaciones cruzadas, ni más de 10 en 24 horas, y si tu invitado se va antes de cumplir, no se paga. `/invitaciones` enseña a quién has invitado (⏳ pendiente, ✅ madurado, 🚪 se fue o 🚫 no cuenta), lo que has cobrado, el próximo hito y quién invita más. Hace falta que el bot tenga el permiso **Gestionar servidor** para ver las invitaciones.
+Cuando alguien entra al servidor con **un enlace de invitación tuyo** (el enlace propio del servidor no cuenta), el bot lo apunta. Si se queda **7 días** y llega al **nivel 5**, cobras **500 🪙**, con premios extra al llegar a 5 (2.500), 10 (5.000) y 25 (15.000) invitados; te llega un DM (se apaga en `/perfil` → ⚙️ Mis ajustes). Para que no se pueda farmear: cada persona cuenta una sola vez por servidor aunque salga y vuelva, no cuentan las cuentas de Discord de menos de 7 días, ni invitarse a uno mismo, ni las invitaciones cruzadas, ni más de 10 en 24 horas, y si tu invitado se va antes de cumplir, no se paga. `/perfil` → 💰 Economía → **📨 Invitaciones** (se abre en privado) enseña a quién has invitado (⏳ pendiente, ✅ madurado, 🚪 se fue o 🚫 no cuenta), lo que has cobrado, el próximo hito y quién invita más. Hace falta que el bot tenga el permiso **Gestionar servidor** para ver las invitaciones.
 
 ### 🏦 Patrimonio (F-EC-10)
 
@@ -739,7 +790,7 @@ El impuesto va al **bote** del servidor donde se usó la economía por última v
 sumidero. Todo se configura en Panel admin → Config Global → 🏛️ Impuestos → 🏦 Patrimonio. El primer ciclo de cada
 persona solo marca su fecha, sin cobrar.
 
-En tu 💰 Economía ves el **próximo cobro** con una estimación (mismo cálculo que el ciclo real), un resumen de lo cobrado (interés, impuesto y neto, desde siempre y del último mes) y la evolución de tu dinero de los últimos 30 días. Un admin puede eximir del impuesto a unos **roles** (siguen cobrando el interés). **🙈 Ocultar mi economía** impide que los demás vean tu dinero y tus movimientos. 🏆 Rankings → **🏦 Patrimonio neto** suma efectivo, banco, negocios y cripto valorada.
+En tu 💰 Economía ves el **próximo cobro** con una estimación (mismo cálculo que el ciclo real), un resumen de lo cobrado (interés, impuesto y neto, desde siempre y del último mes) y la evolución de tu dinero de los últimos 30 días (con «desde el DD/MM» si hay pocos días); 📜 Movimientos la dibuja como línea. Un admin puede eximir del impuesto a unos **roles** (siguen cobrando el interés). **🙈 Ocultar mi economía** (en 💰 Economía y en `/perfil` → ⚙️ Mis ajustes) impide que los demás vean tu dinero y tus movimientos y te saca de los rankings de dinero (💰 Riqueza, 🏦 Patrimonio neto, quién más $TTCL tiene en 🏆 Rankings y /cripto y quién gana más con TTCL), sin quitarte tu propio puesto marcado como oculto; no cambian el premio semanal «El más rico» ni el ranking del casino. 🏆 Rankings → **🏦 Patrimonio neto** suma efectivo, banco, negocios y cripto valorada.
 
 **Tramos, meta y sueldos** (Panel admin → Config Global → Impuestos): 📊 una regla de ingreso puede tener **tramos** (cada parte del ingreso paga el porcentaje de su tramo); 🎯 una **meta del bote** reparte el bote entre quien ha ganado XP en la última semana al llegar a la cifra; 💼 un **sueldo diario por rol** de Discord se paga cada día a quien lo tenga (suma de roles, con impuesto).
 
@@ -769,7 +820,7 @@ Se gestionan desde **/perfil → 💰 Economía → 🏪 Negocios**. Se compran 
 
 ### 🛡️ Pase de batalla (#36)
 
-`/pase` (solo lo ves tú) muestra tu pase de la temporada: **temporadas de 15 días** (empiezan el 1 de octubre de 2026 y
+`/perfil` → **Más** → 🛡️ Pase (o `/perfil seccion:pase`; solo lo ves tú, en privado) muestra tu pase de la temporada: **temporadas de 15 días** (empiezan el 1 de octubre de 2026 y
 se suceden solas). Cada cosa que haces da XP de pase, con topes diarios:
 
 | Qué | XP | Tope diario |
@@ -789,13 +840,13 @@ en voz", "Juega 5 partidas de casino", "Haz 2 operaciones de cripto", "Ten 1 apu
 **🔥 racha** (+100 XP a los 3 días y +250 a los 7, una vez por racha).
 
 Hay **20 niveles**. Subir de nivel desbloquea una recompensa en **monedas** (de 80 🪙 en el nivel 1 a 2.500 🪙 en el 20, más un
-bonus final de 2.000 🪙) y, en los niveles que un admin configure, un objeto. Se cobra sola al alcanzar cada nivel, una sola vez, en efectivo (y el objeto va al inventario); la pantalla de `/pase` no trae botón de reclamar y muestra lo cobrado, y los botones antiguos ya no pagan. El **🏆 Top** ordena por XP y, si no estás entre los 10, enseña tu puesto y lo que te falta. **📊 Topes** muestra lo usado hoy en cada categoría y **🕰️ Historial** el resumen de las temporadas ya cerradas. El último día de la temporada, un DM avisa del cierre si queda algún nivel sin cobrar (las recompensas se cobran solas al alcanzarlas). Un admin ajusta todo en `/paneladmin` → 🛡️ Pase: activar, topes, XP por nivel, canal de anuncios de subida de nivel y objetos que dan algunos niveles (además de las monedas).
+bonus final de 2.000 🪙) y, en los niveles que un admin configure, un objeto. Se cobra sola al alcanzar cada nivel, una sola vez, en efectivo (y el objeto va al inventario); la pantalla del pase no trae botón de reclamar y muestra lo cobrado, y los botones antiguos ya no pagan. Las seis vistas siguen en sus botones, más **ℹ️** con la explicación en privado, y cada una va en bloques cortos: **🛡️ Resumen** con el camino dibujado arriba y `🎁 Cobrado` y `🔥 Racha` separados (sin repetir el nivel ni la próxima recompensa que pinta la imagen; sin imagen, sí salen); **📜 Niveles** con `Niveles 1–10` y `Niveles 11–20`, estado (✅ 🎁 🔒), monedas y objeto; **🧩 Misiones** con `🧩 Hoy` y su progreso y `🏆 Día perfecto` con la racha; **🏆 Top** con el podio en la imagen y el resto desde el 4.º debajo (sin podio o sin imagen, los diez puestos) y tu puesto si no estás entre los 10; **📊 Topes** con `📊 Topes de hoy` y una línea por categoría; y **🕰️ Historial** con participantes, recompensas cobradas, top de la temporada y el desplegable **Otra temporada**. El último día de la temporada, un DM avisa del cierre si queda algún nivel sin cobrar (las recompensas se cobran solas al alcanzarlas). Un admin ajusta todo en `/paneladmin` → 🛡️ Pase: activar, topes, XP por nivel, canal de anuncios de subida de nivel y objetos que dan algunos niveles (además de las monedas).
 
 **Decisión:** el diseño ([docs/planificacion/diseno/pase-de-batalla-s1.md](planificacion/diseno/pase-de-batalla-s1.md))
 incluía roles de Discord como recompensa (expulsar, mover o silenciar en voz, renombrar a otros, subir emojis). **No se
 conceden**: los permisos de moderación no los decide un juego. Las recompensas son monedas. Cada logro completado da
 **20 XP** de pase (tope de 120 al día); los que salen al importar el historial de Plex no dan XP. Migraciones 036 y 063. Tests:
-`tests/pasePase.test.js`, `tests/paseFase5.test.js` y `tests/cabosSueltos.test.js`.
+`tests/pasePase.test.js`, `tests/paseFase5.test.js`, `tests/perfilPaseInvitaciones.test.js`, `tests/perfilPaseRediseno.test.js` y `tests/cabosSueltos.test.js`.
 
 ## 8. Casino
 
@@ -805,7 +856,7 @@ Todo lo que es apostar monedas (casino, salas, apuestas deportivas, quiniela y r
 Sustituye a los comandos `/blackjack`, `/ruleta`, `/tragaperras`, `/adivinar`, `/ppt`, `/apuestas`,
 `/quiniela`, `/misapuestas`, `/bingo`, `/poker`, `/carreras` y `/torneo`, que ya no existen, y al antiguo `/juegos`
 (renombrado a `/casino`, issue #1015). El botón 🎲 Juegos de `/perfil` abre el casino en un mensaje nuevo privado
-(el perfil sigue en su embed).
+(el perfil está en Components V2 y se edita en su mensaje).
 Todas las pantallas de `/casino` (juegos, salas, apuestas, quiniela, retos y Lo mío, incluidas las partidas y sus
 avisos) usan **Components V2** en un contenedor, con los mismos textos y opciones; los botones y selects de mensajes
 antiguos en embed siguen funcionando y convierten el mensaje al pulsarlos (issue #1005). Las pantallas de apuestas y
@@ -845,7 +896,7 @@ efectivo, una línea por juego con su botón **Jugar** (tragaperras, blackjack, 
 rasca y gana) y las pestañas abajo. Sigue avisando arriba del **🎉 fin de semana del casino** y de la **🔒
 autoexclusión**. La cabecera se dibuja al vuelo; si falla el dibujo o la subida, la portada sale igualmente sin imagen.
 El botón **◄ Perfil** de la portada abre tu perfil en un mensaje nuevo privado (solo lo puede usar quien abrió la
-portada), y cualquier otro botón de `/perfil` pulsado sobre un mensaje en Components V2 hace lo mismo en vez de fallar.
+portada); el resto de botones de `/perfil` sobre sus propias pantallas en Components V2 editan ese mismo mensaje.
 
 Las estadísticas del resumen y las últimas jugadas ya no están en la portada: se abren desde **📊**, que lleva a las
 estadísticas del casino y desde ahí a **📜 Historial** (últimas 15 partidas), **🏆 Ranking**, **🏆 Jackpots** y **🔒
@@ -1069,19 +1120,20 @@ cuotas de local y visitante más parecidas). Sale de los partidos ya guardados, 
 API; un día sin partidos no se publica nada. Se activa o quita en `/paneladmin` → ⚽ Apuestas → ⭐ (viene activado, pero
 sin canal de resultados no se publica).
 
-**🧾 Recordatorio de la quiniela**: unas horas antes de que se cierre (3 por defecto; `/paneladmin` → ⚽ Apuestas → ⏰ Recordatorio, 0 = no avisar), un DM a quien suele jugar quinielas y aún no ha enviado la de la jornada, con su borrador si lo tiene. Una vez por quiniela. **📊 Resumen semanal**: los lunes desde las 10:00, un DM con lo apostado, cobrado y el beneficio de la semana anterior y tu puesto en la 🏅 liga. **🔔 Alertas de cuota**: el botón 🔔 de la ficha de un partido te avisa por DM cuando una elección llega a la cuota que pongas (hasta 10 activas). Los tres se pueden apagar en `/avisos`.
+**🧾 Recordatorio de la quiniela**: unas horas antes de que se cierre (3 por defecto; `/paneladmin` → ⚽ Apuestas → ⏰ Recordatorio, 0 = no avisar), un DM a quien suele jugar quinielas y aún no ha enviado la de la jornada, con su borrador si lo tiene. Una vez por quiniela. **📊 Resumen semanal**: los lunes desde las 10:00, un DM con lo apostado, cobrado y el beneficio de la semana anterior y tu puesto en la 🏅 liga. **🔔 Alertas de cuota**: el botón 🔔 de la ficha de un partido te avisa por DM cuando una elección llega a la cuota que pongas (hasta 10 activas). Los tres se pueden apagar en `/perfil` → ⚙️ Mis ajustes.
 
 **⏰ Recordatorio**: 30 minutos antes de un partido al que has apostado te llega un DM con el partido, a qué apostaste
 y cuánto ganarías (uno solo con todos tus partidos de esa media hora, y una sola vez por apuesta). Se activa o
 desactiva y se cambian los minutos en `/paneladmin` → ⚽ Apuestas → ⏰ Recordatorio.
 
-**⭐ Equipos favoritos (`/favoritos`)**: sigue hasta **10 equipos** con `seguir equipo:…`, déjalos con `dejar equipo:…`
-y consulta los que tienes y sus próximos partidos con `lista`. Es global para tu cuenta, como las apuestas. El catálogo
-sale de los partidos que ya ha sincronizado el bot (las siete competiciones de ⚽ Apuestas), así que no gasta créditos
-de la Odds API. Cuando aparezca un partido de un equipo que sigues, te llega **un DM** (o varios si hay muchos partidos)
-con la competición, la hora (`<t:…:f>` y `<t:…:R>`) y las cuotas 1X2; se avisa una sola vez por partido y el aviso se
-apaga en `/avisos` (⭐ Equipos favoritos). El aviso sale al **actualizarse las cuotas** (al abrir ⚽ Apuestas, la quiniela o retos, y con las
-apuestas en directo); no hay una consulta periódica propia para no gastar créditos de la Odds API.
+**⭐ Equipos favoritos** (en `/perfil` → ⚙️ Mis ajustes → 🎨 Perfil y lo personal → ⭐ Equipos favoritos): la pantalla separa `### ⭐ Tus equipos` y `### 📅 Próximos partidos`, con desplegable para dejar de seguir, `➕ Seguir equipo · ⚙️ Mis ajustes · ℹ️` (privado) y la búsqueda con su desplegable de resultados. Sigue hasta **10 equipos** buscando por nombre y eligiendo de la lista de resultados, consulta los que tienes con sus próximos partidos y cuotas, y deja de seguir con el desplegable. Es global para tu cuenta, como las apuestas. El catálogo sale de los partidos que ya ha sincronizado el bot (las siete competiciones de ⚽ Apuestas), así que no gasta créditos de la Odds API. Cuando aparezca un partido de un equipo que sigues, te llega **un DM** (o varios si hay muchos partidos) con la competición, la hora (`<t:…:f>` y `<t:…:R>`) y las cuotas 1X2; se avisa una sola vez por partido y el aviso se apaga en 🔔 Avisos por DM. El aviso sale al **actualizarse las cuotas** (al abrir ⚽ Apuestas, la quiniela o retos, y con las apuestas en directo); no hay una consulta periódica propia para no gastar créditos de la Odds API. El antiguo `/favoritos` desapareció.
+por nombre y eligiendo de la lista de resultados, consulta los que tienes con sus próximos partidos y cuotas, y deja de
+seguir con el desplegable. Es global para tu cuenta, como las apuestas. El catálogo sale de los partidos que ya ha
+sincronizado el bot (las siete competiciones de ⚽ Apuestas), así que no gasta créditos de la Odds API. Cuando aparezca un
+partido de un equipo que sigues, te llega **un DM** (o varios si hay muchos partidos) con la competición, la hora
+(`<t:…:f>` y `<t:…:R>`) y las cuotas 1X2; se avisa una sola vez por partido y el aviso se apaga en 🔔 Avisos por DM. El
+aviso sale al **actualizarse las cuotas** (al abrir ⚽ Apuestas, la quiniela o retos, y con las apuestas en directo); no
+hay una consulta periódica propia para no gastar créditos de la Odds API. El antiguo `/favoritos` desapareció.
 
 La API solo da resultados de los **últimos 3 días**: un partido (o una quiniela con partidos) que empezó hace
 más y sigue sin resultado se marca como caducado y **se devuelve lo apostado** (con aviso por DM).
@@ -1118,7 +1170,7 @@ devoluciones vuelven enteras al efectivo, sin impuesto de ingreso ni bote, y no 
   `#id` al mensaje. El mensaje público de cada reto también es V2 y se edita por su canal e id; las menciones al rival
   van en el texto y solo suena el rival.
 - **Más formas de jugar** (fase 4): un duelo puede ser **🌐 abierto** (lo acepta el primero que pulse, #438), **al mejor de 3** (#436: el bote se paga una vez al final; un empate no suma y tres seguidos devuelven el reto), se puede **🏳️ rendir** (#446: el rival cobra todo) y en el blackjack **✖️2 doblar** con las dos primeras cartas (#444). El rival puede hacer una **💬 contraoferta** de cantidad (#442, una por reto; quien retó la acepta o cancela y se ajusta lo cobrado). **🚫 Bloquear** a quien te reta (#450, en un sentido; devuelve los pendientes entre los dos; se quita en ⚔️ Retos → 🚫 Bloqueos) y **🆚 Cara a cara** (#437: victorias de cada uno, beneficio neto y los últimos 5). Las porras aceptan un cierre automático («2h», «1d», #448).
-- **DM de retos** (#452, #439): cuando el otro ya ha jugado en un duelo, un DM con el enlace (uno por persona y partida); y un recordatorio al rival a mitad del plazo de un reto pendiente. Respetan `/avisos`.
+- **DM de retos** (#452, #439): cuando el otro ya ha jugado en un duelo, un DM con el enlace (uno por persona y partida); y un recordatorio al rival a mitad del plazo de un reto pendiente. Respetan `/perfil` → ⚙️ Mis ajustes.
 - **🔁 Revancha** (#318): un duelo resuelto entre dos personas ofrece el botón una sola vez; lo pulsa cualquiera de los dos y propone al otro el mismo duelo (juego, cantidad y serie). Hace falta efectivo en los dos; no hay revancha contra el Duende ni de un reto a un partido.
 - Las partidas se guardan en la BD (no en memoria): un reinicio del bot no pierde ningún reto.
 - También se puede retar al Duende, desde su chat: ver el apartado siguiente.
@@ -1141,7 +1193,8 @@ propuso, y la propuesta caduca a los 10 minutos. Por voz no se ofrece (no hay bo
 - **🧙 Préstamo**: de 10 a 1.000 🪙, uno a la vez. Se devuelve con un **10 %** más en **7 días**, o antes con 🧙 Devolver
   en `/perfil` → 💰 Economía (ahí se ve lo que debes y cuándo vence). Al vencer **se cobra solo**: del efectivo y, si no
   llega, del banco, con aviso por DM. Lo que falte queda como **deuda**: se cobra de lo que vayas ganando (premios,
-  logros, retos...) y, hasta saldarla, ni otro préstamo ni apuestas con el Duende. En Movimientos, tipo 🧙 Préstamos.
+  logros, niveles del pase, retos...) y, hasta saldarla, ni otro préstamo ni apuestas con el Duende. En Movimientos,
+  tipo 🧙 Préstamos.
 
 ---
 
@@ -1325,7 +1378,7 @@ Duende se gestionan desde `/duende` → 🎭 Personalidad (solo admins).
 | 17:00 (Madrid) | Aviso de "racha en peligro" por DM |
 | Cada día, 10:00 (Madrid) | ⭐ Partido destacado del día en el canal de resultados de las apuestas (comprobado cada hora de 10 a 20 y al arrancar; una vez al día) |
 | Lunes, 09:00 (Madrid) | 📊 Resumen semanal por DM a quien recibe las alertas (comprobado cada hora de los lunes y al arrancar; una vez por semana) |
-| Lunes, 10:00 (Madrid) | 📣 Ranking semanal de Plex en su canal, 🏆 clasificación semanal con premios y 📊 resumen semanal de apuestas por DM (comprobados cada hora de los lunes y al arrancar; una vez por semana) |
+| Lunes, 10:00 (Madrid) | 📣 Ranking semanal de Plex en su canal, 🏆 clasificación semanal con premios, 📊 resumen semanal de apuestas por DM y foto semanal de los rankings de `/perfil` (comprobados cada hora de los lunes y al arrancar; una vez por semana) |
 
 ---
 
@@ -1336,18 +1389,14 @@ Duende se gestionan desde `/duende` → 🎭 Personalidad (solo admins).
 | `/ayuda` | Guía de los comandos principales, con botones por sección; en cada sección, botones que abren sus paneles (`/perfil`, `/tienda`, `/casino`, `/cripto`, `/duende`, `/plex`, `/sonidos` y, a admins, `/paneladmin`) respetando los permisos de cada comando |
 | `/ping` | Latencia del bot y de la API de Discord |
 | `/javier` | Contesta "Eres un mierdas." |
-| `/avisos` | 🔔 Un interruptor por cada tipo de DM del bot (racha, partidos, equipos favoritos, apuestas cobradas, Wrapped, resumen mensual, Plex, Seerr, robos, eventos de TTCL, préstamos, retos, cooldowns, sugerencias, programas de las elecciones, premios de la lotería, subastas, préstamos entre jugadores, invitaciones) y 🌙 no molestar. Global (todos los servidores). Las alertas de administración no se pueden apagar |
 | `/autoroles` | 🎭 El menú de roles del servidor: pulsa para ponerte o quitarte uno (✅ los que tienes). En un grupo exclusivo (por ejemplo, colores) solo se puede tener uno. Respeta la jerarquía del bot y el modo mantenimiento; la lista la configura un admin (ver [Administración](#12-administración)) |
-| `/favoritos` | ⭐ `seguir equipo:…`, `dejar equipo:…` y `lista`: hasta 10 equipos por persona, con sus próximos partidos y cuotas. Aviso por DM cuando aparece un partido suyo, apagable en `/avisos` (ver [Apuestas](#9-apuestas-deportivas-y-quinielas)) |
 | `/encuesta` | 📊 Pregunta con 2 a 5 opciones, un botón por opción, recuento en vivo y un voto por persona (se puede cambiar). Dura 24 h por defecto (1 a 168) o hasta que la cierra quien la creó. Solo se ve el recuento |
 | `/elecciones` | 🗳️ `estado`, `inscribirse`, `retirarse` y `programa` de las [elecciones a la presidencia](#️-elecciones-a-la-presidencia) |
 | `/presidente` | 👑 Los poderes de quien gana las elecciones durante su mandato; `estado` lo ve cualquiera (ver [elecciones](#️-elecciones-a-la-presidencia)) |
 | `/sorteos` | 🎁 Los sorteos activos del servidor, con su premio y cuándo terminan. Se entra o se sale con el botón del mensaje del sorteo; los crea un admin (ver [Administración](#12-administración)) |
 | `/calendario` | 📅 Lo que hay programado en el servidor: cine, cumpleaños, partidos, quinielas y eventos de los admins, por semanas o por meses, con el detalle de cada uno. Privado. Los eventos y los recordatorios se configuran en `/paneladmin` → ⚙️ Config Global → 📅 Calendario |
 | `/recordar` | ⏰ `nuevo cuando texto` («18:30», «mañana 09:00», «en 45 min»; hoy o mañana, hasta 24 h; texto de hasta 200 caracteres) y `lista` (con botón de borrar). Hasta 10 pendientes; el DM llega a su hora y, con los DMs cerrados, se pierde |
-| `/cumpleaños` | 🎂 `fecha dia mes`, `ver` (los próximos 5) y `borrar`. El bot felicita en el canal elegido desde las 09:00 (Madrid); el 29 de febrero se celebra el 28 los años no bisiestos |
 | `/sugerencia` | 💡 Formulario → idea en el canal del buzón con su número y 👍/👎 (un voto, cambiable); hasta 3 al día por persona. Un admin la acepta o descarta (con motivo) en ⚙️ Config Global → 📣 Comunidad y el autor lo recibe por DM |
-| `/presentacion` | 💬 Una frase sobre ti (hasta 150 caracteres) que sale en 👤 Perfil de `/perfil` cuando otra persona lo abre. Se abre con formulario; enviarlo vacío la borra |
 | Bienvenida | 👋 Al entrar alguien (no bots), mensaje en el canal elegido con `{usuario}` y `{miembros}` + cómo empezar (`/perfil`, `/ayuda`). Canal y texto en 📣 Comunidad |
 | 🎫 Tickets | Soporte privado con el staff (#537). En el canal de tickets, el panel público tiene **🎫 Abrir ticket**: un formulario con la categoría (las que ponga el admin; «General» por defecto) y qué necesitas (5 a 1.000 caracteres). Se crea un **hilo privado** (no se puede invitar a nadie más) con el autor dentro y una mención al rol de staff. **🔒 Cerrar ticket** lo pueden usar el autor y el staff (rol de staff, admins o quien gestiona hilos), siempre con confirmación; si lo cierra el autor, se avisa al staff. Al cerrarlo, la conversación va en un **.txt** (hasta 1 MB; si no cabe, se recorta y lo dice) al canal de transcripciones con quién lo abrió, quién lo cerró y cuándo, y el hilo queda bloqueado y archivado. **Uno abierto por persona** y **una hora de espera** tras cerrarlo. Si alguien borra el hilo a mano, el ticket se da por perdido y no bloquea. Se configura en ⚙️ Config Global → 📣 Comunidad → 🎫 Tickets |
 | 🔔 Avisarme | Las respuestas de cooldown de `/trabajar` y `/robar` traen el botón: un DM cuando acaba (una sola vez; sobrevive a un reinicio) |
@@ -1369,7 +1418,7 @@ paréntesis, la de por defecto):
    hasta 4.000 caracteres). El partido y el eslogan salen en el panel, en la papeleta, en el programa que llega por DM y en los
    resultados. Quien no lo entrega sigue en la papeleta «sin programa».
 4. **🏛️ Generales** (7 días): al empezar, el programa de los finalistas **llega por DM** a todos los que pueden votar (se apaga
-   en `/avisos` → 🗳️ Elecciones) y se puede leer con 📜 Programas. Se vota igual que en las primarias. El más votado es el
+   en `/perfil` → ⚙️ Mis ajustes → 🗳️ Elecciones) y se puede leer con 📜 Programas. Se vota igual que en las primarias. El más votado es el
    presidente; si nadie vota, se cancelan.
 5. **👑 Mandato** (30 días): el ganador recibe el rol de presidente (si hay uno configurado) y puede usar `/presidente`:
    - `mover usuario canal`, `desconectar usuario`, `silenciar usuario minutos` y `ensordecer usuario minutos` en voz
@@ -1509,7 +1558,7 @@ favoritos (15 y 35); guardar sonidos sin aprobación (20); frases de 400 caracte
 y 10 % (12 y 25); apuesta máxima del casino +25 y +50 % (16 y 30); 20 y 40 % menos de espera en `/trabajar` (8 y 20); seguro
 antirrobo 25 % más barato (16); 1, 2 o 3 pedidos extra al día en Plex/Seerr (8, 16 y 25); una o dos oportunidades extra en
 sorteos y lotería (20 y 30); convocar sesión de cine (20); hasta 25 recuerdos guardados del Duende y más espacio en el
-prompt (12). En el nivel 50, **🎨 Color de nombre** (en tu `/perfil`) elige el color de tu nombre (12 colores). Nunca quitan
+prompt (12). En el nivel 50, **🎨 Color de nombre** (en `/perfil` → ⚙️ Mis ajustes) elige el color de tu nombre (12 colores). Nunca quitan
 nada de lo que ya había.
 
 **✨ XP:** lanzar un sonido (del panel o de MyInstants) da 15 XP, como mucho uno cada 5 s, si hay otra persona en tu canal de
@@ -1749,16 +1798,12 @@ contenedor: `docker exec -it duende-bot npm run plex:check`.
 |---|---|
 | `/autoroles` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/avisar` | [Administración](#12-administración) |
-| `/avisos` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/ayuda` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/bola8` | [IA y multimedia](#3-ia-y-multimedia) |
 | `/calendario` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/cripto` | [Cripto](#10-criptomonedas) |
-| `/cumpleaños` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/recordar` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/encuesta` | [Utilidades](#14-utilidades-y-comandos-varios) |
-| `/favoritos` | [Utilidades](#14-utilidades-y-comandos-varios) |
-| `/invitaciones` | [Economía](#7-economía-banco-tienda-e-inventario) |
 | `/prestamo` | [Economía](#7-economía-banco-tienda-e-inventario) |
 | `/subastas` | [Economía](#7-economía-banco-tienda-e-inventario) |
 | `/loteria` | [Economía](#7-economía-banco-tienda-e-inventario) |
@@ -1772,12 +1817,10 @@ contenedor: `docker exec -it duende-bot npm run plex:check`.
 | `/javier` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/mensaje` 🔒 | [Administración](#12-administración) |
 | `/paneladmin` 🔒 | [Administración](#12-administración) |
-| `/pase` | [Economía](#7-economía-banco-tienda-e-inventario) |
 | `/perfil` | [Perfil](#6-perfil) |
 | Menú contextual «Ver perfil» | [Perfil](#6-perfil) |
 | `/ping` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/plex` | [Plex y Seerr](#11-plex-y-seerr) |
-| `/presentacion` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/robar` | [Economía](#7-economía-banco-tienda-e-inventario) |
 | `/sonidos` | [Utilidades](#14-utilidades-y-comandos-varios) |
 | `/sorteos` | [Utilidades](#14-utilidades-y-comandos-varios) |

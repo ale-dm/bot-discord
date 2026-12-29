@@ -4,6 +4,7 @@
 // Sin nada de Discord: el formulario y los botones están en commands/general/sugerencia.js y paneles/sugerencia.js.
 const db = require("../core/db");
 const { createLogger } = require("../core/logger");
+const { limpiarTexto, validarTexto: validarTextoComun } = require("../core/texto");
 
 const log = createLogger("Sugerencias");
 
@@ -19,13 +20,11 @@ const error = (mensaje) => ({ ok: false, mensaje });
 
 /** La sugerencia limpia (espacios y saltos de línea repetidos fuera) o el error de longitud. */
 function validarTexto(texto) {
-    const t = String(texto ?? "")
-        .replace(/[ \t]+/g, " ")
-        .replace(/\n{3,}/g, "\n\n")
-        .trim();
-    if (t.length < MIN_TEXTO) return error(`❌ Cuéntame un poco más: la sugerencia tiene que tener al menos ${MIN_TEXTO} caracteres.`);
-    if (t.length > MAX_TEXTO) return error(`❌ La sugerencia puede tener como mucho ${MAX_TEXTO} caracteres (has puesto ${t.length}).`);
-    return { ok: true, texto: t };
+    const v = validarTextoComun(texto, { min: MIN_TEXTO, max: MAX_TEXTO, parrafos: true });
+    if (!v.ok && v.texto.length < MIN_TEXTO)
+        return error(`❌ Cuéntame un poco más: la sugerencia tiene que tener al menos ${MIN_TEXTO} caracteres.`);
+    if (!v.ok) return error(`❌ La sugerencia puede tener como mucho ${MAX_TEXTO} caracteres (has puesto ${v.texto.length}).`);
+    return { ok: true, texto: v.texto };
 }
 
 /** Cuántas ha enviado alguien en las últimas 24 horas. */
@@ -101,9 +100,7 @@ function resolver(id, estado, adminId, motivo = "", ahora = Date.now()) {
     if (!["aceptada", "descartada"].includes(estado)) return error("❌ Ese estado no existe.");
     const s = obtener(id);
     if (!s) return error("❌ Esa sugerencia ya no existe.");
-    const texto = String(motivo ?? "")
-        .replace(/\s+/g, " ")
-        .trim();
+    const texto = limpiarTexto(motivo);
     if (texto.length > MAX_MOTIVO) return error(`❌ El motivo puede tener como mucho ${MAX_MOTIVO} caracteres.`);
     const r = db
         .prepare("UPDATE sugerencias SET estado = ?, motivo = ?, resuelta_en = ?, resuelta_por = ? WHERE id = ? AND estado = 'pendiente'")

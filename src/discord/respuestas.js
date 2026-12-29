@@ -2,6 +2,7 @@
 const { MessageFlags } = require("discord.js");
 const perfilPrivado = require("../systems/perfilPrivado");
 const { createLogger } = require("../core/logger");
+const { tieneFlag } = require("../paneles/v2Comun");
 
 const log = createLogger("Respuestas");
 
@@ -22,6 +23,30 @@ function efimero(payload) {
     return { ...datos, flags: flags | MessageFlags.Ephemeral };
 }
 
+/** Un aviso rápido en privado y sin menciones. */
+const avisoRapido = (content) => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
+
+/**
+ * Pinta `payload` editando el mensaje de la interacción si viene de uno, o contesta en privado (`privado`, o el mismo
+ * payload). Los dos pueden ser funciones para construirlos solo cuando toca. Con `estricto`, un `isFromMessage()`
+ * que devuelve `false` contesta en privado (y sin la función edita); sin él, solo edita si es verdadero.
+ */
+async function responderAlOrigen(interaction, payload, { privado = payload, estricto = false } = {}) {
+    const viene = estricto ? interaction.isFromMessage?.() !== false : Boolean(interaction.isFromMessage?.());
+    const construir = async (valor) => (typeof valor === "function" ? await valor() : valor);
+    if (viene) return interaction.update(await construir(payload));
+    const respuesta = await construir(privado);
+    const datos = typeof respuesta === "string" ? { content: respuesta } : respuesta || {};
+    return interaction.reply({ ...datos, flags: MessageFlags.Ephemeral });
+}
+
+/** Si el mensaje desde el que se pulsa solo lo ve quien lo pidió (efímero o abierto desde /perfil privado:sí). */
+function esMensajePrivado(interaction) {
+    const flags = interaction?.message?.flags;
+    if (flags !== undefined && flags !== null && tieneFlag(flags, MessageFlags.Ephemeral)) return true;
+    return perfilPrivado.esDePerfilPrivado(interaction?.message?.id);
+}
+
 // Marca de una respuesta que tiene que ser pública a propósito aunque salga de un perfil privado (charla del Duende,
 // sesión de cine, reto, mesa de juego, panel compartido...). Va como símbolo no enumerable: Discord no lo ve.
 const RESPUESTA_PUBLICA = Symbol.for("elduende.respuestaPublica");
@@ -35,6 +60,11 @@ function publico(payload) {
 
 function esPublico(payload) {
     return Boolean(payload && typeof payload === "object" && payload[RESPUESTA_PUBLICA]);
+}
+
+/** El id de quien abrió el mensaje desde el que se pulsa (la metadata de la interacción), o null si no consta. */
+function duenoDelMensaje(interaction) {
+    return interaction?.message?.interaction?.user?.id || interaction?.message?.interactionMetadata?.user?.id || null;
 }
 
 /** `payload` (texto u opciones) con el flag de efímero, conservando los flags que ya tuviera. */
@@ -202,6 +232,10 @@ async function avisoPrivado(interaction, payload, { diferido = false, metodo = "
 
 module.exports = {
     efimero,
+    duenoDelMensaje,
+    avisoRapido,
+    responderAlOrigen,
+    esMensajePrivado,
     publico,
     conEfimero,
     sinEfimero,

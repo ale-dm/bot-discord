@@ -4,6 +4,7 @@ const { generateLineChart } = require("../../systems/cripto/graficos");
 const mercado = require("../../systems/cripto/mercado");
 const { ultimoEvento, ultimosEventos } = require("../../systems/cripto/eventos");
 const { resumenPeriodo, rankingGanancias } = require("../../systems/cripto/estadisticas");
+const privacidad = require("../../systems/privacidadEconomia");
 const { pantalla, fmtMonedas, fechaMadrid } = require("./comun");
 const { asegurar } = require("../../systems/miembrosPresentes");
 
@@ -40,7 +41,32 @@ function textoRankingGanancias(ranking) {
     return ranking.map((r, i) => `${i + 1}. <@${r.userId}> · ${signoMonedas(r.total)}`).join("\n");
 }
 
-async function pantallaMercado(guildId, dias = 7, presentes = null, guild = null) {
+/** El campo «👥 Quién tiene más», con el puesto de quien mira si oculta su economía (#997). */
+function textoTopsTtcl(tops, presentes, userId, privado) {
+    const ocultos = privacidad.ocultos();
+    let value = tops.length
+        ? tops.map((t, i) => `${i + 1}. <@${t.userId}> · ${t.cantidad.toFixed(2)} TTCL`).join("\n")
+        : ocultos.size
+          ? "Nadie con la economía visible todavía."
+          : "Nadie todavía.";
+    if (userId && privacidad.oculta(userId)) {
+        const mio = mercado.puestoTtcl(userId, presentes);
+        if (mio) {
+            const cifra = privado ? ` — **${mio.cantidad.toFixed(2)}** TTCL` : "";
+            value += `\n\n👤 Tu puesto: **#${mio.puesto}** <@${userId}> — 🙈 oculto para los demás${cifra}`;
+        }
+    }
+    return value;
+}
+
+/** El campo «🏆 Quién gana más», sin quien oculta su economía (#997). */
+function textoGanancias(presentes) {
+    const ranking = rankingGanancias(5, presentes);
+    if (ranking.length) return textoRankingGanancias(ranking);
+    return privacidad.ocultos().size ? "Nadie con la economía visible ha operado con TTCL todavía." : textoRankingGanancias([]);
+}
+
+async function pantallaMercado(guildId, dias = 7, presentes = null, guild = null, userId = null, privado = false) {
     if (guild !== null) presentes = await asegurar(guild);
     const precio = mercado.getTtclPrecio();
     const pool = mercado.leerPool();
@@ -58,17 +84,13 @@ async function pantallaMercado(guildId, dias = 7, presentes = null, guild = null
             { name: "💧 Pool", value: `${fmtMonedas(pool.monedas)} · ${pool.ttcl.toFixed(2)} TTCL`, inline: false },
             { name: `📊 Resumen · ${rango.label}`, value: textoResumen(resumenPeriodo(rango.dias)), inline: false },
             { name: "📰 Último evento", value: lineaEvento(ultimoEvento()), inline: false },
-            {
-                name: "👥 Quién tiene más",
-                value: tops.length
-                    ? tops.map((t, i) => `${i + 1}. <@${t.userId}> · ${t.cantidad.toFixed(2)} TTCL`).join("\n")
-                    : "Nadie todavía.",
-                inline: false,
-            },
-            { name: "🏆 Quién gana más", value: textoRankingGanancias(rankingGanancias(5, presentes)), inline: false },
+            { name: "👥 Quién tiene más", value: textoTopsTtcl(tops, presentes, userId, privado), inline: false },
+            { name: "🏆 Quién gana más", value: textoGanancias(presentes), inline: false },
         )
         .setColor(parseInt(mercado.TTCL.color.slice(1), 16))
-        .setFooter({ text: "Comisión de compra y venta: se queda en el pool. Ganancia = realizada + sin vender." });
+        .setFooter({
+            text: "Comisión de compra y venta: se queda en el pool. Ganancia = realizada + sin vender. Quien oculta su economía no sale en los rankings.",
+        });
     if (buf) embed.setImage("attachment://mercado.png");
     else embed.addFields({ name: "📊 Gráfica", value: "Todavía no hay suficiente historial para dibujarla.", inline: false });
 

@@ -4,13 +4,21 @@ const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
 
 const MAX_OPCIONES = 25;
 
-/** La página `pagina` de `lista` (ajustada a las que existen), con lo necesario para pintar el contador. */
-function paginaDeLista(lista, pagina = 0) {
+/** La página `pagina` (numerada desde `base`, 0 o 1) ajustada a las que existen. */
+function paginaValida(pagina, paginas, base = 0) {
+    return Math.min(Math.max(base, Number(pagina) || base), base + paginas - 1);
+}
+
+/**
+ * La página `pagina` de `lista` (ajustada a las que existen), con lo necesario para pintar el contador.
+ * Por defecto 25 por página (los menús de Discord) y numerada desde 0; `tamano` y `base` cambian eso.
+ */
+function paginaDeLista(lista, pagina = 0, { tamano = MAX_OPCIONES, base = 0 } = {}) {
     const total = lista.length;
-    const paginas = Math.max(1, Math.ceil(total / MAX_OPCIONES));
-    const p = Math.min(Math.max(0, Number(pagina) || 0), paginas - 1);
-    const desde = p * MAX_OPCIONES;
-    const items = lista.slice(desde, desde + MAX_OPCIONES);
+    const paginas = Math.max(1, Math.ceil(total / tamano));
+    const p = paginaValida(pagina, paginas, base);
+    const desde = (p - base) * tamano;
+    const items = lista.slice(desde, desde + tamano);
     return { items, pagina: p, paginas, total, desde: desde + 1, hasta: desde + items.length };
 }
 
@@ -46,4 +54,4 @@ function paginaDeId(prefijo, customId) {
     return /^\d+$/.test(resto) ? Number(resto) : null;
 }
 
-module.exports = { MAX_OPCIONES, paginaDeLista, filaPaginas, paginaDeId };
+module.exports = { MAX_OPCIONES, paginaValida, paginaDeLista, filaPaginas, paginaDeId };

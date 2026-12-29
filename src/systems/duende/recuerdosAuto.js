@@ -123,12 +123,8 @@ function observar(message, deps = {}) {
     return analizar(message.guildId, usuario, textos, deps);
 }
 
-/**
- * ✅ / ❌ de un admin. Solo admins del servidor, y solo una vez por propuesta. Con `textoEditado` (✏️, #386) se guarda ese texto en
- * lugar del propuesto (y cuenta como aprobada); si es demasiado corto, se rechaza y la propuesta sigue pendiente.
- * @returns {{ ok: boolean, mensaje: string }}
- */
-function resolver(id, adminId, aprobar, textoEditado = null) {
+/** La propuesta si ese admin puede decidir sobre ella ahora mismo; si no, el motivo. */
+function propuestaParaDecidir(id, adminId) {
     const p = db
         .prepare("SELECT id, guildId, userId, nombre, texto, estado, creada_en, resuelta_por FROM duende_recuerdos_propuestos WHERE id = ?")
         .get(Number(id));
@@ -136,6 +132,18 @@ function resolver(id, adminId, aprobar, textoEditado = null) {
     if (!adminsDe(p.guildId).includes(String(adminId))) return { ok: false, mensaje: "Solo los admins del servidor pueden decidir esto." };
     if (p.estado === "caducado") return { ok: false, mensaje: "Esta propuesta caducó sin que nadie la decidiera." };
     if (p.estado !== "pendiente") return { ok: false, mensaje: `Ya está ${p.estado === "aprobado" ? "guardado" : "descartado"}.` };
+    return { ok: true, propuesta: p };
+}
+
+/**
+ * ✅ / ❌ de un admin. Solo admins del servidor, y solo una vez por propuesta. Con `textoEditado` (✏️, #386) se guarda ese texto en
+ * lugar del propuesto (y cuenta como aprobada); si es demasiado corto, se rechaza y la propuesta sigue pendiente.
+ * @returns {{ ok: boolean, mensaje: string }}
+ */
+function resolver(id, adminId, aprobar, textoEditado = null) {
+    const r = propuestaParaDecidir(id, adminId);
+    if (!r.ok) return r;
+    const p = r.propuesta;
     let texto = p.texto;
     if (textoEditado !== null) {
         texto = String(textoEditado).trim().slice(0, MAX_TEXTO);
@@ -151,12 +159,9 @@ function resolver(id, adminId, aprobar, textoEditado = null) {
 
 /** Si ese admin puede decidir sobre esa propuesta (para abrirle el formulario de edición). */
 function puedeDecidir(id, adminId) {
-    const p = db.prepare("SELECT guildId, texto, estado FROM duende_recuerdos_propuestos WHERE id = ?").get(Number(id));
-    if (!p) return { ok: false, mensaje: "Esa propuesta ya no existe." };
-    if (!adminsDe(p.guildId).includes(String(adminId))) return { ok: false, mensaje: "Solo los admins del servidor pueden decidir esto." };
-    if (p.estado === "caducado") return { ok: false, mensaje: "Esta propuesta caducó sin que nadie la decidiera." };
-    if (p.estado !== "pendiente") return { ok: false, mensaje: `Ya está ${p.estado === "aprobado" ? "guardado" : "descartado"}.` };
-    return { ok: true, texto: p.texto };
+    const r = propuestaParaDecidir(id, adminId);
+    if (!r.ok) return r;
+    return { ok: true, texto: r.propuesta.texto };
 }
 
 /**

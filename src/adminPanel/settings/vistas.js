@@ -2,6 +2,7 @@ const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("
 const guildSettings = require("../../systems/guildSettings");
 const impuestos = require("../../systems/impuestos");
 const { JUEGOS_CASINO } = require("../../systems/guildSettings/definicion");
+const { CAMPOS_JUEGO, JUEGOS_POR_CAMPO, NOMBRES_JUEGO } = require("./casinoJuegos");
 const { fmtNumero } = require("../../core/formato");
 const vozAjustes = require("../../systems/duende/vozAjustes");
 const opencode = require("../../services/llm/opencode");
@@ -267,8 +268,6 @@ function buildCasinoPanel(guildId) {
     return { embeds: [embed], components: [row, navRow()] };
 }
 
-const NOMBRES_JUEGO = { blackjack: "Blackjack", tragaperras: "Tragaperras", ruleta: "Ruleta", ppt: "PPT", adivinar: "Adivinar" };
-
 /** Una línea por juego con su tope y su cooldown, o «general»/«global» cuando no tiene el suyo (#460, #461). */
 function textoPorJuego(c) {
     return JUEGOS_CASINO.map((juego) => {
@@ -312,7 +311,7 @@ function buildAclPanel(guildId) {
     const embed = new EmbedBuilder()
         .setTitle("🔐 ACL de comandos y salas")
         .setDescription(
-            "Habilita o restringe comandos y salas por canal y rol (escribe la clave: casino, bingo, poker, carreras, torneo…).\n\n" +
+            "Habilita o restringe comandos y salas por canal y rol (escribe la clave: casino, pase, invitaciones, avisos, presentacion, cumpleaños, favoritos, bingo, poker, carreras, torneo…; pase, avisos, presentacion, cumpleaños y favoritos son partes de /perfil e invitaciones de 💰 Economía).\n\n" +
                 lines.join("\n"),
         )
         .setColor(0xe74c3c)
@@ -350,7 +349,6 @@ function buildLogrosPanel(guildId) {
 
 function buildEventosPanel(guildId) {
     const { xp, casino } = require("../../systems/eventos").estado(guildId);
-    const horaDelDia = (h) => `${String(h).padStart(2, "0")}:00`;
     const ahora = (e) => (e.enMarcha ? " · 🟢 **en marcha**" : "");
     const embed = new EmbedBuilder()
         .setTitle("🎉 Eventos temporales")
@@ -362,7 +360,7 @@ function buildEventosPanel(guildId) {
             {
                 name: "⚡ Happy hour de XP",
                 value: xp.activo
-                    ? `Cada día de ${horaDelDia(xp.desde)} a ${horaDelDia(xp.hasta)}: XP **×${fmtNumero(xp.mult)}**${ahora(xp)}\n` +
+                    ? `Cada día de ${hora(xp.desde)} a ${hora(xp.hasta)}: XP **×${fmtNumero(xp.mult)}**${ahora(xp)}\n` +
                       "Encima del multiplicador global y antes del bonus de racha."
                     : "Desactivada",
             },
@@ -384,6 +382,8 @@ function buildEventosPanel(guildId) {
 }
 
 module.exports = {
+    CAMPOS_JUEGO,
+    JUEGOS_POR_CAMPO,
     navRow,
     buildConfigHome,
     hora,

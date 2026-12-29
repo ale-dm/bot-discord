@@ -3,7 +3,6 @@ const { ButtonStyle, LabelBuilder, ModalBuilder, TextInputBuilder, TextInputStyl
 const servicio = require("../services/myinstants");
 const directo = require("../systems/sonidos/directo");
 const sonando = require("../systems/sonidos/sonando");
-const efectos = require("../systems/sonidos/efectos");
 const { registrarEspera } = require("../systems/sonidos/latencia");
 const { esAdmin } = require("../core/permisos");
 const { efimero } = require("../discord/respuestas");
@@ -13,7 +12,21 @@ const repintado = require("./repintado");
 const { pantallaPanel } = require("./panel");
 const { premiarSonido } = require("./premiar");
 const { COLOR_NARANJA, PANEL_ANTIGUO } = require("./constantes");
-const { FLAG_V2, SIN_MENCIONES, contenedor, texto, separador, fila, boton, recortar, escapeMarkdown, quitarMenciones } = require("./v2");
+const {
+    FLAG_V2,
+    SIN_MENCIONES,
+    contenedor,
+    texto,
+    separador,
+    fila,
+    boton,
+    recortar,
+    escapeMarkdown,
+    quitarMenciones,
+    quienDe,
+} = require("./v2");
+const { textoEstado } = require("./estado");
+const { paginaDeLista } = require("../paneles/menuPaginado");
 
 const log = createLogger("Sonidos");
 const TITULO = "🔎 MyInstants";
@@ -27,37 +40,25 @@ const enCurso = new Map(); // guildId|archivo -> dueño (Symbol): una sola desca
 const vistas = new Map(); // mensajeId -> { resultados, pagina, consulta, quien } para repintar sin llamar a la API
 
 const hacenFalta = (pagina) => Math.max(CABEN, (Math.max(0, Math.trunc(Number(pagina) || 0)) + 1) * POR_PAGINA) + 1;
-const sinMenciones = (valor) => quitarMenciones(String(valor ?? ""));
-const textoLimpio = (valor) => escapeMarkdown(sinMenciones(valor));
-
-function textoEstado(activos) {
-    if (!activos?.length) return null;
-    const lineas = activos.slice(0, 3).map((s) => {
-        const efecto = s.efecto ? ` · 🎚️ ${textoLimpio(efectos.etiqueta(s.efecto))}` : "";
-        return `**${textoLimpio(s.nombre)}** · ${textoLimpio(s.quien)}${efecto}`;
-    });
-    if (activos.length > 3) lineas.push(`y ${activos.length - 3} más`);
-    return `**Sonando ahora**\n${lineas.join("\n")}`;
-}
-const nombreDe = (interaction) =>
-    interaction.member?.displayName || interaction.user?.globalName || interaction.user?.username || "alguien";
 
 function tituloDe(consulta, quien) {
-    const limpio = (valor, max) => recortar(escapeMarkdown(sinMenciones(valor).trim()).replace(/@/g, "@\u200b"), max);
-    const busqueda = limpio(consulta || "populares", 100);
-    const persona = limpio(quien || "alguien", 100);
+    const limpiar = (valor, max) => recortar(escapeMarkdown(quitarMenciones(valor).trim()).replace(/@/g, "@\u200b"), max);
+    const busqueda = limpiar(consulta || "populares", 100);
+    const persona = limpiar(quien || "alguien", 100);
     return recortar(`${TITULO} · «${busqueda}» · busca ${persona}`, MAX_TITULO);
 }
 
 function botonesResultados(resultados, pagina, marcados = new Set()) {
     const paginado = resultados.length > CABEN;
-    const paginas = paginado ? Math.ceil(resultados.length / POR_PAGINA) : 1;
-    const p = paginado ? Math.min(Math.max(0, Math.trunc(Number(pagina) || 0)), paginas - 1) : 0;
-    const visibles = paginado ? resultados.slice(p * POR_PAGINA, (p + 1) * POR_PAGINA) : resultados;
+    const pag = paginado
+        ? paginaDeLista(resultados, Math.trunc(Number(pagina) || 0), { tamano: POR_PAGINA })
+        : { pagina: 0, paginas: 1, items: resultados };
+    const p = pag.pagina;
+    const visibles = pag.items;
     const botones = visibles.map((s) =>
         boton(
             `snd_mi_p|${s.archivo}`,
-            `🔊 ${sinMenciones(s.nombre)}`,
+            `🔊 ${quitarMenciones(s.nombre)}`,
             marcados.has(`mi:${s.archivo}`) ? ButtonStyle.Primary : ButtonStyle.Secondary,
         ),
     );
@@ -204,7 +205,7 @@ function guardarNueva(interaction, { consulta, quien }) {
     registro.guardarModo(canalId, {
         modo: "myinstants",
         consulta: String(consulta ?? ""),
-        quien: quien ?? nombreDe(interaction),
+        quien: quien ?? quienDe(interaction),
         venceEn: Date.now() + VUELTA_MS,
     });
     return registro.delCanal(canalId);
@@ -217,7 +218,7 @@ async function mostrar(interaction, { consulta = "", pagina = 0, nueva = false }
         ? await (deps.buscar || servicio.buscar)(consulta, hacenFalta(pagina))
         : await (deps.populares || servicio.populares)(hacenFalta(pagina));
     if (!r.ok) return interaction.followUp(efimero(`❌ ${r.motivo}`));
-    const reg = nueva ? guardarNueva(interaction, { consulta, quien: nombreDe(interaction) }) : panelDe(interaction);
+    const reg = nueva ? guardarNueva(interaction, { consulta, quien: quienDe(interaction) }) : panelDe(interaction);
     if (!reg) return interaction.followUp(efimero(PANEL_ANTIGUO));
     programarTimer(client, reg);
     const vista = { resultados: r.resultados, pagina, consulta: reg.mi_consulta, quien: reg.mi_quien };
@@ -264,7 +265,7 @@ async function pulsar(interaction, archivo, deps = {}, opciones = {}) {
                         guildId: interaction.guildId,
                         sonidoId: `mi:${archivo}`,
                         nombre,
-                        quien: nombreDe(interaction),
+                        quien: quienDe(interaction),
                         ...(info?.efecto && { efecto: info.efecto }),
                     });
                     (deps.premiarSonido || premiarSonido)(interaction);

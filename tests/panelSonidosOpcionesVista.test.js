@@ -8,17 +8,7 @@ const { contarLimites } = require("./helpers/limitesV2");
 
 const G = "g-opciones-vista";
 const PRIVADO = FLAG_V2 | MessageFlags.Ephemeral;
-const json = (payload) => JSON.parse(JSON.stringify(payload, (k, v) => (v && typeof v.toJSON === "function" ? v.toJSON() : v)));
-const hijos = (payload) => json(payload).components[0].components;
-const textos = (payload) =>
-    hijos(payload)
-        .filter((c) => c.type === 10)
-        .map((c) => c.content);
-const filas = (payload) => hijos(payload).filter((c) => c.type === 1);
-const controles = (payload) => filas(payload).flatMap((f) => f.components.filter((c) => c.type === 2 || c.type === 3));
-const botones = (payload) => controles(payload).filter((c) => c.type === 2);
-const selects = (payload) => controles(payload).filter((c) => c.type === 3);
-const ids = (payload) => controles(payload).map((c) => c.custom_id);
+const { json, children, textosDirectos, filas, botonesDirectos, selects, idsDirectos } = require("./helpers/v2");
 
 const base = (extra = {}) => ({
     presencia: { actual: () => ({ canalNombre: "Voz general" }) },
@@ -40,18 +30,18 @@ describe("vista de ⚙️ Opciones en V2 (#860)", () => {
         expect(p).not.toHaveProperty("content");
         expect(p).not.toHaveProperty("embeds");
         expect(json(p).components[0]).toMatchObject({ type: ComponentType.Container, accent_color: COLOR_AZUL });
-        expect(hijos(p).filter((c) => c.type === 14)).toHaveLength(4);
-        expect(textos(p)).toHaveLength(5);
-        expect(textos(p)[0]).toContain("📊 **Estado**");
-        expect(textos(p)[0]).toContain("Canal: **Voz general**");
-        expect(textos(p)[0]).toContain("Volumen: 🔊 ▓▓▓▓▓░░░░░ 100 %");
-        expect(textos(p)[0]).toContain("Orden: **por nombre** · Categoría: **Cat 1**");
-        expect(textos(p)[0]).toContain("El volumen lo oye todo el servidor.");
-        expect(textos(p)[1]).toBe("🔊 **Sonido**");
-        expect(textos(p)[2]).toContain("📋 **Panel** (lo ven todos)");
-        expect(textos(p)[3]).toBe("👤 **Tuyo**");
-        expect(textos(p)[4]).toBe("➕ **Añadir**");
-        expect(ids(p)).toEqual([
+        expect(children(p).filter((c) => c.type === 14)).toHaveLength(4);
+        expect(textosDirectos(p)).toHaveLength(5);
+        expect(textosDirectos(p)[0]).toContain("📊 **Estado**");
+        expect(textosDirectos(p)[0]).toContain("Canal: **Voz general**");
+        expect(textosDirectos(p)[0]).toContain("Volumen: 🔊 ▓▓▓▓▓░░░░░ 100 %");
+        expect(textosDirectos(p)[0]).toContain("Orden: **por nombre** · Categoría: **Cat 1**");
+        expect(textosDirectos(p)[0]).toContain("El volumen lo oye todo el servidor.");
+        expect(textosDirectos(p)[1]).toBe("🔊 **Sonido**");
+        expect(textosDirectos(p)[2]).toContain("📋 **Panel** (lo ven todos)");
+        expect(textosDirectos(p)[3]).toBe("👤 **Tuyo**");
+        expect(textosDirectos(p)[4]).toBe("➕ **Añadir**");
+        expect(idsDirectos(p)).toEqual([
             "snd_op_vol_bajar",
             "snd_op_vol_subir",
             "snd_op_efecto",
@@ -69,8 +59,8 @@ describe("vista de ⚙️ Opciones en V2 (#860)", () => {
             "snd_op_youtube",
             "snd_op_proponer",
         ]);
-        expect(new Set(ids(p)).size).toBe(ids(p).length);
-        expect(ids(p).every((id) => id.length <= 100)).toBe(true);
+        expect(new Set(idsDirectos(p)).size).toBe(idsDirectos(p).length);
+        expect(idsDirectos(p).every((id) => id.length <= 100)).toBe(true);
         expect(contarLimites(p).componentes).toBe(33);
         const selector = selects(p).find((s) => s.custom_id === "snd_op_cat");
         expect(selector.options.map((o) => o.label)).toEqual(["Todas", "Cat 0", "Cat 1", "Cat 2", "Cat 3", "Cat 4", "Sin categoría"]);
@@ -79,10 +69,10 @@ describe("vista de ⚙️ Opciones en V2 (#860)", () => {
 
     test("sin categorías no hay selector de categoría y el menú baja a 31 componentes", () => {
         const p = pantallaMenu(G, { vista: { orden: "usados" } }, base({ ajustes: { categorias: () => [] } }));
-        expect(ids(p)).not.toContain("snd_op_cat");
+        expect(idsDirectos(p)).not.toContain("snd_op_cat");
         expect(selects(p).map((s) => s.custom_id)).toEqual(["snd_op_vol_sel"]);
         expect(contarLimites(p).componentes).toBe(31);
-        expect(textos(p)[0]).toContain("Categoría: **Todas**");
+        expect(textosDirectos(p)[0]).toContain("Categoría: **Todas**");
     });
 
     test("Tuyo ocupa dos filas con etiquetas cortas y los siete botones en orden", () => {
@@ -101,15 +91,15 @@ describe("vista de ⚙️ Opciones en V2 (#860)", () => {
             .filter((etiquetas) => etiquetas.some((e) => losSiete.includes(e)));
         expect(filasTuyo).toHaveLength(2);
         expect(filasTuyo.flat()).toEqual(losSiete);
-        const etiquetas = botones(p).map((b) => b.label);
+        const etiquetas = botonesDirectos(p).map((b) => b.label);
         expect(etiquetas.every((e) => [...e].length <= 20)).toBe(true);
     });
 
     test("el texto del orden y el botón no se contradicen en todo el ciclo", () => {
         for (const orden of ["nombre", "usados", "fecha"]) {
             const p = pantallaMenu(G, { vista: { orden } }, base({ ajustes: { categorias: () => [] } }));
-            expect(textos(p)[0]).toContain(`Orden: **${ORDENES[orden].texto}**`);
-            const boton = botones(p).find((b) => b.custom_id === "snd_op_orden");
+            expect(textosDirectos(p)[0]).toContain(`Orden: **${ORDENES[orden].texto}**`);
+            const boton = botonesDirectos(p).find((b) => b.custom_id === "snd_op_orden");
             expect(boton.label).toBe(ORDENES[orden].boton);
         }
         expect(ORDENES.nombre.boton).toBe("Pasar a por uso");
@@ -122,7 +112,7 @@ describe("vista de ⚙️ Opciones en V2 (#860)", () => {
         expect(barraVolumen(100)).toBe("▓▓▓▓▓░░░░░");
         expect(barraVolumen(200)).toBe("▓▓▓▓▓▓▓▓▓▓");
         const p = pantallaMenu(G, { vista: {} }, base({ sonidos: { volumenGeneral: () => 2 }, ajustes: { categorias: () => [] } }));
-        expect(textos(p)[0]).toContain("Volumen: 🔊 ▓▓▓▓▓▓▓▓▓▓ 200 %");
+        expect(textosDirectos(p)[0]).toContain("Volumen: 🔊 ▓▓▓▓▓▓▓▓▓▓ 200 %");
     });
 
     test("el menú dice si el bot no está conectado y muestra el aviso recibido", () => {
@@ -131,8 +121,8 @@ describe("vista de ⚙️ Opciones en V2 (#860)", () => {
             { vista: {}, aviso: "Alguien está buscando en MyInstants; prueba en un momento." },
             base({ presencia: { actual: () => null }, ajustes: { categorias: () => [] } }),
         );
-        expect(textos(p)[0]).toContain("Canal: **no está conectado**");
-        expect(textos(p)[0]).toContain("Alguien está buscando en MyInstants; prueba en un momento.");
+        expect(textosDirectos(p)[0]).toContain("Canal: **no está conectado**");
+        expect(textosDirectos(p)[0]).toContain("Alguien está buscando en MyInstants; prueba en un momento.");
     });
 
     test("con 25 categorías y textos largos cumple los límites de V2", () => {
@@ -165,10 +155,10 @@ describe("vista de ⚙️ Opciones en V2 (#860)", () => {
         expect(p).not.toHaveProperty("embeds");
         expect(json(p).components[0]).toMatchObject({ accent_color: COLOR_AZUL });
         expect(contarLimites(p).componentes).toBe(5);
-        expect(textos(p)[0]).toBe("🏆 **Más usados**");
-        expect(textos(p)[1]).toHaveLength(MAX_RANKING);
-        expect(textos(p)[1].endsWith("…")).toBe(true);
-        expect(botones(p)).toEqual([
+        expect(textosDirectos(p)[0]).toBe("🏆 **Más usados**");
+        expect(textosDirectos(p)[1]).toHaveLength(MAX_RANKING);
+        expect(textosDirectos(p)[1].endsWith("…")).toBe(true);
+        expect(botonesDirectos(p)).toEqual([
             expect.objectContaining({ custom_id: "snd_op_volver", label: "↩️ Volver", style: ButtonStyle.Primary }),
         ]);
         expect(contarLimites(p).caracteres).toBeLessThanOrEqual(4000);
@@ -176,7 +166,7 @@ describe("vista de ⚙️ Opciones en V2 (#860)", () => {
 
     test("los botones y el selector del menú generan ids únicos y reconocibles", () => {
         const p = pantallaMenu(G, { vista: {} }, base({ ajustes: { categorias: () => ["uno"] } }));
-        const todos = ids(p);
+        const todos = idsDirectos(p);
         expect(todos).toEqual(
             expect.arrayContaining([
                 "snd_op_orden",

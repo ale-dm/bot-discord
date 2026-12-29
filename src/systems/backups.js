@@ -24,7 +24,7 @@ const PATRON = /^banco-(\d{4}-\d{2}-\d{2})\.db$/;
 
 function fechaLocal(d = new Date()) {
     // Fecha de Madrid (la misma zona que el cron), no UTC: la copia de las 04:30 es "de hoy".
-    return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+    return momentoMadrid(d).dia;
 }
 
 function listarBackups() {

@@ -93,14 +93,26 @@ function formatCryptoAmt(n) {
     return n.toFixed(4);
 }
 
-// El 💵 efectivo: con lo que se compra cripto y adonde van las ventas (systems/dinero).
-function getUserSaldo(userId) {
-    return dinero.efectivo(userId);
-}
-
 function getUserCarteras(userId) {
     return db.prepare("SELECT cripto, cantidad FROM cripto_carteras WHERE userId = ? AND cantidad > 0").all(userId);
 }
+
+/** Lo que tiene de TTCL alguien (0 si no tiene). */
+function tenenciaTtcl(userId) {
+    return getUserCarteras(userId).find((r) => r.cripto === TTCL.simbolo)?.cantidad || 0;
+}
+
+/** Límites y comisión de un lado del mercado, con su semántica: mínimo 1, máximo >= mínimo y comisión >= 0. */
+function limitesDe(cfg, lado) {
+    const sufijo = lado === "compra" ? "buy" : "sell";
+    const min = Math.max(1, Number(cfg[`min_${sufijo}`] || 0));
+    const max = Math.max(min, Number(cfg[`max_${sufijo}`] || min));
+    const fee = Math.max(0, Number(cfg[`fee_${sufijo}_pct`] || 0));
+    return { min, max, fee };
+}
+
+const limitesCompra = (guildId) => limitesDe(guildSettings.getSettings(guildId).cripto, "compra");
+const limitesVenta = (guildId) => limitesDe(guildSettings.getSettings(guildId).cripto, "venta");
 
 function cryptoInfoBySymbol(sym) {
     return ALL_CRYPTOS.find((c) => c.simbolo === sym) || null;
@@ -123,7 +135,7 @@ async function valorarCartera(userId) {
 // ─── TTCL CONTRA EL POOL ─────────────────────────────────────────────────────
 
 function comprarTtcl(guildId, userId, monedasInvertidas) {
-    const feePct = Math.max(0, Number(guildSettings.getSettings(guildId).cripto.fee_buy_pct || 0));
+    const { fee: feePct } = limitesCompra(guildId);
     const fee = Math.floor((monedasInvertidas * feePct) / 100);
     const costeTotal = monedasInvertidas + fee;
     try {
@@ -238,14 +250,13 @@ async function ejecutarCompra(guildId, userId, sym, monedasInvertidas) {
     if (sym !== "TTCL") return { ok: false, msg: "Esa cripto ya no se opera." };
     if (mercadoPausado(guildId)) return { ok: false, msg: MENSAJE_PAUSA };
     const cfg = guildSettings.getSettings(guildId).cripto;
-    const minBuy = Math.max(1, Number(cfg.min_buy || 0));
-    const maxBuy = Math.max(minBuy, Number(cfg.max_buy || minBuy));
+    const { min: minBuy, max: maxBuy, fee: feeBuy } = limitesDe(cfg, "compra");
     if (monedasInvertidas < minBuy || monedasInvertidas > maxBuy) {
         return { ok: false, msg: `La compra debe estar entre ${minBuy.toLocaleString("es")} y ${maxBuy.toLocaleString("es")} 🪙.` };
     }
 
     // Tope de impacto (#454): antes del cooldown, para que una operación rechazada no cuente como hecha.
-    const impactoCompra = impactoDe(guildId, cotizarCompra(monedasInvertidas, Number(cfg.fee_buy_pct || 0)));
+    const impactoCompra = impactoDe(guildId, cotizarCompra(monedasInvertidas, feeBuy));
     if (impactoCompra.excede) return { ok: false, msg: mensajeImpacto(impactoCompra, "compra") };
 
     const limiter = guildSettings.checkAndConsumeLimit(guildId, "cripto_buy", userId, {
@@ -290,7 +301,8 @@ async function ejecutarVenta(guildId, userId, sym, pct, opciones = {}) {
     }
 
     // Tope de impacto (#454): antes del cooldown, para que una operación rechazada no cuente como hecha.
-    const impactoVenta = impactoDe(guildId, cotizarVenta(cantAVender, Number(cfg.fee_sell_pct || 0)));
+    const { min: minSell, max: maxSell, fee: feeSellPct } = limitesDe(cfg, "venta");
+    const impactoVenta = impactoDe(guildId, cotizarVenta(cantAVender, feeSellPct));
     if (impactoVenta.excede) return { ok: false, msg: mensajeImpacto(impactoVenta, "venta") };
 
     const limiter = guildSettings.checkAndConsumeLimit(guildId, "cripto_sell", userId, {
@@ -299,10 +311,6 @@ async function ejecutarVenta(guildId, userId, sym, pct, opciones = {}) {
     if (!limiter.ok) {
         return { ok: false, msg: `⏳ Espera ${limiter.retrySeconds || 1}s antes de volver a vender.` };
     }
-
-    const minSell = Math.max(1, Number(cfg.min_sell || 0));
-    const maxSell = Math.max(minSell, Number(cfg.max_sell || minSell));
-    const feeSellPct = Math.max(0, Number(cfg.fee_sell_pct || 0));
 
     const r = venderTtcl(userId, cantAVender, pct, minSell, maxSell, feeSellPct);
     if (r.ok) {
@@ -361,8 +369,10 @@ module.exports = {
     fetchCryptoHistory,
     formatCoins,
     formatCryptoAmt,
-    getUserSaldo,
     getUserCarteras,
+    tenenciaTtcl,
+    limitesCompra,
+    limitesVenta,
 
     valorarCartera,
     ejecutarCompra,

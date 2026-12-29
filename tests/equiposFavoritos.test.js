@@ -1,10 +1,10 @@
-// ⭐ Equipos favoritos (#530): seguir/dejar equipos, próximos partidos y el DM cuando aparece un partido nuevo.
+// ⭐ Equipos favoritos (#530/#1072): seguir/dejar equipos, próximos partidos, pantalla en Mis ajustes y el DM cuando aparece un partido nuevo.
 // BD en memoria; los DM se simulan y no se llama a la Odds API.
 const db = require("../src/core/db");
 const avisosDm = require("../src/systems/avisosDm");
 const favoritos = require("../src/systems/apuestas/favoritos");
-const command = require("../src/commands/general/favoritos");
-const { buildFavoritos } = require("../src/paneles/favoritos");
+const { buildEquipos } = require("../src/paneles/perfil/equipos");
+const { texto, ids } = require("./helpers/v2");
 
 const HORA = 3600_000;
 let n = 0;
@@ -42,17 +42,6 @@ function cliente({ falla = false, generico = false } = {}) {
         },
     };
 }
-
-const interaccion = (sub, { equipo, userId = "u-cmd", focused = "" } = {}) => ({
-    user: { id: userId },
-    options: {
-        getSubcommand: () => sub,
-        getString: () => equipo,
-        getFocused: () => focused,
-    },
-    reply: jest.fn(async () => {}),
-    respond: jest.fn(async () => {}),
-});
 
 beforeEach(() => {
     db.prepare("DELETE FROM equipos_favoritos").run();
@@ -145,19 +134,19 @@ describe("catálogo y próximos partidos", () => {
         expect(favoritos.proximos("u1", { limite: 1 }).map((p) => p.match_id)).toEqual([cerca.match_id]);
     });
 
-    test("el panel enseña los equipos y los partidos con cuotas; sin equipos explica cómo empezar", () => {
-        partido({ home_team: "Betis" });
+    test("la pantalla enseña los equipos y los partidos con cuotas; sin equipos explica cómo empezar", () => {
+        partido({ home_team: "Betis", start_time: new Date(Date.now() + HORA).toISOString() });
         favoritos.seguir("u1", "Betis");
-        const panel = buildFavoritos("u1");
-        expect(panel.embeds[0].data.title).toBe("⭐ Tus equipos favoritos");
-        const campos = panel.embeds[0].data.fields;
-        expect(campos[0].value).toContain("Betis");
-        expect(campos[1].value).toMatch(/Betis vs Sevilla/);
-        expect(campos[1].value).toMatch(/1 2\.00 · X 3\.10 · 2 4\.00/);
+        const panel = buildEquipos("u1");
+        expect(texto(panel)).toContain("Betis");
+        expect(texto(panel)).toMatch(/Betis vs Sevilla/);
+        expect(texto(panel)).toMatch(/1 2\.00 · X 3\.10 · 2 4\.00/);
+        expect(ids(panel)).toContain("perfil_ajustes_equipodejar_u1_u1");
 
-        const vacio = buildFavoritos("nadie");
-        expect(vacio.embeds[0].data.description).toMatch(/Todavía no sigues a ningún equipo/);
-        expect(vacio.embeds[0].data.description).toMatch(/\/favoritos seguir equipo:Betis/);
+        const vacio = buildEquipos("nadie");
+        expect(texto(vacio)).toMatch(/Todavía no sigues a ningún equipo/);
+        expect(texto(vacio)).toMatch(/Seguir equipo/);
+        expect(ids(vacio)).not.toContain("perfil_ajustes_equipodejar_nadie_nadie");
     });
 });
 
@@ -177,7 +166,8 @@ describe("aviso por DM de partidos nuevos", () => {
         expect(texto).toMatch(/<t:\d+:f> \(<t:\d+:R>\)/);
         expect(texto).toMatch(/1 2\.00 · X 3\.10 · 2 4\.00/);
         expect(texto).toMatch(/\/casino → ⚽ Apuestas/);
-        expect(texto).toMatch(/\/favoritos/);
+        expect(texto).toMatch(/\/perfil → ⚙️ Mis ajustes/);
+        expect(texto).not.toMatch(/\/favoritos/);
         expect(texto).not.toMatch(/Madrid/);
 
         expect(await favoritos.avisarPartidos(cliente())).toBe(0);
@@ -262,48 +252,5 @@ describe("aviso por DM de partidos nuevos", () => {
         const tipo = avisosDm.estado("u1").tipos.find((t) => t.id === "equipo_favorito");
         expect(tipo).toMatchObject({ emoji: "⭐", nombre: "Equipos favoritos" });
         expect(tipo.detalle).toMatch(/equipo que sigues/);
-    });
-});
-
-describe("/favoritos", () => {
-    test("declara seguir, dejar y lista, con equipo obligatorio y autocompletado", () => {
-        const json = command.data.toJSON();
-        expect(json.name).toBe("favoritos");
-        expect(json.options.map((o) => o.name)).toEqual(["seguir", "dejar", "lista"]);
-        const seguir = json.options.find((o) => o.name === "seguir");
-        expect(seguir.options[0]).toMatchObject({ name: "equipo", type: 3, required: true, autocomplete: true });
-    });
-
-    test("el autocompletado de seguir usa el catálogo y el de dejar, los equipos seguidos", async () => {
-        partido({ home_team: "Betis", away_team: "Sevilla" });
-        const seguir = interaccion("seguir", { focused: "bet" });
-        await command.autocomplete(null, seguir);
-        expect(seguir.respond.mock.calls[0][0]).toEqual([{ name: "Betis", value: "Betis" }]);
-
-        favoritos.seguir("u-cmd", "Betis");
-        const dejar = interaccion("dejar", { focused: "bet" });
-        await command.autocomplete(null, dejar);
-        expect(dejar.respond.mock.calls[0][0]).toEqual([{ name: "Betis", value: "Betis" }]);
-    });
-
-    test("lista pinta el panel y seguir/dejar responden en privado", async () => {
-        partido({ home_team: "Betis", start_time: new Date(Date.now() + HORA).toISOString() });
-        const lista = interaccion("lista");
-        await command.run(null, lista);
-        expect(lista.reply.mock.calls[0][0].embeds[0].data.description).toMatch(/Todavía no sigues/);
-
-        const seguir = interaccion("seguir", { equipo: "Betis" });
-        await command.run(null, seguir);
-        expect(seguir.reply.mock.calls[0][0].content).toMatch(/Sigues a \*\*Betis\*\*/);
-        expect(seguir.reply.mock.calls[0][0].content).toMatch(/Su próximo partido/);
-
-        const repetido = interaccion("seguir", { equipo: "Betis" });
-        await command.run(null, repetido);
-        expect(repetido.reply.mock.calls[0][0].content).toMatch(/Ya sigues/);
-
-        const dejar = interaccion("dejar", { equipo: "Betis" });
-        await command.run(null, dejar);
-        expect(dejar.reply.mock.calls[0][0].content).toMatch(/Ya no sigues a \*\*Betis\*\*/);
-        expect(favoritos.seguidos("u-cmd")).toEqual([]);
     });
 });

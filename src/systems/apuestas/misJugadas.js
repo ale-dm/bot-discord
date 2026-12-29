@@ -2,6 +2,8 @@
 // estadísticas, más las últimas partidas del casino. Sin Discord: lo pintan paneles/misJugadas y la quiniela.
 const db = require("../../core/db");
 const mercados = require("./mercados");
+const { momentoMadrid } = require("../../core/zonaMadrid");
+const { MESES } = require("../../core/fechas");
 
 const SIGNO = { home: "1", draw: "X", away: "2" };
 
@@ -32,8 +34,7 @@ function ultimaApuestaAPartido(userId) {
  * si no se sabe: el marcador exacto no tiene cuota (premio fijo) o la API no la dio.
  */
 function cuotaActual(a) {
-    if (SIGNO[a.eleccion]) return { home: a.cuota_home, draw: a.cuota_draw, away: a.cuota_away }[a.eleccion] ?? null;
-    return mercados.esMercado(a.eleccion) ? mercados.cuotaDe(a, a.eleccion) : null;
+    return mercados.cuotaGuardada(a, a.eleccion) ?? null;
 }
 
 /**
@@ -162,22 +163,11 @@ function ultimasCasino(userId, n = 5) {
 }
 
 // El mes de una fecha en hora de Madrid ("2026-10"), y su nombre ("octubre").
-const ZONA = "Europe/Madrid";
-const formatoMes = new Intl.DateTimeFormat("en-CA", { timeZone: ZONA, year: "numeric", month: "2-digit" });
-const formatoNombreMes = new Intl.DateTimeFormat("es-ES", { timeZone: ZONA, month: "long" });
-const mesDe = (fecha) => formatoMes.format(new Date(fecha)).slice(0, 7);
-
-/**
- * Lo máximo que se puede cobrar de las apuestas a un partido: el mejor de los marcadores finales posibles (1X2, marcador
- * exacto, goles y hándicap a la vez; ver systems/apuestas/mercados.maximoPorMarcador).
- */
-function maximoDelPartido(apuestas) {
-    return mercados.maximoPorMarcador(apuestas);
-}
+const mesDe = (fecha) => momentoMadrid(fecha).dia.slice(0, 7);
 
 /**
  * La cartera de apuestas (F-AP-04): lo que tiene en juego ahora, lo máximo que puede cobrar de sus partidos pendientes
- * (de cada partido, el mejor resultado posible: maximoDelPartido) y el beneficio de lo resuelto este mes en hora de
+ * (de cada partido, el mejor resultado posible: mercados.maximoPorMarcador) y el beneficio de lo resuelto este mes en hora de
  * Madrid (partidos por el día del partido, quinielas por el día en que se cerraron). La quiniela no suma al posible
  * premio: depende del bote y de cuántos acierten.
  */
@@ -190,7 +180,7 @@ function cartera(userId, ahora = Date.now()) {
         .all(userId);
     const porPartido = new Map();
     for (const a of pendientes) porPartido.set(a.match_id, [...(porPartido.get(a.match_id) || []), a]);
-    const premioPorPartido = new Map([...porPartido].map(([matchId, apuestas]) => [matchId, maximoDelPartido(apuestas)]));
+    const premioPorPartido = new Map([...porPartido].map(([matchId, apuestas]) => [matchId, mercados.maximoPorMarcador(apuestas)]));
     const quinielas = db
         .prepare(
             `SELECT COUNT(*) AS n, COALESCE(SUM(qa.cantidad), 0) AS cantidad FROM quiniela_apuestas qa JOIN quinielas q ON q.id = qa.quiniela_id
@@ -227,7 +217,7 @@ function cartera(userId, ahora = Date.now()) {
         posiblePremio: [...premioPorPartido.values()].reduce((s, n) => s + n, 0),
         beneficioMes,
         resueltasMes: partidosMes.length + quinielasMes.length,
-        mes: formatoNombreMes.format(new Date(ahora)),
+        mes: MESES[Number(mes.slice(5, 7)) - 1],
     };
 }
 
@@ -267,10 +257,11 @@ function estadisticasCombinadas(userId) {
              FROM combinadas WHERE user_id = ?`,
         )
         .get(String(userId));
-    return Object.fromEntries(Object.entries(r).map(([k, v]) => [k, Number(v || 0)]));
+    return limpiar(r);
 }
 
 module.exports = {
+    REEMBOLSADA,
     partidosDe,
     ultimaApuestaAPartido,
     cuotaActual,
@@ -284,5 +275,4 @@ module.exports = {
     estadisticasCombinadas,
     ultimasCasino,
     cartera,
-    maximoDelPartido,
 };

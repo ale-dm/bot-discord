@@ -8,26 +8,19 @@ const juego = require("../../discord/envios/poker");
 const { mensajeMesa, mensajeCartas, vistaMesa, vistaPrivada, modalSentarse, modalSubir } = require("../../paneles/poker");
 const pokerDibujo = require("../../paneles/pokerDibujo");
 const { responderConEscena } = require("../../discord/envios/salasComun");
-const { registrarUsuario } = require("../../systems/casinoTransactions");
-const { fmtNumero } = require("../../core/formato");
+const { registrar } = require("../../systems/casinoTransactions");
+const { fmtNumero, parsearNumero } = require("../../core/formato");
 const { MessageFlags } = require("discord.js");
 const { efimero, publico, diferir, avisoPrivado, sinEfimero } = require("../../discord/respuestas");
 const { createLogger } = require("../../core/logger");
 
 const log = createLogger("Póker");
 
-const numero = (texto) => Number(String(texto ?? "").replace(/[.\s]/g, ""));
-
-function registrar(interaction) {
-    const u = interaction?.user;
-    if (u?.id) registrarUsuario(u.id, u.username || u.id, u.tag || u.username || "");
-}
-
 /** Abre la mesa con las fichas elegidas en el formulario; si Discord falla al publicarla, la cierra y devuelve el efectivo. */
 async function abrirMesa(interaction) {
     registrar(interaction);
     const texto = interaction.fields.getTextInputValue("compra");
-    const compra = String(texto ?? "").trim() ? numero(texto) : mesas.COMPRA_MIN * 2;
+    const compra = String(texto ?? "").trim() ? parsearNumero(texto) : mesas.COMPRA_MIN * 2;
     const r = mesas.abrir({
         guildId: interaction.guildId,
         channelId: interaction.channelId,
@@ -184,7 +177,7 @@ module.exports = {
         if (que === "abrir") return abrirMesa(interaction);
         const id = Number(num);
         if (que === "sentarse") {
-            const r = mesas.sentarse(id, interaction.user.id, numero(interaction.fields.getTextInputValue("compra")));
+            const r = mesas.sentarse(id, interaction.user.id, parsearNumero(interaction.fields.getTextInputValue("compra")));
             if (!r.ok) return interaction.reply(efimero(`❌ ${r.motivo}`));
             await interaction.reply(efimero("🪑 ¡Sentado! Jugarás desde la próxima mano."));
             return juego.repintar(client, id);
@@ -197,7 +190,7 @@ module.exports = {
         try {
             const r = await juego.actuar(client, id, interaction.user.id, {
                 tipo: "subir",
-                total: numero(interaction.fields.getTextInputValue("total")),
+                total: parsearNumero(interaction.fields.getTextInputValue("total")),
             });
             if (!r.ok) return await avisoPrivado(interaction, efimero(`❌ ${r.motivo}`), { diferido, metodo: "deferUpdate", log });
             if (!diferido) return await interaction.deferUpdate();

@@ -4,7 +4,7 @@
 // comandos usados (systems/usoComandos, con el ranking del periodo). Las consultas agrupan por hora en SQL y se reparten por
 // día en JS, así un rango de 90 días no trae cada fila. Sin Discord.
 const db = require("../core/db");
-const { momentoMadrid, sumarDias, fechaMadridAMs } = require("../core/zonaMadrid");
+const { momentoMadrid, sumarDias, inicioDiaMadrid } = require("../core/zonaMadrid");
 const usoComandos = require("./usoComandos");
 
 const RANGOS = [7, 30, 90];
@@ -31,8 +31,6 @@ function contar(guildId, metrica, n = 1, ahora = Date.now()) {
 function diasDelPeriodo(dias, finDia) {
     return Array.from({ length: dias }, (_, i) => sumarDias(finDia, i - dias + 1));
 }
-
-const inicioDia = (dia) => fechaMadridAMs(`${dia.slice(8, 10)}/${dia.slice(5, 7)}/${dia.slice(0, 4)}`);
 
 /** Reparte en días de Madrid lo agrupado por hora ({ hora: ms del inicio de la hora, valor }). */
 function porDia(filas) {
@@ -83,8 +81,8 @@ function valoresPlex(guildId, desde, hasta) {
 function serie(guildId, metrica, dias, { ahora = Date.now(), finDia = momentoMadrid(ahora).dia } = {}) {
     if (!METRICAS[metrica]) throw new Error(`Métrica desconocida: ${metrica}`);
     const lista = diasDelPeriodo(dias, finDia);
-    const desde = inicioDia(lista[0]);
-    const hasta = inicioDia(sumarDias(finDia, 1));
+    const desde = inicioDiaMadrid(lista[0]);
+    const hasta = inicioDiaMadrid(sumarDias(finDia, 1));
     const mapa =
         metrica === "mensajes" || metrica === "xp"
             ? valoresContados(guildId, metrica, lista[0], finDia)

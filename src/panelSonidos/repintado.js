@@ -1,18 +1,16 @@
 // 🔄 Repintado del panel nuevo de sonidos (#858): escucha los cambios y edita el mensaje registrado.
 const { MessageFlags } = require("discord.js");
 const { createLogger } = require("../core/logger");
+const { crearRepintado } = require("../paneles/repintadoComun");
 const { cambios } = require("../systems/sonidos/cambios");
 const sonando = require("../systems/sonidos/sonando");
 const registro = require("./registro");
 const { pantallaPanel } = require("./panel");
 
 const log = createLogger("Sonidos");
-const ESPERA_MS = 1000;
 const DESAPARECIDO = new Set([10003, 10008]);
 
-let cliente = null;
 let myinstants = null;
-const estados = new Map(); // guildId -> { editado, temporizador }
 
 /** MyInstants registra aquí cómo pintar su vista guardada, sin que repintado lo importe. */
 function registrarMyInstants(manejadores) {
@@ -59,48 +57,20 @@ async function repintarCanal(client, guildId, canalId) {
     return pintarFila(client, guildId, registro.delCanal(canalId));
 }
 
-function lanzar(id) {
-    const estado = estados.get(id);
-    if (!estado || !cliente) return;
-    estado.editado = Date.now();
-    actualizar(cliente, id).catch((e) => log.warn(`No pude actualizar los paneles nuevos de ${id}: ${e.message}`));
-}
-
-/** Primero pinta ya; las ráfagas dentro del segundo siguiente se agrupan en un único pintado final. */
-function programar(guildId) {
-    if (!cliente) return;
-    const id = String(guildId);
-    let estado = estados.get(id);
-    if (!estado) {
-        estado = { editado: -Infinity, temporizador: null };
-        estados.set(id, estado);
-    }
-    const espera = estado.editado + ESPERA_MS - Date.now();
-    if (espera <= 0) {
-        if (estado.temporizador) {
-            clearTimeout(estado.temporizador);
-            estado.temporizador = null;
-        }
-        lanzar(id);
-        return;
-    }
-    if (estado.temporizador) return;
-    estado.temporizador = setTimeout(() => {
-        estado.temporizador = null;
-        lanzar(id);
-    }, espera);
-    estado.temporizador.unref?.();
-}
-
-const alCambiar = (guildId) => programar(guildId);
+// Primero pinta ya; las ráfagas dentro del segundo siguiente se agrupan en un único pintado final.
+const { programar, fijarCliente, reiniciar } = crearRepintado({
+    actualizar,
+    log,
+    textoError: (id, e) => `No pude actualizar los paneles nuevos de ${id}: ${e.message}`,
+});
 
 /** Se llama al arrancar: escucha cambios de lo que suena y de los propios sonidos. */
 function conectar(client) {
-    cliente = client;
-    sonando.cambios.off("cambio", alCambiar);
-    sonando.cambios.on("cambio", alCambiar);
-    cambios.off("cambio", alCambiar);
-    cambios.on("cambio", alCambiar);
+    fijarCliente(client);
+    sonando.cambios.off("cambio", programar);
+    sonando.cambios.on("cambio", programar);
+    cambios.off("cambio", programar);
+    cambios.on("cambio", programar);
 }
 
 /** El panel recién publicado sustituye al anterior de su canal en el registro nuevo. */
@@ -125,11 +95,7 @@ async function publicado(interaction) {
 
 /** Solo para tests. */
 function _reiniciar() {
-    for (const estado of estados.values()) {
-        if (estado.temporizador) clearTimeout(estado.temporizador);
-    }
-    estados.clear();
-    cliente = null;
+    reiniciar();
 }
 
 module.exports = { conectar, actualizar, repintarCanal, registrarMyInstants, publicado, _reiniciar };

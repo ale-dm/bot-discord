@@ -1,7 +1,9 @@
 // 🗳️ El mensaje público de unas elecciones: en qué fase están, cuándo acaba, quién se presenta, el recuento de votos (sin
 // decir a quién va cada voto secreto) y los últimos votos públicos, con los botones de la fase. También los anuncios que se
 // publican al cambiar de fase. Solo construye mensajes; las reglas están en systems/elecciones.
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
+const { EmbedBuilder, ActionRowBuilder, ButtonStyle } = require("discord.js");
+const { ts } = require("../../core/formato");
+const { boton } = require("../v2Comun");
 const { fases, repo, votos, candidatos: reglasCandidatos } = require("../../systems/elecciones");
 
 const COLOR = {
@@ -36,7 +38,6 @@ const MAX_PUBLICOS = 10;
 /** Un campo de embed admite 1024 caracteres: con 15 líneas de resultados sobra sitio. */
 const MAX_RESULTADOS = 15;
 
-const ts = (ms, estilo = "R") => `<t:${Math.floor(ms / 1000)}:${estilo}>`;
 const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 
 /** «🎗️ **Partido** «eslogan»», o «⏳ sin programa» si aún no lo ha entregado. */
@@ -108,8 +109,6 @@ function campos(eleccion) {
                 : [{ name: "Motivo", value: eleccion.motivo_cierre || "—" }];
     }
 }
-
-const boton = (id, etiqueta, estilo = ButtonStyle.Secondary) => new ButtonBuilder().setCustomId(id).setLabel(etiqueta).setStyle(estilo);
 
 /** Los botones de la fase (ninguno si la elección ya ha terminado). */
 function botones(eleccion) {

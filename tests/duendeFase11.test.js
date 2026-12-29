@@ -511,7 +511,6 @@ describe("recuerdos propuestos: editar y caducar (#386, #390)", () => {
     });
 
     test("avisarAdmins apunta el mensaje del DM de cada admin", async () => {
-        const id = propuesta();
         const dm = { id: "dm-777", channelId: "dm-canal" };
         const client = { users: { fetch: async () => ({ send: async () => dm }) } };
         await recuerdosEnvios.analizar(client, G, { id: "x", nombre: "X" }, ["t"], {
@@ -521,7 +520,6 @@ describe("recuerdos propuestos: editar y caducar (#386, #390)", () => {
             mensajeId: "dm-777",
             canalId: "dm-canal",
         });
-        expect(id).toBeTruthy();
     });
 });
 
@@ -560,6 +558,13 @@ describe("resumen de la conversación en directo (#395)", () => {
             }),
         ).toBe(false);
         expect(send).toHaveBeenCalledTimes(1);
+    });
+
+    test("el resumen limpia menciones, canales, @everyone y enlaces como el de /resumen", async () => {
+        const sesion = {};
+        liveResumen.acumular(sesion, "usuario", "Hemos hablado de ir al cine el viernes y de la quiniela de la jornada.");
+        const deps = { generar: jest.fn(async () => "Hablaron con <@123> en <#456> y avisaron a @everyone https://x.com") };
+        expect(await liveResumen.resumir(sesion.transcripcion, deps)).toBe("Hablaron con alguien en un canal y avisaron a todos [enlace]");
     });
 
     test("al terminar la sesión se suelta el texto y se pide el resumen", () => {

@@ -13,6 +13,7 @@ const ligaPanel = require("../src/paneles/liga");
 const combinadaPanel = require("../src/paneles/combinada");
 const juegos = require("../src/commands/juegos/juegos");
 const rankings = require("../src/paneles/perfil/rankings");
+const { metaDe } = require("../src/paneles/perfil/imagenBase");
 const banco = require("../src/perfil/dinero");
 const retosSistema = require("../src/systems/retos");
 const botonesRetos = require("../src/juegos/retos/retos");
@@ -307,7 +308,7 @@ test("los pasos del panel de retos convierten el mensaje antiguo, y el mensaje p
     expect(texto(editado)).toMatch(/Devuelto/);
 });
 
-test("la vuelta de Sacar del banco a Economía sigue en embed", async () => {
+test("la vuelta de Sacar del banco a Economía sale en V2", async () => {
     const u = nuevo("economia", 0);
     db.prepare("UPDATE banco SET saldo = 500 WHERE userId = ?").run(u);
     const i = {
@@ -324,11 +325,11 @@ test("la vuelta de Sacar del banco a Economía sigue en embed", async () => {
     };
     await banco.handleModal(null, i);
     const payload = i.update.mock.calls[0][0];
-    expect(payload.flags & FLAG_V2).toBe(0);
-    expect(payload.embeds).toHaveLength(1);
+    comprobarV2(payload, "vuelta a Economía", { edicion: true });
+    expect(texto(payload)).toContain("Secciones");
 });
 
-test("el ranking de casino de /perfil sigue en embed y sin quien ya no está en el servidor", async () => {
+test("el ranking de casino de /perfil sale en V2 y sin quien ya no está en el servidor", async () => {
     const g = `g-perfil-casino-${++n}`;
     const usuarios = db.prepare("INSERT INTO usuarios (id, nombre) VALUES (?, ?)");
     const partida = db.prepare(
@@ -348,10 +349,8 @@ test("el ranking de casino de /perfil sigue en embed y sin quien ya no está en 
         iconURL: () => null,
     };
     const payload = await rankings.buildRankings(guild, "sigue", "sigue", "casino", 0);
-    expect(payload.flags & FLAG_V2).toBe(0);
-    expect(payload.embeds).toHaveLength(1);
-    const embed = payload.embeds[0].data;
-    expect(embed.title).toBe("🏆 Ranking del Casino");
-    expect(embed.description).not.toContain("Ido Casino");
-    expect(embed.description).toContain("Sigue Casino");
+    comprobarV2(payload, "ranking casino", {});
+    expect(titulo(payload)).toBe("🏆 Ranking del Casino");
+    expect(texto(payload)).not.toContain("Ido Casino");
+    expect(metaDe(payload).podio[0].filas).toEqual([{ userId: "sigue", valor: "+500" }]);
 });

@@ -13,8 +13,7 @@ const { premiarSonido } = require("./premiar");
 const myinstants = require("./myinstants");
 const menu = require("./opciones/menu");
 const { TODAS, PANEL_ANTIGUO } = require("./constantes");
-
-const quienDe = (interaction) => interaction.member?.displayName || interaction.user?.globalName || interaction.user?.username || "";
+const { quienDe } = require("./v2");
 const vistaDe = (fila) => ({ pagina: fila.pagina, categoria: fila.categoria, orden: fila.orden });
 const panelAntiguo = (interaction) => interaction.reply(efimero(PANEL_ANTIGUO));
 
@@ -39,7 +38,7 @@ async function pedirSonido(interaction, sonido, deps = {}) {
                 guildId: interaction.guildId,
                 sonidoId: sonido.id,
                 nombre: sonido.nombre,
-                quien: quienDe(interaction),
+                quien: quienDe(interaction, ""),
                 ...(info?.efecto && { efecto: info.efecto }),
             });
             premiar(interaction, { autorId: sonido.creado_por });
@@ -96,16 +95,13 @@ function elegirCategoria(interaction, valor) {
     return guardarYRepintar(interaction, fila, { pagina: 0, categoria, orden: fila.orden });
 }
 
-const abrirMyInstants = (interaction, deps = {}) => myinstants.abrir(interaction, deps);
-const abrirOpciones = (interaction, deps = {}) => menu.abrir(interaction, deps);
-
 module.exports = {
     pedirSonido,
     sonidoAlAzar,
     pararSonidos,
     cambiarPagina,
     elegirCategoria,
-    abrirMyInstants,
-    abrirOpciones,
+    abrirMyInstants: myinstants.abrir,
+    abrirOpciones: menu.abrir,
     panelAntiguo,
 };

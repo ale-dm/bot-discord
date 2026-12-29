@@ -2,6 +2,7 @@
 const db = require("../../core/db");
 const dinero = require("../dinero");
 const { createLogger } = require("../../core/logger");
+const { validarTexto: validarTextoComun } = require("../../core/texto");
 const {
     MIN,
     MAX,
@@ -16,7 +17,7 @@ const {
     SIN_EFECTIVO,
     JUEGOS,
 } = require("./constantes");
-const { error, SinEfectivo, SinBloqueo, motivoBloqueo, jugadaAlAzar } = require("./comun");
+const { error, SinEfectivo, motivoBloqueo, jugadaAlAzar, errorDeCobro } = require("./comun");
 const { obtener, partidoDe, guardarDatos, guardarMensaje } = require("./persistencia");
 const { unir } = require("./cobros");
 const { bloqueado } = require("./bloqueos");
@@ -37,14 +38,12 @@ const MAX_PROVOCACION = 100;
  * saltos de línea) y se rechaza si es muy larga o lleva una mención masiva (@everyone, @here).
  */
 function validarProvocacion(frase) {
-    const texto = String(frase ?? "")
-        .replace(/\s+/g, " ")
-        .trim();
-    if (!texto) return { ok: true, texto: null };
-    if (texto.length > MAX_PROVOCACION) return { ok: false, mensaje: `❌ La frase puede tener como mucho ${MAX_PROVOCACION} caracteres.` };
-    if (/@(everyone|here)/i.test(texto))
+    const v = validarTextoComun(frase, { max: MAX_PROVOCACION });
+    if (!v.ok) return { ok: false, mensaje: `❌ La frase puede tener como mucho ${MAX_PROVOCACION} caracteres.` };
+    if (!v.texto) return { ok: true, texto: null };
+    if (/@(everyone|here)/i.test(v.texto))
         return { ok: false, mensaje: "❌ La frase no puede mencionar a todo el mundo (@everyone o @here)." };
-    return { ok: true, texto };
+    return { ok: true, texto: v.texto };
 }
 
 // ─── Crear ───────────────────────────────────────────────────────────────────
@@ -83,8 +82,8 @@ function insertar(campos, opcionCreador) {
         log.info(`Reto ${reto.id} creado (${reto.tipo}) por ${reto.creador}${reto.rival ? ` contra ${reto.rival}` : ""}: ${reto.cantidad}`);
         return { ok: true, reto };
     } catch (e) {
-        if (e instanceof SinBloqueo) return error(`❌ ${e.message}`);
-        if (e instanceof SinEfectivo) return error(SIN_EFECTIVO);
+        const r = errorDeCobro(e);
+        if (r) return r;
         throw e;
     }
 }
@@ -298,8 +297,8 @@ function crearContraDuende({ userId, cantidad, matchId = null, eleccion = null, 
         })();
         return reto ? { ok: true, reto } : error("Esta propuesta ya está aceptada.");
     } catch (e) {
-        if (e instanceof SinBloqueo) return error(`❌ ${e.message}`);
-        if (e instanceof SinEfectivo) return error(SIN_EFECTIVO);
+        const r = errorDeCobro(e);
+        if (r) return r;
         throw e;
     }
 }

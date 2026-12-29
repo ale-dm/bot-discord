@@ -1,6 +1,6 @@
 // ⚖️ Comparar dos perfiles lado a lado: nivel, XP, voz, logros, economía y Plex. Cada columna respeta lo que esa
 // persona haya ocultado a quien mira (economía y logros de Plex), sea quien sea quien compara.
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, UserSelectMenuBuilder, escapeMarkdown } = require("discord.js");
+const { ActionRowBuilder, ButtonBuilder, ButtonStyle, UserSelectMenuBuilder, escapeMarkdown } = require("discord.js");
 const xp = require("../../systems/xpSystem");
 const dinero = require("../../systems/dinero");
 const privacidad = require("../../systems/privacidadEconomia");
@@ -10,11 +10,17 @@ const plexTrofeos = require("../../systems/plexTrofeos");
 const plexResumen = require("../../systems/plexResumen");
 const { fmtNumero } = require("../../core/formato");
 const { asegurar } = require("../../systems/miembrosPresentes");
+const { pantalla } = require("./pantallaV2");
+const { metaComparar } = require("./imagenComparar");
+const { horasVoz, avisoMesParcial } = require("./vozFormato");
+const { conOrigen, botonVolverSeccion } = require("./perfilSecciones");
+const { bloque } = require("./secciones");
+const { texto } = require("../v2Comun");
 
-const horas = (segundos) => (Number(segundos || 0) / 3600).toLocaleString("es", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const horas = horasVoz;
 
-/** El nombre visible de un miembro, escapado para markdown (Discord no convierte <@id> en nombres de campo). */
-async function nombreVisible(guild, userId) {
+/** El nombre visible de un miembro: bruto para la imagen y escapado para markdown (Discord no convierte <@id>). */
+async function datosNombre(guild, userId) {
     let member = guild?.members?.cache?.get?.(userId) || null;
     if (!member && typeof guild?.members?.fetch === "function") member = await guild.members.fetch(userId).catch(() => null);
     let nombre = member?.displayName || member?.user?.globalName || member?.user?.username || member?.user?.tag;
@@ -22,14 +28,13 @@ async function nombreVisible(guild, userId) {
         const usuario = await guild.client.users.fetch(userId).catch(() => null);
         nombre = usuario?.globalName || usuario?.username;
     }
-    return escapeMarkdown(String(nombre || userId)).slice(0, 256);
+    const bruto = String(nombre || userId).slice(0, 256);
+    return { bruto, escapado: escapeMarkdown(bruto).slice(0, 256), member };
 }
 
 /** La voz total y la del mes; si el registro del mes empezó a mitad, dice desde qué día, como en la ficha. */
 function lineaVoz(perfil, vozMes) {
-    const desde = vozMes.desde;
-    const parcial = Boolean(desde) && desde.startsWith(vozMes.dia.slice(0, 7)) && !desde.endsWith("-01");
-    const aviso = parcial ? ` (desde el ${desde.slice(8, 10)}/${desde.slice(5, 7)})` : "";
+    const aviso = avisoMesParcial(vozMes.dia, vozMes.desde);
     return `🎙️ **${horas(perfil.voz_segundos)} h** en voz · ${horas(vozMes.segundosDelMes)} h este mes${aviso}`;
 }
 
@@ -40,6 +45,7 @@ function resumenVisible(guildId, viewerId, targetId, presentes = null) {
     const opciones = plexTrofeos.opcionesPerfil(guildId, targetId, propio);
     const logros = achievements.getSummary(guildId, targetId, opciones);
     const vozMes = xp.getVozMes(guildId, targetId);
+    const xpMes = xp.puestoXpMes(guildId, targetId, undefined, presentes)?.xp || 0;
     const economia = privacidad.puedeVer(viewerId, targetId) ? dinero.cuenta(targetId) : null;
 
     let plex = null;
@@ -54,7 +60,7 @@ function resumenVisible(guildId, viewerId, targetId, presentes = null) {
             total: lista.length,
         };
     }
-    return { perfil, logros, vozMes, economia, plex };
+    return { perfil, logros, vozMes, economia, plex, xpMes };
 }
 
 function textoEconomia(economia) {
@@ -76,6 +82,7 @@ function lineasPersona(r) {
     return [
         `**Nivel ${p.nivel}**${titulo} · 🏆 ${p.rank ? `#${p.rank}` : "sin puesto"}`,
         `✨ **${fmtNumero(p.xp_total)} XP** · ${fmtNumero(p.xp)}/${fmtNumero(p.xp_need)} para el siguiente`,
+        `📆 XP del mes: **${fmtNumero(r.xpMes)}**`,
         lineaVoz(p, r.vozMes),
         `🏅 **${r.logros.completed}/${r.logros.total}** logros (${r.logros.completionPct} %)`,
         `💰 Economía: ${textoEconomia(r.economia)}`,
@@ -84,41 +91,113 @@ function lineasPersona(r) {
     ].join("\n");
 }
 
-function botonComparar(ownerId, targetId) {
-    return new ActionRowBuilder().addComponents(
+/** Las líneas que la imagen de ⚖️ Comparar no pinta: rango y puesto, XP total, voz del mes, economía y Plex. */
+function lineasPersonaImagen(r) {
+    const p = r.perfil;
+    const rango = p.title?.title ? `${p.title.emoji ? `${p.title.emoji} ` : ""}${p.title.title}` : "Sin rango";
+    const aviso = avisoMesParcial(r.vozMes.dia, r.vozMes.desde);
+    return [
+        `${rango} · ${p.rank ? `#${p.rank}` : "sin puesto"}`,
+        `**${fmtNumero(p.xp_total)} XP** · ${fmtNumero(p.xp)} / ${fmtNumero(p.xp_need)} para el siguiente`,
+        `🎙️ ${horas(r.vozMes.segundosDelMes)} h este mes${aviso}`,
+        `💰 Economía: ${textoEconomia(r.economia)}`,
+        `🍿 Plex: ${textoPlex(r.plex)}`,
+    ];
+}
+
+function filaBotonesComparar(ownerId, aId, bId, origen = null) {
+    const fila = new ActionRowBuilder().addComponents(
         new ButtonBuilder()
-            .setCustomId(`perfil_comparar_${ownerId}_${targetId}`)
+            .setCustomId(conOrigen(`perfil_comparar_${ownerId}_${aId}`, origen))
             .setLabel("⚖️ Comparar con otra persona")
             .setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder()
+            .setCustomId(conOrigen(`perfil_clogros_${ownerId}_${aId}_${bId}_a_0`, origen))
+            .setLabel("🏅 Logros que no comparten")
+            .setStyle(ButtonStyle.Secondary),
     );
+    const volver = botonVolverSeccion(ownerId, aId, origen);
+    if (volver) fila.addComponents(volver);
+    return fila;
 }
 
 /** El menú de usuario para elegir con quién comparar a `targetId` (solo lo usa quien abrió el panel). */
-function menuElegir(ownerId, targetId) {
+function menuElegir(ownerId, targetId, origen = null) {
     return new ActionRowBuilder().addComponents(
         new UserSelectMenuBuilder()
-            .setCustomId(`perfil_compararsel_${ownerId}_${targetId}`)
+            .setCustomId(conOrigen(`perfil_compararsel_${ownerId}_${targetId}`, origen))
             .setPlaceholder("Elige a la otra persona")
             .setMinValues(1)
             .setMaxValues(1),
     );
 }
 
-/** ⚖️ Perfil de `aId` frente a `bId`, con lo que cada uno deja ver a `viewerId` (#683). */
-async function buildComparar(guild, viewerId, aId, bId) {
-    const [nombreA, nombreB, presentes] = await Promise.all([nombreVisible(guild, aId), nombreVisible(guild, bId), asegurar(guild)]);
-    const a = resumenVisible(guild.id, viewerId, aId, presentes);
-    const b = resumenVisible(guild.id, viewerId, bId, presentes);
-    const embed = new EmbedBuilder()
-        .setTitle("⚖️ Perfiles lado a lado")
-        .setColor(0x1abc9c)
-        .setFooter({ text: "Cada columna respeta lo que esa persona haya ocultado." })
-        .addFields(
-            { name: `👤 ${nombreA}`, value: lineasPersona(a), inline: true },
-            { name: `👤 ${nombreB}`, value: lineasPersona(b), inline: true },
-        )
-        .setTimestamp();
-    return { content: "", embeds: [embed], components: [botonComparar(viewerId, aId)] };
+/** La pantalla para elegir a la otra persona con la que comparar (privada, la pide el botón Comparar). */
+function pantallaElegir(ownerId, targetId, origen = null) {
+    const filas = [menuElegir(ownerId, targetId, origen)];
+    const volver = botonVolverSeccion(ownerId, targetId, origen);
+    if (volver) filas.push(new ActionRowBuilder().addComponents(volver));
+    return pantalla({
+        color: 0x1abc9c,
+        titulo: "## ⚖️ Comparar perfiles",
+        bloques: ["⚖️ ¿Con quién quieres comparar ese perfil?"],
+        filas,
+        usuarioId: targetId,
+    });
 }
 
-module.exports = { buildComparar, menuElegir, resumenVisible, textoEconomia, textoPlex, nombreVisible };
+function datosImagenComparar(datos, r) {
+    const avatarUrl = datos.member?.user?.displayAvatarURL?.({ size: 128, extension: "png" }) || null;
+    return {
+        nombre: datos.bruto,
+        nivel: r.perfil.nivel,
+        xpMes: r.xpMes,
+        logros: r.logros.completed,
+        racha: r.perfil.streak,
+        voz: r.perfil.voz_segundos,
+        avatarUrl,
+    };
+}
+
+/** ⚖️ Perfil de `aId` frente a `bId`, con lo que cada uno deja ver a `viewerId` (#683). */
+async function buildComparar(guild, viewerId, aId, bId, { sinDibujo = false, origen = null } = {}) {
+    const [datosA, datosB, presentes] = await Promise.all([datosNombre(guild, aId), datosNombre(guild, bId), asegurar(guild)]);
+    const a = resumenVisible(guild.id, viewerId, aId, presentes);
+    const b = resumenVisible(guild.id, viewerId, bId, presentes);
+    const sinImagen = () => buildComparar(guild, viewerId, aId, bId, { sinDibujo: true, origen });
+    const imagen = sinDibujo
+        ? null
+        : metaComparar({
+              guild,
+              aId,
+              bId,
+              a: datosImagenComparar(datosA, a),
+              b: datosImagenComparar(datosB, b),
+              sinImagen,
+          });
+    const aviso = "-# Cada columna respeta lo que esa persona haya ocultado.";
+    return pantalla({
+        color: 0x1abc9c,
+        titulo: "## ⚖️ Perfiles lado a lado",
+        ...(imagen
+            ? {
+                  elementos: [
+                      bloque(`👤 ${datosA.escapado}`, lineasPersonaImagen(a)),
+                      bloque(`👤 ${datosB.escapado}`, lineasPersonaImagen(b)),
+                      texto(aviso),
+                  ],
+              }
+            : {
+                  bloques: [`### 👤 ${datosA.escapado}\n${lineasPersona(a)}`, `### 👤 ${datosB.escapado}\n${lineasPersona(b)}`],
+                  pie: aviso,
+              }),
+        filas: [filaBotonesComparar(viewerId, aId, bId, origen)],
+        ...(imagen ? { imagen } : { usuarioId: aId }),
+    });
+}
+
+module.exports = {
+    buildComparar,
+    pantallaElegir,
+    datosNombre,
+};

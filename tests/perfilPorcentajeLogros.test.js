@@ -3,6 +3,7 @@
 const db = require("../src/core/db");
 const { miembrosActivos, porcentajesLogros } = require("../src/systems/logros/porcentajes");
 const perfilPanel = require("../src/paneles/perfil");
+const { texto: textoV2 } = require("./helpers/v2");
 
 let n = 0;
 const nuevoGuild = () => `pr-porcentaje-${++n}`;
@@ -26,18 +27,18 @@ test("el porcentaje usa como base los miembros con actividad y enseña la rareza
     expect(porcentajes.get("charlatan_100")).toBe(45);
     expect(porcentajes.get("veterano_1000")).toBeUndefined();
 
-    const desc = perfilPanel.buildLogros(g, "activo-1", "activo-1").embeds[0].data.description;
+    const desc = textoV2(perfilPanel.buildLogros(g, "activo-1", "activo-1"));
     expect(desc).toContain("Hola Mundo");
-    expect(desc).toContain("🏆 lo tiene el 18 % del servidor");
-    expect(desc).toContain("🏆 lo tiene el 45 % del servidor");
-    expect(desc).toContain("🏆 nadie lo tiene todavía");
+    expect(desc).toContain("solo el 18 %");
+    expect(desc).toContain("solo el 45 %");
+    expect(desc).toContain("nadie lo tiene todavía");
 });
 
 test("sin miembros con actividad no revienta y los porcentajes salen vacíos", () => {
     const g = nuevoGuild();
     expect(miembrosActivos(g)).toBe(0);
     expect(porcentajesLogros(g).size).toBe(0);
-    const desc = perfilPanel.buildLogros(g, "nadie", "nadie").embeds[0].data.description;
+    const desc = textoV2(perfilPanel.buildLogros(g, "nadie", "nadie"));
     expect(desc).toContain("nadie lo tiene todavía");
 });
 
@@ -54,6 +55,6 @@ test("los logros de Plex usan la base de vinculados a Plex, no la de miembros co
 
     // 1 de 2 vinculados a Plex = 50 %, no 1 entre 12 miembros con actividad.
     expect(porcentajesLogros(g).get("plex_vose_eps_10")).toBe(50);
-    const desc = perfilPanel.buildLogros(g, "plex-1", "plex-1", 0, false, "cat-plex").embeds[0].data.description;
-    expect(desc).toContain("🏆 lo tiene el 50 % del servidor");
+    const desc = textoV2(perfilPanel.buildLogros(g, "plex-1", "plex-1", 0, false, "cat-plex"));
+    expect(desc).toContain("solo el 50 %");
 });

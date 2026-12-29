@@ -18,7 +18,6 @@ const MAX_VALOR = 1_000_000;
 const BLOQUEO_MS = 60 * 1000;
 const MOVIMIENTO_MAX_PCT = 10;
 const CUOTA_MAX_EDAD_MS = 30 * 60 * 1000;
-const ELECCIONES_1X2 = { home: "cuota_home", draw: "cuota_draw", away: "cuota_away" };
 
 const ofertas = new Map(); // token -> { userId, tipo: "a" | "c", id, valor, cuotas: { matchId: cuota }, expira }
 
@@ -31,8 +30,7 @@ function cuotaActual(partido, eleccion, ahora = Date.now(), linea = undefined) {
     if (!partido.cuotas_ts || ahora - partido.cuotas_ts > CUOTA_MAX_EDAD_MS) return null;
     if (mercados.esMercado(eleccion) && linea !== undefined && (mercados.lineaDe(partido, eleccion) ?? null) !== (linea ?? null))
         return null;
-    const columna = ELECCIONES_1X2[eleccion];
-    const cuota = columna ? partido[columna] : mercados.esMercado(eleccion) ? mercados.cuotaDe(partido, eleccion) : null;
+    const cuota = mercados.cuotaGuardada(partido, eleccion);
     return cuota && cuota >= 1 ? Number(cuota) : null;
 }
 

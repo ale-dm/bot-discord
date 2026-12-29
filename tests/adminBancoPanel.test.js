@@ -149,18 +149,6 @@ describe("formulario de saldo", () => {
         expect(ultimo(i.reply).embeds[0].data.description).toContain("Efectivo: **111**");
     });
 
-    test("buscar por tag encuentra a la persona en la caché del servidor", async () => {
-        const id = "22345678901234567";
-        db.prepare("INSERT INTO banco (userId, saldo, enMano, negro) VALUES (?, 5, 6, 7)").run(id);
-        const i = interaccion({
-            customId: "paneladmin_bank_buscarusuario_modal",
-            fields: { getSelectedUsers: () => new Map([[id, {}]]) },
-        });
-        i.guild.members.fetch = async () => ({ id, user: { tag: "Alex#1234", username: "Alex" } });
-        await handleBankModal(i);
-        expect(ultimo(i.reply).embeds[0].data.description).toContain("Efectivo: **6**");
-    });
-
     test("un usuario que no existe avisa", async () => {
         const i = interaccion({
             customId: "paneladmin_bank_buscarusuario_modal",

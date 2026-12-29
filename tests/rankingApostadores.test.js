@@ -3,6 +3,9 @@
 const db = require("../src/core/db");
 const ranking = require("../src/systems/apuestas/ranking");
 const perfil = require("../src/commands/progresion/perfil");
+const rankings = require("../src/paneles/perfil/rankings");
+const { metaDe } = require("../src/paneles/perfil/imagenBase");
+const { texto: textoV2, selects: selectsV2 } = require("./helpers/v2");
 
 const dia = (n) => new Date(Date.UTC(2026, 8, n, 18)).toISOString();
 let partidos = 0;
@@ -92,14 +95,15 @@ test("/perfil → 🏆 Rankings → ⚽ Apostadores", async () => {
     await perfil.handleSelect(null, i);
     expect(i.reply).not.toHaveBeenCalled();
     const payload = i.update.mock.calls[0][0];
-    const embed = payload.embeds[0].data;
-    expect(embed.title).toBe("⚽ Ranking de apostadores");
-    const lineas = embed.description.split("\n");
-    expect(lineas).toHaveLength(3);
-    expect(lineas[0]).toBe("🥇 <@ana> — **+250** 🪙 · 66,7 % de acierto · 🔥 3 seguidas");
-    expect(lineas[1]).toBe("🥈 <@marta> — **+250** 🪙 · 50 % de acierto");
-    expect(lineas[2]).toBe("🥉 <@luis> — **-100** 🪙 · 0 % de acierto");
+    // El podio sale de la misma lista que el texto; las líneas de texto empiezan en el 4.º puesto.
+    const build = await rankings.buildRankings(guild, "ana", "ana", "apuestas");
+    expect(metaDe(build).podio[0].filas).toEqual([
+        { userId: "ana", valor: "+250" },
+        { userId: "marta", valor: "+250" },
+        { userId: "luis", valor: "-100" },
+    ]);
+    expect(textoV2(build)).not.toContain("<@ana>");
     // El menú tiene la opción, marcada.
-    const menu = payload.components[0].toJSON().components[0];
+    const menu = selectsV2(payload)[0];
     expect(menu.options.find((o) => o.value === "apuestas")).toMatchObject({ label: "⚽ Apostadores", default: true });
 });

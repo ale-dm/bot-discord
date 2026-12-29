@@ -11,17 +11,7 @@ const { FLAG_V2 } = require("../src/panelSonidos/v2");
 const { contarLimites } = require("./helpers/limitesV2");
 
 const G = "g-op-bot";
-const json = (payload) => JSON.parse(JSON.stringify(payload, (k, v) => (v && typeof v.toJSON === "function" ? v.toJSON() : v)));
-const hijos = (payload) => json(payload).components[0].components;
-const textos = (payload) =>
-    hijos(payload)
-        .filter((c) => c.type === 10)
-        .map((c) => c.content);
-const botones = (payload) =>
-    hijos(payload)
-        .filter((c) => c.type === 1)
-        .flatMap((f) => f.components.filter((c) => c.type === 2));
-const ids = (payload) => botones(payload).map((b) => b.custom_id);
+const { textosDirectos, botonesDirectos, idsDirectos } = require("./helpers/v2");
 
 function interaccion(customId = "", extra = {}) {
     const permisos = extra.permisos ?? { has: (p) => Boolean(extra.admin && p === "Administrator") };
@@ -74,14 +64,14 @@ afterEach(() => jest.restoreAllMocks());
 describe("botón 🤖 Que venga el bot en ⚙️ Opciones (#653)", () => {
     test("solo aparece si estás en un canal de voz, el bot no está en él y no hay guardia", () => {
         const sinCanal = menu.pantallaMenu(G, { vista: {}, userId: "u1" }, depsBase({ estado: { canalId: "v2", canalNombre: "Voz 2" } }));
-        expect(ids(sinCanal)).not.toContain("snd_op_bot");
+        expect(idsDirectos(sinCanal)).not.toContain("snd_op_bot");
 
         const otroCanal = menu.pantallaMenu(
             G,
             { vista: {}, userId: "u1", canalVozId: "v1" },
             depsBase({ estado: { canalId: "v2", canalNombre: "Voz 2" } }),
         );
-        const boton = botones(otroCanal).find((b) => b.custom_id === "snd_op_bot");
+        const boton = botonesDirectos(otroCanal).find((b) => b.custom_id === "snd_op_bot");
         expect(boton).toMatchObject({ label: "🤖 Que venga el bot", style: ButtonStyle.Secondary });
         expect(contarLimites(otroCanal).componentes).toBe(32);
 
@@ -90,14 +80,14 @@ describe("botón 🤖 Que venga el bot en ⚙️ Opciones (#653)", () => {
             { vista: {}, userId: "u1", canalVozId: "v1" },
             depsBase({ estado: { canalId: "v1", canalNombre: "Voz 1" } }),
         );
-        expect(ids(mismoCanal)).not.toContain("snd_op_bot");
+        expect(idsDirectos(mismoCanal)).not.toContain("snd_op_bot");
 
         const guardia = menu.pantallaMenu(
             G,
             { vista: {}, userId: "u1", canalVozId: "v1" },
             depsBase({ estado: { canalId: "g1", canalNombre: "Guardia", guardia: { porUserId: "u9", desde: 1 } } }),
         );
-        expect(ids(guardia)).not.toContain("snd_op_bot");
+        expect(idsDirectos(guardia)).not.toContain("snd_op_bot");
     });
 
     test("al pulsarlo entra en tu canal con la duración de /voz, aviso de salida y repinta el menú", async () => {
@@ -121,8 +111,8 @@ describe("botón 🤖 Que venga el bot en ⚙️ Opciones (#653)", () => {
         const payload = i.editReply.mock.calls[0][0];
         expect(payload.flags).toBe(FLAG_V2);
         expect(payload.attachments).toEqual([]);
-        expect(textos(payload)[0]).toContain("Canal: **Voz de Ana**");
-        expect(ids(payload)).not.toContain("snd_op_bot");
+        expect(textosDirectos(payload)[0]).toContain("Canal: **Voz de Ana**");
+        expect(idsDirectos(payload)).not.toContain("snd_op_bot");
     });
 
     test("con guardia activa no la mueve y avisa", async () => {
@@ -177,9 +167,9 @@ describe("botón 🤖 Que venga el bot en ⚙️ Opciones (#653)", () => {
         await menu.manejar({}, i, deps);
         const payload = i.editReply.mock.calls[0][0];
         expect(payload.flags).toBe(FLAG_V2);
-        expect(textos(payload)[0]).toContain("Me faltan permisos para entrar a ese canal");
-        expect(textos(payload)[0]).toContain("Canal: **Voz 2**");
-        expect(ids(payload)).toContain("snd_op_bot");
+        expect(textosDirectos(payload)[0]).toContain("Me faltan permisos para entrar a ese canal");
+        expect(textosDirectos(payload)[0]).toContain("Canal: **Voz 2**");
+        expect(idsDirectos(payload)).toContain("snd_op_bot");
         expect(deps.presencia.actual()).toBe(estado);
     });
 

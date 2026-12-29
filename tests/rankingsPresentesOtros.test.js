@@ -12,6 +12,7 @@ const { DUENDE_PLEX_EXECUTORS } = require("../src/services/duende/herramientas/p
 const tautulliClient = require("../src/services/tautulliClient");
 const invitaciones = require("../src/systems/invitaciones");
 const { pantallaInvitaciones } = require("../src/paneles/invitaciones");
+const { texto: textoV2 } = require("./helpers/v2");
 const usos = require("../src/systems/sonidos/usos");
 const ajustesSonidos = require("../src/systems/sonidos/ajustes");
 const liga = require("../src/systems/apuestas/liga");
@@ -57,15 +58,17 @@ describe("rankings de Plex (#991)", () => {
         expect(plexRankings.puestosDe(g, "disc-1", Date.now(), pres).horasSiempre).toEqual({ puesto: 1, n: 3600 });
         expect(plexRankings.puestosDe(g, "disc-2", Date.now(), pres)).toEqual({});
 
-        const { embedRankingPlex } = require("../src/paneles/perfil/rankings");
-        const embed = embedRankingPlex(g, "disc-1", pres).toJSON();
-        expect(JSON.stringify(embed)).not.toContain("disc-2");
-        expect(JSON.stringify(embed)).toContain("<@disc-1>");
+        const { contenidoRankingPlex } = require("../src/paneles/perfil/rankings");
+        const datos = contenidoRankingPlex(g, "disc-1", pres);
+        const cuerpo = JSON.stringify(datos.bloques);
+        expect(cuerpo).not.toContain("disc-2");
+        expect(cuerpo).toContain("<@disc-1>");
 
         const todosIdos = plexRankings.rankings(g, Date.now(), new Set(["otro"]));
         expect(todosIdos).toMatchObject({ logros: [], gordos: [], poliglota: [], horasMes: [], horasSiempre: [] });
-        const vacio = embedRankingPlex(g, "disc-1", new Set(["otro"])).toJSON();
-        expect(vacio.fields.every((f) => f.value === "Nadie todavía.")).toBe(true);
+        const vacio = contenidoRankingPlex(g, "disc-1", new Set(["otro"])).bloques;
+        expect(vacio).toHaveLength(5);
+        expect(vacio.every((b) => b.vacio === "Nadie todavía." && b.items.length === 0)).toBe(true);
         expect(plexRankings.rankings(g)).not.toBeNull(); // sin filtro, como antes
     });
 
@@ -124,10 +127,9 @@ describe("invitaciones, sonidos y liga (#991)", () => {
         const pres = new Set(["inv-ana"]);
         expect(invitaciones.ranking(g, 10, pres)).toEqual([{ userId: "inv-ana", invitados: 2 }]);
         expect(invitaciones.ranking(g, 10)).toHaveLength(2);
-        const p = pantallaInvitaciones(g, "inv-ana", pres).embeds[0].toJSON();
-        const top = p.fields.find((f) => f.name === "🏆 Los que más invitan").value;
-        expect(top).toContain("<@inv-ana>");
-        expect(top).not.toContain("inv-ido");
+        const t = textoV2(pantallaInvitaciones(g, "inv-ana", pres));
+        expect(t).toContain("<@inv-ana>");
+        expect(t).not.toContain("inv-ido");
     });
 
     test("el ranking de sonidos no enseña a quien se ha ido ni le atribuye el favorito", () => {
@@ -233,6 +235,6 @@ test("el histórico 🗓️ Semanas sigue enseñando a los ganadores pasados aun
     db.prepare(
         "INSERT INTO clasificacion_historial (guildId, semana, categoria, userId, valor) VALUES (?, '2026-10-05', 'rico', 'ido-historico', 1)",
     ).run(g);
-    const embed = semana.embedSemanas(g).toJSON();
-    expect(JSON.stringify(embed)).toContain("ido-historico");
+    const datos = semana.datosSemanas(g);
+    expect(JSON.stringify(datos)).toContain("ido-historico");
 });

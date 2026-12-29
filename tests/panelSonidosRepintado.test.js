@@ -11,16 +11,7 @@ const { FLAG_V2 } = require("../src/panelSonidos/v2");
 
 const G = "g-panel-repintado";
 const resultados = (n) => Array.from({ length: n }, (_, i) => ({ nombre: `Sonido ${String(i).padStart(2, "0")}`, archivo: `s${i}.mp3` }));
-const json = (payload) => JSON.parse(JSON.stringify(payload, (k, v) => (v && typeof v.toJSON === "function" ? v.toJSON() : v)));
-const hijos = (payload) => json(payload).components[0].components;
-const textos = (payload) =>
-    hijos(payload)
-        .filter((c) => c.type === 10)
-        .map((c) => c.content);
-const botones = (payload) =>
-    hijos(payload)
-        .filter((c) => c.type === 1)
-        .flatMap((f) => f.components.filter((b) => b.type === 2));
+const { textosDirectos, botonesDirectos } = require("./helpers/v2");
 
 function cliente(canal) {
     return { channels: { fetch: jest.fn(async () => canal) } };
@@ -138,17 +129,17 @@ describe("repintado del panel nuevo (#858, #873)", () => {
         const [mensajeId, pintado] = canal.messages.edit.mock.calls[0];
         expect(mensajeId).toBe("m1");
         expect(pintado.flags).toBe(FLAG_V2);
-        expect(textos(pintado)[0]).toContain("**Sonando ahora**\n**Sonido 03** · Bea");
-        expect(botones(pintado).find((b) => b.custom_id === "snd_mi_p|s3.mp3").style).toBe(ButtonStyle.Primary);
-        expect(botones(pintado).find((b) => b.custom_id === "snd_mi_p|s4.mp3").style).toBe(ButtonStyle.Secondary);
+        expect(textosDirectos(pintado)[0]).toContain("**Sonando ahora**\n**Sonido 03** · Bea");
+        expect(botonesDirectos(pintado).find((b) => b.custom_id === "snd_mi_p|s3.mp3").style).toBe(ButtonStyle.Primary);
+        expect(botonesDirectos(pintado).find((b) => b.custom_id === "snd_mi_p|s4.mp3").style).toBe(ButtonStyle.Secondary);
 
         await jest.advanceTimersByTimeAsync(1000);
         parar();
         await jest.advanceTimersByTimeAsync(0);
         expect(canal.messages.edit).toHaveBeenCalledTimes(2);
         const fin = canal.messages.edit.mock.calls[1][1];
-        expect(textos(fin)[0]).not.toContain("Sonando ahora");
-        expect(botones(fin).find((b) => b.custom_id === "snd_mi_p|s3.mp3").style).toBe(ButtonStyle.Secondary);
+        expect(textosDirectos(fin)[0]).not.toContain("Sonando ahora");
+        expect(botonesDirectos(fin).find((b) => b.custom_id === "snd_mi_p|s3.mp3").style).toBe(ButtonStyle.Secondary);
         expect(buscarServicio).not.toHaveBeenCalled();
         expect(popularesServicio).not.toHaveBeenCalled();
     });
@@ -198,11 +189,11 @@ describe("repintado del panel nuevo (#858, #873)", () => {
         await jest.advanceTimersByTimeAsync(0);
         expect(canal.messages.edit).toHaveBeenCalledTimes(1);
         const pintado = canal.messages.edit.mock.calls[0][1];
-        const ids = botones(pintado).map((b) => b.custom_id);
+        const ids = botonesDirectos(pintado).map((b) => b.custom_id);
         expect(ids).toContain("snd_mi_p|s19.mp3");
         expect(ids).not.toContain("snd_mi_p|s0.mp3");
-        expect(botones(pintado).find((b) => b.custom_id === "snd_mi_p|s20.mp3").style).toBe(ButtonStyle.Primary);
-        expect(textos(pintado)[0]).toContain("«populares» · busca Ana");
+        expect(botonesDirectos(pintado).find((b) => b.custom_id === "snd_mi_p|s20.mp3").style).toBe(ButtonStyle.Primary);
+        expect(textosDirectos(pintado)[0]).toContain("«populares» · busca Ana");
 
         resolverEditReply();
         await p;
@@ -267,8 +258,8 @@ describe("repintado del panel nuevo (#858, #873)", () => {
         expect(normal.payload.flags).toBe(FLAG_V2);
         const mi = ediciones.find((e) => e.mensajeId === "m2");
         expect(mi.payload.flags).toBe(FLAG_V2);
-        expect(textos(mi.payload)[0]).toContain("«risa» · busca Ana");
-        expect(botones(mi.payload).map((b) => b.custom_id)).toContain("snd_mi_p|s0.mp3");
+        expect(textosDirectos(mi.payload)[0]).toContain("«risa» · busca Ana");
+        expect(botonesDirectos(mi.payload).map((b) => b.custom_id)).toContain("snd_mi_p|s0.mp3");
     });
 
     test("repintarCanal repinta un panel normal y devuelve false si falta o está en MyInstants", async () => {

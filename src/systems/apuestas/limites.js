@@ -9,10 +9,9 @@ const db = require("../../core/db");
 const guildSettings = require("../guildSettings");
 const limitePerdidas = require("../limitePerdidas");
 const { fmtNumero } = require("../../core/formato");
+const { momentoMadrid } = require("../../core/zonaMadrid");
 
-const ZONA = "Europe/Madrid";
-const formatoDia = new Intl.DateTimeFormat("en-CA", { timeZone: ZONA, year: "numeric", month: "2-digit", day: "2-digit" });
-const diaDe = (fecha) => formatoDia.format(new Date(fecha));
+const diaDe = (fecha) => momentoMadrid(fecha).dia;
 
 /** Lo que ha apostado hoy (hora de Madrid) en partidos y quinielas. */
 function apostadoHoy(userId, ahora = Date.now()) {

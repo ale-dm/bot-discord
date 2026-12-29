@@ -165,3 +165,45 @@ test("el panel enseña cada sugerencia con su 📥", () => {
     expect(p.components[0].components[0].data.custom_id).toBe("recomendar_pedir_movie_10");
     expect(pantallaRecomendaciones({ ok: false, motivo: "x", sugerencias: [] }).components).toEqual([]);
 });
+
+test("las sugerencias del grupo y las recomendaciones personales conservan sus textos, colores y botones", () => {
+    const { pantallaSugerencias } = require("../src/paneles/cine");
+    const titulo = "Una película con un título muy largo para cortar";
+    const sugerencias = [
+        { tmdbId: 10, mediaType: "movie", titulo, anyo: "2016", porque: ["Dune", "Severance", "Tercera"] },
+        { tmdbId: 20, mediaType: "tv", titulo: "Serie", anyo: "", porque: ["Otra"] },
+        { tmdbId: 30, mediaType: "otro", titulo: "Rara", anyo: "2020", porque: ["X"] },
+    ];
+    const grupo = pantallaSugerencias({ ok: true, personas: 1, sugerencias });
+    expect(grupo.embeds[0].data.title).toBe("🎯 Para la sesión");
+    expect(grupo.embeds[0].data.description).toContain("Porque visteis Dune, Severance");
+    expect(grupo.embeds[0].data.description).toContain("**Rara** (2020) · Serie");
+    expect(grupo.embeds[0].data.footer.text).toBe(
+        "Calculado con 1 persona con Plex vinculado. Quien no lo tiene queda fuera. 📥 lo pide en Seerr a tu nombre.",
+    );
+    expect(grupo.components).toHaveLength(1);
+    expect(grupo.components[0].components[0].data.label).toBe(`📥 ${titulo.slice(0, 29)}…`);
+    expect(pantallaSugerencias({ ok: false, motivo: "x", sugerencias: [] }).embeds[0].data.color).toBe(0x9b59b6);
+    expect(pantallaSugerencias({ ok: true, personas: 2, sugerencias: [] }).embeds[0].data.description).toBe(
+        "No encuentro nada nuevo que no hayáis visto ya. 🤷",
+    );
+
+    const personal = pantallaRecomendaciones({ ok: true, sugerencias });
+    expect(personal.embeds[0].data.title).toBe("🎯 Para ti");
+    expect(personal.embeds[0].data.description).toContain("Porque viste Dune, Severance");
+    expect(personal.embeds[0].data.description).toContain("**Rara** (2020) · otro");
+    expect(personal.embeds[0].data.footer.text).toBe(
+        "Lo que ya has visto o ya está en Plex no sale. 📥 lo pide en Seerr; ➕ lo apunta en tu lista de «quiero ver».",
+    );
+    expect(personal.components).toHaveLength(2);
+    expect(personal.components[0].components[0].data.label).toBe(`📥 ${titulo}`);
+    expect(personal.components[1].components.map((b) => b.data.custom_id)).toEqual([
+        "recomendar_quiero_movie_10",
+        "recomendar_quiero_tv_20",
+        "recomendar_quiero_otro_30",
+    ]);
+    expect(pantallaRecomendaciones({ ok: false, motivo: "x", sugerencias: [] }).embeds[0].data.color).toBe(0x95a5a6);
+    expect(pantallaRecomendaciones({ ok: true, sugerencias: [] }).embeds[0].data.description).toBe(
+        "Con lo que has visto no hay nada nuevo que recomendarte ahora mismo. 🤷",
+    );
+});

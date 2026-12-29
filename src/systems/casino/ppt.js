@@ -9,6 +9,9 @@ const OPCIONES = {
     tijera: { gana_a: "papel" },
 };
 
+// El emoji de cada jugada, el mismo que se enseña en la partida y en la serie.
+const EMOJI = { piedra: "🪨", papel: "📄", tijera: "✂️" };
+
 // La jugada del duende: una al azar entre las tres.
 function jugadaDuende() {
     const claves = Object.keys(OPCIONES);
@@ -34,4 +37,4 @@ function liquidarJugada(userId, guildId, cantidad, tipo, jugadaUsuario, jugadaDe
     return { exito: procesarGanancia(userId, "ppt", cantidad, ganancia, descripcion, detalle, negro), ganancia };
 }
 
-module.exports = { OPCIONES, jugadaDuende, resolverJugada, liquidarJugada };
+module.exports = { OPCIONES, EMOJI, jugadaDuende, resolverJugada, liquidarJugada };

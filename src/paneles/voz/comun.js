@@ -1,11 +1,6 @@
 // 🧰 Piezas comunes del panel /voz (#965, #702): autor visible, textos limpios y pantallas privadas en Components V2.
-const { SIN_MENCIONES, contenedor, escapeMarkdown, privadoV2, quitarMenciones, texto } = require("../../panelSonidos/v2");
+const { SIN_MENCIONES, contenedor, limpio, privadoV2, quienDe, texto } = require("../../panelSonidos/v2");
 const { COLOR_AZUL } = require("./constantes");
-
-const quienDe = (interaction) => interaction.member?.displayName || interaction.user?.globalName || interaction.user?.username || "alguien";
-
-/** Texto seguro para pintar: quita menciones y escapa markdown. */
-const limpio = (valor) => escapeMarkdown(quitarMenciones(String(valor ?? "")));
 
 /** Pantalla privada V2 con el contenedor azul del panel. */
 function pantallaPrivada(...hijos) {

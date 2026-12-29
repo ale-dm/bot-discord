@@ -12,17 +12,10 @@ const {
     escapeMarkdown: escaparMarkdownDiscord,
 } = require("discord.js");
 
+const { recortar } = require("../core/formato");
+
 const FLAG_V2 = MessageFlags.IsComponentsV2;
 const SIN_MENCIONES = { parse: [] };
-
-/** Recorta un texto a `max` caracteres, con «…» cuando no cabe. */
-function recortar(texto, max = 80) {
-    const t = String(texto ?? "");
-    if (max <= 0) return "";
-    if (t.length <= max) return t;
-    if (max === 1) return "…";
-    return `${t.slice(0, max - 1)}…`;
-}
 
 /** Escapa el markdown de un texto que enseña el panel. */
 function escapeMarkdown(texto) {
@@ -35,6 +28,13 @@ function quitarMenciones(texto) {
         .replace(/<@!?\d+>|<@&\d+>|<#\d+>/g, "")
         .replace(/(^|[^\w])@(everyone|here)\b/gi, "$1");
 }
+
+/** Texto seguro para pintar: quita menciones y escapa markdown. */
+const limpio = (valor) => escapeMarkdown(quitarMenciones(String(valor ?? "")));
+
+/** Nombre visible de quien pulsa: su nombre en el servidor, el global o el usuario; `respaldo` si no hay ninguno. */
+const quienDe = (interaction, respaldo = "alguien") =>
+    interaction.member?.displayName || interaction.user?.globalName || interaction.user?.username || respaldo;
 
 /** Un contenedor V2 con color de acento y sus hijos (texto, separador, fila, sección o fichero). */
 function contenedor(color, ...hijos) {
@@ -69,6 +69,8 @@ module.exports = {
     recortar,
     escapeMarkdown,
     quitarMenciones,
+    limpio,
+    quienDe,
     contenedor,
     privadoV2,
     texto,

@@ -1,6 +1,8 @@
 // 🍿 Trofeos de admin: sus condiciones (género, director, fechas…), cómo se escriben y cómo se evalúan.
 const plexIdiomas = require("../plexIdiomas");
 const { canonico, normalizar } = require("./base");
+const { inicioDiaMadrid, sumarDias } = require("../../core/zonaMadrid");
+const { MESES, fechaConAnio, diaValido } = require("../../core/fechas");
 
 // ─── Trofeos de admin (condición en texto) ──────────────────────────────────
 const CONDICIONES = {
@@ -37,38 +39,19 @@ const TIPO_IDIOMA = { "idioma-episodios": "eps", "idioma-peliculas": "pelis", "i
 /** Trofeos con fecha (F-PX-11): cualquier condición puede llevar `desde:` y `hasta:` (días en hora de Madrid, incluidos):
  * solo cuenta lo que se empezó a ver entre esas fechas. Para eventos de temporada (Halloween, Navidad...). */
 const AYUDA_FECHAS = "`genero:Terror 5 desde:2026-10-01 hasta:2026-10-31` → 🎃 con fechas: solo cuenta lo visto entre esos días";
-const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 /** Unix (s) del comienzo de un día (AAAA-MM-DD) en hora de Madrid (a medianoche es UTC+1 o UTC+2). */
-function inicioDia(dia) {
-    const [y, m, d] = dia.split("-").map(Number);
-    const { momento } = require("../plexHistorial");
-    for (const horas of [1, 2]) {
-        const t = Date.UTC(y, m - 1, d, -horas) / 1000;
-        const x = momento(t);
-        if (x.dia === dia && x.hora === 0) return t;
-    }
-    return Date.UTC(y, m - 1, d) / 1000;
-}
-const diaSiguiente = (dia) => new Date(Date.parse(`${dia}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
-const diaValido = (dia) => {
-    const t = /^\d{4}-\d{2}-\d{2}$/.test(dia) ? Date.parse(`${dia}T00:00:00Z`) : NaN;
-    return !isNaN(t) && new Date(t).toISOString().slice(0, 10) === dia;
-};
+const inicioDia = (dia) => inicioDiaMadrid(dia) / 1000;
 /** El rango en unix (s) de una condición con fechas ({ desde, hasta } con hasta sin incluir), o null si no tiene. */
 function rangoDe(cond) {
     if (!cond.desde && !cond.hasta) return null;
     return {
         desde: cond.desde ? inicioDia(cond.desde) : 0,
-        hasta: cond.hasta ? inicioDia(diaSiguiente(cond.hasta)) : Number.MAX_SAFE_INTEGER,
+        hasta: cond.hasta ? inicioDia(sumarDias(cond.hasta, 1)) : Number.MAX_SAFE_INTEGER,
     };
 }
 function textoFechas({ desde, hasta }) {
-    const f = (dia) => {
-        const [y, m, d] = dia.split("-").map(Number);
-        return `${d} de ${MESES[m - 1]} de ${y}`;
-    };
-    if (desde && hasta) return `del ${f(desde)} al ${f(hasta)}`;
-    return desde ? `desde el ${f(desde)}` : `hasta el ${f(hasta)}`;
+    if (desde && hasta) return `del ${fechaConAnio(desde)} al ${fechaConAnio(hasta)}`;
+    return desde ? `desde el ${fechaConAnio(desde)}` : `hasta el ${fechaConAnio(hasta)}`;
 }
 /** Lee una condición escrita por un admin ("genero:Terror 20", con `desde:`/`hasta:` si tiene fechas).
  * @returns {{ ok: true, cond, texto } | { ok: false, error }} */
