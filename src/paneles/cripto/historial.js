@@ -2,6 +2,7 @@
 const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
 const mercado = require("../../systems/cripto/mercado");
 const { pantalla, fmtMonedas, fechaMadrid } = require("./comun");
+const { paginaValida } = require("../menuPaginado");
 
 const POR_PAGINA = 8;
 
@@ -15,7 +16,7 @@ function lineaHistorial(f) {
 async function pantallaHistorial(userId, pagina = 0) {
     const total = mercado.totalHistorialTtcl(userId);
     const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
-    const p = Math.min(Math.max(0, pagina), paginas - 1);
+    const p = paginaValida(pagina, paginas);
 
     const embed = new EmbedBuilder().setTitle("🧾 Historial de $TTCL").setColor(0x3498db);
     if (!total) {

@@ -1,17 +1,16 @@
 // 💬 La presentación personal (#430/#1072): vive en /perfil → ⚙️ Mis ajustes y en ✏️ Presentación de 👤 Perfil.
 // Conserva los ids ya publicados (`presentacion_editar_*` y `presentacion_modal`) y la clave ACL `presentacion`.
-const { ActionRowBuilder, ModalBuilder, TextInputBuilder, TextInputStyle, MessageFlags } = require("discord.js");
+const { ActionRowBuilder, ModalBuilder, TextInputBuilder, TextInputStyle } = require("discord.js");
 const presentaciones = require("../systems/presentaciones");
 const { buildAjustes } = require("../paneles/perfil/ajustes");
 const { conOrigen, origenDeId } = require("../paneles/perfil/secciones");
-const { efimero } = require("../discord/respuestas");
+const { efimero, avisoRapido } = require("../discord/respuestas");
 const { enPrivado } = require("./ajustesComun");
 const { actualizar } = require("./respuestaV2");
 
 const PREFIJO_MODAL_AJUSTES = "perfil_ajustes_presentacionmodal_";
 const MODAL_SOBREMI = "presentacion_modal_sec_sobremi";
 const ORIGENES = ["personal"];
-const avisoRapido = (content) => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
 
 function crearFormulario(userId, customId) {
     const actual = presentaciones.obtener(userId);

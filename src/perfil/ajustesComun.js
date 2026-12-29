@@ -1,9 +1,6 @@
 // Piezas comunes de ⚙️ Mis ajustes y sus pantallas (#998/#1072): respuesta efímera, propiedad y privacidad.
-const { MessageFlags } = require("discord.js");
-const { esMensajePrivado } = require("../discord/respuestas");
+const { esMensajePrivado, avisoRapido } = require("../discord/respuestas");
 const { actualizar, responderPrivado } = require("./respuestaV2");
-
-const avisoRapido = (content) => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
 
 const esPropia = (interaction, ownerId, targetId) => ownerId === interaction.user.id && targetId === interaction.user.id;
 

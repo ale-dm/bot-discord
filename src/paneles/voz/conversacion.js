@@ -13,6 +13,7 @@ const perfiles = require("../../systems/duende/perfiles");
 const { esAdmin } = require("../../core/permisos");
 const { createLogger } = require("../../core/logger");
 const { efimero } = require("../../discord/respuestas");
+const { recortar: cortar } = require("../../core/formato");
 const { IDS } = require("./constantes");
 const { limpio } = require("./comun");
 const repintado = require("./repintado");
@@ -75,8 +76,6 @@ function selectorUsuario() {
         .setMaxValues(1)
         .setRequired(false);
 }
-
-const cortar = (texto, max) => (String(texto).length > max ? `${String(texto).slice(0, max - 1)}…` : String(texto));
 
 /** Personalidades que se pueden elegir: las existentes, como mucho 25 (límite de Discord). */
 function opcionesPersonalidad(deps = {}) {

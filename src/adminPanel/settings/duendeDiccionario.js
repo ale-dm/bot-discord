@@ -1,27 +1,21 @@
 // 🗣️ Config Global → 🤖 Duende → Pronunciación (#708): diccionario por servidor de pares «se escribe → se pronuncia»
 // para la voz de /voz, 🗣️ Decir y el Duende por voz. Solo lo edita un admin y cada cambio queda en la auditoría.
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder, MessageFlags } = require("discord.js");
+const { EmbedBuilder, ActionRowBuilder, ButtonStyle, StringSelectMenuBuilder } = require("discord.js");
 const vozDiccionario = require("../../systems/vozDiccionario");
-const adminAudit = require("../../systems/adminAudit");
 const { paginaDeLista, filaPaginas } = require("../../paneles/menuPaginado");
-const { modalConCampos } = require("../common");
+const { modalConCampos, auditar } = require("../common");
+const { boton } = require("../../paneles/v2Comun");
+const { efimero: efimeroComun, responderAlOrigen } = require("../../discord/respuestas");
+const { recortar: recorta } = require("../../core/formato");
 
 const PREFIJO = "paneladmin_cfg_duende_dicc";
-const EFIMERO = MessageFlags.Ephemeral;
 const SIN_MENCIONES = { parse: [] };
 
-const efimero = (content) => ({ content, flags: EFIMERO, allowedMentions: SIN_MENCIONES });
-const recorta = (texto, maximo) => (texto.length > maximo ? `${texto.slice(0, maximo - 1)}…` : texto);
+const efimero = (content) => efimeroComun({ content, allowedMentions: SIN_MENCIONES });
 const lineaEntrada = (e) => `• ${recorta(e.escrito, 45)} → ${recorta(e.pronunciado, 75)}`;
-const boton = (id, label, estilo = ButtonStyle.Secondary, disabled = false) =>
-    new ButtonBuilder().setCustomId(id).setLabel(label).setStyle(estilo).setDisabled(disabled);
 
 async function responder(interaction, content) {
     return interaction.reply(efimero(content)).catch(() => null);
-}
-
-function auditar(interaction, action, details) {
-    adminAudit.logAdminAction({ guildId: interaction.guildId, actorId: interaction.user?.id, action, details });
 }
 
 /** La pantalla del diccionario con las entradas (25 por página) y sus botones. */
@@ -116,9 +110,7 @@ const modalCambiar = (entrada) =>
     ]);
 
 async function responderPanel(interaction, guildId, aviso = "", pagina = 0) {
-    const payload = buildDiccionarioPanel(guildId, { aviso, pagina });
-    if (interaction.isFromMessage?.()) return interaction.update(payload);
-    return interaction.reply({ ...payload, flags: EFIMERO });
+    return responderAlOrigen(interaction, () => buildDiccionarioPanel(guildId, { aviso, pagina }));
 }
 
 /** Guarda una entrada nueva o los cambios de una existente, con su auditoría y aviso. */

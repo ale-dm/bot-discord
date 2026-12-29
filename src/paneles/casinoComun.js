@@ -1,8 +1,9 @@
 // Piezas comunes del panel de casino: nombres y emojis de cada juego, su color, el botón de volver, la fila de importes
 // y la de "sacar del banco". Las usan la portada, las pantallas de texto y los selectores de la ruleta.
-const { ActionRowBuilder, ButtonBuilder, ButtonStyle, SeparatorBuilder, SeparatorSpacingSize } = require("discord.js");
+const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
 const casinoTx = require("../systems/casinoTransactions");
 const { botonSacar } = require("./economia");
+const { separador } = require("./v2Comun");
 const dinero = require("../systems/dinero");
 const { formatoNumero } = require("../systems/casino/dibujo");
 
@@ -46,10 +47,6 @@ const colorJuego = (juego) => COLORES_JUEGO[juego] ?? COLOR_PORTADA;
 // «💵 12.480 en efectivo», como en las muestras.
 function textoEfectivo(saldo) {
     return `💵 **${formatoNumero(saldo)}** en efectivo`;
-}
-
-function separador() {
-    return new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small);
 }
 
 // "💵 Sacar del banco" (vuelve a esta pantalla después) si hay algo en el banco.

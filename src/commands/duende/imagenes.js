@@ -4,8 +4,7 @@ const { SlashCommandBuilder } = require("discord.js");
 const imagenes = require("../../systems/duende/imagenes");
 const { esAdmin } = require("../../core/permisos");
 const { efimero } = require("../../discord/respuestas");
-
-const corto = (texto, max) => (texto.length > max ? `${texto.slice(0, max - 1)}…` : texto);
+const { recortar: corto } = require("../../core/formato");
 
 function linea(f, conAutor) {
     const cuando = `<t:${Math.floor(f.creada_en / 1000)}:R>`;

@@ -1,18 +1,18 @@
 // ⚙️ Config Global → ⏳ Roles temporales (#543): la lista de los activos (persona, rol, quién lo dio y cuándo vence), dar uno
 // nuevo (persona, rol, días y si se avisa por DM), y renovar o quitar antes de tiempo uno de la lista, con confirmación. Las
 // reglas están en systems/rolesTemporales.js y lo que toca Discord, en discord/envios/rolesTemporales.js.
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder, MessageFlags } = require("discord.js");
+const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder } = require("discord.js");
 const rolesTemporales = require("../systems/rolesTemporales");
 const envios = require("../discord/envios/rolesTemporales");
 const { modalConCampos, simpleModal, SI_NO, usuarioElegido, rolElegido } = require("./common");
+const { ts: cuando, recortar: corto } = require("../core/formato");
+const { responderAlOrigen } = require("../discord/respuestas");
 
 const PREFIJO = "paneladmin_rtemp_";
 const COLOR = 0x9b59b6;
 const MAX_LISTA = 20;
 const MAX_OPCIONES = 25;
 
-const cuando = (ms) => `<t:${Math.floor(ms / 1000)}:R>`;
-const corto = (t, n) => (String(t).length > n ? `${String(t).slice(0, n - 1)}…` : String(t));
 const nombreMiembro = (guild, id) => guild?.members?.cache?.get(id)?.displayName || `ID ${id}`;
 const nombreRol = (guild, id) => guild?.roles?.cache?.get(id)?.name || `rol ${id}`;
 
@@ -108,10 +108,7 @@ const modalRenovar = (id) =>
     ]);
 
 /** Responde en el mismo mensaje si llega de él; si no, en privado. */
-const pintar = (interaction, payload) =>
-    interaction.isFromMessage?.() === false
-        ? interaction.reply({ ...payload, flags: MessageFlags.Ephemeral })
-        : interaction.update(payload);
+const pintar = (interaction, payload) => responderAlOrigen(interaction, payload, { estricto: true });
 
 /** Una asignación activa de este servidor, o null. */
 function deEsteServidor(interaction, id) {

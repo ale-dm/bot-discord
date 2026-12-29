@@ -22,6 +22,23 @@ function efimero(payload) {
     return { ...datos, flags: flags | MessageFlags.Ephemeral };
 }
 
+/** Un aviso rápido en privado y sin menciones. */
+const avisoRapido = (content) => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
+
+/**
+ * Pinta `payload` editando el mensaje de la interacción si viene de uno, o contesta en privado (`privado`, o el mismo
+ * payload). Los dos pueden ser funciones para construirlos solo cuando toca. Con `estricto`, un `isFromMessage()`
+ * que devuelve `false` contesta en privado (y sin la función edita); sin él, solo edita si es verdadero.
+ */
+async function responderAlOrigen(interaction, payload, { privado = payload, estricto = false } = {}) {
+    const viene = estricto ? interaction.isFromMessage?.() !== false : Boolean(interaction.isFromMessage?.());
+    const construir = async (valor) => (typeof valor === "function" ? await valor() : valor);
+    if (viene) return interaction.update(await construir(payload));
+    const respuesta = await construir(privado);
+    const datos = typeof respuesta === "string" ? { content: respuesta } : respuesta || {};
+    return interaction.reply({ ...datos, flags: MessageFlags.Ephemeral });
+}
+
 function numeroFlags(flags) {
     if (typeof flags === "number") return flags;
     if (typeof flags === "bigint") return Number(flags);
@@ -216,6 +233,8 @@ async function avisoPrivado(interaction, payload, { diferido = false, metodo = "
 
 module.exports = {
     efimero,
+    avisoRapido,
+    responderAlOrigen,
     esMensajePrivado,
     publico,
     conEfimero,

@@ -12,6 +12,7 @@ const {
 const xp = require("../../systems/xpSystem");
 const adminAudit = require("../../systems/adminAudit");
 const { simpleModal, modalConCampos, rolElegido } = require("../common");
+const { paginaDeLista } = require("../../paneles/menuPaginado");
 const { CacheLimitada } = require("../../core/cacheLimitada");
 
 const rewardSearchSessions = new CacheLimitada({ max: 200 });
@@ -25,10 +26,10 @@ function buildRewardRoleSearchPayload(guild, userId, nivel, page = 0) {
 
     const allRoleIds = session.roleIds || [];
     const pageSize = 25;
-    const maxPage = Math.max(0, Math.ceil(allRoleIds.length / pageSize) - 1);
-    const safePage = Math.max(0, Math.min(maxPage, Number(page) || 0));
-    const start = safePage * pageSize;
-    const sliceIds = allRoleIds.slice(start, start + pageSize);
+    const pag = paginaDeLista(allRoleIds, page, { tamano: pageSize });
+    const maxPage = pag.paginas - 1;
+    const safePage = pag.pagina;
+    const sliceIds = pag.items;
     const options = sliceIds
         .map((roleId) => guild.roles.cache.get(roleId))
         .filter(Boolean)

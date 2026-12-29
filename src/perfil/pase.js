@@ -1,11 +1,9 @@
 // 🛡️ Botones y menús del pase de batalla (#36/#1073): se cargan sin el comando /pase, que desapareció.
 // Conservan los ids publicados (`pase_vista_*`, `pase_historial_sel`, `pase_reclamar`) y la clave ACL `pase`.
-const { MessageFlags } = require("discord.js");
 const { pantallaPase } = require("../paneles/pase");
 const { actualizar } = require("./respuestaV2");
 const { atenderInfo } = require("./perfilBotones");
-
-const avisoRapido = (content) => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
+const { avisoRapido } = require("../discord/respuestas");
 
 module.exports = {
     componentHandlers: [{ types: ["button", "stringSelect"], prefixes: ["pase_"], method: "handleButton", acl: "pase" }],

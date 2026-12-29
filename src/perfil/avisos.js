@@ -2,13 +2,11 @@
 // desapareció en #998. Conservan su clave de permisos `avisos` en el router, como las salas de /casino, para que
 // las restricciones de canal o rol de /avisos sigan valiendo también en los mensajes ya publicados. El origen
 // `_sec_avisos` hace que ⚙️ Mis ajustes vuelva a su sección.
-const { MessageFlags } = require("discord.js");
 const avisosDm = require("../systems/avisosDm");
 const { buildAvisos } = require("../paneles/avisos");
 const { origenDeId } = require("../paneles/perfil/secciones");
 const { actualizar } = require("./respuestaV2");
-
-const avisoRapido = (content) => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
+const { avisoRapido } = require("../discord/respuestas");
 
 function alternar(userId, tipo) {
     if (!avisosDm.tipoValido(tipo)) return false;

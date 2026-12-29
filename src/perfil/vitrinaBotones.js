@@ -1,11 +1,10 @@
 // Botones de ⭐ Vitrina dentro de /perfil, sacados del comando para no recortar comentarios ni pasar de 400 líneas.
-const { MessageFlags } = require("discord.js");
 const vitrinaPanel = require("../paneles/perfil/vitrina");
 const vitrinaSistema = require("../systems/logros/vitrina");
 const { actualizar, responderPrivado } = require("./respuestaV2");
 const { decodificarPendiente } = require("../paneles/perfil/vitrinaCodigo");
+const { avisoRapido } = require("../discord/respuestas");
 
-const avisoRapido = (content) => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
 const avisoSeleccionRota = "⚠️ No se pudo recuperar parte de la selección sin guardar; vuelve a marcar los logros.";
 
 const leerPagina = (parts, indice) => Math.max(0, parseInt(parts[indice], 10) || 0);

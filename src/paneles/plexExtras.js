@@ -5,10 +5,10 @@ const campeones = require("../systems/plexCampeones");
 const { duracion } = require("../systems/plexRankingSemanal");
 const { aFecha } = require("../core/zonaMadrid");
 const { paginaDeLista } = require("./menuPaginado");
+const { recortar: corto } = require("../core/formato");
 
 const volver = () =>
     new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("plex_inicio").setLabel("◀ Plex").setStyle(ButtonStyle.Secondary));
-const corto = (texto, max) => (String(texto).length > max ? `${String(texto).slice(0, max - 1)}…` : String(texto));
 const fechaCorta = (dia) => aFecha(dia).toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 
 const ESTADOS = { playing: "▶️", paused: "⏸️", buffering: "⏳" };

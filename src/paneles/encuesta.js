@@ -2,9 +2,9 @@
 // final con los botones desactivados cuando está cerrada. Solo construye mensajes; las reglas están en systems/encuestas.
 const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
 const encuestas = require("../systems/encuestas");
+const { ts } = require("../core/formato");
 
 const ANCHO_BARRA = 10;
-const ts = (ms, estilo = "R") => `<t:${Math.floor(ms / 1000)}:${estilo}>`;
 
 /** «██████░░░░ 3 (60 %)» para una opción con `n` votos de `total`. */
 function barra(n, total) {

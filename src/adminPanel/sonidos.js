@@ -11,10 +11,10 @@ const {
     LabelBuilder,
     FileUploadBuilder,
     StringSelectMenuBuilder,
-    MessageFlags,
 } = require("discord.js");
 const sonidos = require("../systems/sonidos");
 const { createLogger } = require("../core/logger");
+const { efimero } = require("../discord/respuestas");
 const { paginaDeLista, filaPaginas } = require("../paneles/menuPaginado");
 const guildSettings = require("../systems/guildSettings");
 const eventos = require("../systems/sonidos/eventos");
@@ -24,8 +24,6 @@ const { handlePropuestasButton, handlePropuestasSelect } = require("./sonidosPro
 const propuestas = require("../systems/sonidos/propuestas");
 
 const log = createLogger("PanelAdmin").child("Sonidos");
-
-const efimero = (content) => ({ content, flags: MessageFlags.Ephemeral });
 
 /** El inicio de la sección, con los sonidos por páginas (no hay tope de cuántos puede haber, #658). */
 function buildSonidosHome(guildId, pagina = 0) {

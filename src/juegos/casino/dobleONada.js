@@ -2,7 +2,7 @@
 // tirada de 50 %: si se gana, se cobra el doble de lo jugado; si se pierde, solo se pierde esa ganancia (la apuesta original ya
 // estaba cobrada y no se toca). Se registra como una partida distinta («doble_o_nada») y no se puede encadenar. La oferta y
 // su caducidad están en systems/casino/dobleONada.
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require("discord.js");
+const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
 const { interaccionV2 } = require("../../paneles/v2");
 const { descontarExtra, procesarGanancia, procesarPerdida, obtenerSaldo } = require("../../systems/casinoTransactions");
 const dobleONada = require("../../systems/casino/dobleONada");
@@ -10,13 +10,13 @@ const { NOMBRE } = require("../../paneles/casinoComun");
 const { createLogger } = require("../../core/logger");
 const { encolar } = require("./cola");
 const { responderConEscena } = require("./respuesta");
+const { efimero: privado } = require("../../discord/respuestas");
 const dibujo = require("./dobleDibujo");
 const { lineaFrase } = require("./frases");
 
 const log = createLogger("Casino");
 const NOMBRE_IMAGEN = "doble-o-nada.png";
 
-const privado = (content) => ({ content, flags: MessageFlags.Ephemeral });
 const fmt = (n) => n.toLocaleString("es");
 
 /** Lo que sale tras el doble o nada: otra apuesta del mismo juego, sus stats o volver. Sin 🔄 Repetir ni otra oferta. */

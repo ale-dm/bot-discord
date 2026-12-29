@@ -3,7 +3,7 @@
 // id para que un doble clic no juegue otra, #1048). Se aceptan también los ids antiguos casino_ppt3_sig_{jugada} de mensajes que
 // ya estaban en curso. Las reglas y el cobro están en systems/casino/pptSerie; aquí solo se piden las jugadas y se pintan los
 // mensajes.
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require("discord.js");
+const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
 const { interaccionV2 } = require("../../paneles/v2");
 const { registrarUsuario, descontarApuesta, obtenerSaldo } = require("../../systems/casinoTransactions");
 const serie = require("../../systems/casino/pptSerie");
@@ -11,6 +11,7 @@ const activeGames = require("../../systems/activeGames");
 const casino = require("../../paneles/casino");
 const { OPCIONES } = require("../../systems/casino/ppt");
 const { createLogger } = require("../../core/logger");
+const { efimero: privado } = require("../../discord/respuestas");
 const { encolar } = require("./cola");
 const { responderConEscena } = require("./respuesta");
 const dibujo = require("./pptDibujo");
@@ -22,7 +23,6 @@ const EMOJI = { piedra: "🪨", papel: "📄", tijera: "✂️" };
 const TITULO = { victoria: "🎉 ¡Ganaste la serie!", derrota: "💀 Perdiste la serie", empate: "🤝 Serie empatada" };
 const COLOR = { victoria: 0x2ecc71, derrota: 0xe74c3c, empate: 0xf1c40f };
 const NOMBRE_IMAGEN = "ppt.png";
-const privado = (content) => ({ content, flags: MessageFlags.Ephemeral });
 
 const lineasManos = (s) =>
     s.manos.map((m, n) => {

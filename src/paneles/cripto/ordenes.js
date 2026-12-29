@@ -3,7 +3,6 @@
 const {
     EmbedBuilder,
     ActionRowBuilder,
-    ButtonBuilder,
     ButtonStyle,
     StringSelectMenuBuilder,
     ModalBuilder,
@@ -15,9 +14,7 @@ const mercado = require("../../systems/cripto/mercado");
 const ordenes = require("../../systems/cripto/ordenes");
 const ventaPorMonedas = require("../../systems/cripto/ventaPorMonedas");
 const { pantalla, fmtMonedas, avisoTexto } = require("./comun");
-
-const fila = (...c) => new ActionRowBuilder().addComponents(...c);
-const boton = (id, label, estilo = ButtonStyle.Secondary) => new ButtonBuilder().setCustomId(id).setLabel(label).setStyle(estilo);
+const { boton, fila } = require("../v2Comun");
 
 function modal(id, titulo, campos) {
     return new ModalBuilder()

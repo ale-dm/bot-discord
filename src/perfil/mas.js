@@ -1,12 +1,10 @@
 // Desplegable Más (solo en tu perfil): lo que abre se ve solo quien pulsa.
-const { MessageFlags } = require("discord.js");
 const guildSettings = require("../systems/guildSettings");
 const { buildAjustes } = require("../paneles/perfil/ajustes");
 const { buildPendiente } = require("../paneles/perfil/pendiente");
 const { pantallaPase } = require("../paneles/pase");
 const { responderPrivado } = require("./respuestaV2");
-
-const avisoRapido = (content) => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
+const { avisoRapido } = require("../discord/respuestas");
 
 /** Atiende el desplegable Más de /perfil. true si el id es suyo (incluidos sus avisos). */
 async function atenderMas(interaction, parts, userId) {

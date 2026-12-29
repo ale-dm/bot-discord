@@ -6,12 +6,11 @@ const adminAudit = require("../../systems/adminAudit");
 const avisosDm = require("../../systems/avisosDm");
 const { rolAsignable } = require("../rolesAutoroles");
 const { createLogger } = require("../../core/logger");
+const { ts } = require("../../core/formato");
 
 const log = createLogger("RolesTemporales");
 // Las que no se pudieron quitar (jerarquía, permisos): se reintentan cada minuto, pero solo se avisa una vez en el log.
 const avisadas = new Set();
-
-const ts = (ms) => `<t:${Math.floor(ms / 1000)}:f>`;
 
 async function avisar(client, r, texto) {
     if (!r.avisar || !client) return;
@@ -41,7 +40,7 @@ async function dar(guild, { userId, roleId, dias, porId, avisar: conDm = true },
     await avisar(
         client,
         { userId, avisar: conDm },
-        `⏳ Te han dado el rol **${comprobacion.role.name}** en **${guild.name}** hasta el ${ts(r.vence)}.`,
+        `⏳ Te han dado el rol **${comprobacion.role.name}** en **${guild.name}** hasta el ${ts(r.vence, "f")}.`,
     );
     return r;
 }

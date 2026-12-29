@@ -1,21 +1,14 @@
 // ⭐ Vitrina de logros (#690): elegir hasta 3 logros conseguidos en una pantalla privada y enseñarlos en /perfil.
 // La pantalla se abre desde 🏅 Logros, con lista paginada, búsqueda por nombre y botón para vaciarla. Elegir en el
 // menú deja una selección pendiente con vista previa: solo ✅ Guardar la confirma; Cancelar vuelve a lo guardado.
-const {
-    ActionRowBuilder,
-    ButtonBuilder,
-    ButtonStyle,
-    StringSelectMenuBuilder,
-    ModalBuilder,
-    TextInputBuilder,
-    TextInputStyle,
-    MessageFlags,
-} = require("discord.js");
+const { ActionRowBuilder, ButtonStyle, StringSelectMenuBuilder, ModalBuilder, TextInputBuilder, TextInputStyle } = require("discord.js");
 const achievements = require("../../systems/achievementsSystem");
 const vitrina = require("../../systems/logros/vitrina");
 const { actualizar } = require("../../perfil/respuestaV2");
+const { avisoRapido } = require("../../discord/respuestas");
 const { tokenBusqueda } = require("./logros");
-const { texto: textoV2 } = require("../v2Comun");
+const { boton, texto: textoV2 } = require("../v2Comun");
+const { paginaDeLista } = require("../menuPaginado");
 const { pantalla } = require("./pantallaV2");
 const { metaVitrina } = require("./imagenVitrina");
 const { codificarPendiente, decodificarPendiente } = require("./vitrinaCodigo");
@@ -26,8 +19,6 @@ const PREFIJO_PENDIENTE = "perfil_vtr_";
 const EXPLICACION =
     `Marca hasta **${MAX} logros conseguidos** para enseñarlos en tu /perfil. Elige en la lista y pulsa ` +
     "**✅ Guardar** para confirmar; **Cancelar** vuelve a lo guardado. Los de Plex ocultos no se enseñan a los demás.";
-
-const avisoRapido = (content) => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
 
 const normalizar = (texto) =>
     String(texto || "")
@@ -55,14 +46,8 @@ function filtrar(guildId, userId, busqueda) {
 
 /** El trozo de la lista que cabe en los 25 desplegables de Discord. */
 function pagina(filtrados, page) {
-    const maxPage = Math.max(0, Math.ceil(filtrados.length / POR_PAGINA) - 1);
-    const safePage = Math.max(0, Math.min(maxPage, Number(page) || 0));
-    const slice = filtrados.slice(safePage * POR_PAGINA, (safePage + 1) * POR_PAGINA);
-    return { maxPage, safePage, slice };
-}
-
-function boton(customId, label, style = ButtonStyle.Secondary, disabled = false) {
-    return new ButtonBuilder().setCustomId(customId).setLabel(label).setStyle(style).setDisabled(disabled);
+    const pag = paginaDeLista(filtrados, page, { tamano: POR_PAGINA });
+    return { maxPage: pag.paginas - 1, safePage: pag.pagina, slice: pag.items };
 }
 
 function igualesVitrina(a, b) {

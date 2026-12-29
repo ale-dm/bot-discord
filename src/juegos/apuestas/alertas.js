@@ -1,23 +1,15 @@
 // 🔔 El botón de alerta de cuota de la ficha de un partido (#345): un formulario con la elección (1, X, 2, goles o hándicap), la cuota
 // objetivo y si el aviso es cuando suba o cuando baje. Las reglas están en systems/apuestas/alertasCuota; las alertas se ven y se cancelan en
 // 📋 Mis jugadas.
-const {
-    ModalBuilder,
-    TextInputBuilder,
-    TextInputStyle,
-    LabelBuilder,
-    StringSelectMenuBuilder,
-    RadioGroupBuilder,
-    MessageFlags,
-} = require("discord.js");
+const { ModalBuilder, TextInputBuilder, TextInputStyle, LabelBuilder, StringSelectMenuBuilder, RadioGroupBuilder } = require("discord.js");
 const alertas = require("../../systems/apuestas/alertasCuota");
+const { efimero } = require("../../discord/respuestas");
 const { partidoPorMatch } = require("../../systems/apuestas/apostar");
 const mercados = require("../../systems/apuestas/mercados");
 
 const PREFIJO_BOTON = "apuesta_alerta_";
 const PREFIJO_MODAL = "apuestas_modal_alerta_";
 
-const efimero = (content) => ({ content, flags: MessageFlags.Ephemeral });
 const nombreEn = (eleccion, partido) =>
     mercados.textoEleccion({
         eleccion,

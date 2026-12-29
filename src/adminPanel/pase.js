@@ -9,18 +9,16 @@ const {
     StringSelectMenuBuilder,
     ChannelSelectMenuBuilder,
     ChannelType,
-    MessageFlags,
 } = require("discord.js");
 const catalogo = require("../repositorios/catalogo");
-const adminAudit = require("../systems/adminAudit");
 const guildSettings = require("../systems/guildSettings");
 const { CATEGORIAS, ETIQUETAS, NIVEL_MAX, XP_NIVEL_BASE, XP_NIVEL_PASO } = require("../systems/pase/constantes");
 const { ajustes } = require("../systems/pase/ajustes");
 const { fmtNumero } = require("../core/formato");
-const { modalConCampos } = require("./common");
+const { modalConCampos, auditar } = require("./common");
+const { efimero, responderAlOrigen } = require("../discord/respuestas");
 
 const TOPE_MAX = 100000;
-const efimero = (content) => ({ content, flags: MessageFlags.Ephemeral });
 
 /** Los objetos por nivel con su nombre actual: "5: Candado · 10: Trampa". */
 function textoObjetos(objetos) {
@@ -120,9 +118,6 @@ function leerObjetos(texto) {
     return { ok: true, objetos };
 }
 
-const auditar = (interaction, accion, detalles) =>
-    adminAudit.logAdminAction({ guildId: interaction.guildId, actorId: interaction.user.id, action: accion, details: detalles });
-
 /** Los botones del panel del pase. Devuelve true si era de aquí. */
 async function handlePaseButton(interaction) {
     const id = interaction.customId;
@@ -164,10 +159,6 @@ async function handlePaseChannelSelect(interaction) {
     return true;
 }
 
-/** Responde con la pantalla actualizada si el formulario viene de ella, o con un aviso privado. */
-const responder = (interaction, mensaje) =>
-    interaction.isFromMessage?.() ? interaction.update(buildPaseHome(interaction.guildId)) : interaction.reply(efimero(mensaje));
-
 /** Un entero (solo dígitos) entre min y max, o null si no lo es (un campo vacío tampoco). */
 const enteroEntre = (texto, min, max) => {
     const t = String(texto).trim();
@@ -188,7 +179,9 @@ async function handlePaseModal(interaction) {
         }
         guildSettings.setSetting(guildId, `pase.tope_${tope[1]}`, valor);
         auditar(interaction, "pase.tope", { categoria: tope[1], valor });
-        await responder(interaction, `✅ Tope de ${ETIQUETAS[tope[1]]}: ${valor} XP al día.`);
+        await responderAlOrigen(interaction, () => buildPaseHome(interaction.guildId), {
+            privado: `✅ Tope de ${ETIQUETAS[tope[1]]}: ${valor} XP al día.`,
+        });
         return true;
     }
     if (id === "paneladmin_pase_modal_curva") {
@@ -200,7 +193,9 @@ async function handlePaseModal(interaction) {
         }
         guildSettings.setManySettings(guildId, { "pase.xp_nivel_base": base, "pase.xp_nivel_paso": paso });
         auditar(interaction, "pase.curva", { base, paso });
-        await responder(interaction, `✅ Cada nivel cuesta ${base} XP el primero y ${paso} más cada vez.`);
+        await responderAlOrigen(interaction, () => buildPaseHome(interaction.guildId), {
+            privado: `✅ Cada nivel cuesta ${base} XP el primero y ${paso} más cada vez.`,
+        });
         return true;
     }
     if (id === "paneladmin_pase_modal_objetos") {
@@ -211,7 +206,7 @@ async function handlePaseModal(interaction) {
         }
         guildSettings.setSetting(guildId, "pase.objetos", Object.keys(r.objetos).length ? JSON.stringify(r.objetos) : "");
         auditar(interaction, "pase.objetos", { objetos: r.objetos });
-        await responder(interaction, "✅ Objetos por nivel actualizados.");
+        await responderAlOrigen(interaction, () => buildPaseHome(interaction.guildId), { privado: "✅ Objetos por nivel actualizados." });
         return true;
     }
     return false;

@@ -1,27 +1,17 @@
 // Panel admin → 🩺 Sistema, lo de administración del propio bot: 💾 copias de seguridad (#417), 🕒 tareas programadas con su
 // última ejecución y lanzarlas a mano (#420, #421) y ✉️ mensajes programados (#424).
-const {
-    EmbedBuilder,
-    ActionRowBuilder,
-    ButtonBuilder,
-    ButtonStyle,
-    StringSelectMenuBuilder,
-    MessageFlags,
-    AttachmentBuilder,
-} = require("discord.js");
+const { EmbedBuilder, ActionRowBuilder, ButtonStyle, StringSelectMenuBuilder, MessageFlags, AttachmentBuilder } = require("discord.js");
 const backups = require("../systems/backups");
-const adminAudit = require("../systems/adminAudit");
 const programados = require("../systems/mensajesProgramados");
 const tareas = require("../core/tareasRegistro");
 const { paginaDeLista, filaPaginas } = require("../paneles/menuPaginado");
+const { boton } = require("../paneles/v2Comun");
 const { createLogger } = require("../core/logger");
+const { auditar } = require("./common");
 
 const log = createLogger("Sistema");
 
-const boton = (id, label, estilo = ButtonStyle.Secondary) => new ButtonBuilder().setCustomId(id).setLabel(label).setStyle(estilo);
 const filaVolver = (...extra) => new ActionRowBuilder().addComponents(...extra, boton("paneladmin_sis_home", "◀ Sistema"));
-const auditar = (interaction, action, details) =>
-    adminAudit.logAdminAction({ guildId: interaction.guildId, actorId: interaction.user.id, action, details });
 const BOM = String.fromCharCode(0xfeff); // para que Excel abra bien los acentos
 const kb = (bytes) => `${(bytes / 1024).toFixed(0)} KB`;
 

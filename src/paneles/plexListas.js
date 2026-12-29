@@ -4,7 +4,6 @@
 const {
     EmbedBuilder,
     ActionRowBuilder,
-    ButtonBuilder,
     ButtonStyle,
     StringSelectMenuBuilder,
     ModalBuilder,
@@ -13,16 +12,16 @@ const {
 } = require("discord.js");
 const plexListas = require("../systems/plexListas");
 const plexResenas = require("../systems/plexResenas");
+const { recortar: recorte } = require("../core/formato");
+const { boton } = require("./v2Comun");
+const { paginaDeLista } = require("./menuPaginado");
 
 const COLOR = 0xe5a00d;
 const LISTAS_POR_PAGINA = 5;
 const ITEMS_POR_PAGINA = 10;
 const TITULO_VISTA = { mias: "📚 Mis listas", publicas: "🌍 Listas públicas" };
 
-const recorte = (t, n) => (String(t || "").length > n ? `${String(t).slice(0, n - 1)}…` : String(t || ""));
 const num = (n) => String(n).replace(".", ",");
-const boton = (id, etiqueta, estilo = ButtonStyle.Secondary, desactivado = false) =>
-    new ButtonBuilder().setCustomId(id).setLabel(etiqueta).setStyle(estilo).setDisabled(desactivado);
 const conAnio = (t) => `${t.titulo}${t.anio ? ` (${t.anio})` : ""}`;
 const icono = (t) => (t.tipo === "show" ? "📺" : "🎬");
 
@@ -36,9 +35,8 @@ function navegacion(prefijo, pagina, total) {
 }
 
 const paginar = (lista, porPagina, pagina) => {
-    const total = Math.max(1, Math.ceil(lista.length / porPagina));
-    const p = Math.max(0, Math.min(total - 1, Number(pagina) || 0));
-    return { p, total, trozo: lista.slice(p * porPagina, (p + 1) * porPagina) };
+    const pag = paginaDeLista(lista, pagina, { tamano: porPagina });
+    return { p: pag.pagina, total: pag.paginas, trozo: pag.items };
 };
 
 /** 📚 Mis listas o 🌍 Públicas: cinco por página con su botón para abrirla. */

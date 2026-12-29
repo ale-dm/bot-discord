@@ -1,9 +1,9 @@
 // 🔊 Config Global → 🤖 Duende → voz global del Duende y de /voz: 🔊 Voz (formulario con voz, velocidad, tono y volumen)
 // y ▶️ Escuchar (una muestra con lo guardado). Cada personalidad puede cambiarla en /duende → 🎭 Personalidad.
-const { MessageFlags } = require("discord.js");
 const vozAjustes = require("../../systems/duende/vozAjustes");
 const { enviarMuestra } = require("../../services/vozMuestra");
 const { modalConCampos, opcionElegida } = require("../common");
+const { responderAlOrigen } = require("../../discord/respuestas");
 const { guardarAuditado } = require("./guardar");
 const { buildDuendePanel } = require("./vistas");
 
@@ -31,8 +31,7 @@ async function modalDuendeVoz(interaction, id, guildId) {
         "duende.voz_tono": a.tono ?? 0,
         "duende.voz_volumen": a.volumen ?? 0,
     });
-    if (interaction.isFromMessage?.()) await interaction.update(buildDuendePanel(guildId));
-    else await interaction.reply({ content: "✅ Voz del Duende actualizada.", flags: MessageFlags.Ephemeral });
+    await responderAlOrigen(interaction, () => buildDuendePanel(guildId), { privado: "✅ Voz del Duende actualizada." });
     return true;
 }
 

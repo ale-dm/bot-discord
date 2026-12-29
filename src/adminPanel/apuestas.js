@@ -6,6 +6,7 @@
 // La pantalla está en apuestas/vistas.js y los botones en apuestas/botones.js; este fichero reúne los selectores y modales.
 const { MessageFlags } = require("discord.js");
 const adminAudit = require("../systems/adminAudit");
+const { responderAlOrigen } = require("../discord/respuestas");
 const guildSettings = require("../systems/guildSettings");
 const { buildApuestasHome } = require("./apuestas/vistas");
 const { handleApuestasButton } = require("./apuestas/botones");
@@ -44,8 +45,7 @@ async function handleLimitesModal(interaction) {
         action: "apuestas.limites",
         details: { tope, partido },
     });
-    if (interaction.isFromMessage?.()) await interaction.update(buildApuestasHome(interaction.guildId));
-    else await interaction.reply({ content: "✅ Límites actualizados.", flags: MessageFlags.Ephemeral });
+    await responderAlOrigen(interaction, () => buildApuestasHome(interaction.guildId), { privado: "✅ Límites actualizados." });
     return true;
 }
 
@@ -69,8 +69,9 @@ async function handlePremiosModal(interaction) {
         action: "apuestas.liga_premios",
         details: { premios },
     });
-    if (interaction.isFromMessage?.()) await interaction.update(buildApuestasHome(interaction.guildId));
-    else await interaction.reply({ content: "✅ Premios de la liga actualizados.", flags: MessageFlags.Ephemeral });
+    await responderAlOrigen(interaction, () => buildApuestasHome(interaction.guildId), {
+        privado: "✅ Premios de la liga actualizados.",
+    });
     return true;
 }
 
@@ -120,8 +121,7 @@ async function handleApuestasModal(interaction) {
         action: "apuestas.recordatorio",
         details: { activo, minutos, horasQuiniela: horas },
     });
-    if (interaction.isFromMessage?.()) await interaction.update(buildApuestasHome(interaction.guildId));
-    else await interaction.reply({ content: "✅ Recordatorio actualizado.", flags: MessageFlags.Ephemeral });
+    await responderAlOrigen(interaction, () => buildApuestasHome(interaction.guildId), { privado: "✅ Recordatorio actualizado." });
     return true;
 }
 

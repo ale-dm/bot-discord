@@ -1,18 +1,18 @@
 // Panel admin → ⚙️ Config Global → 📣 Comunidad: los canales de las felicitaciones de cumpleaños (#427), de la bienvenida con su
 // texto (#435) y del buzón de sugerencias (#428), y la revisión de las sugerencias pendientes (aceptarlas o descartarlas con un
 // motivo opcional; quien las envió lo recibe por DM y la decisión queda en la auditoría). El botón 🎫 Tickets lleva a adminPanel/tickets.js.
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder, MessageFlags } = require("discord.js");
+const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder } = require("discord.js");
 const guildSettings = require("../systems/guildSettings");
-const adminAudit = require("../systems/adminAudit");
 const sugerencias = require("../systems/sugerencias");
 const bienvenida = require("../systems/bienvenida");
 const { repintar, avisarResultado } = require("../paneles/sugerencia");
-const { modalConCampos, simpleModal, canalElegido } = require("./common");
+const { modalConCampos, simpleModal, canalElegido, auditar } = require("./common");
+const { recortar: corto } = require("../core/formato");
+const { responderAlOrigen } = require("../discord/respuestas");
 const { createLogger } = require("../core/logger");
 
 const log = createLogger("PanelAdmin");
 
-const corto = (texto, max) => (texto.length > max ? `${texto.slice(0, max - 1)}…` : texto);
 const canalTexto = (id) => (id ? `<#${id}>` : "Sin canal: no se publica nada");
 
 function filaNavegacion() {
@@ -113,9 +113,6 @@ function buildDetalle(s) {
     return { content: "", embeds: [embed], components: [fila] };
 }
 
-const auditar = (interaction, action, details) =>
-    adminAudit.logAdminAction({ guildId: interaction.guildId, actorId: interaction.user.id, action, details });
-
 /** Los ajustes que son solo un canal: su clave, su formulario y lo que se dice al guardarlos. */
 const AJUSTES_CANAL = {
     cumple: {
@@ -206,31 +203,25 @@ async function handleComunidadStringSelect(interaction) {
     return true;
 }
 
-/** Tras guardar un ajuste: repinta la pantalla si el formulario salió de ella, o la manda aparte. */
-async function responder(interaction, payload) {
-    if (interaction.isFromMessage?.()) await interaction.update(payload);
-    else await interaction.reply({ ...payload, flags: MessageFlags.Ephemeral });
-}
-
 /** Guarda el canal de un ajuste, lo deja en la auditoría y repinta el panel. */
 async function guardarCanal(interaction, a) {
     const canal = canalElegido(interaction.fields, "canal");
     guildSettings.setSetting(interaction.guildId, a.clave, canal);
     auditar(interaction, a.accion, { canal: canal || null });
-    await responder(interaction, buildComunidadHome(interaction.guildId, canal ? a.con(canal) : a.sin));
+    await responderAlOrigen(interaction, buildComunidadHome(interaction.guildId, canal ? a.con(canal) : a.sin));
 }
 
 /** La decisión de un admin sobre una sugerencia: se guarda, se repinta su mensaje, se avisa al autor y queda en la auditoría. */
 async function decidirSugerencia(interaction, estado, id) {
     const r = sugerencias.resolver(id, estado, interaction.user.id, interaction.fields.getTextInputValue("motivo"));
-    if (!r.ok) return responder(interaction, buildRevisar(interaction.guildId, r.mensaje));
+    if (!r.ok) return responderAlOrigen(interaction, buildRevisar(interaction.guildId, r.mensaje));
     const s = r.sugerencia;
     auditar(interaction, `sugerencia.${estado === "aceptada" ? "aceptar" : "descartar"}`, { id: s.id, autor: s.userId, motivo: s.motivo });
     log.info(`Sugerencia ${s.id} ${estado} por ${interaction.user.tag}`);
     await repintar(interaction.client, s);
     const avisado = await avisarResultado(interaction.client, s);
     const aviso = `${estado === "aceptada" ? "✅" : "❌"} Sugerencia #${s.id} ${estado}${avisado ? " y avisada por DM" : " (sin DM: lo tiene cerrado o apagado)"}.`;
-    return responder(interaction, buildRevisar(interaction.guildId, aviso));
+    return responderAlOrigen(interaction, buildRevisar(interaction.guildId, aviso));
 }
 
 async function handleComunidadModal(interaction) {
@@ -246,7 +237,7 @@ async function handleComunidadModal(interaction) {
         const texto = interaction.fields.getTextInputValue("texto").trim();
         guildSettings.setManySettings(guildId, { "bienvenida.canal_id": canal, "bienvenida.texto": texto });
         auditar(interaction, "comunidad.bienvenida", { canal: canal || null, texto: texto || null });
-        await responder(
+        await responderAlOrigen(
             interaction,
             buildComunidadHome(guildId, canal ? `✅ Bienvenida en <#${canal}>.` : "🔕 Ya no se da la bienvenida."),
         );

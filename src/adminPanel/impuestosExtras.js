@@ -1,19 +1,16 @@
 // Panel admin → Config Global → Impuestos, parte 2: 📊 tramos de una regla (#392), 🎯 meta comunitaria del bote (#415) y 💼 sueldo
 // diario por rol (#416). Lo llama adminPanel/impuestos.
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require("discord.js");
+const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
 const tramos = require("../systems/impuestos/tramos");
 const meta = require("../systems/impuestos/meta");
 const impuestos = require("../systems/impuestos");
 const sueldos = require("../systems/sueldos");
 const patrimonio = require("../systems/patrimonio");
-const adminAudit = require("../systems/adminAudit");
-const { simpleModal, modalConCampos, rolElegido, rolesElegidos } = require("./common");
+const { simpleModal, modalConCampos, rolElegido, rolesElegidos, auditar } = require("./common");
+const { efimero: privado, responderAlOrigen } = require("../discord/respuestas");
 const { fmtNumero } = require("../core/formato");
 
-const privado = (content) => ({ content, flags: MessageFlags.Ephemeral });
 const valor = (interaction, id) => interaction.fields.getTextInputValue(id).trim();
-const auditar = (interaction, action, details) =>
-    adminAudit.logAdminAction({ guildId: interaction.guildId, actorId: interaction.user.id, action, details });
 const numero = (texto) => Number(String(texto).replace(/[\s.]/g, "").replace(",", "."));
 
 /** "desde 10.000 🪙: 20 %" por cada tramo de una regla (vacío si no tiene). */
@@ -125,9 +122,7 @@ async function guardarSueldo(interaction) {
     const r = sueldos.fijar(interaction.guildId, roleId, numero(valor(interaction, "cantidad")));
     if (r.ok) auditar(interaction, "sueldo.fijar", { roleId, cantidad: numero(valor(interaction, "cantidad")) });
     if (!r.ok) return interaction.reply(privado(r.mensaje));
-    return interaction.isFromMessage?.()
-        ? interaction.update(buildSueldos(interaction.guildId, r.mensaje))
-        : interaction.reply(privado(r.mensaje));
+    return responderAlOrigen(interaction, () => buildSueldos(interaction.guildId, r.mensaje), { privado: r.mensaje });
 }
 
 /** Guarda los roles exentos del impuesto de patrimonio (#397): siguen cobrando el interés. */

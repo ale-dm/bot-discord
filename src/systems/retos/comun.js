@@ -1,6 +1,7 @@
 // Piezas que comparten los demás ficheros de retos: el error de respuesta, el cobro que se queda sin efectivo, cómo
 // se describe un reto, si alguien participa y el azar (inyectable en los tests con setRng).
 const { JUEGOS, PPT, DUENDE } = require("./constantes");
+const { recortar } = require("../../core/formato");
 const { partidoDe } = require("./persistencia");
 const autoexclusion = require("../casinoAutoexclusion");
 const limitePerdidas = require("../limitePerdidas");
@@ -21,7 +22,6 @@ function motivoBloqueo(userId, cantidad, ahora = Date.now()) {
 }
 
 const error = (mensaje) => ({ ok: false, mensaje });
-const corto = (texto, max) => (texto.length > max ? `${texto.slice(0, max - 1)}…` : texto);
 
 /** "Betis vs Sevilla", "duelo de Dados" o 'porra "¿llegará Jorge tarde?"': para el historial y los DMs. */
 function descripcion(reto) {
@@ -31,7 +31,7 @@ function descripcion(reto) {
         return `${p ? `${p.home_team} vs ${p.away_team}` : "un partido"}${contraDuende}`;
     }
     if (reto.tipo === "duelo") return `duelo de ${JUEGOS[reto.juego]?.nombre || reto.juego}${contraDuende}`;
-    return `porra "${corto(reto.pregunta || "", 60)}"`;
+    return `porra "${recortar(reto.pregunta || "", 60)}"`;
 }
 
 const esParticipante = (reto, userId) => reto.participantes.some((p) => p.userId === String(userId));

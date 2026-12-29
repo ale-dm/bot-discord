@@ -17,7 +17,7 @@ const perfilPrivado = require("../../systems/perfilPrivado");
 const { crearMenuVerPerfil } = require("../../perfil/menuVerPerfil");
 const { responderPortada } = require("../../juegos/casino/respuesta");
 const { actualizar, responderInicial, responderPrivado } = require("../../perfil/respuestaV2");
-const { esMensajePrivado } = require("../../discord/respuestas");
+const { esMensajePrivado, avisoRapido } = require("../../discord/respuestas");
 const { pantallaAviso } = require("../../paneles/perfil/pantallaV2");
 const { origenDeId } = require("../../paneles/perfil/perfilSecciones");
 const { origenDeId: origenDeSeccion } = require("../../paneles/perfil/secciones");
@@ -29,7 +29,6 @@ const { atenderMas } = require("../../perfil/mas");
 const { atenderVitrina, atenderVitrinaPendiente } = require("../../perfil/vitrinaBotones");
 const { decodificarPendiente } = require("../../paneles/perfil/vitrinaCodigo");
 const guildSettings = require("../../systems/guildSettings");
-const avisoRapido = (content) => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
 const { extraDeBoton, nombreDe, atenderInfo, atenderSeccionEconomia, atenderSeccionPerfil } = require("../../perfil/perfilBotones");
 
 // La pantalla de una pestaña. `extra`: página, secretos, filtro o aviso (logros), o tipo y página (rankings).

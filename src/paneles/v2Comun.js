@@ -12,6 +12,8 @@ const {
     TextDisplayBuilder,
 } = require("discord.js");
 
+const { recortar } = require("../core/formato");
+
 const FLAG_V2 = MessageFlags.IsComponentsV2;
 
 const COLOR_APUESTAS = 0x2ecc71;
@@ -72,11 +74,6 @@ function pantallaError(titulo, descripcion) {
     const c = contenedor(COLOR_ERROR);
     c.addTextDisplayComponents(texto(`## ${titulo}\n\n${descripcion}`));
     return v2(c, true);
-}
-
-function recortar(valor, max = 100) {
-    const s = String(valor ?? "");
-    return s.length > max ? `${s.slice(0, max - 1)}…` : s;
 }
 
 /** Recorta un texto ya con markdown por líneas completas hasta `max` caracteres, sin partir negritas ni menciones. */

@@ -3,8 +3,9 @@
 const { SlashCommandBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
 const recordar = require("../../systems/recordarPersonal");
 const { efimero } = require("../../discord/respuestas");
+const { ts } = require("../../core/formato");
 
-const cuando = (ms) => `<t:${Math.floor(ms / 1000)}:f> (<t:${Math.floor(ms / 1000)}:R>)`;
+const cuando = (ms) => `${ts(ms, "f")} (${ts(ms, "R")})`;
 
 /** La lista de pendientes con un botón de borrar por cada uno (hasta 10: dos filas de 5). */
 function pantallaLista(userId, aviso = "") {

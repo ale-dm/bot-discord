@@ -4,6 +4,7 @@ const guildSettings = require("../systems/guildSettings");
 const alertas = require("../systems/alertas");
 const { CREDITOS_AVISO } = require("../services/oddsApi");
 const { modalConCampos, SI_NO_NUMERICO, usuariosElegidos, canalElegido } = require("./common");
+const { responderAlOrigen } = require("../discord/respuestas");
 const { guardarAuditado } = require("./settings/guardar");
 
 function buildAlertas(guild, aviso = "") {
@@ -116,8 +117,7 @@ async function handleAlertasModal(interaction) {
         "alertas.canal": canalElegido(interaction.fields, "canal"),
     });
     const payload = buildAlertas(interaction.guild, "✅ Alertas actualizadas.");
-    if (interaction.isFromMessage?.()) await interaction.update(payload);
-    else await interaction.reply({ ...payload, flags: MessageFlags.Ephemeral });
+    await responderAlOrigen(interaction, payload);
     return true;
 }
 
