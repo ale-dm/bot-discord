@@ -177,7 +177,6 @@ test("la cartera vacía lo dice", async () => {
 
 test("el historial lista compras y ventas y pagina", async () => {
     const u = nuevo(100000);
-    expect(paneles.pantallaHistorial(u, 0)).toBeDefined();
     expect((await paneles.pantallaHistorial(u, 0)).embeds[0].data.description).toMatch(/Todavía no has comprado/);
 
     await clic("cripto_comprar_ok_1000", u);

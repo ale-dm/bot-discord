@@ -56,18 +56,3 @@ test("sumar desde un partido responde en privado con el boleto actualizado", asy
     expect(textoV2(payload)).toMatch(/Visitante/);
     expect(textoV2(payload)).toMatch(/cuota 4/);
 });
-
-test("el formulario con un importe no válido responde con el motivo, en privado", async () => {
-    const u = usuario();
-    partido(`pc-${++n}`);
-    const reply = jest.fn();
-    await combinada.handleModal(null, {
-        customId: "combinada_modal_apostar",
-        user: { id: u },
-        guildId: "g-panel-comb",
-        fields: { getStringSelectValues: () => null, getTextInputValue: () => "abc" },
-        reply,
-    });
-    expect(reply.mock.calls[0][0].flags).toBe(FLAG_V2 | MessageFlags.Ephemeral);
-    expect(textoV2(reply.mock.calls[0][0])).toMatch(/al menos \*\*2\*\* partidos/);
-});

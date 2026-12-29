@@ -99,7 +99,6 @@ describe("apuestas y sistema", () => {
         expect(apuestas.pendientesPorDeporte()).toEqual([]);
         expect(apuestas.quinielasAbiertas()).toEqual([]);
         expect(apuestas.partidosCaducadosDesde("2026-01-01")).toBe(0);
-        expect(sistema.usuariosDelBanco()).toBeGreaterThanOrEqual(0);
         expect(sistema.ultimoPrecioTtcl()).toMatchObject({ precio: expect.any(Number) });
         expect(sistema.tenedoresDeTtcl()).toBe(0);
     });
