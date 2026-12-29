@@ -377,6 +377,17 @@ describe("aviso de recompensas sin cobrar (#348)", () => {
         expect(otra.enviados.filter(([id]) => id === u)).toEqual([]);
     });
 
+    test("cuenta los niveles pendientes hasta el tope de 20 y sin repetir los ya cobrados", () => {
+        const g = G();
+        const u = persona();
+        db.prepare("INSERT INTO pase_progreso (guildId, temporada, userId, xp) VALUES (?, 0, ?, 9999999)").run(g, u);
+        db.prepare(
+            "INSERT INTO pase_recompensas (guildId, temporada, userId, nivel, cobrado_en) VALUES (?, 0, ?, 1, 0), (?, 0, ?, 20, 0)",
+        ).run(g, u, g, u);
+        const pend = avisos.sinCobrar(0).find((c) => c.guildId === g && c.userId === u);
+        expect(pend.niveles).toEqual(Array.from({ length: 18 }, (_, i) => i + 2));
+    });
+
     test("quien ya lo ha cobrado todo, no; y respeta /avisos y el pase desactivado", async () => {
         const g = G();
         const [cobrado, apagado] = [persona(), persona()];

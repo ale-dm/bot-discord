@@ -12,6 +12,7 @@ const { horasVoz, avisoMesParcial } = require("./vozFormato");
 const { cambioEn, cambioPuesto, conCambio } = require("./rankingsCambios");
 const { estiloDeTarjeta } = require("./estiloTarjeta");
 const { asegurar } = require("../../systems/miembrosPresentes");
+const { avisoPocosDias } = require("../economiaCampos");
 
 /** ⏳ A tu ritmo: días que faltan para el siguiente nivel según la XP de los últimos 7 días (#687). */
 function campoRitmo(guildId, userId) {
@@ -41,11 +42,7 @@ function campoEvolucionXp(guildId, userId, evolucion = null) {
     if (e.sinDatos) return { name: "📈 XP · últimos 30 días", value: "Todavía sin historial de XP diaria.", inline: false };
     const lineas = [`\`${e.barras}\``];
     lineas.push(e.total > 0 ? `Total **${fmtNumero(e.total)}** XP · media **${fmtNumero(e.media)}** XP/día` : "Sin XP en estos 30 días.");
-    if (e.parcial) {
-        lineas.push(
-            `⚠️ Pocos días de datos: desde el ${e.desde.slice(8, 10)}/${e.desde.slice(5, 7)} (${e.diasConDatos} de ${e.totalDias} días).`,
-        );
-    }
+    if (e.parcial) lineas.push(avisoPocosDias(e.desde, e.diasConDatos, e.totalDias));
     return { name: "📈 XP · últimos 30 días", value: lineas.join("\n"), inline: false };
 }
 

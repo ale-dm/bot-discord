@@ -177,6 +177,28 @@ test("«Tu puesto» mirando el perfil de otra persona es el de quien mira", asyn
     expect(textoV2(otroPayload)).not.toContain("Tu puesto");
 });
 
+test("empates en XP y voz del mes se ordenan por userId, el puesto solo cuenta a los de más y HAVING quita lo vacío", () => {
+    const g = nuevoGuild();
+    insertar(g, "b", "2026-12-05", 100);
+    insertar(g, "a", "2026-12-05", 100);
+    insertar(g, "c", "2026-12-05", 0, 7);
+    const voz = db.prepare("INSERT INTO xp_voz_diaria (guildId, userId, dia, segundos) VALUES (?, ?, '2026-12-05', ?)");
+    voz.run(g, "b", 3600);
+    voz.run(g, "a", 3600);
+    voz.run(g, "c", 0);
+
+    expect(xp.getTopXpMes(g, 10, Date.now())).toEqual([
+        { userId: "a", xp: 100 },
+        { userId: "b", xp: 100 },
+    ]);
+    expect(xp.puestoXpMes(g, "b", Date.now())).toEqual({ puesto: 1, xp: 100 });
+    expect(xp.getTopVozMes(g, 10, Date.now())).toEqual([
+        { userId: "a", voz_segundos: 3600 },
+        { userId: "b", voz_segundos: 3600 },
+    ]);
+    expect(xp.puestoVozMes(g, "b", Date.now())).toEqual({ puesto: 1, voz_segundos: 3600 });
+});
+
 test("elegir 📆 XP del mes dos veces seguidas edita la misma vista sin romper", async () => {
     const g = nuevoGuild();
     insertar(g, "u", "2026-12-01", 40);

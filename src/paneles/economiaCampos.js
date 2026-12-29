@@ -82,12 +82,14 @@ function textoPrevision(p) {
     return `<t:${Math.floor(p.proximo / 1000)}:R> · si fuera ahora: interés **+${fmtNumero(p.interes)}** · impuesto **-${fmtNumero(p.impuesto)}**`;
 }
 
+/** El aviso de pocos días con la fecha desde la que hay datos (AAAA-MM-DD) y cuántos son del total. */
+const avisoPocosDias = (desde, dias, totalDias = patrimonioDiario.DIAS_MOSTRADOS) =>
+    `⚠️ Pocos días de datos: desde el ${desde ? `${desde.slice(8, 10)}/${desde.slice(5, 7)}` : null} (${dias} de ${totalDias} días).`;
+
 /** Las líneas de los últimos 30 días: barras, cambio neto y aviso de pocos días; null si no hay historial. */
 function lineasEvolucion(e) {
     if (!e) return null;
-    const aviso = e.parcial
-        ? `⚠️ Pocos días de datos: desde el ${e.desde.slice(8, 10)}/${e.desde.slice(5, 7)} (${e.dias} de ${patrimonioDiario.DIAS_MOSTRADOS} días).`
-        : null;
+    const aviso = e.parcial ? avisoPocosDias(e.desde, e.dias) : null;
     return [
         `\`${e.barras}\``,
         `Cambio neto (${e.dias} ${e.dias === 1 ? "día" : "días"}): **${signo(e.neto)}** 🪙`,
@@ -114,6 +116,7 @@ module.exports = {
     textoPrestamo,
     lineasPatrimonio,
     textoPrevision,
+    avisoPocosDias,
     lineasEvolucion,
     lineasCartera,
 };

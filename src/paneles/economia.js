@@ -22,7 +22,7 @@ const { metaEconomia } = require("./perfil/imagenEconomia");
 const { metaMovimientos } = require("./perfil/imagenMovimientos");
 const { conOrigen } = require("./perfil/secciones");
 const { texto, recortar } = require("./v2Comun");
-const { POR_PAGINA, signo, resumenCasino, carteraDe, datosPatrimonio } = require("./economiaCampos");
+const { POR_PAGINA, signo, resumenCasino, carteraDe, datosPatrimonio, avisoPocosDias } = require("./economiaCampos");
 const { ABIERTAS, seccionAbierta, elementosEconomia } = require("./economiaSecciones");
 
 /** Botón para volver a Economía (portada o a una sección concreta si se abrió desde ella). */
@@ -174,10 +174,7 @@ function navMovimientos(viewerId, targetId, tipo, pagina, paginas, origen = null
 /** El resumen de texto de la evolución del dinero en 30 días, con el aviso de pocos días si falta historial. */
 function bloqueEvolucionDinero(evolucion, propio) {
     if (!evolucion) return null;
-    const desde = evolucion.desde ? `${evolucion.desde.slice(8, 10)}/${evolucion.desde.slice(5, 7)}` : null;
-    const aviso = evolucion.parcial
-        ? `\n⚠️ Pocos días de datos: desde el ${desde} (${evolucion.dias} de ${patrimonioDiario.DIAS_MOSTRADOS} días).`
-        : "";
+    const aviso = evolucion.parcial ? `\n${avisoPocosDias(evolucion.desde, evolucion.dias)}` : "";
     const titulo = `📈 **${propio ? "Tu dinero" : "Su dinero"} · últimos 30 días**`;
     return `${titulo}\nCambio neto (${evolucion.dias} ${evolucion.dias === 1 ? "día" : "días"}): **${signo(evolucion.neto)}** 🪙${aviso}`;
 }

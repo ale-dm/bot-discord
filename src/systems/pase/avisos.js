@@ -8,6 +8,7 @@ const { monedasDelNivel } = require("./constantes");
 const { ajustes, curvaDe } = require("./ajustes");
 const { nivelDe } = require("./niveles");
 const { temporadaDe } = require("./pase");
+const { nivelesPendientes } = require("./recompensas");
 
 const log = createLogger("Pase");
 
@@ -41,11 +42,9 @@ const HORAS_AVISO = 24;
 
 /** Las recompensas alcanzadas y sin cobrar de cada persona con XP en una temporada: [{ guildId, userId, niveles, monedas }]. */
 function sinCobrar(temporada) {
-    const cobradosDe = db.prepare("SELECT nivel FROM pase_recompensas WHERE guildId = ? AND temporada = ? AND userId = ?");
     const resultado = [];
     for (const f of db.prepare("SELECT guildId, userId, xp FROM pase_progreso WHERE temporada = ? AND xp > 0").all(temporada)) {
-        const cobrados = new Set(cobradosDe.all(f.guildId, temporada, f.userId).map((c) => c.nivel));
-        const niveles = Array.from({ length: nivelDe(f.xp, curvaDe(f.guildId)) }, (_, i) => i + 1).filter((n) => !cobrados.has(n));
+        const niveles = nivelesPendientes(f.guildId, temporada, f.userId, nivelDe(f.xp, curvaDe(f.guildId)));
         if (niveles.length)
             resultado.push({ guildId: f.guildId, userId: f.userId, niveles, monedas: niveles.reduce((s, n) => s + monedasDelNivel(n), 0) });
     }
