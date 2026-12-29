@@ -31,9 +31,15 @@ function hasOtherActiveMembers(voiceState) {
     return nonBotMembers >= 2;
 }
 
-function isVoiceXpEligible(voiceState) {
+function canalSinVozXp(guildId, channelId) {
+    if (!guildId || !channelId) return false;
+    return isIgnoredChannel(guildId, channelId) || multiplicadorCanal(guildId, channelId) === 0;
+}
+
+function isVoiceXpEligible(voiceState, guildId = voiceState?.guild?.id) {
     if (!voiceState?.channelId) return false;
-    if (tieneRolIgnorado(voiceState.guild?.id, voiceState.member)) return false;
+    if (canalSinVozXp(guildId, voiceState.channelId)) return false;
+    if (tieneRolIgnorado(guildId, voiceState.member)) return false;
     const muted = Boolean(voiceState.selfMute || voiceState.serverMute || voiceState.mute);
     const deafened = Boolean(voiceState.selfDeaf || voiceState.serverDeaf || voiceState.deaf);
     if (muted || deafened) return false;
@@ -129,24 +135,26 @@ function handleVoiceStateUpdate(oldState, newState) {
     const userId = newState.id;
     const oldChannelId = oldState.channelId;
     const newChannelId = newState.channelId;
-    const oldEligible = isVoiceXpEligible(oldState);
-    const newEligible = isVoiceXpEligible(newState);
+    const oldEligible = isVoiceXpEligible(oldState, guildId);
+    const newEligible = isVoiceXpEligible(newState, guildId);
 
     ensureUser(guildId, userId);
 
-    if (!oldEligible && newEligible) {
+    if (!newEligible) {
+        if (oldEligible) {
+            flushVoiceSeconds(guildId, userId);
+            log.debug(`Voz: XP en pausa para ${userId} en ${guildId} (${voiceIneligibleReason(newState)})`);
+        }
+        db.prepare(`UPDATE xp_users SET voz_inicio = NULL WHERE guildId = ? AND userId = ?`).run(guildId, userId);
+        return;
+    }
+
+    if (!oldEligible) {
         db.prepare(`UPDATE xp_users SET voz_inicio = ? WHERE guildId = ? AND userId = ?`).run(Date.now(), guildId, userId);
         return;
     }
 
-    if (oldEligible && !newEligible) {
-        flushVoiceSeconds(guildId, userId);
-        db.prepare(`UPDATE xp_users SET voz_inicio = NULL WHERE guildId = ? AND userId = ?`).run(guildId, userId);
-        log.debug(`Voz: XP en pausa para ${userId} en ${guildId} (${voiceIneligibleReason(newState)})`);
-        return;
-    }
-
-    if (oldEligible && newEligible && oldChannelId && newChannelId && oldChannelId !== newChannelId) {
+    if (oldChannelId && newChannelId && oldChannelId !== newChannelId) {
         flushVoiceSeconds(guildId, userId);
         db.prepare(`UPDATE xp_users SET voz_inicio = ? WHERE guildId = ? AND userId = ?`).run(Date.now(), guildId, userId);
     }
@@ -174,13 +182,12 @@ async function voiceTick(client) {
             db.prepare(`UPDATE xp_users SET voz_inicio = NULL WHERE guildId = ? AND userId = ?`).run(row.guildId, row.userId);
             continue;
         }
-        const multiplicadorDelCanal = multiplicadorCanal(row.guildId, member.voice.channelId);
-        if (isIgnoredChannel(row.guildId, member.voice.channelId) || multiplicadorDelCanal === 0) continue;
-        if (!isVoiceXpEligible(member.voice)) {
+        if (!isVoiceXpEligible(member.voice, row.guildId)) {
             db.prepare(`UPDATE xp_users SET voz_inicio = NULL WHERE guildId = ? AND userId = ?`).run(row.guildId, row.userId);
             log.debug(`Voz: XP en pausa para ${row.userId} en ${row.guildId} (${voiceIneligibleReason(member.voice)})`);
             continue;
         }
+        const multiplicadorDelCanal = multiplicadorCanal(row.guildId, member.voice.channelId);
 
         const gainedSecs = flushVoiceSeconds(row.guildId, row.userId);
         const minutos = Math.floor(gainedSecs / 60);
