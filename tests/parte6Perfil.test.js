@@ -89,7 +89,7 @@ test("en tu Economía hay acciones; en la de otra persona se ve todo pero sin ac
         expect.arrayContaining(["dinero_ingresar_sec_mover", "dinero_sacar_sec_mover", "dinero_transferir_sec_mover"]),
     );
     const evolucion = await economia.buildEconomia({ viewerId: "yo", nombre: "yo", guildId: G, seccion: "evolucion" });
-    expect(ids(evolucion)).toContain("dinero_mov_todo_0_yo");
+    expect(ids(evolucion)).toContain("dinero_mov_todo_0_yo_sec_evolucion");
 
     const ajena = await abrir("eco", { id: "otra" });
     expect(textoV2(ajena)).toContain("### 🗂️ Secciones");

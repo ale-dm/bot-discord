@@ -9,7 +9,7 @@ const quinielaReglas = require("../src/systems/apuestas/quinielaReglas");
 const panel = require("../src/paneles/limitePerdidas");
 const economia = require("../src/paneles/economia");
 const handlers = require("../src/perfil/dinero");
-const { texto: textoV2, titulo: tituloV2, campos: camposV2, ids: idsV2, botones: botonesV2 } = require("./helpers/v2");
+const { texto: textoV2, titulo: tituloV2, ids: idsV2, botones: botonesV2 } = require("./helpers/v2");
 
 const HORA = 3600_000;
 // Miércoles 14 de octubre de 2026, 12:00 en Madrid (10:00 UTC, horario de verano).
@@ -200,26 +200,27 @@ describe("la pantalla de /perfil → 💰 Economía → 🛡️ Límite de pérd
     test("la pestaña Economía tiene el botón, solo en tu propio perfil", async () => {
         const mio = idsV2(await economia.buildEconomia({ viewerId: "a", targetId: "a", nombre: "ana", seccion: "seguridad" }));
         const ajeno = idsV2(await economia.buildEconomia({ viewerId: "a", targetId: "b", nombre: "ana", seccion: "seguridad" }));
-        expect(mio).toContain("dinero_limite");
-        expect(ajeno).not.toContain("dinero_limite");
+        expect(mio).toContain("dinero_limite_sec_seguridad");
+        expect(ajeno).not.toContain("dinero_limite_sec_seguridad");
     });
 
     test("sin límite: lo dice y no hay nada que quitar; con límite enseña lo perdido y lo pendiente", () => {
         const u = nuevo();
         const vacio = panel.buildLimite(u);
-        expect(camposV2(vacio)["Tu límite"]).toBe("Sin límite");
+        expect(textoV2(vacio)).toContain("### 🛡️ Tu límite\n-# Sin límite");
         expect(botones(vacio).map((b) => [b.custom_id, !!b.disabled])).toEqual([
             ["dinero_limite_editar", false],
             ["dinero_limite_quitar", true],
             [`perfil_ecosec_${u}_${u}_seguridad`, false],
+            [`perfil_limiteinfo_${u}_${u}`, false],
         ]);
         limite.fijar(u, 500, "dia");
         apunta(u, "casino", -120, Date.now());
         limite.fijar(u, 900, "dia");
-        const con = camposV2(panel.buildLimite(u));
-        expect(con["Tu límite"]).toBe("**500** 🪙 por día");
-        expect(con["Perdido por día"]).toBe("**120** 🪙");
-        expect(con["⏳ Cambio pendiente"]).toMatch(/Pasará a \*\*900\*\* 🪙 por día <t:\d+:R>/);
+        const con = textoV2(panel.buildLimite(u));
+        expect(con).toContain("**500** 🪙 por día");
+        expect(con).toContain("Perdido por día: **120** 🪙");
+        expect(con).toMatch(/⏳ Cambio pendiente: pasará a \*\*900\*\* 🪙 por día <t:\d+:R>/);
     });
 
     test("el botón abre la pantalla y ✏️ el formulario con lo que ya hay", async () => {

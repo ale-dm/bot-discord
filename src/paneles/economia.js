@@ -20,8 +20,10 @@ const { pantalla } = require("./perfil/pantallaV2");
 const { nombreDePerfil } = require("./perfil/basicos");
 const { metaEconomia } = require("./perfil/imagenEconomia");
 const { metaMovimientos } = require("./perfil/imagenMovimientos");
+const { conOrigen } = require("./perfil/secciones");
+const { texto, recortar } = require("./v2Comun");
 const { POR_PAGINA, signo, resumenCasino, carteraDe, datosPatrimonio } = require("./economiaCampos");
-const { seccionAbierta, elementosEconomia } = require("./economiaSecciones");
+const { ABIERTAS, seccionAbierta, elementosEconomia } = require("./economiaSecciones");
 
 /** Botón para volver a Economía (portada o a una sección concreta si se abrió desde ella). */
 function botonVolver(viewerId, targetId, seccion = null) {
@@ -126,7 +128,7 @@ async function buildEconomia({
 }
 
 /** Los selectores de filtro por tipo de Movimientos, en filas de 25 opciones como mucho. */
-function selectoresMovimientos(targetId, tipo) {
+function selectoresMovimientos(targetId, tipo, origen = null) {
     const opciones = [["todo", "📋 Todo"], ...Object.entries(dinero.TIPOS).filter(([clave]) => clave !== "otro")].map(([value, label]) => ({
         label,
         value,
@@ -137,7 +139,7 @@ function selectoresMovimientos(targetId, tipo) {
         selectores.push(
             new ActionRowBuilder().addComponents(
                 new StringSelectMenuBuilder()
-                    .setCustomId(`dinero_filtro_${targetId}${i ? "_2" : ""}`)
+                    .setCustomId(conOrigen(`dinero_filtro_${targetId}${i ? "_2" : ""}`, origen))
                     .setPlaceholder(i ? "Más tipos" : "Filtrar por tipo")
                     .addOptions(opciones.slice(i, i + 25)),
             ),
@@ -147,19 +149,19 @@ function selectoresMovimientos(targetId, tipo) {
 }
 
 /** Los botones de navegación de Movimientos: página anterior, siguiente, volver y exportar si es propio. */
-function navMovimientos(viewerId, targetId, tipo, pagina, paginas) {
+function navMovimientos(viewerId, targetId, tipo, pagina, paginas, origen = null) {
     const nav = new ActionRowBuilder().addComponents(
         new ButtonBuilder()
-            .setCustomId(`dinero_mov_${tipo}_${pagina - 1}_${targetId}`)
+            .setCustomId(conOrigen(`dinero_mov_${tipo}_${pagina - 1}_${targetId}`, origen))
             .setLabel("◀")
             .setStyle(ButtonStyle.Secondary)
             .setDisabled(pagina <= 0),
         new ButtonBuilder()
-            .setCustomId(`dinero_mov_${tipo}_${pagina + 1}_${targetId}`)
+            .setCustomId(conOrigen(`dinero_mov_${tipo}_${pagina + 1}_${targetId}`, origen))
             .setLabel("▶")
             .setStyle(ButtonStyle.Secondary)
             .setDisabled(pagina >= paginas - 1),
-        botonVolver(viewerId, targetId, "evolucion"),
+        botonVolver(viewerId, targetId, origen || "evolucion"),
     );
     if (viewerId === targetId) {
         nav.addComponents(
@@ -180,8 +182,24 @@ function bloqueEvolucionDinero(evolucion, propio) {
     return `${titulo}\nCambio neto (${evolucion.dias} ${evolucion.dias === 1 ? "día" : "días"}): **${signo(evolucion.neto)}** 🪙${aviso}`;
 }
 
+function lineaMovimiento(m) {
+    const cuando = new Date(m.fecha).toLocaleString("es-ES", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+    return recortar(`${cuando} · ${m.descripcion} · **${signo(m.cantidad)}**`, 180);
+}
+
+function elementosMovimientos({ evolucion, filas, viewerId, targetId, pagina, paginas, total, tipo, origen, conImagen }) {
+    const elementos = [];
+    if (!conImagen && evolucion) elementos.push(texto(bloqueEvolucionDinero(evolucion, viewerId === targetId)));
+    elementos.push(texto(`-# Página ${pagina + 1} de ${paginas} · ${total} movimientos`));
+    const lineas = filas.map(lineaMovimiento);
+    elementos.push(lineas.length ? texto(lineas.map((linea) => `-# ${linea}`).join("\n")) : texto("No hay movimientos."));
+    elementos.push(...selectoresMovimientos(targetId, tipo, origen));
+    return elementos;
+}
+
 /** Historial de movimientos de `targetId` con filtro por tipo (`todo` = sin filtro) y páginas. */
-function buildMovimientos(viewerId, targetId, tipo = "todo", pagina = 0, { sinDibujo = false } = {}) {
+function buildMovimientos(viewerId, targetId, tipo = "todo", pagina = 0, { sinDibujo = false, origen = null } = {}) {
+    const origenValido = ABIERTAS.includes(origen) ? origen : null;
     // Con la economía oculta no se enseñan movimientos ni se dibuja la línea de otra persona.
     if (!privacidad.puedeVer(viewerId, targetId)) {
         return pantalla({
@@ -189,7 +207,7 @@ function buildMovimientos(viewerId, targetId, tipo = "todo", pagina = 0, { sinDi
             titulo: "## 📜 Movimientos",
             bloques: [`<@${targetId}> ha ocultado su economía. 🙈`],
             filas: [
-                new ActionRowBuilder().addComponents(botonVolver(viewerId, targetId, "evolucion")),
+                new ActionRowBuilder().addComponents(botonVolver(viewerId, targetId, origenValido || "evolucion")),
                 filaPestanasPerfil(viewerId, targetId, "eco"),
             ],
         });
@@ -197,11 +215,6 @@ function buildMovimientos(viewerId, targetId, tipo = "todo", pagina = 0, { sinDi
     const filtro = tipo === "todo" ? null : tipo;
     const { total, filas } = dinero.movimientos(targetId, { tipo: filtro, limite: POR_PAGINA, offset: pagina * POR_PAGINA });
     const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
-    const lineas = filas.map((m) => {
-        const cuando = new Date(m.fecha).toLocaleString("es-ES", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
-        const icono = (dinero.TIPOS[m.tipo] || "📦").split(" ")[0];
-        return `${icono} \`${cuando}\` ${m.descripcion} · **${signo(m.cantidad)}**`;
-    });
     const evolucion = patrimonioDiario.evolucion(targetId);
     const titulo = `Movimientos${filtro ? ` · ${dinero.TIPOS[filtro]}` : ""}${viewerId === targetId ? "" : ` de <@${targetId}>`}`;
     const imagen =
@@ -209,15 +222,26 @@ function buildMovimientos(viewerId, targetId, tipo = "todo", pagina = 0, { sinDi
             ? metaMovimientos({
                   datos: { puntos: evolucion.puntos, neto: evolucion.neto, propio: viewerId === targetId },
                   extraTitulo: `📜 ${titulo}`,
-                  sinImagen: () => buildMovimientos(viewerId, targetId, tipo, pagina, { sinDibujo: true }),
+                  sinImagen: () => buildMovimientos(viewerId, targetId, tipo, pagina, { sinDibujo: true, origen: origenValido }),
               })
             : null;
+    const elementos = elementosMovimientos({
+        evolucion,
+        filas,
+        viewerId,
+        targetId,
+        pagina,
+        paginas,
+        total,
+        tipo,
+        origen: origenValido,
+        conImagen: Boolean(imagen),
+    });
     return pantalla({
         color: 0x95a5a6,
         titulo: `## 📜 ${titulo}`,
-        bloques: [bloqueEvolucionDinero(evolucion, viewerId === targetId), lineas.join("\n") || "No hay movimientos."].filter(Boolean),
-        pie: `-# Página ${pagina + 1} de ${paginas} · ${total} movimientos`,
-        filas: [...selectoresMovimientos(targetId, tipo), navMovimientos(viewerId, targetId, tipo, pagina, paginas)],
+        elementos,
+        filas: [navMovimientos(viewerId, targetId, tipo, pagina, paginas, origenValido)],
         ...(imagen ? { imagen } : { usuarioId: targetId }),
     });
 }

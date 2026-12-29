@@ -10,7 +10,7 @@ const pase = require("../src/systems/pase/pase");
 const casinoTx = require("../src/systems/casinoTransactions");
 const encargosBotones = require("../src/perfil/encargos");
 const { pantallaEncargos } = require("../src/paneles/encargos");
-const { texto: textoV2, campos: camposV2, botones: botonesV2 } = require("./helpers/v2");
+const { texto: textoV2, botones: botonesV2 } = require("./helpers/v2");
 
 const G = "g-encargos";
 const U = "enc-ana";
@@ -109,14 +109,23 @@ describe("enganches", () => {
 });
 
 describe("pantalla", () => {
-    test("enseña los tres con su barra, sin botones de cobrar y con el completado ya cobrado", () => {
+    test("enseña los tres por bloques, con dificultad, premio y progreso, sin botones de cobrar y con el completado ya cobrado", () => {
         const e = unaDeSusCategorias(Date.now());
         encargos.registrar(G, U, e.categoria, e.meta);
         const p = pantallaEncargos(G, U);
-        expect(Object.keys(camposV2(p))).toHaveLength(3);
+        const t = textoV2(p);
+        expect(t).toContain("### 🟢 Fácil · ");
+        expect(t).toContain("### 🟡 Media · ");
+        expect(t).toContain("### 🔴 Difícil · ");
+        expect(t).toContain("✅ cobrado");
+        expect(t).toContain("⏳ en marcha");
+        expect(t).toContain("Caducan ");
+        expect(t).not.toContain("Invita");
         const botones = botonesV2(p);
-        expect(botones.map((b) => [b.custom_id, Boolean(b.disabled)])).toEqual([[`perfil_ecosec_${U}_${U}_retos`, false]]);
-        expect(Object.values(camposV2(p)).some((v) => v.includes("✅ cobrado"))).toBeTruthy();
+        expect(botones.map((b) => [b.custom_id, Boolean(b.disabled)])).toEqual([
+            [`perfil_ecosec_${U}_${U}_retos`, false],
+            [`perfil_encargosinfo_${U}_${U}`, false],
+        ]);
     });
 
     test("el botón antiguo de cobrar no paga y repinta; en el panel de otro no deja tocar nada", async () => {

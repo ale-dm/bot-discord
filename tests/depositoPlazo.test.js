@@ -8,7 +8,7 @@ const panel = require("../src/paneles/deposito");
 const envios = require("../src/discord/envios/depositos");
 const { handleModal } = require("../src/perfil/dinero");
 const { handleSettingsModal } = require("../src/adminPanel/settings/modales");
-const { texto: textoV2, titulo: tituloV2, campo: campoV2, ids: idsV2, botones: botonesV2 } = require("./helpers/v2");
+const { texto: textoV2, titulo: tituloV2, ids: idsV2, botones: botonesV2 } = require("./helpers/v2");
 
 const G = "g-deposito";
 const AHORA = Date.UTC(2026, 0, 1);
@@ -131,19 +131,28 @@ describe("pantalla de /perfil", () => {
             "dinero_deposito_abrir_30",
             "dinero_deposito_abrir_90",
             `perfil_ecosec_${"u-panel"}_${"u-panel"}_seguridad`,
+            `perfil_depositoinfo_${"u-panel"}_${"u-panel"}`,
         ]);
         expect(botonesV2(payload)[0].label).toBe("7 días · 1 %");
         expect(textoV2(payload)).toContain("banco");
+        expect(textoV2(payload)).toContain("### 🪙 Límites");
     });
 
     test("con depósito activo enseña el importe, el interés y el botón de cancelar", () => {
         conBanco("u-panel-activo", 10000);
         depositos.crear("u-panel-activo", G, 10000, 7);
         const payload = panel.buildDeposito("u-panel-activo", G);
-        expect(campoV2(payload, "Importe")).toContain("10.000");
-        expect(campoV2(payload, "Interés")).toContain("100");
-        expect(campoV2(payload, "Al vencer")).toContain("10.100");
-        expect(idsV2(payload)).toContain("dinero_deposito_cancelar");
+        const t = textoV2(payload);
+        expect(t).toContain("### 📈 Depósito en curso");
+        expect(t).toContain("Importe: **10.000** 🪙 · interés: **+100** 🪙 (1 %) · al vencer: **10.100** 🪙");
+        expect(t).toContain("plazo: **7 días**");
+        expect(idsV2(payload)).toEqual(
+            expect.arrayContaining([
+                "dinero_deposito_cancelar",
+                `perfil_ecosec_${"u-panel-activo"}_${"u-panel-activo"}_seguridad`,
+                `perfil_depositoinfo_${"u-panel-activo"}_${"u-panel-activo"}`,
+            ]),
+        );
     });
 
     test("la confirmación de cancelar avisa de lo que se pierde", () => {
@@ -152,6 +161,8 @@ describe("pantalla de /perfil", () => {
         const payload = panel.buildConfirmar("u-confirma", G);
         expect(tituloV2(payload)).toContain("Cancelar");
         expect(textoV2(payload)).toContain("pierdes **100**");
+        expect(textoV2(payload)).toContain("vuelven **10.000** 🪙 al banco");
+        expect(idsV2(payload)).toEqual(expect.arrayContaining(["dinero_deposito_confirmar", "dinero_deposito"]));
     });
 });
 

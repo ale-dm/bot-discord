@@ -207,13 +207,15 @@ test("cada sección enseña sus acciones y datos, con el préstamo fijo y ◀ Se
         ]),
     );
     const retos = comprobar(await abrir("retos"), "retos");
-    expect(ids(retos)).toEqual(expect.arrayContaining(["encargos_ver", `perfil_eco_invitaciones_${u}_${u}`, "dinero_negocios"]));
+    expect(ids(retos)).toEqual(
+        expect.arrayContaining(["encargos_ver_sec_retos", `perfil_eco_invitaciones_${u}_${u}_sec_retos`, "dinero_negocios_sec_retos"]),
+    );
     const seguridad = comprobar(await abrir("seguridad"), "seguridad");
     expect(ids(seguridad)).toEqual(
         expect.arrayContaining([
-            "dinero_limite",
-            "dinero_seguro",
-            "dinero_deposito",
+            "dinero_limite_sec_seguridad",
+            "dinero_seguro_sec_seguridad",
+            "dinero_deposito_sec_seguridad",
             `dinero_privada_1_sec_seguridad`,
             `perfil_ecosec_${u}_${u}`,
         ]),
@@ -230,7 +232,7 @@ test("cada sección enseña sus acciones y datos, con el préstamo fijo y ◀ Se
     expect(tEvo).toContain("Cambio neto (2 días): **+5000** 🪙");
     expect(tEvo).toContain("### 🏦 Patrimonio");
     expect(tEvo).toContain("### ⏳ Próximo cobro de patrimonio");
-    expect(ids(evolucion)).toContain(`dinero_mov_todo_0_${u}`);
+    expect(ids(evolucion)).toContain(`dinero_mov_todo_0_${u}_sec_evolucion`);
     const fuera = comprobar(await abrir("fuera"), "fuera");
     const tFuera = texto(fuera);
     expect(tFuera).toContain("### 🥷 Dinero negro\n-# **2400** 🪙");
@@ -251,7 +253,7 @@ test("lo vacío no se enseña: sin dinero negro, cartera, próximo cobro ni 30 d
     expect(tEvo).not.toContain("📈 Últimos 30 días");
     expect(tEvo).not.toContain("⏳ Próximo cobro de patrimonio");
     expect(tEvo).toContain("📜 Movimientos");
-    expect(ids(evolucion)).toContain(`dinero_mov_todo_0_${u}`);
+    expect(ids(evolucion)).toContain(`dinero_mov_todo_0_${u}_sec_evolucion`);
     const fuera = await abrir("fuera");
     const tFuera = texto(fuera);
     expect(tFuera).not.toContain("Dinero negro");
@@ -312,7 +314,7 @@ test("economía ajena: solo Evolución y Fuera, sin acciones ni Más; oculta com
     }
     const evolucion = comprobar(await construir({ seccion: "evolucion" }), "evolución ajena");
     expect(texto(evolucion)).not.toContain("Próximo cobro de patrimonio");
-    expect(ids(evolucion)).toContain(`dinero_mov_todo_0_${duena}`);
+    expect(ids(evolucion)).toContain(`dinero_mov_todo_0_${duena}_sec_evolucion`);
     // El préstamo ajeno se ve, pero sin el botón de devolverlo.
     expect(texto(ajena)).toContain("### 🧙 Préstamo del Duende");
     expect(ids(ajena)).not.toContain("dinero_prestamo_devolver");

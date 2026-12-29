@@ -3,6 +3,8 @@
 // Solo los usa quien abrió el panel. Reglas en systems/encargos.js, pantalla en paneles/encargos.js.
 const { MessageFlags } = require("discord.js");
 const { pantallaEncargos } = require("../paneles/encargos");
+const { origenDeId } = require("../paneles/perfil/secciones");
+const { ABIERTAS } = require("../paneles/economiaSecciones");
 const { actualizar } = require("./respuestaV2");
 
 const avisoRapido = (content) => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
@@ -16,8 +18,9 @@ module.exports = {
             return interaction.reply(avisoRapido("Este panel no es tuyo: abre el tuyo con /perfil."));
         if (!interaction.guildId) return interaction.reply(avisoRapido("Esto solo funciona en un servidor."));
         const { guildId, user } = interaction;
-        const cobrar = /^encargos_cobrar_(\d)$/.exec(interaction.customId);
+        const cobrar = /^encargos_cobrar_(\d)(?:_sec_[a-z]+)?$/.exec(interaction.customId);
         const aviso = cobrar ? "✅ Los encargos se cobran solos al completarse." : "";
-        return actualizar(interaction, () => pantallaEncargos(guildId, user.id, aviso));
+        const origen = origenDeId(interaction.customId, ABIERTAS);
+        return actualizar(interaction, () => pantallaEncargos(guildId, user.id, aviso, { origen }));
     },
 };

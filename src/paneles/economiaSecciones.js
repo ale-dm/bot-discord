@@ -65,17 +65,21 @@ function filasRetos(d) {
         fila({
             titulo: "📋 Encargos",
             resumen: "Tres retos nuevos cada lunes; la recompensa se cobra sola.",
-            boton: boton("encargos_ver", "📋 Encargos", ButtonStyle.Primary),
+            boton: boton(conSeccion("encargos_ver", d.seccion), "📋 Encargos", ButtonStyle.Primary),
         }),
         fila({
             titulo: "📨 Invitaciones",
             resumen: "Tus invitados, lo cobrado y el próximo hito.",
-            boton: boton(`perfil_eco_invitaciones_${d.viewerId}_${d.targetId}`, "📨 Invitaciones", ButtonStyle.Secondary),
+            boton: boton(
+                conSeccion(`perfil_eco_invitaciones_${d.viewerId}_${d.targetId}`, d.seccion),
+                "📨 Invitaciones",
+                ButtonStyle.Secondary,
+            ),
         }),
         fila({
             titulo: "🏪 Negocios",
             resumen: "Compra, mejora y vende negocios; limpia dinero negro.",
-            boton: boton("dinero_negocios", "🏪 Negocios", ButtonStyle.Secondary),
+            boton: boton(conSeccion("dinero_negocios", d.seccion), "🏪 Negocios", ButtonStyle.Secondary),
         }),
     ];
 }
@@ -96,24 +100,24 @@ function filasSeguridad(d) {
         fila({
             titulo: "🛡️ Límite de pérdidas",
             resumen: "Tope de lo que puedes perder por día o por semana.",
-            boton: boton("dinero_limite", "🛡️ Límite de pérdidas", ButtonStyle.Secondary),
+            boton: boton(conSeccion("dinero_limite", d.seccion), "🛡️ Límite de pérdidas", ButtonStyle.Secondary),
         }),
         fila({
             titulo: "🛡️ Seguro antirrobo",
             resumen: "Protege tu dinero si te roban.",
-            boton: boton("dinero_seguro", "🛡️ Seguro antirrobo", ButtonStyle.Secondary),
+            boton: boton(conSeccion("dinero_seguro", d.seccion), "🛡️ Seguro antirrobo", ButtonStyle.Secondary),
         }),
         fila({
             titulo: "📈 Depósito",
             resumen: "Guarda dinero del banco a plazo con interés.",
-            boton: boton("dinero_deposito", "📈 Depósito", ButtonStyle.Secondary),
+            boton: boton(conSeccion("dinero_deposito", d.seccion), "📈 Depósito", ButtonStyle.Secondary),
         }),
         filaOcultar(d),
     ];
 }
 
 function filasEvolucion(d) {
-    const movimientos = boton(`dinero_mov_todo_0_${d.targetId}`, "📜 Movimientos", ButtonStyle.Secondary);
+    const movimientos = boton(conSeccion(`dinero_mov_todo_0_${d.targetId}`, d.seccion), "📜 Movimientos", ButtonStyle.Secondary);
     const lineas = lineasEvolucion(d.e);
     const filaDias = lineas
         ? fila({ titulo: "📈 Últimos 30 días", resumen: lineas, boton: movimientos })
@@ -194,4 +198,4 @@ function elementosEconomia(d) {
     return elementos;
 }
 
-module.exports = { SECCIONES, seccionAbierta, idSeccion, elementosEconomia };
+module.exports = { SECCIONES, ABIERTAS, seccionAbierta, idSeccion, elementosEconomia };
