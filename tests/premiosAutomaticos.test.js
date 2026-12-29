@@ -55,7 +55,7 @@ describe("cobro automático al conseguir el premio", () => {
         const [G, U] = [nuevo("g"), nuevo("u")];
         guildSettings.setSetting(G, "pase.activo", false);
         const antes = efectivo(U);
-        const fallo = jest.spyOn(dinero, "pagar").mockImplementationOnce(() => {
+        const fallo = jest.spyOn(dinero, "pagarConImpuesto").mockImplementationOnce(() => {
             throw new Error("sin efectivo");
         });
         const desbloqueados = await achievements.applyEvent(G, U, "message_count", 1);
@@ -124,7 +124,7 @@ describe("cobro automático al conseguir el premio", () => {
 
         const [G2, U2] = [nuevo("g"), nuevo("u")];
         const antes2 = efectivo(U2);
-        const fallo = jest.spyOn(dinero, "pagar").mockImplementationOnce(() => {
+        const fallo = jest.spyOn(dinero, "pagarSinImpuesto").mockImplementationOnce(() => {
             throw new Error("fallo");
         });
         pase.registrar(G2, U2, "tienda", 1, AHORA);

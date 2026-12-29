@@ -1,7 +1,7 @@
 # Siguientes pasos
 
 Para quien coja el proyecto ahora: dónde está, qué comprobar primero y qué decisiones quedan abiertas. Actualizado el
-2026-12-28. Si algo de aquí ya está hecho, borrarlo (y apuntarlo en el [CHANGELOG](CHANGELOG.md)).
+2026-12-29. Si algo de aquí ya está hecho, borrarlo (y apuntarlo en el [CHANGELOG](CHANGELOG.md)).
 
 Para entender el proyecto en general: [README](../README.md) (puesta en marcha y convenciones),
 [FUNCIONALIDADES](FUNCIONALIDADES.md) (qué hace el bot), [DEPLOY](DEPLOY.md) (cómo se despliega) y las ideas, que son
@@ -84,6 +84,10 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   prueba manual T-150) y #1077 (recompensas, comparación, Plex y vitrina dibujados, prueba manual T-151). **Paquete 5
   terminado en `developer` con #999 (📌 Pendiente en `/perfil`, prueba manual T-147) y #692 (tarjeta con el color y
   el patrón de su rango y elección de un rango anterior, prueba manual T-152).**
+- **Épica #1256: limpieza profunda de código y tests, en marcha.** Va por paquetes: fallos (empieza con #1094,
+  cobrar un logro o un nivel del pase descuenta la deuda con el Duende; siguen #1095 y #1096), tests, rediseño de
+  `/perfil` (épica #1076), código muerto, ayudas comunes y duplicados por área. **Sin release hasta que el usuario la
+  pida**; mientras dure, un arreglo urgente de producción saldría como hotfix desde `main`.
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
   bot por nivel (`src/systems/ventajas.js`). Los roles de administración ya solo dan acceso a canales.
 - **Releases por versión**: desde #835 cada PR `developer → main` es una release con versión `vX.Y.Z` en `package.json`,
@@ -145,6 +149,9 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
    El paquete 6 está terminado en `developer` con #995 (📊 Récords personales; prueba manual T-153), #994 (comparar
    logros; prueba manual T-154) y #694 (flechas en los rankings; prueba manual T-155). La épica #1076 queda completa
    en `developer`, pendiente de publicar en una sola versión y de sus pruebas manuales.
+
+7. **Épica #1256, limpieza profunda de código y tests, en marcha**: por paquetes (fallos, tests, rediseño de `/perfil`,
+   código muerto, ayudas comunes y duplicados por área), sin release hasta que el usuario la pida. Detalle arriba.
 
 ## 3. IA híbrida: Gemini + OpenCode de fondo
 
