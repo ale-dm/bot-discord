@@ -10,6 +10,7 @@ const { runMigrations } = require("../src/core/migrations");
 const db = require("../src/core/db");
 const dinero = require("../src/systems/dinero");
 const impuestos = require("../src/systems/impuestos");
+const tramos = require("../src/systems/impuestos/tramos");
 const guildSettings = require("../src/systems/guildSettings");
 const achievements = require("../src/systems/achievementsSystem");
 const encargos = require("../src/systems/encargos");
@@ -179,6 +180,15 @@ function crearAtrasados(ahora) {
 
 describe("pago atrasado y simulacro", () => {
     afterEach(() => jest.restoreAllMocks());
+
+    test("el plan de premios reparte los tramos igual que impuestos", () => {
+        const G = nuevo("g-tramos");
+        const regla = impuestos.anadirRegla(G, { base: "ingreso", tipoMovimiento: "logro", porcentaje: 10, destino: "bote" });
+        tramos.ponerTramo(G, regla.id, 1000, 50);
+        expect(impuestos.calcularImpuesto(G, "logro", 2000).impuesto).toBe(600);
+        const ctx = calculo.crearContexto(db, AHORA);
+        expect(calculo.impuestoDe(ctx, G, "logro", 2000)).toEqual({ impuesto: 600, destino: "bote" });
+    });
 
     test("el simulacro no escribe y el pago real da el mismo total, una sola vez e idempotente", () => {
         const d = crearAtrasados(AHORA);

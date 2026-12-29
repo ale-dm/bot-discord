@@ -20,16 +20,10 @@ const { pantalla } = require("./perfil/pantallaV2");
 const { nombreDePerfil } = require("./perfil/basicos");
 const { metaEconomia } = require("./perfil/imagenEconomia");
 const { metaMovimientos } = require("./perfil/imagenMovimientos");
-const { conOrigen } = require("./perfil/secciones");
+const { conOrigen, botonVolverEconomia } = require("./perfil/secciones");
 const { texto, recortar } = require("./v2Comun");
 const { POR_PAGINA, signo, resumenCasino, carteraDe, datosPatrimonio, avisoPocosDias } = require("./economiaCampos");
 const { ABIERTAS, seccionAbierta, elementosEconomia } = require("./economiaSecciones");
-
-/** Botón para volver a Economía (portada o a una sección concreta si se abrió desde ella). */
-function botonVolver(viewerId, targetId, seccion = null) {
-    const customId = seccion ? `perfil_ecosec_${viewerId}_${targetId}_${seccion}` : `perfil_eco_${viewerId}_${targetId}`;
-    return new ButtonBuilder().setCustomId(customId).setLabel("◀ Economía").setStyle(ButtonStyle.Secondary);
-}
 
 /**
  * Botón "💵 Sacar del banco" para pantallas donde no te llega el efectivo. `volver` es el customId de la
@@ -161,7 +155,7 @@ function navMovimientos(viewerId, targetId, tipo, pagina, paginas, origen = null
             .setLabel("▶")
             .setStyle(ButtonStyle.Secondary)
             .setDisabled(pagina >= paginas - 1),
-        botonVolver(viewerId, targetId, origen || "evolucion"),
+        botonVolverEconomia(viewerId, targetId, origen || "evolucion"),
     );
     if (viewerId === targetId) {
         nav.addComponents(
@@ -204,7 +198,7 @@ function buildMovimientos(viewerId, targetId, tipo = "todo", pagina = 0, { sinDi
             titulo: "## 📜 Movimientos",
             bloques: [`<@${targetId}> ha ocultado su economía. 🙈`],
             filas: [
-                new ActionRowBuilder().addComponents(botonVolver(viewerId, targetId, origenValido || "evolucion")),
+                new ActionRowBuilder().addComponents(botonVolverEconomia(viewerId, targetId, origenValido || "evolucion")),
                 filaPestanasPerfil(viewerId, targetId, "eco"),
             ],
         });
@@ -264,7 +258,7 @@ function buildElegirDestinatario(viewerId, seccion = null) {
             new ActionRowBuilder().addComponents(
                 new UserSelectMenuBuilder().setCustomId(customId).setPlaceholder("Elige a quién").setMinValues(1).setMaxValues(1),
             ),
-            new ActionRowBuilder().addComponents(botonVolver(viewerId, viewerId, seccion)),
+            new ActionRowBuilder().addComponents(botonVolverEconomia(viewerId, viewerId, seccion)),
         ],
         usuarioId: viewerId,
     });

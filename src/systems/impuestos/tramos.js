@@ -3,6 +3,7 @@
 // Un tramo puede ser del 0 % (deja exentas las cantidades pequeñas si la regla es del 0 %). Los tramos se miden sobre el ingreso
 // de una sola operación. Una regla sin tramos da el mismo impuesto de siempre.
 const db = require("../../core/db");
+const { impuestoConTramos } = require("./regla");
 
 /** Los tramos extra de una regla, de menor a mayor `desde`. */
 function tramosDe(reglaId) {
@@ -11,15 +12,7 @@ function tramosDe(reglaId) {
 
 /** El impuesto (entero, hacia abajo) de `cantidad` según la regla y sus tramos. */
 function impuestoDe(regla, cantidad) {
-    const tramos = [{ desde: 0, porcentaje: regla.porcentaje }, ...tramosDe(regla.id)];
-    if (tramos.length === 1) return Math.floor((cantidad * regla.porcentaje) / 100);
-    let total = 0;
-    tramos.forEach((t, i) => {
-        const hasta = i + 1 < tramos.length ? tramos[i + 1].desde : Infinity;
-        const parte = Math.max(0, Math.min(cantidad, hasta) - t.desde);
-        total += (parte * t.porcentaje) / 100;
-    });
-    return Math.floor(total);
+    return impuestoConTramos(regla.porcentaje, tramosDe(regla.id), cantidad);
 }
 
 /** Añade (o cambia) un tramo de una regla de ingreso del servidor. @returns {{ ok: boolean, mensaje: string }} */

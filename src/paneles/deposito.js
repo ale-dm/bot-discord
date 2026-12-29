@@ -5,7 +5,7 @@ const depositos = require("../systems/depositos");
 const dinero = require("../systems/dinero");
 const { fmtNumero } = require("../core/formato");
 const { boton, texto } = require("./v2Comun");
-const { bloque, conOrigen } = require("./perfil/secciones");
+const { bloque, conOrigen, botonVolverEconomia } = require("./perfil/secciones");
 const { pantalla } = require("./perfil/pantallaV2");
 const { ABIERTAS } = require("./economiaSecciones");
 
@@ -15,7 +15,6 @@ const EXPLICACION =
     "principal pero pierdes el interés. Solo un depósito activo por persona. El interés de cada plazo es el porcentaje " +
     "que muestra su botón y se suma al principal al vencer.";
 
-const volver = (userId, seccion) => boton(`perfil_ecosec_${userId}_${userId}_${seccion}`, "◀ Economía", ButtonStyle.Secondary);
 const info = (userId) => boton(`perfil_depositoinfo_${userId}_${userId}`, "ℹ️", ButtonStyle.Secondary);
 
 function datosActivo(e, cfg, aviso, { origen, seccion, userId }) {
@@ -33,7 +32,7 @@ function datosActivo(e, cfg, aviso, { origen, seccion, userId }) {
     );
     const fila = new ActionRowBuilder().addComponents(
         boton(conOrigen("dinero_deposito_cancelar", origen), "❌ Cancelar depósito", ButtonStyle.Danger, e.vencido),
-        volver(userId, seccion),
+        botonVolverEconomia(userId, userId, seccion),
         info(userId),
     );
     return { color: 0x3498db, titulo: "## 📈 Depósito a plazo", elementos, filas: [fila] };
@@ -62,7 +61,7 @@ function filaNuevo(cfg, userId, origen, seccion) {
                 dinero.banco(userId) < cfg.min,
             ),
         ),
-        volver(userId, seccion),
+        botonVolverEconomia(userId, userId, seccion),
         info(userId),
     );
 }

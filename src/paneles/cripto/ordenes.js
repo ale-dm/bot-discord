@@ -9,7 +9,6 @@ const {
     TextInputBuilder,
     TextInputStyle,
 } = require("discord.js");
-const guildSettings = require("../../systems/guildSettings");
 const mercado = require("../../systems/cripto/mercado");
 const ordenes = require("../../systems/cripto/ordenes");
 const ventaPorMonedas = require("../../systems/cripto/ventaPorMonedas");
@@ -99,7 +98,7 @@ function pantallaOrdenes(userId, aviso = null) {
 
 /** Vista previa de una compra recurrente antes de programarla (con lo que daría ahora una compra así). */
 function pantallaConfirmarRecurrente(userId, guildId, monedas, horas) {
-    const fee = Number(guildSettings.getSettings(guildId).cripto.fee_buy_pct || 0);
+    const fee = mercado.limitesCompra(guildId).fee;
     const cot = mercado.cotizarCompra(monedas, fee);
     const embed = new EmbedBuilder()
         .setTitle("🔁 Confirmar compra recurrente")
@@ -123,9 +122,8 @@ function pantallaConfirmarRecurrente(userId, guildId, monedas, horas) {
 
 /** Vista previa de vender por monedas: lo que se vende para recibir (como mucho) lo pedido. Sin tocar nada. */
 function pantallaConfirmarVentaMonedas(userId, guildId, neto) {
-    const cfg = guildSettings.getSettings(guildId).cripto;
-    const tenencia = mercado.getUserCarteras(userId).find((r) => r.cripto === mercado.TTCL.simbolo)?.cantidad || 0;
-    const q = ventaPorMonedas.cotizarPorMonedas(tenencia, neto, Number(cfg.fee_sell_pct || 0));
+    const tenencia = mercado.tenenciaTtcl(userId);
+    const q = ventaPorMonedas.cotizarPorMonedas(tenencia, neto, mercado.limitesVenta(guildId).fee);
     const embed = new EmbedBuilder().setTitle("💸 Confirmar venta por monedas").setColor(q.ok ? 0xe67e22 : 0xe74c3c);
     if (!q.ok) {
         embed.setDescription(`Querías recibir **${fmtMonedas(neto)}** netas.\n\n❌ ${q.motivo}\nNo se vende nada.`);

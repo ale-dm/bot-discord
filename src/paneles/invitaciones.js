@@ -5,7 +5,7 @@ const { ActionRowBuilder, ButtonStyle } = require("discord.js");
 const invitaciones = require("../systems/invitaciones");
 const { fmtNumero } = require("../core/formato");
 const { boton, recortar } = require("./v2Comun");
-const { bloque } = require("./perfil/secciones");
+const { bloque, botonVolverEconomia } = require("./perfil/secciones");
 const { pantalla } = require("./perfil/pantallaV2");
 const { ABIERTAS } = require("./economiaSecciones");
 
@@ -38,7 +38,7 @@ function pantallaInvitaciones(guildId, userId, presentes = null, { origen = null
     const origenValido = ABIERTAS.includes(origen) ? origen : null;
     const seccion = origenValido || "retos";
     const fila = new ActionRowBuilder().addComponents(
-        boton(`perfil_ecosec_${userId}_${userId}_${seccion}`, "◀ Economía", ButtonStyle.Secondary),
+        botonVolverEconomia(userId, userId, seccion),
         boton(`perfil_invitacionesinfo_${userId}_${userId}`, "ℹ️", ButtonStyle.Secondary),
     );
     return pantalla({

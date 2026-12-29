@@ -5,7 +5,7 @@ const dinero = require("../systems/dinero");
 const negocios = require("../systems/negocios");
 const { fmtNumero } = require("../core/formato");
 const { boton, texto } = require("./v2Comun");
-const { bloque, conOrigen } = require("./perfil/secciones");
+const { bloque, conOrigen, botonVolverEconomia } = require("./perfil/secciones");
 const { pantalla } = require("./perfil/pantallaV2");
 const { ABIERTAS } = require("./economiaSecciones");
 
@@ -80,7 +80,7 @@ function buildNegocios(userId, aviso = null, { origen = null } = {}) {
         ButtonStyle.Primary,
         !e.negocios.length || dinero.negro(userId) <= 0,
     );
-    const volver = boton(`perfil_ecosec_${userId}_${userId}_${seccion}`, "◀ Economía", ButtonStyle.Secondary);
+    const volver = botonVolverEconomia(userId, userId, seccion);
     const info = boton(`perfil_negociosinfo_${userId}_${userId}`, "ℹ️", ButtonStyle.Secondary);
     const elementos = [bloque("🏪 Tus negocios", lineasNegocios(e)), bloqueDinero(userId, e), new ActionRowBuilder().addComponents(menu)];
     if (aviso) elementos.unshift(texto(aviso));

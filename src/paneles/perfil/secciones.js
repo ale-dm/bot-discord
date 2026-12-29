@@ -43,6 +43,12 @@ const bloque = (titulo, resumen = "") => textoSeccion(titulo, resumen);
 const botonAbrir = (customId) => new ButtonBuilder().setCustomId(customId).setLabel(ABRIR).setStyle(ButtonStyle.Secondary);
 const botonSecciones = (customId) => new ButtonBuilder().setCustomId(customId).setLabel(VOLVER).setStyle(ButtonStyle.Secondary);
 
+/** Botón «◀ Economía» para volver a la portada o a una sección concreta de 💰 Economía. */
+function botonVolverEconomia(viewerId, targetId = viewerId, seccion = null) {
+    const customId = seccion ? `perfil_ecosec_${viewerId}_${targetId}_${seccion}` : `perfil_eco_${viewerId}_${targetId}`;
+    return new ButtonBuilder().setCustomId(customId).setLabel("◀ Economía").setStyle(ButtonStyle.Secondary);
+}
+
 /** Añade al customId el origen `_sec_<sección>` para que la subpantalla vuelva a su sección. */
 const conOrigen = (id, origen) => (origen ? `${id}_sec_${origen}` : id);
 
@@ -76,6 +82,7 @@ module.exports = {
     filaTexto,
     bloque,
     conOrigen,
+    botonVolverEconomia,
     origenDeId,
     cabeceraSeccion,
     indiceSecciones,

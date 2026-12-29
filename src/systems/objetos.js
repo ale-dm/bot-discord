@@ -10,10 +10,8 @@ const log = createLogger("Objetos");
 const USABLES = new Set(["rol", "consumible"]);
 const esUsable = (obj) => USABLES.has(String(obj?.tipo || "").toLowerCase());
 
-/** Objetos de alguien agrupados (con cuántos tiene), los más recientes primero; con filtros opcionales. */
-function inventarioDe(userId, { categoria, rareza } = {}) {
-    const where = ["inventario.userId = ?"];
-    const params = [userId];
+/** Añade a `where`/`params` los filtros SQL opcionales de categoría y rareza de `objeto`. */
+function filtroCategoriaRareza(where, params, { categoria, rareza } = {}) {
     if (categoria) {
         where.push("objeto.categoria = ?");
         params.push(categoria);
@@ -22,6 +20,13 @@ function inventarioDe(userId, { categoria, rareza } = {}) {
         where.push("objeto.rareza = ?");
         params.push(rareza);
     }
+}
+
+/** Objetos de alguien agrupados (con cuántos tiene), los más recientes primero; con filtros opcionales. */
+function inventarioDe(userId, { categoria, rareza } = {}) {
+    const where = ["inventario.userId = ?"];
+    const params = [userId];
+    filtroCategoriaRareza(where, params, { categoria, rareza });
     return db
         .prepare(
             `SELECT inventario.itemId, objeto.*, COUNT(*) AS cantidad
@@ -111,4 +116,4 @@ async function usarObjeto(userId, objetoId, member, guild, etiqueta = userId) {
     return { ok, mensaje, obj };
 }
 
-module.exports = { inventarioDe, usarObjeto, esUsable };
+module.exports = { inventarioDe, usarObjeto, esUsable, filtroCategoriaRareza };

@@ -4,9 +4,7 @@
 const { momentoMadrid, lunesDe } = require("../../core/zonaMadrid");
 const { DIA_MS, DURACION_TEMPORADA_DIAS, ORIGEN, monedasDelNivel } = require("../pase/constantes");
 const { nivelDe } = require("../pase/niveles");
-
-const TIPOS_EXCLUIDOS = new Set(["transferencia", "banco", "admin", "prestamo"]);
-const PORCENTAJE_DEFECTO = 5;
+const { TIPOS_EXCLUIDOS, PORCENTAJE_POR_DEFECTO, impuestoConTramos } = require("../impuestos/regla");
 const AJUSTES = {
     "logros.reward_multiplier": 1,
     "logros.disabled_categories": "",
@@ -70,32 +68,29 @@ function reglaDeIngreso(ctx, guildId, tipo) {
     if (!regla) {
         // impuestos.calcularImpuesto siembra la regla general del 5 % si el servidor no tiene ninguna regla.
         const hay = ctx.db.prepare("SELECT 1 FROM impuestos_reglas WHERE guildId = ? LIMIT 1").get(String(guildId));
-        if (!hay) regla = { id: null, porcentaje: PORCENTAJE_DEFECTO, destino: "bote" };
+        if (!hay) regla = { id: null, porcentaje: PORCENTAJE_POR_DEFECTO, destino: "bote" };
     }
     ctx.impuestos.set(clave, regla);
     return regla;
 }
 
 function impuestoDeRegla(ctx, regla, cantidad) {
-    if (!regla.id) return Math.floor((cantidad * regla.porcentaje) / 100);
-    if (!ctx.tramos.has(regla.id)) {
-        const extra = ctx.db.prepare("SELECT desde, porcentaje FROM impuestos_tramos WHERE reglaId = ? ORDER BY desde").all(regla.id);
-        ctx.tramos.set(regla.id, extra);
+    let extra = [];
+    if (regla.id) {
+        if (!ctx.tramos.has(regla.id)) {
+            ctx.tramos.set(
+                regla.id,
+                ctx.db.prepare("SELECT desde, porcentaje FROM impuestos_tramos WHERE reglaId = ? ORDER BY desde").all(regla.id),
+            );
+        }
+        extra = ctx.tramos.get(regla.id);
     }
-    const tramos = [{ desde: 0, porcentaje: regla.porcentaje }, ...ctx.tramos.get(regla.id)];
-    if (tramos.length === 1) return Math.floor((cantidad * regla.porcentaje) / 100);
-    let total = 0;
-    tramos.forEach((t, i) => {
-        const hasta = i + 1 < tramos.length ? tramos[i + 1].desde : Infinity;
-        const parte = Math.max(0, Math.min(cantidad, hasta) - t.desde);
-        total += (parte * t.porcentaje) / 100;
-    });
-    return Math.floor(total);
+    return impuestoConTramos(regla.porcentaje, extra, cantidad);
 }
 
 /** El impuesto de ingreso que se cobraría, o null: mismo reparto por reglas y tramos que systems/impuestos. */
 function impuestoDe(ctx, guildId, tipo, cantidad) {
-    if (!guildId || TIPOS_EXCLUIDOS.has(tipo)) return null;
+    if (!guildId || TIPOS_EXCLUIDOS.includes(tipo)) return null;
     const regla = reglaDeIngreso(ctx, guildId, tipo);
     if (!regla) return null;
     const impuesto = impuestoDeRegla(ctx, regla, cantidad);

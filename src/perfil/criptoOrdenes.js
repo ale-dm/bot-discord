@@ -4,7 +4,6 @@ const { MessageFlags } = require("discord.js");
 const mercado = require("../systems/cripto/mercado");
 const ordenes = require("../systems/cripto/ordenes");
 const ventaPorMonedas = require("../systems/cripto/ventaPorMonedas");
-const guildSettings = require("../systems/guildSettings");
 const panel = require("../paneles/cripto/ordenes");
 const operar = require("../paneles/cripto/operar");
 const { createLogger } = require("../core/logger");
@@ -41,9 +40,8 @@ const BOTONES = [
         (id) => id.startsWith("criptoord_vender_ok_"),
         async (i, id) => {
             const neto = Number(tras(id, "criptoord_vender_ok_"));
-            const cfg = guildSettings.getSettings(i.guildId).cripto;
-            const tenencia = mercado.getUserCarteras(i.user.id).find((r) => r.cripto === mercado.TTCL.simbolo)?.cantidad || 0;
-            const q = ventaPorMonedas.cotizarPorMonedas(tenencia, neto, Number(cfg.fee_sell_pct || 0));
+            const tenencia = mercado.tenenciaTtcl(i.user.id);
+            const q = ventaPorMonedas.cotizarPorMonedas(tenencia, neto, mercado.limitesVenta(i.guildId).fee);
             const r = q.ok
                 ? await mercado.ejecutarVenta(i.guildId, i.user.id, mercado.TTCL.simbolo, 100, { ttcl: q.ttcl })
                 : { ok: false, msg: q.motivo };

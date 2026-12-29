@@ -10,6 +10,23 @@ beforeEach(() => {
     db.prepare("DELETE FROM impuestos_bote WHERE guildId = ?").run(G);
 });
 
+test("la regla pura de tramos reparte igual que el motor y comparte los tipos excluidos", () => {
+    const { TIPOS_EXCLUIDOS, impuestoConTramos } = require("../src/systems/impuestos/regla");
+    expect(TIPOS_EXCLUIDOS).toEqual(impuestos.TIPOS_EXCLUIDOS);
+    expect(impuestoConTramos(10, [], 1234)).toBe(123);
+    expect(impuestoConTramos(10, [{ desde: 1000, porcentaje: 50 }], 1234)).toBe(217);
+    expect(
+        impuestoConTramos(
+            10,
+            [
+                { desde: 1000, porcentaje: 50 },
+                { desde: 2000, porcentaje: 0 },
+            ],
+            5000,
+        ),
+    ).toBe(100 + 500);
+});
+
 test("sin ninguna regla, al primer cálculo se siembra la de por defecto (5% sobre ingresos, al bote)", () => {
     expect(impuestos.listarReglas(G)).toEqual([]);
     const r = impuestos.calcularImpuesto(G, "trabajo", 100);

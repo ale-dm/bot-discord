@@ -2,6 +2,15 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-29 (🧹 Limpieza: lógica repetida de economía, tienda, cripto y cine, #1276)
+
+- **Impuestos y premios**: `systems/impuestos/regla` reúne `TIPOS_EXCLUIDOS`, `PORCENTAJE_POR_DEFECTO` e `impuestoConTramos` sin cargar `core/db`; `impuestos/tramos` y `premios/calculo` lo usan (mismos tramos, redondeo hacia abajo y regla general del 5 %). `semanaDe` y `temporadaDe` se quedan donde estaban.
+- **Tienda**: `systems/objetos.filtroCategoriaRareza` comparte el filtro SQL de categoría y rareza del catálogo y del inventario.
+- **Cine y recomendaciones**: `paneles/sugerenciasComun` comparte las líneas «Porque …» y la fila 📥 `recomendar_pedir_*`; se conservan títulos, colores, footers, «visteis»/«viste», el recorte 30/80 y la fila «quiero ver» solo en las recomendaciones.
+- **Cripto**: `mercado.tenenciaTtcl` es la única lectura de la tenencia de TTCL (operar, cartera, órdenes, perfil y estadísticas); `mercado.limitesCompra` y `limitesVenta` leen límites y comisiones con la semántica del mercado (mínimo 1, máximo ≥ mínimo, comisión ≥ 0) para panel, órdenes, perfil y ejecución, con los mismos mensajes. Con una comisión negativa en los ajustes, el panel muestra 0 %, como ya aplicaba el mercado.
+- **Botón ◀ Economía**: `perfil/secciones.botonVolverEconomia` sirve a Economía y a las seis subpantallas; conserva `perfil_ecosec_*`, `perfil_eco_*` y la ruta antigua `dinero_panel` sin cruzarlas.
+- **Pruebas y documentación**: nuevo `tests/criptoComunes.test.js` (tenencia de TTCL, límites y comisiones normales y con comisión negativa, mínimo 0 o vacío y datos guardados) y casos nuevos en `tests/impuestos.test.js`, `tests/premiosAutomaticos.test.js`, `tests/recomendaciones.test.js` y `tests/tiendaPanel.test.js`; actualizado `docs/SIGUIENTES_PASOS.md` (épica #1256: #1276 hecho). Sin migraciones. Lint, formato y Jest equivalentes a `npm run check` con `npx` (esta máquina no tiene `bun`): en verde (431 suites, 5255 tests).
+
 ## 2026-12-29 (🧹 Limpieza: lógica repetida de perfil, pase y niveles, #1275)
 
 - **Niveles**: `xp/rankingMes` expone `getTopMes` y `puestoMes` con el SQL común de los rankings mensuales; `getTopXpMes`/`puestoXpMes` y `progreso.getTopVozMes`/`puestoVozMes` los usan conservando alias (`xp`, `voz_segundos`), `HAVING SUM(...) > 0`, desempate por `userId` y filtro de `presentes`.
