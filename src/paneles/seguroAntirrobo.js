@@ -5,7 +5,7 @@ const seguro = require("../systems/seguroAntirrobo");
 const dinero = require("../systems/dinero");
 const { fmtNumero } = require("../core/formato");
 const { boton, texto } = require("./v2Comun");
-const { bloque, conOrigen } = require("./perfil/secciones");
+const { bloque, conOrigen, botonVolverEconomia } = require("./perfil/secciones");
 const { pantalla } = require("./perfil/pantallaV2");
 const { ABIERTAS } = require("./economiaSecciones");
 
@@ -40,7 +40,7 @@ function buildSeguro(userId, guildId, aviso = null, { origen = null } = {}) {
             ButtonStyle.Success,
             gastable < cfg.precio,
         ),
-        boton(`perfil_ecosec_${userId}_${userId}_${seccion}`, "◀ Economía", ButtonStyle.Secondary),
+        botonVolverEconomia(userId, userId, seccion),
         boton(`perfil_seguroinfo_${userId}_${userId}`, "ℹ️", ButtonStyle.Secondary),
     );
     return pantalla({

@@ -7,7 +7,7 @@ const { pantalla, fmtMonedas } = require("./comun");
 
 async function pantallaCartera(userId) {
     const embed = new EmbedBuilder().setTitle("💼 Tu cartera").setColor(0x9b59b6);
-    const tenencia = mercado.getUserCarteras(userId).find((r) => r.cripto === mercado.TTCL.simbolo)?.cantidad || 0;
+    const tenencia = mercado.tenenciaTtcl(userId);
     const realizada = mercado.gananciaRealizadaTtcl(userId);
     const lineaRealizada = `**Ganancia realizada:** ${realizada > 0 ? "+" : realizada < 0 ? "−" : ""}${fmtMonedas(Math.abs(realizada))} (ventas ya cobradas, con su comisión)`;
 

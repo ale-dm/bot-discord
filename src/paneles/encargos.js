@@ -5,7 +5,7 @@ const { ActionRowBuilder, ButtonStyle } = require("discord.js");
 const encargos = require("../systems/encargos");
 const { fmtNumero } = require("../core/formato");
 const { boton, texto } = require("./v2Comun");
-const { bloque } = require("./perfil/secciones");
+const { bloque, botonVolverEconomia } = require("./perfil/secciones");
 const { pantalla } = require("./perfil/pantallaV2");
 const { ABIERTAS } = require("./economiaSecciones");
 
@@ -36,7 +36,7 @@ function pantallaEncargos(guildId, userId, aviso = "", { origen = null } = {}) {
     elementos.push(texto(`-# Caducan <t:${Math.floor(fin / 1000)}:R> · sin penalización.`));
     elementos.push(...lista.map(bloqueEncargo));
     const fila = new ActionRowBuilder().addComponents(
-        boton(`perfil_ecosec_${userId}_${userId}_${seccion}`, "◀ Economía", ButtonStyle.Secondary),
+        botonVolverEconomia(userId, userId, seccion),
         boton(`perfil_encargosinfo_${userId}_${userId}`, "ℹ️", ButtonStyle.Secondary),
     );
     return pantalla({

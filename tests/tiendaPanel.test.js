@@ -3,6 +3,7 @@
 const db = require("../src/core/db");
 const comando = require("../src/commands/economia/tienda");
 const paneles = require("../src/paneles/tienda");
+const tienda = require("../src/systems/tienda");
 
 const G = "guild-tienda-panel";
 
@@ -50,6 +51,13 @@ describe("/tienda sin opciones", () => {
 });
 
 describe("filtros del catálogo", () => {
+    test("los filtros de categoría y rareza se combinan en el catálogo", () => {
+        expect(tienda.itemsTienda({ categoria: "armas", rareza: "épico" }).map((i) => i.nombre)).toEqual(["Espada larga"]);
+        expect(tienda.itemsTienda({ categoria: "armas", rareza: "raro" }).map((i) => i.nombre)).toEqual(["Espada corta"]);
+        expect(tienda.itemsTienda({ rareza: "común" }).map((i) => i.nombre)).toContain("Poción roja");
+        expect(tienda.itemsTienda({ rareza: "común" }).map((i) => i.nombre)).not.toContain("Espada corta");
+    });
+
     test("el menú de categoría deja solo esa categoría; elegir 'todas' lo quita", async () => {
         const u = "filtro-a";
         const sel = interaccion(u, { customId: "tienda_filtro_categoria_catalogo", values: ["pociones"] });

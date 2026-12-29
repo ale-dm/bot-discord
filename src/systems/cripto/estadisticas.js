@@ -58,7 +58,7 @@ function resumenPeriodo(dias, ahora = Date.now()) {
  * medio de sus compras. Es la cuenta de la 💼 Cartera, y el ranking usa esta misma función para que las cifras coincidan.
  */
 function gananciaSinVender(userId, precio = mercado.getTtclPrecio()) {
-    const tenencia = mercado.getUserCarteras(userId).find((r) => r.cripto === mercado.TTCL.simbolo)?.cantidad || 0;
+    const tenencia = mercado.tenenciaTtcl(userId);
     const costeMedio = mercado.costeMedioTtcl(userId);
     const valor = tenencia * precio;
     return { tenencia, costeMedio, valor, ganancia: valor - tenencia * costeMedio };

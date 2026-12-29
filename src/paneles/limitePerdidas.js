@@ -13,7 +13,7 @@ const {
 const limitePerdidas = require("../systems/limitePerdidas");
 const { fmtNumero } = require("../core/formato");
 const { boton, texto } = require("./v2Comun");
-const { bloque, conOrigen } = require("./perfil/secciones");
+const { bloque, conOrigen, botonVolverEconomia } = require("./perfil/secciones");
 const { pantalla } = require("./perfil/pantallaV2");
 const { ABIERTAS } = require("./economiaSecciones");
 
@@ -47,7 +47,7 @@ function filaLimite(userId, actual, { origen, seccion }) {
     return new ActionRowBuilder().addComponents(
         boton(conOrigen("dinero_limite_editar", origen), "✏️ Poner o cambiar", ButtonStyle.Primary),
         boton(conOrigen("dinero_limite_quitar", origen), "🗑️ Quitar", ButtonStyle.Danger, !actual || actual.pendiente?.limite === 0),
-        boton(`perfil_ecosec_${userId}_${userId}_${seccion}`, "◀ Economía", ButtonStyle.Secondary),
+        botonVolverEconomia(userId, userId, seccion),
         boton(`perfil_limiteinfo_${userId}_${userId}`, "ℹ️", ButtonStyle.Secondary),
     );
 }

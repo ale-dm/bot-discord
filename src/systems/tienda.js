@@ -4,6 +4,7 @@ const guildSettings = require("./guildSettings");
 const dinero = require("./dinero");
 const impuestos = require("./impuestos");
 const ventajas = require("./ventajas");
+const { filtroCategoriaRareza } = require("./objetos");
 const { createLogger } = require("../core/logger");
 
 const log = createLogger("Tienda");
@@ -35,14 +36,7 @@ function itemsTienda({ busqueda, soloDisponibles, categoria, rareza } = {}) {
         params.push(`%${busqueda}%`, `%${busqueda}%`);
     }
     if (soloDisponibles) where.push("(tienda.stock IS NULL OR tienda.stock > 0)");
-    if (categoria) {
-        where.push("objeto.categoria = ?");
-        params.push(categoria);
-    }
-    if (rareza) {
-        where.push("objeto.rareza = ?");
-        params.push(rareza);
-    }
+    filtroCategoriaRareza(where, params, { categoria, rareza });
     const filtro = where.length ? ` WHERE ${where.join(" AND ")}` : "";
     return db
         .prepare(`${SELECT_ITEM}${filtro} ORDER BY tienda.id ASC`)
