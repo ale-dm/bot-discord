@@ -83,11 +83,6 @@ function filasDeInicio(guildId, total) {
     return [fila, ajustes, extra];
 }
 
-const filaVolver = () =>
-    new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("paneladmin_sonidos_home").setLabel("◀ Volver a sonidos").setStyle(ButtonStyle.Secondary),
-    );
-
 /**
  * Una pantalla con un menú para elegir un sonido, por páginas de 25. `modo` es borrar, probar o editar: da el customId del
  * menú (`paneladmin_sonidos_<modo>_select`) y el de los botones de página (`paneladmin_sonidos_<modo>_p_<n>`).
@@ -103,7 +98,7 @@ function buildElegir(guildId, modo, pagina, { titulo, descripcion, placeholder, 
     return {
         content: "",
         embeds: [embed],
-        components: [new ActionRowBuilder().addComponents(menu), ...(paginas ? [paginas] : []), filaVolver()],
+        components: [new ActionRowBuilder().addComponents(menu), ...(paginas ? [paginas] : []), ajustesAdmin.filaVolver()],
     };
 }
 
@@ -158,7 +153,7 @@ function buildOpcionesEditar(sonido) {
         ...ajustesAdmin.botonesDeAjustes(sonido),
         new ButtonBuilder().setCustomId("paneladmin_sonidos_editar").setLabel("◀ Otro sonido").setStyle(ButtonStyle.Secondary),
     );
-    return { content: "", embeds: [embed], components: [fila, ajustes, filaVolver()] };
+    return { content: "", embeds: [embed], components: [fila, ajustes, ajustesAdmin.filaVolver()] };
 }
 
 function modalSubir() {
@@ -245,7 +240,7 @@ async function handleSonidosModal(interaction) {
         const nombre = interaction.fields.getTextInputValue("nombre");
         const subido = interaction.fields.getUploadedFiles("archivo")?.first?.() || null;
         if (!subido) {
-            await responder(interaction, "❌ No llegó ningún archivo.");
+            await ajustesAdmin.responder(interaction, "❌ No llegó ningún archivo.");
             return true;
         }
         const r = await sonidos.guardar(guildId, {
@@ -254,41 +249,36 @@ async function handleSonidosModal(interaction) {
             userId: interaction.user.id,
         });
         if (!r.ok) {
-            await responder(interaction, `❌ ${r.motivo}`);
+            await ajustesAdmin.responder(interaction, `❌ ${r.motivo}`);
             return true;
         }
         log.info(`${interaction.user.tag} añadió el sonido «${r.sonido.nombre}» en ${guildId}`);
-        await responder(interaction, `✅ Sonido **${r.sonido.nombre}** añadido. Ya sale en /sonidos.`);
+        await ajustesAdmin.responder(interaction, `✅ Sonido **${r.sonido.nombre}** añadido. Ya sale en /sonidos.`);
         return true;
     }
 
     if (renombrar) {
         const r = sonidos.renombrar(guildId, renombrar[1], interaction.fields.getTextInputValue("nombre"));
-        if (!r.ok) await responder(interaction, `❌ ${r.motivo}`);
+        if (!r.ok) await ajustesAdmin.responder(interaction, `❌ ${r.motivo}`);
         else {
             log.info(`${interaction.user.tag} renombró un sonido a «${r.sonido.nombre}» en ${guildId}`);
-            await responder(interaction, `✅ Ahora se llama **${r.sonido.nombre}**.`);
+            await ajustesAdmin.responder(interaction, `✅ Ahora se llama **${r.sonido.nombre}**.`);
         }
         return true;
     }
 
     const subido = interaction.fields.getUploadedFiles("archivo")?.first?.() || null;
     if (!subido) {
-        await responder(interaction, "❌ No llegó ningún archivo.");
+        await ajustesAdmin.responder(interaction, "❌ No llegó ningún archivo.");
         return true;
     }
     const r = await sonidos.reemplazarArchivo(guildId, archivo[1], { nombreArchivo: subido.name, url: subido.url, tamano: subido.size });
-    if (!r.ok) await responder(interaction, `❌ ${r.motivo}`);
+    if (!r.ok) await ajustesAdmin.responder(interaction, `❌ ${r.motivo}`);
     else {
         log.info(`${interaction.user.tag} cambió el archivo de «${r.sonido.nombre}» en ${guildId}`);
-        await responder(interaction, `✅ Archivo de **${r.sonido.nombre}** cambiado.`);
+        await ajustesAdmin.responder(interaction, `✅ Archivo de **${r.sonido.nombre}** cambiado.`);
     }
     return true;
-}
-
-/** Una respuesta privada que no tumba el manejador si el token ya caducó. */
-function responder(interaction, texto) {
-    return interaction.reply(efimero(texto)).catch((e) => log.warn(`No pude responder en el panel de sonidos: ${e.message}`));
 }
 
 /**

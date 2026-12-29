@@ -7,13 +7,13 @@ const { EventEmitter } = require("events");
 const { AudioPlayerStatus, getVoiceConnection } = require("@discordjs/voice");
 const db = require("../core/db");
 const { createLogger } = require("../core/logger");
-const guildSettings = require("./guildSettings");
 const conversacionVoz = require("./conversacionVoz");
 const ajustes = require("./sonidos/ajustes");
 const { MAX_BYTES, descargar } = require("./sonidos/descarga");
 const { carpetaRaiz } = require("./sonidos/carpeta");
 const { avisar } = require("./sonidos/cambios");
-const { silencioAhora, avisoSilencio } = require("./sonidos/silencio");
+const { silencioAhora, avisoSilencio, silencioDe } = require("./sonidos/silencio");
+const { altaConArchivo } = require("./sonidos/alta");
 const { motivoNoSePuede } = require("./sonidos/reglas");
 const reproduccion = require("./sonidos/reproduccion");
 const { pararLecturas } = require("./sonidos/pararTts");
@@ -62,9 +62,11 @@ function validarArchivo(archivo) {
     return { ok: true, ext };
 }
 
-/** Por qué no cabe un sonido nuevo con ese nombre (nombre repetido), o null. */
-function motivoNoCabe(guildId, nombre) {
-    const repetido = db.prepare("SELECT 1 FROM sonidos WHERE guildId = ? AND nombre = ? COLLATE NOCASE").get(String(guildId), nombre);
+/** Por qué no cabe un sonido con ese nombre (nombre repetido), o null. `exceptoId` ignora ese mismo sonido. */
+function motivoNoCabe(guildId, nombre, exceptoId = null) {
+    const repetido = db
+        .prepare("SELECT 1 FROM sonidos WHERE guildId = ? AND nombre = ? COLLATE NOCASE AND id != ?")
+        .get(String(guildId), nombre, Number(exceptoId) || 0);
     return repetido ? `Ya hay un sonido que se llama «${nombre}».` : null;
 }
 
@@ -72,22 +74,23 @@ function motivoNoCabe(guildId, nombre) {
 function insertar(guildId, { nombre, ext, datos, userId }) {
     const motivo = motivoNoCabe(guildId, nombre);
     if (motivo) return { ok: false, motivo };
-    const { lastInsertRowid } = db
-        .prepare("INSERT INTO sonidos (guildId, nombre, archivo, creado_por, creado_en) VALUES (?, ?, ?, ?, ?)")
-        .run(String(guildId), nombre, "pendiente", String(userId), Date.now());
-    const nombreFichero = `${lastInsertRowid}${ext}`;
-    try {
-        fs.mkdirSync(carpetaDe(guildId), { recursive: true });
-        fs.writeFileSync(path.join(carpetaDe(guildId), nombreFichero), datos);
-    } catch (e) {
-        db.prepare("DELETE FROM sonidos WHERE id = ?").run(lastInsertRowid);
-        log.warn(`No se pudo guardar el sonido ${nombre}: ${e.message}`);
-        return { ok: false, motivo: "No pude guardar el archivo." };
-    }
-    db.prepare("UPDATE sonidos SET archivo = ? WHERE id = ?").run(nombreFichero, lastInsertRowid);
+    const alta = altaConArchivo({
+        carpeta: carpetaDe(guildId),
+        insertar: () =>
+            db
+                .prepare("INSERT INTO sonidos (guildId, nombre, archivo, creado_por, creado_en) VALUES (?, ?, ?, ?, ?)")
+                .run(String(guildId), nombre, "pendiente", String(userId), Date.now()).lastInsertRowid,
+        actualizar: (id, fichero) => db.prepare("UPDATE sonidos SET archivo = ? WHERE id = ?").run(fichero, id),
+        borrar: (id) => db.prepare("DELETE FROM sonidos WHERE id = ?").run(id),
+        ext,
+        datos,
+        log,
+        etiqueta: `el sonido ${nombre}`,
+    });
+    if (!alta.ok) return alta;
     log.info(`Sonido «${nombre}» añadido en ${guildId} por ${userId}`);
     avisar(guildId);
-    return { ok: true, sonido: obtener(guildId, lastInsertRowid) };
+    return { ok: true, sonido: obtener(guildId, alta.id) };
 }
 
 /**
@@ -114,13 +117,8 @@ function renombrar(guildId, id, nombre) {
     if (!n.ok) return n;
     const sonido = obtener(guildId, id);
     if (!sonido) return { ok: false, motivo: "Ese sonido ya no existe." };
-    if (
-        db
-            .prepare("SELECT 1 FROM sonidos WHERE guildId = ? AND nombre = ? COLLATE NOCASE AND id != ?")
-            .get(String(guildId), n.nombre, sonido.id)
-    ) {
-        return { ok: false, motivo: `Ya hay un sonido que se llama «${n.nombre}».` };
-    }
+    const motivo = motivoNoCabe(guildId, n.nombre, sonido.id);
+    if (motivo) return { ok: false, motivo };
     db.prepare("UPDATE sonidos SET nombre = ? WHERE id = ?").run(n.nombre, sonido.id);
     log.info(`Sonido «${sonido.nombre}» renombrado a «${n.nombre}» en ${guildId}`);
     avisar(guildId);
@@ -137,9 +135,9 @@ async function reemplazarArchivo(guildId, id, archivo) {
     if (!sonido) return { ok: false, motivo: "Ese sonido ya no existe." };
     const gid = String(guildId);
     if (reproduccion.sonandoEste(gid, sonido.id)) return { ok: false, motivo: "Ese sonido está sonando ahora. Prueba en un momento." };
-    const ext = path.extname(archivo.nombreArchivo || "").toLowerCase();
-    if (!EXTENSIONES.includes(ext)) return { ok: false, motivo: `Formato no válido. Vale ${EXTENSIONES.join(", ")}.` };
-    if (Number(archivo.tamano || 0) > MAX_BYTES) return { ok: false, motivo: "El archivo pasa de 1 MB." };
+    const formato = validarArchivo(archivo);
+    if (!formato.ok) return formato;
+    const { ext } = formato;
 
     // Desde aquí no hay más await hasta reservar: la comprobación de arriba sigue valiendo.
     reservados.add(sonido.id);
@@ -200,13 +198,6 @@ const ocupacion = require("./ocupacion");
 /** ¿Suena ahora mismo algún sonido en el servidor? (lo mira /voz para no cortarlo). */
 const sonando = (guildId) => reproduccion.haySonidos(guildId);
 ocupacion.registrar("sonidos", sonando, ocupacion.REINTENTO_CORTO_MS);
-
-/** Los ajustes de silencio del servidor, como { apagado, desde, hasta } (`deps.silencio` los sustituye en los tests). */
-function silencioDe(id, deps) {
-    if (deps.silencio) return deps.silencio;
-    const { apagado, silencio_desde: desde, silencio_hasta: hasta } = guildSettings.getSettings(id).sonidos;
-    return { apagado, desde, hasta };
-}
 
 /**
  * Suena un archivo en el canal: horario de silencio (#330), por la presencia de /voz o entrando al canal de quien lo pide

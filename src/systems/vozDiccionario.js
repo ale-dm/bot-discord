@@ -3,13 +3,12 @@
 // reemplazos y sin interpretar lo escrito como expresión regular. Solo cambia lo que se oye.
 const db = require("../core/db");
 const { limpiarTexto } = require("../core/texto");
+const { idValido, claveDe } = require("./vozComun");
 
 const MAX_ENTRADAS = 50;
 const MAX_ESCRITO = 50;
 const MAX_PRONUNCIADO = 100;
 const MAX_SALIDA = 500;
-
-const claveDe = (texto) => limpiarTexto(texto).toLocaleLowerCase("es");
 
 /** ¿Es letra, número o guion bajo? Marca los límites de una palabra entera. */
 const esDePalabra = (caracter) => /[\p{L}\p{N}_]/u.test(caracter || "");
@@ -23,8 +22,8 @@ const listar = (guildId) =>
         .all(String(guildId));
 
 const obtener = (guildId, id) => {
-    const numero = Number(id);
-    if (!Number.isInteger(numero) || numero <= 0) return null;
+    const numero = idValido(id);
+    if (!numero) return null;
     return (
         db
             .prepare("SELECT id, escrito, pronunciado, creado_en FROM voz_diccionario WHERE guildId = ? AND id = ?")
@@ -80,8 +79,8 @@ function cambiar(guildId, id, datos = {}) {
 
 /** Quita una entrada; devuelve si existía. */
 function borrar(guildId, id) {
-    const numero = Number(id);
-    if (!Number.isInteger(numero) || numero <= 0) return false;
+    const numero = idValido(id);
+    if (!numero) return false;
     return db.prepare("DELETE FROM voz_diccionario WHERE guildId = ? AND id = ?").run(String(guildId), numero).changes > 0;
 }
 

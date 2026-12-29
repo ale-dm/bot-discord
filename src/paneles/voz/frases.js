@@ -1,18 +1,17 @@
 // ⭐ Frases guardadas de /voz (#705): pantalla privada para guardar, lanzar y borrar tus frases (hasta 10 por persona y
 // servidor). Lanzar aplica las reglas de ✍️ Decir con tu voz guardada o la del servidor; nadie ve ni lanza las ajenas.
 const { ButtonStyle, LabelBuilder, ModalBuilder, StringSelectMenuBuilder, TextInputBuilder, TextInputStyle } = require("discord.js");
-const { createLogger } = require("../../core/logger");
 const { efimero } = require("../../discord/respuestas");
 const tts = require("../../systems/tts");
 const vozAjustes = require("../../systems/duende/vozAjustes");
 const vozFrases = require("../../systems/vozFrases");
 const { SIN_MENCIONES, boton, contenedor, fila, privadoV2, recortar, separador, texto } = require("../../panelSonidos/v2");
 const { COLOR_AZUL, IDS } = require("./constantes");
-const { limpio, quienDe } = require("./comun");
+const { limpio } = require("./comun");
 const { vozDeSiempre } = require("./formularios");
 const { filaGuardar, prepararLectura } = require("./guardarSonido");
+const { avisoPosterior, encolarLectura } = require("./encolar");
 
-const log = createLogger("Voz");
 const CAMPO_NOMBRE = "nombre";
 const CAMPO_TEXTO = "texto";
 const AVISO_SIN_FRASE = "Esa frase ya no existe.";
@@ -155,23 +154,8 @@ async function lanzar(interaction, id, deps = {}) {
         .trim()
         .slice(0, sistema.MAX_TEXTO || tts.MAX_TEXTO);
     let respondida = null;
-    const avisar = (content) =>
-        Promise.resolve(respondida)
-            .then(() => interaction.followUp(efimero(content)))
-            .catch((e) => log.warn(`No pude avisar de una frase de /voz en ${guildId}: ${e.message}`));
-    const r = sistema.encolar(
-        guildId,
-        {
-            texto: textoLimpio,
-            voz,
-            usuarioId: interaction.user?.id,
-            autor: quienDe(interaction),
-            canal: interaction.member?.voice?.channel ?? null,
-            origen: "tts",
-            avisar,
-        },
-        deps.ttsDeps || {},
-    );
+    const avisar = avisoPosterior(interaction, () => respondida, "una frase de /voz");
+    const r = encolarLectura(interaction, sistema, deps, { texto: textoLimpio, voz, avisar });
     if (!r.ok) return interaction.reply(efimero(r.motivo));
     const etiqueta = aj.describir(voz);
     const content = r.arranca

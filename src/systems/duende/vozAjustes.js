@@ -3,7 +3,7 @@
 // lo que la personalidad deja en null se hereda del global. Velocidad, tono y volumen son porcentajes sobre lo normal.
 const guildSettings = require("../guildSettings");
 const perfiles = require("./perfiles");
-const { VOCES_EDGE, nombreVoz } = require("../../services/edgeTts");
+const { VOCES_EDGE, nombreVoz, vozValida } = require("../../services/edgeTts");
 
 const VOZ_POR_DEFECTO = "es-ES-AlvaroNeural";
 const VELOCIDADES = [-50, -30, -20, -10, 0, 10, 20, 30, 50, 75, 100];
@@ -18,8 +18,6 @@ function numeroValido(campo, valor) {
     const n = Number(valor);
     return RANGOS[campo].includes(n) ? n : null;
 }
-
-const vozValida = (voz) => (VOCES_EDGE.some((v) => v.id === voz) ? voz : null);
 
 /** El ajuste global del servidor (si no hay, DUENDE_TTS_VOICE y todo normal). */
 function vozGlobal(guildId) {

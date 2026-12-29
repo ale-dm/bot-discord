@@ -11,9 +11,10 @@ const vozEfectos = require("../../systems/vozEfectos");
 const ttsService = require("../../services/tts");
 const { FLAG_V2, SIN_MENCIONES, boton, contenedor, fila, texto } = require("../../panelSonidos/v2");
 const { COLOR_AZUL, IDS, PANEL_ANTIGUO } = require("./constantes");
-const { limpio, pantallaAviso, quienDe } = require("./comun");
+const { limpio, pantallaAviso } = require("./comun");
 const { vozDeFormulario, efectoDeFormulario, sonidoElegido } = require("./formularios");
 const { filaGuardar, prepararLectura } = require("./guardarSonido");
+const { avisoPosterior, encolarLectura } = require("./encolar");
 
 const log = createLogger("Voz");
 const ARCHIVO = "prueba-voz.wav";
@@ -97,25 +98,14 @@ async function confirmar(interaction, token, deps = {}) {
     const p = prueba.obtener(token, { guildId: interaction.guildId, userId: interaction.user?.id, ahora: deps.ahora });
     if (!p) return interaction.reply(efimero(AVISO_CADUCADA));
     let respondida = null;
-    const avisar = (content) =>
-        Promise.resolve(respondida)
-            .then(() => interaction.followUp(efimero(content)))
-            .catch((e) => log.warn(`No pude avisar de una prueba de /voz en ${interaction.guildId}: ${e.message}`));
-    const r = (deps.tts || tts).encolar(
-        interaction.guildId,
-        {
-            texto: p.texto,
-            voz: p.voz,
-            ...(p.efecto && { efecto: p.efecto }),
-            ...(p.sonido && { sonido: p.sonido, miembro: interaction.member }),
-            usuarioId: interaction.user?.id,
-            autor: quienDe(interaction),
-            canal: interaction.member?.voice?.channel ?? null,
-            origen: "tts",
-            avisar,
-        },
-        deps.ttsDeps || {},
-    );
+    const avisar = avisoPosterior(interaction, () => respondida, "una prueba de /voz");
+    const r = encolarLectura(interaction, deps.tts || tts, deps, {
+        texto: p.texto,
+        voz: p.voz,
+        efecto: p.efecto,
+        sonido: p.sonido,
+        avisar,
+    });
     if (!r.ok) return interaction.reply(efimero(r.motivo));
     prueba.consumir(token);
     const etiqueta = (deps.vozAjustes || vozAjustes).describir(p.voz);

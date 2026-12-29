@@ -1,6 +1,6 @@
 // ⚙️ Mi voz (#698): guardar o quitar la voz favorita de quien pulsa en este servidor, siempre en privado.
 const { LabelBuilder, ModalBuilder, StringSelectMenuBuilder } = require("discord.js");
-const { VOCES_EDGE } = require("../../services/edgeTts");
+const { VOCES_EDGE, nombreVozCatalogo } = require("../../services/edgeTts");
 const vozAjustes = require("../../systems/duende/vozAjustes");
 const vozFavorita = require("../../systems/vozFavorita");
 const { efimero } = require("../../discord/respuestas");
@@ -9,8 +9,6 @@ const { IDS } = require("./constantes");
 const CAMPO_VOZ = "voz";
 const VOZ_SERVIDOR = "sin-voz";
 const AVISO_INVALIDA = "❌ Elige una voz de la lista.";
-
-const nombre = (id) => VOCES_EDGE.find((v) => v.id === id)?.nombre || id;
 
 /** Formulario de ⚙️ Mi voz: la voz guardada marcada o, si no hay, la del servidor (que quita la guardada). */
 function modalMiVoz(guildId, userId, deps = {}) {
@@ -22,7 +20,7 @@ function modalMiVoz(guildId, userId, deps = {}) {
         {
             label: "La del servidor (quitar mi voz)",
             value: VOZ_SERVIDOR,
-            description: `Ahora: ${nombre(servidor)}`,
+            description: `Ahora: ${nombreVozCatalogo(servidor)}`,
             default: !guardada,
         },
         ...VOCES_EDGE.map((v) => ({ label: `${v.nombre} — ${v.detalle}`, value: v.id, default: v.id === guardada })),
@@ -50,7 +48,7 @@ function enviarModal(interaction, deps = {}) {
     const userId = interaction.user?.id;
     const aj = deps.vozAjustes || vozAjustes;
     const favorita = deps.vozFavorita || vozFavorita;
-    const servidor = nombre(aj.vozGlobal(guildId).voz);
+    const servidor = nombreVozCatalogo(aj.vozGlobal(guildId).voz);
     const valor = valorElegido(interaction);
     if (valor === VOZ_SERVIDOR) {
         const tenia = favorita.guardada(guildId, userId);
@@ -62,7 +60,9 @@ function enviarModal(interaction, deps = {}) {
     }
     if (!VOCES_EDGE.some((v) => v.id === valor)) return interaction.reply(efimero(AVISO_INVALIDA));
     favorita.guardar(guildId, userId, valor);
-    return interaction.reply(efimero(`⚙️ Tu voz guardada es **${nombre(valor)}**. Se usará en ✍️ Decir salvo que elijas otra ahí.`));
+    return interaction.reply(
+        efimero(`⚙️ Tu voz guardada es **${nombreVozCatalogo(valor)}**. Se usará en ✍️ Decir salvo que elijas otra ahí.`),
+    );
 }
 
 module.exports = { CAMPO_VOZ, VOZ_SERVIDOR, AVISO_INVALIDA, modalMiVoz, abrir, enviarModal };

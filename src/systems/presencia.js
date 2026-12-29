@@ -6,11 +6,11 @@
 // 🛡️ Guardia (#553): la misma presencia, pero con `guardia: { porUserId, desde }` y sin salida automática. /voz no
 // la sustituye, ni la renueva, ni la cierra; solo otra guardia la sustituye. El registro persistido vive en
 // systems/guardia.js, que pasa `alTerminar` para borrarlo cuando la presencia se acaba.
-const { joinVoiceChannel, entersState, VoiceConnectionStatus } = require("@discordjs/voice");
+const { entersState, VoiceConnectionStatus } = require("@discordjs/voice");
 const { createLogger } = require("../core/logger");
 const ocupacion = require("./ocupacion");
 const conversacionVoz = require("./conversacionVoz");
-const { conErrorVigilado } = require("../core/conexionVoz");
+const { entrarAlCanal } = require("./entrarVoz");
 
 const log = createLogger("Presencia");
 const MINUTOS = 30;
@@ -228,22 +228,10 @@ async function conectar(
     const motivo = motivoNoEntra(canal, guardia, permitirConversacionPropia);
     if (motivo) return { ok: false, motivo };
     desconectar(guildId);
-    const conexion = conErrorVigilado(
-        (deps.unirse || joinVoiceChannel)({
-            channelId: canal.id,
-            guildId,
-            adapterCreator: canal.guild.voiceAdapterCreator,
-            selfDeaf: true,
-        }),
-    );
+    let conexion;
     try {
-        await (deps.esperarListo || ((c) => entersState(c, VoiceConnectionStatus.Ready, 10 * 1000)))(conexion);
+        conexion = await entrarAlCanal(canal, guildId, deps);
     } catch (e) {
-        try {
-            conexion.destroy();
-        } catch {
-            /* ya estaba cerrada */
-        }
         log.warn(`No pude entrar a ${canal.name} (${guildId}): ${e.message}`);
         return { ok: false, motivo: "No pude entrar al canal. Vuelve a intentarlo." };
     }

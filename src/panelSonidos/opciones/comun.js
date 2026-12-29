@@ -3,14 +3,10 @@ const { efimero } = require("../../discord/respuestas");
 const sonidos = require("../../systems/sonidos");
 const ajustes = require("../../systems/sonidos/ajustes");
 const { COLOR_AZUL, PANEL_ANTIGUO } = require("../constantes");
-const { SIN_MENCIONES, contenedor, escapeMarkdown, privadoV2, quitarMenciones, texto } = require("../v2");
+const { SIN_MENCIONES, contenedor, limpio, privadoV2, quienDe, texto } = require("../v2");
 
 const PANEL_YA_NO = "El panel de /sonidos de este canal ya no está";
 const MYINSTANTS_OCUPADO = "Alguien está buscando en MyInstants; prueba en un momento.";
-
-const limpio = (valor) => escapeMarkdown(quitarMenciones(String(valor ?? "")));
-
-const quienDe = (interaction) => interaction.member?.displayName || interaction.user?.globalName || interaction.user?.username || "alguien";
 
 /** Pantalla privada V2 con el contenedor azul del panel. */
 function pantallaPrivada(color, ...hijos) {

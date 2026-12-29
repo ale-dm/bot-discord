@@ -1,14 +1,14 @@
 // 🛡️ Guardia en el panel de /duende (#553): 🛡️ Guardia entra al canal de voz de quien pulsa (o, si no está en ninguno, abre
 // un formulario para elegirlo) y 🚪 Dejar la guardia se sale. La lógica está en systems/guardia.js; aquí, el formulario y
 // qué contesta cada botón. Quien mueve o deja una guardia activa se comprueba aquí otra vez (no basta con el botón).
-const { MessageFlags, ModalBuilder, LabelBuilder, ChannelSelectMenuBuilder, ChannelType } = require("discord.js");
+const { MessageFlags, ModalBuilder, LabelBuilder } = require("discord.js");
 const guardia = require("../systems/guardia");
 const { esAdmin } = require("../core/permisos");
+const { CAMPO_CANAL, selectorCanalVoz } = require("./selectorCanalVoz");
 
 const ID_BOTON = "duendepanel_guardia";
 const ID_DEJAR = "duendepanel_guardia_dejar";
 const ID_MODAL = "duendepanel_modal_guardia";
-const CAMPO_CANAL = "canal";
 
 const aviso = (interaction, texto) => interaction.reply({ content: texto, flags: MessageFlags.Ephemeral });
 
@@ -25,17 +25,7 @@ function modalCanal() {
         .setCustomId(ID_MODAL)
         .setTitle("🛡️ Guardia")
         .addLabelComponents(
-            new LabelBuilder()
-                .setLabel("¿En qué canal de voz me quedo?")
-                .setChannelSelectMenuComponent(
-                    new ChannelSelectMenuBuilder()
-                        .setCustomId(CAMPO_CANAL)
-                        .setChannelTypes(ChannelType.GuildVoice)
-                        .setMinValues(1)
-                        .setMaxValues(1)
-                        .setRequired(true)
-                        .setPlaceholder("Elige un canal de voz"),
-                ),
+            new LabelBuilder().setLabel("¿En qué canal de voz me quedo?").setChannelSelectMenuComponent(selectorCanalVoz()),
         );
 }
 
