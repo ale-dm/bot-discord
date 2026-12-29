@@ -2,6 +2,13 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-29 (🤝 Logros y pase descuentan la deuda con el Duende, #1094)
+
+- **Deuda con el Duende al cobrar logros**: `claimAchievement` usa `dinero.pagarConImpuesto`, así que con un préstamo vencido sin pagar el neto tras impuestos se destina primero a la deuda; el impuesto, el bote y los movimientos quedan igual que antes, y si no hay deuda se cobra lo mismo que antes. No se reclama nada a quien ya cobró con deuda.
+- **Recompensas del pase**: `cobrarNiveles` usa `dinero.pagarSinImpuesto`, que mantiene el mismo cobro sin impuesto y además descuenta la deuda con el Duende. Cobrar dos veces seguidas no paga ni descuenta dos veces.
+- **Pruebas y documentación**: nuevo `tests/logroDeuda.test.js` (deuda mayor y menor que el premio, sin deuda, doble cobro y nivel del pase) y mocks de `pagarConImpuesto`/`pagarSinImpuesto` en `tests/premiosAutomaticos.test.js`. Actualizados `docs/SIGUIENTES_PASOS.md` (épica #1256 en marcha, por paquetes y sin release hasta que el usuario la pida) y `docs/FUNCIONALIDADES.md`.
+- Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2`: en verde (415 suites, 5091 tests).
+
 ## 2026-12-28 (🔺 /perfil: flechas en los rankings, #694)
 
 - **Flechas en 🏆 Rankings**: cada puesto visible de 📈 Nivel, 🎙️ Voz (los dos bloques), 💰 Riqueza, 🎰 Casino, 🏅 Logros, 💎 TTCL, ⚽ Apostadores, 🔥 Rachas, 📆 XP del mes y 🏦 Patrimonio neto dice cuánto ha subido o bajado desde la semana pasada: **▲N**, **▼N**, **=** o **🆕** si entra, también en «👤 Tu puesto». El podio dibujado lo lleva con formas y texto propios (triángulo, «=» o NUEVO, sin emojis) y entra en la clave de caché y en la animación; el respaldo sin imagen dice lo mismo. No llevan flechas 🍿 Plex, ⭐ Valoraciones, 📅 Esta semana ni 🗓️ Semanas; 📆 XP del mes y 🎙️ Voz del mes no las llevan la primera semana del mes.

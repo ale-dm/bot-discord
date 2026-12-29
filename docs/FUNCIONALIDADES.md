@@ -1186,7 +1186,8 @@ propuso, y la propuesta caduca a los 10 minutos. Por voz no se ofrece (no hay bo
 - **🧙 Préstamo**: de 10 a 1.000 🪙, uno a la vez. Se devuelve con un **10 %** más en **7 días**, o antes con 🧙 Devolver
   en `/perfil` → 💰 Economía (ahí se ve lo que debes y cuándo vence). Al vencer **se cobra solo**: del efectivo y, si no
   llega, del banco, con aviso por DM. Lo que falte queda como **deuda**: se cobra de lo que vayas ganando (premios,
-  logros, retos...) y, hasta saldarla, ni otro préstamo ni apuestas con el Duende. En Movimientos, tipo 🧙 Préstamos.
+  logros, niveles del pase, retos...) y, hasta saldarla, ni otro préstamo ni apuestas con el Duende. En Movimientos,
+  tipo 🧙 Préstamos.
 
 ---
 

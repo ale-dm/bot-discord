@@ -43,8 +43,7 @@ function cobrarNiveles(guildId, temporada, userId, hastaNivel, ahora = Date.now(
         const porNivel = objetosPorNivel(g);
         const objetos = niveles.map((n) => porNivel[n]).filter(Boolean);
         const monedas = niveles.reduce((total, n) => total + monedasDelNivel(n), 0);
-        dinero.pagar(u, monedas);
-        dinero.apuntar(u, "pase", `Pase de batalla, niveles ${niveles.join(", ")}`, monedas);
+        dinero.pagarSinImpuesto(u, "pase", `Pase de batalla, niveles ${niveles.join(", ")}`, monedas);
         const insertar = db.prepare("INSERT INTO pase_recompensas (guildId, temporada, userId, nivel, cobrado_en) VALUES (?, ?, ?, ?, ?)");
         for (const nivel of niveles) insertar.run(g, temporada, u, nivel, ahora);
         const dar = db.prepare("INSERT INTO inventario (userId, itemId, fecha) VALUES (?, ?, ?)");
