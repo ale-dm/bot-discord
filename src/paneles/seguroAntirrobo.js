@@ -30,7 +30,10 @@ function buildSeguro(userId, guildId, aviso = null) {
             .setLabel(e.activo ? "🔁 Renovar seguro" : "🛡️ Comprar seguro")
             .setStyle(ButtonStyle.Success)
             .setDisabled(gastable < cfg.precio),
-        new ButtonBuilder().setCustomId("dinero_panel").setLabel("◀ Economía").setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder()
+            .setCustomId(`perfil_ecosec_${userId}_${userId}_seguridad`)
+            .setLabel("◀ Economía")
+            .setStyle(ButtonStyle.Secondary),
     );
     return pantalla({
         color: 0x2ecc71,

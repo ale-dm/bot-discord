@@ -211,7 +211,7 @@ describe("la pantalla de /perfil → 💰 Economía → 🛡️ Límite de pérd
         expect(botones(vacio).map((b) => [b.custom_id, !!b.disabled])).toEqual([
             ["dinero_limite_editar", false],
             ["dinero_limite_quitar", true],
-            [`perfil_eco_${u}_${u}`, false],
+            [`perfil_ecosec_${u}_${u}_seguridad`, false],
         ]);
         limite.fijar(u, 500, "dia");
         apunta(u, "casino", -120, Date.now());

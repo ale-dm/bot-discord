@@ -126,7 +126,12 @@ describe("pantalla de /perfil", () => {
     test("sin depósito enseña los tres plazos y sus intereses", () => {
         conBanco("u-panel", 5000);
         const payload = panel.buildDeposito("u-panel", G);
-        expect(idsV2(payload)).toEqual(["dinero_deposito_abrir_7", "dinero_deposito_abrir_30", "dinero_deposito_abrir_90", "dinero_panel"]);
+        expect(idsV2(payload)).toEqual([
+            "dinero_deposito_abrir_7",
+            "dinero_deposito_abrir_30",
+            "dinero_deposito_abrir_90",
+            `perfil_ecosec_${"u-panel"}_${"u-panel"}_seguridad`,
+        ]);
         expect(botonesV2(payload)[0].label).toBe("7 días · 1 %");
         expect(textoV2(payload)).toContain("banco");
     });

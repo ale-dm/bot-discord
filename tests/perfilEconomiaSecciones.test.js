@@ -13,6 +13,12 @@ const { EXPLICACION } = require("../src/paneles/economiaCampos");
 const perfilDibujo = require("../src/paneles/perfilDibujo");
 const perfilCmd = require("../src/commands/progresion/perfil");
 const perfilDinero = require("../src/perfil/dinero");
+const negociosPanel = require("../src/paneles/negocios");
+const encargosPanel = require("../src/paneles/encargos");
+const invitacionesPanel = require("../src/paneles/invitaciones");
+const limitePanel = require("../src/paneles/limitePerdidas");
+const seguroPanel = require("../src/paneles/seguroAntirrobo");
+const depositoPanel = require("../src/paneles/deposito");
 const { prepararImagen } = require("../src/paneles/perfil/imagen");
 const { metaDe, limpiarCachesImagen } = require("../src/paneles/perfil/imagenBase");
 const { FLAG_V2 } = require("../src/paneles/v2");
@@ -437,6 +443,34 @@ test("las acciones vuelven a la sección desde la que se abrieron", async () => 
     const trasDevolver = comprobar(devolver.editReply.mock.calls[0][0], "devolver desde sección");
     expect(texto(trasDevolver)).toContain("### 🎯 Retos y ajustes\n-# Sección abierta");
     expect(texto(trasDevolver)).toContain("Has devuelto el préstamo");
+});
+
+test("◀ Economía de las subpantallas vuelve a la sección desde la que se abren", async () => {
+    const u = datosCompletos(nuevo("vuelven"));
+    const guild = guildDe(G, [miembro(u, "Duende")]);
+    const casos = [
+        ["negocios", negociosPanel.buildNegocios(u), u, u, "retos", "🎯 Retos y ajustes"],
+        ["encargos", encargosPanel.pantallaEncargos(G, u), u, u, "retos", "🎯 Retos y ajustes"],
+        ["invitaciones", invitacionesPanel.pantallaInvitaciones(G, u), u, u, "retos", "🎯 Retos y ajustes"],
+        ["límite", limitePanel.buildLimite(u), u, u, "seguridad", "🛡️ Seguridad y ahorro"],
+        ["seguro", seguroPanel.buildSeguro(u, G), u, u, "seguridad", "🛡️ Seguridad y ahorro"],
+        ["depósito", depositoPanel.buildDeposito(u, G), u, u, "seguridad", "🛡️ Seguridad y ahorro"],
+        ["movimientos propios", economia.buildMovimientos(u, u), u, u, "evolucion", "📈 Evolución y patrimonio"],
+        ["movimientos ajenos", economia.buildMovimientos("mira", u), "mira", u, "evolucion", "📈 Evolución y patrimonio"],
+    ];
+    for (const [nombre, payload, viewer, target, seccion, titulo] of casos) {
+        const backId = `perfil_ecosec_${viewer}_${target}_${seccion}`;
+        expect({ nombre, tieneVuelta: ids(payload).includes(backId) }).toEqual({ nombre, tieneVuelta: true });
+        const i = interaccion(backId, {
+            guild,
+            user: { id: viewer },
+            message: { id: nuevo("msg"), flags: FLAG_V2, interaction: { user: { id: viewer } }, attachments: [] },
+        });
+        await perfilCmd.handleButton(null, i);
+        expect(i.reply).not.toHaveBeenCalled();
+        const salida = comprobar(i.editReply.mock.calls[0][0], `volver de ${nombre}`);
+        expect(texto(salida)).toContain(`### ${titulo}\n-# Sección abierta`);
+    }
 });
 
 test("los botones de mensajes antiguos y el ℹ️ privado siguen funcionando", async () => {

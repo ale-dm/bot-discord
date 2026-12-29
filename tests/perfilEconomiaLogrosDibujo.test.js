@@ -602,7 +602,7 @@ describe("📜 Movimientos: línea del dinero en 30 días (#1075)", () => {
         expect(subido.files).toBeUndefined();
         expect(metaDe(subido).tipo).toBe("cabecera");
         expect(texto(subido)).toContain("Cambio neto (2 días): **+200** 🪙");
-        expect(ids(subido)).toContain(`perfil_eco_${u}_${u}`);
+        expect(ids(subido)).toContain(`perfil_ecosec_${u}_${u}_evolucion`);
     });
 
     test("pulsar dos veces seguidas Movimientos reutiliza el adjunto ya subido", async () => {

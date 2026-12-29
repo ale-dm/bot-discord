@@ -159,7 +159,7 @@ function navMovimientos(viewerId, targetId, tipo, pagina, paginas) {
             .setLabel("▶")
             .setStyle(ButtonStyle.Secondary)
             .setDisabled(pagina >= paginas - 1),
-        botonVolver(viewerId, targetId),
+        botonVolver(viewerId, targetId, "evolucion"),
     );
     if (viewerId === targetId) {
         nav.addComponents(
@@ -188,7 +188,10 @@ function buildMovimientos(viewerId, targetId, tipo = "todo", pagina = 0, { sinDi
             color: 0x95a5a6,
             titulo: "## 📜 Movimientos",
             bloques: [`<@${targetId}> ha ocultado su economía. 🙈`],
-            filas: [filaPestanasPerfil(viewerId, targetId, "eco")],
+            filas: [
+                new ActionRowBuilder().addComponents(botonVolver(viewerId, targetId, "evolucion")),
+                filaPestanasPerfil(viewerId, targetId, "eco"),
+            ],
         });
     }
     const filtro = tipo === "todo" ? null : tipo;

@@ -6,7 +6,8 @@ const dinero = require("../systems/dinero");
 const { fmtNumero } = require("../core/formato");
 const { pantalla, textoCampos } = require("./perfil/pantallaV2");
 
-const volver = () => new ButtonBuilder().setCustomId("dinero_panel").setLabel("◀ Economía").setStyle(ButtonStyle.Secondary);
+const volver = (userId) =>
+    new ButtonBuilder().setCustomId(`perfil_ecosec_${userId}_${userId}_seguridad`).setLabel("◀ Economía").setStyle(ButtonStyle.Secondary);
 
 function datosActivo(e, cfg, aviso) {
     const vence = Math.floor(e.vencimiento / 1000);
@@ -53,14 +54,14 @@ function datosNuevo(cfg, userId, aviso) {
 }
 
 /** Botones del depósito activo: cancelar (con confirmación) y volver. */
-function filaActiva(e) {
+function filaActiva(e, userId) {
     return new ActionRowBuilder().addComponents(
         new ButtonBuilder()
             .setCustomId("dinero_deposito_cancelar")
             .setLabel("❌ Cancelar depósito")
             .setStyle(ButtonStyle.Danger)
             .setDisabled(e.vencido),
-        volver(),
+        volver(userId),
     );
 }
 
@@ -74,7 +75,7 @@ function filaNuevo(cfg, userId) {
                 .setStyle(ButtonStyle.Primary)
                 .setDisabled(dinero.banco(userId) < cfg.min),
         ),
-        volver(),
+        volver(userId),
     );
 }
 
@@ -82,7 +83,7 @@ function filaNuevo(cfg, userId) {
 function buildDeposito(userId, guildId, aviso = null) {
     const cfg = depositos.config(guildId);
     const e = depositos.estado(userId);
-    if (e) return pantalla({ ...datosActivo(e, cfg, aviso), filas: [filaActiva(e)], usuarioId: userId });
+    if (e) return pantalla({ ...datosActivo(e, cfg, aviso), filas: [filaActiva(e, userId)], usuarioId: userId });
     return pantalla({ ...datosNuevo(cfg, userId, aviso), filas: [filaNuevo(cfg, userId)], usuarioId: userId });
 }
 

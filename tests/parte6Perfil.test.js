@@ -99,12 +99,12 @@ test("en tu Economía hay acciones; en la de otra persona se ve todo pero sin ac
     // Todas las pestañas llevan a su perfil, no al tuyo (E-11).
     expect(pestanas(ajena).every((b) => b.custom_id.includes("_yo_otra"))).toBe(true);
 
-    // Sus movimientos, y "◀ Economía" vuelve a la suya.
+    // Sus movimientos, y "◀ Economía" vuelve a su Evolución.
     const mov = interaccion({ customId: "dinero_mov_todo_0_otra" });
     await dineroBotones.handleButton(null, mov);
     const payload = mov.update.mock.calls[0][0];
     expect(textoV2(payload)).toMatch(/Compra en tienda: Espada/);
-    expect(ids(payload)).toContain("perfil_eco_yo_otra");
+    expect(ids(payload)).toContain("perfil_ecosec_yo_otra_evolucion");
 });
 
 test("los logros de otra persona se ven, pero solo se reclaman los tuyos", async () => {

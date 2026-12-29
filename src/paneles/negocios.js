@@ -68,7 +68,10 @@ function buildNegocios(userId, aviso = null) {
         .setLabel("🧼 Depositar dinero negro")
         .setStyle(ButtonStyle.Primary)
         .setDisabled(!e.negocios.length || dinero.negro(userId) <= 0);
-    const volver = new ButtonBuilder().setCustomId("dinero_panel").setLabel("◀ Economía").setStyle(ButtonStyle.Secondary);
+    const volver = new ButtonBuilder()
+        .setCustomId(`perfil_ecosec_${userId}_${userId}_retos`)
+        .setLabel("◀ Economía")
+        .setStyle(ButtonStyle.Secondary);
 
     return pantalla({
         color: 0x16a085,

@@ -41,21 +41,24 @@ function imagenDeUrl(url, archivos) {
     return archivos.get(nombre) || null;
 }
 
-function recolectar(componentes, salida = { textos: [], filas: [], miniaturas: [] }) {
+function recolectar(componentes, salida = { elementos: [], miniaturas: [] }) {
     for (const crudo of componentes || []) {
         const c = dato(crudo);
         if (!c || typeof c !== "object") continue;
         if (c.type === 17) recolectar(c.components, salida);
-        else if (c.type === 10) salida.textos.push(c.content || "");
+        else if (c.type === 10) salida.elementos.push({ tipo: "textoCrudo", contenido: c.content || "" });
+        else if (c.type === 14) salida.elementos.push({ tipo: "separador" });
         else if (c.type === 9) {
-            recolectar(c.components, salida);
-            if (c.accessory?.type === 11 && c.accessory.media?.url) salida.miniaturas.push(c.accessory.media.url);
-            else if (c.accessory) salida.filas.push([c.accessory]);
-        } else if (c.type === 1) salida.filas.push(c.components || []);
-        else if (c.type === 14) salida.textos.push(" ");
+            const textos = (c.components || []).filter((x) => x?.type === 10).map((x) => x.content || "");
+            if (c.accessory?.type === 2) salida.elementos.push({ tipo: "seccion", textos, boton: c.accessory });
+            else {
+                if (c.accessory?.type === 11 && c.accessory.media?.url) salida.miniaturas.push(c.accessory.media.url);
+                if (textos.length) salida.elementos.push({ tipo: "textoCrudo", contenido: textos.join("\n") });
+            }
+        } else if (c.type === 1) salida.elementos.push({ tipo: "fila", componentes: c.components || [] });
         else if (c.type === 12) {
             const url = c.items?.[0]?.media?.url;
-            if (url) salida.miniaturas.push(url);
+            if (url) salida.elementos.push({ tipo: "galeria", url });
         }
     }
     return salida;
@@ -99,50 +102,73 @@ function partir(texto, max) {
     return salida;
 }
 
+function lineasDe(contenido, maxNormal = 84, maxPie = 105) {
+    const salida = [];
+    for (const linea of String(contenido || "").split("\n")) {
+        if (!linea.trim()) {
+            salida.push({ tipo: "hueco", alto: 9 });
+            continue;
+        }
+        const crudo = /^## /.test(linea);
+        const sub = /^### /.test(linea);
+        const pie = /^-# /.test(linea);
+        const limpio = limpiarLinea(linea);
+        for (const trozo of partir(limpio, pie ? maxPie : maxNormal)) {
+            salida.push({
+                tipo: "texto",
+                texto: trozo,
+                tamano: crudo ? 22 : sub ? 17 : pie ? 11.5 : 14,
+                color: pie ? "#949ba4" : "#dbdee1",
+            });
+        }
+    }
+    return salida;
+}
+
 function anchoBoton(label) {
     return Math.max(46, Math.min(360, String(label || "").length * 7.2 + 26));
+}
+
+function altoLineas(lineas) {
+    return lineas.reduce((suma, l) => suma + (l.tipo === "hueco" ? l.alto : Math.round(l.tamano * 1.42)), 0);
 }
 
 function elementosDe(payload) {
     const j = json(payload);
     const contenedor = (j.components || []).find((c) => c.type === 17) || {};
-    const { textos, filas, miniaturas } = recolectar([contenedor]);
+    const recolectado = recolectar([contenedor]);
     const archivos = archivosDe(payload);
     const elementos = [];
-    if (miniaturas.length) {
-        const buffer = imagenDeUrl(miniaturas[0], archivos);
-        if (buffer) {
-            const { ancho, alto } = dimensionesPng(buffer);
-            const altoPintado = Math.round(((ANCHO - PAD * 2) * alto) / ancho);
-            elementos.push({ tipo: "imagen", buffer, alto: altoPintado });
-        } else {
-            elementos.push({ tipo: "miniatura", url: miniaturas[0] });
-        }
-    }
-    for (const t of textos) {
-        for (const linea of String(t).split("\n")) {
-            if (!linea.trim()) {
-                elementos.push({ tipo: "hueco", alto: 9 });
-                continue;
+    if (recolectado.miniaturas.length) elementos.push({ tipo: "miniatura", url: recolectado.miniaturas[0] });
+    for (const crudo of recolectado.elementos) {
+        if (crudo.tipo === "separador") {
+            elementos.push({ tipo: "separador" });
+        } else if (crudo.tipo === "galeria") {
+            const buffer = imagenDeUrl(crudo.url, archivos);
+            if (buffer) {
+                const { ancho, alto } = dimensionesPng(buffer);
+                elementos.push({ tipo: "imagen", buffer, alto: Math.round(((ANCHO - PAD * 2) * alto) / ancho) });
+            } else {
+                elementos.push({ tipo: "miniatura", url: crudo.url });
             }
-            const crudo = /^## /.test(linea);
-            const sub = /^### /.test(linea);
-            const pie = /^-# /.test(linea);
-            const limpio = limpiarLinea(linea);
-            for (const trozo of partir(limpio, pie ? 105 : 84)) {
-                elementos.push({
-                    tipo: "texto",
-                    texto: trozo,
-                    tamano: crudo ? 22 : sub ? 17 : pie ? 11.5 : 14,
-                    color: pie ? "#949ba4" : "#dbdee1",
-                });
-            }
+        } else if (crudo.tipo === "textoCrudo") {
+            elementos.push(...lineasDe(crudo.contenido));
+        } else if (crudo.tipo === "seccion") {
+            const ancho = anchoBoton(crudo.boton?.label);
+            const maxNormal = Math.max(18, Math.floor((ANCHO - PAD * 2 - 16 - ancho - 14) / 7.2));
+            const maxPie = Math.max(maxNormal, Math.floor(maxNormal * 1.25));
+            elementos.push({
+                tipo: "seccion",
+                lineas: lineasDe(crudo.textos.join("\n"), maxNormal, maxPie),
+                boton: crudo.boton,
+                anchoBoton: ancho,
+            });
+        } else if (crudo.tipo === "fila") {
+            const componentes = crudo.componentes || [];
+            if (!componentes.length) continue;
+            if (componentes.every((c) => c.type === 2)) elementos.push({ tipo: "botones", botones: componentes });
+            else elementos.push({ tipo: "selects", controles: componentes });
         }
-    }
-    for (const fila of filas) {
-        if (!fila?.length) continue;
-        if (fila.every((c) => c.type === 2)) elementos.push({ tipo: "botones", botones: fila });
-        else elementos.push({ tipo: "selects", controles: fila });
     }
     return { color: contenedor.accent_color, elementos };
 }
@@ -157,10 +183,12 @@ function altoOpciones(c) {
 function altoElementos(elementos) {
     let y = PAD;
     for (const el of elementos) {
-        if (el.tipo === "hueco") y += el.alto;
+        if (el.tipo === "separador") y += 18;
+        else if (el.tipo === "hueco") y += el.alto;
         else if (el.tipo === "texto") y += Math.round(el.tamano * 1.42);
         else if (el.tipo === "imagen") y += el.alto + 12;
         else if (el.tipo === "miniatura") y += 62;
+        else if (el.tipo === "seccion") y += Math.max(42, altoLineas(el.lineas)) + 10;
         else if (el.tipo === "botones") {
             const filas = Math.max(1, Math.ceil(el.botones.reduce((s, b) => s + anchoBoton(b.label) + 8, 0) / (ANCHO - PAD * 2)));
             y += filas * 42 + 6;
@@ -170,6 +198,14 @@ function altoElementos(elementos) {
         }
     }
     return y + PAD - 8;
+}
+
+function pintarBotonSvg(piezas, b, x, y, ancho, fuente) {
+    const fondo = COLORES_BOTON[b.style] || "#4e5058";
+    piezas.push(
+        `<rect x="${x}" y="${y}" width="${ancho}" height="34" rx="6" fill="${fondo}"${b.disabled ? ' opacity="0.5"' : ""}/>`,
+        `<text x="${x + ancho / 2}" y="${y + 22}" text-anchor="middle" font-family="${fuente}" font-size="13" fill="#ffffff" font-weight="700">${esc(sinEmoji(b.label).slice(0, 40))}</text>`,
+    );
 }
 
 function svgDe(payload) {
@@ -185,7 +221,10 @@ function svgDe(payload) {
     let miniaturaPintada = false;
     const fuente = "Outfit, sans-serif";
     for (const el of elementos) {
-        if (el.tipo === "hueco") y += el.alto;
+        if (el.tipo === "separador") {
+            piezas.push(`<line x1="${PAD + 8}" y1="${y + 8}" x2="${ANCHO - PAD - 8}" y2="${y + 8}" stroke="#3f4147" stroke-width="1"/>`);
+            y += 18;
+        } else if (el.tipo === "hueco") y += el.alto;
         else if (el.tipo === "texto") {
             piezas.push(
                 `<text x="${PAD + 8}" y="${y + el.tamano}" font-family="${fuente}" font-size="${el.tamano}" fill="${el.color}" font-weight="${el.tamano > 15 ? 700 : 400}">${esc(el.texto)}</text>`,
@@ -207,6 +246,27 @@ function svgDe(payload) {
                 miniaturaPintada = true;
             }
             y += 18;
+        } else if (el.tipo === "seccion") {
+            const altoTexto = altoLineas(el.lineas);
+            const altoBloque = Math.max(42, altoTexto);
+            let yTexto = y;
+            for (const linea of el.lineas) {
+                if (linea.tipo === "hueco") {
+                    yTexto += linea.alto;
+                    continue;
+                }
+                piezas.push(
+                    `<text x="${PAD + 8}" y="${yTexto + linea.tamano}" font-family="${fuente}" font-size="${linea.tamano}" fill="${linea.color}" font-weight="${linea.tamano > 15 ? 700 : 400}">${esc(linea.texto)}</text>`,
+                );
+                yTexto += Math.round(linea.tamano * 1.42);
+            }
+            if (el.boton) {
+                const ancho = el.anchoBoton || anchoBoton(el.boton.label);
+                const x = ANCHO - PAD - ancho;
+                const by = y + Math.max(0, Math.round((altoBloque - 34) / 2));
+                pintarBotonSvg(piezas, el.boton, x, by, ancho, fuente);
+            }
+            y += altoBloque + 10;
         } else if (el.tipo === "botones") {
             let x = PAD + 8;
             let fila = 0;
@@ -216,11 +276,7 @@ function svgDe(payload) {
                     x = PAD + 8;
                     fila++;
                 }
-                const fondo = COLORES_BOTON[b.style] || "#4e5058";
-                piezas.push(
-                    `<rect x="${x}" y="${y + fila * 42}" width="${ancho}" height="34" rx="6" fill="${fondo}"${b.disabled ? ' opacity="0.5"' : ""}/>`,
-                    `<text x="${x + ancho / 2}" y="${y + fila * 42 + 22}" text-anchor="middle" font-family="${fuente}" font-size="13" fill="#ffffff" font-weight="700">${esc(sinEmoji(b.label).slice(0, 40))}</text>`,
-                );
+                pintarBotonSvg(piezas, b, x, y + fila * 42, ancho, fuente);
                 x += ancho + 8;
             }
             y += (fila + 1) * 42 + 6;
@@ -252,25 +308,33 @@ function svgDe(payload) {
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${ANCHO}" height="${alto}" viewBox="0 0 ${ANCHO} ${alto}">${piezas.join("")}</svg>`;
 }
 
+function botonHtml(b) {
+    return `<span class="boton" style="background:${COLORES_BOTON[b.style] || "#4e5058"};opacity:${b.disabled ? 0.45 : 1}">${esc(b.label || "")}</span>`;
+}
+
 function htmlDe(payload, nombre) {
     const { color, elementos } = elementosDe(payload);
     const lineas = [];
     for (const el of elementos) {
-        if (el.tipo === "texto") lineas.push(`<div style="font-size:${el.tamano}px;color:${el.color}">${esc(el.texto)}</div>`);
+        if (el.tipo === "separador") lineas.push('<hr class="separador">');
+        else if (el.tipo === "texto") lineas.push(`<div style="font-size:${el.tamano}px;color:${el.color}">${esc(el.texto)}</div>`);
         else if (el.tipo === "hueco") lineas.push('<div style="height:8px"></div>');
         else if (el.tipo === "imagen")
             lineas.push(
                 `<img src="data:image/png;base64,${el.buffer.toString("base64")}" style="width:100%;border-radius:8px;display:block;margin:4px 0 8px">`,
             );
         else if (el.tipo === "miniatura") lineas.push("<div style='font-size:12px;color:#949ba4'>[miniatura/avatar]</div>");
-        else if (el.tipo === "botones") {
-            const bs = el.botones
-                .map(
-                    (b) =>
-                        `<span style="display:inline-block;background:${COLORES_BOTON[b.style] || "#4e5058"};color:#fff;border-radius:6px;padding:6px 12px;margin:2px;font-size:13px;opacity:${b.disabled ? 0.5 : 1}">${esc(b.label || "")}</span>`,
+        else if (el.tipo === "seccion") {
+            const texto = el.lineas
+                .map((l) =>
+                    l.tipo === "hueco"
+                        ? '<div style="height:8px"></div>'
+                        : `<div style="font-size:${l.tamano}px;color:${l.color}">${esc(l.texto)}</div>`,
                 )
                 .join("");
-            lineas.push(`<div style="margin-top:6px">${bs}</div>`);
+            lineas.push(`<div class="fila"><div class="texto">${texto}</div>${el.boton ? botonHtml(el.boton) : ""}</div>`);
+        } else if (el.tipo === "botones") {
+            lineas.push(`<div class="botones-fila">${el.botones.map((b) => botonHtml(b)).join("")}</div>`);
         } else {
             const cs = el.controles
                 .map((c) => {
@@ -294,6 +358,11 @@ function htmlDe(payload, nombre) {
 body{background:#313338;font-family:system-ui,sans-serif;margin:0;padding:24px}
 .msg{max-width:620px;background:#2b2d31;border-left:4px solid ${hex(color)};border-radius:8px;padding:18px 20px;color:#dbdee1;line-height:1.4}
 h2{font-size:13px;color:#949ba4;font-weight:400;margin:0 0 10px}
+.fila{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
+.texto{flex:1;min-width:0}
+.boton{display:inline-block;font-size:13px;font-weight:500;line-height:1;border-radius:8px;padding:8px 10px;white-space:nowrap;flex-shrink:0;color:#fff}
+.separador{border:0;border-top:1px solid #3f4147;margin:12px 0;width:100%}
+.botones-fila{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
 </style></head><body><div class="msg"><h2>${esc(nombre)}</h2>${lineas.join("")}</div></body></html>`;
 }
 
@@ -459,7 +528,7 @@ async function generarMuestrasPaneles(outDir, opciones = {}) {
         db.prepare("UPDATE banco SET enMano = ?, saldo = ?, negro = ? WHERE userId = ?").run(
             cuentas[i] * 2,
             cuentas[i] * 5,
-            i === 0 ? 750 : 0,
+            i === 0 ? 2400 : 0,
             m.id,
         );
         db.prepare(
@@ -553,6 +622,23 @@ async function generarMuestrasPaneles(outDir, opciones = {}) {
             i % 2 ? "tienda" : "casino",
         );
     }
+    // Datos inventados para que 💰 Economía enseñe llenas Evolución y Fuera del gráfico: casino, cobros de
+    // patrimonio, próximo cobro y objetos en el inventario (el dinero negro de disc-1 ya está arriba).
+    const momentoMuestra = Date.now();
+    for (const resultado of [3450, -2100]) {
+        db.prepare(
+            "INSERT INTO casino (userId, juego, fecha, apuesta, resultado, detalle) VALUES ('disc-1', 'ruleta', ?, 100, ?, '{}')",
+        ).run(new Date(momentoMuestra - 3600000).toISOString(), resultado);
+    }
+    const insertarCobro = db.prepare("INSERT INTO historial (userId, fecha, descripcion, cantidad, tipo) VALUES ('disc-1', ?, ?, ?, ?)");
+    insertarCobro.run(new Date(momentoMuestra - 45 * 86400000).toISOString(), "Interés semanal del banco", 1120, "patrimonio");
+    insertarCobro.run(new Date(momentoMuestra - 45 * 86400000).toISOString(), "Impuesto de patrimonio", -560, "impuesto");
+    insertarCobro.run(new Date(momentoMuestra - 5 * 86400000).toISOString(), "Interés semanal del banco", 120, "patrimonio");
+    insertarCobro.run(new Date(momentoMuestra - 5 * 86400000).toISOString(), "Impuesto de patrimonio", -60, "impuesto");
+    db.prepare("INSERT OR REPLACE INTO patrimonio_usuario (userId, ultimo_ciclo) VALUES ('disc-1', ?)").run(momentoMuestra - 5 * 86400000);
+    db.prepare("INSERT OR IGNORE INTO usuarios (id, nombre) VALUES ('disc-1', 'DuendeDePrueba')").run();
+    const insertarObjeto = db.prepare("INSERT INTO inventario (userId, itemId, fecha) VALUES ('disc-1', ?, ?)");
+    for (let i = 1; i <= 12; i++) insertarObjeto.run(i, new Date(momentoMuestra).toISOString());
     // 📈 Evolución del dinero de #1075 para las muestras de 💰 Economía y 📜 Movimientos: 30 días de disc-1,
     // 3 días de disc-2 (pocos días) y un caso a cero y negativo.
     const { madridDateStr } = require("../src/systems/xp/rachas");
@@ -801,6 +887,8 @@ async function generarMuestrasPaneles(outDir, opciones = {}) {
     insLogro.run(GUILD_LOGROS, "disc-largo", "veterano_1000", 1000, ahoraMuestra - 1000);
     insLogro.run(GUILD_LOGROS, "disc-largo", "xp_1000", 1000, ahoraMuestra - 1000);
 
+    // La economía de muestra queda con banco y dinero negro visibles y cobros de patrimonio con cifras.
+    db.prepare("UPDATE banco SET saldo = saldo + 60000, negro = 2400 WHERE userId = 'disc-1'").run();
     const muestras = [];
     const anadir = (nombre, payload) => muestras.push([nombre, payload]);
     anadir("01-perfil-propio", await perfil.buildPerfil(guild, "disc-1", "disc-1", null, { tarjeta: true }));
