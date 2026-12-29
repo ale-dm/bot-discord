@@ -196,8 +196,7 @@ describe("YouTube y vista previa en V2 (#860)", () => {
             const i = interaccion("snd_modal_yt", { campos: { ...base, ...cambio } });
             await importar.enviarYoutube(i, { descargarTramo, importar: impFake() });
             expect(i.deferReply).toHaveBeenCalledWith({ flags: EFIMERO });
-            expect(i.editReply.mock.calls[0][0]).toContain("❌");
-            if (cambio.nombre === undefined) expect(i.editReply.mock.calls[0][0]).toBe(esperado);
+            expect(i.editReply.mock.calls[0][0]).toBe(esperado);
         }
         expect(descargarTramo).not.toHaveBeenCalled();
     });

@@ -95,6 +95,13 @@ describe("📺 seguir series (#465)", () => {
         const c = cliente([ANA]);
         await expect(plexAvisos.avisarSeries(c)).resolves.toBe(1);
         expect(c.dms.map((d) => d.id)).toEqual([LUIS]);
+        // El fallo de ANA queda apuntado: la siguiente pasada no lo reintenta.
+        const fila = db
+            .prepare("SELECT COUNT(*) AS n FROM plex_avisos_series WHERE guildId = ? AND userId = ? AND rating_key = 'e10'")
+            .get(G, ANA).n;
+        expect(fila).toBe(1);
+        await expect(plexAvisos.avisarSeries(c)).resolves.toBe(0);
+        expect(c.dms).toHaveLength(1);
     });
 
     test("entiende las temporadas y series que Plex agrupa", () => {

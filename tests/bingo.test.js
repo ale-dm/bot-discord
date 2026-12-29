@@ -46,10 +46,20 @@ describe("cartones", () => {
         expect(c.flat().filter((n) => n === bingo.LIBRE)).toHaveLength(1);
     });
 
-    test("hacen falta las bolas hasta la última de las 24 del cartón", () => {
-        const c = bingo.carton(azar);
-        const orden = Array.from({ length: 75 }, (_, i) => i + 1);
-        expect(bingo.bolasParaCompletar(c, orden)).toBe(Math.max(...c.flat()));
+    test("hacen falta las bolas hasta la última de las 24 del cartón, según el orden de sorteo", () => {
+        const c = [
+            [1, 2, 3, 4, 5],
+            [16, 17, 18, 19, 20],
+            [31, 32, bingo.LIBRE, 34, 35],
+            [46, 47, 48, 49, 50],
+            [61, 62, 63, 64, 65],
+        ];
+        const necesarios = c.flat().filter((n) => n !== bingo.LIBRE);
+        // Primero las bolas que no están en el cartón y luego las 24 del cartón: la última cae en la posición 75,
+        // no en el número 65 (el mayor del cartón).
+        const resto = Array.from({ length: 75 }, (_, i) => i + 1).filter((n) => !necesarios.includes(n));
+        const orden = [...resto, ...necesarios];
+        expect(bingo.bolasParaCompletar(c, orden)).toBe(75);
     });
 });
 

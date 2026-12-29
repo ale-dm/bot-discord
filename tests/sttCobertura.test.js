@@ -2,6 +2,10 @@
 // texto al callback. Sin red ni voz de verdad: la conexión de Discord es un EventEmitter, el decodificador de Opus
 // es un paso directo y el servidor Vosk responde con axios.post simulado. Los ficheros temporales van a una carpeta
 // propia del test (os.tmpdir y LOG_DIR), no a la del proyecto.
+const mockLog = { debug: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn() };
+mockLog.child = () => mockLog;
+jest.mock("../src/core/logger", () => ({ createLogger: () => mockLog }));
+
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
@@ -184,6 +188,7 @@ describe("transcripción de una intervención", () => {
     });
 
     test("un error dentro del callback se registra y no rompe el proceso", async () => {
+        mockLog.error.mockClear();
         const { guilds } = clienteCon({ u1: { user: { id: "u1" } } });
         const cb = jest.fn(() => {
             throw new Error("fallo del callback");
@@ -193,6 +198,8 @@ describe("transcripción de una intervención", () => {
         hablar(conn, "u1");
         await espera;
         expect(cb).toHaveBeenCalledTimes(1);
+        expect(mockLog.error).toHaveBeenCalledWith("Error procesando la transcripción:", expect.any(Error));
+        expect(mockLog.error.mock.calls[0][1].message).toBe("fallo del callback");
     });
 
     test("al terminar no quedan temporales en la carpeta", async () => {

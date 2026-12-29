@@ -72,9 +72,12 @@ describe("/mensaje: enviar el DM", () => {
     test("si el DM no se puede mandar (DM cerrados), lo dice y no audita", async () => {
         const dest = destino({ send: jest.fn(async () => Promise.reject(new Error("Cannot send messages to this user"))) });
         const cliente = { users: { fetch: async () => dest } };
-        const i = interaccionDeAdmin({ customId: `mensaje_modal_${dest.id}` });
+        const g = `${G}-dm-cerrado`;
+        const i = interaccionDeAdmin({ customId: `mensaje_modal_${dest.id}`, guildId: g });
         await mensaje.handleModal(cliente, { ...i, fields: { getTextInputValue: () => "hola" } });
         expect(i.reply.mock.calls[0][0].content).toMatch(/DM cerrados/);
+        const filas = db.prepare("SELECT COUNT(*) AS n FROM admin_audit WHERE guildId = ? AND action = 'mensaje.dm'").get(g).n;
+        expect(filas).toBe(0);
     });
 
     test("si no encuentra a la persona, lo dice", async () => {

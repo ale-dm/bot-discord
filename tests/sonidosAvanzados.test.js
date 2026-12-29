@@ -1,5 +1,9 @@
 // 🔊 Sonidos avanzados, la parte de reglas (#297, #323, #324, #325, #326, #327, #328, #329, #330): horario de silencio,
 // varios a la vez, volumen, contador y ranking, categorías, búsqueda, roles y eventos. Sin Discord ni audio real.
+const mockLog = { debug: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn() };
+mockLog.child = () => mockLog;
+jest.mock("../src/core/logger", () => ({ createLogger: () => mockLog }));
+
 const { EventEmitter } = require("events");
 const { AudioPlayerStatus } = require("@discordjs/voice");
 const db = require("../src/core/db");
@@ -350,6 +354,7 @@ describe("sonidos de eventos (#326)", () => {
     });
 
     test("un fallo al sonar no lanza: queda en el log", async () => {
+        mockLog.warn.mockClear();
         const s = nuevo("Roto");
         eventos.asociar(G, "logro", s.id);
         const d = tocables({ crearReproductor: () => ({ play() {}, once() {}, on() {}, stop() {} }) });
@@ -357,6 +362,7 @@ describe("sonidos de eventos (#326)", () => {
             throw new Error("boom");
         };
         expect(await eventos.disparar(G, "logro", d)).toBe(false);
+        expect(mockLog.warn).toHaveBeenCalledWith(`No se pudo reproducir en ${G}: boom`);
     });
 
     test("desbloquear un logro dispara el evento «logro»", async () => {

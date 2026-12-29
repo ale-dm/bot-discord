@@ -218,7 +218,7 @@ describe("recordatorio de un reto pendiente (#439)", () => {
         }
         avisosDm.fijar(apagado.b, "retos", false);
         const c = cliente({ cerrados: true });
-        await expect(botones.revisarRetos(c)).resolves.not.toThrow();
+        await expect(botones.revisarRetos(c)).resolves.toBe(0);
         expect(c.dms).toEqual([]);
         for (const x of [cerrado, apagado]) expect(retos.obtener(x.id).estado).toBe("pendiente");
         expect(retos.aceptar(cerrado.id, cerrado.b).ok).toBe(true);
