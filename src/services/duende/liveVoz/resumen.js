@@ -3,6 +3,7 @@
 // el que se pidió. Sin transcripciones no se publica nada. El texto solo vive en la sesión: no se escribe en disco ni se guarda tras
 // el resumen. Siempre se hace (no hay opción) y, como en la tertulia no se sabe quién habla, no se atribuyen frases a nadie.
 const { generarConGemini } = require("../gemini");
+const { limpiar } = require("../resumenCanal");
 const { createLogger } = require("../../../core/logger");
 
 const log = createLogger("Duende").child("VozEnVivo");
@@ -45,11 +46,7 @@ async function resumir(transcripcion, deps = { generar: generarConGemini }) {
         deps.generar(parts, { maxTokens: 500, thinkingBudget: 0 }),
         new Promise((_, rechazo) => setTimeout(() => rechazo(new Error("El resumen tardó demasiado")), TIMEOUT_MS).unref()),
     ]);
-    return String(resumen || "")
-        .replace(/https?:\/\/\S+/gi, "[enlace]")
-        .replace(/@/g, "")
-        .trim()
-        .slice(0, 1800);
+    return limpiar(resumen).slice(0, 1800);
 }
 
 /** Publica el resumen en el canal de texto de la sesión. Nunca lanza: un fallo se anota en el log. @returns {Promise<boolean>} si se publicó */

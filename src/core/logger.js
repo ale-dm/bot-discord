@@ -317,6 +317,7 @@ module.exports = {
     setLogLevel,
 
     getLogStats,
+    LOG_MAX_FILES,
     onError,
     // Para tests
     __test: { format, redact, buildLine },

@@ -10,7 +10,7 @@ const db = require("../src/core/db");
 const seerrClient = require("../src/services/seerrClient");
 const guildSettings = require("../src/systems/guildSettings");
 const plexLinks = require("../src/systems/plexLinks");
-const { avisarDisponibles } = require("../src/systems/pedidosSeerr");
+const { avisarDisponibles, avisarRechazados } = require("../src/systems/pedidosSeerr");
 const paneladmin = require("../src/commands/admin/paneladmin");
 
 const G = "guild-seerr";
@@ -87,6 +87,34 @@ test("sin canal de novedades, el aviso va por DM", async () => {
     expect(await avisarDisponibles(client)).toBe(1);
     expect(client.dms).toEqual([{ id: "111111111111111111", payload: { content: expect.stringMatching(/Título 1005/) } }]);
     guildSettings.setSetting(G, "plex.novedades_channel_id", "novedades");
+});
+
+test("los rechazos usan ids negativos con su propia base y avisan una sola vez", async () => {
+    const G2 = "guild-seerr-rechazos";
+    guildSettings.setSetting(G2, "plex.novedades_channel_id", "novedades");
+    guildSettings.setSetting(G2, "seerr.avisar_disponible", true);
+    const canal = canalFalso();
+    const guild = { id: G2, name: "Servidor", channels: { cache: new Map([["novedades", canal]]), fetch: async () => null } };
+    const client = { guilds: { cache: new Map([[G2, guild]]) } };
+    const rechazo = (id) => pedido(id, 2, 1, { estadoPeticion: seerrClient.PETICION_RECHAZADA });
+
+    seerrClient.getRequestsRaw.mockResolvedValue([pedido(7, 5, 1), rechazo(7)]);
+    expect(await avisarDisponibles(client)).toBe(0);
+    expect(await avisarRechazados(client)).toBe(0);
+    expect(canal.send).not.toHaveBeenCalled();
+    const ids = () =>
+        db
+            .prepare("SELECT requestId FROM seerr_avisos WHERE guildId = ? ORDER BY requestId")
+            .all(G2)
+            .map((r) => r.requestId);
+    expect(ids()).toEqual([-999999999, -7, 0, 7]);
+
+    seerrClient.getRequestsRaw.mockResolvedValue([rechazo(8)]);
+    expect(await avisarDisponibles(client)).toBe(0);
+    expect(await avisarRechazados(client)).toBe(1);
+    expect(canal.send.mock.calls[0][0].content).toBe("❌ <@111111111111111111>, han rechazado tu petición de **Título 1008** en Seerr.");
+    expect(await avisarRechazados(client)).toBe(0);
+    expect(ids()).toEqual([-999999999, -8, -7, 0, 7]);
 });
 
 test("desactivado en el panel (o sin Seerr configurado) no pregunta a Seerr", async () => {

@@ -8,6 +8,7 @@ const ocupacion = require("../../../systems/ocupacion");
 const conversacionVoz = require("../../../systems/conversacionVoz");
 const { tienePermiso } = require("../../../core/permisos");
 const { avisarDeSalida } = require("../../../paneles/conectar");
+const { miembroDe } = require("./base");
 
 const DUENDE_VOZ_TOOL_DECLARATIONS = [
     {
@@ -38,21 +39,6 @@ const sinMenciones = (texto) =>
     String(texto ?? "")
         .replace(/<@[!&]?\d+>/g, "")
         .trim();
-
-async function miembroDe(ctx) {
-    if (ctx.member) return ctx.member;
-    const miembros = ctx.guild?.members;
-    const enCache = miembros?.cache?.get?.(ctx.userId);
-    if (enCache) return enCache;
-    if (typeof miembros?.fetch === "function") {
-        try {
-            return await miembros.fetch(ctx.userId);
-        } catch {
-            return null;
-        }
-    }
-    return null;
-}
 
 function bloqueoDe(d, ctx, member) {
     const comoInteraccion = { ...ctx, member, memberPermissions: member?.permissions ?? ctx.memberPermissions };

@@ -23,4 +23,20 @@ function canalesPermitidos(servicio) {
     };
 }
 
-module.exports = { canalesPermitidos };
+/** Lo que usan los clientes de Tautulli y Seerr: las operaciones sobre su lista y el control por canal. */
+function controlCanalesPermitidos(servicio) {
+    const canales = canalesPermitidos(servicio);
+    return {
+        getAllowedChannels: canales.todos,
+        addAllowedChannel: (guildId, channelId, channelName) => void canales.agregar(guildId, channelId, channelName),
+        removeAllowedChannel: (guildId, channelId) => void canales.quitar(guildId, channelId),
+        clearAllowedChannels: (guildId) => void canales.vaciar(guildId),
+        isChannelAllowed: (guildId, channelId) => {
+            const rows = canales.todos(guildId);
+            if (!rows.length) return true;
+            return rows.some((r) => r.channelId === channelId);
+        },
+    };
+}
+
+module.exports = { canalesPermitidos, controlCanalesPermitidos };

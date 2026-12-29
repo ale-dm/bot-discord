@@ -70,7 +70,12 @@ jest.mock("../src/services/geminiClient", () => ({
 
 const liveVoz = require("../src/services/duende/liveVoz");
 const conversacionVoz = require("../src/systems/conversacionVoz");
-const { DUENDE_TOOL_EXECUTORS } = require("../src/services/duende/herramientas");
+const {
+    DUENDE_CORE_TOOL_DECLARATIONS,
+    DUENDE_PLEX_TOOL_DECLARATIONS,
+    DUENDE_TOOL_EXECUTORS,
+} = require("../src/services/duende/herramientas");
+const tautulliClient = require("../src/services/tautulliClient");
 
 const G = "guild-live";
 
@@ -343,10 +348,34 @@ test("una herramienta desconocida no rompe la respuesta", async () => {
     expect(functionResponses[0].response).toEqual({ error: "Herramienta desconocida." });
 });
 
+test("un nombre del prototipo se trata como herramienta desconocida", async () => {
+    await liveVoz.responderLlamadasHerramientas(
+        mockLiveSession,
+        { functionCalls: [{ id: "proto", name: "constructor", args: {} }] },
+        { guildId: G, userId: "u-live" },
+    );
+    const { functionResponses } = mockLiveSession.sendToolResponse.mock.calls.at(-1)[0];
+    expect(functionResponses[0].response).toEqual({ error: "Herramienta desconocida." });
+});
+
 test("las declaraciones de herramientas incluyen las básicas siempre, y colgar_llamada (solo tiene sentido en la llamada)", () => {
     const declaraciones = liveVoz.construirDeclaracionesHerramientas(G, "canal-texto");
     expect(declaraciones.some((d) => d.name === "consultar_saldo")).toBe(true);
     expect(declaraciones.some((d) => d.name === "colgar_llamada")).toBe(true);
+    expect(declaraciones.findIndex((d) => d.name === "colgar_llamada")).toBe(DUENDE_CORE_TOOL_DECLARATIONS.length);
+});
+
+test("Plex solo se declara en los canales permitidos", () => {
+    const GA = "guild-live-canal-permitido";
+    tautulliClient.addAllowedChannel(GA, "canal-ok", "ok");
+    try {
+        const dentro = liveVoz.construirDeclaracionesHerramientas(GA, "canal-ok").map((d) => d.name);
+        const fuera = liveVoz.construirDeclaracionesHerramientas(GA, "otro").map((d) => d.name);
+        expect(dentro).toContain(DUENDE_PLEX_TOOL_DECLARATIONS[0].name);
+        expect(fuera).not.toContain(DUENDE_PLEX_TOOL_DECLARATIONS[0].name);
+    } finally {
+        tautulliClient.clearAllowedChannels(GA);
+    }
 });
 
 test("las instrucciones de sistema recuerdan usar las herramientas sea cual sea la personalidad", () => {

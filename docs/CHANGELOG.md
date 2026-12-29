@@ -2,6 +2,15 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-29 (🧹 Limpieza: lógica repetida de Duende, Plex y pedidos, #1277)
+
+- **Duende**: `miembroDe` vive en `services/duende/herramientas/base` y lo usan sonidos y voz; `conMencionesSeguras` y `MENCIONES_DUENDE` pasan a `core/menciones` para compartirlos entre el chat y `core/mensajes` sin ciclos; `services/duende/herramientasComun` reúne las declaraciones filtradas por canal (Plex y Seerr) y el bucle de ejecución de herramientas, conservando el orden de Live (`colgar_llamada` tras las básicas), su log «en voz en directo» y añadiendo `Object.hasOwn` en Live.
+- **Resumen en directo**: `liveVoz/resumen` reutiliza `limpiar` de `resumenCanal`, así que también quita menciones de usuario o rol, canales y `@everyone`/`@here`; mismo tope de 1800 caracteres.
+- **Plex y Seerr**: `repositorios/canalesPermitidos.controlCanalesPermitidos` centraliza las operaciones de lista y `isChannelAllowed` que repetían los dos clientes (altas sin retorno y lista vacía = sin restricción). En el panel de Plex, `pedirUsuario` y `pedirCanal` comparten los selectores de vincular/desvincular y de novedades/añadir canal con los mismos `customId`, textos, marcadores, límites y tipos de canal.
+- **Logs**: `LOG_MAX_FILES` se define solo en `core/logger` y `core/lineasLog` lo importa, con la misma rotación y lectura.
+- **Pedidos de Seerr**: `pedidosSeerr.avisarPedidos` comparte el recorrido de `avisarDisponibles` y `avisarRechazados`; se conservan `BASE`/`BASE_RECHAZOS`, los ids negativos de rechazos, el filtro y textos de cada aviso, el log «no sé de quién es» de disponibles, el aviso por envío de disponibles y que rechazados no loguee cada envío.
+- **Pruebas y documentación**: nuevos casos en `tests/pedidosSeerr.test.js` (base e ids negativos de rechazos, aviso único), `tests/liveVoz.test.js` (nombre del prototipo como herramienta desconocida, orden de `colgar_llamada` y Plex solo en canal permitido) y `tests/duendeFase11.test.js` (limpieza del resumen en directo); actualizado `docs/SIGUIENTES_PASOS.md` (épica #1256: #1277 hecho). Sin migraciones. Lint, formato y Jest equivalentes a `npm run check` con `npx` (esta máquina no tiene `bun`), con `nice -n 19 ionice -c 3` y `--maxWorkers=2`: en verde (431 suites, 5259 tests).
+
 ## 2026-12-29 (🧹 Limpieza: lógica repetida de economía, tienda, cripto y cine, #1276)
 
 - **Impuestos y premios**: `systems/impuestos/regla` reúne `TIPOS_EXCLUIDOS`, `PORCENTAJE_POR_DEFECTO` e `impuestoConTramos` sin cargar `core/db`; `impuestos/tramos` y `premios/calculo` lo usan (mismos tramos, redondeo hacia abajo y regla general del 5 %). `semanaDe` y `temporadaDe` se quedan donde estaban.

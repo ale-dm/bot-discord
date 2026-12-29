@@ -194,29 +194,37 @@ async function accionHistorial(interaction, id, guildId) {
     return true;
 }
 
-async function accionLink(interaction, id, guildId) {
+async function pedirUsuario(interaction, customId, placeholder, texto) {
     const row = new ActionRowBuilder().addComponents(
-        new UserSelectMenuBuilder()
-            .setCustomId("paneladmin_plex_link_select")
-            .setPlaceholder("Selecciona el usuario de Discord")
-            .setMinValues(1)
-            .setMaxValues(1),
+        new UserSelectMenuBuilder().setCustomId(customId).setPlaceholder(placeholder).setMinValues(1).setMaxValues(1),
     );
-    await interaction.reply({ content: "¿A quién quieres vincular con Plex?", components: [row], flags: MessageFlags.Ephemeral });
+    await interaction.reply({ content: texto, components: [row], flags: MessageFlags.Ephemeral });
     return true;
 }
 
-async function accionUnlink(interaction, id, guildId) {
+async function pedirCanal(interaction, customId, placeholder, texto) {
     const row = new ActionRowBuilder().addComponents(
-        new UserSelectMenuBuilder()
-            .setCustomId("paneladmin_plex_unlink_select")
-            .setPlaceholder("Selecciona el usuario a desvincular")
+        new ChannelSelectMenuBuilder()
+            .setCustomId(customId)
+            .setPlaceholder(placeholder)
             .setMinValues(1)
-            .setMaxValues(1),
+            .setMaxValues(1)
+            .addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement),
     );
-    await interaction.reply({ content: "¿A quién quieres desvincular de Plex?", components: [row], flags: MessageFlags.Ephemeral });
+    await interaction.reply({ content: texto, components: [row], flags: MessageFlags.Ephemeral });
     return true;
 }
+
+const accionLink = (interaction) =>
+    pedirUsuario(interaction, "paneladmin_plex_link_select", "Selecciona el usuario de Discord", "¿A quién quieres vincular con Plex?");
+
+const accionUnlink = (interaction) =>
+    pedirUsuario(
+        interaction,
+        "paneladmin_plex_unlink_select",
+        "Selecciona el usuario a desvincular",
+        "¿A quién quieres desvincular de Plex?",
+    );
 
 async function accionTest(interaction, id, guildId) {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
@@ -252,22 +260,13 @@ async function accionResync(interaction, id, guildId) {
     return true;
 }
 
-async function accionNovedadesChannel(interaction, id, guildId) {
-    const row = new ActionRowBuilder().addComponents(
-        new ChannelSelectMenuBuilder()
-            .setCustomId("paneladmin_plex_novedades_channel_select")
-            .setPlaceholder("Selecciona el canal de novedades")
-            .setMinValues(1)
-            .setMaxValues(1)
-            .addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement),
+const accionNovedadesChannel = (interaction) =>
+    pedirCanal(
+        interaction,
+        "paneladmin_plex_novedades_channel_select",
+        "Selecciona el canal de novedades",
+        "¿En qué canal se anuncian las novedades de Plex?",
     );
-    await interaction.reply({
-        content: "¿En qué canal se anuncian las novedades de Plex?",
-        components: [row],
-        flags: MessageFlags.Ephemeral,
-    });
-    return true;
-}
 
 async function accionNovedadesClear(interaction, id, guildId) {
     guildSettings.setSetting(guildId, "plex.novedades_channel_id", "");
@@ -276,22 +275,13 @@ async function accionNovedadesClear(interaction, id, guildId) {
     return true;
 }
 
-async function accionChannelAdd(interaction, id, guildId) {
-    const row = new ActionRowBuilder().addComponents(
-        new ChannelSelectMenuBuilder()
-            .setCustomId("paneladmin_plex_channel_add_select")
-            .setPlaceholder("Selecciona un canal donde permitir preguntar por Plex")
-            .setMinValues(1)
-            .setMaxValues(1)
-            .addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement),
+const accionChannelAdd = (interaction) =>
+    pedirCanal(
+        interaction,
+        "paneladmin_plex_channel_add_select",
+        "Selecciona un canal donde permitir preguntar por Plex",
+        "¿En qué canal se puede preguntar por Plex? (en cuanto añadas el primero, el resto de canales dejan de poder)",
     );
-    await interaction.reply({
-        content: "¿En qué canal se puede preguntar por Plex? (en cuanto añadas el primero, el resto de canales dejan de poder)",
-        components: [row],
-        flags: MessageFlags.Ephemeral,
-    });
-    return true;
-}
 
 async function accionChannelRemove(interaction, id, guildId) {
     await interaction.showModal(

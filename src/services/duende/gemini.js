@@ -6,20 +6,9 @@ const opencode = require("../llm/opencode");
 const { avisarRespaldoGemini } = require("../llm/fondo");
 const { createLogger } = require("../../core/logger");
 const { INSTRUCCION_BREVE, SAFETY_SETTINGS, configPensamiento, buildPromptFromParts } = require("./geminiAjustes");
-const tautulliClient = require("../tautulliClient");
-const seerrClient = require("../seerrClient");
 const guildSettings = require("../../systems/guildSettings");
 const { GEMINI_API_KEY, GEMINI_MODEL, GEMINI_TIMEOUT_MS, DUENDE_MAX_TOKENS } = require("../../systems/duende/config");
-const {
-    DUENDE_CORE_TOOL_DECLARATIONS,
-    DUENDE_PLEX_TOOL_DECLARATIONS,
-    DUENDE_SEERR_TOOL_DECLARATIONS,
-    DUENDE_ECONOMIA_TOOL_DECLARATIONS,
-    DUENDE_IMAGEN_TOOL_DECLARATIONS,
-    DUENDE_SONIDOS_TOOL_DECLARATIONS,
-    DUENDE_VOZ_TOOL_DECLARATIONS,
-    DUENDE_TOOL_EXECUTORS,
-} = require("./herramientas");
+const { declaracionesHerramientas, ejecutarLlamadasHerramientas } = require("./herramientasComun");
 
 const log = createLogger("Duende");
 
@@ -59,23 +48,14 @@ function configuracionBase(options, modelo = options.model || GEMINI_MODEL) {
         safetySettings: SAFETY_SETTINGS,
     };
     if (options.toolContext) {
-        const hasChannelCtx = options.toolContext.guildId && options.toolContext.channelId;
-        const plexAllowed = hasChannelCtx && tautulliClient.isChannelAllowed(options.toolContext.guildId, options.toolContext.channelId);
-        const seerrAllowed = hasChannelCtx && seerrClient.isChannelAllowed(options.toolContext.guildId, options.toolContext.channelId);
-        // Las de 🧙 economía, solo donde la propuesta puede salir con botones (el chat de texto, no la voz).
-        const conBotones = hasChannelCtx && Array.isArray(options.toolContext.propuestas);
-        const declarations = [
-            ...DUENDE_CORE_TOOL_DECLARATIONS,
-            ...(plexAllowed ? DUENDE_PLEX_TOOL_DECLARATIONS : []),
-            ...(seerrAllowed ? DUENDE_SEERR_TOOL_DECLARATIONS : []),
-            ...(conBotones ? DUENDE_ECONOMIA_TOOL_DECLARATIONS : []),
+        const tc = options.toolContext;
+        const hasChannelCtx = tc.guildId && tc.channelId;
+        const declarations = declaracionesHerramientas(tc, {
+            // Las de 🧙 economía, solo donde la propuesta puede salir con botones (el chat de texto, no la voz).
+            economia: Boolean(hasChannelCtx && Array.isArray(tc.propuestas)),
             // Generar una imagen (#367): solo donde el chat puede adjuntarla (no por voz).
-            ...(Array.isArray(options.toolContext.imagenes) ? DUENDE_IMAGEN_TOOL_DECLARATIONS : []),
-            // Poner un sonido del panel (#673): en el chat y en la voz que habla con el Duende.
-            ...(DUENDE_SONIDOS_TOOL_DECLARATIONS || []),
-            // Entrar y salir del canal de voz (#674): en el chat y en la voz que habla con el Duende.
-            ...(DUENDE_VOZ_TOOL_DECLARATIONS || []),
-        ];
+            imagenes: Array.isArray(tc.imagenes),
+        });
         baseConfig.tools = [{ functionDeclarations: declarations }];
     }
     return baseConfig;
@@ -92,23 +72,9 @@ function turnoInicial(prompt, images) {
 }
 
 /** Ejecuta en paralelo las herramientas que pidió Gemini en esta vuelta y devuelve sus respuestas. */
-function ejecutarHerramientas(functionCalls, toolContext, toolsCalledThisTurn) {
-    return Promise.all(
-        functionCalls.map(async (fc) => {
-            let result;
-            try {
-                // Solo los nombres propios del mapa: si no, "constructor" o "__proto__" devolverían algo del prototipo.
-                const executor = Object.hasOwn(DUENDE_TOOL_EXECUTORS, fc.name) ? DUENDE_TOOL_EXECUTORS[fc.name] : null;
-                result = executor ? await executor(fc.args, toolContext) : { error: "Herramienta desconocida." };
-            } catch (toolErr) {
-                log.warn(`Error ejecutando herramienta ${fc.name}: ` + (toolErr && toolErr.message));
-                result = { error: "No se pudo obtener el dato." };
-            }
-            log.info(`Herramienta usada: ${fc.name}(${JSON.stringify(fc.args || {})}) -> ${JSON.stringify(result)}`);
-            toolsCalledThisTurn.add(fc.name);
-            return { functionResponse: { id: fc.id, name: fc.name, response: result } };
-        }),
-    );
+async function ejecutarHerramientas(functionCalls, toolContext, toolsCalledThisTurn) {
+    const llamadas = await ejecutarLlamadasHerramientas(functionCalls, toolContext, { toolsCalledThisTurn });
+    return llamadas.map((llamada) => ({ functionResponse: llamada }));
 }
 
 /** Detector de alucinación de acción: si el texto suena a "ya lo he pedido/hecho" pero la herramienta de escritura nunca se llamó de verdad en este turno, queda registrado. */

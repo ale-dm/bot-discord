@@ -4,18 +4,9 @@ const { MessageFlags, AttachmentBuilder } = require("discord.js");
 const { tryVoiceReply } = require("../voz");
 const { getGifForText } = require("../../giphy");
 const { createLogger } = require("../../../core/logger");
+const { MENCIONES_DUENDE, conMencionesSeguras } = require("../../../core/menciones");
 
 const log = createLogger("Duende");
-
-// Los textos que escribe la IA solo pueden mencionar a personas: nunca roles, @everyone ni @here.
-const MENCIONES_DUENDE = { parse: ["users"] };
-
-/** Pone el límite de menciones del Duende si el payload no trae uno más estricto (p. ej. las propuestas). */
-function conMencionesSeguras(payload) {
-    if (typeof payload === "string") return { content: payload, allowedMentions: MENCIONES_DUENDE };
-    if (!payload || typeof payload !== "object" || payload.allowedMentions) return payload;
-    return { ...payload, allowedMentions: MENCIONES_DUENDE };
-}
 
 /** Apunta el id del mensaje enviado para poder borrar juntos todos los trozos de una respuesta (#669). */
 function anotarEnvio(recolector, mensaje) {
