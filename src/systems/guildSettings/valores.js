@@ -223,24 +223,6 @@ function nodoOtros(flat) {
     };
 }
 
-/** ⚠️ Moderación (#542): `moderacion.*` sin el prefijo. */
-const nodoModeracion = (flat) => ({
-    moderacion: Object.fromEntries(
-        Object.entries(flat)
-            .filter(([clave]) => clave.startsWith("moderacion."))
-            .map(([clave, valor]) => [clave.slice("moderacion.".length), valor]),
-    ),
-});
-
-/** 📅 Calendario (#540): `calendario.*` sin el prefijo. */
-const nodoCalendario = (flat) => ({
-    calendario: Object.fromEntries(
-        Object.entries(flat)
-            .filter(([clave]) => clave.startsWith("calendario."))
-            .map(([clave, valor]) => [clave.slice("calendario.".length), valor]),
-    ),
-});
-
 /** Las claves `<area>.*` sin el prefijo, como un nodo `{ <area>: { … } }`. */
 const nodoPlano = (flat, area) => ({
     [area]: Object.fromEntries(
@@ -260,8 +242,8 @@ function flattenToNested(flat) {
     return {
         ...nodoElecciones(flat),
         ...nodoEconomiaExtra(flat),
-        ...nodoCalendario(flat),
-        ...nodoModeracion(flat),
+        ...nodoPlano(flat, "calendario"),
+        ...nodoPlano(flat, "moderacion"),
         ...nodoPlano(flat, "ventajas"),
         duende: nodoDuende(flat),
         ...nodoEconomia(flat),

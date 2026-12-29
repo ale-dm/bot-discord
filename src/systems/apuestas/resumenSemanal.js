@@ -18,9 +18,6 @@ const signo = (n) => `${n > 0 ? "+" : ""}${fmtNumero(n)}`;
 
 const fechaCorta = (dia) => `${aFecha(dia).getUTCDate()} de ${MESES[aFecha(dia).getUTCMonth()]}`;
 
-/** Quién tiene apuestas resueltas en esa semana, con sus cifras: [{ userId, beneficio, resueltas, apostado, cobrado }]. */
-const cifrasDeLaSemana = (semana) => beneficioEntre(semana.lunes, semana.domingo);
-
 /** El mensaje de una persona: sus cifras de la semana y su puesto en la liga de la temporada (si ha sumado puntos). */
 function mensaje(cifras, semana, puesto) {
     const n = cifras.resueltas;
@@ -63,7 +60,7 @@ async function enviarSiToca(client, ahora = Date.now()) {
     const { dia, hora } = momentoMadrid(ahora);
     if (diaSemana(dia) !== 1 || hora < HORA) return 0;
     const semana = semanaAnterior(ahora);
-    const cifras = cifrasDeLaSemana(semana);
+    const cifras = beneficioEntre(semana.lunes, semana.domingo);
     if (!cifras.length) return 0;
     const posiciones = posicionesLiga(ahora);
     let enviados = 0;
@@ -76,4 +73,4 @@ async function enviarSiToca(client, ahora = Date.now()) {
     return enviados;
 }
 
-module.exports = { HORA, cifrasDeLaSemana, mensaje, enviarSiToca };
+module.exports = { HORA, mensaje, enviarSiToca };

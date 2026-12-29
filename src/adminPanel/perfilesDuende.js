@@ -203,7 +203,7 @@ async function handlePerfilesButton(interaction) {
         return true;
     }
 
-    const m = /^paneladmin_perfiles_(editar|notas|borrar|borrarok)_(\d+)$/.exec(id);
+    const m = /^paneladmin_perfiles_(editar|notas|borrar|borrarok|volver)_(\d+)$/.exec(id);
     if (!m) return false;
     const [, accion, perfilId] = m;
     const p = perfiles.perfilPorId(perfilId);
@@ -212,9 +212,9 @@ async function handlePerfilesButton(interaction) {
         return true;
     }
 
-    if (accion === "editar") {
-        await interaction.showModal(formularioEdicion(p));
-    } else if (accion === "notas") {
+    if (accion === "volver") await interaction.update(buildFicha(p, interaction.guildId));
+    else if (accion === "editar") await interaction.showModal(formularioEdicion(p));
+    else if (accion === "notas") {
         perfiles.borrarNotasPorId(p.id);
         auditar(interaction, "duende.perfil.notas_clear", { perfilId: p.id, discordId: p.discordId, nombre: p.name, notas: p.notas });
         await interaction.update(buildFicha(perfiles.perfilPorId(p.id), interaction.guildId, `🧹 Borradas ${p.notas.length} notas.`));
@@ -239,16 +239,6 @@ async function handlePerfilesButton(interaction) {
         });
         await interaction.update({ content: `🗑️ Borrado el perfil de **${p.name}**.`, embeds: [], components: buildSelector().components });
     }
-    return true;
-}
-
-// "Cancelar" del borrado: vuelve a la ficha (va aparte porque "volver" no está en la regex de arriba).
-async function handleVolver(interaction) {
-    const m = /^paneladmin_perfiles_volver_(\d+)$/.exec(interaction.customId);
-    if (!m) return false;
-    const p = perfiles.perfilPorId(m[1]);
-    if (!p) await noExiste(interaction);
-    else await interaction.update(buildFicha(p, interaction.guildId));
     return true;
 }
 
@@ -325,7 +315,7 @@ async function handlePerfilesModal(interaction) {
 }
 
 module.exports = {
-    handlePerfilesButton: async (i) => (await handleVolver(i)) || handlePerfilesButton(i),
+    handlePerfilesButton,
     handlePerfilesStringSelect,
     handlePerfilesUserSelect,
     handlePerfilesModal,

@@ -100,15 +100,11 @@ function getUltimoMensaje(guildId, userId) {
     return sentencia(`SELECT ultimo_msg FROM xp_users WHERE guildId = ? AND userId = ?`).get(guildId, userId)?.ultimo_msg ?? null;
 }
 
-const apuntarMensaje = db.transaction((guildId, userId, ahora) => {
+/** Crea la fila de la persona si no existe y apunta el momento de su mensaje, en una sola transacción. */
+const registrarMensaje = db.transaction((guildId, userId, ahora) => {
     sentencia(`INSERT OR IGNORE INTO xp_users (guildId, userId) VALUES (?, ?)`).run(guildId, userId);
     sentencia(`UPDATE xp_users SET ultimo_msg = ? WHERE guildId = ? AND userId = ?`).run(ahora, guildId, userId);
 });
-
-/** Crea la fila de la persona si no existe y apunta el momento de su mensaje, en una sola transacción. */
-function registrarMensaje(guildId, userId, ahora) {
-    apuntarMensaje(guildId, userId, ahora);
-}
 
 function getAllConfig(guildId) {
     ensureGuildDefaults(guildId);

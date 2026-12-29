@@ -166,6 +166,11 @@ describe("/paneladmin → 🩺 Sistema → 🔔 Alertas", () => {
         expect(bien.update.mock.calls[0][0].embeds[0].data.description).toMatch(/Alertas actualizadas/);
     });
 
+    test("el modal de Sistema solo atiende el de alertas", async () => {
+        const { handleSistemaModal } = require("../src/adminPanel/sistema");
+        expect(await handleSistemaModal({ customId: "paneladmin_sis_otro" })).toBe(false);
+    });
+
     test("📨 Probar manda una alerta y dice a cuántos ha llegado", async () => {
         const client = clienteFalso();
         await alertasEnvios.iniciar(client);

@@ -170,6 +170,12 @@ function rolElegido(fields, id) {
     return rolesElegidos(fields, id)[0] ?? "";
 }
 
+/** Una acción de botón que solo vuelve a pintar un panel (`build(guildId)`). */
+const vista = (build) => async (interaction, id, guildId) => {
+    await interaction.update(build(guildId));
+    return true;
+};
+
 module.exports = {
     isAdmin,
     simpleModal,
@@ -184,4 +190,5 @@ module.exports = {
     usuariosElegidos,
     usuarioElegido,
     opcionElegida,
+    vista,
 };

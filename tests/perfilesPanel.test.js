@@ -142,3 +142,14 @@ test("borrar pide confirmación y luego borra", async () => {
     await panel.handlePerfilesButton(fake(`paneladmin_perfiles_borrarok_${id}`));
     expect(perfiles.perfilPorId(id)).toBeNull();
 });
+
+test("cancelar el borrado vuelve a la ficha; un perfil que ya no existe avisa", async () => {
+    const i = fake(`paneladmin_perfiles_volver_${id}`);
+    expect(await panel.handlePerfilesButton(i)).toBe(true);
+    expect(i.respuestas[0][0]).toBe("update");
+    expect(i.respuestas[0][1].embeds[0].title).toBe("🧠 Perfil de Raúl");
+
+    const perdido = fake("paneladmin_perfiles_volver_999999");
+    expect(await panel.handlePerfilesButton(perdido)).toBe(true);
+    expect(perdido.respuestas[0][1].content).toBe("❌ Ese perfil ya no existe.");
+});

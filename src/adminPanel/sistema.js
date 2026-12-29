@@ -320,8 +320,4 @@ async function handleSistemaSelect(interaction) {
     return true;
 }
 
-async function handleSistemaModal(interaction) {
-    return interaction.customId === "paneladmin_sis_alertas_modal" ? handleAlertasModal(interaction) : false;
-}
-
-module.exports = { handleSistemaButton, handleSistemaSelect, handleSistemaModal };
+module.exports = { handleSistemaButton, handleSistemaSelect, handleSistemaModal: handleAlertasModal };
