@@ -4,6 +4,7 @@
 const db = require("../../core/db");
 const { intentarDm, silenciado } = require("../avisosDm");
 const { DEPORTES } = require("../../services/oddsApi");
+const { sinEmpezar } = require("./directo");
 const { createLogger } = require("../../core/logger");
 const { normalizarTexto } = require("../../core/texto");
 
@@ -35,7 +36,7 @@ function partidosAbiertos(ahora = Date.now()) {
              ORDER BY start_time, id`,
         )
         .all(new Date(ahora - 24 * 3600 * 1000).toISOString())
-        .filter((p) => Date.parse(p.start_time) > ahora);
+        .filter((p) => sinEmpezar({ estado: "abierto", start_time: p.start_time }, ahora));
 }
 
 /** Todos los nombres distintos de los equipos de los partidos abiertos futuros, ordenados en español. */

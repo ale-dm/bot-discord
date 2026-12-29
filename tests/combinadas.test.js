@@ -4,6 +4,7 @@
 const db = require("../src/core/db");
 const dinero = require("../src/systems/dinero");
 const combinadas = require("../src/systems/apuestas/combinadas");
+const { SIN_EFECTIVO } = require("../src/systems/apuestas/quinielaReglas");
 
 const G = "g-combinadas";
 let n = 0;
@@ -116,7 +117,7 @@ describe("apostar", () => {
         dinero.cobrar(u, dinero.efectivo(u) - 50); // se queda con 50 de efectivo (las cuentas nuevas empiezan con saldo)
         combinadas.sumar(u, partido(`ca-${++n}`), "home");
         combinadas.sumar(u, partido(`ca-${++n}`), "away");
-        expect(combinadas.apostar(G, u, 100).ok).toBe(false);
+        expect(combinadas.apostar(G, u, 100)).toMatchObject({ ok: false, mensaje: SIN_EFECTIVO });
     });
 });
 

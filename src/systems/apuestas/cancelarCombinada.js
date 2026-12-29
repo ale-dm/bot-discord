@@ -4,6 +4,7 @@
 const db = require("../../core/db");
 const dinero = require("../dinero");
 const { textoNegro } = require("./cancelar");
+const { sinEmpezar } = require("./directo");
 const { createLogger } = require("../../core/logger");
 
 const log = createLogger("Apuestas");
@@ -19,10 +20,10 @@ function cancelables(userId, ahora = Date.now()) {
         `SELECT pa.*, p.home_team, p.away_team, p.start_time, p.estado AS estado_partido
          FROM combinada_patas pa LEFT JOIN apuestas_partidos p ON p.match_id = pa.match_id WHERE pa.combinada_id = ? ORDER BY pa.id`,
     );
-    const sinEmpezar = (pata) => pata.estado_partido === "abierto" && Date.parse(pata.start_time) > ahora;
+    const sinEmpezarPata = (pata) => sinEmpezar({ estado: pata.estado_partido, start_time: pata.start_time }, ahora);
     return abiertas
         .map((c) => ({ ...c, patas: patasDe.all(c.id) }))
-        .filter((c) => c.patas.length > 0 && c.patas.every(sinEmpezar))
+        .filter((c) => c.patas.length > 0 && c.patas.every(sinEmpezarPata))
         .map((c) => ({ ...c, primerInicio: c.patas.map((p) => p.start_time).sort()[0] }))
         .sort((a, b) => a.primerInicio.localeCompare(b.primerInicio) || a.id - b.id);
 }

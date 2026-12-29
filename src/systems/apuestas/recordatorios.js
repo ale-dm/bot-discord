@@ -15,12 +15,17 @@ const { createLogger } = require("../../core/logger");
 const log = createLogger("Apuestas");
 
 // Las apuestas no son por servidor: vale la configuración del primer servidor que lo tenga activado.
-function configuracion(client) {
+function configuracionDe(client) {
     for (const guild of client.guilds.cache.values()) {
         const cfg = guildSettings.getSettings(guild.id).apuestas;
-        if (cfg.recordatorio) return { minutos: Math.max(5, Math.min(24 * 60, Number(cfg.recordatorio_min) || 30)) };
+        if (cfg.recordatorio) return cfg;
     }
     return null;
+}
+
+function configuracion(client) {
+    const cfg = configuracionDe(client);
+    return cfg ? { minutos: Math.max(5, Math.min(24 * 60, Number(cfg.recordatorio_min) || 30)) } : null;
 }
 
 function eleccionTexto(a) {
@@ -83,11 +88,8 @@ async function enviarRecordatoriosPartidos(client, ahora) {
 
 // Las horas antes del cierre de la quiniela a las que se avisa (#340): las del primer servidor con el recordatorio activado. 0 = no se avisa.
 function horasQuiniela(client) {
-    for (const guild of client.guilds.cache.values()) {
-        const cfg = guildSettings.getSettings(guild.id).apuestas;
-        if (cfg.recordatorio) return Math.max(0, Math.min(72, Number(cfg.recordatorio_quiniela_horas) || 0));
-    }
-    return 0;
+    const cfg = configuracionDe(client);
+    return cfg ? Math.max(0, Math.min(72, Number(cfg.recordatorio_quiniela_horas) || 0)) : 0;
 }
 
 /**

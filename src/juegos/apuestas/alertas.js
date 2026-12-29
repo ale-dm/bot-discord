@@ -6,6 +6,7 @@ const alertas = require("../../systems/apuestas/alertasCuota");
 const { efimero } = require("../../discord/respuestas");
 const { partidoPorMatch } = require("../../systems/apuestas/apostar");
 const mercados = require("../../systems/apuestas/mercados");
+const { sinEmpezar } = require("../../systems/apuestas/directo");
 
 const PREFIJO_BOTON = "apuesta_alerta_";
 const PREFIJO_MODAL = "apuestas_modal_alerta_";
@@ -64,9 +65,7 @@ function modalAlerta(partido) {
 /** apuesta_alerta_{matchId}: abre el formulario si el partido aún no ha empezado. */
 async function handleButton(client, interaction) {
     const partido = partidoPorMatch(interaction.customId.slice(PREFIJO_BOTON.length));
-    if (!partido || partido.estado !== "abierto" || Date.parse(partido.start_time) <= Date.now()) {
-        return interaction.reply(efimero("❌ Ese partido ya ha empezado o no está disponible."));
-    }
+    if (!sinEmpezar(partido)) return interaction.reply(efimero("❌ Ese partido ya ha empezado o no está disponible."));
     if (!alertas.eleccionesConCuota(partido).length) return interaction.reply(efimero("❌ Este partido no tiene cuotas ahora mismo."));
     return interaction.showModal(modalAlerta(partido));
 }

@@ -16,6 +16,9 @@ const LINEA_HCAP = 1.5;
 const MERCADOS_AMBOS = ["ambossi", "ambosno"];
 const MERCADOS_DOBLE = ["dc1x", "dc12", "dcx2"];
 const MERCADOS = ["mas", "menos", "casa", "fuera", ...MERCADOS_AMBOS, ...MERCADOS_DOBLE];
+/** Columnas de la cuota 1X2 de un partido. */
+const COLUMNA_1X2 = { home: "cuota_home", draw: "cuota_draw", away: "cuota_away" };
+const ELECCIONES_1X2 = Object.keys(COLUMNA_1X2);
 // Columna de apuestas_partidos con la cuota de cada elección de mercado.
 const COLUMNA_CUOTA = {
     mas: "cuota_mas",
@@ -58,6 +61,15 @@ function cuotaDe(partido, eleccion, ahora = Date.now()) {
     if (extra && partido.start_time && Date.parse(partido.start_time) <= ahora) return null;
     return partido[columna] ?? null;
 }
+
+/** La cuota guardada en el partido para una elección 1X2 o de mercado, sin mirar si el partido está abierto. */
+function cuotaGuardada(partido, eleccion) {
+    if (COLUMNA_1X2[eleccion]) return partido[COLUMNA_1X2[eleccion]];
+    return esMercado(eleccion) ? cuotaDe(partido, eleccion) : null;
+}
+
+/** Las tres cuotas 1X2 de un partido. */
+const cuotas1X2 = (partido) => Object.fromEntries(ELECCIONES_1X2.map((e) => [e, partido[COLUMNA_1X2[e]]]));
 
 /**
  * La probabilidad implícita (%) de cada resultado del 1X2 sin el margen de la casa (#370), y ese margen: la suma de las
@@ -170,11 +182,15 @@ module.exports = {
     MERCADOS_AMBOS,
     MERCADOS_DOBLE,
     COLUMNA_CUOTA,
+    COLUMNA_1X2,
+    ELECCIONES_1X2,
     LEYENDA_DOBLE,
     esMercado,
     tieneDoble,
     botonesExtra,
     cuotaDe,
+    cuotaGuardada,
+    cuotas1X2,
     lineaDe,
     probabilidadesSinMargen,
     fmtPorcentaje,
