@@ -37,4 +37,4 @@ function metaLogros({ datos, extraTitulo = null, sinImagen }) {
     };
 }
 
-module.exports = { datosLogros, metaLogros };
+module.exports = { metaLogros };

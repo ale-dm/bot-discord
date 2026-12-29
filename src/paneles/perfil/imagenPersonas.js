@@ -42,4 +42,9 @@ function colorDeMiembro(member) {
     return { hex, texto: nombre };
 }
 
-module.exports = { urlAvatar, esperado, nombreResuelto, resolver, colorDeMiembro };
+module.exports = {
+    esperado,
+    nombreResuelto,
+    resolver,
+    colorDeMiembro,
+};

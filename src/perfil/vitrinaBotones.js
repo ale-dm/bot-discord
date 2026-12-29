@@ -7,7 +7,6 @@ const { decodificarPendiente } = require("../paneles/perfil/vitrinaCodigo");
 
 const avisoRapido = (content) => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
 const avisoSeleccionRota = "⚠️ No se pudo recuperar parte de la selección sin guardar; vuelve a marcar los logros.";
-const PREFIJO_PENDIENTE = "perfil_vtr_";
 
 const leerPagina = (parts, indice) => Math.max(0, parseInt(parts[indice], 10) || 0);
 
@@ -127,4 +126,7 @@ async function atenderVitrinaPendiente(interaction, parts, userId) {
     return false;
 }
 
-module.exports = { atenderVitrina, atenderVitrinaPendiente, PREFIJO_PENDIENTE };
+module.exports = {
+    atenderVitrina,
+    atenderVitrinaPendiente,
+};

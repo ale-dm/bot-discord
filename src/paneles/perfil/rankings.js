@@ -327,7 +327,6 @@ async function buildRankings(guild, ownerId, targetId, tipo = "nivel", page = 0,
 module.exports = {
     RANKINGS,
     explicacionRanking,
-    contenidoRankingApuestas,
     contenidoRankingPlex,
     contenidoRankingValoraciones,
     buildRankings,

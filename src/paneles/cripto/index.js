@@ -1,5 +1,5 @@
 // Paneles de /cripto (solo mensajes; la lógica está en systems/cripto), una función por pestaña.
-const comun = require("./comun");
+const { PESTANAS, fmtMonedas, avisoTexto } = require("./comun");
 const mercado = require("./mercado");
 const operar = require("./operar");
 const cartera = require("./cartera");
@@ -35,7 +35,9 @@ function repintar(volver, userId, guildId) {
 }
 
 module.exports = {
-    ...comun,
+    PESTANAS,
+    fmtMonedas,
+    avisoTexto,
     pestana,
     repintar,
     pantallaMercado: mercado.pantallaMercado,

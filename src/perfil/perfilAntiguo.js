@@ -1,12 +1,9 @@
 // Piezas antiguas de /perfil que siguen atendiendo botones ya publicados: los ids de antes (/nivel, /logros y el
 // /perfil anterior) y las preferencias de domingo, anuncios y logros de Plex. Se movieron del comando para que quepa
 // en el límite de líneas (#998).
-const { MessageFlags } = require("discord.js");
 const xp = require("../systems/xpSystem");
 const perfil = require("../paneles/perfil");
 const { actualizar } = require("./respuestaV2");
-
-const avisoRapido = (content) => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
 
 /** Botones de mensajes de antes (del /perfil anterior, de /nivel y de /logros): a su pestaña nueva. */
 function traducirAntiguo(id, userId) {
@@ -60,4 +57,7 @@ async function preferencia(interaction, accion, parts, userId, targetId) {
     return false;
 }
 
-module.exports = { avisoRapido, traducirAntiguo, preferencia };
+module.exports = {
+    traducirAntiguo,
+    preferencia,
+};

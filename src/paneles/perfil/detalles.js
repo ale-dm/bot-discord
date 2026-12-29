@@ -10,7 +10,6 @@ const { pantalla } = require("./pantallaV2");
 const { filaVolverSeccion } = require("./perfilSecciones");
 const { bloque, cabeceraSeccion, conOrigen, indiceSecciones } = require("./secciones");
 
-const NOMBRES = ["✨ XP total", "🏅 Logros", "🎁 Ventajas en el bot", "🕒 Últimos hitos", "⏳ A tu ritmo", "📈 XP · últimos 30 días"];
 const SECCIONES = {
     progreso: { titulo: "📈 Progreso", resumen: "Nivel, XP, logros, premios y XP de 30 días." },
     ventajas: { titulo: "🎁 Ventajas", resumen: "Ventajas activas y las del siguiente nivel." },
@@ -24,13 +23,6 @@ function seccionAbierta(seccion) {
 
 const idSeccion = (ownerId, targetId, seccion = null) =>
     seccion ? `perfil_detsec_${ownerId}_${targetId}_${seccion}` : `perfil_masdetalles_${ownerId}_${targetId}`;
-
-function camposDetalles(datos, extraCampos) {
-    const premios = extraCampos.find((c) => c.name === "🏆 Premios semanales");
-    const pedidos = NOMBRES.map((nombre) => datos.campos.find((c) => c.name === nombre)).filter(Boolean);
-    if (premios) pedidos.splice(2, 0, premios);
-    return pedidos;
-}
 
 function camposPorNombre(datos, extraCampos, nombres) {
     const todos = [...datos.campos, ...(extraCampos || [])];
@@ -96,4 +88,4 @@ async function buildDetalles(guild, ownerId, targetId, { origen = null, seccion 
     });
 }
 
-module.exports = { buildDetalles, camposDetalles, SECCIONES, seccionAbierta, idSeccion };
+module.exports = { buildDetalles };

@@ -92,15 +92,13 @@ function programar(guildId) {
     estado.temporizador.unref?.();
 }
 
-const alCambiar = (guildId) => programar(guildId);
-
 /** Se llama al arrancar: escucha cambios de lo que suena y de los propios sonidos. */
 function conectar(client) {
     cliente = client;
-    sonando.cambios.off("cambio", alCambiar);
-    sonando.cambios.on("cambio", alCambiar);
-    cambios.off("cambio", alCambiar);
-    cambios.on("cambio", alCambiar);
+    sonando.cambios.off("cambio", programar);
+    sonando.cambios.on("cambio", programar);
+    cambios.off("cambio", programar);
+    cambios.on("cambio", programar);
 }
 
 /** El panel recién publicado sustituye al anterior de su canal en el registro nuevo. */

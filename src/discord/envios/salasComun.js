@@ -10,11 +10,6 @@ const ID_CDN = /\/attachments\/\d+\/(\d+)\/([^/?#]+)/;
 
 const esEdicion = (metodo) => METODOS_EDICION.has(metodo);
 
-/** El payload de edición: en V2 siempre sin content ni embeds (y sin adjuntos viejos si no se indica otra cosa). */
-function cuerpoEdicion(payload) {
-    return edicionV2(payload);
-}
-
 /** El payload de edición que conserva un adjunto ya subido: Discord exige listar `{ id, filename }`. */
 function cuerpoConAdjunto(payload, adjunto) {
     return {
@@ -120,17 +115,17 @@ async function editarConEscena(client, destino, { crearPayload, dibujar, nombre 
     const imagen = await dibujarSiSePuede(dibujar, log, etiqueta);
     if (imagen) {
         const conFoto = conImagen(crearPayload(true), imagen, { nombre });
-        const { ok, mensaje } = await editarPayload(client, destino, cuerpoEdicion(conFoto), { log, etiqueta });
+        const { ok, mensaje } = await editarPayload(client, destino, edicionV2(conFoto), { log, etiqueta });
         if (ok) return { ok: true, imagen: true, adjunto: adjuntoDe(mensaje, nombre) };
     }
-    const { ok } = await editarPayload(client, destino, cuerpoEdicion(crearPayload(false)), { log, etiqueta });
+    const { ok } = await editarPayload(client, destino, edicionV2(crearPayload(false)), { log, etiqueta });
     return { ok, imagen: false, adjunto: null };
 }
 
 /** Edita solo el texto de una sala; con `adjunto`, referencia (sin resubir) la escena que ya tiene el mensaje. */
 async function editarSoloTexto(client, destino, { crearPayload, adjunto = null, nombre = "sala.png", log, etiqueta = "la sala" }) {
     if (!adjunto?.id) {
-        const { ok } = await editarPayload(client, destino, cuerpoEdicion(crearPayload(false)), { log, etiqueta });
+        const { ok } = await editarPayload(client, destino, edicionV2(crearPayload(false)), { log, etiqueta });
         return ok;
     }
     const payload = crearPayload(true);
@@ -156,7 +151,7 @@ async function enviarConEscena(canal, { crearPayload, dibujar, nombre = "sala.pn
 
 /** Responde con una sala en V2 y su escena; si falla la imagen, repite sin ella; propaga si Discord no responde. */
 async function responderConEscena(interaction, metodo, { crearPayload, dibujar, nombre = "sala.png", log, etiqueta = "la sala" }) {
-    const cuerpo = (payload) => (esEdicion(metodo) ? cuerpoEdicion(payload) : payload);
+    const cuerpo = (payload) => (esEdicion(metodo) ? edicionV2(payload) : payload);
     const imagen = await dibujarSiSePuede(dibujar, log, etiqueta);
     if (imagen) {
         try {
@@ -176,5 +171,4 @@ module.exports = {
     editarSoloTexto,
     enviarConEscena,
     responderConEscena,
-    cuerpoEdicion,
 };

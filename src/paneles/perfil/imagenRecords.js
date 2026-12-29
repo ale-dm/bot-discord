@@ -114,6 +114,5 @@ module.exports = {
     formatearVoz,
     formatearRacha,
     textoDesde,
-    descripcionRecords,
     metaRecords,
 };

@@ -313,12 +313,8 @@ async function seleccionar(interaction) {
 
 module.exports = {
     EXPLICACION,
-    POR_PAGINA,
     textoDeToken,
-    sufijoBusqueda,
     filtrar,
-    pagina,
-    filaMenuVitrina,
     pantalla: pantallaVitrina,
     modalBuscar,
     seleccionar,

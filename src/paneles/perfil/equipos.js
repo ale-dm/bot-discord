@@ -118,4 +118,8 @@ function buildResultadosEquipos(userId, textoBusqueda, nombres, { aviso = null, 
     });
 }
 
-module.exports = { COLOR, EXPLICACION, buildEquipos, buildResultadosEquipos, lineaPartido };
+module.exports = {
+    EXPLICACION,
+    buildEquipos,
+    buildResultadosEquipos,
+};

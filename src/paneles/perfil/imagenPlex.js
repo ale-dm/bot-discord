@@ -57,4 +57,4 @@ function metaPlex({ guild = null, targetId, nombre = null, datos = {}, propio = 
     };
 }
 
-module.exports = { datosPlex, descripcionPlex, metaPlex };
+module.exports = { metaPlex };

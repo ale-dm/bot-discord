@@ -6,7 +6,7 @@ const { DEPORTES, sincronizarPartidos } = require("../../services/oddsApi");
 const { buildMisJugadas } = require("../../paneles/misJugadas");
 const { pantallaLiga } = require("../../paneles/liga");
 const { partidosDePagina, partidoPorMatch } = require("../../systems/apuestas/apostar");
-const { pantallaPartido, modalApuesta, confirmarApuesta } = require("./partido");
+const { pantallaPartido, modalApuesta, payloadApuestaRegistrada } = require("./partido");
 const { pantallaListado, pantallaListadoVacia } = require("./listado");
 const { edicionV2, pantallaError } = require("../../paneles/v2Comun");
 const { importeElegido } = require("../../paneles/importes");
@@ -183,7 +183,7 @@ module.exports = {
         logInfo(
             `[Apuestas] ${interaction.user.tag} (${userId}) apostó ${cantidad} a "${eleccion}" en ${match.home_team} vs ${match.away_team} (cuota ${cuota})`,
         );
-        await confirmarApuesta(interaction, apuesta);
+        await interaction.reply(payloadApuestaRegistrada(apuesta));
     },
 };
 

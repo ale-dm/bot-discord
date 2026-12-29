@@ -75,4 +75,4 @@ function metaVitrina({ guild = null, targetId, vitrina = [], sinImagen }) {
     };
 }
 
-module.exports = { datosVitrina, descripcionVitrina, metaVitrina };
+module.exports = { metaVitrina };

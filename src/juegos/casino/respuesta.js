@@ -51,21 +51,9 @@ async function responderConImagenDetalle(
 }
 
 /** Envía `payload` con `imagen` (si la hay); si el envío con adjunto falla, lo reintenta con el texto sin imagen. */
-async function responderConImagen(
-    interaction,
-    metodo,
-    { payload, imagen = null, nombre = "imagen.png", log, etiqueta = "la partida" } = {},
-) {
-    if (imagen) {
-        try {
-            const conFoto = conImagen(payload, imagen, { nombre });
-            const cuerpo = METODOS_EDICION.has(metodo) ? edicionV2(conFoto) : conFoto;
-            return (await interaction[metodo](cuerpo)) ?? true;
-        } catch (e) {
-            log?.warn(`No se pudo enviar la imagen de ${etiqueta}: ${e.message}`);
-        }
-    }
-    return enviar(interaction, metodo, payload, { log, etiqueta });
+async function responderConImagen(interaction, metodo, opciones = {}) {
+    const r = await responderConImagenDetalle(interaction, metodo, opciones);
+    return r.ok ? r.mensaje : null;
 }
 
 /**

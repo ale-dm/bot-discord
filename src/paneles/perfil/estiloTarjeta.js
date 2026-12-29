@@ -126,9 +126,7 @@ function datosDibujoTarjeta(datos, estiloClave = datos.estilo, avatar = undefine
 
 module.exports = {
     AUTOMATICA,
-    rangosAnteriores,
     validarClave,
-    estiloAnterior,
     estiloDeTarjeta,
     estiloParaPrevia,
     estadoTarjeta,

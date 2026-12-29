@@ -115,4 +115,4 @@ function metaPodio({ guild = null, bloques, sinImagen, extraTitulo = null }) {
     };
 }
 
-module.exports = { LIMITE_ANIMACION_MS, datosEsperados, metaPodio };
+module.exports = { metaPodio };

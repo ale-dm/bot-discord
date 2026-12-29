@@ -243,4 +243,14 @@ describe("editar con imagen no pierde el adjunto nuevo", () => {
         expect(payload.files).toBeUndefined();
         expect(texto(payload)).toContain("Resultado sin imagen");
     });
+
+    test("responderConImagen devuelve el mensaje respondido y null si falla el envío", async () => {
+        const mensaje = { id: "m1" };
+        const update = jest.fn(async () => mensaje);
+        await expect(responderConImagen({ update }, "update", { payload: { components: [] } })).resolves.toBe(mensaje);
+        const falla = jest.fn(async () => {
+            throw new Error("Discord no responde");
+        });
+        await expect(responderConImagen({ update: falla }, "update", { payload: { components: [] } })).resolves.toBeNull();
+    });
 });

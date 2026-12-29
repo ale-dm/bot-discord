@@ -10,16 +10,10 @@ const { pantalla } = require("./perfil/pantallaV2");
 const { ABIERTAS } = require("./economiaSecciones");
 
 const COLOR = 0x8e44ad;
-const ANCHO = 10;
 const DIFICULTAD = { facil: "🟢", media: "🟡", dificil: "🔴" };
 const EXPLICACION =
     "Tres retos nuevos cada lunes, con lo que haces de verdad en el servidor. La recompensa se cobra sola al completarlos. " +
     "Caducan el lunes siguiente, sin penalización.";
-
-function barra(progreso, meta) {
-    const llenos = Math.round((Math.min(progreso, meta) / meta) * ANCHO);
-    return `${"█".repeat(llenos)}${"░".repeat(ANCHO - llenos)} ${fmtNumero(progreso)}/${fmtNumero(meta)}`;
-}
 
 function estado(e) {
     if (e.reclamado_en) return "✅ cobrado";
@@ -54,4 +48,4 @@ function pantallaEncargos(guildId, userId, aviso = "", { origen = null } = {}) {
     });
 }
 
-module.exports = { EXPLICACION, pantallaEncargos, barra };
+module.exports = { EXPLICACION, pantallaEncargos };

@@ -24,4 +24,4 @@ function metaMovimientos({ datos, extraTitulo = null, sinImagen }) {
     };
 }
 
-module.exports = { datosMovimientos, metaMovimientos };
+module.exports = { metaMovimientos };

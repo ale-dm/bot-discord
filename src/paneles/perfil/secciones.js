@@ -72,15 +72,9 @@ function indiceSecciones({ titulo = "🗂️ Secciones", intro, entradas = [], c
 }
 
 module.exports = {
-    ABRIR,
-    VOLVER,
-    RESUMEN_ABIERTA,
-    textoSeccion,
     fila,
     filaTexto,
     bloque,
-    botonAbrir,
-    botonSecciones,
     conOrigen,
     origenDeId,
     cabeceraSeccion,

@@ -212,7 +212,6 @@ async function cancelar(interaction) {
 }
 
 module.exports = {
-    SIN_COLOR,
     botonColor,
     pantallaMenu,
     dibujarPrevia,

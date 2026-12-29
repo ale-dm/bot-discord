@@ -57,4 +57,4 @@ function metaEconomia({ datos, targetId = null, nombre = "Sin nombre", propio = 
     };
 }
 
-module.exports = { LIMITE_ANIMACION_MS, datosEconomia, metaEconomia };
+module.exports = { metaEconomia };

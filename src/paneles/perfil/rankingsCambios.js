@@ -41,4 +41,9 @@ function filaPodio(item) {
     return fila;
 }
 
-module.exports = { flecha, cambioEn, cambioPuesto, conCambio, filaPodio };
+module.exports = {
+    cambioEn,
+    cambioPuesto,
+    conCambio,
+    filaPodio,
+};

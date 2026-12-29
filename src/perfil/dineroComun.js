@@ -79,7 +79,6 @@ module.exports = {
     avisoTrasDefer,
     ownerDe,
     conSeccion,
-    partirSeccion,
     baseDe,
     origenDe,
     seccionDeVolver,

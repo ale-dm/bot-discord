@@ -136,10 +136,6 @@ function elementosPersonal(guildId, userId) {
 
 /** La pantalla de ⚙️ Mis ajustes, siempre de la persona que la abre; `seccion` abre una de sus secciones. */
 function buildAjustes(guildId, userId, aviso = null, opciones = {}) {
-    if (aviso && typeof aviso === "object") {
-        opciones = aviso;
-        aviso = opciones.aviso ?? null;
-    }
     const seccion = seccionAbierta(opciones.seccion);
     const elementos = seccion
         ? seccion === "avisos"
@@ -157,11 +153,6 @@ function buildAjustes(guildId, userId, aviso = null, opciones = {}) {
 }
 
 module.exports = {
-    COLOR,
-    SECCIONES,
     ABIERTAS,
-    seccionAbierta,
-    idSeccion,
-    selectorAjustes,
     buildAjustes,
 };

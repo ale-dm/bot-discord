@@ -71,4 +71,4 @@ function metaRecompensas({ guild = null, targetId, nombre = null, nivel = 0, ran
     };
 }
 
-module.exports = { datosRecompensas, descripcionRecompensas, metaRecompensas };
+module.exports = { metaRecompensas };

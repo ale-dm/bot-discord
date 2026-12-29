@@ -6,7 +6,7 @@ const sonando = require("../systems/sonidos/sonando");
 const efectos = require("../systems/sonidos/efectos");
 const presencia = require("../systems/presencia");
 const lista = require("./lista");
-const { COLOR_AZUL, COLOR_VERDE, NUEVO_MS, TODAS, PANEL_ANTIGUO, ORDENES, ordenValido } = require("./constantes");
+const { COLOR_AZUL, COLOR_VERDE, NUEVO_MS, TODAS } = require("./constantes");
 const { FLAG_V2, SIN_MENCIONES, contenedor, texto, separador, fila, boton, recortar, escapeMarkdown, quitarMenciones } = require("./v2");
 
 const limpio = (valor) => escapeMarkdown(quitarMenciones(String(valor ?? "")));
@@ -118,4 +118,4 @@ function pantallaPanel(guildId, vista = {}) {
     };
 }
 
-module.exports = { pantallaPanel, PANEL_ANTIGUO, ORDENES, ordenValido };
+module.exports = { pantallaPanel };

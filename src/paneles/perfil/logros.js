@@ -286,11 +286,7 @@ function buildLogros(guildId, ownerId, targetId, page = 0, includeHidden = false
 
 module.exports = {
     EXPLICACION,
-    CATEGORIAS,
-    FILTROS_LOGROS,
-    sufijoFiltro,
     tokenBusqueda,
-    menusFiltroLogros,
     buildLogros,
     modalPaginaLogros,
     modalBuscarLogros,

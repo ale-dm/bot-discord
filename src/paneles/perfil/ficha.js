@@ -315,9 +315,6 @@ function buildRecompensas(guild, ownerId, targetId, { sinDibujo = false, origen 
 
 module.exports = {
     buildPerfil,
-    lineasIdiomas,
-    lineasCasi,
-    recortar,
     buildPlex,
     buildRecompensas,
     camposExtraPerfil,

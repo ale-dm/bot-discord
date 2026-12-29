@@ -53,4 +53,7 @@ function decodificarPendiente(guildId, codigo) {
     return { ids, invalidos, hay: true };
 }
 
-module.exports = { MAX, MARCA_VACIA, LARGO_HASH, codigoId, catalogoCompleto, codificarPendiente, decodificarPendiente };
+module.exports = {
+    codificarPendiente,
+    decodificarPendiente,
+};
