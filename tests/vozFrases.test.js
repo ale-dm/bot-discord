@@ -17,20 +17,7 @@ const { FLAG_V2, SIN_MENCIONES } = require("../src/panelSonidos/v2");
 const G = "g-voz-frases";
 const EFIMERO = MessageFlags.Ephemeral;
 const PRIVADO = FLAG_V2 | EFIMERO;
-const json = (payload) => JSON.parse(JSON.stringify(payload, (k, v) => (v && typeof v.toJSON === "function" ? v.toJSON() : v)));
-const hijos = (payload) => json(payload).components[0].components;
-const textos = (payload) =>
-    hijos(payload)
-        .filter((c) => c.type === 10)
-        .map((c) => c.content);
-const botones = (payload) =>
-    hijos(payload)
-        .filter((c) => c.type === 1)
-        .flatMap((f) => f.components.filter((c) => c.type === 2));
-const menus = (payload) =>
-    hijos(payload)
-        .filter((c) => c.type === 1)
-        .flatMap((f) => f.components.filter((c) => c.type === 3));
+const { textosDirectos, botonesDirectos, selects } = require("./helpers/v2");
 const canalVoz = (id = "v1") => ({
     id,
     name: `Sala ${id}`,
@@ -133,10 +120,10 @@ describe("⭐ Frases en el panel privado de /voz (#705)", () => {
         const payload = i.reply.mock.calls[0][0];
         expect(payload.flags).toBe(PRIVADO);
         expect(payload.allowedMentions).toEqual(SIN_MENCIONES);
-        expect(textos(payload).join("\n")).toContain("Mía");
-        expect(textos(payload).join("\n")).not.toContain("Ajena");
-        expect(menus(payload)[0].options.map((o) => o.label)).toEqual(["Mía"]);
-        expect(botones(payload).map((b) => b.custom_id)).toEqual([IDS.frasesGuardar]);
+        expect(textosDirectos(payload).join("\n")).toContain("Mía");
+        expect(textosDirectos(payload).join("\n")).not.toContain("Ajena");
+        expect(selects(payload)[0].options.map((o) => o.label)).toEqual(["Mía"]);
+        expect(botonesDirectos(payload).map((b) => b.custom_id)).toEqual([IDS.frasesGuardar]);
 
         const abrir = interaccion({ customId: IDS.frasesGuardar });
         await vozCmd.handleButton({}, abrir);
@@ -155,7 +142,7 @@ describe("⭐ Frases en el panel privado de /voz (#705)", () => {
         expect(vozFrases.listar(G, "u1").map((f) => f.nombre)).toEqual(["Mía", "Buenos días"]);
         const actualizada = envio.reply.mock.calls[0][0];
         expect(actualizada.flags).toBe(PRIVADO);
-        expect(textos(actualizada).join("\n")).toContain("Buenos días");
+        expect(textosDirectos(actualizada).join("\n")).toContain("Buenos días");
         expect(usosVoz()).toMatchObject({ veces: 3, fallos: 0 });
     });
 
@@ -174,16 +161,16 @@ describe("⭐ Frases en el panel privado de /voz (#705)", () => {
         const select = interaccion({ customId: IDS.frasesMenu, values: [String(mia.id)] });
         frases.elegir(select, {});
         const payload = select.update.mock.calls[0][0];
-        expect(botones(payload).map((b) => b.custom_id)).toEqual(
+        expect(botonesDirectos(payload).map((b) => b.custom_id)).toEqual(
             expect.arrayContaining([`${IDS.frasesLanzar}${mia.id}`, `${IDS.frasesBorrar}${mia.id}`]),
         );
-        expect(textos(payload).join("\n")).toContain("Hola");
+        expect(textosDirectos(payload).join("\n")).toContain("Hola");
 
         const manipulado = interaccion({ customId: IDS.frasesMenu, values: [String(ajena.id)] });
         frases.elegir(manipulado, {});
         const aviso = manipulado.update.mock.calls[0][0];
-        expect(textos(aviso).join("\n")).not.toContain("Secreta");
-        expect(textos(aviso).join("\n")).toContain("ya no existe");
+        expect(textosDirectos(aviso).join("\n")).not.toContain("Secreta");
+        expect(textosDirectos(aviso).join("\n")).toContain("ya no existe");
     });
 
     test("borrar solo quita la tuya; con el id de otra persona no borra nada", () => {
@@ -192,12 +179,12 @@ describe("⭐ Frases en el panel privado de /voz (#705)", () => {
         const otra = interaccion({ customId: `${IDS.frasesBorrar}${ajena.id}` });
         frases.borrar(otra, String(ajena.id));
         expect(vozFrases.obtener(G, "u2", ajena.id)).not.toBeNull();
-        expect(textos(otra.update.mock.calls[0][0]).join("\n")).toContain("ya no existe");
+        expect(textosDirectos(otra.update.mock.calls[0][0]).join("\n")).toContain("ya no existe");
 
         const propia = interaccion({ customId: `${IDS.frasesBorrar}${mia.id}` });
         frases.borrar(propia, String(mia.id));
         expect(vozFrases.obtener(G, "u1", mia.id)).toBeNull();
-        expect(textos(propia.update.mock.calls[0][0]).join("\n")).toContain("Frase borrada");
+        expect(textosDirectos(propia.update.mock.calls[0][0]).join("\n")).toContain("Frase borrada");
     });
 
     test("lanzar encola con la voz guardada o la del servidor, como ✍️ Decir, y añade 💾 Guardar como sonido", async () => {

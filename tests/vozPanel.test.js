@@ -11,16 +11,7 @@ const tts = require("../src/systems/tts");
 
 const G = "g-voz-panel";
 const PRIVADO = FLAG_V2 | MessageFlags.Ephemeral;
-const json = (payload) => JSON.parse(JSON.stringify(payload, (k, v) => (v && typeof v.toJSON === "function" ? v.toJSON() : v)));
-const hijos = (payload) => json(payload).components[0].components;
-const textos = (payload) =>
-    hijos(payload)
-        .filter((c) => c.type === 10)
-        .map((c) => c.content);
-const botones = (payload) =>
-    hijos(payload)
-        .filter((c) => c.type === 1)
-        .flatMap((f) => f.components.filter((c) => c.type === 2));
+const { json, children, textosDirectos, botonesDirectos } = require("./helpers/v2");
 
 function interaccion(replyId = "m1", extra = {}) {
     const channelId = extra.channelId ?? "c1";
@@ -58,9 +49,9 @@ describe("panel público de /voz (#965, #713)", () => {
         expect(p).not.toHaveProperty("content");
         expect(p).not.toHaveProperty("embeds");
         expect(json(p).components[0]).toMatchObject({ type: 17, accent_color: 0x3498db });
-        expect(textos(p)[0]).toContain("🎙️ **Voz**");
-        expect(textos(p)[1]).toBe("🔌 Ahora mismo no estoy en ningún canal.");
-        expect(botones(p)).toEqual([
+        expect(textosDirectos(p)[0]).toContain("🎙️ **Voz**");
+        expect(textosDirectos(p)[1]).toBe("🔌 Ahora mismo no estoy en ningún canal.");
+        expect(botonesDirectos(p)).toEqual([
             expect.objectContaining({ custom_id: "voz_entrar", label: "🔌 Entrar", style: 1 }),
             expect.objectContaining({ custom_id: "voz_elegir", label: "📍 Elegir" }),
             expect.objectContaining({ custom_id: "voz_mas_30", label: "+30 min" }),
@@ -76,8 +67,8 @@ describe("panel público de /voz (#965, #713)", () => {
             expect.objectContaining({ custom_id: "voz_guardia", label: "🛡️ Guardia" }),
             expect.objectContaining({ custom_id: "voz_mi_voz", label: "⚙️ Mi voz" }),
         ]);
-        expect(botones(p).map((b) => b.custom_id)).not.toContain("voz_escuchar");
-        expect(botones(p).map((b) => b.custom_id)).not.toContain("voz_escuchar_otro");
+        expect(botonesDirectos(p).map((b) => b.custom_id)).not.toContain("voz_escuchar");
+        expect(botonesDirectos(p).map((b) => b.custom_id)).not.toContain("voz_escuchar_otro");
         const cuenta = contarLimites(p);
         expect(cuenta.componentes).toBe(21);
         expect(cuenta.caracteres).toBeLessThanOrEqual(4000);
@@ -85,23 +76,25 @@ describe("panel público de /voz (#965, #713)", () => {
 
     test("con la conversación en directo desactivada el botón único es el gratis por turnos y lo dice", () => {
         const p = pantallaPanel(G, CONV_APAGADA);
-        const ids = botones(p).map((b) => b.custom_id);
+        const ids = botonesDirectos(p).map((b) => b.custom_id);
         expect(ids).toContain("voz_conversacion");
         expect(ids).not.toContain("voz_escuchar");
-        expect(botones(p)).toContainEqual(expect.objectContaining({ custom_id: "voz_conversacion", label: "💬 Conversación", style: 1 }));
-        expect(textos(p)[0]).toContain("gratis y por turnos");
+        expect(botonesDirectos(p)).toContainEqual(
+            expect.objectContaining({ custom_id: "voz_conversacion", label: "💬 Conversación", style: 1 }),
+        );
+        expect(textosDirectos(p)[0]).toContain("gratis y por turnos");
         expect(contarLimites(p).componentes).toBe(21);
     });
 
     test("con la conversación en directo activada el texto lo dice y el botón es 💬 Conversación", () => {
         const p = pantallaPanel(G, SIN_CONV);
-        expect(textos(p)[0]).toContain("en directo");
-        expect(botones(p)).toContainEqual(expect.objectContaining({ custom_id: "voz_conversacion", label: "💬 Conversación" }));
+        expect(textosDirectos(p)[0]).toContain("en directo");
+        expect(botonesDirectos(p)).toContainEqual(expect.objectContaining({ custom_id: "voz_conversacion", label: "💬 Conversación" }));
     });
 
     test("con la conversación activa el botón permite colgarla", () => {
         const p = pantallaPanel(G, CONV_ACTIVA);
-        expect(botones(p)).toContainEqual(expect.objectContaining({ custom_id: "voz_conversacion", label: "📞 Colgar", style: 4 }));
+        expect(botonesDirectos(p)).toContainEqual(expect.objectContaining({ custom_id: "voz_conversacion", label: "📞 Colgar", style: 4 }));
     });
 
     test("💬 Conversación comparte fila con ⭐ Frases, 🛡️ Guardia y ⚙️ Mi voz", () => {
@@ -116,18 +109,18 @@ describe("panel público de /voz (#965, #713)", () => {
         const normal = pantallaPanel(G, {
             presencia: { actual: () => ({ canalNombre: "Sala", expira, guardia: null }) },
         });
-        expect(textos(normal)[1]).toBe(`🔌 Estoy en **Sala** hasta <t:${Math.floor(expira / 1000)}:t>.`);
+        expect(textosDirectos(normal)[1]).toBe(`🔌 Estoy en **Sala** hasta <t:${Math.floor(expira / 1000)}:t>.`);
         const guardia = pantallaPanel(G, {
             presencia: { actual: () => ({ canalNombre: "Guardia", expira: null, guardia: { porUserId: "u1" } }) },
         });
-        expect(textos(guardia)[1]).toBe("🛡️ Estoy de guardia en **Guardia**.");
+        expect(textosDirectos(guardia)[1]).toBe("🛡️ Estoy de guardia en **Guardia**.");
     });
 
     test("el panel no enseña cuántas lecturas hay en cola", () => {
         const espia = jest.spyOn(tts, "listar");
         const payload = pantallaPanel(G);
         expect(espia).not.toHaveBeenCalled();
-        expect(textos(payload).join("\n")).not.toMatch(/\d/);
+        expect(textosDirectos(payload).join("\n")).not.toMatch(/\d/);
         expect(espia).toHaveBeenCalledTimes(0);
     });
 
@@ -184,9 +177,9 @@ describe("📋 Cola privada de /voz (#965)", () => {
         expect(p.allowedMentions).toEqual(SIN_MENCIONES);
         expect(p).not.toHaveProperty("content");
         expect(p).not.toHaveProperty("embeds");
-        expect(textos(p)[0]).toContain("📋 **Cola de lecturas**");
-        expect(textos(p)[1]).toBe("No hay lecturas en cola.");
-        expect(botones(p)).toEqual([]);
+        expect(textosDirectos(p)[0]).toContain("📋 **Cola de lecturas**");
+        expect(textosDirectos(p)[1]).toBe("No hay lecturas en cola.");
+        expect(botonesDirectos(p)).toEqual([]);
     });
 
     test("muestra autor y principio del texto, limpia menciones y markdown, y un botón por lectura", () => {
@@ -195,7 +188,7 @@ describe("📋 Cola privada de /voz (#965)", () => {
             { id: 8, usuarioId: "u2", autor: "Luis", texto: "x".repeat(120), estado: "pendiente" },
         ];
         const p = pantallaCola(G, leer(lecturas));
-        const cuerpo = textos(p)[1];
+        const cuerpo = textosDirectos(p)[1];
         expect(cuerpo).toContain("1. ");
         expect(cuerpo).toContain("Ana");
         expect(cuerpo).toContain("Hola");
@@ -206,7 +199,7 @@ describe("📋 Cola privada de /voz (#965)", () => {
         expect(cuerpo).not.toContain("\nsegunda");
         expect(cuerpo.split("\n")[1]).toContain("**Luis** — ");
         expect(cuerpo.split("\n")[1]).toContain("…");
-        expect(botones(p)).toEqual([
+        expect(botonesDirectos(p)).toEqual([
             expect.objectContaining({ custom_id: "voz_saltar_7", label: "⏭️ Saltar 1" }),
             expect.objectContaining({ custom_id: "voz_saltar_8", label: "⏭️ Saltar 2" }),
         ]);
@@ -225,17 +218,17 @@ describe("📋 Cola privada de /voz (#965)", () => {
         expect(cuenta.componentes).toBeLessThanOrEqual(40);
         expect(cuenta.caracteres).toBeLessThanOrEqual(4000);
         expect(cuenta.caracteresEtiquetas).toBeLessThanOrEqual(4000);
-        const b = botones(p);
+        const b = botonesDirectos(p);
         expect(b).toHaveLength(15);
         expect(new Set(b.map((x) => x.custom_id)).size).toBe(15);
         expect(b.every((x) => x.custom_id.length <= 100)).toBe(true);
-        expect(botones(p).length).toBeLessThanOrEqual(80);
+        expect(botonesDirectos(p).length).toBeLessThanOrEqual(80);
         expect(
-            hijos(p)
+            children(p)
                 .filter((c) => c.type === 1)
                 .every((f) => f.components.length <= 5),
         ).toBe(true);
-        expect(textos(p).at(-1)).toBe("Hay más lecturas esperando; vuelve a abrir 📋 Cola.");
-        expect(textos(p).join("\n")).not.toContain("80 lecturas");
+        expect(textosDirectos(p).at(-1)).toBe("Hay más lecturas esperando; vuelve a abrir 📋 Cola.");
+        expect(textosDirectos(p).join("\n")).not.toContain("80 lecturas");
     });
 });

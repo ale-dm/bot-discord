@@ -16,15 +16,7 @@ const { FLAG_V2 } = require("../src/panelSonidos/v2");
 const G = "g-voz-comando";
 const EFIMERO = MessageFlags.Ephemeral;
 const PRIVADO = FLAG_V2 | EFIMERO;
-const json = (payload) => JSON.parse(JSON.stringify(payload, (k, v) => (v && typeof v.toJSON === "function" ? v.toJSON() : v)));
-const textos = (payload) =>
-    json(payload)
-        .components[0].components.filter((c) => c.type === 10)
-        .map((c) => c.content);
-const botones = (payload) =>
-    json(payload)
-        .components[0].components.filter((c) => c.type === 1)
-        .flatMap((f) => f.components.filter((c) => c.type === 2));
+const { textosDirectos, botonesDirectos } = require("./helpers/v2");
 
 function interaccion({
     customId = "",
@@ -134,7 +126,7 @@ describe("comando /voz (#965)", () => {
         const b = interaccion({ customId: "voz_cola" });
         await recargado.handleButton({}, b);
         expect(b.reply.mock.calls[0][0].flags).toBe(PRIVADO);
-        expect(textos(b.reply.mock.calls[0][0])).toContain("No hay lecturas en cola.");
+        expect(textosDirectos(b.reply.mock.calls[0][0])).toContain("No hay lecturas en cola.");
     });
 
     test("un botón o modal antiguo avisa en privado", async () => {
@@ -157,8 +149,8 @@ describe("comando /voz (#965)", () => {
         await vozCmd.handleButton({}, i);
         const payload = i.reply.mock.calls[0][0];
         expect(payload.flags).toBe(FLAG_V2);
-        expect(botones(payload).map((b) => b.custom_id)).toContain("snd_parar");
-        expect(botones(payload).map((b) => b.custom_id)).not.toContain("voz_decir");
+        expect(botonesDirectos(payload).map((b) => b.custom_id)).toContain("snd_parar");
+        expect(botonesDirectos(payload).map((b) => b.custom_id)).not.toContain("voz_decir");
         expect(db.prepare("SELECT COUNT(*) AS n FROM panel_sonidos WHERE canalId = 'c1'").get().n).toBe(1);
     });
 
@@ -502,8 +494,8 @@ describe("⏭️ Saltar en 📋 Cola (#965)", () => {
         expect(i.reply).not.toHaveBeenCalled();
         const payload = i.update.mock.calls[0][0];
         expect(payload.flags).toBe(PRIVADO);
-        expect(textos(payload).join("\n")).toContain("Lectura 2");
-        expect(textos(payload).join("\n")).not.toContain("Lectura 1");
+        expect(textosDirectos(payload).join("\n")).toContain("Lectura 2");
+        expect(textosDirectos(payload).join("\n")).not.toContain("Lectura 1");
         expect(usosVoz()).toMatchObject({ veces: 1, fallos: 0 });
     });
 

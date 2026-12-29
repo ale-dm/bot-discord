@@ -11,16 +11,7 @@ const { FLAG_V2 } = require("../src/panelSonidos/v2");
 const { contarLimites } = require("./helpers/limitesV2");
 
 const G = "g-opciones-volumen";
-const json = (payload) => JSON.parse(JSON.stringify(payload, (k, v) => (v && typeof v.toJSON === "function" ? v.toJSON() : v)));
-const hijos = (payload) => json(payload).components[0].components;
-const textos = (payload) =>
-    hijos(payload)
-        .filter((c) => c.type === 10)
-        .map((c) => c.content);
-const controles = (payload) =>
-    hijos(payload)
-        .filter((c) => c.type === 1)
-        .flatMap((f) => f.components.filter((c) => c.type === 2 || c.type === 3));
+const { textosDirectos, controles } = require("./helpers/v2");
 const selectorVolumen = (payload) => controles(payload).find((c) => c.custom_id === "snd_op_vol_sel");
 
 function interaccion(customId = "", extra = {}) {
@@ -91,7 +82,7 @@ describe("volumen exacto en ⚙️ Opciones (#852)", () => {
 
         const cientoDiez = pantallaMenu(G, { vista: {} }, depsBase({ sonidos: { volumenGeneral: () => 1.1 } }));
         expect(selectorVolumen(cientoDiez).options.some((o) => o.default)).toBe(false);
-        expect(textos(cientoDiez)[0]).toContain("110 %");
+        expect(textosDirectos(cientoDiez)[0]).toContain("110 %");
 
         const cuenta = contarLimites(conCien);
         expect(cuenta.componentes).toBeLessThanOrEqual(40);
@@ -106,7 +97,7 @@ describe("volumen exacto en ⚙️ Opciones (#852)", () => {
         expect(deps.sonidos.cambiarVolumenGeneral).toHaveBeenCalledWith(G, 0.5);
         expect(deps.repintado.repintarCanal).toHaveBeenCalledWith({}, G, "c1");
         const payload = i.update.mock.calls[0][0];
-        expect(textos(payload)[0]).toContain("150 %");
+        expect(textosDirectos(payload)[0]).toContain("150 %");
         expect(
             selectorVolumen(payload)
                 .options.filter((o) => o.default)
@@ -143,7 +134,7 @@ describe("volumen exacto en ⚙️ Opciones (#852)", () => {
         await menu.manejar({}, fuera, deps);
         expect(fuera.showModal).not.toHaveBeenCalled();
         expect(deps.sonidos.cambiarVolumenGeneral).not.toHaveBeenCalled();
-        expect(textos(fuera.update.mock.calls[0][0])[0]).toContain(control.AVISO_VOLUMEN);
+        expect(textosDirectos(fuera.update.mock.calls[0][0])[0]).toContain(control.AVISO_VOLUMEN);
     });
 
     test("el desplegable sin permiso no cambia nada y lo dice en el menú", async () => {
@@ -152,7 +143,7 @@ describe("volumen exacto en ⚙️ Opciones (#852)", () => {
         await menu.manejar({}, i, deps);
         expect(deps.sonidos.cambiarVolumenGeneral).not.toHaveBeenCalled();
         expect(deps.repintado.repintarCanal).not.toHaveBeenCalled();
-        expect(textos(i.update.mock.calls[0][0])[0]).toContain(control.AVISO_VOLUMEN);
+        expect(textosDirectos(i.update.mock.calls[0][0])[0]).toContain(control.AVISO_VOLUMEN);
     });
 
     test("el modal acepta 150 y 150 % y actualiza el menú con FLAG_V2", async () => {
@@ -166,7 +157,7 @@ describe("volumen exacto en ⚙️ Opciones (#852)", () => {
             const payload = i.editReply.mock.calls[0][0];
             expect(payload.flags).toBe(FLAG_V2);
             expect(payload.attachments).toEqual([]);
-            expect(textos(payload)[0]).toContain("150 %");
+            expect(textosDirectos(payload)[0]).toContain("150 %");
         }
     });
 
@@ -179,7 +170,7 @@ describe("volumen exacto en ⚙️ Opciones (#852)", () => {
             expect(deps.repintado.repintarCanal).not.toHaveBeenCalled();
             const payload = i.editReply.mock.calls[0][0];
             expect(payload.flags).toBe(FLAG_V2);
-            expect(textos(payload)[0]).toContain("entre 25 y 200");
+            expect(textosDirectos(payload)[0]).toContain("entre 25 y 200");
         }
     });
 
@@ -192,7 +183,7 @@ describe("volumen exacto en ⚙️ Opciones (#852)", () => {
             const i = interaccion("snd_modal_vol", { admin: true, campos: { valor } });
             await menu.enviarVolumen(i, deps);
             expect(deps.sonidos.cambiarVolumenGeneral).toHaveBeenCalledWith(G, delta);
-            expect(textos(i.editReply.mock.calls[0][0])[0]).toContain(valor === "25" ? "25 %" : "200 %");
+            expect(textosDirectos(i.editReply.mock.calls[0][0])[0]).toContain(valor === "25" ? "25 %" : "200 %");
         }
     });
 
@@ -202,7 +193,7 @@ describe("volumen exacto en ⚙️ Opciones (#852)", () => {
         await menu.enviarVolumen(i, deps);
         expect(deps.sonidos.cambiarVolumenGeneral).not.toHaveBeenCalled();
         expect(deps.repintado.repintarCanal).not.toHaveBeenCalled();
-        expect(textos(i.editReply.mock.calls[0][0])[0]).toContain(control.AVISO_VOLUMEN);
+        expect(textosDirectos(i.editReply.mock.calls[0][0])[0]).toContain(control.AVISO_VOLUMEN);
     });
 
     test("el modal funciona con quien está en el canal de voz del bot", async () => {
@@ -210,6 +201,6 @@ describe("volumen exacto en ⚙️ Opciones (#852)", () => {
         const i = interaccion("snd_modal_vol", { voz: "voz", canalBot: "voz", campos: { valor: "125 %" } });
         await menu.enviarVolumen(i, deps);
         expect(deps.sonidos.cambiarVolumenGeneral).toHaveBeenCalledWith(G, 0.25);
-        expect(textos(i.editReply.mock.calls[0][0])[0]).toContain("125 %");
+        expect(textosDirectos(i.editReply.mock.calls[0][0])[0]).toContain("125 %");
     });
 });

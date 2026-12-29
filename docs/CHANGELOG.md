@@ -2,6 +2,13 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-29 (🧪 Tests: helpers V2 compartidos, #1271)
+
+- **Un solo lector V2 en los tests**: 19 tests de `panelSonidos` y `voz` usan `json`, `children`/`filas`, `textosDirectos`, `botonesDirectos`, `selects`, `controles` e `idsDirectos` de `tests/helpers/v2.js` en vez de sus copias locales; también `tests/vozRepintado.test.js`, que tenía su propio `textos` con el `json` en línea. Sin cambios en lo que leen: las aserciones de orden, recuento y negativas siguen igual.
+- **Ayudantes directos**: `tests/helpers/v2.js` añade `textosDirectos`, `controles`, `botonesDirectos` e `idsDirectos`, que solo miran los hijos directos del contenedor y las filas de primer nivel, como hacían las copias locales; los ayudantes que ya había (`botones`, `ids`, `texto`) siguen recorriendo anidados y `accessory`. Nuevo `tests/helpersV2.test.js` cubre directos frente a anidados y accesorio.
+- **Se dejan como estaban**: `tests/casinoSalas.test.js`, `tests/conversacionGratis.test.js`, `tests/vozDiccionario.test.js` y `tests/vozGuardarSonido.test.js`, que solo repetían la línea de `json` y no ahorraban nada (sus otros lectores son propios: `secciones`, `boton`, `buscarComponentes` y el `botones` recursivo).
+- **Documentación**: actualizado `docs/SIGUIENTES_PASOS.md` (épica #1256: #1271 hecho). Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2`: en verde (428 suites, 5218 tests).
+
 ## 2026-12-29 (🧹 Limpieza: texto, fechas, enteros y barajado en un sitio, #1270)
 
 - **Texto**: `src/core/texto.js` reúne `normalizarTexto` (minúsculas y sin tildes, con opciones de signos, espacios y locale), `limpiarTexto`, `limpiarParrafos` y `validarTexto`. Lo usan vitrina, logros, silencio, favoritos de apuestas (sin depender de retos, helper en core), partidos de retos, recomendaciones, apodos, fichas de Plex, diccionario y frases de voz, sonido delante, sugerencias, tickets, encuestas, retos, presentaciones, candidatos, poderes, ayuda, la herramienta de sonidos y la búsqueda de sonidos. Se conservan las variantes: sugerencias y tickets mantienen dos saltos, los demás colapsan; solo retos bloquea `@everyone`/`@here`; el texto del programa electoral no colapsa espacios; `apuestas/marcador.golesValidos` se queda como estaba porque es otro parser.

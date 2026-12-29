@@ -14,21 +14,7 @@ const G = "g-op-entrada";
 const OTRO = "g-op-entrada-otro";
 const PRIVADO = FLAG_V2 | MessageFlags.Ephemeral;
 const EFIMERO = MessageFlags.Ephemeral;
-const json = (payload) => JSON.parse(JSON.stringify(payload, (k, v) => (v && typeof v.toJSON === "function" ? v.toJSON() : v)));
-const hijos = (payload) => json(payload).components[0].components;
-const textos = (payload) =>
-    hijos(payload)
-        .filter((c) => c.type === 10)
-        .map((c) => c.content);
-const controles = (payload) =>
-    hijos(payload)
-        .filter((c) => c.type === 1)
-        .flatMap((f) => f.components.filter((c) => c.type === 2 || c.type === 3));
-const ids = (payload) => controles(payload).map((c) => c.custom_id);
-const botones = (payload) =>
-    hijos(payload)
-        .filter((c) => c.type === 1)
-        .flatMap((f) => f.components.filter((c) => c.type === 2));
+const { json, textosDirectos, controles, botonesDirectos, idsDirectos } = require("./helpers/v2");
 
 function interaccion(customId = "", extra = {}) {
     const userId = extra.userId ?? "u1";
@@ -58,7 +44,7 @@ function esperarV2(payload) {
     expect(payload).not.toHaveProperty("content");
     expect(payload).not.toHaveProperty("embeds");
     expect(json(payload).components[0]).toMatchObject({ type: 17, accent_color: COLOR_AZUL });
-    const todos = ids(payload);
+    const todos = idsDirectos(payload);
     expect(new Set(todos).size).toBe(todos.length);
     expect(todos.every((id) => id.length <= 100)).toBe(true);
 }
@@ -79,11 +65,11 @@ describe("vista de Mi entrada en V2 (#861)", () => {
         const p = opcionesEntrada.pantallaEntrada(G, { id: "u1", roles: { cache: new Set() } });
         esperarV2(p);
         expect(contarLimites(p).componentes).toBe(4);
-        expect(textos(p)[0]).toContain("🚪 **Tu sonido de entrada**: ninguno.");
-        expect(textos(p)[0]).toContain("Suena cuando entras al canal de voz en el que ya está el bot");
-        expect(textos(p)[0]).toContain("Todavía no hay sonidos para elegir.");
-        expect(ids(p)).toEqual(["snd_op_volver"]);
-        expect(botones(p)[0].label).toBe("↩️ Volver");
+        expect(textosDirectos(p)[0]).toContain("🚪 **Tu sonido de entrada**: ninguno.");
+        expect(textosDirectos(p)[0]).toContain("Suena cuando entras al canal de voz en el que ya está el bot");
+        expect(textosDirectos(p)[0]).toContain("Todavía no hay sonidos para elegir.");
+        expect(idsDirectos(p)).toEqual(["snd_op_volver"]);
+        expect(botonesDirectos(p)[0].label).toBe("↩️ Volver");
     });
 
     test("con 25+ sonidos y uno elegido pagina de 25 en 25, limita a 12 componentes y es reutilizable", () => {
@@ -97,8 +83,8 @@ describe("vista de Mi entrada en V2 (#861)", () => {
         const selector = controles(p).find((c) => c.type === 3);
         expect(selector.options).toHaveLength(25);
         expect(selector.options.every((o) => o.label.length <= 100)).toBe(true);
-        expect(botones(p).find((b) => b.custom_id === "snd_op_entrada_quitar").label).toBe("Quitar");
-        expect(ids(p)).toEqual(expect.arrayContaining(["snd_op_entrada_p_-1", "snd_op_entrada_p_info", "snd_op_entrada_p_1"]));
+        expect(botonesDirectos(p).find((b) => b.custom_id === "snd_op_entrada_quitar").label).toBe("Quitar");
+        expect(idsDirectos(p)).toEqual(expect.arrayContaining(["snd_op_entrada_p_-1", "snd_op_entrada_p_info", "snd_op_entrada_p_1"]));
         expect(contarLimites(p).componentes).toBe(12);
         expect(contarLimites(p).componentes).toBeLessThanOrEqual(40);
         expect(contarLimites(p).caracteres).toBeLessThanOrEqual(4000);
@@ -130,9 +116,9 @@ describe("vista de Mi entrada en V2 (#861)", () => {
         };
         const miembro = { id: "u1", roles: { cache: new Set() } };
         const p = opcionesEntrada.pantallaEntrada(G, miembro, 0, opciones);
-        expect(textos(p)[0]).toContain("🚪 **Tu sonido de salida**: **Salida**.");
-        expect(textos(p)[0]).toContain("Suena cuando sales.");
-        expect(ids(p)).toEqual(expect.arrayContaining(["snd_op_salida_select", "snd_op_salida_quitar", "snd_op_volver"]));
+        expect(textosDirectos(p)[0]).toContain("🚪 **Tu sonido de salida**: **Salida**.");
+        expect(textosDirectos(p)[0]).toContain("Suena cuando sales.");
+        expect(idsDirectos(p)).toEqual(expect.arrayContaining(["snd_op_salida_select", "snd_op_salida_quitar", "snd_op_volver"]));
 
         const select = interaccion("snd_op_salida_select", { values: [String(sonidos.listar(G)[0].id)] });
         opcionesEntrada.manejar(select, opciones);
@@ -155,7 +141,7 @@ describe("acciones de Mi entrada en V2 (#861)", () => {
         expect(entradaSistema.actual(G, "u1").id).toBe(id);
         const payload = elegir.update.mock.calls[0][0];
         esperarV2(payload);
-        expect(textos(payload)[0]).toContain(`**Hola**`);
+        expect(textosDirectos(payload)[0]).toContain(`**Hola**`);
         expect(contarLimites(payload).componentes).toBe(8);
 
         const quitar = interaccion("snd_op_entrada_quitar");
@@ -163,8 +149,8 @@ describe("acciones de Mi entrada en V2 (#861)", () => {
         expect(entradaSistema.actual(G, "u1")).toBeNull();
         const tras = quitar.update.mock.calls[0][0];
         esperarV2(tras);
-        expect(textos(tras)[0]).toContain("ninguno");
-        expect(ids(tras)).not.toContain("snd_op_entrada_quitar");
+        expect(textosDirectos(tras)[0]).toContain("ninguno");
+        expect(idsDirectos(tras)).not.toContain("snd_op_entrada_quitar");
     });
 
     test("un sonido sin permiso, inexistente o de otro servidor no cambia la entrada", async () => {

@@ -18,17 +18,8 @@ function nuevo(nombre, { categoria = null, creadoEn = 0 } = {}) {
     return id;
 }
 
-const json = (payload) => JSON.parse(JSON.stringify(payload, (k, v) => (v && typeof v.toJSON === "function" ? v.toJSON() : v)));
-const hijos = (payload) => json(payload).components[0].components;
-const textos = (payload) =>
-    hijos(payload)
-        .filter((c) => c.type === 10)
-        .map((c) => c.content);
-const botones = (payload) =>
-    hijos(payload)
-        .filter((c) => c.type === 1)
-        .flatMap((fila) => fila.components.filter((c) => c.type === 2));
-const select = (payload) => hijos(payload).find((c) => c.type === 1 && c.components[0]?.type === 3);
+const { json, children, textosDirectos, botonesDirectos } = require("./helpers/v2");
+const select = (payload) => children(payload).find((c) => c.type === 1 && c.components[0]?.type === 3);
 
 beforeEach(() => {
     db.prepare("DELETE FROM sonidos WHERE guildId = ?").run(G);
@@ -51,13 +42,13 @@ describe("pantallaPanel (#858)", () => {
     test("cabecera con canal y volumen, pie y fila fija; sin sonidos lo dice y no hay página", () => {
         jest.spyOn(presencia, "actual").mockReturnValue({ canalNombre: "Sala *General*" });
         const p = pantallaPanel(G, {});
-        const t = textos(p);
+        const t = textosDirectos(p);
         expect(t[0]).toContain("🔊 Sonidos");
         expect(t[0]).toContain("Sala \\*General\\*");
         expect(t[0]).toContain("Volumen");
         expect(t.some((x) => x.includes("Todavía no hay sonidos"))).toBe(true);
         expect(t.at(-1)).toBe("Página 1/1 · 0 sonidos · por nombre");
-        expect(botones(p).map((b) => b.custom_id)).toEqual(["snd_azar", "snd_parar", "snd_mi_abrir", "snd_op"]);
+        expect(botonesDirectos(p).map((b) => b.custom_id)).toEqual(["snd_azar", "snd_parar", "snd_mi_abrir", "snd_op"]);
         expect(select(p)).toBeUndefined();
     });
 
@@ -68,9 +59,9 @@ describe("pantallaPanel (#858)", () => {
         const restringido = nuevo("Privado", { creadoEn: 0 });
         ajustes.fijarRoles(restringido, ["r1"]);
         const p = pantallaPanel(G, { pagina: 0 });
-        const b = botones(p).filter((x) => x.custom_id.startsWith("snd_play_"));
+        const b = botonesDirectos(p).filter((x) => x.custom_id.startsWith("snd_play_"));
         expect(b).toHaveLength(20);
-        expect(hijos(p).filter((c) => c.type === 1)).toHaveLength(5);
+        expect(children(p).filter((c) => c.type === 1)).toHaveLength(5);
         expect(b.find((x) => x.custom_id === `snd_play_${nuevoId}`).label).toMatch(/^🆕 Nuevo$/);
         expect(b.find((x) => x.custom_id === `snd_play_${restringido}`).label).toMatch(/^🔒 Privado$/);
         expect(b.some((x) => x.label.startsWith("🔊 Sonido"))).toBe(true);
@@ -78,9 +69,11 @@ describe("pantallaPanel (#858)", () => {
         sonando.anunciar({ guildId: G, sonidoId: Number(b[0].custom_id.split("_").pop()), nombre: "Uno", quien: "Ana" });
         const conSonido = pantallaPanel(G, { pagina: 0 });
         expect(json(conSonido).components[0].accent_color).toBe(COLOR_VERDE);
-        expect(textos(conSonido)[1]).toBe("**Sonando ahora**\n**Uno** · Ana");
-        expect(botones(conSonido).find((x) => x.custom_id === b[0].custom_id).style).toBe(1);
-        expect(botones(conSonido).filter((x) => x.custom_id.startsWith("snd_play_") && x.custom_id !== b[0].custom_id)[0].style).toBe(2);
+        expect(textosDirectos(conSonido)[1]).toBe("**Sonando ahora**\n**Uno** · Ana");
+        expect(botonesDirectos(conSonido).find((x) => x.custom_id === b[0].custom_id).style).toBe(1);
+        expect(
+            botonesDirectos(conSonido).filter((x) => x.custom_id.startsWith("snd_play_") && x.custom_id !== b[0].custom_id)[0].style,
+        ).toBe(2);
     });
 
     test("selector de categoría solo con categorías, máximo 25 opciones y la actual marcada", () => {
@@ -97,8 +90,8 @@ describe("pantallaPanel (#858)", () => {
     test("página, pie, categoría y botón de página a la página destino", () => {
         for (let i = 0; i < 25; i++) nuevo(`Sonido ${String(i).padStart(2, "0")}`, { categoria: i < 21 ? "memes" : null });
         const p = pantallaPanel(G, { pagina: 1, categoria: "memes" });
-        expect(textos(p).at(-1)).toBe("Página 2/2 · 21 sonidos · por nombre · categoría «memes»");
-        const b = botones(p);
+        expect(textosDirectos(p).at(-1)).toBe("Página 2/2 · 21 sonidos · por nombre · categoría «memes»");
+        const b = botonesDirectos(p);
         expect(b.find((x) => x.custom_id.startsWith("snd_pag_"))).toMatchObject({ custom_id: "snd_pag_0", label: "2/2 ▸" });
     });
 
@@ -106,11 +99,11 @@ describe("pantallaPanel (#858)", () => {
         for (const nombre of ["Uno", "Dos", "Tres", "Cuatro", "Cinco"]) {
             sonando.anunciar({ guildId: G, sonidoId: nombre, nombre, quien: "Ana" });
         }
-        const t = textos(pantallaPanel(G, {})).find((x) => x.startsWith("**Sonando ahora**"));
+        const t = textosDirectos(pantallaPanel(G, {})).find((x) => x.startsWith("**Sonando ahora**"));
         expect(t.split("\n")).toEqual(["**Sonando ahora**", "**Uno** · Ana", "**Dos** · Ana", "**Tres** · Ana", "y 2 más"]);
         sonando._reiniciar();
         for (const nombre of ["Uno", "Dos", "Tres"]) sonando.anunciar({ guildId: G, sonidoId: nombre, nombre, quien: "Ana" });
-        const conTres = textos(pantallaPanel(G, {})).find((x) => x.startsWith("**Sonando ahora**"));
+        const conTres = textosDirectos(pantallaPanel(G, {})).find((x) => x.startsWith("**Sonando ahora**"));
         expect(conTres.split("\n")).toHaveLength(4);
         expect(conTres).not.toContain("y ");
     });
@@ -120,7 +113,7 @@ describe("pantallaPanel (#858)", () => {
         fin();
         const p = pantallaPanel(G, {});
         expect(json(p).components[0].accent_color).toBe(COLOR_AZUL);
-        const t = textos(p).find((x) => x.startsWith("**Último**"));
+        const t = textosDirectos(p).find((x) => x.startsWith("**Último**"));
         expect(t).toContain("\\*Gong\\*");
         expect(t).not.toContain("<@123>");
         expect(t).not.toContain("@everyone");
