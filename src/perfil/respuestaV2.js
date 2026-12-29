@@ -4,15 +4,10 @@
 const { MessageFlags } = require("discord.js");
 const perfilPrivado = require("../systems/perfilPrivado");
 const { FLAG_V2 } = require("../paneles/v2");
-const { edicionV2 } = require("../paneles/v2Comun");
+const { datoDe, edicionV2, numeroFlags } = require("../paneles/v2Comun");
 const { enviarConImagen } = require("../paneles/perfil/imagen");
 
 const V2 = MessageFlags.IsComponentsV2;
-const numeroFlags = (flags) => {
-    if (typeof flags === "number") return flags;
-    if (typeof flags === "bigint") return Number(flags);
-    return Number(flags?.bitfield) || 0;
-};
 
 /** Si el mensaje de la interacción es Components V2 (flags como número, bigint, BitField o `has`). */
 function esMensajeV2(interaction) {
@@ -21,8 +16,6 @@ function esMensajeV2(interaction) {
     if (typeof flags.has === "function") return Boolean(flags.has(V2));
     return (numeroFlags(flags) & V2) === V2;
 }
-
-const datoDe = (componente) => (componente && typeof componente.toJSON === "function" ? componente.toJSON() : componente);
 
 /** Todos los customId de un mensaje (recorriendo filas, contenedores y accesorios). */
 function idsDelMensaje(message) {

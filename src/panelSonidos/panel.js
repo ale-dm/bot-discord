@@ -1,12 +1,13 @@
 // 🔊 El panel público nuevo en Components V2 (#858): función pura que devuelve el payload del panel.
-const { ButtonStyle, StringSelectMenuBuilder } = require("discord.js");
+const { ButtonStyle } = require("discord.js");
 const sonidos = require("../systems/sonidos");
 const ajustes = require("../systems/sonidos/ajustes");
 const sonando = require("../systems/sonidos/sonando");
 const presencia = require("../systems/presencia");
 const lista = require("./lista");
-const { COLOR_AZUL, COLOR_VERDE, NUEVO_MS, TODAS } = require("./constantes");
-const { FLAG_V2, SIN_MENCIONES, contenedor, texto, separador, fila, boton, recortar, quitarMenciones, limpio } = require("./v2");
+const { COLOR_AZUL, COLOR_VERDE, NUEVO_MS } = require("./constantes");
+const { FLAG_V2, SIN_MENCIONES, contenedor, texto, separador, fila, boton, quitarMenciones, limpio } = require("./v2");
+const { selectorCategoria } = require("./categorias");
 const { lineaSonido, textoEstado: textoSonando } = require("./estado");
 
 /** Icono de un sonido: 🔒 si tiene roles, 🆕 si es de las últimas 36 h y 🔊 si no. */
@@ -24,26 +25,6 @@ function textoEstado(guildId) {
     if (estado) return estado;
     const ultimo = sonando.ultimo(guildId);
     return ultimo ? `**Último**\n${lineaSonido(ultimo)}` : null;
-}
-
-function opcionCategoria(valor, etiqueta, actual) {
-    return { label: recortar(quitarMenciones(etiqueta), 100), value: valor, default: valor === actual };
-}
-
-function selectorCategoria(guildId, categoria) {
-    const existentes = ajustes.categorias(guildId);
-    if (!existentes.length) return null;
-    const actual = categoria === "" ? TODAS : categoria;
-    const opciones = [
-        opcionCategoria(TODAS, "Todas", actual),
-        ...existentes.slice(0, 23).map((c) => opcionCategoria(c, c, actual)),
-        opcionCategoria(ajustes.SIN_CATEGORIA, ajustes.SIN_CATEGORIA, actual),
-    ];
-    const selector = new StringSelectMenuBuilder()
-        .setCustomId("snd_cat")
-        .setPlaceholder("Categoría")
-        .addOptions(...opciones);
-    return fila(selector);
 }
 
 function filasSonidos(guildId, items) {
@@ -90,7 +71,7 @@ function pantallaPanel(guildId, vista = {}) {
     const datos = lista.preparar(guildId, vista);
     const estado = textoEstado(guildId);
     const color = sonando.ahora(guildId).length ? COLOR_VERDE : COLOR_AZUL;
-    const selector = selectorCategoria(guildId, datos.vista.categoria);
+    const selector = selectorCategoria(ajustes.categorias(guildId), datos.vista.categoria, "snd_cat");
     const filas = filasSonidos(guildId, datos.items);
     const hijos = [texto(cabecera(guildId))];
     if (estado) hijos.push(texto(estado));

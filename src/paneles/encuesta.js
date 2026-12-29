@@ -3,14 +3,14 @@
 const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
 const encuestas = require("../systems/encuestas");
 const { ts } = require("../core/formato");
+const { progressBar } = require("./perfil/basicos");
 
 const ANCHO_BARRA = 10;
 
 /** «██████░░░░ 3 (60 %)» para una opción con `n` votos de `total`. */
 function barra(n, total) {
     const pct = total ? Math.round((n / total) * 100) : 0;
-    const llenos = total ? Math.round((n / total) * ANCHO_BARRA) : 0;
-    return `${"█".repeat(llenos)}${"░".repeat(ANCHO_BARRA - llenos)} **${n}** (${pct} %)`;
+    return `${progressBar(n, total, ANCHO_BARRA)} **${n}** (${pct} %)`;
 }
 
 /** El mensaje público de una encuesta, con el recuento actual. */

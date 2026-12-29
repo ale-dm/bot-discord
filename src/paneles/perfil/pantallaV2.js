@@ -2,42 +2,13 @@
 // una miniatura o futura imagen), bloques de texto, aviso opcional, pie y filas de botones o menús. Deja todo dentro de
 // los límites de Discord (40 componentes y 4.000 caracteres contando etiquetas).
 const { ComponentType, SectionBuilder, ThumbnailBuilder } = require("discord.js");
-const { contenedor, separador, texto, v2 } = require("../v2Comun");
+const { contenedor, contarEtiquetas, contarNodos, datoDe, separador, texto, v2 } = require("../v2Comun");
 const { marcarMeta } = require("./imagenBase");
 const { analizarTitulo } = require("./tituloCabecera");
 
 const MAX_CARACTERES = 4000;
 const MAX_COMPONENTES = 40;
 const COLOR_AVISO = 0xe74c3c;
-
-const datoDe = (componente) => (componente && typeof componente.toJSON === "function" ? componente.toJSON() : componente);
-
-/** Caracteres que ocupan las etiquetas de botones y opciones (cuentan para el límite de V2). */
-function contarEtiquetas(filas) {
-    let total = 0;
-    const visitar = (componente) => {
-        const dato = datoDe(componente);
-        if (!dato || typeof dato !== "object") return;
-        if (dato.type === ComponentType.Button) total += String(dato.label ?? "").length;
-        for (const opcion of Array.isArray(dato.options) ? dato.options : []) total += String(opcion?.label ?? "").length;
-        for (const hijo of Array.isArray(dato.components) ? dato.components : []) visitar(hijo);
-    };
-    for (const fila of filas || []) visitar(fila);
-    return total;
-}
-
-function contarNodos(componentes) {
-    let total = 0;
-    const visitar = (componente) => {
-        const dato = datoDe(componente);
-        if (!dato || typeof dato !== "object") return;
-        if (typeof dato.type === "number") total++;
-        for (const hijo of Array.isArray(dato.components) ? dato.components : []) visitar(hijo);
-        if (dato.accessory) visitar(dato.accessory);
-    };
-    for (const componente of Array.isArray(componentes) ? componentes : [componentes]) visitar(componente);
-    return total;
-}
 
 /** Recorta por líneas enteras (o por el final) sin pasarse de `max`. */
 function recortarTextoLargo(valor, max) {

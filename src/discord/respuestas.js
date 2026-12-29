@@ -2,6 +2,7 @@
 const { MessageFlags } = require("discord.js");
 const perfilPrivado = require("../systems/perfilPrivado");
 const { createLogger } = require("../core/logger");
+const { tieneFlag } = require("../paneles/v2Comun");
 
 const log = createLogger("Respuestas");
 
@@ -39,17 +40,10 @@ async function responderAlOrigen(interaction, payload, { privado = payload, estr
     return interaction.reply({ ...datos, flags: MessageFlags.Ephemeral });
 }
 
-function numeroFlags(flags) {
-    if (typeof flags === "number") return flags;
-    if (typeof flags === "bigint") return Number(flags);
-    if (typeof flags?.has === "function") return flags.has(MessageFlags.Ephemeral) ? MessageFlags.Ephemeral : 0;
-    return Number(flags?.bitfield) || 0;
-}
-
 /** Si el mensaje desde el que se pulsa solo lo ve quien lo pidió (efímero o abierto desde /perfil privado:sí). */
 function esMensajePrivado(interaction) {
     const flags = interaction?.message?.flags;
-    if (flags !== undefined && flags !== null && (numeroFlags(flags) & MessageFlags.Ephemeral) === MessageFlags.Ephemeral) return true;
+    if (flags !== undefined && flags !== null && tieneFlag(flags, MessageFlags.Ephemeral)) return true;
     return perfilPrivado.esDePerfilPrivado(interaction?.message?.id);
 }
 

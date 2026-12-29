@@ -6,7 +6,7 @@ const tickets = require("../systems/tickets");
 const adminAudit = require("../systems/adminAudit");
 const envios = require("../discord/envios/tickets");
 const { panelPublico } = require("../paneles/tickets");
-const { modalConCampos, simpleModal, canalElegido, rolElegido } = require("./common");
+const { modalConCampos, simpleModal, canalElegido, rolElegido, filaNavegacion } = require("./common");
 const { responderAlOrigen } = require("../discord/respuestas");
 const { guardarAuditado } = require("./settings/guardar");
 
@@ -50,10 +50,7 @@ function buildTicketsPanel(guildId, aviso = "") {
             .setStyle(ButtonStyle.Success)
             .setDisabled(!cfg.lista),
     );
-    const nav = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("paneladmin_com_home").setLabel("📣 Comunidad").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId("paneladmin_cfg_home").setLabel("⚙️ Config Global").setStyle(ButtonStyle.Secondary),
-    );
+    const nav = filaNavegacion();
     return { content: "", embeds: [embed], components: [acciones, nav], allowedMentions: { parse: [] } };
 }
 

@@ -2,20 +2,7 @@
 // dentro. Lo dibuja `perfilDibujo/economia.js`; el nombre se resuelve al preparar como en la cabecera pequeña.
 const dibujo = require("../perfilDibujo");
 const { nombreDePerfil } = require("./basicos");
-const { obtenerMiembro } = require("./imagenBase");
-
-const LIMITE_ANIMACION_MS = 2000;
-
-function entero(valor) {
-    const n = Number(valor);
-    return Number.isFinite(n) ? Math.floor(n) : 0;
-}
-
-async function miembroDe(interaction, targetId) {
-    const member = await obtenerMiembro(interaction?.guild, targetId);
-    if (member) return member;
-    return String(targetId) === String(interaction?.user?.id) && interaction?.member ? interaction.member : null;
-}
+const { LIMITE_ANIMACION_MS, entero, miembroDe } = require("./imagenBase");
 
 /** Datos del gráfico: banco, efectivo, negocios y cripto (el total es su suma) y si es el perfil propio. */
 function datosEconomia({ nombre, efectivo = 0, banco = 0, negocios = 0, cripto = 0, propio = true } = {}) {

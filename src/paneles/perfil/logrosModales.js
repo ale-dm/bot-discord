@@ -34,4 +34,4 @@ function modalPaginaLogros(ownerId, targetId, includeHidden, filtro) {
         .addComponents(new ActionRowBuilder().addComponents(input));
 }
 
-module.exports = { modalBuscarLogros, modalPaginaLogros };
+module.exports = { modalBuscarLogros, modalPaginaLogros, sufijoFiltro };

@@ -5,6 +5,9 @@ const { ComponentType, MediaGalleryBuilder, MediaGalleryItemBuilder } = require(
 const { conImagen } = require("../../paneles/v2");
 const { edicionV2 } = require("../../paneles/v2Comun");
 
+/** Espera `ms` antes de seguir (si no es positiva, sigue en el mismo turno). */
+const esperar = (ms) => (ms > 0 ? new Promise((r) => setTimeout(r, ms)) : Promise.resolve());
+
 const METODOS_EDICION = new Set(["update", "editReply"]);
 const ID_CDN = /\/attachments\/\d+\/(\d+)\/([^/?#]+)/;
 
@@ -164,6 +167,7 @@ async function responderConEscena(interaction, metodo, { crearPayload, dibujar, 
 }
 
 module.exports = {
+    esperar,
     conGaleria,
     cuerpoConAdjunto,
     adjuntoDe,

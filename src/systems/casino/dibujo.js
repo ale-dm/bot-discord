@@ -26,6 +26,9 @@ const COLORES = {
     SOMBRA: "#000000",
 };
 
+/** Marco dorado por defecto de las escenas de casino. */
+const BORDE = { margen: 10, radio: 14, color: COLORES.DORADO, grosor: 2, opacidad: 0.7 };
+
 /** Atributos SVG de un rectángulo redondeado, con sombra opcional. */
 function rect({ x = 0, y = 0, ancho, alto, radio = 0, fill = "none", stroke = null, grosor = 1, opacidad = 1 }) {
     const borde = stroke ? ` stroke="${stroke}" stroke-width="${grosor}"` : "";
@@ -69,6 +72,19 @@ function formatoNumero(n) {
 /** Un neto con su signo delante: +1.000, -500. */
 function formatoNeto(neto) {
     return `${Number(neto) >= 0 ? "+" : "-"}${formatoNumero(Math.abs(Number(neto) || 0))}`;
+}
+
+/** Recorta un texto para que quepa en `ancho` píxeles con el tamaño de fuente dado. */
+function recortar(valor, ancho, tamano) {
+    const s = String(valor ?? "");
+    const maximos = Math.max(1, Math.floor(ancho / (tamano * 0.58)));
+    return s.length > maximos ? `${s.slice(0, maximos - 1)}…` : s;
+}
+
+/** Tamaño de fuente justo para que `contenido` quepa en `ancho` píxeles, entre `min` y `max`. */
+function tamanoJusto(contenido, { max = 36, ancho = 420, factor = 0.56, min = 22 } = {}) {
+    const largo = String(contenido ?? "").length;
+    return Math.max(min, Math.min(max, Math.floor(ancho / (Math.max(1, largo) * factor))));
 }
 
 /** El degradado radial del tapete verde, compartido por las mesas. */
@@ -121,10 +137,13 @@ module.exports = {
     FUENTE,
     FUENTES,
     COLORES,
+    BORDE,
     esc,
     rect,
     texto,
     defsFieltro,
+    recortar,
+    tamanoJusto,
     formatoNumero,
     formatoNeto,
     crearLienzo,

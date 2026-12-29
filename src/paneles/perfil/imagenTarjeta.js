@@ -11,10 +11,10 @@ const {
     payloadConImagenNueva,
     payloadConAdjuntoReutilizado,
     adjuntoEnMensaje,
+    LIMITE_ANIMACION_MS,
 } = require("./imagenBase");
 
 const log = createLogger("PerfilImagen");
-const LIMITE_ANIMACION_MS = 2000;
 const ANCHO_ANIMADA = 700;
 
 function datosParaDibujar(dibujoDatos, avatar) {

@@ -1,18 +1,14 @@
 // Escena dibujada de las carreras (#1018): la pista con los seis caballos y sus cuotas, las posiciones de la
 // animación y, al resolverse, el carril del ganador resaltado en dorado (muestra docs/planificacion/diseno/casino/carreras.svg).
-const { COLORES, crearLienzo, rect, renderizarPng, texto } = require("../systems/casino/dibujo");
+const { BORDE, COLORES, crearLienzo, defsFieltro, rect, renderizarPng, texto } = require("../systems/casino/dibujo");
 
 const ANCHO = 700;
 const ALTO = 400;
 const FONDO = { centro: "#3f8a3a", borde: "#163416" };
-const BORDE = { margen: 10, radio: 14, color: COLORES.DORADO, grosor: 2, opacidad: 0.7 };
 const COLORES_JOCKEY = ["#e0313b", "#2e7ecb", "#d9a62e", "#2fb45a", "#8e44ad", "#e67e22"];
 const CARRILES = { inicioX: 24, ancho: 652, alto: 52, y0: 34, paso: 56 };
 const PISTA = { inicio: 265, fin: 545, meta: 20, linea: 580 };
 const COLORES_PISTA = ["#9a6832", "#8a5a2b"];
-
-const defsFondo = () =>
-    `<radialGradient id="fondo" cy=".45" r=".75"><stop offset="0" stop-color="${FONDO.centro}"/><stop offset="1" stop-color="${FONDO.borde}"/></radialGradient>`;
 
 function caballo(x, y, color) {
     return (
@@ -69,7 +65,7 @@ function dibujarEscena(vista = {}) {
     const lienzo = crearLienzo({
         ancho: ANCHO,
         alto: ALTO,
-        defs: defsFondo(),
+        defs: defsFieltro("fondo", FONDO),
         fondo: "url(#fondo)",
         radio: 18,
         borde: BORDE,

@@ -102,4 +102,4 @@ function ajustarTexto(valor, { maxAncho, max = 36, min = 22, factor = 0.56, porD
     return { texto: recortarTexto(limpio, maxAncho, min, factor), tamano: min };
 }
 
-module.exports = { limpiarTexto, inicialDe, anchoTexto, recortarTexto, ajustarTexto };
+module.exports = { EMOJIS, limpiarTexto, inicialDe, anchoTexto, recortarTexto, ajustarTexto };

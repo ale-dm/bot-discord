@@ -11,18 +11,9 @@ const {
     payloadConImagenNueva,
     payloadConAdjuntoReutilizado,
     adjuntoEnMensaje,
-    obtenerMiembro,
+    miembroDe,
+    urlAvatar,
 } = require("./imagenBase");
-
-async function miembroDe(interaction, usuarioId) {
-    const miembro = await obtenerMiembro(interaction.guild, usuarioId);
-    if (miembro) return miembro;
-    return String(usuarioId) === String(interaction.user?.id) && interaction.member ? interaction.member : null;
-}
-
-function urlAvatar(member) {
-    return member?.user?.displayAvatarURL?.({ size: 128, extension: "png" }) || null;
-}
 
 function nombreCabecera(baseDatos, avatar) {
     return nombreDeImagen("perfil-cabecera", { ...baseDatos, avatar: Boolean(avatar) }, "png");

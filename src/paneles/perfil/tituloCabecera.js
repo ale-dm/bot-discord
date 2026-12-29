@@ -1,9 +1,8 @@
 // Título de las pantallas con cabecera dibujada (#684): separa lo que sí pinta la cabecera (primera línea corta,
 // sin formato) de lo que no puede perderse (segunda línea, menciones, servidor, texto truncado o que la fuente vacía).
-const { ajustarTexto, limpiarTexto } = require("../perfilDibujo/texto");
+const { EMOJIS, ajustarTexto, limpiarTexto } = require("../perfilDibujo/texto");
 
 const OPCIONES = { maxAncho: 540, max: 36, min: 22, porDefecto: "Perfil" };
-const EMOJIS = /\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20e3|\ufe0e|\ufe0f|\u200d/gu;
 const MENCION_FUENTE = "(?:de\\s+)?(?:<@!?\\d+>|<@&\\d+>|<#\\d+>)";
 
 function sinFormato(valor) {

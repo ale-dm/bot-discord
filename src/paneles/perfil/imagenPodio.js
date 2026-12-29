@@ -2,13 +2,7 @@
 // tres primeros, y deja el respaldo sin imagen y la animación de una sola vez (si tarda o falla sale la fija).
 const dibujo = require("../perfilDibujo");
 const { nombreDePerfil } = require("./basicos");
-const { cargarAvatar, obtenerMiembro } = require("./imagenBase");
-
-const LIMITE_ANIMACION_MS = 2000;
-
-function urlAvatar(member) {
-    return member?.user?.displayAvatarURL?.({ size: 128, extension: "png" }) || null;
-}
+const { LIMITE_ANIMACION_MS, cargarAvatar, obtenerMiembro, urlAvatar } = require("./imagenBase");
 
 function miembroCache(guild, userId) {
     return guild?.members?.cache?.get?.(userId) || null;

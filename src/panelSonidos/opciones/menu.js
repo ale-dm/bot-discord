@@ -13,7 +13,8 @@ const { COLOR_AZUL, ORDENES, TODAS, VISTA_POR_DEFECTO } = require("../constantes
 const registro = require("../registro");
 const lista = require("../lista");
 const repintado = require("../repintado");
-const { FLAG_V2, boton, fila, quitarMenciones, recortar, separador, texto } = require("../v2");
+const { FLAG_V2, boton, fila, separador, texto } = require("../v2");
+const { selectorCategoria } = require("../categorias");
 const { PANEL_YA_NO, MYINSTANTS_OCUPADO, limpio, pantallaPrivada, caducado } = require("./comun");
 const ranking = require("./ranking");
 const { asegurar } = require("../../systems/miembrosPresentes");
@@ -50,10 +51,6 @@ function textoEstado(guildId, vista, aviso, deps) {
     ];
     if (aviso) lineas.push(`⚠️ ${limpio(aviso)}`);
     return lineas.join("\n");
-}
-
-function opcionCategoria(etiqueta, valor, actual) {
-    return { label: recortar(quitarMenciones(String(etiqueta ?? "")), 100), value: valor, default: valor === actual };
 }
 
 function selectorVolumen(guildId, deps) {
@@ -94,22 +91,6 @@ function parsearPorcentaje(valor) {
     return { ok: true, pct };
 }
 
-function selectorCategoria(guildId, categoria, deps) {
-    const existentes = (deps.ajustes || ajustes).categorias(guildId);
-    if (!existentes.length) return null;
-    const actual = categoria === "" ? TODAS : categoria;
-    const opciones = [
-        opcionCategoria("Todas", TODAS, actual),
-        ...existentes.slice(0, 23).map((c) => opcionCategoria(c, c, actual)),
-        opcionCategoria(ajustes.SIN_CATEGORIA, ajustes.SIN_CATEGORIA, actual),
-    ];
-    const selector = new StringSelectMenuBuilder()
-        .setCustomId("snd_op_cat")
-        .setPlaceholder("Categoría")
-        .addOptions(...opciones);
-    return fila(selector);
-}
-
 /** El texto del botón 🎚️ Efecto, con el efecto activo a la vista si lo hay. */
 function etiquetaEfecto(guildId, userId, deps) {
     const activo = userId ? (deps.efectos || efectos).actual(guildId, userId) : null;
@@ -133,7 +114,7 @@ function pantallaMenu(
 ) {
     const v = (deps.lista || lista).normalizarVista(guildId, vista);
     const estado = textoEstado(guildId, v, aviso, deps);
-    const selector = selectorCategoria(guildId, v.categoria, deps);
+    const selector = selectorCategoria((deps.ajustes || ajustes).categorias(guildId), v.categoria, "snd_op_cat");
     const botonesSonido = [
         boton("snd_op_vol_bajar", "🔉 -10 %"),
         boton("snd_op_vol_subir", "🔊 +10 %"),

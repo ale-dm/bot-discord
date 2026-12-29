@@ -1,11 +1,7 @@
 // Medallas de 🏅 Logros (#1075): seis medallas por página (conseguidas, pendientes con su progreso y secretas sin
 // revelar). La imagen sale de la misma lista y resumen que el texto.
 const dibujo = require("../perfilDibujo");
-
-function entero(valor) {
-    const n = Number(valor);
-    return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
-}
+const { enteroPositivo: entero } = require("./imagenBase");
 
 /** Datos que dibuja `perfilDibujo/logros.js`; `items` ya viene filtrado y con los secretos tapados si toca. */
 function datosLogros({ items = [], completados = 0, total = 0 } = {}) {

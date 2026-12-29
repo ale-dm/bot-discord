@@ -6,10 +6,8 @@ const prestamos = require("../../systems/prestamosJugadores");
 const envios = require("../../discord/envios/prestamosJugadores");
 const { pantallaPrestamos, pantallaPrestamo, modalPagar } = require("../../paneles/prestamosJugadores");
 const { paginaDeId } = require("../../paneles/menuPaginado");
-const { fmtNumero } = require("../../core/formato");
+const { fmtNumero, parsearNumero } = require("../../core/formato");
 const { efimero } = require("../../discord/respuestas");
-
-const numero = (texto) => Number(String(texto ?? "").replace(/[.\s]/g, ""));
 
 async function proponer(interaction) {
     const usuario = interaction.options.getUser("usuario");
@@ -110,7 +108,7 @@ module.exports = {
 
     async handleModal(client, interaction) {
         const id = Number(interaction.customId.slice("prest_modal_pagar_".length));
-        const r = prestamos.pagar(id, interaction.user.id, numero(interaction.fields.getTextInputValue("cantidad")));
+        const r = prestamos.pagar(id, interaction.user.id, parsearNumero(interaction.fields.getTextInputValue("cantidad")));
         const aviso = r.ok
             ? `💰 Has pagado **${fmtNumero(r.pagado)}** 🪙.${r.prestamo.estado === "devuelto" ? " ¡Préstamo saldado!" : ""}`
             : `❌ ${r.motivo}`;

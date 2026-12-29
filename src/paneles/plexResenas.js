@@ -156,11 +156,7 @@ function pantallaTitulo(guildId, userId, clave, aviso = "") {
 
 /** ¿Es uno de los admins de las alertas? (para dejarle borrar reseñas ajenas) */
 function esAdmin(guildId, userId) {
-    const ids = String(guildSettings.getSettings(guildId).alertas.admin_ids || "")
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean);
-    return ids.includes(String(userId));
+    return guildSettings.parseCsvIds(guildSettings.getSettings(guildId).alertas.admin_ids).includes(String(userId));
 }
 
 module.exports = { pantallaResenas, pantallaTitulo, esAdmin };

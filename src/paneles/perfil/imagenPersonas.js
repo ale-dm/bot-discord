@@ -2,11 +2,7 @@
 // color de nombre elegido. Lo usan recompensas, comparar y la vista previa de la vitrina.
 const { COLORES, colorHexDe } = require("../../discord/envios/colores");
 const { nombreDePerfil } = require("./basicos");
-const { cargarAvatar, obtenerMiembro } = require("./imagenBase");
-
-function urlAvatar(member, tamano = 128) {
-    return member?.user?.displayAvatarURL?.({ size: tamano, extension: "png" }) || null;
-}
+const { cargarAvatar, miembroDe, obtenerMiembro, urlAvatar } = require("./imagenBase");
 
 /** Lo que se puede saber sin descargar el avatar (para reutilizar el adjunto si los datos no cambian). */
 function esperado(guild, userId, respaldo = null) {
@@ -18,8 +14,7 @@ function esperado(guild, userId, respaldo = null) {
 
 /** Solo el apodo del servidor (sin descargar el avatar), para imágenes que no pintan foto. */
 async function nombreResuelto(interaction, userId, respaldo = null) {
-    let member = await obtenerMiembro(interaction?.guild, userId);
-    if (!member && String(userId) === String(interaction?.user?.id) && interaction?.member) member = interaction.member;
+    const member = await miembroDe(interaction, userId);
     return member ? nombreDePerfil(member, userId) : String(respaldo ?? userId);
 }
 

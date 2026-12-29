@@ -5,13 +5,12 @@ const carreras = require("../../systems/carreras");
 const { mensajeCarrera, vistaEscena, modalApuesta } = require("../../paneles/carrera");
 const carreraDibujo = require("../../paneles/carreraDibujo");
 const { responderConEscena } = require("../../discord/envios/salasComun");
-const { fmtNumero } = require("../../core/formato");
+const { fmtNumero, parsearNumero } = require("../../core/formato");
 const { efimero } = require("../../discord/respuestas");
 const { createLogger } = require("../../core/logger");
 
 const log = createLogger("Carreras");
 const NOMBRE_IMAGEN = "carreras.png";
-const numero = (texto) => Number(String(texto ?? "").replace(/[.\s]/g, ""));
 
 /** Las últimas carreras: quién ganó cada una. */
 function textoHistorial(guildId) {
@@ -67,7 +66,7 @@ module.exports = {
             Number(id),
             interaction.user.id,
             Number(corredor),
-            numero(interaction.fields.getTextInputValue("cantidad")),
+            parsearNumero(interaction.fields.getTextInputValue("cantidad")),
         );
         if (!r.ok) return interaction.reply(efimero(`❌ ${r.motivo}`));
         const { caballo, cantidad, cuota } = r.apuesta;

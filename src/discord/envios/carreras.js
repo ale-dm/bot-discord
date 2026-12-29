@@ -5,15 +5,13 @@
 const carreras = require("../../systems/carreras");
 const { mensajeCarrera, vistaEscena, fotogramas, recortarLista } = require("../../paneles/carrera");
 const carreraDibujo = require("../../paneles/carreraDibujo");
-const { editarConEscena, enviarConEscena } = require("./salasComun");
+const { editarConEscena, enviarConEscena, esperar } = require("./salasComun");
 const { fmtNumero } = require("../../core/formato");
 const { createLogger } = require("../../core/logger");
 
 const log = createLogger("Carreras");
 const PAUSA_MS = 3000;
 const NOMBRE_IMAGEN = "carreras.png";
-
-const esperar = (ms) => (ms > 0 ? new Promise((r) => setTimeout(r, ms)) : Promise.resolve());
 
 async function canal(client, id) {
     return id ? client.channels.fetch(id).catch(() => null) : null;

@@ -1,13 +1,22 @@
 // Escenas dibujadas del bingo (#1018): la vista pública con el tablero de los 75 números (marcados los ya
 // cantados) y, a la derecha, última bola, anteriores y bote; y el cartón privado de cada jugador, siguiendo la
 // muestra docs/planificacion/diseno/casino/bingo.svg. El tablero público nunca es el cartón de nadie.
-const { COLORES, crearLienzo, formatoNumero, rect, renderizarPng, texto } = require("../systems/casino/dibujo");
+const {
+    BORDE,
+    COLORES,
+    crearLienzo,
+    defsFieltro,
+    formatoNumero,
+    rect,
+    renderizarPng,
+    tamanoJusto,
+    texto,
+} = require("../systems/casino/dibujo");
 
 const ANCHO = 700;
 const ALTO = 620;
 const ALTO_CARTON = 420;
 const FONDO = { centro: "#1f7a8c", borde: "#072a33" };
-const BORDE = { margen: 10, radio: 14, color: COLORES.DORADO, grosor: 2, opacidad: 0.7 };
 const CELDA = { ancho: 60, alto: 59, xs: [47, 113, 179, 245, 311], ys: [72, 137, 202, 267, 332] };
 const CABECERAS = ["B", "I", "N", "G", "O"];
 const COLOR_CELDA = "#fdfbf5";
@@ -22,11 +31,6 @@ const COLUMNA = {
     sala: { x: 560, y: 160, radio: 60, labelY: 64, bolasX: 476, bolasY: 275, bolasPaso: 56, boteY: 380, montoY: 430, montoTam: 44 },
     carton: { x: 540, y: 135, radio: 55, labelY: 58, bolasX: 453, bolasY: 235, bolasPaso: 58, boteY: 315, montoY: 360, montoTam: 42 },
 };
-
-const defsFondo = () =>
-    `<radialGradient id="fondo" cy=".45" r=".75"><stop offset="0" stop-color="${FONDO.centro}"/><stop offset="1" stop-color="${FONDO.borde}"/></radialGradient>`;
-const tamanoJusto = (contenido, max = 36, ancho = 420) =>
-    Math.max(22, Math.min(max, Math.floor(ancho / (Math.max(1, String(contenido).length) * 0.56))));
 
 /** «N·38» con el punto de la muestra. */
 function nombreBola(n) {
@@ -90,7 +94,7 @@ function encabezadoSala(vista) {
             x: TABLERO.x,
             y: 90,
             texto: lineaEstado,
-            tamano: tamanoJusto(lineaEstado, 26),
+            tamano: tamanoJusto(lineaEstado, { max: 26 }),
             color: estado.color,
             ancla: "start",
         })
@@ -133,7 +137,7 @@ function dibujarSala(vista = {}) {
     const lienzo = crearLienzo({
         ancho: ANCHO,
         alto: ALTO,
-        defs: defsFondo(),
+        defs: defsFieltro("fondo", FONDO),
         fondo: "url(#fondo)",
         radio: 18,
         borde: BORDE,
@@ -181,7 +185,7 @@ function dibujarCarton(vista = {}) {
     const lienzo = crearLienzo({
         ancho: ANCHO,
         alto: ALTO_CARTON,
-        defs: defsFondo(),
+        defs: defsFieltro("fondo", FONDO),
         fondo: "url(#fondo)",
         radio: 18,
         borde: BORDE,

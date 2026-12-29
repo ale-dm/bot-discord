@@ -4,6 +4,7 @@ const {
     ActionRowBuilder,
     ButtonBuilder,
     ButtonStyle,
+    ComponentType,
     ContainerBuilder,
     MessageFlags,
     SectionBuilder,
@@ -25,6 +26,52 @@ const COLOR_ERROR = 0xe74c3c;
 const texto = (contenido) => new TextDisplayBuilder().setContent(contenido);
 const separador = () => new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small);
 const contenedor = (color) => new ContainerBuilder().setAccentColor(color);
+
+/** El valor numérico de `flags` (número, bigint o BitField con `bitfield`). */
+function numeroFlags(flags) {
+    if (typeof flags === "number") return flags;
+    if (typeof flags === "bigint") return Number(flags);
+    return Number(flags?.bitfield) || 0;
+}
+
+/** Si `flags` (número, bigint o BitField, también si solo tiene `has`) incluye `flag`. */
+function tieneFlag(flags, flag) {
+    if (flags === undefined || flags === null) return false;
+    if (typeof flags?.has === "function") return Boolean(flags.has(flag));
+    return (numeroFlags(flags) & flag) === flag;
+}
+
+/** El JSON de un componente (o el componente si ya es un objeto plano). */
+function datoDe(componente) {
+    return componente && typeof componente.toJSON === "function" ? componente.toJSON() : componente;
+}
+
+/** Cuenta las etiquetas de botones y opciones (cuentan para el límite de caracteres de V2). */
+function contarEtiquetas(componentes) {
+    let total = 0;
+    const visitar = (dato) => {
+        if (!dato || typeof dato !== "object") return;
+        if (dato.type === ComponentType.Button) total += String(dato.label ?? "").length;
+        for (const opcion of Array.isArray(dato.options) ? dato.options : []) total += String(opcion?.label ?? "").length;
+        for (const hijo of Array.isArray(dato.components) ? dato.components : []) visitar(hijo);
+        if (dato.accessory) visitar(dato.accessory);
+    };
+    for (const componente of Array.isArray(componentes) ? componentes : [componentes]) visitar(datoDe(componente));
+    return total;
+}
+
+/** Cuenta todos los componentes V2 de `componentes` (anidados y accesorios incluidos). */
+function contarNodos(componentes) {
+    let total = 0;
+    const visitar = (dato) => {
+        if (!dato || typeof dato !== "object") return;
+        if (typeof dato.type === "number") total++;
+        for (const hijo of Array.isArray(dato.components) ? dato.components : []) visitar(hijo);
+        if (dato.accessory) visitar(dato.accessory);
+    };
+    for (const componente of Array.isArray(componentes) ? componentes : [componentes]) visitar(datoDe(componente));
+    return total;
+}
 
 function boton(customId, label, style = ButtonStyle.Secondary, disabled = false) {
     return new ButtonBuilder().setCustomId(customId).setLabel(String(label).slice(0, 80)).setStyle(style).setDisabled(disabled);
@@ -116,6 +163,11 @@ module.exports = {
     texto,
     separador,
     contenedor,
+    numeroFlags,
+    tieneFlag,
+    datoDe,
+    contarEtiquetas,
+    contarNodos,
     boton,
     botonEnlace,
     seccion,

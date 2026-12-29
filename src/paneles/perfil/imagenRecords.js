@@ -3,13 +3,9 @@
 // propio/ajeno en los datos (caché y adjunto).
 const { formatoNumero } = require("../../systems/casino/dibujo");
 const dibujo = require("../perfilDibujo");
+const { enteroPositivo: entero } = require("./imagenBase");
 const { esperado, nombreResuelto } = require("./imagenPersonas");
 const { horasVoz } = require("./vozFormato");
-
-function entero(valor) {
-    const n = Number(valor);
-    return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0;
-}
 
 function normalizarFila(fila, claveValor) {
     const valor = entero(fila?.valor ?? fila?.[claveValor]);

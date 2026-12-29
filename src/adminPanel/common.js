@@ -1,6 +1,8 @@
 const {
     ModalBuilder,
     ActionRowBuilder,
+    ButtonBuilder,
+    ButtonStyle,
     TextInputBuilder,
     TextInputStyle,
     LabelBuilder,
@@ -21,6 +23,14 @@ const log = createLogger("PanelAdmin");
 /** Apunta una acción de admin en `admin_audit` con el objeto exacto de siempre. */
 const auditar = (interaction, action, details) =>
     adminAudit.logAdminAction({ guildId: interaction.guildId, actorId: interaction.user?.id, action, details });
+
+/** La fila de navegación común de Comunidad y Config Global. */
+function filaNavegacion() {
+    return new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId("paneladmin_com_home").setLabel("📣 Comunidad").setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder().setCustomId("paneladmin_cfg_home").setLabel("⚙️ Config Global").setStyle(ButtonStyle.Secondary),
+    );
+}
 
 function isAdmin(interaction) {
     const ok = esAdmin(interaction);
@@ -183,6 +193,7 @@ const vista = (build) => async (interaction, id, guildId) => {
 
 module.exports = {
     isAdmin,
+    filaNavegacion,
     auditar,
     simpleModal,
     modalConCampos,
