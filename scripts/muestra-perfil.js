@@ -5,17 +5,9 @@ const fs = require("fs");
 const path = require("path");
 const { monitorEventLoopDelay } = require("perf_hooks");
 const { GifReader } = require("omggif");
+const { prepararOutDir } = require("./muestrasComun");
 
-const outDir = process.argv[2] && path.resolve(process.argv[2]);
-if (!outDir) {
-    console.error("Uso: node scripts/muestra-perfil.js <carpeta-temporal-fuera-del-repo>");
-    process.exit(1);
-}
-const root = path.resolve(__dirname, "..");
-if (outDir === root || outDir.startsWith(root + path.sep)) {
-    console.error("La salida tiene que quedar fuera del repositorio.");
-    process.exit(1);
-}
+const outDir = prepararOutDir(process.argv[2], "muestra-perfil.js");
 fs.mkdirSync(outDir, { recursive: true });
 process.env.DB_PATH = ":memory:";
 process.env.LOG_DIR = path.join(outDir, "logs");
@@ -138,6 +130,24 @@ async function medir(fn) {
     } catch (e) {
         hist.disable();
         throw e;
+    }
+}
+
+/** Mide cada tarea, guarda su fichero en `outDir` y anota la medida y el log con el mismo formato. */
+async function medirYGuardar(tareas, medidas, { conTipo = false } = {}) {
+    for (const [archivo, tarea, tipo] of tareas) {
+        const { resultado: buf, ms, maxBloqueoMs } = await medir(tarea);
+        fs.writeFileSync(path.join(outDir, archivo), buf);
+        medidas.push({
+            nombre: archivo.replace(/\.[^.]+$/, ""),
+            ...(conTipo ? { tipo } : {}),
+            archivo,
+            ms: Math.round(ms),
+            bytes: buf.length,
+            kb: Number((buf.length / 1024).toFixed(1)),
+            maxBloqueoMs,
+        });
+        console.log(`${archivo}: ${Math.round(ms)} ms, ${(buf.length / 1024).toFixed(1)} KB`);
     }
 }
 
@@ -345,38 +355,16 @@ async function main() {
         ["pase-caso-nivel-14.png", () => dib.renderizarCaminoPase(paseNivel14)],
     ];
     const medidas1074 = [];
-    for (const [nombreArchivo, tarea] of limites1074) {
-        const { resultado: png, ms, maxBloqueoMs } = await medir(tarea);
-        fs.writeFileSync(path.join(outDir, nombreArchivo), png);
-        medidas1074.push({
-            nombre: nombreArchivo.replace(/\.png$/, ""),
-            archivo: nombreArchivo,
-            ms: Math.round(ms),
-            bytes: png.length,
-            kb: Number((png.length / 1024).toFixed(1)),
-            maxBloqueoMs,
-        });
-        console.log(`${nombreArchivo}: ${Math.round(ms)} ms, ${(png.length / 1024).toFixed(1)} KB`);
-    }
-    for (const [nombre, tarea, extension] of [
-        ["podio-fijo", () => dib.renderizarPodio(datosPodio(avatar)), "png"],
-        ["podio-animado", () => dib.generarGifPodio(datosPodio(avatar), { bucle: false, ancho: 700 }), "gif"],
-        ["pase-fijo", () => dib.renderizarCaminoPase(datosPase()), "png"],
-        ["pase-animado", () => dib.generarGifPase(datosPase(), { bucle: false, ancho: 700 }), "gif"],
-    ]) {
-        const { resultado: buf, ms, maxBloqueoMs } = await medir(tarea);
-        const archivo = `${nombre}.${extension}`;
-        fs.writeFileSync(path.join(outDir, archivo), buf);
-        medidas1074.push({
-            nombre,
-            archivo,
-            ms: Math.round(ms),
-            bytes: buf.length,
-            kb: Number((buf.length / 1024).toFixed(1)),
-            maxBloqueoMs,
-        });
-        console.log(`${archivo}: ${Math.round(ms)} ms, ${(buf.length / 1024).toFixed(1)} KB`);
-    }
+    await medirYGuardar(limites1074, medidas1074);
+    await medirYGuardar(
+        [
+            ["podio-fijo.png", () => dib.renderizarPodio(datosPodio(avatar))],
+            ["podio-animado.gif", () => dib.generarGifPodio(datosPodio(avatar), { bucle: false, ancho: 700 })],
+            ["pase-fijo.png", () => dib.renderizarCaminoPase(datosPase())],
+            ["pase-animado.gif", () => dib.generarGifPase(datosPase(), { bucle: false, ancho: 700 })],
+        ],
+        medidas1074,
+    );
     fs.writeFileSync(path.join(outDir, "medidas-1074.json"), JSON.stringify(medidas1074, null, 2), "utf8");
 
     // 🏆 Flechas del podio (#694): sube, igual, baja y nuevo, con su animación.
@@ -393,23 +381,14 @@ async function main() {
         tercero: { nombre: "Elfo", valor: "+200", avatar, cambio: { tipo: "baja", n: 2 } },
     };
     const medidas694 = [];
-    for (const [nombreArchivo, tarea] of [
-        ["podio-cambios.png", () => dib.renderizarPodio(podioCambios)],
-        ["podio-cambios-nuevo.png", () => dib.renderizarPodio(podioNuevo)],
-        ["podio-cambios-final.png", () => dib.renderizarFotograma("podio", podioCambios, 1900)],
-    ]) {
-        const { resultado: png, ms, maxBloqueoMs } = await medir(tarea);
-        fs.writeFileSync(path.join(outDir, nombreArchivo), png);
-        medidas694.push({
-            nombre: nombreArchivo.replace(/\.png$/, ""),
-            archivo: nombreArchivo,
-            ms: Math.round(ms),
-            bytes: png.length,
-            kb: Number((png.length / 1024).toFixed(1)),
-            maxBloqueoMs,
-        });
-        console.log(`${nombreArchivo}: ${Math.round(ms)} ms, ${(png.length / 1024).toFixed(1)} KB`);
-    }
+    await medirYGuardar(
+        [
+            ["podio-cambios.png", () => dib.renderizarPodio(podioCambios)],
+            ["podio-cambios-nuevo.png", () => dib.renderizarPodio(podioNuevo)],
+            ["podio-cambios-final.png", () => dib.renderizarFotograma("podio", podioCambios, 1900)],
+        ],
+        medidas694,
+    );
     const {
         resultado: gifPodioCambios,
         ms: msGifCambios,
@@ -509,20 +488,7 @@ async function main() {
         ["movimientos-caso-negativo.png", () => dib.renderizarMovimientos(movimientosNeg), "movimientos"],
     ];
     const medidas1075 = [];
-    for (const [nombreArchivo, tarea, tipo] of limites1075) {
-        const { resultado: png, ms, maxBloqueoMs } = await medir(tarea);
-        fs.writeFileSync(path.join(outDir, nombreArchivo), png);
-        medidas1075.push({
-            nombre: nombreArchivo.replace(/\.png$/, ""),
-            tipo,
-            archivo: nombreArchivo,
-            ms: Math.round(ms),
-            bytes: png.length,
-            kb: Number((png.length / 1024).toFixed(1)),
-            maxBloqueoMs,
-        });
-        console.log(`${nombreArchivo}: ${Math.round(ms)} ms, ${(png.length / 1024).toFixed(1)} KB`);
-    }
+    await medirYGuardar(limites1075, medidas1075, { conTipo: true });
     fs.writeFileSync(path.join(outDir, "medidas-1075.json"), JSON.stringify(medidas1075, null, 2), "utf8");
 
     // 📊 Casos límite y medidas de las imágenes de #1077 (recompensas, comparar, Plex y vista previa de vitrina).
@@ -652,20 +618,7 @@ async function main() {
         ],
     ];
     const medidas1077 = [];
-    for (const [nombreArchivo, tarea, tipo] of limites1077) {
-        const { resultado: png, ms, maxBloqueoMs } = await medir(tarea);
-        fs.writeFileSync(path.join(outDir, nombreArchivo), png);
-        medidas1077.push({
-            nombre: nombreArchivo.replace(/\.png$/, ""),
-            tipo,
-            archivo: nombreArchivo,
-            ms: Math.round(ms),
-            bytes: png.length,
-            kb: Number((png.length / 1024).toFixed(1)),
-            maxBloqueoMs,
-        });
-        console.log(`${nombreArchivo}: ${Math.round(ms)} ms, ${(png.length / 1024).toFixed(1)} KB`);
-    }
+    await medirYGuardar(limites1077, medidas1077, { conTipo: true });
     fs.writeFileSync(path.join(outDir, "medidas-1077.json"), JSON.stringify(medidas1077, null, 2), "utf8");
 
     // 📊 Casos y medidas de los récords personales de #995 (completos, sin fechas, sin datos, parciales y ajenos).
@@ -706,19 +659,7 @@ async function main() {
         ["records-ajeno-nombre-largo.png", () => dib.renderizarRecords(recordsAjeno)],
     ];
     const medidas995 = [];
-    for (const [nombreArchivo, tarea] of limites995) {
-        const { resultado: png, ms, maxBloqueoMs } = await medir(tarea);
-        fs.writeFileSync(path.join(outDir, nombreArchivo), png);
-        medidas995.push({
-            nombre: nombreArchivo.replace(/\.png$/, ""),
-            archivo: nombreArchivo,
-            ms: Math.round(ms),
-            bytes: png.length,
-            kb: Number((png.length / 1024).toFixed(1)),
-            maxBloqueoMs,
-        });
-        console.log(`${nombreArchivo}: ${Math.round(ms)} ms, ${(png.length / 1024).toFixed(1)} KB`);
-    }
+    await medirYGuardar(limites995, medidas995);
     fs.writeFileSync(path.join(outDir, "medidas-995.json"), JSON.stringify(medidas995, null, 2), "utf8");
 
     const paneles = await generarMuestrasPaneles(outDir, { avatar });

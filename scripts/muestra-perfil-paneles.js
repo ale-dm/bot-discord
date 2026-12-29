@@ -5,28 +5,12 @@ const fs = require("fs");
 const path = require("path");
 const { prepararImagen } = require("../src/paneles/perfil/imagen");
 const { metaDe } = require("../src/paneles/perfil/imagenBase");
+const { esc, dato, json, archivosDe } = require("./muestrasComun");
 
 const ANCHO = 780;
 const PAD = 28;
 const COLORES_BOTON = { 1: "#5865f2", 2: "#4e5058", 3: "#248046", 4: "#da373c", 5: "#4e5058" };
-
-const esc = (v) =>
-    String(v ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-const dato = (c) => (c && typeof c.toJSON === "function" ? c.toJSON() : c);
-const json = (payload) => JSON.parse(JSON.stringify(payload || {}, (k, v) => (v && typeof v.toJSON === "function" ? v.toJSON() : v)));
 const hex = (n) => `#${(Number(n) || 0x5865f2).toString(16).padStart(6, "0").slice(-6)}`;
-
-function archivosDe(payload) {
-    const mapa = new Map();
-    for (const f of payload?.files || []) {
-        if (f?.name && Buffer.isBuffer(f.attachment)) mapa.set(f.name, f.attachment);
-    }
-    return mapa;
-}
 
 function dimensionesPng(buf) {
     if (buf && buf.length >= 24 && buf[0] === 0x89 && buf[1] === 0x50) {
@@ -1218,27 +1202,24 @@ async function generarMuestrasPaneles(outDir, opciones = {}) {
         if (prep.conImagen) muestra[1] = prep.payload;
         else if (prep.fallback) muestra[1] = await prep.fallback();
     }
+    const OPCIONES_FUENTE = {
+        font: {
+            fontFiles: [
+                path.join(__dirname, "../assets/fonts/Outfit-Regular.ttf"),
+                path.join(__dirname, "../assets/fonts/Outfit-Bold.ttf"),
+                "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+                "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+                "/usr/share/fonts/opentype/unifont/unifont_upper.otf",
+            ],
+            loadSystemFonts: false,
+            defaultFontFamily: "Outfit",
+        },
+    };
     const salidaHtml = [];
     for (const [nombre, payload] of muestras) {
         if (!payload) continue;
         if (esModal(payload)) {
-            const png = Buffer.from(
-                (
-                    await renderAsync(svgModal(payload), {
-                        font: {
-                            fontFiles: [
-                                path.join(__dirname, "../assets/fonts/Outfit-Regular.ttf"),
-                                path.join(__dirname, "../assets/fonts/Outfit-Bold.ttf"),
-                                "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-                                "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-                                "/usr/share/fonts/opentype/unifont/unifont_upper.otf",
-                            ],
-                            loadSystemFonts: false,
-                            defaultFontFamily: "Outfit",
-                        },
-                    })
-                ).asPng(),
-            );
+            const png = Buffer.from((await renderAsync(svgModal(payload), OPCIONES_FUENTE)).asPng());
             const pngPath = path.join(outDir, `${nombre}.png`);
             fs.writeFileSync(pngPath, png);
             fs.writeFileSync(path.join(outDir, `${nombre}.html`), htmlModal(payload, nombre));
@@ -1246,23 +1227,7 @@ async function generarMuestrasPaneles(outDir, opciones = {}) {
             continue;
         }
         const svg = svgDe(payload);
-        const png = Buffer.from(
-            (
-                await renderAsync(svg, {
-                    font: {
-                        fontFiles: [
-                            path.join(__dirname, "../assets/fonts/Outfit-Regular.ttf"),
-                            path.join(__dirname, "../assets/fonts/Outfit-Bold.ttf"),
-                            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-                            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-                            "/usr/share/fonts/opentype/unifont/unifont_upper.otf",
-                        ],
-                        loadSystemFonts: false,
-                        defaultFontFamily: "Outfit",
-                    },
-                })
-            ).asPng(),
-        );
+        const png = Buffer.from((await renderAsync(svg, OPCIONES_FUENTE)).asPng());
         const pngPath = path.join(outDir, `${nombre}.png`);
         const htmlPath = path.join(outDir, `${nombre}.html`);
         fs.writeFileSync(pngPath, png);

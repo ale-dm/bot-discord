@@ -5,17 +5,9 @@ const fs = require("fs");
 const path = require("path");
 const zlib = require("zlib");
 const { GifReader } = require("omggif");
+const { prepararOutDir, esc, aJson, imagenesDe } = require("./muestrasComun");
 
-const outDir = process.argv[2] && path.resolve(process.argv[2]);
-if (!outDir) {
-    console.error("Uso: node scripts/muestra-casino.js <carpeta-temporal-fuera-del-repo>");
-    process.exit(1);
-}
-const root = path.resolve(__dirname, "..");
-if (outDir === root || outDir.startsWith(root + path.sep)) {
-    console.error("La salida tiene que quedar fuera del repositorio.");
-    process.exit(1);
-}
+const outDir = prepararOutDir(process.argv[2], "muestra-casino.js");
 const logsDir = path.join(outDir, "logs");
 const dataDir = path.join(outDir, "data");
 fs.mkdirSync(logsDir, { recursive: true });
@@ -483,11 +475,7 @@ async function escenaPartida() {
     usuario("ana", "Ana", 5000);
     const original = Math.random;
     // Baraja fija para que la captura sea estable.
-    let semilla = 7;
-    Math.random = () => {
-        semilla = (semilla * 16807) % 2147483647;
-        return (semilla - 1) / 2147483646;
-    };
+    Math.random = azarMuestra(7);
     try {
         const i = interaccion("ana", {
             guildId: "g-partida",
@@ -1506,13 +1494,6 @@ async function escenasTorneo() {
 
 // ─── HTML que imita a Discord ─────────────────────────────────────────────────
 const COLOR_BOTON = { 1: "#5865f2", 2: "#4e5058", 3: "#248046", 4: "#da373c", 5: "#4e5058" };
-const esc = (t) =>
-    String(t ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-const aJson = (x) => JSON.parse(JSON.stringify(x, (k, v) => (v && typeof v.toJSON === "function" ? v.toJSON() : v)));
 const colorHex = (n) => (typeof n === "number" ? `#${n.toString(16).padStart(6, "0")}` : "#5865f2");
 const fecha = (ms) => new Date(ms * 1000).toLocaleString("es-ES", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
@@ -1569,19 +1550,6 @@ function htmlEmbed(e) {
         ${campos}
         ${pie ? `<div class="subtext">${esc(pie)}</div>` : ""}
     </div>`;
-}
-
-function imagenesDe(payload) {
-    const mapa = new Map();
-    for (const f of payload?.files || []) {
-        const nombre = f.name || f.attachment?.name;
-        const datos = f.attachment;
-        if (nombre && Buffer.isBuffer(datos)) {
-            const mime = nombre.toLowerCase().endsWith(".gif") ? "image/gif" : "image/png";
-            mapa.set(nombre, `data:${mime};base64,${datos.toString("base64")}`);
-        }
-    }
-    return mapa;
 }
 
 function htmlHijoV2(c, imagenes = new Map()) {
@@ -1865,19 +1833,15 @@ function prepararRetosMuestras() {
     usuario("r1", "Rita", 20000);
     usuario("r2", "Rafa", 20000);
     usuario("r3", "Rosa", 20000);
-    const guardar = (reto, nombre) => {
-        retos.guardarMensaje(reto.id, C_RETOS, nombre);
-        return reto;
-    };
-    const recibido = guardar(
+    const recibido = retoConMensaje(
         retos.crearDuelo({ creador: "leo", rival: "ana", juego: "ppt", cantidad: 500, guildId: G_RETOS, channelId: C_RETOS }).reto,
         "m-reto-recibido",
     );
-    const enviado = guardar(
+    const enviado = retoConMensaje(
         retos.crearDuelo({ creador: "ana", rival: "leo", juego: "dados", cantidad: 250, guildId: G_RETOS, channelId: C_RETOS }).reto,
         "m-reto-enviado",
     );
-    const partidoEnJuego = guardar(
+    const partidoEnJuego = retoConMensaje(
         retos.crearPartido({
             creador: "leo",
             rival: "ana",
@@ -1901,7 +1865,7 @@ function prepararRetosMuestras() {
     retos.aceptar(ganado.id, "marta");
     retos.jugarPpt(ganado.id, "ana", "piedra");
     retos.jugarPpt(ganado.id, "marta", "tijera");
-    guardar(ganado, "m-reto-ganado");
+    retoConMensaje(ganado, "m-reto-ganado");
     const perdido = retos.crearDuelo({
         creador: "ana",
         rival: "leo",
@@ -1913,7 +1877,7 @@ function prepararRetosMuestras() {
     retos.aceptar(perdido.id, "leo");
     retos.jugarPpt(perdido.id, "ana", "tijera");
     retos.jugarPpt(perdido.id, "leo", "piedra");
-    guardar(perdido, "m-reto-perdido");
+    retoConMensaje(perdido, "m-reto-perdido");
     const cancelado = retos.crearDuelo({
         creador: "ana",
         rival: "leo",
@@ -1923,11 +1887,11 @@ function prepararRetosMuestras() {
         channelId: C_RETOS,
     }).reto;
     retos.cancelar(cancelado.id, "ana");
-    guardar(cancelado, "m-reto-cancelado");
+    retoConMensaje(cancelado, "m-reto-cancelado");
     bloqueosRetos.bloquear("ana", "marta");
 
     // Mensajes públicos en todos los estados.
-    const partidoPendiente = guardar(
+    const partidoPendiente = retoConMensaje(
         retos.crearPartido({
             creador: "r1",
             rival: "r2",
@@ -1939,14 +1903,14 @@ function prepararRetosMuestras() {
         }).reto,
         "m-pub-partido",
     );
-    const dueloPendiente = guardar(
+    const dueloPendiente = retoConMensaje(
         retos.crearDuelo({ creador: "r1", rival: "r2", juego: "ppt", cantidad: 500, guildId: G_RETOS }).reto,
         "m-pub-duelo",
     );
     const dueloEnJuego = retos.crearDuelo({ creador: "r1", rival: "r2", juego: "ppt", cantidad: 500, guildId: G_RETOS }).reto;
     retos.aceptar(dueloEnJuego.id, "r2");
     retos.jugarPpt(dueloEnJuego.id, "r1", "piedra");
-    guardar(dueloEnJuego, "m-pub-duelo-juego");
+    retoConMensaje(dueloEnJuego, "m-pub-duelo-juego");
     const resuelto = retos.crearDuelo({
         creador: "r1",
         rival: "r2",
@@ -1958,12 +1922,12 @@ function prepararRetosMuestras() {
     retos.aceptar(resuelto.id, "r2");
     retos.jugarPpt(resuelto.id, "r1", "papel");
     retos.jugarPpt(resuelto.id, "r2", "piedra");
-    guardar(resuelto, "m-pub-resuelto");
+    retoConMensaje(resuelto, "m-pub-resuelto");
     const canceladoPub = retos.crearDuelo({ creador: "r1", rival: "r2", juego: "dados", cantidad: 300, guildId: G_RETOS }).reto;
     retos.cancelar(canceladoPub.id, "r1");
-    guardar(canceladoPub, "m-pub-cancelado");
+    retoConMensaje(canceladoPub, "m-pub-cancelado");
 
-    const porraAbierta = guardar(
+    const porraAbierta = retoConMensaje(
         retos.crearPorra({
             creador: "r1",
             pregunta: "¿Lloverá el sábado?",
@@ -1984,7 +1948,7 @@ function prepararRetosMuestras() {
     }).reto;
     retos.entrarPorra(porraCerrada.id, "r2", 0);
     retos.cerrarPorra(porraCerrada.id, "r1", true);
-    guardar(porraCerrada, "m-pub-porra-cerrada");
+    retoConMensaje(porraCerrada, "m-pub-porra-cerrada");
     const porraResuelta = retos.crearPorra({
         creador: "r1",
         pregunta: "¿Qué día es hoy?",
@@ -1995,7 +1959,7 @@ function prepararRetosMuestras() {
     retos.entrarPorra(porraResuelta.id, "r2", 0);
     retos.entrarPorra(porraResuelta.id, "r3", 1);
     retos.resolverPorra(porraResuelta.id, 0, true);
-    guardar(porraResuelta, "m-pub-porra-resuelta");
+    retoConMensaje(porraResuelta, "m-pub-porra-resuelta");
     const porraDevuelta = retos.crearPorra({
         creador: "r1",
         pregunta: "¿Empate?",
@@ -2005,18 +1969,18 @@ function prepararRetosMuestras() {
     }).reto;
     retos.entrarPorra(porraDevuelta.id, "r2", 1);
     retos.resolverPorra(porraDevuelta.id, 0, true);
-    guardar(porraDevuelta, "m-pub-porra-devuelta");
+    retoConMensaje(porraDevuelta, "m-pub-porra-devuelta");
 
     const blackjack = retos.crearDuelo({ creador: "r1", rival: "r2", juego: "blackjack", cantidad: 300, guildId: G_RETOS }).reto;
     retos.aceptar(blackjack.id, "r2");
-    guardar(blackjack, "m-pub-blackjack");
+    retoConMensaje(blackjack, "m-pub-blackjack");
 
     // Reto a un partido con nombres muy largos.
     const largo = "Selección de los Países Bajos ".repeat(4);
     db.prepare(
         "INSERT OR IGNORE INTO apuestas_partidos (match_id, home_team, away_team, start_time, estado, deporte, cuota_home, cuota_draw, cuota_away) VALUES (?, ?, ?, ?, 'abierto', 'mundial', 2, 3, 4)",
     ).run("muestra-reto-largo", `${largo} local`, `${largo} visitante`, new Date(AHORA + 2 * DIA).toISOString());
-    const partidoLargo = guardar(
+    const partidoLargo = retoConMensaje(
         retos.crearPartido({
             creador: "r1",
             rival: "r2",
