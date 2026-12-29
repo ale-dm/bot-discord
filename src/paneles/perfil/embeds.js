@@ -146,57 +146,41 @@ async function datosPerfil(guild, userId, opcionesLogros = {}, propio = false) {
     };
 }
 
-/** Una línea del top de nivel: medalla en el podio (1-3) y número en el resto. */
-function lineaTopNivel(guild, r, pos, cambio = null) {
-    const medal = pos <= 3 ? ["🥇", "🥈", "🥉"][pos - 1] : `\`${pos}.\``;
+/** Un item del top de nivel (#1259): nombre y XP en la línea principal y nivel y rango en el detalle pequeño. */
+function itemTopNivel(guild, r, cambio = null) {
     const member = guild.members?.cache?.get?.(r.userId);
     const title = xp.titleForLevel(guild.id, r.nivel);
-    const rankStr = title?.title ? ` ${title.emoji || ""} ${title.title}` : "";
-    return conCambio(
-        `${medal} **${nombreDePerfil(member, r.userId)}** · LVL ${r.nivel}${rankStr} — ${r.xp_total.toLocaleString("es")} XP`,
-        cambio,
-    );
+    return {
+        userId: r.userId,
+        valor: `${r.xp_total.toLocaleString("es")} XP`,
+        linea: conCambio(`**${nombreDePerfil(member, r.userId)}** — **${r.xp_total.toLocaleString("es")} XP**`, cambio),
+        detalle: `LVL ${r.nivel}${title?.title ? ` · ${title.title}` : ""}`,
+        ...(cambio ? { cambio } : {}),
+    };
 }
 
-/** Los datos del top de nivel paginado: cabecera con el icono del servidor, líneas y pie con la página. */
+/** Los datos del top de nivel paginado: podio de los tres primeros, filas del 4.º al 10.º y la página. */
 async function datosTop(guild, page = 0, viewerId = null, presentes = null, contexto = null) {
     const pageSize = 10;
     const rows = xp.getTop(guild.id, pageSize, page * pageSize, presentes);
     const cambios = rows.map((r, i) => cambioEn(contexto, "nivel", r.userId, page * pageSize + i + 1));
-    const items = rows.map((r, i) => ({
-        userId: r.userId,
-        valor: `${r.xp_total.toLocaleString("es")} XP`,
-        texto: conCambio(
-            `**${nombreDePerfil(guild.members?.cache?.get?.(r.userId), r.userId)}** · LVL ${r.nivel} — ${r.xp_total.toLocaleString("es")} XP`,
-            cambios[i],
-        ),
-        ...(cambios[i] ? { cambio: cambios[i] } : {}),
-    }));
-    let tuPuesto = "";
+    const items = rows.map((r, i) => itemTopNivel(guild, r, cambios[i]));
+    let extra = "";
     if (viewerId && !rows.some((r) => String(r.userId) === String(viewerId))) {
         const mio = xp.puestoNivel(guild.id, viewerId, presentes);
         if (mio) {
-            tuPuesto = conCambio(
+            extra = conCambio(
                 `👤 Tu puesto: **#${mio.puesto}** · LVL ${mio.nivel} — ${mio.xp_total.toLocaleString("es")} XP`,
                 cambioPuesto(contexto, "nivel", viewerId, mio.puesto),
             );
         }
     }
-    const lineas = rows.map((r, i) => lineaTopNivel(guild, r, page * pageSize + i + 1, cambios[i])).join("\n");
-    const cuerpo = [lineas || "Aún no hay datos de nivel.", tuPuesto].filter(Boolean).join("\n\n");
-    const resto =
-        page === 0 && rows.length > 3
-            ? rows
-                  .slice(3)
-                  .map((r, i) => lineaTopNivel(guild, r, 4 + i, cambios[i + 3]))
-                  .join("\n")
-            : "";
     return {
+        vista: "podio",
         color: 0xf1c40f,
         titulo: `## 🏆 Clasificación · ${guild.name}`,
-        cuerpo,
-        cuerpoPodio: page === 0 ? [resto, tuPuesto].filter(Boolean).join("\n\n") : cuerpo,
         extraTitulo: guild.name,
+        bloquesLista: [{ titulo: null, items, vacio: "Aún no hay datos de nivel.", extra, base: page * pageSize }],
         podio:
             page === 0 && items.length
                 ? {
@@ -212,7 +196,7 @@ async function datosTop(guild, page = 0, viewerId = null, presentes = null, cont
                       ],
                   }
                 : null,
-        pie: `-# Página ${page + 1}`,
+        pagina: `-# Página ${page + 1}`,
         miniatura: guild.iconURL?.({ size: 128, extension: "png" }) || null,
     };
 }

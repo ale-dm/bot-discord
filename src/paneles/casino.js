@@ -68,7 +68,7 @@ function embedRankingCasino(viewerId = null, presentes = null) {
         .setTimestamp();
 }
 
-/** El mismo ranking del casino en texto, para la pantalla V2 de 🏆 Rankings de /perfil. */
+/** El mismo ranking del casino en texto, para la pantalla V2 de 🏆 Rankings de /perfil (#1259). */
 function contenidoRankingCasino(viewerId = null, presentes = null, contexto = null) {
     const ranking = repo.ranking(10, presentes);
     const items = ranking.map((p, i) => {
@@ -78,7 +78,8 @@ function contenidoRankingCasino(viewerId = null, presentes = null, contexto = nu
         return {
             userId: p.userId,
             valor: `${sign}${p.gananciaTotal.toLocaleString("es")}`,
-            texto: conCambio(`**${p.nombre}** — ${sign}${p.gananciaTotal.toLocaleString("es")} · WR ${wr}%`, cambio),
+            linea: conCambio(`**${p.nombre}** — ${sign}${p.gananciaTotal.toLocaleString("es")}`, cambio),
+            detalle: `WR ${wr}%`,
             ...(cambio ? { cambio } : {}),
         };
     });
@@ -97,7 +98,6 @@ function contenidoRankingCasino(viewerId = null, presentes = null, contexto = nu
         color: 0xffd700,
         titulo: "## 🏆 Ranking del Casino",
         tituloPodio: "RANKING DEL CASINO",
-        encabezado: "*Top 10 por ganancia neta — mín. 5 partidas*",
         items,
         vacio: "_No hay suficientes datos todavía (mín. 5 partidas)._",
         extra,

@@ -97,10 +97,10 @@ describe("rankings de dinero de /perfil", () => {
         expect(ajeno).not.toContain("<@h-rico>");
         expect(ajeno).not.toContain("<@r03>");
         expect(podioDe(ajenoPayload)).toEqual(["r01", "r02", "r04"]);
-        expect(ajeno).toContain("**4.** <@r05>");
-        expect(ajeno).toContain("**10.** <@r11>");
+        expect(ajeno).toContain("4. <@r05>");
+        expect(ajeno).toContain("10. <@r11>");
         expect(ajeno).toContain("👤 Tu puesto: **#11** <@r12>");
-        expect(ajeno).toContain("Quien oculta su economía no sale en el ranking.");
+        expect(ajeno).not.toContain("Quien oculta su economía no sale en el ranking.");
 
         const publicoPayload = await rankings.buildRankings(gid, "h-rico", "h-rico", "riqueza");
         const publico = textoV2(publicoPayload);
@@ -116,7 +116,7 @@ describe("rankings de dinero de /perfil", () => {
         privacidad.fijar("h-rico", false);
         const vuelvePayload = await rankings.buildRankings(gid, "h-rico", "h-rico", "riqueza");
         expect(podioDe(vuelvePayload)).toEqual(["h-rico", "r01", "r02"]);
-        expect(textoV2(vuelvePayload)).toContain("**4.** <@r04>");
+        expect(textoV2(vuelvePayload)).toContain("4. <@r04>");
         const ajenoVuelve = textoV2(await rankings.buildRankings(gid, "r12", "r12", "riqueza"));
         expect(ajenoVuelve).toContain("👤 Tu puesto: **#12** <@r12>");
     });
@@ -135,8 +135,8 @@ describe("rankings de dinero de /perfil", () => {
         expect(ajeno).not.toContain("<@h-pat>");
         expect(ajeno).not.toContain("<@p03>");
         expect(podioDe(ajenoPayload)).toEqual(["p01", "p02", "p04"]);
-        expect(ajeno).toContain("**4.** <@p05>");
-        expect(ajeno).toContain("**10.** <@p11>");
+        expect(ajeno).toContain("4. <@p05>");
+        expect(ajeno).toContain("10. <@p11>");
         expect(ajeno).toContain("👤 Tu puesto: **#11** <@p12>");
 
         const publicoPayload = await rankings.buildRankings(gid, "h-pat", "h-pat", "patrimonio");

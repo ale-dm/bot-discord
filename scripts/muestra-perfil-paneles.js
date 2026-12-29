@@ -1002,6 +1002,13 @@ async function generarMuestrasPaneles(outDir, opciones = {}) {
     }
     anadir("19b-ranking-riqueza-oculto", await rankings.buildRankings(guild, "disc-3", "disc-3", "riqueza", 0));
     anadir("19c-ranking-riqueza-oculto-privado", await rankings.buildRankings(guild, "disc-3", "disc-3", "riqueza", 0, true));
+    const nivelPodio = await rankings.buildRankings(guild, "disc-1", "disc-1", "nivel", 0);
+    anadir("19d-ranking-nivel-sin-imagen", await metaDe(nivelPodio).sinImagen());
+    anadir("19e-ranking-plex-sin-vinculo", await rankings.buildRankings(guildVacio, "nadie", "nadie", "plex"));
+    anadir("19f-ranking-semana-sin-canal", await rankings.buildRankings(guild, "disc-1", "disc-1", "semana", 0));
+    guildSettings.setSetting(G, "clasificacion.canal", "canal-clasificacion");
+    anadir("19g-ranking-semana-con-canal", await rankings.buildRankings(guild, "disc-1", "disc-1", "semana", 0));
+    guildSettings.setSetting(G, "clasificacion.canal", "");
     anadir("20-encargos", encargosPanel.pantallaEncargos(G, "disc-1"));
     anadir("21-limite", limitePanel.buildLimite("disc-1"));
     anadir("22-limite-sin", limitePanel.buildLimite("disc-2"));

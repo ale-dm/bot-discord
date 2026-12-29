@@ -1,5 +1,5 @@
-// Contenido de los rankings de /perfil con una sola lista (#693/#991/#996/#997/#1074): cada uno devuelve el texto
-// completo (respaldo sin imagen) y el texto que acompaña al podio, con los mismos datos para que coincidan.
+// Contenido de los rankings de /perfil con una sola lista (#693/#991/#996/#997/#1074/#1259): cada uno devuelve las
+// filas ya formateadas (texto principal, detalle en pequeño y flecha) y el podio con los mismos datos.
 const xp = require("../../systems/xpSystem");
 const dinero = require("../../systems/dinero");
 const achievements = require("../../systems/achievementsSystem");
@@ -8,10 +8,8 @@ const mercado = require("../../systems/cripto/mercado");
 const privacidad = require("../../systems/privacidadEconomia");
 const { duracion } = require("../../systems/plexRankingSemanal");
 const { fmtNumero } = require("../../core/formato");
-const { MEDALLAS } = require("./basicos");
 const { avisoMesParcial } = require("./vozFormato");
-const { textoCampos } = require("./pantallaV2");
-const { lineasLista, resultadoLista } = require("./rankingsPodio");
+const { resultadoLista } = require("./rankingsPodio");
 const { cambioEn, cambioPuesto, conCambio, filaPodio } = require("./rankingsCambios");
 
 /** Texto del dato de un apostador (sin medalla ni mención). */
@@ -27,10 +25,15 @@ function contenidoRankingApuestas(viewerId = null, presentes = null, contexto = 
     const top = rankingApuestas.ranking({ presentes });
     const items = top.map((c, i) => {
         const cambio = cambioEn(contexto, "apuestas", c.userId, i + 1);
+        const signo = (n) => `${n >= 0 ? "+" : ""}${n.toLocaleString("es")}`;
+        const acierto =
+            c.acierto === null ? "sin partidos" : `${c.acierto.toLocaleString("es", { maximumFractionDigits: 1 })} % de acierto`;
+        const racha = c.racha >= 2 ? ` · 🔥 ${c.racha} seguidas` : "";
         return {
             userId: c.userId,
-            valor: `${c.beneficio >= 0 ? "+" : ""}${c.beneficio.toLocaleString("es")}`,
-            texto: conCambio(`<@${c.userId}> — ${textoApostador(c)}`, cambio),
+            valor: `${signo(c.beneficio)}`,
+            linea: conCambio(`<@${c.userId}> — **${signo(c.beneficio)}** 🪙`, cambio),
+            detalle: `${acierto}${racha}`,
             ...(cambio ? { cambio } : {}),
         };
     });
@@ -49,32 +52,28 @@ function contenidoRankingApuestas(viewerId = null, presentes = null, contexto = 
         items,
         vacio: `Nadie tiene todavía ${rankingApuestas.MIN_RESUELTAS} apuestas resueltas.`,
         extra,
-        pie: `-# Beneficio de partidos y quinielas resueltos · acierto y racha, de los partidos · mín. ${rankingApuestas.MIN_RESUELTAS} apuestas resueltas`,
     });
 }
 
-/** Un campo del ranking de voz con el puesto de quien mira al final si no sale en el top (#695). */
-function campoRankingVoz(titulo, lista, viewerId, mio, { podio = false, contexto = null, clave = null } = {}) {
+/** Un bloque del ranking de voz: filas con su flecha, el puesto de quien mira y el texto de vacío. */
+function campoRankingVoz(titulo, lista, viewerId, mio, { contexto = null, clave = null } = {}) {
     const items = lista.map((v, i) => {
         const cambio = cambioEn(contexto, clave, v.userId, i + 1);
         return {
             userId: v.userId,
             valor: duracion(v.voz_segundos),
-            texto: conCambio(`<@${v.userId}> — **${duracion(v.voz_segundos)}**`, cambio),
+            linea: conCambio(`<@${v.userId}> — **${duracion(v.voz_segundos)}**`, cambio),
             ...(cambio ? { cambio } : {}),
         };
     });
-    const lineas = lineasLista(items, { desde: podio ? 3 : 0 });
-    const extraMio =
+    const extra =
         mio && !lista.some((v) => String(v.userId) === String(viewerId))
             ? conCambio(
                   `👤 Tu puesto: **#${mio.puesto}** <@${viewerId}> — **${duracion(mio.voz_segundos)}**`,
                   cambioPuesto(contexto, clave, viewerId, mio.puesto),
               )
             : "";
-    const sinMas = podio && lista.length && !lineas ? "Sin más puestos." : "";
-    const value = [lineas, extraMio, sinMas].filter(Boolean).join("\n");
-    return { value: value || "Nadie ha pasado todavía tiempo en voz.", items };
+    return { titulo, items, extra, vacio: "Nadie ha pasado todavía tiempo en voz." };
 }
 
 /** 🎙️ Ranking de horas en voz (#695): top de este mes y de siempre, con el puesto de quien mira al final. */
@@ -91,8 +90,6 @@ function contenidoRankingVoz(guildId, viewerId = null, presentes = null, context
         viewerId && !topTotal.some((v) => String(v.userId) === String(viewerId)) ? xp.puestoVoz(guildId, viewerId, presentes) : null;
     const campoMes = campoRankingVoz(tituloMes, topMes, viewerId, miMes, { contexto, clave: "vozMes" });
     const campoTotal = campoRankingVoz("⏱️ De siempre", topTotal, viewerId, miTotal, { contexto, clave: "vozTotal" });
-    const campoMesPodio = campoRankingVoz(tituloMes, topMes, viewerId, miMes, { podio: true, contexto, clave: "vozMes" });
-    const campoTotalPodio = campoRankingVoz("⏱️ De siempre", topTotal, viewerId, miTotal, { podio: true, contexto, clave: "vozTotal" });
     const bloques = [];
     if (campoMes.items.length)
         bloques.push({
@@ -105,18 +102,11 @@ function contenidoRankingVoz(guildId, viewerId = null, presentes = null, context
             filas: campoTotal.items.slice(0, 3).map(filaPodio),
         });
     return {
+        vista: "podio",
         color: 0x1abc9c,
         titulo: "## 🎙️ Horas en voz",
-        cuerpo: textoCampos([
-            { name: tituloMes, value: campoMes.value },
-            { name: "⏱️ De siempre", value: campoTotal.value },
-        ]),
-        cuerpoPodio: textoCampos([
-            { name: tituloMes, value: campoMesPodio.value },
-            { name: "⏱️ De siempre", value: campoTotalPodio.value },
-        ]),
+        bloquesLista: [campoMes, campoTotal],
         podio: bloques.length ? { bloques } : null,
-        pie: "-# Tiempo en canales de voz · el mes cuenta desde el día 1 (hora de Madrid)",
     };
 }
 
@@ -129,7 +119,8 @@ function contenidoRankingRachas(guildId, viewerId, presentes = null, contexto = 
         return {
             userId: r.userId,
             valor: `${r.mejor} ${r.mejor === 1 ? "día" : "días"}`,
-            texto: conCambio(`<@${r.userId}> — mejor **${r.mejor}** · actual ${actual}`, cambio),
+            linea: conCambio(`<@${r.userId}> — mejor **${r.mejor}**`, cambio),
+            detalle: `actual ${actual}`,
             ...(cambio ? { cambio } : {}),
         };
     });
@@ -144,7 +135,6 @@ function contenidoRankingRachas(guildId, viewerId, presentes = null, contexto = 
         items,
         vacio: "Nadie tiene todavía una racha.",
         extra,
-        pie: "-# Ordenado por la mejor racha de días seguidos ganando XP",
     });
 }
 
@@ -156,10 +146,8 @@ function contenidoRankingRiqueza(viewerId, presentes = null, privado = false, co
         return {
             userId: r.userId,
             valor: fmtNumero(r.total),
-            texto: conCambio(
-                `<@${r.userId}> — **${fmtNumero(r.total)}** 🪙 (💵 ${fmtNumero(r.efectivo)} · 🏦 ${fmtNumero(r.banco)})`,
-                cambio,
-            ),
+            linea: conCambio(`<@${r.userId}> — **${fmtNumero(r.total)}** 🪙`, cambio),
+            detalle: `💵 ${fmtNumero(r.efectivo)} · 🏦 ${fmtNumero(r.banco)}`,
             ...(cambio ? { cambio } : {}),
         };
     });
@@ -185,7 +173,6 @@ function contenidoRankingRiqueza(viewerId, presentes = null, privado = false, co
         items,
         vacio: privacidad.ocultos().size ? "Nadie muestra su economía todavía." : "No hay datos todavía.",
         extra,
-        pie: "-# Efectivo + banco · Quien oculta su economía no sale en el ranking.",
     });
 }
 
@@ -197,7 +184,8 @@ function contenidoRankingLogros(guild, viewerId, presentes = null, contexto = nu
         return {
             userId: u.userId,
             valor: `${u.completed} logros`,
-            texto: conCambio(`<@${u.userId}> — **${u.completed}** completados (${u.claimed} reclamados)`, cambio),
+            linea: conCambio(`<@${u.userId}> — **${u.completed}** completados`, cambio),
+            detalle: `${u.claimed} reclamados`,
             ...(cambio ? { cambio } : {}),
         };
     });
@@ -218,7 +206,6 @@ function contenidoRankingLogros(guild, viewerId, presentes = null, contexto = nu
         items,
         vacio: "Sin datos todavía.",
         extra,
-        formatoPos: (i) => `${i + 1}.`,
     });
 }
 
@@ -230,7 +217,7 @@ function contenidoRankingTtcl(viewerId, presentes = null, privado = false, conte
         return {
             userId: t.userId,
             valor: `${t.cantidad.toFixed(2)} TTCL`,
-            texto: conCambio(`<@${t.userId}> — **${t.cantidad.toFixed(2)}** TTCL`, cambio),
+            linea: conCambio(`<@${t.userId}> — **${t.cantidad.toFixed(2)}** TTCL`, cambio),
             ...(cambio ? { cambio } : {}),
         };
     });
@@ -256,13 +243,10 @@ function contenidoRankingTtcl(viewerId, presentes = null, privado = false, conte
         items,
         vacio: privacidad.ocultos().size ? "Nadie muestra su economía todavía." : "Nadie tiene $TTCL todavía.",
         extra,
-        pie: "-# Quien oculta su economía no sale en el ranking.",
-        formatoPos: (i) => `${i + 1}.`,
     });
 }
 
 module.exports = {
-    MEDALLAS,
     textoApostador,
     contenidoRankingApuestas,
     campoRankingVoz,

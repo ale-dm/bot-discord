@@ -237,7 +237,7 @@ module.exports = {
         const origen = origenDeId(id);
         if (accion === "ecosec") return atenderSeccionEconomia(interaction, parts, userId, targetId, pantalla);
         if (accion === "psec") return atenderSeccionPerfil(interaction, parts, userId, targetId, pantalla);
-        if (await atenderInfo(interaction, accion)) return;
+        if (await atenderInfo(interaction, accion, parts)) return;
         if (accion === "logrospagina") {
             await interaction.showModal(logrosPanel.modalPaginaLogros(userId, targetId, parts[4] === "1", parts[5] || "todos"));
             return;

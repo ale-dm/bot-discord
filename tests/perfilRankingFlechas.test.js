@@ -14,7 +14,18 @@ const rankingFotos = require("../src/systems/rankingFotos");
 const rankings = require("../src/paneles/perfil/rankings");
 const perfilDibujo = require("../src/paneles/perfilDibujo");
 const { metaDe, nombreDeImagen } = require("../src/paneles/perfil/imagenBase");
-const { texto: textoV2, campos: camposV2 } = require("./helpers/v2");
+const { texto: textoV2 } = require("./helpers/v2");
+
+const bloques = (payload) =>
+    Object.fromEntries(
+        textoV2(payload)
+            .split(/^### /m)
+            .slice(1)
+            .map((parte) => {
+                const [titulo, ...resto] = parte.split("\n");
+                return [titulo, resto.join("\n")];
+            }),
+    );
 
 const AHORA = new Date("2026-12-16T12:00:00Z"); // miércoles 16 de diciembre, 13:00 en Madrid
 const SEMANA = "2026-12-07"; // lunes de la semana anterior
@@ -220,12 +231,12 @@ describe("flechas en las pantallas de /perfil → 🏆 Rankings", () => {
                 { userId: ids[1], cambio: { tipo: "igual" } },
                 { userId: ids[2], cambio: { tipo: "baja", n: 2 } },
             ];
-            const bloques = tipo === "voz" ? podio.length : 1;
-            expect({ tipo, bloques }).toEqual({ tipo, bloques: tipo === "voz" ? 2 : 1 });
+            const numeroBloques = tipo === "voz" ? podio.length : 1;
+            expect({ tipo, bloques: numeroBloques }).toEqual({ tipo, bloques: tipo === "voz" ? 2 : 1 });
             for (const bloque of podio) expect(bloque.filas.map((f) => ({ userId: f.userId, cambio: f.cambio }))).toEqual(esperado);
             // En la lista (4.º en adelante): d sube 1, e baja 1 y f entra nuevo.
             if (tipo === "voz") {
-                for (const valor of Object.values(camposV2(payload)).filter((v) => v.includes(`${d}`))) {
+                for (const valor of Object.values(bloques(payload)).filter((v) => v.includes(`${d}`))) {
                     expect(valor).toMatch(new RegExp(`${d}[^\\n]*▲1`));
                     expect(valor).toMatch(new RegExp(`${e}[^\\n]*▼1`));
                     expect(valor).toMatch(new RegExp(`${f}[^\\n]*🆕`));
@@ -248,15 +259,15 @@ describe("flechas en las pantallas de /perfil → 🏆 Rankings", () => {
         const guild = guildDe(g, ids);
 
         const payload = await vista(guild, ids[0], "voz");
-        const campos = camposV2(payload);
-        const mes = Object.entries(campos).find(([k]) => k.startsWith("📅 Este mes"));
+        const b = bloques(payload);
+        const mes = Object.entries(b).find(([k]) => k.startsWith("📅 Este mes"));
         expect(mes).toBeTruthy();
         expect(mes[1]).toContain("▲1");
         expect(mes[1]).toContain("▼1");
         expect(mes[1]).toContain("🆕");
-        expect(campos["⏱️ De siempre"]).toContain("▲1");
-        expect(campos["⏱️ De siempre"]).toContain("▼1");
-        expect(campos["⏱️ De siempre"]).toContain("🆕");
+        expect(b["⏱️ De siempre"]).toContain("▲1");
+        expect(b["⏱️ De siempre"]).toContain("▼1");
+        expect(b["⏱️ De siempre"]).toContain("🆕");
         expect(metaDe(payload).podio).toHaveLength(2);
         expect(metaDe(payload).podio[0].filas[0].cambio).toEqual({ tipo: "sube", n: 2 });
         expect(metaDe(payload).podio[1].filas[2].cambio).toEqual({ tipo: "baja", n: 2 });
@@ -297,10 +308,10 @@ describe("flechas en las pantallas de /perfil → 🏆 Rankings", () => {
         const mes = await vista(guild, ids[0], "mes");
         expect(textoV2(mes)).not.toMatch(/▲|▼|🆕| =/);
         const voz = await vista(guild, ids[0], "voz");
-        const campos = camposV2(voz);
-        const mesVoz = Object.entries(campos).find(([k]) => k.startsWith("📅 Este mes"));
+        const bVoz = bloques(voz);
+        const mesVoz = Object.entries(bVoz).find(([k]) => k.startsWith("📅 Este mes"));
         expect(mesVoz[1]).not.toMatch(/▲|▼|🆕| =/);
-        expect(campos["⏱️ De siempre"]).toMatch(/▲|▼|🆕/);
+        expect(bVoz["⏱️ De siempre"]).toMatch(/▲|▼|🆕/);
         expect(metaDe(voz).podio[0].filas.every((f) => !f.cambio)).toBe(true);
         expect(metaDe(voz).podio[1].filas[0].cambio).toEqual({ tipo: "sube", n: 2 });
     });
@@ -458,9 +469,7 @@ describe("flechas en las pantallas de /perfil → 🏆 Rankings", () => {
                 expect(bloque.filas.map((f) => f.cambio)).toEqual(bloque.filas.map(() => ({ tipo: "igual" })));
             }
             if (tipo === "voz") {
-                const valores = Object.entries(camposV2(payload))
-                    .filter(([clave]) => clave.startsWith("📅 Este mes") || clave === "⏱️ De siempre")
-                    .map(([, valor]) => valor);
+                const valores = Object.values(bloques(payload));
                 expect(valores).toHaveLength(2);
                 for (const valor of valores) {
                     expect(valor).toMatch(/4\.[^\n]* =/);

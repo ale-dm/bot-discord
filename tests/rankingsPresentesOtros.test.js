@@ -59,14 +59,16 @@ describe("rankings de Plex (#991)", () => {
         expect(plexRankings.puestosDe(g, "disc-2", Date.now(), pres)).toEqual({});
 
         const { contenidoRankingPlex } = require("../src/paneles/perfil/rankings");
-        const cuerpo = contenidoRankingPlex(g, "disc-1", pres).cuerpo;
+        const datos = contenidoRankingPlex(g, "disc-1", pres);
+        const cuerpo = JSON.stringify(datos.bloques);
         expect(cuerpo).not.toContain("disc-2");
         expect(cuerpo).toContain("<@disc-1>");
 
         const todosIdos = plexRankings.rankings(g, Date.now(), new Set(["otro"]));
         expect(todosIdos).toMatchObject({ logros: [], gordos: [], poliglota: [], horasMes: [], horasSiempre: [] });
-        const vacio = contenidoRankingPlex(g, "disc-1", new Set(["otro"])).cuerpo;
-        expect(vacio.match(/Nadie todavía\./g)).toHaveLength(5);
+        const vacio = contenidoRankingPlex(g, "disc-1", new Set(["otro"])).bloques;
+        expect(vacio).toHaveLength(5);
+        expect(vacio.every((b) => b.vacio === "Nadie todavía." && b.items.length === 0)).toBe(true);
         expect(plexRankings.rankings(g)).not.toBeNull(); // sin filtro, como antes
     });
 

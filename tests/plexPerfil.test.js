@@ -379,15 +379,15 @@ describe("🏆 Rankings → 🍿 Plex (F-PX-10)", () => {
         expect(r.poliglota).toEqual([{ discordUserId: "disc-1", n: 4 }]);
         expect(r.gordos).toEqual([{ discordUserId: "disc-1", n: 2 }]);
         const p = await boton("perfil_rank_disc-1_disc-1_plex_0");
-        const campos = camposV2(p);
-        expect(campos["🏆 Más logros de Plex"]).toMatch(/^🥇 <@disc-1> — \*\*\d+\*\*$/);
-        expect(campos["🎰 Más Gordos del Plex"]).toBe("🥇 <@disc-1> — **2**");
-        expect(campos["🗣️ Más políglota"]).toBe("🥇 <@disc-1> — **4 de idioma**");
-        expect(campos["⏱️ Más horas de siempre"]).toBe("🥇 <@disc-1> — **16 h**\n🥈 <@disc-2> — **1 h**");
+        const t = textoV2(p);
+        expect(t).toMatch(/### 🏆 Más logros de Plex\n-# 1\. <@disc-1> — \*\*\d+\*\*/);
+        expect(t).toContain("### 🎰 Más Gordos del Plex\n-# 1. <@disc-1> — **2**");
+        expect(t).toContain("### 🗣️ Más políglota\n-# 1. <@disc-1> — **4 de idioma**");
+        expect(t).toContain("### ⏱️ Más horas de siempre\n-# 1. <@disc-1> — **16 h**\n-# 2. <@disc-2> — **1 h**");
         // Este mes (el de hoy), nadie: todo lo de la prueba es de mayo de 2026.
-        const mes = Object.keys(campos).find((k) => k.startsWith("⏱️ Más horas en "));
-        expect(campos[mes]).toBe("Nadie todavía.");
-        expect(textoV2(p)).toMatch(/Quien oculta sus logros de Plex no sale en los de logros/);
+        const mes = /### ⏱️ Más horas en [^\n]+\n-# ([^\n]+)/.exec(t);
+        expect(mes?.[1]).toBe("Nadie todavía.");
+        expect(t).not.toMatch(/Quien oculta sus logros de Plex no sale en los de logros/);
     });
 
     test("sin nadie vinculado, lo dice", async () => {
