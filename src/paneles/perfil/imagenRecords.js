@@ -4,6 +4,7 @@
 const { formatoNumero } = require("../../systems/casino/dibujo");
 const dibujo = require("../perfilDibujo");
 const { esperado, nombreResuelto } = require("./imagenPersonas");
+const { horasVoz } = require("./vozFormato");
 
 function entero(valor) {
     const n = Number(valor);
@@ -48,7 +49,7 @@ function formatearXp(datos) {
 function formatearVoz(datos) {
     const voz = datos?.voz || {};
     if (!(voz.segundos > 0)) return "Sin datos todavía";
-    const horas = (voz.segundos / 3600).toLocaleString("es", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    const horas = horasVoz(voz.segundos);
     const fecha = fechaCorta(voz.dia);
     return `${horas} horas${fecha ? ` · ${fecha}` : ""}`;
 }

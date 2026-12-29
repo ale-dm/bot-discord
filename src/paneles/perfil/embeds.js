@@ -8,6 +8,7 @@ const eventos = require("../../systems/eventos");
 const ventajas = require("../../systems/ventajas");
 const { fmtNumero } = require("../../core/formato");
 const { colorByLevel, progressBar, nombreDePerfil } = require("./basicos");
+const { horasVoz, avisoMesParcial } = require("./vozFormato");
 const { cambioEn, cambioPuesto, conCambio } = require("./rankingsCambios");
 const { estiloDeTarjeta } = require("./estiloTarjeta");
 const { asegurar } = require("../../systems/miembrosPresentes");
@@ -58,12 +59,9 @@ function campoVentajas(guildId, userId) {
 
 /** 🎙️ Voz: total histórico y del mes; si el mes empezó a contarse a mitad, dice desde qué día (#686). */
 function textoVoz(guildId, userId, profile) {
-    const horas = (segundos) => (segundos / 3600).toLocaleString("es", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
     const mes = xp.getVozMes(guildId, userId);
-    const desde = mes.desde || mes.dia;
-    const parcial = desde.startsWith(mes.dia.slice(0, 7)) && !desde.endsWith("-01");
-    const aviso = parcial ? ` (desde el ${desde.slice(8, 10)}/${desde.slice(5, 7)})` : "";
-    return `${horas(profile.voz_segundos || 0)} h · ${horas(mes.segundosDelMes)} h este mes${aviso}`;
+    const aviso = avisoMesParcial(mes.dia, mes.desde);
+    return `${horasVoz(profile.voz_segundos || 0)} h · ${horasVoz(mes.segundosDelMes)} h este mes${aviso}`;
 }
 
 /** Los campos de la ficha de nivel (menos vitrina, evolución y ventajas, que se añaden después). */

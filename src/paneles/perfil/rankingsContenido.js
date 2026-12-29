@@ -9,6 +9,7 @@ const privacidad = require("../../systems/privacidadEconomia");
 const { duracion } = require("../../systems/plexRankingSemanal");
 const { fmtNumero } = require("../../core/formato");
 const { MEDALLAS } = require("./basicos");
+const { avisoMesParcial } = require("./vozFormato");
 const { textoCampos } = require("./pantallaV2");
 const { lineasLista, resultadoLista } = require("./rankingsPodio");
 const { cambioEn, cambioPuesto, conCambio, filaPodio } = require("./rankingsCambios");
@@ -81,8 +82,7 @@ function contenidoRankingVoz(guildId, viewerId = null, presentes = null, context
     const topMes = xp.getTopVozMes(guildId, 10, Date.now(), presentes);
     const topTotal = xp.getTopVoz(guildId, 10, presentes);
     const { dia, desde } = xp.getVozMesActual(guildId);
-    const parcial = desde && desde.startsWith(dia.slice(0, 7)) && !desde.endsWith("-01");
-    const tituloMes = `📅 Este mes${parcial ? ` (desde el ${desde.slice(8, 10)}/${desde.slice(5, 7)})` : ""}`;
+    const tituloMes = `📅 Este mes${avisoMesParcial(dia, desde)}`;
     const miMes =
         viewerId && !topMes.some((v) => String(v.userId) === String(viewerId))
             ? xp.puestoVozMes(guildId, viewerId, Date.now(), presentes)

@@ -90,3 +90,14 @@ test("si los datos de voz del mes empiezan el día 1, el bloque no añade «desd
             .some((n) => n.includes("desde el")),
     ).toBe(false);
 });
+
+test("sin voz registrada en el servidor el bloque del mes no añade «desde el»", async () => {
+    const g = nuevoGuild();
+    const data = await vista(g, "u");
+    expect(listaCampos(data).map((f) => f.name)).toContain("📅 Este mes");
+    expect(
+        listaCampos(data)
+            .map((f) => f.name)
+            .some((n) => n.includes("desde el")),
+    ).toBe(false);
+});

@@ -161,6 +161,23 @@ test("las horas de voz del mes dicen «desde el DD/MM» si el registro del mes e
         db.prepare("INSERT INTO xp_voz_diaria (guildId, userId, dia, segundos) VALUES (?, 'ana', '2026-11-20', 3600)").run(g3);
         const anterior = campo(await comparar.buildComparar(guild(g3), "mirando", "ana", "otra"), "ana");
         expect(linea(anterior, "🎙️")).not.toContain("desde el");
+
+        persona(g, "sinvoz", { voz: 0 });
+        const sinVoz = campo(await comparar.buildComparar(guild(g), "mirando", "sinvoz", "ana"), "sinvoz");
+        expect(linea(sinVoz, "🎙️")).toContain("**0,0 h** en voz · 0,0 h este mes (desde el 02/12)");
+    } finally {
+        jest.useRealTimers();
+    }
+});
+
+test("sin voz registrada en el servidor la comparación no dice «desde el»", async () => {
+    jest.useFakeTimers({ now: new Date("2026-12-16T12:00:00Z") });
+    try {
+        const g = nuevoGuild();
+        persona(g, "ana", { voz: 0 });
+        persona(g, "luis", { voz: 7200 });
+        const payload = await comparar.buildComparar(guild(g), "mirando", "ana", "luis");
+        expect(JSON.stringify(payload)).not.toContain("desde el");
     } finally {
         jest.useRealTimers();
     }
