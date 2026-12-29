@@ -2,9 +2,9 @@
 const { joinVoiceChannel, entersState, VoiceConnectionStatus } = require("@discordjs/voice");
 const { conErrorVigilado } = require("../core/conexionVoz");
 
-/** Entra al canal, espera a que esté lista y la devuelve. Si falla, destruye la conexión y relanza el error. */
-async function entrarAlCanal(canal, guildId, deps = {}) {
-    const conexion = conErrorVigilado(
+/** Crea la conexión al canal con la vigilancia de errores, sin esperar todavía a que esté lista. */
+function crearConexion(canal, guildId, deps = {}) {
+    return conErrorVigilado(
         (deps.unirse || joinVoiceChannel)({
             channelId: canal.id,
             guildId,
@@ -12,17 +12,11 @@ async function entrarAlCanal(canal, guildId, deps = {}) {
             selfDeaf: true,
         }),
     );
-    try {
-        await (deps.esperarListo || ((c) => entersState(c, VoiceConnectionStatus.Ready, 10 * 1000)))(conexion);
-    } catch (e) {
-        try {
-            conexion.destroy();
-        } catch {
-            /* ya estaba cerrada */
-        }
-        throw e;
-    }
-    return conexion;
 }
 
-module.exports = { entrarAlCanal };
+/** Espera a que la conexión esté lista (Ready), con `deps.esperarListo` para los tests. */
+function esperarConexion(conexion, deps = {}) {
+    return (deps.esperarListo || ((c) => entersState(c, VoiceConnectionStatus.Ready, 10 * 1000)))(conexion);
+}
+
+module.exports = { crearConexion, esperarConexion };

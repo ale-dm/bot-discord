@@ -15,7 +15,7 @@ const propuestas = require("../src/systems/sonidos/propuestas");
 const entrada = require("../src/systems/sonidos/entrada");
 const salida = require("../src/systems/sonidos/salida");
 const { silencioDe } = require("../src/systems/sonidos/silencio");
-const { entrarAlCanal } = require("../src/systems/entrarVoz");
+const { crearConexion, esperarConexion } = require("../src/systems/entrarVoz");
 const vozPrueba = require("../src/systems/vozPrueba");
 const vozSonido = require("../src/systems/vozSonido");
 const vozUltima = require("../src/systems/vozUltima");
@@ -96,22 +96,15 @@ describe("silencioDe compartido (#1182)", () => {
 describe("entrar al canal de voz (#1194)", () => {
     const canal = { id: "c1", guild: { voiceAdapterCreator: () => {} } };
 
-    test("usa deps.unirse y deps.esperarListo en orden y devuelve la conexión", async () => {
+    test("crea la conexión con deps.unirse y espera con deps.esperarListo", async () => {
         const conexion = {};
         const unirse = jest.fn(() => conexion);
-        const esperarListo = jest.fn(async () => {});
-        await expect(entrarAlCanal(canal, G, { unirse, esperarListo })).resolves.toBe(conexion);
+        const deps = { unirse };
+        expect(crearConexion(canal, G, deps)).toBe(conexion);
         expect(unirse).toHaveBeenCalledWith({ channelId: "c1", guildId: G, adapterCreator: expect.any(Function), selfDeaf: true });
+        const esperarListo = jest.fn(async () => {});
+        await expect(esperarConexion(conexion, { esperarListo })).resolves.toBeUndefined();
         expect(esperarListo).toHaveBeenCalledWith(conexion);
-    });
-
-    test("si esperarListo falla, destruye la conexión y relanza el error", async () => {
-        const conexion = { destroy: jest.fn() };
-        const esperarListo = jest.fn(async () => {
-            throw new Error("sin respuesta");
-        });
-        await expect(entrarAlCanal(canal, G, { unirse: () => conexion, esperarListo })).rejects.toThrow("sin respuesta");
-        expect(conexion.destroy).toHaveBeenCalledTimes(1);
     });
 });
 

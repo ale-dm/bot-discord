@@ -325,6 +325,83 @@ describe("reproducir bien: el sonido entero, sin dejar nada colgado", () => {
         expect(await pendiente).toEqual({ ok: true });
         expect(sonidos.sonando(G)).toBe(false);
     });
+
+    test("parar mientras entra destruye su conexión al momento y no se lleva la de una sesión posterior", async () => {
+        const c1 = { subscribe: jest.fn(), destroy: jest.fn() };
+        const c2 = { subscribe: jest.fn(), destroy: jest.fn() };
+        let resolverEspera;
+        const espera = new Promise((resolve) => {
+            resolverEspera = resolve;
+        });
+        let llamadas = 0;
+        const reproductor = reproductorManual();
+        const canal = {
+            id: "c1",
+            guild: { id: G, voiceAdapterCreator: () => {}, members: { me: {} } },
+            permissionsFor: () => ({ has: () => true }),
+        };
+        const d = {
+            unirse: jest.fn(() => (++llamadas === 1 ? c1 : c2)),
+            esperarListo: () => espera,
+            crearReproductor: () => reproductor,
+            crearRecurso: (ruta) => ({ ruta }),
+            getConnection: () => undefined,
+            presencia: null,
+        };
+
+        const primera = sonidos.reproducir(G, canal, sonido, d);
+        expect(llamadas).toBe(1);
+        expect(c1.destroy).not.toHaveBeenCalled();
+        sonidos.parar(G);
+        expect(c1.destroy).toHaveBeenCalledTimes(1);
+        expect(await primera).toMatchObject({ ok: true, parado: true });
+
+        const segunda = sonidos.reproducir(G, canal, { ...sonido, id: 2 }, d);
+        expect(llamadas).toBe(2);
+        resolverEspera();
+        await new Promise((resolve) => setImmediate(resolve));
+        expect(c2.destroy).not.toHaveBeenCalled();
+        expect(reproductor.play).toHaveBeenCalled();
+        expect(sonidos.sonando(G)).toBe(true);
+
+        sonidos.parar(G);
+        expect(await segunda).toMatchObject({ ok: true, parado: true });
+    });
+
+    test("si falla la espera a Ready se destruye una sola vez y no se corta la conexión que ha tomado /voz", async () => {
+        const presencia = require("../src/systems/presencia");
+        const crear = () => ({ subscribe: jest.fn(), destroy: jest.fn() });
+        const reproductor = reproductorManual();
+        const canal = {
+            id: "c1",
+            guild: { id: G, voiceAdapterCreator: () => {}, members: { me: {} } },
+            permissionsFor: () => ({ has: () => true }),
+        };
+        const base = {
+            esperarListo: async () => {
+                throw new Error("sin Ready");
+            },
+            crearReproductor: () => reproductor,
+            crearRecurso: (ruta) => ({ ruta }),
+            getConnection: () => undefined,
+            presencia: null,
+        };
+
+        const sola = crear();
+        const r = await sonidos.reproducir(G, canal, sonido, { ...base, unirse: () => sola });
+        expect(r.ok).toBe(false);
+        expect(sola.destroy).toHaveBeenCalledTimes(1);
+
+        const tomada = crear();
+        const spy = jest.spyOn(presencia, "actual").mockReturnValue({ conexion: tomada });
+        try {
+            const r2 = await sonidos.reproducir(G, canal, sonido, { ...base, unirse: () => tomada });
+            expect(r2.ok).toBe(false);
+            expect(tomada.destroy).not.toHaveBeenCalled();
+        } finally {
+            spy.mockRestore();
+        }
+    });
 });
 
 describe("renombrar y cambiar el archivo (#321)", () => {

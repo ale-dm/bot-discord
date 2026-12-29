@@ -3,7 +3,7 @@
 const { createAudioPlayer, createAudioResource, AudioPlayerStatus, VoiceConnectionStatus, StreamType } = require("@discordjs/voice");
 const { createLogger } = require("../../core/logger");
 const { cifradoListo, esperarCifrado } = require("../../core/conexionVoz");
-const { entrarAlCanal } = require("../entrarVoz");
+const { crearConexion, esperarConexion } = require("../entrarVoz");
 const presencia = require("../presencia");
 const guildSettings = require("../guildSettings");
 const { Mezcla, TRAMAS_DE_CORTESIA } = require("./mezcla");
@@ -88,7 +88,10 @@ function cerrar(sesion, { error = null, parada = false, motivo = null } = {}) {
 /** Pone a sonar la mezcla en la conexión, entrando antes al canal si hace falta. */
 async function arrancar(sesion, canal, deps) {
     try {
-        if (sesion.temporal) sesion.conexion = await entrarAlCanal(canal, sesion.id, deps);
+        if (sesion.temporal) {
+            sesion.conexion = crearConexion(canal, sesion.id, deps);
+            await esperarConexion(sesion.conexion, deps);
+        }
         // Sin esto, el principio de un sonido (o uno corto entero) no se oye al acabar de entrar.
         if (!cifradoListo(sesion.conexion)) await esperarCifrado(sesion.conexion);
         // Pueden haber pulsado ⏹️ mientras entraba: cerrar() no tenía aún qué destruir.

@@ -10,7 +10,7 @@ const { entersState, VoiceConnectionStatus } = require("@discordjs/voice");
 const { createLogger } = require("../core/logger");
 const ocupacion = require("./ocupacion");
 const conversacionVoz = require("./conversacionVoz");
-const { entrarAlCanal } = require("./entrarVoz");
+const { crearConexion, esperarConexion } = require("./entrarVoz");
 
 const log = createLogger("Presencia");
 const MINUTOS = 30;
@@ -228,10 +228,15 @@ async function conectar(
     const motivo = motivoNoEntra(canal, guardia, permitirConversacionPropia);
     if (motivo) return { ok: false, motivo };
     desconectar(guildId);
-    let conexion;
+    const conexion = crearConexion(canal, guildId, deps);
     try {
-        conexion = await entrarAlCanal(canal, guildId, deps);
+        await esperarConexion(conexion, deps);
     } catch (e) {
+        try {
+            conexion.destroy();
+        } catch {
+            /* ya estaba cerrada */
+        }
         log.warn(`No pude entrar a ${canal.name} (${guildId}): ${e.message}`);
         return { ok: false, motivo: "No pude entrar al canal. Vuelve a intentarlo." };
     }
