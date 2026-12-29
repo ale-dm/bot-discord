@@ -85,7 +85,7 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   terminado en `developer` con #999 (📌 Pendiente en `/perfil`, prueba manual T-147) y #692 (tarjeta con el color y
   el patrón de su rango y elección de un rango anterior, prueba manual T-152).**
 - **Épica #1256: limpieza profunda de código y tests, en marcha.** Va por paquetes: fallos (empieza con #1094,
-  cobrar un logro o un nivel del pase descuenta la deuda con el Duende; siguen #1095 y #1096), tests, rediseño de
+  cobrar un logro o un nivel del pase descuenta la deuda con el Duende; sigue #1096), tests, rediseño de
   `/perfil` (épica #1076), código muerto, ayudas comunes y duplicados por área. **Sin release hasta que el usuario la
   pida**; mientras dure, un arreglo urgente de producción saldría como hotfix desde `main`.
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del

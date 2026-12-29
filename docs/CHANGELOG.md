@@ -2,6 +2,13 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2026-12-29 (🔇 XP de voz: los canales ignorados no suman segundos, #1095)
+
+- **Canales ignorados o con multiplicador 0**: estar, salir o moverse desde uno ya no suma segundos de voz en `xp_users.voz_segundos` ni en `xp_voz_diaria`, y entrar no empieza a contar. Al pasar de un canal normal a uno ignorado se abona solo el tramo del normal; de ignorado a normal se empieza a contar desde ese momento. Quitar el canal de ignorados o cambiar el multiplicador con gente dentro surte efecto en el siguiente tick o cambio de estado. Los segundos ya sumados no se corrigen.
+- **Reinicio con datos a medias**: el tick de voz deja de contar y limpia `voz_inicio` sin sumar segundos cuando la persona está en un canal ignorado o con multiplicador 0, igual que con las demás exclusiones (mute, ensordecer, solo o fuera de voz).
+- **Pruebas**: `tests/xpActividad.test.js` comprueba `voz_inicio`, `voz_segundos` y `xp_voz_diaria` al entrar, estar, salir y moverse desde o hacia un canal ignorado y con multiplicador 0, además del tramo normal.
+- Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2`: en verde (415 suites, 5097 tests).
+
 ## 2026-12-29 (🤝 Logros y pase descuentan la deuda con el Duende, #1094)
 
 - **Deuda con el Duende al cobrar logros**: `claimAchievement` usa `dinero.pagarConImpuesto`, así que con un préstamo vencido sin pagar el neto tras impuestos se destina primero a la deuda; el impuesto, el bote y los movimientos quedan igual que antes, y si no hay deuda se cobra lo mismo que antes. No se reclama nada a quien ya cobró con deuda.

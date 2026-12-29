@@ -5,6 +5,8 @@ const db = require("../src/core/db");
 const { ensureGuildDefaults, getConfig } = require("../src/systems/xp/config");
 const { addXp } = require("../src/systems/xp/progreso");
 const { handleMessageXp, handleVoiceStateUpdate, voiceTick } = require("../src/systems/xp/actividad");
+const vozDiaria = require("../src/systems/xp/vozDiaria");
+const { madridDateStr } = require("../src/systems/xp/rachas");
 
 jest.mock("../src/systems/xp/progreso", () => ({ addXp: jest.fn(async () => {}) }));
 jest.mock("../src/systems/achievementsSystem", () => ({ applyEvent: jest.fn(async () => []) }));
@@ -39,6 +41,30 @@ function estadoVoz({ channelId = "canal-voz", miembros = 2, selfMute = false, se
         selfDeaf,
         serverMute: false,
         serverDeaf: false,
+    };
+}
+
+function filaVoz(u) {
+    return db.prepare("SELECT voz_inicio, voz_segundos FROM xp_users WHERE guildId = ? AND userId = ?").get(G, u);
+}
+
+function segundosVozHoy(u) {
+    return vozDiaria.segundosDeHoy(G, u, madridDateStr(new Date(Date.now())));
+}
+
+function ignorarCanalVoz() {
+    const canal = `canal-ignorado-voz-${++n}`;
+    db.prepare("INSERT INTO xp_ignored_channels (guildId, channelId) VALUES (?, ?)").run(G, canal);
+    return canal;
+}
+
+function clienteCon(miembros) {
+    return {
+        guilds: {
+            cache: {
+                get: (id) => (id === G ? { id: G, members: { cache: { get: (u) => miembros[u] }, fetch: async () => null } } : undefined),
+            },
+        },
     };
 }
 
@@ -130,20 +156,120 @@ describe("XP en voz", () => {
         expect(fila.voz_segundos).toBeGreaterThanOrEqual(59);
         expect(fila.voz_inicio).not.toBeNull();
     });
+    test("entrar en un canal ignorado no empieza a contar y salir no suma segundos", () => {
+        const u = uid();
+        const ignorado = ignorarCanalVoz();
+        const ahora = 1_800_000_000_000;
+        const spy = jest.spyOn(Date, "now").mockReturnValue(ahora);
+        try {
+            handleVoiceStateUpdate(
+                { id: u, guild: { id: G }, channelId: null },
+                { id: u, guild: { id: G }, ...estadoVoz({ channelId: ignorado }) },
+            );
+            expect(filaVoz(u).voz_inicio).toBeNull();
+            spy.mockReturnValue(ahora + 120_000);
+            handleVoiceStateUpdate(
+                { id: u, guild: { id: G }, ...estadoVoz({ channelId: ignorado }) },
+                { id: u, guild: { id: G }, channelId: null },
+            );
+            const fila = filaVoz(u);
+            expect(fila.voz_inicio).toBeNull();
+            expect(fila.voz_segundos).toBe(0);
+            expect(segundosVozHoy(u)).toBe(0);
+        } finally {
+            spy.mockRestore();
+        }
+    });
+
+    test("salir de un canal ignorado no abona un voz_inicio viejo", () => {
+        const u = uid();
+        const ignorado = ignorarCanalVoz();
+        db.prepare("INSERT INTO xp_users (guildId, userId, voz_inicio) VALUES (?, ?, ?)").run(G, u, Date.now() - 120_000);
+        handleVoiceStateUpdate(
+            { id: u, guild: { id: G }, ...estadoVoz({ channelId: ignorado }) },
+            { id: u, guild: { id: G }, channelId: null },
+        );
+        const fila = filaVoz(u);
+        expect(fila.voz_inicio).toBeNull();
+        expect(fila.voz_segundos).toBe(0);
+        expect(segundosVozHoy(u)).toBe(0);
+    });
+
+    test("pasar de un canal normal a uno ignorado abona solo lo del normal", () => {
+        const u = uid();
+        const ignorado = ignorarCanalVoz();
+        const ahora = 1_800_000_000_000;
+        db.prepare("INSERT INTO xp_users (guildId, userId, voz_inicio) VALUES (?, ?, ?)").run(G, u, ahora - 120_000);
+        const spy = jest.spyOn(Date, "now").mockReturnValue(ahora);
+        try {
+            handleVoiceStateUpdate(
+                { id: u, guild: { id: G }, ...estadoVoz({ channelId: "voz-normal" }) },
+                { id: u, guild: { id: G }, ...estadoVoz({ channelId: ignorado }) },
+            );
+            const fila = filaVoz(u);
+            expect(fila.voz_inicio).toBeNull();
+            expect(fila.voz_segundos).toBe(120);
+            expect(segundosVozHoy(u)).toBe(120);
+        } finally {
+            spy.mockRestore();
+        }
+    });
+
+    test("pasar de un canal ignorado a uno normal empieza a contar desde ese momento", async () => {
+        const u = uid();
+        const ignorado = ignorarCanalVoz();
+        const ahora = 1_800_000_000_000;
+        db.prepare("INSERT INTO xp_users (guildId, userId, voz_inicio) VALUES (?, ?, ?)").run(G, u, ahora - 300_000);
+        const spy = jest.spyOn(Date, "now").mockReturnValue(ahora);
+        try {
+            handleVoiceStateUpdate(
+                { id: u, guild: { id: G }, ...estadoVoz({ channelId: ignorado }) },
+                { id: u, guild: { id: G }, ...estadoVoz({ channelId: "voz-normal" }) },
+            );
+            let fila = filaVoz(u);
+            expect(fila.voz_inicio).toBe(ahora);
+            expect(fila.voz_segundos).toBe(0);
+            expect(segundosVozHoy(u)).toBe(0);
+
+            spy.mockReturnValue(ahora + 120_000);
+            await voiceTick(clienteCon({ [u]: { id: u, user: { bot: false }, voice: estadoVoz({ channelId: "voz-normal" }) } }));
+            fila = filaVoz(u);
+            expect(fila.voz_segundos).toBe(120);
+            expect(segundosVozHoy(u)).toBe(120);
+            expect(addXp).toHaveBeenCalledTimes(1);
+        } finally {
+            spy.mockRestore();
+        }
+    });
+
+    test("un canal con multiplicador 0 no cuenta como elegible al entrar ni al salir", () => {
+        const u = uid();
+        const canal = `canal-mult-cero-${++n}`;
+        db.prepare("INSERT INTO xp_channel_multipliers (guildId, channelId, multiplicador) VALUES (?, ?, 0)").run(G, canal);
+        const ahora = 1_800_000_000_000;
+        const spy = jest.spyOn(Date, "now").mockReturnValue(ahora);
+        try {
+            handleVoiceStateUpdate(
+                { id: u, guild: { id: G }, channelId: null },
+                { id: u, guild: { id: G }, ...estadoVoz({ channelId: canal }) },
+            );
+            expect(filaVoz(u).voz_inicio).toBeNull();
+            spy.mockReturnValue(ahora + 120_000);
+            handleVoiceStateUpdate(
+                { id: u, guild: { id: G }, ...estadoVoz({ channelId: canal }) },
+                { id: u, guild: { id: G }, channelId: null },
+            );
+            const fila = filaVoz(u);
+            expect(fila.voz_inicio).toBeNull();
+            expect(fila.voz_segundos).toBe(0);
+            expect(segundosVozHoy(u)).toBe(0);
+        } finally {
+            spy.mockRestore();
+        }
+    });
 });
 
 describe("tick de voz (cada minuto)", () => {
-    function clienteCon(miembros) {
-        return {
-            guilds: {
-                cache: {
-                    get: (id) =>
-                        id === G ? { id: G, members: { cache: { get: (u) => miembros[u] }, fetch: async () => null } } : undefined,
-                },
-            },
-        };
-    }
-
     test("quien está en voz recibe XP por los minutos vividos", async () => {
         const u = uid();
         const hace = Date.now() - 3 * 60_000;
@@ -164,12 +290,28 @@ describe("tick de voz (cada minuto)", () => {
         expect(addXp).not.toHaveBeenCalled();
     });
 
-    test("quien está en un canal ignorado no recibe XP, y se queda como está", async () => {
+    test("quien está en un canal ignorado no recibe XP, deja de contar y no suma segundos", async () => {
         const u = uid();
-        const canal = `canal-ignorado-voz-${n}`;
-        db.prepare("INSERT INTO xp_ignored_channels (guildId, channelId) VALUES (?, ?)").run(G, canal);
+        const canal = ignorarCanalVoz();
         db.prepare("INSERT INTO xp_users (guildId, userId, voz_inicio) VALUES (?, ?, ?)").run(G, u, Date.now() - 60_000);
         await voiceTick(clienteCon({ [u]: { id: u, user: { bot: false }, voice: estadoVoz({ channelId: canal }) } }));
+        const fila = filaVoz(u);
         expect(addXp).not.toHaveBeenCalled();
+        expect(fila.voz_inicio).toBeNull();
+        expect(fila.voz_segundos).toBe(0);
+        expect(segundosVozHoy(u)).toBe(0);
+    });
+
+    test("quien está en un canal con multiplicador 0 no recibe XP ni suma segundos", async () => {
+        const u = uid();
+        const canal = `canal-mult-cero-voz-${++n}`;
+        db.prepare("INSERT INTO xp_channel_multipliers (guildId, channelId, multiplicador) VALUES (?, ?, 0)").run(G, canal);
+        db.prepare("INSERT INTO xp_users (guildId, userId, voz_inicio) VALUES (?, ?, ?)").run(G, u, Date.now() - 60_000);
+        await voiceTick(clienteCon({ [u]: { id: u, user: { bot: false }, voice: estadoVoz({ channelId: canal }) } }));
+        const fila = filaVoz(u);
+        expect(addXp).not.toHaveBeenCalled();
+        expect(fila.voz_inicio).toBeNull();
+        expect(fila.voz_segundos).toBe(0);
+        expect(segundosVozHoy(u)).toBe(0);
     });
 });
