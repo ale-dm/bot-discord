@@ -43,6 +43,16 @@ const bloque = (titulo, resumen = "") => textoSeccion(titulo, resumen);
 const botonAbrir = (customId) => new ButtonBuilder().setCustomId(customId).setLabel(ABRIR).setStyle(ButtonStyle.Secondary);
 const botonSecciones = (customId) => new ButtonBuilder().setCustomId(customId).setLabel(VOLVER).setStyle(ButtonStyle.Secondary);
 
+/** Añade al customId el origen `_sec_<sección>` para que la subpantalla vuelva a su sección. */
+const conOrigen = (id, origen) => (origen ? `${id}_sec_${origen}` : id);
+
+/** La sección de origen que viaja al final de un customId (`_sec_avisos`), o null si no hay o no es válida. */
+function origenDeId(id, validas = null) {
+    const m = /_sec_([a-z]+)$/.exec(String(id || ""));
+    if (!m) return null;
+    return validas && !validas.includes(m[1]) ? null : m[1];
+}
+
 /** Cabecera de una sección abierta: nombre, «Sección abierta» y el botón para volver al índice. */
 function cabeceraSeccion({ titulo, customId, boton = null }) {
     return fila({ titulo, resumen: RESUMEN_ABIERTA, boton: boton || botonSecciones(customId) });
@@ -71,6 +81,8 @@ module.exports = {
     bloque,
     botonAbrir,
     botonSecciones,
+    conOrigen,
+    origenDeId,
     cabeceraSeccion,
     indiceSecciones,
 };

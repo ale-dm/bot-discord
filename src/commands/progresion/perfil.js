@@ -20,6 +20,7 @@ const { actualizar, responderInicial, responderPrivado } = require("../../perfil
 const { esMensajePrivado } = require("../../discord/respuestas");
 const { pantallaAviso } = require("../../paneles/perfil/pantallaV2");
 const { origenDeId } = require("../../paneles/perfil/perfilSecciones");
+const { origenDeId: origenDeSeccion } = require("../../paneles/perfil/secciones");
 const { buildAjustes } = require("../../paneles/perfil/ajustes");
 const { buildPendiente } = require("../../paneles/perfil/pendiente");
 const { traducirAntiguo, preferencia } = require("../../perfil/perfilAntiguo");
@@ -245,7 +246,7 @@ module.exports = {
         if (accion === "color") return colorNombre.abrir(interaction, userId, targetId);
         if (accion === "colorok") return colorNombre.confirmar(interaction);
         if (accion === "colorcance") return colorNombre.cancelar(interaction);
-        if (accion === "tarjeta") return tarjetaNombre.abrir(interaction, userId, targetId);
+        if (accion === "tarjeta") return tarjetaNombre.abrir(interaction, userId, targetId, origenDeSeccion(id));
         if (accion === "tarjetaok") return tarjetaNombre.confirmar(interaction);
         if (accion === "tarjetacance") return tarjetaNombre.cancelar(interaction);
         if (await atenderVitrina(interaction, accion, parts, userId, targetId)) return;

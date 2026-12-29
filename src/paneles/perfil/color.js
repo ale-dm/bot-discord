@@ -36,7 +36,7 @@ function pantallaMenu({ guildId, userId, ownerId = userId, targetId = userId }) 
         .setCustomId(`perfil_colorsel_${ownerId}_${targetId}`)
         .setPlaceholder("Tu color")
         .addOptions([...colores, { label: "Quitar mi color", value: SIN_COLOR }]);
-    const texto = tiene ? "🎨 Elige el color de tu nombre." : `🔒 El color propio se desbloquea en el nivel ${nivelNecesario(guildId)}.`;
+    const texto = tiene ? "-# Elige el color de tu nombre." : `🔒 El color propio se desbloquea en el nivel ${nivelNecesario(guildId)}.`;
     return pantalla({
         color: tiene ? COLOR : COLOR_ERROR,
         titulo: TITULO,

@@ -146,34 +146,32 @@ beforeEach(() => {
     }
 });
 
-test("⚙️ Mis ajustes trae presentación, cumpleaños y equipos en una fila propia y los resume", () => {
+test("⚙️ Mis ajustes trae presentación, cumpleaños y equipos en su fila propia y los resume", () => {
     partido({ home_team: "Betis" });
     favoritos.seguir(U, "Betis");
     presentaciones.guardar(U, "Betis y cine de terror");
     cumpleanos.guardar(U, G, 14, 10);
-    const p = comprobar(buildAjustes(G, U), "mis ajustes");
+    const p = comprobar(buildAjustes(G, U, null, { seccion: "personal" }), "mis ajustes personal");
     const lista = botones(p).map((b) => b.custom_id);
     expect(lista).toEqual(
         expect.arrayContaining([
-            `perfil_ajustes_presentacion_${U}_${U}`,
-            `perfil_ajustes_cumple_${U}_${U}`,
-            `perfil_ajustes_equipos_${U}_${U}`,
+            `perfil_ajustes_presentacion_${U}_${U}_sec_personal`,
+            `perfil_ajustes_cumple_${U}_${U}_sec_personal`,
+            `perfil_ajustes_equipos_${U}_${U}_sec_personal`,
         ]),
     );
-    const fila = filas(p).find((f) => f.components.some((c) => c.custom_id === `perfil_ajustes_presentacion_${U}_${U}`));
-    expect(fila.components.map((c) => c.custom_id)).toEqual([
-        `perfil_ajustes_presentacion_${U}_${U}`,
-        `perfil_ajustes_cumple_${U}_${U}`,
-        `perfil_ajustes_equipos_${U}_${U}`,
-    ]);
-    expect(texto(p)).toContain("💬 **Presentación:** Betis y cine de terror");
-    expect(texto(p)).toContain("🎂 **Cumpleaños:** 14 de octubre");
-    expect(texto(p)).toContain("⭐ **Equipos favoritos:** 1 de 10");
+    expect(texto(p)).toContain("### ✏️ Presentación");
+    expect(texto(p)).toContain("### 🎂 Cumpleaños");
+    expect(texto(p)).toContain("### ⭐ Equipos favoritos");
+    expect(texto(p)).toContain("Betis y cine de terror");
+    expect(texto(p)).toContain("14 de octubre");
+    expect(texto(p)).toContain("1 de 10");
+    expect(texto(comprobar(buildAjustes(G, U), "mis ajustes portada"))).toContain("### 🎨 Perfil y lo personal");
 
-    const vacio = comprobar(buildAjustes(G, "nadie"), "mis ajustes vacío");
-    expect(texto(vacio)).toContain("💬 **Presentación:** sin presentación");
-    expect(texto(vacio)).toContain("🎂 **Cumpleaños:** sin guardar");
-    expect(texto(vacio)).toContain("⭐ **Equipos favoritos:** ninguno");
+    const vacio = comprobar(buildAjustes(G, "nadie", null, { seccion: "personal" }), "mis ajustes vacío");
+    expect(texto(vacio)).toContain("Sin presentación");
+    expect(texto(vacio)).toContain("Sin guardar");
+    expect(texto(vacio)).toContain("Ninguno");
 });
 
 test("✏️ Presentación se abre desde Mis ajustes y por el botón ya publicado, solo para su dueño", async () => {
@@ -245,9 +243,9 @@ test("guardar la presentación desde Mis ajustes repinta Mis ajustes con el avis
     expect(privado.reply).not.toHaveBeenCalled();
     expect(privado.deferUpdate).toHaveBeenCalledTimes(1);
     const repintado = payloadEditado(privado);
-    expect(texto(repintado)).toContain("💬 **Presentación:** después");
+    expect(texto(repintado)).toContain("### ✏️ Presentación");
+    expect(texto(repintado)).toContain("después");
     expect(texto(repintado)).toContain("Presentación guardada");
-    expect(texto(repintado)).toContain("Toca el desplegable");
     expect(presentaciones.obtener(U)).toBe("después");
 
     // Otra persona no puede enviar el modal de Mis ajustes ni cambiar la presentación.
@@ -441,7 +439,7 @@ test("⭐ Equipos: máximo de 10, búsqueda con más resultados de los que caben
 
     for (let i = 0; i < 10; i++) favoritos.seguir(U, `Equipo ${String(i).padStart(2, "0")}`);
     const lleno = comprobar(buildEquipos(U), "equipos llenos");
-    expect(texto(lleno)).toContain("10/10");
+    expect(texto(lleno)).toContain("**10** de 10");
     const dejarMenu = selects(lleno).find((s) => s.custom_id === `perfil_ajustes_equipodejar_${U}_${U}`);
     expect(dejarMenu.options).toHaveLength(10);
 
@@ -516,9 +514,10 @@ test("lo guardado antes del cambio se sigue viendo en Mis ajustes y en sus panta
         Date.now(),
     );
     partido({ home_team: "Betis" });
-    expect(texto(buildAjustes(G, U))).toContain("de antes");
-    expect(texto(buildAjustes(G, U))).toContain("29 de febrero");
-    expect(texto(buildAjustes(G, U))).toContain("1 de 10");
+    const personal = buildAjustes(G, U, null, { seccion: "personal" });
+    expect(texto(personal)).toContain("de antes");
+    expect(texto(personal)).toContain("29 de febrero");
+    expect(texto(personal)).toContain("1 de 10");
     expect(texto(buildCumpleanos(G, U))).toContain("29 de febrero");
     expect(texto(buildEquipos(U))).toContain("Betis");
 });

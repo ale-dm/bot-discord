@@ -131,7 +131,7 @@ describe("tarjeta de /perfil según el rango (#692)", () => {
         expect(metaDe(baja).dibujo.estilo).toBe("bronce");
         expect(metaDe(baja).dibujo.rango).toBe("BRONCE");
         expect(perfilTarjeta.leer(G, U)).toBe("oro");
-        expect(texto(buildAjustes(G, U))).toContain("automática (BRONCE)");
+        expect(texto(buildAjustes(G, U, null, { seccion: "personal" }))).toContain("automática (BRONCE)");
 
         // Vuelve a subir y la elección guardada vuelve a aplicarse.
         persona(G, U, 27);
@@ -215,7 +215,7 @@ describe("tarjeta de /perfil según el rango (#692)", () => {
         expect(confirmar.deferUpdate).toHaveBeenCalledTimes(1);
         expect(perfilTarjeta.leer(G, U)).toBe("oro");
         expect(texto(confirmar.editReply.mock.calls.at(-1)[0])).toContain("ORO");
-        expect(texto(buildAjustes(G, U))).toContain("🖼️ **Tarjeta:** ORO (rango anterior)");
+        expect(texto(buildAjustes(G, U, null, { seccion: "personal" }))).toContain("ORO (rango anterior)");
 
         // Pulsar Confirmar dos veces no duplica ni falla.
         const otraVez = interaccion(`perfil_tarjetaok_${U}_${U}_oro`, { guild: g });
@@ -226,9 +226,9 @@ describe("tarjeta de /perfil según el rango (#692)", () => {
 
     test("elegir Automática y confirmar borra la elección; el botón y la línea salen en Mis ajustes", async () => {
         perfilTarjeta.guardar(G, U, "oro");
-        const ajustes = buildAjustes(G, U);
-        expect(texto(ajustes)).toContain("🖼️ **Tarjeta:** ORO (rango anterior)");
-        const boton = botones(ajustes).find((b) => b.custom_id === `perfil_tarjeta_${U}_${U}`);
+        const ajustes = buildAjustes(G, U, null, { seccion: "personal" });
+        expect(texto(ajustes)).toContain("ORO (rango anterior)");
+        const boton = botones(ajustes).find((b) => b.custom_id === `perfil_tarjeta_${U}_${U}_sec_personal`);
         expect(boton.label).toBe("🖼️ Tarjeta");
         const i = interaccion(`perfil_tarjeta_${U}_${U}`);
         await perfilCmd.handleButton(null, i);
@@ -243,7 +243,7 @@ describe("tarjeta de /perfil según el rango (#692)", () => {
         const ok = interaccion(`perfil_tarjetaok_${U}_${U}_auto`);
         await perfilCmd.handleButton(null, ok);
         expect(perfilTarjeta.leer(G, U)).toBeNull();
-        expect(texto(buildAjustes(G, U))).toContain("automática (PLATINO)");
+        expect(texto(buildAjustes(G, U, null, { seccion: "personal" }))).toContain("automática (PLATINO)");
     });
 
     test("no se puede elegir ni confirmar un rango no alcanzado, tampoco con un menú antiguo", async () => {
