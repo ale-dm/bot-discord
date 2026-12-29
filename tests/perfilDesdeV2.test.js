@@ -97,7 +97,7 @@ test("pulsar ◄ Perfil dos veces seguidas no edita la portada del casino y sus 
     await perfilCmd.handleButton(null, tab);
     expect(tab.reply).not.toHaveBeenCalled();
     expect(tab.deferUpdate).toHaveBeenCalledTimes(1);
-    expect(texto(tab.editReply.mock.calls[0][0])).toContain("Completados");
+    expect(texto(tab.editReply.mock.calls[0][0])).toContain("Cobrados");
 });
 
 test("otra persona no puede usar el botón ◄ Perfil de una portada ajena", async () => {

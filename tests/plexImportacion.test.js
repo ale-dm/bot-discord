@@ -48,7 +48,7 @@ describe("la importación de cada uno", () => {
 
     test("en /perfil → 🏅 Logros se ve que es de la importación y ya no hay menú de reclamar", () => {
         const p = perfilPanel.buildLogros(g, "disc-1", "disc-1", 0, false, "cat-plex");
-        expect(textoV2(p)).toMatch(/\*\*Se apagan las luces\*\*[\s\S]*· 📼 de la importación \(50 %\)/);
+        expect(textoV2(p)).toMatch(/\*\*Se apagan las luces\*\*[\s\S]*· 📼 importación 50 %/);
         const ids = idsV2(p);
         expect(ids.some((id) => id.startsWith("perfil_reclamar_"))).toBe(false);
     });

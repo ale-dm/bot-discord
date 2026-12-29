@@ -958,6 +958,7 @@ async function generarMuestrasPaneles(outDir, opciones = {}) {
     anadir("03b-economia-cero", await economia.buildEconomia({ viewerId: "disc-cero", nombre: "Cero", guildId: G }));
     anadir("07-transferir", economia.buildElegirDestinatario("disc-1"));
     anadir("08-logros", perfil.buildLogros(G, "disc-1", "disc-1"));
+    anadir("08b-logros-sin-imagen", perfil.buildLogros(G, "disc-1", "disc-1", 0, false, "todos", null, { sinDibujo: true }));
     anadir("09-logros-plex", perfil.buildLogros(G, "disc-1", "disc-1", 0, false, "cat-plex"));
     anadir("10-logros-secretos", perfil.buildLogros(G, "disc-1", "disc-1", 0, true));
     anadir(
@@ -965,6 +966,10 @@ async function generarMuestrasPaneles(outDir, opciones = {}) {
         perfil.buildLogros(G, "disc-1", "disc-1", 0, false, "todos", "✅ Los premios de los logros ya se cobran solos al conseguirlos."),
     );
     anadir("12-vitrina", vitrinaPanel.pantalla(G, "disc-1", "disc-1"));
+    anadir("12b-vitrina-sin-imagen", vitrinaPanel.pantalla(G, "disc-1", "disc-1", { sinDibujo: true }));
+    vitrina.fijar(G, "disc-1", []);
+    anadir("12c-vitrina-vacia-con-logros", vitrinaPanel.pantalla(G, "disc-1", "disc-1", { guild }));
+    vitrina.fijar(G, "disc-1", [catalogo[0].id, catalogo[1].id, catalogo[2].id]);
     anadir("13-comparar", await comparar.buildComparar(guild, "disc-1", "disc-1", "disc-2"));
     anadir("14-comparar-elegir", comparar.pantallaElegir("disc-1", "disc-1"));
     anadir("15-plex", perfil.buildPlex(guild, "disc-1", "disc-1"));

@@ -126,7 +126,12 @@ test("elegir en el menú no guarda: enseña la vista previa; Guardar guarda y Ca
     const previa = update.mock.calls[0][0];
     expect(textoV2(previa)).toContain("sin guardar");
     expect(textoV2(previa)).toContain("✅ Guardar");
-    expect(textoV2(previa)).toContain(nombre("primer_mensaje"));
+    expect(textoV2(previa)).not.toContain(nombre("primer_mensaje"));
+    expect(
+        selectsV2(previa)[0]
+            .options.filter((o) => o.default)
+            .map((o) => o.value),
+    ).toEqual(["primer_mensaje", "charlatan_100"]);
     expect(textoV2(previa)).not.toContain("Vitrina guardada");
     expect(botonesV2(previa).map((b) => b.label)).toEqual(expect.arrayContaining(["✅ Guardar", "Cancelar"]));
 
@@ -145,7 +150,7 @@ test("elegir en el menú no guarda: enseña la vista previa; Guardar guarda y Ca
     expect(vitrina.obtener(g, "u")).toEqual(["primer_mensaje", "charlatan_100"]);
     const guardada = editReply.mock.calls[0][0];
     expect(textoV2(guardada)).toContain("Vitrina guardada");
-    expect(textoV2(guardada)).toContain(nombre("primer_mensaje"));
+    expect(textoV2(guardada)).not.toContain(nombre("primer_mensaje"));
     expect(botonesV2(guardada).some((b) => b.label === "✅ Guardar")).toBe(false);
 
     // Cambiar por otro deja otra previa sin tocar lo guardado; Cancelar vuelve a lo guardado.
@@ -161,7 +166,12 @@ test("elegir en el menú no guarda: enseña la vista previa; Guardar guarda y Ca
     });
     expect(vitrina.obtener(g, "u")).toEqual(["primer_mensaje", "charlatan_100"]);
     const previa2 = update2.mock.calls[0][0];
-    expect(textoV2(previa2)).toContain(nombre("veterano_1000"));
+    expect(textoV2(previa2)).not.toContain(nombre("veterano_1000"));
+    expect(
+        selectsV2(previa2)[0]
+            .options.filter((o) => o.default)
+            .map((o) => o.value),
+    ).toEqual(["veterano_1000"]);
     const cancelar = botonesV2(previa2).find((b) => b.label === "Cancelar");
     const editCancelar = jest.fn(async () => ({}));
     await perfilCmd.handleButton(null, {
@@ -175,8 +185,12 @@ test("elegir en el menú no guarda: enseña la vista previa; Guardar guarda y Ca
         update: jest.fn(),
     });
     expect(vitrina.obtener(g, "u")).toEqual(["primer_mensaje", "charlatan_100"]);
-    expect(textoV2(editCancelar.mock.calls[0][0])).toContain("En tu vitrina:");
     expect(textoV2(editCancelar.mock.calls[0][0])).not.toContain("sin guardar");
+    expect(
+        selectsV2(editCancelar.mock.calls[0][0])[0]
+            .options.filter((o) => o.default)
+            .map((o) => o.value),
+    ).toEqual(["primer_mensaje", "charlatan_100"]);
 
     // Cuatro valores (o uno de más): rechaza sin cambiar lo guardado.
     const reply = jest.fn(async () => {});
@@ -221,7 +235,11 @@ test("sin cambios pendientes no salen los botones Guardar ni Cancelar", async ()
     });
     const payload = update.mock.calls[0][0];
     expect(textoV2(payload)).not.toContain("sin guardar");
-    expect(textoV2(payload)).toContain("En tu vitrina:");
+    expect(
+        selectsV2(payload)[0]
+            .options.filter((o) => o.default)
+            .map((o) => o.value),
+    ).toEqual(["primer_mensaje"]);
     expect(botonesV2(payload).some((b) => b.label === "✅ Guardar" || b.label === "Cancelar")).toBe(false);
     expect(vitrina.obtener(g, "u")).toEqual(["primer_mensaje"]);
 });

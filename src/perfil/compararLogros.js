@@ -3,17 +3,20 @@
 const compararPanel = require("../paneles/perfil/comparar");
 const compararLogrosPanel = require("../paneles/perfil/compararLogros");
 const { actualizar } = require("./respuestaV2");
+const { origenDeId } = require("../paneles/perfil/perfilSecciones");
 
 /** Atiende `perfil_clogros_*` y `perfil_compararver_*`; false si el botón es de otra acción. */
 async function atenderCompararLogros(interaction, accion, parts, userId, targetId) {
     if (accion === "clogros") {
+        const origen = origenDeId(interaction.customId);
         await actualizar(interaction, () =>
-            compararLogrosPanel.buildCompararLogros(interaction.guild, userId, targetId, parts[4], parts[5], parts[6]),
+            compararLogrosPanel.buildCompararLogros(interaction.guild, userId, targetId, parts[4], parts[5], parts[6], { origen }),
         );
         return true;
     }
     if (accion === "compararver") {
-        await actualizar(interaction, () => compararPanel.buildComparar(interaction.guild, userId, targetId, parts[4]));
+        const origen = origenDeId(interaction.customId);
+        await actualizar(interaction, () => compararPanel.buildComparar(interaction.guild, userId, targetId, parts[4], { origen }));
         return true;
     }
     return false;

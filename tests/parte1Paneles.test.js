@@ -66,7 +66,7 @@ describe("logros: sin menú de reclamar y botones antiguos sin pago (#961)", () 
         const payload = ver.reply.mock.calls[0][0];
         const ids = idsV2(payload);
         expect(ids.some((id) => id.startsWith("perfil_reclamar_"))).toBe(false);
-        expect(campoV2(payload, "Cobrados")).toBe("0");
+        expect(textoV2(payload)).toContain("Cobrados **0**");
     });
 
     test("los select antiguos (perfil_reclamar y logros_reclamar) no pagan y responden que ya se cobran solos", async () => {

@@ -288,7 +288,7 @@ describe("trofeos", () => {
             .get(G);
         expect(fila.claimedAt).toEqual(expect.any(Number));
         const texto = textoV2(perfilPanel.buildLogros(G, "disc-8", "disc-8", 0, false));
-        expect(texto).toMatch(/🏆 (lo tiene|solo) el \d+ % del servidor/);
+        expect(texto).toMatch(/ · solo el \d+ %| · nadie lo tiene todavía/);
     });
 
     test("un trofeo nuevo de una serie a la vez: Luis termina Breaking Bad y se reutiliza el nombre", async () => {
@@ -436,8 +436,8 @@ describe("panel y preferencias", () => {
         expect(plexTrofeos.oculto(G, "disc-9")).toBe(true);
 
         const ajeno = textoV2(perfilPanel.buildLogros(G, "disc-8", "disc-9", 0, true));
-        expect(ajeno).not.toMatch(/\(plex/);
-        expect(textoV2(perfilPanel.buildLogros(G, "disc-9", "disc-9", 0, true))).toMatch(/\(plex · /);
+        expect(ajeno).not.toMatch(/ · plex · /);
+        expect(textoV2(perfilPanel.buildLogros(G, "disc-9", "disc-9", 0, true))).toMatch(/ · plex · Fácil · /);
 
         // Luis ve 10 películas más de terror: el trofeo sale, pero no se anuncia.
         const antes = canal.send.mock.calls.length;

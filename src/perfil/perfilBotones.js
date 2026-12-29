@@ -1,7 +1,18 @@
 // Ayudas de los botones de /perfil (#1257): de qué página, secretos o filtro viene un botón de logros o
 // rankings, el nombre visible de una persona para el título de las pantallas y abrir una sección de Economía o Perfil.
+const { MessageFlags } = require("discord.js");
 const { actualizar } = require("./respuestaV2");
+const logrosPanel = require("../paneles/perfil/logros");
+const vitrinaPanel = require("../paneles/perfil/vitrina");
 const { seccionAbierta } = require("../paneles/perfil/perfilSecciones");
+
+/** ℹ️ de Logros y Vitrina: explicación privada. Devuelve true si era uno de esos botones. */
+async function atenderInfo(interaction, accion) {
+    const explicacion = { logrosinfo: logrosPanel.EXPLICACION, vitrinainfo: vitrinaPanel.EXPLICACION }[accion];
+    if (!explicacion) return false;
+    await interaction.reply({ content: explicacion, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
+    return true;
+}
 
 async function atenderSeccionEconomia(interaction, parts, userId, targetId, pantalla) {
     const seccion = parts[4] || null;
@@ -31,4 +42,4 @@ async function nombreDe(interaction, userId) {
     return member?.user?.username || (await interaction.client?.users?.fetch?.(userId).catch(() => null))?.username || userId;
 }
 
-module.exports = { extraDeBoton, nombreDe, atenderSeccionEconomia, atenderSeccionPerfil };
+module.exports = { extraDeBoton, nombreDe, atenderInfo, atenderSeccionEconomia, atenderSeccionPerfil };

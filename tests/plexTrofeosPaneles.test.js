@@ -29,7 +29,7 @@ const perfilCmd = require("../src/commands/progresion/perfil");
 const perfilPanel = require("../src/paneles/perfil");
 const { FLAG_V2 } = require("../src/paneles/v2");
 const { contarLimites } = require("./helpers/limitesV2");
-const { texto: textoV2, campo: campoV2, ids: idsV2, filas: filasV2, selects: selectsV2, botones: botonesV2 } = require("./helpers/v2");
+const { texto: textoV2, ids: idsV2, filas: filasV2, selects: selectsV2, botones: botonesV2 } = require("./helpers/v2");
 
 const G = "guild-paneles-plex";
 const canal = { name: "logros", isTextBased: () => true, send: jest.fn(async () => {}) };
@@ -296,7 +296,7 @@ describe("/perfil → 🏅 Logros", () => {
         valido(payload);
         const ids = idsV2(payload);
         expect(ids.some((id) => id.startsWith("perfil_reclamar_"))).toBe(false);
-        expect(textoV2(payload)).toMatch(/🏆 (solo el|lo tiene el) \d+ %/);
+        expect(textoV2(payload)).toMatch(/(solo el \d+ %|nadie lo tiene todavía)/);
         expect(textoV2(payload)).toMatch(/Serie de 2 episodios|Termina/);
     });
 
@@ -345,11 +345,13 @@ describe("/perfil → 🏅 Logros", () => {
         expect(boton).toMatchObject({ custom_id: "perfil_plexoculto_disc-1_disc-1_0", label: "🍿 Enseñar mis logros de Plex" });
         // Los demás ven su perfil sin Plex, también en el resumen.
         const ajeno = perfilPanel.buildLogros(G, "disc-2", "disc-1", 0, true);
-        expect(textoV2(ajeno)).not.toMatch(/\(plex/);
+        expect(textoV2(ajeno)).not.toMatch(/ · plex · /);
         const ajenoPlex = perfilPanel.buildLogros(G, "disc-2", "disc-1", 0, true, "cat-plex");
-        expect(campoV2(ajenoPlex, "🍿 Plex por dificultad")).toBeUndefined();
+        expect(textoV2(ajenoPlex)).not.toContain("### 🍿 Plex por dificultad");
         const total = achievements.getSummary(G, "disc-1").total;
-        expect(campoV2(ajeno, "Completados")).not.toMatch(new RegExp(`/${total} `));
+        const respaldoAjeno = textoV2(perfilPanel.buildLogros(G, "disc-2", "disc-1", 0, true, "todos", null, { sinDibujo: true }));
+        expect(respaldoAjeno).toContain("Completados** ");
+        expect(respaldoAjeno).not.toMatch(new RegExp(`/${total} `));
         await pulsar(0);
         expect(plexTrofeos.oculto(G, "disc-1")).toBe(false);
         expect(textoV2(update.mock.calls[1][0])).toMatch(/🍿 Tus logros de Plex vuelven/);
@@ -368,7 +370,7 @@ describe("/perfil → 🏅 Logros", () => {
         const lista = achievements.listUserAchievements(G, "disc-1");
         const paginas = Math.ceil(lista.length / 6);
         for (let p = 0; p < paginas; p++) valido(perfilPanel.buildLogros(G, "disc-1", "disc-1", p, p % 2 === 0));
-        expect(campoV2(perfilPanel.buildLogros(G, "disc-1", "disc-1", paginas - 1), "Página")).toBe(`${paginas}/${paginas}`);
+        expect(textoV2(perfilPanel.buildLogros(G, "disc-1", "disc-1", paginas - 1))).toContain(`Página ${paginas}/${paginas}`);
     });
 });
 

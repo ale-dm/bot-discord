@@ -10,7 +10,7 @@ const perfilPanel = require("../src/paneles/perfil");
 const perfilCmd = require("../src/commands/progresion/perfil");
 const { protegerPerfilPrivado } = require("../src/discord/respuestas");
 const { FLAG_V2 } = require("../src/paneles/v2");
-const { texto: textoV2, campo: campoV2, ids: idsV2, selects: selectsV2, filas: filasV2 } = require("./helpers/v2");
+const { texto: textoV2, ids: idsV2, selects: selectsV2, filas: filasV2 } = require("./helpers/v2");
 const { contarLimites } = require("./helpers/limitesV2");
 
 let n = 0;
@@ -71,7 +71,7 @@ describe("🏅 Logros: 🕒 Últimos conseguidos (#993)", () => {
         });
         const primera = valido(update.mock.calls[0][0]);
         const desc = textoV2(primera);
-        expect(campoV2(primera, "Página")).toBe("1/2");
+        expect(textoV2(primera)).toContain("Página 1/2");
         // Los 6 más recientes, cada uno con su fecha (DD/MM/AAAA de Madrid).
         for (let i = 0; i < 6; i++) {
             expect(desc).toContain(nombre(ids[i]));
@@ -94,7 +94,7 @@ describe("🏅 Logros: 🕒 Últimos conseguidos (#993)", () => {
             reply: jest.fn(),
         });
         const segunda = valido(pagina2.mock.calls[0][0]);
-        expect(campoV2(segunda, "Página")).toBe("2/2");
+        expect(textoV2(segunda)).toContain("Página 2/2");
         expect(textoV2(segunda)).toContain(nombre(ids[6]));
         expect(textoV2(segunda)).toContain(nombre(ids[7]));
         expect(textoV2(segunda)).toContain("📅 14/12/2026");
@@ -124,7 +124,7 @@ describe("🏅 Logros: 🕒 Últimos conseguidos (#993)", () => {
         ).run(g);
         const p = valido(perfilPanel.buildLogros(g, "u", "u", 0, false, "recientes"));
         expect(textoV2(p)).toContain("No hay logros con este filtro.");
-        expect(campoV2(p, "Página")).toBe("1/1");
+        expect(textoV2(p)).toContain("Página 1/1");
     });
 
     test("en el perfil de otra persona no salen los logros de Plex que oculta", () => {
@@ -140,7 +140,7 @@ describe("🏅 Logros: 🕒 Últimos conseguidos (#993)", () => {
         const ajeno = textoV2(perfilPanel.buildLogros(g, "otro", "u", 0, false, "recientes"));
         expect(ajeno).toContain(nombre("primer_mensaje"));
         expect(ajeno).not.toContain(nombre("plex_pelis_1"));
-        expect(ajeno).not.toMatch(/\(plex/);
+        expect(ajeno).not.toMatch(/ · plex · /);
     });
 
     test("incluye los trofeos de Plex creados y marca con 📼 los de la importación", () => {
@@ -156,7 +156,7 @@ describe("🏅 Logros: 🕒 Últimos conseguidos (#993)", () => {
         expect(p).toContain("Nolanista");
         expect(p).toContain("12/12/2026");
         expect(p).toContain(nombre("plex_pelis_1"));
-        expect(p).toMatch(/\*\*Se apagan las luces\*\*[\s\S]*· 📼 de la importación \(50 %\)/);
+        expect(p).toMatch(/\*\*Se apagan las luces\*\*[\s\S]*· 📼 importación 50 %/);
     });
 
     test("las categorías desactivadas por ajuste no salen en la vista", () => {

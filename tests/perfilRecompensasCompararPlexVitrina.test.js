@@ -607,7 +607,9 @@ describe("⭐ Vitrina: vista previa dibujada", () => {
             vitrina: [nombreLogro(logros[0]), nombreLogro(logros[1])],
         });
         const t = texto(payload);
-        expect(t).toContain(`En tu vitrina: **${nombreLogro(logros[0])}** · **${nombreLogro(logros[1])}**`);
+        expect(t).toContain("Página 1/1 · 3 logros");
+        expect(t).not.toContain(nombreLogro(logros[0]));
+        expect(t).not.toContain(nombreLogro(logros[1]));
         const ctx = interaccion({ guild, guildId: g, user: { id: u } });
         const prep = await prepararImagen(ctx, payload);
         expect(prep.conImagen).toBe(true);
@@ -632,7 +634,8 @@ describe("⭐ Vitrina: vista previa dibujada", () => {
         vitrina.fijar(g, u, []);
         const vacia = vitrinaPanel.pantalla(g, u, u, { guild });
         expect(metaDe(vacia).datos.vitrina).toEqual([]);
-        expect(texto(vacia)).toContain("Tu vitrina está vacía.");
+        expect(texto(vacia)).toContain("Página 1/1 · 3 logros");
+        expect(texto(vacia)).not.toContain(nombreLogro(logros[0]));
         const ctx = interaccion({ guild, guildId: g, user: { id: u } });
         const svgVacia = dibujo.dibujarVitrina((await metaDe(vacia).preparar(ctx)).dibujo);
         expect(svgVacia).toContain("Vitrina: vacía");
@@ -655,7 +658,7 @@ describe("⭐ Vitrina: vista previa dibujada", () => {
         const previa = update.mock.calls[0][0];
         expect(vitrina.obtener(g, u)).toEqual([]);
         expect(texto(previa)).toContain("sin guardar");
-        expect(texto(previa)).toContain(nombreLogro(logros[0]));
+        expect(texto(previa)).not.toContain(nombreLogro(logros[0]));
         expect(galeria(previa)).toBeDefined();
         expect(galeria(previa).items[0].media.url).not.toBe(`attachment://${p1.info.nombre}`);
 
@@ -673,7 +676,7 @@ describe("⭐ Vitrina: vista previa dibujada", () => {
         const guardada = updateGuardar.mock.calls[0][0];
         expect(vitrina.obtener(g, u)).toEqual([logros[0], logros[1], logros[2]]);
         expect(texto(guardada)).toContain("Vitrina guardada");
-        expect(texto(guardada)).toContain(nombreLogro(logros[0]));
+        expect(texto(guardada)).not.toContain(nombreLogro(logros[0]));
         expect(galeria(guardada)).toBeDefined();
 
         // Con la misma vitrina en el mismo mensaje se reutiliza el adjunto.

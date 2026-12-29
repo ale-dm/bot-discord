@@ -100,7 +100,7 @@ describe("🏅 Comparar logros: qué tiene uno y el otro no (#994)", () => {
         const desdeAna = textoV2(await compararLogros.buildCompararLogros(guild(g), "ana", "ana", "luis", "b", 0));
         expect(desdeAna).toContain("Veterano");
         expect(desdeAna).toContain("⏳ **Tu progreso:**");
-        expect(desdeAna).toMatch(/25%/);
+        expect(desdeAna).toMatch(/25 %/);
         // La lista de lo que solo tiene Ana no lleva progreso: ya los tiene.
         const suya = textoV2(await compararLogros.buildCompararLogros(guild(g), "ana", "ana", "luis", "a", 0));
         expect(suya).not.toContain("Tu progreso");
@@ -109,7 +109,7 @@ describe("🏅 Comparar logros: qué tiene uno y el otro no (#994)", () => {
         const desdeLuis = textoV2(await compararLogros.buildCompararLogros(guild(g), "luis", "ana", "luis", "a", 0));
         expect(desdeLuis).toContain("Charlatán");
         expect(desdeLuis).toContain("⏳ **Tu progreso:**");
-        expect(desdeLuis).toMatch(/40%/);
+        expect(desdeLuis).toMatch(/40 %/);
     });
 
     test("quien mira no es ninguna de las dos personas: ve las listas sin su progreso y lo dice", async () => {

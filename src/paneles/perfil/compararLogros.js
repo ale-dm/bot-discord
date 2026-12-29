@@ -4,11 +4,12 @@
 const { ActionRowBuilder, ButtonBuilder, ButtonStyle, escapeMarkdown } = require("discord.js");
 const achievements = require("../../systems/achievementsSystem");
 const plexTrofeos = require("../../systems/plexTrofeos");
-const plexIdiomas = require("../../systems/plexIdiomas");
 const { quitarMenciones } = require("../../panelSonidos/v2");
+const { texto } = require("../v2Comun");
 const { datosNombre } = require("./comparar");
-const { barraLogro } = require("./logros");
 const { pantalla } = require("./pantallaV2");
+const { nombreDificultad, porcentajeProgreso } = require("./logrosVista");
+const { conOrigen } = require("./perfilSecciones");
 
 const PAGE_SIZE = 5;
 const MAX_NOMBRE_BOTON = 32;
@@ -65,63 +66,64 @@ function progresoDe(porId, item) {
     return { progress, target };
 }
 
-function lineaLogro(item, progreso) {
-    const dificultad = item.dificultad ? ` · ${plexIdiomas.textoDificultad(item.dificultad)}` : "";
-    const partes = [`✅ **${limpio(item.name)}** (${item.category}${dificultad})`, limpio(item.desc)];
-    if (progreso) partes.push(`⏳ **Tu progreso:** ${barraLogro(progreso.progress, progreso.target)}`);
-    return partes.join("\n");
+function bloqueLogro(item, progreso) {
+    const dificultad = item.dificultad ? ` · ${nombreDificultad(item.dificultad)}` : "";
+    const lineas = [`### ${limpio(item.name)} · ${item.category}${dificultad}`, `-# ${limpio(item.desc)}`];
+    if (progreso) lineas.push(`-# ⏳ **Tu progreso:** ${porcentajeProgreso(progreso.progress, progreso.target)} %`);
+    return lineas.join("\n");
 }
 
 function textoLista(slice, porId, mostrarProgreso) {
-    return slice.map((item) => lineaLogro(item, mostrarProgreso ? progresoDe(porId, item) : null)).join("\n\n");
+    return slice.map((item) => bloqueLogro(item, mostrarProgreso ? progresoDe(porId, item) : null)).join("\n\n");
 }
 
 function botonPagina(customId, label, disabled) {
     return new ButtonBuilder().setCustomId(customId).setLabel(label).setStyle(ButtonStyle.Secondary).setDisabled(disabled);
 }
 
-function filaVistas(ownerId, aId, bId, vista, nombres) {
-    const boton = (valor, texto, activa) =>
+function filaVistas(ownerId, aId, bId, vista, nombres, origen = null) {
+    const boton = (valor, textoBoton, activa) =>
         new ButtonBuilder()
-            .setCustomId(`perfil_clogros_${ownerId}_${aId}_${bId}_${valor}_0_tab`)
-            .setLabel(`Solo tiene ${nombreCorto(texto)}`)
+            .setCustomId(conOrigen(`perfil_clogros_${ownerId}_${aId}_${bId}_${valor}_0_tab`, origen))
+            .setLabel(`Solo tiene ${nombreCorto(textoBoton)}`)
             .setStyle(activa ? ButtonStyle.Primary : ButtonStyle.Secondary);
     return new ActionRowBuilder().addComponents(boton("a", nombres.aBoton, vista === "a"), boton("b", nombres.bBoton, vista === "b"));
 }
 
-function filaPagina(ownerId, aId, bId, vista, safePage, maxPage) {
+function botonVolverComparacion(ownerId, aId, bId, origen = null) {
+    return new ButtonBuilder()
+        .setCustomId(conOrigen(`perfil_compararver_${ownerId}_${aId}_${bId}`, origen))
+        .setLabel("⚖️ Volver a la comparación")
+        .setStyle(ButtonStyle.Secondary);
+}
+
+function filaPagina(ownerId, aId, bId, vista, safePage, maxPage, origen = null) {
     const base = `perfil_clogros_${ownerId}_${aId}_${bId}_${vista}`;
     return new ActionRowBuilder().addComponents(
-        botonPagina(`${base}_${safePage - 1}`, "◀", safePage <= 0),
-        botonPagina(`${base}_${safePage + 1}`, "▶", safePage >= maxPage),
-        new ButtonBuilder()
-            .setCustomId(`perfil_compararver_${ownerId}_${aId}_${bId}`)
-            .setLabel("⚖️ Volver a la comparación")
-            .setStyle(ButtonStyle.Secondary),
+        botonPagina(conOrigen(`${base}_${safePage - 1}`, origen), "◀", safePage <= 0),
+        botonPagina(conOrigen(`${base}_${safePage + 1}`, origen), "▶", safePage >= maxPage),
+        botonVolverComparacion(ownerId, aId, bId, origen),
     );
 }
 
-function filaVolver(ownerId, aId, bId) {
-    return new ActionRowBuilder().addComponents(
-        new ButtonBuilder()
-            .setCustomId(`perfil_compararver_${ownerId}_${aId}_${bId}`)
-            .setLabel("⚖️ Volver a la comparación")
-            .setStyle(ButtonStyle.Secondary),
-    );
+function filaVolver(ownerId, aId, bId, origen = null) {
+    return new ActionRowBuilder().addComponents(botonVolverComparacion(ownerId, aId, bId, origen));
 }
 
-function bloquesLista({ datos, vista, nombres, page, esViewer, mostrarProgreso }) {
+function elementosLista({ datos, vista, nombres, page, esViewer, mostrarProgreso }) {
     const activa = vista === "a" ? datos.soloA : datos.soloB;
     const nombreActivo = vista === "a" ? nombres.a : nombres.b;
     const { slice, safePage, maxPage } = paginaDe(activa, page);
-    const bloques = [`### Solo tiene ${nombreActivo} (${activa.length})\nPágina ${safePage + 1}/${maxPage + 1}`];
-    bloques.push(slice.length ? textoLista(slice, datos.porId, mostrarProgreso) : `No hay logros que solo tenga ${nombreActivo}.`);
-    if (!esViewer) bloques.push("-# No eres ninguna de las dos personas: no se muestra tu progreso.");
-    return { bloques, safePage, maxPage };
+    const cabecera = texto(`### Solo tiene ${nombreActivo} (${activa.length})\n-# Página ${safePage + 1}/${maxPage + 1}`);
+    const lista = texto(slice.length ? textoLista(slice, datos.porId, mostrarProgreso) : `No hay logros que solo tenga ${nombreActivo}.`);
+    const notas = [];
+    if (!esViewer) notas.push("No eres ninguna de las dos personas: no se muestra tu progreso.");
+    notas.push("Respeta lo que cada persona haya ocultado.");
+    return { elementos: [cabecera, lista, texto(notas.map((nota) => `-# ${nota}`).join("\n"))], safePage, maxPage };
 }
 
 /** La pantalla 🏅 Logros que no comparten `aId` y `bId`, vista por `viewerId`, con la lista `lista` y su página. */
-async function buildCompararLogros(guild, viewerId, aId, bId, lista = "a", page = 0) {
+async function buildCompararLogros(guild, viewerId, aId, bId, lista = "a", page = 0, { origen = null } = {}) {
     const guildId = guild.id;
     const [na, nb] = await Promise.all([datosNombre(guild, aId), datosNombre(guild, bId)]);
     const nombres = { a: na.escapado, b: nb.escapado, aBoton: na.bruto, bBoton: nb.bruto };
@@ -137,20 +139,24 @@ async function buildCompararLogros(guild, viewerId, aId, bId, lista = "a", page 
         return pantalla({
             color: COLOR,
             titulo: "## 🏅 Logros que no comparten",
-            bloques: ["✅ No hay diferencias: no hay logros que uno tenga y el otro no."],
-            pie: "-# Respeta lo que cada persona haya ocultado.",
-            filas: [filaVolver(viewerId, aId, bId)],
+            elementos: [
+                texto("✅ No hay diferencias: no hay logros que uno tenga y el otro no."),
+                texto("-# Respeta lo que cada persona haya ocultado."),
+            ],
+            filas: [filaVolver(viewerId, aId, bId, origen)],
             usuarioId: aId,
         });
     }
 
-    const { bloques, safePage, maxPage } = bloquesLista({ datos, vista, nombres, page, esViewer, mostrarProgreso });
-    const filas = [filaVistas(viewerId, aId, bId, vista, nombres), filaPagina(viewerId, aId, bId, vista, safePage, maxPage)];
+    const { elementos, safePage, maxPage } = elementosLista({ datos, vista, nombres, page, esViewer, mostrarProgreso });
+    const filas = [
+        filaVistas(viewerId, aId, bId, vista, nombres, origen),
+        filaPagina(viewerId, aId, bId, vista, safePage, maxPage, origen),
+    ];
     return pantalla({
         color: COLOR,
         titulo: "## 🏅 Logros que no comparten",
-        bloques,
-        pie: "-# Respeta lo que cada persona haya ocultado.",
+        elementos,
         filas,
         usuarioId: aId,
     });

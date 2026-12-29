@@ -183,7 +183,7 @@ test("los botones y menús de mensajes antiguos en embed siguen funcionando y se
     });
     for (const [customId, titulo] of [
         [`perfil_eco_u_u`, "Secciones"],
-        [`perfil_logros_u_u_0_0`, "Completados"],
+        [`perfil_logros_u_u_0_0`, "Cobrados"],
         [`nivel_profile_u_u`, "Secciones"],
         [`nivel_eco_u_u`, "Secciones"],
         [`perfil_top_u_0`, "Página 1"],

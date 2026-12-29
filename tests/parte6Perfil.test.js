@@ -143,7 +143,10 @@ describe("ninguna pantalla de logros o rankings repite un customId", () => {
         vistos.add(customId);
         const payload = await pulsar(customId);
         sinRepetidos(payload);
-        const botones = botonesV2(payload).filter((c) => c.type === 2 && !c.disabled && /^perfil_(logros|rank)_/.test(c.custom_id));
+        const botones = botonesV2(payload).filter(
+            (c) =>
+                c.type === 2 && !c.disabled && /^perfil_(logros|rank)_/.test(c.custom_id) && !c.custom_id.startsWith("perfil_logrosinfo_"),
+        );
         for (const b of botones) await recorrer(b.custom_id, vistos);
         return vistos;
     }
@@ -170,7 +173,7 @@ describe("ninguna pantalla de logros o rankings repite un customId", () => {
     });
 
     test("los ids de las pestañas de mensajes ya enviados (sin _tab) siguen funcionando", async () => {
-        expect(textoV2(await pulsar("perfil_logros_yo_yo_0_0"))).toContain("Completados");
+        expect(textoV2(await pulsar("perfil_logros_yo_yo_0_0"))).toContain("Cobrados");
         expect(textoV2(await pulsar("perfil_rank_yo_yo_nivel_0"))).toContain("Página 1");
     });
 });
@@ -180,7 +183,7 @@ test("los botones de mensajes antiguos (/nivel, /logros, /perfil anterior) lleva
         ["nivel_profile_yo_yo", /Secciones/],
         ["nivel_eco_yo_yo", /Secciones/],
         ["perfil_top_yo_0", /Página 1/],
-        ["logros_page_1", /Completados/],
+        ["logros_page_1", /Cobrados/],
     ]) {
         const i = interaccion({ customId: id });
         await perfil.handleButton(null, i);
