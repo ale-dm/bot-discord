@@ -10,9 +10,11 @@ const avisosPanel = require("../paneles/avisos");
 const equiposPanel = require("../paneles/perfil/equipos");
 const cumplePanel = require("../paneles/perfil/cumple");
 const tarjetaPanel = require("../paneles/perfil/tarjeta");
+const recordsPanel = require("../paneles/perfil/records");
 const { seccionAbierta } = require("../paneles/perfil/perfilSecciones");
 
 const EXPLICACIONES = {
+    recordsinfo: recordsPanel.EXPLICACION,
     logrosinfo: logrosPanel.EXPLICACION,
     vitrinainfo: vitrinaPanel.EXPLICACION,
     avisosinfo: avisosPanel.EXPLICACION,

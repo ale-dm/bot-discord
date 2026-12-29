@@ -571,9 +571,9 @@ test("las subpantallas vuelven a su sección y los botones de mensajes antiguos 
 
     // Botones antiguos (sin sufijo de origen): siguen abriendo su pantalla.
     for (const [id, esperado] of [
-        [`perfil_recompensas_${u}_${u}`, "Rangos de nivel"],
+        [`perfil_recompensas_${u}_${u}`, "Roles y permisos"],
         [`perfil_records_${u}_${u}`, "récords"],
-        [`perfil_masdetalles_${u}_${u}`, "✨ XP total"],
+        [`perfil_masdetalles_${u}_${u}`, "🗂️ Secciones"],
         [`perfil_plex_${u}_${u}`, "cuenta de Plex"],
     ]) {
         const i = await correr(id);

@@ -11,7 +11,7 @@ const plexResumen = require("../src/systems/plexResumen");
 const perfilPanel = require("../src/paneles/perfil");
 const perfilCmd = require("../src/commands/progresion/perfil");
 const { FLAG_V2 } = require("../src/paneles/v2");
-const { texto: textoV2, titulo: tituloV2, campos: camposV2, ids: idsV2, selects: selectsV2, filas: filasV2 } = require("./helpers/v2");
+const { texto: textoV2, titulo: tituloV2, ids: idsV2, selects: selectsV2, filas: filasV2 } = require("./helpers/v2");
 const { contarLimites } = require("./helpers/limitesV2");
 
 const G = nuevoGuild("guild-perfil");
@@ -249,19 +249,23 @@ describe("🍿 Plex en /perfil (F-PX-09)", () => {
         expect(ids(await sobreMi("disc-2", "disc-2"))).toContain("perfil_plex_disc-2_disc-2_sec_sobremi");
     });
 
-    test("horas, series terminadas, idiomas y lo que le falta poco", async () => {
+    test("series, logros, récords, lo que falta poco y el detalle de idiomas en letra pequeña", async () => {
         const p = await boton("perfil_plex_disc-1_disc-1");
-        const campos = camposV2(p);
-        expect(campos["⏱️ Visto"]).toBe("**16 h** · 12 películas · 4 episodios de 2 series");
-        expect(campos["📺 Series terminadas"]).toBe("**1**");
+        const t = textoV2(p);
+        expect(t).toContain("cuenta de Plex");
+        expect(t).toContain("### 📺 Series y logros");
+        expect(t).toContain("Series terminadas: **1**");
+        expect(t).toContain("logros: **");
+        expect(t).toContain("Gordos: **");
         // 8 de 16 en inglés con subtítulos en castellano (VOSE); el resto, sin dato o en castellano.
-        expect(campos["🗣️ Idiomas"]).toMatch(/🇬🇧 Inglés \*\*\d+ %\*\* \(📝 VOSE \d+ %\)/);
-        expect(campos["🗣️ Idiomas"]).toMatch(/🇪🇸 Castellano \*\*\d+ %\*\*/);
-        expect(campos["🎯 Te falta poco"]).toMatch(
-            /📺 3 episodios para terminar \*Dark\* 📝 en VOSE \(inglés con subtítulos en castellano\) \(2\/5\)/,
-        );
+        expect(t).toMatch(/Inglés: 📝 VOSE \d+ %/);
+        expect(t).not.toMatch(/Castellano \*\*\d+ %\*\*/);
+        expect(t).not.toContain("⏱️ Visto");
+        expect(t).toContain("### 🔥 Récords");
+        expect(t).toContain("### 🎯 Te falta poco");
+        expect(t).toMatch(/3 episodios para terminar \*Dark\* 📝 en VOSE \(inglés con subtítulos en castellano\) \(2\/5\)/);
         // "Socio del videoclub" (25 películas): le faltan 13.
-        expect(campos["🎯 Te falta poco"]).toMatch(/13 películas para \*\*Socio del videoclub\*\* \(12\/25\)/);
+        expect(t).toMatch(/13 películas para \*\*Socio del videoclub\*\* \(12\/25\)/);
         expect(ids(p)).toContain("perfil_logros_disc-1_disc-1_0_0_cat-plex");
         // El botón lleva a sus logros de Plex.
         const logros = await boton("perfil_logros_disc-1_disc-1_0_0_cat-plex");
@@ -271,10 +275,10 @@ describe("🍿 Plex en /perfil (F-PX-09)", () => {
     test("el de otro se ve entero salvo si lo oculta; sin Plex, lo dice", async () => {
         const deAna = await boton("perfil_plex_disc-3_disc-1", "disc-3");
         expect(textoV2(deAna)).toContain("cuenta de Plex");
-        expect(Object.keys(camposV2(deAna)).length).toBeGreaterThan(3);
+        expect(textoV2(deAna)).toContain("Series terminadas");
         const deLuis = await boton("perfil_plex_disc-1_disc-2");
         expect(textoV2(deLuis)).toContain("<@disc-2> ha ocultado sus logros de Plex. 🙈");
-        expect(Object.keys(camposV2(perfilPanel.buildPlex(guild, "disc-2", "disc-2"))).length).toBeGreaterThan(3);
+        expect(textoV2(perfilPanel.buildPlex(guild, "disc-2", "disc-2"))).toContain("Series terminadas");
         expect(textoV2(perfilPanel.buildPlex(guild, "disc-3", "disc-3"))).toMatch(/No tienes la cuenta de Plex vinculada/);
     });
 

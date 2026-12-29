@@ -130,9 +130,14 @@ describe("🎭 Recompensas: escalera de rangos dibujada", () => {
         expect(meta.datos).toMatchObject({ tipo: "recompensas", nombre: "Duende 🐉", nivel: 27, propio: true });
         expect(meta.datos.rangos.map((r) => r.titulo)).toEqual(["BRONCE", "PLATA", "ORO", "DIAMANTE", "MASTER"]);
         const t = texto(payload);
-        expect(t).toContain("Tu rango actual: **DIAMANTE** (LVL 27)");
-        expect(t).toContain("LVL 27 · DIAMANTE · ← aquí");
-        for (const titulo of ["BRONCE", "PLATA", "ORO", "MASTER"]) expect(t).toContain(titulo);
+        expect(t).toContain("### 🔑 Roles y permisos");
+        expect(t).toContain("Sin recompensas · No hay roles configurados aún.");
+        expect(t).not.toContain("LVL 27 · DIAMANTE");
+        expect(t).not.toContain("Tu rango actual");
+        const respaldo = texto(await metaDe(payload).sinImagen());
+        expect(respaldo).toContain("Tu rango actual: **DIAMANTE** (LVL 27)");
+        expect(respaldo).toContain("LVL 27 · DIAMANTE · ← aquí");
+        for (const titulo of ["BRONCE", "PLATA", "ORO", "MASTER"]) expect(respaldo).toContain(titulo);
 
         const ctx = interaccion({ guild, guildId: g, user: { id: u } });
         const prep = await prepararImagen(ctx, payload);
@@ -160,7 +165,9 @@ describe("🎭 Recompensas: escalera de rangos dibujada", () => {
         const ajeno = perfil.buildRecompensas(guild, yo, otro);
         expect(metaDe(propio).datos.propio).toBe(true);
         expect(metaDe(ajeno).datos.propio).toBe(false);
-        expect(texto(ajeno)).toContain("Su rango actual: **PLATA** (LVL 12)");
+        expect(texto(ajeno)).toContain("### 🔑 Roles y permisos");
+        expect(texto(ajeno)).not.toContain("Su rango actual");
+        expect(texto(await metaDe(ajeno).sinImagen())).toContain("Su rango actual: **PLATA** (LVL 12)");
         const ctx = interaccion({ guild, guildId: g, user: { id: yo } });
         const pPropia = await prepararImagen(ctx, propio);
         const pAjena = await prepararImagen(ctx, ajeno, {});
@@ -185,7 +192,9 @@ describe("🎭 Recompensas: escalera de rangos dibujada", () => {
         // La BD puede quedarse sin títulos después de haberlos sembrado: el texto y el dibujo lo dicen.
         db.prepare("DELETE FROM xp_level_titles WHERE guildId = ?").run(g);
         const ninguno = perfil.buildRecompensas(guild, u, u);
-        expect(texto(ninguno)).toContain("Este servidor no tiene rangos configurados.");
+        expect(texto(await metaDe(ninguno).sinImagen())).toContain("Este servidor no tiene rangos configurados.");
+        expect(texto(ninguno)).not.toContain("Este servidor no tiene rangos configurados");
+        expect(texto(ninguno)).toContain("### 🔑 Roles y permisos");
         expect(metaDe(ninguno).datos.rangos).toEqual([]);
         expect(dibujo.dibujarRecompensas(metaDe(ninguno).datos)).toContain("Sin rangos configurados");
 
@@ -308,8 +317,17 @@ describe("⚖️ Comparar: las dos personas dibujadas", () => {
         expect(meta.datos.a).toMatchObject({ nombre: "Ana 🧝", nivel: 27, xpMes: 6870, racha: 12, voz: 7200 * 30 });
         expect(meta.datos.b).toMatchObject({ nombre: "Luis", nivel: 31, xpMes: 12480, racha: 4, voz: 3600 * 20 });
         const t = texto(payload);
-        expect(t).toContain(`📆 XP del mes: **${fmtNumero(6870)}**`);
-        expect(t).toContain(`📆 XP del mes: **${fmtNumero(12480)}**`);
+        expect(t).toContain("PLATINO · #");
+        expect(t).toContain("**5000 XP** · 450 / ");
+        expect(t).toContain("**9000 XP** · 900 / ");
+        expect(t).toContain("💰 Economía:");
+        expect(t).toContain("🍿 Plex:");
+        expect(t).not.toContain("XP del mes");
+        expect(t).not.toContain("Nivel 27");
+        expect(t).not.toContain("Racha");
+        const respaldo = texto(await metaDe(payload).sinImagen());
+        expect(respaldo).toContain(`📆 XP del mes: **${fmtNumero(6870)}**`);
+        expect(respaldo).toContain(`📆 XP del mes: **${fmtNumero(12480)}**`);
 
         const ctx = interaccion({ guild, guildId: g, user: { id: "mira" } });
         const prep = await prepararImagen(ctx, payload);
@@ -465,9 +483,18 @@ describe("🍿 Plex: resumen dibujado", () => {
             ]),
         );
         const t = texto(payload);
-        expect(t).toContain("**4 h** · 2 películas");
-        expect(t).toContain("Castellano **25 %**");
-        expect(t).toContain("Inglés **75 %**");
+        expect(t).toContain("Series terminadas: **1**");
+        expect(t).toContain("### 🔥 Récords");
+        expect(t).toContain("### 🎯 Te falta poco");
+        expect(t).toContain("4 h en un día");
+        expect(t).toContain("Inglés: 📝 VOSE 75 %");
+        expect(t).not.toContain("**4 h** · 2 películas");
+        expect(t).not.toContain("Castellano **25 %**");
+        expect(t).not.toContain("Inglés **75 %**");
+        const respaldo = texto(await metaDe(payload).sinImagen());
+        expect(respaldo).toContain("**4 h** · 2 películas");
+        expect(respaldo).toContain("Castellano **25 %**");
+        expect(respaldo).toContain("Inglés **75 %**");
         const ctx = interaccion({ guild, guildId: g, user: { id: u } });
         const prep = await prepararImagen(ctx, payload);
         expect(prep.conImagen).toBe(true);

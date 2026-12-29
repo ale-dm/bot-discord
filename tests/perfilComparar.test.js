@@ -10,6 +10,7 @@ const privacidad = require("../src/systems/privacidadEconomia");
 const perfilPanel = require("../src/paneles/perfil");
 const comparar = require("../src/paneles/perfil/comparar");
 const perfilCmd = require("../src/commands/progresion/perfil");
+const { metaDe } = require("../src/paneles/perfil/imagenBase");
 const { texto: textoV2, ids: idsV2, selects: selectsV2 } = require("./helpers/v2");
 
 let n = 0;
@@ -27,8 +28,15 @@ const ids = (payload) => idsV2(payload);
 const personas = (payload) => {
     const mapa = {};
     const t = textoV2(payload);
-    const re = /### 👤 ([^\n]+)\n([\s\S]*?)(?=\n\n### 👤 |\n\n-#|$)/g;
-    for (const m of t.matchAll(re)) mapa[m[1]] = m[2].trim();
+    for (const parte of t.split(/^### 👤 /m).slice(1)) {
+        const [nombre, ...resto] = parte.split("\n");
+        const lineas = [];
+        for (const linea of resto) {
+            if (linea.startsWith("-# Cada columna") || linea === "## ⚖️ Perfiles lado a lado") break;
+            lineas.push(linea.replace(/^-# /, ""));
+        }
+        mapa[nombre] = lineas.join("\n").trim();
+    }
     return mapa;
 };
 
@@ -50,7 +58,11 @@ function xpSystemEnsure(g) {
 }
 
 const campo = (payload, userId) => personas(payload)[userId];
-const linea = (texto, nombre) => texto.split("\n").find((l) => l.startsWith(nombre));
+const linea = (texto, nombre) =>
+    texto
+        .split("\n")
+        .map((l) => l.replace(/^-# /, ""))
+        .find((l) => l.startsWith(nombre));
 
 test("compara nivel, XP, logros y horas de las dos personas", async () => {
     const g = nuevoGuild();
@@ -61,14 +73,20 @@ test("compara nivel, XP, logros y horas de las dos personas", async () => {
     const payload = await comparar.buildComparar(guild(g), "mirando", "ana", "luis");
     const a = campo(payload, "ana");
     const b = campo(payload, "luis");
-    expect(a).toContain("**Nivel 3**");
-    expect(a).toContain("**450 XP**");
-    expect(a).toContain("**2,0 h** en voz");
-    expect(a).toContain("**1/");
-    expect(b).toContain("**Nivel 5**");
-    expect(b).toContain("**900 XP**");
-    expect(b).toContain("**1,0 h** en voz");
+    expect(a).toContain("BRONCE · #2");
+    expect(a).toContain("**450 XP** · 450 / ");
+    expect(a).toContain("h este mes (desde el 10/12)");
     expect(a).toMatch(/💰 Economía: 💵 12\.000 · 🏦 30\.000/);
+    expect(a).toContain("🍿 Plex: Sin cuenta vinculada");
+    expect(b).toContain("**900 XP**");
+    expect(a).not.toContain("Nivel 3");
+    expect(a).not.toContain("XP del mes");
+    expect(a).not.toContain("logros");
+    expect(a).not.toContain("Racha");
+    const completa = campo(await metaDe(payload).sinImagen(), "ana");
+    expect(completa).toContain("**Nivel 3**");
+    expect(completa).toContain("**2,0 h** en voz");
+    expect(completa).toContain("logros");
     expect(ids(payload)).toEqual(["perfil_comparar_mirando_ana", "perfil_clogros_mirando_ana_luis_a_0"]);
 });
 
@@ -164,7 +182,7 @@ test("las horas de voz del mes dicen «desde el DD/MM» si el registro del mes e
 
         persona(g, "sinvoz", { voz: 0 });
         const sinVoz = campo(await comparar.buildComparar(guild(g), "mirando", "sinvoz", "ana"), "sinvoz");
-        expect(linea(sinVoz, "🎙️")).toContain("**0,0 h** en voz · 0,0 h este mes (desde el 02/12)");
+        expect(linea(sinVoz, "🎙️")).toContain("0,0 h este mes (desde el 02/12)");
     } finally {
         jest.useRealTimers();
     }

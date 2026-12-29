@@ -15,6 +15,8 @@ const { datosPerfil, datosRecompensas } = require("./embeds");
 const { datosDibujoTarjeta } = require("./estiloTarjeta");
 const { pantalla, textoCampos } = require("./pantallaV2");
 const { elementosPerfil, seccionAbierta, filaVolverSeccion } = require("./perfilSecciones");
+const { texto: textoV2, recortarLineas } = require("../v2Comun");
+const { bloque, conOrigen } = require("./secciones");
 const { marcarMeta } = require("./imagenBase");
 const { metaPlex } = require("./imagenPlex");
 const { metaRecompensas } = require("./imagenRecompensas");
@@ -126,6 +128,29 @@ function lineasIdiomas({ total, pendientes, lista }) {
     return lineas.join("\n");
 }
 
+/** El detalle de los idiomas que la imagen no pinta (VOSE, sin subtítulos y pendientes), en letra pequeña. */
+function detalleIdiomas({ total, pendientes, lista }) {
+    const SUBS = { es: "subtítulos en castellano", en: "subtítulos en inglés", no: "sin subtítulos" };
+    const lineas = [];
+    for (const x of lista || []) {
+        let detalle = "";
+        if (x.audio === "en") {
+            const partes = [];
+            if (x.subs.es) partes.push(`📝 VOSE ${x.subs.es} %`);
+            if (x.subs.no) partes.push(`🎧 sin subtítulos ${x.subs.no} %`);
+            detalle = partes.join(" · ");
+        } else if (x.audio === "ja") {
+            detalle = ["es", "en", "no"]
+                .filter((s) => x.subs[s])
+                .map((s) => `${SUBS[s]} ${x.subs[s]} %`)
+                .join(" · ");
+        }
+        if (detalle) lineas.push(`${x.emoji} ${x.nombre}: ${detalle}`);
+    }
+    if (pendientes) lineas.push(`⏳ ${pendientes.toLocaleString("es")} reproducciones por revisar (se revisan poco a poco)`);
+    return lineas.join("\n");
+}
+
 /** "Lo que te falta poco": series a medias y logros de Plex casi conseguidos. */
 function lineasCasi(r) {
     const lineas = r.aMedias.map((s) => {
@@ -173,12 +198,40 @@ function bloquesPlex(r, targetId) {
     ];
 }
 
+/** Piezas de 🍿 Plex con imagen: cuenta, series y logros, récords, lo que falta poco y el detalle de idiomas. */
+function elementosPlex(r, targetId) {
+    const s = r.stats;
+    const rol = r.siguienteRol ? ` · el rol <@&${r.siguienteRol.roleId}> a los ${r.siguienteRol.umbral}` : "";
+    const series =
+        `Series terminadas: **${r.terminadas}**${r.animeTerminadas ? ` (🎌 ${r.animeTerminadas} de anime)` : ""}` +
+        ` · logros: **${r.logros.completados}**/${r.logros.total} · Gordos: **${r.gordos}**${rol}`;
+    const records = `${s.maratonHoras} h en un día · ${s.atracon} episodios de una serie en un día · ${s.noches} noches de madrugada`;
+    const elementos = [
+        textoV2(`-# <@${targetId}> · cuenta de Plex **${r.plexUsername || "?"}**`),
+        bloque("📺 Series y logros", series),
+        bloque("🔥 Récords", records),
+        bloque("🎯 Te falta poco", recortar(lineasCasi(r))),
+    ];
+    const detalle = recortar(detalleIdiomas(r.idiomas), 1024);
+    if (detalle)
+        elementos.push(
+            textoV2(
+                detalle
+                    .split("\n")
+                    .map((linea) => `-# ${linea}`)
+                    .join("\n"),
+            ),
+        );
+    return elementos;
+}
+
 /** 🍿 Plex: horas, series terminadas, idiomas, 🎰 Gordos y lo que le falta poco. Se entra desde 👤 Perfil. */
 function buildPlex(guild, ownerId, targetId, { sinDibujo = false, origen = null } = {}) {
     const propio = ownerId === targetId;
     const filas = [];
     const r = !propio && plexTrofeos.oculto(guild.id, targetId) ? "oculto" : plexResumen.resumen(guild.id, targetId);
     const bloques = [];
+    const elementos = [];
     let imagen = null;
     if (r === "oculto") {
         bloques.push(`<@${targetId}> ha ocultado sus logros de Plex. 🙈`);
@@ -187,11 +240,12 @@ function buildPlex(guild, ownerId, targetId, { sinDibujo = false, origen = null 
             `${propio ? "No tienes" : `<@${targetId}> no tiene`} la cuenta de Plex vinculada. La vincula un admin en /paneladmin → Plex.`,
         );
     } else {
-        bloques.push(...bloquesPlex(r, targetId));
+        if (sinDibujo) bloques.push(...bloquesPlex(r, targetId));
+        else elementos.push(...elementosPlex(r, targetId));
         filas.push(
             new ActionRowBuilder().addComponents(
                 new ButtonBuilder()
-                    .setCustomId(`perfil_logros_${ownerId}_${targetId}_0_0_cat-plex`)
+                    .setCustomId(conOrigen(`perfil_logros_${ownerId}_${targetId}_0_0_cat-plex`, origen))
                     .setLabel("🏅 Logros de Plex")
                     .setStyle(ButtonStyle.Secondary),
             ),
@@ -214,9 +268,22 @@ function buildPlex(guild, ownerId, targetId, { sinDibujo = false, origen = null 
         color: 0xe5a00d,
         titulo: propio ? "## 🍿 Tu Plex" : "## 🍿 Plex",
         bloques,
+        elementos,
         filas,
         ...(imagen ? { imagen } : { usuarioId: targetId }),
     });
+}
+
+/** Los roles y permisos de las recompensas, bajo un solo bloque, sin la escalera que pinta la imagen. */
+function resumenRecompensas(campos) {
+    const roles = campos.find((c) => c.name === "🏅 Roles de rango");
+    const permisos = campos.find((c) => c.name === "🔑 Permisos desbloqueables");
+    const sin = campos.find((c) => c.name === "Sin recompensas");
+    const lineas = [];
+    if (roles) lineas.push(...String(roles.value).split("\n"));
+    if (permisos) lineas.push(...String(permisos.value).split("\n"));
+    if (!lineas.length) return sin ? `Sin recompensas · ${sin.value}` : "No hay roles configurados aún.";
+    return recortarLineas(lineas.join("\n"), 2400);
 }
 
 function buildRecompensas(guild, ownerId, targetId, { sinDibujo = false, origen = null } = {}) {
@@ -228,6 +295,10 @@ function buildRecompensas(guild, ownerId, targetId, { sinDibujo = false, origen 
     if (volver) filas.push(volver);
     filas.push(filaPestanasPerfil(ownerId, targetId, "perfil"));
     if (propio) filas.push(filaMasPerfil(ownerId, targetId, null, guild.id));
+    const elementos = sinDibujo
+        ? []
+        : [textoV2(`-# ${datos.descripcion}`), bloque("🔑 Roles y permisos", resumenRecompensas(datos.campos))];
+    const bloques = sinDibujo ? [datos.descripcion, textoCampos(datos.campos)] : [];
     const sinImagen = () => buildRecompensas(guild, ownerId, targetId, { sinDibujo: true, origen });
     const imagen = sinDibujo
         ? null
@@ -235,7 +306,8 @@ function buildRecompensas(guild, ownerId, targetId, { sinDibujo = false, origen 
     return pantalla({
         color: datos.color,
         titulo: datos.titulo,
-        bloques: [datos.descripcion, textoCampos(datos.campos)],
+        bloques,
+        elementos,
         filas,
         ...(imagen ? { imagen } : { usuarioId: targetId }),
     });
