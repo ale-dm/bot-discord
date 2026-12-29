@@ -41,6 +41,7 @@ function valoresDe(modal) {
 }
 
 test("cada botón de ajustes responde: cambia la vista, abre un formulario o avisa", async () => {
+    expect(ACCIONES_BOTON.size).toBeGreaterThanOrEqual(43);
     for (const id of ACCIONES_BOTON.keys()) {
         const i = interaccion(id);
         expect(await handleSettingsButton(i)).toBe(true);

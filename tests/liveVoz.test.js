@@ -3,7 +3,7 @@
 // obligatorios (inactividad y tope de duración) — todo sin tocar audio ni sockets reales.
 process.env.GOOGLE_API_KEY = "clave-de-prueba";
 process.env.DUENDE_LIVE_IDLE_DISCONNECT_MS = "1000";
-process.env.DUENDE_LIVE_MAX_DURATION_MS = "5000";
+process.env.DUENDE_LIVE_MAX_DURATION_MS = "20000";
 
 const { EventEmitter } = require("events");
 const mockConnection = () => ({
@@ -149,30 +149,42 @@ test("parar limpia la conexión, la sesión de Gemini y avisa con el motivo", as
 });
 
 test("se corta sola tras el tiempo de inactividad configurado", async () => {
-    await liveVoz.empezarConversacion(interaccionEnVoz());
+    const onTerminada = jest.fn();
+    await liveVoz.empezarConversacion(interaccionEnVoz(), { onTerminada });
     expect(liveVoz.hayConversacionActiva(G)).toBe(true);
 
-    jest.advanceTimersByTime(20_000); // pasa de sobra el umbral + el intervalo de comprobación
+    jest.advanceTimersByTime(14_000); // antes de la primera comprobación (cada 15 s) y del tope (20 s)
+    expect(liveVoz.hayConversacionActiva(G)).toBe(true);
+    jest.advanceTimersByTime(1_000); // a los 15 s la inactividad (1 s) ya supera el umbral
     expect(liveVoz.hayConversacionActiva(G)).toBe(false);
+    expect(onTerminada).toHaveBeenCalledWith(expect.stringMatching(/sin actividad/));
 });
 
 test("se corta sola al llegar al tope de duración, aunque haya actividad", async () => {
-    await liveVoz.empezarConversacion(interaccionEnVoz());
-    // "Actividad" cada 500ms, por debajo del umbral de inactividad (1000ms) para siempre.
-    for (let t = 0; t < 10; t++) {
+    const onTerminada = jest.fn();
+    await liveVoz.empezarConversacion(interaccionEnVoz(), { onTerminada });
+    // Actividad cada 500ms (mensajes de Gemini), por debajo del umbral de inactividad (1000ms) para siempre.
+    for (let t = 0; t < 45; t++) {
         jest.advanceTimersByTime(500);
+        mockLiveCallbacks.onmessage({});
         if (!liveVoz.hayConversacionActiva(G)) break;
     }
     expect(liveVoz.hayConversacionActiva(G)).toBe(false);
+    expect(onTerminada).toHaveBeenCalledWith(expect.stringMatching(/tope de .* duración/));
 });
 
 test("con un tope de duración de 2 min o menos no avisa en el canal antes de cortar (#717)", async () => {
     const i = interaccionEnVoz();
     const onTerminada = jest.fn();
     await liveVoz.empezarConversacion(i, { onTerminada });
-    jest.advanceTimersByTime(5000);
+    for (let t = 0; t < 45; t++) {
+        jest.advanceTimersByTime(500);
+        mockLiveCallbacks.onmessage({});
+        if (!liveVoz.hayConversacionActiva(G)) break;
+    }
     expect(liveVoz.hayConversacionActiva(G)).toBe(false);
     expect(onTerminada).toHaveBeenCalledTimes(1);
+    expect(onTerminada).toHaveBeenCalledWith(expect.stringMatching(/duración/));
     expect(i.channel.send).not.toHaveBeenCalled();
 });
 

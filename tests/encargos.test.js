@@ -40,14 +40,16 @@ describe("asignación", () => {
         expect(new Set(lista.map((e) => e.categoria)).size).toBe(3);
     });
 
-    test("son siempre los mismos para la misma persona y semana, y cambian con la semana", () => {
-        expect(encargos.elegir(U, "2026-10-26")).toEqual(encargos.elegir(U, "2026-10-26"));
-        const semanas = ["2026-10-26", "2026-11-02", "2026-11-09", "2026-11-16"].map((s) =>
+    test("son siempre los mismos para la misma persona y semana, y cambian con la persona y la semana", () => {
+        const nombres = (userId, semana) =>
             encargos
-                .elegir(U, s)
+                .elegir(userId, semana)
                 .map((e) => e.encargo)
-                .join(),
-        );
+                .join();
+        expect(nombres(U, "2026-10-26")).toBe(nombres(U, "2026-10-26"));
+        expect(nombres("enc-bruno", "2026-10-26")).toBe(nombres("enc-bruno", "2026-10-26"));
+        expect(nombres("enc-bruno", "2026-10-26")).not.toBe(nombres(U, "2026-10-26"));
+        const semanas = ["2026-10-26", "2026-11-02", "2026-11-09", "2026-11-16"].map((s) => nombres(U, s));
         expect(new Set(semanas).size).toBeGreaterThan(1);
     });
 

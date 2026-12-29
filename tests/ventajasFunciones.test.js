@@ -99,22 +99,43 @@ test("#808: la lotería da boletos extra en los niveles 20 y 30", () => {
 });
 
 test("#808: en los sorteos, quien tiene más nivel pesa más al elegir ganador", () => {
-    expect(
+    const elige = (rng, pesoA) =>
         sorteos.elegirGanadores(
             ["a", "b"],
             1,
-            () => 0.1,
-            (id) => (id === "a" ? 3 : 1),
-        ),
-    ).toEqual(["a"]);
-    expect(
-        sorteos.elegirGanadores(
-            ["a", "b"],
-            1,
-            () => 0.9,
-            (id) => (id === "a" ? 3 : 1),
-        ),
-    ).toEqual(["b"]);
+            () => rng,
+            (id) => (id === "a" ? pesoA : pesoA === 3 ? 1 : 3),
+        );
+    // Con pesos 3:1 la frontera está en 3/4 = 0.75; con 1:3, en 1/4 = 0.25.
+    expect(elige(0.74, 3)).toEqual(["a"]);
+    expect(elige(0.76, 3)).toEqual(["b"]);
+    expect(elige(0.24, 1)).toEqual(["a"]);
+    expect(elige(0.26, 1)).toEqual(["b"]);
+});
+
+test("#808: cerrar el sorteo pasa los pesos de las ventajas de nivel", () => {
+    const G = nuevo("g-ventaja-sorteo");
+    const alto = nuevo("u-sorteo");
+    const bajo = nuevo("u-sorteo");
+    conNivel(G, alto, 20); // ventaja de sorteos: +1 (peso 2 frente a 1)
+    const crearSorteo = () =>
+        sorteos.crear({
+            guildId: G,
+            channelId: "canal",
+            premioTipo: "dinero",
+            premioValor: 100,
+            premioNombre: "100",
+            ganadores: 1,
+            horas: 1,
+            creadorId: "admin",
+            ahora: Date.UTC(2026, 0, 1),
+        }).sorteo;
+    const s1 = crearSorteo();
+    jest.spyOn(Math, "random").mockReturnValue(0.66); // < 2/3: gana el de peso 2
+    expect(sorteos.cerrar(s1.id, [alto, bajo], s1.fin).ganadores[0].userId).toBe(alto);
+    const s2 = crearSorteo();
+    jest.spyOn(Math, "random").mockReturnValue(0.67); // > 2/3: gana el de peso 1
+    expect(sorteos.cerrar(s2.id, [alto, bajo], s2.fin).ganadores[0].userId).toBe(bajo);
 });
 
 test("#804: el Duende guarda más notas desde el nivel 12 y pasa más al prompt", () => {

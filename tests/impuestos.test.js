@@ -17,8 +17,10 @@ test("sin ninguna regla, al primer cálculo se siembra la de por defecto (5% sob
     expect(impuestos.listarReglas(G)).toMatchObject([{ base: "ingreso", tipoMovimiento: null, porcentaje: 5, activo: true }]);
 });
 
-test("no cobra nada a los tipos siempre excluidos (transferencia, banco, admin)", () => {
-    for (const tipo of impuestos.TIPOS_EXCLUIDOS) {
+test("no cobra nada a los tipos siempre excluidos (transferencia, banco, admin y prestamo)", () => {
+    const excluidos = ["transferencia", "banco", "admin", "prestamo"];
+    expect(impuestos.TIPOS_EXCLUIDOS).toEqual(excluidos);
+    for (const tipo of excluidos) {
         expect(impuestos.calcularImpuesto(G, tipo, 1000)).toBeNull();
     }
 });
