@@ -11,7 +11,7 @@ const COLOR = 0x3498db;
 
 function filaVolver(userId) {
     return new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId(`perfil_eco_${userId}_${userId}`).setLabel("◀ Economía").setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder().setCustomId(`perfil_ecosec_${userId}_${userId}_retos`).setLabel("◀ Economía").setStyle(ButtonStyle.Secondary),
     );
 }
 

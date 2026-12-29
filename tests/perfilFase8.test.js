@@ -76,13 +76,22 @@ describe("patrimonio: previsión y resumen (#347, #350)", () => {
 
     test("💰 Economía lo enseña: próximo cobro solo en la propia, y 'sin cobros' si no hay", async () => {
         const u = cuenta("f8-eco", 100, 100);
-        const propio = await economia.buildEconomia({ viewerId: u, nombre: "yo", guildId: "g" });
-        expect(textoV2(propio)).toContain("🏦 Patrimonio");
-        expect(textoV2(propio)).toContain("⏳ Próximo cobro de patrimonio");
-        expect(textoV2(propio)).toContain("📈 Últimos 30 días");
-        expect(campoV2(propio, "🏦 Patrimonio")).toBe("Sin cobros de patrimonio todavía");
-        expect(campoV2(propio, "⏳ Próximo cobro de patrimonio")).toMatch(/próximo chequeo/);
-        const ajeno = await economia.buildEconomia({ viewerId: "otra-persona", targetId: u, nombre: "u", guildId: "g" });
+        const propio = await economia.buildEconomia({ viewerId: u, nombre: "yo", guildId: "g", seccion: "evolucion" });
+        expect(textoV2(propio)).toContain("### 🏦 Patrimonio");
+        expect(textoV2(propio)).toContain("Sin cobros de patrimonio todavía");
+        // Lo vacío no se enseña: sin fecha de próximo ciclo ni historial de 30 días no salen esas líneas.
+        expect(textoV2(propio)).not.toContain("⏳ Próximo cobro de patrimonio");
+        expect(textoV2(propio)).not.toContain("📈 Últimos 30 días");
+        db.prepare("INSERT INTO patrimonio_usuario (userId, ultimo_ciclo) VALUES (?, ?)").run(u, Date.now());
+        const conFecha = await economia.buildEconomia({ viewerId: u, nombre: "yo", guildId: "g", seccion: "evolucion" });
+        expect(textoV2(conFecha)).toContain("⏳ Próximo cobro de patrimonio");
+        const ajeno = await economia.buildEconomia({
+            viewerId: "otra-persona",
+            targetId: u,
+            nombre: "u",
+            guildId: "g",
+            seccion: "evolucion",
+        });
         expect(textoV2(ajeno)).not.toContain("⏳ Próximo cobro de patrimonio");
     });
 });
@@ -130,9 +139,9 @@ describe("economía oculta a los demás (#377)", () => {
         const ajeno = await economia.buildEconomia({ viewerId: "curioso", targetId: dueno, nombre: "dueño", guildId: "g" });
         expect(textoV2(ajeno)).toMatch(/ha ocultado su economía/);
         expect(textoV2(ajeno)).not.toContain("**💵 Efectivo**");
-        const propio = await economia.buildEconomia({ viewerId: dueno, nombre: "yo", guildId: "g" });
+        const propio = await economia.buildEconomia({ viewerId: dueno, nombre: "yo", guildId: "g", sinDibujo: true, seccion: "seguridad" });
         expect(textoV2(propio)).toContain("**💵 Efectivo**");
-        expect(idsV2(propio)).toContain("dinero_privada_0");
+        expect(idsV2(propio).some((id) => id.startsWith("dinero_privada_0_sec_"))).toBe(true);
 
         const i = {
             customId: `dinero_mov_todo_0_${dueno}`,

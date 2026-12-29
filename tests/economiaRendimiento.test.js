@@ -109,7 +109,7 @@ describe("resumen del casino (#484)", () => {
 
 describe("valoración de la cartera en caché (#487)", () => {
     const ahora = new Date("2026-10-13T12:00:00Z").getTime();
-    const pintar = (u) => economia.buildEconomia({ viewerId: u, nombre: "x", guildId: G });
+    const pintar = (u) => economia.buildEconomia({ viewerId: u, nombre: "x", guildId: G, seccion: "fuera" });
     let valorar;
 
     beforeEach(() => {

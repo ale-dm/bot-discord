@@ -115,7 +115,7 @@ describe("pantalla", () => {
         const p = pantallaEncargos(G, U);
         expect(Object.keys(camposV2(p))).toHaveLength(3);
         const botones = botonesV2(p);
-        expect(botones.map((b) => [b.custom_id, Boolean(b.disabled)])).toEqual([[`perfil_eco_${U}_${U}`, false]]);
+        expect(botones.map((b) => [b.custom_id, Boolean(b.disabled)])).toEqual([[`perfil_ecosec_${U}_${U}_retos`, false]]);
         expect(Object.values(camposV2(p)).some((v) => v.includes("✅ cobrado"))).toBeTruthy();
     });
 

@@ -1,10 +1,5 @@
-// Pestaña 💰 Economía de /perfil: 💵 efectivo (lo que gastas) y 🏦 banco (el sitio seguro), lo ganado y
-// perdido en el casino, la cartera cripto y los objetos; en tu perfil, con Ingresar, Sacar, Transferir,
-// Movimientos (historial con filtro por tipo) y el 🧙 préstamo del Duende si hay uno (con
-// su botón para devolverlo: systems/prestamos). En el de otro se ve todo, pero sin acciones.
-// También el botón "💵 Sacar del banco" que ponen el casino, la tienda y la cripto cuando no te llega el
-// efectivo. Los datos, en systems/dinero; los botones dinero_* los atiende src/perfil/dinero.
-// La imagen dibujada del reparto del patrimonio y la línea de movimientos llega en #1075.
+// Pestaña 💰 Economía de /perfil: portada corta con secciones que se abren (#1257), donut animado al entrar y
+// cada acción en su fila. Los datos, en systems/dinero; los botones dinero_* los atiende src/perfil/dinero.
 const {
     ActionRowBuilder,
     ButtonBuilder,
@@ -25,10 +20,13 @@ const { pantalla } = require("./perfil/pantallaV2");
 const { nombreDePerfil } = require("./perfil/basicos");
 const { metaEconomia } = require("./perfil/imagenEconomia");
 const { metaMovimientos } = require("./perfil/imagenMovimientos");
-const { POR_PAGINA, signo, resumenCasino, carteraDe, camposEconomia } = require("./economiaCampos");
+const { POR_PAGINA, signo, resumenCasino, carteraDe, datosPatrimonio } = require("./economiaCampos");
+const { seccionAbierta, elementosEconomia } = require("./economiaSecciones");
 
-function botonVolver(viewerId, targetId) {
-    return new ButtonBuilder().setCustomId(`perfil_eco_${viewerId}_${targetId}`).setLabel("◀ Economía").setStyle(ButtonStyle.Secondary);
+/** Botón para volver a Economía (portada o a una sección concreta si se abrió desde ella). */
+function botonVolver(viewerId, targetId, seccion = null) {
+    const customId = seccion ? `perfil_ecosec_${viewerId}_${targetId}_${seccion}` : `perfil_eco_${viewerId}_${targetId}`;
+    return new ButtonBuilder().setCustomId(customId).setLabel("◀ Economía").setStyle(ButtonStyle.Secondary);
 }
 
 /**
@@ -45,75 +43,9 @@ function lineaDinero(userId) {
     return `💵 Efectivo: **${fmtNumero(c.efectivo)}** 🪙 · 🏦 Banco: **${fmtNumero(c.banco)}** 🪙`;
 }
 
-// Las filas de botones: acciones de dinero (solo en la propia cuenta), movimientos, 📨 Invitaciones y el préstamo; los
-// negocios y el límite de pérdidas en su fila: la de acciones ya puede tener 5 botones.
-function filaAccionesEconomia(c, movimientos) {
-    return new ActionRowBuilder().addComponents(
-        new ButtonBuilder()
-            .setCustomId("dinero_ingresar")
-            .setLabel("🏦 Ingresar")
-            .setStyle(ButtonStyle.Primary)
-            .setDisabled(c.efectivo <= 0),
-        new ButtonBuilder()
-            .setCustomId("dinero_sacar")
-            .setLabel("💵 Sacar")
-            .setStyle(ButtonStyle.Success)
-            .setDisabled(c.banco <= 0),
-        new ButtonBuilder()
-            .setCustomId("dinero_transferir")
-            .setLabel("💸 Transferir")
-            .setStyle(ButtonStyle.Secondary)
-            .setDisabled(c.efectivo <= 0),
-        movimientos,
-        // 📋 Encargos semanales (#523): tres retos por semana con recompensa.
-        new ButtonBuilder().setCustomId("encargos_ver").setLabel("📋 Encargos").setStyle(ButtonStyle.Primary),
-    );
-}
-
-/** 📨 Invitaciones (#1073) y, si hay préstamo, el botón para devolverlo: en la misma fila para no pasar de 5. */
-function filaExtraEconomia(viewerId, targetId, prestamo) {
-    const botones = [];
-    if (prestamo) {
-        botones.push(
-            new ButtonBuilder()
-                .setCustomId("dinero_prestamo_devolver")
-                .setLabel(`🧙 Devolver ${fmtNumero(prestamo.falta)} al Duende`)
-                .setStyle(ButtonStyle.Success),
-        );
-    }
-    botones.push(
-        new ButtonBuilder()
-            .setCustomId(`perfil_eco_invitaciones_${viewerId}_${targetId}`)
-            .setLabel("📨 Invitaciones")
-            .setStyle(ButtonStyle.Secondary),
-    );
-    return new ActionRowBuilder().addComponents(...botones);
-}
-
-function filaNegociosEconomia(viewerId) {
-    return new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("dinero_negocios").setLabel("🏪 Negocios").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId("dinero_limite").setLabel("🛡️ Límite de pérdidas").setStyle(ButtonStyle.Secondary),
-        // 🛡️ Seguro antirrobo (#526): comprar o renovar la protección contra /robar.
-        new ButtonBuilder().setCustomId("dinero_seguro").setLabel("🛡️ Seguro antirrobo").setStyle(ButtonStyle.Secondary),
-        // 📈 Depósito a plazo (#518): guardar dinero del banco con interés.
-        new ButtonBuilder().setCustomId("dinero_deposito").setLabel("📈 Depósito").setStyle(ButtonStyle.Secondary),
-        // 🙈 Ocultar mi economía a los demás (#377): el botón dice lo que hará.
-        new ButtonBuilder()
-            .setCustomId(`dinero_privada_${privacidad.oculta(viewerId) ? 0 : 1}`)
-            .setLabel(privacidad.oculta(viewerId) ? "👁️ Enseñar mi economía y rankings" : "🙈 Ocultar mi economía y rankings")
-            .setStyle(ButtonStyle.Secondary),
-    );
-}
-
-function filasEconomia({ viewerId, targetId, propio, c, prestamo, guildId = null }) {
-    const movimientos = new ButtonBuilder()
-        .setCustomId(`dinero_mov_todo_0_${targetId}`)
-        .setLabel("📜 Movimientos")
-        .setStyle(ButtonStyle.Secondary);
-    const acciones = propio ? filaAccionesEconomia(c, movimientos) : new ActionRowBuilder().addComponents(movimientos);
-    const extra = propio ? [filaExtraEconomia(viewerId, targetId, prestamo), filaNegociosEconomia(viewerId)] : [];
-    const filas = [acciones, ...extra, filaPestanasPerfil(viewerId, targetId, "eco")];
+/** Las pestañas y, en tu propia economía, el desplegable Más; las acciones van dentro de las secciones. */
+function filasEconomia(viewerId, targetId, propio, guildId = null) {
+    const filas = [filaPestanasPerfil(viewerId, targetId, "eco")];
     if (propio) filas.push(filaMasPerfil(viewerId, targetId, null, guildId));
     return filas;
 }
@@ -130,10 +62,21 @@ function pantallaOculta(viewerId, targetId, nombre) {
 
 /**
  * La pestaña Economía. `viewerId` mira, `targetId` es de quien es; si son la misma persona, con acciones.
+ * `seccion` abre directamente una sección (`mover`, `retos`, `seguridad`, `evolucion`, `fuera`); si no vale
+ * o es de otra persona y no se puede ver, sale la portada.
  * @returns {Promise<object>} payload
  */
-async function buildEconomia({ viewerId, targetId = viewerId, nombre, guildId = null, guild = null, aviso = null, sinDibujo = false }) {
-    const propio = viewerId === targetId;
+async function buildEconomia({
+    viewerId,
+    targetId = viewerId,
+    nombre,
+    guildId = null,
+    guild = null,
+    aviso = null,
+    sinDibujo = false,
+    seccion = null,
+}) {
+    const propio = String(viewerId) === String(targetId);
     if (!privacidad.puedeVer(viewerId, targetId)) return pantallaOculta(viewerId, targetId, nombre);
     const c = dinero.cuenta(targetId);
     const { ganado, perdido } = resumenCasino(targetId);
@@ -143,8 +86,11 @@ async function buildEconomia({ viewerId, targetId = viewerId, nombre, guildId = 
     const negocios = Math.max(0, Math.floor(Number(patrimonio.valorNegocios(targetId)) || 0));
     const cripto = Math.max(0, Math.floor(Number(cartera.total) || 0));
     const totalNeto = c.efectivo + c.banco + negocios + cripto;
-
-    const datos = camposEconomia({
+    const activa = seccionAbierta(seccion, propio);
+    const patrim = datosPatrimonio(targetId, propio);
+    const elementos = elementosEconomia({
+        viewerId,
+        targetId,
         nombre,
         aviso,
         c,
@@ -155,11 +101,13 @@ async function buildEconomia({ viewerId, targetId = viewerId, nombre, guildId = 
         prestamo,
         patrimonioNeto: { ...c, negocios, cripto, total: totalNeto },
         propio,
-        targetId,
+        seccion: activa,
+        sinDibujo,
+        ...patrim,
     });
     const miembro = guild?.members?.cache?.get?.(String(targetId)) || null;
     const nombreImagen = miembro ? nombreDePerfil(miembro, targetId) : nombre;
-    const sinImagen = () => buildEconomia({ viewerId, targetId, nombre, guildId, guild, aviso, sinDibujo: true });
+    const sinImagen = () => buildEconomia({ viewerId, targetId, nombre, guildId, guild, aviso, sinDibujo: true, seccion: activa });
     const imagen = sinDibujo
         ? null
         : metaEconomia({
@@ -171,9 +119,8 @@ async function buildEconomia({ viewerId, targetId = viewerId, nombre, guildId = 
           });
     return pantalla({
         color: 0xf1c40f,
-        titulo: datos.titulo,
-        bloques: datos.bloques,
-        filas: filasEconomia({ viewerId, targetId, propio, c, prestamo, guildId }),
+        elementos,
+        filas: filasEconomia(viewerId, targetId, propio, guildId),
         ...(imagen ? { imagen } : {}),
     });
 }
@@ -212,7 +159,7 @@ function navMovimientos(viewerId, targetId, tipo, pagina, paginas) {
             .setLabel("▶")
             .setStyle(ButtonStyle.Secondary)
             .setDisabled(pagina >= paginas - 1),
-        botonVolver(viewerId, targetId),
+        botonVolver(viewerId, targetId, "evolucion"),
     );
     if (viewerId === targetId) {
         nav.addComponents(
@@ -241,7 +188,10 @@ function buildMovimientos(viewerId, targetId, tipo = "todo", pagina = 0, { sinDi
             color: 0x95a5a6,
             titulo: "## 📜 Movimientos",
             bloques: [`<@${targetId}> ha ocultado su economía. 🙈`],
-            filas: [botonVolver(viewerId, targetId), filaPestanasPerfil(viewerId, targetId, "eco")],
+            filas: [
+                new ActionRowBuilder().addComponents(botonVolver(viewerId, targetId, "evolucion")),
+                filaPestanasPerfil(viewerId, targetId, "eco"),
+            ],
         });
     }
     const filtro = tipo === "todo" ? null : tipo;
@@ -283,20 +233,17 @@ function lineasRicos(limite = 10, presentes = null) {
         );
 }
 
-function buildElegirDestinatario(viewerId) {
+function buildElegirDestinatario(viewerId, seccion = null) {
+    const customId = seccion ? `dinero_transferir_a_sec_${seccion}` : "dinero_transferir_a";
     return pantalla({
         color: 0x3498db,
         titulo: "## 💸 Transferir",
         bloques: ["¿A quién? Se transfiere de tu 💵 efectivo al suyo."],
         filas: [
             new ActionRowBuilder().addComponents(
-                new UserSelectMenuBuilder()
-                    .setCustomId("dinero_transferir_a")
-                    .setPlaceholder("Elige a quién")
-                    .setMinValues(1)
-                    .setMaxValues(1),
+                new UserSelectMenuBuilder().setCustomId(customId).setPlaceholder("Elige a quién").setMinValues(1).setMaxValues(1),
             ),
-            new ActionRowBuilder().addComponents(botonVolver(viewerId, viewerId)),
+            new ActionRowBuilder().addComponents(botonVolver(viewerId, viewerId, seccion)),
         ],
         usuarioId: viewerId,
     });

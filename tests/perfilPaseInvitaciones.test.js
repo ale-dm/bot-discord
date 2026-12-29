@@ -393,7 +393,7 @@ test("💰 Economía con 📨 Invitaciones: solo en la tuya, se abre en privado,
         Date.now(),
     );
     const propia = comprobar(
-        await economia.buildEconomia({ viewerId: U, targetId: U, nombre: "u", guildId: G }),
+        await economia.buildEconomia({ viewerId: U, targetId: U, nombre: "u", guildId: G, seccion: "retos" }),
         "economía con invitaciones",
     );
     expect(ids(propia)).toContain(`perfil_eco_invitaciones_${U}_${U}`);
@@ -409,7 +409,7 @@ test("💰 Economía con 📨 Invitaciones: solo en la tuya, se abre en privado,
     expect(texto(oculta)).toMatch(/ha ocultado su economía/);
     expect(ids(oculta).some((id) => id.startsWith("perfil_eco_invitaciones_"))).toBe(false);
     const propiaOculta = comprobar(
-        await economia.buildEconomia({ viewerId: U, targetId: U, nombre: "u", guildId: G }),
+        await economia.buildEconomia({ viewerId: U, targetId: U, nombre: "u", guildId: G, seccion: "retos" }),
         "economía propia oculta a los demás",
     );
     expect(ids(propiaOculta)).toContain(`perfil_eco_invitaciones_${U}_${U}`);
@@ -428,7 +428,7 @@ test("💰 Economía con 📨 Invitaciones: solo en la tuya, se abre en privado,
     expect(texto(abierta)).toContain("Invita con un enlace");
     expect(texto(abierta)).toContain("⏳ 1 pendientes");
     expect(texto(abierta)).toContain("inv-luis");
-    expect(ids(abierta)).toContain(`perfil_eco_${U}_${U}`);
+    expect(ids(abierta)).toContain(`perfil_ecosec_${U}_${U}_retos`);
 
     // En un mensaje privado del perfil navega en el mismo mensaje.
     const privada = interaccion(`perfil_eco_invitaciones_${U}_${U}`, { message: mensajePrivado() });

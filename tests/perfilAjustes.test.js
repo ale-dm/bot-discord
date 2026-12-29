@@ -251,7 +251,7 @@ test("cambiar algo en Mis ajustes se refleja en la pantalla de origen y al revé
     const ocultar = interaccion(`perfil_ajustesel_${U}_${U}`, { values: ["economia"] });
     await ajustes.handleSelect(null, ocultar);
     expect(privacidad.oculta(U)).toBe(true);
-    const eco = comprobar(await economia.buildEconomia({ viewerId: U, nombre: "u", guildId: G }), "economía oculta");
+    const eco = comprobar(await economia.buildEconomia({ viewerId: U, nombre: "u", guildId: G, seccion: "seguridad" }), "economía oculta");
     expect(eco.components[0].toJSON().components.some((c) => JSON.stringify(c).includes("👁️ Enseñar mi economía"))).toBe(true);
     const dineroI = interaccion("dinero_privada_0", {
         message: { id: nuevoId("eco"), flags: FLAG_V2 | MessageFlags.Ephemeral, interaction: { user: { id: U } } },

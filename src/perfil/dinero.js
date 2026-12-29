@@ -6,6 +6,7 @@ const { MessageFlags, AttachmentBuilder } = require("discord.js");
 const { csvDeMovimientos, TOPE_FILAS } = require("../systems/movimientosCsv");
 const dinero = require("../systems/dinero");
 const economia = require("../paneles/economia");
+const { EXPLICACION } = require("../paneles/economiaCampos");
 const { importeElegido } = require("../paneles/importes");
 const prestamos = require("../systems/prestamos");
 const privacidad = require("../systems/privacidadEconomia");
@@ -14,7 +15,6 @@ const tienda = require("../systems/tienda");
 const guildSettings = require("../systems/guildSettings");
 const panelCasino = require("../paneles/casino");
 const { edicionV2 } = require("../paneles/v2Comun");
-const { esV2 } = require("../paneles/v2");
 const { enviarConImagen } = require("../paneles/perfil/imagen");
 const panelTienda = require("../paneles/tienda");
 const panelCripto = require("../paneles/cripto");
@@ -27,49 +27,20 @@ const depositosEnvios = require("../discord/envios/depositos");
 const panelLimite = require("../paneles/limitePerdidas");
 const limitePerdidas = require("../systems/limitePerdidas");
 const { esDeMensaje, responderPrivado } = require("./respuestaV2");
+const {
+    avisoRapido,
+    economiaPropia,
+    editar,
+    responderPanel,
+    avisoTrasDefer,
+    ownerDe,
+    conSeccion,
+    partirSeccion,
+    seccionDeVolver,
+} = require("./dineroComun");
 const { createLogger } = require("../core/logger");
 
 const log = createLogger("Dinero");
-
-const avisoRapido = (content) => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
-
-const economiaPropia = (interaction, aviso = null) =>
-    economia.buildEconomia({
-        viewerId: interaction.user.id,
-        nombre: interaction.user.username,
-        guildId: interaction.guildId,
-        guild: interaction.guild,
-        aviso,
-    });
-
-/** Edita el mensaje actual (V2 conservando solo los adjuntos del payload; los clásicos de casino/cripto/tienda igual). */
-async function editar(interaction, payloadOThunk) {
-    const construir = typeof payloadOThunk === "function" ? payloadOThunk : () => payloadOThunk;
-    const cuerpo = (payload) => (esV2(payload) ? edicionV2(payload, { conservarAdjuntos: true }) : payload);
-    if (typeof interaction.deferUpdate === "function" && typeof interaction.editReply === "function") {
-        await interaction.deferUpdate();
-        const payload = await construir();
-        return enviarConImagen(interaction, "editReply", payload, { cuerpo });
-    }
-    const payload = await construir();
-    return enviarConImagen(interaction, "update", payload, { cuerpo });
-}
-
-/** Responde en el mensaje si viene de uno; si no, abre un mensaje privado V2. */
-async function responderPanel(interaction, payloadOThunk) {
-    if (esDeMensaje(interaction)) return editar(interaction, payloadOThunk);
-    return responderPrivado(interaction, payloadOThunk, { marcar: false });
-}
-
-/** Aviso privado después de un deferUpdate (cuando el panel no cambia). */
-async function avisoTrasDefer(interaction, mensaje) {
-    if (typeof interaction.followUp === "function") return interaction.followUp(avisoRapido(mensaje));
-    if (typeof interaction.reply === "function") return interaction.reply(avisoRapido(mensaje));
-}
-
-function ownerDe(interaction) {
-    return interaction.message?.interaction?.user?.id || interaction.message?.interactionMetadata?.user?.id || null;
-}
 
 // Pantallas a las que se vuelve después de "💵 Sacar del banco" (el customId del botón que las pinta).
 async function repintar(volver, interaction) {
@@ -89,21 +60,35 @@ async function repintar(volver, interaction) {
 }
 
 async function devolverPrestamo(interaction) {
+    const { seccion } = partirSeccion(interaction.customId);
     const r = prestamos.devolver(interaction.user.id);
     if (!r.ok) return interaction.reply(avisoRapido(r.mensaje));
     log.info(`${interaction.user.tag}: ${r.mensaje.replace(/\*/g, "")}`);
-    return editar(interaction, () => economiaPropia(interaction, r.mensaje));
+    return editar(interaction, () => economiaPropia(interaction, r.mensaje, seccion));
 }
 
 function abrirSacar(interaction) {
     const volver = interaction.customId.replace(/^dinero_sacar_?/, "");
+    const seccion = seccionDeVolver(volver);
+    const sufijo = seccion ? `sec_${seccion}` : volver;
     return interaction.showModal(
         economia.modalCantidad(
-            `dinero_modal_sacar${volver ? `_${volver}` : ""}`,
+            `dinero_modal_sacar${sufijo ? `_${sufijo}` : ""}`,
             "💵 Sacar del banco",
             dinero.cuenta(interaction.user.id).banco,
         ),
     );
+}
+
+function abrirIngresar(interaction) {
+    const { seccion } = partirSeccion(interaction.customId);
+    const customId = conSeccion("dinero_modal_ingresar", seccion);
+    return interaction.showModal(economia.modalCantidad(customId, "🏦 Ingresar en el banco", dinero.cuenta(interaction.user.id).efectivo));
+}
+
+function abrirTransferir(interaction) {
+    const { seccion } = partirSeccion(interaction.customId);
+    return editar(interaction, () => economia.buildElegirDestinatario(interaction.user.id, seccion));
 }
 
 function movimientos(interaction) {
@@ -116,8 +101,13 @@ function movimientos(interaction) {
 
 // 🙈 Ocultar (1) o enseñar (0) tu economía a los demás (#377).
 function ocultarEconomia(interaction) {
-    privacidad.fijar(interaction.user.id, interaction.customId === "dinero_privada_1");
-    return editar(interaction, () => economiaPropia(interaction));
+    const { base, seccion } = partirSeccion(interaction.customId);
+    privacidad.fijar(interaction.user.id, base === "dinero_privada_1");
+    return editar(interaction, () => economiaPropia(interaction, null, seccion));
+}
+
+function mostrarInformacion(interaction) {
+    return interaction.reply(avisoRapido(EXPLICACION));
 }
 
 // 📤 Exporta tus movimientos (con el filtro activo) a un CSV que solo ves tú (#411).
@@ -232,7 +222,7 @@ function abrirDepositoModal(interaction, cantidad) {
 }
 
 // Transferencia: lo único lento es buscar el nombre de destino, así que primero se difiere la edición.
-async function transferirModal(interaction, userId, destinoId, cantidad) {
+async function transferirModal(interaction, userId, destinoId, cantidad, seccion = null) {
     const desdeMensaje = esDeMensaje(interaction);
     const diferible = desdeMensaje && typeof interaction.deferUpdate === "function" && typeof interaction.editReply === "function";
     if (diferible) {
@@ -241,7 +231,7 @@ async function transferirModal(interaction, userId, destinoId, cantidad) {
         const r = dinero.transferir(userId, destinoId, cantidad, { de: interaction.user.username, a: destino?.username || destinoId });
         if (!r.ok) return avisoTrasDefer(interaction, r.mensaje);
         log.info(`${interaction.user.tag}: ${r.mensaje.replace(/\*/g, "")}`);
-        const payload = await economiaPropia(interaction, r.mensaje);
+        const payload = await economiaPropia(interaction, r.mensaje, seccion);
         return enviarConImagen(interaction, "editReply", payload, {
             cuerpo: (p) => edicionV2(p, { conservarAdjuntos: true }),
         });
@@ -250,13 +240,14 @@ async function transferirModal(interaction, userId, destinoId, cantidad) {
     const r = dinero.transferir(userId, destinoId, cantidad, { de: interaction.user.username, a: destino?.username || destinoId });
     if (!r.ok) return interaction.reply(avisoRapido(r.mensaje));
     log.info(`${interaction.user.tag}: ${r.mensaje.replace(/\*/g, "")}`);
-    return responderPanel(interaction, () => economiaPropia(interaction, r.mensaje));
+    return responderPanel(interaction, () => economiaPropia(interaction, r.mensaje, seccion));
 }
 
 // Los botones de dinero_*, en orden: el primero cuyo customId encaja se atiende. Cada caso llama a su caso de uso (systems/dinero,
 // prestamos, negocios) o pinta su pantalla (paneles/economia, negocios); aquí no hay reglas (#476).
 const RUTAS_BOTON = [
     ["dinero_panel", async (i) => editar(i, () => economiaPropia(i))],
+    ["dinero_info", mostrarInformacion],
     // 🛡️ Seguro antirrobo (#526).
     ["dinero_seguro", async (i) => editar(i, () => panelSeguro.buildSeguro(i.user.id, i.guildId))],
     ["dinero_seguro_comprar", comprarSeguro],
@@ -266,8 +257,8 @@ const RUTAS_BOTON = [
     ["dinero_deposito_cancelar", confirmarCancelarDeposito],
     ["dinero_deposito_confirmar", cancelarDeposito],
     // 🧙 Devolver el préstamo del Duende (F-DU-03), todo lo que falta, del efectivo.
-    ["dinero_prestamo_devolver", devolverPrestamo],
-    ["dinero_transferir", async (i) => editar(i, () => economia.buildElegirDestinatario(i.user.id))],
+    [(id) => id === "dinero_prestamo_devolver" || id.startsWith("dinero_prestamo_devolver_sec_"), devolverPrestamo],
+    [(id) => id === "dinero_transferir" || id.startsWith("dinero_transferir_sec_"), abrirTransferir],
     // 🛡️ Límite de pérdidas personal (#319).
     ["dinero_limite", async (i) => editar(i, () => panelLimite.buildLimite(i.user.id))],
     ["dinero_limite_editar", async (i) => i.showModal(panelLimite.modalLimite(i.user.id))],
@@ -279,24 +270,26 @@ const RUTAS_BOTON = [
         async (i) =>
             i.showModal(economia.modalCantidad("dinero_modal_depositar_negocio", "🧼 Depositar dinero negro", dinero.negro(i.user.id))),
     ],
-    [
-        "dinero_ingresar",
-        async (i) =>
-            i.showModal(economia.modalCantidad("dinero_modal_ingresar", "🏦 Ingresar en el banco", dinero.cuenta(i.user.id).efectivo)),
-    ],
+    [(id) => id === "dinero_ingresar" || id.startsWith("dinero_ingresar_sec_"), abrirIngresar],
     // dinero_sacar (desde Economía) o dinero_sacar_{volver} (desde otra pantalla).
     [(id) => id === "dinero_sacar" || id.startsWith("dinero_sacar_"), abrirSacar],
     // dinero_mov_{tipo}_{pagina}[_{de quién}] (sin "de quién", los tuyos: mensajes de antes).
     [(id) => id.startsWith("dinero_mov_"), movimientos],
     [(id) => id.startsWith("dinero_exportar_"), exportarMovimientos],
-    [(id) => id === "dinero_privada_0" || id === "dinero_privada_1", ocultarEconomia],
+    [(id) => /^dinero_privada_[01](?:_sec_[a-z]+)?$/.test(id), ocultarEconomia],
 ].map(([encaja, manejador]) => [typeof encaja === "string" ? (id) => id === encaja : encaja, manejador]);
 
 module.exports = {
     componentHandlers: [
         { types: ["button"], prefixes: ["dinero_"], method: "handleButton", acl: "perfil" },
         { types: ["stringSelect"], prefixes: ["dinero_filtro_", "dinero_negocio_"], method: "handleSelect", acl: "perfil" },
-        { types: ["userSelect"], ids: ["dinero_transferir_a"], method: "handleSelect", acl: "perfil" },
+        {
+            types: ["userSelect"],
+            ids: ["dinero_transferir_a"],
+            prefixes: ["dinero_transferir_a_sec_"],
+            method: "handleSelect",
+            acl: "perfil",
+        },
         { types: ["modal"], prefixes: ["dinero_modal_"], method: "handleModal", acl: "perfil" },
     ],
 
@@ -336,13 +329,15 @@ module.exports = {
             if (!privacidad.puedeVer(userId, targetId)) return interaction.reply(avisoRapido("🙈 Esa persona ha ocultado su economía."));
             return editar(interaction, () => economia.buildMovimientos(userId, targetId, interaction.values[0], 0));
         }
-        if (interaction.customId === "dinero_transferir_a") {
+        if (interaction.customId === "dinero_transferir_a" || interaction.customId.startsWith("dinero_transferir_a_sec_")) {
+            const seccion = interaction.customId.startsWith("dinero_transferir_a_sec_")
+                ? interaction.customId.replace("dinero_transferir_a_sec_", "")
+                : null;
             const destino = interaction.users?.first?.() || { id: interaction.values[0] };
             if (destino.bot) return interaction.reply(avisoRapido("❌ No se puede transferir a un bot."));
             if (destino.id === userId) return interaction.reply(avisoRapido("❌ No puedes transferirte a ti mismo."));
-            return interaction.showModal(
-                economia.modalCantidad(`dinero_modal_transferir_${destino.id}`, "💸 Transferir efectivo", dinero.efectivo(userId)),
-            );
+            const customId = conSeccion(`dinero_modal_transferir_${destino.id}`, seccion);
+            return interaction.showModal(economia.modalCantidad(customId, "💸 Transferir efectivo", dinero.efectivo(userId)));
         }
     },
 
@@ -363,11 +358,13 @@ module.exports = {
             return responderPanel(interaction, () => panelNegocios.buildNegocios(userId, r2.mensaje));
         }
         if (id.startsWith("dinero_modal_transferir_")) {
-            return transferirModal(interaction, userId, id.replace("dinero_modal_transferir_", ""), cantidad);
+            const { base, seccion } = partirSeccion(id);
+            return transferirModal(interaction, userId, base.replace("dinero_modal_transferir_", ""), cantidad, seccion);
         }
+        const esIngreso = id === "dinero_modal_ingresar" || id.startsWith("dinero_modal_ingresar_sec_");
         let r;
         let volver = null;
-        if (id === "dinero_modal_ingresar") r = dinero.ingresar(userId, cantidad);
+        if (esIngreso) r = dinero.ingresar(userId, cantidad);
         else if (id.startsWith("dinero_modal_sacar")) {
             r = dinero.sacar(userId, cantidad);
             volver = id.replace(/^dinero_modal_sacar_?/, "") || null;
@@ -375,11 +372,20 @@ module.exports = {
 
         if (!r.ok) return interaction.reply(avisoRapido(r.mensaje));
         log.info(`${interaction.user.tag}: ${r.mensaje.replace(/\*/g, "")}`);
-        // Se repinta la pantalla de la que venía el formulario: Economía, o la del casino/tienda/cripto.
-        const payloadThunk = () => (volver ? repintar(volver, interaction) : economiaPropia(interaction, r.mensaje));
+        // Se repinta la pantalla de la que venía el formulario: su sección de Economía, la portada o la de
+        // casino/tienda/cripto (Sacar del banco desde otra pantalla).
+        const seccionSacar = seccionDeVolver(volver);
+        const destino = seccionSacar ? null : volver;
+        const seccion = (esIngreso ? partirSeccion(id).seccion : null) || seccionSacar;
+        const payloadThunk = () =>
+            seccion
+                ? economiaPropia(interaction, r.mensaje, seccion)
+                : destino
+                  ? repintar(destino, interaction)
+                  : economiaPropia(interaction, r.mensaje);
         if (esDeMensaje(interaction)) {
             await editar(interaction, payloadThunk);
-            if (volver && typeof interaction.followUp === "function") await interaction.followUp(avisoRapido(r.mensaje));
+            if (destino && typeof interaction.followUp === "function") await interaction.followUp(avisoRapido(r.mensaje));
         } else {
             await responderPrivado(interaction, payloadThunk, { marcar: false });
         }

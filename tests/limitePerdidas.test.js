@@ -197,12 +197,11 @@ describe("la pantalla de /perfil → 💰 Economía → 🛡️ Límite de pérd
     const campos = (limiteTexto, periodo) => ({ getTextInputValue: () => limiteTexto, getRadioGroup: () => periodo });
     const botones = (payload) => botonesV2(payload);
 
-    test("la pestaña Economía tiene el botón, solo en tu propio perfil", () => {
-        const todos = (viewerId, targetId, propio) => economia.buildEconomia({ viewerId, targetId, nombre: "ana" }).then((p) => idsV2(p));
-        return Promise.all([todos("a", "a", true), todos("a", "b", false)]).then(([mio, ajeno]) => {
-            expect(mio).toContain("dinero_limite");
-            expect(ajeno).not.toContain("dinero_limite");
-        });
+    test("la pestaña Economía tiene el botón, solo en tu propio perfil", async () => {
+        const mio = idsV2(await economia.buildEconomia({ viewerId: "a", targetId: "a", nombre: "ana", seccion: "seguridad" }));
+        const ajeno = idsV2(await economia.buildEconomia({ viewerId: "a", targetId: "b", nombre: "ana", seccion: "seguridad" }));
+        expect(mio).toContain("dinero_limite");
+        expect(ajeno).not.toContain("dinero_limite");
     });
 
     test("sin límite: lo dice y no hay nada que quitar; con límite enseña lo perdido y lo pendiente", () => {
@@ -212,7 +211,7 @@ describe("la pantalla de /perfil → 💰 Economía → 🛡️ Límite de pérd
         expect(botones(vacio).map((b) => [b.custom_id, !!b.disabled])).toEqual([
             ["dinero_limite_editar", false],
             ["dinero_limite_quitar", true],
-            [`perfil_eco_${u}_${u}`, false],
+            [`perfil_ecosec_${u}_${u}_seguridad`, false],
         ]);
         limite.fijar(u, 500, "dia");
         apunta(u, "casino", -120, Date.now());

@@ -51,7 +51,7 @@ function partido(matchId, inicio, home = "Betis", away = "Sevilla") {
         "INSERT INTO apuestas_partidos (match_id, home_team, away_team, start_time, estado, deporte) VALUES (?, ?, ?, ?, 'abierto', 'laliga')",
     ).run(matchId, home, away, inicio);
 }
-const { texto: textoV2, ids: idsV2, campo: campoV2 } = require("./helpers/v2");
+const { texto: textoV2, ids: idsV2 } = require("./helpers/v2");
 const ids = (payload) => idsV2(payload);
 
 describe("🧙 retos contra el Duende", () => {
@@ -200,11 +200,11 @@ describe("🧙 préstamos del Duende", () => {
         prestamos.aceptar("pr-c", 1000, G); // 2.000 de efectivo
         dinero.ingresar("pr-c", 1500); // 500 de efectivo; debe 1.100
         const panel = await economia.buildEconomia({ viewerId: "pr-c", nombre: "pr-c", guildId: G });
-        expect(campoV2(panel, "🧙 Préstamo del Duende")).toMatch(/^Devuelve \*\*1\.?100\*\* 🪙 antes del <t:\d+:f>/);
+        expect(textoV2(panel)).toMatch(/### 🧙 Préstamo del Duende\n-# Devuelve \*\*1\.?100\*\* 🪙 antes del <t:\d+:f>/);
         expect(ids(panel)).toContain("dinero_prestamo_devolver");
         // Quien mira la Economía de otro ve el préstamo, pero sin el botón.
         const ajeno = await economia.buildEconomia({ viewerId: "otro", targetId: "pr-c", nombre: "pr-c", guildId: G });
-        expect(campoV2(ajeno, "🧙 Préstamo del Duende")).toBeTruthy();
+        expect(textoV2(ajeno)).toContain("### 🧙 Préstamo del Duende");
         expect(ids(ajeno)).not.toContain("dinero_prestamo_devolver");
 
         const pulsar = async () => {

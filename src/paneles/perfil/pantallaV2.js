@@ -50,12 +50,47 @@ function recortarTextoLargo(valor, max) {
     return `${base.trimEnd()}…`;
 }
 
+function agregarTitulo(caja, titulo, miniatura) {
+    if (!titulo) return;
+    if (!miniatura) {
+        caja.addTextDisplayComponents(texto(titulo));
+        return;
+    }
+    const seccion = new SectionBuilder().addTextDisplayComponents(texto(titulo));
+    seccion.setThumbnailAccessory(new ThumbnailBuilder().setURL(miniatura));
+    caja.addSectionComponents(seccion);
+}
+
+function agregarElemento(caja, elemento) {
+    const tipo = datoDe(elemento)?.type;
+    if (tipo === ComponentType.Section) caja.addSectionComponents(elemento);
+    else if (tipo === ComponentType.TextDisplay) caja.addTextDisplayComponents(elemento);
+    else if (tipo === ComponentType.ActionRow) caja.addActionRowComponents(elemento);
+    else if (tipo === ComponentType.MediaGallery) caja.addMediaGalleryComponents(elemento);
+    else {
+        const error = new Error(`Elemento no admitido en la pantalla de perfil (tipo ${tipo})`);
+        error.codigo = "V2_ELEMENTO_NO_ADMITIDO";
+        throw error;
+    }
+}
+
+/** Añade elementos en orden, con separador entre ellos; `antes` separa el primero de lo que ya hubiera. */
+function agregarElementos(caja, elementos, { antes = false } = {}) {
+    if (antes) caja.addSeparatorComponents(separador());
+    elementos.forEach((elemento, i) => {
+        if (i) caja.addSeparatorComponents(separador());
+        agregarElemento(caja, elemento);
+    });
+}
+
 /**
  * Monta una pantalla V2 de /perfil.
  * - `titulo`: texto de la cabecera (si `miniatura` tiene URL, va en una sección con esa miniatura al lado).
  * - `bloques`: textos separados por una línea en blanco; `aviso` va primero.
  * - `pie`: línea final pequeña (`-# ...`).
  * - `filas`: ActionRowBuilder con botones o menús, al final.
+ * - `elementos`: componentes V2 en orden (secciones, textos...) con separadores entre ellos; si hay imagen, lleva
+ *   uno delante para separarla del contenido. Es lo que usan las pantallas por secciones (#1257, #1148).
  * - `efimero`: para respuestas nuevas privadas (no para editar un mensaje).
  * - `usuarioId`: si se pasa, la pantalla lleva la cabecera pequeña dibujada de esa persona (#684).
  * - `imagen`: meta de una imagen propia de la pantalla (podio, camino del pase... #1074); sustituye a la cabecera.
@@ -74,6 +109,7 @@ function pantalla({
     imagen = null,
     sinCabecera = false,
     tituloCabecera = null,
+    elementos = [],
 } = {}) {
     const caja = contenedor(color);
     const partes = [aviso, ...(Array.isArray(bloques) ? bloques : [bloques])].filter(Boolean);
@@ -81,19 +117,13 @@ function pantalla({
     const fijo = (titulo ? String(titulo).length : 0) + (pie ? String(pie).length + 2 : 0);
     const maxCuerpo = Math.max(0, MAX_CARACTERES - etiquetas - fijo - 20);
     const cuerpo = recortarTextoLargo(partes.join("\n\n"), maxCuerpo);
+    const conElementos = Array.isArray(elementos) && elementos.length > 0;
 
-    if (titulo) {
-        if (miniatura) {
-            const seccion = new SectionBuilder().addTextDisplayComponents(texto(titulo));
-            seccion.setThumbnailAccessory(new ThumbnailBuilder().setURL(miniatura));
-            caja.addSectionComponents(seccion);
-        } else {
-            caja.addTextDisplayComponents(texto(titulo));
-        }
-    }
+    agregarTitulo(caja, titulo, miniatura);
     if (cuerpo) caja.addTextDisplayComponents(texto(cuerpo));
     if (pie) caja.addTextDisplayComponents(texto(pie));
-    if (filas.length && (titulo || cuerpo || pie)) caja.addSeparatorComponents(separador());
+    if (conElementos) agregarElementos(caja, elementos, { antes: Boolean(titulo || cuerpo || pie || imagen) });
+    if (filas.length && (titulo || cuerpo || pie || conElementos)) caja.addSeparatorComponents(separador());
     for (const fila of filas) caja.addActionRowComponents(fila);
 
     if (contarNodos(caja) > MAX_COMPONENTES) {

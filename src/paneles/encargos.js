@@ -28,7 +28,7 @@ function pantallaEncargos(guildId, userId, aviso = "") {
         value: `${barra(e.progreso, e.meta)} · ${estado(e)}`,
     }));
     const fila = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId(`perfil_eco_${userId}_${userId}`).setLabel("◀ Economía").setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder().setCustomId(`perfil_ecosec_${userId}_${userId}_retos`).setLabel("◀ Economía").setStyle(ButtonStyle.Secondary),
     );
     return pantalla({
         color: COLOR,

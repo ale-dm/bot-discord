@@ -49,7 +49,10 @@ function buildLimite(userId, aviso = null) {
             .setLabel("🗑️ Quitar")
             .setStyle(ButtonStyle.Danger)
             .setDisabled(!actual || actual.pendiente?.limite === 0),
-        new ButtonBuilder().setCustomId(`perfil_eco_${userId}_${userId}`).setLabel("◀ Economía").setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder()
+            .setCustomId(`perfil_ecosec_${userId}_${userId}_seguridad`)
+            .setLabel("◀ Economía")
+            .setStyle(ButtonStyle.Secondary),
     );
     return pantalla({
         color: 0x3498db,

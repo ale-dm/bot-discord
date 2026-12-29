@@ -86,8 +86,8 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   el patrón de su rango y elección de un rango anterior, prueba manual T-152).**
 - **Épica #1256: limpieza profunda de código y tests, en marcha.** Va por paquetes: fallos (hechos en `developer`
   #1094, deuda al cobrar logros; #1095, voz en canales ignorados; y #1096, «desde hoy» sin voz registrada), tests
-  (fase terminada en `developer` con #1264, #1265 y #1266), rediseño de `/perfil` (#1257, lo siguiente), código
-  muerto, ayudas comunes y duplicados por área.
+  (fase terminada en `developer` con #1264, #1265 y #1266), rediseño de `/perfil` (hecho en `developer` con #1257,
+  prueba manual T-158), código muerto, ayudas comunes y duplicados por área.
   **Sin release hasta que el usuario la pida**; mientras dure, un arreglo urgente de producción saldría como hotfix
   desde `main`.
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
@@ -152,9 +152,9 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
    logros; prueba manual T-154) y #694 (flechas en los rankings; prueba manual T-155). La épica #1076 queda completa
    en `developer`, pendiente de publicar en una sola versión y de sus pruebas manuales.
 
-7. **Épica #1256, limpieza profunda de código y tests, en marcha**: por paquetes (fallos y tests terminados; sigue el
-   rediseño de `/perfil`, #1257, luego código muerto, ayudas comunes y duplicados por área), sin release hasta que el
-   usuario la pida. Detalle arriba.
+7. **Épica #1256, limpieza profunda de código y tests, en marcha**: por paquetes (fallos y tests terminados; el
+   rediseño de `/perfil` hecho con #1257, prueba manual T-158; siguen código muerto, ayudas comunes y duplicados por
+   área), sin release hasta que el usuario la pida. Detalle arriba.
 
 ## 3. IA híbrida: Gemini + OpenCode de fondo
 
@@ -219,7 +219,7 @@ hablada), #803 (distintivo en rankings) y #805 (trato del Duende).
 | Fichero | Qué hace |
 |---|---|
 | `src/commands/plex/plex.js`, `src/paneles/plex.js` | `/plex` con botones: cine, para ti, Wrapped y perfil |
-| `src/paneles/perfil/pantallaV2.js`, `src/perfil/respuestaV2.js` | Base de las pantallas de `/perfil` en Components V2: contenedor con límites, avisos y edición del mismo mensaje (#1071) |
+| `src/paneles/perfil/pantallaV2.js`, `src/paneles/perfil/secciones.js`, `src/perfil/respuestaV2.js` | Base de las pantallas de `/perfil` en Components V2: contenedor con límites, secciones que se abren, avisos y edición del mismo mensaje (#1071, #1257) |
 | `src/systems/plexWrapped.js` | Wrapped mensual privado: un DM por persona (día 1, desde las 10:00 de Madrid) |
 | `src/panelSonidos/` | Panel de `/sonidos` en Components V2: `panel.js`, `v2.js`, `enrutador.js`, `myinstants.js`, `opciones/` (menú, Mi entrada, Favoritos, Escuchar, YouTube, Decir, Proponer) y `antiguos.js` para los botones clásicos |
 | `src/app/panelesSonidosAntiguos.js` | Retiro temporal al arrancar de los paneles clásicos registrados en `sonido_paneles` |

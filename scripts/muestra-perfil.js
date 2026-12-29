@@ -50,6 +50,7 @@ const ANIMACIONES = [
     ["tarjeta", "animacion-tarjeta", 1700, { bucle: false, ancho: 700 }],
     ["podio", "animacion-podio", 1900, { bucle: false, ancho: 700 }],
     ["pase", "animacion-pase", 2100, { bucle: false, ancho: 700 }],
+    ["economia", "animacion-economia", 1500, { bucle: false, ancho: 700 }],
 ];
 
 function avatarSvg() {
@@ -233,7 +234,12 @@ async function main() {
     }
     fs.writeFileSync(path.join(outDir, "medidas-692.json"), JSON.stringify(medidas692, null, 2), "utf8");
 
-    const datosPorTipo = { tarjeta: base, podio: datosPodio(avatar), pase: datosPase() };
+    const datosPorTipo = {
+        tarjeta: base,
+        podio: datosPodio(avatar),
+        pase: datosPase(),
+        economia: { nombre: "DuendeDePrueba", efectivo: 12300, banco: 48200, negocios: 25000, cripto: 9500, propio: true },
+    };
     const medidas = [];
     for (const [tipo, nombreArchivo, finMs, opcionesGif] of ANIMACIONES) {
         const datos = datosPorTipo[tipo];

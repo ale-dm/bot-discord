@@ -27,15 +27,15 @@ describe("economía del perfil", () => {
 
     test("ganado y perdido salen solo del casino (E-05)", async () => {
         // Desde la parte 6, en /perfil → 💰 Economía.
-        const p = await economia.buildEconomia({ viewerId: "eco", nombre: "eco", guildId: guild.id });
-        expect(campoV2(p, "📈 Ganado en casino")).toBe("+150");
-        expect(campoV2(p, "📉 Perdido en casino")).toBe("-100");
+        const p = await economia.buildEconomia({ viewerId: "eco", nombre: "eco", guildId: guild.id, seccion: "fuera" });
+        expect(textoV2(p)).toContain("Ganado **+150** 🪙 · perdido **-100** 🪙");
     });
 
     test("la cartera valora TTCL al precio del pool (E-12)", async () => {
-        const cartera = campoV2(await economia.buildEconomia({ viewerId: "eco", nombre: "eco", guildId: guild.id }), "💹 Cartera cripto");
-        expect(cartera).toMatch(/2\.0000 TTCL\*\* ≈ 200 🪙/); // 2 TTCL × 100 del pool inicial
-        expect(cartera).toMatch(/Total ≈ \*\*200\*\*/);
+        const p = await economia.buildEconomia({ viewerId: "eco", nombre: "eco", guildId: guild.id, seccion: "fuera", sinDibujo: true });
+        const t = textoV2(p);
+        expect(t).toMatch(/2\.0000 TTCL\*\* ≈ 200 🪙/); // 2 TTCL × 100 del pool inicial
+        expect(t).toMatch(/Total ≈ \*\*200\*\*/);
     });
 });
 
