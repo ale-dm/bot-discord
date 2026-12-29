@@ -111,6 +111,7 @@ describe("trofeo nuevo", () => {
     });
 
     test("si el cálculo del trofeo falla, se avisa en el log y la respuesta ya ha salido", async () => {
+        const warn = jest.spyOn(require("../src/adminPanel/plex/vistas").log, "warn").mockImplementation(() => {});
         jest.spyOn(plexTrofeos, "crearAdmin").mockReturnValue({
             ok: true,
             trofeo: { id: 8, nombre: "T", condicion: "c", recompensa: 1, descripcion: "d", dificultad: "facil" },
@@ -119,6 +120,8 @@ describe("trofeo nuevo", () => {
         const i = interaccion({ customId: "paneladmin_plex_trofeo_modal", valores: { nombre: "T" } });
         await expect(handlePlexModal(i)).resolves.toBe(true);
         expect(ultimoTexto(i)).toContain("Trofeo **T** creado");
+        await new Promise((r) => setImmediate(r));
+        expect(warn).toHaveBeenCalledWith("No se pudo calcular el trofeo nuevo: Tautulli caído");
     });
 
     test("un campo que el formulario no tiene se toma como vacío", async () => {

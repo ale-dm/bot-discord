@@ -16,7 +16,7 @@ const perfilCmd = require("../src/commands/progresion/perfil");
 const perfil = require("../src/paneles/perfil");
 const perfilDibujo = require("../src/paneles/perfilDibujo");
 const { prepararImagen } = require("../src/paneles/perfil/imagen");
-const { metaDe, limpiarCachesImagen, conLimite } = require("../src/paneles/perfil/imagenBase");
+const { metaDe, limpiarCachesImagen } = require("../src/paneles/perfil/imagenBase");
 const { FLAG_V2 } = require("../src/paneles/v2");
 const { texto, ids, botones } = require("./helpers/v2");
 
@@ -274,7 +274,7 @@ describe("👤 Perfil: tarjeta dibujada y sus respaldos (#684)", () => {
         expect(texto(fallback)).toContain("🔥 Racha");
     });
 
-    test("si la animación falla o tarda sale la imagen fija", async () => {
+    test("si la animación falla sale la imagen fija", async () => {
         const u = nuevoId("animfalla");
         persona(G, u);
         const g = guildDe(G, [miembro(u, "DuendeFijo")]);
@@ -288,12 +288,29 @@ describe("👤 Perfil: tarjeta dibujada y sus respaldos (#684)", () => {
         const payload = i.editReply.mock.calls[0][0];
         expect(payload.files[0].name).toMatch(/^perfil-tarjeta-[0-9a-f]{12}\.png$/);
         expect(galeriaUrl(payload)).toBe(`attachment://${payload.files[0].name}`);
+    });
 
+    test("si la animación tarda más de 2 s, la tarjeta sale fija en PNG", async () => {
+        const u = nuevoId("animlenta");
+        persona(G, u);
+        const g = guildDe(G, [miembro(u, "DuendeLento", null)]);
         jest.useFakeTimers();
-        const pendiente = conLimite(new Promise(() => {}), 2000, "La animación tardó demasiado");
-        const rechazo = expect(pendiente).rejects.toThrow("La animación tardó demasiado");
-        jest.advanceTimersByTime(2001);
-        await rechazo;
+        const generar = jest
+            .spyOn(perfilDibujo, "generarGifTarjeta")
+            .mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve(Buffer.from("GIF89a")), 3000)));
+        const i = interaccion({
+            guild: g,
+            user: { id: u, username: "DuendeLento" },
+            editReply: jest.fn(async () => ({ id: nuevoId("msg") })),
+        });
+        const corriendo = perfilCmd.run(null, i);
+        for (let k = 0; k < 20 && !generar.mock.calls.length; k++) await Promise.resolve();
+        expect(generar).toHaveBeenCalledTimes(1);
+        await jest.advanceTimersByTimeAsync(5000);
+        await corriendo;
+        const payload = i.editReply.mock.calls[0][0];
+        expect(payload.files[0].name).toMatch(/^perfil-tarjeta-[0-9a-f]{12}\.png$/);
+        expect(galeriaUrl(payload)).toBe(`attachment://${payload.files[0].name}`);
     });
 
     test("un perfil vacío, sin avatar y con nombre largo y emojis no rompe la tarjeta", async () => {

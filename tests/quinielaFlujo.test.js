@@ -7,7 +7,7 @@ const quiniela = require("../src/juegos/apuestas/quiniela");
 const editor = require("../src/juegos/apuestas/quiniela/editor");
 const borradores = require("../src/systems/apuestas/borradorQuiniela");
 const { FLAG_V2 } = require("../src/paneles/v2");
-const { titulo: tituloV2, texto: textoV2 } = require("./helpers/v2");
+const { titulo: tituloV2, texto: textoV2, ids: idsV2 } = require("./helpers/v2");
 
 jest.mock("../src/services/oddsApi", () => ({
     ...jest.requireActual("../src/services/oddsApi"),
@@ -219,9 +219,15 @@ describe("apostar", () => {
 
 describe("ver la quiniela", () => {
     test("refrescar desde el botón vuelve a mostrar la jornada", async () => {
-        await crearJornada();
+        const id = await crearJornada();
+        const jornada = db.prepare("SELECT jornada FROM quinielas WHERE id = ?").get(id).jornada;
         const u = jugador();
         const i = await pulsar(u, "quiniela_refrescar_laliga");
-        expect(i.reply.mock.calls.length + i.update.mock.calls.length).toBeGreaterThanOrEqual(1);
+        expect(i.reply).not.toHaveBeenCalled();
+        expect(i.update).toHaveBeenCalledTimes(1);
+        const payload = ultimo(i.update);
+        expect(tituloV2(payload)).toBe(`🧾 ${jornada} — LaLiga 🇪🇸`);
+        expect(textoV2(payload)).toContain("💰 Bote actual:");
+        expect(idsV2(payload)).toEqual(expect.arrayContaining([`quiniela_apostar_${id}`, "quiniela_refrescar_laliga"]));
     });
 });

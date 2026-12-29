@@ -1,6 +1,10 @@
 // 🛡️ Pase de batalla, fase 5: topes de hoy (#331), posición en el top (#332), día perfecto (#334), racha (#335), misiones de tienda y de logro
 // (#338), historial de temporadas (#300), aviso de recompensas sin cobrar (#348), anuncio de nivel (#344), ajustes de admin (#353), XP por
 // retos ganados (#359) y objetos por nivel (#364). BD en memoria; el reloj se pasa a mano (`ahora`).
+const mockLog = { debug: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn() };
+mockLog.child = () => mockLog;
+jest.mock("../src/core/logger", () => ({ createLogger: () => mockLog }));
+
 const db = require("../src/core/db");
 const dinero = require("../src/systems/dinero");
 const guildSettings = require("../src/systems/guildSettings");
@@ -275,11 +279,15 @@ describe("anuncio al subir de nivel (#344)", () => {
         const sin = canal();
         expect(await avisos.anunciarNivel(cliente([servidor(g, sin)]), { guildId: g, userId: "ana", temporada: 0, nivel: 2 })).toBe(false);
         expect(sin.send).not.toHaveBeenCalled();
+        mockLog.warn.mockClear();
         guildSettings.setSetting(g, "pase.canal_nivel", "no-existe");
         expect(await avisos.anunciarNivel(cliente([servidor(g)]), { guildId: g, userId: "ana", temporada: 0, nivel: 2 })).toBe(false);
+        expect(mockLog.warn).toHaveBeenCalledWith(`El canal del pase no-existe no existe o no es de texto en ${g}`);
+        mockLog.warn.mockClear();
         const roto = { ...canal(), send: jest.fn(async () => Promise.reject(new Error("sin permisos"))) };
         guildSettings.setSetting(g, "pase.canal_nivel", "c1");
         expect(await avisos.anunciarNivel(cliente([servidor(g, roto)]), { guildId: g, userId: "ana", temporada: 0, nivel: 2 })).toBe(false);
+        expect(mockLog.warn).toHaveBeenCalledWith(`No se pudo anunciar el nivel 2 de ana en ${g}: sin permisos`);
         // El resto del pase sigue funcionando.
         expect(() => pase.registrarSeguro(g, persona(), "casino", 40, HOY)).not.toThrow();
     });

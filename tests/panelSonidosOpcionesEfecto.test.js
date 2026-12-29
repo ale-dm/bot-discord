@@ -175,9 +175,15 @@ describe("botón 🎚️ Efecto en ⚙️ Opciones (#761, #656)", () => {
     test("un valor de efecto desconocido no cambia el activo ni avisa con error", async () => {
         efectos.elegir(G, "u1", "agudo");
         const i = interaccion("snd_op_efecto_sel", { values: ["nope"] });
-        await menu.manejar({}, i, depsBase());
+        const deps = depsBase();
+        await menu.manejar({}, i, deps);
         expect(efectos.actual(G, "u1")).toBe("agudo");
-        expect(i.update).toHaveBeenCalled();
+        expect(i.update).toHaveBeenCalledTimes(1);
+        const payload = i.update.mock.calls[0][0];
+        expect(payload.content).toBeUndefined();
+        expect(textos(payload)[0]).toContain("Ahora: **voz aguda**");
+        expect(json(payload)).toEqual(json(efecto.pantallaEfecto(G, "u1", deps)));
+        expect(i.reply).not.toHaveBeenCalled();
     });
 
     test("el enrutador reconoce snd_op_efecto y su selector como privados", async () => {

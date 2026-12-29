@@ -86,8 +86,8 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   el patrón de su rango y elección de un rango anterior, prueba manual T-152).**
 - **Épica #1256: limpieza profunda de código y tests, en marcha.** Va por paquetes: fallos (hechos en `developer`
   #1094, deuda al cobrar logros; #1095, voz en canales ignorados; y #1096, «desde hoy» sin voz registrada), tests
-  (hechos #1264 y #1265; queda #1266), rediseño de `/perfil` (épica #1076), código muerto, ayudas comunes y
-  duplicados por área.
+  (fase terminada en `developer` con #1264, #1265 y #1266), rediseño de `/perfil` (#1257, lo siguiente), código
+  muerto, ayudas comunes y duplicados por área.
   **Sin release hasta que el usuario la pida**; mientras dure, un arreglo urgente de producción saldría como hotfix
   desde `main`.
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
@@ -152,8 +152,9 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
    logros; prueba manual T-154) y #694 (flechas en los rankings; prueba manual T-155). La épica #1076 queda completa
    en `developer`, pendiente de publicar en una sola versión y de sus pruebas manuales.
 
-7. **Épica #1256, limpieza profunda de código y tests, en marcha**: por paquetes (fallos, tests, rediseño de `/perfil`,
-   código muerto, ayudas comunes y duplicados por área), sin release hasta que el usuario la pida. Detalle arriba.
+7. **Épica #1256, limpieza profunda de código y tests, en marcha**: por paquetes (fallos y tests terminados; sigue el
+   rediseño de `/perfil`, #1257, luego código muerto, ayudas comunes y duplicados por área), sin release hasta que el
+   usuario la pida. Detalle arriba.
 
 ## 3. IA híbrida: Gemini + OpenCode de fondo
 
