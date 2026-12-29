@@ -7,8 +7,7 @@
 const db = require("../core/db");
 const dinero = require("./dinero");
 const guildSettings = require("./guildSettings");
-const autoexclusion = require("./casinoAutoexclusion");
-const limitePerdidas = require("./limitePerdidas");
+const { motivoBloqueo } = require("./casinoBloqueo");
 const { fmtNumero } = require("../core/formato");
 const { barajar } = require("../core/azar");
 
@@ -83,8 +82,8 @@ function apostar(carreraId, userId, corredor, cantidad, ahora = Date.now()) {
     if (!Number.isInteger(cantidad) || cantidad < MIN_APUESTA || cantidad > maxApuesta) {
         return error(`La apuesta va de ${MIN_APUESTA} a ${fmtNumero(maxApuesta)} 🪙.`);
     }
-    const bloqueo = autoexclusion.mensajeBloqueo(userId, ahora) || limitePerdidas.motivoDeBloqueo(userId, cantidad, ahora);
-    if (bloqueo) return error(String(bloqueo).replace(/^❌\s*/, ""));
+    const bloqueo = motivoBloqueo(userId, cantidad, ahora);
+    if (bloqueo) return error(bloqueo);
     return db.transaction(() => {
         if (db.prepare("SELECT 1 FROM carrera_apuestas WHERE carrera_id = ? AND userId = ?").get(c.id, String(userId))) {
             return error("Ya has apostado en esta carrera: una apuesta por persona.");

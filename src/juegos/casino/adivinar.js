@@ -19,7 +19,7 @@ const casino = require("../../paneles/casino");
 const { createLogger } = require("../../core/logger");
 const { encolar } = require("./cola");
 const { responderConEscena, responderInicio } = require("./respuesta");
-const { avisoPrivado } = require("../../discord/respuestas");
+const { avisoPrivado, duenoDelMensaje } = require("../../discord/respuestas");
 const dibujoAdivinar = require("./adivinarDibujo");
 const { embedInicio, embedPerdida, embedRonda2, embedRonda3, embedRonda4, embedPalo, embedRetiro } = require("./adivinarVista");
 
@@ -167,7 +167,7 @@ module.exports = {
     async handleButton(client, interaction) {
         interaction = interaccionV2(interaction);
         const userId = interaction.user.id;
-        const dueno = interaction.message?.interaction?.user?.id || interaction.message?.interactionMetadata?.user?.id;
+        const dueno = duenoDelMensaje(interaction);
         if (dueno && dueno !== userId) {
             await interaction.reply({ content: PROPIA, flags: MessageFlags.Ephemeral });
             return;

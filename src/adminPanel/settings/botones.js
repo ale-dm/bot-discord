@@ -19,6 +19,7 @@ const {
 // Las horas de 0 a 23 (Madrid) en un desplegable.
 const HORAS = Array.from({ length: 24 }, (_, h) => ({ label: `${String(h).padStart(2, "0")}:00`, value: String(h) }));
 const {
+    CAMPOS_JUEGO,
     buildConfigHome,
     buildDuendePanel,
     buildCriptoPanel,
@@ -202,15 +203,6 @@ async function accionCasinoRtp(interaction, id, guildId) {
     await interaction.showModal(modal);
     return true;
 }
-
-// Los juegos del casino en los formularios de tope y cooldown por juego (#460, #461): id del campo → juego.
-const CAMPOS_JUEGO = [
-    ["bj", "blackjack", "Blackjack"],
-    ["slots", "tragaperras", "Tragaperras"],
-    ["ruleta", "ruleta", "Ruleta"],
-    ["ppt", "ppt", "Piedra, papel o tijera"],
-    ["adivinar", "adivinar", "Adivinar la carta"],
-];
 
 async function accionCasinoTopes(interaction, id, guildId) {
     const c = guildSettings.getSettings(guildId).casino;

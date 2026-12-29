@@ -64,6 +64,12 @@ function registrarUsuario(userId, nombre, tag) {
     }
 }
 
+/** Da de alta a quien pulsó un botón o abrió un formulario, con los datos de su usuario de Discord. */
+function registrar(interaction) {
+    const u = interaction?.user;
+    if (u?.id) registrarUsuario(u.id, u.username || u.id, u.tag || u.username || "");
+}
+
 /**
  * Insertar en tabla casino con validación
  * @param {string} userId - ID del usuario
@@ -376,6 +382,7 @@ function obtenerSaldo(userId) {
 
 module.exports = {
     registrarUsuario,
+    registrar,
 
     validarApuesta,
     procesarGanancia,

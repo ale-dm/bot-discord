@@ -6,6 +6,7 @@ const { registrarUsuario, descontarApuesta, obtenerSaldo } = require("../../syst
 const activeGames = require("../../systems/activeGames");
 const { tirarNumero, liquidarTirada, esCalleValida, ultimosNumeros } = require("../../systems/casino/ruleta");
 const { createLogger } = require("../../core/logger");
+const { duenoDelMensaje } = require("../../discord/respuestas");
 const respuesta = require("./respuesta");
 const ruletaImagen = require("./ruletaImagen");
 const vista = require("./ruletaVista");
@@ -164,7 +165,7 @@ module.exports = {
         const userId = interaction.user.id;
 
         // Owner check — solo quien originó el mensaje puede usar los botones
-        const ownerId = interaction.message?.interaction?.user?.id || interaction.message?.interactionMetadata?.user?.id;
+        const ownerId = duenoDelMensaje(interaction);
         if (ownerId && ownerId !== userId) {
             await interaction.reply({ content: "⛔ Solo quien usó el comando puede interactuar.", flags: MessageFlags.Ephemeral });
             return;

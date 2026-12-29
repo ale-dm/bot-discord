@@ -17,7 +17,7 @@ const {
     SIN_EFECTIVO,
     JUEGOS,
 } = require("./constantes");
-const { error, SinEfectivo, SinBloqueo, motivoBloqueo, jugadaAlAzar } = require("./comun");
+const { error, SinEfectivo, motivoBloqueo, jugadaAlAzar, errorDeCobro } = require("./comun");
 const { obtener, partidoDe, guardarDatos, guardarMensaje } = require("./persistencia");
 const { unir } = require("./cobros");
 const { bloqueado } = require("./bloqueos");
@@ -82,8 +82,8 @@ function insertar(campos, opcionCreador) {
         log.info(`Reto ${reto.id} creado (${reto.tipo}) por ${reto.creador}${reto.rival ? ` contra ${reto.rival}` : ""}: ${reto.cantidad}`);
         return { ok: true, reto };
     } catch (e) {
-        if (e instanceof SinBloqueo) return error(`❌ ${e.message}`);
-        if (e instanceof SinEfectivo) return error(SIN_EFECTIVO);
+        const r = errorDeCobro(e);
+        if (r) return r;
         throw e;
     }
 }
@@ -297,8 +297,8 @@ function crearContraDuende({ userId, cantidad, matchId = null, eleccion = null, 
         })();
         return reto ? { ok: true, reto } : error("Esta propuesta ya está aceptada.");
     } catch (e) {
-        if (e instanceof SinBloqueo) return error(`❌ ${e.message}`);
-        if (e instanceof SinEfectivo) return error(SIN_EFECTIVO);
+        const r = errorDeCobro(e);
+        if (r) return r;
         throw e;
     }
 }

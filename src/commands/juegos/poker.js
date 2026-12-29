@@ -8,7 +8,7 @@ const juego = require("../../discord/envios/poker");
 const { mensajeMesa, mensajeCartas, vistaMesa, vistaPrivada, modalSentarse, modalSubir } = require("../../paneles/poker");
 const pokerDibujo = require("../../paneles/pokerDibujo");
 const { responderConEscena } = require("../../discord/envios/salasComun");
-const { registrarUsuario } = require("../../systems/casinoTransactions");
+const { registrar } = require("../../systems/casinoTransactions");
 const { fmtNumero } = require("../../core/formato");
 const { MessageFlags } = require("discord.js");
 const { efimero, publico, diferir, avisoPrivado, sinEfimero } = require("../../discord/respuestas");
@@ -17,11 +17,6 @@ const { createLogger } = require("../../core/logger");
 const log = createLogger("Póker");
 
 const numero = (texto) => Number(String(texto ?? "").replace(/[.\s]/g, ""));
-
-function registrar(interaction) {
-    const u = interaction?.user;
-    if (u?.id) registrarUsuario(u.id, u.username || u.id, u.tag || u.username || "");
-}
 
 /** Abre la mesa con las fichas elegidas en el formulario; si Discord falla al publicarla, la cierra y devuelve el efectivo. */
 async function abrirMesa(interaction) {

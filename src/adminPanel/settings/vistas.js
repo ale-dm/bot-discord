@@ -2,6 +2,7 @@ const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("
 const guildSettings = require("../../systems/guildSettings");
 const impuestos = require("../../systems/impuestos");
 const { JUEGOS_CASINO } = require("../../systems/guildSettings/definicion");
+const { CAMPOS_JUEGO, JUEGOS_POR_CAMPO, NOMBRES_JUEGO } = require("./casinoJuegos");
 const { fmtNumero } = require("../../core/formato");
 const vozAjustes = require("../../systems/duende/vozAjustes");
 const opencode = require("../../services/llm/opencode");
@@ -267,8 +268,6 @@ function buildCasinoPanel(guildId) {
     return { embeds: [embed], components: [row, navRow()] };
 }
 
-const NOMBRES_JUEGO = { blackjack: "Blackjack", tragaperras: "Tragaperras", ruleta: "Ruleta", ppt: "PPT", adivinar: "Adivinar" };
-
 /** Una línea por juego con su tope y su cooldown, o «general»/«global» cuando no tiene el suyo (#460, #461). */
 function textoPorJuego(c) {
     return JUEGOS_CASINO.map((juego) => {
@@ -383,6 +382,8 @@ function buildEventosPanel(guildId) {
 }
 
 module.exports = {
+    CAMPOS_JUEGO,
+    JUEGOS_POR_CAMPO,
     navRow,
     buildConfigHome,
     hora,

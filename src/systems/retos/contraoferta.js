@@ -4,7 +4,7 @@
 const db = require("../../core/db");
 const dinero = require("../dinero");
 const { createLogger } = require("../../core/logger");
-const { error, SinEfectivo, SinBloqueo, motivoBloqueo, descripcion } = require("./comun");
+const { error, SinEfectivo, SinBloqueo, motivoBloqueo, descripcion, errorDeCobro } = require("./comun");
 const { obtener } = require("./persistencia");
 const { unir } = require("./cobros");
 const { validarCantidad } = require("./crear");
@@ -70,13 +70,13 @@ function aceptarContraoferta(retoId, userId) {
             empezar(actual);
         })();
     } catch (e) {
-        if (e instanceof SinBloqueo) return error(`❌ ${e.message}`);
-        if (e instanceof SinEfectivo && e.message === "creador") {
-            return error(
-                `❌ No te llega el efectivo para la nueva cantidad (${nueva.toLocaleString("es")} 🪙). Saca dinero del banco o cancela el reto.`,
-            );
-        }
-        if (e instanceof SinEfectivo) return error("❌ A tu rival ya no le llega el efectivo para esa cantidad.");
+        const r = errorDeCobro(e, {
+            sinEfectivo: (err) =>
+                err.message === "creador"
+                    ? `❌ No te llega el efectivo para la nueva cantidad (${nueva.toLocaleString("es")} 🪙). Saca dinero del banco o cancela el reto.`
+                    : "❌ A tu rival ya no le llega el efectivo para esa cantidad.",
+        });
+        if (r) return r;
         if (e.message === "carrera") return error("Este reto ya no está pendiente.");
         throw e;
     }

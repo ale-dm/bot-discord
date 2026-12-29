@@ -9,9 +9,9 @@ const { registrarUsuario, descontarApuesta, obtenerSaldo } = require("../../syst
 const serie = require("../../systems/casino/pptSerie");
 const activeGames = require("../../systems/activeGames");
 const casino = require("../../paneles/casino");
-const { OPCIONES } = require("../../systems/casino/ppt");
+const { OPCIONES, EMOJI } = require("../../systems/casino/ppt");
 const { createLogger } = require("../../core/logger");
-const { efimero: privado } = require("../../discord/respuestas");
+const { efimero: privado, duenoDelMensaje } = require("../../discord/respuestas");
 const { encolar } = require("./cola");
 const { responderConEscena } = require("./respuesta");
 const dibujo = require("./pptDibujo");
@@ -19,7 +19,6 @@ const { lineaFrase } = require("./frases");
 
 const log = createLogger("Casino");
 
-const EMOJI = { piedra: "🪨", papel: "📄", tijera: "✂️" };
 const TITULO = { victoria: "🎉 ¡Ganaste la serie!", derrota: "💀 Perdiste la serie", empate: "🤝 Serie empatada" };
 const COLOR = { victoria: 0x2ecc71, derrota: 0xe74c3c, empate: 0xf1c40f };
 const NOMBRE_IMAGEN = "ppt.png";
@@ -176,7 +175,7 @@ module.exports = {
         interaction = interaccionV2(interaction);
         const userId = interaction.user.id;
         // Solo quien abrió el panel puede jugar su serie.
-        const dueno = interaction.message?.interaction?.user?.id || interaction.message?.interactionMetadata?.user?.id;
+        const dueno = duenoDelMensaje(interaction);
         if (dueno && dueno !== userId) return interaction.reply(privado("⛔ Solo quien usó el comando puede interactuar."));
         return encolar(userId, () => atenderBoton(interaction));
     },

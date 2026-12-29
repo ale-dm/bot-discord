@@ -204,25 +204,34 @@ function textoManoSplit(mano, botVal) {
     return "❌ Perdiste";
 }
 
+const RESULTADO_SPLIT = {
+    dobleVictoria: "¡Doble Victoria!",
+    victoriaEmpate: "Victoria y Empate",
+    dobleEmpate: "Doble Empate",
+    dobleDerrota: "Doble Derrota",
+    unaGanaUnaPierde: "Una gana, una pierde",
+    empateDerrota: "Empate y derrota",
+};
+
+/** Clasificación de las dos manos de un split según victorias y empates. */
+function clasificarSplit({ manosGanadas, manosEmpate }) {
+    if (manosGanadas === 2) return "dobleVictoria";
+    if (manosGanadas === 1 && manosEmpate === 1) return "victoriaEmpate";
+    if (manosEmpate === 2) return "dobleEmpate";
+    const perdidas = 2 - manosGanadas - manosEmpate;
+    if (perdidas === 2) return "dobleDerrota";
+    if (manosGanadas === 1 && perdidas === 1) return "unaGanaUnaPierde";
+    return "empateDerrota";
+}
+
 /** El título que resume las dos manos de un split. */
-function tituloResultadoSplit({ manosGanadas, manosEmpate }) {
-    if (manosGanadas === 2) return "¡Doble Victoria!";
-    if (manosGanadas === 1 && manosEmpate === 1) return "Victoria y Empate";
-    if (manosEmpate === 2) return "Doble Empate";
-    if (manosGanadas === 0 && manosEmpate === 0) return "Doble Derrota";
-    return "Split";
+function tituloResultadoSplit(manos) {
+    const clase = clasificarSplit(manos);
+    return clase === "unaGanaUnaPierde" || clase === "empateDerrota" ? "Split" : RESULTADO_SPLIT[clase];
 }
 
 /** Lo que se escribe en el centro de la mesa al acabar un split, diga lo que diga el título. */
-function centroResultadoSplit({ manosGanadas, manosEmpate }) {
-    if (manosGanadas === 2) return "¡Doble Victoria!";
-    if (manosGanadas === 1 && manosEmpate === 1) return "Victoria y Empate";
-    if (manosEmpate === 2) return "Doble Empate";
-    const perdidas = 2 - manosGanadas - manosEmpate;
-    if (perdidas === 2) return "Doble Derrota";
-    if (manosGanadas === 1 && perdidas === 1) return "Una gana, una pierde";
-    return "Empate y derrota";
-}
+const centroResultadoSplit = (manos) => RESULTADO_SPLIT[clasificarSplit(manos)];
 
 // Resumen de un split ya liquidado: las manos, el crupier, lo ganado y las estadísticas (`stats`, de la base de datos).
 function embedResumenSplit(state, stats, { botVal, resultadosTexto, totalGanancia, manosGanadas, manosEmpate }) {

@@ -68,6 +68,11 @@ function esPublico(payload) {
     return Boolean(payload && typeof payload === "object" && payload[RESPUESTA_PUBLICA]);
 }
 
+/** El id de quien abrió el mensaje desde el que se pulsa (la metadata de la interacción), o null si no consta. */
+function duenoDelMensaje(interaction) {
+    return interaction?.message?.interaction?.user?.id || interaction?.message?.interactionMetadata?.user?.id || null;
+}
+
 /** `payload` (texto u opciones) con el flag de efímero, conservando los flags que ya tuviera. */
 function conEfimero(payload) {
     if (typeof payload === "string") return { content: payload, flags: MessageFlags.Ephemeral };
@@ -233,6 +238,7 @@ async function avisoPrivado(interaction, payload, { diferido = false, metodo = "
 
 module.exports = {
     efimero,
+    duenoDelMensaje,
     avisoRapido,
     responderAlOrigen,
     esMensajePrivado,

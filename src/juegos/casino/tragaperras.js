@@ -7,6 +7,7 @@ const { registrarUsuario, descontarApuesta, obtenerSaldo } = require("../../syst
 const activeGames = require("../../systems/activeGames");
 const { calcularGanancia, obtenerJackpot, liquidarGiro, jugarSerie, TIRADAS_AUTO } = require("../../systems/casino/tragaperras");
 const { createLogger } = require("../../core/logger");
+const { duenoDelMensaje } = require("../../discord/respuestas");
 const casino = require("../../paneles/casino");
 const respuesta = require("./respuesta");
 const imagen = require("./tragaperrasImagen");
@@ -19,10 +20,6 @@ const enCurso = new Set();
 // Series automáticas en marcha (#354): userId -> { parar }. El botón ⏹️ Parar pone `parar` y la serie lo mira antes
 // de cada tirada. Se atiende sin cola para que pare aunque la serie esté ocupada.
 const seriesAuto = new Map();
-
-function duenoDelMensaje(interaction) {
-    return interaction.message?.interaction?.user?.id || interaction.message?.interactionMetadata?.user?.id || null;
-}
 
 function tomarTurno(userId) {
     if (enCurso.has(userId)) return false;
