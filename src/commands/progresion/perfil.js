@@ -68,7 +68,7 @@ async function pantalla(interaction, seccion, ownerId, targetId, extra = {}) {
         case "plex":
             return perfil.buildPlex(guild, ownerId, targetId, { origen });
         case "detalles":
-            return perfil.buildDetalles(guild, ownerId, targetId, { origen });
+            return perfil.buildDetalles(guild, ownerId, targetId, { origen, seccion: extra.seccion || null });
         case "records":
             return perfil.buildRecords(guild, ownerId, targetId, { origen });
         case "pase":
@@ -255,8 +255,9 @@ module.exports = {
             return;
         }
         if (await atenderCompararLogros(interaction, accion, parts, userId, targetId)) return;
-        if (accion === "masdetalles") {
-            await actualizar(interaction, () => pantalla(interaction, "detalles", userId, targetId, { origen }));
+        if (accion === "masdetalles" || accion === "detsec") {
+            const seccion = accion === "detsec" ? parts[4] || null : null;
+            await actualizar(interaction, () => pantalla(interaction, "detalles", userId, targetId, { origen, seccion }));
             return;
         }
         if (await preferencia(interaction, accion, parts, userId, targetId)) return;

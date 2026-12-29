@@ -161,8 +161,8 @@ describe("rankings de /perfil y ficha (#991)", () => {
         expect(campoV2(pIdo, "🏆 Ranking")).toBe("Sin puesto");
 
         const comparacion = textoV2(await comparar.buildComparar(guild, "p12", "p01", "p12"));
-        expect(comparacion).toMatch(/### 👤 p12\n[\s\S]*?🏆 #12/);
-        expect(comparacion).toMatch(/### 👤 p01\n[\s\S]*?🏆 #1/);
+        expect(comparacion).toMatch(/### 👤 p12\n[\s\S]*?· #12/);
+        expect(comparacion).toMatch(/### 👤 p01\n[\s\S]*?· #1/);
 
         // Sus datos siguen en la BD y, si vuelve, reaparece con lo que tenía.
         expect(db.prepare("SELECT xp_total FROM xp_users WHERE guildId = ? AND userId = 'ido'").get(g).xp_total).toBe(5000);

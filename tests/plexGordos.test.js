@@ -10,7 +10,7 @@ const { buildPlexTrofeos, handlePlexButton } = require("../src/adminPanel/plex")
 const paneladmin = require("../src/commands/admin/paneladmin");
 const perfilPanel = require("../src/paneles/perfil");
 const { createComponentRouter } = require("../src/core/componentRouter");
-const { campo: campoV2 } = require("./helpers/v2");
+const { texto: textoV2 } = require("./helpers/v2");
 
 const GORDOS = achievements.CATALOG.filter((a) => a.category === "plex" && a.dificultad === "gordo").map((a) => a.id);
 const completar = (g, userId, ids) => {
@@ -110,7 +110,7 @@ describe("contar y repartir", () => {
     test("el siguiente rol que le falta (para su pantalla 🍿 Plex)", () => {
         expect(plexGordos.siguiente(g, 1)).toEqual({ umbral: 5, roleId: "rol5" });
         expect(plexGordos.siguiente(g, 10)).toBeNull();
-        expect(campoV2(perfilPanel.buildPlex(guild, "disc-2", "disc-2"), "🎰 Gordos del Plex")).toBe("**5** · el rol <@&rol10> a los 10");
+        expect(textoV2(perfilPanel.buildPlex(guild, "disc-2", "disc-2"))).toContain("Gordos: **5** · el rol <@&rol10> a los 10");
     });
 });
 

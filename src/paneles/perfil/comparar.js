@@ -14,6 +14,8 @@ const { pantalla } = require("./pantallaV2");
 const { metaComparar } = require("./imagenComparar");
 const { horasVoz, avisoMesParcial } = require("./vozFormato");
 const { conOrigen, botonVolverSeccion } = require("./perfilSecciones");
+const { bloque } = require("./secciones");
+const { texto } = require("../v2Comun");
 
 const horas = horasVoz;
 
@@ -93,6 +95,20 @@ function lineasPersona(r) {
     ].join("\n");
 }
 
+/** Las líneas que la imagen de ⚖️ Comparar no pinta: rango y puesto, XP total, voz del mes, economía y Plex. */
+function lineasPersonaImagen(r) {
+    const p = r.perfil;
+    const rango = p.title?.title ? `${p.title.emoji ? `${p.title.emoji} ` : ""}${p.title.title}` : "Sin rango";
+    const aviso = avisoMesParcial(r.vozMes.dia, r.vozMes.desde);
+    return [
+        `${rango} · ${p.rank ? `#${p.rank}` : "sin puesto"}`,
+        `**${fmtNumero(p.xp_total)} XP** · ${fmtNumero(p.xp)} / ${fmtNumero(p.xp_need)} para el siguiente`,
+        `🎙️ ${horas(r.vozMes.segundosDelMes)} h este mes${aviso}`,
+        `💰 Economía: ${textoEconomia(r.economia)}`,
+        `🍿 Plex: ${textoPlex(r.plex)}`,
+    ];
+}
+
 function filaBotonesComparar(ownerId, aId, bId, origen = null) {
     const fila = new ActionRowBuilder().addComponents(
         new ButtonBuilder()
@@ -163,11 +179,22 @@ async function buildComparar(guild, viewerId, aId, bId, { sinDibujo = false, ori
               b: datosImagenComparar(datosB, b),
               sinImagen,
           });
+    const aviso = "-# Cada columna respeta lo que esa persona haya ocultado.";
     return pantalla({
         color: 0x1abc9c,
         titulo: "## ⚖️ Perfiles lado a lado",
-        bloques: [`### 👤 ${datosA.escapado}\n${lineasPersona(a)}`, `### 👤 ${datosB.escapado}\n${lineasPersona(b)}`],
-        pie: "-# Cada columna respeta lo que esa persona haya ocultado.",
+        ...(imagen
+            ? {
+                  elementos: [
+                      bloque(`👤 ${datosA.escapado}`, lineasPersonaImagen(a)),
+                      bloque(`👤 ${datosB.escapado}`, lineasPersonaImagen(b)),
+                      texto(aviso),
+                  ],
+              }
+            : {
+                  bloques: [`### 👤 ${datosA.escapado}\n${lineasPersona(a)}`, `### 👤 ${datosB.escapado}\n${lineasPersona(b)}`],
+                  pie: aviso,
+              }),
         filas: [filaBotonesComparar(viewerId, aId, bId, origen)],
         ...(imagen ? { imagen } : { usuarioId: aId }),
     });

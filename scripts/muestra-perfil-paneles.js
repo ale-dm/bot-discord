@@ -972,11 +972,14 @@ async function generarMuestrasPaneles(outDir, opciones = {}) {
     anadir("12c-vitrina-vacia-con-logros", vitrinaPanel.pantalla(G, "disc-1", "disc-1", { guild }));
     vitrina.fijar(G, "disc-1", [catalogo[0].id, catalogo[1].id, catalogo[2].id]);
     anadir("13-comparar", await comparar.buildComparar(guild, "disc-1", "disc-1", "disc-2"));
+    anadir("13b-comparar-sin-imagen", await metaDe(await comparar.buildComparar(guild, "disc-1", "disc-1", "disc-2")).sinImagen());
     anadir("14-comparar-elegir", comparar.pantallaElegir("disc-1", "disc-1"));
     anadir("15-plex", perfil.buildPlex(guild, "disc-1", "disc-1"));
+    anadir("15b-plex-sin-imagen", perfil.buildPlex(guild, "disc-1", "disc-1", { sinDibujo: true }));
     anadir("16-plex-otro", perfil.buildPlex(guild, "disc-1", "disc-2"));
     anadir("17-plex-oculto", perfil.buildPlex(guild, "disc-1", "disc-2"));
     anadir("18-recompensas", perfil.buildRecompensas(guild, "disc-1", "disc-1"));
+    anadir("18b-recompensas-sin-imagen", perfil.buildRecompensas(guild, "disc-1", "disc-1", { sinDibujo: true }));
     // 🏆 Flechas (#694): la pantalla sin foto anterior y luego todas con la foto de la semana pasada (▲ ▼ = 🆕).
     anadir("19a-ranking-sin-foto-anterior", await rankings.buildRankings(guild, "disc-1", "disc-1", "nivel", 0));
     const ahoraFlechas = new Date();
@@ -1078,6 +1081,20 @@ async function generarMuestrasPaneles(outDir, opciones = {}) {
     );
     anadir("48-invitaciones", pantallaInvitaciones(G, "disc-1"));
     anadir("53-mas-detalles-propio", await perfil.buildDetalles(guild, "disc-1", "disc-1"));
+    anadir("53b-mas-detalles-progreso", await perfil.buildDetalles(guild, "disc-1", "disc-1", { seccion: "progreso" }));
+    anadir("53c-mas-detalles-progreso-ajeno", await perfil.buildDetalles(guild, "disc-1", "disc-2", { seccion: "progreso" }));
+    anadir("53d-mas-detalles-ventajas", await perfil.buildDetalles(guild, "disc-1", "disc-1", { seccion: "ventajas" }));
+    anadir("53e-mas-detalles-hitos", await perfil.buildDetalles(guild, "disc-1", "disc-1", { seccion: "hitos" }));
+    anadir("53f-mas-detalles-hitos-ajeno", await perfil.buildDetalles(guild, "disc-1", "disc-2", { seccion: "hitos" }));
+    const horaMuestra = require("../src/core/zonaMadrid").momentoMadrid(Date.now()).hora;
+    guildSettings.setManySettings(G, {
+        "eventos.xp_activo": 1,
+        "eventos.xp_mult": 2,
+        "eventos.xp_desde": horaMuestra,
+        "eventos.xp_hasta": (horaMuestra + 1) % 24,
+    });
+    anadir("53g-mas-detalles-hitos-evento", await perfil.buildDetalles(guild, "disc-1", "disc-1", { seccion: "hitos" }));
+    guildSettings.setManySettings(G, { "eventos.xp_activo": 0 });
     anadir("54-mas-detalles-ajeno", await perfil.buildDetalles(guild, "disc-1", "disc-2"));
     anadir(
         "55-perfil-propio-nombre-largo-sin-avatar",
@@ -1088,7 +1105,12 @@ async function generarMuestrasPaneles(outDir, opciones = {}) {
     anadir("58-ranking-nivel-sin-datos", await rankings.buildRankings(guildVacio, "nadie", "nadie", "nivel"));
     // 🖼️ Pantallas propias y ajenas y casos límite de las imágenes de #1077.
     anadir("59-recompensas-ajena", perfil.buildRecompensas(guild, "disc-1", "disc-2"));
+    anadir("59b-recompensas-ajena-sin-imagen", perfil.buildRecompensas(guild, "disc-1", "disc-2", { sinDibujo: true }));
     anadir("60-comparar-con-oculta", await comparar.buildComparar(guild, "disc-1", "disc-3", "disc-5"));
+    anadir(
+        "60b-comparar-con-oculta-sin-imagen",
+        await metaDe(await comparar.buildComparar(guild, "disc-1", "disc-3", "disc-5")).sinImagen(),
+    );
     anadir("61-vitrina-vacia", vitrinaPanel.pantalla(G, "disc-2", "disc-2", { guild }));
     anadir("62-plex-sin-vinculo", perfil.buildPlex(guild, "disc-4", "disc-4"));
     anadir("63-plex-ajeno-visible", perfil.buildPlex(guild, "disc-2", "disc-1"));
@@ -1127,6 +1149,7 @@ async function generarMuestrasPaneles(outDir, opciones = {}) {
     anadir("68-tarjeta-sin-anteriores", tarjetaPanel.pantallaMenu({ guildId: G, userId: "disc-sin-rangos" }));
     // 📊 Récords personales de #995: propio, ajeno con historial parcial, sin datos y ajeno con nombre largo.
     anadir("69-records-propio", await perfil.buildRecords(guild, "disc-1", "disc-1"));
+    anadir("69b-records-propio-sin-imagen", await perfil.buildRecords(guild, "disc-1", "disc-1", { sinDibujo: true }));
     anadir("70-records-ajeno-parcial", await perfil.buildRecords(guild, "disc-1", "disc-2"));
     anadir("71-records-sin-datos", await perfil.buildRecords(guild, "disc-5", "disc-5"));
     anadir("72-records-ajeno-nombre-largo", await perfil.buildRecords(guild, "disc-1", "disc-largo"));

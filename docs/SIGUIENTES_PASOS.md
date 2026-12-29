@@ -89,8 +89,9 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   (fase terminada en `developer` con #1264, #1265 y #1266), rediseño de `/perfil` (hechos en `developer` #1257,
   prueba manual T-158; #1148, la ficha por secciones y el barrido de luz, prueba manual T-159; #1258, Logros,
   Vitrina y Comparar logros por bloques, prueba manual T-160; #1259, Rankings por bloques, prueba manual T-161;
-  #1260, 🛡️ Pase por secciones, prueba manual T-162; y #1261, el menú Más en filas y secciones, prueba manual
-  T-163), código muerto, ayudas comunes y duplicados por área.
+  #1260, 🛡️ Pase por secciones, prueba manual T-162; #1261, el menú Más en filas y secciones, prueba manual
+  T-163; y #1262, las subpantallas de la ficha por secciones, prueba manual T-164), código muerto, ayudas
+  comunes y duplicados por área.
   **Sin release hasta que el usuario la pida**; mientras dure, un arreglo urgente de producción saldría como hotfix
   desde `main`.
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
@@ -158,8 +159,9 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
 7. **Épica #1256, limpieza profunda de código y tests, en marcha**: por paquetes (fallos y tests terminados; el
    rediseño de `/perfil` con #1257 (prueba manual T-158), #1148 (secciones de 👤 Perfil y barrido de luz, prueba
    manual T-159), #1258 (Logros, Logros de Plex, Vitrina y Comparar logros, prueba manual T-160), #1259 (Rankings
-   por bloques, prueba manual T-161), #1260 (🛡️ Pase por secciones, prueba manual T-162) y #1261 (el menú Más en
-   filas y secciones, prueba manual T-163); siguen código muerto, ayudas comunes y duplicados por área), sin
+   por bloques, prueba manual T-161), #1260 (🛡️ Pase por secciones, prueba manual T-162), #1261 (el menú Más en
+   filas y secciones, prueba manual T-163) y #1262 (las subpantallas de la ficha por secciones, prueba manual
+   T-164); siguen código muerto, ayudas comunes y duplicados por área), sin
    release hasta que el usuario la pida. Detalle arriba.
 
 ## 3. IA híbrida: Gemini + OpenCode de fondo

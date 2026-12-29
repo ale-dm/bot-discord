@@ -182,8 +182,10 @@ describe("actualización de los récords", () => {
         ponerRecord(g, u, "racha", 34, null, null);
         const guild = guildDe(g, [miembro(u, "Duende")]);
         const payload = await perfil.buildRecords(guild, u, u);
-        expect(campo(payload, "🔥 Mejor racha")).toBe("34 días");
-        expect(texto(payload)).not.toMatch(/34 días ·/);
+        const conTexto = await perfil.buildRecords(guild, u, u, { sinDibujo: true });
+        expect(campo(conTexto, "🔥 Mejor racha")).toBe("34 días");
+        expect(texto(conTexto)).not.toMatch(/34 días ·/);
+        expect(texto(payload)).not.toContain("34 días");
         const svg = dibujo.dibujarRecords(metaDe(payload).datos);
         expect(svg).toContain("34");
         expect(svg).toContain("días");
@@ -218,9 +220,14 @@ describe("pantalla y dibujo de 📊 Récords", () => {
             racha: { dias: 34, dia: null },
         });
         const t = texto(propio);
-        expect(t).toContain("1.240 XP · 3 dic");
-        expect(t).toContain("9,5 horas · 18 oct");
-        expect(t).toContain("**🔥 Mejor racha**\n34 días");
+        expect(t).not.toContain("1.240 XP");
+        expect(t).not.toContain("34 días");
+        const conTexto = await perfil.buildRecords(guild, yo, yo, { sinDibujo: true });
+        const tt = texto(conTexto);
+        expect(tt).toContain("1.240 XP · 3 dic");
+        expect(tt).toContain("9,5 horas · 18 oct");
+        expect(tt).toContain("**🔥 Mejor racha**\n34 días");
+        expect(ids(propio)).toContain(`perfil_recordsinfo_${yo}_${yo}`);
 
         const ctx = { guild, guildId: g, user: { id: yo }, member: guild.members.cache.get(yo), message: null };
         const prep = await prepararImagen(ctx, propio);
@@ -272,7 +279,9 @@ describe("pantalla y dibujo de 📊 Récords", () => {
         ponerRecord(g, otro, "voz", 3600, "2026-12-01", "2026-10-28");
 
         const propio = await perfil.buildRecords(guild, yo, yo);
-        expect(texto(propio)).toContain("⚠️ Tus récords: XP desde el 28 oct · voz desde el 5 nov.");
+        const conTexto = await perfil.buildRecords(guild, yo, yo, { sinDibujo: true });
+        expect(texto(conTexto)).toContain("⚠️ Tus récords: XP desde el 28 oct · voz desde el 5 nov.");
+        expect(texto(propio)).not.toContain("⚠️ Tus récords");
         const ctx = { guild, guildId: g, user: { id: yo }, member: guild.members.cache.get(yo), message: null };
         const meta = metaDe(propio);
         expect(meta.descripcion(meta.datos)).toContain("Tus récords: XP desde el 28 oct · voz desde el 5 nov");
@@ -282,7 +291,8 @@ describe("pantalla y dibujo de 📊 Récords", () => {
         expect(svg).toContain("voz desde el 5 nov");
 
         const ajena = await perfil.buildRecords(guild, yo, otro);
-        expect(texto(ajena)).toContain("⚠️ Sus récords cuentan desde el 28 oct.");
+        expect(texto(await perfil.buildRecords(guild, yo, otro, { sinDibujo: true }))).toContain("⚠️ Sus récords cuentan desde el 28 oct.");
+        expect(texto(ajena)).not.toContain("⚠️ Sus récords");
         const svgAjena = dibujo.dibujarRecords((await metaDe(ajena).preparar(ctx)).dibujo);
         expect(svgAjena).toContain("Sus récords cuentan desde el 28 oct");
         expect(svgAjena).not.toContain("Tus récords");
@@ -295,8 +305,9 @@ describe("pantalla y dibujo de 📊 Récords", () => {
         const guild = guildDe(g, [miembro(yo, "Duende"), miembro(otro, "Gnomo")]);
         const propio = await perfil.buildRecords(guild, yo, yo);
         expect(texto(propio)).toContain("Todavía no tienes récords");
+        const conTexto = await perfil.buildRecords(guild, yo, yo, { sinDibujo: true });
         for (const nombre of ["📈 Mejor día de XP", "🎙️ Mejor día en voz", "🔥 Mejor racha"]) {
-            expect(campo(propio, nombre)).toBe("Sin datos todavía");
+            expect(campo(conTexto, nombre)).toBe("Sin datos todavía");
         }
         const ajena = await perfil.buildRecords(guild, yo, otro);
         expect(texto(ajena)).toContain("Todavía no hay récords en este perfil.");

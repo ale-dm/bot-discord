@@ -31,7 +31,7 @@ const perfilDibujo = require("../src/paneles/perfilDibujo");
 const { prepararImagen } = require("../src/paneles/perfil/imagen");
 const { metaDe, limpiarCachesImagen, cargarAvatar } = require("../src/paneles/perfil/imagenBase");
 const { FLAG_V2 } = require("../src/paneles/v2");
-const { texto, ids, botones, campo } = require("./helpers/v2");
+const { texto, ids, botones } = require("./helpers/v2");
 
 const G = "g-perfil-cabecera";
 let n = 0;
@@ -76,7 +76,14 @@ const textosDe = (payload) =>
     children(payload)
         .filter((c) => c.type === 10)
         .map((c) => c.content);
-const tieneTituloTexto = (payload) => children(payload).some((c) => (c.type === 10 && c.content.startsWith("## ")) || c.type === 9);
+const tieneTituloTexto = (payload) => {
+    const tiene = (c) => {
+        if (!c || typeof c !== "object") return false;
+        if (c.type === 10) return String(c.content || "").startsWith("## ");
+        return (Array.isArray(c.components) && c.components.some(tiene)) || tiene(c.accessory);
+    };
+    return children(payload).some(tiene);
+};
 
 function interaccion(extra = {}) {
     const idResp = extra.idResp || nuevoId("resp");
@@ -384,26 +391,38 @@ describe("cabecera pequeña en todas las pantallas del panel (#684)", () => {
         expect(metaDe(propia).usuarioId).toBe(u);
         expect(metaDe(ajena).usuarioId).toBe(otro);
         const tPropia = texto(propia);
-        for (const nombre of [
-            "✨ XP total",
-            "🏅 Logros",
-            "🏆 Premios semanales",
-            "🎁 Ventajas en el bot",
-            "🕒 Últimos hitos",
-            "⏳ A tu ritmo",
-            "📈 XP · últimos 30 días",
-        ]) {
-            expect({ nombre, hay: Boolean(campo(propia, nombre)) }).toEqual({ nombre, hay: true });
-        }
-        expect(campo(propia, "✨ XP total")).toContain("12500");
-        expect(campo(propia, "🏅 Logros")).toContain("/");
-        expect(campo(propia, "🏆 Premios semanales")).toContain("1");
-        expect(campo(propia, "🕒 Últimos hitos")).toContain("LVL 26");
-        expect(tPropia).toContain("⚡ **Happy hour**");
-        expect(tPropia).toContain("Total **100** XP");
-        expect(campo(ajena, "⏳ A tu ritmo")).toBeUndefined();
-        expect(ids(propia)).toContain(`perfil_mas_${u}_${u}`);
+        expect(tPropia).toContain("### 🗂️ Secciones");
+        for (const titulo of ["📈 Progreso", "🎁 Ventajas", "🕒 Hitos y ritmo"]) expect(tPropia).toContain(`### ${titulo}`);
+        expect(ids(propia)).toEqual(
+            expect.arrayContaining([
+                `perfil_detsec_${u}_${u}_progreso`,
+                `perfil_detsec_${u}_${u}_ventajas`,
+                `perfil_detsec_${u}_${u}_hitos`,
+                `perfil_mas_${u}_${u}`,
+            ]),
+        );
         expect(ids(ajena).some((id) => id.startsWith("perfil_mas_"))).toBe(false);
+
+        const progreso = texto(await perfil.buildDetalles(g, u, u, { seccion: "progreso" }));
+        expect(progreso).toContain("### 📈 Progreso\n-# Sección abierta");
+        expect(progreso).toContain("### ✨ XP total");
+        expect(progreso).toContain("12500");
+        expect(progreso).toContain("### 🏅 Logros");
+        expect(progreso).toContain("### 🏆 Premios semanales");
+        expect(progreso).toContain("### 📈 XP · últimos 30 días");
+        expect(progreso).toContain("Total **100** XP");
+        const ventajas = texto(await perfil.buildDetalles(g, u, u, { seccion: "ventajas" }));
+        expect(ventajas).toContain("### 🎁 Ventajas\n-# Sección abierta");
+        expect(ventajas).toContain("### 🎁 Ventajas en el bot");
+        const hitos = texto(await perfil.buildDetalles(g, u, u, { seccion: "hitos" }));
+        expect(hitos).toContain("### 🕒 Hitos y ritmo\n-# Sección abierta");
+        expect(hitos).toContain("### 🕒 Últimos hitos");
+        expect(hitos).toContain("LVL 26");
+        expect(hitos).toContain("### ⏳ A tu ritmo");
+        expect(hitos).toContain("### ✨ Evento de XP");
+        expect(hitos).toContain("⚡ **Happy hour**");
+        const ajenoHitos = texto(await perfil.buildDetalles(g, u, otro, { seccion: "hitos" }));
+        expect(ajenoHitos).not.toContain("A tu ritmo");
 
         const i = interaccion({
             customId: `perfil_masdetalles_${u}_${u}`,
@@ -417,7 +436,7 @@ describe("cabecera pequeña en todas las pantallas del panel (#684)", () => {
         expect(i.deferUpdate).toHaveBeenCalledTimes(1);
         const abierta = i.editReply.mock.calls[0][0];
         expect(tieneTituloTexto(abierta)).toBe(false);
-        expect(texto(abierta)).toContain("✨ XP total");
+        expect(texto(abierta)).toContain("🗂️ Secciones");
         expect(galeriaUrl(abierta)).toMatch(/^attachment:\/\/perfil-cabecera-/);
         expect(botones(abierta).map((b) => b.custom_id)).toEqual(expect.arrayContaining([`perfil_ver_${u}_${u}`]));
     });

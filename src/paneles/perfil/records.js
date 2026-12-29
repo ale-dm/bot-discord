@@ -1,6 +1,7 @@
-// 📊 Récords personales en 👤 Perfil (#995): mejor día de XP, mejor día en voz y mejor racha. Se entra con el botón
-// 📊 Récords de 👤 Perfil (también en el perfil de otra persona) y la imagen se dibuja con el apodo del servidor;
-// si falla el dibujo o la subida sale el texto completo.
+// 📊 Récords personales en 👤 Perfil (#995/#1262): mejor día de XP, mejor día en voz y mejor racha. Se entra con el
+// botón 📊 Récords de 👤 Perfil (también en el perfil de otra persona) y la imagen se dibuja con el apodo del
+// servidor; si falla el dibujo o la subida sale el texto completo. Con imagen no se repiten las cifras en texto.
+const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
 const records = require("../../systems/xp/records");
 const { nombreDePerfil } = require("./basicos");
 const { obtenerMiembro } = require("./imagenBase");
@@ -9,12 +10,22 @@ const { pantalla, textoCampos } = require("./pantallaV2");
 const { filaVolverSeccion } = require("./perfilSecciones");
 const { datosRecords, formatearXp, formatearVoz, formatearRacha, textoDesde, metaRecords } = require("./imagenRecords");
 
+const EXPLICACION =
+    "Los récords se apuntan solos: tu mejor día de XP, tu mejor día en voz y tu mejor racha. Si el historial empezó a " +
+    "contarse a medias, la pantalla avisa desde cuándo cuentan.";
+
 function camposRecords(datos) {
     return [
         { name: "📈 Mejor día de XP", value: formatearXp(datos), inline: false },
         { name: "🎙️ Mejor día en voz", value: formatearVoz(datos), inline: false },
         { name: "🔥 Mejor racha", value: formatearRacha(datos), inline: false },
     ];
+}
+
+function filaInfo(ownerId, targetId) {
+    return new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId(`perfil_recordsinfo_${ownerId}_${targetId}`).setLabel("ℹ️").setStyle(ButtonStyle.Secondary),
+    );
 }
 
 /** La pantalla 📊 Récords de `targetId`, vista por `ownerId`. */
@@ -25,19 +36,20 @@ async function buildRecords(guild, ownerId, targetId, { sinDibujo = false, orige
     const registros = records.resumen(guild.id, targetId);
     const datos = datosRecords({ nombre, propio, registros });
     const vacio = !(datos.xp.valor > 0) && !(datos.voz.segundos > 0) && !(datos.racha.dias > 0);
-    const bloques = [];
-    if (vacio) {
-        bloques.push(
-            propio
-                ? "Todavía no tienes récords: se apuntan al ganar XP, pasar tiempo en voz y mantener la racha."
-                : "Todavía no hay récords en este perfil.",
-        );
-    }
+    const mensajeVacio = vacio
+        ? propio
+            ? "Todavía no tienes récords: se apuntan al ganar XP, pasar tiempo en voz y mantener la racha."
+            : "Todavía no hay récords en este perfil."
+        : null;
     const desde = textoDesde(datos);
-    if (desde) bloques.push(`⚠️ ${desde}.`);
-    bloques.push(textoCampos(camposRecords(datos)));
+    const bloques = [];
+    if (mensajeVacio) bloques.push(mensajeVacio);
+    if (sinDibujo) {
+        if (desde) bloques.push(`⚠️ ${desde}.`);
+        bloques.push(textoCampos(camposRecords(datos)));
+    }
 
-    const filas = [];
+    const filas = [filaInfo(ownerId, targetId)];
     const volver = filaVolverSeccion(ownerId, targetId, origen);
     if (volver) filas.push(volver);
     filas.push(filaPestanasPerfil(ownerId, targetId, "perfil"));
@@ -53,4 +65,4 @@ async function buildRecords(guild, ownerId, targetId, { sinDibujo = false, orige
     });
 }
 
-module.exports = { buildRecords, camposRecords };
+module.exports = { EXPLICACION, buildRecords, camposRecords };
