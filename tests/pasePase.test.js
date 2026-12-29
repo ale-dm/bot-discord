@@ -4,7 +4,7 @@ const db = require("../src/core/db");
 const dinero = require("../src/systems/dinero");
 const pase = require("../src/systems/pase/pase");
 const { pantallaPase } = require("../src/paneles/pase");
-const { texto, ids: idsV2, campo } = require("./helpers/v2");
+const { texto, ids: idsV2 } = require("./helpers/v2");
 
 const G = "g-pase";
 const DIA = 86400 * 1000;
@@ -99,11 +99,11 @@ describe("el panel", () => {
         const u = nuevo();
         const sin = pantallaPase(G, u, "resumen", { ahora: HOY + DIA * 5 });
         expect(idsDe(sin)).not.toContain("pase_reclamar");
-        expect(campo(sin, "Cobrado")).toBe("Nada todavía.");
+        expect(texto(sin)).toContain("### 🎁 Cobrado\n-# Nada todavía.");
         pase.registrar(G, u, "tienda", 1, HOY + DIA * 5);
         const cobrado = pantallaPase(G, u, "resumen", { ahora: HOY + DIA * 5 });
         expect(idsDe(cobrado)).not.toContain("pase_reclamar");
-        expect(campo(cobrado, "Cobrado")).toBe("1 nivel · 80 🪙");
+        expect(texto(cobrado)).toContain("### 🎁 Cobrado\n-# **1** nivel · **80** 🪙");
     });
 
     test("la vista de niveles enseña los 20 niveles y la de misiones, las 3 del día", () => {

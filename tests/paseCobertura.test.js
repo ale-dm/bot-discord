@@ -50,8 +50,8 @@ describe("definición y botones del pase", () => {
         expect(payload.embeds).toEqual([]);
         expect(v2.titulo(payload)).toBe(`🛡️ Pase de batalla · temporada ${numeroTemporada()}`);
         expect(v2.texto(payload)).toMatch(/\*\*Nivel 2\*\* de 20/);
-        expect(v2.campo(payload, "Cobrado")).toBe("Nada todavía.");
-        expect(v2.campos(payload)).not.toHaveProperty("Por reclamar");
+        expect(v2.texto(payload)).toContain("### 🎁 Cobrado\n-# Nada todavía.");
+        expect(v2.texto(payload)).not.toContain("Por reclamar");
     });
 
     test("un usuario sin XP ve el nivel 1 y nada cobrado", async () => {
@@ -59,7 +59,7 @@ describe("definición y botones del pase", () => {
         await paseCmd.handleButton({}, i);
         const payload = i.update.mock.calls[0][0];
         expect(v2.texto(payload)).toMatch(/\*\*Nivel 1\*\* de 20/);
-        expect(v2.campo(payload, "Cobrado")).toBe("Nada todavía.");
+        expect(v2.texto(payload)).toContain("### 🎁 Cobrado\n-# Nada todavía.");
     });
 });
 
@@ -103,7 +103,7 @@ describe("🎁 Cobro automático y botón antiguo", () => {
         await paseCmd.handleButton({}, i);
         const payload = i.update.mock.calls[0][0];
         expect(v2.ids(payload)).not.toContain("pase_reclamar");
-        expect(v2.campo(payload, "Cobrado")).toBe(`1 nivel · ${pase.RECOMPENSA[0]} 🪙`);
+        expect(v2.texto(payload)).toContain(`### 🎁 Cobrado\n-# **1** nivel · **${pase.RECOMPENSA[0]}** 🪙`);
     });
 });
 
@@ -113,18 +113,19 @@ describe("vistas del pase", () => {
         await paseCmd.handleButton({}, i);
         const payload = i.update.mock.calls[0][0];
         expect(v2.titulo(payload)).toBe(`📜 Niveles · temporada ${numeroTemporada()}`);
-        const c = v2.campos(payload);
-        expect(c["Niveles 1–10"]).toContain("🎁 **Nivel 1** · 80 🪙");
-        expect(c["Niveles 11–20"]).toContain("Nivel 20");
+        const t = v2.texto(payload);
+        expect(t).toContain("### Niveles 1–10\n-# 🎁 Nivel 1 · 80 🪙");
+        expect(t).toContain("### Niveles 11–20\n-# 🔒 Nivel 11");
+        expect(t).toContain("Nivel 20");
     });
 
     test("en la vista de niveles, un nivel cobrado se marca con ✅ y uno sin alcanzar con 🔒", async () => {
         pase.registrar(G, "ana", "tienda", 1);
         const i = interaccion("pase_vista_niveles");
         await paseCmd.handleButton({}, i);
-        const c = v2.campos(i.update.mock.calls[0][0]);
-        expect(c["Niveles 1–10"]).toContain("✅ **Nivel 1**");
-        expect(c["Niveles 11–20"]).toContain("🔒 **Nivel 11**");
+        const t = v2.texto(i.update.mock.calls[0][0]);
+        expect(t).toContain("✅ Nivel 1");
+        expect(t).toContain("🔒 Nivel 11");
     });
 
     test("pase_vista_misiones muestra las misiones de hoy con su progreso", async () => {

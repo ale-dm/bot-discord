@@ -1042,13 +1042,33 @@ async function generarMuestrasPaneles(outDir, opciones = {}) {
     anadir("39-equipos-sin-equipos", buildEquipos("disc-2"));
     anadir("40-equipos-resultados", buildResultadosEquipos("disc-1", "real", ["Real Madrid", "Real Sociedad"]));
     anadir("41-equipos-sin-resultados", buildResultadosEquipos("disc-1", "equipo inventado", []));
-    anadir("42-pase-resumen", pantallaPase(G, "disc-1", "resumen", { ahora: ahoraMuestra, guild }));
+    const paseResumen = pantallaPase(G, "disc-1", "resumen", { ahora: ahoraMuestra, guild });
+    anadir("42-pase-resumen", paseResumen);
     anadir("42b-pase-sin-datos", pantallaPase(G, "disc-sin-pase", "resumen", { ahora: ahoraMuestra, guild }));
+    anadir("42c-pase-resumen-sin-imagen", await metaDe(paseResumen).sinImagen());
+    const GUILD_MAX = `${G}-pase-max`;
+    const guildMax = { ...guildVacio, id: GUILD_MAX, name: "Servidor del nivel máximo", memberCount: 1 };
+    db.prepare("INSERT OR REPLACE INTO pase_progreso (guildId, temporada, userId, xp) VALUES (?, ?, 'disc-max', ?)").run(
+        GUILD_MAX,
+        temporadaActual,
+        1e7,
+    );
+    anadir("42d-pase-ultimo-nivel", pantallaPase(GUILD_MAX, "disc-max", "resumen", { ahora: ahoraMuestra, guild: guildMax }));
+    guildSettings.setSetting(G, "pase.activo", false);
+    anadir("42e-pase-desactivado", pantallaPase(G, "disc-1", "resumen", { ahora: ahoraMuestra, guild }));
+    guildSettings.setSetting(G, "pase.activo", true);
     anadir("43-pase-niveles", pantallaPase(G, "disc-1", "niveles", { ahora: ahoraMuestra }));
     anadir("44-pase-misiones", pantallaPase(G, "disc-1", "misiones", { ahora: ahoraMuestra }));
-    anadir("45-pase-top", pantallaPase(G, "disc-1", "top", { ahora: ahoraMuestra, guild }));
+    const paseTop = pantallaPase(G, "disc-1", "top", { ahora: ahoraMuestra, guild });
+    anadir("45-pase-top", paseTop);
+    anadir("45b-pase-top-sin-datos", pantallaPase(GUILD_VACIO, "nadie", "top", { ahora: ahoraMuestra, guild: guildVacio }));
+    anadir("45c-pase-top-sin-imagen", await metaDe(paseTop).sinImagen());
     anadir("46-pase-topes", pantallaPase(G, "disc-1", "topes", { ahora: ahoraMuestra }));
     anadir("47-pase-historial", pantallaPase(G, "disc-1", "historial", { ahora: ahoraMuestra }));
+    anadir(
+        "47b-pase-historial-sin-temporadas",
+        pantallaPase(GUILD_VACIO, "nadie", "historial", { ahora: ahoraMuestra, guild: guildVacio }),
+    );
     anadir("48-invitaciones", pantallaInvitaciones(G, "disc-1"));
     anadir("53-mas-detalles-propio", await perfil.buildDetalles(guild, "disc-1", "disc-1"));
     anadir("54-mas-detalles-ajeno", await perfil.buildDetalles(guild, "disc-1", "disc-2"));

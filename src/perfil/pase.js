@@ -3,6 +3,7 @@
 const { MessageFlags } = require("discord.js");
 const { pantallaPase } = require("../paneles/pase");
 const { actualizar } = require("./respuestaV2");
+const { atenderInfo } = require("./perfilBotones");
 
 const avisoRapido = (content) => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
 
@@ -29,6 +30,11 @@ module.exports = {
             return actualizar(interaction, () =>
                 pantallaPase(guildId, userId, "historial", { temporada: interaction.values?.[0], guild: interaction.guild }),
             );
+        }
+        // ℹ️ La frase del pie (y, en Topes, la del tope diario) se enseña en privado.
+        if (/^pase_info_(resumen|niveles|misiones|top|topes|historial)$/.test(id)) {
+            await atenderInfo(interaction, "paseinfo", id.split("_"));
+            return;
         }
         const vista = /^pase_vista_(resumen|niveles|misiones|top|topes|historial)$/.exec(id)?.[1];
         if (vista) return actualizar(interaction, () => pantallaPase(guildId, userId, vista, { guild: interaction.guild }));
