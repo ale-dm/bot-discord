@@ -257,26 +257,31 @@ test("las líneas coinciden con cada sistema: disponible, en espera y completado
     const t = texto(payload);
     const estadoTrabajo = trabajo.estado(G, U, AHORA);
     expect(estadoTrabajo).toMatchObject({ disponible: false, retrySeconds: 1200, disponibleEn: AHORA + 1200 * 1000 });
-    expect(t).toContain("💼 **/trabajar:** no disponible · vuelve <t:");
+    expect(t).toContain("### 💼 /trabajar");
+    expect(t).toContain("no disponible · vuelve <t:");
     expect(t).toContain(`<t:${Math.floor((AHORA + 1200 * 1000) / 1000)}:R>`);
 
     const semana = encargosSistema.deLaSemanaSinEscribir(G, U, AHORA);
     expect(semana).toEqual(encargosSistema.deLaSemana(G, U, AHORA));
-    expect(t).toContain("📋 **Encargos de la semana:** disponible · 1/3 hechos · 🎁 1 completado sin cobrar");
+    expect(t).toContain("### 📋 Encargos de la semana");
+    expect(t).toContain("disponible · 1/3 hechos · 🎁 1 completado sin cobrar");
     expect(t).toContain(`<t:${Math.floor(semana.fin / 1000)}:R>`);
 
     const estadoPase = paseSistema.estado(G, U, AHORA);
     expect(estadoPase.pendientes.length).toBeGreaterThan(0);
-    expect(t).toContain(`🧩 **Misiones del pase:** disponible · 1/3 hechas · 🎁 ${estadoPase.pendientes.length} recompensa`);
-    expect(t).toContain(`🎁 **Completado sin cobrar:** 1 encargo de la semana y ${estadoPase.pendientes.length} recompensa`);
+    expect(t).toContain("### 🧩 Misiones del pase");
+    expect(t).toContain(`disponible · 1/3 hechas · 🎁 ${estadoPase.pendientes.length} recompensa`);
+    expect(t).toContain("### 🎁 Completado sin cobrar");
+    expect(t).toContain(`1 encargo de la semana y ${estadoPase.pendientes.length} recompensa`);
 
     expect(xp.estadoRacha(G, U, AHORA)).toEqual({ habilitada: true, dias: 5, hoyCuenta: false });
-    expect(t).toContain("🔥 **Racha:** 5 días · disponible hoy al ganar XP (hoy aún no cuenta)");
+    expect(t).toContain("### 🔥 Racha");
+    expect(t).toContain("5 días · disponible hoy al ganar XP (hoy aún no cuenta)");
 
     // Con la racha ya contada hoy, avisa de que la próxima oportunidad es mañana.
     fijarRacha(U, 5, hoyMadrid());
     const yaCuenta = texto(comprobar(buildPendiente(G, U, { interaccion: fake, ahora: AHORA }), "racha ya cuenta"));
-    expect(yaCuenta).toContain("🔥 **Racha:** 5 días · hoy ya cuenta · próxima oportunidad <t:");
+    expect(yaCuenta).toContain("5 días · hoy ya cuenta · próxima oportunidad <t:");
     expect(yaCuenta).not.toContain("hoy aún no cuenta");
 });
 
@@ -284,9 +289,13 @@ test("todo disponible y todo en espera", () => {
     persona(U);
     const fake = interaccion("irrelevante");
     const todoDisponible = texto(comprobar(buildPendiente(G, U, { interaccion: fake, ahora: AHORA }), "todo disponible"));
-    for (const parte of ["/trabajar:** disponible", "Encargos de la semana:** disponible", "Misiones del pase:** disponible"])
+    for (const parte of [
+        "### 💼 /trabajar\n-# disponible",
+        "### 📋 Encargos de la semana\n-# disponible",
+        "### 🧩 Misiones del pase\n-# disponible",
+    ])
         expect(todoDisponible).toContain(parte);
-    expect(todoDisponible).toContain("Racha:** sin racha activa · disponible hoy al ganar XP (hoy aún no cuenta)");
+    expect(todoDisponible).toContain("### 🔥 Racha\n-# sin racha activa · disponible hoy al ganar XP (hoy aún no cuenta)");
 
     fijarCooldownTrabajo(U, 600);
     const eEnc = encargosSistema.deLaSemana(G, U, AHORA);
@@ -299,12 +308,16 @@ test("todo disponible y todo en espera", () => {
     ).run(G, estadoPaseTemporada(), U, AHORA, G, estadoPaseTemporada(), U, AHORA);
     fijarRacha(U, 3, hoyMadrid());
     const enEspera = texto(comprobar(buildPendiente(G, U, { interaccion: fake, ahora: AHORA }), "todo en espera"));
-    expect(enEspera).toContain("💼 **/trabajar:** no disponible · vuelve <t:");
-    expect(enEspera).toContain("📋 **Encargos de la semana:** todos hechos (3/3) · nuevos <t:");
-    expect(enEspera).toContain("🧩 **Misiones del pase:** hechas hoy (3/3)");
+    expect(enEspera).toContain("### 💼 /trabajar");
+    expect(enEspera).toContain("no disponible · vuelve <t:");
+    expect(enEspera).toContain("### 📋 Encargos de la semana");
+    expect(enEspera).toContain("todos hechos (3/3) · nuevos <t:");
+    expect(enEspera).toContain("### 🧩 Misiones del pase");
+    expect(enEspera).toContain("hechas hoy (3/3)");
     expect(enEspera).toContain("nuevas <t:");
-    expect(enEspera).toContain("🔥 **Racha:** 3 días · hoy ya cuenta · próxima oportunidad <t:");
-    expect(enEspera).not.toContain(":** disponible");
+    expect(enEspera).toContain("### 🔥 Racha");
+    expect(enEspera).toContain("3 días · hoy ya cuenta · próxima oportunidad <t:");
+    expect(enEspera).not.toContain("\n-# disponible");
     expect(enEspera).not.toContain("disponible hoy");
 });
 
@@ -363,9 +376,9 @@ test("usuario sin datos, datos a medias y datos de antes del cambio", () => {
     const fake = interaccion("irrelevante");
     const sinDatos = comprobar(buildPendiente(G, U, { interaccion: fake, ahora: AHORA }), "sin datos");
     // (el usuario no tiene fila en xp_users ni encargos; la pantalla sale igual)
-    expect(texto(sinDatos)).toContain("/trabajar:** disponible");
-    expect(texto(sinDatos)).toContain("Encargos de la semana:** disponible · 0/3 hechos");
-    expect(texto(sinDatos)).toContain("Misiones del pase:** disponible · 0/3 hechas");
+    expect(texto(sinDatos)).toContain("### 💼 /trabajar\n-# disponible");
+    expect(texto(sinDatos)).toContain("disponible · 0/3 hechos");
+    expect(texto(sinDatos)).toContain("disponible · 0/3 hechas");
     expect(texto(sinDatos)).toContain("sin racha activa");
     expect(db.prepare("SELECT COUNT(*) AS n FROM encargos WHERE guildId = ? AND userId = ?").get(G, U).n).toBe(0);
     expect(db.prepare("SELECT COUNT(*) AS n FROM xp_users WHERE guildId = ? AND userId = ?").get(G, U).n).toBe(0);
@@ -398,9 +411,11 @@ test("usuario sin datos, datos a medias y datos de antes del cambio", () => {
 
     const antes = db.prepare("SELECT * FROM encargos WHERE guildId = ? ORDER BY semana, slot").all(G);
     const aMedias = comprobar(buildPendiente(G, U, { interaccion: fake, ahora: AHORA }), "datos viejos");
-    expect(texto(aMedias)).toContain("Encargos de la semana:** disponible · 0/3 hechos");
-    expect(texto(aMedias)).toContain("Misiones del pase:** disponible · 0/3 hechas");
-    expect(texto(aMedias)).toContain("Racha:** sin racha activa");
+    expect(texto(aMedias)).toContain("### 📋 Encargos de la semana");
+    expect(texto(aMedias)).toContain("disponible · 0/3 hechos");
+    expect(texto(aMedias)).toContain("### 🧩 Misiones del pase");
+    expect(texto(aMedias)).toContain("disponible · 0/3 hechas");
+    expect(texto(aMedias)).toContain("### 🔥 Racha\n-# sin racha activa");
     expect(texto(aMedias)).not.toContain("9 días");
     expect(db.prepare("SELECT * FROM encargos WHERE guildId = ? ORDER BY semana, slot").all(G)).toEqual(antes);
     expect(
@@ -441,6 +456,6 @@ test("lo desactivado en el servidor y lo que no tiene permiso no sale", () => {
 
     xp.setConfig(G, "streak_enabled", "0");
     const sinRacha = texto(comprobar(buildPendiente(G, U, { interaccion: fake, ahora: AHORA }), "racha apagada"));
-    expect(sinRacha).not.toContain("**Racha:**");
+    expect(sinRacha).not.toContain("### 🔥 Racha");
     expect(sinRacha).not.toContain("hoy aún no cuenta");
 });

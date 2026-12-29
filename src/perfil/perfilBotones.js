@@ -6,11 +6,24 @@ const logrosPanel = require("../paneles/perfil/logros");
 const vitrinaPanel = require("../paneles/perfil/vitrina");
 const rankingsPanel = require("../paneles/perfil/rankings");
 const pasePanel = require("../paneles/pase");
+const avisosPanel = require("../paneles/avisos");
+const equiposPanel = require("../paneles/perfil/equipos");
+const cumplePanel = require("../paneles/perfil/cumple");
+const tarjetaPanel = require("../paneles/perfil/tarjeta");
 const { seccionAbierta } = require("../paneles/perfil/perfilSecciones");
 
-/** ℹ️ de Logros, Vitrina, Rankings y Pase: explicación privada. Devuelve true si era uno de esos botones. */
+const EXPLICACIONES = {
+    logrosinfo: logrosPanel.EXPLICACION,
+    vitrinainfo: vitrinaPanel.EXPLICACION,
+    avisosinfo: avisosPanel.EXPLICACION,
+    equiposinfo: equiposPanel.EXPLICACION,
+    cumpleinfo: cumplePanel.EXPLICACION,
+    tarjetainfo: tarjetaPanel.EXPLICACION,
+};
+
+/** ℹ️ de Logros, Vitrina, Rankings, Pase, Avisos, Equipos, Cumpleaños y Tarjeta: explicación privada. */
 async function atenderInfo(interaction, accion, parts = []) {
-    let explicacion = { logrosinfo: logrosPanel.EXPLICACION, vitrinainfo: vitrinaPanel.EXPLICACION }[accion];
+    let explicacion = EXPLICACIONES[accion];
     if (!explicacion && accion === "rankinfo") {
         explicacion = rankingsPanel.explicacionRanking(parts[4], interaction.guildId);
     }

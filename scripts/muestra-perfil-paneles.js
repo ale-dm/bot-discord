@@ -445,6 +445,7 @@ async function generarMuestrasPaneles(outDir, opciones = {}) {
     const presentaciones = require("../src/systems/presentaciones");
     const cumpleanos = require("../src/systems/cumpleanos");
     const favoritos = require("../src/systems/apuestas/favoritos");
+    const avisosDm = require("../src/systems/avisosDm");
     const { formulario: formularioPresentacion } = require("../src/perfil/presentacion");
     const { formulario: formularioCumple } = require("../src/perfil/cumple");
     const { buildCumpleanos } = require("../src/paneles/perfil/cumple");
@@ -1029,7 +1030,13 @@ async function generarMuestrasPaneles(outDir, opciones = {}) {
         "30b-mis-ajustes-aviso",
         buildAjustes(G, "disc-1", "🙈 Tu economía queda oculta en tu perfil, en Economía y en los rankings de dinero."),
     );
+    anadir("30c-mis-ajustes-avisos", buildAjustes(G, "disc-1", null, { seccion: "avisos" }));
+    anadir("30d-mis-ajustes-personal", buildAjustes(G, "disc-1", null, { seccion: "personal" }));
+    anadir("30e-mis-ajustes-personal-vacio", buildAjustes(G, "disc-5", null, { seccion: "personal" }));
     anadir("31-avisos-dm", buildAvisos("disc-1"));
+    avisosDm.fijarNoMolestar("disc-1", true);
+    anadir("31b-avisos-dm-no-molestar", buildAvisos("disc-1", { origen: "avisos" }));
+    avisosDm.fijarNoMolestar("disc-1", false);
     const previaColor = await colorPanel.dibujarPrevia({ nombre: "DuendeDePrueba", color: "Rojo" });
     fs.writeFileSync(path.join(outDir, "color-vista-previa-rojo.png"), previaColor);
     anadir("32-color-vista-previa", colorPanel.construirPrevia("disc-1", "disc-1", "Rojo", previaColor));

@@ -134,7 +134,7 @@ describe("el panel de avisos dentro de ⚙️ Mis ajustes", () => {
         avisosDm.fijar(U, "robo", false);
         const p = buildAvisos(U);
         expect(p.flags & FLAG_V2).toBe(FLAG_V2);
-        expect(idsV2(p)).toEqual(["avisos_sel", "avisos_sel_2", "avisos_nm", `perfil_ajustes_${U}_${U}`]);
+        expect(idsV2(p)).toEqual(["avisos_sel", "avisos_sel_2", "avisos_nm", `perfil_ajustes_${U}_${U}`, `perfil_avisosinfo_${U}_${U}`]);
         const selects = selectsV2(p);
         expect(selects[0].options).toHaveLength(25);
         expect([...selects[0].options, ...selects[1].options].map((o) => o.value)).toEqual(avisosDm.TIPOS.map((t) => t.id));

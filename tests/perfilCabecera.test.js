@@ -194,7 +194,10 @@ describe("cabecera pequeña en todas las pantallas del panel (#684)", () => {
                 ),
             });
             expect(children(prep.payload)[0].type).toBe(12);
-            expect({ nombre, tituloConImagen: tieneTituloTexto(prep.payload) }).toEqual({ nombre, tituloConImagen: false });
+            expect({ nombre, tituloConImagen: textosDe(prep.payload).some((t) => t.startsWith("## ")) }).toEqual({
+                nombre,
+                tituloConImagen: false,
+            });
         }
         const econ = await economia.buildEconomia({ viewerId: u, nombre: "Duende", guildId: G });
         expect(metaDe(econ).tipo).toBe("imagen");

@@ -115,9 +115,17 @@ beforeEach(() => {
     guildSettings.setCommandAcl(G, "plex", { enabled: true, allowedChannels: [], allowedRoles: [] });
 });
 
-test("⚙️ Mis ajustes sale en V2 con los cuatro interruptores en un desplegable y sus botones", async () => {
+test("⚙️ Mis ajustes sale en V2 con dos secciones que se abren y los cuatro interruptores dentro", async () => {
     const p = comprobar(buildAjustes(G, U), "mis ajustes");
-    const sel = selects(p).find((s) => s.custom_id === `perfil_ajustesel_${U}_${U}`);
+    expect(selects(p).some((s) => s.custom_id === `perfil_ajustesel_${U}_${U}`)).toBe(false);
+    expect(texto(p)).toContain("🗂️ Secciones");
+    expect(texto(p)).toContain("### 🔔 Avisos y privacidad");
+    expect(texto(p)).toContain("### 🎨 Perfil y lo personal");
+    const botonesLista = botones(p).map((b) => b.custom_id);
+    expect(botonesLista).toEqual(expect.arrayContaining([`perfil_ajustes_sec_${U}_${U}_avisos`, `perfil_ajustes_sec_${U}_${U}_personal`]));
+
+    const avisos = comprobar(buildAjustes(G, U, null, { seccion: "avisos" }), "ajustes avisos");
+    const sel = selects(avisos).find((s) => s.custom_id === `perfil_ajustesel_${U}_${U}`);
     expect(sel.options.map((o) => o.value)).toEqual(["domingo", "niveles", "economia", "plex"]);
     expect(sel.options.map((o) => o.label)).toEqual([
         "🔔 Aviso del domingo: no",
@@ -125,11 +133,25 @@ test("⚙️ Mis ajustes sale en V2 con los cuatro interruptores en un desplegab
         "🙈 Ocultar mi economía: no",
         "🍿 Ocultar mis logros de Plex: no",
     ]);
-    expect(texto(p)).toContain("🔔 **Avisos por DM:**");
-    const botonesLista = botones(p).map((b) => b.custom_id);
-    expect(botonesLista).toEqual(
-        expect.arrayContaining([`perfil_color_${U}_${U}`, `perfil_ajustes_avisos_${U}_${U}`, `perfil_ajustes_resenas_${U}_${U}`]),
+    expect(texto(avisos)).toContain("Avisos por DM");
+    expect(texto(avisos)).not.toContain("🔔 **Aviso del domingo:**");
+    const botonesAvisos = botones(avisos).map((b) => b.custom_id);
+    expect(botonesAvisos).toEqual(
+        expect.arrayContaining([`perfil_ajustes_avisos_${U}_${U}_sec_avisos`, `perfil_ajustes_resenas_${U}_${U}_sec_avisos`]),
     );
+
+    const personal = comprobar(buildAjustes(G, U, null, { seccion: "personal" }), "ajustes personal");
+    const botonesPersonal = botones(personal).map((b) => b.custom_id);
+    expect(botonesPersonal).toEqual(
+        expect.arrayContaining([
+            `perfil_color_${U}_${U}`,
+            `perfil_tarjeta_${U}_${U}_sec_personal`,
+            `perfil_ajustes_presentacion_${U}_${U}_sec_personal`,
+            `perfil_ajustes_cumple_${U}_${U}_sec_personal`,
+            `perfil_ajustes_equipos_${U}_${U}_sec_personal`,
+        ]),
+    );
+
     const mas = selects(p).find((s) => s.custom_id === `perfil_mas_${U}_${U}`);
     expect(mas.options.map((o) => o.value)).toEqual(["pase", "pendiente", "ajustes"]);
     expect(mas.options.find((o) => o.value === "ajustes").default).toBe(true);
@@ -162,7 +184,7 @@ test("/perfil seccion:ajustes entra directo y siempre en privado", async () => {
     expect(payload.flags & MessageFlags.Ephemeral).toBe(MessageFlags.Ephemeral);
     expect(payload.withResponse).toBe(true);
     expect(perfilPrivado.esDePerfilPrivado(id)).toBe(true);
-    expect(texto(payload)).toContain("Toca el desplegable");
+    expect(texto(payload)).toContain("Elige qué ajuste quieres cambiar");
 });
 
 test("con /perfil usuario:otro seccion:ajustes no se ven ni se cambian los ajustes ajenos", async () => {
@@ -200,7 +222,7 @@ test("el desplegable Más solo sale en tu perfil y abre Mis ajustes en un mensaj
     expect(i.deferReply).toHaveBeenCalledWith({ flags: MessageFlags.Ephemeral, withResponse: true });
     const payload = payloadEditado(i, false);
     expect(payload.flags & MessageFlags.Ephemeral).toBe(0);
-    expect(texto(payload)).toContain("Toca el desplegable");
+    expect(texto(payload)).toContain("Elige qué ajuste quieres cambiar");
     // Pulsarlo dos veces seguidas abre dos mensajes privados distintos y no toca el perfil público.
     const otra = interaccion(`perfil_mas_${U}_${U}`, { values: ["ajustes"], message: mensajePublico() });
     await perfilCmd.handleSelect(null, otra);
@@ -258,7 +280,8 @@ test("cambiar algo en Mis ajustes se refleja en la pantalla de origen y al revé
     });
     await dineroBotones.handleButton(null, dineroI);
     expect(privacidad.oculta(U)).toBe(false);
-    let selAjustes = selects(buildAjustes(G, U)).find((s) => s.custom_id === `perfil_ajustesel_${U}_${U}`);
+    const seccionAvisos = (userId = U) => buildAjustes(G, userId, null, { seccion: "avisos" });
+    let selAjustes = selects(seccionAvisos()).find((s) => s.custom_id === `perfil_ajustesel_${U}_${U}`);
     expect(selAjustes.options.find((o) => o.value === "economia").label).toBe("🙈 Ocultar mi economía: no");
 
     // 🍿 Plex: el botón de 🏅 Logros y el interruptor comparten plexTrofeos.
@@ -271,18 +294,20 @@ test("cambiar algo en Mis ajustes se refleja en la pantalla de origen y al revé
     const plexI = interaccion(`perfil_plexoculto_${U}_${U}_0`);
     await perfilCmd.handleButton(null, plexI);
     expect(plexTrofeos.oculto(G, U)).toBe(false);
-    selAjustes = selects(buildAjustes(G, U)).find((s) => s.custom_id === `perfil_ajustesel_${U}_${U}`);
+    selAjustes = selects(seccionAvisos()).find((s) => s.custom_id === `perfil_ajustesel_${U}_${U}`);
     expect(selAjustes.options.find((o) => o.value === "plex").label).toBe("🍿 Ocultar mis logros de Plex: no");
 
     // Botones ya publicados de domingo y niveles: siguen funcionando y se ven en Mis ajustes.
     const domingo = interaccion(`perfil_domingo_${U}_${U}_1`);
     await perfilCmd.handleButton(null, domingo);
     expect(avisoDomingo.activo(G, U)).toBe(true);
-    expect(texto(buildAjustes(G, U))).toContain("🔔 **Aviso del domingo:** sí");
+    let selDomingo = selects(seccionAvisos()).find((s) => s.custom_id === `perfil_ajustesel_${U}_${U}`);
+    expect(selDomingo.options.find((o) => o.value === "domingo").label).toBe("🔔 Aviso del domingo: sí");
     const anuncios = interaccion(`perfil_anuncios_${U}_${U}_1`);
     await perfilCmd.handleButton(null, anuncios);
     expect(xp.anunciosOff(G, U)).toBe(true);
-    expect(texto(buildAjustes(G, U))).toContain("📢 **Anunciar mis niveles:** no");
+    selDomingo = selects(seccionAvisos()).find((s) => s.custom_id === `perfil_ajustesel_${U}_${U}`);
+    expect(selDomingo.options.find((o) => o.value === "niveles").label).toBe("📢 Anunciar mis niveles: no");
 });
 
 test("los avisos por DM y el no molestar se abren desde Mis ajustes y vuelven a él", async () => {
@@ -290,7 +315,7 @@ test("los avisos por DM y el no molestar se abren desde Mis ajustes y vuelven a 
     await ajustes.handleButton(null, i);
     expect(i.deferUpdate).toHaveBeenCalledTimes(1);
     const panel = payloadEditado(i);
-    expect(texto(panel)).toContain("Elige un aviso en el desplegable");
+    expect(texto(panel)).toContain("de 31 encendidos");
     expect(ids(panel)).toContain(`perfil_ajustes_${U}_${U}`);
     const nm = interaccion("avisos_nm", { message: { id: "privado-avisos", flags: FLAG_V2 | MessageFlags.Ephemeral } });
     await avisosBotones.handleButton(null, nm);
@@ -299,8 +324,8 @@ test("los avisos por DM y el no molestar se abren desde Mis ajustes y vuelven a 
         message: { id: "privado-avisos", flags: FLAG_V2 | MessageFlags.Ephemeral, interaction: { user: { id: U } } },
     });
     await ajustes.handleButton(null, volver);
-    expect(texto(payloadEditado(volver))).toContain("Toca el desplegable");
-    expect(texto(buildAjustes(G, U))).toContain("no molestar activado");
+    expect(texto(payloadEditado(volver))).toContain("Elige qué ajuste quieres cambiar");
+    expect(texto(buildAjustes(G, U, null, { seccion: "avisos" }))).toContain("no molestar activado");
 });
 
 test("los avisos conservan su clave ACL de canal y rol al abrirse desde Mis ajustes", async () => {
@@ -322,7 +347,7 @@ test("los avisos conservan su clave ACL de canal y rol al abrirse desde Mis ajus
     const bien = interaccion(`perfil_ajustes_avisos_${U}_${U}`);
     await ajustes.handleButton(null, bien);
     expect(bien.deferUpdate).toHaveBeenCalledTimes(1);
-    expect(texto(payloadEditado(bien))).toContain("Elige un aviso en el desplegable");
+    expect(texto(payloadEditado(bien))).toContain("de 31 encendidos");
 });
 
 test("el enlace a la privacidad de las reseñas de Plex abre la pantalla que ya existe, en privado", async () => {

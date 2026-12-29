@@ -3,12 +3,14 @@
 const { ActionRowBuilder, ModalBuilder, TextInputBuilder, TextInputStyle, MessageFlags } = require("discord.js");
 const presentaciones = require("../systems/presentaciones");
 const { buildAjustes } = require("../paneles/perfil/ajustes");
+const { conOrigen, origenDeId } = require("../paneles/perfil/secciones");
 const { efimero } = require("../discord/respuestas");
 const { enPrivado } = require("./ajustesComun");
 const { actualizar } = require("./respuestaV2");
 
 const PREFIJO_MODAL_AJUSTES = "perfil_ajustes_presentacionmodal_";
 const MODAL_SOBREMI = "presentacion_modal_sec_sobremi";
+const ORIGENES = ["personal"];
 const avisoRapido = (content) => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
 
 function crearFormulario(userId, customId) {
@@ -31,8 +33,8 @@ function formulario(userId, origen = null) {
     return crearFormulario(userId, origen === "sobremi" ? MODAL_SOBREMI : "presentacion_modal");
 }
 
-function formularioAjustes(ownerId, targetId) {
-    return crearFormulario(ownerId, `${PREFIJO_MODAL_AJUSTES}${ownerId}_${targetId}`);
+function formularioAjustes(ownerId, targetId, origen = null) {
+    return crearFormulario(ownerId, conOrigen(`${PREFIJO_MODAL_AJUSTES}${ownerId}_${targetId}`, origen));
 }
 
 function avisoGuardado(r) {
@@ -62,11 +64,11 @@ module.exports = {
         return interaction.showModal(formulario(interaction.user.id, origen));
     },
 
-    // perfil_ajustes_presentacion_{owner}_{target}: el botón de ⚙️ Mis ajustes.
+    // perfil_ajustes_presentacion_{owner}_{target}[_sec_personal]: el botón de ⚙️ Mis ajustes.
     async handleAjustes(client, interaction) {
         if (!esPropia(interaction)) return interaction.reply(avisoRapido("⛔ Solo puedes editar tu propia presentación."));
         const parts = interaction.customId.split("_");
-        return interaction.showModal(formularioAjustes(parts[3], parts[4]));
+        return interaction.showModal(formularioAjustes(parts[3], parts[4], origenDeId(interaction.customId, ORIGENES)));
     },
 
     // Modal ya publicado: sigue contestando con la confirmación sin tocar el mensaje; el abierto desde la sección
@@ -86,12 +88,13 @@ module.exports = {
         return interaction.reply(efimero(avisoGuardado(r)));
     },
 
-    // Modal de ⚙️ Mis ajustes: guarda y repinta Mis ajustes (en privado) con el aviso.
+    // Modal de ⚙️ Mis ajustes: guarda y repinta la sección de lo personal (en privado) con el aviso.
     async handleModalAjustes(client, interaction) {
         if (!esPropia(interaction)) return interaction.reply(avisoRapido("⛔ Solo puedes editar tu propia presentación."));
         if (!interaction.guildId) return interaction.reply(avisoRapido("Este ajuste solo funciona en servidores."));
         const r = presentaciones.guardar(interaction.user.id, interaction.fields.getTextInputValue("texto"));
         if (!r.ok) return interaction.reply(efimero(r.mensaje));
-        return enPrivado(interaction, () => buildAjustes(interaction.guildId, interaction.user.id, avisoGuardado(r)));
+        const seccion = origenDeId(interaction.customId, ORIGENES) || "personal";
+        return enPrivado(interaction, () => buildAjustes(interaction.guildId, interaction.user.id, avisoGuardado(r), { seccion }));
     },
 };

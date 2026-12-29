@@ -333,7 +333,7 @@ describe("texto del ajuste y /perfil privado", () => {
         poner("otro", 1000);
         dinero.asegurarCuenta("u");
 
-        const sel = selectsV2(buildAjustes(g, "u")).find((s) => s.custom_id === "perfil_ajustesel_u_u");
+        const sel = selectsV2(buildAjustes(g, "u", null, { seccion: "avisos" })).find((s) => s.custom_id === "perfil_ajustesel_u_u");
         expect(sel.options.find((o) => o.value === "economia").description).toContain("rankings de dinero");
         const eco = await economia.buildEconomia({ viewerId: "u", nombre: "u", guildId: g, seccion: "seguridad" });
         expect(JSON.stringify(eco.components)).toContain("Ocultar mi economía y rankings");

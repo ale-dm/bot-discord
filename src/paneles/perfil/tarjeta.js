@@ -6,9 +6,10 @@ const vitrina = require("../../systems/logros/vitrina");
 const { asegurar } = require("../../systems/miembrosPresentes");
 const perfilTarjeta = require("../../systems/perfilTarjeta");
 const { createLogger } = require("../../core/logger");
-const { edicionV2 } = require("../v2Comun");
+const { edicionV2, texto: textoV2 } = require("../v2Comun");
 const { conImagen } = require("../v2");
 const { enviarConImagen } = require("./imagen");
+const { conOrigen, origenDeId } = require("./secciones");
 const { pantalla } = require("./pantallaV2");
 const { aplicarTituloConImagen, cargarAvatar, obtenerMiembro } = require("./imagenBase");
 const { nombreDePerfil } = require("./basicos");
@@ -21,6 +22,11 @@ const log = createLogger("PerfilTarjeta");
 const COLOR = 0x5865f2;
 const TITULO = "## 🖼️ Tarjeta del perfil";
 const ARCHIVO = "tarjeta-vista-previa.png";
+const ORIGENES = ["personal"];
+const EXPLICACION =
+    "Elige el color y el patrón de tu tarjeta de 👤 Perfil. Solo puedes usar el de tu rango actual o el de un rango " +
+    "anterior que ya hayas alcanzado. La elección es por servidor y persona; si bajas de nivel o cambia tu rango, " +
+    "vuelve la automática sin borrar tu elección.";
 
 function recortar(valor, max = 100) {
     const s = String(valor ?? "");
@@ -31,9 +37,13 @@ function recortar(valor, max = 100) {
 const botonTarjeta = (ownerId, targetId) =>
     new ButtonBuilder().setCustomId(`perfil_tarjeta_${ownerId}_${targetId}`).setLabel("🖼️ Tarjeta").setStyle(ButtonStyle.Secondary);
 
-function filaVolver(ownerId, targetId) {
+function filaVolver(ownerId, targetId, origen = null) {
     return new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId(`perfil_ajustes_${ownerId}_${targetId}`).setLabel("⚙️ Mis ajustes").setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder()
+            .setCustomId(conOrigen(`perfil_ajustes_${ownerId}_${targetId}`, origen))
+            .setLabel("⚙️ Mis ajustes")
+            .setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder().setCustomId(`perfil_tarjetainfo_${ownerId}_${targetId}`).setLabel("ℹ️").setStyle(ButtonStyle.Secondary),
     );
 }
 
@@ -59,36 +69,34 @@ function opcionesMenu(estado) {
 }
 
 /** La pantalla privada del menú de estilos de tarjeta; sin rangos anteriores, explica por qué no hay menú. */
-function pantallaMenu({ guildId, userId, ownerId = userId, targetId = userId, aviso = null }) {
+function pantallaMenu({ guildId, userId, ownerId = userId, targetId = userId, aviso = null, origen = null }) {
     const estado = estadoTarjeta(guildId, userId);
-    const filas = [];
-    const bloques = [];
+    const elementos = [];
     if (estado.anteriores.length) {
-        bloques.push(
-            "Elige el color y el patrón de tu tarjeta de 👤 Perfil. Solo puedes usar el de tu rango actual o el de un rango anterior que ya hayas alcanzado.",
-        );
+        elementos.push(textoV2("-# Elige el color y el patrón de tu tarjeta."));
         const menu = new StringSelectMenuBuilder()
-            .setCustomId(`perfil_tarjetasel_${ownerId}_${targetId}`)
+            .setCustomId(conOrigen(`perfil_tarjetasel_${ownerId}_${targetId}`, origen))
             .setPlaceholder("Elige el estilo de tu tarjeta")
             .addOptions(opcionesMenu(estado));
-        filas.push(new ActionRowBuilder().addComponents(menu));
+        elementos.push(new ActionRowBuilder().addComponents(menu));
     } else {
-        bloques.push(textoSinAnteriores(estado));
+        elementos.push(textoV2(textoSinAnteriores(estado)));
     }
-    filas.push(filaVolver(ownerId, targetId));
     return pantalla({
         color: COLOR,
         titulo: TITULO,
         aviso,
-        bloques,
-        filas,
+        elementos,
+        filas: [filaVolver(ownerId, targetId, origen)],
         usuarioId: userId,
     });
 }
 
 /** El botón de ⚙️ Mis ajustes: abre el menú en privado (en el mismo mensaje si ya lo es). */
-function abrir(interaction, ownerId, targetId) {
-    return enPrivado(interaction, () => pantallaMenu({ guildId: interaction.guildId, userId: interaction.user.id, ownerId, targetId }));
+function abrir(interaction, ownerId, targetId, origen = null) {
+    return enPrivado(interaction, () =>
+        pantallaMenu({ guildId: interaction.guildId, userId: interaction.user.id, ownerId, targetId, origen }),
+    );
 }
 
 /** Dibuja la tarjeta grande real con el estilo elegido, sin crear la fila de XP. */
@@ -126,7 +134,7 @@ function textoPrevia(clave, png) {
 }
 
 /** La pantalla privada de confirmación: la vista previa (si hay PNG) y Confirmar / Cancelar. */
-function construirPrevia(ownerId, targetId, clave, png = null) {
+function construirPrevia(ownerId, targetId, clave, png = null, { origen = null } = {}) {
     const payload = pantalla({
         color: COLOR,
         titulo: TITULO,
@@ -134,11 +142,11 @@ function construirPrevia(ownerId, targetId, clave, png = null) {
         filas: [
             new ActionRowBuilder().addComponents(
                 new ButtonBuilder()
-                    .setCustomId(`perfil_tarjetaok_${ownerId}_${targetId}_${clave}`)
+                    .setCustomId(conOrigen(`perfil_tarjetaok_${ownerId}_${targetId}_${clave}`, origen))
                     .setLabel("✅ Confirmar")
                     .setStyle(ButtonStyle.Success),
                 new ButtonBuilder()
-                    .setCustomId(`perfil_tarjetacance_${ownerId}_${targetId}`)
+                    .setCustomId(conOrigen(`perfil_tarjetacance_${ownerId}_${targetId}`, origen))
                     .setLabel("↩️ Cancelar")
                     .setStyle(ButtonStyle.Secondary),
             ),
@@ -168,15 +176,15 @@ async function responder(interaction, metodo, payload) {
 }
 
 /** Envía la vista previa; si Discord rechaza el adjunto, la manda sin imagen. */
-async function enviarPrevia(interaction, metodo, ownerId, targetId, clave, png) {
+async function enviarPrevia(interaction, metodo, ownerId, targetId, clave, png, origen = null) {
     if (png) {
         try {
-            return await responder(interaction, metodo, construirPrevia(ownerId, targetId, clave, png));
+            return await responder(interaction, metodo, construirPrevia(ownerId, targetId, clave, png, { origen }));
         } catch (e) {
             log.warn(`No se pudo enviar la vista previa de la tarjeta ${clave}: ${e.message}`);
         }
     }
-    return responder(interaction, metodo, construirPrevia(ownerId, targetId, clave, null));
+    return responder(interaction, metodo, construirPrevia(ownerId, targetId, clave, null, { origen }));
 }
 
 function pantallaResultado(color, texto, userId) {
@@ -214,7 +222,7 @@ async function elegir(interaction) {
     } catch (e) {
         log.warn(`No se pudo dibujar la vista previa de la tarjeta ${clave}: ${e.message}`);
     }
-    return enviarPrevia(interaction, metodo, ownerId, targetId, clave, png);
+    return enviarPrevia(interaction, metodo, ownerId, targetId, clave, png, origenDeId(interaction.customId, ORIGENES));
 }
 
 /** ✅ Confirmar: vuelve a validar el rango y guarda la elección (o borra la fila para la automática). */
@@ -249,12 +257,19 @@ async function cancelar(interaction) {
     }
     if (!interaction.guildId) return interaction.reply(avisoRapido("Este ajuste solo funciona en servidores."));
     const metodo = await diferir(interaction);
-    const menu = pantallaMenu({ guildId: interaction.guildId, userId: interaction.user.id, ownerId, targetId });
+    const menu = pantallaMenu({
+        guildId: interaction.guildId,
+        userId: interaction.user.id,
+        ownerId,
+        targetId,
+        origen: origenDeId(interaction.customId, ORIGENES),
+    });
     return responder(interaction, metodo, menu);
 }
 
 module.exports = {
     COLOR,
+    EXPLICACION,
     TITULO,
     AUTOMATICA,
     botonTarjeta,
