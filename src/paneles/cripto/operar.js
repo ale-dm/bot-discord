@@ -56,7 +56,7 @@ function pantallaPausa(titulo, color, actual) {
 function pantallaComprar(userId, guildId, aviso = null) {
     if (mercado.mercadoPausado(guildId)) return pantallaPausa(`🛒 Comprar ${mercado.TTCL.emoji} $TTCL`, 0x95a5a6, "comprar");
     const { min, max, fee } = limitesCompra(guildId);
-    const saldo = mercado.getUserSaldo(userId);
+    const saldo = dinero.efectivo(userId);
 
     const embed = new EmbedBuilder()
         .setTitle(`🛒 Comprar ${mercado.TTCL.emoji} $TTCL`)
@@ -89,7 +89,7 @@ function pantallaComprar(userId, guildId, aviso = null) {
 function pantallaConfirmarCompra(userId, guildId, monedas) {
     const { min, max, fee } = limitesCompra(guildId);
     const cot = mercado.cotizarCompra(monedas, fee);
-    const saldo = mercado.getUserSaldo(userId);
+    const saldo = dinero.efectivo(userId);
 
     let bloqueo = null;
     if (monedas < min || monedas > max) bloqueo = `La compra debe estar entre ${fmtMonedas(min)} y ${fmtMonedas(max)}.`;

@@ -168,16 +168,8 @@ const formatoNombreMes = new Intl.DateTimeFormat("es-ES", { timeZone: ZONA, mont
 const mesDe = (fecha) => formatoMes.format(new Date(fecha)).slice(0, 7);
 
 /**
- * Lo máximo que se puede cobrar de las apuestas a un partido: el mejor de los marcadores finales posibles (1X2, marcador
- * exacto, goles y hándicap a la vez; ver systems/apuestas/mercados.maximoPorMarcador).
- */
-function maximoDelPartido(apuestas) {
-    return mercados.maximoPorMarcador(apuestas);
-}
-
-/**
  * La cartera de apuestas (F-AP-04): lo que tiene en juego ahora, lo máximo que puede cobrar de sus partidos pendientes
- * (de cada partido, el mejor resultado posible: maximoDelPartido) y el beneficio de lo resuelto este mes en hora de
+ * (de cada partido, el mejor resultado posible: mercados.maximoPorMarcador) y el beneficio de lo resuelto este mes en hora de
  * Madrid (partidos por el día del partido, quinielas por el día en que se cerraron). La quiniela no suma al posible
  * premio: depende del bote y de cuántos acierten.
  */
@@ -190,7 +182,7 @@ function cartera(userId, ahora = Date.now()) {
         .all(userId);
     const porPartido = new Map();
     for (const a of pendientes) porPartido.set(a.match_id, [...(porPartido.get(a.match_id) || []), a]);
-    const premioPorPartido = new Map([...porPartido].map(([matchId, apuestas]) => [matchId, maximoDelPartido(apuestas)]));
+    const premioPorPartido = new Map([...porPartido].map(([matchId, apuestas]) => [matchId, mercados.maximoPorMarcador(apuestas)]));
     const quinielas = db
         .prepare(
             `SELECT COUNT(*) AS n, COALESCE(SUM(qa.cantidad), 0) AS cantidad FROM quiniela_apuestas qa JOIN quinielas q ON q.id = qa.quiniela_id
@@ -284,5 +276,4 @@ module.exports = {
     estadisticasCombinadas,
     ultimasCasino,
     cartera,
-    maximoDelPartido,
 };

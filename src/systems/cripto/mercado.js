@@ -93,11 +93,6 @@ function formatCryptoAmt(n) {
     return n.toFixed(4);
 }
 
-// El 💵 efectivo: con lo que se compra cripto y adonde van las ventas (systems/dinero).
-function getUserSaldo(userId) {
-    return dinero.efectivo(userId);
-}
-
 function getUserCarteras(userId) {
     return db.prepare("SELECT cripto, cantidad FROM cripto_carteras WHERE userId = ? AND cantidad > 0").all(userId);
 }
@@ -361,7 +356,6 @@ module.exports = {
     fetchCryptoHistory,
     formatCoins,
     formatCryptoAmt,
-    getUserSaldo,
     getUserCarteras,
 
     valorarCartera,

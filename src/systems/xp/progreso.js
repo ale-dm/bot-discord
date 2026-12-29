@@ -190,11 +190,6 @@ function estimacionNivel(guildId, userId, { dias = 7, ahora = Date.now() } = {})
     return { dias: Math.ceil(faltan / ritmo), ritmo, faltan };
 }
 
-/** Las horas de voz del mes en curso de alguien y desde qué día hay datos (#686). */
-function getVozMes(guildId, userId, ahora = Date.now()) {
-    return vozDiaria.resumenMes(guildId, userId, ahora);
-}
-
 /** El día de Madrid del mes en curso y desde qué día hay datos de voz en el servidor (#907). */
 function getVozMesActual(guildId, ahora = Date.now()) {
     return { dia: madridDateStr(new Date(ahora)), desde: vozDiaria.primerDia(guildId) };
@@ -371,7 +366,7 @@ module.exports = {
     datosTarjetaSinCrear,
     getProfile,
     getTop,
-    getVozMes,
+    getVozMes: vozDiaria.resumenMes,
     getVozMesActual,
     estimacionNivel,
     puestoNivel,

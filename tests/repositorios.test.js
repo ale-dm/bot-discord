@@ -94,7 +94,6 @@ describe("apuestas y sistema", () => {
     test("las consultas sin datos devuelven vacío, no fallan", () => {
         expect(apuestas.quinielaAbierta(999999)).toBeUndefined();
         expect(apuestas.ultimaQuinielaAbierta("laliga")).toBeUndefined();
-        expect(apuestas.yaApostoQuiniela(999999, "x")).toBe(false);
         expect(apuestas.boteQuiniela(999999)).toBe(0);
         expect(apuestas.pendientesPorDeporte()).toEqual([]);
         expect(apuestas.quinielasAbiertas()).toEqual([]);

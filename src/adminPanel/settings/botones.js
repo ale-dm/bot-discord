@@ -4,17 +4,17 @@ const { guardarAuditado } = require("./guardar");
 const duendeVoz = require("./duendeVoz");
 const duendeDiccionario = require("./duendeDiccionario");
 const probabilidadCanal = require("./probabilidadCanal");
-const { simpleModal, modalConCampos, SI_NO_NUMERICO } = require("../common");
+const { simpleModal, modalConCampos, SI_NO_NUMERICO, vista } = require("../common");
 const { buildEconomiaPanel, abrirModalSeguro, abrirModalDeposito } = require("./economia");
 const { buildAutorolesPanel, abrirModalAnadir, abrirModalQuitar } = require("./autoroles");
 const {
-    accionSorteos,
-    accionSorteosNew,
-    accionSorteosReq,
-    accionSorteosOk,
-    accionSorteosCancel,
-    accionSorteosCancelarUno,
-} = require("./sorteosAcciones");
+    buildSorteosPanel,
+    abrirModalNuevo,
+    abrirModalRequisitos,
+    publicarSinRequisitos,
+    cancelarBorrador,
+    cancelarSorteo,
+} = require("./sorteos");
 
 // Las horas de 0 a 23 (Madrid) en un desplegable.
 const HORAS = Array.from({ length: 24 }, (_, h) => ({ label: `${String(h).padStart(2, "0")}:00`, value: String(h) }));
@@ -28,11 +28,6 @@ const {
     buildLogrosPanel,
     buildEventosPanel,
 } = require("./vistas");
-
-async function accionEventos(interaction, id, guildId) {
-    await interaction.update(buildEventosPanel(guildId));
-    return true;
-}
 
 async function accionEventosXp(interaction, id, guildId) {
     const { xp } = guildSettings.getSettings(guildId).eventos;
@@ -58,11 +53,6 @@ async function accionEventosCasino(interaction, id, guildId) {
     return true;
 }
 
-async function accionHome(interaction, id, guildId) {
-    await interaction.update(buildConfigHome(guildId));
-    return true;
-}
-
 /** 🛠️ Enciende o apaga el modo mantenimiento (#425) y vuelve a pintar Config Global. */
 async function accionMantenimiento(interaction, id, guildId) {
     const activar = !guildSettings.getSettings(guildId).mantenimiento.activo;
@@ -85,36 +75,6 @@ async function accionMantenimientoMensaje(interaction, id, guildId) {
             },
         ]),
     );
-    return true;
-}
-
-async function accionDuende(interaction, id, guildId) {
-    await interaction.update(buildDuendePanel(guildId));
-    return true;
-}
-
-async function accionCripto(interaction, id, guildId) {
-    await interaction.update(buildCriptoPanel(guildId));
-    return true;
-}
-
-async function accionCasino(interaction, id, guildId) {
-    await interaction.update(buildCasinoPanel(guildId));
-    return true;
-}
-
-async function accionTienda(interaction, id, guildId) {
-    await interaction.update(buildTiendaPanel(guildId));
-    return true;
-}
-
-async function accionAcl(interaction, id, guildId) {
-    await interaction.update(buildAclPanel(guildId));
-    return true;
-}
-
-async function accionLogros(interaction, id, guildId) {
-    await interaction.update(buildLogrosPanel(guildId));
     return true;
 }
 
@@ -317,40 +277,30 @@ async function accionLogrosEdit(interaction, id, guildId) {
     return true;
 }
 
-async function accionEconomia(interaction, id, guildId) {
-    await interaction.update(buildEconomiaPanel(guildId));
-    return true;
-}
-
-async function accionAutoroles(interaction, id, guildId) {
-    await interaction.update(buildAutorolesPanel(guildId));
-    return true;
-}
-
 const ACCIONES_BOTON = new Map([
-    ["paneladmin_cfg_eventos", accionEventos],
+    ["paneladmin_cfg_eventos", vista(buildEventosPanel)],
     ["paneladmin_cfg_eventos_xp", accionEventosXp],
     ["paneladmin_cfg_eventos_casino", accionEventosCasino],
-    ["paneladmin_cfg_home", accionHome],
+    ["paneladmin_cfg_home", vista(buildConfigHome)],
     ["paneladmin_cfg_mantenimiento", accionMantenimiento],
     ["paneladmin_cfg_mantenimiento_msg", accionMantenimientoMensaje],
-    ["paneladmin_cfg_duende", accionDuende],
-    ["paneladmin_cfg_cripto", accionCripto],
-    ["paneladmin_cfg_casino", accionCasino],
-    ["paneladmin_cfg_tienda", accionTienda],
-    ["paneladmin_cfg_economia", accionEconomia],
+    ["paneladmin_cfg_duende", vista(buildDuendePanel)],
+    ["paneladmin_cfg_cripto", vista(buildCriptoPanel)],
+    ["paneladmin_cfg_casino", vista(buildCasinoPanel)],
+    ["paneladmin_cfg_tienda", vista(buildTiendaPanel)],
+    ["paneladmin_cfg_economia", vista(buildEconomiaPanel)],
     ["paneladmin_cfg_economia_seguro_edit", (interaction, id, guildId) => abrirModalSeguro(interaction, guildId)],
     ["paneladmin_cfg_economia_deposito_edit", (interaction, id, guildId) => abrirModalDeposito(interaction, guildId)],
-    ["paneladmin_cfg_autoroles", accionAutoroles],
+    ["paneladmin_cfg_autoroles", vista(buildAutorolesPanel)],
     ["paneladmin_cfg_autoroles_add", (interaction, id, guildId) => abrirModalAnadir(interaction, guildId)],
     ["paneladmin_cfg_autoroles_remove", (interaction, id, guildId) => abrirModalQuitar(interaction, guildId)],
-    ["paneladmin_cfg_sorteos", accionSorteos],
-    ["paneladmin_cfg_sorteos_new", accionSorteosNew],
-    ["paneladmin_cfg_sorteos_draft_req", accionSorteosReq],
-    ["paneladmin_cfg_sorteos_draft_ok", accionSorteosOk],
-    ["paneladmin_cfg_sorteos_draft_cancel", accionSorteosCancel],
-    ["paneladmin_cfg_acl", accionAcl],
-    ["paneladmin_cfg_logros", accionLogros],
+    ["paneladmin_cfg_sorteos", vista(buildSorteosPanel)],
+    ["paneladmin_cfg_sorteos_new", (interaction) => abrirModalNuevo(interaction)],
+    ["paneladmin_cfg_sorteos_draft_req", (interaction, id, guildId) => abrirModalRequisitos(interaction, guildId)],
+    ["paneladmin_cfg_sorteos_draft_ok", (interaction, id, guildId) => publicarSinRequisitos(interaction, guildId)],
+    ["paneladmin_cfg_sorteos_draft_cancel", (interaction, id, guildId) => cancelarBorrador(interaction, guildId)],
+    ["paneladmin_cfg_acl", vista(buildAclPanel)],
+    ["paneladmin_cfg_logros", vista(buildLogrosPanel)],
     ["paneladmin_cfg_duende_edit", accionDuendeEdit],
     ["paneladmin_cfg_duende_channel", accionDuendeChannel],
     ["paneladmin_cfg_duende_tono", accionDuendeTono],
@@ -378,13 +328,12 @@ async function handleSettingsButton(interaction) {
     if (await duendeDiccionario.handleButton(interaction)) return true;
     // Botones con id dinámico: cancelar un sorteo concreto (#541).
     if (id.startsWith("paneladmin_cfg_sorteos_cancel_")) {
-        return accionSorteosCancelarUno(interaction, id, guildId, Number(id.replace("paneladmin_cfg_sorteos_cancel_", "")));
+        return cancelarSorteo(interaction, guildId, Number(id.replace("paneladmin_cfg_sorteos_cancel_", "")));
     }
     return false;
 }
 
 module.exports = {
-    accionHome,
     ACCIONES_BOTON,
     handleSettingsButton,
 };

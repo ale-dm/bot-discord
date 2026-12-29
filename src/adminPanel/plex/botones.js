@@ -15,16 +15,11 @@ const achievements = require("../../systems/achievementsSystem");
 const tautulliClient = require("../../services/tautulliClient");
 const guildSettings = require("../../systems/guildSettings");
 const adminAudit = require("../../systems/adminAudit");
-const { simpleModal, modalConCampos } = require("../common");
+const { simpleModal, modalConCampos, vista: vistaPanel } = require("../common");
 const { paginaDeLista, filaPaginas, paginaDeId } = require("../../paneles/menuPaginado");
 const { log, buildPlexHome, buildPlexTrofeos, buildRolesGordos, buildDiagnosticoIdiomas, buildRankingSemanal } = require("./vistas");
 const resenas = require("./resenas");
 const { asegurar } = require("../../systems/miembrosPresentes");
-
-async function accionHome(interaction, id, guildId) {
-    await interaction.update(buildPlexHome(guildId));
-    return true;
-}
 
 async function accionRanking(interaction, id, guildId) {
     await interaction.reply(buildRankingSemanal(guildId, await asegurar(interaction.guild)));
@@ -47,11 +42,6 @@ async function accionRankingPublicar(interaction, id, guildId) {
         log.warn(`No se pudo publicar el ranking semanal de Plex: ${e.message}`);
         await interaction.editReply({ content: `❌ No se pudo publicar: ${e.message}` });
     }
-    return true;
-}
-
-async function accionTrofeos(interaction, id, guildId) {
-    await interaction.update(buildPlexTrofeos(guildId));
     return true;
 }
 
@@ -323,10 +313,10 @@ async function accionChannelClear(interaction, id, guildId) {
 }
 
 const ACCIONES_BOTON = new Map([
-    ["paneladmin_plex_home", accionHome],
+    ["paneladmin_plex_home", vistaPanel(buildPlexHome)],
     ["paneladmin_plex_ranking", accionRanking],
     ["paneladmin_plex_ranking_publicar", accionRankingPublicar],
-    ["paneladmin_plex_trofeos", accionTrofeos],
+    ["paneladmin_plex_trofeos", vistaPanel(buildPlexTrofeos)],
     ["paneladmin_plex_importacion", accionImportacion],
     ["paneladmin_plex_gordos", accionGordos],
     ["paneladmin_plex_idiomas", accionIdiomas],

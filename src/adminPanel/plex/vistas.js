@@ -94,10 +94,13 @@ const NOMBRE_TIPO = {
     admin: "✍️ de admin",
 };
 
-/** "1 → @rol · 5 → sin rol · 10 → sin rol": los roles de 🎰 Gordos del Plex. */
+/** Los roles de 🎰 Gordos del Plex por umbral: Map umbral → roleId. */
+function mapaRolesGordos(guildId) {
+    return new Map(plexGordos.roles(guildId).map((r) => [r.umbral, r.roleId]));
+}
 
-function textoRolesGordos(guildId) {
-    const roles = new Map(plexGordos.roles(guildId).map((r) => [r.umbral, r.roleId]));
+/** "1 → @rol · 5 → sin rol · 10 → sin rol": los roles de 🎰 Gordos del Plex. */
+function textoRolesGordos(roles) {
     return plexGordos.UMBRALES.map((u) => `${u} → ${roles.has(u) ? `<@&${roles.get(u)}>` : "sin rol"}`).join(" · ");
 }
 
@@ -163,7 +166,7 @@ function buildPlexTrofeos(guildId) {
                 `🎌 Anime: ${textoAnime(guildId)}\n` +
                 `📼 Importación: lo que se desbloquea con lo antiguo da el **${achievements.porcentajeImportacion(guildId)} %** de las ` +
                 `monedas · ${importando === 1 ? "**1** vinculado importando" : `**${importando}** vinculados importando`} ahora\n` +
-                `🎰 Roles de Gordos del Plex: ${textoRolesGordos(guildId)}\n\n` +
+                `🎰 Roles de Gordos del Plex: ${textoRolesGordos(mapaRolesGordos(guildId))}\n\n` +
                 `**Creados**: ${creados}\n**Por dificultad**: ${dificultades}\n\n` +
                 `**Trofeos de admin (${admin.length})**\n${textoTrofeosAdmin(admin)}\n\n**Condiciones**\n${ayuda}`,
         )
@@ -185,10 +188,10 @@ function buildPlexTrofeos(guildId) {
 /** 🎰 Roles de Gordos del Plex: un menú de roles por umbral (vacío = sin rol). */
 
 function buildRolesGordos(guildId) {
-    const roles = new Map(plexGordos.roles(guildId).map((r) => [r.umbral, r.roleId]));
+    const roles = mapaRolesGordos(guildId);
     return {
         content:
-            `🎰 Roles por 🎰 Gordos del Plex (logros de Plex de la dificultad más alta): ${textoRolesGordos(guildId)}.\n` +
+            `🎰 Roles por 🎰 Gordos del Plex (logros de Plex de la dificultad más alta): ${textoRolesGordos(roles)}.\n` +
             "Se dan en cada sincronización (cada 30 min) a quien llega, y no se quitan. Para quitar el rol de un umbral, deja su menú vacío.",
         components: plexGordos.UMBRALES.map((u) => {
             const menu = new RoleSelectMenuBuilder()

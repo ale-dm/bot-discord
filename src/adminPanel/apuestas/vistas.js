@@ -8,14 +8,6 @@ const { trozos } = require("../../paneles/filas");
 
 const nombreDeporte = (d) => DEPORTES[d]?.name || d;
 
-function consultarPendientes() {
-    return repo.pendientesPorDeporte();
-}
-
-function consultarQuinielas() {
-    return repo.quinielasAbiertas();
-}
-
 function consultarCaducados() {
     return repo.partidosCaducadosDesde(new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString());
 }
@@ -115,8 +107,8 @@ function filaAvisos(cfg) {
 
 function buildApuestasHome(guildId) {
     const cfg = guildSettings.getSettings(guildId).apuestas;
-    const pendientes = consultarPendientes();
-    const quinielas = consultarQuinielas();
+    const pendientes = repo.pendientesPorDeporte();
+    const quinielas = repo.quinielasAbiertas();
     const caducados = consultarCaducados();
     const embed = new EmbedBuilder()
         .setTitle("⚽ Apuestas")
