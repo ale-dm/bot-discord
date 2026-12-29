@@ -1,12 +1,13 @@
 // Panel admin → 🛒 Catálogo: los objetos (con si están a la venta, a qué precio y con cuánto stock), y crear,
 // editar, eliminar, poner a la venta y quitar de la venta. Antes eran /objeto y los subcomandos de admin de
 // /tienda (añadir, editar, eliminar). La configuración de la tienda (activa, límites, canal) está en Config Global.
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require("discord.js");
+const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
 const repo = require("../repositorios/catalogo");
 const tienda = require("../systems/tienda");
 const extras = require("./catalogoExtras");
-const adminAudit = require("../systems/adminAudit");
-const { simpleModal, modalConCampos, opcionElegida } = require("./common");
+const { simpleModal, modalConCampos, opcionElegida, auditar } = require("./common");
+const { paginaDeLista } = require("../paneles/menuPaginado");
+const { efimero: privado, responderAlOrigen } = require("../discord/respuestas");
 const { efectoProteccion } = require("../systems/robar");
 
 const POR_PAGINA = 8;
@@ -24,14 +25,14 @@ function validarEfecto(efecto) {
     );
 }
 
-const privado = (content) => ({ content, flags: MessageFlags.Ephemeral });
 const idRol = (texto) => String(texto || "").replace(/[<@&>\s]/g, "") || null;
 
 function buildCatalogo(pagina = 1, aviso = "") {
     const objetos = repo.listarObjetosConVenta();
-    const paginas = Math.max(1, Math.ceil(objetos.length / POR_PAGINA));
-    pagina = Math.min(Math.max(1, pagina), paginas);
-    const lineas = objetos.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA).map((o) => {
+    const pag = paginaDeLista(objetos, pagina, { tamano: POR_PAGINA, base: 1 });
+    pagina = pag.pagina;
+    const paginas = pag.paginas;
+    const lineas = pag.items.map((o) => {
         const extra = [o.tipo, o.categoria, o.rareza, o.unico ? "único" : null, o.efecto, o.rolId ? `<@&${o.rolId}>` : null]
             .filter(Boolean)
             .join(" · ");
@@ -133,10 +134,6 @@ function leerCampo(interaction, campo) {
     }
 }
 
-function auditar(interaction, action, details) {
-    adminAudit.logAdminAction({ guildId: interaction.guildId, actorId: interaction.user.id, action, details });
-}
-
 function crearObjeto(interaction) {
     const v = (campo) => leerCampo(interaction, campo);
     const tipo = opcionElegida(interaction.fields, "tipo").toLowerCase();
@@ -236,8 +233,7 @@ async function handleCatalogoModal(interaction) {
         return true;
     }
     if (antes) await extras.avisarSeguidores(interaction.client, antes, tienda.itemTienda(antes.tiendaId));
-    if (interaction.isFromMessage?.()) await interaction.update(buildCatalogo(1, r.aviso));
-    else await interaction.reply(privado(r.aviso));
+    await responderAlOrigen(interaction, () => buildCatalogo(1, r.aviso), { privado: r.aviso });
     return true;
 }
 

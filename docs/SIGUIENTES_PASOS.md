@@ -92,7 +92,8 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   #1260, 🛡️ Pase por secciones, prueba manual T-162; #1261, el menú Más en filas y secciones, prueba manual
   T-163; #1262, las subpantallas de la ficha por secciones, prueba manual T-164; y #1263, las subpantallas de
   Economía por bloques y filas, prueba manual T-165), código muerto (hecho en `developer` #1267, sistemas, servicios
-  y admin; y #1268, paneles, comandos y juegos), ayudas comunes y duplicados por área.
+  y admin; y #1268, paneles, comandos y juegos) y ayudas comunes (hecho en `developer` #1269); quedan duplicados por
+  área.
   Con #1263 quedan hechas todas las pantallas de la épica #1076: solo faltan sus pruebas manuales y publicarla.
   **Sin release hasta que el usuario la pida**; mientras dure, un arreglo urgente de producción saldría como hotfix
   desde `main`.
@@ -164,9 +165,9 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
    por bloques, prueba manual T-161), #1260 (🛡️ Pase por secciones, prueba manual T-162), #1261 (el menú Más en
    filas y secciones, prueba manual T-163), #1262 (las subpantallas de la ficha por secciones, prueba manual
    T-164) y #1263 (las subpantallas de Economía por bloques y filas, prueba manual T-165); con esto están
-   hechas todas las pantallas de #1076; hechos #1267 del código muerto en sistemas, servicios y admin y #1268 en
-   paneles, comandos y juegos; quedan ayudas comunes y duplicados por área), sin release hasta que el usuario la
-   pida. Detalle arriba.
+   hechas todas las pantallas de #1076; hechos #1267 del código muerto en sistemas, servicios y admin, #1268 en
+   paneles, comandos y juegos y #1269 de ayudas comunes; quedan duplicados por área), sin release hasta que el usuario
+   la pida. Detalle arriba.
 
 ## 3. IA híbrida: Gemini + OpenCode de fondo
 

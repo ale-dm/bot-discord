@@ -8,6 +8,7 @@ const plexTrofeos = require("../../systems/plexTrofeos");
 const plexIdiomas = require("../../systems/plexIdiomas");
 const { filaPestanasPerfil, filaMasPerfil } = require("../pestanasPerfil");
 const { texto: textoV2 } = require("../v2Comun");
+const { paginaDeLista } = require("../menuPaginado");
 const { pantalla } = require("./pantallaV2");
 const { metaLogros } = require("./imagenLogros");
 const { modalBuscarLogros, modalPaginaLogros } = require("./logrosModales");
@@ -239,9 +240,10 @@ function buildLogros(guildId, ownerId, targetId, page = 0, includeHidden = false
     const pctImportacion = achievements.porcentajeImportacion(guildId);
 
     const pageSize = 6;
-    const maxPage = Math.max(0, Math.ceil(list.length / pageSize) - 1);
-    const safePage = Math.max(0, Math.min(maxPage, Number(page) || 0));
-    const slice = list.slice(safePage * pageSize, safePage * pageSize + pageSize);
+    const pag = paginaDeLista(list, page, { tamano: pageSize });
+    const maxPage = pag.paginas - 1;
+    const safePage = pag.pagina;
+    const slice = pag.items;
     const sinDibujo = Boolean(extra.sinDibujo);
     const conImagen = !sinDibujo && slice.length > 0;
 

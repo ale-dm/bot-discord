@@ -3,9 +3,8 @@
 
 const { ButtonBuilder, ButtonStyle } = require("discord.js");
 const retos = require("../systems/retos");
+const { ts, recortar } = require("../core/formato");
 
-const ts = (ms, estilo = "R") => `<t:${Math.floor(ms / 1000)}:${estilo}>`;
-const corto = (texto, max) => (texto.length > max ? `${texto.slice(0, max - 1)}…` : texto);
 // Discord corta los campos en 1.024 caracteres.
 const campo = (texto) => (texto.length > 1024 ? `${texto.slice(0, 1020)}…` : texto);
 /** Quién es alguien en un reto: su mención o, si es el Duende (F-DU-03), "🧙 el Duende" (no es un usuario de Discord). */
@@ -25,4 +24,4 @@ function manoTexto(reto, userId) {
     return `${mano.map((c) => c.display).join(" ")} (**${retos.valorMano(reto, userId)}**)`;
 }
 
-module.exports = { ts, corto, campo, persona, menciones, COLOR, VOLVER, manoTexto };
+module.exports = { ts, corto: recortar, campo, persona, menciones, COLOR, VOLVER, manoTexto };

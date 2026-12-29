@@ -4,14 +4,13 @@
 const prestamos = require("../../systems/prestamosJugadores");
 const avisosDm = require("../../systems/avisosDm");
 const { dmPropuesta } = require("../../paneles/prestamosJugadores");
-const { fmtNumero } = require("../../core/formato");
+const { fmtNumero, ts } = require("../../core/formato");
 const { createLogger } = require("../../core/logger");
 
 const log = createLogger("PrestamosJugadores");
 
 const avisar = (client, userId, content) =>
     avisosDm.enviarAviso(client, userId, "prestamo_jugador", { content, allowedMentions: { parse: [] } });
-const ts = (ms) => `<t:${Math.floor(ms / 1000)}:R>`;
 
 /** Manda la propuesta por DM a quien la recibe. @returns {Promise<boolean>} si llegó */
 async function enviarPropuesta(client, p) {

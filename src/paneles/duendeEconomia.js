@@ -6,13 +6,11 @@ const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("
 const retos = require("../systems/retos");
 const prestamos = require("../systems/prestamos");
 const { ladoTexto, contrarioTexto } = require("./retos");
-const { fmtNumero } = require("../core/formato");
+const { fmtNumero, ts } = require("../core/formato");
 
 /** Lo que vale una propuesta sin aceptar. */
 const CADUCA_MS = 10 * 60 * 1000;
 const COLOR = 0x8e44ad;
-
-const ts = (ms, estilo = "R") => `<t:${Math.floor(ms / 1000)}:${estilo}>`;
 
 /** duende_{acepto|no}_{ppt|partido|prestamo}_{userId}_{cantidad}_{caduca, en s y base 36}[_{eleccion}_{matchId}] */
 function idBoton(accion, p) {

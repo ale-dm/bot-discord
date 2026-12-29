@@ -1,13 +1,11 @@
 // 📋 Botones de los encargos semanales (#523) en /perfil → 💰 Economía: abrir la pantalla y atender los botones
 // antiguos de cobrar (que ya no pagan: el encargo se cobra solo al completarse, #961).
 // Solo los usa quien abrió el panel. Reglas en systems/encargos.js, pantalla en paneles/encargos.js.
-const { MessageFlags } = require("discord.js");
 const { pantallaEncargos } = require("../paneles/encargos");
 const { origenDeId } = require("../paneles/perfil/secciones");
 const { ABIERTAS } = require("../paneles/economiaSecciones");
 const { actualizar } = require("./respuestaV2");
-
-const avisoRapido = (content) => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
+const { avisoRapido } = require("../discord/respuestas");
 
 module.exports = {
     componentHandlers: [{ types: ["button"], prefixes: ["encargos_"], method: "handleButton", acl: "perfil" }],

@@ -5,6 +5,7 @@ const favoritos = require("../../systems/apuestas/favoritos");
 const { DEPORTES } = require("../../services/oddsApi");
 const { MAX_OPCIONES } = require("../menuPaginado");
 const { boton, texto } = require("../v2Comun");
+const { recortar } = require("../../core/formato");
 const { bloque, conOrigen } = require("./secciones");
 const { pantalla } = require("./pantallaV2");
 
@@ -17,7 +18,6 @@ const EXPLICACION =
     "Escribe el nombre en el formulario y elige uno de la lista de resultados.";
 
 const cuota = (n) => (Number.isFinite(Number(n)) && Number(n) >= 1 ? Number(n).toFixed(2) : "—");
-const recortar = (valor, max) => (String(valor).length > max ? `${String(valor).slice(0, max - 1)}…` : String(valor));
 
 function lineaPartido(p) {
     const unix = Math.floor(Date.parse(p.start_time) / 1000);

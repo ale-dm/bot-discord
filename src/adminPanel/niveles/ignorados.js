@@ -2,7 +2,6 @@
 const {
     EmbedBuilder,
     ActionRowBuilder,
-    ButtonBuilder,
     ButtonStyle,
     ChannelSelectMenuBuilder,
     RoleSelectMenuBuilder,
@@ -12,11 +11,10 @@ const {
 const xp = require("../../systems/xpSystem");
 const adminAudit = require("../../systems/adminAudit");
 const { modalConCampos, simpleModal, canalElegido, rolElegido } = require("../common");
+const { boton } = require("../../paneles/v2Comun");
+const { efimero } = require("../../discord/respuestas");
 
 const MULTIPLICADOR_MAX = 10;
-const efimero = (content) => ({ content, flags: MessageFlags.Ephemeral });
-
-const boton = (id, label, estilo = ButtonStyle.Secondary) => new ButtonBuilder().setCustomId(id).setLabel(label).setStyle(estilo);
 
 function pantallaIgnorados(guildId) {
     const canales = xp.getIgnoredChannels(guildId).map((c) => `• <#${c.channelId}>`);

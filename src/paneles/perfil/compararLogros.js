@@ -6,6 +6,7 @@ const achievements = require("../../systems/achievementsSystem");
 const plexTrofeos = require("../../systems/plexTrofeos");
 const { quitarMenciones } = require("../../panelSonidos/v2");
 const { texto } = require("../v2Comun");
+const { paginaDeLista } = require("../menuPaginado");
 const { datosNombre } = require("./comparar");
 const { pantalla } = require("./pantallaV2");
 const { nombreDificultad, porcentajeProgreso } = require("./logrosVista");
@@ -50,11 +51,9 @@ function diferencias(guildId, viewerId, aId, bId) {
 
 /** La página pedida, ajustada a las que hay; una página vieja o fuera de rango cae en la última válida. */
 function paginaDe(items, page) {
-    const maxPage = Math.max(0, Math.ceil(items.length / PAGE_SIZE) - 1);
     const pedida = Number.isFinite(Number(page)) ? Math.floor(Number(page)) : 0;
-    const safePage = Math.max(0, Math.min(maxPage, pedida));
-    const inicio = safePage * PAGE_SIZE;
-    return { slice: items.slice(inicio, inicio + PAGE_SIZE), safePage, maxPage };
+    const pag = paginaDeLista(items, pedida, { tamano: PAGE_SIZE });
+    return { slice: pag.items, safePage: pag.pagina, maxPage: pag.paginas - 1 };
 }
 
 /** Progreso de quien mira en un logro que le falta (si está en su lista visible de logros). */

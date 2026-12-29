@@ -28,13 +28,14 @@ const botonDe = (f) => boton(f.tipo === "s" ? `snd_op_fav_play_${f.id}` : `snd_o
 /** Pantalla privada V2 de favoritos: hasta 15 botones, acciones (añadir, quitar, llevar, página) y Volver. */
 function pantallaFavoritos(guildId, userId, { pagina = 0, aviso = "" } = {}) {
     const lista = favoritosSistema.listar(guildId, userId);
-    const paginas = Math.max(1, Math.ceil(lista.length / POR_PAGINA));
-    const p = Math.min(Math.max(0, Number(pagina) || 0), paginas - 1);
+    const pag = paginaDeLista(lista, pagina, { tamano: POR_PAGINA });
+    const paginas = pag.paginas;
+    const p = pag.pagina;
     const cabecera = lista.length
         ? `${aviso}⭐ **Tus favoritos**: pulsa uno y suena en tu canal.`
         : `${aviso}⭐ Todavía no tienes favoritos. Añade sonidos del panel con «➕ Añadir», o desde 🔎 MyInstants con «⭐ Guardar último».`;
     const hijos = [texto(cabecera)];
-    for (const grupo of trozos(lista.slice(p * POR_PAGINA, (p + 1) * POR_PAGINA).map(botonDe))) hijos.push(fila(...grupo));
+    for (const grupo of trozos(pag.items.map(botonDe))) hijos.push(fila(...grupo));
     const accionesFila = [boton("snd_op_fav_anadir", "➕ Añadir", ButtonStyle.Primary)];
     if (lista.length) accionesFila.push(boton("snd_op_fav_quitar", "🗑️ Quitar"));
     if (lista.some((f) => f.tipo === "m")) accionesFila.push(boton("snd_op_fav_llevar", "📥 Llevar al panel"));

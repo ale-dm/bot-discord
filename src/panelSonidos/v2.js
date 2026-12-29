@@ -12,17 +12,10 @@ const {
     escapeMarkdown: escaparMarkdownDiscord,
 } = require("discord.js");
 
+const { recortar } = require("../core/formato");
+
 const FLAG_V2 = MessageFlags.IsComponentsV2;
 const SIN_MENCIONES = { parse: [] };
-
-/** Recorta un texto a `max` caracteres, con «…» cuando no cabe. */
-function recortar(texto, max = 80) {
-    const t = String(texto ?? "");
-    if (max <= 0) return "";
-    if (t.length <= max) return t;
-    if (max === 1) return "…";
-    return `${t.slice(0, max - 1)}…`;
-}
 
 /** Escapa el markdown de un texto que enseña el panel. */
 function escapeMarkdown(texto) {

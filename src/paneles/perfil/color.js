@@ -7,6 +7,7 @@ const { edicionV2 } = require("../v2Comun");
 const { conImagen } = require("../v2");
 const { enviarConImagen } = require("./imagen");
 const { responderPrivado } = require("../../perfil/respuestaV2");
+const { avisoRapido } = require("../../discord/respuestas");
 const { pantalla } = require("./pantallaV2");
 const { aplicarTituloConImagen } = require("./imagenBase");
 const dibujo = require("../perfilDibujo");
@@ -20,7 +21,6 @@ const ARCHIVO = "color-vista-previa.png";
 const TITULO = "## 🎨 Color de nombre";
 
 const nivelNecesario = (guildId) => ventajas.nivelMinimo(guildId, "color");
-const avisoRapido = (content) => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
 const esColorValido = (nombre) => Object.prototype.hasOwnProperty.call(COLORES, nombre);
 const aHex = (nombre) => `#${COLORES[nombre].toString(16).padStart(6, "0")}`;
 

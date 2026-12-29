@@ -4,11 +4,10 @@
 // systems/bingo.js.
 const { ButtonStyle } = require("discord.js");
 const bingo = require("../systems/bingo");
-const { fmtNumero } = require("../core/formato");
+const { fmtNumero, ts } = require("../core/formato");
 const { boton, contenedor, fila, texto, v2 } = require("./v2Comun");
 
 const COLOR = 0x1f7a8c;
-const ts = (ms, estilo = "R") => `<t:${Math.floor(ms / 1000)}:${estilo}>`;
 
 /** «B-7», «N-42»… */
 const nombreBola = (n) => `${bingo.COLUMNAS[Math.floor((n - 1) / 15)]}-${n}`;

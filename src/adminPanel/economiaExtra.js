@@ -2,7 +2,7 @@
 // cada una con su formulario: la 🎟️ lotería semanal (canal, precio del boleto y tope por persona) y los 🏆 torneos de casino
 // (crear uno y cancelarlo antes de que empiece, con confirmación), las 🏇 carreras (canal y apuesta máxima) y el 🎱 bingo
 // (entrada). Todo cambio se audita.
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require("discord.js");
+const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
 const loteria = require("../systems/loteria");
 const torneos = require("../systems/torneos");
 const carreras = require("../systems/carreras");
@@ -11,6 +11,7 @@ const enviosTorneos = require("../discord/envios/torneos");
 const adminAudit = require("../systems/adminAudit");
 const { fmtNumero } = require("../core/formato");
 const { modalConCampos, canalElegido, opcionElegida } = require("./common");
+const { responderAlOrigen } = require("../discord/respuestas");
 const { guardarAuditado } = require("./settings/guardar");
 
 const PREFIJO = "paneladmin_ecox_";
@@ -179,10 +180,7 @@ async function cancelarTorneo(interaction) {
     return interaction.update(buildHome(guildId, r.ok ? "✖️ Torneo cancelado y devuelto." : `❌ ${r.motivo}`));
 }
 
-const pintar = (interaction, payload) =>
-    interaction.isFromMessage?.() === false
-        ? interaction.reply({ ...payload, flags: MessageFlags.Ephemeral })
-        : interaction.update(payload);
+const pintar = (interaction, payload) => responderAlOrigen(interaction, payload, { estricto: true });
 
 async function guardarLoteria(interaction) {
     const precio = entero(interaction.fields.getTextInputValue("precio"), 1, 100_000);

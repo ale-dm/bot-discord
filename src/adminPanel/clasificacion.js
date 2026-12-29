@@ -13,6 +13,7 @@ const guildSettings = require("../systems/guildSettings");
 const adminAudit = require("../systems/adminAudit");
 const clasificacion = require("../systems/clasificacionSemanal");
 const { simpleModal } = require("./common");
+const { responderAlOrigen } = require("../discord/respuestas");
 const { fmtNumero } = require("../core/formato");
 const { asegurar } = require("../systems/miembrosPresentes");
 
@@ -144,8 +145,7 @@ async function guardarPremios(interaction) {
         "✅ Premios por categoría actualizados.",
         await asegurar(interaction.guild),
     );
-    if (interaction.isFromMessage?.()) await interaction.update(payload);
-    else await interaction.reply({ ...payload, flags: MessageFlags.Ephemeral });
+    await responderAlOrigen(interaction, payload);
     return true;
 }
 
@@ -185,8 +185,7 @@ async function handleClasificacionModal(interaction) {
         details: { premio },
     });
     const payload = buildClasificacionHome(interaction.guildId, "✅ Premio actualizado.", await asegurar(interaction.guild));
-    if (interaction.isFromMessage?.()) await interaction.update(payload);
-    else await interaction.reply({ ...payload, flags: MessageFlags.Ephemeral });
+    await responderAlOrigen(interaction, payload);
     return true;
 }
 

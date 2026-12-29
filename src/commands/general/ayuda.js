@@ -3,6 +3,7 @@ const guildSettings = require("../../systems/guildSettings");
 const { CATALOG } = require("../../systems/achievementsSystem");
 const log = require("../../core/logger").createLogger("ayuda");
 const { esAdmin } = require("../../core/permisos");
+const { recortar } = require("../../core/formato");
 
 // Guía del bot dentro de Discord. El contenido sigue a docs/FUNCIONALIDADES.md: si se
 // añade o cambia un comando, actualizar las dos cosas.
@@ -263,8 +264,6 @@ const normalizar = (t) =>
         .normalize("NFD")
         .replace(/[̀-ͯ]/g, "")
         .toLowerCase();
-
-const recortar = (t, n) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
 
 /**
  * Las líneas de la guía que mencionan `termino`, sin tildes ni mayúsculas, solo de las secciones que ve quien pregunta

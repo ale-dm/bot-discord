@@ -11,9 +11,9 @@ const {
 } = require("discord.js");
 const perfiles = require("../systems/duende/perfiles");
 const { paginaDeLista } = require("./menuPaginado");
+const { recortar: cortar } = require("../core/formato");
 
 const MAX_OPCIONES = 25;
-const cortar = (texto, max) => (texto.length > max ? `${texto.slice(0, max - 1)}…` : texto);
 
 function opcionesPersonalidades(personalidades, actual) {
     return personalidades.slice(0, MAX_OPCIONES).map((p) => ({

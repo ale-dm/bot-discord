@@ -6,6 +6,7 @@ const vitrina = require("../../systems/logros/vitrina");
 const { asegurar } = require("../../systems/miembrosPresentes");
 const perfilTarjeta = require("../../systems/perfilTarjeta");
 const { createLogger } = require("../../core/logger");
+const { recortar } = require("../../core/formato");
 const { edicionV2, texto: textoV2 } = require("../v2Comun");
 const { conImagen } = require("../v2");
 const { enviarConImagen } = require("./imagen");
@@ -27,11 +28,6 @@ const EXPLICACION =
     "Elige el color y el patrón de tu tarjeta de 👤 Perfil. Solo puedes usar el de tu rango actual o el de un rango " +
     "anterior que ya hayas alcanzado. La elección es por servidor y persona; si bajas de nivel o cambia tu rango, " +
     "vuelve la automática sin borrar tu elección.";
-
-function recortar(valor, max = 100) {
-    const s = String(valor ?? "");
-    return s.length > max ? `${s.slice(0, max - 1)}…` : s;
-}
 
 function filaVolver(ownerId, targetId, origen = null) {
     return new ActionRowBuilder().addComponents(

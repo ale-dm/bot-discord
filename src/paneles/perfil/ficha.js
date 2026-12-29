@@ -1,6 +1,7 @@
 // Pestañas 👤 Perfil, 🍿 Plex y 🎭 Recompensas: lo que se ve de cada persona (ficha, idiomas, lo que le falta poco).
 
 const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
+const { recortar } = require("../../core/formato");
 const xp = require("../../systems/xpSystem");
 const dinero = require("../../systems/dinero");
 const privacidad = require("../../systems/privacidadEconomia");
@@ -167,8 +168,6 @@ function lineasCasi(r) {
     return lineas.length ? lineas.join("\n") : "Nada a medias ahora mismo.";
 }
 
-const recortar = (texto) => (texto.length > 1024 ? `${texto.slice(0, 1021)}…` : texto);
-
 function bloquesPlex(r, targetId) {
     const s = r.stats;
     const rol = r.siguienteRol ? ` · el rol <@&${r.siguienteRol.roleId}> a los ${r.siguienteRol.umbral}` : "";
@@ -192,8 +191,8 @@ function bloquesPlex(r, targetId) {
                 value: `${s.maratonHoras} h en un día · ${s.atracon} episodios de una serie en un día · ${s.noches} noches de madrugada`,
                 inline: false,
             },
-            { name: "🗣️ Idiomas", value: recortar(lineasIdiomas(r.idiomas)), inline: false },
-            { name: "🎯 Te falta poco", value: recortar(lineasCasi(r)), inline: false },
+            { name: "🗣️ Idiomas", value: recortar(lineasIdiomas(r.idiomas), 1024), inline: false },
+            { name: "🎯 Te falta poco", value: recortar(lineasCasi(r), 1024), inline: false },
         ]),
     ];
 }
@@ -210,7 +209,7 @@ function elementosPlex(r, targetId) {
         textoV2(`-# <@${targetId}> · cuenta de Plex **${r.plexUsername || "?"}**`),
         bloque("📺 Series y logros", series),
         bloque("🔥 Récords", records),
-        bloque("🎯 Te falta poco", recortar(lineasCasi(r))),
+        bloque("🎯 Te falta poco", recortar(lineasCasi(r), 1024)),
     ];
     const detalle = recortar(detalleIdiomas(r.idiomas), 1024);
     if (detalle)

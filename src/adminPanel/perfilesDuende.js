@@ -14,12 +14,12 @@ const {
 const perfiles = require("../systems/duende/perfiles");
 const { buildPersonProfileText } = require("../systems/duende/personas");
 const apodos = require("../systems/apodos");
-const adminAudit = require("../systems/adminAudit");
-const { modalConCampos, usuarioElegido } = require("./common");
+const { modalConCampos, usuarioElegido, auditar } = require("./common");
 const { paginaDeLista, filaPaginas, paginaDeId } = require("../paneles/menuPaginado");
+const { recortar: cortar } = require("../core/formato");
+const { responderAlOrigen } = require("../discord/respuestas");
 
 const P = "paneladmin_perfiles_";
-const cortar = (t, n) => (t.length > n ? t.slice(0, n - 1) + "…" : t);
 
 // ─── Lista ───────────────────────────────────────────────────────────────────
 
@@ -175,10 +175,6 @@ function formularioEdicion(p) {
 
 const noExiste = (interaction) => interaction.update({ content: "❌ Ese perfil ya no existe.", embeds: [], components: [] });
 
-function auditar(interaction, action, details) {
-    adminAudit.logAdminAction({ guildId: interaction.guildId, actorId: interaction.user.id, action, details });
-}
-
 // ─── Handlers ────────────────────────────────────────────────────────────────
 
 async function handlePerfilesButton(interaction) {
@@ -309,8 +305,7 @@ async function handlePerfilesModal(interaction) {
     if (escritas.some((n) => n.length > 200)) avisos.push("Alguna nota pasaba de 200 caracteres y se ha recortado.");
 
     const ficha = buildFicha(despues, interaction.guildId, avisos.join(" "));
-    if (interaction.isFromMessage()) await interaction.update(ficha);
-    else await interaction.reply({ ...ficha, flags: MessageFlags.Ephemeral });
+    await responderAlOrigen(interaction, ficha);
     return true;
 }
 

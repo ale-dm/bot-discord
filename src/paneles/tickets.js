@@ -13,14 +13,13 @@ const {
     StringSelectMenuBuilder,
 } = require("discord.js");
 const tickets = require("../systems/tickets");
+const { ts } = require("../core/formato");
 
 const COLOR_ABIERTO = 0x3498db;
 const COLOR_CERRADO = 0x95a5a6;
 const PREFIJO = "ticket_";
 const ID_ABRIR = "ticket_abrir";
 const ID_MODAL = "ticket_modal";
-
-const segundos = (ms) => Math.floor(ms / 1000);
 
 /** El panel público que se publica en el canal de tickets. */
 function panelPublico() {
@@ -84,7 +83,7 @@ function mensajeBienvenida(ticket, rolStaff) {
         .setDescription(ticket.asunto || "Sin asunto.")
         .addFields(
             { name: "Abierto por", value: `<@${ticket.autorId}>`, inline: true },
-            { name: "Desde", value: `<t:${segundos(ticket.abiertoEn)}:f>`, inline: true },
+            { name: "Desde", value: `${ts(ticket.abiertoEn, "f")}`, inline: true },
         )
         .setFooter({ text: "Escribe aquí: solo lo ven tú y el staff. Pueden cerrarlo el autor o el staff." });
     return {
@@ -136,8 +135,8 @@ function registroCierre(ticket, transcripcion) {
             { name: "Abierto por", value: `<@${ticket.autorId}>`, inline: true },
             { name: "Cerrado por", value: `<@${ticket.cerradoPor}>`, inline: true },
             { name: "Hilo", value: ticket.threadId ? `<#${ticket.threadId}>` : "—", inline: true },
-            { name: "Abierto", value: `<t:${segundos(ticket.abiertoEn)}:f>`, inline: true },
-            { name: "Cerrado", value: `<t:${segundos(ticket.cerradoEn)}:f>`, inline: true },
+            { name: "Abierto", value: `${ts(ticket.abiertoEn, "f")}`, inline: true },
+            { name: "Cerrado", value: `${ts(ticket.cerradoEn, "f")}`, inline: true },
             { name: "Duración", value: duracion(ticket.cerradoEn - ticket.abiertoEn), inline: true },
             {
                 name: "Mensajes",

@@ -1,7 +1,7 @@
 // 🔊 Ajustes de los sonidos en /paneladmin: volumen (#328), categoría (#325) y roles (#329) de cada sonido, el horario de silencio
 // (#330), el sonido de cada evento del bot (#326) y los más usados (#297). Lo básico (subir, probar, editar, borrar) está en
 // adminPanel/sonidos.js, que reparte aquí lo que no es suyo.
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require("discord.js");
+const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
 const sonidos = require("../systems/sonidos");
 const ajustes = require("../systems/sonidos/ajustes");
 const silencio = require("../systems/sonidos/silencio");
@@ -13,9 +13,9 @@ const guildSettings = require("../systems/guildSettings");
 const { createLogger } = require("../core/logger");
 const { asegurar } = require("../systems/miembrosPresentes");
 const { modalConCampos, rolesElegidos, SI_NO_NUMERICO } = require("./common");
+const { efimero } = require("../discord/respuestas");
 
 const log = createLogger("PanelAdmin").child("Sonidos");
-const efimero = (content) => ({ content, flags: MessageFlags.Ephemeral });
 const CAMBIOS_DE_SONIDO = /^paneladmin_sonidos_(volumen|categoria|roles)_(\d+)$/;
 const MODAL_DE_SONIDO = /^paneladmin_sonidos_modal_(volumen|categoria|roles)_(\d+)$/;
 

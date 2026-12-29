@@ -1,5 +1,6 @@
 const { MessageFlags } = require("discord.js");
 const { canalElegido, canalesElegidos, rolesElegidos, opcionElegida } = require("../common");
+const { responderAlOrigen } = require("../../discord/respuestas");
 
 // Una hora (0-23) del desplegable; null si no es válida, para que el manejador lo diga.
 function horaElegida(fields, id) {
@@ -84,8 +85,7 @@ async function modalDuendeTono(interaction, id, guildId) {
         "duende.canales_formales": formales.join(","),
     };
     guardarAuditado(guildId, interaction.user.id, "settings.duende.tono", valores);
-    if (interaction.isFromMessage?.()) await interaction.update(buildDuendePanel(guildId));
-    else await interaction.reply({ content: "✅ Tono del Duende actualizado.", flags: MessageFlags.Ephemeral });
+    await responderAlOrigen(interaction, () => buildDuendePanel(guildId), { privado: "✅ Tono del Duende actualizado." });
     return true;
 }
 
@@ -253,8 +253,7 @@ async function modalEventosXp(interaction, id, guildId) {
         valores = { "eventos.casino_activo": interaction.fields.getRadioGroup("activo"), "eventos.casino_pct": pct };
     }
     guardarAuditado(guildId, interaction.user.id, "settings.eventos.update", valores);
-    if (interaction.isFromMessage?.()) await interaction.update(buildEventosPanel(guildId));
-    else await interaction.reply({ content: "✅ Eventos actualizados.", flags: MessageFlags.Ephemeral });
+    await responderAlOrigen(interaction, () => buildEventosPanel(guildId), { privado: "✅ Eventos actualizados." });
     return true;
 }
 

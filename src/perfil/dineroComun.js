@@ -1,14 +1,12 @@
 // Piezas comunes de los botones dinero_* (#1257): aviso efímero, editar el mensaje con imagen, pintar la
 // economía (con su sección abierta) y separar el sufijo `_sec_<sección>` que llevan las acciones por secciones.
-const { MessageFlags } = require("discord.js");
 const economia = require("../paneles/economia");
 const { ABIERTAS } = require("../paneles/economiaSecciones");
 const { edicionV2 } = require("../paneles/v2Comun");
 const { esV2 } = require("../paneles/v2");
 const { enviarConImagen } = require("../paneles/perfil/imagen");
 const { esDeMensaje, responderPrivado } = require("./respuestaV2");
-
-const avisoRapido = (content) => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
+const { avisoRapido } = require("../discord/respuestas");
 
 function economiaPropia(interaction, aviso = null, seccion = null) {
     return economia.buildEconomia({

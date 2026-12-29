@@ -11,10 +11,9 @@ const {
     TextInputStyle,
 } = require("discord.js");
 const loteria = require("../systems/loteria");
-const { fmtNumero } = require("../core/formato");
+const { fmtNumero, ts } = require("../core/formato");
 
 const COLOR = 0xf1c40f;
-const ts = (ms, estilo = "R") => `<t:${Math.floor(ms / 1000)}:${estilo}>`;
 const bolas = (numeros) =>
     numeros
         .split("-")

@@ -12,6 +12,7 @@ const vozAjustes = require("../systems/duende/vozAjustes");
 const { enviarMuestra } = require("../services/vozMuestra");
 const { vozEdge } = require("../services/edgeTts");
 const { modalConCampos, opcionElegida } = require("../adminPanel/common");
+const { responderAlOrigen } = require("../discord/respuestas");
 const { createLogger } = require("../core/logger");
 
 const log = createLogger("Duende");
@@ -80,7 +81,7 @@ async function guardarVozPersonalidad(interaction) {
         Object.fromEntries(["voz", "velocidad", "tono", "volumen"].map((c) => [c, opcionElegida(interaction.fields, c)])),
     );
     if (!actualId || !perfiles.fijarAjustesVoz(actualId, a)) {
-        return responder(
+        return responderAlOrigen(
             interaction,
             vistaPersonalidad(interaction, "❌ No se pudo cambiar la voz: elige antes una personalidad para el canal."),
         );
@@ -92,12 +93,8 @@ async function guardarVozPersonalidad(interaction) {
         details: { personality: actualId, ...a },
     });
     const descripcion = vozAjustes.describir(vozAjustes.combinar(interaction.guildId, actualId));
-    return responder(interaction, vistaPersonalidad(interaction, `🗣️ Voz de la personalidad: **${descripcion}**.`));
+    return responderAlOrigen(interaction, vistaPersonalidad(interaction, `🗣️ Voz de la personalidad: **${descripcion}**.`));
 }
-
-// Responde en la misma pantalla si el formulario sale de un mensaje del panel; si no, en privado.
-const responder = (interaction, payload) =>
-    interaction.isFromMessage?.() ? interaction.update(payload) : interaction.reply({ ...payload, flags: MessageFlags.Ephemeral });
 
 // ─── Formularios (modales) ──────────────────────────────────────────────────
 function modalHablar() {
@@ -283,7 +280,10 @@ const acciones = {
             const nombre = apodos.nombreDe(interaction.guildId, objetivo.id) || objetivo.globalName || objetivo.username;
             perfiles.anotar(objetivo, nota, nombre, interaction.guildId);
             log.info(`${interaction.user.tag} guardó una nota sobre ${objetivo.username} (${objetivo.id}): "${nota}"`);
-            return responder(interaction, vistaRecuerdos(interaction, objetivo, `📝 Anotado sobre **${objetivo.username}**: "${nota}"`));
+            return responderAlOrigen(
+                interaction,
+                vistaRecuerdos(interaction, objetivo, `📝 Anotado sobre **${objetivo.username}**: "${nota}"`),
+            );
         }
         if (id === "duendepanel_modal_add") {
             if (!esAdmin(interaction)) return noPermitido(interaction);
@@ -291,7 +291,7 @@ const acciones = {
             const title = interaction.fields.getTextInputValue("title").trim();
             const si = interaction.fields.getTextInputValue("systeminstructions").trim();
             if (!pid || /\s/.test(pid))
-                return responder(interaction, vistaInicio(interaction, "❌ El ID no puede estar vacío ni tener espacios."));
+                return responderAlOrigen(interaction, vistaInicio(interaction, "❌ El ID no puede estar vacío ni tener espacios."));
             const existia = perfiles.guardarPersonalidad({ id: pid, title, systemInstructions: si });
             adminAudit.logAdminAction({
                 guildId: interaction.guildId,
@@ -299,7 +299,10 @@ const acciones = {
                 action: existia ? "duende.personality.edit" : "duende.personality.add",
                 details: { id: pid, title, chars: si.length },
             });
-            return responder(interaction, vistaInicio(interaction, `✅ Personalidad '${pid}' ${existia ? "actualizada" : "añadida"}.`));
+            return responderAlOrigen(
+                interaction,
+                vistaInicio(interaction, `✅ Personalidad '${pid}' ${existia ? "actualizada" : "añadida"}.`),
+            );
         }
     },
 };

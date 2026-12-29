@@ -2,6 +2,7 @@
 // poner en el mercado), la pestaña 🏷️ Mercado, la ⭐ lista de deseos y 🎟️ canjear un código. No es un comando: el router registra
 // sus rutas igual que las de dinero.js. Las reglas están en systems/ (objetosRegalo, tiendaRecompra, mercado, tiendaDeseos, codigos).
 const { MessageFlags } = require("discord.js");
+const { efimero: privado } = require("../discord/respuestas");
 const panel = require("../paneles/tiendaExtras");
 const panelTienda = require("../paneles/tienda");
 const tienda = require("../systems/tienda");
@@ -16,7 +17,6 @@ const { createLogger } = require("../core/logger");
 
 const log = createLogger("Tienda");
 
-const privado = (content) => ({ content, flags: MessageFlags.Ephemeral });
 const numero = (id, prefijo) => parseInt(id.slice(prefijo.length), 10);
 
 /** El objeto del inventario (con sus datos) o null. */

@@ -14,6 +14,7 @@ const { pantallaPanel } = require("./panel");
 const { premiarSonido } = require("./premiar");
 const { COLOR_NARANJA, PANEL_ANTIGUO } = require("./constantes");
 const { FLAG_V2, SIN_MENCIONES, contenedor, texto, separador, fila, boton, recortar, escapeMarkdown, quitarMenciones } = require("./v2");
+const { paginaDeLista } = require("../paneles/menuPaginado");
 
 const log = createLogger("Sonidos");
 const TITULO = "🔎 MyInstants";
@@ -51,9 +52,11 @@ function tituloDe(consulta, quien) {
 
 function botonesResultados(resultados, pagina, marcados = new Set()) {
     const paginado = resultados.length > CABEN;
-    const paginas = paginado ? Math.ceil(resultados.length / POR_PAGINA) : 1;
-    const p = paginado ? Math.min(Math.max(0, Math.trunc(Number(pagina) || 0)), paginas - 1) : 0;
-    const visibles = paginado ? resultados.slice(p * POR_PAGINA, (p + 1) * POR_PAGINA) : resultados;
+    const pag = paginado
+        ? paginaDeLista(resultados, Math.trunc(Number(pagina) || 0), { tamano: POR_PAGINA })
+        : { pagina: 0, paginas: 1, items: resultados };
+    const p = pag.pagina;
+    const visibles = pag.items;
     const botones = visibles.map((s) =>
         boton(
             `snd_mi_p|${s.archivo}`,

@@ -1,12 +1,12 @@
 // Pantallas del casino en texto ordenado (#1010): stats, historial, ranking, selector de importes, jackpots y la
 // elección de jugada de PPT. Todas devuelven un contenedor V2 con el color de su juego o sección.
-const { ActionRowBuilder, ButtonBuilder, ButtonStyle, ContainerBuilder, TextDisplayBuilder } = require("discord.js");
+const { ActionRowBuilder, ButtonStyle, ContainerBuilder, TextDisplayBuilder } = require("discord.js");
 const { formatoNumero } = require("../systems/casino/dibujo");
 const repo = require("../repositorios/casino");
 const { ultimosJackpots, obtenerJackpot } = require("../systems/casino/tragaperras");
 const { EMOJI, NOMBRE, backBtn, colorJuego, filaMontos, filaSacar, getSaldo, separador, textoEfectivo } = require("./casinoComun");
 const { filtroJuego, getUserStats } = require("./casinoDatos");
-const { v2 } = require("./v2Comun");
+const { boton, v2 } = require("./v2Comun");
 
 const COLOR_STATS = 0x3498db;
 const COLOR_HISTORIAL = 0x7f8c8d;
@@ -15,10 +15,6 @@ const MEDALLAS = ["🥇", "🥈", "🥉"];
 
 const texto = (contenido) => new TextDisplayBuilder().setContent(contenido);
 const separadorV2 = separador;
-
-function boton(customId, label, style = ButtonStyle.Secondary, disabled = false) {
-    return new ButtonBuilder().setCustomId(customId).setLabel(label).setStyle(style).setDisabled(disabled);
-}
 
 // ─── Stats ───────────────────────────────────────────────────────────────────
 function lineasResumen(stats, winRate, roi) {

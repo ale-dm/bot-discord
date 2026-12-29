@@ -6,9 +6,9 @@ const { bloque } = require("./secciones");
 const { pantalla } = require("./pantallaV2");
 const pendiente = require("../../systems/pendiente");
 const { momentoMadrid, sumarDias, fechaMadridAMs } = require("../../core/zonaMadrid");
+const { ts: cuando } = require("../../core/formato");
 
 const COLOR = 0xe67e22;
-const cuando = (ms) => `<t:${Math.floor(ms / 1000)}:R>`;
 
 function proximaMedianoche(ahora) {
     const [a, m, d] = sumarDias(momentoMadrid(ahora).dia, 1).split("-");

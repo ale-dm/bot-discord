@@ -1,14 +1,14 @@
 // Panel admin → Niveles → 🎁 Ventajas: ver y cambiar los escalones (nivel:valor) de cada ventaja por nivel (#789).
-const { EmbedBuilder, ActionRowBuilder, StringSelectMenuBuilder, MessageFlags } = require("discord.js");
+const { EmbedBuilder, ActionRowBuilder, StringSelectMenuBuilder } = require("discord.js");
 const ventajas = require("../../systems/ventajas");
 const adminAudit = require("../../systems/adminAudit");
 const { simpleModal } = require("../common");
+const { efimero } = require("../../discord/respuestas");
 
 const ID_SELECT = "paneladmin_levels_ventaja_sel";
 const PREFIJO_MODAL = "paneladmin_levels_ventaja_modal_";
 const COLOR = 0xe67e22;
 const MAX_DESCRIPCION = 4096;
-const efimero = (content) => ({ content, flags: MessageFlags.Ephemeral });
 const textoPlano = (escalones) => escalones.map(([nivel, valor]) => `${nivel}:${valor}`).join(", ");
 
 function vistaVentajas(guildId) {

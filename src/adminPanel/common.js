@@ -14,8 +14,13 @@ const {
 
 const { createLogger } = require("../core/logger");
 const { esAdmin } = require("../core/permisos");
+const adminAudit = require("../systems/adminAudit");
 
 const log = createLogger("PanelAdmin");
+
+/** Apunta una acción de admin en `admin_audit` con el objeto exacto de siempre. */
+const auditar = (interaction, action, details) =>
+    adminAudit.logAdminAction({ guildId: interaction.guildId, actorId: interaction.user?.id, action, details });
 
 function isAdmin(interaction) {
     const ok = esAdmin(interaction);
@@ -178,6 +183,7 @@ const vista = (build) => async (interaction, id, guildId) => {
 
 module.exports = {
     isAdmin,
+    auditar,
     simpleModal,
     modalConCampos,
     campoSelector,

@@ -5,6 +5,7 @@ const guildSettings = require("../../systems/guildSettings");
 const probabilidadCanal = require("../../systems/duende/probabilidadCanal");
 const { DUENDE_TEXT_REPLY_PROB, DUENDE_ACTIVE_TEXT_REPLY_PROB, DUENDE_ACTIVE_WINDOW_MS } = require("../../systems/duende/config");
 const { modalConCampos, canalElegido } = require("../common");
+const { responderAlOrigen } = require("../../discord/respuestas");
 const { guardarAuditado } = require("./guardar");
 
 const MAX_VALOR = 1024;
@@ -85,8 +86,7 @@ function leerPorcentaje(texto) {
 }
 
 async function responderTrasGuardar(interaction, guildId, content) {
-    if (interaction.isFromMessage?.()) await interaction.update(buildProbabilidadCanalPanel(guildId));
-    else await interaction.reply({ content, flags: MessageFlags.Ephemeral });
+    await responderAlOrigen(interaction, () => buildProbabilidadCanalPanel(guildId), { privado: content });
     return true;
 }
 

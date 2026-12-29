@@ -1,25 +1,17 @@
 // Pantallas extra de /tienda: gestionar un objeto del inventario (🎁 regalar, 💰 vender a la tienda, 🏷️ poner en el mercado),
 // la pestaña 🏷️ Mercado entre jugadores y la ⭐ lista de deseos. Solo construyen embeds y botones; las reglas están en
 // systems/objetosRegalo, tiendaRecompra, mercado y tiendaDeseos, y los botones (mercado_*) los atiende src/perfil/tiendaExtras.
-const {
-    EmbedBuilder,
-    ActionRowBuilder,
-    ButtonBuilder,
-    ButtonStyle,
-    StringSelectMenuBuilder,
-    UserSelectMenuBuilder,
-} = require("discord.js");
+const { EmbedBuilder, ButtonStyle, StringSelectMenuBuilder, UserSelectMenuBuilder } = require("discord.js");
 const objetos = require("../systems/objetos");
 const mercado = require("../systems/mercado");
 const recompra = require("../systems/tiendaRecompra");
 const deseos = require("../systems/tiendaDeseos");
 const { fmtNumero } = require("../core/formato");
 const { filaPestanasTienda } = require("./tienda");
-const { paginaDeLista } = require("./menuPaginado");
+const { paginaDeLista, paginaValida } = require("./menuPaginado");
+const { boton, fila } = require("./v2Comun");
 
 const POR_PAGINA_MERCADO = 4;
-const fila = (...componentes) => new ActionRowBuilder().addComponents(...componentes);
-const boton = (id, label, estilo = ButtonStyle.Secondary) => new ButtonBuilder().setCustomId(id).setLabel(label).setStyle(estilo);
 const volverInventario = () => boton("tienda_inv_1", "◀ Inventario");
 
 /** 🎁 Elegir qué objeto del inventario gestionar (hasta 25 distintos). */
@@ -127,7 +119,7 @@ function buildConfirmarVenta(objeto, monedas) {
 /** Pestaña 🏷️ Mercado: las ofertas de todos, con un botón de compra por cada una. */
 function buildMercado(userId, pagina = 1, aviso = null) {
     const { total, filas, paginas } = mercado.listar({ pagina, porPagina: POR_PAGINA_MERCADO });
-    pagina = Math.min(Math.max(1, pagina), paginas);
+    pagina = paginaValida(pagina, paginas, 1);
     const embed = new EmbedBuilder()
         .setTitle("🏷️ Mercado")
         .setDescription(

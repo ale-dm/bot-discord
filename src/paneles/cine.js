@@ -3,8 +3,7 @@
 const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
 const cine = require("../systems/cine");
 const votos = require("../systems/cine/votos");
-
-const corto = (texto, max) => (String(texto).length > max ? `${String(texto).slice(0, max - 1)}…` : String(texto));
+const { recortar: corto } = require("../core/formato");
 
 function pantallaSesion(id) {
     const s = cine.sesion(id);

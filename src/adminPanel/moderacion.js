@@ -1,22 +1,18 @@
 // ⚙️ Config Global → ⚠️ Moderación (#542): los ajustes (rol de staff, canal de log, caducidad y umbrales), quién tiene strikes
 // vigentes, y consultar el historial de una persona para retirar un strike o limpiarlos todos (con confirmación). Todo cambio
 // se audita (familia `moderacion`). Avisar se hace con /avisar; aquí solo se consulta y se corrige.
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder, MessageFlags } = require("discord.js");
+const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder } = require("discord.js");
 const moderacion = require("../systems/moderacion");
 const guildSettings = require("../systems/guildSettings");
-const adminAudit = require("../systems/adminAudit");
-const { modalConCampos, usuarioElegido, rolElegido, canalElegido } = require("./common");
+const { modalConCampos, usuarioElegido, rolElegido, canalElegido, auditar } = require("./common");
+const { ts, recortar: corto } = require("../core/formato");
+const { responderAlOrigen } = require("../discord/respuestas");
 const { paginaDeLista } = require("../paneles/menuPaginado");
 
 const PREFIJO = "paneladmin_mod_";
 const COLOR = 0xe67e22;
 const MAX_HISTORIAL = 15;
 const ICONO = { vigente: "🟠", caducado: "⚪", retirado: "✖️" };
-
-const corto = (t, n) => (String(t).length > n ? `${String(t).slice(0, n - 1)}…` : String(t));
-const fecha = (ms) => `<t:${Math.floor(ms / 1000)}:d>`;
-const auditar = (interaction, action, details) =>
-    adminAudit.logAdminAction({ guildId: interaction.guildId, actorId: interaction.user.id, action, details });
 
 /** La pantalla: ajustes y quién tiene strikes vigentes. */
 function buildHome(guildId, aviso = "") {
@@ -61,7 +57,7 @@ function buildPersona(guildId, userId, aviso = "") {
     const medida = moderacion.medidaPara(guildId, vigentes);
     const lineas = lista
         .slice(0, MAX_HISTORIAL)
-        .map((s) => `${ICONO[s.situacion]} **#${s.id}** · ${fecha(s.creado)} · por <@${s.staffId}> · ${corto(s.motivo, 120)}`);
+        .map((s) => `${ICONO[s.situacion]} **#${s.id}** · ${ts(s.creado, "d")} · por <@${s.staffId}> · ${corto(s.motivo, 120)}`);
     if (lista.length > MAX_HISTORIAL) lineas.push(`…y ${lista.length - MAX_HISTORIAL} más antiguos.`);
     const embed = new EmbedBuilder()
         .setTitle("🔎 Strikes")
@@ -135,10 +131,7 @@ const modalConsultar = () =>
     modalConCampos(`${PREFIJO}consultar_modal`, "Consultar strikes", [{ id: "usuario", label: "Persona", tipo: "usuario" }]);
 
 /** Responde en el mismo mensaje si llega de él; si no, en privado. */
-const pintar = (interaction, payload) =>
-    interaction.isFromMessage?.() === false
-        ? interaction.reply({ ...payload, flags: MessageFlags.Ephemeral })
-        : interaction.update(payload);
+const pintar = (interaction, payload) => responderAlOrigen(interaction, payload, { estricto: true });
 
 async function guardarAjustes(interaction) {
     const campo = (id) => interaction.fields.getTextInputValue(id);
