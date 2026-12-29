@@ -10,6 +10,7 @@ const dinero = require("./dinero");
 const impuestos = require("./impuestos");
 const { esDeProteccion, unidadDe, puedeRecibir } = require("./objetosRegalo");
 const { fmtNumero } = require("../core/formato");
+const { enteroEnRango } = require("../core/numeros");
 
 const HORA_MS = 3600 * 1000;
 const MIN_MS = 60 * 1000;
@@ -21,7 +22,6 @@ const PRORROGA_MS = 2 * MIN_MS;
 const PRORROGA_MAX_MS = 30 * MIN_MS;
 
 const error = (motivo) => ({ ok: false, motivo });
-const entero = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
 
 const SELECT = `SELECT subastas.*, objeto.nombre, objeto.descripcion, objeto.rareza, objeto.imagen, objeto.unico
     FROM subastas JOIN objeto ON subastas.objetoId = objeto.id`;
@@ -48,8 +48,8 @@ const comisionDe = (precio) => Math.max(1, Math.floor((precio * COMISION_PCT) / 
  * @returns {{ ok: true, subasta: object } | { ok: false, motivo: string }}
  */
 function crear({ guildId, userId, objetoId, precio, incremento, horas }, ahora = Date.now()) {
-    if (!entero(precio, 1, PRECIO_MAX)) return error(`El precio de salida va de 1 a ${fmtNumero(PRECIO_MAX)}.`);
-    if (!entero(incremento, 1, PRECIO_MAX)) return error(`El incremento mínimo va de 1 a ${fmtNumero(PRECIO_MAX)}.`);
+    if (!enteroEnRango(precio, 1, PRECIO_MAX)) return error(`El precio de salida va de 1 a ${fmtNumero(PRECIO_MAX)}.`);
+    if (!enteroEnRango(incremento, 1, PRECIO_MAX)) return error(`El incremento mínimo va de 1 a ${fmtNumero(PRECIO_MAX)}.`);
     if (!DURACIONES.includes(horas)) return error("La subasta dura 24 o 48 horas.");
     return db.transaction(() => {
         const unidad = unidadDe(userId, Number(objetoId));
@@ -81,7 +81,7 @@ function pujar(subastaId, userId, cantidad, ahora = Date.now()) {
         const mayor = pujaMayor(s.id);
         if (mayor?.userId === String(userId)) return error("Ya vas ganando: espera a que alguien te supere.");
         const minima = mayor ? mayor.cantidad + s.incremento : s.precio_inicial;
-        if (!entero(cantidad, minima, PRECIO_MAX)) return error(`La puja mínima es de **${fmtNumero(minima)}** 🪙.`);
+        if (!enteroEnRango(cantidad, minima, PRECIO_MAX)) return error(`La puja mínima es de **${fmtNumero(minima)}** 🪙.`);
         if (!puedeRecibir(userId, { id: s.objetoId, unico: s.unico })) return error(`Ya tienes **${s.nombre}** y es un objeto único.`);
         if (!dinero.cobrar(userId, cantidad)) return error("No te llega el efectivo para esa puja (no vale el banco ni el dinero negro).");
         dinero.apuntar(userId, "venta", `Subasta: puja por ${s.nombre}`, -cantidad);

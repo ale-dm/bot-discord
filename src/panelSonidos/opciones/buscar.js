@@ -6,6 +6,7 @@ const { COLOR_AZUL } = require("../constantes");
 const { FLAG_V2, boton, fila, quitarMenciones, recortar, separador, texto } = require("../v2");
 const { caducado, limpio, pantallaPrivada, usables } = require("./comun");
 const acciones = require("../acciones");
+const { normalizarTexto } = require("../../core/texto");
 
 const IDS = {
     abrir: "snd_op_buscar",
@@ -17,13 +18,7 @@ const MAX_RESULTADOS = 15;
 const MAX_CONSULTA = 40;
 
 /** Texto comparable: sin mayúsculas ni acentos y sin espacios en los extremos. */
-function normalizar(valor) {
-    return String(valor ?? "")
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .toLocaleLowerCase("es")
-        .trim();
-}
+const normalizar = (valor) => normalizarTexto(valor, { locale: true }).trim();
 
 /** Coincidencias usables (roles) por nombre o categoría; devuelve total y como mucho 15. */
 function buscar(guildId, miembro, consulta, deps = {}) {

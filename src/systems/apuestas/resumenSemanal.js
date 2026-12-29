@@ -3,7 +3,8 @@
 // cifras salen de ranking.beneficioEntre, la misma consulta de la clasificación semanal. Se manda una sola vez por persona y semana
 // (apuestas_resumen_semanal, migración 062), aunque el bot se reinicie. Se puede apagar en /avisos.
 const db = require("../../core/db");
-const { momentoMadrid, diaSemana, semanaAnterior, aFecha } = require("../../core/zonaMadrid");
+const { momentoMadrid, diaSemana, semanaAnterior } = require("../../core/zonaMadrid");
+const { fechaCorta } = require("../../core/fechas");
 const { fmtNumero } = require("../../core/formato");
 const { enviarAviso } = require("../avisosDm");
 const { createLogger } = require("../../core/logger");
@@ -13,10 +14,7 @@ const liga = require("./liga");
 const log = createLogger("Apuestas");
 
 const HORA = 10;
-const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 const signo = (n) => `${n > 0 ? "+" : ""}${fmtNumero(n)}`;
-
-const fechaCorta = (dia) => `${aFecha(dia).getUTCDate()} de ${MESES[aFecha(dia).getUTCMonth()]}`;
 
 /** El mensaje de una persona: sus cifras de la semana y su puesto en la liga de la temporada (si ha sumado puntos). */
 function mensaje(cifras, semana, puesto) {

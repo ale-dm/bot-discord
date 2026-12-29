@@ -3,15 +3,10 @@
 const db = require("../../core/db");
 const { partidosParaRetar, partidoDe } = require("./persistencia");
 const { devolver, ganar } = require("./cobros");
+const { normalizarTexto } = require("../../core/texto");
 
 /** Sin mayúsculas, tildes ni signos, para comparar nombres de equipos. */
-const normalizar = (texto) =>
-    String(texto || "")
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, " ")
-        .trim();
+const normalizar = (texto) => normalizarTexto(texto, { signos: true });
 
 /**
  * El próximo partido abierto que mejor encaja con un texto con uno o los dos equipos ("Betis", "betis - sevilla"): el

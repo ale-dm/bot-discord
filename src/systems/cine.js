@@ -3,35 +3,12 @@
 // se ha apuntado. Ver paneles/cine.js y commands/general/cine.js.
 const db = require("../core/db");
 const { createLogger } = require("../core/logger");
+const { momentoMadrid, desfaseMadrid, aFecha, sumarDias } = require("../core/zonaMadrid");
 
 const votos = require("./cine/votos");
 
 const log = createLogger("Cine");
-const ZONA = "Europe/Madrid";
 const AVISO_MIN = 10;
-
-const formato = new Intl.DateTimeFormat("en-CA", {
-    timeZone: ZONA,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-});
-
-/** Partes de una fecha en hora de Madrid. */
-function partesMadrid(ms) {
-    const p = Object.fromEntries(formato.formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
-    return { y: Number(p.year), mo: Number(p.month), d: Number(p.day), h: Number(p.hour), mi: Number(p.minute) };
-}
-
-/** Desfase de Madrid respecto a UTC en ese instante, en milisegundos (+2 h en verano). */
-function desfaseMadrid(ms) {
-    const p = partesMadrid(ms);
-    const comoUtc = Date.UTC(p.y, p.mo - 1, p.d, p.h, p.mi);
-    return comoUtc - Math.floor(ms / 60000) * 60000;
-}
 
 /**
  * La próxima vez que son `texto` ("21:30") en hora de Madrid, a partir de `ahora`: hoy si aún no ha pasado, si no mañana.
@@ -43,9 +20,9 @@ function proximaHora(texto, ahora = Date.now()) {
     const h = Number(m[1]);
     const mi = Number(m[2]);
     if (h > 23 || mi > 59) return null;
-    const hoy = partesMadrid(ahora);
+    const hoy = momentoMadrid(ahora);
     for (const extra of [0, 1]) {
-        const dia = new Date(Date.UTC(hoy.y, hoy.mo - 1, hoy.d + extra));
+        const dia = aFecha(sumarDias(hoy.dia, extra));
         const aproximado = Date.UTC(dia.getUTCFullYear(), dia.getUTCMonth(), dia.getUTCDate(), h, mi);
         const inicio = aproximado - desfaseMadrid(aproximado);
         if (inicio > ahora) return inicio;

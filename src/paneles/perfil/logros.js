@@ -7,6 +7,7 @@ const plexLinks = require("../../systems/plexLinks");
 const plexTrofeos = require("../../systems/plexTrofeos");
 const plexIdiomas = require("../../systems/plexIdiomas");
 const { filaPestanasPerfil, filaMasPerfil } = require("../pestanasPerfil");
+const { normalizarTexto: normalizar } = require("../../core/texto");
 const { texto: textoV2 } = require("../v2Comun");
 const { paginaDeLista } = require("../menuPaginado");
 const { pantalla } = require("./pantallaV2");
@@ -68,13 +69,6 @@ const FILTROS_LOGROS = {
 
 /** El filtro al final de los ids ("_cat-plex"); sin filtro ("todos"), los ids de siempre. */
 const sufijoFiltro = (filtro) => (filtro && filtro !== "todos" ? `_${filtro}` : "");
-
-/** Normaliza para buscar: minúsculas y sin tildes (#688). */
-const normalizar = (texto) =>
-    String(texto || "")
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .toLowerCase();
 
 /** La búsqueda como texto comparable: solo letras, números y espacios simples. */
 const normalizarBusqueda = (texto) =>

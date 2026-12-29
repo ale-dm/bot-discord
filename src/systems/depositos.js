@@ -6,28 +6,24 @@ const dinero = require("./dinero");
 const guildSettings = require("./guildSettings");
 const ventajas = require("./ventajas");
 const { createLogger } = require("../core/logger");
+const { enteroEnRango, enteroEnRangoODefecto } = require("../core/numeros");
 
 const log = createLogger("Depósitos");
 const DIA_MS = 24 * 60 * 60 * 1000;
 const PLAZOS = [7, 30, 90];
 const DEFECTOS = { min: 1000, max: 100000, pct: { 7: 1, 30: 3, 90: 6 } };
 
-function entero(valor, defecto, min, max) {
-    const n = Number(valor);
-    return Number.isInteger(n) && n >= min && n <= max ? n : defecto;
-}
-
 /** Mínimo, máximo y porcentaje de cada plazo, según los ajustes del servidor (con los valores de la issue). */
 function config(guildId) {
     const e = (guildId && guildSettings.getSettings(guildId).economia) || {};
-    const min = entero(e.deposito_min, DEFECTOS.min, 1, 1_000_000);
+    const min = enteroEnRangoODefecto(e.deposito_min, DEFECTOS.min, 1, 1_000_000);
     return {
         min,
-        max: entero(e.deposito_max, Math.max(min, DEFECTOS.max), min, 1_000_000),
+        max: enteroEnRangoODefecto(e.deposito_max, Math.max(min, DEFECTOS.max), min, 1_000_000),
         pct: {
-            7: entero(e.deposito_pct_7, DEFECTOS.pct[7], 0, 100),
-            30: entero(e.deposito_pct_30, DEFECTOS.pct[30], 0, 100),
-            90: entero(e.deposito_pct_90, DEFECTOS.pct[90], 0, 100),
+            7: enteroEnRangoODefecto(e.deposito_pct_7, DEFECTOS.pct[7], 0, 100),
+            30: enteroEnRangoODefecto(e.deposito_pct_30, DEFECTOS.pct[30], 0, 100),
+            90: enteroEnRangoODefecto(e.deposito_pct_90, DEFECTOS.pct[90], 0, 100),
         },
     };
 }
@@ -59,7 +55,7 @@ function crear(userId, guildId, importe, dias, ahora = Date.now()) {
     const cfg = config(guildId);
     if (filaActiva(userId)) return { ok: false, motivo: "activo" };
     if (!PLAZOS.includes(dias)) return { ok: false, motivo: "plazo" };
-    if (!Number.isInteger(importe) || importe < cfg.min || importe > cfg.max) return { ok: false, motivo: "importe" };
+    if (!enteroEnRango(importe, cfg.min, cfg.max)) return { ok: false, motivo: "importe" };
     if (dinero.banco(userId) < importe) return { ok: false, motivo: "saldo" };
 
     const bonus = ventajas.valor(guildId, userId, "banco", 0);

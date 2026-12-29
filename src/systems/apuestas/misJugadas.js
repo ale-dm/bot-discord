@@ -2,6 +2,8 @@
 // estadísticas, más las últimas partidas del casino. Sin Discord: lo pintan paneles/misJugadas y la quiniela.
 const db = require("../../core/db");
 const mercados = require("./mercados");
+const { momentoMadrid } = require("../../core/zonaMadrid");
+const { MESES } = require("../../core/fechas");
 
 const SIGNO = { home: "1", draw: "X", away: "2" };
 
@@ -162,10 +164,7 @@ function ultimasCasino(userId, n = 5) {
 }
 
 // El mes de una fecha en hora de Madrid ("2026-10"), y su nombre ("octubre").
-const ZONA = "Europe/Madrid";
-const formatoMes = new Intl.DateTimeFormat("en-CA", { timeZone: ZONA, year: "numeric", month: "2-digit" });
-const formatoNombreMes = new Intl.DateTimeFormat("es-ES", { timeZone: ZONA, month: "long" });
-const mesDe = (fecha) => formatoMes.format(new Date(fecha)).slice(0, 7);
+const mesDe = (fecha) => momentoMadrid(fecha).dia.slice(0, 7);
 
 /**
  * La cartera de apuestas (F-AP-04): lo que tiene en juego ahora, lo máximo que puede cobrar de sus partidos pendientes
@@ -219,7 +218,7 @@ function cartera(userId, ahora = Date.now()) {
         posiblePremio: [...premioPorPartido.values()].reduce((s, n) => s + n, 0),
         beneficioMes,
         resueltasMes: partidosMes.length + quinielasMes.length,
-        mes: formatoNombreMes.format(new Date(ahora)),
+        mes: MESES[Number(mes.slice(5, 7)) - 1],
     };
 }
 

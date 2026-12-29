@@ -4,12 +4,12 @@
 const db = require("../core/db");
 const { createLogger } = require("../core/logger");
 const { momentoMadrid } = require("../core/zonaMadrid");
+const { MESES } = require("../core/fechas");
 
 const log = createLogger("Cumpleaños");
 
 /** A partir de esta hora (Madrid) se publican las felicitaciones del día. */
 const HORA_FELICITACION = 9;
-const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 const DIAS_DEL_MES = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
 const esBisiesto = (anio) => (anio % 4 === 0 && anio % 100 !== 0) || anio % 400 === 0;

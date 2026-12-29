@@ -6,6 +6,7 @@ const db = require("../core/db");
 const plexLinks = require("./plexLinks");
 const seerrClient = require("../services/seerrClient");
 const seerrCupo = require("./seerrCupo");
+const { normalizarTexto } = require("../core/texto");
 
 const DIAS_HISTORIAL = 180;
 const SEMILLAS = 3;
@@ -13,13 +14,7 @@ const SUGERENCIAS = 5;
 const DISPONIBLE = 5;
 const PARCIAL = 4;
 
-const norm = (t) =>
-    String(t || "")
-        .toLowerCase()
-        .normalize("NFD")
-        .replace(/[̀-ͯ]/g, "")
-        .replace(/[^a-z0-9]+/g, " ")
-        .trim();
+const norm = (t) => normalizarTexto(t, { signos: true });
 
 /** Lo más visto de la persona en los últimos meses: [{ titulo, tipo: "movie" | "tv", segundos }], de más a menos. */
 function semillas(guildId, tautulliUserId, { ahora = Date.now(), limite = SEMILLAS } = {}) {

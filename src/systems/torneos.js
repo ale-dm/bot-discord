@@ -11,6 +11,7 @@ const autoexclusion = require("./casinoAutoexclusion");
 const limitePerdidas = require("./limitePerdidas");
 const { JUEGOS_CASINO } = require("./guildSettings/definicion");
 const { fmtNumero } = require("../core/formato");
+const { enteroEnRango } = require("../core/numeros");
 
 const JUEGOS = [...JUEGOS_CASINO, "rasca"];
 const REPARTO = [50, 30, 20];
@@ -20,7 +21,6 @@ const MIN_MS = 60 * 1000;
 const EN_MARCHA = "('inscripcion', 'en_curso')";
 
 const error = (motivo) => ({ ok: false, motivo });
-const entero = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
 
 const obtener = (id) => db.prepare("SELECT * FROM torneos WHERE id = ?").get(Number(id)) || null;
 
@@ -37,9 +37,9 @@ const inscritos = (torneoId) =>
  */
 function crear({ guildId, porId, juego, inscripcion, empiezaEnMin, horas, channelId = null }, ahora = Date.now()) {
     if (juego !== "todos" && !JUEGOS.includes(juego)) return error("Ese juego no es del casino.");
-    if (!entero(inscripcion, 1, 1_000_000)) return error("La inscripción va de 1 a 1.000.000 🪙.");
-    if (!entero(empiezaEnMin, 1, 7 * 24 * 60)) return error("Tiene que empezar dentro de 1 minuto a 7 días.");
-    if (!entero(horas, 1, 72)) return error("Dura de 1 a 72 horas.");
+    if (!enteroEnRango(inscripcion, 1, 1_000_000)) return error("La inscripción va de 1 a 1.000.000 🪙.");
+    if (!enteroEnRango(empiezaEnMin, 1, 7 * 24 * 60)) return error("Tiene que empezar dentro de 1 minuto a 7 días.");
+    if (!enteroEnRango(horas, 1, 72)) return error("Dura de 1 a 72 horas.");
     if (activo(guildId)) return error("Ya hay un torneo en marcha en este servidor.");
     const empieza = ahora + empiezaEnMin * MIN_MS;
     const { lastInsertRowid } = db

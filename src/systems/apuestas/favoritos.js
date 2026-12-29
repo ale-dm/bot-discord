@@ -5,6 +5,7 @@ const db = require("../../core/db");
 const { intentarDm, silenciado } = require("../avisosDm");
 const { DEPORTES } = require("../../services/oddsApi");
 const { createLogger } = require("../../core/logger");
+const { normalizarTexto } = require("../../core/texto");
 
 const log = createLogger("Apuestas");
 
@@ -13,15 +14,8 @@ const MAX_AUTOCOMPLETADO = 25;
 /** Discord corta los mensajes en 2000 caracteres: se deja margen para el encabezado y el pie. */
 const MAX_DM = 1900;
 
-// Se duplica a propósito la normalización de systems/retos/partidos.js: las apuestas no deben depender de los retos.
-/** Sin mayúsculas, tildes ni signos, para comparar nombres de equipos. */
-const normalizar = (texto) =>
-    String(texto || "")
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, " ")
-        .trim();
+/** Sin mayúsculas, tildes ni signos, para comparar nombres de equipos (en core para no depender de los retos). */
+const normalizar = (texto) => normalizarTexto(texto, { signos: true });
 
 const cuota = (n) => (Number.isFinite(Number(n)) && Number(n) >= 1 ? Number(n).toFixed(2) : "—");
 const deporteDe = (clave) => DEPORTES[clave] || DEPORTES.laliga;

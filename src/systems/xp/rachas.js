@@ -2,24 +2,15 @@
 // está a punto de perderla o la ha perdido. Los DM los manda el adaptador de Discord (src/discord/envios/rachas, #472).
 const db = require("../../core/db");
 const { getConfig, getConfigSinCrear, ensureUser } = require("./config");
-const { sumarDias } = require("../../core/zonaMadrid");
+const { momentoMadrid, sumarDias } = require("../../core/zonaMadrid");
 const diaria = require("./diaria");
 const records = require("./records");
 
 /** Desde cuántos días de racha se avisa de haberla perdido. */
 const RACHA_MINIMA_AVISO = 3;
 
-const STREAK_TIMEZONE = "Europe/Madrid";
-
 function madridDateStr(date = new Date()) {
-    const parts = new Intl.DateTimeFormat("en-CA", {
-        timeZone: STREAK_TIMEZONE,
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-    }).formatToParts(date);
-    const get = (type) => parts.find((p) => p.type === type)?.value;
-    return `${get("year")}-${get("month")}-${get("day")}`;
+    return momentoMadrid(date).dia;
 }
 
 function madridYesterdayStr(date = new Date()) {

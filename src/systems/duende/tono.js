@@ -5,12 +5,12 @@
 // - 👔 En los canales formales (duende.canales_formales, IDs separados por comas): más formal y educado, sin tacos.
 // Viene desactivado: se configura en /paneladmin → ⚙️ Config Global → 🤖 Duende → 🕐 Tono.
 const guildSettings = require("../guildSettings");
+const { momentoMadrid } = require("../../core/zonaMadrid");
 
-const formato = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 /** { hora, texto: "03:15" } en Madrid. */
 function horaDe(ahora) {
-    const p = Object.fromEntries(formato.formatToParts(new Date(ahora)).map((x) => [x.type, x.value]));
-    return { hora: Number(p.hour), texto: `${p.hour}:${p.minute}` };
+    const { hora, minuto } = momentoMadrid(ahora);
+    return { hora, texto: `${String(hora).padStart(2, "0")}:${String(minuto).padStart(2, "0")}` };
 }
 
 /** ¿`hora` está entre `desde` (incluida) y `hasta` (sin incluir)? Si desde > hasta, pasa por la medianoche (22 a 7). */

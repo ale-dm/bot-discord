@@ -3,6 +3,7 @@
 // Discord: el mensaje con los botones está en paneles/encuesta.js y el comando en commands/general/encuesta.js.
 const db = require("../core/db");
 const { createLogger } = require("../core/logger");
+const { limpiarTexto, validarTexto: validarTextoComun } = require("../core/texto");
 
 const log = createLogger("Encuestas");
 
@@ -23,17 +24,10 @@ const error = (mensaje) => ({ ok: false, mensaje });
  * @returns {{ ok: true, pregunta: string, opciones: string[] } | { ok: false, mensaje: string }}
  */
 function validarEncuesta({ pregunta, opciones }) {
-    const texto = String(pregunta ?? "")
-        .replace(/\s+/g, " ")
-        .trim();
-    if (texto.length < MIN_PREGUNTA || texto.length > MAX_PREGUNTA) {
-        return error(`❌ La pregunta tiene que tener entre ${MIN_PREGUNTA} y ${MAX_PREGUNTA} caracteres.`);
-    }
-    const lista = (opciones || []).map((o) =>
-        String(o ?? "")
-            .replace(/\s+/g, " ")
-            .trim(),
-    );
+    const v = validarTextoComun(pregunta, { min: MIN_PREGUNTA, max: MAX_PREGUNTA });
+    if (!v.ok) return error(`❌ La pregunta tiene que tener entre ${MIN_PREGUNTA} y ${MAX_PREGUNTA} caracteres.`);
+    const texto = v.texto;
+    const lista = (opciones || []).map(limpiarTexto);
     if (lista.some((o) => !o)) return error("❌ Ninguna opción puede estar vacía.");
     if (lista.length < MIN_OPCIONES) return error(`❌ Pon al menos ${MIN_OPCIONES} opciones.`);
     if (lista.length > MAX_OPCIONES) return error(`❌ Pon como mucho ${MAX_OPCIONES} opciones.`);

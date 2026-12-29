@@ -1,6 +1,7 @@
 // 🔇 Silencio temporal del Duende en un canal (#668): en memoria, por canal y con plazo.
 // Cualquiera que escriba en el canal puede callarlo o despertarlo; un reinicio del bot lo levanta.
 const { createLogger } = require("../../core/logger");
+const { normalizarTexto } = require("../../core/texto");
 
 const log = createLogger("Duende").child("Silencio");
 
@@ -63,13 +64,6 @@ function textoCallado(hasta) {
 }
 
 const TEXTO_HABLAR = "🔊 Vale, vuelvo a hablar.";
-
-function normalizarTexto(texto) {
-    return String(texto || "")
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .toLowerCase();
-}
 
 const RE_ORDEN_CALLAR =
     /^(?:(?:por favor|please)[\s,]+)?(?:callate(?:\s+la\s+boca)?|calla|callaos|callad|callese|callense|silenciate|haz\s+silencio|(?:puedes|podrias)\s+callar(?:te)?)\b/;

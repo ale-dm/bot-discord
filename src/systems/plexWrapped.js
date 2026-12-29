@@ -7,33 +7,16 @@ const avisosDm = require("./avisosDm");
 const plexLinks = require("./plexLinks");
 const plexHistorial = require("./plexHistorial");
 const { renderPng, FONDO, TEXTO, TEXTO_SUAVE, REJILLA } = require("./cripto/graficos");
+const { mesAnterior } = require("../core/fechas");
+const { momentoMadrid, aFecha, sumarDias } = require("../core/zonaMadrid");
 const HORA = 10;
 const TOP_SERIES = 5;
-const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
-const DIA_MS = 86400 * 1000;
-const aFecha = (dia) => new Date(`${dia}T00:00:00Z`);
-const sumarDias = (dia, n) => new Date(aFecha(dia).getTime() + n * DIA_MS).toISOString().slice(0, 10);
 const horas = (segundos) => Math.round((segundos / 3600) * 10) / 10;
 const fmtH = (n) => `${String(n.toFixed(1)).replace(".", ",")} h`;
 
-/** El mes anterior al de `ahora` (hora de Madrid): { mes: "2026-09", inicio, fin, etiqueta }. */
-function mesAnterior(ahora = Date.now()) {
-    const { dia } = plexHistorial.momento(Math.floor(ahora / 1000));
-    const [y, m] = dia.split("-").map(Number);
-    const py = m === 1 ? y - 1 : y;
-    const pm = m === 1 ? 12 : m - 1;
-    const mes = `${py}-${String(pm).padStart(2, "0")}`;
-    return {
-        mes,
-        inicio: `${mes}-01`,
-        fin: new Date(Date.UTC(py, pm, 0)).toISOString().slice(0, 10),
-        etiqueta: `${MESES[pm - 1]} de ${py}`,
-    };
-}
-
 /** El año anterior al de `ahora` (hora de Madrid), con la misma forma que mesAnterior (#381): { mes: "2026", inicio, fin, etiqueta, anual: true }. */
 function anioAnterior(ahora = Date.now()) {
-    const { dia } = plexHistorial.momento(Math.floor(ahora / 1000));
+    const { dia } = momentoMadrid(ahora);
     const anio = Number(dia.slice(0, 4)) - 1;
     return { mes: String(anio), inicio: `${anio}-01-01`, fin: `${anio}-12-31`, etiqueta: String(anio), anual: true };
 }
