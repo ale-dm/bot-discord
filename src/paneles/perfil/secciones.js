@@ -31,6 +31,13 @@ function fila({ titulo, resumen = "", boton = null }) {
     return seccion;
 }
 
+/** Una fila con un texto libre (sin título `###`) y un botón opcional a la derecha. */
+function filaTexto(contenido, boton = null) {
+    const display = texto(contenido);
+    if (!boton) return display;
+    return new SectionBuilder().addTextDisplayComponents(display).setButtonAccessory(boton);
+}
+
 const bloque = (titulo, resumen = "") => textoSeccion(titulo, resumen);
 
 const botonAbrir = (customId) => new ButtonBuilder().setCustomId(customId).setLabel(ABRIR).setStyle(ButtonStyle.Secondary);
@@ -60,6 +67,7 @@ module.exports = {
     RESUMEN_ABIERTA,
     textoSeccion,
     fila,
+    filaTexto,
     bloque,
     botonAbrir,
     botonSecciones,

@@ -248,12 +248,12 @@ describe("🏅 Logros: filtro (F-PX-02e)", () => {
 });
 
 describe("🍿 Plex en /perfil (F-PX-09)", () => {
-    test("el botón 🍿 Plex sale en 👤 Perfil a quien lo tiene vinculado (y no en el de quien lo oculta, para los demás)", async () => {
-        const propio = await perfilPanel.buildPerfil(guild, "disc-1", "disc-1");
-        expect(ids(valido(propio))).toContain("perfil_plex_disc-1_disc-1");
-        expect(ids(await perfilPanel.buildPerfil(guild, "disc-3", "disc-3"))).not.toContain("perfil_plex_disc-3_disc-3");
-        expect(ids(await perfilPanel.buildPerfil(guild, "disc-1", "disc-2"))).not.toContain("perfil_plex_disc-1_disc-2");
-        expect(ids(await perfilPanel.buildPerfil(guild, "disc-2", "disc-2"))).toContain("perfil_plex_disc-2_disc-2");
+    test("el botón 🍿 Plex sale en Sobre mí a quien lo tiene vinculado (y no en el de quien lo oculta, para los demás)", async () => {
+        const sobreMi = (viewer, target) => perfilPanel.buildPerfil(guild, viewer, target, null, { tarjeta: true, seccion: "sobremi" });
+        expect(ids(valido(await sobreMi("disc-1", "disc-1")))).toContain("perfil_plex_disc-1_disc-1_sec_sobremi");
+        expect(ids(await sobreMi("disc-3", "disc-3"))).not.toContain("perfil_plex_disc-3_disc-3_sec_sobremi");
+        expect(ids(await sobreMi("disc-1", "disc-2"))).not.toContain("perfil_plex_disc-1_disc-2_sec_sobremi");
+        expect(ids(await sobreMi("disc-2", "disc-2"))).toContain("perfil_plex_disc-2_disc-2_sec_sobremi");
     });
 
     test("horas, series terminadas, idiomas y lo que le falta poco", async () => {

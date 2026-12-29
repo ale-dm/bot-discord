@@ -6,6 +6,7 @@ const { nombreDePerfil } = require("./basicos");
 const { obtenerMiembro } = require("./imagenBase");
 const { filaPestanasPerfil, filaMasPerfil } = require("../pestanasPerfil");
 const { pantalla, textoCampos } = require("./pantallaV2");
+const { filaVolverSeccion } = require("./perfilSecciones");
 const { datosRecords, formatearXp, formatearVoz, formatearRacha, textoDesde, metaRecords } = require("./imagenRecords");
 
 function camposRecords(datos) {
@@ -17,7 +18,7 @@ function camposRecords(datos) {
 }
 
 /** La pantalla 📊 Récords de `targetId`, vista por `ownerId`. */
-async function buildRecords(guild, ownerId, targetId, { sinDibujo = false } = {}) {
+async function buildRecords(guild, ownerId, targetId, { sinDibujo = false, origen = null } = {}) {
     const propio = ownerId === targetId;
     const member = await obtenerMiembro(guild, targetId);
     const nombre = member ? nombreDePerfil(member, targetId) : String(targetId);
@@ -36,9 +37,12 @@ async function buildRecords(guild, ownerId, targetId, { sinDibujo = false } = {}
     if (desde) bloques.push(`⚠️ ${desde}.`);
     bloques.push(textoCampos(camposRecords(datos)));
 
-    const filas = [filaPestanasPerfil(ownerId, targetId, "perfil")];
+    const filas = [];
+    const volver = filaVolverSeccion(ownerId, targetId, origen);
+    if (volver) filas.push(volver);
+    filas.push(filaPestanasPerfil(ownerId, targetId, "perfil"));
     if (propio) filas.push(filaMasPerfil(ownerId, targetId, null, guild.id));
-    const sinImagen = () => buildRecords(guild, ownerId, targetId, { sinDibujo: true });
+    const sinImagen = () => buildRecords(guild, ownerId, targetId, { sinDibujo: true, origen });
     const imagen = sinDibujo ? null : metaRecords({ guild, targetId, nombre, registros, propio, sinImagen });
     return pantalla({
         color: 0xe3bd68,

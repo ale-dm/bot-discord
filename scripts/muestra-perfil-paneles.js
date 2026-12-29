@@ -655,6 +655,13 @@ async function generarMuestrasPaneles(outDir, opciones = {}) {
     filaPatrimonio.run("disc-cero", sumarDias(hoyMuestra, -1), 100);
     filaPatrimonio.run("disc-cero", hoyMuestra, -200);
     presentaciones.guardar("disc-1", "Vengo por el casino y me quedo por los sonidos ✨");
+    db.prepare(
+        "INSERT INTO historial (userId, fecha, descripcion, cantidad, tipo) VALUES ('disc-1', ?, 'Clasificación semanal: El más rico', 500, 'premio')",
+    ).run(new Date(Date.now() - 8 * 86400000).toISOString());
+    xp.setReward(G, 30, "rol-30", "Rango");
+    xp.setRewardDescription(G, 30, "rol-30", "Desbloquea la vitrina de logros");
+    db.prepare("UPDATE xp_users SET streak_dias = 12, streak_last_day = ? WHERE guildId = ? AND userId = 'disc-1'").run(hoyMuestra, G);
+    db.prepare("UPDATE xp_users SET streak_dias = 0, streak_last_day = NULL WHERE guildId = ? AND userId = 'disc-2'").run(G);
     cumpleanos.guardar("disc-1", G, 29, 2);
     cumpleanos.guardar("disc-2", G, 14, 10);
     cumpleanos.guardar("disc-3", G, 1, 1);
@@ -894,6 +901,27 @@ async function generarMuestrasPaneles(outDir, opciones = {}) {
     anadir("01-perfil-propio", await perfil.buildPerfil(guild, "disc-1", "disc-1", null, { tarjeta: true }));
     anadir("02-perfil-ajeno", await perfil.buildPerfil(guild, "disc-1", "disc-2", null, { tarjeta: true }));
     anadir("01b-perfil-respaldo-sin-imagen", await perfil.buildPerfil(guild, "disc-1", "disc-1"));
+    const avisoPerfil = "✅ Presentación actualizada.";
+    anadir(
+        "01c-perfil-progreso-propio",
+        await perfil.buildPerfil(guild, "disc-1", "disc-1", avisoPerfil, { tarjeta: true, seccion: "progreso" }),
+    );
+    anadir(
+        "01d-perfil-sobremi-propio",
+        await perfil.buildPerfil(guild, "disc-1", "disc-1", avisoPerfil, { tarjeta: true, seccion: "sobremi" }),
+    );
+    anadir("01e-perfil-progreso-ajeno", await perfil.buildPerfil(guild, "disc-1", "disc-2", null, { tarjeta: true, seccion: "progreso" }));
+    anadir("01f-perfil-sobremi-ajeno", await perfil.buildPerfil(guild, "disc-2", "disc-1", null, { tarjeta: true, seccion: "sobremi" }));
+    anadir("02b-perfil-sin-presentacion-racha-premios", await perfil.buildPerfil(guild, "disc-2", "disc-2", null, { tarjeta: true }));
+    anadir(
+        "02d-perfil-progreso-sin-extras",
+        await perfil.buildPerfil(guild, "disc-2", "disc-2", null, { tarjeta: true, seccion: "progreso" }),
+    );
+    anadir(
+        "02e-perfil-sobremi-sin-extras",
+        await perfil.buildPerfil(guild, "disc-2", "disc-2", null, { tarjeta: true, seccion: "sobremi" }),
+    );
+    anadir("02c-perfil-economia-oculta", await perfil.buildPerfil(guild, "disc-1", "disc-3", null, { tarjeta: true, seccion: "sobremi" }));
     prestamos.aceptar("disc-1", 1000, G);
     const avisoEconomia = "🏦 Has ingresado **2.000** 🪙.";
     anadir(

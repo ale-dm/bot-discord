@@ -1,5 +1,18 @@
 // Ayudas de los botones de /perfil (#1257): de qué página, secretos o filtro viene un botón de logros o
-// rankings, y el nombre visible de una persona para el título de las pantallas.
+// rankings, el nombre visible de una persona para el título de las pantallas y abrir una sección de Economía o Perfil.
+const { actualizar } = require("./respuestaV2");
+const { seccionAbierta } = require("../paneles/perfil/perfilSecciones");
+
+async function atenderSeccionEconomia(interaction, parts, userId, targetId, pantalla) {
+    const seccion = parts[4] || null;
+    await actualizar(interaction, () => pantalla(interaction, "eco", userId, targetId, { seccion }));
+}
+
+async function atenderSeccionPerfil(interaction, parts, userId, targetId, pantalla) {
+    const abierta = seccionAbierta(parts[4] || null);
+    await actualizar(interaction, () => pantalla(interaction, "perfil", userId, targetId, { abierta }));
+}
+
 function extraDeBoton(accion, parts) {
     if (accion === "logros") {
         return {
@@ -18,4 +31,4 @@ async function nombreDe(interaction, userId) {
     return member?.user?.username || (await interaction.client?.users?.fetch?.(userId).catch(() => null))?.username || userId;
 }
 
-module.exports = { extraDeBoton, nombreDe };
+module.exports = { extraDeBoton, nombreDe, atenderSeccionEconomia, atenderSeccionPerfil };

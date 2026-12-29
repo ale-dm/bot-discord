@@ -13,6 +13,7 @@ const { asegurar } = require("../../systems/miembrosPresentes");
 const { pantalla } = require("./pantallaV2");
 const { metaComparar } = require("./imagenComparar");
 const { horasVoz, avisoMesParcial } = require("./vozFormato");
+const { conOrigen, botonVolverSeccion } = require("./perfilSecciones");
 
 const horas = horasVoz;
 
@@ -92,10 +93,10 @@ function lineasPersona(r) {
     ].join("\n");
 }
 
-function filaBotonesComparar(ownerId, aId, bId) {
-    return new ActionRowBuilder().addComponents(
+function filaBotonesComparar(ownerId, aId, bId, origen = null) {
+    const fila = new ActionRowBuilder().addComponents(
         new ButtonBuilder()
-            .setCustomId(`perfil_comparar_${ownerId}_${aId}`)
+            .setCustomId(conOrigen(`perfil_comparar_${ownerId}_${aId}`, origen))
             .setLabel("⚖️ Comparar con otra persona")
             .setStyle(ButtonStyle.Secondary),
         new ButtonBuilder()
@@ -103,13 +104,16 @@ function filaBotonesComparar(ownerId, aId, bId) {
             .setLabel("🏅 Logros que no comparten")
             .setStyle(ButtonStyle.Secondary),
     );
+    const volver = botonVolverSeccion(ownerId, aId, origen);
+    if (volver) fila.addComponents(volver);
+    return fila;
 }
 
 /** El menú de usuario para elegir con quién comparar a `targetId` (solo lo usa quien abrió el panel). */
-function menuElegir(ownerId, targetId) {
+function menuElegir(ownerId, targetId, origen = null) {
     return new ActionRowBuilder().addComponents(
         new UserSelectMenuBuilder()
-            .setCustomId(`perfil_compararsel_${ownerId}_${targetId}`)
+            .setCustomId(conOrigen(`perfil_compararsel_${ownerId}_${targetId}`, origen))
             .setPlaceholder("Elige a la otra persona")
             .setMinValues(1)
             .setMaxValues(1),
@@ -117,12 +121,15 @@ function menuElegir(ownerId, targetId) {
 }
 
 /** La pantalla para elegir a la otra persona con la que comparar (privada, la pide el botón Comparar). */
-function pantallaElegir(ownerId, targetId) {
+function pantallaElegir(ownerId, targetId, origen = null) {
+    const filas = [menuElegir(ownerId, targetId, origen)];
+    const volver = botonVolverSeccion(ownerId, targetId, origen);
+    if (volver) filas.push(new ActionRowBuilder().addComponents(volver));
     return pantalla({
         color: 0x1abc9c,
         titulo: "## ⚖️ Comparar perfiles",
         bloques: ["⚖️ ¿Con quién quieres comparar ese perfil?"],
-        filas: [menuElegir(ownerId, targetId)],
+        filas,
         usuarioId: targetId,
     });
 }
@@ -141,11 +148,11 @@ function datosImagenComparar(datos, r) {
 }
 
 /** ⚖️ Perfil de `aId` frente a `bId`, con lo que cada uno deja ver a `viewerId` (#683). */
-async function buildComparar(guild, viewerId, aId, bId, { sinDibujo = false } = {}) {
+async function buildComparar(guild, viewerId, aId, bId, { sinDibujo = false, origen = null } = {}) {
     const [datosA, datosB, presentes] = await Promise.all([datosNombre(guild, aId), datosNombre(guild, bId), asegurar(guild)]);
     const a = resumenVisible(guild.id, viewerId, aId, presentes);
     const b = resumenVisible(guild.id, viewerId, bId, presentes);
-    const sinImagen = () => buildComparar(guild, viewerId, aId, bId, { sinDibujo: true });
+    const sinImagen = () => buildComparar(guild, viewerId, aId, bId, { sinDibujo: true, origen });
     const imagen = sinDibujo
         ? null
         : metaComparar({
@@ -161,7 +168,7 @@ async function buildComparar(guild, viewerId, aId, bId, { sinDibujo = false } = 
         titulo: "## ⚖️ Perfiles lado a lado",
         bloques: [`### 👤 ${datosA.escapado}\n${lineasPersona(a)}`, `### 👤 ${datosB.escapado}\n${lineasPersona(b)}`],
         pie: "-# Cada columna respeta lo que esa persona haya ocultado.",
-        filas: [filaBotonesComparar(viewerId, aId, bId)],
+        filas: [filaBotonesComparar(viewerId, aId, bId, origen)],
         ...(imagen ? { imagen } : { usuarioId: aId }),
     });
 }

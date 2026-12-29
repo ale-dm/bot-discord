@@ -24,7 +24,8 @@ function datosParaDibujar(dibujoDatos, avatar) {
 
 function nombreTarjeta(dibujoDatos, { animada = false, avatar = false } = {}) {
     const prefijo = animada ? "perfil-tarjeta-animada" : "perfil-tarjeta";
-    const hash = { tipo: "tarjeta", ...dibujoDatos, avatar: Boolean(avatar) };
+    // `animacion` cambia el nombre del GIF para no reutilizar en caché ni adjuntos la animación anterior (#1148).
+    const hash = { tipo: "tarjeta", ...dibujoDatos, avatar: Boolean(avatar), ...(animada ? { animacion: "barrido" } : {}) };
     return nombreDeImagen(prefijo, hash, animada ? "gif" : "png");
 }
 

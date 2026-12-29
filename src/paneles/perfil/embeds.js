@@ -58,18 +58,18 @@ function campoVentajas(guildId, userId) {
 }
 
 /** 🎙️ Voz: total histórico y del mes; si el mes empezó a contarse a mitad, dice desde qué día (#686). */
-function textoVoz(guildId, userId, profile) {
-    const mes = xp.getVozMes(guildId, userId);
+function textoVoz(guildId, userId, profile, vozMes = null) {
+    const mes = vozMes || xp.getVozMes(guildId, userId);
     const aviso = avisoMesParcial(mes.dia, mes.desde);
     return `${horasVoz(profile.voz_segundos || 0)} h · ${horasVoz(mes.segundosDelMes)} h este mes${aviso}`;
 }
 
 /** Los campos de la ficha de nivel (menos vitrina, evolución y ventajas, que se añaden después). */
-function camposBasePerfil(guildId, userId, { profile, summary, nextReward, streakText, historyText, propio }) {
+function camposBasePerfil(guildId, userId, { profile, summary, nextReward, streakText, historyText, propio, vozMes = null }) {
     const campos = [
         { name: "🏆 Ranking", value: profile.rank ? `#${profile.rank}` : "Sin puesto", inline: true },
         { name: "✨ XP total", value: `${profile.xp_total}`, inline: true },
-        { name: "🎙️ Voz", value: textoVoz(guildId, userId, profile), inline: true },
+        { name: "🎙️ Voz", value: textoVoz(guildId, userId, profile, vozMes), inline: true },
         { name: "🏅 Logros", value: `${summary.completed}/${summary.total} (${summary.completionPct}%)`, inline: true },
         { name: "🔥 Racha", value: streakText, inline: true },
         {
@@ -108,6 +108,7 @@ async function datosPerfil(guild, userId, opcionesLogros = {}, propio = false) {
 
     const vitrinaLista = vitrina.visibles(guild.id, userId, propio);
     const evolucion = xp.evolucionXp(guild.id, userId);
+    const vozMes = xp.getVozMes(guild.id, userId);
     const campos = camposBasePerfil(guild.id, userId, {
         profile,
         summary,
@@ -115,6 +116,7 @@ async function datosPerfil(guild, userId, opcionesLogros = {}, propio = false) {
         streakText,
         historyText,
         propio,
+        vozMes,
     });
     const vitrinaVisible = campoVitrina(guild.id, userId, propio);
     if (vitrinaVisible) campos.push(vitrinaVisible);
@@ -138,6 +140,8 @@ async function datosPerfil(guild, userId, opcionesLogros = {}, propio = false) {
         profile,
         summary,
         evolucion,
+        nextReward,
+        vozMes,
         vitrinaNombres: vitrinaLista.map((a) => a.name),
     };
 }

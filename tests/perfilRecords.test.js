@@ -254,10 +254,10 @@ describe("pantalla y dibujo de 📊 Récords", () => {
             "Sus récords",
         );
 
-        const fichaPropia = await perfil.buildPerfil(guild, yo, yo, null, { tarjeta: true });
-        const fichaAjena = await perfil.buildPerfil(guild, yo, otro, null, { tarjeta: true });
-        expect(ids(fichaPropia)).toContain(`perfil_records_${yo}_${yo}`);
-        expect(ids(fichaAjena)).toContain(`perfil_records_${yo}_${otro}`);
+        const fichaPropia = await perfil.buildPerfil(guild, yo, yo, null, { tarjeta: true, seccion: "progreso" });
+        const fichaAjena = await perfil.buildPerfil(guild, yo, otro, null, { tarjeta: true, seccion: "progreso" });
+        expect(ids(fichaPropia)).toContain(`perfil_records_${yo}_${yo}_sec_progreso`);
+        expect(ids(fichaAjena)).toContain(`perfil_records_${yo}_${otro}_sec_progreso`);
         expect(JSON.stringify(fichaPropia)).toContain("📊 Récords");
     });
 

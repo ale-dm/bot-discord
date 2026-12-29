@@ -27,7 +27,7 @@ async function mapearEnTrozos(mapear, pix, ancho, alto) {
     return salida;
 }
 
-async function prepararPaleta({ dibujar, datos, plan, ancho, alto }) {
+async function prepararPaleta({ dibujar, datos, plan, ancho, alto, paleta: ajustesPaleta = {} }) {
     const render = (svg) => utils.renderizarSvgAsync(svg, { ancho, fuentes: base.FUENTES, fuente: base.FUENTE });
     const pixFondo = await render(dibujar(datos, { soloFondo: true }));
     await ceder();
@@ -40,6 +40,7 @@ async function prepararPaleta({ dibujar, datos, plan, ancho, alto }) {
         coloresFondo: 64,
         coloresResto: 62,
         pasoResto: 4,
+        ...ajustesPaleta,
     });
     await ceder();
     return { paleta, mapear: utils.crearMapeador(paleta.colores), render };
@@ -72,7 +73,8 @@ async function generarGifDe(tipo, datos = {}, opciones = {}) {
     if (!def) throw new Error(`Animación desconocida: ${tipo}`);
     const { ancho, alto } = tamanoGif(altoDe(tipo, datos), opciones.ancho || ANCHO_GIF);
     const plan = planDe(tipo);
-    const prep = await prepararPaleta({ dibujar: def.dibujar, datos, plan, ancho, alto });
+    const paleta = typeof def.paleta === "function" ? def.paleta(datos) : {};
+    const prep = await prepararPaleta({ dibujar: def.dibujar, datos, plan, ancho, alto, paleta });
     const buf = Buffer.alloc(MAX_BYTES);
     // Sin `loop` no se escribe el bloque NETSCAPE2.0: el GIF se ve una sola vez y se queda en el último fotograma.
     const ajustesGif = { palette: prep.paleta.hex, ...(opciones.bucle === false ? {} : { loop: 0 }) };
