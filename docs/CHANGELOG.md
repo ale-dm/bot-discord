@@ -2,6 +2,16 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2027-01-01 (🐳 Tope de memoria: 1 MB de swap para que no se pierda el límite, #881)
+
+- **Stack de Portainer y compose local**: `memswap_limit` pasa de `1g` a `1025m` (1 MB de swap) con `mem_limit: 1g`.
+  Comprobado el 2027-01-01: con `memswap_limit: 1g` en producción el cgroup tenía `memory.swap.max = max` (el
+  contenedor usaba 213 MB de swap); en un contenedor recién creado con `1g` el cgroup daba `0`, pero systemd
+  guardaba `MemorySwapMax=infinity`, probablemente porque lo reescribía. Con `1025m` el cgroup y systemd guardan
+  `1048576`. Nuevo `tests/deployStacks.test.js` que falla si `memswap_limit` vuelve a ser igual a `mem_limit`.
+- **Documentación**: actualizada la sección de `docs/DEPLOY.md` con cómo comprobar `memory.swap.max` tras redesplegar
+  y la prueba T-73 de `docs/planificacion/TAREAS.md`. Sin migraciones. `npm run check` en verde.
+
 ## 2027-01-01 (🧪 Tests de /perfil sin depender de la fecha en que se ejecutan)
 
 - **Tests**: `perfilEconomiaSubpantallas`, `perfilEconomiaSecciones`, `perfilPaseRankingsDibujo` y `perfilComparar` fijan el reloj a la fecha de sus datos (diciembre de 2026) con `jest.useFakeTimers`, dejando los timers reales donde no toca. Desde el 2027-01-01 fallaban al ejecutarse en otro mes o año porque usaban fechas fijas de diciembre de 2026 como si fueran el mes en curso; el código del bot no tenía el fallo. No se toca `src/` ni se rebaja ninguna comprobación. Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (437 suites, 5283 tests).
