@@ -2,6 +2,15 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2027-01-01 (🐳 Tope de memoria: 1 MB de swap para que no se pierda el límite, #881)
+
+- **Stack de Portainer y compose local**: `memswap_limit` pasa de `1g` a `1025m` (1 MB de swap) con `mem_limit: 1g`.
+  Con `memswap_limit: 1g` Docker marcaba el límite pero el cgroup se quedaba en `memory.swap.max = max` y el
+  contenedor usaba swap (213 MB en producción); con 1025m el cgroup y systemd guardan 1048576. Nuevo
+  `tests/deployStacks.test.js` que falla si `memswap_limit` vuelve a ser igual a `mem_limit`.
+- **Documentación**: actualizada la sección de `docs/DEPLOY.md` con cómo comprobar `memory.swap.max` tras redesplegar
+  y la prueba T-73 de `docs/planificacion/TAREAS.md`. Sin migraciones. `npm run check` en verde.
+
 ## 2026-12-29 (🧹 Limpieza: lógica repetida de avisos, comunidad y scripts, #1279)
 
 - **CSV y comunidad**: `core/csv` reúne `protegerFormula` y `celdaCsv`; movimientos conserva `;`, BOM, saltos a espacio y su lista de prefijos, y apuestas conserva `,`, los saltos y `\r`. `duende/recuerdosAuto.propuestaParaDecidir` comparte las cuatro comprobaciones de propuesta pendiente de `resolver` y `puedeDecidir` (mismos textos; `resolver` lee el texto completo antes de editar). Se descartan #1189 y #1190: en encuestas y porras cambian los máximos (80 y 40), los mensajes y la limpieza de espacios, y unificar votos obligaría a SQL dinámico para tablas y columnas distintas sin ahorrar ni evitar divergencias.

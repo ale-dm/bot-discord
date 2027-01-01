@@ -21,9 +21,11 @@ services:
       # defecto (warn), Portainer solo muestra avisos y errores. Se puede quitar cuando no haga falta.
       LOG_CONSOLE_LEVEL: info
     restart: unless-stopped
-    # Sin swap y con tope de 1 GB: si se pasa, Docker lo reinicia en vez de dejarlo lento en swap (#881).
+    # Tope de 1 GB con solo 1 MB de swap (#881). Sin swap sería memswap_limit: 1g, pero Docker escribía
+    # memory.swap.max=0 en el cgroup y systemd lo reescribía a "max" (MemorySwapMax=infinity), así que el
+    # contenedor acababa usando swap sin límite. Con 1025m Docker y systemd guardan 1048576.
     mem_limit: 1g
-    memswap_limit: 1g
+    memswap_limit: 1025m
     volumes:
       - /compose/duende-bot/data:/app/data
       - /compose/duende-bot/logs:/app/logs

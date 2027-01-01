@@ -8,9 +8,9 @@ services:
     env_file:
       - ../.env
     restart: unless-stopped
-    # Mismo tope que en producción (#881).
+    # Mismo tope que en producción (#881): 1 GB y 1 MB de swap (no 1g en memswap_limit; ver portainer-stack.yml).
     mem_limit: 1g
-    memswap_limit: 1g
+    memswap_limit: 1025m
     volumes:
       - ../data:/app/data
       - ../logs:/app/logs
