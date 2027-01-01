@@ -5,9 +5,10 @@ Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanza
 ## 2027-01-01 (🐳 Tope de memoria: 1 MB de swap para que no se pierda el límite, #881)
 
 - **Stack de Portainer y compose local**: `memswap_limit` pasa de `1g` a `1025m` (1 MB de swap) con `mem_limit: 1g`.
-  Con `memswap_limit: 1g` Docker marcaba el límite pero el cgroup se quedaba en `memory.swap.max = max` y el
-  contenedor usaba swap (213 MB en producción); con 1025m el cgroup y systemd guardan 1048576. Nuevo
-  `tests/deployStacks.test.js` que falla si `memswap_limit` vuelve a ser igual a `mem_limit`.
+  Comprobado el 2027-01-01: con `memswap_limit: 1g` en producción el cgroup tenía `memory.swap.max = max` (el
+  contenedor usaba 213 MB de swap); en un contenedor recién creado con `1g` el cgroup daba `0`, pero systemd
+  guardaba `MemorySwapMax=infinity`, probablemente porque lo reescribía. Con `1025m` el cgroup y systemd guardan
+  `1048576`. Nuevo `tests/deployStacks.test.js` que falla si `memswap_limit` vuelve a ser igual a `mem_limit`.
 - **Documentación**: actualizada la sección de `docs/DEPLOY.md` con cómo comprobar `memory.swap.max` tras redesplegar
   y la prueba T-73 de `docs/planificacion/TAREAS.md`. Sin migraciones. `npm run check` en verde.
 

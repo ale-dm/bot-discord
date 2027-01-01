@@ -542,18 +542,19 @@ Discord (`npm run commands` o el arranque del contenedor). No hay tablas ni vari
 ### Tope de memoria de 1 GB con 1 MB de swap (2026-12-24, corregido 2027-01-01)
 
 El servicio del bot en `deploy/portainer-stack.yml` lleva `mem_limit: 1g` y `memswap_limit: 1025m` (lo mismo en
-`deploy/docker-compose.local.yml`). No es `memswap_limit: 1g` (swap a 0) porque, comprobado el 2027-01-01 en
-producción, Docker marcaba el límite pero el cgroup se quedaba en `memory.swap.max = max` y el contenedor usaba swap:
-systemd guardaba `MemorySwapMax=infinity` y lo reescribía. Con 1025m el cgroup y systemd guardan 1048576 (1 MB de
-swap). Se aplica al **redesplegar desde Portainer** (Pull and redeploy o Update the stack); si el contenedor pasa de
-1 GB, Docker lo reinicia. No hay migración ni variables nuevas.
+`deploy/docker-compose.local.yml`). No es `memswap_limit: 1g` (swap a 0) porque, comprobado el 2027-01-01:
+con `1g` en producción el cgroup tenía `memory.swap.max = max` (y el contenedor usaba swap); en un contenedor recién
+creado con `1g` el cgroup daba `0`, pero systemd guardaba `MemorySwapMax=infinity`, probablemente porque lo
+reescribía. Con `1025m` el cgroup y systemd guardan `1048576` (1 MB de swap). Se aplica al **redesplegar desde
+Portainer** (Pull and redeploy o Update the stack); si el contenedor pasa de 1 GB, Docker lo reinicia. No hay
+migración ni variables nuevas.
 
 Tras redesplegar, comprobarlo en el servidor:
 
     docker inspect duende-bot --format '{{.HostConfig.Memory}} {{.HostConfig.MemorySwap}}'
     cat /sys/fs/cgroup/system.slice/docker-$(docker inspect -f '{{.Id}}' duende-bot).scope/memory.swap.max
 
-Tiene que dar `1073741824` de memoria y `1074782720` de swap en `docker inspect`, y `1048576` en
+Tiene que dar `1073741824` de memoria y `1074790400` de swap en `docker inspect`, y `1048576` en
 `memory.swap.max` (no `max`).
 
 ### `/juegos` pasa a `/casino` (migración 119, 2026-12-27)

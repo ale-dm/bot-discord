@@ -1343,7 +1343,7 @@ actualizar el `.env` de Portainer.
 ## T-73 Probar en Discord el límite de memoria y la espera de los sonidos (#881)
 
 - [ ] Al redesplegar desde Portainer, `docker inspect duende-bot` muestra `Memory: 1073741824` y
-      `MemorySwap: 1074782720` (1 MB de swap), el cgroup `memory.swap.max` da `1048576` (no `max`) y el bot arranca
+      `MemorySwap: 1074790400` (1 MB de swap), el cgroup `memory.swap.max` da `1048576` (no `max`) y el bot arranca
       normal.
 - [ ] En `/sonidos`, pulsar un sonido con el bot sin estar en ese canal (entra él): en `docker logs` / `logs/app-log.txt`
       sale `Sonido pulsado: N ms hasta el primer audio (entró al canal)`, sin nombres de personas.

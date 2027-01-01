@@ -1,5 +1,6 @@
-// El tope de memoria del bot es 1 GB con 1 MB de swap (#881). Con memswap_limit igual a mem_limit, Docker
-// escribía memory.swap.max=0 pero systemd lo reescribía a "max" y el contenedor usaba swap sin límite.
+// El tope de memoria del bot es 1 GB con 1 MB de swap (#881). Con memswap_limit igual a mem_limit y 1g, en
+// producción el cgroup tenía memory.swap.max=max y en uno nuevo daba 0; probablemente systemd lo reescribía
+// desde MemorySwapMax=infinity. Con 1025m el cgroup y systemd guardan 1048576.
 const fs = require("fs");
 const path = require("path");
 
