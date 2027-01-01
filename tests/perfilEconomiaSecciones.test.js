@@ -26,6 +26,25 @@ const { contarLimites } = require("./helpers/limitesV2");
 const { texto, ids, filas, selects, botones } = require("./helpers/v2");
 
 const G = "g-eco-1257";
+// Reloj fijado al 29/12/2026 para que los tests no dependan del día en que se ejecutan; los timers siguen siendo reales.
+const RELOJ = Date.UTC(2026, 11, 29, 12, 0);
+const TIMERS_REALES = [
+    "hrtime",
+    "nextTick",
+    "performance",
+    "queueMicrotask",
+    "requestAnimationFrame",
+    "cancelAnimationFrame",
+    "requestIdleCallback",
+    "cancelIdleCallback",
+    "setImmediate",
+    "clearImmediate",
+    "setInterval",
+    "clearInterval",
+    "setTimeout",
+    "clearTimeout",
+];
+const fijarReloj = () => jest.useFakeTimers({ now: RELOJ, doNotFake: TIMERS_REALES });
 let n = 0;
 const nuevo = (prefijo) => `${prefijo}-${++n}`;
 
@@ -122,6 +141,7 @@ function comprobar(payload, nombre) {
 }
 
 beforeEach(() => {
+    fijarReloj();
     limpiarCachesImagen();
 });
 
@@ -568,7 +588,7 @@ test("el donut se anima una sola vez al entrar y queda fijo al abrir o cerrar se
     limpiarCachesImagen();
     jest.spyOn(perfilDibujo, "generarGifEconomia").mockImplementation(() => new Promise(() => {}));
     jest.spyOn(perfilDibujo, "renderizarEconomia").mockResolvedValue(Buffer.from("png-fijo"));
-    jest.useFakeTimers();
+    jest.useFakeTimers({ now: RELOJ });
     const lentaPromesa = prepararImagen(interaccion("", { guild, user: { id: u } }), payload, { animada: true });
     await jest.advanceTimersByTimeAsync(2100);
     const lenta = await lentaPromesa;

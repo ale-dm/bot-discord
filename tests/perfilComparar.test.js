@@ -13,6 +13,34 @@ const perfilCmd = require("../src/commands/progresion/perfil");
 const { metaDe } = require("../src/paneles/perfil/imagenBase");
 const { texto: textoV2, ids: idsV2, selects: selectsV2 } = require("./helpers/v2");
 
+// Reloj fijado al 16/12/2026 para que los tests no dependan del día en que se ejecutan; los timers siguen siendo reales.
+const RELOJ = Date.UTC(2026, 11, 16, 12, 0);
+const TIMERS_REALES = [
+    "hrtime",
+    "nextTick",
+    "performance",
+    "queueMicrotask",
+    "requestAnimationFrame",
+    "cancelAnimationFrame",
+    "requestIdleCallback",
+    "cancelIdleCallback",
+    "setImmediate",
+    "clearImmediate",
+    "setInterval",
+    "clearInterval",
+    "setTimeout",
+    "clearTimeout",
+];
+const fijarReloj = () => jest.useFakeTimers({ now: RELOJ, doNotFake: TIMERS_REALES });
+
+beforeEach(() => {
+    fijarReloj();
+});
+
+afterEach(() => {
+    jest.useRealTimers();
+});
+
 let n = 0;
 const nuevoGuild = () => `pr-comparar-${++n}`;
 const guild = (id, members = {}) => ({
