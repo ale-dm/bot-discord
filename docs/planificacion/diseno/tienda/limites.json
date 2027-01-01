@@ -1,0 +1,62 @@
+[
+    {
+        "archivo": "01-tienda-portada.png",
+        "nombre": "Tienda · portada",
+        "nodos": 27,
+        "caracteres": 382
+    },
+    {
+        "archivo": "02-tienda-catalogo.png",
+        "nombre": "Tienda · Catálogo abierto",
+        "nodos": 32,
+        "caracteres": 578
+    },
+    {
+        "archivo": "03-tienda-inventario.png",
+        "nombre": "Tienda · Inventario abierto",
+        "nodos": 36,
+        "caracteres": 586
+    },
+    {
+        "archivo": "04-tienda-confirmar-compra.png",
+        "nombre": "Tienda · Confirmar compra",
+        "nodos": 10,
+        "caracteres": 280
+    },
+    {
+        "archivo": "05-subastas-lista.png",
+        "nombre": "Subastas · Lista de abiertas",
+        "nodos": 34,
+        "caracteres": 586
+    },
+    {
+        "archivo": "06-subasta-ficha.png",
+        "nombre": "Subastas · Ficha de una subasta",
+        "nodos": 10,
+        "caracteres": 359
+    },
+    {
+        "archivo": "07-prestamos-portada.png",
+        "nombre": "Préstamos · Portada (Duende y entre jugadores)",
+        "nodos": 14,
+        "caracteres": 373
+    },
+    {
+        "archivo": "08-prestamos-entre-jugadores.png",
+        "nombre": "Préstamos · Entre jugadores (sección abierta)",
+        "nodos": 27,
+        "caracteres": 378
+    },
+    {
+        "archivo": "09-prestamo-ficha.png",
+        "nombre": "Préstamos · Ficha de un préstamo",
+        "nodos": 10,
+        "caracteres": 278
+    },
+    {
+        "archivo": "10-dm-propuesta-prestamo.png",
+        "nombre": "Préstamos · DM de propuesta",
+        "nodos": 8,
+        "caracteres": 284
+    }
+]

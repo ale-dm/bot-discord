@@ -4,6 +4,7 @@ const db = require("../src/core/db");
 const comando = require("../src/commands/economia/tienda");
 const paneles = require("../src/paneles/tienda");
 const tienda = require("../src/systems/tienda");
+const { ids, selects, texto } = require("./helpers/v2");
 
 const G = "guild-tienda-panel";
 
@@ -35,18 +36,17 @@ const interaccion = (userId, extra = {}) => ({
 });
 
 // Ids de los botones de compra de la página: el catálogo muestra un botón por objeto.
-const compras = (payload) =>
-    payload.components.flatMap((r) => r.components.map((b) => b.data.custom_id)).filter((id) => id.startsWith("tienda_confirmar_"));
-const menus = (payload) => payload.components.flatMap((r) => r.components.filter((c) => c.data.type === 3).map((c) => c.data.custom_id));
+const compras = (payload) => ids(payload).filter((id) => id.startsWith("tienda_confirmar_"));
+const menus = (payload) => selects(payload).map((s) => s.custom_id);
 
 describe("/tienda sin opciones", () => {
     test("abre el catálogo con los menús de categoría y rareza y el botón de buscar", async () => {
         const i = interaccion("filtro-a");
         await comando.run(null, i);
         const payload = i.reply.mock.calls[0][0];
-        expect(payload.embeds[0].data.title).toBe("🛒 Tienda del Servidor");
+        expect(texto(payload)).toContain("## 🛒 Tienda del Servidor");
         expect(menus(payload)).toEqual(["tienda_filtro_categoria_catalogo", "tienda_filtro_rareza_catalogo"]);
-        expect(payload.components.flatMap((r) => r.components.map((b) => b.data.custom_id))).toContain("tienda_buscar_catalogo");
+        expect(ids(payload)).toContain("tienda_buscar_catalogo");
     });
 });
 
@@ -83,7 +83,7 @@ describe("filtros del catálogo", () => {
         const buscado = modal.update.mock.calls[0][0];
         expect(compras(buscado)).toEqual(expect.arrayContaining(["tienda_confirmar_60", "tienda_confirmar_62"]));
         expect(compras(buscado)).not.toContain("tienda_confirmar_61");
-        expect(buscado.components.flatMap((r) => r.components.map((b) => b.data.custom_id))).toContain("tienda_nobuscar_catalogo");
+        expect(ids(buscado)).toContain("tienda_nobuscar_catalogo");
 
         const quitar = interaccion(u, { customId: "tienda_nobuscar_catalogo" });
         await comando.handleButton(null, quitar);
@@ -99,7 +99,7 @@ describe("filtros del catálogo", () => {
         });
         await comando.handleModal(null, modal);
         const vacio = modal.update.mock.calls[0][0];
-        expect(vacio.embeds[0].data.description).toMatch(/No hay objetos con estos filtros/);
+        expect(texto(vacio)).toMatch(/No hay objetos con estos filtros/);
         expect(menus(vacio)).toHaveLength(2);
         expect(compras(vacio)).toEqual([]);
         await comando.handleButton(null, interaccion(u, { customId: "tienda_nobuscar_catalogo" }));
@@ -126,7 +126,8 @@ describe("filtros del inventario", () => {
         });
         await comando.handleModal(null, modal);
         const inv = modal.update.mock.calls[0][0];
-        expect(inv.embeds[0].data.title).toBe("🎒 Tu inventario");
-        expect(inv.embeds[0].data.fields.map((f) => f.name)).toEqual([expect.stringMatching(/Poción roja/)]);
+        expect(texto(inv)).toContain("## 🎒 Tu inventario");
+        expect(texto(inv)).toContain("Poción roja");
+        expect(texto(inv)).not.toContain("Espada corta");
     });
 });

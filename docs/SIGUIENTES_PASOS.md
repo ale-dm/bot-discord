@@ -1,7 +1,7 @@
 # Siguientes pasos
 
 Para quien coja el proyecto ahora: dónde está, qué comprobar primero y qué decisiones quedan abiertas. Actualizado el
-2026-12-29. Si algo de aquí ya está hecho, borrarlo (y apuntarlo en el [CHANGELOG](CHANGELOG.md)).
+2027-01-02. Si algo de aquí ya está hecho, borrarlo (y apuntarlo en el [CHANGELOG](CHANGELOG.md)).
 
 Para entender el proyecto en general: [README](../README.md) (puesta en marcha y convenciones),
 [FUNCIONALIDADES](FUNCIONALIDADES.md) (qué hace el bot), [DEPLOY](DEPLOY.md) (cómo se despliega) y las ideas, que son
@@ -84,6 +84,13 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   prueba manual T-150) y #1077 (recompensas, comparación, Plex y vitrina dibujados, prueba manual T-151). **Paquete 5
   terminado en `developer` con #999 (📌 Pendiente en `/perfil`, prueba manual T-147) y #692 (tarjeta con el color y
   el patrón de su rango y elección de un rango anterior, prueba manual T-152).**
+- **Épica del paso a Components V2 de la tienda** (#1312, #1313, #1314 y #1315): #1312 deja `/tienda` y sus extras
+  (catálogo, inventario, confirmación, historial, mercado, deseos, canjear y gestionar) en Components V2 con los mismos
+  textos y botones; los mensajes publicados antes pasan al formato nuevo al pulsarlos (o a un mensaje privado si Discord
+  no deja editarlos). Siguen en este orden y cada una en su PR: #1313 `/subastas`, #1314 `/prestamo` y su DM y #1315 la
+  propuesta de préstamo del Duende. Las muestras aprobadas de `docs/planificacion/diseno/tienda/` y
+  `scripts/muestra-tienda.js` son el diseño para los pasos posteriores; #1312 no rediseña ni añade imágenes, solo
+  cambia el formato.
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
   bot por nivel (`src/systems/ventajas.js`). Los roles de administración ya solo dan acceso a canales.
 - **Releases por versión**: desde #835 cada PR `developer → main` es una release con versión `vX.Y.Z` en `package.json`,
@@ -100,7 +107,7 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   `117_voz_frases`, la `118_voz_diccionario`, la `119_casino_acl` y la `120_perfil_tarjeta`); la siguiente libre es la
   `121`; se mira siempre en `src/core/migrations`.
 - **Agentes**: Claude orquesta desde T3 Code y DeepSeek (`programador`) hace las tareas; se empieza con `/tarea <issue>`. Ver [AGENTS.md](../AGENTS.md).
-- `npm run check` (lint y formato con Bun, con los límites de `eslint.config.js`, y Jest): 5.283 tests. Con la máquina cargada fallan a veces
+- `npm run check` (lint y formato con Bun, con los límites de `eslint.config.js`, y Jest): 5.303 tests. Con la máquina cargada fallan a veces
   los de rendimiento y los que lanzan otro proceso (`plex:check`); pasan al repetirlos.
 
 ## 2. Lo primero, en este orden

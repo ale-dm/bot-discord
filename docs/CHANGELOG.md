@@ -2,6 +2,19 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2027-01-02 (🛒 Tienda en Components V2, #1312)
+
+- **Tienda**: `/tienda` y todos sus extras (catálogo, inventario, confirmación, historial, mercado, deseos, canjear y
+  gestionar) salen en Components V2 con los mismos textos y botones. Los paneles convierten su payload con `aV2`
+  (`allowedMentions` sin menciones); todas las interacciones pasan por `interaccionV2` y, con `caerAPrivado`, si
+  Discord no deja editar un mensaje publicado antes del cambio, la pantalla se abre en un mensaje privado V2.
+  `/tienda` sigue siendo público en el canal y `💵 Sacar del banco` repinta la confirmación en V2.
+- **Muestras y documentación**: copiadas sin cambios las muestras aprobadas de `docs/planificacion/diseno/tienda/` y
+  `scripts/muestra-tienda.js`; apuntada la épica #1312-#1315 en `docs/SIGUIENTES_PASOS.md` (siguen #1313 `/subastas`,
+  #1314 `/prestamo` y su DM y #1315 propuesta del Duende) y actualizadas `docs/FUNCIONALIDADES.md` y
+  `docs/planificacion/TAREAS.md` (T-166). Nuevos `tests/tiendaV2.test.js` y `tests/tiendaV2Limites.test.js`; sin
+  migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (440 suites, 5303 tests).
+
 ## 2027-01-01 (🐳 Tope de memoria: 1 MB de swap para que no se pierda el límite, #881)
 
 - **Stack de Portainer y compose local**: `memswap_limit` pasa de `1g` a `1025m` (1 MB de swap) con `mem_limit: 1g`.

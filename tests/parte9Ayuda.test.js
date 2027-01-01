@@ -7,7 +7,7 @@ const juegos = require("../src/commands/juegos/juegos");
 const tienda = require("../src/commands/economia/tienda");
 const paneladmin = require("../src/commands/admin/paneladmin");
 const { FLAG_V2 } = require("../src/paneles/v2");
-const { ids: idsV2 } = require("./helpers/v2");
+const { ids: idsV2, texto } = require("./helpers/v2");
 
 const G = "guild-p9";
 db.prepare("INSERT INTO banco (userId, saldo, enMano) VALUES ('p9', 0, 1000)").run();
@@ -86,8 +86,8 @@ test("abrir la tienda es pública y abre el panel de /tienda", async () => {
     const i = interaccion("ayuda_abrir_tienda_catalogo");
     await ayuda.handleButton(client, i);
     const payload = i.reply.mock.calls[0][0];
-    expect(payload.flags).toBeUndefined();
-    expect(payload.embeds[0].data.title).toMatch(/Tienda/);
+    expect(payload.flags & FLAG_V2).toBe(FLAG_V2);
+    expect(texto(payload)).toMatch(/Tienda del Servidor/);
 });
 
 test("respeta los permisos de cada comando", async () => {

@@ -5,6 +5,7 @@ const path = require("path");
 const db = require("../src/core/db");
 const dinero = require("../src/systems/dinero");
 const comando = require("../src/commands/economia/tienda");
+const { filas, ids, texto } = require("./helpers/v2");
 
 const G = "guild-p7";
 const guildSettings = require("../src/systems/guildSettings");
@@ -29,7 +30,10 @@ const interaccion = (extra = {}) => ({
     update: jest.fn(async () => {}),
     ...extra,
 });
-const ids = (payload) => payload.components.flatMap((r) => r.components.map((b) => b.data.custom_id));
+const filaPestanas = (payload) =>
+    filas(payload)
+        .at(-1)
+        .components.map((c) => c.custom_id);
 const boton = async (customId) => {
     const i = interaccion({ customId });
     await comando.handleButton(null, i);
@@ -38,17 +42,17 @@ const boton = async (customId) => {
 
 test("comprar un consumible: botones para verlo en el inventario o usarlo ya, y usarlo aplica su efecto", async () => {
     const compra = await boton("tienda_comprar_20");
-    expect(compra.embeds[0].data.title).toBe("✅ ¡Compra realizada!");
+    expect(texto(compra)).toContain("## ✅ ¡Compra realizada!");
     expect(ids(compra)).toEqual(["tienda_volver_1", "tienda_inv_1", "tienda_usar_70_1"]);
     expect(dinero.efectivo("comprador")).toBe(900);
 
     const usado = await boton("tienda_usar_70_1");
-    expect(usado.embeds[0].data.title).toBe("🎒 Tu inventario");
-    expect(usado.embeds[0].data.description).toMatch(/Saco de monedas/);
-    expect(usado.embeds[0].data.description).toMatch(/300 monedas/);
+    expect(texto(usado)).toContain("## 🎒 Tu inventario");
+    expect(texto(usado)).toMatch(/Saco de monedas/);
+    expect(texto(usado)).toMatch(/300 monedas/);
     expect(dinero.efectivo("comprador")).toBe(900 + 300 - Math.floor(300 * 0.05)); // 5% de impuesto por defecto
     // Se ha gastado: ya solo queda la piedra, que no se puede usar (sin botón de Usar).
-    expect(usado.embeds[0].data.fields.map((f) => f.name)).toEqual([expect.stringMatching(/Piedra bonita/)]);
+    expect(texto(usado)).toMatch(/\*\*1x .*Piedra bonita \(otro\)\*\*/);
     expect(ids(usado).some((id) => id.startsWith("tienda_usar_"))).toBe(false);
 });
 
@@ -57,10 +61,10 @@ test("las pestañas en todas las pantallas, y /tienda abre el catálogo con ella
     const inv = interaccion();
     await comando.run(null, inv);
     const payload = inv.reply.mock.calls[0][0];
-    expect(payload.components.at(-1).components.map((b) => b.data.custom_id)).toEqual(esperadas);
+    expect(filaPestanas(payload)).toEqual(esperadas);
     for (const id of ["tienda_volver_1", "historial_ver_1"]) {
         const p = await boton(id);
-        expect(p.components.at(-1).components.map((b) => b.data.custom_id)).toEqual(esperadas);
+        expect(filaPestanas(p)).toEqual(esperadas);
         const lista = ids(p);
         expect(lista.filter((x, n) => lista.indexOf(x) !== n)).toEqual([]);
     }
@@ -84,7 +88,7 @@ test("un inventario de varias páginas: ninguna página repite un customId, y la
         const i = de(id);
         await comando.handleButton(null, i);
         const p = i.update.mock.calls[0][0];
-        expect(p.embeds[0].data.title).toBe("🎒 Tu inventario");
+        expect(texto(p)).toContain("## 🎒 Tu inventario");
         const lista = ids(p);
         expect(lista.filter((x, n) => lista.indexOf(x) !== n)).toEqual([]);
     }
@@ -92,7 +96,7 @@ test("un inventario de varias páginas: ninguna página repite un customId, y la
 
 test("los botones de mensajes de /inventario llevan a la pestaña Inventario", async () => {
     const p = await boton("inv_next_0");
-    expect(p.embeds[0].data.title).toBe("🎒 Tu inventario");
+    expect(texto(p)).toContain("## 🎒 Tu inventario");
 });
 
 test("solo quien abrió la tienda usa sus botones", async () => {

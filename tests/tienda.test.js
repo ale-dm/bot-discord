@@ -3,6 +3,7 @@ const db = require("../src/core/db");
 const tienda = require("../src/systems/tienda");
 const comando = require("../src/commands/economia/tienda");
 const impuestos = require("../src/systems/impuestos");
+const { texto } = require("./helpers/v2");
 
 const G = "guild-tienda";
 const guildSettings = require("../src/systems/guildSettings");
@@ -59,13 +60,13 @@ test("el botón de compra cobra, entrega y enseña el resultado; sin stock ya no
     const u = cliente(1000);
     const compra = i(u, "tienda_comprar_10");
     await comando.handleButton(null, compra);
-    expect(compra.update.mock.calls[0][0].embeds[0].data.title).toBe("✅ ¡Compra realizada!");
+    expect(texto(compra.update.mock.calls[0][0])).toContain("## ✅ ¡Compra realizada!");
     expect(saldo(u)).toBe(800);
 
     const otro = cliente(1000);
     const agotado = i(otro, "tienda_comprar_10");
     await comando.handleButton(null, agotado);
-    expect(agotado.update.mock.calls[0][0].content).toMatch(/agotado/);
+    expect(texto(agotado.update.mock.calls[0][0])).toMatch(/agotado/);
     expect(saldo(otro)).toBe(1000);
 });
 

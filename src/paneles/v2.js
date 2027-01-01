@@ -8,6 +8,7 @@ const {
     ComponentType,
     MediaGalleryBuilder,
     MediaGalleryItemBuilder,
+    MessageFlags,
     TextDisplayBuilder,
 } = require("discord.js");
 const { FLAG_V2, contarEtiquetas, contarNodos, datoDe, numeroFlags } = require("./v2Comun");
@@ -189,29 +190,60 @@ function convertirPayload(payload, edicion) {
     return edicion || conPantalla ? aV2(payload, { edicion }) : payload;
 }
 
+/** La misma pantalla como mensaje nuevo privado en Components V2. */
+function privadoV2(payload) {
+    if (typeof payload === "string") return { ...aV2({ content: payload }), flags: FLAG_V2 | MessageFlags.Ephemeral };
+    if (!payload || typeof payload !== "object") return payload;
+    const convertido = convertirPayload(payload, false);
+    const base =
+        convertido && typeof convertido === "object" && (esV2(convertido) || tieneContenedor(convertido.components))
+            ? convertido
+            : aV2(typeof convertido === "string" ? { content: convertido } : convertido || {});
+    return { ...base, flags: numeroFlags(base.flags) | FLAG_V2 | MessageFlags.Ephemeral };
+}
+
+async function caerAPrivado(target, prop, original) {
+    if (original === undefined) throw new Error("Sin pantalla que mostrar");
+    const aviso = privadoV2(original);
+    if (prop === "editReply" && typeof target.followUp === "function") return target.followUp(aviso);
+    if (typeof target.reply === "function") return target.reply(aviso);
+    throw new Error("No se pudo abrir el mensaje privado");
+}
+
 /**
  * Envuelve una interacción para que sus respuestas que editan el panel (update/editReply) sean siempre V2, y las
  * respuestas nuevas que traen una pantalla (embed o componentes) también. Los avisos privados de solo texto
  * (reply/followUp efímeros) se dejan como estaban.
+ * Con `caerAPrivado`, si Discord no deja editar el mensaje pulsado (por ejemplo, uno publicado antes de V2), la misma
+ * pantalla se abre en un mensaje privado nuevo.
  */
-function interaccionV2(interaction) {
+function interaccionV2(interaction, { caerAPrivado: conCaida = false, log = null } = {}) {
     if (!interaction || interaction.__v2Casino) return interaction;
     return new Proxy(interaction, {
         get(target, prop) {
             if (prop === "__v2Casino") return true;
             const valor = Reflect.get(target, prop, target);
             if (typeof valor !== "function") return valor;
-            if (METODOS_EDICION.includes(prop) || METODOS_NUEVOS.includes(prop)) {
-                const edicion = METODOS_EDICION.includes(prop);
-                return async (...args) => {
-                    if (args.length) {
-                        const convertido = convertirPayload(args[0], edicion);
-                        if (convertido !== undefined) args[0] = convertido;
+            if (!METODOS_EDICION.includes(prop) && !METODOS_NUEVOS.includes(prop)) return valor.bind(target);
+            const edicion = METODOS_EDICION.includes(prop);
+            return async (...args) => {
+                const original = args[0];
+                if (args.length) {
+                    const convertido = convertirPayload(original, edicion);
+                    if (convertido !== undefined) args[0] = convertido;
+                }
+                try {
+                    return await valor.apply(target, args);
+                } catch (e) {
+                    if (!conCaida || !edicion) throw e;
+                    log?.warn?.(`No se pudo editar el mensaje (${String(prop)}); se abre en privado: ${e.message}`);
+                    try {
+                        return await caerAPrivado(target, prop, original);
+                    } catch {
+                        throw e;
                     }
-                    return valor.apply(target, args);
-                };
-            }
-            return valor.bind(target);
+                }
+            };
         },
     });
 }
