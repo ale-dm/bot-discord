@@ -17,6 +17,25 @@ const { FLAG_V2 } = require("../src/paneles/v2");
 const G = "g-perfil-imagenes-1074";
 const ORIGEN = Date.UTC(2026, 9, 1);
 const HOY = ORIGEN + 3600 * 1000;
+// Reloj fijado al 29/12/2026 para que los tests no dependan del día en que se ejecutan; los timers siguen siendo reales.
+const RELOJ = Date.UTC(2026, 11, 29, 10, 0);
+const TIMERS_REALES = [
+    "hrtime",
+    "nextTick",
+    "performance",
+    "queueMicrotask",
+    "requestAnimationFrame",
+    "cancelAnimationFrame",
+    "requestIdleCallback",
+    "cancelIdleCallback",
+    "setImmediate",
+    "clearImmediate",
+    "setInterval",
+    "clearInterval",
+    "setTimeout",
+    "clearTimeout",
+];
+const fijarReloj = () => jest.useFakeTimers({ now: RELOJ, doNotFake: TIMERS_REALES });
 let n = 0;
 const nuevoId = (prefijo) => `${prefijo}-${++n}`;
 
@@ -68,6 +87,7 @@ function interaccion(extra = {}) {
 }
 
 beforeEach(() => {
+    fijarReloj();
     limpiarCachesImagen();
     db.prepare("DELETE FROM pase_progreso WHERE guildId = ?").run(G);
     db.prepare("DELETE FROM pase_recompensas WHERE guildId = ?").run(G);
@@ -258,7 +278,7 @@ test("si la animación del podio tarda más de 2 s sale la imagen fija; si falla
     );
     for (let i = 1; i <= 4; i++) persona(g, `u${i}`, { xpTotal: 1000 - i * 10 });
     const payload = await rankings.buildRankings(guild, "u1", "u1", "nivel");
-    jest.useFakeTimers();
+    jest.useFakeTimers({ now: RELOJ });
     jest.spyOn(perfilDibujo, "generarGifPodio").mockImplementation(() => new Promise(() => {}));
     jest.spyOn(perfilDibujo, "renderizarPodio").mockResolvedValue(Buffer.from("png-falso"));
     const promesa = prepararImagen(interaccion({ guild }), payload, { animada: true });
@@ -266,7 +286,7 @@ test("si la animación del podio tarda más de 2 s sale la imagen fija; si falla
     const lenta = await promesa;
     expect(lenta.conImagen).toBe(true);
     expect(lenta.payload.files[0].name).toMatch(/^perfil-podio-[0-9a-f]{12}\.png$/);
-    jest.useRealTimers();
+    fijarReloj();
 
     limpiarCachesImagen();
     jest.spyOn(perfilDibujo, "renderizarPodio").mockRejectedValue(new Error("resvg caído"));

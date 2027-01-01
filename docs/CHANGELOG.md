@@ -2,6 +2,10 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2027-01-01 (🧪 Tests de /perfil sin depender de la fecha en que se ejecutan)
+
+- **Tests**: `perfilEconomiaSubpantallas`, `perfilEconomiaSecciones`, `perfilPaseRankingsDibujo` y `perfilComparar` fijan el reloj a la fecha de sus datos (diciembre de 2026) con `jest.useFakeTimers`, dejando los timers reales donde no toca. Desde el 2027-01-01 fallaban al ejecutarse en otro mes o año porque usaban fechas fijas de diciembre de 2026 como si fueran el mes en curso; el código del bot no tenía el fallo. No se toca `src/` ni se rebaja ninguna comprobación. Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (437 suites, 5283 tests).
+
 ## 2026-12-29 (🧹 Limpieza: lógica repetida de avisos, comunidad y scripts, #1279)
 
 - **CSV y comunidad**: `core/csv` reúne `protegerFormula` y `celdaCsv`; movimientos conserva `;`, BOM, saltos a espacio y su lista de prefijos, y apuestas conserva `,`, los saltos y `\r`. `duende/recuerdosAuto.propuestaParaDecidir` comparte las cuatro comprobaciones de propuesta pendiente de `resolver` y `puedeDecidir` (mismos textos; `resolver` lee el texto completo antes de editar). Se descartan #1189 y #1190: en encuestas y porras cambian los máximos (80 y 40), los mensajes y la limpieza de espacios, y unificar votos obligaría a SQL dinámico para tablas y columnas distintas sin ahorrar ni evitar divergencias.
