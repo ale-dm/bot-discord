@@ -31,6 +31,24 @@ const { texto, ids, filas, selects, botones } = require("./helpers/v2");
 const G = "g-eco-1263";
 const DIA = 24 * 3600 * 1000;
 const AHORA = Date.UTC(2026, 11, 29, 10, 0);
+// Reloj fijado a AHORA para que los tests no dependan del día en que se ejecutan; los timers siguen siendo reales.
+const TIMERS_REALES = [
+    "hrtime",
+    "nextTick",
+    "performance",
+    "queueMicrotask",
+    "requestAnimationFrame",
+    "cancelAnimationFrame",
+    "requestIdleCallback",
+    "cancelIdleCallback",
+    "setImmediate",
+    "clearImmediate",
+    "setInterval",
+    "clearInterval",
+    "setTimeout",
+    "clearTimeout",
+];
+const fijarReloj = () => jest.useFakeTimers({ now: AHORA, doNotFake: TIMERS_REALES });
 let n = 0;
 const nuevo = (prefijo) => `${prefijo}-${++n}`;
 
@@ -114,6 +132,7 @@ async function conImagenReal(payload, nombre, userId) {
 }
 
 beforeEach(() => {
+    fijarReloj();
     limpiarCachesImagen();
     jest.restoreAllMocks();
     jest.spyOn(perfilDibujo, "renderizarCabecera").mockResolvedValue(Buffer.from("png-cabecera"));
