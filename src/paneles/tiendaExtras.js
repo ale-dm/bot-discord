@@ -10,6 +10,10 @@ const { fmtNumero } = require("../core/formato");
 const { filaPestanasTienda } = require("./tienda");
 const { paginaDeLista, paginaValida } = require("./menuPaginado");
 const { boton, fila } = require("./v2Comun");
+const { aV2 } = require("./v2");
+
+// Todas las pantallas extras de la tienda salen en Components V2, sin menciones y con los mismos textos y botones.
+const sinMenciones = (payload) => aV2({ allowedMentions: { parse: [] }, ...payload });
 
 const POR_PAGINA_MERCADO = 4;
 const volverInventario = () => boton("tienda_inv_1", "◀ Inventario");
@@ -20,10 +24,12 @@ function buildElegirObjeto(userId, aviso = null) {
     const embed = new EmbedBuilder()
         .setTitle("🎁 Gestionar un objeto")
         .setDescription(
-            (aviso ? `${aviso}\n\n` : "") +
+            (
+                (aviso ? `${aviso}\n\n` : "") +
                 (lista.length
                     ? `Elige un objeto para regalarlo, venderlo a la tienda o ponerlo en el mercado.${total > lista.length ? ` (Salen los ${lista.length} más recientes de ${total}.)` : ""}`
-                    : "No tienes objetos."),
+                    : "No tienes objetos.")
+            ).slice(0, 4096),
         )
         .setColor(0x9b59b6);
     const filas = [];
@@ -38,23 +44,25 @@ function buildElegirObjeto(userId, aviso = null) {
         );
     }
     filas.push(fila(volverInventario()));
-    return { content: "", embeds: [embed], components: filas };
+    return sinMenciones({ content: "", embeds: [embed], components: filas });
 }
 
 /** Lo que se puede hacer con un objeto concreto. */
 function buildAccionesObjeto(guildId, userId, objeto, aviso = null) {
     const monedas = recompra.precioDeRecompra(guildId, objeto.id);
     const embed = new EmbedBuilder()
-        .setTitle(`🎁 ${objeto.nombre}`)
+        .setTitle(`🎁 ${objeto.nombre}`.slice(0, 256))
         .setDescription(
-            (aviso ? `${aviso}\n\n` : "") +
+            (
+                (aviso ? `${aviso}\n\n` : "") +
                 `${objeto.descripcion || "Sin descripción"}\n\n` +
                 `🎁 **Regalar**: pasa a otra persona, sin cobrar.\n` +
                 `💰 **Vender a la tienda**: ${monedas === null ? "no disponible (no está a la venta o la tienda no recompra)" : `**${fmtNumero(monedas)}** 🪙`}.\n` +
-                "🏷️ **Mercado**: lo pones a un precio y lo compra otra persona (caduca a los 7 días).",
+                "🏷️ **Mercado**: lo pones a un precio y lo compra otra persona (caduca a los 7 días)."
+            ).slice(0, 4096),
         )
         .setColor(0x9b59b6);
-    return {
+    return sinMenciones({
         content: "",
         embeds: [embed],
         components: [
@@ -65,12 +73,15 @@ function buildAccionesObjeto(guildId, userId, objeto, aviso = null) {
                 boton("mercado_gestionar", "◀ Otro objeto"),
             ),
         ],
-    };
+    });
 }
 
 function buildElegirDestinatario(objeto) {
-    const embed = new EmbedBuilder().setTitle(`🎁 Regalar ${objeto.nombre}`).setDescription("¿A quién se lo regalas?").setColor(0x9b59b6);
-    return {
+    const embed = new EmbedBuilder()
+        .setTitle(`🎁 Regalar ${objeto.nombre}`.slice(0, 256))
+        .setDescription("¿A quién se lo regalas?")
+        .setColor(0x9b59b6);
+    return sinMenciones({
         content: "",
         embeds: [embed],
         components: [
@@ -82,15 +93,15 @@ function buildElegirDestinatario(objeto) {
             ),
             fila(boton("mercado_gestionar", "Cancelar")),
         ],
-    };
+    });
 }
 
 function buildConfirmarRegalo(objeto, destinoId) {
     const embed = new EmbedBuilder()
         .setTitle("¿Confirmar regalo?")
-        .setDescription(`Vas a regalar **${objeto.nombre}** a <@${destinoId}>. No se paga nada y no se puede deshacer.`)
+        .setDescription(`Vas a regalar **${objeto.nombre}** a <@${destinoId}>. No se paga nada y no se puede deshacer.`.slice(0, 4096))
         .setColor(0xf39c12);
-    return {
+    return sinMenciones({
         content: "",
         embeds: [embed],
         components: [
@@ -99,21 +110,21 @@ function buildConfirmarRegalo(objeto, destinoId) {
                 boton("mercado_gestionar", "Cancelar"),
             ),
         ],
-    };
+    });
 }
 
 function buildConfirmarVenta(objeto, monedas) {
     const embed = new EmbedBuilder()
         .setTitle("¿Vender a la tienda?")
-        .setDescription(`Vendes una unidad de **${objeto.nombre}** por **${fmtNumero(monedas)}** 🪙 al efectivo.`)
+        .setDescription(`Vendes una unidad de **${objeto.nombre}** por **${fmtNumero(monedas)}** 🪙 al efectivo.`.slice(0, 4096))
         .setColor(0xf39c12);
-    return {
+    return sinMenciones({
         content: "",
         embeds: [embed],
         components: [
             fila(boton(`mercado_vender_ok_${objeto.id}`, "✅ Vender", ButtonStyle.Success), boton("mercado_gestionar", "Cancelar")),
         ],
-    };
+    });
 }
 
 /** Pestaña 🏷️ Mercado: las ofertas de todos, con un botón de compra por cada una. */
@@ -123,10 +134,12 @@ function buildMercado(userId, pagina = 1, aviso = null) {
     const embed = new EmbedBuilder()
         .setTitle("🏷️ Mercado")
         .setDescription(
-            (aviso ? `${aviso}\n\n` : "") +
+            (
+                (aviso ? `${aviso}\n\n` : "") +
                 (filas.length
                     ? "Objetos que otros jugadores venden a precio fijo. Se pagan con tu 💵 efectivo."
-                    : "No hay nada a la venta ahora mismo. Pon algo desde 🎒 Inventario → 🎁 Gestionar."),
+                    : "No hay nada a la venta ahora mismo. Pon algo desde 🎒 Inventario → 🎁 Gestionar.")
+            ).slice(0, 4096),
         )
         .setColor(0x1abc9c)
         .setFooter({ text: `Página ${pagina} de ${paginas} · ${total} ofertas` });
@@ -158,7 +171,7 @@ function buildMercado(userId, pagina = 1, aviso = null) {
         ),
         filaPestanasTienda("mercado"),
     );
-    return { content: "", embeds: [embed], components: filasUi };
+    return sinMenciones({ content: "", embeds: [embed], components: filasUi });
 }
 
 /** Mis ofertas del mercado, con un menú para retirar una. */
@@ -167,12 +180,14 @@ function buildMisOfertas(userId, aviso = null) {
     const embed = new EmbedBuilder()
         .setTitle("📋 Mis ofertas")
         .setDescription(
-            (aviso ? `${aviso}\n\n` : "") +
+            (
+                (aviso ? `${aviso}\n\n` : "") +
                 (filas.length
                     ? filas
                           .map((o) => `• **${o.nombre}** — ${fmtNumero(o.precio)} 🪙 · caduca <t:${Math.floor(o.caduca / 1000)}:R>`)
                           .join("\n")
-                    : "No tienes ofertas en el mercado."),
+                    : "No tienes ofertas en el mercado.")
+            ).slice(0, 4096),
         )
         .setColor(0x1abc9c);
     const filasUi = [];
@@ -187,7 +202,7 @@ function buildMisOfertas(userId, aviso = null) {
         );
     }
     filasUi.push(fila(boton("mercado_ver_1", "◀ Mercado")));
-    return { content: "", embeds: [embed], components: filasUi };
+    return sinMenciones({ content: "", embeds: [embed], components: filasUi });
 }
 
 /** ⭐ Los objetos de la tienda que sigue alguien, con un menú para dejar de seguir. */
@@ -196,7 +211,8 @@ function buildDeseos(userId, aviso = null) {
     const embed = new EmbedBuilder()
         .setTitle("⭐ Tu lista de deseos")
         .setDescription(
-            (aviso ? `${aviso}\n\n` : "") +
+            (
+                (aviso ? `${aviso}\n\n` : "") +
                 (lista.length
                     ? lista
                           .map(
@@ -205,7 +221,8 @@ function buildDeseos(userId, aviso = null) {
                           )
                           .join("\n")
                     : "No sigues ningún objeto. Pulsa ⭐ al confirmar una compra para seguirlo.") +
-                "\n\nTe aviso por DM cuando uno agotado vuelve a tener stock o baja de precio.",
+                "\n\nTe aviso por DM cuando uno agotado vuelve a tener stock o baja de precio."
+            ).slice(0, 4096),
         )
         .setFooter({ text: `Sigues ${lista.length} de ${deseos.LIMITE}` })
         .setColor(0xf1c40f);
@@ -221,7 +238,7 @@ function buildDeseos(userId, aviso = null) {
         );
     }
     filasUi.push(fila(boton("tienda_volver_1", "◀ Catálogo")));
-    return { content: "", embeds: [embed], components: filasUi };
+    return sinMenciones({ content: "", embeds: [embed], components: filasUi });
 }
 
 module.exports = {

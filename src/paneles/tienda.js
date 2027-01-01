@@ -8,6 +8,10 @@ const objetos = require("../systems/objetos");
 const tienda = require("../systems/tienda");
 const deseos = require("../systems/tiendaDeseos");
 const { paginaDeLista } = require("./menuPaginado");
+const { aV2 } = require("./v2");
+
+// Todas las pantallas de la tienda salen en Components V2, sin menciones y con los mismos textos y botones.
+const sinMenciones = (payload) => aV2({ allowedMentions: { parse: [] }, ...payload });
 
 const ITEMS_POR_PAGINA = 4; // una fila con un botón de compra por objeto
 const HISTORIAL_POR_PAGINA = 5;
@@ -37,6 +41,11 @@ function filaPestanasTienda(actual) {
 /** Menús de categoría y de rareza de la pestaña `tab`; cada uno en su fila. */
 function filasFiltros(tab, filtros = {}) {
     const valores = tienda.valoresFiltro();
+    const categorias = valores.categorias.slice(0, 24);
+    const rarezas = valores.rarezas.slice(0, 24);
+    // Las opciones de los desplegables cuentan para los 4.000 caracteres de V2: con muchas categorías y rarezas
+    // largas se recorta la etiqueta (con lo de siempre, hasta 100, no cambia nada).
+    const corte = Math.max(20, Math.min(100, Math.floor(2500 / (categorias.length + rarezas.length + 2))));
     const menu = (tipo, etiqueta, lista, actual) =>
         new ActionRowBuilder().addComponents(
             new StringSelectMenuBuilder()
@@ -44,17 +53,14 @@ function filasFiltros(tab, filtros = {}) {
                 .setPlaceholder(actual ? `${etiqueta}: ${actual}`.slice(0, 150) : `${etiqueta}: todas`)
                 .addOptions([
                     { label: `${etiqueta}: todas`, value: SIN_FILTRO, default: !actual },
-                    ...lista.slice(0, 24).map((v) => ({
-                        label: v.slice(0, 100),
+                    ...lista.map((v) => ({
+                        label: v.slice(0, corte),
                         value: v.slice(0, 100),
                         default: v === actual,
                     })),
                 ]),
         );
-    return [
-        menu("categoria", "Categoría", valores.categorias, filtros.categoria),
-        menu("rareza", "Rareza", valores.rarezas, filtros.rareza),
-    ];
+    return [menu("categoria", "Categoría", categorias, filtros.categoria), menu("rareza", "Rareza", rarezas, filtros.rareza)];
 }
 
 /** Botones de búsqueda por nombre o tipo para la pestaña `tab` (y quitarla, si hay una activa). */
@@ -138,7 +144,7 @@ function filaCompras(pageItems) {
         compraRow.addComponents(
             new ButtonBuilder()
                 .setCustomId(`tienda_confirmar_${item.tiendaId}`)
-                .setLabel(agotado ? `${item.nombre} (agotado)` : `🛒 ${item.nombre}`)
+                .setLabel((agotado ? `${item.nombre} (agotado)` : `🛒 ${item.nombre}`).slice(0, 80))
                 .setStyle(agotado ? ButtonStyle.Danger : ButtonStyle.Primary)
                 .setDisabled(agotado),
         );
@@ -191,18 +197,20 @@ function buildTiendaPage(items, pagina, isAdmin, filtros = {}) {
     );
     filas.push(navRow, ...filasFiltros("catalogo", filtros), filaPestanasTienda("catalogo"));
 
-    return { content: "", embeds: [embed], components: filas };
+    return sinMenciones({ content: "", embeds: [embed], components: filas });
 }
 
 function buildConfirmacion(item, saldo, tiendaCfg, userId = null) {
     const embed = new EmbedBuilder()
         .setTitle("¿Confirmar compra?")
         .setDescription(
-            `**${item.nombre}**\n${item.descripcion}\n\n` +
+            (
+                `**${item.nombre}**\n${item.descripcion}\n\n` +
                 `💰 Precio: **${textoPrecio(item)}**\n` +
                 `${item.stock !== null ? `Stock disponible: ${item.stock}\n` : ""}` +
                 `Tu efectivo: **${saldo} monedas**${saldo < item.precio ? " (no te llega: saca del banco)" : ""}\n\n` +
-                `Política: cooldown **${Number(tiendaCfg.buy_cooldown_sec || 0)}s** · límite diario **${Number(tiendaCfg.daily_limit || 0) || "∞"}**`,
+                `Política: cooldown **${Number(tiendaCfg.buy_cooldown_sec || 0)}s** · límite diario **${Number(tiendaCfg.daily_limit || 0) || "∞"}**`
+            ).slice(0, 4096),
         )
         .setColor(0xf39c12);
     if (item.imagen) embed.setThumbnail(item.imagen);
@@ -218,7 +226,7 @@ function buildConfirmacion(item, saldo, tiendaCfg, userId = null) {
     );
     // Si no te llega el efectivo pero tienes en el banco, sacarlo sin salir de aquí.
     if (saldo < item.precio && userId && dinero.banco(userId) > 0) row.addComponents(botonSacar(`tienda_confirmar_${item.tiendaId}`));
-    return { embeds: [embed], components: [row] };
+    return sinMenciones({ embeds: [embed], components: [row] });
 }
 
 function buildCompraRealizada(item, rolMsg, saldo) {
@@ -226,7 +234,10 @@ function buildCompraRealizada(item, rolMsg, saldo) {
     const embed = new EmbedBuilder()
         .setTitle("✅ ¡Compra realizada!")
         .setDescription(
-            `Has comprado **${item.nombre}** por **${item.precio} monedas**.${rolMsg}\n\n💵 Efectivo: **${saldo ?? 0} monedas**`,
+            `Has comprado **${item.nombre}** por **${item.precio} monedas**.${rolMsg}\n\n💵 Efectivo: **${saldo ?? 0} monedas**`.slice(
+                0,
+                4096,
+            ),
         )
         .setColor(0x2ecc40);
     if (item.imagen) embed.setThumbnail(item.imagen);
@@ -240,7 +251,7 @@ function buildCompraRealizada(item, rolMsg, saldo) {
             new ButtonBuilder().setCustomId(`tienda_usar_${item.id}_1`).setLabel("🔮 Usar ya").setStyle(ButtonStyle.Success),
         );
     }
-    return { content: "", embeds: [embed], components: [volverRow] };
+    return sinMenciones({ content: "", embeds: [embed], components: [volverRow] });
 }
 
 /** Pestaña 🧾 Mis compras: una página del historial de compras (con lo gastado en esa página). */
@@ -250,7 +261,7 @@ function buildHistorialCompras(historial, pagina) {
             .setTitle("🧾 Mis compras")
             .setDescription("No tienes compras en la tienda todavía.")
             .setColor(0x95a5a6);
-        return { content: "", embeds: [vacio], components: [filaPestanasTienda("compras")] };
+        return sinMenciones({ content: "", embeds: [vacio], components: [filaPestanasTienda("compras")] });
     }
     const pag = paginaDeLista(historial, pagina, { tamano: HISTORIAL_POR_PAGINA, base: 1 });
     pagina = pag.pagina;
@@ -264,8 +275,8 @@ function buildHistorialCompras(historial, pagina) {
         .setFooter({ text: `Página ${pagina} de ${totalPaginas} | Total mostrado: ${totalGastado} monedas` });
     for (const h of filas) {
         embed.addFields({
-            name: `${h.descripcion}`,
-            value: `Fecha: ${new Date(h.fecha).toLocaleString("es-ES")}\nGastado: ${-h.cantidad} monedas`,
+            name: `${h.descripcion}`.slice(0, 256),
+            value: `Fecha: ${new Date(h.fecha).toLocaleString("es-ES")}\nGastado: ${-h.cantidad} monedas`.slice(0, 1024),
             inline: false,
         });
     }
@@ -282,7 +293,7 @@ function buildHistorialCompras(historial, pagina) {
             .setStyle(ButtonStyle.Primary)
             .setDisabled(pagina === totalPaginas),
     );
-    return { content: "", embeds: [embed], components: [row, filaPestanasTienda("compras")] };
+    return sinMenciones({ content: "", embeds: [embed], components: [row, filaPestanasTienda("compras")] });
 }
 
 /** El campo del embed de un objeto del inventario: cuántos tienes y su tipo, categoría y rareza. */
@@ -323,12 +334,14 @@ function buildInventario(userId, pagina = 1, aviso = null, filtros = {}) {
     const embed = new EmbedBuilder()
         .setTitle("🎒 Tu inventario")
         .setDescription(
-            (aviso ? `${aviso}\n\n` : "") +
+            (
+                (aviso ? `${aviso}\n\n` : "") +
                 (lista.length
                     ? `💵 Efectivo: **${dinero.efectivo(userId)}**`
                     : hayFiltros
                       ? "No tienes objetos con estos filtros."
-                      : "No tienes objetos todavía. ¡Mira el 🛒 Catálogo!"),
+                      : "No tienes objetos todavía. ¡Mira el 🛒 Catálogo!")
+            ).slice(0, 4096),
         )
         .setColor(colorPorRareza(pagItems[0]?.rareza))
         .setFooter({ text: `Página ${pagina} de ${totalPaginas} · ${lista.reduce((a, o) => a + o.cantidad, 0)} objetos` });
@@ -356,7 +369,7 @@ function buildInventario(userId, pagina = 1, aviso = null, filtros = {}) {
         ...filasFiltros("inventario", filtros),
         filaPestanasTienda("inventario"),
     );
-    return { content: "", embeds: [embed], components: filas };
+    return sinMenciones({ content: "", embeds: [embed], components: filas });
 }
 
 module.exports = {

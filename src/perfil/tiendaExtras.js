@@ -1,10 +1,10 @@
 // Botones, menús y formularios mercado_* de /tienda: gestionar un objeto del inventario (🎁 regalar, 💰 vender a la tienda, 🏷️
 // poner en el mercado), la pestaña 🏷️ Mercado, la ⭐ lista de deseos y 🎟️ canjear un código. No es un comando: el router registra
 // sus rutas igual que las de dinero.js. Las reglas están en systems/ (objetosRegalo, tiendaRecompra, mercado, tiendaDeseos, codigos).
-const { MessageFlags } = require("discord.js");
 const { efimero: privado } = require("../discord/respuestas");
 const panel = require("../paneles/tiendaExtras");
 const panelTienda = require("../paneles/tienda");
+const { interaccionV2 } = require("../paneles/v2");
 const tienda = require("../systems/tienda");
 const regalo = require("../systems/objetosRegalo");
 const mercado = require("../systems/mercado");
@@ -18,6 +18,11 @@ const { createLogger } = require("../core/logger");
 const log = createLogger("Tienda");
 
 const numero = (id, prefijo) => parseInt(id.slice(prefijo.length), 10);
+const AVISO_AJENO = "⛔ Solo quien abrió la tienda puede usar estos botones.";
+const esAjeno = (interaction) => {
+    const ownerId = interaction.message?.interaction?.user?.id || interaction.message?.interactionMetadata?.user?.id;
+    return Boolean(ownerId && ownerId !== interaction.user.id);
+};
 
 /** El objeto del inventario (con sus datos) o null. */
 const objetoDe = (userId, objetoId) => regalo.unidadDe(userId, objetoId) || null;
@@ -114,7 +119,7 @@ async function guardarPrecio(i) {
     const precio = Number(i.fields.getTextInputValue("precio").replace(/[\s.,]/g, ""));
     const r = mercado.poner(i.user.id, objetoId, precio);
     if (r.ok) log.info(`${i.user.tag} pone "${r.oferta.nombre}" en el mercado por ${precio}`);
-    return i.reply({ ...panel.buildElegirObjeto(i.user.id, r.mensaje), flags: MessageFlags.Ephemeral });
+    return i.reply(privado(panel.buildElegirObjeto(i.user.id, r.mensaje)));
 }
 
 async function canjear(i) {
@@ -132,16 +137,17 @@ module.exports = {
     ],
 
     async handleButton(client, interaction) {
+        interaction = interaccionV2(interaction, { caerAPrivado: true, log });
         // Solo quien abrió la tienda.
-        const ownerId = interaction.message?.interaction?.user?.id || interaction.message?.interactionMetadata?.user?.id;
-        if (ownerId && ownerId !== interaction.user.id)
-            return interaction.reply(privado("⛔ Solo quien abrió la tienda puede usar estos botones."));
+        if (esAjeno(interaction)) return interaction.reply(privado(AVISO_AJENO));
         const id = interaction.customId;
         const ruta = BOTONES.find(([encaja]) => encaja(id));
         if (ruta) return ruta[1](interaction, id);
     },
 
     async handleSelect(client, interaction) {
+        interaction = interaccionV2(interaction, { caerAPrivado: true, log });
+        if (esAjeno(interaction)) return interaction.reply(privado(AVISO_AJENO));
         const id = interaction.customId;
         const valor = interaction.values[0];
         if (id === "mercado_gestion_sel") return accionesDeObjeto(interaction, Number(valor));
@@ -156,6 +162,8 @@ module.exports = {
     },
 
     async handleUserSelect(client, interaction) {
+        interaction = interaccionV2(interaction, { caerAPrivado: true, log });
+        if (esAjeno(interaction)) return interaction.reply(privado(AVISO_AJENO));
         const objetoId = numero(interaction.customId, "mercado_regalo_a_");
         const destino = interaction.users?.first?.() || { id: interaction.values[0] };
         const obj = objetoDe(interaction.user.id, objetoId);
@@ -166,6 +174,8 @@ module.exports = {
     },
 
     async handleModal(client, interaction) {
+        interaction = interaccionV2(interaction, { caerAPrivado: true, log });
+        if (esAjeno(interaction)) return interaction.reply(privado(AVISO_AJENO));
         const id = interaction.customId;
         if (id.startsWith("mercado_modal_precio_")) return guardarPrecio(interaction);
         if (id === "mercado_modal_canjear") return canjear(interaction);

@@ -10,6 +10,7 @@ const achievements = require("../../systems/achievementsSystem");
 const tienda = require("../../systems/tienda");
 const pase = require("../../systems/pase/pase");
 const paneles = require("../../paneles/tienda");
+const { interaccionV2 } = require("../../paneles/v2");
 const { createLogger } = require("../../core/logger");
 const { efimero: privado, responderAlOrigen, duenoDelMensaje } = require("../../discord/respuestas");
 const { esAdmin } = require("../../core/permisos");
@@ -23,6 +24,11 @@ const filtrosPorUsuario = new CacheLimitada({ max: 5000 });
 const sustituir = (content) => ({ content, embeds: [], components: [] });
 
 const filtrosDe = (userId) => filtrosPorUsuario.get(String(userId)) || {};
+const AVISO_AJENO = "⛔ Solo quien abrió la tienda puede usar estos botones.";
+const esAjeno = (interaction) => {
+    const ownerId = duenoDelMensaje(interaction);
+    return Boolean(ownerId && ownerId !== interaction.user.id);
+};
 
 // Cambia uno o varios filtros de la persona; un valor vacío lo quita.
 function fijarFiltros(userId, cambios) {
@@ -214,6 +220,7 @@ module.exports = {
         .setName("tienda")
         .setDescription("🛒 Tienda del servidor: catálogo, inventario y tus compras, en un panel"),
     async run(client, interaction) {
+        interaction = interaccionV2(interaction, { caerAPrivado: true, log });
         const tiendaCfg = guildSettings.getSettings(interaction.guildId).tienda;
         if (!tiendaCfg.enabled) {
             await interaction.reply(privado("⛔ La tienda está deshabilitada en este servidor."));
@@ -230,11 +237,11 @@ module.exports = {
     },
 
     async handleButton(client, interaction) {
+        interaction = interaccionV2(interaction, { caerAPrivado: true, log });
         const id = interaction.customId;
         // Solo quien abrió el panel (el catálogo, el inventario y las compras son de cada uno).
-        const ownerId = duenoDelMensaje(interaction);
-        if (ownerId && ownerId !== interaction.user.id) {
-            await interaction.reply(privado("⛔ Solo quien abrió la tienda puede usar estos botones."));
+        if (esAjeno(interaction)) {
+            await interaction.reply(privado(AVISO_AJENO));
             return;
         }
         try {
@@ -262,6 +269,11 @@ module.exports = {
 
     // Menús de categoría y rareza: tienda_filtro_{categoria|rareza}_{catalogo|inventario}.
     async handleSelect(client, interaction) {
+        interaction = interaccionV2(interaction, { caerAPrivado: true, log });
+        if (esAjeno(interaction)) {
+            await interaction.reply(privado(AVISO_AJENO));
+            return;
+        }
         const [, , tipo, tab] = interaction.customId.split("_");
         const valor = interaction.values[0];
         fijarFiltros(interaction.user.id, { [tipo]: valor === paneles.SIN_FILTRO ? null : valor });
@@ -270,6 +282,11 @@ module.exports = {
 
     // Formulario de búsqueda: tienda_modal_buscar_{catalogo|inventario}.
     async handleModal(client, interaction) {
+        interaction = interaccionV2(interaction, { caerAPrivado: true, log });
+        if (esAjeno(interaction)) {
+            await interaction.reply(privado(AVISO_AJENO));
+            return;
+        }
         const tab = interaction.customId.replace("tienda_modal_buscar_", "");
         const texto = interaction.fields.getTextInputValue("busqueda").trim().slice(0, 40);
         fijarFiltros(interaction.user.id, { busqueda: texto || null });

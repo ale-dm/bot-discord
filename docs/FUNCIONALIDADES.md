@@ -709,6 +709,11 @@ Las tres pestañas (🛒 Catálogo · 🎒 Inventario · 🧾 Mis compras) salen
 de la tienda. Después de comprar: ⬅️ Volver a la tienda · 🎒 Ver en inventario · 🔮 Usar ya (en los consumibles).
 Los botones de la tienda solo los puede usar quien la abrió.
 
+Todas las pantallas de la tienda (catálogo, inventario, confirmación, historial, mercado, deseos, canjear y gestionar)
+están en Components V2 con los mismos textos y botones (#1312). Los mensajes de la tienda publicados antes del cambio
+pasan al formato nuevo al pulsar un botón; si Discord no deja editar un mensaje antiguo, la pantalla se abre en un
+mensaje privado. `/tienda` sigue siendo público en el canal.
+
 Una compra es atómica: o se cobra y se entrega el objeto, o no pasa nada. Se puede limitar con cooldown y
 cupo diario de compras.
 

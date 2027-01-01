@@ -7,6 +7,7 @@ const codigos = require("../src/systems/codigos");
 const guildSettings = require("../src/systems/guildSettings");
 const extras = require("../src/perfil/tiendaExtras");
 const dineroBotones = require("../src/perfil/dinero");
+const { botones, ids, texto } = require("./helpers/v2");
 
 const G = "g-f7-ui";
 const cuenta = (id, efectivo = 1000) => {
@@ -33,7 +34,6 @@ const interaccion = (userId, customId, extra = {}) => ({
     ...extra,
 });
 const ultimo = (fn) => fn.mock.calls.at(-1)[0];
-const ids = (payload) => payload.components.flatMap((r) => r.components.map((c) => c.data.custom_id));
 
 test("gestionar → elegir objeto → acciones, y solo quien abrió la tienda usa los botones", async () => {
     dar("ana");
@@ -62,7 +62,7 @@ test("regalar: elegir a quién, confirmar y el objeto cambia de dueño; a un bot
 
     const ok = interaccion("ana", "mercado_regalo_ok_9001_beto");
     await extras.handleButton(null, ok);
-    expect(ultimo(ok.update).embeds[0].data.description).toMatch(/Has regalado/);
+    expect(texto(ultimo(ok.update))).toMatch(/Has regalado/);
     expect([tiene("ana"), tiene("beto")]).toEqual([0, 1]);
 
     const fuera = interaccion("beto", "mercado_regalo_ok_9001_nadie", {
@@ -77,7 +77,7 @@ test("regalar: elegir a quién, confirmar y el objeto cambia de dueño; a un bot
     });
     await extras.handleButton(null, fuera);
     expect(tiene("beto")).toBe(1);
-    expect(ultimo(fuera.update).embeds[0].data.description).toMatch(/no está en el servidor/);
+    expect(texto(ultimo(fuera.update))).toMatch(/no está en el servidor/);
 });
 
 test("vender a la tienda con confirmación y poner en el mercado con el formulario de precio", async () => {
@@ -95,7 +95,7 @@ test("vender a la tienda con confirmación y poner en el mercado con el formular
     expect(ultimo(modal.showModal).data.custom_id).toBe("mercado_modal_precio_9001");
     const guardar = interaccion("beto", "mercado_modal_precio_9001", { fields: { getTextInputValue: () => "300" } });
     await extras.handleModal(null, guardar);
-    expect(ultimo(guardar.reply).embeds[0].data.description).toMatch(/a la venta por \*\*300\*\*/);
+    expect(texto(ultimo(guardar.reply))).toMatch(/a la venta por \*\*300\*\*/);
     expect(mercado.listar({ vendedor: "beto" }).filas).toHaveLength(1);
 });
 
@@ -106,7 +106,7 @@ test("mercado: ver, comprar con el botón y retirar desde mis ofertas", async ()
     expect(ids(ultimo(ver.update))).toContain(`mercado_comprar_${oferta.id}`);
     const comprar = interaccion("ana", `mercado_comprar_${oferta.id}`);
     await extras.handleButton(null, comprar);
-    expect(ultimo(comprar.update).embeds[0].data.description).toMatch(/Has comprado/);
+    expect(texto(ultimo(comprar.update))).toMatch(/Has comprado/);
     expect([dinero.efectivo("ana"), dinero.efectivo("beto")]).toEqual([700, 1400]);
     expect(tiene("ana")).toBe(1);
 
@@ -123,13 +123,13 @@ test("mercado: ver, comprar con el botón y retirar desde mis ofertas", async ()
 test("deseos: seguir desde la confirmación y dejar de seguir desde la lista", async () => {
     const seguir = interaccion("ana", "mercado_deseo_9001");
     await extras.handleButton(null, seguir);
-    expect(ultimo(seguir.update).components[0].components.map((c) => c.data.label)).toContain("⭐ Siguiendo (quitar)");
+    expect(botones(ultimo(seguir.update)).map((b) => b.label)).toContain("⭐ Siguiendo (quitar)");
     const lista = interaccion("ana", "mercado_deseos");
     await extras.handleButton(null, lista);
-    expect(ultimo(lista.update).embeds[0].data.description).toContain("Pluma UI");
+    expect(texto(ultimo(lista.update))).toContain("Pluma UI");
     const quitar = interaccion("ana", "mercado_deseo_quitar_sel", { values: ["9001"] });
     await extras.handleSelect(null, quitar);
-    expect(ultimo(quitar.update).embeds[0].data.description).toMatch(/No sigues ningún/);
+    expect(texto(ultimo(quitar.update))).toMatch(/No sigues ningún/);
 });
 
 test("canjear: el botón abre el formulario y el formulario canjea el código", async () => {
