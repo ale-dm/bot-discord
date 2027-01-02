@@ -228,7 +228,16 @@ async function accionAddModal(interaction, id, guildId) {
             .setMinValues(1)
             .setMaxValues(1),
     );
-    await interaction.reply({ content: `Selecciona rol para LVL ${nivel}:`, components: [row], flags: MessageFlags.Ephemeral });
+    await interaction.reply(
+        pantallaAdmin({
+            seccion: "niveles",
+            gremio: gremioDe(interaction),
+            sinDibujo: true,
+            efimero: true,
+            bloques: [`Selecciona rol para LVL ${nivel}:`],
+            filas: [row, filaBotones(botonAdmin("paneladmin_levels_rewards", "◀ Recompensas", ButtonStyle.Secondary))],
+        }),
+    );
     return true;
 }
 

@@ -214,9 +214,13 @@ describe("canal de anuncios", () => {
     test("abre el selector de canal con la opción de quitarlo", async () => {
         const i = interaccion({ customId: "paneladmin_levels_cfg_channel" });
         await boton(i);
-        const filas = ultimo(i.reply).components;
-        expect(filas[0].components[0].data.custom_id).toBe("paneladmin_levels_cfg_channel_select");
-        expect(filas[1].components[0].data.custom_id).toBe("paneladmin_levels_cfg_channel_clear");
+        expect(ids(ultimo(i.reply))).toEqual(
+            expect.arrayContaining([
+                "paneladmin_levels_cfg_channel_select",
+                "paneladmin_levels_cfg_channel_clear",
+                "paneladmin_levels_config",
+            ]),
+        );
     });
 
     test("elegir un canal lo guarda como canal de anuncios", async () => {
@@ -231,7 +235,7 @@ describe("canal de anuncios", () => {
         const i = interaccion({ customId: "paneladmin_levels_cfg_channel_clear" });
         await boton(i);
         expect(xp.getAllConfig(G).xp_announce_channel_id).toBe("");
-        expect(ultimo(i.update).content).toContain("Canal de anuncios eliminado");
+        expect(texto(ultimo(i.update))).toContain("Canal de anuncios eliminado");
     });
 
     test("selectCanal ignora otros selectores", async () => {

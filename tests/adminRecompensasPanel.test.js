@@ -257,7 +257,7 @@ describe("añadir recompensa con selector de rol", () => {
     test("un nivel válido muestra el selector de rol para ese nivel", async () => {
         const i = interaccion({ customId: "paneladmin_levels_reward_add_modal", fields: campos({ nivel: "12" }) });
         await modal(i);
-        expect(ultimo(i.reply).components[0].components[0].data.custom_id).toBe("paneladmin_levels_reward_role_12");
+        expect(ids(ultimo(i.reply))).toEqual(expect.arrayContaining(["paneladmin_levels_reward_role_12", "paneladmin_levels_rewards"]));
     });
 
     test("elegir el rol en el selector lo guarda para el nivel", async () => {

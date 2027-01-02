@@ -1,7 +1,7 @@
 // Panel admin → Niveles → 🚫 Ignorados (#1351): canales y roles sin XP y multiplicadores de XP por canal, en filas
 // de Components V2 con su acción y paginadas, con su cabecera dibujada. Mismos ids, modales, validaciones y auditoría;
 // los formularios abiertos desde una página vuelven a esa página con su aviso.
-const { ActionRowBuilder, ButtonStyle, ChannelSelectMenuBuilder, RoleSelectMenuBuilder, ChannelType, MessageFlags } = require("discord.js");
+const { ActionRowBuilder, ButtonStyle, ChannelSelectMenuBuilder, RoleSelectMenuBuilder, ChannelType } = require("discord.js");
 const xp = require("../../systems/xpSystem");
 const adminAudit = require("../../systems/adminAudit");
 const { modalConCampos, simpleModal, canalElegido, rolElegido } = require("../common");
@@ -114,6 +114,19 @@ async function repintar(interaction, guildId, { pagina = 0, aviso = "" } = {}) {
     await responderPantallaAdmin(interaction, () => buildIgnorados(guildId, { pagina, aviso, gremio }), { edicion: true });
 }
 
+async function pedirControl(interaction, filaControl, texto) {
+    await interaction.reply(
+        pantallaAdmin({
+            seccion: "niveles",
+            gremio: gremioDe(interaction),
+            sinDibujo: true,
+            efimero: true,
+            bloques: [texto],
+            filas: [filaControl, filaBotones(boton("paneladmin_levels_ignored", "◀ Ignorados", ButtonStyle.Secondary))],
+        }),
+    );
+}
+
 async function pedirCanal(interaction, customId, texto) {
     const filaCanal = new ActionRowBuilder().addComponents(
         new ChannelSelectMenuBuilder()
@@ -123,7 +136,7 @@ async function pedirCanal(interaction, customId, texto) {
             .setMaxValues(1)
             .addChannelTypes(ChannelType.GuildText, ChannelType.GuildVoice),
     );
-    await interaction.reply({ content: texto, components: [filaCanal], flags: MessageFlags.Ephemeral });
+    await pedirControl(interaction, filaCanal, texto);
 }
 
 async function quitarCanalFila(interaction, channelId) {
@@ -193,11 +206,7 @@ const ACCIONES = {
                 .setMinValues(1)
                 .setMaxValues(1),
         );
-        return interaction.reply({
-            content: "Quien tenga este rol no ganará XP (texto ni voz):",
-            components: [filaRol],
-            flags: MessageFlags.Ephemeral,
-        });
+        return pedirControl(interaction, filaRol, "Quien tenga este rol no ganará XP (texto ni voz):");
     },
     paneladmin_levels_ignored_role_remove: (interaction) =>
         interaction.showModal(

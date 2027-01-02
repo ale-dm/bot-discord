@@ -18,9 +18,17 @@ Entrada: `src/commands/admin/paneladmin.js` (`/paneladmin`, efímero). Cada secc
 9. **Límites**: el menú principal (`views.buildMainRows`) ya usa 4 filas; una sección nueva suele ir dentro de otra (⚙️ Config Global, 🩺 Sistema) antes que como botón de inicio. Ficheros de más de 400 líneas o funciones de más de 60 se parten conservando la fachada.
 10. **Cada pantalla tiene vuelta** (`paneladmin_home` o el inicio de su sección).
 
+## Components V2 y el adaptador
+
+Todas las pantallas del panel se construyen en **Components V2 nativo** con `pantallaAdmin` (`src/adminPanel/pantallaAdmin.js`): cabecera dibujada por sección desde `src/adminPanel/dibujo/` (con respaldo en texto si falla el dibujo), bloques y `fila`/`boton`, y `responderPantallaAdmin` / `responderFormulario` para editar el panel o responder en privado. Las confirmaciones y resultados usan `pantallaConfirmacionAdmin` / `pantallaResultadoAdmin` con su botón de vuelta. Los prompts con selector usan `pantallaAdmin({ sinDibujo: true, efimero: true, ... })` y se responden con `interaction.reply(payload)`.
+
+`interaccionV2` en `src/commands/admin/paneladmin.js` se conserva como **red de seguridad** desde #1369: normaliza flags/adjuntos y, con `caerAPrivado`, abre en privado la misma pantalla si Discord no deja editar un mensaje abierto antes del cambio. No dependas de él para embeds o `content` clásicos: ya no hay pantallas que lo hagan. Los avisos y errores efímeros de solo texto y los adjuntos (CSV de tareas, audio de prueba de voz) siguen siendo mensajes clásicos a propósito.
+
+Los límites de V2 son 40 componentes y 4.000 caracteres contando etiquetas; todas las pantallas deben caber con datos reales (`tests/adminPanel1369.test.js` vigila que no vuelvan los embeds y que las cabeceras no se corten con «…»).
+
 ## Tests
 
-Carga `estandar-tests`. Interacciones falsas con `memberPermissions` de admin y sin él (debe contestar «No tienes permisos»), comprobando payload, ajuste guardado y fila de auditoría. Referencias: `tests/parte8Admin.test.js`, `adminAjustesBotones`, `adminAuditCobertura`, `adminBancoPanel`, `adminSonidos`.
+Carga `estandar-tests`. Interacciones falsas con `memberPermissions` de admin y sin él (debe contestar «No tienes permisos»), comprobando payload, ajuste guardado y fila de auditoría. Referencias: `tests/parte8Admin.test.js`, `adminAjustesBotones`, `adminAuditCobertura`, `adminBancoPanel`, `adminSonidos`, `adminPanel1369`.
 
 ## Diseño y documentación
 

@@ -15,7 +15,6 @@ const {
     accionIdiomas,
     accionTrofeoCrear,
     accionTrofeoBorrar,
-    accionAnime,
     accionHistorial,
     accionLink,
     accionUnlink,
@@ -27,6 +26,7 @@ const {
     accionChannelRemove,
     accionChannelClear,
 } = require("./botones");
+const { accionAnime } = require("./anime");
 
 const tarea = (fn) => async (i, id, guildId) => {
     await fn(i, guildId);

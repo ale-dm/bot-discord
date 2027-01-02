@@ -1,3 +1,32 @@
+## 2027-01-02 (🧹 Panel admin: remate de la épica en Components V2, #1369)
+
+- **Últimas pantallas V1 del panel, en Components V2 nativo**: la **🏆 Clasificación semanal** (`clasificacionVista.js`)
+  sale con su cabecera dibujada, los mismos campos (canal, premios general y por categoría, última semana y quién ganaría
+  ahora) y sus botones, con prompt V2 de canal y resultado de canal guardado en V2; la **vista previa del 📊 resumen
+  semanal** (`sistemaVistas.js`) usa los mismos datos que el DM (`datosResumen` en `resumenSemanal.js`, sin cambiar el
+  embed del DM) y lleva **◀ Alertas**; el **borrador del sorteo** y su descarte («❌ Sorteo descartado» con vuelta) y los
+  **prompts de canal, rol y persona** de Niveles (canal de anuncios, ignorados y recompensas), Apodos, Plex (vincular,
+  novedades, canal y anime, este en `plex/anime.js` para no pasar de 400 líneas) y Apuestas (canal de resultados) salen
+  en V2 efímero con su selector y vuelta a su pantalla. Se quitaron los `update`/`editReply` con `content`/embeds y ya
+  no queda ningún `EmbedBuilder` ni `embeds` en `src/adminPanel/` ni en `paneladmin.js`; `interaccionV2` se conserva
+  documentado como red de seguridad (mensajes abiertos antes del cambio y normales) y los avisos/errores de solo texto y
+  los adjuntos CSV/audio siguen igual. Se conservan todos los `customId`, permisos, reglas, auditoría y cobros.
+- **Cabeceras dibujadas sin recortes**: las cabeceras del panel reducen un poco el tamaño del título y del subtítulo antes
+  que recortarlos con «…» (`src/paneles/tiendaDibujo/cabecera.js` admite los ajustes y `src/adminPanel/dibujo/cabecera.js`
+  los usa), así que todas las secciones se leen enteras, incluida la de Sonidos («Subir, probar, editar y ajustar los
+  sonidos del servidor»); los textos de verdad muy largos se siguen recortando y si falla el dibujo sale el respaldo en
+  texto.
+- **Tests, muestras y documentación**: nuevo `tests/adminPanel1369.test.js` (barrido de `src/adminPanel` y
+  `paneladmin.js` sin `EmbedBuilder`/`embeds` ni ediciones con `content`, el adaptador convierte bien un embed y una fila
+  antiguos, clasificación semanal, resumen semanal, borrador y descarte de sorteo, prompts en V2, límites de 40
+  componentes y 4.000 caracteres y cabeceras sin «…») y actualizados `adminNivelesConfigPanel`, `adminRecompensasPanel`,
+  `apodosPanelCobertura` y `plexTrofeos` a V2. Ampliado `scripts/muestra-paneladmin.js` (con `--solo-1369` y la
+  ejecución completa llamando también a `guardarPanel1369`) con las muestras en `/var/tmp/dev/opencode/muestras-1369/`
+  (`1369-00-cabecera-*` de todas las secciones y de Sonidos, `1369-01-semanal-home` a `1369-15-prompt-canal-apuestas`,
+  PNG y HTML). Actualizados `docs/FUNCIONALIDADES.md`, `docs/planificacion/TAREAS.md` (T-206 y T-207),
+  `docs/SIGUIENTES_PASOS.md`, README y la skill `admin-panel` (su mapa y la nota del adaptador). Sin migraciones.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (482 suites, 5904 tests).
+
 ## 2027-01-02 (🛡️ Panel admin: pase de batalla por filas, #1368)
 
 - **🛡️ Pase de batalla en Components V2 por filas** en `src/adminPanel/paseVistas.js` y `pase.js`: la **portada** lleva
