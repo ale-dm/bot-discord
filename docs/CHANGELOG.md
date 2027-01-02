@@ -1,3 +1,19 @@
+## 2027-01-02 (📊 Panel admin: Estadísticas del servidor con el diseño nuevo, #1359)
+
+- **📊 Estadísticas por filas** en `src/adminPanel/estadisticasVista.js` (sacado de `estadisticas.js`): cabecera
+  dibujada de Estadísticas, gráfica grande debajo del título, resumen por secciones (**📈 Resumen** y, en ⌨️ Comandos,
+  **Más usados** y **👻 Sin usar**), aviso de métrica sin datos y selectores de métrica y periodo en filas, con vuelta a
+  Config Global. Conserva los mismos `customId`, permisos, caché de 5 minutos, `deferUpdate`+`editReply` y auditoría de
+  apertura (`consulta.estadisticas`); si falla el dibujo de la gráfica o el de la cabecera se ve igual el resumen en
+  texto. `seccionesResumen` en `src/paneles/estadisticas.js` reutiliza el formateo del resumen de siempre.
+- **Tests, muestras y documentación**: nuevo `tests/adminPanel1359.test.js` (pantalla con cabecera, gráfica y
+  secciones, métrica sin datos, 90 días con comandos y textos largos dentro de 40/4000, fallo de gráfica y de cabecera,
+  doble pulsación sin redibujar, auditoría solo al abrir, selectores de mensajes anteriores y sin permiso). Ampliado
+  `scripts/muestra-paneladmin.js` (con `--solo-1359`) y muestras en `/var/tmp/dev/opencode/muestras-1359-1798887483/`
+  (`1359-01-estadisticas-mensajes` a `1359-05-estadisticas-sin-cabecera`, PNG y HTML). Actualizados
+  `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md`, `docs/planificacion/TAREAS.md` (T-196) y el mapa del panel.
+  Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (472 suites, 5732 tests).
+
 ## 2027-01-02 (⚠️⏳📅🗳️ Panel admin: Moderación, Roles temporales, Calendario y Elecciones por filas, #1358)
 
 - **⚠️ Moderación por filas** en `src/adminPanel/moderacionVista.js` (sacado de `moderacion.js`): portada en

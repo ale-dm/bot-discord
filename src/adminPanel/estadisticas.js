@@ -3,26 +3,14 @@
 // guardan 5 minutos por servidor, métrica y rango: mientras tanto, 🔄 Actualizar está deshabilitado y cambiar de métrica o
 // rango reutiliza lo ya calculado. Solo admins (lo comprueba el enrutador del panel) y se audita quién lo abre, no cada
 // consulta.
-const {
-    ActionRowBuilder,
-    AttachmentBuilder,
-    ButtonBuilder,
-    ButtonStyle,
-    MediaGalleryBuilder,
-    MediaGalleryItemBuilder,
-    StringSelectMenuBuilder,
-} = require("discord.js");
 const estadisticas = require("../systems/estadisticas");
 const adminAudit = require("../systems/adminAudit");
-const { textoResumen, imagen } = require("../paneles/estadisticas");
-const { contenedor, edicionV2, texto, v2 } = require("../paneles/v2Comun");
+const { imagen } = require("../paneles/estadisticas");
+const { PREFIJO, buildVista: vista, construirVista } = require("./estadisticasVista");
 const { createLogger } = require("../core/logger");
 
 const log = createLogger("Estadísticas");
-const PREFIJO = "paneladmin_stats_";
 const CACHE_MS = 5 * 60 * 1000;
-const COLOR = 0x58a6ff;
-const ARCHIVO = "estadisticas.png";
 const cache = new Map(); // `${guildId}:${metrica}:${dias}` -> { png, periodo, ts }
 
 /** Para los tests: el renderizador y el reloj. */
@@ -47,62 +35,23 @@ function calcular(guildId, metrica, dias) {
     return nuevo;
 }
 
-function filaMetricas(metrica, dias) {
-    return new ActionRowBuilder().addComponents(
-        new StringSelectMenuBuilder()
-            .setCustomId(`${PREFIJO}metrica_${dias}`)
-            .setPlaceholder("Métrica")
-            .addOptions(
-                Object.entries(estadisticas.METRICAS).map(([clave, x]) => ({
-                    label: x.nombre,
-                    emoji: x.emoji,
-                    value: clave,
-                    default: clave === metrica,
-                })),
-            ),
-    );
-}
-
-function filaRangos(metrica, dias, caduca) {
-    return new ActionRowBuilder().addComponents(
-        ...estadisticas.RANGOS.map((d) =>
-            new ButtonBuilder()
-                .setCustomId(`${PREFIJO}ver_${metrica}_${d}`)
-                .setLabel(`${d} días`)
-                .setStyle(d === dias ? ButtonStyle.Primary : ButtonStyle.Secondary)
-                .setDisabled(d === dias),
-        ),
-        new ButtonBuilder()
-            .setCustomId(`${PREFIJO}actualizar_${metrica}_${dias}`)
-            .setLabel("🔄 Actualizar")
-            .setStyle(ButtonStyle.Secondary)
-            .setDisabled(opciones.ahora() < caduca),
-        new ButtonBuilder().setCustomId("paneladmin_cfg_home").setLabel("⚙️ Config Global").setStyle(ButtonStyle.Secondary),
-    );
-}
-
-/** La pantalla de una métrica y un rango. `registrados`: los comandos del bot, para ver cuáles no se usan. */
-function buildVista(guildId, metrica = "mensajes", dias = 7, registrados = []) {
+function datosVista(guildId, metrica, dias, registrados = []) {
     const datos = calcular(guildId, metrica, dias);
-    const m = estadisticas.METRICAS[metrica];
-    const caduca = datos.ts + CACHE_MS;
-    const caja = contenedor(COLOR);
-    caja.addTextDisplayComponents(
-        texto(
-            `## 📊 ${m.emoji} ${m.nombre} · ${dias} días\n\n` +
-                `${textoResumen(datos.periodo, registrados)}\n\n` +
-                `-# Datos de <t:${Math.floor(datos.ts / 1000)}:t>; se pueden actualizar <t:${Math.floor(caduca / 1000)}:R>.`,
-        ),
-    );
-    const conGrafica = Buffer.isBuffer(datos.png) && datos.png.length > 0;
-    if (conGrafica) {
-        caja.addMediaGalleryComponents(new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(`attachment://${ARCHIVO}`)));
-    }
-    caja.addActionRowComponents(filaMetricas(metrica, dias));
-    caja.addActionRowComponents(filaRangos(metrica, dias, caduca));
-    const payload = edicionV2(v2(caja));
-    if (conGrafica) payload.files = [new AttachmentBuilder(Buffer.from(datos.png), { name: ARCHIVO })];
-    return payload;
+    return {
+        periodo: datos.periodo,
+        png: datos.png,
+        ts: datos.ts,
+        caduca: datos.ts + CACHE_MS,
+        metrica,
+        dias,
+        registrados,
+        ahora: opciones.ahora(),
+    };
+}
+
+/** La pantalla de una métrica y un rango, sin cabecera dibujada. */
+function buildVista(guildId, metrica = "mensajes", dias = 7, registrados = []) {
+    return vista(datosVista(guildId, metrica, dias, registrados));
 }
 
 /** «mensajes_30» → { metrica, dias } válidos, o null. */
@@ -114,7 +63,9 @@ function leer(valor) {
 
 async function pintar(interaction, metrica, dias) {
     await interaction.deferUpdate();
-    await interaction.editReply(buildVista(interaction.guildId, metrica, dias, [...(interaction.client?.slashCommands?.keys() || [])]));
+    const registrados = [...(interaction.client?.slashCommands?.keys() || [])];
+    const payload = await construirVista(interaction, datosVista(interaction.guildId, metrica, dias, registrados));
+    await interaction.editReply(payload);
 }
 
 /** Botones de 📊 Estadísticas. Devuelve false si no es suyo. */

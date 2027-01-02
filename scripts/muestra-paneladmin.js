@@ -69,6 +69,7 @@ const sugerencias = require("../src/systems/sugerencias");
 const sorteos = require("../src/systems/sorteos");
 const autoroles = require("../src/systems/autoroles");
 const tickets = require("../src/systems/tickets");
+const usoComandos = require("../src/systems/usoComandos");
 
 const FUENTES = {
     font: {
@@ -1776,7 +1777,84 @@ async function guardarPanel1358() {
     );
 }
 
+async function guardarPanel1359() {
+    panelStats.opciones.ahora = () => AHORA;
+    const base = "g-muestra-1359";
+    const boton = async (archivo, nombre, guildId, customId, extra = {}) => {
+        const it = interaccion1358(guildId, { customId, ...extra });
+        await paneladmin.handleButton(it.client, it);
+        const payload = ultimo(it.editReply) || ultimo(it.update) || ultimo(it.reply);
+        await guardarPantalla(archivo, nombre, payload);
+        return payload;
+    };
+    const gMensajes = `${base}-mensajes`;
+    for (let i = 0; i < 7; i++) {
+        estadisticasSistema.contar(gMensajes, "mensajes", 90 + i * 17, AHORA - i * DIA);
+        estadisticasSistema.contar(gMensajes, "mensajes", 55 + i * 9, AHORA - i * DIA - 7 * DIA);
+    }
+    panelStats._vaciarCache();
+    limpiarCachesImagen();
+    await boton(
+        "1359-01-estadisticas-mensajes",
+        "Panel admin · Estadísticas del servidor con el diseño nuevo",
+        gMensajes,
+        "paneladmin_stats_home",
+    );
+    const gComandos = `${base}-comandos`;
+    for (let i = 0; i < 90; i++) {
+        const dia = AHORA - i * DIA;
+        usoComandos.registrar(gComandos, "perfil", true, dia);
+        usoComandos.registrar(gComandos, "tienda", i % 4 !== 0, dia);
+        if (i % 3 === 0) usoComandos.registrar(gComandos, "casino", false, dia);
+    }
+    await boton(
+        "1359-02-estadisticas-comandos-90",
+        "Panel admin · Estadísticas de comandos de 90 días",
+        gComandos,
+        "paneladmin_stats_ver_comandos_90",
+    );
+    const gVacio = `${base}-vacio`;
+    await boton(
+        "1359-03-estadisticas-sin-datos",
+        "Panel admin · Estadísticas de una métrica sin datos",
+        gVacio,
+        "paneladmin_stats_ver_apuestas_30",
+    );
+    const renderOriginal = panelStats.opciones.render;
+    panelStats.opciones.render = () => {
+        throw new Error("resvg caído");
+    };
+    panelStats._vaciarCache();
+    await boton(
+        "1359-04-estadisticas-sin-grafica",
+        "Panel admin · Estadísticas sin gráfica (falla el dibujo)",
+        gMensajes,
+        "paneladmin_stats_ver_mensajes_30",
+    );
+    panelStats.opciones.render = renderOriginal;
+    panelStats._vaciarCache();
+    const cabeceraOriginal = dibujoAdmin.renderizarCabecera;
+    dibujoAdmin.renderizarCabecera = async () => {
+        throw new Error("resvg caído");
+    };
+    limpiarCachesImagen();
+    try {
+        await boton(
+            "1359-05-estadisticas-sin-cabecera",
+            "Panel admin · Estadísticas sin cabecera (falla el dibujo)",
+            `${base}-sin-cabecera`,
+            "paneladmin_stats_home",
+        );
+    } finally {
+        dibujoAdmin.renderizarCabecera = cabeceraOriginal;
+    }
+}
+
 async function main() {
+    if (process.argv.includes("--solo-1359")) {
+        await guardarPanel1359();
+        return;
+    }
     if (process.argv.includes("--solo-1358")) {
         await guardarPanel1358();
         return;
@@ -1848,6 +1926,7 @@ async function main() {
     await guardarPanel1356();
     await guardarPanel1357();
     await guardarPanel1358();
+    await guardarPanel1359();
 }
 
 main().catch((e) => {

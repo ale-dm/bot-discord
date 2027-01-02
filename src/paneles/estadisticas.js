@@ -34,13 +34,25 @@ function opcionGrafica(p, colores = {}) {
     };
 }
 
-/** El top de comandos del periodo y los que nadie usó (de `registrados`, los nombres de los comandos del bot). */
-function textoRanking(ranking, registrados = []) {
-    const top = ranking
+const variacionTexto = (r, dias) =>
+    r.variacion === null
+        ? "sin datos del periodo anterior"
+        : `${r.variacion > 0 ? "📈 +" : r.variacion < 0 ? "📉 " : "➖ "}${numero(r.variacion)} % respecto a los ${dias} días anteriores`;
+
+const topComandos = (ranking) =>
+    ranking
         .slice(0, 10)
         .map((c, i) => `${i + 1}. \`/${c.comando}\` · ${numero(c.veces)}${c.fallos ? ` (${numero(c.fallos)} con error)` : ""}`);
+
+function comandosSinUsar(ranking, registrados = []) {
     const usados = new Set(ranking.map((c) => c.comando));
-    const sinUsar = registrados.filter((n) => !usados.has(n)).sort();
+    return registrados.filter((n) => !usados.has(n)).sort();
+}
+
+/** El top de comandos del periodo y los que nadie usó (de `registrados`, los nombres de los comandos del bot). */
+function textoRanking(ranking, registrados = []) {
+    const top = topComandos(ranking);
+    const sinUsar = comandosSinUsar(ranking, registrados);
     return [
         "",
         "**Más usados:**",
@@ -49,22 +61,42 @@ function textoRanking(ranking, registrados = []) {
     ];
 }
 
-/** El resumen en texto, para el embed. */
-function textoResumen(p, registrados = []) {
+function lineasResumenBase(p) {
     const m = METRICAS[p.metrica];
     const r = p.resumen;
-    const variacion =
-        r.variacion === null
-            ? "sin datos del periodo anterior"
-            : `${r.variacion > 0 ? "📈 +" : r.variacion < 0 ? "📉 " : "➖ "}${numero(r.variacion)} % respecto a los ${p.dias} días anteriores`;
     return [
         `**Total:** ${numero(r.total)} ${m.unidad}`,
         `**Media diaria:** ${numero(r.media)}`,
         `**Mejor día:** ${r.mejor ? `${diaCorto(r.mejor.dia)} (${numero(r.mejor.valor)})` : "ninguno"}`,
-        `**Variación:** ${variacion}`,
+        `**Variación:** ${variacionTexto(r, p.dias)}`,
         ...(m.global ? ["-# El historial de dinero es de todo el bot, no solo de este servidor."] : []),
-        ...(p.ranking ? textoRanking(p.ranking, registrados) : []),
-    ].join("\n");
+    ];
+}
+
+/** El resumen en texto, para el embed. */
+function textoResumen(p, registrados = []) {
+    return [...lineasResumenBase(p), ...(p.ranking ? textoRanking(p.ranking, registrados) : [])].join("\n");
+}
+
+/** El resumen por secciones para la pantalla nueva: Resumen y, en Comandos, más usados y sin usar. */
+function seccionesResumen(p, registrados = []) {
+    const base = lineasResumenBase(p);
+    if (!p.resumen.total && !p.resumen.mejor) base.push("Sin datos en este periodo.");
+    const secciones = [{ titulo: "📈 Resumen", lineas: base }];
+    if (!p.ranking) return secciones;
+    const top = topComandos(p.ranking);
+    const sinUsar = comandosSinUsar(p.ranking, registrados);
+    secciones.push({
+        titulo: "⌨️ Más usados",
+        lineas: top.length ? top : ["Ninguno todavía."],
+    });
+    if (sinUsar.length) {
+        secciones.push({
+            titulo: `👻 Sin usar (${sinUsar.length})`,
+            lineas: [sinUsar.map((n) => `\`/${n}\``).join(" ")],
+        });
+    }
+    return secciones;
 }
 
 /** La imagen PNG del periodo. `render` se inyecta en los tests. */
@@ -74,4 +106,4 @@ function imagen(p, render = null) {
     return dibujar(opcionGrafica(p, { texto: graficos.TEXTO, suave: graficos.TEXTO_SUAVE, rejilla: graficos.REJILLA }), 1000, 500);
 }
 
-module.exports = { opcionGrafica, textoResumen, imagen };
+module.exports = { opcionGrafica, textoResumen, seccionesResumen, imagen };
