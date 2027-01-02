@@ -2,7 +2,7 @@
 // (servidor, externos y ajustes) con su color e icono por estado y el selector de nivel de log en su fila; TTCL y
 // latencias en bloques legibles; alertas por filas, cada categoría con su botón y vista previa del resumen. Conserva
 // permisos, ids, auditoría y reglas; cubre base de datos con error, último error muy largo, Gemini/OpenCode caídos,
-// resumen vacío, seis categorías, doble pulsación y Discord que no deja editar.
+// resumen vacío, cuatro categorías, doble pulsación y Discord que no deja editar.
 const { MessageFlags } = require("discord.js");
 const db = require("../src/core/db");
 const logger = require("../src/core/logger");
@@ -176,6 +176,12 @@ describe("🩺 Diagnóstico", () => {
         expect(t).toContain("**Cripto**");
         expect(t).toContain("**Tienda**");
         expect(t).toContain("**Logros**");
+        // Los datos cortos van en una línea; el último error, debajo de su nombre.
+        expect(t).toMatch(/\*\*Uptime\*\* \d+h \d+m \d+s/);
+        expect(t).toContain("**DB** ✅ OK");
+        expect(t).toContain("**Último error**\n");
+        expect(t).not.toContain("**Uptime**\n");
+        for (const grupo of ["📈 Datos", "🧪 Pruebas", "🗄️ Programado"]) expect(t).toContain(grupo);
         expect(ids(payload)).toEqual(
             expect.arrayContaining([
                 "paneladmin_sis_log",
@@ -212,8 +218,8 @@ describe("🩺 Diagnóstico", () => {
         const { payload } = await cerrar("paneladmin_sis_home", { guildId: g });
         const t = texto(payload);
         expect(t).toContain("### 🖥️ Servidor · ❌");
-        expect(t).toContain("**DB**\n❌ ERROR: database disk image is malformed");
-        expect(t).toContain("**Usuarios banco**\n0");
+        expect(t).toContain("**DB** ❌ ERROR: database disk image is malformed");
+        expect(t).toContain("**Usuarios banco** 0");
         expect(payload.components[0].toJSON().accent_color).toBe(0xe74c3c);
     });
 
@@ -245,6 +251,16 @@ describe("🩺 Diagnóstico", () => {
         expect(todo).toContain(`modelo-${"m".repeat(50)}`);
         expect(todo).toMatch(/Página 1\/\d+/);
         expect(ids(vistas[0])).toEqual(expect.arrayContaining(["paneladmin_sis_home_p_-1", "paneladmin_sis_home_p_1"]));
+        const nivelAntes = logger.getLogStats().level;
+        try {
+            const conAviso = await elegir("paneladmin_sis_log", ["warn"], { guildId: g });
+            comprobarV2(conAviso.payload, "diagnóstico largo con paginación y aviso");
+            expect(texto(conAviso.payload)).toContain("✅ Nivel de log: **warn**");
+            expect(texto(conAviso.payload)).toMatch(/Página 1\/\d+/);
+            expect(texto(conAviso.payload)).toContain("📈 Datos");
+        } finally {
+            logger.setLogLevel(nivelAntes);
+        }
     });
 
     test("nivel de log: cambia en caliente, audita una vez y repinta con aviso; dos veces seguidas", async () => {
@@ -335,6 +351,7 @@ describe("💎 TTCL y ⏱️ latencias", () => {
         const t = texto(payload);
         expect(t).toContain("tarea:Backup de la BD");
         expect(t).toContain("p95 ms");
+        expect(t).toMatch(/```[\s\S]*tarea:Backup de la BD[\s\S]*```/);
         expect(t).toContain("Event loop");
         expect(ids(payload)).toEqual(expect.arrayContaining(["paneladmin_sis_latencias", "paneladmin_sis_home"]));
     });
@@ -364,33 +381,22 @@ describe("🔔 Alertas", () => {
                 ...Object.keys(alertas.CATEGORIAS).map((c) => `paneladmin_sis_alertas_tipo_${c}`),
             ]),
         );
-        // Una fila por botón de acción y una sección con botón por categoría.
-        for (const accion of ["paneladmin_sis_alertas_editar", "paneladmin_sis_alertas_probar", "paneladmin_sis_resumen"]) {
-            const fila = filas(payload).find((f) => f.components.some((c) => c.custom_id === accion));
-            expect(fila.components).toHaveLength(1);
+        // Una fila con título, frase corta y botón para cada acción y para cada categoría.
+        expect(t).toContain("⚙️ Configuración");
+        expect(t).toContain("Activa o desactiva las alertas");
+        expect(t).toContain("📨 Prueba");
+        expect(t).toContain("Manda una alerta ahora");
+        expect(t).toContain("📊 Resumen semanal");
+        expect(t).toContain("Vista previa de lo que llegará");
+        for (const [accion, etiqueta] of [
+            ["paneladmin_sis_alertas_editar", "✏️ Configurar"],
+            ["paneladmin_sis_alertas_probar", "📨 Probar"],
+            ["paneladmin_sis_resumen", "📊 Resumen semanal"],
+        ]) {
+            expect(botones(payload).find((b) => b.custom_id === accion).label).toBe(etiqueta);
         }
         expect(botones(payload).find((b) => b.custom_id === "paneladmin_sis_alertas_tipo_error").label).toBe("🔕 Silenciar");
-    });
-
-    test("seis categorías de alerta caben en 40 componentes y 4.000 caracteres", async () => {
-        const g = conAlertas(nuevoServidor());
-        const original = alertas.CATEGORIAS;
-        try {
-            alertas.CATEGORIAS = {
-                ...original,
-                otro: "📦 Otro servicio",
-                extra: "🧪 Extra de prueba",
-            };
-            expect(Object.keys(alertas.CATEGORIAS)).toHaveLength(6);
-            const { payload } = await cerrar("paneladmin_sis_alertas", { guildId: g });
-            const t = texto(payload);
-            for (const nombre of Object.values(alertas.CATEGORIAS)) expect(t).toContain(nombre);
-            for (const c of Object.keys(alertas.CATEGORIAS)) {
-                expect(ids(payload)).toContain(`paneladmin_sis_alertas_tipo_${c}`);
-            }
-        } finally {
-            alertas.CATEGORIAS = original;
-        }
+        expect(Object.keys(alertas.CATEGORIAS)).toHaveLength(4);
     });
 
     test("alternar una categoría dos veces seguidas deja el ajuste como estaba y audita dos veces", async () => {

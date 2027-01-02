@@ -62,12 +62,38 @@ function filaCategoria([id, nombre], activa) {
     });
 }
 
+const filaAccion = (titulo, resumen, customId, etiqueta, estilo) => fila({ titulo, resumen, boton: boton(customId, etiqueta, estilo) });
+
+function accionesAlertas() {
+    return [
+        filaAccion(
+            "⚙️ Configuración",
+            "Activa o desactiva las alertas, a quién avisan y el canal de respaldo.",
+            "paneladmin_sis_alertas_editar",
+            "✏️ Configurar",
+            ButtonStyle.Primary,
+        ),
+        filaAccion(
+            "📨 Prueba",
+            "Manda una alerta ahora a quien recibe las alertas.",
+            "paneladmin_sis_alertas_probar",
+            "📨 Probar",
+            ButtonStyle.Secondary,
+        ),
+        filaAccion(
+            "📊 Resumen semanal",
+            "Vista previa de lo que llegará por DM los lunes a las 09:00.",
+            "paneladmin_sis_resumen",
+            "📊 Resumen semanal",
+            ButtonStyle.Secondary,
+        ),
+    ];
+}
+
 function buildAlertas(guild, aviso = "", { gremio = "", sinDibujo = false } = {}) {
     const e = alertas.estado(guild?.id);
     const elementos = [
-        filaBotones(boton("paneladmin_sis_alertas_editar", "✏️ Configurar", ButtonStyle.Primary)),
-        filaBotones(boton("paneladmin_sis_alertas_probar", "📨 Probar", ButtonStyle.Secondary)),
-        filaBotones(boton("paneladmin_sis_resumen", "📊 Resumen semanal", ButtonStyle.Secondary)),
+        ...accionesAlertas(),
         ...Object.entries(alertas.CATEGORIAS).map(([id, nombre]) => filaCategoria([id, nombre], e.tipos.includes(id))),
     ];
     return pantallaAdmin({

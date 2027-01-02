@@ -2,25 +2,29 @@
 
 - **🩺 Sistema en Components V2** en `src/adminPanel/sistemaVistas.js`, `sistema.js` y `sistemaAlertas.js`: el
   **diagnóstico** lleva su cabecera dibujada y va por secciones (**🖥️ Servidor**, **🌐 Externos** y **⚙️ Ajustes**)
-  con su color e icono por estado (✅, ⚠️ o ❌) y el **selector de nivel de log en su fila**; se pagina si los ajustes o
-  el último error son muy largos, y la base de datos caída se ve en rojo con su detalle. **💎 TTCL** y **⏱️ Latencias**
-  salen en bloques legibles con vuelta a Sistema. **🔔 Alertas** va en V2 con una fila por acción con su botón
-  (**✏️ Configurar**, **📨 Probar**, **📊 Resumen semanal**), una fila por categoría con su botón para activarla o
-  silenciarla, estado, destinatarios, canal de respaldo, últimas enviadas y la vista previa del resumen semanal
-  (también con la semana vacía). **🤖 Probar IA** (OpenCode o Gemini), **📨 Probar** alertas y sus errores salen en V2
-  con título corto, el motivo debajo y vuelta a Sistema. Se conservan todos los `customId`, los permisos, las reglas,
-  el cambio de nivel de log con su auditoría, los formularios y las pruebas. Todo cabe en 40 componentes y 4.000
-  caracteres contando etiquetas (también con seis categorías de alerta y errores largos).
-- **Tests, muestras y documentación**: nuevo `tests/adminPanel1365.test.js` (diagnóstico por secciones, BD caída,
-  último error muy largo, paginación, nivel de log, doble pulsación, sin permiso, Discord que no deja editar, TTCL,
-  latencias, alertas con seis categorías, categorías alternadas, probar alerta, resumen vacío y Gemini/OpenCode
-  caídos) y actualizados `tests/adminFase12.test.js`, `tests/adminPanelListasV2.test.js`, `tests/alertas.test.js`,
+  con su color e icono por estado (✅, ⚠️ o ❌): los datos cortos van en una línea (`**Uptime** 0h 0m 0s`) y el último
+  error y los valores largos debajo de su nombre; el **selector de nivel de log** va en su fila y los botones se
+  agrupan con su encabezado (**📈 Datos**: TTCL, Latencias y Alertas · **🧪 Pruebas**: Probar IA y Probar voz ·
+  **🗄️ Programado**: Copias, Tareas y Mensajes). Se pagina si los ajustes o el último error son muy largos, y la base
+  de datos caída se ve en rojo con su detalle. **💎 TTCL** y **⏱️ Latencias** salen en bloques legibles con vuelta a
+  Sistema (la tabla de latencias en bloque de código). **🔔 Alertas** va en V2 con una fila por acción con título, frase
+  corta y botón (**⚙️ Configuración**, **📨 Prueba**, **📊 Resumen semanal**), una fila por categoría con su botón para
+  activarla o silenciarla, estado, destinatarios, canal de respaldo, últimas enviadas y la vista previa del resumen
+  semanal (también con la semana vacía). **🤖 Probar IA** (OpenCode o Gemini), **📨 Probar** alertas y sus errores salen
+  en V2 con título corto, el motivo debajo y vuelta a Sistema. Se conservan todos los `customId`, los permisos, las
+  reglas, el cambio de nivel de log con su auditoría, los formularios y las pruebas. Todo cabe en 40 componentes y
+  4.000 caracteres contando etiquetas (también el diagnóstico paginado con aviso y las cuatro categorías de alerta).
+- **Tests, muestras y documentación**: nuevo `tests/adminPanel1365.test.js` (diagnóstico por secciones y datos en una
+  línea, grupos con encabezado, BD caída, último error muy largo, paginación con aviso dentro de límites, nivel de
+  log, doble pulsación, sin permiso, Discord que no deja editar, TTCL, latencias en bloque de código, alertas con sus
+  cuatro categorías, categorías alternadas, probar alerta, resumen vacío y Gemini/OpenCode caídos) y actualizados
+  `tests/adminFase12.test.js`, `tests/adminPanelListasV2.test.js`, `tests/alertas.test.js`,
   `tests/geminiModelo.test.js` y `tests/latencias.test.js` a V2. Ampliado `scripts/muestra-paneladmin.js` (con
   `--solo-1365` y la ejecución completa llamando también a `guardarPanel1365`) con las muestras en
-  `/var/tmp/dev/opencode/muestras-1365-final/` (`1365-01-diagnostico` a `1365-13-probar-opencode-caido`, PNG y HTML).
-  Actualizados `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md`, `docs/planificacion/TAREAS.md` (T-202) y el mapa
-  del panel. Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (478 suites, 5.845
-  tests).
+  `/var/tmp/dev/opencode/muestras-1365-final-v2/` (`1365-01-diagnostico` a `1365-13-probar-opencode-caido`, PNG y
+  HTML). Actualizados `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md`, `docs/planificacion/TAREAS.md` (T-202) y
+  el mapa del panel. Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (478 suites,
+  5.844 tests).
 
 ## 2027-01-02 (🍿 Panel admin: Seerr por filas, #1364)
 

@@ -24,6 +24,7 @@ const {
 const PAGINAS_SIS_HOME = "paneladmin_sis_home_p_";
 const PRESUPUESTO_CUERPO = 2800;
 const MAX_ERROR = 1000;
+const MAX_EN_LINEA = 90;
 const log = logger.createLogger("Diagnóstico");
 
 const SECCIONES = {
@@ -149,7 +150,14 @@ function iconosEstado(dbOk, logs, cfg) {
     };
 }
 
-/** Texto de una página del diagnóstico: secciones con su icono de estado y un campo por bloque. */
+/** Un campo en una línea si el valor es corto; el último error y los valores largos van debajo de su nombre. */
+function textoCampo(campo) {
+    const valor = String(campo.value ?? "");
+    const aparte = campo.name.startsWith("Último error") || valor.includes("\n") || valor.length > MAX_EN_LINEA;
+    return aparte ? `**${campo.name}**\n${valor}` : `**${campo.name}** ${valor}`;
+}
+
+/** Texto de una página del diagnóstico: secciones con su icono de estado y un campo por línea. */
 function textoPagina(items, iconos) {
     const grupos = [];
     for (const campo of items) {
@@ -161,11 +169,7 @@ function textoPagina(items, iconos) {
         grupo.campos.push(campo);
     }
     return grupos
-        .map(
-            (grupo) =>
-                `### ${SECCIONES[grupo.seccion]} · ${iconos[grupo.seccion]}\n` +
-                grupo.campos.map((campo) => `**${campo.name}**\n${campo.value}`).join("\n"),
-        )
+        .map((grupo) => `### ${SECCIONES[grupo.seccion]} · ${iconos[grupo.seccion]}\n` + grupo.campos.map(textoCampo).join("\n"))
         .join("\n\n");
 }
 
@@ -187,15 +191,18 @@ function accionesDiagnostico(nivelActual) {
     return [
         bloque("🎚️ Nivel de log", "Se cambia en caliente; vuelve al de .env al reiniciar."),
         filaNivelLog(nivelActual),
+        bloque("📈 Datos", "TTCL, latencias y alertas."),
         filaBotones(
             boton("paneladmin_sis_ttcl", "💎 TTCL", ButtonStyle.Secondary),
             boton("paneladmin_sis_latencias", "⏱️ Latencias", ButtonStyle.Secondary),
             boton("paneladmin_sis_alertas", "🔔 Alertas", ButtonStyle.Secondary),
         ),
+        bloque("🧪 Pruebas", "Probar el proveedor de IA y la voz global."),
         filaBotones(
             boton("paneladmin_sis_gemini", "🤖 Probar IA", ButtonStyle.Secondary),
             boton("paneladmin_sis_voz", "🔊 Probar voz", ButtonStyle.Secondary),
         ),
+        bloque("🗄️ Programado", "Copias, tareas y mensajes programados."),
         filaBotones(
             boton("paneladmin_sis_copias", "💾 Copias", ButtonStyle.Secondary),
             boton("paneladmin_sis_tareas", "🕒 Tareas", ButtonStyle.Secondary),

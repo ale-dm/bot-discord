@@ -2800,6 +2800,24 @@ async function guardarPanel1365() {
     await boton("1365-01-diagnostico", "Panel admin · 🩺 Diagnóstico por secciones con su estado", "paneladmin_sis_home");
     await boton("1365-10-alertas-resumen-vacio", "Panel admin · Vista previa del resumen semanal sin datos", "paneladmin_sis_resumen", g);
 
+    const nivelOriginal = logger.getLogStats().level;
+    const diagNivel = await seleccionar(g, "paneladmin_sis_log", ["debug"]);
+    await guardarPantalla("1365-05-diagnostico-log-cambiado", "Panel admin · Nivel de log cambiado en caliente", diagNivel);
+    logger.setLogLevel(nivelOriginal);
+
+    guildSettings.setManySettings(gLargo, {
+        "duende.model": `modelo-${"m".repeat(300)}`,
+        "logros.disabled_categories": "categoria-muy-larga,".repeat(160),
+    });
+    const paginasLargo = [];
+    let idPagina = "paneladmin_sis_home";
+    for (let i = 0; i < 30 && idPagina; i++) {
+        const payload = await pulsar(gLargo, idPagina);
+        paginasLargo.push(payload);
+        idPagina = siguientePagina(payload);
+    }
+    await guardarExtremos("1365-04-diagnostico-largo", "Panel admin · Diagnóstico con ajustes muy largos", paginasLargo);
+
     const usuariosOriginal = repo.usuariosDelBanco;
     repo.usuariosDelBanco = () => {
         throw new Error("database disk image is malformed");
@@ -2824,24 +2842,6 @@ async function guardarPanel1365() {
         logger.getLogStats = statsOriginal;
     }
 
-    guildSettings.setManySettings(gLargo, {
-        "duende.model": `modelo-${"m".repeat(300)}`,
-        "logros.disabled_categories": "categoria-muy-larga,".repeat(160),
-    });
-    const paginasLargo = [];
-    let idPagina = "paneladmin_sis_home";
-    for (let i = 0; i < 30 && idPagina; i++) {
-        const payload = await pulsar(gLargo, idPagina);
-        paginasLargo.push(payload);
-        idPagina = siguientePagina(payload);
-    }
-    await guardarExtremos("1365-04-diagnostico-largo", "Panel admin · Diagnóstico con ajustes muy largos", paginasLargo);
-
-    const nivelOriginal = logger.getLogStats().level;
-    const diagNivel = await seleccionar(g, "paneladmin_sis_log", ["debug"]);
-    await guardarPantalla("1365-05-diagnostico-log-cambiado", "Panel admin · Nivel de log cambiado en caliente", diagNivel);
-    logger.setLogLevel(nivelOriginal);
-
     await boton("1365-06-ttcl", "Panel admin · 💎 Diagnóstico TTCL en bloques", "paneladmin_sis_ttcl");
 
     latencias.registrar("mensaje", "duende", 180);
@@ -2864,18 +2864,13 @@ async function guardarPanel1365() {
     await alertas.probar("admin");
     alertas.usarTransporte(null);
     await boton("1365-08-alertas", "Panel admin · 🔔 Alertas por filas, categorías y vista previa", "paneladmin_sis_alertas", gAlertas);
-    const categoriasOriginal = alertas.CATEGORIAS;
-    alertas.CATEGORIAS = { ...categoriasOriginal, otro: "📦 Otro servicio", extra: "🧪 Extra de prueba" };
-    try {
-        await boton(
-            "1365-09-alertas-seis-categorias",
-            "Panel admin · Alertas con seis categorías (cabe en los límites de V2)",
-            "paneladmin_sis_alertas",
-            gAlertas,
-        );
-    } finally {
-        alertas.CATEGORIAS = categoriasOriginal;
-    }
+    guildSettings.setSetting(gAlertas, "alertas.tipos", "error,gemini,backup");
+    await boton(
+        "1365-09-alertas-categoria-silenciada",
+        "Panel admin · Alertas con una categoría silenciada",
+        "paneladmin_sis_alertas",
+        gAlertas,
+    );
     alertas._reiniciar();
 
     const chatOriginal = process.env.OPENCODE_CHAT;
