@@ -2,6 +2,21 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2027-01-02 (🧙 Propuesta del Duende en Components V2, #1315)
+
+- **Propuestas del Duende**: la propuesta de préstamo que el Duende hace en el chat, su resumen y los mensajes de
+  cerrada (rechazada o caducada) salen en Components V2 con los mismos textos y botones ✅ Acepto / ❌ No, sin
+  `content`, embeds ni menciones que notifiquen. Los paneles convierten su payload con `aV2`; las propuestas de reto y
+  apuesta comparten esas funciones, así que también salen en V2. El envío mantiene las banderas V2 y de efímero. Los
+  botones pasan por `interaccionV2` con `caerAPrivado`: una propuesta publicada antes del cambio se acepta una sola
+  vez (doble clic incluido), solo por su destinatario (el `userId` de la propuesta), y si Discord no deja editarla, la
+  pantalla se abre en un mensaje privado V2.
+- **Muestras, tests y documentación**: nuevo `scripts/muestra-duende-economia.js` para sacar las propuestas y su
+  resumen en HTML; nuevo `tests/duendePropuestaV2.test.js` y actualizado `tests/duendeEconomia.test.js`; actualizadas
+  `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md` (fase 1 de la épica #1327 terminada; quedan las fases 2-5) y
+  `docs/planificacion/TAREAS.md` (T-169); sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en
+  verde (445 suites, 5329 tests).
+
 ## 2027-01-02 (🤝 Préstamos en Components V2, #1314)
 
 - **Préstamos entre jugadores**: `/prestamo` (lista, ficha, pagar todo o una parte, formularios y errores) y el DM de

@@ -162,6 +162,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-166](#t-166-probar-en-discord-la-tienda-en-components-v2-1312) | Probar en Discord la tienda en Components V2 (#1312) | 🟡 Media |
 | [T-167](#t-167-probar-en-discord-las-subastas-en-components-v2-1313) | Probar en Discord las subastas en Components V2 (#1313) | 🟡 Media |
 | [T-168](#t-168-probar-en-discord-los-préstamos-en-components-v2-1314) | Probar en Discord los préstamos en Components V2 (#1314) | 🟡 Media |
+| [T-169](#t-169-probar-en-discord-la-propuesta-de-préstamo-del-duende-en-components-v2-1315) | Probar en Discord la propuesta de préstamo del Duende en Components V2 (#1315) | 🟡 Media |
 
 ---
 
@@ -2140,3 +2141,9 @@ actualizar el `.env` de Portainer.
 - [ ] Abrir `/prestamo ver` (en privado) y `/prestamo proponer` con otra persona: la lista, la ficha, el DM de propuesta, los avisos de aceptar, rechazar, cancelar y pagar, el formulario de pagar una parte y los errores salen en Components V2 con los mismos textos y botones de antes; paginar, abrir un préstamo del desplegable y volver funcionan.
 - [ ] Pulsar ✅ Aceptar o ❌ Rechazar en un DM de propuesta enviado antes del cambio: funciona; el DM pasa al formato V2 al pulsarlo y, si Discord no deja editarlo, se abre un mensaje nuevo en el DM con la ficha. Pulsar dos veces seguidas aceptar o pagar todo no cobra ni entrega dos veces; otra persona no puede usar tus botones, desplegables ni formularios.
 - [ ] Si los DM están cerrados, `/prestamo proponer` crea la propuesta y avisa de que se puede aceptar con `/prestamo ver`; página llena con nombres y avisos largos: no pasa de 40 componentes ni 4.000 caracteres. Muestras sacadas del código en `/var/tmp/dev/opencode/muestras-prestamos-1314/` (lista con préstamos, vacía y con aviso; fichas de propuesta, activa, deuda, devuelta y ajena; DM de propuesta; formulario de pagar y lista con nombres largos).
+
+## T-169 Probar en Discord la propuesta de préstamo del Duende en Components V2 (#1315)
+
+- [ ] Pide al Duende por el chat un préstamo (`préstame 500`): la propuesta sale en Components V2 con el mismo texto, la mención a tu persona sin notificar a nadie y los botones ✅ Acepto / ❌ No. Pulsa ✅: el mensaje pasa al resumen del préstamo en V2 y el dinero entra al efectivo una sola vez; pulsa dos veces seguidas y comprueba que no se concede dos veces. Repite con ❌ No: se cierra sin mover dinero. Prueba también una propuesta de piedra, papel o tijera y una apuesta a un partido: comparten los mensajes y también salen en V2.
+- [ ] Pulsa ✅ o ❌ en una propuesta publicada antes del cambio: funciona; el mensaje pasa al formato V2 al pulsarse y, si Discord no deja editarlo, la pantalla se abre en un mensaje privado V2. Otra persona que pulse esos botones recibe el rechazo y no mueve dinero; una propuesta caducada o ya aceptada avisa en privado al pulsar y no mueve dinero.
+- [ ] La mención a la persona destinataria se ve sin notificar a nadie y con nombres largos no pasa de 40 componentes ni 4.000 caracteres. Muestras sacadas del código en `/var/tmp/dev/opencode/muestras-duende-1315/` (propuesta de préstamo, reto de piedra, papel o tijera, apuesta a un partido, rechazada, caducada y préstamo aceptado).

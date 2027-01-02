@@ -116,10 +116,12 @@ async function enviarGif(interaction, gifUrl, recolector = null) {
 // Las propuestas del Duende, cada una en su mensaje con ✅ Acepto / ❌ No (paneles/duendeEconomia).
 async function enviarPropuestas(interaction, propuestas) {
     const { mensajePropuesta } = require("../../../paneles/duendeEconomia");
-    const flags = interaction.ephemeral ? MessageFlags.Ephemeral : undefined;
+    const extra = interaction.ephemeral ? MessageFlags.Ephemeral : 0;
     for (const propuesta of propuestas) {
         try {
-            await interaction.followUp({ ...mensajePropuesta(propuesta), flags });
+            const payload = mensajePropuesta(propuesta);
+            const flags = (payload.flags || 0) | extra;
+            await interaction.followUp({ ...payload, flags: flags || undefined });
         } catch (e) {
             log.warn(`No se pudo enviar la propuesta del Duende (${propuesta.tipo}): ${e.message}`);
         }

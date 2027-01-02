@@ -7,6 +7,7 @@ const prestamos = require("../../systems/prestamos");
 const avisosDm = require("../../systems/avisosDm");
 const paneles = require("../../paneles/retos");
 const propuestas = require("../../paneles/duendeEconomia");
+const { interaccionV2 } = require("../../paneles/v2");
 const { edicionV2 } = require("../../paneles/v2Comun");
 const { createLogger } = require("../../core/logger");
 const { efimero: privado } = require("../../discord/respuestas");
@@ -37,29 +38,31 @@ async function revisarPrestamos(client) {
 module.exports = {
     componentHandlers: [{ types: ["button"], prefixes: ["duende_acepto_", "duende_no_"], method: "handleButton", acl: "duende" }],
 
-    async handleButton(client, i) {
-        const p = propuestas.leerPropuesta(i.customId);
-        if (!p) return i.reply(privado("❌ Esta propuesta no es válida."));
-        if (p.userId !== i.user.id) return i.reply(privado("⛔ Esto el Duende se lo ha propuesto a otra persona: pídele tú lo tuyo."));
-        if (p.accion === "no") return i.update(propuestas.mensajeCerrada(p, "no"));
-        if (Date.now() > p.caduca) return i.update(propuestas.mensajeCerrada(p, "caducada"));
+    async handleButton(client, interaction) {
+        interaction = interaccionV2(interaction, { caerAPrivado: true, log });
+        const p = propuestas.leerPropuesta(interaction.customId);
+        if (!p) return interaction.reply(privado("❌ Esta propuesta no es válida."));
+        if (p.userId !== interaction.user.id)
+            return interaction.reply(privado("⛔ Esto el Duende se lo ha propuesto a otra persona: pídele tú lo tuyo."));
+        if (p.accion === "no") return interaction.update(propuestas.mensajeCerrada(p, "no"));
+        if (Date.now() > p.caduca) return interaction.update(propuestas.mensajeCerrada(p, "caducada"));
 
         if (p.tipo === "prestamo") {
-            const r = prestamos.aceptar(p.userId, p.cantidad, i.guildId);
-            if (!r.ok) return i.reply(privado(r.mensaje));
-            return i.update(propuestas.mensajePrestamo(r.prestamo));
+            const r = prestamos.aceptar(p.userId, p.cantidad, interaction.guildId);
+            if (!r.ok) return interaction.reply(privado(r.mensaje));
+            return interaction.update(propuestas.mensajePrestamo(r.prestamo));
         }
         const r = retos.crearContraDuende({
             userId: p.userId,
             cantidad: p.cantidad,
             ...(p.tipo === "partido" ? { matchId: p.matchId, eleccion: p.eleccion } : {}),
-            guildId: i.guildId,
-            channelId: i.channelId,
-            messageId: i.message?.id,
+            guildId: interaction.guildId,
+            channelId: interaction.channelId,
+            messageId: interaction.message?.id,
         });
-        if (!r.ok) return i.reply(privado(r.mensaje));
-        log.info(`${i.user.tag} acepta el reto ${r.reto.id} contra el Duende (${p.tipo}, ${p.cantidad})`);
-        return i.update(edicionV2(paneles.mensajeReto(r.reto)));
+        if (!r.ok) return interaction.reply(privado(r.mensaje));
+        log.info(`${interaction.user.tag} acepta el reto ${r.reto.id} contra el Duende (${p.tipo}, ${p.cantidad})`);
+        return interaction.update(edicionV2(paneles.mensajeReto(r.reto)));
     },
 
     revisarPrestamos,
