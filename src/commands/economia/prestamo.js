@@ -5,9 +5,18 @@ const { SlashCommandBuilder } = require("discord.js");
 const prestamos = require("../../systems/prestamosJugadores");
 const envios = require("../../discord/envios/prestamosJugadores");
 const { pantallaPrestamos, pantallaPrestamo, modalPagar } = require("../../paneles/prestamosJugadores");
+const { interaccionV2 } = require("../../paneles/v2");
 const { paginaDeId } = require("../../paneles/menuPaginado");
 const { fmtNumero, parsearNumero } = require("../../core/formato");
-const { efimero } = require("../../discord/respuestas");
+const { efimero, duenoDelMensaje } = require("../../discord/respuestas");
+const { createLogger } = require("../../core/logger");
+
+const log = createLogger("PrestamosJugadores");
+const AVISO_AJENO = "⛔ Solo quien abrió este mensaje puede usar estos botones.";
+const esAjeno = (interaction) => {
+    const ownerId = duenoDelMensaje(interaction);
+    return Boolean(ownerId && ownerId !== interaction.user.id);
+};
 
 async function proponer(interaction) {
     const usuario = interaction.options.getUser("usuario");
@@ -82,12 +91,15 @@ module.exports = {
         .addSubcommand((s) => s.setName("ver").setDescription("Tus préstamos dados y recibidos")),
 
     async run(client, interaction) {
+        interaction = interaccionV2(interaction, { caerAPrivado: true, log });
         if (!interaction.guildId) return interaction.reply(efimero("Esto solo funciona en un servidor."));
         if (interaction.options.getSubcommand() === "proponer") return proponer(interaction);
         return interaction.reply(efimero(pantallaPrestamos(interaction.user.id)));
     },
 
     async handleButton(client, interaction) {
+        interaction = interaccionV2(interaction, { caerAPrivado: true, log });
+        if (esAjeno(interaction)) return interaction.reply(efimero(AVISO_AJENO));
         const id = interaction.customId;
         if (id === "prest_inicio") return interaction.update(pantallaPrestamos(interaction.user.id));
         const pagina = paginaDeId("prest_pag_", id);
@@ -103,10 +115,14 @@ module.exports = {
     },
 
     async handleSelect(client, interaction) {
+        interaction = interaccionV2(interaction, { caerAPrivado: true, log });
+        if (esAjeno(interaction)) return interaction.reply(efimero(AVISO_AJENO));
         return interaction.update(pantallaPrestamo(interaction.user.id, Number(interaction.values[0])));
     },
 
     async handleModal(client, interaction) {
+        interaction = interaccionV2(interaction, { caerAPrivado: true, log });
+        if (esAjeno(interaction)) return interaction.reply(efimero(AVISO_AJENO));
         const id = Number(interaction.customId.slice("prest_modal_pagar_".length));
         const r = prestamos.pagar(id, interaction.user.id, parsearNumero(interaction.fields.getTextInputValue("cantidad")));
         const aviso = r.ok

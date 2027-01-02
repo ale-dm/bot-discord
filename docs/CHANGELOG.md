@@ -2,6 +2,21 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2027-01-02 (🤝 Préstamos en Components V2, #1314)
+
+- **Préstamos entre jugadores**: `/prestamo` (lista, ficha, pagar todo o una parte, formularios y errores) y el DM de
+  propuesta salen en Components V2 con los mismos textos y botones. Los paneles convierten su payload con `aV2`
+  (`allowedMentions` sin menciones) y recortan los campos largos de la lista para no pasar del límite del embed; todas
+  las interacciones pasan por `interaccionV2` y, con `caerAPrivado`, si Discord no deja editar un mensaje publicado
+  antes del cambio, la pantalla se abre en un mensaje privado (en un DM, un mensaje nuevo en el DM). Los botones,
+  desplegables y formularios comprueban quién abrió el panel; los DM de propuesta antiguos no tienen dueño en la
+  interacción y siguen funcionando solo para su destinatario; pulsar dos veces seguidas no cobra ni entrega dos veces.
+- **Muestras, tests y documentación**: nuevo `scripts/muestra-prestamos.js` para sacar las pantallas, el DM y el
+  formulario reales en HTML; nuevos `tests/prestamosV2.test.js` y `tests/prestamosV2Limites.test.js` y actualizado
+  `tests/prestamosJugadores.test.js`; actualizadas `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md` y
+  `docs/planificacion/TAREAS.md` (T-168); sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en
+  verde (444 suites, 5322 tests).
+
 ## 2027-01-02 (🔨 Subastas en Components V2, #1313)
 
 - **Subastas**: `/subastas` (lista de abiertas, mis pujas y mis subastas, ficha, elegir objeto y formularios) sale en

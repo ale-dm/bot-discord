@@ -8,6 +8,7 @@ const prestamos = require("../src/systems/prestamosJugadores");
 const envios = require("../src/discord/envios/prestamosJugadores");
 const prestamoCmd = require("../src/commands/economia/prestamo");
 const { pantallaPrestamo, dmPropuesta } = require("../src/paneles/prestamosJugadores");
+const { ids: idsDePayload, texto: textoDe } = require("./helpers/v2");
 
 const G = "g-prest";
 const AHORA = 1_800_000_000_000;
@@ -149,11 +150,8 @@ describe("Discord", () => {
         };
         await prestamoCmd.run({}, i);
         const dm = intentar.mock.calls[0][2];
-        expect(dm.components[0].toJSON().components.map((b) => b.custom_id)).toEqual([
-            expect.stringMatching(/^prest_aceptar_\d+$/),
-            expect.stringMatching(/^prest_rechazar_\d+$/),
-        ]);
-        expect(i.reply.mock.calls[0][0].embeds[0].toJSON().description).toMatch(/Propuesta enviada por DM/);
+        expect(idsDePayload(dm)).toEqual([expect.stringMatching(/^prest_aceptar_\d+$/), expect.stringMatching(/^prest_rechazar_\d+$/)]);
+        expect(textoDe(i.reply.mock.calls[0][0])).toMatch(/Propuesta enviada por DM/);
         intentar.mockRestore();
     });
 
@@ -162,7 +160,7 @@ describe("Discord", () => {
         const dm = jest.spyOn(avisosDm, "enviarAviso").mockResolvedValue(true);
         const i = { customId: `prest_aceptar_${p.id}`, user: { id: L }, client: {}, update: jest.fn(async () => {}) };
         await prestamoCmd.handleButton({}, i);
-        expect(i.update.mock.calls[0][0].embeds[0].toJSON().description).toMatch(/Aceptado/);
+        expect(textoDe(i.update.mock.calls[0][0])).toMatch(/Aceptado/);
         expect(c(L).banco).toBe(1000);
         expect(dm).toHaveBeenCalledWith(
             {},
@@ -175,12 +173,11 @@ describe("Discord", () => {
 
     test("la ficha solo enseña las acciones de cada uno", () => {
         const p = proponer().prestamo;
-        const ids = (x) => x.components.flatMap((f) => f.toJSON().components.map((b) => b.custom_id));
-        expect(ids(pantallaPrestamo(A, p.id))).toEqual([`prest_cancelar_${p.id}`, "prest_inicio"]);
-        expect(ids(dmPropuesta(p))).toEqual([`prest_aceptar_${p.id}`, `prest_rechazar_${p.id}`]);
+        expect(idsDePayload(pantallaPrestamo(A, p.id))).toEqual([`prest_cancelar_${p.id}`, "prest_inicio"]);
+        expect(idsDePayload(dmPropuesta(p))).toEqual([`prest_aceptar_${p.id}`, `prest_rechazar_${p.id}`]);
         prestamos.aceptar(p.id, L, AHORA + 1);
-        expect(ids(pantallaPrestamo(L, p.id))).toEqual([`prest_pagartodo_${p.id}`, `prest_pagarparte_${p.id}`, "prest_inicio"]);
-        expect(ids(pantallaPrestamo(A, p.id))).toEqual(["prest_inicio"]);
-        expect(pantallaPrestamo("pj-nadie", p.id).embeds[0].toJSON().description).toMatch(/no es tuyo/);
+        expect(idsDePayload(pantallaPrestamo(L, p.id))).toEqual([`prest_pagartodo_${p.id}`, `prest_pagarparte_${p.id}`, "prest_inicio"]);
+        expect(idsDePayload(pantallaPrestamo(A, p.id))).toEqual(["prest_inicio"]);
+        expect(textoDe(pantallaPrestamo("pj-nadie", p.id))).toMatch(/no es tuyo/);
     });
 });
