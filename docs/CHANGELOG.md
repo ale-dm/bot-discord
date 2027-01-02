@@ -1,3 +1,38 @@
+## 2027-01-02 (🏛️ Panel admin: Impuestos, patrimonio, meta y sueldos por filas, #1350)
+
+- **Impuestos por filas** en `src/adminPanel/impuestos.js`: la pantalla que abre `paneladmin_impuestos_home` sale en
+  Components V2 con su cabecera dibujada **MOTOR DE IMPUESTOS**, la explicación, el bote, una fila para la 🎯 meta del
+  bote con **✏️ Editar** y una fila por regla con su estado (🟢/🔴), ámbito, porcentaje, destino, tramos (o «Sin
+  tramos») y su botón **🔁 Activar** / **🔁 Desactivar**, que abre el mismo modal con el ID de la regla y la acción
+  contraria ya puestos (nada cambia con una sola pulsación); si la regla ya no existe al pulsar, avisa sin abrir el
+  modal. Se conserva la regla por defecto al abrir, el aviso si no hay ninguna, y los botones generales **➕ Añadir
+  regla**, **🔁 Activar/desactivar**, **🗑️ Quitar**, **📊 Tramos**, **🔄 Refrescar**, **🏦 Patrimonio**, **💼 Sueldos**,
+  **◀ Config Global** y **◀ Panel principal**. Las reglas se paginan de 4 en 4 (páginas fuera de rango ajustadas a la
+  última) para no pasar de 40 componentes ni 4.000 caracteres en el peor caso con cabecera, aviso, meta y tres filas de
+  botones; tras activar una regla desde su modal se vuelve a la página en la que estaba. La pantalla de **🏦 Patrimonio**
+  va por filas (umbral e impuesto con **✏️ Editar**, interés y ciclo, destino y roles exentos con **🎭 Roles exentos**) y
+  **💼 Sueldos** lista cada rol en su fila con **✏️ Editar** (abre el modal con ese rol y su cantidad puestos), paginado
+  de 6 en 6, con **✏️ Fijar sueldo** y vuelta a Impuestos, Config Global y el panel; si el rol ya no tiene sueldo al
+  pulsar, avisa. Los mismos ids, modales, validaciones, reglas y auditoría; los formularios de regla, tramo, meta,
+  patrimonio, roles exentos y sueldo pintan su aviso o error en el mensaje del panel con `responderFormulario` (o en
+  privado V2 si no vienen de él).
+- **Reutilizable para filas de ajustes**: `paginarFilasAdmin` y `paginaDeItemAdmin` en
+  `src/adminPanel/pantallaAdmin.js` reparten listas de filas por número y presupuesto de caracteres y localizan la página
+  de un elemento, para las pantallas de ajustes de la fase 4.
+- **Tests, muestras y documentación**: nuevo `tests/adminPanel1350.test.js` (pantallas por filas con cabecera y botón por
+  fila, modal de activar/desactivar y de sueldo con valores puestos, regla y rol que ya no existen al pulsar, activar
+  desde la página 2 y volver a ella, peor caso de 40 componentes, regla por defecto y sin reglas, tramos vacíos y con
+  tramos, página fuera de rango con 100 reglas y 80 sueldos, sueldo 0, regla con ID inexistente, meta y tramos
+  guardados y quitados, patrimonio con exentos, formularios desde el panel y en privado, mensajes antiguos y sin
+  permiso); actualizados `tests/adminImpuestosPanel.test.js` y `tests/adminPanelListasV2.test.js`. Ampliado
+  `scripts/muestra-paneladmin.js` con las muestras en `/var/tmp/dev/opencode/muestras-1350/`
+  (`1350-01-impuestos-home`, `1350-02-impuestos-meta-guardada`, `1350-03-impuestos-regla-inexistente`,
+  `1350-04-impuestos-sin-reglas`, `1350-05-patrimonio`, `1350-06-patrimonio-exentos`, `1350-07-sueldos`,
+  `1350-08-sueldo-quitado`, `1350-09-impuestos-pagina-2`, `1350-10-regla-ya-no-existe` y
+  `1350-11-rol-ya-no-existe`, en PNG y HTML). Actualizados `docs/FUNCIONALIDADES.md`,
+  `docs/planificacion/TAREAS.md` (T-187) y `docs/SIGUIENTES_PASOS.md` (fase 3 cerrada). Sin migraciones.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (463 suites, 5591 tests).
+
 ## 2027-01-02 (🛡️ Panel admin: Economía y Más economía por filas, #1349)
 
 - **Economía y depósito por filas** en `src/adminPanel/settings/economia.js`: la pantalla que abre `paneladmin_cfg_economia`

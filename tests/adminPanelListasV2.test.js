@@ -95,7 +95,7 @@ async function pulsar(customId, extra = {}) {
     const guildId = extra.guildId || i.guildId;
     const payload = await (async () => {
         await paneladmin.handleButton(i.client, { ...i, guild: servidor(guildId) });
-        return ultimo(i.update);
+        return ultimo(i.editReply) || ultimo(i.update);
     })();
     expect(payload).toBeDefined();
     expect(ultimo(i.reply)?.content || "").not.toContain("Error al procesar");
