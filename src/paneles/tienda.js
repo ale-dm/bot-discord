@@ -274,7 +274,7 @@ function buildHistorialCompras(historial, pagina) {
     const filas = pag.items;
     const totalGastado = filas.reduce((acc, h) => acc - h.cantidad, 0);
     const titulo = `## Página ${pagina} de ${totalPaginas}`;
-    const pie = `-# Página ${pagina} de ${totalPaginas} | Total mostrado: ${totalGastado} monedas`;
+    const pie = `-# Total mostrado: ${totalGastado} monedas`;
     const nav = filaNavHistorial(pagina, totalPaginas);
     const etiquetas = contarEtiquetas(cabecera) + contarEtiquetas(nav);
     const fijo = pie.length + `### ${TITULO_SECCION.compras}\n-# Sección abierta`.length + 40;

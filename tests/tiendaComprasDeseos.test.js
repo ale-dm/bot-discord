@@ -87,7 +87,9 @@ test("Mis compras pone cada compra en su fila, pagina y conserva lo gastado en l
     expect(texto(payload1)).toContain("### 🧾 Mis compras\n-# Sección abierta");
     expect(texto(payload1)).toContain("### 🧾 Compra en tienda: Cosa 5");
     expect(texto(payload1)).toContain("Gastado: 105 monedas");
-    expect(texto(payload1)).toContain("Página 1 de 2 | Total mostrado: ");
+    expect(texto(payload1)).toContain("## Página 1 de 2");
+    expect(texto(payload1)).toContain("Total mostrado: ");
+    expect(texto(payload1).match(/Página 1 de 2/g)).toHaveLength(1);
     expect(ids(payload1)).toEqual(expect.arrayContaining(["tienda_portada", "historial_prev_1", "historial_next_1"]));
     expect(
         botones(payload1)

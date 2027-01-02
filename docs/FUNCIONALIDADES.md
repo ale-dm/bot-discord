@@ -731,7 +731,7 @@ a cualquiera para regalarlo, venderlo a la tienda o ponerlo en el mercado; las a
 de regalo y venta conservan sus textos y botones, y **◀ Inventario** vuelve al inventario.
 
 **Mis compras** (#1321) pone cada compra en su fila con su descripción, la fecha y lo gastado, y pagina de cinco en cinco;
-el pie sigue mostrando la página y el total gastado en esa página. **Mis deseos** (#1321) pone cada objeto seguido en su
+el título muestra la página y el pie el total gastado en esa página. **Mis deseos** (#1321) pone cada objeto seguido en su
 fila con su precio y si está agotado y su botón **✖ Quitar** (ya no hay desplegable), paginado de cinco en cinco hasta 25;
 pulsar **✖ Quitar** dos veces seguidas no vuelve a añadir el deseo. El DM de la lista de deseos sale en Components V2 con
 el mismo aviso de antes.

@@ -5,7 +5,7 @@ Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanza
 ## 2027-01-02 (🧾 Mis compras, ⭐ Mis deseos y su aviso en Components V2, #1321)
 
 - **🧾 Mis compras de `/tienda`**: cada compra va en su fila con su descripción, la fecha y lo gastado, paginada de cinco en
-  cinco, con **⬅️ Anterior** y **Siguiente ➡️**; el pie sigue mostrando la página y el total mostrado en esa página. El
+  cinco, con **⬅️ Anterior** y **Siguiente ➡️**; el título muestra la página y el pie el total mostrado en esa página. El
   vacío dice que no hay compras todavía y mantiene **◀ Secciones**.
 - **⭐ Mis deseos de `/tienda`**: cada deseo va en su fila con su precio (y «❌ agotado» si lo está) y su botón **✖ Quitar**
   (desaparece el desplegable), paginado de cinco en cinco para que todos los deseos tengan botón (hasta 25). Quitar dos
