@@ -5,7 +5,7 @@ const repo = require("../repositorios/dinero");
 const dinero = require("../systems/dinero");
 const adminAudit = require("../systems/adminAudit");
 const { modalConCampos, usuarioElegido, opcionElegida } = require("./common");
-const { responderPantallaAdmin } = require("./pantallaAdmin");
+const { enPanel, responderFormulario } = require("./pantallaAdmin");
 const vistas = require("./bankVistas");
 
 // Dónde va el saldo que se modifica: efectivo, banco o dinero negro.
@@ -16,30 +16,6 @@ const DESTINOS_SALDO = [
 ];
 
 const gremioDe = (interaction) => interaction.guild?.name || "";
-
-/** Edita el mensaje del panel con una pantalla del banco (o abre en privado si Discord no deja editarlo). */
-const enPanel = (interaction, construir) => responderPantallaAdmin(interaction, construir, { edicion: true });
-
-/** Respuesta nueva privada en V2 (cuando un formulario no viene de un mensaje o el mensaje ya no se puede editar). */
-const enPrivado = (interaction, construir) => responderPantallaAdmin(interaction, construir, { edicion: false, efimero: true });
-
-/** Si la interacción (un formulario) se abrió desde un mensaje del panel, se puede editar ese mismo mensaje. */
-const vieneDeMensaje = (interaction) => typeof interaction.isFromMessage === "function" && interaction.isFromMessage();
-
-/**
- * Pinta el resultado de un formulario (o un error) donde corresponda: en el panel si se abrió desde su mensaje y se
- * puede editar; si no, en una respuesta privada nueva. El contenido ya se construyó antes, así que el respaldo no
- * repite la operación.
- */
-async function responderFormulario(interaction, construir) {
-    if (!vieneDeMensaje(interaction)) return enPrivado(interaction, construir);
-    try {
-        return await enPanel(interaction, construir);
-    } catch (e) {
-        if (!interaction.deferred && !interaction.replied) return enPrivado(interaction, construir);
-        throw e;
-    }
-}
 
 async function accionModificar(interaction) {
     await enPanel(interaction, () => vistas.buildPromptUsuario("paneladmin_bank_modificar", gremioDe(interaction)));

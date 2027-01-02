@@ -5,7 +5,7 @@ const xp = require("../../systems/xpSystem");
 const xpEnvios = require("../../discord/envios/xp");
 const adminAudit = require("../../systems/adminAudit");
 const { modalConCampos, usuarioElegido } = require("../common");
-const { COLOR_EXITO, COLOR_NEUTRO, pantallaConfirmacionAdmin, pantallaResultadoAdmin } = require("../pantallaAdmin");
+const { COLOR_EXITO, COLOR_NEUTRO, pantallaConfirmacionAdmin, pantallaResultadoAdmin, responderFormulario } = require("../pantallaAdmin");
 const { asegurar } = require("../../systems/miembrosPresentes");
 
 const gremioDe = (interaction) => interaction.guild?.name || "";
@@ -116,15 +116,16 @@ async function modalConfirmarReset(interaction) {
         await interaction.reply({ content: "ID inválido.", flags: MessageFlags.Ephemeral });
         return true;
     }
-    const payload = pantallaConfirmacionAdmin({
-        titulo: "¿Confirmar reseteo de XP?",
-        detalle: `Esto borra el nivel, XP y racha de <@${userId}> de forma irreversible.`,
-        confirmarId: `paneladmin_levels_confirm_reset_${userId}`,
-        cancelarId: "paneladmin_levels_cancel",
-        gremio: gremioDe(interaction),
-        ...volverUsuarios,
-    });
-    await interaction.reply({ ...payload, flags: payload.flags | MessageFlags.Ephemeral });
+    await responderFormulario(interaction, () =>
+        pantallaConfirmacionAdmin({
+            titulo: "¿Confirmar reseteo de XP?",
+            detalle: `Esto borra el nivel, XP y racha de <@${userId}> de forma irreversible.`,
+            confirmarId: `paneladmin_levels_confirm_reset_${userId}`,
+            cancelarId: "paneladmin_levels_cancel",
+            gremio: gremioDe(interaction),
+            ...volverUsuarios,
+        }),
+    );
     return true;
 }
 

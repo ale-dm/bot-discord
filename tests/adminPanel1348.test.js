@@ -201,7 +201,7 @@ describe("auditoría por filas", () => {
 });
 
 describe("confirmaciones destructivas con vuelta", () => {
-    test("reset de XP: confirmación V2, cancelar vuelve a su sección y el resultado deja volver a usuarios", async () => {
+    test("reset de XP: confirmación V2 en el panel, cancelar vuelve a su sección y el resultado deja volver a usuarios", async () => {
         const g = nuevoServidor();
         const u = "130000000000000001";
         xp.setConfig(g, "streak_enabled", "0");
@@ -212,9 +212,11 @@ describe("confirmaciones destructivas con vuelta", () => {
             fields: { getSelectedUsers: () => new Map([[u, {}]]) },
         });
         await paneladmin.handleModal(modal.client, modal);
-        const confirmar = ultimo(modal.reply);
+        expect(modal.deferUpdate).toHaveBeenCalledTimes(1);
+        expect(modal.reply).not.toHaveBeenCalled();
+        const confirmar = ultimo(modal.editReply);
         comprobarV2(confirmar);
-        expect(confirmar.flags & EPHEMERAL).toBe(EPHEMERAL);
+        expect(confirmar.flags & EPHEMERAL).toBe(0);
         expect(texto(confirmar)).toContain("¿Confirmar reseteo de XP?");
         expect(ids(confirmar)).toEqual([`paneladmin_levels_confirm_reset_${u}`, "paneladmin_levels_cancel", "paneladmin_levels_users"]);
 
@@ -229,6 +231,43 @@ describe("confirmaciones destructivas con vuelta", () => {
         expect(texto(resultado)).toContain("XP reseteada");
         expect(ids(resultado)).toEqual(["paneladmin_levels_users"]);
         expect(db.prepare("SELECT xp_total FROM xp_users WHERE guildId = ? AND userId = ?").get(g, u)).toBeUndefined();
+    });
+
+    test("la confirmación de reset de XP sale en privado si no viene de un mensaje o el panel ya no se puede editar", async () => {
+        const g = nuevoServidor();
+        const u = "130000000000000003";
+        xp.setConfig(g, "streak_enabled", "0");
+        const campos = { getSelectedUsers: () => new Map([[u, {}]]) };
+        const fuera = interaccion({
+            guildId: g,
+            customId: "paneladmin_levels_user_reset_modal",
+            isFromMessage: () => false,
+            fields: campos,
+        });
+        await paneladmin.handleModal(fuera.client, fuera);
+        expect(fuera.reply).not.toHaveBeenCalled();
+        expect(fuera.deferReply).toHaveBeenCalledWith({ flags: EPHEMERAL });
+        const privada = ultimo(fuera.editReply);
+        comprobarV2(privada);
+        expect(privada.flags & EPHEMERAL).toBe(0);
+        expect(texto(privada)).toContain("¿Confirmar reseteo de XP?");
+        expect(ids(privada)).toEqual([`paneladmin_levels_confirm_reset_${u}`, "paneladmin_levels_cancel", "paneladmin_levels_users"]);
+
+        const caida = interaccion({
+            guildId: g,
+            customId: "paneladmin_levels_user_reset_modal",
+            deferUpdate: jest.fn(async () => {
+                throw new Error("Unknown Message");
+            }),
+            fields: campos,
+        });
+        await paneladmin.handleModal(caida.client, caida);
+        expect(caida.deferUpdate).toHaveBeenCalledTimes(1);
+        expect(caida.deferReply).toHaveBeenCalledWith({ flags: EPHEMERAL });
+        expect(caida.reply).not.toHaveBeenCalled();
+        const respaldo = ultimo(caida.editReply);
+        comprobarV2(respaldo);
+        expect(texto(respaldo)).toContain("¿Confirmar reseteo de XP?");
     });
 
     test("confirmar dos veces el reset de XP mantiene el comportamiento de siempre y no rompe", async () => {

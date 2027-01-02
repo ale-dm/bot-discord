@@ -8,7 +8,9 @@
   `elecciones.js` y `economiaExtra.js`: reset de XP, limpiar strikes, quitar rol temporal, elecciones y cancelar torneo usan
   la confirmación V2 con **Sí** / **Cancelar**; tras confirmar o cancelar siempre queda un botón para volver a su sección
   (resultado con **◀ Usuarios**, **◀ Roles temporales** o la propia portada de la sección). `paneladmin_cancel` se conserva
-  para el banco y los mensajes antiguos; el reset de XP usa `paneladmin_levels_cancel` para volver a Niveles. Se mantienen
+  para el banco y los mensajes antiguos; el reset de XP usa `paneladmin_levels_cancel` para volver a Niveles. La
+  confirmación del reset de XP abierta desde su formulario se pinta en el mismo mensaje del panel si viene de uno y se
+  puede editar, y en privado si no (como el banco, con `responderFormulario` ahora en `pantallaAdmin.js`). Se mantienen
   ids, reglas, permisos, auditoría y cobros; confirmar dos veces hace lo mismo que antes.
 - **Tests, muestras y documentación**: nuevo `tests/adminPanel1348.test.js` (historial global y auditoría por filas, páginas
   fuera de rango y listas vacías, límites con textos largos, auditoría de consulta solo al abrir, confirmaciones y
@@ -21,7 +23,7 @@
   `1348-09-confirmar-quitar-rol`, `1348-10-resultado-quitar-rol`, `1348-11-confirmar-cancelar-elecciones` y
   `1348-12-confirmar-cancelar-torneo`). Actualizados `docs/FUNCIONALIDADES.md`, `docs/planificacion/TAREAS.md` (T-185) y
   `docs/SIGUIENTES_PASOS.md`. Sin migraciones.
-  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (461 suites, 5550 tests).
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (461 suites, 5551 tests).
 
 ## 2027-01-02 (🏦 Panel admin: banco por filas en Components V2, #1347)
 
