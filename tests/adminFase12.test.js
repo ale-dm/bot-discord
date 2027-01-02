@@ -535,7 +535,7 @@ describe("#424 /mensaje programado", () => {
         programados.cancelar(pendiente.id, G);
     });
 
-    test("cancelar lo borra, borra el texto y queda auditado", async () => {
+    test("cancelar pide confirmación, lo borra, borra el texto y queda auditado", async () => {
         const g = nuevoServidor();
         const r = programados.programar({
             guildId: g,
@@ -547,6 +547,12 @@ describe("#424 /mensaje programado", () => {
         expect(r.ok).toBe(true);
         const sel = interaccion({ guildId: g, customId: "paneladmin_sis_msgs_cancelar", values: [String(r.id)] });
         await extras.handleExtrasSelect(sel);
+        expect(textoV2(ultimo(sel.editReply))).toContain(`¿Cancelar el mensaje #${r.id}?`);
+        expect(programados.listarPendientes(g)).toHaveLength(1);
+        expect(filasAuditoria(g, "mensaje")).toHaveLength(0);
+
+        const ok = interaccion({ guildId: g, customId: `paneladmin_sis_msgs_cancelar_ok_${r.id}` });
+        await extras.handleExtrasButton(ok);
         expect(programados.listarPendientes(g)).toHaveLength(0);
         expect(db.prepare("SELECT estado, texto FROM mensajes_programados WHERE id = ?").get(r.id)).toEqual({
             estado: "cancelado",

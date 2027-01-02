@@ -12,19 +12,24 @@
   adjunto igual que antes) y **◀ Sistema**; lanzar mantiene `deferUpdate` + `editReply`, la auditoría `tarea.manual` y
   muestra «✅ Tarea lanzada», «⏳ Esa tarea ya está en marcha» o «❌ La tarea falló» con el error debajo (y «❌ Esa tarea
   ya no existe»). **✉️ Mensajes** va en filas paginadas de 6 en 6 con número, destino, hora y caracteres, sin el texto,
-  y **🗑️ Cancelar** en cada fila; cancelar borra el mensaje, audita `mensaje.cancelado` y repinta la lista con el
-  aviso, y si ya salió o se canceló avisa con «❌ Ese mensaje ya no está pendiente» sin auditar de más. Se conservan
+  y **🗑️ Cancelar** en cada fila: abre la confirmación «¿Cancelar el mensaje #N?» con destinatario, hora y caracteres
+  (nunca el texto), **🗑️ Sí, cancelar** y **↩️ No, volver** (también desde el desplegable anterior
+  `paneladmin_sis_msgs_cancelar`); cancelar solo borra y audita `mensaje.cancelado` al confirmar, repinta la lista con
+  el aviso y, si al confirmar ya salió o se canceló, avisa con «❌ Ese mensaje ya no está pendiente» sin auditar de más.
+  Se conservan
   todos los `customId` (también el desplegable de tareas, el de cancelar mensajes y la paginación), los permisos, las
   reglas, las auditorías y los tiempos, y todo cabe en 40 componentes y 4.000 caracteres (también con 25 tareas o 20
   mensajes de destino largo).
 - **Tests, muestras y documentación**: nuevo `tests/adminPanel1366.test.js` (sin copias, copia de hoy existente y
   confirmación de sustituir, copia hecha con `deferUpdate`, no íntegra y error, tareas con sus estados, confirmación,
   en curso, fallida, inexistente, 25 tareas paginadas y desplegable de antes, 0 mensajes, filas sin el texto, cancelar
-  y pulsar dos veces, mensaje ya enviado y desplegable de antes, mensajes viejos, sin permiso y doble pulsación) y
+  con confirmación y confirmar dos veces, mensaje ya enviado o que sale antes de confirmar, desplegable de antes,
+  mensajes viejos, sin permiso y doble pulsación) y
   actualizados `tests/adminFase12.test.js` y `tests/adminPanelListasV2.test.js` a V2. Ampliado
   `scripts/muestra-paneladmin.js` (con `--solo-1366` y la ejecución completa llamando también a `guardarPanel1366`) con
-  las muestras en `/var/tmp/dev/opencode/muestras-1366-1798900498/` (`1366-01-copias-sin-copias` a
-  `1366-17-mensajes-20-ultima`, PNG y HTML). Actualizados `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md`,
+  las muestras en `/var/tmp/dev/opencode/muestras-1366-1798901113/` (`1366-01-copias-sin-copias` a
+  `1366-18-mensajes-20-ultima`, incluida `1366-15-mensajes-confirmar`, PNG y HTML). Actualizados
+  `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md`,
   `docs/planificacion/TAREAS.md` (T-203) y el mapa del panel. Sin migraciones. `nice -n 19 ionice -c 3 npm run check --
   --maxWorkers=2` en verde (479 suites, 5.860 tests).
 

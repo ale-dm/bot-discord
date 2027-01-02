@@ -25,6 +25,7 @@ const {
     tareaNoExiste,
     buildMensajes,
     resultadoMensajeNoPendiente,
+    buildConfirmarCancelarMensaje,
 } = require("./sistemaExtrasVistas");
 
 const log = createLogger("Sistema");
@@ -111,6 +112,16 @@ function csvDeTareas() {
     return BOM + `${["tarea;horario;ultima_ejecucion;resultado;ms;error", ...filas].join("\n")}\n`;
 }
 
+async function mostrarConfirmacionCancelar(interaction, id) {
+    const gremio = gremioDe(interaction);
+    const m = programados.listarPendientes(interaction.guildId).find((x) => x.id === Number(id));
+    await responderPantallaAdmin(
+        interaction,
+        () => (m ? buildConfirmarCancelarMensaje(m, { gremio }) : resultadoMensajeNoPendiente(gremio)),
+        { edicion: true },
+    );
+}
+
 async function cancelarMensaje(interaction, id) {
     const gremio = gremioDe(interaction);
     const r = programados.cancelar(Number(id), interaction.guildId);
@@ -165,9 +176,14 @@ async function handleExtrasButton(interaction) {
     }
     const lanzar = /^paneladmin_sis_tarea_ok_(\d+)$/.exec(id);
     if (lanzar) return lanzarTarea(interaction, Number(lanzar[1]));
+    const confirmarCancelar = /^paneladmin_sis_msgs_cancelar_ok_(\d+)$/.exec(id);
+    if (confirmarCancelar) {
+        await cancelarMensaje(interaction, Number(confirmarCancelar[1]));
+        return true;
+    }
     const cancelar = /^paneladmin_sis_msgs_cancelar_(\d+)$/.exec(id);
     if (cancelar) {
-        await cancelarMensaje(interaction, Number(cancelar[1]));
+        await mostrarConfirmacionCancelar(interaction, Number(cancelar[1]));
         return true;
     }
     return false;
@@ -180,7 +196,7 @@ async function handleExtrasSelect(interaction) {
         return true;
     }
     if (id === "paneladmin_sis_msgs_cancelar") {
-        await cancelarMensaje(interaction, Number(interaction.values[0]));
+        await mostrarConfirmacionCancelar(interaction, Number(interaction.values[0]));
         return true;
     }
     return false;

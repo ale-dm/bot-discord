@@ -3084,15 +3084,21 @@ async function guardarPanel1366() {
     });
     await boton("1366-14-mensajes-lista", "Panel admin · ✉️ Mensajes programados por filas con su cancelar", "paneladmin_sis_msgs", gMsgs);
     await boton(
-        "1366-15-mensajes-cancelado",
-        "Panel admin · ✉️ Mensaje cancelado y aviso en la lista",
+        "1366-15-mensajes-confirmar",
+        "Panel admin · ✉️ Confirmación de cancelar un mensaje",
         `paneladmin_sis_msgs_cancelar_${m1.id}`,
         gMsgs,
     );
     await boton(
-        "1366-16-mensajes-ya-no-pendiente",
-        "Panel admin · ✉️ Cancelar otra vez un mensaje ya cancelado",
-        `paneladmin_sis_msgs_cancelar_${m1.id}`,
+        "1366-16-mensajes-cancelado",
+        "Panel admin · ✉️ Mensaje cancelado y aviso en la lista",
+        `paneladmin_sis_msgs_cancelar_ok_${m1.id}`,
+        gMsgs,
+    );
+    await boton(
+        "1366-17-mensajes-ya-no-pendiente",
+        "Panel admin · ✉️ Confirmar otra vez un mensaje ya cancelado",
+        `paneladmin_sis_msgs_cancelar_ok_${m1.id}`,
         gMsgs,
     );
     for (let i = 0; i < 20; i++) {
@@ -3107,7 +3113,7 @@ async function guardarPanel1366() {
         });
     }
     const paginasMensajes = await seguirPantalla("paneladmin_sis_msgs", { guildId: gMsgsLargo });
-    await guardarExtremos("1366-17-mensajes-20", "Panel admin · ✉️ 20 mensajes programados paginados", paginasMensajes);
+    await guardarExtremos("1366-18-mensajes-20", "Panel admin · ✉️ 20 mensajes programados paginados", paginasMensajes);
 }
 
 async function main() {

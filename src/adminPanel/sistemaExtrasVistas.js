@@ -31,6 +31,7 @@ const PREFIJO_TAREA_SEL = "paneladmin_sis_tarea_sel_";
 const ID_MSGS = "paneladmin_sis_msgs";
 const PAGINAS_MSGS = "paneladmin_sis_msgs_p";
 const PREFIJO_MSGS_CANCELAR = "paneladmin_sis_msgs_cancelar_";
+const PREFIJO_MSGS_CANCELAR_OK = "paneladmin_sis_msgs_cancelar_ok_";
 const MAX_FILAS = 6;
 const PRESUPUESTO = 3000;
 const ETIQUETA_LANZAR = "Lanzar ▸";
@@ -233,6 +234,27 @@ function resultadoMensajeNoPendiente(gremio = "") {
     });
 }
 
+/** Confirmación V2 de cancelar un mensaje: destinatario, hora y caracteres, nunca el texto. */
+function buildConfirmarCancelarMensaje(m, { gremio = "" } = {}) {
+    const nombre = m.destinoNombre ? ` (${nombreLimpio(m.destinoNombre)})` : "";
+    const detalle = [
+        `**Destinatario:** <@${m.destinoId}>${nombre}`,
+        `**Hora:** <t:${Math.floor(m.enviarEn / 1000)}:F>`,
+        `**Caracteres:** ${m.caracteres}`,
+    ].join("\n");
+    return pantallaConfirmacionAdmin({
+        titulo: `¿Cancelar el mensaje #${m.id}?`,
+        detalle,
+        confirmarId: `${PREFIJO_MSGS_CANCELAR_OK}${m.id}`,
+        confirmarEtiqueta: "🗑️ Sí, cancelar",
+        cancelarId: ID_MSGS,
+        cancelarEtiqueta: "↩️ No, volver",
+        volverId: null,
+        color: COLOR_AVISO,
+        gremio,
+    });
+}
+
 module.exports = {
     VOLVER,
     ID_COPIAS,
@@ -244,6 +266,7 @@ module.exports = {
     ID_MSGS,
     PAGINAS_MSGS,
     PREFIJO_MSGS_CANCELAR,
+    PREFIJO_MSGS_CANCELAR_OK,
     kb,
     gremioDe,
     resultadoCopia,
@@ -255,4 +278,5 @@ module.exports = {
     tareaNoExiste,
     buildMensajes,
     resultadoMensajeNoPendiente,
+    buildConfirmarCancelarMensaje,
 };

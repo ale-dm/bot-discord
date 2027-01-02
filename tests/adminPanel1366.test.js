@@ -1,7 +1,7 @@
 // 🩺 Panel admin (#1366): copias, tareas programadas y mensajes programados en Components V2 por filas. Conserva
 // ids, permisos, reglas, auditoría y el CSV adjunto; cubre sin copias, copia de hoy existente y confirmación de
 // sustituir, fallo e integridad de la copia, tarea en curso/fallida/inexistente, 25 tareas paginadas, 0 mensajes,
-// cancelar un mensaje (y otro ya enviado o pulsado dos veces), datos y mensajes anteriores, y sin permiso de admin.
+// cancelar un mensaje con confirmación (confirmar dos veces, otro ya enviado), datos y mensajes anteriores, y sin permiso de admin.
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
@@ -428,16 +428,37 @@ describe("✉️ Mensajes programados", () => {
         expect(botones(payload).find((b) => b.custom_id === `paneladmin_sis_msgs_cancelar_${r1.id}`).label).toBe("🗑️ Cancelar");
     });
 
-    test("cancelar borra el mensaje, audita y repinta; pulsar dos veces avisa sin auditar de más", async () => {
+    test("cancelar pide confirmación y solo confirma; confirmar dos veces avisa sin auditar de más", async () => {
         const g = nuevoServidor();
         const r = programados.programar({
             guildId: g,
             autorId: ADMIN,
             destinoId: "600000000000000003",
+            destinoNombre: "Ana",
             texto: "secreto",
             enviarEn: Date.now() + 3600_000,
         });
-        const { payload, i } = await cerrar(`paneladmin_sis_msgs_cancelar_${r.id}`, { guildId: g });
+        const confirmar = await cerrar(`paneladmin_sis_msgs_cancelar_${r.id}`, { guildId: g });
+        expect(confirmar.i.deferUpdate).toHaveBeenCalledWith();
+        expect(titulo(confirmar.payload)).toBe(`¿Cancelar el mensaje #${r.id}?`);
+        const t = texto(confirmar.payload);
+        expect(t).toContain("**Destinatario:** <@600000000000000003> (Ana)");
+        expect(t).toMatch(/\*\*Hora:\*\* <t:\d+:F>/);
+        expect(t).toContain("**Caracteres:** 7");
+        expect(t).not.toContain("secreto");
+        expect(ids(confirmar.payload)).toEqual(expect.arrayContaining([`paneladmin_sis_msgs_cancelar_ok_${r.id}`, "paneladmin_sis_msgs"]));
+        expect(botones(confirmar.payload).find((b) => b.custom_id === `paneladmin_sis_msgs_cancelar_ok_${r.id}`).label).toBe(
+            "🗑️ Sí, cancelar",
+        );
+        expect(botones(confirmar.payload).find((b) => b.custom_id === "paneladmin_sis_msgs").label).toBe("↩️ No, volver");
+        expect(programados.listarPendientes(g)).toHaveLength(1);
+        expect(auditoria(g, "mensaje.cancelado")).toBe(0);
+
+        const volver = await cerrar("paneladmin_sis_msgs", { guildId: g });
+        expect(texto(volver.payload)).toContain(`**#${r.id}**`);
+        expect(programados.listarPendientes(g)).toHaveLength(1);
+
+        const { payload, i } = await cerrar(`paneladmin_sis_msgs_cancelar_ok_${r.id}`, { guildId: g });
         expect(i.deferUpdate).toHaveBeenCalledWith();
         expect(texto(payload)).toContain(`🗑️ Mensaje #${r.id} cancelado.`);
         expect(texto(payload)).toContain("No hay ningún mensaje pendiente.");
@@ -448,13 +469,13 @@ describe("✉️ Mensajes programados", () => {
         });
         expect(auditoria(g, "mensaje.cancelado")).toBe(1);
 
-        const otraVez = await cerrar(`paneladmin_sis_msgs_cancelar_${r.id}`, { guildId: g });
+        const otraVez = await cerrar(`paneladmin_sis_msgs_cancelar_ok_${r.id}`, { guildId: g });
         expect(titulo(otraVez.payload)).toBe("❌ Ese mensaje ya no está pendiente");
         expect(texto(otraVez.payload)).toContain("ya había salido o se canceló");
         expect(auditoria(g, "mensaje.cancelado")).toBe(1);
     });
 
-    test("cancelar uno ya enviado y el desplegable de antes: error V2 sin auditar", async () => {
+    test("cancelar uno ya enviado o si sale antes de confirmar; el desplegable de antes también pide confirmación", async () => {
         const g = nuevoServidor();
         const r = programados.programar({
             guildId: g,
@@ -479,9 +500,30 @@ describe("✉️ Mensajes programados", () => {
             texto: "pendiente",
             enviarEn: Date.now() + 3600_000,
         });
-        const cancelado = await elegir("paneladmin_sis_msgs_cancelar", [String(pendiente.id)], { guildId: g });
-        comprobarV2(cancelado.payload, "desplegable viejo cancelar");
+        const eleccion = await elegir("paneladmin_sis_msgs_cancelar", [String(pendiente.id)], { guildId: g });
+        comprobarV2(eleccion.payload, "desplegable viejo cancelar");
+        expect(titulo(eleccion.payload)).toBe(`¿Cancelar el mensaje #${pendiente.id}?`);
+        expect(ids(eleccion.payload)).toContain(`paneladmin_sis_msgs_cancelar_ok_${pendiente.id}`);
+        expect(programados.listarPendientes(g).map((m) => m.id)).toContain(pendiente.id);
+        expect(auditoria(g, "mensaje.cancelado")).toBe(0);
+
+        const cancelado = await cerrar(`paneladmin_sis_msgs_cancelar_ok_${pendiente.id}`, { guildId: g });
         expect(texto(cancelado.payload)).toContain(`🗑️ Mensaje #${pendiente.id} cancelado.`);
+        expect(auditoria(g, "mensaje.cancelado")).toBe(1);
+
+        const saleAntes = programados.programar({
+            guildId: g,
+            autorId: ADMIN,
+            destinoId: "600000000000000006",
+            texto: "sale entre medias",
+            enviarEn: Date.now() + 3600_000,
+        });
+        const confirmar = await cerrar(`paneladmin_sis_msgs_cancelar_${saleAntes.id}`, { guildId: g });
+        expect(titulo(confirmar.payload)).toBe(`¿Cancelar el mensaje #${saleAntes.id}?`);
+        db.prepare("UPDATE mensajes_programados SET estado = 'enviado', texto = NULL WHERE id = ?").run(saleAntes.id);
+        const tarde = await cerrar(`paneladmin_sis_msgs_cancelar_ok_${saleAntes.id}`, { guildId: g });
+        expect(titulo(tarde.payload)).toBe("❌ Ese mensaje ya no está pendiente");
+        expect(texto(tarde.payload)).toContain("ya había salido o se canceló");
         expect(auditoria(g, "mensaje.cancelado")).toBe(1);
     });
 });
@@ -514,6 +556,7 @@ describe("🩺 Extras: mensajes viejos, permisos y doble pulsación", () => {
             "paneladmin_sis_tarea_ok_0",
             "paneladmin_sis_msgs",
             "paneladmin_sis_msgs_cancelar_1",
+            "paneladmin_sis_msgs_cancelar_ok_1",
         ]) {
             const i = interaccion({ customId, guildId: g, admin: false });
             await paneladmin.handleButton(i.client, i);
