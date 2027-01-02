@@ -319,7 +319,7 @@ describe("🧙 el Duende lo propone desde el chat", () => {
         expect(mockPeticiones[1].contents.at(-1).parts[0].functionResponse.response).toMatchObject({ propuesta_enviada: true });
         expect(i.enviados[0]).toBe("Venga, a ver si tienes narices.");
         const propuesta = i.enviados[1];
-        expect(propuesta.embeds[0].data.title).toBe("🧙 El Duende te reta a 🪨 Piedra, papel o tijera");
+        expect(textoV2(propuesta)).toContain("## 🧙 El Duende te reta a 🪨 Piedra, papel o tijera");
         expect(ids(propuesta)).toEqual([
             expect.stringMatching(/^duende_acepto_ppt_ch-a_200_[0-9a-z]+$/),
             expect.stringMatching(/^duende_no_/),
@@ -345,7 +345,7 @@ describe("🧙 el Duende lo propone desde el chat", () => {
             propuesta_enviada: true,
         });
         expect(ctx.propuestas).toEqual([{ tipo: "partido", cantidad: 100, matchId: "pdp-3", eleccion: "home", userId: "ch-b" }]);
-        expect(propuestas.mensajePropuesta(ctx.propuestas[0]).embeds[0].data.description).toMatch(
+        expect(textoV2(propuestas.mensajePropuesta(ctx.propuestas[0]))).toMatch(
             /<@ch-b> apuesta \*\*100\*\* 🪙 a que \*\*gana Real Madrid\*\*[\s\S]*🧙 El Duende va con lo contrario: \*\*empate o gana Real Sociedad\*\*/,
         );
     });
@@ -384,11 +384,11 @@ describe("🧙 los botones de la propuesta", () => {
     test("solo la persona a la que se lo propuso; ❌ lo cierra sin mover dinero; caducada no vale", async () => {
         const [acepto, no] = ids(propuestas.mensajePropuesta({ tipo: "ppt", userId: "bt-a", cantidad: 100 }));
         expect((await pulsar(acepto, "bt-z")).reply.mock.calls[0][0].content).toMatch(/^⛔/);
-        expect((await pulsar(no, "bt-a")).update.mock.calls[0][0].embeds[0].data.description).toBe(
-            "❌ <@bt-a> ha dicho que no. No se ha movido dinero.",
+        expect(textoV2((await pulsar(no, "bt-a")).update.mock.calls[0][0])).toBe(
+            "## 🧙 Propuesta del Duende\n\n❌ <@bt-a> ha dicho que no. No se ha movido dinero.",
         );
         const vieja = propuestas.mensajePropuesta({ tipo: "ppt", userId: "bt-a", cantidad: 100 }, Date.now() - propuestas.CADUCA_MS - 1000);
-        expect((await pulsar(ids(vieja)[0], "bt-a")).update.mock.calls[0][0].embeds[0].data.description).toMatch(/^⌛/);
+        expect(textoV2((await pulsar(ids(vieja)[0], "bt-a")).update.mock.calls[0][0])).toContain("⌛ Esta propuesta ha caducado");
         expect(efectivo("bt-a")).toBe(1000);
     });
 
@@ -418,9 +418,9 @@ describe("🧙 los botones de la propuesta", () => {
 
     test("✅ en un préstamo: se hace y la propuesta pasa a ser su resumen; un segundo clic no da otro", async () => {
         const [acepto] = ids(propuestas.mensajePropuesta({ tipo: "prestamo", userId: "bt-c", cantidad: 300 }));
-        const embed = (await pulsar(acepto, "bt-c")).update.mock.calls[0][0].embeds[0].data;
-        expect(embed.title).toBe("🧙 Préstamo del Duende: 300 🪙");
-        expect(embed.description).toMatch(/Devuelve \*\*330\*\* 🪙 antes del <t:\d+:f>/);
+        const resumen = textoV2((await pulsar(acepto, "bt-c")).update.mock.calls[0][0]);
+        expect(resumen).toContain("## 🧙 Préstamo del Duende: 300 🪙");
+        expect(resumen).toMatch(/Devuelve \*\*330\*\* 🪙 antes del <t:\d+:f>/);
         expect(efectivo("bt-c")).toBe(1300);
         expect((await pulsar(acepto, "bt-c")).reply.mock.calls[0][0].content).toMatch(/Ya tienes un préstamo/);
         expect(efectivo("bt-c")).toBe(1300);

@@ -1195,6 +1195,11 @@ tijera por 200", "te apuesto 300 a que gana el Betis", "préstame 500". **Él so
 sale un mensaje con **✅ Acepto / ❌ No**, y el dinero solo se mueve si pulsas ✅. Solo lo puede aceptar a quien se lo
 propuso, y la propuesta caduca a los 10 minutos. Por voz no se ofrece (no hay botones).
 
+Todas las propuestas del Duende (préstamo, reto y apuesta) y su resumen salen en Components V2 con los mismos textos y
+botones (#1315). Las publicadas antes del cambio pasan al formato nuevo al pulsarlos; si Discord no deja editarlos, la
+pantalla se abre en un mensaje privado. Solo las puede aceptar su destinatario (el que figura en la propuesta), la
+mención no notifica a nadie y pulsar dos veces seguidas no mueve el dinero dos veces.
+
 - **Su dinero es como la banca del casino**: no tiene saldo. Si gana, lo apostado desaparece; si pierde, su parte del
   premio se crea. Lo que ganas paga el impuesto del servidor como cualquier reto. De **10 a 1.000 🪙**.
 - **🪨 Piedra, papel o tijera**: al aceptar, la propuesta se convierte en el mensaje del reto y eliges con sus botones;

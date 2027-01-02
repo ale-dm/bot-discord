@@ -84,14 +84,16 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   prueba manual T-150) y #1077 (recompensas, comparación, Plex y vitrina dibujados, prueba manual T-151). **Paquete 5
   terminado en `developer` con #999 (📌 Pendiente en `/perfil`, prueba manual T-147) y #692 (tarjeta con el color y
   el patrón de su rango y elección de un rango anterior, prueba manual T-152).**
-- **Épica del paso a Components V2 de la tienda** (#1312, #1313, #1314 y #1315): #1312 deja `/tienda` y sus extras
-  (catálogo, inventario, confirmación, historial, mercado, deseos, canjear y gestionar) en Components V2 con los mismos
-  textos y botones, #1313 deja `/subastas` (lista, ficha, elegir objeto y formularios) también en Components V2 y #1314
-  deja `/prestamo` y el DM de propuesta en Components V2; los mensajes publicados antes pasan al formato nuevo al
-  pulsarlos (o a un mensaje privado si Discord no deja editarlos). Sigue en este orden y en su PR: #1315 la propuesta
-  de préstamo del Duende. Las muestras aprobadas de `docs/planificacion/diseno/tienda/` y `scripts/muestra-tienda.js`
-  son el diseño para los pasos posteriores; #1312, #1313 y #1314 no rediseñan ni añaden imágenes, solo cambian el
-  formato.
+- **Épica del paso a Components V2 de la tienda** (#1312, #1313, #1314 y #1315): la fase 1 está completa en
+  `developer`: #1312 deja `/tienda` y sus extras (catálogo, inventario, confirmación, historial, mercado, deseos,
+  canjear y gestionar) en Components V2 con los mismos textos y botones, #1313 deja `/subastas` (lista, ficha, elegir
+  objeto y formularios), #1314 deja `/prestamo` y el DM de propuesta y #1315 deja la propuesta del Duende (préstamo,
+  reto y apuesta) y su resumen; los mensajes publicados antes pasan al formato nuevo al pulsarlos (o a un mensaje
+  privado si Discord no deja editarlos). Quedan las fases 2 a 5 de la épica #1327 (#1316-#1326) con el diseño de las
+  muestras aprobadas de `docs/planificacion/diseno/tienda/` y `scripts/muestra-tienda.js`: tienda (portada por
+  secciones y su dibujo, catálogo con un botón Comprar por objeto, inventario, confirmación, mercado y gestionar, mis
+  compras y mis deseos), subastas (lista por filas y ficha con el lote), préstamos (portada con el del Duende y ficha y
+  propuesta con dibujo) y el barrido de luz en portadas y ficha. La fase 1 no rediseñó ni añadió imágenes.
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
   bot por nivel (`src/systems/ventajas.js`). Los roles de administración ya solo dan acceso a canales.
 - **Releases por versión**: desde #835 cada PR `developer → main` es una release con versión `vX.Y.Z` en `package.json`,
@@ -108,7 +110,7 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   `117_voz_frases`, la `118_voz_diccionario`, la `119_casino_acl` y la `120_perfil_tarjeta`); la siguiente libre es la
   `121`; se mira siempre en `src/core/migrations`.
 - **Agentes**: Claude orquesta desde T3 Code y DeepSeek (`programador`) hace las tareas; se empieza con `/tarea <issue>`. Ver [AGENTS.md](../AGENTS.md).
-- `npm run check` (lint y formato con Bun, con los límites de `eslint.config.js`, y Jest): 5.322 tests. Con la máquina cargada fallan a veces
+- `npm run check` (lint y formato con Bun, con los límites de `eslint.config.js`, y Jest): 5.329 tests. Con la máquina cargada fallan a veces
   los de rendimiento y los que lanzan otro proceso (`plex:check`); pasan al repetirlos.
 
 ## 2. Lo primero, en este orden

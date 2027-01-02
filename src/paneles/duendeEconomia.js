@@ -6,11 +6,15 @@ const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("
 const retos = require("../systems/retos");
 const prestamos = require("../systems/prestamos");
 const { ladoTexto, contrarioTexto } = require("./retos");
+const { aV2 } = require("./v2");
 const { fmtNumero, ts } = require("../core/formato");
 
 /** Lo que vale una propuesta sin aceptar. */
 const CADUCA_MS = 10 * 60 * 1000;
 const COLOR = 0x8e44ad;
+
+// Todas las propuestas del Duende y su resumen salen en Components V2, sin menciones que notifiquen.
+const enV2 = (payload) => aV2({ ...payload, allowedMentions: { parse: [] } });
 
 /** duende_{acepto|no}_{ppt|partido|prestamo}_{userId}_{cantidad}_{caduca, en s y base 36}[_{eleccion}_{matchId}] */
 function idBoton(accion, p) {
@@ -77,7 +81,7 @@ function mensajePropuesta(p, ahora = Date.now()) {
         new ButtonBuilder().setCustomId(idBoton("acepto", propuesta)).setLabel("✅ Acepto").setStyle(ButtonStyle.Success),
         new ButtonBuilder().setCustomId(idBoton("no", propuesta)).setLabel("❌ No").setStyle(ButtonStyle.Secondary),
     );
-    return { embeds: [embed], components: [fila], allowedMentions: { users: [] } };
+    return enV2({ embeds: [embed], components: [fila] });
 }
 
 /** La propuesta cerrada sin aceptar: `motivo` "no" (la rechazó) o "caducada". */
@@ -90,7 +94,7 @@ function mensajeCerrada(p, motivo) {
                 ? "⌛ Esta propuesta ha caducado: pídesela otra vez al Duende."
                 : `❌ <@${p.userId}> ha dicho que no. No se ha movido dinero.`,
         );
-    return { embeds: [embed], components: [], allowedMentions: { users: [] } };
+    return enV2({ embeds: [embed], components: [] });
 }
 
 /** El préstamo recién aceptado (sustituye a la propuesta). */
@@ -103,7 +107,7 @@ function mensajePrestamo(prestamo) {
                 `Devuelve **${fmtNumero(prestamo.total)}** 🪙 antes del ${ts(prestamo.vence_en, "f")} (${ts(prestamo.vence_en)}), desde ` +
                 "`/perfil` → 💰 Economía → 🧙 Devolver.",
         );
-    return { embeds: [embed], components: [], allowedMentions: { users: [] } };
+    return enV2({ embeds: [embed], components: [] });
 }
 
 module.exports = { CADUCA_MS, idBoton, leerPropuesta, mensajePropuesta, mensajeCerrada, mensajePrestamo };
