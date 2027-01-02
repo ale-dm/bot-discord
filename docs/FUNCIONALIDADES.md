@@ -700,19 +700,22 @@ Tipos de objeto:
 
 | Comando | Qué hace |
 |---|---|
-| `/tienda` | Abre el panel de la tienda: 🛒 Catálogo (la tienda con botones de compra, paginada), 🎒 Inventario (tus objetos, con un botón **Usar** en los que hacen algo) y 🧾 Mis compras. Sin subcomandos ni opciones |
+| `/tienda` | Abre la portada de la tienda con cabecera dibujada y una fila por sección (🛒 Catálogo, 🎒 Inventario, 🏷️ Mercado, 🧾 Mis compras y ⭐ Mis deseos) con su resumen y «Abrir ▸», más «🎟️ Canjear código». Dentro de cada sección, «◀ Secciones» vuelve a la portada. Sin subcomandos ni opciones |
 
 En el catálogo y el inventario hay menús de **categoría** y **rareza**, y un botón **🔍 Buscar** por nombre o tipo. Los filtros
 se recuerdan para cada persona mientras el bot esté encendido. Antes eran `/tienda ver`, `/tienda inventario` y `/tienda historial`, con opciones.
 
-Las tres pestañas (🛒 Catálogo · 🎒 Inventario · 🧾 Mis compras) salen en la última fila de todas las pantallas
-de la tienda. Después de comprar: ⬅️ Volver a la tienda · 🎒 Ver en inventario · 🔮 Usar ya (en los consumibles).
-Los botones de la tienda solo los puede usar quien la abrió.
+La portada de `/tienda` es corta (#1316): cabecera dibujada de la tienda con el nombre del servidor (si el dibujo falla,
+sale el texto) y 🗂️ Secciones con una fila por sección (resumen de una línea y **Abrir ▸**) para Catálogo, Inventario,
+Mercado, Mis compras y Mis deseos, más `🎟️ Canjear código`. Después de comprar: ⬅️ Volver a la tienda · 🎒 Ver en
+inventario · 🔮 Usar ya (en los consumibles). Los botones de la tienda solo los puede usar quien la abrió.
 
-Todas las pantallas de la tienda (catálogo, inventario, confirmación, historial, mercado, deseos, canjear y gestionar)
-están en Components V2 con los mismos textos y botones (#1312). Los mensajes de la tienda publicados antes del cambio
-pasan al formato nuevo al pulsar un botón; si Discord no deja editar un mensaje antiguo, la pantalla se abre en un
-mensaje privado. `/tienda` sigue siendo público en el canal.
+Todas las pantallas de la tienda (portada, catálogo, inventario, confirmación, historial, mercado, deseos, canjear y
+gestionar) están en Components V2 (#1312, #1316). Las pestañas de abajo desaparecen: cada sección se abre en el mismo
+mensaje con su cabecera y **◀ Secciones** para volver a la portada; los botones de las pestañas ya publicados siguen
+funcionando y convierten el mensaje al pulsarlos. Si Discord no deja editar un mensaje antiguo, la pantalla se abre en
+un mensaje privado. La portada responde antes de dibujar su cabecera y, si el dibujo falla, sale sin imagen. `/tienda`
+sigue siendo público en el canal.
 
 Una compra es atómica: o se cobra y se entrega el objeto, o no pasa nada. Se puede limitar con cooldown y
 cupo diario de compras.

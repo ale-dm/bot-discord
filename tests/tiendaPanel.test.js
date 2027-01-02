@@ -1,5 +1,5 @@
-// /tienda como panel único (F-EC-11, #110): /tienda abre el catálogo sin opciones, los menús de categoría y rareza
-// filtran, el formulario de búsqueda filtra por nombre, y los filtros son de cada persona.
+// /tienda como panel único (F-EC-11, #110): /tienda abre la portada, Catálogo abre el catálogo sin opciones, los menús
+// de categoría y rareza filtran, el formulario de búsqueda filtra por nombre, y los filtros son de cada persona.
 const db = require("../src/core/db");
 const comando = require("../src/commands/economia/tienda");
 const paneles = require("../src/paneles/tienda");
@@ -38,13 +38,21 @@ const interaccion = (userId, extra = {}) => ({
 // Ids de los botones de compra de la página: el catálogo muestra un botón por objeto.
 const compras = (payload) => ids(payload).filter((id) => id.startsWith("tienda_confirmar_"));
 const menus = (payload) => selects(payload).map((s) => s.custom_id);
+const abrirCatalogo = async (userId) => {
+    const i = interaccion(userId, { customId: "tienda_volver_1" });
+    await comando.handleButton(null, i);
+    return i.update.mock.calls[0][0];
+};
 
 describe("/tienda sin opciones", () => {
-    test("abre el catálogo con los menús de categoría y rareza y el botón de buscar", async () => {
+    test("abre la portada y Catálogo abre el catálogo con los menús de categoría y rareza y el botón de buscar", async () => {
         const i = interaccion("filtro-a");
         await comando.run(null, i);
-        const payload = i.reply.mock.calls[0][0];
-        expect(texto(payload)).toContain("## 🛒 Tienda del Servidor");
+        const portada = i.reply.mock.calls[0][0];
+        expect(texto(portada)).toContain("## 🛒 Tienda del Servidor");
+        expect(ids(portada)).toContain("tienda_volver_1");
+        const payload = await abrirCatalogo("filtro-a");
+        expect(texto(payload)).toContain("### 🛒 Catálogo\n-# Sección abierta");
         expect(menus(payload)).toEqual(["tienda_filtro_categoria_catalogo", "tienda_filtro_rareza_catalogo"]);
         expect(ids(payload)).toContain("tienda_buscar_catalogo");
     });
@@ -108,9 +116,8 @@ describe("filtros del catálogo", () => {
     test("los filtros son de cada persona: lo que filtra una no cambia lo que ve la otra", async () => {
         const a = interaccion("filtro-a", { customId: "tienda_filtro_categoria_catalogo", values: ["pociones"] });
         await comando.handleSelect(null, a);
-        const b = interaccion("filtro-b");
-        await comando.run(null, b);
-        expect(compras(b.reply.mock.calls[0][0])).toEqual(expect.arrayContaining(["tienda_confirmar_60", "tienda_confirmar_61"]));
+        const b = await abrirCatalogo("filtro-b");
+        expect(compras(b)).toEqual(expect.arrayContaining(["tienda_confirmar_60", "tienda_confirmar_61"]));
     });
 });
 
@@ -126,7 +133,7 @@ describe("filtros del inventario", () => {
         });
         await comando.handleModal(null, modal);
         const inv = modal.update.mock.calls[0][0];
-        expect(texto(inv)).toContain("## 🎒 Tu inventario");
+        expect(texto(inv)).toContain("### 🎒 Inventario\n-# Sección abierta");
         expect(texto(inv)).toContain("Poción roja");
         expect(texto(inv)).not.toContain("Espada corta");
     });

@@ -1,0 +1,33 @@
+// Cabecera dibujada de las pantallas de la tienda (#1316): fondo morado con marco dorado, título, detalle, el
+// nombre del servidor y el icono de la sección a la derecha. Es la base que reutilizan las siguientes pantallas.
+const { texto } = require("../../systems/casino/dibujo");
+const { ANCHO, DORADO, TEXTO, APAGADO, crearLienzoTienda } = require("./comun");
+const { iconoTienda, iconoCatalogo, iconoInventario } = require("./iconos");
+const { ajustarTexto, limpiarTexto, recortarTexto } = require("../perfilDibujo/texto");
+
+const ALTO = 210;
+const ICONOS = { tienda: iconoTienda, catalogo: iconoCatalogo, inventario: iconoInventario };
+
+function lineasCabecera(datos) {
+    const titulo = ajustarTexto(datos.titulo, { maxAncho: 430, max: 31, min: 20, porDefecto: "TIENDA DEL SERVIDOR" });
+    const detalle = ajustarTexto(datos.detalle, { maxAncho: 430, max: 19, min: 14, porDefecto: "" });
+    const gremio = datos.gremio ? recortarTexto(limpiarTexto(datos.gremio), 360, 16) : "";
+    const piezas = [
+        texto({ x: 36, y: 62, texto: titulo.texto, tamano: titulo.tamano, color: DORADO, peso: 700, ancla: "start" }),
+        texto({ x: 36, y: 98, texto: detalle.texto, tamano: detalle.tamano, color: TEXTO, peso: 400, ancla: "start" }),
+    ];
+    if (gremio) piezas.push(texto({ x: 36, y: 132, texto: gremio, tamano: 16, color: APAGADO, peso: 400, ancla: "start" }));
+    return piezas;
+}
+
+/** SVG de la cabecera de la tienda; `datos.icono` elige tienda, catalogo o inventario. */
+function dibujarCabecera(datos = {}, opciones = {}) {
+    const lienzo = crearLienzoTienda({ ancho: ANCHO, alto: ALTO });
+    if (opciones.soloFondo) return lienzo.svg();
+    const icono = ICONOS[datos.icono] || iconoTienda;
+    const centroY = ALTO / 2 + 8;
+    lienzo.agregar(...lineasCabecera(datos), icono(558, centroY, datos.escala || 0.88));
+    return lienzo.svg();
+}
+
+module.exports = { ANCHO, ALTO, dibujarCabecera };
