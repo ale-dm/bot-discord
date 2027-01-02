@@ -17,11 +17,13 @@ const {
     cancelarSorteo,
 } = require("./sorteos");
 const { paginaDeId } = require("../../paneles/menuPaginado");
+const { responderPantallaAdmin } = require("../pantallaAdmin");
 
 // Las horas de 0 a 23 (Madrid) en un desplegable.
 const HORAS = Array.from({ length: 24 }, (_, h) => ({ label: `${String(h).padStart(2, "0")}:00`, value: String(h) }));
 const {
     CAMPOS_JUEGO,
+    PAGINAS_CONFIG,
     buildConfigHome,
     buildDuendePanel,
     buildCriptoPanel,
@@ -56,13 +58,29 @@ async function accionEventosCasino(interaction, id, guildId) {
     return true;
 }
 
+const gremioDe = (interaction) => interaction.guild?.name || "";
+
+async function mostrarConfig(interaction, pagina = 0) {
+    await responderPantallaAdmin(interaction, () => buildConfigHome(interaction.guildId, { pagina, gremio: gremioDe(interaction) }), {
+        edicion: true,
+    });
+    return true;
+}
+
+async function mostrarEventos(interaction) {
+    await responderPantallaAdmin(interaction, () => buildEventosPanel(interaction.guildId, { gremio: gremioDe(interaction) }), {
+        edicion: true,
+    });
+    return true;
+}
+
 /** 🛠️ Enciende o apaga el modo mantenimiento (#425) y vuelve a pintar Config Global. */
 async function accionMantenimiento(interaction, id, guildId) {
     const activar = !guildSettings.getSettings(guildId).mantenimiento.activo;
     guardarAuditado(guildId, interaction.user.id, activar ? "mantenimiento.activar" : "mantenimiento.desactivar", {
         "mantenimiento.activo": activar,
     });
-    await interaction.update(buildConfigHome(guildId));
+    await mostrarConfig(interaction);
     return true;
 }
 
@@ -272,10 +290,10 @@ async function accionLogrosEdit(interaction, id, guildId) {
 }
 
 const ACCIONES_BOTON = new Map([
-    ["paneladmin_cfg_eventos", vista(buildEventosPanel)],
+    ["paneladmin_cfg_eventos", mostrarEventos],
     ["paneladmin_cfg_eventos_xp", accionEventosXp],
     ["paneladmin_cfg_eventos_casino", accionEventosCasino],
-    ["paneladmin_cfg_home", vista(buildConfigHome)],
+    ["paneladmin_cfg_home", (interaction) => mostrarConfig(interaction, 0)],
     ["paneladmin_cfg_mantenimiento", accionMantenimiento],
     ["paneladmin_cfg_mantenimiento_msg", accionMantenimientoMensaje],
     ["paneladmin_cfg_duende", vista(buildDuendePanel)],
@@ -321,6 +339,8 @@ async function handleSettingsButton(interaction) {
     if (accion) return accion(interaction, id, guildId);
     if (await duendeDiccionario.handleButton(interaction)) return true;
     // Botones con id dinámico: páginas de listas largas y cancelar un sorteo concreto (#541).
+    const pagConfig = paginaDeId(PAGINAS_CONFIG, id);
+    if (pagConfig !== null) return mostrarConfig(interaction, pagConfig);
     const pagAcl = paginaDeId("paneladmin_cfg_acl_p_", id);
     if (pagAcl !== null) {
         await interaction.update(buildAclPanel(guildId, pagAcl));

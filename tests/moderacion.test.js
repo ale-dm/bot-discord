@@ -289,9 +289,13 @@ describe("⚠️ Moderación en el panel admin (#542)", () => {
     const ids = (p) => idsV2(p);
 
     test("está en ⚙️ Config Global, sin pasar de 5 filas, y su familia en la auditoría", () => {
-        const p = buildConfigHome(G);
-        expect(p.components.length).toBeLessThanOrEqual(5);
-        expect(ids(p)).toContain("paneladmin_mod_home");
+        let todos = [];
+        for (let pagina = 0; pagina < 10; pagina++) {
+            const p = buildConfigHome(G, { pagina });
+            expect(p.components.length).toBeLessThanOrEqual(5);
+            todos = todos.concat(ids(p));
+        }
+        expect(todos).toContain("paneladmin_mod_home");
     });
 
     test("sin admin no se abre", async () => {

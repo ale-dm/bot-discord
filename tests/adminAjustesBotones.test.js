@@ -9,6 +9,7 @@ jest.mock("../src/services/vozMuestra", () => ({
 }));
 const guildSettings = require("../src/systems/guildSettings");
 const { handleSettingsButton, ACCIONES_BOTON } = require("../src/adminPanel/settings/botones");
+const { texto } = require("./helpers/v2");
 
 const G = "g-admin-ajustes-botones";
 guildSettings.setSetting(G, "casino.min_bet", 25);
@@ -57,7 +58,10 @@ test("un botón que no es de ajustes no lo atiende", async () => {
 test("los que solo pintan actualizan con su panel, también los de sorteos", async () => {
     const home = interaccion("paneladmin_cfg_home");
     expect(await handleSettingsButton(home)).toBe(true);
-    expect(home.update.mock.calls[0][0].embeds[0].data.title).toBe("⚙️ Configuración Global");
+    const p = home.update.mock.calls[0][0];
+    expect(p.embeds).toEqual([]);
+    expect(texto(p)).toContain("## ⚙️ Configuración Global");
+    expect(texto(p)).toContain("### 🤖 Duende IA");
 
     const sorteos = interaccion("paneladmin_cfg_sorteos");
     expect(await handleSettingsButton(sorteos)).toBe(true);

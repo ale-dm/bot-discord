@@ -11,7 +11,7 @@ const { vista, detalle, textoEventos } = require("../src/paneles/calendario");
 const comando = require("../src/commands/general/calendario");
 const paneladmin = require("../src/commands/admin/paneladmin");
 const { buildConfigHome } = require("../src/adminPanel/settings/vistas");
-const { texto: textoV2 } = require("./helpers/v2");
+const { texto: textoV2, ids: idsV2 } = require("./helpers/v2");
 
 const G = "g-calendario";
 // Miércoles 21/10/2026 a las 12:00 en Madrid. Esa semana va del lunes 19 al lunes 26 (el domingo 25 se cambia la hora).
@@ -313,9 +313,13 @@ describe("📅 Calendario en el panel admin (#540)", () => {
     const acciones = () => adminAudit.listRecent(G, 20).map((r) => r.action);
 
     test("está en ⚙️ Config Global sin pasar de 5 filas; sin admin no se abre", async () => {
-        const p = buildConfigHome(G);
-        expect(p.components.length).toBeLessThanOrEqual(5);
-        expect(p.components.flatMap((f) => f.toJSON().components.map((c) => c.custom_id))).toContain("paneladmin_cal_home");
+        let todos = [];
+        for (let pagina = 0; pagina < 10; pagina++) {
+            const p = buildConfigHome(G, { pagina });
+            expect(p.components.length).toBeLessThanOrEqual(5);
+            todos = todos.concat(idsV2(p));
+        }
+        expect(todos).toContain("paneladmin_cal_home");
         const i = interaccion("paneladmin_cal_home", {}, false);
         await paneladmin.handleButton(i.client, i);
         expect(i.reply).toHaveBeenCalledWith(expect.objectContaining({ content: "No tienes permisos." }));

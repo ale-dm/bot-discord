@@ -216,8 +216,8 @@ describe("adaptador V2 del panel admin", () => {
         await paneladmin.handleButton(a.client, a);
         await paneladmin.handleButton(b.client, b);
         expect(guildSettings.getSettings(G).mantenimiento.activo).toBe(antes);
-        comprobarEdicion(ultimo(a.update), "mantenimiento 1");
-        comprobarEdicion(ultimo(b.update), "mantenimiento 2");
-        expect(texto(ultimo(a.update))).toContain("## ⚙️ Configuración Global");
+        comprobarEdicion(ultimo(a.editReply), "mantenimiento 1");
+        comprobarEdicion(ultimo(b.editReply), "mantenimiento 2");
+        expect(texto(ultimo(a.editReply))).toContain("### ⚙️ Configuración global");
     });
 });

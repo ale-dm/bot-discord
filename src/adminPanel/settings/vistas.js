@@ -1,6 +1,7 @@
 const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
 const guildSettings = require("../../systems/guildSettings");
-const impuestos = require("../../systems/impuestos");
+const { pantallaAdmin, boton, fila, filaBotones } = require("../pantallaAdmin");
+const { PAGINAS_CONFIG, SELECTOR_IR, OPCIONES_CONFIG, entradasConfig, buildConfigHome } = require("./configVista");
 const { JUEGOS_CASINO } = require("../../systems/guildSettings/definicion");
 const { CAMPOS_JUEGO, JUEGOS_POR_CAMPO, NOMBRES_JUEGO } = require("./casinoJuegos");
 const { fmtNumero } = require("../../core/formato");
@@ -15,127 +16,6 @@ function navRow() {
         new ButtonBuilder().setCustomId("paneladmin_home").setLabel("◀ Panel principal").setStyle(ButtonStyle.Secondary),
     );
 }
-// Campos de Config Global de los módulos de siempre: Duende, Cripto, Casino, Tienda, ACL y Logros.
-function camposModulos(cfg, acl) {
-    return [
-        {
-            name: "🤖 Duende IA",
-            value: `Modelo: **${cfg.duende.model || "default"}**\nTemp: **${cfg.duende.temperature}**`,
-            inline: true,
-        },
-        {
-            name: "📈 Cripto",
-            value: `Fee buy/sell: **${cfg.cripto.fee_buy_pct}% / ${cfg.cripto.fee_sell_pct}%**`,
-            inline: true,
-        },
-        {
-            name: "🎰 Casino",
-            value: `Apuesta: **${cfg.casino.min_bet} - ${cfg.casino.max_bet}**\nCooldown: **${cfg.casino.global_cooldown_sec}s**\nLímite diario: **${cfg.casino.daily_limit || "∞"}**`,
-            inline: true,
-        },
-        {
-            name: "🛒 Tienda",
-            value: `Estado: **${cfg.tienda.enabled ? "Activa" : "Desactivada"}**\nCooldown compra: **${cfg.tienda.buy_cooldown_sec}s**\nLímite diario: **${cfg.tienda.daily_limit || "∞"}**`,
-            inline: true,
-        },
-        { name: "🔐 ACL comandos y salas", value: `Reglas activas: **${acl.length}**`, inline: true },
-        {
-            name: "🏅 Logros",
-            value: `Estado: **${cfg.logros.enabled ? "Activo" : "Off"}**\nMultiplicador: **x${cfg.logros.reward_multiplier}**`,
-            inline: true,
-        },
-    ];
-}
-
-// Campos de Config Global de la clasificación, los eventos y los impuestos.
-function camposAvanzados(cfg, guildId) {
-    return [
-        ...(cfg.mantenimiento.activo
-            ? [{ name: "🛠️ Mantenimiento", value: "**ACTIVO**: solo los admins pueden usar el bot", inline: false }]
-            : []),
-        {
-            name: "🏆 Clasificación semanal",
-            value: cfg.clasificacion.canal
-                ? `Lunes en <#${cfg.clasificacion.canal}>\nPremio: **${fmtNumero(cfg.clasificacion.premio)}**`
-                : "Sin canal (no se publica)",
-            inline: true,
-        },
-        {
-            name: "🎉 Eventos",
-            value:
-                [cfg.eventos.xp.activo && `⚡ XP ×${cfg.eventos.xp.mult}`, cfg.eventos.casino.activo && `🎰 ${cfg.eventos.casino.pct} %`]
-                    .filter(Boolean)
-                    .join("\n") || "Ninguno activo",
-            inline: true,
-        },
-        {
-            name: "🏛️ Impuestos",
-            value: `Reglas activas: **${impuestos.listarReglas(guildId).filter((r) => r.activo).length}**\nBote: **${fmtNumero(impuestos.boteTotal(guildId))}**`,
-            inline: true,
-        },
-    ];
-}
-
-function filasConfigHome(guildId) {
-    const mant = guildSettings.getSettings(guildId).mantenimiento;
-    const row1 = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("paneladmin_cfg_duende").setLabel("🤖 Duende").setStyle(ButtonStyle.Primary),
-        new ButtonBuilder().setCustomId("paneladmin_cfg_cripto").setLabel("📈 Cripto").setStyle(ButtonStyle.Primary),
-        new ButtonBuilder().setCustomId("paneladmin_cfg_casino").setLabel("🎰 Casino").setStyle(ButtonStyle.Primary),
-        new ButtonBuilder().setCustomId("paneladmin_cfg_tienda").setLabel("🛒 Tienda").setStyle(ButtonStyle.Primary),
-        new ButtonBuilder().setCustomId("paneladmin_cfg_acl").setLabel("🔐 Comandos").setStyle(ButtonStyle.Danger),
-    );
-    const row2 = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("paneladmin_cfg_logros").setLabel("🏅 Logros").setStyle(ButtonStyle.Success),
-        new ButtonBuilder().setCustomId("paneladmin_impuestos_home").setLabel("🏛️ Impuestos").setStyle(ButtonStyle.Success),
-        new ButtonBuilder().setCustomId("paneladmin_semanal_home").setLabel("🏆 Semanal").setStyle(ButtonStyle.Success),
-        new ButtonBuilder().setCustomId("paneladmin_cfg_eventos").setLabel("🎉 Eventos").setStyle(ButtonStyle.Success),
-        new ButtonBuilder().setCustomId("paneladmin_com_home").setLabel("📣 Comunidad").setStyle(ButtonStyle.Success),
-    );
-    // 🛠️ Modo mantenimiento (#425): el interruptor y el mensaje que ven los demás.
-    const row3 = new ActionRowBuilder().addComponents(
-        new ButtonBuilder()
-            .setCustomId("paneladmin_cfg_mantenimiento")
-            .setLabel(mant.activo ? "✅ Terminar mantenimiento" : "🛠️ Modo mantenimiento")
-            .setStyle(mant.activo ? ButtonStyle.Success : ButtonStyle.Danger),
-        new ButtonBuilder()
-            .setCustomId("paneladmin_cfg_mantenimiento_msg")
-            .setLabel("✏️ Mensaje de mantenimiento")
-            .setStyle(ButtonStyle.Secondary),
-        // 🛡️ Economía (#526): seguro antirrobo y sus ajustes.
-        new ButtonBuilder().setCustomId("paneladmin_cfg_economia").setLabel("🛡️ Economía").setStyle(ButtonStyle.Success),
-        // 🎭 Autoroles (#539): el menú de roles que se pone la gente.
-        new ButtonBuilder().setCustomId("paneladmin_cfg_autoroles").setLabel("🎭 Autoroles").setStyle(ButtonStyle.Success),
-        // 🎁 Sorteos (#541): crear, ver y cancelar sorteos.
-        new ButtonBuilder().setCustomId("paneladmin_cfg_sorteos").setLabel("🎁 Sorteos").setStyle(ButtonStyle.Success),
-    );
-    // Moderación y staff: ⏳ Roles temporales (#543), 📊 Estadísticas del servidor (#538), ⚠️ Moderación (#542), 📅 Calendario (#540)
-    // y 🗳️ Elecciones a la presidencia.
-    const row4 = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("paneladmin_rtemp_home").setLabel("⏳ Roles temporales").setStyle(ButtonStyle.Primary),
-        new ButtonBuilder().setCustomId("paneladmin_stats_home").setLabel("📊 Estadísticas").setStyle(ButtonStyle.Primary),
-        new ButtonBuilder().setCustomId("paneladmin_mod_home").setLabel("⚠️ Moderación").setStyle(ButtonStyle.Primary),
-        new ButtonBuilder().setCustomId("paneladmin_cal_home").setLabel("📅 Calendario").setStyle(ButtonStyle.Primary),
-        new ButtonBuilder().setCustomId("paneladmin_elec_home").setLabel("🗳️ Elecciones").setStyle(ButtonStyle.Primary),
-    );
-    return [row1, row2, row3, row4];
-}
-
-function buildConfigHome(guildId) {
-    const cfg = guildSettings.getSettings(guildId);
-    const acl = guildSettings.listCommandAcl(guildId);
-    const embed = new EmbedBuilder()
-        .setTitle("⚙️ Configuración Global")
-        .setDescription(
-            "Administra parámetros de Duende, Cripto, Casino, Tienda, Logros, clasificación semanal, eventos temporales y acceso por comando.",
-        )
-        .addFields(...camposModulos(cfg, acl), ...camposAvanzados(cfg, guildId))
-        .setColor(0x1abc9c)
-        .setTimestamp();
-
-    return { embeds: [embed], components: [...filasConfigHome(guildId), navRow()] };
-}
-
 const hora = (h) => `${String(h).padStart(2, "0")}:00`;
 
 // Con OpenCode activo, el chat va por OpenCode y el modelo de Gemini de aquí solo es el de respaldo.
@@ -348,46 +228,62 @@ function buildLogrosPanel(guildId) {
     return { embeds: [embed], components: [row, navRow()] };
 }
 
-/** 🎉 Eventos temporales (F-EC-02): happy hour de XP y fin de semana del casino, y si están en marcha ahora. */
+const filaEventoXp = (xp) =>
+    fila({
+        titulo: "⚡ Happy hour de XP",
+        resumen: xp.activo
+            ? [
+                  `Cada día de ${hora(xp.desde)} a ${hora(xp.hasta)}: XP **×${fmtNumero(xp.mult)}**${xp.enMarcha ? " · 🟢 **en marcha**" : ""}`,
+                  "Encima del multiplicador global y antes del bonus de racha.",
+              ]
+            : ["Desactivada"],
+        boton: boton("paneladmin_cfg_eventos_xp", "✏️ Editar", ButtonStyle.Primary),
+    });
 
-function buildEventosPanel(guildId) {
+const filaEventoCasino = (casino) =>
+    fila({
+        titulo: "🎰 Fin de semana del casino",
+        resumen: casino.activo
+            ? [
+                  `Sábado y domingo: premio neto de cada victoria al **${fmtNumero(casino.pct)} %**${casino.enMarcha ? " · 🟢 **en marcha**" : ""}`,
+                  "Encima del RTP de cada juego (blackjack, tragaperras, ruleta, adivinar y rasca y gana).",
+              ]
+            : ["Desactivado"],
+        boton: boton("paneladmin_cfg_eventos_casino", "✏️ Editar", ButtonStyle.Primary),
+    });
+
+/** 🎉 Eventos temporales en V2: happy hour de XP y fin de semana del casino, y si están en marcha ahora. */
+function buildEventosPanel(guildId, { gremio = "", aviso = "" } = {}) {
     const { xp, casino } = require("../../systems/eventos").estado(guildId);
-    const ahora = (e) => (e.enMarcha ? " · 🟢 **en marcha**" : "");
-    const embed = new EmbedBuilder()
-        .setTitle("🎉 Eventos temporales")
-        .setDescription(
+    return pantallaAdmin({
+        seccion: "config",
+        titulo: "## 🎉 Eventos temporales",
+        tituloDibujo: "EVENTOS TEMPORALES",
+        detalle: "Happy hour de XP y fin de semana del casino",
+        gremio,
+        bloques: [
+            aviso,
             "Durante un rato, los multiplicadores suben solos (hora de Madrid). La gente lo ve en /perfil (la happy hour) y en " +
                 "/casino → 🎰 Casino (el fin de semana).",
-        )
-        .addFields(
-            {
-                name: "⚡ Happy hour de XP",
-                value: xp.activo
-                    ? `Cada día de ${hora(xp.desde)} a ${hora(xp.hasta)}: XP **×${fmtNumero(xp.mult)}**${ahora(xp)}\n` +
-                      "Encima del multiplicador global y antes del bonus de racha."
-                    : "Desactivada",
-            },
-            {
-                name: "🎰 Fin de semana del casino",
-                value: casino.activo
-                    ? `Sábado y domingo: premio neto de cada victoria al **${fmtNumero(casino.pct)} %**${ahora(casino)}\n` +
-                      "Encima del RTP de cada juego (blackjack, tragaperras, ruleta, adivinar y rasca y gana)."
-                    : "Desactivado",
-            },
-        )
-        .setColor(0x9b59b6)
-        .setTimestamp();
-    const row = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("paneladmin_cfg_eventos_xp").setLabel("⚡ Happy hour").setStyle(ButtonStyle.Primary),
-        new ButtonBuilder().setCustomId("paneladmin_cfg_eventos_casino").setLabel("🎰 Fin de semana").setStyle(ButtonStyle.Primary),
-    );
-    return { embeds: [embed], components: [row, navRow()] };
+        ].filter(Boolean),
+        elementos: [filaEventoXp(xp), filaEventoCasino(casino)],
+        filas: [
+            filaBotones(
+                boton("paneladmin_cfg_home", "⚙️ Config Global", ButtonStyle.Secondary),
+                boton("paneladmin_home", "◀ Panel principal", ButtonStyle.Secondary),
+            ),
+        ],
+    });
 }
 
 module.exports = {
     CAMPOS_JUEGO,
     JUEGOS_POR_CAMPO,
     navRow,
+    PAGINAS_CONFIG,
+    SELECTOR_IR,
+    OPCIONES_CONFIG,
+    entradasConfig,
     buildConfigHome,
     hora,
     buildDuendePanel,
