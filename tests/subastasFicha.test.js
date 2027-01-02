@@ -155,7 +155,7 @@ test("la ficha enseña cerrada, desierta y cancelada con su estado, vendedor y g
     expect(texto(v)).toContain(`🏆 **Ganó:** <@${ganador}> por **250** 🪙`);
     expect(texto(v)).toContain("💰 **Puja más alta:** **250** 🪙");
     expect(texto(v)).toContain("⏰ **Cierre:** <t:");
-    expect(texto(v)).toContain("**Puja mínima:** **260** 🪙");
+    expect(texto(v)).not.toContain("Puja mínima");
     expect(ids(v)).not.toContain(`subastas_pujar_${vendida.id}`);
     expect(ids(v)).toEqual(expect.arrayContaining([`subastas_ver_${vendida.id}`, "subastas_vista_activas"]));
 
@@ -164,6 +164,7 @@ test("la ficha enseña cerrada, desierta y cancelada con su estado, vendedor y g
     const d = comprobarV2(paneles.pantallaSubasta(vendedor, desierta.id), { edicion: false });
     expect(texto(d)).toContain(`Vende <@${vendedor}> · ⚪ sin pujas`);
     expect(texto(d)).toContain("💰 **Puja más alta:** sin pujas");
+    expect(texto(d)).not.toContain("Puja mínima");
     expect(ids(d)).toEqual([`subastas_ver_${desierta.id}`, "subastas_vista_mias"]);
 
     const cancelada = crear(vendedor, { nombre: "Cancelada" });
@@ -171,7 +172,59 @@ test("la ficha enseña cerrada, desierta y cancelada con su estado, vendedor y g
     const c = comprobarV2(paneles.pantallaSubasta(mirón, cancelada.id), { edicion: false });
     expect(texto(c)).toContain(`Vende <@${vendedor}> · ✖️ cancelada`);
     expect(texto(c)).toContain("🏷️ **Salida:** 100 🪙");
+    expect(texto(c)).not.toContain("Puja mínima");
+    expect(texto(c)).toContain("✖️ **Cancelada:** <t:");
+    expect(texto(c)).not.toContain("⏰ **Cierre:**");
     expect(ids(c)).not.toContain(`subastas_cancelar_${cancelada.id}`);
+
+    const vencida = crear(vendedor, { nombre: "Vencida" });
+    db.prepare("UPDATE subastas SET cierra = ?, cierre_original = ? WHERE id = ?").run(Date.now() - 1000, Date.now() - 1000, vencida.id);
+    const vc = comprobarV2(paneles.pantallaSubasta(mirón, vencida.id), { edicion: false });
+    expect(texto(vc)).toContain("⏰ **Cierre:** <t:");
+    expect(texto(vc)).not.toContain("Puja mínima");
+    expect(ids(vc)).not.toContain(`subastas_pujar_${vencida.id}`);
+});
+
+test("la ficha conserva la imagen del objeto como miniatura si es URL, también si falla el dibujo", async () => {
+    const vendedor = usuario();
+    const pujador = usuario();
+    const conUrl = crear(vendedor, { nombre: "Con imagen", imagen: "https://cdn.ejemplo/espada.png" });
+    const url = "https://cdn.ejemplo/espada.png";
+    const json = (payload) => JSON.stringify(payload.components.map((c) => c.toJSON()));
+
+    const directo = comprobarV2(paneles.pantallaSubasta(pujador, conUrl.id), { edicion: false });
+    expect(json(directo)).toContain(url);
+    expect(json(directo)).toContain('"type":11');
+
+    const sinDibujo = comprobarV2(paneles.pantallaSubasta(pujador, conUrl.id, "", { sinDibujo: true }), { edicion: false });
+    expect(json(sinDibujo)).toContain(url);
+    expect(json(sinDibujo)).toContain('"type":11');
+
+    jest.spyOn(dibujo, "renderizarObjeto").mockResolvedValue(Buffer.from("png-ficha"));
+    const conImagen = interaccion(pujador, `subastas_ver_${conUrl.id}`);
+    await comando.handleButton(null, conImagen);
+    const conDibujo = comprobarV2(editado(conImagen));
+    expect(conDibujo.files).toHaveLength(1);
+    expect(json(conDibujo)).toContain(url);
+    expect(json(conDibujo)).toContain('"type":11');
+
+    limpiarCachesImagen();
+    jest.spyOn(dibujo, "renderizarObjeto").mockRejectedValue(new Error("resvg roto"));
+    const fallo = interaccion(pujador, `subastas_ver_${conUrl.id}`);
+    await comando.handleButton(null, fallo);
+    const sinFallo = comprobarV2(editado(fallo));
+    expect(sinFallo.files).toBeUndefined();
+    expect(json(sinFallo)).toContain(url);
+    expect(json(sinFallo)).toContain('"type":11');
+
+    const sinImagen = crear(vendedor, { nombre: "Sin imagen", imagen: null });
+    const p = comprobarV2(paneles.pantallaSubasta(pujador, sinImagen.id), { edicion: false });
+    expect(json(p)).not.toContain('"type":11');
+
+    const noUrl = crear(vendedor, { nombre: "No URL", imagen: "no-es-una-url" });
+    const p2 = comprobarV2(paneles.pantallaSubasta(pujador, noUrl.id), { edicion: false });
+    expect(json(p2)).not.toContain("no-es-una-url");
+    expect(json(p2)).not.toContain('"type":11');
 });
 
 test("pujar sobre una subasta cerrada o vencida avisa sin cobrar y sin abrir el formulario", async () => {

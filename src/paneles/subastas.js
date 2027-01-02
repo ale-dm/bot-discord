@@ -208,7 +208,7 @@ function pantallaInfoSubastas() {
     return pantalla({ color: COLOR_SUBASTAS, titulo: "## ℹ️ Cómo funcionan las subastas", bloques: [cuerpo], efimero: true });
 }
 
-/** Las líneas de datos de la ficha: salida, puja más alta, cierre, mínima y ganador si lo hay. */
+/** Las líneas de datos de la ficha: salida, puja más alta, cierre, mínima solo abierta y ganador si lo hay. */
 function datosFichaSubasta(s, { userId, abierta, mayor }) {
     const quien = (id) => (String(id) === String(userId) ? "ti" : `<@${id}>`);
     const lineas = [
@@ -216,8 +216,14 @@ function datosFichaSubasta(s, { userId, abierta, mayor }) {
         mayor
             ? `💰 **Puja más alta:** **${fmtNumero(mayor.cantidad)}** 🪙 de ${quien(mayor.userId)}`
             : `💰 **Puja más alta:** ${abierta ? "sin pujas todavía" : "sin pujas"}`,
-        `⏰ **Cierre:** ${abierta ? ts(s.cierra) : ts(s.cierra, "f")} · **Puja mínima:** **${fmtNumero(subastas.minimaPuja(s))}** 🪙`,
     ];
+    if (abierta) {
+        lineas.push(`⏰ **Cierre:** ${ts(s.cierra)} · **Puja mínima:** **${fmtNumero(subastas.minimaPuja(s))}** 🪙`);
+    } else if (s.estado === "cancelada") {
+        if (s.cerrada_en) lineas.push(`✖️ **Cancelada:** ${ts(s.cerrada_en, "f")}`);
+    } else {
+        lineas.push(`⏰ **Cierre:** ${ts(s.cierra, "f")}`);
+    }
     if (!abierta && s.ganador) lineas.push(`🏆 **Ganó:** ${quien(s.ganador)} por **${fmtNumero(s.precio_final)}** 🪙`);
     return lineas;
 }
@@ -253,6 +259,7 @@ function pantallaSubasta(userId, subastaId, aviso = "", { sinDibujo = false } = 
     );
     const filaBotones = fila(...botones);
     const titulo = `## 🔨 #${s.id} · ${recorte(limpiarNombre(s.nombre), 180)}`;
+    const miniatura = typeof s.imagen === "string" && /^https?:\/\//.test(s.imagen) ? s.imagen : null;
     const avisoTexto = aviso ? recorte(String(aviso), 1000) : "";
     const etiquetas = contarEtiquetas([filaBotones]);
     const maxCuerpo = Math.max(120, 4000 - titulo.length - (avisoTexto ? avisoTexto.length + 2 : 0) - etiquetas - 80);
@@ -266,6 +273,7 @@ function pantallaSubasta(userId, subastaId, aviso = "", { sinDibujo = false } = 
     return pantalla({
         color: COLOR_SUBASTAS,
         titulo,
+        ...(miniatura ? { miniatura, conservarTitulo: true } : {}),
         bloques: avisoTexto ? [avisoTexto] : [],
         elementos: [texto(cuerpo)],
         filas: [filaBotones],

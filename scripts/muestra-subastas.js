@@ -146,6 +146,7 @@ async function main() {
     subastas.pujar(s1.id, USUARIO, 1250, AHORA + 60 * 1000);
     subastas.pujar(s2.id, USUARIO, 300, AHORA + 2 * 60 * 1000);
     subastas.pujar(s3.id, "muestra-otro", 3000, AHORA + 3 * 60 * 1000);
+    subastas.pujar(s6.id, USUARIO, 1250, AHORA + 4 * 60 * 1000);
     db.prepare("UPDATE subastas SET estado = 'cerrada', ganador = ?, precio_final = ?, comision = ? WHERE id = ?").run(
         USUARIO,
         1250,

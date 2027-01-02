@@ -817,12 +817,13 @@ dibujada («CASA DE SUBASTAS · Objetos entre jugadores»), una fila por subasta
 **Abrir ▸**, y conserva las vistas 🔨 Abiertas, 🙋 Mis pujas y 📦 Mis subastas, **➕ Subastar**, las páginas y **ℹ️ Info**
 (#1322). **◀ Secciones** abre un índice con el resumen de cada vista; si no hay subastas se ve un aviso.
 
-La ficha de una subasta (#1323) enseña el lote dibujado («LOTE #N», nombre, rareza y dibujo de su tipo), y a la vista la
-salida, el incremento mínimo, la puja más alta o «sin pujas», la puja mínima, el cierre, el vendedor y el estado, también
-en sin pujas, cerrada, vendida, desierta y cancelada; conserva **💰 Pujar** (pujar sobre una cerrada o vencida avisa sin
-cobrar), **✖️ Cancelar**, **🔄 Actualizar** y **⬅️ Volver**, responde antes de dibujar y, si falla el dibujo, sale sin
-imagen con todos los datos. Elegir qué subastar sigue el mismo estilo con cabecera dibujada, «◀ Secciones», el
-desplegable de objetos, páginas y **⬅️ Volver**.
+La ficha de una subasta (#1323) enseña el lote dibujado («LOTE #N», nombre, rareza y dibujo de su tipo), la imagen del
+objeto como miniatura si es URL (también si falla el dibujo), y a la vista la salida, el incremento mínimo, la puja más
+alta o «sin pujas», el cierre, el vendedor y el estado, también en sin pujas, cerrada, vendida, desierta y cancelada;
+mientras está abierta enseña también la puja mínima, y en las canceladas la fecha de cancelación. Conserva **💰 Pujar**
+(pujar sobre una cerrada o vencida avisa sin cobrar), **✖️ Cancelar**, **🔄 Actualizar** y **⬅️ Volver**, responde antes
+de dibujar y, si falla el dibujo, sale sin imagen con todos los datos. Elegir qué subastar sigue el mismo estilo con
+cabecera dibujada, «◀ Secciones», el desplegable de objetos, páginas y **⬅️ Volver**.
 
 ### 🤝 Préstamos entre jugadores (#520)
 
