@@ -176,8 +176,13 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   en pausa bien visible), 🎰 Casino (límites y frecuencia, RTP con decimales y topes/cooldowns por juego), 🛒 Tienda
   (estado, cooldown, límite y canal), 🔐 ACL (una fila por regla, paginada) y 🏅 Logros (categorías desactivadas
   paginadas sin perder ninguna), cada pantalla con su botón de editar y vuelta a Config Global y al panel; conserva
-  ids, permisos, reglas y auditoría. Sigue la fase 5 (#1357, sugerencias, tickets, autoroles y sorteos) y las pruebas
-  manuales en Discord (T-181 a T-193).
+  ids, permisos, reglas y auditoría. #1357 rehace por filas 📣 Comunidad (canales, bienvenida, buzón, revisión de
+  sugerencias paginada con **Ver ▸**, texto entero, votos y decisión con vuelta a su página; el mensaje público y el
+  DM no cambian), 🎫 Tickets (estado, categorías, panel público, abiertos paginados), 🎭 Autoroles (una fila por rol con
+  **🗑️ Quitar** y confirmación) y 🎁 Sorteos (activos por filas paginados con **🛑 Cancelar** y confirmación con
+  vuelta a la misma página, aunque el canal se haya borrado), conservando ids, permisos, reglas, auditoría y cobros.
+  Con ella queda cerrada la fase 5 de #1370; siguen la fase 6 (#1358 a #1361: moderación, estadísticas y catálogo) y
+  las pruebas manuales en Discord (T-181 a T-194).
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
   bot por nivel (`src/systems/ventajas.js`). Los roles de administración ya solo dan acceso a canales.
 - **Releases por versión**: desde #835 cada PR `developer → main` es una release con versión `vX.Y.Z` en `package.json`,

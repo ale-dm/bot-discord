@@ -1,57 +1,26 @@
-// Panel admin → ⚙️ Config Global → 📣 Comunidad → 🎫 Tickets (#537): el canal de tickets (donde se crean los hilos privados
-// y se publica el panel público), el rol de staff, el canal de las transcripciones y las categorías («General» por
-// defecto). Desde aquí se publica el panel público; antes se comprueba que el bot tiene los permisos que necesita.
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require("discord.js");
+// Panel admin → ⚙️ Config Global → 📣 Comunidad → 🎫 Tickets (#537 y #1357): el canal de tickets (donde se crean los
+// hilos privados y se publica el panel público), el rol de staff, el canal de las transcripciones y las categorías
+// («General» por defecto). Desde aquí se publica el panel público; antes se comprueba que el bot tiene los permisos que
+// necesita. La pantalla en V2 por filas vive en ticketsVista.js.
+const { MessageFlags } = require("discord.js");
 const tickets = require("../systems/tickets");
 const adminAudit = require("../systems/adminAudit");
 const envios = require("../discord/envios/tickets");
 const { panelPublico } = require("../paneles/tickets");
-const { modalConCampos, simpleModal, canalElegido, rolElegido, filaNavegacion } = require("./common");
-const { responderAlOrigen } = require("../discord/respuestas");
+const { modalConCampos, simpleModal, canalElegido, rolElegido } = require("./common");
 const { guardarAuditado } = require("./settings/guardar");
+const { responderPantallaAdmin, responderFormulario } = require("./pantallaAdmin");
+const { PAGINAS_TICKETS, buildTicketsPanel } = require("./ticketsVista");
+const { paginaDeId } = require("../paneles/menuPaginado");
 
-const COLOR = 0x3498db;
-const canalTexto = (id) => (id ? `<#${id}>` : "Sin elegir");
+const gremioDe = (interaction) => interaction.guild?.name || "";
 
-/** La pantalla de Tickets: la configuración, lo que falta, los abiertos y los botones. */
-function buildTicketsPanel(guildId, aviso = "") {
-    const cfg = tickets.configuracion(guildId);
-    const abiertos = tickets.abiertos(guildId, 5);
-    const total = tickets.cuentaAbiertos(guildId);
-    const estado = cfg.lista ? "✅ Listo para publicar el panel." : `⚠️ Falta ${cfg.falta.join(", ")}.`;
-    const embed = new EmbedBuilder()
-        .setTitle("🎫 Tickets")
-        .setColor(COLOR)
-        .setDescription(
-            (aviso ? `${aviso}\n\n` : "") +
-                "Cada ticket es un hilo privado entre quien lo abre y el staff. Uno abierto por persona y una hora de espera " +
-                `tras cerrarlo. Al cerrarlo, la conversación va en un .txt al canal de transcripciones.\n\n${estado}`,
-        )
-        .addFields(
-            { name: "📂 Canal de tickets", value: canalTexto(cfg.canalId), inline: true },
-            { name: "🛡️ Rol de staff", value: cfg.rolStaff ? `<@&${cfg.rolStaff}>` : "Sin elegir", inline: true },
-            { name: "📜 Transcripciones", value: canalTexto(cfg.canalLogs), inline: true },
-            { name: "🏷️ Categorías", value: cfg.categorias.join(" · ") },
-            {
-                name: `📬 Abiertos (${total})`,
-                value: abiertos.length
-                    ? abiertos
-                          .map((t) => `**#${t.id}** · ${t.categoria} · <@${t.autorId}> · ${t.threadId ? `<#${t.threadId}>` : "creándose"}`)
-                          .join("\n")
-                    : "Ninguno.",
-            },
-        );
-    const acciones = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("paneladmin_tic_cfg").setLabel("⚙️ Canales y rol").setStyle(ButtonStyle.Primary),
-        new ButtonBuilder().setCustomId("paneladmin_tic_cat").setLabel("🏷️ Categorías").setStyle(ButtonStyle.Primary),
-        new ButtonBuilder()
-            .setCustomId("paneladmin_tic_publicar")
-            .setLabel("📤 Publicar panel")
-            .setStyle(ButtonStyle.Success)
-            .setDisabled(!cfg.lista),
+async function mostrarPanel(interaction, aviso = "", pagina = 0) {
+    await responderPantallaAdmin(
+        interaction,
+        () => buildTicketsPanel(interaction.guildId, aviso, pagina, { gremio: gremioDe(interaction) }),
+        { edicion: true },
     );
-    const nav = filaNavegacion();
-    return { content: "", embeds: [embed], components: [acciones, nav], allowedMentions: { parse: [] } };
 }
 
 /** Lo que le falta al bot con la configuración actual, como aviso (vacío si todo está bien). */
@@ -102,9 +71,9 @@ async function abrirCategorias(interaction) {
 async function publicarPanel(interaction) {
     const guildId = interaction.guildId;
     const cfg = tickets.configuracion(guildId);
-    if (!cfg.lista) return interaction.update(buildTicketsPanel(guildId, `❌ Falta ${cfg.falta.join(", ")}.`));
+    if (!cfg.lista) return mostrarPanel(interaction, `❌ Falta ${cfg.falta.join(", ")}.`);
     const r = await envios.revisarCanales(interaction.guild, cfg);
-    if (r.enTickets.length) return interaction.update(buildTicketsPanel(guildId, `❌ No publico el panel: ${r.enTickets.join(" ")}`));
+    if (r.enTickets.length) return mostrarPanel(interaction, `❌ No publico el panel: ${r.enTickets.join(" ")}`);
     const mensaje = await r.canal.send(panelPublico());
     adminAudit.logAdminAction({
         guildId,
@@ -113,19 +82,22 @@ async function publicarPanel(interaction) {
         details: { canal: cfg.canalId, mensaje: mensaje.id },
     });
     const extra = r.enLogs.length ? `\n⚠️ ${r.enLogs.join(" ")}` : "";
-    return interaction.update(
-        buildTicketsPanel(guildId, `✅ Panel publicado: https://discord.com/channels/${guildId}/${cfg.canalId}/${mensaje.id}${extra}`),
-    );
+    await mostrarPanel(interaction, `✅ Panel publicado: https://discord.com/channels/${guildId}/${cfg.canalId}/${mensaje.id}${extra}`);
+    return true;
 }
 
 async function handleTicketsButton(interaction) {
     const id = interaction.customId;
     if (!id.startsWith("paneladmin_tic_")) return false;
-    if (id === "paneladmin_tic_home") await interaction.update(buildTicketsPanel(interaction.guildId));
+    if (id === "paneladmin_tic_home") await mostrarPanel(interaction);
     else if (id === "paneladmin_tic_cfg") await abrirConfiguracion(interaction);
     else if (id === "paneladmin_tic_cat") await abrirCategorias(interaction);
     else if (id === "paneladmin_tic_publicar") await publicarPanel(interaction);
-    else return false;
+    else {
+        const pagina = paginaDeId(PAGINAS_TICKETS, id);
+        if (pagina === null) return false;
+        await mostrarPanel(interaction, "", pagina);
+    }
     return true;
 }
 
@@ -141,7 +113,8 @@ async function guardarConfiguracion(interaction) {
     });
     const cfg = tickets.configuracion(guildId);
     const permisos = await avisoPermisos(interaction.guild, cfg);
-    await responderAlOrigen(interaction, buildTicketsPanel(guildId, `✅ Guardado.${permisos ? `\n${permisos}` : ""}`));
+    const aviso = `✅ Guardado.${permisos ? `\n${permisos}` : ""}`;
+    await responderFormulario(interaction, () => buildTicketsPanel(guildId, aviso, 0, { gremio: gremioDe(interaction) }));
 }
 
 async function guardarCategorias(interaction) {
@@ -151,7 +124,8 @@ async function guardarCategorias(interaction) {
         return;
     }
     guardarAuditado(interaction.guildId, interaction.user.id, "tickets.categorias", { "tickets.categorias": r.categorias.join("\n") });
-    await responderAlOrigen(interaction, buildTicketsPanel(interaction.guildId, `✅ Categorías: ${r.categorias.join(" · ")}.`));
+    const aviso = `✅ Categorías: ${r.categorias.join(" · ")}.`;
+    await responderFormulario(interaction, () => buildTicketsPanel(interaction.guildId, aviso, 0, { gremio: gremioDe(interaction) }));
 }
 
 async function handleTicketsModal(interaction) {

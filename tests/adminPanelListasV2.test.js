@@ -222,11 +222,15 @@ describe("comunidad: revisar sugerencias", () => {
         expect(vistas.length).toBeGreaterThan(1);
         const todo = todoElTexto(vistas);
         for (const id of creadas) expect(todo).toContain(`**#${id}**`);
-        const opciones = vistas.flatMap((p) => selects(p).flatMap((s) => s.options.map((o) => o.value)));
-        expect(new Set(opciones).size).toBe(25);
+        const filas = vistas.flatMap((p) =>
+            botones(p)
+                .map((b) => b.custom_id)
+                .filter((id) => id.startsWith("paneladmin_com_sug_ver_")),
+        );
+        expect(new Set(filas).size).toBe(25);
         const vieja = await pulsar("paneladmin_com_revisar_p_99", { guildId: g });
         comprobarV2(vieja, "revisar página fuera de rango");
-        expect(selects(vieja)[0].options.length).toBeGreaterThan(0);
+        expect(botones(vieja).some((b) => b.custom_id.startsWith("paneladmin_com_sug_ver_"))).toBe(true);
     });
 });
 

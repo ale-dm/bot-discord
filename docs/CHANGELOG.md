@@ -1,3 +1,34 @@
+## 2027-01-02 (📣🎫🎭🎁 Panel admin: Sugerencias, Tickets, Autoroles y Sorteos por filas, #1357)
+
+- **📣 Comunidad por filas** en `src/adminPanel/comunidadVista.js` (sacado de `comunidad.js`): la portada sale en
+  Components V2 con su cabecera dibujada y una fila para **🎂 Cumpleaños**, **👋 Bienvenida** (con el texto entero),
+  **💡 Buzón de sugerencias**, **📋 Sugerencias pendientes** (con el número) y **🎫 Tickets**, cada una con su botón y
+  vuelta a Config Global y al panel; sin pendientes avisa y deshabilita revisar.
+- **📋 Sugerencias por filas** en `comunidadVista.js`: lista paginada con una fila por sugerencia (autor, 👍/👎 y
+  **Ver ▸**) y detalle con el texto entero y **✅ Aceptar** / **❌ Descartar** / **📋 Volver a la lista**; al decidir
+  audita, repinta el mensaje público igual que antes (botones deshabilitados), avisa por DM o dice que no llegó y
+  vuelve a la misma página. Una sugerencia ya resuelta (panel viejo, selector heredado o repetida) no se cambia ni
+  audita de más; si Discord falla al repintar o al mandar el DM, se comporta como hoy.
+- **🎫 Tickets por filas** en `src/adminPanel/ticketsVista.js` (sacado de `tickets.js`): configuración, estado para
+  publicar, categorías completas y abiertos paginados en filas, con vuelta a Comunidad y Config Global; el panel
+  público que se manda al canal y sus permisos no cambian.
+- **🎭 Autoroles por filas** en `src/adminPanel/settings/autorolesVista.js` (sacado de `autoroles.js`): una fila por
+  rol con **🗑️ Quitar** (confirmación con vuelta a la misma página), paginados; el alta y la baja por formulario de
+  siempre también piden confirmación al quitar.
+- **🎁 Sorteos por filas** en `src/adminPanel/settings/sorteosVista.js` (sacado de `sorteos.js`): activos paginados
+  con **🛑 Cancelar** y confirmación que vuelve a la misma página; el mensaje público del sorteo y su botón de entrar
+  no cambian, y cancelar sigue funcionando si el canal o el mensaje se borraron. Todos los `customId` de siempre se
+  conservan y `botones.js` enruta las páginas y confirmaciones nuevas.
+- **Tests, muestras y documentación**: nuevo `tests/adminPanel1357.test.js` (las cuatro pantallas en filas, 0/25
+  pendientes, sugerencia ya resuelta, detalle entero y selector heredado, fallo de repintado y DM, tickets sin
+  publicar y con abiertos paginados, autoroles con confirmación y misma página, 21 sorteos paginados, canal borrado,
+  sorteo ya terminado al confirmar, sin permiso, panel viejo que cae a privado y cabeceras enteras) y actualizados los
+  tests que miraban los embeds viejos. Ampliado `scripts/muestra-paneladmin.js` (con `--solo-1357`) y muestras en
+  `/var/tmp/dev/opencode/muestras-1357-1798883343/` (`1357-01-comunidad-filas` a `1357-13-sorteos-cancelado`, PNG y
+  HTML). Actualizados `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md` (cierra la fase 5 de #1370),
+  `docs/planificacion/TAREAS.md` (T-194) y el mapa del panel. Sin migraciones.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (470 suites, 5709 tests).
+
 ## 2027-01-02 (📈🎰🛒🔐🏅 Panel admin: Cripto, Casino, Tienda, ACL y Logros por filas, #1356)
 
 - **📈 Cripto por filas** en `src/adminPanel/settings/criptoVista.js` (sacado de `vistas.js`): la pantalla sale en

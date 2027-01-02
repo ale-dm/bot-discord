@@ -5,17 +5,16 @@ const duendeVoz = require("./duendeVoz");
 const duendeDiccionario = require("./duendeDiccionario");
 const probabilidadCanal = require("./probabilidadCanal");
 const { mostrarDuende } = require("./duendeVista");
-const { simpleModal, modalConCampos, SI_NO_NUMERICO, vista } = require("../common");
+const { simpleModal, modalConCampos, SI_NO_NUMERICO } = require("../common");
 const { mostrarPanelEconomia, abrirModalSeguro, abrirModalDeposito } = require("./economia");
-const { buildAutorolesPanel, abrirModalAnadir, abrirModalQuitar } = require("./autoroles");
+const { mostrarAutoroles, handleAutorolesButton, abrirModalAnadir, abrirModalQuitar } = require("./autoroles");
 const {
-    PAGINAS_SORTEOS,
-    buildSorteosPanel,
+    mostrarSorteos,
+    handleSorteosButton,
     abrirModalNuevo,
     abrirModalRequisitos,
     publicarSinRequisitos,
     cancelarBorrador,
-    cancelarSorteo,
 } = require("./sorteos");
 const { paginaDeId } = require("../../paneles/menuPaginado");
 const { responderPantallaAdmin } = require("../pantallaAdmin");
@@ -304,10 +303,10 @@ const ACCIONES_BOTON = new Map([
     ["paneladmin_cfg_economia", (interaction) => mostrarPanelEconomia(interaction)],
     ["paneladmin_cfg_economia_seguro_edit", (interaction, id, guildId) => abrirModalSeguro(interaction, guildId)],
     ["paneladmin_cfg_economia_deposito_edit", (interaction, id, guildId) => abrirModalDeposito(interaction, guildId)],
-    ["paneladmin_cfg_autoroles", vista(buildAutorolesPanel)],
+    ["paneladmin_cfg_autoroles", (interaction) => mostrarAutoroles(interaction)],
     ["paneladmin_cfg_autoroles_add", (interaction, id, guildId) => abrirModalAnadir(interaction, guildId)],
     ["paneladmin_cfg_autoroles_remove", (interaction, id, guildId) => abrirModalQuitar(interaction, guildId)],
-    ["paneladmin_cfg_sorteos", vista(buildSorteosPanel)],
+    ["paneladmin_cfg_sorteos", (interaction) => mostrarSorteos(interaction)],
     ["paneladmin_cfg_sorteos_new", (interaction) => abrirModalNuevo(interaction)],
     ["paneladmin_cfg_sorteos_draft_req", (interaction, id, guildId) => abrirModalRequisitos(interaction, guildId)],
     ["paneladmin_cfg_sorteos_draft_ok", (interaction, id, guildId) => publicarSinRequisitos(interaction, guildId)],
@@ -339,25 +338,19 @@ async function handleSettingsButton(interaction) {
     const accion = ACCIONES_BOTON.get(id);
     if (accion) return accion(interaction, id, guildId);
     if (await duendeDiccionario.handleButton(interaction)) return true;
-    // Botones con id dinámico: páginas de listas largas y cancelar un sorteo concreto (#541).
+    // Botones con id dinámico: páginas de listas largas, autoroles y sorteos (con su confirmación al cancelar).
     const pagConfig = paginaDeId(PAGINAS_CONFIG, id);
     if (pagConfig !== null) return mostrarConfig(interaction, pagConfig);
     const pagAcl = paginaDeId(PAGINAS_ACL, id);
     if (pagAcl !== null) return mostrarAcl(interaction, pagAcl);
     const pagLogros = paginaDeId(PAGINAS_LOGROS, id);
     if (pagLogros !== null) return mostrarLogros(interaction, pagLogros);
-    const pagSorteos = paginaDeId(PAGINAS_SORTEOS, id);
-    if (pagSorteos !== null) {
-        await interaction.update(buildSorteosPanel(guildId, pagSorteos));
-        return true;
-    }
+    if (await handleAutorolesButton(interaction)) return true;
+    if (await handleSorteosButton(interaction)) return true;
     const pagProb = paginaDeId(probabilidadCanal.PAGINAS_PROB, id);
     if (pagProb !== null) return probabilidadCanal.mostrarPanel(interaction, pagProb);
     if (id.startsWith(probabilidadCanal.PREFIJO_QUITAR_FILA)) {
         return probabilidadCanal.quitarFila(interaction, id.slice(probabilidadCanal.PREFIJO_QUITAR_FILA.length));
-    }
-    if (id.startsWith("paneladmin_cfg_sorteos_cancel_")) {
-        return cancelarSorteo(interaction, guildId, Number(id.replace("paneladmin_cfg_sorteos_cancel_", "")));
     }
     return false;
 }

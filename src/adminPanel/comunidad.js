@@ -1,124 +1,19 @@
-// Panel admin → ⚙️ Config Global → 📣 Comunidad: los canales de las felicitaciones de cumpleaños (#427), de la bienvenida con su
-// texto (#435) y del buzón de sugerencias (#428), y la revisión de las sugerencias pendientes (aceptarlas o descartarlas con un
-// motivo opcional; quien las envió lo recibe por DM y la decisión queda en la auditoría). El botón 🎫 Tickets lleva a adminPanel/tickets.js.
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder } = require("discord.js");
+// Panel admin → ⚙️ Config Global → 📣 Comunidad (#427, #435, #428 y #1357): los canales de las felicitaciones de
+// cumpleaños, de la bienvenida con su texto y del buzón de sugerencias, y la revisión de las sugerencias pendientes
+// (aceptarlas o descartarlas con un motivo opcional; quien las envió lo recibe por DM y la decisión queda en la
+// auditoría). El botón 🎫 Tickets lleva a adminPanel/tickets.js. La presentación en filas vive en comunidadVista.js.
 const guildSettings = require("../systems/guildSettings");
 const sugerencias = require("../systems/sugerencias");
 const bienvenida = require("../systems/bienvenida");
 const { repintar, avisarResultado } = require("../paneles/sugerencia");
-const { modalConCampos, simpleModal, canalElegido, auditar, filaNavegacion } = require("./common");
-const { recortar: corto } = require("../core/formato");
-const { responderAlOrigen } = require("../discord/respuestas");
+const { modalConCampos, simpleModal, canalElegido, auditar } = require("./common");
 const { createLogger } = require("../core/logger");
-const { paginaDeListaPorTexto, filaPaginas, paginaDeId } = require("../paneles/menuPaginado");
+const { paginaDeId } = require("../paneles/menuPaginado");
+const { responderPantallaAdmin, responderFormulario } = require("./pantallaAdmin");
+const { PAGINAS_REVISAR, PREFIJO_VER, buildComunidadHome, buildRevisar, buildDetalle, paginaDeSugerencia } = require("./comunidadVista");
 
 const log = createLogger("PanelAdmin");
-const PAGINAS_REVISAR = "paneladmin_com_revisar_p_";
-const PRESUPUESTO_REVISAR = 3300;
-
-const canalTexto = (id) => (id ? `<#${id}>` : "Sin canal: no se publica nada");
-
-function buildComunidadHome(guildId, aviso = "") {
-    const cfg = guildSettings.getSettings(guildId);
-    const pendientes = sugerencias.pendientes(guildId, 1000).length;
-    const embed = new EmbedBuilder()
-        .setTitle("📣 Comunidad")
-        .setColor(0x1abc9c)
-        .setDescription(
-            (aviso ? `${aviso}\n\n` : "") +
-                "Los avisos generales del servidor. Cada uno solo funciona con su canal elegido; sin canal, el bot no hace nada.",
-        )
-        .addFields(
-            { name: "🎂 Cumpleaños", value: `Felicitaciones diarias en:\n${canalTexto(cfg.avisos.cumple_channel_id)}`, inline: true },
-            {
-                name: "👋 Bienvenida",
-                value: `${canalTexto(cfg.bienvenida.canal_id)}\nTexto: ${cfg.bienvenida.texto ? `«${corto(cfg.bienvenida.texto, 120)}»` : "el de por defecto"}`,
-                inline: true,
-            },
-            { name: "💡 Sugerencias", value: `${canalTexto(cfg.sugerencias.canal_id)}\nPendientes: **${pendientes}**`, inline: true },
-            { name: "🎫 Tickets", value: cfg.tickets.canal_id ? `Hilos en <#${cfg.tickets.canal_id}>` : "Sin configurar", inline: true },
-        )
-        .setTimestamp();
-    const acciones = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("paneladmin_com_cumple").setLabel("🎂 Cumpleaños").setStyle(ButtonStyle.Primary),
-        new ButtonBuilder().setCustomId("paneladmin_com_bienvenida").setLabel("👋 Bienvenida").setStyle(ButtonStyle.Primary),
-        new ButtonBuilder().setCustomId("paneladmin_com_buzon").setLabel("💡 Canal del buzón").setStyle(ButtonStyle.Primary),
-        new ButtonBuilder().setCustomId("paneladmin_tic_home").setLabel("🎫 Tickets").setStyle(ButtonStyle.Primary),
-        new ButtonBuilder()
-            .setCustomId("paneladmin_com_revisar")
-            .setLabel(`📋 Revisar sugerencias (${pendientes})`)
-            .setStyle(ButtonStyle.Success)
-            .setDisabled(pendientes === 0),
-    );
-    return {
-        content: "",
-        embeds: [embed],
-        components: [
-            acciones,
-            new ActionRowBuilder().addComponents(
-                new ButtonBuilder().setCustomId("paneladmin_cfg_home").setLabel("⚙️ Config Global").setStyle(ButtonStyle.Secondary),
-            ),
-        ],
-    };
-}
-
-const lineaSugerencia = (s) => `**#${s.id}** · <@${s.userId}> · ${corto(s.texto.replace(/\s+/g, " "), 90)}`;
-const opcionSugerencia = (s) => ({
-    label: `#${s.id}`.concat(" · ", corto(s.texto.replace(/\s+/g, " "), 80)),
-    value: String(s.id),
-});
-
-/** Las sugerencias pendientes, con un desplegable para elegir una, paginadas para no pasar de 4.000 caracteres. */
-function buildRevisar(guildId, aviso = "", pagina = 0) {
-    const lista = sugerencias.pendientes(guildId, 1000);
-    const pag = paginaDeListaPorTexto(lista, pagina, {
-        tamano: 25,
-        presupuesto: PRESUPUESTO_REVISAR,
-        costeDe: (s) => lineaSugerencia(s).length + opcionSugerencia(s).label.length + 2,
-    });
-    const embed = new EmbedBuilder()
-        .setTitle("📋 Sugerencias pendientes")
-        .setColor(0xf1c40f)
-        .setDescription(
-            (aviso ? `${aviso}\n\n` : "") +
-                (pag.items.length
-                    ? pag.items.map(lineaSugerencia).join("\n")
-                    : lista.length
-                      ? "No queda ninguna pendiente en esta página."
-                      : "No queda ninguna pendiente."),
-        );
-    if (pag.paginas > 1) embed.setFooter({ text: `Página ${pag.pagina + 1}/${pag.paginas}` });
-    const componentes = [];
-    if (pag.items.length) {
-        componentes.push(
-            new ActionRowBuilder().addComponents(
-                new StringSelectMenuBuilder()
-                    .setCustomId("paneladmin_com_sug_sel")
-                    .setPlaceholder("Elige una sugerencia")
-                    .addOptions(pag.items.map(opcionSugerencia)),
-            ),
-        );
-    }
-    const paginas = filaPaginas(PAGINAS_REVISAR, pag);
-    if (paginas) componentes.push(paginas);
-    componentes.push(filaNavegacion());
-    return { content: "", embeds: [embed], components: componentes };
-}
-
-/** Una sugerencia con sus votos y los botones para decidir. */
-function buildDetalle(s) {
-    const m = sugerencias.marcador(s.id);
-    const embed = new EmbedBuilder()
-        .setTitle(`💡 Sugerencia #${s.id}`)
-        .setColor(0xf1c40f)
-        .setDescription(`${s.texto}\n\n**Enviada por** <@${s.userId}> · 👍 ${m.favor} · 👎 ${m.contra}`);
-    const fila = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId(`paneladmin_com_sug_aceptada_${s.id}`).setLabel("✅ Aceptar").setStyle(ButtonStyle.Success),
-        new ButtonBuilder().setCustomId(`paneladmin_com_sug_descartada_${s.id}`).setLabel("❌ Descartar").setStyle(ButtonStyle.Danger),
-        new ButtonBuilder().setCustomId("paneladmin_com_revisar").setLabel("📋 Volver a la lista").setStyle(ButtonStyle.Secondary),
-    );
-    return { content: "", embeds: [embed], components: [fila] };
-}
+const gremioDe = (interaction) => interaction.guild?.name || "";
 
 /** Los ajustes que son solo un canal: su clave, su formulario y lo que se dice al guardarlos. */
 const AJUSTES_CANAL = {
@@ -141,6 +36,18 @@ const AJUSTES_CANAL = {
         actual: (cfg) => cfg.sugerencias.canal_id,
     },
 };
+
+async function mostrarHome(interaction, aviso = "") {
+    await responderPantallaAdmin(interaction, () => buildComunidadHome(interaction.guildId, { aviso, gremio: gremioDe(interaction) }), {
+        edicion: true,
+    });
+}
+
+async function mostrarRevisar(interaction, aviso = "", pagina = 0) {
+    await responderPantallaAdmin(interaction, () => buildRevisar(interaction.guildId, aviso, pagina, { gremio: gremioDe(interaction) }), {
+        edicion: true,
+    });
+}
 
 /** Abre el formulario de un ajuste de canal o el de la bienvenida (canal y texto). */
 async function abrirFormulario(interaction, ajuste) {
@@ -167,11 +74,16 @@ async function abrirFormulario(interaction, ajuste) {
     await interaction.showModal(modalConCampos(`paneladmin_com_${ajuste}_modal`, a.titulo, [canal("canal", a.etiqueta, a.actual(cfg))]));
 }
 
+/** La respuesta a una sugerencia ya resuelta: vuelve a su página de la lista con el aviso de siempre. */
+async function avisarYaResuelta(interaction, sugerencia) {
+    const pagina = sugerencia ? paginaDeSugerencia(interaction.guildId, sugerencia) : 0;
+    await mostrarRevisar(interaction, "Esa sugerencia ya está resuelta.", pagina);
+}
+
 async function handleComunidadButton(interaction) {
     const id = interaction.customId;
-    const guildId = interaction.guildId;
     if (id === "paneladmin_com_home") {
-        await interaction.update(buildComunidadHome(guildId));
+        await mostrarHome(interaction);
         return true;
     }
     const ajuste = id.replace(/^paneladmin_com_/, "");
@@ -180,12 +92,22 @@ async function handleComunidadButton(interaction) {
         return true;
     }
     if (id === "paneladmin_com_revisar") {
-        await interaction.update(buildRevisar(guildId, "", 0));
+        await mostrarRevisar(interaction, "", 0);
         return true;
     }
     const paginaRevisar = paginaDeId(PAGINAS_REVISAR, id);
     if (paginaRevisar !== null) {
-        await interaction.update(buildRevisar(guildId, "", paginaRevisar));
+        await mostrarRevisar(interaction, "", paginaRevisar);
+        return true;
+    }
+    const ver = new RegExp(`^${PREFIJO_VER}(\\d+)$`).exec(id);
+    if (ver) {
+        const s = sugerencias.obtener(ver[1]);
+        if (!s || s.estado !== "pendiente") await avisarYaResuelta(interaction, s);
+        else
+            await responderPantallaAdmin(interaction, () => buildDetalle(s, { gremio: gremioDe(interaction) }), {
+                edicion: true,
+            });
         return true;
     }
     // paneladmin_com_sug_{aceptada|descartada}_{id}: el formulario del motivo (opcional).
@@ -193,7 +115,7 @@ async function handleComunidadButton(interaction) {
     if (!m) return false;
     const s = sugerencias.obtener(m[2]);
     if (!s || s.estado !== "pendiente") {
-        await interaction.update(buildRevisar(guildId, "Esa sugerencia ya está resuelta."));
+        await avisarYaResuelta(interaction, s);
         return true;
     }
     await interaction.showModal(
@@ -208,10 +130,10 @@ async function handleComunidadStringSelect(interaction) {
     if (interaction.customId !== "paneladmin_com_sug_sel") return false;
     const s = sugerencias.obtener(interaction.values[0]);
     if (!s || s.estado !== "pendiente") {
-        await interaction.update(buildRevisar(interaction.guildId, "Esa sugerencia ya está resuelta."));
+        await avisarYaResuelta(interaction, s);
         return true;
     }
-    await interaction.update(buildDetalle(s));
+    await responderPantallaAdmin(interaction, () => buildDetalle(s, { gremio: gremioDe(interaction) }), { edicion: true });
     return true;
 }
 
@@ -220,20 +142,27 @@ async function guardarCanal(interaction, a) {
     const canal = canalElegido(interaction.fields, "canal");
     guildSettings.setSetting(interaction.guildId, a.clave, canal);
     auditar(interaction, a.accion, { canal: canal || null });
-    await responderAlOrigen(interaction, buildComunidadHome(interaction.guildId, canal ? a.con(canal) : a.sin));
+    const aviso = canal ? a.con(canal) : a.sin;
+    await responderFormulario(interaction, () => buildComunidadHome(interaction.guildId, { aviso, gremio: gremioDe(interaction) }));
 }
 
 /** La decisión de un admin sobre una sugerencia: se guarda, se repinta su mensaje, se avisa al autor y queda en la auditoría. */
 async function decidirSugerencia(interaction, estado, id) {
+    const guildId = interaction.guildId;
     const r = sugerencias.resolver(id, estado, interaction.user.id, interaction.fields.getTextInputValue("motivo"));
-    if (!r.ok) return responderAlOrigen(interaction, buildRevisar(interaction.guildId, r.mensaje));
+    if (!r.ok) {
+        const s = sugerencias.obtener(id);
+        const pagina = s ? paginaDeSugerencia(guildId, s) : 0;
+        return responderFormulario(interaction, () => buildRevisar(guildId, r.mensaje, pagina, { gremio: gremioDe(interaction) }));
+    }
     const s = r.sugerencia;
     auditar(interaction, `sugerencia.${estado === "aceptada" ? "aceptar" : "descartar"}`, { id: s.id, autor: s.userId, motivo: s.motivo });
     log.info(`Sugerencia ${s.id} ${estado} por ${interaction.user.tag}`);
     await repintar(interaction.client, s);
     const avisado = await avisarResultado(interaction.client, s);
     const aviso = `${estado === "aceptada" ? "✅" : "❌"} Sugerencia #${s.id} ${estado}${avisado ? " y avisada por DM" : " (sin DM: lo tiene cerrado o apagado)"}.`;
-    return responderAlOrigen(interaction, buildRevisar(interaction.guildId, aviso));
+    const pagina = paginaDeSugerencia(guildId, s);
+    return responderFormulario(interaction, () => buildRevisar(guildId, aviso, pagina, { gremio: gremioDe(interaction) }));
 }
 
 async function handleComunidadModal(interaction) {
@@ -249,10 +178,8 @@ async function handleComunidadModal(interaction) {
         const texto = interaction.fields.getTextInputValue("texto").trim();
         guildSettings.setManySettings(guildId, { "bienvenida.canal_id": canal, "bienvenida.texto": texto });
         auditar(interaction, "comunidad.bienvenida", { canal: canal || null, texto: texto || null });
-        await responderAlOrigen(
-            interaction,
-            buildComunidadHome(guildId, canal ? `✅ Bienvenida en <#${canal}>.` : "🔕 Ya no se da la bienvenida."),
-        );
+        const aviso = canal ? `✅ Bienvenida en <#${canal}>.` : "🔕 Ya no se da la bienvenida.";
+        await responderFormulario(interaction, () => buildComunidadHome(guildId, { aviso, gremio: gremioDe(interaction) }));
         return true;
     }
     const m = /^paneladmin_com_sugmodal_(aceptada|descartada)_(\d+)$/.exec(id);

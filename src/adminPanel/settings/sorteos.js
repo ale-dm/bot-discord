@@ -1,55 +1,35 @@
-// ⚙️ Config Global → 🎁 Sorteos (#541): crear sorteos de dinero u objeto con requisitos, ver los activos y
-// cancelarlos. La creación va en dos pasos (publicación y requisitos) para no pasar de los 5 campos de un modal.
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require("discord.js");
+// ⚙️ Config Global → 🎁 Sorteos (#541 y #1357): crear sorteos de dinero u objeto con requisitos, ver los activos en
+// filas paginadas y cancelarlos con confirmación y vuelta a la misma página. La creación va en dos pasos (publicación
+// y requisitos) para no pasar de los 5 campos de un modal. La presentación V2 vive en sorteosVista.js.
+const { ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require("discord.js");
 const sorteos = require("../../systems/sorteos");
 const adminAudit = require("../../systems/adminAudit");
 const { modalConCampos, canalElegido, opcionElegida, rolesElegidos } = require("../common");
-const { navRow } = require("./vistas");
 const { buildSorteo } = require("../../paneles/sorteo");
-const { paginaDeListaPorTexto, filaPaginas } = require("../../paneles/menuPaginado");
+const { responderPantallaAdmin } = require("../pantallaAdmin");
+const { paginaDeId } = require("../../paneles/menuPaginado");
+const {
+    PAGINAS_SORTEOS,
+    PREFIJO_CANCELAR,
+    PREFIJO_CONFIRMAR,
+    PREFIJO_VOLVER,
+    paginaDeSorteo,
+    buildSorteosPanel,
+    buildConfirmarCancelar,
+} = require("./sorteosVista");
 
-const PAGINAS_SORTEOS = "paneladmin_cfg_sorteos_p_";
 // Borradores del primer paso (canal, premio y duración) hasta que el admin elige los requisitos.
 const borradores = new Map();
 const clave = (guildId, userId) => `${guildId}:${userId}`;
+const gremioDe = (interaction) => interaction.guild?.name || "";
 
-const premioDe = (s) => (s.premioTipo === "dinero" ? `${Number(s.premioValor).toLocaleString("es")} 🪙` : s.premioNombre);
-const lineaSorteo = (s) =>
-    `**#${s.id}** · ${premioDe(s)} · ${sorteos.cuentaParticipantes(s.id)} participantes · <#${s.channelId}> · termina <t:${Math.floor(s.fin / 1000)}:R>`;
-
-function buildSorteosPanel(guildId, pagina = 0) {
-    const activos = sorteos.activos(guildId);
-    const pag = paginaDeListaPorTexto(activos, pagina, {
-        tamano: 5,
-        presupuesto: 900, // el valor de un campo clásico no puede pasar de 1024 caracteres
-        costeDe: (s) => lineaSorteo(s).length + 1,
-    });
-    const embed = new EmbedBuilder()
-        .setTitle("🎁 Sorteos")
-        .setDescription(
-            "Crea un sorteo y el bot publica el mensaje con el botón de entrar. Al terminar el plazo elige ganadores " +
-                "entre quienes sigan cumpliendo los requisitos, reparte el premio y avisa por DM.",
-        )
-        .addFields({
-            name: "Activos",
-            value: pag.items.length ? pag.items.map(lineaSorteo).join("\n") : "Ninguno.",
-        })
-        .setColor(0xf1c40f);
-    if (pag.paginas > 1) embed.setFooter({ text: `Página ${pag.pagina + 1}/${pag.paginas}` });
-    const filaNuevo = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("paneladmin_cfg_sorteos_new").setLabel("➕ Nuevo sorteo").setStyle(ButtonStyle.Primary),
+async function mostrarSorteos(interaction, { pagina = 0, aviso = "" } = {}) {
+    await responderPantallaAdmin(
+        interaction,
+        () => buildSorteosPanel(interaction.guildId, pagina, { aviso, gremio: gremioDe(interaction) }),
+        { edicion: true },
     );
-    const filas = [filaNuevo];
-    const botonesCancelar = pag.items.map((s) =>
-        new ButtonBuilder()
-            .setCustomId(`paneladmin_cfg_sorteos_cancel_${s.id}`)
-            .setLabel(`🛑 Cancelar #${s.id}`)
-            .setStyle(ButtonStyle.Danger),
-    );
-    if (botonesCancelar.length) filas.push(new ActionRowBuilder().addComponents(...botonesCancelar));
-    const paginas = filaPaginas(PAGINAS_SORTEOS, pag);
-    if (paginas) filas.push(paginas);
-    return { embeds: [embed], components: [...filas, navRow()], allowedMentions: { parse: [] } };
+    return true;
 }
 
 async function abrirModalNuevo(interaction) {
@@ -201,37 +181,95 @@ async function guardarRequisitos(interaction, id, guildId) {
     return publicar(interaction, guildId, { ganadores, nivel, rolId });
 }
 
-async function cancelarBorrador(interaction, guildId) {
+async function cancelarBorrador(interaction, guildId = interaction.guildId) {
     borradores.delete(clave(guildId, interaction.user.id));
     await interaction.update({ content: "❌ Sorteo descartado.", components: [], embeds: [] });
     return true;
 }
 
-async function cancelarSorteo(interaction, guildId, sorteoId) {
-    const s = sorteos.cancelar(sorteoId);
-    if (!s) {
-        await interaction.reply({ content: "❌ Ese sorteo ya no está activo.", flags: MessageFlags.Ephemeral });
+/** Repinta el mensaje público del sorteo como cancelado (best-effort: si el canal o el mensaje no están, se sigue). */
+async function repintarCancelado(client, s) {
+    try {
+        if (!client?.channels?.fetch) return false;
+        const channel = await client.channels.fetch(s.channelId).catch(() => null);
+        let mensaje = null;
+        if (channel && s.messageId) mensaje = await channel.messages.fetch(s.messageId).catch(() => null);
+        if (!mensaje) return false;
+        await mensaje.edit(
+            buildSorteo(s, { participantes: sorteos.cuentaParticipantes(s.id), aviso: "🛑 Cancelado por un admin.", terminado: true }),
+        );
+        return true;
+    } catch {
+        // El mensaje o el canal pudieron borrarse: el sorteo ya está cancelado y la auditoría hecha.
+        return false;
+    }
+}
+
+/** Muestra la confirmación antes de cancelar un sorteo activo; si ya no está activo, avisa y vuelve a la lista. */
+async function pedirConfirmarCancelar(interaction, sorteoId) {
+    const guildId = interaction.guildId;
+    const s = sorteos.porId(sorteoId);
+    if (!s || s.estado !== "activo") {
+        await mostrarSorteos(interaction, { aviso: "❌ Ese sorteo ya no está activo." });
         return true;
     }
-    adminAudit.logAdminAction({ guildId, actorId: interaction.user.id, action: "sorteos.cancelar", details: { id: s.id } });
-    const channel = await interaction.client.channels.fetch(s.channelId).catch(() => null);
-    let mensaje = null;
-    if (channel && s.messageId) mensaje = await channel.messages.fetch(s.messageId).catch(() => null);
-    if (mensaje) {
-        try {
-            await mensaje.edit(
-                buildSorteo(s, { participantes: sorteos.cuentaParticipantes(s.id), aviso: "🛑 Cancelado por un admin.", terminado: true }),
-            );
-        } catch {
-            // El mensaje pudo borrarse: el sorteo ya está cancelado y la auditoría hecha.
-        }
-    }
-    await interaction.update(buildSorteosPanel(guildId));
+    const pagina = paginaDeSorteo(guildId, s.id);
+    await responderPantallaAdmin(interaction, () => buildConfirmarCancelar(s, { pagina, gremio: gremioDe(interaction) }), {
+        edicion: true,
+    });
     return true;
 }
 
+/** Cancela el sorteo tras la confirmación, lo audita, repinta su mensaje público y vuelve a la misma página. */
+async function confirmarCancelar(interaction, sorteoId, pagina) {
+    const guildId = interaction.guildId;
+    const s = sorteos.cancelar(sorteoId);
+    if (!s) {
+        await mostrarSorteos(interaction, { pagina, aviso: "❌ Ese sorteo ya no está activo." });
+        return true;
+    }
+    adminAudit.logAdminAction({ guildId, actorId: interaction.user.id, action: "sorteos.cancelar", details: { id: s.id } });
+    await repintarCancelado(interaction.client, s);
+    await mostrarSorteos(interaction, { pagina, aviso: `🛑 Sorteo #${s.id} cancelado.` });
+    return true;
+}
+
+async function cancelarConfirmacion(interaction, pagina) {
+    await mostrarSorteos(interaction, { pagina, aviso: "❌ No se ha cancelado nada." });
+    return true;
+}
+
+/** Botones dinámicos de Sorteos: páginas, cancelar con confirmación y su cancelación. */
+async function handleSorteosButton(interaction) {
+    const id = interaction.customId || "";
+    const pagina = paginaDeId(PAGINAS_SORTEOS, id);
+    if (pagina !== null) {
+        await mostrarSorteos(interaction, { pagina });
+        return true;
+    }
+    if (id.startsWith(PREFIJO_CANCELAR)) {
+        await pedirConfirmarCancelar(interaction, Number(id.slice(PREFIJO_CANCELAR.length)));
+        return true;
+    }
+    const confirmar = new RegExp(`^${PREFIJO_CONFIRMAR}(\\d+)_p_(\\d+)$`).exec(id);
+    if (confirmar) {
+        await confirmarCancelar(interaction, Number(confirmar[1]), Number(confirmar[2]));
+        return true;
+    }
+    const cancelar = new RegExp(`^${PREFIJO_VOLVER}(\\d+)_p_(\\d+)$`).exec(id);
+    if (cancelar) {
+        await cancelarConfirmacion(interaction, Number(cancelar[2]));
+        return true;
+    }
+    return false;
+}
+
+/** Compatibilidad con el botón de cancelar de siempre: ahora pide confirmación. */
+const cancelarSorteo = (interaction, guildId, sorteoId) => pedirConfirmarCancelar(interaction, sorteoId);
+
 module.exports = {
     PAGINAS_SORTEOS,
+    mostrarSorteos,
     buildSorteosPanel,
     abrirModalNuevo,
     guardarNuevo,
@@ -240,4 +278,5 @@ module.exports = {
     publicarSinRequisitos,
     cancelarBorrador,
     cancelarSorteo,
+    handleSorteosButton,
 };

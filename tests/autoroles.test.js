@@ -7,6 +7,7 @@ const comando = require("../src/commands/general/autoroles");
 const panel = require("../src/paneles/autoroles");
 const { handleSettingsButton } = require("../src/adminPanel/settings/botones");
 const { handleSettingsModal } = require("../src/adminPanel/settings/modales");
+const { texto: textoV2, ids: idsV2 } = require("./helpers/v2");
 
 const G = "g-autoroles";
 
@@ -209,7 +210,7 @@ describe("panel admin", () => {
     test("Config Global abre el panel y los botones abren sus formularios", async () => {
         const panelAdmin = { customId: "paneladmin_cfg_autoroles", guildId: G, update: jest.fn(async () => {}) };
         expect(await handleSettingsButton(panelAdmin)).toBe(true);
-        expect(panelAdmin.update.mock.calls[0][0].embeds[0].toJSON().title).toBe("🎭 Autoroles");
+        expect(textoV2(panelAdmin.update.mock.calls[0][0])).toContain("## 🎭 Autoroles");
 
         const add = { customId: "paneladmin_cfg_autoroles_add", guildId: G, showModal: jest.fn(async () => {}) };
         expect(await handleSettingsButton(add)).toBe(true);
@@ -257,6 +258,13 @@ describe("panel admin", () => {
             reply: jest.fn(async () => {}),
         };
         expect(await handleSettingsModal(quitar)).toBe(true);
+        const aviso = quitar.reply.mock.calls[0][0];
+        expect(textoV2(aviso)).toContain("¿Quitar autorol?");
+        expect(guardados()).toHaveLength(1);
+        const confirmarId = idsV2(aviso).find((id) => id.startsWith("paneladmin_cfg_autoroles_quitarok_"));
+        const confirmar = { customId: confirmarId, guildId: G, user: { id: "admin" }, update: jest.fn(async () => {}) };
+        expect(await handleSettingsButton(confirmar)).toBe(true);
         expect(guardados()).toEqual([]);
+        expect(textoV2(confirmar.update.mock.calls[0][0])).toContain("Rol quitado");
     });
 });

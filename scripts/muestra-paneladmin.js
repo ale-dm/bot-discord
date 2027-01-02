@@ -63,6 +63,10 @@ const adminAudit = require("../src/systems/adminAudit");
 const rolesTemporales = require("../src/systems/rolesTemporales");
 const torneos = require("../src/systems/torneos");
 const probabilidadCanal = require("../src/systems/duende/probabilidadCanal");
+const sugerencias = require("../src/systems/sugerencias");
+const sorteos = require("../src/systems/sorteos");
+const autoroles = require("../src/systems/autoroles");
+const tickets = require("../src/systems/tickets");
 
 const FUENTES = {
     font: {
@@ -1489,7 +1493,169 @@ async function guardarPanel1356() {
     );
 }
 
+function interaccion1357(guildId, extra = {}) {
+    return interaccion({
+        guildId,
+        guild: {
+            id: guildId,
+            name: "Bosque Encantado",
+            members: { cache: new Map(), fetch: async () => null },
+            roles: { cache: new Map(), fetch: async () => null },
+            channels: { cache: new Map(), fetch: async () => null },
+        },
+        ...extra,
+    });
+}
+
+function idsDePayload(payload) {
+    const lista = [];
+    const recorrer = (c) => {
+        if (!c || typeof c !== "object") return;
+        if (c.custom_id) lista.push(c.custom_id);
+        for (const hijo of Array.isArray(c.components) ? c.components : []) recorrer(hijo);
+        if (c.accessory) recorrer(c.accessory);
+    };
+    const j = JSON.parse(JSON.stringify(payload, (k, v) => (v && typeof v.toJSON === "function" ? v.toJSON() : v)));
+    for (const c of Array.isArray(j.components) ? j.components : []) recorrer(c);
+    return lista;
+}
+
+async function guardarPanel1357() {
+    const base = "g-muestra-1357";
+    const boton = async (archivo, nombre, guildId, customId, extra = {}) => {
+        const it = interaccion1357(guildId, { customId, ...extra });
+        await paneladmin.handleButton(it.client, it);
+        const payload = ultimo(it.editReply) || ultimo(it.update) || ultimo(it.reply);
+        await guardarPantalla(archivo, nombre, payload);
+        return payload;
+    };
+
+    const gComunidad = `${base}-comunidad`;
+    guildSettings.setManySettings(gComunidad, {
+        "avisos.cumple_channel_id": "111111111111111111",
+        "bienvenida.canal_id": "222222222222222222",
+        "bienvenida.texto": "¡Hola {usuario}! Qué alegría verte por el bosque. Pásalo bien y mira /ayuda.",
+        "sugerencias.canal_id": "333333333333333333",
+        "tickets.canal_id": "444444444444444444",
+    });
+    for (let i = 0; i < 7; i++) {
+        sugerencias.crear({
+            guildId: gComunidad,
+            userId: `muestra-autor-${i}`,
+            texto: `Sugerencia ${String(i).padStart(2, "0")} para el bosque: ` + "una idea con algo más de texto ".repeat(3),
+        });
+    }
+    await boton("1357-01-comunidad-filas", "Panel admin · Comunidad por filas", gComunidad, "paneladmin_com_home");
+    await boton(
+        "1357-02-sugerencias-revisar-filas",
+        "Panel admin · Sugerencias pendientes por filas",
+        gComunidad,
+        "paneladmin_com_revisar",
+    );
+    const idSugerencia = sugerencias.pendientes(gComunidad, 1000)[0].id;
+    await boton(
+        "1357-03-sugerencias-detalle",
+        "Panel admin · Detalle de una sugerencia",
+        gComunidad,
+        `paneladmin_com_sug_ver_${idSugerencia}`,
+    );
+    const gVacio = `${base}-sugerencias-vacio`;
+    await boton("1357-04-sugerencias-vacio", "Panel admin · Sugerencias sin ninguna pendiente", gVacio, "paneladmin_com_revisar");
+
+    const gMuchas = `${base}-sugerencias-muchas`;
+    for (let i = 0; i < 25; i++) {
+        sugerencias.crear({
+            guildId: gMuchas,
+            userId: `muestra-autor-muchas-${i}`,
+            texto: `Sugerencia larga ${String(i).padStart(2, "0")}: ` + "texto del bosque ".repeat(40),
+        });
+    }
+    const paginasSugerencias = await seguirPantalla("paneladmin_com_revisar", { guildId: gMuchas });
+    await guardarExtremos("1357-05-sugerencias-25", "Panel admin · 25 sugerencias pendientes", paginasSugerencias);
+
+    await boton("1357-06-tickets-sin-publicar", "Panel admin · Tickets sin configurar", `${base}-tickets-vacio`, "paneladmin_tic_home");
+
+    const gTickets = `${base}-tickets`;
+    const categorias = [
+        "General",
+        "Dudas del servidor",
+        "Reportar un problema",
+        "Apelar una sanción",
+        "Sugerencias de eventos",
+        "Ayuda con Plex",
+        "Ayuda con Sonidos",
+    ];
+    guildSettings.setManySettings(gTickets, {
+        "tickets.canal_id": "444444444444444444",
+        "tickets.rol_staff": "555555555555555555",
+        "tickets.canal_logs": "666666666666666666",
+        "tickets.categorias": categorias.join("\n"),
+    });
+    for (let i = 0; i < 7; i++) {
+        tickets.abrir({
+            guildId: gTickets,
+            autorId: `77777777777777770${i}`,
+            categoria: categorias[i % categorias.length],
+            asunto: `Necesito ayuda con un asunto del bosque (${i})`,
+            ahora: AHORA + i,
+        });
+    }
+    await boton("1357-07-tickets-configurado", "Panel admin · Tickets configurados con abiertos", gTickets, "paneladmin_tic_home");
+
+    const gAutoroles = `${base}-autoroles`;
+    for (let i = 0; i < 8; i++) {
+        autoroles.guardar(gAutoroles, [
+            ...autoroles.lista(gAutoroles),
+            {
+                roleId: `88888888888888880${i}`,
+                etiqueta: `Rol del bosque ${i + 1}`,
+                emoji: "🌿",
+                grupo: i < 4 ? "colores" : "",
+            },
+        ]);
+    }
+    await boton("1357-08-autoroles-filas", "Panel admin · Autoroles por filas", gAutoroles, "paneladmin_cfg_autoroles");
+    await boton("1357-09-autoroles-vacio", "Panel admin · Autoroles sin ninguno", `${base}-autoroles-vacio`, "paneladmin_cfg_autoroles");
+    await boton(
+        "1357-10-autoroles-confirmar-quitar",
+        "Panel admin · Autoroles: confirmación al quitar",
+        gAutoroles,
+        "paneladmin_cfg_autoroles_quitar_888888888888888801",
+    );
+
+    const gSorteos = `${base}-sorteos`;
+    const idsSorteos = [];
+    for (let i = 0; i < 21; i++) {
+        const r = sorteos.crear({
+            guildId: gSorteos,
+            channelId: "999999999999999999",
+            premioTipo: "dinero",
+            premioValor: 500 + i * 100,
+            premioNombre: String(500 + i * 100),
+            ganadores: (i % 3) + 1,
+            horas: 24 + i,
+            creadorId: ADMIN,
+        });
+        idsSorteos.push(r.sorteo.id);
+    }
+    const paginasSorteos = await seguirPantalla("paneladmin_cfg_sorteos", { guildId: gSorteos });
+    await guardarExtremos("1357-11-sorteos-21", "Panel admin · 21 sorteos activos", paginasSorteos);
+    const idSorteo = idsSorteos[0];
+    const confirmar = await boton(
+        "1357-12-sorteos-confirmar-cancelar",
+        "Panel admin · Sorteos: confirmación al cancelar",
+        gSorteos,
+        `paneladmin_cfg_sorteos_cancel_${idSorteo}`,
+    );
+    const idConfirmar = idsDePayload(confirmar).find((id) => id.startsWith("paneladmin_cfg_sorteos_cancelok_"));
+    await boton("1357-13-sorteos-cancelado", "Panel admin · Sorteo cancelado y vuelta a la lista", gSorteos, idConfirmar);
+}
+
 async function main() {
+    if (process.argv.includes("--solo-1357")) {
+        await guardarPanel1357();
+        return;
+    }
     panelStats.opciones.ahora = () => AHORA;
     prepararDatos();
 
@@ -1551,6 +1717,7 @@ async function main() {
     await guardarPanel1354();
     await guardarPanel1355();
     await guardarPanel1356();
+    await guardarPanel1357();
 }
 
 main().catch((e) => {
