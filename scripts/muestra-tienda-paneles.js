@@ -104,12 +104,21 @@ function prepararDatos() {
         "Reliquia tallada",
         "Corazón de roble",
     ];
+    const detalles = {
+        "Espada del Alba": { descripcion: "Acero forjado en el bosque.", tipo: "arma", rareza: "raro" },
+        "Escudo del robledal": { descripcion: "Robusto y pesado.", tipo: "armadura", rareza: "épico" },
+        "Poción roja": { descripcion: "Cura heridas leves.", tipo: "consumible", rareza: "común" },
+        "Corona de musgo": { descripcion: "Objeto único.", tipo: "rol", rareza: "legendario" },
+    };
+    const precios = { "Espada del Alba": 1500, "Escudo del robledal": 800, "Poción roja": 20, "Corona de musgo": 3000 };
+    const stocks = { "Espada del Alba": 4, "Escudo del robledal": 2, "Corona de musgo": 0 };
     const ids = nombres.map((nombre, i) => {
-        const tipo = i === 2 || i === 6 || i === 7 ? "consumible" : i % 3 === 0 ? "arma" : "coleccionable";
-        const id = objeto(nombre, { tipo, rareza: i % 4 === 0 ? "raro" : "común" });
-        aLaVenta(id, 100 + i * 50, {
-            descuento: i === 0 || i === 1 || i === 6 ? 20 : 0,
-            stock: i === 23 ? 0 : null,
+        const detalle = detalles[nombre] || {};
+        const tipo = detalle.tipo || (i === 2 || i === 6 || i === 7 ? "consumible" : i % 3 === 0 ? "arma" : "coleccionable");
+        const id = objeto(nombre, { ...detalle, tipo, rareza: detalle.rareza || (i % 4 === 0 ? "raro" : "común") });
+        aLaVenta(id, precios[nombre] ?? 100 + i * 50, {
+            descuento: i === 0 || i === 6 || i === 8 ? 20 : 0,
+            stock: stocks[nombre] ?? null,
         });
         return id;
     });
@@ -157,8 +166,8 @@ async function payloadConImagen(payload, interaction = interaccionMuestra) {
 }
 
 async function guardarPantalla(nombre, titulo, payload) {
-    fs.writeFileSync(path.join(outDir, `${nombre}.html`), htmlDe(payload, titulo), "utf8");
-    const png = Buffer.from((await renderAsync(svgDe(payload), FUENTES)).asPng());
+    fs.writeFileSync(path.join(outDir, `${nombre}.html`), htmlDe(payload, titulo, { emojis: true }), "utf8");
+    const png = Buffer.from((await renderAsync(svgDe(payload, { emojis: true }), FUENTES)).asPng());
     fs.writeFileSync(path.join(outDir, `${nombre}.png`), png);
     console.log(`${nombre}.html · ${nombre}.png`);
 }
@@ -176,7 +185,11 @@ async function main() {
     console.log("01-cabecera-tienda.png");
 
     await guardarPantalla("02-portada", "Tienda · portada", await payloadConImagen(buildPortada(ANA, { guildName: GREMIO })));
-    await guardarPantalla("03-catalogo-abierto", "Tienda · Catálogo abierto", paneles.buildTiendaPage(tienda.itemsTienda(), 1, false, {}));
+    await guardarPantalla(
+        "03-catalogo-abierto",
+        "Tienda · Catálogo abierto",
+        await payloadConImagen(paneles.buildTiendaPage(tienda.itemsTienda(), 1, false, {})),
+    );
     await guardarPantalla("04-inventario-abierto", "Tienda · Inventario abierto", paneles.buildInventario(ANA, 1));
     await guardarPantalla(
         "05-portada-sin-imagen",
@@ -194,6 +207,22 @@ async function main() {
     );
     await guardarPantalla("07-mercado-abierto", "Tienda · Mercado abierto", extras.buildMercado(ANA, 1));
     await guardarPantalla("08-deseos-abierto", "Tienda · Mis deseos abierto", extras.buildDeseos(ANA));
+    const filtrosSinNada = { categoria: "no-existe" };
+    await guardarPantalla(
+        "09-catalogo-sin-resultados",
+        "Tienda · Catálogo filtrado sin resultados",
+        await payloadConImagen(paneles.buildTiendaPage(tienda.itemsTienda(filtrosSinNada), 1, false, filtrosSinNada)),
+    );
+    await guardarPantalla(
+        "10-catalogo-sin-imagen",
+        "Tienda · Catálogo sin imagen (si falla el dibujo)",
+        paneles.buildTiendaPage(tienda.itemsTienda(), 1, false, {}, { sinDibujo: true }),
+    );
+    await guardarPantalla(
+        "11-catalogo-vacio",
+        "Tienda · Catálogo vacío",
+        await payloadConImagen(paneles.buildTiendaPage([], 1, false, {})),
+    );
     console.log(`Guardadas en ${outDir}`);
 }
 

@@ -6,70 +6,162 @@ const objetos = require("../systems/objetos");
 const deseos = require("../systems/tiendaDeseos");
 const { botonSacar } = require("./economia");
 const dinero = require("../systems/dinero");
+const { recortar } = require("../core/formato");
 const { paginaDeLista } = require("./menuPaginado");
+const { cabeceraSeccion } = require("./perfil/secciones");
+const { pantalla } = require("./perfil/pantallaV2");
+const { boton, texto, contarEtiquetas } = require("./v2Comun");
 const {
     SIN_FILTRO,
+    ID_PORTADA,
+    COLOR_TIENDA,
     TITULO_SECCION,
     sinMenciones,
     conCabeceraSeccion,
+    metaCabeceraTienda,
+    filaObjeto,
     colorPorRareza,
+    emojiPorTipo,
     textoPrecio,
-    campoObjetoCatalogo,
-    filaCompras,
     filasFiltros,
     botonesBuscar,
     campoObjetoInventario,
 } = require("./tiendaComun");
 
-const ITEMS_POR_PAGINA = 4; // una fila con un botón de compra por objeto
+const ITEMS_POR_PAGINA = 4; // una fila con un objeto y su botón de compra
 const HISTORIAL_POR_PAGINA = 5;
 const INVENTARIO_POR_PAGINA = 5; // una fila con un botón de Usar por objeto
 
-/** Una página del catálogo (ya filtrado): embed con los objetos, un botón de compra por cada uno y los filtros. */
-function buildTiendaPage(items, pagina, isAdmin, filtros = {}) {
-    const pag = paginaDeLista(items, pagina, { tamano: ITEMS_POR_PAGINA, base: 1 });
-    pagina = pag.pagina;
-    const totalPaginas = pag.paginas;
-    const pageItems = pag.items;
-    const hayFiltros = Boolean(filtros.categoria || filtros.rareza || filtros.busqueda);
+const capitalizar = (valor) => {
+    const s = String(valor ?? "");
+    return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+};
 
-    const embed = new EmbedBuilder()
-        .setDescription(
-            !items.length
-                ? hayFiltros
-                    ? "No hay objetos con estos filtros. Cambia el filtro o quítalo."
-                    : "La tienda está vacía de momento."
-                : "Compra objetos con tu 💵 efectivo y 🥷 dinero negro. Pulsa un botón para comprar.",
-        )
-        .setColor(colorPorRareza(pageItems[0]?.rareza))
-        .setFooter({ text: `Página ${pagina} de ${totalPaginas} — ${items.length} objetos en total` });
+/** Resumen de la cabecera del catálogo: cuántos objetos y cuántos en oferta. */
+function detalleCatalogo(items) {
+    const ofertas = items.filter((i) => i.enOferta).length;
+    const partes = [`${items.length} ${items.length === 1 ? "objeto" : "objetos"}`];
+    if (ofertas) partes.push(`${ofertas} en oferta`);
+    return partes.join(" · ");
+}
 
-    if (pageItems[0]?.imagen) embed.setThumbnail(pageItems[0].imagen);
+/** Avisos de un objeto del catálogo: stock, últimas unidades, agotado, fin de oferta y rol. */
+function avisosCatalogo(item) {
+    const partes = [];
+    if (item.stock !== null && item.stock !== undefined && item.stock > 0) partes.push(`Stock ${item.stock}`);
+    if (item.stock !== null && item.stock > 0 && item.stock <= 3) partes.push("⚠️ Últimas unidades");
+    if (item.stock !== null && item.stock === 0) partes.push("❌ Agotado");
+    if (item.enOferta && item.oferta_fin) partes.push(`⏳ Oferta hasta <t:${Math.floor(item.oferta_fin / 1000)}:f>`);
+    if (item.rolId || String(item.tipo || "").toLowerCase() === "rol") partes.push("🎭 Asigna rol automáticamente al comprar");
+    return partes;
+}
 
-    pageItems.forEach((item) => {
-        embed.addFields(campoObjetoCatalogo(item, isAdmin));
-    });
+/** El texto de la fila de un objeto del catálogo, recortado para no pasar del presupuesto de caracteres. */
+function textoFilaCatalogo(item, isAdmin, max = 340) {
+    let nombre = String(item.nombre ?? "");
+    let descripcion = item.descripcion ? String(item.descripcion) : "Sin descripción";
+    const tipo = item.tipo ? recortar(capitalizar(item.tipo), 32) : "";
+    const rareza = item.rareza ? recortar(capitalizar(item.rareza), 32) : "";
+    const avisos = avisosCatalogo(item);
+    const armar = () => {
+        const meta = [descripcion, ...(item.unico ? ["Objeto único"] : []), tipo, rareza].filter(Boolean);
+        const lineas = [
+            `### ${emojiPorTipo(item.tipo)} ${isAdmin ? `[#${item.tiendaId}] ` : ""}${nombre} — ${textoPrecio(item)}`,
+            `-# ${meta.join(" · ")}`,
+        ];
+        if (avisos.length) lineas.push(`-# ${avisos.join(" · ")}`);
+        return lineas.join("\n");
+    };
+    let salida = armar();
+    if (salida.length <= max) return salida;
+    const exceso = salida.length - max;
+    if (descripcion.length > 12) {
+        descripcion = recortar(descripcion, Math.max(12, descripcion.length - exceso));
+        salida = armar();
+    }
+    if (salida.length > max && nombre.length > 12) {
+        nombre = recortar(nombre, Math.max(12, nombre.length - (salida.length - max)));
+        salida = armar();
+    }
+    return recortar(salida, max);
+}
 
-    const filas = [];
-    if (pageItems.length) filas.push(filaCompras(pageItems));
+/** El botón de compra del objeto: «🛒 Comprar» o «Agotado» desactivado. */
+function botonComprar(item) {
+    const agotado = item.stock !== null && item.stock === 0;
+    return boton(
+        `tienda_confirmar_${item.tiendaId}`,
+        agotado ? "Agotado" : "🛒 Comprar",
+        agotado ? ButtonStyle.Danger : ButtonStyle.Primary,
+        agotado,
+    );
+}
 
-    const navRow = new ActionRowBuilder().addComponents(
+/** La fila de paginación, búsqueda y deseos del catálogo. */
+function filaNavCatalogo(pagina, totalPaginas, filtros) {
+    return new ActionRowBuilder().addComponents(
         new ButtonBuilder()
             .setCustomId(`tienda_page_${pagina - 1}`)
-            .setLabel("◀ Anterior")
+            .setLabel("◀")
             .setStyle(ButtonStyle.Secondary)
             .setDisabled(pagina <= 1),
         new ButtonBuilder()
             .setCustomId(`tienda_page_${pagina + 1}`)
-            .setLabel("Siguiente ▶")
+            .setLabel("▶")
             .setStyle(ButtonStyle.Secondary)
             .setDisabled(pagina >= totalPaginas),
         ...botonesBuscar("catalogo", filtros),
         new ButtonBuilder().setCustomId("mercado_deseos").setLabel("⭐ Mis deseos").setStyle(ButtonStyle.Secondary),
     );
-    filas.push(navRow, ...filasFiltros("catalogo", filtros));
+}
 
-    return conCabeceraSeccion({ content: "", embeds: [embed], components: filas }, TITULO_SECCION.catalogo);
+/** Cuántos caracteres puede ocupar cada fila de objeto sin pasar de los 4.000 de V2 (contando filtros y botones). */
+function presupuestoFilasCatalogo({ titulo, cabecera, filas, compras, totalFilas }) {
+    const etiquetas = contarEtiquetas(filas) + contarEtiquetas(cabecera) + contarEtiquetas(compras);
+    const fijo = titulo.length + `### ${TITULO_SECCION.catalogo}\n-# Sección abierta`.length + 20;
+    return Math.max(60, Math.floor((4000 - fijo - etiquetas) / Math.max(1, totalFilas)));
+}
+
+/** Una página del catálogo: cabecera dibujada, un objeto por fila con su botón de compra y los filtros. */
+function buildTiendaPage(items, pagina, isAdmin, filtros = {}, { sinDibujo = false } = {}) {
+    const pag = paginaDeLista(items, pagina, { tamano: ITEMS_POR_PAGINA, base: 1 });
+    pagina = pag.pagina;
+    const totalPaginas = pag.paginas;
+    const pageItems = pag.items;
+    const hayFiltros = Boolean(filtros.categoria || filtros.rareza || filtros.busqueda);
+    const detalle = detalleCatalogo(items);
+    const titulo = `## Página ${pagina} de ${totalPaginas}\n-# ${detalle}`;
+    const cabecera = cabeceraSeccion({ titulo: TITULO_SECCION.catalogo, customId: ID_PORTADA });
+    const filas = [...filasFiltros("catalogo", filtros), filaNavCatalogo(pagina, totalPaginas, filtros)];
+    const compras = pageItems.map(botonComprar);
+    const presupuesto = presupuestoFilasCatalogo({ titulo, cabecera, filas, compras, totalFilas: pageItems.length });
+
+    const elementos = [cabecera];
+    if (!pageItems.length) {
+        elementos.push(
+            texto(hayFiltros ? "No hay objetos con estos filtros. Cambia el filtro o quítalo." : "La tienda está vacía de momento."),
+        );
+    } else {
+        pageItems.forEach((item, i) => elementos.push(filaObjeto(textoFilaCatalogo(item, isAdmin, presupuesto), compras[i])));
+    }
+    const imagen = sinDibujo
+        ? null
+        : metaCabeceraTienda({
+              titulo: `PÁGINA ${pagina} DE ${totalPaginas}`,
+              detalle,
+              icono: "catalogo",
+              prefijo: "tienda-catalogo",
+              etiqueta: "cabecera del catálogo",
+              descripcion: "Cabecera del catálogo de la tienda",
+              sinImagen: () => buildTiendaPage(items, pagina, isAdmin, filtros, { sinDibujo: true }),
+          });
+    return pantalla({
+        color: COLOR_TIENDA,
+        titulo,
+        elementos,
+        filas,
+        ...(imagen ? { imagen } : {}),
+    });
 }
 
 function buildConfirmacion(item, saldo, tiendaCfg, userId = null) {

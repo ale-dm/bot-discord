@@ -8,6 +8,7 @@ const tienda = require("../src/systems/tienda");
 const deseos = require("../src/systems/tiendaDeseos");
 const comando = require("../src/commands/economia/tienda");
 const extras = require("../src/perfil/tiendaExtras");
+const dibujo = require("../src/paneles/tiendaDibujo");
 const dineroVolver = require("../src/perfil/dineroVolver");
 const { FLAG_V2 } = require("../src/paneles/v2");
 const { contarLimites } = require("./helpers/limitesV2");
@@ -20,6 +21,7 @@ let n = 0;
 guildSettings.setSetting(G, "logros.enabled", false);
 guildSettings.setSetting(G, "pase.activo", false);
 guildSettings.setSetting(G, "tienda.recompra_pct", 50);
+afterEach(() => jest.restoreAllMocks());
 
 const nuevoUsuario = (efectivo = 5000) => {
     const id = `tv2-${++n}`;
@@ -123,6 +125,7 @@ test("todas las pantallas de la tienda se ven en V2 al pulsar un mensaje publica
         Date.now() + 3600000,
     );
 
+    jest.spyOn(dibujo, "renderizarCabecera").mockResolvedValue(Buffer.from("png-de-prueba"));
     const botones = [
         `tienda_confirmar_${tiendaId}`,
         "tienda_volver_1",
@@ -136,9 +139,14 @@ test("todas las pantallas de la tienda se ven en V2 al pulsar un mensaje publica
     for (const customId of botones) {
         const i = interaccion(u, customId);
         await comando.handleButton(null, i).catch(() => {});
-        if (i.update.mock.calls.length === 0) await extras.handleButton(null, i);
-        expect({ id: customId, update: i.update.mock.calls.length }).toEqual({ id: customId, update: 1 });
-        comprobarV2(i.update.mock.calls[0][0], { edicion: true });
+        if (i.update.mock.calls.length === 0 && i.editReply.mock.calls.length === 0) await extras.handleButton(null, i);
+        const conImagen = customId === "tienda_volver_1";
+        expect({ id: customId, update: i.update.mock.calls.length, editReply: i.editReply.mock.calls.length }).toEqual({
+            id: customId,
+            update: conImagen ? 0 : 1,
+            editReply: conImagen ? 1 : 0,
+        });
+        comprobarV2(conImagen ? i.editReply.mock.calls[0][0] : i.update.mock.calls[0][0], { edicion: true });
         expect(i.reply).not.toHaveBeenCalled();
     }
 
@@ -155,7 +163,9 @@ test("todas las pantallas de la tienda se ven en V2 al pulsar un mensaje publica
         isFromMessage: () => true,
     });
     await comando.handleModal(null, modalBuscar);
-    comprobarV2(modalBuscar.update.mock.calls[0][0], { edicion: true });
+    expect(modalBuscar.update).not.toHaveBeenCalled();
+    expect(modalBuscar.deferUpdate).toHaveBeenCalledTimes(1);
+    comprobarV2(modalBuscar.editReply.mock.calls[0][0], { edicion: true });
 
     const modalPrecio = interaccion(u, "mercado_modal_precio_0", { fields: { getTextInputValue: () => "10" } });
     await extras.handleModal(null, modalPrecio);

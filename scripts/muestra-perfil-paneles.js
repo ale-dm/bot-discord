@@ -54,17 +54,17 @@ const sinEmoji = (valor) =>
         .replace(/\s+/g, " ")
         .trim();
 
-function limpiarLinea(linea) {
-    return sinEmoji(
-        linea
-            .replace(/^#### /, "")
-            .replace(/^### /, "")
-            .replace(/^## /, "")
-            .replace(/^-# /, "")
-            .replace(/\*\*/g, "")
-            .replace(/`/g, "")
-            .replace(/<t:(\d+):[a-zA-Z]>/g, (_, s) => new Date(Number(s) * 1000).toLocaleString("es-ES")),
-    );
+function limpiarLinea(linea, conservarEmojis = false) {
+    const base = linea
+        .replace(/^#### /, "")
+        .replace(/^### /, "")
+        .replace(/^## /, "")
+        .replace(/^-# /, "")
+        .replace(/\*\*/g, "")
+        .replace(/`/g, "")
+        .replace(/<t:(\d+):[a-zA-Z]>/g, (_, s) => new Date(Number(s) * 1000).toLocaleString("es-ES"));
+    if (conservarEmojis) return base.replace(/\s+/g, " ").trim();
+    return sinEmoji(base);
 }
 
 function partir(texto, max) {
@@ -86,7 +86,7 @@ function partir(texto, max) {
     return salida;
 }
 
-function lineasDe(contenido, maxNormal = 84, maxPie = 105) {
+function lineasDe(contenido, maxNormal = 84, maxPie = 105, conservarEmojis = false) {
     const salida = [];
     for (const linea of String(contenido || "").split("\n")) {
         if (!linea.trim()) {
@@ -96,7 +96,7 @@ function lineasDe(contenido, maxNormal = 84, maxPie = 105) {
         const crudo = /^## /.test(linea);
         const sub = /^### /.test(linea);
         const pie = /^-# /.test(linea);
-        const limpio = limpiarLinea(linea);
+        const limpio = limpiarLinea(linea, conservarEmojis);
         for (const trozo of partir(limpio, pie ? maxPie : maxNormal)) {
             salida.push({
                 tipo: "texto",
@@ -117,7 +117,7 @@ function altoLineas(lineas) {
     return lineas.reduce((suma, l) => suma + (l.tipo === "hueco" ? l.alto : Math.round(l.tamano * 1.42)), 0);
 }
 
-function elementosDe(payload) {
+function elementosDe(payload, { emojis = false } = {}) {
     const j = json(payload);
     const contenedor = (j.components || []).find((c) => c.type === 17) || {};
     const recolectado = recolectar([contenedor]);
@@ -136,14 +136,14 @@ function elementosDe(payload) {
                 elementos.push({ tipo: "miniatura", url: crudo.url });
             }
         } else if (crudo.tipo === "textoCrudo") {
-            elementos.push(...lineasDe(crudo.contenido));
+            elementos.push(...lineasDe(crudo.contenido, 84, 105, emojis));
         } else if (crudo.tipo === "seccion") {
             const ancho = anchoBoton(crudo.boton?.label);
             const maxNormal = Math.max(18, Math.floor((ANCHO - PAD * 2 - 16 - ancho - 14) / 7.2));
             const maxPie = Math.max(maxNormal, Math.floor(maxNormal * 1.25));
             elementos.push({
                 tipo: "seccion",
-                lineas: lineasDe(crudo.textos.join("\n"), maxNormal, maxPie),
+                lineas: lineasDe(crudo.textos.join("\n"), maxNormal, maxPie, emojis),
                 boton: crudo.boton,
                 anchoBoton: ancho,
             });
@@ -184,16 +184,17 @@ function altoElementos(elementos) {
     return y + PAD - 8;
 }
 
-function pintarBotonSvg(piezas, b, x, y, ancho, fuente) {
+function pintarBotonSvg(piezas, b, x, y, ancho, fuente, emojis = false) {
     const fondo = COLORES_BOTON[b.style] || "#4e5058";
+    const etiqueta = emojis ? String(b.label || "") : sinEmoji(b.label);
     piezas.push(
         `<rect x="${x}" y="${y}" width="${ancho}" height="34" rx="6" fill="${fondo}"${b.disabled ? ' opacity="0.5"' : ""}/>`,
-        `<text x="${x + ancho / 2}" y="${y + 22}" text-anchor="middle" font-family="${fuente}" font-size="13" fill="#ffffff" font-weight="700">${esc(sinEmoji(b.label).slice(0, 40))}</text>`,
+        `<text x="${x + ancho / 2}" y="${y + 22}" text-anchor="middle" font-family="${fuente}" font-size="13" fill="#ffffff" font-weight="700">${esc(etiqueta.slice(0, 40))}</text>`,
     );
 }
 
-function svgDe(payload) {
-    const { color, elementos } = elementosDe(payload);
+function svgDe(payload, { emojis = false } = {}) {
+    const { color, elementos } = elementosDe(payload, { emojis });
     const alto = altoElementos(elementos);
     const borde = hex(color);
     const piezas = [
@@ -203,7 +204,8 @@ function svgDe(payload) {
     ];
     let y = PAD;
     let miniaturaPintada = false;
-    const fuente = "Outfit, sans-serif";
+    const fuente = emojis ? "Outfit, Unifont Upper, DejaVu Sans" : "Outfit, sans-serif";
+    const visible = (valor) => (emojis ? String(valor ?? "") : sinEmoji(valor));
     for (const el of elementos) {
         if (el.tipo === "separador") {
             piezas.push(`<line x1="${PAD + 8}" y1="${y + 8}" x2="${ANCHO - PAD - 8}" y2="${y + 8}" stroke="#3f4147" stroke-width="1"/>`);
@@ -248,7 +250,7 @@ function svgDe(payload) {
                 const ancho = el.anchoBoton || anchoBoton(el.boton.label);
                 const x = ANCHO - PAD - ancho;
                 const by = y + Math.max(0, Math.round((altoBloque - 34) / 2));
-                pintarBotonSvg(piezas, el.boton, x, by, ancho, fuente);
+                pintarBotonSvg(piezas, el.boton, x, by, ancho, fuente, emojis);
             }
             y += altoBloque + 10;
         } else if (el.tipo === "botones") {
@@ -260,14 +262,14 @@ function svgDe(payload) {
                     x = PAD + 8;
                     fila++;
                 }
-                pintarBotonSvg(piezas, b, x, y + fila * 42, ancho, fuente);
+                pintarBotonSvg(piezas, b, x, y + fila * 42, ancho, fuente, emojis);
                 x += ancho + 8;
             }
             y += (fila + 1) * 42 + 6;
         } else {
             for (const c of el.controles) {
                 const opciones = c.options ? c.options.map((o) => o.label) : [];
-                const etiqueta = sinEmoji(c.placeholder || (c.type === 5 ? "Elige una persona" : "Menú"));
+                const etiqueta = visible(c.placeholder || (c.type === 5 ? "Elige una persona" : "Menú"));
                 piezas.push(
                     `<rect x="${PAD + 8}" y="${y}" width="${ANCHO - PAD * 2 - 16}" height="36" rx="6" fill="#1e1f22" stroke="#3f4147"/>`,
                     `<text x="${PAD + 20}" y="${y + 23}" font-family="${fuente}" font-size="13" fill="#b5bac1">${esc(etiqueta)}${opciones.length ? `  (${opciones.length} opciones)` : ""}</text>`,
@@ -275,7 +277,7 @@ function svgDe(payload) {
                 y += 42;
                 for (const opcion of opcionesVisibles(c)) {
                     piezas.push(
-                        `<text x="${PAD + 26}" y="${y + 12}" font-family="${fuente}" font-size="12.5" fill="#dbdee1">${esc(sinEmoji(opcion.label))}</text>`,
+                        `<text x="${PAD + 26}" y="${y + 12}" font-family="${fuente}" font-size="12.5" fill="#dbdee1">${esc(visible(opcion.label))}</text>`,
                     );
                     y += 20;
                     if (opcion.description) {
@@ -296,8 +298,8 @@ function botonHtml(b) {
     return `<span class="boton" style="background:${COLORES_BOTON[b.style] || "#4e5058"};opacity:${b.disabled ? 0.45 : 1}">${esc(b.label || "")}</span>`;
 }
 
-function htmlDe(payload, nombre) {
-    const { color, elementos } = elementosDe(payload);
+function htmlDe(payload, nombre, { emojis = false } = {}) {
+    const { color, elementos } = elementosDe(payload, { emojis });
     const lineas = [];
     for (const el of elementos) {
         if (el.tipo === "separador") lineas.push('<hr class="separador">');

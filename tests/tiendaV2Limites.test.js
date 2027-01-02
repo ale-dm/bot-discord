@@ -76,7 +76,11 @@ for (let i = 0; i < 10; i++) {
     );
 }
 
-const itemBase = require("../src/systems/tienda").itemTienda(idsCatalogo[0]);
+const tiendaSys = require("../src/systems/tienda");
+const itemBase = tiendaSys.itemTienda(idsCatalogo[0]);
+// Página llena del catálogo (4 objetos con nombre y descripción largos) con los filtros de 24 categorías y rarezas.
+const filtrosLlenos = { busqueda: "nombre larguísimo de objeto" };
+const itemsLlenos = tiendaSys.itemsTienda(filtrosLlenos);
 const itemLargo = { ...itemBase, nombre: LARGO, descripcion: DESC };
 const item = paneles.buildTiendaPage([itemLargo], 1, true, {
     categoria: `${CATEGORIA} 0`,
@@ -94,7 +98,8 @@ const pantallas = [
     ["portada llena", buildPortada(usuario, { guildName: `${LARGO} servidor` })],
     ["portada sin imagen", buildPortada(usuario, { guildName: `${LARGO} servidor`, sinDibujo: true })],
     ["portada vacía", buildPortada("lim-vacio", { guildName: `${LARGO} servidor` })],
-    ["catálogo lleno", item],
+    ["catálogo con filtros", item],
+    ["catálogo lleno", paneles.buildTiendaPage(itemsLlenos, 1, true, filtrosLlenos)],
     ["inventario lleno", paneles.buildInventario(usuario, 1, "✅ Aviso con texto largo ".repeat(20), { categoria: CATEGORIA })],
     ["confirmación", paneles.buildConfirmacion(itemLargo, 1, { buy_cooldown_sec: 60, daily_limit: 10 }, usuario)],
     [
@@ -115,6 +120,16 @@ const pantallas = [
     ["confirmar regalo", panelExtras.buildConfirmarRegalo({ id: idsCatalogo[0], nombre: LARGO }, "123456789012345678")],
     ["confirmar venta", panelExtras.buildConfirmarVenta({ id: idsCatalogo[0], nombre: LARGO }, 999999)],
 ];
+
+test("el catálogo lleno de la prueba ocupa la página con cuatro objetos", () => {
+    expect(itemsLlenos.length).toBeGreaterThanOrEqual(4);
+    expect(
+        paneles
+            .buildTiendaPage(itemsLlenos, 1, true, filtrosLlenos)
+            .components[0].toJSON()
+            .components.filter((c) => c.type === 9).length,
+    ).toBe(5);
+});
 
 test.each(pantallas)("%s cabe en 40 componentes y 4.000 caracteres", (nombre, payload) => {
     expect({ nombre, v2: payload.flags & FLAG_V2 }).toEqual({ nombre, v2: FLAG_V2 });

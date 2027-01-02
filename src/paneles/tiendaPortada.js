@@ -10,10 +10,8 @@ const { fmtNumero } = require("../core/formato");
 const { indiceSecciones } = require("./perfil/secciones");
 const { pantalla } = require("./perfil/pantallaV2");
 const { boton, fila } = require("./v2Comun");
-const dibujo = require("./tiendaDibujo");
-const { IDS_SECCION, TITULO_SECCION } = require("./tiendaComun");
+const { COLOR_TIENDA, IDS_SECCION, TITULO_SECCION, metaCabeceraTienda } = require("./tiendaComun");
 
-const COLOR_TIENDA = 0xe3bd68;
 const ORDEN = ["catalogo", "inventario", "mercado", "compras", "deseos"];
 const TITULO_IMAGEN = "TIENDA DEL SERVIDOR";
 const DETALLE_IMAGEN = "Compra, vende y gestiona tus objetos";
@@ -89,16 +87,13 @@ function datosCabecera(guildName) {
 /** La meta de imagen de la portada, con el respaldo sin imagen si el dibujo falla. */
 function metaPortada(userId, guildName) {
     const datos = datosCabecera(guildName);
-    return {
-        tipo: "imagen",
+    return metaCabeceraTienda({
+        ...datos,
         etiqueta: "cabecera de la tienda",
         prefijo: "tienda-portada",
         descripcion: "Cabecera de la tienda del servidor",
-        datos,
-        dibujo: datos,
-        png: (dibujoDatos) => dibujo.renderizarCabecera(dibujoDatos),
         sinImagen: () => buildPortada(userId, { guildName, sinDibujo: true }),
-    };
+    });
 }
 
 /** Portada de /tienda: cabecera dibujada (o su texto si no hay dibujo) y las cinco secciones. */

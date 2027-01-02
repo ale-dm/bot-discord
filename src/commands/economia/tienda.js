@@ -13,7 +13,7 @@ const paneles = require("../../paneles/tienda");
 const { buildPortada } = require("../../paneles/tiendaPortada");
 const { ID_PORTADA } = require("../../paneles/tiendaComun");
 const { interaccionV2 } = require("../../paneles/v2");
-const { responderPortada } = require("../../perfil/tiendaRespuesta");
+const { responderPortada, responderCatalogo } = require("../../perfil/tiendaRespuesta");
 const { createLogger } = require("../../core/logger");
 const { efimero: privado, responderAlOrigen, duenoDelMensaje, replySafe } = require("../../discord/respuestas");
 const { esAdmin } = require("../../core/permisos");
@@ -24,7 +24,7 @@ const log = createLogger("Tienda");
 const purchaseLocks = new Map();
 // Filtros del panel de cada persona (categoría, rareza y búsqueda). En memoria: si el bot se reinicia, se quitan.
 const filtrosPorUsuario = new CacheLimitada({ max: 5000 });
-const sustituir = (content) => ({ content, embeds: [], components: [] });
+const sustituir = (content) => ({ content, embeds: [], components: [], allowedMentions: { parse: [] } });
 
 const filtrosDe = (userId) => filtrosPorUsuario.get(String(userId)) || {};
 const AVISO_AJENO = "⛔ Solo quien abrió la tienda puede usar estos botones.";
@@ -139,6 +139,10 @@ async function accionConfirmar(interaction, id, tiendaCfg) {
         await interaction.update(sustituir("❌ Objeto no encontrado."));
         return;
     }
+    if (base.stock !== null && base.stock <= 0) {
+        await interaction.update(sustituir("❌ Este objeto está agotado."));
+        return;
+    }
     const item = tienda.conDescuentoVentaja(interaction.guildId, interaction.user.id, base);
     await interaction.update(paneles.buildConfirmacion(item, tienda.saldoDe(interaction.user.id), tiendaCfg, interaction.user.id));
 }
@@ -146,7 +150,7 @@ async function accionConfirmar(interaction, id, tiendaCfg) {
 // Volver al catálogo, cancelar o cambiar de página (los filtros se mantienen).
 async function accionVolver(interaction, id) {
     const pagina = id === "tienda_cancelar" ? 1 : parseInt(id.replace(/^tienda_(volver|page)_/, "")) || 1;
-    await interaction.update(vistaCatalogo(interaction, pagina));
+    await responderCatalogo(interaction, () => vistaCatalogo(interaction, pagina));
 }
 
 // 🎒 Inventario: tienda_inv_{página}, o inv_* de mensajes de /inventario.
@@ -192,6 +196,7 @@ async function accionBuscar(interaction, id) {
 async function accionNoBuscar(interaction, id) {
     const tab = id.replace("tienda_nobuscar_", "");
     fijarFiltros(interaction.user.id, { busqueda: null });
+    if (tab === "catalogo") return responderCatalogo(interaction, () => vistaDePestana(interaction, tab));
     await interaction.update(vistaDePestana(interaction, tab));
 }
 
@@ -285,6 +290,7 @@ module.exports = {
         const [, , tipo, tab] = interaction.customId.split("_");
         const valor = interaction.values[0];
         fijarFiltros(interaction.user.id, { [tipo]: valor === paneles.SIN_FILTRO ? null : valor });
+        if (tab === "catalogo") return responderCatalogo(interaction, () => vistaDePestana(interaction, tab));
         await interaction.update(vistaDePestana(interaction, tab));
     },
 
@@ -298,6 +304,9 @@ module.exports = {
         const tab = interaction.customId.replace("tienda_modal_buscar_", "");
         const texto = interaction.fields.getTextInputValue("busqueda").trim().slice(0, 40);
         fijarFiltros(interaction.user.id, { busqueda: texto || null });
+        if (tab === "catalogo" && interaction.isFromMessage?.()) {
+            return responderCatalogo(interaction, () => vistaDePestana(interaction, tab));
+        }
         const payload = vistaDePestana(interaction, tab);
         return responderAlOrigen(interaction, payload);
     },
