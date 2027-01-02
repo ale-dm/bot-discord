@@ -61,6 +61,8 @@ const { limpiarCachesImagen } = require("../src/paneles/perfil/imagenBase");
 const paneladmin = require("../src/commands/admin/paneladmin");
 const adminAudit = require("../src/systems/adminAudit");
 const rolesTemporales = require("../src/systems/rolesTemporales");
+const moderacion = require("../src/systems/moderacion");
+const calendario = require("../src/systems/calendario");
 const torneos = require("../src/systems/torneos");
 const probabilidadCanal = require("../src/systems/duende/probabilidadCanal");
 const sugerencias = require("../src/systems/sugerencias");
@@ -1651,7 +1653,134 @@ async function guardarPanel1357() {
     await boton("1357-13-sorteos-cancelado", "Panel admin · Sorteo cancelado y vuelta a la lista", gSorteos, idConfirmar);
 }
 
+function interaccion1358(guildId, extra = {}) {
+    const guild = {
+        id: guildId,
+        name: "Bosque Encantado",
+        members: { cache: new Map(), fetch: async () => null },
+        roles: { cache: new Map(), fetch: async () => null },
+        channels: { cache: new Map(), fetch: async () => null },
+    };
+    return interaccion({ guildId, guild, ...extra });
+}
+
+async function guardarPanel1358() {
+    const base = "g-muestra-1358";
+    const boton = async (archivo, nombre, guildId, customId, extra = {}) => {
+        const it = interaccion1358(guildId, { customId, ...extra });
+        await paneladmin.handleButton(it.client, it);
+        const payload = ultimo(it.editReply) || ultimo(it.update) || ultimo(it.reply);
+        await guardarPantalla(archivo, nombre, payload);
+        return payload;
+    };
+
+    const gMod = `${base}-moderacion`;
+    await boton("1358-01-moderacion-sin-strikes", "Panel admin · Moderación sin strikes", gMod, "paneladmin_mod_home");
+    moderacion.avisar({ guildId: gMod, userId: "111111111111111111", staffId: ADMIN, motivo: "Spam repetido en el general" });
+    moderacion.avisar({ guildId: gMod, userId: "111111111111111111", staffId: ADMIN, motivo: "Insultos en el chat de voz" });
+    moderacion.avisar({ guildId: gMod, userId: "222222222222222222", staffId: ADMIN, motivo: "Publicidad de otro servidor" });
+    await boton("1358-02-moderacion-filas", "Panel admin · Moderación por filas", gMod, "paneladmin_mod_home");
+    await boton("1358-03-moderacion-persona", "Panel admin · Strikes de una persona", gMod, "paneladmin_mod_ver_111111111111111111");
+    await boton(
+        "1358-04-moderacion-confirmar-limpiar",
+        "Panel admin · Confirmación de limpiar strikes",
+        gMod,
+        "paneladmin_mod_limpiar_111111111111111111",
+    );
+
+    const gRoles = `${base}-roles`;
+    const guildRoles = {
+        id: gRoles,
+        name: "Bosque Encantado",
+        members: { cache: new Map(), fetch: async () => null },
+        roles: {
+            cache: new Map([
+                ["rol-vip", { id: "rol-vip", name: "VIP del bosque", position: 5 }],
+                ["rol-artista", { id: "rol-artista", name: "Artista", position: 4 }],
+            ]),
+            fetch: async () => null,
+        },
+        channels: { cache: new Map(), fetch: async () => null },
+    };
+    guildRoles.members.cache.set("111111111111111111", { displayName: "Gnome" });
+    guildRoles.members.cache.set("333333333333333333", { displayName: "Trasgo" });
+    const rtemp1 = rolesTemporales.registrar({
+        guildId: gRoles,
+        userId: "111111111111111111",
+        roleId: "rol-vip",
+        porId: ADMIN,
+        dias: 7,
+    });
+    rolesTemporales.registrar({ guildId: gRoles, userId: "333333333333333333", roleId: "rol-artista", porId: ADMIN, dias: 15 });
+    await boton("1358-05-roles-temporales-filas", "Panel admin · Roles temporales por filas", gRoles, "paneladmin_rtemp_home", {
+        guild: guildRoles,
+    });
+    await boton(
+        "1358-06-roles-temporales-detalle",
+        "Panel admin · Detalle de un rol temporal",
+        gRoles,
+        `paneladmin_rtemp_ver_${rtemp1.id}`,
+        {
+            guild: guildRoles,
+        },
+    );
+    await boton(
+        "1358-07-roles-temporales-confirmar-quitar",
+        "Panel admin · Confirmación de quitar rol temporal",
+        gRoles,
+        `paneladmin_rtemp_quitar_${rtemp1.id}`,
+        { guild: guildRoles },
+    );
+
+    const gCal = `${base}-calendario`;
+    guildSettings.setManySettings(gCal, { "calendario.canal": "444444444444444444", "calendario.recordatorio_min": 30 });
+    calendario.crearManual({ guildId: gCal, titulo: "Nochevieja en el bosque", fecha: "31/12/2099 22:00", porId: ADMIN });
+    calendario.crearManual({ guildId: gCal, titulo: "Torneo de disfraces", fecha: "15/11/2099 18:30", porId: ADMIN });
+    await boton("1358-08-calendario-filas", "Panel admin · Calendario por filas", gCal, "paneladmin_cal_home");
+    const [evento] = calendario.manualesProximos(gCal);
+    await boton(
+        "1358-09-calendario-confirmar-borrar",
+        "Panel admin · Confirmación de borrar evento",
+        gCal,
+        `paneladmin_cal_borrar_${evento.id}_p_0`,
+    );
+    const gCalRoto = `${base}-calendario-roto`;
+    db.prepare("INSERT INTO calendario_eventos (guildId, titulo, inicio, creadoPor, creado) VALUES (?, ?, ?, ?, ?)").run(
+        gCalRoto,
+        "Evento con fecha antigua rota",
+        "no-es-fecha",
+        ADMIN,
+        Date.now(),
+    );
+    await boton(
+        "1358-10-calendario-fecha-invalida",
+        "Panel admin · Calendario con un evento sin fecha válida",
+        gCalRoto,
+        "paneladmin_cal_home",
+    );
+
+    const gElec = `${base}-elecciones`;
+    await boton("1358-11-elecciones-sin-eleccion", "Panel admin · Elecciones sin ninguna en marcha", gElec, "paneladmin_elec_home");
+    const gMandato = `${base}-elecciones-mandato`;
+    const ahora = Date.now();
+    db.prepare(
+        `INSERT INTO elecciones (guildId, estado, creada_por, creada_en, fase_inicio, fase_fin, presidenteId)
+         VALUES (?, 'mandato', ?, ?, ?, ?, ?)`,
+    ).run(gMandato, ADMIN, ahora, ahora, ahora + 5 * DIA, "111111111111111111");
+    await boton("1358-12-elecciones-mandato", "Panel admin · Elecciones en mandato", gMandato, "paneladmin_elec_home");
+    await boton(
+        "1358-13-elecciones-confirmar-cancelar",
+        "Panel admin · Confirmación de cancelar elecciones",
+        gMandato,
+        "paneladmin_elec_confirmar_cancelar",
+    );
+}
+
 async function main() {
+    if (process.argv.includes("--solo-1358")) {
+        await guardarPanel1358();
+        return;
+    }
     if (process.argv.includes("--solo-1357")) {
         await guardarPanel1357();
         return;
@@ -1718,6 +1847,7 @@ async function main() {
     await guardarPanel1355();
     await guardarPanel1356();
     await guardarPanel1357();
+    await guardarPanel1358();
 }
 
 main().catch((e) => {

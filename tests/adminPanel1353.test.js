@@ -242,10 +242,12 @@ describe("desplegable Ir a un apartado…", () => {
     test("elegir Elecciones o Duende abre su pantalla igual que pulsar su botón", async () => {
         const g = nuevoServidor();
         const elecciones = await elegirEnSelector("paneladmin_elec_home", { guildId: g });
-        expect(texto(elecciones)).toContain("🗳️ Elecciones a la presidencia");
-        expect(texto(elecciones)).toContain("Ajustes");
+        expect(texto(elecciones)).toContain("Canal, rol y categoría");
+        expect(texto(elecciones)).toContain("Duraciones");
+        expect(ids(elecciones)).toEqual(expect.arrayContaining(["paneladmin_elec_abrir", "paneladmin_elec_canales"]));
         const eleccionesBoton = await pulsar("paneladmin_elec_home", { guildId: g });
-        expect(texto(eleccionesBoton)).toContain("🗳️ Elecciones a la presidencia");
+        expect(texto(eleccionesBoton)).toContain("Canal, rol y categoría");
+        expect(ids(eleccionesBoton)).toEqual(expect.arrayContaining(["paneladmin_elec_abrir", "paneladmin_elec_canales"]));
 
         const duende = await elegirEnSelector("paneladmin_cfg_duende", { guildId: g });
         expect(texto(duende)).toContain("Modelo");

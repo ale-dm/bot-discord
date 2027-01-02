@@ -408,8 +408,12 @@ describe("listas de gestión: sorteos, roles temporales, calendario y moderació
         const todo = todoElTexto(vistas);
         expect(todo).toContain("<@u0>");
         expect(todo).toContain("<@u29>");
-        const opciones = vistas.flatMap((p) => selects(p).flatMap((s) => s.options.map((o) => o.value)));
-        expect(new Set(opciones).size).toBe(30);
+        const acciones = vistas.flatMap((p) =>
+            botones(p)
+                .map((b) => b.custom_id)
+                .filter((id) => id.startsWith("paneladmin_rtemp_ver_")),
+        );
+        expect(new Set(acciones).size).toBe(30);
     });
 
     test("30 eventos propios con títulos largos se paginan sin perder ninguno", async () => {
@@ -432,8 +436,12 @@ describe("listas de gestión: sorteos, roles temporales, calendario y moderació
         expect(vistas.length).toBeGreaterThan(1);
         const todo = todoElTexto(vistas);
         for (const id of idsEventos) expect(todo).toContain(`**#${id}**`);
-        const opciones = vistas.flatMap((p) => selects(p).flatMap((s) => s.options.map((o) => o.value)));
-        expect(new Set(opciones).size).toBe(30);
+        const acciones = vistas.flatMap((p) =>
+            botones(p)
+                .map((b) => b.custom_id)
+                .filter((id) => id.startsWith("paneladmin_cal_borrar_")),
+        );
+        expect(new Set(acciones).size).toBe(30);
     });
 
     test("40 personas con strikes y 30 strikes de una persona se paginan sin recortar", async () => {

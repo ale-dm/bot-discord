@@ -1,3 +1,31 @@
+## 2027-01-02 (⚠️⏳📅🗳️ Panel admin: Moderación, Roles temporales, Calendario y Elecciones por filas, #1358)
+
+- **⚠️ Moderación por filas** en `src/adminPanel/moderacionVista.js` (sacado de `moderacion.js`): portada en
+  Components V2 con su cabecera dibujada, **🔎 Consultar a alguien**, las personas con strikes vigentes en filas
+  paginadas con **Ver ▸** (o el aviso de que nadie tiene strikes), **📏 Umbrales y caducidad** y **🛡️ Staff y canal**
+  con su botón de editar. El historial de una persona sale en filas paginadas sin recortes, con el desplegable de
+  siempre para retirar un strike, **🧹 Limpiar todos** con confirmación y vuelta, y la misma auditoría y ids.
+- **⏳ Roles temporales por filas** en `src/adminPanel/rolesTemporalesVista.js`: los activos paginados en filas con
+  **Ver ▸**, detalle con persona, rol, quién lo dio, vencimiento y aviso por DM, y botones **🔁 Renovar** y
+  **➖ Quitar ya** con confirmación que vuelve al detalle y a la lista; conserva el desplegable heredado, el alta, las
+  renovaciones y los ids y auditoría de siempre.
+- **📅 Calendario por filas** en `src/adminPanel/calendarioVista.js`: recordatorios y competiciones en una fila de
+  ajustes con **✏️ Editar**, y los eventos propios en filas paginadas con **🗑️ Borrar** y confirmación que vuelve a la
+  misma página (ajustada si deja de existir); las fechas no válidas se marcan como «Sin fecha válida» sin romper la
+  pantalla y se conserva el desplegable heredado.
+- **🗳️ Elecciones por filas** en `src/adminPanel/eleccionesVista.js`: estado actual con **🔄 Refrescar**, ajustes de
+  canal/rol/categoría, duraciones, límites y reelección en filas con su botón, y acciones con los mismos ids y estados
+  deshabilitados; en mandato se ve al presidente y se ofrece **⚖️ Destituir** en vez de cancelar, y la confirmación de
+  cancelar llama a su vuelta «↩️ No, dejarlas» (no «Cancelar»).
+- **Tests, muestras y documentación**: nuevo `tests/adminPanel1358.test.js` (las cuatro pantallas en filas con sus ids y
+  permisos, sin strikes, historial y eventos paginados sin recortes, elección en mandato, evento sin fecha válida,
+  doble pulsación sin auditar de más, página que desaparece tras borrar, desplegables y formularios heredados, peor
+  caso de motivos y nombres largos y límites 40/4000). Actualizados los tests que miraban los embeds viejos. Ampliado
+  `scripts/muestra-paneladmin.js` (con `--solo-1358`) y muestras en `/var/tmp/dev/opencode/muestras-1358-1798886317/`
+  (`1358-01-moderacion-sin-strikes` a `1358-13-elecciones-confirmar-cancelar`, PNG y HTML). Actualizados
+  `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md`, `docs/planificacion/TAREAS.md` (T-195) y el mapa del panel.
+  Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (471 suites, 5723 tests).
+
 ## 2027-01-02 (📣🎫🎭🎁 Panel admin: Sugerencias, Tickets, Autoroles y Sorteos por filas, #1357)
 
 - **📣 Comunidad por filas** en `src/adminPanel/comunidadVista.js` (sacado de `comunidad.js`): la portada sale en

@@ -181,8 +181,13 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   DM no cambian), 🎫 Tickets (estado, categorías, panel público, abiertos paginados), 🎭 Autoroles (una fila por rol con
   **🗑️ Quitar** y confirmación) y 🎁 Sorteos (activos por filas paginados con **🛑 Cancelar** y confirmación con
   vuelta a la misma página, aunque el canal se haya borrado), conservando ids, permisos, reglas, auditoría y cobros.
-  Con ella queda cerrada la fase 5 de #1370; siguen la fase 6 (#1358 a #1361: moderación, estadísticas y catálogo) y
-  las pruebas manuales en Discord (T-181 a T-194).
+  Con ella queda cerrada la fase 5 de #1370. #1358 rehace por filas ⚠️ Moderación (ajustes y personas con strikes con
+  **Ver ▸**, historial paginado con desplegable para retirar y limpiar con confirmación), ⏳ Roles temporales (activos en
+  filas con **Ver ▸**, detalle, renovar y quitar con confirmación), 📅 Calendario (recordatorios y competiciones en una
+  fila y eventos propios en filas con **🗑️ Borrar** y confirmación, también con fechas no válidas) y 🗳️ Elecciones
+  (estado y ajustes en filas con su botón y acciones; confirmación de cancelar con vuelta «No, dejarlas»), conservando
+  ids, permisos, reglas y auditoría. Siguen la fase 6 (#1359 a #1361: estadísticas y catálogo) y las pruebas manuales
+  en Discord (T-181 a T-195).
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
   bot por nivel (`src/systems/ventajas.js`). Los roles de administración ya solo dan acceso a canales.
 - **Releases por versión**: desde #835 cada PR `developer → main` es una release con versión `vX.Y.Z` en `package.json`,
