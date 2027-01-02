@@ -1,5 +1,6 @@
-// 📸 Muestras reales de /tienda (#1316-#1320): portada, catálogo, inventario, confirmación de compra, compra realizada,
-// mercado con su cabecera dibujada, mis ofertas, gestionar (lista, acciones y confirmaciones) y la lámina de cada tipo. HTML autocontenido y PNG de cada
+// 📸 Muestras reales de /tienda (#1316-#1321): portada, catálogo, inventario, confirmación de compra, compra realizada,
+// mercado con su cabecera dibujada, mis ofertas, mis compras, mis deseos (con y sin nada) y su DM, gestionar
+// (lista, acciones y confirmaciones) y la lámina de cada tipo. HTML autocontenido y PNG de cada
 // pantalla, sacados de los payloads de verdad con datos inventados (BD en memoria, sin Discord). Uso:
 //   node scripts/muestra-tienda-paneles.js /ruta/temporal/fuera-del-repo
 const fs = require("fs");
@@ -27,6 +28,7 @@ const extras = require("../src/paneles/tiendaExtras");
 const tienda = require("../src/systems/tienda");
 const dinero = require("../src/systems/dinero");
 const deseos = require("../src/systems/tiendaDeseos");
+const { mensajeDeseo } = require("../src/discord/mensajes/tiendaDeseos");
 const objetos = require("../src/systems/objetos");
 const guildSettings = require("../src/systems/guildSettings");
 const db = require("../src/core/db");
@@ -333,7 +335,22 @@ async function main() {
         "Tienda · Vender a la tienda: confirmación",
         extras.buildConfirmarVenta(objetoGestion, 75),
     );
-    await guardarPantalla("08-deseos-abierto", "Tienda · Mis deseos abierto", extras.buildDeseos(ANA));
+    await guardarPantalla(
+        "07k-mis-compras",
+        "Tienda · Mis compras por filas",
+        paneles.buildHistorialCompras(tienda.historialCompras(ANA), 1),
+    );
+    await guardarPantalla(
+        "07l-mis-compras-vacia",
+        "Tienda · Mis compras vacía",
+        paneles.buildHistorialCompras(tienda.historialCompras(VACIO), 1),
+    );
+    await guardarPantalla("08-deseos-abierto", "Tienda · Mis deseos por filas", extras.buildDeseos(ANA, 1));
+    await guardarPantalla("08b-deseos-vacio", "Tienda · Mis deseos sin nada", extras.buildDeseos(VACIO, 1));
+    const deseoStock = tienda.itemsTienda().find((i) => i.nombre === "Corona de musgo");
+    const deseoPrecio = tienda.itemsTienda().find((i) => i.nombre === "Espada del Alba");
+    await guardarPantalla("08c-dm-deseo-stock", "DM · deseos: vuelve el stock", mensajeDeseo(deseoStock, "stock"));
+    await guardarPantalla("08d-dm-deseo-precio", "DM · deseos: baja el precio", mensajeDeseo(deseoPrecio, "precio"));
     const filtrosSinNada = { categoria: "no-existe" };
     await guardarPantalla(
         "09-catalogo-sin-resultados",

@@ -104,10 +104,13 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   vuelve a la confirmación con su imagen. La fase 2 sigue con #1320, en `developer`: el mercado lleva cabecera dibujada y
   cada oferta en su fila con «🛒 Comprar» (las propias desactivadas), Mis ofertas pone cada una en su fila con «↩️ Retirar»
   y pagina, y Gestionar lista todos los objetos del inventario en páginas de cinco (ya no corta en 25), manteniendo las
-  confirmaciones de regalo y venta, los botones publicados y los ids antiguos. Quedan las fases 2 a 5 (#1321-#1326) con el
-  diseño de las muestras aprobadas de `docs/planificacion/diseno/tienda/` y `scripts/muestra-tienda.js`: tienda (mis compras
-  y mis deseos), subastas (lista por filas y ficha con el lote), préstamos (portada con el del Duende y ficha y propuesta
-  con dibujo) y el barrido de luz en portadas y ficha. La fase 1 no rediseñó ni añadió imágenes.
+  confirmaciones de regalo y venta, los botones publicados y los ids antiguos. La fase 2 se cierra con #1321, en
+  `developer`: Mis compras y Mis deseos van por filas (cada compra en la suya, cada deseo con su botón de quitar y
+  paginación, sin desplegable), el DM de deseos llega en Components V2 y los mensajes publicados y el desplegable antiguo
+  siguen funcionando y pasan a V2. Queda pendiente la prueba manual de la tienda (T-170 a T-175). Quedan las fases 3 a 5
+  (#1322-#1326) con el diseño de las muestras aprobadas de `docs/planificacion/diseno/tienda/` y
+  `scripts/muestra-tienda.js`: subastas (lista por filas y ficha con el lote), préstamos (portada con el del Duende y
+  ficha y propuesta con dibujo) y el barrido de luz en portadas y ficha. La fase 1 no rediseñó ni añadió imágenes.
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
   bot por nivel (`src/systems/ventajas.js`). Los roles de administración ya solo dan acceso a canales.
 - **Releases por versión**: desde #835 cada PR `developer → main` es una release con versión `vX.Y.Z` en `package.json`,

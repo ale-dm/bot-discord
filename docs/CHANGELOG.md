@@ -2,6 +2,31 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2027-01-02 (🧾 Mis compras, ⭐ Mis deseos y su aviso en Components V2, #1321)
+
+- **🧾 Mis compras de `/tienda`**: cada compra va en su fila con su descripción, la fecha y lo gastado, paginada de cinco en
+  cinco, con **⬅️ Anterior** y **Siguiente ➡️**; el pie sigue mostrando la página y el total mostrado en esa página. El
+  vacío dice que no hay compras todavía y mantiene **◀ Secciones**.
+- **⭐ Mis deseos de `/tienda`**: cada deseo va en su fila con su precio (y «❌ agotado» si lo está) y su botón **✖ Quitar**
+  (desaparece el desplegable), paginado de cinco en cinco para que todos los deseos tengan botón (hasta 25). Quitar dos
+  veces seguidas ya no vuelve a añadir el deseo: `deseos.quitar` es idempotente. Se mantienen la cabecera con **◀ Secciones**
+  y el aviso de qué hace el DM; sin deseos sale «No sigues ningún objeto».
+- **DM de la lista de deseos**: el aviso de stock o bajada de precio se envía en Components V2 con los mismos datos que el
+  embed anterior (título, objeto, precio con oferta tachada si toca y «Cómpralo en `/tienda`»), respetando `enviarAviso`
+  (preferencias de `/avisos`, DMs cerrados y errores).
+- **Compatibilidad**: los mensajes publicados en embed y los ids antiguos (`historial_*`, `mercado_deseos` y el desplegable
+  `mercado_deseo_quitar_sel`) siguen funcionando y convierten el mensaje a V2 al pulsarlos; otra persona no puede usar los
+  botones ni el desplegable de la lista.
+- **Código, muestras, tests y documentación**: `src/paneles/tiendaExtras.js` (`buildDeseos` por filas) y
+  `src/paneles/tienda.js` (`buildHistorialCompras` por filas), `src/discord/mensajes/tiendaDeseos.js` (`mensajeDeseo`),
+  `src/systems/tiendaDeseos.js` (`quitar`), `src/perfil/tiendaExtras.js` y `src/adminPanel/catalogoExtras.js`; ampliado
+  `scripts/muestra-tienda-paneles.js` con mis compras (con compras y vacía), mis deseos (con deseos y vacía) y los dos DM;
+  nuevo `tests/tiendaComprasDeseos.test.js` (filas, paginación, quitar dos veces, desplegable antiguo, otra persona, DM V2,
+  límites) y actualizados `tests/economiaFase7.test.js` y `tests/tiendaV2Limites.test.js`; actualizados
+  `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md` (fase 2 completa, quedan fases 3 a 5: #1322-#1326) y
+  `docs/planificacion/TAREAS.md` (T-175); sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2`
+  en verde (452 suites, 5403 tests).
+
 ## 2027-01-02 (🏷️ Mercado y gestionar objetos de la tienda por filas, #1320)
 
 - **Mercado de `/tienda`**: cabecera dibujada nueva (con icono de etiqueta de precio) con la página y el resumen de

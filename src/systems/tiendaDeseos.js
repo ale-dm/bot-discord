@@ -10,10 +10,16 @@ const cuantos = (userId) => db.prepare("SELECT COUNT(*) AS n FROM tienda_deseos 
 const sigue = (userId, tiendaId) =>
     Boolean(db.prepare("SELECT 1 FROM tienda_deseos WHERE userId = ? AND tiendaId = ?").get(String(userId), tiendaId));
 
+/** Deja de seguir un objeto sin volver a añadirlo si se pulsa dos veces. */
+function quitar(userId, tiendaId) {
+    const r = db.prepare("DELETE FROM tienda_deseos WHERE userId = ? AND tiendaId = ?").run(String(userId), tiendaId);
+    return { ok: true, quitado: r.changes > 0, total: cuantos(userId) };
+}
+
 /** Sigue o deja de seguir un objeto del catálogo. */
 function alternar(userId, tiendaId) {
     if (sigue(userId, tiendaId)) {
-        db.prepare("DELETE FROM tienda_deseos WHERE userId = ? AND tiendaId = ?").run(String(userId), tiendaId);
+        quitar(userId, tiendaId);
         return { ok: true, siguiendo: false, total: cuantos(userId) };
     }
     if (!tienda.itemTienda(tiendaId)) return { ok: false, mensaje: "❌ Ese objeto ya no está a la venta." };
@@ -49,4 +55,4 @@ const seguidores = (tiendaId) =>
         .all(tiendaId)
         .map((r) => r.userId);
 
-module.exports = { LIMITE, alternar, cuantos, sigue, lista, motivoDeAviso, seguidores };
+module.exports = { LIMITE, alternar, quitar, cuantos, sigue, lista, motivoDeAviso, seguidores };
