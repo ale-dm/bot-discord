@@ -72,4 +72,13 @@ function iconoPrestamos(x, y, escala = 1) {
     return grupo(x, y, escala, pieza);
 }
 
-module.exports = { iconoTienda, iconoCatalogo, iconoInventario, iconoMercado, iconoSubastas, iconoPrestamos };
+/** El sobre con su moneda, para la cabecera del DM de propuesta de préstamo (#1325). */
+function iconoDm(x, y, escala = 1) {
+    const pieza =
+        rect({ x: -65, y: -42, ancho: 130, alto: 84, radio: 10, fill: "#2d3b4f", stroke: DORADO, grosor: 3 }) +
+        `<path d="M-65 -42 L0 6 L65 -42" fill="none" stroke="${DORADO}" stroke-width="3"/>` +
+        moneda(55, 44, 16);
+    return grupo(x, y, escala, pieza);
+}
+
+module.exports = { iconoTienda, iconoCatalogo, iconoInventario, iconoMercado, iconoSubastas, iconoPrestamos, iconoDm };

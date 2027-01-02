@@ -1,7 +1,7 @@
 // 🤝 /prestamo (#520): préstamos entre jugadores. `proponer` manda la propuesta por DM (cantidad, interés y plazo) y `ver`
 // enseña los tuyos para aceptar, rechazar, cancelar o pagar. Los botones también funcionan en el DM. Reglas en
 // systems/prestamosJugadores.js, pantallas en paneles/prestamosJugadores.js y avisos en discord/envios/prestamosJugadores.js.
-const { SlashCommandBuilder } = require("discord.js");
+const { MessageFlags, SlashCommandBuilder } = require("discord.js");
 const prestamos = require("../../systems/prestamosJugadores");
 const prestamosDuende = require("../../systems/prestamos");
 const envios = require("../../discord/envios/prestamosJugadores");
@@ -12,7 +12,8 @@ const {
     pantallaPrestamo,
     modalPagar,
 } = require("../../paneles/prestamosJugadores");
-const { responderPantalla } = require("../../perfil/tiendaRespuesta");
+const { responderPantalla, cuerpoNueva } = require("../../perfil/tiendaRespuesta");
+const { enviarConImagen } = require("../../paneles/perfil/imagen");
 const { interaccionV2 } = require("../../paneles/v2");
 const { paginaDeId } = require("../../paneles/menuPaginado");
 const { fmtNumero, parsearNumero } = require("../../core/formato");
@@ -38,11 +39,22 @@ async function proponer(interaction) {
         dias: interaction.options.getInteger("dias"),
     });
     if (!r.ok) return interaction.reply(efimero(`❌ ${r.motivo}`));
-    const llego = await envios.enviarPropuesta(interaction.client, r.prestamo);
+    // Primero se responde a Discord (defer) y después se dibuja el DM y la ficha.
+    if (typeof interaction.deferReply === "function" && typeof interaction.editReply === "function") {
+        await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+        const llego = await envios.enviarPropuesta(interaction.client, r.prestamo, { prestamista: interaction.user });
+        const aviso = llego
+            ? `📨 Propuesta enviada por DM a <@${usuario.id}>.`
+            : `📨 Propuesta creada, pero <@${usuario.id}> tiene los DM cerrados: puede aceptarla con \`/prestamo ver\`.`;
+        return enviarConImagen(interaction, "editReply", pantallaPrestamo(interaction.user.id, r.prestamo.id, aviso), {
+            cuerpo: cuerpoNueva,
+        });
+    }
+    const llego = await envios.enviarPropuesta(interaction.client, r.prestamo, { prestamista: interaction.user });
     const aviso = llego
         ? `📨 Propuesta enviada por DM a <@${usuario.id}>.`
         : `📨 Propuesta creada, pero <@${usuario.id}> tiene los DM cerrados: puede aceptarla con \`/prestamo ver\`.`;
-    return interaction.reply(efimero(pantallaPrestamo(interaction.user.id, r.prestamo.id, aviso)));
+    return responderPantalla(interaction, () => pantallaPrestamo(interaction.user.id, r.prestamo.id, aviso), { efimero: true });
 }
 
 /** Aceptar, rechazar, cancelar o pagar todo, y repintar la ficha (o el DM, si viene de ahí). */
@@ -60,7 +72,7 @@ async function accion(interaction, que, id) {
         r = prestamos.descartar(id, userId);
         hecho = r.ok && (r.prestamo.estado === "rechazado" ? "❌ Propuesta rechazada." : "✖️ Propuesta cancelada.");
     }
-    await interaction.update(pantallaPrestamo(userId, id, r.ok ? hecho : `❌ ${r.motivo}`));
+    await responderPantalla(interaction, () => pantallaPrestamo(userId, id, r.ok ? hecho : `❌ ${r.motivo}`), { edicion: true });
     if (r.ok && (que === "aceptar" || r.prestamo.estado === "rechazado")) await envios.avisarRespuesta(interaction.client, r.prestamo);
 }
 
@@ -136,7 +148,9 @@ module.exports = {
         if (m[1] !== "pagarparte") return accion(interaction, m[1], Number(m[2]));
         const p = prestamos.obtener(Number(m[2]));
         if (!p || p.prestatario !== userId || !["activo", "deuda"].includes(p.estado)) {
-            return interaction.update(pantallaPrestamo(userId, Number(m[2]), "❌ Ese préstamo ya no está abierto."));
+            return responderPantalla(interaction, () => pantallaPrestamo(userId, Number(m[2]), "❌ Ese préstamo ya no está abierto."), {
+                edicion: true,
+            });
         }
         return interaction.showModal(modalPagar(p));
     },
@@ -144,7 +158,9 @@ module.exports = {
     async handleSelect(client, interaction) {
         interaction = interaccionV2(interaction, { caerAPrivado: true, log });
         if (esAjeno(interaction)) return interaction.reply(efimero(AVISO_AJENO));
-        return interaction.update(pantallaPrestamo(interaction.user.id, Number(interaction.values[0])));
+        return responderPantalla(interaction, () => pantallaPrestamo(interaction.user.id, Number(interaction.values[0])), {
+            edicion: true,
+        });
     },
 
     async handleModal(client, interaction) {
@@ -155,6 +171,6 @@ module.exports = {
         const aviso = r.ok
             ? `💰 Has pagado **${fmtNumero(r.pagado)}** 🪙.${r.prestamo.estado === "devuelto" ? " ¡Préstamo saldado!" : ""}`
             : `❌ ${r.motivo}`;
-        return interaction.update(pantallaPrestamo(interaction.user.id, id, aviso));
+        return responderPantalla(interaction, () => pantallaPrestamo(interaction.user.id, id, aviso), { edicion: true });
     },
 };

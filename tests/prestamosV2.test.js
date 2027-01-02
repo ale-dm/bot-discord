@@ -133,12 +133,13 @@ test("/prestamo proponer manda el DM de propuesta en V2 y avisa si los DM están
     await comando.run(null, i);
     const propuestaDm = intentar.mock.calls[0][2];
     comprobarV2(propuestaDm);
-    expect(texto(propuestaDm)).toContain("## 🤝 Te ofrecen un préstamo");
-    expect(texto(propuestaDm)).toContain(`<@${ana}> te presta **500** 🪙`);
+    expect(texto(propuestaDm)).toContain("### 🤝 Te ofrecen un préstamo");
+    expect(texto(propuestaDm)).toContain(`${ana} te presta **500** 🪙`);
     expect(ids(propuestaDm)).toEqual([expect.stringMatching(/^prest_aceptar_\d+$/), expect.stringMatching(/^prest_rechazar_\d+$/)]);
-    const respuesta = i.reply.mock.calls[0][0];
-    comprobarV2(respuesta);
-    expect(respuesta.flags & EPHEMERAL).toBe(EPHEMERAL);
+    expect(i.reply).not.toHaveBeenCalled();
+    const respuesta = i.editReply.mock.calls[0][0];
+    comprobarV2(respuesta, { edicion: true });
+    expect(respuesta.flags & EPHEMERAL).toBe(0);
     expect(texto(respuesta)).toContain("Propuesta enviada por DM");
 
     intentar.mockResolvedValueOnce("cerrado");
@@ -149,8 +150,8 @@ test("/prestamo proponer manda el DM de propuesta en V2 y avisa si los DM están
         getInteger: (nombre) => ({ cantidad: 100, interes: 0, dias: 1 })[nombre],
     };
     await comando.run(null, otra);
-    expect(otra.reply).toHaveBeenCalledTimes(1);
-    expect(texto(otra.reply.mock.calls[0][0])).toMatch(/DM cerrados/);
+    expect(otra.editReply).toHaveBeenCalledTimes(1);
+    expect(texto(otra.editReply.mock.calls[0][0])).toMatch(/DM cerrados/);
     expect(prestamos.deUsuario(luis).recibidos).toHaveLength(2);
 });
 
@@ -170,14 +171,14 @@ test("los botones, desplegables y formularios de un panel antiguo pasan a V2", a
 
     const elegir = interaccion(ana, "prest_sel", { values: [String(propuesta.id)] });
     await comando.handleSelect(null, elegir);
-    comprobarV2(elegir.update.mock.calls[0][0], { edicion: true });
-    expect(texto(elegir.update.mock.calls[0][0])).toContain(`## 🤝 Préstamo #${propuesta.id}`);
-    expect(ids(elegir.update.mock.calls[0][0])).toContain(`prest_cancelar_${propuesta.id}`);
+    comprobarV2(elegir.editReply.mock.calls[0][0], { edicion: true });
+    expect(texto(elegir.editReply.mock.calls[0][0])).toContain("### 💰 Cantidades");
+    expect(ids(elegir.editReply.mock.calls[0][0])).toContain(`prest_cancelar_${propuesta.id}`);
 
     const cancelar = interaccion(ana, `prest_cancelar_${propuesta.id}`);
     await comando.handleButton(null, cancelar);
-    comprobarV2(cancelar.update.mock.calls[0][0], { edicion: true });
-    expect(texto(cancelar.update.mock.calls[0][0])).toContain("Propuesta cancelada.");
+    comprobarV2(cancelar.editReply.mock.calls[0][0], { edicion: true });
+    expect(texto(cancelar.editReply.mock.calls[0][0])).toContain("Propuesta cancelada.");
     expect(prestamos.obtener(propuesta.id).estado).toBe("cancelado");
 
     const pagarParte = interaccion(luis, `prest_pagarparte_${abierto.id}`);
@@ -190,8 +191,8 @@ test("los botones, desplegables y formularios de un panel antiguo pasan a V2", a
         fields: { getTextInputValue: () => "100" },
     });
     await comando.handleModal(null, modal);
-    comprobarV2(modal.update.mock.calls[0][0], { edicion: true });
-    expect(texto(modal.update.mock.calls[0][0])).toContain("Has pagado **100** 🪙");
+    comprobarV2(modal.editReply.mock.calls[0][0], { edicion: true });
+    expect(texto(modal.editReply.mock.calls[0][0])).toContain("Has pagado **100** 🪙");
     expect(prestamos.obtener(abierto.id)).toMatchObject({ pagado: 100, falta: 1000 });
 });
 
@@ -204,8 +205,8 @@ test("aceptar o rechazar un DM enviado antes del cambio funciona para su destina
     const propuesta = proponer(ana, luis);
     const aceptar = dm(luis, `prest_aceptar_${propuesta.id}`);
     await comando.handleButton(null, aceptar);
-    comprobarV2(aceptar.update.mock.calls[0][0], { edicion: true });
-    expect(texto(aceptar.update.mock.calls[0][0])).toContain("Aceptado");
+    comprobarV2(aceptar.editReply.mock.calls[0][0], { edicion: true });
+    expect(texto(aceptar.editReply.mock.calls[0][0])).toContain("Aceptado");
     expect(prestamos.obtener(propuesta.id).estado).toBe("activo");
     expect(dinero.cuenta(luis).banco).toBe(11000);
     expect(dinero.cuenta(ana).banco).toBe(9000);
@@ -218,14 +219,14 @@ test("aceptar o rechazar un DM enviado antes del cambio funciona para su destina
 
     const otra = proponer(ana, luis);
     const rechazarAntiguo = dm(luis, `prest_rechazar_${otra.id}`, {
-        update: jest.fn(async () => {
+        editReply: jest.fn(async () => {
             throw new Error("Discord: Components V2 no se puede editar en este mensaje");
         }),
     });
     await comando.handleButton(null, rechazarAntiguo);
-    expect(rechazarAntiguo.update).toHaveBeenCalledTimes(1);
-    expect(rechazarAntiguo.reply).toHaveBeenCalledTimes(1);
-    const privado = rechazarAntiguo.reply.mock.calls[0][0];
+    expect(rechazarAntiguo.editReply).toHaveBeenCalledTimes(1);
+    expect(rechazarAntiguo.followUp).toHaveBeenCalledTimes(1);
+    const privado = rechazarAntiguo.followUp.mock.calls[0][0];
     comprobarV2(privado);
     expect(privado.flags & EPHEMERAL).toBe(EPHEMERAL);
     expect(texto(privado)).toContain("Propuesta rechazada.");
@@ -234,8 +235,8 @@ test("aceptar o rechazar un DM enviado antes del cambio funciona para su destina
     const tercera = proponer(ana, luis);
     const ajeno = dm(fuera, `prest_aceptar_${tercera.id}`);
     await comando.handleButton(null, ajeno);
-    comprobarV2(ajeno.update.mock.calls[0][0], { edicion: true });
-    expect(texto(ajeno.update.mock.calls[0][0])).toContain("no es tuyo");
+    comprobarV2(ajeno.editReply.mock.calls[0][0], { edicion: true });
+    expect(texto(ajeno.editReply.mock.calls[0][0])).toContain("no es tuyo");
     expect(prestamos.obtener(tercera.id).estado).toBe("propuesto");
     expect(dinero.cuenta(luis).banco).toBe(11000);
     expect(dinero.cuenta(fuera).banco).toBe(10000);
@@ -284,7 +285,7 @@ test("pulsar dos veces seguidas no cobra ni entrega dos veces", async () => {
     expect(dinero.cuenta(ana).banco).toBe(9000);
     expect(prestamos.obtener(propuesta.id).estado).toBe("activo");
     expect(aviso).toHaveBeenCalledTimes(1);
-    const textosAceptar = [texto(a1.update.mock.calls[0][0]), texto(a2.update.mock.calls[0][0])];
+    const textosAceptar = [texto(a1.editReply.mock.calls[0][0]), texto(a2.editReply.mock.calls[0][0])];
     expect(textosAceptar.filter((t) => t.includes("Aceptado"))).toHaveLength(1);
     expect(textosAceptar.some((t) => t.includes("ya no está pendiente"))).toBe(true);
 
@@ -296,7 +297,7 @@ test("pulsar dos veces seguidas no cobra ni entrega dos veces", async () => {
     expect(dinero.efectivo(luis)).toBe(900);
     expect(dinero.cuenta(ana).banco).toBe(9100);
     expect(prestamos.obtener(abierto.id).estado).toBe("devuelto");
-    const textosPagar = [texto(p1.update.mock.calls[0][0]), texto(p2.update.mock.calls[0][0])];
+    const textosPagar = [texto(p1.editReply.mock.calls[0][0]), texto(p2.editReply.mock.calls[0][0])];
     expect(textosPagar.filter((t) => t.includes("Has pagado **1100**"))).toHaveLength(1);
     expect(textosPagar.some((t) => t.includes("ya no está abierto"))).toBe(true);
 });
@@ -319,11 +320,11 @@ test("si Discord no deja editar un mensaje antiguo de /prestamo, la pantalla se 
     expect(privado.flags & EPHEMERAL).toBe(EPHEMERAL);
     expect(texto(privado)).toContain("### 🤝 Entre jugadores");
 
-    const sel = interaccion(ana, "prest_sel", { values: [String(p.id)], update: rechaza });
+    const sel = interaccion(ana, "prest_sel", { values: [String(p.id)], editReply: rechaza });
     await comando.handleSelect(null, sel);
-    expect(sel.reply).toHaveBeenCalledTimes(1);
-    comprobarV2(sel.reply.mock.calls[0][0]);
-    expect(texto(sel.reply.mock.calls[0][0])).toContain(`## 🤝 Préstamo #${p.id}`);
+    expect(sel.followUp).toHaveBeenCalledTimes(1);
+    comprobarV2(sel.followUp.mock.calls[0][0]);
+    expect(texto(sel.followUp.mock.calls[0][0])).toContain("### 💰 Cantidades");
 });
 
 test("la ficha de error sale en V2", () => {

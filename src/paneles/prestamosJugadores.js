@@ -1,35 +1,22 @@
 // 🤝 Pantallas de /prestamo (#520, #1314, #1324): la portada por secciones (préstamo del Duende y entre
-// jugadores), la lista de préstamos entre jugadores por filas con «Abrir ▸», la ficha de uno con sus acciones
-// (aceptar, rechazar, cancelar la propuesta o pagar), el DM de una propuesta y el formulario de pagar una parte.
-// La explicación de ℹ️ Info también vive aquí. Solo payloads; las reglas están en systems/prestamos*.
-const { EmbedBuilder, ActionRowBuilder, ButtonStyle, ModalBuilder, TextInputBuilder, TextInputStyle } = require("discord.js");
+// jugadores), la lista de préstamos entre jugadores por filas con «Abrir ▸» y la explicación de ℹ️ Info. La ficha
+// con su dibujo, el DM de propuesta y el formulario de pagar una parte viven en prestamosFicha.js (#1325).
+// Solo payloads; las reglas están en systems/prestamos*.
+const { ButtonStyle } = require("discord.js");
 const prestamos = require("../systems/prestamosJugadores");
 const prestamosDuende = require("../systems/prestamos");
 const { fmtNumero, ts, recortar: recorte } = require("../core/formato");
 const { paginaDeLista } = require("./menuPaginado");
 const { boton, texto, contarEtiquetas, fila } = require("./v2Comun");
-const { aV2 } = require("./v2");
 const { fila: filaSeccion, bloque, cabeceraSeccion } = require("./perfil/secciones");
 const { pantalla } = require("./perfil/pantallaV2");
 const { filaObjeto } = require("./tiendaComun");
-const { COLOR_PRESTAMOS, ID_PORTADA_PRESTAMOS, CABECERA, metaCabeceraPrestamos, botonAbrirPrestamo } = require("./prestamosComun");
-
-// Todas las pantallas de préstamos salen en Components V2, sin menciones y con los mismos textos y botones.
-const sinMenciones = (payload) => aV2({ allowedMentions: { parse: [] }, ...payload });
+const { COLOR_PRESTAMOS, ID_PORTADA_PRESTAMOS, CABECERA, ESTADO, metaCabeceraPrestamos, botonAbrirPrestamo } = require("./prestamosComun");
+const { pantallaPrestamoDe, dmPropuesta, modalPagar } = require("./prestamosFicha");
 
 const POR_PAGINA = 4;
 const AVISO_VACIO = "No tienes préstamos entre jugadores. Propón uno con `/prestamo proponer`.";
 const PIE_PORTADA = "-# El Duende te ofrece préstamos por el chat. Propón uno a otra persona con `/prestamo proponer`.";
-const ESTADO = {
-    propuesto: "📨 propuesto",
-    activo: "🟢 activo",
-    deuda: "🔴 en deuda",
-    devuelto: "✅ devuelto",
-    rechazado: "❌ rechazado",
-    cancelado: "✖️ cancelado",
-    caducado: "⌛ caducado",
-};
-
 /** Los préstamos abiertos y los últimos cerrados de `userId`, en el orden en que se listan. */
 function itemsDe(userId) {
     const { dados, recibidos } = prestamos.deUsuario(userId);
@@ -192,83 +179,13 @@ function pantallaInfoPrestamos() {
     return pantalla({ color: COLOR_PRESTAMOS, titulo: "## ℹ️ Cómo funcionan los préstamos", bloques: [cuerpo], efimero: true });
 }
 
-/** Los botones de lo que puede hacer `userId` con este préstamo. */
-function acciones(p, userId) {
-    const soyDeudor = p.prestatario === String(userId);
-    if (p.estado === "propuesto") {
-        return soyDeudor
-            ? [
-                  boton(`prest_aceptar_${p.id}`, "✅ Aceptar", ButtonStyle.Success),
-                  boton(`prest_rechazar_${p.id}`, "❌ Rechazar", ButtonStyle.Danger),
-              ]
-            : [boton(`prest_cancelar_${p.id}`, "✖️ Cancelar propuesta", ButtonStyle.Danger)];
-    }
-    if (soyDeudor && ["activo", "deuda"].includes(p.estado)) {
-        return [
-            boton(`prest_pagartodo_${p.id}`, `💸 Pagar todo (${fmtNumero(p.falta)})`, ButtonStyle.Success),
-            boton(`prest_pagarparte_${p.id}`, "💰 Pagar una parte"),
-        ];
-    }
-    return [];
-}
-
-/** La ficha de un préstamo. */
-function pantallaPrestamo(userId, id, aviso = "") {
+/** La ficha de un préstamo: si no existe o no es de quien la abre, vuelve a su lista con el aviso. */
+function pantallaPrestamo(userId, id, aviso = "", opciones = {}) {
     const p = prestamos.obtener(id);
-    if (!p || (p.prestamista !== String(userId) && p.prestatario !== String(userId)))
+    if (!p || (p.prestamista !== String(userId) && p.prestatario !== String(userId))) {
         return pantallaPrestamos(userId, "❌ Ese préstamo no es tuyo.");
-    const embed = new EmbedBuilder()
-        .setTitle(`🤝 Préstamo #${p.id}`.slice(0, 256))
-        .setColor(0x16a085)
-        .setDescription(
-            (
-                (aviso ? `${aviso}\n\n` : "") +
-                `De <@${p.prestamista}> a <@${p.prestatario}> · ${ESTADO[p.estado]}\n` +
-                `Prestado **${fmtNumero(p.cantidad)}** 🪙 al **${p.interes_pct} %** → se devuelven **${fmtNumero(p.total)}** 🪙\n` +
-                `Pagado **${fmtNumero(p.pagado)}** 🪙 · falta **${fmtNumero(p.falta)}** 🪙\n` +
-                (p.vence_en
-                    ? `Vence ${ts(p.vence_en, "f")} (${ts(p.vence_en)})`
-                    : `Plazo: ${p.plazo_dias} días desde que se acepte (la propuesta caduca a las 24 h)`)
-            ).slice(0, 4096),
-        );
-    const filaBotones = new ActionRowBuilder().addComponents(...acciones(p, userId), boton("prest_inicio", "⬅️ Volver"));
-    return sinMenciones({ content: "", embeds: [embed], components: [filaBotones] });
-}
-
-/** El DM que recibe quien puede aceptar la propuesta. */
-function dmPropuesta(p) {
-    const embed = new EmbedBuilder()
-        .setTitle("🤝 Te ofrecen un préstamo")
-        .setColor(0x16a085)
-        .setDescription(
-            (
-                `<@${p.prestamista}> te presta **${fmtNumero(p.cantidad)}** 🪙 a tu banco.\n` +
-                `Devolverás **${fmtNumero(p.total)}** 🪙 (${p.interes_pct} % de interés) en **${p.plazo_dias}** días. ` +
-                "Al vencer, el bot te lo cobra solo del banco y del efectivo; lo que no llegue queda como deuda.\n" +
-                "La propuesta caduca en 24 horas."
-            ).slice(0, 4096),
-        );
-    return sinMenciones({
-        embeds: [embed],
-        components: [new ActionRowBuilder().addComponents(...acciones(p, p.prestatario))],
-    });
-}
-
-/** El formulario de pagar una parte. */
-function modalPagar(p) {
-    return new ModalBuilder()
-        .setCustomId(`prest_modal_pagar_${p.id}`)
-        .setTitle(`💰 Pagar el préstamo #${p.id}`)
-        .addComponents(
-            new ActionRowBuilder().addComponents(
-                new TextInputBuilder()
-                    .setCustomId("cantidad")
-                    .setLabel(`Cuánto pagas ahora (falta ${fmtNumero(p.falta)})`)
-                    .setStyle(TextInputStyle.Short)
-                    .setMaxLength(9)
-                    .setRequired(true),
-            ),
-        );
+    }
+    return pantallaPrestamoDe(userId, p, aviso, opciones);
 }
 
 module.exports = {

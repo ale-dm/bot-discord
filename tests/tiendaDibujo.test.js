@@ -22,12 +22,13 @@ test("la cabecera dibuja título, detalle, servidor e icono sin romper con emoji
     expect(largo).toContain("…");
     expect(largo).not.toContain("T".repeat(100));
 
-    for (const icono of ["catalogo", "inventario", "mercado", "subastas", "prestamos", "desconocido"]) {
+    for (const icono of ["catalogo", "inventario", "mercado", "subastas", "prestamos", "dm", "desconocido"]) {
         expect(dibujo.dibujarCabecera({ titulo: "Prueba", icono })).toContain("<svg");
     }
     expect(dibujo.dibujarCabecera({ titulo: "PRÉSTAMOS", detalle: "Del Duende y entre jugadores", icono: "prestamos" })).toContain(
         "#7dffa8",
     );
+    expect(dibujo.dibujarCabecera({ titulo: "PROPUESTA DE PRÉSTAMO", detalle: "De Gnomo a ti", icono: "dm" })).toContain("L0 6 L65 -42");
     expect(dibujo.dibujarCabecera({}, { soloFondo: true })).not.toContain("<text");
 });
 
@@ -93,4 +94,65 @@ test("la cabecera se renderiza a un PNG de 700 px de ancho", async () => {
     expect(png.slice(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
     expect(png.readUInt32BE(16)).toBe(dibujo.ANCHO);
     expect(png.readUInt32BE(20)).toBe(dibujo.ALTO);
+});
+
+test("la ficha de préstamo dibuja número, de quién a quién, estado y los avatares con su inicial o foto", () => {
+    const svg = dibujo.dibujarPrestamo({
+        titulo: "PRÉSTAMO #8",
+        detalle: "De Hada a ti",
+        estado: "ACTIVO",
+        estadoClave: "activo",
+        nombreA: "Hada",
+        nombreB: "Gnomo",
+    });
+    expect(svg).toContain("PRÉSTAMO #8");
+    expect(svg).toContain("De Hada a ti");
+    expect(svg).toContain("ACTIVO");
+    expect(svg).toContain("#7dffa8");
+    expect(svg).toContain(">H<");
+    expect(svg).toContain(">G<");
+    expect(svg).not.toContain("data:image/png;base64");
+
+    const conFoto = dibujo.dibujarPrestamo({
+        titulo: "PRÉSTAMO #8",
+        detalle: "De Hada a ti",
+        estado: "EN DEUDA",
+        estadoClave: "deuda",
+        nombreA: "Hada",
+        nombreB: "Gnomo",
+        avatarA: Buffer.from("foto-a"),
+        avatarB: Buffer.from("foto-b"),
+    });
+    expect(conFoto).toContain("data:image/png;base64");
+    expect(conFoto).toContain("#ff8a8a");
+    expect(conFoto).not.toContain(">H<");
+
+    const largo = dibujo.dibujarPrestamo({
+        titulo: "T".repeat(200),
+        detalle: "D 🪙".repeat(120),
+        estado: "REICHARZADO".repeat(20),
+        estadoClave: "propuesto",
+        nombreA: "A♥",
+        nombreB: "",
+    });
+    expect(largo).toContain("…");
+    expect(largo).not.toContain("T".repeat(100));
+    expect(largo).not.toContain("🪙");
+    expect(largo).toContain(">A<");
+    expect(largo).toContain(">?<");
+});
+
+test("la ficha de préstamo se renderiza a un PNG de 700x170", async () => {
+    const png = await dibujo.renderizarPrestamo({
+        titulo: "PRÉSTAMO #8",
+        detalle: "De Hada a ti",
+        estado: "ACTIVO",
+        estadoClave: "activo",
+        nombreA: "Hada",
+        nombreB: "Gnomo",
+    });
+    expect(png.slice(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
+    expect(png.readUInt32BE(16)).toBe(dibujo.ANCHO_PRESTAMO);
+    expect(png.readUInt32BE(20)).toBe(dibujo.ALTO_PRESTAMO);
+    expect(dibujo.ALTO_PRESTAMO).toBe(170);
 });

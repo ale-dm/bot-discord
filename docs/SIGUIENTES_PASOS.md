@@ -122,9 +122,12 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   `/perfil`, una sola vez) y **🤝 Entre jugadores** con **Abrir ▸** a la lista por filas de cuatro en cuatro con
   **Abrir ▸**, **◀ / ▶**, **ℹ️ Info** y **◀ Secciones**; sin préstamos avisa, responde antes de dibujar (si falla, sale
   sin imagen), mantiene los botones publicados y el desplegable antiguo y conserva los últimos cerrados; queda pendiente
-  su prueba manual (T-178). Quedan #1325 y #1326 con el diseño de las muestras aprobadas de
-  `docs/planificacion/diseno/tienda/` y `scripts/muestra-tienda.js`: la ficha y el DM de propuesta con dibujo (y sus
-  cabeceras), y el barrido de luz en portadas y ficha. La fase 1 no rediseñó ni añadió imágenes.
+  su prueba manual (T-178). La fase 3 sigue con #1325, en `developer`: la ficha de un préstamo y el DM de propuesta
+  llevan su cabecera dibujada (**PRÉSTAMO #N** con avatares, de quién a quién y estado, y **PROPUESTA DE PRÉSTAMO** con
+  el sobre), cantidades y vencimiento a la vista, **💸 Pagar todo** con su importe, sin imagen si falla el dibujo, y
+  mantienen los botones publicados y el DM antiguo; queda pendiente su prueba manual (T-179). Queda #1326 con el barrido
+  de luz en portadas y ficha, con el diseño de las muestras aprobadas de `docs/planificacion/diseno/tienda/` y
+  `scripts/muestra-tienda.js`. La fase 1 no rediseñó ni añadió imágenes.
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
   bot por nivel (`src/systems/ventajas.js`). Los roles de administración ya solo dan acceso a canales.
 - **Releases por versión**: desde #835 cada PR `developer → main` es una release con versión `vX.Y.Z` en `package.json`,

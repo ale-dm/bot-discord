@@ -1,9 +1,12 @@
-// 🤝 Los préstamos entre jugadores en Discord (#520): el DM de la propuesta (con sus botones), el aviso a quien presta cuando
-// la aceptan o la rechazan, y el cron (cada 10 minutos y al arrancar) que cobra los vencidos, reintenta las deudas, caduca
-// las propuestas y avisa a las dos partes un día antes del vencimiento y cuando un préstamo pasa a deuda.
+// 🤝 Los préstamos entre jugadores en Discord (#520): el DM de la propuesta (con sus botones y su cabecera dibujada),
+// el aviso a quien presta cuando la aceptan o la rechazan, y el cron (cada 10 minutos y al arrancar) que cobra los
+// vencidos, reintenta las deudas, caduca las propuestas y avisa a las dos partes un día antes del vencimiento y cuando
+// un préstamo pasa a deuda.
 const prestamos = require("../../systems/prestamosJugadores");
 const avisosDm = require("../../systems/avisosDm");
 const { dmPropuesta } = require("../../paneles/prestamosJugadores");
+const { nombreDeUsuario } = require("../../paneles/prestamosComun");
+const { prepararImagen } = require("../../paneles/perfil/imagen");
 const { fmtNumero, ts } = require("../../core/formato");
 const { createLogger } = require("../../core/logger");
 
@@ -12,10 +15,19 @@ const log = createLogger("PrestamosJugadores");
 const avisar = (client, userId, content) =>
     avisosDm.enviarAviso(client, userId, "prestamo_jugador", { content, allowedMentions: { parse: [] } });
 
-/** Manda la propuesta por DM a quien la recibe. @returns {Promise<boolean>} si llegó */
-async function enviarPropuesta(client, p) {
+/** Manda la propuesta por DM a quien la recibe, con su cabecera dibujada (o sin imagen si el dibujo falla). */
+async function enviarPropuesta(client, p, { prestamista = null } = {}) {
     if (avisosDm.silenciado(p.prestatario, "prestamo_jugador")) return false;
-    return (await avisosDm.intentarDm(client, p.prestatario, dmPropuesta(p))) === "ok";
+    const cacheado = client?.users?.cache?.get?.(p.prestamista) || null;
+    const nombre = nombreDeUsuario(prestamista || cacheado, p.prestamista);
+    const base = dmPropuesta(p, { nombrePrestamista: nombre });
+    const preparado = await prepararImagen({ guild: null }, base);
+    const sinImagen = async () =>
+        preparado.fallback ? await preparado.fallback() : dmPropuesta(p, { nombrePrestamista: nombre, sinDibujo: true });
+    if (!preparado.conImagen) return (await avisosDm.intentarDm(client, p.prestatario, await sinImagen())) === "ok";
+    let resultado = await avisosDm.intentarDm(client, p.prestatario, preparado.payload);
+    if (resultado === "error") resultado = await avisosDm.intentarDm(client, p.prestatario, await sinImagen());
+    return resultado === "ok";
 }
 
 /** Avisa a quien presta de que han aceptado o rechazado su propuesta. */

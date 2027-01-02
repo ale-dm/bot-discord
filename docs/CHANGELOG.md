@@ -1,3 +1,27 @@
+## 2027-01-02 (🤝 Préstamos: ficha y propuesta con dibujo, #1325)
+
+- **Ficha de un préstamo**: en Components V2 con la cabecera dibujada **PRÉSTAMO #N** (de quién a quién según quien
+  mira, estado y los dos avatares, o su inicial si no hay avatar o falla), **💰 Cantidades** con lo prestado, el interés,
+  lo que se devuelve, lo pagado y lo que falta, y el vencimiento o la caducidad de la propuesta a la vista. Conserva
+  **✅ Aceptar**, **❌ Rechazar**, **✖️ Cancelar propuesta**, **💸 Pagar todo** con el importe que falta, **💰 Pagar una
+  parte** y **⬅️ Volver** a la lista entre jugadores; funciona en propuesta, activo, deuda, devuelto y en préstamos
+  antiguos sin vencimiento.
+- **DM de propuesta**: en Components V2 con la cabecera dibujada **PROPUESTA DE PRÉSTAMO** (sobre y moneda) y el mismo
+  resumen de cantidades, interés, plazo y caducidad, con **✅ Aceptar** y **❌ Rechazar**; el nombre de quien presta sale
+  limpio, sin menciones.
+- **Respuesta, dibujo y compatibilidad**: la ficha y el DM responden o se envían antes de dibujar y, si falla el dibujo,
+  salen sin imagen con todo el texto; un avatar lento o caído no bloquea la respuesta ni el envío del DM y se dibuja la
+  inicial. Pulsar dos veces seguidas no cobra ni entrega dos veces y otra persona no puede usar los botones; los
+  mensajes publicados antes (DM de propuesta incluidos) se convierten al pulsarlos o se abren en un mensaje privado.
+- **Código, muestras, tests y documentación**: nuevo `src/paneles/tiendaDibujo/prestamo.js` (ficha dibujada) e
+  `src/paneles/prestamosFicha.js` (ficha, DM y formulario), con el icono `dm` en `tiendaDibujo/iconos.js`, `src/paneles/prestamosComun.js`
+  (estados y cabecera de la propuesta), `src/paneles/prestamosJugadores.js` (fachada de la ficha), `src/paneles/perfil/imagen.js`
+  (meta que se puede preparar sin servidor), `src/commands/economia/prestamo.js` (todo pasa por `responderPantalla`) y
+  `src/discord/envios/prestamosJugadores.js` (DM con imagen y respaldo sin imagen); actualizados `scripts/muestra-prestamos.js`,
+  `tests/tiendaDibujo.test.js`, `tests/prestamosV2.test.js`, `tests/prestamosPortada.test.js` y nuevo `tests/prestamosFicha.test.js`;
+  actualizados `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md` (queda #1326) y `docs/planificacion/TAREAS.md` (T-179);
+  sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (455 suites, 5442 tests).
+
 ## 2027-01-02 (🤝 Préstamos: portada por secciones y lista entre jugadores, #1324)
 
 - **Portada de `/prestamo ver`**: en privado y en Components V2, con la cabecera dibujada **PRÉSTAMOS · Del Duende y
