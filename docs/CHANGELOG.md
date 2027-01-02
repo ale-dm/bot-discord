@@ -1,3 +1,30 @@
+## 2027-01-02 (🔊 Panel admin: sonidos y propuestas por filas, #1367)
+
+- **🔊 Sonidos y 📥 Propuestas en Components V2 por filas** en `src/adminPanel/sonidosVistas.js`,
+  `sonidosPropuestasVista.js`, `sonidos.js`, `sonidosAjustes.js` y `sonidosPropuestas.js`: la **portada** lleva una
+  fila por cosa con su botón (➕ Subir sonido, ▶ Probar, ✏️ Editar, 🗑️ Borrar, 🔔 Eventos, 📊 Más usados,
+  📥 Propuestas y ⚙️ Ajustes) y el total, formatos, horario y modo caos; **elegir sonido** para probar, editar,
+  borrar o para un evento va en filas paginadas de 6 en 6 con su botón (también con más de 25 sonidos); **editar** enseña
+  renombrar, cambiar archivo, volumen, categoría y roles en filas con sus formularios; **⚙️ Ajustes** reúne horario de
+  silencio, sonidos de fuera, XP y modo caos; **🔔 Eventos** tiene una fila por evento para elegir su sonido y otra para
+  quitarlo, además del intervalo; **📊 Más usados** sale en V2; y **📥 Propuestas** va en filas paginadas de 6 en 6 con
+  **Revisar ▸** y detalle con **👂 Escuchar**, **✅ Aprobar** y **❌ Rechazar** (el DM al autor no cambia). **Probar**
+  sigue sin editar el mensaje (con `deferUpdate` y followUp efímero V2), los errores llevan título corto y el motivo
+  debajo, y las menciones no avisan a nadie (`allowedMentions: { parse: [] }`). Se conservan todos los `customId`
+  (también los desplegables y mensajes anteriores), los permisos de admin, las reglas, la auditoría y el borrado en dos
+  pasos; todo cabe en 40 componentes y 4.000 caracteres.
+- **Tests, muestras y documentación**: nuevo `tests/adminPanel1367.test.js` (0 sonidos, más de 25 paginados, elegir y
+  editar, sonido borrado mientras se edita, borrar en dos pasos y repetido, probar sin canal y con mención segura,
+  eventos, ranking, ajustes, propuestas ya resueltas, fichero de propuesta borrado, 25 propuestas paginadas, mensajes
+  anteriores, doble pulsación y sin permiso) y actualizados `tests/adminSonidos.test.js`, `tests/sonidosPaneles.test.js`,
+  `tests/sonidoCaos.test.js`, `tests/sonidoPropuestas.test.js`, `tests/menuPaginado.test.js` y
+  `tests/adminPanelListasV2.test.js` a V2. Ampliado `scripts/muestra-paneladmin.js` (con `--solo-1367` y la ejecución
+  completa llamando también a `guardarPanel1367`) con las muestras en
+  `/var/tmp/dev/opencode/muestras-1367/` (`1367-01-home-sin-sonidos` a `1367-22-probar-sin-voz`, PNG y HTML).
+  Actualizados `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md`, `docs/planificacion/TAREAS.md` (T-204) y el mapa
+  del panel. Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (480 suites, 5878
+  tests).
+
 ## 2027-01-02 (🩺 Panel admin: copias, tareas y mensajes programados, #1366)
 
 - **💾 Copias, 🕒 Tareas y ✉️ Mensajes programados en Components V2** en `src/adminPanel/sistemaExtrasVistas.js` y

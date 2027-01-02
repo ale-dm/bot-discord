@@ -3116,7 +3116,193 @@ async function guardarPanel1366() {
     await guardarExtremos("1366-18-mensajes-20", "Panel admin · ✉️ 20 mensajes programados paginados", paginasMensajes);
 }
 
+async function guardarPanel1367() {
+    const sonidos = require("../src/systems/sonidos");
+    const propuestas = require("../src/systems/sonidos/propuestas");
+    const ajustes = require("../src/systems/sonidos/ajustes");
+    const g = "g-muestra-1367";
+    const gVacio = "g-muestra-1367-vacio";
+    const gMuchos = "g-muestra-1367-muchos";
+    const gProp = "g-muestra-1367-prop";
+    const gPropMuchas = "g-muestra-1367-prop-muchas";
+    const archivo = (nombreArchivo = "propuesta.mp3") => ({
+        nombreArchivo,
+        url: "https://x",
+        tamano: 12,
+        fetchFn: async () => ({ ok: true, headers: { get: () => null }, arrayBuffer: async () => Buffer.from("audio") }),
+    });
+    const campos = ({ valores = {}, roles = [], archivoSubido = null } = {}) => ({
+        getTextInputValue: (k) => valores[k] ?? "",
+        getRadioGroup: (k) => valores[k] ?? "0",
+        getSelectedRoles: () => new Map(roles.map((r) => [r, {}])),
+        getUploadedFiles: () => (archivoSubido ? { first: () => archivoSubido } : null),
+    });
+    const pulsar = async (guildId, customId, extra = {}) => {
+        const it = interaccion1360(guildId, { customId, ...extra });
+        await paneladmin.handleButton(it.client, it);
+        return ultimo(it.editReply) || ultimo(it.update) || ultimo(it.reply);
+    };
+    const boton = async (archivoFinal, nombre, customId, guildId = g, extra = {}) => {
+        const payload = await pulsar(guildId, customId, extra);
+        await guardarPantalla(archivoFinal, nombre, payload);
+        return payload;
+    };
+    const modal = async (archivoFinal, nombre, guildId, customId, opciones = {}) => {
+        const extra = { customId, fields: campos(opciones) };
+        if (opciones.archivoSubido) {
+            extra.fields = { ...campos(opciones), getUploadedFiles: () => ({ first: () => opciones.archivoSubido }) };
+        }
+        const it = interaccion1360(guildId, extra);
+        await paneladmin.handleModal(it.client, it);
+        const payload = ultimo(it.editReply) || ultimo(it.update) || ultimo(it.reply);
+        await guardarPantalla(archivoFinal, nombre, payload);
+        return payload;
+    };
+    const seguir = async (primerId, guildId = g) => {
+        const paginas = [];
+        let id = primerId;
+        for (let i = 0; i < 60 && id; i++) {
+            const payload = await pulsar(guildId, id);
+            paginas.push(payload);
+            id = siguientePagina(payload);
+        }
+        return paginas;
+    };
+    const insertar = (guildId, nombre, categoria = null) =>
+        Number(
+            db
+                .prepare("INSERT INTO sonidos (guildId, nombre, archivo, creado_por, creado_en, categoria) VALUES (?, ?, ?, ?, ?, ?)")
+                .run(guildId, nombre, "x.mp3", ADMIN, Date.now(), categoria).lastInsertRowid,
+        );
+
+    const fetchOriginal = global.fetch;
+    global.fetch = async () => ({ ok: true, status: 200, arrayBuffer: async () => Buffer.alloc(500, 1).buffer });
+    try {
+        const idRisa = insertar(g, "Risa", "memes");
+        const idTambor = insertar(g, "Tambor");
+        const idCampana = insertar(g, "Campana", "ambiente");
+        for (let i = 1; i <= 30; i++) insertar(gMuchos, `Sonido ${String(i).padStart(2, "0")}`, i % 3 === 0 ? "memes" : null);
+        ajustes.contar(idCampana);
+        ajustes.contar(idCampana);
+        ajustes.contar(idRisa);
+
+        await boton("1367-01-home-sin-sonidos", "Panel admin · 🔊 Sonidos sin ningún sonido", "paneladmin_sonidos_home", gVacio);
+        await boton("1367-02-home-con-sonidos", "Panel admin · 🔊 Sonidos con una fila por cosa y su botón", "paneladmin_sonidos_home", g);
+        await boton("1367-03-ajustes", "Panel admin · 🔊 Ajustes de sonidos por filas", "paneladmin_sonidos_ajustes", g);
+        await boton("1367-04-elegir-editar", "Panel admin · ✏️ Elegir un sonido para editar por filas", "paneladmin_sonidos_editar", g);
+        await guardarExtremos(
+            "1367-05-elegir-30",
+            "Panel admin · ✏️ Elegir sonido con 30 sonidos paginados",
+            await seguir("paneladmin_sonidos_editar", gMuchos),
+        );
+        await boton(
+            "1367-06-editar-opciones",
+            "Panel admin · ✏️ Opciones de un sonido por filas",
+            `paneladmin_sonidos_editar_${idRisa}`,
+            g,
+        );
+        await modal(
+            "1367-07-editar-renombrado",
+            "Panel admin · ✏️ Sonido renombrado (resultado)",
+            g,
+            `paneladmin_sonidos_modal_renombrar_${idRisa}`,
+            {
+                valores: { nombre: "Risa de Ana" },
+            },
+        );
+        await modal(
+            "1367-08-volumen-invalido",
+            "Panel admin · ✏️ Volumen fuera de rango (error con detalle)",
+            g,
+            `paneladmin_sonidos_modal_volumen_${idRisa}`,
+            {
+                valores: { volumen: "500" },
+            },
+        );
+        await boton(
+            "1367-09-sonido-ya-no-existe",
+            "Panel admin · ✏️ Sonido borrado mientras se edita",
+            "paneladmin_sonidos_editar_999999",
+            g,
+        );
+        await boton("1367-10-borrado", "Panel admin · 🗑️ Sonido borrado con aviso en Sonidos", `paneladmin_sonidos_borrar_${idTambor}`, g);
+        await boton("1367-11-eventos", "Panel admin · 🔔 Sonidos de eventos por filas", "paneladmin_sonidos_eventos", g);
+        await boton("1367-12-elegir-evento", "Panel admin · 🔔 Elegir sonido para un evento", "paneladmin_sonidos_evento_logro", g);
+        await boton(
+            "1367-13-evento-asignado",
+            "Panel admin · 🔔 Evento con sonido asignado y aviso",
+            `paneladmin_sonidos_evento_logro_elegir_${idCampana}`,
+            g,
+        );
+        await boton("1367-14-ranking", "Panel admin · 📊 Sonidos más usados", "paneladmin_sonidos_ranking", g);
+        await modal("1367-15-horario-guardado", "Panel admin · 🌙 Horario de silencio guardado", g, "paneladmin_sonidos_modal_horario", {
+            valores: { desde: "22:00", hasta: "08:00", apagado: "0" },
+        });
+
+        for (let i = 1; i <= 3; i++)
+            await propuestas.proponer(gProp, { nombre: `Propuesta ${i}`, userId: `60000000000000000${i}`, archivo: archivo() });
+        await boton("1367-16-propuestas", "Panel admin · 📥 Sonidos propuestos por filas", "paneladmin_sonidos_prop", gProp);
+        const primera = propuestas.listar(gProp)[0];
+        await boton(
+            "1367-17-propuesta-detalle",
+            "Panel admin · 📥 Detalle de una propuesta por filas",
+            `paneladmin_sonidos_prop_ver_${primera.id}`,
+            gProp,
+        );
+        await boton(
+            "1367-18-propuesta-aprobada",
+            "Panel admin · 📥 Propuesta aprobada con aviso",
+            `paneladmin_sonidos_prop_ok_${primera.id}`,
+            gProp,
+        );
+        await boton(
+            "1367-19-propuesta-ya-resuelta",
+            "Panel admin · 📥 Propuesta ya resuelta (error)",
+            `paneladmin_sonidos_prop_ok_${primera.id}`,
+            gProp,
+        );
+        const segunda = propuestas.listar(gProp)[0];
+        fs.rmSync(propuestas.rutaDe(segunda), { force: true });
+        await boton(
+            "1367-20-propuesta-sin-fichero",
+            "Panel admin · 📥 Propuesta con el fichero borrado (error)",
+            `paneladmin_sonidos_prop_oir_${segunda.id}`,
+            gProp,
+        );
+
+        const insertarPropuesta = db.prepare(
+            "INSERT INTO sonido_propuestas (guildId, userId, nombre, archivo, creado_en) VALUES (?, ?, ?, ?, ?)",
+        );
+        for (let i = 0; i < 25; i++) {
+            const nombre = (`Propuesta ${String(i + 1).padStart(2, "0")} ` + "s".repeat(40)).slice(0, 32);
+            insertarPropuesta.run(gPropMuchas, `autor${i}`, nombre, `propuesta-${i}.mp3`, Date.now() + i);
+        }
+        await guardarExtremos(
+            "1367-21-propuestas-25",
+            "Panel admin · 📥 25 propuestas paginadas por filas",
+            await seguir("paneladmin_sonidos_prop", gPropMuchas),
+        );
+
+        const reproducirOriginal = sonidos.reproducir;
+        sonidos.reproducir = async () => ({ ok: false, motivo: "Entra en un canal de voz para probar sonidos." });
+        try {
+            const it = interaccion1360(g, { customId: `paneladmin_sonidos_probar_${idRisa}` });
+            await paneladmin.handleButton(it.client, it);
+            await new Promise((r) => setImmediate(r));
+            await guardarPantalla("1367-22-probar-sin-voz", "Panel admin · ▶ Probar sin canal de voz (aviso V2)", ultimo(it.followUp));
+        } finally {
+            sonidos.reproducir = reproducirOriginal;
+        }
+    } finally {
+        global.fetch = fetchOriginal;
+    }
+}
+
 async function main() {
+    if (process.argv.includes("--solo-1367")) {
+        await guardarPanel1367();
+        return;
+    }
     if (process.argv.includes("--solo-1366")) {
         await guardarPanel1366();
         return;
@@ -3228,6 +3414,7 @@ async function main() {
     await guardarPanel1364();
     await guardarPanel1365();
     await guardarPanel1366();
+    await guardarPanel1367();
 }
 
 main().catch((e) => {

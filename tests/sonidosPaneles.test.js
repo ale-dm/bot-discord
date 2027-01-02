@@ -1,10 +1,11 @@
-// 🔊 Sonido de entrada de /voz y ajustes de /paneladmin → 🔊 Sonidos. Todo simulado.
+// 🔊 Sonido de entrada de /voz y ajustes de /paneladmin → 🔊 Sonidos en V2 (#1367). Todo simulado.
 const db = require("../src/core/db");
 const guildSettings = require("../src/systems/guildSettings");
 const sonidos = require("../src/systems/sonidos");
 const ajustes = require("../src/systems/sonidos/ajustes");
 const eventos = require("../src/systems/sonidos/eventos");
 const admin = require("../src/adminPanel/sonidos");
+const { texto, botones, titulo } = require("./helpers/v2");
 
 const G = "g-sonidos-paneles";
 
@@ -40,27 +41,50 @@ describe("ajustes de /paneladmin → 🔊 Sonidos", () => {
         getRadioGroup: (id) => valores[id] ?? "0",
         getSelectedRoles: () => new Map(roles.map((r) => [r, {}])),
     });
-    const respuesta = (i) => i.reply.mock.calls[0][0].content;
+    const respuesta = (i) => texto(i.reply.mock.calls[0][0]);
+    const vista = (i) => i.update.mock.calls[0][0];
 
-    test("la pantalla principal tiene horario, eventos, más usados y propuestas, y dice el estado del silencio", () => {
+    test("la pantalla principal tiene sus filas y ajustes, y dice el estado del silencio y del caos", () => {
         const p = admin.buildSonidosHome(G);
-        expect(p.components[1].components.map((b) => b.data.custom_id)).toEqual([
-            "paneladmin_sonidos_horario",
-            "paneladmin_sonidos_eventos",
-            "paneladmin_sonidos_ranking",
-            "paneladmin_sonidos_fuera",
-            "paneladmin_sonidos_prop",
-        ]);
-        expect(p.embeds[0].data.description).toMatch(/Sin horario de silencio/);
+        expect(texto(p)).toMatch(/Sin horario de silencio/);
+        expect(texto(p)).toMatch(/Modo caos desactivado/);
+        expect(botones(p).map((b) => b.custom_id)).toEqual(
+            expect.arrayContaining([
+                "paneladmin_sonidos_subir",
+                "paneladmin_sonidos_probar",
+                "paneladmin_sonidos_editar",
+                "paneladmin_sonidos_borrar",
+                "paneladmin_sonidos_eventos",
+                "paneladmin_sonidos_ranking",
+                "paneladmin_sonidos_prop",
+                "paneladmin_sonidos_ajustes",
+            ]),
+        );
         guildSettings.setManySettings(G, { "sonidos.silencio_desde": "22:00", "sonidos.silencio_hasta": "08:00" });
-        expect(admin.buildSonidosHome(G).embeds[0].data.description).toMatch(/de \*\*22:00\*\* a \*\*08:00\*\* \(hora de Madrid\)/);
+        expect(texto(admin.buildSonidosHome(G))).toMatch(/de \*\*22:00\*\* a \*\*08:00\*\* \(hora de Madrid\)/);
         guildSettings.setSetting(G, "sonidos.apagado", true);
-        expect(admin.buildSonidosHome(G).embeds[0].data.description).toMatch(/apagados\*\* del todo/);
+        expect(texto(admin.buildSonidosHome(G))).toMatch(/apagados\*\* del todo/);
+
+        const ajustesVista = ctx("paneladmin_sonidos_ajustes");
+        return admin.handleSonidosButton(ajustesVista).then(() => {
+            const idsAjustes = botones(vista(ajustesVista)).map((b) => b.custom_id);
+            expect(idsAjustes).toEqual(
+                expect.arrayContaining([
+                    "paneladmin_sonidos_horario",
+                    "paneladmin_sonidos_fuera",
+                    "paneladmin_sonidos_xp",
+                    "paneladmin_sonidos_caos",
+                ]),
+            );
+        });
     });
 
-    test("la lista del panel enseña la categoría de cada sonido", () => {
+    test("al elegir un sonido se enseña su categoría", async () => {
         nuevo("Gol", "fútbol");
-        expect(admin.buildSonidosHome(G).embeds[0].data.description).toMatch(/🔊 Gol · 🏷️ fútbol/);
+        const i = ctx("paneladmin_sonidos_editar");
+        await admin.handleSonidosButton(i);
+        expect(texto(vista(i))).toMatch(/🔊 Gol/);
+        expect(texto(vista(i))).toMatch(/🏷️ fútbol/);
     });
 
     test("volumen: el botón abre el formulario con el valor actual y al enviarlo se guarda, con su rango", async () => {
@@ -71,11 +95,14 @@ describe("ajustes de /paneladmin → 🔊 Sonidos", () => {
 
         const bien = ctx(`paneladmin_sonidos_modal_volumen_${id}`, { fields: campos({ volumen: "150" }) });
         expect(await admin.handleSonidosModal(bien)).toBe(true);
-        expect(respuesta(bien)).toBe("✅ **Flojo** suena al 150 %.");
+        expect(respuesta(bien)).toContain("✅ Volumen guardado");
+        expect(respuesta(bien)).toContain("**Flojo** suena al 150 %.");
         expect(sonidos.obtener(G, id).volumen).toBe(150);
         const mal = ctx(`paneladmin_sonidos_modal_volumen_${id}`, { fields: campos({ volumen: "500" }) });
         await admin.handleSonidosModal(mal);
-        expect(respuesta(mal)).toMatch(/^❌ El volumen es un número entero entre 25 y 200/);
+        expect(titulo(bien.reply.mock.calls[0][0])).toBe("✅ Volumen guardado");
+        expect(respuesta(mal)).toContain("❌ No se pudo guardar el volumen");
+        expect(respuesta(mal)).toMatch(/entre 25 y 200/);
         expect(sonidos.obtener(G, id).volumen).toBe(150);
     });
 
@@ -83,10 +110,10 @@ describe("ajustes de /paneladmin → 🔊 Sonidos", () => {
         const id = nuevo("Memez");
         const pone = ctx(`paneladmin_sonidos_modal_categoria_${id}`, { fields: campos({ categoria: "memes" }) });
         await admin.handleSonidosModal(pone);
-        expect(respuesta(pone)).toBe("✅ **Memez** está en «memes».");
+        expect(respuesta(pone)).toContain("**Memez** está en «memes».");
         const quita = ctx(`paneladmin_sonidos_modal_categoria_${id}`, { fields: campos({ categoria: "" }) });
         await admin.handleSonidosModal(quita);
-        expect(respuesta(quita)).toBe("✅ **Memez** sin categoría.");
+        expect(respuesta(quita)).toContain("**Memez** sin categoría.");
         expect(sonidos.obtener(G, id).categoria).toBeNull();
     });
 
@@ -100,21 +127,22 @@ describe("ajustes de /paneladmin → 🔊 Sonidos", () => {
 
         const asigna = ctx(`paneladmin_sonidos_modal_roles_${id}`, { fields: campos({}, ["r2", "r3"]) });
         await admin.handleSonidosModal(asigna);
-        expect(respuesta(asigna)).toBe("✅ **Equipo** solo para <@&r2>, <@&r3>.");
+        expect(respuesta(asigna)).toContain("**Equipo** solo para <@&r2>, <@&r3>.");
         expect(ajustes.rolesDe(id)).toEqual(["r2", "r3"]);
         const quita = ctx(`paneladmin_sonidos_modal_roles_${id}`, { fields: campos({}, []) });
         await admin.handleSonidosModal(quita);
-        expect(respuesta(quita)).toBe("✅ **Equipo** vuelve a ser de todos.");
+        expect(respuesta(quita)).toContain("**Equipo** vuelve a ser de todos.");
         expect(ajustes.rolesDe(id)).toEqual([]);
     });
 
     test("un sonido que ya no existe se dice en el botón y en el formulario", async () => {
         const boton = ctx("paneladmin_sonidos_volumen_999999");
         await admin.handleSonidosButton(boton);
-        expect(boton.update.mock.calls[0][0].content).toBe("Ese sonido ya no existe.");
+        expect(titulo(vista(boton))).toBe("❌ Ese sonido ya no existe");
+        expect(texto(vista(boton))).toContain("Vuelve a Sonidos para ver la lista actual.");
         const modal = ctx("paneladmin_sonidos_modal_roles_999999", { fields: campos() });
         await admin.handleSonidosModal(modal);
-        expect(respuesta(modal)).toBe("❌ Ese sonido ya no existe.");
+        expect(titulo(modal.reply.mock.calls[0][0])).toBe("❌ Ese sonido ya no existe");
     });
 
     test("horario: guarda las dos horas y el interruptor; con horas mal escritas no cambia nada", async () => {
@@ -133,7 +161,8 @@ describe("ajustes de /paneladmin → 🔊 Sonidos", () => {
 
         const mal = ctx("paneladmin_sonidos_modal_horario", { fields: campos({ desde: "99:00", hasta: "08:00" }) });
         await admin.handleSonidosModal(mal);
-        expect(respuesta(mal)).toMatch(/^❌ Escribe las dos horas como HH:MM/);
+        expect(titulo(mal.reply.mock.calls[0][0])).toBe("❌ Horario no válido");
+        expect(respuesta(mal)).toMatch(/HH:MM/);
         expect(guildSettings.getSettings(G).sonidos.silencio_desde).toBe("22:00");
 
         const quita = ctx("paneladmin_sonidos_modal_horario", { fields: campos({ desde: "", hasta: "", apagado: "0" }) });
@@ -141,23 +170,26 @@ describe("ajustes de /paneladmin → 🔊 Sonidos", () => {
         expect(respuesta(quita)).toMatch(/Sin horario de silencio/);
     });
 
-    test("eventos: la pantalla lista los eventos, se elige sonido con un menú paginado y se puede quitar", async () => {
+    test("eventos: la pantalla lista los eventos, se elige sonido y se puede quitar", async () => {
         const id = nuevo("Fanfarria");
         const pantalla = ctx("paneladmin_sonidos_eventos");
         await admin.handleSonidosButton(pantalla);
-        const inicial = pantalla.update.mock.calls[0][0];
-        expect(inicial.embeds[0].data.description).toMatch(/Logro desbloqueado: sin sonido/);
-        expect(inicial.components[1].components.every((b) => b.data.disabled)).toBe(true); // nada que quitar
+        const inicial = vista(pantalla);
+        expect(texto(inicial)).toMatch(/Logro desbloqueado/);
+        expect(texto(inicial)).toMatch(/Sin sonido asignado/);
+        for (const evento of Object.keys(eventos.EVENTOS)) {
+            expect(botones(inicial).find((b) => b.custom_id === `paneladmin_sonidos_evento_quitar_${evento}`).disabled).toBe(true);
+        }
 
         const elegir = ctx("paneladmin_sonidos_evento_apuesta_grande");
         await admin.handleSonidosButton(elegir);
-        const menu = elegir.update.mock.calls[0][0].components[0].components[0];
-        expect(menu.data.custom_id).toBe("paneladmin_sonidos_evento_apuesta_grande_select");
-        expect(menu.options.map((o) => o.data.label)).toEqual(["Fanfarria"]);
+        const botonElegir = botones(vista(elegir)).find((b) => b.custom_id === `paneladmin_sonidos_evento_apuesta_grande_elegir_${id}`);
+        expect(botonElegir.label).toBe("🎵 Elegir");
+        expect(texto(vista(elegir))).toContain("Fanfarria");
 
-        const asigna = ctx("paneladmin_sonidos_evento_apuesta_grande_select", { values: [String(id)] });
-        expect(await admin.handleSonidosStringSelect(asigna)).toBe(true);
-        expect(asigna.update.mock.calls[0][0].content).toMatch(/✅ \*\*Fanfarria\*\* suena con «💰 Apuesta ganada grande/);
+        const asigna = ctx(`paneladmin_sonidos_evento_apuesta_grande_elegir_${id}`);
+        expect(await admin.handleSonidosButton(asigna)).toBe(true);
+        expect(texto(vista(asigna))).toMatch(/✅ \*\*Fanfarria\*\* suena con «💰 Apuesta ganada grande/);
         expect(eventos.asociados(G)).toEqual([{ evento: "apuesta_grande", sonidoId: id, nombre: "Fanfarria" }]);
 
         const quita = ctx("paneladmin_sonidos_evento_quitar_apuesta_grande");
@@ -168,7 +200,7 @@ describe("ajustes de /paneladmin → 🔊 Sonidos", () => {
     test("eventos: un sonido borrado entre medias se dice; un evento inventado no hace nada", async () => {
         const borrado = ctx("paneladmin_sonidos_evento_logro_select", { values: ["999999"] });
         await admin.handleSonidosStringSelect(borrado);
-        expect(borrado.update.mock.calls[0][0].content).toBe("Ese sonido ya no existe.");
+        expect(titulo(vista(borrado))).toBe("❌ Ese sonido ya no existe");
         expect(await admin.handleSonidosStringSelect(ctx("paneladmin_sonidos_evento_inventado_select", { values: ["1"] }))).toBe(false);
         expect(await admin.handleSonidosButton(ctx("paneladmin_sonidos_evento_inventado"))).toBe(false);
     });
@@ -179,12 +211,13 @@ describe("ajustes de /paneladmin → 🔊 Sonidos", () => {
         expect(abre.showModal).toHaveBeenCalled();
         const bien = ctx("paneladmin_sonidos_modal_intervalo", { fields: campos({ minutos: "15" }) });
         await admin.handleSonidosModal(bien);
-        expect(respuesta(bien)).toBe("✅ Un evento suena como mucho cada 15 min.");
+        expect(respuesta(bien)).toContain("Un evento suena como mucho cada **15** min.");
         expect(guildSettings.getSettings(G).sonidos.eventos_minutos).toBe(15);
         for (const malo of ["", "-1", "abc", "1.5", "2000"]) {
             const mal = ctx("paneladmin_sonidos_modal_intervalo", { fields: campos({ minutos: malo }) });
             await admin.handleSonidosModal(mal);
-            expect(respuesta(mal)).toMatch(/^❌ Escribe los minutos/);
+            expect(titulo(mal.reply.mock.calls[0][0])).toBe("❌ Intervalo no válido");
+            expect(respuesta(mal)).toMatch(/Escribe los minutos/);
         }
         expect(guildSettings.getSettings(G).sonidos.eventos_minutos).toBe(15);
     });
@@ -194,8 +227,8 @@ describe("ajustes de /paneladmin → 🔊 Sonidos", () => {
         ajustes.contar(id);
         const i = ctx("paneladmin_sonidos_ranking");
         await admin.handleSonidosButton(i);
-        const p = i.update.mock.calls[0][0];
-        expect(p.embeds[0].data.description).toBe("**1.** Famoso — 1 vez");
-        expect(p.components[0].components[0].data.custom_id).toBe("paneladmin_sonidos_home");
+        const p = vista(i);
+        expect(texto(p)).toContain("**1.** Famoso — 1 vez");
+        expect(botones(p).find((b) => b.custom_id === "paneladmin_sonidos_home")).toBeTruthy();
     });
 });

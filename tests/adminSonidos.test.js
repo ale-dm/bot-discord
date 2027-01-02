@@ -1,5 +1,5 @@
 // 🔊 Sonidos en /paneladmin (subir con formulario y archivo, borrar con un menú) y /voz (el canal que se elige, o el
-// tuyo, y si ya está conectado se sale). Los formularios y los menús se simulan: no hay Discord.
+// tuyo, y si ya está conectado se sale), en V2 por filas (#1367). Los formularios y los menús se simulan: no hay Discord.
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
@@ -8,6 +8,7 @@ const sonidos = require("../src/systems/sonidos");
 const presencia = require("../src/systems/presencia");
 const admin = require("../src/adminPanel/sonidos");
 const sonidosCmd = require("../src/commands/voz/sonidos");
+const { texto, botones, titulo } = require("./helpers/v2");
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "admin-sonidos-"));
 process.env.SONIDOS_DIR = dir;
@@ -19,22 +20,26 @@ beforeEach(() => {
 });
 afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
 
-const botones = (payload) => payload.components[0].components.map((b) => b.data);
+const boton = (payload, id) => botones(payload).find((b) => b.custom_id === id);
 
 describe("el panel de admin", () => {
     test("sin sonidos: se puede subir, no se puede borrar", () => {
         const p = admin.buildSonidosHome(G);
-        const [subir, borrar] = botones(p);
-        expect(subir.custom_id).toBe("paneladmin_sonidos_subir");
-        expect(subir.disabled).toBeFalsy();
-        expect(borrar.disabled).toBe(true);
+        expect(boton(p, "paneladmin_sonidos_subir").disabled).toBeFalsy();
+        expect(boton(p, "paneladmin_sonidos_borrar").disabled).toBe(true);
+        expect(boton(p, "paneladmin_sonidos_probar").disabled).toBe(true);
+        expect(boton(p, "paneladmin_sonidos_editar").disabled).toBe(true);
     });
 
-    test("con sonidos, los lista y deja borrar", async () => {
+    test("con sonidos, los lista al elegir y deja borrar", async () => {
         db.prepare("INSERT INTO sonidos (guildId, nombre, archivo, creado_por, creado_en) VALUES (?, 'Risa', 'x.mp3', 'a', 0)").run(G);
         const p = admin.buildSonidosHome(G);
-        expect(p.embeds[0].data.description).toMatch(/🔊 Risa/);
-        expect(botones(p)[1].disabled).toBeFalsy();
+        expect(boton(p, "paneladmin_sonidos_borrar").disabled).toBeFalsy();
+        const i = { customId: "paneladmin_sonidos_borrar", guildId: G, update: jest.fn(async () => {}) };
+        await admin.handleSonidosButton(i);
+        const payload = i.update.mock.calls[0][0];
+        expect(texto(payload)).toMatch(/🔊 Risa/);
+        expect(boton(payload, `paneladmin_sonidos_borrar_${sonidos.listar(G)[0].id}`)).toBeTruthy();
     });
 
     test("el formulario de subir pide un nombre y un archivo", () => {
@@ -56,7 +61,8 @@ describe("el panel de admin", () => {
             reply,
         };
         expect(await admin.handleSonidosModal(interaction)).toBe(true);
-        expect(reply.mock.calls[0][0].content).toMatch(/Aplauso\*\* añadido/);
+        expect(texto(reply.mock.calls[0][0])).toContain("✅ Sonido añadido");
+        expect(texto(reply.mock.calls[0][0])).toMatch(/\*\*Aplauso\*\* ya sale en \/sonidos/);
         expect(sonidos.listar(G).map((s) => s.nombre)).toEqual(["Aplauso"]);
     });
 
@@ -69,7 +75,7 @@ describe("el panel de admin", () => {
             fields: { getTextInputValue: () => "Nada", getUploadedFiles: () => null },
             reply,
         });
-        expect(reply.mock.calls[0][0].content).toMatch(/No llegó ningún archivo/);
+        expect(texto(reply.mock.calls[0][0])).toContain("❌ No llegó ningún archivo");
         await admin.handleSonidosModal({
             customId: "paneladmin_sonidos_modal_subir",
             guildId: G,
@@ -77,7 +83,8 @@ describe("el panel de admin", () => {
             fields: { getTextInputValue: () => "Texto", getUploadedFiles: () => ({ first: () => ({ name: "t.txt", url: "u", size: 5 }) }) },
             reply,
         });
-        expect(reply.mock.calls[1][0].content).toMatch(/Formato no válido/);
+        expect(titulo(reply.mock.calls[1][0])).toBe("❌ No se pudo subir el sonido");
+        expect(texto(reply.mock.calls[1][0])).toContain("Formato no válido");
         expect(sonidos.listar(G)).toEqual([]);
     });
 
@@ -95,7 +102,7 @@ describe("el panel de admin", () => {
             values: [String(r.sonido.id)],
             update,
         });
-        expect(update.mock.calls[0][0].content).toMatch(/Borrado \*\*Borrame\*\*/);
+        expect(texto(update.mock.calls[0][0])).toContain("🗑️ Borrado **Borrame**");
         expect(sonidos.listar(G)).toEqual([]);
     });
 });
@@ -120,21 +127,24 @@ describe("probar, renombrar y cambiar el archivo desde el panel (#321, #322)", (
         ...extra,
     });
 
-    test("▶ Probar aparece con sonidos y lleva a un menú de elegir", async () => {
-        await sonidos.guardar(G, {
-            nombre: "Trompeta",
-            archivo: { nombreArchivo: "t.mp3", url: "u", tamano: 10, fetchFn: global.fetch },
-            userId: "admin",
-        });
+    test("▶ Probar aparece con sonidos y lleva a una pantalla con una fila por sonido", async () => {
+        const s = (
+            await sonidos.guardar(G, {
+                nombre: "Trompeta",
+                archivo: { nombreArchivo: "t.mp3", url: "u", tamano: 10, fetchFn: global.fetch },
+                userId: "admin",
+            })
+        ).sonido;
         const home = admin.buildSonidosHome(G);
-        expect(botones(home).find((b) => b.custom_id === "paneladmin_sonidos_probar").disabled).toBeFalsy();
+        expect(boton(home, "paneladmin_sonidos_probar").disabled).toBeFalsy();
         const i = interaccion("paneladmin_sonidos_probar");
         expect(await admin.handleSonidosButton(i)).toBe(true);
-        const menu = i.update.mock.calls[0][0].components[0].components[0].data;
-        expect(menu.custom_id).toBe("paneladmin_sonidos_probar_select");
+        const payload = i.update.mock.calls[0][0];
+        expect(texto(payload)).toContain("Trompeta");
+        expect(boton(payload, `paneladmin_sonidos_probar_${s.id}`).label).toBe("▶ Probar");
     });
 
-    test("probar sin estar en voz avisa en privado y no suena nada", async () => {
+    test("probar sin estar en voz avisa en privado y no edita el mensaje ni suena nada", async () => {
         const s = (
             await sonidos.guardar(G, {
                 nombre: "Bocina",
@@ -142,12 +152,16 @@ describe("probar, renombrar y cambiar el archivo desde el panel (#321, #322)", (
                 userId: "admin",
             })
         ).sonido;
-        const i = interaccion("paneladmin_sonidos_probar_select", { values: [String(s.id)] });
+        const i = interaccion(`paneladmin_sonidos_probar_${s.id}`);
         const des = jest.spyOn(presencia, "actual").mockReturnValue(null);
-        expect(await admin.handleSonidosStringSelect(i)).toBe(true);
+        expect(await admin.handleSonidosButton(i)).toBe(true);
         expect(i.deferUpdate).toHaveBeenCalledTimes(1);
+        expect(i.update).not.toHaveBeenCalled();
         await new Promise((r) => setImmediate(r));
-        expect(i.followUp.mock.calls[0][0].content).toMatch(/Entra en un canal de voz/);
+        expect(titulo(i.followUp.mock.calls[0][0])).toBe("❌ No se pudo probar");
+        expect(texto(i.followUp.mock.calls[0][0])).toMatch(/Entra en un canal de voz/);
+        expect(i.followUp.mock.calls[0][0].flags & 32768).toBe(32768);
+        expect(i.followUp.mock.calls[0][0].allowedMentions).toEqual({ parse: [] });
         des.mockRestore();
     });
 
@@ -169,10 +183,11 @@ describe("probar, renombrar y cambiar el archivo desde el panel (#321, #322)", (
             fields: { getTextInputValue: () => "Nuevo" },
         });
         expect(await admin.handleSonidosModal(guardar)).toBe(true);
+        expect(texto(guardar.reply.mock.calls[0][0])).toContain("**Nuevo**");
         expect(sonidos.obtener(G, s.id).nombre).toBe("Nuevo");
     });
 
-    test("editar: el menú lleva a las dos opciones de cambio", async () => {
+    test("editar: el menú lleva a las opciones por filas de cambio", async () => {
         const s = (
             await sonidos.guardar(G, {
                 nombre: "Caja",
@@ -182,14 +197,20 @@ describe("probar, renombrar y cambiar el archivo desde el panel (#321, #322)", (
         ).sonido;
         const i = interaccion("paneladmin_sonidos_editar_select", { values: [String(s.id)] });
         await admin.handleSonidosStringSelect(i);
-        const filas = i.update.mock.calls[0][0].components.map((f) => f.components.map((b) => b.data.custom_id));
-        expect(filas[0]).toEqual([`paneladmin_sonidos_renombrar_${s.id}`, `paneladmin_sonidos_archivo_${s.id}`]);
-        // Los ajustes del sonido (#328, #325, #329) y volver a elegir otro.
-        expect(filas[1]).toEqual([
-            `paneladmin_sonidos_volumen_${s.id}`,
-            `paneladmin_sonidos_categoria_${s.id}`,
-            `paneladmin_sonidos_roles_${s.id}`,
-            "paneladmin_sonidos_editar",
-        ]);
+        const payload = i.update.mock.calls[0][0];
+        const ids = botones(payload).map((b) => b.custom_id);
+        expect(ids).toEqual(
+            expect.arrayContaining([
+                `paneladmin_sonidos_renombrar_${s.id}`,
+                `paneladmin_sonidos_archivo_${s.id}`,
+                `paneladmin_sonidos_volumen_${s.id}`,
+                `paneladmin_sonidos_categoria_${s.id}`,
+                `paneladmin_sonidos_roles_${s.id}`,
+                "paneladmin_sonidos_editar",
+                "paneladmin_sonidos_home",
+            ]),
+        );
+        expect(texto(payload)).toContain("Volumen: **");
+        expect(texto(payload)).toContain("Categoría: **");
     });
 });
