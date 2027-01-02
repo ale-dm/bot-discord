@@ -347,7 +347,7 @@ describe("trofeos de admin", () => {
             reply,
         };
         expect(await handlePlexModal(i)).toBe(true);
-        expect(reply.mock.calls[0][0].content).toMatch(/✅ Trofeo \*\*Nolanista\*\* creado \(`director:Nolan`, 🪙 1500\)/);
+        expect(textoV2(reply.mock.calls[0][0])).toMatch(/✅ Trofeo \*\*Nolanista\*\* creado[\s\S]*\(`director:Nolan`, 🪙 1500\)/);
         // El cálculo va sin esperar a la respuesta: se espera a que estén calculados Ana (lo tiene) y Luis (2 de 3).
         const de = (u) => achievements.listUserAchievements(G, u).find((a) => a.name === "Nolanista") || {};
         for (let n = 0; n < 100 && !(de("disc-8").completed && de("disc-9").progress === 2); n++)
@@ -361,11 +361,11 @@ describe("trofeos de admin", () => {
         });
         expect(achievements.listUserAchievements(G, "disc-8").find((a) => a.id === t.id)).toMatchObject({ completed: true });
         expect(achievements.listUserAchievements(G, "disc-9").find((a) => a.id === t.id)).toMatchObject({ completed: false, progress: 2 });
-        expect(buildPlexTrofeos(G).embeds[0].data.description).toMatch(/• 🟡 \*\*Nolanista\*\* — `director:Nolan` · 🪙 1500 · lo tiene 1/);
+        expect(textoV2(buildPlexTrofeos(G))).toMatch(/• 🟡 \*\*Nolanista\*\* — `director:Nolan` · 🪙 1500 · lo tiene 1/);
 
         const mal = jest.fn(async () => {});
         await handlePlexModal({ ...i, fields: { getTextInputValue: (k) => ({ ...campos, condicion: "genero:Terror" })[k] }, reply: mal });
-        expect(mal.mock.calls[0][0].content).toMatch(/^❌ Falta cuántos/);
+        expect(textoV2(mal.mock.calls[0][0])).toMatch(/❌ Falta cuántos/);
     });
 
     test("el género se busca igual en español y en inglés", async () => {
@@ -388,14 +388,14 @@ describe("trofeos de admin", () => {
             values: [t.id],
             update,
         });
-        expect(update.mock.calls[0][0].content).toBe("✅ Trofeo borrado.");
+        expect(textoV2(update.mock.calls[0][0])).toContain("✅ Trofeo borrado.");
         expect(achievements.getCatalog(G).some((a) => a.id === `plext:${t.id}`)).toBe(false);
     });
 });
 
 describe("panel y preferencias", () => {
     test("🏆 Trofeos: fichas, anime, creados por tipo; y elegir las bibliotecas de anime", async () => {
-        const d = buildPlexTrofeos(G).embeds[0].data.description;
+        const d = textoV2(buildPlexTrofeos(G));
         expect(d).toMatch(/📚 Fichas: \*\*16\*\* películas de la biblioteca · \*\*2\*\* series vistas · \*\*0\*\* pendientes/);
         expect(d).toMatch(/"Todas las de…" y sagas: ✅ activos/);
         expect(d).toMatch(/🎌 Anime: automático/);
@@ -403,7 +403,7 @@ describe("panel y preferencias", () => {
 
         const update = jest.fn(async () => {});
         await handlePlexButton({ customId: "paneladmin_plex_trofeos", guildId: G, update });
-        expect(update.mock.calls[0][0].embeds[0].data.title).toBe("🏆 Trofeos de Plex");
+        expect(textoV2(update.mock.calls[0][0])).toContain("🏆 Trofeos de Plex");
 
         const reply = jest.fn(async () => {});
         await handlePlexButton({ customId: "paneladmin_plex_anime", guildId: G, reply });
@@ -419,7 +419,7 @@ describe("panel y preferencias", () => {
             update: sel,
         });
         expect(guildSettings.getSettings(G).plex.bibliotecas_anime).toBe("3,4");
-        expect(buildPlexTrofeos(G).embeds[0].data.description).toMatch(/🎌 Anime: \*\*Anime\*\*, \*\*Películas Anime\*\*/);
+        expect(textoV2(buildPlexTrofeos(G))).toMatch(/🎌 Anime: \*\*Anime\*\*, \*\*Películas Anime\*\*/);
         guildSettings.setSetting(G, "plex.bibliotecas_anime", "");
     });
 

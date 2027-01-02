@@ -11,6 +11,7 @@ const { db, nuevoGuild, vincular } = require("./ayudaPlex");
 const { runMigrations } = require("../src/core/migrations");
 const plexDiagnostico = require("../src/systems/plexDiagnostico");
 const { handlePlexButton } = require("../src/adminPanel/plex");
+const { texto: textoV2 } = require("./helpers/v2");
 
 const CLAVE = "clave-diagnostico";
 const AHORA = Math.floor(Date.now() / 1000);
@@ -235,25 +236,25 @@ describe("Panel admin → Plex → 🏆 Trofeos → 🔍 Idiomas (F-PX-07)", () 
         };
         expect(await handlePlexButton(i)).toBe(true);
         expect(i.deferReply.mock.calls[0][0].flags).toBeDefined();
-        const embed = i.editReply.mock.calls[0][0].embeds[0].toJSON();
-        const campos = Object.fromEntries(embed.fields.map((f) => [f.name, f.value]));
-        expect(embed.description).toBe(
+        const t = textoV2(i.editReply.mock.calls[0][0]);
+        expect(t).toContain(
             "De lo visto por los vinculados: **6** revisadas · **1** pendientes · **1** sin dato (Tautulli no lo tiene: normal en lo muy antiguo).",
         );
-        expect(campos["🔊 Audio"]).toBe("🇬🇧 inglés: **2** (40 %)\n❓ otro: **2** (40 %)\n🇪🇸 castellano: **1** (20 %)");
-        expect(campos["❓ Nombres que no se reconocen (últimas 15)"]).toBe('audio "tlh / Klingon" (2)\nsubtítulos "Élfico" (2)');
+        expect(t).toContain("**🔊 Audio**\n🇬🇧 inglés: **2** (40 %)\n❓ otro: **2** (40 %)\n🇪🇸 castellano: **1** (20 %)");
+        expect(t).toContain('**❓ Nombres que no se reconocen (últimas 15)**\naudio "tlh / Klingon" (2)\nsubtítulos "Élfico" (2)');
     });
 
     test("sin nada raro, o con Tautulli caído, lo dice", async () => {
         const g = nuevoGuild("guild-diag");
         vincular(g, 1);
-        expect((await require("../src/adminPanel/plex").buildDiagnosticoIdiomas(g)).embeds[0].toJSON().fields[2].value).toBe(
+        expect(textoV2(await require("../src/adminPanel/plex").buildDiagnosticoIdiomas(g))).toContain(
             'Ninguna reproducción con un idioma "otro".',
         );
         process.env.TAUTULLI_URL = "http://127.0.0.1:1";
         try {
-            const campo = (await require("../src/adminPanel/plex").buildDiagnosticoIdiomas(G)).embeds[0].toJSON().fields[2].value;
-            expect(campo).toBe("No se pudo preguntar a Tautulli.");
+            expect(textoV2(await require("../src/adminPanel/plex").buildDiagnosticoIdiomas(G))).toContain(
+                "No se pudo preguntar a Tautulli.",
+            );
         } finally {
             process.env.TAUTULLI_URL = URL_TAUTULLI;
         }

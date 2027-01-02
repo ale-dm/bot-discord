@@ -1,26 +1,28 @@
-// ⭐ Reseñas de Plex en /paneladmin → 🎬 Plex (#571): activar los avisos por DM, el tope diario, el mínimo de votos de los
-// rankings, el canal del feed de reseñas (#573) y borrar una reseña (también una oculta) con confirmación y auditoría. Los botones, modales y selectores de
-// `paneladmin_plex_resenas…` llegan desde botones.js, modales.js y selects.js.
+// ⭐ Reseñas de Plex en /paneladmin → 🎬 Plex (#571, presentación V2 en #1363): activar los avisos por DM, el tope
+// diario, el mínimo de votos de los rankings, el canal del feed de reseñas (#573) y borrar una reseña (también una
+// oculta) con confirmación y auditoría. Las vistas V2 están en resenasVista.js.
 const crypto = require("crypto");
-const {
-    ActionRowBuilder,
-    ButtonBuilder,
-    ButtonStyle,
-    ChannelSelectMenuBuilder,
-    ChannelType,
-    EmbedBuilder,
-    MessageFlags,
-    StringSelectMenuBuilder,
-} = require("discord.js");
 const plexResenas = require("../../systems/plexResenas");
-const { recortar: recorte } = require("../../core/formato");
 const pedidos = require("../../systems/plexResenas/pedidos");
 const guildSettings = require("../../systems/guildSettings");
 const adminAudit = require("../../systems/adminAudit");
 const { simpleModal, modalConCampos } = require("../common");
+const { paginaDeListaPorTexto } = require("../../paneles/menuPaginado");
+const { responderPantallaAdmin, responderFormulario } = require("../pantallaAdmin");
+const {
+    PREFIJO,
+    COLOR_EXITO,
+    COLOR_ERROR,
+    COLOR_AVISO,
+    COLOR_NEUTRO,
+    etiquetaOpcion,
+    descripcionOpcion,
+    buildResenasAdmin,
+    buildSelectorResena,
+    buildConfirmarResena,
+    buildResultadoResenas,
+} = require("./resenasVista");
 
-const PREFIJO = "paneladmin_plex_resenas";
-const COLOR = 0xe5a00d;
 const TTL_MS = 15 * 60 * 1000;
 const MAX_OPCIONES = 25;
 const RANGO = { diaria: { min: 1, max: 20 }, votos: { min: 1, max: 20 } };
@@ -28,6 +30,8 @@ const RANGO = { diaria: { min: 1, max: 20 }, votos: { min: 1, max: 20 } };
 // Lo que espera una confirmación (o una elección de la lista): token → objetivo. El customId solo lleva el token, que cabe
 // siempre en los 100 caracteres de Discord aunque el título sea largo.
 const pendientes = new Map();
+// Búsquedas de reseñas de un título para paginar la lista (el customId solo lleva su clave corta y la página).
+const busquedas = new Map();
 
 function guardarPendiente(objetivo) {
     const ahora = Date.now();
@@ -42,55 +46,19 @@ function pendiente(token) {
     return p && p.expira >= Date.now() ? p : null;
 }
 
-const numero = (n) => n.toLocaleString("es", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-
-/** La pantalla: los avisos, los dos ajustes de los rankings y el aviso, con los contadores que cuadran con la BD. */
-function buildResenasAdmin(guildId) {
-    const { plex } = guildSettings.getSettings(guildId);
-    const activo = Boolean(plex.resenas_activo);
-    const cuenta = plexResenas.resumenAdmin(guildId);
-    const embed = new EmbedBuilder()
-        .setTitle("⭐ Reseñas de Plex")
-        .setDescription(
-            `Avisos por DM: **${activo ? "activados" : "desactivados"}**${activo ? "" : " (no se manda ninguno)"}\n` +
-                `Tope diario por persona: **${Number(plex.resenas_max_dia) || pedidos.MAX_DIA}**\n` +
-                `Mínimo de votos para los rankings: **${Number(plex.resenas_min_votos) || 3}**\n` +
-                `Feed de reseñas: ${plex.resenas_canal ? `<#${plex.resenas_canal}>` : "**sin canal** (no se publica ninguna)"}\n\n` +
-                `Reseñas: **${cuenta.total}** (${cuenta.ocultas} ocultas) · media **${cuenta.media === null ? "sin reseñas" : numero(cuenta.media)}**\n` +
-                `Avisos esperando respuesta: **${cuenta.pendientes}**`,
-        )
-        .setFooter({ text: "Los números cuentan todas las reseñas del servidor, también las ocultas." })
-        .setColor(COLOR);
-    const fila1 = new ActionRowBuilder().addComponents(
-        new ButtonBuilder()
-            .setCustomId(`${PREFIJO}_toggle`)
-            .setLabel(activo ? "🔕 Desactivar avisos" : "🔔 Activar avisos")
-            .setStyle(activo ? ButtonStyle.Secondary : ButtonStyle.Success),
-        new ButtonBuilder().setCustomId(`${PREFIJO}_max_dia`).setLabel("📆 Tope diario").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId(`${PREFIJO}_min_votos`).setLabel("🔢 Mínimo de votos").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId(`${PREFIJO}_borrar`).setLabel("🗑️ Borrar reseña").setStyle(ButtonStyle.Danger),
-    );
-    const canal = new ActionRowBuilder().addComponents(
-        new ChannelSelectMenuBuilder()
-            .setCustomId(`${PREFIJO}_canal_select`)
-            .setPlaceholder("📣 Canal del feed de reseñas")
-            .setMinValues(1)
-            .setMaxValues(1)
-            .addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement),
-    );
-    const nav = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId(PREFIJO).setLabel("🔄 Refrescar").setStyle(ButtonStyle.Success),
-        new ButtonBuilder()
-            .setCustomId(`${PREFIJO}_canal_quitar`)
-            .setLabel("🚫 Quitar canal del feed")
-            .setStyle(ButtonStyle.Secondary)
-            .setDisabled(!plex.resenas_canal),
-        new ButtonBuilder().setCustomId("paneladmin_plex_home").setLabel("◀ Plex").setStyle(ButtonStyle.Secondary),
-    );
-    return { embeds: [embed], components: [fila1, canal, nav], allowedMentions: { parse: [] } };
+function guardarBusqueda(guildId, titulo, anio) {
+    const ahora = Date.now();
+    for (const [qid, b] of busquedas) if (b.expira < ahora) busquedas.delete(qid);
+    const qid = crypto.randomBytes(4).toString("hex");
+    busquedas.set(qid, { guildId, titulo, anio, expira: ahora + TTL_MS });
+    return qid;
 }
 
-/** Activa o desactiva los avisos. Al activar, `desde` es ahora: lo que la gente vio antes no se le pregunta (sin backfill). */
+function busqueda(qid) {
+    const b = busquedas.get(qid);
+    return b && b.expira >= Date.now() ? b : null;
+}
+
 async function alternarAvisos(interaction, guildId) {
     const antes = Boolean(guildSettings.getSettings(guildId).plex.resenas_activo);
     const ahora = !antes;
@@ -102,11 +70,12 @@ async function alternarAvisos(interaction, guildId) {
         details.desde = desde;
     }
     adminAudit.logAdminAction({ guildId, actorId: interaction.user.id, action: "plex.resenas.activo", details });
-    await interaction.update(buildResenasAdmin(guildId));
+    await responderPantallaAdmin(interaction, () => buildResenasAdmin(guildId, { gremio: interaction.guild?.name || "" }), {
+        edicion: true,
+    });
     return true;
 }
 
-/** Pone (o quita, con "") el canal del feed de reseñas y lo deja en la auditoría con el antes y el después. */
 async function cambiarCanal(interaction, canalId) {
     const guildId = interaction.guildId;
     const antes = guildSettings.getSettings(guildId).plex.resenas_canal || null;
@@ -117,11 +86,12 @@ async function cambiarCanal(interaction, canalId) {
         action: "plex.resenas.canal",
         details: { antes, ahora: canalId || null },
     });
-    await interaction.update(buildResenasAdmin(guildId));
+    await responderPantallaAdmin(interaction, () => buildResenasAdmin(guildId, { gremio: interaction.guild?.name || "" }), {
+        edicion: true,
+    });
     return true;
 }
 
-/** Un ajuste numérico con su rango: el modal lo pide y aquí se valida y se audita. */
 function modalLimite(clave, titulo, etiqueta, rango, actual) {
     return simpleModal(`${PREFIJO}_${clave}_modal`, titulo, [
         { id: "cantidad", label: `${etiqueta} (${rango.min} a ${rango.max})`, maxLength: 3, value: String(actual) },
@@ -130,13 +100,17 @@ function modalLimite(clave, titulo, etiqueta, rango, actual) {
 
 async function guardarLimite(interaction, { clave, ajuste, nombre, rango }) {
     const guildId = interaction.guildId;
+    const gremio = interaction.guild?.name || "";
     const texto = interaction.fields.getTextInputValue("cantidad").trim();
     const valor = Number(texto);
     if (!/^\d+$/.test(texto) || valor < rango.min || valor > rango.max) {
-        await interaction.reply({
-            content: `❌ ${nombre}: un número entero de ${rango.min} a ${rango.max}.`,
-            flags: MessageFlags.Ephemeral,
-        });
+        await responderFormulario(interaction, () =>
+            buildResultadoResenas({
+                titulo: `❌ ${nombre}: un número entero de ${rango.min} a ${rango.max}.`,
+                color: COLOR_ERROR,
+                gremio,
+            }),
+        );
         return true;
     }
     const antes = Number(guildSettings.getSettings(guildId).plex[ajuste]) || null;
@@ -147,7 +121,9 @@ async function guardarLimite(interaction, { clave, ajuste, nombre, rango }) {
         action: `plex.resenas.${clave}`,
         details: { antes, ahora: valor },
     });
-    await interaction.reply({ content: `✅ ${nombre}: **${valor}**.`, flags: MessageFlags.Ephemeral });
+    await responderFormulario(interaction, () =>
+        buildResultadoResenas({ titulo: `✅ ${nombre}: **${valor}**.`, color: COLOR_EXITO, gremio }),
+    );
     return true;
 }
 
@@ -156,74 +132,103 @@ function autorDe(interaction, userId) {
     return interaction.guild?.members?.cache?.get(userId)?.displayName || `ID ${userId}`;
 }
 
-/** Busca las reseñas de un título (con año si se da, también las ocultas) y deja elegir una. */
+function opcionesPagina(interaction, guildId, titulo, anio, pagina) {
+    const filas = plexResenas.todasDelTitulo(guildId, titulo, anio);
+    const entradas = filas.map((r) => {
+        const autor = autorDe(interaction, r.userId);
+        return { r, autor, label: etiquetaOpcion(autor, r), description: descripcionOpcion(r) };
+    });
+    const pag = paginaDeListaPorTexto(entradas, pagina, {
+        tamano: MAX_OPCIONES,
+        presupuesto: 2600,
+        costeDe: (e) => e.label.length + e.description.length + 2,
+    });
+    const opciones = pag.items.map((e) => ({
+        label: e.label,
+        description: e.description,
+        value: guardarPendiente({ guildId, userId: e.r.userId, clave: e.r.clave, titulo: e.r.titulo, anio: e.r.anio, autor: e.autor }),
+    }));
+    return { pag, opciones };
+}
+
+const pantallaSelector = (interaction, guildId, titulo, anio, qid, pagina) => {
+    const { pag, opciones } = opcionesPagina(interaction, guildId, titulo, anio, pagina);
+    return buildSelectorResena({ titulo, pag, qid, opciones, gremio: interaction.guild?.name || "" });
+};
+
+/** Busca las reseñas de un título (con año si se da, también las ocultas) y deja elegir una, por páginas de 25. */
 async function buscarParaBorrar(interaction) {
     const guildId = interaction.guildId;
+    const gremio = interaction.guild?.name || "";
     const titulo = interaction.fields.getTextInputValue("titulo").trim();
     const anioTexto = interaction.fields.getTextInputValue("anio").trim();
     if (anioTexto && !/^\d{4}$/.test(anioTexto)) {
-        await interaction.reply({ content: "❌ El año tiene que ser de cuatro cifras, o déjalo vacío.", flags: MessageFlags.Ephemeral });
+        await responderFormulario(interaction, () =>
+            buildResultadoResenas({
+                titulo: "❌ El año tiene que ser de cuatro cifras, o déjalo vacío.",
+                color: COLOR_ERROR,
+                gremio,
+            }),
+        );
         return true;
     }
-    const filas = plexResenas.todasDelTitulo(guildId, titulo, anioTexto ? Number(anioTexto) : null);
-    if (!filas.length) {
-        await interaction.reply({ content: `No hay reseñas de «${titulo}» en el servidor.`, flags: MessageFlags.Ephemeral });
+    const anio = anioTexto ? Number(anioTexto) : null;
+    if (!plexResenas.todasDelTitulo(guildId, titulo, anio).length) {
+        await responderFormulario(interaction, () =>
+            buildResultadoResenas({ titulo: `No hay reseñas de «${titulo}» en el servidor.`, color: COLOR_AVISO, gremio }),
+        );
         return true;
     }
-    const opciones = filas.slice(0, MAX_OPCIONES).map((r) => {
-        const autor = autorDe(interaction, r.userId);
-        return {
-            label: recorte(`${autor} · ${numero(r.nota / 2)}★${r.oculto ? " · oculta" : ""}`, 100),
-            description: recorte(`${r.titulo}${r.anio ? ` (${r.anio})` : ""}`, 100),
-            value: guardarPendiente({ guildId, userId: r.userId, clave: r.clave, titulo: r.titulo, anio: r.anio, autor }),
-        };
-    });
-    const aviso = filas.length > MAX_OPCIONES ? ` Se muestran ${MAX_OPCIONES} de ${filas.length}: pon el año para afinar.` : "";
-    const lista = new StringSelectMenuBuilder()
-        .setCustomId(`${PREFIJO}_pick`)
-        .setPlaceholder("Elige la reseña que quieres borrar")
-        .addOptions(opciones);
-    await interaction.reply({
-        content: `Reseñas de «${titulo}»: elige una.${aviso}`,
-        components: [new ActionRowBuilder().addComponents(lista)],
-        flags: MessageFlags.Ephemeral,
-    });
+    const qid = guardarBusqueda(guildId, titulo, anio);
+    await responderFormulario(interaction, () => pantallaSelector(interaction, guildId, titulo, anio, qid, 0));
     return true;
 }
 
 /** Muestra la reseña elegida y pide confirmación; el token viaja en los botones. */
 async function elegirParaBorrar(interaction, token) {
+    const gremio = interaction.guild?.name || "";
     const p = pendiente(token);
     if (!p || p.guildId !== interaction.guildId) {
-        await interaction.update({ content: "Esa elección ha caducado. Vuelve a empezar desde ⭐ Reseñas.", embeds: [], components: [] });
+        await responderPantallaAdmin(
+            interaction,
+            () =>
+                buildResultadoResenas({
+                    titulo: "Esa elección ha caducado. Vuelve a empezar desde ⭐ Reseñas.",
+                    color: COLOR_AVISO,
+                    gremio,
+                }),
+            { edicion: true },
+        );
         return true;
     }
     const r = plexResenas.todasDelTitulo(p.guildId, p.titulo, p.anio).find((f) => f.userId === p.userId && f.clave === p.clave);
     if (!r) {
-        await interaction.update({ content: "Esa reseña ya no existe.", embeds: [], components: [] });
+        await responderPantallaAdmin(
+            interaction,
+            () => buildResultadoResenas({ titulo: "Esa reseña ya no existe.", color: COLOR_AVISO, gremio }),
+            { edicion: true },
+        );
         return true;
     }
-    const embed = new EmbedBuilder()
-        .setTitle(`¿Borrar la reseña de ${p.autor}?`)
-        .setDescription(
-            `**${r.titulo}**${r.anio ? ` (${r.anio})` : ""} · ${numero(r.nota / 2)}★${r.oculto ? " · oculta" : ""}` +
-                `${r.spoilers ? " · ⚠️ spoilers" : ""}\n\n${r.texto ? recorte(r.texto, 300) : "_Sin texto_"}`,
-        )
-        .setColor(COLOR);
-    const botones = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId(`${PREFIJO}_si_${token}`).setLabel("🗑️ Sí, borrarla").setStyle(ButtonStyle.Danger),
-        new ButtonBuilder().setCustomId(`${PREFIJO}_no`).setLabel("✖️ Cancelar").setStyle(ButtonStyle.Secondary),
+    await responderPantallaAdmin(
+        interaction,
+        () => buildConfirmarResena({ autor: p.autor, r, token, gremio: interaction.guild?.name || "" }),
+        { edicion: true },
     );
-    await interaction.update({ content: "", embeds: [embed], components: [botones] });
     return true;
 }
 
 /** Borra la reseña elegida y lo deja en la auditoría. El token solo vale una vez. */
 async function confirmarBorrado(interaction, token) {
+    const gremio = interaction.guild?.name || "";
     const p = pendiente(token);
     pendientes.delete(token);
     if (!p || p.guildId !== interaction.guildId) {
-        await interaction.update({ content: "Esa confirmación ha caducado.", embeds: [], components: [] });
+        await responderPantallaAdmin(
+            interaction,
+            () => buildResultadoResenas({ titulo: "Esa confirmación ha caducado.", color: COLOR_AVISO, gremio }),
+            { edicion: true },
+        );
         return true;
     }
     const borrada = plexResenas.borrar(p.guildId, p.userId, p.clave);
@@ -235,7 +240,47 @@ async function confirmarBorrado(interaction, token) {
             details: { clave: p.clave, autorId: p.userId, titulo: p.titulo },
         });
     }
-    await interaction.update({ content: borrada ? "🗑️ Reseña borrada." : "No queda nada que borrar.", embeds: [], components: [] });
+    await responderPantallaAdmin(
+        interaction,
+        () =>
+            buildResultadoResenas({
+                titulo: borrada ? "🗑️ Reseña borrada." : "No queda nada que borrar.",
+                color: borrada ? COLOR_EXITO : COLOR_AVISO,
+                gremio,
+            }),
+        { edicion: true },
+    );
+    return true;
+}
+
+async function paginaSelector(interaction, qid, pagina) {
+    const b = busqueda(qid);
+    const gremio = interaction.guild?.name || "";
+    if (!b || b.guildId !== interaction.guildId) {
+        await responderPantallaAdmin(
+            interaction,
+            () =>
+                buildResultadoResenas({
+                    titulo: "Esa búsqueda ha caducado. Vuelve a empezar desde ⭐ Reseñas.",
+                    color: COLOR_AVISO,
+                    gremio,
+                }),
+            { edicion: true },
+        );
+        return true;
+    }
+    await responderPantallaAdmin(interaction, () => pantallaSelector(interaction, b.guildId, b.titulo, b.anio, qid, pagina), {
+        edicion: true,
+    });
+    return true;
+}
+
+async function cancelarBorrado(interaction) {
+    await responderPantallaAdmin(
+        interaction,
+        () => buildResultadoResenas({ titulo: "Cancelado.", color: COLOR_NEUTRO, gremio: interaction.guild?.name || "" }),
+        { edicion: true },
+    );
     return true;
 }
 
@@ -244,7 +289,9 @@ async function handleResenasButton(interaction) {
     const id = interaction.customId;
     const guildId = interaction.guildId;
     if (id === PREFIJO) {
-        await interaction.update(buildResenasAdmin(guildId));
+        await responderPantallaAdmin(interaction, () => buildResenasAdmin(guildId, { gremio: interaction.guild?.name || "" }), {
+            edicion: true,
+        });
         return true;
     }
     if (id === `${PREFIJO}_toggle`) return alternarAvisos(interaction, guildId);
@@ -269,10 +316,9 @@ async function handleResenasButton(interaction) {
     }
     if (id === `${PREFIJO}_canal_quitar`) return cambiarCanal(interaction, "");
     if (id.startsWith(`${PREFIJO}_si_`)) return confirmarBorrado(interaction, id.slice(`${PREFIJO}_si_`.length));
-    if (id === `${PREFIJO}_no`) {
-        await interaction.update({ content: "Cancelado.", embeds: [], components: [] });
-        return true;
-    }
+    if (id === `${PREFIJO}_no`) return cancelarBorrado(interaction);
+    const pag = new RegExp(`^${PREFIJO}_pickp_([0-9a-f]+)_(\\d+)$`).exec(id);
+    if (pag) return paginaSelector(interaction, pag[1], Number(pag[2]));
     return false;
 }
 
@@ -308,4 +354,11 @@ async function handleResenasCanal(interaction) {
     return cambiarCanal(interaction, String(canalId));
 }
 
-module.exports = { PREFIJO, buildResenasAdmin, handleResenasButton, handleResenasModal, handleResenasPick, handleResenasCanal };
+module.exports = {
+    PREFIJO,
+    buildResenasAdmin,
+    handleResenasButton,
+    handleResenasModal,
+    handleResenasPick,
+    handleResenasCanal,
+};

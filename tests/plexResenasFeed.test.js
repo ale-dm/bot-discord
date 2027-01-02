@@ -14,7 +14,7 @@ const { handleModal } = require("../src/paneles/plexAcciones/resenas");
 const paneladmin = require("../src/commands/admin/paneladmin");
 const { buildResenasAdmin } = require("../src/adminPanel/plex/resenas");
 const { createComponentRouter } = require("../src/core/componentRouter");
-const { texto } = require("./helpers/v2");
+const { texto: textoV2, ids: idsV2, botones: botonesV2 } = require("./helpers/v2");
 
 const G = "guild-resenas-feed";
 const CANAL = "canal-feed";
@@ -223,23 +223,21 @@ describe("el control del panel admin", () => {
         update: jest.fn(async () => {}),
         ...extra,
     });
-    const ids = (p) => p.components.flatMap((f) => f.toJSON().components.map((c) => c.custom_id));
-    const quitar = (p) =>
-        p.components.flatMap((f) => f.toJSON().components).find((c) => c.custom_id === "paneladmin_plex_resenas_canal_quitar");
+    const ids = (p) => idsV2(p);
+    const quitar = (p) => botonesV2(p).find((c) => c.custom_id === "paneladmin_plex_resenas_canal_quitar");
 
     test("la pantalla enseña el canal, el selector y el botón de quitarlo, con ids únicos", () => {
         const p = buildResenasAdmin(G);
-        expect(p.embeds[0].data.description).toContain(`Feed de reseñas: <#${CANAL}>`);
+        expect(textoV2(p)).toContain(`Feed de reseñas: <#${CANAL}>`);
         expect(ids(p)).toContain("paneladmin_plex_resenas_canal_select");
         expect(new Set(ids(p)).size).toBe(ids(p).length);
-        expect(p.components.length).toBeLessThanOrEqual(5);
         expect(quitar(p).disabled).toBe(false);
     });
 
     test("sin canal lo dice y el botón de quitar está deshabilitado", () => {
         guildSettings.setSetting(G, "plex.resenas_canal", "");
         const p = buildResenasAdmin(G);
-        expect(p.embeds[0].data.description).toContain("sin canal");
+        expect(textoV2(p)).toContain("sin canal");
         expect(quitar(p).disabled).toBe(true);
     });
 
@@ -250,7 +248,7 @@ describe("el control del panel admin", () => {
         expect(guildSettings.getSettings(G).plex.resenas_canal).toBe("nuevo-canal");
         const [fila] = adminAudit.listRecent(G, 10);
         expect(fila).toMatchObject({ action: "plex.resenas.canal", details: { antes: null, ahora: "nuevo-canal" } });
-        expect(texto(i.update.mock.calls[0][0])).toContain("<#nuevo-canal>");
+        expect(textoV2(i.update.mock.calls[0][0])).toContain("<#nuevo-canal>");
     });
 
     test("quitar el canal lo vacía y lo deja en la auditoría", async () => {

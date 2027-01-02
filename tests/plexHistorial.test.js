@@ -19,6 +19,7 @@ const plexLinks = require("../src/systems/plexLinks");
 const achievements = require("../src/systems/achievementsSystem");
 const plexHistorial = require("../src/systems/plexHistorial");
 const { buildPlexHome, handlePlexButton } = require("../src/adminPanel/plex");
+const { texto: textoV2 } = require("./helpers/v2");
 
 const G = "guild-plex";
 // Unix (s) de una hora de Madrid en julio de 2026 (UTC+2).
@@ -204,9 +205,7 @@ describe("estadísticas y logros", () => {
     });
 
     test("/paneladmin → Plex enseña el historial y lo sincroniza con un botón", async () => {
-        expect(buildPlexHome(G).embeds[0].data.description).toMatch(
-            /📼 Historial para los logros: \*\*1[0-9]\*\* reproducciones · sincronizado <t:/,
-        );
+        expect(textoV2(buildPlexHome(G))).toMatch(/📼 Historial para los logros\n-# \*\*1[0-9]\*\* reproducciones · sincronizado <t:/);
         historial([]);
         const i = {
             customId: "paneladmin_plex_historial",
@@ -218,8 +217,8 @@ describe("estadísticas y logros", () => {
             editReply: jest.fn(async () => {}),
         };
         expect(await handlePlexButton(i)).toBe(true);
-        expect(i.editReply.mock.calls[0][0].content).toMatch(
-            /Historial sincronizado: \*\*0\*\* reproducciones nuevas · \*\*1[0-9]\*\* guardadas/,
+        expect(textoV2(i.editReply.mock.calls[0][0])).toMatch(
+            /Historial sincronizado[\s\S]*\*\*0\*\* reproducciones nuevas · \*\*1[0-9]\*\* guardadas/,
         );
     });
 });

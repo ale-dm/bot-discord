@@ -18,6 +18,8 @@ const { buildPlexHome, handlePlexButton, handlePlexChannelSelect } = require("..
 const paneladmin = require("../src/commands/admin/paneladmin");
 const { createComponentRouter } = require("../src/core/componentRouter");
 const { runMigrations, listMigrations } = require("../src/core/migrations");
+const { FLAG_V2 } = require("../src/paneles/v2Comun");
+const { texto: textoV2, ids: idsV2, botones: botonesV2 } = require("./helpers/v2");
 
 const CANAL = "874776941000020018";
 // Horas de Madrid en octubre de 2026 (hasta el domingo 25, UTC+2; después, UTC+1). El 5 de octubre es lunes.
@@ -296,17 +298,19 @@ describe("panel de admin", () => {
         ver(g, 1, Date.now() - 7 * 86400 * 1000, 3600); // la semana pasada (más o menos)
     });
 
-    test("Plex enseña el canal del ranking y el botón 📣 Ranking semanal", () => {
+    test("Plex enseña el canal del ranking y el botón 📣 Ranking semanal", async () => {
         const home = buildPlexHome(g);
-        expect(home.embeds[0].data.description).toMatch(/📣 Ranking semanal: sin canal/);
+        expect(textoV2(home)).toMatch(/📣 Ranking semanal: sin canal/);
         guildSettings.setSetting(g, "plex.ranking_canal", CANAL);
-        expect(buildPlexHome(g).embeds[0].data.description).toMatch(
-            new RegExp(`📣 Ranking semanal: <#${CANAL}> \\(los lunes a las 10:00\\)`),
-        );
-        const ids = home.components.flatMap((r) => r.components.map((b) => b.data.custom_id));
-        expect(ids).toContain("paneladmin_plex_ranking");
+        expect(textoV2(buildPlexHome(g))).toMatch(new RegExp(`📣 Ranking semanal: <#${CANAL}> \\(los lunes a las 10:00\\)`));
+        const ids = idsV2(home);
+        expect(ids).toContain("paneladmin_plex_canales");
         expect(new Set(ids).size).toBe(ids.length);
-        for (const fila of home.components) expect(fila.components.length).toBeLessThanOrEqual(5);
+        const update = jest.fn(async () => {});
+        await handlePlexButton({ customId: "paneladmin_plex_canales", guildId: g, update });
+        const canales = update.mock.calls[0][0];
+        expect(idsV2(canales)).toContain("paneladmin_plex_ranking");
+        expect(new Set(idsV2(canales)).size).toBe(idsV2(canales).length);
     });
 
     test("📣 enseña cómo queda (en privado y sin avisar a nadie), deja cambiar el canal y publicarlo ya", async () => {
@@ -314,10 +318,11 @@ describe("panel de admin", () => {
         const reply = jest.fn(async () => {});
         await handlePlexButton({ customId: "paneladmin_plex_ranking", guildId: g, reply });
         const vista = reply.mock.calls[0][0];
-        expect(vista).toMatchObject({ allowedMentions: { parse: [] }, flags: 64 });
-        expect(vista.content).toMatch(/^📣 El ranking de Plex se publica cada lunes a las 10:00 en \*\*ningún canal\*\*/);
-        expect(vista.content).toMatch(/🍿 \*\*Ranking semanal de Plex\*\*/);
-        expect(vista.components[1].toJSON().components[0]).toMatchObject({ custom_id: "paneladmin_plex_ranking_publicar", disabled: true });
+        expect(vista).toMatchObject({ allowedMentions: { parse: [] } });
+        expect(vista.flags & FLAG_V2).toBe(FLAG_V2);
+        expect(textoV2(vista)).toMatch(/📣 El ranking de Plex se publica cada lunes a las 10:00 en \*\*ningún canal\*\*/);
+        expect(textoV2(vista)).toMatch(/🍿 \*\*Ranking semanal de Plex\*\*/);
+        expect(botonesV2(vista).find((b) => b.custom_id === "paneladmin_plex_ranking_publicar").disabled).toBe(true);
 
         const update = jest.fn(async () => {});
         await handlePlexChannelSelect({
@@ -328,9 +333,9 @@ describe("panel de admin", () => {
             update,
         });
         expect(guildSettings.getSettings(g).plex.ranking_canal).toBe(CANAL);
-        expect(update.mock.calls[0][0].flags).toBeUndefined();
-        expect(update.mock.calls[0][0].content).toMatch(new RegExp(`en <#${CANAL}>\\. Así queda`));
-        expect(update.mock.calls[0][0].components[1].toJSON().components[0].disabled).toBe(false);
+        expect(update.mock.calls[0][0].content).toBeNull();
+        expect(textoV2(update.mock.calls[0][0])).toMatch(new RegExp(`en <#${CANAL}>\\. Así queda`));
+        expect(botonesV2(update.mock.calls[0][0]).find((b) => b.custom_id === "paneladmin_plex_ranking_publicar").disabled).toBe(false);
 
         const canal = canalDe();
         const editReply = jest.fn(async () => {});
@@ -342,7 +347,7 @@ describe("panel de admin", () => {
             deferReply: jest.fn(async () => {}),
             editReply,
         });
-        expect(editReply.mock.calls[0][0]).toEqual({ content: "✅ Ranking semanal publicado." });
+        expect(textoV2(editReply.mock.calls[0][0])).toContain("✅ Ranking semanal publicado.");
         expect(canal.send).toHaveBeenCalledTimes(1);
     });
 
@@ -357,7 +362,9 @@ describe("panel de admin", () => {
             deferReply: jest.fn(async () => {}),
             editReply,
         });
-        expect(editReply.mock.calls[0][0].content).toBe("❌ No encuentro el canal <#404> (o no es de texto).");
+        const mal = textoV2(editReply.mock.calls[0][0]);
+        expect(mal).toContain("## ❌ No se pudo publicar el ranking semanal");
+        expect(mal).toContain("No encuentro el canal <#404> (o no es de texto).");
     });
 
     test("los componentes nuevos llegan a /paneladmin por el enrutador", () => {

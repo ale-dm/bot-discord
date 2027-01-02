@@ -19,6 +19,7 @@ const plexTrofeos = require("../src/systems/plexTrofeos");
 const plexHistorial = require("../src/systems/plexHistorial");
 const achievements = require("../src/systems/achievementsSystem");
 const { handlePlexButton, handlePlexModal, handlePlexStringSelect } = require("../src/adminPanel/plex");
+const { texto: textoV2 } = require("./helpers/v2");
 
 let n = 0;
 const nuevoGuild = () => `guild-errores-${++n}`;
@@ -42,7 +43,7 @@ describe("panel", () => {
     test("◀ Plex vuelve a la pantalla de Plex", async () => {
         const i = { customId: "paneladmin_plex_home", guildId: nuevoGuild(), update: jest.fn(async () => {}) };
         expect(await handlePlexButton(i)).toBe(true);
-        expect(i.update.mock.calls[0][0].embeds[0].data.title).toBe("🎬 Plex / Tautulli");
+        expect(textoV2(i.update.mock.calls[0][0])).toContain("Plex / Tautulli");
     });
 
     test("📼 Sincronizar con Tautulli caído avisa del error", async () => {
@@ -57,7 +58,10 @@ describe("panel", () => {
             editReply: jest.fn(async () => {}),
         };
         expect(await handlePlexButton(i)).toBe(true);
-        expect(i.editReply.mock.calls[0][0]).toEqual({ content: "❌ No se pudo sincronizar: connect ECONNREFUSED" });
+        const payload = i.editReply.mock.calls[0][0];
+        expect(textoV2(payload)).toContain("## ❌ No se pudo sincronizar el historial");
+        expect(textoV2(payload)).toContain("connect ECONNREFUSED");
+        expect(textoV2(payload)).not.toContain("❌ No se pudo sincronizar: connect ECONNREFUSED");
     });
 
     test("el formulario sin el campo opcional (Discord no lo manda) crea el trofeo igual", async () => {
@@ -95,7 +99,7 @@ describe("panel", () => {
         };
         await handlePlexModal(i);
         await new Promise((r) => setImmediate(r));
-        expect(i.reply.mock.calls[0][0].content).toMatch(/^✅/);
+        expect(textoV2(i.reply.mock.calls[0][0])).toMatch(/✅/);
         expect(warn).toHaveBeenCalledWith("No se pudo calcular el trofeo nuevo: disco lleno");
     });
 

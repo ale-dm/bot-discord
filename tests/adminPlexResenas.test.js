@@ -69,14 +69,14 @@ describe("la pantalla", () => {
             "INSERT INTO plex_resenas_pedidas (guildId, userId, clave, titulo, pedido_en, decision) VALUES (?, 'luis', 'peli:y|2024', 'Y', 1, 'puntuada')",
         ).run(G);
 
-        const texto = buildResenasAdmin(G).embeds[0].data.description;
+        const texto = textoV2(buildResenasAdmin(G));
         expect(texto).toContain("Reseñas: **3** (1 ocultas) · media **4,0**");
         expect(texto).toContain("Avisos esperando respuesta: **1**");
         expect(texto).toContain("Avisos por DM: **desactivados** (no se manda ninguno)");
     });
 
     test("sin reseñas la media dice que no hay", () => {
-        expect(buildResenasAdmin(G).embeds[0].data.description).toContain("media **sin reseñas**");
+        expect(textoV2(buildResenasAdmin(G))).toContain("media **sin reseñas**");
     });
 
     test("se abre desde 🎬 Plex y sin permisos no hace nada", async () => {
@@ -125,7 +125,7 @@ describe("los avisos", () => {
 describe("tope diario y mínimo de votos", () => {
     test("un valor fuera de rango no se guarda", async () => {
         const i = await formulario("paneladmin_plex_resenas_max_dia_modal", { cantidad: "25" });
-        expect(i.reply).toHaveBeenCalledWith(expect.objectContaining({ content: expect.stringContaining("❌") }));
+        expect(textoV2(i.reply.mock.calls[0][0])).toContain("❌");
         expect(guildSettings.getSettings(G).plex.resenas_max_dia).not.toBe(25);
         await formulario("paneladmin_plex_resenas_min_votos_modal", { cantidad: "abc" });
         expect(guildSettings.getSettings(G).plex.resenas_min_votos).not.toBe("abc");
@@ -166,7 +166,7 @@ describe("borrar una reseña", () => {
 
     test("un título sin reseñas lo dice y no ofrece nada que borrar", async () => {
         const busca = await formulario("paneladmin_plex_resenas_borrar_modal", { titulo: "No existe", anio: "" });
-        expect(busca.reply).toHaveBeenCalledWith(expect.objectContaining({ content: "No hay reseñas de «No existe» en el servidor." }));
+        expect(textoV2(busca.reply.mock.calls[0][0])).toContain("No hay reseñas de «No existe» en el servidor.");
     });
 
     test("cancelar no borra nada", async () => {

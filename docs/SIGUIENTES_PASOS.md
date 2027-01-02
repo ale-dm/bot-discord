@@ -201,8 +201,16 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   `apuestas/botones.js`): cabecera dibujada, resumen por apartados (pendientes, quinielas abiertas y caducados) y una
   fila por acción con su botón (límites, premios, crear quiniela, avisos y liquidar); crear quiniela con los 7 deportes
   en filas paginadas de 6 en 6 y avisos en su pantalla; resultado de liquidar en V2 con el mismo resumen de siempre y
-  vuelta, errores y liquidación en curso también en V2, conservando ids, formularios, reglas, cobros y auditoría. Sigue la fase 7 con #1363 (Plex) y #1364 (Seerr), y las pruebas manuales en Discord (T-181 a
-  T-199).
+  vuelta, errores y liquidación en curso también en V2, conservando ids, formularios, reglas, cobros y auditoría. #1363
+  rehace por secciones 🎬 Plex en `plex/` (`vistaHome.js`, `vistaTrofeos.js`, `resenasVista.js`, la fachada `vistas.js` y
+  los manejadores `botones.js`, `enrutadorBotones.js`, `modales.js`, `selects.js` y `resenas.js`): portada con una fila
+  por cosa y un solo botón (Conexión, Vínculos, Canales, Historial, Trofeos y Reseñas) y subpantallas de Vínculos
+  (lista paginada de 5 en 5 con Vincular, Quitar y Resincronizar) y Canales (novedades, ranking y dónde preguntar, cada
+  uno con sus botones), sin más de una subpantalla desde la portada y con las acciones volviendo a su subpantalla;
+  trofeos con contadores, admin en líneas normales paginadas de 5 en 5 y acciones en bloques con su texto encima;
+  gordos, ranking, anime e idiomas en V2; reseñas con el selector de reseñas a borrar paginado de 25 en 25, el texto
+  entero en la confirmación y resultados con vuelta; errores con título corto y detalle. Conserva ids, reglas,
+  permisos y auditoría. Sigue la fase 7 con #1364 (Seerr), y las pruebas manuales en Discord (T-181 a T-200).
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
   bot por nivel (`src/systems/ventajas.js`). Los roles de administración ya solo dan acceso a canales.
 - **Releases por versión**: desde #835 cada PR `developer → main` es una release con versión `vX.Y.Z` en `package.json`,
@@ -219,7 +227,7 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   `117_voz_frases`, la `118_voz_diccionario`, la `119_casino_acl` y la `120_perfil_tarjeta`); la siguiente libre es la
   `121`; se mira siempre en `src/core/migrations`.
 - **Agentes**: Claude orquesta desde T3 Code y DeepSeek (`programador`) hace las tareas; se empieza con `/tarea <issue>`. Ver [AGENTS.md](../AGENTS.md).
-- `npm run check` (lint y formato con Bun, con los límites de `eslint.config.js`, y Jest): 5.784 tests. Con la máquina cargada fallan a veces
+- `npm run check` (lint y formato con Bun, con los límites de `eslint.config.js`, y Jest): 5.806 tests. Con la máquina cargada fallan a veces
   los de rendimiento y los que lanzan otro proceso (`plex:check`); pasan al repetirlos.
 
 ## 2. Lo primero, en este orden

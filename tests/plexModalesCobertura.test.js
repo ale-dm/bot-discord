@@ -9,6 +9,7 @@ const achievements = require("../src/systems/achievementsSystem");
 const tautulliClient = require("../src/services/tautulliClient");
 const guildSettings = require("../src/systems/guildSettings");
 const adminAudit = require("../src/systems/adminAudit");
+const { texto: textoV2 } = require("./helpers/v2");
 
 function formulario(valores = {}) {
     return {
@@ -31,7 +32,7 @@ function interaccion({ customId, valores = {}, guildId = "g-plex-modales", canal
     };
 }
 
-const ultimoTexto = (i) => i.reply.mock.calls.at(-1)[0].content;
+const ultimoTexto = (i) => textoV2(i.reply.mock.calls.at(-1)[0]);
 
 beforeEach(() => {
     jest.spyOn(adminAudit, "logAdminAction").mockImplementation(() => {});
@@ -59,7 +60,7 @@ describe("porcentaje de la importación", () => {
         for (const pct of ["abc", "101", "-5", "1.5"]) {
             const i = interaccion({ customId: "paneladmin_plex_importacion_modal", valores: { pct } });
             await handlePlexModal(i);
-            expect(ultimoTexto(i)).toBe("❌ Tiene que ser un número de 0 a 100.");
+            expect(ultimoTexto(i)).toContain("❌ Tiene que ser un número de 0 a 100.");
         }
         expect(guildSettings.setSetting).not.toHaveBeenCalled();
     });
@@ -84,7 +85,7 @@ describe("trofeo nuevo", () => {
             valores: { nombre: "X", condicion: "nada", recompensa: "10", descripcion: "d", dificultad: "facil" },
         });
         await handlePlexModal(i);
-        expect(ultimoTexto(i)).toBe("❌ La condición no existe.");
+        expect(ultimoTexto(i)).toContain("❌ La condición no existe.");
         expect(adminAudit.logAdminAction).not.toHaveBeenCalled();
     });
 
@@ -136,7 +137,7 @@ describe("quitar canal", () => {
     test("sin elegir ningún canal se rechaza", async () => {
         const i = interaccion({ customId: "paneladmin_plex_channel_remove_modal" });
         await handlePlexModal(i);
-        expect(ultimoTexto(i)).toBe("Elige un canal.");
+        expect(ultimoTexto(i)).toContain("Elige un canal.");
         expect(tautulliClient.removeAllowedChannel).not.toHaveBeenCalled();
     });
 
@@ -145,7 +146,7 @@ describe("quitar canal", () => {
         await handlePlexModal(i);
         expect(tautulliClient.removeAllowedChannel).toHaveBeenCalledWith("g-plex-modales", "123456789012345678");
         expect(adminAudit.logAdminAction).toHaveBeenCalledWith(expect.objectContaining({ action: "plex.channels.remove" }));
-        expect(ultimoTexto(i)).toBe("✅ Canal quitado de la lista de Plex.");
+        expect(ultimoTexto(i)).toContain("✅ Canal quitado de la lista de Plex.");
     });
 });
 
@@ -156,7 +157,9 @@ describe("vincular una cuenta de Plex", () => {
         jest.spyOn(tautulliClient, "getUsers").mockRejectedValue(new Error("timeout"));
         const i = interaccion({ customId, valores: { plex_username: "ana" } });
         await handlePlexModal(i);
-        expect(ultimoTexto(i)).toBe("❌ No se pudo consultar Tautulli: timeout");
+        expect(ultimoTexto(i)).toContain("## ❌ No se pudo consultar Tautulli");
+        expect(ultimoTexto(i)).toContain("timeout");
+        expect(ultimoTexto(i)).not.toContain("❌ No se pudo consultar Tautulli: timeout");
         expect(plexLinks.setLink).not.toHaveBeenCalled();
     });
 
@@ -173,7 +176,7 @@ describe("vincular una cuenta de Plex", () => {
         const i = interaccion({ customId, valores: { plex_username: "ana_plex" } });
         await handlePlexModal(i);
         expect(plexLinks.setLink).toHaveBeenCalledWith("g-plex-modales", "987654321098765432", 42, "Ana_Plex");
-        expect(ultimoTexto(i)).toBe("✅ <@987654321098765432> vinculado a **Ana_Plex**.");
+        expect(ultimoTexto(i)).toContain("✅ <@987654321098765432> vinculado a **Ana_Plex**.");
     });
 
     test("si la cuenta no tiene usuario de Plex, se vincula por su nombre visible", async () => {

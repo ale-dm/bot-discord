@@ -6,6 +6,8 @@ const achievements = require("../src/systems/achievementsSystem");
 const plexHistorial = require("../src/systems/plexHistorial");
 const plexTrofeos = require("../src/systems/plexTrofeos");
 const { buildPlexTrofeos, handlePlexModal } = require("../src/adminPanel/plex");
+const { texto: textoV2 } = require("./helpers/v2");
+const { contarLimites } = require("./helpers/limitesV2");
 
 const p = plexTrofeos.parsearCondicion;
 const crear = (g, condicion, extra = {}) => {
@@ -163,7 +165,7 @@ describe("pasado el plazo", () => {
 describe("en el panel", () => {
     test("la ayuda explica las fechas y el formulario las acepta", async () => {
         const g = nuevoGuild("guild-fechas");
-        expect(buildPlexTrofeos(g).embeds[0].data.description).toMatch(
+        expect(textoV2(buildPlexTrofeos(g))).toMatch(
             /• `genero:Terror 5 desde:2026-10-01 hasta:2026-10-31` → 🎃 con fechas: solo cuenta lo visto entre esos días/,
         );
         const reply = jest.fn(async () => {});
@@ -175,8 +177,8 @@ describe("en el panel", () => {
             fields: { getTextInputValue: (k) => campos[k] ?? "" },
             reply,
         });
-        expect(reply.mock.calls[0][0].content).toMatch(
-            /✅ Trofeo \*\*Navidad\*\* creado \(`genero:Familia 3 desde:2026-12-20 hasta:2027-01-06`, 🪙 500\): Ve 3 películas de Familia \(del 20 de diciembre de 2026 al 6 de enero de 2027\)/,
+        expect(textoV2(reply.mock.calls[0][0])).toMatch(
+            /✅ Trofeo \*\*Navidad\*\* creado[\s\S]*\(`genero:Familia 3 desde:2026-12-20 hasta:2027-01-06`, 🪙 500\): Ve 3 películas de Familia \(del 20 de diciembre de 2026 al 6 de enero de 2027\)/,
         );
     });
 
@@ -186,6 +188,10 @@ describe("en el panel", () => {
             crear(g, `genero:Ciencia ficción ${i + 1} desde:2026-10-01 hasta:2026-10-31`, {
                 nombre: `Trofeo con un nombre largo ${i}`.padEnd(60, "x"),
             });
-        expect(buildPlexTrofeos(g).embeds[0].data.description.length).toBeLessThanOrEqual(4096);
+        const p = buildPlexTrofeos(g);
+        const cuenta = contarLimites(p);
+        expect(cuenta.componentes).toBeLessThanOrEqual(40);
+        expect(cuenta.caracteres + cuenta.caracteresEtiquetas).toBeLessThanOrEqual(4000);
+        expect(textoV2(p).endsWith("…")).toBe(false);
     });
 });

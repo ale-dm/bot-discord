@@ -593,7 +593,7 @@ describe("trofeos de admin: dificultad y condiciones de idioma", () => {
             fields: { getTextInputValue: (k) => campos[k] },
             reply,
         });
-        expect(reply.mock.calls[0][0].content).toMatch(/^✅ Trofeo \*\*Políglota\*\* creado .* · 🎰 Gordo del Plex\./);
+        expect(textoV2(reply.mock.calls[0][0])).toMatch(/✅ Trofeo \*\*Políglota\*\* creado[\s\S]* · 🎰 Gordo del Plex\./);
         const mal = jest.fn(async () => {});
         await handlePlexModal({
             customId: "paneladmin_plex_trofeo_modal",
@@ -603,8 +603,8 @@ describe("trofeos de admin: dificultad y condiciones de idioma", () => {
             fields: { getTextInputValue: (k) => ({ ...campos, dificultad: "muy" })[k] },
             reply: mal,
         });
-        expect(mal.mock.calls[0][0].content).toMatch(/^❌ La dificultad/);
-        const d = buildPlexTrofeos(g).embeds[0].data.description;
+        expect(textoV2(mal.mock.calls[0][0])).toMatch(/❌ La dificultad/);
+        const d = textoV2(buildPlexTrofeos(g));
         expect(d).toMatch(/• 🎰 \*\*Políglota\*\* — `idioma-episodios:vose 2`/);
         expect(d).toMatch(/\*\*Por dificultad\*\*: 🟢 Fácil \*\*\d+\*\* · 🟡 Normal \*\*\d+\*\* · 🎰 Gordo del Plex \*\*\d+\*\*/);
         expect(d).toMatch(/🗣️ Idiomas: \*\*\d+\*\* reproducciones revisadas · \*\*0\*\* pendientes/);
