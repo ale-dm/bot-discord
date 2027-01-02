@@ -1,0 +1,174 @@
+// 🧩 Pieza común de las pantallas V2 del panel admin (#1345): cabecera dibujada por sección con su respaldo sin
+// imagen, filas con texto y botón, botón de vuelta, filas de botones extra y paginación. Reutiliza la pantalla y las
+// secciones de /perfil, la meta de imagen de la tienda y los dibujos de src/adminPanel/dibujo.
+const { ButtonStyle, MessageFlags } = require("discord.js");
+const { pantalla } = require("../paneles/perfil/pantallaV2");
+const { fila, filaTexto, bloque, indiceSecciones, cabeceraSeccion } = require("../paneles/perfil/secciones");
+const { COLOR_TIENDA } = require("../paneles/tiendaComun");
+const { filaPaginas, filaPaginasTexto, paginaDeId, paginaDeLista, paginaDeListaPorTexto } = require("../paneles/menuPaginado");
+const { boton, fila: filaBotones, filasBotones, FLAG_V2, numeroFlags, edicionV2 } = require("../paneles/v2Comun");
+const { enviarConImagen } = require("../paneles/perfil/imagen");
+const dibujo = require("./dibujo");
+
+// Acento dorado de la tienda (muestra aprobada) para todas las pantallas del panel.
+const COLOR_ADMIN = COLOR_TIENDA;
+const ID_VOLVER = "paneladmin_home";
+const ETIQUETA_VOLVER = "◀ Panel principal";
+
+/** El nombre del servidor escapado para Discord y recortado a 100 caracteres, como `-# nombre` o vacío. */
+function textoGremio(gremio) {
+    const nombre = String(gremio ?? "").trim();
+    if (!nombre) return "";
+    return `\n-# ${nombre.replace(/[*_`~|\\]/g, "\\$&").slice(0, 100)}`;
+}
+
+function tituloVisible(titulo, gremio) {
+    if (!titulo) return null;
+    return `${titulo}${textoGremio(gremio)}`;
+}
+
+function cabeceraDe(seccion) {
+    return dibujo.cabeceraDeSeccion(seccion);
+}
+
+/** Datos de la cabecera dibujada de una sección: título, detalle, icono y nombre del servidor. */
+function datosCabecera({ seccion = "portada", titulo = null, detalle = null, gremio = "" } = {}) {
+    const clave = dibujo.resolverSeccion(seccion);
+    const base = cabeceraDe(clave);
+    return {
+        titulo: titulo || base.titulo,
+        detalle: detalle ?? base.detalle,
+        gremio: gremio || "",
+        icono: base.icono || clave,
+    };
+}
+
+/** Meta de la cabecera dibujada del panel, con su respaldo sin imagen si el dibujo falla. */
+function metaCabeceraAdmin({
+    seccion = "portada",
+    titulo = null,
+    detalle = null,
+    gremio = "",
+    sinImagen,
+    etiqueta,
+    prefijo,
+    descripcion,
+} = {}) {
+    const clave = dibujo.resolverSeccion(seccion);
+    const datos = datosCabecera({ seccion: clave, titulo, detalle, gremio });
+    return {
+        tipo: "imagen",
+        etiqueta: etiqueta || `cabecera de ${clave}`,
+        prefijo: prefijo || `paneladmin-${clave}`,
+        descripcion: descripcion || "Cabecera del panel de administración",
+        datos,
+        dibujo: datos,
+        png: (dibujoDatos) => dibujo.renderizarCabecera(dibujoDatos),
+        sinImagen,
+    };
+}
+
+/**
+ * Monta una pantalla V2 del panel admin con su cabecera dibujada. `seccion` elige cabecera, icono y título por
+ * defecto; `titulo` es el texto visible (y el respaldo sin imagen), `tituloDibujo` y `detalle` solo cambian el
+ * dibujo, y `sinDibujo` deja la pantalla sin imagen. El resto de opciones va a `pantalla` (elementos, filas...).
+ */
+function pantallaAdmin({
+    seccion = "portada",
+    titulo = null,
+    detalle = null,
+    tituloDibujo = null,
+    gremio = "",
+    sinDibujo = false,
+    color = COLOR_ADMIN,
+    ...resto
+} = {}) {
+    const base = cabeceraDe(seccion);
+    const visible = tituloVisible(titulo ?? base.tituloTexto, gremio);
+    if (resto.imagen) return pantalla({ color, titulo: visible, ...resto });
+    const imagen = sinDibujo
+        ? null
+        : metaCabeceraAdmin({
+              seccion,
+              titulo: tituloDibujo || base.titulo,
+              detalle: detalle ?? base.detalle,
+              gremio,
+              sinImagen: () => pantallaAdmin({ seccion, titulo, detalle, tituloDibujo, gremio, sinDibujo: true, color, ...resto }),
+          });
+    return pantalla({ color, titulo: visible, ...resto, ...(imagen ? { imagen } : {}) });
+}
+
+/** Un aviso V2 de una o varias líneas, sin cabecera dibujada (para sustituciones de texto o errores). */
+function avisoAdmin(mensaje, { color = COLOR_ADMIN, efimero = true } = {}) {
+    return pantallaAdmin({ seccion: "portada", titulo: "", sinDibujo: true, color, efimero, bloques: [mensaje] });
+}
+
+const payloadV2 = (payload) => ({ ...payload, flags: numeroFlags(payload?.flags) | FLAG_V2 });
+const sinEfimeroV2 = (payload) => ({
+    ...payload,
+    flags: (numeroFlags(payload?.flags) & ~MessageFlags.Ephemeral) | FLAG_V2,
+});
+
+/** Cuerpo para una respuesta nueva V2 (tras `deferReply`, el efímero ya va en el defer). */
+const cuerpoNueva = (payload) => sinEfimeroV2(payload);
+
+/** Cuerpo para una edición V2: vacía content/embeds, sin efímero y con una lista de adjuntos nueva. */
+const cuerpoEdicion = (payload) => edicionV2(sinEfimeroV2(payload), { conservarAdjuntos: true });
+
+/**
+ * Responde con una pantalla del panel que lleva dibujo: en un mensaje nuevo o editando el pulsado. Difiera antes de
+ * dibujar, reutiliza el adjunto si no cambia y cae al respaldo sin imagen si el dibujo falla.
+ */
+async function responderPantallaAdmin(interaction, construir, { edicion = false, efimero = false } = {}) {
+    if (edicion && typeof interaction.deferUpdate === "function" && typeof interaction.editReply === "function") {
+        await interaction.deferUpdate();
+        return enviarConImagen(interaction, "editReply", await construir(), { cuerpo: cuerpoEdicion });
+    }
+    if (!edicion && typeof interaction.deferReply === "function" && typeof interaction.editReply === "function") {
+        await interaction.deferReply(efimero ? { flags: MessageFlags.Ephemeral } : undefined);
+        return enviarConImagen(interaction, "editReply", await construir(), { cuerpo: cuerpoNueva });
+    }
+    const payload = await construir();
+    if (edicion) return interaction.update(cuerpoEdicion(payload));
+    if (efimero) return interaction.reply({ ...payloadV2(payload), flags: numeroFlags(payload?.flags) | FLAG_V2 | MessageFlags.Ephemeral });
+    return interaction.reply(payloadV2(payload));
+}
+
+/** Botón de vuelta a la portada del panel (o a la pantalla que indique `customId`). */
+function botonVolver(customId = ID_VOLVER, etiqueta = ETIQUETA_VOLVER) {
+    return boton(customId, etiqueta, ButtonStyle.Secondary);
+}
+
+/** Fila con el botón de vuelta. */
+function filaVolver(customId = ID_VOLVER, etiqueta = ETIQUETA_VOLVER) {
+    return filaBotones(botonVolver(customId, etiqueta));
+}
+
+module.exports = {
+    COLOR_ADMIN,
+    ID_VOLVER,
+    ETIQUETA_VOLVER,
+    textoGremio,
+    datosCabecera,
+    metaCabeceraAdmin,
+    pantallaAdmin,
+    avisoAdmin,
+    responderPantallaAdmin,
+    cuerpoNueva,
+    cuerpoEdicion,
+    boton,
+    botonVolver,
+    filaVolver,
+    filaBotones,
+    filasBotones,
+    fila,
+    filaTexto,
+    bloque,
+    indiceSecciones,
+    cabeceraSeccion,
+    filaPaginas,
+    filaPaginasTexto,
+    paginaDeId,
+    paginaDeLista,
+    paginaDeListaPorTexto,
+};

@@ -138,8 +138,10 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   ediciones sin `content`/embeds, con `attachments` nuevos y sin `Ephemeral`, y los mensajes abiertos antes del cambio
   pasan a V2 o se abren en privado. #1344 pagina las listas y textos largos (ayudante común en
   `src/paneles/menuPaginado.js`) para que ninguna pantalla pase de 40 componentes ni 4.000 caracteres contando
-  etiquetas sin perder datos. Los mensajes publicados desde el panel quedan fuera de la épica. Sigue #1345 (base visual
-  V2) y quedan las pruebas manuales en Discord (T-181 y T-182).
+  etiquetas sin perder datos. Los mensajes publicados desde el panel quedan fuera de la épica. #1345 deja la base
+  visual V2 del panel (`src/adminPanel/pantallaAdmin.js`) y las cabeceras dibujadas fijas por sección
+  (`src/adminPanel/dibujo/`), con respaldo sin imagen, sin cambiar todavía la portada. Sigue #1346 (portada por
+  secciones), la fase 3 y las pruebas manuales en Discord (T-181 y T-182).
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
   bot por nivel (`src/systems/ventajas.js`). Los roles de administración ya solo dan acceso a canales.
 - **Releases por versión**: desde #835 cada PR `developer → main` es una release con versión `vX.Y.Z` en `package.json`,

@@ -31,14 +31,17 @@ function lineasCabecera(datos) {
 
 /**
  * SVG de la cabecera de la tienda; `datos.icono` elige tienda, catalogo, inventario, mercado, subastas o prestamos.
- * Con `opciones.tiempoMs` (0..1500) lleva encima el barrido de luz.
+ * Con `opciones.tiempoMs` (0..1500) lleva encima el barrido de luz. `opciones.iconos` y `opciones.alto` permiten
+ * reutilizar la cabecera en otras secciones del bot sin cambiar cómo se ve la tienda.
  */
 function dibujarCabecera(datos = {}, opciones = {}) {
-    if (opciones.soloFondo) return crearLienzoTienda({ ancho: ANCHO, alto: ALTO }).svg();
-    const barrido = barridoLuz({ ancho: ANCHO, alto: ALTO, tiempoMs: opciones.tiempoMs });
-    const lienzo = crearLienzoTienda({ ancho: ANCHO, alto: ALTO, defs: barrido.defs });
-    const icono = ICONOS[datos.icono] || iconoTienda;
-    const centroY = ALTO / 2 + 8;
+    const alto = opciones.alto || ALTO;
+    if (opciones.soloFondo) return crearLienzoTienda({ ancho: ANCHO, alto }).svg();
+    const barrido = barridoLuz({ ancho: ANCHO, alto, tiempoMs: opciones.tiempoMs });
+    const lienzo = crearLienzoTienda({ ancho: ANCHO, alto, defs: barrido.defs });
+    const iconos = opciones.iconos || ICONOS;
+    const icono = iconos[datos.icono] || Object.values(iconos)[0] || iconoTienda;
+    const centroY = alto / 2 + 8;
     lienzo.agregar(...lineasCabecera(datos), icono(558, centroY, datos.escala || 0.88), barrido.svg);
     return lienzo.svg();
 }
