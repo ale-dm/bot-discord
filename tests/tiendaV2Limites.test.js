@@ -78,6 +78,7 @@ for (let i = 0; i < 10; i++) {
 
 const tiendaSys = require("../src/systems/tienda");
 const itemBase = tiendaSys.itemTienda(idsCatalogo[0]);
+const { mensajeDeseo } = require("../src/discord/mensajes/tiendaDeseos");
 // Página llena del catálogo (4 objetos con nombre y descripción largos) con los filtros de 24 categorías y rarezas.
 const filtrosLlenos = { busqueda: "nombre larguísimo de objeto" };
 const itemsLlenos = tiendaSys.itemsTienda(filtrosLlenos);
@@ -114,6 +115,7 @@ const pantallas = [
     ["mercado", panelExtras.buildMercado(usuario, 1, "⚠️ Aviso largo ".repeat(20))],
     ["mis ofertas", panelExtras.buildMisOfertas(usuario, 1, "⚠️ Aviso largo ".repeat(20))],
     ["deseos", panelExtras.buildDeseos(usuario, "⚠️ Aviso largo ".repeat(20))],
+    ["dm de deseos", mensajeDeseo({ nombre: LARGO, precio: 123456, precioLista: 234567, enOferta: true, descuento: 47 }, "precio")],
     ["gestionar", panelExtras.buildElegirObjeto(usuario, "⚠️ Aviso largo ".repeat(20))],
     ["acciones de objeto", panelExtras.buildAccionesObjeto(G, usuario, { ...itemLargo, id: idsCatalogo[0] }, "⚠️ Aviso largo ".repeat(20))],
     ["elegir destinatario", panelExtras.buildElegirDestinatario({ id: idsCatalogo[0], nombre: LARGO })],

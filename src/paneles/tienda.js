@@ -1,7 +1,7 @@
 // Panel de /tienda, por secciones: 🛒 Catálogo (páginas, filtros, confirmación y resultado de una compra), 🎒 Inventario
 // (tus objetos, con Usar), 🧾 Mis compras y los extras (mercado y deseos en tiendaExtras). Solo construyen las
 // pantallas; los datos y el cobro están en systems/tienda y systems/objetos. Los filtros los guarda el comando por persona.
-const { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } = require("discord.js");
+const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
 const deseos = require("../systems/tiendaDeseos");
 const { botonSacar } = require("./economia");
 const dinero = require("../systems/dinero");
@@ -15,7 +15,6 @@ const {
     ID_PORTADA,
     COLOR_TIENDA,
     TITULO_SECCION,
-    conCabeceraSeccion,
     metaCabeceraTienda,
     metaObjetoTienda,
     filaObjeto,
@@ -242,42 +241,52 @@ function buildCompraRealizada(item, rolMsg, saldo, { sinDibujo = false } = {}) {
     });
 }
 
-/** Sección 🧾 Mis compras: una página del historial de compras (con lo gastado en esa página). */
+/** El texto de la fila de una compra: descripción, fecha y lo gastado. */
+function textoFilaCompra(h, max = 340) {
+    let descripcion = String(h.descripcion ?? "");
+    const fecha = new Date(h.fecha).toLocaleString("es-ES");
+    const armar = () => [`### 🧾 ${descripcion}`, `-# Fecha: ${fecha} · Gastado: ${-h.cantidad} monedas`].join("\n");
+    const salida = armar();
+    if (salida.length <= max) return salida;
+    if (descripcion.length > 12) descripcion = recortar(descripcion, Math.max(12, descripcion.length - (salida.length - max)));
+    return recortar(armar(), max);
+}
+
+function filaNavHistorial(pagina, totalPaginas) {
+    return fila(
+        boton(`historial_prev_${pagina}`, "⬅️ Anterior", ButtonStyle.Secondary, pagina <= 1),
+        boton(`historial_next_${pagina}`, "Siguiente ➡️", ButtonStyle.Primary, pagina >= totalPaginas),
+    );
+}
+
+/** Sección 🧾 Mis compras: cada compra en su fila, paginada, con lo gastado en la página. */
 function buildHistorialCompras(historial, pagina) {
+    const cabecera = cabeceraSeccion({ titulo: TITULO_SECCION.compras, customId: ID_PORTADA });
     if (!historial.length) {
-        const vacio = new EmbedBuilder().setDescription("No tienes compras en la tienda todavía.").setColor(0x95a5a6);
-        return conCabeceraSeccion({ content: "", embeds: [vacio], components: [] }, TITULO_SECCION.compras);
+        return pantalla({
+            color: COLOR_TIENDA,
+            elementos: [cabecera, texto("No tienes compras en la tienda todavía.")],
+        });
     }
     const pag = paginaDeLista(historial, pagina, { tamano: HISTORIAL_POR_PAGINA, base: 1 });
     pagina = pag.pagina;
     const totalPaginas = pag.paginas;
     const filas = pag.items;
     const totalGastado = filas.reduce((acc, h) => acc - h.cantidad, 0);
-
-    const embed = new EmbedBuilder()
-        .setColor(0x95a5a6)
-        .setFooter({ text: `Página ${pagina} de ${totalPaginas} | Total mostrado: ${totalGastado} monedas` });
-    for (const h of filas) {
-        embed.addFields({
-            name: `${h.descripcion}`.slice(0, 256),
-            value: `Fecha: ${new Date(h.fecha).toLocaleString("es-ES")}\nGastado: ${-h.cantidad} monedas`.slice(0, 1024),
-            inline: false,
-        });
-    }
-
-    const row = new ActionRowBuilder().addComponents(
-        new ButtonBuilder()
-            .setCustomId(`historial_prev_${pagina}`)
-            .setLabel("⬅️ Anterior")
-            .setStyle(ButtonStyle.Secondary)
-            .setDisabled(pagina === 1),
-        new ButtonBuilder()
-            .setCustomId(`historial_next_${pagina}`)
-            .setLabel("Siguiente ➡️")
-            .setStyle(ButtonStyle.Primary)
-            .setDisabled(pagina === totalPaginas),
-    );
-    return conCabeceraSeccion({ content: "", embeds: [embed], components: [row] }, TITULO_SECCION.compras);
+    const titulo = `## Página ${pagina} de ${totalPaginas}`;
+    const pie = `-# Total mostrado: ${totalGastado} monedas`;
+    const nav = filaNavHistorial(pagina, totalPaginas);
+    const etiquetas = contarEtiquetas(cabecera) + contarEtiquetas(nav);
+    const fijo = pie.length + `### ${TITULO_SECCION.compras}\n-# Sección abierta`.length + 40;
+    const presupuesto = Math.max(60, Math.floor((4000 - titulo.length - fijo - etiquetas) / Math.max(1, filas.length)));
+    const elementos = [cabecera, ...filas.map((h) => filaObjeto(textoFilaCompra(h, presupuesto)))];
+    return pantalla({
+        color: COLOR_TIENDA,
+        titulo,
+        pie,
+        elementos,
+        filas: [nav],
+    });
 }
 
 module.exports = {

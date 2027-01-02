@@ -101,6 +101,11 @@ async function retirarOferta(i, ofertaId, pagina = 1) {
     return i.update(panel.buildMisOfertas(i.user.id, pagina, r.mensaje));
 }
 
+function quitarDeseo(i, tiendaId, pagina = 1) {
+    const r = deseos.quitar(i.user.id, tiendaId);
+    return i.update(panel.buildDeseos(i.user.id, pagina, r.quitado ? null : "Ya no seguías ese objeto."));
+}
+
 async function pedirPrecio(i, objetoId) {
     const obj = objetoDe(i.user.id, objetoId);
     if (!obj) return i.update(panel.buildElegirObjeto(i.user.id, "❌ Ya no tienes ese objeto."));
@@ -146,7 +151,15 @@ const BOTONES = [
         },
     ],
     [(id) => id.startsWith("mercado_comprar_"), (i, id) => comprarOferta(i, numero(id, "mercado_comprar_"))],
-    [(id) => id === "mercado_deseos", (i) => i.update(panel.buildDeseos(i.user.id))],
+    [(id) => id === "mercado_deseos", (i) => i.update(panel.buildDeseos(i.user.id, 1))],
+    [(id) => id.startsWith("mercado_deseos_"), (i, id) => i.update(panel.buildDeseos(i.user.id, numero(id, "mercado_deseos_")))],
+    [
+        (id) => id.startsWith("mercado_deseo_quitar_"),
+        (i, id) => {
+            const [tiendaId, pagina] = par(id, "mercado_deseo_quitar_");
+            return quitarDeseo(i, tiendaId, pagina);
+        },
+    ],
     [(id) => id.startsWith("mercado_deseo_"), (i, id) => alternarDeseo(i, numero(id, "mercado_deseo_"))],
     [
         (id) => id === "mercado_canjear",
@@ -198,8 +211,8 @@ module.exports = {
         if (id === "mercado_gestion_sel") return accionesDeObjeto(interaction, Number(valor));
         if (id === "mercado_retirar_sel") return retirarOferta(interaction, Number(valor), 1);
         if (id === "mercado_deseo_quitar_sel") {
-            deseos.alternar(interaction.user.id, Number(valor));
-            return interaction.update(panel.buildDeseos(interaction.user.id));
+            deseos.quitar(interaction.user.id, Number(valor));
+            return interaction.update(panel.buildDeseos(interaction.user.id, 1));
         }
     },
 

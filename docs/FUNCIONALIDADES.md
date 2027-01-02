@@ -730,6 +730,12 @@ inventario en páginas de cinco, cada uno en su fila con **Elegir ▸**, de modo
 a cualquiera para regalarlo, venderlo a la tienda o ponerlo en el mercado; las acciones de un objeto y las confirmaciones
 de regalo y venta conservan sus textos y botones, y **◀ Inventario** vuelve al inventario.
 
+**Mis compras** (#1321) pone cada compra en su fila con su descripción, la fecha y lo gastado, y pagina de cinco en cinco;
+el título muestra la página y el pie el total gastado en esa página. **Mis deseos** (#1321) pone cada objeto seguido en su
+fila con su precio y si está agotado y su botón **✖ Quitar** (ya no hay desplegable), paginado de cinco en cinco hasta 25;
+pulsar **✖ Quitar** dos veces seguidas no vuelve a añadir el deseo. El DM de la lista de deseos sale en Components V2 con
+el mismo aviso de antes.
+
 La confirmación de compra (#1319) y la pantalla de compra realizada enseñan la ficha dibujada del objeto: su nombre, su
 rareza y un dibujo según el tipo (arma, armadura, consumible, moneda, rol o coleccionable; si el tipo no se conoce o no
 tiene rareza sale el genérico). Antes de confirmar se ven el precio, el stock y tu efectivo, y la política de cooldown y
@@ -739,7 +745,8 @@ efectivo nuevo. La confirmación y la compra realizada responden antes de dibuja
 el dibujo falla, salen sin imagen con el texto; la compra cobrada se sigue enseñando aunque falle la edición.
 
 Todas las pantallas de la tienda (portada, catálogo, inventario, confirmación, compra realizada, historial, mercado,
-deseos, canjear y gestionar) están en Components V2 (#1312, #1316, #1317, #1318, #1319, #1320). Las pestañas de abajo
+deseos, canjear y gestionar) están en Components V2 (#1312, #1316, #1317, #1318, #1319, #1320, #1321), igual que el DM
+de la lista de deseos. Las pestañas de abajo
 desaparecen: cada sección se abre en el mismo mensaje con su cabecera y **◀ Secciones** para volver a la portada; los
 botones de las pestañas ya publicados siguen funcionando y convierten el mensaje al pulsarlos. Si Discord no deja editar
 un mensaje antiguo, la pantalla se abre en un mensaje privado. La portada, el catálogo, el inventario, la confirmación,
@@ -754,7 +761,7 @@ cupo diario de compras.
 - 🎒 Inventario → **🎁 Gestionar**: 🎁 regalar un objeto a otra persona (sin monedas), 💰 vender una unidad a la tienda (`tienda.recompra_pct` % del precio base, 50 por defecto) o 🏷️ ponerla en el **mercado**. Los objetos de protección no se regalan ni se venden.
 - **🏷️ Mercado**: ofertas de otros jugadores a precio fijo (7 días, máx. 10 por persona), pagadas con efectivo y sin comisión.
 - **🎟️ Canjear**: códigos de monedas y/u objeto que crean los admins (usos máximos y caducidad; una vez por persona).
-- **⭐ Lista de deseos**: sigue hasta 25 objetos y recibe un DM cuando vuelven a tener stock o bajan de precio.
+- **⭐ Lista de deseos**: sigue hasta 25 objetos y recibe un DM en Components V2 cuando vuelven a tener stock o bajan de precio; cada deseo de la lista va en su fila con **✖ Quitar** y se pagina si no caben.
 - **Ofertas temporales** (descuento con inicio y fin) y **precio dinámico** (sube con las compras y baja cada hora hacia el base; apagado por defecto) los configura un admin en 🛒 Catálogo. El precio mostrado es siempre el cobrado.
 
 ### 🏛️ Impuestos (F-EC-06a)

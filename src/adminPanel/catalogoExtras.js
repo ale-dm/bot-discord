@@ -7,7 +7,7 @@ const deseos = require("../systems/tiendaDeseos");
 const codigos = require("../systems/codigos");
 const guildSettings = require("../systems/guildSettings");
 const { enviarAviso } = require("../systems/avisosDm");
-const { embedDeseo } = require("../discord/mensajes/tiendaDeseos");
+const { mensajeDeseo } = require("../discord/mensajes/tiendaDeseos");
 const { fechaMadridAMs } = require("../core/zonaMadrid");
 const { simpleModal, auditar } = require("./common");
 const { efimero: privado } = require("../discord/respuestas");
@@ -27,7 +27,7 @@ async function avisarSeguidores(client, antes, despues) {
     if (!motivo) return 0;
     let enviados = 0;
     for (const userId of deseos.seguidores(despues.tiendaId)) {
-        if (await enviarAviso(client, userId, "tienda_deseos", { embeds: [embedDeseo(despues, motivo)] })) enviados++;
+        if (await enviarAviso(client, userId, "tienda_deseos", mensajeDeseo(despues, motivo))) enviados++;
     }
     return enviados;
 }

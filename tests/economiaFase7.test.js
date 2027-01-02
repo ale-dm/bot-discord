@@ -19,6 +19,8 @@ const { csvDeMovimientos, BOM, TOPE_FILAS } = require("../src/systems/movimiento
 const { fechaMadridAMs } = require("../src/core/zonaMadrid");
 const catalogoExtras = require("../src/adminPanel/catalogoExtras");
 const avisosDm = require("../src/systems/avisosDm");
+const { FLAG_V2 } = require("../src/paneles/v2");
+const { texto: textoV2 } = require("./helpers/v2");
 
 const G = "g-f7";
 let n = 0;
@@ -326,14 +328,17 @@ describe("lista de deseos (#404)", () => {
         const antes = tienda.itemTienda(id);
         db.prepare("UPDATE tienda SET stock = 5 WHERE id = ?").run(id);
         expect(await catalogoExtras.avisarSeguidores(client, antes, tienda.itemTienda(id))).toBe(1);
-        expect(enviados[0].p.embeds[0].data.title).toMatch(/stock/);
+        expect(enviados[0].p.flags & FLAG_V2).toBe(FLAG_V2);
+        expect(enviados[0].p.embeds).toBeUndefined();
+        expect(textoV2(enviados[0].p)).toMatch(/¡Ya hay stock/);
         const antes2 = tienda.itemTienda(id);
         db.prepare("UPDATE tienda SET precio = 150 WHERE id = ?").run(id);
         expect(await catalogoExtras.avisarSeguidores(client, antes2, tienda.itemTienda(id))).toBe(0); // subida: nada
         const antes3 = tienda.itemTienda(id);
         db.prepare("UPDATE tienda SET precio = 80 WHERE id = ?").run(id);
         expect(await catalogoExtras.avisarSeguidores(client, antes3, tienda.itemTienda(id))).toBe(1);
-        expect(enviados[1].p.embeds[0].data.title).toMatch(/precio/);
+        expect(enviados[1].p.flags & FLAG_V2).toBe(FLAG_V2);
+        expect(textoV2(enviados[1].p)).toMatch(/Ha bajado de precio/);
     });
 
     test("respeta /avisos y los DMs cerrados", async () => {
