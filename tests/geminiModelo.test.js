@@ -15,6 +15,7 @@ const guildSettings = require("../src/systems/guildSettings");
 const { comprobarModelo, modeloDe, textoComprobacion } = require("../src/services/duende/gemini");
 const { GEMINI_MODEL } = require("../src/systems/duende/config");
 const paneladmin = require("../src/commands/admin/paneladmin");
+const { texto } = require("./helpers/v2");
 
 const G = "guild-gemini";
 const llamaHerramienta = { functionCalls: [{ name: "comprobar_conexion", args: { numero: 7 } }] };
@@ -75,7 +76,9 @@ describe("panel de admin", () => {
         const i = interaccion({ customId: "paneladmin_sis_gemini" });
         await paneladmin.handleButton(null, i);
         expect(i.deferReply).toHaveBeenCalled();
-        expect(i.editReply.mock.calls[0][0].content).toMatch(new RegExp(`✅ \\*\\*${GEMINI_MODEL}\\*\\* funciona`));
+        const r = i.editReply.mock.calls[0][0];
+        expect(r.content).toBeNull();
+        expect(texto(r)).toMatch(new RegExp(`✅ \\*\\*${GEMINI_MODEL}\\*\\* funciona`));
     });
 
     test("🤖 Probar IA, con OpenCode activo, prueba OpenCode y no gasta Gemini", async () => {
@@ -90,7 +93,7 @@ describe("panel de admin", () => {
         try {
             const i = interaccion({ customId: "paneladmin_sis_gemini" });
             await paneladmin.handleButton(null, i);
-            expect(i.editReply.mock.calls[0][0].content).toMatch(/✅ OpenCode con \*\*.+\*\* responde/);
+            expect(texto(i.editReply.mock.calls[0][0])).toMatch(/## ✅ OpenCode responde[\s\S]+OpenCode con \*\*.+\*\* responde/);
             expect(mockRespuestas).toHaveLength(0);
         } finally {
             for (const [k, v] of [

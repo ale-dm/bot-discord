@@ -2757,7 +2757,175 @@ async function guardarPanel1364() {
     );
 }
 
+async function guardarPanel1365() {
+    const logger = require("../src/core/logger");
+    const repo = require("../src/repositorios/sistema");
+    const alertas = require("../src/systems/alertas");
+    const latencias = require("../src/core/latencias");
+    const gemini = require("../src/services/duende/gemini");
+    const opencode = require("../src/services/llm/opencode");
+    const g = "g-muestra-1365";
+    const gAlertas = "g-muestra-1365-alertas";
+    const gLargo = "g-muestra-1365-largo";
+    const pulsar = async (guildId, customId, extra = {}) => {
+        const it = interaccion1360(guildId, { customId, ...extra });
+        await paneladmin.handleButton(it.client, it);
+        return ultimo(it.editReply) || ultimo(it.update) || ultimo(it.reply);
+    };
+    const boton = async (archivo, nombre, customId, guildId = g) => {
+        const payload = await pulsar(guildId, customId);
+        await guardarPantalla(archivo, nombre, payload);
+        return payload;
+    };
+    const seleccionar = async (guildId, customId, values) => {
+        const it = interaccion1360(guildId, { customId, values });
+        await paneladmin.handleStringSelect(it.client, it);
+        return ultimo(it.editReply) || ultimo(it.update) || ultimo(it.reply);
+    };
+
+    guildSettings.setManySettings(g, {
+        "duende.model": "gemini-2.5-flash",
+        "duende.allowed_channel_id": "444444444444444444",
+        "cripto.cooldown_buy_sec": 30,
+        "cripto.cooldown_sell_sec": 60,
+        "cripto.fee_buy_pct": 1,
+        "cripto.fee_sell_pct": 1,
+        "tienda.enabled": true,
+        "tienda.buy_cooldown_sec": 15,
+        "tienda.daily_limit": 5,
+        "logros.enabled": true,
+        "logros.reward_multiplier": 2,
+        "mantenimiento.activo": false,
+    });
+    await boton("1365-01-diagnostico", "Panel admin · 🩺 Diagnóstico por secciones con su estado", "paneladmin_sis_home");
+    await boton("1365-10-alertas-resumen-vacio", "Panel admin · Vista previa del resumen semanal sin datos", "paneladmin_sis_resumen", g);
+
+    const nivelOriginal = logger.getLogStats().level;
+    const diagNivel = await seleccionar(g, "paneladmin_sis_log", ["debug"]);
+    await guardarPantalla("1365-05-diagnostico-log-cambiado", "Panel admin · Nivel de log cambiado en caliente", diagNivel);
+    logger.setLogLevel(nivelOriginal);
+
+    guildSettings.setManySettings(gLargo, {
+        "duende.model": `modelo-${"m".repeat(300)}`,
+        "logros.disabled_categories": "categoria-muy-larga,".repeat(160),
+    });
+    const paginasLargo = [];
+    let idPagina = "paneladmin_sis_home";
+    for (let i = 0; i < 30 && idPagina; i++) {
+        const payload = await pulsar(gLargo, idPagina);
+        paginasLargo.push(payload);
+        idPagina = siguientePagina(payload);
+    }
+    await guardarExtremos("1365-04-diagnostico-largo", "Panel admin · Diagnóstico con ajustes muy largos", paginasLargo);
+
+    const usuariosOriginal = repo.usuariosDelBanco;
+    repo.usuariosDelBanco = () => {
+        throw new Error("database disk image is malformed");
+    };
+    try {
+        await boton("1365-02-diagnostico-db-error", "Panel admin · Diagnóstico con la base de datos caída", "paneladmin_sis_home");
+    } finally {
+        repo.usuariosDelBanco = usuariosOriginal;
+    }
+
+    const statsOriginal = logger.getLogStats;
+    logger.getLogStats = () => ({
+        level: "info",
+        consoleLevel: "off",
+        error: 3,
+        warn: 5,
+        lastError: { at: Date.now(), scope: "Casino", message: `Fallo al pagar la apuesta: ${"detalle ".repeat(180)}` },
+    });
+    try {
+        await boton("1365-03-diagnostico-ultimo-error", "Panel admin · Diagnóstico con un último error muy largo", "paneladmin_sis_home");
+    } finally {
+        logger.getLogStats = statsOriginal;
+    }
+
+    await boton("1365-06-ttcl", "Panel admin · 💎 Diagnóstico TTCL en bloques", "paneladmin_sis_ttcl");
+
+    latencias.registrar("mensaje", "duende", 180);
+    latencias.registrar("componente", "paneladmin_sis", 42);
+    latencias.registrar("tarea", "Backup de la BD", 120);
+    latencias.registrar("mensaje", "xp", 12);
+    await boton("1365-07-latencias", "Panel admin · ⏱️ Latencias por manejador", "paneladmin_sis_latencias");
+
+    guildSettings.setManySettings(gAlertas, {
+        "alertas.enabled": true,
+        "alertas.admin_ids": "111111111111111111,222222222222222222",
+        "alertas.canal": "333333333333333333",
+        "alertas.tipos": "error,gemini,odds,backup",
+    });
+    alertas._reiniciar();
+    alertas.usarTransporte({
+        destinatarios: () => ["111111111111111111", "222222222222222222"],
+        enviar: async () => ({ enviadas: 2, enCanal: 0 }),
+    });
+    await alertas.probar("admin");
+    alertas.usarTransporte(null);
+    await boton("1365-08-alertas", "Panel admin · 🔔 Alertas por filas, categorías y vista previa", "paneladmin_sis_alertas", gAlertas);
+    guildSettings.setSetting(gAlertas, "alertas.tipos", "error,gemini,backup");
+    await boton(
+        "1365-09-alertas-categoria-silenciada",
+        "Panel admin · Alertas con una categoría silenciada",
+        "paneladmin_sis_alertas",
+        gAlertas,
+    );
+    alertas._reiniciar();
+
+    const chatOriginal = process.env.OPENCODE_CHAT;
+    delete process.env.OPENCODE_CHAT;
+    const comprobarOriginal = gemini.comprobarModelo;
+    gemini.comprobarModelo = async () => ({ ok: true, modelo: "gemini-2.5-flash", existe: true, usaHerramientas: true, ms: 342 });
+    try {
+        await boton("1365-11-probar-gemini-ok", "Panel admin · 🤖 Probar IA: Gemini responde", "paneladmin_sis_gemini");
+    } finally {
+        gemini.comprobarModelo = comprobarOriginal;
+        if (chatOriginal !== undefined) process.env.OPENCODE_CHAT = chatOriginal;
+    }
+    gemini.comprobarModelo = async () => ({
+        ok: false,
+        existe: false,
+        modelo: "gemini-retirado",
+        motivo: "El modelo gemini-retirado no existe o ya no está disponible.",
+    });
+    try {
+        await boton("1365-12-probar-gemini-no-existe", "Panel admin · 🤖 Probar IA: el modelo no existe", "paneladmin_sis_gemini");
+    } finally {
+        gemini.comprobarModelo = comprobarOriginal;
+    }
+
+    const opencodeAntes = {
+        chatActivo: opencode.chatActivo,
+        config: opencode.config,
+        generarTexto: opencode.generarTexto,
+    };
+    const apiOriginal = process.env.OPENCODE_API_KEY;
+    process.env.OPENCODE_CHAT = "1";
+    process.env.OPENCODE_API_KEY = "clave-muestra";
+    opencode.chatActivo = () => true;
+    opencode.config = () => ({ modeloChat: "modelo-de-muestra" });
+    opencode.generarTexto = async () => {
+        throw new Error("connect ECONNREFUSED 127.0.0.1:4096");
+    };
+    try {
+        await boton("1365-13-probar-opencode-caido", "Panel admin · 🤖 Probar IA: OpenCode caído", "paneladmin_sis_gemini");
+    } finally {
+        opencode.chatActivo = opencodeAntes.chatActivo;
+        opencode.config = opencodeAntes.config;
+        opencode.generarTexto = opencodeAntes.generarTexto;
+        if (chatOriginal === undefined) delete process.env.OPENCODE_CHAT;
+        else process.env.OPENCODE_CHAT = chatOriginal;
+        if (apiOriginal === undefined) delete process.env.OPENCODE_API_KEY;
+        else process.env.OPENCODE_API_KEY = apiOriginal;
+    }
+}
+
 async function main() {
+    if (process.argv.includes("--solo-1365")) {
+        await guardarPanel1365();
+        return;
+    }
     if (process.argv.includes("--solo-1364")) {
         await guardarPanel1364();
         return;
@@ -2859,6 +3027,7 @@ async function main() {
     await guardarPanel1362();
     await guardarPanel1363();
     await guardarPanel1364();
+    await guardarPanel1365();
 }
 
 main().catch((e) => {

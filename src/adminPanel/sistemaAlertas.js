@@ -1,72 +1,160 @@
-// Panel admin → 🩺 Sistema → 🔔 Alertas: estado, categorías que llegan (#422), canal de respaldo (#423), configuración y prueba.
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require("discord.js");
+// Panel admin → 🩺 Sistema → 🔔 Alertas: estado, categorías que llegan (#422), canal de respaldo (#423), configuración y
+// prueba, en filas V2 (#1365): una fila por cosa con su botón y cada categoría con el suyo, más la vista previa del
+// resumen semanal. Conserva ids, formularios, reglas y auditoría.
+const { ButtonStyle, MessageFlags } = require("discord.js");
 const guildSettings = require("../systems/guildSettings");
 const alertas = require("../systems/alertas");
 const { CREDITOS_AVISO } = require("../services/oddsApi");
 const { modalConCampos, SI_NO_NUMERICO, usuariosElegidos, canalElegido } = require("./common");
-const { responderAlOrigen } = require("../discord/respuestas");
 const { guardarAuditado } = require("./settings/guardar");
+const {
+    COLOR_EXITO,
+    COLOR_ERROR,
+    COLOR_AVISO,
+    COLOR_NEUTRO,
+    pantallaAdmin,
+    pantallaResultadoAdmin,
+    responderPantallaAdmin,
+    responderFormulario,
+    boton,
+    fila,
+    filaBotones,
+} = require("./pantallaAdmin");
 
-function buildAlertas(guild, aviso = "") {
-    const e = alertas.estado(guild?.id);
+const VOLVER = "paneladmin_sis_home";
+
+function textoIntro() {
+    return (
+        "Avisan por mensaje privado de: errores nuevos del bot (el mismo error, como mucho una vez cada 6 h), " +
+        `Odds API con menos de ${CREDITOS_AVISO} créditos, Gemini sin cuota, un modelo de Gemini que no funciona al ` +
+        `arrancar y copias de seguridad que fallan. Como mucho ${alertas.MAX_POR_HORA} a la hora.\n\n` +
+        "Además, cada lunes a las 09:00, un 📊 resumen de la semana (errores, comandos más usados, Gemini y Odds API)."
+    );
+}
+
+function textoEstado(e, guild) {
     const quien = e.adminIds.length
         ? e.adminIds.map((id) => `<@${id}>`).join(", ")
         : `el dueño del servidor${guild?.ownerId ? ` (<@${guild.ownerId}>)` : ""}`;
     const ultimas = e.historial.length
         ? e.historial.map((h) => `<t:${Math.floor(h.at / 1000)}:R> ${h.titulo} → ${h.enviadas}/${h.destinatarios}`).join("\n")
         : "Ninguna desde el arranque.";
-    const embed = new EmbedBuilder()
-        .setTitle("🔔 Alertas por DM")
-        .setDescription(
-            (aviso ? `${aviso}\n\n` : "") +
-                "Avisan por mensaje privado de: errores nuevos del bot (el mismo error, como mucho una vez cada 6 h), " +
-                `Odds API con menos de ${CREDITOS_AVISO} créditos, Gemini sin cuota, un modelo de Gemini que no funciona al ` +
-                `arrancar y copias de seguridad que fallan. Como mucho ${alertas.MAX_POR_HORA} a la hora.
+    return [
+        `**Estado** ${e.activas ? "Activas" : "Desactivadas"}`,
+        `**A quién** ${quien.slice(0, 1024)}`,
+        `**Canal de respaldo** ${e.canal ? `<#${e.canal}> (si nadie recibe el DM)` : "Sin canal"}`,
+        `**Últimas enviadas**\n${ultimas.slice(0, 1024)}`,
+    ].join("\n");
+}
 
-` +
-                "Además, cada lunes a las 09:00, un 📊 resumen de la semana (errores, comandos más usados, Gemini y Odds API).",
-        )
-        .addFields(
-            { name: "Estado", value: e.activas ? "Activas" : "Desactivadas", inline: true },
-            { name: "A quién", value: quien.slice(0, 1024), inline: true },
-            {
-                name: "Categorías",
-                value: Object.entries(alertas.CATEGORIAS)
-                    .map(([c, nombre]) => `${e.tipos.includes(c) ? "✅" : "⬜"} ${nombre}`)
-                    .join("\n"),
-                inline: false,
-            },
-            { name: "Canal de respaldo", value: e.canal ? `<#${e.canal}> (si nadie recibe el DM)` : "Sin canal", inline: true },
-            { name: "Últimas enviadas", value: ultimas.slice(0, 1024), inline: false },
-        )
-        .setColor(e.activas ? 0x2ecc71 : 0x95a5a6)
-        .setTimestamp();
-    const fila = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("paneladmin_sis_alertas_editar").setLabel("✏️ Configurar").setStyle(ButtonStyle.Primary),
-        new ButtonBuilder().setCustomId("paneladmin_sis_alertas_probar").setLabel("📨 Probar").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId("paneladmin_sis_resumen").setLabel("📊 Resumen semanal").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId("paneladmin_sis_home").setLabel("◀ Sistema").setStyle(ButtonStyle.Secondary),
-    );
-    const categorias = new ActionRowBuilder().addComponents(
-        ...Object.entries(alertas.CATEGORIAS).map(([c, nombre]) =>
-            new ButtonBuilder()
-                .setCustomId(`paneladmin_sis_alertas_tipo_${c}`)
-                .setLabel(nombre)
-                .setStyle(e.tipos.includes(c) ? ButtonStyle.Success : ButtonStyle.Secondary),
+const botonCategoria = (id, activa) => ({
+    customId: `paneladmin_sis_alertas_tipo_${id}`,
+    label: activa ? "🔕 Silenciar" : "🔔 Activar",
+    style: activa ? ButtonStyle.Success : ButtonStyle.Secondary,
+});
+
+function filaCategoria([id, nombre], activa) {
+    const botonDe = botonCategoria(id, activa);
+    return fila({
+        titulo: nombre,
+        resumen: activa ? "✅ Activada: se avisa de esta categoría." : "⬜ Desactivada: no se avisa.",
+        boton: boton(botonDe.customId, botonDe.label, botonDe.style),
+    });
+}
+
+const filaAccion = (titulo, resumen, customId, etiqueta, estilo) => fila({ titulo, resumen, boton: boton(customId, etiqueta, estilo) });
+
+function accionesAlertas() {
+    return [
+        filaAccion(
+            "⚙️ Configuración",
+            "Activa o desactiva las alertas, a quién avisan y el canal de respaldo.",
+            "paneladmin_sis_alertas_editar",
+            "✏️ Configurar",
+            ButtonStyle.Primary,
         ),
-    );
-    return { content: "", embeds: [embed], components: [fila, categorias] };
+        filaAccion(
+            "📨 Prueba",
+            "Manda una alerta ahora a quien recibe las alertas.",
+            "paneladmin_sis_alertas_probar",
+            "📨 Probar",
+            ButtonStyle.Secondary,
+        ),
+        filaAccion(
+            "📊 Resumen semanal",
+            "Vista previa de lo que llegará por DM los lunes a las 09:00.",
+            "paneladmin_sis_resumen",
+            "📊 Resumen semanal",
+            ButtonStyle.Secondary,
+        ),
+    ];
+}
+
+function buildAlertas(guild, aviso = "", { gremio = "", sinDibujo = false } = {}) {
+    const e = alertas.estado(guild?.id);
+    const elementos = [
+        ...accionesAlertas(),
+        ...Object.entries(alertas.CATEGORIAS).map(([id, nombre]) => filaCategoria([id, nombre], e.tipos.includes(id))),
+    ];
+    return pantallaAdmin({
+        seccion: "sistema",
+        titulo: "## 🔔 Alertas por DM",
+        tituloDibujo: "ALERTAS POR DM",
+        detalle: "Avisos privados a los administradores",
+        gremio,
+        sinDibujo,
+        color: e.activas ? COLOR_EXITO : COLOR_NEUTRO,
+        bloques: [aviso, textoIntro(), textoEstado(e, guild)].filter(Boolean),
+        elementos,
+        filas: [filaBotones(boton(VOLVER, "◀ Sistema", ButtonStyle.Secondary))],
+    });
+}
+
+function resultadoAlerta(interaction, { titulo, detalle, color }) {
+    return pantallaResultadoAdmin({
+        titulo,
+        detalle,
+        color,
+        gremio: interaction.guild?.name || "",
+        volverId: "paneladmin_sis_alertas",
+        volverEtiqueta: "◀ Alertas",
+    });
 }
 
 async function probarAlertas(interaction) {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-    const enviadas = await alertas.probar(interaction.user.username);
-    const total = alertas.destinatarios().length;
-    await interaction.editReply({
-        content: total
-            ? `📨 Alerta de prueba enviada a ${enviadas} de ${total}.${enviadas < total ? " Quien no la recibe tiene los DMs cerrados para el bot." : ""}`
-            : "❌ No hay a quién enviarla: las alertas están desactivadas.",
-    });
+    try {
+        const enviadas = await alertas.probar(interaction.user.username);
+        const total = alertas.destinatarios().length;
+        if (!total) {
+            await interaction.editReply(
+                resultadoAlerta(interaction, {
+                    titulo: "❌ No hay a quién enviar",
+                    detalle: "No hay a quién enviarla: las alertas están desactivadas.",
+                    color: COLOR_ERROR,
+                }),
+            );
+        } else {
+            const faltan = enviadas < total;
+            await interaction.editReply(
+                resultadoAlerta(interaction, {
+                    titulo: faltan ? "⚠️ Alerta de prueba enviada a algunos" : "✅ Alerta de prueba enviada",
+                    detalle:
+                        `Alerta de prueba enviada a ${enviadas} de ${total}.` +
+                        (faltan ? " Quien no la recibe tiene los DMs cerrados para el bot." : ""),
+                    color: faltan ? COLOR_AVISO : COLOR_EXITO,
+                }),
+            );
+        }
+    } catch (e) {
+        await interaction.editReply(
+            resultadoAlerta(interaction, {
+                titulo: "❌ No se pudo enviar la alerta de prueba",
+                detalle: String(e?.message || e).slice(0, 1500),
+                color: COLOR_ERROR,
+            }),
+        );
+    }
     return true;
 }
 
@@ -76,7 +164,9 @@ async function alternarCategoria(interaction, categoria) {
     const { tipos } = alertas.estado(interaction.guildId);
     const nuevos = tipos.includes(categoria) ? tipos.filter((t) => t !== categoria) : [...tipos, categoria];
     guardarAuditado(interaction.guildId, interaction.user.id, "alertas.categorias", { "alertas.tipos": nuevos.join(",") });
-    await interaction.update(buildAlertas(interaction.guild));
+    await responderPantallaAdmin(interaction, () => buildAlertas(interaction.guild, "", { gremio: interaction.guild?.name || "" }), {
+        edicion: true,
+    });
     return true;
 }
 
@@ -116,8 +206,9 @@ async function handleAlertasModal(interaction) {
         "alertas.admin_ids": ids.join(","),
         "alertas.canal": canalElegido(interaction.fields, "canal"),
     });
-    const payload = buildAlertas(interaction.guild, "✅ Alertas actualizadas.");
-    await responderAlOrigen(interaction, payload);
+    await responderFormulario(interaction, () =>
+        buildAlertas(interaction.guild, "✅ Alertas actualizadas.", { gremio: interaction.guild?.name || "" }),
+    );
     return true;
 }
 

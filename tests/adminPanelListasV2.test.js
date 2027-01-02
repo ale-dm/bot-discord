@@ -497,7 +497,9 @@ describe("sistema: auditoría, diagnóstico, tareas y mensajes", () => {
         const vistas = await recorrer("paneladmin_sis_home", "diagnóstico del bot", { guildId: g });
         expect(vistas.length).toBeGreaterThan(1);
         const todo = todoElTexto(vistas);
-        expect(todo).toContain("Diagnóstico del bot");
+        expect(todo).toContain("Servidor");
+        expect(todo).toContain("Externos");
+        expect(todo).toContain("Ajustes");
         expect(todo).toContain("categoria-muy-larga");
         expect(todo).toContain("modelo-" + "m".repeat(50));
     });

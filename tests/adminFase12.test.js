@@ -654,8 +654,9 @@ describe("#425 modo mantenimiento", () => {
             client: { slashCommands: new Map(), guilds: { cache: new Map() } },
         });
         await handleSistemaButton(diag);
-        const campo = ultimo(diag.update).embeds[0].data.fields.find((f) => f.name === "🛠️ Mantenimiento");
-        expect(campo.value).toMatch(/ACTIVO/);
+        const pantalla = ultimo(diag.editReply) || ultimo(diag.update);
+        expect(textoV2(pantalla)).toContain("🛠️ Mantenimiento");
+        expect(textoV2(pantalla)).toMatch(/ACTIVO/);
         await handleSettingsButton(interaccion({ guildId: g, customId: "paneladmin_cfg_mantenimiento" }));
         expect(guildSettings.getSettings(g).mantenimiento.activo).toBe(false);
         expect(filasAuditoria(g, "mantenimiento")[0].action).toBe("mantenimiento.desactivar");

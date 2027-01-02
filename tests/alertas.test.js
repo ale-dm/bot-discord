@@ -178,6 +178,9 @@ describe("/paneladmin → 🩺 Sistema → 🔔 Alertas", () => {
         const i = interaccion({ customId: "paneladmin_sis_alertas_probar" });
         await paneladmin.handleButton(null, i);
         expect(client.dms.map((d) => d.titulo)).toEqual(["🔔 Alerta de prueba"]);
-        expect(i.editReply.mock.calls[0][0].content).toMatch(/enviada a 1 de 1/);
+        const r = i.editReply.mock.calls[0][0];
+        expect(r.content).toBeNull();
+        expect(texto(r)).toContain("✅ Alerta de prueba enviada");
+        expect(texto(r)).toMatch(/enviada a 1 de 1/);
     });
 });

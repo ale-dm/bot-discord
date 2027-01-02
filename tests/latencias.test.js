@@ -5,6 +5,7 @@ const { runJob } = require("../src/core/interactionLog");
 const xpSystem = require("../src/systems/xpSystem");
 const { registrarMensajes } = require("../src/core/mensajes");
 const { handleSistemaButton } = require("../src/adminPanel/sistema");
+const { texto, ids } = require("./helpers/v2");
 
 beforeEach(() => latencias.reiniciar());
 afterEach(() => jest.restoreAllMocks());
@@ -107,9 +108,11 @@ describe("la tabla de /paneladmin → Sistema", () => {
         let vista = null;
         const ok = await handleSistemaButton({ customId: "paneladmin_sis_latencias", update: async (v) => (vista = v) });
         expect(ok).toBe(true);
-        const descripcion = vista.embeds[0].toJSON().description;
-        expect(descripcion).toContain("tarea:Backup de la BD");
-        expect(JSON.stringify(vista.components.map((c) => c.toJSON()))).toContain("paneladmin_sis_latencias");
+        expect(vista.content).toBeNull();
+        expect(vista.embeds).toEqual([]);
+        expect(texto(vista)).toContain("tarea:Backup de la BD");
+        expect(texto(vista)).toContain("p95 ms");
+        expect(ids(vista)).toContain("paneladmin_sis_latencias");
     });
 
     test("el log periódico escribe cada minuto solo si ha habido muestras nuevas", () => {
