@@ -2,6 +2,7 @@
 // sigue llegando a la suya.
 const xp = require("../src/systems/xpSystem");
 const niveles = require("../src/adminPanel/levels");
+const { texto } = require("./helpers/v2");
 
 const G = "guild-panel-niveles";
 function interaccion(customId, extra = {}) {
@@ -18,7 +19,10 @@ function interaccion(customId, extra = {}) {
     };
     return i;
 }
-const titulo = (i) => i.respuestas[0].embeds?.[0]?.data.title;
+const titulo = (i) => {
+    const p = i.respuestas[0];
+    return p.embeds?.[0]?.data?.title || texto(p);
+};
 
 test.each([
     ["paneladmin_levels_home", /Niveles|XP/],

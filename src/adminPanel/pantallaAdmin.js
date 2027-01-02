@@ -163,6 +163,14 @@ async function responderFormulario(interaction, construir) {
     }
 }
 
+/** Texto visible de una fila de datos `{ titulo, resumen }` (`###` + `-#`), para medirla con la paginación. */
+function textoFilaAdmin({ titulo = "", resumen = "" } = {}) {
+    const resumenes = (Array.isArray(resumen) ? resumen : [resumen]).filter(
+        (linea) => linea !== null && linea !== undefined && String(linea).length,
+    );
+    return [`### ${titulo}`, ...resumenes.map((linea) => `-# ${linea}`)].join("\n");
+}
+
 /**
  * Página de una lista de filas de ajustes: reparte `items` por número y presupuesto de caracteres. `textoDe` mide lo
  * que ocupa cada fila en pantalla (para no pasar de 4.000) y el resultado sirve con `filaPaginas`/`filaPaginasTexto`.
@@ -277,6 +285,7 @@ module.exports = {
     paginaDeId,
     paginaDeLista,
     paginaDeListaPorTexto,
+    textoFilaAdmin,
     paginarFilasAdmin,
     paginaDeItemAdmin,
 };

@@ -54,7 +54,6 @@ function campos(valores) {
 
 const ultimo = (mock) => mock.mock.calls.at(-1)[0];
 const idsDeModal = (m) => m.toJSON().components.map((fila) => (fila.component ?? fila.components[0]).custom_id);
-const campoDe = (embed, nombre) => embed.fields.find((f) => f.name === nombre).value;
 const auditoria = (accion) =>
     db.prepare("SELECT details FROM admin_audit WHERE guildId = ? AND action = ? ORDER BY id DESC LIMIT 1").get(G, accion);
 const fila = (userId) => db.prepare("SELECT xp_total, nivel, xp FROM xp_users WHERE guildId = ? AND userId = ?").get(G, userId);
@@ -90,20 +89,20 @@ describe("permisos: solo un admin toca la XP de usuarios", () => {
 });
 
 describe("pantalla de usuarios", () => {
-    test("muestra los cinco botones de gestión", async () => {
+    test("muestra las cuatro acciones en filas y la vuelta a Niveles y al panel", async () => {
         const i = interaccion({ customId: "paneladmin_levels_users" });
 
         expect(await usuarios.boton(i)).toBe(true);
 
-        const embed = ultimo(i.update).embeds[0].data;
-        expect(embed.title).toBe("👤 Gestión XP usuarios");
-        const ids = ultimo(i.update).components[0].components.map((b) => b.data.custom_id);
-        expect(ids).toEqual([
+        const payload = ultimo(i.update);
+        expect(textoV2(payload)).toContain("## 👤 Gestión XP usuarios");
+        expect(idsV2(payload)).toEqual([
             "paneladmin_levels_user_adjust",
             "paneladmin_levels_user_reset",
             "paneladmin_levels_user_view",
             "paneladmin_levels_user_mult",
             "paneladmin_levels_home",
+            "paneladmin_home",
         ]);
     });
 
@@ -294,13 +293,13 @@ describe("ver perfil", () => {
 
         await usuarios.modal(i);
 
-        const embed = ultimo(i.reply).embeds[0].data;
-        expect(embed.description).toContain(`<@${u}>`);
-        expect(embed.description).toContain("**LVL 0**");
-        expect(campoDe(embed, "XP nivel")).toBe(`100/${xp.xpForNextLevel(0, R, u)}`);
-        expect(campoDe(embed, "XP total")).toBe("100");
-        expect(campoDe(embed, "Ranking")).toBe("#2");
-        expect(campoDe(embed, "Multiplicador de coste")).toBe("x1");
+        const cuerpo = textoV2(ultimo(i.reply));
+        expect(cuerpo).toContain(`<@${u}>`);
+        expect(cuerpo).toContain("**LVL 0**");
+        expect(cuerpo).toContain(`XP nivel: **100/${xp.xpForNextLevel(0, R, u)}**`);
+        expect(cuerpo).toContain("XP total: **100**");
+        expect(cuerpo).toContain("Ranking: **#2**");
+        expect(cuerpo).toContain("multiplicador de coste: **x1**");
     });
 
     test("con multiplicador de coste, lo muestra y sube lo que cuesta el nivel", async () => {
@@ -310,9 +309,9 @@ describe("ver perfil", () => {
 
         await usuarios.modal(i);
 
-        const embed = ultimo(i.reply).embeds[0].data;
-        expect(campoDe(embed, "Multiplicador de coste")).toBe("x2");
-        expect(campoDe(embed, "XP nivel")).toBe("0/3200");
+        const cuerpo = textoV2(ultimo(i.reply));
+        expect(cuerpo).toContain("multiplicador de coste: **x2**");
+        expect(cuerpo).toContain("XP nivel: **0/3200**");
     });
 });
 

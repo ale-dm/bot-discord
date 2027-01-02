@@ -3,6 +3,7 @@
 // en memoria real (xpSystem) para comprobar lo que queda guardado.
 const xp = require("../src/systems/xpSystem");
 const { boton, modal, selectCanal } = require("../src/adminPanel/niveles/config");
+const { texto, ids } = require("./helpers/v2");
 
 const G = "g-admin-niveles-config";
 
@@ -36,13 +37,16 @@ const valoresDeModal = (m) => Object.fromEntries(m.toJSON().components.map(valor
 describe("vista de configuración", () => {
     test("muestra los parámetros actuales y los botones de cada ajuste", async () => {
         xp.setConfig(G, "xp_multiplier", 2.5);
+        xp.setConfig(G, "xp_message_base", 25);
         const i = interaccion({ customId: "paneladmin_levels_config" });
         expect(await boton(i)).toBe(true);
-        const embed = ultimo(i.update).embeds[0].data;
-        const multiplicador = embed.fields.find((f) => f.name === "Multiplicador");
-        expect(multiplicador.value).toBe("x2.5");
-        const ids = ultimo(i.update).components.flatMap((f) => f.components.map((c) => c.data.custom_id));
-        expect(ids).toEqual(
+        const payload = ultimo(i.update);
+        const cuerpo = texto(payload);
+        expect(cuerpo).toContain("## ⚙️ Configuración XP");
+        expect(cuerpo).toContain("Base: **25**");
+        expect(cuerpo).toContain("Multiplicador");
+        expect(cuerpo).toContain("**x2.5**");
+        expect(ids(payload)).toEqual(
             expect.arrayContaining([
                 "paneladmin_levels_cfg_msg",
                 "paneladmin_levels_cfg_voice",
@@ -60,20 +64,19 @@ describe("vista de configuración", () => {
         xp.setConfig(G, "streak_enabled", "0");
         const i = interaccion({ customId: "paneladmin_levels_config" });
         await boton(i);
-        const racha = ultimo(i.update).embeds[0].data.fields.find((f) => f.name === "Racha diaria");
-        expect(racha.value).toBe("Desactivada");
+        expect(texto(ultimo(i.update))).toContain("### 🔥 Racha diaria\n-# Desactivada");
     });
 
     test("el canal de anuncios se muestra o dice que no está configurado", async () => {
         xp.setConfig(G, "xp_announce_channel_id", "");
         const sin = interaccion({ customId: "paneladmin_levels_config" });
         await boton(sin);
-        expect(ultimo(sin.update).embeds[0].data.fields.find((f) => f.name === "Canal anuncio").value).toBe("No configurado");
+        expect(texto(ultimo(sin.update))).toContain("### 📢 Canal de anuncios\n-# No configurado");
 
         xp.setConfig(G, "xp_announce_channel_id", "555");
         const con = interaccion({ customId: "paneladmin_levels_config" });
         await boton(con);
-        expect(ultimo(con.update).embeds[0].data.fields.find((f) => f.name === "Canal anuncio").value).toBe("<#555>");
+        expect(texto(ultimo(con.update))).toContain("### 📢 Canal de anuncios\n-# <#555>");
     });
 });
 
@@ -166,11 +169,11 @@ describe("fórmula de XP", () => {
     test("la vista previa lista los niveles con título y el XP acumulado", async () => {
         const i = interaccion({ customId: "paneladmin_levels_formula_preview" });
         expect(await boton(i)).toBe(true);
-        const embed = ultimo(i.reply).embeds[0].data;
-        expect(embed.title).toContain("Vista previa");
-        expect(embed.description).toContain("Fórmula actual");
-        expect(embed.description).toContain("**LVL 5**");
-        expect(embed.description).toContain("XP acumulado");
+        const cuerpo = texto(ultimo(i.reply));
+        expect(cuerpo).toContain("Vista previa de la curva de XP");
+        expect(cuerpo).toContain("Fórmula actual");
+        expect(cuerpo).toContain("LVL 5");
+        expect(cuerpo).toContain("XP acumulado");
     });
 });
 
