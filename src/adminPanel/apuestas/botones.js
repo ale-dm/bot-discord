@@ -1,13 +1,33 @@
-// Panel admin → ⚽ Apuestas, botones: refrescar, avisos (canal, recordatorio, destacado), límites, premios, liquidar
-// ahora y crear la quiniela de cada competición.
+// Panel admin → ⚽ Apuestas, botones: refrescar, avisos (canal, recordatorio, destacado), límites, premios, crear
+// quiniela por deporte, liquidar ahora (resultado en V2 con vuelta) y la pantalla de crear quiniela.
 const { ActionRowBuilder, ChannelSelectMenuBuilder, ChannelType, MessageFlags } = require("discord.js");
 const adminAudit = require("../../systems/adminAudit");
 const guildSettings = require("../../systems/guildSettings");
 const { simpleModal, modalConCampos, SI_NO_NUMERICO } = require("../common");
 const { createLogger } = require("../../core/logger");
-const { buildApuestasHome } = require("./vistas");
+const { paginaDeId } = require("../../paneles/menuPaginado");
+const { responderPantallaAdmin } = require("../pantallaAdmin");
+const { PAGINAS_CREAR, buildApuestasHome, buildApuestasAvisos, buildCrearQuiniela, buildResultadoQuiniela } = require("./vistas");
+const { buildResultadoLiquidacion, buildPaginaResultado, parsearPaginaResultado } = require("./resultado");
 
 const log = createLogger("PanelAdmin");
+const gremioDe = (interaction) => interaction.guild?.name || "";
+
+async function mostrarHome(interaction, aviso = "") {
+    await responderPantallaAdmin(interaction, () => buildApuestasHome(interaction.guildId, { aviso, gremio: gremioDe(interaction) }), {
+        edicion: true,
+    });
+}
+
+async function mostrarAvisos(interaction) {
+    await responderPantallaAdmin(interaction, () => buildApuestasAvisos(interaction.guildId, { gremio: gremioDe(interaction) }), {
+        edicion: true,
+    });
+}
+
+async function mostrarCrear(interaction, pagina = 0) {
+    await responderPantallaAdmin(interaction, () => buildCrearQuiniela({ pagina, gremio: gremioDe(interaction) }), { edicion: true });
+}
 
 async function abrirSelectorCanal(interaction) {
     await interaction.reply({
@@ -29,7 +49,7 @@ async function abrirSelectorCanal(interaction) {
 async function quitarCanal(interaction) {
     guildSettings.setSetting(interaction.guildId, "apuestas.canal_resultados", "");
     adminAudit.logAdminAction({ guildId: interaction.guildId, actorId: interaction.user.id, action: "apuestas.canal.quitar" });
-    await interaction.update(buildApuestasHome(interaction.guildId));
+    await mostrarHome(interaction);
 }
 
 async function abrirModalRecordatorio(interaction) {
@@ -78,7 +98,7 @@ async function alternarDestacado(interaction) {
         action: "apuestas.destacado",
         details: { activo },
     });
-    await interaction.update(buildApuestasHome(interaction.guildId));
+    await mostrarHome(interaction);
 }
 
 const BOTONES_AVISOS = new Map([
@@ -100,19 +120,18 @@ async function liquidarAhora(interaction) {
         resumen = await liquidacion.liquidarApuestas({ origen: `manual:${interaction.user.username}` });
     } catch (e) {
         log.error("Error en la liquidación manual:", e);
-        await interaction.editReply({ content: `❌ ${e.message}` });
+        await interaction.editReply(buildResultadoLiquidacion({ error: e, gremio: gremioDe(interaction) }));
         return true;
     }
     if (!resumen) {
-        await interaction.editReply({ content: "⏳ Ya hay una liquidación en marcha, prueba en un momento." });
+        await interaction.editReply(buildResultadoLiquidacion({ enCurso: true, gremio: gremioDe(interaction) }));
         return true;
     }
     const envios = require("../../discord/envios/apuestas");
-    const { resumenEmbed } = require("../../discord/mensajes/apuestas");
     void envios.avisarGanadores(interaction.client, resumen.pagos);
     void envios.anunciarResultados(interaction.client, resumen);
     void require("../../juegos/retos/retos").actualizarMensajes(interaction.client, resumen.retosCerrados);
-    await interaction.editReply({ embeds: [resumenEmbed(resumen)] });
+    await interaction.editReply(buildResultadoLiquidacion({ resumen, gremio: gremioDe(interaction) }));
     return true;
 }
 
@@ -127,14 +146,38 @@ async function crearQuiniela(interaction) {
             action: "quiniela.create",
             details: { deporte },
         });
-    await interaction.editReply({ content: r.mensaje });
+    await interaction.editReply(buildResultadoQuiniela(r, { gremio: gremioDe(interaction) }));
     return true;
+}
+
+async function mostrarPaginaResultado(interaction, { token, pagina }) {
+    await responderPantallaAdmin(interaction, () => buildPaginaResultado(token, pagina, { gremio: gremioDe(interaction) }), {
+        edicion: true,
+    });
 }
 
 async function handleApuestasButton(interaction) {
     const id = interaction.customId;
     if (id === "paneladmin_apu_home") {
-        await interaction.update(buildApuestasHome(interaction.guildId));
+        await mostrarHome(interaction);
+        return true;
+    }
+    if (id === "paneladmin_apu_avisos") {
+        await mostrarAvisos(interaction);
+        return true;
+    }
+    if (id === "paneladmin_apu_crear") {
+        await mostrarCrear(interaction, 0);
+        return true;
+    }
+    const paginaCrear = paginaDeId(PAGINAS_CREAR, id);
+    if (paginaCrear !== null) {
+        await mostrarCrear(interaction, paginaCrear);
+        return true;
+    }
+    const paginaResultado = parsearPaginaResultado(id);
+    if (paginaResultado) {
+        await mostrarPaginaResultado(interaction, paginaResultado);
         return true;
     }
     const accionAviso = BOTONES_AVISOS.get(id);

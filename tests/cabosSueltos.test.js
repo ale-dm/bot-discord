@@ -9,6 +9,7 @@ const jugadas = require("../src/systems/apuestas/misJugadas");
 const { camposStatsApuestas } = require("../src/paneles/misJugadas");
 const { SECCIONES } = require("../src/commands/general/ayuda").__test;
 const { buildApuestasHome, handleApuestasButton, handleApuestasModal } = require("../src/adminPanel/apuestas");
+const { ids } = require("./helpers/v2");
 
 const G = "g-cabos-sueltos";
 let n = 0;
@@ -95,7 +96,7 @@ describe("combinadas en Mis jugadas y Stats", () => {
 
 describe("premios de la liga en ⚽ Apuestas del panel admin", () => {
     test("el botón abre el modal y el modal guarda los tres premios", async () => {
-        const botones = buildApuestasHome(G).components.flatMap((fila) => fila.components.map((b) => b.data.custom_id));
+        const botones = ids(buildApuestasHome(G));
         expect(botones).toContain("paneladmin_apu_premios");
 
         const showModal = jest.fn(async () => {});

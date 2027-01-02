@@ -2,7 +2,8 @@
 // están en DEPORTES con su clave de The Odds API. Las claves se comprueban con scripts/competicionesOdds.js.
 const { DEPORTES } = require("../src/services/oddsApi");
 const { trozos, MAX_FILA } = require("../src/paneles/filas");
-const { buildApuestasHome } = require("../src/adminPanel/apuestas");
+const { buildCrearQuiniela, MAX_POR_PAGINA } = require("../src/adminPanel/apuestas/vistas");
+const { botones, filas } = require("./helpers/v2");
 
 test("trozos reparte en filas de 5 en orden", () => {
     expect(trozos([1, 2, 3, 4, 5, 6, 7])).toEqual([
@@ -23,10 +24,16 @@ test("las competiciones tienen nombre, emoji y clave de la API", () => {
     }
 });
 
-test("el panel de paneladmin pone cada botón de crear quiniela en una fila de hasta 5", () => {
-    const { components } = buildApuestasHome("g-comp");
-    const filasCrear = components.slice(1, -1); // [acciones, ...crear, avisos]
-    for (const fila of components) expect(fila.components.length).toBeLessThanOrEqual(5);
-    const botones = filasCrear.flatMap((f) => f.components.map((b) => b.data.custom_id));
-    expect(botones).toEqual(Object.keys(DEPORTES).map((k) => `paneladmin_apu_quiniela_${k}`));
+test("el panel de paneladmin pone cada deporte a crear quiniela en su fila, paginado de 6 en 6", () => {
+    const paginas = [0, 1].map((pagina) => buildCrearQuiniela({ pagina }));
+    const ids = paginas.flatMap((p) => botones(p).map((b) => b.custom_id));
+    const crear = ids.filter((id) => id.startsWith("paneladmin_apu_quiniela_"));
+    expect(crear).toEqual(Object.keys(DEPORTES).map((k) => `paneladmin_apu_quiniela_${k}`));
+    expect(MAX_POR_PAGINA).toBe(6);
+    for (const p of paginas) {
+        for (const f of filas(p)) expect(f.components.length).toBeLessThanOrEqual(5);
+        const secciones = JSON.parse(JSON.stringify(p)).components[0].components.filter((c) => c.type === 9);
+        for (const s of secciones) expect(s.accessory.custom_id).toMatch(/^paneladmin_apu_quiniela_/);
+    }
+    expect(JSON.parse(JSON.stringify(paginas[0])).components[0].components.some((c) => c.type === 9)).toBe(true);
 });

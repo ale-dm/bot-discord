@@ -117,7 +117,18 @@ describe("⚽ Apuestas", () => {
     test("la sección enseña lo pendiente y liquidar ahora da el resumen", async () => {
         const home = await boton("paneladmin_apu_home");
         expect(texto(home.update.mock.calls[0][0])).toContain("## ⚽ Apuestas");
-        expect(ids(home.update.mock.calls[0][0])).toContain("paneladmin_apu_quiniela_laliga");
+        expect(ids(home.update.mock.calls[0][0])).toEqual(
+            expect.arrayContaining([
+                "paneladmin_apu_liquidar",
+                "paneladmin_apu_limites",
+                "paneladmin_apu_premios",
+                "paneladmin_apu_crear",
+                "paneladmin_apu_avisos",
+            ]),
+        );
+
+        const crear = await boton("paneladmin_apu_crear");
+        expect(ids(crear.update.mock.calls[0][0])).toContain("paneladmin_apu_quiniela_laliga");
 
         const liquidar = await boton("paneladmin_apu_liquidar");
         expect(liquidar.deferReply).toHaveBeenCalled();

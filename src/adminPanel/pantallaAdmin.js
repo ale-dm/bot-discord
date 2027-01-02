@@ -199,8 +199,8 @@ function filaVolver(customId = ID_VOLVER, etiqueta = ETIQUETA_VOLVER) {
     return filaBotones(botonVolver(customId, etiqueta));
 }
 
-/** Pantalla V2 de una acción (sin dibujo) con su título, detalle y filas; base de confirmaciones y resultados. */
-function pantallaAccionAdmin({ titulo, detalle = "", color = COLOR_ADMIN, filas = [], gremio = "" } = {}) {
+/** Pantalla V2 de una acción (sin dibujo) con su título, detalle, pie opcional y filas; base de confirmaciones y resultados. */
+function pantallaAccionAdmin({ titulo, detalle = "", color = COLOR_ADMIN, filas = [], gremio = "", pie = null } = {}) {
     return pantallaAdmin({
         seccion: "portada",
         titulo: titulo ? `## ${titulo}` : "",
@@ -208,6 +208,7 @@ function pantallaAccionAdmin({ titulo, detalle = "", color = COLOR_ADMIN, filas 
         sinDibujo: true,
         color,
         bloques: detalle ? [detalle] : [],
+        pie,
         filas,
     });
 }
@@ -234,7 +235,7 @@ function pantallaConfirmacionAdmin({
     return pantallaAccionAdmin({ titulo, detalle, color, gremio, filas });
 }
 
-/** Resultado (o error) de una acción en V2, con vuelta a la pantalla de origen. */
+/** Resultado (o error) de una acción en V2, con pie opcional y vuelta a la pantalla de origen. */
 function pantallaResultadoAdmin({
     titulo,
     detalle = "",
@@ -242,9 +243,10 @@ function pantallaResultadoAdmin({
     volverId = ID_VOLVER,
     volverEtiqueta = ETIQUETA_VOLVER,
     gremio = "",
+    pie = null,
 } = {}) {
     const filas = volverId ? [filaVolver(volverId, volverEtiqueta)] : [];
-    return pantallaAccionAdmin({ titulo, detalle, color, gremio, filas });
+    return pantallaAccionAdmin({ titulo, detalle, color, gremio, pie, filas });
 }
 
 module.exports = {
