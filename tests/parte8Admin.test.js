@@ -20,8 +20,13 @@ const db = require("../src/core/db");
 const { getLogStats, setLogLevel } = require("../src/core/logger");
 const paneladmin = require("../src/commands/admin/paneladmin");
 const { texto, ids: idsV2 } = require("./helpers/v2");
+const dibujoAdmin = require("../src/adminPanel/dibujo");
 
 const G = "guild-p8";
+beforeEach(() => {
+    jest.spyOn(dibujoAdmin, "renderizarCabecera").mockResolvedValue(Buffer.from("png-falso"));
+});
+afterEach(() => jest.restoreAllMocks());
 const interaccion = (extra = {}) => ({
     guildId: G,
     guild: { id: G },
@@ -56,12 +61,14 @@ const formulario = async (customId, campos) => {
 };
 const ids = (payload) => idsV2(payload);
 
-test("la pantalla principal tiene las tres secciones nuevas", async () => {
+test("la portada lleva a las tres secciones nuevas", async () => {
     const i = interaccion();
     await paneladmin.run(i.client, i);
-    expect(ids(i.reply.mock.calls[0][0])).toEqual(
-        expect.arrayContaining(["paneladmin_apu_home", "paneladmin_cat_home", "paneladmin_sis_home"]),
-    );
+    const portada = i.editReply.mock.calls[0][0];
+    expect(ids(portada)).toEqual(expect.arrayContaining(["paneladmin_apu_home", "paneladmin_cat_home", "paneladmin_sistema_home"]));
+    const sistema = interaccion({ customId: "paneladmin_sistema_home" });
+    await paneladmin.handleButton(sistema.client, sistema);
+    expect(ids(sistema.update.mock.calls[0][0])).toContain("paneladmin_sis_home");
 });
 
 describe("🛒 Catálogo", () => {

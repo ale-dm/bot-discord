@@ -1395,7 +1395,7 @@ Con `cuando:DD/MM/AAAA HH:MM` (hora de Madrid) el DM queda **programado**: sale 
 
 ### `/paneladmin` 🔒
 
-Panel con botones, todo en mensajes efímeros y en **Components V2** (catálogo incluido; el mismo contenido y los mismos botones de siempre). Las listas y textos largos se paginan con ◀ / ▶ en vez de recortarse, sin perder datos. Cada cambio queda en la **auditoría**.
+Panel con botones, todo en mensajes efímeros y en **Components V2** (catálogo incluido; el mismo contenido y los mismos botones de siempre). La **portada** lleva su cabecera dibujada y una fila por sección con su resumen y **Abrir ▸**: 🏦 Banco y economía, 📈 Niveles y pase, 🛒 Catálogo y tienda, ⚽ Apuestas, 🎬 Plex, Seerr y comunidad, ⚙️ Configuración global y 🩺 Sistema y sonidos, más 🧾 Auditoría y 🔄 Refrescar; las secciones que agrupan varias cosas abren una pantalla intermedia con cada destino en su fila, así que todo sigue a dos pulsaciones como mucho y cada pantalla vuelve a la portada; la de Banco y economía lleva un resumen con usuarios del banco, total en banco, total en efectivo y movimientos totales y de hoy. Las listas y textos largos se paginan con ◀ / ▶ en vez de recortarse, sin perder datos. Cada cambio queda en la **auditoría**.
 
 | Sección | Qué se puede hacer |
 |---|---|

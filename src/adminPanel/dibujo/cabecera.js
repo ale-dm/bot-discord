@@ -40,13 +40,13 @@ const CABECERAS = {
     comunidad: {
         icono: "comunidad",
         titulo: "PLEX, SEERR Y COMUNIDAD",
-        detalle: "Plex, Seerr, comunidad, tickets y sorteos",
+        detalle: "Plex, Seerr, cumpleaños, bienvenida y sugerencias",
         tituloTexto: "## 🎬 Plex, Seerr y comunidad",
     },
     config: {
         icono: "config",
         titulo: "CONFIGURACIÓN GLOBAL",
-        detalle: "Duende, casino, tienda, ACL y eventos",
+        detalle: "Duende, casino, tienda, ACL, impuestos y comunidad",
         tituloTexto: "## ⚙️ Configuración global",
     },
     sistema: {

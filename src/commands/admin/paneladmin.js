@@ -4,7 +4,8 @@ const { interaccionV2 } = require("../../paneles/v2");
 
 const log = createLogger("PanelAdmin");
 const { isAdmin } = require("../../adminPanel/common");
-const { buildMainEmbed, buildMainRows } = require("../../adminPanel/views");
+const { handleInicioButton, construirPortada } = require("../../adminPanel/intermedias");
+const { responderPantallaAdmin } = require("../../adminPanel/pantallaAdmin");
 const { handleBankButton, handleBankModal, handleBankUserSelect } = require("../../adminPanel/bank");
 const {
     handleLevelsButton,
@@ -47,6 +48,28 @@ const { handleCalendarioButton, handleCalendarioModal, handleCalendarioSelect } 
 const { handleEleccionesButton, handleEleccionesModal } = require("../../adminPanel/elecciones");
 const { handleEconomiaExtraButton, handleEconomiaExtraModal } = require("../../adminPanel/economiaExtra");
 
+/** Avisa de un fallo aunque la interacción ya se haya diferido o respondido (evita «pensando…» colgado). */
+async function avisarError(interaction, mensaje, { editarDiferido = false } = {}) {
+    const aviso = { content: mensaje, flags: MessageFlags.Ephemeral };
+    try {
+        if (!interaction.deferred && !interaction.replied) {
+            await interaction.reply(aviso);
+        } else if (
+            interaction.deferred &&
+            (editarDiferido || interaction.ephemeral === true) &&
+            typeof interaction.editReply === "function"
+        ) {
+            await interaction.editReply({ content: mensaje });
+        } else if (typeof interaction.followUp === "function") {
+            await interaction.followUp(aviso);
+        } else {
+            await interaction.editReply({ content: mensaje });
+        }
+    } catch (e) {
+        log.debug(`No se pudo avisar del error: ${e.message}`);
+    }
+}
+
 /**
  * Un manejador de componentes del panel. Solo para admins. Si `antes` devuelve true, ya está resuelto. Si no, prueba
  * los pasos en orden y el primero que reconoce la interacción (devuelve true) gana. Un error se avisa en privado.
@@ -65,11 +88,7 @@ function manejador(nombre, mensajeError, pasos, antes = null) {
             }
         } catch (err) {
             log.error(`${nombre} falló (${interaction.customId || "/paneladmin"}):`, err);
-            try {
-                await interaction.reply({ content: mensajeError, flags: MessageFlags.Ephemeral });
-            } catch (e) {
-                log.debug(`No se pudo avisar del error: ${e.message}`);
-            }
+            await avisarError(interaction, mensajeError);
         }
     };
 }
@@ -138,14 +157,10 @@ module.exports = {
                 await interaction.reply({ content: "No tienes permisos para usar este comando.", flags: MessageFlags.Ephemeral });
                 return;
             }
-            await interaction.reply({ embeds: [buildMainEmbed(client)], components: buildMainRows(), flags: MessageFlags.Ephemeral });
+            await responderPantallaAdmin(interaction, () => construirPortada(interaction), { edicion: false, efimero: true });
         } catch (err) {
             log.error(`run falló (${interaction.customId || "/paneladmin"}):`, err);
-            try {
-                await interaction.reply({ content: "Error al abrir panel admin.", flags: MessageFlags.Ephemeral });
-            } catch (e) {
-                log.debug(`No se pudo avisar del error: ${e.message}`);
-            }
+            await avisarError(interaction, "Error al abrir panel admin.", { editarDiferido: true });
         }
     },
 
@@ -177,11 +192,7 @@ module.exports = {
             handleEleccionesButton,
             handleEconomiaExtraButton,
         ],
-        async (client, interaction) => {
-            if (interaction.customId !== "paneladmin_home") return false;
-            await interaction.update({ embeds: [buildMainEmbed(client)], components: buildMainRows() });
-            return true;
-        },
+        async (client, interaction) => handleInicioButton(interaction),
     ),
 
     handleModal: manejador("handleModal", "Error al procesar formulario.", [

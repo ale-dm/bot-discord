@@ -140,8 +140,10 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   `src/paneles/menuPaginado.js`) para que ninguna pantalla pase de 40 componentes ni 4.000 caracteres contando
   etiquetas sin perder datos. Los mensajes publicados desde el panel quedan fuera de la épica. #1345 deja la base
   visual V2 del panel (`src/adminPanel/pantallaAdmin.js`) y las cabeceras dibujadas fijas por sección
-  (`src/adminPanel/dibujo/`), con respaldo sin imagen, sin cambiar todavía la portada. Sigue #1346 (portada por
-  secciones), la fase 3 y las pruebas manuales en Discord (T-181 y T-182).
+  (`src/adminPanel/dibujo/`), con respaldo sin imagen. #1346 rehace la portada con cabecera dibujada, 7 filas de
+  secciones con su resumen y «Abrir ▸», Auditoría y Refrescar, y cuatro pantallas intermedias (banco, niveles y pase,
+  Plex/Seerr/comunidad y sistema/sonidos); con ella cierra la fase 2. Sigue la fase 3 (#1347-#1350) y las pruebas
+  manuales en Discord (T-181 a T-183).
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
   bot por nivel (`src/systems/ventajas.js`). Los roles de administración ya solo dan acceso a canales.
 - **Releases por versión**: desde #835 cada PR `developer → main` es una release con versión `vX.Y.Z` en `package.json`,

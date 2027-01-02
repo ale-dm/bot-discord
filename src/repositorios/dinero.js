@@ -7,6 +7,8 @@ const historialGlobal = (limite, desplazamiento) =>
         .prepare("SELECT userId, fecha, descripcion, cantidad FROM historial ORDER BY fecha DESC LIMIT ? OFFSET ?")
         .all(limite, desplazamiento);
 const totalMovimientos = () => db.prepare("SELECT COUNT(*) as total FROM historial").get().total || 0;
+const totalMovimientosDesde = (fechaIso) =>
+    db.prepare("SELECT COUNT(*) as total FROM historial WHERE fecha >= ?").get(String(fechaIso)).total || 0;
 const ultimosMovimientos = (userId, n) =>
     db.prepare("SELECT fecha, descripcion, cantidad FROM historial WHERE userId = ? ORDER BY fecha DESC LIMIT ?").all(userId, n);
 const borrarHistorial = (userId) => db.prepare("DELETE FROM historial WHERE userId = ?").run(userId);
@@ -37,6 +39,7 @@ const canalLegadoTienda = () => db.prepare("SELECT valor FROM config WHERE clave
 module.exports = {
     historialGlobal,
     totalMovimientos,
+    totalMovimientosDesde,
     ultimosMovimientos,
     borrarHistorial,
     resetearCuenta,
