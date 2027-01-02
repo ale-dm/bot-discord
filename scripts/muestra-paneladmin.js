@@ -1,5 +1,6 @@
-// 📸 Muestras reales del panel admin en Components V2 (#1343, #1344 y #1346): portada con su cabecera dibujada y las
-// cuatro pantallas intermedias, una sección (catálogo y Config Global),
+// 📸 Muestras reales del panel admin en Components V2 (#1343, #1344, #1346 y #1347): portada con su cabecera
+// dibujada, las cuatro pantallas intermedias y el banco entero (portada, prompts, confirmaciones, resultados,
+// cancelación, búsqueda, errores e historial global), una sección (catálogo y Config Global),
 // una confirmación, el resultado de una acción, Estadísticas con su gráfica y los casos largos paginados (primera y
 // última página): ficha de perfil lleno, ACL con 100 reglas, Plex con 40 vínculos, impuestos con 100 reglas y
 // pronunciación con 50 entradas. Además saca las cabeceras dibujadas por sección de la base visual (#1345), con
@@ -270,6 +271,88 @@ function prepararCasosLargos() {
     }
 }
 
+async function guardarBanco() {
+    const panel = (customId, extra = {}) => interaccion({ customId, ...extra });
+    const guardar = (archivo, nombre, payload) => guardarPantalla(archivo, nombre, payload);
+
+    for (const [archivo, nombre, id] of [
+        ["01b2-banco-modificar-prompt", "Panel admin · Banco: elegir usuario para modificar saldo", "paneladmin_bank_modificar"],
+        ["01b3-banco-borrar-prompt", "Panel admin · Banco: elegir usuario para borrar historial", "paneladmin_bank_borrarhistorial"],
+    ]) {
+        const it = panel(id);
+        await paneladmin.handleButton(it.client, it);
+        await guardar(archivo, nombre, ultimo(it.editReply));
+    }
+
+    const historial = panel("paneladmin_bank_historialglobal");
+    await paneladmin.handleButton(historial.client, historial);
+    await guardar("01b4-banco-historial-global", "Panel admin · Banco: historial global", ultimo(historial.editReply));
+
+    const economia = panel("paneladmin_cfg_economia");
+    await paneladmin.handleButton(economia.client, economia);
+    await guardar("01b5-banco-economia-deposito", "Panel admin · Economía y depósito", ultimo(economia.update));
+
+    const buscar = panel("paneladmin_bank_buscarusuario_modal", {
+        fields: { getSelectedUsers: () => new Map([[VICTIMA, {}]]) },
+    });
+    buscar.guild.members.fetch = async () => ({ id: VICTIMA, user: { tag: "victima#1", username: "victima" } });
+    await paneladmin.handleModal(buscar.client, buscar);
+    await guardar("05d-banco-buscar-usuario", "Panel admin · Banco: búsqueda de usuario", ultimo(buscar.editReply));
+
+    const sinCuenta = panel("paneladmin_bank_buscarusuario_modal", {
+        fields: { getSelectedUsers: () => new Map([["111111111111111111", {}]]) },
+    });
+    sinCuenta.guild.members.fetch = async () => ({ id: "111111111111111111", user: { tag: "nadie#1", username: "nadie" } });
+    await paneladmin.handleModal(sinCuenta.client, sinCuenta);
+    await guardar("05e-banco-buscar-sin-cuenta", "Panel admin · Banco: usuario sin cuenta", ultimo(sinCuenta.editReply));
+
+    const noEncontrado = panel("paneladmin_bank_buscarusuario_modal", {
+        fields: { getSelectedUsers: () => new Map([["222222222222222222", {}]]) },
+    });
+    noEncontrado.guild.members.fetch = async () => null;
+    await paneladmin.handleModal(noEncontrado.client, noEncontrado);
+    await guardar("05f-banco-buscar-no-encontrado", "Panel admin · Banco: usuario no encontrado", ultimo(noEncontrado.editReply));
+
+    const confirmar = panel("paneladmin_bank_resetear_select", { values: [VICTIMA] });
+    await paneladmin.handleUserSelect(confirmar.client, confirmar);
+    await guardar("04-confirmacion-banco", "Panel admin · Confirmar reseteo de saldo", ultimo(confirmar.editReply));
+
+    const confirmarBorrar = panel("paneladmin_bank_borrarhistorial_select", { values: [VICTIMA] });
+    await paneladmin.handleUserSelect(confirmarBorrar.client, confirmarBorrar);
+    await guardar("04b-confirmacion-banco-borrar", "Panel admin · Confirmar borrado de historial", ultimo(confirmarBorrar.editReply));
+
+    const cancelar = panel("paneladmin_cancel");
+    await paneladmin.handleButton(cancelar.client, cancelar);
+    await guardar("05c-banco-cancelada", "Panel admin · Banco: acción cancelada", ultimo(cancelar.editReply));
+
+    const resultado = panel(`paneladmin_bank_confirm_reset_${VICTIMA}`);
+    await paneladmin.handleButton(resultado.client, resultado);
+    await guardar("05-resultado-banco", "Panel admin · Usuario reseteado", ultimo(resultado.editReply));
+
+    const borrado = panel(`paneladmin_bank_confirm_borrar_${VICTIMA}`);
+    await paneladmin.handleButton(borrado.client, borrado);
+    await guardar("05b-resultado-banco-borrar", "Panel admin · Historial borrado", ultimo(borrado.editReply));
+
+    const saldo = (cantidad, tipo) =>
+        panel(`paneladmin_bank_modificar_modal_${VICTIMA}`, {
+            fields: {
+                getTextInputValue: (c) => (c === "cantidad" ? String(cantidad) : tipo),
+                getStringSelectValues: () => [tipo],
+            },
+        });
+    const saldoOk = saldo("250", "efectivo");
+    await paneladmin.handleModal(saldoOk.client, saldoOk);
+    await guardar("05g-banco-saldo-ok", "Panel admin · Banco: saldo actualizado", ultimo(saldoOk.editReply));
+
+    const tipoMalo = saldo("250", "tarjeta");
+    await paneladmin.handleModal(tipoMalo.client, tipoMalo);
+    await guardar("05h-banco-saldo-tipo-invalido", "Panel admin · Banco: destino inválido", ultimo(tipoMalo.editReply));
+
+    const cantidadMala = saldo("muchas", "efectivo");
+    await paneladmin.handleModal(cantidadMala.client, cantidadMala);
+    await guardar("05i-banco-saldo-cantidad-invalida", "Panel admin · Banco: cantidad no numérica", ultimo(cantidadMala.editReply));
+}
+
 async function main() {
     panelStats.opciones.ahora = () => AHORA;
     prepararDatos();
@@ -298,13 +381,7 @@ async function main() {
     await paneladmin.handleButton(config.client, config);
     await guardarPantalla("03-config-global", "Panel admin · Configuración Global", ultimo(config.update));
 
-    const confirmar = interaccion({ customId: "paneladmin_bank_resetear_select", values: [VICTIMA] });
-    await paneladmin.handleUserSelect(confirmar.client, confirmar);
-    await guardarPantalla("04-confirmacion-banco", "Panel admin · Confirmar reseteo de saldo", ultimo(confirmar.reply));
-
-    const resultado = interaccion({ customId: `paneladmin_bank_confirm_reset_${VICTIMA}` });
-    await paneladmin.handleButton(resultado.client, resultado);
-    await guardarPantalla("05-resultado-banco", "Panel admin · Usuario reseteado", ultimo(resultado.update));
+    await guardarBanco();
 
     const stats = interaccion({ customId: "paneladmin_stats_home" });
     await paneladmin.handleButton(stats.client, stats);

@@ -12,6 +12,11 @@ const dibujo = require("./dibujo");
 
 // Acento dorado de la tienda (muestra aprobada) para todas las pantallas del panel.
 const COLOR_ADMIN = COLOR_TIENDA;
+// Colores de las pantallas de confirmación y resultado (reutilizables por todas las secciones).
+const COLOR_EXITO = 0x2ecc40;
+const COLOR_AVISO = 0xffa500;
+const COLOR_ERROR = 0xe74c3c;
+const COLOR_NEUTRO = 0x95a5a6;
 const ID_VOLVER = "paneladmin_home";
 const ETIQUETA_VOLVER = "◀ Panel principal";
 
@@ -144,14 +149,69 @@ function filaVolver(customId = ID_VOLVER, etiqueta = ETIQUETA_VOLVER) {
     return filaBotones(botonVolver(customId, etiqueta));
 }
 
+/** Pantalla V2 de una acción (sin dibujo) con su título, detalle y filas; base de confirmaciones y resultados. */
+function pantallaAccionAdmin({ titulo, detalle = "", color = COLOR_ADMIN, filas = [], gremio = "" } = {}) {
+    return pantallaAdmin({
+        seccion: "portada",
+        titulo: titulo ? `## ${titulo}` : "",
+        gremio,
+        sinDibujo: true,
+        color,
+        bloques: detalle ? [detalle] : [],
+        filas,
+    });
+}
+
+/** Confirmación V2 con ✅ Sí / ❌ Cancelar y vuelta a la pantalla de origen (común a todas las secciones). */
+function pantallaConfirmacionAdmin({
+    titulo,
+    detalle = "",
+    confirmarId,
+    confirmarEtiqueta = "✅ Sí",
+    cancelarId = "paneladmin_cancel",
+    cancelarEtiqueta = "❌ Cancelar",
+    volverId = ID_VOLVER,
+    volverEtiqueta = ETIQUETA_VOLVER,
+    color = COLOR_AVISO,
+    gremio = "",
+} = {}) {
+    const acciones = [];
+    if (confirmarId) acciones.push(boton(confirmarId, confirmarEtiqueta, ButtonStyle.Danger));
+    if (cancelarId) acciones.push(boton(cancelarId, cancelarEtiqueta, ButtonStyle.Secondary));
+    const filas = [];
+    if (acciones.length) filas.push(filaBotones(...acciones));
+    if (volverId) filas.push(filaVolver(volverId, volverEtiqueta));
+    return pantallaAccionAdmin({ titulo, detalle, color, gremio, filas });
+}
+
+/** Resultado (o error) de una acción en V2, con vuelta a la pantalla de origen. */
+function pantallaResultadoAdmin({
+    titulo,
+    detalle = "",
+    color = COLOR_EXITO,
+    volverId = ID_VOLVER,
+    volverEtiqueta = ETIQUETA_VOLVER,
+    gremio = "",
+} = {}) {
+    const filas = volverId ? [filaVolver(volverId, volverEtiqueta)] : [];
+    return pantallaAccionAdmin({ titulo, detalle, color, gremio, filas });
+}
+
 module.exports = {
     COLOR_ADMIN,
+    COLOR_EXITO,
+    COLOR_AVISO,
+    COLOR_ERROR,
+    COLOR_NEUTRO,
     ID_VOLVER,
     ETIQUETA_VOLVER,
     textoGremio,
     datosCabecera,
     metaCabeceraAdmin,
     pantallaAdmin,
+    pantallaAccionAdmin,
+    pantallaConfirmacionAdmin,
+    pantallaResultadoAdmin,
     avisoAdmin,
     responderPantallaAdmin,
     cuerpoNueva,
