@@ -8,6 +8,7 @@ const rolesTemporales = require("../src/systems/rolesTemporales");
 const envios = require("../src/discord/envios/rolesTemporales");
 const paneladmin = require("../src/commands/admin/paneladmin");
 const { buildConfigHome } = require("../src/adminPanel/settings/vistas");
+const { texto: textoV2, ids: idsV2 } = require("./helpers/v2");
 
 const G = "g-roles-temp";
 const DIA = rolesTemporales.DIA_MS;
@@ -278,8 +279,8 @@ describe("el panel admin (#543)", () => {
             ...extra,
         };
     }
-    const texto = (payload) => `${payload.content ?? ""} ${payload.embeds?.[0]?.data?.description ?? ""}`;
-    const ids = (payload) => payload.components.flatMap((f) => f.toJSON().components.map((c) => c.custom_id));
+    const texto = (payload) => textoV2(payload);
+    const ids = (payload) => idsV2(payload);
 
     test("⚙️ Config Global tiene la entrada y no pasa de 5 filas", () => {
         const p = buildConfigHome(G);

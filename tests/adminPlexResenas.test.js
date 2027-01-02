@@ -8,6 +8,7 @@ const plexLinks = require("../src/systems/plexLinks");
 const pedidos = require("../src/systems/plexResenas/pedidos");
 const paneladmin = require("../src/commands/admin/paneladmin");
 const { buildResenasAdmin } = require("../src/adminPanel/plex/resenas");
+const { texto: textoV2, selects: selectsV2, botones: botonesV2 } = require("./helpers/v2");
 
 const G = "guild-admin-resenas";
 let siguiente = 1;
@@ -147,12 +148,12 @@ describe("borrar una reseña", () => {
         resena({ userId: "ana", titulo: "Película Oculta", anio: 2020, oculto: 1 });
 
         const busca = await formulario("paneladmin_plex_resenas_borrar_modal", { titulo: "pelicula OCULTA", anio: "" });
-        const token = busca.reply.mock.calls[0][0].components[0].components[0].options[0].data.value;
+        const token = selectsV2(busca.reply.mock.calls[0][0])[0].options[0].value;
         expect(token).toMatch(/^[0-9a-f]{12}$/);
 
         const elige = await menu("paneladmin_plex_resenas_pick", [token]);
-        const confirmar = elige.update.mock.calls[0][0].components[0].components;
-        expect(confirmar[0].data.custom_id).toBe(`paneladmin_plex_resenas_si_${token}`);
+        const confirmar = botonesV2(elige.update.mock.calls[0][0]);
+        expect(confirmar[0].custom_id).toBe(`paneladmin_plex_resenas_si_${token}`);
 
         await boton(`paneladmin_plex_resenas_si_${token}`);
         const quedan = db.prepare("SELECT COUNT(*) AS n FROM plex_resenas WHERE guildId = ? AND titulo = 'Película Oculta'").get(G).n;
@@ -160,7 +161,7 @@ describe("borrar una reseña", () => {
         expect(auditoria()).toContain("plex.resena_borrar");
 
         const otra = await boton(`paneladmin_plex_resenas_si_${token}`);
-        expect(otra.update).toHaveBeenCalledWith(expect.objectContaining({ content: expect.stringContaining("caducado") }));
+        expect(textoV2(otra.update.mock.calls[0][0])).toContain("caducado");
     });
 
     test("un título sin reseñas lo dice y no ofrece nada que borrar", async () => {

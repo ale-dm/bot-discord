@@ -119,6 +119,7 @@ function copiarPropiedades(payload, cambios) {
 }
 
 function marcarEdicion(salida) {
+    salida.flags = numeroFlags(salida.flags) & ~MessageFlags.Ephemeral;
     salida.content = null;
     salida.embeds = [];
     // Si el payload conserva a propósito un adjunto ya subido (lista `{ id, filename }`), no se vacía.
@@ -181,13 +182,27 @@ function aV2(payload = {}, { edicion = false } = {}) {
 
 const METODOS_EDICION = ["update", "editReply"];
 const METODOS_NUEVOS = ["reply", "followUp"];
+const METODOS_DIFERIR = ["deferReply", "deferUpdate"];
 
 function convertirPayload(payload, edicion) {
     if (typeof payload === "string") return edicion ? aV2({ content: payload }, { edicion }) : payload;
     if (!payload || typeof payload !== "object") return payload;
     if (esV2(payload) || tieneContenedor(payload.components)) return sanearV2(payload, edicion);
-    const conPantalla = Array.isArray(payload.embeds) || Array.isArray(payload.components);
+    const conPantalla =
+        (Array.isArray(payload.embeds) && payload.embeds.length > 0) ||
+        (Array.isArray(payload.components) && payload.components.length > 0);
     return edicion || conPantalla ? aV2(payload, { edicion }) : payload;
+}
+
+/** Si el payload trae ya una pantalla (V2 o clásica con embeds/filas) que hay que convertir. */
+function tienePantallaPayload(payload) {
+    if (!payload || typeof payload !== "object") return false;
+    return (
+        esV2(payload) ||
+        tieneContenedor(payload.components) ||
+        (Array.isArray(payload.embeds) && payload.embeds.length > 0) ||
+        (Array.isArray(payload.components) && payload.components.length > 0)
+    );
 }
 
 /** La misma pantalla como mensaje nuevo privado en Components V2. */
@@ -219,17 +234,31 @@ async function caerAPrivado(target, prop, original) {
  */
 function interaccionV2(interaction, { caerAPrivado: conCaida = false, log = null } = {}) {
     if (!interaction || interaction.__v2Casino) return interaction;
+    // Recuerda si la respuesta se difirió con deferUpdate (edita el mensaje) o deferReply (abre uno nuevo):
+    // el editReply de un deferReply sin pantalla (texto y/o fichero) es una respuesta nueva y sigue igual.
+    let diferido = null;
     return new Proxy(interaction, {
         get(target, prop) {
             if (prop === "__v2Casino") return true;
             const valor = Reflect.get(target, prop, target);
             if (typeof valor !== "function") return valor;
+            if (METODOS_DIFERIR.includes(prop)) {
+                return async (...args) => {
+                    const resultado = await valor.apply(target, args);
+                    diferido = prop;
+                    return resultado;
+                };
+            }
             if (!METODOS_EDICION.includes(prop) && !METODOS_NUEVOS.includes(prop)) return valor.bind(target);
             const edicion = METODOS_EDICION.includes(prop);
             return async (...args) => {
                 const original = args[0];
+                const respuestaNueva = prop === "editReply" && diferido === "deferReply";
+                // El editReply de un deferReply que solo manda texto y/o un fichero (CSV, audio) es una respuesta nueva
+                // clásica: no se convierte. Si trae pantalla (o es un deferUpdate), se edita ya en V2.
+                const comoEdicion = edicion && !(respuestaNueva && !tienePantallaPayload(original));
                 if (args.length) {
-                    const convertido = convertirPayload(original, edicion);
+                    const convertido = convertirPayload(original, comoEdicion);
                     if (convertido !== undefined) args[0] = convertido;
                 }
                 try {

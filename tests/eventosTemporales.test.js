@@ -6,7 +6,7 @@ const xp = require("../src/systems/xpSystem");
 const tx = require("../src/systems/casinoTransactions");
 const casino = require("../src/paneles/casino");
 const paneladmin = require("../src/commands/admin/paneladmin");
-const { texto: textoV2 } = require("./helpers/v2");
+const { texto: textoV2, campos: camposV2 } = require("./helpers/v2");
 
 const G = "g-eventos";
 // Miércoles 14 de octubre de 2026: 20:30 y 19:30 en Madrid. Sábado 17 a mediodía. Viernes 16 a las 23:30 en Madrid.
@@ -109,7 +109,7 @@ describe("/paneladmin → ⚙️ Config Global → 🎉 Eventos", () => {
                 getRadioGroup: (k) => campos[k] ?? "",
             },
         });
-    const campos = (payload) => Object.fromEntries(payload.embeds[0].data.fields.map((f) => [f.name, f.value]));
+    const campos = (payload) => camposV2(payload);
 
     test("pantalla, formularios y validación", async () => {
         const home = interaccion({ customId: "paneladmin_cfg_home" });

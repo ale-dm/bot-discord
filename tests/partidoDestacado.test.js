@@ -8,6 +8,7 @@ const destacadoEnvios = require("../src/discord/envios/destacado");
 const { mensajeDestacado } = require("../src/discord/mensajes/destacado");
 const apuestas = require("../src/juegos/apuestas/apuestas");
 const paneladmin = require("../src/commands/admin/paneladmin");
+const { campo, botones } = require("./helpers/v2");
 
 // 15 de octubre de 2026 a las 10:30 en Madrid (08:30 UTC).
 const AHORA = Date.UTC(2026, 9, 15, 8, 30);
@@ -116,8 +117,8 @@ test("/paneladmin → ⚽ Apuestas: activar y desactivar el destacado", async ()
         await paneladmin.handleButton(null, i);
         const payload = i.update.mock.calls[0][0];
         return {
-            avisos: payload.embeds[0].data.fields.find((f) => f.name === "📢 Avisos").value,
-            boton: payload.components.flatMap((r) => r.toJSON().components).find((c) => c.custom_id === "paneladmin_apu_destacado").label,
+            avisos: campo(payload, "📢 Avisos"),
+            boton: botones(payload).find((c) => c.custom_id === "paneladmin_apu_destacado").label,
         };
     };
     let p = await pulsar("paneladmin_apu_home");

@@ -19,6 +19,7 @@ const path = require("path");
 const db = require("../src/core/db");
 const { getLogStats, setLogLevel } = require("../src/core/logger");
 const paneladmin = require("../src/commands/admin/paneladmin");
+const { texto, ids: idsV2 } = require("./helpers/v2");
 
 const G = "guild-p8";
 const interaccion = (extra = {}) => ({
@@ -53,7 +54,7 @@ const formulario = async (customId, campos) => {
     await paneladmin.handleModal(i.client, i);
     return i;
 };
-const ids = (payload) => payload.components.flatMap((r) => r.components.map((b) => b.data.custom_id));
+const ids = (payload) => idsV2(payload);
 
 test("la pantalla principal tiene las tres secciones nuevas", async () => {
     const i = interaccion();
@@ -71,7 +72,7 @@ describe("🛒 Catálogo", () => {
             tipo: "consumible",
             extra: "monedas:50",
         });
-        expect(crear.update.mock.calls[0][0].embeds[0].data.description).toMatch(/Poción\*\* creado/);
+        expect(texto(crear.update.mock.calls[0][0])).toMatch(/Poción\*\* creado/);
         const obj = db.prepare("SELECT * FROM objeto WHERE nombre = 'Poción'").get();
         expect(obj).toMatchObject({ tipo: "consumible", efecto: "monedas:50" });
 
@@ -108,21 +109,21 @@ describe("🛒 Catálogo", () => {
 describe("⚽ Apuestas", () => {
     test("la sección enseña lo pendiente y liquidar ahora da el resumen", async () => {
         const home = await boton("paneladmin_apu_home");
-        expect(home.update.mock.calls[0][0].embeds[0].data.title).toBe("⚽ Apuestas");
+        expect(texto(home.update.mock.calls[0][0])).toContain("## ⚽ Apuestas");
         expect(ids(home.update.mock.calls[0][0])).toContain("paneladmin_apu_quiniela_laliga");
 
         const liquidar = await boton("paneladmin_apu_liquidar");
         expect(liquidar.deferReply).toHaveBeenCalled();
-        expect(liquidar.editReply.mock.calls[0][0].embeds[0].data.description).toMatch(/Apuestas ganadoras:\*\* 2/);
+        expect(texto(liquidar.editReply.mock.calls[0][0])).toMatch(/Apuestas ganadoras:\*\* 2/);
     });
 });
 
 describe("🩺 Sistema", () => {
     test("diagnóstico, TTCL y nivel de log", async () => {
         const home = await boton("paneladmin_sis_home");
-        expect(home.update.mock.calls[0][0].embeds[0].data.title).toBe("🩺 Diagnóstico del bot");
+        expect(texto(home.update.mock.calls[0][0])).toContain("## 🩺 Diagnóstico del bot");
         const ttcl = await boton("paneladmin_sis_ttcl");
-        expect(ttcl.update.mock.calls[0][0].embeds[0].data.title).toBe("💎 Diagnóstico TTCL");
+        expect(texto(ttcl.update.mock.calls[0][0])).toContain("## 💎 Diagnóstico TTCL");
 
         const antes = getLogStats().level;
         const select = interaccion({ customId: "paneladmin_sis_log", values: ["warn"] });

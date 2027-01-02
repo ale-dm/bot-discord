@@ -1,5 +1,6 @@
 const { SlashCommandBuilder, PermissionFlagsBits, MessageFlags } = require("discord.js");
 const { createLogger } = require("../../core/logger");
+const { interaccionV2 } = require("../../paneles/v2");
 
 const log = createLogger("PanelAdmin");
 const { isAdmin } = require("../../adminPanel/common");
@@ -52,6 +53,7 @@ const { handleEconomiaExtraButton, handleEconomiaExtraModal } = require("../../a
  */
 function manejador(nombre, mensajeError, pasos, antes = null) {
     return async (client, interaction) => {
+        interaction = interaccionV2(interaction, { caerAPrivado: true, log });
         try {
             if (!isAdmin(interaction)) {
                 await interaction.reply({ content: "No tienes permisos.", flags: MessageFlags.Ephemeral });
@@ -130,6 +132,7 @@ module.exports = {
         .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
 
     async run(client, interaction) {
+        interaction = interaccionV2(interaction, { caerAPrivado: true, log });
         try {
             if (!isAdmin(interaction)) {
                 await interaction.reply({ content: "No tienes permisos para usar este comando.", flags: MessageFlags.Ephemeral });

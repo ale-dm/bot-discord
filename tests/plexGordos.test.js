@@ -1,5 +1,6 @@
 // 🎰 Roles por Gordos del Plex (F-PX-13): un rol al llegar a 1, 5 y 10 logros de Plex de dificultad 🎰, elegidos en
 // Panel admin → Plex → 🏆 Trofeos → 🎰 Roles de Gordos y dados después de cada cálculo de los logros de Plex.
+const { MessageFlags } = require("discord.js");
 const { db, nuevoGuild, ver, vincular } = require("./ayudaPlex");
 const guildSettings = require("../src/systems/guildSettings");
 const achievements = require("../src/systems/achievementsSystem");
@@ -10,7 +11,7 @@ const { buildPlexTrofeos, handlePlexButton } = require("../src/adminPanel/plex")
 const paneladmin = require("../src/commands/admin/paneladmin");
 const perfilPanel = require("../src/paneles/perfil");
 const { createComponentRouter } = require("../src/core/componentRouter");
-const { texto: textoV2 } = require("./helpers/v2");
+const { texto: textoV2, filas: filasV2 } = require("./helpers/v2");
 
 const GORDOS = achievements.CATALOG.filter((a) => a.category === "plex" && a.dificultad === "gordo").map((a) => a.id);
 const completar = (g, userId, ids) => {
@@ -166,9 +167,9 @@ describe("Panel admin → Plex → 🏆 Trofeos → 🎰 Roles de Gordos", () =>
     test("el botón abre un menú de roles por umbral, con el elegido marcado", async () => {
         const i = interaccion({ customId: "paneladmin_plex_gordos" });
         expect(await handlePlexButton(i)).toBe(true);
-        const { components, flags } = i.reply.mock.calls[0][0];
+        const { flags } = i.reply.mock.calls[0][0];
         expect(flags).toBeDefined();
-        const menus = components.map((f) => f.toJSON().components[0]);
+        const menus = filasV2(i.reply.mock.calls[0][0]).flatMap((f) => f.components);
         expect(menus.map((m) => [m.custom_id, m.type, m.min_values, m.max_values])).toEqual([
             ["paneladmin_plex_gordos_rol_1", 6, 0, 1],
             ["paneladmin_plex_gordos_rol_5", 6, 0, 1],
@@ -184,8 +185,8 @@ describe("Panel admin → Plex → 🏆 Trofeos → 🎰 Roles de Gordos", () =>
         expect(ruta.method).toBe("handleRoleSelect");
         await paneladmin[ruta.method](null, i);
         expect(guildSettings.getSettings(g).plex.rol_gordos_1).toBe("rol1");
-        expect(i.update.mock.calls[0][0].content).toMatch(/1 → <@&rol1> · 5 → <@&rol5>/);
-        expect(i.update.mock.calls[0][0]).not.toHaveProperty("flags");
+        expect(textoV2(i.update.mock.calls[0][0])).toMatch(/1 → <@&rol1> · 5 → <@&rol5>/);
+        expect(i.update.mock.calls[0][0].flags & MessageFlags.Ephemeral).toBe(0);
         for (let n = 0; n < 50 && !rolesDe(i.guild, "disc-1").length; n++) await new Promise((r) => setTimeout(r, 10));
         expect(rolesDe(i.guild, "disc-1")).toEqual(["rol1", "rol5"]);
         const auditoria = db.prepare("SELECT action, details FROM admin_audit WHERE guildId = ? ORDER BY rowid DESC LIMIT 1").get(g);

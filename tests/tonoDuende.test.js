@@ -20,6 +20,7 @@ const guildSettings = require("../src/systems/guildSettings");
 const { ajusteDeTono, dentroDeHoras } = require("../src/systems/duende/tono");
 const duende = require("../src/commands/duende/duende");
 const paneladmin = require("../src/commands/admin/paneladmin");
+const { campo } = require("./helpers/v2");
 
 const G = "g-tono";
 const FORMAL = "111111111111111111";
@@ -105,7 +106,7 @@ describe("/paneladmin → ⚙️ Config Global → 🤖 Duende → 🕐 Tono", (
                     k === "formales" ? new Map((campos.formales ?? "").match(/\d{17,19}/g)?.map((id) => [id, {}]) ?? []) : null,
             },
         });
-    const tono = (payload) => payload.embeds[0].data.fields.find((f) => f.name === "🕐 Tono").value;
+    const tono = (payload) => campo(payload, "🕐 Tono");
 
     test("la pantalla, el formulario y la validación", async () => {
         const panel = interaccion({ customId: "paneladmin_cfg_duende" });

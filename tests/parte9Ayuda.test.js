@@ -108,7 +108,7 @@ test("el panel admin solo se abre siendo admin, y sigue siendo privado", async (
     const admin = interaccion("ayuda_abrir_paneladmin_", { admin: true });
     admin.client = { user: { displayAvatarURL: () => null } };
     await ayuda.handleButton({ ...client, user: admin.client.user }, admin);
-    expect(admin.reply.mock.calls[0][0].embeds[0].data.title).toBe("🛠️ Panel Admin");
+    expect(texto(admin.reply.mock.calls[0][0])).toContain("## 🛠️ Panel Admin");
     expect(admin.reply.mock.calls[0][0].flags).toBeDefined();
 });
 

@@ -116,6 +116,7 @@ test("si Edge corta el audio una vez, lo intenta otra antes de pasar a Gemini", 
 
 describe("/paneladmin → ⚙️ Config Global → 🤖 Duende → 🔊 Voz", () => {
     const paneladmin = require("../src/commands/admin/paneladmin");
+    const { campo } = require("./helpers/v2");
     const guildSettings = require("../src/systems/guildSettings");
     const P = "g-panel-voz";
     const interaccion = (extra) => ({
@@ -131,7 +132,7 @@ describe("/paneladmin → ⚙️ Config Global → 🤖 Duende → 🔊 Voz", ()
         editReply: jest.fn(async () => {}),
         ...extra,
     });
-    const voz = (payload) => payload.embeds[0].data.fields.find((f) => f.name === "🔊 Voz").value;
+    const voz = (payload) => campo(payload, "🔊 Voz");
 
     test("el formulario guarda los cuatro ajustes, la pantalla los enseña y ▶️ Escuchar suena con ellos", async () => {
         const boton = interaccion({ customId: "paneladmin_cfg_duende_voz" });

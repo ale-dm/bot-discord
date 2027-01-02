@@ -9,6 +9,7 @@ const clasificacion = require("../src/systems/clasificacionSemanal");
 const { beneficioEntre } = require("../src/systems/apuestas/ranking");
 const { runMigrations } = require("../src/core/migrations");
 const paneladmin = require("../src/commands/admin/paneladmin");
+const { campo: campoV2, ids: idsV2 } = require("./helpers/v2");
 
 const G = "g-semanal";
 // Lunes 12 de octubre de 2026 a las 10:30 en Madrid (08:30 UTC): la semana anterior es del 5 al 11.
@@ -147,12 +148,12 @@ describe("/paneladmin → ⚙️ Config Global → 🏆 Semanal", () => {
         showModal: jest.fn(async () => {}),
         ...extra,
     });
-    const campo = (payload, nombre) => payload.embeds[0].data.fields.find((f) => f.name === nombre).value;
+    const campo = (payload, nombre) => campoV2(payload, nombre);
 
     test("Config Global tiene el botón y la pantalla dice quién ganaría", async () => {
         const home = interaccion({ customId: "paneladmin_cfg_home" });
         await paneladmin.handleButton(null, home);
-        const botones = home.update.mock.calls[0][0].components.flatMap((r) => r.toJSON().components.map((c) => c.custom_id));
+        const botones = idsV2(home.update.mock.calls[0][0]);
         expect(botones).toContain("paneladmin_semanal_home");
 
         const semanal = interaccion({ customId: "paneladmin_semanal_home" });

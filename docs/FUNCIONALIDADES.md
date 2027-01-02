@@ -1395,7 +1395,7 @@ Con `cuando:DD/MM/AAAA HH:MM` (hora de Madrid) el DM queda **programado**: sale 
 
 ### `/paneladmin` 🔒
 
-Panel con botones, todo en mensajes efímeros. Cada cambio queda en la **auditoría**.
+Panel con botones, todo en mensajes efímeros y en **Components V2** (catálogo incluido; el mismo contenido y los mismos botones de siempre). Cada cambio queda en la **auditoría**.
 
 | Sección | Qué se puede hacer |
 |---|---|

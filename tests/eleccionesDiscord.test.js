@@ -13,6 +13,7 @@ const eleccionesCmd = require("../src/commands/general/elecciones");
 const presidenteCmd = require("../src/commands/general/presidente");
 const { mensajeEleccion } = require("../src/paneles/elecciones/panel");
 const paneladmin = require("../src/commands/admin/paneladmin");
+const { texto, ids: idsV2 } = require("./helpers/v2");
 
 const G = "g-elec-discord";
 const DIA = ajustes.DIA_MS;
@@ -359,12 +360,12 @@ describe("panel admin", () => {
     test("abrir publica el panel y lo audita; después solo se puede cancelar con confirmación", async () => {
         const i = interaccion("paneladmin_elec_abrir");
         await paneladmin.handleButton(client, i);
-        expect(ultimo(i.editReply).embeds[0].toJSON().description).toMatch(/Elecciones abiertas/);
+        expect(texto(ultimo(i.editReply))).toMatch(/Elecciones abiertas/);
         expect(canalElecciones.send).toHaveBeenCalled();
         expect(adminAudit.listRecent(G, 10).map((r) => r.action)).toContain("elecciones.abrir");
         const c = interaccion("paneladmin_elec_confirmar_cancelar");
         await paneladmin.handleButton(client, c);
-        expect(ids(ultimo(c.update))).toEqual(["paneladmin_elec_si_cancelar", "paneladmin_elec_home"]);
+        expect(idsV2(ultimo(c.update))).toEqual(["paneladmin_elec_si_cancelar", "paneladmin_elec_home"]);
         await paneladmin.handleButton(client, interaccion("paneladmin_elec_si_cancelar"));
         expect(repo.activa(G)).toBeNull();
     });
@@ -378,7 +379,7 @@ describe("panel admin", () => {
         valores.mandato = "0";
         const mal = interaccion("paneladmin_elec_duraciones_modal", { fields: { getTextInputValue: (k) => valores[k] } });
         await paneladmin.handleModal(client, mal);
-        expect(ultimo(mal.update).embeds[0].toJSON().description).toMatch(/❌ La duración de «mandato»/);
+        expect(texto(ultimo(mal.update))).toMatch(/❌ La duración de «mandato»/);
         expect(ajustes.ajustes(G).dias.mandato).toBe(15);
     });
 });

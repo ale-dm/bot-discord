@@ -16,6 +16,7 @@ const resumen = require("../src/systems/resumenAdmin");
 const resumenEnvios = require("../src/discord/envios/resumenAdmin");
 const { embedResumen } = require("../src/discord/mensajes/resumenSemanal");
 const paneladmin = require("../src/commands/admin/paneladmin");
+const { texto, ids: idsV2 } = require("./helpers/v2");
 
 // Lunes 12 de octubre de 2026 a las 09:30 en Madrid (07:30 UTC).
 const LUNES = Date.UTC(2026, 9, 12, 7, 30);
@@ -135,12 +136,12 @@ test("/paneladmin → 🩺 Sistema → 🔔 Alertas → 📊 Resumen semanal ens
         update: jest.fn(async () => {}),
     };
     await paneladmin.handleButton(null, alertasPantalla);
-    const botones = alertasPantalla.update.mock.calls[0][0].components.flatMap((r) => r.toJSON().components.map((c) => c.custom_id));
+    const botones = idsV2(alertasPantalla.update.mock.calls[0][0]);
     expect(botones).toContain("paneladmin_sis_resumen");
 
     const vista = { ...alertasPantalla, customId: "paneladmin_sis_resumen", reply: jest.fn(async () => {}) };
     await paneladmin.handleButton(null, vista);
     const r = vista.reply.mock.calls[0][0];
     expect(r.flags).toBeTruthy();
-    expect(r.embeds[0].data.title).toBe("📊 Resumen semanal del bot");
+    expect(texto(r)).toContain("## 📊 Resumen semanal del bot");
 });

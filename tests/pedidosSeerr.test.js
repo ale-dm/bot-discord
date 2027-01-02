@@ -12,6 +12,7 @@ const guildSettings = require("../src/systems/guildSettings");
 const plexLinks = require("../src/systems/plexLinks");
 const { avisarDisponibles, avisarRechazados } = require("../src/systems/pedidosSeerr");
 const paneladmin = require("../src/commands/admin/paneladmin");
+const { texto } = require("./helpers/v2");
 
 const G = "guild-seerr";
 const pedido = (id, estadoCodigo, seerrUserId, extra = {}) => ({
@@ -128,7 +129,7 @@ test("desactivado en el panel (o sin Seerr configurado) no pregunta a Seerr", as
     };
     await paneladmin.handleButton(null, i);
     expect(guildSettings.getSettings(G).seerr.avisar_disponible).toBe(false);
-    expect(i.update.mock.calls[0][0].embeds[0].data.description).toMatch(/Avisar cuando llega lo pedido \("ya está en Plex"\): no/);
+    expect(texto(i.update.mock.calls[0][0])).toMatch(/Avisar cuando llega lo pedido \("ya está en Plex"\): no/);
     await avisarDisponibles(clienteFalso(canalFalso()));
     expect(seerrClient.getRequestsRaw).not.toHaveBeenCalled();
 

@@ -7,6 +7,7 @@ const adminAudit = require("../src/systems/adminAudit");
 const paneladmin = require("../src/commands/admin/paneladmin");
 const { buildComunidadHome } = require("../src/adminPanel/comunidad");
 const { buildTicketsPanel } = require("../src/adminPanel/tickets");
+const { texto: textoV2 } = require("./helpers/v2");
 
 let n = 0;
 const nuevoServidor = () => `g-tica-${++n}`;
@@ -103,7 +104,7 @@ describe("🎫 Tickets en el panel admin", () => {
         expect(guildSettings.getSettings(g).tickets).toMatchObject({ canal_id: "c-tickets", rol_staff: "r-staff", canal_logs: "c-logs" });
         const fila = adminAudit.listRecent(g, 5).find((a) => a.action === "tickets.config");
         expect(fila.details.cambios["tickets.rol_staff"]).toEqual({ antes: "", despues: "r-staff" });
-        expect(descripcion(ultimo(i.update))).toContain("✅ Guardado.");
+        expect(textoV2(ultimo(i.update))).toContain("✅ Guardado.");
     });
 
     test("al guardar avisa de los permisos que le faltan al bot y de un rol que no puede mencionar", async () => {
@@ -114,7 +115,7 @@ describe("🎫 Tickets en el panel admin", () => {
             fields: campos({ canal: "c-tickets", rol: "r-staff", logs: "c-logs" }),
         });
         await paneladmin.handleModal(i.client, i);
-        const texto = descripcion(ultimo(i.update));
+        const texto = textoV2(ultimo(i.update));
         expect(texto).toContain("En <#c-tickets> me falta: «Gestionar hilos».");
         expect(texto).toContain("El rol de staff no se puede mencionar");
     });
@@ -154,7 +155,7 @@ describe("🎫 Tickets en el panel admin", () => {
             canal: "c-tickets",
             mensaje: "msg-panel",
         });
-        expect(descripcion(ultimo(i.update))).toContain(`https://discord.com/channels/${g}/c-tickets/msg-panel`);
+        expect(textoV2(ultimo(i.update))).toContain(`https://discord.com/channels/${g}/c-tickets/msg-panel`);
     });
 
     test("sin permiso para crear hilos privados no publica y dice por qué", async () => {
@@ -164,7 +165,7 @@ describe("🎫 Tickets en el panel admin", () => {
         const i = interaccion(g, guild, { customId: "paneladmin_tic_publicar" });
         await paneladmin.handleButton(i.client, i);
         expect(canal.send).not.toHaveBeenCalled();
-        expect(descripcion(ultimo(i.update))).toContain("No publico el panel: En <#c-tickets> me falta: «Crear hilos privados».");
+        expect(textoV2(ultimo(i.update))).toContain("No publico el panel: En <#c-tickets> me falta: «Crear hilos privados».");
         expect(adminAudit.listRecent(g, 5).some((a) => a.action === "tickets.publicar")).toBe(false);
     });
 });

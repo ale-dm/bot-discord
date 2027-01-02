@@ -3,45 +3,52 @@
 // guardan 5 minutos por servidor, métrica y rango: mientras tanto, 🔄 Actualizar está deshabilitado y cambiar de métrica o
 // rango reutiliza lo ya calculado. Solo admins (lo comprueba el enrutador del panel) y se audita quién lo abre, no cada
 // consulta.
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder, AttachmentBuilder } = require("discord.js");
+const {
+    ActionRowBuilder,
+    AttachmentBuilder,
+    ButtonBuilder,
+    ButtonStyle,
+    MediaGalleryBuilder,
+    MediaGalleryItemBuilder,
+    StringSelectMenuBuilder,
+} = require("discord.js");
 const estadisticas = require("../systems/estadisticas");
 const adminAudit = require("../systems/adminAudit");
 const { textoResumen, imagen } = require("../paneles/estadisticas");
+const { contenedor, edicionV2, texto, v2 } = require("../paneles/v2Comun");
+const { createLogger } = require("../core/logger");
 
+const log = createLogger("Estadísticas");
 const PREFIJO = "paneladmin_stats_";
 const CACHE_MS = 5 * 60 * 1000;
 const COLOR = 0x58a6ff;
+const ARCHIVO = "estadisticas.png";
 const cache = new Map(); // `${guildId}:${metrica}:${dias}` -> { png, periodo, ts }
 
 /** Para los tests: el renderizador y el reloj. */
 const opciones = { render: null, ahora: () => Date.now() };
 
-/** Lo calculado de esa combinación, o lo calcula (y lo guarda) si no hay o caducó. */
+/** Lo calculado de esa combinación, o lo calcula (y lo guarda) si no hay o caducó. Si falla el dibujo, `png` es null. */
 function calcular(guildId, metrica, dias) {
     const clave = `${guildId}:${metrica}:${dias}`;
     const ahora = opciones.ahora();
     const hit = cache.get(clave);
     if (hit && ahora - hit.ts < CACHE_MS) return hit;
     const periodo = estadisticas.periodo(guildId, metrica, dias, ahora);
-    const nuevo = { periodo, png: imagen(periodo, opciones.render), ts: ahora };
+    let png = null;
+    try {
+        png = imagen(periodo, opciones.render);
+    } catch (e) {
+        log.warn(`No se pudo dibujar la gráfica de ${metrica} (${dias} días): ${e.message}`);
+    }
+    const nuevo = { periodo, png, ts: ahora };
     cache.set(clave, nuevo);
     for (const [k, v] of cache) if (ahora - v.ts >= CACHE_MS) cache.delete(k);
     return nuevo;
 }
 
-/** La pantalla de una métrica y un rango. `registrados`: los comandos del bot, para ver cuáles no se usan. */
-function buildVista(guildId, metrica = "mensajes", dias = 7, registrados = []) {
-    const datos = calcular(guildId, metrica, dias);
-    const m = estadisticas.METRICAS[metrica];
-    const caduca = datos.ts + CACHE_MS;
-    const embed = new EmbedBuilder()
-        .setTitle(`📊 ${m.emoji} ${m.nombre} · ${dias} días`)
-        .setDescription(
-            `${textoResumen(datos.periodo, registrados)}\n\n-# Datos de <t:${Math.floor(datos.ts / 1000)}:t>; se pueden actualizar <t:${Math.floor(caduca / 1000)}:R>.`,
-        )
-        .setImage("attachment://estadisticas.png")
-        .setColor(COLOR);
-    const metricas = new ActionRowBuilder().addComponents(
+function filaMetricas(metrica, dias) {
+    return new ActionRowBuilder().addComponents(
         new StringSelectMenuBuilder()
             .setCustomId(`${PREFIJO}metrica_${dias}`)
             .setPlaceholder("Métrica")
@@ -54,7 +61,10 @@ function buildVista(guildId, metrica = "mensajes", dias = 7, registrados = []) {
                 })),
             ),
     );
-    const rangos = new ActionRowBuilder().addComponents(
+}
+
+function filaRangos(metrica, dias, caduca) {
+    return new ActionRowBuilder().addComponents(
         ...estadisticas.RANGOS.map((d) =>
             new ButtonBuilder()
                 .setCustomId(`${PREFIJO}ver_${metrica}_${d}`)
@@ -69,18 +79,35 @@ function buildVista(guildId, metrica = "mensajes", dias = 7, registrados = []) {
             .setDisabled(opciones.ahora() < caduca),
         new ButtonBuilder().setCustomId("paneladmin_cfg_home").setLabel("⚙️ Config Global").setStyle(ButtonStyle.Secondary),
     );
-    return {
-        content: "",
-        embeds: [embed],
-        components: [metricas, rangos],
-        files: [new AttachmentBuilder(Buffer.from(datos.png), { name: "estadisticas.png" })],
-        allowedMentions: { parse: [] },
-    };
+}
+
+/** La pantalla de una métrica y un rango. `registrados`: los comandos del bot, para ver cuáles no se usan. */
+function buildVista(guildId, metrica = "mensajes", dias = 7, registrados = []) {
+    const datos = calcular(guildId, metrica, dias);
+    const m = estadisticas.METRICAS[metrica];
+    const caduca = datos.ts + CACHE_MS;
+    const caja = contenedor(COLOR);
+    caja.addTextDisplayComponents(
+        texto(
+            `## 📊 ${m.emoji} ${m.nombre} · ${dias} días\n\n` +
+                `${textoResumen(datos.periodo, registrados)}\n\n` +
+                `-# Datos de <t:${Math.floor(datos.ts / 1000)}:t>; se pueden actualizar <t:${Math.floor(caduca / 1000)}:R>.`,
+        ),
+    );
+    const conGrafica = Buffer.isBuffer(datos.png) && datos.png.length > 0;
+    if (conGrafica) {
+        caja.addMediaGalleryComponents(new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(`attachment://${ARCHIVO}`)));
+    }
+    caja.addActionRowComponents(filaMetricas(metrica, dias));
+    caja.addActionRowComponents(filaRangos(metrica, dias, caduca));
+    const payload = edicionV2(v2(caja));
+    if (conGrafica) payload.files = [new AttachmentBuilder(Buffer.from(datos.png), { name: ARCHIVO })];
+    return payload;
 }
 
 /** «mensajes_30» → { metrica, dias } válidos, o null. */
-function leer(texto) {
-    const m = /^([a-z]+)_(\d+)$/.exec(texto);
+function leer(valor) {
+    const m = /^([a-z]+)_(\d+)$/.exec(valor);
     if (!m || !estadisticas.METRICAS[m[1]] || !estadisticas.RANGOS.includes(Number(m[2]))) return null;
     return { metrica: m[1], dias: Number(m[2]) };
 }

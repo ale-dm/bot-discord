@@ -145,9 +145,9 @@ describe("/paneladmin → Plex → 🏆 Trofeos", () => {
         const i = await boton("paneladmin_plex_trofeos");
         const payload = i.update.mock.calls[0][0];
         valido(payload);
-        expect(payload.embeds[0].data.title).toBe("🏆 Trofeos de Plex");
-        const borrar = payload.components[0].components.find((b) => b.data.custom_id === "paneladmin_plex_trofeo_borrar");
-        expect(borrar.data.disabled).toBe(true);
+        expect(textoV2(payload)).toContain("## 🏆 Trofeos de Plex");
+        const borrar = botonesV2(payload).find((b) => b.custom_id === "paneladmin_plex_trofeo_borrar");
+        expect(borrar.disabled).toBe(true);
         const r = await boton("paneladmin_plex_trofeo_borrar");
         expect(r.reply.mock.calls[0][0].content).toBe("No hay trofeos de admin.");
     });
@@ -197,11 +197,13 @@ describe("/paneladmin → Plex → 🏆 Trofeos", () => {
         valido(buildPlexTrofeos(G));
         expect(buildPlexTrofeos(G).embeds[0].data.description).toMatch(/…/);
         const r = await boton("paneladmin_plex_trofeo_borrar");
-        const opciones = r.reply.mock.calls[0][0].components[0].toJSON().components[0].options;
+        const opciones = selectsV2(r.reply.mock.calls[0][0])[0].options;
         expect(opciones).toHaveLength(25);
         const elegido = opciones.find((o) => o.label === "Maratoniano").value;
         const b = await menu("paneladmin_plex_trofeo_borrar_select", [elegido]);
-        expect(b.update.mock.calls[0][0]).toEqual({ content: "✅ Trofeo borrado.", components: [] });
+        expect(textoV2(b.update.mock.calls[0][0])).toContain("✅ Trofeo borrado.");
+        expect(b.update.mock.calls[0][0].content).toBeNull();
+        expect(b.update.mock.calls[0][0].embeds).toEqual([]);
         expect(plexTrofeos.resumen(G).admin.some((t) => t.nombre === "Maratoniano")).toBe(false);
     });
 
@@ -212,7 +214,7 @@ describe("/paneladmin → Plex → 🏆 Trofeos", () => {
             { section_id: 7, section_name: "Música", section_type: "artist", count: 5000 },
         ]);
         const i = await boton("paneladmin_plex_anime");
-        const json = i.reply.mock.calls[0][0].components[0].toJSON().components[0];
+        const json = selectsV2(i.reply.mock.calls[0][0])[0];
         expect(json.options.map((o) => [o.value, Boolean(o.default)])).toEqual([
             ["auto", true],
             ["1", false],
@@ -224,7 +226,7 @@ describe("/paneladmin → Plex → 🏆 Trofeos", () => {
         expect(guildSettings.getSettings(G).plex.bibliotecas_anime).toBe("3");
         const sel = await menu("paneladmin_plex_anime_select", ["auto", "3"]);
         expect(guildSettings.getSettings(G).plex.bibliotecas_anime).toBe("");
-        expect(sel.update.mock.calls[0][0].content).toMatch(/Anime automático/);
+        expect(textoV2(sel.update.mock.calls[0][0])).toMatch(/Anime automático/);
     });
 
     test("🎌 Bibliotecas de anime con Tautulli caído avisa", async () => {
