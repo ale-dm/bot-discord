@@ -186,8 +186,10 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   filas con **Ver ▸**, detalle, renovar y quitar con confirmación), 📅 Calendario (recordatorios y competiciones en una
   fila y eventos propios en filas con **🗑️ Borrar** y confirmación, también con fechas no válidas) y 🗳️ Elecciones
   (estado y ajustes en filas con su botón y acciones; confirmación de cancelar con vuelta «No, dejarlas»), conservando
-  ids, permisos, reglas y auditoría. Siguen la fase 6 (#1359 a #1361: estadísticas y catálogo) y las pruebas manuales
-  en Discord (T-181 a T-195).
+  ids, permisos, reglas y auditoría. #1359 rehace por filas 📊 Estadísticas del servidor (cabecera dibujada, gráfica
+  grande, resumen por secciones y selectores de métrica y periodo en filas; conserva ids, caché y auditoría de
+  apertura). Siguen la fase 6 (#1360 y #1361: catálogo, ofertas, precios y códigos) y las pruebas manuales en Discord
+  (T-181 a T-196).
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
   bot por nivel (`src/systems/ventajas.js`). Los roles de administración ya solo dan acceso a canales.
 - **Releases por versión**: desde #835 cada PR `developer → main` es una release con versión `vX.Y.Z` en `package.json`,
