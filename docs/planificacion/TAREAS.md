@@ -160,6 +160,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-164](#t-164-probar-en-discord-las-subpantallas-del-perfil-1262) | Probar en Discord las subpantallas del perfil (#1262) | 🟡 Media |
 | [T-165](#t-165-probar-en-discord-las-subpantallas-de-economía-1263) | Probar en Discord las subpantallas de Economía (#1263) | 🟡 Media |
 | [T-166](#t-166-probar-en-discord-la-tienda-en-components-v2-1312) | Probar en Discord la tienda en Components V2 (#1312) | 🟡 Media |
+| [T-167](#t-167-probar-en-discord-las-subastas-en-components-v2-1313) | Probar en Discord las subastas en Components V2 (#1313) | 🟡 Media |
 
 ---
 
@@ -2126,3 +2127,9 @@ actualizar el `.env` de Portainer.
 - [ ] Abrir `/tienda` (público en el canal) y recorrer 🛒 Catálogo, 🎒 Inventario, 🧾 Mis compras, 🏷️ Mercado, ⭐ Mis deseos, 🎟️ Canjear y 🎁 Gestionar: todas las pantallas se ven en Components V2, con los mismos textos y botones de antes. Paginar, filtrar por categoría y rareza, buscar por nombre, comprar un objeto, usar uno del inventario, regalar, vender a la tienda, poner y comprar en el mercado, retirar una oferta, seguir o dejar de seguir un deseo y canjear un código; ningún botón, desplegable ni formulario da error.
 - [ ] Pulsar los botones de un mensaje de la tienda publicado antes del cambio: el mensaje pasa al diseño V2; si Discord no deja editarlo, la pantalla se abre en un mensaje privado. Pulsar dos veces seguidas comprar o una acción no cobra ni entrega dos veces; otra persona no puede usar tus botones.
 - [ ] Página llena con nombres largos: no pasa de 40 componentes ni 4.000 caracteres; `💵 Sacar del banco` desde la confirmación repinta la confirmación en V2 con el efectivo nuevo. Muestras del diseño aprobado en `docs/planificacion/diseno/tienda/`.
+
+## T-167 Probar en Discord las subastas en Components V2 (#1313)
+
+- [ ] Abrir `/subastas` (en privado) y recorrer 🔨 Abiertas, 🙋 Mis pujas y 📦 Mis subastas; paginar, abrir una ficha, pulsar 💰 Pujar y ➕ Subastar, elegir un objeto y enviar los formularios de pujar y crear, y cancelar una subasta sin pujas: todas las pantallas se ven en Components V2 con los mismos textos y botones de antes, y los errores (puja mínima, subasta cerrada, objeto que ya no tienes) también salen en V2.
+- [ ] Pulsar los botones de un mensaje de subastas abierto antes del cambio: el mensaje pasa al formato V2; si Discord no deja editarlo, la pantalla se abre en un mensaje privado. Pulsar dos veces seguidas pujar, cancelar o crear no cobra ni entrega dos veces; otra persona no puede usar tus botones, desplegables ni formularios.
+- [ ] Página llena con nombres y descripciones largos: no pasa de 40 componentes ni 4.000 caracteres. Muestras sacadas del código en `/var/tmp/dev/opencode/muestras-subastas-1313/` (lista, mis pujas, mis subastas, vacías, ficha abierta/propia/pujada/con error/cerrada, elegir objeto lleno y vacío, formularios y lista con nombres largos).

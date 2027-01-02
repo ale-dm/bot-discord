@@ -7,8 +7,17 @@ const subastas = require("../../systems/subastas");
 const { inventarioDe } = require("../../systems/objetos");
 const envios = require("../../discord/envios/subastas");
 const { pantallaSubastas, pantallaSubasta, pantallaElegirObjeto, modalPuja, modalCrear } = require("../../paneles/subastas");
+const { interaccionV2 } = require("../../paneles/v2");
 const { fmtNumero, parsearNumero } = require("../../core/formato");
-const { efimero } = require("../../discord/respuestas");
+const { efimero, duenoDelMensaje } = require("../../discord/respuestas");
+const { createLogger } = require("../../core/logger");
+
+const log = createLogger("Subastas");
+const AVISO_AJENO = "⛔ Solo quien abrió las subastas puede usar estos botones.";
+const esAjeno = (interaction) => {
+    const ownerId = duenoDelMensaje(interaction);
+    return Boolean(ownerId && ownerId !== interaction.user.id);
+};
 
 async function pujar(interaction, subastaId) {
     const r = subastas.pujar(subastaId, interaction.user.id, parsearNumero(interaction.fields.getTextInputValue("cantidad")));
@@ -43,11 +52,14 @@ module.exports = {
     data: new SlashCommandBuilder().setName("subastas").setDescription("🔨 Casa de subastas de objetos entre jugadores"),
 
     async run(client, interaction) {
+        interaction = interaccionV2(interaction, { caerAPrivado: true, log });
         if (!interaction.guildId) return interaction.reply(efimero("Esto solo funciona en un servidor."));
         return interaction.reply(efimero(pantallaSubastas(interaction.user.id)));
     },
 
     async handleButton(client, interaction) {
+        interaction = interaccionV2(interaction, { caerAPrivado: true, log });
+        if (esAjeno(interaction)) return interaction.reply(efimero(AVISO_AJENO));
         const id = interaction.customId;
         const userId = interaction.user.id;
         const vista = /^subastas_vista_(activas|pujas|mias)$/.exec(id);
@@ -79,6 +91,8 @@ module.exports = {
     },
 
     async handleSelect(client, interaction) {
+        interaction = interaccionV2(interaction, { caerAPrivado: true, log });
+        if (esAjeno(interaction)) return interaction.reply(efimero(AVISO_AJENO));
         const objetoId = Number(interaction.values[0]);
         const objeto = subastas.subastables(inventarioDe(interaction.user.id)).find((o) => o.id === objetoId);
         if (!objeto) return interaction.update(pantallaSubastas(interaction.user.id, "mias", 0, "❌ Ya no tienes ese objeto."));
@@ -86,6 +100,8 @@ module.exports = {
     },
 
     async handleModal(client, interaction) {
+        interaction = interaccionV2(interaction, { caerAPrivado: true, log });
+        if (esAjeno(interaction)) return interaction.reply(efimero(AVISO_AJENO));
         const puja = /^subastas_modal_puja_(\d+)$/.exec(interaction.customId);
         if (puja) return pujar(interaction, Number(puja[1]));
         const nueva = /^subastas_modal_crear_(\d+)$/.exec(interaction.customId);

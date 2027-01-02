@@ -14,6 +14,10 @@ const subastas = require("../systems/subastas");
 const { fmtNumero, ts, recortar: recorte } = require("../core/formato");
 const { paginaDeLista, filaPaginas } = require("./menuPaginado");
 const { boton } = require("./v2Comun");
+const { aV2 } = require("./v2");
+
+// Todas las pantallas de subastas salen en Components V2, sin menciones y con los mismos textos y botones.
+const sinMenciones = (payload) => aV2({ allowedMentions: { parse: [] }, ...payload });
 
 const COLOR = 0xc0392b;
 const POR_PAGINA = 5;
@@ -51,12 +55,14 @@ function pantallaSubastas(userId, vista = "activas", pagina = 0, aviso = "") {
         mias: "No has subastado nada todavía.",
     };
     const embed = new EmbedBuilder()
-        .setTitle(`🔨 Subastas · ${VISTAS[v]}`)
+        .setTitle(`🔨 Subastas · ${VISTAS[v]}`.slice(0, 256))
         .setColor(COLOR)
         .setDescription(
-            (aviso ? `${aviso}\n\n` : "") +
+            (
+                (aviso ? `${aviso}\n\n` : "") +
                 (trozo.length ? trozo.map((s) => linea(s, v)).join("\n") : vacia[v]) +
-                (total > 1 ? `\n\nPágina ${p + 1} de ${total}` : ""),
+                (total > 1 ? `\n\nPágina ${p + 1} de ${total}` : "")
+            ).slice(0, 4096),
         )
         .setFooter({
             text: `Se puja con efectivo; si te superan, te lo devuelven al momento. Comisión del ${subastas.COMISION_PCT} % al vendedor.`,
@@ -82,7 +88,7 @@ function pantallaSubastas(userId, vista = "activas", pagina = 0, aviso = "") {
             ),
         );
     }
-    return { content: "", embeds: [embed], components: filas, allowedMentions: { parse: [] } };
+    return sinMenciones({ content: "", embeds: [embed], components: filas });
 }
 
 /** La ficha de una subasta. */
@@ -93,10 +99,11 @@ function pantallaSubasta(userId, subastaId, aviso = "") {
     const abierta = s.estado === "abierta" && s.cierra > Date.now();
     const esMia = s.vendedor === String(userId);
     const embed = new EmbedBuilder()
-        .setTitle(`🔨 #${s.id} · ${s.nombre}`)
+        .setTitle(`🔨 #${s.id} · ${s.nombre}`.slice(0, 256))
         .setColor(COLOR)
         .setDescription(
-            (aviso ? `${aviso}\n\n` : "") +
+            (
+                (aviso ? `${aviso}\n\n` : "") +
                 (s.descripcion ? `*${s.descripcion}*\n\n` : "") +
                 `Vende <@${s.vendedor}> · ${ESTADO[s.estado]}\n` +
                 `Salida **${fmtNumero(s.precio_inicial)}** 🪙 · incremento mínimo **${fmtNumero(s.incremento)}** 🪙\n` +
@@ -106,7 +113,8 @@ function pantallaSubasta(userId, subastaId, aviso = "") {
                       "-# Una puja en los 2 últimos minutos alarga el cierre 2 minutos (como mucho 30)."
                     : s.ganador
                       ? `🏆 Ganó <@${s.ganador}> por **${fmtNumero(s.precio_final)}** 🪙`
-                      : ""),
+                      : "")
+            ).slice(0, 4096),
         );
     if (s.imagen && /^https?:\/\//.test(s.imagen)) embed.setThumbnail(s.imagen);
     const botones = [];
@@ -116,7 +124,7 @@ function pantallaSubasta(userId, subastaId, aviso = "") {
         boton(`subastas_ver_${s.id}`, "🔄 Actualizar"),
         boton(esMia ? "subastas_vista_mias" : "subastas_vista_activas", "⬅️ Volver"),
     );
-    return { content: "", embeds: [embed], components: [new ActionRowBuilder().addComponents(botones)], allowedMentions: { parse: [] } };
+    return sinMenciones({ content: "", embeds: [embed], components: [new ActionRowBuilder().addComponents(botones)] });
 }
 
 /** Elegir qué objeto del inventario subastar. */
@@ -125,9 +133,10 @@ function pantallaElegirObjeto(objetos, pagina = 0) {
         .setTitle("➕ Subastar un objeto")
         .setColor(COLOR)
         .setDescription(
-            objetos.length
+            (objetos.length
                 ? `Elige el objeto. Queda retenido hasta que acabe la subasta (24 o 48 horas). Puedes tener ${subastas.MAX_ABIERTAS} subastas abiertas.`
-                : "No tienes objetos que se puedan subastar (los de protección contra robos no salen del inventario).",
+                : "No tienes objetos que se puedan subastar (los de protección contra robos no salen del inventario)."
+            ).slice(0, 4096),
         );
     const filas = [];
     const p = paginaDeLista(objetos, pagina);
@@ -150,7 +159,7 @@ function pantallaElegirObjeto(objetos, pagina = 0) {
     const paginas = filaPaginas("subastas_objetos_", p);
     if (paginas) filas.push(paginas);
     filas.push(new ActionRowBuilder().addComponents(boton("subastas_vista_mias", "⬅️ Volver")));
-    return { content: "", embeds: [embed], components: filas, allowedMentions: { parse: [] } };
+    return sinMenciones({ content: "", embeds: [embed], components: filas });
 }
 
 const campo = (id, etiqueta, valor, max = 9) =>

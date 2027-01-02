@@ -2,6 +2,18 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2027-01-02 (🔨 Subastas en Components V2, #1313)
+
+- **Subastas**: `/subastas` (lista de abiertas, mis pujas y mis subastas, ficha, elegir objeto y formularios) sale en
+  Components V2 con los mismos textos y botones. Los paneles convierten su payload con `aV2` (`allowedMentions` sin
+  menciones), todas las interacciones pasan por `interaccionV2` y, con `caerAPrivado`, si Discord no deja editar un
+  mensaje publicado antes del cambio, la pantalla se abre en un mensaje privado V2. Los botones, desplegables y
+  formularios comprueban quién abrió el panel, y pulsar dos veces seguidas no cobra ni entrega dos veces.
+- **Muestras, tests y documentación**: nuevo `scripts/muestra-subastas.js` para sacar las pantallas y formularios reales
+  en HTML; nuevos `tests/subastasV2.test.js` y `tests/subastasV2Limites.test.js` y actualizado `tests/subastas.test.js`;
+  actualizadas `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md` y `docs/planificacion/TAREAS.md` (T-167); sin
+  migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (442 suites, 5312 tests).
+
 ## 2027-01-02 (🛒 Tienda en Components V2, #1312)
 
 - **Tienda**: `/tienda` y todos sus extras (catálogo, inventario, confirmación, historial, mercado, deseos, canjear y

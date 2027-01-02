@@ -9,6 +9,7 @@ const subastas = require("../src/systems/subastas");
 const envios = require("../src/discord/envios/subastas");
 const subastasCmd = require("../src/commands/economia/subastas");
 const { pantallaSubastas, pantallaSubasta } = require("../src/paneles/subastas");
+const { ids: idsDePayload, texto: textoDe, filas: filasDePayload } = require("./helpers/v2");
 
 const G = "g-subastas";
 const AHORA = 1_800_000_000_000;
@@ -170,7 +171,7 @@ describe("cron y pantallas", () => {
         const dm = jest.spyOn(avisosDm, "enviarAviso").mockResolvedValue(true);
         const i = interaccion({ customId: `subastas_modal_puja_${s.id}`, client: {}, fields: { getTextInputValue: () => "1.000" } });
         await subastasCmd.handleModal({}, i);
-        expect(i.update.mock.calls[0][0].embeds[0].toJSON().description).toMatch(/Vas ganando con \*\*1000\*\*/);
+        expect(textoDe(i.update.mock.calls[0][0])).toMatch(/Vas ganando con \*\*1000\*\*/);
         expect(dm).toHaveBeenCalledWith(
             {},
             "sub-ana",
@@ -188,13 +189,16 @@ describe("cron y pantallas", () => {
             expect(subastas.crear({ guildId: G, userId: vende, objetoId: PIEDRA, precio: 100, incremento: 10, horas: 24 }).ok).toBe(true);
         }
         const lista = pantallaSubastas("sub-luis", "activas");
-        const ids = lista.components.flatMap((f) => f.toJSON().components.map((c) => c.custom_id));
+        const ids = idsDePayload(lista);
         expect(ids).toContain("subastas_pag_activas_1");
         expect(new Set(ids).size).toBe(ids.length);
-        expect(lista.components.every((f) => f.components.length <= 5)).toBe(true);
+        expect(filasDePayload(lista).every((f) => f.components.length <= 5)).toBe(true);
         const id = subastas.abiertas().find((x) => x.vendedor === "sub-vende").id;
-        const idsDe = (p) => p.components.flatMap((f) => f.toJSON().components.map((c) => c.custom_id));
-        expect(idsDe(pantallaSubasta("sub-luis", id))).toContain(`subastas_pujar_${id}`);
-        expect(idsDe(pantallaSubasta("sub-vende", id))).toEqual([`subastas_cancelar_${id}`, `subastas_ver_${id}`, "subastas_vista_mias"]);
+        expect(idsDePayload(pantallaSubasta("sub-luis", id))).toContain(`subastas_pujar_${id}`);
+        expect(idsDePayload(pantallaSubasta("sub-vende", id))).toEqual([
+            `subastas_cancelar_${id}`,
+            `subastas_ver_${id}`,
+            "subastas_vista_mias",
+        ]);
     });
 });
