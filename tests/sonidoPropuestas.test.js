@@ -65,6 +65,7 @@ test("aprobar desde el panel repinta y avisa por DM a quien lo propuso", async (
         update: jest.fn(async () => {}),
     };
     expect(await handlePropuestasButton(interaction)).toBe(true);
-    expect(interaction.update.mock.calls[0][0].content).toMatch(/Risa.*ya sale/);
+    const { texto } = require("./helpers/v2");
+    expect(texto(interaction.update.mock.calls[0][0])).toMatch(/Risa.*ya sale/);
     expect(enviado.mock.calls[0][0].content).toMatch(/aprobado tu sonido \*\*Risa\*\*/);
 });

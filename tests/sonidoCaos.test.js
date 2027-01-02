@@ -336,6 +336,8 @@ test("no cuenta como uso, no aplica ni gasta el efecto de nadie y pide soloSiLib
 });
 
 test("el panel admin enciende y apaga el modo caos (solo en 🔊 Sonidos) y lo audita", async () => {
+    const { texto, botones } = require("./helpers/v2");
+    const { buildAjustes } = require("../src/adminPanel/sonidosVistas");
     const ctx = (customId) => ({
         customId,
         guildId: G,
@@ -343,23 +345,20 @@ test("el panel admin enciende y apaga el modo caos (solo en 🔊 Sonidos) y lo a
         update: jest.fn(async () => {}),
         reply: jest.fn(async () => {}),
     });
-    const home = admin.buildSonidosHome(G);
-    const caosBoton = home.components[2].components.find((b) => b.data.custom_id === "paneladmin_sonidos_caos");
-    expect(caosBoton.data.label).toBe("🎲 Caos: desactivado");
-    expect(home.embeds[0].data.description).toMatch(/Modo caos desactivado/);
+    const botonCaos = () => botones(buildAjustes(G)).find((b) => b.custom_id === "paneladmin_sonidos_caos");
+    expect(botonCaos().label).toBe("🎲 Caos: desactivado");
+    expect(texto(admin.buildSonidosHome(G))).toMatch(/Modo caos desactivado/);
 
     const uno = ctx("paneladmin_sonidos_caos");
     expect(await admin.handleSonidosButton(uno)).toBe(true);
     expect(guildSettings.getSettings(G).sonidos.caos).toBe(true);
-    expect(uno.update.mock.calls[0][0].content).toMatch(/Modo caos activado/);
-    expect(admin.buildSonidosHome(G).components[2].components.find((b) => b.data.custom_id === "paneladmin_sonidos_caos").data.label).toBe(
-        "🎲 Caos: activado",
-    );
+    expect(texto(uno.update.mock.calls[0][0])).toMatch(/Modo caos activado/);
+    expect(botonCaos().label).toBe("🎲 Caos: activado");
 
     const dos = ctx("paneladmin_sonidos_caos");
     await admin.handleSonidosButton(dos);
     expect(guildSettings.getSettings(G).sonidos.caos).toBe(false);
-    expect(dos.update.mock.calls[0][0].content).toMatch(/Modo caos desactivado/);
+    expect(texto(dos.update.mock.calls[0][0])).toMatch(/Modo caos desactivado/);
 
     const filas = db.prepare("SELECT action, details FROM admin_audit WHERE guildId = ? ORDER BY id").all(G);
     expect(filas.map((f) => f.action)).toEqual(["sonidos.caos", "sonidos.caos"]);

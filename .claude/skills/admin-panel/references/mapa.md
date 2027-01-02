@@ -14,7 +14,7 @@
 | ⚽ Apuestas | `paneladmin_apu_` | `apuestas.js` y `apuestas/` (`vistas.js`, `botones.js`: liquidar, crear quiniela, canal de resultados, límites, premios y avisos) |
 | 🛒 Catálogo | `paneladmin_cat_` | `catalogo.js`, `catalogoVistas.js`, `catalogoExtras.js`, `catalogoExtrasVistas.js` |
 | 🩺 Sistema | `paneladmin_sis_` | `sistema.js`, `sistemaVistas.js`, `sistemaExtras.js`, `sistemaExtrasVistas.js`, `sistemaAlertas.js` (diagnóstico por secciones, 💎 TTCL, ⏱️ latencias, nivel de log, 🔔 alertas a admins y vista previa del resumen, 💾 copias, 🕒 tareas y ✉️ mensajes programados por filas, 🔊 Probar voz, probar IA) |
-| 🔊 Sonidos | `paneladmin_sonidos_` | `sonidos.js`, `sonidosAjustes.js` |
+| 🔊 Sonidos | `paneladmin_sonidos_` | `sonidos.js`, `sonidosVistas.js`, `sonidosComunVista.js`, `sonidosAjustes.js`, `sonidosPropuestas.js`, `sonidosPropuestasVista.js` (portada, elegir, editar, eventos, ranking, ajustes y propuestas por filas) |
 | 🛡️ Pase | `paneladmin_pase_` | `pase.js` |
 
 Comunes: `paneladmin_home` (volver al inicio), `paneladmin_cancel`. `portada.js`, `bancoHome.js` e `intermedias.js` montan la portada y sus pantallas intermedias con `pantallaAdmin`; `common.js` tiene los formularios y la lectura de selectores (`canalElegido`, `rolesElegidos`, `usuarioElegido`, `opcionElegida`…).

@@ -348,7 +348,7 @@ describe("Config Global: ACL, probabilidad, diccionario y códigos", () => {
 });
 
 describe("sonidos propuestos", () => {
-    test("25 propuestas con el nombre al máximo caben sin recortes y todas se pueden elegir", async () => {
+    test("25 propuestas con el nombre al máximo se paginan por filas y todas se pueden revisar", async () => {
         const g = nuevoServidor();
         const nombres = [];
         const insertar = db.prepare("INSERT INTO sonido_propuestas (guildId, userId, nombre, archivo, creado_en) VALUES (?, ?, ?, ?, ?)");
@@ -357,14 +357,14 @@ describe("sonidos propuestos", () => {
             insertar.run(g, `autor${i}`, nombre, `propuesta-${i}.mp3`, Date.now() + i);
             nombres.push(nombre);
         }
-        const p = await pulsar("paneladmin_sonidos_prop", { guildId: g });
-        comprobarV2(p, "propuestas de sonidos");
-        const sel = selects(p)[0];
-        expect(sel.options).toHaveLength(25);
-        for (let i = 0; i < 25; i++) {
-            expect(texto(p)).toContain(nombres[i]);
-            expect(sel.options[i].label).toBe(nombres[i]);
-        }
+        const vistas = await recorrer("paneladmin_sonidos_prop", "propuestas de sonidos", { guildId: g });
+        expect(vistas.length).toBeGreaterThan(1);
+        const todo = todoElTexto(vistas);
+        for (const nombre of nombres) expect(todo).toContain(nombre);
+        const revisar = vistas
+            .flatMap((p) => botones(p).map((b) => b.custom_id))
+            .filter((id) => /^paneladmin_sonidos_prop_ver_\d+$/.test(id));
+        expect(new Set(revisar).size).toBe(25);
     });
 });
 

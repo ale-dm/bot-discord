@@ -3,7 +3,7 @@
 const fs = require("fs");
 const path = require("path");
 const db = require("../src/core/db");
-const { paginaDeLista, paginaValida, filaPaginas, paginaDeId, MAX_OPCIONES } = require("../src/paneles/menuPaginado");
+const { paginaDeLista, paginaValida, filaPaginas, paginaDeId } = require("../src/paneles/menuPaginado");
 const { handleSonidosButton } = require("../src/adminPanel/sonidos");
 
 const G = "g-menu-paginado";
@@ -59,6 +59,7 @@ describe("paginaDeLista y filaPaginas", () => {
 });
 
 describe("panel de sonidos con 40 sonidos", () => {
+    const { texto, botones } = require("./helpers/v2");
     beforeAll(() => {
         db.prepare("DELETE FROM sonidos WHERE guildId = ?").run(G);
         for (let i = 1; i <= 40; i++)
@@ -71,25 +72,31 @@ describe("panel de sonidos con 40 sonidos", () => {
 
     const pulsar = async (customId) => {
         let vista = null;
-        const interaction = { customId, guildId: G, update: async (v) => (vista = v) };
+        const interaction = { customId, guildId: G, update: async (cta) => (vista = cta) };
         expect(await handleSonidosButton(interaction)).toBe(true);
-        return vista.components.map((c) => c.toJSON());
+        return vista;
     };
 
-    test.each(["borrar", "probar", "editar"])("el sonido 40 se puede %s pasando a la página 2", async (modo) => {
+    test.each(["borrar", "probar", "editar"])("el sonido 40 se puede %s recorriendo las páginas por filas", async (modo) => {
         const primera = await pulsar(`paneladmin_sonidos_${modo}`);
-        expect(primera[0].components[0].options).toHaveLength(MAX_OPCIONES);
-        expect(primera[1].components[2].custom_id).toBe(`paneladmin_sonidos_${modo}_p_1`);
+        const filasPrimera = botones(primera).filter((b) => new RegExp(`^paneladmin_sonidos_${modo}_\\d+$`).test(b.custom_id));
+        expect(filasPrimera.length).toBeLessThanOrEqual(6);
+        expect(botones(primera).find((b) => b.custom_id === `paneladmin_sonidos_${modo}_p_1`)).toBeTruthy();
 
-        const segunda = await pulsar(`paneladmin_sonidos_${modo}_p_1`);
-        const opciones = segunda[0].components[0].options.map((o) => o.label);
-        expect(opciones).toHaveLength(15);
-        expect(opciones).toContain("S40");
-        expect(segunda[0].components[0].custom_id).toBe(`paneladmin_sonidos_${modo}_select`);
+        const vistas = [texto(primera)];
+        let siguiente = botones(primera).find((b) => b.label === "▶" && !b.disabled)?.custom_id;
+        for (let p = 0; p < 20 && siguiente; p++) {
+            const payload = await pulsar(siguiente);
+            vistas.push(texto(payload));
+            siguiente = botones(payload).find((b) => b.label === "▶" && !b.disabled)?.custom_id;
+        }
+        expect(vistas.join("\n")).toContain("S40");
     });
 });
 
 describe("inicio de sonidos en /paneladmin con 200 sonidos (#658)", () => {
+    const { texto, botones } = require("./helpers/v2");
+    const { contarLimites } = require("./helpers/limitesV2");
     beforeAll(() => {
         db.prepare("DELETE FROM sonidos WHERE guildId = ?").run(G);
         for (let i = 1; i <= 200; i++)
@@ -100,16 +107,24 @@ describe("inicio de sonidos en /paneladmin con 200 sonidos (#658)", () => {
     });
     afterAll(() => db.prepare("DELETE FROM sonidos WHERE guildId = ?").run(G));
 
-    test("los nombres salen por páginas y el embed cabe en Discord", async () => {
+    test("la portada dice el total y los nombres salen por páginas sin pasar los límites", async () => {
         let vista = null;
-        const interaction = { customId: "paneladmin_sonidos_home_p_7", guildId: G, update: async (v) => (vista = v) };
-        expect(await handleSonidosButton(interaction)).toBe(true);
-        const descripcion = vista.embeds[0].data.description;
-        expect(descripcion).toContain("**200**");
-        expect(descripcion).toContain("nombre largo 200");
-        expect(descripcion).not.toContain("nombre largo 001");
-        expect(descripcion.length).toBeLessThanOrEqual(4096);
-        expect(vista.components).toHaveLength(4);
+        const home = { customId: "paneladmin_sonidos_home", guildId: G, update: async (v) => (vista = v) };
+        expect(await handleSonidosButton(home)).toBe(true);
+        expect(texto(vista)).toContain("**200**");
+        expect(contarLimites(vista).componentes).toBeLessThanOrEqual(40);
+
+        let p1 = null;
+        await handleSonidosButton({ customId: "paneladmin_sonidos_editar_p_0", guildId: G, update: async (v) => (p1 = v) });
+        expect(texto(p1)).toContain("nombre largo 001");
+        let payload = p1;
+        let siguiente = botones(payload).find((b) => b.label === "▶" && !b.disabled)?.custom_id;
+        for (let p = 0; p < 60 && siguiente; p++) {
+            await handleSonidosButton({ customId: siguiente, guildId: G, update: async (v) => (payload = v) });
+            siguiente = botones(payload).find((b) => b.label === "▶" && !b.disabled)?.custom_id;
+        }
+        expect(texto(payload)).toContain("nombre largo 200");
+        expect(contarLimites(payload).componentes).toBeLessThanOrEqual(40);
     });
 });
 

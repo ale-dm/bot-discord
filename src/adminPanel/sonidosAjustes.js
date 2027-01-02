@@ -1,7 +1,6 @@
-// 🔊 Ajustes de los sonidos en /paneladmin: volumen (#328), categoría (#325) y roles (#329) de cada sonido, el horario de silencio
-// (#330), el sonido de cada evento del bot (#326) y los más usados (#297). Lo básico (subir, probar, editar, borrar) está en
-// adminPanel/sonidos.js, que reparte aquí lo que no es suyo.
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
+// 🔊 Ajustes de los sonidos en /paneladmin (#1367): volumen (#328), categoría (#325) y roles (#329) de cada sonido,
+// horario de silencio (#330), sonido de cada evento (#326), más usados (#297), XP y modo caos, en V2 por filas. Las
+// vistas están en sonidosVistas.js; lo básico (subir, probar, editar, borrar) está en sonidos.js.
 const sonidos = require("../systems/sonidos");
 const ajustes = require("../systems/sonidos/ajustes");
 const silencio = require("../systems/sonidos/silencio");
@@ -13,36 +12,25 @@ const guildSettings = require("../systems/guildSettings");
 const { createLogger } = require("../core/logger");
 const { asegurar } = require("../systems/miembrosPresentes");
 const { modalConCampos, rolesElegidos, SI_NO_NUMERICO } = require("./common");
-const { efimero } = require("../discord/respuestas");
+const { COLOR_ERROR, responderPantallaAdmin, responderFormulario } = require("./pantallaAdmin");
+const {
+    ID_HOME,
+    ID_AJUSTES,
+    VOLVER_HOME,
+    VOLVER_AJUSTES,
+    VOLVER_EVENTOS,
+    limpio,
+    lineaCaos,
+    lineaSilencio,
+    buildResultadoSonidos,
+    buildSonidoNoExiste,
+} = require("./sonidosComunVista");
+const { buildSonidosHome, buildAjustes, buildElegirEvento, buildEventos, buildRanking } = require("./sonidosVistas");
 
 const log = createLogger("PanelAdmin").child("Sonidos");
 const CAMBIOS_DE_SONIDO = /^paneladmin_sonidos_(volumen|categoria|roles)_(\d+)$/;
 const MODAL_DE_SONIDO = /^paneladmin_sonidos_modal_(volumen|categoria|roles)_(\d+)$/;
-
-/** El estado del modo caos, en una línea. */
-const lineaCaos = (cfg) =>
-    cfg.caos ? "🎲 Modo caos **activado**: un sonido al azar cada 5–15 min mientras esté en voz con alguien." : "🎲 Modo caos desactivado.";
-
-const filaVolver = () =>
-    new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("paneladmin_sonidos_home").setLabel("◀ Volver a sonidos").setStyle(ButtonStyle.Secondary),
-    );
-
-/** Los botones de ajustes de un sonido, para la pantalla de editar. */
-const botonesDeAjustes = (sonido) => [
-    new ButtonBuilder().setCustomId(`paneladmin_sonidos_volumen_${sonido.id}`).setLabel("🔉 Volumen").setStyle(ButtonStyle.Secondary),
-    new ButtonBuilder().setCustomId(`paneladmin_sonidos_categoria_${sonido.id}`).setLabel("🏷️ Categoría").setStyle(ButtonStyle.Secondary),
-    new ButtonBuilder().setCustomId(`paneladmin_sonidos_roles_${sonido.id}`).setLabel("👥 Roles").setStyle(ButtonStyle.Secondary),
-];
-
-/** Lo que ya tiene un sonido, para el texto de la pantalla de editar. */
-function resumenDeSonido(sonido) {
-    const roles = ajustes.rolesDe(sonido.id);
-    return (
-        `Volumen: **${sonido.volumen} %** · Categoría: **${sonido.categoria || ajustes.SIN_CATEGORIA}** · ` +
-        `Roles: ${roles.length ? roles.map((r) => `<@&${r}>`).join(", ") : "**todos**"} · Reproducciones: **${sonido.reproducciones}**`
-    );
-}
+const gremioDe = (interaction) => interaction.guild?.name || "";
 
 const modalVolumen = (sonido) =>
     modalConCampos(`paneladmin_sonidos_modal_volumen_${sonido.id}`, "🔉 Volumen del sonido", [
@@ -118,15 +106,6 @@ const modalFuera = (guildId) =>
         },
     ]);
 
-function guardarFuera(interaction) {
-    const apagado = interaction.fields.getRadioGroup("apagado") === "1";
-    const roles = rolesElegidos(interaction.fields, "roles");
-    guildSettings.setManySettings(interaction.guildId, { "sonidos.directo_apagado": apagado, "sonidos.directo_roles": roles.join(",") });
-    log.info(`${interaction.user.tag} cambió los sonidos de fuera en ${interaction.guildId}`);
-    const quien = roles.length ? roles.map((r) => `<@&${r}>`).join(", ") : "cualquiera";
-    return responder(interaction, apagado ? "✅ Los sonidos de fuera quedan **desactivados**." : `✅ Los puede soltar ${quien}.`);
-}
-
 const CAMPOS_XP = [
     { id: "xp", clave: "xp", label: "XP por sonido (0 = no da)", max: 500 },
     { id: "espera", clave: "xp_espera_seg", label: "Segundos entre dos que dan XP", max: 3600 },
@@ -145,21 +124,6 @@ const modalXp = (guildId) =>
         })),
     );
 
-function guardarXp(interaction) {
-    const cambios = {};
-    for (const c of CAMPOS_XP) {
-        const texto = interaction.fields.getTextInputValue(c.id).trim();
-        const valor = Number(texto);
-        if (!texto || !Number.isInteger(valor) || valor < 0 || valor > c.max) {
-            return responder(interaction, `❌ «${c.label}» tiene que ser un número entero entre 0 y ${c.max}.`);
-        }
-        cambios[`sonidos.${c.clave}`] = valor;
-    }
-    guildSettings.setManySettings(interaction.guildId, cambios);
-    log.info(`${interaction.user.tag} cambió la XP de los sonidos en ${interaction.guildId}`);
-    return responder(interaction, "✅ XP de los sonidos guardada.");
-}
-
 const modalIntervalo = (guildId) =>
     modalConCampos("paneladmin_sonidos_modal_intervalo", "⏱️ Intervalo de los eventos", [
         {
@@ -170,137 +134,217 @@ const modalIntervalo = (guildId) =>
         },
     ]);
 
-/** El estado del silencio, en una línea. */
-function lineaSilencio(cfg) {
-    if (cfg.apagado) return "🌙 Sonidos **apagados** del todo.";
-    const horario = silencio.validarHorario(cfg.silencio_desde, cfg.silencio_hasta);
-    return horario.ok && horario.desde
-        ? `🌙 En silencio de **${horario.desde}** a **${horario.hasta}** (hora de Madrid).`
-        : "🌙 Sin horario de silencio.";
-}
-
-/** La pantalla de eventos: qué sonido tiene cada uno, y los botones para asignarlo o quitarlo. */
-function buildEventos(guildId) {
-    const tienen = new Map(eventos.asociados(guildId).map((e) => [e.evento, e.nombre]));
-    const minutos = guildSettings.getSettings(guildId).sonidos.eventos_minutos;
-    const embed = new EmbedBuilder()
-        .setTitle("🔔 Sonidos de eventos")
-        .setColor(0x9b59b6)
-        .setDescription(
-            "Un evento hace sonar su sonido solo si el bot está en un canal de voz por /voz y no suena otro sonido.\n\n" +
-                Object.entries(eventos.EVENTOS)
-                    .map(([evento, etiqueta]) => `${etiqueta}: ${tienen.has(evento) ? `🔊 **${tienen.get(evento)}**` : "sin sonido"}`)
-                    .join("\n") +
-                `\n\n⏱️ Como mucho una vez cada **${minutos}** min por evento.`,
-        );
-    const asignar = Object.entries(eventos.EVENTOS).map(([evento, etiqueta]) =>
-        new ButtonBuilder()
-            .setCustomId(`paneladmin_sonidos_evento_${evento}`)
-            .setLabel(`Sonido: ${etiqueta.split(" (")[0]}`.slice(0, 80))
-            .setStyle(ButtonStyle.Primary),
-    );
-    const quitar = Object.keys(eventos.EVENTOS).map((evento) =>
-        new ButtonBuilder()
-            .setCustomId(`paneladmin_sonidos_evento_quitar_${evento}`)
-            .setLabel(`🗑️ Quitar: ${eventos.EVENTOS[evento].split(" (")[0]}`.slice(0, 80))
-            .setStyle(ButtonStyle.Danger)
-            .setDisabled(!tienen.has(evento)),
-    );
-    const intervalo = new ButtonBuilder()
-        .setCustomId("paneladmin_sonidos_intervalo")
-        .setLabel("⏱️ Intervalo")
-        .setStyle(ButtonStyle.Secondary);
-    return {
-        content: "",
-        embeds: [embed],
-        components: [
-            new ActionRowBuilder().addComponents(...asignar, intervalo),
-            new ActionRowBuilder().addComponents(...quitar),
-            filaVolver(),
-        ],
-    };
-}
-
-/** Los sonidos más usados del servidor. */
-function buildRanking(guildId, presentes = null) {
-    const embed = new EmbedBuilder()
-        .setTitle("📊 Sonidos más usados")
-        .setColor(0x3498db)
-        .setDescription(ajustes.textoRanking(guildId, 15, presentes));
-    return { content: "", embeds: [embed], components: [filaVolver()] };
-}
-
-/** Los botones de ajustes que reparte adminPanel/sonidos.js. Devuelve la respuesta o null si no era de aquí. */
-async function handleAjustesButton(interaction, buildHome, buildElegirEvento) {
-    const id = interaction.customId;
-    const guildId = interaction.guildId;
-    const cambio = CAMBIOS_DE_SONIDO.exec(id);
-    if (cambio) {
-        const sonido = sonidos.obtener(guildId, cambio[2]);
-        if (!sonido) return interaction.update({ ...buildHome(guildId), content: "Ese sonido ya no existe." });
-        const modales = { volumen: modalVolumen, categoria: modalCategoria, roles: modalRoles };
-        return interaction.showModal(modales[cambio[1]](sonido));
-    }
-    if (id === "paneladmin_sonidos_horario") return interaction.showModal(modalHorario(guildId));
-    if (id === "paneladmin_sonidos_fuera") return interaction.showModal(modalFuera(guildId));
-    if (id === "paneladmin_sonidos_xp") return interaction.showModal(modalXp(guildId));
-    if (id === "paneladmin_sonidos_intervalo") return interaction.showModal(modalIntervalo(guildId));
-    if (id === "paneladmin_sonidos_caos") {
-        const activado = !guildSettings.getSettings(guildId).sonidos.caos;
-        guildSettings.setSetting(guildId, "sonidos.caos", activado);
-        caos.revisar(guildId);
-        adminAudit.logAdminAction({ guildId, actorId: interaction.user.id, action: "sonidos.caos", details: { activado } });
-        log.info(`${interaction.user.tag} ${activado ? "activó" : "desactivó"} el modo caos en ${guildId}`);
-        return interaction.update({
-            ...buildHome(guildId),
-            content: activado
-                ? "✅ Modo caos activado: soltaré un sonido al azar cada 5–15 min si estoy en voz con alguien."
-                : "✅ Modo caos desactivado.",
-        });
-    }
-    if (id === "paneladmin_sonidos_eventos") return interaction.update(buildEventos(guildId));
-    if (id === "paneladmin_sonidos_ranking") return interaction.update(buildRanking(guildId, await asegurar(interaction.guild)));
-    const quitar = /^paneladmin_sonidos_evento_quitar_(\w+)$/.exec(id);
-    if (quitar) {
-        if (eventos.quitar(guildId, quitar[1])) log.info(`${interaction.user.tag} quitó el sonido del evento ${quitar[1]} en ${guildId}`);
-        return interaction.update(buildEventos(guildId));
-    }
-    const asignar = /^paneladmin_sonidos_evento_(\w+?)(?:_p_(\d+))?$/.exec(id);
-    if (asignar && eventos.EVENTOS[asignar[1]]) return interaction.update(buildElegirEvento(guildId, asignar[1], Number(asignar[2] || 0)));
-    return null;
-}
-
-/** Guarda el sonido elegido para un evento. */
-async function asignarEvento(interaction, evento, sonidoId) {
-    const guildId = interaction.guildId;
-    const sonido = sonidos.obtener(guildId, sonidoId);
-    if (!sonido) return interaction.update({ ...buildEventos(guildId), content: "Ese sonido ya no existe." });
-    eventos.asociar(guildId, evento, sonido.id);
-    log.info(`${interaction.user.tag} puso «${sonido.nombre}» al evento ${evento} en ${guildId}`);
-    return interaction.update({ ...buildEventos(guildId), content: `✅ **${sonido.nombre}** suena con «${eventos.EVENTOS[evento]}».` });
-}
+const resultado = (interaction, datos) =>
+    responderFormulario(interaction, () => buildResultadoSonidos({ ...datos, gremio: gremioDe(interaction) }));
 
 /** Aplica el horario de silencio y el interruptor de apagado. */
 async function guardarHorario(interaction) {
+    const volver = { volverId: ID_AJUSTES, volverEtiqueta: VOLVER_AJUSTES };
     const horario = silencio.validarHorario(interaction.fields.getTextInputValue("desde"), interaction.fields.getTextInputValue("hasta"));
-    if (!horario.ok) return responder(interaction, `❌ ${horario.motivo}`);
+    if (!horario.ok) {
+        return resultado(interaction, { titulo: "❌ Horario no válido", detalle: horario.motivo, color: COLOR_ERROR, ...volver });
+    }
     guildSettings.setManySettings(interaction.guildId, {
         "sonidos.silencio_desde": horario.desde,
         "sonidos.silencio_hasta": horario.hasta,
         "sonidos.apagado": interaction.fields.getRadioGroup("apagado") === "1",
     });
     log.info(`${interaction.user.tag} cambió el horario de silencio de los sonidos en ${interaction.guildId}`);
-    return responder(interaction, `✅ ${lineaSilencio(guildSettings.getSettings(interaction.guildId).sonidos)}`);
+    return resultado(interaction, {
+        titulo: "✅ Horario de silencio guardado",
+        detalle: lineaSilencio(guildSettings.getSettings(interaction.guildId).sonidos),
+        ...volver,
+    });
+}
+
+function guardarFuera(interaction) {
+    const apagado = interaction.fields.getRadioGroup("apagado") === "1";
+    const roles = rolesElegidos(interaction.fields, "roles");
+    guildSettings.setManySettings(interaction.guildId, { "sonidos.directo_apagado": apagado, "sonidos.directo_roles": roles.join(",") });
+    log.info(`${interaction.user.tag} cambió los sonidos de fuera en ${interaction.guildId}`);
+    const quien = roles.length ? roles.map((r) => `<@&${r}>`).join(", ") : "cualquiera";
+    return resultado(interaction, {
+        titulo: "✅ Sonidos de fuera guardados",
+        detalle: apagado ? "Los sonidos de fuera quedan **desactivados**." : `Los puede soltar ${quien}.`,
+        volverId: ID_AJUSTES,
+        volverEtiqueta: VOLVER_AJUSTES,
+    });
+}
+
+function guardarXp(interaction) {
+    const cambios = {};
+    for (const c of CAMPOS_XP) {
+        const texto = interaction.fields.getTextInputValue(c.id).trim();
+        const valor = Number(texto);
+        if (!texto || !Number.isInteger(valor) || valor < 0 || valor > c.max) {
+            return resultado(interaction, {
+                titulo: "❌ XP no válida",
+                detalle: `«${c.label}» tiene que ser un número entero entre 0 y ${c.max}.`,
+                color: COLOR_ERROR,
+                volverId: ID_AJUSTES,
+                volverEtiqueta: VOLVER_AJUSTES,
+            });
+        }
+        cambios[`sonidos.${c.clave}`] = valor;
+    }
+    guildSettings.setManySettings(interaction.guildId, cambios);
+    log.info(`${interaction.user.tag} cambió la XP de los sonidos en ${interaction.guildId}`);
+    return resultado(interaction, {
+        titulo: "✅ XP de los sonidos guardada",
+        volverId: ID_AJUSTES,
+        volverEtiqueta: VOLVER_AJUSTES,
+    });
 }
 
 function guardarIntervalo(interaction) {
     const texto = interaction.fields.getTextInputValue("minutos").trim();
     const minutos = Number(texto);
+    const volver = { volverId: "paneladmin_sonidos_eventos", volverEtiqueta: VOLVER_EVENTOS };
     if (!texto || !Number.isInteger(minutos) || minutos < 0 || minutos > 1440) {
-        return responder(interaction, "❌ Escribe los minutos como un número entero entre 0 y 1440 (0 = sin espera).");
+        return resultado(interaction, {
+            titulo: "❌ Intervalo no válido",
+            detalle: "Escribe los minutos como un número entero entre 0 y 1440 (0 = sin espera).",
+            color: COLOR_ERROR,
+            ...volver,
+        });
     }
     guildSettings.setSetting(interaction.guildId, "sonidos.eventos_minutos", minutos);
-    return responder(interaction, `✅ Un evento suena como mucho cada ${minutos} min.`);
+    return resultado(interaction, {
+        titulo: "✅ Intervalo guardado",
+        detalle: `Un evento suena como mucho cada **${minutos}** min.`,
+        ...volver,
+    });
+}
+
+/** Guarda la elección de un sonido para un evento, avisando en la pantalla de eventos. */
+async function asignarEvento(interaction, evento, sonidoId) {
+    const guildId = interaction.guildId;
+    const sonido = sonidos.obtener(guildId, sonidoId);
+    const volver = { volverId: "paneladmin_sonidos_eventos", volverEtiqueta: VOLVER_EVENTOS };
+    if (!sonido) {
+        await responderPantallaAdmin(interaction, () => buildSonidoNoExiste({ gremio: gremioDe(interaction), ...volver }), {
+            edicion: true,
+        });
+        return;
+    }
+    eventos.asociar(guildId, evento, sonido.id);
+    log.info(`${interaction.user.tag} puso «${sonido.nombre}» al evento ${evento} en ${guildId}`);
+    const aviso = `✅ **${limpio(sonido.nombre)}** suena con «${eventos.EVENTOS[evento]}».`;
+    await responderPantallaAdmin(interaction, () => buildEventos(guildId, { aviso, gremio: gremioDe(interaction) }), {
+        edicion: true,
+    });
+}
+
+/** Los botones de ajustes que reparte adminPanel/sonidos.js. Devuelve true si era de aquí. */
+async function handleAjustesButton(interaction) {
+    const id = interaction.customId;
+    const guildId = interaction.guildId;
+    const gremio = gremioDe(interaction);
+    const cambio = CAMBIOS_DE_SONIDO.exec(id);
+    if (cambio) {
+        const sonido = sonidos.obtener(guildId, cambio[2]);
+        if (!sonido) {
+            await responderPantallaAdmin(interaction, () => buildSonidoNoExiste({ gremio, volverEtiqueta: VOLVER_HOME }), {
+                edicion: true,
+            });
+            return true;
+        }
+        const modales = { volumen: modalVolumen, categoria: modalCategoria, roles: modalRoles };
+        await interaction.showModal(modales[cambio[1]](sonido));
+        return true;
+    }
+    const modales = {
+        paneladmin_sonidos_horario: () => modalHorario(guildId),
+        paneladmin_sonidos_fuera: () => modalFuera(guildId),
+        paneladmin_sonidos_xp: () => modalXp(guildId),
+        paneladmin_sonidos_intervalo: () => modalIntervalo(guildId),
+    };
+    if (modales[id]) {
+        await interaction.showModal(modales[id]());
+        return true;
+    }
+    if (id === ID_AJUSTES) {
+        await responderPantallaAdmin(interaction, () => buildAjustes(guildId, { gremio }), { edicion: true });
+        return true;
+    }
+    if (id === "paneladmin_sonidos_caos") return alternarCaos(interaction);
+    if (id === "paneladmin_sonidos_eventos") {
+        await responderPantallaAdmin(interaction, () => buildEventos(guildId, { gremio }), { edicion: true });
+        return true;
+    }
+    if (id === "paneladmin_sonidos_ranking") return mostrarRanking(interaction);
+    const quitar = /^paneladmin_sonidos_evento_quitar_(\w+)$/.exec(id);
+    if (quitar) {
+        if (eventos.quitar(guildId, quitar[1])) log.info(`${interaction.user.tag} quitó el sonido del evento ${quitar[1]} en ${guildId}`);
+        await responderPantallaAdmin(interaction, () => buildEventos(guildId, { gremio }), { edicion: true });
+        return true;
+    }
+    const elegir = /^paneladmin_sonidos_evento_(\w+?)_elegir_(\d+)$/.exec(id);
+    if (elegir && eventos.EVENTOS[elegir[1]]) {
+        await asignarEvento(interaction, elegir[1], elegir[2]);
+        return true;
+    }
+    const asignar = /^paneladmin_sonidos_evento_(\w+?)(?:_p_(\d+))?$/.exec(id);
+    if (asignar && eventos.EVENTOS[asignar[1]]) {
+        const pagina = Number(asignar[2] || 0);
+        await responderPantallaAdmin(interaction, () => buildElegirEvento(guildId, asignar[1], pagina, { gremio }), {
+            edicion: true,
+        });
+        return true;
+    }
+    return false;
+}
+
+/** Enciende o apaga el modo caos, lo audita y avisa en Sonidos. */
+async function alternarCaos(interaction) {
+    const guildId = interaction.guildId;
+    const activado = !guildSettings.getSettings(guildId).sonidos.caos;
+    guildSettings.setSetting(guildId, "sonidos.caos", activado);
+    caos.revisar(guildId);
+    adminAudit.logAdminAction({ guildId, actorId: interaction.user.id, action: "sonidos.caos", details: { activado } });
+    log.info(`${interaction.user.tag} ${activado ? "activó" : "desactivó"} el modo caos en ${guildId}`);
+    const aviso = activado
+        ? "✅ Modo caos activado: soltaré un sonido al azar cada 5–15 min si estoy en voz con alguien."
+        : "✅ Modo caos desactivado.";
+    await responderPantallaAdmin(interaction, () => buildSonidosHome(guildId, 0, { aviso, gremio: gremioDe(interaction) }), {
+        edicion: true,
+    });
+    return true;
+}
+
+async function mostrarRanking(interaction) {
+    const presentes = await asegurar(interaction.guild);
+    await responderPantallaAdmin(interaction, () => buildRanking(interaction.guildId, presentes, { gremio: gremioDe(interaction) }), {
+        edicion: true,
+    });
+    return true;
+}
+
+/** Resultado de cambiar una propiedad de un sonido (volumen, categoría o roles). */
+async function guardarDeSonido(interaction, m, sonido) {
+    const volver = { volverId: `paneladmin_sonidos_editar_${sonido.id}`, volverEtiqueta: "◀ Editar sonido" };
+    const nombre = limpio(sonido.nombre);
+    if (m[1] === "roles") {
+        const roles = rolesElegidos(interaction.fields, "roles");
+        ajustes.fijarRoles(sonido.id, roles);
+        const detalle = roles.length
+            ? `**${nombre}** solo para ${roles.map((r) => `<@&${r}>`).join(", ")}.`
+            : `**${nombre}** vuelve a ser de todos.`;
+        return resultado(interaction, { titulo: "✅ Roles guardados", detalle, ...volver });
+    }
+    const r =
+        m[1] === "volumen"
+            ? ajustes.fijarVolumen(interaction.guildId, sonido.id, interaction.fields.getTextInputValue("volumen"))
+            : ajustes.fijarCategoria(interaction.guildId, sonido.id, interaction.fields.getTextInputValue("categoria"));
+    if (!r.ok) {
+        const titulo = m[1] === "volumen" ? "❌ No se pudo guardar el volumen" : "❌ No se pudo guardar la categoría";
+        return resultado(interaction, { titulo, detalle: r.motivo, color: COLOR_ERROR, ...volver });
+    }
+    if (m[1] === "volumen") {
+        return resultado(interaction, { titulo: "✅ Volumen guardado", detalle: `**${nombre}** suena al ${r.volumen} %.`, ...volver });
+    }
+    const detalle = r.categoria ? `**${nombre}** está en «${limpio(r.categoria)}».` : `**${nombre}** sin categoría.`;
+    return resultado(interaction, { titulo: "✅ Categoría guardada", detalle, ...volver });
 }
 
 /** Los formularios de ajustes. Devuelve true si era de aquí. */
@@ -327,49 +371,17 @@ async function handleAjustesModal(interaction) {
     if (!m) return false;
     const sonido = sonidos.obtener(guildId, m[2]);
     if (!sonido) {
-        await responder(interaction, "❌ Ese sonido ya no existe.");
+        await resultado(interaction, {
+            titulo: "❌ Ese sonido ya no existe",
+            detalle: "Vuelve a Sonidos para ver la lista actual.",
+            color: COLOR_ERROR,
+            volverId: ID_HOME,
+            volverEtiqueta: VOLVER_HOME,
+        });
         return true;
     }
-    if (m[1] === "roles") {
-        const roles = rolesElegidos(interaction.fields, "roles");
-        ajustes.fijarRoles(sonido.id, roles);
-        await responder(
-            interaction,
-            roles.length
-                ? `✅ **${sonido.nombre}** solo para ${roles.map((r) => `<@&${r}>`).join(", ")}.`
-                : `✅ **${sonido.nombre}** vuelve a ser de todos.`,
-        );
-        return true;
-    }
-    const r =
-        m[1] === "volumen"
-            ? ajustes.fijarVolumen(guildId, sonido.id, interaction.fields.getTextInputValue("volumen"))
-            : ajustes.fijarCategoria(guildId, sonido.id, interaction.fields.getTextInputValue("categoria"));
-    if (!r.ok) await responder(interaction, `❌ ${r.motivo}`);
-    else if (m[1] === "volumen") await responder(interaction, `✅ **${sonido.nombre}** suena al ${r.volumen} %.`);
-    else
-        await responder(
-            interaction,
-            r.categoria ? `✅ **${sonido.nombre}** está en «${r.categoria}».` : `✅ **${sonido.nombre}** sin categoría.`,
-        );
+    await guardarDeSonido(interaction, m, sonido);
     return true;
 }
 
-/** Una respuesta privada que no tumba el manejador si el token ya caducó. */
-function responder(interaction, texto) {
-    return interaction.reply(efimero(texto)).catch((e) => log.warn(`No pude responder en el panel de sonidos: ${e.message}`));
-}
-
-module.exports = {
-    filaVolver,
-    botonesDeAjustes,
-    resumenDeSonido,
-    lineaSilencio,
-    lineaCaos,
-    buildEventos,
-    buildRanking,
-    handleAjustesButton,
-    handleAjustesModal,
-    asignarEvento,
-    responder,
-};
+module.exports = { lineaCaos, lineaSilencio, buildEventos, buildRanking, handleAjustesButton, handleAjustesModal, asignarEvento };
