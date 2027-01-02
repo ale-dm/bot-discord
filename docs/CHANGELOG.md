@@ -1,3 +1,29 @@
+## 2027-01-02 (🎬 Panel admin: Plex por secciones, #1363)
+
+- **🎬 Plex por secciones en Components V2** en `src/adminPanel/plex/` (la lógica, las reglas, los permisos y la
+  auditoría siguen en `plex.js` y sus manejadores): la **portada** (nueva `vistaHome.js`) lleva su cabecera dibujada
+  **PLEX Y TAUTULLI**, el servidor Tautulli, canal de novedades, ranking semanal, canales permitidos e historial, y
+  **Vinculados (N)** en filas paginadas de 5 en 5 con un botón por acción (`paneladmin_plex_link`, `_unlink`, `_test`,
+  `_resync`, `_trofeos`, `_novedades_channel`, `_novedades_clear`, `_historial`, `_ranking`, `_channel_add`,
+  `_channel_remove`, `_channel_clear`, `_resenas`, más Refrescar y Panel principal); con 100 vínculos se pagina todo
+  sin recortes. **🏆 Trofeos** (`vistaTrofeos.js`) enseña fichas, biblioteca repasada, idiomas, anime, importación,
+  roles de Gordos y creados por tipo y dificultad, los trofeos de admin en filas paginadas de 5 en 5 y las condiciones,
+  con sus acciones en filas; **🗑️ Borrar trofeo** ofrece 25 opciones por página y devuelve el resultado con vuelta.
+  **🎰 Roles de Gordos**, **📣 Ranking semanal**, **🎌 Bibliotecas de anime** (prompt de siempre), **🔍 Idiomas** y
+  **⭐ Reseñas** (`resenasVista.js`) también salen en V2: avisos, tope diario, mínimo votos, feed y contadores; el
+  selector de reseñas a borrar se pagina de 25 en 25 sin perder ninguna, la confirmación muestra el texto entero y
+  borrar/cancelar caducado vuelven a Reseñas. Los prompts y modales quedan intactos, los resultados salen en V2 con
+  botón de vuelta y se conservan todos los `customId` anteriores (también desde mensajes ya abiertos), permisos,
+  auditoría y el mensaje público del ranking. Todo cabe en 40 componentes y 4.000 caracteres contando etiquetas.
+- **Tests, muestras y documentación**: nuevo `tests/adminPanel1363.test.js` (portada vacía, 100 vínculos paginados y
+  página fuera de rango, Tautulli caído, sin canales, modales y prompts, 25 trofeos y borrado repetido, gordos, ranking
+  y publicar, anime e idiomas, reseñas con 27 del mismo título paginadas, texto largo de 500 caracteres, token
+  caducado, reseña borrada entre medias, cancelar, doble pulsación, permisos y límites V2). Ampliado
+  `scripts/muestra-paneladmin.js` (con `--solo-1363`) y muestras en `/var/tmp/dev/opencode/muestras-1363/`
+  (`1363-01-plex-home` a `1363-17-test-tautulli-caido`, PNG y HTML). Actualizados `docs/FUNCIONALIDADES.md`,
+  `docs/SIGUIENTES_PASOS.md`, `docs/planificacion/TAREAS.md` (T-200) y el mapa del panel. Sin migraciones.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (476 suites, 5.804 tests).
+
 ## 2027-01-02 (⚽ Panel admin: apuestas por secciones, #1362)
 
 - **⚽ Apuestas por secciones en Components V2** en `src/adminPanel/apuestas/vistas.js` (la lógica, los formularios,

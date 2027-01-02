@@ -138,7 +138,7 @@ describe("/paneladmin → Plex → 🏆 Trofeos", () => {
     test("la pantalla de Plex tiene el botón 🏆 Trofeos y es válida", () => {
         const home = buildPlexHome(G);
         valido(home);
-        expect(home.components[0].components.map((b) => b.data.custom_id)).toContain("paneladmin_plex_trofeos");
+        expect(idsV2(home)).toContain("paneladmin_plex_trofeos");
     });
 
     test("🏆 Trofeos abre la pantalla; sin trofeos de admin, 🗑️ Borrar está desactivado", async () => {
@@ -149,7 +149,7 @@ describe("/paneladmin → Plex → 🏆 Trofeos", () => {
         const borrar = botonesV2(payload).find((b) => b.custom_id === "paneladmin_plex_trofeo_borrar");
         expect(borrar.disabled).toBe(true);
         const r = await boton("paneladmin_plex_trofeo_borrar");
-        expect(r.reply.mock.calls[0][0].content).toBe("No hay trofeos de admin.");
+        expect(textoV2(r.update.mock.calls[0][0])).toContain("No hay trofeos de admin.");
     });
 
     test("➕ Crear trofeo abre el formulario con nombre, condición, recompensa, y descripción y dificultad opcionales", async () => {
@@ -175,16 +175,16 @@ describe("/paneladmin → Plex → 🏆 Trofeos", () => {
             condicion: "anime-episodios 3",
             recompensa: "750",
         });
-        expect(i.reply.mock.calls[0][0].content).toMatch(/^✅ Trofeo \*\*Maratoniano\*\* creado/);
+        expect(textoV2(i.editReply.mock.calls[0][0])).toMatch(/✅ Trofeo \*\*Maratoniano\*\* creado/);
         // El cálculo va sin esperar a la respuesta: se espera al anuncio.
         for (let n = 0; n < 100 && !canal.send.mock.calls.length; n++) await new Promise((r) => setTimeout(r, 20));
         expect(canal.send.mock.calls.map(([m]) => m.content).join("\n")).toMatch(
             /<@disc-1> desbloqueó logros:\n🏅 \*\*Maratoniano\*\* — Ve 3 episodios de anime · lo tiene el 50 % del servidor/,
         );
         const mal = await formulario("paneladmin_plex_trofeo_modal", { nombre: "X", condicion: "cualquier cosa", recompensa: "1" });
-        expect(mal.reply.mock.calls[0][0].content).toMatch(/^❌ No entiendo la condición: va como `tipo:valor número`/);
+        expect(textoV2(mal.editReply.mock.calls[0][0])).toMatch(/❌ No entiendo la condición: va como `tipo:valor número`/);
         const tipo = await formulario("paneladmin_plex_trofeo_modal", { nombre: "X", condicion: "actor:Tom Hanks 3", recompensa: "1" });
-        expect(tipo.reply.mock.calls[0][0].content).toBe('❌ No conozco el tipo "actor".');
+        expect(textoV2(tipo.editReply.mock.calls[0][0])).toContain('❌ No conozco el tipo "actor".');
     });
 
     test("con 30 trofeos de admin, la pantalla sigue cabiendo; 🗑️ Borrar ofrece como mucho 25 y borra el elegido", async () => {
@@ -199,15 +199,14 @@ describe("/paneladmin → Plex → 🏆 Trofeos", () => {
         for (let pagina = 0; haySiguiente && pagina < 20; pagina++) {
             const p = buildPlexTrofeos(G, pagina);
             valido(p);
-            const html = p.components.flatMap((f) => f.toJSON().components || []);
-            const desc = p.embeds[0].data.description;
+            const desc = textoV2(p);
             expect(desc.endsWith("…")).toBe(false);
             for (const m of desc.matchAll(/Trofeo con nombre largo (\d+)/g)) vistos.add(m[1]);
-            haySiguiente = html.some((c) => c.custom_id === `paneladmin_plex_trofeos_p_${pagina + 1}` && !c.disabled);
+            haySiguiente = botonesV2(p).some((c) => c.custom_id === `paneladmin_plex_trofeos_p_${pagina + 1}` && !c.disabled);
         }
         expect(vistos.size).toBe(30);
         const r = await boton("paneladmin_plex_trofeo_borrar");
-        const opciones = selectsV2(r.reply.mock.calls[0][0])[0].options;
+        const opciones = selectsV2(r.update.mock.calls[0][0])[0].options;
         expect(opciones).toHaveLength(25);
         const elegido = opciones.find((o) => o.label === "Maratoniano").value;
         const b = await menu("paneladmin_plex_trofeo_borrar_select", [elegido]);
@@ -242,17 +241,17 @@ describe("/paneladmin → Plex → 🏆 Trofeos", () => {
     test("🎌 Bibliotecas de anime con Tautulli caído avisa", async () => {
         tautulli.getLibraries.mockRejectedValueOnce(new Error("ECONNREFUSED"));
         const i = await boton("paneladmin_plex_anime");
-        expect(i.reply.mock.calls[0][0].content).toBe("❌ No se pudo consultar Tautulli: ECONNREFUSED");
+        expect(textoV2(i.update.mock.calls[0][0])).toContain("❌ No se pudo consultar Tautulli: ECONNREFUSED");
     });
 
     test("📼 Sincronizar: historial, fichas y logros; con los logros de Plex desactivados no pide fichas", async () => {
         const i = await boton("paneladmin_plex_historial");
-        expect(i.editReply.mock.calls[0][0].content).toMatch(
-            /📼 Historial sincronizado: \*\*0\*\* reproducciones nuevas[\s\S]*\n📚 Fichas: \*\*0\*\* pedidas ahora · \*\*0\*\* pendientes\.\n🗣️ Idiomas: \*\*3\*\* reproducciones revisadas ahora · \*\*0\*\* pendientes\.\n🏅/,
+        expect(textoV2(i.editReply.mock.calls[0][0])).toMatch(
+            /📼 Historial sincronizado[\s\S]*\*\*0\*\* reproducciones nuevas[\s\S]*\n📚 Fichas: \*\*0\*\* pedidas ahora · \*\*0\*\* pendientes\.\n🗣️ Idiomas: \*\*3\*\* reproducciones revisadas ahora · \*\*0\*\* pendientes\.\n🏅/,
         );
         guildSettings.setSetting(G, "logros.disabled_categories", "plex");
         const j = await boton("paneladmin_plex_historial");
-        expect(j.editReply.mock.calls[0][0].content).toMatch(/📚 Fichas: no se piden con los logros de Plex desactivados/);
+        expect(textoV2(j.editReply.mock.calls[0][0])).toMatch(/📚 Fichas: no se piden con los logros de Plex desactivados/);
         guildSettings.setSetting(G, "logros.disabled_categories", "");
     });
 

@@ -2352,7 +2352,232 @@ async function guardarPanel1362() {
     }
 }
 
+function selectorDePayload(payload) {
+    const j = JSON.parse(JSON.stringify(payload, (k, v) => (v && typeof v.toJSON === "function" ? v.toJSON() : v)));
+    const hallar = (nodo) => {
+        if (!nodo || typeof nodo !== "object") return null;
+        if (nodo.type === 3) return nodo;
+        for (const hijo of Array.isArray(nodo.components) ? nodo.components : []) {
+            const hallado = hallar(hijo);
+            if (hallado) return hallado;
+        }
+        if (nodo.accessory) return hallar(nodo.accessory);
+        return null;
+    };
+    for (const c of Array.isArray(j.components) ? j.components : []) {
+        const hallado = hallar(c);
+        if (hallado) return hallado;
+    }
+    return null;
+}
+
+async function guardarPanel1363() {
+    const tautulli = require("../src/services/tautulliClient");
+    const plexTrofeos = require("../src/systems/plexTrofeos");
+    const g = "g-muestra-1363";
+    const gVacio = "g-muestra-1363-vacio";
+    const gCien = "g-muestra-1363-cien";
+    const gTrofeos = "g-muestra-1363-trofeos";
+    const gRes = "g-muestra-1363-resenas";
+    const { addAllowedChannel } = tautulli;
+    const pulsar = async (guildId, customId, extra = {}) => {
+        const it = interaccion1360(guildId, { customId, ...extra });
+        if (extra.guild) it.guild = extra.guild;
+        await paneladmin.handleButton(it.client, it);
+        return ultimo(it.editReply) || ultimo(it.update) || ultimo(it.reply);
+    };
+    const boton = async (archivo, nombre, customId, guildId = g, extra = {}) => {
+        const payload = await pulsar(guildId, customId, extra);
+        await guardarPantalla(archivo, nombre, payload);
+        return payload;
+    };
+    const seguir = async (primerId, guildId = g) => {
+        const paginas = [];
+        let id = primerId;
+        for (let i = 0; i < 30 && id; i++) {
+            const payload = await pulsar(guildId, id);
+            paginas.push(payload);
+            id = siguientePagina(payload);
+        }
+        return paginas;
+    };
+    const menu = async (guildId, customId, values, extra = {}) => {
+        const it = interaccion1360(guildId, { customId, values, ...extra });
+        if (extra.guild) it.guild = extra.guild;
+        await paneladmin.handleStringSelect(it.client, it);
+        return ultimo(it.editReply) || ultimo(it.update) || ultimo(it.reply);
+    };
+    const formulario = async (guildId, customId, valores, extra = {}) => {
+        const it = interaccion1360(guildId, {
+            customId,
+            fields: { getTextInputValue: (k) => valores[k] ?? "" },
+            ...extra,
+        });
+        if (extra.guild) it.guild = extra.guild;
+        await paneladmin.handleModal(it.client, it);
+        return ultimo(it.editReply) || ultimo(it.update) || ultimo(it.reply);
+    };
+
+    guildSettings.setManySettings(g, {
+        "plex.tautulli_url": "http://tautulli.local:8181",
+        "plex.novedades_channel_id": "111111111111111111",
+        "plex.ranking_canal": "222222222222222222",
+        "plex.importacion_pct": 50,
+        "plex.rol_gordos_1": "333333333333333333",
+        "plex.rol_gordos_5": "444444444444444444",
+    });
+    addAllowedChannel(g, "555555555555555555", "general");
+    addAllowedChannel(g, "666666666666666666", "cine");
+    plexLinks.setLink(g, "700000000000000001", "1", "AnaPlex");
+    plexLinks.setLink(g, "700000000000000002", "2", "LuisPlex");
+    plexLinks.setLink(g, "700000000000000003", "3", "MartaPlex");
+    const ahora = Math.floor(Date.now() / 1000);
+    db.prepare("INSERT OR REPLACE INTO plex_sync (guildId, ultimo_inicio, ultima_sync, biblioteca_revisada) VALUES (?, ?, ?, ?)").run(
+        g,
+        ahora - 60,
+        ahora - 60,
+        ahora - 120,
+    );
+    const reproducion = db.prepare(
+        `INSERT INTO plex_reproducciones (guildId, id, tautulliUserId, tipo, rating_key, serie_key, titulo, serie, temporada, episodio,
+            inicio, segundos, porcentaje, visto, audio, subs, idioma_revisado)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 100, 1, ?, ?, 1)`,
+    );
+    const semana = require("../src/systems/plexRankingSemanal").semanaAnterior();
+    const inicioSemana = Math.floor(Date.parse(`${semana.lunes}T20:00:00Z`) / 1000);
+    reproducion.run(g, 1, "1", "episode", "ep-1", "serie-1", "Piloto", "Una serie", 1, 1, inicioSemana, 7200, "en", "es");
+    reproducion.run(g, 2, "1", "episode", "ep-2", "serie-1", "Segundo", "Una serie", 1, 2, inicioSemana + 3600, 5400, "en", "es");
+    reproducion.run(g, 3, "2", "movie", "peli-1", null, "Dune", null, null, null, inicioSemana + 7200, 9000, "es", "no");
+    reproducion.run(g, 4, "3", "movie", "peli-2", null, "Interstellar", null, null, null, ahora - 3600, 3600, "en", "no");
+    const ficha = db.prepare(
+        "INSERT OR REPLACE INTO plex_fichas (guildId, rating_key, tipo, titulo, actualizada, encontrada, section_id, biblioteca) VALUES (?, ?, ?, ?, ?, 1, '1', 'Películas')",
+    );
+    ficha.run(g, "peli-1", "movie", "Dune", Date.now());
+    ficha.run(g, "peli-2", "movie", "Interstellar", Date.now());
+    ficha.run(g, "peli-3", "movie", "Origen", Date.now());
+    plexTrofeos.crearAdmin(g, { nombre: "Nolanista", condicion: "director:Christopher Nolan", recompensa: "1500" }, ADMIN);
+    plexTrofeos.crearAdmin(
+        g,
+        { nombre: "Maratón de terror", condicion: "genero:Terror 20", recompensa: "800", dificultad: "facil" },
+        ADMIN,
+    );
+
+    await boton("1363-01-plex-home", "Panel admin · Plex: portada con datos, vínculos y un botón por acción", "paneladmin_plex_home");
+    db.prepare("DELETE FROM plex_links WHERE guildId = ?").run(gVacio);
+    await boton("1363-02-plex-home-sin-vinculos", "Panel admin · Plex sin vínculos ni canales permitidos", "paneladmin_plex_home", gVacio);
+    for (let i = 0; i < 100; i++) {
+        const nombre = (`Plex ${String(i + 1).padStart(3, "0")} ` + "p".repeat(70)).slice(0, 100);
+        plexLinks.setLink(gCien, String(700000000000001000n + BigInt(i)), String(i + 1), nombre);
+    }
+    await guardarExtremos("1363-03-plex-home-100", "Panel admin · Plex con 100 vínculos", await seguir("paneladmin_plex_home", gCien));
+
+    await boton("1363-04-trofeos", "Panel admin · Trofeos de Plex: contadores y acciones en filas", "paneladmin_plex_trofeos");
+    for (let i = 0; i < 25; i++) {
+        plexTrofeos.crearAdmin(
+            gTrofeos,
+            {
+                nombre: `Trofeo administrado ${String(i + 1).padStart(2, "0")}`,
+                condicion: `genero:Ciencia ficción ${i + 1}`,
+                recompensa: "5000",
+                dificultad: i % 3 === 0 ? "gordo" : "normal",
+            },
+            ADMIN,
+        );
+    }
+    await guardarExtremos("1363-05-trofeos-25", "Panel admin · Trofeos con 25 de admin", await seguir("paneladmin_plex_trofeos", gTrofeos));
+    const selector = await boton(
+        "1363-06-trofeo-borrar",
+        "Panel admin · Selector de trofeo a borrar (25 por página)",
+        "paneladmin_plex_trofeo_borrar",
+        gTrofeos,
+    );
+    const opcion = selectorDePayload(selector)?.options?.[0];
+    const borrado = await menu(gTrofeos, "paneladmin_plex_trofeo_borrar_select", [opcion?.value ?? "x"]);
+    await guardarPantalla("1363-07-trofeo-borrado", "Panel admin · Trofeo borrado con vuelta a Trofeos", borrado);
+
+    await boton("1363-08-gordos", "Panel admin · Roles de Gordos del Plex en V2", "paneladmin_plex_gordos", g);
+    await boton("1363-09-ranking", "Panel admin · Ranking semanal de Plex en V2", "paneladmin_plex_ranking", g);
+    const getLibrariesOriginal = tautulli.getLibraries;
+    tautulli.getLibraries = async () => [
+        { section_id: 1, section_name: "Películas", section_type: "movie", count: 900 },
+        { section_id: 2, section_name: "Series", section_type: "show", count: 120 },
+        { section_id: 3, section_name: "Anime", section_type: "show", count: 40 },
+    ];
+    try {
+        await boton("1363-10-anime-prompt", "Panel admin · Elegir bibliotecas de anime (prompt)", "paneladmin_plex_anime", g);
+    } finally {
+        tautulli.getLibraries = getLibrariesOriginal;
+    }
+    const payloadAnime = await menu(g, "paneladmin_plex_anime_select", ["3"]);
+    await guardarPantalla("1363-11-anime-resultado", "Panel admin · Bibliotecas de anime guardadas con vuelta", payloadAnime);
+    await boton("1363-12-idiomas", "Panel admin · Idiomas detectados en Plex", "paneladmin_plex_idiomas", g);
+
+    guildSettings.setManySettings(gRes, {
+        "plex.resenas_activo": true,
+        "plex.resenas_max_dia": 4,
+        "plex.resenas_min_votos": 3,
+        "plex.resenas_canal": "777777777777777777",
+    });
+    const revisores = {};
+    const resena = (i, extra = {}) => {
+        const userId = `8000000000000${String(i).padStart(5, "0")}`;
+        revisores[userId] = `Miembro ${String(i + 1).padStart(2, "0")}`;
+        db.prepare(
+            `INSERT INTO plex_resenas (guildId, userId, clave, tipo, titulo, anio, nota, texto, spoilers, me_gusta, oculto, creado_en, actualizado_en)
+             VALUES (?, ?, 'peli:dune: parte dos|2024', 'movie', 'Dune: Parte dos', 2024, ?, ?, ?, 0, ?, ?, ?)`,
+        ).run(
+            gRes,
+            userId,
+            extra.nota ?? 8,
+            extra.texto ?? "Una película enorme.",
+            extra.spoilers ?? 0,
+            extra.oculto ?? 0,
+            1000 + i,
+            1000 + i,
+        );
+    };
+    resena(0, {
+        texto: ("Una reseña larguísima sobre Dune: " + "me encantó cada plano del desierto. ".repeat(12)).slice(0, 500),
+        oculto: 1,
+        spoilers: 1,
+    });
+    for (let i = 1; i < 27; i++) resena(i, { nota: (i % 10) + 1 });
+    await boton("1363-13-resenas", "Panel admin · Reseñas de Plex: avisos, rankings, feed y contadores", "paneladmin_plex_resenas", gRes);
+    for (let i = 0; i < 27; i++) {
+        const userId = `8000000000000${String(i).padStart(5, "0")}`;
+        revisores[userId] = `Miembro ${String(i + 1).padStart(2, "0")}`;
+    }
+    const guildConMiembros = {
+        ...interaccion1360(gRes).guild,
+        members: { cache: new Map(Object.entries(revisores).map(([id, n]) => [id, { displayName: n }])), fetch: async () => null },
+    };
+    const picker = await formulario(
+        gRes,
+        "paneladmin_plex_resenas_borrar_modal",
+        { titulo: "Dune: Parte dos", anio: "" },
+        { guild: guildConMiembros },
+    );
+    await guardarPantalla("1363-14-resenas-selector", "Panel admin · Selector paginado de reseñas a borrar", picker);
+    const token = selectorDePayload(picker)?.options?.[0]?.value;
+    const confirmar = await menu(gRes, "paneladmin_plex_resenas_pick", [token], { guild: guildConMiembros });
+    await guardarPantalla("1363-15-resenas-confirmar", "Panel admin · Confirmar borrado con el texto entero de la reseña", confirmar);
+    const borrada = await pulsar(gRes, `paneladmin_plex_resenas_si_${token}`, { guild: guildConMiembros });
+    await guardarPantalla("1363-16-resenas-borrada", "Panel admin · Reseña borrada con vuelta a Reseñas", borrada);
+
+    const testOriginal = tautulli.testConnection;
+    tautulli.testConnection = async () => ({ ok: false, error: "connect ECONNREFUSED 127.0.0.1:8181" });
+    try {
+        await boton("1363-17-test-tautulli-caido", "Panel admin · Test de conexión con Tautulli caído", "paneladmin_plex_test", g);
+    } finally {
+        tautulli.testConnection = testOriginal;
+    }
+}
+
 async function main() {
+    if (process.argv.includes("--solo-1363")) {
+        await guardarPanel1363();
+        return;
+    }
     if (process.argv.includes("--solo-1362")) {
         await guardarPanel1362();
         return;
@@ -2443,6 +2668,7 @@ async function main() {
     await guardarPanel1359();
     await guardarPanel1360();
     await guardarPanel1361();
+    await guardarPanel1363();
 }
 
 main().catch((e) => {

@@ -11,7 +11,7 @@ const { buildPlexTrofeos, handlePlexButton } = require("../src/adminPanel/plex")
 const paneladmin = require("../src/commands/admin/paneladmin");
 const perfilPanel = require("../src/paneles/perfil");
 const { createComponentRouter } = require("../src/core/componentRouter");
-const { texto: textoV2, filas: filasV2 } = require("./helpers/v2");
+const { texto: textoV2, filas: filasV2, ids: idsV2 } = require("./helpers/v2");
 
 const GORDOS = achievements.CATALOG.filter((a) => a.category === "plex" && a.dificultad === "gordo").map((a) => a.id);
 const completar = (g, userId, ids) => {
@@ -157,11 +157,11 @@ describe("Panel admin → Plex → 🏆 Trofeos → 🎰 Roles de Gordos", () =>
     test("el panel dice qué rol hay en cada umbral y tiene el botón", () => {
         guildSettings.setSetting(g, "plex.rol_gordos_5", "rol5");
         const p = buildPlexTrofeos(g);
-        expect(p.embeds[0].data.description).toMatch(/🎰 Roles de Gordos del Plex: 1 → sin rol · 5 → <@&rol5> · 10 → sin rol/);
-        expect(p.components.flatMap((f) => f.toJSON().components.map((c) => c.custom_id))).toEqual(
+        expect(textoV2(p)).toMatch(/🎰 Roles de Gordos del Plex: 1 → sin rol · 5 → <@&rol5> · 10 → sin rol/);
+        expect(idsV2(p)).toEqual(
             expect.arrayContaining(["paneladmin_plex_importacion", "paneladmin_plex_gordos", "paneladmin_plex_idiomas"]),
         );
-        expect(p.embeds[0].data.description.length).toBeLessThanOrEqual(4096);
+        expect(textoV2(p).length).toBeLessThanOrEqual(4000);
     });
 
     test("el botón abre un menú de roles por umbral, con el elegido marcado", async () => {
@@ -169,7 +169,9 @@ describe("Panel admin → Plex → 🏆 Trofeos → 🎰 Roles de Gordos", () =>
         expect(await handlePlexButton(i)).toBe(true);
         const { flags } = i.reply.mock.calls[0][0];
         expect(flags).toBeDefined();
-        const menus = filasV2(i.reply.mock.calls[0][0]).flatMap((f) => f.components);
+        const menus = filasV2(i.reply.mock.calls[0][0])
+            .flatMap((f) => f.components)
+            .filter((m) => m.custom_id.startsWith("paneladmin_plex_gordos_rol_"));
         expect(menus.map((m) => [m.custom_id, m.type, m.min_values, m.max_values])).toEqual([
             ["paneladmin_plex_gordos_rol_1", 6, 0, 1],
             ["paneladmin_plex_gordos_rol_5", 6, 0, 1],

@@ -228,7 +228,7 @@ describe("Panel admin → Plex → 🏆 Trofeos → 🪙 % de la importación", 
     const enviar = async (valor) => {
         const i = interaccion({ customId: "paneladmin_plex_importacion_modal", fields: { getTextInputValue: () => valor } });
         expect(await handlePlexModal(i)).toBe(true);
-        return i.reply.mock.calls[0][0].content;
+        return textoV2(i.reply.mock.calls[0][0]);
     };
 
     beforeAll(async () => {
@@ -239,7 +239,7 @@ describe("Panel admin → Plex → 🏆 Trofeos → 🪙 % de la importación", 
     });
 
     test("el panel dice el % y cuántos están importando", () => {
-        const d = buildPlexTrofeos(g).embeds[0].data.description;
+        const d = textoV2(buildPlexTrofeos(g));
         expect(d).toMatch(
             /📼 Importación: lo que se desbloquea con lo antiguo da el \*\*50 %\*\* de las monedas · \*\*1\*\* vinculado importando ahora/,
         );
@@ -254,10 +254,10 @@ describe("Panel admin → Plex → 🏆 Trofeos → 🪙 % de la importación", 
     });
 
     test("se cambia (0 = nada) y no cambia lo que ya se cobró; con números raros, avisa", async () => {
-        expect(await enviar("0")).toMatch(/^✅ .*da ahora el \*\*0 %\*\* de las monedas \(antes, el 50 %\)/);
+        expect(await enviar("0")).toMatch(/✅ .*da ahora el \*\*0 %\*\* de las monedas \(antes, el 50 %\)/);
         expect(achievements.claimAchievement(g, "disc-1", "plex_pelis_1")).toMatchObject({ ok: false, msg: "Ese logro ya fue reclamado." });
-        expect(await enviar("150")).toBe("❌ Tiene que ser un número de 0 a 100.");
-        expect(await enviar("mitad")).toBe("❌ Tiene que ser un número de 0 a 100.");
+        expect(await enviar("150")).toContain("❌ Tiene que ser un número de 0 a 100.");
+        expect(await enviar("mitad")).toContain("❌ Tiene que ser un número de 0 a 100.");
         expect(await enviar("75 %")).toMatch(/da ahora el \*\*75 %\*\*/);
         expect(achievements.porcentajeImportacion(g)).toBe(75);
         const auditoria = db.prepare("SELECT action FROM admin_audit WHERE guildId = ? ORDER BY rowid DESC LIMIT 1").get(g);
