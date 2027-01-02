@@ -2,6 +2,29 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2027-01-02 (🎒 Inventario de la tienda por filas, #1318)
+
+- **Inventario de `/tienda`**: cabecera dibujada con el total de objetos y cuántos se pueden usar, y cada objeto en su
+  fila con cantidad, nombre, tipo, descripción y rareza, con **✨ Usar** en los usables y **🎁 Gestionar** en el resto
+  (abre directamente las acciones de ese objeto: regalar, vender a la tienda o poner en el mercado). Abajo se mantienen
+  filtros, **🔍 Buscar** y páginas, y **🎁 Gestionar** solo sale si la página tiene usables para poder gestionarlos.
+  Se mantienen los botones `inv_*` publicados de `/inventario` y los mensajes antiguos se convierten al pulsarlos;
+  `/tienda` sigue siendo público y solo quien la abrió puede usar sus botones.
+- **Dibujo y respuesta**: nuevo `src/paneles/tiendaInventario.js` (el inventario sale de `src/paneles/tienda.js`, que se
+  queda por debajo de 400 líneas) reutilizando `filaObjeto`, `metaCabeceraTienda`, `responderPantalla` e
+  `iconoInventario`; `responderPantalla` espera la pantalla construida para usar un objeto después de diferir.
+  `responderInventario` responde antes de dibujar (también al usar), reutiliza el adjunto si no cambia, quita el adjunto
+  al pasar a una pantalla sin imagen y, si el dibujo falla, sale sin imagen con las filas y el texto. En
+  `src/paneles/tiendaDibujo/iconos.js` la cabecera del catálogo lleva ya sus dos monedas junto al carro.
+- **Muestras, tests y documentación**: ampliado `scripts/muestra-tienda-paneles.js` con el inventario con usables y no
+  usables, sin usables, vacío y la cabecera del catálogo con monedas; nuevo `tests/tiendaInventario.test.js` (doble uso,
+  objeto ya no disponible, otra persona, vacío/sin resultados, última página vacía, botones `inv_*`, respuesta antes de
+  dibujar al abrir y al usar, respaldo sin imagen, reutilización y limpieza del adjunto, y límites de Components V2 con
+  la página llena y textos largos) y actualizados `tests/parte7Tienda.test.js`, `tests/tiendaPortada.test.js` y
+  `tests/tiendaV2.test.js`; actualizados `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md` (la fase 2 sigue con
+  #1319-#1326) y `docs/planificacion/TAREAS.md` (T-172); sin migraciones.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (449 suites, 5366 tests).
+
 ## 2027-01-02 (🛒 Catálogo de la tienda por filas, #1317)
 
 - **Catálogo de `/tienda`**: cabecera dibujada nueva con la página y el resumen de objetos y ofertas, y cada objeto en

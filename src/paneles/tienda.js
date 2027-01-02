@@ -2,7 +2,6 @@
 // (tus objetos, con Usar), 🧾 Mis compras y los extras (mercado y deseos en tiendaExtras). Solo construyen las
 // pantallas; los datos y el cobro están en systems/tienda y systems/objetos. Los filtros los guarda el comando por persona.
 const { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } = require("discord.js");
-const objetos = require("../systems/objetos");
 const deseos = require("../systems/tiendaDeseos");
 const { botonSacar } = require("./economia");
 const dinero = require("../systems/dinero");
@@ -20,17 +19,15 @@ const {
     conCabeceraSeccion,
     metaCabeceraTienda,
     filaObjeto,
-    colorPorRareza,
     emojiPorTipo,
     textoPrecio,
     filasFiltros,
     botonesBuscar,
-    campoObjetoInventario,
 } = require("./tiendaComun");
+const { buildInventario } = require("./tiendaInventario");
 
 const ITEMS_POR_PAGINA = 4; // una fila con un objeto y su botón de compra
 const HISTORIAL_POR_PAGINA = 5;
-const INVENTARIO_POR_PAGINA = 5; // una fila con un botón de Usar por objeto
 
 const capitalizar = (valor) => {
     const s = String(valor ?? "");
@@ -254,69 +251,6 @@ function buildHistorialCompras(historial, pagina) {
             .setDisabled(pagina === totalPaginas),
     );
     return conCabeceraSeccion({ content: "", embeds: [embed], components: [row] }, TITULO_SECCION.compras);
-}
-
-/** La fila de Usar de una página: un botón por objeto de la página que hace algo al usarse. */
-function filaUsar(usables, pagina) {
-    return new ActionRowBuilder().addComponents(
-        usables.map((obj) =>
-            new ButtonBuilder()
-                .setCustomId(`tienda_usar_${obj.id}_${pagina}`)
-                .setLabel(`Usar ${obj.nombre}`.slice(0, 80))
-                .setStyle(ButtonStyle.Success),
-        ),
-    );
-}
-
-/** Sección 🎒 Inventario: tus objetos (agrupados, con cuántos tienes), con filtros y un botón de Usar por cada uno que haga algo. */
-function buildInventario(userId, pagina = 1, aviso = null, filtros = {}) {
-    const busqueda = filtros.busqueda ? filtros.busqueda.toLowerCase() : null;
-    const lista = objetos
-        .inventarioDe(userId, { categoria: filtros.categoria, rareza: filtros.rareza })
-        .filter((o) => !busqueda || o.nombre.toLowerCase().includes(busqueda));
-    const pag = paginaDeLista(lista, pagina, { tamano: INVENTARIO_POR_PAGINA, base: 1 });
-    pagina = pag.pagina;
-    const totalPaginas = pag.paginas;
-    const pagItems = pag.items;
-
-    const hayFiltros = Boolean(filtros.categoria || filtros.rareza || filtros.busqueda);
-    const embed = new EmbedBuilder()
-        .setDescription(
-            (
-                (aviso ? `${aviso}\n\n` : "") +
-                (lista.length
-                    ? `💵 Efectivo: **${dinero.efectivo(userId)}**`
-                    : hayFiltros
-                      ? "No tienes objetos con estos filtros."
-                      : "No tienes objetos todavía. ¡Mira el 🛒 Catálogo!")
-            ).slice(0, 4096),
-        )
-        .setColor(colorPorRareza(pagItems[0]?.rareza))
-        .setFooter({ text: `Página ${pagina} de ${totalPaginas} · ${lista.reduce((a, o) => a + o.cantidad, 0)} objetos` });
-    for (const obj of pagItems) embed.addFields(campoObjetoInventario(obj));
-    if (pagItems[0]?.imagen) embed.setThumbnail(pagItems[0].imagen);
-
-    const filas = [];
-    const usables = pagItems.filter(objetos.esUsable);
-    if (usables.length) filas.push(filaUsar(usables, pagina));
-    filas.push(
-        new ActionRowBuilder().addComponents(
-            new ButtonBuilder()
-                .setCustomId(`tienda_inv_${pagina - 1}`)
-                .setLabel("⬅️ Anterior")
-                .setStyle(ButtonStyle.Secondary)
-                .setDisabled(pagina <= 1),
-            new ButtonBuilder()
-                .setCustomId(`tienda_inv_${pagina + 1}`)
-                .setLabel("Siguiente ➡️")
-                .setStyle(ButtonStyle.Secondary)
-                .setDisabled(pagina >= totalPaginas),
-            ...botonesBuscar("inventario", filtros),
-            new ButtonBuilder().setCustomId("mercado_gestionar").setLabel("🎁 Gestionar").setStyle(ButtonStyle.Primary),
-        ),
-        ...filasFiltros("inventario", filtros),
-    );
-    return conCabeceraSeccion({ content: "", embeds: [embed], components: filas }, TITULO_SECCION.inventario);
 }
 
 module.exports = {

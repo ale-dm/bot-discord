@@ -140,7 +140,7 @@ test("todas las pantallas de la tienda se ven en V2 al pulsar un mensaje publica
         const i = interaccion(u, customId);
         await comando.handleButton(null, i).catch(() => {});
         if (i.update.mock.calls.length === 0 && i.editReply.mock.calls.length === 0) await extras.handleButton(null, i);
-        const conImagen = customId === "tienda_volver_1";
+        const conImagen = customId === "tienda_volver_1" || customId === "tienda_inv_1";
         expect({ id: customId, update: i.update.mock.calls.length, editReply: i.editReply.mock.calls.length }).toEqual({
             id: customId,
             update: conImagen ? 0 : 1,
@@ -152,7 +152,8 @@ test("todas las pantallas de la tienda se ven en V2 al pulsar un mensaje publica
 
     const selFiltro = interaccion(u, "tienda_filtro_categoria_inventario", { values: ["__todas__"] });
     await comando.handleSelect(null, selFiltro);
-    comprobarV2(selFiltro.update.mock.calls[0][0], { edicion: true });
+    expect(selFiltro.deferUpdate).toHaveBeenCalledTimes(1);
+    comprobarV2(selFiltro.editReply.mock.calls[0][0], { edicion: true });
 
     const selObjeto = interaccion(u, "mercado_gestion_sel", { values: [String(obj)] });
     await extras.handleSelect(null, selObjeto);

@@ -22,7 +22,9 @@ function iconoCatalogo(x, y, escala = 1) {
         `<path d="M-80 -30 L84 -30 L76 -52 L-74 -52 Z" fill="#3e526d" stroke="${DORADO}" stroke-width="3"/>` +
         `<circle cx="-40" cy="46" r="14" fill="#1b1f24" stroke="${DORADO}" stroke-width="3"/>` +
         `<circle cx="40" cy="46" r="14" fill="#1b1f24" stroke="${DORADO}" stroke-width="3"/>` +
-        `<path d="M-60 0 L60 0" stroke="${DORADO}" stroke-width="3" opacity=".7"/>`;
+        `<path d="M-60 0 L60 0" stroke="${DORADO}" stroke-width="3" opacity=".7"/>` +
+        moneda(90, -24, 14) +
+        moneda(112, 16, 11);
     return grupo(x, y, escala, pieza);
 }
 
@@ -31,7 +33,8 @@ function iconoInventario(x, y, escala = 1) {
         rect({ x: -72, y: 6, ancho: 144, alto: 66, radio: 8, fill: "#8a5a3c", stroke: DORADO, grosor: 3 }) +
         `<path d="M-72 10 Q0 -42 72 10 Z" fill="#a06a48" stroke="${DORADO}" stroke-width="3"/>` +
         rect({ x: -12, y: 18, ancho: 24, alto: 26, radio: 5, fill: DORADO, stroke: "#8a6a1f", grosor: 2 }) +
-        rect({ x: -76, y: 32, ancho: 152, alto: 8, fill: DORADO, opacidad: 0.8 });
+        rect({ x: -76, y: 32, ancho: 152, alto: 8, fill: DORADO, opacidad: 0.8 }) +
+        moneda(82, -44, 13);
     return grupo(x, y, escala, pieza);
 }
 

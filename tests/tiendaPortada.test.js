@@ -195,7 +195,7 @@ test("cada sección se abre con «◀ Secciones» y vuelve a la portada, sin fil
     for (const [id, handler, cabecera] of sections) {
         const i = interaccion(u, id);
         await handler.handleButton(null, i);
-        const deferida = id === "tienda_volver_1";
+        const deferida = id === "tienda_volver_1" || id === "tienda_inv_1_tab";
         expect({ id, deferUpdate: i.deferUpdate.mock.calls.length, editReply: i.editReply.mock.calls.length }).toEqual({
             id,
             deferUpdate: deferida ? 1 : 0,
@@ -238,7 +238,7 @@ test("los botones de las pestañas ya publicados siguen funcionando y convierten
     ]) {
         const i = interaccion(u, id, { message: viejo });
         await handler.handleButton(null, i);
-        const deferida = id === "tienda_volver_1";
+        const deferida = id === "tienda_volver_1" || id === "tienda_inv_1_tab";
         expect({ id, update: i.update.mock.calls.length, editReply: i.editReply.mock.calls.length }).toEqual({
             id,
             update: deferida ? 0 : 1,
