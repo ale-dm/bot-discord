@@ -20,7 +20,7 @@ const guildSettings = require("../src/systems/guildSettings");
 const { ajusteDeTono, dentroDeHoras } = require("../src/systems/duende/tono");
 const duende = require("../src/commands/duende/duende");
 const paneladmin = require("../src/commands/admin/paneladmin");
-const { campo } = require("./helpers/v2");
+const { texto } = require("./helpers/v2");
 
 const G = "g-tono";
 const FORMAL = "111111111111111111";
@@ -106,12 +106,12 @@ describe("/paneladmin → ⚙️ Config Global → 🤖 Duende → 🕐 Tono", (
                     k === "formales" ? new Map((campos.formales ?? "").match(/\d{17,19}/g)?.map((id) => [id, {}]) ?? []) : null,
             },
         });
-    const tono = (payload) => campo(payload, "🕐 Tono");
-
     test("la pantalla, el formulario y la validación", async () => {
         const panel = interaccion({ customId: "paneladmin_cfg_duende" });
         await paneladmin.handleButton(null, panel);
-        expect(tono(panel.update.mock.calls[0][0])).toBe("🌙 De madrugada: igual que siempre\n👔 Ningún canal formal");
+        const vista = texto(panel.update.mock.calls[0][0]);
+        expect(vista).toContain("🌙 De madrugada: igual que siempre");
+        expect(vista).toContain("👔 Ningún canal formal");
 
         const boton = interaccion({ customId: "paneladmin_cfg_duende_tono" });
         await paneladmin.handleButton(null, boton);
@@ -144,8 +144,8 @@ describe("/paneladmin → ⚙️ Config Global → 🤖 Duende → 🕐 Tono", (
             madrugada_hasta: 8,
             canales_formales: `${FORMAL},333333333333333333`,
         });
-        expect(tono(ok.update.mock.calls[0][0])).toBe(
-            `🌙 Más borde de 01:00 a 08:00\n👔 Más formal en <#${FORMAL}>, <#333333333333333333>`,
-        );
+        const actualizado = texto(ok.update.mock.calls[0][0]);
+        expect(actualizado).toContain("🌙 Más borde de 01:00 a 08:00");
+        expect(actualizado).toContain(`👔 Más formal en <#${FORMAL}>, <#333333333333333333>`);
     });
 });

@@ -1,7 +1,7 @@
 const { MessageFlags } = require("discord.js");
 const { canalElegido, canalesElegidos, rolesElegidos, opcionElegida } = require("../common");
-const { responderAlOrigen } = require("../../discord/respuestas");
 const { responderFormulario } = require("../pantallaAdmin");
+const { buildDuendePanel, responderAlOrigenDuende } = require("./duendeVista");
 
 // Una hora (0-23) del desplegable; null si no es válida, para que el manejador lo diga.
 function horaElegida(fields, id) {
@@ -14,7 +14,7 @@ const { guardarAuditado } = require("./guardar");
 const { modalDuendeVoz } = require("./duendeVoz");
 const duendeDiccionario = require("./duendeDiccionario");
 const probabilidadCanal = require("./probabilidadCanal");
-const { JUEGOS_POR_CAMPO, buildConfigHome, buildDuendePanel, buildEventosPanel } = require("./vistas");
+const { JUEGOS_POR_CAMPO, buildConfigHome, buildEventosPanel } = require("./vistas");
 const { guardarSeguro, guardarDeposito } = require("./economia");
 const { guardarAnadir, guardarQuitar } = require("./autoroles");
 const { guardarNuevo, guardarRequisitos } = require("./sorteos");
@@ -86,7 +86,11 @@ async function modalDuendeTono(interaction, id, guildId) {
         "duende.canales_formales": formales.join(","),
     };
     guardarAuditado(guildId, interaction.user.id, "settings.duende.tono", valores);
-    await responderAlOrigen(interaction, () => buildDuendePanel(guildId), { privado: "✅ Tono del Duende actualizado." });
+    await responderAlOrigenDuende(
+        interaction,
+        () => buildDuendePanel(guildId, { gremio: interaction.guild?.name || "" }),
+        "✅ Tono del Duende actualizado.",
+    );
     return true;
 }
 

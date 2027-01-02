@@ -3,9 +3,8 @@
 const vozAjustes = require("../../systems/duende/vozAjustes");
 const { enviarMuestra } = require("../../services/vozMuestra");
 const { modalConCampos, opcionElegida } = require("../common");
-const { responderAlOrigen } = require("../../discord/respuestas");
 const { guardarAuditado } = require("./guardar");
-const { buildDuendePanel } = require("./vistas");
+const { buildDuendePanel, responderAlOrigenDuende } = require("./duendeVista");
 
 // 🔊 La voz global del Duende y de /voz (systems/duende/vozAjustes.js).
 async function accionDuendeVoz(interaction, id, guildId) {
@@ -31,7 +30,11 @@ async function modalDuendeVoz(interaction, id, guildId) {
         "duende.voz_tono": a.tono ?? 0,
         "duende.voz_volumen": a.volumen ?? 0,
     });
-    await responderAlOrigen(interaction, () => buildDuendePanel(guildId), { privado: "✅ Voz del Duende actualizada." });
+    await responderAlOrigenDuende(
+        interaction,
+        () => buildDuendePanel(guildId, { gremio: interaction.guild?.name || "" }),
+        "✅ Voz del Duende actualizada.",
+    );
     return true;
 }
 

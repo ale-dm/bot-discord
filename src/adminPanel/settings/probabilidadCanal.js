@@ -1,17 +1,33 @@
-// 🎯 Config Global → 🤖 Duende → 🎯 Prob. por canal (#670): ajusta la probabilidad de que el Duende conteste sin que
-// le hablen en cada canal (0-100 %) o quita el ajuste para que vuelva a la probabilidad global. Sin ajuste no cambia nada.
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require("discord.js");
+// 🎯 Config Global → 🤖 Duende → 🎯 Probabilidad por canal (#670 y #1354): ajusta la probabilidad de que el Duende
+// conteste sin que le hablen en cada canal (0-100 %) o quita el ajuste para que vuelva a la probabilidad global. La
+// pantalla sale en Components V2 con una fila por canal ajustado y su ➖ Quitar, paginada; los formularios vuelven a la
+// página del canal que cambiaron y responden al origen como antes (o en privado si no vienen de un mensaje).
+const { ButtonStyle, MessageFlags } = require("discord.js");
 const guildSettings = require("../../systems/guildSettings");
 const probabilidadCanal = require("../../systems/duende/probabilidadCanal");
 const { DUENDE_TEXT_REPLY_PROB, DUENDE_ACTIVE_TEXT_REPLY_PROB, DUENDE_ACTIVE_WINDOW_MS } = require("../../systems/duende/config");
 const { modalConCampos, canalElegido } = require("../common");
-const { responderAlOrigen } = require("../../discord/respuestas");
 const { guardarAuditado } = require("./guardar");
-const { paginaDeListaPorTexto, filaPaginas } = require("../../paneles/menuPaginado");
+const {
+    pantallaAdmin,
+    responderPantallaAdmin,
+    vieneDeMensaje,
+    boton,
+    fila,
+    filaBotones,
+    filaPaginasTexto,
+    paginarFilasAdmin,
+    paginaDeItemAdmin,
+    textoFilaAdmin,
+} = require("../pantallaAdmin");
 
 const PAGINAS_PROB = "paneladmin_cfg_duende_prob_p_";
+const PREFIJO_QUITAR_FILA = "paneladmin_cfg_duende_prob_row_";
+const MAX_POR_PAGINA = 6; // con cabecera, aviso y 3 filas de botones cabe en 40 componentes
+const PRESUPUESTO_LISTA = 2200;
 const pct = (prob) => `${Math.round(prob * 100)} %`;
 const minutos = Math.round(DUENDE_ACTIVE_WINDOW_MS / 60000);
+const gremioDe = (interaction) => interaction.guild?.name || "";
 const INTRO_PROBABILIDAD =
     `Sin ajuste, el Duende usa la probabilidad global: **${pct(DUENDE_TEXT_REPLY_PROB)}** para cualquier mensaje y ` +
     `**${pct(DUENDE_ACTIVE_TEXT_REPLY_PROB)}** durante los ${minutos} min de conversación activa.\n` +
@@ -24,39 +40,87 @@ const lineaCanal = (e) => `• <#${e.canalId}> — **${e.porcentaje} %**${e.porc
 const listaCanales = (entradas) =>
     entradas.length ? entradas.map(lineaCanal).join("\n") : "Ninguno: todos los canales usan la probabilidad global.";
 
-function buildProbabilidadCanalPanel(guildId, pagina = 0) {
-    const entradas = probabilidadCanal.listar(guildId);
-    const presupuesto = 900; // el valor de un campo clásico no puede pasar de 1024 caracteres
-    const pag = paginaDeListaPorTexto(entradas, pagina, {
-        tamano: 200,
-        presupuesto,
-        costeDe: (e) => lineaCanal(e).length + 1,
-    });
-    const embed = new EmbedBuilder()
-        .setTitle("🎯 Probabilidad por canal")
-        .setDescription(INTRO_PROBABILIDAD)
-        .addFields({
-            name: `Canales ajustados (${entradas.length})`,
-            value: pag.items.length ? pag.items.map(lineaCanal).join("\n") : "Ninguno: todos los canales usan la probabilidad global.",
-        })
-        .setColor(0x6c5ce7)
-        .setTimestamp();
-    if (pag.paginas > 1) embed.setFooter({ text: `Página ${pag.pagina + 1}/${pag.paginas}` });
-    const acciones = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("paneladmin_cfg_duende_prob_set").setLabel("➕ Ajustar canal").setStyle(ButtonStyle.Primary),
-        new ButtonBuilder().setCustomId("paneladmin_cfg_duende_prob_remove").setLabel("🗑️ Quitar ajuste").setStyle(ButtonStyle.Danger),
-    );
-    const nav = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("paneladmin_cfg_duende").setLabel("◀ Duende").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId("paneladmin_cfg_home").setLabel("⚙️ Config Global").setStyle(ButtonStyle.Secondary),
-    );
-    const paginas = filaPaginas(PAGINAS_PROB, pag);
-    return { embeds: [embed], components: paginas ? [acciones, paginas, nav] : [acciones, nav], allowedMentions: { parse: [] } };
+const canalBorrado = (guild, canalId) => {
+    const cache = guild?.channels?.cache;
+    if (!cache || typeof cache.has !== "function") return false;
+    if (typeof cache.size === "number" && cache.size === 0) return false;
+    return !cache.has(canalId);
+};
+
+/** Titular y resumen de una fila: canal, porcentaje y aviso si ya no existe en el servidor. */
+function datosEntrada(e, guild) {
+    const resumen = [`**${e.porcentaje} %**${e.porcentaje === 0 ? " (solo si le hablan)" : ""}`];
+    if (canalBorrado(guild, e.canalId)) resumen.push("El canal ya no existe en el servidor");
+    return { titulo: `🎯 <#${e.canalId}>`, resumen };
 }
 
-async function accionProbabilidad(interaction, id, guildId) {
-    await interaction.update(buildProbabilidadCanalPanel(guildId));
+const textoFilaProb = (e, guild) => textoFilaAdmin(datosEntrada(e, guild));
+const opcionesPagina = (guild) => ({
+    tamano: MAX_POR_PAGINA,
+    presupuesto: PRESUPUESTO_LISTA,
+    textoDe: (e) => textoFilaProb(e, guild),
+});
+
+const filaEntrada = (e, guild) => {
+    const { titulo, resumen } = datosEntrada(e, guild);
+    return fila({
+        titulo,
+        resumen,
+        boton: boton(`${PREFIJO_QUITAR_FILA}${e.canalId}`, "➖ Quitar", ButtonStyle.Secondary),
+    });
+};
+
+/** Pantalla V2 de probabilidad por canal: filas con su acción, paginadas y con vuelta a Duende y Config Global. */
+function buildProbabilidadCanalPanel(guildId, pagina = 0, { gremio = "", aviso = "", guild = null } = {}) {
+    const entradas = probabilidadCanal.listar(guildId);
+    const pag = paginarFilasAdmin(entradas, pagina, opcionesPagina(guild));
+    const bloques = [
+        aviso,
+        INTRO_PROBABILIDAD,
+        `**Canales ajustados (${entradas.length})**`,
+        ...(entradas.length ? [] : ["Ninguno: todos los canales usan la probabilidad global."]),
+    ].filter(Boolean);
+    const filas = [
+        filaBotones(
+            boton("paneladmin_cfg_duende_prob_set", "➕ Ajustar canal", ButtonStyle.Primary),
+            boton("paneladmin_cfg_duende_prob_remove", "🗑️ Quitar ajuste", ButtonStyle.Danger),
+        ),
+        filaBotones(
+            boton("paneladmin_cfg_duende", "◀ Duende", ButtonStyle.Secondary),
+            boton("paneladmin_cfg_home", "⚙️ Config Global", ButtonStyle.Secondary),
+        ),
+    ];
+    const paginas = filaPaginasTexto(PAGINAS_PROB, pag);
+    if (paginas) filas.push(paginas);
+    return pantallaAdmin({
+        seccion: "config",
+        titulo: "## 🎯 Probabilidad por canal",
+        tituloDibujo: "PROBABILIDAD POR CANAL",
+        detalle: "Cuánto contesta el Duende sin que le hablen en cada canal",
+        gremio,
+        bloques,
+        elementos: pag.items.map((e) => filaEntrada(e, guild)),
+        pie: pag.paginas > 1 ? `-# Página ${pag.pagina + 1}/${pag.paginas}` : null,
+        filas,
+    });
+}
+
+/** Abre la pantalla de probabilidad editando el panel, con su cabecera dibujada. */
+async function mostrarPanel(interaction, pagina = 0) {
+    await responderPantallaAdmin(
+        interaction,
+        () =>
+            buildProbabilidadCanalPanel(interaction.guildId, pagina, {
+                gremio: gremioDe(interaction),
+                guild: interaction.guild || null,
+            }),
+        { edicion: true },
+    );
     return true;
+}
+
+async function accionProbabilidad(interaction) {
+    return mostrarPanel(interaction, 0);
 }
 
 async function accionAjustar(interaction) {
@@ -85,8 +149,33 @@ function leerPorcentaje(texto) {
     return n >= 0 && n <= 100 ? n : null;
 }
 
-async function responderTrasGuardar(interaction, guildId, content) {
-    await responderAlOrigen(interaction, () => buildProbabilidadCanalPanel(guildId), { privado: content });
+/** Responde como `responderAlOrigen`: edita el panel con la página pedida o contesta en privado con el aviso. */
+async function responderTrasGuardar(interaction, guildId, content, pagina = 0) {
+    const construir = () =>
+        buildProbabilidadCanalPanel(guildId, pagina, {
+            gremio: gremioDe(interaction),
+            guild: interaction.guild || null,
+        });
+    if (!vieneDeMensaje(interaction)) {
+        await interaction.reply({ content, flags: MessageFlags.Ephemeral });
+        return true;
+    }
+    await responderPantallaAdmin(interaction, construir, { edicion: true });
+    return true;
+}
+
+/** Repinta la pantalla con el aviso en la página indicada (botones de fila). */
+async function responderConAviso(interaction, guildId, aviso, pagina = 0) {
+    await responderPantallaAdmin(
+        interaction,
+        () =>
+            buildProbabilidadCanalPanel(guildId, pagina, {
+                gremio: gremioDe(interaction),
+                aviso,
+                guild: interaction.guild || null,
+            }),
+        { edicion: true },
+    );
     return true;
 }
 
@@ -103,11 +192,12 @@ async function modalAjustar(interaction, id, guildId) {
     const actual = guildSettings.getSettings(guildId).duende.canales_probabilidad;
     const nuevo = probabilidadCanal.textoConAjuste(actual, canal, porcentaje);
     guardarAuditado(guildId, interaction.user.id, "settings.duende.canal_prob", { "duende.canales_probabilidad": nuevo });
+    const pagina = paginaDeItemAdmin(probabilidadCanal.entradasDeCsv(nuevo), (e) => e.canalId === canal, opcionesPagina(interaction.guild));
     const aviso =
         porcentaje === 0
             ? `✅ En <#${canal}> el Duende solo contestará si le hablan (0 %).`
             : `✅ En <#${canal}> el Duende contestará sin que le hablen con un **${porcentaje} %**.`;
-    return responderTrasGuardar(interaction, guildId, aviso);
+    return responderTrasGuardar(interaction, guildId, aviso, pagina);
 }
 
 async function modalQuitar(interaction, id, guildId) {
@@ -124,9 +214,27 @@ async function modalQuitar(interaction, id, guildId) {
         });
         return true;
     }
+    const antes = probabilidadCanal.entradasDeCsv(actual);
+    const pagina = paginaDeItemAdmin(antes, (e) => e.canalId === canal, opcionesPagina(interaction.guild));
     const nuevo = probabilidadCanal.textoSinAjuste(actual, canal);
     guardarAuditado(guildId, interaction.user.id, "settings.duende.canal_prob", { "duende.canales_probabilidad": nuevo });
-    return responderTrasGuardar(interaction, guildId, `✅ <#${canal}> vuelve a usar la probabilidad global.`);
+    return responderTrasGuardar(interaction, guildId, `✅ <#${canal}> vuelve a usar la probabilidad global.`, pagina);
+}
+
+/** ➖ Quitar de una fila: quita el ajuste de ese canal y repinta su página con aviso. */
+async function quitarFila(interaction, canalId) {
+    const guildId = interaction.guildId;
+    const antes = probabilidadCanal.listar(guildId);
+    const coincide = (e) => e.canalId === String(canalId);
+    if (!antes.some(coincide)) {
+        const aviso = `❌ <#${canalId}> no tiene ajuste: ya usa la probabilidad global.`;
+        return responderConAviso(interaction, guildId, aviso, 0);
+    }
+    const pagina = paginaDeItemAdmin(antes, coincide, opcionesPagina(interaction.guild));
+    const actual = guildSettings.getSettings(guildId).duende.canales_probabilidad;
+    const nuevo = probabilidadCanal.textoSinAjuste(actual, canalId);
+    guardarAuditado(guildId, interaction.user.id, "settings.duende.canal_prob", { "duende.canales_probabilidad": nuevo });
+    return responderConAviso(interaction, guildId, `✅ <#${canalId}> vuelve a usar la probabilidad global.`, pagina);
 }
 
 const BOTONES = [
@@ -141,9 +249,12 @@ const MODALES = [
 
 module.exports = {
     PAGINAS_PROB,
+    PREFIJO_QUITAR_FILA,
     BOTONES,
     MODALES,
     buildProbabilidadCanalPanel,
+    mostrarPanel,
+    quitarFila,
     listaCanales,
     modalAjustar,
     modalQuitar,

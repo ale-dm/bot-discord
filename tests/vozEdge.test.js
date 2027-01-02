@@ -116,7 +116,7 @@ test("si Edge corta el audio una vez, lo intenta otra antes de pasar a Gemini", 
 
 describe("/paneladmin → ⚙️ Config Global → 🤖 Duende → 🔊 Voz", () => {
     const paneladmin = require("../src/commands/admin/paneladmin");
-    const { campo } = require("./helpers/v2");
+    const { texto } = require("./helpers/v2");
     const guildSettings = require("../src/systems/guildSettings");
     const P = "g-panel-voz";
     const interaccion = (extra) => ({
@@ -132,8 +132,6 @@ describe("/paneladmin → ⚙️ Config Global → 🤖 Duende → 🔊 Voz", ()
         editReply: jest.fn(async () => {}),
         ...extra,
     });
-    const voz = (payload) => campo(payload, "🔊 Voz");
-
     test("el formulario guarda los cuatro ajustes, la pantalla los enseña y ▶️ Escuchar suena con ellos", async () => {
         const boton = interaccion({ customId: "paneladmin_cfg_duende_voz" });
         await paneladmin.handleButton(null, boton);
@@ -152,7 +150,7 @@ describe("/paneladmin → ⚙️ Config Global → 🤖 Duende → 🔊 Voz", ()
             voz_tono: 10,
             voz_volumen: -20,
         });
-        expect(voz(ok.update.mock.calls[0][0])).toBe("Ximena · velocidad +30% · tono +10% · volumen -20%");
+        expect(texto(ok.update.mock.calls[0][0])).toContain("Ximena · velocidad +30% · tono +10% · volumen -20%");
 
         const escuchar = interaccion({ customId: "paneladmin_cfg_duende_voz_muestra" });
         await paneladmin.handleButton(null, escuchar);

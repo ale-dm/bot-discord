@@ -1,3 +1,28 @@
+## 2027-01-02 (🤖 Panel admin: Duende IA, tono, voz y probabilidad por filas, #1354)
+
+- **🤖 Duende IA por filas** en `src/adminPanel/settings/duendeVista.js` (sacado de `vistas.js`): la pantalla sale en
+  Components V2 con su cabecera dibujada **DUENDE IA** y una fila por apartado con su botón — **🧠 Modelo** (con
+  OpenCode activo enseña su modelo y el de Gemini de respaldo; si no, el del servidor, con temperatura e historial),
+  **📺 Canal permitido**, **💬 Mensajes solos**, **🕐 Tono** (madrugada y canales formales), **🔊 Voz** (por defecto o
+  los ajustes guardados) y **🎯 Probabilidad por canal** — más **🏷️ Apodos**, **🧠 Perfiles**, **🗣️ Pronunciación**,
+  **▶️ Escuchar**, **⚙️ Config Global** y **◀ Panel principal**. Se conservan todos los `customId`, permisos,
+  formularios, validaciones y auditoría; los textos muy largos se recortan para no pasar de 40 componentes ni 4.000
+  caracteres y, si falla el dibujo, sale sin imagen. Los formularios de Tono y Voz siguen respondiendo al origen
+  (`responderAlOrigen`): editan el panel si vienen de su mensaje o contestan en privado con el texto de siempre.
+- **🎯 Probabilidad por canal por filas** en `src/adminPanel/settings/probabilidadCanal.js`: una fila por canal
+  ajustado con su porcentaje (0 % dice «solo si le hablan»), aviso si el canal ya no existe y **➖ Quitar** que quita
+  el ajuste, audita y repinta con aviso; pulsar dos veces avisa sin auditar de más. Paginada de 6 en 6 con ◀ / ▶ (una
+  página fuera de rango se ajusta a la última) y los formularios de ajustar/quitar vuelven a la página del canal que
+  cambiaron, o contestan en privado como antes si no vienen de un mensaje.
+- **Tests, muestras y documentación**: nuevo `tests/adminPanel1354.test.js` (panel por filas con Gemini y OpenCode,
+  voz sin ajustes, textos largos, fallback sin imagen, permisos, guardado de voz y tono con `responderAlOrigen` en
+  mensaje y fuera de él, fallo de ▶️ Escuchar, probabilidad vacía, 0 % y canal borrado, quitar fila dos veces, 20
+  canales paginados, formularios desde la página 2 y fuera de mensaje) y actualizados los tests que miraban el panel
+  viejo de Duende. Ampliado `scripts/muestra-paneladmin.js` con las muestras en
+  `/var/tmp/dev/opencode/muestras-1354-1798879849/` (`1354-01-duende-panel` a `1354-11-voz-guardada`, en PNG y HTML).
+  Actualizados `docs/FUNCIONALIDADES.md`, `docs/planificacion/TAREAS.md` (T-191), `docs/SIGUIENTES_PASOS.md` y el mapa
+  del panel. Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (467 suites, 5652 tests).
+
 ## 2027-01-02 (⚙️ Panel admin: desplegable «Ir a un apartado…» en Config Global, #1353)
 
 - **Desplegable en todas las páginas de Config Global** (`src/adminPanel/settings/configVista.js`): nuevo selector

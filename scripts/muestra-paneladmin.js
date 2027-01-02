@@ -14,7 +14,9 @@
 // búsqueda paginada y sesión caducada, 80 recompensas, ventajas normales y con escalones largos paginadas) y las de
 // Config Global y Eventos de #1353 (portada por filas con mantenimiento, activo y con textos largos, eventos inactivos,
 // activos y en marcha cruzando la medianoche, el resultado del mensaje de mantenimiento y Elecciones o Duende abiertos
-// desde el desplegable «Ir a un apartado…»).
+// desde el desplegable «Ir a un apartado…») y las de Duende IA, voz y probabilidad por canal de #1354 (panel por filas
+// con Gemini y con OpenCode, voz sin ajustes, textos largos, probabilidad vacía, con filas, 0 % y canal borrado, 20
+// canales en la primera y última página, quitar una fila y formulario guardado desde la página 2).
 // Además saca las cabeceras dibujadas por sección
 // de la base visual (#1345), con su caso de servidor sin nombre y con nombre muy largo. Todo sale de los payloads
 // reales de los manejadores de /paneladmin (con su adaptador V2), con datos inventados y BD en memoria, sin Discord.
@@ -53,6 +55,7 @@ const paneladmin = require("../src/commands/admin/paneladmin");
 const adminAudit = require("../src/systems/adminAudit");
 const rolesTemporales = require("../src/systems/rolesTemporales");
 const torneos = require("../src/systems/torneos");
+const probabilidadCanal = require("../src/systems/duende/probabilidadCanal");
 
 const FUENTES = {
     font: {
@@ -1050,6 +1053,152 @@ async function guardarPanel1353() {
     }
 }
 
+function interaccion1354(guildId, { nombre = "Bosque Encantado", canales = [], ...extra } = {}) {
+    return interaccion({
+        guildId,
+        guild: {
+            id: guildId,
+            name: nombre,
+            members: { cache: new Map(), fetch: async () => null },
+            roles: { cache: new Map(), fetch: async () => null },
+            channels: { cache: new Map(canales.map((id) => [id, { id }])), fetch: async () => null },
+        },
+        ...extra,
+    });
+}
+
+async function guardarPanel1354() {
+    const base = "g-muestra-1354";
+    const boton = async (archivo, nombre, guildId, customId, extra = {}) => {
+        const it = interaccion1354(guildId, { customId, ...extra });
+        await paneladmin.handleButton(it.client, it);
+        await guardarPantalla(archivo, nombre, ultimo(it.editReply) || ultimo(it.update));
+    };
+    const modal = async (archivo, nombre, guildId, customId, fields, extra = {}) => {
+        const it = interaccion1354(guildId, { customId, fields, ...extra });
+        await paneladmin.handleModal(it.client, it);
+        await guardarPantalla(archivo, nombre, ultimo(it.editReply) || ultimo(it.update) || ultimo(it.reply));
+    };
+    const canal = (i) => `9100000000000000${String(i).padStart(2, "0")}`;
+
+    const gNormal = `${base}-normal`;
+    guildSettings.setManySettings(gNormal, {
+        "duende.model": "gemini-2.5-flash",
+        "duende.allowed_channel_id": canal(1),
+        "duende.espontaneo_enabled": 1,
+        "duende.espontaneo_channel_id": canal(2),
+        "duende.madrugada_activa": 1,
+        "duende.madrugada_desde": 22,
+        "duende.madrugada_hasta": 7,
+        "duende.canales_formales": `${canal(3)},${canal(4)}`,
+        "duende.voz": "es-ES-XimenaNeural",
+        "duende.voz_velocidad": 20,
+    });
+    guildSettings.setSetting(
+        gNormal,
+        "duende.canales_probabilidad",
+        probabilidadCanal.serializar([
+            { canalId: canal(5), porcentaje: 0 },
+            { canalId: canal(6), porcentaje: 75 },
+        ]),
+    );
+    await boton("1354-01-duende-panel", "Panel admin · Duende IA por filas", gNormal, "paneladmin_cfg_duende", {
+        canales: [canal(1), canal(2), canal(3), canal(4), canal(6)],
+    });
+
+    const gSinVoz = `${base}-sin-voz`;
+    await boton("1354-02-duende-voz-sin-ajustes", "Panel admin · Duende IA con la voz por defecto", gSinVoz, "paneladmin_cfg_duende");
+
+    const antes = { chat: process.env.OPENCODE_CHAT, clave: process.env.OPENCODE_API_KEY, modelo: process.env.OPENCODE_CHAT_MODEL };
+    try {
+        process.env.OPENCODE_CHAT = "1";
+        process.env.OPENCODE_API_KEY = "clave-de-muestra";
+        process.env.OPENCODE_CHAT_MODEL = "hy4-flash";
+        await boton("1354-03-duende-opencode", "Panel admin · Duende IA con OpenCode activo", gNormal, "paneladmin_cfg_duende");
+    } finally {
+        for (const [k, v] of [
+            ["OPENCODE_CHAT", antes.chat],
+            ["OPENCODE_API_KEY", antes.clave],
+            ["OPENCODE_CHAT_MODEL", antes.modelo],
+        ])
+            if (v === undefined) delete process.env[k];
+            else process.env[k] = v;
+    }
+
+    const gLargos = `${base}-largos`;
+    const formales = Array.from({ length: 40 }, (_, i) => String(920000000000000000n + BigInt(i))).join(",");
+    guildSettings.setManySettings(gLargos, {
+        "duende.model": "modelo-" + "m".repeat(1200),
+        "duende.canales_formales": formales,
+    });
+    await boton("1354-04-duende-largos", "Panel admin · Duende IA con textos y canales formales largos", gLargos, "paneladmin_cfg_duende", {
+        nombre: "Servidor con un nombre larguísimo ".repeat(6),
+    });
+
+    await boton(
+        "1354-05-probabilidad-vacia",
+        "Panel admin · Probabilidad por canal sin ajustes",
+        `${base}-prob-vacia`,
+        "paneladmin_cfg_duende_prob",
+    );
+
+    await boton(
+        "1354-06-probabilidad-filas",
+        "Panel admin · Probabilidad por canal con 0 % y un canal borrado",
+        gNormal,
+        "paneladmin_cfg_duende_prob",
+        { canales: [canal(1), canal(2), canal(3), canal(4), canal(6)] },
+    );
+
+    const gMuchos = `${base}-prob-muchos`;
+    const entradas = Array.from({ length: 20 }, (_, i) => ({ canalId: canal(i + 10), porcentaje: i === 7 ? 0 : (i + 1) * 5 }));
+    guildSettings.setSetting(gMuchos, "duende.canales_probabilidad", probabilidadCanal.serializar(entradas));
+    await boton(
+        "1354-07-probabilidad-20-p1",
+        "Panel admin · Probabilidad por canal con 20 canales: página 1",
+        gMuchos,
+        "paneladmin_cfg_duende_prob",
+    );
+    await boton(
+        "1354-08-probabilidad-20-ultima",
+        "Panel admin · Probabilidad por canal con 20 canales: última página",
+        gMuchos,
+        "paneladmin_cfg_duende_prob_p_3",
+    );
+
+    const gQuitar = `${base}-prob-quitar`;
+    guildSettings.setSetting(
+        gQuitar,
+        "duende.canales_probabilidad",
+        probabilidadCanal.serializar([
+            { canalId: canal(30), porcentaje: 20 },
+            { canalId: canal(31), porcentaje: 0 },
+            { canalId: canal(32), porcentaje: 90 },
+        ]),
+    );
+    await boton(
+        "1354-09-probabilidad-quitar-fila",
+        "Panel admin · Probabilidad por canal: quitar un canal desde su fila",
+        gQuitar,
+        `paneladmin_cfg_duende_prob_row_${canal(31)}`,
+    );
+    await modal(
+        "1354-10-probabilidad-guardada-pagina-2",
+        "Panel admin · Probabilidad por canal: forma guardada desde la página 2",
+        gMuchos,
+        "paneladmin_cfg_duende_prob_set_modal",
+        {
+            getTextInputValue: (c) => (c === "porcentaje" ? "42" : ""),
+            getSelectedChannels: () => new Map([[canal(17), {}]]),
+        },
+    );
+
+    const gVoz = `${base}-voz-guardada`;
+    await modal("1354-11-voz-guardada", "Panel admin · Voz del Duende guardada desde el panel", gVoz, "paneladmin_cfg_duende_voz_modal", {
+        getStringSelectValues: (c) => [{ voz: "es-ES-XimenaNeural", velocidad: "30", tono: "10", volumen: "-20" }[c] ?? ""],
+    });
+}
+
 async function main() {
     panelStats.opciones.ahora = () => AHORA;
     prepararDatos();
@@ -1109,6 +1258,7 @@ async function main() {
     await guardarPanel1351();
     await guardarPanel1352();
     await guardarPanel1353();
+    await guardarPanel1354();
 }
 
 main().catch((e) => {
