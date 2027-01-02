@@ -396,7 +396,7 @@ async function guardarPanel1348() {
         fields: { getSelectedUsers: () => new Map([[VICTIMA, {}]]) },
     });
     await paneladmin.handleModal(confirmarXp.client, confirmarXp);
-    await guardar("1348-05-confirmar-reset-xp", "Panel admin · Confirmar reseteo de XP", ultimo(confirmarXp.reply));
+    await guardar("1348-05-confirmar-reset-xp", "Panel admin · Confirmar reseteo de XP", ultimo(confirmarXp.editReply));
     const cancelarXp = panel("paneladmin_levels_cancel");
     await paneladmin.handleButton(cancelarXp.client, cancelarXp);
     await guardar("1348-06-cancelada-xp", "Panel admin · Reset de XP cancelado", ultimo(cancelarXp.update));
