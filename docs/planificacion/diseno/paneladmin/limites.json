@@ -1,0 +1,50 @@
+[
+  {
+    "archivo": "01-panel-portada.png",
+    "nombre": "portada",
+    "nodos": 36,
+    "caracteres": 698
+  },
+  {
+    "archivo": "02-catalogo-lista.png",
+    "nombre": "Catálogo · objetos",
+    "nodos": 32,
+    "caracteres": 395
+  },
+  {
+    "archivo": "03-catalogo-ficha.png",
+    "nombre": "Catálogo · ficha de un objeto",
+    "nodos": 15,
+    "caracteres": 385
+  },
+  {
+    "archivo": "04-config-ajustes.png",
+    "nombre": "Configuración global",
+    "nodos": 34,
+    "caracteres": 631
+  },
+  {
+    "archivo": "05-economia-banco.png",
+    "nombre": "Banco y economía",
+    "nodos": 32,
+    "caracteres": 617
+  },
+  {
+    "archivo": "06-niveles-xp.png",
+    "nombre": "Niveles y XP",
+    "nodos": 29,
+    "caracteres": 450
+  },
+  {
+    "archivo": "07-moderacion.png",
+    "nombre": "Moderación",
+    "nodos": 29,
+    "caracteres": 466
+  },
+  {
+    "archivo": "08-sistema-estadisticas.png",
+    "nombre": "Sistema y estadísticas",
+    "nodos": 32,
+    "caracteres": 622
+  }
+]

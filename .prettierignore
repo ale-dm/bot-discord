@@ -9,3 +9,4 @@ package-lock.json
 *.md
 # Maquetas aprobadas por el usuario copiadas tal cual.
 docs/planificacion/diseno/perfil/
+docs/planificacion/diseno/paneladmin/

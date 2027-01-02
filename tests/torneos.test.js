@@ -8,7 +8,7 @@ const envios = require("../src/discord/envios/torneos");
 const torneoCmd = require("../src/commands/juegos/torneo");
 const paneladmin = require("../src/commands/admin/paneladmin");
 const { mensajeTorneo } = require("../src/paneles/torneo");
-const { botones } = require("./helpers/v2");
+const { botones, texto } = require("./helpers/v2");
 
 const G = "g-torneo";
 const AHORA = 1_800_000_000_000;
@@ -178,6 +178,6 @@ describe("Discord", () => {
         };
         await paneladmin.handleModal(i.client, i);
         expect(torneos.activo(G)).toMatchObject({ juego: "blackjack", inscripcion: 200, channelId: "c-tor", messageId: "m-1" });
-        expect(i.update.mock.calls[0][0].embeds[0].toJSON().description).toMatch(/Torneo #\d+ creado/);
+        expect(texto(i.update.mock.calls[0][0])).toMatch(/Torneo #\d+ creado/);
     });
 });

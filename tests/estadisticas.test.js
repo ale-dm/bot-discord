@@ -10,6 +10,7 @@ const { opcionGrafica, textoResumen } = require("../src/paneles/estadisticas");
 const panel = require("../src/adminPanel/estadisticas");
 const paneladmin = require("../src/commands/admin/paneladmin");
 const { buildConfigHome } = require("../src/adminPanel/settings/vistas");
+const { texto: textoV2, botones, children } = require("./helpers/v2");
 
 const G = "g-estadisticas";
 // Sábado 24/10/2026 a las 12:00 en Madrid.
@@ -236,20 +237,26 @@ describe("📊 Estadísticas en el panel admin (#538)", () => {
         const i = interaccion("paneladmin_stats_home");
         await paneladmin.handleButton(i.client, i);
         const p = i.editReply.mock.calls[0][0];
-        expect(p.embeds[0].data.title).toBe("📊 💬 Mensajes · 7 días");
-        expect(p.embeds[0].data.image.url).toBe("attachment://estadisticas.png");
+        expect(textoV2(p)).toContain("## 📊 💬 Mensajes · 7 días");
+        expect(textoV2(p)).toContain("**Total:** 12 mensajes");
+        expect(children(p).some((c) => c.type === 12 && c.items[0].media.url === "attachment://estadisticas.png")).toBe(true);
         expect(p.files[0].name).toBe("estadisticas.png");
-        expect(p.embeds[0].data.description).toContain("**Total:** 12 mensajes");
+        expect(p.attachments).toEqual([]);
+        expect(p.content).toBeNull();
+        expect(p.embeds).toEqual([]);
         expect(adminAudit.listRecent(G, 5).map((a) => a.action)).toContain("consulta.estadisticas");
     });
 
-    test("cambiar de rango y de métrica actualiza la vista y la caché evita repetir la consulta 5 minutos", async () => {
+    test("cambiar de rango y de métrica sustituye la gráfica y la caché evita repetir la consulta 5 minutos", async () => {
         const rango = interaccion("paneladmin_stats_ver_mensajes_30");
         await paneladmin.handleButton(rango.client, rango);
-        expect(rango.editReply.mock.calls[0][0].embeds[0].data.title).toBe("📊 💬 Mensajes · 30 días");
-        const botones = ids(rango.editReply.mock.calls[0][0]);
-        expect(botones.find((c) => c.custom_id === "paneladmin_stats_ver_mensajes_30").disabled).toBe(true);
-        expect(botones.find((c) => c.custom_id === "paneladmin_stats_actualizar_mensajes_30").disabled).toBe(true);
+        const vistaRango = rango.editReply.mock.calls[0][0];
+        expect(textoV2(vistaRango)).toContain("## 📊 💬 Mensajes · 30 días");
+        expect(vistaRango.files[0].name).toBe("estadisticas.png");
+        expect(vistaRango.attachments).toEqual([]);
+        const botonesVista = botones(vistaRango);
+        expect(botonesVista.find((c) => c.custom_id === "paneladmin_stats_ver_mensajes_30").disabled).toBe(true);
+        expect(botonesVista.find((c) => c.custom_id === "paneladmin_stats_actualizar_mensajes_30").disabled).toBe(true);
 
         const otraVez = interaccion("paneladmin_stats_ver_mensajes_30");
         await paneladmin.handleButton(otraVez.client, otraVez);
@@ -257,8 +264,26 @@ describe("📊 Estadísticas en el panel admin (#538)", () => {
 
         const metrica = interaccion("paneladmin_stats_metrica_30", { values: ["plex"] });
         await paneladmin.handleStringSelect(metrica.client, metrica);
-        expect(metrica.editReply.mock.calls[0][0].embeds[0].data.title).toBe("📊 🎬 Horas de Plex · 30 días");
+        const vistaMetrica = metrica.editReply.mock.calls[0][0];
+        expect(textoV2(vistaMetrica)).toContain("## 📊 🎬 Horas de Plex · 30 días");
+        expect(vistaMetrica.files[0].name).toBe("estadisticas.png");
+        expect(vistaMetrica.attachments).toEqual([]);
         expect(panel.opciones.render).toHaveBeenCalledTimes(2);
+    });
+
+    test("si el dibujo falla sale el texto sin imagen", async () => {
+        panel.opciones.render = jest.fn(() => {
+            throw new Error("resvg caído");
+        });
+        const i = interaccion("paneladmin_stats_home");
+        await paneladmin.handleButton(i.client, i);
+        const p = i.editReply.mock.calls[0][0];
+        expect(textoV2(p)).toContain("## 📊 💬 Mensajes · 7 días");
+        expect(textoV2(p)).toContain("**Total:** 0 mensajes");
+        expect(children(p).some((c) => c.type === 12)).toBe(false);
+        expect(p.files).toBeUndefined();
+        expect(p.attachments).toEqual([]);
+        expect(p.embeds).toEqual([]);
     });
 
     test("pasados 5 minutos se puede actualizar y vuelve a calcular", async () => {
@@ -268,7 +293,7 @@ describe("📊 Estadísticas en el panel admin (#538)", () => {
         const act = interaccion("paneladmin_stats_actualizar_xp_7");
         await paneladmin.handleButton(act.client, act);
         expect(panel.opciones.render).toHaveBeenCalledTimes(2);
-        const boton = ids(act.editReply.mock.calls[0][0]).find((c) => c.custom_id === "paneladmin_stats_actualizar_xp_7");
+        const boton = botones(act.editReply.mock.calls[0][0]).find((c) => c.custom_id === "paneladmin_stats_actualizar_xp_7");
         expect(boton.disabled).toBe(true);
     });
 

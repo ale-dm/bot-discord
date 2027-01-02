@@ -14,6 +14,7 @@ const { handleModal } = require("../src/paneles/plexAcciones/resenas");
 const paneladmin = require("../src/commands/admin/paneladmin");
 const { buildResenasAdmin } = require("../src/adminPanel/plex/resenas");
 const { createComponentRouter } = require("../src/core/componentRouter");
+const { texto } = require("./helpers/v2");
 
 const G = "guild-resenas-feed";
 const CANAL = "canal-feed";
@@ -249,7 +250,7 @@ describe("el control del panel admin", () => {
         expect(guildSettings.getSettings(G).plex.resenas_canal).toBe("nuevo-canal");
         const [fila] = adminAudit.listRecent(G, 10);
         expect(fila).toMatchObject({ action: "plex.resenas.canal", details: { antes: null, ahora: "nuevo-canal" } });
-        expect(i.update.mock.calls[0][0].embeds[0].data.description).toContain("<#nuevo-canal>");
+        expect(texto(i.update.mock.calls[0][0])).toContain("<#nuevo-canal>");
     });
 
     test("quitar el canal lo vacía y lo deja en la auditoría", async () => {

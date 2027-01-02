@@ -9,6 +9,7 @@ const estadisticas = require("../src/systems/estadisticas");
 const { textoResumen } = require("../src/paneles/estadisticas");
 const panel = require("../src/adminPanel/estadisticas");
 const paneladmin = require("../src/commands/admin/paneladmin");
+const { texto } = require("./helpers/v2");
 
 const G = "g-uso";
 // Sábado 24/10/2026 a las 12:00 en Madrid.
@@ -86,10 +87,10 @@ test("en el panel se elige ⌨️ Comandos y usa los comandos registrados del bo
         editReply: jest.fn(async () => {}),
     };
     await paneladmin.handleStringSelect(i.client, i);
-    const embed = i.editReply.mock.calls[0][0].embeds[0].data;
-    expect(embed.title).toBe("📊 ⌨️ Comandos · 7 días");
-    expect(embed.description).toContain("1. `/tts` · 1");
-    expect(embed.description).toContain("**Sin usar (1):** `/plex`");
+    const vista = texto(i.editReply.mock.calls[0][0]);
+    expect(vista).toContain("## 📊 ⌨️ Comandos · 7 días");
+    expect(vista).toContain("1. `/tts` · 1");
+    expect(vista).toContain("**Sin usar (1):** `/plex`");
 });
 
 describe("importar de los logs", () => {

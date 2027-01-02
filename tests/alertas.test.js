@@ -15,6 +15,7 @@ const alertasEnvios = require("../src/discord/envios/alertas");
 const oddsApi = require("../src/services/oddsApi");
 const { generateContentWithTimeout } = require("../src/services/geminiClient");
 const paneladmin = require("../src/commands/admin/paneladmin");
+const { campos: camposV2, texto } = require("./helpers/v2");
 
 const G = "guild-alertas";
 const DUENO = "999999999999999999";
@@ -108,7 +109,7 @@ test("la Odds API con menos de 50 créditos avisa una vez (y el panel enseña lo
         update: jest.fn(async () => {}),
     };
     await paneladmin.handleButton(null, i);
-    const campos = Object.fromEntries(i.update.mock.calls[0][0].embeds[0].data.fields.map((f) => [f.name, f.value]));
+    const campos = camposV2(i.update.mock.calls[0][0]);
     expect(campos["Odds API"]).toMatch(/\*\*30\*\* créditos restantes.*⚠️/);
     expect(campos["Alertas por DM"]).toMatch(/activas · a el dueño del servidor/);
 });
@@ -140,7 +141,7 @@ describe("/paneladmin → 🩺 Sistema → 🔔 Alertas", () => {
     test("la pantalla dice a quién van; el formulario guarda las personas elegidas", async () => {
         const home = interaccion({ customId: "paneladmin_sis_alertas" });
         await paneladmin.handleButton(null, home);
-        const campos = Object.fromEntries(home.update.mock.calls[0][0].embeds[0].data.fields.map((f) => [f.name, f.value]));
+        const campos = camposV2(home.update.mock.calls[0][0]);
         expect(campos["A quién"]).toBe(`el dueño del servidor (<@${DUENO}>)`);
 
         const formulario = (campos) =>
@@ -163,7 +164,7 @@ describe("/paneladmin → 🩺 Sistema → 🔔 Alertas", () => {
         const bien = formulario({ activas: "1", ids: "111111111111111111 , 222222222222222222" });
         await paneladmin.handleModal(null, bien);
         expect(guildSettings.getSettings(G).alertas.admin_ids).toBe("111111111111111111,222222222222222222");
-        expect(bien.update.mock.calls[0][0].embeds[0].data.description).toMatch(/Alertas actualizadas/);
+        expect(texto(bien.update.mock.calls[0][0])).toMatch(/Alertas actualizadas/);
     });
 
     test("el modal de Sistema solo atiende el de alertas", async () => {

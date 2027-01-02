@@ -11,6 +11,7 @@ const { vista, detalle, textoEventos } = require("../src/paneles/calendario");
 const comando = require("../src/commands/general/calendario");
 const paneladmin = require("../src/commands/admin/paneladmin");
 const { buildConfigHome } = require("../src/adminPanel/settings/vistas");
+const { texto: textoV2 } = require("./helpers/v2");
 
 const G = "g-calendario";
 // Miércoles 21/10/2026 a las 12:00 en Madrid. Esa semana va del lunes 19 al lunes 26 (el domingo 25 se cambia la hora).
@@ -308,7 +309,7 @@ describe("📅 Calendario en el panel admin (#540)", () => {
             ...extra,
         };
     }
-    const texto = (p) => JSON.stringify(p.embeds[0].data);
+    const texto = (p) => textoV2(p);
     const acciones = () => adminAudit.listRecent(G, 20).map((r) => r.action);
 
     test("está en ⚙️ Config Global sin pasar de 5 filas; sin admin no se abre", async () => {

@@ -1,3 +1,21 @@
+## 2027-01-02 (🛠️ Panel admin en Components V2, #1343)
+
+- **Todo `/paneladmin` en Components V2**, catálogo de la tienda incluido, con el mismo contenido y los mismos botones:
+  el adaptador común `interaccionV2` (con caída a un mensaje privado si Discord no deja editar uno antiguo) se aplica en
+  `run` y en el enrutador del panel. Todas las ediciones salen sin `content` ni embeds, con `attachments` nuevos y sin el
+  flag `Ephemeral`; los mensajes abiertos antes del cambio pasan a V2 al pulsar o se abren en privado. Permisos,
+  auditoría y efectos no cambian; los errores y avisos de solo texto siguen en privado, y las respuestas con fichero
+  (CSV de Tareas y muestra de voz) siguen como estaban.
+- **📊 Estadísticas nativas en V2**: el resumen, el desplegable de métrica y los botones de rango conservan su
+  contenido, y la gráfica va en una galería con `estadisticas.png` nuevo al cambiar de métrica o rango; si el dibujo
+  falla, sale el resumen en texto sin imagen. Se conservan el embudo (`deferUpdate` + `editReply`) y la caché de 5 min.
+- **Documentación, muestras y tests**: copiado `docs/planificacion/diseno/paneladmin/` (análisis, límites y las 8
+  muestras aprobadas, excluido de formato en `.prettierignore` como las demás maquetas), apuntada la épica #1370 en
+  `docs/SIGUIENTES_PASOS.md`, actualizados `docs/FUNCIONALIDADES.md` y `docs/planificacion/TAREAS.md` (T-181), nuevo
+  `scripts/muestra-paneladmin.js` (salida en `/var/tmp/dev/opencode/muestras-1343/`), nuevo `tests/adminPanelV2.test.js`
+  y actualizados los tests del panel que leían embeds a `tests/helpers/v2.js`; sin migraciones.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (457 suites, 5463 tests).
+
 ## 2027-01-02 (🛒 Tienda, subastas y préstamos: barrido de luz en portadas y ficha, #1326)
 
 - **Barrido de luz**: la portada de `/tienda`, la cabecera de la lista de `/subastas`, la portada de `/prestamo ver` y

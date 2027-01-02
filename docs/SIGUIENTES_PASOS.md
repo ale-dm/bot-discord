@@ -132,6 +132,12 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   trabajos repetidos; las cuatro medidas quedan por debajo de los topes y se animan (235-329 ms y 96,5-123,9 KB). El resto
   de pantallas sigue fija. La fase 1 no rediseñó ni añadió imágenes. **Solo quedan las pruebas manuales en Discord
   (T-166 a T-180).**
+- **Épica #1370: panel de administración en Components V2** (#1343-#1369), en marcha: #1343 deja todo `/paneladmin`
+  (catálogo de la tienda incluido) en Components V2 con el mismo contenido y los mismos botones mediante el adaptador
+  común `interaccionV2` en `run` y en el enrutador, la gráfica de Estadísticas en V2 con su respaldo en texto, las
+  ediciones sin `content`/embeds, con `attachments` nuevos y sin `Ephemeral`, y los mensajes abiertos antes del cambio
+  pasan a V2 o se abren en privado. Los mensajes publicados desde el panel quedan fuera de la épica. Sigue #1344 (listas
+  y textos largos) y quedan las pruebas manuales en Discord (T-181).
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
   bot por nivel (`src/systems/ventajas.js`). Los roles de administración ya solo dan acceso a canales.
 - **Releases por versión**: desde #835 cada PR `developer → main` es una release con versión `vX.Y.Z` en `package.json`,

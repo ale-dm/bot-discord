@@ -10,6 +10,7 @@ const avisar = require("../src/commands/admin/avisar");
 const paneladmin = require("../src/commands/admin/paneladmin");
 const { buildConfigHome } = require("../src/adminPanel/settings/vistas");
 const { DEFAULT_FLAT, KEY_TYPES } = require("../src/systems/guildSettings/definicion");
+const { texto: textoV2, ids: idsV2 } = require("./helpers/v2");
 
 const G = "g-moderacion";
 const DIA = moderacion.DIA_MS;
@@ -284,8 +285,8 @@ describe("⚠️ Moderación en el panel admin (#542)", () => {
             ...extra,
         };
     }
-    const texto = (p) => `${p.content ?? ""} ${JSON.stringify(p.embeds?.[0]?.data ?? {})}`;
-    const ids = (p) => p.components.flatMap((f) => f.toJSON().components.map((c) => c.custom_id));
+    const texto = (p) => textoV2(p);
+    const ids = (p) => idsV2(p);
 
     test("está en ⚙️ Config Global, sin pasar de 5 filas, y su familia en la auditoría", () => {
         const p = buildConfigHome(G);

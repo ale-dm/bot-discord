@@ -173,6 +173,7 @@ manuales pendientes de lo desplegado y de lo que entra en cada release.
 | [T-178](#t-178-probar-en-discord-la-portada-y-la-lista-de-préstamos-1324) | Probar en Discord la portada y la lista de préstamos (#1324) | 🟡 Media |
 | [T-179](#t-179-probar-en-discord-la-ficha-y-el-dm-de-préstamo-con-dibujo-1325) | Probar en Discord la ficha y el DM de préstamo con dibujo (#1325) | 🟡 Media |
 | [T-180](#t-180-probar-en-discord-el-barrido-de-luz-de-tienda-subastas-y-préstamos-1326) | Probar en Discord el barrido de luz de tienda, subastas y préstamos (#1326) | 🟡 Media |
+| [T-181](#t-181-probar-en-discord-paneladmin-en-components-v2-1343) | Probar en Discord /paneladmin en Components V2 (#1343) | 🟡 Media |
 
 ---
 
@@ -2219,3 +2220,9 @@ actualizar el `.env` de Portainer.
 
 - [ ] Al abrir `/tienda`, `/subastas`, `/prestamo ver` y la confirmación de compra (🛒 Comprar en el catálogo), la cabecera o la ficha hacen una sola pasada de barrido de luz diagonal de ~1,5 s y se quedan quietas; al pulsar dos veces seguidas un botón o volver a la misma pantalla no se queda pensando ni se repite el trabajo. El resto de pantallas (catálogo, inventario, mercado, lista entre jugadores, ficha de subasta, ficha de préstamo y DM de propuesta) se ven fijas, sin barrido.
 - [ ] Cambiar precio o stock de un objeto y volver a la confirmación actualiza el texto con los datos nuevos mientras la ficha del objeto no sale de una caché vieja si cambia su nombre o rareza. Si la animación falla, tarda más de 2 s o pesa más de 1 MB, la pantalla sale con la imagen fija; si falla también el dibujo fijo, sale sin imagen con todo el texto. Muestras sacadas del código en `/var/tmp/dev/opencode/muestras-1326/` (`animacion-portada-tienda`, `animacion-lista-subastas`, `animacion-portada-prestamos`, `animacion-ficha-objeto` y sus `-mitad.png`, más las pantallas PNG/HTML de tienda, subastas y préstamos).
+
+## T-181 Probar en Discord /paneladmin en Components V2 (#1343)
+
+- [ ] Abrir `/paneladmin`: sale en privado y en Components V2 la portada de siempre (resumen del banco y los mismos botones), y todas las secciones, el catálogo incluido, se ven con el mismo contenido y botones que antes. Pulsar botones, desplegables y formularios entre secciones no falla; los formularios y los avisos de solo texto siguen en privado, y los errores también. Pulsar dos veces seguidas una acción (por ejemplo el interruptor de mantenimiento) no falla ni cambia nada de más.
+- [ ] Con un mensaje del panel abierto antes del cambio, pulsa un botón: se convierte a Components V2; si Discord no deja editarlo, la misma pantalla se abre en un mensaje privado nuevo. En Estadísticas, cambiar de métrica o de rango sustituye la gráfica (sin quedar colgada la anterior); si el dibujo falla, sale el resumen en texto sin imagen. **📄 Exportar** de Tareas y **🔊 Probar voz** siguen mandando su fichero como antes.
+- [ ] Muestras sacadas del código en `/var/tmp/dev/opencode/muestras-1343/` (portada, catálogo, Config Global, confirmación y resultado de banco, Estadísticas con gráfica y perfil largo, en PNG y HTML).
