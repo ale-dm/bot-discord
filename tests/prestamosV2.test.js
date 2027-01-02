@@ -11,6 +11,7 @@ const { pantallaPrestamo } = require("../src/paneles/prestamosJugadores");
 const { FLAG_V2 } = require("../src/paneles/v2");
 const { contarLimites } = require("./helpers/limitesV2");
 const { ids, texto } = require("./helpers/v2");
+const { sinAnimacionTienda } = require("./helpers/animacionTienda");
 
 const G = "g-prestamos-v2";
 const EPHEMERAL = MessageFlags.Ephemeral;
@@ -97,6 +98,8 @@ beforeEach(() => {
 afterEach(() => {
     jest.restoreAllMocks();
 });
+
+beforeEach(sinAnimacionTienda);
 
 test("/prestamo ver responde en privado con la portada por secciones en Components V2", async () => {
     const ana = nuevoUsuario();

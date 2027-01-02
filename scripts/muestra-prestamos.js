@@ -4,7 +4,7 @@
 // Uso: node scripts/muestra-prestamos.js /ruta/temporal/fuera-del-repo
 const fs = require("fs");
 const path = require("path");
-const { prepararOutDir, esc, json } = require("./muestrasComun");
+const { prepararOutDir, esc, json, guardarAnimacion } = require("./muestrasComun");
 
 const outDir = prepararOutDir(process.argv[2], "muestra-prestamos.js");
 fs.mkdirSync(outDir, { recursive: true });
@@ -19,6 +19,7 @@ fs.mkdirSync(process.env.DATA_DIR, { recursive: true });
 const { renderAsync } = require("@resvg/resvg-js");
 const { htmlDe, svgDe } = require("./muestra-perfil-paneles");
 const { prepararImagen } = require("../src/paneles/perfil/imagen");
+const dibujo = require("../src/paneles/tiendaDibujo");
 const db = require("../src/core/db");
 const dinero = require("../src/systems/dinero");
 const prestamos = require("../src/systems/prestamosJugadores");
@@ -172,6 +173,20 @@ async function main() {
         insertar.run(G, LARGO, `${LARGO}-debe-${k}`, "propuesto", AHORA, null, null);
     }
 
+    const datosCabecera = {
+        titulo: "PRÉSTAMOS",
+        detalle: "Del Duende y entre jugadores",
+        gremio: "",
+        icono: "prestamos",
+    };
+    const animacion = await guardarAnimacion(
+        outDir,
+        "animacion-portada-prestamos",
+        () => dibujo.generarGifCabecera(datosCabecera),
+        (tiempoMs) => dibujo.renderizarCabecera(datosCabecera, { tiempoMs }),
+        dibujo.BARRIDO_MS,
+    );
+    fs.writeFileSync(path.join(outDir, "medidas-animacion-prestamos.json"), JSON.stringify(animacion, null, 2) + "\n");
     const pantallas = [
         ["07-prestamos-portada", "Préstamos · Portada (Duende y entre jugadores)", () => pantallaPortadaPrestamos(ANA)],
         ["07b-portada-sin-prestamos", "Préstamos · Portada sin ningún préstamo", () => pantallaPortadaPrestamos("muestra-vacio")],

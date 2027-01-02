@@ -15,6 +15,7 @@ const { metaDe, nombreDeImagen, limpiarCachesImagen } = require("../src/paneles/
 const { FLAG_V2 } = require("../src/paneles/v2");
 const { contarLimites } = require("./helpers/limitesV2");
 const { botones, ids, selects, texto } = require("./helpers/v2");
+const { sinAnimacionTienda } = require("./helpers/animacionTienda");
 
 const G = "g-tienda-inventario-1318";
 let n = 0;
@@ -114,6 +115,8 @@ beforeEach(() => {
 afterEach(() => {
     jest.restoreAllMocks();
 });
+
+beforeEach(sinAnimacionTienda);
 
 test("el inventario pinta cada objeto en su fila con Usar o Gestionar y su cabecera dibujada", () => {
     const u = usuario();

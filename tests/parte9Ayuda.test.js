@@ -8,6 +8,7 @@ const tienda = require("../src/commands/economia/tienda");
 const paneladmin = require("../src/commands/admin/paneladmin");
 const { FLAG_V2 } = require("../src/paneles/v2");
 const { ids: idsV2, texto } = require("./helpers/v2");
+const { sinAnimacionTienda } = require("./helpers/animacionTienda");
 
 const G = "guild-p9";
 db.prepare("INSERT INTO banco (userId, saldo, enMano) VALUES ('p9', 0, 1000)").run();
@@ -35,6 +36,8 @@ const interaccion = (customId, { admin = false } = {}) => ({
 const ids = (payload) => idsV2(payload);
 
 afterEach(() => jest.restoreAllMocks());
+
+beforeEach(sinAnimacionTienda);
 
 test("/ayuda es pública y cada sección trae los botones de sus paneles, sin ids repetidos", async () => {
     const i = interaccion();

@@ -3,6 +3,7 @@
 // o sin rareza usa el dibujo genérico y el color por defecto.
 const { texto } = require("../../systems/casino/dibujo");
 const { ANCHO, DORADO, TEXTO, APAGADO, crearLienzoTienda, moneda, grupo, rect } = require("./comun");
+const { barridoLuz } = require("./barrido");
 const { ajustarTexto, limpiarTexto, recortarTexto } = require("../perfilDibujo/texto");
 
 const ALTO = 180;
@@ -116,14 +117,17 @@ function piezaRareza(rareza, y = 94) {
 
 /**
  * SVG de la ficha dibujada de un objeto; recibe su tipo, rareza y nombre (sin depender de la tienda). Con `lote`
- * (p. ej. «LOTE #14» de una subasta) la ficha es más alta, lleva el número arriba y quita el pie de tienda.
+ * (p. ej. «LOTE #14» de una subasta) la ficha es más alta, lleva el número arriba y quita el pie de tienda. Con
+ * `opciones.tiempoMs` (0..1500) lleva encima el barrido de luz.
  */
-function dibujarObjeto(datos = {}, rarezaSuelta, nombreSuelto) {
+function dibujarObjeto(datos = {}, rarezaSuelta, nombreSuelto, opciones = {}) {
     const fuente = typeof datos === "string" ? { tipo: datos, rareza: rarezaSuelta, nombre: nombreSuelto } : datos || {};
     const { tipo, rareza, nombre } = fuente;
     const lote = fuente.lote ? recortarTexto(limpiarTexto(String(fuente.lote).toUpperCase()), 280, 24) : "";
     const alto = lote ? ALTO_LOTE : ALTO;
-    const lienzo = crearLienzoTienda({ ancho: ANCHO, alto });
+    if (opciones.soloFondo) return crearLienzoTienda({ ancho: ANCHO, alto }).svg();
+    const barrido = barridoLuz({ ancho: ANCHO, alto, tiempoMs: opciones.tiempoMs });
+    const lienzo = crearLienzoTienda({ ancho: ANCHO, alto, defs: barrido.defs });
     const titulo = textoTitulo(nombre, lote ? 380 : 410);
     const { piezas: piezasRareza, color } = piezaRareza(rareza, lote ? 122 : 94);
     const centroY = alto / 2 + 6;
@@ -135,6 +139,7 @@ function dibujarObjeto(datos = {}, rarezaSuelta, nombreSuelto) {
         grupo(560, centroY, 0.72, piezaIcono(tipo)),
         moneda(650, lote ? alto - 44 : centroY + 44, 15),
         lote ? "" : texto({ x: 36, y: 156, texto: "OBJETO DE LA TIENDA", tamano: 13, color: APAGADO, peso: 400, ancla: "start" }),
+        barrido.svg,
     );
     return lienzo.svg();
 }

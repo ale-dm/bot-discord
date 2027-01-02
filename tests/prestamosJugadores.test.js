@@ -9,6 +9,7 @@ const envios = require("../src/discord/envios/prestamosJugadores");
 const prestamoCmd = require("../src/commands/economia/prestamo");
 const { pantallaPrestamo, dmPropuesta } = require("../src/paneles/prestamosJugadores");
 const { ids: idsDePayload, texto: textoDe } = require("./helpers/v2");
+const { sinAnimacionTienda } = require("./helpers/animacionTienda");
 
 const G = "g-prest";
 const AHORA = 1_800_000_000_000;
@@ -31,6 +32,11 @@ beforeEach(() => {
     db.prepare("DELETE FROM historial WHERE userId LIKE 'pj-%'").run();
     db.prepare("DELETE FROM preferencias_dm WHERE userId LIKE 'pj-%'").run();
     dinero.pagarBanco(A, 10_000);
+});
+
+beforeEach(sinAnimacionTienda);
+afterEach(() => {
+    jest.restoreAllMocks();
 });
 
 describe("proponer", () => {

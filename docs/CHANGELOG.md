@@ -1,3 +1,30 @@
+## 2027-01-02 (🛒 Tienda, subastas y préstamos: barrido de luz en portadas y ficha, #1326)
+
+- **Barrido de luz**: la portada de `/tienda`, la cabecera de la lista de `/subastas`, la portada de `/prestamo ver` y
+  la ficha dibujada del objeto de la tienda (confirmación de compra y compra realizada) hacen una sola pasada diagonal
+  de ~1,5 s (+1,3 s quieta), como la tarjeta de `/perfil` (#1148). El resto de pantallas sigue fija: listas interiores,
+  ficha del lote de subasta, ficha del préstamo y DM de propuesta no se animan.
+- **Límites y respaldo**: cada GIF se dibuja una sola vez por combinación de datos, con un máximo de dos animaciones a
+  la vez, tope de 2 s y tope de 1 MB; si falla, tarda o pesa más, sale la imagen fija (y si falla el dibujo fijo, la
+  pantalla sin imagen). Los datos que cambian (precio, existencias, contadores) siguen saliendo del payload actual y no
+  de la caché del GIF. Primero se responde a Discord (defer) y después se dibuja; pulsar varias veces la misma pantalla
+  reutiliza el GIF o el trabajo en curso sin lanzar otro igual.
+- **Medidas con `nice -n 19 ionice -c 3`**: portada de tienda 329 ms / 123,9 KB; cabecera de la lista de subastas
+  309 ms / 113,7 KB; portada de préstamos 267 ms / 114,3 KB; ficha de objeto 235 ms / 96,5 KB (bloqueo máximo del
+  event loop 12-19 ms). Las cuatro caben bajo los topes y quedan animadas.
+- **Código, muestras, tests y documentación**: nuevo `src/paneles/tiendaDibujo/barrido.js` y `animacion.js` (reutiliza
+  el motor GIF de `src/paneles/perfilDibujo/gif.js` con `generarGifCon`), `src/paneles/tiendaDibujo/cabecera.js` y
+  `objeto.js` admiten `tiempoMs`, `src/paneles/tiendaComun.js` y `prestamosComun.js` añaden la meta animada opcional,
+  `src/paneles/tiendaPortada.js`, `tienda.js`, `subastas.js`, `prestamosJugadores.js` la activan solo en las pantallas
+  pedidas y `src/perfil/tiendaRespuesta.js` pide la animación tras diferir. Ampliados los scripts de muestras
+  (`muestra-tienda-paneles.js`, `muestra-subastas.js`, `muestra-prestamos.js` y `muestrasComun.js`) con GIF y fotograma
+  a mitad del barrido en `/var/tmp/dev/opencode/muestras-1326/` (`animacion-portada-tienda`,
+  `animacion-lista-subastas`, `animacion-portada-prestamos`, `animacion-ficha-objeto` y sus `-mitad.png`); nuevos
+  `tests/tiendaAnimacion.test.js` y `tests/helpers/animacionTienda.js`, y el respaldo fijo en los tests de las pantallas
+  afectadas. Actualizados `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md` (épica #1327 terminada, solo quedan
+  pruebas manuales) y `docs/planificacion/TAREAS.md` (T-180); sin migraciones.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (456 suites, 5453 tests).
+
 ## 2027-01-02 (🤝 Préstamos: ficha y propuesta con dibujo, #1325)
 
 - **Ficha de un préstamo**: en Components V2 con la cabecera dibujada **PRÉSTAMO #N** (de quién a quién según quien

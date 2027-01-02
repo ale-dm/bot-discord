@@ -3,7 +3,7 @@
 //   node scripts/muestra-subastas.js /ruta/temporal/fuera-del-repo
 const fs = require("fs");
 const path = require("path");
-const { prepararOutDir, esc, json } = require("./muestrasComun");
+const { prepararOutDir, esc, json, guardarAnimacion } = require("./muestrasComun");
 
 const outDir = prepararOutDir(process.argv[2], "muestra-subastas.js");
 fs.mkdirSync(outDir, { recursive: true });
@@ -200,13 +200,23 @@ async function main() {
         ["11-elegir-objeto-vacio", "Subastas · Elegir objeto vacío", () => pantallaElegirObjeto([])],
         ["15-info-subastas", "Subastas · Explicación de ℹ️ Info", () => pantallaInfoSubastas()],
     ];
-    const pngCabecera = await dibujo.renderizarCabecera({
+    const datosCabecera = {
         titulo: "CASA DE SUBASTAS",
         detalle: "Objetos entre jugadores",
+        gremio: "",
         icono: "subastas",
-    });
+    };
+    const pngCabecera = await dibujo.renderizarCabecera(datosCabecera);
     fs.writeFileSync(path.join(outDir, "00-cabecera-subastas.png"), pngCabecera);
     console.log("00-cabecera-subastas.png");
+    const animacion = await guardarAnimacion(
+        outDir,
+        "animacion-lista-subastas",
+        () => dibujo.generarGifCabecera(datosCabecera),
+        (tiempoMs) => dibujo.renderizarCabecera(datosCabecera, { tiempoMs }),
+        dibujo.BARRIDO_MS,
+    );
+    fs.writeFileSync(path.join(outDir, "medidas-animacion-subastas.json"), JSON.stringify(animacion, null, 2) + "\n");
     for (const [archivo, nombre, construir] of paginas) {
         await guardarPantalla(archivo, nombre, await payloadConImagen(await construir()));
     }

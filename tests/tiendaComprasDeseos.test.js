@@ -13,6 +13,7 @@ const { mensajeDeseo } = require("../src/discord/mensajes/tiendaDeseos");
 const { FLAG_V2 } = require("../src/paneles/v2");
 const { contarLimites } = require("./helpers/limitesV2");
 const { botones, selects, ids, texto } = require("./helpers/v2");
+const { sinAnimacionTienda } = require("./helpers/animacionTienda");
 
 const G = "g-tienda-compras-deseos-1321";
 let n = 0;
@@ -75,6 +76,11 @@ const comprobarV2 = (payload, nombre, { edicion = true } = {}) => {
     expect({ nombre, suma: cuenta.caracteres + cuenta.caracteresEtiquetas <= 4000 }).toEqual({ nombre, suma: true });
     return payload;
 };
+
+beforeEach(sinAnimacionTienda);
+afterEach(() => {
+    jest.restoreAllMocks();
+});
 
 test("Mis compras pone cada compra en su fila, pagina y conserva lo gastado en la página", async () => {
     const u = usuario();

@@ -14,6 +14,7 @@ const { metaDe, limpiarCachesImagen } = require("../src/paneles/perfil/imagenBas
 const { FLAG_V2 } = require("../src/paneles/v2");
 const { contarLimites } = require("./helpers/limitesV2");
 const { botones, ids, texto } = require("./helpers/v2");
+const { sinAnimacionTienda } = require("./helpers/animacionTienda");
 
 const G = "g-subastas-ficha-1323";
 const EPHEMERAL = MessageFlags.Ephemeral;
@@ -104,6 +105,8 @@ beforeEach(() => {
     db.prepare("DELETE FROM historial WHERE userId LIKE 'svf-%'").run();
 });
 afterEach(() => jest.restoreAllMocks());
+
+beforeEach(sinAnimacionTienda);
 
 test("la ficha muestra el lote dibujado, puja, mínima, cierre y vendedor", () => {
     const vendedor = usuario();

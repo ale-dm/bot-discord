@@ -5,7 +5,7 @@
 //   node scripts/muestra-tienda-paneles.js /ruta/temporal/fuera-del-repo
 const fs = require("fs");
 const path = require("path");
-const { prepararOutDir } = require("./muestrasComun");
+const { prepararOutDir, guardarAnimacion } = require("./muestrasComun");
 
 const outDir = prepararOutDir(process.argv[2], "muestra-tienda-paneles.js");
 fs.mkdirSync(outDir, { recursive: true });
@@ -252,6 +252,24 @@ async function main() {
     const pngCabecera = await dibujo.renderizarCabecera(datosCabecera);
     fs.writeFileSync(path.join(outDir, "01-cabecera-tienda.png"), pngCabecera);
     console.log("01-cabecera-tienda.png");
+    const objetoMuestra = { tipo: "arma", rareza: "raro", nombre: "Espada del Alba" };
+    const animaciones = [
+        await guardarAnimacion(
+            outDir,
+            "animacion-portada-tienda",
+            () => dibujo.generarGifCabecera(datosCabecera),
+            (tiempoMs) => dibujo.renderizarCabecera(datosCabecera, { tiempoMs }),
+            dibujo.BARRIDO_MS,
+        ),
+        await guardarAnimacion(
+            outDir,
+            "animacion-ficha-objeto",
+            () => dibujo.generarGifObjeto(objetoMuestra),
+            (tiempoMs) => dibujo.renderizarObjeto(objetoMuestra, undefined, undefined, { tiempoMs }),
+            dibujo.BARRIDO_MS,
+        ),
+    ];
+    fs.writeFileSync(path.join(outDir, "medidas-animaciones-tienda.json"), JSON.stringify(animaciones, null, 2) + "\n");
     const pngCabeceraCatalogo = await dibujo.renderizarCabecera({
         titulo: "PÁGINA 1 DE 6",
         detalle: "24 objetos · 3 en oferta",

@@ -167,6 +167,7 @@ function metaFichaObjeto(item, etiqueta, sinImagen) {
         prefijo: "tienda-objeto",
         etiqueta,
         descripcion: `Ficha dibujada de ${item.nombre || "el objeto"}`,
+        animada: true,
         sinImagen,
     });
 }

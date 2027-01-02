@@ -9,6 +9,7 @@ const { botones, ids, texto } = require("./helpers/v2");
 
 const G = "guild-p7";
 const guildSettings = require("../src/systems/guildSettings");
+const { sinAnimacionTienda } = require("./helpers/animacionTienda");
 guildSettings.setSetting(G, "logros.enabled", false);
 guildSettings.setSetting(G, "pase.activo", false);
 db.prepare(
@@ -44,6 +45,11 @@ const boton = async (customId) => {
     await comando.handleButton(null, i);
     return i.update.mock.calls[0]?.[0] || i.reply.mock.calls[0]?.[0];
 };
+
+beforeEach(sinAnimacionTienda);
+afterEach(() => {
+    jest.restoreAllMocks();
+});
 
 test("comprar un consumible: botones para verlo en el inventario o usarlo ya, y usarlo aplica su efecto", async () => {
     const compra = await boton("tienda_comprar_20");

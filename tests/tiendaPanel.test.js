@@ -5,6 +5,7 @@ const comando = require("../src/commands/economia/tienda");
 const paneles = require("../src/paneles/tienda");
 const tienda = require("../src/systems/tienda");
 const { ids, selects, texto } = require("./helpers/v2");
+const { sinAnimacionTienda } = require("./helpers/animacionTienda");
 
 const G = "guild-tienda-panel";
 
@@ -43,6 +44,11 @@ const abrirCatalogo = async (userId) => {
     await comando.handleButton(null, i);
     return i.update.mock.calls[0][0];
 };
+
+beforeEach(sinAnimacionTienda);
+afterEach(() => {
+    jest.restoreAllMocks();
+});
 
 describe("/tienda sin opciones", () => {
     test("abre la portada y Catálogo abre el catálogo con los menús de categoría y rareza y el botón de buscar", async () => {

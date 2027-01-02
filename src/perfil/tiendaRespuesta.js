@@ -17,11 +17,11 @@ const cuerpoEdicion = (payload) => edicionV2(payloadV2(payload), { conservarAdju
 async function responderPantalla(interaction, construir, { edicion = false, efimero = false } = {}) {
     if (edicion && typeof interaction.deferUpdate === "function" && typeof interaction.editReply === "function") {
         await interaction.deferUpdate();
-        return enviarConImagen(interaction, "editReply", await construir(), { cuerpo: cuerpoEdicion });
+        return enviarConImagen(interaction, "editReply", await construir(), { animada: true, cuerpo: cuerpoEdicion });
     }
     if (!edicion && typeof interaction.deferReply === "function" && typeof interaction.editReply === "function") {
         await interaction.deferReply(efimero ? { flags: MessageFlags.Ephemeral } : undefined);
-        return enviarConImagen(interaction, "editReply", await construir(), { cuerpo: cuerpoNueva });
+        return enviarConImagen(interaction, "editReply", await construir(), { animada: true, cuerpo: cuerpoNueva });
     }
     const payload = await construir();
     if (edicion) return interaction.update(payload);

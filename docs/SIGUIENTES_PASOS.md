@@ -84,7 +84,7 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   prueba manual T-150) y #1077 (recompensas, comparación, Plex y vitrina dibujados, prueba manual T-151). **Paquete 5
   terminado en `developer` con #999 (📌 Pendiente en `/perfil`, prueba manual T-147) y #692 (tarjeta con el color y
   el patrón de su rango y elección de un rango anterior, prueba manual T-152).**
-- **Épica del paso a Components V2 de la tienda** (#1312-#1326): la fase 1 está completa en `developer`: #1312 deja
+- **Épica #1327 del paso a Components V2 de la tienda** (#1312-#1326), terminada en `developer`: la fase 1 está completa: #1312 deja
   `/tienda` y sus extras (catálogo, inventario, confirmación, historial, mercado, deseos, canjear y gestionar) en
   Components V2 con los mismos textos y botones, #1313 deja `/subastas` (lista, ficha, elegir objeto y formularios),
   #1314 deja `/prestamo` y el DM de propuesta y #1315 deja la propuesta del Duende (préstamo, reto y apuesta) y su
@@ -125,9 +125,13 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   su prueba manual (T-178). La fase 3 sigue con #1325, en `developer`: la ficha de un préstamo y el DM de propuesta
   llevan su cabecera dibujada (**PRÉSTAMO #N** con avatares, de quién a quién y estado, y **PROPUESTA DE PRÉSTAMO** con
   el sobre), cantidades y vencimiento a la vista, **💸 Pagar todo** con su importe, sin imagen si falla el dibujo, y
-  mantienen los botones publicados y el DM antiguo; queda pendiente su prueba manual (T-179). Queda #1326 con el barrido
-  de luz en portadas y ficha, con el diseño de las muestras aprobadas de `docs/planificacion/diseno/tienda/` y
-  `scripts/muestra-tienda.js`. La fase 1 no rediseñó ni añadió imágenes.
+  mantienen los botones publicados y el DM antiguo; queda pendiente su prueba manual (T-179). La cierra #1326, en
+  `developer`: la portada de tienda, la cabecera de la lista de subastas, la portada de préstamos y la ficha de objeto de
+  la tienda (confirmación y compra realizada) hacen un barrido de luz diagonal de ~1,5 s como `/perfil` (#1148), con su
+  respaldo fijo si falla, tarda más de 2 s o pesa más de 1 MB, respuesta antes de dibujar, caché por datos y sin acumular
+  trabajos repetidos; las cuatro medidas quedan por debajo de los topes y se animan (235-329 ms y 96,5-123,9 KB). El resto
+  de pantallas sigue fija. La fase 1 no rediseñó ni añadió imágenes. **Solo quedan las pruebas manuales en Discord
+  (T-166 a T-180).**
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
   bot por nivel (`src/systems/ventajas.js`). Los roles de administración ya solo dan acceso a canales.
 - **Releases por versión**: desde #835 cada PR `developer → main` es una release con versión `vX.Y.Z` en `package.json`,

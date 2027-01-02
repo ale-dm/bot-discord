@@ -14,6 +14,7 @@ const { limpiarCachesImagen } = require("../src/paneles/perfil/imagenBase");
 const { FLAG_V2 } = require("../src/paneles/v2");
 const { contarLimites } = require("./helpers/limitesV2");
 const { botones, ids, texto } = require("./helpers/v2");
+const { sinAnimacionTienda } = require("./helpers/animacionTienda");
 
 const G = "g-tienda-portada";
 const EPHEMERAL = MessageFlags.Ephemeral;
@@ -99,6 +100,8 @@ beforeEach(() => {
 afterEach(() => {
     jest.restoreAllMocks();
 });
+
+beforeEach(sinAnimacionTienda);
 
 test("la portada vacía lo dice sin dejar secciones sin resumen", () => {
     const u = usuario();

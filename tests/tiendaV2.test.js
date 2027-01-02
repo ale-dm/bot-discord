@@ -13,6 +13,7 @@ const dineroVolver = require("../src/perfil/dineroVolver");
 const { FLAG_V2 } = require("../src/paneles/v2");
 const { contarLimites } = require("./helpers/limitesV2");
 const { ids, texto } = require("./helpers/v2");
+const { sinAnimacionTienda } = require("./helpers/animacionTienda");
 
 const G = "g-tienda-v2";
 const EPHEMERAL = MessageFlags.Ephemeral;
@@ -93,6 +94,8 @@ const comprobarV2 = (payload, { edicion = false } = {}) => {
     expect(cuenta.caracteres).toBeLessThanOrEqual(4000);
     expect(cuenta.caracteresEtiquetas).toBeLessThanOrEqual(4000);
 };
+
+beforeEach(sinAnimacionTienda);
 
 test("/tienda responde en público con el panel en Components V2", async () => {
     const u = nuevoUsuario();

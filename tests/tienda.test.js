@@ -7,6 +7,7 @@ const { texto } = require("./helpers/v2");
 
 const G = "guild-tienda";
 const guildSettings = require("../src/systems/guildSettings");
+const { sinAnimacionTienda } = require("./helpers/animacionTienda");
 guildSettings.setSetting(G, "logros.enabled", false);
 guildSettings.setSetting(G, "pase.activo", false);
 const CFG = { enabled: true, buy_cooldown_sec: 0, daily_limit: 0 };
@@ -23,6 +24,11 @@ function cliente(saldo) {
     return id;
 }
 const saldo = (id) => db.prepare("SELECT enMano AS saldo FROM banco WHERE userId = ?").get(id).saldo;
+
+beforeEach(sinAnimacionTienda);
+afterEach(() => {
+    jest.restoreAllMocks();
+});
 
 describe("comprobarCompra", () => {
     test("sin saldo no se puede", () => {
