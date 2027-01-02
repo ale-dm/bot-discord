@@ -306,6 +306,7 @@ describe("📅 Calendario en el panel admin (#540)", () => {
             reply: jest.fn(async () => {}),
             update: jest.fn(async () => {}),
             showModal: jest.fn(async () => {}),
+            isFromMessage: () => true,
             ...extra,
         };
     }

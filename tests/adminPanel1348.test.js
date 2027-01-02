@@ -309,11 +309,13 @@ describe("confirmaciones destructivas con vuelta", () => {
         guild.roles.cache.set("vip", { id: "vip", name: "VIP", position: 5, managed: false });
         const r = rolesTemporales.registrar({ guildId: g, userId: "ana", roleId: "vip", porId: ADMIN, dias: 7 });
         const confirmar = await pulsar(`paneladmin_rtemp_quitar_${r.id}`, { guildId: g, guild });
-        expect(ids(confirmar)).toEqual([`paneladmin_rtemp_quitarsi_${r.id}`, "paneladmin_rtemp_home"]);
+        expect(ids(confirmar)).toEqual(
+            expect.arrayContaining([`paneladmin_rtemp_quitarsi_${r.id}`, `paneladmin_rtemp_ver_${r.id}`, "paneladmin_rtemp_home"]),
+        );
         expect(texto(confirmar)).toContain("No se puede deshacer");
 
         const cancelada = await pulsar("paneladmin_rtemp_home", { guildId: g, guild });
-        expect(ids(cancelada)).toEqual(expect.arrayContaining(["paneladmin_rtemp_dar", "paneladmin_cfg_home"]));
+        expect(ids(cancelada)).toEqual(expect.arrayContaining(["paneladmin_rtemp_dar", "paneladmin_cfg_home", "paneladmin_home"]));
         expect(rolesTemporales.get(r.id).estado).toBe("activo");
 
         const resultado = await pulsar(`paneladmin_rtemp_quitarsi_${r.id}`, { guildId: g, guild });

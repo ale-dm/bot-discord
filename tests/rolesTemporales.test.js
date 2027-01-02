@@ -346,8 +346,15 @@ describe("el panel admin (#543)", () => {
         const home = interaccion("paneladmin_rtemp_home", {}, { guild });
         await paneladmin.handleButton(home.client, home);
         const pantalla = home.update.mock.calls[0][0];
-        expect(texto(pantalla)).toContain(`**#${id}** · <@ana> · <@&vip> · lo dio <@admin> · vence <t:`);
-        expect(ids(pantalla)).toEqual(expect.arrayContaining(["paneladmin_rtemp_sel", "paneladmin_rtemp_dar"]));
+        expect(texto(pantalla)).toContain(`**#${id}** · <@ana> · <@&vip>`);
+        expect(texto(pantalla)).toContain("Lo dio <@admin> · vence <t:");
+        expect(ids(pantalla)).toEqual(expect.arrayContaining([`paneladmin_rtemp_ver_${id}`, "paneladmin_rtemp_dar"]));
+
+        const ver = interaccion(`paneladmin_rtemp_ver_${id}`, {}, { guild });
+        await paneladmin.handleButton(ver.client, ver);
+        expect(ids(ver.update.mock.calls[0][0])).toEqual(
+            expect.arrayContaining([`paneladmin_rtemp_renovar_${id}`, `paneladmin_rtemp_quitar_${id}`]),
+        );
 
         const sel = interaccion("paneladmin_rtemp_sel", { values: [String(id)] }, { guild });
         await paneladmin.handleStringSelect(sel.client, sel);

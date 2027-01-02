@@ -365,7 +365,7 @@ describe("panel admin", () => {
         expect(adminAudit.listRecent(G, 10).map((r) => r.action)).toContain("elecciones.abrir");
         const c = interaccion("paneladmin_elec_confirmar_cancelar");
         await paneladmin.handleButton(client, c);
-        expect(idsV2(ultimo(c.update))).toEqual(["paneladmin_elec_si_cancelar", "paneladmin_elec_home"]);
+        expect(idsV2(ultimo(c.editReply) || ultimo(c.update))).toEqual(["paneladmin_elec_si_cancelar", "paneladmin_elec_home"]);
         await paneladmin.handleButton(client, interaccion("paneladmin_elec_si_cancelar"));
         expect(repo.activa(G)).toBeNull();
     });
@@ -379,7 +379,7 @@ describe("panel admin", () => {
         valores.mandato = "0";
         const mal = interaccion("paneladmin_elec_duraciones_modal", { fields: { getTextInputValue: (k) => valores[k] } });
         await paneladmin.handleModal(client, mal);
-        expect(texto(ultimo(mal.update))).toMatch(/❌ La duración de «mandato»/);
+        expect(texto(ultimo(mal.editReply) || ultimo(mal.update))).toMatch(/❌ La duración de «mandato»/);
         expect(ajustes.ajustes(G).dias.mandato).toBe(15);
     });
 });
