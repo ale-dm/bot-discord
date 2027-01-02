@@ -1,93 +1,38 @@
 // Panel admin → ⚙️ Config Global → 🏆 Semanal: la clasificación semanal con premios (F-EC-03). Canal donde se publica
 // (sin canal, ni se publica ni se paga), premio de cada categoría, cuándo fue la última y quién ganaría si fuera ahora.
-const {
-    EmbedBuilder,
-    ActionRowBuilder,
-    ButtonBuilder,
-    ButtonStyle,
-    ChannelSelectMenuBuilder,
-    ChannelType,
-    MessageFlags,
-} = require("discord.js");
+// Las pantallas V2 viven en clasificacionVista.js; aquí quedan los mismos ids, reglas y auditoría.
+const { MessageFlags } = require("discord.js");
 const guildSettings = require("../systems/guildSettings");
 const adminAudit = require("../systems/adminAudit");
 const clasificacion = require("../systems/clasificacionSemanal");
 const { simpleModal } = require("./common");
-const { responderAlOrigen } = require("../discord/respuestas");
-const { fmtNumero } = require("../core/formato");
+const { responderPantallaAdmin, responderFormulario } = require("./pantallaAdmin");
 const { asegurar } = require("../systems/miembrosPresentes");
+const { ID_HOME, buildClasificacionHome, buildPromptCanal, buildCanalGuardado } = require("./clasificacionVista");
 
-function buildClasificacionHome(guildId, aviso = "", presentes = null) {
-    const cfg = guildSettings.getSettings(guildId).clasificacion;
-    const semana = clasificacion.semanaAnterior();
-    const g = clasificacion.ganadores(guildId, semana, presentes);
-    const quien = (x, detalle) => (x ? `<@${x.userId}> (${detalle(x)})` : "nadie");
-    const premios = clasificacion.CATEGORIAS.map((c) => `${c.emoji} ${fmtNumero(clasificacion.premioDe(cfg, c.id))}`).join(" · ");
-    const embed = new EmbedBuilder()
-        .setTitle("🏆 Clasificación semanal")
-        .setDescription(
-            (aviso ? `${aviso}\n\n` : "") +
-                "Cada lunes a las 10:00 (hora de Madrid) se publica en su canal y se paga el premio al efectivo de: 💰 el más rico " +
-                "(efectivo + banco), 💬 el más activo (más XP ganada desde la anterior), ⚽ el mejor apostador (más beneficio en lo " +
-                "resuelto la semana anterior, si ganó algo) y 📆 el más constante (más días con XP en la semana).",
-        )
-        .addFields(
-            { name: "📢 Canal", value: cfg.canal ? `<#${cfg.canal}>` : "Ninguno: no se publica ni se paga nada", inline: true },
-            { name: "🪙 Premios", value: `General **${fmtNumero(cfg.premio)}** 🪙\n${premios}`, inline: true },
-            { name: "📅 Última", value: cfg.ultima_semana ? `semana del ${cfg.ultima_semana}` : "todavía ninguna", inline: true },
-            {
-                name: "👀 Si fuera ahora",
-                value:
-                    `💰 ${quien(g.rico, (x) => `${fmtNumero(x.total)} 🪙`)}\n` +
-                    `💬 ${quien(g.activo, (x) => `+${fmtNumero(x.xp)} XP`)}\n` +
-                    `⚽ ${quien(g.apostador, (x) => `+${fmtNumero(x.beneficio)} 🪙`)}\n` +
-                    `📆 ${quien(g.constante, (x) => `${x.dias} días`)}`,
-            },
-        )
-        .setColor(0xf1c40f)
-        .setTimestamp();
-    const fila = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("paneladmin_semanal_canal").setLabel("📢 Canal").setStyle(ButtonStyle.Primary),
-        new ButtonBuilder()
-            .setCustomId("paneladmin_semanal_canal_quitar")
-            .setLabel("🔕 Quitar canal")
-            .setStyle(ButtonStyle.Secondary)
-            .setDisabled(!cfg.canal),
-        new ButtonBuilder().setCustomId("paneladmin_semanal_premio").setLabel("🪙 Premio general").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId("paneladmin_semanal_premios").setLabel("🪙 Por categoría").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId("paneladmin_cfg_home").setLabel("⚙️ Config Global").setStyle(ButtonStyle.Secondary),
-    );
-    return { content: "", embeds: [embed], components: [fila] };
-}
+const gremioDe = (interaction) => interaction.guild?.name || "";
 
 async function handleClasificacionButton(interaction) {
     const id = interaction.customId;
-    const home = async (aviso = "") => buildClasificacionHome(interaction.guildId, aviso, await asegurar(interaction.guild));
-    if (id === "paneladmin_semanal_home") {
-        await interaction.update(await home());
+    const gremio = gremioDe(interaction);
+    const home = (aviso = "") =>
+        responderPantallaAdmin(
+            interaction,
+            async () => buildClasificacionHome(interaction.guildId, aviso, await asegurar(interaction.guild), { gremio }),
+            { edicion: true },
+        );
+    if (id === ID_HOME) {
+        await home();
         return true;
     }
     if (id === "paneladmin_semanal_canal") {
-        await interaction.reply({
-            content: "¿En qué canal se publica la clasificación semanal?",
-            components: [
-                new ActionRowBuilder().addComponents(
-                    new ChannelSelectMenuBuilder()
-                        .setCustomId("paneladmin_semanal_canal_select")
-                        .setPlaceholder("Canal de la clasificación")
-                        .setMinValues(1)
-                        .setMaxValues(1)
-                        .addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement),
-                ),
-            ],
-            flags: MessageFlags.Ephemeral,
-        });
+        await interaction.reply(buildPromptCanal({ gremio }));
         return true;
     }
     if (id === "paneladmin_semanal_canal_quitar") {
         guildSettings.setSetting(interaction.guildId, "clasificacion.canal", "");
         adminAudit.logAdminAction({ guildId: interaction.guildId, actorId: interaction.user.id, action: "clasificacion.canal.quitar" });
-        await interaction.update(await home("🔕 Ya no se publica ni se paga la clasificación."));
+        await home("🔕 Ya no se publica ni se paga la clasificación.");
         return true;
     }
     if (id === "paneladmin_semanal_premio") {
@@ -140,12 +85,12 @@ async function guardarPremios(interaction) {
         action: "clasificacion.premios",
         details: valores,
     });
-    const payload = buildClasificacionHome(
-        interaction.guildId,
-        "✅ Premios por categoría actualizados.",
-        await asegurar(interaction.guild),
+    const gremio = gremioDe(interaction);
+    await responderFormulario(interaction, async () =>
+        buildClasificacionHome(interaction.guildId, "✅ Premios por categoría actualizados.", await asegurar(interaction.guild), {
+            gremio,
+        }),
     );
-    await responderAlOrigen(interaction, payload);
     return true;
 }
 
@@ -159,9 +104,9 @@ async function handleClasificacionChannelSelect(interaction) {
         action: "clasificacion.canal",
         details: { canalId },
     });
-    await interaction.reply({
-        content: `✅ La clasificación semanal se publicará en <#${canalId}> los lunes a las 10:00.`,
-        flags: MessageFlags.Ephemeral,
+    await responderPantallaAdmin(interaction, () => buildCanalGuardado(canalId, { gremio: gremioDe(interaction) }), {
+        edicion: false,
+        efimero: true,
     });
     return true;
 }
@@ -184,8 +129,10 @@ async function handleClasificacionModal(interaction) {
         action: "clasificacion.premio",
         details: { premio },
     });
-    const payload = buildClasificacionHome(interaction.guildId, "✅ Premio actualizado.", await asegurar(interaction.guild));
-    await responderAlOrigen(interaction, payload);
+    const gremio = gremioDe(interaction);
+    await responderFormulario(interaction, async () =>
+        buildClasificacionHome(interaction.guildId, "✅ Premio actualizado.", await asegurar(interaction.guild), { gremio }),
+    );
     return true;
 }
 

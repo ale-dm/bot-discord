@@ -1,7 +1,7 @@
 // ⚙️ Config Global → 🎁 Sorteos (#541 y #1357): crear sorteos de dinero u objeto con requisitos, ver los activos en
 // filas paginadas y cancelarlos con confirmación y vuelta a la misma página. La creación va en dos pasos (publicación
 // y requisitos) para no pasar de los 5 campos de un modal. La presentación V2 vive en sorteosVista.js.
-const { ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require("discord.js");
+const { MessageFlags } = require("discord.js");
 const sorteos = require("../../systems/sorteos");
 const adminAudit = require("../../systems/adminAudit");
 const { modalConCampos, canalElegido, opcionElegida, rolesElegidos } = require("../common");
@@ -16,6 +16,8 @@ const {
     paginaDeSorteo,
     buildSorteosPanel,
     buildConfirmarCancelar,
+    buildBorradorSorteo,
+    buildSorteoDescartado,
 } = require("./sorteosVista");
 
 // Borradores del primer paso (canal, premio y duración) hasta que el admin elige los requisitos.
@@ -71,19 +73,7 @@ async function guardarNuevo(interaction, id, guildId) {
         premio,
         horas,
     });
-    const fila = new ActionRowBuilder().addComponents(
-        new ButtonBuilder()
-            .setCustomId("paneladmin_cfg_sorteos_draft_ok")
-            .setLabel("✅ Publicar sin requisitos")
-            .setStyle(ButtonStyle.Success),
-        new ButtonBuilder().setCustomId("paneladmin_cfg_sorteos_draft_req").setLabel("🎯 Añadir requisitos").setStyle(ButtonStyle.Primary),
-        new ButtonBuilder().setCustomId("paneladmin_cfg_sorteos_draft_cancel").setLabel("❌ Cancelar").setStyle(ButtonStyle.Secondary),
-    );
-    await interaction.reply({
-        content: `🎁 **${premio}** durante **${horas} h**. ¿Quieres exigir rol o nivel, o lo publicas ya?`,
-        components: [fila],
-        flags: MessageFlags.Ephemeral,
-    });
+    await interaction.reply(buildBorradorSorteo(premio, horas, { gremio: gremioDe(interaction) }));
     return true;
 }
 
@@ -183,7 +173,7 @@ async function guardarRequisitos(interaction, id, guildId) {
 
 async function cancelarBorrador(interaction, guildId = interaction.guildId) {
     borradores.delete(clave(guildId, interaction.user.id));
-    await interaction.update({ content: "❌ Sorteo descartado.", components: [], embeds: [] });
+    await responderPantallaAdmin(interaction, () => buildSorteoDescartado({ gremio: gremioDe(interaction) }), { edicion: true });
     return true;
 }
 

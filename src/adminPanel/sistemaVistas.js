@@ -303,6 +303,24 @@ function buildLatencias({ gremio = "", sinDibujo = false } = {}) {
     });
 }
 
+/** Vista previa V2 del 📊 resumen semanal de admins, con los mismos datos que el DM (#1369). */
+function buildResumenSemanal(r, { gremio = "" } = {}) {
+    return pantallaAdmin({
+        seccion: "sistema",
+        titulo: `## ${r.titulo}`,
+        sinDibujo: true,
+        color: r.color,
+        gremio,
+        bloques: [
+            "📊 Así va el resumen de esta semana (llega por DM los lunes a las 09:00 a quien recibe las alertas):",
+            r.descripcion,
+            ...r.campos.map((c) => `**${c.name}**\n${c.value}`),
+            `-# ${r.pie}`,
+        ],
+        filas: [filaBotones(boton("paneladmin_sis_alertas", "◀ Alertas", ButtonStyle.Secondary))],
+    });
+}
+
 /** Resultado (o error) de una prueba de Sistema: título corto, detalle debajo y vuelta a Sistema. */
 function buildResultadoSistema({
     titulo,
@@ -324,5 +342,6 @@ module.exports = {
     buildDiagnostico,
     buildTtcl,
     buildLatencias,
+    buildResumenSemanal,
     buildResultadoSistema,
 };

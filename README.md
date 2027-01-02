@@ -89,8 +89,8 @@ el-duende/
 │   │                         Sus reglas están en systems/ y los datos en repositorios/
 │   ├── perfil/             Botones de dinero de /perfil (ingresar, sacar, transferir, movimientos)
 │   ├── paneles/            Mensajes de los paneles (embeds y botones) de /perfil, /casino, /tienda, /cripto, /duende y /plex
-│   ├── adminPanel/         Secciones de /paneladmin (banco, niveles, ajustes, apuestas, catálogo, sistema, Plex, Seerr, apodos y
-│   │                         perfiles del Duende, auditoría)
+│   ├── adminPanel/         Secciones de /paneladmin en Components V2 (banco, niveles, ajustes, apuestas, catálogo,
+│   │                         sistema, Plex, Seerr, apodos, perfiles del Duende y auditoría; cabeceras en dibujo/)
 │   ├── systems/            Lógica del bot que usan varios comandos
 │   │                         XP, logros, apodos, ajustes por servidor, auditoría, transacciones del
 │   │                         casino, partidas en curso, vínculos de Plex, historial, fichas e idiomas

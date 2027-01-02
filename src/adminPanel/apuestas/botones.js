@@ -1,13 +1,13 @@
 // Panel admin → ⚽ Apuestas, botones: refrescar, avisos (canal, recordatorio, destacado), límites, premios, crear
 // quiniela por deporte, liquidar ahora (resultado en V2 con vuelta) y la pantalla de crear quiniela.
 // (Sin paginación de resultados: el resumen de liquidar cabe en una sola pantalla.)
-const { ActionRowBuilder, ChannelSelectMenuBuilder, ChannelType, MessageFlags } = require("discord.js");
+const { ActionRowBuilder, ButtonStyle, ChannelSelectMenuBuilder, ChannelType, MessageFlags } = require("discord.js");
 const adminAudit = require("../../systems/adminAudit");
 const guildSettings = require("../../systems/guildSettings");
 const { simpleModal, modalConCampos, SI_NO_NUMERICO } = require("../common");
 const { createLogger } = require("../../core/logger");
 const { paginaDeId } = require("../../paneles/menuPaginado");
-const { responderPantallaAdmin } = require("../pantallaAdmin");
+const { responderPantallaAdmin, pantallaAdmin, boton, filaBotones } = require("../pantallaAdmin");
 const {
     PAGINAS_CREAR,
     buildApuestasHome,
@@ -37,20 +37,24 @@ async function mostrarCrear(interaction, pagina = 0) {
 }
 
 async function abrirSelectorCanal(interaction) {
-    await interaction.reply({
-        content: "¿En qué canal se publican los resultados de las apuestas y quinielas?",
-        components: [
-            new ActionRowBuilder().addComponents(
-                new ChannelSelectMenuBuilder()
-                    .setCustomId("paneladmin_apu_canal_select")
-                    .setPlaceholder("Canal de resultados")
-                    .setMinValues(1)
-                    .setMaxValues(1)
-                    .addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement),
-            ),
-        ],
-        flags: MessageFlags.Ephemeral,
-    });
+    const filaCanal = new ActionRowBuilder().addComponents(
+        new ChannelSelectMenuBuilder()
+            .setCustomId("paneladmin_apu_canal_select")
+            .setPlaceholder("Canal de resultados")
+            .setMinValues(1)
+            .setMaxValues(1)
+            .addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement),
+    );
+    await interaction.reply(
+        pantallaAdmin({
+            seccion: "apuestas",
+            gremio: gremioDe(interaction),
+            sinDibujo: true,
+            efimero: true,
+            bloques: ["¿En qué canal se publican los resultados de las apuestas y quinielas?"],
+            filas: [filaCanal, filaBotones(boton("paneladmin_apu_avisos", "◀ Avisos", ButtonStyle.Secondary))],
+        }),
+    );
 }
 
 async function quitarCanal(interaction) {

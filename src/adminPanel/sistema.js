@@ -6,7 +6,14 @@ const adminAudit = require("../systems/adminAudit");
 const logger = require("../core/logger");
 const { paginaDeId } = require("../paneles/menuPaginado");
 const { COLOR_EXITO, COLOR_AVISO, COLOR_ERROR, responderPantallaAdmin } = require("./pantallaAdmin");
-const { PAGINAS_SIS_HOME, buildDiagnostico, buildTtcl, buildLatencias, buildResultadoSistema } = require("./sistemaVistas");
+const {
+    PAGINAS_SIS_HOME,
+    buildDiagnostico,
+    buildTtcl,
+    buildLatencias,
+    buildResumenSemanal,
+    buildResultadoSistema,
+} = require("./sistemaVistas");
 const { buildAlertas, probarAlertas, alternarCategoria, abrirModalAlertas, handleAlertasModal } = require("./sistemaAlertas");
 const { handleExtrasButton, handleExtrasSelect } = require("./sistemaExtras");
 
@@ -137,11 +144,10 @@ async function handleSistemaButton(interaction) {
     // 📊 Vista previa del resumen semanal (F-AD-02): lo que llegaría ahora, solo a quien pulsa (no cuenta como enviado).
     if (id === "paneladmin_sis_resumen") {
         const { construir } = require("../systems/resumenAdmin");
-        const { embedResumen } = require("../discord/mensajes/resumenSemanal");
-        await interaction.reply({
-            content: "📊 Así va el resumen de esta semana (llega por DM los lunes a las 09:00 a quien recibe las alertas):",
-            embeds: [embedResumen(construir())],
-            flags: MessageFlags.Ephemeral,
+        const { datosResumen } = require("../discord/mensajes/resumenSemanal");
+        await responderPantallaAdmin(interaction, () => buildResumenSemanal(datosResumen(construir()), { gremio: gremioDe(interaction) }), {
+            edicion: false,
+            efimero: true,
         });
         return true;
     }

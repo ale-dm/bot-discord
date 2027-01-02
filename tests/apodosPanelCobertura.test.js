@@ -5,6 +5,7 @@ const db = require("../src/core/db");
 const apodos = require("../src/systems/apodos");
 const paneladmin = require("../src/commands/admin/paneladmin");
 const { handleApodosButton, handleApodosUserSelect, handleApodosModal } = require("../src/adminPanel/apodos");
+const { FLAG_V2 } = require("../src/paneles/v2Comun");
 const { texto, ids, botones } = require("./helpers/v2");
 
 let n = 0;
@@ -175,8 +176,9 @@ describe("botones de añadir y quitar", () => {
         await handleApodosButton(i);
 
         const respuesta = ultimo(i.reply);
-        expect(respuesta.components[0].components[0].data.custom_id).toBe("paneladmin_apodos_add_select");
-        expect(respuesta.flags).toBe(64);
+        expect(ids(respuesta)).toEqual(expect.arrayContaining(["paneladmin_apodos_add_select", "paneladmin_apodos_home"]));
+        expect(respuesta.flags & FLAG_V2).toBe(FLAG_V2);
+        expect(respuesta.flags & 64).toBe(64);
     });
 
     test("quitar abre el formulario con el campo del apodo", async () => {

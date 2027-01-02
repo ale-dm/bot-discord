@@ -1,12 +1,12 @@
 // Panel admin → Niveles → ⚙️ Configuración (#1351): XP por mensaje y voz, multiplicador, fórmula, racha, tope y
 // canal de anuncios por filas en Components V2, con la vista previa de la curva paginada. Mismos ids, modales,
 // validaciones y auditoría.
-const { ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelSelectMenuBuilder, ChannelType, MessageFlags } = require("discord.js");
+const { MessageFlags } = require("discord.js");
 const xp = require("../../systems/xpSystem");
 const adminAudit = require("../../systems/adminAudit");
 const { simpleModal, modalConCampos, SI_NO } = require("../common");
 const { responderPantallaAdmin, paginaDeId } = require("../pantallaAdmin");
-const { PAGINAS_PREVIEW, buildConfig, buildPreview } = require("./configVista");
+const { PAGINAS_PREVIEW, buildConfig, buildPreview, buildPromptCanal, buildCanalEliminado } = require("./configVista");
 
 const gremioDe = (interaction) => interaction.guild?.name || "";
 
@@ -104,19 +104,8 @@ async function accionFormulaPreview(interaction, id, guildId) {
     return true;
 }
 
-async function accionCfgChannel(interaction, id, guildId) {
-    const row = new ActionRowBuilder().addComponents(
-        new ChannelSelectMenuBuilder()
-            .setCustomId("paneladmin_levels_cfg_channel_select")
-            .setPlaceholder("Selecciona canal de anuncios")
-            .setMinValues(1)
-            .setMaxValues(1)
-            .addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement),
-    );
-    const actions = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("paneladmin_levels_cfg_channel_clear").setLabel("Quitar canal").setStyle(ButtonStyle.Danger),
-    );
-    await interaction.reply({ content: "Configura el canal de anuncios:", components: [row, actions], flags: MessageFlags.Ephemeral });
+async function accionCfgChannel(interaction) {
+    await interaction.reply(buildPromptCanal({ gremio: gremioDe(interaction) }));
     return true;
 }
 
@@ -128,7 +117,7 @@ async function accionCfgChannelClear(interaction, id, guildId) {
         action: "xp.config.announce_channel",
         details: { channelId: null },
     });
-    await interaction.update({ content: "✅ Canal de anuncios eliminado.", components: [] });
+    await responderPantallaAdmin(interaction, () => buildCanalEliminado({ gremio: gremioDe(interaction) }), { edicion: true });
     return true;
 }
 

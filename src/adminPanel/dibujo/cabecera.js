@@ -103,7 +103,10 @@ function datosCabecera(datos = {}) {
 function dibujarCabecera(datos = {}, opciones = {}) {
     const clave = resolverSeccion(datos.seccion || datos.icono || "portada");
     const alto = opciones.alto || (clave === "portada" ? ALTO_PORTADA : ALTO_SECCION);
-    return dibujarBase(datosCabecera(datos), { ...opciones, alto, iconos: ICONOS });
+    // En el panel los subtítulos son más largos que en la tienda: se reduce un poco el tamaño antes que recortarlos
+    // con «…» (los muy largos de verdad se siguen recortando).
+    const textos = { titulo: { min: 16 }, detalle: { min: 10 }, ...(opciones.textos || {}) };
+    return dibujarBase(datosCabecera(datos), { ...opciones, alto, iconos: ICONOS, textos });
 }
 
 module.exports = {

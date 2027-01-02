@@ -4,8 +4,10 @@
 const { ButtonStyle } = require("discord.js");
 const sorteos = require("../../systems/sorteos");
 const {
+    COLOR_ERROR,
     pantallaAdmin,
     pantallaConfirmacionAdmin,
+    pantallaResultadoAdmin,
     boton,
     fila,
     filaBotones,
@@ -109,6 +111,37 @@ function buildConfirmarCancelar(sorteo, { pagina = 0, gremio = "" } = {}) {
     });
 }
 
+/** Borrador del nuevo sorteo (canal, premio y duración) con sus tres botones, en V2 efímero. */
+function buildBorradorSorteo(premio, horas, { gremio = "" } = {}) {
+    return pantallaAdmin({
+        seccion: "config",
+        titulo: "## 🎁 Nuevo sorteo",
+        sinDibujo: true,
+        efimero: true,
+        gremio,
+        bloques: [`🎁 **${premio}** durante **${horas} h**. ¿Quieres exigir rol o nivel, o lo publicas ya?`],
+        filas: [
+            filaBotones(
+                boton("paneladmin_cfg_sorteos_draft_ok", "✅ Publicar sin requisitos", ButtonStyle.Success),
+                boton("paneladmin_cfg_sorteos_draft_req", "🎯 Añadir requisitos", ButtonStyle.Primary),
+                boton("paneladmin_cfg_sorteos_draft_cancel", "❌ Cancelar", ButtonStyle.Secondary),
+            ),
+        ],
+    });
+}
+
+/** Resultado V2 al descartar el borrador de un sorteo. */
+function buildSorteoDescartado({ gremio = "" } = {}) {
+    return pantallaResultadoAdmin({
+        titulo: "❌ Sorteo descartado",
+        detalle: "No se ha publicado nada.",
+        color: COLOR_ERROR,
+        volverId: "paneladmin_cfg_sorteos",
+        volverEtiqueta: "◀ Sorteos",
+        gremio,
+    });
+}
+
 module.exports = {
     PAGINAS_SORTEOS,
     PREFIJO_CANCELAR,
@@ -118,4 +151,6 @@ module.exports = {
     paginaDeSorteo,
     buildSorteosPanel,
     buildConfirmarCancelar,
+    buildBorradorSorteo,
+    buildSorteoDescartado,
 };

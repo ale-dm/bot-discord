@@ -17,9 +17,15 @@ const ICONOS = {
     dm: iconoDm,
 };
 
-function lineasCabecera(datos) {
-    const titulo = ajustarTexto(datos.titulo, { maxAncho: 430, max: 31, min: 20, porDefecto: "TIENDA DEL SERVIDOR" });
-    const detalle = ajustarTexto(datos.detalle, { maxAncho: 430, max: 19, min: 14, porDefecto: "" });
+function lineasCabecera(datos, textos = {}) {
+    const titulo = ajustarTexto(datos.titulo, {
+        maxAncho: 430,
+        max: 31,
+        min: 20,
+        porDefecto: "TIENDA DEL SERVIDOR",
+        ...textos.titulo,
+    });
+    const detalle = ajustarTexto(datos.detalle, { maxAncho: 430, max: 19, min: 14, porDefecto: "", ...textos.detalle });
     const gremio = datos.gremio ? recortarTexto(limpiarTexto(datos.gremio), 360, 16) : "";
     const piezas = [
         texto({ x: 36, y: 62, texto: titulo.texto, tamano: titulo.tamano, color: DORADO, peso: 700, ancla: "start" }),
@@ -42,7 +48,7 @@ function dibujarCabecera(datos = {}, opciones = {}) {
     const iconos = opciones.iconos || ICONOS;
     const icono = iconos[datos.icono] || Object.values(iconos)[0] || iconoTienda;
     const centroY = alto / 2 + 8;
-    lienzo.agregar(...lineasCabecera(datos), icono(558, centroY, datos.escala || 0.88), barrido.svg);
+    lienzo.agregar(...lineasCabecera(datos, opciones.textos), icono(558, centroY, datos.escala || 0.88), barrido.svg);
     return lienzo.svg();
 }
 

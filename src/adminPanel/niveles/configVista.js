@@ -1,9 +1,19 @@
 // Panel admin → Niveles → ⚙️ Configuración (#1351): vista V2 por filas y vista previa paginada de la curva de XP.
 // Los manejadores, formularios, validaciones y auditoría viven en config.js.
-const { ButtonStyle } = require("discord.js");
+const { ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelSelectMenuBuilder, ChannelType } = require("discord.js");
 const xp = require("../../systems/xpSystem");
 const { fmtNumero } = require("../../core/formato");
-const { pantallaAdmin, boton, fila, filaBotones, paginarFilasAdmin, textoFilaAdmin, filaPaginasTexto } = require("../pantallaAdmin");
+const {
+    COLOR_EXITO,
+    pantallaAdmin,
+    pantallaResultadoAdmin,
+    boton,
+    fila,
+    filaBotones,
+    paginarFilasAdmin,
+    textoFilaAdmin,
+    filaPaginasTexto,
+} = require("../pantallaAdmin");
 
 const PAGINAS_PREVIEW = "paneladmin_levels_formula_preview_p_";
 const OPCIONES_PREVIEW = { tamano: 8, presupuesto: 2200, textoDe: textoFilaAdmin };
@@ -127,4 +137,40 @@ function buildPreview(guildId, pagina = 0, { gremio = "" } = {}) {
         filas: salida,
     });
 }
-module.exports = { PAGINAS_PREVIEW, formulaVisible, buildConfig, buildPreview };
+/** Prompt V2 para elegir el canal de anuncios de subida de nivel (o quitarlo). */
+function buildPromptCanal({ gremio = "" } = {}) {
+    const filaCanal = new ActionRowBuilder().addComponents(
+        new ChannelSelectMenuBuilder()
+            .setCustomId("paneladmin_levels_cfg_channel_select")
+            .setPlaceholder("Selecciona canal de anuncios")
+            .setMinValues(1)
+            .setMaxValues(1)
+            .addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement),
+    );
+    const filaQuitar = new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId("paneladmin_levels_cfg_channel_clear").setLabel("Quitar canal").setStyle(ButtonStyle.Danger),
+    );
+    return pantallaAdmin({
+        seccion: "niveles",
+        titulo: "## 📢 Canal de anuncios",
+        gremio,
+        sinDibujo: true,
+        efimero: true,
+        bloques: ["Configura el canal de anuncios:"],
+        filas: [filaCanal, filaQuitar, filaBotones(boton("paneladmin_levels_config", "◀ Configuración", ButtonStyle.Secondary))],
+    });
+}
+
+/** Resultado V2 al quitar el canal de anuncios. */
+function buildCanalEliminado({ gremio = "" } = {}) {
+    return pantallaResultadoAdmin({
+        titulo: "✅ Canal de anuncios eliminado",
+        detalle: "Ya no se anuncian las subidas de nivel.",
+        color: COLOR_EXITO,
+        volverId: "paneladmin_levels_config",
+        volverEtiqueta: "◀ Configuración",
+        gremio,
+    });
+}
+
+module.exports = { PAGINAS_PREVIEW, formulaVisible, buildConfig, buildPreview, buildPromptCanal, buildCanalEliminado };

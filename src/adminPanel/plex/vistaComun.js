@@ -1,18 +1,39 @@
-// 🎬 Piezas comunes de las vistas V2 de Plex: resultados con vuelta a su pantalla, prompts y el nombre del servidor.
-const { ActionRowBuilder, ChannelSelectMenuBuilder, ChannelType, UserSelectMenuBuilder, MessageFlags } = require("discord.js");
-const { COLOR_EXITO, COLOR_ERROR, COLOR_AVISO, COLOR_NEUTRO, pantallaResultadoAdmin } = require("../pantallaAdmin");
+// 🎬 Piezas comunes de las vistas V2 de Plex: resultados con vuelta a su pantalla, prompts en V2 y el nombre del servidor.
+const { ActionRowBuilder, ButtonStyle, ChannelSelectMenuBuilder, ChannelType, UserSelectMenuBuilder } = require("discord.js");
+const {
+    COLOR_EXITO,
+    COLOR_ERROR,
+    COLOR_AVISO,
+    COLOR_NEUTRO,
+    pantallaAdmin,
+    pantallaResultadoAdmin,
+    boton,
+    filaBotones,
+} = require("../pantallaAdmin");
 
 const gremioDe = (interaction) => interaction.guild?.name || "";
 
-async function pedirUsuario(interaction, customId, placeholder, texto) {
+/** Prompt V2 efímero con un selector y vuelta a la pantalla indicada. */
+function promptPlex({ texto, control, volverId = "paneladmin_plex_home", volverEtiqueta = "◀ Plex", gremio = "" }) {
+    return pantallaAdmin({
+        seccion: "comunidad",
+        gremio,
+        sinDibujo: true,
+        efimero: true,
+        bloques: [texto],
+        filas: [control, filaBotones(boton(volverId, volverEtiqueta, ButtonStyle.Secondary))],
+    });
+}
+
+async function pedirUsuario(interaction, customId, placeholder, texto, volver = {}) {
     const row = new ActionRowBuilder().addComponents(
         new UserSelectMenuBuilder().setCustomId(customId).setPlaceholder(placeholder).setMinValues(1).setMaxValues(1),
     );
-    await interaction.reply({ content: texto, components: [row], flags: MessageFlags.Ephemeral });
+    await interaction.reply(promptPlex({ texto, control: row, gremio: gremioDe(interaction), ...volver }));
     return true;
 }
 
-async function pedirCanal(interaction, customId, placeholder, texto) {
+async function pedirCanal(interaction, customId, placeholder, texto, volver = {}) {
     const row = new ActionRowBuilder().addComponents(
         new ChannelSelectMenuBuilder()
             .setCustomId(customId)
@@ -21,7 +42,7 @@ async function pedirCanal(interaction, customId, placeholder, texto) {
             .setMaxValues(1)
             .addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement),
     );
-    await interaction.reply({ content: texto, components: [row], flags: MessageFlags.Ephemeral });
+    await interaction.reply(promptPlex({ texto, control: row, gremio: gremioDe(interaction), ...volver }));
     return true;
 }
 
@@ -43,6 +64,7 @@ module.exports = {
     COLOR_AVISO,
     COLOR_NEUTRO,
     gremioDe,
+    promptPlex,
     pedirUsuario,
     pedirCanal,
     buildResultadoPlex,

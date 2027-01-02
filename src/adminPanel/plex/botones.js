@@ -1,10 +1,9 @@
 // 🎬 Panel admin → Plex, botones (#1363): refrescar portada y trofeos, conexión, resincronizar, novedades, canales,
-// historial, ranking semanal, gordos, idiomas, trofeos de admin y anime. Las pantallas V2 están en vistaHome.js,
-// vistaTrofeos.js y resenasVista.js; aquí siguen las mismas reglas, auditoría y customId de siempre.
-const { ActionRowBuilder, StringSelectMenuBuilder, MessageFlags } = require("discord.js");
+// historial, ranking semanal, gordos, idiomas y trofeos de admin (anime vive en anime.js). Las pantallas V2 están en
+// vistaHome.js, vistaTrofeos.js y resenasVista.js; aquí siguen las mismas reglas, auditoría y customId de siempre.
+const { MessageFlags } = require("discord.js");
 const plexLinks = require("../../systems/plexLinks");
 const plexHistorial = require("../../systems/plexHistorial");
-const plexFichas = require("../../systems/plexFichas");
 const plexTrofeos = require("../../systems/plexTrofeos");
 const plexRankingSemanal = require("../../systems/plexRankingSemanal");
 const achievements = require("../../systems/achievementsSystem");
@@ -164,56 +163,6 @@ async function accionTrofeoBorrar(interaction, id, guildId, pagina = null) {
     return true;
 }
 
-async function accionAnime(interaction, id, guildId) {
-    let libs;
-    try {
-        libs = (await plexFichas.bibliotecas(guildId)).filter((l) => l.tipo === "movie" || l.tipo === "show");
-    } catch (e) {
-        await responderPantallaAdmin(
-            interaction,
-            () =>
-                resultado(interaction, "❌ No se pudo consultar Tautulli", {
-                    detalle: e.message,
-                    color: COLOR_ERROR,
-                    ...volverTrofeos,
-                }),
-            { edicion: true },
-        );
-        return true;
-    }
-    const cfg = plexFichas.configAnime(guildId);
-    const opciones = [
-        {
-            label: "🤖 Automático",
-            description: "Las que tienen «anime» en el nombre y el género Anime",
-            value: "auto",
-            default: cfg.auto,
-        },
-        ...libs.slice(0, 24).map((l) => ({
-            label: l.nombre.slice(0, 100) || l.id,
-            description: `${l.tipo === "movie" ? "Películas" : "Series"} · ${l.items.toLocaleString("es")}`,
-            value: l.id,
-            default: !cfg.auto && cfg.ids.has(l.id),
-        })),
-    ];
-    const menu = new StringSelectMenuBuilder()
-        .setCustomId("paneladmin_plex_anime_select")
-        .setPlaceholder("Bibliotecas que son anime")
-        .setMinValues(1)
-        .setMaxValues(opciones.length)
-        .addOptions(opciones);
-    await interaction.reply({
-        content:
-            "¿Qué bibliotecas son de anime (series y películas)? Con 🤖 Automático, las que tienen «anime» en el nombre." +
-            (libs.length > 24
-                ? `\n⚠️ Solo caben 24 de tus ${libs.length} bibliotecas en el menú; las demás no se pueden marcar desde aquí.`
-                : ""),
-        components: [new ActionRowBuilder().addComponents(menu)],
-        flags: MessageFlags.Ephemeral,
-    });
-    return true;
-}
-
 // Copia ya lo nuevo del historial, pide más fichas de las que se piden cada 30 min y recalcula los logros de Plex.
 async function accionHistorial(interaction, id, guildId) {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
@@ -260,7 +209,13 @@ async function accionHistorial(interaction, id, guildId) {
 }
 
 const accionLink = (interaction) =>
-    pedirUsuario(interaction, "paneladmin_plex_link_select", "Selecciona el usuario de Discord", "¿A quién quieres vincular con Plex?");
+    pedirUsuario(
+        interaction,
+        "paneladmin_plex_link_select",
+        "Selecciona el usuario de Discord",
+        "¿A quién quieres vincular con Plex?",
+        volverVinculos,
+    );
 
 const accionUnlink = (interaction) =>
     pedirUsuario(
@@ -268,6 +223,7 @@ const accionUnlink = (interaction) =>
         "paneladmin_plex_unlink_select",
         "Selecciona el usuario a desvincular",
         "¿A quién quieres desvincular de Plex?",
+        volverVinculos,
     );
 
 async function accionTest(interaction, id, guildId) {
@@ -321,6 +277,7 @@ const accionNovedadesChannel = (interaction) =>
         "paneladmin_plex_novedades_channel_select",
         "Selecciona el canal de novedades",
         "¿En qué canal se anuncian las novedades de Plex?",
+        volverCanales,
     );
 
 async function accionNovedadesClear(interaction, id, guildId) {
@@ -338,6 +295,7 @@ const accionChannelAdd = (interaction) =>
         "paneladmin_plex_channel_add_select",
         "Selecciona un canal donde permitir preguntar por Plex",
         "¿En qué canal se puede preguntar por Plex? (en cuanto añadas el primero, el resto de canales dejan de poder)",
+        volverCanales,
     );
 
 async function accionChannelRemove(interaction) {
@@ -372,7 +330,6 @@ module.exports = {
     accionIdiomas,
     accionTrofeoCrear,
     accionTrofeoBorrar,
-    accionAnime,
     accionHistorial,
     accionLink,
     accionUnlink,

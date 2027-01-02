@@ -25,7 +25,7 @@ const plexFichas = require("../src/systems/plexFichas");
 const plexTrofeos = require("../src/systems/plexTrofeos");
 const { buildPlexTrofeos, handlePlexButton, handlePlexModal, handlePlexStringSelect } = require("../src/adminPanel/plex");
 const perfilPanel = require("../src/paneles/perfil");
-const { texto: textoV2, botones: botonesV2 } = require("./helpers/v2");
+const { texto: textoV2, botones: botonesV2, selects: selectsV2 } = require("./helpers/v2");
 const perfilCmd = require("../src/commands/progresion/perfil");
 
 const G = "guild-trofeos";
@@ -407,7 +407,7 @@ describe("panel y preferencias", () => {
 
         const reply = jest.fn(async () => {});
         await handlePlexButton({ customId: "paneladmin_plex_anime", guildId: G, reply });
-        const opciones = reply.mock.calls[0][0].components[0].components[0].options.map((o) => o.data.label);
+        const opciones = selectsV2(reply.mock.calls[0][0])[0].options.map((o) => o.label);
         expect(opciones).toEqual(["🤖 Automático", "Películas", "Series", "Anime", "Películas Anime"]);
 
         const sel = jest.fn(async () => {});

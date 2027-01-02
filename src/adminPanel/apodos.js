@@ -1,7 +1,7 @@
 // Panel admin → Config Global → Duende → Apodos: cómo llama el Duende a cada uno y de qué otras formas se
 // refiere la gente a esa persona (ver systems/apodos.js). La pantalla sale en Components V2 por filas (#1355),
 // con la acción en cada persona, paginación, confirmación al quitar y vuelta a la lista.
-const { ActionRowBuilder, UserSelectMenuBuilder, MessageFlags } = require("discord.js");
+const { ActionRowBuilder, ButtonStyle, UserSelectMenuBuilder } = require("discord.js");
 const apodos = require("../systems/apodos");
 const adminAudit = require("../systems/adminAudit");
 const { simpleModal } = require("./common");
@@ -9,10 +9,13 @@ const { CacheLimitada } = require("../core/cacheLimitada");
 const { paginaDeId } = require("../paneles/menuPaginado");
 const {
     COLOR_ERROR,
+    pantallaAdmin,
     pantallaConfirmacionAdmin,
     pantallaResultadoAdmin,
     responderPantallaAdmin,
     responderFormulario,
+    boton,
+    filaBotones,
 } = require("./pantallaAdmin");
 const {
     PAGINAS_APODOS,
@@ -99,6 +102,26 @@ async function abrirConfirmarQuitar(interaction, apodo, dueno) {
     );
 }
 
+async function pedirPersona(interaction) {
+    const row = new ActionRowBuilder().addComponents(
+        new UserSelectMenuBuilder()
+            .setCustomId("paneladmin_apodos_add_select")
+            .setPlaceholder("¿De quién es el apodo?")
+            .setMinValues(1)
+            .setMaxValues(1),
+    );
+    await interaction.reply(
+        pantallaAdmin({
+            seccion: "config",
+            gremio: gremioDe(interaction),
+            sinDibujo: true,
+            efimero: true,
+            bloques: ["Elige a la persona:"],
+            filas: [row, filaBotones(boton("paneladmin_apodos_home", "◀ Apodos", ButtonStyle.Secondary))],
+        }),
+    );
+}
+
 async function handleApodosButton(interaction) {
     const id = interaction.customId;
     if (id === "paneladmin_apodos_home") {
@@ -111,14 +134,7 @@ async function handleApodosButton(interaction) {
         return true;
     }
     if (id === "paneladmin_apodos_add") {
-        const row = new ActionRowBuilder().addComponents(
-            new UserSelectMenuBuilder()
-                .setCustomId("paneladmin_apodos_add_select")
-                .setPlaceholder("¿De quién es el apodo?")
-                .setMinValues(1)
-                .setMaxValues(1),
-        );
-        await interaction.reply({ content: "Elige a la persona:", components: [row], flags: MessageFlags.Ephemeral });
+        await pedirPersona(interaction);
         return true;
     }
     if (id === "paneladmin_apodos_remove") {

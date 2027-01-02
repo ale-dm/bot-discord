@@ -132,106 +132,7 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   trabajos repetidos; las cuatro medidas quedan por debajo de los topes y se animan (235-329 ms y 96,5-123,9 KB). El resto
   de pantallas sigue fija. La fase 1 no rediseñó ni añadió imágenes. **Solo quedan las pruebas manuales en Discord
   (T-166 a T-180).**
-- **Épica #1370: panel de administración en Components V2** (#1343-#1369), en marcha: #1343 deja todo `/paneladmin`
-  (catálogo de la tienda incluido) en Components V2 con el mismo contenido y los mismos botones mediante el adaptador
-  común `interaccionV2` en `run` y en el enrutador, la gráfica de Estadísticas en V2 con su respaldo en texto, las
-  ediciones sin `content`/embeds, con `attachments` nuevos y sin `Ephemeral`, y los mensajes abiertos antes del cambio
-  pasan a V2 o se abren en privado. #1344 pagina las listas y textos largos (ayudante común en
-  `src/paneles/menuPaginado.js`) para que ninguna pantalla pase de 40 componentes ni 4.000 caracteres contando
-  etiquetas sin perder datos. Los mensajes publicados desde el panel quedan fuera de la épica. #1345 deja la base
-  visual V2 del panel (`src/adminPanel/pantallaAdmin.js`) y las cabeceras dibujadas fijas por sección
-  (`src/adminPanel/dibujo/`), con respaldo sin imagen. #1346 rehace la portada con cabecera dibujada, 7 filas de
-  secciones con su resumen y «Abrir ▸», Auditoría y Refrescar, y cuatro pantallas intermedias (banco, niveles y pase,
-  Plex/Seerr/comunidad y sistema/sonidos); con ella cierra la fase 2. #1347 rehace el banco por filas
-  (`bancoHome.js`, `bankVistas.js` y `bank.js`): resumen de totales, 5 acciones con su botón, «Economía y depósito» y
-  pantallas V2 de prompts, confirmaciones, resultados, búsqueda, errores e historial global dentro del panel o en la
-  respuesta privada de los formularios, todas con vuelta al banco y con las mismas operaciones y auditoría. #1348 pinta
-  por filas el historial global y la auditoría y las confirmaciones destructivas (banco, XP, strikes, roles temporales,
-  elecciones y torneo) con Sí/Cancelar y vuelta a su sección, conservando ids, reglas y auditoría. #1349 rehace por filas
-  🛡️ Economía y depósito y 🎟️ Más economía (lotería, torneo, carreras y bingo) con su cabecera dibujada, cada ajuste
-  con su botón, vuelta al banco, a Config Global y al panel, los formularios pintando su aviso en el panel o en privado
-  y el repintado del torneo intacto. #1350 rehace por filas 🏛️ Impuestos (reglas con estado y tramos), la meta del bote,
-  🏦 Patrimonio y 💼 Sueldos por rol con su cabecera dibujada, cada cosa con su botón, vuelta a Impuestos, Config Global
-  y el panel, cada regla y cada sueldo con su botón de fila, y los formularios pintando su aviso en el panel o en privado;
-  con ella cierra la fase 3 de la épica. #1351 rehace por filas 🛡️ Niveles y XP: portada por secciones con una fila
-  por apartado y **Abrir ▸**, configuración por filas con su botón (canal borrado avisado), usuarios en filas con su
-  acción y perfil en V2 privada, ignorados en filas paginadas de 5 en 5 con **➖ Quitar** / **✏️ Editar** y vuelta a la
-  página de origen desde sus formularios, y vista previa de la curva paginada; conserva ids, validaciones, permisos y
-  auditoría, con `textoFilaAdmin` en `pantallaAdmin.js` para medir filas en las listas de la fase 4. #1352 rehace por
-  filas 🎭 Recompensas (una fila por recompensa con **➖ Quitar**, acciones generales abajo, búsqueda de rol paginada y
-  formularios que vuelven a su página) y 🎁 Ventajas (una fila por ventaja con **✏️ Editar** y escalones legibles,
-  paginadas, más el selector de todas); conserva ids, búsqueda y «quitar todos». #1353 rehace por filas ⚙️ Config Global:
-  cabecera dibujada, fila de sección abierta, mantenimiento siempre visible con su estado bien marcado, una fila por
-  apartado con su resumen y **Abrir ▸** paginadas de 5 en 5, y **🎉 Eventos** en V2 por filas con su estado (también en
-  marcha si cruza la medianoche); `paginaDeListaPorTexto` mide también textos, no solo números. Conserva ids, permisos,
-  reglas y auditoría. #1354 rehace por filas 🤖 Duende IA (modelo, canal permitido, mensajes solos, tono, voz con
-  **▶️ Escuchar** y probabilidad por canal, más accesos a Apodos, Perfiles y Pronunciación) y 🎯 Probabilidad por canal
-  en filas paginadas con **➖ Quitar** y vuelta a la página de su canal desde los formularios; conserva ids, permisos,
-  auditoría y `responderAlOrigen`. #1355 rehace por filas 🏷️ Apodos (una fila por persona con **➕ Apodo** o **👁️ Ver**
-  si se recortan, paginadas de 6 en 6, quitar con confirmación y vuelta), 🧠 Perfiles (una fila por perfil con **Ver ▸**,
-  ficha por secciones paginada sin recortes, borrado con confirmación y vuelta y alta de cualquier persona) y
-  🗣️ Pronunciación (una fila por entrada con **✏️ Cambiar**, paginadas de 5 en 5, quitar con confirmación y vuelta a
-  la página de la entrada cambiada), conservando ids, permisos, reglas y auditoría; también acorta los subtítulos de
-  Niveles → Usuarios y Probabilidad por canal que salían con «…». #1356 rehace por filas 📈 Cripto (mercado abierto o
-  en pausa bien visible), 🎰 Casino (límites y frecuencia, RTP con decimales y topes/cooldowns por juego), 🛒 Tienda
-  (estado, cooldown, límite y canal), 🔐 ACL (una fila por regla, paginada) y 🏅 Logros (categorías desactivadas
-  paginadas sin perder ninguna), cada pantalla con su botón de editar y vuelta a Config Global y al panel; conserva
-  ids, permisos, reglas y auditoría. #1357 rehace por filas 📣 Comunidad (canales, bienvenida, buzón, revisión de
-  sugerencias paginada con **Ver ▸**, texto entero, votos y decisión con vuelta a su página; el mensaje público y el
-  DM no cambian), 🎫 Tickets (estado, categorías, panel público, abiertos paginados), 🎭 Autoroles (una fila por rol con
-  **🗑️ Quitar** y confirmación) y 🎁 Sorteos (activos por filas paginados con **🛑 Cancelar** y confirmación con
-  vuelta a la misma página, aunque el canal se haya borrado), conservando ids, permisos, reglas, auditoría y cobros.
-  Con ella queda cerrada la fase 5 de #1370. #1358 rehace por filas ⚠️ Moderación (ajustes y personas con strikes con
-  **Ver ▸**, historial paginado con desplegable para retirar y limpiar con confirmación), ⏳ Roles temporales (activos en
-  filas con **Ver ▸**, detalle, renovar y quitar con confirmación), 📅 Calendario (recordatorios y competiciones en una
-  fila y eventos propios en filas con **🗑️ Borrar** y confirmación, también con fechas no válidas) y 🗳️ Elecciones
-  (estado y ajustes en filas con su botón y acciones; confirmación de cancelar con vuelta «No, dejarlas»), conservando
-  ids, permisos, reglas y auditoría. #1359 rehace por filas 📊 Estadísticas del servidor (cabecera dibujada, gráfica
-  grande, resumen por secciones y selectores de métrica y periodo en filas; conserva ids, caché y auditoría de
-  apertura). #1360 rehace por filas 🛒 Catálogo de la tienda: lista paginada de 4 en 4 con cabecera dibujada y
-  **Abrir ▸** en cada objeto (precio, stock con 0 como agotado, oferta y estado), y ficha con el dibujo de objeto de la
-  tienda (fijo, con respaldo en texto si falla), sus datos completos, **✏️ Editar**, **🏷️ A la venta**, **🏷️ Oferta
-  temporal**, **❌ Quitar de la venta**, **🗑️ Eliminar** con confirmación y **◀ Catálogo** a la página donde estaba;
-  crear, editar, vender, quitar y eliminar vuelven a la ficha o a la página (ajustada si desaparece) y conservan los
-  ids, el aviso a seguidores y la auditoría. #1361 rehace por filas 🏷️ Ofertas temporales, 💱 Precios y recompra y
-  🎟️ Códigos canjeables en `catalogoExtrasVistas.js` (la lógica sigue en `catalogoExtras.js`): ofertas y códigos en
-  filas paginadas de 6 en 6 con su estado y su botón, pantalla de ajustes de precios por filas, formularios intactos y
-  **🏷️ Oferta temporal** desde la ficha con el ID puesto que vuelve a la ficha al guardar; con ella queda cerrada la
-  fase 6 de #1370. #1362 rehace por filas ⚽ Apuestas en `apuestas/vistas.js` (la lógica sigue en `apuestas.js` y
-  `apuestas/botones.js`): cabecera dibujada, resumen por apartados (pendientes, quinielas abiertas y caducados) y una
-  fila por acción con su botón (límites, premios, crear quiniela, avisos y liquidar); crear quiniela con los 7 deportes
-  en filas paginadas de 6 en 6 y avisos en su pantalla; resultado de liquidar en V2 con el mismo resumen de siempre y
-  vuelta, errores y liquidación en curso también en V2, conservando ids, formularios, reglas, cobros y auditoría. #1363
-  rehace por secciones 🎬 Plex en `plex/` (`vistaHome.js`, `vistaTrofeos.js`, `resenasVista.js`, la fachada `vistas.js` y
-  los manejadores `botones.js`, `enrutadorBotones.js`, `modales.js`, `selects.js` y `resenas.js`): portada con una fila
-  por cosa y un solo botón (Conexión, Vínculos, Canales, Historial, Trofeos y Reseñas) y subpantallas de Vínculos
-  (lista paginada de 5 en 5 con Vincular, Quitar y Resincronizar) y Canales (novedades, ranking y dónde preguntar, cada
-  uno con sus botones), sin más de una subpantalla desde la portada y con las acciones volviendo a su subpantalla;
-  trofeos con contadores, admin en líneas normales paginadas de 5 en 5 y acciones en bloques con su texto encima;
-  gordos, ranking, anime e idiomas en V2; reseñas con el selector de reseñas a borrar paginado de 25 en 25, el texto
-  entero en la confirmación y resultados con vuelta; errores con título corto y detalle. Conserva ids, reglas,
-  permisos y auditoría. #1364 rehace por filas 🍿 Seerr en `seerrVistas.js` (la lógica sigue en `seerr.js`): portada
-  con una fila por ajuste y su botón (Conexión con su estado y Test conexión, Límite diario con 0 como sin límite,
-  Avisos al llegar y Canales permitidos con Abrir ▸), explicación de la atribución y solo Refrescar y Panel principal
-  abajo; subpantalla de Canales con una fila por acción (Permitir, Quitar y Sin restricción, deshabilitadas las que no
-  aplican) y lista paginada, prompt V2 de canal y resultados o errores V2 con título corto, motivo en el detalle y
-  vuelta; conserva ids, modales, permisos, reglas y auditoría. #1365 rehace por secciones y filas 🩺 Sistema en
-  `sistemaVistas.js` y `sistemaAlertas.js` (la lógica y los manejadores siguen en `sistema.js` y `sistemaExtras.js`):
-  diagnóstico por secciones (Servidor, Externos y Ajustes) con color e icono por estado, paginado si hace falta, y el
-  selector de nivel de log en su fila; TTCL y latencias en bloques legibles; alertas con una fila por acción con su
-  botón, una por categoría con el suyo y la vista previa del resumen semanal; resultados y errores de las pruebas con
-  título corto y detalle, sin pasar de 40 componentes ni 4.000 caracteres; conserva ids, permisos, reglas y auditoría.
-  #1366 pone en filas V2 💾 Copias, 🕒 Tareas y ✉️ Mensajes programados en `sistemaExtras.js`: copias con su estado, la
-  lista y Hacer copia ahora con confirmación de sustituir; tareas paginadas de 6 en 6 con su estado, Lanzar ▸ con
-  confirmación y Exportar (CSV adjunto); mensajes paginados con Cancelar y sin enseñar el texto; resultados y errores
-  con título corto y detalle, conservando ids, permisos, reglas y auditoría. #1367 pone en filas V2 🔊 Sonidos y
-  📥 Propuestas en `sonidosVistas.js`, `sonidosPropuestasVista.js` y sus manejadores: portada con una fila por cosa y su
-  botón, elegir sonido, opciones de editar, eventos, ranking, ajustes y propuestas paginadas de 6 en 6 con su botón y su
-  detalle; probar sigue sin editar el mensaje y los errores llevan título corto y detalle, conservando ids, permisos,
-  reglas y auditoría. #1368 pone en filas V2 🛡️ Pase de batalla en `paseVistas.js` y `pase.js`: portada con una fila
-  por cosa y su botón (estado, topes diarios, XP por nivel, canal de anuncios y objetos), selector de canal y prompt de
-  categoría en V2, modales con resultado o error de título corto y detalle, conservando ids, permisos, reglas y
-  auditoría. Solo queda de la fase 8 #1369 (limpieza) y las pruebas manuales en Discord (T-181 a T-205).
+- **Épica #1370: panel de administración en Components V2** (#1343-#1369), terminada en `developer`: todo `/paneladmin` está en Components V2 nativo —portada por secciones, banco, niveles, catálogo, apuestas, Plex, Seerr, sistema, sonidos, pase, Config Global, clasificación semanal y prompts— con cabeceras dibujadas por sección, listas paginadas dentro de los límites de Discord y resultados con vuelta; los mensajes publicados en canales (sorteo, tickets, elecciones, sugerencia) quedan fuera. **Quedan pendientes sus pruebas manuales en Discord (T-181 a T-207) y publicarla en la próxima versión (v3.0.0).**
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
   bot por nivel (`src/systems/ventajas.js`). Los roles de administración ya solo dan acceso a canales.
 - **Releases por versión**: desde #835 cada PR `developer → main` es una release con versión `vX.Y.Z` en `package.json`,
@@ -248,15 +149,15 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   `117_voz_frases`, la `118_voz_diccionario`, la `119_casino_acl` y la `120_perfil_tarjeta`); la siguiente libre es la
   `121`; se mira siempre en `src/core/migrations`.
 - **Agentes**: Claude orquesta desde T3 Code y DeepSeek (`programador`) hace las tareas; se empieza con `/tarea <issue>`. Ver [AGENTS.md](../AGENTS.md).
-- `npm run check` (lint y formato con Bun, con los límites de `eslint.config.js`, y Jest): 5.806 tests. Con la máquina cargada fallan a veces
+- `npm run check` (lint y formato con Bun, con los límites de `eslint.config.js`, y Jest): 5.904 tests. Con la máquina cargada fallan a veces
   los de rendimiento y los que lanzan otro proceso (`plex:check`); pasan al repetirlos.
 
 ## 2. Lo primero, en este orden
 
 1. **Desplegar y probar en Discord**: producción no tiene la v2.2.0; falta «Pull and redeploy» en Portainer (relacionado
    con #881). Después, repasar las tareas manuales pendientes de [TAREAS](planificacion/TAREAS.md), en especial `/voz`
-   (T-93 a T-112), el panel de sonidos V2 (T-57 a T-61) y las mejoras de `/perfil` (T-62 a T-72, T-113 y T-114), además de las pruebas
-   pendientes de los cambios que entren en la release.
+   (T-93 a T-112), el panel de sonidos V2 (T-57 a T-61), las mejoras de `/perfil` (T-62 a T-72, T-113 y T-114) y el panel admin V2
+   (T-181 a T-207), además de las pruebas pendientes de los cambios que entren en la release.
 2. **Paquete de la conversación en `/voz` (#713-#717) hecho en `developer`, pendiente de publicar y probar en
    Discord**: #713 metió la conversación gratis por turnos (Vosk + OpenCode + Edge TTS) dentro del botón **💬
    Conversación** y fundió **👂 Escuchar** con ella en un solo botón; #715 permite colgarla desde el panel (quien la

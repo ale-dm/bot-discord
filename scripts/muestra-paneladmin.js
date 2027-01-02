@@ -3396,7 +3396,142 @@ async function guardarPanel1368() {
     await boton("1368-13-home-vacio", "Panel admin · 🛡️ Pase sin canal ni objetos guardados", "paneladmin_pase_home", gVacio);
 }
 
+async function guardarPanel1369() {
+    const g = "g-muestra-1369";
+    const resumenAdmin = require("../src/systems/resumenAdmin");
+    const plexFichas = require("../src/systems/plexFichas");
+    const pulsar = async (guildId, customId, extra = {}) => {
+        const it = interaccion1360(guildId, { customId, ...extra });
+        await paneladmin.handleButton(it.client, it);
+        return ultimo(it.editReply) || ultimo(it.update) || ultimo(it.reply);
+    };
+    const boton = async (archivo, nombre, customId, guildId = g, extra = {}) => {
+        const payload = await pulsar(guildId, customId, extra);
+        await guardarPantalla(archivo, nombre, payload);
+        return payload;
+    };
+    const modal = async (archivo, nombre, guildId, customId, fields) => {
+        const it = interaccion1360(guildId, { customId, fields });
+        await paneladmin.handleModal(it.client, it);
+        const payload = ultimo(it.editReply) || ultimo(it.update) || ultimo(it.reply);
+        await guardarPantalla(archivo, nombre, payload);
+        return payload;
+    };
+
+    // Cabeceras dibujadas de todas las secciones (ya sin «…») y la de Sonidos con su subtítulo largo.
+    for (const seccion of Object.keys(dibujoAdmin.CABECERAS)) {
+        const png = await dibujoAdmin.renderizarCabecera({ seccion, gremio: "Bosque Encantado" });
+        const archivo = `1369-00-cabecera-${seccion}.png`;
+        fs.writeFileSync(path.join(outDir, archivo), png);
+        console.log(archivo);
+    }
+    const sonidos = await dibujoAdmin.renderizarCabecera({
+        seccion: "sistema",
+        titulo: "SONIDOS",
+        detalle: "Subir, probar, editar y ajustar los sonidos del servidor",
+        gremio: "Bosque Encantado",
+    });
+    fs.writeFileSync(path.join(outDir, "1369-00-cabecera-sonidos.png"), sonidos);
+    console.log("1369-00-cabecera-sonidos.png");
+
+    // Clasificación semanal: home, prompt de canal y canal guardado.
+    guildSettings.setManySettings(g, { "clasificacion.canal": "123456789012345678", "clasificacion.premio": 500 });
+    await boton("1369-01-semanal-home", "Panel admin · 🏆 Clasificación semanal en V2", "paneladmin_semanal_home", g);
+    await boton(
+        "1369-02-semanal-canal-prompt",
+        "Panel admin · 📢 Prompt del canal de la clasificación semanal",
+        "paneladmin_semanal_canal",
+        g,
+    );
+    const itCanal = interaccion1360(g, { customId: "paneladmin_semanal_canal_select", values: ["234567890123456789"] });
+    await paneladmin.handleChannelSelect(itCanal.client, itCanal);
+    await guardarPantalla(
+        "1369-03-semanal-canal-guardado",
+        "Panel admin · ✅ Canal de la clasificación guardado",
+        ultimo(itCanal.editReply) || ultimo(itCanal.update) || ultimo(itCanal.reply),
+    );
+
+    // Vista previa del resumen semanal con datos de muestra.
+    const ahora = Date.now();
+    const resumenOriginal = resumenAdmin.construir;
+    resumenAdmin.construir = () => ({
+        ahora,
+        desde: ahora - 7 * 86400 * 1000,
+        dias: 7,
+        e: { total: 2, lista: [{ veces: 2, texto: "Error de prueba en el bosque" }], principioPerdido: false },
+        c: { total: 3, lista: [{ comando: "perfil", veces: 3 }], principioPerdido: false },
+        g: {
+            llamadas: 4,
+            errores: 1,
+            cuotaAgotada: 0,
+            tokensEntrada: 1000,
+            tokensSalida: 500,
+            desdeArranque: true,
+            arranque: ahora - 3600 * 1000,
+        },
+        odds: { restantes: 40, at: ahora - 60 * 1000 },
+        creditosAviso: 50,
+    });
+    try {
+        await boton("1369-04-resumen-semanal", "Panel admin · 📊 Vista previa del resumen semanal en V2", "paneladmin_sis_resumen", g);
+    } finally {
+        resumenAdmin.construir = resumenOriginal;
+    }
+
+    // Borrador de sorteo en V2 y descarte con vuelta.
+    const itSorteo = interaccion1360(g, {
+        customId: "paneladmin_cfg_sorteos_new_modal",
+        fields: {
+            getTextInputValue: (k) => ({ premio: "1000", horas: "24" })[k] ?? "",
+            getSelectedChannels: () => new Map([["123456789012345678", {}]]),
+            getStringSelectValues: () => ["dinero"],
+        },
+    });
+    await paneladmin.handleModal(itSorteo.client, itSorteo);
+    await guardarPantalla(
+        "1369-05-sorteo-borrador",
+        "Panel admin · 🎁 Borrador de sorteo con publicar sin requisitos o añadir requisitos",
+        ultimo(itSorteo.reply),
+    );
+    await boton("1369-06-sorteo-descartado", "Panel admin · ❌ Sorteo descartado con vuelta", "paneladmin_cfg_sorteos_draft_cancel", g);
+
+    // Prompts del panel migrados a V2 (canal, rol, persona, anime y apuestas).
+    await boton(
+        "1369-07-prompt-canal-niveles",
+        "Panel admin · 📢 Prompt del canal de anuncios de Niveles",
+        "paneladmin_levels_cfg_channel",
+        g,
+    );
+    await boton("1369-08-prompt-ignorar-canal", "Panel admin · 🚫 Prompt de canal a ignorar", "paneladmin_levels_ignored_add", g);
+    await boton("1369-09-prompt-rol-sin-xp", "Panel admin · 🎭 Prompt de rol sin XP", "paneladmin_levels_ignored_role_add", g);
+    await modal(
+        "1369-10-prompt-rol-recompensa",
+        "Panel admin · 🎭 Prompt de rol para una recompensa",
+        g,
+        "paneladmin_levels_reward_add_modal",
+        { getTextInputValue: (k) => ({ nivel: "12" })[k] ?? "" },
+    );
+    await boton("1369-11-prompt-apodo", "Panel admin · 👤 Prompt para elegir a la persona del apodo", "paneladmin_apodos_add", g);
+    await boton("1369-12-prompt-vincular-plex", "Panel admin · 🔗 Prompt para vincular con Plex", "paneladmin_plex_link", g);
+    await boton("1369-13-prompt-canal-plex", "Panel admin · 📺 Prompt de canal permitido de Plex", "paneladmin_plex_channel_add", g);
+    const bibliotecasOriginal = plexFichas.bibliotecas;
+    plexFichas.bibliotecas = async () => [
+        { tipo: "movie", nombre: "Películas", id: "1", items: 900 },
+        { tipo: "show", nombre: "Anime", id: "3", items: 40 },
+    ];
+    try {
+        await boton("1369-14-prompt-anime-plex", "Panel admin · 🎌 Prompt de bibliotecas de anime de Plex", "paneladmin_plex_anime", g);
+    } finally {
+        plexFichas.bibliotecas = bibliotecasOriginal;
+    }
+    await boton("1369-15-prompt-canal-apuestas", "Panel admin · 📢 Prompt del canal de resultados de Apuestas", "paneladmin_apu_canal", g);
+}
+
 async function main() {
+    if (process.argv.includes("--solo-1369")) {
+        await guardarPanel1369();
+        return;
+    }
     if (process.argv.includes("--solo-1368")) {
         await guardarPanel1368();
         return;
@@ -3518,6 +3653,7 @@ async function main() {
     await guardarPanel1366();
     await guardarPanel1367();
     await guardarPanel1368();
+    await guardarPanel1369();
 }
 
 main().catch((e) => {

@@ -3,6 +3,11 @@ const { createLogger } = require("../../core/logger");
 const { interaccionV2 } = require("../../paneles/v2");
 
 const log = createLogger("PanelAdmin");
+// Adaptador V2 del panel (#1343), conservado como red de seguridad tras #1369: todas las pantallas del panel se
+// construyen ya en Components V2 nativo (src/adminPanel/pantallaAdmin.js y vistas de cada sección). Aquí solo
+// normaliza flags/content/embeds/adjuntos y, con caerAPrivado, abre en privado la misma pantalla si Discord no deja
+// editar un mensaje abierto antes del cambio. No se debe volver a depender de él para mandar embeds o content
+// clásicos: los avisos y errores efímeros de solo texto y los adjuntos (CSV, audio) no son pantallas y siguen igual.
 const { isAdmin } = require("../../adminPanel/common");
 const { handleInicioButton, construirPortada } = require("../../adminPanel/intermedias");
 const { responderPantallaAdmin } = require("../../adminPanel/pantallaAdmin");

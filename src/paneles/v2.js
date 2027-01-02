@@ -231,6 +231,9 @@ async function caerAPrivado(target, prop, original) {
  * (reply/followUp efímeros) se dejan como estaban.
  * Con `caerAPrivado`, si Discord no deja editar el mensaje pulsado (por ejemplo, uno publicado antes de V2), la misma
  * pantalla se abre en un mensaje privado nuevo.
+ * En /paneladmin se conserva como red de seguridad desde #1369: todas sus pantallas ya son V2 nativo y no dependen
+ * de la conversión de embeds/content; el adaptador cubre mensajes abiertos antes del cambio y una pantalla futura
+ * que volviera a un payload clásico.
  */
 function interaccionV2(interaction, { caerAPrivado: conCaida = false, log = null } = {}) {
     if (!interaction || interaction.__v2Casino) return interaction;
