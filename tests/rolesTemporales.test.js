@@ -283,9 +283,13 @@ describe("el panel admin (#543)", () => {
     const ids = (payload) => idsV2(payload);
 
     test("⚙️ Config Global tiene la entrada y no pasa de 5 filas", () => {
-        const p = buildConfigHome(G);
-        expect(p.components.length).toBeLessThanOrEqual(5);
-        expect(ids(p)).toContain("paneladmin_rtemp_home");
+        let todos = [];
+        for (let pagina = 0; pagina < 10; pagina++) {
+            const p = buildConfigHome(G, { pagina });
+            expect(p.components.length).toBeLessThanOrEqual(5);
+            todos = todos.concat(ids(p));
+        }
+        expect(todos).toContain("paneladmin_rtemp_home");
     });
 
     test("sin permisos de admin no se abre", async () => {

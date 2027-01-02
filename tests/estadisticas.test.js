@@ -10,7 +10,7 @@ const { opcionGrafica, textoResumen } = require("../src/paneles/estadisticas");
 const panel = require("../src/adminPanel/estadisticas");
 const paneladmin = require("../src/commands/admin/paneladmin");
 const { buildConfigHome } = require("../src/adminPanel/settings/vistas");
-const { texto: textoV2, botones, children } = require("./helpers/v2");
+const { texto: textoV2, botones, children, ids: idsV2 } = require("./helpers/v2");
 
 const G = "g-estadisticas";
 // Sábado 24/10/2026 a las 12:00 en Madrid.
@@ -217,12 +217,14 @@ describe("📊 Estadísticas en el panel admin (#538)", () => {
             ...extra,
         };
     }
-    const ids = (p) => p.components.flatMap((f) => f.toJSON().components);
-
     test("está en ⚙️ Config Global sin pasar de 5 filas", () => {
-        const p = buildConfigHome(G);
-        expect(p.components.length).toBeLessThanOrEqual(5);
-        expect(ids(p).map((c) => c.custom_id)).toContain("paneladmin_stats_home");
+        let todos = [];
+        for (let pagina = 0; pagina < 10; pagina++) {
+            const p = buildConfigHome(G, { pagina });
+            expect(p.components.length).toBeLessThanOrEqual(5);
+            todos = todos.concat(idsV2(p));
+        }
+        expect(todos).toContain("paneladmin_stats_home");
     });
 
     test("sin admin no se abre ni se calcula nada", async () => {

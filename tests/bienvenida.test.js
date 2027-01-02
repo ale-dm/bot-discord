@@ -6,6 +6,7 @@ const bienvenida = require("../src/systems/bienvenida");
 const comunidad = require("../src/adminPanel/comunidad");
 const adminAudit = require("../src/systems/adminAudit");
 const { fmtNumero } = require("../src/core/formato");
+const { ids: idsV2 } = require("./helpers/v2");
 
 const G = "g-bienvenida";
 
@@ -160,7 +161,8 @@ describe("el panel 📣 Comunidad", () => {
 
     test("está en Config Global y los botones que no son suyos no los atiende", async () => {
         const { buildConfigHome } = require("../src/adminPanel/settings");
-        const ids = buildConfigHome(G).components.flatMap((f) => f.toJSON().components.map((c) => c.custom_id));
+        let ids = [];
+        for (let pagina = 0; pagina < 10; pagina++) ids = ids.concat(idsV2(buildConfigHome(G, { pagina })));
         expect(ids).toContain("paneladmin_com_home");
         expect(await comunidad.handleComunidadButton({ ...base, customId: "paneladmin_otra_cosa" })).toBe(false);
         expect(await comunidad.handleComunidadModal(enviar("paneladmin_otra_cosa_modal", {}))).toBe(false);

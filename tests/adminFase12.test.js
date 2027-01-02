@@ -638,7 +638,10 @@ describe("#425 modo mantenimiento", () => {
         const i = interaccion({ guildId: g, customId: "paneladmin_cfg_mantenimiento" });
         await handleSettingsButton(i);
         expect(guildSettings.getSettings(g).mantenimiento.activo).toBe(true);
-        expect(ultimo(i.update).embeds[0].data.fields.some((f) => f.name === "🛠️ Mantenimiento")).toBe(true);
+        expect(i.deferUpdate).toHaveBeenCalled();
+        const p = ultimo(i.editReply);
+        expect(textoV2(p)).toContain("### 🚨 Mantenimiento activo");
+        expect(textoV2(p)).toContain("**ACTIVO**");
         expect(filasAuditoria(g, "mantenimiento")[0]).toMatchObject({
             action: "mantenimiento.activar",
             details: { cambios: { "mantenimiento.activo": { antes: false, despues: true } } },

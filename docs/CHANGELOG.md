@@ -1,3 +1,30 @@
+## 2027-01-02 (⚙️ Panel admin: Configuración Global, mantenimiento y eventos por filas, #1353)
+
+- **Configuración Global por filas** en `src/adminPanel/settings/configVista.js` y `vistas.js`: la portada sale en
+  Components V2 con su cabecera dibujada **CONFIGURACIÓN GLOBAL**, la fila **Configuración global** con «Sección abierta»
+  y **◀ Secciones**, la fila **Mantenimiento** siempre visible (con **🚨 Mantenimiento activo** y el aviso **ACTIVO** cuando
+  lo está), y una fila por apartado (Duende IA, Cripto, Casino, Tienda, ACL, Logros, Impuestos, Semanal, Eventos,
+  Comunidad, Economía, Autoroles, Sorteos, Roles temporales, Estadísticas, Moderación, Calendario y Elecciones) con su
+  resumen y **Abrir ▸**, paginadas de 5 en 5 con ◀ / ▶ y fuera de rango ajustadas a la última. Se conservan todos los
+  `customId` (el viejo `paneladmin_cfg_home` refresca y las páginas llevan `paneladmin_cfg_home_p_<n>`), los permisos, las
+  reglas, el guardado y la auditoría; los resúmenes son de solo lectura, con respaldo si fallan y recortados para caber
+  en 40 componentes y 4.000 caracteres también con textos de módulos largos.
+- **Mantenimiento y Eventos en V2**: el interruptor repinta Config Global en V2 con `responderPantallaAdmin` y el mensaje
+  de mantenimiento guarda igual y pinta el aviso en la pantalla con vuelta; **🎉 Eventos** pasa a filas en V2 con el estado
+  de cada evento (horas, multiplicador, % y **🟢 en marcha**, también cuando la happy hour cruza la medianoche) y sus
+  formularios repintan con aviso o responden en privado V2.
+- **Paginación por texto**: `paginaDeListaPorTexto` en `src/paneles/menuPaginado.js` admite que `costeDe` devuelva un
+  texto (mide su longitud) además de un número, arreglando el presupuesto de `paginarFilasAdmin`/`paginaDeItemAdmin`
+  cuando `textoDe` devolvía texto; ninguna pantalla existente cambia mal de página.
+- **Tests, muestras y documentación**: nuevo `tests/adminPanel1353.test.js` (medida por texto y número, portada por filas
+  con todos los destinos y paginación, ajustes sin definir, respaldo sin dibujo, mantenimiento activo y doble pulsación,
+  mensaje guardado, eventos activos y cruzando medianoche, casino en fin de semana, límites con textos largos y permisos)
+  y actualizados los tests que miraban la Config Global vieja o sus filas. Ampliado `scripts/muestra-paneladmin.js` con
+  las muestras en `/var/tmp/dev/opencode/muestras-1353-1798877232/` (`1353-01-config-global` a
+  `1353-09-config-global-eventos-en-marcha`, en PNG y HTML). Actualizados `docs/FUNCIONALIDADES.md`,
+  `docs/planificacion/TAREAS.md` (T-190), `docs/SIGUIENTES_PASOS.md` y la referencia del mapa del panel. Sin migraciones.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (466 suites, 5634 tests).
+
 ## 2027-01-02 (🎭 Panel admin: Recompensas y Ventajas por filas, #1352)
 
 - **Recompensas por filas** en `src/adminPanel/niveles/recompensas.js` (pantalla en `recompensasVista.js` para no pasar

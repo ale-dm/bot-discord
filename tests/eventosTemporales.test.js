@@ -6,7 +6,7 @@ const xp = require("../src/systems/xpSystem");
 const tx = require("../src/systems/casinoTransactions");
 const casino = require("../src/paneles/casino");
 const paneladmin = require("../src/commands/admin/paneladmin");
-const { texto: textoV2, campos: camposV2 } = require("./helpers/v2");
+const { texto: textoV2 } = require("./helpers/v2");
 
 const G = "g-eventos";
 // Miércoles 14 de octubre de 2026: 20:30 y 19:30 en Madrid. Sábado 17 a mediodía. Viernes 16 a las 23:30 en Madrid.
@@ -109,12 +109,19 @@ describe("/paneladmin → ⚙️ Config Global → 🎉 Eventos", () => {
                 getRadioGroup: (k) => campos[k] ?? "",
             },
         });
-    const campos = (payload) => camposV2(payload);
+
+    const configConEventos = async () => {
+        for (let pagina = 0; pagina < 10; pagina++) {
+            const home = interaccion({ customId: pagina ? `paneladmin_cfg_home_p_${pagina}` : "paneladmin_cfg_home" });
+            await paneladmin.handleButton(null, home);
+            const payload = home.update.mock.calls[0][0];
+            if (textoV2(payload).includes("### 🎉 Eventos")) return payload;
+        }
+        throw new Error("Eventos no sale en Config Global");
+    };
 
     test("pantalla, formularios y validación", async () => {
-        const home = interaccion({ customId: "paneladmin_cfg_home" });
-        await paneladmin.handleButton(null, home);
-        expect(campos(home.update.mock.calls[0][0])["🎉 Eventos"]).toBe("Ninguno activo");
+        expect(textoV2(await configConEventos())).toMatch(/### 🎉 Eventos\n-# Ninguno activo/);
 
         const boton = interaccion({ customId: "paneladmin_cfg_eventos_xp" });
         await paneladmin.handleButton(null, boton);
@@ -136,7 +143,7 @@ describe("/paneladmin → ⚙️ Config Global → 🎉 Eventos", () => {
         const ok = formulario("paneladmin_cfg_eventos_xp_modal", { activo: "1", mult: "3", desde: "22", hasta: "1" });
         await paneladmin.handleModal(null, ok);
         expect(guildSettings.getSettings(P).eventos.xp).toEqual({ activo: true, mult: 3, desde: 22, hasta: 1 });
-        expect(campos(ok.update.mock.calls[0][0])["⚡ Happy hour de XP"]).toMatch(/^Cada día de 22:00 a 01:00: XP \*\*×3\*\*/);
+        expect(textoV2(ok.update.mock.calls[0][0])).toContain("Cada día de 22:00 a 01:00: XP **×3**");
 
         const casinoMal = formulario("paneladmin_cfg_eventos_casino_modal", { activo: "1", pct: "50" });
         await paneladmin.handleModal(null, casinoMal);
@@ -144,9 +151,10 @@ describe("/paneladmin → ⚙️ Config Global → 🎉 Eventos", () => {
         const casinoOk = formulario("paneladmin_cfg_eventos_casino_modal", { activo: "1", pct: "200" });
         await paneladmin.handleModal(null, casinoOk);
         expect(guildSettings.getSettings(P).eventos.casino).toEqual({ activo: true, pct: 200 });
+        expect(textoV2(casinoOk.update.mock.calls[0][0])).toContain("Sábado y domingo: premio neto de cada victoria al **200 %**");
 
-        const home2 = interaccion({ customId: "paneladmin_cfg_home" });
-        await paneladmin.handleButton(null, home2);
-        expect(campos(home2.update.mock.calls[0][0])["🎉 Eventos"]).toBe("⚡ XP ×3\n🎰 200 %");
+        const t = textoV2(await configConEventos());
+        expect(t).toMatch(/### 🎉 Eventos\n-# [^\n]*⚡ XP ×3 \(22:00–01:00\)/);
+        expect(t).toContain("🎰 200 %");
     });
 });

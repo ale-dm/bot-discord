@@ -11,7 +11,9 @@
 // las de Niveles y XP de #1351 (portada por secciones, configuración por filas con y sin canal o racha, usuarios,
 // ignorados vacío, con filas y en la página 2, multiplicador guardado desde la página 2 y vista previa de la curva) y
 // las de Recompensas y Ventajas de #1352 (filas con su acción, sin recompensas, rol borrado, quitar desde la fila,
-// búsqueda paginada y sesión caducada, 80 recompensas, ventajas normales y con escalones largos paginadas).
+// búsqueda paginada y sesión caducada, 80 recompensas, ventajas normales y con escalones largos paginadas) y las de
+// Config Global y Eventos de #1353 (portada por filas con mantenimiento, activo y con textos largos, eventos inactivos,
+// activos y en marcha cruzando la medianoche, y el resultado del mensaje de mantenimiento).
 // Además saca las cabeceras dibujadas por sección
 // de la base visual (#1345), con su caso de servidor sin nombre y con nombre muy largo. Todo sale de los payloads
 // reales de los manejadores de /paneladmin (con su adaptador V2), con datos inventados y BD en memoria, sin Discord.
@@ -940,6 +942,96 @@ async function guardarPanel1352() {
     );
 }
 
+function interaccion1353(guildId, extra = {}) {
+    return interaccion({
+        guildId,
+        guild: {
+            id: guildId,
+            name: "Bosque Encantado",
+            members: { cache: new Map(), fetch: async () => null },
+            roles: { cache: new Map(), fetch: async () => null },
+            channels: { cache: new Map(), fetch: async () => null },
+        },
+        ...extra,
+    });
+}
+
+async function guardarPanel1353() {
+    const base = "g-muestra-1353";
+    const boton = async (archivo, nombre, guildId, customId) => {
+        const it = interaccion1353(guildId, { customId });
+        await paneladmin.handleButton(it.client, it);
+        await guardarPantalla(archivo, nombre, ultimo(it.editReply) || ultimo(it.update));
+        return it;
+    };
+    const modal = async (archivo, nombre, guildId, customId, fields) => {
+        const it = interaccion1353(guildId, { customId, fields });
+        await paneladmin.handleModal(it.client, it);
+        await guardarPantalla(archivo, nombre, ultimo(it.editReply) || ultimo(it.update) || ultimo(it.reply));
+    };
+
+    const g = `${base}-config`;
+    await boton("1353-01-config-global", "Panel admin · Configuración Global por filas", g, "paneladmin_cfg_home");
+    await boton("1353-02-config-global-pagina-2", "Panel admin · Configuración Global: página 2", g, "paneladmin_cfg_home_p_1");
+    await boton(
+        "1353-03-config-global-mantenimiento",
+        "Panel admin · Configuración Global con mantenimiento activo",
+        g,
+        "paneladmin_cfg_mantenimiento",
+    );
+    await modal(
+        "1353-04-mantenimiento-mensaje-guardado",
+        "Panel admin · Mensaje de mantenimiento guardado",
+        g,
+        "paneladmin_cfg_mantenimiento_modal",
+        { getTextInputValue: () => "Volvemos en un rato." },
+    );
+
+    const gLargos = `${base}-largos`;
+    guildSettings.setManySettings(gLargos, {
+        "duende.model": "modelo-" + "m".repeat(250),
+        "mantenimiento.activo": true,
+        "mantenimiento.mensaje": "m".repeat(300),
+    });
+    await boton(
+        "1353-05-config-global-largos",
+        "Panel admin · Configuración Global con textos largos y mantenimiento activo",
+        gLargos,
+        "paneladmin_cfg_home",
+    );
+
+    const gEventos = `${base}-eventos`;
+    await boton("1353-06-eventos-inactivos", "Panel admin · Eventos desactivados", gEventos, "paneladmin_cfg_eventos");
+    guildSettings.setManySettings(gEventos, {
+        "eventos.xp_activo": 1,
+        "eventos.xp_mult": 2,
+        "eventos.xp_desde": 22,
+        "eventos.xp_hasta": 1,
+        "eventos.casino_activo": 1,
+        "eventos.casino_pct": 150,
+    });
+    const ahoraReal = Date.now;
+    try {
+        Date.now = () => Date.UTC(2026, 9, 14, 10);
+        await boton("1353-07-eventos-activos", "Panel admin · Eventos activos fuera de su horario", gEventos, "paneladmin_cfg_eventos");
+        Date.now = () => Date.UTC(2026, 9, 16, 22, 30);
+        await boton(
+            "1353-08-eventos-en-marcha",
+            "Panel admin · Eventos en marcha (medianoche y fin de semana)",
+            gEventos,
+            "paneladmin_cfg_eventos",
+        );
+        await boton(
+            "1353-09-config-global-eventos-en-marcha",
+            "Panel admin · Configuración Global con eventos en marcha",
+            gEventos,
+            "paneladmin_cfg_home_p_1",
+        );
+    } finally {
+        Date.now = ahoraReal;
+    }
+}
+
 async function main() {
     panelStats.opciones.ahora = () => AHORA;
     prepararDatos();
@@ -998,6 +1090,7 @@ async function main() {
     await guardarPanel1350();
     await guardarPanel1351();
     await guardarPanel1352();
+    await guardarPanel1353();
 }
 
 main().catch((e) => {

@@ -1,6 +1,7 @@
 const { MessageFlags } = require("discord.js");
 const { canalElegido, canalesElegidos, rolesElegidos, opcionElegida } = require("../common");
 const { responderAlOrigen } = require("../../discord/respuestas");
+const { responderFormulario } = require("../pantallaAdmin");
 
 // Una hora (0-23) del desplegable; null si no es válida, para que el manejador lo diga.
 function horaElegida(fields, id) {
@@ -13,7 +14,7 @@ const { guardarAuditado } = require("./guardar");
 const { modalDuendeVoz } = require("./duendeVoz");
 const duendeDiccionario = require("./duendeDiccionario");
 const probabilidadCanal = require("./probabilidadCanal");
-const { JUEGOS_POR_CAMPO, buildDuendePanel, buildEventosPanel } = require("./vistas");
+const { JUEGOS_POR_CAMPO, buildConfigHome, buildDuendePanel, buildEventosPanel } = require("./vistas");
 const { guardarSeguro, guardarDeposito } = require("./economia");
 const { guardarAnadir, guardarQuitar } = require("./autoroles");
 const { guardarNuevo, guardarRequisitos } = require("./sorteos");
@@ -251,7 +252,9 @@ async function modalEventosXp(interaction, id, guildId) {
         valores = { "eventos.casino_activo": interaction.fields.getRadioGroup("activo"), "eventos.casino_pct": pct };
     }
     guardarAuditado(guildId, interaction.user.id, "settings.eventos.update", valores);
-    await responderAlOrigen(interaction, () => buildEventosPanel(guildId), { privado: "✅ Eventos actualizados." });
+    await responderFormulario(interaction, () =>
+        buildEventosPanel(guildId, { gremio: interaction.guild?.name || "", aviso: "✅ Eventos actualizados." }),
+    );
     return true;
 }
 
@@ -262,7 +265,9 @@ async function modalMantenimientoMensaje(interaction, id, guildId) {
         return true;
     }
     guardarAuditado(guildId, interaction.user.id, "mantenimiento.mensaje", { "mantenimiento.mensaje": mensaje });
-    await interaction.reply({ content: "✅ Mensaje de mantenimiento actualizado.", flags: MessageFlags.Ephemeral });
+    await responderFormulario(interaction, () =>
+        buildConfigHome(guildId, { gremio: interaction.guild?.name || "", aviso: "✅ Mensaje de mantenimiento actualizado." }),
+    );
     return true;
 }
 

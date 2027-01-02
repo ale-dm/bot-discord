@@ -63,10 +63,16 @@ function paginaDeId(prefijo, customId) {
     return /^\d+$/.test(resto) ? Number(resto) : null;
 }
 
+/** Caracteres que ocupa un elemento según lo que devuelva `costeDe`: un número o un texto (se mide su longitud). */
+function costeElemento(valor) {
+    if (typeof valor === "number") return Number.isFinite(valor) ? Math.max(0, valor) : 0;
+    return Math.max(0, String(valor ?? "").length);
+}
+
 /**
  * Reparte `lista` en páginas de como mucho `tamano` elementos y `presupuesto` caracteres. `costeDe(item)` mide lo que
- * ocupa cada elemento en la pantalla (texto y etiqueta de menú); un elemento nunca se parte y, si solo no cabe, va en
- * su propia página. Devuelve lo mismo que `paginaDeLista`.
+ * ocupa cada elemento en la pantalla (texto y etiqueta de menú), como número o como texto; un elemento nunca se parte y,
+ * si solo no cabe, va en su propia página. Devuelve lo mismo que `paginaDeLista`.
  */
 function paginaDeListaPorTexto(
     lista,
@@ -78,7 +84,7 @@ function paginaDeListaPorTexto(
     let actual = [];
     let coste = 0;
     for (const item of lista) {
-        const suyo = Math.max(0, Number(costeDe(item)) || 0);
+        const suyo = costeElemento(costeDe(item));
         if (actual.length && (actual.length >= tamano || coste + separador + suyo > presupuesto)) {
             grupos.push(actual);
             actual = [];

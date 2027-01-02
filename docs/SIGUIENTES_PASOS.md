@@ -160,8 +160,11 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   auditoría, con `textoFilaAdmin` en `pantallaAdmin.js` para medir filas en las listas de la fase 4. #1352 rehace por
   filas 🎭 Recompensas (una fila por recompensa con **➖ Quitar**, acciones generales abajo, búsqueda de rol paginada y
   formularios que vuelven a su página) y 🎁 Ventajas (una fila por ventaja con **✏️ Editar** y escalones legibles,
-  paginadas, más el selector de todas); conserva ids, búsqueda y «quitar todos». Sigue la fase 4 (#1353-#1354, Config
-  Global) y las pruebas manuales en Discord (T-181 a T-189).
+  paginadas, más el selector de todas); conserva ids, búsqueda y «quitar todos». #1353 rehace por filas ⚙️ Config Global:
+  cabecera dibujada, fila de sección abierta, mantenimiento siempre visible con su estado bien marcado, una fila por
+  apartado con su resumen y **Abrir ▸** paginadas de 5 en 5, y **🎉 Eventos** en V2 por filas con su estado (también en
+  marcha si cruza la medianoche); `paginaDeListaPorTexto` mide también textos, no solo números. Conserva ids, permisos,
+  reglas y auditoría. Sigue la fase 5 (#1354, Duende IA) y las pruebas manuales en Discord (T-181 a T-190).
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
   bot por nivel (`src/systems/ventajas.js`). Los roles de administración ya solo dan acceso a canales.
 - **Releases por versión**: desde #835 cada PR `developer → main` es una release con versión `vX.Y.Z` en `package.json`,

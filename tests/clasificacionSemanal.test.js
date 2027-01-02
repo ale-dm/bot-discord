@@ -150,11 +150,18 @@ describe("/paneladmin → ⚙️ Config Global → 🏆 Semanal", () => {
     });
     const campo = (payload, nombre) => campoV2(payload, nombre);
 
-    test("Config Global tiene el botón y la pantalla dice quién ganaría", async () => {
-        const home = interaccion({ customId: "paneladmin_cfg_home" });
+    const abrirConfig = async (pagina = 0) => {
+        const home = interaccion({ customId: pagina ? `paneladmin_cfg_home_p_${pagina}` : "paneladmin_cfg_home" });
         await paneladmin.handleButton(null, home);
-        const botones = idsV2(home.update.mock.calls[0][0]);
-        expect(botones).toContain("paneladmin_semanal_home");
+        return home.update.mock.calls[0][0];
+    };
+
+    test("Config Global tiene el botón y la pantalla dice quién ganaría", async () => {
+        let tieneSemanal = false;
+        for (let pagina = 0; pagina < 10 && !tieneSemanal; pagina++) {
+            tieneSemanal = idsV2(await abrirConfig(pagina)).includes("paneladmin_semanal_home");
+        }
+        expect(tieneSemanal).toBe(true);
 
         const semanal = interaccion({ customId: "paneladmin_semanal_home" });
         await paneladmin.handleButton(null, semanal);
