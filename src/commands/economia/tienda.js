@@ -10,9 +10,12 @@ const achievements = require("../../systems/achievementsSystem");
 const tienda = require("../../systems/tienda");
 const pase = require("../../systems/pase/pase");
 const paneles = require("../../paneles/tienda");
+const { buildPortada } = require("../../paneles/tiendaPortada");
+const { ID_PORTADA } = require("../../paneles/tiendaComun");
 const { interaccionV2 } = require("../../paneles/v2");
+const { responderPortada } = require("../../perfil/tiendaRespuesta");
 const { createLogger } = require("../../core/logger");
-const { efimero: privado, responderAlOrigen, duenoDelMensaje } = require("../../discord/respuestas");
+const { efimero: privado, responderAlOrigen, duenoDelMensaje, replySafe } = require("../../discord/respuestas");
 const { esAdmin } = require("../../core/permisos");
 const { CacheLimitada } = require("../../core/cacheLimitada");
 
@@ -38,6 +41,7 @@ function fijarFiltros(userId, cambios) {
     return f;
 }
 
+const vistaPortada = (interaction) => buildPortada(interaction.user.id, { guildName: interaction.guild?.name || "" });
 const vistaCatalogo = (interaction, pagina) => {
     const filtros = filtrosDe(interaction.user.id);
     return paneles.buildTiendaPage(tienda.itemsTienda(filtros), pagina, esAdmin(interaction), filtros);
@@ -229,10 +233,10 @@ module.exports = {
         repo.registrarUsuario(interaction.user.id, interaction.user.username, interaction.user.tag, new Date().toISOString());
 
         try {
-            await interaction.reply(vistaCatalogo(interaction, 1));
+            await responderPortada(interaction, () => vistaPortada(interaction));
         } catch (err) {
             log.error("Error mostrando la tienda:", err);
-            await interaction.reply(privado("❌ Error al mostrar la tienda."));
+            await replySafe(interaction, privado("❌ Error al mostrar la tienda."));
         }
     },
 
@@ -248,6 +252,10 @@ module.exports = {
             const tiendaCfg = guildSettings.getSettings(interaction.guildId).tienda;
             if (!tiendaCfg.enabled) {
                 await interaction.reply(privado("⛔ La tienda está deshabilitada en este servidor."));
+                return;
+            }
+            if (id === ID_PORTADA) {
+                await responderPortada(interaction, () => vistaPortada(interaction), { edicion: true });
                 return;
             }
             const accion = ACCIONES_BOTON.find(([encaja]) => encaja(id, interaction));

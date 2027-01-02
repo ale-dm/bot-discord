@@ -5,7 +5,7 @@ const path = require("path");
 const db = require("../src/core/db");
 const dinero = require("../src/systems/dinero");
 const comando = require("../src/commands/economia/tienda");
-const { filas, ids, texto } = require("./helpers/v2");
+const { botones, ids, texto } = require("./helpers/v2");
 
 const G = "guild-p7";
 const guildSettings = require("../src/systems/guildSettings");
@@ -30,10 +30,15 @@ const interaccion = (extra = {}) => ({
     update: jest.fn(async () => {}),
     ...extra,
 });
-const filaPestanas = (payload) =>
-    filas(payload)
-        .at(-1)
-        .components.map((c) => c.custom_id);
+const abrirSeccion = async (customId, user = "comprador") => {
+    const i = interaccion({
+        customId,
+        user: { id: user, username: user, tag: user, displayName: user },
+        message: { interaction: { user: { id: user } } },
+    });
+    await comando.handleButton(null, i);
+    return i.update.mock.calls[0]?.[0] || i.reply.mock.calls[0]?.[0];
+};
 const boton = async (customId) => {
     const i = interaccion({ customId });
     await comando.handleButton(null, i);
@@ -47,7 +52,7 @@ test("comprar un consumible: botones para verlo en el inventario o usarlo ya, y 
     expect(dinero.efectivo("comprador")).toBe(900);
 
     const usado = await boton("tienda_usar_70_1");
-    expect(texto(usado)).toContain("## 🎒 Tu inventario");
+    expect(texto(usado)).toContain("### 🎒 Inventario\n-# Sección abierta");
     expect(texto(usado)).toMatch(/Saco de monedas/);
     expect(texto(usado)).toMatch(/300 monedas/);
     expect(dinero.efectivo("comprador")).toBe(900 + 300 - Math.floor(300 * 0.05)); // 5% de impuesto por defecto
@@ -56,17 +61,30 @@ test("comprar un consumible: botones para verlo en el inventario o usarlo ya, y 
     expect(ids(usado).some((id) => id.startsWith("tienda_usar_"))).toBe(false);
 });
 
-test("las pestañas en todas las pantallas, y /tienda abre el catálogo con ellas", async () => {
-    const esperadas = ["tienda_volver_1", "tienda_inv_1_tab", "historial_ver_1", "mercado_ver_1", "mercado_canjear"];
-    const inv = interaccion();
-    await comando.run(null, inv);
-    const payload = inv.reply.mock.calls[0][0];
-    expect(filaPestanas(payload)).toEqual(esperadas);
-    for (const id of ["tienda_volver_1", "historial_ver_1"]) {
+test("/tienda abre la portada con las secciones, y cada sección vuelve con ◀ Secciones", async () => {
+    const portada = interaccion();
+    await comando.run(null, portada);
+    const payload = portada.reply.mock.calls[0][0];
+    expect(texto(payload)).toContain("## 🛒 Tienda del Servidor");
+    expect(ids(payload)).toEqual(
+        expect.arrayContaining([
+            "tienda_volver_1",
+            "tienda_inv_1_tab",
+            "historial_ver_1",
+            "mercado_ver_1",
+            "mercado_deseos",
+            "mercado_canjear",
+        ]),
+    );
+    expect(botones(payload).map((b) => b.label)).toEqual(expect.arrayContaining(["Abrir ▸", "🎟️ Canjear código"]));
+    for (const id of ["tienda_volver_1", "historial_ver_1", "tienda_inv_1_tab"]) {
         const p = await boton(id);
-        expect(filaPestanas(p)).toEqual(esperadas);
+        expect(texto(p)).toContain("-# Sección abierta");
+        expect(ids(p)).toContain("tienda_portada");
         const lista = ids(p);
         expect(lista.filter((x, n) => lista.indexOf(x) !== n)).toEqual([]);
+        const vuelta = await abrirSeccion("tienda_portada");
+        expect(texto(vuelta)).toContain("## 🛒 Tienda del Servidor");
     }
 });
 
@@ -88,15 +106,15 @@ test("un inventario de varias páginas: ninguna página repite un customId, y la
         const i = de(id);
         await comando.handleButton(null, i);
         const p = i.update.mock.calls[0][0];
-        expect(texto(p)).toContain("## 🎒 Tu inventario");
+        expect(texto(p)).toContain("### 🎒 Inventario\n-# Sección abierta");
         const lista = ids(p);
         expect(lista.filter((x, n) => lista.indexOf(x) !== n)).toEqual([]);
     }
 });
 
-test("los botones de mensajes de /inventario llevan a la pestaña Inventario", async () => {
+test("los botones de mensajes de /inventario llevan a Inventario", async () => {
     const p = await boton("inv_next_0");
-    expect(texto(p)).toContain("## 🎒 Tu inventario");
+    expect(texto(p)).toContain("### 🎒 Inventario\n-# Sección abierta");
 });
 
 test("solo quien abrió la tienda usa sus botones", async () => {

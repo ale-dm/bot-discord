@@ -201,7 +201,7 @@ test("si Discord no deja editar un mensaje antiguo, la pantalla se abre en un me
     expect(verMercado.update).toHaveBeenCalledTimes(1);
     expect(verMercado.reply).toHaveBeenCalledTimes(1);
     comprobarV2(verMercado.reply.mock.calls[0][0]);
-    expect(texto(verMercado.reply.mock.calls[0][0])).toContain("## 🏷️ Mercado");
+    expect(texto(verMercado.reply.mock.calls[0][0])).toContain("### 🏷️ Mercado\n-# Sección abierta");
 });
 
 test("pulsar dos veces comprar no cobra ni entrega dos veces, y otra persona no puede pulsar", async () => {

@@ -1,0 +1,203 @@
+// 📸 Muestras reales de la portada de /tienda (#1316): cabecera dibujada, portada con su imagen, portada sin imagen
+// (si falla el dibujo), portada sin datos y secciones abiertas con «◀ Secciones». HTML autocontenido y PNG de cada
+// pantalla, sacados de los payloads de verdad con datos inventados (BD en memoria, sin Discord). Uso:
+//   node scripts/muestra-tienda-paneles.js /ruta/temporal/fuera-del-repo
+const fs = require("fs");
+const path = require("path");
+const { prepararOutDir } = require("./muestrasComun");
+
+const outDir = prepararOutDir(process.argv[2], "muestra-tienda-paneles.js");
+fs.mkdirSync(outDir, { recursive: true });
+process.env.DB_PATH = ":memory:";
+process.env.LOG_DIR = path.join(outDir, "logs");
+process.env.DATA_DIR = path.join(outDir, "data");
+process.env.LOG_CONSOLE_LEVEL = "off";
+process.env.LOG_LEVEL = "error";
+fs.mkdirSync(process.env.LOG_DIR, { recursive: true });
+fs.mkdirSync(process.env.DATA_DIR, { recursive: true });
+
+const { renderAsync } = require("@resvg/resvg-js");
+const { htmlDe, svgDe } = require("./muestra-perfil-paneles");
+const { prepararImagen } = require("../src/paneles/perfil/imagen");
+const dibujo = require("../src/paneles/tiendaDibujo");
+const { buildPortada } = require("../src/paneles/tiendaPortada");
+const paneles = require("../src/paneles/tienda");
+const extras = require("../src/paneles/tiendaExtras");
+const tienda = require("../src/systems/tienda");
+const dinero = require("../src/systems/dinero");
+const deseos = require("../src/systems/tiendaDeseos");
+const db = require("../src/core/db");
+
+const G = "g-muestra-tienda-1316";
+const GREMIO = "Bosque Encantado";
+const ANA = "muestra-ana";
+const OTRO = "muestra-otro";
+const VACIO = "muestra-vacio";
+const FUENTES = {
+    font: {
+        fontFiles: [
+            path.join(__dirname, "../assets/fonts/Outfit-Regular.ttf"),
+            path.join(__dirname, "../assets/fonts/Outfit-Bold.ttf"),
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+            "/usr/share/fonts/opentype/unifont/unifont_upper.otf",
+        ],
+        loadSystemFonts: false,
+        defaultFontFamily: "Outfit",
+    },
+};
+const AHORA = Date.now();
+
+function cuenta(id, efectivo = 5000) {
+    dinero.asegurarCuenta(id);
+    db.prepare("UPDATE banco SET enMano = ? WHERE userId = ?").run(efectivo, id);
+    return id;
+}
+
+function objeto(nombre, extra = {}) {
+    return db
+        .prepare("INSERT INTO objeto (nombre, descripcion, tipo, categoria, rareza) VALUES (?, ?, ?, ?, ?)")
+        .run(
+            nombre,
+            extra.descripcion ?? "Un objeto de la tienda del servidor.",
+            extra.tipo ?? "coleccionable",
+            extra.categoria ?? "coleccionables",
+            extra.rareza ?? "común",
+        ).lastInsertRowid;
+}
+
+function aLaVenta(objetoId, precio, extra = {}) {
+    return db
+        .prepare("INSERT INTO tienda (objetoId, precio, stock, descuento) VALUES (?, ?, ?, ?)")
+        .run(objetoId, precio, extra.stock ?? null, extra.descuento ?? 0).lastInsertRowid;
+}
+
+/** Datos inventados que dan la portada de la muestra: 24 objetos, 3 ofertas, 1 agotado, 8 en inventario, etc. */
+function prepararDatos() {
+    db.prepare("DELETE FROM tienda").run();
+    cuenta(ANA);
+    cuenta(OTRO);
+    cuenta(VACIO, 1000);
+    const nombres = [
+        "Espada del Alba",
+        "Escudo del robledal",
+        "Poción roja",
+        "Corona de musgo",
+        "Mapa del bosque",
+        "Amuleto de la suerte",
+        "Poción azul",
+        "Poción verde",
+        "Capa de viajero",
+        "Linterna del gnomo",
+        "Ballesta vieja",
+        "Yelmo de hierro",
+        "Anillo de plata",
+        "Libro prohibido",
+        "Catalejo de bronce",
+        "Cetro de madera",
+        "Mochila remendada",
+        "Bota ligera",
+        "Daga oxidada",
+        "Pergamino antiguo",
+        "Leña seca",
+        "Lingote de plata",
+        "Reliquia tallada",
+        "Corazón de roble",
+    ];
+    const ids = nombres.map((nombre, i) => {
+        const tipo = i === 2 || i === 6 || i === 7 ? "consumible" : i % 3 === 0 ? "arma" : "coleccionable";
+        const id = objeto(nombre, { tipo, rareza: i % 4 === 0 ? "raro" : "común" });
+        aLaVenta(id, 100 + i * 50, {
+            descuento: i === 0 || i === 1 || i === 6 ? 20 : 0,
+            stock: i === 23 ? 0 : null,
+        });
+        return id;
+    });
+    for (const id of [ids[2], ids[2], ids[6], ids[7], ids[0], ids[1], ids[4], ids[5]]) {
+        db.prepare("INSERT INTO inventario (userId, itemId, fecha) VALUES (?, ?, '2027-01-02')").run(ANA, id);
+    }
+    for (let i = 0; i < 11; i++) {
+        db.prepare("INSERT INTO historial (userId, fecha, descripcion, cantidad, tipo) VALUES (?, ?, ?, -200, 'tienda')").run(
+            ANA,
+            new Date(AHORA - i * 3600000).toISOString(),
+            `Compra en tienda: ${nombres[i]}`,
+        );
+    }
+    db.prepare("INSERT INTO historial (userId, fecha, descripcion, cantidad, tipo) VALUES (?, ?, ?, -1250, 'tienda')").run(
+        ANA,
+        new Date(AHORA - 12 * 3600000).toISOString(),
+        "Compra en tienda: Coronel de bronce",
+    );
+    const tiendaIds = db
+        .prepare("SELECT id FROM tienda ORDER BY id")
+        .all()
+        .map((r) => r.id);
+    deseos.alternar(ANA, tiendaIds[0]);
+    deseos.alternar(ANA, tiendaIds[3]);
+    const oferta = (vendedor, objetoId, precio, horas) =>
+        db
+            .prepare("INSERT INTO mercado_ofertas (vendedor, objetoId, precio, creada, caduca) VALUES (?, ?, ?, ?, ?)")
+            .run(vendedor, objetoId, precio, AHORA - horas * 3600000, AHORA + 7 * 86400000);
+    for (let i = 0; i < 5; i++) {
+        oferta(OTRO, objeto(`Oferta de otro ${i + 1}`), 300 + i * 100, i + 1);
+    }
+    for (let i = 0; i < 2; i++) oferta(ANA, objeto(`Mi oferta ${i + 1}`), 500 + i * 100, i + 1);
+}
+
+const interaccionMuestra = {
+    guild: { id: G, name: GREMIO, members: { cache: new Map(), fetch: async () => null } },
+    user: { id: ANA },
+    member: { id: ANA },
+};
+
+async function payloadConImagen(payload, interaction = interaccionMuestra) {
+    const prep = await prepararImagen(interaction, payload);
+    if (prep.conImagen) return prep.payload;
+    return prep.fallback ? prep.fallback() : payload;
+}
+
+async function guardarPantalla(nombre, titulo, payload) {
+    fs.writeFileSync(path.join(outDir, `${nombre}.html`), htmlDe(payload, titulo), "utf8");
+    const png = Buffer.from((await renderAsync(svgDe(payload), FUENTES)).asPng());
+    fs.writeFileSync(path.join(outDir, `${nombre}.png`), png);
+    console.log(`${nombre}.html · ${nombre}.png`);
+}
+
+async function main() {
+    prepararDatos();
+    const datosCabecera = {
+        titulo: "TIENDA DEL SERVIDOR",
+        detalle: "Compra, vende y gestiona tus objetos",
+        gremio: GREMIO,
+        icono: "tienda",
+    };
+    const pngCabecera = await dibujo.renderizarCabecera(datosCabecera);
+    fs.writeFileSync(path.join(outDir, "01-cabecera-tienda.png"), pngCabecera);
+    console.log("01-cabecera-tienda.png");
+
+    await guardarPantalla("02-portada", "Tienda · portada", await payloadConImagen(buildPortada(ANA, { guildName: GREMIO })));
+    await guardarPantalla("03-catalogo-abierto", "Tienda · Catálogo abierto", paneles.buildTiendaPage(tienda.itemsTienda(), 1, false, {}));
+    await guardarPantalla("04-inventario-abierto", "Tienda · Inventario abierto", paneles.buildInventario(ANA, 1));
+    await guardarPantalla(
+        "05-portada-sin-imagen",
+        "Tienda · portada sin imagen (si falla el dibujo)",
+        buildPortada(ANA, { guildName: GREMIO, sinDibujo: true }),
+    );
+    await guardarPantalla(
+        "06-portada-sin-datos",
+        "Tienda · portada de alguien sin compras, inventario ni deseos",
+        await payloadConImagen(buildPortada(VACIO, { guildName: GREMIO }), {
+            ...interaccionMuestra,
+            user: { id: VACIO },
+            member: { id: VACIO },
+        }),
+    );
+    await guardarPantalla("07-mercado-abierto", "Tienda · Mercado abierto", extras.buildMercado(ANA, 1));
+    await guardarPantalla("08-deseos-abierto", "Tienda · Mis deseos abierto", extras.buildDeseos(ANA));
+    console.log(`Guardadas en ${outDir}`);
+}
+
+main().catch((e) => {
+    console.error(e);
+    process.exit(1);
+});

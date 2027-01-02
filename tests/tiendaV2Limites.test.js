@@ -3,6 +3,7 @@
 const db = require("../src/core/db");
 const paneles = require("../src/paneles/tienda");
 const panelExtras = require("../src/paneles/tiendaExtras");
+const { buildPortada } = require("../src/paneles/tiendaPortada");
 const deseos = require("../src/systems/tiendaDeseos");
 const { FLAG_V2 } = require("../src/paneles/v2");
 const { contarLimites } = require("./helpers/limitesV2");
@@ -90,6 +91,9 @@ const historial = Array.from({ length: 5 }, (_, i) => ({
 }));
 
 const pantallas = [
+    ["portada llena", buildPortada(usuario, { guildName: `${LARGO} servidor` })],
+    ["portada sin imagen", buildPortada(usuario, { guildName: `${LARGO} servidor`, sinDibujo: true })],
+    ["portada vacía", buildPortada("lim-vacio", { guildName: `${LARGO} servidor` })],
     ["catálogo lleno", item],
     ["inventario lleno", paneles.buildInventario(usuario, 1, "✅ Aviso con texto largo ".repeat(20), { categoria: CATEGORIA })],
     ["confirmación", paneles.buildConfirmacion(itemLargo, 1, { buy_cooldown_sec: 60, daily_limit: 10 }, usuario)],

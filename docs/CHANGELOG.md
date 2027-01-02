@@ -2,6 +2,26 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2027-01-02 (🛒 Portada de la tienda por secciones, #1316)
+
+- **Portada de `/tienda`**: el comando abre una portada corta con cabecera dibujada (título, detalle, nombre del
+  servidor y puesto) y 🗂️ Secciones con una fila por sección —🛒 Catálogo, 🎒 Inventario, 🏷️ Mercado, 🧾 Mis compras y
+  ⭐ Mis deseos—, su resumen de una línea y **Abrir ▸**, más `🎟️ Canjear código`. Desaparecen las pestañas de abajo;
+  dentro de cada sección, **◀ Secciones** vuelve a la portada. Los botones de las pestañas ya publicados siguen
+  funcionando y convierten el mensaje al pulsarlos. `/tienda` sigue siendo público y solo quien la abrió puede pulsar
+  sus botones.
+- **Dibujo y respaldo**: nueva base `src/paneles/tiendaDibujo/` sobre `src/systems/casino/dibujo.js` (fondo, marco,
+  monedas, bolsa, iconos y cabecera) reutilizable por las siguientes pantallas. La portada responde a Discord antes de
+  dibujar; si el dibujo falla, sale el texto con el título y las secciones, sin imagen. El botón **◀ Secciones** hace
+  lo mismo y reutiliza el adjunto si no cambia.
+- **Muestras, tests y documentación**: nuevo `scripts/muestra-tienda-paneles.js` para sacar la cabecera, la portada,
+  la portada sin imagen y sin datos y las secciones abiertas en PNG y HTML; nuevos `tests/tiendaPortada.test.js` y
+  `tests/tiendaDibujo.test.js`, y actualizados `tests/tiendaPanel.test.js`, `tests/parte7Tienda.test.js`,
+  `tests/tiendaV2.test.js` y `tests/tiendaV2Limites.test.js` (la portada llena con nombres largos cabe en 40
+  componentes y 4.000 caracteres); actualizados `src/commands/general/ayuda.js`, `docs/FUNCIONALIDADES.md`,
+  `docs/SIGUIENTES_PASOS.md` (fase 2 empezada con #1316; quedan #1317-#1326) y `docs/planificacion/TAREAS.md` (T-170);
+  sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (447 suites, 5342 tests).
+
 ## 2027-01-02 (🧙 Propuesta del Duende en Components V2, #1315)
 
 - **Propuestas del Duende**: la propuesta de préstamo que el Duende hace en el chat, su resumen y los mensajes de

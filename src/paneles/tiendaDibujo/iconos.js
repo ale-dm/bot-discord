@@ -1,0 +1,38 @@
+// Iconos dibujados de las cabeceras de la tienda (#1316): el puesto con toldo (portada), el carro (catálogo) y el
+// cofre (inventario). Cada uno se dibuja centrado en (x, y) para reutilizarlo en cabeceras y fichas.
+const { DORADO, bolsa, moneda, grupo, rect } = require("./comun");
+
+function iconoTienda(x, y, escala = 1) {
+    const pieza =
+        `<polygon points="-100,-48 82,-48 94,-24 -112,-24" fill="#c0392b" stroke="${DORADO}" stroke-width="2"/>` +
+        `<polygon points="-58,-48 -16,-48 -22,-24 -63,-24" fill="#f4ecd8" opacity=".9"/>` +
+        `<polygon points="26,-48 68,-48 74,-24 32,-24" fill="#f4ecd8" opacity=".9"/>` +
+        rect({ x: -90, y: -24, ancho: 10, alto: 72, fill: "#8a5a3c" }) +
+        rect({ x: 70, y: -24, ancho: 10, alto: 72, fill: "#8a5a3c" }) +
+        rect({ x: -98, y: 14, ancho: 172, alto: 34, radio: 6, fill: "#6f442e", stroke: DORADO, grosor: 2 }) +
+        bolsa(-24, -10, 0.5) +
+        moneda(30, 4, 14) +
+        moneda(52, 34, 11);
+    return grupo(x, y, escala, pieza);
+}
+
+function iconoCatalogo(x, y, escala = 1) {
+    const pieza =
+        `<path d="M-78 -30 L72 -30 L56 30 L-56 30 Z" fill="#2d3b4f" stroke="${DORADO}" stroke-width="3"/>` +
+        `<path d="M-80 -30 L84 -30 L76 -52 L-74 -52 Z" fill="#3e526d" stroke="${DORADO}" stroke-width="3"/>` +
+        `<circle cx="-40" cy="46" r="14" fill="#1b1f24" stroke="${DORADO}" stroke-width="3"/>` +
+        `<circle cx="40" cy="46" r="14" fill="#1b1f24" stroke="${DORADO}" stroke-width="3"/>` +
+        `<path d="M-60 0 L60 0" stroke="${DORADO}" stroke-width="3" opacity=".7"/>`;
+    return grupo(x, y, escala, pieza);
+}
+
+function iconoInventario(x, y, escala = 1) {
+    const pieza =
+        rect({ x: -72, y: 6, ancho: 144, alto: 66, radio: 8, fill: "#8a5a3c", stroke: DORADO, grosor: 3 }) +
+        `<path d="M-72 10 Q0 -42 72 10 Z" fill="#a06a48" stroke="${DORADO}" stroke-width="3"/>` +
+        rect({ x: -12, y: 18, ancho: 24, alto: 26, radio: 5, fill: DORADO, stroke: "#8a6a1f", grosor: 2 }) +
+        rect({ x: -76, y: 32, ancho: 152, alto: 8, fill: DORADO, opacidad: 0.8 });
+    return grupo(x, y, escala, pieza);
+}
+
+module.exports = { iconoTienda, iconoCatalogo, iconoInventario };

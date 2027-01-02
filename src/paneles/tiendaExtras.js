@@ -7,13 +7,9 @@ const mercado = require("../systems/mercado");
 const recompra = require("../systems/tiendaRecompra");
 const deseos = require("../systems/tiendaDeseos");
 const { fmtNumero } = require("../core/formato");
-const { filaPestanasTienda } = require("./tienda");
+const { TITULO_SECCION, sinMenciones, conCabeceraSeccion } = require("./tiendaComun");
 const { paginaDeLista, paginaValida } = require("./menuPaginado");
 const { boton, fila } = require("./v2Comun");
-const { aV2 } = require("./v2");
-
-// Todas las pantallas extras de la tienda salen en Components V2, sin menciones y con los mismos textos y botones.
-const sinMenciones = (payload) => aV2({ allowedMentions: { parse: [] }, ...payload });
 
 const POR_PAGINA_MERCADO = 4;
 const volverInventario = () => boton("tienda_inv_1", "◀ Inventario");
@@ -132,7 +128,6 @@ function buildMercado(userId, pagina = 1, aviso = null) {
     const { total, filas, paginas } = mercado.listar({ pagina, porPagina: POR_PAGINA_MERCADO });
     pagina = paginaValida(pagina, paginas, 1);
     const embed = new EmbedBuilder()
-        .setTitle("🏷️ Mercado")
         .setDescription(
             (
                 (aviso ? `${aviso}\n\n` : "") +
@@ -169,9 +164,8 @@ function buildMercado(userId, pagina = 1, aviso = null) {
             boton(`mercado_ver_${pagina + 1}`, "▶").setDisabled(pagina >= paginas),
             boton("mercado_mias", "📋 Mis ofertas"),
         ),
-        filaPestanasTienda("mercado"),
     );
-    return sinMenciones({ content: "", embeds: [embed], components: filasUi });
+    return conCabeceraSeccion({ content: "", embeds: [embed], components: filasUi }, TITULO_SECCION.mercado);
 }
 
 /** Mis ofertas del mercado, con un menú para retirar una. */
@@ -209,7 +203,6 @@ function buildMisOfertas(userId, aviso = null) {
 function buildDeseos(userId, aviso = null) {
     const lista = deseos.lista(userId);
     const embed = new EmbedBuilder()
-        .setTitle("⭐ Tu lista de deseos")
         .setDescription(
             (
                 (aviso ? `${aviso}\n\n` : "") +
@@ -237,8 +230,7 @@ function buildDeseos(userId, aviso = null) {
             ),
         );
     }
-    filasUi.push(fila(boton("tienda_volver_1", "◀ Catálogo")));
-    return sinMenciones({ content: "", embeds: [embed], components: filasUi });
+    return conCabeceraSeccion({ content: "", embeds: [embed], components: filasUi }, TITULO_SECCION.deseos);
 }
 
 module.exports = {
