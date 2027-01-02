@@ -102,7 +102,7 @@ function buildConfirmarCancelar(sorteo, { pagina = 0, gremio = "" } = {}) {
         confirmarId: `${PREFIJO_CONFIRMAR}${sorteo.id}_p_${pagina}`,
         confirmarEtiqueta: "🛑 Sí, cancelar",
         cancelarId: `${PREFIJO_VOLVER}${sorteo.id}_p_${pagina}`,
-        cancelarEtiqueta: "❌ Cancelar",
+        cancelarEtiqueta: "↩️ No, dejarlo",
         volverId: `${PAGINAS_SORTEOS}${pagina}`,
         volverEtiqueta: "◀ Sorteos",
         gremio,

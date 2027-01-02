@@ -545,6 +545,7 @@ describe("🎁 Sorteos", () => {
         const peticion = await pulsar(`paneladmin_cfg_sorteos_cancel_${objetivo.id}`, { guildId: g, client });
         expect(texto(peticion)).toContain("¿Cancelar sorteo?");
         expect(texto(peticion)).toContain("100 🪙");
+        expect(botones(peticion).map((b) => b.label)).toEqual(expect.arrayContaining(["🛑 Sí, cancelar", "↩️ No, dejarlo"]));
         expect(sorteos.porId(objetivo.id).estado).toBe("activo");
         expect(auditoria(g, "sorteos.cancelar")).toBe(0);
 
