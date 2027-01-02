@@ -147,8 +147,10 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   pantallas V2 de prompts, confirmaciones, resultados, búsqueda, errores e historial global dentro del panel o en la
   respuesta privada de los formularios, todas con vuelta al banco y con las mismas operaciones y auditoría. #1348 pinta
   por filas el historial global y la auditoría y las confirmaciones destructivas (banco, XP, strikes, roles temporales,
-  elecciones y torneo) con Sí/Cancelar y vuelta a su sección, conservando ids, reglas y auditoría. Sigue la fase 3
-  (#1349-#1350) y las pruebas manuales en Discord (T-181 a T-185).
+  elecciones y torneo) con Sí/Cancelar y vuelta a su sección, conservando ids, reglas y auditoría. #1349 rehace por filas
+  🛡️ Economía y depósito y 🎟️ Más economía (lotería, torneo, carreras y bingo) con su cabecera dibujada, cada ajuste
+  con su botón, vuelta al banco, a Config Global y al panel, los formularios pintando su aviso en el panel o en privado
+  y el repintado del torneo intacto. Sigue la fase 3 (#1350) y las pruebas manuales en Discord (T-181 a T-186).
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
   bot por nivel (`src/systems/ventajas.js`). Los roles de administración ya solo dan acceso a canales.
 - **Releases por versión**: desde #835 cada PR `developer → main` es una release con versión `vX.Y.Z` en `package.json`,

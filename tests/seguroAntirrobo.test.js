@@ -223,7 +223,9 @@ describe("ajustes en el panel admin", () => {
     test("Config Global abre el panel de economía del seguro", async () => {
         const i = { customId: "paneladmin_cfg_economia", guildId: G, update: jest.fn(async () => {}) };
         expect(await handleSettingsButton(i)).toBe(true);
-        expect(i.update.mock.calls[0][0].embeds[0].toJSON().title).toBe("🛡️ Economía");
+        const payload = i.update.mock.calls[0][0];
+        expect(payload.embeds).toEqual([]);
+        expect(textoV2(payload)).toContain("Seguro antirrobo");
     });
 
     test("el botón de editar abre el formulario con los valores actuales", async () => {
@@ -263,7 +265,7 @@ describe("ajustes en el panel admin", () => {
             reply: jest.fn(async () => {}),
         };
         expect(await handleSettingsModal(i)).toBe(true);
-        expect(i.reply.mock.calls[0][0].content).toContain("❌");
+        expect(textoV2(i.reply.mock.calls[0][0])).toContain("❌");
         expect(guildSettings.getSettings(G).economia.seguro_precio).toBe(2000);
     });
 });

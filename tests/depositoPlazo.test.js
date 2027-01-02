@@ -243,7 +243,7 @@ describe("formulario y panel admin", () => {
             reply: jest.fn(async () => {}),
         };
         expect(await handleSettingsModal(i)).toBe(true);
-        expect(i.reply.mock.calls[0][0].content).toContain("❌");
+        expect(textoV2(i.reply.mock.calls[0][0])).toContain("❌");
         expect(guildSettings.getSettings(G).economia.deposito_min).toBe(1000);
     });
 });
