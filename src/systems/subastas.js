@@ -23,7 +23,7 @@ const PRORROGA_MAX_MS = 30 * MIN_MS;
 
 const error = (motivo) => ({ ok: false, motivo });
 
-const SELECT = `SELECT subastas.*, objeto.nombre, objeto.descripcion, objeto.rareza, objeto.imagen, objeto.unico
+const SELECT = `SELECT subastas.*, objeto.nombre, objeto.descripcion, objeto.rareza, objeto.tipo, objeto.imagen, objeto.unico
     FROM subastas JOIN objeto ON subastas.objetoId = objeto.id`;
 
 const obtener = (id) => db.prepare(`${SELECT} WHERE subastas.id = ?`).get(Number(id)) || null;

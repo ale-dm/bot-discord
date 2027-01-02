@@ -2,6 +2,27 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2027-01-02 (🔨 Subastas: lista por filas con cabecera dibujada, #1322)
+
+- **Lista de `/subastas`**: cabecera dibujada nueva (**CASA DE SUBASTAS · Objetos entre jugadores**, con martillo y
+  moneda) y cada subasta en su fila con su objeto, puja o salida, cierre y botón **Abrir ▸** que abre la subasta
+  correcta en 🔨 Abiertas, 🙋 Mis pujas y 📦 Mis subastas, también en páginas posteriores a la primera. Sin subastas se
+  ve un aviso; se mantienen las vistas, **➕ Subastar**, las páginas **◀ / ▶** y **ℹ️ Info** (explicación privada en
+  V2). **◀ Secciones** abre un índice de secciones con el resumen de cada vista.
+- **Respuesta y compatibilidad**: la lista y la portada responden a Discord (defer) antes de dibujar y, si el dibujo
+  falla, salen sin imagen con el texto; los ids publicados (`subastas_vista_*`, `subastas_pag_*`, `subastas_ver_*`…)
+  siguen funcionando y los mensajes antiguos se convierten a V2 al pulsarlos (o a un mensaje privado si Discord no deja
+  editarlos). Los nombres y tipos raros de objeto se limpian y recortan, y una subasta cerrada o borrada entre listar y
+  abrir avisa sin romper.
+- **Código, muestras, tests y documentación**: `src/paneles/subastas.js`, nuevo `src/paneles/subastasComun.js`
+  (cabecera, color y botones compartidos con la ficha de #1323), `src/paneles/tiendaDibujo/iconos.js` y `cabecera.js`
+  con el icono de subastas, `src/commands/economia/subastas.js`, `src/perfil/tiendaRespuesta.js` (respuesta efímera al
+  diferir) y `src/systems/subastas.js` (el `SELECT` trae `objeto.tipo`); actualizado `scripts/muestra-subastas.js`
+  (muestras en PNG y HTML) y `tests/subastasV2.test.js`, `tests/subastasV2Limites.test.js` y
+  `tests/tiendaDibujo.test.js`; actualizados `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md` (fase 3 empieza con
+  #1322; quedan #1323-#1326) y `docs/planificacion/TAREAS.md` (T-176); sin migraciones. `nice -n 19 ionice -c 3
+  npm run check -- --maxWorkers=2` en verde (452 suites, 5410 tests).
+
 ## 2027-01-02 (🧾 Mis compras, ⭐ Mis deseos y su aviso en Components V2, #1321)
 
 - **🧾 Mis compras de `/tienda`**: cada compra va en su fila con su descripción, la fecha y lo gastado, paginada de cinco en

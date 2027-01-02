@@ -1,5 +1,5 @@
-// 📸 Muestras de /subastas en Components V2 (#1313): HTML autocontenido por pantalla, estado y formulario, sacado de
-// los payloads reales de los paneles con datos inventados (BD en memoria, sin Discord). Uso:
+// 📸 Muestras de /subastas en Components V2 (#1313, #1322): HTML autocontenido y PNG por pantalla, estado y formulario,
+// sacados de los payloads reales de los paneles con datos inventados (BD en memoria, sin Discord). Uso:
 //   node scripts/muestra-subastas.js /ruta/temporal/fuera-del-repo
 const fs = require("fs");
 const path = require("path");
@@ -15,12 +15,57 @@ process.env.LOG_LEVEL = "error";
 fs.mkdirSync(process.env.LOG_DIR, { recursive: true });
 fs.mkdirSync(process.env.DATA_DIR, { recursive: true });
 
-const { htmlDe } = require("./muestra-perfil-paneles");
+const { renderAsync } = require("@resvg/resvg-js");
+const { svgDe, htmlDe } = require("./muestra-perfil-paneles");
+const { prepararImagen } = require("../src/paneles/perfil/imagen");
+const dibujo = require("../src/paneles/tiendaDibujo");
 const db = require("../src/core/db");
 const dinero = require("../src/systems/dinero");
 const subastas = require("../src/systems/subastas");
 const { inventarioDe } = require("../src/systems/objetos");
-const { pantallaSubastas, pantallaSubasta, pantallaElegirObjeto, modalPuja, modalCrear } = require("../src/paneles/subastas");
+const {
+    buildListaSubastas,
+    pantallaSubastas,
+    pantallaPortadaSubastas,
+    pantallaInfoSubastas,
+    pantallaSubasta,
+    pantallaElegirObjeto,
+    modalPuja,
+    modalCrear,
+} = require("../src/paneles/subastas");
+
+const FUENTES = {
+    font: {
+        fontFiles: [
+            path.join(__dirname, "../assets/fonts/Outfit-Regular.ttf"),
+            path.join(__dirname, "../assets/fonts/Outfit-Bold.ttf"),
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+            "/usr/share/fonts/opentype/unifont/unifont_upper.otf",
+        ],
+        loadSystemFonts: false,
+        defaultFontFamily: "Outfit",
+    },
+};
+
+const interaccionMuestra = {
+    guild: { id: "g-muestra-subastas", name: "Bosque Encantado" },
+    user: { id: "muestra-u" },
+    member: { id: "muestra-u" },
+};
+
+async function payloadConImagen(payload) {
+    const prep = await prepararImagen(interaccionMuestra, payload);
+    if (prep.conImagen) return prep.payload;
+    return prep.fallback ? prep.fallback() : payload;
+}
+
+async function guardarPantalla(archivo, nombre, payload) {
+    fs.writeFileSync(path.join(outDir, `${archivo}.html`), htmlDe(payload, nombre, { emojis: true }), "utf8");
+    const png = Buffer.from((await renderAsync(svgDe(payload, { emojis: true }), FUENTES)).asPng());
+    fs.writeFileSync(path.join(outDir, `${archivo}.png`), png);
+    console.log(`${archivo}.html · ${archivo}.png`);
+}
 
 const G = "g-muestra-subastas";
 const HORA = 60 * 60 * 1000;
@@ -69,7 +114,7 @@ function htmlModal(payload, nombre) {
     );
 }
 
-function main() {
+async function main() {
     usuario(USUARIO, 50000);
     usuario(VENDEDOR, 50000);
     usuario("muestra-otro", 50000);
@@ -109,11 +154,16 @@ function main() {
         dar(USUARIO, objeto(nombre, "Un objeto guardado en el inventario para subastar.", { tipo: "coleccionable" }));
     }
 
-    const pantallas = [
+    const paginas = [
+        ["00-portada-subastas", "Subastas · Índice de secciones", () => pantallaPortadaSubastas(USUARIO)],
         ["01-lista-abiertas", "Subastas · Lista de abiertas", () => pantallaSubastas(USUARIO, "activas")],
+        [
+            "01b-lista-abiertas-sin-imagen",
+            "Subastas · Lista sin imagen (si falla el dibujo)",
+            () => buildListaSubastas(USUARIO, "activas", 0, "", { sinDibujo: true }),
+        ],
         ["02-mis-pujas", "Subastas · Mis pujas", () => pantallaSubastas(USUARIO, "pujas")],
         ["03-mis-subastas", "Subastas · Mis subastas", () => pantallaSubastas(VENDEDOR, "mias")],
-        ["04-lista-vacia", "Subastas · Lista vacía", () => pantallaSubastas("muestra-vacio", "activas")],
         ["05-ficha-abierta", "Subastas · Ficha abierta", () => pantallaSubasta(USUARIO, s1.id)],
         ["06-ficha-propia", "Subastas · Ficha propia sin pujas", () => pantallaSubasta(VENDEDOR, s5.id)],
         [
@@ -125,12 +175,17 @@ function main() {
         ["09-ficha-cerrada", "Subastas · Ficha cerrada", () => pantallaSubasta(USUARIO, s6.id)],
         ["10-elegir-objeto", "Subastas · Elegir objeto", () => pantallaElegirObjeto(subastas.subastables(inventarioDe(USUARIO)))],
         ["11-elegir-objeto-vacio", "Subastas · Elegir objeto vacío", () => pantallaElegirObjeto([])],
+        ["15-info-subastas", "Subastas · Explicación de ℹ️ Info", () => pantallaInfoSubastas()],
     ];
-
-    for (const [archivo, nombre, construir] of pantallas) {
-        const payload = construir();
-        fs.writeFileSync(path.join(outDir, `${archivo}.html`), htmlDe(payload, nombre), "utf8");
-        console.log(`${archivo}.html`);
+    const pngCabecera = await dibujo.renderizarCabecera({
+        titulo: "CASA DE SUBASTAS",
+        detalle: "Objetos entre jugadores",
+        icono: "subastas",
+    });
+    fs.writeFileSync(path.join(outDir, "00-cabecera-subastas.png"), pngCabecera);
+    console.log("00-cabecera-subastas.png");
+    for (const [archivo, nombre, construir] of paginas) {
+        await guardarPantalla(archivo, nombre, await payloadConImagen(await construir()));
     }
 
     const sAbierta = subastas.obtener(s1.id);
@@ -150,14 +205,22 @@ function main() {
         dar("muestra-largo", obj);
         crear("muestra-largo", obj, { precio: 123456, incremento: 9999 });
     }
-    const largoPayload = pantallaSubastas("muestra-largo", "activas", 0, "❌ Un aviso de error largo para probar el recorte de V2.");
-    fs.writeFileSync(
-        path.join(outDir, "14-lista-nombres-largos.html"),
-        htmlDe(largoPayload, "Subastas · Lista con nombres largos"),
-        "utf8",
+    const largoPayload = await payloadConImagen(
+        pantallaSubastas("muestra-largo", "activas", 0, "❌ Un aviso de error largo para probar el recorte de V2."),
     );
-    console.log("14-lista-nombres-largos.html");
+    await guardarPantalla("14-lista-nombres-largos", "Subastas · Lista con nombres largos", largoPayload);
+    db.prepare("DELETE FROM subasta_pujas").run();
+    db.prepare("DELETE FROM subastas").run();
+    await guardarPantalla("04-lista-vacia", "Subastas · Lista vacía", await payloadConImagen(pantallaSubastas("muestra-vacio", "activas")));
+    await guardarPantalla(
+        "04b-lista-vacia-pujas",
+        "Subastas · Mis pujas vacía",
+        await payloadConImagen(pantallaSubastas("muestra-vacio", "pujas")),
+    );
     console.log(`Guardadas en ${outDir}`);
 }
 
-main();
+main().catch((e) => {
+    console.error(e);
+    process.exit(1);
+});

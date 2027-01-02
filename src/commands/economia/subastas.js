@@ -6,7 +6,16 @@ const { paginaDeId } = require("../../paneles/menuPaginado");
 const subastas = require("../../systems/subastas");
 const { inventarioDe } = require("../../systems/objetos");
 const envios = require("../../discord/envios/subastas");
-const { pantallaSubastas, pantallaSubasta, pantallaElegirObjeto, modalPuja, modalCrear } = require("../../paneles/subastas");
+const {
+    pantallaSubastas,
+    pantallaPortadaSubastas,
+    pantallaInfoSubastas,
+    pantallaSubasta,
+    pantallaElegirObjeto,
+    modalPuja,
+    modalCrear,
+} = require("../../paneles/subastas");
+const { responderPantalla } = require("../../perfil/tiendaRespuesta");
 const { interaccionV2 } = require("../../paneles/v2");
 const { fmtNumero, parsearNumero } = require("../../core/formato");
 const { efimero, duenoDelMensaje } = require("../../discord/respuestas");
@@ -21,9 +30,13 @@ const esAjeno = (interaction) => {
 
 async function pujar(interaction, subastaId) {
     const r = subastas.pujar(subastaId, interaction.user.id, parsearNumero(interaction.fields.getTextInputValue("cantidad")));
-    if (!r.ok) return interaction.update(pantallaSubasta(interaction.user.id, subastaId, `❌ ${r.motivo}`));
+    if (!r.ok) {
+        return responderPantalla(interaction, () => pantallaSubasta(interaction.user.id, subastaId, `❌ ${r.motivo}`), {
+            edicion: true,
+        });
+    }
     const aviso = `💰 ¡Pujado! Vas ganando con **${fmtNumero(subastas.pujaMayor(subastaId).cantidad)}** 🪙.${r.prorrogada ? " ⏰ El cierre se ha alargado 2 minutos." : ""}`;
-    await interaction.update(pantallaSubasta(interaction.user.id, subastaId, aviso));
+    await responderPantalla(interaction, () => pantallaSubasta(interaction.user.id, subastaId, aviso), { edicion: true });
     await envios.avisarSuperado(interaction.client, r.subasta, r.superado);
 }
 
@@ -37,9 +50,20 @@ function crear(interaction, objetoId) {
         incremento: parsearNumero(campo("incremento")),
         horas: parsearNumero(campo("horas")),
     });
-    if (!r.ok) return interaction.update(pantallaSubastas(interaction.user.id, "mias", 0, `❌ ${r.motivo}`));
-    return interaction.update(
-        pantallaSubasta(interaction.user.id, r.subasta.id, `🔨 ¡Subasta abierta! **${r.subasta.nombre}** ya está en la casa de subastas.`),
+    if (!r.ok) {
+        return responderPantalla(interaction, () => pantallaSubastas(interaction.user.id, "mias", 0, `❌ ${r.motivo}`), {
+            edicion: true,
+        });
+    }
+    return responderPantalla(
+        interaction,
+        () =>
+            pantallaSubasta(
+                interaction.user.id,
+                r.subasta.id,
+                `🔨 ¡Subasta abierta! **${r.subasta.nombre}** ya está en la casa de subastas.`,
+            ),
+        { edicion: true },
     );
 }
 
@@ -54,7 +78,7 @@ module.exports = {
     async run(client, interaction) {
         interaction = interaccionV2(interaction, { caerAPrivado: true, log });
         if (!interaction.guildId) return interaction.reply(efimero("Esto solo funciona en un servidor."));
-        return interaction.reply(efimero(pantallaSubastas(interaction.user.id)));
+        return responderPantalla(interaction, () => pantallaSubastas(interaction.user.id), { efimero: true });
     },
 
     async handleButton(client, interaction) {
@@ -62,30 +86,43 @@ module.exports = {
         if (esAjeno(interaction)) return interaction.reply(efimero(AVISO_AJENO));
         const id = interaction.customId;
         const userId = interaction.user.id;
+        if (id === "subastas_info") return interaction.reply(pantallaInfoSubastas());
+        if (id === "subastas_portada") {
+            return responderPantalla(interaction, () => pantallaPortadaSubastas(userId), { edicion: true });
+        }
         const vista = /^subastas_vista_(activas|pujas|mias)$/.exec(id);
-        if (vista) return interaction.update(pantallaSubastas(userId, vista[1]));
+        if (vista) return responderPantalla(interaction, () => pantallaSubastas(userId, vista[1]), { edicion: true });
         const pag = /^subastas_pag_(activas|pujas|mias)_(\d+)$/.exec(id);
-        if (pag) return interaction.update(pantallaSubastas(userId, pag[1], Number(pag[2])));
-        if (id === "subastas_nueva") return interaction.update(pantallaElegirObjeto(subastas.subastables(inventarioDe(userId))));
+        if (pag) {
+            return responderPantalla(interaction, () => pantallaSubastas(userId, pag[1], Number(pag[2])), { edicion: true });
+        }
+        const elegir = (pagina = 0) => pantallaElegirObjeto(subastas.subastables(inventarioDe(userId)), pagina);
+        if (id === "subastas_nueva") return responderPantalla(interaction, () => elegir(), { edicion: true });
         const pagObjetos = paginaDeId("subastas_objetos_", id);
-        if (pagObjetos !== null) return interaction.update(pantallaElegirObjeto(subastas.subastables(inventarioDe(userId)), pagObjetos));
+        if (pagObjetos !== null) return responderPantalla(interaction, () => elegir(pagObjetos), { edicion: true });
         const [, accion, num] = /^subastas_(ver|pujar|cancelar)_(\d+)$/.exec(id) || [];
-        if (accion === "ver") return interaction.update(pantallaSubasta(userId, Number(num)));
+        if (accion === "ver") return responderPantalla(interaction, () => pantallaSubasta(userId, Number(num)), { edicion: true });
         if (accion === "pujar") {
             const s = subastas.obtener(Number(num));
-            if (!s || s.estado !== "abierta")
-                return interaction.update(pantallaSubasta(userId, Number(num), "❌ Esta subasta ya está cerrada."));
+            if (!s || s.estado !== "abierta") {
+                return responderPantalla(interaction, () => pantallaSubasta(userId, Number(num), "❌ Esta subasta ya está cerrada."), {
+                    edicion: true,
+                });
+            }
             return interaction.showModal(modalPuja(s));
         }
         if (accion === "cancelar") {
             const r = subastas.cancelar(Number(num), userId);
-            return interaction.update(
-                pantallaSubastas(
-                    userId,
-                    "mias",
-                    0,
-                    r.ok ? `✖️ Subasta cancelada: **${r.subasta.nombre}** vuelve a tu inventario.` : `❌ ${r.motivo}`,
-                ),
+            return responderPantalla(
+                interaction,
+                () =>
+                    pantallaSubastas(
+                        userId,
+                        "mias",
+                        0,
+                        r.ok ? `✖️ Subasta cancelada: **${r.subasta.nombre}** vuelve a tu inventario.` : `❌ ${r.motivo}`,
+                    ),
+                { edicion: true },
             );
         }
     },
@@ -95,7 +132,11 @@ module.exports = {
         if (esAjeno(interaction)) return interaction.reply(efimero(AVISO_AJENO));
         const objetoId = Number(interaction.values[0]);
         const objeto = subastas.subastables(inventarioDe(interaction.user.id)).find((o) => o.id === objetoId);
-        if (!objeto) return interaction.update(pantallaSubastas(interaction.user.id, "mias", 0, "❌ Ya no tienes ese objeto."));
+        if (!objeto) {
+            return responderPantalla(interaction, () => pantallaSubastas(interaction.user.id, "mias", 0, "❌ Ya no tienes ese objeto."), {
+                edicion: true,
+            });
+        }
         return interaction.showModal(modalCrear(objeto));
     },
 

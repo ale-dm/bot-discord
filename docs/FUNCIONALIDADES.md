@@ -812,7 +812,10 @@ No premia a quien ya no está en el servidor: el premio pasa al siguiente que s�
 
 Todas las pantallas de las subastas (lista, ficha, elegir objeto y formularios) están en Components V2 con los mismos
 textos y botones (#1313). `/subastas` responde en privado y los mensajes publicados antes del cambio pasan al formato
-nuevo al pulsarlos; si Discord no deja editarlos, la pantalla se abre en un mensaje privado.
+nuevo al pulsarlos; si Discord no deja editarlos, la pantalla se abre en un mensaje privado. La lista tiene una cabecera
+dibujada («CASA DE SUBASTAS · Objetos entre jugadores»), una fila por subasta con su objeto, puja o salida, cierre y
+**Abrir ▸**, y conserva las vistas 🔨 Abiertas, 🙋 Mis pujas y 📦 Mis subastas, **➕ Subastar**, las páginas y **ℹ️ Info**
+(#1322). **◀ Secciones** abre un índice con el resumen de cada vista; si no hay subastas se ve un aviso.
 
 ### 🤝 Préstamos entre jugadores (#520)
 

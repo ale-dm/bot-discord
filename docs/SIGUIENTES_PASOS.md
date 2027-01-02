@@ -107,10 +107,15 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   confirmaciones de regalo y venta, los botones publicados y los ids antiguos. La fase 2 se cierra con #1321, en
   `developer`: Mis compras y Mis deseos van por filas (cada compra en la suya, cada deseo con su botón de quitar y
   paginación, sin desplegable), el DM de deseos llega en Components V2 y los mensajes publicados y el desplegable antiguo
-  siguen funcionando y pasan a V2. Queda pendiente la prueba manual de la tienda (T-170 a T-175). Quedan las fases 3 a 5
-  (#1322-#1326) con el diseño de las muestras aprobadas de `docs/planificacion/diseno/tienda/` y
-  `scripts/muestra-tienda.js`: subastas (lista por filas y ficha con el lote), préstamos (portada con el del Duende y
-  ficha y propuesta con dibujo) y el barrido de luz en portadas y ficha. La fase 1 no rediseñó ni añadió imágenes.
+  siguen funcionando y pasan a V2. Queda pendiente la prueba manual de la tienda (T-170 a T-175). La fase 3 empieza
+  con #1322, en `developer`: la lista de `/subastas` lleva cabecera dibujada (martillo y moneda), cada subasta va en su
+  fila con su puja o salida, cierre y «Abrir ▸» (que abre la subasta correcta en las tres vistas y en cualquier página),
+  conserva Abiertas, Mis pujas, Mis subastas, Subastar, las páginas y ℹ️ Info, añade un índice de secciones con
+  «◀ Secciones», responde antes de dibujar (si falla el dibujo, sale sin imagen) y mantiene funcionando los ids
+  publicados; queda pendiente su prueba manual (T-176). Siguen #1323 a #1326 con el diseño de las muestras aprobadas de
+  `docs/planificacion/diseno/tienda/` y `scripts/muestra-tienda.js`: ficha de subasta con el lote dibujado, préstamos
+  (portada con el del Duende y ficha y propuesta con dibujo) y el barrido de luz en portadas y ficha. La fase 1 no
+  rediseñó ni añadió imágenes.
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
   bot por nivel (`src/systems/ventajas.js`). Los roles de administración ya solo dan acceso a canales.
 - **Releases por versión**: desde #835 cada PR `developer → main` es una release con versión `vX.Y.Z` en `package.json`,
@@ -127,7 +132,7 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   `117_voz_frases`, la `118_voz_diccionario`, la `119_casino_acl` y la `120_perfil_tarjeta`); la siguiente libre es la
   `121`; se mira siempre en `src/core/migrations`.
 - **Agentes**: Claude orquesta desde T3 Code y DeepSeek (`programador`) hace las tareas; se empieza con `/tarea <issue>`. Ver [AGENTS.md](../AGENTS.md).
-- `npm run check` (lint y formato con Bun, con los límites de `eslint.config.js`, y Jest): 5.342 tests. Con la máquina cargada fallan a veces
+- `npm run check` (lint y formato con Bun, con los límites de `eslint.config.js`, y Jest): 5.410 tests. Con la máquina cargada fallan a veces
   los de rendimiento y los que lanzan otro proceso (`plex:check`); pasan al repetirlos.
 
 ## 2. Lo primero, en este orden
