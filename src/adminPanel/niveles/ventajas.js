@@ -1,59 +1,116 @@
-// Panel admin → Niveles → 🎁 Ventajas: ver y cambiar los escalones (nivel:valor) de cada ventaja por nivel (#789).
-const { EmbedBuilder, ActionRowBuilder, StringSelectMenuBuilder } = require("discord.js");
+// Panel admin → Niveles → 🎁 Ventajas (#789, #1352): ver y cambiar los escalones (nivel:valor) de cada ventaja por
+// nivel, en filas de Components V2 con su botón y paginadas, más el selector de siempre. Mismos ids, modales,
+// validaciones y auditoría; los formularios vuelven a la página de la ventaja con su aviso.
+const { ActionRowBuilder, ButtonStyle, StringSelectMenuBuilder } = require("discord.js");
 const ventajas = require("../../systems/ventajas");
 const adminAudit = require("../../systems/adminAudit");
 const { simpleModal } = require("../common");
 const { efimero } = require("../../discord/respuestas");
-const { paginaDeTexto, filaPaginasTexto, paginaDeId } = require("../../paneles/menuPaginado");
+const {
+    pantallaAdmin,
+    responderPantallaAdmin,
+    responderFormulario,
+    boton: botonAdmin,
+    fila,
+    filaBotones,
+    paginarFilasAdmin,
+    paginaDeItemAdmin,
+    textoFilaAdmin,
+    filaPaginasTexto,
+    paginaDeId,
+} = require("../pantallaAdmin");
 
 const ID_SELECT = "paneladmin_levels_ventaja_sel";
 const PREFIJO_MODAL = "paneladmin_levels_ventaja_modal_";
+const PREFIJO_EDITAR = "paneladmin_levels_ventaja_edit_";
 const LINEA_PAGINAS = "paneladmin_levels_ventajas_p_";
-const COLOR = 0xe67e22;
-const SUFIJO_AYUDA =
-    "\n\nElige una ventaja para cambiar sus escalones. Se escriben como `nivel:valor` separados por comas; si lo dejas vacío, vuelve a los valores por defecto.";
+const AYUDA =
+    "Elige una ventaja para cambiar sus escalones. Se escriben como `nivel:valor` separados por comas; si lo dejas vacío, vuelve a los valores por defecto.";
+const OPCIONES_VENTAJAS = {
+    tamano: 6,
+    presupuesto: 2000,
+    textoDe: (item) => textoFilaAdmin({ titulo: item.titulo, resumen: item.resumen }).length,
+};
+const gremioDe = (interaction) => interaction.guild?.name || "";
 const textoPlano = (escalones) => escalones.map(([nivel, valor]) => `${nivel}:${valor}`).join(", ");
 
-function opcionesVentajas(guildId) {
+function opcionesVentajas(guildId, claves = Object.keys(ventajas.VENTAJAS)) {
+    return claves.map((clave) => {
+        const ventaja = ventajas.VENTAJAS[clave];
+        return {
+            label: ventaja.nombre.slice(0, 100),
+            value: clave,
+            description: ventajas.describirEscalones(clave, ventajas.escalonesDe(guildId, clave)).slice(0, 100),
+        };
+    });
+}
+
+function itemsVentajas(guildId) {
     return Object.entries(ventajas.VENTAJAS).map(([clave, ventaja]) => ({
-        label: ventaja.nombre.slice(0, 100),
-        value: clave,
-        description: ventajas.describirEscalones(clave, ventajas.escalonesDe(guildId, clave)).slice(0, 100),
+        clave,
+        titulo: `🎁 ${ventaja.nombre}`,
+        resumen: ventajas.describirEscalones(clave, ventajas.escalonesDe(guildId, clave)),
     }));
 }
 
-function vistaVentajas(guildId, pagina = 0) {
-    const lineas = Object.entries(ventajas.VENTAJAS).map(
-        ([clave, ventaja]) => `• **${ventaja.nombre}** — ${ventajas.describirEscalones(clave, ventajas.escalonesDe(guildId, clave))}`,
+const filaVentaja = (item) =>
+    fila({
+        titulo: item.titulo,
+        resumen: item.resumen,
+        boton: botonAdmin(`${PREFIJO_EDITAR}${item.clave}`, "✏️ Editar", ButtonStyle.Primary),
+    });
+
+/** Pantalla V2 de ventajas: una fila por ventaja con su botón, selector de todas y paginación. */
+function buildVentajas(guildId, { pagina = 0, aviso = "", gremio = "" } = {}) {
+    const items = itemsVentajas(guildId);
+    const pag = paginarFilasAdmin(items, pagina, OPCIONES_VENTAJAS);
+    const todas = Object.keys(ventajas.VENTAJAS);
+    // Con más de 25 ventajas el desplegable no cabe: muestra las de la página actual y el resto sale en otras páginas.
+    const clavesSelect = todas.length <= 25 ? todas : pag.items.map((item) => item.clave);
+    const opciones = opcionesVentajas(guildId, clavesSelect);
+    const filas = [];
+    if (opciones.length) {
+        const select = new StringSelectMenuBuilder().setCustomId(ID_SELECT).setPlaceholder("Elige una ventaja").addOptions(opciones);
+        filas.push(new ActionRowBuilder().addComponents(select));
+    }
+    filas.push(
+        filaBotones(
+            botonAdmin("paneladmin_levels_home", "◀ Niveles", ButtonStyle.Secondary),
+            botonAdmin("paneladmin_home", "◀ Panel principal", ButtonStyle.Secondary),
+        ),
     );
-    const opciones = opcionesVentajas(guildId);
-    const etiquetas = opciones.reduce((n, opcion) => n + String(opcion.label).length, 0);
-    const presupuesto = Math.max(300, 4000 - SUFIJO_AYUDA.length - etiquetas - 180);
-    const pag = paginaDeTexto(lineas.join("\n"), presupuesto, pagina);
-    const embed = new EmbedBuilder().setTitle("🎁 Ventajas por nivel").setDescription(`${pag.texto}${SUFIJO_AYUDA}`).setColor(COLOR);
-    if (pag.paginas > 1) embed.setFooter({ text: `Página ${pag.pagina + 1}/${pag.paginas}` });
-    const select = new StringSelectMenuBuilder().setCustomId(ID_SELECT).setPlaceholder("Elige una ventaja").addOptions(opciones);
-    const row = new ActionRowBuilder().addComponents(select);
     const paginas = filaPaginasTexto(LINEA_PAGINAS, pag);
-    return { embeds: [embed], components: paginas ? [row, paginas] : [row] };
+    if (paginas) filas.push(paginas);
+    return pantallaAdmin({
+        seccion: "niveles",
+        titulo: "## 🎁 Ventajas por nivel",
+        tituloDibujo: "VENTAJAS POR NIVEL",
+        detalle: "Escalones por nivel que da cada ventaja",
+        gremio,
+        bloques: [aviso, AYUDA].filter(Boolean),
+        elementos: pag.items.map(filaVentaja),
+        pie: pag.paginas > 1 ? `-# Página ${pag.pagina + 1}/${pag.paginas}` : null,
+        filas,
+    });
+}
+
+async function vistaVentajas(interaction, pagina = 0, aviso = "") {
+    const gremio = gremioDe(interaction);
+    await responderPantallaAdmin(interaction, () => buildVentajas(interaction.guildId, { pagina, aviso, gremio }), { edicion: true });
+    return true;
 }
 
 async function boton(interaction) {
     const id = interaction.customId;
-    if (id === "paneladmin_levels_ventajas") {
-        await interaction.update(vistaVentajas(interaction.guildId, 0));
-        return true;
-    }
+    if (id === "paneladmin_levels_ventajas") return vistaVentajas(interaction, 0);
     const pagina = paginaDeId(LINEA_PAGINAS, id);
-    if (pagina === null) return false;
-    await interaction.update(vistaVentajas(interaction.guildId, pagina));
-    return true;
+    if (pagina !== null) return vistaVentajas(interaction, pagina);
+    if (id.startsWith(PREFIJO_EDITAR)) return abrirModalVentaja(interaction, id.slice(PREFIJO_EDITAR.length));
+    return false;
 }
 
-/** Al elegir una ventaja en el selector se abre su formulario con los escalones actuales. */
-async function selectTexto(interaction) {
-    if (interaction.customId !== ID_SELECT) return false;
-    const clave = interaction.values[0];
+/** Abre el formulario de una ventaja con sus escalones actuales (desde el selector o desde su fila). */
+async function abrirModalVentaja(interaction, clave) {
     const ventaja = ventajas.VENTAJAS[clave];
     if (!ventaja) {
         await interaction.reply(efimero("Esa ventaja no existe."));
@@ -75,6 +132,12 @@ async function selectTexto(interaction) {
     return true;
 }
 
+/** Al elegir una ventaja en el selector se abre su formulario con los escalones actuales. */
+async function selectTexto(interaction) {
+    if (interaction.customId !== ID_SELECT) return false;
+    return abrirModalVentaja(interaction, interaction.values[0]);
+}
+
 async function modal(interaction) {
     const id = interaction.customId;
     if (!id.startsWith(PREFIJO_MODAL)) return false;
@@ -85,6 +148,11 @@ async function modal(interaction) {
         return true;
     }
     const guildId = interaction.guildId;
+    const gremio = gremioDe(interaction);
+    const responder = (aviso) => {
+        const pagina = paginaDeItemAdmin(itemsVentajas(guildId), (item) => item.clave === clave, OPCIONES_VENTAJAS);
+        return responderFormulario(interaction, () => buildVentajas(guildId, { pagina, aviso, gremio }));
+    };
     const texto = interaction.fields.getTextInputValue("escalones").trim();
     if (!texto) {
         ventajas.restablecerEscalones(guildId, clave);
@@ -94,14 +162,12 @@ async function modal(interaction) {
             action: "xp.ventaja.reset",
             details: { ventaja: clave },
         });
-        await interaction.reply(efimero(`✅ **${ventaja.nombre}** vuelve a sus escalones por defecto.`));
+        await responder(`✅ **${ventaja.nombre}** vuelve a sus escalones por defecto.`);
         return true;
     }
     const escalones = ventajas.parsearEscalones(texto);
     if (!escalones) {
-        await interaction.reply(
-            efimero("❌ Escalones inválidos. Usa `nivel:valor` enteros positivos, con niveles crecientes (ejemplo: `12:5, 20:10`)."),
-        );
+        await responder("❌ Escalones inválidos. Usa `nivel:valor` enteros positivos, con niveles crecientes (ejemplo: `12:5, 20:10`).");
         return true;
     }
     ventajas.guardarEscalones(guildId, clave, escalones);
@@ -111,7 +177,7 @@ async function modal(interaction) {
         action: "xp.ventaja.set",
         details: { ventaja: clave, escalones },
     });
-    await interaction.reply(efimero(`✅ **${ventaja.nombre}**: ${ventajas.describirEscalones(clave, escalones)}.`));
+    await responder(`✅ **${ventaja.nombre}**: ${ventajas.describirEscalones(clave, escalones)}.`);
     return true;
 }
 

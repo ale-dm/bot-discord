@@ -9,7 +9,9 @@
 // las de Impuestos, patrimonio, meta y sueldos de #1350 (reglas con tramos y botón por fila, meta guardada, regla
 // inexistente, página 2, patrimonio con exentos, sueldos con Editar, sueldo quitado y regla o rol que ya no existe) y
 // las de Niveles y XP de #1351 (portada por secciones, configuración por filas con y sin canal o racha, usuarios,
-// ignorados vacío, con filas y en la página 2, multiplicador guardado desde la página 2 y vista previa de la curva).
+// ignorados vacío, con filas y en la página 2, multiplicador guardado desde la página 2 y vista previa de la curva) y
+// las de Recompensas y Ventajas de #1352 (filas con su acción, sin recompensas, rol borrado, quitar desde la fila,
+// búsqueda paginada y sesión caducada, 80 recompensas, ventajas normales y con escalones largos paginadas).
 // Además saca las cabeceras dibujadas por sección
 // de la base visual (#1345), con su caso de servidor sin nombre y con nombre muy largo. Todo sale de los payloads
 // reales de los manejadores de /paneladmin (con su adaptador V2), con datos inventados y BD en memoria, sin Discord.
@@ -41,6 +43,7 @@ const tramos = require("../src/systems/impuestos/tramos");
 const sueldos = require("../src/systems/sueldos");
 const vozDiccionario = require("../src/systems/vozDiccionario");
 const xp = require("../src/systems/xpSystem");
+const ventajas = require("../src/systems/ventajas");
 const panelStats = require("../src/adminPanel/estadisticas");
 const dibujoAdmin = require("../src/adminPanel/dibujo");
 const paneladmin = require("../src/commands/admin/paneladmin");
@@ -812,6 +815,131 @@ async function guardarPanel1351() {
     );
 }
 
+async function guardarPanel1352() {
+    const base = "g-muestra-1352";
+    const boton = async (archivo, nombre, guildId, customId, extra = {}) => {
+        const it = interaccion1351(guildId, { customId, ...extra });
+        await paneladmin.handleButton(it.client, it);
+        await guardarPantalla(archivo, nombre, ultimo(it.editReply) || ultimo(it.update) || ultimo(it.reply));
+    };
+    const modal = async (archivo, nombre, guildId, customId, values, extra = {}) => {
+        const it = interaccion1351(guildId, {
+            customId,
+            fields: {
+                getTextInputValue: (id) => values[id] ?? "",
+                getSelectedRoles: () => (values.role_id ? new Map([[values.role_id, {}]]) : null),
+            },
+            ...extra,
+        });
+        await paneladmin.handleModal(it.client, it);
+        await guardarPantalla(archivo, nombre, ultimo(it.editReply) || ultimo(it.update) || ultimo(it.reply));
+    };
+    const rol = (i) => `8100000000000000${String(i).padStart(2, "0")}`;
+
+    const gFilas = `${base}-filas`;
+    xp.setReward(gFilas, 5, rol(1), "Aprendiz");
+    xp.setRewardDescription(gFilas, 5, rol(1), "Entra al gremio de los exploradores", "🚶");
+    xp.setReward(gFilas, 10, rol(2), "Veterano");
+    const roles = [
+        { id: rol(1), name: "Aprendiz", position: 5 },
+        { id: rol(2), name: "Veterano", position: 4 },
+        { id: rol(3), name: "Moderador del bosque encantado y de los caminos secretos", position: 3 },
+    ];
+    await boton("1352-01-recompensas-filas", "Panel admin · Recompensas por filas con su acción", gFilas, "paneladmin_levels_rewards", {
+        roles,
+    });
+    await boton(
+        "1352-02-recompensas-vacio",
+        "Panel admin · Recompensas sin ninguna configurada",
+        `${base}-vacio`,
+        "paneladmin_levels_rewards",
+    );
+    await boton(
+        "1352-03-recompensas-rol-borrado",
+        "Panel admin · Recompensas con un rol que ya no existe",
+        gFilas,
+        "paneladmin_levels_rewards",
+        { roles: roles.slice(0, 1) },
+    );
+    await boton(
+        "1352-04-recompensas-quitar-fila",
+        "Panel admin · Recompensa quitada desde su fila",
+        gFilas,
+        `paneladmin_levels_reward_rowremove_5_${rol(1)}`,
+        { roles },
+    );
+
+    const gMuchas = `${base}-muchas`;
+    const roles80 = [];
+    for (let nivel = 1; nivel <= 80; nivel++) {
+        const roleId = `820000000000${String(nivel).padStart(5, "0")}`;
+        const nombre = `Rol del nivel ${nivel} con un nombre bastante largo del bosque`;
+        roles80.push({ id: roleId, name: nombre, position: 90 - nivel });
+        xp.setReward(gMuchas, nivel, roleId, nombre);
+        xp.setRewardDescription(gMuchas, nivel, roleId, `Desbloquea el contenido del nivel ${nivel} ` + "x".repeat(120), "🔓");
+    }
+    await boton(
+        "1352-05-recompensas-80-pagina-1",
+        "Panel admin · 80 recompensas con descripciones largas",
+        gMuchas,
+        "paneladmin_levels_rewards",
+        {
+            roles: roles80,
+        },
+    );
+    await boton("1352-06-recompensas-80-ultima", "Panel admin · 80 recompensas: última página", gMuchas, "paneladmin_levels_rewards_p_15", {
+        roles: roles80,
+    });
+
+    const gBuscar = `${base}-buscar`;
+    const rolesBuscar = [];
+    for (let i = 1; i <= 30; i++) {
+        rolesBuscar.push({ id: `8300000000000000${String(i).padStart(2, "0")}`, name: `Moderador ${i}`, position: 40 - i });
+    }
+    await modal(
+        "1352-07-buscar-rol-pagina-1",
+        "Panel admin · Buscar rol: resultados paginados",
+        gBuscar,
+        "paneladmin_levels_reward_search_modal",
+        { nivel: "12", query: "moderador" },
+        { roles: rolesBuscar },
+    );
+    const buscar = interaccion1351(gBuscar, {
+        customId: "paneladmin_levels_reward_search_page_12_1",
+        roles: rolesBuscar,
+    });
+    await paneladmin.handleButton(buscar.client, buscar);
+    await guardarPantalla(
+        "1352-08-buscar-rol-pagina-2",
+        "Panel admin · Buscar rol: página 2",
+        ultimo(buscar.editReply) || ultimo(buscar.update),
+    );
+    await boton(
+        "1352-09-buscar-rol-caducada",
+        "Panel admin · Buscar rol con la sesión caducada",
+        `${base}-caducada`,
+        "paneladmin_levels_reward_search_page_12_0",
+    );
+
+    const gVentajas = `${base}-ventajas`;
+    await boton("1352-10-ventajas-filas", "Panel admin · Ventajas por filas con sus escalones", gVentajas, "paneladmin_levels_ventajas");
+    const gLargas = `${base}-ventajas-largas`;
+    const largos = Array.from({ length: 20 }, (_, i) => [i * 10 + 1, 123456789]);
+    for (const clave of Object.keys(ventajas.VENTAJAS)) ventajas.guardarEscalones(gLargas, clave, largos);
+    await boton(
+        "1352-11-ventajas-largas-pagina-1",
+        "Panel admin · Ventajas con escalones enormes paginadas",
+        gLargas,
+        "paneladmin_levels_ventajas",
+    );
+    await boton(
+        "1352-12-ventajas-largas-pagina-2",
+        "Panel admin · Ventajas con escalones enormes: página 2",
+        gLargas,
+        "paneladmin_levels_ventajas_p_1",
+    );
+}
+
 async function main() {
     panelStats.opciones.ahora = () => AHORA;
     prepararDatos();
@@ -869,6 +997,7 @@ async function main() {
     await guardarPanel1349();
     await guardarPanel1350();
     await guardarPanel1351();
+    await guardarPanel1352();
 }
 
 main().catch((e) => {

@@ -1,7 +1,7 @@
-// Panel admin → Niveles → 🎭 Recompensas: roles que se dan al llegar a un nivel (por selector, por
-// búsqueda de nombre o por ID) y su descripción.
+// Panel admin → Niveles → 🎭 Recompensas (#1352): roles que se dan al llegar a un nivel (por selector, por búsqueda
+// de nombre o por ID) y su descripción, en filas de Components V2 con su acción y paginadas. Mismos ids, modales,
+// validaciones y auditoría; los formularios vuelven a la página desde la que se abrieron con su aviso.
 const {
-    EmbedBuilder,
     ActionRowBuilder,
     ButtonBuilder,
     ButtonStyle,
@@ -11,25 +11,44 @@ const {
 } = require("discord.js");
 const xp = require("../../systems/xpSystem");
 const { simpleModal, modalConCampos, rolElegido, auditar } = require("../common");
-const { paginaDeLista, paginaDeTexto, filaPaginasTexto, paginaDeId } = require("../../paneles/menuPaginado");
+const { paginaDeLista } = require("../../paneles/menuPaginado");
 const { CacheLimitada } = require("../../core/cacheLimitada");
+const {
+    COLOR_ERROR,
+    avisoAdmin,
+    pantallaAdmin,
+    responderPantallaAdmin,
+    responderFormulario,
+    boton: botonAdmin,
+    filaBotones,
+    paginaDeItemAdmin,
+    paginaDeId,
+} = require("../pantallaAdmin");
+const { PAGINAS_RECOMPENSAS, OPCIONES_RECOMPENSAS, itemsRecompensas, buildRecompensas } = require("./recompensasVista");
 
 const rewardSearchSessions = new CacheLimitada({ max: 200 });
+const gremioDe = (interaction) => interaction.guild?.name || "";
 
-function buildRewardRoleSearchPayload(guild, userId, nivel, page = 0) {
+async function vistaRecompensas(interaction, pagina = 0, aviso = "") {
+    const gremio = gremioDe(interaction);
+    await responderPantallaAdmin(
+        interaction,
+        () => buildRecompensas(interaction.guildId, { guild: interaction.guild, pagina, aviso, gremio }),
+        { edicion: true },
+    );
+    return true;
+}
+
+function buildRewardRoleSearchPayload(guild, userId, nivel, page = 0, { gremio = "" } = {}) {
     const key = `${guild.id}:${userId}:${nivel}`;
     const session = rewardSearchSessions.get(key);
-    if (!session) {
-        return { content: "Sesión caducada. Repite la búsqueda.", components: [], flags: MessageFlags.Ephemeral };
-    }
+    if (!session) return avisoAdmin("Sesión caducada. Repite la búsqueda.", { color: COLOR_ERROR });
 
     const allRoleIds = session.roleIds || [];
-    const pageSize = 25;
-    const pag = paginaDeLista(allRoleIds, page, { tamano: pageSize });
+    const pag = paginaDeLista(allRoleIds, page, { tamano: 25 });
     const maxPage = pag.paginas - 1;
     const safePage = pag.pagina;
-    const sliceIds = pag.items;
-    const options = sliceIds
+    const options = pag.items
         .map((roleId) => guild.roles.cache.get(roleId))
         .filter(Boolean)
         .map((role) => ({ label: role.name.slice(0, 100), value: role.id }));
@@ -47,7 +66,6 @@ function buildRewardRoleSearchPayload(guild, userId, nivel, page = 0) {
             ),
         );
     }
-
     rows.push(
         new ActionRowBuilder().addComponents(
             new ButtonBuilder()
@@ -62,51 +80,17 @@ function buildRewardRoleSearchPayload(guild, userId, nivel, page = 0) {
                 .setDisabled(safePage >= maxPage),
         ),
     );
+    rows.push(filaBotones(botonAdmin("paneladmin_levels_rewards", "◀ Recompensas", ButtonStyle.Secondary)));
 
-    if (options.length === 0) {
-        return { content: `No encontré roles para "${session.query}"`, components: rows, flags: MessageFlags.Ephemeral };
-    }
-
-    return {
-        content: `Resultados para "${session.query}" (LVL ${nivel})`,
-        components: rows,
-        flags: MessageFlags.Ephemeral,
-    };
-}
-
-const PRESUPUESTO_RECOMPENSAS = 3300;
-const LINEA_PAGINAS_RECOMPENSAS = "paneladmin_levels_rewards_p_";
-
-async function vistaRecompensas(interaction, pagina = 0) {
-    const rewards = xp.getRewards(interaction.guildId);
-    const lines = rewards.length
-        ? rewards
-              .map((r) => `• **LVL ${r.nivel}** → <@&${r.roleId}>${r.descripcion ? ` — ${r.emoji || "🔓"} ${r.descripcion}` : ""}`)
-              .join("\n")
-        : "No hay recompensas configuradas.";
-    const pag = paginaDeTexto(lines, PRESUPUESTO_RECOMPENSAS, pagina);
-    const embed = new EmbedBuilder()
-        .setTitle("🎭 Recompensas de niveles")
-        .setDescription(pag.texto)
-        .addFields({
-            name: "No aparece un rol",
-            value: "Usa **Añadir por ID** para asignarlo por mención/ID cuando no salga en el selector.",
-        })
-        .setColor(0x9b59b6);
-    if (pag.paginas > 1) embed.setFooter({ text: `Página ${pag.pagina + 1}/${pag.paginas}` });
-    const row = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("paneladmin_levels_reward_add").setLabel("➕ Añadir/editar").setStyle(ButtonStyle.Primary),
-        new ButtonBuilder().setCustomId("paneladmin_levels_reward_search").setLabel("🔎 Buscar rol").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId("paneladmin_levels_reward_add_manual").setLabel("🆔 Añadir por ID").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId("paneladmin_levels_reward_remove").setLabel("🗑️ Quitar").setStyle(ButtonStyle.Danger),
-    );
-    const row2 = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("paneladmin_levels_reward_desc").setLabel("📝 Descripción").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId("paneladmin_levels_home").setLabel("◀ Niveles").setStyle(ButtonStyle.Secondary),
-    );
-    const paginas = filaPaginasTexto(LINEA_PAGINAS_RECOMPENSAS, pag);
-    await interaction.update({ embeds: [embed], components: paginas ? [row, row2, paginas] : [row, row2] });
-    return true;
+    return pantallaAdmin({
+        seccion: "niveles",
+        titulo: `## 🔎 Rol para LVL ${nivel}`,
+        sinDibujo: true,
+        gremio,
+        bloques: [options.length === 0 ? `No encontré roles para "${session.query}"` : `Resultados para "${session.query}" (LVL ${nivel})`],
+        filas: rows,
+        efimero: true,
+    });
 }
 
 // Los formularios que abren los botones de la vista de recompensas.
@@ -160,17 +144,47 @@ async function paginarBusqueda(interaction, id) {
     const parts = id.split("_");
     const nivel = parseInt(parts[parts.length - 2], 10);
     const page = parseInt(parts[parts.length - 1], 10);
-    // Al editar no se mandan los flags (el mensaje ya es privado; lo privado no se puede cambiar).
-    const { flags: _flags, ...payload } = buildRewardRoleSearchPayload(interaction.guild, interaction.user.id, nivel, page);
-    await interaction.update(payload);
+    const gremio = gremioDe(interaction);
+    await responderPantallaAdmin(
+        interaction,
+        () => buildRewardRoleSearchPayload(interaction.guild, interaction.user.id, nivel, page, { gremio }),
+        { edicion: true },
+    );
+    return true;
+}
+
+async function quitarRecompensaFila(interaction, nivel, roleId) {
+    const guildId = interaction.guildId;
+    const items = itemsRecompensas(guildId, interaction.guild);
+    const coincide = (item) => item.nivel === nivel && String(item.roleId) === String(roleId);
+    const existia = items.some(coincide);
+    const pagina = existia ? paginaDeItemAdmin(items, coincide, OPCIONES_RECOMPENSAS) : 0;
+    if (existia) {
+        xp.removeReward(guildId, nivel, roleId);
+        auditar(interaction, "xp.reward.remove", { nivel, roleId });
+    }
+    const aviso = existia ? `✅ Recompensa <@&${roleId}> quitada en LVL ${nivel}.` : "Esa recompensa ya no estaba configurada.";
+    return vistaRecompensas(interaction, pagina, aviso);
+}
+
+function paginaDeRecompensa(guildId, guild, coincide) {
+    const items = itemsRecompensas(guildId, guild);
+    return items.some(coincide) ? paginaDeItemAdmin(items, coincide, OPCIONES_RECOMPENSAS) : 0;
+}
+
+async function responderRecompensas(interaction, guildId, { pagina = 0, aviso = "" } = {}) {
+    const gremio = gremioDe(interaction);
+    await responderFormulario(interaction, () => buildRecompensas(guildId, { guild: interaction.guild, pagina, aviso, gremio }));
     return true;
 }
 
 async function boton(interaction) {
     const id = interaction.customId;
     if (id === "paneladmin_levels_rewards") return vistaRecompensas(interaction, 0);
-    const paginaRecompensas = paginaDeId(LINEA_PAGINAS_RECOMPENSAS, id);
+    const paginaRecompensas = paginaDeId(PAGINAS_RECOMPENSAS, id);
     if (paginaRecompensas !== null) return vistaRecompensas(interaction, paginaRecompensas);
+    const quitar = /^paneladmin_levels_reward_rowremove_(\d+)_(\d+)$/.exec(id);
+    if (quitar) return quitarRecompensaFila(interaction, Number(quitar[1]), quitar[2]);
     const crearModal = MODALES_RECOMPENSAS.get(id);
     if (crearModal) {
         await interaction.showModal(crearModal());
@@ -231,13 +245,11 @@ async function accionDescModal(interaction, id, guildId) {
         return true;
     }
     auditar(interaction, "xp.reward.description", { nivel, roleId, emoji, descripcion });
-    await interaction.reply({
-        content: descripcion
-            ? `✅ LVL ${nivel} · <@&${roleId}> — ${emoji || "🔓"} ${descripcion}`
-            : `✅ Descripción quitada: <@&${roleId}> se muestra como rango.`,
-        flags: MessageFlags.Ephemeral,
-    });
-    return true;
+    const aviso = descripcion
+        ? `✅ LVL ${nivel} · <@&${roleId}> — ${emoji || "🔓"} ${descripcion}`
+        : `✅ Descripción quitada: <@&${roleId}> se muestra como rango.`;
+    const pagina = paginaDeRecompensa(guildId, interaction.guild, (item) => item.nivel === nivel && item.roleId === roleId);
+    return responderRecompensas(interaction, guildId, { pagina, aviso });
 }
 
 async function accionRemoveModal(interaction, id, guildId) {
@@ -250,13 +262,12 @@ async function accionRemoveModal(interaction, id, guildId) {
         if (!roleId) return true;
     }
 
+    const coincide = (item) => item.nivel === nivel && (!roleId || String(item.roleId) === String(roleId));
+    const pagina = paginaDeRecompensa(guildId, interaction.guild, coincide);
     xp.removeReward(guildId, nivel, roleId);
     auditar(interaction, "xp.reward.remove", { nivel, roleId });
-    await interaction.reply({
-        content: roleId ? `✅ Recompensa <@&${roleId}> quitada en LVL ${nivel}.` : `✅ Todas las recompensas de LVL ${nivel} quitadas.`,
-        flags: MessageFlags.Ephemeral,
-    });
-    return true;
+    const aviso = roleId ? `✅ Recompensa <@&${roleId}> quitada en LVL ${nivel}.` : `✅ Todas las recompensas de LVL ${nivel} quitadas.`;
+    return responderRecompensas(interaction, guildId, { pagina, aviso });
 }
 
 async function accionSearchModal(interaction, id, guildId) {
@@ -274,7 +285,12 @@ async function accionSearchModal(interaction, id, guildId) {
 
     const key = `${interaction.guildId}:${interaction.user.id}:${nivel}`;
     rewardSearchSessions.set(key, { query, roleIds: roles.map((r) => r.id), createdAt: Date.now() });
-    await interaction.reply(buildRewardRoleSearchPayload(interaction.guild, interaction.user.id, nivel, 0));
+    const gremio = gremioDe(interaction);
+    await responderPantallaAdmin(
+        interaction,
+        () => buildRewardRoleSearchPayload(interaction.guild, interaction.user.id, nivel, 0, { gremio }),
+        { edicion: false, efimero: true },
+    );
     return true;
 }
 
@@ -291,7 +307,13 @@ async function accionAddManualModal(interaction, id, guildId) {
         return true;
     }
 
-    return guardarRecompensa(interaction, guildId, nivel, role.id, role.name || "");
+    xp.setReward(guildId, nivel, role.id, role.name || "");
+    auditar(interaction, "xp.reward.set", { nivel, roleId: role.id });
+    const pagina = paginaDeRecompensa(guildId, interaction.guild, (item) => item.nivel === nivel && item.roleId === role.id);
+    return responderRecompensas(interaction, guildId, {
+        pagina,
+        aviso: `✅ Recompensa guardada: LVL ${nivel} → <@&${role.id}>`,
+    });
 }
 
 const ACCIONES_RECOMPENSAS_MODAL = [
