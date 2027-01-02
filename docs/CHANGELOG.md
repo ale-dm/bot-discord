@@ -12,9 +12,7 @@
   `scripts/muestra-paneladmin.js` (con `--solo-1359`) y muestras en `/var/tmp/dev/opencode/muestras-1359-1798887483/`
   (`1359-01-estadisticas-mensajes` a `1359-05-estadisticas-sin-cabecera`, PNG y HTML). Actualizados
   `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md`, `docs/planificacion/TAREAS.md` (T-196) y el mapa del panel.
-  Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2`: lint y formato en verde y 471 de 472
-  suites (5731 de 5732 tests); `tests/adminPanelBaseVisual.test.js` agotó su timeout de 5 s bajo carga en la ejecución
-  conjunta y pasa solo (18/18 en 0,9 s).
+  Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (472 suites, 5732 tests).
 
 ## 2027-01-02 (⚠️⏳📅🗳️ Panel admin: Moderación, Roles temporales, Calendario y Elecciones por filas, #1358)
 

@@ -90,7 +90,9 @@ test("en el panel se elige ⌨️ Comandos y usa los comandos registrados del bo
     const vista = texto(i.editReply.mock.calls[0][0]);
     expect(vista).toContain("## 📊 ⌨️ Comandos · 7 días");
     expect(vista).toContain("1. `/tts` · 1");
-    expect(vista).toContain("**Sin usar (1):** `/plex`");
+    expect(vista).toContain("### 👻 Sin usar (1)");
+    expect(vista).toContain("`/plex`");
+    expect(vista).not.toContain("**Más usados:**");
 });
 
 describe("importar de los logs", () => {

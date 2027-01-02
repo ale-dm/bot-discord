@@ -180,7 +180,9 @@ describe("📊 Estadísticas con el diseño nuevo", () => {
         const p = await pulsar("paneladmin_stats_ver_comandos_90", { guildId: g, guild, client });
         expect(texto(p)).toContain("## 📊 ⌨️ Comandos · 90 días");
         expect(texto(p)).toContain("### ⌨️ Más usados");
-        expect(texto(p)).toContain("### 👻 Sin usar");
+        expect(texto(p)).toContain("### 👻 Sin usar (120)");
+        expect(texto(p)).not.toContain("**Más usados:**");
+        expect(texto(p)).not.toContain("**Sin usar");
         expect(texto(p)).toContain("1. `/tts` · 1");
         expect(botones(p).find((b) => b.custom_id === "paneladmin_stats_ver_comandos_90").disabled).toBe(true);
         expect(p.files.find((f) => f.name === "estadisticas.png").attachment.length).toBe(200000);

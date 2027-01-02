@@ -88,12 +88,12 @@ function seccionesResumen(p, registrados = []) {
     const sinUsar = comandosSinUsar(p.ranking, registrados);
     secciones.push({
         titulo: "⌨️ Más usados",
-        lineas: ["**Más usados:**", ...(top.length ? top : ["Ninguno todavía."])],
+        lineas: top.length ? top : ["Ninguno todavía."],
     });
     if (sinUsar.length) {
         secciones.push({
-            titulo: "👻 Sin usar",
-            lineas: [`**Sin usar (${sinUsar.length}):** ${sinUsar.map((n) => `\`/${n}\``).join(" ")}`],
+            titulo: `👻 Sin usar (${sinUsar.length})`,
+            lineas: [sinUsar.map((n) => `\`/${n}\``).join(" ")],
         });
     }
     return secciones;
