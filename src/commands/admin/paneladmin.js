@@ -4,7 +4,8 @@ const { interaccionV2 } = require("../../paneles/v2");
 
 const log = createLogger("PanelAdmin");
 const { isAdmin } = require("../../adminPanel/common");
-const { buildMainEmbed, buildMainRows } = require("../../adminPanel/views");
+const { handleInicioButton, construirPortada } = require("../../adminPanel/intermedias");
+const { responderPantallaAdmin } = require("../../adminPanel/pantallaAdmin");
 const { handleBankButton, handleBankModal, handleBankUserSelect } = require("../../adminPanel/bank");
 const {
     handleLevelsButton,
@@ -138,7 +139,7 @@ module.exports = {
                 await interaction.reply({ content: "No tienes permisos para usar este comando.", flags: MessageFlags.Ephemeral });
                 return;
             }
-            await interaction.reply({ embeds: [buildMainEmbed(client)], components: buildMainRows(), flags: MessageFlags.Ephemeral });
+            await responderPantallaAdmin(interaction, () => construirPortada(interaction), { edicion: false, efimero: true });
         } catch (err) {
             log.error(`run falló (${interaction.customId || "/paneladmin"}):`, err);
             try {
@@ -177,11 +178,7 @@ module.exports = {
             handleEleccionesButton,
             handleEconomiaExtraButton,
         ],
-        async (client, interaction) => {
-            if (interaction.customId !== "paneladmin_home") return false;
-            await interaction.update({ embeds: [buildMainEmbed(client)], components: buildMainRows() });
-            return true;
-        },
+        async (client, interaction) => handleInicioButton(interaction),
     ),
 
     handleModal: manejador("handleModal", "Error al procesar formulario.", [

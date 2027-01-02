@@ -1,4 +1,5 @@
-// 📸 Muestras reales del panel admin en Components V2 (#1343 y #1344): portada, una sección (catálogo y Config Global),
+// 📸 Muestras reales del panel admin en Components V2 (#1343, #1344 y #1346): portada con su cabecera dibujada y las
+// cuatro pantallas intermedias, una sección (catálogo y Config Global),
 // una confirmación, el resultado de una acción, Estadísticas con su gráfica y los casos largos paginados (primera y
 // última página): ficha de perfil lleno, ACL con 100 reglas, Plex con 40 vínculos, impuestos con 100 reglas y
 // pronunciación con 50 entradas. Además saca las cabeceras dibujadas por sección de la base visual (#1345), con
@@ -28,6 +29,7 @@ const guildSettings = require("../src/systems/guildSettings");
 const plexLinks = require("../src/systems/plexLinks");
 const impuestos = require("../src/systems/impuestos");
 const vozDiccionario = require("../src/systems/vozDiccionario");
+const xp = require("../src/systems/xpSystem");
 const panelStats = require("../src/adminPanel/estadisticas");
 const dibujoAdmin = require("../src/adminPanel/dibujo");
 const paneladmin = require("../src/commands/admin/paneladmin");
@@ -168,8 +170,35 @@ function prepararDatos() {
     db.prepare("INSERT OR IGNORE INTO banco (userId, saldo, enMano, negro) VALUES (?, 1200, 350, 40)").run(VICTIMA);
     const movimiento = db.prepare("INSERT INTO historial (userId, fecha, descripcion, cantidad, tipo) VALUES (?, ?, ?, ?, 'casino')");
     for (let i = 0; i < 6; i++) {
-        movimiento.run(VICTIMA, new Date(AHORA - i * 3600 * 1000).toISOString(), `Apuesta en la ruleta #${i + 1}`, i % 2 ? 120 : -50);
+        movimiento.run(VICTIMA, new Date(Date.now() - i * 3600 * 1000).toISOString(), `Apuesta en la ruleta #${i + 1}`, i % 2 ? 120 : -50);
     }
+
+    // 📈 Niveles: recompensas y un canal ignorado; 📣 Comunidad, 🎬 Plex y 🔊 Sonidos con algunos datos.
+    xp.setReward(G, 5, "123456789012345678", "Aprendiz");
+    xp.setReward(G, 10, "223456789012345678", "Veterano");
+    xp.addIgnoredChannel(G, "323456789012345678", "general");
+    db.prepare("INSERT INTO sugerencias (guildId, userId, texto, creada_en) VALUES (?, ?, ?, ?)").run(
+        G,
+        VICTIMA,
+        "Una idea para el servidor",
+        Date.now(),
+    );
+    plexLinks.setLink(G, "111111111111111111", "plex-1", "AnaPlex");
+    plexLinks.setLink(G, "222222222222222222", "plex-2", "LuisPlex");
+    const canalPermitido = db.prepare("INSERT INTO plex_allowed_channels (guildId, channelId, channelName) VALUES (?, ?, ?)");
+    canalPermitido.run(G, "canal-1", "general");
+    canalPermitido.run(G, "canal-2", "cine");
+    const sonido = db.prepare("INSERT INTO sonidos (guildId, nombre, archivo, creado_por, creado_en) VALUES (?, ?, ?, ?, ?)");
+    for (const nombre of ["Risa", "Tambor", "Campana"]) sonido.run(G, nombre, `${nombre}.mp3`, ADMIN, Date.now());
+    db.prepare(
+        "INSERT INTO apuestas_partidos (match_id, home_team, away_team, start_time, estado, deporte) VALUES ('muestra-m1', 'Local', 'Visitante', ?, 'abierto', 'laliga')",
+    ).run(new Date(Date.now() + 3600 * 1000).toISOString());
+    db.prepare(
+        "INSERT INTO apuestas_usuario (user_id, match_id, eleccion, cantidad, cuota, pagado) VALUES (?, 'muestra-m1', 'home', 100, 2.1, 0)",
+    ).run(VICTIMA);
+    db.prepare(
+        "INSERT INTO quinielas (deporte, jornada, estado, creador_id, creada_en) VALUES ('laliga', 'Jornada de muestra', 'abierta', ?, ?)",
+    ).run(ADMIN, new Date().toISOString());
 
     // 🛒 Objetos del catálogo.
     const objeto = db.prepare(
@@ -247,7 +276,19 @@ async function main() {
 
     const portada = interaccion({ customId: "", isButton: () => false });
     await paneladmin.run(portada.client, portada);
-    await guardarPantalla("01-portada", "Panel admin · portada", ultimo(portada.reply));
+    await guardarPantalla("01-portada", "Panel admin · portada", ultimo(portada.editReply));
+
+    const intermedias = [
+        ["01b-banco", "Panel admin · Banco y economía", "paneladmin_bank_home"],
+        ["01c-niveles-pase", "Panel admin · Niveles y pase", "paneladmin_niveles_pase_home"],
+        ["01d-plex-seerr-comunidad", "Panel admin · Plex, Seerr y comunidad", "paneladmin_media_home"],
+        ["01e-sistema-sonidos", "Panel admin · Sistema y sonidos", "paneladmin_sistema_home"],
+    ];
+    for (const [archivo, nombre, id] of intermedias) {
+        const it = interaccion({ customId: id });
+        await paneladmin.handleButton(it.client, it);
+        await guardarPantalla(archivo, nombre, ultimo(it.editReply));
+    }
 
     const catalogo = interaccion({ customId: "paneladmin_cat_home" });
     await paneladmin.handleButton(catalogo.client, catalogo);

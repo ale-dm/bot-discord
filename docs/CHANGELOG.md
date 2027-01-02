@@ -1,3 +1,27 @@
+## 2027-01-02 (🧭 Panel admin: portada por secciones con dibujo, #1346)
+
+- **Portada por secciones** en `src/adminPanel/portada.js` (y `paneladmin.js` usando `responderPantallaAdmin`): cabecera
+  dibujada, 🗂️ Secciones con las 7 filas —🏦 Banco y economía, 📈 Niveles y pase, 🛒 Catálogo y tienda, ⚽ Apuestas,
+  🎬 Plex, Seerr y comunidad, ⚙️ Configuración global y 🩺 Sistema y sonidos— con su resumen y **Abrir ▸**, y abajo
+  **🧾 Auditoría** y **🔄 Refrescar** (`paneladmin_home`). Los resúmenes son consultas de solo lectura y baratas, sin
+  auditoría ni APIs de fuera, con singular y plural y ceros legibles; si uno falla, esa fila sale con «Sin resumen
+  disponible». La fila de Configuración global deja ver moderación, calendario, elecciones, tickets y sorteos.
+- **Pantallas intermedias** (`src/adminPanel/intermedias.js` y `bancoHome.js`): `paneladmin_bank_home` con las 5 acciones
+  de banco, `paneladmin_niveles_pase_home` (niveles y pase), `paneladmin_media_home` (Plex, Seerr y comunidad) y
+  `paneladmin_sistema_home` (sistema y sonidos); cada destino en su fila con **Abrir ▸** y **◀ Panel principal**. Todo
+  lo que estaba en la portada sigue a dos pulsaciones como mucho y se conservan todos los `customId` existentes; la
+  intermedia de banco queda aparte para rehacerla en la fase 3. Corregidos los subtítulos de las cabeceras de comunidad
+  y configuración en `src/adminPanel/dibujo/cabecera.js` para que digan lo que de verdad hay en cada sección.
+- **Tests, muestras y documentación**: nuevo `tests/adminPanelPortada.test.js` (portada e intermedias, recorrido a dos
+  pulsaciones y vuelta, servidor sin datos y singular/plural, fallo de un resumen y del dibujo, sin permiso, mensaje
+  antiguo propio y caída a privado, Refrescar dos veces reutilizando el adjunto por `interaccionV2`, limpieza del
+  adjunto al pasar a una pantalla sin imagen, 40/4000 con nombre largo y `customId` únicos); actualizados
+  `tests/adminPanelV2.test.js` y `tests/parte8Admin.test.js` para la portada nueva. `scripts/muestra-paneladmin.js` saca
+  la portada y las cuatro intermedias en `/var/tmp/dev/opencode/muestras-1346/` (`01-portada`, `01b-banco`,
+  `01c-niveles-pase`, `01d-plex-seerr-comunidad` y `01e-sistema-sonidos`, PNG y HTML). Actualizados
+  `docs/FUNCIONALIDADES.md`, `docs/planificacion/TAREAS.md` (T-183) y `docs/SIGUIENTES_PASOS.md` (cierra la fase 2 de
+  #1370). Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (460 suites, 5516 tests).
+
 ## 2027-01-02 (🎨 Panel admin: base visual V2 y cabeceras dibujadas, #1345)
 
 - **Base común de pantallas del panel** en `src/adminPanel/pantallaAdmin.js`: `pantallaAdmin` monta la pantalla V2 con

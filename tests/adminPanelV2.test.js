@@ -6,6 +6,7 @@ const { MessageFlags } = require("discord.js");
 const paneladmin = require("../src/commands/admin/paneladmin");
 const guildSettings = require("../src/systems/guildSettings");
 const panel = require("../src/adminPanel/estadisticas");
+const dibujoAdmin = require("../src/adminPanel/dibujo");
 const tts = require("../src/services/tts");
 const { FLAG_V2 } = require("../src/paneles/v2");
 const { contarLimites } = require("./helpers/limitesV2");
@@ -16,6 +17,7 @@ const EPHEMERAL = MessageFlags.Ephemeral;
 const ultimo = (mock) => mock.mock.calls.at(-1)[0];
 
 beforeEach(() => {
+    jest.spyOn(dibujoAdmin, "renderizarCabecera").mockResolvedValue(Buffer.from("png-falso"));
     panel._vaciarCache();
     panel.opciones.render = jest.fn(() => Buffer.from("png-falso"));
     panel.opciones.ahora = () => Date.parse("2026-10-24T10:00:00.000Z");
@@ -75,25 +77,28 @@ function comprobarEdicion(payload, nombre = "edición") {
 }
 
 describe("adaptador V2 del panel admin", () => {
-    test("run abre la portada en V2, privada, con el mismo contenido y botones", async () => {
+    test("run abre la portada en V2, privada, con sus secciones y botones", async () => {
         const i = interaccion({ isButton: () => false, customId: "" });
         await paneladmin.run(i.client, i);
-        const p = ultimo(i.reply);
+        expect(i.deferReply).toHaveBeenCalledWith({ flags: EPHEMERAL });
+        const p = ultimo(i.editReply);
         expect(p.flags & FLAG_V2).toBe(FLAG_V2);
-        expect(p.flags & EPHEMERAL).toBe(EPHEMERAL);
-        expect(p).not.toHaveProperty("content");
-        expect(p).not.toHaveProperty("embeds");
-        expect(texto(p)).toContain("## 🛠️ Panel Admin");
-        expect(texto(p)).toContain("**👥 Usuarios banco**");
+        expect(p.flags & EPHEMERAL).toBe(0);
+        expect(p.content).toBeNull();
+        expect(p.embeds).toEqual([]);
+        expect(p.attachments).toEqual([]);
+        expect(texto(p)).toContain("🗂️ Secciones");
+        expect(texto(p)).toContain("Banco y economía");
         expect(ids(p)).toEqual(
             expect.arrayContaining([
-                "paneladmin_bank_modificar",
-                "paneladmin_levels_home",
+                "paneladmin_bank_home",
+                "paneladmin_niveles_pase_home",
                 "paneladmin_cfg_home",
                 "paneladmin_cat_home",
-                "paneladmin_sis_home",
-                "paneladmin_sonidos_home",
-                "paneladmin_pase_home",
+                "paneladmin_media_home",
+                "paneladmin_sistema_home",
+                "paneladmin_audit",
+                "paneladmin_home",
             ]),
         );
         comprobarLimites(p, "portada");
@@ -103,13 +108,14 @@ describe("adaptador V2 del panel admin", () => {
         const viejo = { id: "msg-viejo", content: "texto viejo", embeds: [{ data: { title: "Panel antiguo" } }] };
         const a = interaccion({ customId: "paneladmin_home", message: viejo });
         await paneladmin.handleButton(a.client, a);
-        const p1 = ultimo(a.update);
+        expect(a.deferUpdate).toHaveBeenCalledWith();
+        const p1 = ultimo(a.editReply);
         comprobarEdicion(p1, "home desde mensaje viejo");
-        expect(texto(p1)).toContain("## 🛠️ Panel Admin");
+        expect(texto(p1)).toContain("🗂️ Secciones");
 
         const b = interaccion({ customId: "paneladmin_home", message: viejo });
         await paneladmin.handleButton(b.client, b);
-        const p2 = ultimo(b.update);
+        const p2 = ultimo(b.editReply);
         comprobarEdicion(p2, "home otra vez");
         expect(p2.attachments).not.toBe(p1.attachments);
     });
@@ -126,17 +132,17 @@ describe("adaptador V2 del panel admin", () => {
     test("si Discord no deja editar el mensaje viejo, se abre la misma pantalla en privado y en V2", async () => {
         const i = interaccion({
             customId: "paneladmin_home",
-            update: jest.fn(async () => {
+            editReply: jest.fn(async () => {
                 throw new Error("Cannot edit message");
             }),
         });
         await paneladmin.handleButton(i.client, i);
-        expect(i.update).toHaveBeenCalledTimes(1);
-        const p = ultimo(i.reply);
+        expect(i.deferUpdate).toHaveBeenCalledTimes(1);
+        const p = ultimo(i.followUp);
         expect(p.flags & FLAG_V2).toBe(FLAG_V2);
         expect(p.flags & EPHEMERAL).toBe(EPHEMERAL);
-        expect(texto(p)).toContain("## 🛠️ Panel Admin");
-        expect(ids(p)).toContain("paneladmin_bank_modificar");
+        expect(texto(p)).toContain("🗂️ Secciones");
+        expect(ids(p)).toContain("paneladmin_bank_home");
     });
 
     test("si falla el editReply tras deferUpdate, la pantalla sale en un privado nuevo con su gráfica", async () => {

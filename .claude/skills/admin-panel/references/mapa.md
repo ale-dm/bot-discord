@@ -4,6 +4,7 @@
 
 | Botón de inicio | Prefijo | Fichero(s) |
 |---|---|---|
+| Portada (`paneladmin_home` y intermedias `paneladmin_bank_home`, `paneladmin_niveles_pase_home`, `paneladmin_media_home`, `paneladmin_sistema_home`) | `paneladmin_` | `src/adminPanel/portada.js`, `bancoHome.js`, `intermedias.js` (cabeceras en `dibujo/`); `views.js` solo reúne Niveles |
 | ✏️ Modificar saldo, 🔄 Resetear, 🗑️ Borrar historial, 📜 Historial global, 🔎 Buscar usuario | `paneladmin_bank_` | `bank.js` |
 | 📈 Niveles / XP | `paneladmin_levels_` | `levels.js` (fachada) y `niveles/` (`config`, `ignorados`, `recompensas`, `usuarios`) |
 | ⚙️ Config Global | `paneladmin_cfg_` | `settings.js` (fachada) y `settings/` (`botones`, `modales`, `vistas`, `guardar`, `duendeDiccionario`); de aquí cuelgan `apodos.js` (`paneladmin_apodos_`), `perfilesDuende.js` (`paneladmin_perfiles_`), `impuestos*.js` (`paneladmin_impuestos_`), `clasificacion.js` (`paneladmin_semanal_`), `comunidad.js` (`paneladmin_com_`; dentro, `tickets.js`, `paneladmin_tic_`), `rolesTemporales.js` (`paneladmin_rtemp_`), `estadisticas.js` (`paneladmin_stats_`), `moderacion.js` (`paneladmin_mod_`), `calendario.js` (`paneladmin_cal_`), `elecciones.js` (`paneladmin_elec_`) y `economiaExtra.js` (`paneladmin_ecox_`) |
@@ -16,12 +17,12 @@
 | 🔊 Sonidos | `paneladmin_sonidos_` | `sonidos.js`, `sonidosAjustes.js` |
 | 🛡️ Pase | `paneladmin_pase_` | `pase.js` |
 
-Comunes: `paneladmin_home` (volver al inicio), `paneladmin_cancel`. `views.js` monta el embed y las filas del inicio; `common.js`, los formularios y la lectura de selectores (`canalElegido`, `rolesElegidos`, `usuarioElegido`, `opcionElegida`…).
+Comunes: `paneladmin_home` (volver al inicio), `paneladmin_cancel`. `portada.js`, `bancoHome.js` e `intermedias.js` montan la portada y sus pantallas intermedias con `pantallaAdmin`; `common.js` tiene los formularios y la lectura de selectores (`canalElegido`, `rolesElegidos`, `usuarioElegido`, `opcionElegida`…).
 
 ## Enrutado (`src/commands/admin/paneladmin.js`)
 
 - `componentHandlers`: botones y modales con prefijo `paneladmin_`; los selects (string, usuario, rol, canal) con su lista de prefijos concretos.
-- `handleButton`, `handleModal`, `handleUserSelect`, `handleRoleSelect`, `handleChannelSelect`, `handleStringSelect`: cada uno es `manejador(nombre, mensajeError, [secciones…], antes)`. Comprueba `isAdmin`, prueba las secciones en orden y captura el error.
+- `handleButton`, `handleModal`, `handleUserSelect`, `handleRoleSelect`, `handleChannelSelect`, `handleStringSelect`: cada uno es `manejador(nombre, mensajeError, [secciones…], antes)`. Comprueba `isAdmin`, prueba `antes` (`handleInicioButton` atiende la portada y las intermedias), prueba las secciones en orden y captura el error.
 
 ## Auditoría (`src/systems/adminAudit.js`)
 
