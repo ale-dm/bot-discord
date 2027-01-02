@@ -19,7 +19,9 @@
 // canales en la primera y última página, quitar una fila y formulario guardado desde la página 2) y las de Apodos,
 // Perfiles del Duende y Pronunciación de #1355 (filas con su acción, apodos recortados con su detalle, quitar con
 // confirmación, fichas por secciones vacía y llena paginada, nombre largo, borrado con vuelta, diccionario vacío, con
-// filas y confirmación de quitar, y las cabeceras corregidas de Usuarios XP y Probabilidad por canal).
+// filas y confirmación de quitar, y las cabeceras corregidas de Usuarios XP y Probabilidad por canal) y las de Cripto,
+// Casino, Tienda, ACL y Logros de #1356 (filas de ajustes con su botón, Cripto en pausa, Casino con RTP con decimales,
+// Tienda desactivada, ACL vacía y con más de 10 reglas paginada y Logros con categorías desactivadas largas paginadas).
 // Además saca las cabeceras dibujadas por sección
 // de la base visual (#1345), con su caso de servidor sin nombre y con nombre muy largo. Todo sale de los payloads
 // reales de los manejadores de /paneladmin (con su adaptador V2), con datos inventados y BD en memoria, sin Discord.
@@ -1385,6 +1387,108 @@ async function guardarPanel1355() {
     }
 }
 
+function interaccion1356(guildId, extra = {}) {
+    return interaccion({
+        guildId,
+        guild: {
+            id: guildId,
+            name: "Bosque Encantado",
+            members: { cache: new Map(), fetch: async () => null },
+            roles: { cache: new Map(), fetch: async () => null },
+            channels: { cache: new Map(), fetch: async () => null },
+        },
+        ...extra,
+    });
+}
+
+async function guardarPanel1356() {
+    const base = "g-muestra-1356";
+    const boton = async (archivo, nombre, guildId, customId) => {
+        const it = interaccion1356(guildId, { customId });
+        await paneladmin.handleButton(it.client, it);
+        await guardarPantalla(archivo, nombre, ultimo(it.editReply) || ultimo(it.update));
+    };
+
+    const gCripto = `${base}-cripto`;
+    guildSettings.setManySettings(gCripto, {
+        "cripto.max_impacto_pct": 5,
+        "cripto.eventos_canal": "555555555555555555",
+    });
+    await boton("1356-01-cripto-filas", "Panel admin · Cripto por filas de ajustes", gCripto, "paneladmin_cfg_cripto");
+
+    const gCriptoPausa = `${base}-cripto-pausa`;
+    guildSettings.setSetting(gCriptoPausa, "cripto.pausa", true);
+    await boton("1356-02-cripto-en-pausa", "Panel admin · Cripto con el mercado en pausa", gCriptoPausa, "paneladmin_cfg_cripto");
+
+    const gCasino = `${base}-casino`;
+    guildSettings.setManySettings(gCasino, {
+        "casino.rtp_blackjack": 97.5,
+        "casino.rtp_tragaperras": 95.25,
+        "casino.min_bet": 25,
+        "casino.max_bet": 4000,
+        "casino.daily_limit": 10,
+        "casino.max_bet_ruleta": 2000,
+        "casino.cooldown_sec_ppt": 20,
+    });
+    await boton("1356-03-casino-rtp-decimales", "Panel admin · Casino por filas con RTP con decimales", gCasino, "paneladmin_cfg_casino");
+
+    const gTienda = `${base}-tienda`;
+    guildSettings.setManySettings(gTienda, {
+        "tienda.buy_cooldown_sec": 5,
+        "tienda.daily_limit": 10,
+        "tienda.notif_channel_id": "555555555555555555",
+    });
+    await boton("1356-04-tienda-filas", "Panel admin · Tienda por filas de ajustes", gTienda, "paneladmin_cfg_tienda");
+
+    const gTiendaOff = `${base}-tienda-off`;
+    guildSettings.setManySettings(gTiendaOff, {
+        "tienda.enabled": false,
+        "tienda.buy_cooldown_sec": 30,
+        "tienda.daily_limit": 5,
+    });
+    await boton("1356-05-tienda-desactivada", "Panel admin · Tienda desactivada", gTiendaOff, "paneladmin_cfg_tienda");
+
+    await boton("1356-06-acl-vacia", "Panel admin · ACL sin reglas", `${base}-acl-vacia`, "paneladmin_cfg_acl");
+
+    const gAcl = `${base}-acl`;
+    for (let i = 0; i < 22; i++) {
+        guildSettings.setCommandAcl(gAcl, `comando${String(i).padStart(2, "0")}`, {
+            enabled: i % 3 !== 0,
+            allowedChannels: i % 2 ? ["111111111111111111", "222222222222222222"] : [],
+            allowedRoles: i % 4 === 0 ? ["333333333333333333"] : [],
+        });
+    }
+    await boton("1356-07-acl-22-pagina-1", "Panel admin · ACL con 22 reglas: página 1", gAcl, "paneladmin_cfg_acl");
+    await boton("1356-08-acl-22-ultima", "Panel admin · ACL con 22 reglas: última página", gAcl, "paneladmin_cfg_acl_p_99");
+
+    const gLogros = `${base}-logros`;
+    guildSettings.setManySettings(gLogros, {
+        "logros.reward_multiplier": 1.5,
+        "logros.notify_channel_id": "555555555555555555",
+        "logros.disabled_categories": "casino,apuestas,logros-plex",
+    });
+    await boton("1356-09-logros-filas", "Panel admin · Logros por filas de ajustes", gLogros, "paneladmin_cfg_logros");
+
+    const gLogrosLargos = `${base}-logros-largos`;
+    guildSettings.setSetting(
+        gLogrosLargos,
+        "logros.disabled_categories",
+        Array.from({ length: 120 }, (_, i) => `categoria-desactivada-${String(i).padStart(3, "0")}`).join(","),
+    );
+    await boton(
+        "1356-10-logros-categorias-largas-p1",
+        "Panel admin · Logros con categorías desactivadas largas: página 1",
+        gLogrosLargos,
+        "paneladmin_cfg_logros",
+    );
+    await boton(
+        "1356-11-logros-categorias-largas-ultima",
+        "Panel admin · Logros con categorías desactivadas largas: última página",
+        gLogrosLargos,
+        "paneladmin_cfg_logros_p_99",
+    );
+}
+
 async function main() {
     panelStats.opciones.ahora = () => AHORA;
     prepararDatos();
@@ -1446,6 +1550,7 @@ async function main() {
     await guardarPanel1353();
     await guardarPanel1354();
     await guardarPanel1355();
+    await guardarPanel1356();
 }
 
 main().catch((e) => {

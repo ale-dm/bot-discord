@@ -1,3 +1,32 @@
+## 2027-01-02 (📈🎰🛒🔐🏅 Panel admin: Cripto, Casino, Tienda, ACL y Logros por filas, #1356)
+
+- **📈 Cripto por filas** en `src/adminPanel/settings/criptoVista.js` (sacado de `vistas.js`): la pantalla sale en
+  Components V2 con su cabecera dibujada y una fila por apartado con su botón: **⏸️/▶️ Mercado** (en pausa se ve claro
+  que nadie puede comprar ni vender), **💸 Comisiones y avisos** (fees, impacto máximo y canal de eventos, o «solo DM»),
+  **💱 Límites y cooldowns** de compra y venta y **🪙 TTCL** (reservas fijas del pool). Pausar/reanudar repinta en V2 y
+  conserva auditoría, ids y formularios; los textos largos se recortan para caber en 40/4000.
+- **🎰 Casino por filas** en `src/adminPanel/settings/casinoVista.js`: filas de **💰 Límites y frecuencia**, **🎲 RTP**
+  (con los decimales tal cual se guardan), **🎯 Tope de apuesta por juego** y **⏱️ Cooldown por juego** («general» o
+  «global» si no hay ajuste propio), cada una con su **✏️ Editar** y la explicación del RTP; conserva ids, formularios,
+  permisos y auditoría.
+- **🛒 Tienda por filas** en `src/adminPanel/settings/tiendaVista.js`: fila de ajustes con estado **Activa** o
+  **Desactivada** bien visible, cooldown, límite diario y canal de notificaciones, y su **✏️ Editar tienda**.
+- **🔐 ACL por filas** en `src/adminPanel/settings/aclVista.js`: una fila por regla (habilitado/desactivado, canales y
+  roles, o «todos»), paginada con presupuesto por 8 en 8, más la fila **✏️ Editar una regla** con el mismo formulario e
+  id de siempre; sin reglas avisa de que todo está permitido y una página fuera de rango se ajusta a la última.
+- **🏅 Logros por filas** en `src/adminPanel/settings/logrosVista.js`: fila de ajustes con estado, multiplicador y canal
+  y su **✏️ Editar logros**, y las categorías desactivadas paginadas sin perder ninguna (aunque sean muy largas); sin
+  categorías dice «ninguna». `botones.js` enruta las páginas V2 de ACL y Logros; se conservan todos los `customId`,
+  modales, valores, permisos, reglas y auditoría.
+- **Tests, muestras y documentación**: nuevo `tests/adminPanel1356.test.js` (las cinco pantallas por filas, pausa de
+  Cripto y doble pulsación, RTP con decimales, Tienda desactivada, ACL con 22 y 100 reglas paginadas, categorías
+  desactivadas largas y una larguísima sin pérdidas, sin permiso de admin, cabeceras enteras y fallback sin imagen) y
+  actualizados los tests que miraban los embeds viejos de Cripto, Casino y Logros. Ampliado
+  `scripts/muestra-paneladmin.js` con las muestras en `/var/tmp/dev/opencode/muestras-1356-1798882058/` (`1356-01-cripto-filas`
+  a `1356-11-logros-categorias-largas-ultima`, PNG y HTML). Actualizados `docs/FUNCIONALIDADES.md`,
+  `docs/SIGUIENTES_PASOS.md`, `docs/planificacion/TAREAS.md` (T-193) y el mapa del panel. Sin migraciones.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (469 suites, 5689 tests).
+
 ## 2027-01-02 (🏷️🧠🗣️ Panel admin: Apodos, Perfiles del Duende y Pronunciación por filas, #1355)
 
 - **🏷️ Apodos por filas** en `src/adminPanel/apodos.js` y `apodosVista.js`: la pantalla sale en Components V2 con su
