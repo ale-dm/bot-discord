@@ -221,7 +221,11 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   selector de nivel de log en su fila; TTCL y latencias en bloques legibles; alertas con una fila por acción con su
   botón, una por categoría con el suyo y la vista previa del resumen semanal; resultados y errores de las pruebas con
   título corto y detalle, sin pasar de 40 componentes ni 4.000 caracteres; conserva ids, permisos, reglas y auditoría.
-  Sigue la fase 8 con #1366-#1369 y las pruebas manuales en Discord (T-181 a T-202).
+  #1366 pone en filas V2 💾 Copias, 🕒 Tareas y ✉️ Mensajes programados en `sistemaExtras.js`: copias con su estado, la
+  lista y Hacer copia ahora con confirmación de sustituir; tareas paginadas de 6 en 6 con su estado, Lanzar ▸ con
+  confirmación y Exportar (CSV adjunto); mensajes paginados con Cancelar y sin enseñar el texto; resultados y errores
+  con título corto y detalle, conservando ids, permisos, reglas y auditoría. Sigue la fase 8 con #1367-#1369 y las
+  pruebas manuales en Discord (T-181 a T-203).
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
   bot por nivel (`src/systems/ventajas.js`). Los roles de administración ya solo dan acceso a canales.
 - **Releases por versión**: desde #835 cada PR `developer → main` es una release con versión `vX.Y.Z` en `package.json`,
