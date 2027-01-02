@@ -1,0 +1,164 @@
+// 📸 Muestras de /prestamo y el DM de propuesta en Components V2 (#1314): HTML autocontenido por pantalla y estado,
+// sacado de los payloads reales de los paneles con datos inventados (BD en memoria, sin Discord). Uso:
+//   node scripts/muestra-prestamos.js /ruta/temporal/fuera-del-repo
+const fs = require("fs");
+const path = require("path");
+const { prepararOutDir, esc, json } = require("./muestrasComun");
+
+const outDir = prepararOutDir(process.argv[2], "muestra-prestamos.js");
+fs.mkdirSync(outDir, { recursive: true });
+process.env.DB_PATH = ":memory:";
+process.env.LOG_DIR = path.join(outDir, "logs");
+process.env.DATA_DIR = path.join(outDir, "data");
+process.env.LOG_CONSOLE_LEVEL = "off";
+process.env.LOG_LEVEL = "error";
+fs.mkdirSync(process.env.LOG_DIR, { recursive: true });
+fs.mkdirSync(process.env.DATA_DIR, { recursive: true });
+
+const { htmlDe } = require("./muestra-perfil-paneles");
+const db = require("../src/core/db");
+const dinero = require("../src/systems/dinero");
+const prestamos = require("../src/systems/prestamosJugadores");
+const { pantallaPrestamos, pantallaPrestamo, dmPropuesta, modalPagar } = require("../src/paneles/prestamosJugadores");
+
+const G = "g-muestra-prestamos";
+const DIA = prestamos.DIA_MS;
+const AHORA = Date.now();
+const ANA = "muestra-ana";
+const LUIS = "muestra-luis";
+
+function usuario(id, banco = 50000, efectivo = 20000) {
+    dinero.asegurarCuenta(id);
+    db.prepare("UPDATE banco SET saldo = ?, enMano = ? WHERE userId = ?").run(banco, efectivo, id);
+    return id;
+}
+
+const proponer = (prestamista, prestatario, cantidad, interes, dias, cuando = AHORA) => {
+    const r = prestamos.proponer({ guildId: G, prestamista, prestatario, cantidad, interes, dias }, cuando);
+    if (!r.ok) throw new Error(r.motivo);
+    return r.prestamo;
+};
+
+function htmlModal(payload, nombre) {
+    const j = json(payload);
+    const campos = (j.components || [])
+        .flatMap((r) => r.components || [])
+        .filter((c) => c.type === 4)
+        .map(
+            (c) =>
+                `<label style="display:flex;flex-direction:column;gap:5px;color:#b5bac1;font-size:13px;margin-bottom:14px">` +
+                `<span>${esc(c.label)}</span><input disabled value="${esc(c.value || c.placeholder || "")}" ` +
+                `style="background:#1e1f22;border:1px solid #111214;border-radius:4px;padding:9px;color:#f2f3f5">` +
+                `</label>`,
+        )
+        .join("");
+    return (
+        `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${esc(nombre)}</title><style>` +
+        `body{background:#313338;font-family:system-ui,sans-serif;margin:0;padding:24px;color:#dbdee1}` +
+        `h2{font-size:13px;color:#949ba4;font-weight:400;margin:0 0 12px}` +
+        `.modal{max-width:480px;background:#313338;border:1px solid #1e1f22;border-radius:8px;padding:20px;box-shadow:0 8px 24px #0008}` +
+        `.titulo{font-weight:700;font-size:18px;color:#f2f3f5;margin-bottom:16px}` +
+        `.pie{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}` +
+        `.b{background:#4e5058;color:#fff;border-radius:4px;padding:7px 14px;font-size:13px}` +
+        `.b.primary{background:#5865f2}` +
+        `</style></head><body><h2>${esc(nombre)}</h2><div class="modal"><div class="titulo">${esc(j.title)}</div>` +
+        `${campos}<div class="pie"><span class="b">Cancelar</span><span class="b primary">Enviar</span></div></div></body></html>`
+    );
+}
+
+function main() {
+    usuario(ANA);
+    usuario(LUIS);
+    usuario("muestra-otro");
+    usuario("muestra-vacio", 1000, 1000);
+
+    // Propuesta de Ana a Luis, pendiente de aceptar o rechazar.
+    const propuesta = proponer(ANA, LUIS, 1000, 10, 7);
+    // Propuesta de Luis a Ana, para que la lista de Ana tenga dados y recibidos.
+    proponer(LUIS, ANA, 800, 5, 5);
+
+    // Préstamo activo con un pago a plazos ya hecho.
+    const activo = proponer(ANA, LUIS, 2000, 15, 14, AHORA - 2 * DIA);
+    prestamos.aceptar(activo.id, LUIS, AHORA - 2 * DIA + 1);
+    prestamos.pagar(activo.id, LUIS, 500, AHORA - DIA);
+
+    // Préstamo vencido y en deuda.
+    const deuda = proponer(ANA, LUIS, 3000, 20, 1, AHORA - 3 * DIA);
+    prestamos.aceptar(deuda.id, LUIS, AHORA - 3 * DIA + 1);
+    db.prepare("UPDATE prestamos_jugadores SET estado = 'deuda', pagado = 1000, vence_en = ? WHERE id = ?").run(AHORA - 2 * DIA, deuda.id);
+
+    // Préstamo ya devuelto.
+    const devuelto = proponer(ANA, LUIS, 1000, 0, 3, AHORA - 5 * DIA);
+    prestamos.aceptar(devuelto.id, LUIS, AHORA - 5 * DIA + 1);
+    const totalDevuelto = prestamos.obtener(devuelto.id).total;
+    db.prepare("UPDATE prestamos_jugadores SET estado = 'devuelto', pagado = ?, cerrado_en = ? WHERE id = ?").run(
+        totalDevuelto,
+        AHORA - DIA,
+        devuelto.id,
+    );
+
+    // Página llena con ids y aviso largos.
+    const LARGO = "muestra-largo-" + "u".repeat(60);
+    usuario(LARGO, 50000, 1000);
+    const insertar = db.prepare(
+        `INSERT INTO prestamos_jugadores
+         (guildId, prestamista, prestatario, cantidad, interes_pct, total, pagado, plazo_dias, estado, creado_en,
+          aceptado_en, vence_en, cerrado_en, avisado)
+         VALUES (?, ?, ?, 999999, 50, 1499999, 0, 30, ?, ?, ?, ?, NULL, 0)`,
+    );
+    for (let k = 0; k < 25; k++) {
+        insertar.run(G, `${LARGO}-presta-${k}`, LARGO, k % 2 ? "activo" : "deuda", AHORA, AHORA, AHORA + 30 * DIA);
+    }
+    for (let k = 0; k < 5; k++) {
+        insertar.run(G, LARGO, `${LARGO}-debe-${k}`, "propuesto", AHORA, null, null);
+    }
+
+    const pantallas = [
+        ["01-lista-con-prestamos", "Préstamos · Lista con préstamos", () => pantallaPrestamos(ANA)],
+        ["02-lista-vacia", "Préstamos · Lista vacía", () => pantallaPrestamos("muestra-vacio")],
+        [
+            "03-lista-aviso",
+            "Préstamos · Lista con aviso",
+            () => pantallaPrestamos(LUIS, "✅ Aceptado: tienes **2.000** 🪙 más en el banco."),
+        ],
+        ["04-ficha-propuesta-prestamista", "Préstamos · Propuesta vista por quien presta", () => pantallaPrestamo(ANA, propuesta.id)],
+        ["05-ficha-propuesta-prestatario", "Préstamos · Propuesta vista por quien recibe", () => pantallaPrestamo(LUIS, propuesta.id)],
+        ["06-ficha-activa-deudor", "Préstamos · Ficha activa vista por quien debe", () => pantallaPrestamo(LUIS, activo.id)],
+        ["07-ficha-activa-prestamista", "Préstamos · Ficha activa vista por quien presta", () => pantallaPrestamo(ANA, activo.id)],
+        [
+            "08-ficha-deuda",
+            "Préstamos · Ficha en deuda",
+            () =>
+                pantallaPrestamo(
+                    LUIS,
+                    deuda.id,
+                    "🔴 Ha vencido y no te llegaba para pagarlo todo del préstamo #" +
+                        `${deuda.id}: faltan **2600** 🪙. Se seguirá cobrando solo.`,
+                ),
+        ],
+        ["09-ficha-devuelta", "Préstamos · Ficha devuelta", () => pantallaPrestamo(LUIS, devuelto.id)],
+        ["10-ficha-ajena", "Préstamos · Ficha de otra persona (error)", () => pantallaPrestamo("muestra-otro", propuesta.id)],
+        ["11-dm-propuesta", "Préstamos · DM de propuesta", () => dmPropuesta(prestamos.obtener(propuesta.id))],
+        [
+            "12-lista-nombres-largos",
+            "Préstamos · Lista llena con nombres y aviso largos",
+            () => pantallaPrestamos(LARGO, "❌ Un aviso de error bastante largo para probar el recorte de V2. ".repeat(6), 0),
+        ],
+    ];
+
+    for (const [archivo, nombre, construir] of pantallas) {
+        const payload = construir();
+        fs.writeFileSync(path.join(outDir, `${archivo}.html`), htmlDe(payload, nombre), "utf8");
+        console.log(`${archivo}.html`);
+    }
+
+    fs.writeFileSync(
+        path.join(outDir, "13-modal-pagar.html"),
+        htmlModal(modalPagar(prestamos.obtener(activo.id)), "Préstamos · Formulario de pagar una parte"),
+        "utf8",
+    );
+    console.log("13-modal-pagar.html");
+    console.log(`Guardadas en ${outDir}`);
+}
+
+main();

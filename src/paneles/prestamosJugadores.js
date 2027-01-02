@@ -13,7 +13,11 @@ const {
 const prestamos = require("../systems/prestamosJugadores");
 const { fmtNumero, ts } = require("../core/formato");
 const { paginaDeLista, filaPaginas } = require("./menuPaginado");
-const { boton } = require("./v2Comun");
+const { boton, recortarLineas } = require("./v2Comun");
+const { aV2 } = require("./v2");
+
+// Todas las pantallas de préstamos salen en Components V2, sin menciones y con los mismos textos y botones.
+const sinMenciones = (payload) => aV2({ allowedMentions: { parse: [] }, ...payload });
 
 const COLOR = 0x16a085;
 const ESTADO = {
@@ -37,17 +41,20 @@ function linea(p, userId) {
 /** Tus préstamos vivos, con un desplegable para abrir uno. */
 function pantallaPrestamos(userId, aviso = "", pagina = 0) {
     const { dados, recibidos } = prestamos.deUsuario(userId);
+    const valorCampo = (filas) => recortarLineas(filas.map((p) => linea(p, userId)).join("\n") || "Ninguno.", 1024);
     const embed = new EmbedBuilder()
         .setTitle("🤝 Préstamos entre jugadores")
         .setColor(COLOR)
         .setDescription(
-            (aviso ? `${aviso}\n\n` : "") +
+            (
+                (aviso ? `${aviso}\n\n` : "") +
                 "Propón uno con `/prestamo proponer`. El dinero va de banco a banco y, al vencer, el bot cobra solo (banco y luego " +
-                "efectivo); lo que no llegue queda como deuda.",
+                "efectivo); lo que no llegue queda como deuda."
+            ).slice(0, 4096),
         )
         .addFields(
-            { name: `📥 Recibidos (${recibidos.length})`, value: recibidos.map((p) => linea(p, userId)).join("\n") || "Ninguno." },
-            { name: `📤 Dados (${dados.length})`, value: dados.map((p) => linea(p, userId)).join("\n") || "Ninguno." },
+            { name: `📥 Recibidos (${recibidos.length})`, value: valorCampo(recibidos) },
+            { name: `📤 Dados (${dados.length})`, value: valorCampo(dados) },
         );
     const todos = [...recibidos, ...dados];
     const p = paginaDeLista(todos, pagina);
@@ -70,7 +77,7 @@ function pantallaPrestamos(userId, aviso = "", pagina = 0) {
     }
     const paginas = filaPaginas("prest_pag_", p);
     if (paginas) filas.push(paginas);
-    return { content: "", embeds: [embed], components: filas, allowedMentions: { parse: [] } };
+    return sinMenciones({ content: "", embeds: [embed], components: filas });
 }
 
 /** Los botones de lo que puede hacer `userId` con este préstamo. */
@@ -99,19 +106,21 @@ function pantallaPrestamo(userId, id, aviso = "") {
     if (!p || (p.prestamista !== String(userId) && p.prestatario !== String(userId)))
         return pantallaPrestamos(userId, "❌ Ese préstamo no es tuyo.");
     const embed = new EmbedBuilder()
-        .setTitle(`🤝 Préstamo #${p.id}`)
+        .setTitle(`🤝 Préstamo #${p.id}`.slice(0, 256))
         .setColor(COLOR)
         .setDescription(
-            (aviso ? `${aviso}\n\n` : "") +
+            (
+                (aviso ? `${aviso}\n\n` : "") +
                 `De <@${p.prestamista}> a <@${p.prestatario}> · ${ESTADO[p.estado]}\n` +
                 `Prestado **${fmtNumero(p.cantidad)}** 🪙 al **${p.interes_pct} %** → se devuelven **${fmtNumero(p.total)}** 🪙\n` +
                 `Pagado **${fmtNumero(p.pagado)}** 🪙 · falta **${fmtNumero(p.falta)}** 🪙\n` +
                 (p.vence_en
                     ? `Vence ${ts(p.vence_en, "f")} (${ts(p.vence_en)})`
-                    : `Plazo: ${p.plazo_dias} días desde que se acepte (la propuesta caduca a las 24 h)`),
+                    : `Plazo: ${p.plazo_dias} días desde que se acepte (la propuesta caduca a las 24 h)`)
+            ).slice(0, 4096),
         );
     const fila = new ActionRowBuilder().addComponents(...acciones(p, userId), boton("prest_inicio", "⬅️ Volver"));
-    return { content: "", embeds: [embed], components: [fila], allowedMentions: { parse: [] } };
+    return sinMenciones({ content: "", embeds: [embed], components: [fila] });
 }
 
 /** El DM que recibe quien puede aceptar la propuesta. */
@@ -120,16 +129,17 @@ function dmPropuesta(p) {
         .setTitle("🤝 Te ofrecen un préstamo")
         .setColor(COLOR)
         .setDescription(
-            `<@${p.prestamista}> te presta **${fmtNumero(p.cantidad)}** 🪙 a tu banco.\n` +
+            (
+                `<@${p.prestamista}> te presta **${fmtNumero(p.cantidad)}** 🪙 a tu banco.\n` +
                 `Devolverás **${fmtNumero(p.total)}** 🪙 (${p.interes_pct} % de interés) en **${p.plazo_dias}** días. ` +
                 "Al vencer, el bot te lo cobra solo del banco y del efectivo; lo que no llegue queda como deuda.\n" +
-                "La propuesta caduca en 24 horas.",
+                "La propuesta caduca en 24 horas."
+            ).slice(0, 4096),
         );
-    return {
+    return sinMenciones({
         embeds: [embed],
         components: [new ActionRowBuilder().addComponents(...acciones(p, p.prestatario))],
-        allowedMentions: { parse: [] },
-    };
+    });
 }
 
 /** El formulario de pagar una parte. */
