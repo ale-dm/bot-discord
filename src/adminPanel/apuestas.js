@@ -3,13 +3,15 @@
 // competición (también está en la propia quiniela), el canal donde se publican los resultados (y el ⭐ partido destacado
 // del día), el recordatorio por DM antes de cada partido, los 🚦 límites por jugador (tope diario y máximo por partido,
 // F-AP-09) y los 🏆 premios de la liga de pronósticos.
-// La pantalla está en apuestas/vistas.js y los botones en apuestas/botones.js; este fichero reúne los selectores y modales.
+// La presentación V2 está en apuestas/vistas.js y apuestas/botones.js; este fichero reúne los selectores y modales.
 const { MessageFlags } = require("discord.js");
 const adminAudit = require("../systems/adminAudit");
-const { responderAlOrigen } = require("../discord/respuestas");
 const guildSettings = require("../systems/guildSettings");
+const { responderFormulario } = require("./pantallaAdmin");
 const { buildApuestasHome } = require("./apuestas/vistas");
 const { handleApuestasButton } = require("./apuestas/botones");
+
+const gremioDe = (interaction) => interaction.guild?.name || "";
 
 async function handleApuestasChannelSelect(interaction) {
     if (interaction.customId !== "paneladmin_apu_canal_select") return false;
@@ -45,7 +47,9 @@ async function handleLimitesModal(interaction) {
         action: "apuestas.limites",
         details: { tope, partido },
     });
-    await responderAlOrigen(interaction, () => buildApuestasHome(interaction.guildId), { privado: "✅ Límites actualizados." });
+    await responderFormulario(interaction, () =>
+        buildApuestasHome(interaction.guildId, { aviso: "✅ Límites actualizados.", gremio: gremioDe(interaction) }),
+    );
     return true;
 }
 
@@ -69,9 +73,9 @@ async function handlePremiosModal(interaction) {
         action: "apuestas.liga_premios",
         details: { premios },
     });
-    await responderAlOrigen(interaction, () => buildApuestasHome(interaction.guildId), {
-        privado: "✅ Premios de la liga actualizados.",
-    });
+    await responderFormulario(interaction, () =>
+        buildApuestasHome(interaction.guildId, { aviso: "✅ Premios de la liga actualizados.", gremio: gremioDe(interaction) }),
+    );
     return true;
 }
 
@@ -121,7 +125,9 @@ async function handleApuestasModal(interaction) {
         action: "apuestas.recordatorio",
         details: { activo, minutos, horasQuiniela: horas },
     });
-    await responderAlOrigen(interaction, () => buildApuestasHome(interaction.guildId), { privado: "✅ Recordatorio actualizado." });
+    await responderFormulario(interaction, () =>
+        buildApuestasHome(interaction.guildId, { aviso: "✅ Recordatorio actualizado.", gremio: gremioDe(interaction) }),
+    );
     return true;
 }
 

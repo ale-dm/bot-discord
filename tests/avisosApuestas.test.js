@@ -8,7 +8,7 @@ const enviosApuestas = require("../src/discord/envios/apuestas");
 const { resultadosEmbed } = require("../src/discord/mensajes/apuestas");
 const { enviarRecordatorios } = require("../src/systems/apuestas/recordatorios");
 const paneladmin = require("../src/commands/admin/paneladmin");
-const { campo } = require("./helpers/v2");
+const { texto: textoV2 } = require("./helpers/v2");
 
 const G = "guild-avisos";
 const hace = (horas) => new Date(Date.now() - horas * 3600 * 1000).toISOString();
@@ -183,8 +183,7 @@ describe("/paneladmin → ⚽ Apuestas", () => {
 
         const home = interaccion({ customId: "paneladmin_apu_home" });
         await paneladmin.handleButton(null, home);
-        const avisos = campo(home.update.mock.calls[0][0], "📢 Avisos");
-        expect(avisos).toMatch(/<#123456789012345678>/);
+        expect(textoV2(home.update.mock.calls[0][0])).toMatch(/Resultados: se publican en <#123456789012345678>/);
 
         await paneladmin.handleButton(null, interaccion({ customId: "paneladmin_apu_canal_quitar" }));
         expect(guildSettings.getSettings(G).apuestas.canal_resultados).toBe("");

@@ -56,8 +56,8 @@ function resultadosEmbed(resumen) {
         .setTimestamp();
 }
 
-/** Resumen de una liquidación para enseñarlo (panel de admin → ⚽ Apuestas → 💸 Liquidar ahora). */
-function resumenEmbed(resumen) {
+/** Título, texto y color del resumen de una liquidación (panel de admin → ⚽ Apuestas → 💸 Liquidar ahora). */
+function resumenLiquidacion(resumen) {
     let descripcionDeportes = "";
     for (const [deporte, cantidad] of Object.entries(resumen.partidosProcesados)) {
         const deporteInfo = DEPORTES[deporte];
@@ -65,25 +65,21 @@ function resumenEmbed(resumen) {
     }
     const retosCerrados = resumen.retosCerrados?.length || 0;
     const nada = resumen.total === 0 && resumen.quinielasCerradas === 0 && resumen.caducados === 0 && !retosCerrados;
-    return new EmbedBuilder()
-        .setTitle("💸 Pago de apuestas deportivas")
-        .setDescription(
-            `🏆 **Apuestas ganadoras:** ${resumen.pagadas}\n` +
-                `❌ **Apuestas perdedoras:** ${resumen.fallidas}\n` +
-                `📊 **Total procesadas:** ${resumen.total}\n` +
-                `🗓️ **Partidos finalizados:** ${Object.values(resumen.partidosProcesados).reduce((a, b) => a + b, 0)}\n\n` +
-                `🧾 **Quinielas cerradas:** ${resumen.quinielasCerradas}\n` +
-                `🎁 **Premios quiniela repartidos:** ${resumen.premiosQuiniela}\n` +
-                (retosCerrados ? `⚔️ **Retos a partidos cerrados:** ${retosCerrados}\n` : "") +
-                (resumen.caducados
-                    ? `↩️ **Sin resultado (más de 3 días):** ${resumen.caducados} · **apuestas reembolsadas:** ${resumen.reembolsos}\n`
-                    : "") +
-                "\n" +
-                (descripcionDeportes ? `**Deportes procesados:**\n${descripcionDeportes}\n` : "") +
-                (nada ? "📋 No había apuestas pendientes de pago." : "✅ Procesamiento completado."),
-        )
-        .setColor(resumen.total > 0 ? 0x27ae60 : 0x2980b9)
-        .setTimestamp();
+    const texto =
+        `🏆 **Apuestas ganadoras:** ${resumen.pagadas}\n` +
+        `❌ **Apuestas perdedoras:** ${resumen.fallidas}\n` +
+        `📊 **Total procesadas:** ${resumen.total}\n` +
+        `🗓️ **Partidos finalizados:** ${Object.values(resumen.partidosProcesados).reduce((a, b) => a + b, 0)}\n\n` +
+        `🧾 **Quinielas cerradas:** ${resumen.quinielasCerradas}\n` +
+        `🎁 **Premios quiniela repartidos:** ${resumen.premiosQuiniela}\n` +
+        (retosCerrados ? `⚔️ **Retos a partidos cerrados:** ${retosCerrados}\n` : "") +
+        (resumen.caducados
+            ? `↩️ **Sin resultado (más de 3 días):** ${resumen.caducados} · **apuestas reembolsadas:** ${resumen.reembolsos}\n`
+            : "") +
+        "\n" +
+        (descripcionDeportes ? `**Deportes procesados:**\n${descripcionDeportes}\n` : "") +
+        (nada ? "📋 No había apuestas pendientes de pago." : "✅ Procesamiento completado.");
+    return { titulo: "💸 Pago de apuestas deportivas", texto, color: resumen.total > 0 ? 0x27ae60 : 0x2980b9 };
 }
 
-module.exports = { menciones, resultadosEmbed, resumenEmbed };
+module.exports = { menciones, resultadosEmbed, resumenLiquidacion };

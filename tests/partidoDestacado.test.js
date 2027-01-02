@@ -8,7 +8,7 @@ const destacadoEnvios = require("../src/discord/envios/destacado");
 const { mensajeDestacado } = require("../src/discord/mensajes/destacado");
 const apuestas = require("../src/juegos/apuestas/apuestas");
 const paneladmin = require("../src/commands/admin/paneladmin");
-const { campo, botones } = require("./helpers/v2");
+const { texto: textoV2, botones } = require("./helpers/v2");
 
 // 15 de octubre de 2026 a las 10:30 en Madrid (08:30 UTC).
 const AHORA = Date.UTC(2026, 9, 15, 8, 30);
@@ -116,22 +116,23 @@ test("/paneladmin → ⚽ Apuestas: activar y desactivar el destacado", async ()
         };
         await paneladmin.handleButton(null, i);
         const payload = i.update.mock.calls[0][0];
-        return {
-            avisos: campo(payload, "📢 Avisos"),
-            boton: botones(payload).find((c) => c.custom_id === "paneladmin_apu_destacado").label,
-        };
+        return { texto: textoV2(payload), boton: botones(payload).find((c) => c.custom_id === "paneladmin_apu_destacado") };
     };
     let p = await pulsar("paneladmin_apu_home");
-    expect(p.avisos).toMatch(/⭐ Partido destacado del día: activo, pero hace falta el canal de resultados/);
-    expect(p.boton).toBe("⭐ Quitar el destacado");
+    expect(p.texto).toMatch(/⭐ Partido destacado del día: activo, pero hace falta el canal de resultados/);
+    p = await pulsar("paneladmin_apu_avisos");
+    expect(p.boton.label).toBe("⭐ Quitar el destacado");
 
-    p = await pulsar("paneladmin_apu_destacado");
+    await pulsar("paneladmin_apu_destacado");
     expect(guildSettings.getSettings(G).apuestas.destacado).toBe(false);
-    expect(p.avisos).toMatch(/⭐ Partido destacado del día: desactivado/);
-    expect(p.boton).toBe("⭐ Publicar el destacado");
+    p = await pulsar("paneladmin_apu_home");
+    expect(p.texto).toMatch(/⭐ Partido destacado del día: desactivado/);
+    p = await pulsar("paneladmin_apu_avisos");
+    expect(p.boton.label).toBe("⭐ Publicar el destacado");
 
     guildSettings.setSetting(G, "apuestas.canal_resultados", "123456789012345678");
-    p = await pulsar("paneladmin_apu_destacado");
+    await pulsar("paneladmin_apu_destacado");
     expect(guildSettings.getSettings(G).apuestas.destacado).toBe(true);
-    expect(p.avisos).toMatch(/⭐ Partido destacado del día: cada día desde las 10:00 en <#123456789012345678>/);
+    p = await pulsar("paneladmin_apu_home");
+    expect(p.texto).toMatch(/⭐ Partido destacado del día: cada día desde las 10:00 en <#123456789012345678>/);
 });

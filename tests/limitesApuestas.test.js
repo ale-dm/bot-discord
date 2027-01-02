@@ -7,7 +7,7 @@ const limites = require("../src/systems/apuestas/limites");
 const apuestas = require("../src/juegos/apuestas/apuestas");
 const quiniela = require("../src/juegos/apuestas/quiniela");
 const paneladmin = require("../src/commands/admin/paneladmin");
-const { texto: textoV2, campo } = require("./helpers/v2");
+const { texto: textoV2 } = require("./helpers/v2");
 
 const G = "g-limites";
 const SIN_LIMITES = "g-sin-limites";
@@ -122,9 +122,10 @@ describe("/paneladmin → ⚽ Apuestas → 🚦 Límites", () => {
         const ok = modal({ tope: "20000", partido: "0" });
         await paneladmin.handleModal(null, ok);
         expect(guildSettings.getSettings(G).apuestas).toMatchObject({ tope_diario: 20000, max_partido: 0 });
-        expect(campo(ok.update.mock.calls[0][0], "🚦 Límites por jugador")).toBe(
-            "Tope diario (partidos y quiniela): **20.000** 🪙\nMáximo por partido: sin límite",
-        );
+        const panel = ok.update.mock.calls[0][0];
+        expect(textoV2(panel)).toContain("✅ Límites actualizados.");
+        expect(textoV2(panel)).toContain("Tope diario (partidos y quiniela): **20.000** 🪙");
+        expect(textoV2(panel)).toContain("Máximo por partido: sin límite");
     });
 
     test("no acepta números negativos ni texto", async () => {

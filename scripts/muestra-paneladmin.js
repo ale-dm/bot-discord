@@ -2170,7 +2170,193 @@ async function guardarPanel1361() {
     await guardarExtremos("1361-15-codigos-largos", "Panel admin · Códigos con 15 premios largos", paginasCodigos);
 }
 
+async function guardarPanel1362() {
+    const liquidacion = require("../src/systems/apuestas/liquidacion");
+    const enviosApuestas = require("../src/discord/envios/apuestas");
+    const retos = require("../src/juegos/retos/retos");
+    const g = "g-muestra-1362";
+    const gVacio = "g-muestra-1362-vacio";
+    const pulsar = async (guildId, customId, extra = {}) => {
+        const it = interaccion1360(guildId, { customId, ...extra });
+        await paneladmin.handleButton(it.client, it);
+        return ultimo(it.editReply) || ultimo(it.update) || ultimo(it.reply);
+    };
+    const boton = async (archivo, nombre, customId, guildId = g, extra = {}) => {
+        const payload = await pulsar(guildId, customId, extra);
+        await guardarPantalla(archivo, nombre, payload);
+        return payload;
+    };
+    const seguir = async (primerId, guildId = g) => {
+        const paginas = [];
+        let id = primerId;
+        for (let i = 0; i < 30 && id; i++) {
+            const payload = await pulsar(guildId, id);
+            paginas.push(payload);
+            id = siguientePagina(payload);
+        }
+        return paginas;
+    };
+    const limpiar = () => {
+        for (const tabla of ["quiniela_apuestas", "quiniela_partidos", "quinielas", "apuestas_usuario", "apuestas_partidos"])
+            db.prepare(`DELETE FROM ${tabla}`).run();
+    };
+    const partido = (matchId, deporte, extra = {}) =>
+        db
+            .prepare(
+                "INSERT INTO apuestas_partidos (match_id, home_team, away_team, start_time, estado, deporte, cuota_home, cuota_draw, cuota_away) VALUES (?, ?, ?, ?, ?, ?, 2, 3, 4)",
+            )
+            .run(
+                matchId,
+                extra.home ?? `Local ${matchId}`,
+                extra.away ?? `Visitante ${matchId}`,
+                extra.start ?? new Date(Date.now() + 24 * 3600 * 1000).toISOString(),
+                extra.estado ?? "abierto",
+                deporte,
+            );
+    const apostar = (userId, matchId, cantidad = 100) =>
+        db
+            .prepare("INSERT INTO apuestas_usuario (user_id, match_id, eleccion, cantidad, cuota, pagado) VALUES (?, ?, 'home', ?, 2, 0)")
+            .run(userId, matchId, cantidad);
+    const quiniela = (deporte, jornada, bote = 0) => {
+        const id = Number(
+            db
+                .prepare("INSERT INTO quinielas (deporte, jornada, estado, creada_en) VALUES (?, ?, 'abierta', ?)")
+                .run(deporte, jornada, new Date().toISOString()).lastInsertRowid,
+        );
+        if (bote > 0) {
+            db.prepare(
+                "INSERT INTO quiniela_apuestas (quiniela_id, user_id, predicciones, cantidad, creada_en) VALUES (?, ?, '1111111111', ?, ?)",
+            ).run(id, `q-u-${id}`, bote, new Date().toISOString());
+        }
+        return id;
+    };
+    const resumen = (extra = {}) => ({
+        pagadas: 14,
+        fallidas: 9,
+        total: 23,
+        partidosProcesados: { laliga: 3, premier: 1 },
+        quinielasCerradas: 1,
+        premiosQuiniela: 4500,
+        caducados: 1,
+        reembolsos: 2,
+        pagos: [],
+        partidos: [
+            {
+                deporte: "laliga",
+                home: "Betis",
+                away: "Sevilla",
+                marcador: "2-1",
+                apostantes: 5,
+                ganadores: ["111111111111111111", "222222222222222222"],
+                repartido: 2100,
+            },
+            {
+                deporte: "premier",
+                home: "Arsenal",
+                away: "Chelsea",
+                marcador: "1-1",
+                apostantes: 3,
+                ganadores: [],
+                repartido: 0,
+            },
+        ],
+        quinielas: [
+            {
+                deporte: "laliga",
+                jornada: "Jornada 12",
+                jugadores: 8,
+                minimo: 5,
+                maxAciertos: 8,
+                partidos: 10,
+                ganadores: ["111111111111111111"],
+                premioUnitario: 4500,
+            },
+        ],
+        retos: [],
+        retosCerrados: [],
+        ...extra,
+    });
+
+    limpiar();
+    guildSettings.setManySettings(g, {
+        "apuestas.canal_resultados": "123456789012345678",
+        "apuestas.recordatorio": true,
+        "apuestas.recordatorio_min": 30,
+        "apuestas.recordatorio_quiniela_horas": 3,
+        "apuestas.destacado": true,
+        "apuestas.tope_diario": 20000,
+        "apuestas.max_partido": 500,
+        "liga.premio_1": 1500,
+        "liga.premio_2": 700,
+        "liga.premio_3": 300,
+    });
+    partido("m1", "laliga");
+    partido("m2", "laliga");
+    partido("m3", "premier");
+    partido("m4", "champions");
+    partido("m5", "laliga", { estado: "caducado", start: new Date(Date.now() - 24 * 3600 * 1000).toISOString() });
+    apostar("u1", "m1", 200);
+    apostar("u2", "m1", 150);
+    apostar("u3", "m2", 300);
+    apostar("u4", "m3", 400);
+    apostar("u5", "m4", 250);
+    quiniela("laliga", "Jornada 12", 1200);
+    quiniela("premier", "Jornada 12", 800);
+    await boton("1362-01-apuestas-home", "Panel admin · Apuestas por secciones con resumen y una fila por acción", "paneladmin_apu_home");
+
+    limpiar();
+    await boton(
+        "1362-02-apuestas-sin-partidos",
+        "Panel admin · Apuestas sin partidos ni quinielas (resumen vacío)",
+        "paneladmin_apu_home",
+        gVacio,
+    );
+
+    const paginasCrear = await seguir("paneladmin_apu_crear", g);
+    await guardarExtremos("1362-03-crear-quiniela", "Panel admin · Crear quiniela: los 7 deportes en filas", paginasCrear);
+
+    guildSettings.setSetting(g, "apuestas.canal_resultados", "123456789012345678");
+    await boton("1362-04-avisos", "Panel admin · Avisos de apuestas con canal, recordatorio y destacado", "paneladmin_apu_avisos");
+    const gSinCanal = "g-muestra-1362-sin-canal";
+    guildSettings.setManySettings(gSinCanal, { "apuestas.canal_resultados": "", "apuestas.destacado": false });
+    await boton(
+        "1362-05-avisos-sin-canal",
+        "Panel admin · Avisos de apuestas sin canal de resultados (No publicar deshabilitado)",
+        "paneladmin_apu_avisos",
+        gSinCanal,
+    );
+
+    const liquidarOriginal = liquidacion.liquidarApuestas;
+    const avisarOriginal = enviosApuestas.avisarGanadores;
+    const anunciarOriginal = enviosApuestas.anunciarResultados;
+    const retosOriginal = retos.actualizarMensajes;
+    enviosApuestas.avisarGanadores = async () => {};
+    enviosApuestas.anunciarResultados = async () => {};
+    retos.actualizarMensajes = async () => {};
+    try {
+        liquidacion.liquidarApuestas = async () => resumen();
+        await boton("1362-06-liquidar-resultado", "Panel admin · Resultado de liquidar ahora en V2 con vuelta", "paneladmin_apu_liquidar");
+
+        liquidacion.liquidarApuestas = async () => null;
+        await boton("1362-07-liquidar-en-curso", "Panel admin · Liquidar ahora con otra liquidación en marcha", "paneladmin_apu_liquidar");
+
+        liquidacion.liquidarApuestas = async () => {
+            throw new Error("Falta ODDS_API_KEY en .env");
+        };
+        await boton("1362-08-liquidar-error", "Panel admin · Liquidar ahora con error de la Odds API", "paneladmin_apu_liquidar");
+    } finally {
+        liquidacion.liquidarApuestas = liquidarOriginal;
+        enviosApuestas.avisarGanadores = avisarOriginal;
+        enviosApuestas.anunciarResultados = anunciarOriginal;
+        retos.actualizarMensajes = retosOriginal;
+    }
+}
+
 async function main() {
+    if (process.argv.includes("--solo-1362")) {
+        await guardarPanel1362();
+        return;
+    }
     if (process.argv.includes("--solo-1361")) {
         await guardarPanel1361();
         return;
