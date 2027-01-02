@@ -11,6 +11,10 @@ const { mensajeDeseo } = require("../discord/mensajes/tiendaDeseos");
 const { fechaMadridAMs } = require("../core/zonaMadrid");
 const { simpleModal, auditar } = require("./common");
 const { efimero: privado } = require("../discord/respuestas");
+const { paginaDeTexto, filaPaginasTexto, paginaDeId } = require("../paneles/menuPaginado");
+
+const PAGINAS_CODIGOS = "paneladmin_cat_codigos_p_";
+const PRESUPUESTO_CODIGOS = 3400;
 
 const campo = (interaction, id) => {
     try {
@@ -34,8 +38,8 @@ async function avisarSeguidores(client, antes, despues) {
 
 // --- Pantalla de códigos ---------------------------------------------------------------------------------------------------
 
-function buildCodigos(aviso = "") {
-    const lineas = codigos.listar().map((c) => {
+function buildCodigos(aviso = "", pagina = 0) {
+    const lineas = codigos.listar(-1).map((c) => {
         const premio = [c.monedas ? `${c.monedas.toLocaleString("es")} 🪙` : null, c.objetoNombre].filter(Boolean).join(" + ");
         const estado = !c.activo
             ? "🔴 desactivado"
@@ -46,16 +50,19 @@ function buildCodigos(aviso = "") {
                 : "🟢";
         return `\`${c.codigo}\` ${estado} — ${premio} · ${c.usos}/${c.usos_max} usos${c.caduca ? ` · hasta ${fecha(c.caduca)}` : ""}`;
     });
+    const pag = paginaDeTexto(lineas.join("\n") || "No hay códigos. Crea uno con ➕.", PRESUPUESTO_CODIGOS, pagina);
     const embed = new EmbedBuilder()
         .setTitle("🎟️ Códigos canjeables")
-        .setDescription((aviso ? `${aviso}\n\n` : "") + (lineas.join("\n") || "No hay códigos. Crea uno con ➕."))
+        .setDescription((aviso ? `${aviso}\n\n` : "") + pag.texto)
         .setColor(0xe67e22);
+    if (pag.paginas > 1) embed.setFooter({ text: `Página ${pag.pagina + 1}/${pag.paginas}` });
     const fila = new ActionRowBuilder().addComponents(
         new ButtonBuilder().setCustomId("paneladmin_cat_codigo_crear").setLabel("➕ Crear").setStyle(ButtonStyle.Success),
         new ButtonBuilder().setCustomId("paneladmin_cat_codigo_off").setLabel("🚫 Desactivar").setStyle(ButtonStyle.Danger),
         new ButtonBuilder().setCustomId("paneladmin_cat_home").setLabel("◀ Catálogo").setStyle(ButtonStyle.Secondary),
     );
-    return { content: "", embeds: [embed], components: [fila] };
+    const paginas = filaPaginasTexto(PAGINAS_CODIGOS, pag);
+    return { content: "", embeds: [embed], components: paginas ? [fila, paginas] : [fila] };
 }
 
 // --- Botones y formularios -------------------------------------------------------------------------------------------------
@@ -93,7 +100,12 @@ const FORMULARIOS = {
 async function boton(interaction) {
     const id = interaction.customId;
     if (id === "paneladmin_cat_codigos") {
-        await interaction.update(buildCodigos());
+        await interaction.update(buildCodigos("", 0));
+        return true;
+    }
+    const paginaCodigos = paginaDeId(PAGINAS_CODIGOS, id);
+    if (paginaCodigos !== null) {
+        await interaction.update(buildCodigos("", paginaCodigos));
         return true;
     }
     if (id === "paneladmin_cat_precios") {

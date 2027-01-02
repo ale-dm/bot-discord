@@ -6,14 +6,15 @@ const { CAMPOS_JUEGO, JUEGOS_POR_CAMPO, NOMBRES_JUEGO } = require("./casinoJuego
 const { fmtNumero } = require("../../core/formato");
 const vozAjustes = require("../../systems/duende/vozAjustes");
 const opencode = require("../../services/llm/opencode");
-
+const { paginaDeTexto, filaPaginasTexto } = require("../../paneles/menuPaginado");
+const PAGINAS_ACL = "paneladmin_cfg_acl_p_";
+const PRESUPUESTO_ACL = 3100;
 function navRow() {
     return new ActionRowBuilder().addComponents(
         new ButtonBuilder().setCustomId("paneladmin_cfg_home").setLabel("⚙️ Config Global").setStyle(ButtonStyle.Secondary),
         new ButtonBuilder().setCustomId("paneladmin_home").setLabel("◀ Panel principal").setStyle(ButtonStyle.Secondary),
     );
 }
-
 // Campos de Config Global de los módulos de siempre: Duende, Cripto, Casino, Tienda, ACL y Logros.
 function camposModulos(cfg, acl) {
     return [
@@ -298,30 +299,32 @@ function buildTiendaPanel(guildId) {
     return { embeds: [embed], components: [row, navRow()] };
 }
 
-function buildAclPanel(guildId) {
+function buildAclPanel(guildId, pagina = 0) {
     const rules = guildSettings.listCommandAcl(guildId);
     const lines = rules.length
-        ? rules.slice(0, 10).map((r) => {
+        ? rules.map((r) => {
               const ch = r.allowedChannels.length ? `${r.allowedChannels.length} canales` : "all-ch";
               const roles = r.allowedRoles.length ? `${r.allowedRoles.length} roles` : "all-roles";
               return `• ${r.command}: ${r.enabled ? "ON" : "OFF"} · ${ch} · ${roles}`;
           })
         : ["_Sin reglas personalizadas. Todo permitido por defecto._"];
+    const pag = paginaDeTexto(lines.join("\n"), PRESUPUESTO_ACL, pagina);
 
     const embed = new EmbedBuilder()
         .setTitle("🔐 ACL de comandos y salas")
         .setDescription(
             "Habilita o restringe comandos y salas por canal y rol (escribe la clave: casino, pase, invitaciones, avisos, presentacion, cumpleaños, favoritos, bingo, poker, carreras, torneo…; pase, avisos, presentacion, cumpleaños y favoritos son partes de /perfil e invitaciones de 💰 Economía).\n\n" +
-                lines.join("\n"),
+                pag.texto,
         )
         .setColor(0xe74c3c)
         .setTimestamp();
+    if (pag.paginas > 1) embed.setFooter({ text: `Página ${pag.pagina + 1}/${pag.paginas}` });
 
     const row = new ActionRowBuilder().addComponents(
         new ButtonBuilder().setCustomId("paneladmin_cfg_acl_edit").setLabel("✏️ Editar regla").setStyle(ButtonStyle.Primary),
     );
-
-    return { embeds: [embed], components: [row, navRow()] };
+    const paginas = filaPaginasTexto(PAGINAS_ACL, pag);
+    return { embeds: [embed], components: paginas ? [row, paginas, navRow()] : [row, navRow()] };
 }
 
 function buildLogrosPanel(guildId) {

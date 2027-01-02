@@ -5,17 +5,31 @@ const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelect
 const calendario = require("../systems/calendario");
 const guildSettings = require("../systems/guildSettings");
 const { DEPORTES } = require("../services/oddsApi");
-const { paginaDeLista } = require("../paneles/menuPaginado");
+const { paginaDeListaPorTexto, filaPaginas, paginaDeId } = require("../paneles/menuPaginado");
 const { modalConCampos, canalElegido, auditar } = require("./common");
 const { ts, recortar: corto } = require("../core/formato");
 
 const PREFIJO = "paneladmin_cal_";
+const PAGINAS_CALENDARIO = "paneladmin_cal_p_";
 const COLOR = 0x16a085;
 const MINUTOS_MAX = 10080;
+const PRESUPUESTO_CALENDARIO = 2600;
 
-function buildHome(guildId, aviso = "") {
+const lineaEvento = (e) => `**#${e.id}** · ${ts(e.inicio, "f")} · ${corto(e.titulo, 80)}`;
+const opcionEvento = (e) => ({
+    label: corto(`#${e.id} · ${e.titulo}`, 100),
+    description: new Date(e.inicio).toLocaleString("es", { timeZone: "Europe/Madrid" }),
+    value: String(e.id),
+});
+
+function buildHome(guildId, aviso = "", pagina = 0) {
     const a = calendario.ajustes(guildId);
     const manuales = calendario.manualesProximos(guildId);
+    const pag = paginaDeListaPorTexto(manuales, pagina, {
+        tamano: 8,
+        presupuesto: PRESUPUESTO_CALENDARIO,
+        costeDe: (e) => lineaEvento(e).length + opcionEvento(e).label.length + 2,
+    });
     const embed = new EmbedBuilder()
         .setTitle("📅 Calendario")
         .setColor(COLOR)
@@ -36,37 +50,30 @@ function buildHome(guildId, aviso = "") {
             },
             {
                 name: `Eventos propios (${manuales.length})`,
-                value: manuales.length
-                    ? manuales
-                          .slice(0, 10)
-                          .map((e) => `**#${e.id}** · ${ts(e.inicio, "f")} · ${corto(e.titulo, 80)}`)
-                          .join("\n")
-                    : "Ninguno.",
+                value: pag.items.length ? pag.items.map(lineaEvento).join("\n") : "Ninguno.",
             },
         );
-    const filas = [
+    if (pag.paginas > 1) embed.setFooter({ text: `Página ${pag.pagina + 1}/${pag.paginas}` });
+    const filas = [];
+    if (manuales.length) {
+        filas.push(
+            new ActionRowBuilder().addComponents(
+                new StringSelectMenuBuilder()
+                    .setCustomId(`${PREFIJO}borrar`)
+                    .setPlaceholder("Borrar un evento propio")
+                    .addOptions(pag.items.map(opcionEvento)),
+            ),
+        );
+    }
+    filas.push(
         new ActionRowBuilder().addComponents(
             new ButtonBuilder().setCustomId(`${PREFIJO}nuevo`).setLabel("➕ Añadir evento").setStyle(ButtonStyle.Success),
             new ButtonBuilder().setCustomId(`${PREFIJO}ajustes`).setLabel("⚙️ Ajustes").setStyle(ButtonStyle.Primary),
             new ButtonBuilder().setCustomId("paneladmin_cfg_home").setLabel("⚙️ Config Global").setStyle(ButtonStyle.Secondary),
         ),
-    ];
-    if (manuales.length) {
-        filas.unshift(
-            new ActionRowBuilder().addComponents(
-                new StringSelectMenuBuilder()
-                    .setCustomId(`${PREFIJO}borrar`)
-                    .setPlaceholder("Borrar un evento propio")
-                    .addOptions(
-                        paginaDeLista(manuales).items.map((e) => ({
-                            label: corto(`#${e.id} · ${e.titulo}`, 100),
-                            description: new Date(e.inicio).toLocaleString("es", { timeZone: "Europe/Madrid" }),
-                            value: String(e.id),
-                        })),
-                    ),
-            ),
-        );
-    }
+    );
+    const paginas = filaPaginas(PAGINAS_CALENDARIO, pag);
+    if (paginas) filas.push(paginas);
     return { content: "", embeds: [embed], components: filas, allowedMentions: { parse: [] } };
 }
 
@@ -135,7 +142,9 @@ async function guardarAjustes(interaction) {
 /** Botones de 📅 Calendario. Devuelve false si no es suyo. */
 async function handleCalendarioButton(interaction) {
     const id = interaction.customId;
-    if (id === `${PREFIJO}home`) await interaction.update(buildHome(interaction.guildId));
+    const pagina = paginaDeId(PAGINAS_CALENDARIO, id);
+    if (id === `${PREFIJO}home`) await interaction.update(buildHome(interaction.guildId, "", 0));
+    else if (pagina !== null) await interaction.update(buildHome(interaction.guildId, "", pagina));
     else if (id === `${PREFIJO}nuevo`) await interaction.showModal(modalNuevo());
     else if (id === `${PREFIJO}ajustes`) await interaction.showModal(modalAjustes(interaction.guildId));
     else return false;

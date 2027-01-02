@@ -4,39 +4,49 @@ const ventajas = require("../../systems/ventajas");
 const adminAudit = require("../../systems/adminAudit");
 const { simpleModal } = require("../common");
 const { efimero } = require("../../discord/respuestas");
+const { paginaDeTexto, filaPaginasTexto, paginaDeId } = require("../../paneles/menuPaginado");
 
 const ID_SELECT = "paneladmin_levels_ventaja_sel";
 const PREFIJO_MODAL = "paneladmin_levels_ventaja_modal_";
+const LINEA_PAGINAS = "paneladmin_levels_ventajas_p_";
 const COLOR = 0xe67e22;
-const MAX_DESCRIPCION = 4096;
+const SUFIJO_AYUDA =
+    "\n\nElige una ventaja para cambiar sus escalones. Se escriben como `nivel:valor` separados por comas; si lo dejas vacío, vuelve a los valores por defecto.";
 const textoPlano = (escalones) => escalones.map(([nivel, valor]) => `${nivel}:${valor}`).join(", ");
 
-function vistaVentajas(guildId) {
+function opcionesVentajas(guildId) {
+    return Object.entries(ventajas.VENTAJAS).map(([clave, ventaja]) => ({
+        label: ventaja.nombre.slice(0, 100),
+        value: clave,
+        description: ventajas.describirEscalones(clave, ventajas.escalonesDe(guildId, clave)).slice(0, 100),
+    }));
+}
+
+function vistaVentajas(guildId, pagina = 0) {
     const lineas = Object.entries(ventajas.VENTAJAS).map(
         ([clave, ventaja]) => `• **${ventaja.nombre}** — ${ventajas.describirEscalones(clave, ventajas.escalonesDe(guildId, clave))}`,
     );
-    const descripcion = `${lineas.join("\n")}\n\nElige una ventaja para cambiar sus escalones. Se escriben como \`nivel:valor\` separados por comas; si lo dejas vacío, vuelve a los valores por defecto.`;
-    const embed = new EmbedBuilder()
-        .setTitle("🎁 Ventajas por nivel")
-        .setDescription(descripcion.slice(0, MAX_DESCRIPCION))
-        .setColor(COLOR);
-    const select = new StringSelectMenuBuilder()
-        .setCustomId(ID_SELECT)
-        .setPlaceholder("Elige una ventaja")
-        .addOptions(
-            Object.entries(ventajas.VENTAJAS).map(([clave, ventaja]) => ({
-                label: ventaja.nombre.slice(0, 100),
-                value: clave,
-                description: ventajas.describirEscalones(clave, ventajas.escalonesDe(guildId, clave)).slice(0, 100),
-            })),
-        );
+    const opciones = opcionesVentajas(guildId);
+    const etiquetas = opciones.reduce((n, opcion) => n + String(opcion.label).length, 0);
+    const presupuesto = Math.max(300, 4000 - SUFIJO_AYUDA.length - etiquetas - 180);
+    const pag = paginaDeTexto(lineas.join("\n"), presupuesto, pagina);
+    const embed = new EmbedBuilder().setTitle("🎁 Ventajas por nivel").setDescription(`${pag.texto}${SUFIJO_AYUDA}`).setColor(COLOR);
+    if (pag.paginas > 1) embed.setFooter({ text: `Página ${pag.pagina + 1}/${pag.paginas}` });
+    const select = new StringSelectMenuBuilder().setCustomId(ID_SELECT).setPlaceholder("Elige una ventaja").addOptions(opciones);
     const row = new ActionRowBuilder().addComponents(select);
-    return { embeds: [embed], components: [row] };
+    const paginas = filaPaginasTexto(LINEA_PAGINAS, pag);
+    return { embeds: [embed], components: paginas ? [row, paginas] : [row] };
 }
 
 async function boton(interaction) {
-    if (interaction.customId !== "paneladmin_levels_ventajas") return false;
-    await interaction.update(vistaVentajas(interaction.guildId));
+    const id = interaction.customId;
+    if (id === "paneladmin_levels_ventajas") {
+        await interaction.update(vistaVentajas(interaction.guildId, 0));
+        return true;
+    }
+    const pagina = paginaDeId(LINEA_PAGINAS, id);
+    if (pagina === null) return false;
+    await interaction.update(vistaVentajas(interaction.guildId, pagina));
     return true;
 }
 

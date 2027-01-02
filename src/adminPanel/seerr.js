@@ -11,6 +11,10 @@ const seerrClient = require("../services/seerrClient");
 const guildSettings = require("../systems/guildSettings");
 const adminAudit = require("../systems/adminAudit");
 const { simpleModal, modalConCampos, canalElegido } = require("./common");
+const { paginaDeTexto, filaPaginasTexto, paginaDeId } = require("../paneles/menuPaginado");
+
+const PAGINAS_SEERR = "paneladmin_seerr_home_p_";
+const PRESUPUESTO_SEERR = 3300;
 
 function navRow() {
     return new ActionRowBuilder().addComponents(
@@ -19,7 +23,7 @@ function navRow() {
     );
 }
 
-function buildSeerrHome(guildId) {
+function buildSeerrHome(guildId, pagina = 0) {
     const { url, dailyRequestLimit } = seerrClient.getConfig(guildId);
     const allowedChannels = seerrClient.getAllowedChannels(guildId);
     const canalesTexto = allowedChannels.length ? allowedChannels.map((c) => `<#${c.channelId}>`).join(", ") : "todos (sin restricción)";
@@ -27,18 +31,19 @@ function buildSeerrHome(guildId) {
     const avisos = cfg.seerr.avisar_disponible
         ? `sí, ${cfg.plex.novedades_channel_id ? `mencionando a quien lo pidió en <#${cfg.plex.novedades_channel_id}>` : "por DM (no hay canal de novedades de Plex)"}`
         : "no";
-
+    const descripcion =
+        `Servidor Seerr: ${url || "no configurado"}\n` +
+        `Límite de peticiones por IA y por persona: ${dailyRequestLimit}/día\n` +
+        `Canales donde se puede pedir/buscar contenido: ${canalesTexto}\n` +
+        `Avisar cuando llega lo pedido ("ya está en Plex"): ${avisos}\n\n` +
+        `La atribución de quién pide qué se resuelve automáticamente: primero mirando el Discord ID que cada uno tenga guardado en su perfil de Seerr, y si no lo tiene, con el vínculo de Plex ya existente (🎬 Plex → Vincular).`;
+    const pag = paginaDeTexto(descripcion, PRESUPUESTO_SEERR, pagina);
     const embed = new EmbedBuilder()
         .setTitle("🍿 Seerr (peticiones de contenido)")
-        .setDescription(
-            `Servidor Seerr: ${url || "no configurado"}\n` +
-                `Límite de peticiones por IA y por persona: ${dailyRequestLimit}/día\n` +
-                `Canales donde se puede pedir/buscar contenido: ${canalesTexto}\n` +
-                `Avisar cuando llega lo pedido ("ya está en Plex"): ${avisos}\n\n` +
-                `La atribución de quién pide qué se resuelve automáticamente: primero mirando el Discord ID que cada uno tenga guardado en su perfil de Seerr, y si no lo tiene, con el vínculo de Plex ya existente (🎬 Plex → Vincular).`,
-        )
+        .setDescription(pag.texto)
         .setColor(0x8e44ef)
         .setTimestamp();
+    if (pag.paginas > 1) embed.setFooter({ text: `Página ${pag.pagina + 1}/${pag.paginas}` });
 
     const row1 = new ActionRowBuilder().addComponents(
         new ButtonBuilder().setCustomId("paneladmin_seerr_test").setLabel("🔌 Test conexión").setStyle(ButtonStyle.Secondary),
@@ -53,8 +58,8 @@ function buildSeerrHome(guildId) {
         new ButtonBuilder().setCustomId("paneladmin_seerr_channel_remove").setLabel("➖ Quitar canal").setStyle(ButtonStyle.Secondary),
         new ButtonBuilder().setCustomId("paneladmin_seerr_channel_clear").setLabel("🧹 Sin restricción").setStyle(ButtonStyle.Danger),
     );
-
-    return { embeds: [embed], components: [row1, row2, navRow()] };
+    const paginas = filaPaginasTexto(PAGINAS_SEERR, pag);
+    return { embeds: [embed], components: paginas ? [row1, row2, paginas, navRow()] : [row1, row2, navRow()] };
 }
 
 async function probarConexion(interaction, guildId) {
@@ -108,7 +113,12 @@ async function handleSeerrButton(interaction) {
     const guildId = interaction.guildId;
 
     if (id === "paneladmin_seerr_home") {
-        await interaction.update(buildSeerrHome(guildId));
+        await interaction.update(buildSeerrHome(guildId, 0));
+        return true;
+    }
+    const paginaSeerr = paginaDeId(PAGINAS_SEERR, id);
+    if (paginaSeerr !== null) {
+        await interaction.update(buildSeerrHome(guildId, paginaSeerr));
         return true;
     }
     if (id === "paneladmin_seerr_test") return probarConexion(interaction, guildId);

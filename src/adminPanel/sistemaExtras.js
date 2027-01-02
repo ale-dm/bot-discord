@@ -4,7 +4,7 @@ const { EmbedBuilder, ActionRowBuilder, ButtonStyle, StringSelectMenuBuilder, Me
 const backups = require("../systems/backups");
 const programados = require("../systems/mensajesProgramados");
 const tareas = require("../core/tareasRegistro");
-const { paginaDeLista, filaPaginas } = require("../paneles/menuPaginado");
+const { paginaDeListaPorTexto, filaPaginas } = require("../paneles/menuPaginado");
 const { boton } = require("../paneles/v2Comun");
 const { createLogger } = require("../core/logger");
 const { auditar } = require("./common");
@@ -70,17 +70,24 @@ function lineaTarea(t) {
     return `${ok ? "✅" : "❌"} **${t.nombre}** · ${cuando}${ok ? "" : ` · ${String(error).slice(0, 60)}`}${siguiente}`;
 }
 
+const SUFIJO_TAREAS = "\n\nElige una para lanzarla ahora, como si fuera su hora.";
+
 function buildTareas(pagina = 0, aviso = "") {
-    const p = paginaDeLista(tareas.listar(), pagina);
+    const p = paginaDeListaPorTexto(tareas.listar(), pagina, {
+        tamano: 25,
+        presupuesto: Math.max(300, 4000 - (aviso ? aviso.length + 2 : 0) - SUFIJO_TAREAS.length - 220),
+        costeDe: (t) => lineaTarea(t).length + t.nombre.slice(0, 100).length + 2,
+    });
     const embed = new EmbedBuilder()
         .setTitle("🕒 Tareas programadas")
         .setDescription(
             (aviso ? `${aviso}\n\n` : "") +
                 (p.items.length ? p.items.map(lineaTarea).join("\n") : "No hay tareas programadas.") +
-                "\n\nElige una para lanzarla ahora, como si fuera su hora.",
+                SUFIJO_TAREAS,
         )
         .setColor(0x3498db)
         .setTimestamp();
+    if (p.paginas > 1) embed.setFooter({ text: `Página ${p.pagina + 1}/${p.paginas}` });
     const filas = [];
     if (p.items.length) {
         filas.push(
@@ -151,39 +158,46 @@ function csvDeTareas() {
 
 // ─── ✉️ Mensajes programados ─────────────────────────────────────────────────────────────────────
 
-function buildMensajes(guildId, aviso = "") {
+const lineaMensaje = (m) => `• **#${m.id}** → <@${m.destinoId}> · <t:${Math.floor(m.enviarEn / 1000)}:F> · ${m.caracteres} caracteres`;
+const opcionMensaje = (m) => ({
+    label: `#${m.id} → ${m.destinoNombre || m.destinoId}`.slice(0, 100),
+    value: String(m.id),
+});
+const SUFIJO_MENSAJES =
+    "\n\nSalen con un margen de 5 minutos; si el bot estaba apagado, salen al arrancar. El texto se borra al enviarse o cancelarse.";
+
+function buildMensajes(guildId, aviso = "", pagina = 0) {
     const lista = programados.listarPendientes(guildId);
+    const p = paginaDeListaPorTexto(lista, pagina, {
+        tamano: 25,
+        presupuesto: Math.max(300, 4000 - (aviso ? aviso.length + 2 : 0) - SUFIJO_MENSAJES.length - 220),
+        costeDe: (m) => lineaMensaje(m).length + opcionMensaje(m).label.length + 2,
+    });
     const embed = new EmbedBuilder()
         .setTitle("✉️ Mensajes programados")
         .setDescription(
             (aviso ? `${aviso}\n\n` : "") +
-                (lista.length
-                    ? lista
-                          .map(
-                              (m) =>
-                                  `• **#${m.id}** → <@${m.destinoId}> · <t:${Math.floor(m.enviarEn / 1000)}:F> · ${m.caracteres} caracteres`,
-                          )
-                          .join("\n")
+                (p.items.length
+                    ? p.items.map(lineaMensaje).join("\n")
                     : "No hay ningún mensaje pendiente. Se programan con `/mensaje usuario:… cuando:DD/MM/AAAA HH:MM`.") +
-                "\n\nSalen con un margen de 5 minutos; si el bot estaba apagado, salen al arrancar. El texto se borra al enviarse o cancelarse.",
+                SUFIJO_MENSAJES,
         )
         .setColor(0x9b59b6)
         .setTimestamp();
+    if (p.paginas > 1) embed.setFooter({ text: `Página ${p.pagina + 1}/${p.paginas}` });
     const filas = [];
-    if (lista.length) {
-        const opciones = paginaDeLista(lista).items.map((m) => ({
-            label: `#${m.id} → ${m.destinoNombre || m.destinoId}`.slice(0, 100),
-            value: String(m.id),
-        }));
+    if (p.items.length) {
         filas.push(
             new ActionRowBuilder().addComponents(
                 new StringSelectMenuBuilder()
                     .setCustomId("paneladmin_sis_msgs_cancelar")
                     .setPlaceholder("Cancelar uno")
-                    .addOptions(opciones),
+                    .addOptions(p.items.map(opcionMensaje)),
             ),
         );
     }
+    const paginas = filaPaginas("paneladmin_sis_msgs_p", p);
+    if (paginas) filas.push(paginas);
     filas.push(filaVolver(boton("paneladmin_sis_msgs", "🔄 Refrescar", ButtonStyle.Primary)));
     return { content: "", embeds: [embed], components: filas };
 }
@@ -196,7 +210,8 @@ const VISTAS = [
     [(id) => id === "paneladmin_sis_copia_hacer" && backups.hayCopiaDeHoy(), () => buildCopias("", true)],
     [(id) => id === "paneladmin_sis_tareas", () => buildTareas()],
     [(id) => /^paneladmin_sis_tareas_p\d+$/.test(id), (id) => buildTareas(Number(/(\d+)$/.exec(id)[1]))],
-    [(id) => id === "paneladmin_sis_msgs", (id, i) => buildMensajes(i.guildId)],
+    [(id) => id === "paneladmin_sis_msgs", (id, i) => buildMensajes(i.guildId, "", 0)],
+    [(id) => /^paneladmin_sis_msgs_p\d+$/.test(id), (id, i) => buildMensajes(i.guildId, "", Number(/(\d+)$/.exec(id)[1]))],
 ];
 
 async function handleExtrasButton(interaction) {

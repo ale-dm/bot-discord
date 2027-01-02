@@ -4,26 +4,26 @@ const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, UserSelectMe
 const apodos = require("../systems/apodos");
 const adminAudit = require("../systems/adminAudit");
 const { simpleModal } = require("./common");
+const { paginaDeTexto, filaPaginasTexto, paginaDeId } = require("../paneles/menuPaginado");
 
-function buildApodosHome(guildId) {
+const INTRO_APODOS =
+    "**Nombre** (en negrita): cómo llama el Duende a cada uno; si lo escribe en una respuesta, lo convierte en mención.\n" +
+    "**Apodos**: otras formas de referirse a esa persona. Sirven para que entienda de quién habláis " +
+    '("¿qué ha visto el perro?") pero no generan menciones.\n\n';
+const PRESUPUESTO_APODOS = 3000;
+
+const lineaPersona = (p) => `• <@${p.discordId}> — **${p.nombre || "(sin nombre)"}**${p.apodos.length ? ` · ${p.apodos.join(", ")}` : ""}`;
+
+function buildApodosHome(guildId, pagina = 0) {
     const personas = apodos.porPersona(guildId);
-    let lines = personas.length
-        ? personas
-              .map((p) => `• <@${p.discordId}> — **${p.nombre || "(sin nombre)"}**${p.apodos.length ? ` · ${p.apodos.join(", ")}` : ""}`)
-              .join("\n")
-        : "No hay apodos todavía.";
-    if (lines.length > 3800) lines = lines.slice(0, 3800) + "\n…";
-
+    const lineas = personas.length ? personas.map(lineaPersona).join("\n") : "No hay apodos todavía.";
+    const pag = paginaDeTexto(lineas, PRESUPUESTO_APODOS, pagina);
     const embed = new EmbedBuilder()
         .setTitle("🏷️ Apodos del Duende")
-        .setDescription(
-            "**Nombre** (en negrita): cómo llama el Duende a cada uno; si lo escribe en una respuesta, lo convierte en mención.\n" +
-                "**Apodos**: otras formas de referirse a esa persona. Sirven para que entienda de quién habláis " +
-                '("¿qué ha visto el perro?") pero no generan menciones.\n\n' +
-                lines,
-        )
+        .setDescription(INTRO_APODOS + pag.texto)
         .setColor(0x6c5ce7)
         .setTimestamp();
+    if (pag.paginas > 1) embed.setFooter({ text: `Página ${pag.pagina + 1}/${pag.paginas}` });
 
     const row = new ActionRowBuilder().addComponents(
         new ButtonBuilder().setCustomId("paneladmin_apodos_add").setLabel("➕ Añadir").setStyle(ButtonStyle.Primary),
@@ -31,13 +31,19 @@ function buildApodosHome(guildId) {
         new ButtonBuilder().setCustomId("paneladmin_apodos_home").setLabel("🔄 Refrescar").setStyle(ButtonStyle.Success),
         new ButtonBuilder().setCustomId("paneladmin_cfg_duende").setLabel("◀ Duende").setStyle(ButtonStyle.Secondary),
     );
-    return { embeds: [embed], components: [row] };
+    const paginas = filaPaginasTexto("paneladmin_apodos_home_p_", pag);
+    return { embeds: [embed], components: paginas ? [row, paginas] : [row] };
 }
 
 async function handleApodosButton(interaction) {
     const id = interaction.customId;
     if (id === "paneladmin_apodos_home") {
-        await interaction.update(buildApodosHome(interaction.guildId));
+        await interaction.update(buildApodosHome(interaction.guildId, 0));
+        return true;
+    }
+    const pagina = paginaDeId("paneladmin_apodos_home_p_", id);
+    if (pagina !== null) {
+        await interaction.update(buildApodosHome(interaction.guildId, pagina));
         return true;
     }
     if (id === "paneladmin_apodos_add") {

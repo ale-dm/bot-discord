@@ -21,8 +21,12 @@ const achievements = require("../../systems/achievementsSystem");
 const tautulliClient = require("../../services/tautulliClient");
 const { createLogger } = require("../../core/logger");
 const guildSettings = require("../../systems/guildSettings");
+const { paginaDeTexto, filaPaginasTexto } = require("../../paneles/menuPaginado");
 
 const log = createLogger("PanelAdmin");
+const PAGINAS_PLEX_HOME = "paneladmin_plex_home_p_";
+const PAGINAS_PLEX_TROFEOS = "paneladmin_plex_trofeos_p_";
+const PRESUPUESTO_VINCULADOS = 2700;
 
 function navRow() {
     return new ActionRowBuilder().addComponents(
@@ -31,7 +35,7 @@ function navRow() {
     );
 }
 
-function buildPlexHome(guildId) {
+function buildPlexHome(guildId, pagina = 0) {
     const links = plexLinks.getLinks(guildId);
     const lines = links.length
         ? links.map((l) => `• <@${l.discordUserId}> → **${l.plexUsername || l.tautulliUserId}**`).join("\n")
@@ -42,20 +46,23 @@ function buildPlexHome(guildId) {
     const allowedChannels = tautulliClient.getAllowedChannels(guildId);
     const canalesTexto = allowedChannels.length ? allowedChannels.map((c) => `<#${c.channelId}>`).join(", ") : "todos (sin restricción)";
     const historial = plexHistorial.estado(guildId);
+    const base =
+        `Servidor Tautulli: ${url || "no configurado"}\n` +
+        `Canal de novedades: ${novedades_channel_id ? `<#${novedades_channel_id}>` : "desactivado"}\n` +
+        `📣 Ranking semanal: ${ranking_canal ? `<#${ranking_canal}> (los lunes a las ${plexRankingSemanal.HORA}:00)` : "sin canal"}\n` +
+        `Canales donde se puede preguntar por Plex: ${canalesTexto}\n` +
+        `📼 Historial para los logros: **${historial.reproducciones.toLocaleString("es")}** reproducciones · ` +
+        `${historial.ultimaSync ? `sincronizado <t:${Math.floor(historial.ultimaSync / 1000)}:R>` : "sin sincronizar todavía"} (cada 30 min)\n\n` +
+        `**Vinculados (${links.length})**\n`;
+    const presupuesto = Math.min(PRESUPUESTO_VINCULADOS, Math.max(300, 4000 - base.length - 320));
+    const pag = paginaDeTexto(lines, presupuesto, pagina);
 
     const embed = new EmbedBuilder()
         .setTitle("🎬 Plex / Tautulli")
-        .setDescription(
-            `Servidor Tautulli: ${url || "no configurado"}\n` +
-                `Canal de novedades: ${novedades_channel_id ? `<#${novedades_channel_id}>` : "desactivado"}\n` +
-                `📣 Ranking semanal: ${ranking_canal ? `<#${ranking_canal}> (los lunes a las ${plexRankingSemanal.HORA}:00)` : "sin canal"}\n` +
-                `Canales donde se puede preguntar por Plex: ${canalesTexto}\n` +
-                `📼 Historial para los logros: **${historial.reproducciones.toLocaleString("es")}** reproducciones · ` +
-                `${historial.ultimaSync ? `sincronizado <t:${Math.floor(historial.ultimaSync / 1000)}:R>` : "sin sincronizar todavía"} (cada 30 min)\n\n` +
-                `**Vinculados (${links.length})**\n${lines}`,
-        )
+        .setDescription(base + pag.texto)
         .setColor(0xe5a00d)
         .setTimestamp();
+    if (pag.paginas > 1) embed.setFooter({ text: `Página ${pag.pagina + 1}/${pag.paginas}` });
 
     const row1 = new ActionRowBuilder().addComponents(
         new ButtonBuilder().setCustomId("paneladmin_plex_link").setLabel("➕ Vincular").setStyle(ButtonStyle.Primary),
@@ -79,8 +86,8 @@ function buildPlexHome(guildId) {
         new ButtonBuilder().setCustomId("paneladmin_plex_channel_clear").setLabel("🧹 Sin restricción").setStyle(ButtonStyle.Danger),
         new ButtonBuilder().setCustomId("paneladmin_plex_resenas").setLabel("⭐ Reseñas").setStyle(ButtonStyle.Primary),
     );
-
-    return { embeds: [embed], components: [row1, row2, row3, navRow()] };
+    const paginas = filaPaginasTexto(PAGINAS_PLEX_HOME, pag);
+    return { embeds: [embed], components: paginas ? [row1, row2, row3, paginas, navRow()] : [row1, row2, row3, navRow()] };
 }
 
 const NOMBRE_TIPO = {
@@ -114,17 +121,8 @@ function textoAnime(guildId) {
     return [...anime.ids].map((id) => `**${nombres.get(id) || `biblioteca ${id}`}**`).join(", ");
 }
 
-function textoTrofeosAdmin(admin) {
-    const lista = admin.length
-        ? admin
-              .map(
-                  (t) =>
-                      `• ${plexIdiomas.DIFICULTADES[t.dificultad].emoji} **${t.nombre}** — \`${t.condicion}\` · 🪙 ${t.recompensa.toLocaleString("es")} · lo ${t.completados === 1 ? "tiene 1" : `tienen ${t.completados}`}`,
-              )
-              .join("\n")
-        : "Ninguno todavía. Con ➕ Crear trofeo: nombre, condición, recompensa y dificultad.";
-    return lista.length > 1500 ? `${lista.slice(0, 1500)}…` : lista;
-}
+const lineaTrofeoAdmin = (t) =>
+    `• ${plexIdiomas.DIFICULTADES[t.dificultad].emoji} **${t.nombre}** — \`${t.condicion}\` · 🪙 ${t.recompensa.toLocaleString("es")} · lo ${t.completados === 1 ? "tiene 1" : `tienen ${t.completados}`}`;
 
 function filaTrofeosAdmin(admin) {
     return new ActionRowBuilder().addComponents(
@@ -139,7 +137,7 @@ function filaTrofeosAdmin(admin) {
     );
 }
 
-function buildPlexTrofeos(guildId) {
+function buildPlexTrofeos(guildId, pagina = 0) {
     const f = plexFichas.estado(guildId);
     const idiomas = plexIdiomas.estado(guildId);
     const { porTipo, porDificultad, admin } = plexTrofeos.resumen(guildId);
@@ -153,25 +151,32 @@ function buildPlexTrofeos(guildId) {
         .map((c) => `• ${c.ayuda}`)
         .join("\n");
     const importando = plexImportacion.cuantosImportando(guildId);
+    const antes =
+        `📚 Fichas: **${f.peliculas.toLocaleString("es")}** películas de la biblioteca · **${f.series.toLocaleString("es")}** series vistas · ` +
+        `**${f.pendientes.toLocaleString("es")}** pendientes (se piden poco a poco cada 30 min)\n` +
+        `Biblioteca repasada: ${f.bibliotecaRevisada ? `<t:${Math.floor(f.bibliotecaRevisada / 1000)}:R>` : "todavía no"} · ` +
+        `"Todas las de…" y sagas: ${f.completa ? "✅ activos" : "⏳ cuando estén todas las fichas de películas"}\n` +
+        `🗣️ Idiomas: **${idiomas.revisadas.toLocaleString("es")}** reproducciones revisadas · ` +
+        `**${idiomas.pendientes.toLocaleString("es")}** pendientes\n` +
+        `🎌 Anime: ${textoAnime(guildId)}\n` +
+        `📼 Importación: lo que se desbloquea con lo antiguo da el **${achievements.porcentajeImportacion(guildId)} %** de las ` +
+        `monedas · ${importando === 1 ? "**1** vinculado importando" : `**${importando}** vinculados importando`} ahora\n` +
+        `🎰 Roles de Gordos del Plex: ${textoRolesGordos(mapaRolesGordos(guildId))}\n\n` +
+        `**Creados**: ${creados}\n**Por dificultad**: ${dificultades}\n\n` +
+        `**Trofeos de admin (${admin.length})**\n`;
+    const despues = `\n\n**Condiciones**\n${ayuda}`;
+    const lista = admin.length
+        ? admin.map(lineaTrofeoAdmin).join("\n")
+        : "Ninguno todavía. Con ➕ Crear trofeo: nombre, condición, recompensa y dificultad.";
+    const presupuesto = Math.max(250, 4000 - antes.length - despues.length - 360);
+    const pag = paginaDeTexto(lista, presupuesto, pagina);
 
     const embed = new EmbedBuilder()
         .setTitle("🏆 Trofeos de Plex")
-        .setDescription(
-            `📚 Fichas: **${f.peliculas.toLocaleString("es")}** películas de la biblioteca · **${f.series.toLocaleString("es")}** series vistas · ` +
-                `**${f.pendientes.toLocaleString("es")}** pendientes (se piden poco a poco cada 30 min)\n` +
-                `Biblioteca repasada: ${f.bibliotecaRevisada ? `<t:${Math.floor(f.bibliotecaRevisada / 1000)}:R>` : "todavía no"} · ` +
-                `"Todas las de…" y sagas: ${f.completa ? "✅ activos" : "⏳ cuando estén todas las fichas de películas"}\n` +
-                `🗣️ Idiomas: **${idiomas.revisadas.toLocaleString("es")}** reproducciones revisadas · ` +
-                `**${idiomas.pendientes.toLocaleString("es")}** pendientes\n` +
-                `🎌 Anime: ${textoAnime(guildId)}\n` +
-                `📼 Importación: lo que se desbloquea con lo antiguo da el **${achievements.porcentajeImportacion(guildId)} %** de las ` +
-                `monedas · ${importando === 1 ? "**1** vinculado importando" : `**${importando}** vinculados importando`} ahora\n` +
-                `🎰 Roles de Gordos del Plex: ${textoRolesGordos(mapaRolesGordos(guildId))}\n\n` +
-                `**Creados**: ${creados}\n**Por dificultad**: ${dificultades}\n\n` +
-                `**Trofeos de admin (${admin.length})**\n${textoTrofeosAdmin(admin)}\n\n**Condiciones**\n${ayuda}`,
-        )
+        .setDescription(antes + pag.texto + despues)
         .setColor(0xe5a00d)
         .setTimestamp();
+    if (pag.paginas > 1) embed.setFooter({ text: `Página ${pag.pagina + 1}/${pag.paginas}` });
     const row = filaTrofeosAdmin(admin);
     const row2 = new ActionRowBuilder().addComponents(
         new ButtonBuilder().setCustomId("paneladmin_plex_importacion").setLabel("🪙 % de la importación").setStyle(ButtonStyle.Secondary),
@@ -182,7 +187,8 @@ function buildPlexTrofeos(guildId) {
         new ButtonBuilder().setCustomId("paneladmin_plex_trofeos").setLabel("🔄 Refrescar").setStyle(ButtonStyle.Success),
         new ButtonBuilder().setCustomId("paneladmin_plex_home").setLabel("◀ Plex").setStyle(ButtonStyle.Secondary),
     );
-    return { embeds: [embed], components: [row, row2, nav] };
+    const paginas = filaPaginasTexto(PAGINAS_PLEX_TROFEOS, pag);
+    return { embeds: [embed], components: paginas ? [row, row2, paginas, nav] : [row, row2, nav] };
 }
 
 /** 🎰 Roles de Gordos del Plex: un menú de roles por umbral (vacío = sin rol). */
@@ -245,7 +251,7 @@ async function buildDiagnosticoIdiomas(guildId) {
         .addFields(
             { name: "🔊 Audio", value: lineas(g.audio, AUDIO), inline: true },
             { name: "💬 Subtítulos", value: lineas(g.subs, SUBS), inline: true },
-            { name: "❓ Nombres que no se reconocen (últimas 15)", value: raros.slice(0, 1024), inline: false },
+            { name: "❓ Nombres que no se reconocen (últimas 15)", value: raros, inline: false },
         )
         .setFooter({ text: "Si sale algo raro: plexIdiomas.codigoIdioma. El latino no cuenta como castellano." })
         .setColor(0xe5a00d);

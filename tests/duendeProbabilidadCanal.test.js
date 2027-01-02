@@ -269,19 +269,33 @@ describe("panel admin: probabilidad por canal", () => {
         expect(guildSettings.getSettings(G).duende.canales_probabilidad).toBe("");
     });
 
-    test("con muchos canales ajustados el embed no pasa de los límites de Discord", () => {
+    test("con muchos canales ajustados se pagina sin perder ninguno y sin pasar de los límites", () => {
         const entradas = Array.from({ length: 80 }, (_, i) => ({
             canalId: String(100000000000000000n + BigInt(i)),
             porcentaje: i % 101,
         }));
         guildSettings.setSetting(G, "duende.canales_probabilidad", probabilidadCanal.serializar(entradas));
-        const payload = probabilidadPanel.buildProbabilidadCanalPanel(G);
-        const data = payload.embeds[0].data;
-        expect(data.fields[0].value.length).toBeLessThanOrEqual(1024);
-        expect(data.description.length).toBeLessThanOrEqual(4096);
-        expect(data.fields[0].value).toMatch(/… y \d+ más\./);
-        expect(payload.components.length).toBeLessThanOrEqual(5);
-        for (const fila of payload.components) expect(fila.components.length).toBeLessThanOrEqual(5);
+        const textos = [];
+        for (let pagina = 0; pagina < 20; pagina++) {
+            const payload = probabilidadPanel.buildProbabilidadCanalPanel(G, pagina);
+            const data = payload.embeds[0].data;
+            expect(data.fields[0].value.length).toBeLessThanOrEqual(1024);
+            expect(data.description.length).toBeLessThanOrEqual(4096);
+            expect(data.fields[0].value).not.toMatch(/… y \d+ más\./);
+            expect(payload.components.length).toBeLessThanOrEqual(5);
+            for (const fila of payload.components) expect(fila.components.length).toBeLessThanOrEqual(5);
+            textos.push(data.fields[0].value);
+            if (pagina === 0) {
+                const ids = payload.components.flatMap((f) => f.components.map((c) => c.data)),
+                    next = ids.find((c) => c?.custom_id === "paneladmin_cfg_duende_prob_p_1");
+                expect(next?.disabled).toBe(false);
+            }
+            if (pagina > 0 && textos.at(-1) === textos.at(-2)) break;
+        }
+        const todo = textos.join("\n");
+        expect(todo).toContain(`<#${entradas[0].canalId}>`);
+        expect(todo).toContain(`<#${entradas.at(-1).canalId}>`);
+        expect(textos.length).toBeGreaterThan(1);
     });
 
     test("un valor guardado estropeado no rompe la pantalla", async () => {

@@ -11,7 +11,7 @@ const {
 } = require("discord.js");
 const xp = require("../../systems/xpSystem");
 const { simpleModal, modalConCampos, rolElegido, auditar } = require("../common");
-const { paginaDeLista } = require("../../paneles/menuPaginado");
+const { paginaDeLista, paginaDeTexto, filaPaginasTexto, paginaDeId } = require("../../paneles/menuPaginado");
 const { CacheLimitada } = require("../../core/cacheLimitada");
 
 const rewardSearchSessions = new CacheLimitada({ max: 200 });
@@ -74,20 +74,26 @@ function buildRewardRoleSearchPayload(guild, userId, nivel, page = 0) {
     };
 }
 
-async function vistaRecompensas(interaction) {
+const PRESUPUESTO_RECOMPENSAS = 3300;
+const LINEA_PAGINAS_RECOMPENSAS = "paneladmin_levels_rewards_p_";
+
+async function vistaRecompensas(interaction, pagina = 0) {
     const rewards = xp.getRewards(interaction.guildId);
-    const lines =
-        rewards
-            .map((r) => `• **LVL ${r.nivel}** → <@&${r.roleId}>${r.descripcion ? ` — ${r.emoji || "🔓"} ${r.descripcion}` : ""}`)
-            .join("\n") || "No hay recompensas configuradas.";
+    const lines = rewards.length
+        ? rewards
+              .map((r) => `• **LVL ${r.nivel}** → <@&${r.roleId}>${r.descripcion ? ` — ${r.emoji || "🔓"} ${r.descripcion}` : ""}`)
+              .join("\n")
+        : "No hay recompensas configuradas.";
+    const pag = paginaDeTexto(lines, PRESUPUESTO_RECOMPENSAS, pagina);
     const embed = new EmbedBuilder()
         .setTitle("🎭 Recompensas de niveles")
-        .setDescription(lines)
+        .setDescription(pag.texto)
         .addFields({
             name: "No aparece un rol",
             value: "Usa **Añadir por ID** para asignarlo por mención/ID cuando no salga en el selector.",
         })
         .setColor(0x9b59b6);
+    if (pag.paginas > 1) embed.setFooter({ text: `Página ${pag.pagina + 1}/${pag.paginas}` });
     const row = new ActionRowBuilder().addComponents(
         new ButtonBuilder().setCustomId("paneladmin_levels_reward_add").setLabel("➕ Añadir/editar").setStyle(ButtonStyle.Primary),
         new ButtonBuilder().setCustomId("paneladmin_levels_reward_search").setLabel("🔎 Buscar rol").setStyle(ButtonStyle.Secondary),
@@ -98,7 +104,8 @@ async function vistaRecompensas(interaction) {
         new ButtonBuilder().setCustomId("paneladmin_levels_reward_desc").setLabel("📝 Descripción").setStyle(ButtonStyle.Secondary),
         new ButtonBuilder().setCustomId("paneladmin_levels_home").setLabel("◀ Niveles").setStyle(ButtonStyle.Secondary),
     );
-    await interaction.update({ embeds: [embed], components: [row, row2] });
+    const paginas = filaPaginasTexto(LINEA_PAGINAS_RECOMPENSAS, pag);
+    await interaction.update({ embeds: [embed], components: paginas ? [row, row2, paginas] : [row, row2] });
     return true;
 }
 
@@ -161,7 +168,9 @@ async function paginarBusqueda(interaction, id) {
 
 async function boton(interaction) {
     const id = interaction.customId;
-    if (id === "paneladmin_levels_rewards") return vistaRecompensas(interaction);
+    if (id === "paneladmin_levels_rewards") return vistaRecompensas(interaction, 0);
+    const paginaRecompensas = paginaDeId(LINEA_PAGINAS_RECOMPENSAS, id);
+    if (paginaRecompensas !== null) return vistaRecompensas(interaction, paginaRecompensas);
     const crearModal = MODALES_RECOMPENSAS.get(id);
     if (crearModal) {
         await interaction.showModal(crearModal());

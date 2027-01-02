@@ -13,21 +13,26 @@ const adminAudit = require("../../systems/adminAudit");
 const { modalConCampos, simpleModal, canalElegido, rolElegido } = require("../common");
 const { boton } = require("../../paneles/v2Comun");
 const { efimero } = require("../../discord/respuestas");
+const { paginaDeTexto, filaPaginasTexto, paginaDeId } = require("../../paneles/menuPaginado");
 
 const MULTIPLICADOR_MAX = 10;
+const PAGINAS_IGNORADOS = "paneladmin_levels_ignored_p_";
+const PRESUPUESTO_IGNORADOS = 3300;
 
-function pantallaIgnorados(guildId) {
+function pantallaIgnorados(guildId, pagina = 0) {
     const canales = xp.getIgnoredChannels(guildId).map((c) => `• <#${c.channelId}>`);
     const roles = xp.getIgnoredRoles(guildId).map((r) => `• <@&${r.roleId}>`);
     const multiplicadores = xp.getMultiplicadoresCanal(guildId).map((m) => `• <#${m.channelId}> ×${m.multiplicador}`);
+    const cuerpo =
+        `**Canales ignorados**\n${canales.join("\n") || "Ninguno."}\n\n` +
+        `**Roles sin XP**\n${roles.join("\n") || "Ninguno."}\n\n` +
+        `**Multiplicador por canal**\n${multiplicadores.join("\n") || "Ninguno (todos ×1)."}`;
+    const pag = paginaDeTexto(cuerpo, PRESUPUESTO_IGNORADOS, pagina);
     const embed = new EmbedBuilder()
         .setTitle("🚫 Canales y roles ignorados · multiplicadores de XP")
-        .addFields(
-            { name: "Canales ignorados", value: canales.join("\n") || "Ninguno.", inline: false },
-            { name: "Roles sin XP", value: roles.join("\n") || "Ninguno.", inline: false },
-            { name: "Multiplicador por canal", value: multiplicadores.join("\n") || "Ninguno (todos ×1).", inline: false },
-        )
+        .setDescription(pag.texto)
         .setColor(0x636e72);
+    if (pag.paginas > 1) embed.setFooter({ text: `Página ${pag.pagina + 1}/${pag.paginas}` });
     const fila1 = new ActionRowBuilder().addComponents(
         boton("paneladmin_levels_ignored_add", "➕ Ignorar canal", ButtonStyle.Primary),
         boton("paneladmin_levels_ignored_remove", "➖ Quitar"),
@@ -39,7 +44,8 @@ function pantallaIgnorados(guildId) {
         boton("paneladmin_levels_ignored_mult", "✖️ Multiplicador de canal", ButtonStyle.Primary),
         boton("paneladmin_levels_home", "◀ Niveles"),
     );
-    return { embeds: [embed], components: [fila1, fila2] };
+    const paginas = filaPaginasTexto(PAGINAS_IGNORADOS, pag);
+    return { embeds: [embed], components: paginas ? [fila1, fila2, paginas] : [fila1, fila2] };
 }
 
 async function pedirCanal(interaction, customId, texto) {
@@ -55,7 +61,7 @@ async function pedirCanal(interaction, customId, texto) {
 }
 
 const ACCIONES = {
-    paneladmin_levels_ignored: (interaction) => interaction.update(pantallaIgnorados(interaction.guildId)),
+    paneladmin_levels_ignored: (interaction) => interaction.update(pantallaIgnorados(interaction.guildId, 0)),
     paneladmin_levels_ignored_add: (interaction) =>
         pedirCanal(interaction, "paneladmin_levels_ignored_add_select", "Selecciona canal a ignorar:"),
     paneladmin_levels_ignored_remove: (interaction) =>
@@ -94,6 +100,11 @@ const ACCIONES = {
 };
 
 async function botonIgnorados(interaction) {
+    const pagina = paginaDeId(PAGINAS_IGNORADOS, interaction.customId);
+    if (pagina !== null) {
+        await interaction.update(pantallaIgnorados(interaction.guildId, pagina));
+        return true;
+    }
     const accion = ACCIONES[interaction.customId];
     if (!accion) return false;
     await accion(interaction);
