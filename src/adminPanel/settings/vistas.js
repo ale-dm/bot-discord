@@ -1,14 +1,15 @@
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
-const guildSettings = require("../../systems/guildSettings");
+const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
 const { pantallaAdmin, boton, fila, filaBotones } = require("../pantallaAdmin");
 const { PAGINAS_CONFIG, SELECTOR_IR, OPCIONES_CONFIG, entradasConfig, buildConfigHome } = require("./configVista");
-const { JUEGOS_CASINO } = require("../../systems/guildSettings/definicion");
-const { CAMPOS_JUEGO, JUEGOS_POR_CAMPO, NOMBRES_JUEGO } = require("./casinoJuegos");
+const { CAMPOS_JUEGO, JUEGOS_POR_CAMPO } = require("./casinoJuegos");
 const { fmtNumero } = require("../../core/formato");
 const { buildDuendePanel, mostrarDuende, responderAlOrigenDuende } = require("./duendeVista");
-const { paginaDeTexto, filaPaginasTexto } = require("../../paneles/menuPaginado");
-const PAGINAS_ACL = "paneladmin_cfg_acl_p_";
-const PRESUPUESTO_ACL = 3100;
+const { buildCriptoPanel, mostrarCripto } = require("./criptoVista");
+const { buildCasinoPanel, mostrarCasino } = require("./casinoVista");
+const { buildTiendaPanel, mostrarTienda } = require("./tiendaVista");
+const { buildAclPanel, mostrarAcl } = require("./aclVista");
+const { buildLogrosPanel, mostrarLogros } = require("./logrosVista");
+
 function navRow() {
     return new ActionRowBuilder().addComponents(
         new ButtonBuilder().setCustomId("paneladmin_cfg_home").setLabel("⚙️ Config Global").setStyle(ButtonStyle.Secondary),
@@ -16,151 +17,6 @@ function navRow() {
     );
 }
 const hora = (h) => `${String(h).padStart(2, "0")}:00`;
-
-function buildCriptoPanel(guildId) {
-    const c = guildSettings.getSettings(guildId).cripto;
-    const embed = new EmbedBuilder()
-        .setTitle("📈 Cripto")
-        .setDescription("Configura comisiones y límites/cooldowns de compra-venta. El precio de TTCL sale del pool de liquidez.")
-        .addFields(
-            {
-                name: "Mercado",
-                value: c.pausa ? "⏸️ **En pausa**: nadie puede comprar ni vender" : "▶️ Abierto",
-                inline: true,
-            },
-            { name: "TTCL", value: "Pool de liquidez: reservas fijas en el código", inline: true },
-            { name: "Fees", value: `Compra: **${c.fee_buy_pct}%**\nVenta: **${c.fee_sell_pct}%**`, inline: true },
-            {
-                name: "Impacto y anuncios",
-                value: `Impacto máx.: **${c.max_impacto_pct > 0 ? `${c.max_impacto_pct} %` : "sin tope"}**\nEventos: ${c.eventos_canal ? `<#${c.eventos_canal}>` : "solo DM"}`,
-                inline: true,
-            },
-            { name: "Compra", value: `Min/Max: **${c.min_buy} / ${c.max_buy}**\nCooldown: **${c.cooldown_buy_sec}s**`, inline: true },
-            { name: "Venta", value: `Min/Max: **${c.min_sell} / ${c.max_sell}**\nCooldown: **${c.cooldown_sell_sec}s**`, inline: true },
-        )
-        .setColor(0x9b59b6)
-        .setTimestamp();
-
-    const row = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("paneladmin_cfg_cripto_market").setLabel("📊 TTCL + fees").setStyle(ButtonStyle.Primary),
-        new ButtonBuilder().setCustomId("paneladmin_cfg_cripto_limits").setLabel("💱 Límites/cooldown").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder()
-            .setCustomId("paneladmin_cfg_cripto_pausa")
-            .setLabel(c.pausa ? "▶️ Reanudar mercado" : "⏸️ Pausar mercado")
-            .setStyle(c.pausa ? ButtonStyle.Success : ButtonStyle.Danger),
-    );
-
-    return { embeds: [embed], components: [row, navRow()] };
-}
-
-function buildCasinoPanel(guildId) {
-    const c = guildSettings.getSettings(guildId).casino;
-    const embed = new EmbedBuilder()
-        .setTitle("🎰 Casino")
-        .setDescription(
-            "Configura apuesta mínima/máxima, cooldown global, límites diarios y RTP por juego, y un tope de apuesta y un cooldown propios para cada juego.\n\n_El RTP escala el **premio neto** de cada victoria (100% = sin cambios, 50% = la mitad de premio, 150% = 1.5x premio). Nunca afecta la probabilidad de ganar ni la apuesta devuelta en un empate._",
-        )
-        .addFields(
-            { name: "Límites", value: `Min: **${c.min_bet}**\nMax: **${c.max_bet}**`, inline: true },
-            { name: "Frecuencia", value: `Cooldown: **${c.global_cooldown_sec}s**\nDiario: **${c.daily_limit || "∞"}**`, inline: true },
-            {
-                name: "RTP",
-                value: `BJ **${c.rtp_blackjack}%** · Slots **${c.rtp_tragaperras}%**\nRuleta **${c.rtp_ruleta}%** · Adivinar **${c.rtp_adivinar}%**\nRasca y gana **${c.rtp_rasca}%**`,
-                inline: false,
-            },
-            { name: "Por juego (tope · cooldown)", value: textoPorJuego(c), inline: false },
-        )
-        .setColor(0xf39c12)
-        .setTimestamp();
-
-    const row = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("paneladmin_cfg_casino_limits").setLabel("💰 Límites").setStyle(ButtonStyle.Primary),
-        new ButtonBuilder().setCustomId("paneladmin_cfg_casino_rtp").setLabel("🎲 RTP").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId("paneladmin_cfg_casino_topes").setLabel("🎯 Tope por juego").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId("paneladmin_cfg_casino_esperas").setLabel("⏱️ Cooldown por juego").setStyle(ButtonStyle.Secondary),
-    );
-
-    return { embeds: [embed], components: [row, navRow()] };
-}
-
-/** Una línea por juego con su tope y su cooldown, o «general»/«global» cuando no tiene el suyo (#460, #461). */
-function textoPorJuego(c) {
-    return JUEGOS_CASINO.map((juego) => {
-        const tope = Number(c[`max_bet_${juego}`] || 0);
-        const espera = Number(c[`cooldown_sec_${juego}`] || 0);
-        return `${NOMBRES_JUEGO[juego]}: **${tope > 0 ? tope : "general"}** · **${espera > 0 ? `${espera}s` : "global"}**`;
-    }).join("\n");
-}
-
-function buildTiendaPanel(guildId) {
-    const t = guildSettings.getSettings(guildId).tienda;
-    const embed = new EmbedBuilder()
-        .setTitle("🛒 Tienda")
-        .setDescription("Configura estado de la tienda, cooldown, límite diario y canal de notificaciones.")
-        .addFields(
-            { name: "Estado", value: t.enabled ? "Activa" : "Desactivada", inline: true },
-            { name: "Cooldown compra", value: `${t.buy_cooldown_sec}s`, inline: true },
-            { name: "Límite diario", value: t.daily_limit ? String(t.daily_limit) : "∞", inline: true },
-            { name: "Canal notif", value: t.notif_channel_id ? `<#${t.notif_channel_id}>` : "No configurado", inline: false },
-        )
-        .setColor(0x2ecc71)
-        .setTimestamp();
-
-    const row = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("paneladmin_cfg_tienda_edit").setLabel("✏️ Editar tienda").setStyle(ButtonStyle.Primary),
-    );
-
-    return { embeds: [embed], components: [row, navRow()] };
-}
-
-function buildAclPanel(guildId, pagina = 0) {
-    const rules = guildSettings.listCommandAcl(guildId);
-    const lines = rules.length
-        ? rules.map((r) => {
-              const ch = r.allowedChannels.length ? `${r.allowedChannels.length} canales` : "all-ch";
-              const roles = r.allowedRoles.length ? `${r.allowedRoles.length} roles` : "all-roles";
-              return `• ${r.command}: ${r.enabled ? "ON" : "OFF"} · ${ch} · ${roles}`;
-          })
-        : ["_Sin reglas personalizadas. Todo permitido por defecto._"];
-    const pag = paginaDeTexto(lines.join("\n"), PRESUPUESTO_ACL, pagina);
-
-    const embed = new EmbedBuilder()
-        .setTitle("🔐 ACL de comandos y salas")
-        .setDescription(
-            "Habilita o restringe comandos y salas por canal y rol (escribe la clave: casino, pase, invitaciones, avisos, presentacion, cumpleaños, favoritos, bingo, poker, carreras, torneo…; pase, avisos, presentacion, cumpleaños y favoritos son partes de /perfil e invitaciones de 💰 Economía).\n\n" +
-                pag.texto,
-        )
-        .setColor(0xe74c3c)
-        .setTimestamp();
-    if (pag.paginas > 1) embed.setFooter({ text: `Página ${pag.pagina + 1}/${pag.paginas}` });
-
-    const row = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("paneladmin_cfg_acl_edit").setLabel("✏️ Editar regla").setStyle(ButtonStyle.Primary),
-    );
-    const paginas = filaPaginasTexto(PAGINAS_ACL, pag);
-    return { embeds: [embed], components: paginas ? [row, paginas, navRow()] : [row, navRow()] };
-}
-
-function buildLogrosPanel(guildId) {
-    const l = guildSettings.getSettings(guildId).logros;
-    const embed = new EmbedBuilder()
-        .setTitle("🏅 Logros")
-        .setDescription("Configura estado del sistema de logros, canal de anuncios y categorías desactivadas.")
-        .addFields(
-            { name: "Estado", value: l.enabled ? "Activo" : "Desactivado", inline: true },
-            { name: "Multiplicador recompensa", value: `x${l.reward_multiplier}`, inline: true },
-            { name: "Canal anuncio", value: l.notify_channel_id ? `<#${l.notify_channel_id}>` : "No configurado", inline: true },
-            { name: "Categorías desactivadas", value: l.disabled_categories || "ninguna", inline: false },
-        )
-        .setColor(0xf1c40f)
-        .setTimestamp();
-
-    const row = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("paneladmin_cfg_logros_edit").setLabel("✏️ Editar logros").setStyle(ButtonStyle.Primary),
-    );
-
-    return { embeds: [embed], components: [row, navRow()] };
-}
 
 const filaEventoXp = (xp) =>
     fila({
@@ -224,9 +80,14 @@ module.exports = {
     mostrarDuende,
     responderAlOrigenDuende,
     buildCriptoPanel,
+    mostrarCripto,
     buildCasinoPanel,
+    mostrarCasino,
     buildTiendaPanel,
+    mostrarTienda,
     buildAclPanel,
+    mostrarAcl,
     buildLogrosPanel,
+    mostrarLogros,
     buildEventosPanel,
 };

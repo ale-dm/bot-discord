@@ -6,6 +6,7 @@ const dinero = require("../src/systems/dinero");
 const guildSettings = require("../src/systems/guildSettings");
 const mercado = require("../src/systems/cripto/mercado");
 const operar = require("../src/paneles/cripto/operar");
+const { texto: textoV2 } = require("./helpers/v2");
 
 const G = "guild-cripto-impacto";
 let n = 0;
@@ -181,10 +182,8 @@ describe("el panel admin del mercado (#454, #451)", () => {
     test("el panel lo enseña", () => {
         guildSettings.setSetting(G, "cripto.max_impacto_pct", 9);
         guildSettings.setSetting(G, "cripto.eventos_canal", "555");
-        const campo = buildCriptoPanel(G)
-            .embeds[0].toJSON()
-            .fields.find((f) => f.name === "Impacto y anuncios");
-        expect(campo.value).toContain("**9 %**");
-        expect(campo.value).toContain("<#555>");
+        const t = textoV2(buildCriptoPanel(G));
+        expect(t).toContain("**9 %**");
+        expect(t).toContain("<#555>");
     });
 });

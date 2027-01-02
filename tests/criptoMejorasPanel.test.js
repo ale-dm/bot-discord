@@ -14,6 +14,7 @@ const paneles = require("../src/paneles/cripto");
 const { lineaHistorial } = require("../src/paneles/cripto/historial");
 const { handleSettingsButton } = require("../src/adminPanel/settings/botones");
 const { buildCriptoPanel } = require("../src/adminPanel/settings/vistas");
+const { texto, botones } = require("./helpers/v2");
 
 const G = "guild-cripto-mejoras";
 let n = 0;
@@ -197,11 +198,11 @@ describe("pausa del mercado por un admin (#453)", () => {
             update: async (x) => (v.vista = x),
         });
         const v = {};
-        expect(JSON.stringify(buildCriptoPanel(G).embeds[0].toJSON())).toContain("Abierto");
+        expect(texto(buildCriptoPanel(G))).toContain("Abierto");
         expect(await handleSettingsButton(interaccion(v))).toBe(true);
         expect(mercado.mercadoPausado(G)).toBe(true);
-        expect(JSON.stringify(v.vista.embeds[0].toJSON())).toContain("En pausa");
-        expect(JSON.stringify(v.vista.components.map((c) => c.toJSON()))).toContain("Reanudar mercado");
+        expect(texto(v.vista)).toContain("En pausa");
+        expect(botones(v.vista).some((b) => b.label.includes("Reanudar mercado"))).toBe(true);
         await handleSettingsButton(interaccion(v));
         expect(mercado.mercadoPausado(G)).toBe(false);
     });

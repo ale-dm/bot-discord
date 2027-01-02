@@ -26,13 +26,15 @@ const {
     CAMPOS_JUEGO,
     PAGINAS_CONFIG,
     buildConfigHome,
-    buildCriptoPanel,
-    buildCasinoPanel,
-    buildTiendaPanel,
-    buildAclPanel,
-    buildLogrosPanel,
+    mostrarCripto,
+    mostrarCasino,
+    mostrarTienda,
+    mostrarAcl,
+    mostrarLogros,
     buildEventosPanel,
 } = require("./vistas");
+const { PAGINAS_ACL } = require("./aclVista");
+const { PAGINAS_LOGROS } = require("./logrosVista");
 
 async function accionEventosXp(interaction, id, guildId) {
     const { xp } = guildSettings.getSettings(guildId).eventos;
@@ -195,8 +197,7 @@ async function accionCriptoPausa(interaction, id, guildId) {
         actorId: interaction.user.id,
         action: pausar ? "settings.cripto.pausar" : "settings.cripto.reanudar",
     });
-    await interaction.update(buildCriptoPanel(guildId));
-    return true;
+    return mostrarCripto(interaction);
 }
 
 async function accionCasinoLimits(interaction, id, guildId) {
@@ -297,9 +298,9 @@ const ACCIONES_BOTON = new Map([
     ["paneladmin_cfg_mantenimiento", accionMantenimiento],
     ["paneladmin_cfg_mantenimiento_msg", accionMantenimientoMensaje],
     ["paneladmin_cfg_duende", mostrarDuende],
-    ["paneladmin_cfg_cripto", vista(buildCriptoPanel)],
-    ["paneladmin_cfg_casino", vista(buildCasinoPanel)],
-    ["paneladmin_cfg_tienda", vista(buildTiendaPanel)],
+    ["paneladmin_cfg_cripto", mostrarCripto],
+    ["paneladmin_cfg_casino", mostrarCasino],
+    ["paneladmin_cfg_tienda", mostrarTienda],
     ["paneladmin_cfg_economia", (interaction) => mostrarPanelEconomia(interaction)],
     ["paneladmin_cfg_economia_seguro_edit", (interaction, id, guildId) => abrirModalSeguro(interaction, guildId)],
     ["paneladmin_cfg_economia_deposito_edit", (interaction, id, guildId) => abrirModalDeposito(interaction, guildId)],
@@ -311,8 +312,8 @@ const ACCIONES_BOTON = new Map([
     ["paneladmin_cfg_sorteos_draft_req", (interaction, id, guildId) => abrirModalRequisitos(interaction, guildId)],
     ["paneladmin_cfg_sorteos_draft_ok", (interaction, id, guildId) => publicarSinRequisitos(interaction, guildId)],
     ["paneladmin_cfg_sorteos_draft_cancel", (interaction, id, guildId) => cancelarBorrador(interaction, guildId)],
-    ["paneladmin_cfg_acl", vista(buildAclPanel)],
-    ["paneladmin_cfg_logros", vista(buildLogrosPanel)],
+    ["paneladmin_cfg_acl", (interaction) => mostrarAcl(interaction, 0)],
+    ["paneladmin_cfg_logros", (interaction) => mostrarLogros(interaction, 0)],
     ["paneladmin_cfg_duende_edit", accionDuendeEdit],
     ["paneladmin_cfg_duende_channel", accionDuendeChannel],
     ["paneladmin_cfg_duende_tono", accionDuendeTono],
@@ -341,11 +342,10 @@ async function handleSettingsButton(interaction) {
     // Botones con id dinámico: páginas de listas largas y cancelar un sorteo concreto (#541).
     const pagConfig = paginaDeId(PAGINAS_CONFIG, id);
     if (pagConfig !== null) return mostrarConfig(interaction, pagConfig);
-    const pagAcl = paginaDeId("paneladmin_cfg_acl_p_", id);
-    if (pagAcl !== null) {
-        await interaction.update(buildAclPanel(guildId, pagAcl));
-        return true;
-    }
+    const pagAcl = paginaDeId(PAGINAS_ACL, id);
+    if (pagAcl !== null) return mostrarAcl(interaction, pagAcl);
+    const pagLogros = paginaDeId(PAGINAS_LOGROS, id);
+    if (pagLogros !== null) return mostrarLogros(interaction, pagLogros);
     const pagSorteos = paginaDeId(PAGINAS_SORTEOS, id);
     if (pagSorteos !== null) {
         await interaction.update(buildSorteosPanel(guildId, pagSorteos));

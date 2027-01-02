@@ -6,6 +6,7 @@ const tx = require("../src/systems/casinoTransactions");
 const { handleSettingsButton } = require("../src/adminPanel/settings/botones");
 const { handleSettingsModal } = require("../src/adminPanel/settings/modales");
 const { buildCasinoPanel } = require("../src/adminPanel/settings/vistas");
+const { texto } = require("./helpers/v2");
 
 const G = "g-casino-por-juego";
 let n = 0;
@@ -152,10 +153,8 @@ describe("el panel admin", () => {
     test("el panel del casino lista el tope y el cooldown de cada juego", () => {
         guildSettings.setSetting(G, "casino.max_bet_ruleta", 2000);
         guildSettings.setSetting(G, "casino.cooldown_sec_ppt", 20);
-        const campo = buildCasinoPanel(G)
-            .embeds[0].toJSON()
-            .fields.find((f) => f.name.startsWith("Por juego"));
-        expect(campo.value).toContain("Ruleta: **2000** · **global**");
-        expect(campo.value).toContain("PPT: **general** · **20s**");
+        const t = texto(buildCasinoPanel(G));
+        expect(t).toContain("Ruleta: **2000**");
+        expect(t).toContain("PPT: **20s**");
     });
 });

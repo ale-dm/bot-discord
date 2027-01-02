@@ -172,8 +172,12 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   ficha por secciones paginada sin recortes, borrado con confirmación y vuelta y alta de cualquier persona) y
   🗣️ Pronunciación (una fila por entrada con **✏️ Cambiar**, paginadas de 5 en 5, quitar con confirmación y vuelta a
   la página de la entrada cambiada), conservando ids, permisos, reglas y auditoría; también acorta los subtítulos de
-  Niveles → Usuarios y Probabilidad por canal que salían con «…». Sigue la fase 5 (#1356, cripto, casino, tienda, ACL
-  y logros; después #1357, sugerencias, tickets, autoroles y sorteos) y las pruebas manuales en Discord (T-181 a T-192).
+  Niveles → Usuarios y Probabilidad por canal que salían con «…». #1356 rehace por filas 📈 Cripto (mercado abierto o
+  en pausa bien visible), 🎰 Casino (límites y frecuencia, RTP con decimales y topes/cooldowns por juego), 🛒 Tienda
+  (estado, cooldown, límite y canal), 🔐 ACL (una fila por regla, paginada) y 🏅 Logros (categorías desactivadas
+  paginadas sin perder ninguna), cada pantalla con su botón de editar y vuelta a Config Global y al panel; conserva
+  ids, permisos, reglas y auditoría. Sigue la fase 5 (#1357, sugerencias, tickets, autoroles y sorteos) y las pruebas
+  manuales en Discord (T-181 a T-193).
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
   bot por nivel (`src/systems/ventajas.js`). Los roles de administración ya solo dan acceso a canales.
 - **Releases por versión**: desde #835 cada PR `developer → main` es una release con versión `vX.Y.Z` en `package.json`,
