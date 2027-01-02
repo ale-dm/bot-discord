@@ -1,9 +1,11 @@
-// 🏦 Banco y economía: pantalla intermedia de la portada del panel admin (#1346). Reúne las 5 acciones de siempre
-// para que sigan a dos pulsaciones; la fase 3 (#1347) la convertirá en el banco por filas.
+// 🏦 Banco y economía: portada del banco del panel admin (#1346, #1347). Resumen de totales de solo lectura, una
+// fila por acción con su botón, «Economía y depósito» y vuelta a la portada. Las acciones abren sus pantallas V2 en
+// este mismo mensaje.
+const { ButtonStyle } = require("discord.js");
 const repoDinero = require("../repositorios/dinero");
 const { fmtNumero } = require("../core/formato");
 const { momentoMadrid, inicioDiaMadrid } = require("../core/zonaMadrid");
-const { pantallaAdmin, indiceSecciones, filaVolver, bloque } = require("./pantallaAdmin");
+const { pantallaAdmin, indiceSecciones, filaBotones, boton, botonVolver, bloque } = require("./pantallaAdmin");
 
 const ID = "paneladmin_bank_home";
 const SIN_RESUMEN = "Sin resumen disponible";
@@ -57,7 +59,7 @@ function bloqueResumen() {
     }
 }
 
-/** Pantalla intermedia de 🏦 Banco y economía, con su resumen, una fila por acción y vuelta a la portada. */
+/** Portada del banco: resumen, las 5 acciones por filas, Economía y depósito y vuelta a la portada. */
 function buildBancoHome(gremio = "") {
     return pantallaAdmin({
         seccion: "banco",
@@ -71,7 +73,7 @@ function buildBancoHome(gremio = "") {
                 customIdDe: (entrada) => entrada.customId,
             }),
         ],
-        filas: [filaVolver()],
+        filas: [filaBotones(boton("paneladmin_cfg_economia", "🛡️ Economía y depósito", ButtonStyle.Primary), botonVolver())],
     });
 }
 

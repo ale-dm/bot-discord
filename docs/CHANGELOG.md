@@ -1,3 +1,33 @@
+## 2027-01-02 (🏦 Panel admin: banco por filas en Components V2, #1347)
+
+- **Banco por filas** en `src/adminPanel/bancoHome.js`, nuevo `bankVistas.js` y `bank.js`: `paneladmin_bank_home` conserva
+  el resumen de totales (usuarios, banco, efectivo y movimientos totales y de hoy), lista las 5 acciones con **Abrir ▸**
+  y añade **🛡️ Economía y depósito** (`paneladmin_cfg_economia`, que ya existía y se pinta en V2) junto a
+  **◀ Panel principal**. Las 5 acciones abren ahora su pantalla V2 en el mismo mensaje del panel (o en la respuesta
+  privada V2 de los formularios) con **◀ Banco** para volver: prompt con selector de usuario, confirmación con
+  **✅ Sí** / **❌ Cancelar**, resultado, cancelación, ficha de búsqueda con sus saldos y últimos movimientos, errores
+  y el historial global con sus páginas (paginarlo por filas queda para #1348). Los formularios (modificar saldo y
+  buscar usuario) abiertos desde el panel pintan su resultado o error en el mismo mensaje del panel con `update`
+  (`isFromMessage()`), y si no vienen de un mensaje o el mensaje ya no se puede editar responden en privado V2 sin
+  repetir ni ocultar la operación. Se conservan todos los `customId`,
+  las operaciones, los permisos y la auditoría; una cantidad no numérica se avisa en V2 sin tocar nada y confirmar dos
+  veces mantiene la regla de hoy. Los mensajes abiertos antes del cambio pasan a V2 o se abren en privado.
+- **Piezas comunes** en `src/adminPanel/pantallaAdmin.js`: `pantallaAccionAdmin`, `pantallaConfirmacionAdmin` y
+  `pantallaResultadoAdmin`, reutilizables por las confirmaciones y resultados de las secciones siguientes (#1348).
+- **Tests, muestras y documentación**: reescrito `tests/adminBancoPanel.test.js` (portada, prompts, confirmaciones,
+  cancelaciones, resultados, doble confirmación, buscar con y sin cuenta y sin resultados, cantidad no numérica, destino
+  inválido, historial vacío y paginado, mensaje antiguo convertido o abierto en privado, formulario con `deferReply` y
+  vuelta, sin permiso, «Economía y depósito» en V2 y límites 40/4000 con textos largos), incluidos los formularios
+  abiertos desde el panel que editan el mismo mensaje, el respaldo privado si no se puede editar y el caso de fallo al
+  pintar sin repetir la operación. Ampliado `scripts/muestra-paneladmin.js` con las pantallas del banco en
+  `/var/tmp/dev/opencode/muestras-1347/` (`01b-banco`, `01b2-banco-modificar-prompt`, `01b3-banco-borrar-prompt`,
+  `01b4-banco-historial-global`, `01b5-banco-economia-deposito`, `04-confirmacion-banco`,
+  `04b-confirmacion-banco-borrar`, `05-resultado-banco`, `05b-resultado-banco-borrar`, `05c-banco-cancelada`,
+  `05d-banco-buscar-usuario`, `05e-banco-buscar-sin-cuenta`, `05f-banco-buscar-no-encontrado`, `05g-banco-saldo-ok`,
+  `05h-banco-saldo-tipo-invalido` y `05i-banco-saldo-cantidad-invalida`). Actualizados `docs/FUNCIONALIDADES.md`,
+  `docs/planificacion/TAREAS.md` (T-184) y `docs/SIGUIENTES_PASOS.md`. Sin migraciones.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (460 suites, 5537 tests).
+
 ## 2027-01-02 (🧭 Panel admin: portada por secciones con dibujo, #1346)
 
 - **Portada por secciones** en `src/adminPanel/portada.js` (y `paneladmin.js` usando `responderPantallaAdmin`): cabecera

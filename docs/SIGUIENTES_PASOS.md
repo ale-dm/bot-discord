@@ -142,8 +142,11 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   visual V2 del panel (`src/adminPanel/pantallaAdmin.js`) y las cabeceras dibujadas fijas por sección
   (`src/adminPanel/dibujo/`), con respaldo sin imagen. #1346 rehace la portada con cabecera dibujada, 7 filas de
   secciones con su resumen y «Abrir ▸», Auditoría y Refrescar, y cuatro pantallas intermedias (banco, niveles y pase,
-  Plex/Seerr/comunidad y sistema/sonidos); con ella cierra la fase 2. Sigue la fase 3 (#1347-#1350) y las pruebas
-  manuales en Discord (T-181 a T-183).
+  Plex/Seerr/comunidad y sistema/sonidos); con ella cierra la fase 2. #1347 rehace el banco por filas
+  (`bancoHome.js`, `bankVistas.js` y `bank.js`): resumen de totales, 5 acciones con su botón, «Economía y depósito» y
+  pantallas V2 de prompts, confirmaciones, resultados, búsqueda, errores e historial global dentro del panel o en la
+  respuesta privada de los formularios, todas con vuelta al banco y con las mismas operaciones y auditoría. Sigue la
+  fase 3 (#1348-#1350) y las pruebas manuales en Discord (T-181 a T-184).
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
   bot por nivel (`src/systems/ventajas.js`). Los roles de administración ya solo dan acceso a canales.
 - **Releases por versión**: desde #835 cada PR `developer → main` es una release con versión `vX.Y.Z` en `package.json`,

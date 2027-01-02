@@ -1,7 +1,12 @@
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, UserSelectMenuBuilder, MessageFlags } = require("discord.js");
+// 🏦 Acciones del banco del panel admin (#1347): modificar saldo, resetear o borrar historial de una persona,
+// buscar usuario e historial global. Las pantallas V2 viven en bankVistas.js; aquí siguen las operaciones, la
+// auditoría y los customId de siempre.
 const repo = require("../repositorios/dinero");
+const dinero = require("../systems/dinero");
 const adminAudit = require("../systems/adminAudit");
 const { modalConCampos, usuarioElegido, opcionElegida } = require("./common");
+const { responderPantallaAdmin } = require("./pantallaAdmin");
+const vistas = require("./bankVistas");
 
 // Dónde va el saldo que se modifica: efectivo, banco o dinero negro.
 const DESTINOS_SALDO = [
@@ -10,47 +15,48 @@ const DESTINOS_SALDO = [
     { label: "Dinero negro", value: "negro" },
 ];
 
-async function accionModificar(interaction, id, guildId) {
-    const row = new ActionRowBuilder().addComponents(
-        new UserSelectMenuBuilder()
-            .setCustomId("paneladmin_bank_modificar_select")
-            .setPlaceholder("Selecciona usuario")
-            .setMinValues(1)
-            .setMaxValues(1),
-    );
-    await interaction.reply({ content: "Selecciona el usuario a modificar:", components: [row], flags: MessageFlags.Ephemeral });
+const gremioDe = (interaction) => interaction.guild?.name || "";
+
+/** Edita el mensaje del panel con una pantalla del banco (o abre en privado si Discord no deja editarlo). */
+const enPanel = (interaction, construir) => responderPantallaAdmin(interaction, construir, { edicion: true });
+
+/** Respuesta nueva privada en V2 (cuando un formulario no viene de un mensaje o el mensaje ya no se puede editar). */
+const enPrivado = (interaction, construir) => responderPantallaAdmin(interaction, construir, { edicion: false, efimero: true });
+
+/** Si la interacción (un formulario) se abrió desde un mensaje del panel, se puede editar ese mismo mensaje. */
+const vieneDeMensaje = (interaction) => typeof interaction.isFromMessage === "function" && interaction.isFromMessage();
+
+/**
+ * Pinta el resultado de un formulario (o un error) donde corresponda: en el panel si se abrió desde su mensaje y se
+ * puede editar; si no, en una respuesta privada nueva. El contenido ya se construyó antes, así que el respaldo no
+ * repite la operación.
+ */
+async function responderFormulario(interaction, construir) {
+    if (!vieneDeMensaje(interaction)) return enPrivado(interaction, construir);
+    try {
+        return await enPanel(interaction, construir);
+    } catch (e) {
+        if (!interaction.deferred && !interaction.replied) return enPrivado(interaction, construir);
+        throw e;
+    }
+}
+
+async function accionModificar(interaction) {
+    await enPanel(interaction, () => vistas.buildPromptUsuario("paneladmin_bank_modificar", gremioDe(interaction)));
     return true;
 }
 
-async function accionResetear(interaction, id, guildId) {
-    const row = new ActionRowBuilder().addComponents(
-        new UserSelectMenuBuilder()
-            .setCustomId("paneladmin_bank_resetear_select")
-            .setPlaceholder("Selecciona usuario")
-            .setMinValues(1)
-            .setMaxValues(1),
-    );
-    await interaction.reply({ content: "Selecciona el usuario a resetear:", components: [row], flags: MessageFlags.Ephemeral });
+async function accionResetear(interaction) {
+    await enPanel(interaction, () => vistas.buildPromptUsuario("paneladmin_bank_resetear", gremioDe(interaction)));
     return true;
 }
 
-async function accionBorrarhistorial(interaction, id, guildId) {
-    const row = new ActionRowBuilder().addComponents(
-        new UserSelectMenuBuilder()
-            .setCustomId("paneladmin_bank_borrarhistorial_select")
-            .setPlaceholder("Selecciona usuario")
-            .setMinValues(1)
-            .setMaxValues(1),
-    );
-    await interaction.reply({
-        content: "Selecciona el usuario cuyo historial quieres borrar:",
-        components: [row],
-        flags: MessageFlags.Ephemeral,
-    });
+async function accionBorrarhistorial(interaction) {
+    await enPanel(interaction, () => vistas.buildPromptUsuario("paneladmin_bank_borrarhistorial", gremioDe(interaction)));
     return true;
 }
 
-async function accionBuscarusuario(interaction, id, guildId) {
+async function accionBuscarusuario(interaction) {
     const modal = modalConCampos("paneladmin_bank_buscarusuario_modal", "Buscar usuario", [
         { id: "busqueda_usuario", label: "Persona", tipo: "usuario" },
     ]);
@@ -58,74 +64,36 @@ async function accionBuscarusuario(interaction, id, guildId) {
     return true;
 }
 
-async function accionHistorialglobal(interaction, id, guildId) {
+async function accionHistorialglobal(interaction, id) {
     let page = 0;
     if (id.startsWith("paneladmin_bank_historialglobal_page_")) page = parseInt(id.split("_").pop(), 10) || 0;
     // 👁️ Abrir el historial global deja rastro (#402); pasar de página o refrescar, no.
-    else adminAudit.logAdminAction({ guildId, actorId: interaction.user.id, action: "consulta.historial_global" });
+    else adminAudit.logAdminAction({ guildId: interaction.guildId, actorId: interaction.user.id, action: "consulta.historial_global" });
     const pageSize = 10;
     const total = repo.totalMovimientos();
     const maxPage = Math.max(0, Math.ceil(total / pageSize) - 1);
     page = Math.min(Math.max(0, page), maxPage);
-    const offset = page * pageSize;
-    const historial = repo.historialGlobal(pageSize, offset);
-
-    const lines = historial.length
-        ? historial
-              .map((h) => {
-                  const emoji = h.cantidad > 0 ? "🟢" : "🔴";
-                  const cant = h.cantidad > 0 ? `+${h.cantidad}` : `${h.cantidad}`;
-                  return `${emoji} **${cant}** — <@${h.userId}> — ${h.descripcion}`;
-              })
-              .join("\n")
-        : "Sin movimientos.";
-
-    const embed = new EmbedBuilder()
-        .setTitle("📜 Historial global")
-        .setDescription(lines)
-        .setFooter({ text: `Página ${page + 1}/${maxPage + 1}` })
-        .setColor(0x8e44ad);
-    const btns = [];
-    if (page > 0)
-        btns.push(
-            new ButtonBuilder()
-                .setCustomId(`paneladmin_bank_historialglobal_page_${page - 1}`)
-                .setLabel("⏮️")
-                .setStyle(ButtonStyle.Secondary),
-        );
-    if (page < maxPage)
-        btns.push(
-            new ButtonBuilder()
-                .setCustomId(`paneladmin_bank_historialglobal_page_${page + 1}`)
-                .setLabel("⏭️")
-                .setStyle(ButtonStyle.Secondary),
-        );
-    const components = btns.length ? [new ActionRowBuilder().addComponents(...btns)] : [];
-
-    if (id === "paneladmin_bank_historialglobal") await interaction.reply({ embeds: [embed], components, flags: MessageFlags.Ephemeral });
-    else await interaction.update({ embeds: [embed], components });
+    const historial = repo.historialGlobal(pageSize, page * pageSize);
+    await enPanel(interaction, () => vistas.buildHistorialGlobal({ historial, page, maxPage, gremio: gremioDe(interaction) }));
     return true;
 }
 
-async function accionConfirmReset(interaction, id, guildId) {
+async function accionConfirmReset(interaction, id) {
     const userId = id.replace("paneladmin_bank_confirm_reset_", "");
     // Como una cuenta nueva: el dinero inicial en efectivo, banco vacío y sin dinero negro.
-    repo.resetearCuenta(userId, require("../systems/dinero").INICIAL);
-    require("../systems/dinero").apuntar(userId, "admin", "Reseteo admin", 0);
+    repo.resetearCuenta(userId, dinero.INICIAL);
+    dinero.apuntar(userId, "admin", "Reseteo admin", 0);
     adminAudit.logAdminAction({
         guildId: interaction.guildId,
         actorId: interaction.user.id,
         action: "bank.user.reset",
         details: { userId },
     });
-    await interaction.update({
-        embeds: [new EmbedBuilder().setTitle("✅ Usuario reseteado").setDescription(`<@${userId}> reseteado.`).setColor(0x2ecc40)],
-        components: [],
-    });
+    await enPanel(interaction, () => vistas.buildResultadoReset(userId, gremioDe(interaction)));
     return true;
 }
 
-async function accionConfirmBorrar(interaction, id, guildId) {
+async function accionConfirmBorrar(interaction, id) {
     const userId = id.replace("paneladmin_bank_confirm_borrar_", "");
     repo.borrarHistorial(userId);
     adminAudit.logAdminAction({
@@ -134,17 +102,12 @@ async function accionConfirmBorrar(interaction, id, guildId) {
         action: "bank.history.clear",
         details: { userId },
     });
-    await interaction.update({
-        embeds: [
-            new EmbedBuilder().setTitle("🗑️ Historial borrado").setDescription(`Historial de <@${userId}> eliminado.`).setColor(0xe74c3c),
-        ],
-        components: [],
-    });
+    await enPanel(interaction, () => vistas.buildResultadoBorrar(userId, gremioDe(interaction)));
     return true;
 }
 
-async function accionPaneladminCancel(interaction, id, guildId) {
-    await interaction.update({ embeds: [new EmbedBuilder().setTitle("❌ Acción cancelada").setColor(0x95a5a6)], components: [] });
+async function accionPaneladminCancel(interaction) {
+    await enPanel(interaction, () => vistas.buildCancelada(gremioDe(interaction)));
     return true;
 }
 
@@ -175,19 +138,27 @@ async function modificarSaldo(interaction, userId) {
     // "efectivo" (o el antiguo "enMano"), "banco" o "negro" (dinero negro, F-EC-06b).
     const destino = tipo.trim().toLowerCase();
     if (!["banco", "efectivo", "enmano", "negro"].includes(destino)) {
-        await interaction.reply({ content: "Tipo inválido. Usa efectivo, banco o negro.", flags: MessageFlags.Ephemeral });
+        await responderFormulario(interaction, () =>
+            vistas.buildError("Tipo inválido", "Usa efectivo, banco o negro.", gremioDe(interaction)),
+        );
         return true;
     }
-    require("../systems/dinero").asegurarCuenta(userId);
+    if (!Number.isInteger(cantidad)) {
+        await responderFormulario(interaction, () =>
+            vistas.buildError("Cantidad inválida", "Escribe un número entero, por ejemplo 100 o -50.", gremioDe(interaction)),
+        );
+        return true;
+    }
+    dinero.asegurarCuenta(userId);
     repo.sumarA(destino, cantidad, userId);
-    require("../systems/dinero").apuntar(userId, "admin", `Modificación admin (${tipo})`, cantidad);
+    dinero.apuntar(userId, "admin", `Modificación admin (${tipo})`, cantidad);
     adminAudit.logAdminAction({
         guildId: interaction.guildId,
         actorId: interaction.user.id,
         action: "bank.balance.modify",
         details: { userId, tipo, cantidad },
     });
-    await interaction.reply({ content: `✅ Saldo actualizado para <@${userId}>.`, flags: MessageFlags.Ephemeral });
+    await responderFormulario(interaction, () => vistas.buildSaldoActualizado(userId, gremioDe(interaction)));
     return true;
 }
 
@@ -202,24 +173,13 @@ async function buscarMiembro(interaction, query) {
     );
 }
 
-function textoResumenBanco(memberId) {
-    const datos = repo.resumenCuenta(memberId);
-    const historial = repo.ultimosMovimientos(memberId, 5);
-    let desc = datos
-        ? `💵 Efectivo: **${datos.enMano}**\n🏦 Banco: **${datos.saldo}**\n🥷 Dinero negro: **${datos.negro || 0}**`
-        : "Sin datos bancarios.";
-    if (historial.length)
-        desc +=
-            "\n\nÚltimos movimientos:\n" +
-            historial.map((h) => `• ${h.descripcion} (${h.cantidad > 0 ? "+" : ""}${h.cantidad})`).join("\n");
-    return desc;
-}
-
 async function buscarUsuario(interaction) {
     const query = usuarioElegido(interaction.fields, "busqueda_usuario");
     const member = await buscarMiembro(interaction, query);
     if (!member) {
-        await interaction.reply({ content: "Usuario no encontrado.", flags: MessageFlags.Ephemeral });
+        await responderFormulario(interaction, () =>
+            vistas.buildError("Usuario no encontrado", "Prueba con su @usuario o su ID.", gremioDe(interaction)),
+        );
         return true;
     }
     adminAudit.logAdminAction({
@@ -228,11 +188,11 @@ async function buscarUsuario(interaction) {
         action: "consulta.buscar_usuario",
         details: { userId: member.id },
     });
-    const desc = textoResumenBanco(member.id);
-    await interaction.reply({
-        embeds: [new EmbedBuilder().setTitle(`🔎 ${member.user.tag}`).setDescription(desc).setColor(0x2980b9)],
-        flags: MessageFlags.Ephemeral,
-    });
+    const datos = repo.resumenCuenta(member.id);
+    const historial = repo.ultimosMovimientos(member.id, 5);
+    await responderFormulario(interaction, () =>
+        vistas.buildFichaUsuario({ tag: member.user.tag, datos, historial, gremio: gremioDe(interaction) }),
+    );
     return true;
 }
 
@@ -245,6 +205,18 @@ async function handleBankModal(interaction) {
     return false;
 }
 
+async function seleccionarReset(interaction) {
+    const userId = interaction.values[0];
+    await enPanel(interaction, () => vistas.buildConfirmReset(userId, gremioDe(interaction)));
+    return true;
+}
+
+async function seleccionarBorrar(interaction) {
+    const userId = interaction.values[0];
+    await enPanel(interaction, () => vistas.buildConfirmBorrar(userId, gremioDe(interaction)));
+    return true;
+}
+
 async function handleBankUserSelect(interaction) {
     if (interaction.customId === "paneladmin_bank_modificar_select") {
         const userId = interaction.values[0];
@@ -255,32 +227,8 @@ async function handleBankUserSelect(interaction) {
         await interaction.showModal(modal);
         return true;
     }
-
-    if (interaction.customId === "paneladmin_bank_resetear_select") {
-        const userId = interaction.values[0];
-        const embed = new EmbedBuilder().setTitle("¿Confirmar reseteo?").setDescription(`¿Resetear a <@${userId}>?`).setColor(0xffa500);
-        const row = new ActionRowBuilder().addComponents(
-            new ButtonBuilder().setCustomId(`paneladmin_bank_confirm_reset_${userId}`).setLabel("✅ Sí").setStyle(ButtonStyle.Danger),
-            new ButtonBuilder().setCustomId("paneladmin_cancel").setLabel("❌ Cancelar").setStyle(ButtonStyle.Secondary),
-        );
-        await interaction.reply({ embeds: [embed], components: [row], flags: MessageFlags.Ephemeral });
-        return true;
-    }
-
-    if (interaction.customId === "paneladmin_bank_borrarhistorial_select") {
-        const userId = interaction.values[0];
-        const embed = new EmbedBuilder()
-            .setTitle("¿Confirmar borrado?")
-            .setDescription(`¿Borrar historial de <@${userId}>?`)
-            .setColor(0xffa500);
-        const row = new ActionRowBuilder().addComponents(
-            new ButtonBuilder().setCustomId(`paneladmin_bank_confirm_borrar_${userId}`).setLabel("✅ Sí").setStyle(ButtonStyle.Danger),
-            new ButtonBuilder().setCustomId("paneladmin_cancel").setLabel("❌ Cancelar").setStyle(ButtonStyle.Secondary),
-        );
-        await interaction.reply({ embeds: [embed], components: [row], flags: MessageFlags.Ephemeral });
-        return true;
-    }
-
+    if (interaction.customId === "paneladmin_bank_resetear_select") return seleccionarReset(interaction);
+    if (interaction.customId === "paneladmin_bank_borrarhistorial_select") return seleccionarBorrar(interaction);
     return false;
 }
 

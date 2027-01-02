@@ -173,11 +173,13 @@ test("todo lo que estaba en la portada sigue a dos pulsaciones y cada sección v
         expect(ids(payload)).toEqual(expect.arrayContaining(destinos));
     }
 
-    // Las acciones de banco responden al segundo clic (prompt o formulario).
+    // Las acciones de banco responden al segundo clic (pantalla en el panel, privado o formulario).
     for (const accion of DESTINOS.paneladmin_bank_home) {
         const i = interaccion({ customId: accion });
         await paneladmin.handleButton(i.client, i);
-        expect(i.showModal.mock.calls.length + i.reply.mock.calls.length).toBeGreaterThan(0);
+        const respuestas =
+            i.showModal.mock.calls.length + i.reply.mock.calls.length + i.editReply.mock.calls.length + i.update.mock.calls.length;
+        expect(respuestas).toBeGreaterThan(0);
     }
 
     // Cada pantalla de sección tiene una vuelta que lleva a la portada en uno o dos saltos.
