@@ -1,0 +1,163 @@
+// 📸 Muestras de /subastas en Components V2 (#1313): HTML autocontenido por pantalla, estado y formulario, sacado de
+// los payloads reales de los paneles con datos inventados (BD en memoria, sin Discord). Uso:
+//   node scripts/muestra-subastas.js /ruta/temporal/fuera-del-repo
+const fs = require("fs");
+const path = require("path");
+const { prepararOutDir, esc, json } = require("./muestrasComun");
+
+const outDir = prepararOutDir(process.argv[2], "muestra-subastas.js");
+fs.mkdirSync(outDir, { recursive: true });
+process.env.DB_PATH = ":memory:";
+process.env.LOG_DIR = path.join(outDir, "logs");
+process.env.DATA_DIR = path.join(outDir, "data");
+process.env.LOG_CONSOLE_LEVEL = "off";
+process.env.LOG_LEVEL = "error";
+fs.mkdirSync(process.env.LOG_DIR, { recursive: true });
+fs.mkdirSync(process.env.DATA_DIR, { recursive: true });
+
+const { htmlDe } = require("./muestra-perfil-paneles");
+const db = require("../src/core/db");
+const dinero = require("../src/systems/dinero");
+const subastas = require("../src/systems/subastas");
+const { inventarioDe } = require("../src/systems/objetos");
+const { pantallaSubastas, pantallaSubasta, pantallaElegirObjeto, modalPuja, modalCrear } = require("../src/paneles/subastas");
+
+const G = "g-muestra-subastas";
+const HORA = 60 * 60 * 1000;
+const AHORA = Date.now();
+const USUARIO = "muestra-u";
+const VENDEDOR = "muestra-vende";
+
+const usuario = (id, efectivo = 50000) => {
+    dinero.asegurarCuenta(id);
+    db.prepare("UPDATE banco SET enMano = ?, saldo = ? WHERE userId = ?").run(efectivo, 25000, id);
+    return id;
+};
+const objeto = (nombre, descripcion, extra = {}) =>
+    db
+        .prepare("INSERT INTO objeto (nombre, descripcion, tipo, imagen) VALUES (?, ?, ?, ?)")
+        .run(nombre, descripcion, extra.tipo ?? "coleccionable", extra.imagen ?? null).lastInsertRowid;
+const dar = (userId, objetoId) =>
+    db.prepare("INSERT INTO inventario (userId, itemId, fecha) VALUES (?, ?, '2027-01-02')").run(userId, objetoId);
+const crear = (vendedor, objetoId, extra = {}) =>
+    subastas.crear({ guildId: G, userId: vendedor, objetoId, precio: 100, incremento: 10, horas: 24, ...extra }, AHORA).subasta;
+
+function htmlModal(payload, nombre) {
+    const j = json(payload);
+    const campos = (j.components || [])
+        .flatMap((r) => r.components || [])
+        .filter((c) => c.type === 4)
+        .map(
+            (c) =>
+                `<label style="display:flex;flex-direction:column;gap:5px;color:#b5bac1;font-size:13px;margin-bottom:14px">` +
+                `<span>${esc(c.label)}</span><input disabled value="${esc(c.value || c.placeholder || "")}" ` +
+                `style="background:#1e1f22;border:1px solid #111214;border-radius:4px;padding:9px;color:#f2f3f5">` +
+                `</label>`,
+        )
+        .join("");
+    return (
+        `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${esc(nombre)}</title><style>` +
+        `body{background:#313338;font-family:system-ui,sans-serif;margin:0;padding:24px;color:#dbdee1}` +
+        `h2{font-size:13px;color:#949ba4;font-weight:400;margin:0 0 12px}` +
+        `.modal{max-width:480px;background:#313338;border:1px solid #1e1f22;border-radius:8px;padding:20px;box-shadow:0 8px 24px #0008}` +
+        `.titulo{font-weight:700;font-size:18px;color:#f2f3f5;margin-bottom:16px}` +
+        `.pie{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}` +
+        `.b{background:#4e5058;color:#fff;border-radius:4px;padding:7px 14px;font-size:13px}` +
+        `.b.primary{background:#5865f2}` +
+        `</style></head><body><h2>${esc(nombre)}</h2><div class="modal"><div class="titulo">${esc(j.title)}</div>` +
+        `${campos}<div class="pie"><span class="b">Cancelar</span><span class="b primary">Enviar</span></div></div></body></html>`
+    );
+}
+
+function main() {
+    usuario(USUARIO, 50000);
+    usuario(VENDEDOR, 50000);
+    usuario("muestra-otro", 50000);
+
+    const espada = objeto("Espada del Alba", "Acero forjado en el bosque. +10 % de daño en retos.");
+    const escudo = objeto("Escudo del robledal", "Madera dura y refuerzos de hierro.");
+    const corona = objeto("Corona de musgo", "Una corona antigua cubierta de musgo.");
+    const pociones = objeto("Lote de pociones x5", "Cinco pociones pequeñas de curación.", { tipo: "consumible" });
+    const mapa = objeto("Mapa del bosque", "Un mapa dibujado a mano con senderos secretos.");
+
+    for (const id of [espada, escudo, corona, pociones, mapa, espada]) dar(VENDEDOR, id);
+    const s1 = crear(VENDEDOR, espada, { precio: 800, incremento: 50 });
+    const s2 = crear(VENDEDOR, escudo, { precio: 300, incremento: 10 });
+    const s3 = crear(VENDEDOR, corona, { precio: 3000, incremento: 100, horas: 48 });
+    crear(VENDEDOR, pociones, { precio: 150, incremento: 10 });
+    const s5 = crear(VENDEDOR, mapa, { precio: 200, incremento: 10, horas: 48 });
+    dar("muestra-otro", espada);
+    const s6 = crear("muestra-otro", espada, { precio: 400, incremento: 20 });
+
+    subastas.pujar(s1.id, USUARIO, 1250, AHORA + 60 * 1000);
+    subastas.pujar(s2.id, USUARIO, 300, AHORA + 2 * 60 * 1000);
+    subastas.pujar(s3.id, "muestra-otro", 3000, AHORA + 3 * 60 * 1000);
+    db.prepare("UPDATE subastas SET estado = 'cerrada', ganador = ?, precio_final = ?, comision = ? WHERE id = ?").run(
+        USUARIO,
+        1250,
+        62,
+        s6.id,
+    );
+    db.prepare("UPDATE subastas SET creada = ?, cierra = ?, cierre_original = ? WHERE id = ?").run(
+        AHORA - HORA,
+        AHORA + 3 * HORA,
+        AHORA + 3 * HORA,
+        s1.id,
+    );
+
+    for (const nombre of ["Reliquia antigua", "Amuleto de la suerte", "Anillo de plata", "Libro prohibido"]) {
+        dar(USUARIO, objeto(nombre, "Un objeto guardado en el inventario para subastar.", { tipo: "coleccionable" }));
+    }
+
+    const pantallas = [
+        ["01-lista-abiertas", "Subastas · Lista de abiertas", () => pantallaSubastas(USUARIO, "activas")],
+        ["02-mis-pujas", "Subastas · Mis pujas", () => pantallaSubastas(USUARIO, "pujas")],
+        ["03-mis-subastas", "Subastas · Mis subastas", () => pantallaSubastas(VENDEDOR, "mias")],
+        ["04-lista-vacia", "Subastas · Lista vacía", () => pantallaSubastas("muestra-vacio", "activas")],
+        ["05-ficha-abierta", "Subastas · Ficha abierta", () => pantallaSubasta(USUARIO, s1.id)],
+        ["06-ficha-propia", "Subastas · Ficha propia sin pujas", () => pantallaSubasta(VENDEDOR, s5.id)],
+        [
+            "07-ficha-pujado",
+            "Subastas · Ficha con aviso de pujado",
+            () => pantallaSubasta(USUARIO, s1.id, "💰 ¡Pujado! Vas ganando con **1250** 🪙."),
+        ],
+        ["08-ficha-error", "Subastas · Ficha con error", () => pantallaSubasta(USUARIO, s1.id, "❌ La puja mínima es de **1300** 🪙.")],
+        ["09-ficha-cerrada", "Subastas · Ficha cerrada", () => pantallaSubasta(USUARIO, s6.id)],
+        ["10-elegir-objeto", "Subastas · Elegir objeto", () => pantallaElegirObjeto(subastas.subastables(inventarioDe(USUARIO)))],
+        ["11-elegir-objeto-vacio", "Subastas · Elegir objeto vacío", () => pantallaElegirObjeto([])],
+    ];
+
+    for (const [archivo, nombre, construir] of pantallas) {
+        const payload = construir();
+        fs.writeFileSync(path.join(outDir, `${archivo}.html`), htmlDe(payload, nombre), "utf8");
+        console.log(`${archivo}.html`);
+    }
+
+    const sAbierta = subastas.obtener(s1.id);
+    fs.writeFileSync(path.join(outDir, "12-modal-pujar.html"), htmlModal(modalPuja(sAbierta), "Subastas · Formulario de puja"), "utf8");
+    fs.writeFileSync(
+        path.join(outDir, "13-modal-crear.html"),
+        htmlModal(modalCrear({ id: 1, nombre: "Reliquia antigua" }), "Subastas · Formulario de crear subasta"),
+        "utf8",
+    );
+    console.log("12-modal-pujar.html");
+    console.log("13-modal-crear.html");
+
+    // Caso largo: una página llena con nombres y descripciones largos.
+    const largo = "Reliquia legendaria del bosque antiguo con un nombre larguísimo para comprobar los límites del mensaje ".repeat(3);
+    for (let k = 0; k < 6; k++) {
+        const obj = objeto(`${largo} ${k}`, `${largo}. ${largo}.`, { tipo: "coleccionable" });
+        dar("muestra-largo", obj);
+        crear("muestra-largo", obj, { precio: 123456, incremento: 9999 });
+    }
+    const largoPayload = pantallaSubastas("muestra-largo", "activas", 0, "❌ Un aviso de error largo para probar el recorte de V2.");
+    fs.writeFileSync(
+        path.join(outDir, "14-lista-nombres-largos.html"),
+        htmlDe(largoPayload, "Subastas · Lista con nombres largos"),
+        "utf8",
+    );
+    console.log("14-lista-nombres-largos.html");
+    console.log(`Guardadas en ${outDir}`);
+}
+
+main();
