@@ -66,6 +66,7 @@ function agregarElementos(caja, elementos, { antes = false } = {}) {
  * - `usuarioId`: si se pasa, la pantalla lleva la cabecera pequeña dibujada de esa persona (#684).
  * - `imagen`: meta de una imagen propia de la pantalla (podio, camino del pase... #1074); sustituye a la cabecera.
  * - `sinCabecera`: la pantalla no lleva cabecera (p. ej. 💰 Economía, que va aparte).
+ * - `conservarTitulo`: con `imagen`, deja el título de texto aunque la imagen no lo lleve dibujado (#1319).
  */
 function pantalla({
     color = 0x5865f2,
@@ -80,6 +81,7 @@ function pantalla({
     imagen = null,
     sinCabecera = false,
     tituloCabecera = null,
+    conservarTitulo = false,
     elementos = [],
 } = {}) {
     const caja = contenedor(color);
@@ -104,7 +106,11 @@ function pantalla({
     }
     const payload = v2(caja, efimero);
     if (imagen) {
-        marcarMeta(payload, { ...imagen, ocultarTitulo: Boolean(titulo), tituloPayload: titulo || null });
+        marcarMeta(payload, {
+            ...imagen,
+            ocultarTitulo: Boolean(titulo) && !conservarTitulo,
+            tituloPayload: titulo || null,
+        });
     } else if (usuarioId && !sinCabecera) {
         const analisis = analizarTitulo(tituloCabecera || titulo || "Perfil");
         marcarMeta(payload, {

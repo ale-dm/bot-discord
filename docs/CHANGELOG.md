@@ -2,6 +2,34 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2027-01-02 (🧾 Confirmación de compra con la ficha dibujada, #1319)
+
+- **Confirmación y compra realizada de `/tienda`**: las dos pantallas enseñan la ficha dibujada del objeto con su
+  nombre, su rareza y un dibujo según el tipo (arma, armadura, consumible, moneda, rol o coleccionable; si no se conoce
+  el tipo o falta la rareza, el dibujo genérico y el color por defecto). Antes de confirmar se ven el precio, el stock,
+  el efectivo y la política; los botones van en dos filas (**✅ Confirmar compra** arriba y **Cancelar** · **⭐ Seguir**
+  abajo) y, con saldo insuficiente y banco, se añade **💵 Sacar del banco**, que vuelve a la misma confirmación con su
+  imagen y el efectivo nuevo. La imagen del objeto del catálogo de `/paneladmin` (`item.imagen`) se conserva como
+  miniatura junto al título para no perder ese dato. La compra realizada reutiliza la ficha del mensaje de confirmación
+  si no ha cambiado.
+- **Dibujo y respuesta**: nuevo `src/paneles/tiendaDibujo/objeto.js` (`dibujarObjeto` / `renderizarObjeto`), que recibe
+  tipo, rareza y nombre y no depende de la tienda para que lo reutilice la ficha de subasta (#1323); `metaObjetoTienda`
+  en `src/paneles/tiendaComun.js` lo conecta con el envío con imagen. La confirmación y la compra realizada responden a
+  Discord antes de dibujar (`deferUpdate`), salen sin imagen si falla el dibujo o la subida y quitan el adjunto anterior
+  al cambiar de pantalla; la compra cobrada se sigue enseñando (en un privado si falla la edición) sin repetirse. El
+  candado de compra cubre también el dibujo y la edición, y los mensajes de confirmación ya publicados se convierten al
+  pulsar sus botones. `pantalla()` de `src/paneles/perfil/pantallaV2.js` acepta `conservarTitulo` para no ocultar el
+  título cuando la imagen no lo lleva dibujado.
+- **Muestras, tests y documentación**: ampliado `scripts/muestra-tienda-paneles.js` con la confirmación normal, la de
+  sin saldo con «Sacar del banco», la compra realizada, ambas sin imagen y una lámina con todos los tipos y rarezas;
+  actualizados `tests/tiendaCatalogo.test.js`, `tests/tiendaV2.test.js` y `tests/tiendaDibujo.test.js`; nuevo
+  `tests/tiendaConfirmacion.test.js` (ficha, precio/stock/efectivo, miniatura, sin saldo y vuelta de Sacar del banco,
+  respuesta antes de dibujar con y sin fallo, doble clic con dibujo lento, otra persona, objeto agotado/borrado/cambiado
+  de precio, rol que falla, mensajes publicados, cancelar sin adjunto colgando, fallo de dibujo o edición sin repetir el
+  cobro y límites de V2 con textos largos); actualizados `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md` (fase 2
+  sigue con #1320-#1326) y `docs/planificacion/TAREAS.md` (T-173); sin migraciones. `nice -n 19 ionice -c 3 npm run check
+  -- --maxWorkers=2` en verde (450 suites, 5382 tests).
+
 ## 2027-01-02 (🎒 Inventario de la tienda por filas, #1318)
 
 - **Inventario de `/tienda`**: cabecera dibujada con el total de objetos y cuántos se pueden usar, y cada objeto en su

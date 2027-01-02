@@ -4,7 +4,6 @@ const guildSettings = require("../systems/guildSettings");
 const panelCasino = require("../paneles/casino");
 const panelTienda = require("../paneles/tienda");
 const panelCripto = require("../paneles/cripto");
-const { aV2 } = require("../paneles/v2");
 const { economiaPropia } = require("./dineroComun");
 
 async function repintar(volver, interaction) {
@@ -17,7 +16,7 @@ async function repintar(volver, interaction) {
     if (volver.startsWith("tienda_confirmar_")) {
         const item = tienda.itemTienda(parseInt(volver.replace("tienda_confirmar_", ""), 10));
         const cfg = guildSettings.getSettings(interaction.guildId).tienda;
-        if (item) return aV2(panelTienda.buildConfirmacion(item, tienda.saldoDe(userId), cfg, userId));
+        if (item) return panelTienda.buildConfirmacion(item, tienda.saldoDe(userId), cfg, userId);
     }
     if (volver.startsWith("cripto_")) return panelCripto.repintar(volver, userId, interaction.guildId);
     return economiaPropia(interaction);

@@ -126,6 +126,21 @@ function metaCabeceraTienda({ titulo, detalle, gremio = "", icono = "tienda", pr
     };
 }
 
+/** Meta de la ficha dibujada de un objeto (confirmación y compra realizada), con su respaldo sin dibujo si falla. */
+function metaObjetoTienda({ item, prefijo = "tienda-objeto", etiqueta, descripcion, sinImagen }) {
+    const datos = { tipo: item?.tipo || "", rareza: item?.rareza || "", nombre: item?.nombre || "" };
+    return {
+        tipo: "imagen",
+        etiqueta,
+        prefijo,
+        descripcion,
+        datos,
+        dibujo: datos,
+        png: (dibujoDatos) => tiendaDibujo.renderizarObjeto(dibujoDatos),
+        sinImagen,
+    };
+}
+
 /** Una fila de objeto de la tienda: texto a la izquierda y su botón a la derecha. */
 function filaObjeto(contenido, boton) {
     return filaTexto(contenido, boton);
@@ -192,6 +207,7 @@ module.exports = {
     sinMenciones,
     conCabeceraSeccion,
     metaCabeceraTienda,
+    metaObjetoTienda,
     filaObjeto,
     colorPorRareza,
     emojiPorTipo,

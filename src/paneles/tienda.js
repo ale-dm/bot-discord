@@ -5,19 +5,19 @@ const { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } = require("
 const deseos = require("../systems/tiendaDeseos");
 const { botonSacar } = require("./economia");
 const dinero = require("../systems/dinero");
-const { recortar } = require("../core/formato");
+const { recortar, fmtNumero } = require("../core/formato");
 const { paginaDeLista } = require("./menuPaginado");
 const { cabeceraSeccion } = require("./perfil/secciones");
 const { pantalla } = require("./perfil/pantallaV2");
-const { boton, texto, contarEtiquetas } = require("./v2Comun");
+const { boton, texto, contarEtiquetas, fila } = require("./v2Comun");
 const {
     SIN_FILTRO,
     ID_PORTADA,
     COLOR_TIENDA,
     TITULO_SECCION,
-    sinMenciones,
     conCabeceraSeccion,
     metaCabeceraTienda,
+    metaObjetoTienda,
     filaObjeto,
     emojiPorTipo,
     textoPrecio,
@@ -161,58 +161,85 @@ function buildTiendaPage(items, pagina, isAdmin, filtros = {}, { sinDibujo = fal
     });
 }
 
-function buildConfirmacion(item, saldo, tiendaCfg, userId = null) {
-    const embed = new EmbedBuilder()
-        .setTitle("¿Confirmar compra?")
-        .setDescription(
-            (
-                `**${item.nombre}**\n${item.descripcion}\n\n` +
-                `💰 Precio: **${textoPrecio(item)}**\n` +
-                `${item.stock !== null ? `Stock disponible: ${item.stock}\n` : ""}` +
-                `Tu efectivo: **${saldo} monedas**${saldo < item.precio ? " (no te llega: saca del banco)" : ""}\n\n` +
-                `Política: cooldown **${Number(tiendaCfg.buy_cooldown_sec || 0)}s** · límite diario **${Number(tiendaCfg.daily_limit || 0) || "∞"}**`
-            ).slice(0, 4096),
-        )
-        .setColor(0xf39c12);
-    if (item.imagen) embed.setThumbnail(item.imagen);
-
-    const sigue = userId ? deseos.sigue(userId, item.tiendaId) : false;
-    const row = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId(`tienda_comprar_${item.tiendaId}`).setLabel("✅ Confirmar compra").setStyle(ButtonStyle.Success),
-        new ButtonBuilder().setCustomId("tienda_cancelar").setLabel("Cancelar").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder()
-            .setCustomId(`mercado_deseo_${item.tiendaId}`)
-            .setLabel(sigue ? "⭐ Siguiendo (quitar)" : "⭐ Seguir")
-            .setStyle(ButtonStyle.Secondary),
-    );
-    // Si no te llega el efectivo pero tienes en el banco, sacarlo sin salir de aquí.
-    if (saldo < item.precio && userId && dinero.banco(userId) > 0) row.addComponents(botonSacar(`tienda_confirmar_${item.tiendaId}`));
-    return sinMenciones({ embeds: [embed], components: [row] });
+/** Meta de la ficha dibujada del objeto, con su respaldo sin imagen si el dibujo falla. */
+function metaFichaObjeto(item, etiqueta, sinImagen) {
+    return metaObjetoTienda({
+        item,
+        prefijo: "tienda-objeto",
+        etiqueta,
+        descripcion: `Ficha dibujada de ${item.nombre || "el objeto"}`,
+        sinImagen,
+    });
 }
 
-function buildCompraRealizada(item, rolMsg, saldo) {
-    // Después de comprar: volver, verlo en el inventario o usarlo ya (si hace algo al usarse).
-    const embed = new EmbedBuilder()
-        .setTitle("✅ ¡Compra realizada!")
-        .setDescription(
-            `Has comprado **${item.nombre}** por **${item.precio} monedas**.${rolMsg}\n\n💵 Efectivo: **${saldo ?? 0} monedas**`.slice(
-                0,
-                4096,
-            ),
-        )
-        .setColor(0x2ecc40);
-    if (item.imagen) embed.setThumbnail(item.imagen);
-    const volverRow = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("tienda_volver_1").setLabel("⬅️ Volver a la tienda").setStyle(ButtonStyle.Primary),
-        new ButtonBuilder().setCustomId("tienda_inv_1").setLabel("🎒 Ver en inventario").setStyle(ButtonStyle.Secondary),
-    );
+/** Cuerpo de la confirmación: objeto, descripción, precio, stock y efectivo a la vista. */
+function cuerpoConfirmacion(item, saldo) {
+    const falta = saldo < item.precio;
+    const lineas = [
+        `**${item.nombre}**`,
+        item.descripcion ? String(item.descripcion) : "Sin descripción",
+        "",
+        `💰 Precio: **${textoPrecio(item)}**`,
+    ];
+    if (item.stock !== null && item.stock !== undefined) lineas.push(`📦 Stock: ${item.stock}`);
+    lineas.push(`💵 Tu efectivo: **${fmtNumero(saldo)} 🪙**${falta ? " (no te llega: saca del banco)" : ""}`);
+    return lineas.join("\n");
+}
+
+function buildConfirmacion(item, saldo, tiendaCfg, userId = null, { sinDibujo = false } = {}) {
+    const sigue = userId ? deseos.sigue(userId, item.tiendaId) : false;
+    const botones = [
+        boton("tienda_cancelar", "Cancelar"),
+        boton(`mercado_deseo_${item.tiendaId}`, sigue ? "⭐ Siguiendo (quitar)" : "⭐ Seguir"),
+    ];
+    // Si no te llega el efectivo pero tienes en el banco, sacarlo sin salir de aquí.
+    if (saldo < item.precio && userId && dinero.banco(userId) > 0) {
+        botones.push(botonSacar(`tienda_confirmar_${item.tiendaId}`));
+    }
+    const filas = [fila(boton(`tienda_comprar_${item.tiendaId}`, "✅ Confirmar compra", ButtonStyle.Success)), fila(...botones)];
+    const pie = `-# Política: cooldown **${Number(tiendaCfg.buy_cooldown_sec || 0)}s** · límite diario **${Number(tiendaCfg.daily_limit || 0) || "∞"}**`;
+    const imagen = sinDibujo
+        ? null
+        : metaFichaObjeto(item, "ficha del objeto", () => buildConfirmacion(item, saldo, tiendaCfg, userId, { sinDibujo: true }));
+    return pantalla({
+        color: COLOR_TIENDA,
+        titulo: "## ¿Confirmar compra?",
+        ...(item.imagen ? { miniatura: item.imagen } : {}),
+        bloques: [cuerpoConfirmacion(item, saldo)],
+        pie,
+        filas,
+        conservarTitulo: true,
+        ...(imagen ? { imagen } : {}),
+    });
+}
+
+/** Botones de después de comprar: volver, verlo en el inventario o usarlo ya (si es consumible). */
+function botonesCompraRealizada(item) {
+    const botones = [
+        boton("tienda_volver_1", "⬅️ Volver a la tienda", ButtonStyle.Primary),
+        boton("tienda_inv_1", "🎒 Ver en inventario", ButtonStyle.Secondary),
+    ];
     // Los roles se dan al comprar: "Usar ya" solo para los consumibles.
     if (String(item.tipo || "").toLowerCase() === "consumible") {
-        volverRow.addComponents(
-            new ButtonBuilder().setCustomId(`tienda_usar_${item.id}_1`).setLabel("🔮 Usar ya").setStyle(ButtonStyle.Success),
-        );
+        botones.push(boton(`tienda_usar_${item.id}_1`, "🔮 Usar ya", ButtonStyle.Success));
     }
-    return sinMenciones({ content: "", embeds: [embed], components: [volverRow] });
+    return fila(...botones);
+}
+
+function buildCompraRealizada(item, rolMsg, saldo, { sinDibujo = false } = {}) {
+    const cuerpo = `Has comprado **${item.nombre}** por **${fmtNumero(item.precio)} 🪙**.${rolMsg || ""}\n\n💵 Efectivo: **${fmtNumero(saldo ?? 0)} 🪙**`;
+    const imagen = sinDibujo
+        ? null
+        : metaFichaObjeto(item, "ficha del objeto comprado", () => buildCompraRealizada(item, rolMsg, saldo, { sinDibujo: true }));
+    return pantalla({
+        color: 0x2ecc40,
+        titulo: "## ✅ ¡Compra realizada!",
+        ...(item.imagen ? { miniatura: item.imagen } : {}),
+        bloques: [cuerpo],
+        filas: [botonesCompraRealizada(item)],
+        conservarTitulo: true,
+        ...(imagen ? { imagen } : {}),
+    });
 }
 
 /** Sección 🧾 Mis compras: una página del historial de compras (con lo gastado en esa página). */

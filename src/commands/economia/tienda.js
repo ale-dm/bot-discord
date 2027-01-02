@@ -12,8 +12,8 @@ const pase = require("../../systems/pase/pase");
 const paneles = require("../../paneles/tienda");
 const { buildPortada } = require("../../paneles/tiendaPortada");
 const { ID_PORTADA } = require("../../paneles/tiendaComun");
-const { interaccionV2 } = require("../../paneles/v2");
-const { responderPortada, responderCatalogo, responderInventario } = require("../../perfil/tiendaRespuesta");
+const { interaccionV2, aV2 } = require("../../paneles/v2");
+const { responderPantalla, responderPortada, responderCatalogo, responderInventario } = require("../../perfil/tiendaRespuesta");
 const { createLogger } = require("../../core/logger");
 const { efimero: privado, responderAlOrigen, duenoDelMensaje, replySafe } = require("../../discord/respuestas");
 const { esAdmin } = require("../../core/permisos");
@@ -25,6 +25,7 @@ const purchaseLocks = new Map();
 // Filtros del panel de cada persona (categoría, rareza y búsqueda). En memoria: si el bot se reinicia, se quitan.
 const filtrosPorUsuario = new CacheLimitada({ max: 5000 });
 const sustituir = (content) => ({ content, embeds: [], components: [], allowedMentions: { parse: [] } });
+const avisoV2 = (content) => aV2({ content, embeds: [], components: [], allowedMentions: { parse: [] } });
 
 const filtrosDe = (userId) => filtrosPorUsuario.get(String(userId)) || {};
 const AVISO_AJENO = "⛔ Solo quien abrió la tienda puede usar estos botones.";
@@ -89,6 +90,34 @@ async function anunciarCompra(interaction, item, tiendaCfg) {
     }
 }
 
+async function construirCompra(interaction, tiendaCfg, userId, estado) {
+    const base = tienda.itemTienda(parseInt(interaction.customId.replace("tienda_comprar_", "")));
+    if (!base) return avisoV2("❌ Objeto no encontrado.");
+    const item = tienda.conDescuentoVentaja(interaction.guildId, userId, base);
+    const check = tienda.comprobarCompra(interaction.guildId, userId, item, tiendaCfg);
+    if (!check.ok) return avisoV2(check.mensaje);
+    // Resta saldo y registra compra, todo o nada: si algo falla a mitad no se
+    // cobra sin entregar el objeto (ni se gasta stock sin cobrar).
+    if (!tienda.cobrarCompra(userId, interaction.guildId, item, interaction.user.tag)) {
+        return avisoV2("❌ No se pudo completar la compra (saldo o stock insuficiente). No se te ha cobrado nada.");
+    }
+    estado.cobrada = true;
+    estado.item = item;
+    log.info(
+        `${interaction.user.tag} (${userId}) compró "${item.nombre}" (tienda #${item.tiendaId}) por ${item.precio}${item.stock !== null ? ` · stock restante ${item.stock - 1}` : ""}`,
+    );
+    pase.registrarSeguro(interaction.guildId, userId, "tienda");
+    const rolMsg = await entregarRol(interaction, item);
+    estado.rolMsg = rolMsg;
+    await anunciarCompra(interaction, item, tiendaCfg);
+    return paneles.buildCompraRealizada(item, rolMsg, tienda.saldoDe(userId));
+}
+
+async function aplicarLogrosCompra(interaction, userId, item) {
+    await achievements.applyEvent(interaction.guild, userId, "tienda_buy_count", 1);
+    await achievements.applyEvent(interaction.guild, userId, "tienda_spent", Number(item.precio || 0));
+}
+
 async function comprar(interaction, tiendaCfg) {
     const userId = interaction.user.id;
     const lockKey = `${interaction.guildId}:${userId}`;
@@ -97,36 +126,18 @@ async function comprar(interaction, tiendaCfg) {
         return;
     }
     purchaseLocks.set(lockKey, Date.now());
+    const estado = { cobrada: false, item: null, rolMsg: "" };
     try {
-        const base = tienda.itemTienda(parseInt(interaction.customId.replace("tienda_comprar_", "")));
-        if (!base) {
-            await interaction.update(sustituir("❌ Objeto no encontrado."));
-            return;
+        // Primero el candado y el defer; la compra cobrada se sigue enseñando aunque falle el dibujo o la edición.
+        try {
+            await responderPantalla(interaction, () => construirCompra(interaction, tiendaCfg, userId, estado), { edicion: true });
+        } catch (e) {
+            if (!estado.cobrada || !estado.item) throw e;
+            log.warn(`Compra de "${estado.item.nombre}" cobrada pero no se pudo editar el mensaje: ${e.message}`);
+            const respaldo = paneles.buildCompraRealizada(estado.item, estado.rolMsg, tienda.saldoDe(userId), { sinDibujo: true });
+            if (typeof interaction.followUp === "function") await interaction.followUp(privado(respaldo));
         }
-        const item = tienda.conDescuentoVentaja(interaction.guildId, userId, base);
-        const check = tienda.comprobarCompra(interaction.guildId, userId, item, tiendaCfg);
-        if (!check.ok) {
-            await interaction.update(sustituir(check.mensaje));
-            return;
-        }
-        // Resta saldo y registra compra, todo o nada: si algo falla a mitad no se
-        // cobra sin entregar el objeto (ni se gasta stock sin cobrar).
-        if (!tienda.cobrarCompra(userId, interaction.guildId, item, interaction.user.tag)) {
-            await interaction.update(
-                sustituir("❌ No se pudo completar la compra (saldo o stock insuficiente). No se te ha cobrado nada."),
-            );
-            return;
-        }
-        log.info(
-            `${interaction.user.tag} (${userId}) compró "${item.nombre}" (tienda #${item.tiendaId}) por ${item.precio}${item.stock !== null ? ` · stock restante ${item.stock - 1}` : ""}`,
-        );
-
-        pase.registrarSeguro(interaction.guildId, userId, "tienda");
-        const rolMsg = await entregarRol(interaction, item);
-        await anunciarCompra(interaction, item, tiendaCfg);
-        await interaction.update(paneles.buildCompraRealizada(item, rolMsg, tienda.saldoDe(userId)));
-        await achievements.applyEvent(interaction.guild, userId, "tienda_buy_count", 1);
-        await achievements.applyEvent(interaction.guild, userId, "tienda_spent", Number(item.precio || 0));
+        if (estado.cobrada && estado.item) await aplicarLogrosCompra(interaction, userId, estado.item);
     } finally {
         purchaseLocks.delete(lockKey);
     }
@@ -144,7 +155,11 @@ async function accionConfirmar(interaction, id, tiendaCfg) {
         return;
     }
     const item = tienda.conDescuentoVentaja(interaction.guildId, interaction.user.id, base);
-    await interaction.update(paneles.buildConfirmacion(item, tienda.saldoDe(interaction.user.id), tiendaCfg, interaction.user.id));
+    await responderPantalla(
+        interaction,
+        () => paneles.buildConfirmacion(item, tienda.saldoDe(interaction.user.id), tiendaCfg, interaction.user.id),
+        { edicion: true },
+    );
 }
 
 // Volver al catálogo, cancelar o cambiar de página (los filtros se mantienen).
