@@ -1,3 +1,25 @@
+## 2027-01-02 (🛒 Panel admin: catálogo por filas y ficha dibujada del objeto, #1360)
+
+- **🛒 Catálogo por filas y ficha dibujada** en `src/adminPanel/catalogoVistas.js` (la lógica sigue en `catalogo.js`):
+  lista paginada de 4 en 4 con cabecera dibujada `CATÁLOGO DE LA TIENDA` y su resumen (`N objetos · N en oferta · N
+  agotados`), una fila por objeto con emoji, nombre, precio, tipo, rareza, stock (0 como «❌ Agotado»), oferta y su
+  botón **Abrir ▸**; abajo **➕ Crear objeto**, **🏷️ Ofertas**, **💱 Precios**, **🎟️ Códigos**, paginación y vuelta al
+  panel. La **ficha** reutiliza el dibujo de objeto de la tienda (`metaObjetoTienda`, fijo y sin animación) con
+  respaldo en texto si falla, y enseña descripción, precio con oferta, stock, efecto, rol, único, estado e imagen;
+  botones **✏️ Editar**, **🏷️ A la venta**, **🏷️ Oferta temporal**, **❌ Quitar de la venta**, **🗑️ Eliminar** con
+  confirmación y **◀ Catálogo** a la página donde estaba el objeto. Crear, editar, vender, quitar y eliminar vuelven a
+  la ficha o a la página (ajustada si desaparece), conservan los mismos `customId` y formularios de siempre, permisos,
+  auditoría y el aviso a seguidores; las descripciones y fichas largas se paginan y todo cabe en 40 componentes y
+  4.000 caracteres.
+- **Tests, muestras y documentación**: nuevo `tests/adminPanel1360.test.js` (catálogo vacío, lista con precio/stock
+  0/oferta y paginación, ficha dibujada y fallo del dibujo, textos largos paginados, crear/editar/vender/quitar/
+  eliminar con aviso a seguidores y auditoría, eliminar bloqueado, objeto inexistente, página que desaparece,
+  doble pulsación, ids de siempre y mensajes viejos, permisos y límites V2). Ampliado `scripts/muestra-paneladmin.js`
+  (con `--solo-1360`) y muestras en `/var/tmp/dev/opencode/muestras-1360-1798891094/` (`1360-01-catalogo-lista` a
+  `1360-12-catalogo-vacio`, PNG y HTML). Actualizados `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md`,
+  `docs/planificacion/TAREAS.md` (T-197) y el mapa del panel. Sin migraciones. `nice -n 19 ionice -c 3 npm run check
+  -- --maxWorkers=2` en verde (473 suites, 5747 tests).
+
 ## 2027-01-02 (📊 Panel admin: Estadísticas del servidor con el diseño nuevo, #1359)
 
 - **📊 Estadísticas por filas** en `src/adminPanel/estadisticasVista.js` (sacado de `estadisticas.js`): cabecera

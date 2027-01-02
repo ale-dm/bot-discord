@@ -1,16 +1,17 @@
 // Panel admin → 🛒 Catálogo: los objetos (con si están a la venta, a qué precio y con cuánto stock), y crear,
 // editar, eliminar, poner a la venta y quitar de la venta. Antes eran /objeto y los subcomandos de admin de
 // /tienda (añadir, editar, eliminar). La configuración de la tienda (activa, límites, canal) está en Config Global.
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
+// La presentación V2 (lista por filas y ficha dibujada) vive en catalogoVistas.js; aquí están la lógica, los
+// formularios, los ids de siempre, los permisos y la auditoría.
 const repo = require("../repositorios/catalogo");
 const tienda = require("../systems/tienda");
 const extras = require("./catalogoExtras");
+const vistas = require("./catalogoVistas");
 const { simpleModal, modalConCampos, opcionElegida, auditar } = require("./common");
-const { paginaDeLista } = require("../paneles/menuPaginado");
-const { efimero: privado, responderAlOrigen } = require("../discord/respuestas");
+const { paginaDeId } = require("../paneles/menuPaginado");
+const { responderPantallaAdmin, responderFormulario } = require("./pantallaAdmin");
 const { efectoProteccion } = require("../systems/robar");
 
-const POR_PAGINA = 8;
 const TIPOS = ["rol", "consumible", "coleccionable"];
 const CAMPOS = ["nombre", "descripcion", "tipo", "efecto", "rol", "imagen", "categoria", "rareza", "unico"];
 
@@ -26,98 +27,193 @@ function validarEfecto(efecto) {
 }
 
 const idRol = (texto) => String(texto || "").replace(/[<@&>\s]/g, "") || null;
+const gremioDe = (interaction) => interaction.guild?.name || "";
 
-function buildCatalogo(pagina = 1, aviso = "") {
-    const objetos = repo.listarObjetosConVenta();
-    const pag = paginaDeLista(objetos, pagina, { tamano: POR_PAGINA, base: 1 });
-    pagina = pag.pagina;
-    const paginas = pag.paginas;
-    const lineas = pag.items.map((o) => {
-        const extra = [o.tipo, o.categoria, o.rareza, o.unico ? "único" : null, o.efecto, o.rolId ? `<@&${o.rolId}>` : null]
-            .filter(Boolean)
-            .join(" · ");
-        const venta = o.tiendaId ? `🛒 ${o.precio} 🪙 · stock ${o.stock ?? "∞"}` : "— no está a la venta";
-        return `**#${o.id} ${o.nombre}**${extra ? ` (${extra})` : ""}\n${venta}`;
-    });
-    const embed = new EmbedBuilder()
-        .setTitle("🛒 Catálogo de objetos")
-        .setDescription((aviso ? `${aviso}\n\n` : "") + (lineas.join("\n\n") || "No hay objetos. Crea uno con ➕."))
-        .setFooter({ text: `Página ${pagina} de ${paginas} · ${objetos.length} objetos` })
-        .setColor(0x3498db);
-    const acciones = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("paneladmin_cat_crear").setLabel("➕ Crear").setStyle(ButtonStyle.Success),
-        new ButtonBuilder().setCustomId("paneladmin_cat_editar").setLabel("✏️ Editar").setStyle(ButtonStyle.Primary),
-        new ButtonBuilder().setCustomId("paneladmin_cat_eliminar").setLabel("🗑️ Eliminar").setStyle(ButtonStyle.Danger),
-        new ButtonBuilder().setCustomId("paneladmin_cat_vender").setLabel("🏷️ A la venta").setStyle(ButtonStyle.Primary),
-        new ButtonBuilder().setCustomId("paneladmin_cat_quitar").setLabel("❌ Quitar de la venta").setStyle(ButtonStyle.Secondary),
-    );
-    const acciones2 = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("paneladmin_cat_oferta").setLabel("🏷️ Oferta temporal").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId("paneladmin_cat_precios").setLabel("💱 Precios y recompra").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId("paneladmin_cat_codigos").setLabel("🎟️ Códigos").setStyle(ButtonStyle.Secondary),
-    );
-    const nav = new ActionRowBuilder().addComponents(
-        new ButtonBuilder()
-            .setCustomId(`paneladmin_cat_pag_${pagina - 1}`)
-            .setLabel("◀")
-            .setStyle(ButtonStyle.Secondary)
-            .setDisabled(pagina <= 1),
-        new ButtonBuilder()
-            .setCustomId(`paneladmin_cat_pag_${pagina + 1}`)
-            .setLabel("▶")
-            .setStyle(ButtonStyle.Secondary)
-            .setDisabled(pagina >= paginas),
-        new ButtonBuilder().setCustomId("paneladmin_home").setLabel("◀ Panel principal").setStyle(ButtonStyle.Secondary),
-    );
-    return { content: "", embeds: [embed], components: [acciones, acciones2, nav] };
+function campoId(valor = null) {
+    return { id: "id", label: "ID del objeto", placeholder: "12", ...(valor ? { value: String(valor) } : {}) };
 }
 
+function modalCrear() {
+    return modalConCampos("paneladmin_cat_crear_modal", "Crear objeto", [
+        { id: "nombre", label: "Nombre", maxLength: 100 },
+        { id: "descripcion", label: "Descripción", paragraph: true, maxLength: 1000 },
+        {
+            id: "tipo",
+            label: "Tipo del objeto",
+            tipo: "opciones",
+            opciones: TIPOS.map((t) => ({ label: t, value: t })),
+            valor: "consumible",
+        },
+        {
+            id: "extra",
+            label: "Efecto o rol (ID o mención)",
+            placeholder: "monedas:500 · mensaje:texto · antirrobo:30 · trampa:3 · <@&123…>",
+            required: false,
+        },
+        { id: "imagen", label: "Imagen (URL)", required: false },
+    ]);
+}
+
+function modalEditar(id = null) {
+    return modalConCampos("paneladmin_cat_editar_modal", "Editar objeto", [
+        campoId(id),
+        { id: "campo", label: "Campo a cambiar", tipo: "opciones", opciones: CAMPOS.map((c) => ({ label: c, value: c })) },
+        { id: "valor", label: "Valor nuevo (vacío = borrarlo)", paragraph: true, required: false },
+    ]);
+}
+
+function modalVender(id = null) {
+    return simpleModal("paneladmin_cat_vender_modal", "Poner a la venta (o cambiar precio)", [
+        campoId(id),
+        { id: "precio", label: "Precio en monedas" },
+        { id: "stock", label: "Stock (vacío = ilimitado)", required: false },
+    ]);
+}
+
+const modalQuitar = (id = null) => simpleModal("paneladmin_cat_quitar_modal", "Quitar de la venta", [campoId(id)]);
+
 const MODALES = {
-    paneladmin_cat_crear: () =>
-        modalConCampos("paneladmin_cat_crear_modal", "Crear objeto", [
-            { id: "nombre", label: "Nombre", maxLength: 100 },
-            { id: "descripcion", label: "Descripción", paragraph: true, maxLength: 1000 },
-            {
-                id: "tipo",
-                label: "Tipo del objeto",
-                tipo: "opciones",
-                opciones: TIPOS.map((t) => ({ label: t, value: t })),
-                valor: "consumible",
-            },
-            {
-                id: "extra",
-                label: "Efecto o rol (ID o mención)",
-                placeholder: "monedas:500 · mensaje:texto · antirrobo:30 · trampa:3 · <@&123…>",
-                required: false,
-            },
-            { id: "imagen", label: "Imagen (URL)", required: false },
-        ]),
-    paneladmin_cat_editar: () =>
-        modalConCampos("paneladmin_cat_editar_modal", "Editar objeto", [
-            { id: "id", label: "ID del objeto", placeholder: "12" },
-            { id: "campo", label: "Campo a cambiar", tipo: "opciones", opciones: CAMPOS.map((c) => ({ label: c, value: c })) },
-            { id: "valor", label: "Valor nuevo (vacío = borrarlo)", paragraph: true, required: false },
-        ]),
+    paneladmin_cat_crear: modalCrear,
+    paneladmin_cat_editar: () => modalEditar(),
     paneladmin_cat_eliminar: () => simpleModal("paneladmin_cat_eliminar_modal", "Eliminar objeto", [{ id: "id", label: "ID del objeto" }]),
-    paneladmin_cat_vender: () =>
-        simpleModal("paneladmin_cat_vender_modal", "Poner a la venta (o cambiar precio)", [
-            { id: "id", label: "ID del objeto" },
-            { id: "precio", label: "Precio en monedas" },
-            { id: "stock", label: "Stock (vacío = ilimitado)", required: false },
-        ]),
-    paneladmin_cat_quitar: () => simpleModal("paneladmin_cat_quitar_modal", "Quitar de la venta", [{ id: "id", label: "ID del objeto" }]),
+    paneladmin_cat_vender: () => modalVender(),
+    paneladmin_cat_quitar: () => modalQuitar(),
 };
+
+async function mostrarLista(interaction, pagina = 0, aviso = "") {
+    await responderPantallaAdmin(interaction, () => vistas.buildCatalogo({ pagina, aviso, gremio: gremioDe(interaction) }), {
+        edicion: true,
+    });
+}
+
+async function mostrarFicha(interaction, obj, { aviso = null, pagina = 0 } = {}) {
+    await responderPantallaAdmin(interaction, () => vistas.buildFicha(obj, { aviso, pagina, gremio: gremioDe(interaction) }), {
+        edicion: true,
+    });
+}
+
+async function noExiste(interaction) {
+    await responderPantallaAdmin(
+        interaction,
+        () =>
+            vistas.buildErrorCatalogo("❌ Ese objeto ya no existe.", {
+                volverId: `${vistas.PAGINAS}0`,
+                volverEtiqueta: "◀ Catálogo",
+                gremio: gremioDe(interaction),
+            }),
+        { edicion: true },
+    );
+}
+
+async function abrirFicha(interaction, objetoId) {
+    const obj = vistas.objetoVista(objetoId);
+    if (!obj) return noExiste(interaction);
+    return mostrarFicha(interaction, obj);
+}
+
+async function modalDeObjeto(interaction, objetoId, construir) {
+    const obj = vistas.objetoVista(objetoId);
+    if (!obj) return noExiste(interaction);
+    return interaction.showModal(construir(obj.id));
+}
+
+async function confirmarEliminar(interaction, objetoId) {
+    const obj = vistas.objetoVista(objetoId);
+    if (!obj) return noExiste(interaction);
+    const pagina = vistas.paginaDeObjeto(obj.id);
+    return responderPantallaAdmin(interaction, () => vistas.buildConfirmarEliminar(obj, { pagina, gremio: gremioDe(interaction) }), {
+        edicion: true,
+    });
+}
+
+async function eliminarConfirmado(interaction, objetoId) {
+    const obj = vistas.objetoVista(objetoId);
+    if (!obj) return noExiste(interaction);
+    const pagina = vistas.paginaDeObjeto(obj.id);
+    const r = eliminarObjeto(interaction, obj);
+    if (r.error) {
+        return responderPantallaAdmin(
+            interaction,
+            () =>
+                vistas.buildErrorCatalogo(`❌ ${r.error}`, {
+                    volverId: vistas.idFicha(obj.id),
+                    volverEtiqueta: "◀ Ficha",
+                    gremio: gremioDe(interaction),
+                }),
+            { edicion: true },
+        );
+    }
+    return mostrarLista(interaction, pagina, r.aviso);
+}
+
+async function atenderFicha(interaction, id) {
+    const verId = paginaDeId(vistas.PREFIJO_VER, id);
+    if (verId !== null) {
+        await abrirFicha(interaction, verId);
+        return true;
+    }
+    const paginaFicha = new RegExp(`^${vistas.PREFIJO_FICHA}(\\d+)_(\\d+)$`).exec(id);
+    if (paginaFicha) {
+        const obj = vistas.objetoVista(paginaFicha[1]);
+        if (!obj) await noExiste(interaction);
+        else await mostrarFicha(interaction, obj, { pagina: Number(paginaFicha[2]) });
+        return true;
+    }
+    const editar = paginaDeId(vistas.PREFIJO_EDITAR, id);
+    if (editar !== null) {
+        await modalDeObjeto(interaction, editar, modalEditar);
+        return true;
+    }
+    const vender = paginaDeId(vistas.PREFIJO_VENDER, id);
+    if (vender !== null) {
+        await modalDeObjeto(interaction, vender, modalVender);
+        return true;
+    }
+    const quitar = paginaDeId(vistas.PREFIJO_QUITAR, id);
+    if (quitar !== null) {
+        await modalDeObjeto(interaction, quitar, modalQuitar);
+        return true;
+    }
+    const eliminar = paginaDeId(vistas.PREFIJO_ELIMINAR, id);
+    if (eliminar !== null) {
+        await confirmarEliminar(interaction, eliminar);
+        return true;
+    }
+    const eliminarOk = paginaDeId(vistas.PREFIJO_ELIMINAR_OK, id);
+    if (eliminarOk !== null) {
+        await eliminarConfirmado(interaction, eliminarOk);
+        return true;
+    }
+    const eliminarNo = paginaDeId(vistas.PREFIJO_ELIMINAR_NO, id);
+    if (eliminarNo !== null) {
+        await abrirFicha(interaction, eliminarNo);
+        return true;
+    }
+    return false;
+}
+
+async function atenderLista(interaction, id) {
+    if (id === "paneladmin_cat_home") {
+        await mostrarLista(interaction, 0);
+        return true;
+    }
+    const pagina = paginaDeId(vistas.PAGINAS, id);
+    if (pagina !== null) {
+        await mostrarLista(interaction, pagina);
+        return true;
+    }
+    if (id.startsWith(vistas.PAGINAS_LEGACY)) {
+        const n = parseInt(id.slice(vistas.PAGINAS_LEGACY.length), 10);
+        await mostrarLista(interaction, Number.isFinite(n) && n > 1 ? n - 1 : 0);
+        return true;
+    }
+    return false;
+}
 
 async function handleCatalogoButton(interaction) {
     const id = interaction.customId;
-    if (id === "paneladmin_cat_home") {
-        await interaction.update(buildCatalogo(1));
-        return true;
-    }
-    if (id.startsWith("paneladmin_cat_pag_")) {
-        await interaction.update(buildCatalogo(parseInt(id.replace("paneladmin_cat_pag_", ""), 10) || 1));
-        return true;
-    }
+    if (await atenderLista(interaction, id)) return true;
+    if (await atenderFicha(interaction, id)) return true;
     if (MODALES[id]) {
         await interaction.showModal(MODALES[id]());
         return true;
@@ -146,7 +242,10 @@ function crearObjeto(interaction) {
     if (errorEfecto) return { error: errorEfecto };
     const r = repo.crearObjeto(v("nombre"), v("descripcion"), v("imagen") || null, tipo, rolId, efecto);
     auditar(interaction, "objeto.create", { id: r.lastInsertRowid, nombre: v("nombre"), tipo, rolId, efecto });
-    return { aviso: `✅ Objeto **#${r.lastInsertRowid} ${v("nombre")}** creado. Ponlo a la venta con 🏷️.` };
+    return {
+        aviso: `✅ Objeto **#${r.lastInsertRowid} ${v("nombre")}** creado. Ponlo a la venta con 🏷️.`,
+        objetoId: Number(r.lastInsertRowid),
+    };
 }
 
 function editarObjeto(interaction, obj) {
@@ -219,21 +318,48 @@ function aplicar(interaction) {
     return null;
 }
 
+async function responderErrorModal(interaction, customId, objAntes, error) {
+    const gremio = gremioDe(interaction);
+    const desdeFicha = customId !== "paneladmin_cat_crear_modal" && Boolean(objAntes);
+    const volverId = desdeFicha ? vistas.idFicha(objAntes.id) : `${vistas.PAGINAS}0`;
+    const volverEtiqueta = desdeFicha ? "◀ Ficha" : "◀ Catálogo";
+    await responderFormulario(interaction, () => vistas.buildErrorCatalogo(`❌ ${error}`, { volverId, volverEtiqueta, gremio }));
+}
+
+async function responderResultadoModal(interaction, customId, objAntes, paginaAntes, r) {
+    if (customId === "paneladmin_cat_eliminar_modal") {
+        await responderFormulario(interaction, () =>
+            vistas.buildCatalogo({ pagina: paginaAntes, aviso: r.aviso, gremio: gremioDe(interaction) }),
+        );
+        return;
+    }
+    const objetoId = r.objetoId ?? objAntes?.id;
+    const objDespues = objetoId ? vistas.objetoVista(objetoId) : null;
+    if (!objDespues) {
+        await responderFormulario(interaction, () => vistas.buildCatalogo({ pagina: 0, aviso: r.aviso, gremio: gremioDe(interaction) }));
+        return;
+    }
+    await responderFormulario(interaction, () => vistas.buildFicha(objDespues, { aviso: r.aviso, gremio: gremioDe(interaction) }));
+}
+
 async function handleCatalogoModal(interaction) {
-    if (!interaction.customId.startsWith("paneladmin_cat_")) return false;
+    const id = interaction.customId;
+    if (!id.startsWith("paneladmin_cat_")) return false;
     if (await extras.modal(interaction)) return true;
+    const objetoId = parseInt(leerCampo(interaction, "id"), 10);
+    const objAntes = Number.isInteger(objetoId) ? repo.objetoPorId(objetoId) : null;
     // Lo que cambia un objeto a la venta (precio, stock): se mira antes y después para avisar a quien lo sigue (#404).
-    const venta =
-        interaction.customId === "paneladmin_cat_vender_modal" ? repo.ventaDeObjeto(parseInt(leerCampo(interaction, "id"), 10)) : null;
+    const venta = id === "paneladmin_cat_vender_modal" ? repo.ventaDeObjeto(objetoId) : null;
     const antes = venta ? tienda.itemTienda(venta.id) : null;
+    const paginaAntes = id === "paneladmin_cat_eliminar_modal" && objAntes ? vistas.paginaDeObjeto(objAntes.id) : 0;
     const r = aplicar(interaction);
     if (!r) return false;
     if (r.error) {
-        await interaction.reply(privado(`❌ ${r.error}`));
+        await responderErrorModal(interaction, id, objAntes, r.error);
         return true;
     }
     if (antes) await extras.avisarSeguidores(interaction.client, antes, tienda.itemTienda(antes.tiendaId));
-    await responderAlOrigen(interaction, () => buildCatalogo(1, r.aviso), { privado: r.aviso });
+    await responderResultadoModal(interaction, id, objAntes, paginaAntes, r);
     return true;
 }
 

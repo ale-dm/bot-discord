@@ -92,7 +92,7 @@ describe("🛒 Catálogo", () => {
         expect(db.prepare("SELECT precio, stock FROM tienda WHERE objetoId = ?").all(obj.id)).toEqual([{ precio: 90, stock: 3 }]);
 
         const noSePuede = await formulario("paneladmin_cat_eliminar_modal", { id: String(obj.id) });
-        expect(noSePuede.reply.mock.calls[0][0].content).toMatch(/está a la venta/);
+        expect(texto(noSePuede.update.mock.calls[0][0])).toMatch(/está a la venta/);
 
         await formulario("paneladmin_cat_quitar_modal", { id: String(obj.id) });
         await formulario("paneladmin_cat_eliminar_modal", { id: String(obj.id) });
@@ -101,14 +101,14 @@ describe("🛒 Catálogo", () => {
 
     test("los datos inválidos se rechazan sin tocar nada", async () => {
         const tipo = await formulario("paneladmin_cat_crear_modal", { nombre: "X", descripcion: "x", tipo: "arma" });
-        expect(tipo.reply.mock.calls[0][0].content).toMatch(/El tipo tiene que ser/);
+        expect(texto(tipo.update.mock.calls[0][0])).toMatch(/El tipo tiene que ser/);
         const efecto = await formulario("paneladmin_cat_crear_modal", {
             nombre: "X",
             descripcion: "x",
             tipo: "consumible",
             extra: "vida:3",
         });
-        expect(efecto.reply.mock.calls[0][0].content).toMatch(/monedas:N/);
+        expect(texto(efecto.update.mock.calls[0][0])).toMatch(/monedas:N/);
         expect(db.prepare("SELECT COUNT(*) AS n FROM objeto WHERE nombre = 'X'").get().n).toBe(0);
     });
 });
