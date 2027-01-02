@@ -4,6 +4,7 @@ const { guardarAuditado } = require("./guardar");
 const duendeVoz = require("./duendeVoz");
 const duendeDiccionario = require("./duendeDiccionario");
 const probabilidadCanal = require("./probabilidadCanal");
+const { mostrarDuende } = require("./duendeVista");
 const { simpleModal, modalConCampos, SI_NO_NUMERICO, vista } = require("../common");
 const { mostrarPanelEconomia, abrirModalSeguro, abrirModalDeposito } = require("./economia");
 const { buildAutorolesPanel, abrirModalAnadir, abrirModalQuitar } = require("./autoroles");
@@ -25,7 +26,6 @@ const {
     CAMPOS_JUEGO,
     PAGINAS_CONFIG,
     buildConfigHome,
-    buildDuendePanel,
     buildCriptoPanel,
     buildCasinoPanel,
     buildTiendaPanel,
@@ -296,7 +296,7 @@ const ACCIONES_BOTON = new Map([
     ["paneladmin_cfg_home", (interaction) => mostrarConfig(interaction, 0)],
     ["paneladmin_cfg_mantenimiento", accionMantenimiento],
     ["paneladmin_cfg_mantenimiento_msg", accionMantenimientoMensaje],
-    ["paneladmin_cfg_duende", vista(buildDuendePanel)],
+    ["paneladmin_cfg_duende", mostrarDuende],
     ["paneladmin_cfg_cripto", vista(buildCriptoPanel)],
     ["paneladmin_cfg_casino", vista(buildCasinoPanel)],
     ["paneladmin_cfg_tienda", vista(buildTiendaPanel)],
@@ -352,9 +352,9 @@ async function handleSettingsButton(interaction) {
         return true;
     }
     const pagProb = paginaDeId(probabilidadCanal.PAGINAS_PROB, id);
-    if (pagProb !== null) {
-        await interaction.update(probabilidadCanal.buildProbabilidadCanalPanel(guildId, pagProb));
-        return true;
+    if (pagProb !== null) return probabilidadCanal.mostrarPanel(interaction, pagProb);
+    if (id.startsWith(probabilidadCanal.PREFIJO_QUITAR_FILA)) {
+        return probabilidadCanal.quitarFila(interaction, id.slice(probabilidadCanal.PREFIJO_QUITAR_FILA.length));
     }
     if (id.startsWith("paneladmin_cfg_sorteos_cancel_")) {
         return cancelarSorteo(interaction, guildId, Number(id.replace("paneladmin_cfg_sorteos_cancel_", "")));

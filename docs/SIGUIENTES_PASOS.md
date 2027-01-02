@@ -164,7 +164,11 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   cabecera dibujada, fila de sección abierta, mantenimiento siempre visible con su estado bien marcado, una fila por
   apartado con su resumen y **Abrir ▸** paginadas de 5 en 5, y **🎉 Eventos** en V2 por filas con su estado (también en
   marcha si cruza la medianoche); `paginaDeListaPorTexto` mide también textos, no solo números. Conserva ids, permisos,
-  reglas y auditoría. Sigue la fase 5 (#1354, Duende IA) y las pruebas manuales en Discord (T-181 a T-190).
+  reglas y auditoría. #1354 rehace por filas 🤖 Duende IA (modelo, canal permitido, mensajes solos, tono, voz con
+  **▶️ Escuchar** y probabilidad por canal, más accesos a Apodos, Perfiles y Pronunciación) y 🎯 Probabilidad por canal
+  en filas paginadas con **➖ Quitar** y vuelta a la página de su canal desde los formularios; conserva ids, permisos,
+  auditoría y `responderAlOrigen`. Sigue la fase 5 (#1355, apodos/perfiles/pronunciación) y las pruebas manuales en
+  Discord (T-181 a T-191).
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
   bot por nivel (`src/systems/ventajas.js`). Los roles de administración ya solo dan acceso a canales.
 - **Releases por versión**: desde #835 cada PR `developer → main` es una release con versión `vX.Y.Z` en `package.json`,

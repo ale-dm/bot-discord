@@ -248,10 +248,10 @@ describe("desplegable Ir a un apartado…", () => {
         expect(texto(eleccionesBoton)).toContain("🗳️ Elecciones a la presidencia");
 
         const duende = await elegirEnSelector("paneladmin_cfg_duende", { guildId: g });
-        expect(texto(duende)).toContain("## 🤖 Duende IA");
+        expect(texto(duende)).toContain("Modelo");
         expect(ids(duende)).toEqual(expect.arrayContaining(["paneladmin_cfg_duende_edit", "paneladmin_cfg_home"]));
         const duendeBoton = await pulsar("paneladmin_cfg_duende", { guildId: g });
-        expect(texto(duendeBoton)).toContain("## 🤖 Duende IA");
+        expect(texto(duendeBoton)).toContain("Modelo");
     });
 
     test("un valor que no es de los 18 apartados no navega y repinta Config Global con aviso", async () => {

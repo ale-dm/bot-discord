@@ -15,7 +15,8 @@ const { registrarMensajes, DUENDE_ACTIVE_WINDOW_MS } = require("../src/core/mens
 const paneladmin = require("../src/commands/admin/paneladmin");
 const probabilidadPanel = require("../src/adminPanel/settings/probabilidadCanal");
 const adminAudit = require("../src/systems/adminAudit");
-const { texto, campo, ids: idsV2 } = require("./helpers/v2");
+const { contarLimites } = require("./helpers/limitesV2");
+const { texto, ids: idsV2, botones } = require("./helpers/v2");
 
 jest.mock("../src/commands/duende/duende", () => ({ hablar: jest.fn(async () => {}) }));
 jest.mock("../src/systems/duende/recuerdosAuto", () => ({ observar: jest.fn() }));
@@ -197,15 +198,21 @@ describe("panel admin: probabilidad por canal", () => {
         const i = interaccion("paneladmin_cfg_duende_prob");
         await paneladmin.handleButton(null, i);
         const payload = i.update.mock.calls[0][0];
-        expect(texto(payload)).toContain("## 🎯 Probabilidad por canal");
-        expect(campo(payload, "Canales ajustados (2)")).toContain(`<#${CANAL_A}> — **0 %** (solo si le hablan)`);
-        expect(campo(payload, "Canales ajustados (2)")).toContain(`<#${CANAL_B}> — **75 %**`);
+        const t = texto(payload);
+        expect(t).toContain("## 🎯 Probabilidad por canal");
+        expect(t).toContain("Canales ajustados (2)");
+        expect(t).toContain(`<#${CANAL_A}>`);
+        expect(t).toContain("**0 %** (solo si le hablan)");
+        expect(t).toContain(`<#${CANAL_B}>`);
+        expect(t).toContain("**75 %**");
         expect(idsV2(payload)).toEqual(
             expect.arrayContaining([
                 "paneladmin_cfg_duende_prob_set",
                 "paneladmin_cfg_duende_prob_remove",
                 "paneladmin_cfg_duende",
                 "paneladmin_cfg_home",
+                `paneladmin_cfg_duende_prob_row_${CANAL_A}`,
+                `paneladmin_cfg_duende_prob_row_${CANAL_B}`,
             ]),
         );
     });
@@ -239,7 +246,7 @@ describe("panel admin: probabilidad por canal", () => {
         const segunda = interaccion("paneladmin_cfg_duende_prob_set_modal", { fields: camposModal(CANAL_A, "65") });
         await paneladmin.handleModal(null, segunda);
         expect(guildSettings.getSettings(G).duende.canales_probabilidad).toBe(`${CANAL_A}:65`);
-        expect(campo(segunda.update.mock.calls[0][0], "Canales ajustados (1)")).toContain("65 %");
+        expect(texto(segunda.update.mock.calls[0][0])).toContain("**65 %**");
 
         const auditoria = adminAudit.listRecent(G).filter((r) => r.action === "settings.duende.canal_prob");
         expect(auditoria.length).toBeGreaterThanOrEqual(2);
@@ -278,16 +285,17 @@ describe("panel admin: probabilidad por canal", () => {
         const textos = [];
         for (let pagina = 0; pagina < 20; pagina++) {
             const payload = probabilidadPanel.buildProbabilidadCanalPanel(G, pagina);
-            const data = payload.embeds[0].data;
-            expect(data.fields[0].value.length).toBeLessThanOrEqual(1024);
-            expect(data.description.length).toBeLessThanOrEqual(4096);
-            expect(data.fields[0].value).not.toMatch(/… y \d+ más\./);
-            expect(payload.components.length).toBeLessThanOrEqual(5);
-            for (const fila of payload.components) expect(fila.components.length).toBeLessThanOrEqual(5);
-            textos.push(data.fields[0].value);
+            expect(payload.embeds ?? []).toEqual([]);
+            const cuenta = contarLimites(payload);
+            expect(cuenta.componentes).toBeLessThanOrEqual(40);
+            expect(cuenta.caracteres + cuenta.caracteresEtiquetas).toBeLessThanOrEqual(4000);
+            expect(texto(payload)).toContain("Canales ajustados (80)");
+            expect(texto(payload)).not.toMatch(/… y \d+ más\./);
+            for (const fila of payload.components[0].toJSON().components.filter((c) => c.type === 1))
+                expect(fila.components.length).toBeLessThanOrEqual(5);
+            textos.push(texto(payload));
             if (pagina === 0) {
-                const ids = payload.components.flatMap((f) => f.components.map((c) => c.data)),
-                    next = ids.find((c) => c?.custom_id === "paneladmin_cfg_duende_prob_p_1");
+                const next = botones(payload).find((b) => b.custom_id === "paneladmin_cfg_duende_prob_p_1");
                 expect(next?.disabled).toBe(false);
             }
             if (pagina > 0 && textos.at(-1) === textos.at(-2)) break;
@@ -302,7 +310,6 @@ describe("panel admin: probabilidad por canal", () => {
         guildSettings.setSetting(G, "duende.canales_probabilidad", "basura,,::::,123:50");
         const i = interaccion("paneladmin_cfg_duende_prob");
         await paneladmin.handleButton(null, i);
-        const vista = i.update.mock.calls[0][0];
-        expect(campo(vista, "Canales ajustados (0)")).toMatch(/Ninguno/);
+        expect(texto(i.update.mock.calls[0][0])).toMatch(/Ninguno/);
     });
 });
