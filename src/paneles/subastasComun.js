@@ -19,8 +19,9 @@ function metaCabeceraSubastas({
     etiqueta = "cabecera de las subastas",
     descripcion = "Cabecera de la casa de subastas",
     sinImagen,
+    animada = false,
 } = {}) {
-    return metaCabeceraTienda({ titulo, detalle, icono: CABECERA.icono, prefijo, etiqueta, descripcion, sinImagen });
+    return metaCabeceraTienda({ titulo, detalle, icono: CABECERA.icono, prefijo, etiqueta, descripcion, sinImagen, animada });
 }
 
 /** Meta de la ficha dibujada del lote de una subasta (#1323), con su respaldo sin dibujo si falla. */

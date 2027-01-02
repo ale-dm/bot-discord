@@ -39,8 +39,9 @@ function metaCabeceraPrestamos({
     etiqueta = "cabecera de los préstamos",
     descripcion = "Cabecera de los préstamos",
     sinImagen,
+    animada = false,
 } = {}) {
-    return metaCabeceraTienda({ titulo, detalle, icono, prefijo, etiqueta, descripcion, sinImagen });
+    return metaCabeceraTienda({ titulo, detalle, icono, prefijo, etiqueta, descripcion, sinImagen, animada });
 }
 
 /** Meta de la cabecera dibujada del DM de propuesta de préstamo (#1325), aunque no haya servidor. */

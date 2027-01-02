@@ -14,6 +14,7 @@ const { metaDe, nombreDeImagen, limpiarCachesImagen } = require("../src/paneles/
 const { FLAG_V2 } = require("../src/paneles/v2");
 const { contarLimites } = require("./helpers/limitesV2");
 const { botones, selects, ids, texto } = require("./helpers/v2");
+const { sinAnimacionTienda } = require("./helpers/animacionTienda");
 
 const G = "g-tienda-mercado-1320";
 let n = 0;
@@ -119,6 +120,8 @@ beforeEach(() => {
 });
 
 afterEach(() => jest.restoreAllMocks());
+
+beforeEach(sinAnimacionTienda);
 
 test("el mercado pinta cada oferta en su fila con su cabecera dibujada y su botón de compra", () => {
     const u = usuario(1000);

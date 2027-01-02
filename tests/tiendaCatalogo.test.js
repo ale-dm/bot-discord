@@ -14,6 +14,7 @@ const { metaDe, nombreDeImagen, limpiarCachesImagen } = require("../src/paneles/
 const { FLAG_V2 } = require("../src/paneles/v2");
 const { contarLimites } = require("./helpers/limitesV2");
 const { botones, ids, selects, texto } = require("./helpers/v2");
+const { sinAnimacionTienda } = require("./helpers/animacionTienda");
 
 const G = "g-tienda-catalogo-1317";
 let n = 0;
@@ -105,6 +106,8 @@ beforeEach(() => {
 afterEach(() => {
     jest.restoreAllMocks();
 });
+
+beforeEach(sinAnimacionTienda);
 
 test("el catálogo pinta cada objeto en su fila con precio, oferta, stock y su botón (Agotado desactivado)", () => {
     const ahora = Date.now();

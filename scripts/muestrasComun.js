@@ -1,5 +1,7 @@
 // Ayudas comunes de los scripts de muestras (manuales): carpeta de salida fuera del repo, escape HTML, JSON y ficheros.
+const fs = require("fs");
 const path = require("path");
+const { monitorEventLoopDelay } = require("perf_hooks");
 
 /** La carpeta de salida del script, validada fuera del repositorio; si falta o no vale, sale con error. */
 function prepararOutDir(arg, script) {
@@ -47,4 +49,22 @@ function imagenesDe(payload) {
     return mapa;
 }
 
-module.exports = { prepararOutDir, esc, dato, aJson, json, archivosDe, imagenesDe };
+/** Guarda el GIF de una animación y un fotograma PNG a mitad del barrido, y apunta tiempo, peso y bloqueo. */
+async function guardarAnimacion(outDir, archivo, generarGif, dibujarFotograma, finMs) {
+    const h = monitorEventLoopDelay({ resolution: 10 });
+    h.enable();
+    const inicio = performance.now();
+    const gif = await generarGif();
+    const ms = Math.round(performance.now() - inicio);
+    h.disable();
+    const ruta = path.join(outDir, `${archivo}.gif`);
+    fs.writeFileSync(ruta, gif);
+    const rutaMitad = path.join(outDir, `${archivo}-mitad.png`);
+    fs.writeFileSync(rutaMitad, await dibujarFotograma(Math.round(finMs / 2)));
+    const kb = Number((gif.length / 1024).toFixed(1));
+    const maxBloqueoMs = Math.round(h.max / 1e6);
+    console.log(`${archivo}.gif: ${ms} ms, ${kb} KB, bloqueo máx ${maxBloqueoMs} ms · ${archivo}-mitad.png`);
+    return { archivo: ruta, fotogramaMitad: rutaMitad, ms, kb, maxBloqueoMs };
+}
+
+module.exports = { prepararOutDir, esc, dato, aJson, json, archivosDe, imagenesDe, guardarAnimacion };

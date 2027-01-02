@@ -15,6 +15,7 @@ const { metaDe, limpiarCachesImagen } = require("../src/paneles/perfil/imagenBas
 const { FLAG_V2 } = require("../src/paneles/v2");
 const { contarLimites } = require("./helpers/limitesV2");
 const { botones, ids, texto } = require("./helpers/v2");
+const { sinAnimacionTienda } = require("./helpers/animacionTienda");
 
 const G = "g-prestamos-ficha-1325";
 const AHORA = 1_800_000_000_000;
@@ -128,6 +129,8 @@ afterEach(() => {
     if (fetchOriginal === undefined) delete global.fetch;
     else global.fetch = fetchOriginal;
 });
+
+beforeEach(sinAnimacionTienda);
 
 test("la ficha dibuja la cabecera con los avatares y enseña cantidades, vencimiento y Pagar todo con su importe", async () => {
     const ana = nuevoUsuario(100000);

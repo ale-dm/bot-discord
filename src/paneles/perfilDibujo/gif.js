@@ -3,7 +3,7 @@
 const { GifWriter } = require("omggif");
 const utils = require("../../systems/casino/gif");
 const base = require("../../systems/casino/dibujo");
-const { ANIMACIONES, planDe, altoDe } = require("./animaciones");
+const { ANIMACIONES, planFotogramas, PASO_MS, DURACION_MS } = require("./animaciones");
 
 const ANCHO_GIF = 600;
 const MAX_BYTES = 4 * 1024 * 1024;
@@ -68,12 +68,13 @@ function delayCs(ms) {
     return Math.max(2, Math.round(ms / 10));
 }
 
-async function generarGifDe(tipo, datos = {}, opciones = {}) {
-    const def = ANIMACIONES[tipo];
-    if (!def) throw new Error(`Animación desconocida: ${tipo}`);
-    const { ancho, alto } = tamanoGif(altoDe(tipo, datos), opciones.ancho || ANCHO_GIF);
-    const plan = planDe(tipo);
-    const paleta = typeof def.paleta === "function" ? def.paleta(datos) : {};
+/** GIF a partir de una definición de animación (dibujar, alto, finMs…), para reutilizar el motor en más paneles. */
+async function generarGifCon(def, datos = {}, opciones = {}) {
+    if (!def || typeof def.dibujar !== "function") throw new Error("Animación sin dibujar");
+    const altoDef = typeof def.alto === "function" ? def.alto(datos) : def.alto;
+    const { ancho, alto } = tamanoGif(altoDef, opciones.ancho || ANCHO_GIF);
+    const plan = planFotogramas(def.finMs, def.pasoMs || PASO_MS, def.duracionMs || DURACION_MS);
+    const paleta = typeof def.paleta === "function" ? def.paleta(datos) : def.paleta || {};
     const prep = await prepararPaleta({ dibujar: def.dibujar, datos, plan, ancho, alto, paleta });
     const buf = Buffer.alloc(MAX_BYTES);
     // Sin `loop` no se escribe el bloque NETSCAPE2.0: el GIF se ve una sola vez y se queda en el último fotograma.
@@ -102,4 +103,10 @@ async function generarGifDe(tipo, datos = {}, opciones = {}) {
     return Buffer.from(buf.subarray(0, gif.end()));
 }
 
-module.exports = { ANCHO_GIF, tamanoGif, mapearEnTrozos, prepararPaleta, agregarFotograma, generarGifDe, ceder };
+async function generarGifDe(tipo, datos = {}, opciones = {}) {
+    const def = ANIMACIONES[tipo];
+    if (!def) throw new Error(`Animación desconocida: ${tipo}`);
+    return generarGifCon(def, datos, opciones);
+}
+
+module.exports = { ANCHO_GIF, tamanoGif, mapearEnTrozos, prepararPaleta, agregarFotograma, generarGifCon, generarGifDe, ceder };

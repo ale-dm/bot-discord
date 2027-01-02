@@ -112,7 +112,17 @@ function textoPrecio(item) {
 }
 
 /** Meta de la cabecera dibujada de una pantalla de la tienda, con su respaldo sin dibujo si falla. */
-function metaCabeceraTienda({ titulo, detalle, gremio = "", icono = "tienda", prefijo, etiqueta, descripcion, sinImagen }) {
+function metaCabeceraTienda({
+    titulo,
+    detalle,
+    gremio = "",
+    icono = "tienda",
+    prefijo,
+    etiqueta,
+    descripcion,
+    sinImagen,
+    animada = false,
+}) {
     const datos = { titulo, detalle, gremio, icono };
     return {
         tipo: "imagen",
@@ -122,12 +132,19 @@ function metaCabeceraTienda({ titulo, detalle, gremio = "", icono = "tienda", pr
         datos,
         dibujo: datos,
         png: (dibujoDatos) => tiendaDibujo.renderizarCabecera(dibujoDatos),
+        ...(animada
+            ? {
+                  prefijoAnimada: prefijo ? `${prefijo}-animada` : undefined,
+                  gif: (dibujoDatos) => tiendaDibujo.generarGifCabecera(dibujoDatos),
+                  limiteAnimacionMs: tiendaDibujo.LIMITE_ANIMACION_MS,
+              }
+            : {}),
         sinImagen,
     };
 }
 
 /** Meta de la ficha dibujada de un objeto (tienda y subasta), con su respaldo sin dibujo si falla. */
-function metaObjetoTienda({ item, lote = "", prefijo = "tienda-objeto", etiqueta, descripcion, sinImagen }) {
+function metaObjetoTienda({ item, lote = "", prefijo = "tienda-objeto", etiqueta, descripcion, sinImagen, animada = false }) {
     const datos = { tipo: item?.tipo || "", rareza: item?.rareza || "", nombre: item?.nombre || "", ...(lote ? { lote } : {}) };
     return {
         tipo: "imagen",
@@ -137,6 +154,13 @@ function metaObjetoTienda({ item, lote = "", prefijo = "tienda-objeto", etiqueta
         datos,
         dibujo: datos,
         png: (dibujoDatos) => tiendaDibujo.renderizarObjeto(dibujoDatos),
+        ...(animada
+            ? {
+                  prefijoAnimada: `${prefijo}-animada`,
+                  gif: (dibujoDatos) => tiendaDibujo.generarGifObjeto(dibujoDatos),
+                  limiteAnimacionMs: tiendaDibujo.LIMITE_ANIMACION_MS,
+              }
+            : {}),
         sinImagen,
     };
 }

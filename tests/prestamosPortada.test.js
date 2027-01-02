@@ -15,6 +15,7 @@ const { limpiarCachesImagen } = require("../src/paneles/perfil/imagenBase");
 const { FLAG_V2 } = require("../src/paneles/v2");
 const { contarLimites } = require("./helpers/limitesV2");
 const { ids, texto, botones, panel } = require("./helpers/v2");
+const { sinAnimacionTienda } = require("./helpers/animacionTienda");
 
 const G = "g-prestamos-portada";
 const AHORA = 1_800_000_000_000;
@@ -105,6 +106,8 @@ beforeEach(() => {
 });
 
 afterEach(() => jest.restoreAllMocks());
+
+beforeEach(sinAnimacionTienda);
 
 test("sin préstamos la portada avisa de las dos secciones y no enseña Devolver", () => {
     const ana = nuevoUsuario();

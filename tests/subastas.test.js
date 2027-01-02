@@ -10,6 +10,7 @@ const envios = require("../src/discord/envios/subastas");
 const subastasCmd = require("../src/commands/economia/subastas");
 const { pantallaSubastas, pantallaSubasta } = require("../src/paneles/subastas");
 const { ids: idsDePayload, texto: textoDe, filas: filasDePayload } = require("./helpers/v2");
+const { sinAnimacionTienda } = require("./helpers/animacionTienda");
 
 const G = "g-subastas";
 const AHORA = 1_800_000_000_000;
@@ -41,6 +42,11 @@ beforeEach(() => {
     db.prepare("DELETE FROM historial WHERE userId LIKE 'sub-%'").run();
     db.prepare("DELETE FROM impuestos_bote WHERE guildId = ?").run(G);
     dar("sub-vende", PIEDRA);
+});
+
+beforeEach(sinAnimacionTienda);
+afterEach(() => {
+    jest.restoreAllMocks();
 });
 
 describe("crear", () => {

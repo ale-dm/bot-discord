@@ -16,6 +16,7 @@ const { metaDe, nombreDeImagen, limpiarCachesImagen } = require("../src/paneles/
 const { FLAG_V2 } = require("../src/paneles/v2");
 const { contarLimites } = require("./helpers/limitesV2");
 const { botones, ids, texto } = require("./helpers/v2");
+const { sinAnimacionTienda } = require("./helpers/animacionTienda");
 
 const G = "g-tienda-confirmacion-1319";
 let n = 0;
@@ -122,6 +123,8 @@ beforeEach(() => {
 });
 
 afterEach(() => jest.restoreAllMocks());
+
+beforeEach(sinAnimacionTienda);
 
 test("la confirmación enseña la ficha dibujada del objeto con precio, stock, efectivo y política", () => {
     const u = usuario(12500, 1000);

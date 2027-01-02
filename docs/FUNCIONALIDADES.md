@@ -707,8 +707,10 @@ se recuerdan para cada persona mientras el bot esté encendido. Antes eran `/tie
 
 La portada de `/tienda` es corta (#1316): cabecera dibujada de la tienda con el nombre del servidor (si el dibujo falla,
 sale el texto) y 🗂️ Secciones con una fila por sección (resumen de una línea y **Abrir ▸**) para Catálogo, Inventario,
-Mercado, Mis compras y Mis deseos, más `🎟️ Canjear código`. Después de comprar: ⬅️ Volver a la tienda · 🎒 Ver en
-inventario · 🔮 Usar ya (en los consumibles). Los botones de la tienda solo los puede usar quien la abrió.
+Mercado, Mis compras y Mis deseos, más `🎟️ Canjear código`. La cabecera hace una sola pasada de barrido de luz diagonal
+(~1,5 s, GIF sin bucle; si tarda más de 2 s, pesa más de 1 MB o falla, sale fija) y se responde antes de dibujar (#1326).
+Después de comprar: ⬅️ Volver a la tienda · 🎒 Ver en inventario · 🔮 Usar ya (en los consumibles). Los botones de la
+tienda solo los puede usar quien la abrió.
 
 El catálogo (#1317) tiene su cabecera dibujada con la página y el resumen de objetos y ofertas, y cada objeto va en su
 propia fila con nombre, precio (con oferta o precio base si toca), descripción, tipo, rareza, stock y avisos, y su botón
@@ -741,8 +743,9 @@ rareza y un dibujo según el tipo (arma, armadura, consumible, moneda, rol o col
 tiene rareza sale el genérico). Antes de confirmar se ven el precio, el stock y tu efectivo, y la política de cooldown y
 límite diario; si el objeto tiene imagen en el catálogo se mantiene como miniatura junto al título. Con saldo insuficiente
 y dinero en el banco, la confirmación lleva **💵 Sacar del banco** y vuelve a la misma confirmación con su imagen y el
-efectivo nuevo. La confirmación y la compra realizada responden antes de dibujar, reutilizan el adjunto si no cambia y, si
-el dibujo falla, salen sin imagen con el texto; la compra cobrada se sigue enseñando aunque falle la edición.
+efectivo nuevo. La ficha hace una sola pasada de barrido de luz diagonal (#1326; si tarda más de 2 s, pesa más de 1 MB o
+falla, sale fija) y las dos pantallas responden antes de dibujar, reutilizan el adjunto si no cambia y, si el dibujo falla,
+salen sin imagen con el texto; la compra cobrada se sigue enseñando aunque falle la edición.
 
 Todas las pantallas de la tienda (portada, catálogo, inventario, confirmación, compra realizada, historial, mercado,
 deseos, canjear y gestionar) están en Components V2 (#1312, #1316, #1317, #1318, #1319, #1320, #1321), igual que el DM
@@ -813,9 +816,10 @@ No premia a quien ya no está en el servidor: el premio pasa al siguiente que s�
 Todas las pantallas de las subastas (lista, ficha, elegir objeto y formularios) están en Components V2 con los mismos
 textos y botones (#1313). `/subastas` responde en privado y los mensajes publicados antes del cambio pasan al formato
 nuevo al pulsarlos; si Discord no deja editarlos, la pantalla se abre en un mensaje privado. La lista tiene una cabecera
-dibujada («CASA DE SUBASTAS · Objetos entre jugadores»), una fila por subasta con su objeto, puja o salida, cierre y
-**Abrir ▸**, y conserva las vistas 🔨 Abiertas, 🙋 Mis pujas y 📦 Mis subastas, **➕ Subastar**, las páginas y **ℹ️ Info**
-(#1322). **◀ Secciones** abre un índice con el resumen de cada vista; si no hay subastas se ve un aviso.
+dibujada («CASA DE SUBASTAS · Objetos entre jugadores») con una sola pasada de barrido de luz diagonal (#1326; si tarda
+más de 2 s, pesa más de 1 MB o falla, sale fija), una fila por subasta con su objeto, puja o salida, cierre y **Abrir ▸**,
+y conserva las vistas 🔨 Abiertas, 🙋 Mis pujas y 📦 Mis subastas, **➕ Subastar**, las páginas y **ℹ️ Info** (#1322).
+**◀ Secciones** abre un índice con el resumen de cada vista; si no hay subastas se ve un aviso.
 
 La ficha de una subasta (#1323) enseña el lote dibujado («LOTE #N», nombre, rareza y dibujo de su tipo), la imagen del
 objeto como miniatura si es URL (también si falla el dibujo), y a la vista la salida, el incremento mínimo, la puja más
@@ -830,7 +834,8 @@ cabecera dibujada, «◀ Secciones», el desplegable de objetos, páginas y **�
 `/prestamo proponer usuario cantidad interes dias` ofrece un préstamo a otra persona: el **interés** (total, de 0 a 50 %) y el **plazo** (de 1 a 30 días) los pones tú, y puedes prestar como mucho el **25 % de tu banco**. Le llega un DM con ✅ Aceptar y ❌ Rechazar; la propuesta caduca a las 24 horas. Al aceptar, el dinero pasa de tu banco al suyo. `/prestamo ver` enseña los préstamos dados y recibidos: quien debe puede pagar antes (todo o una parte, del efectivo) y quien propone puede cancelar mientras no se acepte; un préstamo aceptado no se cancela. Al vencer, el bot cobra solo, primero del banco y luego del efectivo, y lo lleva al banco de quien prestó; lo que no llegue queda como **deuda** y se sigue cobrando cada 10 minutos. Avisos por DM a los dos un día antes del vencimiento, al cobrar y si pasa a deuda (se apagan en `/perfil` → ⚙️ Mis ajustes). Cada persona puede tener 5 préstamos dados o propuestos y deber 3 a la vez.
 
 `/prestamo ver` abre en privado la portada por secciones en Components V2 (#1324), con la cabecera dibujada
-**PRÉSTAMOS · Del Duende y entre jugadores** (flechas y monedas) y **🗂️ Secciones**: **🧙 Préstamo del Duende** (lo que
+**PRÉSTAMOS · Del Duende y entre jugadores** (flechas y monedas) que hace una sola pasada de barrido de luz diagonal
+(#1326; si tarda más de 2 s, pesa más de 1 MB o falla, sale fija) y **🗂️ Secciones**: **🧙 Préstamo del Duende** (lo que
 debes, cuándo vence y **Devolver**, la misma acción que `/perfil` → 💰 Economía, o el aviso de que no debes nada) y
 **🤝 Entre jugadores** (**Abrir ▸**). Cada sección vuelve con **◀ Secciones**. La lista entre jugadores va por filas de
 cuatro en cuatro, con el número, de quién es, cantidad, interés, estado, vencimiento o lo que falta, **Abrir ▸** para la

@@ -8,6 +8,7 @@ const guildSettings = require("../src/systems/guildSettings");
 const extras = require("../src/perfil/tiendaExtras");
 const dineroBotones = require("../src/perfil/dinero");
 const { botones, ids, texto } = require("./helpers/v2");
+const { sinAnimacionTienda } = require("./helpers/animacionTienda");
 
 const G = "g-f7-ui";
 const cuenta = (id, efectivo = 1000) => {
@@ -34,6 +35,11 @@ const interaccion = (userId, customId, extra = {}) => ({
     ...extra,
 });
 const ultimo = (fn) => fn.mock.calls.at(-1)[0];
+
+beforeEach(sinAnimacionTienda);
+afterEach(() => {
+    jest.restoreAllMocks();
+});
 
 test("gestionar → elegir objeto → acciones, y solo quien abrió la tienda usa los botones", async () => {
     dar("ana");

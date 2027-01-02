@@ -115,6 +115,7 @@ function pantallaPortadaPrestamos(userId, aviso = "", { sinDibujo = false } = {}
               prefijo: "prestamos-portada",
               etiqueta: "cabecera de los préstamos",
               descripcion: "Cabecera de los préstamos",
+              animada: true,
               sinImagen: () => pantallaPortadaPrestamos(userId, aviso, { sinDibujo: true }),
           });
     return pantalla({

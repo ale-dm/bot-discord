@@ -2,6 +2,7 @@
 // nombre del servidor y el icono de la sección a la derecha. Es la base que reutilizan las siguientes pantallas.
 const { texto } = require("../../systems/casino/dibujo");
 const { ANCHO, DORADO, TEXTO, APAGADO, crearLienzoTienda } = require("./comun");
+const { barridoLuz } = require("./barrido");
 const { iconoTienda, iconoCatalogo, iconoInventario, iconoMercado, iconoSubastas, iconoPrestamos, iconoDm } = require("./iconos");
 const { ajustarTexto, limpiarTexto, recortarTexto } = require("../perfilDibujo/texto");
 
@@ -28,13 +29,17 @@ function lineasCabecera(datos) {
     return piezas;
 }
 
-/** SVG de la cabecera de la tienda; `datos.icono` elige tienda, catalogo, inventario, mercado, subastas o prestamos. */
+/**
+ * SVG de la cabecera de la tienda; `datos.icono` elige tienda, catalogo, inventario, mercado, subastas o prestamos.
+ * Con `opciones.tiempoMs` (0..1500) lleva encima el barrido de luz.
+ */
 function dibujarCabecera(datos = {}, opciones = {}) {
-    const lienzo = crearLienzoTienda({ ancho: ANCHO, alto: ALTO });
-    if (opciones.soloFondo) return lienzo.svg();
+    if (opciones.soloFondo) return crearLienzoTienda({ ancho: ANCHO, alto: ALTO }).svg();
+    const barrido = barridoLuz({ ancho: ANCHO, alto: ALTO, tiempoMs: opciones.tiempoMs });
+    const lienzo = crearLienzoTienda({ ancho: ANCHO, alto: ALTO, defs: barrido.defs });
     const icono = ICONOS[datos.icono] || iconoTienda;
     const centroY = ALTO / 2 + 8;
-    lienzo.agregar(...lineasCabecera(datos), icono(558, centroY, datos.escala || 0.88));
+    lienzo.agregar(...lineasCabecera(datos), icono(558, centroY, datos.escala || 0.88), barrido.svg);
     return lienzo.svg();
 }
 

@@ -145,6 +145,7 @@ function buildListaSubastas(userId, vista = "activas", pagina = 0, aviso = "", {
               prefijo: "subastas-lista",
               etiqueta: "cabecera de las subastas",
               descripcion: "Cabecera de la lista de subastas",
+              animada: true,
               sinImagen: () => buildListaSubastas(userId, v, p, aviso, { sinDibujo: true }),
           });
     return pantalla({

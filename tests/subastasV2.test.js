@@ -12,6 +12,7 @@ const { limpiarCachesImagen } = require("../src/paneles/perfil/imagenBase");
 const { FLAG_V2 } = require("../src/paneles/v2");
 const { contarLimites } = require("./helpers/limitesV2");
 const { ids, texto, botones } = require("./helpers/v2");
+const { sinAnimacionTienda } = require("./helpers/animacionTienda");
 
 const G = "g-subastas-v2";
 const EPHEMERAL = MessageFlags.Ephemeral;
@@ -95,6 +96,8 @@ const editado = (i) => {
     expect(i.editReply).toHaveBeenCalledTimes(1);
     return i.editReply.mock.calls[0][0];
 };
+
+beforeEach(sinAnimacionTienda);
 
 test("/subastas responde en privado con la lista por filas en Components V2", async () => {
     const vendedor = nuevoUsuario();

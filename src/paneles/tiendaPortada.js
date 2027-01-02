@@ -92,6 +92,7 @@ function metaPortada(userId, guildName) {
         etiqueta: "cabecera de la tienda",
         prefijo: "tienda-portada",
         descripcion: "Cabecera de la tienda del servidor",
+        animada: true,
         sinImagen: () => buildPortada(userId, { guildName, sinDibujo: true }),
     });
 }

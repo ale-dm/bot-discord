@@ -4,6 +4,8 @@ const { renderizarPng } = require("../../systems/casino/dibujo");
 const { ANCHO, ALTO, dibujarCabecera } = require("./cabecera");
 const { ANCHO: ANCHO_OBJETO, ALTO: ALTO_OBJETO, dibujarObjeto } = require("./objeto");
 const { ANCHO: ANCHO_PRESTAMO, ALTO: ALTO_PRESTAMO, dibujarPrestamo } = require("./prestamo");
+const { BARRIDO_MS } = require("./barrido");
+const { MAX_PESO_BYTES, LIMITE_ANIMACION_MS, generarGifCabecera, generarGifObjeto } = require("./animacion");
 
 module.exports = {
     ANCHO,
@@ -12,10 +14,15 @@ module.exports = {
     ALTO_OBJETO,
     ANCHO_PRESTAMO,
     ALTO_PRESTAMO,
+    BARRIDO_MS,
+    MAX_PESO_BYTES,
+    LIMITE_ANIMACION_MS,
     dibujarCabecera,
     renderizarCabecera: (datos, opciones) => renderizarPng(dibujarCabecera(datos, opciones)),
     dibujarObjeto,
-    renderizarObjeto: (datos, rareza, nombre) => renderizarPng(dibujarObjeto(datos, rareza, nombre)),
+    renderizarObjeto: (datos, rareza, nombre, opciones) => renderizarPng(dibujarObjeto(datos, rareza, nombre, opciones)),
     dibujarPrestamo,
     renderizarPrestamo: (datos) => renderizarPng(dibujarPrestamo(datos)),
+    generarGifCabecera,
+    generarGifObjeto,
 };
