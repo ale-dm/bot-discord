@@ -1,7 +1,7 @@
 // 🏦 Pantallas V2 del banco del panel admin (#1347): prompts de usuario, confirmaciones, resultados, ficha de
 // búsqueda e historial global. Todas vuelven al banco; las operaciones, ids y auditoría viven en bank.js.
-const { ActionRowBuilder, ButtonBuilder, ButtonStyle, UserSelectMenuBuilder } = require("discord.js");
-const { fmtNumero } = require("../core/formato");
+const { ActionRowBuilder, ButtonStyle, UserSelectMenuBuilder } = require("discord.js");
+const { fmtNumero, recortar } = require("../core/formato");
 const {
     COLOR_ADMIN,
     COLOR_ERROR,
@@ -10,6 +10,9 @@ const {
     pantallaAdmin,
     pantallaConfirmacionAdmin,
     pantallaResultadoAdmin,
+    boton,
+    fila,
+    filaBotones,
     filaVolver,
 } = require("./pantallaAdmin");
 
@@ -155,44 +158,34 @@ function buildFichaUsuario({ tag, datos, historial = [], gremio = "" }) {
     });
 }
 
-/** Historial global: los movimientos de la página, con sus flechas y vuelta al banco. */
+/** Una fila del historial global: importe y persona de título, y el concepto (recortado) de resumen. */
+function filaMovimiento(h) {
+    const emoji = h.cantidad > 0 ? "🟢" : "🔴";
+    const cant = h.cantidad > 0 ? `+${h.cantidad}` : `${h.cantidad}`;
+    const descripcion = recortar(String(h.descripcion ?? "").replace(/\s*\n\s*/g, " "), 200);
+    return fila({ titulo: `${emoji} **${cant}** — <@${h.userId}>`, resumen: descripcion });
+}
+
+/** Historial global: los movimientos de la página en filas, con sus flechas y vuelta al banco. */
 function buildHistorialGlobal({ historial = [], page = 0, maxPage = 0, gremio = "" }) {
-    const lineas = historial.length
-        ? historial
-              .map((h) => {
-                  const emoji = h.cantidad > 0 ? "🟢" : "🔴";
-                  const cant = h.cantidad > 0 ? `+${h.cantidad}` : `${h.cantidad}`;
-                  return `${emoji} **${cant}** — <@${h.userId}> — ${h.descripcion}`;
-              })
-              .join("\n")
-        : "Sin movimientos.";
     const botones = [];
     if (page > 0) {
-        botones.push(
-            new ButtonBuilder()
-                .setCustomId(`paneladmin_bank_historialglobal_page_${page - 1}`)
-                .setLabel("⏮️")
-                .setStyle(ButtonStyle.Secondary),
-        );
+        botones.push(boton(`paneladmin_bank_historialglobal_page_${page - 1}`, "⏮️", ButtonStyle.Secondary));
     }
     if (page < maxPage) {
-        botones.push(
-            new ButtonBuilder()
-                .setCustomId(`paneladmin_bank_historialglobal_page_${page + 1}`)
-                .setLabel("⏭️")
-                .setStyle(ButtonStyle.Secondary),
-        );
+        botones.push(boton(`paneladmin_bank_historialglobal_page_${page + 1}`, "⏭️", ButtonStyle.Secondary));
     }
     const filas = [];
-    if (botones.length) filas.push(new ActionRowBuilder().addComponents(...botones));
+    if (botones.length) filas.push(filaBotones(...botones));
     filas.push(filaVolverBanco());
+    const elementos = historial.map(filaMovimiento);
     return pantallaAdmin({
         seccion: "portada",
         titulo: "## 📜 Historial global",
         gremio,
         sinDibujo: true,
         color: COLOR_HISTORIAL,
-        bloques: [lineas],
+        ...(elementos.length ? { elementos } : { bloques: ["Sin movimientos."] }),
         pie: `-# Página ${page + 1}/${maxPage + 1}`,
         filas,
     });

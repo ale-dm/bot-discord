@@ -8,6 +8,9 @@ const { modalConCampos, usuarioElegido, rolElegido, canalElegido, auditar } = re
 const { ts, recortar: corto } = require("../core/formato");
 const { responderAlOrigen } = require("../discord/respuestas");
 const { paginaDeListaPorTexto, filaPaginas, paginaDeId } = require("../paneles/menuPaginado");
+const { pantallaConfirmacionAdmin } = require("./pantallaAdmin");
+
+const gremioDe = (interaction) => interaction.guild?.name || "";
 
 const PREFIJO = "paneladmin_mod_";
 const PAGINAS_MOD_HOME = "paneladmin_mod_home_p_";
@@ -112,18 +115,18 @@ function buildPersona(guildId, userId, aviso = "", pagina = 0) {
     return { content: "", embeds: [embed], components: filas, allowedMentions: { parse: [] } };
 }
 
-function buildConfirmarLimpiar(userId) {
-    return {
-        content: `¿Retirar **todos** los strikes de <@${userId}>? Quedan en el historial como retirados.`,
-        embeds: [],
-        components: [
-            new ActionRowBuilder().addComponents(
-                new ButtonBuilder().setCustomId(`${PREFIJO}limpiarsi_${userId}`).setLabel("✅ Sí, limpiar").setStyle(ButtonStyle.Danger),
-                new ButtonBuilder().setCustomId(`${PREFIJO}ver_${userId}`).setLabel("✖️ Cancelar").setStyle(ButtonStyle.Secondary),
-            ),
-        ],
-        allowedMentions: { parse: [] },
-    };
+function buildConfirmarLimpiar(userId, gremio = "") {
+    return pantallaConfirmacionAdmin({
+        titulo: "¿Limpiar todos los strikes?",
+        detalle: `¿Retirar **todos** los strikes de <@${userId}>? Quedan en el historial como retirados.`,
+        confirmarId: `${PREFIJO}limpiarsi_${userId}`,
+        confirmarEtiqueta: "✅ Sí, limpiar",
+        cancelarId: `${PREFIJO}ver_${userId}`,
+        cancelarEtiqueta: "✖️ Cancelar",
+        volverId: `${PREFIJO}home`,
+        volverEtiqueta: "◀ Moderación",
+        gremio,
+    });
 }
 
 function modalAjustes(guildId) {
@@ -196,7 +199,7 @@ async function handleModeracionButton(interaction) {
     else if (accion === "ajustes") await interaction.showModal(modalAjustes(guildId));
     else if (accion === "staff") await interaction.showModal(modalStaff(guildId));
     else if (m?.[1] === "ver") await interaction.update(buildPersona(guildId, m[2]));
-    else if (m?.[1] === "limpiar") await interaction.update(buildConfirmarLimpiar(m[2]));
+    else if (m?.[1] === "limpiar") await interaction.update(buildConfirmarLimpiar(m[2], gremioDe(interaction)));
     else if (m?.[1] === "limpiarsi") {
         const n = moderacion.limpiar(guildId, m[2], interaction.user.id);
         if (n) auditar(interaction, "moderacion.limpiar", { userId: m[2], retirados: n });

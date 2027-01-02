@@ -1,11 +1,13 @@
-// 📸 Muestras reales del panel admin en Components V2 (#1343, #1344, #1346 y #1347): portada con su cabecera
+// 📸 Muestras reales del panel admin en Components V2 (#1343, #1344, #1346, #1347 y #1348): portada con su cabecera
 // dibujada, las cuatro pantallas intermedias y el banco entero (portada, prompts, confirmaciones, resultados,
-// cancelación, búsqueda, errores e historial global), una sección (catálogo y Config Global),
+// cancelación, búsqueda, errores e historial global por filas), una sección (catálogo y Config Global),
 // una confirmación, el resultado de una acción, Estadísticas con su gráfica y los casos largos paginados (primera y
 // última página): ficha de perfil lleno, ACL con 100 reglas, Plex con 40 vínculos, impuestos con 100 reglas y
-// pronunciación con 50 entradas. Además saca las cabeceras dibujadas por sección de la base visual (#1345), con
-// su caso de servidor sin nombre y con nombre muy largo. Todo sale de los payloads reales de los manejadores de
-// /paneladmin (con su adaptador V2), con datos inventados y BD en memoria, sin Discord. HTML autocontenido y PNG.
+// pronunciación con 50 entradas. Saca también la auditoría por filas y las confirmaciones y resultados con vuelta
+// de #1348 (XP, moderación, roles temporales, elecciones y torneo). Además saca las cabeceras dibujadas por sección
+// de la base visual (#1345), con su caso de servidor sin nombre y con nombre muy largo. Todo sale de los payloads
+// reales de los manejadores de /paneladmin (con su adaptador V2), con datos inventados y BD en memoria, sin Discord.
+// HTML autocontenido y PNG.
 // Uso: node scripts/muestra-paneladmin.js /ruta/temporal/fuera-del-repo
 const fs = require("fs");
 const path = require("path");
@@ -34,6 +36,8 @@ const xp = require("../src/systems/xpSystem");
 const panelStats = require("../src/adminPanel/estadisticas");
 const dibujoAdmin = require("../src/adminPanel/dibujo");
 const paneladmin = require("../src/commands/admin/paneladmin");
+const adminAudit = require("../src/systems/adminAudit");
+const rolesTemporales = require("../src/systems/rolesTemporales");
 
 const FUENTES = {
     font: {
@@ -170,7 +174,7 @@ function prepararDatos() {
     // 👤 Personas del banco y movimientos para el historial.
     db.prepare("INSERT OR IGNORE INTO banco (userId, saldo, enMano, negro) VALUES (?, 1200, 350, 40)").run(VICTIMA);
     const movimiento = db.prepare("INSERT INTO historial (userId, fecha, descripcion, cantidad, tipo) VALUES (?, ?, ?, ?, 'casino')");
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 12; i++) {
         movimiento.run(VICTIMA, new Date(Date.now() - i * 3600 * 1000).toISOString(), `Apuesta en la ruleta #${i + 1}`, i % 2 ? 120 : -50);
     }
 
@@ -353,6 +357,79 @@ async function guardarBanco() {
     await guardar("05i-banco-saldo-cantidad-invalida", "Panel admin · Banco: cantidad no numérica", ultimo(cantidadMala.editReply));
 }
 
+async function guardarPanel1348() {
+    const panel = (customId, extra = {}) => interaccion({ customId, ...extra });
+    const guardar = (archivo, nombre, payload) => guardarPantalla(archivo, nombre, payload);
+
+    const historial = panel("paneladmin_bank_historialglobal");
+    await paneladmin.handleButton(historial.client, historial);
+    await guardar("1348-01-historial-global-p1", "Panel admin · Historial global por filas (página 1)", ultimo(historial.editReply));
+    const historial2 = panel("paneladmin_bank_historialglobal_page_1");
+    await paneladmin.handleButton(historial2.client, historial2);
+    await guardar("1348-02-historial-global-p2", "Panel admin · Historial global por filas (página 2)", ultimo(historial2.editReply));
+
+    const acciones = [
+        ["bank.balance.modify", { userId: VICTIMA, tipo: "efectivo", cantidad: 250 }],
+        ["bank.user.reset", { userId: VICTIMA }],
+        ["settings.loteria.update", { "loteria.precio": 100 }],
+        ["moderacion.limpiar", { userId: VICTIMA, retirados: 2 }],
+        ["roles.temporal_dar", { id: 7, userId: VICTIMA, roleId: "rol-vip", dias: 7 }],
+        ["elecciones.abrir", { eleccionId: 3 }],
+        ["tarea.manual", { tarea: "Resumen semanal" }],
+        ["backup.manual", { fichero: "banco-2026-10-24.db", integra: true }],
+        ["consulta.historial_global", undefined],
+        ["consulta.buscar_usuario", { userId: VICTIMA }],
+        ["xp.user.reset", { userId: VICTIMA }],
+        ["settings.torneo.cancelar", { id: 12 }],
+    ];
+    for (const [action, details] of acciones) {
+        adminAudit.logAdminAction({ guildId: G, actorId: ADMIN, action, details });
+    }
+    const audit = panel("paneladmin_audit");
+    await paneladmin.handleButton(audit.client, audit);
+    await guardar("1348-03-auditoria-p1", "Panel admin · Auditoría por filas (página 1)", ultimo(audit.update));
+    const audit2 = panel("paneladmin_audit_page_1");
+    await paneladmin.handleButton(audit2.client, audit2);
+    await guardar("1348-04-auditoria-p2", "Panel admin · Auditoría por filas (página 2)", ultimo(audit2.update));
+
+    const confirmarXp = panel("paneladmin_levels_user_reset_modal", {
+        fields: { getSelectedUsers: () => new Map([[VICTIMA, {}]]) },
+    });
+    await paneladmin.handleModal(confirmarXp.client, confirmarXp);
+    await guardar("1348-05-confirmar-reset-xp", "Panel admin · Confirmar reseteo de XP", ultimo(confirmarXp.editReply));
+    const cancelarXp = panel("paneladmin_levels_cancel");
+    await paneladmin.handleButton(cancelarXp.client, cancelarXp);
+    await guardar("1348-06-cancelada-xp", "Panel admin · Reset de XP cancelado", ultimo(cancelarXp.update));
+    const resultadoXp = panel(`paneladmin_levels_confirm_reset_${VICTIMA}`);
+    await paneladmin.handleButton(resultadoXp.client, resultadoXp);
+    await guardar("1348-07-resultado-reset-xp", "Panel admin · XP reseteada", ultimo(resultadoXp.update));
+
+    const confirmarLimpiar = panel(`paneladmin_mod_limpiar_${VICTIMA}`);
+    await paneladmin.handleButton(confirmarLimpiar.client, confirmarLimpiar);
+    await guardar("1348-08-confirmar-limpiar-strikes", "Panel admin · Confirmar limpiar strikes", ultimo(confirmarLimpiar.update));
+
+    const rtemp = rolesTemporales.registrar({ guildId: G, userId: VICTIMA, roleId: "rol-vip", porId: ADMIN, dias: 7 });
+    const confirmarQuitar = panel(`paneladmin_rtemp_quitar_${rtemp.id}`);
+    await paneladmin.handleButton(confirmarQuitar.client, confirmarQuitar);
+    await guardar("1348-09-confirmar-quitar-rol", "Panel admin · Confirmar quitar rol temporal", ultimo(confirmarQuitar.update));
+    const resultadoQuitar = panel(`paneladmin_rtemp_quitarsi_${rtemp.id}`);
+    resultadoQuitar.guild.roles.cache.set("rol-vip", { id: "rol-vip", name: "VIP", position: 5, managed: false });
+    await paneladmin.handleButton(resultadoQuitar.client, resultadoQuitar);
+    await guardar("1348-10-resultado-quitar-rol", "Panel admin · Rol temporal quitado", ultimo(resultadoQuitar.update));
+
+    const confirmarElecciones = panel("paneladmin_elec_confirmar_cancelar");
+    await paneladmin.handleButton(confirmarElecciones.client, confirmarElecciones);
+    await guardar(
+        "1348-11-confirmar-cancelar-elecciones",
+        "Panel admin · Confirmar cancelar elecciones",
+        ultimo(confirmarElecciones.update),
+    );
+
+    const confirmarTorneo = panel("paneladmin_ecox_torneo_cancelar");
+    await paneladmin.handleButton(confirmarTorneo.client, confirmarTorneo);
+    await guardar("1348-12-confirmar-cancelar-torneo", "Panel admin · Confirmar cancelar torneo", ultimo(confirmarTorneo.update));
+}
+
 async function main() {
     panelStats.opciones.ahora = () => AHORA;
     prepararDatos();
@@ -406,6 +483,7 @@ async function main() {
         await seguirPantalla("paneladmin_cfg_duende_dicc_edit"),
     );
     await guardarCabeceras();
+    await guardarPanel1348();
 }
 
 main().catch((e) => {

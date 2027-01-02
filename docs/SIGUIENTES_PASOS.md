@@ -145,8 +145,10 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   Plex/Seerr/comunidad y sistema/sonidos); con ella cierra la fase 2. #1347 rehace el banco por filas
   (`bancoHome.js`, `bankVistas.js` y `bank.js`): resumen de totales, 5 acciones con su botón, «Economía y depósito» y
   pantallas V2 de prompts, confirmaciones, resultados, búsqueda, errores e historial global dentro del panel o en la
-  respuesta privada de los formularios, todas con vuelta al banco y con las mismas operaciones y auditoría. Sigue la
-  fase 3 (#1348-#1350) y las pruebas manuales en Discord (T-181 a T-184).
+  respuesta privada de los formularios, todas con vuelta al banco y con las mismas operaciones y auditoría. #1348 pinta
+  por filas el historial global y la auditoría y las confirmaciones destructivas (banco, XP, strikes, roles temporales,
+  elecciones y torneo) con Sí/Cancelar y vuelta a su sección, conservando ids, reglas y auditoría. Sigue la fase 3
+  (#1349-#1350) y las pruebas manuales en Discord (T-181 a T-185).
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
   bot por nivel (`src/systems/ventajas.js`). Los roles de administración ya solo dan acceso a canales.
 - **Releases por versión**: desde #835 cada PR `developer → main` es una release con versión `vX.Y.Z` en `package.json`,
@@ -163,7 +165,7 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   `117_voz_frases`, la `118_voz_diccionario`, la `119_casino_acl` y la `120_perfil_tarjeta`); la siguiente libre es la
   `121`; se mira siempre en `src/core/migrations`.
 - **Agentes**: Claude orquesta desde T3 Code y DeepSeek (`programador`) hace las tareas; se empieza con `/tarea <issue>`. Ver [AGENTS.md](../AGENTS.md).
-- `npm run check` (lint y formato con Bun, con los límites de `eslint.config.js`, y Jest): 5.434 tests. Con la máquina cargada fallan a veces
+- `npm run check` (lint y formato con Bun, con los límites de `eslint.config.js`, y Jest): 5.551 tests. Con la máquina cargada fallan a veces
   los de rendimiento y los que lanzan otro proceso (`plex:check`); pasan al repetirlos.
 
 ## 2. Lo primero, en este orden

@@ -13,8 +13,10 @@ const { fmtNumero } = require("../core/formato");
 const { modalConCampos, canalElegido, opcionElegida } = require("./common");
 const { responderAlOrigen } = require("../discord/respuestas");
 const { guardarAuditado } = require("./settings/guardar");
+const { pantallaConfirmacionAdmin } = require("./pantallaAdmin");
 
 const PREFIJO = "paneladmin_ecox_";
+const gremioDe = (interaction) => interaction.guild?.name || "";
 const COLOR = 0x2ecc71;
 
 const entero = (texto, min, max) => {
@@ -157,17 +159,17 @@ async function crearTorneo(interaction) {
     return pintar(interaction, buildHome(guildId, `🏆 Torneo #${r.torneo.id} creado.${p.ok ? "" : ` ⚠️ ${p.motivo}`}`));
 }
 
-function confirmarCancelar() {
-    return {
-        content: "¿Cancelar el torneo? Se devuelve la inscripción a todos.",
-        embeds: [],
-        components: [
-            new ActionRowBuilder().addComponents(
-                new ButtonBuilder().setCustomId(`${PREFIJO}torneo_cancelar_si`).setLabel("✖️ Sí, cancelar").setStyle(ButtonStyle.Danger),
-                new ButtonBuilder().setCustomId(`${PREFIJO}home`).setLabel("↩️ No").setStyle(ButtonStyle.Secondary),
-            ),
-        ],
-    };
+function confirmarCancelar(gremio = "") {
+    return pantallaConfirmacionAdmin({
+        titulo: "¿Cancelar el torneo?",
+        detalle: "¿Cancelar el torneo? Se devuelve la inscripción a todos.",
+        confirmarId: `${PREFIJO}torneo_cancelar_si`,
+        confirmarEtiqueta: "✖️ Sí, cancelar",
+        cancelarId: `${PREFIJO}home`,
+        cancelarEtiqueta: "❌ Cancelar",
+        volverId: null,
+        gremio,
+    });
 }
 
 async function cancelarTorneo(interaction) {
@@ -206,7 +208,7 @@ async function handleEconomiaExtraButton(interaction) {
     else if (accion === "torneo") await interaction.showModal(modalTorneo());
     else if (accion === "carreras") await interaction.showModal(modalCarreras(interaction.guildId));
     else if (accion === "bingo") await interaction.showModal(modalBingo(interaction.guildId));
-    else if (accion === "torneo_cancelar") await interaction.update(confirmarCancelar());
+    else if (accion === "torneo_cancelar") await interaction.update(confirmarCancelar(gremioDe(interaction)));
     else if (accion === "torneo_cancelar_si") await cancelarTorneo(interaction);
     else return false;
     return true;

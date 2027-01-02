@@ -3,6 +3,7 @@
 const adminAudit = require("../src/systems/adminAudit");
 const paneladmin = require("../src/commands/admin/paneladmin");
 const { handleAuditButton } = require("../src/adminPanel/audit");
+const { texto, botones } = require("./helpers/v2");
 
 let n = 0;
 const nuevoServidor = () => `g-audit-panel-${++n}`;
@@ -25,9 +26,22 @@ function interaccion(extra = {}, { admin = true } = {}) {
 }
 
 const ultimo = (mock) => mock.mock.calls.at(-1)[0];
-const pie = (payload) => payload.embeds[0].data.footer.text;
-const lineas = (payload) => payload.embeds[0].data.description.split("\n");
-const botones = (payload) => payload.components[0].components.map((b) => b.data);
+const pie = (payload) => {
+    const linea = texto(payload)
+        .split("\n")
+        .find((l) => l.startsWith("-# Página"));
+    return linea ? linea.slice(3) : "";
+};
+const lineas = (payload) => {
+    const ls = texto(payload).split("\n");
+    const salida = [];
+    for (let i = 0; i < ls.length; i++) {
+        if (!ls[i].startsWith("### ")) continue;
+        const resumen = ls[i + 1]?.startsWith("-# ") ? ls[i + 1].slice(3) : "";
+        salida.push(`${ls[i].slice(4)}${resumen ? ` · ${resumen}` : ""}`);
+    }
+    return salida;
+};
 
 function llenar(guildId, cantidad, { accion = (i) => `accion.${i}` } = {}) {
     for (let i = 0; i < cantidad; i++) {
@@ -63,8 +77,8 @@ describe("primera página", () => {
         await handleAuditButton(i);
 
         const payload = ultimo(i.update);
-        expect(payload.embeds[0].data.title).toBe("🧾 Auditoría Admin");
-        expect(payload.embeds[0].data.description).toBe("Sin registros todavía.");
+        expect(texto(payload)).toContain("## 🧾 Auditoría Admin");
+        expect(texto(payload)).toContain("Sin registros todavía.");
         expect(pie(payload)).toBe("Página 1/1");
         const [anterior, refrescar, siguiente] = botones(payload);
         expect(anterior.disabled).toBe(true);
