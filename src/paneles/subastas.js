@@ -1,6 +1,6 @@
-// 🔨 Pantallas de /subastas (#519): las subastas abiertas, en las que pujas y las tuyas; la ficha de una subasta con pujar y
-// cancelar; elegir el objeto que se subasta, y los formularios de pujar y de crear. Solo payloads; las reglas están en
-// systems/subastas.js.
+// 🔨 Pantallas de /subastas (#519, #1322): la lista por filas con cabecera dibujada y navegación por secciones, la
+// ficha de una subasta con pujar y cancelar, elegir el objeto que se subasta, y los formularios de pujar y de crear.
+// Solo payloads; las reglas están en systems/subastas.js.
 const {
     EmbedBuilder,
     ActionRowBuilder,
@@ -9,20 +9,41 @@ const {
     ModalBuilder,
     TextInputBuilder,
     TextInputStyle,
+    escapeMarkdown,
 } = require("discord.js");
 const subastas = require("../systems/subastas");
 const { fmtNumero, ts, recortar: recorte } = require("../core/formato");
 const { paginaDeLista, filaPaginas } = require("./menuPaginado");
-const { boton } = require("./v2Comun");
+const { quitarMenciones } = require("../panelSonidos/v2");
+const { boton, texto, contarEtiquetas, fila } = require("./v2Comun");
 const { aV2 } = require("./v2");
+const { cabeceraSeccion, indiceSecciones } = require("./perfil/secciones");
+const { pantalla } = require("./perfil/pantallaV2");
+const { filaObjeto, emojiPorTipo } = require("./tiendaComun");
+const {
+    COLOR_SUBASTAS,
+    ID_PORTADA_SUBASTAS,
+    VISTAS,
+    ESTADO,
+    CABECERA,
+    metaCabeceraSubastas,
+    botonAbrirSubasta,
+    botonVolverSubastas,
+} = require("./subastasComun");
 
 // Todas las pantallas de subastas salen en Components V2, sin menciones y con los mismos textos y botones.
 const sinMenciones = (payload) => aV2({ allowedMentions: { parse: [] }, ...payload });
-
-const COLOR = 0xc0392b;
 const POR_PAGINA = 5;
-const VISTAS = { activas: "🔨 Abiertas", pujas: "🙋 Mis pujas", mias: "📦 Mis subastas" };
-const ESTADO = { abierta: "🟢 abierta", cerrada: "✅ vendida", desierta: "⚪ sin pujas", cancelada: "✖️ cancelada" };
+const VACIA = {
+    activas: "No hay subastas abiertas. ¡Subasta algo con ➕ Subastar!",
+    pujas: "No has pujado en ninguna subasta abierta.",
+    mias: "No has subastado nada todavía.",
+};
+const PIE = `-# Se puja con efectivo; si te superan, te lo devuelven al momento. Comisión del ${subastas.COMISION_PCT} % al vendedor.`;
+const limpiarNombre = (valor) =>
+    escapeMarkdown(quitarMenciones(String(valor ?? "")))
+        .replace(/\s+/g, " ")
+        .trim() || "Objeto sin nombre";
 
 function itemsDe(userId, vista) {
     if (vista === "pujas") return subastas.conPujasDe(userId);
@@ -30,65 +51,160 @@ function itemsDe(userId, vista) {
     return subastas.abiertas();
 }
 
-function linea(s, vista) {
-    const mayor = subastas.pujaMayor(s.id);
-    const precio = mayor ? `puja **${fmtNumero(mayor.cantidad)}** 🪙` : `salida **${fmtNumero(s.precio_inicial)}** 🪙`;
-    if (vista === "mias" && s.estado !== "abierta") {
-        const final = s.precio_final ? ` por **${fmtNumero(s.precio_final)}** 🪙` : "";
-        return `**#${s.id}** ${s.nombre} · ${ESTADO[s.estado]}${final}`;
+/** El resumen de una vista para la portada de secciones. */
+function resumenVista(userId, vista) {
+    const items = itemsDe(userId, vista);
+    if (!items.length) return VACIA[vista];
+    if (vista === "pujas") {
+        const ganando = items.filter((s) => s.ganando).length;
+        return `${items.length} ${items.length === 1 ? "puja" : "pujas"} · vas ganando en ${ganando}`;
     }
-    const extra = vista === "pujas" ? (s.ganando ? " · 🏆 vas ganando" : " · ⚠️ te han superado") : "";
-    return `**#${s.id}** ${s.nombre} · ${precio} · cierra ${ts(s.cierra)}${extra}`;
+    if (vista === "mias") {
+        const abiertas = items.filter((s) => s.estado === "abierta").length;
+        return `${abiertas} ${abiertas === 1 ? "abierta" : "abiertas"} · ${items.length} en total`;
+    }
+    return `${items.length} ${items.length === 1 ? "subasta abierta" : "subastas abiertas"}`;
 }
 
-/** La lista de una vista, cinco por página, con un botón para abrir cada subasta. */
-function pantallaSubastas(userId, vista = "activas", pagina = 0, aviso = "") {
+/** El texto de la fila de una subasta: número, objeto, puja, cierre y mínima, recortado a `max`. */
+function textoFilaSubasta(s, vista, max = 340) {
+    let nombre = limpiarNombre(s.nombre);
+    const emoji = emojiPorTipo(s.tipo);
+    const mayor = subastas.pujaMayor(s.id);
+    const cerrada = vista === "mias" && s.estado !== "abierta";
+    const armar = () => {
+        if (cerrada) {
+            const final = s.precio_final ? ` por **${fmtNumero(s.precio_final)}** 🪙` : "";
+            return [`### #${s.id} · ${emoji} ${nombre}`, `-# ${ESTADO[s.estado] || s.estado}${final}`].join("\n");
+        }
+        const precio = mayor
+            ? `Puja **${fmtNumero(mayor.cantidad)}** 🪙 · cierra ${ts(s.cierra)} · mínima **${fmtNumero(mayor.cantidad + s.incremento)}** 🪙`
+            : `Salida **${fmtNumero(s.precio_inicial)}** 🪙 · sin pujas · cierra ${ts(s.cierra)}`;
+        const extra = vista === "pujas" ? (s.ganando ? " · 🏆 vas ganando" : " · ⚠️ te han superado") : "";
+        return [`### #${s.id} · ${emoji} ${nombre}`, `-# ${precio}${extra}`].join("\n");
+    };
+    let salida = armar();
+    if (salida.length <= max) return salida;
+    if (nombre.length > 12) {
+        nombre = recorte(nombre, Math.max(12, nombre.length - (salida.length - max)));
+        salida = armar();
+    }
+    return recorte(salida, max);
+}
+
+/** Cuántos caracteres puede ocupar cada fila sin pasar de los 4.000 de V2 (contando etiquetas y el resto). */
+function presupuestoFilaSubastas({ titulo, fijo = 0, etiquetas, filas }) {
+    return Math.max(40, Math.floor((4000 - titulo.length - fijo - etiquetas) / Math.max(1, filas)));
+}
+
+function filaVistas(vista) {
+    const estilo = (x) => (x === vista ? ButtonStyle.Primary : ButtonStyle.Secondary);
+    return fila(
+        boton("subastas_vista_activas", VISTAS.activas, estilo("activas")),
+        boton("subastas_vista_pujas", VISTAS.pujas, estilo("pujas")),
+        boton("subastas_vista_mias", VISTAS.mias, estilo("mias")),
+        boton("subastas_nueva", "➕ Subastar", ButtonStyle.Success),
+    );
+}
+
+function filaPaginasSubastas(vista, pagina, total) {
+    return fila(
+        boton(`subastas_pag_${vista}_${pagina - 1}`, "◀", ButtonStyle.Secondary, pagina <= 0),
+        boton(`subastas_pag_${vista}_${pagina + 1}`, "▶", ButtonStyle.Secondary, pagina >= total - 1),
+        boton("subastas_info", "ℹ️ Info", ButtonStyle.Secondary),
+    );
+}
+
+/** La lista de una vista: cabecera dibujada, sección con «◀ Secciones», una fila por subasta con «Abrir ▸» y las vistas. */
+function buildListaSubastas(userId, vista = "activas", pagina = 0, aviso = "", { sinDibujo = false } = {}) {
     const v = VISTAS[vista] ? vista : "activas";
-    const items = itemsDe(userId, v);
-    const pag = paginaDeLista(items, pagina, { tamano: POR_PAGINA });
+    const pag = paginaDeLista(itemsDe(userId, v), pagina, { tamano: POR_PAGINA });
     const total = pag.paginas;
     const p = pag.pagina;
     const trozo = pag.items;
-    const vacia = {
-        activas: "No hay subastas abiertas. ¡Subasta algo con ➕ Subastar!",
-        pujas: "No has pujado en ninguna subasta abierta.",
-        mias: "No has subastado nada todavía.",
-    };
-    const embed = new EmbedBuilder()
-        .setTitle(`🔨 Subastas · ${VISTAS[v]}`.slice(0, 256))
-        .setColor(COLOR)
-        .setDescription(
-            (
-                (aviso ? `${aviso}\n\n` : "") +
-                (trozo.length ? trozo.map((s) => linea(s, v)).join("\n") : vacia[v]) +
-                (total > 1 ? `\n\nPágina ${p + 1} de ${total}` : "")
-            ).slice(0, 4096),
-        )
-        .setFooter({
-            text: `Se puja con efectivo; si te superan, te lo devuelven al momento. Comisión del ${subastas.COMISION_PCT} % al vendedor.`,
-        });
-    const estilo = (x) => (x === v ? ButtonStyle.Primary : ButtonStyle.Secondary);
-    const filas = [
-        new ActionRowBuilder().addComponents(
-            boton("subastas_vista_activas", "🔨 Abiertas", estilo("activas")),
-            boton("subastas_vista_pujas", "🙋 Mis pujas", estilo("pujas")),
-            boton("subastas_vista_mias", "📦 Mis subastas", estilo("mias")),
-            boton("subastas_nueva", "➕ Subastar", ButtonStyle.Success),
-        ),
-    ];
-    if (trozo.length)
-        filas.push(
-            new ActionRowBuilder().addComponents(trozo.map((s) => boton(`subastas_ver_${s.id}`, `#${s.id} ${recorte(s.nombre, 20)}`))),
-        );
-    if (total > 1) {
-        filas.push(
-            new ActionRowBuilder().addComponents(
-                boton(`subastas_pag_${v}_${p - 1}`, "◀", ButtonStyle.Secondary, p === 0),
-                boton(`subastas_pag_${v}_${p + 1}`, "▶", ButtonStyle.Secondary, p >= total - 1),
-            ),
-        );
-    }
-    return sinMenciones({ content: "", embeds: [embed], components: filas });
+    const avisoTexto = aviso ? recorte(String(aviso), 1200) : "";
+    const detalle = total > 1 ? `${CABECERA.detalle} · página ${p + 1} de ${total}` : CABECERA.detalle;
+    const titulo = `## ${CABECERA.titulo}\n-# ${detalle}`;
+    const cabecera = cabeceraSeccion({ titulo: VISTAS[v], customId: ID_PORTADA_SUBASTAS });
+    const filaV = filaVistas(v);
+    const filaP = filaPaginasSubastas(v, p, total);
+    const botones = trozo.map((s) => botonAbrirSubasta(s.id));
+    const etiquetas = contarEtiquetas(botones) + contarEtiquetas(cabecera) + contarEtiquetas(filaV) + contarEtiquetas(filaP);
+    const fijo = (avisoTexto ? avisoTexto.length + 2 : 0) + PIE.length + `### ${VISTAS[v]}\n-# Sección abierta`.length + 60;
+    const presupuesto = presupuestoFilaSubastas({ titulo, fijo, etiquetas, filas: botones.length });
+    const elementos = [cabecera];
+    if (!trozo.length) elementos.push(texto(VACIA[v]));
+    else trozo.forEach((s, i) => elementos.push(filaObjeto(textoFilaSubasta(s, v, presupuesto), botones[i])));
+    elementos.push(texto(PIE));
+    const imagen = sinDibujo
+        ? null
+        : metaCabeceraSubastas({
+              titulo: CABECERA.titulo,
+              detalle,
+              prefijo: "subastas-lista",
+              etiqueta: "cabecera de las subastas",
+              descripcion: "Cabecera de la lista de subastas",
+              sinImagen: () => buildListaSubastas(userId, v, p, aviso, { sinDibujo: true }),
+          });
+    return pantalla({
+        color: COLOR_SUBASTAS,
+        titulo,
+        bloques: avisoTexto ? [avisoTexto] : [],
+        elementos,
+        filas: [filaV, filaP],
+        ...(imagen ? { imagen } : {}),
+    });
+}
+
+/** Alias de siempre de la lista de subastas. */
+function pantallaSubastas(userId, vista = "activas", pagina = 0, aviso = "") {
+    return buildListaSubastas(userId, vista, pagina, aviso);
+}
+
+/** El índice de secciones de subastas, al que vuelve «◀ Secciones». */
+function pantallaPortadaSubastas(userId, aviso = "", { sinDibujo = false } = {}) {
+    const entradas = Object.keys(VISTAS).map((id) => ({
+        id,
+        titulo: VISTAS[id],
+        resumen: resumenVista(userId, id),
+    }));
+    const elementos = indiceSecciones({
+        titulo: "🗂️ Secciones",
+        intro: "Elige qué parte de la casa de subastas quieres ver.",
+        entradas,
+        customIdDe: (entrada) => `subastas_vista_${entrada.id}`,
+    });
+    const titulo = `## ${CABECERA.titulo}\n-# ${CABECERA.detalle}`;
+    const avisoTexto = aviso ? recorte(String(aviso), 1200) : "";
+    const imagen = sinDibujo
+        ? null
+        : metaCabeceraSubastas({
+              prefijo: "subastas-portada",
+              etiqueta: "cabecera de las subastas",
+              descripcion: "Cabecera de la casa de subastas",
+              sinImagen: () => pantallaPortadaSubastas(userId, aviso, { sinDibujo: true }),
+          });
+    return pantalla({
+        color: COLOR_SUBASTAS,
+        titulo,
+        bloques: avisoTexto ? [avisoTexto] : [],
+        elementos,
+        filas: [
+            fila(boton("subastas_nueva", "➕ Subastar", ButtonStyle.Success), boton("subastas_info", "ℹ️ Info", ButtonStyle.Secondary)),
+        ],
+        ...(imagen ? { imagen } : {}),
+    });
+}
+
+/** La explicación privada del botón ℹ️ Info. */
+function pantallaInfoSubastas() {
+    const cuerpo = [
+        "Se puja con **efectivo** (no con el banco ni con el dinero negro): el importe se retiene y, si te superan, se te devuelve al momento.",
+        "Una puja en los **2 últimos minutos** alarga el cierre 2 minutos, como mucho 30 en total.",
+        `Puedes tener **${subastas.MAX_ABIERTAS}** subastas abiertas a la vez. Comisión del **${subastas.COMISION_PCT} %** al vendedor (mínimo 1).`,
+        "Quien subasta puede **cancelar** mientras nadie haya pujado; si acaba sin pujas, el objeto vuelve a tu inventario.",
+    ].join("\n\n");
+    return pantalla({ color: COLOR_SUBASTAS, titulo: "## ℹ️ Cómo funcionan las subastas", bloques: [cuerpo], efimero: true });
 }
 
 /** La ficha de una subasta. */
@@ -100,7 +216,7 @@ function pantallaSubasta(userId, subastaId, aviso = "") {
     const esMia = s.vendedor === String(userId);
     const embed = new EmbedBuilder()
         .setTitle(`🔨 #${s.id} · ${s.nombre}`.slice(0, 256))
-        .setColor(COLOR)
+        .setColor(COLOR_SUBASTAS)
         .setDescription(
             (
                 (aviso ? `${aviso}\n\n` : "") +
@@ -120,10 +236,7 @@ function pantallaSubasta(userId, subastaId, aviso = "") {
     const botones = [];
     if (abierta && !esMia) botones.push(boton(`subastas_pujar_${s.id}`, "💰 Pujar", ButtonStyle.Success));
     if (abierta && esMia && !mayor) botones.push(boton(`subastas_cancelar_${s.id}`, "✖️ Cancelar", ButtonStyle.Danger));
-    botones.push(
-        boton(`subastas_ver_${s.id}`, "🔄 Actualizar"),
-        boton(esMia ? "subastas_vista_mias" : "subastas_vista_activas", "⬅️ Volver"),
-    );
+    botones.push(boton(`subastas_ver_${s.id}`, "🔄 Actualizar"), botonVolverSubastas(esMia ? "mias" : "activas"));
     return sinMenciones({ content: "", embeds: [embed], components: [new ActionRowBuilder().addComponents(botones)] });
 }
 
@@ -131,7 +244,7 @@ function pantallaSubasta(userId, subastaId, aviso = "") {
 function pantallaElegirObjeto(objetos, pagina = 0) {
     const embed = new EmbedBuilder()
         .setTitle("➕ Subastar un objeto")
-        .setColor(COLOR)
+        .setColor(COLOR_SUBASTAS)
         .setDescription(
             (objetos.length
                 ? `Elige el objeto. Queda retenido hasta que acabe la subasta (24 o 48 horas). Puedes tener ${subastas.MAX_ABIERTAS} subastas abiertas.`
@@ -193,4 +306,15 @@ function modalCrear(objeto) {
         );
 }
 
-module.exports = { pantallaSubastas, pantallaSubasta, pantallaElegirObjeto, modalPuja, modalCrear };
+module.exports = {
+    POR_PAGINA,
+    buildListaSubastas,
+    pantallaSubastas,
+    pantallaPortadaSubastas,
+    pantallaInfoSubastas,
+    pantallaSubasta,
+    pantallaElegirObjeto,
+    modalPuja,
+    modalCrear,
+    textoFilaSubasta,
+};

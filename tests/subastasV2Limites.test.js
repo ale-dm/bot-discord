@@ -1,7 +1,13 @@
 // Límites de Components V2 de /subastas (#1313): con las páginas llenas y nombres y descripciones largos,
 // ningún panel pasa de 40 componentes ni de 4.000 caracteres (contando etiquetas de botones y opciones).
 const db = require("../src/core/db");
-const { pantallaSubastas, pantallaSubasta, pantallaElegirObjeto } = require("../src/paneles/subastas");
+const {
+    pantallaSubastas,
+    pantallaPortadaSubastas,
+    pantallaInfoSubastas,
+    pantallaSubasta,
+    pantallaElegirObjeto,
+} = require("../src/paneles/subastas");
 const { FLAG_V2 } = require("../src/paneles/v2");
 const { contarLimites } = require("./helpers/limitesV2");
 const { ids } = require("./helpers/v2");
@@ -93,6 +99,9 @@ test("las listas llenas con nombres largos caben en los límites de V2", () => {
     for (const vista of ["activas", "pujas", "mias"]) {
         comprobar(pantallaSubastas("sv2lim-vacio", vista), `vacia-${vista}`);
     }
+    comprobar(pantallaPortadaSubastas(USUARIO, "❌ Un aviso largo ".repeat(20)), "portada-llena");
+    comprobar(pantallaPortadaSubastas("sv2lim-vacio"), "portada-vacia");
+    comprobar(pantallaInfoSubastas(), "info");
 });
 
 test("la ficha y la de error caben en los límites con textos largos", () => {

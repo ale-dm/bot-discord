@@ -47,4 +47,17 @@ function iconoMercado(x, y, escala = 1) {
     return grupo(x, y, escala, pieza);
 }
 
-module.exports = { iconoTienda, iconoCatalogo, iconoInventario, iconoMercado };
+/** El martillo de la casa de subastas con su moneda, para la cabecera de /subastas. */
+function iconoSubastas(x, y, escala = 1) {
+    const pieza =
+        `<g transform="rotate(-35)">` +
+        rect({ x: -12, y: -20, ancho: 24, alto: 120, radio: 7, fill: "#8a5a3c", stroke: DORADO, grosor: 2 }) +
+        rect({ x: -52, y: -70, ancho: 104, alto: 50, radio: 10, fill: "#c9d1d9", stroke: "#7d8790", grosor: 2 }) +
+        rect({ x: -52, y: -70, ancho: 20, alto: 50, radio: 8, fill: DORADO, opacidad: 0.85 }) +
+        rect({ x: 32, y: -70, ancho: 20, alto: 50, radio: 8, fill: DORADO, opacidad: 0.85 }) +
+        `</g>` +
+        moneda(70, 40, 15);
+    return grupo(x, y, escala, pieza);
+}
+
+module.exports = { iconoTienda, iconoCatalogo, iconoInventario, iconoMercado, iconoSubastas };
