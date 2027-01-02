@@ -1,8 +1,12 @@
 // 🏦 Banco y economía: pantalla intermedia de la portada del panel admin (#1346). Reúne las 5 acciones de siempre
 // para que sigan a dos pulsaciones; la fase 3 (#1347) la convertirá en el banco por filas.
-const { pantallaAdmin, indiceSecciones, filaVolver } = require("./pantallaAdmin");
+const repoDinero = require("../repositorios/dinero");
+const { fmtNumero } = require("../core/formato");
+const { momentoMadrid, inicioDiaMadrid } = require("../core/zonaMadrid");
+const { pantallaAdmin, indiceSecciones, filaVolver, bloque } = require("./pantallaAdmin");
 
 const ID = "paneladmin_bank_home";
+const SIN_RESUMEN = "Sin resumen disponible";
 
 const ENTRADAS = [
     {
@@ -32,19 +36,43 @@ const ENTRADAS = [
     },
 ];
 
-/** Pantalla intermedia de 🏦 Banco y economía, con una fila por acción y vuelta a la portada. */
+function inicioDeHoy() {
+    return new Date(inicioDiaMadrid(momentoMadrid(Date.now()).dia)).toISOString();
+}
+
+/** Resumen de solo lectura con los datos del banco de la portada antigua; si falla, texto neutro. */
+function bloqueResumen() {
+    try {
+        const cuentas = repoDinero.totalCuentas();
+        const banco = repoDinero.sumaBanco();
+        const efectivo = repoDinero.sumaEfectivo();
+        const total = repoDinero.totalMovimientos();
+        const hoy = repoDinero.totalMovimientosDesde(inicioDeHoy());
+        return bloque("📊 Resumen del banco", [
+            `👥 Usuarios banco: ${fmtNumero(cuentas)} · 🏦 Total en banco: ${fmtNumero(banco)} 🪙 · 💵 Total en efectivo: ${fmtNumero(efectivo)} 🪙`,
+            `📜 Movimientos: ${fmtNumero(total)} en total · ${fmtNumero(hoy)} hoy`,
+        ]);
+    } catch {
+        return bloque("📊 Resumen del banco", SIN_RESUMEN);
+    }
+}
+
+/** Pantalla intermedia de 🏦 Banco y economía, con su resumen, una fila por acción y vuelta a la portada. */
 function buildBancoHome(gremio = "") {
     return pantallaAdmin({
         seccion: "banco",
         gremio,
-        elementos: indiceSecciones({
-            titulo: "🗂️ Secciones",
-            intro: "Elige qué quieres hacer en el banco.",
-            entradas: ENTRADAS,
-            customIdDe: (entrada) => entrada.customId,
-        }),
+        elementos: [
+            bloqueResumen(),
+            ...indiceSecciones({
+                titulo: "🗂️ Secciones",
+                intro: "Elige qué quieres hacer en el banco.",
+                entradas: ENTRADAS,
+                customIdDe: (entrada) => entrada.customId,
+            }),
+        ],
         filas: [filaVolver()],
     });
 }
 
-module.exports = { ID, buildBancoHome };
+module.exports = { ID, SIN_RESUMEN, buildBancoHome };

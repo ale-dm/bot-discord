@@ -7,6 +7,8 @@ const db = require("../src/core/db");
 const paneladmin = require("../src/commands/admin/paneladmin");
 const dibujoAdmin = require("../src/adminPanel/dibujo");
 const portada = require("../src/adminPanel/portada");
+const bancoHome = require("../src/adminPanel/bancoHome");
+const { fmtNumero } = require("../src/core/formato");
 const intermedias = require("../src/adminPanel/intermedias");
 const repoDinero = require("../src/repositorios/dinero");
 const xp = require("../src/systems/xpSystem");
@@ -99,6 +101,8 @@ beforeEach(() => {
     limpiarCachesImagen();
     db.prepare("DELETE FROM tienda").run();
     db.prepare("DELETE FROM objeto").run();
+    db.prepare("DELETE FROM banco").run();
+    db.prepare("DELETE FROM historial").run();
     jest.spyOn(dibujoAdmin, "renderizarCabecera").mockResolvedValue(Buffer.from("png-falso"));
 });
 
@@ -194,6 +198,37 @@ test("todo lo que estaba en la portada sigue a dos pulsaciones y cada sección v
     }
     const { payload: otraPortada } = await abrir("paneladmin_home");
     expect(ids(otraPortada)).toEqual(expect.arrayContaining(INTERMEDIAS));
+});
+
+test("la intermedia de banco muestra el resumen de usuarios, saldos y movimientos", async () => {
+    db.prepare("INSERT INTO banco (userId, saldo, enMano, negro) VALUES ('u-uno', 1200, 350, 0)").run();
+    db.prepare("INSERT INTO banco (userId, saldo, enMano, negro) VALUES ('u-dos', 300, 50, 0)").run();
+    const movimiento = db.prepare("INSERT INTO historial (userId, fecha, descripcion, cantidad, tipo) VALUES (?, ?, 'Prueba', 10, 'otro')");
+    movimiento.run("u-uno", new Date().toISOString());
+    movimiento.run("u-dos", new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString());
+
+    const { payload } = await abrir("paneladmin_bank_home");
+    const t = texto(payload);
+    expect(t).toContain("📊 Resumen del banco");
+    expect(t).toContain(`Usuarios banco: ${fmtNumero(2)}`);
+    expect(t).toContain(`Total en banco: ${fmtNumero(1500)}`);
+    expect(t).toContain(`Total en efectivo: ${fmtNumero(400)}`);
+    expect(t).toContain(`Movimientos: ${fmtNumero(2)} en total · ${fmtNumero(1)} hoy`);
+    expect(ids(payload)).toEqual(expect.arrayContaining([...DESTINOS.paneladmin_bank_home, "paneladmin_home"]));
+    comprobarLimites(payload);
+});
+
+test("si falla la consulta del resumen del banco, la intermedia sale igual con un texto neutro", async () => {
+    jest.spyOn(repoDinero, "sumaEfectivo").mockImplementation(() => {
+        throw new Error("BD rota");
+    });
+    const { payload } = await abrir("paneladmin_bank_home");
+    const t = texto(payload);
+    expect(t).toContain("📊 Resumen del banco");
+    expect(t).toContain(bancoHome.SIN_RESUMEN);
+    expect(ids(payload)).toEqual(expect.arrayContaining([...DESTINOS.paneladmin_bank_home, "paneladmin_home"]));
+    expect(texto(payload)).toContain("Modificar saldo");
+    comprobarLimites(payload);
 });
 
 test("servidor sin datos: los resúmenes se leen bien con ceros y plurales", async () => {
@@ -411,4 +446,62 @@ test("la portada y las cuatro intermedias caben en 40 componentes y 4.000 caract
         const payload = intermedias.buildIntermedia(id, { gremio });
         comprobarLimites(payload);
     }
+});
+
+test("si falla después de deferReply, run avisa editando la respuesta en vez de quedarse pensando", async () => {
+    const i = interaccion({ isButton: () => false, customId: "" });
+    const guild = i.guild;
+    let fallar = false;
+    Object.defineProperty(i, "guild", {
+        get: () => {
+            if (fallar) throw new Error("fallo después del deferReply");
+            return guild;
+        },
+    });
+    i.deferReply.mockImplementation(async () => {
+        i.deferred = true;
+        fallar = true;
+    });
+    await paneladmin.run(i.client, i);
+    expect(i.deferReply).toHaveBeenCalledWith({ flags: EPHEMERAL });
+    expect(i.editReply).toHaveBeenCalledWith({ content: "Error al abrir panel admin." });
+    expect(i.reply).not.toHaveBeenCalled();
+});
+
+test("si falla después de deferUpdate, la portada y las intermedias avisan con followUp efímero", async () => {
+    for (const customId of ["paneladmin_home", "paneladmin_bank_home", "paneladmin_niveles_pase_home"]) {
+        const i = interaccion({ customId });
+        const guild = i.guild;
+        let fallar = false;
+        Object.defineProperty(i, "guild", {
+            get: () => {
+                if (fallar) throw new Error("fallo después del deferUpdate");
+                return guild;
+            },
+        });
+        i.deferUpdate.mockImplementation(async () => {
+            i.deferred = true;
+            fallar = true;
+        });
+        await paneladmin.handleButton(i.client, i);
+        expect(i.deferUpdate).toHaveBeenCalledTimes(1);
+        expect(i.followUp).toHaveBeenCalledWith({ content: "Error al procesar botón.", flags: EPHEMERAL });
+        expect(i.reply).not.toHaveBeenCalled();
+        expect(i.update).not.toHaveBeenCalled();
+    }
+});
+
+test("si ya se había respondido y falla después, el panel avisa con followUp efímero", async () => {
+    const i = interaccion({
+        customId: "paneladmin_home",
+        replied: true,
+        memberPermissions: {
+            get has() {
+                throw new Error("permisos rotos");
+            },
+        },
+    });
+    await paneladmin.handleButton(i.client, i);
+    expect(i.followUp).toHaveBeenCalledWith({ content: "Error al procesar botón.", flags: EPHEMERAL });
+    expect(i.reply).not.toHaveBeenCalled();
 });
