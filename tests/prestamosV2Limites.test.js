@@ -2,7 +2,13 @@
 // 40 componentes ni de 4.000 caracteres (contando etiquetas de botones y opciones).
 const db = require("../src/core/db");
 const prestamos = require("../src/systems/prestamosJugadores");
-const { pantallaPrestamos, pantallaPrestamo, dmPropuesta } = require("../src/paneles/prestamosJugadores");
+const {
+    pantallaPortadaPrestamos,
+    pantallaPrestamos,
+    pantallaInfoPrestamos,
+    pantallaPrestamo,
+    dmPropuesta,
+} = require("../src/paneles/prestamosJugadores");
 const { FLAG_V2 } = require("../src/paneles/v2");
 const { contarLimites } = require("./helpers/limitesV2");
 const { ids } = require("./helpers/v2");
@@ -53,19 +59,29 @@ const comprobar = (payload, nombre) => {
 
 beforeEach(() => {
     db.prepare("DELETE FROM prestamos_jugadores").run();
+    db.prepare("DELETE FROM prestamos_duende").run();
 });
 
-test("la lista llena con nombres y avisos largos cabe en los límites de V2", () => {
+test("la portada y la lista llena con nombres y avisos largos caben en los límites de V2", () => {
+    db.prepare(
+        `INSERT INTO prestamos_duende (userId, guildId, cantidad, total, pagado, estado, creado_en, vence_en)
+         VALUES (?, ?, 1000, 1100, 0, 'deuda', ?, ?)`,
+    ).run(LARGO, G, AHORA - DIA, AHORA - 1000);
     const primera = insertar(OTRO, LARGO, { estado: "propuesto" });
     for (let k = 0; k < 30; k++) {
         insertar(`${OTRO}-${k}`, LARGO, { estado: k % 3 === 0 ? "deuda" : k % 3 === 1 ? "activo" : "propuesto" });
     }
     for (let k = 0; k < 6; k++) insertar(LARGO, `${OTRO}-dado-${k}`, { estado: "activo" });
-    for (const pagina of [0, 1]) {
+    for (let k = 0; k < 3; k++) insertar(OTRO, LARGO, { estado: "devuelto" });
+    comprobar(pantallaPortadaPrestamos(LARGO, AVISO), "portada-llena");
+    comprobar(pantallaPortadaPrestamos(LARGO), "portada-sin-aviso");
+    comprobar(pantallaPortadaPrestamos("p2lim-vacio"), "portada-vacia");
+    for (const pagina of [0, 1, 2, 3]) {
         comprobar(pantallaPrestamos(LARGO, AVISO, pagina), `lista-${pagina}`);
         comprobar(pantallaPrestamos(LARGO, "", pagina), `lista-sin-aviso-${pagina}`);
     }
     comprobar(pantallaPrestamos("p2lim-vacio", AVISO), "lista-vacia");
+    comprobar(pantallaInfoPrestamos(), "info");
     comprobar(pantallaPrestamo(LARGO, primera, AVISO), "ficha-propuesta");
 });
 

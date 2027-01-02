@@ -60,4 +60,16 @@ function iconoSubastas(x, y, escala = 1) {
     return grupo(x, y, escala, pieza);
 }
 
-module.exports = { iconoTienda, iconoCatalogo, iconoInventario, iconoMercado, iconoSubastas };
+/** Las flechas de ida y vuelta con sus monedas, para la cabecera de /prestamo. */
+function iconoPrestamos(x, y, escala = 1) {
+    const pieza =
+        `<path d="M-64 -18 H46" stroke="${DORADO}" stroke-width="7" stroke-linecap="round"/>` +
+        `<polygon points="46,-34 78,-18 46,-2" fill="${DORADO}"/>` +
+        `<path d="M64 22 H-46" stroke="#7dffa8" stroke-width="7" stroke-linecap="round"/>` +
+        `<polygon points="-46,6 -78,22 -46,38" fill="#7dffa8"/>` +
+        moneda(-72, -54, 16) +
+        moneda(80, 50, 16);
+    return grupo(x, y, escala, pieza);
+}
+
+module.exports = { iconoTienda, iconoCatalogo, iconoInventario, iconoMercado, iconoSubastas, iconoPrestamos };
