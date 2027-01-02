@@ -1,15 +1,57 @@
-// Panel admin → Niveles → 👤 Usuarios: ajustar, consultar o resetear la XP de alguien y su
-// multiplicador de coste.
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require("discord.js");
+// Panel admin → Niveles → 👤 Usuarios (#1351): ajustar, consultar o resetear la XP de alguien y su multiplicador de
+// coste, en filas de Components V2 con su botón. La confirmación y el resultado del reset siguen en V2 con vuelta.
+const { ButtonStyle, MessageFlags } = require("discord.js");
 const xp = require("../../systems/xpSystem");
 const xpEnvios = require("../../discord/envios/xp");
 const adminAudit = require("../../systems/adminAudit");
 const { modalConCampos, usuarioElegido } = require("../common");
-const { COLOR_EXITO, COLOR_NEUTRO, pantallaConfirmacionAdmin, pantallaResultadoAdmin, responderFormulario } = require("../pantallaAdmin");
+const {
+    COLOR_EXITO,
+    COLOR_NEUTRO,
+    pantallaAdmin,
+    pantallaConfirmacionAdmin,
+    pantallaResultadoAdmin,
+    responderPantallaAdmin,
+    responderFormulario,
+    boton: botonAdmin,
+    fila,
+    filaBotones,
+} = require("../pantallaAdmin");
 const { asegurar } = require("../../systems/miembrosPresentes");
 
 const gremioDe = (interaction) => interaction.guild?.name || "";
 const volverUsuarios = { volverId: "paneladmin_levels_users", volverEtiqueta: "◀ Usuarios" };
+
+const ACCIONES_USUARIOS = [
+    {
+        customId: "paneladmin_levels_user_adjust",
+        titulo: "± Ajustar XP",
+        resumen: "Suma o resta XP a una persona y anuncia si sube de nivel",
+        etiqueta: "✏️ Abrir",
+        estilo: ButtonStyle.Primary,
+    },
+    {
+        customId: "paneladmin_levels_user_reset",
+        titulo: "🔄 Resetear XP",
+        resumen: "Borra el nivel, la XP y la racha de una persona (pide confirmación)",
+        etiqueta: "🔄 Resetear",
+        estilo: ButtonStyle.Danger,
+    },
+    {
+        customId: "paneladmin_levels_user_view",
+        titulo: "👤 Ver perfil XP",
+        resumen: "Nivel, XP, ranking y multiplicador de coste de una persona",
+        etiqueta: "👤 Ver",
+        estilo: ButtonStyle.Secondary,
+    },
+    {
+        customId: "paneladmin_levels_user_mult",
+        titulo: "⚙️ Multiplicador de coste",
+        resumen: "Lo que cuesta subir de nivel: 1 = normal; 0 lo quita",
+        etiqueta: "✏️ Editar",
+        estilo: ButtonStyle.Secondary,
+    },
+];
 
 // Los formularios que abren los botones de la vista de usuarios.
 const MODALES_USUARIOS = new Map([
@@ -39,16 +81,33 @@ const MODALES_USUARIOS = new Map([
     ],
 ]);
 
+function buildUsuarios(gremio = "") {
+    return pantallaAdmin({
+        seccion: "niveles",
+        titulo: "## 👤 Gestión XP usuarios",
+        tituloDibujo: "USUARIOS · XP",
+        detalle: "Ajustar, consultar, resetear o cambiar el multiplicador",
+        gremio,
+        bloques: ["Ajusta, consulta o resetea la XP de alguien."],
+        elementos: ACCIONES_USUARIOS.map((accion) =>
+            fila({
+                titulo: accion.titulo,
+                resumen: accion.resumen,
+                boton: botonAdmin(accion.customId, accion.etiqueta, accion.estilo),
+            }),
+        ),
+        filas: [
+            filaBotones(
+                botonAdmin("paneladmin_levels_home", "◀ Niveles", ButtonStyle.Secondary),
+                botonAdmin("paneladmin_home", "◀ Panel principal", ButtonStyle.Secondary),
+            ),
+        ],
+    });
+}
+
 async function vistaUsuarios(interaction) {
-    const embed = new EmbedBuilder().setTitle("👤 Gestión XP usuarios").setDescription("Ajusta, consulta o resetea XP.").setColor(0xe17055);
-    const row = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("paneladmin_levels_user_adjust").setLabel("± XP usuario").setStyle(ButtonStyle.Primary),
-        new ButtonBuilder().setCustomId("paneladmin_levels_user_reset").setLabel("Reset XP").setStyle(ButtonStyle.Danger),
-        new ButtonBuilder().setCustomId("paneladmin_levels_user_view").setLabel("Ver perfil").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId("paneladmin_levels_user_mult").setLabel("⚙️ Multiplicador usuario").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId("paneladmin_levels_home").setLabel("◀ Niveles").setStyle(ButtonStyle.Secondary),
-    );
-    await interaction.update({ embeds: [embed], components: [row] });
+    const gremio = gremioDe(interaction);
+    await responderPantallaAdmin(interaction, () => buildUsuarios(gremio), { edicion: true });
     return true;
 }
 
@@ -129,6 +188,23 @@ async function modalConfirmarReset(interaction) {
     return true;
 }
 
+function buildPerfilXp(userId, p, mult, gremio = "") {
+    return pantallaAdmin({
+        seccion: "niveles",
+        titulo: "## 👤 Perfil XP",
+        tituloDibujo: "PERFIL XP",
+        detalle: "Nivel, XP, ranking y multiplicador de coste",
+        gremio,
+        bloques: [
+            `<@${userId}>`,
+            `**LVL ${p.nivel}**`,
+            `XP nivel: **${p.xp}/${p.xp_need}** · XP total: **${p.xp_total}**`,
+            `Ranking: **${p.rank ? `#${p.rank}` : "Sin puesto"}** · multiplicador de coste: **x${mult}**`,
+        ],
+        filas: [filaBotones(botonAdmin("paneladmin_levels_users", "◀ Usuarios", ButtonStyle.Secondary))],
+    });
+}
+
 async function modalVerPerfil(interaction) {
     const guildId = interaction.guildId;
     const userId = usuarioElegido(interaction.fields, "user_id");
@@ -138,21 +214,8 @@ async function modalVerPerfil(interaction) {
     }
     const p = xp.getProfile(guildId, userId, await asegurar(interaction.guild));
     const mult = xp.getUserCostMultiplier(guildId, userId);
-    await interaction.reply({
-        embeds: [
-            new EmbedBuilder()
-                .setTitle("👤 Perfil XP")
-                .setDescription(`<@${userId}>\n**LVL ${p.nivel}**`)
-                .addFields(
-                    { name: "XP nivel", value: `${p.xp}/${p.xp_need}`, inline: true },
-                    { name: "XP total", value: `${p.xp_total}`, inline: true },
-                    { name: "Ranking", value: p.rank ? `#${p.rank}` : "Sin puesto", inline: true },
-                    { name: "Multiplicador de coste", value: `x${mult}`, inline: true },
-                )
-                .setColor(0x4a90e2),
-        ],
-        flags: MessageFlags.Ephemeral,
-    });
+    const gremio = gremioDe(interaction);
+    await responderPantallaAdmin(interaction, () => buildPerfilXp(userId, p, mult, gremio), { edicion: false, efimero: true });
     return true;
 }
 

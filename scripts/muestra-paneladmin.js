@@ -7,7 +7,9 @@
 // de #1348 (XP, moderación, roles temporales, elecciones y torneo), las pantallas por filas de Economía y depósito y
 // Más economía de #1349 (torneo en inscripción, en curso, terminado y sin canal, valores fuera de rango y cancelación) y
 // las de Impuestos, patrimonio, meta y sueldos de #1350 (reglas con tramos y botón por fila, meta guardada, regla
-// inexistente, página 2, patrimonio con exentos, sueldos con Editar, sueldo quitado y regla o rol que ya no existe).
+// inexistente, página 2, patrimonio con exentos, sueldos con Editar, sueldo quitado y regla o rol que ya no existe) y
+// las de Niveles y XP de #1351 (portada por secciones, configuración por filas con y sin canal o racha, usuarios,
+// ignorados vacío, con filas y en la página 2, multiplicador guardado desde la página 2 y vista previa de la curva).
 // Además saca las cabeceras dibujadas por sección
 // de la base visual (#1345), con su caso de servidor sin nombre y con nombre muy largo. Todo sale de los payloads
 // reales de los manejadores de /paneladmin (con su adaptador V2), con datos inventados y BD en memoria, sin Discord.
@@ -699,6 +701,117 @@ async function guardarPanel1350() {
     );
 }
 
+function interaccion1351(guildId, { canales = [], roles = [], ...extra } = {}) {
+    return interaccion({
+        guildId,
+        guild: {
+            id: guildId,
+            name: "Bosque Encantado",
+            members: { cache: new Map(), fetch: async () => null },
+            roles: { cache: new Map(roles.map((r) => [r.id, r])), fetch: async () => null },
+            channels: { cache: new Map(canales.map((c) => [c.id, c])), fetch: async () => null },
+        },
+        ...extra,
+    });
+}
+
+async function guardarPanel1351() {
+    const base = "g-muestra-1351";
+    const boton = async (archivo, nombre, guildId, customId, extra = {}) => {
+        const it = interaccion1351(guildId, { customId, ...extra });
+        await paneladmin.handleButton(it.client, it);
+        await guardarPantalla(archivo, nombre, ultimo(it.editReply) || ultimo(it.update) || ultimo(it.reply));
+    };
+    const modal = async (archivo, nombre, guildId, customId, fields, extra = {}) => {
+        const it = interaccion1351(guildId, { customId, fields, ...extra });
+        await paneladmin.handleModal(it.client, it);
+        await guardarPantalla(archivo, nombre, ultimo(it.editReply) || ultimo(it.update) || ultimo(it.reply));
+    };
+    const campos = (valores) => ({
+        getTextInputValue: (id) => valores[id] ?? "",
+        getSelectedChannels: () => (valores.channel_id ? new Map([[valores.channel_id, {}]]) : null),
+        getSelectedRoles: () => (valores.role_id ? new Map([[valores.role_id, {}]]) : null),
+        getSelectedUsers: () => (valores.user_id ? new Map([[valores.user_id, {}]]) : null),
+    });
+    const canal = (i) => `6100000000000000${String(i).padStart(2, "0")}`;
+    const rol = (i) => `7100000000000000${String(i).padStart(2, "0")}`;
+
+    const gHome = `${base}-home`;
+    xp.ensureGuildDefaults(gHome);
+    xp.setConfig(gHome, "xp_multiplier", 1.5);
+    xp.setReward(gHome, 5, rol(1), "Aprendiz");
+    xp.setRewardDescription(gHome, 5, rol(1), "Entra al gremio de los exploradores");
+    xp.setReward(gHome, 10, rol(2), "Veterano");
+    xp.setRewardDescription(gHome, 10, rol(2), "Desbloquea los canales secretos del bosque");
+    xp.addIgnoredChannel(gHome, canal(1), "Canal 01");
+    xp.addIgnoredChannel(gHome, canal(2), "Canal 02");
+    xp.addIgnoredRole(gHome, rol(3), "Mudos");
+    xp.setMultiplicadorCanal(gHome, canal(3), 2);
+    await boton("1351-01-niveles-home", "Panel admin · Niveles y XP por secciones", gHome, "paneladmin_levels_home");
+
+    const gConfig = `${base}-config`;
+    xp.ensureGuildDefaults(gConfig);
+    xp.setConfig(gConfig, "xp_announce_channel_id", canal(4));
+    xp.setConfig(gConfig, "xp_daily_cap", 500);
+    const existe = [{ id: canal(4), name: "anuncios" }];
+    await boton("1351-02-config", "Panel admin · Configuración XP por filas", gConfig, "paneladmin_levels_config", { canales: existe });
+
+    const gSinCanal = `${base}-sin-canal`;
+    xp.ensureGuildDefaults(gSinCanal);
+    xp.setConfig(gSinCanal, "streak_enabled", "0");
+    await boton(
+        "1351-03-config-sin-canal-racha-off",
+        "Panel admin · Configuración sin canal de anuncios y racha desactivada",
+        gSinCanal,
+        "paneladmin_levels_config",
+    );
+    await boton(
+        "1351-04-config-canal-borrado",
+        "Panel admin · Configuración con el canal de anuncios borrado",
+        gConfig,
+        "paneladmin_levels_config",
+    );
+
+    const gUsuarios = `${base}-usuarios`;
+    xp.setConfig(gUsuarios, "streak_enabled", "0");
+    await boton("1351-05-usuarios", "Panel admin · Usuarios XP por filas", gUsuarios, "paneladmin_levels_users");
+    await modal(
+        "1351-06-perfil-xp",
+        "Panel admin · Perfil XP en V2 privada",
+        gUsuarios,
+        "paneladmin_levels_user_view_modal",
+        campos({ user_id: VICTIMA }),
+    );
+
+    const gVacio = `${base}-ignorados-vacio`;
+    await boton("1351-07-ignorados-vacio", "Panel admin · Ignorados sin canales ni roles", gVacio, "paneladmin_levels_ignored");
+    await boton("1351-08-ignorados-filas", "Panel admin · Ignorados por filas con su acción", gHome, "paneladmin_levels_ignored");
+
+    const gMuchos = `${base}-ignorados-muchos`;
+    for (let i = 1; i <= 12; i++) xp.addIgnoredChannel(gMuchos, canal(i), `Canal ${String(i).padStart(2, "0")}`);
+    for (let i = 1; i <= 3; i++) xp.addIgnoredRole(gMuchos, rol(i), `Rol ${String(i).padStart(2, "0")}`);
+    for (let i = 1; i <= 4; i++) xp.setMultiplicadorCanal(gMuchos, canal(i), i + 1);
+    await boton("1351-09-ignorados-pagina-2", "Panel admin · Ignorados con muchos: página 2", gMuchos, "paneladmin_levels_ignored_p_1");
+    await modal(
+        "1351-10-ignorados-mult-guardado",
+        "Panel admin · Multiplicador guardado desde la página 2",
+        gMuchos,
+        `paneladmin_levels_mult_modal_${canal(6)}`,
+        campos({ multiplicador: "3" }),
+    );
+
+    const gCurva = `${base}-curva`;
+    xp.ensureGuildDefaults(gCurva);
+    await boton("1351-11-curva-preview", "Panel admin · Vista previa de la curva de XP", gCurva, "paneladmin_levels_formula_preview");
+    const segunda = interaccion1351(gCurva, { customId: "paneladmin_levels_formula_preview_p_1" });
+    await paneladmin.handleButton(segunda.client, segunda);
+    await guardarPantalla(
+        "1351-12-curva-pagina-2",
+        "Panel admin · Vista previa de la curva: página 2",
+        ultimo(segunda.editReply) || ultimo(segunda.update),
+    );
+}
+
 async function main() {
     panelStats.opciones.ahora = () => AHORA;
     prepararDatos();
@@ -755,6 +868,7 @@ async function main() {
     await guardarPanel1348();
     await guardarPanel1349();
     await guardarPanel1350();
+    await guardarPanel1351();
 }
 
 main().catch((e) => {

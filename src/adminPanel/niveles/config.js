@@ -1,71 +1,18 @@
-// Panel admin → Niveles → ⚙️ Configuración: XP por mensaje y voz, multiplicador, fórmula, racha y
-// canal de anuncios (con la vista previa de la curva de XP).
-const {
-    EmbedBuilder,
-    ActionRowBuilder,
-    ButtonBuilder,
-    ButtonStyle,
-    ChannelSelectMenuBuilder,
-    ChannelType,
-    MessageFlags,
-} = require("discord.js");
+// Panel admin → Niveles → ⚙️ Configuración (#1351): XP por mensaje y voz, multiplicador, fórmula, racha, tope y
+// canal de anuncios por filas en Components V2, con la vista previa de la curva paginada. Mismos ids, modales,
+// validaciones y auditoría.
+const { ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelSelectMenuBuilder, ChannelType, MessageFlags } = require("discord.js");
 const xp = require("../../systems/xpSystem");
 const adminAudit = require("../../systems/adminAudit");
 const { simpleModal, modalConCampos, SI_NO } = require("../common");
+const { responderPantallaAdmin, paginaDeId } = require("../pantallaAdmin");
+const { PAGINAS_PREVIEW, buildConfig, buildPreview } = require("./configVista");
+
+const gremioDe = (interaction) => interaction.guild?.name || "";
 
 async function accionConfig(interaction, id, guildId) {
-    const cfg = xp.getAllConfig(guildId);
-    const embed = new EmbedBuilder()
-        .setTitle("⚙️ Configuración XP")
-        .setDescription("Ajusta parámetros base del sistema de niveles.")
-        .addFields(
-            { name: "XP mensaje", value: `${cfg.xp_message_base} (+${cfg.xp_message_len_bonus_max})`, inline: true },
-            { name: "Cooldown", value: `${cfg.xp_message_cooldown_sec}s`, inline: true },
-            { name: "XP voz/min", value: `${cfg.xp_voice_per_min}`, inline: true },
-            { name: "Multiplicador", value: `x${cfg.xp_multiplier}`, inline: true },
-            {
-                name: "Fórmula",
-                value: `${cfg.xp_formula_base} × (N+1)^${cfg.xp_formula_exp} × ${cfg.xp_level_cost_multiplier} × ${cfg.xp_level_requirement_multiplier}`,
-                inline: true,
-            },
-            {
-                name: "Canal anuncio",
-                value: cfg.xp_announce_channel_id ? `<#${cfg.xp_announce_channel_id}>` : "No configurado",
-                inline: true,
-            },
-            {
-                name: "Racha diaria",
-                value:
-                    cfg.streak_enabled === "0"
-                        ? "Desactivada"
-                        : `+${cfg.streak_bonus_pct_per_day}%/día (máx +${cfg.streak_bonus_cap_pct}%) · gracia: ${cfg.streak_grace_per_month} al mes`,
-                inline: true,
-            },
-            { name: "Tope diario", value: Number(cfg.xp_daily_cap) > 0 ? `${cfg.xp_daily_cap} XP al día` : "Sin tope", inline: true },
-            {
-                name: "XP por reacción recibida",
-                value:
-                    Number(cfg.xp_reaction_base) > 0
-                        ? `${cfg.xp_reaction_base} (cada ${cfg.xp_reaction_cooldown_sec}s por autor)`
-                        : "Desactivada",
-                inline: true,
-            },
-        )
-        .setColor(0x00b894);
-    const row1 = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("paneladmin_levels_cfg_msg").setLabel("📝 Mensajes").setStyle(ButtonStyle.Primary),
-        new ButtonBuilder().setCustomId("paneladmin_levels_cfg_voice").setLabel("🎙️ Voz").setStyle(ButtonStyle.Primary),
-        new ButtonBuilder().setCustomId("paneladmin_levels_cfg_mult").setLabel("⚡ Multiplicador").setStyle(ButtonStyle.Primary),
-        new ButtonBuilder().setCustomId("paneladmin_levels_cfg_formula").setLabel("🧮 Fórmula").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId("paneladmin_levels_cfg_channel").setLabel("📢 Canal anuncio").setStyle(ButtonStyle.Secondary),
-    );
-    const row2 = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("paneladmin_levels_cfg_streak").setLabel("🔥 Racha").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId("paneladmin_levels_cfg_cap").setLabel("🧢 Tope diario").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId("paneladmin_levels_formula_preview").setLabel("📈 Vista previa").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId("paneladmin_levels_home").setLabel("◀ Niveles").setStyle(ButtonStyle.Secondary),
-    );
-    await interaction.update({ embeds: [embed], components: [row1, row2] });
+    const gremio = gremioDe(interaction);
+    await responderPantallaAdmin(interaction, () => buildConfig(guildId, interaction.guild, gremio), { edicion: true });
     return true;
 }
 
@@ -146,32 +93,14 @@ async function accionCfgCap(interaction, id, guildId) {
 }
 
 async function accionFormulaPreview(interaction, id, guildId) {
-    const titles = xp.getTitles(guildId);
-    const levels = [...new Set([5, ...titles.map((t) => t.nivel)])].sort((a, b) => a - b);
-
-    const lines = [];
-    let cumulative = 0;
-    let nextTitleIdx = 0;
-    for (let lvl = 0; lvl < Math.max(...levels); lvl++) {
-        cumulative += xp.xpForNextLevel(lvl, guildId);
-        if (levels[nextTitleIdx] === lvl + 1) {
-            const info = xp.titleForLevel(guildId, lvl + 1);
-            const cost = xp.xpForNextLevel(lvl, guildId);
-            lines.push(
-                `${info.emoji || "▫️"} **LVL ${lvl + 1}**${info.title ? ` · ${info.title}` : ""} — ${cost.toLocaleString()} XP para subir · ${cumulative.toLocaleString()} XP acumulado`,
-            );
-            nextTitleIdx++;
-        }
+    const gremio = gremioDe(interaction);
+    if (id === "paneladmin_levels_formula_preview") {
+        await responderPantallaAdmin(interaction, () => buildPreview(guildId, 0, { gremio }), { edicion: false, efimero: true });
+        return true;
     }
-
-    const cfg = xp.getAllConfig(guildId);
-    const embed = new EmbedBuilder()
-        .setTitle("📈 Vista previa de la curva de XP")
-        .setDescription(
-            `Fórmula actual: ${cfg.xp_formula_base} × (N+1)^${cfg.xp_formula_exp} × ${cfg.xp_level_cost_multiplier} × ${cfg.xp_level_requirement_multiplier}\n\n${lines.join("\n") || "No hay niveles configurados."}`,
-        )
-        .setColor(0x00b894);
-    await interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
+    const pagina = paginaDeId(PAGINAS_PREVIEW, id);
+    if (pagina === null) return false;
+    await responderPantallaAdmin(interaction, () => buildPreview(guildId, pagina, { gremio }), { edicion: true });
     return true;
 }
 
@@ -211,7 +140,7 @@ const ACCIONES_NIVELES = [
     [(id) => id === "paneladmin_levels_cfg_formula", accionCfgFormula],
     [(id) => id === "paneladmin_levels_cfg_streak", accionCfgStreak],
     [(id) => id === "paneladmin_levels_cfg_cap", accionCfgCap],
-    [(id) => id === "paneladmin_levels_formula_preview", accionFormulaPreview],
+    [(id) => id === "paneladmin_levels_formula_preview" || id.startsWith(PAGINAS_PREVIEW), accionFormulaPreview],
     [(id) => id === "paneladmin_levels_cfg_channel", accionCfgChannel],
     [(id) => id === "paneladmin_levels_cfg_channel_clear", accionCfgChannelClear],
 ];

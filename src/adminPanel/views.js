@@ -1,57 +1,98 @@
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
+// 📈 Panel admin → Niveles y XP (#1351): portada por secciones en Components V2, con cabecera dibujada, una fila por
+// apartado (Configuración, Recompensas, Usuarios, Ignorados y Ventajas) con su resumen y «Abrir ▸», y vuelta al panel.
+const { ButtonStyle } = require("discord.js");
 const xp = require("../systems/xpSystem");
+const ventajas = require("../systems/ventajas");
+const { fmtNumero } = require("../core/formato");
+const { pantallaAdmin, boton, fila, filaVolver, cabeceraSeccion } = require("./pantallaAdmin");
 
-function buildXpHome(guildId) {
+const SIN_RESUMEN = "Sin resumen disponible";
+const plural = (n, singular, pluralForm) => `${fmtNumero(n)} ${Number(n) === 1 ? singular : pluralForm}`;
+
+function resumenSeguro(calcular) {
+    try {
+        return calcular();
+    } catch {
+        return SIN_RESUMEN;
+    }
+}
+
+function resumenConfig(guildId) {
     const cfg = xp.getAllConfig(guildId);
-    const rewards = xp.getRewards(guildId);
-    const ignored = xp.getIgnoredChannels(guildId);
-
-    return new EmbedBuilder()
-        .setTitle("📈 Panel Niveles / XP")
-        .setDescription("Configura aquí todo lo de niveles.")
-        .addFields(
-            { name: "📝 XP mensaje", value: `${cfg.xp_message_base} (+max ${cfg.xp_message_len_bonus_max})`, inline: true },
-            { name: "🎙️ XP voz/min", value: `${cfg.xp_voice_per_min}`, inline: true },
-            { name: "⚡ Multiplicador", value: `x${cfg.xp_multiplier}`, inline: true },
-            { name: "⏱️ Cooldown", value: `${cfg.xp_message_cooldown_sec}s`, inline: true },
-            { name: "🎭 Recompensas", value: `${rewards.length}`, inline: true },
-            { name: "🚫 Ignorados", value: `${ignored.length}`, inline: true },
-            {
-                name: "📢 Anuncios",
-                value: cfg.xp_announce_channel_id ? `<#${cfg.xp_announce_channel_id}>` : "No configurado",
-                inline: true,
-            },
-            {
-                name: "🧮 Fórmula",
-                value: `${cfg.xp_formula_base} × (N+1)^${cfg.xp_formula_exp} × ${cfg.xp_level_cost_multiplier} × ${cfg.xp_level_requirement_multiplier}`,
-                inline: true,
-            },
-            {
-                name: "🔥 Racha",
-                value:
-                    cfg.streak_enabled === "0"
-                        ? "Desactivada"
-                        : `+${cfg.streak_bonus_pct_per_day}%/día (máx +${cfg.streak_bonus_cap_pct}%)`,
-                inline: true,
-            },
-        )
-        .setColor(0x6c5ce7)
-        .setTimestamp();
+    const racha = cfg.streak_enabled === "0" ? "racha desactivada" : `racha +${cfg.streak_bonus_pct_per_day} %/día`;
+    return (
+        `XP mensaje ${cfg.xp_message_base} (+máx ${cfg.xp_message_len_bonus_max}) · voz ${cfg.xp_voice_per_min}/min · ` +
+        `multiplicador ×${cfg.xp_multiplier} · ${racha}`
+    );
 }
 
-function levelsHomeRows() {
-    const row1 = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("paneladmin_levels_config").setLabel("⚙️ Config").setStyle(ButtonStyle.Primary),
-        new ButtonBuilder().setCustomId("paneladmin_levels_rewards").setLabel("🎭 Recompensas").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId("paneladmin_levels_users").setLabel("👤 Usuarios").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId("paneladmin_levels_ignored").setLabel("🚫 Ignorados").setStyle(ButtonStyle.Secondary),
-    );
-    const row2 = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("paneladmin_levels_ventajas").setLabel("🎁 Ventajas").setStyle(ButtonStyle.Primary),
-        new ButtonBuilder().setCustomId("paneladmin_levels_home").setLabel("🔄 Refrescar").setStyle(ButtonStyle.Success),
-        new ButtonBuilder().setCustomId("paneladmin_home").setLabel("◀ Panel principal").setStyle(ButtonStyle.Secondary),
-    );
-    return [row1, row2];
+function resumenRecompensas(guildId) {
+    const recompensas = xp.getRewards(guildId);
+    const conDescripcion = recompensas.filter((r) => r.descripcion).length;
+    return `${plural(recompensas.length, "rol por nivel", "roles por nivel")} · ${plural(conDescripcion, "con descripción", "con descripción")}`;
 }
 
-module.exports = { buildXpHome, levelsHomeRows };
+function resumenIgnorados(guildId) {
+    const canales = xp.getIgnoredChannels(guildId).length;
+    const roles = xp.getIgnoredRoles(guildId).length;
+    const mult = xp.getMultiplicadoresCanal(guildId).length;
+    if (!canales && !roles && !mult) return "Sin canales ni roles ignorados ni multiplicadores";
+    return `${plural(canales, "canal", "canales")} · ${plural(roles, "rol sin XP", "roles sin XP")} · ${plural(mult, "multiplicador", "multiplicadores")}`;
+}
+
+function entradasNiveles(guildId) {
+    return [
+        {
+            customId: "paneladmin_levels_config",
+            titulo: "⚙️ Configuración",
+            resumen: resumenSeguro(() => resumenConfig(guildId)),
+        },
+        {
+            customId: "paneladmin_levels_rewards",
+            titulo: "🎭 Recompensas",
+            resumen: resumenSeguro(() => resumenRecompensas(guildId)),
+        },
+        {
+            customId: "paneladmin_levels_users",
+            titulo: "👤 Usuarios",
+            resumen: "Ajustar, resetear o ver el perfil XP de alguien",
+        },
+        {
+            customId: "paneladmin_levels_ignored",
+            titulo: "🚫 Ignorados",
+            resumen: resumenSeguro(() => resumenIgnorados(guildId)),
+        },
+        {
+            customId: "paneladmin_levels_ventajas",
+            titulo: "🎁 Ventajas por nivel",
+            resumen: resumenSeguro(
+                () => `${plural(Object.keys(ventajas.VENTAJAS).length, "ventaja", "ventajas")} con escalones propios del servidor`,
+            ),
+        },
+    ];
+}
+
+/** Portada de Niveles y XP en Components V2: cabecera dibujada, sección abierta y sus apartados con «Abrir ▸». */
+function buildXpHome(guildId, { gremio = "" } = {}) {
+    const elementos = [
+        cabeceraSeccion({ titulo: "📈 Niveles / XP", customId: "paneladmin_niveles_pase_home" }),
+        ...entradasNiveles(guildId).map((entrada) =>
+            fila({
+                titulo: entrada.titulo,
+                resumen: entrada.resumen,
+                boton: boton(entrada.customId, "Abrir ▸", ButtonStyle.Secondary),
+            }),
+        ),
+    ];
+    return pantallaAdmin({
+        seccion: "niveles",
+        titulo: "## 📈 Niveles / XP",
+        tituloDibujo: "NIVELES Y XP",
+        detalle: "Configuración, recompensas y usuarios",
+        gremio,
+        elementos,
+        filas: [filaVolver()],
+    });
+}
+
+module.exports = { buildXpHome };

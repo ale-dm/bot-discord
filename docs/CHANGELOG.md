@@ -1,3 +1,38 @@
+## 2027-01-02 (📈 Panel admin: Niveles y XP por secciones, #1351)
+
+- **Portada de Niveles y XP por secciones** en `src/adminPanel/views.js` y `levels.js`: `paneladmin_levels_home` sale en
+  Components V2 con la cabecera dibujada **NIVELES Y XP**, la fila de sección abierta con **◀ Secciones** y una fila
+  por apartado (**⚙️ Configuración**, **🎭 Recompensas**, **👤 Usuarios**, **🚫 Ignorados** y **🎁 Ventajas por nivel**)
+  con su resumen y **Abrir ▸**, más **◀ Panel principal**; sin datos los resúmenes se leen bien (racha desactivada, sin
+  ignorados) y si falla el dibujo sale sin imagen. Se conservan los mismos ids de siempre.
+- **Configuración por filas** en `src/adminPanel/niveles/config.js` (vista en `configVista.js` para no pasar de 400
+  líneas): XP por mensaje y reacción, voz, multiplicador, fórmula, canal de anuncios, racha, tope diario y vista previa,
+  cada uno en su fila con su botón (**✏️ Editar** / **📢 Elegir** / **📈 Ver**); si el canal configurado ya no existe lo
+  avisa, y la vista previa de la curva sale en privado en V2 paginada con ◀ / ▶, fórmula, LVL, título, coste y XP
+  acumulado. Mismos modales, validaciones y auditoría.
+- **Usuarios por filas** en `src/adminPanel/niveles/usuarios.js`: ± XP, reset (con su confirmación V2), ver perfil y
+  multiplicador de coste, cada acción en su fila con su botón y vuelta a Niveles y al panel; el perfil XP abre en
+  privado en V2 con los mismos datos y **◀ Usuarios**.
+- **Ignorados por filas y paginados** en `src/adminPanel/niveles/ignorados.js`: un canal ignorado, un rol sin XP o un
+  multiplicador de canal por fila con su **➖ Quitar** o **✏️ Editar** (abre el modal con el valor actual), paginados de
+  5 en 5 sin recortar, con los botones generales de siempre y vuelta a Niveles y al panel; sin ignorados avisa. Quitar
+  canal o rol desde su fila audita y repinta (pulsar dos veces avisa sin romper), **🧹 Limpiar** repinta la pantalla
+  vacía con su aviso, y los formularios (quitar canal/rol, multiplicador) vuelven a la página desde la que se abrieron
+  repintando el panel o respondiendo en privado V2 si no vienen de un mensaje, con las mismas validaciones y auditoría.
+- **Reutilizable para filas de ajustes**: `textoFilaAdmin` en `src/adminPanel/pantallaAdmin.js` mide una fila `{ titulo,
+  resumen }` para `paginarFilasAdmin`; las decisiones tomadas (sin piezas nuevas salvo esta, resultados de texto de los
+  modales de configuración/usuarios sin tocar y formularios de Ignorados repintando la página de origen) quedan anotadas
+  en la PR.
+- **Tests, muestras y documentación**: nuevo `tests/adminPanel1351.test.js` (portada por filas, resúmenes y fallback,
+  configuración por filas con canal existente/borrado/sin configurar y racha desactivada, curva paginada y fuera de
+  rango, formularios de config, usuarios y perfil XP, ignorados vacío/con filas/muchos paginados, quitar canal y rol dos
+  veces, multiplicador 1 y 3 desde la página 2 volviendo a ella, quitar canal y rol desde la página 2, valores inválidos y
+  sin permiso de admin); actualizados `tests/panelNiveles.test.js`, `tests/adminNivelesConfigPanel.test.js` y
+  `tests/nivelesUsuariosCobertura.test.js`. Ampliado `scripts/muestra-paneladmin.js` con las muestras en
+  `/var/tmp/dev/opencode/muestras-1351/` (`1351-01-niveles-home` a `1351-12-curva-pagina-2`, en PNG y HTML).
+  Actualizados `docs/FUNCIONALIDADES.md`, `docs/planificacion/TAREAS.md` (T-188) y `docs/SIGUIENTES_PASOS.md` (fase 4 en
+  marcha). Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (464 suites, 5612 tests).
+
 ## 2027-01-02 (🏛️ Panel admin: Impuestos, patrimonio, meta y sueldos por filas, #1350)
 
 - **Impuestos por filas** en `src/adminPanel/impuestos.js`: la pantalla que abre `paneladmin_impuestos_home` sale en
