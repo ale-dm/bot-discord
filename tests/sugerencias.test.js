@@ -9,12 +9,13 @@ const adminAudit = require("../src/systems/adminAudit");
 const comando = require("../src/commands/general/sugerencia");
 const { mensajeSugerencia } = require("../src/paneles/sugerencia");
 const comunidad = require("../src/adminPanel/comunidad");
+const { texto: textoV2, ids: idsV2 } = require("./helpers/v2");
 
 const G = "g-sug";
 const CANAL = "canal-sug";
 let n = 0;
 const persona = () => `sug-user-${++n}`;
-const idsDe = (p) => p.components.flatMap((f) => (f.toJSON ? f.toJSON() : f).components.map((c) => c.custom_id));
+const idsDe = (p) => idsV2(p);
 
 beforeEach(() => {
     guildSettings.setSetting(G, "sugerencias.canal_id", CANAL);
@@ -221,13 +222,14 @@ describe("la decisión de un admin", () => {
     });
 
     test("el panel lista las pendientes y muestra la elegida con los botones de decidir", async () => {
-        const s = sugerencias.crear({ guildId: G, userId: persona(), texto: "Revisar esto en el panel" }).sugerencia;
-        const home = comunidad.buildComunidadHome(G);
-        expect(JSON.stringify(home.embeds[0].toJSON().fields)).toContain("Pendientes");
-        const lista = comunidad.buildRevisar(G);
-        expect(lista.embeds[0].toJSON().description).toContain(`**#${s.id}**`);
-        expect(idsDe(lista)).toContain("paneladmin_com_sug_sel");
-        const sel = { customId: "paneladmin_com_sug_sel", guildId: G, values: [String(s.id)], update: jest.fn(async () => {}) };
+        const panelG = `g-sug-panel-${++n}`;
+        const s = sugerencias.crear({ guildId: panelG, userId: persona(), texto: "Revisar esto en el panel" }).sugerencia;
+        const home = comunidad.buildComunidadHome(panelG);
+        expect(textoV2(home)).toContain("Pendientes");
+        const lista = comunidad.buildRevisar(panelG);
+        expect(textoV2(lista)).toContain(`**#${s.id}**`);
+        expect(idsDe(lista)).toContain(`paneladmin_com_sug_ver_${s.id}`);
+        const sel = { customId: "paneladmin_com_sug_sel", guildId: panelG, values: [String(s.id)], update: jest.fn(async () => {}) };
         expect(await comunidad.handleComunidadStringSelect(sel)).toBe(true);
         expect(idsDe(sel.update.mock.calls[0][0])).toEqual([
             `paneladmin_com_sug_aceptada_${s.id}`,
@@ -260,7 +262,7 @@ describe("la decisión de un admin", () => {
         expect(c.dms[0].t).toContain("Buena idea, la apuntamos");
         expect(c.editados[0].m).toBe("msg-resolver");
         expect(c.editados[0].p.components[0].toJSON().components.every((x) => x.disabled)).toBe(true);
-        expect(i.update.mock.calls[0][0].embeds[0].toJSON().description).toContain("avisada por DM");
+        expect(textoV2(i.update.mock.calls[0][0])).toContain("avisada por DM");
         const auditoria = adminAudit.listRecent(G, 5).find((a) => a.action === "sugerencia.aceptar");
         expect(auditoria).toMatchObject({ actorId: admin.id });
         expect(auditoria.details).toMatchObject({ id: s.id, autor, motivo: "Buena idea, la apuntamos" });
@@ -275,13 +277,13 @@ describe("la decisión de un admin", () => {
         await comunidad.handleComunidadModal(i);
         expect(sugerencias.obtener(s.id)).toMatchObject({ estado: "descartada", motivo: null });
         expect(c.dms).toEqual([]);
-        expect(i.update.mock.calls[0][0].embeds[0].toJSON().description).toContain("sin DM");
+        expect(textoV2(i.update.mock.calls[0][0])).toContain("sin DM");
         expect(adminAudit.listRecent(G, 10).some((a) => a.action === "sugerencia.descartar")).toBe(true);
 
         const otra = enModal(`paneladmin_com_sugmodal_aceptada_${s.id}`, "", c.client);
         await comunidad.handleComunidadModal(otra);
         expect(sugerencias.obtener(s.id).estado).toBe("descartada");
-        expect(otra.update.mock.calls[0][0].embeds[0].toJSON().description).toContain("ya está descartada");
+        expect(textoV2(otra.update.mock.calls[0][0])).toContain("ya está descartada");
         avisosDm.fijar(autor, "sugerencia", true);
     });
 

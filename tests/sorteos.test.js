@@ -9,6 +9,7 @@ const panel = require("../src/paneles/sorteo");
 const { buildSorteosPanel } = require("../src/adminPanel/settings/sorteos");
 const { handleSettingsButton } = require("../src/adminPanel/settings/botones");
 const { handleSettingsModal } = require("../src/adminPanel/settings/modales");
+const { texto: textoV2, ids: idsV2 } = require("./helpers/v2");
 
 const G = "g-sorteos";
 const CANAL = "canal-sorteos";
@@ -279,9 +280,8 @@ describe("panel admin", () => {
     test("muestra los activos y un botón de cancelar por sorteo", () => {
         const s = crearDinero().sorteo;
         const payload = buildSorteosPanel(G);
-        const ids = payload.components.flatMap((f) => f.toJSON().components.map((c) => c.custom_id));
-        expect(ids).toContain(`paneladmin_cfg_sorteos_cancel_${s.id}`);
-        expect(payload.embeds[0].toJSON().fields[0].value).toContain(`#${s.id}`);
+        expect(idsV2(payload)).toContain(`paneladmin_cfg_sorteos_cancel_${s.id}`);
+        expect(textoV2(payload)).toContain(`**#${s.id}**`);
     });
 
     test("crea un sorteo en dos pasos: primero el borrador y luego publica", async () => {
@@ -319,13 +319,20 @@ describe("panel admin", () => {
         expect(sorteos.activos(G)[0]).toMatchObject({ ganadores: 3, nivel: 2, rolId: "rol1" });
     });
 
-    test("cancela un sorteo y lo audita", async () => {
+    test("cancela un sorteo tras confirmar y lo audita", async () => {
         const s = crearDinero().sorteo;
         sorteos.guardarMensaje(s.id, "msg-1");
         const i = admin(cliente);
         expect(await handleSettingsButton({ ...i, customId: `paneladmin_cfg_sorteos_cancel_${s.id}` })).toBe(true);
+        expect(sorteos.porId(s.id).estado).toBe("activo");
+        const peticion = i.update.mock.calls[0][0];
+        expect(textoV2(peticion)).toContain("¿Cancelar sorteo?");
+        const confirmarId = idsV2(peticion).find((id) => id.startsWith("paneladmin_cfg_sorteos_cancelok_"));
+        const ok = admin(cliente);
+        expect(await handleSettingsButton({ ...ok, customId: confirmarId })).toBe(true);
         expect(sorteos.porId(s.id).estado).toBe("cancelado");
         expect(db.prepare("SELECT action FROM admin_audit WHERE guildId = ? ORDER BY id DESC").get(G).action).toBe("sorteos.cancelar");
+        expect(textoV2(ok.update.mock.calls[0][0])).toContain(`Sorteo #${s.id} cancelado`);
     });
 
     test("rechaza un premio que no es un número", async () => {

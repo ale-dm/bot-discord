@@ -65,7 +65,7 @@ test("los que solo pintan actualizan con su panel, también los de sorteos", asy
 
     const sorteos = interaccion("paneladmin_cfg_sorteos");
     expect(await handleSettingsButton(sorteos)).toBe(true);
-    expect(sorteos.update.mock.calls[0][0].embeds[0].data.title).toBe("🎁 Sorteos");
+    expect(texto(sorteos.update.mock.calls[0][0])).toContain("## 🎁 Sorteos");
 });
 
 test("el formulario de límites del casino muestra los valores guardados", async () => {

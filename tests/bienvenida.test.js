@@ -6,7 +6,7 @@ const bienvenida = require("../src/systems/bienvenida");
 const comunidad = require("../src/adminPanel/comunidad");
 const adminAudit = require("../src/systems/adminAudit");
 const { fmtNumero } = require("../src/core/formato");
-const { ids: idsV2 } = require("./helpers/v2");
+const { ids: idsV2, texto: textoV2 } = require("./helpers/v2");
 
 const G = "g-bienvenida";
 
@@ -129,8 +129,8 @@ describe("el panel 📣 Comunidad", () => {
         expect(await comunidad.handleComunidadModal(i)).toBe(true);
         expect(guildSettings.getSettings(G).bienvenida).toEqual({ canal_id: "nuevo-canal", texto: "¡Bienvenido {usuario}!" });
         const payload = i.update.mock.calls[0][0];
-        expect(payload.embeds[0].toJSON().description).toContain("<#nuevo-canal>");
-        expect(JSON.stringify(payload.embeds[0].toJSON().fields)).toContain("¡Bienvenido {usuario}!");
+        expect(textoV2(payload)).toContain("<#nuevo-canal>");
+        expect(textoV2(payload)).toContain("¡Bienvenido {usuario}!");
         expect(adminAudit.listRecent(G, 5).find((a) => a.action === "comunidad.bienvenida").details).toMatchObject({
             canal: "nuevo-canal",
         });
@@ -138,7 +138,7 @@ describe("el panel 📣 Comunidad", () => {
         const vacio = enviar("paneladmin_com_bienvenida_modal", { canal: "", texto: "" });
         await comunidad.handleComunidadModal(vacio);
         expect(guildSettings.getSettings(G).bienvenida).toEqual({ canal_id: "", texto: "" });
-        expect(vacio.update.mock.calls[0][0].embeds[0].toJSON().description).toContain("Ya no se da la bienvenida");
+        expect(textoV2(vacio.update.mock.calls[0][0])).toContain("Ya no se da la bienvenida");
     });
 
     test("los canales de cumpleaños y del buzón se eligen igual, cada uno con su ajuste", async () => {
@@ -156,7 +156,7 @@ describe("el panel 📣 Comunidad", () => {
         const quitar = enviar("paneladmin_com_cumple_modal", { canal: "" });
         await comunidad.handleComunidadModal(quitar);
         expect(guildSettings.getSettings(G).avisos.cumple_channel_id).toBe("");
-        expect(quitar.update.mock.calls[0][0].embeds[0].toJSON().description).toContain("Ya no se felicita");
+        expect(textoV2(quitar.update.mock.calls[0][0])).toContain("Ya no se felicita");
     });
 
     test("está en Config Global y los botones que no son suyos no los atiende", async () => {
@@ -168,6 +168,6 @@ describe("el panel 📣 Comunidad", () => {
         expect(await comunidad.handleComunidadModal(enviar("paneladmin_otra_cosa_modal", {}))).toBe(false);
         const home = { ...base, customId: "paneladmin_com_home", update: jest.fn(async () => {}) };
         expect(await comunidad.handleComunidadButton(home)).toBe(true);
-        expect(home.update.mock.calls[0][0].embeds[0].toJSON().title).toBe("📣 Comunidad");
+        expect(textoV2(home.update.mock.calls[0][0])).toContain("## 📣 Comunidad");
     });
 });

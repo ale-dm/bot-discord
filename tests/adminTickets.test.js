@@ -7,13 +7,11 @@ const adminAudit = require("../src/systems/adminAudit");
 const paneladmin = require("../src/commands/admin/paneladmin");
 const { buildComunidadHome } = require("../src/adminPanel/comunidad");
 const { buildTicketsPanel } = require("../src/adminPanel/tickets");
-const { texto: textoV2 } = require("./helpers/v2");
+const { texto: textoV2, ids: idsV2, botones, filas } = require("./helpers/v2");
 
 let n = 0;
 const nuevoServidor = () => `g-tica-${++n}`;
-const ids = (payload) => payload.components.flatMap((f) => (f.toJSON ? f.toJSON() : f).components.map((c) => c.custom_id));
 const ultimo = (mock) => mock.mock.calls.at(-1)[0];
-const descripcion = (payload) => payload.embeds[0].toJSON().description;
 
 function guildFalso(g, { faltan = [], rolMencionable = true } = {}) {
     const canal = {
@@ -67,17 +65,17 @@ const configurar = (g) =>
 describe("🎫 Tickets en el panel admin", () => {
     test("📣 Comunidad lleva a 🎫 Tickets sin pasar de 5 botones por fila", () => {
         const p = buildComunidadHome(nuevoServidor());
-        expect(ids(p)).toContain("paneladmin_tic_home");
-        for (const fila of p.components) expect(fila.toJSON().components.length).toBeLessThanOrEqual(5);
+        expect(idsV2(p)).toContain("paneladmin_tic_home");
+        for (const fila of filas(p)) expect(fila.components.length).toBeLessThanOrEqual(5);
     });
 
     test("sin configurar dice lo que falta, enseña General y no deja publicar", () => {
         const p = buildTicketsPanel(nuevoServidor());
-        expect(descripcion(p)).toContain("Falta el canal de tickets, el rol de staff, el canal de transcripciones");
-        expect(JSON.stringify(p.embeds[0].toJSON().fields)).toContain("General");
-        const publicar = p.components[0].toJSON().components.find((c) => c.custom_id === "paneladmin_tic_publicar");
+        expect(textoV2(p)).toContain("Falta el canal de tickets, el rol de staff, el canal de transcripciones");
+        expect(textoV2(p)).toContain("General");
+        const publicar = botones(p).find((b) => b.custom_id === "paneladmin_tic_publicar");
         expect(publicar.disabled).toBe(true);
-        expect(ids(p)).toEqual(expect.arrayContaining(["paneladmin_com_home", "paneladmin_cfg_home"]));
+        expect(idsV2(p)).toEqual(expect.arrayContaining(["paneladmin_com_home", "paneladmin_cfg_home"]));
     });
 
     test("un no admin recibe «No tienes permisos.» y no cambia nada", async () => {
@@ -150,7 +148,7 @@ describe("🎫 Tickets en el panel admin", () => {
         const { guild, canal } = guildFalso(g);
         const i = interaccion(g, guild, { customId: "paneladmin_tic_publicar" });
         await paneladmin.handleButton(i.client, i);
-        expect(ids(ultimo(canal.send))).toEqual(["ticket_abrir"]);
+        expect(idsV2(ultimo(canal.send))).toEqual(["ticket_abrir"]);
         expect(adminAudit.listRecent(g, 5).find((a) => a.action === "tickets.publicar").details).toEqual({
             canal: "c-tickets",
             mensaje: "msg-panel",
