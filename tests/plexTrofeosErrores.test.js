@@ -58,7 +58,10 @@ describe("panel", () => {
             editReply: jest.fn(async () => {}),
         };
         expect(await handlePlexButton(i)).toBe(true);
-        expect(textoV2(i.editReply.mock.calls[0][0])).toContain("❌ No se pudo sincronizar: connect ECONNREFUSED");
+        const payload = i.editReply.mock.calls[0][0];
+        expect(textoV2(payload)).toContain("## ❌ No se pudo sincronizar el historial");
+        expect(textoV2(payload)).toContain("connect ECONNREFUSED");
+        expect(textoV2(payload)).not.toContain("❌ No se pudo sincronizar: connect ECONNREFUSED");
     });
 
     test("el formulario sin el campo opcional (Discord no lo manda) crea el trofeo igual", async () => {

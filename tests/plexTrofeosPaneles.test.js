@@ -241,7 +241,10 @@ describe("/paneladmin → Plex → 🏆 Trofeos", () => {
     test("🎌 Bibliotecas de anime con Tautulli caído avisa", async () => {
         tautulli.getLibraries.mockRejectedValueOnce(new Error("ECONNREFUSED"));
         const i = await boton("paneladmin_plex_anime");
-        expect(textoV2(i.update.mock.calls[0][0])).toContain("❌ No se pudo consultar Tautulli: ECONNREFUSED");
+        const mal = i.update.mock.calls[0][0];
+        expect(textoV2(mal)).toContain("## ❌ No se pudo consultar Tautulli");
+        expect(textoV2(mal)).toContain("ECONNREFUSED");
+        expect(textoV2(mal)).not.toContain("❌ No se pudo consultar Tautulli: ECONNREFUSED");
     });
 
     test("📼 Sincronizar: historial, fichas y logros; con los logros de Plex desactivados no pide fichas", async () => {

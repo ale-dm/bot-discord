@@ -16,7 +16,8 @@ const { asegurar } = require("../../systems/miembrosPresentes");
 const resultado = (interaction, titulo, { detalle = "", color = COLOR_EXITO, volverId, volverEtiqueta } = {}) =>
     buildResultadoPlex({ titulo, detalle, color, gremio: gremioDe(interaction), volverId, volverEtiqueta });
 
-const PLEX_HOME = { volverId: "paneladmin_plex_home", volverEtiqueta: "◀ Plex" };
+const VINCULOS = { volverId: "paneladmin_plex_vinculos", volverEtiqueta: "◀ Vínculos" };
+const CANALES = { volverId: "paneladmin_plex_canales", volverEtiqueta: "◀ Canales" };
 const TROFEOS = { volverId: "paneladmin_plex_trofeos", volverEtiqueta: "◀ Trofeos" };
 
 async function handlePlexChannelSelect(interaction) {
@@ -47,7 +48,7 @@ async function handlePlexChannelSelect(interaction) {
             action: "plex.novedades.set",
             details: { channelId },
         });
-        await responderPantallaAdmin(interaction, () => resultado(interaction, `✅ Canal de novedades: <#${channelId}>`, PLEX_HOME), {
+        await responderPantallaAdmin(interaction, () => resultado(interaction, `✅ Canal de novedades: <#${channelId}>`, CANALES), {
             edicion: true,
         });
         return true;
@@ -63,7 +64,7 @@ async function handlePlexChannelSelect(interaction) {
             action: "plex.channels.add",
             details: { channelId },
         });
-        await responderPantallaAdmin(interaction, () => resultado(interaction, `✅ Plex permitido en <#${channelId}>.`, PLEX_HOME), {
+        await responderPantallaAdmin(interaction, () => resultado(interaction, `✅ Plex permitido en <#${channelId}>.`, CANALES), {
             edicion: true,
         });
         return true;
@@ -112,7 +113,7 @@ async function handlePlexUserSelect(interaction) {
             action: "plex.unlink",
             details: { discordUserId },
         });
-        await responderPantallaAdmin(interaction, () => resultado(interaction, `✅ <@${discordUserId}> desvinculado de Plex.`, PLEX_HOME), {
+        await responderPantallaAdmin(interaction, () => resultado(interaction, `✅ <@${discordUserId}> desvinculado de Plex.`, VINCULOS), {
             edicion: true,
         });
         return true;

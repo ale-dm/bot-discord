@@ -157,7 +157,9 @@ describe("vincular una cuenta de Plex", () => {
         jest.spyOn(tautulliClient, "getUsers").mockRejectedValue(new Error("timeout"));
         const i = interaccion({ customId, valores: { plex_username: "ana" } });
         await handlePlexModal(i);
-        expect(ultimoTexto(i)).toContain("❌ No se pudo consultar Tautulli: timeout");
+        expect(ultimoTexto(i)).toContain("## ❌ No se pudo consultar Tautulli");
+        expect(ultimoTexto(i)).toContain("timeout");
+        expect(ultimoTexto(i)).not.toContain("❌ No se pudo consultar Tautulli: timeout");
         expect(plexLinks.setLink).not.toHaveBeenCalled();
     });
 

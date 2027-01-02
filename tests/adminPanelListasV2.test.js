@@ -277,7 +277,7 @@ describe("Plex", () => {
             plexLinks.setLink(g, String(300000000000000000n + BigInt(i)), String(i + 1), nombre);
             nombres.push(nombre);
         }
-        const vistas = await recorrer("paneladmin_plex_home", "Plex home", { guildId: g });
+        const vistas = await recorrer("paneladmin_plex_vinculos", "Plex vínculos", { guildId: g });
         expect(vistas.length).toBeGreaterThan(1);
         const todo = todoElTexto(vistas);
         for (const nombre of nombres) expect(todo).toContain(nombre);
@@ -286,8 +286,8 @@ describe("Plex", () => {
 
     test("sin vínculos Plex lo dice en una sola página", async () => {
         const g = nuevoServidor();
-        const p = await pulsar("paneladmin_plex_home", { guildId: g });
-        comprobarV2(p, "Plex vacío");
+        const p = await pulsar("paneladmin_plex_vinculos", { guildId: g });
+        comprobarV2(p, "Plex vínculos vacío");
         expect(texto(p)).toContain("Nadie vinculado todavía.");
         expect(botones(p).some((b) => b.label === "▶")).toBe(false);
     });

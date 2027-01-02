@@ -133,18 +133,11 @@ const siguiente = (payload) => botones(payload).find((b) => b.label === "▶" &&
 const auditoria = (guildId, action) =>
     db.prepare("SELECT COUNT(*) AS n FROM admin_audit WHERE guildId = ? AND action = ?").get(guildId, action).n;
 const idsBotonesHome = [
-    "paneladmin_plex_link",
-    "paneladmin_plex_unlink",
     "paneladmin_plex_test",
-    "paneladmin_plex_resync",
-    "paneladmin_plex_trofeos",
-    "paneladmin_plex_novedades_channel",
-    "paneladmin_plex_novedades_clear",
+    "paneladmin_plex_vinculos",
+    "paneladmin_plex_canales",
     "paneladmin_plex_historial",
-    "paneladmin_plex_ranking",
-    "paneladmin_plex_channel_add",
-    "paneladmin_plex_channel_remove",
-    "paneladmin_plex_channel_clear",
+    "paneladmin_plex_trofeos",
     "paneladmin_plex_resenas",
     "paneladmin_plex_home",
     "paneladmin_home",
@@ -166,7 +159,7 @@ function resena(guildId, userId, { titulo = "Dune", anio = 2024, nota = 8, texto
 }
 
 describe("portada de Plex", () => {
-    test("sin vínculos ni canales: V2, todo el texto de siempre y cada botón de hoy", async () => {
+    test("sin vínculos ni canales: V2, una fila por cosa con su estado y su botón, y el texto de siempre", async () => {
         const g = nuevoServidor();
         const p = await cerrar("paneladmin_plex_home", { guildId: g });
         const t = texto(p);
@@ -178,7 +171,42 @@ describe("portada de Plex", () => {
         expect(t).toContain("**Vinculados (0)**");
         expect(t).toContain("Nadie vinculado todavía.");
         expect(ids(p)).toEqual(expect.arrayContaining(idsBotonesHome));
+        expect(botones(p).filter((b) => b.label === "Abrir ▸")).toHaveLength(4);
+        expect(ids(p)).not.toContain("paneladmin_plex_link");
+        expect(ids(p)).not.toContain("paneladmin_plex_ranking");
         expect(botones(p).some((b) => b.label === "▶")).toBe(false);
+    });
+
+    test("las subpantallas de Vínculos y Canales conservan sus ids de siempre y vuelven a Plex", async () => {
+        const g = nuevoServidor();
+        const vin = await cerrar("paneladmin_plex_vinculos", { guildId: g });
+        expect(ids(vin)).toEqual(
+            expect.arrayContaining([
+                "paneladmin_plex_link",
+                "paneladmin_plex_unlink",
+                "paneladmin_plex_resync",
+                "paneladmin_plex_vinculos",
+                "paneladmin_plex_home",
+            ]),
+        );
+        expect(texto(vin)).toContain("Nadie vinculado todavía.");
+        expect(botones(vin).find((b) => b.custom_id === "paneladmin_plex_home").label).toBe("◀ Plex");
+
+        const can = await cerrar("paneladmin_plex_canales", { guildId: g });
+        expect(ids(can)).toEqual(
+            expect.arrayContaining([
+                "paneladmin_plex_novedades_channel",
+                "paneladmin_plex_novedades_clear",
+                "paneladmin_plex_ranking",
+                "paneladmin_plex_channel_add",
+                "paneladmin_plex_channel_remove",
+                "paneladmin_plex_channel_clear",
+                "paneladmin_plex_canales",
+                "paneladmin_plex_home",
+            ]),
+        );
+        expect(texto(can)).toContain("Canal de novedades: desactivado");
+        expect(texto(can)).toContain("Canales donde se puede preguntar por Plex: todos (sin restricción)");
     });
 
     test("100 vinculados con nombres largos se paginan de 5 en 5 sin perder ninguno y una página fuera de rango se ajusta", async () => {
@@ -190,7 +218,7 @@ describe("portada de Plex", () => {
             nombres.push(nombre);
         }
         const vistas = [];
-        let id = "paneladmin_plex_home";
+        let id = "paneladmin_plex_vinculos";
         for (let pagina = 0; pagina < 40 && id; pagina++) {
             const p = await cerrar(id, { guildId: g });
             expect(filas(p).length).toBeLessThanOrEqual(5);
@@ -199,6 +227,7 @@ describe("portada de Plex", () => {
         }
         expect(vistas.length).toBeGreaterThan(1);
         expect(texto(vistas[0])).toContain("**Vinculados (100)**");
+        expect(texto(vistas[0])).not.toContain("### <@");
         const todo = vistas.map(texto).join("\n");
         for (const nombre of nombres) expect(todo).toContain(nombre);
         const fuera = await cerrar("paneladmin_plex_home_p_999", { guildId: g });
@@ -217,7 +246,13 @@ describe("portada de Plex", () => {
 
     test("sin permiso de admin no se abre ni se ejecuta nada", async () => {
         const g = nuevoServidor();
-        for (const customId of ["paneladmin_plex_home", "paneladmin_plex_trofeos", "paneladmin_plex_resenas"]) {
+        for (const customId of [
+            "paneladmin_plex_home",
+            "paneladmin_plex_vinculos",
+            "paneladmin_plex_canales",
+            "paneladmin_plex_trofeos",
+            "paneladmin_plex_resenas",
+        ]) {
             const i = interaccion({ customId, guildId: g, admin: false });
             await paneladmin.handleButton(i.client, i);
             expect(ultimo(i.reply).content).toBe("No tienes permisos.");
@@ -232,20 +267,26 @@ describe("portada de Plex", () => {
 });
 
 describe("acciones y resultados de la portada", () => {
-    test("test de conexión, resincronizar e historial con Tautulli caído avisan en V2 con vuelta", async () => {
+    test("test de conexión, resincronizar e historial con Tautulli caído: título corto, detalle y vuelta a su pantalla", async () => {
         const g = nuevoServidor();
         jest.spyOn(tautulli, "testConnection").mockResolvedValueOnce({ ok: false, error: "ECONNREFUSED" });
         const test = await cerrar("paneladmin_plex_test", { guildId: g });
-        expect(texto(test)).toContain("❌ No se pudo conectar con Tautulli: ECONNREFUSED");
+        expect(texto(test)).toContain("## ❌ No se pudo conectar con Tautulli");
+        expect(texto(test)).toContain("ECONNREFUSED");
+        expect(texto(test)).not.toContain("❌ No se pudo conectar con Tautulli: ECONNREFUSED");
         expect(botones(test).find((b) => b.custom_id === "paneladmin_plex_home")).toBeTruthy();
 
         jest.spyOn(tautulli, "getUsers").mockRejectedValueOnce(new Error("timeout"));
         const resync = await cerrar("paneladmin_plex_resync", { guildId: g });
-        expect(texto(resync)).toContain("❌ No se pudo consultar Tautulli: timeout");
+        expect(texto(resync)).toContain("## ❌ No se pudo consultar Tautulli");
+        expect(texto(resync)).toContain("timeout");
+        expect(botones(resync).find((b) => b.custom_id === "paneladmin_plex_vinculos")).toBeTruthy();
 
         jest.spyOn(plexHistorial, "sincronizarYCalcular").mockRejectedValueOnce(new Error("Tautulli caído"));
         const hist = await cerrar("paneladmin_plex_historial", { guildId: g });
-        expect(texto(hist)).toContain("❌ No se pudo sincronizar: Tautulli caído");
+        expect(texto(hist)).toContain("## ❌ No se pudo sincronizar el historial");
+        expect(texto(hist)).toContain("Tautulli caído");
+        expect(botones(hist).find((b) => b.custom_id === "paneladmin_plex_home")).toBeTruthy();
     });
 
     test("test de conexión y resincronizar correctos mantienen el texto de siempre y la auditoría", async () => {
@@ -259,6 +300,7 @@ describe("acciones y resultados de la portada", () => {
         const r = await cerrar("paneladmin_plex_resync", { guildId: g });
         expect(texto(r)).toContain("🔄 Revisados 1 vínculos contra Tautulli (1 usuarios).");
         expect(texto(r)).toContain("✅ Actualizados: ana");
+        expect(botones(r).find((b) => b.custom_id === "paneladmin_plex_vinculos")).toBeTruthy();
         expect(adminAudit.listRecent(g, 10)[0].action).toBe("plex.relink_all");
         expect(plexLinks.getLinkByDiscordId(g, "disc-1").tautulliUserId).toBe("1");
     });
@@ -274,17 +316,37 @@ describe("acciones y resultados de la portada", () => {
         expect(guildSettings.getSettings(g).plex.novedades_channel_id).toBe("123");
         comprobarV2(respuestaDe(ch), "canal novedades");
         expect(texto(respuestaDe(ch))).toContain("✅ Canal de novedades: <#123>");
+        expect(botones(respuestaDe(ch)).find((b) => b.custom_id === "paneladmin_plex_canales")).toBeTruthy();
 
         const add = interaccion({ customId: "paneladmin_plex_channel_add_select", guildId: g, values: ["456"] });
         add.guild.channels.cache.set("456", { id: "456", name: "cine" });
         await paneladmin.handleChannelSelect(add.client, add);
         expect(texto(respuestaDe(add))).toContain("✅ Plex permitido en <#456>.");
+        expect(botones(respuestaDe(add)).find((b) => b.custom_id === "paneladmin_plex_canales")).toBeTruthy();
         expect(tautulli.getAllowedChannels(g).map((c) => c.channelId)).toEqual(["456"]);
 
         const clear = await cerrar("paneladmin_plex_channel_clear", { guildId: g });
         expect(texto(clear)).toContain("✅ Sin restricción: se puede preguntar por Plex en cualquier canal.");
+        expect(botones(clear).find((b) => b.custom_id === "paneladmin_plex_canales")).toBeTruthy();
         expect(tautulli.getAllowedChannels(g)).toEqual([]);
         expect(auditoria(g, "plex.channels.clear")).toBe(1);
+    });
+
+    test("desvincular, desactivar novedades y sincronizar desde Trofeos vuelven a su subpantalla", async () => {
+        const g = nuevoServidor();
+        const unlink = interaccion({ customId: "paneladmin_plex_unlink_select", guildId: g, values: ["disc-1"] });
+        await paneladmin.handleUserSelect(unlink.client, unlink);
+        comprobarV2(respuestaDe(unlink), "desvincular");
+        expect(texto(respuestaDe(unlink))).toContain("✅ <@disc-1> desvinculado de Plex.");
+        expect(botones(respuestaDe(unlink)).find((b) => b.custom_id === "paneladmin_plex_vinculos")).toBeTruthy();
+
+        const clear = await cerrar("paneladmin_plex_novedades_clear", { guildId: g });
+        expect(botones(clear).find((b) => b.custom_id === "paneladmin_plex_canales")).toBeTruthy();
+
+        jest.spyOn(plexHistorial, "sincronizarYCalcular").mockRejectedValueOnce(new Error("caído"));
+        const hist = await cerrar("paneladmin_plex_historial_trofeos", { guildId: g });
+        expect(texto(hist)).toContain("## ❌ No se pudo sincronizar el historial");
+        expect(botones(hist).find((b) => b.custom_id === "paneladmin_plex_trofeos")).toBeTruthy();
     });
 
     test("los modales de vincular, quitar canal, importación y trofeo nuevo dicen lo mismo y vuelven a su pantalla", async () => {
@@ -293,10 +355,12 @@ describe("acciones y resultados de la portada", () => {
         const vinc = await modal("paneladmin_plex_link_modal_disc-9", { plex_username: "ana_plex" }, { guildId: g });
         comprobarV2(vinc.payload, "vincular");
         expect(texto(vinc.payload)).toContain("✅ <@disc-9> vinculado a **Ana_Plex**.");
+        expect(botones(vinc.payload).find((b) => b.custom_id === "paneladmin_plex_vinculos")).toBeTruthy();
         expect(plexLinks.getLinkByDiscordId(g, "disc-9").tautulliUserId).toBe("42");
 
         const quitar = await modal("paneladmin_plex_channel_remove_modal", { canal: "456" }, { guildId: g });
         expect(texto(quitar.payload)).toContain("✅ Canal quitado de la lista de Plex.");
+        expect(botones(quitar.payload).find((b) => b.custom_id === "paneladmin_plex_canales")).toBeTruthy();
         const sinCanal = await modal("paneladmin_plex_channel_remove_modal", {}, { guildId: g });
         expect(texto(sinCanal.payload)).toContain("Elige un canal.");
 
@@ -342,13 +406,17 @@ describe("trofeos, gordos, ranking, anime e idiomas", () => {
             );
         const p = await cerrar("paneladmin_plex_trofeos", { guildId: g });
         expect(JSON.stringify(p)).toContain("attachment://");
-        expect(texto(p)).toContain("**Trofeos de admin (25)**");
+        expect(texto(p)).toContain("Trofeos de admin (25)");
+        expect(texto(p)).toContain("Datos e importación");
+        expect(texto(p)).toContain("Consultas");
+        expect(texto(p)).toContain("• ");
+        expect(texto(p)).not.toContain("### •");
         expect(ids(p)).toEqual(
             expect.arrayContaining([
                 "paneladmin_plex_trofeo_crear",
                 "paneladmin_plex_trofeo_borrar",
                 "paneladmin_plex_anime",
-                "paneladmin_plex_historial",
+                "paneladmin_plex_historial_trofeos",
                 "paneladmin_plex_importacion",
                 "paneladmin_plex_gordos",
                 "paneladmin_plex_idiomas",
@@ -421,7 +489,8 @@ describe("trofeos, gordos, ranking, anime e idiomas", () => {
         expect(texto(p)).toContain("El ranking de Plex se publica cada lunes a las 10:00 en **ningún canal**");
         expect(texto(p)).toContain("🍿 **Ranking semanal de Plex**");
         expect(botones(p).find((b) => b.custom_id === "paneladmin_plex_ranking_publicar").disabled).toBe(true);
-        expect(botones(p).some((b) => b.custom_id === "paneladmin_plex_home")).toBe(true);
+        expect(botones(p).some((b) => b.custom_id === "paneladmin_plex_canales")).toBe(true);
+        expect(botones(p).some((b) => b.custom_id === "paneladmin_plex_home")).toBe(false);
 
         const sel = interaccion({ customId: "paneladmin_plex_ranking_canal_select", guildId: g, values: ["777"] });
         await paneladmin.handleChannelSelect(sel.client, sel);
@@ -436,14 +505,15 @@ describe("trofeos, gordos, ranking, anime e idiomas", () => {
         });
         const pub = await cerrar("paneladmin_plex_ranking_publicar", { guildId: g });
         expect(texto(pub)).toContain("✅ Ranking semanal publicado.");
-        expect(botones(pub).some((b) => b.custom_id === "paneladmin_plex_home")).toBe(true);
+        expect(botones(pub).some((b) => b.custom_id === "paneladmin_plex_canales")).toBe(true);
         jest.spyOn(require("../src/systems/plexRankingSemanal"), "publicar").mockResolvedValueOnce({
             ok: false,
             motivo: "No hay canal para el ranking semanal.",
             semana: { lunes: "2026-09-28" },
         });
         const mal = await cerrar("paneladmin_plex_ranking_publicar", { guildId: g });
-        expect(texto(mal)).toContain("❌ No hay canal para el ranking semanal.");
+        expect(texto(mal)).toContain("## ❌ No se pudo publicar el ranking semanal");
+        expect(texto(mal)).toContain("No hay canal para el ranking semanal.");
     });
 
     test("🎌 Anime: el prompt de siempre y elegir bibliotecas devuelve el aviso en V2 con vuelta; Tautulli caído avisa", async () => {
@@ -462,7 +532,9 @@ describe("trofeos, gordos, ranking, anime e idiomas", () => {
 
         jest.spyOn(tautulli, "getLibraries").mockRejectedValueOnce(new Error("ECONNREFUSED"));
         const mal = await cerrar("paneladmin_plex_anime", { guildId: g });
-        expect(texto(mal)).toContain("❌ No se pudo consultar Tautulli: ECONNREFUSED");
+        expect(texto(mal)).toContain("## ❌ No se pudo consultar Tautulli");
+        expect(texto(mal)).toContain("ECONNREFUSED");
+        expect(texto(mal)).not.toContain("❌ No se pudo consultar Tautulli: ECONNREFUSED");
     });
 
     test("🔍 Idiomas en V2: audio, subtítulos, raros y vuelta", async () => {

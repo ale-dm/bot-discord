@@ -2432,11 +2432,12 @@ async function guardarPanel1363() {
     plexLinks.setLink(g, "700000000000000002", "2", "LuisPlex");
     plexLinks.setLink(g, "700000000000000003", "3", "MartaPlex");
     const ahora = Math.floor(Date.now() / 1000);
+    // ultimo_inicio va en segundos (unix) y ultima_sync y biblioteca_revisada en milisegundos.
     db.prepare("INSERT OR REPLACE INTO plex_sync (guildId, ultimo_inicio, ultima_sync, biblioteca_revisada) VALUES (?, ?, ?, ?)").run(
         g,
         ahora - 60,
-        ahora - 60,
-        ahora - 120,
+        Date.now() - 60 * 1000,
+        Date.now() - 120 * 1000,
     );
     const reproducion = db.prepare(
         `INSERT INTO plex_reproducciones (guildId, id, tautulliUserId, tipo, rating_key, serie_key, titulo, serie, temporada, episodio,
@@ -2462,16 +2463,26 @@ async function guardarPanel1363() {
         ADMIN,
     );
 
-    await boton("1363-01-plex-home", "Panel admin · Plex: portada con datos, vínculos y un botón por acción", "paneladmin_plex_home");
+    await boton("1363-01-plex-home", "Panel admin · Plex: portada con una fila por cosa y su botón", "paneladmin_plex_home");
+    await boton(
+        "1363-02-plex-vinculos",
+        "Panel admin · Plex: vínculos paginados con Vincular, Quitar y Resincronizar",
+        "paneladmin_plex_vinculos",
+    );
+    await boton("1363-03-plex-canales", "Panel admin · Plex: canales de novedades, ranking y permitidos", "paneladmin_plex_canales");
     db.prepare("DELETE FROM plex_links WHERE guildId = ?").run(gVacio);
-    await boton("1363-02-plex-home-sin-vinculos", "Panel admin · Plex sin vínculos ni canales permitidos", "paneladmin_plex_home", gVacio);
+    await boton("1363-04-plex-home-sin-vinculos", "Panel admin · Plex sin vínculos ni canales permitidos", "paneladmin_plex_home", gVacio);
     for (let i = 0; i < 100; i++) {
         const nombre = (`Plex ${String(i + 1).padStart(3, "0")} ` + "p".repeat(70)).slice(0, 100);
         plexLinks.setLink(gCien, String(700000000000001000n + BigInt(i)), String(i + 1), nombre);
     }
-    await guardarExtremos("1363-03-plex-home-100", "Panel admin · Plex con 100 vínculos", await seguir("paneladmin_plex_home", gCien));
+    await guardarExtremos(
+        "1363-05-plex-vinculos-100",
+        "Panel admin · Plex con 100 vínculos",
+        await seguir("paneladmin_plex_vinculos", gCien),
+    );
 
-    await boton("1363-04-trofeos", "Panel admin · Trofeos de Plex: contadores y acciones en filas", "paneladmin_plex_trofeos");
+    await boton("1363-06-trofeos", "Panel admin · Trofeos de Plex: contadores y acciones en bloques", "paneladmin_plex_trofeos");
     for (let i = 0; i < 25; i++) {
         plexTrofeos.crearAdmin(
             gTrofeos,
@@ -2484,19 +2495,19 @@ async function guardarPanel1363() {
             ADMIN,
         );
     }
-    await guardarExtremos("1363-05-trofeos-25", "Panel admin · Trofeos con 25 de admin", await seguir("paneladmin_plex_trofeos", gTrofeos));
+    await guardarExtremos("1363-07-trofeos-25", "Panel admin · Trofeos con 25 de admin", await seguir("paneladmin_plex_trofeos", gTrofeos));
     const selector = await boton(
-        "1363-06-trofeo-borrar",
+        "1363-08-trofeo-borrar",
         "Panel admin · Selector de trofeo a borrar (25 por página)",
         "paneladmin_plex_trofeo_borrar",
         gTrofeos,
     );
     const opcion = selectorDePayload(selector)?.options?.[0];
     const borrado = await menu(gTrofeos, "paneladmin_plex_trofeo_borrar_select", [opcion?.value ?? "x"]);
-    await guardarPantalla("1363-07-trofeo-borrado", "Panel admin · Trofeo borrado con vuelta a Trofeos", borrado);
+    await guardarPantalla("1363-09-trofeo-borrado", "Panel admin · Trofeo borrado con vuelta a Trofeos", borrado);
 
-    await boton("1363-08-gordos", "Panel admin · Roles de Gordos del Plex en V2", "paneladmin_plex_gordos", g);
-    await boton("1363-09-ranking", "Panel admin · Ranking semanal de Plex en V2", "paneladmin_plex_ranking", g);
+    await boton("1363-10-gordos", "Panel admin · Roles de Gordos del Plex en V2", "paneladmin_plex_gordos", g);
+    await boton("1363-11-ranking", "Panel admin · Ranking semanal de Plex en V2", "paneladmin_plex_ranking", g);
     const getLibrariesOriginal = tautulli.getLibraries;
     tautulli.getLibraries = async () => [
         { section_id: 1, section_name: "Películas", section_type: "movie", count: 900 },
@@ -2504,13 +2515,13 @@ async function guardarPanel1363() {
         { section_id: 3, section_name: "Anime", section_type: "show", count: 40 },
     ];
     try {
-        await boton("1363-10-anime-prompt", "Panel admin · Elegir bibliotecas de anime (prompt)", "paneladmin_plex_anime", g);
+        await boton("1363-12-anime-prompt", "Panel admin · Elegir bibliotecas de anime (prompt)", "paneladmin_plex_anime", g);
     } finally {
         tautulli.getLibraries = getLibrariesOriginal;
     }
     const payloadAnime = await menu(g, "paneladmin_plex_anime_select", ["3"]);
-    await guardarPantalla("1363-11-anime-resultado", "Panel admin · Bibliotecas de anime guardadas con vuelta", payloadAnime);
-    await boton("1363-12-idiomas", "Panel admin · Idiomas detectados en Plex", "paneladmin_plex_idiomas", g);
+    await guardarPantalla("1363-13-anime-resultado", "Panel admin · Bibliotecas de anime guardadas con vuelta", payloadAnime);
+    await boton("1363-14-idiomas", "Panel admin · Idiomas detectados en Plex", "paneladmin_plex_idiomas", g);
 
     guildSettings.setManySettings(gRes, {
         "plex.resenas_activo": true,
@@ -2542,7 +2553,7 @@ async function guardarPanel1363() {
         spoilers: 1,
     });
     for (let i = 1; i < 27; i++) resena(i, { nota: (i % 10) + 1 });
-    await boton("1363-13-resenas", "Panel admin · Reseñas de Plex: avisos, rankings, feed y contadores", "paneladmin_plex_resenas", gRes);
+    await boton("1363-15-resenas", "Panel admin · Reseñas de Plex: avisos, rankings, feed y contadores", "paneladmin_plex_resenas", gRes);
     for (let i = 0; i < 27; i++) {
         const userId = `8000000000000${String(i).padStart(5, "0")}`;
         revisores[userId] = `Miembro ${String(i + 1).padStart(2, "0")}`;
@@ -2557,17 +2568,17 @@ async function guardarPanel1363() {
         { titulo: "Dune: Parte dos", anio: "" },
         { guild: guildConMiembros },
     );
-    await guardarPantalla("1363-14-resenas-selector", "Panel admin · Selector paginado de reseñas a borrar", picker);
+    await guardarPantalla("1363-16-resenas-selector", "Panel admin · Selector paginado de reseñas a borrar", picker);
     const token = selectorDePayload(picker)?.options?.[0]?.value;
     const confirmar = await menu(gRes, "paneladmin_plex_resenas_pick", [token], { guild: guildConMiembros });
-    await guardarPantalla("1363-15-resenas-confirmar", "Panel admin · Confirmar borrado con el texto entero de la reseña", confirmar);
+    await guardarPantalla("1363-17-resenas-confirmar", "Panel admin · Confirmar borrado con el texto entero de la reseña", confirmar);
     const borrada = await pulsar(gRes, `paneladmin_plex_resenas_si_${token}`, { guild: guildConMiembros });
-    await guardarPantalla("1363-16-resenas-borrada", "Panel admin · Reseña borrada con vuelta a Reseñas", borrada);
+    await guardarPantalla("1363-18-resenas-borrada", "Panel admin · Reseña borrada con vuelta a Reseñas", borrada);
 
     const testOriginal = tautulli.testConnection;
     tautulli.testConnection = async () => ({ ok: false, error: "connect ECONNREFUSED 127.0.0.1:8181" });
     try {
-        await boton("1363-17-test-tautulli-caido", "Panel admin · Test de conexión con Tautulli caído", "paneladmin_plex_test", g);
+        await boton("1363-19-test-tautulli-caido", "Panel admin · Test de conexión con Tautulli caído", "paneladmin_plex_test", g);
     } finally {
         tautulli.testConnection = testOriginal;
     }
@@ -2641,7 +2652,7 @@ async function main() {
 
     prepararCasosLargos();
     await guardarExtremos("08-acl-100", "Panel admin · ACL con 100 reglas", await seguirPantalla("paneladmin_cfg_acl"));
-    await guardarExtremos("09-plex-40", "Panel admin · Plex con 40 vínculos", await seguirPantalla("paneladmin_plex_home"));
+    await guardarExtremos("09-plex-40", "Panel admin · Plex con 40 vínculos", await seguirPantalla("paneladmin_plex_vinculos"));
     await guardarExtremos("10-impuestos-100", "Panel admin · Impuestos con 100 reglas", await seguirPantalla("paneladmin_impuestos_home"));
     await guardarExtremos(
         "11-diccionario",
@@ -2668,6 +2679,7 @@ async function main() {
     await guardarPanel1359();
     await guardarPanel1360();
     await guardarPanel1361();
+    await guardarPanel1362();
     await guardarPanel1363();
 }
 

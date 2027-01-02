@@ -205,7 +205,7 @@ describe("estadísticas y logros", () => {
     });
 
     test("/paneladmin → Plex enseña el historial y lo sincroniza con un botón", async () => {
-        expect(textoV2(buildPlexHome(G))).toMatch(/📼 Historial para los logros: \*\*1[0-9]\*\* reproducciones · sincronizado <t:/);
+        expect(textoV2(buildPlexHome(G))).toMatch(/📼 Historial para los logros\n-# \*\*1[0-9]\*\* reproducciones · sincronizado <t:/);
         historial([]);
         const i = {
             customId: "paneladmin_plex_historial",

@@ -18,6 +18,8 @@ const resultado = (interaction, titulo, { detalle = "", color = COLOR_EXITO, vol
     buildResultadoPlex({ titulo, detalle, color, gremio: gremioDe(interaction), volverId, volverEtiqueta });
 
 const volverTrofeos = { volverId: "paneladmin_plex_trofeos", volverEtiqueta: "◀ Trofeos" };
+const volverVinculos = { volverId: "paneladmin_plex_vinculos", volverEtiqueta: "◀ Vínculos" };
+const volverCanales = { volverId: "paneladmin_plex_canales", volverEtiqueta: "◀ Canales" };
 
 async function modalImportacion(interaction) {
     const texto = interaction.fields.getTextInputValue("pct").trim().replace(/%$/, "").trim();
@@ -88,9 +90,7 @@ async function modalTrofeo(interaction) {
 async function modalChannelRemove(interaction) {
     const channelId = canalElegido(interaction.fields, "channel_id");
     if (!channelId) {
-        await responderFormulario(interaction, () =>
-            resultado(interaction, "Elige un canal.", { color: COLOR_AVISO, volverId: "paneladmin_plex_home" }),
-        );
+        await responderFormulario(interaction, () => resultado(interaction, "Elige un canal.", { color: COLOR_AVISO, ...volverCanales }));
         return true;
     }
     tautulliClient.removeAllowedChannel(interaction.guildId, channelId);
@@ -100,9 +100,7 @@ async function modalChannelRemove(interaction) {
         action: "plex.channels.remove",
         details: { channelId },
     });
-    await responderFormulario(interaction, () =>
-        resultado(interaction, "✅ Canal quitado de la lista de Plex.", { volverId: "paneladmin_plex_home" }),
-    );
+    await responderFormulario(interaction, () => resultado(interaction, "✅ Canal quitado de la lista de Plex.", volverCanales));
     return true;
 }
 
@@ -120,7 +118,11 @@ async function vincularCuentaModal(interaction) {
     } catch (e) {
         log.warn(`Vincular Plex: no se pudo consultar Tautulli para buscar "${query}":`, e.message);
         await responderFormulario(interaction, () =>
-            resultado(interaction, `❌ No se pudo consultar Tautulli: ${e.message}`, { color: COLOR_ERROR }),
+            resultado(interaction, "❌ No se pudo consultar Tautulli", {
+                detalle: e.message,
+                color: COLOR_ERROR,
+                ...volverVinculos,
+            }),
         );
         return true;
     }
@@ -136,6 +138,7 @@ async function vincularCuentaModal(interaction) {
         await responderFormulario(interaction, () =>
             resultado(interaction, `❌ No encuentro a "${query}" en Tautulli. Usa el nombre exacto de usuario de Plex.`, {
                 color: COLOR_ERROR,
+                ...volverVinculos,
             }),
         );
         return true;
@@ -149,7 +152,9 @@ async function vincularCuentaModal(interaction) {
         action: "plex.link",
         details: { discordUserId, tautulliUserId: match.user_id, plexUsername: nombreVinculo },
     });
-    await responderFormulario(interaction, () => resultado(interaction, `✅ <@${discordUserId}> vinculado a **${nombreVinculo}**.`));
+    await responderFormulario(interaction, () =>
+        resultado(interaction, `✅ <@${discordUserId}> vinculado a **${nombreVinculo}**.`, volverVinculos),
+    );
     return true;
 }
 

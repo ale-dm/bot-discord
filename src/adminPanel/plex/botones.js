@@ -12,13 +12,12 @@ const tautulliClient = require("../../services/tautulliClient");
 const guildSettings = require("../../systems/guildSettings");
 const adminAudit = require("../../systems/adminAudit");
 const { simpleModal, modalConCampos } = require("../common");
-const { paginaDeId } = require("../../paneles/menuPaginado");
 const { responderPantallaAdmin } = require("../pantallaAdmin");
 const {
     log,
-    PAGINAS_PLEX_HOME,
-    PAGINAS_PLEX_TROFEOS,
     buildPlexHome,
+    buildPlexVinculos,
+    buildPlexCanales,
     buildPlexTrofeos,
     buildRolesGordos,
     buildDiagnosticoIdiomas,
@@ -26,19 +25,29 @@ const {
     buildSelectorTrofeoBorrar,
 } = require("./vistas");
 const { COLOR_EXITO, COLOR_ERROR, COLOR_AVISO, gremioDe, pedirUsuario, pedirCanal, buildResultadoPlex } = require("./vistaComun");
-const resenas = require("./resenas");
 const { asegurar } = require("../../systems/miembrosPresentes");
 
 const resultado = (interaction, titulo, { detalle = "", color = COLOR_EXITO, volverId, volverEtiqueta } = {}) =>
     buildResultadoPlex({ titulo, detalle, color, gremio: gremioDe(interaction), volverId, volverEtiqueta });
-const mostrarHome = (interaction, guildId, pagina = 0) =>
-    responderPantallaAdmin(interaction, () => buildPlexHome(guildId, pagina, { gremio: gremioDe(interaction) }), {
+const mostrarHome = (interaction, guildId) =>
+    responderPantallaAdmin(interaction, () => buildPlexHome(guildId, { gremio: gremioDe(interaction) }), {
+        edicion: true,
+    });
+const mostrarVinculos = (interaction, guildId, pagina = 0) =>
+    responderPantallaAdmin(interaction, () => buildPlexVinculos(guildId, pagina, { gremio: gremioDe(interaction) }), {
+        edicion: true,
+    });
+const mostrarCanales = (interaction, guildId) =>
+    responderPantallaAdmin(interaction, () => buildPlexCanales(guildId, { gremio: gremioDe(interaction) }), {
         edicion: true,
     });
 const mostrarTrofeos = (interaction, guildId, pagina = 0) =>
     responderPantallaAdmin(interaction, () => buildPlexTrofeos(guildId, pagina, { gremio: gremioDe(interaction) }), {
         edicion: true,
     });
+const volverCanales = { volverId: "paneladmin_plex_canales", volverEtiqueta: "◀ Canales" };
+const volverVinculos = { volverId: "paneladmin_plex_vinculos", volverEtiqueta: "◀ Vínculos" };
+const volverTrofeos = { volverId: "paneladmin_plex_trofeos", volverEtiqueta: "◀ Trofeos" };
 async function accionRanking(interaction, id, guildId) {
     await responderPantallaAdmin(
         interaction,
@@ -59,13 +68,23 @@ async function accionRankingPublicar(interaction, id, guildId) {
             details: { semana: r.semana.lunes, ok: r.ok },
         });
         await interaction.editReply(
-            resultado(interaction, r.ok ? "✅ Ranking semanal publicado." : `❌ ${r.motivo}`, {
-                color: r.ok ? COLOR_EXITO : COLOR_ERROR,
-            }),
+            r.ok
+                ? resultado(interaction, "✅ Ranking semanal publicado.", volverCanales)
+                : resultado(interaction, "❌ No se pudo publicar el ranking semanal", {
+                      detalle: r.motivo,
+                      color: COLOR_ERROR,
+                      ...volverCanales,
+                  }),
         );
     } catch (e) {
         log.warn(`No se pudo publicar el ranking semanal de Plex: ${e.message}`);
-        await interaction.editReply(resultado(interaction, `❌ No se pudo publicar: ${e.message}`, { color: COLOR_ERROR }));
+        await interaction.editReply(
+            resultado(interaction, "❌ No se pudo publicar el ranking semanal", {
+                detalle: e.message,
+                color: COLOR_ERROR,
+                ...volverCanales,
+            }),
+        );
     }
     return true;
 }
@@ -153,10 +172,10 @@ async function accionAnime(interaction, id, guildId) {
         await responderPantallaAdmin(
             interaction,
             () =>
-                resultado(interaction, `❌ No se pudo consultar Tautulli: ${e.message}`, {
+                resultado(interaction, "❌ No se pudo consultar Tautulli", {
+                    detalle: e.message,
                     color: COLOR_ERROR,
-                    volverId: "paneladmin_plex_trofeos",
-                    volverEtiqueta: "◀ Trofeos",
+                    ...volverTrofeos,
                 }),
             { edicion: true },
         );
@@ -198,6 +217,7 @@ async function accionAnime(interaction, id, guildId) {
 // Copia ya lo nuevo del historial, pide más fichas de las que se piden cada 30 min y recalcula los logros de Plex.
 async function accionHistorial(interaction, id, guildId) {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    const volver = id === "paneladmin_plex_historial_trofeos" ? volverTrofeos : {};
     try {
         const {
             historial: r,
@@ -225,10 +245,16 @@ async function accionHistorial(interaction, id, guildId) {
                 : []),
             `🏅 Logros de Plex desbloqueados ahora: **${desbloqueados}** (${logros.length} vinculados).`,
         ];
-        await interaction.editReply(resultado(interaction, "📼 Historial sincronizado", { detalle: lineas.join("\n") }));
+        await interaction.editReply(resultado(interaction, "📼 Historial sincronizado", { detalle: lineas.join("\n"), ...volver }));
     } catch (e) {
         log.warn(`Error sincronizando el historial de Plex: ${e.message}`);
-        await interaction.editReply(resultado(interaction, `❌ No se pudo sincronizar: ${e.message}`, { color: COLOR_ERROR }));
+        await interaction.editReply(
+            resultado(interaction, "❌ No se pudo sincronizar el historial", {
+                detalle: e.message,
+                color: COLOR_ERROR,
+                ...volver,
+            }),
+        );
     }
     return true;
 }
@@ -250,7 +276,12 @@ async function accionTest(interaction, id, guildId) {
     if (result.ok) {
         await interaction.editReply(resultado(interaction, `✅ Conexión con Tautulli correcta. ${result.userCount} usuarios visibles.`));
     } else {
-        await interaction.editReply(resultado(interaction, `❌ No se pudo conectar con Tautulli: ${result.error}`, { color: COLOR_ERROR }));
+        await interaction.editReply(
+            resultado(interaction, "❌ No se pudo conectar con Tautulli", {
+                detalle: result.error,
+                color: COLOR_ERROR,
+            }),
+        );
     }
     return true;
 }
@@ -261,7 +292,13 @@ async function accionResync(interaction, id, guildId) {
     try {
         users = await tautulliClient.getUsers(guildId);
     } catch (e) {
-        await interaction.editReply(resultado(interaction, `❌ No se pudo consultar Tautulli: ${e.message}`, { color: COLOR_ERROR }));
+        await interaction.editReply(
+            resultado(interaction, "❌ No se pudo consultar Tautulli", {
+                detalle: e.message,
+                color: COLOR_ERROR,
+                ...volverVinculos,
+            }),
+        );
         return true;
     }
     const { total, actualizados, noEncontrados } = plexLinks.relinkAll(guildId, users);
@@ -274,7 +311,7 @@ async function accionResync(interaction, id, guildId) {
     const lineas = [`🔄 Revisados ${total} vínculos contra Tautulli (${users.length} usuarios).`];
     lineas.push(actualizados.length ? `✅ Actualizados: ${actualizados.join(", ")}` : "✅ Nada que actualizar, todo seguía correcto.");
     if (noEncontrados.length) lineas.push(`⚠️ No encontrados en Tautulli (revísalos a mano): ${noEncontrados.join(", ")}`);
-    await interaction.editReply(resultado(interaction, lineas[0], { detalle: lineas.slice(1).join("\n") }));
+    await interaction.editReply(resultado(interaction, lineas[0], { detalle: lineas.slice(1).join("\n"), ...volverVinculos }));
     return true;
 }
 
@@ -289,7 +326,7 @@ const accionNovedadesChannel = (interaction) =>
 async function accionNovedadesClear(interaction, id, guildId) {
     guildSettings.setSetting(guildId, "plex.novedades_channel_id", "");
     adminAudit.logAdminAction({ guildId, actorId: interaction.user.id, action: "plex.novedades.clear" });
-    await responderPantallaAdmin(interaction, () => resultado(interaction, "✅ Novedades automáticas desactivadas."), {
+    await responderPantallaAdmin(interaction, () => resultado(interaction, "✅ Novedades automáticas desactivadas.", volverCanales), {
         edicion: true,
     });
     return true;
@@ -317,66 +354,33 @@ async function accionChannelClear(interaction, id, guildId) {
     adminAudit.logAdminAction({ guildId, actorId: interaction.user.id, action: "plex.channels.clear" });
     await responderPantallaAdmin(
         interaction,
-        () => resultado(interaction, "✅ Sin restricción: se puede preguntar por Plex en cualquier canal."),
+        () => resultado(interaction, "✅ Sin restricción: se puede preguntar por Plex en cualquier canal.", volverCanales),
         { edicion: true },
     );
     return true;
 }
 
-const ACCIONES_BOTON = new Map([
-    [
-        "paneladmin_plex_home",
-        async (i, id, guildId) => {
-            await mostrarHome(i, guildId);
-            return true;
-        },
-    ],
-    ["paneladmin_plex_ranking", accionRanking],
-    ["paneladmin_plex_ranking_publicar", accionRankingPublicar],
-    [
-        "paneladmin_plex_trofeos",
-        async (i, id, guildId) => {
-            await mostrarTrofeos(i, guildId);
-            return true;
-        },
-    ],
-    ["paneladmin_plex_importacion", accionImportacion],
-    ["paneladmin_plex_gordos", accionGordos],
-    ["paneladmin_plex_idiomas", accionIdiomas],
-    ["paneladmin_plex_trofeo_crear", accionTrofeoCrear],
-    ["paneladmin_plex_trofeo_borrar", accionTrofeoBorrar],
-    ["paneladmin_plex_anime", accionAnime],
-    ["paneladmin_plex_historial", accionHistorial],
-    ["paneladmin_plex_link", accionLink],
-    ["paneladmin_plex_unlink", accionUnlink],
-    ["paneladmin_plex_test", accionTest],
-    ["paneladmin_plex_resync", accionResync],
-    ["paneladmin_plex_novedades_channel", accionNovedadesChannel],
-    ["paneladmin_plex_novedades_clear", accionNovedadesClear],
-    ["paneladmin_plex_channel_add", accionChannelAdd],
-    ["paneladmin_plex_channel_remove", accionChannelRemove],
-    ["paneladmin_plex_channel_clear", accionChannelClear],
-]);
-
-async function handlePlexButton(interaction) {
-    const id = interaction.customId;
-    const guildId = interaction.guildId;
-    if (id.startsWith(resenas.PREFIJO)) return resenas.handleResenasButton(interaction);
-    const accion = ACCIONES_BOTON.get(id);
-    if (accion) return accion(interaction, id, guildId);
-    const pagina = paginaDeId("paneladmin_plex_trofeo_borrar_p_", id);
-    if (pagina !== null) return accionTrofeoBorrar(interaction, id, guildId, pagina);
-    const paginaHome = paginaDeId(PAGINAS_PLEX_HOME, id);
-    if (paginaHome !== null) {
-        await mostrarHome(interaction, guildId, paginaHome);
-        return true;
-    }
-    const paginaTrofeos = paginaDeId(PAGINAS_PLEX_TROFEOS, id);
-    if (paginaTrofeos !== null) {
-        await mostrarTrofeos(interaction, guildId, paginaTrofeos);
-        return true;
-    }
-    return false;
-}
-
-module.exports = { handlePlexButton };
+module.exports = {
+    mostrarHome,
+    mostrarVinculos,
+    mostrarCanales,
+    mostrarTrofeos,
+    accionRanking,
+    accionRankingPublicar,
+    accionImportacion,
+    accionGordos,
+    accionIdiomas,
+    accionTrofeoCrear,
+    accionTrofeoBorrar,
+    accionAnime,
+    accionHistorial,
+    accionLink,
+    accionUnlink,
+    accionTest,
+    accionResync,
+    accionNovedadesChannel,
+    accionNovedadesClear,
+    accionChannelAdd,
+    accionChannelRemove,
+    accionChannelClear,
+};

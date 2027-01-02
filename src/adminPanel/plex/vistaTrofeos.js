@@ -9,16 +9,7 @@ const plexImportacion = require("../../systems/plexImportacion");
 const plexDiagnostico = require("../../systems/plexDiagnostico");
 const achievements = require("../../systems/achievementsSystem");
 const { paginaDeLista, filaPaginas } = require("../../paneles/menuPaginado");
-const {
-    pantallaAdmin,
-    boton,
-    fila,
-    filaBotones,
-    filaTexto,
-    filaPaginasTexto,
-    paginarFilasAdmin,
-    textoFilaAdmin,
-} = require("../pantallaAdmin");
+const { pantallaAdmin, boton, fila, filaBotones, filaTexto, filaPaginasTexto, paginarFilasAdmin } = require("../pantallaAdmin");
 
 const PAGINAS_PLEX_TROFEOS = "paneladmin_plex_trofeos_p_";
 const PAGINAS_BORRAR = "paneladmin_plex_trofeo_borrar_p_";
@@ -96,29 +87,39 @@ function textoCondiciones() {
     );
 }
 
-const costeAdmin = (t) => textoFilaAdmin({ titulo: lineaTrofeoAdmin(t) }).length;
+const costeAdmin = (t) => lineaTrofeoAdmin(t).length;
 
-function filasTrofeos(admin) {
+/** Las acciones de Trofeos en bloques, cada uno con su texto justo encima. */
+function elementosAccionesTrofeos(admin) {
     return [
+        fila({
+            titulo: `✍️ Trofeos de admin (${admin.length})`,
+            resumen: admin.length ? null : "Ninguno todavía. Con ➕ Crear trofeo: nombre, condición, recompensa y dificultad.",
+        }),
         filaBotones(
             boton("paneladmin_plex_trofeo_crear", "➕ Crear trofeo", ButtonStyle.Success),
             boton("paneladmin_plex_trofeo_borrar", "🗑️ Borrar trofeo", ButtonStyle.Danger, !admin.length),
-            boton("paneladmin_plex_anime", "🎌 Bibliotecas de anime", ButtonStyle.Secondary),
-            boton("paneladmin_plex_historial", "📼 Sincronizar ahora", ButtonStyle.Primary),
-        ),
-        filaBotones(
-            boton("paneladmin_plex_importacion", "🪙 % de la importación", ButtonStyle.Secondary),
-            boton("paneladmin_plex_gordos", "🎰 Roles de Gordos", ButtonStyle.Secondary),
-            boton("paneladmin_plex_idiomas", "🔍 Idiomas", ButtonStyle.Secondary),
-        ),
-        filaBotones(
-            boton("paneladmin_plex_trofeos", "🔄 Refrescar", ButtonStyle.Success),
-            boton("paneladmin_plex_home", "◀ Plex", ButtonStyle.Secondary),
         ),
     ];
 }
 
-/** Pantalla V2 de 🏆 Trofeos de Plex: contadores, acciones en filas, admin paginado y condiciones. */
+function bloquesAcciones() {
+    return [
+        fila({ titulo: "📦 Datos e importación" }),
+        filaBotones(
+            boton("paneladmin_plex_historial_trofeos", "📼 Sincronizar ahora", ButtonStyle.Primary),
+            boton("paneladmin_plex_importacion", "🪙 % de la importación", ButtonStyle.Secondary),
+            boton("paneladmin_plex_anime", "🎌 Bibliotecas de anime", ButtonStyle.Secondary),
+        ),
+        fila({ titulo: "🔎 Consultas" }),
+        filaBotones(
+            boton("paneladmin_plex_gordos", "🎰 Roles de Gordos", ButtonStyle.Secondary),
+            boton("paneladmin_plex_idiomas", "🔍 Idiomas", ButtonStyle.Secondary),
+        ),
+    ];
+}
+
+/** Pantalla V2 de 🏆 Trofeos de Plex: contadores, acciones en bloques con su texto encima y admin paginado. */
 function buildPlexTrofeos(guildId, pagina = 0, { aviso = "", gremio = "", sinDibujo = false } = {}) {
     const { porTipo, porDificultad, admin } = plexTrofeos.resumen(guildId);
     const pag = paginarFilasAdmin(admin, pagina, {
@@ -126,18 +127,8 @@ function buildPlexTrofeos(guildId, pagina = 0, { aviso = "", gremio = "", sinDib
         presupuesto: PRESUPUESTO_ADMIN,
         textoDe: costeAdmin,
     });
-    const vacio = admin.length
-        ? null
-        : `**Trofeos de admin (0)**\nNinguno todavía. Con ➕ Crear trofeo: nombre, condición, recompensa y dificultad.`;
-    const bloques = [
-        aviso,
-        textoEstadoTrofeos(guildId),
-        textoCreados(porTipo, porDificultad),
-        admin.length ? `**Trofeos de admin (${admin.length})**` : vacio,
-    ].filter(Boolean);
-    const filas = filasTrofeos(admin);
     const paginas = filaPaginasTexto(PAGINAS_PLEX_TROFEOS, pag);
-    if (paginas) filas.splice(2, 0, paginas);
+    const bloques = [aviso, textoEstadoTrofeos(guildId), textoCreados(porTipo, porDificultad)].filter(Boolean);
     return pantallaAdmin({
         seccion: "plex",
         titulo: "## 🏆 Trofeos de Plex",
@@ -146,9 +137,20 @@ function buildPlexTrofeos(guildId, pagina = 0, { aviso = "", gremio = "", sinDib
         gremio,
         sinDibujo,
         bloques,
-        elementos: [...pag.items.map((t) => fila({ titulo: lineaTrofeoAdmin(t) })), filaTexto(textoCondiciones())],
+        elementos: [
+            ...elementosAccionesTrofeos(admin),
+            ...(pag.items.length ? [filaTexto(pag.items.map(lineaTrofeoAdmin).join("\n"))] : []),
+            ...(paginas ? [paginas] : []),
+            ...bloquesAcciones(),
+            filaTexto(textoCondiciones()),
+        ],
         pie: pag.paginas > 1 ? `-# Página ${pag.pagina + 1}/${pag.paginas}` : null,
-        filas,
+        filas: [
+            filaBotones(
+                boton("paneladmin_plex_trofeos", "🔄 Refrescar", ButtonStyle.Success),
+                boton("paneladmin_plex_home", "◀ Plex", ButtonStyle.Secondary),
+            ),
+        ],
     });
 }
 
