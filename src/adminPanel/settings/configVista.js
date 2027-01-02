@@ -1,7 +1,8 @@
-// ⚙️ Config Global (#1353): portada por filas en Components V2, con una fila por apartado y su botón, más el
-// mantenimiento fijo (con su estado visible), paginación por presupuesto y vuelta a la portada del panel. Los datos son
+// ⚙️ Config Global (#1353): portada por filas en Components V2, con una fila por apartado y su botón, el desplegable
+// «Ir a un apartado…» en todas las páginas, mantenimiento fijo (con su estado visible), paginación por presupuesto y
+// vuelta a la portada del panel. Los datos son
 // de solo lectura y con respaldo si fallan; los manejadores, reglas, permisos y auditoría siguen en botones.js.
-const { ButtonStyle } = require("discord.js");
+const { ButtonStyle, StringSelectMenuBuilder } = require("discord.js");
 const guildSettings = require("../../systems/guildSettings");
 const impuestos = require("../../systems/impuestos");
 const eventos = require("../../systems/eventos");
@@ -21,7 +22,9 @@ const {
 } = require("../pantallaAdmin");
 
 const PAGINAS_CONFIG = "paneladmin_cfg_home_p_";
-const CONFIG_POR_PAGINA = 5;
+const SELECTOR_IR = "paneladmin_cfg_ir";
+const PLACEHOLDER_IR = "Ir a un apartado…";
+const CONFIG_POR_PAGINA = 4;
 const PRESUPUESTO_CONFIG = 2200;
 const OPCIONES_CONFIG = { tamano: CONFIG_POR_PAGINA, presupuesto: PRESUPUESTO_CONFIG, textoDe: textoFilaAdmin };
 const SIN_RESUMEN = "Sin resumen disponible";
@@ -194,15 +197,26 @@ const filaApartado = (entrada) =>
         boton: boton(entrada.customId, "Abrir ▸", ButtonStyle.Secondary),
     });
 
+/** Desplegable «Ir a un apartado…» con los 18 apartados (mismo orden, etiquetas y emojis que las filas). */
+function filaSelectorApartado(entradas) {
+    const menu = new StringSelectMenuBuilder()
+        .setCustomId(SELECTOR_IR)
+        .setPlaceholder(PLACEHOLDER_IR)
+        .addOptions(entradas.map((e) => ({ label: recortar(e.titulo, 100), value: e.customId })));
+    return filaBotones(menu);
+}
+
 /**
  * Pantalla de Config Global en Components V2: cabecera dibujada, fila de sección abierta, mantenimiento siempre visible,
- * una fila por apartado (paginadas de 5 en 5) y abajo el mensaje de mantenimiento y refrescar.
+ * una fila por apartado (paginadas de 4 en 4), el desplegable para ir a cualquiera y abajo el mensaje de mantenimiento y refrescar.
  */
 function buildConfigHome(guildId, { pagina = 0, gremio = "", aviso = "" } = {}) {
     const mant = guildSettings.getSettings(guildId).mantenimiento;
-    const pag = paginarFilasAdmin(entradasConfig(guildId), pagina, OPCIONES_CONFIG);
+    const entradas = entradasConfig(guildId);
+    const pag = paginarFilasAdmin(entradas, pagina, OPCIONES_CONFIG);
     const bloques = [aviso, mant.activo ? "🚨 **Mantenimiento ACTIVO**: solo los admins pueden usar el bot." : ""].filter(Boolean);
     const filas = [
+        filaSelectorApartado(entradas),
         filaBotones(
             boton("paneladmin_cfg_mantenimiento_msg", "✏️ Mensaje de mantenimiento", ButtonStyle.Secondary),
             boton("paneladmin_cfg_home", "🔄 Refrescar", ButtonStyle.Primary),
@@ -226,4 +240,4 @@ function buildConfigHome(guildId, { pagina = 0, gremio = "", aviso = "" } = {}) 
     });
 }
 
-module.exports = { PAGINAS_CONFIG, OPCIONES_CONFIG, entradasConfig, resumenEventos, buildConfigHome };
+module.exports = { PAGINAS_CONFIG, SELECTOR_IR, PLACEHOLDER_IR, OPCIONES_CONFIG, entradasConfig, resumenEventos, buildConfigHome };

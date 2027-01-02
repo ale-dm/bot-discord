@@ -14,7 +14,14 @@ const {
     handleStringSelect: handleLevelsStringSelect,
     handleChannelSelect: handleLevelsChannelSelect,
 } = require("../../adminPanel/levels");
-const { handleSettingsButton, handleSettingsModal, handleSettingsStringSelect } = require("../../adminPanel/settings");
+const {
+    buildConfigHome,
+    entradasConfig,
+    SELECTOR_IR,
+    handleSettingsButton,
+    handleSettingsModal,
+    handleSettingsStringSelect,
+} = require("../../adminPanel/settings");
 const { handleApuestasButton, handleApuestasChannelSelect, handleApuestasModal } = require("../../adminPanel/apuestas");
 const { handleCatalogoButton, handleCatalogoModal } = require("../../adminPanel/catalogo");
 const { handleSistemaButton, handleSistemaSelect, handleSistemaModal } = require("../../adminPanel/sistema");
@@ -93,6 +100,64 @@ function manejador(nombre, mensajeError, pasos, antes = null) {
     };
 }
 
+const PASOS_BOTON = [
+    handleAuditButton,
+    handleSettingsButton,
+    handleLevelsButton,
+    handlePlexButton,
+    handleSeerrButton,
+    handleBankButton,
+    handleApodosButton,
+    handlePerfilesButton,
+    handleApuestasButton,
+    handleCatalogoButton,
+    handleSistemaButton,
+    handleImpuestosButton,
+    handleClasificacionButton,
+    handleComunidadButton,
+    handleTicketsButton,
+    handleSonidosButton,
+    handlePaseButton,
+    handleRolesTempButton,
+    handleEstadisticasButton,
+    handleModeracionButton,
+    handleCalendarioButton,
+    handleEleccionesButton,
+    handleEconomiaExtraButton,
+];
+
+// El botón y el desplegable de Config Global comparten el mismo reparto, permisos y errores.
+const handleButton = manejador("handleButton", "Error al procesar botón.", PASOS_BOTON, async (client, interaction) =>
+    handleInicioButton(interaction),
+);
+
+/**
+ * Desplegable «Ir a un apartado…» de Config Global: reparte el apartado elegido por el mismo camino que su botón,
+ * con sus permisos y su manejo de errores. Solo acepta los 18 apartados de la portada.
+ */
+async function handleConfigIrSelect(interaction) {
+    if (interaction.customId !== SELECTOR_IR) return false;
+    const destino = interaction.values?.[0];
+    const permitidos = entradasConfig(interaction.guildId).map((e) => e.customId);
+    if (!permitidos.includes(destino)) {
+        await responderPantallaAdmin(
+            interaction,
+            () => buildConfigHome(interaction.guildId, { aviso: "❌ Ese apartado no existe.", gremio: interaction.guild?.name || "" }),
+            { edicion: true },
+        );
+        return true;
+    }
+    const comoBoton = new Proxy(interaction, {
+        get(objetivo, prop) {
+            if (prop === "customId") return destino;
+            const valor = Reflect.get(objetivo, prop, objetivo);
+            return typeof valor === "function" ? valor.bind(objetivo) : valor;
+        },
+    });
+    await handleButton(interaction.client, comoBoton);
+    return true;
+}
+
 module.exports = {
     componentHandlers: [
         { types: ["button"], prefixes: ["paneladmin_"], method: "handleButton" },
@@ -100,6 +165,7 @@ module.exports = {
         {
             types: ["stringSelect"],
             prefixes: [
+                "paneladmin_cfg_ir",
                 "paneladmin_levels_reward_search_pick_",
                 "paneladmin_levels_ventaja_sel",
                 "paneladmin_perfiles_",
@@ -164,36 +230,7 @@ module.exports = {
         }
     },
 
-    handleButton: manejador(
-        "handleButton",
-        "Error al procesar botón.",
-        [
-            handleAuditButton,
-            handleSettingsButton,
-            handleLevelsButton,
-            handlePlexButton,
-            handleSeerrButton,
-            handleBankButton,
-            handleApodosButton,
-            handlePerfilesButton,
-            handleApuestasButton,
-            handleCatalogoButton,
-            handleSistemaButton,
-            handleImpuestosButton,
-            handleClasificacionButton,
-            handleComunidadButton,
-            handleTicketsButton,
-            handleSonidosButton,
-            handlePaseButton,
-            handleRolesTempButton,
-            handleEstadisticasButton,
-            handleModeracionButton,
-            handleCalendarioButton,
-            handleEleccionesButton,
-            handleEconomiaExtraButton,
-        ],
-        async (client, interaction) => handleInicioButton(interaction),
-    ),
+    handleButton,
 
     handleModal: manejador("handleModal", "Error al procesar formulario.", [
         handleLevelsModal,
@@ -239,6 +276,7 @@ module.exports = {
     ]),
 
     handleStringSelect: manejador("handleStringSelect", "Error al procesar selector.", [
+        handleConfigIrSelect,
         handleAuditSelect,
         handleSettingsStringSelect,
         handlePerfilesStringSelect,

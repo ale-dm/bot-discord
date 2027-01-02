@@ -7,11 +7,11 @@ const paneladmin = require("../src/commands/admin/paneladmin");
 const dibujoAdmin = require("../src/adminPanel/dibujo");
 const guildSettings = require("../src/systems/guildSettings");
 const { paginarFilasAdmin, paginaDeItemAdmin, textoFilaAdmin } = require("../src/adminPanel/pantallaAdmin");
-const { PAGINAS_CONFIG } = require("../src/adminPanel/settings/vistas");
+const { PAGINAS_CONFIG, SELECTOR_IR, entradasConfig } = require("../src/adminPanel/settings/vistas");
 const { FLAG_V2 } = require("../src/paneles/v2Comun");
 const { limpiarCachesImagen } = require("../src/paneles/perfil/imagenBase");
 const { contarLimites } = require("./helpers/limitesV2");
-const { texto, ids, botones, filas } = require("./helpers/v2");
+const { texto, ids, botones, selects, filas } = require("./helpers/v2");
 
 let n = 0;
 const nuevoServidor = () => `g-admin-1353-${++n}`;
@@ -110,6 +110,15 @@ async function pulsar(customId, extra = {}) {
     return payload;
 }
 
+async function elegirEnSelector(valor, extra = {}) {
+    const i = interaccion({ customId: SELECTOR_IR, values: [valor], ...extra });
+    await paneladmin.handleStringSelect(i.client, i);
+    const payload = ultimo(i.editReply) || ultimo(i.update) || ultimo(i.followUp) || ultimo(i.reply);
+    expect(payload).toBeDefined();
+    comprobarV2(payload);
+    return payload;
+}
+
 async function paginasConfig(extra = {}) {
     const vistas = [];
     let id = "paneladmin_cfg_home";
@@ -173,7 +182,7 @@ describe("Config Global por filas", () => {
             ]),
         );
         expect(botones(primera).find((b) => b.custom_id === "paneladmin_cfg_mantenimiento").label).toBe("🛠️ Modo mantenimiento");
-        expect(botones(primera).filter((b) => b.label === "Abrir ▸")).toHaveLength(5);
+        expect(botones(primera).filter((b) => b.label === "Abrir ▸")).toHaveLength(4);
 
         const todos = vistas.flatMap((p) => ids(p));
         const destinos = todos.filter((id) => DESTINOS_CONFIG.includes(id));
@@ -212,6 +221,44 @@ describe("Config Global por filas", () => {
         expect(payload.files).toBeUndefined();
         expect(texto(payload)).toContain("## ⚙️ Configuración Global");
         expect(ids(payload)).toContain(DESTINOS_CONFIG[0]);
+    });
+});
+
+describe("desplegable Ir a un apartado…", () => {
+    test("está en todas las páginas con los 18 apartados en el mismo orden, etiquetas y emojis que las filas", async () => {
+        const g = nuevoServidor();
+        const entradas = entradasConfig(g);
+        for (const p of await paginasConfig({ guildId: g })) {
+            const selector = selects(p).find((s) => s.custom_id === SELECTOR_IR);
+            expect(selector).toBeDefined();
+            expect(selector.placeholder).toBe("Ir a un apartado…");
+            expect(selector.options.map((o) => o.value)).toEqual(DESTINOS_CONFIG);
+            expect(selector.options.map((o) => o.label)).toEqual(entradas.map((e) => e.titulo));
+            expect(selector.options.find((o) => o.value === "paneladmin_cfg_duende").label).toBe("🤖 Duende IA");
+            expect(selector.options.find((o) => o.value === "paneladmin_elec_home").label).toBe("🗳️ Elecciones");
+        }
+    });
+
+    test("elegir Elecciones o Duende abre su pantalla igual que pulsar su botón", async () => {
+        const g = nuevoServidor();
+        const elecciones = await elegirEnSelector("paneladmin_elec_home", { guildId: g });
+        expect(texto(elecciones)).toContain("🗳️ Elecciones a la presidencia");
+        expect(texto(elecciones)).toContain("Ajustes");
+        const eleccionesBoton = await pulsar("paneladmin_elec_home", { guildId: g });
+        expect(texto(eleccionesBoton)).toContain("🗳️ Elecciones a la presidencia");
+
+        const duende = await elegirEnSelector("paneladmin_cfg_duende", { guildId: g });
+        expect(texto(duende)).toContain("## 🤖 Duende IA");
+        expect(ids(duende)).toEqual(expect.arrayContaining(["paneladmin_cfg_duende_edit", "paneladmin_cfg_home"]));
+        const duendeBoton = await pulsar("paneladmin_cfg_duende", { guildId: g });
+        expect(texto(duendeBoton)).toContain("## 🤖 Duende IA");
+    });
+
+    test("un valor que no es de los 18 apartados no navega y repinta Config Global con aviso", async () => {
+        const g = nuevoServidor();
+        const p = await elegirEnSelector("paneladmin_bank_reset", { guildId: g });
+        expect(texto(p)).toContain("❌ Ese apartado no existe.");
+        expect(texto(p)).toContain("### ⚙️ Configuración global");
     });
 });
 
@@ -345,8 +392,19 @@ describe("límites y permisos", () => {
         }
     });
 
-    test("sin permiso de admin no se abren las páginas ni se ejecuta el mantenimiento", async () => {
+    test("sin permiso de admin no se abren las páginas ni se ejecuta el mantenimiento ni navega el desplegable", async () => {
         const g = nuevoServidor();
+        const selector = interaccion({
+            customId: SELECTOR_IR,
+            values: ["paneladmin_elec_home"],
+            guildId: g,
+            admin: false,
+        });
+        await paneladmin.handleStringSelect(selector.client, selector);
+        expect(ultimo(selector.reply).content).toBe("No tienes permisos.");
+        expect(selector.deferUpdate).not.toHaveBeenCalled();
+        expect(selector.update).not.toHaveBeenCalled();
+        expect(selector.editReply).not.toHaveBeenCalled();
         for (const id of ["paneladmin_cfg_home", `${PAGINAS_CONFIG}1`, "paneladmin_cfg_eventos", "paneladmin_cfg_mantenimiento"]) {
             const i = interaccion({ customId: id, guildId: g, admin: false });
             await paneladmin.handleButton(i.client, i);

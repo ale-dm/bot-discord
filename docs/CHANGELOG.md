@@ -1,3 +1,20 @@
+## 2027-01-02 (⚙️ Panel admin: desplegable «Ir a un apartado…» en Config Global, #1353)
+
+- **Desplegable en todas las páginas de Config Global** (`src/adminPanel/settings/configVista.js`): nuevo selector
+  `paneladmin_cfg_ir` con los 18 apartados en el mismo orden, etiquetas y emojis que las filas, para abrir cualquiera
+  (también Moderación, Calendario, Elecciones…) en dos pulsaciones desde el panel. Las filas con su botón **Abrir ▸**, la
+  paginación y los `customId` existentes se conservan; las filas pasan de 5 a 4 por página para que la pantalla siga
+  cabiendo en 40 componentes (antes de bajar filas salía en 41).
+- **Mismo reparto y permisos** (`src/commands/admin/paneladmin.js`): el manejador del selector comprueba que el valor sea
+  uno de los 18 apartados y lo reparte por `handleButton` con un `customId` equivalente, pasando por el mismo `isAdmin`,
+  las mismas secciones, errores y auditoría que su botón; el prefijo `paneladmin_cfg_ir` se añade a `componentHandlers`.
+  Un valor ajeno repinta Config Global con aviso.
+- **Tests, muestras y documentación**: `tests/adminPanel1353.test.js` cubre el desplegable en todas las páginas, que
+  Elecciones y Duende abren su pantalla igual que su botón, un valor no válido y el caso sin permiso de admin; límites con
+  textos largos sigue en verde. Ampliada `scripts/muestra-paneladmin.js` con muestras de portada, página 2 y Elecciones y
+  Duende abiertos desde el desplegable. Actualizados `docs/FUNCIONALIDADES.md` y `docs/planificacion/TAREAS.md` (T-190).
+  Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (466 suites, 5637 tests).
+
 ## 2027-01-02 (⚙️ Panel admin: Configuración Global, mantenimiento y eventos por filas, #1353)
 
 - **Configuración Global por filas** en `src/adminPanel/settings/configVista.js` y `vistas.js`: la portada sale en

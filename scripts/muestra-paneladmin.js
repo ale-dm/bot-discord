@@ -13,7 +13,8 @@
 // las de Recompensas y Ventajas de #1352 (filas con su acción, sin recompensas, rol borrado, quitar desde la fila,
 // búsqueda paginada y sesión caducada, 80 recompensas, ventajas normales y con escalones largos paginadas) y las de
 // Config Global y Eventos de #1353 (portada por filas con mantenimiento, activo y con textos largos, eventos inactivos,
-// activos y en marcha cruzando la medianoche, y el resultado del mensaje de mantenimiento).
+// activos y en marcha cruzando la medianoche, el resultado del mensaje de mantenimiento y Elecciones o Duende abiertos
+// desde el desplegable «Ir a un apartado…»).
 // Además saca las cabeceras dibujadas por sección
 // de la base visual (#1345), con su caso de servidor sin nombre y con nombre muy largo. Todo sale de los payloads
 // reales de los manejadores de /paneladmin (con su adaptador V2), con datos inventados y BD en memoria, sin Discord.
@@ -969,10 +970,27 @@ async function guardarPanel1353() {
         await paneladmin.handleModal(it.client, it);
         await guardarPantalla(archivo, nombre, ultimo(it.editReply) || ultimo(it.update) || ultimo(it.reply));
     };
+    const selector = async (archivo, nombre, guildId, valor) => {
+        const it = interaccion1353(guildId, { customId: "paneladmin_cfg_ir", values: [valor] });
+        await paneladmin.handleStringSelect(it.client, it);
+        await guardarPantalla(archivo, nombre, ultimo(it.editReply) || ultimo(it.update));
+    };
 
     const g = `${base}-config`;
     await boton("1353-01-config-global", "Panel admin · Configuración Global por filas", g, "paneladmin_cfg_home");
     await boton("1353-02-config-global-pagina-2", "Panel admin · Configuración Global: página 2", g, "paneladmin_cfg_home_p_1");
+    await selector(
+        "1353-10-config-global-selector-elecciones",
+        "Panel admin · Elecciones abiertas desde el desplegable Ir a un apartado…",
+        g,
+        "paneladmin_elec_home",
+    );
+    await selector(
+        "1353-11-config-global-selector-duende",
+        "Panel admin · Duende IA abierto desde el desplegable Ir a un apartado…",
+        g,
+        "paneladmin_cfg_duende",
+    );
     await boton(
         "1353-03-config-global-mantenimiento",
         "Panel admin · Configuración Global con mantenimiento activo",

@@ -1,7 +1,7 @@
 const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
 const guildSettings = require("../../systems/guildSettings");
 const { pantallaAdmin, boton, fila, filaBotones } = require("../pantallaAdmin");
-const { PAGINAS_CONFIG, buildConfigHome } = require("./configVista");
+const { PAGINAS_CONFIG, SELECTOR_IR, OPCIONES_CONFIG, entradasConfig, buildConfigHome } = require("./configVista");
 const { JUEGOS_CASINO } = require("../../systems/guildSettings/definicion");
 const { CAMPOS_JUEGO, JUEGOS_POR_CAMPO, NOMBRES_JUEGO } = require("./casinoJuegos");
 const { fmtNumero } = require("../../core/formato");
@@ -281,6 +281,9 @@ module.exports = {
     JUEGOS_POR_CAMPO,
     navRow,
     PAGINAS_CONFIG,
+    SELECTOR_IR,
+    OPCIONES_CONFIG,
+    entradasConfig,
     buildConfigHome,
     hora,
     buildDuendePanel,
