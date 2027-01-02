@@ -2337,30 +2337,13 @@ async function guardarPanel1362() {
         liquidacion.liquidarApuestas = async () => resumen();
         await boton("1362-06-liquidar-resultado", "Panel admin · Resultado de liquidar ahora en V2 con vuelta", "paneladmin_apu_liquidar");
 
-        const muchos = Array.from({ length: 42 }, (_, k) => ({
-            deporte: ["laliga", "premier", "champions", "mundial", "eurocopa", "copa_rey", "europa"][k % 7],
-            home: `Equipo local ${k} ${"x".repeat(8)}`,
-            away: `Equipo visitante ${k}`,
-            marcador: `${(k % 4) + 1}-${k % 3}`,
-            apostantes: 3 + (k % 4),
-            ganadores: [`u${k}`, `v${k}`],
-            repartido: 400 + k * 10,
-        }));
-        liquidacion.liquidarApuestas = async () => resumen({ total: 126, pagadas: 84, fallidas: 42, partidos: muchos });
-        const paginasResultado = await seguir("paneladmin_apu_liquidar", g);
-        await guardarExtremos(
-            "1362-07-liquidar-muchos-resultados",
-            "Panel admin · Resultado de liquidar con muchos partidos (paginado)",
-            paginasResultado,
-        );
-
         liquidacion.liquidarApuestas = async () => null;
-        await boton("1362-08-liquidar-en-curso", "Panel admin · Liquidar ahora con otra liquidación en marcha", "paneladmin_apu_liquidar");
+        await boton("1362-07-liquidar-en-curso", "Panel admin · Liquidar ahora con otra liquidación en marcha", "paneladmin_apu_liquidar");
 
         liquidacion.liquidarApuestas = async () => {
             throw new Error("Falta ODDS_API_KEY en .env");
         };
-        await boton("1362-09-liquidar-error", "Panel admin · Liquidar ahora con error de la Odds API", "paneladmin_apu_liquidar");
+        await boton("1362-08-liquidar-error", "Panel admin · Liquidar ahora con error de la Odds API", "paneladmin_apu_liquidar");
     } finally {
         liquidacion.liquidarApuestas = liquidarOriginal;
         enviosApuestas.avisarGanadores = avisarOriginal;

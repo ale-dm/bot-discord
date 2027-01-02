@@ -1,25 +1,26 @@
 ## 2027-01-02 (⚽ Panel admin: apuestas por secciones, #1362)
 
-- **⚽ Apuestas por secciones en Components V2** en `src/adminPanel/apuestas/vistas.js` y `apuestas/resultado.js` (la
-  lógica, los formularios, los ids de siempre y la auditoría siguen en `apuestas.js` y `apuestas/botones.js`): la
+- **⚽ Apuestas por secciones en Components V2** en `src/adminPanel/apuestas/vistas.js` (la lógica, los formularios,
+  los ids de siempre y la auditoría siguen en `apuestas.js` y `apuestas/botones.js`): la
   portada lleva su cabecera dibujada, el resumen por apartados (**⏳ Apuestas pendientes** por deporte, **🧾 Quinielas
   abiertas** con jugadores y bote y **↩️ Caducados (7 días)**) y una fila por acción con su botón (**💸 Liquidar
   ahora**, **🚦 Límites por jugador**, **🏆 Premios de la liga**, **🧾 Crear quiniela** y **📢 Avisos**), más
   **🔄 Refrescar** y **◀ Panel principal**. **🧾 Crear quiniela** enseña los 7 deportes en filas paginadas de 6 en 6
   con su estado y su botón; **📢 Avisos** enseña en filas canal de resultados, no publicar (deshabilitado sin canal),
   recordatorio y partido destacado. **💸 Liquidar ahora** conserva las mismas llamadas, orden y auditoría y pinta el
-  resultado en V2 con vuelta a **◀ Apuestas**, paginado sin recortes cuando hay muchos partidos; la liquidación en
-  curso, el error y el resultado de crear la quiniela también salen en V2. Los prompts y modales quedan intactos y
+  resultado en V2 con vuelta a **◀ Apuestas**, con el mismo resumen de siempre (de `resumenLiquidacion` en
+  `src/discord/mensajes/apuestas.js`, sin detalle de partidos ni paginación); la liquidación en curso, el error y el
+  resultado de crear la quiniela también salen en V2. Los prompts y modales quedan intactos y
   todos los `customId` anteriores siguen funcionando, también desde mensajes ya abiertos; sin permiso de admin no se
   abre ni se ejecuta nada. Las pantallas caben en 40 componentes y 4.000 caracteres contando etiquetas.
 - **Tests, muestras y documentación**: nuevo `tests/adminPanel1362.test.js` (resumen vacío y con los 7 deportes,
   crear quiniela paginada y con auditoría, avisos, modales con su aviso y validación, liquidación con llamadas y orden
-  exactos, resultado paginado, en curso, error, API de fuera sin responder, doble pulsación, mensajes anteriores y
-  permisos). Ampliado `scripts/muestra-paneladmin.js` (con `--solo-1362`) y muestras en
-  `/var/tmp/dev/opencode/muestras-1362-1798893523/` (`1362-01-apuestas-home` a `1362-09-liquidar-error`, PNG y HTML).
+  exactos, resultado con pagos, sin nada pendiente, en curso y error, API de fuera sin responder, doble pulsación,
+  mensajes anteriores y permisos). Ampliado `scripts/muestra-paneladmin.js` (con `--solo-1362`) y muestras en
+  `/var/tmp/dev/opencode/muestras-1362-1798894248/` (`1362-01-apuestas-home` a `1362-08-liquidar-error`, PNG y HTML).
   Actualizados `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md`, `docs/planificacion/TAREAS.md` (T-199, más las
   filas que faltaban de T-196 y T-197) y el mapa del panel. Sin migraciones. `nice -n 19 ionice -c 3 npm run check --
-  --maxWorkers=2` en verde (475 suites, 5783 tests).
+  --maxWorkers=2` en verde (475 suites, 5784 tests).
 
 ## 2027-01-02 (🏷️💱🎟️ Panel admin: ofertas, precios y códigos por filas, #1361)
 

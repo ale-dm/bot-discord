@@ -15,7 +15,6 @@ const { FLAG_V2 } = require("../src/paneles/v2Comun");
 const { limpiarCachesImagen } = require("../src/paneles/perfil/imagenBase");
 const { contarLimites } = require("./helpers/limitesV2");
 const { texto, ids, botones, selects, filas } = require("./helpers/v2");
-const { _vaciarResultados } = require("../src/adminPanel/apuestas/resultado");
 
 const ADMIN = "123456789012345678";
 const PERMISOS = { has: (p) => p === "Administrator" };
@@ -186,7 +185,6 @@ const resumenBase = (extra = {}) => ({
 beforeEach(() => {
     limpiar();
     limpiarCachesImagen();
-    _vaciarResultados();
     jest.spyOn(dibujoAdmin, "renderizarCabecera").mockResolvedValue(Buffer.from("png-cabecera"));
 });
 
@@ -411,7 +409,11 @@ describe("📢 Avisos de apuestas en filas", () => {
 describe("💸 Liquidar ahora", () => {
     test("hace las mismas llamadas en el mismo orden, audita igual y pinta el resultado V2 con vuelta", async () => {
         const g = nuevoServidor();
-        const resumen = resumenBase();
+        const resumen = resumenBase({
+            caducados: 1,
+            reembolsos: 2,
+            retosCerrados: [{ creador: "u1", rival: "u2", partido: "Local vs Visitante", ganador: "u1", premio: 10 }],
+        });
         const orden = [];
         const liquidar = jest.spyOn(liquidacion, "liquidarApuestas").mockImplementation(async (opts) => {
             orden.push(["liquidar", opts]);
@@ -440,17 +442,51 @@ describe("💸 Liquidar ahora", () => {
         expect(i.editReply).toHaveBeenCalledTimes(1);
 
         const t = texto(payload);
-        expect(t).toContain("Pago de apuestas deportivas");
+        expect(t).toContain("💸 Pago de apuestas deportivas");
         expect(t).toContain("🏆 **Apuestas ganadoras:** 2");
         expect(t).toContain("❌ **Apuestas perdedoras:** 1");
         expect(t).toContain("📊 **Total procesadas:** 3");
         expect(t).toContain("🗓️ **Partidos finalizados:** 1");
         expect(t).toContain("🧾 **Quinielas cerradas:** 1");
         expect(t).toContain("🎁 **Premios quiniela repartidos:** 500");
-        expect(t).toContain("Betis 2-1 Sevilla");
-        expect(t).toContain("Quiniela Jornada 10");
+        expect(t).toContain("↩️ **Sin resultado (más de 3 días):** 1 · **apuestas reembolsadas:** 2");
+        expect(t).toContain("⚔️ **Retos a partidos cerrados:** 1");
+        expect(t).toContain("**Deportes procesados:**\n• LaLiga 🇪🇸: **1** partidos");
+        expect(t).toContain("✅ Procesamiento completado.");
+        expect(t).not.toContain("Betis");
+        expect(t).not.toContain("Quiniela Jornada 10");
+        expect(t).not.toContain("Partidos cerrados");
+        expect(ids(payload)).not.toEqual(expect.arrayContaining([expect.stringMatching(/^paneladmin_apu_liq_p_/)]));
         expect(ids(payload)).toContain("paneladmin_apu_home");
         expect(botones(payload).find((b) => b.custom_id === "paneladmin_apu_home").label).toBe("◀ Apuestas");
+        expect(payload.components[0].toJSON().accent_color).toBe(0x27ae60);
+    });
+
+    test("sin nada pendiente muestra el resumen de siempre en azul y sin paginar", async () => {
+        const g = nuevoServidor();
+        const vacio = resumenBase({
+            total: 0,
+            pagadas: 0,
+            fallidas: 0,
+            partidosProcesados: {},
+            quinielasCerradas: 0,
+            premiosQuiniela: 0,
+            caducados: 0,
+            reembolsos: 0,
+            partidos: [],
+            quinielas: [],
+        });
+        jest.spyOn(liquidacion, "liquidarApuestas").mockResolvedValue(vacio);
+        jest.spyOn(enviosApuestas, "avisarGanadores").mockResolvedValue();
+        jest.spyOn(enviosApuestas, "anunciarResultados").mockResolvedValue();
+        jest.spyOn(retos, "actualizarMensajes").mockResolvedValue();
+        const p = await cerrar("paneladmin_apu_liquidar", { guildId: g });
+        const t = texto(p);
+        expect(t).toContain("📊 **Total procesadas:** 0");
+        expect(t).toContain("📋 No había apuestas pendientes de pago.");
+        expect(t).not.toContain("✅ Procesamiento completado.");
+        expect(t).not.toContain("Deportes procesados");
+        expect(p.components[0].toJSON().accent_color).toBe(0x2980b9);
     });
 
     test("liquidación en curso, error y doble pulsación salen en V2 con vuelta y sin envíos", async () => {
@@ -485,7 +521,7 @@ describe("💸 Liquidar ahora", () => {
         expect(anunciar).toHaveBeenCalledTimes(2);
     });
 
-    test("un resultado con muchos partidos se pagina sin recortar, con páginas válidas y vuelta a Apuestas", async () => {
+    test("un resultado con muchos partidos no se pagina ni añade detalle de partidos o quinielas", async () => {
         const g = nuevoServidor();
         const partidos = Array.from({ length: 45 }, (_, k) => ({
             deporte: k % 2 ? "premier" : "laliga",
@@ -501,34 +537,15 @@ describe("💸 Liquidar ahora", () => {
         jest.spyOn(enviosApuestas, "anunciarResultados").mockResolvedValue();
         jest.spyOn(retos, "actualizarMensajes").mockResolvedValue();
 
-        const primera = await cerrar("paneladmin_apu_liquidar", { guildId: g });
-        expect(texto(primera)).toContain("Página 1/");
-        expect(texto(primera)).not.toContain("No había apuestas pendientes de pago");
-        const idPagina = ids(primera).find((x) => /^paneladmin_apu_liq_p_[a-z0-9]+_\d+$/.test(x));
-        expect(idPagina).toBeDefined();
-        const token = idPagina.slice("paneladmin_apu_liq_p_".length, idPagina.lastIndexOf("_"));
-        const vistas = [primera];
-        let id = siguientePagina(primera);
-        for (let k = 0; k < 20 && id; k++) {
-            const p = await cerrar(id, { guildId: g });
-            vistas.push(p);
-            id = siguientePagina(p);
-        }
-        expect(vistas.length).toBeGreaterThan(1);
-        const todo = vistas.map(texto).join("\n");
-        for (const p of partidos) expect(todo).toContain(p.home);
-        expect(todo).toContain(`Página ${vistas.length}/${vistas.length}`);
-
-        const ultima = vistas.at(-1);
-        const fuera = await cerrar(`paneladmin_apu_liq_p_${token}_99`, { guildId: g });
-        expect(texto(fuera)).toBe(texto(ultima));
-
-        const dos = await cerrar(`paneladmin_apu_liq_p_${token}_1`, { guildId: g });
-        comprobarV2(dos, "página repetida");
-        _vaciarResultados();
-        const expirada = await cerrar(`paneladmin_apu_liq_p_${token}_0`, { guildId: g });
-        expect(texto(expirada)).toMatch(/ya no está disponible/);
-        expect(ids(expirada)).toContain("paneladmin_apu_home");
+        const p = await cerrar("paneladmin_apu_liquidar", { guildId: g });
+        const t = texto(p);
+        expect(t).toContain("💸 Pago de apuestas deportivas");
+        expect(t).toContain("✅ Procesamiento completado.");
+        expect(t).not.toContain("Equipo local 0");
+        expect(t).not.toContain("Betis");
+        expect(t).not.toContain("Página");
+        expect(ids(p)).not.toEqual(expect.arrayContaining([expect.stringMatching(/^paneladmin_apu_liq_p_/)]));
+        expect(botones(p).some((b) => b.label === "▶" || b.label === "◀")).toBe(false);
     });
 
     test("la API de fuera no responde: la liquidación real termina sin romper y sale en V2", async () => {

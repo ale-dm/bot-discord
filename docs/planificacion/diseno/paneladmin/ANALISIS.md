@@ -252,7 +252,7 @@ en cuenta porque el panel los crea, edita o repinta:
 Otros usos de paneles compartidos dentro del panel:
 - `menús` / paginación: `src/paneles/menuPaginado.js` (`paginaDeLista`, `filaPaginas`, `paginaDeId`), `src/paneles/filas.js` (`trozos`), `src/paneles/v2Comun.js` (`boton`) — utilidades sin payload propio.
 - `src/paneles/estadisticas.js` (`textoResumen`, `imagen`): genera el PNG de la gráfica para `adminPanel/estadisticas.js`.
-- `src/discord/mensajes/apuestas.js` (`resumenEmbed`): resultado de `liquidarAhora`.
+- `src/discord/mensajes/apuestas.js` (`resumenLiquidacion`): resultado de `liquidarAhora`.
 - `src/discord/mensajes/resumenSemanal.js` (`embedResumen`): vista previa de `paneladmin_sis_resumen`.
 - `src/services/vozMuestra.js` (`enviarMuestra`): audio adjunto en `paneladmin_sis_voz` y `paneladmin_cfg_duende_voz_muestra`.
 - `src/paneles/duendeAcciones.js`, `src/perfil/tiendaExtras.js` y `src/commands/admin/mensaje.js`: solo mencionan `/paneladmin` en textos; no pintan en el panel.

@@ -6,9 +6,11 @@ const { ButtonStyle } = require("discord.js");
 const repo = require("../../repositorios/apuestas");
 const guildSettings = require("../../systems/guildSettings");
 const { DEPORTES } = require("../../services/oddsApi");
+const { resumenLiquidacion } = require("../../discord/mensajes/apuestas");
 const {
     COLOR_EXITO,
     COLOR_ERROR,
+    COLOR_AVISO,
     pantallaAdmin,
     pantallaResultadoAdmin,
     boton,
@@ -266,6 +268,38 @@ function buildResultadoQuiniela(r, { gremio = "" } = {}) {
     });
 }
 
+/** Resultado (o error) de 💸 Liquidar ahora: el resumen de siempre en V2 y con vuelta a ⚽ Apuestas. */
+function buildResultadoLiquidacion({ resumen = null, error = null, enCurso = false, gremio = "" } = {}) {
+    if (error) {
+        return pantallaResultadoAdmin({
+            titulo: `❌ ${error.message || error}`,
+            detalle: "La liquidación no se ha completado.",
+            color: COLOR_ERROR,
+            volverId: "paneladmin_apu_home",
+            volverEtiqueta: ETIQUETA_VOLVER,
+            gremio,
+        });
+    }
+    if (enCurso) {
+        return pantallaResultadoAdmin({
+            titulo: "⏳ Ya hay una liquidación en marcha, prueba en un momento.",
+            color: COLOR_AVISO,
+            volverId: "paneladmin_apu_home",
+            volverEtiqueta: ETIQUETA_VOLVER,
+            gremio,
+        });
+    }
+    const { titulo, texto, color } = resumenLiquidacion(resumen);
+    return pantallaResultadoAdmin({
+        titulo,
+        detalle: texto,
+        color,
+        volverId: "paneladmin_apu_home",
+        volverEtiqueta: ETIQUETA_VOLVER,
+        gremio,
+    });
+}
+
 module.exports = {
     PAGINAS_CREAR,
     MAX_POR_PAGINA,
@@ -273,4 +307,5 @@ module.exports = {
     buildApuestasAvisos,
     buildCrearQuiniela,
     buildResultadoQuiniela,
+    buildResultadoLiquidacion,
 };

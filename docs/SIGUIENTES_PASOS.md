@@ -197,12 +197,11 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   🎟️ Códigos canjeables en `catalogoExtrasVistas.js` (la lógica sigue en `catalogoExtras.js`): ofertas y códigos en
   filas paginadas de 6 en 6 con su estado y su botón, pantalla de ajustes de precios por filas, formularios intactos y
   **🏷️ Oferta temporal** desde la ficha con el ID puesto que vuelve a la ficha al guardar; con ella queda cerrada la
-  fase 6 de #1370. #1362 rehace por filas ⚽ Apuestas en `apuestas/vistas.js` y `apuestas/resultado.js` (la lógica sigue
-  en `apuestas.js` y `apuestas/botones.js`): cabecera dibujada, resumen por apartados (pendientes, quinielas abiertas y
-  caducados) y una fila por acción con su botón (límites, premios, crear quiniela, avisos y liquidar); crear quiniela
-  con los 7 deportes en filas paginadas de 6 en 6 y avisos en su pantalla; resultado de liquidar en V2 con vuelta y
-  paginado si hay muchos partidos, errores y liquidación en curso también en V2, conservando ids, formularios, reglas,
-  cobros y auditoría. Sigue la fase 7 con #1363 (Plex) y #1364 (Seerr), y las pruebas manuales en Discord (T-181 a
+  fase 6 de #1370. #1362 rehace por filas ⚽ Apuestas en `apuestas/vistas.js` (la lógica sigue en `apuestas.js` y
+  `apuestas/botones.js`): cabecera dibujada, resumen por apartados (pendientes, quinielas abiertas y caducados) y una
+  fila por acción con su botón (límites, premios, crear quiniela, avisos y liquidar); crear quiniela con los 7 deportes
+  en filas paginadas de 6 en 6 y avisos en su pantalla; resultado de liquidar en V2 con el mismo resumen de siempre y
+  vuelta, errores y liquidación en curso también en V2, conservando ids, formularios, reglas, cobros y auditoría. Sigue la fase 7 con #1363 (Plex) y #1364 (Seerr), y las pruebas manuales en Discord (T-181 a
   T-199).
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
   bot por nivel (`src/systems/ventajas.js`). Los roles de administración ya solo dan acceso a canales.
@@ -220,7 +219,7 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   `117_voz_frases`, la `118_voz_diccionario`, la `119_casino_acl` y la `120_perfil_tarjeta`); la siguiente libre es la
   `121`; se mira siempre en `src/core/migrations`.
 - **Agentes**: Claude orquesta desde T3 Code y DeepSeek (`programador`) hace las tareas; se empieza con `/tarea <issue>`. Ver [AGENTS.md](../AGENTS.md).
-- `npm run check` (lint y formato con Bun, con los límites de `eslint.config.js`, y Jest): 5.783 tests. Con la máquina cargada fallan a veces
+- `npm run check` (lint y formato con Bun, con los límites de `eslint.config.js`, y Jest): 5.784 tests. Con la máquina cargada fallan a veces
   los de rendimiento y los que lanzan otro proceso (`plex:check`); pasan al repetirlos.
 
 ## 2. Lo primero, en este orden

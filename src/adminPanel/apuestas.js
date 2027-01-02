@@ -3,8 +3,7 @@
 // competición (también está en la propia quiniela), el canal donde se publican los resultados (y el ⭐ partido destacado
 // del día), el recordatorio por DM antes de cada partido, los 🚦 límites por jugador (tope diario y máximo por partido,
 // F-AP-09) y los 🏆 premios de la liga de pronósticos.
-// La presentación V2 está en apuestas/vistas.js, apuestas/resultado.js y apuestas/botones.js; este fichero reúne los
-// selectores y modales.
+// La presentación V2 está en apuestas/vistas.js y apuestas/botones.js; este fichero reúne los selectores y modales.
 const { MessageFlags } = require("discord.js");
 const adminAudit = require("../systems/adminAudit");
 const guildSettings = require("../systems/guildSettings");

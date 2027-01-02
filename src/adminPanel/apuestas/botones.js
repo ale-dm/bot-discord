@@ -1,5 +1,6 @@
 // Panel admin → ⚽ Apuestas, botones: refrescar, avisos (canal, recordatorio, destacado), límites, premios, crear
 // quiniela por deporte, liquidar ahora (resultado en V2 con vuelta) y la pantalla de crear quiniela.
+// (Sin paginación de resultados: el resumen de liquidar cabe en una sola pantalla.)
 const { ActionRowBuilder, ChannelSelectMenuBuilder, ChannelType, MessageFlags } = require("discord.js");
 const adminAudit = require("../../systems/adminAudit");
 const guildSettings = require("../../systems/guildSettings");
@@ -7,8 +8,14 @@ const { simpleModal, modalConCampos, SI_NO_NUMERICO } = require("../common");
 const { createLogger } = require("../../core/logger");
 const { paginaDeId } = require("../../paneles/menuPaginado");
 const { responderPantallaAdmin } = require("../pantallaAdmin");
-const { PAGINAS_CREAR, buildApuestasHome, buildApuestasAvisos, buildCrearQuiniela, buildResultadoQuiniela } = require("./vistas");
-const { buildResultadoLiquidacion, buildPaginaResultado, parsearPaginaResultado } = require("./resultado");
+const {
+    PAGINAS_CREAR,
+    buildApuestasHome,
+    buildApuestasAvisos,
+    buildCrearQuiniela,
+    buildResultadoQuiniela,
+    buildResultadoLiquidacion,
+} = require("./vistas");
 
 const log = createLogger("PanelAdmin");
 const gremioDe = (interaction) => interaction.guild?.name || "";
@@ -150,12 +157,6 @@ async function crearQuiniela(interaction) {
     return true;
 }
 
-async function mostrarPaginaResultado(interaction, { token, pagina }) {
-    await responderPantallaAdmin(interaction, () => buildPaginaResultado(token, pagina, { gremio: gremioDe(interaction) }), {
-        edicion: true,
-    });
-}
-
 async function handleApuestasButton(interaction) {
     const id = interaction.customId;
     if (id === "paneladmin_apu_home") {
@@ -173,11 +174,6 @@ async function handleApuestasButton(interaction) {
     const paginaCrear = paginaDeId(PAGINAS_CREAR, id);
     if (paginaCrear !== null) {
         await mostrarCrear(interaction, paginaCrear);
-        return true;
-    }
-    const paginaResultado = parsearPaginaResultado(id);
-    if (paginaResultado) {
-        await mostrarPaginaResultado(interaction, paginaResultado);
         return true;
     }
     const accionAviso = BOTONES_AVISOS.get(id);
