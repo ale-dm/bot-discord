@@ -1,3 +1,28 @@
+## 2027-01-02 (🎭 Panel admin: Recompensas y Ventajas por filas, #1352)
+
+- **Recompensas por filas** en `src/adminPanel/niveles/recompensas.js` (pantalla en `recompensasVista.js` para no pasar
+  de 400 líneas): cada recompensa sale en su fila con nivel, rol, emoji y descripción (o «Sin descripción · se muestra
+  como rango»), aviso si el rol ya no existe en el servidor y su botón **➖ Quitar** de fila, las acciones generales de
+  siempre en filas inferiores y paginadas de 5 en 5 sin recortar; pulsar dos veces seguidas el quitar de una fila avisa
+  sin romper ni auditar de más, y el **🗑️ Quitar** con rol vacío sigue quitando todas las de un nivel. La búsqueda de rol
+  por nombre sale en Components V2 paginada de 25 en 25 conservando su sesión (**Sesión caducada** si no existe) y los
+  formularios de añadir por ID, descripción y quitar vuelven a la página de la recompensa con su aviso (o a V2 en privado
+  si no vienen de un mensaje). Se conservan todos los `customId`, modales, validaciones y auditoría.
+- **Ventajas por filas** en `src/adminPanel/niveles/ventajas.js`: una fila por ventaja con su nombre, escalones legibles
+  (los del servidor) y **✏️ Editar**, más el desplegable `paneladmin_levels_ventaja_sel` de siempre (con más de 25
+  ventajas muestra las de la página actual); paginadas sin recortar (40 componentes / 4.000 caracteres en el peor caso,
+  también con escalones enormes o más de 40 ventajas). Guardar, restablecer por defecto o escalones inválidos responde
+  en V2 y vuelve a la página de la ventaja con el aviso o el error, con la misma auditoría y validaciones.
+- **Tests, muestras y documentación**: nuevos y actualizados `tests/adminRecompensasPanel.test.js`,
+  `tests/adminVentajasPanel.test.js` y `tests/adminPanel1352.test.js` (80 recompensas con descripciones largas, rol
+  borrado, sin recompensas, búsqueda paginada y caducada, quitar de fila dos veces, formulario desde la página 3,
+  ventajas largas y más de 40, permisos de admin); ampliado `scripts/muestra-paneladmin.js` con las muestras en
+  `/var/tmp/dev/opencode/muestras-1352-1798876337/` (`1352-01-recompensas-filas` a `1352-12-ventajas-largas-pagina-2`, en
+  PNG y HTML). Actualizados `docs/FUNCIONALIDADES.md`, `docs/planificacion/TAREAS.md` (T-189) y
+  `docs/SIGUIENTES_PASOS.md`. Decisiones: quitar de fila directo como en Ignorados, presupuesto de filas por longitud
+  real del texto y desplegable de ventajas por página cuando no caben 25. Sin migraciones.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (465 suites, 5623 tests).
+
 ## 2027-01-02 (📈 Panel admin: Niveles y XP por secciones, #1351)
 
 - **Portada de Niveles y XP por secciones** en `src/adminPanel/views.js` y `levels.js`: `paneladmin_levels_home` sale en

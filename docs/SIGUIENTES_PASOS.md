@@ -157,8 +157,11 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   por apartado y **Abrir ▸**, configuración por filas con su botón (canal borrado avisado), usuarios en filas con su
   acción y perfil en V2 privada, ignorados en filas paginadas de 5 en 5 con **➖ Quitar** / **✏️ Editar** y vuelta a la
   página de origen desde sus formularios, y vista previa de la curva paginada; conserva ids, validaciones, permisos y
-  auditoría, con `textoFilaAdmin` en `pantallaAdmin.js` para medir filas en las listas de la fase 4. Sigue la
-  fase 4 (#1352-#1354, recompensas/ventajas y Config Global) y las pruebas manuales en Discord (T-181 a T-188).
+  auditoría, con `textoFilaAdmin` en `pantallaAdmin.js` para medir filas en las listas de la fase 4. #1352 rehace por
+  filas 🎭 Recompensas (una fila por recompensa con **➖ Quitar**, acciones generales abajo, búsqueda de rol paginada y
+  formularios que vuelven a su página) y 🎁 Ventajas (una fila por ventaja con **✏️ Editar** y escalones legibles,
+  paginadas, más el selector de todas); conserva ids, búsqueda y «quitar todos». Sigue la fase 4 (#1353-#1354, Config
+  Global) y las pruebas manuales en Discord (T-181 a T-189).
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
   bot por nivel (`src/systems/ventajas.js`). Los roles de administración ya solo dan acceso a canales.
 - **Releases por versión**: desde #835 cada PR `developer → main` es una release con versión `vX.Y.Z` en `package.json`,
