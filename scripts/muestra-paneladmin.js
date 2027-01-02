@@ -2584,7 +2584,184 @@ async function guardarPanel1363() {
     }
 }
 
+async function guardarPanel1364() {
+    const seerr = require("../src/services/seerrClient");
+    const g = "g-muestra-1364";
+    const gSinConfigurar = "g-muestra-1364-sin-configurar";
+    const gLimiteCero = "g-muestra-1364-limite-cero";
+    const gSinCanales = "g-muestra-1364-sin-canales";
+    const gCien = "g-muestra-1364-cien";
+    const pulsar = async (guildId, customId, extra = {}) => {
+        const it = interaccion1360(guildId, { customId, ...extra });
+        await paneladmin.handleButton(it.client, it);
+        return ultimo(it.editReply) || ultimo(it.update) || ultimo(it.reply);
+    };
+    const boton = async (archivo, nombre, customId, guildId = g, extra = {}) => {
+        const payload = await pulsar(guildId, customId, extra);
+        await guardarPantalla(archivo, nombre, payload);
+        return payload;
+    };
+    const selectCanal = async (guildId, values, canalId, nombreCanal) => {
+        const it = interaccion1360(guildId, { customId: "paneladmin_seerr_channel_add_select", values });
+        it.guild.channels.cache.set(canalId, { id: canalId, name: nombreCanal });
+        await paneladmin.handleChannelSelect(it.client, it);
+        return ultimo(it.editReply) || ultimo(it.update) || ultimo(it.reply);
+    };
+    const modal = async (archivo, nombre, guildId, customId, valores) => {
+        const it = interaccion1360(guildId, {
+            customId,
+            fields: {
+                getTextInputValue: (k) => valores[k] ?? "",
+                getSelectedChannels: (k) => (valores[k] ? new Map([[valores[k], {}]]) : new Map()),
+            },
+        });
+        await paneladmin.handleModal(it.client, it);
+        const payload = ultimo(it.editReply) || ultimo(it.update) || ultimo(it.reply);
+        await guardarPantalla(archivo, nombre, payload);
+        return payload;
+    };
+    const conTest = async (archivo, nombre, result, guildId = g) => {
+        const original = seerr.testConnection;
+        seerr.testConnection = async () => result;
+        try {
+            await boton(archivo, nombre, "paneladmin_seerr_test", guildId);
+        } finally {
+            seerr.testConnection = original;
+        }
+    };
+    const seguir = async (primerId, guildId = g) => {
+        const paginas = [];
+        let id = primerId;
+        for (let i = 0; i < 60 && id; i++) {
+            const payload = await pulsar(guildId, id);
+            paginas.push(payload);
+            id = siguientePagina(payload);
+        }
+        return paginas;
+    };
+
+    guildSettings.setManySettings(g, {
+        "seerr.url": "http://seerr.local:5055",
+        "seerr.api_key": "clave-inventada-para-la-muestra",
+        "seerr.daily_request_limit": 5,
+        "seerr.avisar_disponible": true,
+        "plex.novedades_channel_id": "111111111111111111",
+    });
+    seerr.addAllowedChannel(g, "222222222222222222", "cine");
+    seerr.addAllowedChannel(g, "333333333333333333", "general");
+    guildSettings.setManySettings(gLimiteCero, {
+        "seerr.url": "http://seerr.local:5055",
+        "seerr.api_key": "clave-inventada-para-la-muestra",
+        "seerr.daily_request_limit": 0,
+        "seerr.avisar_disponible": false,
+    });
+    guildSettings.setManySettings(gSinCanales, {
+        "seerr.url": "http://seerr.local:5055",
+        "seerr.api_key": "clave-inventada-para-la-muestra",
+    });
+
+    await boton("1364-01-seerr-home", "Panel admin · Seerr: portada con una fila por ajuste y su botón", "paneladmin_seerr_home");
+    await boton(
+        "1364-02-seerr-sin-configurar",
+        "Panel admin · Seerr sin configurar y sin canales permitidos",
+        "paneladmin_seerr_home",
+        gSinConfigurar,
+    );
+    await boton(
+        "1364-03-seerr-limite-0",
+        "Panel admin · Seerr con límite diario 0 (sin límite) y avisos apagados",
+        "paneladmin_seerr_home",
+        gLimiteCero,
+    );
+    await boton(
+        "1364-04-seerr-canales",
+        "Panel admin · Seerr: subpantalla de canales con dos canales permitidos",
+        "paneladmin_seerr_canales",
+    );
+    await boton(
+        "1364-05-seerr-canales-sin-canales",
+        "Panel admin · Seerr: canales sin ninguno en la lista (Quitar y Sin restricción deshabilitados)",
+        "paneladmin_seerr_canales",
+        gSinCanales,
+    );
+    await boton(
+        "1364-06-seerr-canal-permitir-prompt",
+        "Panel admin · Seerr: prompt para permitir un canal en V2",
+        "paneladmin_seerr_channel_add",
+    );
+    const permitido = await selectCanal(g, ["444444444444444444"], "444444444444444444", "peticiones");
+    await guardarPantalla("1364-07-seerr-canal-permitido", "Panel admin · Seerr: canal permitido con vuelta a Canales", permitido);
+
+    await conTest("1364-08-seerr-test-ok", "Panel admin · Test de conexión con Seerr correcto", { ok: true, version: "2.1.0" });
+    await conTest("1364-09-seerr-test-fallido", "Panel admin · Test de conexión con Seerr fallido (ECONNREFUSED)", {
+        ok: false,
+        error: "connect ECONNREFUSED 127.0.0.1:5055",
+    });
+    await conTest("1364-10-seerr-sin-respuesta", "Panel admin · Test de conexión con Seerr que no responde (timeout)", {
+        ok: false,
+        error: "timeout of 10000ms exceeded",
+    });
+    await conTest(
+        "1364-11-seerr-sin-configurar-test",
+        "Panel admin · Test de conexión con Seerr sin configurar",
+        { ok: false, error: "Seerr no está configurado (falta SEERR_URL/SEERR_API_KEY)." },
+        gSinConfigurar,
+    );
+
+    await modal(
+        "1364-12-seerr-limite-guardado",
+        "Panel admin · Seerr: límite diario guardado con vuelta",
+        g,
+        "paneladmin_seerr_limit_modal",
+        {
+            limit: "15",
+        },
+    );
+    await modal("1364-13-seerr-limite-invalido", "Panel admin · Seerr: límite no válido con vuelta", g, "paneladmin_seerr_limit_modal", {
+        limit: "abc",
+    });
+    await modal(
+        "1364-14-seerr-quitar-canal",
+        "Panel admin · Seerr: canal quitado de la lista con vuelta",
+        g,
+        "paneladmin_seerr_channel_remove_modal",
+        {
+            channel_id: "333333333333333333",
+        },
+    );
+    await boton(
+        "1364-15-seerr-sin-restriccion",
+        "Panel admin · Seerr: sin restricción de canales con vuelta",
+        "paneladmin_seerr_channel_clear",
+    );
+    await boton(
+        "1364-16-seerr-avisos-apagados",
+        "Panel admin · Seerr con los avisos apagados y el botón para encenderlos",
+        "paneladmin_seerr_avisos",
+    );
+
+    for (let i = 0; i < 100; i++) {
+        const id = String(300000000000000000n + BigInt(i));
+        seerr.addAllowedChannel(gCien, id, `canal-${String(i).padStart(3, "0")}`);
+    }
+    await guardarExtremos(
+        "1364-17-seerr-muchos-canales",
+        "Panel admin · Seerr con 100 canales permitidos",
+        await seguir("paneladmin_seerr_canales", gCien),
+    );
+    await boton(
+        "1364-18-seerr-home-muchos-canales",
+        "Panel admin · Seerr: portada que resume 100 canales permitidos",
+        "paneladmin_seerr_home",
+        gCien,
+    );
+}
+
 async function main() {
+    if (process.argv.includes("--solo-1364")) {
+        await guardarPanel1364();
+        return;
+    }
     if (process.argv.includes("--solo-1363")) {
         await guardarPanel1363();
         return;
@@ -2681,6 +2858,7 @@ async function main() {
     await guardarPanel1361();
     await guardarPanel1362();
     await guardarPanel1363();
+    await guardarPanel1364();
 }
 
 main().catch((e) => {

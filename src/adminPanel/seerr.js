@@ -1,75 +1,49 @@
-const {
-    EmbedBuilder,
-    ActionRowBuilder,
-    ButtonBuilder,
-    ButtonStyle,
-    ChannelSelectMenuBuilder,
-    ChannelType,
-    MessageFlags,
-} = require("discord.js");
+// 🍿 Panel admin → Seerr (#1364): la portada y la subpantalla de canales en Components V2 (seerrVistas.js), con las
+// mismas acciones, permisos, reglas, formularios, auditoría y customId de siempre.
+const { MessageFlags } = require("discord.js");
 const seerrClient = require("../services/seerrClient");
 const guildSettings = require("../systems/guildSettings");
 const adminAudit = require("../systems/adminAudit");
 const { simpleModal, modalConCampos, canalElegido } = require("./common");
-const { paginaDeTexto, filaPaginasTexto, paginaDeId } = require("../paneles/menuPaginado");
+const { paginaDeId } = require("../paneles/menuPaginado");
+const { COLOR_EXITO, COLOR_ERROR, COLOR_AVISO, responderPantallaAdmin, responderFormulario } = require("./pantallaAdmin");
+const {
+    ID_CANALES,
+    PAGINAS_SEERR_CANALES,
+    buildSeerrHome,
+    buildSeerrCanales,
+    buildPromptCanal,
+    buildResultadoSeerr,
+    buildResultadoTest,
+} = require("./seerrVistas");
 
-const PAGINAS_SEERR = "paneladmin_seerr_home_p_";
-const PRESUPUESTO_SEERR = 3300;
+const PAGINAS_SEERR_HOME = "paneladmin_seerr_home_p_";
+const VOLVER_CANALES = { volverId: ID_CANALES, volverEtiqueta: "◀ Canales" };
 
-function navRow() {
-    return new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("paneladmin_seerr_home").setLabel("🔄 Refrescar").setStyle(ButtonStyle.Success),
-        new ButtonBuilder().setCustomId("paneladmin_home").setLabel("◀ Panel principal").setStyle(ButtonStyle.Secondary),
-    );
-}
+const gremioDe = (interaction) => interaction.guild?.name || "";
 
-function buildSeerrHome(guildId, pagina = 0) {
-    const { url, dailyRequestLimit } = seerrClient.getConfig(guildId);
-    const allowedChannels = seerrClient.getAllowedChannels(guildId);
-    const canalesTexto = allowedChannels.length ? allowedChannels.map((c) => `<#${c.channelId}>`).join(", ") : "todos (sin restricción)";
-    const cfg = guildSettings.getSettings(guildId);
-    const avisos = cfg.seerr.avisar_disponible
-        ? `sí, ${cfg.plex.novedades_channel_id ? `mencionando a quien lo pidió en <#${cfg.plex.novedades_channel_id}>` : "por DM (no hay canal de novedades de Plex)"}`
-        : "no";
-    const descripcion =
-        `Servidor Seerr: ${url || "no configurado"}\n` +
-        `Límite de peticiones por IA y por persona: ${dailyRequestLimit}/día\n` +
-        `Canales donde se puede pedir/buscar contenido: ${canalesTexto}\n` +
-        `Avisar cuando llega lo pedido ("ya está en Plex"): ${avisos}\n\n` +
-        `La atribución de quién pide qué se resuelve automáticamente: primero mirando el Discord ID que cada uno tenga guardado en su perfil de Seerr, y si no lo tiene, con el vínculo de Plex ya existente (🎬 Plex → Vincular).`;
-    const pag = paginaDeTexto(descripcion, PRESUPUESTO_SEERR, pagina);
-    const embed = new EmbedBuilder()
-        .setTitle("🍿 Seerr (peticiones de contenido)")
-        .setDescription(pag.texto)
-        .setColor(0x8e44ef)
-        .setTimestamp();
-    if (pag.paginas > 1) embed.setFooter({ text: `Página ${pag.pagina + 1}/${pag.paginas}` });
+const resultado = (interaction, titulo, { detalle = "", color = COLOR_EXITO, volverId, volverEtiqueta } = {}) =>
+    buildResultadoSeerr({ titulo, detalle, color, gremio: gremioDe(interaction), volverId, volverEtiqueta });
 
-    const row1 = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("paneladmin_seerr_test").setLabel("🔌 Test conexión").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId("paneladmin_seerr_limit").setLabel("🔢 Límite diario").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder()
-            .setCustomId("paneladmin_seerr_avisos")
-            .setLabel(cfg.seerr.avisar_disponible ? "🔕 No avisar al llegar" : "🔔 Avisar al llegar")
-            .setStyle(ButtonStyle.Secondary),
-    );
-    const row2 = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("paneladmin_seerr_channel_add").setLabel("📺 Permitir canal").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId("paneladmin_seerr_channel_remove").setLabel("➖ Quitar canal").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId("paneladmin_seerr_channel_clear").setLabel("🧹 Sin restricción").setStyle(ButtonStyle.Danger),
-    );
-    const paginas = filaPaginasTexto(PAGINAS_SEERR, pag);
-    return { embeds: [embed], components: paginas ? [row1, row2, paginas, navRow()] : [row1, row2, navRow()] };
-}
+const mostrarHome = (interaction) =>
+    responderPantallaAdmin(interaction, () => buildSeerrHome(interaction.guildId, { gremio: gremioDe(interaction) }), {
+        edicion: true,
+    });
+
+const mostrarCanales = (interaction, pagina = 0) =>
+    responderPantallaAdmin(interaction, () => buildSeerrCanales(interaction.guildId, { pagina, gremio: gremioDe(interaction) }), {
+        edicion: true,
+    });
 
 async function probarConexion(interaction, guildId) {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-    const result = await seerrClient.testConnection(guildId);
-    if (result.ok) {
-        await interaction.editReply(`✅ Conexión con Seerr correcta (v${result.version}).`);
-    } else {
-        await interaction.editReply(`❌ No se pudo conectar con Seerr: ${result.error}`);
+    let result;
+    try {
+        result = await seerrClient.testConnection(guildId);
+    } catch (e) {
+        result = { ok: false, error: e.message };
     }
+    await interaction.editReply(buildResultadoTest(result, { gremio: gremioDe(interaction) }));
     return true;
 }
 
@@ -77,23 +51,14 @@ async function alternarAvisos(interaction, guildId) {
     const activo = !guildSettings.getSettings(guildId).seerr.avisar_disponible;
     guildSettings.setSetting(guildId, "seerr.avisar_disponible", activo);
     adminAudit.logAdminAction({ guildId, actorId: interaction.user.id, action: "seerr.avisos", details: { activo } });
-    await interaction.update(buildSeerrHome(guildId));
+    await mostrarHome(interaction);
     return true;
 }
 
 async function selectorCanalPermitido(interaction) {
-    const row = new ActionRowBuilder().addComponents(
-        new ChannelSelectMenuBuilder()
-            .setCustomId("paneladmin_seerr_channel_add_select")
-            .setPlaceholder("Selecciona un canal donde permitir pedir/buscar en Seerr")
-            .setMinValues(1)
-            .setMaxValues(1)
-            .addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement),
-    );
-    await interaction.reply({
-        content: "¿En qué canal se puede pedir/buscar contenido? (en cuanto añadas el primero, el resto de canales dejan de poder)",
-        components: [row],
-        flags: MessageFlags.Ephemeral,
+    await responderPantallaAdmin(interaction, () => buildPromptCanal({ gremio: gremioDe(interaction) }), {
+        edicion: false,
+        efimero: true,
     });
     return true;
 }
@@ -101,10 +66,15 @@ async function selectorCanalPermitido(interaction) {
 async function quitarRestriccionCanales(interaction, guildId) {
     seerrClient.clearAllowedChannels(guildId);
     adminAudit.logAdminAction({ guildId, actorId: interaction.user.id, action: "seerr.channels.clear" });
-    await interaction.reply({
-        content: "✅ Sin restricción: se puede pedir/buscar en Seerr en cualquier canal.",
-        flags: MessageFlags.Ephemeral,
-    });
+    await responderPantallaAdmin(
+        interaction,
+        () =>
+            resultado(interaction, "✅ Sin restricción", {
+                detalle: "Se puede pedir/buscar en Seerr en cualquier canal.",
+                ...VOLVER_CANALES,
+            }),
+        { edicion: true },
+    );
     return true;
 }
 
@@ -112,13 +82,17 @@ async function handleSeerrButton(interaction) {
     const id = interaction.customId;
     const guildId = interaction.guildId;
 
-    if (id === "paneladmin_seerr_home") {
-        await interaction.update(buildSeerrHome(guildId, 0));
+    if (id === "paneladmin_seerr_home" || paginaDeId(PAGINAS_SEERR_HOME, id) !== null) {
+        await mostrarHome(interaction);
         return true;
     }
-    const paginaSeerr = paginaDeId(PAGINAS_SEERR, id);
-    if (paginaSeerr !== null) {
-        await interaction.update(buildSeerrHome(guildId, paginaSeerr));
+    if (id === ID_CANALES) {
+        await mostrarCanales(interaction);
+        return true;
+    }
+    const paginaCanales = paginaDeId(PAGINAS_SEERR_CANALES, id);
+    if (paginaCanales !== null) {
+        await mostrarCanales(interaction, paginaCanales);
         return true;
     }
     if (id === "paneladmin_seerr_test") return probarConexion(interaction, guildId);
@@ -145,27 +119,35 @@ async function handleSeerrButton(interaction) {
 }
 
 async function handleSeerrChannelSelect(interaction) {
-    if (interaction.customId === "paneladmin_seerr_channel_add_select") {
-        const channelId = interaction.values[0];
-        const channel = interaction.guild.channels.cache.get(channelId);
-        seerrClient.addAllowedChannel(interaction.guildId, channelId, channel?.name || "");
-        adminAudit.logAdminAction({
-            guildId: interaction.guildId,
-            actorId: interaction.user.id,
-            action: "seerr.channels.add",
-            details: { channelId },
-        });
-        await interaction.reply({ content: `✅ Seerr permitido en <#${channelId}>.`, flags: MessageFlags.Ephemeral });
-        return true;
-    }
-    return false;
+    if (interaction.customId !== "paneladmin_seerr_channel_add_select") return false;
+    const channelId = interaction.values[0];
+    const channel = interaction.guild?.channels?.cache?.get(channelId);
+    seerrClient.addAllowedChannel(interaction.guildId, channelId, channel?.name || "");
+    adminAudit.logAdminAction({
+        guildId: interaction.guildId,
+        actorId: interaction.user.id,
+        action: "seerr.channels.add",
+        details: { channelId },
+    });
+    await responderPantallaAdmin(
+        interaction,
+        () =>
+            resultado(interaction, "✅ Seerr permitido", {
+                detalle: `Se puede pedir/buscar en <#${channelId}>.`,
+                ...VOLVER_CANALES,
+            }),
+        { edicion: true },
+    );
+    return true;
 }
 
 async function handleSeerrModal(interaction) {
     if (interaction.customId === "paneladmin_seerr_channel_remove_modal") {
         const channelId = canalElegido(interaction.fields, "channel_id");
         if (!channelId) {
-            await interaction.reply({ content: "Elige un canal.", flags: MessageFlags.Ephemeral });
+            await responderFormulario(interaction, () =>
+                resultado(interaction, "Elige un canal.", { color: COLOR_AVISO, ...VOLVER_CANALES }),
+            );
             return true;
         }
         seerrClient.removeAllowedChannel(interaction.guildId, channelId);
@@ -175,7 +157,12 @@ async function handleSeerrModal(interaction) {
             action: "seerr.channels.remove",
             details: { channelId },
         });
-        await interaction.reply({ content: "✅ Canal quitado de la lista de Seerr.", flags: MessageFlags.Ephemeral });
+        await responderFormulario(interaction, () =>
+            resultado(interaction, "✅ Canal quitado", {
+                detalle: `Se ha quitado <#${channelId}> de la lista de Seerr.`,
+                ...VOLVER_CANALES,
+            }),
+        );
         return true;
     }
 
@@ -184,7 +171,12 @@ async function handleSeerrModal(interaction) {
         const num = Number(raw);
         // Son peticiones: solo enteros (2,5 peticiones no tiene sentido).
         if (!Number.isInteger(num) || num < 0) {
-            await interaction.reply({ content: "Pon un número entero, 0 o más.", flags: MessageFlags.Ephemeral });
+            await responderFormulario(interaction, () =>
+                resultado(interaction, "❌ Límite no válido", {
+                    detalle: "Pon un número entero, 0 o más.",
+                    color: COLOR_ERROR,
+                }),
+            );
             return true;
         }
         guildSettings.setSetting(interaction.guildId, "seerr.daily_request_limit", num);
@@ -194,7 +186,11 @@ async function handleSeerrModal(interaction) {
             action: "seerr.limit.set",
             details: { limit: num },
         });
-        await interaction.reply({ content: `✅ Límite diario de peticiones IA: ${num || "sin límite"}.`, flags: MessageFlags.Ephemeral });
+        await responderFormulario(interaction, () =>
+            resultado(interaction, "✅ Límite diario guardado", {
+                detalle: `Límite diario de peticiones IA: ${num || "sin límite"}.`,
+            }),
+        );
         return true;
     }
 
