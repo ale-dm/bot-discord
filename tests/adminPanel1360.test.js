@@ -280,7 +280,7 @@ describe("🛒 Catálogo por filas", () => {
                 `paneladmin_cat_vender_${id}`,
                 `paneladmin_cat_quitar_${id}`,
                 `paneladmin_cat_eliminar_${id}`,
-                "paneladmin_cat_oferta",
+                `paneladmin_cat_oferta_obj_${id}`,
                 "paneladmin_cat_p_1",
             ]),
         );

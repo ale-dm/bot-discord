@@ -12,7 +12,7 @@
 | 🎬 Plex | `paneladmin_plex_` | `plex.js` y `plex/` |
 | 🍿 Seerr | `paneladmin_seerr_` | `seerr.js` |
 | ⚽ Apuestas | `paneladmin_apu_` | `apuestas.js` y `apuestas/` (💸 Liquidar ahora, canal de resultados, límites, quiniela) |
-| 🛒 Catálogo | `paneladmin_cat_` | `catalogo.js`, `catalogoVistas.js`, `catalogoExtras.js` |
+| 🛒 Catálogo | `paneladmin_cat_` | `catalogo.js`, `catalogoVistas.js`, `catalogoExtras.js`, `catalogoExtrasVistas.js` |
 | 🩺 Sistema | `paneladmin_sis_` | `sistema.js`, `sistemaExtras.js`, `sistemaAlertas.js` (diagnóstico, 💎 TTCL, nivel de log, alertas a admins, 🔊 Probar voz, probar modelo de Gemini) |
 | 🔊 Sonidos | `paneladmin_sonidos_` | `sonidos.js`, `sonidosAjustes.js` |
 | 🛡️ Pase | `paneladmin_pase_` | `pase.js` |

@@ -1969,7 +1969,212 @@ async function guardarPanel1360() {
     await boton("1360-12-catalogo-vacio", "Panel admin · Catálogo vacío", "paneladmin_cat_home");
 }
 
+async function guardarPanel1361() {
+    const g = "g-muestra-1361";
+    const pulsar = async (customId) => {
+        const it = interaccion1360(g, { customId });
+        await paneladmin.handleButton(it.client, it);
+        return ultimo(it.editReply) || ultimo(it.update) || ultimo(it.reply);
+    };
+    const boton = async (archivo, nombre, customId) => {
+        const payload = await pulsar(customId);
+        await guardarPantalla(archivo, nombre, payload);
+        return payload;
+    };
+    const modal = async (archivo, nombre, customId, valores) => {
+        const it = interaccion1360(g, { customId, fields: { getTextInputValue: (c) => valores[c] ?? "" } });
+        await paneladmin.handleModal(it.client, it);
+        const payload = ultimo(it.editReply) || ultimo(it.reply);
+        await guardarPantalla(archivo, nombre, payload);
+        return payload;
+    };
+    const seguir = async (primerId) => {
+        const paginas = [];
+        let id = primerId;
+        for (let i = 0; i < 60 && id; i++) {
+            const payload = await pulsar(id);
+            paginas.push(payload);
+            id = siguientePagina(payload);
+        }
+        return paginas;
+    };
+    const limpiarTodo = () => {
+        for (const tabla of ["codigos_canjes", "codigos", "tienda_deseos", "mercado_ofertas", "inventario", "tienda", "objeto"])
+            db.prepare(`DELETE FROM ${tabla}`).run();
+        limpiarCachesImagen();
+    };
+    const objeto = (nombre, extra = {}) =>
+        db
+            .prepare("INSERT INTO objeto (nombre, descripcion, tipo, categoria, rareza, unico, efecto) VALUES (?, ?, ?, ?, ?, ?, ?)")
+            .run(
+                nombre,
+                extra.descripcion ?? "Una descripción de muestra.",
+                extra.tipo ?? "consumible",
+                extra.categoria ?? "provisiones",
+                extra.rareza ?? "común",
+                extra.unico ?? 0,
+                extra.efecto ?? null,
+            ).lastInsertRowid;
+    const venta = (id, precio, extra = {}) =>
+        db
+            .prepare("INSERT INTO tienda (objetoId, precio, stock, descuento, oferta_inicio, oferta_fin) VALUES (?, ?, ?, ?, ?, ?)")
+            .run(id, precio, extra.stock ?? null, extra.descuento ?? 0, extra.oferta_inicio ?? null, extra.oferta_fin ?? null);
+    const codigo = (cod, extra = {}) =>
+        db
+            .prepare(
+                "INSERT INTO codigos (codigo, monedas, objetoId, usos_max, usos, caduca, activo, creado) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            )
+            .run(
+                cod,
+                extra.monedas ?? 100,
+                extra.objetoId ?? null,
+                extra.usosMax ?? 1,
+                extra.usos ?? 0,
+                extra.caduca ?? null,
+                extra.activo ?? 1,
+                extra.creado ?? Date.now(),
+            );
+
+    // 🏷️ Ofertas: activa, programada, caducada y sin oferta, más dos páginas y resultados de guardar/quitar/error.
+    limpiarTodo();
+    const ahora = Date.now();
+    const espada = objeto("Espada del Alba", { tipo: "arma", rareza: "raro" });
+    const escudo = objeto("Escudo del robledal", { tipo: "armadura", rareza: "épico" });
+    const pocion = objeto("Poción roja");
+    const mapa = objeto("Mapa del bosque");
+    venta(espada, 1500, { stock: 4, descuento: 20, oferta_inicio: ahora - 60000, oferta_fin: ahora + 3600000 });
+    venta(escudo, 800, { stock: 2, descuento: 10, oferta_inicio: ahora + 3600000, oferta_fin: ahora + 7200000 });
+    venta(pocion, 20, { descuento: 15, oferta_inicio: ahora - 7200000, oferta_fin: ahora - 3600000 });
+    venta(mapa, 300, { descuento: 0 });
+    for (let i = 0; i < 4; i++) venta(objeto(`Objeto extra ${i + 1}`), 50 + i * 25, { stock: 1 });
+    limpiarCachesImagen();
+    await boton(
+        "1361-01-ofertas-filas-p1",
+        "Panel admin · Ofertas temporales por filas (activa, programada, caducada y sin oferta)",
+        "paneladmin_cat_oferta",
+    );
+    await boton("1361-02-ofertas-filas-p2", "Panel admin · Ofertas temporales (página 2)", "paneladmin_cat_ofertas_p_1");
+    await modal(
+        "1361-03-ficha-oferta-guardada",
+        "Panel admin · Oferta guardada desde la ficha (vuelve a la ficha)",
+        "paneladmin_cat_oferta_modal",
+        {
+            id: String(espada),
+            descuento: "30",
+            inicio: "",
+            fin: "",
+        },
+    );
+    await modal("1361-04-ficha-oferta-quitada", "Panel admin · Oferta quitada con descuento 0", "paneladmin_cat_oferta_modal", {
+        id: String(espada),
+        descuento: "0",
+        inicio: "",
+        fin: "",
+    });
+    await modal(
+        "1361-05-oferta-error-fecha",
+        "Panel admin · Oferta con fecha no válida (error con vuelta a la ficha)",
+        "paneladmin_cat_oferta_modal",
+        {
+            id: String(espada),
+            descuento: "10",
+            inicio: "31/02/2027",
+            fin: "",
+        },
+    );
+    limpiarTodo();
+    await boton("1361-06-ofertas-vacia", "Panel admin · Ofertas sin objetos a la venta", "paneladmin_cat_oferta");
+
+    // 💱 Precios y recompra: filas con estados, guardado y error de rango.
+    const gPrecios = "g-muestra-1361-precios";
+    guildSettings.setManySettings(gPrecios, {
+        "tienda.recompra_pct": 50,
+        "tienda.subida_pct": 0,
+        "tienda.recuperacion_pct": 2,
+        "tienda.tope_pct": 25,
+    });
+    const botonPrecios = async (archivo, nombre, customId) => {
+        const it = interaccion1360(gPrecios, { customId });
+        await paneladmin.handleButton(it.client, it);
+        await guardarPantalla(archivo, nombre, ultimo(it.editReply) || ultimo(it.update) || ultimo(it.reply));
+    };
+    const modalPrecios = async (archivo, nombre, valores) => {
+        const it = interaccion1360(gPrecios, {
+            customId: "paneladmin_cat_precios_modal",
+            fields: { getTextInputValue: (c) => valores[c] ?? "" },
+        });
+        await paneladmin.handleModal(it.client, it);
+        await guardarPantalla(archivo, nombre, ultimo(it.editReply) || ultimo(it.reply));
+    };
+    await botonPrecios(
+        "1361-07-precios-filas",
+        "Panel admin · Precios y recompra por filas con su estado y botón",
+        "paneladmin_cat_precios",
+    );
+    await modalPrecios("1361-08-precios-guardados", "Panel admin · Precios guardados con aviso y vuelta a precios", {
+        recompra: "40",
+        subida: "5",
+        recuperacion: "1",
+        tope: "150",
+    });
+    await modalPrecios("1361-09-precios-error", "Panel admin · Precios con valor fuera de rango (error con vuelta)", {
+        recompra: "40",
+        subida: "-1",
+        recuperacion: "1",
+        tope: "150",
+    });
+
+    // 🎟️ Códigos: estados, desactivar, crear, error de fecha, vacío y lista larga paginada.
+    limpiarTodo();
+    const amuleto = objeto("Amuleto de la suerte");
+    codigo("ACTIVO", { monedas: 100, usosMax: 5 });
+    codigo("CADUCADO", { monedas: 50, usosMax: 2, caduca: ahora + 3600000 });
+    codigo("AGOTADO", { monedas: 25, usosMax: 1, usos: 1 });
+    codigo("APAGADO", { monedas: 10, activo: 0 });
+    codigo("PREMIO", { monedas: 0, objetoId: amuleto, usosMax: 3, creado: ahora + 1000 });
+    db.prepare("UPDATE codigos SET caduca = ? WHERE codigo = 'CADUCADO'").run(ahora - 1000);
+    await boton(
+        "1361-10-codigos-estados",
+        "Panel admin · Códigos por filas (activo, caducado, agotado y desactivado)",
+        "paneladmin_cat_codigos",
+    );
+    await modal("1361-11-codigos-desactivado", "Panel admin · Código desactivado con aviso", "paneladmin_cat_codigo_off_modal", {
+        codigo: "ACTIVO",
+    });
+    await modal("1361-12-codigos-creado", "Panel admin · Código creado con fecha en hora de Madrid", "paneladmin_cat_codigo_crear_modal", {
+        codigo: "BIENVENIDA",
+        monedas: "200",
+        objeto: "",
+        usos: "1",
+        caduca: "31/12/2027 23:59",
+    });
+    await modal(
+        "1361-13-codigos-error-fecha",
+        "Panel admin · Crear código con fecha no válida (error con vuelta)",
+        "paneladmin_cat_codigo_crear_modal",
+        {
+            codigo: "MALA",
+            monedas: "10",
+            objeto: "",
+            usos: "1",
+            caduca: "31/02/2027",
+        },
+    );
+    limpiarTodo();
+    await boton("1361-14-codigos-vacio", "Panel admin · Códigos sin ninguno creado", "paneladmin_cat_codigos");
+    const nombreLargo = "Objeto de premio " + "p".repeat(70);
+    const premio = objeto(nombreLargo);
+    for (let i = 0; i < 15; i++)
+        codigo(`C${String(i).padStart(4, "0")}`, { monedas: 1000 + i, objetoId: premio, usosMax: 20, creado: ahora + i });
+    const paginasCodigos = await seguir("paneladmin_cat_codigos");
+    await guardarExtremos("1361-15-codigos-largos", "Panel admin · Códigos con 15 premios largos", paginasCodigos);
+}
+
 async function main() {
+    if (process.argv.includes("--solo-1361")) {
+        await guardarPanel1361();
+        return;
+    }
     if (process.argv.includes("--solo-1360")) {
         await guardarPanel1360();
         return;
@@ -2051,6 +2256,7 @@ async function main() {
     await guardarPanel1358();
     await guardarPanel1359();
     await guardarPanel1360();
+    await guardarPanel1361();
 }
 
 main().catch((e) => {

@@ -193,8 +193,12 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   tienda (fijo, con respaldo en texto si falla), sus datos completos, **✏️ Editar**, **🏷️ A la venta**, **🏷️ Oferta
   temporal**, **❌ Quitar de la venta**, **🗑️ Eliminar** con confirmación y **◀ Catálogo** a la página donde estaba;
   crear, editar, vender, quitar y eliminar vuelven a la ficha o a la página (ajustada si desaparece) y conservan los
-  ids, el aviso a seguidores y la auditoría. Sigue la fase 6 con #1361 (ofertas, precios y códigos, en
-  `catalogoExtras.js`) y las pruebas manuales en Discord (T-181 a T-197).
+  ids, el aviso a seguidores y la auditoría. #1361 rehace por filas 🏷️ Ofertas temporales, 💱 Precios y recompra y
+  🎟️ Códigos canjeables en `catalogoExtrasVistas.js` (la lógica sigue en `catalogoExtras.js`): ofertas y códigos en
+  filas paginadas de 6 en 6 con su estado y su botón, pantalla de ajustes de precios por filas, formularios intactos y
+  **🏷️ Oferta temporal** desde la ficha con el ID puesto que vuelve a la ficha al guardar; con ella queda cerrada la
+  fase 6 de #1370. Sigue la fase 7 con #1362 (Apuestas), #1363 (Plex) y #1364 (Seerr), y las pruebas manuales en
+  Discord (T-181 a T-198).
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
   bot por nivel (`src/systems/ventajas.js`). Los roles de administración ya solo dan acceso a canales.
 - **Releases por versión**: desde #835 cada PR `developer → main` es una release con versión `vX.Y.Z` en `package.json`,
