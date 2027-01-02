@@ -70,6 +70,16 @@ test("la ficha del objeto se renderiza a un PNG de 700x180", async () => {
     expect(png.readUInt32BE(20)).toBe(dibujo.ALTO_OBJETO);
 });
 
+test("la ficha con lote dibuja LOTE #N y se renderiza a un PNG de 700x220", async () => {
+    const svg = dibujo.dibujarObjeto({ tipo: "arma", rareza: "raro", nombre: "Espada del Alba", lote: "LOTE #14" });
+    expect(svg).toContain("LOTE #14");
+    expect(svg).not.toContain("OBJETO DE LA TIENDA");
+    const png = await dibujo.renderizarObjeto({ tipo: "arma", rareza: "raro", nombre: "Espada del Alba", lote: "LOTE #14" });
+    expect(png.slice(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
+    expect(png.readUInt32BE(16)).toBe(dibujo.ANCHO_OBJETO);
+    expect(png.readUInt32BE(20)).toBe(220);
+});
+
 test("la cabecera se renderiza a un PNG de 700 px de ancho", async () => {
     const png = await dibujo.renderizarCabecera({
         titulo: "TIENDA DEL SERVIDOR",

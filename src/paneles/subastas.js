@@ -1,8 +1,7 @@
-// 🔨 Pantallas de /subastas (#519, #1322): la lista por filas con cabecera dibujada y navegación por secciones, la
-// ficha de una subasta con pujar y cancelar, elegir el objeto que se subasta, y los formularios de pujar y de crear.
+// 🔨 Pantallas de /subastas (#519, #1322, #1323): la lista por filas con cabecera dibujada y navegación por
+// secciones, la ficha con el lote dibujado, elegir el objeto que se subasta y los formularios de pujar y de crear.
 // Solo payloads; las reglas están en systems/subastas.js.
 const {
-    EmbedBuilder,
     ActionRowBuilder,
     ButtonStyle,
     StringSelectMenuBuilder,
@@ -16,7 +15,6 @@ const { fmtNumero, ts, recortar: recorte } = require("../core/formato");
 const { paginaDeLista, filaPaginas } = require("./menuPaginado");
 const { quitarMenciones } = require("../panelSonidos/v2");
 const { boton, texto, contarEtiquetas, fila } = require("./v2Comun");
-const { aV2 } = require("./v2");
 const { cabeceraSeccion, indiceSecciones } = require("./perfil/secciones");
 const { pantalla } = require("./perfil/pantallaV2");
 const { filaObjeto, emojiPorTipo } = require("./tiendaComun");
@@ -27,12 +25,11 @@ const {
     ESTADO,
     CABECERA,
     metaCabeceraSubastas,
+    metaFichaSubasta,
     botonAbrirSubasta,
     botonVolverSubastas,
 } = require("./subastasComun");
 
-// Todas las pantallas de subastas salen en Components V2, sin menciones y con los mismos textos y botones.
-const sinMenciones = (payload) => aV2({ allowedMentions: { parse: [] }, ...payload });
 const POR_PAGINA = 5;
 const VACIA = {
     activas: "No hay subastas abiertas. ¡Subasta algo con ➕ Subastar!",
@@ -44,6 +41,10 @@ const limpiarNombre = (valor) =>
     escapeMarkdown(quitarMenciones(String(valor ?? "")))
         .replace(/\s+/g, " ")
         .trim() || "Objeto sin nombre";
+const limpiarDescripcion = (valor) =>
+    escapeMarkdown(quitarMenciones(String(valor ?? "")))
+        .replace(/\s+/g, " ")
+        .trim();
 
 function itemsDe(userId, vista) {
     if (vista === "pujas") return subastas.conPujasDe(userId);
@@ -207,72 +208,131 @@ function pantallaInfoSubastas() {
     return pantalla({ color: COLOR_SUBASTAS, titulo: "## ℹ️ Cómo funcionan las subastas", bloques: [cuerpo], efimero: true });
 }
 
-/** La ficha de una subasta. */
-function pantallaSubasta(userId, subastaId, aviso = "") {
+/** Las líneas de datos de la ficha: salida, puja más alta, cierre, mínima solo abierta y ganador si lo hay. */
+function datosFichaSubasta(s, { userId, abierta, mayor }) {
+    const quien = (id) => (String(id) === String(userId) ? "ti" : `<@${id}>`);
+    const lineas = [
+        `🏷️ **Salida:** ${fmtNumero(s.precio_inicial)} 🪙 · **Incremento mínimo:** ${fmtNumero(s.incremento)} 🪙`,
+        mayor
+            ? `💰 **Puja más alta:** **${fmtNumero(mayor.cantidad)}** 🪙 de ${quien(mayor.userId)}`
+            : `💰 **Puja más alta:** ${abierta ? "sin pujas todavía" : "sin pujas"}`,
+    ];
+    if (abierta) {
+        lineas.push(`⏰ **Cierre:** ${ts(s.cierra)} · **Puja mínima:** **${fmtNumero(subastas.minimaPuja(s))}** 🪙`);
+    } else if (s.estado === "cancelada") {
+        if (s.cerrada_en) lineas.push(`✖️ **Cancelada:** ${ts(s.cerrada_en, "f")}`);
+    } else {
+        lineas.push(`⏰ **Cierre:** ${ts(s.cierra, "f")}`);
+    }
+    if (!abierta && s.ganador) lineas.push(`🏆 **Ganó:** ${quien(s.ganador)} por **${fmtNumero(s.precio_final)}** 🪙`);
+    return lineas;
+}
+
+/** El cuerpo de la ficha recortado a `max` sin pasar de los 4.000 caracteres de V2. */
+function cuerpoFichaSubasta(s, { userId, abierta, mayor, max }) {
+    const descripcion = s.descripcion ? limpiarDescripcion(s.descripcion) : "";
+    const lineas = datosFichaSubasta(s, { userId, abierta, mayor });
+    const pie = [`-# Vende <@${s.vendedor}> · ${ESTADO[s.estado] || s.estado}`];
+    if (abierta) pie.push("-# Una puja en los 2 últimos minutos alarga el cierre 2 minutos (como mucho 30).");
+    const armar = (desc) => [...(desc ? [`*${desc}*`, ""] : []), ...lineas, "", ...pie].join("\n");
+    let cuerpo = armar(descripcion);
+    if (cuerpo.length > max) {
+        const disponible = max - armar("").length - 4;
+        cuerpo = disponible > 20 ? armar(recorte(descripcion, disponible)) : armar("");
+    }
+    return recorte(cuerpo, max);
+}
+
+/** La ficha de una subasta: lote dibujado, puja, mínima, cierre, vendedor y sus botones (#1323). */
+function pantallaSubasta(userId, subastaId, aviso = "", { sinDibujo = false } = {}) {
     const s = subastas.obtener(subastaId);
     if (!s) return pantallaSubastas(userId, "activas", 0, "❌ Esa subasta no existe.");
     const mayor = subastas.pujaMayor(s.id);
     const abierta = s.estado === "abierta" && s.cierra > Date.now();
     const esMia = s.vendedor === String(userId);
-    const embed = new EmbedBuilder()
-        .setTitle(`🔨 #${s.id} · ${s.nombre}`.slice(0, 256))
-        .setColor(COLOR_SUBASTAS)
-        .setDescription(
-            (
-                (aviso ? `${aviso}\n\n` : "") +
-                (s.descripcion ? `*${s.descripcion}*\n\n` : "") +
-                `Vende <@${s.vendedor}> · ${ESTADO[s.estado]}\n` +
-                `Salida **${fmtNumero(s.precio_inicial)}** 🪙 · incremento mínimo **${fmtNumero(s.incremento)}** 🪙\n` +
-                (mayor ? `💰 Puja más alta: **${fmtNumero(mayor.cantidad)}** 🪙 de <@${mayor.userId}>\n` : "💰 Sin pujas todavía\n") +
-                (abierta
-                    ? `⏰ Cierra ${ts(s.cierra, "f")} (${ts(s.cierra)}) · puja mínima **${fmtNumero(subastas.minimaPuja(s))}** 🪙\n` +
-                      "-# Una puja en los 2 últimos minutos alarga el cierre 2 minutos (como mucho 30)."
-                    : s.ganador
-                      ? `🏆 Ganó <@${s.ganador}> por **${fmtNumero(s.precio_final)}** 🪙`
-                      : "")
-            ).slice(0, 4096),
-        );
-    if (s.imagen && /^https?:\/\//.test(s.imagen)) embed.setThumbnail(s.imagen);
     const botones = [];
     if (abierta && !esMia) botones.push(boton(`subastas_pujar_${s.id}`, "💰 Pujar", ButtonStyle.Success));
     if (abierta && esMia && !mayor) botones.push(boton(`subastas_cancelar_${s.id}`, "✖️ Cancelar", ButtonStyle.Danger));
-    botones.push(boton(`subastas_ver_${s.id}`, "🔄 Actualizar"), botonVolverSubastas(esMia ? "mias" : "activas"));
-    return sinMenciones({ content: "", embeds: [embed], components: [new ActionRowBuilder().addComponents(botones)] });
+    botones.push(
+        boton(`subastas_ver_${s.id}`, "🔄 Actualizar", ButtonStyle.Secondary),
+        botonVolverSubastas(esMia ? "mias" : "activas", "⬅️ Volver"),
+    );
+    const filaBotones = fila(...botones);
+    const titulo = `## 🔨 #${s.id} · ${recorte(limpiarNombre(s.nombre), 180)}`;
+    const miniatura = typeof s.imagen === "string" && /^https?:\/\//.test(s.imagen) ? s.imagen : null;
+    const avisoTexto = aviso ? recorte(String(aviso), 1000) : "";
+    const etiquetas = contarEtiquetas([filaBotones]);
+    const maxCuerpo = Math.max(120, 4000 - titulo.length - (avisoTexto ? avisoTexto.length + 2 : 0) - etiquetas - 80);
+    const cuerpo = cuerpoFichaSubasta(s, { userId, abierta, mayor, max: maxCuerpo });
+    const imagen = sinDibujo
+        ? null
+        : metaFichaSubasta({
+              subasta: s,
+              sinImagen: () => pantallaSubasta(userId, subastaId, aviso, { sinDibujo: true }),
+          });
+    return pantalla({
+        color: COLOR_SUBASTAS,
+        titulo,
+        ...(miniatura ? { miniatura, conservarTitulo: true } : {}),
+        bloques: avisoTexto ? [avisoTexto] : [],
+        elementos: [texto(cuerpo)],
+        filas: [filaBotones],
+        ...(imagen ? { imagen } : {}),
+    });
 }
 
-/** Elegir qué objeto del inventario subastar. */
-function pantallaElegirObjeto(objetos, pagina = 0) {
-    const embed = new EmbedBuilder()
-        .setTitle("➕ Subastar un objeto")
-        .setColor(COLOR_SUBASTAS)
-        .setDescription(
-            (objetos.length
-                ? `Elige el objeto. Queda retenido hasta que acabe la subasta (24 o 48 horas). Puedes tener ${subastas.MAX_ABIERTAS} subastas abiertas.`
-                : "No tienes objetos que se puedan subastar (los de protección contra robos no salen del inventario)."
-            ).slice(0, 4096),
-        );
-    const filas = [];
+/** Las opciones del desplegable para elegir objeto, recortadas para que etiquetas y descripciones quepan. */
+function opcionesObjeto(items, disponible) {
+    const corte = Math.max(16, Math.min(100, Math.floor(disponible / (Math.max(1, items.length) * 2))));
+    return items.map((o) => ({
+        label: recorte(`${limpiarNombre(o.nombre)}${o.cantidad > 1 ? ` (x${o.cantidad})` : ""}`, corte),
+        value: String(o.id),
+        description: recorte(limpiarDescripcion(o.descripcion || o.rareza || "Objeto") || "Objeto", corte),
+    }));
+}
+
+/** Elegir qué objeto del inventario subastar, al mismo estilo que la lista y la ficha. */
+function pantallaElegirObjeto(objetos, pagina = 0, { sinDibujo = false } = {}) {
     const p = paginaDeLista(objetos, pagina);
+    const total = p.total;
+    const totalPaginas = p.paginas;
+    const detalle = `${total} ${total === 1 ? "objeto" : "objetos"}${totalPaginas > 1 ? ` · página ${p.pagina + 1} de ${totalPaginas}` : ""}`;
+    const titulo = `## ${CABECERA.titulo}\n-# ${detalle}`;
+    const cabecera = cabeceraSeccion({ titulo: "➕ Subastar", customId: ID_PORTADA_SUBASTAS });
+    const intro = objetos.length
+        ? `Elige el objeto. Queda retenido hasta que acabe la subasta (24 o 48 horas). Puedes tener ${subastas.MAX_ABIERTAS} subastas abiertas.`
+        : "No tienes objetos que se puedan subastar (los de protección contra robos no salen del inventario).";
+    const filas = [];
     if (p.items.length) {
+        const fijo = titulo.length + `### ➕ Subastar\n-# Sección abierta`.length + intro.length + 90;
+        const disponible = Math.max(300, 4000 - fijo - (totalPaginas > 1 ? 120 : 80));
         filas.push(
             new ActionRowBuilder().addComponents(
                 new StringSelectMenuBuilder()
                     .setCustomId("subastas_sel_objeto")
                     .setPlaceholder("Elige el objeto")
-                    .addOptions(
-                        p.items.map((o) => ({
-                            label: recorte(`${o.nombre}${o.cantidad > 1 ? ` (x${o.cantidad})` : ""}`, 100),
-                            value: String(o.id),
-                            description: recorte(o.descripcion || o.rareza || "Objeto", 100),
-                        })),
-                    ),
+                    .addOptions(opcionesObjeto(p.items, disponible)),
             ),
         );
     }
     const paginas = filaPaginas("subastas_objetos_", p);
     if (paginas) filas.push(paginas);
     filas.push(new ActionRowBuilder().addComponents(boton("subastas_vista_mias", "⬅️ Volver")));
-    return sinMenciones({ content: "", embeds: [embed], components: filas });
+    const imagen = sinDibujo
+        ? null
+        : metaCabeceraSubastas({
+              prefijo: "subastas-elegir",
+              etiqueta: "cabecera de las subastas",
+              descripcion: "Cabecera para elegir el objeto de una subasta",
+              sinImagen: () => pantallaElegirObjeto(objetos, pagina, { sinDibujo: true }),
+          });
+    return pantalla({
+        color: COLOR_SUBASTAS,
+        titulo,
+        elementos: [cabecera, texto(intro)],
+        filas,
+        ...(imagen ? { imagen } : {}),
+    });
 }
 
 const campo = (id, etiqueta, valor, max = 9) =>

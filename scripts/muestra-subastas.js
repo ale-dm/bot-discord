@@ -1,5 +1,5 @@
-// 📸 Muestras de /subastas en Components V2 (#1313, #1322): HTML autocontenido y PNG por pantalla, estado y formulario,
-// sacados de los payloads reales de los paneles con datos inventados (BD en memoria, sin Discord). Uso:
+// 📸 Muestras de /subastas en Components V2 (#1313, #1322, #1323): HTML autocontenido y PNG por pantalla, estado y
+// formulario, sacados de los payloads reales de los paneles con datos inventados (BD en memoria, sin Discord). Uso:
 //   node scripts/muestra-subastas.js /ruta/temporal/fuera-del-repo
 const fs = require("fs");
 const path = require("path");
@@ -80,8 +80,8 @@ const usuario = (id, efectivo = 50000) => {
 };
 const objeto = (nombre, descripcion, extra = {}) =>
     db
-        .prepare("INSERT INTO objeto (nombre, descripcion, tipo, imagen) VALUES (?, ?, ?, ?)")
-        .run(nombre, descripcion, extra.tipo ?? "coleccionable", extra.imagen ?? null).lastInsertRowid;
+        .prepare("INSERT INTO objeto (nombre, descripcion, tipo, rareza, imagen) VALUES (?, ?, ?, ?, ?)")
+        .run(nombre, descripcion, extra.tipo ?? "coleccionable", extra.rareza ?? null, extra.imagen ?? null).lastInsertRowid;
 const dar = (userId, objetoId) =>
     db.prepare("INSERT INTO inventario (userId, itemId, fecha) VALUES (?, ?, '2027-01-02')").run(userId, objetoId);
 const crear = (vendedor, objetoId, extra = {}) =>
@@ -119,11 +119,20 @@ async function main() {
     usuario(VENDEDOR, 50000);
     usuario("muestra-otro", 50000);
 
-    const espada = objeto("Espada del Alba", "Acero forjado en el bosque. +10 % de daño en retos.");
-    const escudo = objeto("Escudo del robledal", "Madera dura y refuerzos de hierro.");
-    const corona = objeto("Corona de musgo", "Una corona antigua cubierta de musgo.");
-    const pociones = objeto("Lote de pociones x5", "Cinco pociones pequeñas de curación.", { tipo: "consumible" });
-    const mapa = objeto("Mapa del bosque", "Un mapa dibujado a mano con senderos secretos.");
+    const espada = objeto("Espada del Alba", "Acero forjado en el bosque. +10 % de daño en retos.", {
+        tipo: "arma",
+        rareza: "raro",
+    });
+    const escudo = objeto("Escudo del robledal", "Madera dura y refuerzos de hierro.", { tipo: "armadura", rareza: "épico" });
+    const corona = objeto("Corona de musgo", "Una corona antigua cubierta de musgo.", { tipo: "rol", rareza: "legendario" });
+    const pociones = objeto("Lote de pociones x5", "Cinco pociones pequeñas de curación.", {
+        tipo: "consumible",
+        rareza: "común",
+    });
+    const mapa = objeto("Mapa del bosque", "Un mapa dibujado a mano con senderos secretos.", {
+        tipo: "coleccionable",
+        rareza: "raro",
+    });
 
     for (const id of [espada, escudo, corona, pociones, mapa, espada]) dar(VENDEDOR, id);
     const s1 = crear(VENDEDOR, espada, { precio: 800, incremento: 50 });
@@ -137,12 +146,19 @@ async function main() {
     subastas.pujar(s1.id, USUARIO, 1250, AHORA + 60 * 1000);
     subastas.pujar(s2.id, USUARIO, 300, AHORA + 2 * 60 * 1000);
     subastas.pujar(s3.id, "muestra-otro", 3000, AHORA + 3 * 60 * 1000);
+    subastas.pujar(s6.id, USUARIO, 1250, AHORA + 4 * 60 * 1000);
     db.prepare("UPDATE subastas SET estado = 'cerrada', ganador = ?, precio_final = ?, comision = ? WHERE id = ?").run(
         USUARIO,
         1250,
         62,
         s6.id,
     );
+    dar("muestra-otro", escudo);
+    const s7 = crear("muestra-otro", escudo, { precio: 250, incremento: 10 });
+    db.prepare("UPDATE subastas SET estado = 'desierta', cerrada_en = ? WHERE id = ?").run(AHORA, s7.id);
+    dar("muestra-otro", corona);
+    const s8 = crear("muestra-otro", corona, { precio: 500, incremento: 25 });
+    subastas.cancelar(s8.id, "muestra-otro");
     db.prepare("UPDATE subastas SET creada = ?, cierra = ?, cierre_original = ? WHERE id = ?").run(
         AHORA - HORA,
         AHORA + 3 * HORA,
@@ -173,6 +189,13 @@ async function main() {
         ],
         ["08-ficha-error", "Subastas · Ficha con error", () => pantallaSubasta(USUARIO, s1.id, "❌ La puja mínima es de **1300** 🪙.")],
         ["09-ficha-cerrada", "Subastas · Ficha cerrada", () => pantallaSubasta(USUARIO, s6.id)],
+        ["09b-ficha-desierta", "Subastas · Ficha desierta", () => pantallaSubasta(USUARIO, s7.id)],
+        ["09c-ficha-cancelada", "Subastas · Ficha cancelada", () => pantallaSubasta(USUARIO, s8.id)],
+        [
+            "09d-ficha-sin-imagen",
+            "Subastas · Ficha sin imagen (si falla el dibujo)",
+            () => pantallaSubasta(USUARIO, s1.id, "", { sinDibujo: true }),
+        ],
         ["10-elegir-objeto", "Subastas · Elegir objeto", () => pantallaElegirObjeto(subastas.subastables(inventarioDe(USUARIO)))],
         ["11-elegir-objeto-vacio", "Subastas · Elegir objeto vacío", () => pantallaElegirObjeto([])],
         ["15-info-subastas", "Subastas · Explicación de ℹ️ Info", () => pantallaInfoSubastas()],
@@ -200,15 +223,22 @@ async function main() {
 
     // Caso largo: una página llena con nombres y descripciones largos.
     const largo = "Reliquia legendaria del bosque antiguo con un nombre larguísimo para comprobar los límites del mensaje ".repeat(3);
+    let sLargo = null;
     for (let k = 0; k < 6; k++) {
         const obj = objeto(`${largo} ${k}`, `${largo}. ${largo}.`, { tipo: "coleccionable" });
         dar("muestra-largo", obj);
-        crear("muestra-largo", obj, { precio: 123456, incremento: 9999 });
+        const creada = crear("muestra-largo", obj, { precio: 123456, incremento: 9999 });
+        if (creada && !sLargo) sLargo = creada;
     }
     const largoPayload = await payloadConImagen(
         pantallaSubastas("muestra-largo", "activas", 0, "❌ Un aviso de error largo para probar el recorte de V2."),
     );
     await guardarPantalla("14-lista-nombres-largos", "Subastas · Lista con nombres largos", largoPayload);
+    await guardarPantalla(
+        "14b-ficha-nombre-largo",
+        "Subastas · Ficha con nombre y descripción largos",
+        await payloadConImagen(pantallaSubasta("muestra-largo", sLargo.id)),
+    );
     db.prepare("DELETE FROM subasta_pujas").run();
     db.prepare("DELETE FROM subastas").run();
     await guardarPantalla("04-lista-vacia", "Subastas · Lista vacía", await payloadConImagen(pantallaSubastas("muestra-vacio", "activas")));

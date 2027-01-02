@@ -104,7 +104,7 @@ module.exports = {
         if (accion === "ver") return responderPantalla(interaction, () => pantallaSubasta(userId, Number(num)), { edicion: true });
         if (accion === "pujar") {
             const s = subastas.obtener(Number(num));
-            if (!s || s.estado !== "abierta") {
+            if (!s || s.estado !== "abierta" || s.cierra <= Date.now()) {
                 return responderPantalla(interaction, () => pantallaSubasta(userId, Number(num), "❌ Esta subasta ya está cerrada."), {
                     edicion: true,
                 });
