@@ -96,7 +96,7 @@ function buildProbabilidadCanalPanel(guildId, pagina = 0, { gremio = "", aviso =
         seccion: "config",
         titulo: "## 🎯 Probabilidad por canal",
         tituloDibujo: "PROBABILIDAD POR CANAL",
-        detalle: "Cuánto contesta el Duende sin que le hablen en cada canal",
+        detalle: "Cuánto contesta el Duende en cada canal",
         gremio,
         bloques,
         elementos: pag.items.map((e) => filaEntrada(e, guild)),

@@ -86,7 +86,7 @@ function buildUsuarios(gremio = "") {
         seccion: "niveles",
         titulo: "## 👤 Gestión XP usuarios",
         tituloDibujo: "USUARIOS · XP",
-        detalle: "Ajustar, consultar, resetear o cambiar el multiplicador",
+        detalle: "Ajustar, resetear y multiplicador de XP",
         gremio,
         bloques: ["Ajusta, consulta o resetea la XP de alguien."],
         elementos: ACCIONES_USUARIOS.map((accion) =>

@@ -1,3 +1,38 @@
+## 2027-01-02 (🏷️🧠🗣️ Panel admin: Apodos, Perfiles del Duende y Pronunciación por filas, #1355)
+
+- **🏷️ Apodos por filas** en `src/adminPanel/apodos.js` y `apodosVista.js`: la pantalla sale en Components V2 con su
+  cabecera dibujada y **una fila por persona** (mención, nombre y apodos) con su **➕ Apodo** que abre el formulario de
+  esa persona; si una persona tiene muchísimos apodos la fila se recorta **con aviso** y su botón pasa a **👁️ Ver**, que
+  muestra su detalle completo paginado sin perder nada. Paginada de 6 en 6 con ◀ / ▶; **➕ Añadir**, **🗑️ Quitar**,
+  **🔄 Refrescar** y **◀ Duende** abajo. Quitar pide **confirmación** con **🗑️ Sí, quitar** / **❌ Cancelar**, vuelve a
+  Apodos con el resultado; pulsar confirmar dos veces o un apodo que ya no existe avisa sin auditar de más. Se conservan
+  todos los `customId`, permisos, formularios y auditoría.
+- **🧠 Perfiles del Duende por filas** en `src/adminPanel/perfilesDuende.js` y `perfilesVista.js`: una fila por perfil
+  con **Ver ▸** (abre la ficha y deja la misma fila `consulta.perfil`), paginada de 6 en 6, con **🔎 Elegir en lista**
+  (selector con su paginación y alta de cualquier persona), **🔄 Refrescar** y **◀ Duende**. La **ficha por secciones**
+  (**Nombre**, **Descripción**, **Apodos**, **Notas**) enseña Discord, username, nº de perfil y lo que recibe el Duende
+  con su aviso si se corta; se pagina sin recortar descripciones de 4.000 y 15 notas, indica sin descripción, sin notas o
+  sin vincular, y avisa del nombre largo en la lista y en la ficha. **✏️ Editar todo** guarda y vuelve a la ficha con el
+  aviso (o responde en privado V2 si no viene de un mensaje); **🧹 Borrar notas** sigue auditado; **🗑️ Borrar perfil**
+  pide confirmación con **🗑️ Sí, borrar todo** / **❌ Cancelar** y el resultado tiene **◀ Perfiles**; repetir o abrir uno
+  ya borrado avisa con vuelta y sin auditar de más.
+- **🗣️ Pronunciación por filas** en `src/adminPanel/settings/duendeDiccionario.js` y `duendeDiccionarioVista.js`: una
+  fila por entrada (`escrito → pronunciado`) con **✏️ Cambiar** directo a su formulario, paginada de 5 en 5; **➕ Añadir**,
+  **✏️ Cambiar**, **🗑️ Quitar** (con su selector heredado paginado), **🔄 Refrescar**, **◀ Duende** y **⚙️ Config Global**.
+  Añadir y editar vuelven a la **página de la entrada** con su aviso; quitar pide **confirmación** con **🗑️ Sí, quitar** /
+  **❌ Cancelar** y vuelve a la página de la entrada; una entrada ya borrada desde otro mensaje o confirmar dos veces avisa
+  sin auditar de más. Se conservan todos los `customId`, validaciones y auditoría.
+- **Cabeceras sin «…»**: acortados los subtítulos de **Niveles → Usuarios** (`Ajustar, resetear y multiplicador de XP`) y
+  **Probabilidad por canal** (`Cuánto contesta el Duende en cada canal`) para que se lean enteros en la cabecera dibujada.
+- **Tests, muestras y documentación**: nuevo `tests/adminPanel1355.test.js` (filas, acciones, paginación y límites 40/4000
+  con 25+ entradas y textos largos, apodos recortados con detalle, ficha vacía/llena/sin vincular/borrada, selector y
+  alta de otra persona, confirmaciones y doble pulsación, entradas ya borradas, permisos y cabeceras) y actualizados los
+  tests que miraban los embeds viejos de Apodos, Perfiles y Pronunciación. Ampliado `scripts/muestra-paneladmin.js` con
+  las muestras en `/var/tmp/dev/opencode/muestras-1355-1798881206/` (`1355-01-apodos-filas` a
+  `1355-21-cabecera-probabilidad`, PNG y HTML). Actualizados `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md`,
+  `docs/planificacion/TAREAS.md` (T-192) y el mapa del panel. Sin migraciones.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (468 suites, 5673 tests).
+
 ## 2027-01-02 (🤖 Panel admin: Duende IA, tono, voz y probabilidad por filas, #1354)
 
 - **🤖 Duende IA por filas** en `src/adminPanel/settings/duendeVista.js` (sacado de `vistas.js`): la pantalla sale en
