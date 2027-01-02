@@ -1,8 +1,9 @@
 // 🧾 Auditoría: las últimas 100 acciones de los admins, de 10 en 10, con un filtro por familia de acción (el prefijo antes del
 // primer punto: bank.*, settings.*...). El filtro viaja en el customId de los botones, así que ◀ ▶ y 🔄 lo conservan.
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder } = require("discord.js");
+const { ActionRowBuilder, ButtonStyle, StringSelectMenuBuilder } = require("discord.js");
 const adminAudit = require("../systems/adminAudit");
-const { paginaDeLista } = require("../paneles/menuPaginado");
+const { paginaDeListaPorTexto } = require("../paneles/menuPaginado");
+const { pantallaAdmin, fila, filaBotones, boton } = require("./pantallaAdmin");
 
 const FAMILIAS = {
     bank: "🏦 Banco",
@@ -31,48 +32,35 @@ const FAMILIAS = {
     sonidos: "🔊 Sonidos",
 };
 
+/** Una fila de la auditoría: quién y qué acción de título, cuándo y los detalles recortados de resumen. */
+function filaAuditoria(row) {
+    const when = new Date(row.createdAt).toLocaleString("es");
+    const details = row.details ? ` · ${JSON.stringify(row.details).slice(0, 90)}` : "";
+    return { titulo: `• <@${row.actorId}> · **${row.action}**`, resumen: `${when}${details}` };
+}
+
+const costeFila = (row) => {
+    const { titulo, resumen } = filaAuditoria(row);
+    return titulo.length + resumen.length + 12;
+};
+
 function buildAuditPayload(guildId, page = 0, pageSize = 10, familia = null) {
     const fam = FAMILIAS[familia] ? familia : null;
     // 100 es lo máximo que devuelve adminAudit.listRecent (también con filtro).
     const rows = adminAudit.listRecent(guildId, 100, fam);
-    const pag = paginaDeLista(rows, page, { tamano: pageSize });
+    const pag = paginaDeListaPorTexto(rows, page, { tamano: pageSize, presupuesto: 3000, costeDe: costeFila });
     const maxPage = pag.paginas - 1;
     const safePage = pag.pagina;
     const pageRows = pag.items;
-
-    const desc = pageRows.length
-        ? pageRows
-              .map((row) => {
-                  const when = new Date(row.createdAt).toLocaleString("es");
-                  const details = row.details ? ` · ${JSON.stringify(row.details).slice(0, 90)}` : "";
-                  return `• <@${row.actorId}> · **${row.action}** · ${when}${details}`;
-              })
-              .join("\n")
-        : fam
-          ? `Sin registros de ${FAMILIAS[fam]}.`
-          : "Sin registros todavía.";
-
-    const embed = new EmbedBuilder()
-        .setTitle("🧾 Auditoría Admin")
-        .setDescription(desc)
-        .setFooter({ text: `Página ${safePage + 1}/${maxPage + 1}${fam ? ` · Filtro: ${FAMILIAS[fam]}` : ""}` })
-        .setColor(0x34495e)
-        .setTimestamp();
+    const elementos = pageRows.map((row) => fila(filaAuditoria(row)));
+    const vacio = fam ? `Sin registros de ${FAMILIAS[fam]}.` : "Sin registros todavía.";
 
     const sufijo = fam ? `_${fam}` : "";
-    const nav = new ActionRowBuilder().addComponents(
-        new ButtonBuilder()
-            .setCustomId(`paneladmin_audit_page_${safePage - 1}${sufijo}`)
-            .setLabel("◀")
-            .setStyle(ButtonStyle.Secondary)
-            .setDisabled(safePage <= 0),
-        new ButtonBuilder().setCustomId(`paneladmin_audit_refresh${sufijo}`).setLabel("🔄 Refrescar").setStyle(ButtonStyle.Primary),
-        new ButtonBuilder()
-            .setCustomId(`paneladmin_audit_page_${safePage + 1}${sufijo}`)
-            .setLabel("▶")
-            .setStyle(ButtonStyle.Secondary)
-            .setDisabled(safePage >= maxPage),
-        new ButtonBuilder().setCustomId("paneladmin_home").setLabel("◀ Panel").setStyle(ButtonStyle.Secondary),
+    const nav = filaBotones(
+        boton(`paneladmin_audit_page_${safePage - 1}${sufijo}`, "◀", ButtonStyle.Secondary, safePage <= 0),
+        boton(`paneladmin_audit_refresh${sufijo}`, "🔄 Refrescar", ButtonStyle.Primary),
+        boton(`paneladmin_audit_page_${safePage + 1}${sufijo}`, "▶", ButtonStyle.Secondary, safePage >= maxPage),
+        boton("paneladmin_home", "◀ Panel", ButtonStyle.Secondary),
     );
     const filtro = new ActionRowBuilder().addComponents(
         new StringSelectMenuBuilder()
@@ -84,7 +72,15 @@ function buildAuditPayload(guildId, page = 0, pageSize = 10, familia = null) {
             ]),
     );
 
-    return { embeds: [embed], components: [nav, filtro] };
+    return pantallaAdmin({
+        seccion: "portada",
+        sinDibujo: true,
+        color: 0x34495e,
+        titulo: "## 🧾 Auditoría Admin",
+        ...(elementos.length ? { elementos } : { bloques: [vacio] }),
+        pie: `-# Página ${safePage + 1}/${maxPage + 1}${fam ? ` · Filtro: ${FAMILIAS[fam]}` : ""}`,
+        filas: [nav, filtro],
+    });
 }
 
 /** `paneladmin_audit_page_3_bank` → { pagina: 3, familia: "bank" } (la familia es opcional). */

@@ -1,3 +1,28 @@
+## 2027-01-02 (🧾 Panel admin: historial, auditoría y confirmaciones con vuelta, #1348)
+
+- **Historial global y auditoría por filas** en `src/adminPanel/bankVistas.js` y `src/adminPanel/audit.js`: cada movimiento y
+  cada acción de auditoría salen en su fila V2 (título y resumen), paginados con las mismas flechas y filtro, sin pasar de
+  40 componentes ni 4.000 caracteres con descripciones y detalles largos; `consulta.historial_global` solo se apunta al
+  abrir el historial, no al paginar ni al volver.
+- **Confirmaciones destructivas con vuelta** en `src/adminPanel/niveles/usuarios.js`, `moderacion.js`, `rolesTemporales.js`,
+  `elecciones.js` y `economiaExtra.js`: reset de XP, limpiar strikes, quitar rol temporal, elecciones y cancelar torneo usan
+  la confirmación V2 con **Sí** / **Cancelar**; tras confirmar o cancelar siempre queda un botón para volver a su sección
+  (resultado con **◀ Usuarios**, **◀ Roles temporales** o la propia portada de la sección). `paneladmin_cancel` se conserva
+  para el banco y los mensajes antiguos; el reset de XP usa `paneladmin_levels_cancel` para volver a Niveles. Se mantienen
+  ids, reglas, permisos, auditoría y cobros; confirmar dos veces hace lo mismo que antes.
+- **Tests, muestras y documentación**: nuevo `tests/adminPanel1348.test.js` (historial global y auditoría por filas, páginas
+  fuera de rango y listas vacías, límites con textos largos, auditoría de consulta solo al abrir, confirmaciones y
+  cancelaciones de XP, moderación, roles temporales, elecciones y torneo, doble confirmación, objeto que ya no existe y sin
+  permiso); actualizados `tests/auditPanelCobertura.test.js`, `tests/adminFase12.test.js`,
+  `tests/nivelesUsuariosCobertura.test.js` y `tests/adminPanelListasV2.test.js`. Ampliado `scripts/muestra-paneladmin.js`
+  con las muestras en `/var/tmp/dev/opencode/muestras-1348/` (`1348-01-historial-global-p1`,
+  `1348-02-historial-global-p2`, `1348-03-auditoria-p1`, `1348-04-auditoria-p2`, `1348-05-confirmar-reset-xp`,
+  `1348-06-cancelada-xp`, `1348-07-resultado-reset-xp`, `1348-08-confirmar-limpiar-strikes`,
+  `1348-09-confirmar-quitar-rol`, `1348-10-resultado-quitar-rol`, `1348-11-confirmar-cancelar-elecciones` y
+  `1348-12-confirmar-cancelar-torneo`). Actualizados `docs/FUNCIONALIDADES.md`, `docs/planificacion/TAREAS.md` (T-185) y
+  `docs/SIGUIENTES_PASOS.md`. Sin migraciones.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (461 suites, 5550 tests).
+
 ## 2027-01-02 (🏦 Panel admin: banco por filas en Components V2, #1347)
 
 - **Banco por filas** en `src/adminPanel/bancoHome.js`, nuevo `bankVistas.js` y `bank.js`: `paneladmin_bank_home` conserva

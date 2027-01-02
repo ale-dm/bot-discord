@@ -8,9 +8,12 @@ const { modalConCampos, simpleModal, SI_NO, usuarioElegido, rolElegido } = requi
 const { ts: cuando, recortar: corto } = require("../core/formato");
 const { responderAlOrigen } = require("../discord/respuestas");
 const { paginaDeListaPorTexto, filaPaginas, paginaDeId } = require("../paneles/menuPaginado");
+const { COLOR_ERROR, COLOR_EXITO, pantallaConfirmacionAdmin, pantallaResultadoAdmin } = require("./pantallaAdmin");
 
 const PREFIJO = "paneladmin_rtemp_";
 const PAGINAS_ROLES_TEMP = "paneladmin_rtemp_p_";
+const gremioDe = (interaction) => interaction.guild?.name || "";
+const volverRolesTemp = { volverId: `${PREFIJO}home`, volverEtiqueta: "◀ Roles temporales" };
 const COLOR = 0x9b59b6;
 const PRESUPUESTO_ROLES_TEMP = 3100;
 
@@ -89,17 +92,17 @@ function buildDetalle(r) {
     return { content: "", embeds: [embed], components: [fila, navegacion()], allowedMentions: { parse: [] } };
 }
 
-function buildConfirmarQuitar(r) {
-    const fila = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId(`${PREFIJO}quitarsi_${r.id}`).setLabel("✅ Sí, quitarlo").setStyle(ButtonStyle.Danger),
-        new ButtonBuilder().setCustomId(`${PREFIJO}home`).setLabel("✖️ Cancelar").setStyle(ButtonStyle.Secondary),
-    );
-    return {
-        content: `¿Quitar ya <@&${r.roleId}> a <@${r.userId}>? No se puede deshacer (habría que darlo otra vez).`,
-        embeds: [],
-        components: [fila],
-        allowedMentions: { parse: [] },
-    };
+function buildConfirmarQuitar(r, gremio = "") {
+    return pantallaConfirmacionAdmin({
+        titulo: "¿Quitar el rol temporal?",
+        detalle: `¿Quitar ya <@&${r.roleId}> a <@${r.userId}>? No se puede deshacer (habría que darlo otra vez).`,
+        confirmarId: `${PREFIJO}quitarsi_${r.id}`,
+        confirmarEtiqueta: "✅ Sí, quitarlo",
+        cancelarId: `${PREFIJO}home`,
+        cancelarEtiqueta: "✖️ Cancelar",
+        volverId: null,
+        gremio,
+    });
 }
 
 function modalDar() {
@@ -160,13 +163,28 @@ async function handleRolesTempButton(interaction) {
     else if (/^(renovar|quitar|quitarsi)_\d+$/.test(accion)) {
         const [tipo, num] = accion.split("_");
         const r = deEsteServidor(interaction, num);
-        if (!r) await interaction.update(buildHome(interaction.guild, "Ese rol temporal ya no está activo."));
-        else if (tipo === "renovar") await interaction.showModal(modalRenovar(r.id));
-        else if (tipo === "quitar") await interaction.update(buildConfirmarQuitar(r));
+        if (!r) {
+            await interaction.update(
+                pantallaResultadoAdmin({
+                    titulo: "❌ Ese rol temporal ya no está activo",
+                    color: COLOR_ERROR,
+                    gremio: gremioDe(interaction),
+                    ...volverRolesTemp,
+                }),
+            );
+        } else if (tipo === "renovar") await interaction.showModal(modalRenovar(r.id));
+        else if (tipo === "quitar") await interaction.update(buildConfirmarQuitar(r, gremioDe(interaction)));
         else {
             const res = await envios.quitar(interaction.guild, r.id, interaction.user.id, { client: interaction.client });
-            const aviso = res.ok ? `➖ Quitado <@&${r.roleId}> a <@${r.userId}>.` : `❌ ${res.motivo}`;
-            await interaction.update(buildHome(interaction.guild, aviso));
+            await interaction.update(
+                pantallaResultadoAdmin({
+                    titulo: res.ok ? "➖ Quitado" : "❌ No se pudo quitar",
+                    detalle: res.ok ? `Quitado <@&${r.roleId}> a <@${r.userId}>.` : res.motivo,
+                    color: res.ok ? COLOR_EXITO : COLOR_ERROR,
+                    gremio: gremioDe(interaction),
+                    ...volverRolesTemp,
+                }),
+            );
         }
     } else return false;
     return true;

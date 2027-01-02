@@ -5,7 +5,11 @@ const xp = require("../../systems/xpSystem");
 const xpEnvios = require("../../discord/envios/xp");
 const adminAudit = require("../../systems/adminAudit");
 const { modalConCampos, usuarioElegido } = require("../common");
+const { COLOR_EXITO, COLOR_NEUTRO, pantallaConfirmacionAdmin, pantallaResultadoAdmin } = require("../pantallaAdmin");
 const { asegurar } = require("../../systems/miembrosPresentes");
+
+const gremioDe = (interaction) => interaction.guild?.name || "";
+const volverUsuarios = { volverId: "paneladmin_levels_users", volverEtiqueta: "◀ Usuarios" };
 
 // Los formularios que abren los botones de la vista de usuarios.
 const MODALES_USUARIOS = new Map([
@@ -53,10 +57,27 @@ async function confirmarReset(interaction, id) {
     const userId = id.replace("paneladmin_levels_confirm_reset_", "");
     xp.resetUser(guildId, userId);
     adminAudit.logAdminAction({ guildId, actorId: interaction.user.id, action: "xp.user.reset", details: { userId } });
-    await interaction.update({
-        embeds: [new EmbedBuilder().setTitle("✅ XP reseteada").setDescription(`<@${userId}> reseteado.`).setColor(0x2ecc40)],
-        components: [],
-    });
+    await interaction.update(
+        pantallaResultadoAdmin({
+            titulo: "✅ XP reseteada",
+            detalle: `<@${userId}> reseteado.`,
+            color: COLOR_EXITO,
+            gremio: gremioDe(interaction),
+            ...volverUsuarios,
+        }),
+    );
+    return true;
+}
+
+async function cancelarReset(interaction) {
+    await interaction.update(
+        pantallaResultadoAdmin({
+            titulo: "❌ Acción cancelada",
+            color: COLOR_NEUTRO,
+            gremio: gremioDe(interaction),
+            ...volverUsuarios,
+        }),
+    );
     return true;
 }
 
@@ -68,6 +89,7 @@ async function boton(interaction) {
         await interaction.showModal(crearModal());
         return true;
     }
+    if (id === "paneladmin_levels_cancel") return cancelarReset(interaction);
     if (id.startsWith("paneladmin_levels_confirm_reset_")) return confirmarReset(interaction, id);
     return false;
 }
@@ -94,15 +116,15 @@ async function modalConfirmarReset(interaction) {
         await interaction.reply({ content: "ID inválido.", flags: MessageFlags.Ephemeral });
         return true;
     }
-    const embed = new EmbedBuilder()
-        .setTitle("¿Confirmar reseteo de XP?")
-        .setDescription(`Esto borra el nivel, XP y racha de <@${userId}> de forma irreversible.`)
-        .setColor(0xffa500);
-    const row = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId(`paneladmin_levels_confirm_reset_${userId}`).setLabel("✅ Sí").setStyle(ButtonStyle.Danger),
-        new ButtonBuilder().setCustomId("paneladmin_cancel").setLabel("❌ Cancelar").setStyle(ButtonStyle.Secondary),
-    );
-    await interaction.reply({ embeds: [embed], components: [row], flags: MessageFlags.Ephemeral });
+    const payload = pantallaConfirmacionAdmin({
+        titulo: "¿Confirmar reseteo de XP?",
+        detalle: `Esto borra el nivel, XP y racha de <@${userId}> de forma irreversible.`,
+        confirmarId: `paneladmin_levels_confirm_reset_${userId}`,
+        cancelarId: "paneladmin_levels_cancel",
+        gremio: gremioDe(interaction),
+        ...volverUsuarios,
+    });
+    await interaction.reply({ ...payload, flags: payload.flags | MessageFlags.Ephemeral });
     return true;
 }
 

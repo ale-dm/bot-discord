@@ -475,7 +475,7 @@ describe("sistema: auditoría, diagnóstico, tareas y mensajes", () => {
         const p = await pulsar("paneladmin_audit", { guildId: g });
         comprobarV2(p, "auditoría detalles largos");
         expect(filas(p)).toBeDefined();
-        expect(texto(p).split("\n• ").length - 1).toBe(10);
+        expect(texto(p).split("### • ").length - 1).toBe(10);
     });
 
     test("el diagnóstico con ajustes largos se pagina sin perder los datos y cabe en los límites de V2", async () => {

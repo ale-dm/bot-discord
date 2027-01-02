@@ -31,6 +31,7 @@ const extras = require("../src/adminPanel/sistemaExtras");
 const mensaje = require("../src/commands/admin/mensaje");
 const perfiles = require("../src/systems/duende/perfiles");
 const { momentoMadrid } = require("../src/core/zonaMadrid");
+const { texto: textoV2, botones } = require("./helpers/v2");
 
 let n = 0;
 const nuevoServidor = () => `g-fase12-${++n}`;
@@ -76,9 +77,9 @@ describe("#398 filtro de la auditoría por familia", () => {
         const sel = interaccion({ guildId: g, customId: "paneladmin_audit_filtro", values: ["bank"] });
         expect(await handleAuditSelect(sel)).toBe(true);
         const payload = ultimo(sel.update);
-        expect(payload.embeds[0].data.footer.text).toBe("Página 1/3 · Filtro: 🏦 Banco");
-        expect(payload.embeds[0].data.description).not.toMatch(/settings/);
-        const ids = payload.components[0].components.map((b) => b.data.custom_id);
+        expect(textoV2(payload)).toContain("Página 1/3 · Filtro: 🏦 Banco");
+        expect(textoV2(payload)).not.toMatch(/settings/);
+        const ids = botones(payload).map((b) => b.custom_id);
         expect(ids).toEqual([
             "paneladmin_audit_page_-1_bank",
             "paneladmin_audit_refresh_bank",
@@ -88,10 +89,10 @@ describe("#398 filtro de la auditoría por familia", () => {
 
         const sig = interaccion({ guildId: g, customId: "paneladmin_audit_page_1_bank" });
         await handleAuditButton(sig);
-        expect(ultimo(sig.update).embeds[0].data.footer.text).toBe("Página 2/3 · Filtro: 🏦 Banco");
+        expect(textoV2(ultimo(sig.update))).toContain("Página 2/3 · Filtro: 🏦 Banco");
         const refresco = interaccion({ guildId: g, customId: "paneladmin_audit_refresh_bank" });
         await handleAuditButton(refresco);
-        expect(ultimo(refresco.update).embeds[0].data.footer.text).toBe("Página 1/3 · Filtro: 🏦 Banco");
+        expect(textoV2(ultimo(refresco.update))).toContain("Página 1/3 · Filtro: 🏦 Banco");
     });
 
     test("sin filtro la vista es la de siempre (todas, sin texto de filtro) y 'todas' lo quita", async () => {
@@ -99,10 +100,11 @@ describe("#398 filtro de la auditoría por familia", () => {
         adminAudit.logAdminAction({ guildId: g, actorId: ACTOR, action: "bank.a" });
         adminAudit.logAdminAction({ guildId: g, actorId: ACTOR, action: "logs.b" });
         const payload = buildAuditPayload(g);
-        expect(payload.embeds[0].data.footer.text).toBe("Página 1/1");
+        expect(textoV2(payload)).toContain("Página 1/1");
+        expect(textoV2(payload)).not.toContain("Filtro:");
         const sel = interaccion({ guildId: g, customId: "paneladmin_audit_filtro", values: ["todas"] });
         await handleAuditSelect(sel);
-        expect(ultimo(sel.update).embeds[0].data.footer.text).toBe("Página 1/1");
+        expect(textoV2(ultimo(sel.update))).toContain("Página 1/1");
     });
 });
 

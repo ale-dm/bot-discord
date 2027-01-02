@@ -5,6 +5,7 @@ const db = require("../src/core/db");
 const xp = require("../src/systems/xpSystem");
 const paneladmin = require("../src/commands/admin/paneladmin");
 const usuarios = require("../src/adminPanel/niveles/usuarios");
+const { texto: textoV2, ids: idsV2 } = require("./helpers/v2");
 
 // Servidor sin racha, para que las cuentas de XP sean exactas (la racha daría un +2% el primer día).
 const G = "g-niveles-usuarios";
@@ -237,10 +238,9 @@ describe("resetear XP con confirmación", () => {
         await usuarios.modal(i);
 
         const respuesta = ultimo(i.reply);
-        expect(respuesta.embeds[0].data.title).toBe("¿Confirmar reseteo de XP?");
-        expect(respuesta.embeds[0].data.description).toContain(`<@${u}>`);
-        const ids = respuesta.components[0].components.map((b) => b.data.custom_id);
-        expect(ids).toEqual([`paneladmin_levels_confirm_reset_${u}`, "paneladmin_cancel"]);
+        expect(textoV2(respuesta)).toContain("¿Confirmar reseteo de XP?");
+        expect(textoV2(respuesta)).toContain(`<@${u}>`);
+        expect(idsV2(respuesta)).toEqual([`paneladmin_levels_confirm_reset_${u}`, "paneladmin_levels_cancel", "paneladmin_levels_users"]);
         expect(fila(u)).toBeDefined();
     });
 
@@ -262,8 +262,9 @@ describe("resetear XP con confirmación", () => {
         expect(fila(u)).toBeUndefined();
         expect(JSON.parse(auditoria("xp.user.reset").details)).toEqual({ userId: u });
         const payload = ultimo(i.update);
-        expect(payload.embeds[0].data.title).toBe("✅ XP reseteada");
-        expect(payload.components).toEqual([]);
+        expect(textoV2(payload)).toContain("✅ XP reseteada");
+        expect(textoV2(payload)).toContain(`<@${u}>`);
+        expect(idsV2(payload)).toEqual(["paneladmin_levels_users"]);
     });
 });
 

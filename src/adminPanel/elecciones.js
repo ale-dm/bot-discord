@@ -10,8 +10,10 @@ const { modalConCampos, SI_NO, canalElegido, rolElegido } = require("./common");
 const { ts } = require("../core/formato");
 const { boton: botonComun } = require("../paneles/v2Comun");
 const { responderAlOrigen } = require("../discord/respuestas");
+const { pantallaConfirmacionAdmin } = require("./pantallaAdmin");
 
 const PREFIJO = "paneladmin_elec_";
+const gremioDe = (interaction) => interaction.guild?.name || "";
 const COLOR = 0x9b59b6;
 const CONFIRMAR = {
     adelantar: { texto: "¿Cerrar **ya** la fase en curso y pasar a la siguiente?", etiqueta: "⏭️ Sí, cerrar fase" },
@@ -87,16 +89,18 @@ function buildHome(guildId, aviso = "") {
     return { content: "", embeds: [embed], components: filas, allowedMentions: { parse: [] } };
 }
 
-function buildConfirmar(accion) {
+function buildConfirmar(accion, gremio = "") {
     const c = CONFIRMAR[accion];
-    return {
-        content: c.texto,
-        embeds: [],
-        components: [
-            new ActionRowBuilder().addComponents(boton(`si_${accion}`, c.etiqueta, ButtonStyle.Danger), boton("home", "↩️ No, volver")),
-        ],
-        allowedMentions: { parse: [] },
-    };
+    return pantallaConfirmacionAdmin({
+        titulo: "⚠️ Confirmar acción",
+        detalle: c.texto,
+        confirmarId: `${PREFIJO}si_${accion}`,
+        confirmarEtiqueta: c.etiqueta,
+        cancelarId: `${PREFIJO}home`,
+        cancelarEtiqueta: "❌ Cancelar",
+        volverId: null,
+        gremio,
+    });
 }
 
 function modalCanales(a) {
@@ -184,7 +188,8 @@ async function handleEleccionesButton(interaction) {
     else if (modales[accion]) await interaction.showModal(modales[accion](a));
     else if (accion === "abrir") await ejecutar(interaction, "abrir");
     else if (accion === "republicar") await republicar(interaction);
-    else if (accion.startsWith("confirmar_") && CONFIRMAR[accion.slice(10)]) await interaction.update(buildConfirmar(accion.slice(10)));
+    else if (accion.startsWith("confirmar_") && CONFIRMAR[accion.slice(10)])
+        await interaction.update(buildConfirmar(accion.slice(10), gremioDe(interaction)));
     else if (accion.startsWith("si_") && CONFIRMAR[accion.slice(3)]) await ejecutar(interaction, accion.slice(3));
     else return false;
     return true;
