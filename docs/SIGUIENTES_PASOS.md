@@ -228,7 +228,10 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   📥 Propuestas en `sonidosVistas.js`, `sonidosPropuestasVista.js` y sus manejadores: portada con una fila por cosa y su
   botón, elegir sonido, opciones de editar, eventos, ranking, ajustes y propuestas paginadas de 6 en 6 con su botón y su
   detalle; probar sigue sin editar el mensaje y los errores llevan título corto y detalle, conservando ids, permisos,
-  reglas y auditoría. Sigue la fase 8 con #1368-#1369 y las pruebas manuales en Discord (T-181 a T-204).
+  reglas y auditoría. #1368 pone en filas V2 🛡️ Pase de batalla en `paseVistas.js` y `pase.js`: portada con una fila
+  por cosa y su botón (estado, topes diarios, XP por nivel, canal de anuncios y objetos), selector de canal y prompt de
+  categoría en V2, modales con resultado o error de título corto y detalle, conservando ids, permisos, reglas y
+  auditoría. Solo queda de la fase 8 #1369 (limpieza) y las pruebas manuales en Discord (T-181 a T-205).
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
   bot por nivel (`src/systems/ventajas.js`). Los roles de administración ya solo dan acceso a canales.
 - **Releases por versión**: desde #835 cada PR `developer → main` es una release con versión `vX.Y.Z` en `package.json`,
