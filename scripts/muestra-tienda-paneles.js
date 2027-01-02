@@ -1,5 +1,5 @@
-// 📸 Muestras reales de /tienda (#1316-#1319): portada, catálogo, inventario, confirmación de compra y compra realizada
-// con sus fichas dibujadas (y respaldo sin imagen), más la lámina de cada tipo y rareza. HTML autocontenido y PNG de cada
+// 📸 Muestras reales de /tienda (#1316-#1320): portada, catálogo, inventario, confirmación de compra, compra realizada,
+// mercado con su cabecera dibujada, mis ofertas, gestionar (lista, acciones y confirmaciones) y la lámina de cada tipo. HTML autocontenido y PNG de cada
 // pantalla, sacados de los payloads de verdad con datos inventados (BD en memoria, sin Discord). Uso:
 //   node scripts/muestra-tienda-paneles.js /ruta/temporal/fuera-del-repo
 const fs = require("fs");
@@ -27,6 +27,7 @@ const extras = require("../src/paneles/tiendaExtras");
 const tienda = require("../src/systems/tienda");
 const dinero = require("../src/systems/dinero");
 const deseos = require("../src/systems/tiendaDeseos");
+const objetos = require("../src/systems/objetos");
 const guildSettings = require("../src/systems/guildSettings");
 const db = require("../src/core/db");
 
@@ -161,7 +162,7 @@ function prepararDatos() {
     for (let i = 0; i < 5; i++) {
         oferta(OTRO, objeto(`Oferta de otro ${i + 1}`), 300 + i * 100, i + 1);
     }
-    for (let i = 0; i < 2; i++) oferta(ANA, objeto(`Mi oferta ${i + 1}`), 500 + i * 100, i + 1);
+    for (let i = 0; i < 6; i++) oferta(ANA, objeto(`Mi oferta ${i + 1}`), 500 + i * 100, i + 1);
 }
 
 const interaccionMuestra = {
@@ -239,6 +240,7 @@ async function main() {
     prepararDatos();
     guildSettings.setSetting(G, "tienda.buy_cooldown_sec", 5);
     guildSettings.setSetting(G, "tienda.daily_limit", 10);
+    guildSettings.setSetting(G, "tienda.recompra_pct", 50);
     const datosCabecera = {
         titulo: "TIENDA DEL SERVIDOR",
         detalle: "Compra, vende y gestiona tus objetos",
@@ -300,7 +302,37 @@ async function main() {
             member: { id: VACIO },
         }),
     );
-    await guardarPantalla("07-mercado-abierto", "Tienda · Mercado abierto", extras.buildMercado(ANA, 1));
+    await guardarPantalla(
+        "07-mercado-abierto",
+        "Tienda · Mercado abierto (ofertas por filas)",
+        await payloadConImagen(extras.buildMercado(ANA, 1)),
+    );
+    await guardarPantalla(
+        "07b-mercado-sin-imagen",
+        "Tienda · Mercado sin imagen (si falla el dibujo)",
+        extras.buildMercado(ANA, 1, null, { sinDibujo: true }),
+    );
+    await guardarPantalla("07c-mis-ofertas", "Tienda · Mis ofertas por filas", extras.buildMisOfertas(ANA, 1));
+    await guardarPantalla("07d-mis-ofertas-vacia", "Tienda · Mis ofertas vacía", extras.buildMisOfertas(VACIO, 1));
+    await guardarPantalla("07e-gestionar-lista", "Tienda · Gestionar un objeto (lista por filas)", extras.buildElegirObjeto(ANA, null, 1));
+    await guardarPantalla("07f-gestionar-vacio", "Tienda · Gestionar un objeto vacío", extras.buildElegirObjeto(VACIO));
+    const objetoGestion = objetos.inventarioDe(ANA)[0];
+    await guardarPantalla(
+        "07g-gestionar-acciones",
+        "Tienda · Acciones de un objeto (regalar, vender o poner en el mercado)",
+        extras.buildAccionesObjeto(G, ANA, objetoGestion, null, 1),
+    );
+    await guardarPantalla(
+        "07h-elegir-destinatario",
+        "Tienda · Regalar: elegir destinatario",
+        extras.buildElegirDestinatario(objetoGestion),
+    );
+    await guardarPantalla("07i-confirmar-regalo", "Tienda · Regalar: confirmación", extras.buildConfirmarRegalo(objetoGestion, OTRO));
+    await guardarPantalla(
+        "07j-confirmar-venta",
+        "Tienda · Vender a la tienda: confirmación",
+        extras.buildConfirmarVenta(objetoGestion, 75),
+    );
     await guardarPantalla("08-deseos-abierto", "Tienda · Mis deseos abierto", extras.buildDeseos(ANA));
     const filtrosSinNada = { categoria: "no-existe" };
     await guardarPantalla(

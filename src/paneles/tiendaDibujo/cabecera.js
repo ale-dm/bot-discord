@@ -2,11 +2,11 @@
 // nombre del servidor y el icono de la sección a la derecha. Es la base que reutilizan las siguientes pantallas.
 const { texto } = require("../../systems/casino/dibujo");
 const { ANCHO, DORADO, TEXTO, APAGADO, crearLienzoTienda } = require("./comun");
-const { iconoTienda, iconoCatalogo, iconoInventario } = require("./iconos");
+const { iconoTienda, iconoCatalogo, iconoInventario, iconoMercado } = require("./iconos");
 const { ajustarTexto, limpiarTexto, recortarTexto } = require("../perfilDibujo/texto");
 
 const ALTO = 210;
-const ICONOS = { tienda: iconoTienda, catalogo: iconoCatalogo, inventario: iconoInventario };
+const ICONOS = { tienda: iconoTienda, catalogo: iconoCatalogo, inventario: iconoInventario, mercado: iconoMercado };
 
 function lineasCabecera(datos) {
     const titulo = ajustarTexto(datos.titulo, { maxAncho: 430, max: 31, min: 20, porDefecto: "TIENDA DEL SERVIDOR" });
@@ -20,7 +20,7 @@ function lineasCabecera(datos) {
     return piezas;
 }
 
-/** SVG de la cabecera de la tienda; `datos.icono` elige tienda, catalogo o inventario. */
+/** SVG de la cabecera de la tienda; `datos.icono` elige tienda, catalogo, inventario o mercado. */
 function dibujarCabecera(datos = {}, opciones = {}) {
     const lienzo = crearLienzoTienda({ ancho: ANCHO, alto: ALTO });
     if (opciones.soloFondo) return lienzo.svg();

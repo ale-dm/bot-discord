@@ -2,6 +2,35 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2027-01-02 (🏷️ Mercado y gestionar objetos de la tienda por filas, #1320)
+
+- **Mercado de `/tienda`**: cabecera dibujada nueva (con icono de etiqueta de precio) con la página y el resumen de
+  ofertas; cada oferta va en su fila con nombre, precio, tipo, descripción, vendedor y caducidad y su botón **🛒 Comprar**
+  (en las propias, **Tu oferta** desactivado), y abajo **◀ / ▶** y **📋 Mis ofertas**. Comprar avisa sin cobrar si la oferta
+  ya se vendió o retiró y no cobra ni entrega dos veces al pulsar dos veces seguidas. **Mis ofertas** muestra cada oferta
+  en su fila con **↩️ Retirar** (sin desplegable) y pagina de cinco en cinco (máximo 10), con **◀ Mercado** para volver;
+  ninguna se queda sin botón.
+- **Gestionar objetos**: la lista de **🎁 Gestionar** ya no corta en los 25 más recientes: lista todos los objetos del
+  inventario en páginas de cinco, cada uno en su fila con **Elegir ▸**, con **◀ Inventario** y páginas, así que con más de
+  25 objetos distintos se llega a cualquiera para regalarlo, venderlo o ponerlo en el mercado (también desde el
+  **🎁 Gestionar** de abajo del inventario con filtros o en otra página). Las acciones de un objeto, elegir destinatario y
+  las confirmaciones de regalo y venta pasan a filas V2 con los mismos textos y botones, y el doble clic no entrega ni paga
+  dos veces.
+- **Compatibilidad**: `/tienda` sigue siendo público y solo lo usa quien la abrió; los botones publicados
+  (`mercado_ver_*`, `mercado_mias`, `mercado_gestionar`, `mercado_gestion_*`…) y los desplegables antiguos
+  (`mercado_gestion_sel`, `mercado_retirar_sel`) siguen funcionando y convierten el mensaje a V2. El mercado responde antes
+  de dibujar su cabecera, reutiliza el adjunto si no cambia y, si falla el dibujo, sale sin imagen con el texto.
+- **Código, muestras, tests y documentación**: `src/paneles/tiendaMercado.js` y `src/paneles/tiendaGestion.js` (con
+  `src/paneles/tiendaExtras.js` como fachada), `src/paneles/tiendaDibujo/iconos.js` con `iconoMercado` y
+  `src/perfil/tiendaExtras.js` con las rutas nuevas y las antiguas; ampliado `scripts/muestra-tienda-paneles.js` con
+  mercado con y sin imagen, mis ofertas, gestionar (lista, vacío y acciones) y las confirmaciones de regalo y venta; nuevo
+  `tests/tiendaMercadoGestion.test.js` (filas, cabecera, paginación, doble clic, oferta vendida o retirada, otra persona,
+  más de 25 objetos, gestionar con filtros, mensajes e ids antiguos, dibujo y límites V2) y actualizados
+  `tests/tiendaExtrasUI.test.js`, `tests/tiendaInventario.test.js`, `tests/tiendaPortada.test.js`, `tests/tiendaV2.test.js`
+  y `tests/tiendaV2Limites.test.js`; actualizados `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md` (fase 2 sigue con
+  #1321-#1326) y `docs/planificacion/TAREAS.md` (T-174); sin migraciones. `nice -n 19 ionice -c 3 npm run check
+  -- --maxWorkers=2` en verde (451 suites, 5393 tests).
+
 ## 2027-01-02 (🧾 Confirmación de compra con la ficha dibujada, #1319)
 
 - **Confirmación y compra realizada de `/tienda`**: las dos pantallas enseñan la ficha dibujada del objeto con su

@@ -141,7 +141,11 @@ test("todas las pantallas de la tienda se ven en V2 al pulsar un mensaje publica
         const i = interaccion(u, customId);
         await comando.handleButton(null, i).catch(() => {});
         if (i.update.mock.calls.length === 0 && i.editReply.mock.calls.length === 0) await extras.handleButton(null, i);
-        const conImagen = customId === "tienda_volver_1" || customId === "tienda_inv_1" || customId === `tienda_confirmar_${tiendaId}`;
+        const conImagen =
+            customId === "tienda_volver_1" ||
+            customId === "tienda_inv_1" ||
+            customId === "mercado_ver_1" ||
+            customId === `tienda_confirmar_${tiendaId}`;
         expect({ id: customId, update: i.update.mock.calls.length, editReply: i.editReply.mock.calls.length }).toEqual({
             id: customId,
             update: conImagen ? 0 : 1,
@@ -211,12 +215,16 @@ test("si Discord no deja editar un mensaje antiguo, la pantalla se abre en un me
     const rechazaMercado = jest.fn(async () => {
         throw new Error("Discord: Components V2 no se puede editar en este mensaje");
     });
-    const verMercado = interaccion(u, "mercado_ver_1", { update: rechazaMercado });
+    const verMercado = interaccion(u, "mercado_ver_1", { editReply: rechazaMercado });
     await extras.handleButton(null, verMercado);
-    expect(verMercado.update).toHaveBeenCalledTimes(1);
-    expect(verMercado.reply).toHaveBeenCalledTimes(1);
-    comprobarV2(verMercado.reply.mock.calls[0][0]);
-    expect(texto(verMercado.reply.mock.calls[0][0])).toContain("### 🏷️ Mercado\n-# Sección abierta");
+    expect(verMercado.update).not.toHaveBeenCalled();
+    expect(verMercado.deferUpdate).toHaveBeenCalledTimes(1);
+    expect(verMercado.editReply).toHaveBeenCalledTimes(1);
+    expect(verMercado.followUp).toHaveBeenCalledTimes(1);
+    const privadoMercado = verMercado.followUp.mock.calls[0][0];
+    comprobarV2(privadoMercado);
+    expect(privadoMercado.flags & EPHEMERAL).toBe(EPHEMERAL);
+    expect(texto(privadoMercado)).toContain("### 🏷️ Mercado\n-# Sección abierta");
 });
 
 test("pulsar dos veces comprar no cobra ni entrega dos veces, y otra persona no puede pulsar", async () => {
