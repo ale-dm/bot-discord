@@ -722,6 +722,14 @@ que abre directamente las acciones de ese objeto (regalar, vender a la tienda o 
 **🎁 Gestionar**, que abre la lista de todos los objetos para gestionar también los usables, y solo aparece si la página
 tiene objetos usables; se mantienen los menús de categoría y rareza, **🔍 Buscar** y las páginas **◀ / ▶**.
 
+El mercado (#1320) tiene su cabecera dibujada con la página y las ofertas, y cada oferta en su fila con nombre, precio,
+tipo, descripción, vendedor y caducidad y su botón **🛒 Comprar** (las propias salen desactivadas como «Tu oferta»);
+abajo están las páginas **◀ / ▶** y **📋 Mis ofertas**. **Mis ofertas** pone cada oferta en su fila con **↩️ Retirar** y
+pagina si no caben todas (máximo 10); **◀ Mercado** vuelve al mercado. **🎁 Gestionar** lista todos los objetos del
+inventario en páginas de cinco, cada uno en su fila con **Elegir ▸**, de modo que con más de 25 objetos distintos se llega
+a cualquiera para regalarlo, venderlo a la tienda o ponerlo en el mercado; las acciones de un objeto y las confirmaciones
+de regalo y venta conservan sus textos y botones, y **◀ Inventario** vuelve al inventario.
+
 La confirmación de compra (#1319) y la pantalla de compra realizada enseñan la ficha dibujada del objeto: su nombre, su
 rareza y un dibujo según el tipo (arma, armadura, consumible, moneda, rol o coleccionable; si el tipo no se conoce o no
 tiene rareza sale el genérico). Antes de confirmar se ven el precio, el stock y tu efectivo, y la política de cooldown y
@@ -731,13 +739,13 @@ efectivo nuevo. La confirmación y la compra realizada responden antes de dibuja
 el dibujo falla, salen sin imagen con el texto; la compra cobrada se sigue enseñando aunque falle la edición.
 
 Todas las pantallas de la tienda (portada, catálogo, inventario, confirmación, compra realizada, historial, mercado,
-deseos, canjear y gestionar) están en Components V2 (#1312, #1316, #1317, #1318, #1319). Las pestañas de abajo
+deseos, canjear y gestionar) están en Components V2 (#1312, #1316, #1317, #1318, #1319, #1320). Las pestañas de abajo
 desaparecen: cada sección se abre en el mismo mensaje con su cabecera y **◀ Secciones** para volver a la portada; los
 botones de las pestañas ya publicados siguen funcionando y convierten el mensaje al pulsarlos. Si Discord no deja editar
-un mensaje antiguo, la pantalla se abre en un mensaje privado. La portada, el catálogo, el inventario, la confirmación y
-la compra realizada responden antes de dibujar su imagen, reutilizan su adjunto si no cambia (al pasar de una pantalla a
-otra no queda colgada la imagen anterior) y, si el dibujo falla, salen sin imagen con el texto de la pantalla. `/tienda`
-sigue siendo público en el canal.
+un mensaje antiguo, la pantalla se abre en un mensaje privado. La portada, el catálogo, el inventario, la confirmación,
+la compra realizada y el mercado responden antes de dibujar su imagen, reutilizan su adjunto si no cambia (al pasar de
+una pantalla a otra no queda colgada la imagen anterior) y, si el dibujo falla, salen sin imagen con el texto de la
+pantalla. `/tienda` sigue siendo público en el canal.
 
 Una compra es atómica: o se cobra y se entrega el objeto, o no pasa nada. Se puede limitar con cooldown y
 cupo diario de compras.

@@ -1,5 +1,5 @@
-// Iconos dibujados de las cabeceras de la tienda (#1316): el puesto con toldo (portada), el carro (catálogo) y el
-// cofre (inventario). Cada uno se dibuja centrado en (x, y) para reutilizarlo en cabeceras y fichas.
+// Iconos dibujados de las cabeceras de la tienda (#1316): el puesto con toldo (portada), el carro (catálogo), el
+// cofre (inventario) y la etiqueta de precio (mercado). Cada uno se dibuja centrado en (x, y) para reutilizarlo.
 const { DORADO, bolsa, moneda, grupo, rect } = require("./comun");
 
 function iconoTienda(x, y, escala = 1) {
@@ -38,4 +38,13 @@ function iconoInventario(x, y, escala = 1) {
     return grupo(x, y, escala, pieza);
 }
 
-module.exports = { iconoTienda, iconoCatalogo, iconoInventario };
+function iconoMercado(x, y, escala = 1) {
+    const pieza =
+        `<path d="M-96 0 L-40 -58 L82 -58 Q94 -58 94 -46 V46 Q94 58 82 58 L-40 58 Z" fill="#3e526d" stroke="${DORADO}" stroke-width="3"/>` +
+        `<circle cx="-38" cy="0" r="10" fill="${DORADO}" stroke="#8a6a1f" stroke-width="2"/>` +
+        `<path d="M-8 -14 H62 M-8 14 H40" stroke="${DORADO}" stroke-width="4" stroke-linecap="round"/>` +
+        moneda(88, -44, 15);
+    return grupo(x, y, escala, pieza);
+}
+
+module.exports = { iconoTienda, iconoCatalogo, iconoInventario, iconoMercado };

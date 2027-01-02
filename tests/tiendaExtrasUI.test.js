@@ -39,7 +39,10 @@ test("gestionar → elegir objeto → acciones, y solo quien abrió la tienda us
     dar("ana");
     const i = interaccion("ana", "mercado_gestionar");
     await extras.handleButton(null, i);
-    expect(ids(ultimo(i.update))).toContain("mercado_gestion_sel");
+    expect(ids(ultimo(i.update))).toEqual(expect.arrayContaining(["mercado_gestion_9001_1", "tienda_inv_1"]));
+    const fila = interaccion("ana", "mercado_gestion_9001_1");
+    await extras.handleButton(null, fila);
+    expect(ids(ultimo(fila.update))).toEqual(expect.arrayContaining(["mercado_regalar_9001", "mercado_vender_9001", "mercado_poner_9001"]));
     const sel = interaccion("ana", "mercado_gestion_sel", { values: ["9001"] });
     await extras.handleSelect(null, sel);
     expect(ids(ultimo(sel.update))).toEqual(expect.arrayContaining(["mercado_regalar_9001", "mercado_vender_9001", "mercado_poner_9001"]));
@@ -114,10 +117,11 @@ test("mercado: ver, comprar con el botón y retirar desde mis ofertas", async ()
     const nueva = mercado.poner("beto", 9001, 50).oferta;
     const mias = interaccion("beto", "mercado_mias");
     await extras.handleButton(null, mias);
-    expect(ids(ultimo(mias.update))).toContain("mercado_retirar_sel");
-    const retirar = interaccion("beto", "mercado_retirar_sel", { values: [String(nueva.id)] });
-    await extras.handleSelect(null, retirar);
+    expect(ids(ultimo(mias.update))).toContain(`mercado_retirar_${nueva.id}_1`);
+    const retirar = interaccion("beto", `mercado_retirar_${nueva.id}_1`);
+    await extras.handleButton(null, retirar);
     expect(tiene("beto")).toBe(1);
+    expect(texto(ultimo(retirar.update))).toMatch(/vuelve a tu inventario/);
 });
 
 test("deseos: seguir desde la confirmación y dejar de seguir desde la lista", async () => {

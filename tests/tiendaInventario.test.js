@@ -214,11 +214,19 @@ test("Gestionar desde la fila de un no usable y desde abajo llega a todos los ob
     const abajo = interaccion(u, "mercado_gestionar");
     await extras.handleButton(null, abajo);
     const elegir = comprobarV2(abajo.update.mock.calls[0][0], "elegir objeto");
-    const menu = selects(elegir).find((s) => s.custom_id === "mercado_gestion_sel");
-    expect(menu.options.map((o) => o.value)).toEqual(expect.arrayContaining([String(pocion), String(espada)]));
+    expect(ids(elegir)).toEqual(
+        expect.arrayContaining([
+            `mercado_gestion_${pocion}_1`,
+            `mercado_gestion_${espada}_1`,
+            "mercado_gestionar_0",
+            "mercado_gestionar_2",
+            "tienda_inv_1",
+        ]),
+    );
+    expect(selects(elegir)).toEqual([]);
 
-    const elegirPocion = interaccion(u, "mercado_gestion_sel", { values: [String(pocion)] });
-    await extras.handleSelect(null, elegirPocion);
+    const elegirPocion = interaccion(u, `mercado_gestion_${pocion}_1`);
+    await extras.handleButton(null, elegirPocion);
     const accionesPocion = comprobarV2(elegirPocion.update.mock.calls[0][0], "acciones de la poción");
     expect(ids(accionesPocion)).toEqual(
         expect.arrayContaining([`mercado_regalar_${pocion}`, `mercado_vender_${pocion}`, `mercado_poner_${pocion}`]),

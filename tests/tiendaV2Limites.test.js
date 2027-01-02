@@ -112,7 +112,7 @@ const pantallas = [
     ],
     ["historial", paneles.buildHistorialCompras(historial, 1)],
     ["mercado", panelExtras.buildMercado(usuario, 1, "⚠️ Aviso largo ".repeat(20))],
-    ["mis ofertas", panelExtras.buildMisOfertas(usuario, "⚠️ Aviso largo ".repeat(20))],
+    ["mis ofertas", panelExtras.buildMisOfertas(usuario, 1, "⚠️ Aviso largo ".repeat(20))],
     ["deseos", panelExtras.buildDeseos(usuario, "⚠️ Aviso largo ".repeat(20))],
     ["gestionar", panelExtras.buildElegirObjeto(usuario, "⚠️ Aviso largo ".repeat(20))],
     ["acciones de objeto", panelExtras.buildAccionesObjeto(G, usuario, { ...itemLargo, id: idsCatalogo[0] }, "⚠️ Aviso largo ".repeat(20))],
