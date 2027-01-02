@@ -13,7 +13,7 @@
 | 🍿 Seerr | `paneladmin_seerr_` | `seerr.js` y `seerrVistas.js` (portada, canales, prompt y resultados) |
 | ⚽ Apuestas | `paneladmin_apu_` | `apuestas.js` y `apuestas/` (`vistas.js`, `botones.js`: liquidar, crear quiniela, canal de resultados, límites, premios y avisos) |
 | 🛒 Catálogo | `paneladmin_cat_` | `catalogo.js`, `catalogoVistas.js`, `catalogoExtras.js`, `catalogoExtrasVistas.js` |
-| 🩺 Sistema | `paneladmin_sis_` | `sistema.js`, `sistemaExtras.js`, `sistemaAlertas.js` (diagnóstico, 💎 TTCL, nivel de log, alertas a admins, 🔊 Probar voz, probar modelo de Gemini) |
+| 🩺 Sistema | `paneladmin_sis_` | `sistema.js`, `sistemaVistas.js`, `sistemaExtras.js`, `sistemaAlertas.js` (diagnóstico por secciones, 💎 TTCL, ⏱️ latencias, nivel de log, 🔔 alertas a admins y vista previa del resumen, 🔊 Probar voz, probar IA) |
 | 🔊 Sonidos | `paneladmin_sonidos_` | `sonidos.js`, `sonidosAjustes.js` |
 | 🛡️ Pase | `paneladmin_pase_` | `pase.js` |
 

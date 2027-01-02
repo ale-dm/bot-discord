@@ -215,8 +215,13 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   Avisos al llegar y Canales permitidos con Abrir ▸), explicación de la atribución y solo Refrescar y Panel principal
   abajo; subpantalla de Canales con una fila por acción (Permitir, Quitar y Sin restricción, deshabilitadas las que no
   aplican) y lista paginada, prompt V2 de canal y resultados o errores V2 con título corto, motivo en el detalle y
-  vuelta; conserva ids, modales, permisos, reglas y auditoría. Con ella queda cerrada la fase 7 de #1370. Sigue la
-  fase 8 (#1365 a #1369) y las pruebas manuales en Discord (T-181 a T-201).
+  vuelta; conserva ids, modales, permisos, reglas y auditoría. #1365 rehace por secciones y filas 🩺 Sistema en
+  `sistemaVistas.js` y `sistemaAlertas.js` (la lógica y los manejadores siguen en `sistema.js` y `sistemaExtras.js`):
+  diagnóstico por secciones (Servidor, Externos y Ajustes) con color e icono por estado, paginado si hace falta, y el
+  selector de nivel de log en su fila; TTCL y latencias en bloques legibles; alertas con una fila por acción con su
+  botón, una por categoría con el suyo y la vista previa del resumen semanal; resultados y errores de las pruebas con
+  título corto y detalle, sin pasar de 40 componentes ni 4.000 caracteres; conserva ids, permisos, reglas y auditoría.
+  Sigue la fase 8 con #1366-#1369 y las pruebas manuales en Discord (T-181 a T-202).
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
   bot por nivel (`src/systems/ventajas.js`). Los roles de administración ya solo dan acceso a canales.
 - **Releases por versión**: desde #835 cada PR `developer → main` es una release con versión `vX.Y.Z` en `package.json`,
