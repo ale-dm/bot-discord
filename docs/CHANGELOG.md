@@ -1,3 +1,30 @@
+## 2027-01-02 (🏛️ Panel admin: Impuestos, patrimonio, meta y sueldos por filas, #1350)
+
+- **Impuestos por filas** en `src/adminPanel/impuestos.js`: la pantalla que abre `paneladmin_impuestos_home` sale en
+  Components V2 con su cabecera dibujada **MOTOR DE IMPUESTOS**, la explicación, el bote, una fila para la 🎯 meta del
+  bote con **✏️ Editar** y una fila por regla con su estado (🟢/🔴), ámbito, porcentaje, destino y tramos (o «Sin
+  tramos»); se conserva la regla por defecto al abrir, el aviso si no hay ninguna, y los botones **➕ Añadir regla**,
+  **🔁 Activar/desactivar**, **🗑️ Quitar**, **📊 Tramos**, **🔄 Refrescar**, **🏦 Patrimonio**, **💼 Sueldos**,
+  **◀ Config Global** y **◀ Panel principal**. Las reglas se paginan por número y presupuesto de texto (páginas fuera de
+  rango ajustadas a la última) sin pasar de 40 componentes ni 4.000 caracteres. La pantalla de **🏦 Patrimonio** va por
+  filas (umbral e impuesto con **✏️ Editar**, interés y ciclo, destino y roles exentos con **🎭 Roles exentos**) y
+  **💼 Sueldos** lista cada rol en su fila paginado, con **✏️ Fijar sueldo** y vuelta a Impuestos, Config Global y el
+  panel. Los mismos ids, modales, validaciones, reglas y auditoría; los formularios de regla, tramo, meta, patrimonio,
+  roles exentos y sueldo pintan su aviso o error en el mensaje del panel con `responderFormulario` (o en privado V2 si no
+  vienen de él).
+- **Reutilizable para filas de ajustes**: `paginarFilasAdmin` en `src/adminPanel/pantallaAdmin.js` reparte una lista de
+  filas por número y presupuesto de caracteres, para las pantallas de ajustes de la fase 4.
+- **Tests, muestras y documentación**: nuevo `tests/adminPanel1350.test.js` (pantallas por filas con cabecera, regla
+  por defecto y sin reglas, tramos vacíos y con tramos, página fuera de rango con 100 reglas y 80 sueldos, sueldo 0,
+  regla con ID inexistente, meta y tramos guardados y quitados, patrimonio con exentos, formularios desde el panel y en
+  privado, mensajes antiguos y sin permiso); actualizados `tests/adminImpuestosPanel.test.js` y
+  `tests/adminPanelListasV2.test.js`. Ampliado `scripts/muestra-paneladmin.js` con las muestras en
+  `/var/tmp/dev/opencode/muestras-1350/` (`1350-01-impuestos-home`, `1350-02-impuestos-meta-guardada`,
+  `1350-03-impuestos-regla-inexistente`, `1350-04-impuestos-sin-reglas`, `1350-05-patrimonio`,
+  `1350-06-patrimonio-exentos`, `1350-07-sueldos` y `1350-08-sueldo-quitado`, en PNG y HTML). Actualizados
+  `docs/FUNCIONALIDADES.md`, `docs/planificacion/TAREAS.md` (T-187) y `docs/SIGUIENTES_PASOS.md` (fase 3 cerrada). Sin
+  migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (463 suites, 5587 tests).
+
 ## 2027-01-02 (🛡️ Panel admin: Economía y Más economía por filas, #1349)
 
 - **Economía y depósito por filas** en `src/adminPanel/settings/economia.js`: la pantalla que abre `paneladmin_cfg_economia`

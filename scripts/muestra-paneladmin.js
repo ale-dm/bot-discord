@@ -4,8 +4,10 @@
 // una confirmación, el resultado de una acción, Estadísticas con su gráfica y los casos largos paginados (primera y
 // última página): ficha de perfil lleno, ACL con 100 reglas, Plex con 40 vínculos, impuestos con 100 reglas y
 // pronunciación con 50 entradas. Saca también la auditoría por filas y las confirmaciones y resultados con vuelta
-// de #1348 (XP, moderación, roles temporales, elecciones y torneo) y las pantallas por filas de Economía y depósito y
-// Más economía de #1349 (torneo en inscripción, en curso, terminado y sin canal, valores fuera de rango y cancelación).
+// de #1348 (XP, moderación, roles temporales, elecciones y torneo), las pantallas por filas de Economía y depósito y
+// Más economía de #1349 (torneo en inscripción, en curso, terminado y sin canal, valores fuera de rango y cancelación) y
+// las de Impuestos, patrimonio, meta y sueldos de #1350 (reglas con tramos, meta guardada, regla inexistente, patrimonio
+// con exentos, sueldos y sueldo quitado).
 // Además saca las cabeceras dibujadas por sección
 // de la base visual (#1345), con su caso de servidor sin nombre y con nombre muy largo. Todo sale de los payloads
 // reales de los manejadores de /paneladmin (con su adaptador V2), con datos inventados y BD en memoria, sin Discord.
@@ -33,6 +35,8 @@ const perfiles = require("../src/systems/duende/perfiles");
 const guildSettings = require("../src/systems/guildSettings");
 const plexLinks = require("../src/systems/plexLinks");
 const impuestos = require("../src/systems/impuestos");
+const tramos = require("../src/systems/impuestos/tramos");
+const sueldos = require("../src/systems/sueldos");
 const vozDiccionario = require("../src/systems/vozDiccionario");
 const xp = require("../src/systems/xpSystem");
 const panelStats = require("../src/adminPanel/estadisticas");
@@ -145,7 +149,7 @@ async function seguirPantalla(primerId, extra = {}) {
     for (let i = 0; i < 60 && id; i++) {
         const it = interaccion({ customId: id, ...extra });
         await paneladmin.handleButton(it.client, it);
-        const payload = ultimo(it.update);
+        const payload = ultimo(it.editReply) || ultimo(it.update);
         paginas.push(payload);
         id = siguientePagina(payload);
     }
@@ -575,6 +579,97 @@ async function guardarPanel1349() {
     );
 }
 
+function interaccion1350(guildId, extra = {}) {
+    return interaccion({
+        guildId,
+        guild: {
+            id: guildId,
+            name: "Bosque Encantado",
+            members: { cache: new Map(), fetch: async () => null },
+            roles: { cache: new Map() },
+            channels: { cache: new Map(), fetch: async () => null },
+        },
+        ...extra,
+    });
+}
+
+async function guardarPanel1350() {
+    const base = "g-muestra-1350";
+    const boton = async (archivo, nombre, guildId, customId) => {
+        const it = interaccion1350(guildId, { customId });
+        await paneladmin.handleButton(it.client, it);
+        await guardarPantalla(archivo, nombre, ultimo(it.editReply) || ultimo(it.update));
+    };
+    const modal = async (archivo, nombre, guildId, customId, fields) => {
+        const it = interaccion1350(guildId, { customId, fields });
+        await paneladmin.handleModal(it.client, it);
+        await guardarPantalla(archivo, nombre, ultimo(it.editReply) || ultimo(it.reply));
+    };
+
+    const gHome = `${base}-home`;
+    impuestos.asegurarReglaPorDefecto(gHome);
+    const reglaGeneral = impuestos.listarReglas(gHome)[0];
+    tramos.ponerTramo(gHome, reglaGeneral.id, 10000, 20);
+    impuestos.anadirRegla(gHome, { base: "compra", porcentaje: 8, destino: "sumidero" });
+    await boton("1350-01-impuestos-home", "Panel admin · Impuestos por filas con reglas y tramos", gHome, "paneladmin_impuestos_home");
+    await modal(
+        "1350-02-impuestos-meta-guardada",
+        "Panel admin · Impuestos: meta del bote guardada",
+        gHome,
+        "paneladmin_impuestos_meta_modal",
+        { getTextInputValue: (c) => ({ meta: "100000", recompensa: "500" })[c] },
+    );
+    await modal(
+        "1350-03-impuestos-regla-inexistente",
+        "Panel admin · Impuestos: quitar una regla que no existe",
+        gHome,
+        "paneladmin_impuestos_remove_modal",
+        { getTextInputValue: () => "999999" },
+    );
+
+    const gVacio = `${base}-sin-reglas`;
+    const asegurar = impuestos.asegurarReglaPorDefecto;
+    impuestos.asegurarReglaPorDefecto = () => {};
+    try {
+        await boton("1350-04-impuestos-sin-reglas", "Panel admin · Impuestos sin ninguna regla", gVacio, "paneladmin_impuestos_home");
+    } finally {
+        impuestos.asegurarReglaPorDefecto = asegurar;
+    }
+
+    const gPatrimonio = `${base}-patrimonio`;
+    await boton("1350-05-patrimonio", "Panel admin · Impuesto de patrimonio por filas", gPatrimonio, "paneladmin_impuestos_patrimonio");
+    await modal(
+        "1350-06-patrimonio-exentos",
+        "Panel admin · Patrimonio: roles exentos guardados",
+        gPatrimonio,
+        "paneladmin_impuestos_exentos_modal",
+        {
+            getSelectedRoles: () =>
+                new Map([
+                    ["111111111111111111", {}],
+                    ["222222222222222222", {}],
+                ]),
+        },
+    );
+
+    const gSueldos = `${base}-sueldos`;
+    sueldos.fijar(gSueldos, "111111111111111111", 500);
+    sueldos.fijar(gSueldos, "222222222222222222", 200);
+    await boton("1350-07-sueldos", "Panel admin · Sueldos por rol en filas", gSueldos, "paneladmin_impuestos_sueldos");
+    const gUnSueldo = `${base}-un-sueldo`;
+    sueldos.fijar(gUnSueldo, "111111111111111111", 200);
+    await modal(
+        "1350-08-sueldo-quitado",
+        "Panel admin · Sueldos: quitar el sueldo de un rol (0)",
+        gUnSueldo,
+        "paneladmin_impuestos_sueldo_modal",
+        {
+            getTextInputValue: (c) => ({ cantidad: "0" })[c],
+            getSelectedRoles: () => new Map([["111111111111111111", {}]]),
+        },
+    );
+}
+
 async function main() {
     panelStats.opciones.ahora = () => AHORA;
     prepararDatos();
@@ -630,6 +725,7 @@ async function main() {
     await guardarCabeceras();
     await guardarPanel1348();
     await guardarPanel1349();
+    await guardarPanel1350();
 }
 
 main().catch((e) => {

@@ -163,6 +163,14 @@ async function responderFormulario(interaction, construir) {
     }
 }
 
+/**
+ * Página de una lista de filas de ajustes: reparte `items` por número y presupuesto de caracteres. `textoDe` mide lo
+ * que ocupa cada fila en pantalla (para no pasar de 4.000) y el resultado sirve con `filaPaginas`/`filaPaginasTexto`.
+ */
+function paginarFilasAdmin(items, pagina = 0, { tamano = 8, presupuesto = 2400, textoDe = (x) => String(x ?? ""), base = 0 } = {}) {
+    return paginaDeListaPorTexto(items, pagina, { tamano, presupuesto, costeDe: textoDe, base });
+}
+
 /** Botón de vuelta a la portada del panel (o a la pantalla que indique `customId`). */
 function botonVolver(customId = ID_VOLVER, etiqueta = ETIQUETA_VOLVER) {
     return boton(customId, etiqueta, ButtonStyle.Secondary);
@@ -259,4 +267,5 @@ module.exports = {
     paginaDeId,
     paginaDeLista,
     paginaDeListaPorTexto,
+    paginarFilasAdmin,
 };
