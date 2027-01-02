@@ -15,10 +15,10 @@
   0/oferta y paginación, ficha dibujada y fallo del dibujo, textos largos paginados, crear/editar/vender/quitar/
   eliminar con aviso a seguidores y auditoría, eliminar bloqueado, objeto inexistente, página que desaparece,
   doble pulsación, ids de siempre y mensajes viejos, permisos y límites V2). Ampliado `scripts/muestra-paneladmin.js`
-  (con `--solo-1360`) y muestras en `/var/tmp/dev/opencode/muestras-1360-1798891094/` (`1360-01-catalogo-lista` a
+  (con `--solo-1360`) y muestras en `/var/tmp/dev/opencode/muestras-1360-1798891557/` (`1360-01-catalogo-lista` a
   `1360-12-catalogo-vacio`, PNG y HTML). Actualizados `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md`,
   `docs/planificacion/TAREAS.md` (T-197) y el mapa del panel. Sin migraciones. `nice -n 19 ionice -c 3 npm run check
-  -- --maxWorkers=2` en verde (473 suites, 5747 tests).
+  -- --maxWorkers=2` en verde (473 suites, 5748 tests).
 
 ## 2027-01-02 (📊 Panel admin: Estadísticas del servidor con el diseño nuevo, #1359)
 

@@ -1954,10 +1954,15 @@ async function guardarPanel1360() {
         limpiarCachesImagen();
     }
     await boton("1360-10-catalogo-inexistente", "Panel admin · Objeto que ya no existe", "paneladmin_cat_ver_999999");
+    const borrable = objeto("Objeto para borrar", {
+        descripcion: "No está a la venta ni en ningún inventario.",
+        tipo: "consumible",
+        rareza: "común",
+    });
     await boton(
         "1360-11-catalogo-eliminar-hecho",
         "Panel admin · Objeto eliminado y vuelta a la página",
-        `paneladmin_cat_eliminarok_${largo}`,
+        `paneladmin_cat_eliminarok_${borrable}`,
     );
     limpiarCatalogo();
     limpiarCachesImagen();
@@ -2002,7 +2007,7 @@ async function main() {
 
     const catalogo = interaccion({ customId: "paneladmin_cat_home" });
     await paneladmin.handleButton(catalogo.client, catalogo);
-    await guardarPantalla("02-catalogo", "Panel admin · Catálogo de objetos", ultimo(catalogo.update));
+    await guardarPantalla("02-catalogo", "Panel admin · Catálogo de objetos", ultimo(catalogo.editReply) || ultimo(catalogo.update));
 
     const config = interaccion({ customId: "paneladmin_cfg_home" });
     await paneladmin.handleButton(config.client, config);

@@ -14,7 +14,6 @@ const {
     pantallaConfirmacionAdmin,
     pantallaResultadoAdmin,
     boton,
-    bloque,
     fila,
     filaBotones,
     filaPaginasTexto,
@@ -135,7 +134,7 @@ function buildCatalogo({ pagina = 0, aviso = "", gremio = "", sinDibujo = false 
         gremio,
         sinDibujo,
         bloques,
-        elementos: [bloque("🛒 Catálogo de objetos", "Sección abierta"), ...pag.items.map(filaObjeto)],
+        elementos: pag.items.map(filaObjeto),
         pie: pag.paginas > 1 ? `-# Página ${pag.pagina + 1}/${pag.paginas}` : null,
         filas,
     });

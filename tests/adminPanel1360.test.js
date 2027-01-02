@@ -179,7 +179,7 @@ describe("🛒 Catálogo por filas", () => {
     test("sin objetos avisa y deja crear, ofertas, precios, códigos y vuelta", async () => {
         const g = nuevoServidor();
         const p = await pulsar("paneladmin_cat_home", { guildId: g });
-        expect(texto(p)).toContain("Catálogo de objetos");
+        expect(texto(p)).not.toContain("Sección abierta");
         expect(texto(p)).toContain("No hay objetos. Crea uno con ➕.");
         expect(ids(p)).toEqual(
             expect.arrayContaining([
@@ -193,6 +193,17 @@ describe("🛒 Catálogo por filas", () => {
         );
         expect(botones(p).find((b) => b.custom_id === "paneladmin_home").label).toBe("◀ Panel principal");
         expect(botones(p).some((b) => b.custom_id.startsWith("paneladmin_cat_ver_"))).toBe(false);
+    });
+
+    test("si falla el dibujo de la lista, sale el título en texto y las filas igual", async () => {
+        const g = nuevoServidor();
+        dibujoAdmin.renderizarCabecera.mockRejectedValue(new Error("resvg caído"));
+        crearObjeto("Sin cabecera");
+        const p = await pulsar("paneladmin_cat_home", { guildId: g });
+        expect(texto(p)).toContain("## 🛒 Catálogo de objetos");
+        expect(texto(p)).toContain("Sin cabecera");
+        expect(texto(p)).not.toContain("Sección abierta");
+        expect(p.files).toBeUndefined();
     });
 
     test("lista paginada con Abrir ▸, precio, stock 0 y oferta; más de 4 objetos se reparten en páginas", async () => {
@@ -407,7 +418,9 @@ describe("🛒 Ficha: crear, editar, vender, quitar y eliminar", () => {
 
         const hecho = await pulsar(`paneladmin_cat_eliminarok_${ultimoId}`, { guildId: g });
         expect(db.prepare("SELECT 1 FROM objeto WHERE id = ?").get(ultimoId)).toBeUndefined();
-        expect(texto(hecho)).toContain(`Objeto ${4}** eliminado`);
+        expect(texto(hecho)).toContain("🗑️ Objeto **Objeto 4** eliminado.");
+        expect(ids(hecho)).toEqual(expect.arrayContaining(["paneladmin_cat_crear", "paneladmin_home"]));
+        expect(ids(hecho)).not.toContain(`paneladmin_cat_editar_${ultimoId}`);
         // Página 2 desaparece: la lista queda en una sola página con los otros cuatro.
         expect(texto(hecho)).not.toContain("Página 2/2");
         expect(texto(hecho)).not.toContain("Página 1/2");
@@ -503,7 +516,7 @@ describe("🛒 Catálogo: ids de siempre, mensajes viejos y permisos", () => {
         const viejo = { id: "msg-viejo-1360", flags: 0, content: "Panel antiguo", embeds: [{ data: { title: "Viejo" } }] };
         const p = await pulsar("paneladmin_cat_pag_2", { guildId: g, message: viejo });
         expect(texto(p)).toContain("Viejo 4");
-        expect(texto(p)).toContain("Catálogo de objetos");
+        expect(texto(p)).not.toContain("Sección abierta");
         expect(ids(p)).toContain(`paneladmin_cat_ver_${creados.at(-1)}`);
     });
 
