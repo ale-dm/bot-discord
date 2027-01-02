@@ -33,6 +33,7 @@ const GREMIO = "Bosque Encantado";
 const ANA = "muestra-ana";
 const OTRO = "muestra-otro";
 const VACIO = "muestra-vacio";
+const SIN_USABLES = "muestra-sin-usables";
 const FUENTES = {
     font: {
         fontFiles: [
@@ -78,6 +79,7 @@ function prepararDatos() {
     cuenta(ANA);
     cuenta(OTRO);
     cuenta(VACIO, 1000);
+    cuenta(SIN_USABLES);
     const nombres = [
         "Espada del Alba",
         "Escudo del robledal",
@@ -124,6 +126,10 @@ function prepararDatos() {
     });
     for (const id of [ids[2], ids[2], ids[6], ids[7], ids[0], ids[1], ids[4], ids[5]]) {
         db.prepare("INSERT INTO inventario (userId, itemId, fecha) VALUES (?, ?, '2027-01-02')").run(ANA, id);
+    }
+    // Inventario de solo objetos no usables (para la muestra de la página sin «Gestionar» abajo).
+    for (const id of [ids[0], ids[1], ids[4], ids[5], ids[8]]) {
+        db.prepare("INSERT INTO inventario (userId, itemId, fecha) VALUES (?, ?, '2027-01-02')").run(SIN_USABLES, id);
     }
     for (let i = 0; i < 11; i++) {
         db.prepare("INSERT INTO historial (userId, fecha, descripcion, cantidad, tipo) VALUES (?, ?, ?, -200, 'tienda')").run(
@@ -183,6 +189,14 @@ async function main() {
     const pngCabecera = await dibujo.renderizarCabecera(datosCabecera);
     fs.writeFileSync(path.join(outDir, "01-cabecera-tienda.png"), pngCabecera);
     console.log("01-cabecera-tienda.png");
+    const pngCabeceraCatalogo = await dibujo.renderizarCabecera({
+        titulo: "PÁGINA 1 DE 6",
+        detalle: "24 objetos · 3 en oferta",
+        gremio: "",
+        icono: "catalogo",
+    });
+    fs.writeFileSync(path.join(outDir, "01b-cabecera-catalogo.png"), pngCabeceraCatalogo);
+    console.log("01b-cabecera-catalogo.png");
 
     await guardarPantalla("02-portada", "Tienda · portada", await payloadConImagen(buildPortada(ANA, { guildName: GREMIO })));
     await guardarPantalla(
@@ -190,7 +204,29 @@ async function main() {
         "Tienda · Catálogo abierto",
         await payloadConImagen(paneles.buildTiendaPage(tienda.itemsTienda(), 1, false, {})),
     );
-    await guardarPantalla("04-inventario-abierto", "Tienda · Inventario abierto", paneles.buildInventario(ANA, 1));
+    await guardarPantalla(
+        "04-inventario-abierto",
+        "Tienda · Inventario abierto (usables y no usables)",
+        await payloadConImagen(paneles.buildInventario(ANA, 1)),
+    );
+    await guardarPantalla(
+        "04b-inventario-sin-usables",
+        "Tienda · Inventario sin usables (sin Gestionar abajo)",
+        await payloadConImagen(paneles.buildInventario(SIN_USABLES, 1), {
+            ...interaccionMuestra,
+            user: { id: SIN_USABLES },
+            member: { id: SIN_USABLES },
+        }),
+    );
+    await guardarPantalla(
+        "04c-inventario-vacio",
+        "Tienda · Inventario vacío",
+        await payloadConImagen(paneles.buildInventario(VACIO, 1), {
+            ...interaccionMuestra,
+            user: { id: VACIO },
+            member: { id: VACIO },
+        }),
+    );
     await guardarPantalla(
         "05-portada-sin-imagen",
         "Tienda · portada sin imagen (si falla el dibujo)",

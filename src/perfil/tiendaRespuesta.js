@@ -15,13 +15,13 @@ const cuerpoEdicion = (payload) => edicionV2(payloadV2(payload), { conservarAdju
 async function responderPantalla(interaction, construir, { edicion = false } = {}) {
     if (edicion && typeof interaction.deferUpdate === "function" && typeof interaction.editReply === "function") {
         await interaction.deferUpdate();
-        return enviarConImagen(interaction, "editReply", construir(), { cuerpo: cuerpoEdicion });
+        return enviarConImagen(interaction, "editReply", await construir(), { cuerpo: cuerpoEdicion });
     }
     if (!edicion && typeof interaction.deferReply === "function" && typeof interaction.editReply === "function") {
         await interaction.deferReply();
-        return enviarConImagen(interaction, "editReply", construir(), { cuerpo: cuerpoNueva });
+        return enviarConImagen(interaction, "editReply", await construir(), { cuerpo: cuerpoNueva });
     }
-    const payload = construir();
+    const payload = await construir();
     return edicion ? interaction.update(payload) : interaction.reply(payload);
 }
 
@@ -32,4 +32,8 @@ const responderPortada = responderPantalla;
 const responderCatalogo = (interaction, construir, opciones = {}) =>
     responderPantalla(interaction, construir, { edicion: true, ...opciones });
 
-module.exports = { responderPantalla, responderPortada, responderCatalogo, cuerpoNueva, cuerpoEdicion };
+/** El inventario de /tienda: siempre edita el mensaje desde el que se pulsó. */
+const responderInventario = (interaction, construir, opciones = {}) =>
+    responderPantalla(interaction, construir, { edicion: true, ...opciones });
+
+module.exports = { responderPantalla, responderPortada, responderCatalogo, responderInventario, cuerpoNueva, cuerpoEdicion };

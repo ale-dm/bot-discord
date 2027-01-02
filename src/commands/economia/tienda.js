@@ -13,7 +13,7 @@ const paneles = require("../../paneles/tienda");
 const { buildPortada } = require("../../paneles/tiendaPortada");
 const { ID_PORTADA } = require("../../paneles/tiendaComun");
 const { interaccionV2 } = require("../../paneles/v2");
-const { responderPortada, responderCatalogo } = require("../../perfil/tiendaRespuesta");
+const { responderPortada, responderCatalogo, responderInventario } = require("../../perfil/tiendaRespuesta");
 const { createLogger } = require("../../core/logger");
 const { efimero: privado, responderAlOrigen, duenoDelMensaje, replySafe } = require("../../discord/respuestas");
 const { esAdmin } = require("../../core/permisos");
@@ -157,21 +157,24 @@ async function accionVolver(interaction, id) {
 async function accionInventario(interaction, id) {
     const [, accion, paginaTxt] = id.split("_");
     const pagina = (parseInt(paginaTxt, 10) || 1) + (accion === "next" ? 1 : accion === "prev" ? -1 : 0);
-    await interaction.update(vistaInventario(interaction, pagina));
+    await responderInventario(interaction, () => vistaInventario(interaction, pagina));
 }
 
 // Usar un objeto (tienda_usar_{objeto}_{página}, o inv_usar_… de mensajes de /inventario).
 async function accionUsar(interaction, id) {
     const [, , objetoTxt, paginaTxt] = id.split("_");
-    const r = await require("../../systems/objetos").usarObjeto(
-        interaction.user.id,
-        parseInt(objetoTxt, 10),
-        interaction.member,
-        interaction.guild,
-        interaction.user.tag,
-    );
-    const aviso = `${r.ok ? "✅" : "❌"} ${r.obj ? `**${r.obj.nombre}**: ` : ""}${r.mensaje}`;
-    await interaction.update(vistaInventario(interaction, parseInt(paginaTxt, 10) || 1, aviso));
+    const pagina = parseInt(paginaTxt, 10) || 1;
+    await responderInventario(interaction, async () => {
+        const r = await require("../../systems/objetos").usarObjeto(
+            interaction.user.id,
+            parseInt(objetoTxt, 10),
+            interaction.member,
+            interaction.guild,
+            interaction.user.tag,
+        );
+        const aviso = `${r.ok ? "✅" : "❌"} ${r.obj ? `**${r.obj.nombre}**: ` : ""}${r.mensaje}`;
+        return vistaInventario(interaction, pagina, aviso);
+    });
 }
 
 // 🔍 Buscar por nombre o tipo: abre el formulario; quitar la búsqueda, vuelve a la lista sin ella.
@@ -197,6 +200,7 @@ async function accionNoBuscar(interaction, id) {
     const tab = id.replace("tienda_nobuscar_", "");
     fijarFiltros(interaction.user.id, { busqueda: null });
     if (tab === "catalogo") return responderCatalogo(interaction, () => vistaDePestana(interaction, tab));
+    if (tab === "inventario") return responderInventario(interaction, () => vistaDePestana(interaction, tab));
     await interaction.update(vistaDePestana(interaction, tab));
 }
 
@@ -291,6 +295,7 @@ module.exports = {
         const valor = interaction.values[0];
         fijarFiltros(interaction.user.id, { [tipo]: valor === paneles.SIN_FILTRO ? null : valor });
         if (tab === "catalogo") return responderCatalogo(interaction, () => vistaDePestana(interaction, tab));
+        if (tab === "inventario") return responderInventario(interaction, () => vistaDePestana(interaction, tab));
         await interaction.update(vistaDePestana(interaction, tab));
     },
 
@@ -304,8 +309,9 @@ module.exports = {
         const tab = interaction.customId.replace("tienda_modal_buscar_", "");
         const texto = interaction.fields.getTextInputValue("busqueda").trim().slice(0, 40);
         fijarFiltros(interaction.user.id, { busqueda: texto || null });
-        if (tab === "catalogo" && interaction.isFromMessage?.()) {
-            return responderCatalogo(interaction, () => vistaDePestana(interaction, tab));
+        if (interaction.isFromMessage?.()) {
+            if (tab === "catalogo") return responderCatalogo(interaction, () => vistaDePestana(interaction, tab));
+            if (tab === "inventario") return responderInventario(interaction, () => vistaDePestana(interaction, tab));
         }
         const payload = vistaDePestana(interaction, tab);
         return responderAlOrigen(interaction, payload);

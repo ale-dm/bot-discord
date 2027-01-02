@@ -85,6 +85,7 @@ async function pedirPrecio(i, objetoId) {
 // Los botones, en orden: el primero que encaja con el id se atiende.
 const BOTONES = [
     [(id) => id === "mercado_gestionar", (i) => i.update(panel.buildElegirObjeto(i.user.id))],
+    [(id) => id.startsWith("mercado_gestion_"), (i, id) => accionesDeObjeto(i, numero(id, "mercado_gestion_"))],
     [
         (id) => id.startsWith("mercado_regalar_"),
         (i, id) => {

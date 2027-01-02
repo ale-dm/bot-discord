@@ -716,13 +716,19 @@ propia fila con nombre, precio (con oferta o precio base si toca), descripción,
 categoría y rareza, **🔍 Buscar**, las páginas **◀ / ▶** y **⭐ Mis deseos**. Comprar desde la fila abre la confirmación
 de ese objeto también con filtros y desde otra página; si se agota o se borra entre pintar y pulsar, avisa sin cobrar.
 
+El inventario (#1318) tiene su cabecera dibujada con cuántos objetos tienes y cuántos se pueden usar, y cada objeto en
+su fila con cantidad, nombre, tipo, descripción y rareza: los usables llevan **✨ Usar** y el resto **🎁 Gestionar**,
+que abre directamente las acciones de ese objeto (regalar, vender a la tienda o poner en el mercado). Abajo está
+**🎁 Gestionar**, que abre la lista de todos los objetos para gestionar también los usables, y solo aparece si la página
+tiene objetos usables; se mantienen los menús de categoría y rareza, **🔍 Buscar** y las páginas **◀ / ▶**.
+
 Todas las pantallas de la tienda (portada, catálogo, inventario, confirmación, historial, mercado, deseos, canjear y
-gestionar) están en Components V2 (#1312, #1316, #1317). Las pestañas de abajo desaparecen: cada sección se abre en el mismo
-mensaje con su cabecera y **◀ Secciones** para volver a la portada; los botones de las pestañas ya publicados siguen
-funcionando y convierten el mensaje al pulsarlos. Si Discord no deja editar un mensaje antiguo, la pantalla se abre en
-un mensaje privado. La portada y el catálogo responden antes de dibujar su cabecera, reutilizan su adjunto si no cambia
-(al pasar de la portada al catálogo no queda colgada la imagen anterior) y, si el dibujo falla, salen sin imagen con la
-página en texto. `/tienda` sigue siendo público en el canal.
+gestionar) están en Components V2 (#1312, #1316, #1317, #1318). Las pestañas de abajo desaparecen: cada sección se abre
+en el mismo mensaje con su cabecera y **◀ Secciones** para volver a la portada; los botones de las pestañas ya publicados
+siguen funcionando y convierten el mensaje al pulsarlos. Si Discord no deja editar un mensaje antiguo, la pantalla se abre
+en un mensaje privado. La portada, el catálogo y el inventario responden antes de dibujar su cabecera, reutilizan su
+adjunto si no cambia (al pasar de una sección a otra no queda colgada la imagen anterior) y, si el dibujo falla, salen sin
+imagen con el texto de la pantalla. `/tienda` sigue siendo público en el canal.
 
 Una compra es atómica: o se cobra y se entrega el objeto, o no pasa nada. Se puede limitar con cooldown y
 cupo diario de compras.

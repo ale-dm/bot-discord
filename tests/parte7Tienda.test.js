@@ -56,8 +56,9 @@ test("comprar un consumible: botones para verlo en el inventario o usarlo ya, y 
     expect(texto(usado)).toMatch(/Saco de monedas/);
     expect(texto(usado)).toMatch(/300 monedas/);
     expect(dinero.efectivo("comprador")).toBe(900 + 300 - Math.floor(300 * 0.05)); // 5% de impuesto por defecto
-    // Se ha gastado: ya solo queda la piedra, que no se puede usar (sin botón de Usar).
-    expect(texto(usado)).toMatch(/\*\*1x .*Piedra bonita \(otro\)\*\*/);
+    // Se ha gastado: ya solo queda la piedra, que no se puede usar (sale con Gestionar, no con Usar).
+    expect(texto(usado)).toMatch(/1x .*Piedra bonita/);
+    expect(ids(usado)).toContain("mercado_gestion_71");
     expect(ids(usado).some((id) => id.startsWith("tienda_usar_"))).toBe(false);
 });
 
