@@ -1,3 +1,25 @@
+## 2027-01-02 (🎨 Panel admin: base visual V2 y cabeceras dibujadas, #1345)
+
+- **Base común de pantallas del panel** en `src/adminPanel/pantallaAdmin.js`: `pantallaAdmin` monta la pantalla V2 con
+  su cabecera dibujada o el respaldo de texto, y la pieza trae filas con texto y botón, botón de vuelta, filas de
+  botones extra, avisos y paginación (`menuPaginado`) para las pantallas de las fases siguientes. `responderPantallaAdmin`
+  responde antes de dibujar, reutiliza el adjunto si no cambia, cae al respaldo sin imagen si el dibujo falla y manda
+  siempre una lista `attachments` nueva en las ediciones (también al pasar de una pantalla con imagen a una clásica
+  convertida por el adaptador). Paleta de la tienda (`0xe3bd68`) y límites V2 comprobados con `contarLimites`.
+- **Cabeceras dibujadas fijas por sección** en `src/adminPanel/dibujo/`: portada, banco y economía, niveles y pase,
+  catálogo y tienda, apuestas, Plex/Seerr/comunidad, configuración global, sistema y sonidos, y moderación, con sus
+  iconos (reutiliza el cofre y el carro de la tienda y la cabecera de `tiendaDibujo`, que ahora admite mapa de iconos y
+  alto sin cambiar cómo se ve la tienda). Son PNG fijos de 700×210 (portada) o 700×168 (secciones), sin barrido de luz,
+  renderizados en async con `renderizarPng`; con nombre de servidor largo se recorta y sin nombre no se dibuja esa línea.
+  **La portada actual no cambia en esta PR**: la rehace #1346 sobre esta pieza.
+- **Tests, muestras y documentación**: nuevo `tests/adminPanelBaseVisual.test.js` (límites de las 9 secciones con 7
+  filas, dibujo fijo y PNG, respaldo sin imagen, nombre largo y servidor sin nombre, sustitución/limpieza de adjunto
+  y paso a pantalla clásica por el adaptador, piezas de filas/vuelta/botones/paginación); ampliado
+  `scripts/muestra-paneladmin.js` con las 9 cabeceras y los dos casos de nombre en
+  `/var/tmp/dev/opencode/muestras-1345/` (`13-cabecera-portada.png` a `21-cabecera-moderacion.png`, además de
+  `22-cabecera-sin-nombre.png` y `23-cabecera-nombre-largo.png`); actualizado `docs/SIGUIENTES_PASOS.md`. Sin
+  migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (459 suites, 5503 tests).
+
 ## 2027-01-02 (📜 Panel admin: listas y textos largos sin recortes, #1344)
 
 - **Ninguna pantalla de `/paneladmin` depende ya del recorte con `…` del adaptador V2**: las listas y textos que no caben

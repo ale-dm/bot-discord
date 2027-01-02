@@ -1,8 +1,9 @@
 // 📸 Muestras reales del panel admin en Components V2 (#1343 y #1344): portada, una sección (catálogo y Config Global),
 // una confirmación, el resultado de una acción, Estadísticas con su gráfica y los casos largos paginados (primera y
 // última página): ficha de perfil lleno, ACL con 100 reglas, Plex con 40 vínculos, impuestos con 100 reglas y
-// pronunciación con 50 entradas. Todo sale de los payloads reales de los manejadores de /paneladmin (con su adaptador
-// V2), con datos inventados y BD en memoria, sin Discord. HTML autocontenido y PNG de cada pantalla.
+// pronunciación con 50 entradas. Además saca las cabeceras dibujadas por sección de la base visual (#1345), con
+// su caso de servidor sin nombre y con nombre muy largo. Todo sale de los payloads reales de los manejadores de
+// /paneladmin (con su adaptador V2), con datos inventados y BD en memoria, sin Discord. HTML autocontenido y PNG.
 // Uso: node scripts/muestra-paneladmin.js /ruta/temporal/fuera-del-repo
 const fs = require("fs");
 const path = require("path");
@@ -28,6 +29,7 @@ const plexLinks = require("../src/systems/plexLinks");
 const impuestos = require("../src/systems/impuestos");
 const vozDiccionario = require("../src/systems/vozDiccionario");
 const panelStats = require("../src/adminPanel/estadisticas");
+const dibujoAdmin = require("../src/adminPanel/dibujo");
 const paneladmin = require("../src/commands/admin/paneladmin");
 
 const FUENTES = {
@@ -143,6 +145,22 @@ async function seguirPantalla(primerId, extra = {}) {
 async function guardarExtremos(archivo, nombre, paginas) {
     await guardarPantalla(`${archivo}-p1`, `${nombre} · primera página`, paginas[0]);
     await guardarPantalla(`${archivo}-ultima`, `${nombre} · última página (${paginas.length})`, paginas.at(-1));
+}
+
+// 🎨 Cabeceras dibujadas por sección (PNG tal cual sale del código real) y sus casos raros.
+async function guardarCabeceras() {
+    let numero = 13;
+    for (const seccion of Object.keys(dibujoAdmin.CABECERAS)) {
+        const png = await dibujoAdmin.renderizarCabecera({ seccion, gremio: "Bosque Encantado" });
+        const archivo = `${String(numero++).padStart(2, "0")}-cabecera-${seccion}.png`;
+        fs.writeFileSync(path.join(outDir, archivo), png);
+        console.log(archivo);
+    }
+    const sinNombre = await dibujoAdmin.renderizarCabecera({ seccion: "config", gremio: "" });
+    fs.writeFileSync(path.join(outDir, `${String(numero++).padStart(2, "0")}-cabecera-sin-nombre.png`), sinNombre);
+    const nombreLargo = await dibujoAdmin.renderizarCabecera({ seccion: "banco", gremio: "Servidor con un nombre larguísimo ".repeat(12) });
+    fs.writeFileSync(path.join(outDir, `${String(numero++).padStart(2, "0")}-cabecera-nombre-largo.png`), nombreLargo);
+    console.log("cabeceras · sin nombre y nombre largo");
 }
 
 function prepararDatos() {
@@ -269,6 +287,7 @@ async function main() {
         "Panel admin · Pronunciación: elegir entrada",
         await seguirPantalla("paneladmin_cfg_duende_dicc_edit"),
     );
+    await guardarCabeceras();
 }
 
 main().catch((e) => {
