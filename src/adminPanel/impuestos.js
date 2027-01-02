@@ -18,12 +18,14 @@ const {
     filaPaginasTexto,
     paginaDeId,
     paginarFilasAdmin,
+    paginaDeItemAdmin,
 } = require("./pantallaAdmin");
 const extras = require("./impuestosExtras");
 
 const PAGINAS_IMPUESTOS = "paneladmin_impuestos_home_p_";
+const PREFIJO_TOGGLE_REGLA = "paneladmin_impuestos_toggle_";
 const PRESUPUESTO_REGLAS = 2200;
-const REGLAS_POR_PAGINA = 7;
+const REGLAS_POR_PAGINA = 4; // con cabecera, aviso, meta y 3 filas de botones no pasa de 40 componentes
 const gremioDe = (interaction) => interaction.guild?.name || "";
 
 // Opciones de los desplegables: las mismas que valida el manejador.
@@ -62,9 +64,14 @@ const textoFilaRegla = (r) => {
     return `### ${titulo}\n${resumen.map((linea) => `-# ${linea}`).join("\n")}`;
 };
 
+const OPCIONES_PAGINA_REGLAS = { tamano: REGLAS_POR_PAGINA, presupuesto: PRESUPUESTO_REGLAS, textoDe: textoFilaRegla };
+
 const filaRegla = (r) => {
     const { titulo, resumen } = datosRegla(r);
-    return fila({ titulo, resumen });
+    const accion = r.activo
+        ? boton(`${PREFIJO_TOGGLE_REGLA}${r.id}`, "🔁 Desactivar", ButtonStyle.Secondary)
+        : boton(`${PREFIJO_TOGGLE_REGLA}${r.id}`, "🔁 Activar", ButtonStyle.Secondary);
+    return fila({ titulo, resumen, boton: accion });
 };
 
 function filaMeta(guildId) {
@@ -82,11 +89,7 @@ const INTRO_IMPUESTOS =
 function buildImpuestosHome(guildId, pagina = 0, aviso = "", gremio = "") {
     impuestos.asegurarReglaPorDefecto(guildId); // para no mostrar "ninguna regla" cuando ya hay una de hecho (la de por defecto)
     const reglas = impuestos.listarReglas(guildId);
-    const pag = paginarFilasAdmin(reglas, pagina, {
-        tamano: REGLAS_POR_PAGINA,
-        presupuesto: PRESUPUESTO_REGLAS,
-        textoDe: textoFilaRegla,
-    });
+    const pag = paginarFilasAdmin(reglas, pagina, OPCIONES_PAGINA_REGLAS);
     const bloques = [
         aviso,
         INTRO_IMPUESTOS,
@@ -197,10 +200,21 @@ const modalQuitar = () =>
         { id: "id", label: "ID de la regla (el número tras el #)", placeholder: "3" },
     ]);
 
-const modalActivar = () =>
+const modalActivar = (idRegla = null, activa = null) =>
     modalConCampos("paneladmin_impuestos_toggle_modal", "Activar/desactivar regla", [
-        { id: "id", label: "ID de la regla", placeholder: "3" },
-        { id: "activo", label: "¿Activa?", tipo: "radio", opciones: SI_NO },
+        {
+            id: "id",
+            label: "ID de la regla",
+            placeholder: "3",
+            ...(idRegla !== null ? { value: String(idRegla) } : {}),
+        },
+        {
+            id: "activo",
+            label: "¿Activa?",
+            tipo: "radio",
+            opciones: SI_NO,
+            ...(activa !== null ? { valor: activa ? "si" : "no" } : {}),
+        },
     ]);
 
 async function mostrarImpuestos(interaction, pagina) {
@@ -215,18 +229,34 @@ async function mostrarPatrimonio(interaction) {
     return true;
 }
 
+async function mostrarImpuestosConAviso(interaction, guildId, aviso, pagina = 0) {
+    await responderPantallaAdmin(interaction, () => buildImpuestosHome(guildId, pagina, aviso, gremioDe(interaction)), { edicion: true });
+    return true;
+}
+
+async function abrirModalToggleRegla(interaction, idRegla) {
+    const regla = impuestos.listarReglas(interaction.guildId).find((r) => r.id === idRegla);
+    if (!regla) {
+        return mostrarImpuestosConAviso(interaction, interaction.guildId, `❌ No hay ninguna regla #${idRegla} en este servidor.`);
+    }
+    await interaction.showModal(modalActivar(regla.id, !regla.activo));
+    return true;
+}
+
 async function handleImpuestosButton(interaction) {
     const id = interaction.customId;
     if (await extras.boton(interaction)) return true;
     if (id === "paneladmin_impuestos_home") return mostrarImpuestos(interaction, 0);
     const paginaImpuestos = paginaDeId(PAGINAS_IMPUESTOS, id);
     if (paginaImpuestos !== null) return mostrarImpuestos(interaction, paginaImpuestos);
+    const idReglaBoton = paginaDeId(PREFIJO_TOGGLE_REGLA, id);
+    if (idReglaBoton !== null) return abrirModalToggleRegla(interaction, idReglaBoton);
     if (id === "paneladmin_impuestos_patrimonio") return mostrarPatrimonio(interaction);
     const modales = {
         paneladmin_impuestos_patrimonio_edit: formularioPatrimonio,
         paneladmin_impuestos_add: modalAnadir,
         paneladmin_impuestos_remove: modalQuitar,
-        paneladmin_impuestos_toggle: modalActivar,
+        paneladmin_impuestos_toggle: () => modalActivar(),
     };
     if (modales[id]) {
         await interaction.showModal(modales[id]());
@@ -235,9 +265,13 @@ async function handleImpuestosButton(interaction) {
     return false;
 }
 
-async function responderImpuestos(interaction, guildId, aviso) {
-    await responderFormulario(interaction, () => buildImpuestosHome(guildId, 0, aviso, gremioDe(interaction)));
+async function responderImpuestos(interaction, guildId, aviso, pagina = 0) {
+    await responderFormulario(interaction, () => buildImpuestosHome(guildId, pagina, aviso, gremioDe(interaction)));
     return true;
+}
+
+function paginaDeRegla(guildId, idRegla) {
+    return paginaDeItemAdmin(impuestos.listarReglas(guildId), (r) => r.id === idRegla, OPCIONES_PAGINA_REGLAS);
 }
 
 async function responderPatrimonio(interaction, aviso) {
@@ -302,7 +336,8 @@ async function activarReglaModal(interaction) {
     const ok = impuestos.activarRegla(guildId, idRegla, activo);
     if (!ok) return responderImpuestos(interaction, guildId, `❌ No hay ninguna regla #${idRegla} en este servidor.`);
     adminAudit.logAdminAction({ guildId, actorId: interaction.user.id, action: "impuestos.toggle", details: { id: idRegla, activo } });
-    return responderImpuestos(interaction, guildId, `✅ Regla #${idRegla} ${activo ? "activada" : "desactivada"}.`);
+    const pagina = paginaDeRegla(guildId, idRegla);
+    return responderImpuestos(interaction, guildId, `✅ Regla #${idRegla} ${activo ? "activada" : "desactivada"}.`, pagina);
 }
 
 async function handleImpuestosModal(interaction) {

@@ -171,6 +171,16 @@ function paginarFilasAdmin(items, pagina = 0, { tamano = 8, presupuesto = 2400, 
     return paginaDeListaPorTexto(items, pagina, { tamano, presupuesto, costeDe: textoDe, base });
 }
 
+/** La página (base 0) de `items` que contiene el elemento que cumple `buscar`, con la misma paginación; base si no está. */
+function paginaDeItemAdmin(items, buscar, { tamano = 8, presupuesto = 2400, textoDe = (x) => String(x ?? ""), base = 0 } = {}) {
+    const opciones = { tamano, presupuesto, costeDe: textoDe, base };
+    const primera = paginaDeListaPorTexto(items, base, opciones);
+    for (let p = base; p < base + primera.paginas; p++) {
+        if (paginaDeListaPorTexto(items, p, opciones).items.some(buscar)) return p;
+    }
+    return base;
+}
+
 /** Botón de vuelta a la portada del panel (o a la pantalla que indique `customId`). */
 function botonVolver(customId = ID_VOLVER, etiqueta = ETIQUETA_VOLVER) {
     return boton(customId, etiqueta, ButtonStyle.Secondary);
@@ -268,4 +278,5 @@ module.exports = {
     paginaDeLista,
     paginaDeListaPorTexto,
     paginarFilasAdmin,
+    paginaDeItemAdmin,
 };

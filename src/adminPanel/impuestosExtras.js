@@ -19,11 +19,13 @@ const {
     filaPaginasTexto,
     paginaDeId,
     paginarFilasAdmin,
+    paginaDeItemAdmin,
 } = require("./pantallaAdmin");
 
 const PAGINAS_SUELDOS = "paneladmin_impuestos_sueldos_p_";
+const PREFIJO_EDIT_SUELDO = "paneladmin_impuestos_sueldo_edit_";
 const PRESUPUESTO_SUELDOS = 2400;
-const SUELDOS_POR_PAGINA = 8;
+const SUELDOS_POR_PAGINA = 6; // cada fila lleva su botón y no pasa de 40 componentes con las filas de abajo
 const INTRO_SUELDOS =
     "Cada día (hora de Madrid) quien tenga el rol cobra su sueldo en efectivo, con el impuesto de ingresos. Con varios roles con " +
     "sueldo, cobra la suma.";
@@ -51,15 +53,16 @@ function resumenMeta(guildId) {
 
 const datosSueldo = (s) => ({ titulo: `<@&${s.roleId}>`, resumen: `**${fmtNumero(s.cantidad)}** 🪙 al día` });
 const textoSueldo = (s) => `### <@&${s.roleId}>\n-# **${fmtNumero(s.cantidad)}** 🪙 al día`;
-const filaDeSueldo = (s) => fila(datosSueldo(s));
+const OPCIONES_PAGINA_SUELDOS = { tamano: SUELDOS_POR_PAGINA, presupuesto: PRESUPUESTO_SUELDOS, textoDe: textoSueldo };
+const filaDeSueldo = (s) =>
+    fila({
+        ...datosSueldo(s),
+        boton: boton(`${PREFIJO_EDIT_SUELDO}${s.roleId}`, "✏️ Editar", ButtonStyle.Primary),
+    });
 
 function buildSueldos(guildId, aviso = "", pagina = 0, gremio = "") {
     const lista = sueldos.listar(guildId);
-    const pag = paginarFilasAdmin(lista, pagina, {
-        tamano: SUELDOS_POR_PAGINA,
-        presupuesto: PRESUPUESTO_SUELDOS,
-        textoDe: textoSueldo,
-    });
+    const pag = paginarFilasAdmin(lista, pagina, OPCIONES_PAGINA_SUELDOS);
     const filas = [
         filaBotones(
             boton("paneladmin_impuestos_sueldo_fijar", "✏️ Fijar sueldo", ButtonStyle.Primary),
@@ -106,12 +109,20 @@ const FORMULARIOS = {
             { id: "meta", label: "Meta: monedas en el bote (0 = quitarla)", placeholder: "100000" },
             { id: "recompensa", label: "Recompensa por persona", placeholder: "500", required: false },
         ]),
-    paneladmin_impuestos_sueldo_fijar: () =>
-        modalConCampos("paneladmin_impuestos_sueldo_modal", "Sueldo diario de un rol", [
-            { id: "rol", label: "Rol", tipo: "rol" },
-            { id: "cantidad", label: "Monedas al día (0 = quitar)", placeholder: "200" },
-        ]),
+    paneladmin_impuestos_sueldo_fijar: () => modalSueldo(),
 };
+
+function modalSueldo(roleId = null, cantidad = null) {
+    return modalConCampos("paneladmin_impuestos_sueldo_modal", "Sueldo diario de un rol", [
+        { id: "rol", label: "Rol", tipo: "rol", ...(roleId ? { valor: roleId } : {}) },
+        {
+            id: "cantidad",
+            label: "Monedas al día (0 = quitar)",
+            placeholder: "200",
+            ...(cantidad !== null ? { value: String(cantidad) } : {}),
+        },
+    ]);
+}
 
 async function mostrarSueldos(interaction, pagina) {
     await responderPantallaAdmin(interaction, () => buildSueldos(interaction.guildId, "", pagina, gremioDe(interaction)), {
@@ -120,11 +131,29 @@ async function mostrarSueldos(interaction, pagina) {
     return true;
 }
 
+async function mostrarSueldosConAviso(interaction, aviso, pagina = 0) {
+    await responderPantallaAdmin(interaction, () => buildSueldos(interaction.guildId, aviso, pagina, gremioDe(interaction)), {
+        edicion: true,
+    });
+    return true;
+}
+
+async function abrirModalEditarSueldo(interaction, roleId) {
+    const s = sueldos.listar(interaction.guildId).find((x) => x.roleId === roleId);
+    if (!s) return mostrarSueldosConAviso(interaction, "❌ Ese rol ya no tiene sueldo.");
+    await interaction.showModal(modalSueldo(s.roleId, s.cantidad));
+    return true;
+}
+
 async function botonSueldos(interaction) {
     const id = interaction.customId;
     if (id === "paneladmin_impuestos_sueldos") return mostrarSueldos(interaction, 0);
     const paginaSueldos = paginaDeId(PAGINAS_SUELDOS, id);
     if (paginaSueldos !== null) return mostrarSueldos(interaction, paginaSueldos);
+    if (id.startsWith(PREFIJO_EDIT_SUELDO)) {
+        const roleId = id.slice(PREFIJO_EDIT_SUELDO.length);
+        if (roleId) return abrirModalEditarSueldo(interaction, roleId);
+    }
     if (FORMULARIOS[id]) {
         await interaction.showModal(FORMULARIOS[id]());
         return true;
@@ -158,9 +187,13 @@ async function guardarMeta(interaction) {
     return r.mensaje;
 }
 
-async function responderSueldos(interaction, aviso) {
-    await responderFormulario(interaction, () => buildSueldos(interaction.guildId, aviso, 0, gremioDe(interaction)));
+async function responderSueldos(interaction, aviso, pagina = 0) {
+    await responderFormulario(interaction, () => buildSueldos(interaction.guildId, aviso, pagina, gremioDe(interaction)));
     return true;
+}
+
+function paginaDeSueldo(guildId, roleId) {
+    return paginaDeItemAdmin(sueldos.listar(guildId), (s) => s.roleId === roleId, OPCIONES_PAGINA_SUELDOS);
 }
 
 async function guardarSueldo(interaction) {
@@ -169,7 +202,8 @@ async function guardarSueldo(interaction) {
     const cantidad = numero(valor(interaction, "cantidad"));
     const r = sueldos.fijar(interaction.guildId, roleId, cantidad);
     if (r.ok) auditar(interaction, "sueldo.fijar", { roleId, cantidad });
-    return responderSueldos(interaction, r.mensaje);
+    const pagina = r.ok ? paginaDeSueldo(interaction.guildId, roleId) : 0;
+    return responderSueldos(interaction, r.mensaje, pagina);
 }
 
 /** Guarda los roles exentos del impuesto de patrimonio (#397): siguen cobrando el interés. */

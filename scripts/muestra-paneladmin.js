@@ -6,8 +6,8 @@
 // pronunciación con 50 entradas. Saca también la auditoría por filas y las confirmaciones y resultados con vuelta
 // de #1348 (XP, moderación, roles temporales, elecciones y torneo), las pantallas por filas de Economía y depósito y
 // Más economía de #1349 (torneo en inscripción, en curso, terminado y sin canal, valores fuera de rango y cancelación) y
-// las de Impuestos, patrimonio, meta y sueldos de #1350 (reglas con tramos, meta guardada, regla inexistente, patrimonio
-// con exentos, sueldos y sueldo quitado).
+// las de Impuestos, patrimonio, meta y sueldos de #1350 (reglas con tramos y botón por fila, meta guardada, regla
+// inexistente, página 2, patrimonio con exentos, sueldos con Editar, sueldo quitado y regla o rol que ya no existe).
 // Además saca las cabeceras dibujadas por sección
 // de la base visual (#1345), con su caso de servidor sin nombre y con nombre muy largo. Todo sale de los payloads
 // reales de los manejadores de /paneladmin (con su adaptador V2), con datos inventados y BD en memoria, sin Discord.
@@ -667,6 +667,35 @@ async function guardarPanel1350() {
             getTextInputValue: (c) => ({ cantidad: "0" })[c],
             getSelectedRoles: () => new Map([["111111111111111111", {}]]),
         },
+    );
+
+    const gPaginas = `${base}-paginas`;
+    impuestos.asegurarReglaPorDefecto(gPaginas);
+    for (let i = 0; i < 11; i++) {
+        impuestos.anadirRegla(gPaginas, { base: "ingreso", porcentaje: (i % 90) + 1, destino: "bote" });
+    }
+    const reglaPagina2 = impuestos.listarReglas(gPaginas)[4];
+    await modal(
+        "1350-09-impuestos-pagina-2",
+        "Panel admin · Impuestos: tras activar una regla de la página 2 vuelve a su página",
+        gPaginas,
+        "paneladmin_impuestos_toggle_modal",
+        {
+            getTextInputValue: () => String(reglaPagina2.id),
+            getRadioGroup: () => "no",
+        },
+    );
+    await boton(
+        "1350-10-regla-ya-no-existe",
+        "Panel admin · Impuestos: pulsar una regla que ya no existe",
+        gHome,
+        "paneladmin_impuestos_toggle_999999",
+    );
+    await boton(
+        "1350-11-rol-ya-no-existe",
+        "Panel admin · Sueldos: pulsar un rol que ya no tiene sueldo",
+        gHome,
+        "paneladmin_impuestos_sueldo_edit_rol-borrado",
     );
 }
 

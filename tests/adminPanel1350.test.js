@@ -12,7 +12,7 @@ const patrimonio = require("../src/systems/patrimonio");
 const { FLAG_V2 } = require("../src/paneles/v2Comun");
 const { limpiarCachesImagen } = require("../src/paneles/perfil/imagenBase");
 const { contarLimites } = require("./helpers/limitesV2");
-const { texto, ids, botones } = require("./helpers/v2");
+const { texto, ids, botones, filas } = require("./helpers/v2");
 
 let n = 0;
 const nuevoServidor = () => `g-admin-1350-${++n}`;
@@ -138,6 +138,8 @@ describe("Motor de impuestos", () => {
         expect(boton(payload, "paneladmin_home").label).toBe("◀ Panel principal");
         expect(boton(payload, "paneladmin_impuestos_patrimonio").label).toBe("🏦 Patrimonio");
         expect(boton(payload, "paneladmin_impuestos_sueldos").label).toBe("💼 Sueldos");
+        const regla = impuestos.listarReglas(g)[0];
+        expect(boton(payload, `paneladmin_impuestos_toggle_${regla.id}`).label).toBe("🔁 Desactivar");
     });
 
     test("sin reglas muestra el aviso de siempre y conserva los botones", async () => {
@@ -195,6 +197,73 @@ describe("Motor de impuestos", () => {
             expect(i.update).not.toHaveBeenCalled();
             expect(i.editReply).not.toHaveBeenCalled();
         }
+    });
+
+    test("el botón de cada regla abre el modal de activar/desactivar con su ID y la acción contraria puestos", async () => {
+        const g = nuevoServidor();
+        impuestos.asegurarReglaPorDefecto(g);
+        const regla = impuestos.listarReglas(g)[0];
+        const i = interaccion({ customId: `paneladmin_impuestos_toggle_${regla.id}`, guildId: g });
+        await paneladmin.handleButton(i.client, i);
+        expect(i.showModal).toHaveBeenCalledTimes(1);
+        const modal = i.showModal.mock.calls[0][0].toJSON();
+        expect(modal.custom_id).toBe("paneladmin_impuestos_toggle_modal");
+        const json = JSON.stringify(modal.components);
+        expect(json).toContain(`"value":"${regla.id}"`);
+        expect(json).toMatch(/"label":"No","value":"no","default":true/);
+        expect(i.update).not.toHaveBeenCalled();
+        expect(i.editReply).not.toHaveBeenCalled();
+        expect(impuestos.listarReglas(g)[0].activo).toBe(true);
+    });
+
+    test("una regla o un rol que ya no existen al pulsar su botón avisan sin abrir el modal ni auditar", async () => {
+        const g = nuevoServidor();
+        const sinRegla = interaccion({ customId: "paneladmin_impuestos_toggle_999999", guildId: g });
+        await paneladmin.handleButton(sinRegla.client, sinRegla);
+        expect(sinRegla.showModal).not.toHaveBeenCalled();
+        const pRegla = ultimo(sinRegla.editReply) || ultimo(sinRegla.update);
+        comprobarV2(pRegla);
+        expect(texto(pRegla)).toContain("❌ No hay ninguna regla #999999 en este servidor.");
+
+        const sinSueldo = interaccion({ customId: "paneladmin_impuestos_sueldo_edit_rol-borrado", guildId: g });
+        await paneladmin.handleButton(sinSueldo.client, sinSueldo);
+        expect(sinSueldo.showModal).not.toHaveBeenCalled();
+        const pSueldo = ultimo(sinSueldo.editReply) || ultimo(sinSueldo.update);
+        comprobarV2(pSueldo);
+        expect(texto(pSueldo)).toContain("❌ Ese rol ya no tiene sueldo.");
+        expect(auditoria(g, "impuestos.toggle")).toBe(0);
+        expect(auditoria(g, "sueldo.fijar")).toBe(0);
+    });
+
+    test("tras activar desde la página 2 vuelve a la página de esa regla y el peor caso cabe en 40 componentes", async () => {
+        const g = nuevoServidor();
+        impuestos.asegurarReglaPorDefecto(g);
+        for (let i = 0; i < 11; i++) {
+            impuestos.anadirRegla(g, { base: "ingreso", porcentaje: (i % 90) + 1, destino: "bote" });
+        }
+        const reglas = impuestos.listarReglas(g);
+        expect(reglas).toHaveLength(12);
+        const segunda = await pulsar("paneladmin_impuestos_home_p_1", { guildId: g });
+        const pagina2 = reglas.slice(4, 8);
+        for (const r of pagina2) expect(ids(segunda)).toContain(`paneladmin_impuestos_toggle_${r.id}`);
+        expect(texto(segunda)).toContain("Página 2/3");
+
+        const objetivo = pagina2[0];
+        const modal = await formulario(
+            "paneladmin_impuestos_toggle_modal",
+            { getTextInputValue: () => String(objetivo.id), getRadioGroup: () => "no" },
+            { guildId: g },
+        );
+        expect(texto(modal)).toContain(`Regla #${objetivo.id} desactivada.`);
+        expect(texto(modal)).toContain("Página 2/3");
+        expect(texto(modal)).toContain(`\`#${objetivo.id}\``);
+        expect(impuestos.listarReglas(g).find((r) => r.id === objetivo.id).activo).toBe(false);
+        expect(botones(modal).find((b) => b.custom_id === `paneladmin_impuestos_toggle_${objetivo.id}`).label).toBe("🔁 Activar");
+        expect(filas(modal)).toHaveLength(3);
+        expect((texto(modal).match(/Regla `#/g) || []).length).toBe(4);
+        const cuenta = contarLimites(modal);
+        expect(cuenta.componentes).toBeLessThanOrEqual(40);
+        expect(cuenta.caracteres + cuenta.caracteresEtiquetas).toBeLessThanOrEqual(4000);
     });
 
     test("añadir, activar y quitar reglas repintan la pantalla con aviso e idéntica auditoría", async () => {
@@ -409,21 +478,40 @@ describe("Sueldos por rol", () => {
         expect(auditoria(g, "sueldo.fijar")).toBe(2);
     });
 
-    test("80 sueldos se paginan y una página fuera de rango se ajusta a la última", async () => {
+    test("80 sueldos con su botón se paginan y una página fuera de rango se ajusta a la última", async () => {
         const g = nuevoServidor();
-        const roleIds = [];
         for (let i = 0; i < 80; i++) {
             const roleId = String(100000000000000000n + BigInt(i));
             expect(sueldos.fijar(g, roleId, i + 1).ok).toBe(true);
-            roleIds.push(roleId);
         }
         const lista = sueldos.listar(g);
-        const ultimaPagina = lista.slice(72).map((s) => s.roleId);
+        const primera = await pulsar("paneladmin_impuestos_sueldos", { guildId: g });
+        expect(filas(primera)).toHaveLength(2);
+        const botonesEditar = botones(primera).filter((b) => b.custom_id.startsWith("paneladmin_impuestos_sueldo_edit_"));
+        expect(botonesEditar).toHaveLength(6);
+        expect(botonesEditar.map((b) => b.label)).toEqual(Array(6).fill("✏️ Editar"));
+
+        const ultimaPagina = lista.slice(78).map((s) => s.roleId);
         const payload = await pulsar("paneladmin_impuestos_sueldos_p_99", { guildId: g });
         const t = texto(payload);
         for (const roleId of ultimaPagina) expect(t).toContain(`<@&${roleId}>`);
         expect(t).not.toContain(`<@&${lista[0].roleId}>`);
-        expect(t).toMatch(/Página 10\/10/);
+        expect(t).toMatch(/Página 14\/14/);
+    });
+
+    test("el botón de cada sueldo abre el modal de fijar sueldo con ese rol y su cantidad puestos", async () => {
+        const g = nuevoServidor();
+        sueldos.fijar(g, "rol-vip", 350);
+        const i = interaccion({ customId: "paneladmin_impuestos_sueldo_edit_rol-vip", guildId: g });
+        await paneladmin.handleButton(i.client, i);
+        expect(i.showModal).toHaveBeenCalledTimes(1);
+        const modal = i.showModal.mock.calls[0][0].toJSON();
+        expect(modal.custom_id).toBe("paneladmin_impuestos_sueldo_modal");
+        const json = JSON.stringify(modal.components);
+        expect(json).toContain('"id":"rol-vip"');
+        expect(json).toContain('"value":"350"');
+        expect(i.update).not.toHaveBeenCalled();
+        expect(i.editReply).not.toHaveBeenCalled();
     });
 });
 

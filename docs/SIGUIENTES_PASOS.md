@@ -152,7 +152,8 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   con su botón, vuelta al banco, a Config Global y al panel, los formularios pintando su aviso en el panel o en privado
   y el repintado del torneo intacto. #1350 rehace por filas 🏛️ Impuestos (reglas con estado y tramos), la meta del bote,
   🏦 Patrimonio y 💼 Sueldos por rol con su cabecera dibujada, cada cosa con su botón, vuelta a Impuestos, Config Global
-  y el panel, y los formularios pintando su aviso en el panel o en privado; con ella cierra la fase 3 de la épica. Sigue la
+  y el panel, cada regla y cada sueldo con su botón de fila, y los formularios pintando su aviso en el panel o en privado;
+  con ella cierra la fase 3 de la épica. Sigue la
   fase 4 (#1351-#1354, niveles y Config Global) y las pruebas manuales en Discord (T-181 a T-187).
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
   bot por nivel (`src/systems/ventajas.js`). Los roles de administración ya solo dan acceso a canales.
