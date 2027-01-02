@@ -20,6 +20,7 @@ const { pantallaPase } = require("../src/paneles/pase");
 const paseCmd = require("../src/perfil/pase");
 const v2 = require("./helpers/v2");
 const admin = require("../src/adminPanel/pase");
+const { FLAG_V2 } = require("../src/paneles/v2Comun");
 
 const DIA = 86400 * 1000;
 const ORIGEN = Date.UTC(2026, 9, 1);
@@ -466,21 +467,26 @@ describe("ajustes de admin (#353)", () => {
         });
         const campos = (valores) => ({ getTextInputValue: (id) => valores[id] ?? "" });
 
-        test("la pantalla enseña el estado, los topes (y los cambiados) y los botones", () => {
+        test("la pantalla en V2 enseña estado, topes (y cambiados), curva y sus botones", () => {
             const g = G();
             guildSettings.setSetting(g, "pase.tope_casino", 100);
             const p = admin.buildPaseHome(g);
-            expect(p.embeds[0].data.description).toMatch(/🟢 \*\*activo\*\*/);
-            expect(p.embeds[0].data.description).toMatch(/🎰 Casino: \*\*100\*\* XP\/día \(por defecto 260\)/);
-            expect(p.embeds[0].data.description).toMatch(/💬 Mensajes: \*\*120\*\* XP\/día\n/);
-            expect(p.components[0].components.map((b) => b.data.custom_id)).toEqual([
-                "paneladmin_pase_activo",
-                "paneladmin_pase_topes",
-                "paneladmin_pase_curva",
-                "paneladmin_pase_objetos",
-                "paneladmin_home",
-            ]);
-            expect(p.components[1].components[0].data.custom_id).toBe("paneladmin_pase_canal_select");
+            expect(p.flags & FLAG_V2).toBe(FLAG_V2);
+            const t = v2.texto(p);
+            expect(t).toMatch(/🟢 Pase activo/);
+            expect(t).toMatch(/🎰 Casino: \*\*100\*\* XP\/día \(por defecto 260\)/);
+            expect(t).toMatch(/💬 Mensajes: \*\*120\*\* XP\/día/);
+            expect(v2.ids(p)).toEqual(
+                expect.arrayContaining([
+                    "paneladmin_pase_activo",
+                    "paneladmin_pase_topes",
+                    "paneladmin_pase_curva",
+                    "paneladmin_pase_objetos",
+                    "paneladmin_pase_canal_select",
+                    "paneladmin_pase_home",
+                    "paneladmin_home",
+                ]),
+            );
         });
 
         test("activar y desactivar, el selector de topes y el formulario de un tope", async () => {
@@ -488,14 +494,16 @@ describe("ajustes de admin (#353)", () => {
             const off = interaccion("paneladmin_pase_activo", { guildId: g });
             await admin.handlePaseButton(off);
             expect(guildSettings.getSettings(g).pase.activo).toBe(false);
-            expect(off.update.mock.calls[0][0].embeds[0].data.description).toMatch(/🔴 \*\*desactivado\*\*/);
+            expect(v2.texto(off.update.mock.calls[0][0])).toMatch(/🔴 Pase desactivado/);
             await admin.handlePaseButton(interaccion("paneladmin_pase_activo", { guildId: g, update: jest.fn() }));
             expect(guildSettings.getSettings(g).pase.activo).toBe(true);
 
             const topes = interaccion("paneladmin_pase_topes", { guildId: g });
             await admin.handlePaseButton(topes);
-            const menu = topes.reply.mock.calls[0][0].components[0].components[0];
-            expect(menu.options.map((o) => o.data.value)).toEqual(Object.keys(constantes.CATEGORIAS));
+            const payloadTopes = topes.reply.mock.calls[0][0];
+            expect(payloadTopes.flags & FLAG_V2).toBe(FLAG_V2);
+            const menu = v2.selects(payloadTopes)[0];
+            expect(menu.options.map((o) => o.value)).toEqual(Object.keys(constantes.CATEGORIAS));
             const sel = interaccion("paneladmin_pase_tope_sel", { guildId: g, values: ["mensaje"] });
             expect(await admin.handlePaseStringSelect(sel)).toBe(true);
             expect(sel.showModal.mock.calls[0][0].toJSON().custom_id).toBe("paneladmin_pase_modal_tope_mensaje");
@@ -503,10 +511,15 @@ describe("ajustes de admin (#353)", () => {
             const guarda = interaccion("paneladmin_pase_modal_tope_mensaje", { guildId: g, fields: campos({ tope: "40" }) });
             expect(await admin.handlePaseModal(guarda)).toBe(true);
             expect(guildSettings.getSettings(g).pase.topes.mensaje).toBe(40);
+            const okTope = guarda.reply.mock.calls[0][0];
+            expect(v2.texto(okTope)).toContain("✅ Tope guardado");
+            expect(v2.texto(okTope)).toContain("40 XP al día");
             for (const mal of ["", "-3", "abc", "1.5", "999999"]) {
                 const r = interaccion("paneladmin_pase_modal_tope_mensaje", { guildId: g, fields: campos({ tope: mal }) });
                 await admin.handlePaseModal(r);
-                expect(r.reply.mock.calls[0][0].content).toMatch(/^❌ El tope es un número entero de 0 a 100000/);
+                const textoMal = v2.texto(r.reply.mock.calls[0][0]);
+                expect(textoMal).toContain("❌ Tope no válido");
+                expect(textoMal).toMatch(/El tope es un número entero de 0 a 100000/);
             }
             expect(guildSettings.getSettings(g).pase.topes.mensaje).toBe(40);
         });
@@ -516,9 +529,12 @@ describe("ajustes de admin (#353)", () => {
             const ok = interaccion("paneladmin_pase_modal_curva", { guildId: g, fields: campos({ base: "200", paso: "10" }) });
             await admin.handlePaseModal(ok);
             expect(guildSettings.getSettings(g).pase).toMatchObject({ xp_nivel_base: 200, xp_nivel_paso: 10 });
+            expect(v2.texto(ok.reply.mock.calls[0][0])).toContain("✅ Curva guardada");
             const mal = interaccion("paneladmin_pase_modal_curva", { guildId: g, fields: campos({ base: "0", paso: "10" }) });
             await admin.handlePaseModal(mal);
-            expect(mal.reply.mock.calls[0][0].content).toMatch(/^❌ La XP del primer nivel/);
+            const textoMal = v2.texto(mal.reply.mock.calls[0][0]);
+            expect(textoMal).toContain("❌ Curva no válida");
+            expect(textoMal).toMatch(/La XP del primer nivel/);
             expect(guildSettings.getSettings(g).pase.xp_nivel_base).toBe(200);
         });
 
@@ -527,6 +543,7 @@ describe("ajustes de admin (#353)", () => {
             const pon = interaccion("paneladmin_pase_canal_select", { guildId: g, values: ["c9"] });
             expect(await admin.handlePaseChannelSelect(pon)).toBe(true);
             expect(guildSettings.getSettings(g).pase.canal_nivel).toBe("c9");
+            expect(v2.texto(pon.update.mock.calls[0][0])).toContain("<#c9>");
             await admin.handlePaseChannelSelect(interaccion("paneladmin_pase_canal_select", { guildId: g, values: [] }));
             expect(guildSettings.getSettings(g).pase.canal_nivel).toBe("");
             expect(await admin.handlePaseChannelSelect(interaccion("otro", { guildId: g }))).toBe(false);
@@ -657,6 +674,6 @@ describe("objetos por nivel (#364)", () => {
         expect(guildSettings.getSettings(g).pase.objetos).toBe("");
         const mal = i("3:nada de nada");
         await admin.handlePaseModal(mal);
-        expect(mal.reply.mock.calls[0][0].content).toMatch(/No hay ningún objeto/);
+        expect(v2.texto(mal.reply.mock.calls[0][0])).toMatch(/No hay ningún objeto/);
     });
 });

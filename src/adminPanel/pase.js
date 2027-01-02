@@ -1,70 +1,30 @@
 // 🛡️ Pase de batalla en /paneladmin (#353): activar o desactivar el pase, cambiar el tope diario de cada categoría y lo que cuesta cada nivel,
 // elegir el canal donde se anuncian las subidas de nivel (#344) y los objetos que dan algunos niveles (#364). Todo se aplica al momento (la
 // XP por nivel también a la temporada en curso: los niveles ya cobrados se mantienen). Sin ajustes guardados, el pase se comporta como siempre.
-const {
-    EmbedBuilder,
-    ActionRowBuilder,
-    ButtonBuilder,
-    ButtonStyle,
-    StringSelectMenuBuilder,
-    ChannelSelectMenuBuilder,
-    ChannelType,
-} = require("discord.js");
+// Las pantallas en Components V2 viven en paseVistas.js (#1368); aquí están las mismas reglas, permisos, auditoría y customId.
 const catalogo = require("../repositorios/catalogo");
 const guildSettings = require("../systems/guildSettings");
-const { CATEGORIAS, ETIQUETAS, NIVEL_MAX, XP_NIVEL_BASE, XP_NIVEL_PASO } = require("../systems/pase/constantes");
+const { CATEGORIAS, ETIQUETAS, NIVEL_MAX } = require("../systems/pase/constantes");
 const { ajustes } = require("../systems/pase/ajustes");
-const { fmtNumero } = require("../core/formato");
 const { modalConCampos, auditar } = require("./common");
-const { efimero, responderAlOrigen } = require("../discord/respuestas");
+const { COLOR_ERROR, responderPantallaAdmin, responderFormulario } = require("./pantallaAdmin");
+const { ID_HOME, VOLVER_PASE, buildPaseHome, buildPromptCategorias, buildResultadoPase } = require("./paseVistas");
 
 const TOPE_MAX = 100000;
+const gremioDe = (interaction) => interaction.guild?.name || "";
 
-/** Los objetos por nivel con su nombre actual: "5: Candado · 10: Trampa". */
-function textoObjetos(objetos) {
-    const lineas = Object.entries(objetos)
-        .sort(([a], [b]) => a - b)
-        .map(([nivel, id]) => `${nivel}: ${catalogo.objetoPorId(Number(id))?.nombre ?? "(objeto borrado)"}`);
-    return lineas.length ? lineas.join(" · ") : "ninguno";
-}
-
-function buildPaseHome(guildId) {
-    const cfg = ajustes(guildId);
-    const topes = Object.entries(CATEGORIAS).map(([c, { tope: porDefecto }]) => {
-        const cambiado = cfg.topes[c] !== porDefecto;
-        return `${ETIQUETAS[c]}: **${fmtNumero(cfg.topes[c])}** XP/día${cambiado ? ` (por defecto ${fmtNumero(porDefecto)})` : ""}`;
+const mostrarHome = (interaction) =>
+    responderPantallaAdmin(interaction, () => buildPaseHome(interaction.guildId, { gremio: gremioDe(interaction) }), {
+        edicion: true,
     });
-    const embed = new EmbedBuilder()
-        .setTitle("🛡️ Pase de batalla")
-        .setColor(0x2ecc71)
-        .setDescription(
-            `Estado: ${cfg.activo ? "🟢 **activo**" : "🔴 **desactivado** (nadie suma XP y su sección no sale en /perfil)"}\n\n` +
-                `**Topes diarios**\n${topes.join("\n")}\n\n` +
-                `**XP por nivel**: ${fmtNumero(cfg.xpBase)} el primero y ${fmtNumero(cfg.xpPaso)} más cada vez` +
-                `${cfg.xpBase !== XP_NIVEL_BASE || cfg.xpPaso !== XP_NIVEL_PASO ? ` (por defecto ${XP_NIVEL_BASE} y ${XP_NIVEL_PASO})` : ""}\n` +
-                `**Anuncios de nivel**: ${cfg.canalNivel ? `<#${cfg.canalNivel}>` : "no se anuncian"}\n` +
-                `**Objetos por nivel**: ${textoObjetos(cfg.objetos)}`,
-        );
-    const botones = new ActionRowBuilder().addComponents(
-        new ButtonBuilder()
-            .setCustomId("paneladmin_pase_activo")
-            .setLabel(cfg.activo ? "⏸️ Desactivar" : "▶️ Activar")
-            .setStyle(cfg.activo ? ButtonStyle.Danger : ButtonStyle.Success),
-        new ButtonBuilder().setCustomId("paneladmin_pase_topes").setLabel("📊 Cambiar un tope").setStyle(ButtonStyle.Primary),
-        new ButtonBuilder().setCustomId("paneladmin_pase_curva").setLabel("📈 XP por nivel").setStyle(ButtonStyle.Primary),
-        new ButtonBuilder().setCustomId("paneladmin_pase_objetos").setLabel("🎒 Objetos").setStyle(ButtonStyle.Primary),
-        new ButtonBuilder().setCustomId("paneladmin_home").setLabel("◀ Panel principal").setStyle(ButtonStyle.Secondary),
-    );
-    const canal = new ActionRowBuilder().addComponents(
-        new ChannelSelectMenuBuilder()
-            .setCustomId("paneladmin_pase_canal_select")
-            .setPlaceholder("Canal de anuncios de nivel (quitar la selección: no anunciar)")
-            .setMinValues(0)
-            .setMaxValues(1)
-            .setChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement),
-    );
-    return { content: "", embeds: [embed], components: [botones, canal] };
-}
+
+const resultado = (interaction, datos) =>
+    responderFormulario(interaction, () => buildResultadoPase({ ...datos, gremio: gremioDe(interaction) }));
+
+const resultadoEnPanel = (interaction, datos) =>
+    responderPantallaAdmin(interaction, () => buildResultadoPase({ ...datos, gremio: gremioDe(interaction) }), {
+        edicion: true,
+    });
 
 const modalTope = (categoria, guildId) =>
     modalConCampos(`paneladmin_pase_modal_tope_${categoria}`, `Tope diario: ${ETIQUETAS[categoria].slice(2)}`.slice(0, 45), [
@@ -108,11 +68,11 @@ function leerObjetos(texto) {
         .map((t) => t.trim())
         .filter(Boolean)) {
         const m = /^(\d{1,2})\s*:\s*(.+)$/.exec(trozo);
-        if (!m) return { ok: false, mensaje: `❌ «${trozo}» no tiene el formato nivel:objeto (por ejemplo 10:Candado).` };
+        if (!m) return { ok: false, mensaje: `«${trozo}» no tiene el formato nivel:objeto (por ejemplo 10:Candado).` };
         const nivel = Number(m[1]);
-        if (nivel < 1 || nivel > NIVEL_MAX) return { ok: false, mensaje: `❌ El nivel ${nivel} no existe: del 1 al ${NIVEL_MAX}.` };
+        if (nivel < 1 || nivel > NIVEL_MAX) return { ok: false, mensaje: `El nivel ${nivel} no existe: del 1 al ${NIVEL_MAX}.` };
         const fila = catalogo.objetoPorNombre(m[2].trim());
-        if (!fila) return { ok: false, mensaje: `❌ No hay ningún objeto que se llame «${m[2].trim()}» en el catálogo.` };
+        if (!fila) return { ok: false, mensaje: `No hay ningún objeto que se llame «${m[2].trim()}» en el catálogo.` };
         objetos[nivel] = fila.id;
     }
     return { ok: true, objetos };
@@ -122,18 +82,17 @@ function leerObjetos(texto) {
 async function handlePaseButton(interaction) {
     const id = interaction.customId;
     const guildId = interaction.guildId;
-    if (id === "paneladmin_pase_home") await interaction.update(buildPaseHome(guildId));
+    if (id === ID_HOME) await mostrarHome(interaction);
     else if (id === "paneladmin_pase_activo") {
         const activo = !ajustes(guildId).activo;
         guildSettings.setSetting(guildId, "pase.activo", activo);
         auditar(interaction, "pase.activo", { activo });
-        await interaction.update(buildPaseHome(guildId));
+        await mostrarHome(interaction);
     } else if (id === "paneladmin_pase_topes") {
-        const menu = new StringSelectMenuBuilder()
-            .setCustomId("paneladmin_pase_tope_sel")
-            .setPlaceholder("¿El tope de qué categoría?")
-            .addOptions(Object.keys(CATEGORIAS).map((c) => ({ label: ETIQUETAS[c], value: c })));
-        await interaction.reply({ ...efimero("Elige la categoría:"), components: [new ActionRowBuilder().addComponents(menu)] });
+        await responderPantallaAdmin(interaction, () => buildPromptCategorias({ gremio: gremioDe(interaction) }), {
+            edicion: false,
+            efimero: true,
+        });
     } else if (id === "paneladmin_pase_curva") await interaction.showModal(modalCurva(guildId));
     else if (id === "paneladmin_pase_objetos") await interaction.showModal(modalObjetos(guildId));
     else return false;
@@ -144,8 +103,15 @@ async function handlePaseButton(interaction) {
 async function handlePaseStringSelect(interaction) {
     if (interaction.customId !== "paneladmin_pase_tope_sel") return false;
     const categoria = interaction.values[0];
-    if (!CATEGORIAS[categoria]) await interaction.reply(efimero("❌ Esa categoría no existe."));
-    else await interaction.showModal(modalTope(categoria, interaction.guildId));
+    if (!CATEGORIAS[categoria]) {
+        await resultadoEnPanel(interaction, {
+            titulo: "❌ Esa categoría no existe",
+            detalle: "Elige una de las categorías de la lista.",
+            color: COLOR_ERROR,
+            volverId: ID_HOME,
+            volverEtiqueta: VOLVER_PASE,
+        });
+    } else await interaction.showModal(modalTope(categoria, interaction.guildId));
     return true;
 }
 
@@ -155,7 +121,7 @@ async function handlePaseChannelSelect(interaction) {
     const canalId = interaction.values[0] || "";
     guildSettings.setSetting(interaction.guildId, "pase.canal_nivel", canalId);
     auditar(interaction, "pase.canal", { canalId });
-    await interaction.update(buildPaseHome(interaction.guildId));
+    await mostrarHome(interaction);
     return true;
 }
 
@@ -166,47 +132,103 @@ const enteroEntre = (texto, min, max) => {
     return /^\d+$/.test(t) && n >= min && n <= max ? n : null;
 };
 
+/** El formulario de un tope diario: guarda, audita y devuelve el resultado en V2. */
+async function handleModalTope(interaction, categoria) {
+    if (!CATEGORIAS[categoria]) {
+        await resultado(interaction, {
+            titulo: "❌ Esa categoría no existe",
+            detalle: "Elige una de las categorías de la lista.",
+            color: COLOR_ERROR,
+            volverId: ID_HOME,
+            volverEtiqueta: VOLVER_PASE,
+        });
+        return;
+    }
+    const guildId = interaction.guildId;
+    const valor = enteroEntre(interaction.fields.getTextInputValue("tope"), 0, TOPE_MAX);
+    if (valor === null) {
+        await resultado(interaction, {
+            titulo: "❌ Tope no válido",
+            detalle: `El tope es un número entero de 0 a ${TOPE_MAX}.`,
+            color: COLOR_ERROR,
+            volverId: ID_HOME,
+            volverEtiqueta: VOLVER_PASE,
+        });
+        return;
+    }
+    guildSettings.setSetting(guildId, `pase.tope_${categoria}`, valor);
+    auditar(interaction, "pase.tope", { categoria, valor });
+    await resultado(interaction, {
+        titulo: "✅ Tope guardado",
+        detalle: `Tope de ${ETIQUETAS[categoria]}: ${valor} XP al día.`,
+        volverId: ID_HOME,
+        volverEtiqueta: VOLVER_PASE,
+    });
+}
+
+/** El formulario de la curva de niveles. */
+async function handleModalCurva(interaction) {
+    const guildId = interaction.guildId;
+    const base = enteroEntre(interaction.fields.getTextInputValue("base"), 1, 10000);
+    const paso = enteroEntre(interaction.fields.getTextInputValue("paso"), 0, 1000);
+    if (base === null || paso === null) {
+        await resultado(interaction, {
+            titulo: "❌ Curva no válida",
+            detalle: "La XP del primer nivel va de 1 a 10000 y la que se suma en cada nivel, de 0 a 1000.",
+            color: COLOR_ERROR,
+            volverId: ID_HOME,
+            volverEtiqueta: VOLVER_PASE,
+        });
+        return;
+    }
+    guildSettings.setManySettings(guildId, { "pase.xp_nivel_base": base, "pase.xp_nivel_paso": paso });
+    auditar(interaction, "pase.curva", { base, paso });
+    await resultado(interaction, {
+        titulo: "✅ Curva guardada",
+        detalle: `Cada nivel cuesta ${base} XP el primero y ${paso} más cada vez.`,
+        volverId: ID_HOME,
+        volverEtiqueta: VOLVER_PASE,
+    });
+}
+
+/** El formulario de objetos por nivel. */
+async function handleModalObjetos(interaction) {
+    const guildId = interaction.guildId;
+    const r = leerObjetos(interaction.fields.getTextInputValue("objetos"));
+    if (!r.ok) {
+        await resultado(interaction, {
+            titulo: "❌ Objetos no válidos",
+            detalle: r.mensaje,
+            color: COLOR_ERROR,
+            volverId: ID_HOME,
+            volverEtiqueta: VOLVER_PASE,
+        });
+        return;
+    }
+    guildSettings.setSetting(guildId, "pase.objetos", Object.keys(r.objetos).length ? JSON.stringify(r.objetos) : "");
+    auditar(interaction, "pase.objetos", { objetos: r.objetos });
+    await resultado(interaction, {
+        titulo: "✅ Objetos guardados",
+        detalle: "Objetos por nivel actualizados.",
+        volverId: ID_HOME,
+        volverEtiqueta: VOLVER_PASE,
+    });
+}
+
 /** Los formularios del pase: un tope, la curva de niveles y los objetos. Devuelve true si era de aquí. */
 async function handlePaseModal(interaction) {
     const id = interaction.customId;
-    const guildId = interaction.guildId;
     const tope = /^paneladmin_pase_modal_tope_(\w+)$/.exec(id);
-    if (tope && CATEGORIAS[tope[1]]) {
-        const valor = enteroEntre(interaction.fields.getTextInputValue("tope"), 0, TOPE_MAX);
-        if (valor === null) {
-            await interaction.reply(efimero(`❌ El tope es un número entero de 0 a ${TOPE_MAX}.`));
-            return true;
-        }
-        guildSettings.setSetting(guildId, `pase.tope_${tope[1]}`, valor);
-        auditar(interaction, "pase.tope", { categoria: tope[1], valor });
-        await responderAlOrigen(interaction, () => buildPaseHome(interaction.guildId), {
-            privado: `✅ Tope de ${ETIQUETAS[tope[1]]}: ${valor} XP al día.`,
-        });
+    if (tope) {
+        await handleModalTope(interaction, tope[1]);
         return true;
     }
     if (id === "paneladmin_pase_modal_curva") {
-        const base = enteroEntre(interaction.fields.getTextInputValue("base"), 1, 10000);
-        const paso = enteroEntre(interaction.fields.getTextInputValue("paso"), 0, 1000);
-        if (base === null || paso === null) {
-            await interaction.reply(efimero("❌ La XP del primer nivel va de 1 a 10000 y la que se suma en cada nivel, de 0 a 1000."));
-            return true;
-        }
-        guildSettings.setManySettings(guildId, { "pase.xp_nivel_base": base, "pase.xp_nivel_paso": paso });
-        auditar(interaction, "pase.curva", { base, paso });
-        await responderAlOrigen(interaction, () => buildPaseHome(interaction.guildId), {
-            privado: `✅ Cada nivel cuesta ${base} XP el primero y ${paso} más cada vez.`,
-        });
+        await handleModalCurva(interaction);
         return true;
     }
     if (id === "paneladmin_pase_modal_objetos") {
-        const r = leerObjetos(interaction.fields.getTextInputValue("objetos"));
-        if (!r.ok) {
-            await interaction.reply(efimero(r.mensaje));
-            return true;
-        }
-        guildSettings.setSetting(guildId, "pase.objetos", Object.keys(r.objetos).length ? JSON.stringify(r.objetos) : "");
-        auditar(interaction, "pase.objetos", { objetos: r.objetos });
-        await responderAlOrigen(interaction, () => buildPaseHome(interaction.guildId), { privado: "✅ Objetos por nivel actualizados." });
+        await handleModalObjetos(interaction);
         return true;
     }
     return false;

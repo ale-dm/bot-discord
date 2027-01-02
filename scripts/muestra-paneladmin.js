@@ -3298,7 +3298,109 @@ async function guardarPanel1367() {
     }
 }
 
+async function guardarPanel1368() {
+    const g = "g-muestra-1368";
+    const gOff = "g-muestra-1368-desactivado";
+    const gCero = "g-muestra-1368-tope-cero";
+    const gVacio = "g-muestra-1368-vacio";
+    const insertarObjeto = (nombre) =>
+        Number(
+            db
+                .prepare("INSERT INTO objeto (nombre, descripcion, tipo, categoria, rareza, unico, efecto) VALUES (?, ?, ?, ?, ?, ?, ?)")
+                .run(nombre, "Objeto de muestra.", "consumible", "provisiones", "común", 0, null).lastInsertRowid,
+        );
+    const candado = insertarObjeto("Candado del bosque");
+    const trampa = insertarObjeto("Trampa para ladrones");
+    const pulsar = async (guildId, customId, extra = {}) => {
+        const it = interaccion1360(guildId, { customId, ...extra });
+        await paneladmin.handleButton(it.client, it);
+        return ultimo(it.editReply) || ultimo(it.update) || ultimo(it.reply);
+    };
+    const boton = async (archivo, nombre, customId, guildId = g, extra = {}) => {
+        const payload = await pulsar(guildId, customId, extra);
+        await guardarPantalla(archivo, nombre, payload);
+        return payload;
+    };
+    const modal = async (archivo, nombre, guildId, customId, valores) => {
+        const it = interaccion1360(guildId, {
+            customId,
+            fields: { getTextInputValue: (k) => valores[k] ?? "" },
+        });
+        await paneladmin.handleModal(it.client, it);
+        const payload = ultimo(it.editReply) || ultimo(it.update) || ultimo(it.reply);
+        await guardarPantalla(archivo, nombre, payload);
+        return payload;
+    };
+    const canal = async (archivo, nombre, guildId, values) => {
+        const it = interaccion1360(guildId, { customId: "paneladmin_pase_canal_select", values });
+        await paneladmin.handleChannelSelect(it.client, it);
+        const payload = ultimo(it.editReply) || ultimo(it.update) || ultimo(it.reply);
+        await guardarPantalla(archivo, nombre, payload);
+        return payload;
+    };
+
+    guildSettings.setManySettings(g, {
+        "pase.canal_nivel": "222222222222222222",
+        "pase.objetos": JSON.stringify({ 5: candado, 10: trampa }),
+        "pase.tope_casino": 100,
+    });
+    await boton("1368-01-home", "Panel admin · 🛡️ Pase por filas con estado, topes, XP, canal y objetos", "paneladmin_pase_home", g);
+    guildSettings.setSetting(gOff, "pase.activo", false);
+    await boton("1368-02-pase-desactivado", "Panel admin · 🛡️ Pase desactivado con su botón Activar", "paneladmin_pase_home", gOff);
+    guildSettings.setSetting(gCero, "pase.tope_mensaje", 0);
+    await boton("1368-03-tope-0", "Panel admin · 📊 Tope 0 XP/día (por defecto 120)", "paneladmin_pase_home", gCero);
+    await boton(
+        "1368-04-cambiar-tope-prompt",
+        "Panel admin · 📊 Cambiar un tope: prompt V2 con selector de categoría",
+        "paneladmin_pase_topes",
+        g,
+    );
+    await modal("1368-05-tope-guardado", "Panel admin · ✅ Tope guardado (resultado en V2)", g, "paneladmin_pase_modal_tope_mensaje", {
+        tope: "40",
+    });
+    await modal(
+        "1368-06-tope-invalido",
+        "Panel admin · ❌ Tope no válido con título corto y detalle",
+        g,
+        "paneladmin_pase_modal_tope_casino",
+        {
+            tope: "100001",
+        },
+    );
+    await modal("1368-07-curva-guardada", "Panel admin · ✅ Curva de XP guardada", g, "paneladmin_pase_modal_curva", {
+        base: "300",
+        paso: "50",
+    });
+    await modal("1368-08-curva-invalida", "Panel admin · ❌ Curva no válida con título corto y detalle", g, "paneladmin_pase_modal_curva", {
+        base: "0",
+        paso: "50",
+    });
+    await modal("1368-09-objetos-guardados", "Panel admin · ✅ Objetos por nivel guardados", g, "paneladmin_pase_modal_objetos", {
+        objetos: "5: Candado del bosque, 10: Trampa para ladrones",
+    });
+    await modal(
+        "1368-10-objetos-nivel-inexistente",
+        "Panel admin · ❌ Objetos con nivel inexistente (21)",
+        g,
+        "paneladmin_pase_modal_objetos",
+        { objetos: "21: Candado del bosque" },
+    );
+    const itSel = interaccion1360(g, { customId: "paneladmin_pase_tope_sel", values: ["inventada"] });
+    await paneladmin.handleStringSelect(itSel.client, itSel);
+    await guardarPantalla(
+        "1368-11-categoria-desconocida",
+        "Panel admin · ❌ Categoría desconocida del desplegable de topes",
+        ultimo(itSel.editReply) || ultimo(itSel.update) || ultimo(itSel.reply),
+    );
+    await canal("1368-12-canal-elegido", "Panel admin · 📢 Canal de anuncios guardado", g, ["333333333333333333"]);
+    await boton("1368-13-home-vacio", "Panel admin · 🛡️ Pase sin canal ni objetos guardados", "paneladmin_pase_home", gVacio);
+}
+
 async function main() {
+    if (process.argv.includes("--solo-1368")) {
+        await guardarPanel1368();
+        return;
+    }
     if (process.argv.includes("--solo-1367")) {
         await guardarPanel1367();
         return;
@@ -3415,6 +3517,7 @@ async function main() {
     await guardarPanel1365();
     await guardarPanel1366();
     await guardarPanel1367();
+    await guardarPanel1368();
 }
 
 main().catch((e) => {

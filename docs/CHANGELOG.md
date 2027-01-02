@@ -1,3 +1,24 @@
+## 2027-01-02 (🛡️ Panel admin: pase de batalla por filas, #1368)
+
+- **🛡️ Pase de batalla en Components V2 por filas** en `src/adminPanel/paseVistas.js` y `pase.js`: la **portada** lleva
+  su cabecera dibujada y una fila por cosa con su botón —estado (🟢 activo o 🔴 desactivado con **⏸️ Desactivar** /
+  **▶️ Activar**), **📊 Topes diarios** en una línea por categoría con **📊 Cambiar un tope**, **📈 XP por nivel** con
+  **📈 XP por nivel**, **📢 Anuncios de nivel** con su selector de canal (quitar la selección deja de anunciar) y
+  **🎒 Objetos por nivel** con **🎒 Objetos**— y abajo solo **🔄 Refrescar** y **◀ Panel principal**. **📊 Cambiar un
+  tope** abre un prompt V2 con el desplegable de categorías y vuelta a Pase; los formularios de tope, curva y objetos
+  dejan su resultado o error en V2 con título corto, el motivo en el detalle y vuelta **◀ Pase** (validan los mismos
+  rangos, incluido tope 0, nivel inexistente o categoría desconocida). Se conservan todos los `customId` (también los
+  de mensajes anteriores), los permisos de admin, las reglas, la auditoría y el catálogo de objetos; todo cabe en 40
+  componentes y 4.000 caracteres.
+- **Tests, muestras y documentación**: nuevo `tests/adminPanel1368.test.js` (portada por filas, pase desactivado y
+  doble pulsación, tope 0 y tope inválido, prompt de categoría y categoría desconocida, curva válida e inválida,
+  objetos con nivel inexistente o borrado y vaciado, canal elegido y quitado, ids anteriores y mensaje en embed y sin
+  permiso) y actualizado `tests/paseFase5.test.js` a V2. Ampliado `scripts/muestra-paneladmin.js` (con `--solo-1368` y
+  la ejecución completa llamando también a `guardarPanel1368`) con las muestras en
+  `/var/tmp/dev/opencode/muestras-1368/` (`1368-01-home` a `1368-13-home-vacio`, PNG y HTML). Actualizados
+  `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md`, `docs/planificacion/TAREAS.md` (T-205) y el mapa del panel. Sin
+  migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (481 suites, 5890 tests).
+
 ## 2027-01-02 (🔊 Panel admin: sonidos y propuestas por filas, #1367)
 
 - **🔊 Sonidos y 📥 Propuestas en Components V2 por filas** en `src/adminPanel/sonidosVistas.js`,
