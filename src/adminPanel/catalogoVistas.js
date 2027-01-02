@@ -33,6 +33,7 @@ const PREFIJO_QUITAR = "paneladmin_cat_quitar_";
 const PREFIJO_ELIMINAR = "paneladmin_cat_eliminar_";
 const PREFIJO_ELIMINAR_OK = "paneladmin_cat_eliminarok_";
 const PREFIJO_ELIMINAR_NO = "paneladmin_cat_eliminarno_";
+const PREFIJO_OFERTA = "paneladmin_cat_oferta_obj_";
 const MAX_POR_PAGINA = 4;
 const PRESUPUESTO_LISTA = 2000;
 const PRESUPUESTO_FICHA = 2400;
@@ -203,7 +204,7 @@ function buildFicha(o, { aviso = null, pagina = 0, gremio = "", sinDibujo = fals
         filaBotones(
             boton(`${PREFIJO_EDITAR}${o.id}`, "✏️ Editar", ButtonStyle.Primary),
             boton(`${PREFIJO_VENDER}${o.id}`, "🏷️ A la venta", ButtonStyle.Primary),
-            boton("paneladmin_cat_oferta", "🏷️ Oferta temporal", ButtonStyle.Secondary, !enVenta),
+            boton(`${PREFIJO_OFERTA}${o.id}`, "🏷️ Oferta temporal", ButtonStyle.Secondary, !enVenta),
         ),
         filaBotones(
             boton(`${PREFIJO_QUITAR}${o.id}`, "❌ Quitar de la venta", ButtonStyle.Secondary, !enVenta),
@@ -283,6 +284,7 @@ module.exports = {
     PREFIJO_ELIMINAR,
     PREFIJO_ELIMINAR_OK,
     PREFIJO_ELIMINAR_NO,
+    PREFIJO_OFERTA,
     OPCIONES_LISTA,
     listaCatalogo,
     objetoVista,

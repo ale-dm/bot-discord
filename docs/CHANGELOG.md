@@ -1,3 +1,28 @@
+## 2027-01-02 (🏷️💱🎟️ Panel admin: ofertas, precios y códigos por filas, #1361)
+
+- **🏷️ Ofertas, 💱 precios y recompra y 🎟️ códigos por filas** en `src/adminPanel/catalogoExtrasVistas.js` (la lógica
+  sigue en `catalogoExtras.js`): la pantalla de **ofertas temporales** enseña los objetos a la venta en filas paginadas
+  de 6 en 6 con su estado (oferta activa con precio rebajado, programada, caducada o sin oferta) y **🏷️ Oferta** en
+  cada una; desde la **ficha**, **🏷️ Oferta temporal** abre el mismo formulario con el ID del objeto puesto y al
+  guardar vuelve a la ficha con el aviso (también con descuento 0 para quitarla y con fechas vacías o en hora de
+  Madrid); el id global `paneladmin_cat_oferta` de mensajes anteriores sigue abriendo la pantalla de ofertas. La
+  pantalla de **precios y recompra** enseña una fila por ajuste (recompra, subida por compra, bajada por hora y tope)
+  con su valor y su estado y **✏️ Editar** abre el formulario de siempre con los cuatro campos. Los **códigos
+  canjeables** salen en filas paginadas de 6 en 6 con estado (activo, caducado, agotado o desactivado), premio, usos,
+  caducidad y **🚫 Desactivar** en cada fila (deshabilitado si ya no vale), más **➕ Crear**, **🚫 Desactivar** y
+  vuelta; crear, guardar o desactivar vuelven a su pantalla con el aviso (o al error con botón de vuelta) y conservan
+  los mismos `customId`, formularios, validaciones, permisos, auditoría y aviso a seguidores. Las listas largas se
+  paginan sin recortes dentro de 40 componentes y 4.000 caracteres contando etiquetas.
+- **Tests, muestras y documentación**: nuevo `tests/adminPanel1361.test.js` (ofertas activa/programada/caducada/sin
+  oferta, vacía y paginada; oferta desde la ficha con fechas vacías/Madrid, descuento 0, errores con vuelta y aviso a
+  seguidores; precios con estados, guardado y error de rango; códigos activo/caducado/agotado/desactivado, desactivar
+  dos veces sin auditar de más, crear con fecha Madrid y vacía, error, vacío y lista larga paginada; ids de mensajes
+  anteriores, permisos, doble pulsación y límites V2). Ampliado `scripts/muestra-paneladmin.js` (con `--solo-1361`) y
+  muestras en `/var/tmp/dev/opencode/muestras-1361/` (`1361-01-ofertas-filas-p1` a `1361-15-codigos-largos-ultima`,
+  PNG y HTML). Actualizados `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md`, `docs/planificacion/TAREAS.md`
+  (T-198) y el mapa del panel. Sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (474
+  suites, 5768 tests).
+
 ## 2027-01-02 (🛒 Panel admin: catálogo por filas y ficha dibujada del objeto, #1360)
 
 - **🛒 Catálogo por filas y ficha dibujada** en `src/adminPanel/catalogoVistas.js` (la lógica sigue en `catalogo.js`):
