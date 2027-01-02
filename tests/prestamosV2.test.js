@@ -49,6 +49,9 @@ const interaccion = (userId, customId, extra = {}) => ({
     fields: { getTextInputValue: () => "" },
     reply: jest.fn(async () => ({ resource: { message: { id: `resp-${++n}` } } })),
     update: jest.fn(async () => {}),
+    deferReply: jest.fn(async () => {}),
+    deferUpdate: jest.fn(async () => {}),
+    editReply: jest.fn(async () => {}),
     showModal: jest.fn(async () => {}),
     followUp: jest.fn(async () => ({ id: `fu-${++n}` })),
     ...extra,
@@ -95,22 +98,26 @@ afterEach(() => {
     jest.restoreAllMocks();
 });
 
-test("/prestamo ver responde en privado con el panel en Components V2 y los mismos textos y botones", async () => {
+test("/prestamo ver responde en privado con la portada por secciones en Components V2", async () => {
     const ana = nuevoUsuario();
     const luis = nuevoUsuario();
-    const p = proponer(luis, ana);
+    proponer(luis, ana);
     const i = interaccion(ana, "prestamo", { isButton: () => false });
     i.options = { getSubcommand: () => "ver" };
     await comando.run(null, i);
-    expect(i.reply).toHaveBeenCalledTimes(1);
-    const payload = i.reply.mock.calls[0][0];
-    comprobarV2(payload);
-    expect(payload.flags & EPHEMERAL).toBe(EPHEMERAL);
-    expect(texto(payload)).toContain("## 🤝 Préstamos entre jugadores");
-    expect(texto(payload)).toContain("📥 Recibidos (1)");
-    expect(texto(payload)).toContain("📤 Dados (0)");
-    expect(texto(payload)).toContain(`**#${p.id}** de <@${luis}>`);
-    expect(ids(payload)).toContain("prest_sel");
+    expect(i.deferReply).toHaveBeenCalledTimes(1);
+    expect(i.deferReply.mock.calls[0][0].flags & EPHEMERAL).toBe(EPHEMERAL);
+    expect(i.reply).not.toHaveBeenCalled();
+    const payload = i.editReply.mock.calls[0][0];
+    comprobarV2(payload, { edicion: true });
+    expect(texto(payload)).toContain("## PRÉSTAMOS");
+    expect(texto(payload)).toContain("🗂️ Secciones");
+    expect(texto(payload)).toContain("🧙 Préstamo del Duende");
+    expect(texto(payload)).toContain("No tienes ningún préstamo del Duende.");
+    expect(texto(payload)).toContain("🤝 Entre jugadores");
+    expect(texto(payload)).toContain("1 recibido");
+    expect(ids(payload)).toContain("prest_entre");
+    expect(ids(payload)).not.toContain("prest_sel");
 });
 
 test("/prestamo proponer manda el DM de propuesta en V2 y avisa si los DM están cerrados", async () => {
@@ -155,8 +162,11 @@ test("los botones, desplegables y formularios de un panel antiguo pasan a V2", a
 
     const inicio = interaccion(ana, "prest_inicio");
     await comando.handleButton(null, inicio);
-    comprobarV2(inicio.update.mock.calls[0][0], { edicion: true });
-    expect(texto(inicio.update.mock.calls[0][0])).toContain("## 🤝 Préstamos entre jugadores");
+    expect(inicio.deferUpdate).toHaveBeenCalledTimes(1);
+    const panel = inicio.editReply.mock.calls[0][0];
+    comprobarV2(panel, { edicion: true });
+    expect(texto(panel)).toContain("### 🤝 Entre jugadores");
+    expect(texto(panel)).toContain(`### #${propuesta.id} · A <@${luis}>`);
 
     const elegir = interaccion(ana, "prest_sel", { values: [String(propuesta.id)] });
     await comando.handleSelect(null, elegir);
@@ -298,14 +308,16 @@ test("si Discord no deja editar un mensaje antiguo de /prestamo, la pantalla se 
     const rechaza = jest.fn(async () => {
         throw new Error("Discord: Components V2 no se puede editar en este mensaje");
     });
-    const inicio = interaccion(ana, "prest_inicio", { update: rechaza });
+    const inicio = interaccion(ana, "prest_inicio", { editReply: rechaza });
     await comando.handleButton(null, inicio);
-    expect(inicio.update).toHaveBeenCalledTimes(1);
-    expect(inicio.reply).toHaveBeenCalledTimes(1);
-    const privado = inicio.reply.mock.calls[0][0];
+    expect(inicio.deferUpdate).toHaveBeenCalledTimes(1);
+    expect(inicio.editReply).toHaveBeenCalledTimes(1);
+    expect(inicio.update).not.toHaveBeenCalled();
+    expect(inicio.followUp).toHaveBeenCalledTimes(1);
+    const privado = inicio.followUp.mock.calls[0][0];
     comprobarV2(privado);
     expect(privado.flags & EPHEMERAL).toBe(EPHEMERAL);
-    expect(texto(privado)).toContain("## 🤝 Préstamos entre jugadores");
+    expect(texto(privado)).toContain("### 🤝 Entre jugadores");
 
     const sel = interaccion(ana, "prest_sel", { values: [String(p.id)], update: rechaza });
     await comando.handleSelect(null, sel);

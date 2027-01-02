@@ -1,3 +1,28 @@
+## 2027-01-02 (🤝 Préstamos: portada por secciones y lista entre jugadores, #1324)
+
+- **Portada de `/prestamo ver`**: en privado y en Components V2, con la cabecera dibujada **PRÉSTAMOS · Del Duende y
+  entre jugadores** (flechas y monedas, con su respaldo sin imagen). **🗂️ Secciones** lleva a **🧙 Préstamo del Duende**
+  (lo que debes, el vencimiento y **Devolver** si lo hay; si no, aviso) y a **🤝 Entre jugadores** con su resumen
+  (recibidos, dados y propuestas pendientes) y **Abrir ▸**; sin ningún préstamo se ven los avisos.
+- **Entre jugadores**: lista por filas de cuatro en cuatro con número, de quién es, cantidad, interés, estado, caducidad o
+  vencimiento y lo que falta, **Abrir ▸** para la ficha, **◀ / ▶**, **ℹ️ Info** (explicación privada en V2) y
+  **◀ Secciones** para volver a la portada. Incluye los préstamos abiertos y los últimos cerrados; sin ninguno sale el
+  aviso.
+- **Devolver y compatibilidad**: **Devolver** llama a la misma acción que `/perfil` → 💰 Economía (`systems/prestamos`) sin
+  cambiar reglas ni importes; pulsar dos veces seguidas o desde los dos sitios cobra una sola vez, otra persona no puede
+  usar los botones, y sin efectivo suficiente avisa y deja el préstamo abierto. La portada y la lista responden a Discord
+  antes de dibujar y, si falla el dibujo, salen sin imagen con el texto. Los ids publicados (`prest_inicio`,
+  `prest_pag_*`, `prest_sel`) y los botones antiguos siguen funcionando y convierten el mensaje a la pantalla nueva (o lo
+  abren en privado si Discord no deja editarlo).
+- **Código, muestras, tests y documentación**: nuevo `src/paneles/prestamosComun.js` (color, cabecera y botones),
+  `src/paneles/prestamosJugadores.js` (portada, lista e info), `src/paneles/tiendaDibujo/iconos.js` y `cabecera.js` con
+  el icono de préstamos, `src/commands/economia/prestamo.js` (`prest_devolver`, `prest_entre`, `prest_portada`,
+  `prest_ver_*` y `prest_info`, con `responderPantalla`); actualizado `scripts/muestra-prestamos.js` (PNG y HTML con las
+  pantallas nuevas) y nuevos `tests/prestamosPortada.test.js` y actualizaciones en `tests/prestamosV2.test.js`,
+  `tests/prestamosV2Limites.test.js` y `tests/tiendaDibujo.test.js`; actualizados `docs/FUNCIONALIDADES.md`,
+  `docs/SIGUIENTES_PASOS.md` (quedan #1325 y #1326) y `docs/planificacion/TAREAS.md` (T-178); sin migraciones.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (454 suites, 5434 tests).
+
 # Changelog — El Duende
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.

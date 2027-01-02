@@ -829,9 +829,18 @@ cabecera dibujada, «◀ Secciones», el desplegable de objetos, páginas y **�
 
 `/prestamo proponer usuario cantidad interes dias` ofrece un préstamo a otra persona: el **interés** (total, de 0 a 50 %) y el **plazo** (de 1 a 30 días) los pones tú, y puedes prestar como mucho el **25 % de tu banco**. Le llega un DM con ✅ Aceptar y ❌ Rechazar; la propuesta caduca a las 24 horas. Al aceptar, el dinero pasa de tu banco al suyo. `/prestamo ver` enseña los préstamos dados y recibidos: quien debe puede pagar antes (todo o una parte, del efectivo) y quien propone puede cancelar mientras no se acepte; un préstamo aceptado no se cancela. Al vencer, el bot cobra solo, primero del banco y luego del efectivo, y lo lleva al banco de quien prestó; lo que no llegue queda como **deuda** y se sigue cobrando cada 10 minutos. Avisos por DM a los dos un día antes del vencimiento, al cobrar y si pasa a deuda (se apagan en `/perfil` → ⚙️ Mis ajustes). Cada persona puede tener 5 préstamos dados o propuestos y deber 3 a la vez.
 
-Todas las pantallas de los préstamos (`/prestamo` y el DM de propuesta) están en Components V2 con los mismos textos y
-botones (#1314). Los mensajes publicados antes del cambio pasan al formato nuevo al pulsarlos; si Discord no deja
-editarlos, la pantalla se abre en un mensaje privado (en un DM, un mensaje nuevo en el DM).
+`/prestamo ver` abre en privado la portada por secciones en Components V2 (#1324), con la cabecera dibujada
+**PRÉSTAMOS · Del Duende y entre jugadores** (flechas y monedas) y **🗂️ Secciones**: **🧙 Préstamo del Duende** (lo que
+debes, cuándo vence y **Devolver**, la misma acción que `/perfil` → 💰 Economía, o el aviso de que no debes nada) y
+**🤝 Entre jugadores** (**Abrir ▸**). Cada sección vuelve con **◀ Secciones**. La lista entre jugadores va por filas de
+cuatro en cuatro, con el número, de quién es, cantidad, interés, estado, vencimiento o lo que falta, **Abrir ▸** para la
+ficha, **◀ / ▶** e **ℹ️ Info** (explicación privada); incluye también los últimos préstamos cerrados. Sin préstamos se
+ve el aviso. Se responde antes de dibujar y, si falla el dibujo, sale sin imagen con todo el texto; los botones y el
+desplegable publicados antes siguen funcionando y convierten el mensaje a la pantalla nueva.
+
+Todas las pantallas de los préstamos (`/prestamo` y el DM de propuesta) están en Components V2 (#1314). Los mensajes
+publicados antes del cambio pasan al formato nuevo al pulsarlos; si Discord no deja editarlos, la pantalla se abre en un
+mensaje privado (en un DM, un mensaje nuevo en el DM).
 
 ### 📋 Encargos semanales (#523)
 

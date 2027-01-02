@@ -1,6 +1,7 @@
-// 📸 Muestras de /prestamo y el DM de propuesta en Components V2 (#1314): HTML autocontenido por pantalla y estado,
-// sacado de los payloads reales de los paneles con datos inventados (BD en memoria, sin Discord). Uso:
-//   node scripts/muestra-prestamos.js /ruta/temporal/fuera-del-repo
+// 📸 Muestras de /prestamo en Components V2 (#1314, #1324): la portada con el préstamo del Duende y la lista
+// entre jugadores con cabecera dibujada, además de la ficha, el DM de propuesta y el formulario. HTML autocontenido
+// y PNG por pantalla, sacados de los payloads reales de los paneles con datos inventados (BD en memoria, sin Discord).
+// Uso: node scripts/muestra-prestamos.js /ruta/temporal/fuera-del-repo
 const fs = require("fs");
 const path = require("path");
 const { prepararOutDir, esc, json } = require("./muestrasComun");
@@ -15,17 +16,61 @@ process.env.LOG_LEVEL = "error";
 fs.mkdirSync(process.env.LOG_DIR, { recursive: true });
 fs.mkdirSync(process.env.DATA_DIR, { recursive: true });
 
-const { htmlDe } = require("./muestra-perfil-paneles");
+const { renderAsync } = require("@resvg/resvg-js");
+const { htmlDe, svgDe } = require("./muestra-perfil-paneles");
+const { prepararImagen } = require("../src/paneles/perfil/imagen");
 const db = require("../src/core/db");
 const dinero = require("../src/systems/dinero");
 const prestamos = require("../src/systems/prestamosJugadores");
-const { pantallaPrestamos, pantallaPrestamo, dmPropuesta, modalPagar } = require("../src/paneles/prestamosJugadores");
+const prestamosDuende = require("../src/systems/prestamos");
+const {
+    pantallaPortadaPrestamos,
+    pantallaPrestamos,
+    pantallaInfoPrestamos,
+    pantallaPrestamo,
+    dmPropuesta,
+    modalPagar,
+} = require("../src/paneles/prestamosJugadores");
+
+const FUENTES = {
+    font: {
+        fontFiles: [
+            path.join(__dirname, "../assets/fonts/Outfit-Regular.ttf"),
+            path.join(__dirname, "../assets/fonts/Outfit-Bold.ttf"),
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+            "/usr/share/fonts/opentype/unifont/unifont_upper.otf",
+        ],
+        loadSystemFonts: false,
+        defaultFontFamily: "Outfit",
+    },
+};
 
 const G = "g-muestra-prestamos";
 const DIA = prestamos.DIA_MS;
 const AHORA = Date.now();
 const ANA = "muestra-ana";
 const LUIS = "muestra-luis";
+
+const interaccionMuestra = {
+    guild: { id: G, name: "Bosque Encantado" },
+    user: { id: ANA },
+    member: { id: ANA },
+};
+
+async function payloadConImagen(payload) {
+    const prep = await prepararImagen(interaccionMuestra, payload);
+    if (prep.conImagen) return prep.payload;
+    return prep.fallback ? prep.fallback() : payload;
+}
+
+async function guardarPantalla(archivo, nombre, construir) {
+    const payload = await payloadConImagen(await construir());
+    fs.writeFileSync(path.join(outDir, `${archivo}.html`), htmlDe(payload, nombre, { emojis: true }), "utf8");
+    const png = Buffer.from((await renderAsync(svgDe(payload, { emojis: true }), FUENTES)).asPng());
+    fs.writeFileSync(path.join(outDir, `${archivo}.png`), png);
+    console.log(`${archivo}.html · ${archivo}.png`);
+}
 
 function usuario(id, banco = 50000, efectivo = 20000) {
     dinero.asegurarCuenta(id);
@@ -66,11 +111,15 @@ function htmlModal(payload, nombre) {
     );
 }
 
-function main() {
+async function main() {
     usuario(ANA);
     usuario(LUIS);
     usuario("muestra-otro");
     usuario("muestra-vacio", 1000, 1000);
+
+    // Préstamo abierto del Duende de Ana.
+    prestamosDuende.aceptar(ANA, 1000, G, AHORA - 5 * DIA);
+    db.prepare("UPDATE prestamos_duende SET vence_en = ? WHERE userId = ? AND estado = 'activo'").run(AHORA + 2 * DIA, ANA);
 
     // Propuesta de Ana a Luis, pendiente de aceptar o rechazar.
     const propuesta = proponer(ANA, LUIS, 1000, 10, 7);
@@ -114,51 +163,49 @@ function main() {
     }
 
     const pantallas = [
-        ["01-lista-con-prestamos", "Préstamos · Lista con préstamos", () => pantallaPrestamos(ANA)],
-        ["02-lista-vacia", "Préstamos · Lista vacía", () => pantallaPrestamos("muestra-vacio")],
+        ["07-prestamos-portada", "Préstamos · Portada (Duende y entre jugadores)", () => pantallaPortadaPrestamos(ANA)],
+        ["07b-portada-sin-prestamos", "Préstamos · Portada sin ningún préstamo", () => pantallaPortadaPrestamos("muestra-vacio")],
         [
-            "03-lista-aviso",
-            "Préstamos · Lista con aviso",
+            "07c-portada-sin-imagen",
+            "Préstamos · Portada sin imagen (si falla el dibujo)",
+            () => pantallaPortadaPrestamos(ANA, "", { sinDibujo: true }),
+        ],
+        ["08-prestamos-entre-jugadores", "Préstamos · Entre jugadores (sección abierta)", () => pantallaPrestamos(ANA)],
+        ["08b-entre-jugadores-vacia", "Préstamos · Entre jugadores sin préstamos", () => pantallaPrestamos("muestra-vacio")],
+        [
+            "08c-entre-jugadores-aviso",
+            "Préstamos · Entre jugadores con aviso",
             () => pantallaPrestamos(LUIS, "✅ Aceptado: tienes **2.000** 🪙 más en el banco."),
         ],
-        ["04-ficha-propuesta-prestamista", "Préstamos · Propuesta vista por quien presta", () => pantallaPrestamo(ANA, propuesta.id)],
-        ["05-ficha-propuesta-prestatario", "Préstamos · Propuesta vista por quien recibe", () => pantallaPrestamo(LUIS, propuesta.id)],
-        ["06-ficha-activa-deudor", "Préstamos · Ficha activa vista por quien debe", () => pantallaPrestamo(LUIS, activo.id)],
-        ["07-ficha-activa-prestamista", "Préstamos · Ficha activa vista por quien presta", () => pantallaPrestamo(ANA, activo.id)],
         [
-            "08-ficha-deuda",
-            "Préstamos · Ficha en deuda",
-            () =>
-                pantallaPrestamo(
-                    LUIS,
-                    deuda.id,
-                    "🔴 Ha vencido y no te llegaba para pagarlo todo del préstamo #" +
-                        `${deuda.id}: faltan **2600** 🪙. Se seguirá cobrando solo.`,
-                ),
-        ],
-        ["09-ficha-devuelta", "Préstamos · Ficha devuelta", () => pantallaPrestamo(LUIS, devuelto.id)],
-        ["10-ficha-ajena", "Préstamos · Ficha de otra persona (error)", () => pantallaPrestamo("muestra-otro", propuesta.id)],
-        ["11-dm-propuesta", "Préstamos · DM de propuesta", () => dmPropuesta(prestamos.obtener(propuesta.id))],
-        [
-            "12-lista-nombres-largos",
-            "Préstamos · Lista llena con nombres y aviso largos",
+            "08d-entre-jugadores-nombres-largos",
+            "Préstamos · Entre jugadores llena con nombres y aviso largos",
             () => pantallaPrestamos(LARGO, "❌ Un aviso de error bastante largo para probar el recorte de V2. ".repeat(6), 0),
         ],
+        ["09-prestamo-ficha-propuesta", "Préstamos · Propuesta vista por quien presta", () => pantallaPrestamo(ANA, propuesta.id)],
+        [
+            "10-prestamo-ficha-propuesta-prestatario",
+            "Préstamos · Propuesta vista por quien recibe",
+            () => pantallaPrestamo(LUIS, propuesta.id),
+        ],
+        ["11-prestamo-ficha-activa", "Préstamos · Ficha activa vista por quien debe", () => pantallaPrestamo(LUIS, activo.id)],
+        ["12-prestamo-ficha-deuda", "Préstamos · Ficha en deuda", () => pantallaPrestamo(LUIS, deuda.id)],
+        ["13-prestamo-ficha-devuelta", "Préstamos · Ficha devuelta", () => pantallaPrestamo(LUIS, devuelto.id)],
+        ["14-prestamo-dm-propuesta", "Préstamos · DM de propuesta", () => dmPropuesta(prestamos.obtener(propuesta.id))],
+        ["15-prestamos-info", "Préstamos · Explicación de ℹ️ Info", () => pantallaInfoPrestamos()],
     ];
-
-    for (const [archivo, nombre, construir] of pantallas) {
-        const payload = construir();
-        fs.writeFileSync(path.join(outDir, `${archivo}.html`), htmlDe(payload, nombre), "utf8");
-        console.log(`${archivo}.html`);
-    }
+    for (const [archivo, nombre, construir] of pantallas) await guardarPantalla(archivo, nombre, construir);
 
     fs.writeFileSync(
-        path.join(outDir, "13-modal-pagar.html"),
+        path.join(outDir, "16-modal-pagar.html"),
         htmlModal(modalPagar(prestamos.obtener(activo.id)), "Préstamos · Formulario de pagar una parte"),
         "utf8",
     );
-    console.log("13-modal-pagar.html");
+    console.log("16-modal-pagar.html");
     console.log(`Guardadas en ${outDir}`);
 }
 
-main();
+main().catch((e) => {
+    console.error(e);
+    process.exit(1);
+});

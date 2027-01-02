@@ -22,9 +22,12 @@ test("la cabecera dibuja título, detalle, servidor e icono sin romper con emoji
     expect(largo).toContain("…");
     expect(largo).not.toContain("T".repeat(100));
 
-    for (const icono of ["catalogo", "inventario", "mercado", "subastas", "desconocido"]) {
+    for (const icono of ["catalogo", "inventario", "mercado", "subastas", "prestamos", "desconocido"]) {
         expect(dibujo.dibujarCabecera({ titulo: "Prueba", icono })).toContain("<svg");
     }
+    expect(dibujo.dibujarCabecera({ titulo: "PRÉSTAMOS", detalle: "Del Duende y entre jugadores", icono: "prestamos" })).toContain(
+        "#7dffa8",
+    );
     expect(dibujo.dibujarCabecera({}, { soloFondo: true })).not.toContain("<text");
 });
 
