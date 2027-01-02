@@ -112,8 +112,13 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   fila con su puja o salida, cierre y «Abrir ▸» (que abre la subasta correcta en las tres vistas y en cualquier página),
   conserva Abiertas, Mis pujas, Mis subastas, Subastar, las páginas y ℹ️ Info, añade un índice de secciones con
   «◀ Secciones», responde antes de dibujar (si falla el dibujo, sale sin imagen) y mantiene funcionando los ids
-  publicados; queda pendiente su prueba manual (T-176). Siguen #1323 a #1326 con el diseño de las muestras aprobadas de
-  `docs/planificacion/diseno/tienda/` y `scripts/muestra-tienda.js`: ficha de subasta con el lote dibujado, préstamos
+  publicados; queda pendiente su prueba manual (T-176). La fase 3 se cierra con #1323, en `developer`: la ficha de una
+  subasta enseña el lote dibujado («LOTE #N», nombre, rareza y dibujo de su tipo) con la salida, el incremento, la puja
+  más alta o «sin pujas», la puja mínima, el cierre, el vendedor y el estado, también en cerrada, vendida, desierta y
+  cancelada, con Pujar, Cancelar, Actualizar y Volver; elegir qué subastar sigue el mismo estilo con cabecera dibujada,
+  «◀ Secciones» y el desplegable, se responde antes de dibujar y, si falla, se ve sin imagen; queda pendiente su prueba
+  manual (T-177). Quedan #1324 a #1326 con el diseño de las muestras aprobadas de
+  `docs/planificacion/diseno/tienda/` y `scripts/muestra-tienda.js`: préstamos
   (portada con el del Duende y ficha y propuesta con dibujo) y el barrido de luz en portadas y ficha. La fase 1 no
   rediseñó ni añadió imágenes.
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del

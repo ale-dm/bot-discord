@@ -6,6 +6,7 @@ const { ANCHO, DORADO, TEXTO, APAGADO, crearLienzoTienda, moneda, grupo, rect } 
 const { ajustarTexto, limpiarTexto, recortarTexto } = require("../perfilDibujo/texto");
 
 const ALTO = 180;
+const ALTO_LOTE = 220;
 
 const normalizar = (valor) =>
     String(valor ?? "")
@@ -89,9 +90,9 @@ const ICONOS = {
     coleccionable: iconoColeccionable,
 };
 
-function textoTitulo(nombre) {
+function textoTitulo(nombre, maxAncho = 410) {
     const crudo = limpiarTexto(String(nombre ?? "").toUpperCase());
-    return ajustarTexto(crudo, { maxAncho: 410, max: 30, min: 18, porDefecto: "OBJETO" });
+    return ajustarTexto(crudo, { maxAncho, max: 30, min: 18, porDefecto: "OBJETO" });
 }
 
 function piezaIcono(tipo) {
@@ -100,36 +101,42 @@ function piezaIcono(tipo) {
     return icono();
 }
 
-function piezaRareza(rareza) {
+function piezaRareza(rareza, y = 94) {
     const clave = normalizar(rareza);
     const color = COLOR_RAREZA[clave] || COLOR_RAREZA_DEFECTO;
     const etiqueta = recortarTexto(limpiarTexto(String(rareza ?? "").toUpperCase()) || "OBJETO", 180, 14);
     const ancho = Math.max(70, Math.min(220, etiqueta.length * 9 + 28));
     return {
         piezas:
-            rect({ x: 36, y: 94, ancho, alto: 28, radio: 8, fill: "#241338", stroke: color, grosor: 2, opacidad: 0.95 }) +
-            texto({ x: 36 + ancho / 2, y: 114, texto: etiqueta, tamano: 14, color, peso: 700 }),
+            rect({ x: 36, y, ancho, alto: 28, radio: 8, fill: "#241338", stroke: color, grosor: 2, opacidad: 0.95 }) +
+            texto({ x: 36 + ancho / 2, y: y + 20, texto: etiqueta, tamano: 14, color, peso: 700 }),
         color,
     };
 }
 
-/** SVG de la ficha dibujada de un objeto; recibe su tipo, rareza y nombre (sin depender de la tienda). */
+/**
+ * SVG de la ficha dibujada de un objeto; recibe su tipo, rareza y nombre (sin depender de la tienda). Con `lote`
+ * (p. ej. «LOTE #14» de una subasta) la ficha es más alta, lleva el número arriba y quita el pie de tienda.
+ */
 function dibujarObjeto(datos = {}, rarezaSuelta, nombreSuelto) {
     const fuente = typeof datos === "string" ? { tipo: datos, rareza: rarezaSuelta, nombre: nombreSuelto } : datos || {};
     const { tipo, rareza, nombre } = fuente;
-    const lienzo = crearLienzoTienda({ ancho: ANCHO, alto: ALTO });
-    const titulo = textoTitulo(nombre);
-    const { piezas: piezasRareza, color } = piezaRareza(rareza);
-    const centroY = ALTO / 2 + 6;
+    const lote = fuente.lote ? recortarTexto(limpiarTexto(String(fuente.lote).toUpperCase()), 280, 24) : "";
+    const alto = lote ? ALTO_LOTE : ALTO;
+    const lienzo = crearLienzoTienda({ ancho: ANCHO, alto });
+    const titulo = textoTitulo(nombre, lote ? 380 : 410);
+    const { piezas: piezasRareza, color } = piezaRareza(rareza, lote ? 122 : 94);
+    const centroY = alto / 2 + 6;
     lienzo.agregar(
-        texto({ x: 36, y: 72, texto: titulo.texto, tamano: titulo.tamano, color: TEXTO, peso: 700, ancla: "start" }),
+        lote ? texto({ x: 36, y: 52, texto: lote, tamano: 22, color: DORADO, peso: 700, ancla: "start" }) : "",
+        texto({ x: 36, y: lote ? 102 : 72, texto: titulo.texto, tamano: titulo.tamano, color: TEXTO, peso: 700, ancla: "start" }),
         piezasRareza,
         `<circle cx="560" cy="${centroY}" r="66" fill="${color}" opacity=".16"/>`,
         grupo(560, centroY, 0.72, piezaIcono(tipo)),
-        moneda(650, centroY + 44, 15),
-        texto({ x: 36, y: 156, texto: "OBJETO DE LA TIENDA", tamano: 13, color: APAGADO, peso: 400, ancla: "start" }),
+        moneda(650, lote ? alto - 44 : centroY + 44, 15),
+        lote ? "" : texto({ x: 36, y: 156, texto: "OBJETO DE LA TIENDA", tamano: 13, color: APAGADO, peso: 400, ancla: "start" }),
     );
     return lienzo.svg();
 }
 
-module.exports = { ANCHO, ALTO, dibujarObjeto };
+module.exports = { ANCHO, ALTO, ALTO_LOTE, dibujarObjeto };

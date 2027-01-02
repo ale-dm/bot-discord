@@ -126,9 +126,9 @@ function metaCabeceraTienda({ titulo, detalle, gremio = "", icono = "tienda", pr
     };
 }
 
-/** Meta de la ficha dibujada de un objeto (confirmación y compra realizada), con su respaldo sin dibujo si falla. */
-function metaObjetoTienda({ item, prefijo = "tienda-objeto", etiqueta, descripcion, sinImagen }) {
-    const datos = { tipo: item?.tipo || "", rareza: item?.rareza || "", nombre: item?.nombre || "" };
+/** Meta de la ficha dibujada de un objeto (tienda y subasta), con su respaldo sin dibujo si falla. */
+function metaObjetoTienda({ item, lote = "", prefijo = "tienda-objeto", etiqueta, descripcion, sinImagen }) {
+    const datos = { tipo: item?.tipo || "", rareza: item?.rareza || "", nombre: item?.nombre || "", ...(lote ? { lote } : {}) };
     return {
         tipo: "imagen",
         etiqueta,

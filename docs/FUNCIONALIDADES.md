@@ -817,6 +817,13 @@ dibujada («CASA DE SUBASTAS · Objetos entre jugadores»), una fila por subasta
 **Abrir ▸**, y conserva las vistas 🔨 Abiertas, 🙋 Mis pujas y 📦 Mis subastas, **➕ Subastar**, las páginas y **ℹ️ Info**
 (#1322). **◀ Secciones** abre un índice con el resumen de cada vista; si no hay subastas se ve un aviso.
 
+La ficha de una subasta (#1323) enseña el lote dibujado («LOTE #N», nombre, rareza y dibujo de su tipo), y a la vista la
+salida, el incremento mínimo, la puja más alta o «sin pujas», la puja mínima, el cierre, el vendedor y el estado, también
+en sin pujas, cerrada, vendida, desierta y cancelada; conserva **💰 Pujar** (pujar sobre una cerrada o vencida avisa sin
+cobrar), **✖️ Cancelar**, **🔄 Actualizar** y **⬅️ Volver**, responde antes de dibujar y, si falla el dibujo, sale sin
+imagen con todos los datos. Elegir qué subastar sigue el mismo estilo con cabecera dibujada, «◀ Secciones», el
+desplegable de objetos, páginas y **⬅️ Volver**.
+
 ### 🤝 Préstamos entre jugadores (#520)
 
 `/prestamo proponer usuario cantidad interes dias` ofrece un préstamo a otra persona: el **interés** (total, de 0 a 50 %) y el **plazo** (de 1 a 30 días) los pones tú, y puedes prestar como mucho el **25 % de tu banco**. Le llega un DM con ✅ Aceptar y ❌ Rechazar; la propuesta caduca a las 24 horas. Al aceptar, el dinero pasa de tu banco al suyo. `/prestamo ver` enseña los préstamos dados y recibidos: quien debe puede pagar antes (todo o una parte, del efectivo) y quien propone puede cancelar mientras no se acepte; un préstamo aceptado no se cancela. Al vencer, el bot cobra solo, primero del banco y luego del efectivo, y lo lleva al banco de quien prestó; lo que no llegue queda como **deuda** y se sigue cobrando cada 10 minutos. Avisos por DM a los dos un día antes del vencimiento, al cobrar y si pasa a deuda (se apagan en `/perfil` → ⚙️ Mis ajustes). Cada persona puede tener 5 préstamos dados o propuestos y deber 3 a la vez.

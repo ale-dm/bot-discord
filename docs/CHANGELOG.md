@@ -2,6 +2,28 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2027-01-02 (🔨 Subastas: ficha con el lote dibujado, #1323)
+
+- **Ficha de subasta**: arriba el lote dibujado (**LOTE #N**, nombre, rareza y dibujo por tipo, con genérico si no se
+  conoce y dibujo de 700×220), y a la vista salida, incremento mínimo, puja más alta (o «sin pujas»), puja mínima,
+  cierre y vendedor con su estado; también en subastas sin pujas, cerradas, vendidas, desiertas y canceladas. Se
+  mantienen **💰 Pujar**, **✖️ Cancelar** (en las propias sin pujas), **🔄 Actualizar** y **⬅️ Volver**; pujar sobre una
+  subasta cerrada o vencida avisa sin cobrar.
+- **Elegir qué subastar**: misma cabecera dibujada y estilo que la lista, con «◀ Secciones», el desplegable de objetos
+  (hasta 25 por página, recortado para caber), páginas y **⬅️ Volver**; sin objetos, el aviso.
+- **Respuesta y compatibilidad**: la ficha y elegir objeto responden a Discord (defer) antes de dibujar y, si falla el
+  dibujo, salen sin imagen con todos sus datos; al pasar de la ficha con imagen a la lista o a elegir objeto no quedan
+  adjuntos colgando. Los nombres y descripciones largos, emojis y menciones se limpian; un objeto borrado o una subasta
+  antigua no rompen. Se conservan los ids publicados y la respuesta privada de `/subastas`.
+- **Código, muestras, tests y documentación**: `src/paneles/subastas.js`, `src/paneles/subastasComun.js`
+  (`metaFichaSubasta`), `src/paneles/tiendaComun.js` (`metaObjetoTienda` con `lote`) y
+  `src/paneles/tiendaDibujo/objeto.js` (`lote` a 700×220), `src/commands/economia/subastas.js` (cerrada o vencida);
+  ampliado `scripts/muestra-subastas.js` (ficha abierta, propia, cerrada, desierta, cancelada, sin imagen y con nombre
+  largo; elegir objeto) y nuevo `tests/subastasFicha.test.js` con `tests/tiendaDibujo.test.js` ampliado; actualizados
+  `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md` (fase 3 completa: quedan #1324-#1326) y
+  `docs/planificacion/TAREAS.md` (T-177); sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2`
+  en verde (453 suites, 5420 tests).
+
 ## 2027-01-02 (🔨 Subastas: lista por filas con cabecera dibujada, #1322)
 
 - **Lista de `/subastas`**: cabecera dibujada nueva (**CASA DE SUBASTAS · Objetos entre jugadores**, con martillo y

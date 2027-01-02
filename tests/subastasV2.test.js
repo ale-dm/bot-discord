@@ -354,7 +354,7 @@ test("elegir objeto, pujar y crear desde el formulario funcionan y sus errores s
     await comando.handleModal(null, crearBien);
     comprobarV2(editado(crearBien), { edicion: true });
     expect(texto(editado(crearBien))).toContain("🔨 ¡Subasta abierta!");
-    expect(texto(editado(crearBien))).toContain("Salida **150** 🪙");
+    expect(texto(editado(crearBien))).toContain("**Salida:** 150 🪙");
     const nuevaId = db.prepare("SELECT id FROM subastas WHERE vendedor = ? AND objetoId = ?").pluck().get(u, objeto);
     expect(ids(editado(crearBien))).toEqual(expect.arrayContaining([`subastas_ver_${nuevaId}`, "subastas_vista_mias"]));
     expect(tiene(u, objeto)).toBe(0);
