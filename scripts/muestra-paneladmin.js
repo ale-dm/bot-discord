@@ -57,6 +57,7 @@ const xp = require("../src/systems/xpSystem");
 const ventajas = require("../src/systems/ventajas");
 const panelStats = require("../src/adminPanel/estadisticas");
 const dibujoAdmin = require("../src/adminPanel/dibujo");
+const dibujoTienda = require("../src/paneles/tiendaDibujo");
 const { limpiarCachesImagen } = require("../src/paneles/perfil/imagenBase");
 const paneladmin = require("../src/commands/admin/paneladmin");
 const adminAudit = require("../src/systems/adminAudit");
@@ -1850,7 +1851,129 @@ async function guardarPanel1359() {
     }
 }
 
+function interaccion1360(guildId, extra = {}) {
+    return interaccion({
+        guildId,
+        guild: {
+            id: guildId,
+            name: "Bosque Encantado",
+            members: { cache: new Map(), fetch: async () => null },
+            roles: { cache: new Map() },
+            channels: { cache: new Map(), fetch: async () => null },
+        },
+        ...extra,
+    });
+}
+
+async function guardarPanel1360() {
+    const g = "g-muestra-1360";
+    const boton = async (archivo, nombre, customId, extra = {}) => {
+        const it = interaccion1360(g, { customId, ...extra });
+        await paneladmin.handleButton(it.client, it);
+        const payload = ultimo(it.editReply) || ultimo(it.update) || ultimo(it.reply);
+        await guardarPantalla(archivo, nombre, payload);
+        return payload;
+    };
+    const limpiarCatalogo = () => {
+        for (const tabla of ["inventario", "mercado_ofertas", "tienda", "objeto"]) db.prepare(`DELETE FROM ${tabla}`).run();
+    };
+    const objeto = (nombre, extra = {}) =>
+        db
+            .prepare("INSERT INTO objeto (nombre, descripcion, tipo, categoria, rareza, unico, efecto) VALUES (?, ?, ?, ?, ?, ?, ?)")
+            .run(
+                nombre,
+                extra.descripcion ?? "Una descripción de muestra.",
+                extra.tipo ?? "consumible",
+                extra.categoria ?? "provisiones",
+                extra.rareza ?? "común",
+                extra.unico ?? 0,
+                extra.efecto ?? null,
+            ).lastInsertRowid;
+    const venta = (id, precio, extra = {}) =>
+        db
+            .prepare("INSERT INTO tienda (objetoId, precio, stock, descuento, oferta_inicio, oferta_fin) VALUES (?, ?, ?, ?, ?, ?)")
+            .run(id, precio, extra.stock ?? null, extra.descuento ?? 0, extra.oferta_inicio ?? null, extra.oferta_fin ?? null)
+            .lastInsertRowid;
+
+    const ahora = Date.now();
+    limpiarCatalogo();
+    limpiarCachesImagen();
+    const espada = objeto("Espada del Alba", {
+        descripcion: "Acero forjado en el bosque. +10 % de daño en retos.",
+        tipo: "arma",
+        categoria: "armas",
+        rareza: "raro",
+        efecto: "mensaje:¡La espada brilla!",
+    });
+    const escudo = objeto("Escudo del robledal", { descripcion: "Robusto y pesado.", tipo: "armadura", rareza: "épico" });
+    const pocion = objeto("Poción roja", { descripcion: "Cura heridas leves.", tipo: "consumible", rareza: "común" });
+    const corona = objeto("Corona de musgo", { descripcion: "Un trofeo muy codiciado.", tipo: "rol", rareza: "legendario", unico: 1 });
+    venta(espada, 1500, { stock: 4, descuento: 20, oferta_inicio: ahora - 60000, oferta_fin: ahora + 3600000 });
+    venta(escudo, 800, { stock: 2 });
+    venta(pocion, 20);
+    venta(corona, 3000, { stock: 0 });
+    for (let i = 0; i < 4; i++) venta(objeto(`Objeto extra ${i + 1}`, { rareza: i % 2 ? "raro" : "común" }), 50 + i * 25, { stock: 1 });
+
+    await boton("1360-01-catalogo-lista", "Panel admin · Catálogo por filas con Abrir ▸", "paneladmin_cat_home");
+    await boton("1360-02-catalogo-lista-pagina-2", "Panel admin · Catálogo por filas (página 2)", "paneladmin_cat_p_1");
+    await boton("1360-03-catalogo-ficha", "Panel admin · Ficha dibujada de un objeto", `paneladmin_cat_ver_${espada}`);
+    await boton("1360-04-catalogo-ficha-agotado", "Panel admin · Ficha de un objeto agotado (stock 0)", `paneladmin_cat_ver_${corona}`);
+    await boton(
+        "1360-05-catalogo-confirmar-eliminar",
+        "Panel admin · Confirmación de eliminar un objeto",
+        `paneladmin_cat_eliminar_${escudo}`,
+    );
+    await boton(
+        "1360-06-catalogo-eliminar-bloqueado",
+        "Panel admin · Eliminar bloqueado (está a la venta)",
+        `paneladmin_cat_eliminarok_${escudo}`,
+    );
+    const larga = "INICIO " + "palabra ".repeat(420) + " FIN";
+    const largo = objeto("Objeto de descripción larguísima", {
+        descripcion: larga,
+        tipo: "consumible",
+        rareza: "raro",
+    });
+    venta(largo, 333, { stock: 1 });
+    limpiarCachesImagen();
+    await boton("1360-07-catalogo-ficha-larga-p1", "Panel admin · Ficha larga (página 1)", `paneladmin_cat_ver_${largo}`);
+    await boton("1360-08-catalogo-ficha-larga-p2", "Panel admin · Ficha larga (página 2)", `paneladmin_cat_ficha_pag_${largo}_1`);
+    const renderObjeto = dibujoTienda.renderizarObjeto;
+    dibujoTienda.renderizarObjeto = async () => {
+        throw new Error("resvg caído");
+    };
+    limpiarCachesImagen();
+    try {
+        await boton(
+            "1360-09-catalogo-ficha-sin-dibujo",
+            "Panel admin · Ficha sin dibujo (falla el dibujo, sale en texto)",
+            `paneladmin_cat_ver_${espada}`,
+        );
+    } finally {
+        dibujoTienda.renderizarObjeto = renderObjeto;
+        limpiarCachesImagen();
+    }
+    await boton("1360-10-catalogo-inexistente", "Panel admin · Objeto que ya no existe", "paneladmin_cat_ver_999999");
+    const borrable = objeto("Objeto para borrar", {
+        descripcion: "No está a la venta ni en ningún inventario.",
+        tipo: "consumible",
+        rareza: "común",
+    });
+    await boton(
+        "1360-11-catalogo-eliminar-hecho",
+        "Panel admin · Objeto eliminado y vuelta a la página",
+        `paneladmin_cat_eliminarok_${borrable}`,
+    );
+    limpiarCatalogo();
+    limpiarCachesImagen();
+    await boton("1360-12-catalogo-vacio", "Panel admin · Catálogo vacío", "paneladmin_cat_home");
+}
+
 async function main() {
+    if (process.argv.includes("--solo-1360")) {
+        await guardarPanel1360();
+        return;
+    }
     if (process.argv.includes("--solo-1359")) {
         await guardarPanel1359();
         return;
@@ -1884,7 +2007,7 @@ async function main() {
 
     const catalogo = interaccion({ customId: "paneladmin_cat_home" });
     await paneladmin.handleButton(catalogo.client, catalogo);
-    await guardarPantalla("02-catalogo", "Panel admin · Catálogo de objetos", ultimo(catalogo.update));
+    await guardarPantalla("02-catalogo", "Panel admin · Catálogo de objetos", ultimo(catalogo.editReply) || ultimo(catalogo.update));
 
     const config = interaccion({ customId: "paneladmin_cfg_home" });
     await paneladmin.handleButton(config.client, config);
@@ -1927,6 +2050,7 @@ async function main() {
     await guardarPanel1357();
     await guardarPanel1358();
     await guardarPanel1359();
+    await guardarPanel1360();
 }
 
 main().catch((e) => {

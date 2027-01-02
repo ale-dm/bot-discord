@@ -411,15 +411,15 @@ test("pasar de la portada a una pantalla sin imagen limpia el adjunto anterior",
     await paneladmin.handleButton(conImagen.client, conImagen);
     expect(mensaje.attachments).toHaveLength(1);
 
-    const catalogo = interaccion({
-        customId: "paneladmin_cat_home",
+    const auditoria = interaccion({
+        customId: "paneladmin_audit",
         message: mensaje,
         update: jest.fn(async (payload) => {
             actualizados.push(payload);
             mensaje.attachments = (payload.attachments || []).map((a) => ({ ...a }));
         }),
     });
-    await paneladmin.handleButton(catalogo.client, catalogo);
+    await paneladmin.handleButton(auditoria.client, auditoria);
     const nueva = actualizados[0];
     expect(nueva.flags & FLAG_V2).toBe(FLAG_V2);
     expect(nueva.content).toBeNull();
@@ -428,7 +428,7 @@ test("pasar de la portada a una pantalla sin imagen limpia el adjunto anterior",
     expect(nueva.attachments).not.toBe(mensaje.attachments);
     expect(nueva.files).toBeUndefined();
     expect(JSON.stringify(nueva.components[0].toJSON())).not.toContain('"type":12');
-    expect(texto(nueva)).toContain("Catálogo de objetos");
+    expect(texto(nueva)).toContain("Auditoría Admin");
     expect(mensaje.attachments).toEqual([]);
 });
 

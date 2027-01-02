@@ -188,8 +188,13 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   (estado y ajustes en filas con su botón y acciones; confirmación de cancelar con vuelta «No, dejarlas»), conservando
   ids, permisos, reglas y auditoría. #1359 rehace por filas 📊 Estadísticas del servidor (cabecera dibujada, gráfica
   grande, resumen por secciones y selectores de métrica y periodo en filas; conserva ids, caché y auditoría de
-  apertura). Siguen la fase 6 (#1360 y #1361: catálogo, ofertas, precios y códigos) y las pruebas manuales en Discord
-  (T-181 a T-196).
+  apertura). #1360 rehace por filas 🛒 Catálogo de la tienda: lista paginada de 4 en 4 con cabecera dibujada y
+  **Abrir ▸** en cada objeto (precio, stock con 0 como agotado, oferta y estado), y ficha con el dibujo de objeto de la
+  tienda (fijo, con respaldo en texto si falla), sus datos completos, **✏️ Editar**, **🏷️ A la venta**, **🏷️ Oferta
+  temporal**, **❌ Quitar de la venta**, **🗑️ Eliminar** con confirmación y **◀ Catálogo** a la página donde estaba;
+  crear, editar, vender, quitar y eliminar vuelven a la ficha o a la página (ajustada si desaparece) y conservan los
+  ids, el aviso a seguidores y la auditoría. Sigue la fase 6 con #1361 (ofertas, precios y códigos, en
+  `catalogoExtras.js`) y las pruebas manuales en Discord (T-181 a T-197).
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
   bot por nivel (`src/systems/ventajas.js`). Los roles de administración ya solo dan acceso a canales.
 - **Releases por versión**: desde #835 cada PR `developer → main` es una release con versión `vX.Y.Z` en `package.json`,
