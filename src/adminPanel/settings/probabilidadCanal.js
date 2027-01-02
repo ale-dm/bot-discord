@@ -7,42 +7,41 @@ const { DUENDE_TEXT_REPLY_PROB, DUENDE_ACTIVE_TEXT_REPLY_PROB, DUENDE_ACTIVE_WIN
 const { modalConCampos, canalElegido } = require("../common");
 const { responderAlOrigen } = require("../../discord/respuestas");
 const { guardarAuditado } = require("./guardar");
+const { paginaDeListaPorTexto, filaPaginas } = require("../../paneles/menuPaginado");
 
-const MAX_VALOR = 1024;
+const PAGINAS_PROB = "paneladmin_cfg_duende_prob_p_";
 const pct = (prob) => `${Math.round(prob * 100)} %`;
 const minutos = Math.round(DUENDE_ACTIVE_WINDOW_MS / 60000);
+const INTRO_PROBABILIDAD =
+    `Sin ajuste, el Duende usa la probabilidad global: **${pct(DUENDE_TEXT_REPLY_PROB)}** para cualquier mensaje y ` +
+    `**${pct(DUENDE_ACTIVE_TEXT_REPLY_PROB)}** durante los ${minutos} min de conversación activa.\n` +
+    "Un ajuste **N %** sustituye a la global en ese canal; en conversación activa vale la mayor entre N y la activa. " +
+    "**0 %** solo contesta si le hablan (mención o «duende»), sin ventana activa, reacciones, intervenciones ni mensajes espontáneos.";
 
-/** La lista de canales ajustados para el campo del embed, recortada para no pasar de 1024 caracteres. */
-function listaCanales(entradas) {
-    if (!entradas.length) return "Ninguno: todos los canales usan la probabilidad global.";
-    const lineas = [];
-    let largo = 0;
-    for (const e of entradas) {
-        const nota = e.porcentaje === 0 ? " (solo si le hablan)" : "";
-        const linea = `• <#${e.canalId}> — **${e.porcentaje} %**${nota}`;
-        if (largo + linea.length + 1 > MAX_VALOR - 32) break;
-        lineas.push(linea);
-        largo += linea.length + 1;
-    }
-    const omitidos = entradas.length - lineas.length;
-    if (omitidos > 0) lineas.push(`… y ${omitidos} más.`);
-    const texto = lineas.join("\n");
-    return texto.length > MAX_VALOR ? `${texto.slice(0, MAX_VALOR - 1)}…` : texto;
-}
+const lineaCanal = (e) => `• <#${e.canalId}> — **${e.porcentaje} %**${e.porcentaje === 0 ? " (solo si le hablan)" : ""}`;
 
-function buildProbabilidadCanalPanel(guildId) {
+/** La lista de canales ajustados, sin recortes (para quien la quiera como texto suelto). */
+const listaCanales = (entradas) =>
+    entradas.length ? entradas.map(lineaCanal).join("\n") : "Ninguno: todos los canales usan la probabilidad global.";
+
+function buildProbabilidadCanalPanel(guildId, pagina = 0) {
     const entradas = probabilidadCanal.listar(guildId);
+    const presupuesto = 900; // el valor de un campo clásico no puede pasar de 1024 caracteres
+    const pag = paginaDeListaPorTexto(entradas, pagina, {
+        tamano: 200,
+        presupuesto,
+        costeDe: (e) => lineaCanal(e).length + 1,
+    });
     const embed = new EmbedBuilder()
         .setTitle("🎯 Probabilidad por canal")
-        .setDescription(
-            `Sin ajuste, el Duende usa la probabilidad global: **${pct(DUENDE_TEXT_REPLY_PROB)}** para cualquier mensaje y ` +
-                `**${pct(DUENDE_ACTIVE_TEXT_REPLY_PROB)}** durante los ${minutos} min de conversación activa.\n` +
-                "Un ajuste **N %** sustituye a la global en ese canal; en conversación activa vale la mayor entre N y la activa. " +
-                "**0 %** solo contesta si le hablan (mención o «duende»), sin ventana activa, reacciones, intervenciones ni mensajes espontáneos.",
-        )
-        .addFields({ name: `Canales ajustados (${entradas.length})`, value: listaCanales(entradas) })
+        .setDescription(INTRO_PROBABILIDAD)
+        .addFields({
+            name: `Canales ajustados (${entradas.length})`,
+            value: pag.items.length ? pag.items.map(lineaCanal).join("\n") : "Ninguno: todos los canales usan la probabilidad global.",
+        })
         .setColor(0x6c5ce7)
         .setTimestamp();
+    if (pag.paginas > 1) embed.setFooter({ text: `Página ${pag.pagina + 1}/${pag.paginas}` });
     const acciones = new ActionRowBuilder().addComponents(
         new ButtonBuilder().setCustomId("paneladmin_cfg_duende_prob_set").setLabel("➕ Ajustar canal").setStyle(ButtonStyle.Primary),
         new ButtonBuilder().setCustomId("paneladmin_cfg_duende_prob_remove").setLabel("🗑️ Quitar ajuste").setStyle(ButtonStyle.Danger),
@@ -51,7 +50,8 @@ function buildProbabilidadCanalPanel(guildId) {
         new ButtonBuilder().setCustomId("paneladmin_cfg_duende").setLabel("◀ Duende").setStyle(ButtonStyle.Secondary),
         new ButtonBuilder().setCustomId("paneladmin_cfg_home").setLabel("⚙️ Config Global").setStyle(ButtonStyle.Secondary),
     );
-    return { embeds: [embed], components: [acciones, nav], allowedMentions: { parse: [] } };
+    const paginas = filaPaginas(PAGINAS_PROB, pag);
+    return { embeds: [embed], components: paginas ? [acciones, paginas, nav] : [acciones, nav], allowedMentions: { parse: [] } };
 }
 
 async function accionProbabilidad(interaction, id, guildId) {
@@ -140,6 +140,7 @@ const MODALES = [
 ];
 
 module.exports = {
+    PAGINAS_PROB,
     BOTONES,
     MODALES,
     buildProbabilidadCanalPanel,

@@ -64,10 +64,11 @@ async function accionHistorialglobal(interaction, id, guildId) {
     // 👁️ Abrir el historial global deja rastro (#402); pasar de página o refrescar, no.
     else adminAudit.logAdminAction({ guildId, actorId: interaction.user.id, action: "consulta.historial_global" });
     const pageSize = 10;
-    const offset = page * pageSize;
-    const historial = repo.historialGlobal(pageSize, offset);
     const total = repo.totalMovimientos();
     const maxPage = Math.max(0, Math.ceil(total / pageSize) - 1);
+    page = Math.min(Math.max(0, page), maxPage);
+    const offset = page * pageSize;
+    const historial = repo.historialGlobal(pageSize, offset);
 
     const lines = historial.length
         ? historial

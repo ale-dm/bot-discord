@@ -10,14 +10,17 @@ const { modalConCampos, simpleModal, canalElegido, auditar, filaNavegacion } = r
 const { recortar: corto } = require("../core/formato");
 const { responderAlOrigen } = require("../discord/respuestas");
 const { createLogger } = require("../core/logger");
+const { paginaDeListaPorTexto, filaPaginas, paginaDeId } = require("../paneles/menuPaginado");
 
 const log = createLogger("PanelAdmin");
+const PAGINAS_REVISAR = "paneladmin_com_revisar_p_";
+const PRESUPUESTO_REVISAR = 3300;
 
 const canalTexto = (id) => (id ? `<#${id}>` : "Sin canal: no se publica nada");
 
 function buildComunidadHome(guildId, aviso = "") {
     const cfg = guildSettings.getSettings(guildId);
-    const pendientes = sugerencias.pendientes(guildId, 100).length;
+    const pendientes = sugerencias.pendientes(guildId, 1000).length;
     const embed = new EmbedBuilder()
         .setTitle("📣 Comunidad")
         .setColor(0x1abc9c)
@@ -59,34 +62,45 @@ function buildComunidadHome(guildId, aviso = "") {
     };
 }
 
-/** Las sugerencias pendientes, con un desplegable para elegir una. */
-function buildRevisar(guildId, aviso = "") {
-    const lista = sugerencias.pendientes(guildId, 25);
+const lineaSugerencia = (s) => `**#${s.id}** · <@${s.userId}> · ${corto(s.texto.replace(/\s+/g, " "), 90)}`;
+const opcionSugerencia = (s) => ({
+    label: `#${s.id}`.concat(" · ", corto(s.texto.replace(/\s+/g, " "), 80)),
+    value: String(s.id),
+});
+
+/** Las sugerencias pendientes, con un desplegable para elegir una, paginadas para no pasar de 4.000 caracteres. */
+function buildRevisar(guildId, aviso = "", pagina = 0) {
+    const lista = sugerencias.pendientes(guildId, 1000);
+    const pag = paginaDeListaPorTexto(lista, pagina, {
+        tamano: 25,
+        presupuesto: PRESUPUESTO_REVISAR,
+        costeDe: (s) => lineaSugerencia(s).length + opcionSugerencia(s).label.length + 2,
+    });
     const embed = new EmbedBuilder()
         .setTitle("📋 Sugerencias pendientes")
         .setColor(0xf1c40f)
         .setDescription(
             (aviso ? `${aviso}\n\n` : "") +
-                (lista.length
-                    ? lista.map((s) => `**#${s.id}** · <@${s.userId}> · ${corto(s.texto.replace(/\s+/g, " "), 90)}`).join("\n")
-                    : "No queda ninguna pendiente."),
+                (pag.items.length
+                    ? pag.items.map(lineaSugerencia).join("\n")
+                    : lista.length
+                      ? "No queda ninguna pendiente en esta página."
+                      : "No queda ninguna pendiente."),
         );
+    if (pag.paginas > 1) embed.setFooter({ text: `Página ${pag.pagina + 1}/${pag.paginas}` });
     const componentes = [];
-    if (lista.length) {
+    if (pag.items.length) {
         componentes.push(
             new ActionRowBuilder().addComponents(
                 new StringSelectMenuBuilder()
                     .setCustomId("paneladmin_com_sug_sel")
                     .setPlaceholder("Elige una sugerencia")
-                    .addOptions(
-                        lista.map((s) => ({
-                            label: `#${s.id}`.concat(" · ", corto(s.texto.replace(/\s+/g, " "), 80)),
-                            value: String(s.id),
-                        })),
-                    ),
+                    .addOptions(pag.items.map(opcionSugerencia)),
             ),
         );
     }
+    const paginas = filaPaginas(PAGINAS_REVISAR, pag);
+    if (paginas) componentes.push(paginas);
     componentes.push(filaNavegacion());
     return { content: "", embeds: [embed], components: componentes };
 }
@@ -166,7 +180,12 @@ async function handleComunidadButton(interaction) {
         return true;
     }
     if (id === "paneladmin_com_revisar") {
-        await interaction.update(buildRevisar(guildId));
+        await interaction.update(buildRevisar(guildId, "", 0));
+        return true;
+    }
+    const paginaRevisar = paginaDeId(PAGINAS_REVISAR, id);
+    if (paginaRevisar !== null) {
+        await interaction.update(buildRevisar(guildId, "", paginaRevisar));
         return true;
     }
     // paneladmin_com_sug_{aceptada|descartada}_{id}: el formulario del motivo (opcional).

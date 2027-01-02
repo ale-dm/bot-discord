@@ -194,8 +194,18 @@ describe("/paneladmin → Plex → 🏆 Trofeos", () => {
                 { nombre: `Trofeo con nombre largo ${i}`, condicion: `genero:Ciencia ficción ${i + 1}`, recompensa: "100000" },
                 "admin",
             );
-        valido(buildPlexTrofeos(G));
-        expect(buildPlexTrofeos(G).embeds[0].data.description).toMatch(/…/);
+        const vistos = new Set();
+        let haySiguiente = true;
+        for (let pagina = 0; haySiguiente && pagina < 20; pagina++) {
+            const p = buildPlexTrofeos(G, pagina);
+            valido(p);
+            const html = p.components.flatMap((f) => f.toJSON().components || []);
+            const desc = p.embeds[0].data.description;
+            expect(desc.endsWith("…")).toBe(false);
+            for (const m of desc.matchAll(/Trofeo con nombre largo (\d+)/g)) vistos.add(m[1]);
+            haySiguiente = html.some((c) => c.custom_id === `paneladmin_plex_trofeos_p_${pagina + 1}` && !c.disabled);
+        }
+        expect(vistos.size).toBe(30);
         const r = await boton("paneladmin_plex_trofeo_borrar");
         const opciones = selectsV2(r.reply.mock.calls[0][0])[0].options;
         expect(opciones).toHaveLength(25);

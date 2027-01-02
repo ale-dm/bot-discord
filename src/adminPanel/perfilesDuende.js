@@ -15,45 +15,45 @@ const perfiles = require("../systems/duende/perfiles");
 const { buildPersonProfileText } = require("../systems/duende/personas");
 const apodos = require("../systems/apodos");
 const { modalConCampos, usuarioElegido, auditar } = require("./common");
-const { paginaDeLista, filaPaginas, paginaDeId } = require("../paneles/menuPaginado");
+const { paginaDeLista, filaPaginas, filaPaginasTexto, paginaDeId, paginaDeTexto } = require("../paneles/menuPaginado");
 const { recortar: cortar } = require("../core/formato");
 const { responderAlOrigen } = require("../discord/respuestas");
 
 const P = "paneladmin_perfiles_";
+const INTRO_PERFILES =
+    "Lo que el Duende sabe de cada persona y usa para decidir cómo tratarla cuando habla con ella o se habla de ella.\n" +
+    "Pulsa **Ver / editar** para ver todo lo que hay de alguien y cambiarlo.\n" +
+    "*Sin vincular*: perfil antiguo guardado por username; se vincula solo en cuanto esa persona habla con el Duende " +
+    "(o poniéndole el Discord ID al editarlo).\n\n";
+const PRESUPUESTO_PERFILES = 2900;
+const PRESUPUESTO_FICHA = 3000;
 
 // ─── Lista ───────────────────────────────────────────────────────────────────
 
-function buildPerfilesHome() {
-    const lista = perfiles.listarPerfiles();
-    let lines = lista.length
-        ? lista
-              .map((p) => {
-                  const quien = p.discordId ? `<@${p.discordId}>` : `\`${p.username}\` *(sin vincular)*`;
-                  const desc = p.description ? `${p.description.length} car.` : "sin descripción";
-                  return `• ${quien} — **${p.name}** · ${desc} · ${p.notas.length} notas`;
-              })
-              .join("\n")
-        : "No hay perfiles todavía.";
-    if (lines.length > 3500) lines = lines.slice(0, 3500) + "\n…";
+const lineaPerfil = (p) => {
+    const quien = p.discordId ? `<@${p.discordId}>` : `\`${p.username}\` *(sin vincular)*`;
+    const desc = p.description ? `${p.description.length} car.` : "sin descripción";
+    return `• ${quien} — **${p.name}** · ${desc} · ${p.notas.length} notas`;
+};
 
+function buildPerfilesHome(pagina = 0) {
+    const lista = perfiles.listarPerfiles();
+    const lineas = lista.length ? lista.map(lineaPerfil).join("\n") : "No hay perfiles todavía.";
+    const pag = paginaDeTexto(lineas, PRESUPUESTO_PERFILES, pagina);
     const embed = new EmbedBuilder()
         .setTitle("🧠 Perfiles del Duende")
-        .setDescription(
-            "Lo que el Duende sabe de cada persona y usa para decidir cómo tratarla cuando habla con ella o se habla de ella.\n" +
-                "Pulsa **Ver / editar** para ver todo lo que hay de alguien y cambiarlo.\n" +
-                "*Sin vincular*: perfil antiguo guardado por username; se vincula solo en cuanto esa persona habla con el Duende " +
-                "(o poniéndole el Discord ID al editarlo).\n\n" +
-                lines,
-        )
+        .setDescription(INTRO_PERFILES + pag.texto)
         .setColor(0x6c5ce7)
         .setTimestamp();
+    if (pag.paginas > 1) embed.setFooter({ text: `Página ${pag.pagina + 1}/${pag.paginas}` });
 
     const row = new ActionRowBuilder().addComponents(
         new ButtonBuilder().setCustomId(`${P}elegir`).setLabel("🔎 Ver / editar").setStyle(ButtonStyle.Primary),
         new ButtonBuilder().setCustomId(`${P}home`).setLabel("🔄 Refrescar").setStyle(ButtonStyle.Success),
         new ButtonBuilder().setCustomId("paneladmin_cfg_duende").setLabel("◀ Duende").setStyle(ButtonStyle.Secondary),
     );
-    return { embeds: [embed], components: [row] };
+    const paginas = filaPaginasTexto(`${P}home_p_`, pag);
+    return { embeds: [embed], components: paginas ? [row, paginas] : [row] };
 }
 
 function buildSelector(pagina = 0) {
@@ -98,31 +98,30 @@ function buildSelector(pagina = 0) {
 
 // ─── Ficha ───────────────────────────────────────────────────────────────────
 
-function buildFicha(p, guildId, aviso = null) {
+function cuerpoFicha(p, guildId) {
     const apodosDe = p.discordId ? apodos.porPersona(guildId).find((a) => a.discordId === p.discordId) : null;
+    const textoApodos = apodosDe ? [apodosDe.nombre && `**${apodosDe.nombre}**`, ...apodosDe.apodos].filter(Boolean).join(", ") : "—";
+    const desc = p.description || "*(sin descripción)*";
+    const notas = p.notas.length ? p.notas.map((n, i) => `${i + 1}. ${n}`).join("\n") : "*(sin notas)*";
+    return (
+        `**Descripción**\n${desc}\n\n` +
+        `**Apodos (se editan en 🏷️ Apodos)**\n${textoApodos}\n\n` +
+        `**Notas (${p.notas.length})**\n${notas}`
+    );
+}
+
+function buildFicha(p, guildId, aviso = null, pagina = 0) {
     const textoModelo = buildPersonProfileText(p);
     const recortado = textoModelo.length > perfiles.MAX_PERFIL_PROMPT;
-
-    // Un embed admite 6.000 caracteres en total: descripción y notas se recortan al mostrarlas
-    // (se editan completas en el formulario).
-    const desc = p.description ? cortar(p.description, 3000) : "*(sin descripción)*";
-    let notas = p.notas.length ? p.notas.map((n, i) => `${i + 1}. ${n}`).join("\n") : "*(sin notas)*";
-    notas = cortar(notas, 1024);
+    const pag = paginaDeTexto(cuerpoFicha(p, guildId), PRESUPUESTO_FICHA, pagina);
 
     const embed = new EmbedBuilder()
         .setTitle(`🧠 Perfil de ${p.name}`)
-        .setDescription(`**Descripción**\n${desc}`)
+        .setDescription(pag.texto)
         .addFields(
             { name: "Discord", value: p.discordId ? `<@${p.discordId}> · \`${p.discordId}\`` : "⚠️ Sin vincular", inline: true },
             { name: "Username", value: p.username ? `\`${p.username}\`` : "—", inline: true },
             { name: "Nombre", value: p.name, inline: true },
-            {
-                name: "Apodos (se editan en 🏷️ Apodos)",
-                value: apodosDe
-                    ? cortar([apodosDe.nombre && `**${apodosDe.nombre}**`, ...apodosDe.apodos].filter(Boolean).join(", "), 1024)
-                    : "—",
-            },
-            { name: `Notas (${p.notas.length})`, value: notas },
             {
                 name: "Lo que recibe el Duende",
                 value:
@@ -133,7 +132,9 @@ function buildFicha(p, guildId, aviso = null) {
             },
         )
         .setColor(recortado ? 0xe67e22 : 0x6c5ce7)
-        .setFooter({ text: `Perfil #${p.id}${p.actualizadoEn ? " · actualizado" : ""}` });
+        .setFooter({
+            text: `Perfil #${p.id}${p.actualizadoEn ? " · actualizado" : ""}${pag.paginas > 1 ? ` · página ${pag.pagina + 1}/${pag.paginas}` : ""}`,
+        });
     if (p.actualizadoEn) embed.setTimestamp(p.actualizadoEn);
 
     const row = new ActionRowBuilder().addComponents(
@@ -146,7 +147,8 @@ function buildFicha(p, guildId, aviso = null) {
         new ButtonBuilder().setCustomId(`${P}borrar_${p.id}`).setLabel("🗑️ Borrar perfil").setStyle(ButtonStyle.Danger),
         new ButtonBuilder().setCustomId(`${P}elegir_otro`).setLabel("◀ Otra persona").setStyle(ButtonStyle.Secondary),
     );
-    return { content: aviso || "", embeds: [embed], components: [row] };
+    const paginas = filaPaginasTexto(`${P}pagina_${p.id}_`, pag);
+    return { content: aviso || "", embeds: [embed], components: paginas ? [row, paginas] : [row] };
 }
 
 function formularioEdicion(p) {
@@ -177,12 +179,14 @@ const noExiste = (interaction) => interaction.update({ content: "❌ Ese perfil 
 
 // ─── Handlers ────────────────────────────────────────────────────────────────
 
-async function handlePerfilesButton(interaction) {
-    const id = interaction.customId;
-    if (!id.startsWith(P)) return false;
-
+async function navegacionPerfiles(interaction, id) {
     if (id === `${P}home`) {
-        await interaction.update(buildPerfilesHome());
+        await interaction.update(buildPerfilesHome(0));
+        return true;
+    }
+    const paginaLista = paginaDeId(`${P}home_p_`, id);
+    if (paginaLista !== null) {
+        await interaction.update(buildPerfilesHome(paginaLista));
         return true;
     }
     if (id === `${P}elegir`) {
@@ -198,6 +202,18 @@ async function handlePerfilesButton(interaction) {
         await interaction.update(buildSelector());
         return true;
     }
+    const paginaFicha = /^paneladmin_perfiles_pagina_(\d+)_(\d+)$/.exec(id);
+    if (!paginaFicha) return false;
+    const p = perfiles.perfilPorId(paginaFicha[1]);
+    if (!p) await noExiste(interaction);
+    else await interaction.update(buildFicha(p, interaction.guildId, null, Number(paginaFicha[2])));
+    return true;
+}
+
+async function handlePerfilesButton(interaction) {
+    const id = interaction.customId;
+    if (!id.startsWith(P)) return false;
+    if (await navegacionPerfiles(interaction, id)) return true;
 
     const m = /^paneladmin_perfiles_(editar|notas|borrar|borrarok|volver)_(\d+)$/.exec(id);
     if (!m) return false;

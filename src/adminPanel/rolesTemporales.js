@@ -7,14 +7,24 @@ const envios = require("../discord/envios/rolesTemporales");
 const { modalConCampos, simpleModal, SI_NO, usuarioElegido, rolElegido } = require("./common");
 const { ts: cuando, recortar: corto } = require("../core/formato");
 const { responderAlOrigen } = require("../discord/respuestas");
+const { paginaDeListaPorTexto, filaPaginas, paginaDeId } = require("../paneles/menuPaginado");
 
 const PREFIJO = "paneladmin_rtemp_";
+const PAGINAS_ROLES_TEMP = "paneladmin_rtemp_p_";
 const COLOR = 0x9b59b6;
-const MAX_LISTA = 20;
-const MAX_OPCIONES = 25;
+const PRESUPUESTO_ROLES_TEMP = 3100;
 
 const nombreMiembro = (guild, id) => guild?.members?.cache?.get(id)?.displayName || `ID ${id}`;
 const nombreRol = (guild, id) => guild?.roles?.cache?.get(id)?.name || `rol ${id}`;
+const lineaRol = (guild, r) => `**#${r.id}** · <@${r.userId}> · <@&${r.roleId}> · lo dio <@${r.asignadoPor}> · vence ${cuando(r.vence)}`;
+const opcionRol = (guild, r) => ({
+    label: corto(`#${r.id} · ${nombreMiembro(guild, r.userId)} · ${nombreRol(guild, r.roleId)}`, 100),
+    description: corto(`Vence el ${new Date(r.vence).toLocaleString("es", { timeZone: "Europe/Madrid" })}`, 100),
+    value: String(r.id),
+});
+const INTRO_ROLES_TEMP = (maxDias, diasDefecto) =>
+    `Da un rol con caducidad (de 1 a ${maxDias} días; ${diasDefecto} por defecto) y el bot ` +
+    "lo quita solo al vencer, también si estaba apagado.\n\n";
 
 function navegacion() {
     return new ActionRowBuilder().addComponents(
@@ -24,43 +34,42 @@ function navegacion() {
 }
 
 /** La pantalla: los activos y los botones para dar uno o elegir uno de la lista. */
-function buildHome(guild, aviso = "") {
+function buildHome(guild, aviso = "", pagina = 0) {
     const activos = rolesTemporales.activos(guild.id);
-    const lineas = activos
-        .slice(0, MAX_LISTA)
-        .map((r) => `**#${r.id}** · <@${r.userId}> · <@&${r.roleId}> · lo dio <@${r.asignadoPor}> · vence ${cuando(r.vence)}`);
-    if (activos.length > MAX_LISTA) lineas.push(`…y ${activos.length - MAX_LISTA} más.`);
+    const pag = paginaDeListaPorTexto(activos, pagina, {
+        tamano: 25,
+        presupuesto: PRESUPUESTO_ROLES_TEMP,
+        costeDe: (r) => lineaRol(guild, r).length + opcionRol(guild, r).label.length + 2,
+    });
+    const intro = INTRO_ROLES_TEMP(rolesTemporales.DIAS_MAX, rolesTemporales.DIAS_DEFECTO);
     const embed = new EmbedBuilder()
         .setTitle("⏳ Roles temporales")
         .setColor(COLOR)
         .setDescription(
             (aviso ? `${aviso}\n\n` : "") +
-                `Da un rol con caducidad (de 1 a ${rolesTemporales.DIAS_MAX} días; ${rolesTemporales.DIAS_DEFECTO} por defecto) y el bot ` +
-                "lo quita solo al vencer, también si estaba apagado.\n\n" +
-                (lineas.length ? lineas.join("\n") : "No hay ningún rol temporal activo."),
+                intro +
+                (pag.items.length ? pag.items.map((r) => lineaRol(guild, r)).join("\n") : "No hay ningún rol temporal activo."),
         );
-    const filas = [
-        new ActionRowBuilder().addComponents(
-            new ButtonBuilder().setCustomId(`${PREFIJO}dar`).setLabel("➕ Dar rol temporal").setStyle(ButtonStyle.Success),
-            new ButtonBuilder().setCustomId("paneladmin_cfg_home").setLabel("⚙️ Config Global").setStyle(ButtonStyle.Secondary),
-        ),
-    ];
+    if (pag.paginas > 1) embed.setFooter({ text: `Página ${pag.pagina + 1}/${pag.paginas}` });
+    const filas = [];
     if (activos.length) {
-        filas.unshift(
+        filas.push(
             new ActionRowBuilder().addComponents(
                 new StringSelectMenuBuilder()
                     .setCustomId(`${PREFIJO}sel`)
                     .setPlaceholder("Elige uno para renovarlo o quitarlo")
-                    .addOptions(
-                        activos.slice(0, MAX_OPCIONES).map((r) => ({
-                            label: corto(`#${r.id} · ${nombreMiembro(guild, r.userId)} · ${nombreRol(guild, r.roleId)}`, 100),
-                            description: corto(`Vence el ${new Date(r.vence).toLocaleString("es", { timeZone: "Europe/Madrid" })}`, 100),
-                            value: String(r.id),
-                        })),
-                    ),
+                    .addOptions(pag.items.map((r) => opcionRol(guild, r))),
             ),
         );
     }
+    filas.push(
+        new ActionRowBuilder().addComponents(
+            new ButtonBuilder().setCustomId(`${PREFIJO}dar`).setLabel("➕ Dar rol temporal").setStyle(ButtonStyle.Success),
+            new ButtonBuilder().setCustomId("paneladmin_cfg_home").setLabel("⚙️ Config Global").setStyle(ButtonStyle.Secondary),
+        ),
+    );
+    const paginas = filaPaginas(PAGINAS_ROLES_TEMP, pag);
+    if (paginas) filas.push(paginas);
     return { content: "", embeds: [embed], components: filas, allowedMentions: { parse: [] } };
 }
 
@@ -144,7 +153,9 @@ async function handleRolesTempButton(interaction) {
     const id = interaction.customId;
     if (!id.startsWith(PREFIJO)) return false;
     const accion = id.slice(PREFIJO.length);
-    if (accion === "home") await interaction.update(buildHome(interaction.guild));
+    const pagina = paginaDeId(PAGINAS_ROLES_TEMP, id);
+    if (accion === "home") await interaction.update(buildHome(interaction.guild, "", 0));
+    else if (pagina !== null) await interaction.update(buildHome(interaction.guild, "", pagina));
     else if (accion === "dar") await interaction.showModal(modalDar());
     else if (/^(renovar|quitar|quitarsi)_\d+$/.test(accion)) {
         const [tipo, num] = accion.split("_");

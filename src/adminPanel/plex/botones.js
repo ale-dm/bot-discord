@@ -333,6 +333,16 @@ async function handlePlexButton(interaction) {
     if (accion) return accion(interaction, id, guildId);
     const pagina = paginaDeId(PREFIJO_TROFEO_BORRAR, id);
     if (pagina !== null) return accionTrofeoBorrar(interaction, id, guildId, pagina);
+    const paginaHome = paginaDeId("paneladmin_plex_home_p_", id);
+    if (paginaHome !== null) {
+        await interaction.update(buildPlexHome(guildId, paginaHome));
+        return true;
+    }
+    const paginaTrofeos = paginaDeId("paneladmin_plex_trofeos_p_", id);
+    if (paginaTrofeos !== null) {
+        await interaction.update(buildPlexTrofeos(guildId, paginaTrofeos));
+        return true;
+    }
     return false;
 }
 

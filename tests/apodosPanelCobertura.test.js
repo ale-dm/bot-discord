@@ -90,20 +90,32 @@ describe("pantalla de apodos", () => {
         expect(texto).toContain("• <@222222222222222222> — **(sin nombre)** · perro");
     });
 
-    test("una lista muy larga se corta y termina con …", async () => {
+    test("una lista muy larga se pagina entera, sin cortar ni perder a nadie", async () => {
         const g = nuevoServidor();
         for (let k = 0; k < 200; k++) {
             const id = String(100000000000000000 + k);
             apodos.anadir(g, id, `Persona con un nombre bastante largo ${k}`, true);
             apodos.anadir(g, id, `apodo muy largo número ${k} para llenar la pantalla`);
         }
-        const i = interaccion({ guildId: g, customId: "paneladmin_apodos_home" });
-
-        await handleApodosButton(i);
-
-        const texto = ultimo(i.update).embeds[0].data.description;
-        expect(texto.endsWith("\n…")).toBe(true);
-        expect(texto.length).toBeLessThanOrEqual(4096);
+        const textos = [];
+        for (let pagina = 0; pagina < 30; pagina++) {
+            const i = interaccion({ guildId: g, customId: `paneladmin_apodos_home_p_${pagina}` });
+            expect(await handleApodosButton(i)).toBe(true);
+            const payload = ultimo(i.update);
+            const texto = payload.embeds[0].data.description;
+            expect(texto.length).toBeLessThanOrEqual(4096);
+            expect(texto.endsWith("\n…")).toBe(false);
+            textos.push(texto);
+            const siguiente = payload.components
+                .flatMap((f) => f.components.map((b) => b.data))
+                .find((b) => b.label === "▶" && !b.disabled);
+            if (!siguiente) break;
+        }
+        const todo = textos.join("\n");
+        expect(textos.length).toBeGreaterThan(1);
+        expect(todo).toContain(`<@${String(100000000000000000 + 0)}>`);
+        expect(todo).toContain(`<@${String(100000000000000000 + 199)}>`);
+        expect(todo).toContain("apodo muy largo número 199 para llenar la pantalla");
     });
 
     test("el botón de refrescar vuelve a pintar la pantalla con sus botones", async () => {

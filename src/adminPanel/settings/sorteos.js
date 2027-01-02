@@ -6,15 +6,24 @@ const adminAudit = require("../../systems/adminAudit");
 const { modalConCampos, canalElegido, opcionElegida, rolesElegidos } = require("../common");
 const { navRow } = require("./vistas");
 const { buildSorteo } = require("../../paneles/sorteo");
+const { paginaDeListaPorTexto, filaPaginas } = require("../../paneles/menuPaginado");
 
+const PAGINAS_SORTEOS = "paneladmin_cfg_sorteos_p_";
 // Borradores del primer paso (canal, premio y duración) hasta que el admin elige los requisitos.
 const borradores = new Map();
 const clave = (guildId, userId) => `${guildId}:${userId}`;
 
 const premioDe = (s) => (s.premioTipo === "dinero" ? `${Number(s.premioValor).toLocaleString("es")} 🪙` : s.premioNombre);
+const lineaSorteo = (s) =>
+    `**#${s.id}** · ${premioDe(s)} · ${sorteos.cuentaParticipantes(s.id)} participantes · <#${s.channelId}> · termina <t:${Math.floor(s.fin / 1000)}:R>`;
 
-function buildSorteosPanel(guildId) {
+function buildSorteosPanel(guildId, pagina = 0) {
     const activos = sorteos.activos(guildId);
+    const pag = paginaDeListaPorTexto(activos, pagina, {
+        tamano: 5,
+        presupuesto: 900, // el valor de un campo clásico no puede pasar de 1024 caracteres
+        costeDe: (s) => lineaSorteo(s).length + 1,
+    });
     const embed = new EmbedBuilder()
         .setTitle("🎁 Sorteos")
         .setDescription(
@@ -23,31 +32,23 @@ function buildSorteosPanel(guildId) {
         )
         .addFields({
             name: "Activos",
-            value: activos.length
-                ? activos
-                      .slice(0, 8)
-                      .map(
-                          (s) =>
-                              `**#${s.id}** · ${premioDe(s)} · ${sorteos.cuentaParticipantes(s.id)} participantes · <#${s.channelId}> · termina <t:${Math.floor(s.fin / 1000)}:R>`,
-                      )
-                      .join("\n")
-                : "Ninguno.",
+            value: pag.items.length ? pag.items.map(lineaSorteo).join("\n") : "Ninguno.",
         })
         .setColor(0xf1c40f);
-    const filaNuevo = [
+    if (pag.paginas > 1) embed.setFooter({ text: `Página ${pag.pagina + 1}/${pag.paginas}` });
+    const filaNuevo = new ActionRowBuilder().addComponents(
         new ButtonBuilder().setCustomId("paneladmin_cfg_sorteos_new").setLabel("➕ Nuevo sorteo").setStyle(ButtonStyle.Primary),
-    ];
-    const filas = [new ActionRowBuilder().addComponents(...filaNuevo)];
-    // Un botón de cancelar por sorteo activo, en filas de 5 (el nuevo ya ocupa el suyo).
-    const botonesCancelar = activos.map((s) =>
+    );
+    const filas = [filaNuevo];
+    const botonesCancelar = pag.items.map((s) =>
         new ButtonBuilder()
             .setCustomId(`paneladmin_cfg_sorteos_cancel_${s.id}`)
             .setLabel(`🛑 Cancelar #${s.id}`)
             .setStyle(ButtonStyle.Danger),
     );
-    for (let i = 0; i < botonesCancelar.length && filas.length < 5; i += 5) {
-        filas.push(new ActionRowBuilder().addComponents(...botonesCancelar.slice(i, i + 5)));
-    }
+    if (botonesCancelar.length) filas.push(new ActionRowBuilder().addComponents(...botonesCancelar));
+    const paginas = filaPaginas(PAGINAS_SORTEOS, pag);
+    if (paginas) filas.push(paginas);
     return { embeds: [embed], components: [...filas, navRow()], allowedMentions: { parse: [] } };
 }
 
@@ -230,6 +231,7 @@ async function cancelarSorteo(interaction, guildId, sorteoId) {
 }
 
 module.exports = {
+    PAGINAS_SORTEOS,
     buildSorteosPanel,
     abrirModalNuevo,
     guardarNuevo,

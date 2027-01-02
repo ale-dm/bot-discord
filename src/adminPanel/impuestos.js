@@ -7,7 +7,11 @@ const adminAudit = require("../systems/adminAudit");
 const patrimonio = require("../systems/patrimonio");
 const { simpleModal, modalConCampos, SI_NO, opcionElegida } = require("./common");
 const { fmtNumero } = require("../core/formato");
+const { paginaDeTexto, filaPaginasTexto, paginaDeId } = require("../paneles/menuPaginado");
 const extras = require("./impuestosExtras");
+
+const PAGINAS_IMPUESTOS = "paneladmin_impuestos_home_p_";
+const PRESUPUESTO_REGLAS = 3000;
 
 // Opciones de los desplegables: las mismas que valida el manejador.
 const BASES = [
@@ -37,20 +41,22 @@ function lineaRegla(r) {
     return `• \`#${r.id}\` ${r.activo ? "🟢" : "🔴"} ${ambito} — **${r.porcentaje}%** ${destino}${porTramos ? `\n   📊 ${porTramos}` : ""}`;
 }
 
-function buildImpuestosHome(guildId) {
+function buildImpuestosHome(guildId, pagina = 0) {
     impuestos.asegurarReglaPorDefecto(guildId); // para no mostrar "ninguna regla" cuando ya hay una de hecho (la de por defecto)
     const reglas = impuestos.listarReglas(guildId);
     const lines = reglas.length ? reglas.map(lineaRegla).join("\n") : "No hay ninguna regla todavía.";
+    const pag = paginaDeTexto(lines, PRESUPUESTO_REGLAS, pagina);
     const embed = new EmbedBuilder()
         .setTitle("🏛️ Motor de impuestos")
         .setDescription(
             "Reglas de impuesto del servidor: sobre **ingresos** (general, o limitada a un tipo concreto) o sobre **compras** " +
                 "en la tienda. Si hay una regla general de ingreso y otra específica para el mismo tipo, gana la específica.\n\n" +
-                lines +
+                pag.texto +
                 `\n\n💰 Bote acumulado: **${fmtNumero(impuestos.boteTotal(guildId))}**\n${extras.textoMeta(guildId)}`,
         )
         .setColor(0x1abc9c)
         .setTimestamp();
+    if (pag.paginas > 1) embed.setFooter({ text: `Página ${pag.pagina + 1}/${pag.paginas}` });
 
     const row = new ActionRowBuilder().addComponents(
         new ButtonBuilder().setCustomId("paneladmin_impuestos_add").setLabel("➕ Añadir regla").setStyle(ButtonStyle.Primary),
@@ -63,7 +69,8 @@ function buildImpuestosHome(guildId) {
         new ButtonBuilder().setCustomId("paneladmin_impuestos_patrimonio").setLabel("🏦 Patrimonio").setStyle(ButtonStyle.Primary),
         ...extras.filaBotones(),
     );
-    return { embeds: [embed], components: [row, fila2] };
+    const paginas = filaPaginasTexto(PAGINAS_IMPUESTOS, pag);
+    return { embeds: [embed], components: paginas ? [row, fila2, paginas] : [row, fila2] };
 }
 
 function buildPatrimonio() {
@@ -112,7 +119,12 @@ async function handleImpuestosButton(interaction) {
     const id = interaction.customId;
     if (await extras.boton(interaction)) return true;
     if (id === "paneladmin_impuestos_home") {
-        await interaction.update(buildImpuestosHome(interaction.guildId));
+        await interaction.update(buildImpuestosHome(interaction.guildId, 0));
+        return true;
+    }
+    const paginaImpuestos = paginaDeId(PAGINAS_IMPUESTOS, id);
+    if (paginaImpuestos !== null) {
+        await interaction.update(buildImpuestosHome(interaction.guildId, paginaImpuestos));
         return true;
     }
     if (id === "paneladmin_impuestos_patrimonio") {

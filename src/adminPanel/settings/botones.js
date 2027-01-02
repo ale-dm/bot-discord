@@ -8,6 +8,7 @@ const { simpleModal, modalConCampos, SI_NO_NUMERICO, vista } = require("../commo
 const { buildEconomiaPanel, abrirModalSeguro, abrirModalDeposito } = require("./economia");
 const { buildAutorolesPanel, abrirModalAnadir, abrirModalQuitar } = require("./autoroles");
 const {
+    PAGINAS_SORTEOS,
     buildSorteosPanel,
     abrirModalNuevo,
     abrirModalRequisitos,
@@ -15,6 +16,7 @@ const {
     cancelarBorrador,
     cancelarSorteo,
 } = require("./sorteos");
+const { paginaDeId } = require("../../paneles/menuPaginado");
 
 // Las horas de 0 a 23 (Madrid) en un desplegable.
 const HORAS = Array.from({ length: 24 }, (_, h) => ({ label: `${String(h).padStart(2, "0")}:00`, value: String(h) }));
@@ -318,7 +320,22 @@ async function handleSettingsButton(interaction) {
     const accion = ACCIONES_BOTON.get(id);
     if (accion) return accion(interaction, id, guildId);
     if (await duendeDiccionario.handleButton(interaction)) return true;
-    // Botones con id dinámico: cancelar un sorteo concreto (#541).
+    // Botones con id dinámico: páginas de listas largas y cancelar un sorteo concreto (#541).
+    const pagAcl = paginaDeId("paneladmin_cfg_acl_p_", id);
+    if (pagAcl !== null) {
+        await interaction.update(buildAclPanel(guildId, pagAcl));
+        return true;
+    }
+    const pagSorteos = paginaDeId(PAGINAS_SORTEOS, id);
+    if (pagSorteos !== null) {
+        await interaction.update(buildSorteosPanel(guildId, pagSorteos));
+        return true;
+    }
+    const pagProb = paginaDeId(probabilidadCanal.PAGINAS_PROB, id);
+    if (pagProb !== null) {
+        await interaction.update(probabilidadCanal.buildProbabilidadCanalPanel(guildId, pagProb));
+        return true;
+    }
     if (id.startsWith("paneladmin_cfg_sorteos_cancel_")) {
         return cancelarSorteo(interaction, guildId, Number(id.replace("paneladmin_cfg_sorteos_cancel_", "")));
     }

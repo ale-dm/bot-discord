@@ -11,6 +11,9 @@ const { getUsage: getGeminiUsage } = require("../services/geminiClient");
 const { creditosRestantes, CREDITOS_AVISO } = require("../services/oddsApi");
 const { handleExtrasButton, handleExtrasSelect } = require("./sistemaExtras");
 const { buildAlertas, probarAlertas, alternarCategoria, abrirModalAlertas, handleAlertasModal } = require("./sistemaAlertas");
+const { paginaDeListaPorTexto, partirTexto, filaPaginas, paginaDeId } = require("../paneles/menuPaginado");
+
+const PAGINAS_SIS_HOME = "paneladmin_sis_home_p_";
 
 const log = createLogger("Diagnóstico");
 
@@ -144,17 +147,41 @@ function camposAjustes(cfg) {
     ];
 }
 
-function buildDiagnostico(client, guildId, aviso = "") {
+/** Los campos que no caben en 1024 caracteres se parten en trozos con su nombre numerado. */
+function camposPartidos(campos) {
+    const salida = [];
+    for (const campo of campos) {
+        const valor = String(campo.value ?? "");
+        if (valor.length <= 900) {
+            salida.push(campo);
+            continue;
+        }
+        const trozos = partirTexto(valor, 900);
+        trozos.forEach((trozo, i) => salida.push({ ...campo, name: `${campo.name} (${i + 1}/${trozos.length})`, value: trozo }));
+    }
+    return salida;
+}
+
+function buildDiagnostico(client, guildId, aviso = "", pagina = 0) {
     const cfg = guildSettings.getSettings(guildId);
     const { dbOk, dbUsers } = estadoBaseDatos();
     const logs = getLogStats();
+    const todos = camposPartidos([...camposServidor(client, dbOk, dbUsers, logs), ...camposExternos(cfg), ...camposAjustes(cfg)]);
+    const presupuesto = Math.max(400, 3300 - (aviso ? aviso.length + 2 : 0));
+    const pag = paginaDeListaPorTexto(todos, pagina, {
+        tamano: 25,
+        presupuesto,
+        costeDe: (c) => String(c.name).length + String(c.value ?? "").length + 6,
+    });
     const embed = new EmbedBuilder()
         .setTitle("🩺 Diagnóstico del bot")
         .setDescription(aviso || null)
-        .addFields(...camposServidor(client, dbOk, dbUsers, logs), ...camposExternos(cfg), ...camposAjustes(cfg))
+        .addFields(...pag.items)
         .setColor(dbOk === "OK" && logs.error === 0 ? 0x2ecc71 : dbOk === "OK" ? 0xf1c40f : 0xe74c3c)
         .setTimestamp();
-    return { content: "", embeds: [embed], components: filas(logs.level) };
+    if (pag.paginas > 1) embed.setFooter({ text: `Página ${pag.pagina + 1}/${pag.paginas}` });
+    const paginas = filaPaginas(PAGINAS_SIS_HOME, pag);
+    return { content: "", embeds: [embed], components: paginas ? [...filas(logs.level), paginas] : filas(logs.level) };
 }
 
 function buildTtcl(guildId) {
@@ -263,7 +290,12 @@ async function handleSistemaButton(interaction) {
     const categoria = /^paneladmin_sis_alertas_tipo_(\w+)$/.exec(id)?.[1];
     if (categoria) return alternarCategoria(interaction, categoria);
     if (id === "paneladmin_sis_home") {
-        await interaction.update(buildDiagnostico(interaction.client, interaction.guildId));
+        await interaction.update(buildDiagnostico(interaction.client, interaction.guildId, "", 0));
+        return true;
+    }
+    const paginaDiagnostico = paginaDeId(PAGINAS_SIS_HOME, id);
+    if (paginaDiagnostico !== null) {
+        await interaction.update(buildDiagnostico(interaction.client, interaction.guildId, "", paginaDiagnostico));
         return true;
     }
     if (id === "paneladmin_sis_ttcl") {
@@ -315,6 +347,7 @@ async function handleSistemaSelect(interaction) {
             interaction.client,
             interaction.guildId,
             `✅ Nivel de log: **${nuevo}** (antes ${anterior}). Vuelve al de .env al reiniciar.`,
+            0,
         ),
     );
     return true;

@@ -1,3 +1,24 @@
+## 2027-01-02 (📜 Panel admin: listas y textos largos sin recortes, #1344)
+
+- **Ninguna pantalla de `/paneladmin` depende ya del recorte con `…` del adaptador V2**: las listas y textos que no caben
+  en 4.000 caracteres contando etiquetas se reparten en páginas con **◀ Página X/Y ▶** (o se reparten por presupuesto),
+  sin perder datos y con todas las acciones a mano. Ayudante común reutilizable en `src/paneles/menuPaginado.js`:
+  `paginaDeListaPorTexto`, `partirTexto`, `paginaDeTexto` y `filaPaginasTexto` (para las fases siguientes de la épica).
+- **Pantallas paginadas o con presupuesto**: perfiles del Duende (lista y ficha con descripción/apodos/notas completos),
+  apodos, recompensas y ventajas de niveles, sugerencias pendientes, impuestos y sueldos, Plex (vínculos y trofeos de
+  admin), diccionario de pronunciación, probabilidad por canal, ACL, sorteos activos, roles temporales, calendario,
+  moderación (personas con strikes e historial), códigos canjeables, tareas, mensajes programados, ignorados de XP,
+  Seerr y diagnóstico del bot. Se conservan todos los `customId` anteriores; los botones nuevos son `paneladmin_*_p_*`
+  y llegan al enrutador de siempre. Las páginas fuera de rango se ajustan a la última, y el historial global del banco
+  ya no deja una página vacía si se borran movimientos.
+- **Tests, muestras y documentación**: nuevo `tests/adminPanelListasV2.test.js` con los casos al máximo (25/50 entradas
+  de etiqueta larga, descripción de 4.000 y 15 notas, 100 reglas de ACL e impuestos, 40 vínculos de Plex, 30+ elementos
+  en sorteos/roles/calendario/moderación, listas vacías, páginas que ya no existen y `customId` ≤100 mediante
+  `tests/helpers/limitesV2.js`); ampliado `scripts/muestra-paneladmin.js` con los casos largos (primera y última página)
+  en `/var/tmp/dev/opencode/muestras-1344/`; actualizados los tests que esperaban el recorte antiguo y las secciones
+  de `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md` y `docs/planificacion/TAREAS.md` (T-182). Sin migraciones.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (458 suites, 5485 tests).
+
 ## 2027-01-02 (🛠️ Panel admin en Components V2, #1343)
 
 - **Todo `/paneladmin` en Components V2**, catálogo de la tienda incluido, con el mismo contenido y los mismos botones:

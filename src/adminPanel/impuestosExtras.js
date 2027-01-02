@@ -9,6 +9,13 @@ const patrimonio = require("../systems/patrimonio");
 const { simpleModal, modalConCampos, rolElegido, rolesElegidos, auditar } = require("./common");
 const { efimero: privado, responderAlOrigen } = require("../discord/respuestas");
 const { fmtNumero } = require("../core/formato");
+const { paginaDeTexto, filaPaginasTexto, paginaDeId } = require("../paneles/menuPaginado");
+
+const PAGINAS_SUELDOS = "paneladmin_impuestos_sueldos_p_";
+const PRESUPUESTO_SUELDOS = 3200;
+const INTRO_SUELDOS =
+    "Cada día (hora de Madrid) quien tenga el rol cobra su sueldo en efectivo, con el impuesto de ingresos. Con varios roles con " +
+    "sueldo, cobra la suma.\n\n";
 
 const valor = (interaction, id) => interaction.fields.getTextInputValue(id).trim();
 const numero = (texto) => Number(String(texto).replace(/[\s.]/g, "").replace(",", "."));
@@ -29,22 +36,20 @@ function textoMeta(guildId) {
     return `🎯 Meta del bote: **${fmtNumero(m.meta)}** 🪙 → ${fmtNumero(m.recompensa)} 🪙 por persona (${estado}).`;
 }
 
-function buildSueldos(guildId, aviso = "") {
+function buildSueldos(guildId, aviso = "", pagina = 0) {
     const lineas = sueldos.listar(guildId).map((s) => `• <@&${s.roleId}> — **${fmtNumero(s.cantidad)}** 🪙 al día`);
+    const pag = paginaDeTexto(lineas.join("\n") || "No hay ningún sueldo.", PRESUPUESTO_SUELDOS, pagina);
     const embed = new EmbedBuilder()
         .setTitle("💼 Sueldo diario por rol")
-        .setDescription(
-            (aviso ? `${aviso}\n\n` : "") +
-                "Cada día (hora de Madrid) quien tenga el rol cobra su sueldo en efectivo, con el impuesto de ingresos. Con varios roles con " +
-                "sueldo, cobra la suma.\n\n" +
-                (lineas.join("\n") || "No hay ningún sueldo."),
-        )
+        .setDescription((aviso ? `${aviso}\n\n` : "") + INTRO_SUELDOS + pag.texto)
         .setColor(0x27ae60);
+    if (pag.paginas > 1) embed.setFooter({ text: `Página ${pag.pagina + 1}/${pag.paginas}` });
     const fila = new ActionRowBuilder().addComponents(
         new ButtonBuilder().setCustomId("paneladmin_impuestos_sueldo_fijar").setLabel("✏️ Fijar sueldo").setStyle(ButtonStyle.Primary),
         new ButtonBuilder().setCustomId("paneladmin_impuestos_home").setLabel("◀ Impuestos").setStyle(ButtonStyle.Secondary),
     );
-    return { content: "", embeds: [embed], components: [fila] };
+    const paginas = filaPaginasTexto(PAGINAS_SUELDOS, pag);
+    return { content: "", embeds: [embed], components: paginas ? [fila, paginas] : [fila] };
 }
 
 const FORMULARIOS = {
@@ -80,7 +85,12 @@ const FORMULARIOS = {
 async function boton(interaction) {
     const id = interaction.customId;
     if (id === "paneladmin_impuestos_sueldos") {
-        await interaction.update(buildSueldos(interaction.guildId));
+        await interaction.update(buildSueldos(interaction.guildId, "", 0));
+        return true;
+    }
+    const paginaSueldos = paginaDeId(PAGINAS_SUELDOS, id);
+    if (paginaSueldos !== null) {
+        await interaction.update(buildSueldos(interaction.guildId, "", paginaSueldos));
         return true;
     }
     if (FORMULARIOS[id]) {

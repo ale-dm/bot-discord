@@ -2,7 +2,7 @@
 // para la voz de /voz, 🗣️ Decir y el Duende por voz. Solo lo edita un admin y cada cambio queda en la auditoría.
 const { EmbedBuilder, ActionRowBuilder, ButtonStyle, StringSelectMenuBuilder } = require("discord.js");
 const vozDiccionario = require("../../systems/vozDiccionario");
-const { paginaDeLista, filaPaginas } = require("../../paneles/menuPaginado");
+const { paginaDeLista, paginaDeListaPorTexto, filaPaginas } = require("../../paneles/menuPaginado");
 const { modalConCampos, auditar } = require("../common");
 const { boton } = require("../../paneles/v2Comun");
 const { efimero: efimeroComun, responderAlOrigen } = require("../../discord/respuestas");
@@ -12,7 +12,7 @@ const PREFIJO = "paneladmin_cfg_duende_dicc";
 const SIN_MENCIONES = { parse: [] };
 
 const efimero = (content) => efimeroComun({ content, allowedMentions: SIN_MENCIONES });
-const lineaEntrada = (e) => `• ${recorta(e.escrito, 45)} → ${recorta(e.pronunciado, 75)}`;
+const lineaEntrada = (e) => `• ${e.escrito} → ${e.pronunciado}`;
 
 async function responder(interaction, content) {
     return interaction.reply(efimero(content)).catch(() => null);
@@ -21,18 +21,26 @@ async function responder(interaction, content) {
 /** La pantalla del diccionario con las entradas (25 por página) y sus botones. */
 function buildDiccionarioPanel(guildId, { pagina = 0, aviso = "" } = {}) {
     const lista = vozDiccionario.listar(guildId);
-    const pag = paginaDeLista(lista, pagina);
+    const intro =
+        "Diccionario por servidor para que la voz diga bien nombres y motes. Se aplica a lo que se oye en /voz, " +
+        "🗣️ Decir y el Duende por voz; lo que se ve sigue con el texto original. " +
+        `Máximo **${vozDiccionario.MAX_ENTRADAS}** entradas (de ${vozDiccionario.MAX_ESCRITO} y ` +
+        `${vozDiccionario.MAX_PRONUNCIADO} caracteres).\n\n`;
+    const presupuesto = Math.max(300, 4000 - intro.length - (aviso ? aviso.length + 2 : 0) - 220);
+    const pag = paginaDeListaPorTexto(lista, pagina, {
+        tamano: 25,
+        presupuesto,
+        costeDe: (e) => lineaEntrada(e).length + 1,
+    });
     const embed = new EmbedBuilder()
         .setTitle("🗣️ Pronunciación")
         .setDescription(
             (aviso ? `${aviso}\n\n` : "") +
-                "Diccionario por servidor para que la voz diga bien nombres y motes. Se aplica a lo que se oye en /voz, " +
-                "🗣️ Decir y el Duende por voz; lo que se ve sigue con el texto original. " +
-                `Máximo **${vozDiccionario.MAX_ENTRADAS}** entradas (de ${vozDiccionario.MAX_ESCRITO} y ` +
-                `${vozDiccionario.MAX_PRONUNCIADO} caracteres).\n\n` +
-                (lista.length ? pag.items.map(lineaEntrada).join("\n") : "Todavía no hay entradas: la voz suena igual que siempre."),
+                intro +
+                (pag.items.length ? pag.items.map(lineaEntrada).join("\n") : "Todavía no hay entradas: la voz suena igual que siempre."),
         )
         .setColor(0x6c5ce7);
+    if (pag.paginas > 1) embed.setFooter({ text: `Página ${pag.pagina + 1}/${pag.paginas}` });
     const acciones = new ActionRowBuilder().addComponents(
         boton(`${PREFIJO}_add`, "➕ Añadir", ButtonStyle.Primary, lista.length >= vozDiccionario.MAX_ENTRADAS),
         boton(`${PREFIJO}_edit`, "✏️ Cambiar", ButtonStyle.Secondary, !lista.length),

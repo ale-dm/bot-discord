@@ -1,7 +1,8 @@
-// 📸 Muestras reales del panel admin en Components V2 (#1343): portada, una sección (catálogo y Config Global), una
-// confirmación, el resultado de una acción, Estadísticas con su gráfica y un caso largo que el adaptador recorta.
-// Todo sale de los payloads reales de los manejadores de /paneladmin (con su adaptador V2), con datos inventados y BD
-// en memoria, sin Discord. HTML autocontenido y PNG de cada pantalla.
+// 📸 Muestras reales del panel admin en Components V2 (#1343 y #1344): portada, una sección (catálogo y Config Global),
+// una confirmación, el resultado de una acción, Estadísticas con su gráfica y los casos largos paginados (primera y
+// última página): ficha de perfil lleno, ACL con 100 reglas, Plex con 40 vínculos, impuestos con 100 reglas y
+// pronunciación con 50 entradas. Todo sale de los payloads reales de los manejadores de /paneladmin (con su adaptador
+// V2), con datos inventados y BD en memoria, sin Discord. HTML autocontenido y PNG de cada pantalla.
 // Uso: node scripts/muestra-paneladmin.js /ruta/temporal/fuera-del-repo
 const fs = require("fs");
 const path = require("path");
@@ -22,6 +23,10 @@ const { htmlDe, svgDe } = require("./muestra-perfil-paneles");
 const db = require("../src/core/db");
 const estadisticasSistema = require("../src/systems/estadisticas");
 const perfiles = require("../src/systems/duende/perfiles");
+const guildSettings = require("../src/systems/guildSettings");
+const plexLinks = require("../src/systems/plexLinks");
+const impuestos = require("../src/systems/impuestos");
+const vozDiccionario = require("../src/systems/vozDiccionario");
 const panelStats = require("../src/adminPanel/estadisticas");
 const paneladmin = require("../src/commands/admin/paneladmin");
 
@@ -103,6 +108,43 @@ async function guardarPantalla(archivo, nombre, payload) {
     console.log(`${archivo}.html · ${archivo}.png`);
 }
 
+function siguientePagina(payload) {
+    const datos = JSON.parse(JSON.stringify(payload, (k, v) => (v && typeof v.toJSON === "function" ? v.toJSON() : v)));
+    const buscar = (nodo) => {
+        if (!nodo || typeof nodo !== "object") return null;
+        if (nodo.type === 2 && nodo.label === "▶" && !nodo.disabled) return nodo.custom_id;
+        for (const hijo of Array.isArray(nodo.components) ? nodo.components : []) {
+            const encontrado = buscar(hijo);
+            if (encontrado) return encontrado;
+        }
+        if (nodo.accessory) return buscar(nodo.accessory);
+        return null;
+    };
+    for (const hijo of Array.isArray(datos.components) ? datos.components : []) {
+        const encontrado = buscar(hijo);
+        if (encontrado) return encontrado;
+    }
+    return null;
+}
+
+async function seguirPantalla(primerId, extra = {}) {
+    const paginas = [];
+    let id = primerId;
+    for (let i = 0; i < 60 && id; i++) {
+        const it = interaccion({ customId: id, ...extra });
+        await paneladmin.handleButton(it.client, it);
+        const payload = ultimo(it.update);
+        paginas.push(payload);
+        id = siguientePagina(payload);
+    }
+    return paginas;
+}
+
+async function guardarExtremos(archivo, nombre, paginas) {
+    await guardarPantalla(`${archivo}-p1`, `${nombre} · primera página`, paginas[0]);
+    await guardarPantalla(`${archivo}-ultima`, `${nombre} · última página (${paginas.length})`, paginas.at(-1));
+}
+
 function prepararDatos() {
     // 👤 Personas del banco y movimientos para el historial.
     db.prepare("INSERT OR IGNORE INTO banco (userId, saldo, enMano, negro) VALUES (?, 1200, 350, 40)").run(VICTIMA);
@@ -149,6 +191,38 @@ function perfilLargo() {
     return perfiles.perfilPorId(perfil.id);
 }
 
+function prepararCasosLargos() {
+    // 🔐 ACL con 100 reglas.
+    for (let i = 0; i < 100; i++) {
+        guildSettings.setCommandAcl(G, `cmd${String(i).padStart(3, "0")}`, {
+            enabled: i % 2 === 0,
+            allowedChannels: i % 3 ? ["123456789012345678", "223456789012345678"] : [],
+            allowedRoles: i % 2 ? ["323456789012345678"] : [],
+        });
+    }
+    // 🎬 Plex con 40 vínculos de nombre largo.
+    for (let i = 0; i < 40; i++) {
+        plexLinks.setLink(
+            G,
+            String(300000000000000000n + BigInt(i)),
+            String(i + 1),
+            (`PlexUser ${String(i).padStart(2, "0")} ` + "x".repeat(60)).slice(0, 90),
+        );
+    }
+    // 🏛️ Impuestos con 100 reglas.
+    impuestos.asegurarReglaPorDefecto(G);
+    for (let i = 0; i < 99; i++) {
+        impuestos.anadirRegla(G, { base: i % 2 ? "compra" : "ingreso", porcentaje: (i % 90) + 1, destino: i % 3 ? "bote" : "sumidero" });
+    }
+    // 🗣️ Pronunciación con 50 entradas de los textos más largos que caben.
+    for (let i = 0; i < 50; i++) {
+        const escrito = `${String(i).padStart(2, "0")}${"e".repeat(48)}`.slice(0, vozDiccionario.MAX_ESCRITO);
+        const pronunciado = `${"p".repeat(95)}${String(i).padStart(5, "0")}`.slice(0, vozDiccionario.MAX_PRONUNCIADO);
+        const r = vozDiccionario.guardar(G, { escrito, pronunciado });
+        if (!r.ok) throw new Error(`No se pudo guardar la entrada ${i} del diccionario: ${r.motivo}`);
+    }
+}
+
 async function main() {
     panelStats.opciones.ahora = () => AHORA;
     prepararDatos();
@@ -178,9 +252,23 @@ async function main() {
     await guardarPantalla("06-estadisticas", "Panel admin · Estadísticas con gráfica", ultimo(stats.editReply));
 
     const perfil = perfilLargo();
-    const largo = interaccion({ customId: `paneladmin_perfiles_volver_${perfil.id}` });
-    await paneladmin.handleButton(largo.client, largo);
-    await guardarPantalla("07-caso-largo", "Panel admin · Perfil del Duende largo (recortado por el adaptador)", ultimo(largo.update));
+    const paginasPerfil = await seguirPantalla(`paneladmin_perfiles_volver_${perfil.id}`);
+    await guardarExtremos("07-perfil-largo", "Panel admin · Perfil del Duende lleno", paginasPerfil);
+
+    prepararCasosLargos();
+    await guardarExtremos("08-acl-100", "Panel admin · ACL con 100 reglas", await seguirPantalla("paneladmin_cfg_acl"));
+    await guardarExtremos("09-plex-40", "Panel admin · Plex con 40 vínculos", await seguirPantalla("paneladmin_plex_home"));
+    await guardarExtremos("10-impuestos-100", "Panel admin · Impuestos con 100 reglas", await seguirPantalla("paneladmin_impuestos_home"));
+    await guardarExtremos(
+        "11-diccionario",
+        "Panel admin · Pronunciación con 50 entradas",
+        await seguirPantalla("paneladmin_cfg_duende_dicc"),
+    );
+    await guardarExtremos(
+        "12-diccionario-select",
+        "Panel admin · Pronunciación: elegir entrada",
+        await seguirPantalla("paneladmin_cfg_duende_dicc_edit"),
+    );
 }
 
 main().catch((e) => {

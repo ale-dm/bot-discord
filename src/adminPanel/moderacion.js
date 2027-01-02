@@ -7,17 +7,28 @@ const guildSettings = require("../systems/guildSettings");
 const { modalConCampos, usuarioElegido, rolElegido, canalElegido, auditar } = require("./common");
 const { ts, recortar: corto } = require("../core/formato");
 const { responderAlOrigen } = require("../discord/respuestas");
-const { paginaDeLista } = require("../paneles/menuPaginado");
+const { paginaDeListaPorTexto, filaPaginas, paginaDeId } = require("../paneles/menuPaginado");
 
 const PREFIJO = "paneladmin_mod_";
+const PAGINAS_MOD_HOME = "paneladmin_mod_home_p_";
 const COLOR = 0xe67e22;
-const MAX_HISTORIAL = 15;
+const PRESUPUESTO_HOME = 900; // el valor de un campo clásico no puede pasar de 1024 caracteres
+const PRESUPUESTO_PERSONA = 3300;
 const ICONO = { vigente: "🟠", caducado: "⚪", retirado: "✖️" };
 
+const lineaStrike = (s) => `${ICONO[s.situacion]} **#${s.id}** · ${ts(s.creado, "d")} · por <@${s.staffId}> · ${corto(s.motivo, 120)}`;
+const opcionStrike = (s) => ({ label: corto(`#${s.id} · ${s.motivo}`, 100), value: String(s.id) });
+const lineaPersonaConStrikes = (c) => `<@${c.userId}> · **${c.n}**`;
+
 /** La pantalla: ajustes y quién tiene strikes vigentes. */
-function buildHome(guildId, aviso = "") {
+function buildHome(guildId, aviso = "", pagina = 0) {
     const a = moderacion.ajustes(guildId);
-    const con = moderacion.conStrikes(guildId);
+    const con = moderacion.conStrikes(guildId, Date.now(), 1000);
+    const pag = paginaDeListaPorTexto(con, pagina, {
+        tamano: 200,
+        presupuesto: PRESUPUESTO_HOME,
+        costeDe: (c) => lineaPersonaConStrikes(c).length + 1,
+    });
     const embed = new EmbedBuilder()
         .setTitle("⚠️ Moderación")
         .setColor(COLOR)
@@ -38,27 +49,31 @@ function buildHome(guildId, aviso = "") {
             { name: "Umbrales", value: a.umbrales.map((u) => `**${u.n}** → ${u.texto}`).join("\n"), inline: true },
             {
                 name: "Con strikes vigentes",
-                value: con.length ? con.map((c) => `<@${c.userId}> · **${c.n}**`).join("\n") : "Nadie.",
+                value: pag.items.length ? pag.items.map(lineaPersonaConStrikes).join("\n") : "Nadie.",
             },
         );
+    if (pag.paginas > 1) embed.setFooter({ text: `Página ${pag.pagina + 1}/${pag.paginas}` });
     const fila = new ActionRowBuilder().addComponents(
         new ButtonBuilder().setCustomId(`${PREFIJO}consultar`).setLabel("🔎 Consultar a alguien").setStyle(ButtonStyle.Primary),
         new ButtonBuilder().setCustomId(`${PREFIJO}ajustes`).setLabel("📏 Umbrales y caducidad").setStyle(ButtonStyle.Secondary),
         new ButtonBuilder().setCustomId(`${PREFIJO}staff`).setLabel("🛡️ Staff y canal").setStyle(ButtonStyle.Secondary),
         new ButtonBuilder().setCustomId("paneladmin_cfg_home").setLabel("⚙️ Config Global").setStyle(ButtonStyle.Secondary),
     );
-    return { content: "", embeds: [embed], components: [fila], allowedMentions: { parse: [] } };
+    const paginas = filaPaginas(PAGINAS_MOD_HOME, pag);
+    return { content: "", embeds: [embed], components: paginas ? [fila, paginas] : [fila], allowedMentions: { parse: [] } };
 }
 
 /** El historial de una persona, con el menú para retirar uno y el botón de limpiar. */
-function buildPersona(guildId, userId, aviso = "") {
+function buildPersona(guildId, userId, aviso = "", pagina = 0) {
     const lista = moderacion.historial(guildId, userId);
     const vigentes = lista.filter((s) => s.situacion === "vigente").length;
     const medida = moderacion.medidaPara(guildId, vigentes);
-    const lineas = lista
-        .slice(0, MAX_HISTORIAL)
-        .map((s) => `${ICONO[s.situacion]} **#${s.id}** · ${ts(s.creado, "d")} · por <@${s.staffId}> · ${corto(s.motivo, 120)}`);
-    if (lista.length > MAX_HISTORIAL) lineas.push(`…y ${lista.length - MAX_HISTORIAL} más antiguos.`);
+    const pag = paginaDeListaPorTexto(lista, pagina, {
+        tamano: 25,
+        presupuesto: PRESUPUESTO_PERSONA,
+        costeDe: (s) => lineaStrike(s).length + (s.estado === "vigente" ? opcionStrike(s).label.length : 0) + 2,
+    });
+    const lineas = pag.items.map(lineaStrike);
     const embed = new EmbedBuilder()
         .setTitle("🔎 Strikes")
         .setColor(COLOR)
@@ -68,7 +83,9 @@ function buildPersona(guildId, userId, aviso = "") {
                 "🟠 vigente · ⚪ caducado · ✖️ retirado\n\n" +
                 (lineas.length ? lineas.join("\n") : "Sin avisos."),
         );
-    const retirables = paginaDeLista(lista.filter((s) => s.estado === "vigente")).items;
+    if (pag.paginas > 1) embed.setFooter({ text: `Página ${pag.pagina + 1}/${pag.paginas}` });
+    const retirables = pag.items.filter((s) => s.estado === "vigente");
+    const hayVigentes = lista.some((s) => s.estado === "vigente");
     const filas = [];
     if (retirables.length) {
         filas.push(
@@ -76,7 +93,7 @@ function buildPersona(guildId, userId, aviso = "") {
                 new StringSelectMenuBuilder()
                     .setCustomId(`${PREFIJO}retirar_${userId}`)
                     .setPlaceholder("Retirar un strike")
-                    .addOptions(retirables.map((s) => ({ label: corto(`#${s.id} · ${s.motivo}`, 100), value: String(s.id) }))),
+                    .addOptions(retirables.map(opcionStrike)),
             ),
         );
     }
@@ -86,10 +103,12 @@ function buildPersona(guildId, userId, aviso = "") {
                 .setCustomId(`${PREFIJO}limpiar_${userId}`)
                 .setLabel("🧹 Limpiar todos")
                 .setStyle(ButtonStyle.Danger)
-                .setDisabled(!retirables.length),
+                .setDisabled(!hayVigentes),
             new ButtonBuilder().setCustomId(`${PREFIJO}home`).setLabel("⚠️ Moderación").setStyle(ButtonStyle.Secondary),
         ),
     );
+    const paginas = filaPaginas(`${PREFIJO}p_${userId}_`, pag);
+    if (paginas) filas.push(paginas);
     return { content: "", embeds: [embed], components: filas, allowedMentions: { parse: [] } };
 }
 
@@ -168,7 +187,11 @@ async function handleModeracionButton(interaction) {
     const accion = id.slice(PREFIJO.length);
     const guildId = interaction.guildId;
     const m = /^(ver|limpiar|limpiarsi)_(\w+)$/.exec(accion);
-    if (accion === "home") await interaction.update(buildHome(guildId));
+    const mp = /^p_(\w+)_(\d+)$/.exec(accion);
+    const paginaHome = paginaDeId(PAGINAS_MOD_HOME, id);
+    if (accion === "home") await interaction.update(buildHome(guildId, "", 0));
+    else if (paginaHome !== null) await interaction.update(buildHome(guildId, "", paginaHome));
+    else if (mp) await interaction.update(buildPersona(guildId, mp[1], "", Number(mp[2])));
     else if (accion === "consultar") await interaction.showModal(modalConsultar());
     else if (accion === "ajustes") await interaction.showModal(modalAjustes(guildId));
     else if (accion === "staff") await interaction.showModal(modalStaff(guildId));
