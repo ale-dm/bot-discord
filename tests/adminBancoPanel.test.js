@@ -38,6 +38,7 @@ function interaccion(extra = {}) {
         memberPermissions: { has: () => true },
         member: { permissions: { has: () => true } },
         message: { id: "msg-banco", flags: FLAG_V2, attachments: [], components: [] },
+        isFromMessage: () => false,
         reply: jest.fn(async () => {}),
         update: jest.fn(async () => {}),
         showModal: jest.fn(async () => {}),
@@ -417,6 +418,7 @@ describe("mensajes antiguos, formularios y permisos", () => {
         db.prepare("INSERT INTO banco (userId, saldo, enMano, negro) VALUES (?, 10, 20, 30)").run(id);
         const i = interaccionPanel({
             customId: "paneladmin_bank_buscarusuario_modal",
+            isFromMessage: () => false,
             fields: { getSelectedUsers: () => new Map([[id, {}]]) },
             guild: {
                 id: G,
@@ -433,6 +435,105 @@ describe("mensajes antiguos, formularios y permisos", () => {
         expect(p.embeds).toEqual([]);
         expect(texto(p)).toContain("Efectivo: **20**");
         expect(ids(p)).toEqual(["paneladmin_bank_home"]);
+    });
+
+    test("los formularios abiertos desde el panel pintan el resultado de saldo en el mismo mensaje", async () => {
+        const u = alguien(500, 300, 40);
+        const i = interaccionPanel({
+            customId: `paneladmin_bank_modificar_modal_${u}`,
+            isFromMessage: () => true,
+            fields: { getTextInputValue: (c) => (c === "cantidad" ? "100" : "efectivo"), getStringSelectValues: () => ["efectivo"] },
+        });
+        await paneladmin.handleModal(i.client, i);
+        expect(i.deferUpdate).toHaveBeenCalledWith();
+        expect(i.reply).not.toHaveBeenCalled();
+        expect(i.deferReply).not.toHaveBeenCalled();
+        const p = ultimo(i.editReply);
+        expect(p.flags & FLAG_V2).toBe(FLAG_V2);
+        expect(p.flags & EPHEMERAL).toBe(0);
+        expect(p.content).toBeNull();
+        expect(p.embeds).toEqual([]);
+        expect(texto(p)).toContain("Saldo actualizado");
+        expect(ids(p)).toEqual(["paneladmin_bank_home"]);
+        expect(fila(u).enMano).toBe(400);
+        expect(auditoria("bank.balance.modify")).toBe(1);
+    });
+
+    test("buscar usuario desde el panel pinta la ficha o el error en el mismo mensaje", async () => {
+        const id = "12345678901234571";
+        db.prepare("INSERT INTO banco (userId, saldo, enMano, negro) VALUES (?, 777, 111, 22)").run(id);
+        const i = interaccionPanel({
+            customId: "paneladmin_bank_buscarusuario_modal",
+            isFromMessage: () => true,
+            fields: { getSelectedUsers: () => new Map([[id, {}]]) },
+        });
+        i.guild.members.fetch = jest.fn(async () => ({ id, user: { tag: "x#7", username: "x" } }));
+        await paneladmin.handleModal(i.client, i);
+        expect(i.deferUpdate).toHaveBeenCalledWith();
+        expect(i.reply).not.toHaveBeenCalled();
+        const p = ultimo(i.editReply);
+        expect(texto(p)).toContain("🔎 x#7");
+        expect(texto(p)).toContain("Efectivo: **111**");
+        expect(ids(p)).toEqual(["paneladmin_bank_home"]);
+        expect(auditoria("consulta.buscar_usuario")).toBe(1);
+
+        const no = interaccionPanel({
+            customId: "paneladmin_bank_buscarusuario_modal",
+            isFromMessage: () => true,
+            fields: { getSelectedUsers: () => new Map([["11111111111111112", {}]]) },
+        });
+        no.guild.members.fetch = jest.fn(async () => null);
+        await paneladmin.handleModal(no.client, no);
+        expect(no.reply).not.toHaveBeenCalled();
+        const error = ultimo(no.editReply);
+        expect(texto(error)).toContain("Usuario no encontrado");
+        expect(ids(error)).toEqual(["paneladmin_bank_home"]);
+    });
+
+    test("si falla al editar el panel tras modificar saldo, la operación no se repite y el resultado sale en privado", async () => {
+        const u = alguien(500, 300, 40);
+        const i = interaccionPanel({
+            customId: `paneladmin_bank_modificar_modal_${u}`,
+            isFromMessage: () => true,
+            fields: { getTextInputValue: (c) => (c === "cantidad" ? "100" : "efectivo"), getStringSelectValues: () => ["efectivo"] },
+            editReply: jest.fn(async () => {
+                throw new Error("Cannot edit message");
+            }),
+        });
+        await paneladmin.handleModal(i.client, i);
+        expect(i.deferUpdate).toHaveBeenCalledWith();
+        expect(i.editReply).toHaveBeenCalledTimes(1);
+        expect(i.followUp).toHaveBeenCalledTimes(1);
+        const p = ultimo(i.followUp);
+        expect(p.flags & FLAG_V2).toBe(FLAG_V2);
+        expect(p.flags & EPHEMERAL).toBe(EPHEMERAL);
+        expect(texto(p)).toContain("Saldo actualizado");
+        expect(ids(p)).toContain("paneladmin_bank_home");
+        expect(fila(u).enMano).toBe(400);
+        expect(auditoria("bank.balance.modify")).toBe(1);
+        expect(db.prepare("SELECT COUNT(*) AS n FROM historial WHERE userId = ?").get(u).n).toBe(1);
+    });
+
+    test("si el mensaje del panel ya no se puede editar, el resultado del formulario se abre en privado", async () => {
+        const u = alguien(500, 300, 40);
+        const i = interaccionPanel({
+            customId: `paneladmin_bank_modificar_modal_${u}`,
+            isFromMessage: () => true,
+            fields: { getTextInputValue: (c) => (c === "cantidad" ? "100" : "efectivo"), getStringSelectValues: () => ["efectivo"] },
+            deferUpdate: jest.fn(async () => {
+                throw new Error("Unknown Message");
+            }),
+        });
+        await paneladmin.handleModal(i.client, i);
+        expect(i.deferUpdate).toHaveBeenCalledTimes(1);
+        expect(i.deferReply).toHaveBeenCalledWith({ flags: EPHEMERAL });
+        expect(i.editReply).toHaveBeenCalledTimes(1);
+        const p = ultimo(i.editReply);
+        expect(p.flags & FLAG_V2).toBe(FLAG_V2);
+        expect(texto(p)).toContain("Saldo actualizado");
+        expect(ids(p)).toContain("paneladmin_bank_home");
+        expect(fila(u).enMano).toBe(400);
+        expect(auditoria("bank.balance.modify")).toBe(1);
     });
 
     test("sin permiso de admin no ejecuta acciones del banco", async () => {

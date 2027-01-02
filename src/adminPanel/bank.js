@@ -20,8 +20,26 @@ const gremioDe = (interaction) => interaction.guild?.name || "";
 /** Edita el mensaje del panel con una pantalla del banco (o abre en privado si Discord no deja editarlo). */
 const enPanel = (interaction, construir) => responderPantallaAdmin(interaction, construir, { edicion: true });
 
-/** Respuesta nueva privada en V2 (la de los formularios, que no pueden editar el mensaje del panel). */
+/** Respuesta nueva privada en V2 (cuando un formulario no viene de un mensaje o el mensaje ya no se puede editar). */
 const enPrivado = (interaction, construir) => responderPantallaAdmin(interaction, construir, { edicion: false, efimero: true });
+
+/** Si la interacción (un formulario) se abrió desde un mensaje del panel, se puede editar ese mismo mensaje. */
+const vieneDeMensaje = (interaction) => typeof interaction.isFromMessage === "function" && interaction.isFromMessage();
+
+/**
+ * Pinta el resultado de un formulario (o un error) donde corresponda: en el panel si se abrió desde su mensaje y se
+ * puede editar; si no, en una respuesta privada nueva. El contenido ya se construyó antes, así que el respaldo no
+ * repite la operación.
+ */
+async function responderFormulario(interaction, construir) {
+    if (!vieneDeMensaje(interaction)) return enPrivado(interaction, construir);
+    try {
+        return await enPanel(interaction, construir);
+    } catch (e) {
+        if (!interaction.deferred && !interaction.replied) return enPrivado(interaction, construir);
+        throw e;
+    }
+}
 
 async function accionModificar(interaction) {
     await enPanel(interaction, () => vistas.buildPromptUsuario("paneladmin_bank_modificar", gremioDe(interaction)));
@@ -120,11 +138,13 @@ async function modificarSaldo(interaction, userId) {
     // "efectivo" (o el antiguo "enMano"), "banco" o "negro" (dinero negro, F-EC-06b).
     const destino = tipo.trim().toLowerCase();
     if (!["banco", "efectivo", "enmano", "negro"].includes(destino)) {
-        await enPrivado(interaction, () => vistas.buildError("Tipo inválido", "Usa efectivo, banco o negro.", gremioDe(interaction)));
+        await responderFormulario(interaction, () =>
+            vistas.buildError("Tipo inválido", "Usa efectivo, banco o negro.", gremioDe(interaction)),
+        );
         return true;
     }
     if (!Number.isInteger(cantidad)) {
-        await enPrivado(interaction, () =>
+        await responderFormulario(interaction, () =>
             vistas.buildError("Cantidad inválida", "Escribe un número entero, por ejemplo 100 o -50.", gremioDe(interaction)),
         );
         return true;
@@ -138,7 +158,7 @@ async function modificarSaldo(interaction, userId) {
         action: "bank.balance.modify",
         details: { userId, tipo, cantidad },
     });
-    await enPrivado(interaction, () => vistas.buildSaldoActualizado(userId, gremioDe(interaction)));
+    await responderFormulario(interaction, () => vistas.buildSaldoActualizado(userId, gremioDe(interaction)));
     return true;
 }
 
@@ -157,7 +177,7 @@ async function buscarUsuario(interaction) {
     const query = usuarioElegido(interaction.fields, "busqueda_usuario");
     const member = await buscarMiembro(interaction, query);
     if (!member) {
-        await enPrivado(interaction, () =>
+        await responderFormulario(interaction, () =>
             vistas.buildError("Usuario no encontrado", "Prueba con su @usuario o su ID.", gremioDe(interaction)),
         );
         return true;
@@ -170,7 +190,9 @@ async function buscarUsuario(interaction) {
     });
     const datos = repo.resumenCuenta(member.id);
     const historial = repo.ultimosMovimientos(member.id, 5);
-    await enPrivado(interaction, () => vistas.buildFichaUsuario({ tag: member.user.tag, datos, historial, gremio: gremioDe(interaction) }));
+    await responderFormulario(interaction, () =>
+        vistas.buildFichaUsuario({ tag: member.user.tag, datos, historial, gremio: gremioDe(interaction) }),
+    );
     return true;
 }
 
