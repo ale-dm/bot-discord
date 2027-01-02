@@ -1,11 +1,12 @@
-// Panel admin → Seerr (adminPanel/seerr.js): ver la configuración, probar la conexión, cambiar el límite diario de
-// peticiones, el aviso al llegar lo pedido y los canales permitidos. Los permisos se comprueban por el router del
+// Panel admin → Seerr (adminPanel/seerr.js): ver la configuración en V2, probar la conexión, cambiar el límite diario
+// de peticiones, el aviso al llegar lo pedido y los canales permitidos. Los permisos se comprueban por el router del
 // panel. Los ajustes del servidor y la BD son los reales; solo se simulan la prueba HTTP y el canal de Discord.
 const db = require("../src/core/db");
 const guildSettings = require("../src/systems/guildSettings");
 const seerrClient = require("../src/services/seerrClient");
 const paneladmin = require("../src/commands/admin/paneladmin");
 const { handleSeerrButton, handleSeerrChannelSelect, handleSeerrModal } = require("../src/adminPanel/seerr");
+const { texto, botones, ids } = require("./helpers/v2");
 
 let n = 0;
 const nuevoServidor = () => `g-seerr-panel-${++n}`;
@@ -13,17 +14,22 @@ const ADMIN = { has: (permiso) => permiso === "Administrator" };
 const NO_ADMIN = { has: () => false };
 
 function interaccion(extra = {}, { admin = true } = {}) {
+    const permisos = admin ? ADMIN : NO_ADMIN;
     return {
         customId: "",
         guildId: "g-base",
+        guild: { id: "g-base", name: "Servidor", channels: { cache: new Map() } },
         user: { id: "admin-1", username: "admin", tag: "admin#0001" },
-        memberPermissions: admin ? ADMIN : NO_ADMIN,
-        guild: { id: "g-base", channels: { cache: new Map() } },
+        memberPermissions: permisos,
+        member: { permissions: permisos },
+        isFromMessage: () => true,
         reply: jest.fn(async () => {}),
         update: jest.fn(async () => {}),
         showModal: jest.fn(async () => {}),
         deferReply: jest.fn(async () => {}),
+        deferUpdate: jest.fn(async () => {}),
         editReply: jest.fn(async () => {}),
+        followUp: jest.fn(async () => {}),
         fields: { getTextInputValue: () => "" },
         values: [],
         ...extra,
@@ -31,12 +37,15 @@ function interaccion(extra = {}, { admin = true } = {}) {
 }
 
 function campos(valores) {
-    return { getTextInputValue: (id) => valores[id] ?? "" };
+    return {
+        getTextInputValue: (id) => valores[id] ?? "",
+        getSelectedChannels: (id) => (valores[id] ? new Map([[valores[id], {}]]) : new Map()),
+    };
 }
 
 const ultimo = (mock) => mock.mock.calls.at(-1)[0];
-const descripcion = (payload) => payload.embeds[0].data.description;
-const etiquetas = (payload) => payload.components.flatMap((f) => f.components.map((b) => b.data.label));
+const respuestaDe = (i) => ultimo(i.editReply) || ultimo(i.update) || ultimo(i.reply);
+const etiquetas = (payload) => botones(payload).map((b) => b.label);
 const auditoria = (guildId, accion) =>
     db.prepare("SELECT details FROM admin_audit WHERE guildId = ? AND action = ? ORDER BY id DESC LIMIT 1").get(guildId, accion);
 
@@ -44,7 +53,7 @@ const ID_CANAL = "123456789012345678";
 
 function servidorConfigurado() {
     const g = nuevoServidor();
-    guildSettings.setSetting(g, "seerr.url", "https://seerr.local");
+    guildSettings.setManySettings(g, { "seerr.url": "https://seerr.local", "seerr.api_key": "clave" });
     return g;
 }
 
@@ -89,11 +98,11 @@ describe("pantalla principal de Seerr", () => {
 
         await handleSeerrButton(i);
 
-        const texto = descripcion(ultimo(i.update));
-        expect(texto).toContain("Servidor Seerr: https://seerr.local");
-        expect(texto).toContain("Límite de peticiones por IA y por persona: 5/día");
-        expect(texto).toContain("Canales donde se puede pedir/buscar contenido: todos (sin restricción)");
-        expect(texto).toContain('Avisar cuando llega lo pedido ("ya está en Plex"): sí, por DM (no hay canal de novedades de Plex)');
+        const t = texto(respuestaDe(i));
+        expect(t).toContain("Servidor Seerr: https://seerr.local");
+        expect(t).toContain("Límite de peticiones por IA y por persona: 5/día");
+        expect(t).toContain("Canales donde se puede pedir/buscar contenido: todos (sin restricción)");
+        expect(t).toContain('Avisar cuando llega lo pedido ("ya está en Plex"): sí, por DM (no hay canal de novedades de Plex)');
     });
 
     test("sin URL configurada lo dice", async () => {
@@ -102,7 +111,7 @@ describe("pantalla principal de Seerr", () => {
 
         await handleSeerrButton(i);
 
-        expect(descripcion(ultimo(i.update))).toContain("Servidor Seerr: no configurado");
+        expect(texto(respuestaDe(i))).toContain("Servidor Seerr: no configurado");
     });
 
     test("con canal de novedades de Plex, los avisos mencionan a quien lo pidió", async () => {
@@ -112,7 +121,7 @@ describe("pantalla principal de Seerr", () => {
 
         await handleSeerrButton(i);
 
-        expect(descripcion(ultimo(i.update))).toContain("sí, mencionando a quien lo pidió en <#999888777666555444>");
+        expect(texto(respuestaDe(i))).toContain("sí, mencionando a quien lo pidió en <#999888777666555444>");
     });
 
     test("con los avisos apagados lo dice y el botón ofrece encenderlos", async () => {
@@ -122,8 +131,8 @@ describe("pantalla principal de Seerr", () => {
 
         await handleSeerrButton(i);
 
-        const payload = ultimo(i.update);
-        expect(descripcion(payload)).toContain('Avisar cuando llega lo pedido ("ya está en Plex"): no');
+        const payload = respuestaDe(i);
+        expect(texto(payload)).toContain('Avisar cuando llega lo pedido ("ya está en Plex"): no');
         expect(etiquetas(payload)).toContain("🔔 Avisar al llegar");
     });
 
@@ -135,7 +144,7 @@ describe("pantalla principal de Seerr", () => {
 
         await handleSeerrButton(i);
 
-        expect(descripcion(ultimo(i.update))).toContain("Canales donde se puede pedir/buscar contenido: <#222>, <#111>");
+        expect(texto(respuestaDe(i))).toContain("Canales donde se puede pedir/buscar contenido: <#222>, <#111>");
     });
 });
 
@@ -149,7 +158,9 @@ describe("botones de Seerr", () => {
 
         expect(prueba).toHaveBeenCalledWith(g);
         expect(i.deferReply).toHaveBeenCalledWith({ flags: 64 });
-        expect(i.editReply).toHaveBeenCalledWith("✅ Conexión con Seerr correcta (v2.1.0).");
+        const t = texto(respuestaDe(i));
+        expect(t).toContain("✅ Conexión con Seerr correcta");
+        expect(t).toContain("Versión **2.1.0**.");
     });
 
     test("si la conexión falla lo dice con el motivo", async () => {
@@ -159,7 +170,10 @@ describe("botones de Seerr", () => {
 
         await handleSeerrButton(i);
 
-        expect(i.editReply).toHaveBeenCalledWith("❌ No se pudo conectar con Seerr: ECONNREFUSED");
+        const t = texto(respuestaDe(i));
+        expect(t).toContain("❌ No se pudo conectar con Seerr");
+        expect(t).toContain("ECONNREFUSED");
+        expect(t).not.toContain("❌ No se pudo conectar con Seerr: ECONNREFUSED");
     });
 
     test("el botón de avisos alterna el ajuste, lo audita y repinta la pantalla", async () => {
@@ -170,12 +184,12 @@ describe("botones de Seerr", () => {
         await handleSeerrButton(apagar);
         expect(guildSettings.getSettings(g).seerr.avisar_disponible).toBe(false);
         expect(JSON.parse(auditoria(g, "seerr.avisos").details)).toEqual({ activo: false });
-        expect(etiquetas(ultimo(apagar.update))).toContain("🔔 Avisar al llegar");
+        expect(etiquetas(respuestaDe(apagar))).toContain("🔔 Avisar al llegar");
 
         const encender = interaccion({ guildId: g, customId: "paneladmin_seerr_avisos" });
         await handleSeerrButton(encender);
         expect(guildSettings.getSettings(g).seerr.avisar_disponible).toBe(true);
-        expect(etiquetas(ultimo(encender.update))).toContain("🔕 No avisar al llegar");
+        expect(etiquetas(respuestaDe(encender))).toContain("🔕 No avisar al llegar");
     });
 
     test("el botón de límite abre el formulario con el campo del número", async () => {
@@ -193,9 +207,8 @@ describe("botones de Seerr", () => {
 
         await handleSeerrButton(i);
 
-        const respuesta = ultimo(i.reply);
-        expect(respuesta.components[0].components[0].data.custom_id).toBe("paneladmin_seerr_channel_add_select");
-        expect(respuesta.flags).toBe(64);
+        expect(i.deferReply).toHaveBeenCalledWith({ flags: 64 });
+        expect(ids(respuestaDe(i))).toContain("paneladmin_seerr_channel_add_select");
     });
 
     test("quitar canal abre el formulario con el ID del canal", async () => {
@@ -217,7 +230,7 @@ describe("botones de Seerr", () => {
 
         expect(seerrClient.getAllowedChannels(g)).toEqual([]);
         expect(auditoria(g, "seerr.channels.clear")).toBeDefined();
-        expect(ultimo(i.reply).content).toContain("Sin restricción");
+        expect(texto(respuestaDe(i))).toContain("Sin restricción");
     });
 
     test("un botón que no es de Seerr no lo gestiona este módulo", async () => {
@@ -238,7 +251,9 @@ describe("selector de canal permitido", () => {
         expect(await handleSeerrChannelSelect(i)).toBe(true);
 
         expect(seerrClient.getAllowedChannels(g)).toEqual([{ channelId: ID_CANAL, channelName: "peticiones" }]);
-        expect(ultimo(i.reply).content).toBe(`✅ Seerr permitido en <#${ID_CANAL}>.`);
+        const t = texto(respuestaDe(i));
+        expect(t).toContain("Seerr permitido");
+        expect(t).toContain(`Se puede pedir/buscar en <#${ID_CANAL}>.`);
         expect(JSON.parse(auditoria(g, "seerr.channels.add").details)).toEqual({ channelId: ID_CANAL });
     });
 
@@ -268,7 +283,7 @@ describe("formularios de Seerr", () => {
 
         await handleSeerrModal(i);
 
-        expect(ultimo(i.reply).content).toBe("Elige un canal.");
+        expect(texto(respuestaDe(i))).toContain("Elige un canal.");
         expect(seerrClient.getAllowedChannels(g)).toHaveLength(1);
     });
 
@@ -278,14 +293,16 @@ describe("formularios de Seerr", () => {
         const i = interaccion({
             guildId: g,
             customId: "paneladmin_seerr_channel_remove_modal",
-            fields: { getSelectedChannels: () => new Map([[ID_CANAL, {}]]) },
+            fields: campos({ channel_id: ID_CANAL }),
         });
 
         expect(await handleSeerrModal(i)).toBe(true);
 
         expect(seerrClient.getAllowedChannels(g)).toEqual([]);
         expect(JSON.parse(auditoria(g, "seerr.channels.remove").details)).toEqual({ channelId: ID_CANAL });
-        expect(ultimo(i.reply).content).toBe("✅ Canal quitado de la lista de Seerr.");
+        const t = texto(respuestaDe(i));
+        expect(t).toContain("Canal quitado");
+        expect(t).toContain(`Se ha quitado <#${ID_CANAL}> de la lista de Seerr.`);
     });
 
     test.each([
@@ -299,7 +316,9 @@ describe("formularios de Seerr", () => {
 
         await handleSeerrModal(i);
 
-        expect(ultimo(i.reply).content).toBe("Pon un número entero, 0 o más.");
+        const t = texto(respuestaDe(i));
+        expect(t).toContain("Límite no válido");
+        expect(t).toContain("Pon un número entero, 0 o más.");
         expect(guildSettings.getSettings(g).seerr.daily_request_limit).toBe(5);
     });
 
@@ -310,7 +329,7 @@ describe("formularios de Seerr", () => {
         await handleSeerrModal(i);
 
         expect(guildSettings.getSettings(g).seerr.daily_request_limit).toBe(7);
-        expect(ultimo(i.reply).content).toBe("✅ Límite diario de peticiones IA: 7.");
+        expect(texto(respuestaDe(i))).toContain("Límite diario de peticiones IA: 7.");
         expect(JSON.parse(auditoria(g, "seerr.limit.set").details)).toEqual({ limit: 7 });
     });
 
@@ -321,7 +340,7 @@ describe("formularios de Seerr", () => {
         await handleSeerrModal(i);
 
         expect(guildSettings.getSettings(g).seerr.daily_request_limit).toBe(0);
-        expect(ultimo(i.reply).content).toBe("✅ Límite diario de peticiones IA: sin límite.");
+        expect(texto(respuestaDe(i))).toContain("Límite diario de peticiones IA: sin límite.");
     });
 
     test("un formulario que no es de Seerr no lo gestiona este módulo", async () => {

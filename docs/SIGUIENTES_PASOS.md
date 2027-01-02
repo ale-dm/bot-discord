@@ -210,7 +210,13 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   trofeos con contadores, admin en líneas normales paginadas de 5 en 5 y acciones en bloques con su texto encima;
   gordos, ranking, anime e idiomas en V2; reseñas con el selector de reseñas a borrar paginado de 25 en 25, el texto
   entero en la confirmación y resultados con vuelta; errores con título corto y detalle. Conserva ids, reglas,
-  permisos y auditoría. Sigue la fase 7 con #1364 (Seerr), y las pruebas manuales en Discord (T-181 a T-200).
+  permisos y auditoría. #1364 rehace por filas 🍿 Seerr en `seerrVistas.js` (la lógica sigue en `seerr.js`): portada
+  con una fila por ajuste y su botón (Conexión con su estado y Test conexión, Límite diario con 0 como sin límite,
+  Avisos al llegar y Canales permitidos con Abrir ▸), explicación de la atribución y solo Refrescar y Panel principal
+  abajo; subpantalla de Canales con una fila por acción (Permitir, Quitar y Sin restricción, deshabilitadas las que no
+  aplican) y lista paginada, prompt V2 de canal y resultados o errores V2 con título corto, motivo en el detalle y
+  vuelta; conserva ids, modales, permisos, reglas y auditoría. Con ella queda cerrada la fase 7 de #1370. Sigue la
+  fase 8 (#1365 a #1369) y las pruebas manuales en Discord (T-181 a T-201).
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
   bot por nivel (`src/systems/ventajas.js`). Los roles de administración ya solo dan acceso a canales.
 - **Releases por versión**: desde #835 cada PR `developer → main` es una release con versión `vX.Y.Z` en `package.json`,

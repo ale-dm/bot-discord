@@ -1,3 +1,29 @@
+## 2027-01-02 (🍿 Panel admin: Seerr por filas, #1364)
+
+- **🍿 Seerr por filas en Components V2** en `src/adminPanel/seerrVistas.js` (la lógica, los formularios, los ids de
+  siempre y la auditoría siguen en `seerr.js`): la **portada** lleva su cabecera dibujada **SEERR** y una fila por
+  ajuste con su estado y su botón: 🔌 **Conexión** (servidor, si está configurado o falta la URL/clave, y **Test
+  conexión**), 🔢 **Límite diario** (valor en `/día` o **0 (sin límite)** y **Límite diario**), 🔔 **Avisos al llegar**
+  (sí por mencionar en el canal de novedades, por DM o no, y **Avisar** / **No avisar**) y 📺 **Canales permitidos**
+  (la lista o **todos (sin restricción)**, resumida si son muchísimos, y **Abrir ▸**); debajo la explicación de la
+  atribución y, en la última fila, solo **🔄 Refrescar** y **◀ Panel principal**. **📺 Canales de Seerr** enseña el
+  estado (lista paginada si es enorme) y una fila por acción (**📺 Permitir canal**, **➖ Quitar canal** y
+  **🧹 Sin restricción**, deshabilitadas las que no aplican); **📺 Permitir canal** abre un prompt V2 con su selector de
+  canal y **◀ Canales**. El test de conexión, permitir canal, quitar canal, sin restricción, límite guardado o
+  inválido y los avisos salen en V2 con **título corto**, el motivo o resultado en el detalle y vuelta a su pantalla
+  (el error de la excepción nunca va en el título); se conservan los modales, los `customId` de siempre (también
+  `paneladmin_seerr_home_p_N`), los permisos, las reglas y la auditoría. Todo cabe en 40 componentes y 4.000
+  caracteres contando etiquetas.
+- **Tests, muestras y documentación**: nuevo `tests/adminPanel1364.test.js` (portada por filas, sin configurar, límite
+  0 y valores inválidos, canales sin/con canales, prompt y selector, test correcto/fallido/sin respuesta, avisos doble
+  pulsación, modales intactos, ids anteriores, permisos, 100 canales paginados y límites V2) y actualizado
+  `tests/seerrPanelCobertura.test.js` a V2. Ampliado `scripts/muestra-paneladmin.js` (con `--solo-1364` y la ejecución
+  completa llamando también a `guardarPanel1364`) con las muestras en
+  `/var/tmp/dev/opencode/muestras-1364-1798897269/` (`1364-01-seerr-home` a `1364-18-seerr-home-muchos-canales`, PNG y
+  HTML). Actualizados `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md` (fase 7 cerrada, siguiente la fase 8
+  #1365-#1369), `docs/planificacion/TAREAS.md` (T-201) y el mapa del panel. Sin migraciones.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (477 suites, 5.826 tests).
+
 ## 2027-01-02 (🎬 Panel admin: Plex por secciones, #1363)
 
 - **🎬 Plex por secciones en Components V2** en `src/adminPanel/plex/` (la lógica, las reglas, los permisos y la
