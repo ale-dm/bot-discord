@@ -1,5 +1,5 @@
-// 📸 Muestras reales de la portada de /tienda (#1316): cabecera dibujada, portada con su imagen, portada sin imagen
-// (si falla el dibujo), portada sin datos y secciones abiertas con «◀ Secciones». HTML autocontenido y PNG de cada
+// 📸 Muestras reales de /tienda (#1316-#1319): portada, catálogo, inventario, confirmación de compra y compra realizada
+// con sus fichas dibujadas (y respaldo sin imagen), más la lámina de cada tipo y rareza. HTML autocontenido y PNG de cada
 // pantalla, sacados de los payloads de verdad con datos inventados (BD en memoria, sin Discord). Uso:
 //   node scripts/muestra-tienda-paneles.js /ruta/temporal/fuera-del-repo
 const fs = require("fs");
@@ -17,6 +17,7 @@ fs.mkdirSync(process.env.LOG_DIR, { recursive: true });
 fs.mkdirSync(process.env.DATA_DIR, { recursive: true });
 
 const { renderAsync } = require("@resvg/resvg-js");
+const { texto } = require("../src/systems/casino/dibujo");
 const { htmlDe, svgDe } = require("./muestra-perfil-paneles");
 const { prepararImagen } = require("../src/paneles/perfil/imagen");
 const dibujo = require("../src/paneles/tiendaDibujo");
@@ -26,6 +27,7 @@ const extras = require("../src/paneles/tiendaExtras");
 const tienda = require("../src/systems/tienda");
 const dinero = require("../src/systems/dinero");
 const deseos = require("../src/systems/tiendaDeseos");
+const guildSettings = require("../src/systems/guildSettings");
 const db = require("../src/core/db");
 
 const G = "g-muestra-tienda-1316";
@@ -34,6 +36,7 @@ const ANA = "muestra-ana";
 const OTRO = "muestra-otro";
 const VACIO = "muestra-vacio";
 const SIN_USABLES = "muestra-sin-usables";
+const SIN_SALDO = "muestra-sin-saldo";
 const FUENTES = {
     font: {
         fontFiles: [
@@ -80,6 +83,8 @@ function prepararDatos() {
     cuenta(OTRO);
     cuenta(VACIO, 1000);
     cuenta(SIN_USABLES);
+    cuenta(SIN_SALDO, 100);
+    db.prepare("UPDATE banco SET saldo = 8000 WHERE userId = ?").run(SIN_SALDO);
     const nombres = [
         "Espada del Alba",
         "Escudo del robledal",
@@ -178,8 +183,62 @@ async function guardarPantalla(nombre, titulo, payload) {
     console.log(`${nombre}.html · ${nombre}.png`);
 }
 
+const TIPOS_LAMINA = [
+    ["arma", "Espada del Alba"],
+    ["armadura", "Escudo del robledal"],
+    ["consumible", "Poción roja"],
+    ["moneda", "Moneda de oro"],
+    ["rol", "Corona de musgo"],
+    ["coleccionable", "Libro prohibido"],
+    ["otro", "Caja misteriosa"],
+];
+const RAREZAS_LAMINA = ["común", "raro", "épico", "legendario", null];
+
+/** Lámina con la ficha dibujada de cada tipo y rareza, renderizada desde `dibujarObjeto`. */
+async function guardarLaminaObjetos() {
+    const columnas = 4;
+    const anchoTarjeta = 340;
+    const altoTarjeta = Math.round((anchoTarjeta * dibujo.ALTO_OBJETO) / dibujo.ANCHO_OBJETO);
+    const anchoCelda = 360;
+    const altoCelda = altoTarjeta + 42;
+    const total = TIPOS_LAMINA.length * RAREZAS_LAMINA.length;
+    const filas = Math.ceil(total / columnas);
+    const ancho = columnas * anchoCelda + 40;
+    const alto = filas * altoCelda + 50;
+    const piezas = [];
+    let i = 0;
+    for (const [tipo, nombre] of TIPOS_LAMINA) {
+        for (const rareza of RAREZAS_LAMINA) {
+            const png = await dibujo.renderizarObjeto({ tipo, rareza, nombre });
+            const x = 20 + (i % columnas) * anchoCelda;
+            const y = 24 + Math.floor(i / columnas) * altoCelda;
+            piezas.push(
+                `<image x="${x}" y="${y}" width="${anchoTarjeta}" height="${altoTarjeta}" href="data:image/png;base64,${png.toString("base64")}"/>`,
+            );
+            piezas.push(
+                texto({
+                    x: x + 4,
+                    y: y + altoTarjeta + 22,
+                    texto: `${tipo} · ${rareza || "sin rareza"}`,
+                    tamano: 15,
+                    color: "#f4ecd8",
+                    peso: 700,
+                    ancla: "start",
+                }),
+            );
+            i++;
+        }
+    }
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${ancho}" height="${alto}"><rect width="100%" height="100%" fill="#160a26"/>${piezas.join("")}</svg>`;
+    const png = Buffer.from((await renderAsync(svg, FUENTES)).asPng());
+    fs.writeFileSync(path.join(outDir, "17-lamina-objetos.png"), png);
+    console.log("17-lamina-objetos.png");
+}
+
 async function main() {
     prepararDatos();
+    guildSettings.setSetting(G, "tienda.buy_cooldown_sec", 5);
+    guildSettings.setSetting(G, "tienda.daily_limit", 10);
     const datosCabecera = {
         titulo: "TIENDA DEL SERVIDOR",
         detalle: "Compra, vende y gestiona tus objetos",
@@ -259,6 +318,40 @@ async function main() {
         "Tienda · Catálogo vacío",
         await payloadConImagen(paneles.buildTiendaPage([], 1, false, {})),
     );
+    const espada = tienda.itemsTienda().find((i) => i.nombre === "Espada del Alba");
+    const cfgTienda = guildSettings.getSettings(G).tienda;
+    const conImagenDe = async (payload, userId = ANA) =>
+        payloadConImagen(payload, {
+            ...interaccionMuestra,
+            user: { id: userId },
+            member: { id: userId },
+        });
+    await guardarPantalla(
+        "12-confirmacion-compra",
+        "Tienda · Confirmar compra",
+        await conImagenDe(paneles.buildConfirmacion(espada, 12500, cfgTienda, OTRO), OTRO),
+    );
+    await guardarPantalla(
+        "13-confirmacion-sin-saldo",
+        "Tienda · Confirmar compra sin saldo (con Sacar del banco)",
+        await conImagenDe(paneles.buildConfirmacion(espada, 100, cfgTienda, SIN_SALDO), SIN_SALDO),
+    );
+    await guardarPantalla(
+        "14-compra-realizada",
+        "Tienda · Compra realizada",
+        await conImagenDe(paneles.buildCompraRealizada(espada, "", 12500 - espada.precio)),
+    );
+    await guardarPantalla(
+        "15-confirmacion-sin-imagen",
+        "Tienda · Confirmar compra sin imagen (si falla el dibujo)",
+        paneles.buildConfirmacion(espada, 12500, cfgTienda, ANA, { sinDibujo: true }),
+    );
+    await guardarPantalla(
+        "16-compra-realizada-sin-imagen",
+        "Tienda · Compra realizada sin imagen (si falla el dibujo)",
+        paneles.buildCompraRealizada(espada, "", 12500 - espada.precio, { sinDibujo: true }),
+    );
+    await guardarLaminaObjetos();
     console.log(`Guardadas en ${outDir}`);
 }
 

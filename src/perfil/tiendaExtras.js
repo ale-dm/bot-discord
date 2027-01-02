@@ -4,6 +4,7 @@
 const { efimero: privado } = require("../discord/respuestas");
 const panel = require("../paneles/tiendaExtras");
 const panelTienda = require("../paneles/tienda");
+const { responderPantalla } = require("./tiendaRespuesta");
 const { interaccionV2 } = require("../paneles/v2");
 const tienda = require("../systems/tienda");
 const regalo = require("../systems/objetosRegalo");
@@ -62,8 +63,11 @@ async function alternarDeseo(i, tiendaId) {
     const r = deseos.alternar(i.user.id, tiendaId);
     if (!r.ok) return i.reply(privado(r.mensaje));
     const item = tienda.itemTienda(tiendaId);
+    if (!item) return i.update({ content: "❌ Objeto no encontrado.", allowedMentions: { parse: [] } });
     const cfg = guildSettings.getSettings(i.guildId).tienda;
-    return i.update(panelTienda.buildConfirmacion(item, tienda.saldoDe(i.user.id), cfg, i.user.id));
+    return responderPantalla(i, () => panelTienda.buildConfirmacion(item, tienda.saldoDe(i.user.id), cfg, i.user.id), {
+        edicion: true,
+    });
 }
 
 async function comprarOferta(i, ofertaId) {

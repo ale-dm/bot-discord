@@ -126,6 +126,7 @@ test("todas las pantallas de la tienda se ven en V2 al pulsar un mensaje publica
     );
 
     jest.spyOn(dibujo, "renderizarCabecera").mockResolvedValue(Buffer.from("png-de-prueba"));
+    jest.spyOn(dibujo, "renderizarObjeto").mockResolvedValue(Buffer.from("png-objeto-de-prueba"));
     const botones = [
         `tienda_confirmar_${tiendaId}`,
         "tienda_volver_1",
@@ -140,7 +141,7 @@ test("todas las pantallas de la tienda se ven en V2 al pulsar un mensaje publica
         const i = interaccion(u, customId);
         await comando.handleButton(null, i).catch(() => {});
         if (i.update.mock.calls.length === 0 && i.editReply.mock.calls.length === 0) await extras.handleButton(null, i);
-        const conImagen = customId === "tienda_volver_1" || customId === "tienda_inv_1";
+        const conImagen = customId === "tienda_volver_1" || customId === "tienda_inv_1" || customId === `tienda_confirmar_${tiendaId}`;
         expect({ id: customId, update: i.update.mock.calls.length, editReply: i.editReply.mock.calls.length }).toEqual({
             id: customId,
             update: conImagen ? 0 : 1,
@@ -190,15 +191,18 @@ test("si Discord no deja editar un mensaje antiguo, la pantalla se abre en un me
     const u = nuevoUsuario();
     const obj = nuevoObjeto("Objeto de caída");
     const tiendaId = aLaVenta(obj, 100);
+    jest.spyOn(dibujo, "renderizarObjeto").mockResolvedValue(Buffer.from("png-objeto-de-prueba"));
     const rechaza = jest.fn(async () => {
         throw new Error("Discord: Components V2 no se puede editar en este mensaje");
     });
 
-    const confirmar = interaccion(u, `tienda_confirmar_${tiendaId}`, { update: rechaza });
+    const confirmar = interaccion(u, `tienda_confirmar_${tiendaId}`, { editReply: rechaza });
     await comando.handleButton(null, confirmar);
-    expect(confirmar.update).toHaveBeenCalledTimes(1);
-    expect(confirmar.reply).toHaveBeenCalledTimes(1);
-    const privado = confirmar.reply.mock.calls[0][0];
+    expect(confirmar.update).not.toHaveBeenCalled();
+    expect(confirmar.deferUpdate).toHaveBeenCalledTimes(1);
+    expect(confirmar.editReply).toHaveBeenCalledTimes(1);
+    expect(confirmar.followUp).toHaveBeenCalledTimes(1);
+    const privado = confirmar.followUp.mock.calls[0][0];
     comprobarV2(privado);
     expect(privado.flags & EPHEMERAL).toBe(EPHEMERAL);
     expect(texto(privado)).toContain("## ¿Confirmar compra?");
@@ -216,6 +220,7 @@ test("si Discord no deja editar un mensaje antiguo, la pantalla se abre en un me
 });
 
 test("pulsar dos veces comprar no cobra ni entrega dos veces, y otra persona no puede pulsar", async () => {
+    jest.spyOn(dibujo, "renderizarObjeto").mockResolvedValue(Buffer.from("png-objeto-de-prueba"));
     const vendedor = nuevoUsuario();
     const u = nuevoUsuario(1000);
     const obj = nuevoObjeto("Objeto único de doble clic", { descripcion: "solo uno" });
@@ -236,7 +241,9 @@ test("pulsar dos veces comprar no cobra ni entrega dos veces, y otra persona no 
     expect(dinero.efectivo(u)).toBe(750);
     expect(cantidadInventario(u, obj)).toBe(1);
     expect(db.prepare("SELECT stock FROM tienda WHERE id = ?").get(tiendaId).stock).toBe(0);
-    const textos = [texto(i1.update.mock.calls[0][0]), texto(i2.update.mock.calls[0][0])];
+    expect(i1.deferUpdate).toHaveBeenCalledTimes(1);
+    expect(i1.editReply).toHaveBeenCalledTimes(1);
+    const textos = [texto(i1.editReply.mock.calls[0][0]), texto(i2.update.mock.calls[0][0])];
     expect(textos.filter((t) => t.includes("¡Compra realizada!"))).toHaveLength(1);
     expect(textos.some((t) => t.includes("Ya estás procesando"))).toBe(true);
 
@@ -244,6 +251,8 @@ test("pulsar dos veces comprar no cobra ni entrega dos veces, y otra persona no 
     await comando.handleButton(null, i3);
     expect(dinero.efectivo(u)).toBe(750);
     expect(cantidadInventario(u, obj)).toBe(1);
-    expect(texto(i3.update.mock.calls[0][0])).toMatch(/agotado/);
+    expect(i3.deferUpdate).toHaveBeenCalledTimes(1);
+    expect(i3.update).not.toHaveBeenCalled();
+    expect(texto(i3.editReply.mock.calls[0][0])).toMatch(/agotado/);
     expect(tienda.itemTienda(tiendaId).stock).toBe(0);
 });

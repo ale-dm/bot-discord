@@ -99,6 +99,7 @@ beforeEach(() => {
     db.prepare("DELETE FROM tienda").run();
     limpiarCachesImagen();
     jest.spyOn(dibujo, "renderizarCabecera").mockResolvedValue(Buffer.from("png-de-prueba"));
+    jest.spyOn(dibujo, "renderizarObjeto").mockResolvedValue(Buffer.from("png-objeto"));
 });
 
 afterEach(() => {
@@ -193,13 +194,17 @@ test("comprar desde la fila abre la confirmación del objeto correcto con filtro
     // Pulsar Comprar de la fila abre la confirmación de ese objeto (no de otro).
     const comprar = interaccion(u, comprasPag2[0].custom_id);
     await comando.handleButton(null, comprar);
-    const confirmacion = comprobarV2(comprar.update.mock.calls[0][0], "confirmación desde la fila");
+    expect(comprar.followUp).not.toHaveBeenCalled();
+    const confirmacion = comprobarV2(comprar.editReply.mock.calls[0][0], "confirmación desde la fila");
+    expect(comprar.deferUpdate).toHaveBeenCalledTimes(1);
+    expect(comprar.update).not.toHaveBeenCalled();
     expect(confirmacion.content).toBeNull();
     expect(confirmacion.embeds).toEqual([]);
     expect(texto(confirmacion)).toContain("## ¿Confirmar compra?");
     expect(texto(confirmacion)).toContain("**Arma 5**");
     expect(texto(confirmacion)).not.toContain("Arma 1");
     expect(ids(confirmacion)).toContain(`tienda_comprar_${ids5[4]}`);
+    expect(confirmacion.files[0].name).toMatch(/^tienda-objeto-/);
 
     // Cancelar vuelve al catálogo con el filtro puesto (página 1).
     const cancelar = interaccion(u, "tienda_cancelar");
@@ -216,9 +221,11 @@ test("pulsar dos veces seguidas Comprar en la fila solo abre la confirmación la
     const i2 = interaccion(u, `tienda_confirmar_${id}`);
     await Promise.all([comando.handleButton(null, i1), comando.handleButton(null, i2)]);
     for (const i of [i1, i2]) {
-        expect(i.update).toHaveBeenCalledTimes(1);
-        expect(texto(i.update.mock.calls[0][0])).toContain("## ¿Confirmar compra?");
-        expect(ids(i.update.mock.calls[0][0])).toContain(`tienda_comprar_${id}`);
+        expect(i.deferUpdate).toHaveBeenCalledTimes(1);
+        expect(i.editReply).toHaveBeenCalledTimes(1);
+        expect(i.update).not.toHaveBeenCalled();
+        expect(texto(i.editReply.mock.calls[0][0])).toContain("## ¿Confirmar compra?");
+        expect(ids(i.editReply.mock.calls[0][0])).toContain(`tienda_comprar_${id}`);
     }
     expect(dinero.efectivo(u)).toBe(1000);
     expect(db.prepare("SELECT COUNT(*) AS n FROM inventario WHERE userId = ?").get(u).n).toBe(0);
@@ -314,11 +321,14 @@ test("los botones del catálogo ya publicados convierten el mensaje y abren la c
     };
     const confirmar = interaccion(u, `tienda_confirmar_${id}`, { message: viejo });
     await comando.handleButton(null, confirmar);
-    const confirmacion = comprobarV2(confirmar.update.mock.calls[0][0], "confirmar desde mensaje viejo");
+    expect(confirmar.deferUpdate).toHaveBeenCalledTimes(1);
+    expect(confirmar.update).not.toHaveBeenCalled();
+    const confirmacion = comprobarV2(confirmar.editReply.mock.calls[0][0], "confirmar desde mensaje viejo");
     expect(confirmacion.content).toBeNull();
     expect(confirmacion.embeds).toEqual([]);
     expect(texto(confirmacion)).toContain("## ¿Confirmar compra?");
     expect(texto(confirmacion)).toContain("Objeto antiguo");
+    expect(confirmacion.files[0].name).toMatch(/^tienda-objeto-/);
 
     const ver = interaccion(u, "tienda_volver_1", { message: viejo });
     await comando.handleButton(null, ver);

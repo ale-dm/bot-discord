@@ -28,6 +28,48 @@ test("la cabecera dibuja título, detalle, servidor e icono sin romper con emoji
     expect(dibujo.dibujarCabecera({}, { soloFondo: true })).not.toContain("<text");
 });
 
+test("la ficha del objeto dibuja su nombre, rareza y un dibujo por tipo, con genérico si no lo conoce", () => {
+    const tipos = {
+        arma: 'points="-10,-86 0,-104 10,-86"',
+        armadura: "Q46 -58",
+        consumible: "#c0392b",
+        moneda: 'stroke="#8a6a1f"',
+        rol: "L0 -58",
+        coleccionable: "#6f442e",
+        desconocido: ">?<",
+    };
+    for (const [tipo, marca] of Object.entries(tipos)) {
+        const svg = dibujo.dibujarObjeto({ tipo, rareza: "legendario", nombre: `Objeto ${tipo} 🛒` });
+        expect(svg).toContain("<svg");
+        expect(svg).toContain(marca);
+        expect(svg).toContain(`Objeto ${tipo}`.toUpperCase());
+        expect(svg).toContain("LEGENDARIO");
+        expect(svg).toContain("#f1c40f");
+        expect(svg).not.toContain("🛒");
+    }
+    for (const [rareza, color] of [
+        ["común", "#95a5a6"],
+        ["raro", "#3498db"],
+        ["épico", "#9b59b6"],
+        ["legendario", "#f1c40f"],
+        [null, "#2980b9"],
+    ]) {
+        const svg = dibujo.dibujarObjeto({ tipo: "arma", rareza, nombre: "Prueba" });
+        expect(svg).toContain(color);
+    }
+    const largo = dibujo.dibujarObjeto({ tipo: "arma", rareza: "raro", nombre: "N".repeat(300) });
+    expect(largo).toContain("…");
+    expect(largo).not.toContain("N".repeat(100));
+    expect(dibujo.dibujarObjeto({})).toContain("<svg");
+});
+
+test("la ficha del objeto se renderiza a un PNG de 700x180", async () => {
+    const png = await dibujo.renderizarObjeto({ tipo: "arma", rareza: "raro", nombre: "Espada del Alba" });
+    expect(png.slice(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
+    expect(png.readUInt32BE(16)).toBe(dibujo.ANCHO_OBJETO);
+    expect(png.readUInt32BE(20)).toBe(dibujo.ALTO_OBJETO);
+});
+
 test("la cabecera se renderiza a un PNG de 700 px de ancho", async () => {
     const png = await dibujo.renderizarCabecera({
         titulo: "TIENDA DEL SERVIDOR",

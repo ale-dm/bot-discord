@@ -98,10 +98,13 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   respuesta antes de dibujar. La fase 2 sigue con #1318, en `developer`: el inventario lleva cabecera dibujada (cuántos
   objetos y cuántos se pueden usar), un objeto por fila con «✨ Usar» (usables) o «🎁 Gestionar» (el resto) y
   «🎁 Gestionar» abajo solo si la página tiene usables, manteniendo filtros, búsqueda, páginas y los botones `inv_*`
-  publicados. Quedan las fases 2 a 5 (#1319-#1326) con el diseño de las muestras aprobadas de
-  `docs/planificacion/diseno/tienda/` y `scripts/muestra-tienda.js`: tienda (confirmación, mercado y gestionar, mis
-  compras y mis deseos), subastas (lista por filas y ficha con el lote), préstamos (portada con el del Duende y ficha y
-  propuesta con dibujo) y el barrido de luz en portadas y ficha. La fase 1 no rediseñó ni añadió imágenes.
+  publicados. La fase 2 sigue con #1319, en `developer`: la confirmación y la compra realizada enseñan la ficha dibujada
+  del objeto (nombre, rareza y dibujo por tipo, con genérico si no se conoce; la imagen del catálogo queda como miniatura),
+  con precio, stock y efectivo antes de confirmar, respuesta antes de dibujar y respaldo sin imagen; «💵 Sacar del banco»
+  vuelve a la confirmación con su imagen. Quedan las fases 2 a 5 (#1320-#1326) con el diseño de las muestras aprobadas de
+  `docs/planificacion/diseno/tienda/` y `scripts/muestra-tienda.js`: tienda (mercado y gestionar, mis compras y mis
+  deseos), subastas (lista por filas y ficha con el lote), préstamos (portada con el del Duende y ficha y propuesta con
+  dibujo) y el barrido de luz en portadas y ficha. La fase 1 no rediseñó ni añadió imágenes.
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
   bot por nivel (`src/systems/ventajas.js`). Los roles de administración ya solo dan acceso a canales.
 - **Releases por versión**: desde #835 cada PR `developer → main` es una release con versión `vX.Y.Z` en `package.json`,
