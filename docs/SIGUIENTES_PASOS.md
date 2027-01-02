@@ -167,8 +167,13 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   reglas y auditoría. #1354 rehace por filas 🤖 Duende IA (modelo, canal permitido, mensajes solos, tono, voz con
   **▶️ Escuchar** y probabilidad por canal, más accesos a Apodos, Perfiles y Pronunciación) y 🎯 Probabilidad por canal
   en filas paginadas con **➖ Quitar** y vuelta a la página de su canal desde los formularios; conserva ids, permisos,
-  auditoría y `responderAlOrigen`. Sigue la fase 5 (#1355, apodos/perfiles/pronunciación) y las pruebas manuales en
-  Discord (T-181 a T-191).
+  auditoría y `responderAlOrigen`. #1355 rehace por filas 🏷️ Apodos (una fila por persona con **➕ Apodo** o **👁️ Ver**
+  si se recortan, paginadas de 6 en 6, quitar con confirmación y vuelta), 🧠 Perfiles (una fila por perfil con **Ver ▸**,
+  ficha por secciones paginada sin recortes, borrado con confirmación y vuelta y alta de cualquier persona) y
+  🗣️ Pronunciación (una fila por entrada con **✏️ Cambiar**, paginadas de 5 en 5, quitar con confirmación y vuelta a
+  la página de la entrada cambiada), conservando ids, permisos, reglas y auditoría; también acorta los subtítulos de
+  Niveles → Usuarios y Probabilidad por canal que salían con «…». Sigue la fase 5 (#1356, cripto, casino, tienda, ACL
+  y logros; después #1357, sugerencias, tickets, autoroles y sorteos) y las pruebas manuales en Discord (T-181 a T-192).
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
   bot por nivel (`src/systems/ventajas.js`). Los roles de administración ya solo dan acceso a canales.
 - **Releases por versión**: desde #835 cada PR `developer → main` es una release con versión `vX.Y.Z` en `package.json`,

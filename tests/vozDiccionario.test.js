@@ -24,6 +24,7 @@ const probar = require("../src/paneles/voz/probar");
 const guardarSonido = require("../src/paneles/voz/guardarSonido");
 const { IDS } = require("../src/paneles/voz/constantes");
 const paneladmin = require("../src/commands/admin/paneladmin");
+const { texto, ids: idsDe, botones: botonesDe } = require("./helpers/v2");
 
 const G = "g-voz-diccionario";
 const G2 = "g-voz-diccionario-2";
@@ -311,21 +312,22 @@ const auditFila = (action) => {
 };
 
 describe("panel admin → Config Global → Duende → Pronunciación (#708)", () => {
-    test("la pantalla lista las entradas, con tope y sin permitir menciones", () => {
+    test("la pantalla lista las entradas en filas con su acción, con tope y sin permitir menciones", () => {
         vozDiccionario.guardar(G, { escrito: "@everyone", pronunciado: "<@123>" });
         const p = duendeDiccionario.buildDiccionarioPanel(G);
         expect(p.allowedMentions).toEqual({ parse: [] });
-        expect(p.embeds[0].data.title).toBe("🗣️ Pronunciación");
-        expect(p.embeds[0].data.description).toContain("@everyone → <@123>");
-        const ids = p.components.flatMap((f) => f.components.map((b) => b.data.custom_id));
-        expect(ids).toEqual(
+        const t = texto(p);
+        expect(t).toContain("Pronunciación");
+        expect(t).toContain("@everyone → <@123>");
+        expect(idsDe(p)).toEqual(
             expect.arrayContaining([
                 "paneladmin_cfg_duende_dicc_add",
                 "paneladmin_cfg_duende_dicc_edit",
                 "paneladmin_cfg_duende_dicc_remove",
             ]),
         );
-        expect(p.components[0].components[2].data.disabled).toBe(false);
+        expect(idsDe(p).some((id) => id.startsWith("paneladmin_cfg_duende_dicc_editrow_"))).toBe(true);
+        expect(botonesDe(p).find((b) => b.custom_id === "paneladmin_cfg_duende_dicc_add").disabled).toBe(false);
     });
 
     test("añadir: abre formulario, guarda con auditoría y rechaza la entrada duplicada", async () => {
@@ -342,7 +344,7 @@ describe("panel admin → Config Global → Duende → Pronunciación (#708)", (
         });
         await handleSettingsModal(guarda);
         expect(vozDiccionario.listar(G)).toEqual([expect.objectContaining({ escrito: "Ana", pronunciado: "Mariana" })]);
-        expect(guarda.update.mock.calls[0][0].embeds[0].data.description).toContain("Añadida **Ana** → «Mariana»");
+        expect(texto(guarda.update.mock.calls[0][0])).toContain("Añadida **Ana** → «Mariana»");
         expect(auditFila("duende.diccionario.add")).toMatchObject({
             details: expect.objectContaining({ escrito: "Ana", pronunciado: "Mariana" }),
         });
@@ -386,7 +388,7 @@ describe("panel admin → Config Global → Duende → Pronunciación (#708)", (
         });
     });
 
-    test("quitar: eliges la entrada y la borra con auditoría", async () => {
+    test("quitar: eliges la entrada, pide confirmación y al confirmar la borra con auditoría", async () => {
         const e = vozDiccionario.guardar(G, { escrito: "Luis", pronunciado: "Luisito" }).entrada;
         const boton = interaccionAdmin({ customId: "paneladmin_cfg_duende_dicc_remove" });
         await handleSettingsButton(boton);
@@ -395,8 +397,16 @@ describe("panel admin → Config Global → Duende → Pronunciación (#708)", (
 
         const elige = interaccionAdmin({ customId: "paneladmin_cfg_duende_dicc_remove_sel", values: [String(e.id)] });
         await handleSettingsStringSelect(elige);
+        const peticion = elige.update.mock.calls[0][0];
+        expect(vozDiccionario.obtener(G, e.id)).not.toBeNull();
+        expect(texto(peticion)).toContain("¿Quitar **Luis**");
+        expect(texto(peticion)).toContain("«Luisito»");
+        const confirmarId = idsDe(peticion).find((id) => id.startsWith("paneladmin_cfg_duende_dicc_removeok_"));
+
+        const conf = interaccionAdmin({ customId: confirmarId });
+        await handleSettingsButton(conf);
         expect(vozDiccionario.obtener(G, e.id)).toBeNull();
-        expect(elige.update.mock.calls[0][0].embeds[0].data.description).toContain("Quitada **Luis**");
+        expect(texto(conf.update.mock.calls[0][0])).toContain("Quitada **Luis**");
         expect(auditFila("duende.diccionario.remove")).toMatchObject({
             details: expect.objectContaining({ escrito: "Luis", pronunciado: "Luisito" }),
         });
@@ -404,9 +414,10 @@ describe("panel admin → Config Global → Duende → Pronunciación (#708)", (
 
     test("sin entradas, cambiar y quitar avisan y están deshabilitados", async () => {
         const p = duendeDiccionario.buildDiccionarioPanel(G);
-        const botones = p.components[0].components;
-        expect(botones[1].data.disabled).toBe(true);
-        expect(botones[2].data.disabled).toBe(true);
+        const bots = botonesDe(p);
+        expect(bots.find((b) => b.custom_id === "paneladmin_cfg_duende_dicc_add").disabled).toBe(false);
+        expect(bots.find((b) => b.custom_id === "paneladmin_cfg_duende_dicc_edit").disabled).toBe(true);
+        expect(bots.find((b) => b.custom_id === "paneladmin_cfg_duende_dicc_remove").disabled).toBe(true);
         const i = interaccionAdmin({ customId: "paneladmin_cfg_duende_dicc_edit" });
         await handleSettingsButton(i);
         expect(i.reply.mock.calls[0][0].content).toBe("No hay entradas en el diccionario.");

@@ -4,18 +4,13 @@
 const db = require("../src/core/db");
 const perfiles = require("../src/systems/duende/perfiles");
 const panel = require("../src/adminPanel/perfilesDuende");
+const { texto, ids, selects } = require("./helpers/v2");
 
 const aJson = (payload) => ({
     ...payload,
     embeds: (payload.embeds || []).map((e) => e.toJSON()),
     components: (payload.components || []).map((c) => c.toJSON()),
 });
-const tamañoEmbed = (e) =>
-    (e.title || "").length +
-    (e.description || "").length +
-    (e.footer?.text || "").length +
-    (e.fields || []).reduce((n, f) => n + f.name.length + f.value.length, 0);
-
 function fake(customId, extra = {}) {
     const r = { customId, guildId: "g1", user: { id: "admin" }, respuestas: [] };
     r.update = async (p) => r.respuestas.push(["update", aJson(p)]);
@@ -34,18 +29,25 @@ beforeEach(() => {
     id = perfiles.perfilPorDiscordId("123456789012345678").id;
 });
 
-test("la ficha muestra todo y cabe en un embed aunque el perfil esté lleno", async () => {
+test("la ficha sale en V2 por secciones, con el aviso de que se corta lo largo", async () => {
     const i = fake("paneladmin_perfiles_pick", { values: [String(id)] });
     expect(await panel.handlePerfilesStringSelect(i)).toBe(true);
     const [tipo, msg] = i.respuestas[0];
     expect(tipo).toBe("update");
-    const e = msg.embeds[0];
-    expect(tamañoEmbed(e)).toBeLessThanOrEqual(6000);
-    const campos = Object.fromEntries(e.fields.map((f) => [f.name.split(" ")[0], f.value]));
-    expect(campos.Discord).toContain("123456789012345678");
-    expect(campos.Username).toContain("raul_02");
-    expect(campos.Nombre).toBe("Raúl");
-    expect(campos.Lo).toMatch(/se corta/);
+    const paginas = [texto(msg)];
+    for (let p = 1; p < 10; p++) {
+        const j = fake(`paneladmin_perfiles_pagina_${id}_${p}`);
+        await panel.handlePerfilesButton(j);
+        paginas.push(texto(j.respuestas[0][1]));
+    }
+    const t = paginas.join("\n");
+    expect(t).toContain("123456789012345678");
+    expect(t).toContain("raul_02");
+    expect(t).toContain("### 👤 Nombre\nRaúl");
+    expect(t).toContain("### 📝 Descripción");
+    expect(t).toContain("### 🏷️ Apodos");
+    expect(t).toContain("### 🗒️ Notas");
+    expect(t).toMatch(/se corta/);
 });
 
 test("Editar todo abre un formulario con los cinco campos rellenos", async () => {
@@ -106,8 +108,8 @@ test("editar un perfil con más de 15 notas las conserva", async () => {
     await panel.handlePerfilesModal(i);
     expect(perfiles.perfilPorId(id).notas).toHaveLength(25);
     expect(perfiles.perfilPorId(id).notas.at(-1)).toBe("nota editada 24");
-    expect(i.respuestas[0][1].content).toContain("✅ Guardado.");
-    expect(i.respuestas[0][1].content).not.toContain("Solo se guardan");
+    expect(texto(i.respuestas[0][1])).toContain("✅ Guardado.");
+    expect(texto(i.respuestas[0][1])).not.toContain("Solo se guardan");
 });
 
 test("un Discord ID inválido o de otro perfil no guarda nada", async () => {
@@ -126,19 +128,24 @@ test("un Discord ID inválido o de otro perfil no guarda nada", async () => {
 test("elegir a alguien sin perfil se lo crea, y el selector lista los existentes", async () => {
     const sel = fake("paneladmin_perfiles_elegir");
     await panel.handlePerfilesButton(sel);
-    expect(sel.respuestas[0][1].components[0].components[0].options[0].label).toBe("Raúl");
+    expect(sel.respuestas[0][0]).toBe("reply");
+    expect(selects(sel.respuestas[0][1])[0].options[0].label).toBe("Raúl");
 
     const nuevo = { id: "222222222222222222", username: "ana", globalName: "Ana" };
     const i = fake("paneladmin_perfiles_user", { users: { first: () => nuevo } });
     await panel.handlePerfilesUserSelect(i);
     expect(perfiles.perfilPorDiscordId("222222222222222222")).toMatchObject({ name: "Ana", username: "ana" });
-    expect(i.respuestas[0][1].content).toMatch(/Perfil creado/);
+    expect(texto(i.respuestas[0][1])).toMatch(/Perfil creado/);
 });
 
 test("borrar pide confirmación y luego borra", async () => {
     const i = fake(`paneladmin_perfiles_borrar_${id}`);
     await panel.handlePerfilesButton(i);
     expect(perfiles.perfilPorId(id)).not.toBeNull();
+    expect(texto(i.respuestas[0][1])).toContain("¿Borrar el perfil entero");
+    expect(ids(i.respuestas[0][1])).toEqual(
+        expect.arrayContaining([`paneladmin_perfiles_borrarok_${id}`, `paneladmin_perfiles_volver_${id}`]),
+    );
     await panel.handlePerfilesButton(fake(`paneladmin_perfiles_borrarok_${id}`));
     expect(perfiles.perfilPorId(id)).toBeNull();
 });
@@ -147,9 +154,10 @@ test("cancelar el borrado vuelve a la ficha; un perfil que ya no existe avisa", 
     const i = fake(`paneladmin_perfiles_volver_${id}`);
     expect(await panel.handlePerfilesButton(i)).toBe(true);
     expect(i.respuestas[0][0]).toBe("update");
-    expect(i.respuestas[0][1].embeds[0].title).toBe("🧠 Perfil de Raúl");
+    expect(texto(i.respuestas[0][1])).toContain("## 🧠 Perfil de Raúl");
 
     const perdido = fake("paneladmin_perfiles_volver_999999");
     expect(await panel.handlePerfilesButton(perdido)).toBe(true);
-    expect(perdido.respuestas[0][1].content).toBe("❌ Ese perfil ya no existe.");
+    expect(texto(perdido.respuestas[0][1])).toContain("❌ Ese perfil ya no existe.");
+    expect(ids(perdido.respuestas[0][1])).toContain("paneladmin_perfiles_home");
 });

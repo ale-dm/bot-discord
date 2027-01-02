@@ -1,49 +1,113 @@
 // Panel admin → Config Global → Duende → Apodos: cómo llama el Duende a cada uno y de qué otras formas se
-// refiere la gente a esa persona (ver systems/apodos.js).
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, UserSelectMenuBuilder, MessageFlags } = require("discord.js");
+// refiere la gente a esa persona (ver systems/apodos.js). La pantalla sale en Components V2 por filas (#1355),
+// con la acción en cada persona, paginación, confirmación al quitar y vuelta a la lista.
+const { ActionRowBuilder, UserSelectMenuBuilder, MessageFlags } = require("discord.js");
 const apodos = require("../systems/apodos");
 const adminAudit = require("../systems/adminAudit");
 const { simpleModal } = require("./common");
-const { paginaDeTexto, filaPaginasTexto, paginaDeId } = require("../paneles/menuPaginado");
+const { CacheLimitada } = require("../core/cacheLimitada");
+const { paginaDeId } = require("../paneles/menuPaginado");
+const {
+    COLOR_ERROR,
+    pantallaConfirmacionAdmin,
+    pantallaResultadoAdmin,
+    responderPantallaAdmin,
+    responderFormulario,
+} = require("./pantallaAdmin");
+const {
+    PAGINAS_APODOS,
+    PREFIJO_FILA,
+    PREFIJO_VER,
+    PREFIJO_VCONFIRMAR,
+    PREFIJO_VOLVER,
+    buildApodosHome,
+    buildDetallePersona,
+} = require("./apodosVista");
 
-const INTRO_APODOS =
-    "**Nombre** (en negrita): cómo llama el Duende a cada uno; si lo escribe en una respuesta, lo convierte en mención.\n" +
-    "**Apodos**: otras formas de referirse a esa persona. Sirven para que entienda de quién habláis " +
-    '("¿qué ha visto el perro?") pero no generan menciones.\n\n';
-const PRESUPUESTO_APODOS = 3000;
+const pendientes = new CacheLimitada({ max: 200 });
+let secuencia = 0;
+const gremioDe = (interaction) => interaction.guild?.name || "";
 
-const lineaPersona = (p) => `• <@${p.discordId}> — **${p.nombre || "(sin nombre)"}**${p.apodos.length ? ` · ${p.apodos.join(", ")}` : ""}`;
+const modalAnadir = (discordId) =>
+    simpleModal(`paneladmin_apodos_add_modal_${discordId}`, "Añadir apodo", [
+        { id: "apodo", label: "Apodo o nombre", placeholder: "coneyo" },
+        { id: "principal", label: "¿Es su nombre? (sí = el Duende le llama así)", placeholder: "no", value: "no", required: false },
+    ]);
 
-function buildApodosHome(guildId, pagina = 0) {
-    const personas = apodos.porPersona(guildId);
-    const lineas = personas.length ? personas.map(lineaPersona).join("\n") : "No hay apodos todavía.";
-    const pag = paginaDeTexto(lineas, PRESUPUESTO_APODOS, pagina);
-    const embed = new EmbedBuilder()
-        .setTitle("🏷️ Apodos del Duende")
-        .setDescription(INTRO_APODOS + pag.texto)
-        .setColor(0x6c5ce7)
-        .setTimestamp();
-    if (pag.paginas > 1) embed.setFooter({ text: `Página ${pag.pagina + 1}/${pag.paginas}` });
+const resultado = (titulo, detalle, interaction, color = undefined) =>
+    pantallaResultadoAdmin({
+        titulo,
+        detalle,
+        ...(color ? { color } : {}),
+        volverId: "paneladmin_apodos_home",
+        volverEtiqueta: "◀ Apodos",
+        gremio: gremioDe(interaction),
+    });
 
-    const row = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("paneladmin_apodos_add").setLabel("➕ Añadir").setStyle(ButtonStyle.Primary),
-        new ButtonBuilder().setCustomId("paneladmin_apodos_remove").setLabel("🗑️ Quitar").setStyle(ButtonStyle.Danger),
-        new ButtonBuilder().setCustomId("paneladmin_apodos_home").setLabel("🔄 Refrescar").setStyle(ButtonStyle.Success),
-        new ButtonBuilder().setCustomId("paneladmin_cfg_duende").setLabel("◀ Duende").setStyle(ButtonStyle.Secondary),
+async function mostrarHome(interaction, { pagina = 0, aviso = "" } = {}) {
+    await responderPantallaAdmin(
+        interaction,
+        () => buildApodosHome(interaction.guildId, { pagina, aviso, gremio: gremioDe(interaction) }),
+        { edicion: true },
     );
-    const paginas = filaPaginasTexto("paneladmin_apodos_home_p_", pag);
-    return { embeds: [embed], components: paginas ? [row, paginas] : [row] };
+}
+
+async function mostrarDetalle(interaction, discordId, pagina = 0) {
+    await responderPantallaAdmin(
+        interaction,
+        () => buildDetallePersona(interaction.guildId, discordId, { pagina, gremio: gremioDe(interaction) }),
+        { edicion: true },
+    );
+}
+
+function guardarPendiente(apodo, dueno) {
+    const token = `t${++secuencia}`;
+    pendientes.set(token, { apodo, dueno });
+    return token;
+}
+
+async function confirmarQuitar(interaction, token) {
+    const pend = pendientes.get(token);
+    pendientes.delete(token);
+    if (!pend) return mostrarHome(interaction, { aviso: "❌ Ese apodo ya no está pendiente; vuelve a intentarlo." });
+    const dueno = apodos.quitar(interaction.guildId, pend.apodo);
+    if (!dueno) return mostrarHome(interaction, { aviso: `❌ No hay ningún apodo "${pend.apodo}".` });
+    adminAudit.logAdminAction({
+        guildId: interaction.guildId,
+        actorId: interaction.user.id,
+        action: "duende.apodo.remove",
+        details: { apodo: pend.apodo, discordId: dueno },
+    });
+    await responderPantallaAdmin(interaction, () => resultado("🗑️ Apodo quitado", `Quitado "${pend.apodo}" de <@${dueno}>.`, interaction), {
+        edicion: true,
+    });
+}
+
+async function abrirConfirmarQuitar(interaction, apodo, dueno) {
+    const token = guardarPendiente(apodo, dueno);
+    await responderFormulario(interaction, () =>
+        pantallaConfirmacionAdmin({
+            titulo: "¿Quitar apodo?",
+            detalle: `¿Quitar **${apodo}** de <@${dueno}>?`,
+            confirmarId: `${PREFIJO_VCONFIRMAR}${token}`,
+            confirmarEtiqueta: "🗑️ Sí, quitar",
+            cancelarId: `${PREFIJO_VOLVER}${token}`,
+            cancelarEtiqueta: "❌ Cancelar",
+            volverId: null,
+            gremio: gremioDe(interaction),
+        }),
+    );
 }
 
 async function handleApodosButton(interaction) {
     const id = interaction.customId;
     if (id === "paneladmin_apodos_home") {
-        await interaction.update(buildApodosHome(interaction.guildId, 0));
+        await mostrarHome(interaction);
         return true;
     }
-    const pagina = paginaDeId("paneladmin_apodos_home_p_", id);
+    const pagina = paginaDeId(PAGINAS_APODOS, id);
     if (pagina !== null) {
-        await interaction.update(buildApodosHome(interaction.guildId, pagina));
+        await mostrarHome(interaction, { pagina });
         return true;
     }
     if (id === "paneladmin_apodos_add") {
@@ -65,64 +129,72 @@ async function handleApodosButton(interaction) {
         );
         return true;
     }
+    const fila = new RegExp(`^${PREFIJO_FILA}(\\d+)$`).exec(id);
+    if (fila) {
+        await interaction.showModal(modalAnadir(fila[1]));
+        return true;
+    }
+    const ver = new RegExp(`^${PREFIJO_VER}(\\d+)(?:_p_(\\d+))?$`).exec(id);
+    if (ver) {
+        await mostrarDetalle(interaction, ver[1], ver[2] ? Number(ver[2]) : 0);
+        return true;
+    }
+    const confirma = new RegExp(`^${PREFIJO_VCONFIRMAR}([a-z0-9]+)$`).exec(id);
+    if (confirma) {
+        await confirmarQuitar(interaction, confirma[1]);
+        return true;
+    }
+    const vuelve = new RegExp(`^${PREFIJO_VOLVER}([a-z0-9]+)$`).exec(id);
+    if (vuelve) {
+        pendientes.delete(vuelve[1]);
+        await mostrarHome(interaction, { aviso: "❌ No se ha quitado ningún apodo." });
+        return true;
+    }
     return false;
 }
 
 async function handleApodosUserSelect(interaction) {
     if (interaction.customId !== "paneladmin_apodos_add_select") return false;
-    const discordId = interaction.values[0];
-    await interaction.showModal(
-        simpleModal(`paneladmin_apodos_add_modal_${discordId}`, "Añadir apodo", [
-            { id: "apodo", label: "Apodo o nombre", placeholder: "coneyo" },
-            { id: "principal", label: "¿Es su nombre? (sí = el Duende le llama así)", placeholder: "no", value: "no", required: false },
-        ]),
-    );
+    await interaction.showModal(modalAnadir(interaction.values[0]));
     return true;
+}
+
+async function guardarApodo(interaction, discordId) {
+    const guildId = interaction.guildId;
+    const apodo = interaction.fields.getTextInputValue("apodo").trim().slice(0, 60);
+    const principal = /^(s|si|sí|y|yes|1)$/i.test(interaction.fields.getTextInputValue("principal").trim());
+    const r = apodos.anadir(guildId, discordId, apodo, principal);
+    if (!r.ok) {
+        await responderFormulario(interaction, () => resultado("❌ Apodo vacío.", "", interaction, COLOR_ERROR));
+        return;
+    }
+    adminAudit.logAdminAction({
+        guildId,
+        actorId: interaction.user.id,
+        action: "duende.apodo.add",
+        details: { apodo, discordId, principal, antesDe: r.anterior },
+    });
+    const detalle =
+        `"${apodo}" → <@${discordId}>${principal ? " (su nombre)" : ""}.` + `${r.anterior ? ` Antes era de <@${r.anterior}>.` : ""}`;
+    await responderFormulario(interaction, () => resultado("✅ Apodo añadido", detalle, interaction));
 }
 
 async function handleApodosModal(interaction) {
     const id = interaction.customId;
-    const guildId = interaction.guildId;
-
     if (id === "paneladmin_apodos_remove_modal") {
         const apodo = interaction.fields.getTextInputValue("apodo").trim();
-        const dueno = apodos.quitar(guildId, apodo);
+        const dueno = apodos.resolver(interaction.guildId, apodo);
         if (!dueno) {
-            await interaction.reply({ content: `❌ No hay ningún apodo "${apodo}".`, flags: MessageFlags.Ephemeral });
+            await responderFormulario(interaction, () => resultado(`❌ No hay ningún apodo "${apodo}".`, "", interaction, COLOR_ERROR));
             return true;
         }
-        adminAudit.logAdminAction({
-            guildId,
-            actorId: interaction.user.id,
-            action: "duende.apodo.remove",
-            details: { apodo, discordId: dueno },
-        });
-        await interaction.reply({ content: `✅ Quitado "${apodo}" de <@${dueno}>.`, flags: MessageFlags.Ephemeral });
+        await abrirConfirmarQuitar(interaction, apodo, dueno);
         return true;
     }
-
     if (id.startsWith("paneladmin_apodos_add_modal_")) {
-        const discordId = id.replace("paneladmin_apodos_add_modal_", "");
-        const apodo = interaction.fields.getTextInputValue("apodo").trim().slice(0, 60);
-        const principal = /^(s|si|sí|y|yes|1)$/i.test(interaction.fields.getTextInputValue("principal").trim());
-        const r = apodos.anadir(guildId, discordId, apodo, principal);
-        if (!r.ok) {
-            await interaction.reply({ content: "❌ Apodo vacío.", flags: MessageFlags.Ephemeral });
-            return true;
-        }
-        adminAudit.logAdminAction({
-            guildId,
-            actorId: interaction.user.id,
-            action: "duende.apodo.add",
-            details: { apodo, discordId, principal, antesDe: r.anterior },
-        });
-        await interaction.reply({
-            content: `✅ "${apodo}" → <@${discordId}>${principal ? " (su nombre)" : ""}.${r.anterior ? ` Antes era de <@${r.anterior}>.` : ""}`,
-            flags: MessageFlags.Ephemeral,
-        });
+        await guardarApodo(interaction, id.replace("paneladmin_apodos_add_modal_", ""));
         return true;
     }
-
     return false;
 }
 

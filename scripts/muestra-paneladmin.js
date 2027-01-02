@@ -16,7 +16,10 @@
 // activos y en marcha cruzando la medianoche, el resultado del mensaje de mantenimiento y Elecciones o Duende abiertos
 // desde el desplegable «Ir a un apartado…») y las de Duende IA, voz y probabilidad por canal de #1354 (panel por filas
 // con Gemini y con OpenCode, voz sin ajustes, textos largos, probabilidad vacía, con filas, 0 % y canal borrado, 20
-// canales en la primera y última página, quitar una fila y formulario guardado desde la página 2).
+// canales en la primera y última página, quitar una fila y formulario guardado desde la página 2) y las de Apodos,
+// Perfiles del Duende y Pronunciación de #1355 (filas con su acción, apodos recortados con su detalle, quitar con
+// confirmación, fichas por secciones vacía y llena paginada, nombre largo, borrado con vuelta, diccionario vacío, con
+// filas y confirmación de quitar, y las cabeceras corregidas de Usuarios XP y Probabilidad por canal).
 // Además saca las cabeceras dibujadas por sección
 // de la base visual (#1345), con su caso de servidor sin nombre y con nombre muy largo. Todo sale de los payloads
 // reales de los manejadores de /paneladmin (con su adaptador V2), con datos inventados y BD en memoria, sin Discord.
@@ -41,6 +44,7 @@ const { htmlDe, svgDe } = require("./muestra-perfil-paneles");
 const db = require("../src/core/db");
 const estadisticasSistema = require("../src/systems/estadisticas");
 const perfiles = require("../src/systems/duende/perfiles");
+const apodos = require("../src/systems/apodos");
 const guildSettings = require("../src/systems/guildSettings");
 const plexLinks = require("../src/systems/plexLinks");
 const impuestos = require("../src/systems/impuestos");
@@ -51,6 +55,7 @@ const xp = require("../src/systems/xpSystem");
 const ventajas = require("../src/systems/ventajas");
 const panelStats = require("../src/adminPanel/estadisticas");
 const dibujoAdmin = require("../src/adminPanel/dibujo");
+const { limpiarCachesImagen } = require("../src/paneles/perfil/imagenBase");
 const paneladmin = require("../src/commands/admin/paneladmin");
 const adminAudit = require("../src/systems/adminAudit");
 const rolesTemporales = require("../src/systems/rolesTemporales");
@@ -1199,6 +1204,187 @@ async function guardarPanel1354() {
     });
 }
 
+function interaccion1355(guildId, extra = {}) {
+    return interaccion({
+        guildId,
+        guild: {
+            id: guildId,
+            name: "Bosque Encantado",
+            members: { cache: new Map(), fetch: async () => null },
+            roles: { cache: new Map(), fetch: async () => null },
+            channels: { cache: new Map(), fetch: async () => null },
+        },
+        ...extra,
+    });
+}
+
+async function guardarPanel1355() {
+    const base = "g-muestra-1355";
+    const boton = async (archivo, nombre, guildId, customId) => {
+        const it = interaccion1355(guildId, { customId });
+        await paneladmin.handleButton(it.client, it);
+        await guardarPantalla(archivo, nombre, ultimo(it.editReply) || ultimo(it.update));
+        return ultimo(it.editReply) || ultimo(it.update);
+    };
+    const modal = async (archivo, nombre, guildId, customId, fields) => {
+        const it = interaccion1355(guildId, { customId, fields });
+        await paneladmin.handleModal(it.client, it);
+        await guardarPantalla(archivo, nombre, ultimo(it.editReply) || ultimo(it.update) || ultimo(it.reply));
+        return ultimo(it.editReply) || ultimo(it.update) || ultimo(it.reply);
+    };
+    const select = async (archivo, nombre, guildId, customId, values) => {
+        const it = interaccion1355(guildId, { customId, values });
+        await paneladmin.handleStringSelect(it.client, it);
+        await guardarPantalla(archivo, nombre, ultimo(it.editReply) || ultimo(it.update));
+        return ultimo(it.editReply) || ultimo(it.update);
+    };
+
+    const gApodos = `${base}-apodos`;
+    apodos.anadir(gApodos, "111111111111111111", "Raúl", true);
+    apodos.anadir(gApodos, "111111111111111111", "el marcos");
+    apodos.anadir(gApodos, "111111111111111111", "coneyo");
+    apodos.anadir(gApodos, "222222222222222222", "perro");
+    await boton("1355-01-apodos-filas", "Panel admin · Apodos por filas con su acción", gApodos, "paneladmin_apodos_home");
+    await modal(
+        "1355-02-apodos-anadir-resultado",
+        "Panel admin · Apodos: apodo añadido desde la fila",
+        gApodos,
+        "paneladmin_apodos_add_modal_111111111111111111",
+        { getTextInputValue: (c) => ({ apodo: "nuevo", principal: "no" })[c] ?? "" },
+    );
+    await modal(
+        "1355-03-apodos-confirmar-quitar",
+        "Panel admin · Apodos: confirmación al quitar",
+        gApodos,
+        "paneladmin_apodos_remove_modal",
+        { getTextInputValue: (c) => (c === "apodo" ? "coneyo" : "") },
+    );
+
+    const gApodosLargos = `${base}-apodos-largos`;
+    const idLargo = "333333333333333333";
+    apodos.anadir(gApodosLargos, idLargo, "Principal del bosque", true);
+    for (let k = 0; k < 45; k++) apodos.anadir(gApodosLargos, idLargo, `apodo ${String(k).padStart(2, "0")} ${"x".repeat(40)}`);
+    await boton(
+        "1355-04-apodos-recortado",
+        "Panel admin · Apodos: fila recortada con aviso y Ver",
+        gApodosLargos,
+        "paneladmin_apodos_home",
+    );
+    await boton(
+        "1355-05-apodos-detalle",
+        "Panel admin · Apodos: detalle completo de una persona",
+        gApodosLargos,
+        `paneladmin_apodos_ver_${idLargo}`,
+    );
+    await boton("1355-06-apodos-vacio", "Panel admin · Apodos sin ninguna persona", `${base}-apodos-vacio`, "paneladmin_apodos_home");
+
+    const gPerfiles = `${base}-perfiles`;
+    perfiles.guardarDescripcion({ discordId: "111111111111111111", username: "ana", nombre: "Ana", descripcion: "" });
+    perfiles.guardarDescripcion({ discordId: "222222222222222222", username: "luis", nombre: "Luis", descripcion: "Fan del bosque." });
+    db.prepare("INSERT INTO duende_perfiles (username, nombre, descripcion, notas) VALUES ('viejo', 'Viejo', NULL, '[]')").run();
+    await boton("1355-07-perfiles-filas", "Panel admin · Perfiles del Duende por filas", gPerfiles, "paneladmin_perfiles_home");
+    const pAna = perfiles.perfilPorDiscordId("111111111111111111");
+    await boton("1355-08-perfil-vacio", "Panel admin · Perfil sin descripción ni notas", gPerfiles, `paneladmin_perfiles_ver_${pAna.id}`);
+    await boton(
+        "1355-09-perfil-confirmar-borrar",
+        "Panel admin · Perfil: confirmación de borrar con vuelta",
+        gPerfiles,
+        `paneladmin_perfiles_borrar_${pAna.id}`,
+    );
+    await boton(
+        "1355-10-perfil-borrado",
+        "Panel admin · Perfil borrado con vuelta a la lista",
+        gPerfiles,
+        `paneladmin_perfiles_borrarok_${pAna.id}`,
+    );
+
+    const gLleno = `${base}-perfil-lleno`;
+    const pLleno = perfiles.asegurarPerfil({ id: "444444444444444444", username: "lleno" }, "Perfil Lleno");
+    const descripcion = "Le gusta pasear por el bosque y contar historias largas a todo el que pasa. ".repeat(45).slice(0, 4000);
+    const notas = Array.from({ length: 15 }, (_, i) => `Nota ${i + 1}: ${"recuerda lo que le contó al Duende ".repeat(5)}`.slice(0, 200));
+    perfiles.actualizarPerfil(pLleno.id, {
+        nombre: pLleno.name,
+        username: pLleno.username,
+        discordId: pLleno.discordId,
+        descripcion,
+        notas,
+    });
+    await boton("1355-11-perfil-lleno-p1", "Panel admin · Perfil lleno paginado: página 1", gLleno, `paneladmin_perfiles_ver_${pLleno.id}`);
+    await boton(
+        "1355-12-perfil-lleno-ultima",
+        "Panel admin · Perfil lleno paginado: última página",
+        gLleno,
+        `paneladmin_perfiles_pagina_${pLleno.id}_99`,
+    );
+
+    const gNombreLargo = `${base}-perfil-nombre-largo`;
+    const pNombre = perfiles.asegurarPerfil({ id: "555555555555555555", username: "largo" }, "Corto");
+    db.prepare("UPDATE duende_perfiles SET nombre = ? WHERE id = ?").run("Nombre muy largo del bosque ".repeat(12), pNombre.id);
+    await boton(
+        "1355-13-perfiles-nombre-largo",
+        "Panel admin · Perfil con nombre muy largo: lista con aviso",
+        gNombreLargo,
+        "paneladmin_perfiles_home",
+    );
+
+    const gDicc = `${base}-dicc`;
+    for (let k = 0; k < 12; k++) {
+        vozDiccionario.guardar(gDicc, { escrito: `palabra ${String(k).padStart(2, "0")}`, pronunciado: `sonido ${k}` });
+    }
+    await boton("1355-14-diccionario-filas", "Panel admin · Pronunciación por filas con su acción", gDicc, "paneladmin_cfg_duende_dicc");
+    await boton(
+        "1355-15-diccionario-vacio",
+        "Panel admin · Pronunciación sin entradas",
+        `${base}-dicc-vacio`,
+        "paneladmin_cfg_duende_dicc",
+    );
+    const entrada = vozDiccionario.listar(gDicc)[8];
+    await select(
+        "1355-16-diccionario-confirmar-quitar",
+        "Panel admin · Pronunciación: confirmación al quitar",
+        gDicc,
+        "paneladmin_cfg_duende_dicc_remove_sel",
+        [String(entrada.id)],
+    );
+    await boton(
+        "1355-17-diccionario-quitada",
+        "Panel admin · Pronunciación: entrada quitada y vuelta a su página",
+        gDicc,
+        `paneladmin_cfg_duende_dicc_removeok_${entrada.id}`,
+    );
+
+    const gCabeceras = `${base}-cabeceras`;
+    await boton("1355-18-usuarios-xp", "Panel admin · Niveles → Usuarios con subtítulo entero", gCabeceras, "paneladmin_levels_users");
+    await boton(
+        "1355-19-probabilidad-canal",
+        "Panel admin · Probabilidad por canal con subtítulo entero",
+        gCabeceras,
+        "paneladmin_cfg_duende_prob",
+    );
+
+    const original = dibujoAdmin.renderizarCabecera;
+    for (const [archivo, customId] of [
+        ["1355-20-cabecera-usuarios", "paneladmin_levels_users"],
+        ["1355-21-cabecera-probabilidad", "paneladmin_cfg_duende_prob"],
+    ]) {
+        let datos = null;
+        limpiarCachesImagen();
+        dibujoAdmin.renderizarCabecera = async (d, o) => {
+            datos = d;
+            return original(d, o);
+        };
+        try {
+            const it = interaccion1355(gCabeceras, { customId });
+            await paneladmin.handleButton(it.client, it);
+        } finally {
+            dibujoAdmin.renderizarCabecera = original;
+        }
+        const png = await original(datos);
+        fs.writeFileSync(path.join(outDir, `${archivo}.png`), png);
+        console.log(`${archivo}.png`);
+    }
+}
+
 async function main() {
     panelStats.opciones.ahora = () => AHORA;
     prepararDatos();
@@ -1259,6 +1445,7 @@ async function main() {
     await guardarPanel1352();
     await guardarPanel1353();
     await guardarPanel1354();
+    await guardarPanel1355();
 }
 
 main().catch((e) => {
