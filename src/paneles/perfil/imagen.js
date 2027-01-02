@@ -132,7 +132,7 @@ function prepararPorTipo(interaction, payload, meta, animada) {
 async function prepararImagen(interaction, payload, { animada = false } = {}) {
     const meta = metaDe(payload);
     if (!meta) return { payload, conImagen: false, fallback: null, info: null };
-    if (!interaction?.guild) {
+    if (!interaction?.guild && !meta.permitirSinGuild) {
         return { payload, conImagen: false, fallback: meta.sinImagen || null, info: null };
     }
     const inicio = performance.now();

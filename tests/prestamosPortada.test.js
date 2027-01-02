@@ -281,9 +281,9 @@ test("los botones publicados antes convierten el mensaje a la pantalla nueva", a
 
     const sel = interaccion(ana, "prest_sel", { values: [String(propuesta.id)] });
     await comando.handleSelect(null, sel);
-    const ficha = sel.update.mock.calls[0][0];
+    const ficha = sel.editReply.mock.calls[0][0];
     comprobarV2(ficha, { edicion: true });
-    expect(texto(ficha)).toContain(`## 🤝 Préstamo #${propuesta.id}`);
+    expect(texto(ficha)).toContain("### 💰 Cantidades");
     expect(ids(ficha)).toContain(`prest_aceptar_${propuesta.id}`);
 
     const portada = interaccion(ana, "prest_portada");
@@ -294,7 +294,7 @@ test("los botones publicados antes convierten el mensaje a la pantalla nueva", a
     const ver = interaccion(ana, `prest_ver_${propuesta.id}`);
     await comando.handleButton(null, ver);
     comprobarV2(editado(ver), { edicion: true });
-    expect(texto(editado(ver))).toContain(`## 🤝 Préstamo #${propuesta.id}`);
+    expect(texto(editado(ver))).toContain("### 💰 Cantidades");
 
     const info = interaccion(ana, "prest_info");
     await comando.handleButton(null, info);

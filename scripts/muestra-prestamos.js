@@ -1,6 +1,6 @@
-// 📸 Muestras de /prestamo en Components V2 (#1314, #1324): la portada con el préstamo del Duende y la lista
-// entre jugadores con cabecera dibujada, además de la ficha, el DM de propuesta y el formulario. HTML autocontenido
-// y PNG por pantalla, sacados de los payloads reales de los paneles con datos inventados (BD en memoria, sin Discord).
+// 📸 Muestras de /prestamo en Components V2 (#1314, #1324, #1325): la portada con el préstamo del Duende, la lista
+// entre jugadores, la ficha y el DM de propuesta con su dibujo, y el formulario. HTML autocontenido y PNG por pantalla,
+// sacados de los payloads reales de los paneles con datos inventados (BD en memoria, sin Discord).
 // Uso: node scripts/muestra-prestamos.js /ruta/temporal/fuera-del-repo
 const fs = require("fs");
 const path = require("path");
@@ -52,8 +52,14 @@ const AHORA = Date.now();
 const ANA = "muestra-ana";
 const LUIS = "muestra-luis";
 
+const miembrosMuestra = new Map([
+    [ANA, { displayName: "Hada", user: { username: "Hada" } }],
+    [LUIS, { displayName: "Gnomo", user: { username: "Gnomo" } }],
+    ["muestra-otro", { displayName: "Trasgo", user: { username: "Trasgo" } }],
+    ["muestra-vacio", { displayName: "Duende", user: { username: "Duende" } }],
+]);
 const interaccionMuestra = {
-    guild: { id: G, name: "Bosque Encantado" },
+    guild: { id: G, name: "Bosque Encantado", members: { cache: miembrosMuestra } },
     user: { id: ANA },
     member: { id: ANA },
 };
@@ -149,6 +155,10 @@ async function main() {
     // Página llena con ids y aviso largos.
     const LARGO = "muestra-largo-" + "u".repeat(60);
     usuario(LARGO, 50000, 1000);
+    miembrosMuestra.set(LARGO, {
+        displayName: "Un nombre larguísimo de persona que presta y debe dinero",
+        user: { username: LARGO },
+    });
     const insertar = db.prepare(
         `INSERT INTO prestamos_jugadores
          (guildId, prestamista, prestatario, cantidad, interes_pct, total, pagado, plazo_dias, estado, creado_en,
@@ -191,7 +201,21 @@ async function main() {
         ["11-prestamo-ficha-activa", "Préstamos · Ficha activa vista por quien debe", () => pantallaPrestamo(LUIS, activo.id)],
         ["12-prestamo-ficha-deuda", "Préstamos · Ficha en deuda", () => pantallaPrestamo(LUIS, deuda.id)],
         ["13-prestamo-ficha-devuelta", "Préstamos · Ficha devuelta", () => pantallaPrestamo(LUIS, devuelto.id)],
-        ["14-prestamo-dm-propuesta", "Préstamos · DM de propuesta", () => dmPropuesta(prestamos.obtener(propuesta.id))],
+        [
+            "09b-prestamo-ficha-sin-imagen",
+            "Préstamos · Ficha sin imagen (si falla el dibujo)",
+            () => pantallaPrestamo(LUIS, activo.id, "", { sinDibujo: true }),
+        ],
+        [
+            "14-prestamo-dm-propuesta",
+            "Préstamos · DM de propuesta",
+            () => dmPropuesta(prestamos.obtener(propuesta.id), { nombrePrestamista: "Hada" }),
+        ],
+        [
+            "14b-prestamo-dm-propuesta-sin-imagen",
+            "Préstamos · DM de propuesta sin imagen (si falla el dibujo)",
+            () => dmPropuesta(prestamos.obtener(propuesta.id), { nombrePrestamista: "Hada", sinDibujo: true }),
+        ],
         ["15-prestamos-info", "Préstamos · Explicación de ℹ️ Info", () => pantallaInfoPrestamos()],
     ];
     for (const [archivo, nombre, construir] of pantallas) await guardarPantalla(archivo, nombre, construir);

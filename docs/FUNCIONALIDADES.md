@@ -838,6 +838,14 @@ ficha, **◀ / ▶** e **ℹ️ Info** (explicación privada); incluye también 
 ve el aviso. Se responde antes de dibujar y, si falla el dibujo, sale sin imagen con todo el texto; los botones y el
 desplegable publicados antes siguen funcionando y convierten el mensaje a la pantalla nueva.
 
+La ficha de un préstamo (#1325) lleva la cabecera dibujada **PRÉSTAMO #N** con de quién a quién según quien mira, el
+estado y los dos avatares (o su inicial si no hay avatar o falla), y a la vista **💰 Cantidades** (lo prestado con su
+interés y lo que se devuelve, lo pagado y lo que falta) y el vencimiento o la caducidad de la propuesta; conserva
+**✅ Aceptar**, **❌ Rechazar**, **✖️ Cancelar propuesta**, **💸 Pagar todo** con el importe que falta, **💰 Pagar una
+parte** y **⬅️ Volver** a la lista entre jugadores. El DM de propuesta lleva la cabecera **PROPUESTA DE PRÉSTAMO** con
+el sobre, el mismo resumen y sus botones. Se responde antes de dibujar y, si falla el dibujo, la ficha y el DM salen
+sin imagen con todo el texto; un avatar lento o caído no bloquea la respuesta ni el envío y se dibuja la inicial.
+
 Todas las pantallas de los préstamos (`/prestamo` y el DM de propuesta) están en Components V2 (#1314). Los mensajes
 publicados antes del cambio pasan al formato nuevo al pulsarlos; si Discord no deja editarlos, la pantalla se abre en un
 mensaje privado (en un DM, un mensaje nuevo en el DM).

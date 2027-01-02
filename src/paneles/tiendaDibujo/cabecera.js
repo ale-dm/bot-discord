@@ -2,7 +2,7 @@
 // nombre del servidor y el icono de la sección a la derecha. Es la base que reutilizan las siguientes pantallas.
 const { texto } = require("../../systems/casino/dibujo");
 const { ANCHO, DORADO, TEXTO, APAGADO, crearLienzoTienda } = require("./comun");
-const { iconoTienda, iconoCatalogo, iconoInventario, iconoMercado, iconoSubastas, iconoPrestamos } = require("./iconos");
+const { iconoTienda, iconoCatalogo, iconoInventario, iconoMercado, iconoSubastas, iconoPrestamos, iconoDm } = require("./iconos");
 const { ajustarTexto, limpiarTexto, recortarTexto } = require("../perfilDibujo/texto");
 
 const ALTO = 210;
@@ -13,6 +13,7 @@ const ICONOS = {
     mercado: iconoMercado,
     subastas: iconoSubastas,
     prestamos: iconoPrestamos,
+    dm: iconoDm,
 };
 
 function lineasCabecera(datos) {
