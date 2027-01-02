@@ -546,14 +546,23 @@ describe("mensajes antiguos, formularios y permisos", () => {
         expect(i.update).not.toHaveBeenCalled();
     });
 
-    test("el botón Economía y depósito abre la pantalla de ajustes en V2 y vuelve a la portada", async () => {
+    test("el botón Economía y depósito abre la pantalla de ajustes en V2 y vuelve a la portada y al banco", async () => {
         const i = interaccionPanel({ customId: "paneladmin_cfg_economia" });
         await paneladmin.handleButton(i.client, i);
-        const p = ultimo(i.update);
+        const p = ultimo(i.editReply) || ultimo(i.update);
         expect(p.flags & FLAG_V2).toBe(FLAG_V2);
         expect(texto(p)).toContain("Economía");
         expect(texto(p)).toContain("Seguro");
-        expect(ids(p)).toEqual(expect.arrayContaining(["paneladmin_cfg_economia_seguro_edit", "paneladmin_home"]));
+        expect(ids(p)).toEqual(
+            expect.arrayContaining([
+                "paneladmin_cfg_economia_seguro_edit",
+                "paneladmin_cfg_economia_deposito_edit",
+                "paneladmin_ecox_home",
+                "paneladmin_bank_home",
+                "paneladmin_cfg_home",
+                "paneladmin_home",
+            ]),
+        );
         comprobarLimites(p);
     });
 });

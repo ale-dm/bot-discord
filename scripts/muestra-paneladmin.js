@@ -1,10 +1,12 @@
-// 📸 Muestras reales del panel admin en Components V2 (#1343, #1344, #1346, #1347 y #1348): portada con su cabecera
-// dibujada, las cuatro pantallas intermedias y el banco entero (portada, prompts, confirmaciones, resultados,
+// 📸 Muestras reales del panel admin en Components V2 (#1343, #1344, #1346, #1347, #1348 y #1349): portada con su
+// cabecera dibujada, las cuatro pantallas intermedias y el banco entero (portada, prompts, confirmaciones, resultados,
 // cancelación, búsqueda, errores e historial global por filas), una sección (catálogo y Config Global),
 // una confirmación, el resultado de una acción, Estadísticas con su gráfica y los casos largos paginados (primera y
 // última página): ficha de perfil lleno, ACL con 100 reglas, Plex con 40 vínculos, impuestos con 100 reglas y
 // pronunciación con 50 entradas. Saca también la auditoría por filas y las confirmaciones y resultados con vuelta
-// de #1348 (XP, moderación, roles temporales, elecciones y torneo). Además saca las cabeceras dibujadas por sección
+// de #1348 (XP, moderación, roles temporales, elecciones y torneo) y las pantallas por filas de Economía y depósito y
+// Más economía de #1349 (torneo en inscripción, en curso, terminado y sin canal, valores fuera de rango y cancelación).
+// Además saca las cabeceras dibujadas por sección
 // de la base visual (#1345), con su caso de servidor sin nombre y con nombre muy largo. Todo sale de los payloads
 // reales de los manejadores de /paneladmin (con su adaptador V2), con datos inventados y BD en memoria, sin Discord.
 // HTML autocontenido y PNG.
@@ -38,6 +40,7 @@ const dibujoAdmin = require("../src/adminPanel/dibujo");
 const paneladmin = require("../src/commands/admin/paneladmin");
 const adminAudit = require("../src/systems/adminAudit");
 const rolesTemporales = require("../src/systems/rolesTemporales");
+const torneos = require("../src/systems/torneos");
 
 const FUENTES = {
     font: {
@@ -108,7 +111,7 @@ function interaccion(extra = {}) {
     };
 }
 
-const ultimo = (mock) => mock.calls.at(-1)[0];
+const ultimo = (mock) => mock.calls.at(-1)?.[0];
 
 async function guardarPantalla(archivo, nombre, payload) {
     fs.writeFileSync(path.join(outDir, `${archivo}.html`), htmlDe(payload, nombre, { emojis: true }), "utf8");
@@ -294,7 +297,7 @@ async function guardarBanco() {
 
     const economia = panel("paneladmin_cfg_economia");
     await paneladmin.handleButton(economia.client, economia);
-    await guardar("01b5-banco-economia-deposito", "Panel admin · Economía y depósito", ultimo(economia.update));
+    await guardar("01b5-banco-economia-deposito", "Panel admin · Economía y depósito", ultimo(economia.editReply));
 
     const buscar = panel("paneladmin_bank_buscarusuario_modal", {
         fields: { getSelectedUsers: () => new Map([[VICTIMA, {}]]) },
@@ -430,6 +433,148 @@ async function guardarPanel1348() {
     await guardar("1348-12-confirmar-cancelar-torneo", "Panel admin · Confirmar cancelar torneo", ultimo(confirmarTorneo.update));
 }
 
+function interaccion1349(guildId, extra = {}) {
+    return interaccion({
+        guildId,
+        guild: {
+            id: guildId,
+            name: "Bosque Encantado",
+            members: { cache: new Map(), fetch: async () => null },
+            roles: { cache: new Map() },
+            channels: { cache: new Map(), fetch: async () => null },
+        },
+        ...extra,
+    });
+}
+
+async function guardarPanel1349() {
+    const base = "g-muestra-1349";
+    const boton = async (archivo, nombre, guildId, customId) => {
+        const it = interaccion1349(guildId, { customId });
+        await paneladmin.handleButton(it.client, it);
+        await guardarPantalla(archivo, nombre, ultimo(it.editReply) || ultimo(it.update));
+        return it;
+    };
+    const modal = async (archivo, nombre, guildId, customId, fields) => {
+        const it = interaccion1349(guildId, { customId, fields });
+        await paneladmin.handleModal(it.client, it);
+        await guardarPantalla(archivo, nombre, ultimo(it.editReply) || ultimo(it.reply));
+        return it;
+    };
+
+    await boton("1349-01-economia-deposito", "Panel admin · Economía y depósito por filas", `${base}-economia`, "paneladmin_cfg_economia");
+    await boton("1349-02-mas-economia-sin-torneo", "Panel admin · Más economía sin torneo", `${base}-vacio`, "paneladmin_ecox_home");
+
+    const conCanal = torneos.crear({
+        guildId: `${base}-inscripcion`,
+        porId: ADMIN,
+        juego: "blackjack",
+        inscripcion: 500,
+        empiezaEnMin: 60,
+        horas: 2,
+        channelId: "canal-torneo",
+    }).torneo;
+    await boton(
+        "1349-03-mas-economia-inscripcion",
+        `Panel admin · Más economía con torneo en inscripción (#${conCanal.id})`,
+        `${base}-inscripcion`,
+        "paneladmin_ecox_home",
+    );
+
+    const sinCanal = torneos.crear({
+        guildId: `${base}-sin-canal`,
+        porId: ADMIN,
+        juego: "todos",
+        inscripcion: 100,
+        empiezaEnMin: 30,
+        horas: 1,
+    }).torneo;
+    await boton(
+        "1349-04-mas-economia-sin-canal",
+        `Panel admin · Más economía con torneo sin canal (#${sinCanal.id})`,
+        `${base}-sin-canal`,
+        "paneladmin_ecox_home",
+    );
+
+    const enCurso = torneos.crear({
+        guildId: `${base}-curso`,
+        porId: ADMIN,
+        juego: "tragaperras",
+        inscripcion: 100,
+        empiezaEnMin: 10,
+        horas: 1,
+    }).torneo;
+    ["muestra-1349-u1", "muestra-1349-u2"].forEach((u) => torneos.inscribir(enCurso.id, u, Date.now()));
+    torneos.avanzar(enCurso.id, enCurso.empieza);
+    await boton(
+        "1349-05-mas-economia-en-curso",
+        `Panel admin · Más economía con torneo en curso (#${enCurso.id})`,
+        `${base}-curso`,
+        "paneladmin_ecox_home",
+    );
+
+    const terminado = torneos.crear({
+        guildId: `${base}-terminado`,
+        porId: ADMIN,
+        juego: "tragaperras",
+        inscripcion: 100,
+        empiezaEnMin: 10,
+        horas: 1,
+    }).torneo;
+    ["muestra-1349-t1", "muestra-1349-t2"].forEach((u) => torneos.inscribir(terminado.id, u, Date.now()));
+    torneos.avanzar(terminado.id, terminado.empieza);
+    torneos.avanzar(terminado.id, terminado.termina);
+    await boton(
+        "1349-06-mas-economia-terminado",
+        `Panel admin · Más economía con torneo terminado (#${terminado.id})`,
+        `${base}-terminado`,
+        "paneladmin_ecox_home",
+    );
+
+    await modal(
+        "1349-07-loteria-fuera-de-rango",
+        "Panel admin · Más economía: valores fuera de rango",
+        `${base}-economia`,
+        "paneladmin_ecox_loteria_modal",
+        {
+            getTextInputValue: (c) => ({ precio: "0", max: "5" })[c],
+            getSelectedChannels: () => new Map(),
+        },
+    );
+
+    await modal(
+        "1349-08-loteria-guardada",
+        "Panel admin · Más economía: lotería guardada",
+        `${base}-economia`,
+        "paneladmin_ecox_loteria_modal",
+        {
+            getTextInputValue: (c) => ({ precio: "250", max: "5" })[c],
+            getSelectedChannels: () => new Map([["canal-loteria", {}]]),
+        },
+    );
+
+    const cancelar = torneos.crear({
+        guildId: `${base}-cancelar`,
+        porId: ADMIN,
+        juego: "blackjack",
+        inscripcion: 100,
+        empiezaEnMin: 10,
+        horas: 1,
+    }).torneo;
+    await boton(
+        "1349-09-confirmar-cancelar-torneo",
+        `Panel admin · Confirmar cancelar torneo (#${cancelar.id})`,
+        `${base}-cancelar`,
+        "paneladmin_ecox_torneo_cancelar",
+    );
+    await boton(
+        "1349-10-torneo-cancelado",
+        `Panel admin · Torneo cancelado (#${cancelar.id})`,
+        `${base}-cancelar`,
+        "paneladmin_ecox_torneo_cancelar_si",
+    );
+}
+
 async function main() {
     panelStats.opciones.ahora = () => AHORA;
     prepararDatos();
@@ -484,6 +629,7 @@ async function main() {
     );
     await guardarCabeceras();
     await guardarPanel1348();
+    await guardarPanel1349();
 }
 
 main().catch((e) => {

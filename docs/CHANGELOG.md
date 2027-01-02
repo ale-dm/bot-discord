@@ -1,3 +1,29 @@
+## 2027-01-02 (🛡️ Panel admin: Economía y Más economía por filas, #1349)
+
+- **Economía y depósito por filas** en `src/adminPanel/settings/economia.js`: la pantalla que abre `paneladmin_cfg_economia`
+  (desde 🏦 Banco o ⚙️ Config Global) sale en Components V2 con su cabecera dibujada, una fila por ajuste (seguro
+  antirrobo y depósito a plazo) con su botón **✏️ Editar** y otra fila para **🎟️ Más economía** con **Abrir ▸**, más
+  vuelta a **◀ Banco**, **⚙️ Config Global** y **◀ Panel principal**. Los formularios de seguro y depósito conservan
+  ids, validaciones y auditoría, y al guardar repintan la pantalla con su aviso en el mensaje del panel
+  (`responderFormulario`) o en privado V2 si no vienen de un mensaje.
+- **Más economía por filas** en `src/adminPanel/economiaExtra.js`: lotería, torneo de casino (crear y cancelar con su
+  estado), carreras y bingo salen en filas con cabecera dibujada y sus botones, con la navegación de vuelta a
+  **🛡️ Economía**, **◀ Banco**, **⚙️ Config Global** y **◀ Panel principal**. Se conservan ids, formularios,
+  validaciones, auditoría, cobros y el repintado del mensaje del torneo; crear y cancelar se deshabilitan cuando
+  corresponde y un torneo sin canal se muestra sin romperse. La confirmación de cancelar torneo mantiene sus dos botones
+  y el resultado repinta la pantalla con aviso.
+- **Tests, muestras y documentación**: nuevo `tests/adminPanel1349.test.js` (pantallas por filas y cabecera, fallback sin
+  imagen, formularios y valores fuera de rango, torneo en inscripción, en curso, terminado, sin torneo y sin canal,
+  confirmación y cancelación con repintado y auditoría, formularios desde el panel y en privado, mensajes antiguos y sin
+  permiso); actualizados `tests/adminBancoPanel.test.js`, `tests/seguroAntirrobo.test.js` y `tests/depositoPlazo.test.js`.
+  Ampliado `scripts/muestra-paneladmin.js` con las muestras en `/var/tmp/dev/opencode/muestras-1349/`
+  (`1349-01-economia-deposito`, `1349-02-mas-economia-sin-torneo`, `1349-03-mas-economia-inscripcion`,
+  `1349-04-mas-economia-sin-canal`, `1349-05-mas-economia-en-curso`, `1349-06-mas-economia-terminado`,
+  `1349-07-loteria-fuera-de-rango`, `1349-08-loteria-guardada`, `1349-09-confirmar-cancelar-torneo` y
+  `1349-10-torneo-cancelado`, en PNG y HTML). Actualizados `docs/FUNCIONALIDADES.md`, `docs/planificacion/TAREAS.md`
+  (T-186) y `docs/SIGUIENTES_PASOS.md`. Sin migraciones.
+  `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en verde (462 suites, 5569 tests).
+
 ## 2027-01-02 (🧾 Panel admin: historial, auditoría y confirmaciones con vuelta, #1348)
 
 - **Historial global y auditoría por filas** en `src/adminPanel/bankVistas.js` y `src/adminPanel/audit.js`: cada movimiento y

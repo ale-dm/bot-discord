@@ -5,7 +5,7 @@ const duendeVoz = require("./duendeVoz");
 const duendeDiccionario = require("./duendeDiccionario");
 const probabilidadCanal = require("./probabilidadCanal");
 const { simpleModal, modalConCampos, SI_NO_NUMERICO, vista } = require("../common");
-const { buildEconomiaPanel, abrirModalSeguro, abrirModalDeposito } = require("./economia");
+const { mostrarPanelEconomia, abrirModalSeguro, abrirModalDeposito } = require("./economia");
 const { buildAutorolesPanel, abrirModalAnadir, abrirModalQuitar } = require("./autoroles");
 const {
     PAGINAS_SORTEOS,
@@ -282,7 +282,7 @@ const ACCIONES_BOTON = new Map([
     ["paneladmin_cfg_cripto", vista(buildCriptoPanel)],
     ["paneladmin_cfg_casino", vista(buildCasinoPanel)],
     ["paneladmin_cfg_tienda", vista(buildTiendaPanel)],
-    ["paneladmin_cfg_economia", vista(buildEconomiaPanel)],
+    ["paneladmin_cfg_economia", (interaction) => mostrarPanelEconomia(interaction)],
     ["paneladmin_cfg_economia_seguro_edit", (interaction, id, guildId) => abrirModalSeguro(interaction, guildId)],
     ["paneladmin_cfg_economia_deposito_edit", (interaction, id, guildId) => abrirModalDeposito(interaction, guildId)],
     ["paneladmin_cfg_autoroles", vista(buildAutorolesPanel)],
