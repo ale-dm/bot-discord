@@ -2921,7 +2921,200 @@ async function guardarPanel1365() {
     }
 }
 
+async function guardarPanel1366() {
+    const backups = require("../src/systems/backups");
+    const programados = require("../src/systems/mensajesProgramados");
+    const tareas = require("../src/core/tareasRegistro");
+    const g = "g-muestra-1366";
+    const gVacio = "g-muestra-1366-vacio";
+    const gMsgs = "g-muestra-1366-msgs";
+    const gMsgsLargo = "g-muestra-1366-msgs-largo";
+    const pulsar = async (guildId, customId, extra = {}) => {
+        const it = interaccion1360(guildId, { customId, ...extra });
+        await paneladmin.handleButton(it.client, it);
+        return ultimo(it.editReply) || ultimo(it.update) || ultimo(it.reply);
+    };
+    const boton = async (archivo, nombre, customId, guildId = g) => {
+        const payload = await pulsar(guildId, customId);
+        await guardarPantalla(archivo, nombre, payload);
+        return payload;
+    };
+
+    // 💾 Copias: sin ninguna, con la de hoy ya existente, confirmación de sustituir, hecha y errores.
+    fs.rmSync(backups.BACKUP_DIR, { recursive: true, force: true });
+    await boton("1366-01-copias-sin-copias", "Panel admin · 💾 Copias sin ninguna copia todavía", "paneladmin_sis_copias");
+    fs.mkdirSync(backups.BACKUP_DIR, { recursive: true });
+    fs.writeFileSync(path.join(backups.BACKUP_DIR, "banco-2026-12-31.db"), Buffer.alloc(2048, 1));
+    fs.writeFileSync(path.join(backups.BACKUP_DIR, `banco-${backups.fechaLocal()}.db`), Buffer.alloc(4096, 1));
+    await boton("1366-02-copias-con-hoy", "Panel admin · 💾 Copias con la de hoy ya existente", "paneladmin_sis_copias");
+    await boton("1366-03-copias-confirmar", "Panel admin · 💾 Confirmación de sustituir la copia de hoy", "paneladmin_sis_copia_hacer");
+    const hacerBackupOriginal = backups.hacerBackup;
+    backups.hacerBackup = async () => ({
+        fichero: `banco-${backups.fechaLocal()}.db`,
+        bytes: 4096,
+        ms: 142,
+        borradas: 0,
+        integra: true,
+    });
+    try {
+        await boton("1366-04-copias-hecha", "Panel admin · 💾 Copia hecha (resultado)", "paneladmin_sis_copia_confirmar");
+    } finally {
+        backups.hacerBackup = hacerBackupOriginal;
+    }
+    backups.hacerBackup = async () => ({
+        fichero: `banco-${backups.fechaLocal()}.db`,
+        bytes: 0,
+        ms: 8,
+        borradas: 0,
+        integra: false,
+        motivo: "database disk image is malformed",
+    });
+    try {
+        await boton("1366-05-copias-no-integra", "Panel admin · 💾 Copia descartada por integridad", "paneladmin_sis_copia_confirmar");
+    } finally {
+        backups.hacerBackup = hacerBackupOriginal;
+    }
+    backups.hacerBackup = async () => {
+        throw new Error("database or disk is full");
+    };
+    try {
+        await boton("1366-06-copias-error", "Panel admin · 💾 No se pudo hacer la copia", "paneladmin_sis_copia_confirmar");
+    } finally {
+        backups.hacerBackup = hacerBackupOriginal;
+    }
+
+    // 🕒 Tareas: estados, confirmación, en curso, fallida, lanzada y 25 paginadas.
+    const ahora = Date.now();
+    const listaTareas = [
+        { indice: 0, nombre: "Resumen semanal", expr: "0 9 * * 1", siguiente: ahora + 3600_000, enCurso: false, ultima: null },
+        {
+            indice: 1,
+            nombre: "Backup de la BD",
+            expr: "30 4 * * *",
+            siguiente: ahora + 7200_000,
+            enCurso: false,
+            ultima: { inicio: ahora - 3600_000, ms: 824, ok: true, error: null },
+        },
+        {
+            indice: 2,
+            nombre: "Limpieza de logs",
+            expr: "0 * * * *",
+            siguiente: ahora + 1800_000,
+            enCurso: false,
+            ultima: { inicio: ahora - 600_000, ms: 15, ok: false, error: "Error al leer el directorio de logs" },
+        },
+        { indice: 3, nombre: "Tarea lenta", expr: "*/5 * * * *", siguiente: ahora + 300_000, enCurso: true, ultima: null },
+    ];
+    const listarOriginal = tareas.listar;
+    const lanzarOriginal = tareas.lanzar;
+    try {
+        tareas.listar = () => listaTareas;
+        await boton("1366-07-tareas-lista", "Panel admin · 🕒 Tareas programadas por filas con su estado", "paneladmin_sis_tareas");
+        await boton("1366-08-tareas-confirmar", "Panel admin · 🕒 Confirmación de lanzar una tarea", "paneladmin_sis_tarea_sel_0");
+        tareas.lanzar = async () => ({ estado: "en_curso", nombre: "Tarea lenta" });
+        await boton("1366-09-tareas-en-curso", "Panel admin · 🕒 Tarea que ya está en marcha", "paneladmin_sis_tarea_ok_3");
+        tareas.lanzar = async () => ({ estado: "hecha", nombre: "Limpieza de logs" });
+        tareas.listar = () => [
+            listaTareas[0],
+            {
+                ...listaTareas[2],
+                ultima: { inicio: Date.now(), ms: 16, ok: false, error: "Error al leer el directorio de logs" },
+            },
+            listaTareas[3],
+        ];
+        await boton("1366-10-tareas-fallida", "Panel admin · 🕒 Tarea lanzada que falla", "paneladmin_sis_tarea_ok_2");
+        tareas.listar = () => [
+            { ...listaTareas[0], ultima: { inicio: Date.now(), ms: 25, ok: true, error: null } },
+            ...listaTareas.slice(1),
+        ];
+        tareas.lanzar = async () => ({ estado: "hecha", nombre: "Resumen semanal" });
+        await boton("1366-11-tareas-lanzada", "Panel admin · 🕒 Tarea lanzada correctamente", "paneladmin_sis_tarea_ok_0");
+        tareas.listar = () =>
+            Array.from({ length: 25 }, (_, i) => ({
+                indice: i,
+                nombre: (`Tarea ${String(i + 1).padStart(2, "0")} de mantenimiento programado ` + "x".repeat(60)).slice(0, 100),
+                expr: "0 * * * *",
+                siguiente: ahora + (i + 1) * 60_000,
+                enCurso: i === 7,
+                ultima:
+                    i % 5 === 0
+                        ? { inicio: ahora - (i + 1) * 60_000, ms: 40 + i, ok: i % 2 === 0, error: i % 2 ? "fallo de prueba" : null }
+                        : null,
+            }));
+        const paginasTareas = await seguirPantalla("paneladmin_sis_tareas");
+        await guardarExtremos("1366-12-tareas-25", "Panel admin · 🕒 25 tareas programadas paginadas", paginasTareas);
+    } finally {
+        tareas.listar = listarOriginal;
+        tareas.lanzar = lanzarOriginal;
+    }
+
+    // ✉️ Mensajes programados: sin ninguno, con pendientes, cancelado, ya no pendiente y 20 paginados.
+    db.prepare("DELETE FROM mensajes_programados WHERE guildId IN (?, ?, ?)").run(gVacio, gMsgs, gMsgsLargo);
+    await boton(
+        "1366-13-mensajes-sin-mensajes",
+        "Panel admin · ✉️ Mensajes programados sin ninguno pendiente",
+        "paneladmin_sis_msgs",
+        gVacio,
+    );
+    const m1 = programados.programar({
+        guildId: gMsgs,
+        autorId: ADMIN,
+        destinoId: "600000000000000001",
+        destinoNombre: "Ana",
+        texto: "Nos vemos mañana a las 18:00 en el bosque.",
+        enviarEn: ahora + 3600_000,
+        ahora,
+    });
+    programados.programar({
+        guildId: gMsgs,
+        autorId: ADMIN,
+        destinoId: "600000000000000002",
+        destinoNombre: "Bruno",
+        texto: "Recordatorio de la partida.",
+        enviarEn: ahora + 2 * 3600_000,
+        ahora,
+    });
+    programados.programar({
+        guildId: gMsgs,
+        autorId: ADMIN,
+        destinoId: "600000000000000003",
+        texto: "Mensaje sin nombre guardado.",
+        enviarEn: ahora + 3 * 3600_000,
+        ahora,
+    });
+    await boton("1366-14-mensajes-lista", "Panel admin · ✉️ Mensajes programados por filas con su cancelar", "paneladmin_sis_msgs", gMsgs);
+    await boton(
+        "1366-15-mensajes-cancelado",
+        "Panel admin · ✉️ Mensaje cancelado y aviso en la lista",
+        `paneladmin_sis_msgs_cancelar_${m1.id}`,
+        gMsgs,
+    );
+    await boton(
+        "1366-16-mensajes-ya-no-pendiente",
+        "Panel admin · ✉️ Cancelar otra vez un mensaje ya cancelado",
+        `paneladmin_sis_msgs_cancelar_${m1.id}`,
+        gMsgs,
+    );
+    for (let i = 0; i < 20; i++) {
+        programados.programar({
+            guildId: gMsgsLargo,
+            autorId: ADMIN,
+            destinoId: `6000000000000010${String(i).padStart(2, "0")}`,
+            destinoNombre: (`Destinatario ${i + 1} ` + "d".repeat(70)).slice(0, 100),
+            texto: "Mensaje de prueba con texto privado.",
+            enviarEn: ahora + (i + 1) * 3600_000,
+            ahora,
+        });
+    }
+    const paginasMensajes = await seguirPantalla("paneladmin_sis_msgs", { guildId: gMsgsLargo });
+    await guardarExtremos("1366-17-mensajes-20", "Panel admin · ✉️ 20 mensajes programados paginados", paginasMensajes);
+}
+
 async function main() {
+    if (process.argv.includes("--solo-1366")) {
+        await guardarPanel1366();
+        return;
+    }
     if (process.argv.includes("--solo-1365")) {
         await guardarPanel1365();
         return;
@@ -3028,6 +3221,7 @@ async function main() {
     await guardarPanel1363();
     await guardarPanel1364();
     await guardarPanel1365();
+    await guardarPanel1366();
 }
 
 main().catch((e) => {

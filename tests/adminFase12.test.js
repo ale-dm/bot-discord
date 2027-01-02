@@ -31,7 +31,7 @@ const extras = require("../src/adminPanel/sistemaExtras");
 const mensaje = require("../src/commands/admin/mensaje");
 const perfiles = require("../src/systems/duende/perfiles");
 const { momentoMadrid } = require("../src/core/zonaMadrid");
-const { texto: textoV2, botones } = require("./helpers/v2");
+const { texto: textoV2, ids, botones } = require("./helpers/v2");
 
 let n = 0;
 const nuevoServidor = () => `g-fase12-${++n}`;
@@ -269,17 +269,17 @@ describe("#417 #418 #419 copias de seguridad", () => {
         const origen = new Database(":memory:");
         origen.exec("CREATE TABLE t (x)");
         const vacio = extras.buildCopias();
-        expect(vacio.embeds[0].data.description).toMatch(/todavía no existe/);
+        expect(textoV2(vacio)).toMatch(/todavía no existe/);
 
         await backups.hacerBackup(origen);
         const lleno = extras.buildCopias();
-        expect(lleno.embeds[0].data.description).toMatch(new RegExp(`banco-${backups.fechaLocal()}\\.db`));
-        expect(lleno.embeds[0].data.description).toMatch(/ya existe/);
+        expect(textoV2(lleno)).toMatch(new RegExp(`banco-${backups.fechaLocal()}\\.db`));
+        expect(textoV2(lleno)).toMatch(/ya existe/);
 
         const g = nuevoServidor();
         const pulsa = interaccion({ guildId: g, customId: "paneladmin_sis_copia_hacer" });
         await extras.handleExtrasButton(pulsa);
-        expect(ultimo(pulsa.update).components[0].components[0].data.custom_id).toBe("paneladmin_sis_copia_confirmar");
+        expect(ids(ultimo(pulsa.editReply))).toContain("paneladmin_sis_copia_confirmar");
         expect(filasAuditoria(g, "backup")).toHaveLength(0);
     });
 
@@ -291,7 +291,7 @@ describe("#417 #418 #419 copias de seguridad", () => {
         const [fila] = filasAuditoria(g, "backup");
         expect(fila.action).toBe("backup.manual");
         expect(fila.details).toMatchObject({ fichero: `banco-${backups.fechaLocal()}.db`, sustituida: false, integra: true });
-        expect(ultimo(i.editReply).embeds[0].data.description).toMatch(/hecha/);
+        expect(textoV2(ultimo(i.editReply))).toMatch(/hecha/);
     });
 });
 
@@ -307,7 +307,7 @@ describe("#420 #421 tareas programadas", () => {
         expect(antes).toHaveLength(1);
         expect(antes[0]).toMatchObject({ nombre: "Tarea de prueba", expr: "*/5 * * * *", ultima: null });
         expect(antes[0].siguiente).toBeGreaterThan(Date.now());
-        expect(extras.buildTareas().embeds[0].data.description).toMatch(/sin ejecutar/);
+        expect(textoV2(extras.buildTareas())).toMatch(/sin ejecutar/);
 
         await tareas.lanzar(0);
         const despues = tareas.listar()[0];
@@ -324,7 +324,9 @@ describe("#420 #421 tareas programadas", () => {
         );
         await tareas.lanzar(0);
         expect(tareas.listar()[0].ultima).toMatchObject({ ok: false, error: "se rompió" });
-        expect(extras.buildTareas().embeds[0].data.description).toMatch(/❌ \*\*Tarea rota\*\*.*se rompió/);
+        const tareasVista = textoV2(extras.buildTareas());
+        expect(tareasVista).toContain("❌ Tarea rota");
+        expect(tareasVista).toContain("se rompió");
     });
 
     test("una misma tarea no se lanza dos veces a la vez", async () => {
@@ -340,7 +342,7 @@ describe("#420 #421 tareas programadas", () => {
         const primera = tareas.lanzar(0);
         const segunda = await tareas.lanzar(0);
         expect(segunda.estado).toBe("en_curso");
-        expect(extras.buildTareas().embeds[0].data.description).toMatch(/en curso/);
+        expect(textoV2(extras.buildTareas())).toMatch(/en curso/);
         liberar();
         expect((await primera).estado).toBe("hecha");
         expect(veces).toBe(1);
@@ -352,15 +354,15 @@ describe("#420 #421 tareas programadas", () => {
         tareas.cron.schedule("0 * * * 1", () => runJob("Resumen semanal de prueba", async () => hecho()));
         const elige = interaccion({ guildId: g, customId: "paneladmin_sis_tarea_sel", values: ["0"] });
         await extras.handleExtrasSelect(elige);
-        const confirmacion = ultimo(elige.update);
-        expect(confirmacion.embeds[0].data.description).toMatch(/no se repetirá/);
+        const confirmacion = ultimo(elige.editReply);
+        expect(textoV2(confirmacion)).toMatch(/no se repetirá/);
         expect(hecho).not.toHaveBeenCalled();
 
         const ok = interaccion({ guildId: g, customId: "paneladmin_sis_tarea_ok_0" });
         await extras.handleExtrasButton(ok);
         expect(hecho).toHaveBeenCalledTimes(1);
         expect(filasAuditoria(g, "tarea")[0]).toMatchObject({ action: "tarea.manual", details: { tarea: "Resumen semanal de prueba" } });
-        expect(ultimo(ok.editReply).embeds[0].data.description).toMatch(/lanzada/);
+        expect(textoV2(ultimo(ok.editReply))).toMatch(/lanzada/);
     });
 
     test("el registro de tareas se exporta como CSV con cabecera", async () => {
@@ -607,7 +609,7 @@ describe("#424 /mensaje programado", () => {
     test("las vistas de mensajes pendientes no enseñan el texto", () => {
         const g = nuevoServidor();
         programados.programar({ guildId: g, autorId: ACTOR, destinoId: "d4", texto: "contenido privado", enviarEn: Date.now() + 3600_000 });
-        const vista = JSON.stringify(extras.buildMensajes(g).embeds[0].data);
+        const vista = textoV2(extras.buildMensajes(g));
         expect(vista).toMatch(/17 caracteres/);
         expect(vista).not.toMatch(/contenido privado/);
     });

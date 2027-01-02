@@ -519,8 +519,12 @@ describe("sistema: auditoría, diagnóstico, tareas y mensajes", () => {
         expect(vistas.length).toBeGreaterThan(1);
         const todo = todoElTexto(vistas);
         for (const t of lista) expect(todo).toContain(t.nombre);
-        const opciones = vistas.flatMap((p) => selects(p).flatMap((s) => s.options.map((o) => o.value)));
-        expect(new Set(opciones).size).toBe(25);
+        const lanzar = vistas.flatMap((p) =>
+            botones(p)
+                .map((b) => b.custom_id)
+                .filter((id) => /^paneladmin_sis_tarea_sel_\d+$/.test(id)),
+        );
+        expect(new Set(lanzar).size).toBe(25);
     });
 
     test("20 mensajes programados con destinos largos se paginan y todos se pueden cancelar", async () => {
@@ -539,8 +543,12 @@ describe("sistema: auditoría, diagnóstico, tareas y mensajes", () => {
         const vistas = await recorrer("paneladmin_sis_msgs", "mensajes programados", { guildId: g });
         const todo = todoElTexto(vistas);
         for (let i = 0; i < 20; i++) expect(todo).toContain(`**#${i + 1}**`);
-        const opciones = vistas.flatMap((p) => selects(p).flatMap((s) => s.options.map((o) => o.value)));
-        expect(new Set(opciones).size).toBe(20);
+        const cancelar = vistas.flatMap((p) =>
+            botones(p)
+                .map((b) => b.custom_id)
+                .filter((id) => /^paneladmin_sis_msgs_cancelar_\d+$/.test(id)),
+        );
+        expect(new Set(cancelar).size).toBe(20);
         expect(todo).not.toContain("mensaje privado de prueba");
     });
 });
