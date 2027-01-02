@@ -191,11 +191,18 @@ test("cada sección se abre con «◀ Secciones» y vuelve a la portada, sin fil
         ["mercado_ver_1", extras, "### 🏷️ Mercado\n-# Sección abierta"],
         ["mercado_deseos", extras, "### ⭐ Mis deseos\n-# Sección abierta"],
     ];
+    jest.spyOn(dibujo, "renderizarCabecera").mockResolvedValue(Buffer.from("png-de-prueba"));
     for (const [id, handler, cabecera] of sections) {
         const i = interaccion(u, id);
         await handler.handleButton(null, i);
-        expect({ id, veces: i.update.mock.calls.length }).toEqual({ id, veces: 1 });
-        const payload = comprobarV2(i.update.mock.calls[0][0], `sección ${id}`);
+        const deferida = id === "tienda_volver_1";
+        expect({ id, deferUpdate: i.deferUpdate.mock.calls.length, editReply: i.editReply.mock.calls.length }).toEqual({
+            id,
+            deferUpdate: deferida ? 1 : 0,
+            editReply: deferida ? 1 : 0,
+        });
+        expect({ id, update: i.update.mock.calls.length }).toEqual({ id, update: deferida ? 0 : 1 });
+        const payload = comprobarV2(deferida ? i.editReply.mock.calls[0][0] : i.update.mock.calls[0][0], `sección ${id}`);
         expect({ id, cabecera: texto(payload).includes(cabecera) }).toEqual({ id, cabecera: true });
         expect(ids(payload)).toContain("tienda_portada");
         const filas = require("./helpers/v2").filas(payload);
@@ -221,6 +228,7 @@ test("los botones de las pestañas ya publicados siguen funcionando y convierten
         components: [],
         attachments: [],
     };
+    jest.spyOn(dibujo, "renderizarCabecera").mockResolvedValue(Buffer.from("png-de-prueba"));
     for (const [id, handler] of [
         ["tienda_volver_1", comando],
         ["tienda_inv_1_tab", comando],
@@ -230,8 +238,13 @@ test("los botones de las pestañas ya publicados siguen funcionando y convierten
     ]) {
         const i = interaccion(u, id, { message: viejo });
         await handler.handleButton(null, i);
-        expect({ id, update: i.update.mock.calls.length }).toEqual({ id, update: 1 });
-        const payload = comprobarV2(i.update.mock.calls[0][0], `antiguo ${id}`);
+        const deferida = id === "tienda_volver_1";
+        expect({ id, update: i.update.mock.calls.length, editReply: i.editReply.mock.calls.length }).toEqual({
+            id,
+            update: deferida ? 0 : 1,
+            editReply: deferida ? 1 : 0,
+        });
+        const payload = comprobarV2(deferida ? i.editReply.mock.calls[0][0] : i.update.mock.calls[0][0], `antiguo ${id}`);
         expect(payload.content).toBeNull();
         expect(payload.embeds).toEqual([]);
         expect(texto(payload)).toContain("-# Sección abierta");

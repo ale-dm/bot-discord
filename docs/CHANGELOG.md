@@ -2,6 +2,26 @@
 
 Registro de cambios de esta sesión de trabajo. Se actualiza según se va avanzando.
 
+## 2027-01-02 (🛒 Catálogo de la tienda por filas, #1317)
+
+- **Catálogo de `/tienda`**: cabecera dibujada nueva con la página y el resumen de objetos y ofertas, y cada objeto en
+  su fila con nombre, precio (oferta tachada y rebajada, o precio base si toca), descripción, tipo, rareza, stock y
+  avisos, y su propio botón **🛒 Comprar** (en agotados, **Agotado** desactivado; el admin ve además `[#id]`). Se
+  mantienen filtros, búsqueda, páginas, deseos y la vista de admin, y `/tienda` sigue siendo público. Comprar desde la
+  fila abre la confirmación del objeto correcto también con filtros y en otra página; si el objeto se agota o se borra
+  entre pintar y pulsar, avisa sin cobrar. Los botones ya publicados siguen funcionando y convierten el mensaje.
+- **Dibujo y respuesta**: `metaCabeceraTienda` y `filaObjeto` en `src/paneles/tiendaComun.js` quedan reutilizables para
+  #1318 y #1319; `src/perfil/tiendaRespuesta.js` generaliza `responderPantalla`/`responderCatalogo`. El catálogo
+  responde a Discord antes de dibujar (`deferUpdate`/`deferReply`), reutiliza su adjunto si no cambia, quita la imagen
+  anterior al entrar desde la portada y, si el dibujo falla, sale sin imagen con la página en texto.
+- **Muestras, tests y documentación**: ampliado `scripts/muestra-tienda-paneles.js` con el catálogo lleno con oferta y
+  agotado, filtrado sin resultados, sin imagen y vacío (las muestras imitan los emojis del payload); nuevo
+  `tests/tiendaCatalogo.test.js` y actualizados `tests/tiendaPortada.test.js`, `tests/tiendaV2.test.js` y
+  `tests/tiendaV2Limites.test.js` (página llena con nombres y descripciones largos cabe en 40 componentes y 4.000
+  caracteres); actualizados `docs/FUNCIONALIDADES.md`, `docs/SIGUIENTES_PASOS.md` (fase 2 sigue con #1318-#1326) y
+  `docs/planificacion/TAREAS.md` (T-171); sin migraciones. `nice -n 19 ionice -c 3 npm run check -- --maxWorkers=2` en
+  verde (448 suites, 5353 tests).
+
 ## 2027-01-02 (🛒 Portada de la tienda por secciones, #1316)
 
 - **Portada de `/tienda`**: el comando abre una portada corta con cabecera dibujada (título, detalle, nombre del

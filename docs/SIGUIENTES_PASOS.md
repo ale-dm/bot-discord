@@ -92,11 +92,14 @@ issues en GitHub con la etiqueta `feature-idea` ([FEATURES](planificacion/FEATUR
   editarlos). La fase 2 empieza con #1316, en `developer`: `/tienda` abre una portada por secciones (🛒 Catálogo,
   🎒 Inventario, 🏷️ Mercado, 🧾 Mis compras y ⭐ Mis deseos) con su resumen, «Abrir ▸» y «🎟️ Canjear código», con
   cabecera dibujada (y respaldo sin imagen si falla el dibujo); desaparecen las pestañas de abajo y «◀ Secciones»
-  vuelve a la portada, manteniendo funcionando sus botones publicados. Quedan las fases 2 a 5 (#1317-#1326) con el
-  diseño de las muestras aprobadas de `docs/planificacion/diseno/tienda/` y `scripts/muestra-tienda.js`: tienda
-  (catálogo con un botón Comprar por objeto, inventario, confirmación, mercado y gestionar, mis compras y mis deseos),
-  subastas (lista por filas y ficha con el lote), préstamos (portada con el del Duende y ficha y propuesta con dibujo)
-  y el barrido de luz en portadas y ficha. La fase 1 no rediseñó ni añadió imágenes.
+  vuelve a la portada, manteniendo funcionando sus botones publicados. La fase 2 sigue con #1317, en `developer`: el
+  catálogo lleva cabecera dibujada (página y objetos/ofertas), un objeto por fila con precio, oferta, stock y su botón
+  «🛒 Comprar» (Agotado desactivado) y conserva filtros, búsqueda, páginas y deseos, con compra desde la fila y
+  respuesta antes de dibujar. Quedan las fases 2 a 5 (#1318-#1326) con el diseño de las muestras aprobadas de
+  `docs/planificacion/diseno/tienda/` y `scripts/muestra-tienda.js`: tienda (inventario, confirmación, mercado y
+  gestionar, mis compras y mis deseos), subastas (lista por filas y ficha con el lote), préstamos (portada con el del
+  Duende y ficha y propuesta con dibujo) y el barrido de luz en portadas y ficha. La fase 1 no rediseñó ni añadió
+  imágenes.
 - En el servidor principal hay una escalera de diez roles (niveles 2 a 50), cada uno con un permiso, y ventajas dentro del
   bot por nivel (`src/systems/ventajas.js`). Los roles de administración ya solo dan acceso a canales.
 - **Releases por versión**: desde #835 cada PR `developer → main` es una release con versión `vX.Y.Z` en `package.json`,

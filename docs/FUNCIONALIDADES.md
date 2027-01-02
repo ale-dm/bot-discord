@@ -710,12 +710,19 @@ sale el texto) y 🗂️ Secciones con una fila por sección (resumen de una lí
 Mercado, Mis compras y Mis deseos, más `🎟️ Canjear código`. Después de comprar: ⬅️ Volver a la tienda · 🎒 Ver en
 inventario · 🔮 Usar ya (en los consumibles). Los botones de la tienda solo los puede usar quien la abrió.
 
+El catálogo (#1317) tiene su cabecera dibujada con la página y el resumen de objetos y ofertas, y cada objeto va en su
+propia fila con nombre, precio (con oferta o precio base si toca), descripción, tipo, rareza, stock y avisos, y su botón
+**🛒 Comprar** (los agotados llevan **Agotado** desactivado; un admin ve además el `[#id]`). Se mantienen los menús de
+categoría y rareza, **🔍 Buscar**, las páginas **◀ / ▶** y **⭐ Mis deseos**. Comprar desde la fila abre la confirmación
+de ese objeto también con filtros y desde otra página; si se agota o se borra entre pintar y pulsar, avisa sin cobrar.
+
 Todas las pantallas de la tienda (portada, catálogo, inventario, confirmación, historial, mercado, deseos, canjear y
-gestionar) están en Components V2 (#1312, #1316). Las pestañas de abajo desaparecen: cada sección se abre en el mismo
+gestionar) están en Components V2 (#1312, #1316, #1317). Las pestañas de abajo desaparecen: cada sección se abre en el mismo
 mensaje con su cabecera y **◀ Secciones** para volver a la portada; los botones de las pestañas ya publicados siguen
 funcionando y convierten el mensaje al pulsarlos. Si Discord no deja editar un mensaje antiguo, la pantalla se abre en
-un mensaje privado. La portada responde antes de dibujar su cabecera y, si el dibujo falla, sale sin imagen. `/tienda`
-sigue siendo público en el canal.
+un mensaje privado. La portada y el catálogo responden antes de dibujar su cabecera, reutilizan su adjunto si no cambia
+(al pasar de la portada al catálogo no queda colgada la imagen anterior) y, si el dibujo falla, salen sin imagen con la
+página en texto. `/tienda` sigue siendo público en el canal.
 
 Una compra es atómica: o se cobra y se entrega el objeto, o no pasa nada. Se puede limitar con cooldown y
 cupo diario de compras.

@@ -8,10 +8,11 @@ const cuerpoNueva = (payload) => payloadV2(payload);
 const cuerpoEdicion = (payload) => edicionV2(payloadV2(payload), { conservarAdjuntos: true });
 
 /**
- * Responde con la portada: en un mensaje nuevo (comando) o editando el pulsado (botón «◀ Secciones»).
+ * Responde con una pantalla que lleva imagen dibujada: en un mensaje nuevo (comando) o editando el pulsado
+ * (botones y selects). Diferir siempre antes de dibujar; `enviarConImagen` cae al respaldo sin imagen si falla.
  * Si la interacción no admite diferir (mocks antiguos), envía la pantalla sin dibujar.
  */
-async function responderPortada(interaction, construir, { edicion = false } = {}) {
+async function responderPantalla(interaction, construir, { edicion = false } = {}) {
     if (edicion && typeof interaction.deferUpdate === "function" && typeof interaction.editReply === "function") {
         await interaction.deferUpdate();
         return enviarConImagen(interaction, "editReply", construir(), { cuerpo: cuerpoEdicion });
@@ -24,4 +25,11 @@ async function responderPortada(interaction, construir, { edicion = false } = {}
     return edicion ? interaction.update(payload) : interaction.reply(payload);
 }
 
-module.exports = { responderPortada, cuerpoNueva, cuerpoEdicion };
+/** La portada de /tienda: nueva con `/tienda` o editando al volver con «◀ Secciones». */
+const responderPortada = responderPantalla;
+
+/** El catálogo de /tienda: siempre edita el mensaje desde el que se pulsó. */
+const responderCatalogo = (interaction, construir, opciones = {}) =>
+    responderPantalla(interaction, construir, { edicion: true, ...opciones });
+
+module.exports = { responderPantalla, responderPortada, responderCatalogo, cuerpoNueva, cuerpoEdicion };

@@ -3,8 +3,12 @@
 const { ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType, StringSelectMenuBuilder } = require("discord.js");
 const tienda = require("../systems/tienda");
 const { aV2 } = require("./v2");
-const { cabeceraSeccion } = require("./perfil/secciones");
+const { cabeceraSeccion, filaTexto } = require("./perfil/secciones");
 const { separador, contarEtiquetas, datoDe } = require("./v2Comun");
+const tiendaDibujo = require("./tiendaDibujo");
+
+// Color de acento de las pantallas de la tienda (muestra aprobada).
+const COLOR_TIENDA = 0xe3bd68;
 
 // Valor del menú que quita el filtro (Discord no admite un valor vacío).
 const SIN_FILTRO = "__todas__";
@@ -107,35 +111,24 @@ function textoPrecio(item) {
     return `${item.precio} 🪙`;
 }
 
-/** El campo del embed de un objeto del catálogo: nombre con precio y stock y, debajo, tipo, rareza y avisos. */
-function campoObjetoCatalogo(item, isAdmin) {
-    let name = `${emojiPorTipo(item.tipo)} ${isAdmin ? `[#${item.tiendaId}] ` : ""}${item.nombre} — ${textoPrecio(item)}`;
-    if (item.unico) name = "🟢 " + name;
-    if (item.stock !== null) name += ` (Stock: ${item.stock})`;
-    let value = item.descripcion ? item.descripcion.slice(0, 300) : "Sin descripción";
-    if (item.tipo) value += `\nTipo: ${item.tipo}`;
-    if (item.rareza) value += `  •  Rareza: ${item.rareza}`;
-    if (item.stock !== null && item.stock > 0 && item.stock <= 3) value += "  \n⚠️ ¡Últimas unidades!";
-    if (item.stock !== null && item.stock === 0) value += "  \n❌ Agotado";
-    if (item.rolId || (item.tipo || "").toLowerCase() === "rol") value += "\n🎭 Asigna rol automáticamente al comprar";
-    if (item.enOferta && item.oferta_fin) value += `\n⏳ Oferta hasta <t:${Math.floor(item.oferta_fin / 1000)}:f>`;
-    return { name: name.slice(0, 256), value: value.slice(0, 1024), inline: false };
+/** Meta de la cabecera dibujada de una pantalla de la tienda, con su respaldo sin dibujo si falla. */
+function metaCabeceraTienda({ titulo, detalle, gremio = "", icono = "tienda", prefijo, etiqueta, descripcion, sinImagen }) {
+    const datos = { titulo, detalle, gremio, icono };
+    return {
+        tipo: "imagen",
+        etiqueta,
+        prefijo,
+        descripcion,
+        datos,
+        dibujo: datos,
+        png: (dibujoDatos) => tiendaDibujo.renderizarCabecera(dibujoDatos),
+        sinImagen,
+    };
 }
 
-/** La fila de compra de una página: un botón por objeto (apagado si está agotado). */
-function filaCompras(pageItems) {
-    const compraRow = new ActionRowBuilder();
-    pageItems.forEach((item) => {
-        const agotado = item.stock !== null && item.stock === 0;
-        compraRow.addComponents(
-            new ButtonBuilder()
-                .setCustomId(`tienda_confirmar_${item.tiendaId}`)
-                .setLabel((agotado ? `${item.nombre} (agotado)` : `🛒 ${item.nombre}`).slice(0, 80))
-                .setStyle(agotado ? ButtonStyle.Danger : ButtonStyle.Primary)
-                .setDisabled(agotado),
-        );
-    });
-    return compraRow;
+/** Una fila de objeto de la tienda: texto a la izquierda y su botón a la derecha. */
+function filaObjeto(contenido, boton) {
+    return filaTexto(contenido, boton);
 }
 
 /** Menús de categoría y de rareza de la pestaña `tab`; cada uno en su fila. */
@@ -193,15 +186,16 @@ function campoObjetoInventario(obj) {
 module.exports = {
     SIN_FILTRO,
     ID_PORTADA,
+    COLOR_TIENDA,
     TITULO_SECCION,
     IDS_SECCION,
     sinMenciones,
     conCabeceraSeccion,
+    metaCabeceraTienda,
+    filaObjeto,
     colorPorRareza,
     emojiPorTipo,
     textoPrecio,
-    campoObjetoCatalogo,
-    filaCompras,
     filasFiltros,
     botonesBuscar,
     campoObjetoInventario,
